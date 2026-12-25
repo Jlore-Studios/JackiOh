@@ -1,6 +1,6 @@
 //! BG11's plain bot: a policy over the actions a person has, by rules of thumb and without search. It reads the
-//! whole state but only its own seat of it, and draws its noise from a stream of its own, so the lobby's rng
-//! never moves by what a bot thinks.
+//! whole state but only its own seat of it, and draws its noise from a stream of its own, so nothing the lobby
+//! deals moves by what a bot thinks.
 
 use jackioh_engine::rng::Rng;
 
@@ -9,7 +9,7 @@ use super::rules::{Source, fielded_of, targets_of};
 use super::shop::{
     first_empty, power_refusal, price_of, refresh_price, slot_refusal, slots_at, stats_of, upgrade_price,
 };
-use super::{BG_TRIBES, BgAction, BgCard, BgPhase, BgSeat, BgState, BgStep, bg_all_ready};
+use super::{BG_TRIBES, BgAction, BgCard, BgEntry, BgPhase, BgSeat, BgState, BgStep, bg_all_ready, bg_step};
 use crate::config::{
     BG_BOT_ACTIONS_MAX, BG_BOT_HAND_FULL, BG_BOT_NOISE, BG_BOT_PAIR_WORTH, BG_BOT_REPLACE_MARGIN,
     BG_BOT_TIER_ROUNDS, BG_BOT_TIER_WORTH, BG_BOT_TRIBE_WORTH, BG_HAND_MAX, BG_UNIT_PRICE,
@@ -23,22 +23,29 @@ pub fn bg_bot_action(state: &BgState, content: &BgContent, seat: usize, strength
         return None;
     }
     let mut bot = Bot {
+        state,
         content,
+        seat,
         own,
         round: state.round,
         noise: *BG_BOT_NOISE.get(strength)?,
         rng: Rng::new(
-            &format!("{}-bot-{seat}-{}-{}", state.seed, state.round, own.counts.actions),
+            &format!("bot{seat}-{}-{}-{}", state.round, own.counts.actions, state.seed),
             0,
         ),
     };
-    Some(match state.phase {
-        BgPhase::Hero if own.hero.is_none() => BgAction::PickHero {
-            index: bot.rng.int(own.hero_offer.len() as i32) as usize,
-        },
-        BgPhase::Shop if own.counts.actions < BG_BOT_ACTIONS_MAX => bot.shop().unwrap_or(BgAction::Ready),
-        _ => BgAction::Ready,
-    })
+    let chosen = match state.phase {
+        BgPhase::Hero if own.hero.is_none() => bot
+            .rng
+            .pick(&own.hero_offer)
+            .map(|id| BgAction::PickHero { id: id.clone() }),
+        BgPhase::Shop if own.counts.actions < BG_BOT_ACTIONS_MAX => bot.shop(),
+        _ => None,
+    };
+    Some(chosen.unwrap_or(BgAction::Ready {
+        round: state.round,
+        phase: state.phase,
+    }))
 }
 
 /// The step a lobby takes on its own: a bot seat's next action, else the phase's end once everyone is ready.
@@ -59,7 +66,9 @@ pub fn bg_bot_step(state: &BgState, content: &BgContent) -> Option<BgStep> {
 }
 
 struct Bot<'a> {
+    state: &'a BgState,
     content: &'a BgContent,
+    seat: usize,
     own: &'a BgSeat,
     round: i32,
     noise: i32,
@@ -112,11 +121,10 @@ impl Bot<'_> {
     fn pick(&mut self) -> Option<BgAction> {
         if let Some(offer) = &self.own.offer {
             // Early gold pays for itself; later the board is what is short.
-            let scored: Vec<(i32, usize)> = offer
+            let scored: Vec<(i32, &String)> = offer
                 .options
                 .iter()
-                .enumerate()
-                .map(|(index, id)| {
+                .map(|id| {
                     let category = self.content.augments.get(id).map(|augment| augment.category);
                     let early = self.round <= crate::config::BG_AUGMENT_ROUNDS[0];
                     let liked = matches!(
@@ -124,29 +132,28 @@ impl Bot<'_> {
                         (Some(BgAugmentCategory::Economy | BgAugmentCategory::Shop), true)
                             | (Some(BgAugmentCategory::Board | BgAugmentCategory::Combat), false)
                     );
-                    (if liked { BG_BOT_PAIR_WORTH } else { 0 }, index)
+                    (if liked { BG_BOT_PAIR_WORTH } else { 0 }, id)
                 })
                 .collect();
-            let index = self.best(scored)?;
-            return Some(BgAction::PickAugment { index });
+            let id = self.best(scored)?.clone();
+            return Some(BgAction::PickAugment { id });
         }
         let find = self.own.finds.first()?;
         if self.own.hand.len() >= BG_HAND_MAX {
             return self.make_room();
         }
-        let scored: Vec<(i32, usize)> = find
+        let scored: Vec<(i32, u32)> = find
             .options
             .iter()
-            .enumerate()
-            .map(|(index, card)| {
+            .map(|card| {
                 (
                     self.worth(card) + BG_BOT_PAIR_WORTH * self.copies(&card.id, card.uid),
-                    index,
+                    card.uid,
                 )
             })
             .collect();
-        let index = self.best(scored)?;
-        Some(BgAction::PickFind { index })
+        let uid = self.best(scored)?;
+        Some(BgAction::PickFind { uid })
     }
 
     fn best<T>(&mut self, scored: Vec<(i32, T)>) -> Option<T> {
@@ -189,17 +196,32 @@ impl Bot<'_> {
         }
     }
 
+    /// Whether the lobby takes `action`. A bot remembers nothing, so one that was refused would come again for ever.
+    fn taken(&self, action: &BgAction) -> bool {
+        let entry = BgEntry {
+            salt: String::new(),
+            step: BgStep::Act {
+                seat: self.seat,
+                action: action.clone(),
+            },
+        };
+        bg_step(self.state, self.content, &entry).is_ok()
+    }
+
     /// Everything in hand that has a place, the strongest Unit first.
     fn play(&self) -> Option<BgAction> {
         let hand = &self.own.hand;
         for card in hand {
             if self.content.spells.contains_key(&card.id) {
                 if let Ok(target) = self.target(&Source::Spell(card.id.clone()), BgTrigger::Cast) {
-                    return Some(BgAction::Play {
+                    let cast = BgAction::Play {
                         uid: card.uid,
                         lane: None,
                         target,
-                    });
+                    };
+                    if self.taken(&cast) {
+                        return Some(cast);
+                    }
                 }
             } else if self.content.backrow.contains_key(&card.id) {
                 let open = (0..slots_at(self.own.tier)).find(|slot| {
@@ -269,7 +291,9 @@ impl Bot<'_> {
     fn upgrade(&self) -> Option<BgAction> {
         let price = upgrade_price(self.content, self.own)?;
         let due = BG_BOT_TIER_ROUNDS.get(self.own.tier as usize - 1)?;
-        (self.round >= *due && self.own.gold >= price).then_some(BgAction::Upgrade)
+        (self.round >= *due && self.own.gold >= price).then_some(BgAction::Upgrade {
+            tier: self.own.tier + 1,
+        })
     }
 
     fn power(&self) -> Option<BgAction> {
@@ -280,7 +304,10 @@ impl Bot<'_> {
         // With a slot to spare: a power that arms a Trap needs one.
         let slots = &self.own.backrow[..slots_at(self.own.tier)];
         let target = self.target(&Source::Power, BgTrigger::Power).ok()?;
-        (slots.iter().any(Option::is_none)).then_some(BgAction::HeroPower { target })
+        (slots.iter().any(Option::is_none)).then_some(BgAction::HeroPower {
+            round: self.round,
+            target,
+        })
     }
 
     fn buy(&mut self) -> Option<BgAction> {
@@ -338,10 +365,10 @@ impl Bot<'_> {
 
     /// Looks again while that leaves the gold for a Unit.
     fn refresh(&self) -> Option<BgAction> {
-        if self.own.closed_until >= self.round {
+        if self.own.is_closed(self.round) {
             return None;
         }
         let price = refresh_price(self.content, self.own);
-        (self.own.gold >= price + BG_UNIT_PRICE).then_some(BgAction::Refresh)
+        (self.own.gold >= price + BG_UNIT_PRICE).then_some(BgAction::Refresh { round: self.round })
     }
 }

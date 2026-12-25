@@ -32,7 +32,7 @@ pub const BG_TRIBES: [BgTribe; 5] = [
 ];
 
 /// BG8.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
 #[cfg_attr(
     feature = "ts",
     derive(ts_rs::TS),
@@ -40,6 +40,7 @@ pub const BG_TRIBES: [BgTribe; 5] = [
 )]
 #[serde(rename_all = "camelCase")]
 pub enum BgAugmentTier {
+    #[default]
     Silver,
     Gold,
     Prismatic,
@@ -502,10 +503,12 @@ pub enum BgPassive {
     },
     /// Your Field Spells and Field Traps are Radiant.
     RadiantFields,
-    /// From so many wins in a row: refreshes cost less and Units you buy have more.
+    /// From so many wins in a row: the first `refreshes` of each shop cost less and Units you buy have more. The
+    /// number is there because a refresh for nothing without end is gold without end.
     WinningStreak {
         from: i32,
         refresh_less: i32,
+        refreshes: i32,
         attack: i32,
         health: i32,
     },

@@ -202,8 +202,8 @@
     "name": "Main Character",
     "tier": "prismatic",
     "category": "streak",
-    "text": "While you are on a winning streak of 2 or more, your shops cost 1 less gold to refresh and every Unit you buy has +2/+2.",
+    "text": "While you are on a winning streak of 2 or more, your first 3 refreshes each shop cost 1 less gold and every Unit you buy has +2/+2.",
     "rounds": [3, 6, 9],
-    "passives": [{"type": "winningStreak", "from": 2, "refreshLess": 1, "attack": 2, "health": 2}]
+    "passives": [{"type": "winningStreak", "from": 2, "refreshLess": 1, "refreshes": 3, "attack": 2, "health": 2}]
   }
 ]

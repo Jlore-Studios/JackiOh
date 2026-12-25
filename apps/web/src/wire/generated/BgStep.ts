@@ -2,6 +2,6 @@
 import type { BgAction } from "./BgAction";
 
 /**
- * One entry of a lobby's log.
+ * One step of a lobby.
  */
 export type BgStep = { "type": "act", seat: number, action: BgAction, } | { "type": "endPhase" } | { "type": "seat", seat: number, bot?: number, };

@@ -2,7 +2,7 @@
 
 use std::collections::BTreeSet;
 
-use super::testing::assert_whole;
+use super::testing::{assert_whole, entry};
 use super::{
     BgFile, BgPhase, BgSeatSetup, BgSetup, BgStep, bg_bot_step, bg_content, bg_create, bg_fold, bg_step,
 };
@@ -29,7 +29,8 @@ fn walk(games: impl Iterator<Item = usize>) {
         let mut state = bg_create(&setup, &content).expect("a lobby");
         let mut steps = Vec::new();
         while let Some(step) = bg_bot_step(&state, &content) {
-            state = bg_step(&state, &content, &step)
+            let entry = entry(steps.len(), step.clone());
+            state = bg_step(&state, &content, &entry)
                 .unwrap_or_else(|error| panic!("walk-{game}, round {}: {step:?}: {error}", state.round));
             assert_whole(&state, &content);
             for own in &state.seats {
@@ -57,7 +58,11 @@ fn walk(games: impl Iterator<Item = usize>) {
                 let alive: BTreeSet<usize> = (0..seats).filter(|seat| state.seats[*seat].alive()).collect();
                 assert_eq!(paired, alive, "walk-{game}: everyone alive fights once");
             }
-            steps.push(step);
+            assert!(
+                state.fights.iter().all(|fight| fight.refused.is_none()),
+                "walk-{game}"
+            );
+            steps.push(entry);
         }
         assert_eq!(state.phase, BgPhase::Over, "walk-{game}");
         assert!(state.round <= BG_ROUNDS_MAX);

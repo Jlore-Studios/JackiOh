@@ -8,7 +8,11 @@ import type { BgSeat } from "./BgSeat";
 /**
  * A whole lobby: with its content, everything the next step reads.
  */
-export type BgState = { seed: string, rngCursor: number, 
+export type BgState = { seed: string, 
+/**
+ * Log entries folded so far; with an entry's salt it names what that entry draws from (`rules::Stream`).
+ */
+steps: number, 
 /**
  * 0 while heroes are picked.
  */
@@ -32,4 +36,4 @@ pairs: Array<BgPair>,
 /**
  * The round's fights, from the shop's close until their damage lands.
  */
-fights: Array<BgFight>, nextUid: number, };
+fights: Array<BgFight>, };

@@ -18,9 +18,38 @@ use crate::config::{BG_FIND_OPTIONS, BG_HEALTH_FLOOR, BG_NESTED_MAX, BG_TIER_MAX
 pub(super) struct Table<'a> {
     pub(super) state: BgState,
     pub(super) content: &'a BgContent,
-    pub(super) rng: Rng,
+    /// What every stream of this step is drawn from beside its own name.
+    tail: String,
+    streams: BTreeMap<Stream, Rng>,
     /// How deep the running effect is inside others (`BG_NESTED_MAX`).
     nested: i32,
+}
+
+/// What a step draws from. Each is a stream of its own, so what one seat is dealt says nothing of another's, nor of
+/// a fight's.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
+pub(super) enum Stream {
+    Seat(usize),
+    /// The seed of one of the round's fights, by its place among the pairs.
+    Fight(usize),
+    Pairs,
+    Places,
+    /// Drawn as the lobby starts: the round robin's order, and the augment tiers.
+    Order,
+    AugmentTiers,
+}
+
+impl Stream {
+    fn label(self) -> String {
+        match self {
+            Stream::Seat(seat) => format!("seat{seat}"),
+            Stream::Fight(fight) => format!("fight{fight}"),
+            Stream::Pairs => "pairs".into(),
+            Stream::Places => "places".into(),
+            Stream::Order => "order".into(),
+            Stream::AugmentTiers => "tiers".into(),
+        }
+    }
 }
 
 /// Whose rule is running.
@@ -43,21 +72,34 @@ struct Scene {
     source: Source,
     target: Option<u32>,
     event: Option<u32>,
+    /// The lane its Unit had, for one that has left the board (`Table::sell`).
+    lane: Option<usize>,
 }
 
 impl<'a> Table<'a> {
-    pub(super) fn new(state: &BgState, content: &'a BgContent) -> Table<'a> {
+    /// `state` as entry `steps` of its log, whose salt is `salt`, finds it.
+    pub(super) fn new(state: &BgState, content: &'a BgContent, steps: u32, salt: &str) -> Table<'a> {
+        let mut state = state.clone();
+        state.steps = steps;
         Table {
-            rng: Rng::new(&state.seed, state.rng_cursor),
-            state: state.clone(),
+            tail: format!("{steps}-{salt}-{}", state.seed),
+            streams: BTreeMap::new(),
+            state,
             content,
             nested: 0,
         }
     }
 
-    pub(super) fn done(mut self) -> BgState {
-        self.state.rng_cursor = self.rng.cursor();
+    pub(super) fn done(self) -> BgState {
         self.state
+    }
+
+    /// `stream`, where this step has got to in it. Its own name comes first, so streams of one step part early.
+    pub(super) fn rng(&mut self, stream: Stream) -> &mut Rng {
+        let tail = &self.tail;
+        self.streams
+            .entry(stream)
+            .or_insert_with(|| Rng::new(&format!("{}-{tail}", stream.label()), 0))
     }
 
     pub(super) fn seat(&self, seat: usize) -> &BgSeat {
@@ -91,7 +133,8 @@ impl<'a> Table<'a> {
         }
     }
 
-    /// `source`'s rules for `on`, in order. A rule that names a target does nothing without one.
+    /// `source`'s rules for `on`, in order. A rule that names a target does nothing without one. A refused effect
+    /// stops no other: the answer is the first refusal, for a caller whose player can still choose otherwise.
     pub(super) fn run(
         &mut self,
         seat: usize,
@@ -106,20 +149,49 @@ impl<'a> Table<'a> {
             source: source.clone(),
             target,
             event,
+            lane: None,
         };
+        self.run_rules(&scene, &rules, on)
+    }
+
+    /// The Sold rules of a Unit that has left the hand or `lane`.
+    pub(super) fn run_sold(&mut self, seat: usize, card: &BgCard, lane: Option<usize>) {
+        let Some(unit) = self.content.units.get(&card.id) else {
+            return;
+        };
+        let scene = Scene {
+            seat,
+            source: Source::Unit(card.uid),
+            target: None,
+            event: None,
+            lane,
+        };
+        // Nothing a sale sets off can take it back.
+        let _refused = self.run_rules(&scene, unit.rules_of(card.radiant), BgTrigger::Sold);
+    }
+
+    fn run_rules(&mut self, scene: &Scene, rules: &[BgRule], on: BgTrigger) -> Result<(), String> {
+        let mut answer = Ok(());
         for (index, rule) in rules.iter().enumerate() {
             if rule.on != on
-                || (rule.target.is_some() && target.is_none())
-                || !rule.when.iter().all(|condition| self.holds(&scene, condition))
-                || !self.counted_in(&scene, index, rule)
+                || (rule.target.is_some() && scene.target.is_none())
+                || !rule.when.iter().all(|condition| self.holds(scene, condition))
+                || !self.counted_in(scene, index, rule)
             {
                 continue;
             }
-            for effect in &rule.effects {
-                self.apply(&scene, effect)?;
-            }
+            answer = answer.and(self.apply_all(scene, &rule.effects));
         }
-        Ok(())
+        answer
+    }
+
+    fn apply_all(&mut self, scene: &Scene, effects: &[BgEffect]) -> Result<(), String> {
+        let mut answer = Ok(());
+        for effect in effects {
+            let applied = self.apply(scene, effect);
+            answer = answer.and(applied);
+        }
+        answer
     }
 
     /// Effects with no source left to read: a `Later`'s and a `NextCombat`'s.
@@ -129,10 +201,9 @@ impl<'a> Table<'a> {
             source: Source::Kept,
             target: None,
             event: None,
+            lane: None,
         };
-        for effect in effects {
-            let _refused = self.apply(&scene, effect);
-        }
+        let _refused = self.apply_all(&scene, effects);
     }
 
     /// Counts a rule that is due and says whether this is a time it runs (`every`, `once`).
@@ -191,7 +262,7 @@ impl<'a> Table<'a> {
     fn select(&self, scene: &Scene, select: &BgSelect) -> Vec<u32> {
         let own = self.seat(scene.seat);
         let lane = match scene.source {
-            Source::Unit(uid) => lane_of(&own.board, uid),
+            Source::Unit(uid) => lane_of(&own.board, uid).or(scene.lane),
             _ => None,
         };
         let beside =
@@ -227,7 +298,10 @@ impl<'a> Table<'a> {
     fn drawn(&mut self, scene: &Scene, select: &BgSelect) -> Vec<u32> {
         let named = self.select(scene, select);
         match select.random {
-            Some(n) => self.rng.shuffle(&named).into_iter().take(n).collect(),
+            Some(n) => {
+                let shuffled = self.rng(Stream::Seat(scene.seat)).shuffle(&named);
+                shuffled.into_iter().take(n).collect()
+            }
             None => named,
         }
     }
@@ -235,7 +309,7 @@ impl<'a> Table<'a> {
     /// A random Unit the first rule of `source` for `on` may target, if it targets at all and any may be.
     pub(super) fn random_target(&mut self, seat: usize, source: &Source, on: BgTrigger) -> Option<u32> {
         let targets = targets_of(self.content, self.seat(seat), source, on)?;
-        self.rng.pick(&targets).copied()
+        self.rng(Stream::Seat(seat)).pick(&targets).copied()
     }
 
     pub(super) fn change(&mut self, seat: usize, uid: u32, attack: i32, health: i32, keywords: &[Keyword]) {
@@ -245,10 +319,7 @@ impl<'a> Table<'a> {
         card.attack += attack;
         card.health += health;
         for keyword in keywords {
-            // Armor adds up; any other keyword is had or not.
-            if keyword.kind() == KeywordKind::Armor || !has_keyword(&card.keywords, keyword.kind()) {
-                card.keywords.push(keyword.clone());
-            }
+            gain_keyword(&mut card.keywords, keyword);
         }
     }
 
@@ -284,14 +355,15 @@ impl<'a> Table<'a> {
                         .into_iter()
                         .filter(|keyword| !shows(self.content, card, keyword.kind()))
                         .collect();
-                    if let Some(keyword) = self.rng.pick(&lacking).cloned() {
+                    if let Some(keyword) = self.rng(Stream::Seat(seat)).pick(&lacking).cloned() {
                         self.change(seat, uid, 0, 0, &[keyword]);
                     }
                 }
             }
             BgEffect::Flips { to, n } => {
                 for uid in self.drawn(scene, to) {
-                    let heads = (0..*n).filter(|_| self.rng.coin()).count() as i32;
+                    let rng = self.rng(Stream::Seat(seat));
+                    let heads = (0..*n).filter(|_| rng.coin()).count() as i32;
                     self.change(seat, uid, heads, n - heads, &[]);
                 }
             }
@@ -312,7 +384,7 @@ impl<'a> Table<'a> {
             BgEffect::FreeRefreshes { n } => self.seat_mut(seat).counts.free_refreshes += n,
             BgEffect::BackrowLess { n } => self.seat_mut(seat).backrow_less += n,
             BgEffect::Armor { min, max } => {
-                let gained = min + self.rng.int(max - min + 1);
+                let gained = min + self.rng(Stream::Seat(seat)).int(max - min + 1);
                 self.seat_mut(seat).armor += gained;
             }
             BgEffect::LoseHealth { n } => {
@@ -335,7 +407,7 @@ impl<'a> Table<'a> {
             }
             BgEffect::Add { card, n } => {
                 for _ in 0..*n {
-                    let added = self.take(card);
+                    let added = self.take(seat, card);
                     self.deal(seat, added);
                 }
             }
@@ -344,7 +416,7 @@ impl<'a> Table<'a> {
                     let Some(id) = self.draw(seat, pick, &[]) else {
                         continue;
                     };
-                    let mut added = self.take(&id);
+                    let mut added = self.take(seat, &id);
                     if *radiant {
                         added.radiant = true;
                         added.copies += self.take_copies(&id, crate::config::BG_FUSE_COPIES as i32 - 1);
@@ -355,7 +427,7 @@ impl<'a> Table<'a> {
             BgEffect::AddCopy { to } => {
                 for uid in self.drawn(scene, to) {
                     if let Some(id) = card_of(self.seat(seat), uid).map(|card| card.id.clone()) {
-                        let copy = self.take(&id);
+                        let copy = self.take(seat, &id);
                         self.deal(seat, copy);
                     }
                 }
@@ -373,8 +445,8 @@ impl<'a> Table<'a> {
                     })
                     .cloned()
                     .collect();
-                if let Some(id) = self.rng.pick(&units).cloned() {
-                    let copy = self.take(&id);
+                if let Some(id) = self.rng(Stream::Seat(seat)).pick(&units).cloned() {
+                    let copy = self.take(seat, &id);
                     self.deal(seat, copy);
                 }
             }
@@ -392,7 +464,7 @@ impl<'a> Table<'a> {
                         counts: BTreeMap::new(),
                         ..card.clone()
                     };
-                    let copy = self.numbered(copy);
+                    let copy = self.numbered(seat, copy);
                     self.seat_mut(seat).board[lane] = Some(copy);
                 }
             }
@@ -471,9 +543,7 @@ impl<'a> Table<'a> {
                     .all(|letter| self.seat(seat).letters.contains(letter))
                 {
                     self.seat_mut(seat).letters.clear();
-                    for effect in effects {
-                        self.apply(scene, effect)?;
-                    }
+                    self.apply_all(scene, effects)?;
                 }
             }
             BgEffect::Later { rounds, effects } => {
@@ -484,7 +554,13 @@ impl<'a> Table<'a> {
                 });
             }
             BgEffect::CloseShop { rounds } => {
-                self.seat_mut(seat).closed_until = self.state.round + rounds;
+                // From the next round: the shop this comes from stays open.
+                let round = self.state.round;
+                let own = self.seat_mut(seat);
+                if own.closed_until < round {
+                    own.closed_from = round + 1;
+                }
+                own.closed_until = own.closed_until.max(round + rounds);
             }
         }
         Ok(())
@@ -503,7 +579,7 @@ impl<'a> Table<'a> {
         if ids.is_empty() {
             return;
         }
-        let options = ids.iter().map(|id| self.take(id)).collect();
+        let options = ids.iter().map(|id| self.take(seat, id)).collect();
         self.seat_mut(seat).finds.push(BgFind { options });
     }
 
@@ -526,7 +602,7 @@ impl<'a> Table<'a> {
                     .filter(|spell| within(spell.tier, low) && !skip.contains(&spell.id))
                     .map(|spell| &spell.id)
                     .collect();
-                self.rng.pick(&ids).map(|id| (*id).clone())
+                self.rng(Stream::Seat(seat)).pick(&ids).map(|id| (*id).clone())
             }
             BgKind::Backrow => {
                 let ids: Vec<&String> = self
@@ -536,7 +612,7 @@ impl<'a> Table<'a> {
                     .filter(|card| within(card.tier, low) && !skip.contains(&card.id))
                     .map(|card| &card.id)
                     .collect();
-                self.rng.pick(&ids).map(|id| (*id).clone())
+                self.rng(Stream::Seat(seat)).pick(&ids).map(|id| (*id).clone())
             }
             BgKind::Unit => loop {
                 let mut candidates: Vec<(&String, i32)> = self
@@ -567,7 +643,7 @@ impl<'a> Table<'a> {
                 }
                 let total: i32 = candidates.iter().map(|(_, left)| left).sum();
                 if total > 0 {
-                    let mut at = self.rng.int(total);
+                    let mut at = self.rng(Stream::Seat(seat)).int(total);
                     return candidates.into_iter().find_map(|(id, left)| {
                         at -= left;
                         (at < 0).then(|| id.clone())
@@ -579,6 +655,24 @@ impl<'a> Table<'a> {
                 low -= 1;
             },
         }
+    }
+}
+
+/// Adds a keyword to those a card has: numbers add up, any other is had or not.
+pub(super) fn gain_keyword(held: &mut Vec<Keyword>, gained: &Keyword) {
+    for keyword in held.iter_mut() {
+        match (keyword, gained) {
+            (Keyword::Armor { n }, Keyword::Armor { n: more })
+            | (Keyword::Lucky { n }, Keyword::Lucky { n: more })
+            | (Keyword::SpellDamage { n }, Keyword::SpellDamage { n: more }) => {
+                *n += more;
+                return;
+            }
+            _ => {}
+        }
+    }
+    if !has_keyword(held, gained.kind()) {
+        held.push(gained.clone());
     }
 }
 

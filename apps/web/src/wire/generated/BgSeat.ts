@@ -22,9 +22,9 @@ nextGold: number, tier: number,
  */
 upgradeLess: number, shop: BgShop, 
 /**
- * The last round without a shop (`BgEffect::CloseShop`).
+ * The first and last round without a shop (`BgEffect::CloseShop`); 0 for none.
  */
-closedUntil: number, hand: Array<BgCard>, 
+closedFrom: number, closedUntil: number, hand: Array<BgCard>, 
 /**
  * By lane, `BG_LANES` of each.
  */
@@ -36,7 +36,11 @@ powerCounts: { [key in number]: number }, powerUses: number, powerRound: number,
 /**
  * Letters collected (`BgEffect::Letter`).
  */
-letters: string, counts: BgShopCounts, ready: boolean, 
+letters: string, counts: BgShopCounts, 
+/**
+ * The last uid given to a card of its own, a count no other seat can read anything from.
+ */
+nextUid: number, ready: boolean, 
 /**
  * Combats won in a row, or lost if negative.
  */

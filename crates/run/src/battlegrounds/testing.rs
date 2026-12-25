@@ -2,8 +2,11 @@
 
 use super::content::{BgContent, bg_content};
 use super::rules::Table;
-use super::{BgAction, BgCard, BgPhase, BgSeat, BgSeatSetup, BgSetup, BgState, BgStep, bg_create, bg_step};
-use crate::config::BG_POOL_COPIES;
+use super::{
+    BgAction, BgCard, BgEntry, BgPhase, BgSeat, BgSeatSetup, BgSetup, BgState, BgStep, bg_bot_step,
+    bg_create, bg_step,
+};
+use crate::config::{BG_BOT_NOISE, BG_POOL_COPIES};
 
 /// A hero whose power needs an action, so a test's shop holds only what the test put there.
 pub(super) const QUIET_HERO: &str = "bg-hero-gary";
@@ -16,6 +19,9 @@ pub(super) const STRONG: [&str; 5] = [
     "bg-krul",
     "bg-paragon-mk2",
 ];
+
+/// What every test's salt starts with.
+pub(super) const SALT: &str = "planted-salt-";
 
 pub(super) struct Lobby {
     pub(super) state: BgState,
@@ -34,6 +40,26 @@ pub(super) fn setup(seed: &str, seats: usize) -> BgSetup {
     }
 }
 
+/// A lobby of bots with the first round still to come.
+pub(super) fn botted(seed: &str, seats: usize) -> Lobby {
+    jackioh_cards::register_all();
+    let content = bg_content();
+    let mut setup = setup(seed, seats);
+    for (index, seat) in setup.seats.iter_mut().enumerate() {
+        seat.bot = Some(index % BG_BOT_NOISE.len());
+    }
+    let state = bg_create(&setup, &content).expect("a lobby");
+    Lobby { state, content }
+}
+
+/// Entry `count` of a test's log: a salt of its own, as a host's is.
+pub(super) fn entry(count: usize, step: BgStep) -> BgEntry {
+    BgEntry {
+        salt: format!("{SALT}{count}"),
+        step,
+    }
+}
+
 impl Lobby {
     /// `seats` people in round 1's shop, each with `QUIET_HERO` and no Armor.
     pub(super) fn new(seed: &str, seats: usize) -> Lobby {
@@ -48,10 +74,49 @@ impl Lobby {
         lobby
     }
 
+    fn next(&self, step: &BgStep) -> BgEntry {
+        entry(self.state.steps as usize, step.clone())
+    }
+
     pub(super) fn step(&mut self, step: &BgStep) {
-        self.state =
-            bg_step(&self.state, &self.content, step).unwrap_or_else(|error| panic!("{step:?}: {error}"));
+        self.state = bg_step(&self.state, &self.content, &self.next(step))
+            .unwrap_or_else(|error| panic!("{step:?}: {error}"));
         self.whole();
+    }
+
+    /// The next step of a lobby of bots, `false` once it is over.
+    pub(super) fn bot_step(&mut self) -> bool {
+        let step = bg_bot_step(&self.state, &self.content);
+        if let Some(step) = &step {
+            self.step(step);
+        }
+        step.is_some()
+    }
+
+    pub(super) fn ready(&self) -> BgAction {
+        BgAction::Ready {
+            round: self.state.round,
+            phase: self.state.phase,
+        }
+    }
+
+    pub(super) fn refresh(&self) -> BgAction {
+        BgAction::Refresh {
+            round: self.state.round,
+        }
+    }
+
+    pub(super) fn upgrade(&self, seat: usize) -> BgAction {
+        BgAction::Upgrade {
+            tier: self.seat(seat).tier + 1,
+        }
+    }
+
+    pub(super) fn power(&self, target: Option<u32>) -> BgAction {
+        BgAction::HeroPower {
+            round: self.state.round,
+            target,
+        }
     }
 
     pub(super) fn end(&mut self) {
@@ -77,7 +142,8 @@ impl Lobby {
 
     /// Why `action` is refused, the state checked unchanged by construction: `bg_step` takes it by reference.
     pub(super) fn refused(&self, seat: usize, action: BgAction) -> String {
-        bg_step(&self.state, &self.content, &BgStep::Act { seat, action }).expect_err("a refusal")
+        let entry = self.next(&BgStep::Act { seat, action });
+        bg_step(&self.state, &self.content, &entry).expect_err("a refusal")
     }
 
     pub(super) fn seat(&self, seat: usize) -> &BgSeat {
@@ -88,9 +154,9 @@ impl Lobby {
         &mut self.state.seats[seat]
     }
 
-    /// Runs `change` on the lobby as a step would, its rng and all.
+    /// Runs `change` on the lobby as a step would, its streams and all.
     pub(super) fn with<T>(&mut self, change: impl FnOnce(&mut Table<'_>) -> T) -> T {
-        let mut table = Table::new(&self.state, &self.content);
+        let mut table = Table::new(&self.state, &self.content, self.state.steps + 1, SALT);
         let out = change(&mut table);
         self.state = table.done();
         self.whole();
@@ -104,7 +170,7 @@ impl Lobby {
             "no entry {id}"
         );
         self.with(|table| {
-            let card = table.take(id);
+            let card = table.take(seat, id);
             let uid = card.uid;
             table.deal(seat, card);
             uid
@@ -114,7 +180,7 @@ impl Lobby {
     /// Entry `id` straight onto a lane, no Cry run.
     pub(super) fn field(&mut self, seat: usize, id: &str, lane: i32) -> u32 {
         self.with(|table| {
-            let card = table.take(id);
+            let card = table.take(seat, id);
             let uid = card.uid;
             table.seat_mut(seat).board[lane as usize - 1] = Some(card);
             uid
@@ -131,7 +197,7 @@ impl Lobby {
     /// One more card in `seat`'s shop, out of the pool.
     pub(super) fn show(&mut self, seat: usize, id: &str) -> u32 {
         self.with(|table| {
-            let card = table.take(id);
+            let card = table.take(seat, id);
             let uid = card.uid;
             table.seat_mut(seat).shop.units.push(card);
             uid

@@ -20,6 +20,8 @@
     "tribes": ["Plagiarized"],
     "attack": 1,
     "health": 3,
+    "keywords": [{"kind": "Taunt"}],
+    "radiantKeywords": [{"kind": "Taunt"}],
     "text": "Taunt. Death: Deal 2 damage to a random enemy Unit.",
     "radiantText": "Taunt. Death: Deal 4 damage to a random enemy Unit."
   },

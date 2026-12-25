@@ -741,6 +741,11 @@ pub const BG_REMATCH_ROUNDS: [(usize, usize); 3] = [(5, 3), (4, 2), (3, 1)];
 pub const BG_ROUNDS_MAX: i32 = 30;
 /// Health a card or augment may take a hero down to: only a combat puts a player out (BG10).
 pub const BG_HEALTH_FLOOR: i32 = 1;
+/// Actions a seat may take in one shop, Ready and conceding apart: far more than its clock has time for, so what it
+/// stops is a script.
+pub const BG_ACTIONS_MAX: i32 = 300;
+/// Another seat's latest results a view shows (BG10).
+pub const BG_RIVAL_RESULTS: usize = 3;
 /// How deep one effect may set off Cries and tavern spells inside another, so two that set each other off end.
 pub const BG_NESTED_MAX: i32 = 3;
 /// A combat's own seed is a draw below this, so no player's client is sent the lobby's.

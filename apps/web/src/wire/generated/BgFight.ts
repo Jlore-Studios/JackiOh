@@ -18,4 +18,8 @@ fell: [Array<number>, Array<number>],
 /**
  * Units that died, by side, the summoned ones too.
  */
-deaths: [number, number], };
+deaths: [number, number], 
+/**
+ * Why the engine could not play it, which makes it a tie: a fault in the content, for the host to log.
+ */
+refused?: string, };

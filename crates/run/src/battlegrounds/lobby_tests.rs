@@ -5,12 +5,15 @@ use std::collections::BTreeSet;
 use jackioh_engine::wire::Winner;
 
 use super::combat::{CombatInput, Warband, WarbandUnit};
-use super::testing::{Lobby, setup};
+use super::rules::{Stream, Table};
+use super::testing::{Lobby, SALT, STRONG, botted, entry, setup};
 use super::{
-    BgAction, BgFile, BgFoe, BgOutcome, BgPair, BgPhase, BgStep, bg_all_ready, bg_content, bg_create,
-    bg_fold, bg_shop_seconds, bg_step, bg_view,
+    BgAction, BgEntry, BgFile, BgFoe, BgOutcome, BgPair, BgPhase, BgStep, bg_all_ready, bg_content,
+    bg_create, bg_fold, bg_shop_seconds, bg_step, bg_view,
 };
-use crate::config::{BG_GOLD_MAX, BG_HERO_HEALTH, BG_HERO_OPTIONS, BG_ROUNDS_MAX};
+use crate::config::{
+    BG_ACTIONS_MAX, BG_GOLD_MAX, BG_HERO_HEALTH, BG_HERO_OPTIONS, BG_RIVAL_RESULTS, BG_ROUNDS_MAX,
+};
 
 /// Health enough to outlast a test's rounds, and the most a fight takes.
 const STURDY: i32 = 99;
@@ -34,13 +37,14 @@ fn bg13_a_lobby_has_two_to_eight_seats() {
 fn bg7_a_hero_is_picked_once_and_the_first_is_dealt_to_who_waited() {
     let content = bg_content();
     let state = bg_create(&setup("heroes", 2), &content).expect("a lobby");
-    let act = |state: &super::BgState, action| bg_step(state, &content, &BgStep::Act { seat: 0, action });
+    let act =
+        |state: &super::BgState, action| bg_step(state, &content, &entry(1, BgStep::Act { seat: 0, action }));
     assert_eq!(
-        act(&state, BgAction::Refresh).expect_err("no shop yet"),
+        act(&state, BgAction::Refresh { round: 0 }).expect_err("no shop yet"),
         "The shop is closed."
     );
-    let picked = act(&state, BgAction::PickHero { index: 2 }).expect("a pick");
-    let hero = &picked.seats[0].hero_offer[2];
+    let hero = &state.seats[0].hero_offer[2];
+    let picked = act(&state, BgAction::PickHero { id: hero.clone() }).expect("a pick");
     assert_eq!(picked.seats[0].hero.as_ref(), Some(hero));
     assert_eq!(picked.seats[0].armor, content.heroes[hero].armor);
     assert_eq!(
@@ -48,9 +52,14 @@ fn bg7_a_hero_is_picked_once_and_the_first_is_dealt_to_who_waited() {
         None,
         "hidden while others choose"
     );
-    assert!(act(&picked, BgAction::PickHero { index: 0 }).is_err());
+    for id in [hero.clone(), state.seats[0].hero_offer[0].clone()] {
+        assert!(
+            act(&picked, BgAction::PickHero { id }).is_err(),
+            "one pick, however often it comes"
+        );
+    }
     assert!(!bg_all_ready(&picked));
-    let shop = bg_step(&picked, &content, &BgStep::EndPhase).expect("the first shop");
+    let shop = bg_step(&picked, &content, &entry(2, BgStep::EndPhase)).expect("the first shop");
     assert_eq!(shop.seats[1].hero.as_ref(), Some(&shop.seats[1].hero_offer[0]));
     assert_eq!((shop.phase, shop.round), (BgPhase::Shop, 1));
 }
@@ -74,12 +83,12 @@ fn bg2_the_shops_clock_by_round() {
 #[test]
 fn bg2_a_ready_player_takes_it_back_by_acting() {
     let mut lobby = Lobby::new("ready", 2);
-    lobby.act(0, BgAction::Ready);
+    lobby.act(0, lobby.ready());
     assert!(lobby.seat(0).ready && !bg_all_ready(&lobby.state));
-    lobby.act(0, BgAction::Freeze);
+    lobby.act(0, BgAction::Freeze { on: true });
     assert!(!lobby.seat(0).ready);
-    lobby.act(0, BgAction::Ready);
-    lobby.act(1, BgAction::Ready);
+    lobby.act(0, lobby.ready());
+    lobby.act(1, lobby.ready());
     assert!(bg_all_ready(&lobby.state));
 }
 
@@ -293,7 +302,7 @@ fn r9249007_the_dead_of_a_round_rank_by_health_then_tiers() {
     let places: Vec<Option<i32>> = (0..4).map(|seat| lobby.seat(seat).place).collect();
     assert_eq!(places, [Some(8), Some(6), Some(7), None]);
     assert!(lobby.seat(0).hand.is_empty() && lobby.seat(0).shop.units.is_empty());
-    assert_eq!(lobby.refused(0, BgAction::Ready), "You are out of this game.");
+    assert_eq!(lobby.refused(0, lobby.ready()), "You are out of this game.");
 }
 
 #[test]
@@ -314,7 +323,7 @@ fn bg10_a_game_ends_at_the_round_cap() {
         .collect();
     assert_eq!(places, [5, 4, 3, 2, 1]);
     assert_eq!(
-        bg_step(&lobby.state, &lobby.content, &BgStep::EndPhase).expect_err("over"),
+        bg_step(&lobby.state, &lobby.content, &entry(0, BgStep::EndPhase)).expect_err("over"),
         "The game is over."
     );
 }
@@ -334,10 +343,13 @@ fn bg11_a_seat_changes_hands_and_keeps_its_game() {
         bg_step(
             &lobby.state,
             &lobby.content,
-            &BgStep::Seat {
-                seat: 0,
-                bot: Some(9)
-            }
+            &entry(
+                0,
+                BgStep::Seat {
+                    seat: 0,
+                    bot: Some(9)
+                }
+            )
         )
         .is_err()
     );
@@ -353,8 +365,8 @@ fn r9249000_what_is_left_open_takes_its_first_option_and_the_log_folds() {
     while state.round < 4 {
         let open = state.seats.clone();
         let phase = state.phase;
-        state = bg_step(&state, &content, &BgStep::EndPhase).expect("an end");
-        steps.push(BgStep::EndPhase);
+        steps.push(entry(steps.len(), BgStep::EndPhase));
+        state = bg_step(&state, &content, &steps[steps.len() - 1]).expect("an end");
         for (own, before) in state.seats.iter().zip(&open) {
             if phase == BgPhase::Hero {
                 assert_eq!(own.hero.as_ref(), before.hero_offer.first());
@@ -381,11 +393,14 @@ fn a_file_folds_to_its_state_and_names_a_refused_step() {
     let mut file = BgFile {
         setup: setup("fold", 2),
         steps: vec![
-            BgStep::EndPhase,
-            BgStep::Act {
-                seat: 0,
-                action: BgAction::Freeze,
-            },
+            entry(0, BgStep::EndPhase),
+            entry(
+                1,
+                BgStep::Act {
+                    seat: 0,
+                    action: BgAction::Freeze { on: true },
+                },
+            ),
         ],
     };
     let state = bg_fold(&file, &content).expect("a fold");
@@ -394,10 +409,13 @@ fn a_file_folds_to_its_state_and_names_a_refused_step() {
         serde_json::from_str::<super::BgState>(&text).expect("a state"),
         state
     );
-    file.steps.push(BgStep::Act {
-        seat: 7,
-        action: BgAction::Ready,
-    });
+    file.steps.push(entry(
+        2,
+        BgStep::Act {
+            seat: 7,
+            action: BgAction::Concede,
+        },
+    ));
     assert_eq!(
         bg_fold(&file, &content).expect_err("no seat 7"),
         "step 2: There is no such seat."
@@ -437,7 +455,7 @@ fn r9249009_a_view_never_shows_another_seats_hand_shop_board_or_backrow() {
     lobby.give(1, planted[2]);
     lobby.show(1, planted[3]);
     lobby.with(|table| {
-        let options = vec![table.take(planted[4])];
+        let options = vec![table.take(1, planted[4])];
         table.seat_mut(1).finds = vec![super::BgFind { options }];
     });
     lobby.seat_mut(1).gold = 77;
@@ -449,7 +467,7 @@ fn r9249009_a_view_never_shows_another_seats_hand_shop_board_or_backrow() {
         assert!(!seen(&lobby).contains(card), "{card} leaks");
     }
     let view = seen(&lobby);
-    for hidden in ["77", "pool", "rngCursor", "seed", "augmentTiers", "bot"] {
+    for hidden in ["77", "pool", "seed", "augmentTiers", "bot"] {
         assert!(!view.contains(hidden), "{hidden} leaks");
     }
     // The board and the backrow stay unsaid once the shop has closed too: the fight's own input shows them.
@@ -461,13 +479,223 @@ fn r9249009_a_view_never_shows_another_seats_hand_shop_board_or_backrow() {
     );
 }
 
-/// A client is sent its fight's input: the lobby's own seed must not be in it.
+/// A client is sent its fight's input: neither the lobby's seed nor the salt may be in it.
 #[test]
 fn a_fights_seed_is_not_the_lobbys() {
     let mut lobby = Lobby::new("lobby-seed", 4);
     lobby.end();
     let seeds: Vec<&CombatInput> = lobby.state.fights.iter().map(|fight| &fight.input).collect();
     assert_eq!(seeds.len(), 2);
-    assert!(seeds.iter().all(|input| !input.seed.contains("lobby-seed")));
+    for input in &seeds {
+        assert!(!input.seed.contains("lobby-seed") && !input.seed.contains(SALT));
+    }
     assert_ne!(seeds[0].seed, seeds[1].seed);
+}
+
+/// Nothing a player has seen lets them work out what comes next: what an entry draws depends on its salt, no two
+/// seats draw from one stream, and no view holds a seed, a salt or a step.
+#[test]
+fn r9249010_what_a_step_draws_depends_on_its_salt_and_is_its_seats_alone() {
+    let salted = |salt: &str, step| BgEntry {
+        salt: salt.into(),
+        step,
+    };
+    let mut lobby = Lobby::new("salted", 8);
+    lobby.seat_mut(0).tier = 4;
+    let refresh = BgStep::Act {
+        seat: 0,
+        action: lobby.refresh(),
+    };
+    let after =
+        |salt: &str| bg_step(&lobby.state, &lobby.content, &salted(salt, refresh.clone())).expect("a shop");
+    let (one, same, other) = (after("one"), after("one"), after("other"));
+    assert_eq!(one, same);
+    assert_ne!(one.seats[0].shop, other.seats[0].shop);
+    for seat in 1..8 {
+        assert_eq!(one.seats[seat], other.seats[seat], "seat {seat}");
+    }
+
+    // Eight shops dealt in one step: alone in the lobby each seat would still have its own draws.
+    let first = |table: &mut Table<'_>, stream| table.rng(stream).int(1_000_000_000);
+    let mut table = Table::new(&lobby.state, &lobby.content, 9, "one");
+    let mut drawn: BTreeSet<i32> = (0..8).map(|seat| first(&mut table, Stream::Seat(seat))).collect();
+    drawn.extend((0..4).map(|fight| first(&mut table, Stream::Fight(fight))));
+    drawn.insert(first(&mut table, Stream::Pairs));
+    drawn.insert(first(&mut table, Stream::Places));
+    assert_eq!(drawn.len(), 14);
+    assert!(
+        !drawn.contains(&first(&mut table, Stream::Seat(0))),
+        "a stream goes on within its step"
+    );
+    for (steps, salt) in [(10, "one"), (9, "other")] {
+        let mut table = Table::new(&lobby.state, &lobby.content, steps, salt);
+        assert!(!drawn.contains(&first(&mut table, Stream::Seat(0))));
+    }
+
+    // Whole games: the log folds to the same lobby, and no view of it shows what it was drawn from.
+    let mut lobby = botted("planted-seed", 3);
+    while lobby.state.round < 4 {
+        for seat in 0..3 {
+            let view = serde_json::to_string(&bg_view(&lobby.state, &lobby.content, seat)).expect("json");
+            for hidden in ["\"seed\"", "\"salt\"", "\"steps\"", "planted-seed", SALT] {
+                assert!(!view.contains(hidden), "{hidden} leaks");
+            }
+        }
+        lobby.bot_step();
+    }
+}
+
+#[test]
+fn a_seats_card_numbers_do_not_move_with_what_others_are_dealt() {
+    let mut lobby = Lobby::new("numbers", 2);
+    let before = lobby.seat(0).next_uid;
+    lobby.seat_mut(1).gold = 50;
+    for _ in 0..5 {
+        lobby.act(1, lobby.refresh());
+    }
+    assert!(lobby.seat(1).next_uid > before);
+    assert_eq!(lobby.seat(0).next_uid, before);
+    lobby.act(0, lobby.refresh());
+    let first = lobby.seat(0).shop.units[0].uid;
+    assert_eq!(first, before + 1);
+}
+
+/// An action names what it acts on, so one that arrives late or twice is refused.
+#[test]
+fn an_action_that_comes_late_or_twice_is_refused() {
+    let mut lobby = Lobby::new("late", 2);
+    lobby.seat_mut(0).gold = 50;
+    let (ready, refresh, upgrade) = (lobby.ready(), lobby.refresh(), lobby.upgrade(0));
+    lobby.act(0, upgrade.clone());
+    assert_eq!(lobby.refused(0, upgrade), "Your next upgrade is to tier 3.");
+    lobby.act(0, BgAction::Freeze { on: true });
+    lobby.act(0, BgAction::Freeze { on: true });
+    assert!(lobby.seat(0).shop.frozen, "twice is still on");
+    lobby.act(0, BgAction::Freeze { on: false });
+    lobby.end();
+    assert_eq!(
+        lobby.refused(0, ready.clone()),
+        "That came too late: the game has moved on."
+    );
+    lobby.end();
+    for late in [ready, refresh] {
+        assert_eq!(
+            lobby.refused(0, late),
+            "That came too late: the game has moved on."
+        );
+    }
+    assert!(!lobby.seat(0).ready);
+    lobby.with(|table| {
+        table.seat_mut(0).finds = (0..2)
+            .map(|_| super::BgFind {
+                options: vec![table.take(0, STRONG[0]), table.take(0, STRONG[1])],
+            })
+            .collect();
+    });
+    let uid = lobby.seat(0).finds[0].options[1].uid;
+    lobby.act(0, BgAction::PickFind { uid });
+    assert_eq!(
+        lobby.refused(0, BgAction::PickFind { uid }),
+        "That is not one of the options.",
+        "the second find is not the first one's to answer"
+    );
+}
+
+#[test]
+fn a_shop_takes_so_many_actions_and_ready_after_them() {
+    let mut lobby = Lobby::new("many", 2);
+    lobby.seat_mut(0).counts.actions = BG_ACTIONS_MAX - 1;
+    lobby.act(0, BgAction::Freeze { on: true });
+    assert_eq!(
+        lobby.refused(0, BgAction::Freeze { on: false }),
+        "You have done all that one shop has time for."
+    );
+    lobby.act(0, lobby.ready());
+    assert!(lobby.seat(0).ready);
+    lobby.next_shop();
+    lobby.act(0, BgAction::Freeze { on: true });
+}
+
+/// The phase always ends: content the engine refuses costs its round, never the lobby.
+#[test]
+fn a_warband_the_engine_refuses_is_a_tie_and_the_round_goes_on() {
+    let mut lobby = Lobby::new("refused", 4);
+    let BgPair { a, b, .. } = lobby.state.pairs[0];
+    let BgPair { a: other, .. } = lobby.state.pairs[1];
+    lobby.field(a, STRONG[0], 1);
+    lobby.field(b, STRONG[1], 1);
+    lobby.field(other, STRONG[2], 1);
+    lobby.content.units.get_mut(STRONG[0]).expect("a Unit").def = "no-such-card".into();
+    lobby.end();
+    assert_eq!(lobby.state.phase, BgPhase::Combat);
+    let fight = &lobby.state.fights[0];
+    assert!(fight.refused.is_some());
+    assert_eq!(
+        (fight.result.winner, fight.damage, fight.deaths),
+        (Winner::Draw, 0, [0, 0])
+    );
+    assert_eq!(lobby.state.fights[1].refused, None);
+    assert_eq!(lobby.state.fights[1].result.winner, Winner::P1);
+    lobby.end();
+    assert_eq!((lobby.state.phase, lobby.state.round), (BgPhase::Shop, 2));
+    for seat in [a, b] {
+        assert_eq!(lobby.seat(seat).results[0].outcome, BgOutcome::Tied);
+        assert_eq!(lobby.seat(seat).health, BG_HERO_HEALTH);
+    }
+}
+
+#[test]
+fn an_augment_that_arms_a_trap_with_no_open_slot_is_still_picked() {
+    let mut lobby = Lobby::new("armed", 2);
+    let id = "bg-aug-stimmycheck".to_string();
+    lobby.content.augments.get_mut(&id).expect("an augment").rules = vec![
+        serde_json::from_value(serde_json::json!({
+            "on": "picked",
+            "effects": [{"type": "armTrap"}, {"type": "gold", "n": 2}]
+        }))
+        .expect("a rule"),
+    ];
+    let offer = super::BgOffer {
+        options: vec![id.clone()],
+        swapped: vec![false],
+    };
+    for seat in 0..2 {
+        lobby.seat_mut(seat).offer = Some(offer.clone());
+        lobby.with(|table| {
+            let slots = super::shop::slots_at(table.seat(seat).tier);
+            for at in 0..slots {
+                let card = table.take(seat, "bg-tyrants-monocle");
+                table.seat_mut(seat).backrow[at] = Some(card);
+            }
+        });
+    }
+    let (gold, backrow) = (lobby.seat(0).gold, lobby.seat(0).backrow.clone());
+    lobby.act(0, BgAction::PickAugment { id: id.clone() });
+    assert_eq!((lobby.seat(0).gold, &lobby.seat(0).backrow), (gold + 2, &backrow));
+    assert_eq!(
+        lobby.refused(0, BgAction::PickAugment { id: id.clone() }),
+        "You have no augment to pick."
+    );
+    // Left open, it is picked as the shop closes, which goes on.
+    lobby.end();
+    assert_eq!(lobby.state.phase, BgPhase::Combat);
+    assert_eq!(lobby.seat(1).augments[0].id, id);
+}
+
+#[test]
+fn a_view_holds_every_result_of_its_own_and_the_last_few_of_the_rest() {
+    let mut lobby = Lobby::new("results", 3);
+    for own in &mut lobby.state.seats {
+        own.health = STURDY;
+    }
+    lobby.reach(6);
+    let view = bg_view(&lobby.state, &lobby.content, 1);
+    assert_eq!(view.seats[1].results, lobby.seat(1).results);
+    assert_eq!(view.seats[1].results.len(), 5);
+    for seat in [0, 2] {
+        assert_eq!(
+            view.seats[seat].results,
+            lobby.seat(seat).results[5 - BG_RIVAL_RESULTS..]
+        );
+    }
 }

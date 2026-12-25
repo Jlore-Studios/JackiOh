@@ -4,7 +4,11 @@ import type { Keyword } from "./Keyword";
 /**
  * A card anywhere in a lobby: in a shop, a find, a hand, on a board.
  */
-export type BgCard = { uid: number, 
+export type BgCard = { 
+/**
+ * Its seat's own number for it.
+ */
+uid: number, 
 /**
  * Its content entry's id.
  */

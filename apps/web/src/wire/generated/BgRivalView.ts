@@ -13,4 +13,8 @@ hero?: string, health: number, armor: number, tier: number, place: number | null
 /**
  * The tribe it fielded most of in its last combat.
  */
-tribe: BgTribe | null, results: Array<BgResult>, };
+tribe: BgTribe | null, 
+/**
+ * The viewer's own are all here, another seat's only its last `BG_RIVAL_RESULTS`.
+ */
+results: Array<BgResult>, };

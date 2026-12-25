@@ -8,9 +8,9 @@ use jackioh_engine::wire::{AttackHealth, CardType, Keyword, PLAYER_IDS, Winner, 
 
 use super::combat::{CombatInput, Warband, WarbandCard, WarbandUnit, run_combat, watch_combat};
 use super::content::{
-    BgAugmentTier, BgBackrowKind, BgContent, BgEffect, BgRule, BgTrigger, BgUnit, bg_content,
+    BgAugmentTier, BgBackrowKind, BgContent, BgEffect, BgPassive, BgRule, BgTrigger, BgUnit, bg_content,
 };
-use crate::config::{BG_AUGMENT_ROUNDS, BG_HERO_OPTIONS, BG_POOL_COPIES, BG_TIER_MAX};
+use crate::config::{BG_ACTIONS_MAX, BG_AUGMENT_ROUNDS, BG_HERO_OPTIONS, BG_POOL_COPIES, BG_TIER_MAX};
 
 fn content() -> BgContent {
     jackioh_cards::register_all();
@@ -245,10 +245,77 @@ fn every_rule_names_cards_there_are_and_ids_are_one_cards() {
                     "{id}: {card}"
                 );
             }
-            if rule.on == BgTrigger::Combat {
+            if let BgEffect::NextCombat { effects } = effect {
+                changes_only_units(id, &effects.iter().collect::<Vec<_>>());
+            }
+        }
+        if rule.on == BgTrigger::Combat {
+            changes_only_units(id, &rule.effects.iter().collect::<Vec<_>>());
+        }
+    }
+}
+
+/// A warband is only a copy, so what is made for one combat may only change its Units.
+fn changes_only_units(id: &str, effects: &[&BgEffect]) {
+    for effect in effects {
+        assert!(
+            matches!(effect, BgEffect::Buff { .. } | BgEffect::RandomKeyword { .. }),
+            "{id}: {effect:?} outlives its combat"
+        );
+    }
+}
+
+/// The start of a round sets the gold and the free refreshes: `goldNext` is what a fight's end may pay.
+#[test]
+fn no_rule_of_a_fights_end_pays_what_the_round_then_wipes() {
+    let content = content();
+    let after = [
+        BgTrigger::Won,
+        BgTrigger::Lost,
+        BgTrigger::FriendDied,
+        BgTrigger::EnemyDied,
+    ];
+    for (id, rule) in every_rule(&content) {
+        for effect in rule.effects.iter().filter(|_| after.contains(&rule.on)) {
+            assert!(
+                !matches!(effect, BgEffect::Gold { .. } | BgEffect::FreeRefreshes { .. }),
+                "{id}: {effect:?} is gone before its player sees it"
+            );
+        }
+    }
+}
+
+/// A refresh that costs nothing, or pays for itself, is gold without end: each is counted.
+#[test]
+fn no_refresh_is_free_without_a_bound() {
+    let content = content();
+    for augment in content.augments.values() {
+        for passive in &augment.passives {
+            if let BgPassive::WinningStreak {
+                refresh_less,
+                refreshes,
+                ..
+            } = passive
+            {
                 assert!(
-                    matches!(effect, BgEffect::Buff { .. } | BgEffect::RandomKeyword { .. }),
-                    "{id}: a warband is only a copy, so its rules may only change Units"
+                    *refresh_less == 0 || (1..BG_ACTIONS_MAX).contains(refreshes),
+                    "{}",
+                    augment.id
+                );
+                assert!(
+                    augment.text.contains(&format!("first {refreshes} refreshes")),
+                    "{}: its text does not say so",
+                    augment.id
+                );
+            }
+        }
+    }
+    for (id, rule) in every_rule(&content) {
+        if rule.on == BgTrigger::Refreshed {
+            for effect in effects_of(std::slice::from_ref(rule)) {
+                assert!(
+                    !matches!(effect, BgEffect::Gold { .. } | BgEffect::FreeRefreshes { .. }),
+                    "{id}: {effect:?} pays for the next refresh"
                 );
             }
         }

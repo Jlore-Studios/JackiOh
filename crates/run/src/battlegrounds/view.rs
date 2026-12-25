@@ -9,9 +9,9 @@ use super::shop::{power_refusal, price_of, refresh_price, sale_of, slots_at, sta
 use super::{BgCard, BgFoe, BgPhase, BgResult, BgSeat, BgStanding, BgState, BgTribe};
 use crate::config::{
     BG_AUGMENT_ROUNDS, BG_AUGMENT_SECONDS, BG_BACKROW_SLOTS, BG_COMBAT_SECONDS_MAX, BG_GOLD_MAX, BG_HAND_MAX,
-    BG_HERO_HEALTH, BG_HERO_SECONDS, BG_LANES, BG_POOL_COPIES, BG_REFRESH_PRICE, BG_ROUNDS_MAX, BG_SEATS_MAX,
-    BG_SEATS_MIN, BG_SELL_PRICE, BG_SHOP_SECONDS, BG_SHOP_SECONDS_MAX, BG_SHOP_SECONDS_STEP, BG_SHOP_UNITS,
-    BG_TIER_MAX, BG_UNIT_PRICE, BG_UPGRADE_COST,
+    BG_HERO_HEALTH, BG_HERO_SECONDS, BG_LANES, BG_POOL_COPIES, BG_REFRESH_PRICE, BG_RIVAL_RESULTS,
+    BG_ROUNDS_MAX, BG_SEATS_MAX, BG_SEATS_MIN, BG_SELL_PRICE, BG_SHOP_SECONDS, BG_SHOP_SECONDS_MAX,
+    BG_SHOP_SECONDS_STEP, BG_SHOP_UNITS, BG_TIER_MAX, BG_UNIT_PRICE, BG_UPGRADE_COST,
 };
 
 /// A card as its own player sees it. Its name, art and text are its entry's, by `id`.
@@ -151,6 +151,7 @@ pub struct BgRivalView {
     /// The tribe it fielded most of in its last combat.
     #[serde(default)]
     pub tribe: Option<BgTribe>,
+    /// The viewer's own are all here, another seat's only its last `BG_RIVAL_RESULTS`.
     pub results: Vec<BgResult>,
 }
 
@@ -199,7 +200,14 @@ pub fn bg_view(state: &BgState, content: &BgContent, seat: usize) -> BgView {
             place: own.place,
             streak: own.streak,
             tribe: own.tribe,
-            results: own.results.clone(),
+            results: {
+                let from = if index == seat {
+                    0
+                } else {
+                    own.results.len().saturating_sub(BG_RIVAL_RESULTS)
+                };
+                own.results[from..].to_vec()
+            },
         })
         .collect();
     BgView {
@@ -268,7 +276,7 @@ fn own_view(state: &BgState, content: &BgContent, own: &BgSeat) -> BgOwnView {
             spell: own.shop.spell.as_ref().map(sold),
             backrow: own.shop.backrow.as_ref().map(sold),
             frozen: own.shop.frozen,
-            closed: state.phase == BgPhase::Shop && own.closed_until >= state.round,
+            closed: state.phase == BgPhase::Shop && own.is_closed(state.round),
             refresh_price: refresh_price(content, own),
             upgrade_price: upgrade_price(content, own),
         },

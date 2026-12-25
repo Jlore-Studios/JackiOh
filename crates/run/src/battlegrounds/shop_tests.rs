@@ -4,8 +4,8 @@ use jackioh_engine::wire::{Keyword, KeywordKind};
 
 use super::content::{BgAugmentTier, BgBackrowKind, BgTrigger};
 use super::rules::Source;
-use super::testing::Lobby;
-use super::{BgAction, BgHeld, BgStanding, BgStep, BgTribe, bg_step, bg_view};
+use super::testing::{Lobby, entry};
+use super::{BgAction, BgHeld, BgStanding, BgStep, BgTribe, bg_bot_action, bg_step, bg_view};
 use crate::config::{BG_BACKROW_SLOTS, BG_HAND_MAX, BG_LANES, BG_SHOP_UNITS, BG_TIER_MAX, BG_UPGRADE_COST};
 
 /// A plain body with no rule.
@@ -37,7 +37,7 @@ fn bg3_a_shop_shows_its_tiers_units_one_spell_and_one_backrow_card() {
         lobby.seat_mut(0).tier = tier;
         for _ in 0..5 {
             lobby.seat_mut(0).gold = RICH;
-            lobby.act(0, BgAction::Refresh);
+            lobby.act(0, lobby.refresh());
             let shop = &lobby.seat(0).shop;
             assert_eq!(shop.units.len() as i32, BG_SHOP_UNITS[tier as usize - 1]);
             assert!(
@@ -67,14 +67,14 @@ fn bg3_buying_refreshing_and_selling_move_gold_and_copies() {
         "Not enough gold: this costs 3."
     );
     assert_eq!(
-        lobby.refused(0, BgAction::Refresh),
+        lobby.refused(0, lobby.refresh()),
         "Not enough gold: this costs 1."
     );
     lobby.play(0, unit.uid, 3, None);
     lobby.act(0, BgAction::Sell { uid: unit.uid });
     assert_eq!(lobby.seat(0).gold, 1);
     assert_eq!(lobby.state.pool[&unit.id], left + 1);
-    lobby.act(0, BgAction::Refresh);
+    lobby.act(0, lobby.refresh());
     assert_eq!(lobby.seat(0).gold, 0);
     assert_eq!(
         lobby.refused(0, BgAction::Sell { uid: unit.uid }),
@@ -103,7 +103,7 @@ fn bg3_a_frozen_shop_stays_a_round_and_fills_what_was_bought() {
     let mut lobby = Lobby::new("freeze", 2);
     let bought = lobby.seat(0).shop.units[0].uid;
     lobby.act(0, BgAction::Buy { uid: bought });
-    lobby.act(0, BgAction::Freeze);
+    lobby.act(0, BgAction::Freeze { on: true });
     let kept: Vec<u32> = lobby.seat(0).shop.units.iter().map(|card| card.uid).collect();
     lobby.next_shop();
     let shop = &lobby.seat(0).shop;
@@ -131,18 +131,18 @@ fn bg3_the_upgrade_gets_cheaper_each_round_it_waits() {
     let price = |lobby: &Lobby| bg_view(&lobby.state, &lobby.content, 0).own.shop.upgrade_price;
     assert_eq!(price(&lobby), Some(BG_UPGRADE_COST[0]));
     assert_eq!(
-        lobby.refused(0, BgAction::Upgrade),
+        lobby.refused(0, lobby.upgrade(0)),
         "Not enough gold: this costs 5."
     );
     lobby.next_shop();
     assert_eq!(price(&lobby), Some(BG_UPGRADE_COST[0] - 1));
-    lobby.act(0, BgAction::Upgrade);
+    lobby.act(0, lobby.upgrade(0));
     assert_eq!((lobby.seat(0).tier, lobby.seat(0).gold), (2, 0));
     assert_eq!(price(&lobby), Some(BG_UPGRADE_COST[1]));
     lobby.seat_mut(0).tier = BG_TIER_MAX;
     assert_eq!(price(&lobby), None);
     assert_eq!(
-        lobby.refused(0, BgAction::Upgrade),
+        lobby.refused(0, lobby.upgrade(0)),
         "Your tavern is at the top tier."
     );
 }
@@ -180,7 +180,7 @@ fn r9249002_three_copies_fuse_into_a_radiant_with_its_buffs_and_a_find() {
     });
     lobby.give(0, BODY);
     lobby.seat_mut(0).tier = 2;
-    lobby.act(0, BgAction::Freeze);
+    lobby.act(0, BgAction::Freeze { on: true });
     let hand = &lobby.seat(0).hand;
     assert_eq!(hand.len(), 1);
     let fused = hand[0].clone();
@@ -199,7 +199,12 @@ fn r9249002_three_copies_fuse_into_a_radiant_with_its_buffs_and_a_find() {
             .iter()
             .all(|card| lobby.content.units[&card.id].tier == 3 && card.copies == 1)
     );
-    lobby.act(0, BgAction::PickFind { index: 1 });
+    lobby.act(
+        0,
+        BgAction::PickFind {
+            uid: find.options[1].uid,
+        },
+    );
     assert_eq!(lobby.seat(0).hand[0].uid, find.options[1].uid);
     assert!(lobby.seat(0).finds.is_empty());
 
@@ -224,7 +229,7 @@ fn bg4_a_radiant_and_a_created_copy_never_fuse() {
         "a Created copy is none of the pool's"
     );
     lobby.give(0, cat);
-    lobby.act(0, BgAction::Freeze);
+    lobby.act(0, BgAction::Freeze { on: true });
     assert!(
         lobby.seat(0).hand.iter().all(|card| !card.radiant),
         "two copies and a Created one"
@@ -238,7 +243,7 @@ fn bg4_a_radiant_and_a_created_copy_never_fuse() {
             .expect("fielded")
             .radiant = true;
     }
-    lobby.act(0, BgAction::Freeze);
+    lobby.act(0, BgAction::Freeze { on: true });
     assert_eq!(lobby.seat(0).board.iter().take(3).flatten().count(), 3);
 }
 
@@ -512,10 +517,10 @@ fn bg6_spells_do_what_they_say() {
     assert_eq!(lobby.stats(0, unit), (4, 5));
     lobby.cast(0, "bg-rapid-replenish", None);
     for _ in 0..3 {
-        lobby.act(0, BgAction::Refresh);
+        lobby.act(0, lobby.refresh());
     }
     assert_eq!(lobby.seat(0).gold, RICH);
-    lobby.act(0, BgAction::Refresh);
+    lobby.act(0, lobby.refresh());
     assert_eq!(lobby.seat(0).gold, RICH - 1);
     // One tier up, its gains kept and its copy swapped.
     let left = lobby.state.pool[BODY];
@@ -575,21 +580,20 @@ fn with_hero(seed: &str, hero: &str) -> Lobby {
 fn bg7_a_hero_power_costs_its_gold_once_a_round() {
     let mut lobby = with_hero("gary", "bg-hero-gary");
     assert_eq!(
-        lobby.refused(0, BgAction::HeroPower { target: None }),
+        lobby.refused(0, lobby.power(None)),
         "You have no Unit to use this on."
     );
     let unit = lobby.field(0, BODY, 1);
-    lobby.act(0, BgAction::HeroPower { target: Some(unit) });
+    lobby.act(0, lobby.power(Some(unit)));
     let (attack, health) = lobby.stats(0, unit);
     assert_eq!((attack - 4) + (health - 2), 4, "a flip is one or the other");
     assert_eq!(lobby.seat(0).gold, RICH - 1);
-    let again = BgAction::HeroPower { target: Some(unit) };
     assert_eq!(
-        lobby.refused(0, again.clone()),
+        lobby.refused(0, lobby.power(Some(unit))),
         "You can use your hero power again next round."
     );
     lobby.next_shop();
-    lobby.act(0, again);
+    lobby.act(0, lobby.power(Some(unit)));
 }
 
 #[test]
@@ -598,12 +602,11 @@ fn bg7_each_power_does_what_its_text_says() {
     let mut lobby = with_hero("felinors", "bg-hero-the-felinors");
     let unit = lobby.field(0, BODY, 1);
     let high = lobby.field(0, "bg-azoth", 2);
-    let power = |target| BgAction::HeroPower { target: Some(target) };
     assert_eq!(
-        lobby.refused(0, power(high)),
+        lobby.refused(0, lobby.power(Some(high))),
         "That Unit cannot be chosen for this."
     );
-    lobby.act(0, power(unit));
+    lobby.act(0, lobby.power(Some(unit)));
     assert_eq!(
         (lobby.seat(0).hand[0].id.as_str(), lobby.seat(0).hand[0].copies),
         (BODY, 1)
@@ -611,28 +614,28 @@ fn bg7_each_power_does_what_its_text_says() {
     lobby.next_shop();
     lobby.seat_mut(0).gold = RICH;
     assert_eq!(
-        lobby.refused(0, power(unit)),
+        lobby.refused(0, lobby.power(Some(unit))),
         "You can use your hero power again next round."
     );
     lobby.next_shop();
     lobby.seat_mut(0).gold = RICH;
-    lobby.act(0, power(unit));
+    lobby.act(0, lobby.power(Some(unit)));
 
     // Yile: 2 less, and 2 Health.
     let mut lobby = with_hero("yile", "bg-hero-yile");
-    lobby.act(0, BgAction::Upgrade);
+    lobby.act(0, lobby.upgrade(0));
     assert_eq!(
         (RICH - lobby.seat(0).gold, lobby.seat(0).health),
         (BG_UPGRADE_COST[0] - 2, 28)
     );
     lobby.seat_mut(0).health = 2;
-    lobby.act(0, BgAction::Upgrade);
+    lobby.act(0, lobby.upgrade(0));
     assert_eq!(lobby.seat(0).health, 1, "only a combat puts a player out");
 
     // J-lease: every 4th refresh.
     let mut lobby = with_hero("jlease", "bg-hero-jlease");
     for refresh in 1..=8 {
-        lobby.act(0, BgAction::Refresh);
+        lobby.act(0, lobby.refresh());
         assert_eq!(lobby.seat(0).hand.len(), refresh / 4);
     }
     let monster = &lobby.content.units[&lobby.seat(0).hand[0].id];
@@ -641,19 +644,20 @@ fn bg7_each_power_does_what_its_text_says() {
     // Zephrys: three times a game, not once a round.
     let mut lobby = with_hero("wishes", "bg-hero-zephrys");
     for _ in 0..3 {
-        lobby.act(0, BgAction::HeroPower { target: None });
-        lobby.act(0, BgAction::PickFind { index: 0 });
+        lobby.act(0, lobby.power(None));
+        let uid = lobby.seat(0).finds[0].options[0].uid;
+        lobby.act(0, BgAction::PickFind { uid });
         lobby.next_shop();
     }
     assert_eq!(
-        lobby.refused(0, BgAction::HeroPower { target: None }),
+        lobby.refused(0, lobby.power(None)),
         "Three Wishes is spent for this game."
     );
 
     // KY: rounds 2, 4, 8 and 16, a tier above.
     let mut lobby = with_hero("ky", "bg-hero-ky");
     assert_eq!(
-        lobby.refused(0, BgAction::HeroPower { target: None }),
+        lobby.refused(0, lobby.power(None)),
         "Powers of Two works on its own."
     );
     for round in 2..=4 {
@@ -694,7 +698,7 @@ fn bg7_yates_spells_his_word_from_what_he_buys() {
 #[test]
 fn bg7_an_unseen_trap_is_hidden_from_its_own_player() {
     let mut lobby = with_hero("zoomerbin", "bg-hero-zoomerbin");
-    lobby.act(0, BgAction::HeroPower { target: None });
+    lobby.act(0, lobby.power(None));
     let trap = lobby.seat(0).backrow[0].clone().expect("a Trap");
     assert_eq!(lobby.content.backrow[&trap.id].kind, BgBackrowKind::Trap);
     let view = bg_view(&lobby.state, &lobby.content, 0);
@@ -707,7 +711,7 @@ fn bg7_an_unseen_trap_is_hidden_from_its_own_player() {
     );
     lobby.seat_mut(0).power_round = 0;
     assert_eq!(
-        lobby.refused(0, BgAction::HeroPower { target: None }),
+        lobby.refused(0, lobby.power(None)),
         "Your backrow has no empty slot."
     );
 }
@@ -752,10 +756,10 @@ fn bg8_augments_change_the_shop_as_they_say() {
     assert_eq!(lobby.content.units[&shop.units[1].id].tier, 2);
     assert!(shop.units.iter().all(|card| (card.attack, card.health) == (2, 2)));
     let gold = lobby.seat(0).gold;
-    lobby.act(0, BgAction::Refresh);
-    lobby.act(0, BgAction::Refresh);
+    lobby.act(0, lobby.refresh());
+    lobby.act(0, lobby.refresh());
     assert_eq!(lobby.seat(0).gold, gold);
-    lobby.act(0, BgAction::Refresh);
+    lobby.act(0, lobby.refresh());
     assert_eq!(lobby.seat(0).gold, gold - 1);
 
     // The third Unit is free, and with the jar 4 gold wait for the next round.
@@ -780,7 +784,7 @@ fn bg8_augments_change_the_shop_as_they_say() {
         lobby.field(0, "bg-joon-juicer", 3),
         lobby.field(0, "bg-joon-juicer", 4),
     );
-    lobby.act(0, BgAction::Freeze);
+    lobby.act(0, BgAction::Freeze { on: true });
     assert_eq!((lobby.seat(0).hand.len(), lobby.seat(0).hand[0].copies), (1, 2));
     lobby.act(0, BgAction::Sell { uid: juicer });
     lobby.act(0, BgAction::Sell { uid: twin });
@@ -796,7 +800,7 @@ fn bg8_a_picked_augment_acts_at_once_or_when_it_says() {
             options: vec![id.into()],
             swapped: vec![false],
         });
-        lobby.act(0, BgAction::PickAugment { index: 0 });
+        lobby.act(0, BgAction::PickAugment { id: id.into() });
         lobby
     };
     let lobby = pick("bg-aug-stimmycheck", 3);
@@ -811,14 +815,19 @@ fn bg8_a_picked_augment_acts_at_once_or_when_it_says() {
     assert!(gift.radiant && lobby.content.units[&gift.id].tier == 3);
     assert_eq!(gift.copies, 3);
     let mut lobby = pick("bg-aug-closed-for-renovation", 6);
+    // This round's shop stays open: it is the next two that are closed.
+    assert!(!lobby.seat(0).shop.units.is_empty());
+    assert!(!bg_view(&lobby.state, &lobby.content, 0).own.shop.closed);
+    lobby.act(0, lobby.refresh());
+    let uid = lobby.seat(0).shop.units[0].uid;
+    lobby.act(0, BgAction::Buy { uid });
+    lobby.act(0, BgAction::Sell { uid });
     for round in [7, 8] {
         lobby.next_shop();
         assert_eq!(lobby.state.round, round);
         assert!(lobby.seat(0).shop.units.is_empty() && lobby.seat(0).shop.spell.is_none());
-        assert_eq!(
-            lobby.refused(0, BgAction::Refresh),
-            "You have no shop this round."
-        );
+        assert!(bg_view(&lobby.state, &lobby.content, 0).own.shop.closed);
+        assert_eq!(lobby.refused(0, lobby.refresh()), "You have no shop this round.");
     }
     lobby.next_shop();
     assert!(!lobby.seat(0).shop.units.is_empty());
@@ -864,13 +873,25 @@ fn r9249008_an_offer_comes_on_rounds_3_6_and_9_and_never_shows_one_twice() {
                     }
                 }
             }
-            lobby.act(0, BgAction::SwapAugment { index: 0 });
+            let id = offer.options[0].clone();
+            lobby.act(0, BgAction::SwapAugment { id: id.clone() });
+            assert_eq!(
+                lobby.refused(0, BgAction::SwapAugment { id }),
+                "That is not one of the options.",
+                "twice swaps no other"
+            );
+            let options = lobby.seat(0).offer.as_ref().expect("still open").options.clone();
             assert_ne!(
                 lobby.seat(0).offer.as_ref().expect("still open").options[0],
                 offer.options[0]
             );
             assert_eq!(
-                lobby.refused(0, BgAction::SwapAugment { index: 0 }),
+                lobby.refused(
+                    0,
+                    BgAction::SwapAugment {
+                        id: options[0].clone()
+                    }
+                ),
                 "You have swapped that one already."
             );
             let seen = &lobby.seat(0).seen_augments;
@@ -878,7 +899,12 @@ fn r9249008_an_offer_comes_on_rounds_3_6_and_9_and_never_shows_one_twice() {
             once.sort();
             once.dedup();
             assert_eq!(once.len(), seen.len());
-            lobby.act(0, BgAction::PickAugment { index: 2 });
+            lobby.act(
+                0,
+                BgAction::PickAugment {
+                    id: options[2].clone(),
+                },
+            );
         }
         assert_eq!(lobby.seat(0).augments.len(), 3);
         assert_eq!(
@@ -895,7 +921,6 @@ fn bg8_one_tier_sequence_a_lobby_by_its_weights() {
     for seed in 0..1000 {
         let mut lobby = Lobby::new("tiers", 2);
         lobby.state.seed = format!("tiers-{seed}");
-        lobby.state.rng_cursor = 0;
         let tiers = lobby.with(|table| table.draw_augment_tiers());
         firsts[match tiers[0] {
             BgAugmentTier::Silver => 0,
@@ -928,15 +953,130 @@ fn r9249001_a_dry_pool_shows_less_and_a_named_unit_holds_no_copy() {
     let next = bg_step(
         &lobby.state,
         &lobby.content,
-        &BgStep::Act {
-            seat: 0,
-            action: BgAction::Refresh,
-        },
+        &entry(
+            0,
+            BgStep::Act {
+                seat: 0,
+                action: lobby.refresh(),
+            },
+        ),
     )
     .expect("a refresh of what is left");
     // Only what the shop itself gave back is there to draw.
     assert!(next.seats[0].shop.units.len() <= shown.len());
     // A card that names a Unit still gives it, made of no copy.
-    let named = super::rules::Table::new(&lobby.state, &lobby.content).take(BODY);
+    let named = super::rules::Table::new(&lobby.state, &lobby.content, 1, "").take(0, BODY);
     assert_eq!((named.id.as_str(), named.copies, named.created), (BODY, 0, false));
+}
+
+#[test]
+fn fusing_adds_the_armor_of_its_copies_up() {
+    let mut lobby = Lobby::new("armor", 2);
+    let (one, two) = (lobby.field(0, BODY, 1), lobby.field(0, BODY, 2));
+    lobby.with(|table| {
+        for uid in [one, two] {
+            table.change(0, uid, 0, 0, &[Keyword::Armor { n: 1 }, Keyword::Taunt]);
+        }
+    });
+    lobby.give(0, BODY);
+    lobby.act(0, BgAction::Freeze { on: true });
+    assert_eq!(
+        lobby.seat(0).hand[0].keywords,
+        [Keyword::Armor { n: 2 }, Keyword::Taunt]
+    );
+}
+
+/// A rule of a sale runs once the Unit is out: its reward has the place it leaves, and all it holds goes back.
+#[test]
+fn a_sold_units_reward_takes_its_place() {
+    let mut lobby = rich("sold");
+    lobby.content.units.get_mut(BODY).expect("a Unit").rules = vec![
+        serde_json::from_value(serde_json::json!({
+            "on": "sold",
+            "effects": [
+                {"type": "add", "card": "bg-the-coin"},
+                {"type": "buff", "to": {"who": "adjacent"}, "attack": 1}
+            ]
+        }))
+        .expect("a rule"),
+    ];
+    for _ in 0..BG_HAND_MAX - 1 {
+        lobby.give(0, "bg-the-coin");
+    }
+    let uid = lobby.give(0, BODY);
+    let left = lobby.state.pool[BODY];
+    lobby.act(0, BgAction::Sell { uid });
+    let hand = &lobby.seat(0).hand;
+    assert_eq!(hand.len(), BG_HAND_MAX);
+    assert!(hand.iter().all(|card| card.id == "bg-the-coin"));
+    assert_eq!(lobby.state.pool[BODY], left + 1);
+    // From the board its rule still knows who stood beside it.
+    let sold = lobby.field(0, BODY, 2);
+    let beside = lobby.field(0, "bg-duplicating-felinors", 3);
+    let (attack, health) = lobby.stats(0, beside);
+    lobby.act(0, BgAction::Sell { uid: sold });
+    assert_eq!(lobby.stats(0, beside), (attack + 1, health));
+}
+
+/// BG3: a rule of the one combat that draws from the pool leaves it whole.
+#[test]
+fn r9249005_a_next_combats_effects_leave_the_pool_as_it_was() {
+    let mut lobby = rich("next-combat");
+    lobby.seat_mut(0).next_combat = serde_json::from_value(serde_json::json!([
+        {"type": "add", "card": BODY, "n": 3},
+        {"type": "tierUp", "n": 1}
+    ]))
+    .expect("effects");
+    let (pool, own) = (lobby.state.pool.clone(), lobby.seat(0).clone());
+    lobby.with(|table| table.field(0));
+    assert_eq!((&lobby.state.pool, lobby.seat(0)), (&pool, &own));
+    lobby.end();
+}
+
+#[test]
+fn bg8_a_winning_streak_makes_only_a_shops_first_refreshes_cheaper() {
+    let mut lobby = rich("streak");
+    hold(&mut lobby, "bg-aug-main-character");
+    lobby.seat_mut(0).streak = 2;
+    for paid in [0, 0, 0, 1, 2] {
+        lobby.act(0, lobby.refresh());
+        assert_eq!(RICH - lobby.seat(0).gold, paid);
+    }
+    lobby.next_shop();
+    let gold = lobby.seat(0).gold;
+    lobby.seat_mut(0).streak = 2;
+    lobby.act(0, lobby.refresh());
+    assert_eq!(lobby.seat(0).gold, gold, "each shop's first ones");
+}
+
+/// A spell this shop refuses is passed over: a bot remembers no refusal, so it would offer it for ever.
+#[test]
+fn bg11_a_bot_plays_on_past_a_spell_that_is_refused() {
+    let mut lobby = rich("stuck");
+    lobby
+        .content
+        .spells
+        .get_mut("bg-the-coin")
+        .expect("a spell")
+        .rules = vec![
+        serde_json::from_value(serde_json::json!({"on": "cast", "effects": [{"type": "armTrap"}]}))
+            .expect("a rule"),
+    ];
+    lobby.with(|table| {
+        for at in 0..super::shop::slots_at(table.seat(0).tier) {
+            let card = table.take(0, "bg-tyrants-monocle");
+            table.seat_mut(0).backrow[at] = Some(card);
+        }
+    });
+    let uid = lobby.give(0, "bg-the-coin");
+    let cast = BgAction::Play {
+        uid,
+        lane: None,
+        target: None,
+    };
+    assert_eq!(lobby.refused(0, cast), "Your backrow has no empty slot.");
+    while let Some(action) = bg_bot_action(&lobby.state, &lobby.content, 0, 4) {
+        lobby.act(0, action);
+    }
+    assert!(lobby.seat(0).ready && lobby.seat(0).hand.iter().any(|card| card.uid == uid));
 }

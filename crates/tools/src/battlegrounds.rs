@@ -2,11 +2,11 @@
 //! BG11): whole Battlegrounds lobbies of the plain bot (`bg_bot_step`), and how each strength, hero, augment and
 //! Unit places. It is how the mode's strawmen are tuned; the bot plays plainly, so read its table as a guide.
 //!
-//! Game `n` folds from the seed `X-n`, its seats at strengths 0 to 4 in turn, or all at `--strength`. A step a
-//! bot was refused, a game that runs past `STEPS_MAX` and a log that does not fold back to its state are faults:
-//! each names its game, and any exits 1. A Unit or an augment counts for the seats that ended with it: on the
-//! warband they last fought with, or held. Nothing reads a clock and games are kept in order, so the output is
-//! the same on any thread count.
+//! Game `n` folds from the seed `X-n`, its salts a count of its steps, its seats at strengths 0 to 4 in turn or
+//! all at `--strength`. A step a bot was refused, a fight the engine refused, a game that runs past `STEPS_MAX`
+//! and a log that does not fold back to its state are faults: each names its game, and any exits 1. A Unit or an
+//! augment counts for the seats that ended with it: on the warband they last fought with, or held. Nothing reads
+//! a clock and games are kept in order, so the output is the same on any thread count.
 //!
 //! ```text
 //! cargo jackioh battlegrounds sim --games 200
@@ -17,7 +17,8 @@ use std::collections::BTreeMap;
 
 use anyhow::bail;
 use jackioh_run::battlegrounds::{
-    BgContent, BgFile, BgSeatSetup, BgSetup, BgStep, bg_bot_step, bg_content, bg_create, bg_fold, bg_step,
+    BgContent, BgEntry, BgFile, BgSeatSetup, BgSetup, BgStep, bg_bot_step, bg_content, bg_create, bg_fold,
+    bg_step,
 };
 use jackioh_run::config::{BG_BOT_NOISE, BG_SEATS_MAX, BG_SEATS_MIN};
 use rayon::prelude::*;
@@ -163,16 +164,23 @@ fn play(args: &SimArgs, content: &BgContent, index: u32) -> Result<Game, String>
     let mut steps = Vec::new();
     let (mut fights, mut ties, mut longest) = (0, 0, 0);
     while let Some(step) = bg_bot_step(&state, content) {
-        state = bg_step(&state, content, &step)
+        let entry = BgEntry {
+            salt: steps.len().to_string(),
+            step: step.clone(),
+        };
+        state = bg_step(&state, content, &entry)
             .map_err(|error| named(format!("round {}, {step:?} refused: {error}", state.round)))?;
         if step == BgStep::EndPhase {
             fights += state.fights.len();
             for fight in &state.fights {
+                if let Some(error) = &fight.refused {
+                    return Err(named(format!("round {}, a fight refused: {error}", state.round)));
+                }
                 longest = longest.max(fight.result.attacks);
                 ties += usize::from(fight.damage == 0);
             }
         }
-        steps.push(step);
+        steps.push(entry);
         if steps.len() > STEPS_MAX {
             return Err(named(format!(
                 "no end after {STEPS_MAX} steps, in round {}",

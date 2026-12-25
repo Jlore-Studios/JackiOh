@@ -3,18 +3,17 @@
 
 use jackioh_engine::query::is_unit_death;
 use jackioh_engine::state::GameState;
-use jackioh_engine::wire::{GameEvent, PLAYER_IDS, PlayerId, Row, Winner};
+use jackioh_engine::wire::{AttackHealth, GameEvent, PLAYER_IDS, PerPlayer, PlayerId, Row, Winner};
 use jackioh_engine::zones::{ZoneSlot, card_at};
 
-use super::combat::{CombatInput, CombatResult, Warband, WarbandCard, WarbandUnit, watch_combat};
+use super::combat::{CombatEnd, CombatInput, CombatResult, Warband, WarbandCard, WarbandUnit, watch_combat};
 use super::content::{BgContent, BgTrigger};
-use super::rules::{Table, backrow_radiant};
+use super::rules::{Stream, Table, backrow_radiant};
 use super::shop::gained_of;
 use super::{BgFielded, BgFight, BgPair};
 use crate::config::{
     BG_COMBAT_SEEDS, BG_DAMAGE_CAP_LATE, BG_DAMAGE_CAPS, BG_DAMAGE_UNCAPPED_ALIVE, BG_TOKEN_TIER,
 };
-use jackioh_engine::wire::AttackHealth;
 
 /// What a combat came to, and who died in it.
 struct Resolved {
@@ -63,6 +62,22 @@ fn resolve(input: &CombatInput) -> Result<Resolved, String> {
     Ok(Resolved { result, fell, deaths })
 }
 
+/// A fight the engine would not start: a tie in which nobody died, so the round goes on.
+fn unplayed() -> Resolved {
+    Resolved {
+        result: CombatResult {
+            winner: Winner::Draw,
+            end: CombatEnd::Stuck,
+            first: PlayerId::P1,
+            attacks: 0,
+            survivors: PerPlayer::new(Vec::new(), Vec::new()),
+            hash: String::new(),
+        },
+        fell: Default::default(),
+        deaths: [0; 2],
+    }
+}
+
 fn standing(state: &GameState, player: PlayerId, warband: &Warband) -> Vec<(i32, String)> {
     warband
         .units
@@ -85,13 +100,15 @@ fn lane_at(at: usize) -> i32 {
 
 impl Table<'_> {
     /// `seat`'s warband as it fights now. The `Combat` rules and the "next combat" effects run on a copy of the
-    /// seat, so nothing of them lasts.
+    /// seat and the pool, so nothing of them lasts.
     pub(super) fn field(&mut self, seat: usize) -> BgFielded {
         let kept = self.seat(seat).clone();
+        let pool = self.state.pool.clone();
         self.fire(seat, BgTrigger::Combat, None);
         let effects = self.seat(seat).next_combat.clone();
         self.run_kept(seat, &effects);
         let own = std::mem::replace(self.seat_mut(seat), kept);
+        self.state.pool = pool;
         let units = own.board.iter().enumerate().filter_map(|(at, card)| {
             let card = card.as_ref().filter(|card| card.dormant == 0)?;
             let unit = self.content.units.get(&card.id)?;
@@ -134,10 +151,11 @@ impl Table<'_> {
     }
 
     /// The round's fights, from what each seat fielded: a seat that left during the shop fights as its ghost.
-    pub(super) fn fight(&mut self) -> Result<Vec<BgFight>, String> {
+    /// One the engine refuses is a tie that says why.
+    pub(super) fn fight(&mut self) -> Vec<BgFight> {
         let alive = self.state.seats.iter().filter(|seat| seat.alive()).count();
         let mut fights = Vec::new();
-        for pair in self.state.pairs.clone() {
+        for (index, pair) in self.state.pairs.clone().into_iter().enumerate() {
             let BgPair {
                 mut a,
                 mut b,
@@ -152,11 +170,15 @@ impl Table<'_> {
             ghost |= !self.seat(b).alive();
             let [ours, theirs] = [a, b].map(|seat| self.seat(seat).fielded.clone().unwrap_or_default());
             let input = CombatInput {
-                seed: format!("bg-{}", self.rng.int(BG_COMBAT_SEEDS)),
+                seed: format!("bg-{}", self.rng(Stream::Fight(index)).int(BG_COMBAT_SEEDS)),
                 p1: ours.warband,
                 p2: theirs.warband,
             };
-            let Resolved { result, fell, deaths } = resolve(&input)?;
+            let (resolved, refused) = match resolve(&input) {
+                Ok(resolved) => (resolved, None),
+                Err(error) => (unplayed(), Some(error)),
+            };
+            let Resolved { result, fell, deaths } = resolved;
             let tier = if result.winner == Winner::P2 {
                 theirs.tier
             } else {
@@ -170,9 +192,10 @@ impl Table<'_> {
                 damage,
                 fell,
                 deaths,
+                refused,
             });
         }
-        Ok(fights)
+        fights
     }
 }
 

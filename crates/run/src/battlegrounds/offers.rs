@@ -3,7 +3,7 @@
 use std::collections::BTreeMap;
 
 use super::content::{BgAugment, BgAugmentCategory, BgAugmentTier, BgTrigger};
-use super::rules::{Source, Table, fielded_of};
+use super::rules::{Source, Stream, Table, fielded_of};
 use super::{BG_TRIBES, BgHeld, BgOffer};
 use crate::config::{
     BG_AUGMENT_OPTIONS, BG_AUGMENT_ROUNDS, BG_AUGMENT_TIER_WEIGHTS, BG_AUGMENT_TRIBE_ROUND, BG_HERO_OPTIONS,
@@ -24,7 +24,7 @@ impl Table<'_> {
     /// The lobby's augment tier for each of `BG_AUGMENT_ROUNDS`.
     pub(super) fn draw_augment_tiers(&mut self) -> [BgAugmentTier; 3] {
         let total: i32 = BG_AUGMENT_TIER_WEIGHTS.iter().map(|(_, weight)| weight).sum();
-        let mut at = self.rng.int(total);
+        let mut at = self.rng(Stream::AugmentTiers).int(total);
         BG_AUGMENT_TIER_WEIGHTS
             .into_iter()
             .find_map(|(tiers, weight)| {
@@ -36,23 +36,22 @@ impl Table<'_> {
 
     pub(super) fn offer_heroes(&mut self, seat: usize) {
         let ids: Vec<String> = self.content.heroes.keys().cloned().collect();
-        self.seat_mut(seat).hero_offer = self.rng.shuffle(&ids).into_iter().take(BG_HERO_OPTIONS).collect();
+        let shuffled = self.rng(Stream::Seat(seat)).shuffle(&ids);
+        self.seat_mut(seat).hero_offer = shuffled.into_iter().take(BG_HERO_OPTIONS).collect();
     }
 
-    pub(super) fn pick_hero(&mut self, seat: usize, index: usize) -> Result<(), String> {
+    pub(super) fn pick_hero(&mut self, seat: usize, id: &str) -> Result<(), String> {
         let own = self.seat(seat);
         if own.hero.is_some() {
             return Err("You have picked your hero.".into());
         }
-        let id = own
-            .hero_offer
-            .get(index)
-            .cloned()
-            .ok_or("That is not one of the options.")?;
-        let armor = self.content.heroes.get(&id).map_or(0, |hero| hero.armor);
+        if own.hero_offer.iter().all(|option| option != id) {
+            return Err("That is not one of the options.".into());
+        }
+        let armor = self.content.heroes.get(id).map_or(0, |hero| hero.armor);
         let own = self.seat_mut(seat);
         own.armor = armor;
-        own.hero = Some(id);
+        own.hero = Some(id.to_string());
         Ok(())
     }
 
@@ -118,18 +117,22 @@ impl Table<'_> {
                     .collect();
                 (!ids.is_empty()).then_some(ids)
             })?;
-        self.rng.pick(&offered).map(|id| (*id).clone())
+        self.rng(Stream::Seat(seat))
+            .pick(&offered)
+            .map(|id| (*id).clone())
     }
 
-    pub(super) fn swap_augment(&mut self, seat: usize, index: usize) -> Result<(), String> {
+    pub(super) fn swap_augment(&mut self, seat: usize, id: &str) -> Result<(), String> {
         let offer = self
             .seat(seat)
             .offer
             .clone()
             .ok_or("You have no augment to pick.")?;
-        if index >= offer.options.len() {
-            return Err("That is not one of the options.".into());
-        }
+        let index = offer
+            .options
+            .iter()
+            .position(|option| option == id)
+            .ok_or("That is not one of the options.")?;
         if offer.swapped[index] {
             return Err("You have swapped that one already.".into());
         }
@@ -152,24 +155,24 @@ impl Table<'_> {
         Ok(())
     }
 
-    pub(super) fn pick_augment(&mut self, seat: usize, index: usize) -> Result<(), String> {
+    pub(super) fn pick_augment(&mut self, seat: usize, id: &str) -> Result<(), String> {
         let offer = self
             .seat(seat)
             .offer
             .as_ref()
             .ok_or("You have no augment to pick.")?;
-        let id = offer
-            .options
-            .get(index)
-            .cloned()
-            .ok_or("That is not one of the options.")?;
+        if offer.options.iter().all(|option| option != id) {
+            return Err("That is not one of the options.".into());
+        }
         let own = self.seat_mut(seat);
         own.offer = None;
         own.augments.push(BgHeld {
-            id,
+            id: id.to_string(),
             counts: BTreeMap::new(),
         });
         let source = Source::Augment(self.seat(seat).augments.len() - 1);
-        self.run(seat, &source, BgTrigger::Picked, None, None)
+        // The pick stands whatever one of its effects cannot do: a Trap with no open slot is not armed.
+        let _refused = self.run(seat, &source, BgTrigger::Picked, None, None);
+        Ok(())
     }
 }

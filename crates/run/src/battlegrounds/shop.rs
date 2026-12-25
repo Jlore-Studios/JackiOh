@@ -1,7 +1,9 @@
 //! BG3 to BG6: the pool, the shop and what a seat does in it.
 
 use super::content::{BgBackrowKind, BgContent, BgFilter, BgKind, BgPassive, BgPick, BgTiers, BgTrigger};
-use super::rules::{Source, Table, card_of, empty_lane, fielded_of, lane_of, targets_of};
+use super::rules::{
+    Source, Stream, Table, card_of, empty_lane, fielded_of, gain_keyword, lane_of, targets_of,
+};
 use super::{BgCard, BgSeat, BgShop};
 use crate::config::{
     BG_BACKROW_SLOTS, BG_FUSE_COPIES, BG_HAND_MAX, BG_LANES, BG_REFRESH_PRICE, BG_SELL_PRICE, BG_SHOP_UNITS,
@@ -76,9 +78,17 @@ fn on_a_streak(content: &BgContent, own: &BgSeat) -> Vec<(i32, i32, i32)> {
             BgPassive::WinningStreak {
                 from,
                 refresh_less,
+                refreshes,
                 attack,
                 health,
-            } if own.streak >= from => Some((refresh_less, attack, health)),
+            } if own.streak >= from => {
+                let less = if own.counts.refreshes < refreshes {
+                    refresh_less
+                } else {
+                    0
+                };
+                Some((less, attack, health))
+            }
             _ => None,
         })
         .collect()
@@ -148,10 +158,11 @@ fn poor(price: i32) -> String {
 }
 
 impl Table<'_> {
-    /// `card` with a uid of its own.
-    pub(super) fn numbered(&mut self, mut card: BgCard) -> BgCard {
-        self.state.next_uid += 1;
-        card.uid = self.state.next_uid;
+    /// `card` with a uid of its own in `seat`, which it never leaves.
+    pub(super) fn numbered(&mut self, seat: usize, mut card: BgCard) -> BgCard {
+        let own = self.seat_mut(seat);
+        own.next_uid += 1;
+        card.uid = own.next_uid;
         card
     }
 
@@ -165,14 +176,17 @@ impl Table<'_> {
         taken
     }
 
-    /// A new card of entry `id`, a Unit's copy out of the pool while it has one.
-    pub(super) fn take(&mut self, id: &str) -> BgCard {
+    /// A new card of entry `id` for `seat`, a Unit's copy out of the pool while it has one.
+    pub(super) fn take(&mut self, seat: usize, id: &str) -> BgCard {
         let copies = self.take_copies(id, 1);
-        self.numbered(BgCard {
-            id: id.to_string(),
-            copies,
-            ..BgCard::default()
-        })
+        self.numbered(
+            seat,
+            BgCard {
+                id: id.to_string(),
+                copies,
+                ..BgCard::default()
+            },
+        )
     }
 
     /// A card leaving the game gives its copies back.
@@ -203,7 +217,7 @@ impl Table<'_> {
             BgShop::default()
         };
         shop.frozen = false;
-        if self.seat(seat).closed_until >= self.state.round {
+        if self.seat(seat).is_closed(self.state.round) {
             for card in &shop.units {
                 self.give_back(card);
             }
@@ -254,7 +268,7 @@ impl Table<'_> {
             let Some(id) = id else {
                 break;
             };
-            let mut unit = self.take(&id);
+            let mut unit = self.take(seat, &id);
             unit.attack = attack;
             unit.health = health;
             shop.units.push(unit);
@@ -270,7 +284,7 @@ impl Table<'_> {
                     filter: BgFilter::default(),
                     perfect: false,
                 };
-                *place = self.draw(seat, &pick, &[]).map(|id| self.take(&id));
+                *place = self.draw(seat, &pick, &[]).map(|id| self.take(seat, &id));
             }
         }
         self.seat_mut(seat).shop = shop;
@@ -280,7 +294,7 @@ impl Table<'_> {
     fn leftmost_tribe(&mut self, seat: usize) -> Option<super::BgTribe> {
         let unit = self.seat(seat).board.iter().flatten().next()?;
         let tribes = &self.content.units.get(&unit.id)?.tribes;
-        self.rng.pick(tribes).copied()
+        self.rng(Stream::Seat(seat)).pick(tribes).copied()
     }
 
     /// BG4: every set of copies `seat` has across hand and board fuses into a Radiant one, in hand. A set whose
@@ -333,13 +347,11 @@ impl Table<'_> {
                 fused.attack += card.attack;
                 fused.health += card.health;
                 for keyword in &card.keywords {
-                    if !fused.keywords.contains(keyword) {
-                        fused.keywords.push(keyword.clone());
-                    }
+                    gain_keyword(&mut fused.keywords, keyword);
                 }
                 self.remove(seat, card.uid);
             }
-            let fused = self.numbered(fused);
+            let fused = self.numbered(seat, fused);
             self.seat_mut(seat).hand.push(fused);
         }
     }
@@ -426,8 +438,12 @@ impl Table<'_> {
             .filter(|entry| own.backrow.iter().flatten().all(|held| held.id != entry.id))
             .map(|entry| &entry.id)
             .collect();
-        let id = (*self.rng.pick(&traps).ok_or("No Trap is left to arm.")?).clone();
-        let mut trap = self.take(&id);
+        let id = (*self
+            .rng(Stream::Seat(seat))
+            .pick(&traps)
+            .ok_or("No Trap is left to arm.")?)
+        .clone();
+        let mut trap = self.take(seat, &id);
         trap.hidden = true;
         self.seat_mut(seat).backrow[slot] = Some(trap);
         Ok(())
@@ -550,7 +566,8 @@ impl Table<'_> {
             dormant: unit.dormant,
             ..card
         });
-        self.run(seat, &source, BgTrigger::Cry, target, None)?;
+        // A Cry does what it can: nothing in it takes the play back.
+        let _refused = self.run(seat, &source, BgTrigger::Cry, target, None);
         self.fire(seat, BgTrigger::FriendPlayed, Some(uid));
         if let Some(tier) = find_tier {
             let pick = BgPick {
@@ -566,17 +583,19 @@ impl Table<'_> {
 
     pub(super) fn sell(&mut self, seat: usize, uid: u32) -> Result<(), String> {
         let own = self.seat(seat);
-        let card = card_of(own, uid).cloned().ok_or(NO_CARD)?;
+        let card = card_of(own, uid).ok_or(NO_CARD)?;
         if !self.content.units.contains_key(&card.id) {
             return Err("Only Units can be sold.".into());
         }
-        let gold = sale_of(self.content, own, &card);
-        self.run(seat, &Source::Unit(uid), BgTrigger::Sold, None, None)?;
-        self.remove(seat, uid);
-        self.give_back(&card);
+        let gold = sale_of(self.content, own, card);
+        let lane = lane_of(&own.board, uid);
+        // Out before its rules run, so what they give has the place it leaves.
+        let sold = self.remove(seat, uid).ok_or(NO_CARD)?;
+        self.give_back(&sold);
         let own = self.seat_mut(seat);
         own.gold += gold;
         own.counts.units_sold += 1;
+        self.run_sold(seat, &sold, lane);
         Ok(())
     }
 
@@ -599,7 +618,7 @@ impl Table<'_> {
     }
 
     fn shop_open(&self, seat: usize) -> Result<(), String> {
-        if self.seat(seat).closed_until >= self.state.round {
+        if self.seat(seat).is_closed(self.state.round) {
             return Err("You have no shop this round.".into());
         }
         Ok(())
@@ -613,6 +632,7 @@ impl Table<'_> {
             return Err(poor(price));
         }
         own.gold -= price;
+        own.counts.refreshes += 1;
         own.counts.free_refreshes = (own.counts.free_refreshes - 1).max(0);
         own.shop.frozen = false;
         self.stock(seat);
@@ -620,15 +640,20 @@ impl Table<'_> {
         Ok(())
     }
 
-    pub(super) fn freeze(&mut self, seat: usize) -> Result<(), String> {
+    pub(super) fn freeze(&mut self, seat: usize, on: bool) -> Result<(), String> {
         self.shop_open(seat)?;
-        let shop = &mut self.seat_mut(seat).shop;
-        shop.frozen = !shop.frozen;
+        self.seat_mut(seat).shop.frozen = on;
         Ok(())
     }
 
-    pub(super) fn upgrade(&mut self, seat: usize) -> Result<(), String> {
+    pub(super) fn upgrade(&mut self, seat: usize, tier: i32) -> Result<(), String> {
         let price = upgrade_price(self.content, self.seat(seat)).ok_or("Your tavern is at the top tier.")?;
+        if tier != self.seat(seat).tier + 1 {
+            return Err(format!(
+                "Your next upgrade is to tier {}.",
+                self.seat(seat).tier + 1
+            ));
+        }
         let own = self.seat_mut(seat);
         if own.gold < price {
             return Err(poor(price));
@@ -681,18 +706,19 @@ impl Table<'_> {
         }
     }
 
-    pub(super) fn pick_find(&mut self, seat: usize, index: usize) -> Result<(), String> {
+    /// The option `uid` of the first find, into the hand.
+    pub(super) fn pick_find(&mut self, seat: usize, uid: u32) -> Result<(), String> {
         let own = self.seat(seat);
         let find = own.finds.first().ok_or("You have nothing to pick.")?;
-        if index >= find.options.len() {
+        if find.options.iter().all(|card| card.uid != uid) {
             return Err("That is not one of the options.".into());
         }
         if own.hand.len() >= BG_HAND_MAX {
             return Err("Your hand is full: play or sell a card first.".into());
         }
         let find = self.seat_mut(seat).finds.remove(0);
-        for (at, card) in find.options.into_iter().enumerate() {
-            if at == index {
+        for card in find.options {
+            if card.uid == uid {
                 self.seat_mut(seat).hand.push(card);
             } else {
                 self.give_back(&card);

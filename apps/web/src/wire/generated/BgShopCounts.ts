@@ -3,7 +3,11 @@
 /**
  * What a seat did this shop, for the prices and effects that count it.
  */
-export type BgShopCounts = { unitsBought: number, trapsBought: number, unitsSold: number, played: number, freeRefreshes: number, 
+export type BgShopCounts = { unitsBought: number, trapsBought: number, unitsSold: number, played: number, 
+/**
+ * Refreshes made, and those still to come for nothing.
+ */
+refreshes: number, freeRefreshes: number, 
 /**
  * Its accepted actions.
  */

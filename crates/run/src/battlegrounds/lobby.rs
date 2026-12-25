@@ -2,19 +2,18 @@
 
 use std::collections::BTreeMap;
 
-use jackioh_engine::rng::Rng;
 use jackioh_engine::wire::Winner;
 
 use super::content::{BgBackrowKind, BgContent, BgTrigger};
-use super::rules::{Table, fielded_of};
+use super::rules::{Stream, Table, fielded_of};
 use super::shop::passives;
 use super::{
-    BG_TRIBES, BgAction, BgAugmentTier, BgFielded, BgFile, BgFoe, BgOutcome, BgPair, BgPassive, BgPhase,
-    BgResult, BgSeat, BgSetup, BgState, BgStep,
+    BG_TRIBES, BgAction, BgAugmentTier, BgEntry, BgFielded, BgFile, BgFoe, BgOutcome, BgPair, BgPassive,
+    BgPhase, BgResult, BgSeat, BgSetup, BgState, BgStep,
 };
 use crate::config::{
-    BG_BOT_NOISE, BG_GOLD_MAX, BG_GOLD_START, BG_GOLD_STEP, BG_HAND_MAX, BG_HERO_HEALTH, BG_LANES,
-    BG_POOL_COPIES, BG_REMATCH_ROUNDS, BG_ROUNDS_MAX, BG_SEATS_MAX, BG_SEATS_MIN, BG_UPGRADE_STEP,
+    BG_ACTIONS_MAX, BG_BOT_NOISE, BG_GOLD_MAX, BG_GOLD_START, BG_GOLD_STEP, BG_HAND_MAX, BG_HERO_HEALTH,
+    BG_LANES, BG_POOL_COPIES, BG_REMATCH_ROUNDS, BG_ROUNDS_MAX, BG_SEATS_MAX, BG_SEATS_MIN, BG_UPGRADE_STEP,
 };
 
 /// A lobby at its start: every seat before the heroes it may pick.
@@ -36,11 +35,9 @@ pub fn bg_create(setup: &BgSetup, content: &BgContent) -> Result<BgState, String
         .filter(|unit| !unit.token)
         .map(|unit| (unit.id.clone(), BG_POOL_COPIES[unit.tier as usize - 1]))
         .collect();
-    let mut rng = Rng::new(&setup.seed, 0);
-    let order = rng.shuffle(&(0..setup.seats.len()).collect::<Vec<usize>>());
     let state = BgState {
         seed: setup.seed.clone(),
-        rng_cursor: rng.cursor(),
+        steps: 0,
         round: 0,
         phase: BgPhase::Hero,
         seats: setup
@@ -58,12 +55,12 @@ pub fn bg_create(setup: &BgSetup, content: &BgContent) -> Result<BgState, String
             .collect(),
         pool,
         augment_tiers: [BgAugmentTier::Gold; 3],
-        order,
+        order: (0..setup.seats.len()).collect(),
         pairs: Vec::new(),
         fights: Vec::new(),
-        next_uid: 0,
     };
-    let mut table = Table::new(&state, content);
+    let mut table = Table::new(&state, content, 0, "");
+    table.state.order = table.rng(Stream::Order).shuffle(&state.order);
     table.state.augment_tiers = table.draw_augment_tiers();
     for seat in 0..setup.seats.len() {
         table.offer_heroes(seat);
@@ -71,17 +68,18 @@ pub fn bg_create(setup: &BgSetup, content: &BgContent) -> Result<BgState, String
     Ok(table.done())
 }
 
-/// The lobby after one step, or a sentence its player can read on why not, the state as it was.
-pub fn bg_step(state: &BgState, content: &BgContent, step: &BgStep) -> Result<BgState, String> {
+/// The lobby after one entry of its log, or a sentence its player can read on why not, the state as it was. A phase
+/// ends whatever the content does: only an action or a seat's change is ever refused before the game is over.
+pub fn bg_step(state: &BgState, content: &BgContent, entry: &BgEntry) -> Result<BgState, String> {
     if state.phase == BgPhase::Over {
         return Err("The game is over.".into());
     }
-    let mut table = Table::new(state, content);
-    match step {
+    let mut table = Table::new(state, content, state.steps + 1, &entry.salt);
+    match &entry.step {
         BgStep::Act { seat, action } => table.act(*seat, action)?,
         BgStep::EndPhase => match state.phase {
-            BgPhase::Hero => table.end_heroes()?,
-            BgPhase::Shop => table.end_shop()?,
+            BgPhase::Hero => table.end_heroes(),
+            BgPhase::Shop => table.end_shop(),
             BgPhase::Combat | BgPhase::Over => table.end_combat(),
         },
         BgStep::Seat { seat, bot } => {
@@ -98,8 +96,8 @@ pub fn bg_step(state: &BgState, content: &BgContent, step: &BgStep) -> Result<Bg
 /// A lobby's file replayed from its start, the error naming the first step refused.
 pub fn bg_fold(file: &BgFile, content: &BgContent) -> Result<BgState, String> {
     let mut state = bg_create(&file.setup, content)?;
-    for (index, step) in file.steps.iter().enumerate() {
-        state = bg_step(&state, content, step).map_err(|error| format!("step {index}: {error}"))?;
+    for (index, entry) in file.steps.iter().enumerate() {
+        state = bg_step(&state, content, entry).map_err(|error| format!("step {index}: {error}"))?;
     }
     Ok(state)
 }
@@ -114,6 +112,7 @@ pub fn bg_all_ready(state: &BgState) -> bool {
 }
 
 const NO_SEAT: &str = "There is no such seat.";
+const PAST: &str = "That came too late: the game has moved on.";
 
 impl Table<'_> {
     fn living(&self) -> Vec<usize> {
@@ -128,7 +127,10 @@ impl Table<'_> {
             return Err("You are out of this game.".into());
         }
         match action {
-            BgAction::Ready => {
+            BgAction::Ready { round, phase } => {
+                if (*round, *phase) != (self.state.round, self.state.phase) {
+                    return Err(PAST.into());
+                }
                 self.seat_mut(seat).ready = true;
                 return Ok(());
             }
@@ -136,26 +138,32 @@ impl Table<'_> {
                 self.concede(seat);
                 return Ok(());
             }
-            BgAction::PickHero { index } => {
+            BgAction::PickHero { id } => {
                 if self.state.phase != BgPhase::Hero {
                     return Err("Heroes are picked before the first shop.".into());
                 }
-                self.pick_hero(seat, *index)?;
+                self.pick_hero(seat, id)?;
                 self.seat_mut(seat).ready = true;
                 return Ok(());
             }
             _ if self.state.phase != BgPhase::Shop => return Err("The shop is closed.".into()),
+            BgAction::Refresh { round } | BgAction::HeroPower { round, .. } if *round != self.state.round => {
+                return Err(PAST.into());
+            }
+            _ if own.counts.actions >= BG_ACTIONS_MAX => {
+                return Err("You have done all that one shop has time for.".into());
+            }
             BgAction::Buy { uid } => self.buy(seat, *uid)?,
             BgAction::Play { uid, lane, target } => self.play(seat, *uid, *lane, *target)?,
             BgAction::Sell { uid } => self.sell(seat, *uid)?,
             BgAction::Move { uid, lane } => self.shift(seat, *uid, *lane)?,
-            BgAction::Refresh => self.refresh(seat)?,
-            BgAction::Freeze => self.freeze(seat)?,
-            BgAction::Upgrade => self.upgrade(seat)?,
-            BgAction::HeroPower { target } => self.use_power(seat, *target)?,
-            BgAction::PickAugment { index } => self.pick_augment(seat, *index)?,
-            BgAction::SwapAugment { index } => self.swap_augment(seat, *index)?,
-            BgAction::PickFind { index } => self.pick_find(seat, *index)?,
+            BgAction::Refresh { .. } => self.refresh(seat)?,
+            BgAction::Freeze { on } => self.freeze(seat, *on)?,
+            BgAction::Upgrade { tier } => self.upgrade(seat, *tier)?,
+            BgAction::HeroPower { target, .. } => self.use_power(seat, *target)?,
+            BgAction::PickAugment { id } => self.pick_augment(seat, id)?,
+            BgAction::SwapAugment { id } => self.swap_augment(seat, id)?,
+            BgAction::PickFind { uid } => self.pick_find(seat, *uid)?,
         }
         self.fuse_sets(seat);
         let own = self.seat_mut(seat);
@@ -165,14 +173,14 @@ impl Table<'_> {
     }
 
     /// Heroes are due: whoever picked none has the first it was offered.
-    fn end_heroes(&mut self) -> Result<(), String> {
+    fn end_heroes(&mut self) {
         for seat in self.living() {
-            if self.seat(seat).hero.is_none() {
-                self.pick_hero(seat, 0)?;
+            if let Some(first) = self.seat(seat).hero_offer.first().cloned() {
+                // Refused to whoever has picked.
+                let _refused = self.pick_hero(seat, &first);
             }
         }
         self.start_round();
-        Ok(())
     }
 
     fn start_round(&mut self) {
@@ -207,30 +215,33 @@ impl Table<'_> {
     }
 
     /// Picks left open when the shop closes are the first of each.
-    fn settle_picks(&mut self, seat: usize) -> Result<(), String> {
-        if self.seat(seat).offer.is_some() {
-            self.pick_augment(seat, 0)?;
+    fn settle_picks(&mut self, seat: usize) {
+        if let Some(offer) = self.seat(seat).offer.clone() {
+            if let Some(first) = offer.options.first() {
+                let _refused = self.pick_augment(seat, first);
+            }
+            self.seat_mut(seat).offer = None;
         }
         while !self.seat(seat).finds.is_empty() {
-            if self.seat(seat).hand.len() < BG_HAND_MAX {
-                self.pick_find(seat, 0)?;
-            } else {
-                let find = self.seat_mut(seat).finds.remove(0);
-                for card in &find.options {
-                    self.give_back(card);
+            let options = self.seat_mut(seat).finds.remove(0).options;
+            let room = self.seat(seat).hand.len() < BG_HAND_MAX;
+            for (at, card) in options.into_iter().enumerate() {
+                if at == 0 && room {
+                    self.seat_mut(seat).hand.push(card);
+                } else {
+                    self.give_back(&card);
                 }
             }
             self.fuse_sets(seat);
         }
-        Ok(())
     }
 
-    fn end_shop(&mut self) -> Result<(), String> {
+    fn end_shop(&mut self) {
         for seat in self.living() {
-            self.settle_picks(seat)?;
+            self.settle_picks(seat);
             self.fire(seat, BgTrigger::ShopEnd, None);
             self.fuse_sets(seat);
-            self.settle_picks(seat)?;
+            self.settle_picks(seat);
             let kept: i32 = passives(self.content, self.seat(seat))
                 .iter()
                 .map(|passive| match passive {
@@ -249,9 +260,8 @@ impl Table<'_> {
             own.next_combat.clear();
             own.tribe = tribe;
         }
-        self.state.fights = self.fight()?;
+        self.state.fights = self.fight();
         self.state.phase = BgPhase::Combat;
-        Ok(())
     }
 
     /// The fights have been watched: their damage lands, the dead are placed, Traps go and the next round starts.
@@ -362,7 +372,7 @@ impl Table<'_> {
 
     /// `seats` from best to worst: by Health, then by the tiers of the Units they fielded, then by the seed.
     fn ranked(&mut self, seats: Vec<usize>) -> Vec<usize> {
-        let mut seats = self.rng.shuffle(&seats);
+        let mut seats = self.rng(Stream::Places).shuffle(&seats);
         seats.sort_by_key(|seat| {
             let own = self.seat(*seat);
             let tiers: i32 = own
@@ -466,7 +476,10 @@ impl Table<'_> {
         };
         let least = pairings.iter().map(cost).min();
         pairings.retain(|pairs| Some(cost(pairs)) == least);
-        self.rng.pick(&pairings).cloned().unwrap_or_default()
+        self.rng(Stream::Pairs)
+            .pick(&pairings)
+            .cloned()
+            .unwrap_or_default()
     }
 
     /// The circle method over `BgState.order`. In an odd lobby nobody has left yet, so whoever sits the circle out
@@ -496,7 +509,7 @@ impl Table<'_> {
                         .into_iter()
                         .filter(|other| Some(met(*other)) == longest)
                         .collect();
-                    if let Some(b) = self.rng.pick(&due).copied() {
+                    if let Some(b) = self.rng(Stream::Pairs).pick(&due).copied() {
                         pairs.push(BgPair { a, b, ghost: true });
                     }
                 }
