@@ -532,7 +532,7 @@ pub(crate) fn flak_kept_v12(
     lucky: i32,
     kept: fn() -> CardScripts,
 ) {
-    under_kept(id, kept(), || {
+    under_kept_as(id, kept(), crate::undeclared(&["rounds"]), || {
         let mut told = false;
         for seed in 0..seeds {
             let mut s = flak_on(id, &format!("{prefix}-kept-12-{seed}"), false, flak_walls());
@@ -555,7 +555,7 @@ pub(crate) fn flak_kept_v12(
 
 /// R767000: the script kept for v0.5.9f and before rolls for the enemy hero too, after each Unit.
 pub(crate) fn flak_kept_v9(id: &str, seed: &str, rounds: i32, kept: fn() -> CardScripts) {
-    under_kept(id, kept(), || {
+    under_kept_as(id, kept(), crate::undeclared(&["rounds"]), || {
         let mut s = flak_on(id, seed, false, json!({ "field": [flak_wall()] }));
         let target = s.unit_at(PlayerId::P2, 1).id;
         s.activate(id, json!({}));

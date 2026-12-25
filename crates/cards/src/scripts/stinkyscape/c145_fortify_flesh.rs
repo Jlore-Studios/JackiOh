@@ -1,4 +1,4 @@
-//! S #145 Fortify Flesh (SPEC §8.10 row S 145; §4.4, §6.1, R124, R1438, R1867008, R5183004, R5236020, R5744000).
+//! S #145 Fortify Flesh (SPEC §8.10 row S 145; §4.4, §6.1, R3857000, R386, R124, R1438, R1867008, R5183004, R5236020, R5744000).
 //! One roll from the match rng, uniform from the declared least to most, ends included (a Buff lifting the
 //! low end past the high rolls between the two), then `gain_hero_armor`: §4.4 step 2's reduction of every
 //! hit, worn 1 per hit (R5183000), stacking with Armor already there (C+ #46, R124). Lucky is the card's net
@@ -165,7 +165,7 @@ mod tests {
         }
 
         #[test]
-        fn r386_an_upgrade_of_most_to_9_rolls_up_to_9() {
+        fn r386_an_upgrade_of_most_to_10_rolls_up_to_10() {
             let mut seen: IndexSet<i32> = IndexSet::new();
             for seed in 0..60 {
                 let mut s = scenario(json!({
@@ -177,8 +177,8 @@ mod tests {
                 s.play(FORTIFY, json!({}));
                 seen.insert(armor_of(&s, P1));
             }
-            assert!(seen.contains(&9), "{seen:?}");
-            assert!(seen.iter().all(|armor| (5..=9).contains(armor)), "{seen:?}");
+            assert!(seen.contains(&10), "{seen:?}");
+            assert!(seen.iter().all(|armor| (5..=10).contains(armor)), "{seen:?}");
         }
     }
 
