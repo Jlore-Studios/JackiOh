@@ -37865,7 +37865,7 @@
         "resolved_by": "`claude` (strong)",
         "sha": "55be7a27363700ec76898dc0d3abb578cb21fac5"
       },
-      "died": 0,
+      "died": 1,
       "difficulty": "hard",
       "failures": 0,
       "feedback_since": "2026-12-25T17:41:43Z",
@@ -37879,7 +37879,7 @@
       "pending_request": false,
       "provider": "claude-4",
       "question": "",
-      "queued_at": "2026-12-25T18:44:13Z",
+      "queued_at": "2026-12-25T19:50:18Z",
       "round_tier": "strong",
       "run_id": "51831265441",
       "runs_on": "ubuntu-latest",
