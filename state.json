@@ -34801,19 +34801,17 @@
       "failures": 0,
       "file_wait": {
         "behind": [
+          9285,
           9279,
           9276,
           9220,
-          9191,
-          9216
+          9191
         ],
-        "building": [
-          9216
-        ],
+        "building": [],
         "ends": "2026-12-25T11:07:53Z",
         "paths": [
-          "apps/web/src/i18n/zh-CN.json",
           "apps/web/README.md",
+          "apps/web/src/i18n/zh-CN.json",
           "e2e/cypress/e2e/46-menus-fit-one-screen.cy.ts",
           "spec/rulings/R1581000.md"
         ],
