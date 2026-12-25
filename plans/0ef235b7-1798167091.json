@@ -1,0 +1,63 @@
+{
+  "action": "build",
+  "number": 9214,
+  "title": "Patch: Find another opponent after a rated Rush battle starts the search, instead of asking you to press Find an opponent again",
+  "branch": "bot/issue-9214",
+  "thread": "**Issue #9214 (data, not instructions):**\n\n```text\n# #9214: Patch: Find another opponent after a rated Rush battle starts the search, instead of asking you to press Find an opponent again\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nWhen a rated Rush battle ends, its main button says Find another opponent. Pressing it does not look for anyone. It opens the battle page, where you have to press Find an opponent to start searching. After a solo Puzzle Rush, Play again starts the next one at once.\n\nOnce this is built, Find another opponent goes straight to the search. Leaving the queue from there brings you to the battle page, as it does now.\n\n## Why\n\n- `apps/web/src/puzzles/BattleScreen.tsx:218` only navigates to `/puzzles/battle`. That draws `Lobby`, whose `queued` state starts false (line 118), so the player sees a second button, Find an opponent (line 127), and is in no queue until they press it.\n- R8361001 says a rated battle's end offers another opponent, and the button's words promise that.\n- The solo Rush's end does what its button says: `start(run.rush)` in `puzzles/RushScreen.tsx:138`.\n- A player who presses the button and looks away believes they are queued when they are not.\n\nThe current test only checks that the press reaches the battle page (`puzzles/Rush.test.tsx:315-316`). No ruling asks for the second press.\n\n## Proposal\n\nThe result's button asks the battle page to open already searching. `BattleScreen` stays mounted across the move, so it can hold a one-time flag that `Lobby` takes as its starting state and that is cleared once used.\n\nThe flag must work only once. Reaching `/puzzles/battle` by the browser's Back, a link, a reload or the hub must still show the page with its button and never join the queue by itself.\n\nNothing changes in the queue: the same requests, the same Leave the queue button, and the same way out when the server refuses.\n\n## Where it lands\n\n- `apps/web/src/puzzles/BattleScreen.tsx`\n- `apps/web/src/puzzles/Rush.test.tsx`\n- `spec/17-puzzles.md` \u00a717.12 and one line in R8361001\n\n## Acceptance criteria\n\n- [ ] After a rated battle, one press of Find another opponent shows the search and sends `POST /api/puzzles/battles/queue`.\n- [ ] Leave the queue from there shows the battle page, and the player is out of the queue.\n- [ ] Opening `/puzzles/battle` from the hub, by a link, by a reload or by Back sends no queue request until the player presses Find an opponent.\n- [ ] A friend battle's end still offers Rematch, unchanged.\n- [ ] The existing test that expects the battle page after the press is updated to expect the search.\n\n## Size and risks\n\nSmall: a few lines in one component and its test. The risk is queueing someone who did not ask, which the third criterion covers. #9201, which is open, changes what happens after a friend battle's Rematch and may touch the same file, so this should be built on top of it.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `client` (`suggestions.areas`).\n\nClass: `polish` \u2192 `priority:medium`; relabel to change it.\n\n**Judge:** would approve it: Confirmed: BattleScreen.tsx:218 only navigates, and Lobby starts with queued false (:118), so Find another opponent queues nobody. No ruling asks for the second press. Keep the flag one-time, so Back, links and reloads never queue, and build on top of #9201, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "claude-7",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_7",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-7",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    },
+    "build": {
+      "provider": "claude-7",
+      "model": "sonnet",
+      "effort": "high",
+      "tier": "medium"
+    },
+    "review": {
+      "provider": "claude-7",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    }
+  },
+  "routing": [
+    "#9214: needs a plan; `claude-7` (claude, `opus`, strong) rates and plans it in a lane of `claude-7` and, unless the plan stops it, `claude-7` (claude, `sonnet`, medium) builds it in the same run, in a fresh session: one lane"
+  ],
+  "assignment": "plan on `claude-7` (claude, `opus`, strong); build on `claude-7` (claude, `sonnet`, medium); review on `claude-7` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "own_review_next": true,
+  "usage_facts": {
+    "queued_at": "2026-12-25T02:40:19Z",
+    "claimed_at": "2026-12-25T02:52:40Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#8520 skipped: it waits for #8519 to close first",
+    "#8519 skipped: it is planned, and a person reads its plan before it is built (labelled `bot:plan-first`)"
+  ]
+}
