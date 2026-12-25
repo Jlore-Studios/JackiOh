@@ -1,5 +1,5 @@
 //! Daily games (SPEC §9.13): R3727000, R3727004, R3727005, R3727007, R3727008, R3934000, R4621000,
-//! R8433000, R8433001, R8433002, R8481000.
+//! R8433000, R8433001, R8433002, R8481000, R9175000.
 
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex as StdMutex};
@@ -21,26 +21,27 @@ use jackioh_engine::testkit::{clear_overrides, register_catalog, register_shippe
 use jackioh_engine::{CardCost, CardDefs, ShippedCatalog};
 use jackioh_server::actor::checkpoint::RULES_FINGERPRINT;
 use jackioh_server::api::catalog::{LoadCatalogOptions, load_catalog};
+use jackioh_server::api::collection::grant_entire_catalog;
 use jackioh_server::api::queue::try_pair;
 use jackioh_server::api::retention::purge_expired;
 use jackioh_server::app::{App, now_ms};
 use jackioh_server::config::{
     DAILY_EMAIL_MIN_GAP_HOURS, DAILY_MAX_ACTIVE_GAMES, DAILY_PLAYER_EMAILS_PER_DAY, DAILY_REMINDER_HOURS,
-    MATCH_ACTION_RETENTION_DAYS, MS_PER_DAY, MS_PER_HOUR, NOTIFICATIONS_KEEP_DAYS, PUSH_FIELD_MAX_LENGTH,
-    PUSH_MAX_DEVICES,
+    MATCH_ACTION_RETENTION_DAYS, MAX_SAVED_DECKS, MS_PER_DAY, MS_PER_HOUR, NOTIFICATIONS_KEEP_DAYS,
+    PUSH_FIELD_MAX_LENGTH, PUSH_MAX_DEVICES,
 };
 use jackioh_server::daily::notify::{push_payload, sweep};
 use jackioh_server::db::store::{DailyNotifyRow, MatchCheckpointRow, MatchStatus, ProfileStatus, PushSubRow};
 use jackioh_shared::economy::rewards::utc_day_bounds;
 use jackioh_shared::notify::{NotifyInput, WaitingGame, decide_notify};
 
-use crate::support::common::{api, api_expect, record_store_calls};
+use crate::support::common::{api, api_expect, real_decks, record_store_calls};
 use crate::support::deps::{
     TestAppOptions, add_user, call, json_request, record_logs, send as send_request, test_app_with,
 };
 use crate::support::engine::{TEST_GLITCH_VOID, fake_deck, install_test_cards};
 use crate::support::store::{
-    Account, account, befriend, fail_on, fake, fake_lock, feed, q, record_calls, stop_failing,
+    Account, account, befriend, fail_on, fake, fake_lock, feed, from, q, record_calls, stop_failing,
 };
 
 fn code_of(body: &Value) -> &str {
@@ -1123,6 +1124,109 @@ async fn a_daily_challenge_to_an_offline_friend_opens_and_to_a_stranger_is_refus
     let (status, body) =
         api(&app, "POST", "/api/daily/challenges", &ada.token, random_challenge(&bo, 2)).await;
     assert_eq!((status, code_of(&body)), (422, "bad_time"), "{body}");
+}
+
+/// `GET /api/daily` as `who`.
+async fn daily_list(app: &Arc<App>, who: &Account) -> Value {
+    api_expect(200, app, "GET", "/api/daily", &who.token, Value::Null).await
+}
+
+/// The invite `id` in one of `list`'s three invite lists.
+fn listed<'a>(list: &'a Value, lane: &str, id: &str) -> &'a Value {
+    let rows = if lane == "seeks" { &list["seeks"] } else { &list["challenges"][lane] };
+    rows.as_array()
+        .and_then(|rows| rows.iter().find(|row| row["id"] == id))
+        .unwrap_or_else(|| panic!("no {lane} invite {id}: {list}"))
+}
+
+/// Sends `from`'s challenge to `to`, naming `format` unless null; answers its id.
+async fn challenge_in(app: &Arc<App>, from: &Account, to: &Account, format: Value) -> String {
+    let mut body = random_challenge(to, 1);
+    if !format.is_null() {
+        body["format"] = format;
+    }
+    let body = api_expect(201, app, "POST", "/api/daily/challenges", &from.token, body).await;
+    body["id"].as_str().expect("a challenge id").to_string()
+}
+
+async fn friend_of(app: &Arc<App>, of: &Account, n: u32, base: &str) -> Account {
+    let friend = person(app, n, base).await;
+    befriend(app, of, &friend).await;
+    friend
+}
+
+#[tokio::test]
+async fn r9175000_the_daily_list_names_an_invites_format() {
+    let (app, ada, bo) = two_friends().await;
+    let cy = friend_of(&app, &ada, 3, "Cy").await;
+    let di = friend_of(&app, &ada, 5, "Di").await;
+    let ed = friend_of(&app, &ada, 6, "Ed").await;
+
+    let core = challenge_in(&app, &ada, &bo, json!("core")).await;
+    let unnamed = challenge_in(&app, &ada, &cy, Value::Null).await;
+    let all = challenge_in(&app, &ada, &di, json!("all")).await;
+
+    // R111: the launch grant, so Ada owns a deck's cards.
+    grant_entire_catalog(&app, &ada.id, None).await.expect("the launch grant");
+    let deck_id = "00000000-0000-4000-8000-000000009175";
+    let now = now_ms();
+    q!(
+        &app,
+        decks_upsert(
+            &from(json!({
+                "id": deck_id,
+                "profileId": ada.id,
+                "name": "Ada's deck",
+                "cards": real_decks().0,
+                "portrait": null,
+                "catalogVersion": app.catalog.version,
+                "createdAt": now,
+                "updatedAt": now,
+            })),
+            MAX_SAVED_DECKS as i64,
+        )
+    );
+    let body = json!({ "friendId": ed.id, "mode": "bo1", "deckId": deck_id, "perMoveDays": 1 });
+    let body = api_expect(201, &app, "POST", "/api/daily/challenges", &ada.token, body).await;
+    let bo1 = body["id"].as_str().expect("a challenge id").to_string();
+
+    let seek = json!({ "mode": "random", "perMoveDays": 3, "format": "random" });
+    let body = api_expect(201, &app, "POST", "/api/daily/seeks", &ada.token, seek).await;
+    let seek = body["seekId"].as_str().expect("a seek id").to_string();
+
+    let list = daily_list(&app, &ada).await;
+    assert_eq!(listed(&list, "outgoing", &core)["format"], "core", "{list}");
+    // The stored pick, never a drawn format.
+    assert_eq!(listed(&list, "seeks", &seek)["format"], "random", "{list}");
+    for id in [&unnamed, &all, &bo1] {
+        let row = listed(&list, "outgoing", id);
+        assert!(row.as_object().is_some_and(|row| !row.contains_key("format")), "{row}");
+    }
+    let theirs = daily_list(&app, &bo).await;
+    assert_eq!(listed(&theirs, "incoming", &core)["format"], "core", "{theirs}");
+}
+
+#[tokio::test]
+async fn r9175000_an_invite_whose_stored_choice_is_unreadable_still_lists() {
+    let (app, ada, bo) = two_friends().await;
+    let cy = friend_of(&app, &ada, 3, "Cy").await;
+    let unreadable = challenge_in(&app, &ada, &bo, json!("core")).await;
+    let fine = challenge_in(&app, &ada, &cy, json!("core")).await;
+    // A format this build does not know, as a newer build's row after a rollback.
+    fake_lock(&app)
+        .await
+        .tables
+        .daily
+        .invites
+        .iter_mut()
+        .find(|row| row.id == unreadable)
+        .expect("the stored challenge")
+        .choice = json!({ "mode": "random", "format": "someday" });
+
+    let list = daily_list(&app, &ada).await;
+    let row = listed(&list, "outgoing", &unreadable);
+    assert!(row.as_object().is_some_and(|row| !row.contains_key("format")), "{row}");
+    assert_eq!(listed(&list, "outgoing", &fine)["format"], "core", "{list}");
 }
 
 #[tokio::test]

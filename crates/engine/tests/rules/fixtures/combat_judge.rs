@@ -145,6 +145,18 @@ pub static dear: LazyLock<CardDef> = LazyLock::new(|| {
     }))
 });
 
+/// A Trap that scouts plays and never fires, so it stays set (R7774010).
+pub static scout: LazyLock<CardDef> = LazyLock::new(|| {
+    def(json!({
+        "id": "cj-scout",
+        "index": "2010",
+        "name": "Scout (scouts plays, no trigger, fixture)",
+        "type": "Trap",
+        "base": { "keywords": [], "text": "scouts plays" },
+        "radiant": { "keywords": [], "text": "scouts plays" },
+    }))
+});
+
 /// These fixtures' scripts, by def id.
 pub static COMBAT_JUDGE_SCRIPTS: LazyLock<Vec<(String, CardScripts)>> = LazyLock::new(|| {
     vec![
@@ -217,6 +229,16 @@ pub static COMBAT_JUDGE_SCRIPTS: LazyLock<Vec<(String, CardScripts)>> = LazyLock
         (cheap.id.clone(), both(Script::default())),
         (dear.id.clone(), both(Script::default())),
         (snare.id.clone(), both(Script::default())),
+        (
+            scout.id.clone(),
+            both(Script {
+                static_flags: Some(StaticFlags {
+                    scouts_plays: Some(true),
+                    ..StaticFlags::default()
+                }),
+                ..Script::default()
+            }),
+        ),
     ]
 });
 
@@ -234,6 +256,7 @@ pub fn register_combat_judge_fixtures() -> CardDefs {
         &*cheap,
         &*dear,
         &*snare,
+        &*scout,
     ] {
         defs.insert(card.id.clone(), card.clone());
     }
