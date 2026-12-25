@@ -26941,6 +26941,7 @@
       "run_id": "51700158971",
       "runs_on": "ubuntu-latest",
       "source": "",
+      "spot_check_n": 1530,
       "started_at": "2026-12-25T01:15:04Z",
       "stop_requested": false,
       "taken_asks": [],
@@ -62720,9 +62721,33 @@
         "title": "Patch: a daily challenge says which card sets it plays before you accept, and offers only those sets",
         "tries": 0,
         "verdict": "clean"
+      },
+      {
+        "approver": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-1",
+          "tier": "strong"
+        },
+        "builder": {
+          "family": "claude",
+          "provider": "claude-1"
+        },
+        "difficulty": "hard",
+        "every": 5,
+        "head": "c3567d23f410d2d6a112fa5dcc0dbc0eafff3d94",
+        "issue": 8974,
+        "merged_at": "2026-12-25T08:06:41Z",
+        "n": 1530,
+        "pr": 9011,
+        "queued_at": "2026-12-25T08:06:41Z",
+        "sha": "b00154d80b71fe2e436c21dde12fc920d7f23909",
+        "status": "queued",
+        "title": "Patch: Sovereigns Rise and Halcyon Fold summon every card that fits, and Cull counts a token's last kill",
+        "tries": 0
       }
     ],
-    "count": 1529
+    "count": 1530
   },
   "statistics": {
     "at": "2026-12-25T07:55:40Z"
