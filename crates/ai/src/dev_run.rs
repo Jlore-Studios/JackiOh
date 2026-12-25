@@ -81,7 +81,8 @@ pub fn ai_generation() -> Option<i32> {
 }
 
 /// One seat's dealt deck of game `seed`. R258: All Random's deal, `build_ai_deck` with only `banned` banned,
-/// as `crates/server` deals it, less the AI's soft gate (R1390): neither deck holds a gated set's card.
+/// as `crates/server` deals it, less the AI's soft gate (R1390): neither deck holds a gated set's card. Not primed (R9288000): a run's
+/// win rates and records stay on the deal they were measured on.
 fn dev_deck(seed: &str, seat: PlayerId, banned: &[String]) -> Vec<String> {
     seat_deck(
         seed,

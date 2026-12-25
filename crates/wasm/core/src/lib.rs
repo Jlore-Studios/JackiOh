@@ -389,13 +389,10 @@ pub fn assault_day_deck(date_json: &str) -> Result<String, String> {
     to_json(&deck)
 }
 
-/// R258: a human's random deck: no shadow ban and no gated set, whatever the AI's own defaults hold.
+/// R258: a human's random deck: no shadow ban and no gated set, whatever the AI's own defaults hold, primed
+/// (R9288000).
 fn day_deck_options() -> jackioh_ai::AiDeckOptions {
-    jackioh_ai::AiDeckOptions {
-        banned: Some(Vec::new()),
-        gated_sets: Some(Vec::new()),
-        ..Default::default()
-    }
+    jackioh_ai::AiDeckOptions::player()
 }
 
 // The engine (SURFACE §6.1)
@@ -2147,6 +2144,7 @@ mod ai_body_tests {
             jackioh_ai::AiDeckOptions {
                 banned: Some(Vec::new()),
                 gated_sets: Some(Vec::new()),
+                primed: true,
                 ..Default::default()
             }
         );
