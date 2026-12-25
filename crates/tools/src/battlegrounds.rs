@@ -1,12 +1,10 @@
 //! `cargo jackioh battlegrounds sim --games N --seats S --seed X [--strength K] [--json]` (docs/battlegrounds.md
-//! BG11): whole Battlegrounds lobbies of the plain bot (`bg_bot_step`), and how each strength, hero, augment and
-//! Unit places. It is how the mode's strawmen are tuned; the bot plays plainly, so read its table as a guide.
+//! BG11): whole lobbies of the plain bot (`bg_bot_step`), and how each strength, hero, augment and Unit places.
 //!
 //! Game `n` folds from the seed `X-n`, its salts a count of its steps, its seats at strengths 0 to 4 in turn or
 //! all at `--strength`. A step a bot was refused, a fight the engine refused, a game that runs past `STEPS_MAX`
 //! and a log that does not fold back to its state are faults: each names its game, and any exits 1. A Unit or an
-//! augment counts for the seats that ended with it: on the warband they last fought with, or held. Nothing reads
-//! a clock and games are kept in order, so the output is the same on any thread count.
+//! augment counts for the seats that ended with it. The output is the same on any thread count.
 //!
 //! ```text
 //! cargo jackioh battlegrounds sim --games 200
@@ -43,7 +41,7 @@ enum Command {
 
 #[derive(clap::Args, Debug)]
 struct SimArgs {
-    /// How many lobbies to play, at least 1.
+    /// At least 1.
     #[arg(long)]
     games: u32,
     #[arg(long, default_value_t = BG_SEATS_MAX)]

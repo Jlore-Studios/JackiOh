@@ -1,6 +1,5 @@
-//! Battlegrounds' automatic combat between two boards (R9249020), stepped by a host
-//! (`jackioh_run::battlegrounds::combat`) through the game's own combat, traps, triggers and state check. It
-//! is all one turn, `SKIRMISH_TURN`, whose end never runs.
+//! Battlegrounds' automatic combat between two boards (R9249020), stepped by `jackioh_run::battlegrounds::combat`.
+//! It is all one turn, `SKIRMISH_TURN`, whose end never runs.
 
 use serde::{Deserialize, Serialize};
 
@@ -60,7 +59,7 @@ pub fn fighters_of(state: &GameState, player: PlayerId) -> Vec<&CardInstance> {
     units
 }
 
-/// The enemy Units `attacker_id` may attack now (§4.2 steps 1 to 3); never a hero.
+/// §4.2 steps 1 to 3, without the hero.
 pub fn unit_targets(state: &GameState, attacker_id: &str) -> Vec<String> {
     let Some(attacker) = find_instance(state, attacker_id) else {
         return Vec::new();
@@ -74,7 +73,7 @@ pub fn unit_targets(state: &GameState, attacker_id: &str) -> Vec<String> {
         .collect()
 }
 
-/// One step as `reduce` takes an action. `run` refuses before it writes, so a refused step changes nothing.
+/// One step. `run` refuses before it writes, so a refused step changes nothing.
 fn step(
     state: &mut GameState,
     player: PlayerId,
@@ -124,7 +123,7 @@ pub fn start_side(state: &mut GameState, player: PlayerId) -> Result<(), EngineE
     })
 }
 
-/// `attacker_id`'s attacks are unspent again (R636).
+/// R636.
 pub fn refresh_attacks(state: &mut GameState, attacker_id: &str) {
     if let Some(unit) = find_instance_mut(state, attacker_id) {
         unit.exertion = Exertion {

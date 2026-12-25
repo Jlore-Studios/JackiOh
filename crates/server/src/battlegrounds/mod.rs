@@ -1,6 +1,4 @@
-//! Battlegrounds (docs/battlegrounds.md): the server's half of the mode, behind the `BATTLEGROUNDS` switch.
-//! R9249050: while the mode is closed every handler here answers as a route that does not exist, so each
-//! starts with [`ensure_open`].
+//! The Battlegrounds mode's server (docs/battlegrounds.md). R9249050: each handler starts with [`ensure_open`].
 
 use std::sync::Arc;
 
