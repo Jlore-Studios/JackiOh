@@ -595,7 +595,7 @@ export function DuosBoard({
       replay={replay}
       musicKey={musicKey}
       drainWhenHidden={drainWhenHidden ?? !replay}
-      wearCosmetics
+      wearCosmetics={!replay}
       error={error ?? null}
       autoEndTurn={false}
       resultForm="chip"
