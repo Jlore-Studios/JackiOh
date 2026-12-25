@@ -34325,6 +34325,9 @@
       "requested_by": "jgoetzmann-bot",
       "stop_requested": false,
       "suggestion": true
+    },
+    "9217": {
+      "suggestion": true
     }
   },
   "labels_synced": "b38e7fc47aa2afbe",
@@ -60787,13 +60790,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-09T09:15:27Z",
-        "number": 6193,
-        "title": "Patch: Cast on Discard shares the GIGA-aware room check",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-12-09T08:22:35Z",
         "number": 6185,
         "title": "Patch: deck and trio saves refuse a write based on a stale copy",
@@ -62184,6 +62180,13 @@
         "at": "2026-12-25T02:47:32Z",
         "number": 9216,
         "title": "Patch: the board stays on screen between two puzzles of a Rush, a Rush battle and Infinite, instead of flashing a setup screen",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-25T02:47:43Z",
+        "number": 9217,
+        "title": "Patch: every button that stays on looks on: the shop's 1, 5 and 10, the puzzle day you picked, Both boards and the Collection's Show Radiant",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
