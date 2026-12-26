@@ -4300,6 +4300,12 @@ pub static KEPT_SCRIPTS: &[KeptScript] = &[
         "fragment:book-of-monstruo-can-add-the-two-vainglorious-chaos-golems",
         crate::scripts::felinors_vs_humans::c027_book_of_monstruo::script_before_9242,
     ),
+    // R767000, R9387000.
+    (
+        crate::scripts::felinors_vs_humans::c073_bloodforged_crusader::ID,
+        "fragment:bloodforged-crusader-spares-your-units-on-the-board-that-are",
+        bloodforged_crusader_before_9387,
+    ),
 ];
 
 /// R767000, R8854002: KY's Constant as before #8854, which took any number not already 3. Built here, not in
@@ -4602,6 +4608,16 @@ pub(crate) fn alternating_current_before_8782() -> CardScripts {
     use crate::scripts::vainglorious::c062_alternating_current::alternating_current;
     let filter = serde_json::json!({ "side": "ally", "of": ["unit"] });
     alternating_current(TargetDecl::target(1, 1, filter))
+}
+
+/// R767000, R9387000: FvH #73 before #9387, its field walk exiling an immune Unit too; here to keep its
+/// file at 60 code lines (R5558000).
+pub(crate) fn bloodforged_crusader_before_9387() -> CardScripts {
+    use crate::scripts::felinors_vs_humans::c073_bloodforged_crusader::crusade;
+    CardScripts {
+        base: crusade(false, false),
+        radiant: crusade(true, false),
+    }
 }
 
 /// R767000, R8905000: M #21 before #8905, here to keep its file at 60 code lines (R5558000).
@@ -8230,6 +8246,36 @@ mod tests {
         assert_eq!((KEPT_SCRIPTS[at].0, KEPT_SCRIPTS[at].1), (id, KEY));
         let kept: fn() -> CardScripts =
             crate::scripts::felinors_vs_humans::c027_book_of_monstruo::script_before_9242;
+        assert!(std::ptr::fn_addr_eq(KEPT_SCRIPTS[at].2, kept));
+        for version in &order[shipped_as..] {
+            assert_ne!(
+                kept_row(version, id),
+                Some(at),
+                "{version} runs the build's script"
+            );
+        }
+    }
+
+    /// R9387000, R767000, R4779000.
+    #[test]
+    fn r9387000_r767000_games_before_it_fold_bloodforged_crusader_under_the_kept_script() {
+        const KEY: &str = "fragment:bloodforged-crusader-spares-your-units-on-the-board-that-are";
+        let id = crate::scripts::felinors_vs_humans::c073_bloodforged_crusader::ID;
+        let stem = KEY.strip_prefix(FRAGMENT_KEY).expect("a fragment key");
+        let order = &HISTORY.order;
+        let shipped_as = order
+            .iter()
+            .position(|version| {
+                HISTORY
+                    .fragments
+                    .get(version)
+                    .is_some_and(|shipped| shipped == stem)
+            })
+            .unwrap_or(order.len());
+        let newest_before = &order[shipped_as - 1];
+        let at = kept_row(newest_before, id).expect("a kept row covers the version before it");
+        assert_eq!((KEPT_SCRIPTS[at].0, KEPT_SCRIPTS[at].1), (id, KEY));
+        let kept: fn() -> CardScripts = bloodforged_crusader_before_9387;
         assert!(std::ptr::fn_addr_eq(KEPT_SCRIPTS[at].2, kept));
         for version in &order[shipped_as..] {
             assert_ne!(

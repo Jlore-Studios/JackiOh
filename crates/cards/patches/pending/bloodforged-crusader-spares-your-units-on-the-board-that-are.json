@@ -1,0 +1,16 @@
+{
+  "title": "Bloodforged Crusader spares your Units on the board that are immune to tribal hate",
+  "sources": "#9387",
+  "notes": "FvH #73 Bloodforged Crusader's Cry passes by your Unit on the field that is immune to tribal tag based hate (R9387000); the hand, deck and graveyard are exiled as before.",
+  "player": {
+    "title": "Bloodforged Crusader spares tribal-immune Units",
+    "new": [],
+    "balance": [],
+    "changes": [],
+    "text": [],
+    "fixes": [
+      "Bloodforged Crusader no longer exiles your Units on the board that are immune to tribal tag based hate."
+    ]
+  },
+  "cards": []
+}
