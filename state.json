@@ -31408,6 +31408,7 @@
       "asks": [],
       "audit_tier": "",
       "ci_early": false,
+      "ci_fixed_head": "1beb9447b5fad383e84052543e6b25b06ef1d78c",
       "ci_fixes": 1,
       "ci_on_head": true,
       "ci_run_id": 51866669009,
@@ -31415,7 +31416,7 @@
       "died": 0,
       "difficulty": "medium",
       "failures": 0,
-      "feedback_since": "2026-12-25T22:22:03Z",
+      "feedback_since": "2026-12-26T03:12:19Z",
       "forced": false,
       "handoff": {
         "at": "2026-12-25T23:45:05Z",
@@ -31456,7 +31457,7 @@
         "provider": "claude-7",
         "run": "51856808846"
       },
-      "source": "ci",
+      "source": "",
       "started_at": "2026-12-26T03:12:19Z",
       "stop_requested": false,
       "taken_asks": [],
