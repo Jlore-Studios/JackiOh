@@ -28544,12 +28544,9 @@
       "file_wait": {
         "behind": [
           9438,
-          9400,
-          9252
+          9400
         ],
-        "building": [
-          9252
-        ],
+        "building": [],
         "ends": "2026-12-26T17:32:36Z",
         "paths": [
           "crates/run/src/battlegrounds/mod.rs",
@@ -28564,9 +28561,7 @@
           "apps/web/src/wire/generated/BgRivalView.ts",
           "apps/web/src/wire/run.ts",
           "spec/18-battlegrounds.md",
-          "crates/server/src/config.rs",
-          "crates/run/src/battlegrounds/testing.rs",
-          "crates/tools/src/battlegrounds.rs"
+          "crates/server/src/config.rs"
         ],
         "since": "2026-12-26T15:32:36Z"
       },
