@@ -432,6 +432,7 @@ fn trial_plays(base: &GameState, viewer: PlayerId, card: &CardInstance) -> DryRu
             continue;
         }
         let mut trial = base.clone();
+        crate::texts::index_texts(&mut trial);
         let mut events = Vec::new();
         let mut rng = Rng::new(DRY_RUN_SEED, 0);
         {

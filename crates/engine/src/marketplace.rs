@@ -74,6 +74,13 @@ pub const NOTHING_SELLS: &str = "nothing sells at the Marketplace";
 
 /// R4410000: registered `paysCredits` cards, sorted.
 fn credit_paying_def_ids() -> Vec<String> {
+    match crate::catalog::own_lists().filter(|_| crate::scripts::own_registry().is_some()) {
+        Some(lists) => lists.paying.get_or_init(paying_ids).clone(),
+        None => paying_ids(),
+    }
+}
+
+fn paying_ids() -> Vec<String> {
     let mut ids: Vec<String> = registered_catalog()
         .values()
         .filter(|def| {
@@ -120,56 +127,80 @@ fn moved_price(rng: &mut Rng, base: i32) -> i32 {
 /// R1853001: a lot's ids in fixed order: named ids with a definition, (R3571001) an open set's, a set's
 /// non-tokens in catalog order, (R1881006, R7580000) those of sets with a base-face keyword, or (R3869004)
 /// open sets' tagged cards; never a rule-made card (R1857001's Dormant Starship).
-fn pool_ids(state: &GameState, pool: MarketPool) -> Vec<String> {
-    let in_set = |def: &CardDef, set| def.set == set && !def.token && !made_by_a_rule(def);
-    let ids: Vec<String> = match pool {
-        MarketPool::Ids(ids) => ids
-            .iter()
-            .filter(|id| find_def(Some(state), id).is_some())
-            .map(|id| (*id).to_string())
-            .collect(),
-        MarketPool::OpenIds(ids) => ids
-            .iter()
-            .filter(|id| find_def(Some(state), id).is_some_and(|def| set_is_open(def.set)))
-            .map(|id| (*id).to_string())
-            .collect(),
-        MarketPool::Set(set) => registered_catalog()
-            .values()
-            .filter(|def| in_set(def, set))
-            .map(|def| def.id.clone())
-            .collect(),
-        MarketPool::SetsKeyword { sets, keyword } => registered_catalog()
-            .values()
-            .filter(|def| {
-                sets.iter().any(|set| in_set(def, *set)) && has_keyword(&def.base.keywords, keyword)
-            })
-            .map(|def| def.id.clone())
-            .collect(),
+fn pool_ids(state: &GameState, pool: MarketPool) -> Vec<&'static str> {
+    let named = |ids: &'static [&'static str], keep: &dyn Fn(&CardDef) -> bool| -> Vec<&'static str> {
+        ids.iter()
+            .filter(|id| find_def(Some(state), id).is_some_and(keep))
+            .copied()
+            .collect()
+    };
+    let ids: Vec<&'static str> = match pool {
+        MarketPool::Ids(ids) => named(ids, &|_| true),
+        MarketPool::OpenIds(ids) => named(ids, &|def| set_is_open(def.set)),
+        MarketPool::Set(_) | MarketPool::SetsKeyword { .. } | MarketPool::Tagged { .. } => {
+            let of_open_sets = matches!(pool, MarketPool::Tagged { .. });
+            let read;
+            let family: &[&'static CardDef] = match kept_family(pool) {
+                Some(kept) => kept,
+                None => {
+                    read = family_of(pool);
+                    &read
+                }
+            };
+            family
+                .iter()
+                .filter(|def| !of_open_sets || set_is_open(def.set))
+                .map(|def| def.id.as_str())
+                .collect()
+        }
+    };
+    shifted_pool_ids(pool, ids)
+}
+
+/// The catalog's cards a pool other than a list of ids names, open set or not.
+fn family_of(pool: MarketPool) -> Vec<&'static CardDef> {
+    let in_family = |def: &CardDef| match pool {
+        MarketPool::Ids(_) | MarketPool::OpenIds(_) => false,
+        MarketPool::Set(set) => def.set == set && !def.token,
+        MarketPool::SetsKeyword { sets, keyword } => {
+            sets.contains(&def.set) && !def.token && has_keyword(&def.base.keywords, keyword)
+        }
         // R3869004: by tag, and name when it names one.
         MarketPool::Tagged {
             sets,
             tag,
             tokens,
             name,
-        } => registered_catalog()
-            .values()
-            .filter(|def| {
-                sets.contains(&def.set)
-                    && set_is_open(def.set)
-                    && def.is_token() == tokens
-                    && !made_by_a_rule(def)
-                    && def.tags.contains(&tag)
-                    && name.is_none_or(|(text, holds)| def.name.contains(text) == holds)
-            })
-            .map(|def| def.id.clone())
-            .collect(),
+        } => {
+            sets.contains(&def.set)
+                && def.is_token() == tokens
+                && def.tags.contains(&tag)
+                && name.is_none_or(|(text, holds)| def.name.contains(text) == holds)
+        }
     };
-    shifted_pool_ids(pool, ids)
+    registered_catalog()
+        .values()
+        .filter(|def| in_family(def) && !made_by_a_rule(def))
+        .collect()
+}
+
+/// `family_of`, read once for the pools every roll draws from: the table's and each set's.
+fn kept_family(pool: MarketPool) -> Option<&'static [&'static CardDef]> {
+    crate::catalog::own_lists()?
+        .market
+        .get_or_init(|| {
+            let sets = crate::wire::CATALOG_SETS.iter().map(|set| MarketPool::Set(*set));
+            let families = MARKETPLACE_TABLE.iter().map(|lot| lot.pool);
+            sets.chain(families).map(|pool| (pool, family_of(pool))).collect()
+        })
+        .iter()
+        .find(|(kept, _)| *kept == pool)
+        .map(|(_, family)| family.as_slice())
 }
 
 /// #6646 (R380): rotate catalog-order pools under the probe; no rng draw.
 #[cfg(feature = "pool-probe")]
-fn shifted_pool_ids(pool: MarketPool, mut ids: Vec<String>) -> Vec<String> {
+fn shifted_pool_ids<T>(pool: MarketPool, mut ids: Vec<T>) -> Vec<T> {
     if matches!(
         pool,
         MarketPool::Set(_) | MarketPool::SetsKeyword { .. } | MarketPool::Tagged { .. }
@@ -181,7 +212,7 @@ fn shifted_pool_ids(pool: MarketPool, mut ids: Vec<String>) -> Vec<String> {
 }
 
 #[cfg(not(feature = "pool-probe"))]
-fn shifted_pool_ids(_pool: MarketPool, ids: Vec<String>) -> Vec<String> {
+fn shifted_pool_ids<T>(_pool: MarketPool, ids: Vec<T>) -> Vec<T> {
     ids
 }
 
@@ -196,12 +227,15 @@ pub fn roll_offers(
     player: PlayerId,
 ) -> Vec<MarketOffer> {
     // R2201001: a held game offers no Legendary or Mythic card.
-    let unheld = |ids: Vec<String>| -> Vec<String> {
+    let unheld = |ids: Vec<&'static str>| -> Vec<&'static str> {
+        if !crate::catalog::pool_held() {
+            return ids;
+        }
         ids.into_iter()
             .filter(|id| !find_def(Some(state), id).is_some_and(crate::catalog::held_out))
             .collect()
     };
-    let mut lots: Vec<(i32, Vec<String>)> = table
+    let mut lots: Vec<(i32, Vec<&'static str>)> = table
         .iter()
         .filter(|lot| lot.count > 0)
         .map(|lot| (lot.count, unheld(pool_ids(state, lot.pool))))
@@ -222,13 +256,14 @@ pub fn roll_offers(
     let mut offers: Vec<MarketOffer> = Vec::new();
     // R7769003: the guaranteed Items first.
     if shape.items > 0 {
-        let mut items = unheld(crate::market_auras::item_offer_ids());
+        let mut items = crate::market_auras::item_offer_ids();
+        items.retain(|id| !find_def(Some(state), id).is_some_and(crate::catalog::held_out));
         for _ in 0..shape.items.min(MARKETPLACE_OFFERS_PER_TURN) {
             if items.is_empty() {
                 break;
             }
             let def_id = items.remove(rng.int(items.len() as i32) as usize);
-            offers.push(rolled_offer(state, rng, player, def_id, &shape));
+            offers.push(rolled_offer(state, rng, player, def_id.to_string(), &shape));
         }
     }
     while (offers.len() as i32) < MARKETPLACE_OFFERS_PER_TURN {
@@ -237,10 +272,10 @@ pub fn roll_offers(
         }
         // R6369000: a format game rolls among the lots with an unoffered fit and offers a fit, while any is
         // left; then every remaining id, as a game with no format does.
-        let fits = |id: &String| find_def(Some(state), id).is_some_and(crate::catalog::in_pool_format);
+        let fits = |id: &&'static str| find_def(Some(state), id).is_some_and(crate::catalog::in_pool_format);
         let preferring =
             crate::catalog::pool_format().is_some() && lots.iter().any(|(_, ids)| ids.iter().any(fits));
-        let open = |ids: &Vec<String>| {
+        let open = |ids: &Vec<&'static str>| {
             if preferring {
                 ids.iter().any(fits)
             } else {
@@ -272,7 +307,7 @@ pub fn roll_offers(
         } else {
             ids.remove(rng.int(ids.len() as i32) as usize)
         };
-        offers.push(rolled_offer(state, rng, player, def_id, &shape));
+        offers.push(rolled_offer(state, rng, player, def_id.to_string(), &shape));
     }
     offers
 }

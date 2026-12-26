@@ -112,16 +112,20 @@ pub fn end_orphaned_modifiers(sink: &mut EngineSink<'_>) {
 pub fn install_lasting_modifiers(sink: &mut EngineSink<'_>) {
     for player in PLAYER_IDS {
         // R446, R1824000: carried Units too. Read out first: the walk adds riders.
-        let grants: Vec<(String, i32)> =
-            crate::zones::acting_on(sink.state, player, crate::zones::StandingAt::ItsLane)
-                .into_iter()
-                // R1487000: face-down text sleeps.
-                .filter(|card| !crate::preview::lasting_text_off(sink.state, card))
-                .filter_map(|card| {
-                    let amount = crate::scripts::flags_of(sink.state, card).echo_grant?;
-                    (amount > 0).then(|| (card.id.clone(), amount))
-                })
-                .collect();
+        let grants: Vec<(String, i32)> = crate::zones::acting_with(
+            sink.state,
+            player,
+            crate::zones::StandingAt::ItsLane,
+            crate::texts::Feature::echo_grant,
+        )
+        .into_iter()
+        // R1487000: face-down text sleeps.
+        .filter(|card| !crate::preview::lasting_text_off(sink.state, card))
+        .filter_map(|card| {
+            let amount = crate::scripts::flags_of(sink.state, card).echo_grant?;
+            (amount > 0).then(|| (card.id.clone(), amount))
+        })
+        .collect();
         for (id, amount) in grants {
             let owned = sink.state.players[player].mods.iter().any(|modifier| {
                 matches!(&modifier.kind, ModifierKind::EchoNextSpell { source_id: Some(source), .. } if *source == id)

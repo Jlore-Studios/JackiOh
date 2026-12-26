@@ -16,6 +16,13 @@ use crate::wire::{GameEvent, PlayerId, PrintedRarity, ResourcePrice, Zone};
 /// R1840002: every Resource id that rolls, shipped or not (R1420's gate aside), sorted: what a roll over all
 /// Resources and the Marketplace's quotes draw on. R5680002: one whose `rolls` is `Some(false)` is left out.
 pub fn resource_def_ids() -> Vec<String> {
+    match crate::catalog::own_lists() {
+        Some(lists) => lists.resources.get_or_init(rolling_resource_ids).clone(),
+        None => rolling_resource_ids(),
+    }
+}
+
+fn rolling_resource_ids() -> Vec<String> {
     let mut ids: Vec<String> = registered_catalog()
         .values()
         .filter(|def| def.resource.is_some_and(|resource| resource.rolls()))

@@ -297,7 +297,7 @@ pub struct TimedBuff {
     pub keywords: Vec<Keyword>,
 }
 
-#[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
+#[derive(Serialize, Deserialize, Debug, PartialEq)]
 #[cfg_attr(
     feature = "ts",
     derive(ts_rs::TS),
@@ -618,6 +618,46 @@ pub struct CardInstance {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub rank_shift: Option<i32>,
+}
+
+macro_rules! copy_of_card {
+    ($card:ident; $($field:ident),+ $(,)?) => {
+        CardInstance {
+            memory: copy_of_memory(&$card.memory),
+            $($field: $card.$field.clone(),)+
+        }
+    };
+}
+
+/// As derived, but for `memory`: a search copies every card of the game at each step, nearly none remembers
+/// anything, and copying an empty map costs more than the rest of a plain card.
+impl Clone for CardInstance {
+    fn clone(&self) -> CardInstance {
+        copy_of_card!(
+            self;
+            id, def_id, owner, controller, radiant, zone, position, summoned_turn, damage,
+            buffs, granted_keywords, vanilla, cost_mod, cost_override, x, embiggened,
+            embiggen_cost_override, no_embiggen_premium, counters, exertion, stats_override,
+            armor_override, return_to_hand_at_end_of_turn, taunt_suppressed_turn, turn_buff,
+            timed_buffs, face_up, revealed, last_damaged_by, divine_shield_spent,
+            marked_destroyed, marked_exiled, unpreventable_destroy, reborn_spent, known_as,
+            tuning, brittle, durability_spent, crit_spent, damaged_on_turn, attack_ramp,
+            attack_rider, became, temporary, enchantments, berserk, frozen, frozen_turns,
+            slumber, awakened, starship, times_played, flashback_spent, chinese, created,
+            set_as, granted_tags, grants, fixed_x, stamped, tracked_plays, hidden_nerfs,
+            shown_to_opponent, evolved, enters_evolved, giga, wide, woozy, half, shared_chain,
+            split_chain, started_in, attack_this_turn, contained, heroic, given_luck_cancelled,
+            rank, rank_shift,
+        )
+    }
+}
+
+fn copy_of_memory(memory: &IndexMap<String, Value>) -> IndexMap<String, Value> {
+    if memory.is_empty() {
+        IndexMap::new()
+    } else {
+        memory.clone()
+    }
 }
 
 /// R783004, R1040, R1044: what a face-down set Trap carries until revealed: `cloaked`, set turn, Echo (none
@@ -2234,6 +2274,14 @@ pub struct GameState {
     #[serde(skip)]
     #[cfg_attr(feature = "ts", ts(skip))]
     pub fused_scripts: crate::scripts::FusedScripts,
+    /// What the texts of the game's cards declare (`texts`), known while the engine alone changes the state.
+    #[serde(skip)]
+    #[cfg_attr(feature = "ts", ts(skip))]
+    pub texts: crate::texts::GameTexts,
+    /// The unit views of a state nobody changes any more (`views`).
+    #[serde(skip)]
+    #[cfg_attr(feature = "ts", ts(skip))]
+    pub views: crate::views::StillViews,
 }
 
 /// R676: what a Glitch reset deals again — `create_game`'s decks, dealt seats and deck marks (R2702000).
@@ -3221,6 +3269,7 @@ impl NextId for GameState {
         {
             self.transient_defs.insert(def_id.to_string(), def.clone());
         }
+        crate::texts::note_text(self, def_id);
     }
 }
 
@@ -3458,6 +3507,8 @@ fn build_game(options: &CreateGameOptions, first_id: u32, stream: &str, kind: Se
         // R6369000: set before anything reads a pool under the game's hold (`kept_for_game` below).
         format: options.format,
         fused_scripts: crate::scripts::FusedScripts::default(),
+        texts: crate::texts::GameTexts::default(),
+        views: crate::views::StillViews::default(),
     };
 
     // R223: deck numbers follow a seed-drawn order, as the server's store sorts by card id and list-order ids
@@ -3665,12 +3716,27 @@ pub fn every_instance(state: &GameState) -> impl Iterator<Item = &CardInstance> 
         .flat_map(|player| side_cards(&state.players[player]))
 }
 
+/// Up to this many memory keys are compared one by one, cheaper than hashing the key.
+const MEMORY_SCAN: usize = 8;
+
+/// `card.memory.get(key)`.
+pub(crate) fn memory_of<'a>(card: &'a CardInstance, key: &str) -> Option<&'a Value> {
+    if card.memory.len() > MEMORY_SCAN {
+        return card.memory.get(key);
+    }
+    card.memory
+        .iter()
+        .find(|(held, _)| *held == key)
+        .map(|(_, value)| value)
+}
+
 pub fn find_instance<'a>(state: &'a GameState, instance_id: &str) -> Option<&'a CardInstance> {
     every_instance(state).find(|card| card.id == instance_id)
 }
 
 /// `find_instance`, mutably: TS handed back the live object, which its callers wrote through.
 pub fn find_instance_mut<'a>(state: &'a mut GameState, instance_id: &str) -> Option<&'a mut CardInstance> {
+    let _ = crate::views::stir(state);
     let in_p1 = side_cards(&state.players.p1).any(|card| card.id == instance_id);
     let side = if in_p1 {
         &mut state.players.p1

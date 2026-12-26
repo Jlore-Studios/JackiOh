@@ -82,7 +82,12 @@ pub fn why_disenchant_refused(
         return Err(EngineError::new(format!("{} does not have Disenchant", name())));
     }
     if crate::zones::is_unit_token(state, card)
-        && !crate::query::acting_with_flag(state, player, |flags| flags.disenchants_unit_tokens)
+        && !crate::query::acting_with_flag(
+            state,
+            player,
+            crate::texts::Feature::disenchants_unit_tokens,
+            |flags| flags.disenchants_unit_tokens,
+        )
     {
         return Err(EngineError::new(format!(
             "{} is a Unit token, which would cease to exist instead of staying in your graveyard",

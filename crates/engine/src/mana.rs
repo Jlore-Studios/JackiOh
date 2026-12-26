@@ -202,15 +202,20 @@ pub const MANA_PER_TURN_PARAM: &str = "mana";
 /// R4440052: what `player`'s refresh adds to max: their side's face-up `mana_per_turn` flags, carried Units
 /// included (R446, R1824000), each its `mana` as tuned (R386), floor 0.
 pub fn mana_per_turn_of(state: &GameState, player: PlayerId) -> i32 {
-    crate::zones::acting_on(state, player, crate::zones::StandingAt::ItsLane)
-        .into_iter()
-        .filter(|card| !crate::preview::is_face_down(state, card))
-        .filter_map(|card| {
-            crate::scripts::flags_of(state, card)
-                .mana_per_turn
-                .map(|flag| crate::params::declared_or(state, card, MANA_PER_TURN_PARAM, flag).max(0))
-        })
-        .sum()
+    crate::zones::acting_with(
+        state,
+        player,
+        crate::zones::StandingAt::ItsLane,
+        crate::texts::Feature::mana_per_turn,
+    )
+    .into_iter()
+    .filter(|card| !crate::preview::is_face_down(state, card))
+    .filter_map(|card| {
+        crate::scripts::flags_of(state, card)
+            .mana_per_turn
+            .map(|flag| crate::params::declared_or(state, card, MANA_PER_TURN_PARAM, flag).max(0))
+    })
+    .sum()
 }
 
 /// R844: how many lost refreshes this player has left past this one, never below 0.
@@ -232,7 +237,12 @@ pub fn spend_lost_refresh(side: &mut PlayerState) -> bool {
 /// MD-B2, R941: false while a face-up `no_natural_mana` card acts on a field (carriers too, R446, R1824000).
 pub fn natural_mana_on(state: &GameState) -> bool {
     for player in PLAYER_IDS {
-        for card in crate::zones::acting_on(state, player, crate::zones::StandingAt::ItsLane) {
+        for card in crate::zones::acting_with(
+            state,
+            player,
+            crate::zones::StandingAt::ItsLane,
+            crate::texts::Feature::no_natural_mana,
+        ) {
             if !crate::preview::is_face_down(state, card)
                 && crate::scripts::flags_of(state, card).no_natural_mana == Some(true)
             {
@@ -406,7 +416,7 @@ pub fn cost_rules_spent_by(state: &GameState, instance: &CardInstance) -> Vec<St
 pub fn garden_premium(state: &GameState) -> Option<i32> {
     let mut least: Option<i32> = None;
     for side in PLAYER_IDS {
-        for card in crate::damage::acting_texts_of(state, side) {
+        for card in crate::damage::acting_texts_with(state, side, crate::texts::Feature::embiggen_garden) {
             for text in crate::scripts::texts_of(state, card) {
                 let Some(flag) = text.flags.embiggen_garden else {
                     continue;
@@ -462,8 +472,11 @@ pub fn dearer_premium(state: &GameState, card: &CardInstance) -> Option<i32> {
     if card.embiggened != Some(true) || card.embiggen_cost_override.is_some() {
         return None;
     }
-    let premium = garden_dearer_premium(state, card)
-        .or_else(|| def_of(Some(state), &card.def_id).cost.embiggen_premium())?;
+    let premium = garden_dearer_premium(state, card).or_else(|| {
+        crate::catalog::def_of(Some(state), &card.def_id)
+            .cost
+            .embiggen_premium()
+    })?;
     // R4350000: a card with no Embiggen premium (M+ #23) has none, under a Garden too.
     Some(if card.no_embiggen_premium == Some(true) {
         0
@@ -642,7 +655,9 @@ pub fn mana_due_now(state: &GameState, instance: &CardInstance, cost: i32) -> i3
 
 /// R3548004: whether a card giving `player` infinite mana acts on their field.
 pub fn has_infinite_mana(state: &GameState, player: PlayerId) -> bool {
-    crate::query::acting_with_flag(state, player, |flags| flags.infinite_mana)
+    crate::query::acting_with_flag(state, player, crate::texts::Feature::infinite_mana, |flags| {
+        flags.infinite_mana
+    })
 }
 
 /// R396 (Classic #10, #18, …): the cost rules and scripts compare. X: the field's X, else 0 (R65); embiggen

@@ -61,7 +61,7 @@ pub struct RankSource {
 
 /// R7771000: the acting, non-Vanilla ranked Field Spells.
 pub fn rank_sources(state: &GameState) -> Vec<RankSource> {
-    crate::layers::aura_sources(state)
+    crate::layers::aura_sources_with(state, crate::texts::Feature::ranks)
         .into_iter()
         .filter(|card| !card.vanilla)
         .filter_map(|card| {

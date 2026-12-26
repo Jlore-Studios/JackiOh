@@ -38,6 +38,8 @@ pub struct EngineSink<'a> {
 impl<'a> EngineSink<'a> {
     /// A sink with both per-call flags at rest.
     pub fn new(state: &'a mut GameState, events: &'a mut Vec<GameEvent>, rng: &'a mut Rng) -> EngineSink<'a> {
+        // What a sink holds is about to change.
+        let _ = crate::views::stir(state);
         EngineSink {
             state,
             events,

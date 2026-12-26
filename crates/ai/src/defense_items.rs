@@ -25,7 +25,7 @@ use crate::config::AI_HIT_CAP_HITS_MAX;
 /// Unit that hits past it. Public state only (R185): both sides' fields are face up, and the cap is read off
 /// the side's readable texts (`side_hit_cap_percent`).
 pub fn capped_hits(state: &GameState, player: PlayerId) -> i32 {
-    capped_hits_in(&AuraTable::per_read(state), player)
+    capped_hits_in(&AuraTable::new(state), player)
 }
 
 /// `capped_hits` through one evaluation's `AuraTable`.

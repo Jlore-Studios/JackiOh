@@ -30,6 +30,23 @@ pub enum DamageTarget {
     Hero { player: PlayerId },
 }
 
+/// A `DamageTarget` read where its Unit stands, for the checks that ask about every enemy: a check that
+/// copied each Unit would also hide it from the state's own views (`views.rs`).
+#[derive(Clone, Copy, Debug)]
+pub enum StrikeAim<'a> {
+    Unit(&'a CardInstance),
+    Hero(PlayerId),
+}
+
+impl<'a> From<&'a DamageTarget> for StrikeAim<'a> {
+    fn from(target: &'a DamageTarget) -> Self {
+        match target {
+            DamageTarget::Unit { instance } => StrikeAim::Unit(instance),
+            DamageTarget::Hero { player } => StrikeAim::Hero(*player),
+        }
+    }
+}
+
 /// `trample` (E6): the effect's damage has Trample (as `ignore_armor` Pierce, R346, `lifesteal` Lifesteal,
 /// R85), so Classic #83's survives a sourceless repeat.
 #[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Eq, Hash, Default)]
@@ -194,9 +211,21 @@ pub(crate) fn acting_texts_of(state: &GameState, player: PlayerId) -> Vec<&CardI
         .collect()
 }
 
+/// `acting_texts_of`'s cards whose text may declare `feature` (`zones::acting_with`).
+pub(crate) fn acting_texts_with(
+    state: &GameState,
+    player: PlayerId,
+    feature: crate::texts::Feature,
+) -> Vec<&CardInstance> {
+    let mut out = crate::zones::acting_with(state, player, crate::zones::StandingAt::AmongUnits, feature);
+    // R1487000: face-down text sleeps.
+    out.retain(|card| !crate::preview::lasting_text_off(state, card));
+    out
+}
+
 /// E6: every hero guard a player's cards set on their hero now (`Script.heroGuard`).
 fn hero_guards_of(state: &GameState, player: PlayerId) -> Vec<HeroGuard> {
-    acting_texts_of(state, player)
+    acting_texts_with(state, player, crate::texts::Feature::hero_guard)
         .iter()
         .flat_map(
             |card| match crate::scripts::script_of(state, *card).hero_guard.clone() {
@@ -215,7 +244,7 @@ fn hero_guards_of(state: &GameState, player: PlayerId) -> Vec<HeroGuard> {
 /// §4.4 step 3: the lowest hero cap: Anti-oneshot Armor (animated too, R383), per-hit caps (E6, Classic+
 /// #11), a floor (R2201000), 0 if immune (Meditative #48, MD-C21).
 pub fn hero_damage_cap(state: &GameState, player: PlayerId) -> Option<i32> {
-    let mut caps: Vec<i32> = acting_texts_of(state, player)
+    let mut caps: Vec<i32> = acting_texts_with(state, player, crate::texts::Feature::anti_oneshot)
         .iter()
         .filter(|card| crate::scripts::flags_of(state, card).anti_oneshot == Some(true))
         // R386: the declared `cap`, if any.
@@ -441,7 +470,7 @@ fn spell_damage_reading(
 fn spell_damage_auras_for(state: &GameState, player: PlayerId) -> i32 {
     let mut total = 0;
     for side in crate::wire::PLAYER_IDS {
-        for card in acting_texts_of(state, side) {
+        for card in acting_texts_with(state, side, crate::texts::Feature::spell_damage_aura) {
             for text in crate::scripts::texts_of(state, card) {
                 let Some(aura) = text.flags.spell_damage_aura else {
                     continue;
@@ -1324,7 +1353,7 @@ struct PoolSoak {
 fn pool_soak(state: &GameState, player: PlayerId, amount: i32) -> Vec<PoolSoak> {
     let mut rest = amount;
     let mut soaked = Vec::new();
-    for card in acting_texts_of(state, player) {
+    for card in acting_texts_with(state, player, crate::texts::Feature::damage_pool) {
         if rest <= 0 {
             break;
         }
@@ -1453,7 +1482,7 @@ fn project_hit_as(
         return 0;
     }
     // Step 3b: the side's pools take their sum's part (R68's order).
-    let left: i32 = acting_texts_of(state, side)
+    let left: i32 = acting_texts_with(state, side, crate::texts::Feature::damage_pool)
         .iter()
         .filter_map(|card| crate::query::damage_pool_left(state, card))
         .sum();
@@ -1499,15 +1528,16 @@ fn own_turn_redirect(
     let mut rest = amount;
     let mut dealt = 0;
     // Copied: each hit moved changes the board.
-    let redirecting: Vec<CardInstance> = acting_texts_of(sink.state, player)
-        .into_iter()
-        .filter(|card| {
-            crate::scripts::flags_of(sink.state, card)
-                .own_turn_redirect
-                .is_some()
-        })
-        .cloned()
-        .collect();
+    let redirecting: Vec<CardInstance> =
+        acting_texts_with(sink.state, player, crate::texts::Feature::own_turn_redirect)
+            .into_iter()
+            .filter(|card| {
+                crate::scripts::flags_of(sink.state, card)
+                    .own_turn_redirect
+                    .is_some()
+            })
+            .cloned()
+            .collect();
     for card in redirecting {
         if rest <= 0 {
             break;

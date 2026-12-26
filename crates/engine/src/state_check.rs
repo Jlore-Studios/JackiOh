@@ -18,6 +18,7 @@ use crate::script::{EngineSink, HookArgs};
 use crate::state::{
     CardInstance, GameState, Resume, WorkItem, active_first, find_instance, find_instance_mut,
 };
+use crate::texts::Feature;
 use crate::wire::{
     AttackHealth, CardType, GameEvent, GameOverReason, HookKind, Keyword, KeywordKind, PLAYER_IDS, PlayerId,
     Position, Row, Winner, Zone, ZoneName, ZoneRef, has_keyword,
@@ -59,7 +60,7 @@ pub(crate) fn is_dying(auras: &AuraTable<'_>, unit: &CardInstance) -> bool {
     if crate::slumber::is_slumbering(unit) {
         return unit.marked_destroyed == Some(true);
     }
-    let view = auras.unit_view(unit);
+    let view = auras.read(unit);
     let indestructible = has_keyword(&view.keywords, KeywordKind::Indestructible);
     if indestructible {
         return view.max_health <= 0;
@@ -202,12 +203,13 @@ fn leave_defense(sink: &mut EngineSink<'_>) {
             .cloned()
             .collect();
         for unit in defending {
-            if !barred
-                && (crate::layers::taunt_works(&unit)
-                    || !crate::layers::unit_has(sink.state, &unit, KeywordKind::Indestructible))
-                && !crate::layers::unit_has(sink.state, &unit, KeywordKind::CantDefend)
-                && !crate::layers::unit_has(sink.state, &unit, KeywordKind::Evasive)
-            {
+            let keeps_defending = || {
+                let keywords = crate::layers::unit_view(sink.state, &unit).keywords;
+                (crate::layers::taunt_works(&unit) || !has_keyword(&keywords, KeywordKind::Indestructible))
+                    && !has_keyword(&keywords, KeywordKind::CantDefend)
+                    && !has_keyword(&keywords, KeywordKind::Evasive)
+            };
+            if !barred && keeps_defending() {
                 continue;
             }
             if let Some(card) = find_instance_mut(sink.state, &unit.id) {
@@ -1180,8 +1182,16 @@ fn state_check_now(sink: &mut EngineSink<'_>) {
             let state = &*sink.state;
             // #892: one aura table for all.
             let auras = AuraTable::new(state);
-            permanents_in_play(state)
+            let sacrificed_when =
+                |card: &&CardInstance| crate::scripts::declares(state, card, Feature::tribute_when);
+            let standing = if state.may_have(Feature::tribute_when) {
+                permanents_in_play(state)
+            } else {
+                Vec::new()
+            };
+            standing
                 .into_iter()
+                .filter(sacrificed_when)
                 .filter(|card| {
                     !crate::slumber::is_slumbering(card)
                         // R1220: else it loops to the pass cap.
