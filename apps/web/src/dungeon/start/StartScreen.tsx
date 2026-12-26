@@ -216,7 +216,7 @@ function Setup({ dungeon, onEnter }: StartScreenProps): ReactElement {
             <span>
               <span className="dungeon-choice__name">{t("Campaign")}</span>
               <span className="dungeon-choice__note" data-testid={dungeonTestid.campaignNote}>
-                {t("Sign in to play the Campaign: coming with accounts.")}
+                {t("Not open yet.")}
               </span>
             </span>
           </label>

@@ -89,14 +89,19 @@ afterEach(() => {
 });
 
 describe("B14 the modes", () => {
-  it("B14 Sandbox and disabled Campaign", () => {
+  it("B14 Sandbox and disabled Campaign", async () => {
     show();
 
     expect(byId(dungeonTestid.modeSandbox)).toBeChecked();
     expect(byId(dungeonTestid.modeSandbox)).toBeEnabled();
     expect(byId(dungeonTestid.modeCampaign)).toBeDisabled();
     expect(byId(dungeonTestid.modeCampaign)).not.toBeChecked();
-    expect(byId(dungeonTestid.campaignNote)).toHaveTextContent("Sign in to play the Campaign: coming with accounts.");
+    expect(byId(dungeonTestid.campaignNote).textContent).toBe("Not open yet.");
+
+    await act(async () => {
+      await setLocale("zh-CN");
+    });
+    expect(byId(dungeonTestid.campaignNote).textContent).toBe("尚未开放。");
   });
 });
 
