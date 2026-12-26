@@ -34945,11 +34945,9 @@
     "what": "revise #9396 on claude-4"
   },
   "last_sweep": {
-    "at": "2026-12-26T12:55:27Z",
+    "at": "2026-12-26T13:04:32Z",
     "notes": [
-      "#9396 is held for `claude-4` until 07:00 (5-hour usage is 67%, too close to its 70% cap to start a long run (it starts under 60%))",
-      "delivered build #9387 on claude-4 (run 51942302468): built",
-      "nothing more to start: no subscription can take the queue now: `claude-3` is busy; `claude-7` is busy; `claude-8` is busy; `claude-1` is busy; `claude-4` 5-hour usage is 64%, too close to its 70% cap to start a long run (it starts under 60%); it resets at 2026-12-26T14:00:00Z; it takes reviews only; it can start a build or a plan again in 1m; `claude-6` is busy; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` it refused a call; its limit resets at 2026-12-28T00:00:00Z; `muse-2` it refused a call; its limit resets at 2026-12-28T00:00:00Z; `muse-3` it refused a call; its limit resets at 2026-12-28T00:00:00Z; `muse-4` it refused a call; its limit resets at 2026-12-28T00:00:00Z; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); waiting for their owners: #9396 held for `claude-4` until 07:00 (5-hour usage is 64%, too close to its 70% cap to start a long run (it starts under 60%)); #9436 held for `claude-4` until 07:00 (5-hour usage is 64%, too close to its 70% cap to start a long run (it starts under 60%))"
+      "delivered build #9428 on claude-1 (run 51948840734): interrupted"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -35655,7 +35653,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-26T12:55:27Z",
+  "loop_tick": "2026-12-26T13:04:32Z",
   "machine_disk": {
     "issue": null,
     "reading": {
