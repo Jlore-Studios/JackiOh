@@ -855,6 +855,7 @@ mod the_graceful_shutdown {
                 "retention.purge".to_string(),
                 "challenges.sweeper".to_string(),
                 "duos.sweeper".to_string(),
+                "battlegrounds.sweeper".to_string(),
                 "daily.sweeper".to_string(),
                 "admin.daily".to_string(),
                 "puzzles.pool".to_string(),

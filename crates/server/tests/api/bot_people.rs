@@ -1471,13 +1471,14 @@ async fn r8774000_a_sweep_whose_tokens_may_all_play_makes_no_new_store_call() {
     assert_eq!(try_pair(&app).await.expect("a sweep").made, 0);
     let made = calls.lock().expect("the log").clone();
 
-    // The list a sweep made before R8774000: the token rows it judges by are the ones already read.
+    // The list a sweep made before R8774000, with R9256005's read since: the token rows it judges by are the ones already read.
     let before = [
         "tickets.listOpen",
         "botPeople.termsOf",
         "profiles.inMatch",
         "presence.inSeries",
         "presence.inDuos",
+        "battlegrounds.playing",
         "botTokens.listOf",
         "playerSettings.get",
     ];

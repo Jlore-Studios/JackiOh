@@ -102,7 +102,8 @@ declare
   -- queue_ticket_terms, bot_people_seats, bot_people_ratings, bot_people_ranks, bot_reports and bot_challenges
   -- (0121, R7862000 to R7862009), and the puzzles' puzzles, puzzle_attempts and puzzle_profiles (0124,
   -- R8356000, R8356001), Puzzle Rush's rush_runs (0126, R8358001), and the
-  -- Rush battles' rush_battles and rush_battle_challenges (0127, R8359001, R8359002).
+  -- Rush battles' rush_battles and rush_battle_challenges (0127, R8359001, R8359002), and a Battlegrounds game's
+  -- battlegrounds_games and battlegrounds_seats (0131, R9256002, R9256005).
   -- 0005, 0006, 0008, 0010, 0012, 0013, 0015, 0016, 0019, 0020, 0023, 0024, 0025, 0026, 0027, 0028,
   -- 0030, 0031, 0033, 0035, 0036, 0040, 0043, 0044, 0046, 0048, 0049, 0050, 0051, 0052, 0053, 0054,
   -- 0055, 0056, 0057, 0058, 0059, 0062, 0064, 0065, 0068, 0069, 0070, 0071, 0072, 0073, 0074, 0075,
@@ -112,7 +113,7 @@ declare
   -- The three loadout tables stay after 0007, unread and unwritten (R254), so they are still expected
   -- here.
   expected constant text[] := array[
-    'account_cosmetics', 'action_timings', 'admin_actions', 'admin_daily', 'age_checks', 'blocks', 'bot_arena_matches', 'bot_arena_ratings', 'bot_arena_tickets', 'bot_challenges', 'bot_conduct', 'bot_hour_counts', 'bot_people_ranks', 'bot_people_ratings', 'bot_people_seats', 'bot_ratings', 'bot_reports', 'bot_tokens', 'bots', 'card_cosmetic_picks',
+    'account_cosmetics', 'action_timings', 'admin_actions', 'admin_daily', 'age_checks', 'battlegrounds_games', 'battlegrounds_seats', 'blocks', 'bot_arena_matches', 'bot_arena_ratings', 'bot_arena_tickets', 'bot_challenges', 'bot_conduct', 'bot_hour_counts', 'bot_people_ranks', 'bot_people_ratings', 'bot_people_seats', 'bot_ratings', 'bot_reports', 'bot_tokens', 'bots', 'card_cosmetic_picks',
     'card_cosmetics', 'card_proficiency', 'card_rollups', 'card_tallies', 'card_thin_tallies', 'card_totals',
     'cards', 'challenges',
     'chat_messages', 'chat_reports', 'code_attempts', 'collection', 'collection_grants', 'cosmetic_grants',

@@ -1,11 +1,39 @@
-//! R9249050: each handler starts with [`ensure_open`].
+//! Battlegrounds (SPEC §18, `docs/battlegrounds.md`), as `duos/` serves a co-op match: `actor` plays one lobby,
+//! `registry` keeps the live ones, `store` their rows, `ws` and `protocol` the socket. R9249050: each handler
+//! starts with [`ensure_open`].
 
-use std::sync::Arc;
+pub mod actor;
+pub mod protocol;
+pub mod registry;
+pub mod store;
+pub mod ws;
+
+use std::sync::{Arc, LazyLock};
+use std::time::Duration;
 
 use serde_json::json;
 
+use jackioh_engine::Rng;
+use jackioh_run::battlegrounds::{
+    BgContent, BgSeatSetup, BgSetup, bg_content, bg_content_version, bg_create,
+};
+use jackioh_run::config::BG_SEATS_MAX;
+use jackioh_shared::bots::names::draw_username;
+
+use crate::actor::contracts::one_tx;
+use crate::api::collection::caller_profile;
+use crate::api::crypto::system_ids;
+use crate::api::decks::{assert_free_to_play, in_game};
+use crate::api::dev::dev_caller;
 use crate::api::http::{ApiError, ApiErrorCode, ApiResult, Req, json};
-use crate::app::App;
+use crate::api::queue::{forget_e2e_holds, json_list};
+use crate::app::{App, now_ms};
+use crate::battlegrounds::registry::{BgAttachError, registry};
+use crate::battlegrounds::store::{BgGameRow, BgSeatRow};
+use crate::config::{BG_RESUME_AFTER_MS, BG_TAKEOVER_STRENGTH, MATCH_REAPER_INTERVAL_SECONDS};
+use crate::db::store::StoreError;
+use crate::loops::FailingStreak;
+use crate::seats::{Seat, Taken};
 
 /// R9249050.
 pub fn is_open(app: &App) -> bool {
@@ -25,4 +53,196 @@ pub fn ensure_open(app: &App) -> Result<(), ApiError> {
 pub async fn get_constants(app: &Arc<App>, _req: Req) -> ApiResult {
     ensure_open(app)?;
     Ok(json(200, json!({ "open": true })))
+}
+
+static CONTENT: LazyLock<BgContent> = LazyLock::new(|| {
+    jackioh_cards::register_all();
+    bg_content()
+});
+
+pub fn content() -> &'static BgContent {
+    &CONTENT
+}
+
+/// The game `profile_id` still plays in (R9256005).
+pub async fn live_game_of(app: &App, profile_id: &str) -> Result<Option<String>, StoreError> {
+    one_tx!(app.db, |t| t.battlegrounds_live_for(profile_id).await?)
+}
+
+/// R9256005: frees the people of the seats `over` names.
+fn release(app: &App, id: &str, seats: &[BgSeatRow], over: impl Fn(usize) -> bool) {
+    let held = Seat::Battlegrounds(id.to_string());
+    for (seat, row) in seats.iter().enumerate() {
+        if let Some(person) = row.profile_id.as_deref().filter(|_| over(seat)) {
+            app.seats.release(person, &held);
+        }
+    }
+}
+
+/// One seat of a game to start.
+#[derive(Clone, Debug)]
+pub enum Player {
+    Person {
+        profile_id: String,
+        name: String,
+    },
+    /// Nothing a player is sent says it is one (BG1).
+    Bot {
+        name: String,
+        strength: usize,
+    },
+}
+
+/// Starts a game and answers its id. It runs on its own task, so a request cut off midway leaves the game
+/// started or nothing. `busy` answers for a person who is in another game.
+pub async fn start_game(
+    app: &Arc<App>,
+    players: Vec<Player>,
+    busy: impl FnOnce(Taken) -> ApiError + Send + 'static,
+) -> Result<String, ApiError> {
+    let task_app = Arc::clone(app);
+    crate::app::spawn_start(app, async move { run_start(&task_app, players, busy).await })
+        .await
+        .map_err(|error| ApiError::internal(format!("the Battlegrounds start stopped: {error}")))?
+}
+
+async fn run_start(
+    app: &Arc<App>,
+    players: Vec<Player>,
+    busy: impl FnOnce(Taken) -> ApiError,
+) -> Result<String, ApiError> {
+    let id = system_ids.uuid();
+    let (mut setups, mut seats) = (Vec::new(), Vec::new());
+    for player in players {
+        let (name, bot, profile_id) = match player {
+            Player::Person { profile_id, name } => (name, None, Some(profile_id)),
+            Player::Bot { name, strength } => (name, Some(strength), None),
+        };
+        setups.push(BgSeatSetup { name, bot });
+        seats.push(BgSeatRow {
+            profile_id,
+            bot: bot.is_some(),
+            ..BgSeatRow::default()
+        });
+    }
+    let people: Vec<&str> = seats
+        .iter()
+        .filter_map(|seat| seat.profile_id.as_deref())
+        .collect();
+    let lease = app
+        .seats
+        .reserve(&people, Seat::Battlegrounds(id.clone()))
+        .map_err(busy)?;
+    let setup = BgSetup {
+        seed: system_ids.seed(),
+        seats: setups,
+    };
+    let state = bg_create(&setup, content()).map_err(ApiError::internal)?;
+    let now = now_ms();
+    let saved = serde_json::to_string(&state).map_err(|error| ApiError::internal(error.to_string()))?;
+    let row = BgGameRow {
+        id: id.clone(),
+        version: 1,
+        content_version: bg_content_version(content()),
+        state: Some(saved),
+        created_at: now,
+        saved_at: now,
+        ended_at: None,
+        voided: false,
+        seats: seats.clone(),
+    };
+    one_tx!(app.db, |t| {
+        t.seats_fence(app.seats.epoch()).await?;
+        t.battlegrounds_create(&row).await?;
+        for person in &people {
+            if let Some(stale) = t.tickets_open_for_profile(person).await? {
+                t.tickets_cancel(&stale.id, now).await?;
+                forget_e2e_holds(&stale.id);
+            }
+        }
+    })?;
+    lease.commit();
+    tracing::info!(event = "battlegrounds.started", gameId = %id, people = people.len(), seats = seats.len());
+    registry(app).start(app, &row, state).await;
+    Ok(id)
+}
+
+/// `count` names no two alike and none of `taken`, as the ladder's bots are named (R1454).
+fn bot_names(count: usize, taken: &str) -> Vec<String> {
+    let mut rng = Rng::new(&system_ids.seed(), 0);
+    let mut names: Vec<String> = vec![taken.to_string()];
+    while names.len() <= count {
+        let drawn = draw_username(&mut rng, &mut |name| {
+            (!names.iter().any(|held| held == name)).then(|| name.to_string())
+        });
+        let number = names.len();
+        names.push(drawn.unwrap_or_else(|| format!("Player#{number}")));
+    }
+    names.split_off(1)
+}
+
+/// `POST /api/battlegrounds/dev/games`, a dev account's or end-to-end mode's: a game of the caller and seven
+/// bots, `201 { gameId }`.
+pub async fn post_dev_game(app: &Arc<App>, req: Req) -> ApiResult {
+    ensure_open(app)?;
+    let profile = if app.env.e2e {
+        caller_profile(&req)?
+    } else {
+        dev_caller(app, &req)?
+    };
+    assert_free_to_play(app, &profile.id).await?;
+    let name = profile.username();
+    let mut players: Vec<Player> = bot_names(BG_SEATS_MAX - 1, &name)
+        .into_iter()
+        .map(|name| Player::Bot {
+            name,
+            strength: BG_TAKEOVER_STRENGTH,
+        })
+        .collect();
+    players.insert(
+        0,
+        Player::Person {
+            profile_id: profile.id.clone(),
+            name,
+        },
+    );
+    let id = start_game(app, players, |taken| in_game(&taken.seat)).await?;
+    Ok(json(201, json!({ "gameId": id })))
+}
+
+/// R9256002: drops finished actors, and resumes, or calls off, each live game no server has saved for longer
+/// than a phase lasts. Answers those that would do neither.
+pub async fn sweep(app: &Arc<App>) -> Result<Vec<String>, StoreError> {
+    let now = now_ms();
+    let held = registry(app);
+    held.reap_finished(now).await;
+    let stale = one_tx!(app.db, |t| t
+        .battlegrounds_stale(now - BG_RESUME_AFTER_MS)
+        .await?)?;
+    let mut wedged = Vec::new();
+    for id in stale {
+        if let Err(BgAttachError::Internal(message)) = held.actor_for(app, &id).await {
+            tracing::warn!(event = "battlegrounds.resume_failed", gameId = %id, message = %message);
+            wedged.push(id);
+        }
+    }
+    Ok(wedged)
+}
+
+/// At the 1v1 reaper's pace.
+pub async fn run_sweeper(app: Arc<App>) {
+    let mut sweeping = FailingStreak::new("battlegrounds.sweeper");
+    let pace = Duration::from_secs(u64::try_from(MATCH_REAPER_INTERVAL_SECONDS).unwrap_or(0));
+    loop {
+        tokio::time::sleep(pace).await;
+        match sweep(&app).await {
+            Ok(wedged) if wedged.is_empty() => sweeping.ok(),
+            Ok(wedged) => sweeping.failed(&format!(
+                "{} Battlegrounds games would not resume: {}",
+                wedged.len(),
+                json_list(&wedged)
+            )),
+            Err(error) => sweeping.failed(&error.to_string()),
+        }
+    }
 }

@@ -66,12 +66,12 @@ subprotocol on sockets).
 **Assets.** The hidden state of every live game (library order, hands, face-down traps); the result and
 rating it writes; the server's availability.
 
-**Boundaries.** Browser to the server's sockets (`/ws/match`, `/ws/duos`, `/ws/watch`); server to Postgres.
+**Boundaries.** Browser to the server's sockets (`/ws/match`, `/ws/duos`, `/ws/battlegrounds`, `/ws/watch`); server to Postgres.
 
 | Threat | Mitigation that exists | Gap |
 | --- | --- | --- |
 | An illegal play | `reduce` refuses it; client checks are UX only (§9.3, §9.8) | none known |
-| Reading hidden state over the socket | Only `viewFor` crosses; the opponent's hand is a count, traps are face down (`docs/architecture.md` §3.1, §10.8) | none known |
+| Reading hidden state over the socket | Only `viewFor` crosses; the opponent's hand is a count, traps are face down (`docs/architecture.md` §3.1, §10.8); a Battlegrounds seat gets its own view and fight (R9256004) | none known |
 | Reading hidden state from the database | `matches`, `match_actions` and the co-op tables have RLS and no read policy (§3.2); seeds and checkpoints are sealed with AES-256-GCM under `ENGINE_SECRET_KEY` (R5717000, `seal.rs`) | Backups taken before #5717 still hold seeds in the clear until they age out (`docs/deploy-cloudflare.md` §4) |
 | Action flooding | `MATCH_ACTIONS_PER_SECOND` (5) per match in the actor and `API_REQUESTS_PER_MINUTE` (300) per account, which counts socket upgrades (R109, R2478000); malformed frames close the socket (R835002); hellos coalesce (R2686000, R2609000); refusals past a threshold alert (R835000, R1717000) | none known |
 | Socket exhaustion | `WS_MAX_CONNECTIONS_PER_ADDRESS` (10), pings and an idle timeout, a bounded outbox (R1441); `/ws/social` counted apart (R3214000) | none known |

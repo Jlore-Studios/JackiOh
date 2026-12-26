@@ -1014,7 +1014,10 @@ impl DuelHost {
             | TimerKey::DuosGrace { .. }
             | TimerKey::DuosCeiling
             | TimerKey::DuosAi { .. }
-            | TimerKey::DuosAiRetry => {}
+            | TimerKey::DuosAiRetry
+            | TimerKey::BgPhase
+            | TimerKey::BgGrace { .. }
+            | TimerKey::BgBots => {}
         }
     }
 

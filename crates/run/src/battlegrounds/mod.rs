@@ -50,7 +50,7 @@ pub use content::{
     BgSpell, BgTiers, BgTribe, BgTrigger, BgUnit, BgWho, bg_content,
 };
 pub use lobby::{bg_all_ready, bg_create, bg_fold, bg_step};
-pub use saved::bg_knows;
+pub use saved::{bg_content_version, bg_knows, bg_resumes};
 pub use view::{
     BgCardView, BgConstants, BgFindView, BgOfferView, BgOwnView, BgRivalView, BgShopView, BgView,
     bg_constants, bg_shop_seconds, bg_view,
@@ -539,7 +539,8 @@ pub enum BgStep {
     },
     /// The host's: the phase's time is up, or everyone is ready.
     EndPhase,
-    /// The host's: a bot of that strength plays the seat from now on, or its person does again.
+    /// The host's: a bot of that strength plays the seat from now on, or its person does again. Either is to be
+    /// Ready for itself (R9256001).
     Seat {
         seat: usize,
         #[serde(default, skip_serializing_if = "Option::is_none")]
