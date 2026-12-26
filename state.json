@@ -36633,6 +36633,8 @@
       }
     },
     "9484": {
+      "action": "review",
+      "asks": [],
       "difficulty": "hard",
       "failures": 0,
       "feedback_since": "2026-12-26T20:02:02Z",
@@ -36646,8 +36648,11 @@
         "trail": "- Bash: {\"command\": \"cat .bot-notes.md; git status --short | head; git diff 3086f9a56c87ed58a4640f863e3e1be08951615b...HEAD -- scripts/ci-scope.sh crates/tools docs spec; sed -n 930,1000p apps/web/src/net/ci\u2026\n- Bash: {\"command\": \"git diff 3086f9a56c87ed58a4640f863e3e1be08951615b...HEAD -- crates/server/src crates/shared/src crates/server/migrations crates/run apps\"}\n- Bash: {\"command\": \"git diff 3086f9a56c87ed58a4640f863e3e1be08951615b...HEAD -- scripts/ci-scope.sh crates/tools; grep -n \\\"wrangler\\\" apps/web/src/net/ci-scope.test.ts scripts/ci-scope.sh; sed -n 940,1000p\u2026\n- Bash: {\"command\": \"git diff 3086f9a56c87ed58a4640f863e3e1be08951615b...HEAD -- docs spec crates/server/README.md crates/shared/README.md\"}\n- Bash: {\"command\": \"cat crates/server/src/battlegrounds/queue.rs crates/server/src/battlegrounds/careers.rs crates/server/src/battlegrounds/ratings.rs\"}\n- Bash: {\"command\": \"cat crates/server/src/battlegrounds/ranked_store.rs\"}\n- Bash: {\"command\": \"cat crates/shared/src/ranked/battlegrounds.rs crates/server/src/battlegrounds/board.rs crates/server/migrations/0133*; git diff 3086f9a56c87...HEAD -- crates/server/src/battlegrounds/{mo\u2026\n- said: The finding holds: `wrangler.jsonc` is now read by a Rust test, but `ci-scope.test.ts` still pins it as read by none. I'll read the rest of the diff, since the report has to cover all of it.\n- Bash: {\"command\": \"sed -n 50,170p crates/shared/src/ranked/battlegrounds.rs; cat crates/server/src/battlegrounds/board.rs\"}\n- Bash: {\"command\": \"cat crates/server/migrations/0133*; git diff 3086f9a56c87...HEAD -- crates/server/src/battlegrounds/{mod,actor,registry}.rs\"}\n- Bash: {\"command\": \"git diff 3086f9a56c87...HEAD -- crates/server/src/battlegrounds/store.rs crates/server/src/api crates/server/src/db crates/shared/src/config.rs crates/server/src/config.rs crates/server/\u2026\n- Bash: {\"command\": \"git diff 3086f9a56c87...HEAD -- docs spec | grep '^[+-]' | cut -c1-1800; sed -n 180,200p scripts/ci-scope.sh; sed -n 236,246p scripts/ci-scope.sh; sed -n 292,300p scripts/ci-scope.sh; se\u2026\n- Bash: {\"command\": \"python3 - <<'E'\\np='apps/web/src/net/ci-scope.test.ts'\\ns=open(p).read()\\na=''' \\\"SPEC.md\\\",\\n \\\"wrangler.jsonc\\\",\\n \\\"apps/edge/src/index.ts\\\",\\n \\\"infra/github.json\\\",\\n ])(\\\"runs no R\u2026\n- Bash: {\"command\": \"(cargo fmt --check && echo FMT; cargo jackioh spec check; cargo jackioh patches check; cargo jackioh comments check; cargo jackioh catalog check; cargo test -p jackioh-tools --test accep\u2026\n- said: I'll check how far the background run has got and what the machine can take before I split the remaining work.\n- Bash: {\"command\": \"nproc; free -g | head -2; uptime; grep -nE \\\"FMT|test result|^error|Finished|Compiling jackioh|Checking jackioh|CLIPPY\\\" /tmp/p2.log | tail -20; tail -3 /tmp/p2.log\"}\n- Bash: {\"command\": \"git status --short; ps -eo pid,etimes,args --sort=-pcpu | head -6 | cut -c1-160\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9257\\n# stop only my own serial run: the shell writing /tmp/p2.log, and its children\\nfor p in $(pgrep -f 'p2\\\\.log'); do [ \\\"$p\\\" != \\\"$$\\\" ] && [ \\\u2026\n- said: The target directory is the shared one in the main checkout, which explains the missing binary path. The two exit-101 builds need a look before anything else.\n- Bash: {\"command\": \"echo \\\"CARGO_TARGET_DIR=$CARGO_TARGET_DIR\\\"; for f in build2 build3; do echo \\\"== $f\\\"; grep -nE \\\"^(.\\\\[[0-9;]*m)*error|signal|No space|cannot find|-->|killed\\\" /tmp/p2/$f.log | head -1\u2026\n- Bash: {\"command\": \"grep -n \\\"BG_TOP_PLACES\\\\|BG_BOT_PLAYS\\\" crates/run/src/config.rs; git status --short crates/run; ls -la --time-style=full-iso crates/run/src/config.rs; ls -lat --time-style=full-iso $CA\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9257\\necho '- pass 2: the shared CARGO_TARGET_DIR holds artifacts of ../base newer than our files; touch the changed files under crates/ before build\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9257; D=$CARGO_TARGET_DIR/debug/deps; W=$PWD; t0=$SECONDS\\nrun() { # name crate binary args...\\n n=$1; c=$2; b=$3; shift 3\\n ( cd $W/crates/$c && CAR\u2026\n- Bash: {\"command\": \"cargo clippy -j 2 --workspace --all-targets -- -D warnings >/tmp/p2/clippy.log 2>&1; echo \\\"clippy exit $?\\\"; tail -3 /tmp/p2/clippy.log\", \"description\": \"Lint the whole workspace in the\u2026\n- Bash: {\"command\": \"cat /tmp/claude-1001/-home-runner-work--temp-work-item-9257/*/tasks/b5n0y3hlp.output; tail -c 300 /tmp/p2/clippy.log; uptime; free -g | sed -n 2p; docker ps 2>&1 | head -3; D=$CARGO_TARG\u2026\n- Bash: {\"command\": \"W=/home/runner/work/_temp/work/item-9257; cd $W/crates/server; B=$CARGO_TARGET_DIR/debug/deps/server-c0a296a10922dc95; t0=$SECONDS\\nexport CARGO_MANIFEST_DIR=$W/crates/server\\n( $B api::\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9257; git status --short; grep -nE \\\"DB_PORT|CONTAINER|--name|docker rm|mktemp|cargo \\\" crates/server/tests/db/run.sh | head -30; grep -E \\\"^===|PASS\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9257; docker rm -f jackioh-pg-test >/dev/null; t0=$SECONDS; W=$PWD\\n( sh crates/server/tests/db/run.sh >/tmp/p2/db.log 2>&1; echo \\\"db exit $? at $((\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: Battlegrounds ranked: the queue, bots that fill it, the rating and the leaderboard\"} --> Ranked Battlegrounds on the server (BG12): the queue, the ladder bots that fill it, a rating of its own, the leaderboard and its seasons. The mode stays closed in p\u2026"
       },
       "issue": 9257,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-26T23:29:44Z",
         "from_run": "52001089588",
         "gates": [
           {
@@ -36766,7 +36771,11 @@
         "source": "build",
         "until": "2026-12-26T23:58:35Z"
       },
+      "pending_request": false,
+      "provider": "claude-6",
       "queued_at": "2026-12-26T23:28:35Z",
+      "run_id": "pending:8c8d63f5-1798327756",
+      "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
         "artifact": 17941861672,
@@ -36784,6 +36793,9 @@
         "provider": "claude-6",
         "run": "52001089588"
       },
+      "started_at": "2026-12-26T23:29:44Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -36797,9 +36809,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-26T23:25:42Z",
+    "at": "2026-12-26T23:29:44Z",
     "url": "",
-    "what": "review #9483 on claude-3"
+    "what": "review #9484 on claude-6"
   },
   "last_sweep": {
     "at": "2026-12-26T23:20:04Z",
