@@ -1,12 +1,12 @@
 {
- "at": "2026-12-25T16:57:35Z",
+ "at": "2026-12-26T15:59:19Z",
  "waiting": [
   {
    "assignees": [
     "MaxGoetzmann",
     "jgoetzmann"
    ],
-   "days": 23,
+   "days": 24,
    "number": 5672,
    "title": "Cloudflare: this billing period's usage spend is on course for over $15",
    "url": "https://github.com/Jlore-Studios/JackiOh/issues/5672"
@@ -16,10 +16,20 @@
     "MaxGoetzmann",
     "jgoetzmann"
    ],
-   "days": 4,
+   "days": 5,
    "number": 8582,
    "title": "Production: commits on main are not live yet",
    "url": "https://github.com/Jlore-Studios/JackiOh/issues/8582"
+  },
+  {
+   "assignees": [
+    "MaxGoetzmann",
+    "jgoetzmann"
+   ],
+   "days": 0,
+   "number": 9426,
+   "title": "Patch: fix 18 new code scanning alerts (18 critical)",
+   "url": "https://github.com/Jlore-Studios/JackiOh/issues/9426"
   }
  ]
 }
