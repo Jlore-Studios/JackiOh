@@ -6,9 +6,9 @@ use jackioh_engine::testkit::*;
 
 use super::support::{AI, register_cards};
 
-/// S #74 Paragon-X: 10/1, Tribute 3, Charge, Flying, Ranged, Divine Shield, Evasive.
+/// S #74 Paragon-X: 10/1, Tribute 2, Charge, Flying, Ranged, Divine Shield, Evasive.
 const PARAGON: &str = "stinkyscape-074";
-/// S #115 Scornboi: 12/9, Tribute 3.
+/// S #115 Scornboi: 12/9, Tribute 2.
 const SCORNBOI: &str = "stinkyscape-115";
 /// TG #25 Trigor: 3/3, Tribute 3.
 const TRIGOR: &str = "traininggrounds-025";
@@ -24,14 +24,14 @@ const CHEAPER: &[&str] = &[
     "stand-in (2) 3/2",
 ];
 
-/// The AI's turn 9 with 4 mana: `hand`, its field `own` against `enemy`, the human's hero at 25.
+/// The AI's turn 9 with 5 mana: `hand`, its field `own` against `enemy`, the human's hero at 25.
 fn scene(hand: &[&str], own: &[&str], enemy: &[&str]) -> GameState {
     register_cards();
     let mut state = scenario(json!({
         "seed": "ai-tribute",
         "active": "p1",
         "turn": 9,
-        "p1": { "hand": hand, "field": own, "mana": 4, "library": [INERT, INERT, INERT, INERT] },
+        "p1": { "hand": hand, "field": own, "mana": MAX_MANA, "library": [INERT, INERT, INERT, INERT] },
         "p2": { "hand": ["stand-in (1) 1/1"], "field": enemy, "library": [INERT, INERT, INERT, INERT] },
     }))
     .state()
@@ -70,8 +70,8 @@ fn tribute_play(line: &[ActionBody], id: &str) -> Option<(usize, Vec<String>)> {
 }
 
 #[test]
-fn r7318000_tributes_three_small_units_for_paragon_x_past_the_cheaper_plays() {
-    // One step in, Paragon-X has cost a 1/3, a 3/5 and a 1/1, the cheaper plays outrank it and the beam cut
+fn r7318000_tributes_two_small_units_for_paragon_x_past_the_cheaper_plays() {
+    // One step in, Paragon-X has cost two of a 1/3, a 3/5 and a 1/1, the cheaper plays outrank it and the beam cut
     // it. Kept past the width, its line hits at once with Charge behind the Divine Shield (the 7/7, or the
     // hero past a 4/4 and a 5/5) and keeps the 10/1.
     for enemy in [
@@ -90,7 +90,7 @@ fn r7318000_tributes_three_small_units_for_paragon_x_past_the_cheaper_plays() {
         let chosen = decision(&state, "t1");
         let (at, tributes) = tribute_play(&chosen.line, &paragon)
             .unwrap_or_else(|| panic!("against {enemy:?} it plays Paragon-X: {:?}", chosen.line));
-        assert_eq!(tributes.len(), 3, "for its three Units");
+        assert_eq!(tributes.len(), 2, "for two of its Units");
         assert!(
             chosen.line[at + 1..].iter().any(|action| matches!(
                 action,

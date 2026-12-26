@@ -15,7 +15,7 @@ function flagAt(flags: { units: boolean[]; backrow: boolean[] } | undefined, row
 import Backrow from "./Backrow.tsx";
 import { BadgeBubble } from "./badgeBubble.tsx";
 import { sameAnimatingAt, sameButFor, sameCardsAt, sameMembers } from "./boardSlices.ts";
-import Card, { cx, isLegal, isSelected, legalAttr, sameData, type Pops } from "./Card.tsx";
+import Card, { isLegal, isSelected, sameData, type Pops } from "./Card.tsx";
 import { sameHighlightAt } from "./cardHighlight.ts";
 import { CatalogContext, type CardLookup } from "./catalog.ts";
 import {
@@ -37,6 +37,7 @@ import LockIcon from "./LockIcon.tsx";
 import { TileAura } from "../fx/aura/TileAura.tsx";
 import { getLocale, t, useLocale, type Locale } from "../i18n/i18n.ts";
 import { zonePlace } from "./placeWords.ts";
+import { ZoneFrame } from "./ZoneFrame.tsx";
 
 export type ZoneProps = {
   view: PlayerView;
@@ -119,44 +120,29 @@ function Zone(props: ZoneProps): ReactElement {
   // Lanes are 1-based (`contract.ts`, matching the engine); the view's arrays are 0-based.
   const unit = row === "units" ? (seat.units[laneIndex(lane)] ?? null) : null;
   const backrow = row === "backrow" ? (seat.backrow[laneIndex(lane)] ?? null) : null;
-  // WCAG 4.1.2 (#757): a zone the player may pick is a button, unless a card in it takes focus of
-  // its own, which a button may not hold; otherwise it is a named group of what it holds.
-  const role = legal && unit === null && backrow === null ? "button" : "group";
-
   return (
-    <div
-      className={cx("zone", `zone-${row}`, locked && "zone-locked", reserved && "zone-reserved")}
-      data-testid={testId}
-      data-side={side}
-      data-row={row}
-      data-lane={lane}
-      data-locked={locked ? "true" : undefined}
-      data-reserved={reserved ? "true" : undefined}
-      data-tripwire={wired ? "true" : undefined}
-      data-sigil={sigil ? "true" : undefined}
-      data-bulwark={bulwark ? "true" : undefined}
-      data-giga={gigaCellOf(view, side, row, lane) ?? undefined}
-      data-wide={wideCellOf(view, side, row, lane) ?? undefined}
-      data-chain={chainMarkOf(view, side, row, lane) ?? undefined}
-      data-legal={legalAttr(legal)}
-      data-glow={glowAttr(props.highlight, testId)}
-      data-selected={selected ? "true" : undefined}
-      data-animating={props.animating?.get(testId)}
-      role={role}
-      aria-disabled={legal ? undefined : "true"}
-      aria-label={zoneLabel(side, row, lane)}
-      tabIndex={legal ? 0 : undefined}
-      onClick={() => {
-        if (!legal) return;
-        props.onClick?.(target);
+    <ZoneFrame
+      testId={testId}
+      side={side}
+      row={row}
+      lane={lane}
+      label={zoneLabel(side, row, lane)}
+      locked={locked}
+      reserved={reserved}
+      legal={legal}
+      occupied={unit !== null || backrow !== null}
+      selected={selected}
+      data={{
+        "data-tripwire": wired ? "true" : undefined,
+        "data-sigil": sigil ? "true" : undefined,
+        "data-bulwark": bulwark ? "true" : undefined,
+        "data-giga": gigaCellOf(view, side, row, lane) ?? undefined,
+        "data-wide": wideCellOf(view, side, row, lane) ?? undefined,
+        "data-chain": chainMarkOf(view, side, row, lane) ?? undefined,
+        "data-glow": glowAttr(props.highlight, testId),
+        "data-animating": props.animating?.get(testId),
       }}
-      onKeyDown={(event) => {
-        if (event.key !== "Enter" && event.key !== " ") return;
-        // A key on a button inside the zone (a unit's "+n" fold, #6896) is that button's: `preventDefault` would cancel its click,
-        // and a pick would target through it. The card's own root is a div, so its keys still fall through (R3821000).
-        if (event.target instanceof HTMLButtonElement) return;
-        event.preventDefault();
-        if (!legal) return;
+      onPick={() => {
         props.onClick?.(target);
       }}
     >
@@ -196,7 +182,7 @@ function Zone(props: ZoneProps): ReactElement {
           pops={props.pops}
         />
       )}
-    </div>
+    </ZoneFrame>
   );
 }
 

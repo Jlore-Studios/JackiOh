@@ -1,4 +1,4 @@
-//! C+ #65 Two Grapes (SPEC §8.7 row 65, R97, §6.1, §2.4).
+//! C+ #65 Three Grapes (SPEC §8.7 row 65, §6.1, §2.4; R4, R74, R97, R382, R386, R480, R1438, R767000).
 //! `addRolledGrapes`, shared with C+ #66: one draw over `GRAPE_ODDS` per Grape, Lucky's extra draws keeping
 //! the later entry (Rotten < Normal < Large < Golden < Mythic), each Grape added before the next is rolled.
 //! The Lucky read is the running card's own (the Radiant face prints Lucky 1; a Degrade or Upgrade of it
@@ -94,17 +94,17 @@ mod tests {
     }
 
     #[test]
-    fn is_a_1_fruit_spell_with_no_refs_grape_names_the_five_grapes_r480_and_both_faces_run_one_shape_of_hook()
+    fn is_a_2_fruit_spell_with_no_refs_grape_names_the_five_grapes_r480_and_both_faces_run_one_shape_of_hook()
     {
         crate::register_all();
         let def = crate::card_def(ID);
         assert_eq!(def.id, GRAPES);
-        assert_eq!(js(&def.cost), json!(1));
+        assert_eq!(js(&def.cost), json!(2));
         assert!(def.tags.contains(&Tag::Fruit));
         assert!(def.refs.is_none());
         assert_eq!(
             js(&def.params),
-            json!([{ "key": "grapes", "base": 2, "radiant": 2, "better": "up", "step": 1, "min": 1 }])
+            json!([{ "key": "grapes", "base": 3, "radiant": 3, "better": "up", "step": 1, "min": 1 }])
         );
         let CardScripts { base, radiant } = script();
         assert!(base.cry.is_some());
@@ -116,13 +116,13 @@ mod tests {
         use super::*;
 
         #[test]
-        fn r382_adds_exactly_2_grapes_each_one_of_the_five() {
+        fn r382_adds_exactly_3_grapes_each_one_of_the_five() {
             crate::register_all();
             let mut s = played(false, None, None);
             s.play(GRAPES, json!({}));
 
             let grapes = added(&s);
-            assert_eq!(grapes.len(), 2);
+            assert_eq!(grapes.len(), 3);
             assert!(
                 grapes
                     .iter()
@@ -133,12 +133,12 @@ mod tests {
         }
 
         #[test]
-        fn r382_each_grape_is_its_own_roll_one_draw_of_the_rng_each_two_in_all() {
+        fn r382_each_grape_is_its_own_roll_one_draw_of_the_rng_each_three_in_all() {
             crate::register_all();
             let mut s = played(false, None, None);
             let before = s.state().rng_cursor;
             s.play(GRAPES, json!({}));
-            assert_eq!(s.state().rng_cursor - before, 2);
+            assert_eq!(s.state().rng_cursor - before, 3);
         }
 
         #[test]
@@ -155,7 +155,8 @@ mod tests {
             let mut rng = Rng::new("fixed", cursor);
             let first = jackioh_engine::catalog::roll_grape(&mut rng, 0);
             let second = jackioh_engine::catalog::roll_grape(&mut rng, 0);
-            assert_eq!(ids(&a), vec![first, second]);
+            let third = jackioh_engine::catalog::roll_grape(&mut rng, 0);
+            assert_eq!(ids(&a), vec![first, second, third]);
         }
 
         #[test]
@@ -171,7 +172,7 @@ mod tests {
                     *counts.entry(event.def_id).or_insert(0) += 1;
                 }
             }
-            let total = f64::from(plays * 2);
+            let total = f64::from(plays * 3);
             let ids = grape_ids();
             let share = |at: usize| -> f64 {
                 let id = ids.get(at).copied().unwrap_or("");
@@ -201,12 +202,12 @@ mod tests {
                 .iter()
                 .filter(|event| event.event_type().as_str() == "burned")
                 .count();
-            assert_eq!(burned, 1);
+            assert_eq!(burned, 2);
             assert_eq!(added(&s).len(), 1);
         }
 
         #[test]
-        fn r97_the_opponent_sees_two_cards_reach_a_hand_under_the_sentinel_never_which_grapes() {
+        fn r97_the_opponent_sees_three_cards_reach_a_hand_under_the_sentinel_never_which_grapes() {
             crate::register_all();
             let mut s = played(false, None, None);
             s.play(GRAPES, json!({}));
@@ -224,7 +225,7 @@ mod tests {
                     )
                 })
                 .collect();
-            assert_eq!(theirs.len(), 2);
+            assert_eq!(theirs.len(), 3);
             for event in &theirs {
                 let GameEvent::AddedToHand {
                     instance_id, def_id, ..
@@ -236,21 +237,21 @@ mod tests {
                 assert_eq!(instance_id, "hidden");
             }
             let hand = s.view(P2).opponent.hand;
-            assert_eq!(js(&hand), json!({ "count": 3 }));
+            assert_eq!(js(&hand), json!({ "count": 4 }));
         }
 
         #[test]
-        fn r386_an_upgrade_of_its_count_adds_3_grapes_a_degrade_1_never_fewer_than_1() {
+        fn r386_an_upgrade_of_its_count_adds_4_grapes_a_degrade_2_never_fewer_than_1() {
             crate::register_all();
             let mut up = played(false, None, None);
             step_param(up.card_mut(GRAPES), "grapes", 1);
             up.play(GRAPES, json!({}));
-            assert_eq!(added(&up).len(), 3);
+            assert_eq!(added(&up).len(), 4);
 
             let mut down = played(false, None, None);
             step_param(down.card_mut(GRAPES), "grapes", -1);
             down.play(GRAPES, json!({}));
-            assert_eq!(added(&down).len(), 1);
+            assert_eq!(added(&down).len(), 2);
 
             let mut floor = played(false, None, None);
             step_param(floor.card_mut(GRAPES), "grapes", -5);
@@ -259,7 +260,7 @@ mod tests {
         }
     }
 
-    /// R1438: given Lucky 1, the base face rolls each Grape twice and keeps the better: four rng draws, the
+    /// R1438: given Lucky 1, the base face rolls each Grape twice and keeps the better: six rng draws, the
     /// Grapes the same cursor's pairs predict, none Radiant.
     #[test]
     fn r1438_given_lucky_1_the_base_face_rolls_twice_and_keeps_the_better() {
@@ -268,11 +269,11 @@ mod tests {
         crate::give_lucky(&mut s, GRAPES, 1);
         let cursor = s.state().rng_cursor;
         s.play(GRAPES, json!({}));
-        assert_eq!(s.state().rng_cursor - cursor, 4);
+        assert_eq!(s.state().rng_cursor - cursor, 6);
 
         let mut rng = Rng::new("lucky", cursor);
         let ids = grape_ids();
-        let expected: Vec<String> = [0, 1]
+        let expected: Vec<String> = [0, 1, 2]
             .iter()
             .map(|_| {
                 let first = index_of(&jackioh_engine::catalog::roll_grape(&mut rng, 0));
@@ -295,26 +296,26 @@ mod tests {
         use super::*;
 
         #[test]
-        fn r74_adds_exactly_2_radiant_grapes() {
+        fn r74_adds_exactly_3_radiant_grapes() {
             crate::register_all();
             let mut s = played(true, None, None);
             s.play(GRAPES, json!({}));
             let grapes = added(&s);
-            assert_eq!(grapes.len(), 2);
+            assert_eq!(grapes.len(), 3);
             assert!(grapes.iter().all(|event| s.card(&event.instance_id).radiant));
         }
 
         #[test]
-        fn s6_1_lucky_1_each_grape_is_two_rolls_with_the_better_kept_four_draws_of_the_rng() {
+        fn s6_1_lucky_1_each_grape_is_two_rolls_with_the_better_kept_six_draws_of_the_rng() {
             crate::register_all();
             let mut s = played(true, Some("lucky"), None);
             let cursor = s.state().rng_cursor;
             s.play(GRAPES, json!({}));
-            assert_eq!(s.state().rng_cursor - cursor, 4);
+            assert_eq!(s.state().rng_cursor - cursor, 6);
 
             let mut rng = Rng::new("lucky", cursor);
             let ids = grape_ids();
-            let expected: Vec<String> = [0, 1]
+            let expected: Vec<String> = [0, 1, 2]
                 .iter()
                 .map(|_| {
                     let first = index_of(&jackioh_engine::catalog::roll_grape(&mut rng, 0));
@@ -347,8 +348,8 @@ mod tests {
                 }
             }
             // Rotten falls from 12% to 1.44%; Large or better rises from 28% to about 48%.
-            assert!(f64::from(rotten) / f64::from(plays * 2) < 0.05);
-            assert!(f64::from(better) / f64::from(plays * 2) > 0.38);
+            assert!(f64::from(rotten) / f64::from(plays * 3) < 0.05);
+            assert!(f64::from(better) / f64::from(plays * 3) > 0.38);
         }
 
         #[test]
@@ -371,8 +372,8 @@ mod tests {
 
             let cursor = s.state().rng_cursor;
             s.play(GRAPES, json!({}));
-            assert_eq!(added(&s).len(), 2);
-            assert_eq!(s.state().rng_cursor - cursor, 6);
+            assert_eq!(added(&s).len(), 3);
+            assert_eq!(s.state().rng_cursor - cursor, 9);
         }
 
         #[test]
@@ -382,7 +383,7 @@ mod tests {
             set_tuning(&mut s, GRAPES, json!({ "x": { "Lucky": -3 } }));
             let cursor = s.state().rng_cursor;
             s.play(GRAPES, json!({}));
-            assert_eq!(s.state().rng_cursor - cursor, 4);
+            assert_eq!(s.state().rng_cursor - cursor, 6);
         }
 
         #[test]
@@ -391,7 +392,7 @@ mod tests {
             let mut s = played(true, None, None);
             step_param(s.card_mut(GRAPES), "grapes", 1);
             s.play(GRAPES, json!({}));
-            assert_eq!(added(&s).len(), 3);
+            assert_eq!(added(&s).len(), 4);
         }
     }
 

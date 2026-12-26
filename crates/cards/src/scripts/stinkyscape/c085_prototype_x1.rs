@@ -1,5 +1,5 @@
-//! Stinkyscape #85 Prototype-X1 (SPEC §8.10 row 85, §6.3, R101, R366, R1862002, R1841002, R1420, R1857000,
-//! R1751000, R77, R1852001, R1852000, R1878000, R1, R2657006). Tribute 2 is the play validator's, read off
+//! Stinkyscape #85 Prototype-X1 (SPEC §8.10 row 85, §6.3, R101, R366, R1862002, R1841002, R1420, R1857000, R767000,
+//! R1751000, R77, R1852001, R1852000, R1878000, R1, R2657006). Tribute 1 is the play validator's, read off
 //! `staticFlags.tribute` (R366). `equip_picks`: 2 Discovers of three in turn from the Weapon-tagged cards of
 //! the rarity, the pool naming its set so it reaches them whether or not the set ships. Each pick is a fresh
 //! copy, not made Radiant, fused into this with its Activate: no Cry, no hand, never a Weapon it holds. The
@@ -11,17 +11,17 @@ use jackioh_engine::prelude::*;
 
 pub const ID: &str = "stinkyscape-085";
 
-/// Tribute 2 (R101).
-const TRIBUTE: i32 = 2;
+const TRIBUTE: i32 = 1;
+const TRIBUTE_BEFORE_9280: i32 = 2;
 
 /// "Discover 2": the declared `weapons` (R2657006); `param_or` serves replays of older versions.
 const PICKS: i32 = 2;
 
 /// R1862002: discover `PICKS` `rarity` Weapons and equip them into this.
-fn arm(rarity: Rarity) -> Script {
+fn arm(rarity: Rarity, tribute: i32) -> Script {
     Script {
         static_flags: Some(StaticFlags {
-            tribute: Some(TRIBUTE),
+            tribute: Some(tribute),
             ..StaticFlags::default()
         }),
         cry: Some(hook(move |ctx| {
@@ -36,8 +36,15 @@ fn arm(rarity: Rarity) -> Script {
 
 pub fn script() -> CardScripts {
     CardScripts {
-        base: arm(Rarity::Epic),
-        radiant: arm(Rarity::Legendary),
+        base: arm(Rarity::Epic, TRIBUTE),
+        radiant: arm(Rarity::Legendary, TRIBUTE),
+    }
+}
+
+pub fn script_before_9280() -> CardScripts {
+    CardScripts {
+        base: arm(Rarity::Epic, TRIBUTE_BEFORE_9280),
+        radiant: arm(Rarity::Legendary, TRIBUTE_BEFORE_9280),
     }
 }
 
@@ -71,7 +78,7 @@ mod tests {
             json!({ "hand": [card_spec(ID, radiant)], "field": [VANILLA, VANILLA] }),
             json!({ "field": [VANILLA] }),
         );
-        let tributes = [1, 2].map(|lane| s.unit_at(P1, lane).id);
+        let tributes = [s.unit_at(P1, 1).id];
         s.play(ID, json!({ "zone": 3, "tributes": tributes }));
         let host = s.unit_at(P1, 3).id;
         let mut held: Vec<String> = Vec::new();
@@ -139,16 +146,16 @@ mod tests {
         }
 
         #[test]
-        fn r101_it_needs_tribute_2() {
+        fn r101_it_needs_tribute_1() {
             let mut s = weapon_board(
                 "s085-tribute",
                 json!({ "hand": [ID], "field": [VANILLA, VANILLA] }),
                 json!({}),
             );
             assert_eq!(tribute_cost_of(s.state(), s.card(ID)), TRIBUTE);
-            let first = s.unit_at(P1, 1).id;
+            let both = [1, 2].map(|lane| s.unit_at(P1, lane).id);
             s.expect_refused(|s| s.play(ID, json!({ "zone": 3 })));
-            s.expect_refused(|s| s.play(ID, json!({ "zone": 3, "tributes": [first.as_str()] })));
+            s.expect_refused(|s| s.play(ID, json!({ "zone": 3, "tributes": both })));
         }
     }
 

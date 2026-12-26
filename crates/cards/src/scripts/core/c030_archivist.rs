@@ -122,9 +122,9 @@ mod tests {
             highest.play("core-030", json!({ "modes": ["highest"] }));
             assert_eq!(def_ids(&highest.hand(P1)), strings(&["core-013"]));
 
-            let mut lowest = archivist(&["core-025", "core-005", "core-051"], false);
+            let mut lowest = archivist(&["core-025", SPELL, "core-051"], false);
             lowest.play("core-030", json!({ "modes": ["lowest"] }));
-            assert_eq!(def_ids(&lowest.hand(P1)), strings(&["core-005"]));
+            assert_eq!(def_ids(&lowest.hand(P1)), strings(&[SPELL]));
         }
 
         #[test]
@@ -136,7 +136,7 @@ mod tests {
 
             let mut highest = archivist(&["core-024", "core-005"], false);
             highest.play("core-030", json!({ "modes": ["highest"] }));
-            assert_eq!(def_ids(&highest.hand(P1)), strings(&["core-005"])); // 1 beats X's 0
+            assert_eq!(def_ids(&highest.hand(P1)), strings(&["core-005"])); // 2 beats X's 0
         }
 
         #[test]
@@ -218,11 +218,11 @@ mod tests {
         fn r24_applies_the_same_tie_rule_to_both_ends() {
             crate::register_all();
             // Top down wins ties.
-            let mut s = archivist(&["core-013", "core-019", "core-005", "core-051"], true);
+            let mut s = archivist(&["core-013", "core-019", SPELL, "core-051"], true);
 
             s.play("core-030", json!({ "modes": [] }));
 
-            assert_eq!(sorted(def_ids(&s.hand(P1))), strings(&["core-005", "core-013"]));
+            assert_eq!(sorted(def_ids(&s.hand(P1))), strings(&["core-013", SPELL]));
         }
 
         #[test]

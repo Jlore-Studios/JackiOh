@@ -94,8 +94,8 @@ printed: RichText | null, brittle: number | null, temporary: number | null, elem
  */
 rank: number | null, tuning: FaceTuning | null, tuningChips: Array<TuningChip>, enchantments: Array<Enchantment>, animated: AnimatedFace | null, berserk: boolean, frozen: boolean, dormant: DormantFace | null, frozenForever: boolean, starship: StarshipFace | null, 
 /**
- * R5050000: a unit holding gear, as a Starship lists its pieces: the card the gear was equipped into,
- * whose name and text the face prints, and the gear; absent otherwise.
+ * R5050000, R9157000: a card others were fused into, as a Starship lists its pieces: the card it still
+ * is, whose text the face prints, and what went in; absent otherwise.
  */
 equipped?: EquippedFace, 
 /**

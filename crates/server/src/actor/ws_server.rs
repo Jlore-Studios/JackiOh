@@ -716,6 +716,7 @@ enum Door {
     Match,
     Watch,
     Duos,
+    Battlegrounds,
     Social,
 }
 
@@ -731,6 +732,9 @@ impl Door {
                 tracing::warn!(event = "ws.upgrade.origin_refused", origin = %origin.unwrap_or_else(|| "undefined".to_string()));
             }
             Door::Duos => tracing::warn!(event = "ws.upgrade.origin_refused", path = WS_DUOS_PATH),
+            Door::Battlegrounds => {
+                tracing::warn!(event = "ws.upgrade.origin_refused", path = WS_BATTLEGROUNDS_PATH)
+            }
             Door::Social => tracing::warn!(event = "ws.upgrade.origin_refused", path = SOCIAL_PATH),
         }
     }
@@ -740,14 +744,14 @@ impl Door {
             // Counted apart from the others, under a key of its own, so a person's idle tabs never take the
             // room a game's socket needs.
             Door::Social => format!("{SOCIAL_PATH} {address}"),
-            Door::Match | Door::Watch | Door::Duos => address,
+            Door::Match | Door::Watch | Door::Duos | Door::Battlegrounds => address,
         }
     }
 
     fn log_too_many(self, limit: usize) {
         match self {
             Door::Social => tracing::warn!(event = "ws.upgrade.too_many", path = SOCIAL_PATH, limit = limit),
-            Door::Match | Door::Watch | Door::Duos => {
+            Door::Match | Door::Watch | Door::Duos | Door::Battlegrounds => {
                 tracing::warn!(event = "ws.upgrade.too_many", limit = limit)
             }
         }
@@ -933,6 +937,34 @@ pub async fn handle_duos(app: Arc<App>, req: Request) -> Response {
     })
 }
 
+pub const WS_BATTLEGROUNDS_PATH: &str = "/ws/battlegrounds";
+
+/// R9256004: as `/ws/duos` is upgraded; the hello alone names the game.
+pub async fn handle_battlegrounds(app: Arc<App>, req: Request) -> Response {
+    let options = AttachOptions::for_app(&app);
+    let Admitted {
+        upgrade,
+        slot,
+        key,
+        token,
+        ..
+    } = match admit(&app, req, &options, Door::Battlegrounds).await {
+        Ok(admitted) => admitted,
+        Err(refused) => return refused,
+    };
+
+    upgrade.on_upgrade(move |ws| async move {
+        let _slot = slot;
+        let (socket, frames) = Socket::channel();
+        let gate = crate::battlegrounds::ws::install(&socket);
+        let pump = tokio::spawn(pump(ws, socket.clone(), frames));
+        register_client(key, &socket);
+        crate::battlegrounds::ws::serve(&app, &socket, gate, token).await;
+        let _ = pump.await;
+        unregister_client(key, &socket);
+    })
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -1043,7 +1075,11 @@ mod tests {
             let log = logged(|| door.log_origin_refused(&HeaderMap::new()));
             assert!(log.contains(r#""origin":"undefined""#), "{log}");
         }
-        for (door, path) in [(Door::Duos, "/ws/duos"), (Door::Social, "/ws/social")] {
+        for (door, path) in [
+            (Door::Duos, "/ws/duos"),
+            (Door::Battlegrounds, "/ws/battlegrounds"),
+            (Door::Social, "/ws/social"),
+        ] {
             let log = logged(|| door.log_origin_refused(&headers));
             assert!(log.contains(r#""event":"ws.upgrade.origin_refused""#), "{log}");
             assert!(log.contains(&format!(r#""path":"{path}""#)), "{log}");
@@ -1055,7 +1091,7 @@ mod tests {
     /// path when past the count; the match, watch and co-op sockets share one count.
     #[test]
     fn only_the_social_door_counts_apart_and_names_its_path_when_full() {
-        for door in [Door::Match, Door::Watch, Door::Duos] {
+        for door in [Door::Match, Door::Watch, Door::Duos, Door::Battlegrounds] {
             assert_eq!(door.counted_as("hash".to_string()), "hash");
             let log = logged(|| door.log_too_many(3));
             assert!(log.contains(r#""event":"ws.upgrade.too_many""#), "{log}");

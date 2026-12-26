@@ -26,7 +26,7 @@ const WEAKENED: &str = super::c082_1_weakened_shrinking_felinor::ID;
 
 /// A Shrinking Felinor of either definition: the fill's token or M #94 (R6510008).
 fn shrinking(card: &CardInstance) -> bool {
-    card.def_id == SHRINKING_FELINOR || card.def_id == WEAKENED
+    identity_of(&card.def_id) == SHRINKING_FELINOR || identity_of(&card.def_id) == WEAKENED
 }
 
 const ONE_DIED: &str = "oneDied";
@@ -511,31 +511,31 @@ mod tests {
 
         #[test]
         fn r5482000_the_base_meow_costs_1_more_for_each_felinor_in_your_hand_and_deck() {
-            assert_eq!(meow_cost(&among_felinors(false)), 4 + 2 + 3);
+            assert_eq!(meow_cost(&among_felinors(false)), 5 + 2 + 3);
         }
 
         #[test]
         fn r5482000_the_radiant_meow_costs_1_more_for_each_felinor_in_your_deck_alone() {
-            assert_eq!(meow_cost(&among_felinors(true)), 4 + 3);
+            assert_eq!(meow_cost(&among_felinors(true)), 5 + 3);
         }
 
         #[test]
-        fn r5482000_with_no_felinor_in_hand_or_deck_the_meow_costs_its_printed_4() {
+        fn r5482000_with_no_felinor_in_hand_or_deck_the_meow_costs_its_printed_5() {
             for radiant in [false, true] {
                 let s = scenario(json!({
                     "p1": { "hand": [card_spec(ID, radiant), SPARE], "library": filler(3) },
                 }));
-                assert_eq!(meow_cost(&s), 4, "radiant {radiant}");
+                assert_eq!(meow_cost(&s), 5, "radiant {radiant}");
             }
         }
 
         #[test]
         fn r5482000_a_meow_dearer_than_your_mana_cannot_be_played() {
             let mut s = among_felinors(false);
-            s.state_mut().players[P1].mana.current = 8;
-            assert!(!s.can_play(ID), "9 mana asked, 8 held");
             s.state_mut().players[P1].mana.current = 9;
-            assert!(s.can_play(ID), "9 mana asked, 9 held");
+            assert!(!s.can_play(ID), "10 mana asked, 9 held");
+            s.state_mut().players[P1].mana.current = 10;
+            assert!(s.can_play(ID), "10 mana asked, 10 held");
         }
 
         /// p1's first deck Felinor never shown to it (R312, a dealt deck's or a stolen library's).
@@ -552,8 +552,8 @@ mod tests {
 
         #[test]
         fn r5720001_a_deck_felinor_its_owner_was_never_shown_adds_nothing_on_either_face() {
-            assert_eq!(meow_cost(&one_felinor_unseen(false)), 4 + 2 + 2);
-            assert_eq!(meow_cost(&one_felinor_unseen(true)), 4 + 2);
+            assert_eq!(meow_cost(&one_felinor_unseen(false)), 5 + 2 + 2);
+            assert_eq!(meow_cost(&one_felinor_unseen(true)), 5 + 2);
         }
 
         #[test]
@@ -569,14 +569,14 @@ mod tests {
                 def_id: "core-005".to_string(),
                 radiant: false,
             });
-            assert_eq!(meow_cost(&s), 4 + 2);
+            assert_eq!(meow_cost(&s), 5 + 2);
         }
 
         /// R767000: the script kept for #5720 counts every deck Felinor, seen or not.
         #[test]
         fn r767000_the_script_kept_for_5720_counts_an_unseen_deck_felinor() {
             crate::under_kept(ID, script_kept_5720(), || {
-                assert_eq!(meow_cost(&one_felinor_unseen(false)), 4 + 2 + 3);
+                assert_eq!(meow_cost(&one_felinor_unseen(false)), 5 + 2 + 3);
             });
         }
     }

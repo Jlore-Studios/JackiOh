@@ -9,6 +9,7 @@ import ts from "typescript";
 import { beforeAll, describe, expect, it } from "vitest";
 
 import { CATALOG } from "@jackioh/cards";
+import { bgContent } from "./battlegrounds/content.ts";
 import { assaultContent } from "./wasm/index.ts";
 import flavourTable from "../../../crates/cards/flavour.json";
 import hallOfFame from "../../../crates/run/src/puzzle/hall_of_fame.json";
@@ -483,11 +484,16 @@ const ASSAULT_NAMES = ((content) => [
   ...content.doctrines.flatMap((doctrine) => doctrine.enemies),
   ...content.commanders.map((commander) => commander.name),
 ])(assaultContent());
+/** Battlegrounds' hero powers and augments (#9260), names like a card's. */
+const BATTLEGROUNDS_NAMES = (({ heroes, augments }) => [
+  ...Object.values(heroes).map((hero) => hero.power.name),
+  ...Object.values(augments).map((augment) => augment.name),
+])(bgContent());
 /** The Hall of Fame puzzles' titles (R8365002), names like a card's. */
 const PUZZLE_TITLES = (hallOfFame as { title: string }[]).map(({ title }) => title);
 
 // "Back to Play" is removed whole (R9058000): it names the page Play, and any other "Play" stays flagged.
-const PHRASES_TO_REMOVE = [...cardNames, "Back to Play", "Friends", "Shop", ...PROPER_NAMES, ...ASSAULT_NAMES, ...PUZZLE_TITLES].sort((a, b) => b.length - a.length);
+const PHRASES_TO_REMOVE = [...cardNames, "Back to Play", "Friends", "Shop", ...PROPER_NAMES, ...ASSAULT_NAMES, ...BATTLEGROUNDS_NAMES, ...PUZZLE_TITLES].sort((a, b) => b.length - a.length);
 
 const cardTypes = Object.values(CATALOG).flatMap((c) => (c.type ? c.type.split(/\s+/) : []));
 const cardTags = Object.values(CATALOG).flatMap((c) => (c.tags ?? []).flatMap((t) => t.split(/\s+/)));

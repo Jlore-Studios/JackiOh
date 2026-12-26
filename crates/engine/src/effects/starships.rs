@@ -22,6 +22,9 @@ pub struct StarshipBlueprint {
     /// R8846001: the loadout it comes on among the `lighter` weakest; absent is `pieces`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub lighter: Option<Vec<String>>,
+    /// R9131005: the loadout of each of the weakest, the weakest first, over `lighter`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub weakened: Option<Vec<Vec<String>>>,
 }
 
 /// `summonStarships`' arguments.
@@ -45,19 +48,19 @@ pub struct SummonStarshipsArgs {
     pub lighter: Option<i32>,
 }
 
-/// R8846001: for each hull made (`made` its blueprint's index), whether it is among the `count` weakest by
-/// its full loadout's mana, a tie to the one summoned first.
+/// R8846001: for each hull made (`made` its blueprint's index), its place among the `count` weakest by
+/// its full loadout's mana, weakest first, a tie to the one summoned first.
 fn weakest_made(
     state: &crate::state::GameState,
     blueprints: &[StarshipBlueprint],
     made: &[usize],
     count: i32,
-) -> Vec<bool> {
+) -> Vec<Option<usize>> {
     let mut order: Vec<usize> = (0..made.len()).collect();
     order.sort_by_key(|at| crate::starship::loadout_mana(state, &blueprints[made[*at]].pieces));
-    let mut weakest = vec![false; made.len()];
-    for at in order.into_iter().take(count.max(0) as usize) {
-        weakest[at] = true;
+    let mut weakest = vec![None; made.len()];
+    for (place, at) in order.into_iter().take(count.max(0) as usize).enumerate() {
+        weakest[at] = Some(place);
     }
     weakest
 }
@@ -133,9 +136,12 @@ pub fn summon_starships(args: SummonStarshipsArgs) -> Effect {
         }
         let made: Vec<usize> = unloaded.iter().map(|(_, at)| *at).collect();
         let weakest = weakest_made(ctx.sink.state, &args.blueprints, &made, args.lighter.unwrap_or(0));
-        for ((id, at), light) in unloaded.iter().zip(weakest) {
+        for ((id, at), place) in unloaded.iter().zip(weakest) {
             let blueprint = &args.blueprints[*at];
-            let lighter = blueprint.lighter.as_ref().filter(|_| light);
+            let lighter = place.and_then(|place| match &blueprint.weakened {
+                Some(loadouts) => loadouts.get(place),
+                None => blueprint.lighter.as_ref(),
+            });
             load(
                 ctx,
                 id,

@@ -57,9 +57,9 @@ mod tests {
     fn r5382009_each_attack_gains_the_mana_and_its_death_none() {
         for (radiant, gain) in [(false, 1), (true, 2)] {
             let mut s = board(radiant);
-            s.expect_mana(P1, 4);
+            s.expect_mana(P1, 5);
             ram(&mut s);
-            s.expect_mana(P1, 4 + gain);
+            s.expect_mana(P1, 5 + gain);
             // A second Plug that destroys nothing: the gain is the attack's, not the death's.
             let mut s = scenario(json!({
                 "p1": { "field": [card_spec(ID, radiant)], "hand": ["core-005"], "library": crate::filler(4) },
@@ -79,7 +79,7 @@ mod tests {
         crate::under_kept(ID, super::script_before_5382(), || {
             let mut s = board(false);
             ram(&mut s);
-            s.expect_mana(P1, 5);
+            s.expect_mana(P1, 6);
         });
     }
 }

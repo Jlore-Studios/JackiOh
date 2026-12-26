@@ -117,6 +117,15 @@ pub(crate) fn system_named(issue: u32) -> bool {
     SYSTEM_RELEASES.iter().any(|(named, _)| *named == issue)
 }
 
+/// R9280001: the releases the owner names a major though no set ships, each by its tracker issue and a
+/// name; one fragment claims one (`patches --major <issue>`). Naming one is the owner's call, never a
+/// builder's (R2204000).
+pub(crate) const MAJOR_RELEASES: &[(u32, &str)] = &[(9280, "Mana and Value Rebalance")];
+
+pub(crate) fn major_named(issue: u32) -> bool {
+    MAJOR_RELEASES.iter().any(|(named, _)| *named == issue)
+}
+
 pub(crate) const CATALOG_PATH: &str = "crates/cards/catalog.json";
 pub(crate) const SETS_PATH: &str = "crates/engine/src/wire/catalog_types.rs";
 
@@ -200,7 +209,8 @@ pub(crate) fn labels(classification: &Classification) -> Vec<String> {
     labels
 }
 
-/// R3944000: the tier a card change ships as. A set that ships is a major (R1420); everything else is
+/// R3944000: the tier a card change ships as. A set that ships is a major (R1420), as is a release the
+/// owner names one (`MAJOR_RELEASES`, R9280001); everything else is
 /// a micro, since a patch is only the day's cut (`patches cut`). The classifier's own reading
 /// (`classify`) still says `Patch` past its bars: the retcon (R1371000) and the stage-2 tests read it.
 pub(crate) fn shipped_tier(tier: Tier) -> Tier {
@@ -573,6 +583,9 @@ pub(crate) struct Diff {
     pub ai: bool,
     /// R2529000: the cards' look changed (`CARD_VISUALS`).
     pub visual: bool,
+    /// R9280001: a fragment claims a release the owner names a major. No file says so: `run` reads the
+    /// branch's fragments, `patches ship` the one it ships.
+    pub named_major: bool,
     pub app: bool,
 }
 
@@ -735,7 +748,7 @@ pub(crate) fn classify(diff: &Diff, checked: Option<&Checked>) -> Classification
         .filter(|family| diff.play.contains(*family) || diff.wording.contains(*family))
         .cloned()
         .collect();
-    let tier = if diff.sets.iter().any(|set| !wrapped(set)) {
+    let tier = if diff.named_major || diff.sets.iter().any(|set| !wrapped(set)) {
         Some(Tier::Major)
     } else if rule || cards.len() >= PATCH_MIN_CARDS || reprinted.len() >= PATCH_MIN_REPRINTS {
         Some(Tier::Patch)
@@ -1502,7 +1515,12 @@ pub fn run(args: Args) -> Result<()> {
             loaded.effective
         );
     }
-    let diff = read_diff(&loaded.before, &loaded.after, &loaded.files);
+    let mut diff = read_diff(&loaded.before, &loaded.after, &loaded.files);
+    let (theirs, ours) = (
+        crate::claims::fragments_at(&root, &loaded.effective)?,
+        crate::claims::fragments_at(&root, &head)?,
+    );
+    diff.named_major = crate::claims::names_a_major(&ours, &theirs);
 
     if let Some(side) = args.selfplay_side {
         if side == SelfplaySide::Head && rev("HEAD")? != head {
@@ -1532,13 +1550,11 @@ pub fn run(args: Args) -> Result<()> {
                 loaded.effective
             );
         }
-        let at_head = crate::claims::fragments_at(&root, &head)?;
-        let at_base = crate::claims::fragments_at(&root, &loaded.effective)?;
-        let mut problems = crate::claims::problems(&classification, &at_head, &at_base);
+        let mut problems = crate::claims::problems(&classification, &ours, &theirs);
         problems.extend(crate::claims::kept_script_problems(
             &classification,
-            &at_head,
-            &at_base,
+            &ours,
+            &theirs,
             jackioh_cards::KEPT_SCRIPTS.iter().map(|(id, key, _)| (*id, *key)),
         ));
         problems

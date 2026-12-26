@@ -201,14 +201,14 @@ mod tests {
                 "p1": side(json!({
                     "backrow": [ID],
                     "hand": [STOCKPILE, FILLER],
-                    "health": 20,
+                    "health": 15,
                     "library": [VANILLA, VANILLA, VANILLA],
                 })),
                 "p2": side(json!({})),
             }));
             s.play(STOCKPILE, json!({}));
             assert_eq!(s.hand(P1).len(), 3);
-            s.expect_health(P1, 22);
+            s.expect_health(P1, 20);
         }
 
         #[test]
@@ -328,9 +328,9 @@ mod tests {
     }
 
     #[test]
-    fn it_costs_3_and_declares_extra_alone() {
+    fn it_costs_4_and_declares_extra_alone() {
         let def = crate::card_def(ID);
-        assert_eq!(def.cost, CardCost::Fixed(3));
+        assert_eq!(def.cost, CardCost::Fixed(4));
         let keys: Vec<&str> = def.params.iter().flatten().map(|param| param.key.as_str()).collect();
         assert_eq!(keys, ["extra"]);
     }

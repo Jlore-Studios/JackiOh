@@ -89,6 +89,7 @@ pub fn bg_step(state: &BgState, content: &BgContent, entry: &BgEntry) -> Result<
                 return Err(format!("There is no bot strength {bot}."));
             }
             own.bot = *bot;
+            own.ready = false;
         }
     }
     Ok(table.done())

@@ -21,8 +21,8 @@ use super::support::{AI, HUMAN, act, close, det};
 const INERT: &str = "stand-in (9) 1/1";
 const ONE: &str = "stand-in (1) 1/1";
 /// A 7-cost card with no text: Drone Core IX's price, no Float discount.
-const SEVEN: &str = "stand-in (7) Spell";
-/// S #35 Drone Core IX, 7 mana, "Float reduces cost" in hand.
+const EIGHT: &str = "stand-in (8) Spell";
+/// S #35 Drone Core IX, 8 mana, "Float reduces cost" in hand.
 const DC_IX: &str = "stinkyscape-035";
 const DC_X: &str = "stinkyscape-036";
 const TURN_ACTIONS: usize = 12;
@@ -79,12 +79,12 @@ fn plays(actions: &[ActionBody], instance: &str) -> bool {
 #[test]
 fn r3695000_a_floating_line_with_a_float_card_out_of_reach_scores_no_lower_than_without_one() {
     let gain = |hand: &[&str], float: i32| passed(&on_turn(9, hand, float)) - passed(&on_turn(9, hand, 0));
-    let crystals = on_turn(9, &[SEVEN], 0).players[AI].mana.max;
-    let distance = 7 - crystals;
+    let crystals = on_turn(9, &[EIGHT], 0).players[AI].mana.max;
+    let distance = 8 - crystals;
     assert_eq!(distance, 3);
     for float in 1..=4 {
         let with = gain(&[DC_IX], float);
-        let without = gain(&[SEVEN], float);
+        let without = gain(&[EIGHT], float);
         assert!(
             with >= without,
             "Floating {float} scores {with} with Drone Core IX in hand, {without} without"
@@ -106,7 +106,7 @@ fn r3695000_a_floating_line_with_a_float_card_out_of_reach_scores_no_lower_than_
 #[test]
 fn r3695000_with_no_float_card_in_hand_every_score_is_as_before() {
     for float in 0..=4 {
-        let s = on_turn(9, &[SEVEN], float);
+        let s = on_turn(9, &[EIGHT], float);
         let end = ended(&s);
         close(
             passed(&s),
@@ -122,7 +122,7 @@ fn r3695000_float_credit_counts_the_distance_still_owed_and_nothing_else() {
     let fd = AI_EVAL.float_discount;
     let credit = |state: &GameState, float: i32| float_credit(&ended(state), AI, float, &AI_EVAL);
 
-    // Drone Core IX at 7 against 4 crystals: a Float of 4 brings it 3 nearer; the fourth is past it.
+    // Drone Core IX at 8 against 5 crystals: a Float of 4 brings it 3 nearer; the fourth is past it.
     let ix = on_turn(9, &[DC_IX], 4);
     close(credit(&ix, 4), fd * 3.0);
     assert_eq!(credit(&ix, 0), 0.0, "no Float, no credit");
@@ -137,9 +137,9 @@ fn r3695000_float_credit_counts_the_distance_still_owed_and_nothing_else() {
     close(credit(&on_turn(9, &[DC_IX, DC_X], 2), 2), fd * 4.0);
 
     // The crystals are `mana.max`, never the handicap's (R180).
-    let mut seven = on_turn(11, &[DC_X], 3);
-    seven.players[AI].mana.max = 7;
-    let end = ended(&seven);
+    let mut eight = on_turn(11, &[DC_X], 3);
+    eight.players[AI].mana.max = 8;
+    let end = ended(&eight);
     close(float_credit(&end, AI, 3, &AI_EVAL), fd);
     let mut hard = end.clone();
     hard.players[AI].handicap = Some(AI_DIFFICULTY.hard);
@@ -203,7 +203,7 @@ fn r3695000_an_easy_seat_with_drone_core_ix_and_a_one_drop_ends_with_crystals_le
         .iter()
         .find(|card| card.id == ix)
         .expect("Drone Core IX is still in hand");
-    assert!(effective_cost(&first, card, CostOptions::default()) <= 4);
+    assert!(effective_cost(&first, card, CostOptions::default()) <= MAX_MANA);
 
     let theirs = act(&first, HUMAN, &ActionBody::EndTurn);
     assert_eq!(theirs.active, AI);
@@ -212,7 +212,7 @@ fn r3695000_an_easy_seat_with_drone_core_ix_and_a_one_drop_ends_with_crystals_le
 }
 
 /// The Float the credit buys: without it the AI spends its four crystals on a 4-mana 1/1 and Drone Core X
-/// stays at 8; with it, it Floats all four, X costs 4, and the next turn casts it.
+/// stays at 9; with it, it Floats all four, X costs 5, and the next turn casts it.
 #[test]
 fn r3695000_an_easy_seat_floats_over_a_weak_four_drop_and_casts_drone_core_x_next_turn() {
     let s = on_turn(7, &[DC_X, "stand-in (4) 1/1"], 4);
@@ -231,7 +231,7 @@ fn r3695000_an_easy_seat_floats_over_a_weak_four_drop_and_casts_drone_core_x_nex
         .iter()
         .find(|card| card.id == x)
         .expect("Drone Core X is still in hand");
-    assert_eq!(effective_cost(&first, card, CostOptions::default()), 4);
+    assert_eq!(effective_cost(&first, card, CostOptions::default()), MAX_MANA);
 
     let theirs = act(&first, HUMAN, &ActionBody::EndTurn);
     let (_, actions) = ai_turn(&theirs, &mut options);
@@ -240,7 +240,7 @@ fn r3695000_an_easy_seat_floats_over_a_weak_four_drop_and_casts_drone_core_x_nex
 
 #[test]
 fn r3695000_decide_casts_drone_core_x_in_reach_with_a_free_zone_at_easy_and_hard() {
-    for (hard, turn, crystals, cost_mod) in [(false, 7, 4, -4), (true, 11, 7, -1)] {
+    for (hard, turn, crystals, cost_mod) in [(false, 9, 5, -4), (true, 13, 8, -1)] {
         let mut s = on_turn(turn, &[DC_X], crystals);
         if hard {
             s.players[AI].handicap = Some(AI_DIFFICULTY.hard);
@@ -313,34 +313,34 @@ fn r3695001_each_battleship_layer_beneath_its_top_counts_dormant_share_of_its_wo
     );
 }
 
-fn hard_on_seven(others: &[&str], enemy: Value) -> GameState {
+fn hard_on_eight(others: &[&str], enemy: Value) -> GameState {
     jackioh_cards::register_all();
     let mut hand = vec![DC_X];
     hand.extend_from_slice(others);
     let mut s = scenario(json!({
         "seed": "ai-float-discount",
         "active": "p1",
-        "turn": 11,
-        "p1": { "hand": hand, "mana": 7, "library": [INERT, INERT, INERT, INERT] },
+        "turn": 13,
+        "p1": { "hand": hand, "mana": 8, "library": [INERT, INERT, INERT, INERT] },
         "p2": { "hand": [ONE], "field": enemy, "library": [INERT, INERT, INERT, INERT] },
     }))
     .state()
     .clone();
     s.players[AI].handicap = Some(AI_DIFFICULTY.hard);
-    s.players[AI].mana.max = 7;
+    s.players[AI].mana.max = 8;
     s.players[AI].hand[0].cost_mod = -1;
     s
 }
 
-/// The sweep's 3 affordable turns at Hard and no cast: X costs all 7, so it is cast first or not that turn.
+/// The sweep's 3 affordable turns at Hard and no cast: X costs all 8, so it is cast first or not that turn.
 #[test]
-fn r3695001_hard_on_seven_crystals_casts_drone_core_x_over_greaser_or_over_genn_facing_a_unit() {
+fn r3695001_hard_on_eight_crystals_casts_drone_core_x_over_greaser_or_over_genn_facing_a_unit() {
     for (others, enemy) in [(&[GENN][..], json!([VANILLA])), (&[GREASER][..], json!([]))] {
-        let s = hard_on_seven(others, enemy.clone());
+        let s = hard_on_eight(others, enemy.clone());
         let x = s.players[AI].hand[0].id.clone();
         assert_eq!(
             effective_cost(&s, &s.players[AI].hand[0], CostOptions::default()),
-            7
+            8
         );
         for cursor in 0..3 {
             let decision =
@@ -357,7 +357,7 @@ fn r3695001_hard_on_seven_crystals_casts_drone_core_x_over_greaser_or_over_genn_
 /// R3695001, R4159000: on every stream; facing a unit, Drone Core X comes first.
 #[test]
 fn r3695001_r4159000_on_an_empty_board_hard_plays_genn_before_drone_core_x() {
-    let s = hard_on_seven(&[GENN], json!([]));
+    let s = hard_on_eight(&[GENN], json!([]));
     let genn = s.players[AI].hand[1].id.clone();
     assert_eq!(s.players[AI].hand[1].def_id, GENN);
     for cursor in 0..3 {

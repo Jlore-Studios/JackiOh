@@ -388,15 +388,15 @@ fn r7470000_a_hand_auctioneer_is_priced_as_it_would_be_set() {
             json!({}),
         )
     };
-    let (prices, used) = priced(&hand(3, 2));
+    let (prices, used) = priced(&hand(3, 3));
     assert!(price_of(&prices, AUCTIONEER) > 0.0, "{prices:?}");
     assert!(
         (2..=AI_TRAP_PROBE_NODES).contains(&used),
         "a set and its casts: {used}"
     );
-    assert_eq!(priced(&hand(3, 1)), (vec![], 0), "it can't be set this turn");
+    assert_eq!(priced(&hand(3, 2)), (vec![], 0), "it can't be set this turn");
     // Setting it is no play, so two Vanillas never reach its third.
-    assert_eq!(priced(&hand(2, 2)).0, vec![]);
+    assert_eq!(priced(&hand(2, 3)).0, vec![]);
 }
 
 #[test]

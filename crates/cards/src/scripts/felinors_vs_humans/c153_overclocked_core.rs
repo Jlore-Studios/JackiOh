@@ -76,7 +76,7 @@ mod tests {
                 "p1": { "hand": [SPELL], "field": [ID] },
             }));
             s.play(SPELL, json!({}));
-            s.expect_mana(P1, 3);
+            s.expect_mana(P1, 4);
         }
 
         #[test]
@@ -102,7 +102,7 @@ mod tests {
                 "p1": { "hand": [SPELL], "field": [card_spec(ID, true)] },
             }));
             s.play(SPELL, json!({}));
-            s.expect_mana(P1, 3);
+            s.expect_mana(P1, 4);
         }
 
         #[test]

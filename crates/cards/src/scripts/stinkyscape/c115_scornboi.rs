@@ -9,13 +9,14 @@ use jackioh_engine::prelude::*;
 
 pub const ID: &str = "stinkyscape-115";
 
-/// §6.3 "Tribute 3": three of your Units, or a Sheep Token and one more, worth 3 (R101).
-const TRIBUTE_COST: i32 = 3;
+/// §6.3 "Tribute 2": two of your Units, or one Sheep Token, worth 2 (R101).
+const TRIBUTE_COST: i32 = 2;
+const TRIBUTE_BEFORE_9280: i32 = 3;
 
-fn scornboi(side: &str) -> Script {
+fn scornboi(side: &str, tribute: i32) -> Script {
     Script {
         static_flags: Some(StaticFlags {
-            tribute: Some(TRIBUTE_COST),
+            tribute: Some(tribute),
             ..StaticFlags::default()
         }),
         exile_auras: vec![ExileAura {
@@ -29,8 +30,15 @@ fn scornboi(side: &str) -> Script {
 
 pub fn script() -> CardScripts {
     CardScripts {
-        base: scornboi("any"),
-        radiant: scornboi("enemy"),
+        base: scornboi("any", TRIBUTE_COST),
+        radiant: scornboi("enemy", TRIBUTE_COST),
+    }
+}
+
+pub fn script_before_9280() -> CardScripts {
+    CardScripts {
+        base: scornboi("any", TRIBUTE_BEFORE_9280),
+        radiant: scornboi("enemy", TRIBUTE_BEFORE_9280),
     }
 }
 
@@ -39,7 +47,7 @@ pub fn script() -> CardScripts {
 fn scornboi_v0_5_11o(side: &str) -> Script {
     Script {
         static_flags: Some(StaticFlags {
-            tribute: Some(TRIBUTE_COST),
+            tribute: Some(TRIBUTE_BEFORE_9280),
             ..StaticFlags::default()
         }),
         exile_auras: vec![ExileAura {
@@ -65,7 +73,7 @@ mod tests {
 
     use super::ID;
 
-    const VANILLA: &str = "core-008"; // Mr. Vanilla: a Human: a tribute
+    const VANILLA: &str = "core-008"; // Mr. Vanilla: a Human: a tribute, or one that stays
     const CHASSIS: &str = "stinkyscape-048"; // Ultralight Chassis: a Starship Piece
     const STRATOS: &str = "stinkyscape-068"; // Stratos: Flying, Ranged: no piece
     const PARAGON_MK1: &str = "stinkyscape-072"; // Paragon mk1: Charge, Flying, Ranged: no piece
@@ -103,20 +111,20 @@ mod tests {
     }
 
     fn play_scornboi(s: &mut Scenario) {
-        let tributes = [s.unit_at(P1, 1).id, s.unit_at(P1, 2).id, s.unit_at(P1, 3).id];
+        let tributes = [s.unit_at(P1, 1).id, s.unit_at(P1, 2).id];
         s.play(ID, json!({ "tributes": tributes, "zone": 1 }));
     }
 
     #[test]
-    fn r101_it_needs_its_tribute_3() {
+    fn r101_it_needs_its_tribute_2() {
         let mut s = scenario(json!({
-            "p1": { "hand": [ID, FILLER], "field": [VANILLA, VANILLA], "library": filler(4), "mana": 10 },
+            "p1": { "hand": [ID, FILLER], "field": [VANILLA], "library": filler(4), "mana": 10 },
             "p2": idle(),
         }));
         s.expect_refused(|s| s.play(ID, json!({})));
     }
 
-    /// R767000, R101: the kept v0.5.11o script needs its Tribute 3 as the current one does.
+    /// R767000, R101: the kept v0.5.11o script needs its Tribute 3, one more than the current one.
     #[test]
     fn r767000_the_kept_v0_5_11o_script_needs_its_tribute_3() {
         crate::under_kept(ID, super::script_v0_5_11o(), || {
@@ -133,6 +141,7 @@ mod tests {
         let mut s = board(false);
         play_scornboi(&mut s);
         assert_eq!(exiled(&s), vec![(P1, MENACE.to_string()), (P2, MENACE.to_string())]);
+        assert_eq!(s.unit_at(P1, 3).def_id, VANILLA, "a Human stays");
         assert_eq!(s.unit_at(P2, 1).def_id, VANILLA, "a Human stays");
         assert_eq!(s.unit_at(P2, 3).def_id, CHASSIS, "a Starship Piece stays");
         assert!(s.backrow(P2, 1).is_some(), "Units only: a Field Spell stays");

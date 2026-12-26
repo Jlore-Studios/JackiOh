@@ -771,10 +771,17 @@ pub fn describe(names: &Names<'_>, event: &GameEvent, aims: Option<&[String]>) -
         }
         GameEvent::Fused {
             instance_ids, def_id, ..
-        } => s(
-            "{count} cards fused into {card}",
-            vec![p("count", instance_ids.len()), p("card", names.def(def_id))],
-        ),
+        } => {
+            // R9157000: a kept card is itself, not one of the cards fused into it.
+            let kept = usize::from(jackioh_engine::catalog::identity_of(def_id) != def_id);
+            let count = instance_ids.len().saturating_sub(kept);
+            let line = if count == 1 {
+                "{count} card fused into {card}"
+            } else {
+                "{count} cards fused into {card}"
+            };
+            s(line, vec![p("count", count), p("card", names.def(def_id))])
+        }
         GameEvent::PositionSwitched {
             instance_id,
             position,

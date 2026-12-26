@@ -17,6 +17,7 @@ import {
   type Settings,
 } from "./store.ts";
 import { useKeptNotice } from "./StorageNotice.tsx";
+import { OpenRowContext, SettingRow } from "./SettingRow.tsx";
 import { readRememberedTab, rememberTab } from "./tabs.ts";
 import { retrySettingsSync, useSettingsSyncState } from "./accountSync.ts";
 import { TryAgainButton } from "../auth/AccountError.tsx";
@@ -115,7 +116,6 @@ function resetSection(section: SectionSpec, slots: readonly SettingsSlot[]): voi
 }
 
 function SettingSwitch({ setting, checked }: { setting: SettingKey; checked: boolean }): ReactElement {
-  const hintId = useId();
   const { label, hint } = CONTROLS[setting];
   // R6984000: the notice when the device refused to keep this switch's flip, with Try again.
   const kept = useKeptNotice({
@@ -128,16 +128,17 @@ function SettingSwitch({ setting, checked }: { setting: SettingKey; checked: boo
     retryTestId: `storage-retry-${setting}`,
   });
   return (
-    <div className="settings-row">
-      <label className="settings-control">
-        <span className="settings-label">{t(label)}</span>
+    <SettingRow
+      name={t(label)}
+      explanation={t(hint)}
+      control={(names) => (
         <input
+          {...names}
           type="checkbox"
           role="switch"
           className="settings-switch"
           data-testid={`setting-${setting}`}
           checked={checked}
-          aria-describedby={hintId}
           onChange={(event) => {
             const patch: Partial<Settings> = {};
             patch[setting] = event.currentTarget.checked;
@@ -145,12 +146,10 @@ function SettingSwitch({ setting, checked }: { setting: SettingKey; checked: boo
             kept.afterWrite();
           }}
         />
-      </label>
-      <p className="settings-hint" id={hintId}>
-        {t(hint)}
-      </p>
+      )}
+    >
       {kept.notice}
-    </div>
+    </SettingRow>
   );
 }
 
@@ -167,6 +166,8 @@ export default function SettingsPanel({
   const panelRef = useRef<HTMLElement>(null);
   const bodyRef = useRef<HTMLDivElement>(null);
   const base = useId();
+  // R9368000: one explanation open at a time.
+  const openRow = useState<string | null>(null);
 
   const sections = sectionSpecs.filter(
     (section) => section.controls.length > 0 || slots.some((slot) => slot.section === section.id),
@@ -183,6 +184,8 @@ export default function SettingsPanel({
       slots.some((slot) => slot.section === activeSection.id && slot.reset !== undefined));
 
   const choose = (id: SettingsSectionId): void => {
+    // The hidden tabs stay mounted, so a change of tab folds the open row here.
+    openRow[1](null);
     setChosen(id);
     rememberTab(id);
   };
@@ -216,42 +219,44 @@ export default function SettingsPanel({
       className="settings-panel"
       panelRef={panelRef}
     >
-      <Tabs
-        label={t("Settings sections")}
-        testId="settings-tablist"
-        idPrefix={base}
-        value={active}
-        onChange={choose}
-        keepMounted
-        tablistClassName="settings-tabs"
-        tabClassName="settings-tab"
-        panelsClassName="settings-body"
-        panelsRef={bodyRef}
-        panelAs="section"
-        items={sections.map((section) => {
-          const sectionSlots = slots.filter((slot) => slot.section === section.id);
-          return {
-            id: section.id,
-            label: t(section.title),
-            testId: `settings-tab-${section.id}`,
-            panelTestId: `settings-section-${section.id}`,
-            panelClassName: "settings-section",
-            panel: (
-              <>
-                <h2 className="settings-section-title">{t(section.title)}</h2>
-                {section.controls.map((setting) => (
-                  <SettingSwitch key={setting} setting={setting} checked={settings[setting]} />
-                ))}
-                {sectionSlots.map((slot) => (
-                  <div key={slot.id} className="settings-slot" data-settings-slot={slot.id}>
-                    {slot.render()}
-                  </div>
-                ))}
-              </>
-            ),
-          };
-        })}
-      />
+      <OpenRowContext.Provider value={openRow}>
+        <Tabs
+          label={t("Settings sections")}
+          testId="settings-tablist"
+          idPrefix={base}
+          value={active}
+          onChange={choose}
+          keepMounted
+          tablistClassName="settings-tabs"
+          tabClassName="settings-tab"
+          panelsClassName="settings-body"
+          panelsRef={bodyRef}
+          panelAs="section"
+          items={sections.map((section) => {
+            const sectionSlots = slots.filter((slot) => slot.section === section.id);
+            return {
+              id: section.id,
+              label: t(section.title),
+              testId: `settings-tab-${section.id}`,
+              panelTestId: `settings-section-${section.id}`,
+              panelClassName: "settings-section",
+              panel: (
+                <>
+                  <h2 className="settings-section-title">{t(section.title)}</h2>
+                  {section.controls.map((setting) => (
+                    <SettingSwitch key={setting} setting={setting} checked={settings[setting]} />
+                  ))}
+                  {sectionSlots.map((slot) => (
+                    <div key={slot.id} className="settings-slot" data-settings-slot={slot.id}>
+                      {slot.render()}
+                    </div>
+                  ))}
+                </>
+              ),
+            };
+          })}
+        />
+      </OpenRowContext.Provider>
       {/*
         R1758000: a save to the account that failed says so, quietly, on every tab, with Try again;
         nothing while a request is out, once one succeeds, or with nothing syncing. R634's own

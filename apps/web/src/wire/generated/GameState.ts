@@ -109,6 +109,11 @@ applied: Array<AppliedAction>,
  */
 castChain?: number, 
 /**
+ * R9131024: Cries triggered since the last action that found nothing waiting, held to
+ * `CRY_TRIGGER_ACTION_CAP`; kept only while a prompt or owed work waits.
+ */
+cryTriggers?: number, 
+/**
  * R174: the field's departures, counted, and each card's latest (`stays.rs`): a split sequence resumes
  * without its earlier events, so "has this card left the field since" reads this record.
  */

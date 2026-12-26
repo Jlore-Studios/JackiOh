@@ -2,6 +2,7 @@
 //! Three `add_to_hand`s in `TOKENS` order, a full hand burning what does not fit (§2.4); the Radiant face
 //! adds all three Radiant, ST8's fix of the designer's copy of C+ #32's line, never Execute, Brawl or
 //! Blade Storm (R275).
+//! Its tests also cite R4.
 
 use jackioh_engine::effects::add_to_hand;
 use jackioh_engine::prelude::*;
@@ -46,13 +47,13 @@ mod tests {
     const SCREAM: &str = "stinkyscape-012-3";
 
     #[test]
-    fn it_costs_4_on_both_faces() {
+    fn it_costs_5_on_both_faces() {
         for radiant in [false, true] {
             let s = scenario(json!({
                 "p1": { "hand": [{ "def": NIGHTMARE, "radiant": radiant }] },
                 "p2": { "hand": [FILLER] },
             }));
-            assert_eq!(effective_cost(s.state(), s.card(NIGHTMARE), Default::default()), 4, "radiant {radiant}");
+            assert_eq!(effective_cost(s.state(), s.card(NIGHTMARE), Default::default()), 5, "radiant {radiant}");
         }
     }
 

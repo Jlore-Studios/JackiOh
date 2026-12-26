@@ -9,7 +9,7 @@ use jackioh_engine::testkit::*;
 use super::scenario;
 
 const BOX: &str = "classicplus-047";
-const RADIANT_CASTS: usize = 16;
+const RADIANT_CASTS: usize = 20;
 const DRONE: &str = "infiniteassault-017";
 const HIT_JOB: &str = "core-016";
 const FLOOD: &str = "core-017";
@@ -124,7 +124,7 @@ fn r8517000_radiant_joggs_box_casts_hang_under_the_box_and_their_effects_under_e
         assert!(effects > 0, "some cast did something");
         return;
     }
-    panic!("no seed cast all 16 Spells quietly");
+    panic!("no seed cast all 20 Spells quietly");
 }
 
 #[test]

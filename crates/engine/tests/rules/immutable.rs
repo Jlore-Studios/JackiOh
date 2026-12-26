@@ -320,6 +320,43 @@ mod r4353000_an_indestructible_card_is_immutable_innately {
         let field = grant(&mut state, &field, Keyword::Immutable);
         assert!(immutable_in_play(&state, &field));
     }
+
+    /// R9131000: a Field Spell whose text says so is Immutable for as long as it is Indestructible.
+    #[test]
+    fn r9131000_a_field_spell_whose_script_says_so_is_immutable_while_indestructible() {
+        let mut state = game("r9131000-field-spell");
+        let mut scripts: IndexMap<String, CardScripts> = registered_scripts().clone();
+        let kept = scripts.get(&PA.field.id).cloned().unwrap_or_default();
+        let says_so = |script: Script| Script {
+            static_flags: Some(StaticFlags {
+                indestructible_is_immutable: Some(true),
+                ..script.static_flags.clone().unwrap_or_default()
+            }),
+            ..script
+        };
+        scripts.insert(
+            PA.field.id.clone(),
+            CardScripts {
+                base: says_so(kept.base),
+                radiant: says_so(kept.radiant),
+            },
+        );
+        register_scripts(scripts);
+        let field = put(
+            &mut state,
+            &PA.field.id,
+            slot(PlayerId::P2, Row::Backrow, 1),
+            json!({}),
+        );
+        assert!(!immutable_in_play(&state, &field), "not Indestructible yet");
+        let field = grant(&mut state, &field, Keyword::Indestructible);
+        assert!(immutable_in_play(&state, &field));
+        assert!(jackioh_engine::layers::is_immutable(&state, &field));
+        assert!(
+            !has_keyword(&field.granted_keywords, KeywordKind::Immutable),
+            "it has no such keyword"
+        );
+    }
 }
 
 /// R5113000 (#5113): Immutable keeps other cards' buffs, debuffs, keywords, auras and lends off (an

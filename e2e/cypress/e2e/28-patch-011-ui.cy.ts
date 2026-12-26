@@ -107,7 +107,7 @@ function faceDownTrap(viewport: Viewport | null): void {
 }
 
 /**
- * R345: R82's automatic turn end off. Combo-Index (3) spends the last of player 1's three mana, so R82
+ * R345: R82's automatic turn end off. Combo-Index (4) spends the last of player 1's four mana, so R82
  * would end that turn inside the play and raise the grade to D before its E could be read (#1216).
  */
 function endTurnByHand(viewport: Viewport | null): { onBeforeLoad: (win: Cypress.AUTWindow) => void } {

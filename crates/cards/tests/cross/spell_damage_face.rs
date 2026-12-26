@@ -104,8 +104,8 @@ fn r8393000_harmony_notes_heal_and_armor_rise_as_its_damage_would() {
     let mut s = two_felinors(json!([HARMONY, FILLER]));
     assert_eq!(shown(&s, HARMONY), [Some(2)]);
     s.play(HARMONY, json!({}));
-    s.expect_health(P1, 20 + 3 + 2);
-    assert_eq!(hero_armor_of(s.state(), P1), 3 + 2);
+    s.expect_health(P1, 20 + 2 + 2);
+    assert_eq!(hero_armor_of(s.state(), P1), 2 + 2);
 }
 
 #[test]

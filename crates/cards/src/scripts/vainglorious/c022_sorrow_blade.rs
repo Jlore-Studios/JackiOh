@@ -108,7 +108,7 @@ mod tests {
             assert!(has(&s, &blade, KeywordKind::FirstStrike));
             assert!(has(&s, &blade, KeywordKind::Rush));
             assert!(!has(&s, &blade, KeywordKind::Frenzy));
-            assert_eq!(s.stats(blade.as_str()).attack, 9);
+            assert_eq!(s.stats(blade.as_str()).attack, 7);
         }
 
         #[test]
@@ -119,7 +119,7 @@ mod tests {
             s.play(blade.as_str(), json!({ "modes": [EQUIP], "zone": 2, "targets": pick::instance(&host) }));
             let live = s.card(host.id.as_str()).clone();
             assert_eq!(face_type_of(s.state(), &live), CardType::FieldSpell);
-            assert_eq!(s.stats(host.id.as_str()).attack, 2 + 9);
+            assert_eq!(s.stats(host.id.as_str()).attack, 2 + 7);
             assert!(!has(&s, &host.id, KeywordKind::FirstStrike), "Equip gives no First Strike");
             s.end_turn();
             let live = s.card(host.id.as_str()).clone();
@@ -132,7 +132,7 @@ mod tests {
             let blade = s.card(ID).id.clone();
             let host = s.unit_at(P1, 1);
             s.play(blade.as_str(), json!({ "modes": [EQUIP], "zone": 2, "targets": pick::instance(&host) }));
-            assert_eq!(s.stats(host.id.as_str()).health, 2 + 3);
+            assert_eq!(s.stats(host.id.as_str()).health, 2 + 2);
             s.end_turn();
             let live = s.card(host.id.as_str()).clone();
             assert!(matches!(live.zone, Zone::Field { row: Row::Backrow, .. }), "off its turn in the backrow");
@@ -140,8 +140,8 @@ mod tests {
             let live = s.card(host.id.as_str()).clone();
             assert!(matches!(live.zone, Zone::Field { row: Row::Units, .. }), "it steps out at its turn start");
             assert!(is_animated(s.state(), &live));
-            assert_eq!(s.stats(host.id.as_str()).attack, 2 + 9);
-            assert_eq!(s.stats(host.id.as_str()).health, 2 + 3);
+            assert_eq!(s.stats(host.id.as_str()).attack, 2 + 7);
+            assert_eq!(s.stats(host.id.as_str()).health, 2 + 2);
         }
     }
 
@@ -180,7 +180,7 @@ mod tests {
             assert!(is_animated(s.state(), s.card(blade.as_str())));
             assert!(has(&s, &blade, KeywordKind::FirstStrike) && has(&s, &blade, KeywordKind::Rush));
             assert!(has(&s, &blade, KeywordKind::Frenzy));
-            assert_eq!(s.stats(blade.as_str()).attack, 18);
+            assert_eq!(s.stats(blade.as_str()).attack, 14);
         }
 
         #[test]
@@ -191,8 +191,8 @@ mod tests {
             s.play(blade.as_str(), json!({ "modes": [EQUIP], "zone": 2, "targets": pick::instance(&host) }));
             let live = s.card(host.id.as_str()).clone();
             assert_eq!(face_type_of(s.state(), &live), CardType::FieldSpell);
-            assert_eq!(s.stats(host.id.as_str()).attack, 2 + 18);
-            assert_eq!(s.stats(host.id.as_str()).health, 2 + 6);
+            assert_eq!(s.stats(host.id.as_str()).attack, 2 + 14);
+            assert_eq!(s.stats(host.id.as_str()).health, 2 + 4);
             assert!(!has(&s, &host.id, KeywordKind::Frenzy), "Equip gives no Frenzy");
         }
     }

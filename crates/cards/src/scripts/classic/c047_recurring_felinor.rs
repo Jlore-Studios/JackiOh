@@ -314,7 +314,7 @@ mod tests {
                     graveyard(&s, P1).into_iter().find(|card| card.def_id == ACQUISITION).map(|card| card.radiant),
                     Some(false),
                 );
-                s.expect_stats(FELINOR, json!({ "attack": 6, "health": 4 }));
+                s.expect_stats(FELINOR, json!({ "attack": 8, "health": 6 }));
             }
 
             #[test]

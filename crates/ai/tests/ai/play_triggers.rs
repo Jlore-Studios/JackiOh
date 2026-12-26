@@ -62,7 +62,7 @@ fn r7404000_double_header_counts_the_copy_of_the_first_play() {
 fn r7404000_double_header_in_hand_is_priced_as_it_would_be_set() {
     let state = board(
         "ai-play-trigger-hand",
-        json!({ "hand": [DOUBLE_HEADER, VANILLA], "mana": 4 }),
+        json!({ "hand": [DOUBLE_HEADER, VANILLA], "mana": 5 }),
         json!({}),
     );
     let (prices, used) = priced(&state);
@@ -76,7 +76,7 @@ fn r7404000_double_header_in_hand_is_priced_as_it_would_be_set() {
     );
     let short = board(
         "ai-play-trigger-hand-short",
-        json!({ "hand": [DOUBLE_HEADER, VANILLA], "mana": 3 }),
+        json!({ "hand": [DOUBLE_HEADER, VANILLA], "mana": 4 }),
         json!({}),
     );
     assert_eq!(

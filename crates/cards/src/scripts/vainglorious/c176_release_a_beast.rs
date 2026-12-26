@@ -17,7 +17,7 @@ fn the_beast(ctx: &mut EffectContext<'_>) -> Vec<String> {
         .into_iter()
         .filter(|id| {
             find_instance(ctx.state, id)
-                .is_some_and(|card| card.controller == ctx.controller && frenzied.iter().any(|def| def.id == card.def_id))
+                .is_some_and(|card| card.controller == ctx.controller && frenzied.iter().any(|def| def.id == identity_of(&card.def_id)))
         })
         .take(1)
         .collect()

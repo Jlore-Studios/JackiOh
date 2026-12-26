@@ -106,6 +106,7 @@ describe("R2117000 a move between two menu screens cross-fades in a view transit
       paths.practice,
       paths.hotseat,
       paths.duosDev,
+      paths.battlegroundsDev,
     ];
     for (const board of boards) {
       act(() => {

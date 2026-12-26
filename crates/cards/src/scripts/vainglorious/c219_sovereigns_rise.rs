@@ -61,12 +61,12 @@ mod tests {
         s
     }
 
-    /// R7777003: 16 less one a turn so far, never below 0.
+    /// R7777003: 17 less one a turn so far, never below 0.
     #[test]
     fn r7777003_it_costs_1_less_for_each_turn_of_the_game_so_far() {
         let cost = |s: &Scenario| effective_cost(s.state(), s.card(ID), Default::default());
-        assert_eq!(cost(&board(false, 1, json!([]))), 15);
-        assert_eq!(cost(&board(true, 10, json!([]))), 6);
+        assert_eq!(cost(&board(false, 1, json!([]))), 16);
+        assert_eq!(cost(&board(true, 10, json!([]))), 7);
         assert_eq!(cost(&board(false, 30, json!([]))), 0);
     }
 

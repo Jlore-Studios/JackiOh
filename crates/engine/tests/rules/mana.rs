@@ -202,7 +202,7 @@ mod r65_cost_calculation_m1_t6 {
         mana::refresh_mana(side);
         assert_eq!(side.mana.max, MAX_MANA);
 
-        // §2.3: max mana is min(turns, 4) plus the persistent modifier; the one-shot rider (Hinder's −2,
+        // §2.3: max mana is min(turns, 5) plus the persistent modifier; the one-shot rider (Hinder's −2,
         // Efficiency Dividend's +) moves only this refresh's gain, then clears.
         side.mana.next_turn_mod = -2;
         side.mana.perm_mod = 1;
@@ -246,6 +246,20 @@ mod r65_cost_calculation_m1_t6 {
         assert_eq!(side.mana.current, MAX_MANA, "no bonus: the refresh as it was");
     }
 
+    /// R9280000: Medium's and Hard's crystals stop 1 and 3 past the cap.
+    #[test]
+    fn r9280000_max_mana_stops_at_5_and_the_ai_tiers_at_6_and_8() {
+        let mut state = new_game("five-mana", None);
+        let side = &mut state.players.p1;
+        side.turns_started = 20;
+        assert_eq!(mana::max_mana_for(side), 5);
+        let caps = [AI_DIFFICULTY.easy, AI_DIFFICULTY.medium, AI_DIFFICULTY.hard].map(|tier| {
+            side.handicap = Some(tier);
+            mana::max_mana_for(side)
+        });
+        assert_eq!(caps, [5, 6, 8]);
+    }
+
     /// §2.3, R1854003 (#3514): max mana is the turns started up to `MAX_MANA` (below, at and past it) plus
     /// the persistent modifiers, never below 0; the crystals are the turns started moved by those an effect
     /// stole.
@@ -253,7 +267,7 @@ mod r65_cost_calculation_m1_t6 {
     fn max_mana_is_turns_started_up_to_max_mana_then_holds_and_floors_at_0() {
         let mut state = new_game("max-mana", None);
         let side = &mut state.players.p1;
-        for (turns, max) in [(MAX_MANA - 1, 3), (MAX_MANA, 4), (MAX_MANA + 1, 4)] {
+        for (turns, max) in [(MAX_MANA - 1, 4), (MAX_MANA, 5), (MAX_MANA + 1, 5)] {
             side.turns_started = turns;
             assert_eq!(mana::max_mana_for(side), max);
         }

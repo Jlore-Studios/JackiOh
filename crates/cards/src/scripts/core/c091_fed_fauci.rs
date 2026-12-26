@@ -1,10 +1,10 @@
-//! #91 Fed Fauci (SPEC §8.4, §8, R63, R78, R7203003, R7203004, R767000).
+//! #91 Fed Fauci (SPEC §8.4, §8, R63, R78, R386, R7203003, R7203004, R767000).
 //! Rush is the radiant face's COMPLETE keyword list, printed by the catalog (§10.4 layer 1). The count is
 //! `counters.plague` (§10.1), written only by the `plague` effect (CLAUDE.md rule 5). R63: a 0 hit emits no
 //! `damage` event, so the trigger counts EVENTS, one per instance. R78: leaving the field resets counters.
 //! The condition is R99's `when`, read as the queued trigger resolves (R2271000), and also a guard in
 //! `run`. R280: the preview is the mana its next start of turn gives, off its own Plague Counters
-//! (public, §10.8). R7203004: its damage also applies that much Toxic (R5239007).
+//! (public, §10.8). R7203004: its damage applies Toxic, as much as it deals (R5239007, R9131007).
 
 use jackioh_engine::prelude::*;
 
@@ -165,9 +165,9 @@ mod tests {
         use super::*;
 
         #[test]
-        fn s8_r7203003_prints_rush_and_1_7_and_the_script_grants_nothing() {
+        fn s8_r7203003_prints_rush_and_1_8_and_the_script_grants_nothing() {
             let mut s = scenario(json!({ "p1": { "field": [FAUCI] } }));
-            s.expect_stats(FAUCI, json!({ "attack": 1, "health": 7, "maxHealth": 7 }));
+            s.expect_stats(FAUCI, json!({ "attack": 1, "health": 8, "maxHealth": 8 }));
             assert_eq!(kinds(&keywords_in_lane(&s, P1, 1)), vec!["Rush".to_string()]);
         }
 
@@ -181,7 +181,7 @@ mod tests {
             s.attack(&attacker, &fauci);
 
             assert_eq!(plague_on(&s, &fauci), 1);
-            s.expect_stats(&fauci, json!({ "attack": 1, "health": 5, "maxHealth": 7 }));
+            s.expect_stats(&fauci, json!({ "attack": 1, "health": 6, "maxHealth": 8 }));
             s.expect_events(json!(["damage", "counterChanged"]));
         }
 
@@ -198,8 +198,8 @@ mod tests {
             let second = must_unit(&s, P2, 2);
             s.attack(&second, &fauci);
             assert_eq!(plague_on(&s, &fauci), 2);
-            // 2 + 2 on 7 health: alive, so the second hit was its own instance.
-            s.expect_stats(&fauci, json!({ "attack": 1, "health": 3, "maxHealth": 7 }));
+            // 2 + 2 on 8 health: alive, so the second hit was its own instance.
+            s.expect_stats(&fauci, json!({ "attack": 1, "health": 4, "maxHealth": 8 }));
         }
 
         #[test]
@@ -218,7 +218,7 @@ mod tests {
 
             assert_eq!(damage_events_on(s.events(), &fauci.id).len(), 0);
             assert_eq!(plague_on(&s, &fauci), 0);
-            s.expect_stats(&fauci, json!({ "attack": 1, "health": 7, "maxHealth": 7 }));
+            s.expect_stats(&fauci, json!({ "attack": 1, "health": 8, "maxHealth": 8 }));
         }
 
         #[test]
@@ -248,8 +248,8 @@ mod tests {
             // p2 ends; p1's turn starts, so §2.3's refresh runs and then the hook adds 1 per token (R62).
             s.end_turn();
 
-            // turn 9 with p2 active gives p1 four started turns; this start is its fifth, so MAX_MANA 4.
-            s.expect_mana(P1, 4 + 2);
+            // turn 9 with p2 active gives p1 four started turns; this start is its fifth, so MAX_MANA 5.
+            s.expect_mana(P1, 5 + 2);
         }
 
         #[test]
@@ -257,20 +257,20 @@ mod tests {
             crate::register_all();
             let mut s = board(None, &[POSTDOC]);
             s.end_turn();
-            s.expect_mana(P1, 4);
+            s.expect_mana(P1, 5);
         }
 
         #[test]
         fn r78_counters_reset_when_it_leaves_the_field() {
             crate::register_all();
-            let mut s = board(None, &[POSTDOC, SOURCERER]);
+            let mut s = board(None, &[SOURCERER, SOURCERER]);
             let fauci = s.card(FAUCI).clone();
 
             let first = must_unit(&s, P2, 1);
             s.attack(&first, &fauci);
             assert_eq!(plague_on(&s, &fauci), 1);
 
-            // 2 + 5 on a 6-health body kills it; R78 resets counters on the way to the graveyard.
+            // 5 + 5 on an 8-health body kills it; R78 resets counters on the way to the graveyard.
             let second = must_unit(&s, P2, 2);
             s.attack(&second, &fauci);
 
@@ -283,9 +283,9 @@ mod tests {
         use super::*;
 
         #[test]
-        fn s8_prints_rush_and_2_14_on_the_radiant_face() {
+        fn s8_prints_rush_and_2_16_on_the_radiant_face() {
             let mut s = scenario(json!({ "p1": { "field": [{ "def": FAUCI, "radiant": true }] } }));
-            s.expect_stats(FAUCI, json!({ "attack": 2, "health": 14, "maxHealth": 14 }));
+            s.expect_stats(FAUCI, json!({ "attack": 2, "health": 16, "maxHealth": 16 }));
             assert_eq!(kinds(&keywords_in_lane(&s, P1, 1)), vec!["Rush".to_string()]);
         }
 
@@ -314,7 +314,7 @@ mod tests {
 
             s.end_turn();
 
-            s.expect_mana(P1, 4 + 2 * 2);
+            s.expect_mana(P1, 5 + 2 * 2);
         }
 
         #[test]
@@ -355,7 +355,7 @@ mod tests {
 
             s.end_turn();
 
-            s.expect_mana(P1, 4 + 2 * rate);
+            s.expect_mana(P1, 5 + 2 * rate);
         }
     }
 

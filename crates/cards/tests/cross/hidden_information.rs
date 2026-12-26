@@ -1714,7 +1714,7 @@ mod r243_what_the_view_carries_of_a_card_beyond_its_printed_face {
             g.state().transient_defs.get(&crafted.def_id).cloned(),
             "the fused definition in match state",
         );
-        assert_eq!(def.name, "Felinor Fiender + The Rock");
+        assert_eq!(def.name, "Fused Human");
         assert_eq!([def.base.attack, def.base.health], [Some(15), Some(17)]);
 
         // The definition exists only in match state (R179): the view is the only place its owner can read it.

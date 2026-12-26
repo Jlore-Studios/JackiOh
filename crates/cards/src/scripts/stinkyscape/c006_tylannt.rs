@@ -27,7 +27,7 @@ fn heist_cry() -> Effect {
         cards: Arc::new(|ctx: &mut EffectContext<'_>| {
             summoned_so_far(ctx)
                 .into_iter()
-                .filter(|id| find_instance(&*ctx.state, id).is_some_and(|card| card.def_id == HEIST))
+                .filter(|id| find_instance(&*ctx.state, id).is_some_and(|card| identity_of(&card.def_id) == HEIST))
                 .collect()
         }),
         each: Arc::new(|instance_id: &str| trigger_cry(json_as(json!({ "instanceId": instance_id })))),

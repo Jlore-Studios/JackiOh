@@ -10,7 +10,7 @@
     "text": [],
     "fixes": [
       "Radiant Midas's Touch now also makes your Field Spells and Traps in play Radiant, face-down ones included.",
-      "Radiant Scout Mine no longer gives Brittle to a Unit standing in the opponent's backrow.",
+      "Radiant Scout Mine no longer Freezes a Unit standing in the opponent's backrow or gives it Brittle.",
       "Radiant Grumpjaw now gains a swallowed token's stats, such as a Bread Token's, instead of nothing."
     ]
   },

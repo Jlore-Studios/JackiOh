@@ -27,7 +27,7 @@
   "handicap": {
     "deckSize": 20,
     "manaBonus": 0,
-    "manaCap": 4,
+    "manaCap": 5,
     "extraOpeningCards": 0,
     "extraDrawsPerTurn": 0
   }

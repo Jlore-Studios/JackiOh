@@ -6,12 +6,14 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 
 use jackioh_engine::wire::{Action, ActionBody, PlayerId};
 use jackioh_run::config::PUZZLE_LOG_MAX_ACTIONS;
-use jackioh_run::puzzle::Tier;
+use jackioh_run::puzzle::{Generated, GoalFamily, Refused, Tier};
 use jackioh_server::app::App;
 use jackioh_server::config::{
-    PUZZLE_GUEST_PER_HOUR, PUZZLE_LOG_MAX_BYTES, PUZZLE_MIN_MS_PER_ACTION, PUZZLE_PLAYER_START_RATING,
+    PUZZLE_GENERATE_PER_PASS, PUZZLE_GUEST_PER_HOUR, PUZZLE_LOG_MAX_BYTES, PUZZLE_MIN_MS_PER_ACTION,
+    PUZZLE_PLAYER_START_RATING, PUZZLE_POOL_ACCOUNT_LOW_WATER, PUZZLE_POOL_TIER_MAX,
 };
 use jackioh_server::puzzles::PuzzleRow;
+use jackioh_server::puzzles::pool::pass;
 use serde_json::{Value, json};
 
 use crate::support::common::{bot_call, code_is, mint_bot};
@@ -19,7 +21,10 @@ use crate::support::deps::{
     TestAppOptions, call, empty_test_app, json_request, record_logs, send, test_app_with,
 };
 use crate::support::engine::install_panicking_plays;
-use crate::support::puzzles::{SPELL, line_of, seed, seed_puzzle, solved_puzzle, spell_puzzle};
+use crate::support::puzzles::{
+    SPELL, bucket_middles, ids_of, line_of, seed, seed_puzzle, solved_puzzle, spell_puzzle, stock,
+    stub_generated, tried,
+};
 use crate::support::store::{Account, account, advance, fake_lock, q};
 
 const NEXT_EASY: &str = "/api/puzzles/next?tier=easy";
@@ -129,6 +134,53 @@ async fn r8367001_a_guest_is_served_near_the_start_first_and_else_anywhere_in_th
         let (status, body) = next(&app, None).await;
         assert_eq!((status, &body["puzzle"]["id"]), (200, &json!("puzzle-near")), "{body}");
     }
+}
+
+/// The pool's generator for a pass these tests run: a puzzle of every seed.
+fn every_seed(seed: &str, tier: Tier, _family: GoalFamily, _version: &str) -> Result<Generated, Refused> {
+    stub_generated(seed, tier)
+}
+
+/// Every pooled tier at its ceiling, so a pass generates only for a marked one; Easy's ids.
+async fn full_pool(app: &App) -> Vec<String> {
+    for tier in [Tier::Medium, Tier::Hard] {
+        stock(app, tier, PUZZLE_POOL_TIER_MAX, &bucket_middles(tier)).await;
+    }
+    stock(app, Tier::Easy, PUZZLE_POOL_TIER_MAX, &bucket_middles(Tier::Easy)).await
+}
+
+#[tokio::test]
+async fn r9411000_a_player_with_few_left_marks_the_tier_while_still_served() {
+    let (app, who) = solver().await;
+    let easy = full_pool(&app).await;
+    let low_water = usize::try_from(PUZZLE_POOL_ACCOUNT_LOW_WATER).expect("a count");
+    let (done, left) = easy.split_at(easy.len() - low_water);
+    tried(&app, &who.id, done).await;
+    next_id(&app, &who).await;
+    assert_eq!(pass(&app, every_seed).await.expect("a pass").made, 0);
+
+    // One fewer than the constant, and still served.
+    tried(&app, &who.id, &left[..1]).await;
+    next_id(&app, &who).await;
+    assert_eq!(pass(&app, every_seed).await.expect("a pass").made, PUZZLE_GENERATE_PER_PASS);
+    assert_eq!(ids_of(&app, Tier::Easy).await.len(), easy.len() + PUZZLE_GENERATE_PER_PASS);
+}
+
+#[tokio::test]
+async fn r9411000_a_guest_never_marks_a_tier() {
+    let app = empty_test_app().await;
+    // No Medium puzzle at all: a guest's 503.
+    let (status, _, body) = call(&app, "GET", "/api/puzzles/next?tier=medium", None, Value::Null).await;
+    assert_eq!(status, 503, "{body}");
+    // Easy full, one of its puzzles near the start: a guest draws from that one alone, and is served.
+    stock(&app, Tier::Easy, PUZZLE_POOL_TIER_MAX - 1, &[405.0]).await;
+    stock(&app, Tier::Easy, 1, &[950.0]).await;
+    let (status, body) = next(&app, None).await;
+    assert_eq!(status, 200, "{body}");
+    for tier in [Tier::Medium, Tier::Hard] {
+        stock(&app, tier, PUZZLE_POOL_TIER_MAX, &bucket_middles(tier)).await;
+    }
+    assert_eq!(pass(&app, every_seed).await.expect("a pass").made, 0);
 }
 
 #[tokio::test]

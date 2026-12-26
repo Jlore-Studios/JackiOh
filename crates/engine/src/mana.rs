@@ -499,7 +499,7 @@ fn priced(state: &GameState, instance: &CardInstance, options: CostOptions, flas
     let override_ = override_of(instance);
     let floor = cost_floor_of(instance);
     // R675: Glitch costs (0) wherever it is and whatever would change that.
-    if instance.def_id == GLITCH_DEF_ID {
+    if crate::catalog::identity_of(&instance.def_id) == GLITCH_DEF_ID {
         return Price {
             cost: 0,
             used_rules: Vec::new(),

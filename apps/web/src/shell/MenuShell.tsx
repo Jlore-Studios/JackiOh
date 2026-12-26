@@ -35,7 +35,7 @@ import "./menu-shell.css";
 
 export { menuShellTestid };
 
-const DEV_SCREENS: readonly string[] = [paths.hotseat, paths.duosDev, paths.fxGallery, paths.puzzleDev];
+const DEV_SCREENS: readonly string[] = [paths.hotseat, paths.duosDev, paths.fxGallery, paths.puzzleDev, paths.battlegroundsDev];
 
 /** R7326001: board paths that are a menu until a game starts (`game/boardShown.ts`). */
 const MENU_BOARD_PATHS: readonly string[] = [paths.practice, paths.tutorial];

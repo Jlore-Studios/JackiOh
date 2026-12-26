@@ -8,6 +8,7 @@
 //! if (mod.kind !== "costDiscount") continue;
 //! if (mod.expiry.until !== "used" && mod.oncePerTurn !== true) continue;
 //! ```
+//! Its tests also cite R386.
 
 use jackioh_engine::effects::{add_player_modifier, damage};
 use jackioh_engine::prelude::*;
@@ -92,28 +93,28 @@ mod tests {
         #[test]
         fn the_next_spell_this_turn_costs_1_less() {
             let mut s = board();
-            s.expect_mana("p1", 4);
+            s.expect_mana("p1", 5);
 
             s.play("35", json!({ "targets": pick::hero("p2") }));
-            s.expect_mana("p1", 3);
+            s.expect_mana("p1", 4);
 
             let hit_job = at_unit(&s, "p2", 1, "p2 lane 1");
             s.play("16", hit_job);
-            s.expect_mana("p1", 1);
+            s.expect_mana("p1", 2);
         }
 
         #[test]
         fn a_unit_play_does_not_consume_the_discount() {
             let mut s = board();
             s.play("35", json!({ "targets": pick::hero("p2") }));
-            s.expect_mana("p1", 3);
+            s.expect_mana("p1", 4);
 
             s.play("15", json!({}));
-            s.expect_mana("p1", 2);
+            s.expect_mana("p1", 3);
 
             let hit_job = at_unit(&s, "p2", 1, "p2 lane 1");
             s.play("16", hit_job);
-            s.expect_mana("p1", 0);
+            s.expect_mana("p1", 1);
         }
 
         #[test]
@@ -178,12 +179,12 @@ mod tests {
             s.card_mut("35").radiant = true;
 
             s.play("35", json!({ "targets": pick::hero("p2") }));
-            s.expect_mana("p1", 3);
+            s.expect_mana("p1", 4);
 
             let hit_job = at_unit(&s, "p2", 1, "p2 lane 1");
             s.play("16", hit_job);
             // Hit Job's printed 3, less 2 (R65).
-            s.expect_mana("p1", 2);
+            s.expect_mana("p1", 3);
         }
 
         #[test]
@@ -226,10 +227,10 @@ mod tests {
             };
             assert_eq!(moved, discount);
             s.play("35", json!({ "targets": pick::hero("p2") }));
-            s.expect_mana("p1", 3);
+            s.expect_mana("p1", 4);
             let hit_job = at_unit(&s, "p2", 1, "p2 lane 1");
             s.play("16", hit_job);
-            s.expect_mana("p1", discount);
+            s.expect_mana("p1", 4 - (3 - discount));
         }
     }
 }

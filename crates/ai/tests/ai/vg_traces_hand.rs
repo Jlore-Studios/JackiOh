@@ -134,13 +134,13 @@ mod a_held_trace_is_priced_as_the_card_it_becomes_r7993000 {
     }
 }
 
-/// R7993001: Easy plays a Radiant Stinky Coder on one mana within the sweep's budget.
+/// R7993001: Easy plays a Radiant Stinky Coder on two mana within the sweep's budget.
 #[test]
 fn r7993001_easy_plays_a_radiant_stinky_coder_within_the_sweeps_budget() {
     let seed = "ai-vg-stinky-coder";
     let state = board(
         seed,
-        json!({ "hand": [{ "def": STINKY_CODER, "radiant": true }, SEVEN], "mana": 1 }),
+        json!({ "hand": [{ "def": STINKY_CODER, "radiant": true }, SEVEN], "mana": 2 }),
         json!({ "hand": [VANILLA] }),
     );
     let coder = id_in_hand(&state, STINKY_CODER);
@@ -148,14 +148,14 @@ fn r7993001_easy_plays_a_radiant_stinky_coder_within_the_sweeps_budget() {
     assert!(plays(&decision, &coder), "{:?}", decision.action);
 }
 
-/// R7993002: Hard plays Petal on two mana.
+/// R7993002: Hard plays Petal on three mana.
 #[test]
-fn r7993002_hard_plays_petal_on_two_mana() {
+fn r7993002_hard_plays_petal_on_three_mana() {
     for radiant in [false, true] {
         let seed = format!("ai-vg-petal-{radiant}");
         let state = board(
             &seed,
-            json!({ "hand": [{ "def": PETAL, "radiant": radiant }, SEVEN], "mana": 2 }),
+            json!({ "hand": [{ "def": PETAL, "radiant": radiant }, SEVEN], "mana": 3 }),
             json!({ "hand": [VANILLA] }),
         );
         let petal = id_in_hand(&state, PETAL);
@@ -226,14 +226,14 @@ fn r7993004_hard_disenchants_the_forgotten_it_cannot_pay() {
     );
 }
 
-/// R7993005: Hard plays Ocean Tracenami on three mana within the sweep's budget.
+/// R7993005: Hard plays Ocean Tracenami on four mana within the sweep's budget.
 #[test]
 fn r7993005_hard_plays_ocean_tracenami_within_the_sweeps_budget() {
     for radiant in [false, true] {
         let seed = format!("ai-vg-ocean-tracenami-{radiant}");
         let state = board(
             &seed,
-            json!({ "hand": [{ "def": OCEAN_TRACENAMI, "radiant": radiant }, VANILLA], "mana": 3 }),
+            json!({ "hand": [{ "def": OCEAN_TRACENAMI, "radiant": radiant }, VANILLA], "mana": 4 }),
             json!({ "hand": [VANILLA], "field": [{ "def": VANILLA, "lane": 3 }] }),
         );
         let ocean = id_in_hand(&state, OCEAN_TRACENAMI);

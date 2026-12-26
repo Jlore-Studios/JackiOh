@@ -55,7 +55,7 @@ import { faceProblems, setMark } from "../test/faceSweep.tsx";
 
 const TOKEN_WORD = "Token";
 const SUMMIT_DEF_ID = "meditative-008";
-import { fusedDef, unit } from "../test/fixtures.ts";
+import { fusedDef, fusedInto, unit } from "../test/fixtures.ts";
 
 // R1017001: a full-art face prints none of its words, so full art is off here (fullArt.test.tsx).
 beforeEach(() => {
@@ -347,15 +347,15 @@ describe("B8: the cost gem renders the model's cost", () => {
   });
 
   it("B8 an embiggen card's gem shows its base price and a .cf-cost-alt with the embiggen price", () => {
-    // Unbiased Immigration, "1 embiggen 4".
+    // Unbiased Immigration, "3 embiggen 5".
     const gem = one(catalogFace("core-059"), ".cost-gem");
-    expect(gemText(gem)).toBe("1");
-    expect(gem.getAttribute("data-cost")).toBe("1");
-    expect(one(gem, ".cf-cost-alt").textContent).toContain("4");
+    expect(gemText(gem)).toBe("3");
+    expect(gem.getAttribute("data-cost")).toBe("3");
+    expect(one(gem, ".cf-cost-alt").textContent).toContain("5");
   });
 
   it("B8 R1175000 the second cost badge is named for the Embiggened version, for a screen reader and on hover", () => {
-    for (const [id, cost] of [["core-046", "3"], ["core-059", "4"], ["core-056", "3"], ["meditative-021", "1"], ["meditative-081", "1"]] as const) {
+    for (const [id, cost] of [["core-046", "3"], ["core-059", "5"], ["core-056", "3"], ["meditative-021", "1"], ["meditative-081", "1"]] as const) {
       const alt = one(one(catalogFace(id), ".cost-gem"), ".cf-cost-alt");
       expect(alt.textContent, id).toBe(cost);
       expect(alt.getAttribute("role"), id).toBe("img");
@@ -366,7 +366,7 @@ describe("B8: the cost gem renders the model's cost", () => {
   });
 
   it("B8 R5109001 under a discount the second badge is the view's embiggenCost, the Embiggened version's realized price", () => {
-    // Unbiased Immigration, "2 embiggen 4", under a discount of 3: the engine prices it (0), and its
+    // Unbiased Immigration, "3 embiggen 5", under a discount of 3: the engine prices it (0), and its
     // Embiggened version (0) plus the premium of 2, which the view gives as embiggenCost.
     const gem = one(catalogFace("core-059", false, "full", { liveCost: 0, liveEmbiggenCost: 2 }), ".cost-gem");
     expect(gemText(gem)).toBe("0");
@@ -376,19 +376,19 @@ describe("B8: the cost gem renders the model's cost", () => {
     expect(alt.getAttribute("aria-label")).toBe("Embiggened (2)");
     expect(alt.getAttribute("title")).toBe("Embiggened (2)");
     cleanup();
-    const raised = one(catalogFace("core-059", false, "full", { liveCost: 3, liveEmbiggenCost: 5 }), ".cost-gem");
-    expect(gemText(raised)).toBe("3");
-    expect(one(raised, ".cf-cost-alt").textContent).toBe("5");
+    const raised = one(catalogFace("core-059", false, "full", { liveCost: 4, liveEmbiggenCost: 6 }), ".cost-gem");
+    expect(gemText(raised)).toBe("4");
+    expect(one(raised, ".cf-cost-alt").textContent).toBe("6");
   });
 
-  it("B8 an embiggen card's gem prints the view's live cost: a discounted 1, or the 4 it was paid on the field", () => {
+  it("B8 an embiggen card's gem prints the view's live cost: a discounted 1, or the 5 it was paid on the field", () => {
     const discounted = one(catalogFace("core-084", false, "full", { liveCost: 1 }), ".cost-gem");
     expect(gemText(discounted)).toBe("1");
     expect(discounted.getAttribute("data-tone")).toBe("down");
     expect(discounted.querySelector(".cf-cost-alt")).toBeNull();
     cleanup();
-    const paid = one(catalogFace("core-059", false, "compact", { liveCost: 4 }), ".cost-gem");
-    expect(gemText(paid)).toBe("4");
+    const paid = one(catalogFace("core-059", false, "compact", { liveCost: 5 }), ".cost-gem");
+    expect(gemText(paid)).toBe("5");
     expect(paid.getAttribute("data-tone")).toBe("base");
     expect(paid.querySelector(".cf-cost-alt")).toBeNull();
   });
@@ -402,6 +402,21 @@ describe("B8: the cost gem renders the model's cost", () => {
 });
 
 /* B10 (RulesText in DOM) */
+
+describe("R9260002: a Battlegrounds card's tier", () => {
+  it("R9260002 prints a tier in the cost gem's place, named for a reader, and every other face its cost", () => {
+    const face = faceModel({ defId: "core-001", radiant: false });
+    const gemOf = (shown: typeof face): Element | null => render(<CardFace face={shown} />).container.querySelector(".cost-gem");
+    const tiered = gemOf({ ...face, tier: 4 });
+    expect(tiered?.textContent).toBe("4");
+    expect(tiered?.getAttribute("data-tier")).toBe("4");
+    expect(tiered?.hasAttribute("data-cost")).toBe(false);
+    expect(tiered?.querySelector('[role="img"]')?.getAttribute("aria-label")).toBe("Tier 4");
+    const plain = gemOf(face);
+    expect(plain?.getAttribute("data-cost")).toBe(String(face.cost.value));
+    expect(plain?.hasAttribute("data-tier")).toBe(false);
+  });
+});
 
 describe("B10: RulesText marks terms in bold", () => {
   it("B10 each term renders as strong.cf-term[data-term], and the text reads back unchanged", () => {
@@ -619,7 +634,7 @@ describe("B14: the radiant face", () => {
   });
 
   it("R5109001 an embiggen card's text labels its Embiggened version with its premium, never its price, on both faces", () => {
-    for (const [id, label] of [["core-059", "Embiggened (+3): "], ["core-056", "Embiggened (+1): "], ["meditative-081", "Embiggened (+1): "]] as const) {
+    for (const [id, label] of [["core-059", "Embiggened (+2): "], ["core-056", "Embiggened (+1): "], ["meditative-081", "Embiggened (+1): "]] as const) {
       for (const radiant of [false, true]) {
         const text = one(catalogFace(id, radiant), ".card-text").textContent ?? "";
         expect(text.split("\n").some((line) => line.startsWith(label)), `${id} ${String(radiant)}: ${text}`).toBe(true);
@@ -1223,15 +1238,15 @@ describe("R1177001: every token's type line says Token", () => {
     expect(one(cf, ".card-type").textContent).toBe(faceModel({ defId: GLITCH_DEF_ID, def: def(GLITCH_DEF_ID), radiant: false }).typeLine);
   });
 
-  it("R1177001 R1177000 a token fused with a real card is labeled as the real card it is; tokens fused together as a token", () => {
-    const real = fusedDef([def("core-t-rush"), def("core-011")]);
+  it("R1177001 R1177000 a real card with a token fused into it is labeled as the real card it is; cards fused together as a token", () => {
+    const real = fusedInto([def("core-t-rush"), def("core-011")]);
     expect(real.token).toBe(false);
     expect(real.tags).not.toContain("Token");
     const realFace = renderFace({ defId: real.id, def: real, radiant: false });
     expect(one(realFace, ".card-type").textContent).toBe("Unit");
     cleanup();
 
-    const pair = fusedDef([def("core-t-rush"), def("core-t-sheep")], 2);
+    const pair = fusedDef([def("core-020"), def("core-011")], 2);
     expect(pair.token).toBe(true);
     expect(pair.tags).toContain("Token");
     const pairFace = renderFace({ defId: pair.id, def: pair, radiant: false });

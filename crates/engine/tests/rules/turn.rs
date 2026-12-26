@@ -67,18 +67,18 @@ mod turn_loop_and_mana_m1_t6 {
     use super::*;
 
     #[test]
-    fn refreshes_1_mana_on_turn_1_4_by_the_fourth_turn_and_stays_at_4() {
+    fn refreshes_1_mana_on_turn_1_5_by_the_fifth_turn_and_stays_at_5() {
         let mut state = playing("turn", None);
         assert_eq!(state.players.p1.mana.current, 1);
         assert_eq!(state.players.p1.mana.max, 1);
 
-        state = end_turns(&state, 6); // p1's fourth turn
+        state = end_turns(&state, 8); // p1's fifth turn
         assert_eq!(state.active, P1);
-        assert_eq!(state.players.p1.turns_started, 4);
+        assert_eq!(state.players.p1.turns_started, 5);
         assert_eq!(state.players.p1.mana.max, MAX_MANA);
 
-        state = end_turns(&state, 12); // p1's tenth turn
-        assert_eq!(state.players.p1.turns_started, 10);
+        state = end_turns(&state, 12); // p1's eleventh turn
+        assert_eq!(state.players.p1.turns_started, 11);
         assert_eq!(state.players.p1.mana.max, MAX_MANA);
     }
 
@@ -98,7 +98,7 @@ mod turn_loop_and_mana_m1_t6 {
         state.players.p2.mana.next_turn_mod = -1;
         state = end_turns(&state, 2); // back to p2, now their second turn
         assert_eq!(state.players.p2.turns_started, 2);
-        // §2.3: the refresh is 1 lower; max mana is still min(turns, 4).
+        // §2.3: the refresh is 1 lower.
         assert_eq!(state.players.p2.mana.current, 1);
         assert_eq!(state.players.p2.mana.max, 2);
 

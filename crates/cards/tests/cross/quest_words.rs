@@ -9,6 +9,8 @@ use jackioh_engine::{CardDef, Script};
 /// What is wrong with `words` on `def`: a declared number typed in, or a `{key}` it does not declare.
 fn problems(def: &CardDef, words: &str) -> Vec<String> {
     let params = def.params.clone().unwrap_or_default();
+    // What the card's Cry Overloads is no quest's number.
+    let overloads = |key: &str| def.base.text.contains(&format!("Overload ({{{key}}})"));
     let mut out: Vec<String> = param_placeholders(words)
         .into_iter()
         .filter(|found| params.iter().all(|param| param.key != found.key))
@@ -16,7 +18,7 @@ fn problems(def: &CardDef, words: &str) -> Vec<String> {
         .collect();
     let typed: Vec<i32> =
         words.split(|c: char| !c.is_ascii_digit()).filter_map(|digits| digits.parse().ok()).collect();
-    for param in &params {
+    for param in params.iter().filter(|param| !overloads(&param.key)) {
         if typed.contains(&param.base) || typed.contains(&param.radiant) {
             out.push(format!("{}: \"{words}\" types in its {}", def.id, param.key));
         }

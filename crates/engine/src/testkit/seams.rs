@@ -349,13 +349,14 @@ impl DestroyMark {
 
 /// The attacks a turn (`combat::attacks_per_turn`) `declarer` held as `combat::declare_attack` judged its
 /// declaration legal, where the declaration's events begin at event `at`, for I2 (R5646000), and its Deft
-/// then, for I12 (R49, #7377).
+/// (I12, R49, #7377) and Frenzy (R9131026) then.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct AttackAllowance {
     pub declarer_id: String,
     pub at: usize,
     pub allowed: i32,
     pub deft: bool,
+    pub frenzy: bool,
 }
 
 impl AttackAllowance {
@@ -365,11 +366,16 @@ impl AttackAllowance {
             at,
             allowed,
             deft: false,
+            frenzy: false,
         }
     }
 
     pub fn with_deft(self, deft: bool) -> AttackAllowance {
         AttackAllowance { deft, ..self }
+    }
+
+    pub fn with_frenzy(self, frenzy: bool) -> AttackAllowance {
+        AttackAllowance { frenzy, ..self }
     }
 
     fn offset(&self, by: usize) -> AttackAllowance {
@@ -546,20 +552,27 @@ impl RunLog {
     /// R5646000: the allowance `declarer`'s declaration at event `at` was judged with: its latest recorded at
     /// or before `at`.
     pub fn allowance_for(&self, declarer: &str, at: usize) -> Option<i32> {
+        self.declaration_of(declarer, at)
+            .map(|declaration| declaration.allowed)
+    }
+
+    fn declaration_of(&self, declarer: &str, at: usize) -> Option<&AttackAllowance> {
         self.allowances
             .iter()
             .filter(|allowance| allowance.declarer_id == declarer && allowance.at <= at)
             .max_by_key(|allowance| allowance.at)
-            .map(|allowance| allowance.allowed)
     }
 
     /// R49: `declarer`'s Deft as its declaration at event `at` was judged, as `allowance_for` reads.
     pub fn deft_for(&self, declarer: &str, at: usize) -> Option<bool> {
-        self.allowances
-            .iter()
-            .filter(|allowance| allowance.declarer_id == declarer && allowance.at <= at)
-            .max_by_key(|allowance| allowance.at)
-            .map(|allowance| allowance.deft)
+        self.declaration_of(declarer, at)
+            .map(|declaration| declaration.deft)
+    }
+
+    /// R9131026: and its Frenzy.
+    pub fn frenzy_for(&self, declarer: &str, at: usize) -> Option<bool> {
+        self.declaration_of(declarer, at)
+            .map(|declaration| declaration.frenzy)
     }
 }
 
@@ -860,7 +873,7 @@ pub fn forget_destroy_mark(sink: &EngineSink<'_>, instance_id: &str) {
 }
 
 /// R5646000: `declarer`'s `combat::attacks_per_turn` as `combat::declare_attack` judges its declaration
-/// legal, where the declaration's events begin on `sink`'s step, for I2, and its Deft then, for I12.
+/// legal, where the declaration's events begin on `sink`'s step, for I2, and its Deft and Frenzy then.
 pub fn record_attack_allowance(sink: &EngineSink<'_>, declarer: &CardInstance) {
     if !recording() {
         return;
@@ -873,7 +886,8 @@ pub fn record_attack_allowance(sink: &EngineSink<'_>, declarer: &CardInstance) {
                 at,
                 crate::combat::attacks_per_turn(sink.state, declarer),
             )
-            .with_deft(crate::layers::unit_has(sink.state, declarer, KeywordKind::Deft)),
+            .with_deft(crate::layers::unit_has(sink.state, declarer, KeywordKind::Deft))
+            .with_frenzy(crate::layers::unit_has(sink.state, declarer, KeywordKind::Frenzy)),
         );
     });
 }

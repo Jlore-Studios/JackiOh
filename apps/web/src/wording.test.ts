@@ -320,9 +320,11 @@ describe("R724001 players read a patch's note in today's words", () => {
   it("R724001 R1369000 no player note in patches.json or a pending fragment, and no line of technical.json, says library, sacrifice, an old cost form, Degrade or Upgrade", () => {
     const texts = playerNoteTexts();
     expect(texts.length).toBeGreaterThan(100);
-    // Every word of a note is a player's, so the guards apply in any form, capitals or not.
+    // Every word of a note is a player's, so the guards apply in any form, capitals or not; a card's own name is not a word.
+    const named = Object.values(CATALOG).map((def) => def.name).filter((name) => OLD_WORDS.test(name));
+    const unnamed = (text: string): string => named.reduce((rest, name) => rest.replaceAll(name, ""), text);
     const found = texts
-      .filter(({ text }) => OLD_WORDS.test(text) || oldCostWords(text) || OLD_TUNING_WORDS.test(text))
+      .filter(({ text }) => OLD_WORDS.test(unnamed(text)) || oldCostWords(text) || OLD_TUNING_WORDS.test(text))
       .map(({ at, text }) => `${at}: ${JSON.stringify(text)}`);
     expect(found).toEqual([]);
   });

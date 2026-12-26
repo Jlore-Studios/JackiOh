@@ -1,7 +1,7 @@
 //! SPEC §8.12 S+ #44 Blast Compound (§3.2, §6.1, §6.3; R81, R1420, R3535000, R3547000, R3547001, R7760020,
-//! R7867001, R767000).
+//! R7867001, R767000, R9386000).
 //! A declared target, any Unit (R81, R3547000), then `buff` of attack alone, `grant_keyword` Cleave and
-//! `lock` on the target's zone (§6.3 Lock; R3547001), as Meteor does. The Lock refuses summons into
+//! `lock` on the target's zones (§6.3 Lock; R3547001, R9386000), as Meteor does. The Lock refuses summons into
 //! the zone; its occupant keeps its Cleave. Disenchant is catalog data (R7760020); Disenchanted, the buff
 //! and Cleave go to a random Unit in the deck, which has no zone to Lock (R7867001).
 
@@ -139,6 +139,17 @@ mod tests {
             assert!(locked(&s, P1, Row::Backrow, 2));
             assert_eq!(locked_zones(&s), 0, "no unit zone is locked");
             assert_eq!(keyword_count(&s, &target, KeywordKind::Cleave), 1);
+        }
+
+        #[test]
+        fn r9386000_a_giga_locks_both_its_unit_zones() {
+            let mut s = board(false, json!([]), json!([{ "def": VANILLA, "lane": 2 }]));
+            let target = s.unit_at(P2, 2);
+            crate::stamp_giga(&mut s, &target.id);
+            s.play(BLAST, pick::targets(pick::instance(&target)));
+            s.expect_stats(&target, json!({ "attack": 6, "health": 4 }));
+            assert_eq!(crate::lock_events(&s), ["p2 units 2", "p2 units 3"]);
+            assert_eq!(crate::locked_zones(&s), ["p2 units 2", "p2 units 3"], "no backrow zone");
         }
 
         #[test]

@@ -334,7 +334,7 @@ mod tests {
             assert_eq!(def.type_, CardType::Unit);
             assert!(!def.token);
             let mana = &s.state().players.p1.mana;
-            assert_eq!(mana.current, 10 - 4 + jackioh_engine::catalog::query_cost(&def));
+            assert_eq!(mana.current, 10 - 5 + jackioh_engine::catalog::query_cost(&def));
             assert!(mana.current <= mana.max);
         }
 
@@ -351,7 +351,7 @@ mod tests {
             s.state_mut().rng_cursor = cursor_in(SEED, "acclaimed");
             s.play(ID, json!({}));
             assert_eq!(events_of(&s, "burned").len(), 1);
-            assert_eq!(s.state().players.p1.mana.current, 10 - 4);
+            assert_eq!(s.state().players.p1.mana.current, 10 - 5);
         }
 
         #[test]
@@ -374,7 +374,7 @@ mod tests {
             // Its Refresh reads the card that reached the hand: Glitch's printed (0).
             let printed = jackioh_engine::catalog::query_cost(&crate::card_def(GLITCH_DEF_ID));
             assert_eq!(printed, 0);
-            assert_eq!(s.state().players.p1.mana.current, 10 - 4 + printed);
+            assert_eq!(s.state().players.p1.mana.current, 10 - 5 + printed);
         }
 
         #[test]
@@ -532,7 +532,7 @@ mod tests {
             let cursor = cursor_in(SEED, "deathWatch");
             let mut s = scenario(json!({
                 "seed": SEED,
-                "p1": { "hand": [ID, ID, ID, ID, VANILLA], "library": filler(6), "mana": 16 },
+                "p1": { "hand": [ID, ID, ID, ID, VANILLA], "library": filler(6), "mana": 20 },
                 "p2": { "hand": [VANILLA], "library": filler(6) }
             }));
             for held in 1..=CHAOS_STINKY_DEATH_WATCH_CAP + 1 {

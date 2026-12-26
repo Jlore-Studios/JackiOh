@@ -27,7 +27,7 @@ const PLAIN_UNITS: readonly string[] = [
   catalogId(56),
   catalogId(91),
 ];
-const PLAIN_UNIT_COST = 2;
+const PLAIN_UNIT_COST = 3;
 
 /** SPEC §8 costs require waiting within §2.3's mana cap. */
 const COSTS: Record<string, number> = {

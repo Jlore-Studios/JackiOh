@@ -61,7 +61,7 @@ mod tests {
         fn shape_and_hand_size_max_is_hand_cap_max() {
             crate::register_all();
             let def = crate::card_def(ID);
-            assert_eq!(def.cost, CardCost::Fixed(3));
+            assert_eq!(def.cost, CardCost::Fixed(4));
             assert_eq!(
                 [def.base.attack, def.base.health, def.radiant.attack, def.radiant.health],
                 [Some(4), Some(4), Some(8), Some(8)]

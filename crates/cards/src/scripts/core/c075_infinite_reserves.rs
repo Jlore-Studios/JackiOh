@@ -3,6 +3,7 @@
 //! the §5 "T-rush" token (never a summon), skipping R3's fatigue. The engine owns R4 and R11. §3.2: the
 //! Field Spell is public and permanent. The Cry is an ordinary draw (R1), not special-cased against its
 //! own flag: on an empty library it draws Rush Tokens (§10.5 puts the card on the field first).
+//! Its tests also cite R386.
 
 use jackioh_engine::effects::draw;
 use jackioh_engine::prelude::*;
@@ -137,7 +138,7 @@ mod tests {
             assert_eq!(s.hand(P1).len(), 2);
             assert_eq!(s.pile(P1, "library").len(), 1);
             s.expect_events(json!(["cardPlayed", "summoned", "drawn", "addedToHand"]));
-            s.expect_mana(P1, 4);
+            s.expect_mana(P1, 5);
             assert_eq!(s.backrow(P1, 1).map(|card| card.def_id), Some("core-075".to_string()));
         }
     }
@@ -162,7 +163,7 @@ mod tests {
             assert_eq!(s.hand(P1).len(), 4);
             assert_eq!(s.pile(P1, "library").len(), 1);
             s.expect_events(json!(["cardPlayed", "summoned", "drawn", "drawn", "drawn"]))
-                .expect_mana(P1, 4);
+                .expect_mana(P1, 5);
             assert_eq!(s.backrow(P1, 1).map(|card| card.radiant), Some(true));
         }
 

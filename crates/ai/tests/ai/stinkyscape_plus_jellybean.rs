@@ -93,7 +93,8 @@ fn the_ai_plays_the_unit_instead_when_the_mana_is_needed_elsewhere() {
         let unit = id_of(&state, UNIT);
         for line in lines(&state) {
             assert!(plays(&line, &unit), "radiant {radiant}: {line:?}");
-            assert!(!plays(&line, &bean), "radiant {radiant}: {line:?}");
+            // The Radiant Essence takes (1) off the Unit beside it, which pays for the Jelly Bean.
+            assert_eq!(plays(&line, &bean), radiant, "radiant {radiant}: {line:?}");
         }
     }
 }

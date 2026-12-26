@@ -176,14 +176,14 @@ mod tests {
             }
 
             #[test]
-            fn adds_three_cards_to_the_hand_each_at_its_printed_cost_with_temporary_2_the_owner_sees() {
+            fn adds_two_cards_to_the_hand_each_at_its_printed_cost_with_temporary_2_the_owner_sees() {
                 let mut s = shop("drop-1", false, &[FILLER]);
                 s.play(DROP, json!({}));
                 let ids = added(&s);
-                assert_eq!(ids.len(), 3);
+                assert_eq!(ids.len(), 2);
                 let views: Vec<CardView> =
                     own_hand(&s).into_iter().filter(|card| ids.contains(&card.instance_id)).collect();
-                assert_eq!(views.len(), 3);
+                assert_eq!(views.len(), 2);
                 for id in &ids {
                     let card = s.card(id);
                     assert_eq!(card.zone.z(), ZoneName::Hand);
@@ -192,7 +192,7 @@ mod tests {
                     assert_ne!(card.def_id, DROP);
                     assert_eq!(card.brittle, None);
                 }
-                assert_eq!(temporaries_of(&s, &ids), vec![Some(2), Some(2), Some(2)]);
+                assert_eq!(temporaries_of(&s, &ids), vec![Some(2), Some(2)]);
             }
 
             #[test]
@@ -202,7 +202,7 @@ mod tests {
                     let mut s = shop(&format!("drop-seeds-{seed}"), false, &[FILLER]);
                     s.play(DROP, json!({}));
                     let made: Vec<String> = added(&s).iter().map(|id| s.card(id).def_id.clone()).collect();
-                    // R3563000: the pool is far larger than three, so the three cards are three different ones.
+                    // R3563000: the pool is far larger than two, so the two cards are two different ones.
                     assert_eq!(made.iter().collect::<IndexSet<_>>().len(), made.len(), "seed {seed}: {made:?}");
                     for def_id in made {
                         assert_ne!(def_id, DROP);
@@ -217,9 +217,9 @@ mod tests {
             #[test]
             fn r382_a_grape_the_pool_picks_is_re_rolled_on_grape_odds_not_generated_as_picked() {
                 // Each seed below picks a Grape mid-pool (read off the probe rng): the card Dropshipping
-                // generates for it is the re-roll, so the generated triple equals `pickGeneratedUnique` three
-                // times over — and differs from the picked triple, which a plain unique pick would generate as
-                // is. R3563000: the three picks of one run share a tally, one for the probe's picks as picked
+                // generates for it is the re-roll, so the generated pair equals `pickGeneratedUnique` twice
+                // over — and differs from the picked pair, which a plain unique pick would generate as
+                // is. R3563000: the two picks of one run share a tally, one for the probe's picks as picked
                 // and one for the generated cards, each counting the pool's pick and not the Grape it rolls to.
                 // Which seeds do is a roll of the pool, which a card joining it moves, so each is searched for.
                 crate::register_all();
@@ -234,7 +234,7 @@ mod tests {
                     let mut tally = DrawTally::new();
                     let mut expected: Vec<Option<String>> = Vec::new();
                     let mut firsts: Vec<Option<String>> = Vec::new();
-                    for _ in 0..3 {
+                    for _ in 0..2 {
                         let first = pick_unique(&mut probe, &pool, &mut probed).map(|card| card.id.clone());
                         if let Some(id) = &first
                             && grapes.contains(id.as_str())
@@ -268,7 +268,7 @@ mod tests {
             }
 
             #[test]
-            fn s9_3_the_three_random_cards_replay_from_a_json_copy_to_the_same_hash() {
+            fn s9_3_the_two_random_cards_replay_from_a_json_copy_to_the_same_hash() {
                 let s = shop("drop-replay", false, &[FILLER]);
                 let action: Action = json_as(json!({
                     "type": "play",
@@ -283,7 +283,7 @@ mod tests {
             }
 
             #[test]
-            fn r97_the_opponent_sees_three_cards_added_and_nothing_of_which() {
+            fn r97_the_opponent_sees_two_cards_added_and_nothing_of_which() {
                 let mut s = shop("drop-hidden", false, &[FILLER]);
                 s.play(DROP, json!({}));
                 let ids = added(&s);
@@ -293,7 +293,7 @@ mod tests {
                     .into_iter()
                     .filter(|event| event.event_type() == GameEventType::AddedToHand)
                     .collect();
-                assert_eq!(theirs.len(), 3);
+                assert_eq!(theirs.len(), 2);
                 for event in &theirs {
                     assert!(matches_object(
                         &js(event),
@@ -312,12 +312,12 @@ mod tests {
                 s.play(DROP, json!({}));
                 let ids = added(&s);
                 s.end_turn();
-                assert_eq!(temporaries_of(&s, &ids), vec![Some(1), Some(1), Some(1)]);
+                assert_eq!(temporaries_of(&s, &ids), vec![Some(1), Some(1)]);
                 for id in &ids {
                     s.expect_in_zone(id, "hand");
                 }
                 s.end_turn();
-                assert_eq!(temporaries_of(&s, &ids), vec![Some(1), Some(1), Some(1)]);
+                assert_eq!(temporaries_of(&s, &ids), vec![Some(1), Some(1)]);
                 s.end_turn();
                 for id in &ids {
                     assert!(!s.hand(P1).iter().any(|card| card.id == *id), "{id} is still in hand");
@@ -327,7 +327,7 @@ mod tests {
                     .iter()
                     .filter(|event| matches!(event, GameEvent::Discarded { instance_id, .. } if ids.contains(instance_id)))
                     .count();
-                assert_eq!(discarded, 3);
+                assert_eq!(discarded, 2);
             }
 
             #[test]
@@ -375,7 +375,7 @@ mod tests {
                         _ => None,
                     })
                     .collect();
-                assert_eq!(burned.len(), 2);
+                assert_eq!(burned.len(), 1);
                 for (id, def_id) in &burned {
                     match find_instance(s.state(), id) {
                         Some(card) => {
@@ -383,7 +383,7 @@ mod tests {
                             assert!(!card.granted_keywords.iter().any(|keyword| keyword.kind() == KeywordKind::Temporary));
                         }
                         // A burned unit token ceases to exist (R11): it is in no pile, so nothing holds a
-                        // count; this seed burns one (C+ #19.5).
+                        // count.
                         None => {
                             let def = def_of(Some(s.state()), def_id);
                             assert!(def.token && def.type_ == CardType::Unit, "{def_id}");
@@ -400,8 +400,8 @@ mod tests {
                 step_param(s.card_mut(DROP), "temporary", 1);
                 s.play(DROP, json!({}));
                 let ids = added(&s);
-                assert_eq!(ids.len(), 4);
-                assert_eq!(temporaries_of(&s, &ids), vec![Some(3), Some(3), Some(3), Some(3)]);
+                assert_eq!(ids.len(), 3);
+                assert_eq!(temporaries_of(&s, &ids), vec![Some(3), Some(3), Some(3)]);
             }
         }
 
@@ -409,15 +409,15 @@ mod tests {
             use super::*;
 
             #[test]
-            fn the_three_cost_1_costoverride_1_still_temporary_2() {
+            fn the_two_cost_1_costoverride_1_still_temporary_2() {
                 let mut s = shop("drop-radiant", true, &[FILLER]);
                 s.play(DROP, json!({}));
                 let ids = added(&s);
-                assert_eq!(ids.len(), 3);
+                assert_eq!(ids.len(), 2);
                 for id in &ids {
                     assert_eq!(s.card(id).cost_override, Some(1));
                 }
-                assert_eq!(temporaries_of(&s, &ids), vec![Some(2), Some(2), Some(2)]);
+                assert_eq!(temporaries_of(&s, &ids), vec![Some(2), Some(2)]);
             }
         }
 
@@ -441,15 +441,15 @@ mod tests {
                         let mut s = shop("drop-kept", false, &[FILLER]);
                         s.play(DROP, json!({}));
                         let ids = added(&s);
-                        assert_eq!(brittles_of(&s, &ids), vec![Some(2), Some(2), Some(2)]);
-                        assert_eq!(temporaries_of(&s, &ids), vec![None, None, None]);
+                        assert_eq!(brittles_of(&s, &ids), vec![Some(2), Some(2)]);
+                        assert_eq!(temporaries_of(&s, &ids), vec![None, None]);
                     },
                 );
             }
         }
 
         #[test]
-        fn r386_an_upgrade_makes_the_three_cost_0_and_a_degrade_2() {
+        fn r386_an_upgrade_makes_the_two_cost_0_and_a_degrade_2() {
             for (upgrade, cost) in [(true, 0), (false, 2)] {
                 let mut s = shop("drop-radiant", true, &[FILLER]);
                 let moved = if upgrade {

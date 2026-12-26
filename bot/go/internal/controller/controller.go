@@ -15,15 +15,17 @@
 //   - starts bot-night with `plan_ref` and the plan's runner, CLI, secret name and shared flag,
 //     which the model job checks against `providers.json` before any step is handed a secret
 //     (`__main__.cmd_plan_fetch`);
-//   - finds the run by its title (`bot-night <ref> on <runner>`) and puts its id on the claim.
+//   - finds the run by its title (`bot-night <ref> on <runner>`) and puts its id on the claim and
+//     in `plan.LoopRuns`, which keeps it until it is delivered.
 //
 // It plans again until nothing more can start, and prunes plan files older than `KEEP_PLANS`.
 // bot-night's own gate and plan still run for a run started any other way, and plan only while no
 // loop is going (`plan.loop_alive`): rule 13 keeps the schedule.
 //
 // The loop also delivers the runs it started (#1537), so they have no `deliver` job either. Each
-// tick, before it plans, `deliver` takes every such run that has ended (`plan.awaiting_delivery`):
-// it reads the run's plan from the state branch, downloads the model job's `work` upload, clones
+// tick, before it plans, `deliver` takes every such run that has ended (`plan.awaiting_delivery`),
+// however many newer runs there are: `plan.LoopRuns` names the ones GitHub's newest leave out. It
+// reads the run's plan from the state branch, downloads the model job's `work` upload, clones
 // the default branch afresh (the deliverer checks that the bundle descends from the commit the work
 // started at), and runs the same `Deliverer` deliver ran. Each try is recorded in the state file
 // first (`plan.DELIVERIES`), so one that fails is tried again on the next tick, at most
@@ -210,10 +212,23 @@ func setRun(ctx *hctx.Context, planned *pyjson.Object, pending string, runID str
 		if e, ok := entry.(*pyjson.Object); ok && e != nil && e.Get("run_id") == pending {
 			e.Set("run_id", runID)
 		}
+		if runID != "" {
+			keepRun(ctx, state, runID)
+		}
 		return nil
 	}
 
 	ctx.Store.Update(change, "run of "+What(planned))
+}
+
+// keepRun has the loop look for run `runID` until it is delivered (`plan.LoopRuns`), inside a state update.
+func keepRun(ctx *hctx.Context, state *pyjson.Object, runID string) {
+	open, ok := state.Get(plan.LoopRuns).(*pyjson.Object)
+	if !ok {
+		open = pyjson.New()
+		state.Set(plan.LoopRuns, open)
+	}
+	open.Set(runID, iso(ctx.Now()))
 }
 
 const surveyKey = "survey "
@@ -269,6 +284,7 @@ func Resolve(ctx *hctx.Context) []string {
 			if e, ok := entry.(*pyjson.Object); ok && e.Get("run_id") == plan.Pending+ref {
 				e.Set("run_id", found.Get(ref))
 			}
+			keepRun(ctx, state, found.Str(ref))
 		}
 		return nil
 	}

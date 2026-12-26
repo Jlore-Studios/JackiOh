@@ -143,20 +143,20 @@ mod tests {
         use super::*;
 
         #[test]
-        fn costs_6_so_a_mana_refresh_alone_can_never_cast_it_max_mana_is_4() {
+        fn costs_7_so_a_mana_refresh_alone_can_never_cast_it_max_mana_is_5() {
             crate::register_all();
-            assert_eq!(MAX_MANA, 4);
-            let mut s = giga(4, false);
+            assert_eq!(MAX_MANA, 5);
+            let mut s = giga(MAX_MANA, false);
 
-            s.expect_refused_with(|s| s.play("core-029", json!({})), "6");
+            s.expect_refused_with(|s| s.play("core-029", json!({})), "costs 7");
             assert!(!s.state().players.p1.hand.iter().any(|card| card.radiant));
             assert_eq!(s.state().players.p1.turn_log.cards_played, 0);
         }
 
         #[test]
-        fn is_castable_at_6_once_mana_gains_take_current_above_max_s2_3() {
+        fn is_castable_at_7_once_mana_gains_take_current_above_max_s2_3() {
             crate::register_all();
-            let mut s = giga(6, false);
+            let mut s = giga(7, false);
 
             s.play("core-029", json!({}));
 
@@ -167,7 +167,7 @@ mod tests {
         #[test]
         fn flags_every_card_in_your_hand_and_nothing_in_any_other_zone() {
             crate::register_all();
-            let mut s = giga(6, false);
+            let mut s = giga(7, false);
             let hand_ids = other_hand_ids(s.state());
             let permanent_ids: Vec<String> = permanents_of(s.state()).into_iter().map(|card| card.id).collect();
 
@@ -196,7 +196,7 @@ mod tests {
         #[test]
         fn s10_5_never_flags_itself_the_card_is_in_the_resolving_zone_while_its_script_runs() {
             crate::register_all();
-            let mut s = giga(6, false);
+            let mut s = giga(7, false);
             let self_id = s
                 .state()
                 .players
@@ -228,7 +228,7 @@ mod tests {
         #[test]
         fn r5700012_flags_your_hand_deck_graveyard_exile_and_all_your_permanents() {
             crate::register_all();
-            let mut s = giga(6, true);
+            let mut s = giga(7, true);
             let ids = yours(s.state());
             assert_eq!(ids.len(), 9); // 3 in hand, 1 each in deck, graveyard and exile, 3 permanents
 
@@ -248,7 +248,7 @@ mod tests {
         #[test]
         fn r5700012_r767000_before_5700_it_flagged_your_hand_and_permanents_alone() {
             crate::under_kept("core-029", super::super::script_before_5700(), || {
-                let mut s = giga(6, true);
+                let mut s = giga(7, true);
                 let hand_ids = other_hand_ids(s.state());
                 let permanent_ids: Vec<String> = permanents_of(s.state()).into_iter().map(|card| card.id).collect();
                 s.play("core-029", json!({}));
@@ -266,7 +266,7 @@ mod tests {
         #[test]
         fn r22_a_permanent_swaps_its_base_stats_in_place_keeping_the_damage_it_has_taken() {
             crate::register_all();
-            let mut s = giga(6, true);
+            let mut s = giga(7, true);
             let unit_id = s.unit(P1, 1).map(|card| card.id.clone()).unwrap_or_default();
             s.expect_stats(&unit_id, json!({ "attack": 6, "maxHealth": 8, "health": 6 }));
 
@@ -286,7 +286,7 @@ mod tests {
         #[test]
         fn r13_leaves_a_card_under_a_stack_pile_alone_it_is_not_on_the_field() {
             crate::register_all();
-            let mut s = giga(6, true);
+            let mut s = giga(7, true);
             assert!(s.state().players.p1.units[0].is_some());
             let Some(dormant_id) = s.state().players.p1.units[0]
                 .as_ref()
@@ -344,7 +344,7 @@ mod tests {
                 s.end_turn();
                 assert_eq!(s.card(hand.as_str()).cost_mod, -3, "radiant {radiant}");
                 assert_eq!(s.card(deck.as_str()).cost_mod, 0, "radiant {radiant}");
-                assert_eq!(price_of(&s, &hand), 3, "radiant {radiant}");
+                assert_eq!(price_of(&s, &hand), 4, "radiant {radiant}");
             }
         }
 
@@ -381,7 +381,7 @@ mod tests {
                     s.end_turn();
                     assert_eq!(s.card(hand.as_str()).cost_mod, 0, "radiant {radiant}");
 
-                    let mut s = giga(6, radiant);
+                    let mut s = giga(7, radiant);
                     let hand_ids = other_hand_ids(s.state());
                     let permanents: Vec<String> =
                         permanents_of(s.state()).into_iter().map(|card| card.id).collect();

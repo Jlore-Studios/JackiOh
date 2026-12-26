@@ -119,11 +119,11 @@ mod tests {
     }
 
     #[test]
-    fn both_faces_are_tradable() {
+    fn neither_face_is_tradable() {
         crate::register_all();
         let def = crate::card_def(ID);
         for face in [&def.base, &def.radiant] {
-            assert!(face.keywords.iter().any(|keyword| keyword.kind() == KeywordKind::Tradable));
+            assert!(face.keywords.iter().all(|keyword| keyword.kind() != KeywordKind::Tradable));
         }
     }
 

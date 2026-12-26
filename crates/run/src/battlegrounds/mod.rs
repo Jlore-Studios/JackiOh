@@ -9,9 +9,10 @@
 //! pool, the shop and what a seat does in it, `lobby` the phases, pairing, damage and places, `offers` heroes and
 //! augments, `fights` the bridge to `combat`, `view` what a seat sees and `bot` a plain bot. `combat` is one
 //! round's fight between two boards, played by the engine alone (`jackioh_engine::skirmish`). `saved` is what a host
-//! asks of a state it kept from another build.
+//! asks of a state it kept from another build, and `call` all of it as one call for a client that crosses by JSON.
 
 pub mod bot;
+pub mod call;
 pub mod combat;
 pub mod content;
 mod fights;
@@ -22,6 +23,8 @@ mod saved;
 mod shop;
 mod view;
 
+#[cfg(test)]
+mod call_tests;
 #[cfg(test)]
 mod combat_tests;
 #[cfg(test)]
@@ -43,6 +46,7 @@ use jackioh_engine::wire::Keyword;
 use serde::{Deserialize, Serialize};
 
 pub use bot::{bg_bot_action, bg_bot_step};
+pub use call::{BgAnswer, BgCall, bg_call};
 use combat::{CombatInput, CombatResult, Warband};
 pub use content::{
     BG_TRIBES, BgAugment, BgAugmentCategory, BgAugmentTier, BgBackrow, BgBackrowKind, BgCondition, BgContent,
@@ -50,7 +54,7 @@ pub use content::{
     BgSpell, BgTiers, BgTribe, BgTrigger, BgUnit, BgWho, bg_content,
 };
 pub use lobby::{bg_all_ready, bg_create, bg_fold, bg_step};
-pub use saved::bg_knows;
+pub use saved::{bg_content_version, bg_knows, bg_resumes};
 pub use view::{
     BgCardView, BgConstants, BgFindView, BgOfferView, BgOwnView, BgRivalView, BgShopView, BgView,
     bg_constants, bg_shop_seconds, bg_view,
@@ -539,7 +543,8 @@ pub enum BgStep {
     },
     /// The host's: the phase's time is up, or everyone is ready.
     EndPhase,
-    /// The host's: a bot of that strength plays the seat from now on, or its person does again.
+    /// The host's: a bot of that strength plays the seat from now on, or its person does again. Either is to be
+    /// Ready for itself (R9256001).
     Seat {
         seat: usize,
         #[serde(default, skip_serializing_if = "Option::is_none")]

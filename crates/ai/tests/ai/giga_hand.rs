@@ -14,7 +14,6 @@ use jackioh_engine::testkit::*;
 use super::support::{AI, ai_options, budget_counter, close, is_legal, register_cards};
 
 const LASER_DRILL: &str = "stinkyscapeplus-053";
-const AIRBLAST_DRILL: &str = "stinkyscapeplus-052";
 const PNEUMATIC_DRILL: &str = "stinkyscapeplus-054";
 const VANILLA: &str = "core-008";
 const FILLER: &str = "stand-in (2) Field Spell";
@@ -23,6 +22,8 @@ const DECK: [&str; 3] = ["core-008", "core-011", "core-020"];
 const GIGA_DRAWER: &str = "ai-test-giga-drawer";
 /// A test-only (4) GIGA Field Spell token.
 const GIGA_FIELD_DRAWER: &str = "ai-test-giga-field-drawer";
+/// The same with Tribute 1, which no shipped GIGA Field Spell with a turn hook has since #9280.
+const GIGA_TRIBUTE_DRAWER: &str = "ai-test-giga-tribute-drawer";
 
 fn board(seed: &str, hand: Value, field: Value, backrow: Value) -> GameState {
     register_cards();
@@ -86,9 +87,19 @@ fn install_giga_drawers() {
             GIGA_FIELD_DRAWER,
             "Giga Field Drawer (AI test)",
             "Field Spell",
+            field_spell.clone(),
+        ),
+        (
+            GIGA_TRIBUTE_DRAWER,
+            "Giga Tribute Drawer (AI test)",
+            "Field Spell",
             field_spell,
         ),
     ] {
+        let mut script = script.clone();
+        if id == GIGA_TRIBUTE_DRAWER {
+            script.static_flags = Some(json_as(json!({ "tribute": 1 })));
+        }
         let def: CardDef = json_as(json!({
             "id": id,
             "index": format!("{id}-1"),
@@ -161,48 +172,51 @@ fn r5309000_a_hand_giga_with_no_fit_and_no_tribute_is_not_priced() {
 }
 
 #[test]
-fn r5309000_a_hand_airblast_drill_is_priced_by_clearing_the_unit_its_tribute_pays() {
+fn r5309000_a_hand_giga_field_spell_is_priced_by_clearing_the_unit_its_tribute_pays() {
+    install_giga_drawers();
     for radiant in [false, true] {
         let state = board(
-            "r5309000-airblast",
-            json!([{ "def": AIRBLAST_DRILL, "radiant": radiant }]),
+            "r5309000-tribute",
+            json!([{ "def": GIGA_TRIBUTE_DRAWER, "radiant": radiant }]),
             vanillas(&[3]),
             fillers(&[1, 5]),
         );
         let (prices, used) = priced(&state);
-        let price = price_of(&prices, AIRBLAST_DRILL, radiant);
+        let price = price_of(&prices, GIGA_TRIBUTE_DRAWER, radiant);
         assert!(
             price.is_some_and(|price| price > 0.0),
             "radiant {radiant}: {price:?}"
         );
-        assert_eq!(used, 7, "radiant {radiant}");
+        assert_eq!(used, 5, "radiant {radiant}");
         assert_eq!(active_units_of(&state, AI).len(), 1);
     }
 }
 
 #[test]
 fn r5309000_a_tribute_frees_only_the_seats_own_units() {
+    install_giga_drawers();
     let state = board(
-        "r5309000-airblast",
-        json!([AIRBLAST_DRILL]),
+        "r5309000-tribute",
+        json!([GIGA_TRIBUTE_DRAWER]),
         vanillas(&[1]),
         fillers(&[2, 4]),
     );
     let (prices, used) = priced(&state);
-    assert_eq!(price_of(&prices, AIRBLAST_DRILL, false), None);
+    assert_eq!(price_of(&prices, GIGA_TRIBUTE_DRAWER, false), None);
     assert_eq!(used, 0);
 }
 
 #[test]
 fn r5309000_a_tribute_never_pays_with_more_units_than_it_asks() {
+    install_giga_drawers();
     let state = board(
-        "r5309000-airblast",
-        json!([AIRBLAST_DRILL]),
+        "r5309000-tribute",
+        json!([GIGA_TRIBUTE_DRAWER]),
         vanillas(&[1, 2, 3, 4, 5]),
         json!([]),
     );
     let (prices, used) = priced(&state);
-    assert_eq!(price_of(&prices, AIRBLAST_DRILL, false), None);
+    assert_eq!(price_of(&prices, GIGA_TRIBUTE_DRAWER, false), None);
     assert_eq!(used, 0);
 }
 
@@ -242,13 +256,13 @@ fn r5309000_a_hand_pneumatic_drill_is_priced_as_before() {
 #[test]
 fn r5309000_the_ai_plays_laser_drill_where_the_probe_could_not_set_it() {
     register_cards();
-    // A Unit in lane 1, so the first open backrow zone is no fit; a (4) 3/4 beside the drill, which the AI
+    // A Unit in lane 1, so the first open backrow zone is no fit; a (5) 3/4 beside the drill, which the AI
     // plays instead while the drill reads as a blank card.
     let s = scenario(json!({
         "seed": "r5309000-scene",
         "active": AI,
         "turn": 9,
-        "p1": { "hand": [LASER_DRILL, "stand-in (4) 3/4"], "field": vanillas(&[1]), "mana": 4, "library": DECK },
+        "p1": { "hand": [LASER_DRILL, "stand-in (5) 3/4"], "field": vanillas(&[1]), "mana": MAX_MANA, "library": DECK },
         "p2": { "hand": ["core-011"], "library": DECK },
     }));
     let drill = s.card(LASER_DRILL).id.clone();

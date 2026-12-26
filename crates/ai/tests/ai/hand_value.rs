@@ -25,7 +25,7 @@ fn board(seed: &str, hand: &[&str], library: Value) -> GameState {
     register_cards();
     scenario(json!({
         "seed": seed, "active": AI, "turn": 9,
-        "p1": { "hand": hand, "mana": 4, "library": library },
+        "p1": { "hand": hand, "mana": MAX_MANA, "library": library },
         "p2": {
             "hand": ["core-011", "core-005", "core-008"],
             "field": ["core-011", "stand-in (3) 6/6"],
@@ -287,7 +287,7 @@ mod a_hand_card_past_the_seats_reach_counts_less_r9124000 {
     }
 
     #[test]
-    fn r9124000_permafrost_counts_less_than_a_two_drop_and_each_thaw_raises_it() {
+    fn r9124000_r9280009_permafrost_counts_less_than_a_two_drop_and_each_thaw_raises_it() {
         let two = hand_worth(&holding(&[TWO_SPELL]), &AI_EVAL);
         close(two, 1.6);
         let prices = [
@@ -296,8 +296,8 @@ mod a_hand_card_past_the_seats_reach_counts_less_r9124000 {
             (8, 1.6),
             (7, 1.9),
             (6, 2.2),
-            (5, 2.5),
             // Within reach the whole discount counts, as it did.
+            (5, 5.3),
             (4, 5.8),
         ];
         let mut last = 0.0;
@@ -325,6 +325,7 @@ mod a_hand_card_past_the_seats_reach_counts_less_r9124000 {
             TWO_SPELL,
             "stand-in (3) Spell",
             SEVEN,
+            "stand-in (5) Spell",
         ]);
         assert_eq!(taken(&within), 0.0);
         // A hike past the reach is `price_shift`'s alone.
@@ -345,12 +346,13 @@ mod a_hand_card_past_the_seats_reach_counts_less_r9124000 {
         assert!(taken(&seven) > 0.0);
         seven.players[AI].mana.max = 7;
         assert_eq!(taken(&seven), 0.0, "a maximum of 7");
-        let five = holding(&["stand-in (5) Spell"]);
-        close(taken(&five), AI_EVAL.hand_per_cost);
-        let mut raised = five.clone();
+        // R9280009: one crystal past the reach, and one the reach leaves of its (6).
+        let six = holding(&["stand-in (6) Spell"]);
+        close(taken(&six), 2.0 * AI_EVAL.hand_per_cost);
+        let mut raised = six.clone();
         raised.players[AI].mana_cap_bonus = Some(1);
         assert_eq!(taken(&raised), 0.0, "a raised cap");
-        let mut rider = five;
+        let mut rider = six;
         rider.players[AI].mana.next_turn_mod = 1;
         assert_eq!(taken(&rider), 0.0, "the next refresh pays");
 
@@ -376,9 +378,9 @@ mod a_hand_card_past_the_seats_reach_counts_less_r9124000 {
         let (nine, price) = under_core(NINE_SPELL);
         assert_eq!(price, 8, "the Aura reaches it");
         close(taken(&nine), taken(&holding(&[NINE_SPELL])));
-        let (five, price) = under_core("stand-in (5) Spell");
-        assert_eq!(price, 4, "castable");
-        assert_eq!(taken(&five), 0.0);
+        let (six, price) = under_core("stand-in (6) Spell");
+        assert_eq!(price, MAX_MANA, "castable");
+        assert_eq!(taken(&six), 0.0);
     }
 
     #[test]

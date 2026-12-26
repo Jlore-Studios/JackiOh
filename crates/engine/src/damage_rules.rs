@@ -63,8 +63,8 @@ pub(crate) fn spend_half_hold(sink: &mut EngineSink<'_>, unit_id: &str) {
     }
 }
 
-/// R7772001: another friendly Unit stands in one of its lanes.
-fn ward_holds(state: &GameState, ward: &CardInstance) -> bool {
+/// R7772001, R9131017: another friendly Unit stands in one of its lanes.
+pub fn shares_lane_with_ally(state: &GameState, ward: &CardInstance) -> bool {
     crate::zones::active_units_of(state, ward.controller)
         .into_iter()
         .any(|unit| unit.id != ward.id && crate::giga::lanes_meet(unit, ward))
@@ -75,7 +75,7 @@ pub fn lane_ward_immune(state: &GameState, unit: &CardInstance) -> bool {
     acting_texts_of(state, unit.controller).iter().any(|ward| {
         ward.id != unit.id
             && crate::scripts::flags_of(state, ward).lane_ward == Some(true)
-            && ward_holds(state, ward)
+            && shares_lane_with_ally(state, ward)
     })
 }
 
@@ -135,7 +135,7 @@ pub fn unit_on_right(
 pub fn standing_named(state: &GameState, player: PlayerId, def_id: &str) -> i32 {
     acting_texts_of(state, player)
         .iter()
-        .filter(|card| card.def_id == def_id)
+        .filter(|card| crate::catalog::is_card(&card.def_id, def_id))
         .count() as i32
 }
 

@@ -1,0 +1,99 @@
+// A Battlegrounds card's face (R9260002): its catalog card's art and frame, with its entry's tier, stats, words and
+// tribes. The face model is given a definition made from the entry, so everything it works out (the glossary, what a
+// Radiant face changes, the keywords gained) is worked out from the words the face prints.
+
+import { CATALOG } from "@jackioh/cards";
+import type { BgCardView, BgTribe } from "@jackioh/run";
+import type { CardDef } from "@jackioh/shared";
+
+import { readerName, readerTerms } from "../cards/chinese.ts";
+import { faceModel, type FaceModel } from "../cards/model.ts";
+import { getLocale, t, type Locale } from "../i18n/i18n.ts";
+import { bgConstants, bgEntry, type BgCardEntry } from "./content.ts";
+
+/** What a face reads of a card: a view's, or an entry's alone. */
+export type BgFaceCard = Pick<BgCardView, "id" | "radiant"> & Partial<Pick<BgCardView, "attack" | "health" | "keywords" | "dormant">>;
+
+/** The words of the tribe on a card, in the reader's language. */
+export function tribeWord(tribe: BgTribe): string {
+  return (readerTerms()?.tags as Partial<Record<string, string>> | undefined)?.[tribe] ?? t(tribe);
+}
+
+/** An entry's name in the reader's language: its card's own where they share it, else the dictionary's. */
+export function entryName(entry: { name: string; def?: string }): string {
+  const def = entry.def === undefined ? undefined : CATALOG[entry.def];
+  return def !== undefined && def.name === entry.name ? readerName(def) : t(entry.name);
+}
+
+/** An entry's words: those of its card's face that has the same, in whatever language the reader has them, or its own. */
+function entryText(def: CardDef, text: string, locale: Locale): string {
+  const own = (radiant: boolean, language: Locale): string => faceModel({ defId: def.id, def, radiant }, language).text.full;
+  const face = text === "" ? undefined : [false, true].find((radiant) => own(radiant, "en") === text);
+  return face === undefined ? t(text) : own(face, locale);
+}
+
+/** The entry as a definition of the card game's shape, both of its faces. */
+function defOf({ kind, entry }: BgCardEntry, card: CardDef, locale: Locale): CardDef {
+  const { loc: _loc, params: _params, flavor: _flavor, ...rest } = card;
+  const words = {
+    base: entryText(card, entry.text, locale),
+    radiant: entryText(card, kind === "spell" ? entry.text : entry.radiantText, locale),
+  };
+  if (kind !== "unit") {
+    return {
+      ...rest,
+      id: entry.id,
+      name: entryName(entry),
+      tags: [],
+      base: { ...card.base, text: words.base },
+      radiant: { ...card.radiant, text: words.radiant },
+    };
+  }
+  const factor = bgConstants().radiantFactor;
+  return {
+    ...rest,
+    id: entry.id,
+    name: entryName(entry),
+    tags: [],
+    base: { ...card.base, attack: entry.attack, health: entry.health, keywords: entry.keywords ?? [], text: words.base },
+    radiant: {
+      ...card.radiant,
+      attack: factor * entry.attack,
+      health: factor * entry.health,
+      keywords: entry.radiantKeywords ?? [],
+      text: words.radiant,
+    },
+  };
+}
+
+/** The face of a card, or null for a Trap its own player may not see. */
+export function bgFace(card: BgFaceCard, locale: Locale = getLocale()): FaceModel | null {
+  if (card.id === undefined) return null;
+  const found = bgEntry(card.id);
+  if (found === null) return null;
+  const drawn = CATALOG[found.entry.def];
+  if (drawn === undefined) return null;
+  const def = defOf(found, drawn, locale);
+  const printed = card.radiant ? def.radiant : def.base;
+  const live =
+    found.kind === "unit" && card.attack !== undefined && card.health !== undefined
+      ? {
+          live: {
+            attack: card.attack,
+            health: card.health,
+            maxHealth: card.health,
+            keywords: [...printed.keywords, ...(card.keywords ?? [])],
+          },
+          inPlay: (card.dormant ?? 0) > 0 ? { dormant: { turns: card.dormant ?? 0 } } : {},
+        }
+      : {};
+  const face = faceModel({ defId: def.id, def, radiant: card.radiant, ...live }, locale);
+  const tribes = found.kind === "unit" ? (found.entry.tribes ?? []) : [];
+  // The entry's id kept the card's own words out; from here the card is its catalog card, for its art and flavor.
+  return {
+    ...face,
+    defId: drawn.id,
+    tier: found.entry.tier,
+    tagChips: tribes.map((tribe) => ({ tag: tribe, text: tribeWord(tribe), full: tribeWord(tribe) })),
+  };
+}

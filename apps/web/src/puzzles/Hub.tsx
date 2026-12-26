@@ -8,6 +8,7 @@ import { getDailyPuzzles, getOwnPuzzles, type Puzzler } from "../net/puzzles.ts"
 import { BackLink } from "../routes/nav.tsx";
 import { PICKED_TIERS, type PickedTier } from "./config.ts";
 import { heldLine, OWN_STAND_IN } from "./held.ts";
+import { SignInFirst } from "./SignInFirst.tsx";
 import { puzzlesTestid } from "./testids.ts";
 import { storedTier, TierPicker } from "./TierPicker.tsx";
 import { useRead } from "./useRead.ts";
@@ -80,7 +81,7 @@ export function Hub({ who }: { who: Puzzler }): ReactElement {
         <div className="one-screen__body one-screen__stack">
           <p>{t("You get one turn. Meet the goal, then submit.")}</p>
           {who === "guest" ? (
-            <p>{t("Sign in to keep a puzzle rating.")}</p>
+            <SignInFirst why={t("{signIn} to keep a puzzle rating.")} />
           ) : (
             <p {...heldLine(ownHeld, "puzzles-own")}>
               <span data-testid={ownHeld ? undefined : puzzlesTestid.rating}>{t("Your puzzle rating: {rating}", { rating: formatNumber(numbers.rating) })}</span>

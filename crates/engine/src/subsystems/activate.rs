@@ -646,7 +646,13 @@ fn tribute_units_for(
     card: &CardInstance,
     decl: &ActivationDecl,
 ) -> Vec<CardInstance> {
-    let units: Vec<CardInstance> = active_units_of(state, player).into_iter().cloned().collect();
+    let mut units: Vec<CardInstance> = active_units_of(state, player).into_iter().cloned().collect();
+    // R9280004
+    units.extend(
+        crate::play_choices::tributed_like_units(state, player)
+            .into_iter()
+            .cloned(),
+    );
     // "Tribute this" pays with the card, a self-excluding cost (R683, Classic #21) never lists it, and no
     // cost lists an Untributable card (R1220).
     let cost = decl.cost.unwrap_or_default();

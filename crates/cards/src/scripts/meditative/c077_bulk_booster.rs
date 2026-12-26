@@ -47,7 +47,7 @@ mod tests {
         hand.extend((0..others).map(|_| json!(FILLER)));
         crate::scenario(json!({
             "seed": seed,
-            "p1": { "hand": hand, "library": [FILLER, FILLER], "mana": 3 },
+            "p1": { "hand": hand, "library": [FILLER, FILLER], "mana": 4 },
             "p2": { "hand": [FILLER], "library": [FILLER, FILLER] },
         }))
     }

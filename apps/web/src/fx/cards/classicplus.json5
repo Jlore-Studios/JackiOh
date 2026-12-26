@@ -100,7 +100,7 @@
   "classicplus-062": { cast: { motif: "wipe", palette: "Nerd/chalk" } }, // KY's Papaya
   "classicplus-063": { cast: { motif: "send" }, trigger: { motif: "send" }, aura: { look: "bloom", scope: "zone" } }, // Fruit Tree
   "classicplus-064": "none: vanilla", // Mulch Muncher
-  "classicplus-065": { cast: { motif: "send" } }, // Two Grapes
+  "classicplus-065": { cast: { motif: "send" } }, // Three Grapes
   "classicplus-065-1": { cast: { motif: "drain" } }, // Rotten Grape
   "classicplus-065-2": { cast: { motif: "bolt" } }, // Normal Grape
   "classicplus-065-3": { cast: { motif: "bolt" } }, // Large Grape

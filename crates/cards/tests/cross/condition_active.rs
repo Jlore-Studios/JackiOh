@@ -63,25 +63,27 @@ fn unit_ref(s: &Scenario, player: &'static str, lane: i32) -> String {
     s.unit(player, lane).map(|card| card.id).unwrap_or_default()
 }
 
-mod c10_rapid_replenish_lights_up_at_combo_3_r195_b5 {
+mod c10_rapid_replenish_lights_up_at_combo_4_r195_b5 {
     use super::*;
 
     const LIBRARY: [&str; 8] =
         ["core-020", "core-020", "core-020", "core-011", "core-011", "core-011", "core-016", "core-016"];
 
     #[test]
-    fn r195_b5_after_two_plays_it_carries_no_flag_and_draws_nothing_the_copy_that_then_finds_three_plays_glows_and_draws_3()
+    fn r195_b5_after_three_plays_it_carries_no_flag_and_draws_nothing_the_copy_that_then_finds_four_plays_glows_and_draws_3()
      {
         let mut s = setup(json!({
             // Arbitrary seed: no pool or roll decides this.
             "seed": "r195-010-boundary",
-            "p1": { "hand": ["core-011", "core-011", "core-010", "core-010"], "mana": 10, "library": LIBRARY },
+            "p1": { "hand": ["core-011", "core-011", "core-011", "core-010", "core-010"], "mana": 10, "library": LIBRARY },
             "p2": { "field": ["core-020"] },
         }));
         let copies = copies_in_hand(&s, "core-010");
         let first = nth(&copies, 0);
         let second = nth(&copies, 1);
 
+        assert!(!hand_glows(&s, &first));
+        s.play("core-011", json!({}));
         assert!(!hand_glows(&s, &first));
         s.play("core-011", json!({}));
         assert!(!hand_glows(&s, &first));
@@ -108,7 +110,7 @@ mod c10_rapid_replenish_lights_up_at_combo_3_r195_b5 {
         let mut s = setup(json!({
             "seed": "r195-010-radiant",
             "p1": {
-                "hand": ["core-011", "core-011", "core-011", { "def": "core-010", "radiant": true }],
+                "hand": ["core-011", "core-011", "core-011", "core-011", { "def": "core-010", "radiant": true }],
                 "mana": 10,
                 "library": LIBRARY,
             },
@@ -117,6 +119,7 @@ mod c10_rapid_replenish_lights_up_at_combo_3_r195_b5 {
         let spell = nth(&copies_in_hand(&s, "core-010"), 0);
         assert!(spell.radiant);
 
+        s.play("core-011", json!({}));
         s.play("core-011", json!({}));
         s.play("core-011", json!({}));
         assert!(!hand_glows(&s, &spell));
@@ -131,13 +134,14 @@ mod c10_rapid_replenish_lights_up_at_combo_3_r195_b5 {
     }
 
     #[test]
-    fn r195_b5_on_the_opponents_turn_it_never_glows_its_controllers_three_plays_over_with_their_turn() {
+    fn r195_b5_on_the_opponents_turn_it_never_glows_its_controllers_four_plays_over_with_their_turn() {
         let mut s = setup(json!({
             "seed": "r195-010-their-turn",
-            "p1": { "hand": ["core-011", "core-011", "core-011", "core-010"], "mana": 10, "library": LIBRARY },
+            "p1": { "hand": ["core-011", "core-011", "core-011", "core-011", "core-010"], "mana": 10, "library": LIBRARY },
             "p2": { "hand": ["core-005"], "library": ["core-016", "core-016", "core-016"] },
         }));
         let spell = nth(&copies_in_hand(&s, "core-010"), 0);
+        s.play("core-011", json!({}));
         s.play("core-011", json!({}));
         s.play("core-011", json!({}));
         s.play("core-011", json!({}));
@@ -146,7 +150,7 @@ mod c10_rapid_replenish_lights_up_at_combo_3_r195_b5 {
         s.end_turn();
 
         assert_eq!(s.state().active, PlayerId::P2);
-        // "This turn" starts afresh for both players (§6.2), so p1's three plays no longer count on p2's turn.
+        // "This turn" starts afresh for both players (§6.2), so p1's four plays no longer count on p2's turn.
         // That the hand is not even asked outside its own main phase is R195's rule 3.
         assert_eq!(s.state().players.p1.turn_log.cards_played, 0);
         assert!(!hand_glows(&s, &spell));
@@ -156,9 +160,10 @@ mod c10_rapid_replenish_lights_up_at_combo_3_r195_b5 {
     fn r195_b5_the_opponents_view_never_carries_the_flag_its_hand_is_a_count() {
         let mut s = setup(json!({
             "seed": "r195-010-opponent-view",
-            "p1": { "hand": ["core-011", "core-011", "core-011", "core-010"], "mana": 10, "library": LIBRARY },
+            "p1": { "hand": ["core-011", "core-011", "core-011", "core-011", "core-010"], "mana": 10, "library": LIBRARY },
             "p2": { "field": ["core-020"] },
         }));
+        s.play("core-011", json!({}));
         s.play("core-011", json!({}));
         s.play("core-011", json!({}));
         s.play("core-011", json!({}));
@@ -733,7 +738,7 @@ mod classic_c22_mid_runner_lights_up_in_hand_while_your_mana_reaches_its_thresho
     #[test]
     fn r195_r386_a_degrade_of_the_threshold_to_5_4_mana_neither_glows_nor_bounces() {
         let mut s = setup(
-            json!({ "p1": { "hand": [RUNNER, ANCHOR] }, "p2": { "hand": [ANCHOR], "field": TARGETS } }),
+            json!({ "p1": { "hand": [RUNNER, ANCHOR], "mana": 4 }, "p2": { "hand": [ANCHOR], "field": TARGETS } }),
         );
         let runner_id = nth(&copies_in_hand(&s, RUNNER), 0).id;
         let live = find_instance_mut(s.state_mut(), &runner_id).expect("the Runner in p1's hand");
@@ -802,7 +807,7 @@ mod classic_c36_burn_lights_up_in_hand_when_it_would_draw_if_played_now_r195 {
     fn r195_r65_base_it_reads_the_mana_left_after_paying_its_price_now_a_burn_made_to_cost_1_with_4_mana_does_not_glow_and_draws_nothing()
      {
         let mut s = setup(
-            json!({ "p1": { "hand": [{ "def": BURN, "costMod": 1 }, ANCHOR], "library": LIBRARY }, "p2": { "hand": [ANCHOR] } }),
+            json!({ "p1": { "hand": [{ "def": BURN, "costMod": 1 }, ANCHOR], "mana": 4, "library": LIBRARY }, "p2": { "hand": [ANCHOR] } }),
         );
 
         assert!(!hand_glows(&s, &nth(&copies_in_hand(&s, BURN), 0)));
@@ -813,9 +818,10 @@ mod classic_c36_burn_lights_up_in_hand_when_it_would_draw_if_played_now_r195 {
     #[test]
     fn r195_r65_base_a_surcharge_moves_it_under_c_c77_anti_magic_monkey_a_burn_costs_1_and_4_mana_neither_glows_nor_draws()
      {
-        let mut s = setup(
-            json!({ "p1": { "hand": [BURN, ANCHOR], "library": LIBRARY }, "p2": { "hand": [ANCHOR], "field": [MONKEY] } }),
-        );
+        let mut s = setup(json!({
+            "p1": { "hand": [BURN, ANCHOR], "mana": 4, "library": LIBRARY },
+            "p2": { "hand": [ANCHOR], "field": [MONKEY] },
+        }));
 
         assert!(!hand_glows(&s, &nth(&copies_in_hand(&s, BURN), 0)));
         s.play(BURN, json!({ "targets": pick::hero("p2") }));
@@ -1009,19 +1015,19 @@ mod meditative_c57_clip_farming_critikal_lights_up_in_hand_once_a_card_was_playe
     use super::*;
 
     const CRITIKAL: &str = "meditative-057";
-    const STOCKPILE: &str = "core-005";
+    const SPELL: &str = "stand-in (1) Spell";
 
     fn critikal(radiant: bool) -> Scenario {
         let card = if radiant { json!({ "def": CRITIKAL, "radiant": true }) } else { json!(CRITIKAL) };
         setup(json!({
             "seed": format!("r195-m057-{radiant}"),
-            "p1": { "hand": [STOCKPILE, card, "core-010"], "library": ["core-020", "core-020", "core-020"] },
+            "p1": { "hand": [SPELL, card, "core-010"], "library": ["core-020", "core-020", "core-020"] },
             "p2": { "hand": ["core-010"], "library": ["core-020", "core-020"] },
         }))
     }
 
     fn stockpile_in_hand(s: &Scenario) -> Option<Instance> {
-        copies_in_hand(s, STOCKPILE).into_iter().next()
+        copies_in_hand(s, SPELL).into_iter().next()
     }
 
     #[test]
@@ -1030,7 +1036,7 @@ mod meditative_c57_clip_farming_critikal_lights_up_in_hand_once_a_card_was_playe
         let card = s.card(CRITIKAL).clone();
         assert!(!hand_glows(&s, &card));
         s.play(CRITIKAL, json!({}));
-        s.expect_in_zone(STOCKPILE, "hand");
+        s.expect_in_zone(SPELL, "hand");
         assert_eq!(s.pile("p1", "graveyard").len(), 0);
     }
 
@@ -1038,7 +1044,7 @@ mod meditative_c57_clip_farming_critikal_lights_up_in_hand_once_a_card_was_playe
     fn r195_after_a_play_it_glows_in_hand_and_returns_that_card() {
         let mut s = critikal(false);
         let card = s.card(CRITIKAL).clone();
-        s.play(STOCKPILE, json!({}));
+        s.play(SPELL, json!({}));
         assert!(hand_glows(&s, &card));
         s.play(CRITIKAL, json!({}));
         let back = stockpile_in_hand(&s).expect("the Stockpile came back to hand");
@@ -1050,7 +1056,7 @@ mod meditative_c57_clip_farming_critikal_lights_up_in_hand_once_a_card_was_playe
         let mut s = critikal(true);
         let card = s.card(CRITIKAL).clone();
         assert!(!hand_glows(&s, &card));
-        s.play(STOCKPILE, json!({}));
+        s.play(SPELL, json!({}));
         assert!(hand_glows(&s, &card));
         s.play(CRITIKAL, json!({}));
         let back = stockpile_in_hand(&s).expect("the Stockpile came back to hand");
@@ -1061,9 +1067,9 @@ mod meditative_c57_clip_farming_critikal_lights_up_in_hand_once_a_card_was_playe
 mod r195_the_cards_that_declare_condition_met {
     // Classic+ #18, #19.5, #37 and R662's Core #18, #60, #70, #85, #96, #100 prove theirs in their own card
     // files, Meditative #57 above; R4189000's five (S #4, #137, #176, S+ #102, #162) in the mods below, and VG
-    // #100 in its own file.
+    // #100 and M+ #10 in their own files.
     #[test]
-    fn r195_r662_r4189000_are_exactly_c10_c53_c68_c71_and_c93_classic_c22_c36_c40_and_c69_classic_plus_c18_c19_5_c37_and_c50_meditative_c57_r662s_c18_c60_c70_c85_c96_and_c100_stinkyscape_c4_c137_and_c176_and_stinkyscape_plus_c102_and_c162_and_vainglorious_c100_on_both_faces_so_a_new_hook_cannot_land_untested()
+    fn r195_r662_r4189000_are_exactly_c10_c53_c68_c71_and_c93_classic_c22_c36_c40_and_c69_classic_plus_c18_c19_5_c37_and_c50_meditative_c57_and_meditative_plus_c10_r662s_c18_c60_c70_c85_c96_and_c100_stinkyscape_c4_c137_and_c176_and_stinkyscape_plus_c102_and_c162_and_vainglorious_c100_on_both_faces_so_a_new_hook_cannot_land_untested()
      {
         let cards = jackioh_cards::scripts_of();
         let mut hooked: Vec<String> = cards
@@ -1095,6 +1101,7 @@ mod r195_the_cards_that_declare_condition_met {
                 "core-096",
                 "core-100",
                 "meditative-057",
+                "meditativeplus-010",
                 "stinkyscape-004",
                 "stinkyscape-137",
                 "stinkyscape-176",
@@ -1201,18 +1208,18 @@ mod stinkyscapeplus_c102_cosmic_bard_lights_up_in_hand_once_a_card_was_played_th
 
     const BARD: &str = "stinkyscapeplus-102";
     const CHEAP: &str = "core-011";
-    const STOCKPILE: &str = "core-005";
+    const SPELL: &str = "stand-in (1) Spell";
     const VANILLA: &str = "core-008";
 
     fn bard(seed: &str, radiant: bool) -> Scenario {
         setup(json!({
             "seed": seed,
             "p1": {
-                "hand": [CHEAP, { "def": BARD, "radiant": radiant }, STOCKPILE],
+                "hand": [CHEAP, { "def": BARD, "radiant": radiant }, SPELL],
                 "mana": 10,
-                "library": [VANILLA, VANILLA, VANILLA, STOCKPILE],
+                "library": [VANILLA, VANILLA, VANILLA, SPELL],
             },
-            "p2": { "hand": [STOCKPILE], "library": [VANILLA, VANILLA] },
+            "p2": { "hand": [SPELL], "library": [VANILLA, VANILLA] },
         }))
     }
 
@@ -1226,7 +1233,7 @@ mod stinkyscapeplus_c102_cosmic_bard_lights_up_in_hand_once_a_card_was_played_th
         let card = s.card(BARD).clone();
         assert!(!hand_glows(&s, &card));
         s.play(BARD, json!({}));
-        assert_eq!(def_ids(s.hand("p1")), vec![CHEAP.to_string(), STOCKPILE.to_string()]);
+        assert_eq!(def_ids(s.hand("p1")), vec![CHEAP.to_string(), SPELL.to_string()]);
         assert_eq!(s.pile("p1", "library").len(), 4);
     }
 
@@ -1239,11 +1246,8 @@ mod stinkyscapeplus_c102_cosmic_bard_lights_up_in_hand_once_a_card_was_played_th
         assert!(hand_glows(&s, &card));
         s.play(BARD, json!({}));
         // The two topmost Units, top first; the third Vanilla and the Stockpile stay.
-        assert_eq!(
-            def_ids(s.hand("p1")),
-            vec![STOCKPILE.to_string(), VANILLA.to_string(), VANILLA.to_string()]
-        );
-        assert_eq!(def_ids(s.pile("p1", "library")), vec![VANILLA.to_string(), STOCKPILE.to_string()]);
+        assert_eq!(def_ids(s.hand("p1")), vec![SPELL.to_string(), VANILLA.to_string(), VANILLA.to_string()]);
+        assert_eq!(def_ids(s.pile("p1", "library")), vec![VANILLA.to_string(), SPELL.to_string()]);
     }
 
     #[test]
@@ -1276,17 +1280,17 @@ mod stinkyscapeplus_c162_edwin_vanspacechief_lights_up_in_hand_once_a_card_was_p
 
     const EDWIN: &str = "stinkyscapeplus-162";
     const CHEAP: &str = "core-011";
-    const STOCKPILE: &str = "core-005";
+    const SPELL: &str = "stand-in (1) Spell";
 
     fn edwin(seed: &str, radiant: bool) -> Scenario {
         setup(json!({
             "seed": seed,
             "p1": {
-                "hand": [CHEAP, { "def": EDWIN, "radiant": radiant }, STOCKPILE],
+                "hand": [CHEAP, { "def": EDWIN, "radiant": radiant }, SPELL],
                 "mana": 10,
-                "library": [STOCKPILE, STOCKPILE, STOCKPILE],
+                "library": [SPELL, SPELL, SPELL],
             },
-            "p2": { "hand": [STOCKPILE], "library": [STOCKPILE, STOCKPILE] },
+            "p2": { "hand": [SPELL], "library": [SPELL, SPELL] },
         }))
     }
 
@@ -1336,7 +1340,7 @@ mod stinkyscape_c137_starfleet_commander_lights_up_in_hand_with_a_dormant_starsh
     const COMMANDER: &str = "stinkyscape-137";
     const HIT_JOB: &str = "core-016";
     const PIECE: &str = "stinkyscape-100";
-    const STOCKPILE: &str = "core-005";
+    const SPELL: &str = "stand-in (1) Spell";
     const VANILLA: &str = "core-008";
 
     /// p1 holds the Commander beside a Dormant Starship built by a Hit Job on its own piece, via public testkit
@@ -1346,11 +1350,11 @@ mod stinkyscape_c137_starfleet_commander_lights_up_in_hand_with_a_dormant_starsh
             "seed": seed,
             "p1": {
                 "field": [{ "def": PIECE, "lane": 2 }],
-                "hand": [HIT_JOB, { "def": COMMANDER, "radiant": radiant }, STOCKPILE],
+                "hand": [HIT_JOB, { "def": COMMANDER, "radiant": radiant }, SPELL],
                 "mana": 10,
                 "library": [VANILLA, VANILLA],
             },
-            "p2": { "hand": [STOCKPILE], "library": [VANILLA, VANILLA] },
+            "p2": { "hand": [SPELL], "library": [VANILLA, VANILLA] },
         }));
         let targets = pick::unit_at(&s, "p1", 2);
         s.play(HIT_JOB, json!({ "targets": targets }));
@@ -1387,11 +1391,11 @@ mod stinkyscape_c137_starfleet_commander_lights_up_in_hand_with_a_dormant_starsh
             let mut s = setup(json!({
                 "seed": format!("r4189000-c137-off-{radiant}"),
                 "p1": {
-                    "hand": [{ "def": COMMANDER, "radiant": radiant }, STOCKPILE],
+                    "hand": [{ "def": COMMANDER, "radiant": radiant }, SPELL],
                     "mana": 10,
                     "library": [VANILLA, VANILLA],
                 },
-                "p2": { "hand": [STOCKPILE], "library": [VANILLA, VANILLA] },
+                "p2": { "hand": [SPELL], "library": [VANILLA, VANILLA] },
             }));
             let card = s.card(COMMANDER).clone();
             assert!(!hand_glows(&s, &card), "radiant {radiant}");
@@ -1415,7 +1419,7 @@ mod stinkyscape_c176_preemptive_strike_lights_up_in_hand_with_a_dormant_starship
     const STRIKE: &str = "stinkyscape-176";
     const HIT_JOB: &str = "core-016";
     const PIECE: &str = "stinkyscape-100";
-    const STOCKPILE: &str = "core-005";
+    const SPELL: &str = "stand-in (1) Spell";
 
     /// p1 holds the Strike beside a Dormant Starship built by a Hit Job on its own piece, via public testkit
     /// calls.
@@ -1424,11 +1428,11 @@ mod stinkyscape_c176_preemptive_strike_lights_up_in_hand_with_a_dormant_starship
             "seed": seed,
             "p1": {
                 "field": [{ "def": PIECE, "lane": 2 }],
-                "hand": [HIT_JOB, { "def": STRIKE, "radiant": radiant }, STOCKPILE],
+                "hand": [HIT_JOB, { "def": STRIKE, "radiant": radiant }, SPELL],
                 "mana": 10,
-                "library": [STOCKPILE, STOCKPILE],
+                "library": [SPELL, SPELL],
             },
-            "p2": { "hand": [STOCKPILE], "library": [STOCKPILE, STOCKPILE] },
+            "p2": { "hand": [SPELL], "library": [SPELL, SPELL] },
         }));
         let targets = pick::unit_at(&s, "p1", 2);
         s.play(HIT_JOB, json!({ "targets": targets }));
@@ -1463,11 +1467,11 @@ mod stinkyscape_c176_preemptive_strike_lights_up_in_hand_with_a_dormant_starship
             let mut s = setup(json!({
                 "seed": format!("r4189000-c176-off-{radiant}"),
                 "p1": {
-                    "hand": [{ "def": STRIKE, "radiant": radiant }, STOCKPILE],
+                    "hand": [{ "def": STRIKE, "radiant": radiant }, SPELL],
                     "mana": 10,
-                    "library": [STOCKPILE, STOCKPILE],
+                    "library": [SPELL, SPELL],
                 },
-                "p2": { "hand": [STOCKPILE], "library": [STOCKPILE, STOCKPILE] },
+                "p2": { "hand": [SPELL], "library": [SPELL, SPELL] },
             }));
             let card = s.card(STRIKE).clone();
             assert!(!hand_glows(&s, &card), "radiant {radiant}");
@@ -1491,7 +1495,7 @@ mod stinkyscape_c004_olivian_expanse_lights_up_in_hand_while_its_library_is_empt
     use jackioh_engine::effects::WIN_ON_PLAY_KEY;
 
     const EXPANSE: &str = "stinkyscape-004";
-    const STOCKPILE: &str = "core-005";
+    const SPELL: &str = "stand-in (1) Spell";
 
     /// p1 holds the Expanse with `hand` behind it and `library`, unplayed.
     fn holding(seed: &str, radiant: bool, hand: Value, library: Value) -> Scenario {
@@ -1500,7 +1504,7 @@ mod stinkyscape_c004_olivian_expanse_lights_up_in_hand_while_its_library_is_empt
         setup(json!({
             "seed": seed,
             "p1": { "hand": cards, "library": library, "mana": 10 },
-            "p2": { "hand": [STOCKPILE], "library": [STOCKPILE, STOCKPILE] },
+            "p2": { "hand": [SPELL], "library": [SPELL, SPELL] },
         }))
     }
 
@@ -1526,7 +1530,7 @@ mod stinkyscape_c004_olivian_expanse_lights_up_in_hand_while_its_library_is_empt
 
     #[test]
     fn r4189000_base_with_a_card_left_it_does_not_glow_and_the_pick_costs_printed() {
-        let mut s = holding("r4189000-c004-printed", false, json!([]), json!([STOCKPILE]));
+        let mut s = holding("r4189000-c004-printed", false, json!([]), json!([SPELL]));
         let card = s.card(EXPANSE).clone();
         assert!(!hand_glows(&s, &card));
         let pick = take_first(&mut s);
@@ -1546,7 +1550,7 @@ mod stinkyscape_c004_olivian_expanse_lights_up_in_hand_while_its_library_is_empt
 
     #[test]
     fn r4189000_radiant_with_a_second_card_in_hand_it_does_not_glow_and_the_pick_wins_nothing() {
-        let mut s = holding("r4189000-c004-held", true, json!([STOCKPILE]), json!([]));
+        let mut s = holding("r4189000-c004-held", true, json!([SPELL]), json!([]));
         let card = s.card(EXPANSE).clone();
         assert!(!hand_glows(&s, &card));
         let pick = take_first(&mut s);

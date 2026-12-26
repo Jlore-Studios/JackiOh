@@ -1,6 +1,7 @@
 //! `cargo jackioh patches`: the card patch history (B4.2, R388, R646, R1366000), with several patches
 //! in flight at once: pending fragments, the check that proves them, and the promotion that ships
-//! them, in ship order, each named by its tier: a major when a set ships, else a micro (R3944000). The
+//! them, in ship order, each named by its tier: a major when a set ships or the owner names one
+//! (R9280001), else a micro (R3944000). The
 //! day's patch is `cut`, which rolls the micros since the newest major or patch into the next `v0.X.Y`.
 //! The files live under `crates/cards/patches/` beside `crates/cards/catalog.json`. Surface contract:
 //! docs/v0.3.0/SURFACE.md §12.
@@ -1479,6 +1480,9 @@ pub mod patches_io {
         /// since R3944000.
         #[serde(default, skip_serializing_if = "Option::is_none")]
         pub system: Option<u32>,
+        /// R9280001: the tracker issue of a release the owner names a major (`classify::MAJOR_RELEASES`).
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        pub major: Option<u32>,
         #[serde(default, skip_serializing_if = "Option::is_none")]
         pub records: Option<WinRateTable>,
     }
@@ -1793,6 +1797,13 @@ pub mod patches_io {
                     "pending/{name} claims the system of issue #{issue}, but the owner names no such system (classify::SYSTEM_RELEASES, R2529000)"
                 ));
             }
+            if let Some(issue) = fragment.major
+                && !crate::classify::major_named(issue)
+            {
+                problems.push(format!(
+                    "pending/{name} claims the major of issue #{issue}, but the owner names no such major (classify::MAJOR_RELEASES, R9280001)"
+                ));
+            }
             for id in &fragment.plays {
                 if !args.catalog.contains_key(id) {
                     problems.push(format!(
@@ -2019,6 +2030,9 @@ pub struct FragmentArgs {
     /// `--system <issue>`: a system the owner names (R2529000). Left out, a fragment written again
     /// keeps it.
     pub system: Option<u32>,
+    /// `--major <issue>`: a release the owner names a major (R9280001). Left out, a fragment written
+    /// again keeps it.
+    pub major: Option<u32>,
     /// R724001: the player note. No flag sets it: it is written by hand in the fragment, and a
     /// fragment written again keeps the one it holds.
     pub player: Option<PlayerNote>,
@@ -2062,6 +2076,7 @@ pub fn write_fragment(repo_root: &Path, args: &FragmentArgs) -> anyhow::Result<N
         rule: args.rule.unwrap_or(held.rule),
         visual: args.visual.unwrap_or(held.visual),
         system: args.system.or(held.system),
+        major: args.major.or(held.major),
         records: held.records,
     };
     fs::create_dir_all(&paths.pending_dir)
@@ -2560,7 +2575,8 @@ pub(crate) fn sets_of(catalog: &Catalog) -> Vec<SetName> {
 fn tier_of(previous: &Catalog, snapshot: &Catalog, fragment: &PendingFragment) -> (Tier, Vec<String>) {
     let before = classify::Side::of_catalog(previous.clone(), sets_of(previous));
     let after = classify::Side::of_catalog(snapshot.clone(), sets_of(snapshot));
-    let diff = classify::read_diff(&before, &after, &[]);
+    let mut diff = classify::read_diff(&before, &after, &[]);
+    diff.named_major = fragment.major.is_some_and(classify::major_named);
     let checked = classify::Checked {
         scripts: fragment
             .plays
@@ -3167,7 +3183,7 @@ fn is_iso_date(text: &str) -> bool {
         })
 }
 
-const FRAGMENT_USAGE: &str = "usage: patches \"<title>\" [--source …] [--notes …] [--cards <id,...>] [--plays <id,...>] [--rule] [--restarts <id,...>] [--visual] [--system <issue>]";
+const FRAGMENT_USAGE: &str = "usage: patches \"<title>\" [--source …] [--notes …] [--cards <id,...>] [--plays <id,...>] [--rule] [--restarts <id,...>] [--visual] [--system <issue>] [--major <issue>]";
 
 fn is_old_version_argument(text: &str) -> bool {
     let mut chars = text.chars();
@@ -3222,15 +3238,18 @@ fn parse_fragment_args(argv: &[String]) -> anyhow::Result<FragmentArgs> {
     {
         bail!("\"{date}\" is not a YYYY-MM-DD date");
     }
-    let system = match flags.get("system") {
-        Some(issue) => Some(
-            issue
-                .trim_start_matches('#')
-                .parse::<u32>()
-                .with_context(|| format!("--system takes an issue number, not \"{issue}\""))?,
-        ),
-        None => None,
+    let issue_of = |flag: &str| {
+        flags
+            .get(flag)
+            .map(|issue| {
+                issue
+                    .trim_start_matches('#')
+                    .parse::<u32>()
+                    .with_context(|| format!("--{flag} takes an issue number, not \"{issue}\""))
+            })
+            .transpose()
     };
+    let (system, major) = (issue_of("system")?, issue_of("major")?);
     Ok(FragmentArgs {
         version: version.map(str::to_string),
         title: title.to_string(),
@@ -3243,6 +3262,7 @@ fn parse_fragment_args(argv: &[String]) -> anyhow::Result<FragmentArgs> {
         restarts: flags.get("restarts").map(|restarts| id_list(restarts)),
         visual,
         system,
+        major,
         player: None,
     })
 }
@@ -3267,7 +3287,7 @@ impl std::error::Error for CheckFailed {}
 /// Every form `main` below dispatches: the fragment form first, then one `patches <command>`
 /// per arm, in the order the top-level help names them. The bare-call error and `Args`' help
 /// both print this, so the three lists cannot disagree.
-pub const USAGE: &str = "usage: patches \"<title>\" [--source …] [--notes …] [--cards <id,...>] [--plays <id,...>] [--rule] [--restarts <id,...>] [--visual] [--system <issue>] | patches check | patches ship | patches cut [--production <ref>] | patches retcon | patches encode | patches backfill-simple | patches log <base>..<head> [--bodies <path>]";
+pub const USAGE: &str = "usage: patches \"<title>\" [--source …] [--notes …] [--cards <id,...>] [--plays <id,...>] [--rule] [--restarts <id,...>] [--visual] [--system <issue>] [--major <issue>] | patches check | patches ship | patches cut [--production <ref>] | patches retcon | patches encode | patches backfill-simple | patches log <base>..<head> [--bodies <path>]";
 
 fn main(repo_root: &Path, argv: &[String]) -> anyhow::Result<()> {
     let command = argv.first().map(String::as_str);
@@ -3526,6 +3546,62 @@ mod tests {
                 ]))
                 .unwrap();
                 assert_eq!((args.visual, args.system), (Some(true), Some(7)));
+            }
+
+            // R9280001: a release the owner names is a major with no set shipped; one no one named is refused.
+            #[test]
+            fn r9280001_a_release_the_owner_names_is_a_major_and_no_other_is() {
+                use crate::patches::patches_io::{
+                    Catalog, CheckFragmentsArgs, NamedFragment, PendingFragment,
+                };
+                let entry = |cost: i64| -> Catalog {
+                    let json =
+                        serde_json::json!({ "id": "core-001", "name": "c", "set": "Core", "cost": cost });
+                    [(
+                        "core-001".to_string(),
+                        serde_json::from_value(json).expect("an entry"),
+                    )]
+                    .into_iter()
+                    .collect()
+                };
+                let claiming = |major: u32| PendingFragment {
+                    title: "t".to_string(),
+                    sources: "#1".to_string(),
+                    notes: "n".to_string(),
+                    player: super::super::patches_ship_test::test_note(),
+                    cards: super::super::strings(&["core-001"]),
+                    major: Some(major),
+                    ..PendingFragment::default()
+                };
+                let named = crate::classify::MAJOR_RELEASES[0].0;
+                let version = |fragment: &PendingFragment| {
+                    let (read, _) = crate::patches::tier_of(&entry(1), &entry(2), fragment);
+                    name_by_tier(crate::classify::shipped_tier(read), "v0.9.5c").unwrap()
+                };
+                assert_eq!(version(&claiming(named)), "v0.10.0");
+                assert_eq!(version(&claiming(7)), "v0.9.5d");
+                assert_eq!(version(&PendingFragment::default()), "v0.9.5d");
+                assert_eq!(name_by_tier(Tier::Patch, "v0.10.0b").unwrap(), "v0.10.1");
+
+                let check = |major: u32| {
+                    crate::patches::patches_io::check_fragments(&CheckFragmentsArgs {
+                        files: &[NamedFragment {
+                            name: "t.json".to_string(),
+                            fragment: claiming(major),
+                        }],
+                        catalog: &entry(2),
+                        newest: &entry(1),
+                    })
+                };
+                assert_eq!(check(named), Vec::<String>::new());
+                let refused = check(7);
+                assert_eq!(refused.len(), 1, "{refused:?}");
+                assert!(refused[0].contains("names no such major"), "{refused:?}");
+                let args = crate::patches::parse_fragment_args(&super::super::strings(&[
+                    "Patch: t", "--major", "#7",
+                ]))
+                .unwrap();
+                assert_eq!(args.major, Some(7));
             }
 
             // R2499000: `PATCH_MIN_REPRINTS` reprints read as the classifier's patch, one fewer as a micro;

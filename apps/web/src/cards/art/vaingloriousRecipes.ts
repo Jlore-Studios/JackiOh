@@ -260,7 +260,7 @@ export const VAINGLORIOUS_SCENE_CARDS: readonly (readonly [string, VgTemplate, V
   ["vainglorious-183", "field", "plain", { prop: "cog" }], // Minion Cave
   ["vainglorious-184", "spell", "plain", { prop: "portal" }], // Minion Tower
   ["vainglorious-185", "hero", "plain", { prop: "beast" }], // Armory
-  ["vainglorious-186", "spell", "plain", { prop: "portal" }], // Armory Buildout
+  ["vainglorious-186", "spell", "plain", { prop: "portal" }], // Vain Protections
   ["vainglorious-187", "spell", "plain", { prop: "portal" }], // Halcyon Fold
   ["vainglorious-188", "hero", "plain", { prop: "beast" }], // Ghostwing
   ["vainglorious-189", "hero", "plain", { prop: "beast" }], // Blackclaw

@@ -159,7 +159,7 @@ mod tests {
             assert_no_prompt(&s);
             assert_eq!(s.card(&filler).cost_mod, -1);
             assert_eq!(s.card(ANCHOR).cost_mod, 0);
-            s.expect_mana(P1, 4);
+            s.expect_mana(P1, 5);
         }
 
         /// R831009 reduce with an empty hand does nothing and asks nothing
@@ -168,7 +168,7 @@ mod tests {
             let mut s = standing(false, json!({ "hand": [] }));
             s.activate(THRIVE, json!({ "modes": ["reduce"] }));
             assert_no_prompt(&s);
-            s.expect_mana(P1, 4);
+            s.expect_mana(P1, 5);
         }
 
         #[test]

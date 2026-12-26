@@ -339,6 +339,10 @@ fn bg11_a_seat_changes_hands_and_keeps_its_game() {
     assert!(super::bg_bot_step(&lobby.state, &lobby.content).is_some());
     lobby.step(&BgStep::Seat { seat: 0, bot: None });
     assert_eq!(super::bg_bot_step(&lobby.state, &lobby.content), None);
+    // R9256001: what a bot was ready for, its person is not.
+    lobby.state.seats[0].ready = true;
+    lobby.step(&BgStep::Seat { seat: 0, bot: None });
+    assert!(!lobby.seat(0).ready);
     assert!(
         bg_step(
             &lobby.state,

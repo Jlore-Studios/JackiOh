@@ -8,8 +8,8 @@ import { CATALOG } from "@jackioh/cards";
 import { GLITCH_DEF_ID } from "@jackioh/engine/config";
 import { fillParams, type CardDef, type CardFace, type Keyword, type Tag } from "@jackioh/shared";
 
-import { fusedDef } from "../test/fixtures.ts";
-import { DORMANT_STARSHIP_ID, DORMANT_STARSHIP_NAME } from "./fused.ts";
+import { docked, fusedDef, fusedInto } from "../test/fixtures.ts";
+import { DORMANT_STARSHIP_ID } from "./fused.ts";
 import { ALL_TRIBES, foilFor, frameRarity } from "./frame.ts";
 import { faceModel, type FaceModel, type FaceSource } from "./model.ts";
 import { legacyText, markedText, termsIn } from "../test/faceData.ts";
@@ -339,7 +339,7 @@ describe("B8: faceModel cost", () => {
 
   it("B8 with no live cost the gem shows the printed price, tone base, and value equals text", () => {
     const cost = face("core-054", false).cost;
-    expect(cost).toEqual({ text: "4", value: "4", tone: "base", alt: null });
+    expect(cost).toEqual({ text: "5", value: "5", tone: "base", alt: null });
   });
 
   it("B8 an X card shows X while value carries the live number, and its tone is always base", () => {
@@ -373,8 +373,8 @@ describe("B8: faceModel cost", () => {
   });
 
   it("B8 an embiggen card shows its base price, with alt set to the embiggen price", () => {
-    expect(face("core-059", false).cost).toEqual({ text: "1", value: "1", tone: "base", alt: "4" });
-    expect(face("core-059", false, { liveCost: 1 }).cost).toEqual({ text: "1", value: "1", tone: "base", alt: "4" });
+    expect(face("core-059", false).cost).toEqual({ text: "3", value: "3", tone: "base", alt: "5" });
+    expect(face("core-059", false, { liveCost: 3 }).cost).toEqual({ text: "3", value: "3", tone: "base", alt: "5" });
     expect(face("core-084", true).cost.alt).toBe("4");
   });
 
@@ -388,22 +388,22 @@ describe("B8: faceModel cost", () => {
   });
 
   it("R5109001 under a discount the second badge is the view's embiggenCost, the Embiggened version's realized price", () => {
-    // A discount of 3 on a 2 embiggen 4: the engine prices (0) and (0) plus the premium of 2.
+    // A discount of 3 on a 3 embiggen 5: the engine prices (0) and (0) plus the premium of 2.
     expect(face("core-059", false, { liveCost: 0, liveEmbiggenCost: 2 }).cost).toEqual({ text: "0", value: "0", tone: "down", alt: "2" });
-    expect(face("core-059", false, { liveCost: 3, liveEmbiggenCost: 5 }).cost).toEqual({ text: "3", value: "3", tone: "up", alt: "5" });
+    expect(face("core-059", false, { liveCost: 4, liveEmbiggenCost: 6 }).cost).toEqual({ text: "4", value: "4", tone: "up", alt: "6" });
   });
 
   it("B8 an embiggen card's gem shows the view's live number, toned against its base price, and drops the embiggen price the view does not give", () => {
-    // /fullsend's "your cards cost 1 less" makes one cost 0 in hand: the gem says 0, not 1.
+    // /fullsend's "your cards cost 1 less" makes one cost 0 in hand: the gem says 0, not 3.
     expect(face("core-059", false, { liveCost: 0 }).cost).toEqual({ text: "0", value: "0", tone: "down", alt: null });
-    expect(face("core-059", false, { liveCost: 3 }).cost).toEqual({ text: "3", value: "3", tone: "up", alt: null });
+    expect(face("core-059", false, { liveCost: 4 }).cost).toEqual({ text: "4", value: "4", tone: "up", alt: null });
     expect(face("core-084", false, { liveCost: 0 }).cost).toEqual({ text: "0", value: "0", tone: "down", alt: null });
   });
 
   it("B8 an embiggen card on the field that was paid its embiggen price shows that price, neutral", () => {
-    // Played at 4 into the backrow, CardView.cost is 4: the gem says 4 in the base tone, never a red 2.
-    expect(face("core-059", false, { liveCost: 4 }).cost).toEqual({ text: "4", value: "4", tone: "base", alt: null });
-    expect(face("core-059", true, { liveCost: 4 }).cost).toEqual({ text: "4", value: "4", tone: "base", alt: null });
+    // Played at 5 into the backrow, CardView.cost is 5: the gem says 5 in the base tone, never a red one.
+    expect(face("core-059", false, { liveCost: 5 }).cost).toEqual({ text: "5", value: "5", tone: "base", alt: null });
+    expect(face("core-059", true, { liveCost: 5 }).cost).toEqual({ text: "5", value: "5", tone: "base", alt: null });
   });
 
   it("B8 whenever there is a live cost the gem shows it, for every catalog card that is not X", () => {
@@ -631,7 +631,7 @@ describe("a face in play is the card as the view says it stands; the collection'
   it("R243 R3941002 a fused definition prints its own name, tags, keywords, stats and its ingredients' text, one keyword line", () => {
     const fused = fusedDef([def("core-011"), def("core-089")]);
     const f = faceModel({ defId: fused.id, def: fused, radiant: false, liveCost: 4, inPlay: {} });
-    expect(f).toMatchObject({ known: true, name: "Tempo Timmy + Corpse Eater", type: "Unit", tags: ["Human"] });
+    expect(f).toMatchObject({ known: true, name: "Fused Unit", type: "Unit", tags: ["Human", "Token"] });
     // R3941002: Tempo Timmy's "Rush, First Strike" and Corpse Eater's "Brittle 1, Rush" print as one line, in
     // R4747000's order: the drawback Brittle before the combat keywords.
     const [, ...corpseEater] = def("core-089").base.text.split("\n");
@@ -668,16 +668,9 @@ describe("R3045000: a Starship keeps its hull's name", () => {
   const hull = def(DORMANT_STARSHIP_ID);
   const MINER = "stinkyscape-062";
   const BEAM = "stinkyscape-050";
-  // The engine joins the names of a Starship's pieces onto the hull's: "Dormant Starship + Miner mk1 + Beam mk3".
-  const once = fusedDef([hull, def(MINER)], 1);
-  const twice = fusedDef([once, def(BEAM)], 2);
+  const once = docked([hull, def(MINER)], 1);
+  const twice = docked([once, def(BEAM)], 2);
   const pieces = [{ defId: MINER, radiant: false }, { defId: BEAM, radiant: false }];
-
-  it("R3045000 the hull's name is the catalog's, and a fusion's definition keeps the engine's joined name", () => {
-    expect(hull.name).toBe(DORMANT_STARSHIP_NAME);
-    expect(once.name).toBe("Dormant Starship + Miner mk1");
-    expect(twice.name).toBe("Dormant Starship + Miner mk1 + Beam mk3");
-  });
 
   it("R3045000 a fused Dormant Starship in play is named Dormant Starship", () => {
     for (const fused of [once, twice]) {
@@ -693,11 +686,10 @@ describe("R3045000: a Starship keeps its hull's name", () => {
     expect(f.starship).toMatchObject({ launched: true });
   });
 
-  it("R3045000 in play the view says it is a Starship, so even a definition that hides its pieces is named for the hull", () => {
-    const hidden = { ...twice, id: "t-9:#0123456789abcdef", ingredients: [{ defId: "t-8:#fedcba9876543210" }, { defId: BEAM }] };
+  it("R3045000 a definition whose id hides its pieces (R468) is named for the hull too", () => {
+    const hidden = { ...twice, id: `t-9:#0123456789abcdef!${hull.id}` };
     expect(faceModel({ defId: hidden.id, def: hidden, radiant: false, inPlay: { starship: { pieces: 2, name: null } } }).name).toBe("Dormant Starship");
-    // With no view to say so, a definition that hides its pieces is named as the engine names it.
-    expect(faceModel({ defId: hidden.id, def: hidden, radiant: false, inPlay: {} }).name).toBe(hidden.name);
+    expect(faceModel({ defId: hidden.id, def: hidden, radiant: false, inPlay: {} }).name).toBe("Dormant Starship");
   });
 
   it("R3045000 a fused definition holding the hull is named for it where no view says it is a Starship", () => {
@@ -707,15 +699,15 @@ describe("R3045000: a Starship keeps its hull's name", () => {
     }
   });
 
-  it("R3045000 the hull itself and every other fusion are named as they were", () => {
+  it("R3045000 the hull itself and every other card are named as they were, and cards fused together for what they share (R9157001)", () => {
     expect(faceModel({ defId: hull.id, def: hull, radiant: false, inPlay: {} }).name).toBe("Dormant Starship");
     const joined = fusedDef([def("core-011"), def("core-020")]);
-    expect(faceModel({ defId: joined.id, def: joined, radiant: false, inPlay: {} }).name).toBe(`${def("core-011").name} + Pointmaster`);
+    expect(faceModel({ defId: joined.id, def: joined, radiant: false, inPlay: {} }).name).toBe("Fused Human");
     expect(face("core-020", false).name).toBe("Pointmaster");
   });
 
   it("R5050000 a unit holding gear is named for the card it was equipped into", () => {
-    const equipped = fusedDef([def(BEAM), def("core-020")]);
+    const equipped = fusedInto([def(BEAM), def("core-020")]);
     expect(faceModel({ defId: equipped.id, def: equipped, radiant: false, inPlay: {} }).name).toBe("Pointmaster");
   });
 });

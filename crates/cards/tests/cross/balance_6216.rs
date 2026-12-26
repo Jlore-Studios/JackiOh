@@ -30,7 +30,7 @@ fn r6216000_the_new_costs() {
         ("felinorsvshumans-176", 2),
         ("felinorsvshumans-156", 1),
         ("felinorsvshumans-174", 2),
-        ("stinkyscapeplus-017", 3),
+        ("stinkyscapeplus-017", 4),
         ("stinkyscapeplus-018", 4),
     ] {
         assert_eq!(card_def(id).cost, CardCost::Fixed(cost), "{id}");
@@ -60,9 +60,9 @@ fn r6216000_the_new_numbers() {
     jackioh_cards::register_all();
     // Human Golem's aura is +4/+4 (Radiant +8/+8).
     assert_eq!(param_of("felinorsvshumans-100-2", "buff"), Some((4, 8)));
-    // The Overloads R6216001 and R6216002 pay.
+    // The Overloads R6216001 and R6216002 pay; Smoothie has printed none since issue #9280.
     assert_eq!(param_of("felinorsvshumans-176", "mana"), Some((2, 2)));
-    assert_eq!(param_of("stinkyscapeplus-017", "mana"), Some((1, 1)));
+    assert_eq!(param_of("stinkyscapeplus-017", "mana"), None);
     assert_eq!(param_of("stinkyscapeplus-018", "mana"), Some((2, 2)));
 }
 

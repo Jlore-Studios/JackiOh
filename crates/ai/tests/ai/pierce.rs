@@ -131,16 +131,19 @@ mod r346_move_order {
 mod r346_reply {
     use super::*;
 
+    /// A 2/2, on both sides.
+    const EVEN: &str = "stand-in (1) 2/2";
+
     fn handed_over(p1: Value, keywords: &[Keyword]) -> GameState {
         let mut state = board(json!({
             "seed": "ai-pierce-reply",
             "active": "p1",
             "turn": 9,
             "p1": p1,
-            "p2": { "field": ["classic-053"], "library": LIBRARY },
+            "p2": { "field": [EVEN], "library": LIBRARY },
         }));
         for keyword in keywords {
-            grant(&mut state, HUMAN, "classic-053", keyword.clone());
+            grant(&mut state, HUMAN, EVEN, keyword.clone());
         }
         act(&state, AI, &ActionBody::EndTurn)
     }
@@ -156,28 +159,28 @@ mod r346_reply {
         .expect("a reply")
     }
 
-    /// The AI's Crawler in Defense Position (Armor 1, Taunt) against the enemy's, which strikes first: it
+    /// The AI's 2/2 in Defense Position (Armor 1, Taunt) against the enemy's, which strikes first: it
     /// kills only when it pierces, else the strike back destroys it.
-    fn crawlers(keywords: &[Keyword]) -> GameState {
+    fn twos(keywords: &[Keyword]) -> GameState {
         handed_over(
-            json!({ "field": [{ "def": "classic-053", "position": "DEF" }], "library": LIBRARY }),
+            json!({ "field": [{ "def": EVEN, "position": "DEF" }], "library": LIBRARY }),
             keywords,
         )
     }
 
     #[test]
     fn r346_the_opponents_pierce_unit_kills_a_defense_unit_in_the_reply() {
-        let after = reply(&crawlers(&[Keyword::FirstStrike, Keyword::Pierce]));
-        assert!(in_graveyard(&after, AI, "classic-053"));
-        assert!(on_field(&after, HUMAN, "classic-053"));
+        let after = reply(&twos(&[Keyword::FirstStrike, Keyword::Pierce]));
+        assert!(in_graveyard(&after, AI, EVEN));
+        assert!(on_field(&after, HUMAN, EVEN));
         assert_eq!(after.players[AI].hero.health, 30);
     }
 
     #[test]
     fn r346_without_pierce_the_opponent_keeps_off_the_defense_unit() {
-        let after = reply(&crawlers(&[Keyword::FirstStrike]));
-        assert!(on_field(&after, AI, "classic-053"));
-        assert!(on_field(&after, HUMAN, "classic-053"));
+        let after = reply(&twos(&[Keyword::FirstStrike]));
+        assert!(on_field(&after, AI, EVEN));
+        assert!(on_field(&after, HUMAN, EVEN));
     }
 
     #[test]

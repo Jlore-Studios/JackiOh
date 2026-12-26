@@ -1203,7 +1203,7 @@ describe("face live coverage: the same fields render on every §10.10 surface", 
     const fusedId = findCard(view, "h-fuse").defId;
     renderBoard(view);
     const root = handRoot("h-fuse");
-    expect(textOf(root, ".card-name", "fused name")).toBe("Tempo Timmy + Corpse Eater");
+    expect(textOf(root, ".card-name", "fused name")).toBe("Fused Unit");
     expect(root.textContent, "fused id").not.toContain(fusedId);
     cleanup();
     const { defs: _defs, ...bare } = view;

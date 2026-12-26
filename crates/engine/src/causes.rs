@@ -181,6 +181,14 @@ pub fn name_source(sink: &mut EngineSink<'_>, frame: Option<usize>, source: Opti
     }
 }
 
+/// R9131025: the card `frame` names.
+pub fn source_named(sink: &mut EngineSink<'_>, frame: Option<usize>) -> Option<String> {
+    causes(sink)
+        .frames
+        .get(frame?)
+        .and_then(|open| open.source.clone())
+}
+
 /// The event just pushed answers `anchor`, else its frame's parent.
 pub fn anchor_last(sink: &mut EngineSink<'_>, anchor: Option<usize>) {
     if !keeps(sink) || sink.events.is_empty() {

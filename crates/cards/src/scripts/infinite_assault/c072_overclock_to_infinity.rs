@@ -71,10 +71,10 @@ mod tests {
         fn your_cards_cost_0_and_your_end_of_turn_deals_10_to_your_hero() {
             let mut s = board(false);
             s.play(ID, json!({}));
-            s.expect_mana(P1, 0);
+            s.expect_mana(P1, 1);
             // The (2) Unit pays (0).
             s.play(TWO, json!({ "zone": 1 }));
-            s.expect_mana(P1, 0);
+            s.expect_mana(P1, 1);
             s.end_turn();
             s.expect_health(P1, HERO_HEALTH - 10);
             s.expect_health(P2, HERO_HEALTH);
@@ -89,7 +89,7 @@ mod tests {
             let mut s = board(true);
             s.play(ID, json!({}));
             s.play(TWO, json!({ "zone": 1 }));
-            s.expect_mana(P1, 0);
+            s.expect_mana(P1, 1);
             s.end_turn();
             s.expect_health(P1, HERO_HEALTH - 5);
         }

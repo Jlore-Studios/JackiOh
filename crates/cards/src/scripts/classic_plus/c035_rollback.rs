@@ -557,7 +557,7 @@ mod tests {
             s.end_turn();
             s.play(COLLATERAL, json!({ "targets": pick::id(&vanilla.id) }));
             s.end_turn().end_turn();
-            s.play(FLOOD, json!({})); // p2's turn 14: the turn has nothing left (R82)
+            s.play(FLOOD, json!({})).end_turn(); // p2's turn 14
             assert_eq!(s.state().turn, 15);
             s.expect_in_zone(&maker, "hand")
                 .expect_in_zone(&timmy, "graveyard")
@@ -618,7 +618,7 @@ mod tests {
             let timmy = unit(&s, P2, 1);
             s.play(MIND_CONTROL, json!({ "targets": pick::id(&timmy.id) }));
             s.end_turn();
-            s.play(FLOOD, json!({})); // to its controller, p1 (R747)
+            s.play(FLOOD, json!({})).end_turn(); // to its controller, p1 (R747)
             s.expect_in_zone(&timmy, "hand");
             assert!(hand_ids(&s, P1).contains(&timmy.id));
             assert_eq!(s.state().turn, 13);
@@ -765,7 +765,7 @@ mod tests {
             let players = &s.state().players;
             assert_eq!([players.p1.hero.health, players.p2.hero.health], health);
             assert_eq!([players.p1.library.len(), players.p2.library.len()], libraries);
-            s.expect_mana(P1, 1);
+            s.expect_mana(P1, 2);
             let mut mine = graveyards[0].clone();
             mine.push(s.card(ROLLBACK).id.clone());
             assert_eq!(ids(&s.state().players.p1.graveyard), mine);
@@ -792,8 +792,7 @@ mod tests {
             s.end_turn();
             s.play(ROCK, json!({ "zone": 2, "tributes": [timmy.id] }));
             let rock = unit(&s, P2, 2);
-            // p2 has no mana left, and the Indestructible Rock may not switch to Defense (R2179000), so
-            // their turn ends itself (R82).
+            s.end_turn();
             assert_eq!(s.state().active, P1);
 
             play_rollback(&mut s, &["1"]);

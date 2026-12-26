@@ -600,14 +600,14 @@ mod r3569008_lose_max_mana {
             json!({ "library": [FILLER, FILLER, FILLER, FILLER, FILLER, FILLER] }),
             json!({ "library": [FILLER, FILLER, FILLER, FILLER, FILLER, FILLER] }),
         );
-        at(&mut s, 4, 4);
+        at(&mut s, 5, 5);
+        s.state_mut().players[P1].turns_started = MAX_MANA;
         lose(&mut s, 1);
-        assert_eq!(mana_of(&s), (3, 3), "max and current both go down");
+        assert_eq!(mana_of(&s), (4, 4), "max and current both go down");
         assert_eq!(s.state().players[P1].mana.perm_mod, -1);
-        // The next refresh is to the lowered max, not 4.
         s.end_turn().end_turn();
         assert_eq!(s.state().active, P1);
-        assert_eq!(mana_of(&s), (3, 3));
+        assert_eq!(mana_of(&s), (4, 4));
     }
 
     #[test]

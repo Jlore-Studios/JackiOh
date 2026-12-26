@@ -168,12 +168,12 @@ mod tests {
     }
 
     #[test]
-    fn is_a_4_unit_token_printed_legendary_8_8_rush_first_strike_trample_radiant_16_16_with_lucky_1_since_issue_5700() {
+    fn is_a_5_unit_token_printed_legendary_8_8_rush_first_strike_trample_radiant_16_16_with_lucky_1_since_issue_5700() {
         crate::register_all();
         let def = crate::card_def(ID);
         assert!(def.token);
         assert_eq!(js(&def.printed_rarity), json!("Legendary"));
-        assert_eq!(js(&def.cost), json!(4));
+        assert_eq!(js(&def.cost), json!(5));
         assert_eq!([def.base.attack, def.base.health], [Some(8), Some(8)]);
         assert_eq!(keyword_kinds(&def.base.keywords), vec![json!("Rush"), json!("First Strike"), json!("Trample"), json!("Frenzy")]);
         assert_eq!([def.radiant.attack, def.radiant.health], [Some(16), Some(16)]);
@@ -345,7 +345,7 @@ mod tests {
             let played = |seed: &str| {
                 let mut s = scenario(json!({
                     "seed": seed,
-                    "p1": { "hand": [GOLEM, VANILLA], "library": [VANILLA], "mana": 4 },
+                    "p1": { "hand": [GOLEM, VANILLA], "library": [VANILLA], "mana": 5 },
                     "p2": { "hand": [VANILLA], "field": [VANILLA, VANILLA], "library": [VANILLA] }
                 }));
                 s.play(GOLEM, json!({ "zone": 1 }));

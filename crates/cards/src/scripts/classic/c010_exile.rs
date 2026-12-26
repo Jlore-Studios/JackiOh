@@ -107,7 +107,7 @@ mod tests {
         scenario(json!({
             "active": "p2",
             "p1": merged(json!({ "hand": [VANILLA], "backrow": [armed(radiant_face, 2)], "library": [VANILLA, VANILLA] }), p1),
-            "p2": merged(json!({ "hand": [TIMMY, POINTMASTER, STOCKPILE], "library": [VANILLA, VANILLA, VANILLA] }), p2),
+            "p2": merged(json!({ "hand": [TIMMY, POINTMASTER, SPELL], "library": [VANILLA, VANILLA, VANILLA] }), p2),
         }))
     }
 
@@ -165,13 +165,13 @@ mod tests {
             assert_eq!(s.last_count(GameEventType::Summoned), 0);
             assert_eq!(s.state().players.p2.turn_log.cards_played, played);
             assert_eq!(s.state().counters.played, game);
-            s.expect_mana(P2, 3);
+            s.expect_mana(P2, 4);
         }
 
         #[test]
         fn r56_a_spell_costing_1_is_countered_and_exiled_too() {
             let mut s = setup(json!({}), false, json!({}));
-            let spell = s.card(STOCKPILE).clone();
+            let spell = s.card(SPELL).clone();
 
             s.play(&spell, json!({}));
 
@@ -419,7 +419,7 @@ mod tests {
 
             s.expect_in_zone(ROCK, "exile");
             s.expect_in_zone(&timmy, "graveyard");
-            s.expect_mana(P2, 0);
+            s.expect_mana(P2, 1);
             assert!(s.unit(P2, 2).is_none());
         }
 

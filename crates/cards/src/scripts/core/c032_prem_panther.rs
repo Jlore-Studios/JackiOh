@@ -139,7 +139,7 @@ mod tests {
             let panther = must(s.unit("p1", 1), "p1's Panther");
             let other = must(s.unit("p2", 1), "p2's Panther");
 
-            // 5 into a 5/4 and 5 back: both die; "Whenever" asks no survival, so it draws 2.
+            // 7 into a 7/6 and 7 back: both die; "Whenever" asks no survival, so it draws 2.
             s.attack(&panther, &other);
 
             s.expect_in_zone(&panther, "graveyard");
@@ -195,7 +195,7 @@ mod tests {
         #[test]
         fn r426_r53_a_forced_attack_is_an_attack_forced_into_9_moths_to_the_flame_it_kills_it_survives_and_draws_2()
         {
-            // Moths forces the attack on p2's turn: 14 health, 10 gone, falls to the Panther's 5; its 1 back leaves it standing.
+            // Moths forces the attack on p2's turn: 14 health, 10 gone, falls to the Panther's 7; its 1 back leaves it standing.
             let mut s = scn(json!({
                 "seed": "panther-forced",
                 "p1": { "field": ["32"], "hand": ["15"], "library": ["15", "15", "15"] },
@@ -274,7 +274,7 @@ mod tests {
                 "p2": { "hand": ["15"], "library": ["15"] },
             }));
             s.attack("32", "hero");
-            s.expect_health("p2", 25);
+            s.expect_health("p2", 23);
             assert!(!drew(s.last_events()));
             assert_eq!(s.hand("p1").len(), 1);
         }
@@ -334,7 +334,7 @@ mod tests {
 
             s.attack("32", &middle);
 
-            // §4.4 step 10: Cleave hits same-side neighbours as separate instances of 10.
+            // §4.4 step 10: Cleave hits same-side neighbours as separate instances of 14.
             s.expect_in_zone(&left, "graveyard");
             s.expect_in_zone(&middle, "graveyard");
             s.expect_in_zone(&right, "graveyard");
@@ -347,7 +347,7 @@ mod tests {
             let mut s = scn(json!({
                 "seed": "panther-cleave-dies",
                 "p1": {
-                    "field": [{ "def": "32", "radiant": true, "damage": 2 }],
+                    "field": [{ "def": "32", "radiant": true, "damage": 6 }],
                     "hand": ["5"],
                     "library": ["15", "15", "15", "15", "15", "15", "15", "15"],
                 },
@@ -355,7 +355,7 @@ mod tests {
             }));
             let panther = must(s.unit("p1", 1), "the radiant Panther");
 
-            // 10 kills the 6/8 and cleaves both 1/1s; 6 back kills the 10/8: three kills, 2 draws each (R2396000).
+            // 14 kills the 6/8 and cleaves both 1/1s; 6 back kills the damaged 14/12: three kills, 2 draws each (R2396000).
             let shredder = must(s.unit("p2", 2), "p2's Shredder");
             s.attack(&panther, &shredder);
 
@@ -395,14 +395,14 @@ mod tests {
         }
 
         #[test]
-        fn radiant_is_10_8_and_its_text_is_unchanged_same_so_one_kill_still_draws_2() {
+        fn radiant_is_14_12_and_its_text_is_unchanged_same_so_one_kill_still_draws_2() {
             let mut s = scn(json!({
                 "seed": "panther-radiant-same",
                 "p1": { "field": [{ "def": "32", "radiant": true }], "library": ["15", "15", "15"] },
                 "p2": { "field": ["43"] },
             }));
             let panther = must(s.unit("p1", 1), "p1 lane 1");
-            s.expect_stats(&panther, json!({ "attack": 10, "maxHealth": 8 }));
+            s.expect_stats(&panther, json!({ "attack": 14, "maxHealth": 12 }));
 
             let prey = must(s.unit("p2", 1), "p2 lane 1");
             s.attack(&panther, &prey);

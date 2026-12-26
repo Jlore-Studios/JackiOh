@@ -2131,13 +2131,13 @@ fn r3586001_a_tier_row_is_its_mana_cap_and_bonus_its_openings_its_draws_and_its_
         ..HUMAN_HANDICAP
     };
     // Tier 1: two cards short, a turn draw every other turn (R3582000); tier 4 draws every turn.
-    assert_eq!(RUN_TIERS[0], row(2, 0, 0, Some(2), Some(2), 10));
-    assert_eq!(RUN_TIERS[3], row(3, 0, 0, Some(1), None, 16));
-    assert_eq!(RUN_TIERS[5], row(3, 0, 0, None, None, 18));
+    assert_eq!(RUN_TIERS[0], row(3, 0, 0, Some(2), Some(2), 10));
+    assert_eq!(RUN_TIERS[3], row(4, 0, 0, Some(1), None, 16));
+    assert_eq!(RUN_TIERS[5], row(4, 0, 0, None, None, 18));
     // The last elite: a mana bonus and an opening card more (R181, R182).
     let (tier, last) = RUN_ELITE_TIERS[RUN_ELITE_TIERS.len() - 1];
     assert_eq!(tier, 14);
-    assert_eq!(last, row(7, 1, 1, None, None, 38));
+    assert_eq!(last, row(8, 1, 1, None, None, 38));
 }
 
 /// Non-boss pool cards of a rarity, the first `n`.

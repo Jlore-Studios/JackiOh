@@ -246,7 +246,7 @@ mod tests {
             let tmack = s.unit_at(P1, 1);
             let fauci = s.unit_at(P2, 1);
             s.attack(&tmack, &fauci);
-            s.expect_stats(&fauci, json!({ "health": 7 }));
+            s.expect_stats(&fauci, json!({ "health": 9 }));
             s.expect_refused(|s| s.attack(&tmack, "hero"));
         }
 

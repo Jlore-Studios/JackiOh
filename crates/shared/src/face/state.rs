@@ -32,8 +32,8 @@ pub const EVOLVED_WORDS: &str =
 
 /// B5 E35, §6.1
 const BERSERK_WORDS: &str = "Berserk: at the start and end of its controller's turn it attacks its own hero";
-/// R1174000, R2246000, §6.1
-const FROZEN_WORDS: &str = "Frozen: can't attack, switch position or use its Activate; it thaws at the end of the turn it could have acted in";
+/// R1174000, R2246000, R9131001, §6.1
+const FROZEN_WORDS: &str = "Frozen: can't attack, switch position, use its Activate or, as a Trap, reveal; it thaws at the end of the turn it could have acted in";
 /// R1848000, R2246000, §6.1
 const FROZEN_FOREVER_WORDS: &str =
     "Frozen forever: can't attack, switch position or use its Activate, and never thaws";

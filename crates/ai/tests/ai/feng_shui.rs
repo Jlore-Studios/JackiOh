@@ -3,8 +3,8 @@
 //! evaluation counts the best verdict that element gives a card in the AI's hand (`feng_shui_outlook`), the
 //! move order tries a rewarded play first and a punished one last, and the beam keeps apart two orders of
 //! the same plays ending on different elements (`search_signature`). R4783041: while its own Feng Shui acts,
-//! the Auspicious Rock its Activate adds next turn counts among the cards its next play may be, and a plain
-//! play that leaves an element generating another hand card's is tried before the other plain plays.
+//! a plain play that leaves an element generating another hand card's is tried before the other plain plays.
+//! R9280007: it counts no Auspicious Rock to come, since its one is its Cry's.
 
 use jackioh_ai::*;
 use jackioh_engine::testkit::*;
@@ -20,6 +20,8 @@ const WATER_SHIELD: &str = "traininggrounds-006";
 const EARTH: &str = "meditative-100";
 /// Core #96: a Trap, which no Feng Shui judges (R982).
 const TRAP: &str = "core-096";
+/// 水, 0.
+const ROCK: &str = "meditative-039-1";
 
 fn library() -> Value {
     json!([TRAP, TRAP, TRAP, TRAP, TRAP, TRAP])
@@ -242,13 +244,13 @@ fn r3951100_the_move_order_tries_the_rewarded_play_first_and_the_punished_one_la
 
 #[test]
 fn r3951100_the_ai_takes_its_rock_to_turn_a_punished_play_into_a_rewarded_one() {
-    // After 金 the Vanilla is punished, but the Activate's Auspicious Rock (M #39.1: 水) is free, rewarded
-    // after 金, and leaves 水, generating 木: the Vanilla enters as a 12/12.
+    // After 金 the Vanilla is punished, but the Auspicious Rock in hand (M #39.1: 水) is free, rewarded after
+    // 金, and leaves 水, generating 木: the Vanilla enters as a 12/12.
     let state = scene(
         "ai-feng-shui-rock",
         Some((AI, false)),
         1,
-        json!([WOOD]),
+        json!([WOOD, ROCK]),
         Some(CardElement::Metal),
     );
     let wood = in_hand(&state, WOOD).id.clone();
@@ -310,22 +312,8 @@ fn r3951100_two_orders_of_the_same_plays_that_end_on_different_elements_are_two_
     );
 }
 
-fn own_feng_shui(state: &GameState) -> String {
-    state.players[AI]
-        .backrow
-        .iter()
-        .flatten()
-        .find(|card| card.def_id == FENG_SHUI)
-        .map(|card| card.id.clone())
-        .expect("the AI's Feng Shui")
-}
-
-fn activates(action: &ActionBody, id: &str) -> bool {
-    matches!(action, ActionBody::Activate { instance_id, .. } if instance_id == id)
-}
-
 #[test]
-fn r4154403_the_move_order_takes_the_own_feng_shuis_rock_before_every_play() {
+fn r9280007_r4154403_its_own_feng_shui_offers_no_activate_and_its_plays_keep_their_order() {
     let state = scene(
         "ai-feng-shui-rock-first",
         Some((AI, false)),
@@ -333,35 +321,14 @@ fn r4154403_the_move_order_takes_the_own_feng_shuis_rock_before_every_play() {
         json!([EARTH, WOOD, WATER]),
         Some(CardElement::Metal),
     );
-    let judge = own_feng_shui(&state);
     let candidates = candidate_actions(&state, AI, Prices::NONE);
-    assert!(activates(&candidates[0], &judge), "{candidates:?}");
-    assert_eq!(play_order(&state), vec![WATER, EARTH, WOOD]);
-}
-
-#[test]
-fn r4154403_the_ai_takes_its_rock_on_a_turn_it_spends_on_plays() {
-    let state = scene(
-        "ai-feng-shui-rock-busy",
-        Some((AI, false)),
-        2,
-        json!([EARTH, WOOD, WATER]),
-        Some(CardElement::Metal),
+    assert!(
+        !candidates
+            .iter()
+            .any(|action| matches!(action, ActionBody::Activate { .. })),
+        "{candidates:?}"
     );
-    let judge = own_feng_shui(&state);
-    for k in ["ai-feng-shui-rock-k1", "ai-feng-shui-rock-k2"] {
-        let turn = play_ai_turn(&state, AI, &mut AiOptions::new(create_rng(k, 0)));
-        assert!(
-            turn.decisions
-                .iter()
-                .any(|decision| activates(&decision.action, &judge)),
-            "{k}: {:?}",
-            turn.decisions
-                .iter()
-                .map(|decision| &decision.action)
-                .collect::<Vec<_>>()
-        );
-    }
+    assert_eq!(play_order(&state), vec![WATER, EARTH, WOOD]);
 }
 
 fn holding(judge: Option<(PlayerId, bool)>, last: CardElement, hand: Value) -> f64 {
@@ -370,31 +337,25 @@ fn holding(judge: Option<(PlayerId, bool)>, last: CardElement, hand: Value) -> f
 }
 
 #[test]
-fn r4783041_the_rock_its_own_feng_shui_adds_next_turn_spares_a_punished_hand() {
-    // 金 overcomes 木 (R981), so the Vanilla is punished after 金; but the Auspicious Rock (水) its own Feng Shui
-    // adds is rewarded and may be played first, so the AI counts the Rock's reward, not the Vanilla's hit.
-    let own = Some((AI, false));
-    let rock_gain = AI_EVAL.feng_shui_outlook * AI_EVAL.radiant_in_hand;
-    close(
-        holding(own, CardElement::Metal, json!([WOOD])) - holding(own, CardElement::Fire, json!([WOOD])),
-        rock_gain,
-    );
-    close(
-        holding(own, CardElement::Metal, json!([])) - holding(own, CardElement::Fire, json!([])),
-        rock_gain,
-    );
-    // The human's Feng Shui adds the AI no Rock: the Vanilla's hit counts (R3951100).
-    let human = Some((HUMAN, false));
+fn r9280007_no_rock_to_come_spares_a_hand_its_last_element_punishes() {
+    // 金 overcomes 木 (R981), so the Vanilla is punished after 金, whoever's base Feng Shui acts (R3951100).
     let hit = f64::from(FENG_SHUI_DAMAGE.on(false));
     let life = f64::from(HERO_HEALTH);
     let curve =
         AI_EVAL.hero_health * (life * life).sqrt() - AI_EVAL.hero_health * ((life - hit) * life).sqrt();
-    close(
-        holding(human, CardElement::Metal, json!([WOOD])) - holding(human, CardElement::Fire, json!([WOOD])),
-        -AI_EVAL.feng_shui_outlook * curve,
-    );
-    // An own Radiant Feng Shui adds a Radiant Rock, which a reward makes no better, and punishes only the
-    // opponent (R984).
+    for seat in [AI, HUMAN] {
+        let judge = Some((seat, false));
+        close(
+            holding(judge, CardElement::Metal, json!([WOOD]))
+                - holding(judge, CardElement::Fire, json!([WOOD])),
+            -AI_EVAL.feng_shui_outlook * curve,
+        );
+        close(
+            holding(judge, CardElement::Metal, json!([])),
+            holding(judge, CardElement::Fire, json!([])),
+        );
+    }
+    // An own Radiant Feng Shui punishes only the opponent (R984).
     let radiant = Some((AI, true));
     close(
         holding(radiant, CardElement::Metal, json!([WOOD])),
