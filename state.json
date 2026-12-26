@@ -28075,15 +28075,23 @@
           9372,
           9356,
           9293,
-          9065
+          9065,
+          9256
         ],
-        "building": [],
+        "building": [
+          9256
+        ],
         "ends": "2026-12-26T02:38:05Z",
         "paths": [
           "crates/tools/README.md",
           "crates/cards/catalog.json",
           "crates/cards/card-text.yaml",
-          "crates/cards/chinese.json"
+          "crates/cards/chinese.json",
+          "crates/run/src/battlegrounds/mod.rs",
+          "crates/run/src/battlegrounds/saved.rs",
+          "crates/run/src/battlegrounds/saved_tests.rs",
+          "crates/run/README.md",
+          "spec/18-battlegrounds.md"
         ],
         "since": "2026-12-26T00:38:05Z"
       },
