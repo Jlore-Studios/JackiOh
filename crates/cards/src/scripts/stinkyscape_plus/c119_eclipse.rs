@@ -8,7 +8,8 @@ use crate::automa::{automa, before_5382, burning};
 
 pub const ID: &str = "stinkyscapeplus-119";
 
-const TRIBUTE: i32 = 2;
+const TRIBUTE: i32 = 1;
+const TRIBUTE_BEFORE_9280: i32 = 2;
 const TRIBUTE_BEFORE_5382: i32 = 3;
 const BASE_BURNS: i32 = 7;
 const RADIANT_BURNS: i32 = 14;
@@ -20,10 +21,14 @@ pub fn script() -> CardScripts {
     burning(Some(TRIBUTE), false)
 }
 
+pub fn script_before_9280() -> CardScripts {
+    burning(Some(TRIBUTE_BEFORE_9280), false)
+}
+
 pub fn script_before_9131() -> CardScripts {
     CardScripts {
-        base: automa(Some(TRIBUTE), Some(BASE_BURNS), false),
-        radiant: automa(Some(TRIBUTE), Some(RADIANT_BURNS), false),
+        base: automa(Some(TRIBUTE_BEFORE_9280), Some(BASE_BURNS), false),
+        radiant: automa(Some(TRIBUTE_BEFORE_9280), Some(RADIANT_BURNS), false),
     }
 }
 

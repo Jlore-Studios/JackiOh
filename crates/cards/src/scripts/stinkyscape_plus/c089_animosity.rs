@@ -56,7 +56,7 @@ mod tests {
     fn game(seed: &str, radiant: bool) -> Scenario {
         scenario(json!({
             "seed": seed,
-            "p1": { "hand": [card_spec(ID, radiant)], "library": filler(10), "mana": 4 },
+            "p1": { "hand": [card_spec(ID, radiant)], "library": filler(10), "mana": 5 },
             "p2": { "library": filler(10) },
         }))
     }

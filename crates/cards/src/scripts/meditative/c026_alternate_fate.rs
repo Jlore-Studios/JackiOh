@@ -210,7 +210,7 @@ mod tests {
         s.end_turn();
         let side = &s.state().players[P2];
         assert_eq!(side.mana.current, 3, "the rider alone");
-        assert_eq!(side.mana.max, 4, "max mana as usual");
+        assert_eq!(side.mana.max, MAX_MANA, "max mana as usual");
     }
 
     #[test]

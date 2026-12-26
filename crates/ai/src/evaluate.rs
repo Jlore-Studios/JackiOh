@@ -66,7 +66,7 @@ use crate::config::{
     AI_ACTIVATION_PROBE_NODES, AI_AFFLICTION_TICKS, AI_ALTERNATE_EFFECT, AI_ALTERNATE_EFFECT_START,
     AI_ATTACK_HOOK_PROBE_NODES, AI_AWAKEN_PROBE_NODES, AI_CHAIN_LAST_CARDS, AI_CLEAVE_BASE_SHARE,
     AI_CLEAVE_NEIGHBOUR_SHARE, AI_DEAL_CARD, AI_DEATH_PROBE_NODES, AI_DISENCHANT_WATCH_CREDIT_KEYS,
-    AI_DISENCHANT_WATCH_DISENCHANTS, AI_EVAL, AI_EVOLVE_PROBE_NODES, AI_FENG_SHUI_ROCK, AI_FLAT_HELD_EFFECTS,
+    AI_DISENCHANT_WATCH_DISENCHANTS, AI_EVAL, AI_EVOLVE_PROBE_NODES, AI_FLAT_HELD_EFFECTS,
     AI_FRAGILE_KEPT_HEALTH, AI_HAND_ACTIVATION_PROBE_NODES, AI_HARMFUL_DRAWS, AI_HELD_EFFECT_CARDS,
     AI_HELD_EFFECT_FLAT_FIRINGS, AI_HELD_EFFECT_PROBE_NODES, AI_HELD_EFFECT_SAMPLES, AI_INFINITE_LUCK_POINTS,
     AI_INFINITE_MANA_MIN_FREED, AI_LANE_HOOK_PROBE_NODES, AI_LANE_HOOKS, AI_LOCKED_PLAYS,
@@ -1815,7 +1815,8 @@ fn crystal_reach(side: &PlayerState) -> i32 {
 /// one, the lower, since `price_shift` charges a hike. 0 for a card whose own cost, or price now, is within
 /// reach; a price rule that leaves it past the reach brings it no nearer (R9125000). 0 too for one priced
 /// another way: an X cost, a "Float reduces cost" card (`float_credit`, R3695000), a Cast on Discard
-/// card (R5865502) and a dead Tradable one (R4154400).
+/// card (R5865502) and a dead Tradable one (R4154400). R9280009: counted down from the reach, not from
+/// `hand_cost_cap` past it.
 fn crystals_past_reach(state: &GameState, seat: PlayerId, card: &CardInstance, w: &EvalWeights) -> i32 {
     if !w.hand_cost_reach || find_def(Some(state), &card.def_id).is_none() {
         return 0;
@@ -1839,7 +1840,7 @@ fn crystals_past_reach(state: &GameState, seat: PlayerId, card: &CardInstance, w
     if past <= 0 || priced_another_way() {
         0
     } else {
-        past
+        past + (printed_cost(state, card).min(w.hand_cost_cap as i32) - reach).max(0)
     }
 }
 
@@ -1893,20 +1894,16 @@ pub(crate) fn feng_shui_verdict(
 /// R3951100: what `seat`'s next face-up play is worth while a Feng Shui acts: the best verdict its last
 /// element gives a card of its own hand (the enemy's is hidden; R981): a reward what the card would gain as
 /// Radiant (R983), a punishment its hits on `hero_value`'s curve, never below 1 life (R985), a neutral one
-/// nothing. The best alone, as the seat picks its first card. With its own Feng Shui acting, the Auspicious
-/// Rock its next Activate adds (`coming_rock`, R4783041) is one more first play: a punished hand costs
-/// nothing while the Rock is unpunished, and the Rock's reward counts.
+/// nothing. The best alone, as the seat picks its first card, and no Rock to come (R9280007).
 fn feng_shui_outlook(state: &GameState, seat: PlayerId, w: &EvalWeights) -> f64 {
     if !feng_shui_acts(state) {
         return 0.0;
     }
     let life = effective_life(state, seat);
     let start = starting_life(state, seat);
-    let rock = coming_rock(state, seat);
     state.players[seat]
         .hand
         .iter()
-        .chain(rock.as_ref())
         .filter(|card| {
             find_def(Some(state), &card.def_id).is_some() && subsystems::feng_shui::judged(state, card)
         })
@@ -1924,27 +1921,6 @@ fn feng_shui_outlook(state: &GameState, seat: PlayerId, w: &EvalWeights) -> f64 
         })
         .reduce(f64::max)
         .unwrap_or(0.0)
-}
-
-/// R4783041: the id of the Rock `coming_rock` makes, which no card of a game takes (theirs are `c<n>`).
-const COMING_ROCK_ID: &str = "ai-coming-rock";
-
-/// R4783041: the Auspicious Rock (`AI_FENG_SHUI_ROCK`) an own Feng Shui's Activate adds to `seat`'s hand next
-/// turn (once a turn, free, R384), Radiant if one runs its Radiant face; `None` while none of its own acts or
-/// with no Rock in the catalog. One leaving first is unmodelled (R3951100).
-fn coming_rock(state: &GameState, seat: PlayerId) -> Option<CardInstance> {
-    if !acting_with_flag(state, seat, |flags| flags.feng_shui) {
-        return None;
-    }
-    find_def(Some(state), AI_FENG_SHUI_ROCK)?;
-    let mut rock = new_instance(&mut 0u32, AI_FENG_SHUI_ROCK, seat, Zone::Hand { player: seat });
-    rock.id = COMING_ROCK_ID.to_string();
-    rock.radiant = state.players[seat]
-        .backrow
-        .iter()
-        .flatten()
-        .any(|card| card.radiant && flags_of(state, card).feng_shui == Some(true));
-    Some(rock)
 }
 
 /// R962: the steps a Jade Counter at `jade` has climbed toward its next uncrossed threshold; it only rises

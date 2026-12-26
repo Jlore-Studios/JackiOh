@@ -1,5 +1,6 @@
 //! M #49.1 YileGPT Prime (SPEC §8.8 row 49.1, §6.2, §6.3; R767000, R1848004, R1563000, R464, R766, R2657002, R60, R242,
 //! R5700014, R423, R436, R64, R673, R440, R5700001, R749, R1022, R1023, R1025, R386, R1024).
+//! - Both the Overload and the Float line are `script_before_9280`'s and older games' (R767000).
 //! - Overload (R1848004) is paid as the Cry begins: `next_turn_mana` of minus the declared `mana`, so a Cry that
 //!   never runs pays nothing; `script_v0_6_13h` keeps the Cry without it (R767000).
 //! - "Float reduces cost" (R1563000) is the engine's `float_reduces_cost`, a hand trigger (R464) on `turnEnded`:
@@ -108,8 +109,9 @@ fn entries(ctx: &EffectContext, fill: bool) -> Vec<RandomEntry> {
     ]
 }
 
-/// `v0_5_9f` builds v0.5.9f's face; `overload`: whether the Cry begins with Overload.
-fn unleashed(radiant: bool, v0_5_9f: bool, overload: bool, fill: bool) -> Script {
+/// `v0_5_9f` builds v0.5.9f's face; `overload`: whether the Cry begins with Overload; `float`: whether a Float reduces
+/// its cost.
+fn unleashed(radiant: bool, v0_5_9f: bool, overload: bool, fill: bool, float: bool) -> Script {
     Script {
         cry: Some(hook(move |ctx| {
             let mut effects = Vec::new();
@@ -135,7 +137,11 @@ fn unleashed(radiant: bool, v0_5_9f: bool, overload: bool, fill: bool) -> Script
             })
         }),
         // R1563000, its trigger ids kept from before the keyword; in the hand alone since R2657002.
-        hand_triggers: vec![float_reduces_cost("unleashed-discount-hand")],
+        hand_triggers: if float {
+            vec![float_reduces_cost("unleashed-discount-hand")]
+        } else {
+            vec![]
+        },
         deck_triggers: if v0_5_9f {
             vec![float_reduces_cost("unleashed-discount-deck")]
         } else {
@@ -147,31 +153,38 @@ fn unleashed(radiant: bool, v0_5_9f: bool, overload: bool, fill: bool) -> Script
 
 pub fn script() -> CardScripts {
     CardScripts {
-        base: unleashed(false, false, true, false),
-        radiant: unleashed(true, false, true, false),
+        base: unleashed(false, false, false, false, false),
+        radiant: unleashed(true, false, false, false, false),
+    }
+}
+
+pub fn script_before_9280() -> CardScripts {
+    CardScripts {
+        base: unleashed(false, false, true, false, true),
+        radiant: unleashed(true, false, true, false, true),
     }
 }
 
 pub fn script_before_5700() -> CardScripts {
     CardScripts {
-        base: unleashed(false, false, true, true),
-        radiant: unleashed(true, false, true, true),
+        base: unleashed(false, false, true, true, true),
+        radiant: unleashed(true, false, true, true, true),
     }
 }
 
 /// R767000: replays after v0.5.9f through v0.6.13h, no Overload.
 pub fn script_v0_6_13h() -> CardScripts {
     CardScripts {
-        base: unleashed(false, false, false, true),
-        radiant: unleashed(true, false, false, true),
+        base: unleashed(false, false, false, true, true),
+        radiant: unleashed(true, false, false, true, true),
     }
 }
 
 /// R767000: replays through v0.5.9f.
 pub fn script_v0_5_9f() -> CardScripts {
     CardScripts {
-        base: unleashed(false, true, false, true),
-        radiant: unleashed(true, true, false, true),
+        base: unleashed(false, true, false, true, true),
+        radiant: unleashed(true, true, false, true, true),
     }
 }
 
@@ -184,6 +197,23 @@ mod tests {
     const GLITCH: &str = "classic-018";
     const GIRLFRIEND: &str = "meditative-049-3";
     const VIRUS: &str = "meditative-049-2";
+
+    fn as_printed_before_9280(def: &mut CardDef) {
+        def.cost = CardCost::Fixed(4);
+        def.params.as_mut().expect("its numbers").push(json_as(json!({
+            "key": "mana", "base": 2, "radiant": 2, "better": "down", "step": 1, "min": 1, "read": "cry",
+        })));
+    }
+
+    /// `run` under the card and script kept from before issue #9280: Overload, and "Float reduces cost".
+    fn before_9280(run: impl FnOnce()) {
+        crate::under_kept_as(
+            UNLEASHED,
+            crate::scripts::meditative::c049_1_yilegpt_unleashed::script_before_9280(),
+            as_printed_before_9280,
+            run,
+        );
+    }
 
     fn holding(seed: &str, radiant_face: bool) -> Scenario {
         scenario(json!({
@@ -293,7 +323,27 @@ mod tests {
 
             #[test]
             fn r1022_r1563000_r2657002_a_float_lowers_its_cost_in_hand_never_in_the_deck_never_below_0() {
-                let mut s = scenario(json!({
+                before_9280(|| {
+                    let mut s = floating();
+                    let hand_id = s.hand(P1)[0].id.clone();
+                    let deck_id = s.pile(P1, "library")[0].id.clone();
+
+                    s.end_turn();
+
+                    // The hand copy costs 10 less, a permanent `costMod` (R766); the deck's is untouched (R2657002).
+                    assert_eq!(s.card(hand_id.as_str()).cost_mod, -10);
+                    assert_eq!(s.card(deck_id.as_str()).cost_mod, 0);
+                    assert_eq!(price_of(&s, &hand_id), 0);
+                    s.end_turn();
+                    s.end_turn();
+                    assert!(s.card(hand_id.as_str()).cost_mod < -10);
+                    assert_eq!(price_of(&s, &hand_id), 0);
+                });
+            }
+
+            /// p1 ends its turn with 10 mana floating, a copy in hand and one in the deck.
+            fn floating() -> Scenario {
+                scenario(json!({
                     "seed": "unleashed-discount",
                     "p1": {
                         "hand": [UNLEASHED, FILLER],
@@ -301,38 +351,36 @@ mod tests {
                         "mana": 10,
                     },
                     "p2": { "hand": [FILLER], "library": [FILLER, FILLER] },
-                }));
+                }))
+            }
+
+            #[test]
+            fn issue_9280_a_float_lowers_its_cost_no_longer() {
+                let mut s = floating();
                 let hand_id = s.hand(P1)[0].id.clone();
-                let deck_id = s.pile(P1, "library")[0].id.clone();
-
                 s.end_turn();
-
-                // The hand copy costs 10 less, a permanent `costMod` (R766); the deck's is untouched (R2657002).
-                assert_eq!(s.card(hand_id.as_str()).cost_mod, -10);
-                assert_eq!(s.card(deck_id.as_str()).cost_mod, 0);
-                assert_eq!(price_of(&s, &hand_id), 0);
-                s.end_turn();
-                s.end_turn();
-                assert!(s.card(hand_id.as_str()).cost_mod < -10);
-                assert_eq!(price_of(&s, &hand_id), 0);
+                assert_eq!(s.card(hand_id.as_str()).cost_mod, 0);
+                assert_eq!(price_of(&s, &hand_id), 5);
             }
 
             #[test]
             fn r1022_r1563000_no_float_changes_nothing() {
-                let mut s = scenario(json!({
-                    "seed": "unleashed-discount-none",
-                    "p1": {
-                        "hand": [UNLEASHED, FILLER],
-                        "library": [FILLER, FILLER],
-                        "mana": 0,
-                    },
-                    "p2": { "hand": [FILLER], "library": [FILLER, FILLER] },
-                }));
-                let hand_id = s.hand(P1)[0].id.clone();
+                before_9280(|| {
+                    let mut s = scenario(json!({
+                        "seed": "unleashed-discount-none",
+                        "p1": {
+                            "hand": [UNLEASHED, FILLER],
+                            "library": [FILLER, FILLER],
+                            "mana": 0,
+                        },
+                        "p2": { "hand": [FILLER], "library": [FILLER, FILLER] },
+                    }));
+                    let hand_id = s.hand(P1)[0].id.clone();
 
-                s.end_turn();
+                    s.end_turn();
 
-                assert_eq!(s.card(hand_id.as_str()).cost_mod, 0);
+                    assert_eq!(s.card(hand_id.as_str()).cost_mod, 0);
+                });
             }
         }
 
@@ -461,9 +509,10 @@ mod tests {
 
             #[test]
             fn r1023_r767000_before_5700_the_opponents_board_filled_with_base_viruses() {
-                crate::under_kept(
+                crate::under_kept_as(
                     UNLEASHED,
                     crate::scripts::meditative::c049_1_yilegpt_unleashed::script_before_5700(),
+                    as_printed_before_9280,
                     || {
                         let s = rolling("Fill", None);
                         for lane in 1..=5 {
@@ -561,14 +610,25 @@ mod tests {
                 assert!(pairs.len() > 1, "more than one pair comes up: {pairs:?}");
             }
 
-            /// Overload (2) (R1848004): its controller's next refresh gives 2 less.
+            /// Overload (2) (R1848004) before issue #9280: its controller's next refresh gives 2 less.
             #[test]
-            fn r1848004_its_cry_overloads_its_controller_by_2() {
-                let mut s = holding("unleashed-overload", false);
-                assert_eq!(s.state().players.p1.mana.next_turn_mod, 0);
-                s.play(UNLEASHED, json!({ "zone": 1 }));
-                assert_eq!(s.state().players.p1.mana.next_turn_mod, -2);
-                assert_eq!(s.state().players.p2.mana.next_turn_mod, 0);
+            fn r1848004_its_cry_overloads_its_controller_by_2_before_9280() {
+                before_9280(|| {
+                    let mut s = holding("unleashed-overload", false);
+                    assert_eq!(s.state().players.p1.mana.next_turn_mod, 0);
+                    s.play(UNLEASHED, json!({ "zone": 1 }));
+                    assert_eq!(s.state().players.p1.mana.next_turn_mod, -2);
+                    assert_eq!(s.state().players.p2.mana.next_turn_mod, 0);
+                });
+            }
+
+            #[test]
+            fn issue_9280_neither_face_overloads() {
+                for radiant in [false, true] {
+                    let mut s = holding("unleashed-overload", radiant);
+                    s.play(UNLEASHED, json!({ "zone": 1 }));
+                    assert_eq!(s.state().players.p1.mana.next_turn_mod, 0, "radiant {radiant}");
+                }
             }
 
             /// R767000: no Overload on either face.
@@ -660,12 +720,14 @@ mod tests {
                 assert!(degraded(&s) >= 2, "every enemy card Nerfed twice");
             }
 
-            /// The Radiant face's Cry Overloads the same (R1848004).
+            /// The Radiant face's Cry Overloaded the same (R1848004) before issue #9280.
             #[test]
-            fn r1848004_radiant_its_cry_overloads_its_controller_by_2_as_well() {
-                let mut s = holding("unleashed-radiant-overload", true);
-                s.play(UNLEASHED, json!({ "zone": 1 }));
-                assert_eq!(s.state().players.p1.mana.next_turn_mod, -2);
+            fn r1848004_radiant_its_cry_overloads_its_controller_by_2_as_well_before_9280() {
+                before_9280(|| {
+                    let mut s = holding("unleashed-radiant-overload", true);
+                    s.play(UNLEASHED, json!({ "zone": 1 }));
+                    assert_eq!(s.state().players.p1.mana.next_turn_mod, -2);
+                });
             }
         }
     }

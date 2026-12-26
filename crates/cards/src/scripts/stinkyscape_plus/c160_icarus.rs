@@ -1,6 +1,6 @@
 //! SPEC §8.12 S+ #160 Icarus (§6.1, §6.3, E35, R1420, R3535000, R3537001, R5966000, R767000).
 //! Immune to Spells (E35) is catalog data: no Spell picks it, while its own Cry and Activate are no Spell's.
-//! Tribute 3 is the play validator's (R101, R366). The Cry is `equip_picks` (R1841002, R1862002): one Discover
+//! Tribute 2 is the play validator's (R101, R366). The Cry is `equip_picks` (R1841002, R1862002): one Discover
 //! of three from the Weapon-tagged cards of the rarity, the pool naming its set (R1420), the pick fused into
 //! this with its Activate (R1751000), wearing its host's face (R77). The Activate, once a turn (R384, R1857003),
 //! summons S+ #60 Radi (Radiant on the Radiant face) into the leftmost open zone (R64, R688) and triggers its
@@ -14,7 +14,8 @@ pub const ID: &str = "stinkyscapeplus-160";
 
 const RADI: &str = "stinkyscapeplus-060";
 
-const TRIBUTE: i32 = 3;
+const TRIBUTE: i32 = 2;
+const TRIBUTE_BEFORE_9280: i32 = 3;
 
 const USES: i32 = 1;
 
@@ -51,10 +52,10 @@ fn summon_radi(radiant: bool) -> ActivationDecl {
     }
 }
 
-fn arm(radiant: bool, rarity: Rarity) -> Script {
+fn arm(radiant: bool, rarity: Rarity, tribute: i32) -> Script {
     Script {
         static_flags: Some(StaticFlags {
-            tribute: Some(TRIBUTE),
+            tribute: Some(tribute),
             ..StaticFlags::default()
         }),
         activations: vec![summon_radi(radiant)],
@@ -70,8 +71,15 @@ fn arm(radiant: bool, rarity: Rarity) -> Script {
 
 pub fn script() -> CardScripts {
     CardScripts {
-        base: arm(false, Rarity::Epic),
-        radiant: arm(true, Rarity::Legendary),
+        base: arm(false, Rarity::Epic, TRIBUTE),
+        radiant: arm(true, Rarity::Legendary, TRIBUTE),
+    }
+}
+
+pub fn script_before_9280() -> CardScripts {
+    CardScripts {
+        base: arm(false, Rarity::Epic, TRIBUTE_BEFORE_9280),
+        radiant: arm(true, Rarity::Legendary, TRIBUTE_BEFORE_9280),
     }
 }
 
@@ -158,10 +166,10 @@ mod tests {
     fn played(radiant: bool, seed: &str) -> (Scenario, String) {
         let mut s = weapon_board(
             seed,
-            json!({ "hand": [card_spec(ID, radiant)], "field": [VANILLA, VANILLA, VANILLA], "mana": 10 }),
+            json!({ "hand": [card_spec(ID, radiant)], "field": [VANILLA, VANILLA], "mana": 10 }),
             json!({ "field": [VANILLA] }),
         );
-        let tributes = [1, 2, 3].map(|lane| s.unit_at(P1, lane).id);
+        let tributes = [1, 2].map(|lane| s.unit_at(P1, lane).id);
         s.play(ID, json!({ "zone": 4, "tributes": tributes }));
         (s, ID.to_string())
     }
@@ -180,16 +188,16 @@ mod tests {
         }
 
         #[test]
-        fn r101_it_needs_tribute_3_exactly() {
+        fn r101_it_needs_tribute_2_exactly() {
             let mut s = weapon_board(
                 "s160-tribute",
-                json!({ "hand": [ID], "field": [VANILLA, VANILLA, VANILLA, VANILLA], "mana": 10 }),
+                json!({ "hand": [ID], "field": [VANILLA, VANILLA, VANILLA], "mana": 10 }),
                 json!({}),
             );
             assert_eq!(tribute_cost_of(s.state(), s.card(ID)), TRIBUTE);
-            let lanes = [1, 2, 3, 4].map(|lane| s.unit_at(P1, lane).id);
+            let lanes = [1, 2, 3].map(|lane| s.unit_at(P1, lane).id);
             s.expect_refused(|s| s.play(ID, json!({ "zone": 5 })));
-            s.expect_refused(|s| s.play(ID, json!({ "zone": 5, "tributes": [lanes[0].as_str(), lanes[1].as_str()] })));
+            s.expect_refused(|s| s.play(ID, json!({ "zone": 5, "tributes": [lanes[0].as_str()] })));
             s.expect_refused(|s| s.play(ID, json!({ "zone": 5, "tributes": lanes })));
         }
 

@@ -809,7 +809,7 @@ fn field_state_held(card: &CardInstance, zone: &Zone, waiting: &[(String, Zone)]
             .granted_keywords
             .iter()
             .all(|keyword| keyword.kind() == KeywordKind::Giga);
-    // R9157007: or was to be played from here as the game ended.
+    // R9157007: or did as the game ended.
     let waits_here = waiting.iter().any(|(id, from)| *id == card.id && from == zone)
         || (over && matches!(zone, Zone::Hand { .. } | Zone::Graveyard { .. }));
     let lawful = |field: &str| {
@@ -6196,8 +6196,7 @@ impl InvariantMonitor {
                 self.last_switch.shift_remove(&id);
             } else if let Some(credit) = self.kill_credits.get_mut(&id) {
                 credit.at = credit.before;
-                // R9157003: forced attacks counted under the credit taken back were past the allowance, so
-                // they count none (R7167000).
+                // R9157003: forced attacks under the credit taken back were past the allowance: none count.
                 if let Some(card) = find_instance(state, &id)
                     && let Some(mark) = self.last_attack.get_mut(&id)
                     && mark.forced

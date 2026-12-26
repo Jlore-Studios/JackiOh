@@ -14,7 +14,7 @@ use jackioh_engine::{
     UnitView, ZoneChoice, ZoneName, ZoneSlot, acting_with_flag, active_units_of, adjacent, attack_mod_for,
     attack_restriction, beneath_at, canonical, card_at, card_keywords, card_type_of_face, carried_at,
     cleave_struck_in, condition_active, converts_to, damage_pool_of, effective_cost, effective_life,
-    find_def, find_instance, find_instance_mut, flags_of, half_of_lane, has_keyword, identity_of, is_locked,
+    find_def, find_instance, find_instance_mut, half_of_lane, has_keyword, identity_of, is_locked,
     lane_multiplier_for, legal_actions, midlane_lanes_of, occupant_at, pays_credits_like_a_resource,
     permanents_beside, position_after_switch, riders_of, row_size, slot_of, strike_back_multiplier_for,
     subsystems, unit_damage_cap, unit_view, units_on_field_of,
@@ -554,8 +554,6 @@ fn source_cost(state: &GameState, action: &ActionBody) -> i32 {
 /// R3951100: how an acting Feng Shui would judge a source's play, tier 2's first key while one acts.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
 enum Auspice {
-    /// R4154403: the seat's own Feng Shui's Activate, a free Auspicious Rock, before every play.
-    Judge,
     Rewarded,
     /// R4783041: an unjudged play that bridges to a reward (`bridges`).
     Bridge,
@@ -566,9 +564,6 @@ enum Auspice {
 /// R3951100: `action`'s `Auspice` while a Feng Shui acts (`judging`): a play's by its card's verdict now
 /// or `Bridge` (R4783041), an Activate or power plain (no Feng Shui judges them); all plain with none acting.
 fn auspice(state: &GameState, seat: PlayerId, action: &ActionBody, judging: bool) -> Auspice {
-    if judging && judges_own_rock(state, seat, action) {
-        return Auspice::Judge;
-    }
     let ActionBody::Play { instance_id, .. } = action else {
         return Auspice::Plain;
     };
@@ -587,7 +582,7 @@ fn auspice(state: &GameState, seat: PlayerId, action: &ActionBody, judging: bool
 }
 
 /// R4783041: while `seat`'s own Feng Shui acts (on either face, R984), whether playing `card` leaves an
-/// element generating another judged hand card's (R981): the free Auspicious Rock (水) before a 木 card, a 金
+/// element generating another judged hand card's (R981): an Auspicious Rock (水) before a 木 card, a 金
 /// card before the Rock; not a card a play leaves no record of (R982) or with no definition. It keeps the
 /// chain's first step past a `branching` cut.
 fn bridges(state: &GameState, seat: PlayerId, card: &CardInstance) -> bool {
@@ -607,16 +602,6 @@ fn bridges(state: &GameState, seat: PlayerId, card: &CardInstance) -> bool {
                 subsystems::feng_shui::element_of(state, &next.def_id),
             ) == Some(FengShuiOutcome::Positive)
     })
-}
-
-/// R4154403: whether `action` activates `seat`'s own Feng Shui (Meditative #40; the `feng_shui` flag),
-/// whose free abilities add an Auspicious Rock (M #39.1) for the next play to chain on (R981).
-fn judges_own_rock(state: &GameState, seat: PlayerId, action: &ActionBody) -> bool {
-    let ActionBody::Activate { instance_id, .. } = action else {
-        return false;
-    };
-    find_instance(state, instance_id)
-        .is_some_and(|card| card.controller == seat && flags_of(state, card).feng_shui == Some(true))
 }
 
 /// A source instance: variants (legal order, dealt by `enemy_first`), cost and `Auspice`.

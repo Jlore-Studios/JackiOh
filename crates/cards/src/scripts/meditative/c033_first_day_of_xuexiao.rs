@@ -70,12 +70,12 @@ mod tests {
             use super::*;
 
             #[test]
-            fn adds_three_cn_cards_at_their_printed_cost_chinese_and_hidden() {
+            fn adds_two_cn_cards_at_their_printed_cost_chinese_and_hidden() {
                 let mut s = casting("first-day", false);
                 let before = s.hand(P1).len();
                 s.play(FIRST_DAY, json!({}));
                 let new_cards = added(&s, before - 1);
-                assert_eq!(new_cards.len(), 3);
+                assert_eq!(new_cards.len(), 2);
                 for card in &new_cards {
                     assert_ne!(card.def_id, FIRST_DAY, "never itself (R387)");
                     let def = crate::card_def(&card.def_id);
@@ -87,13 +87,13 @@ mod tests {
                 }
                 // The opponent sees a count, never the cards (MD-B12).
                 let view: Value = js(&view_for(s.state(), P2));
-                assert_eq!(view["opponent"]["hand"], json!({ "count": 4 }));
+                assert_eq!(view["opponent"]["hand"], json!({ "count": 3 }));
             }
 
             #[test]
             fn a_burned_card_reaches_the_graveyard_chinese_at_its_printed_cost() {
                 crate::register_all();
-                // Nine in hand besides the Spell: the first add fits, the others burn.
+                // Nine in hand besides the Spell: the first add fits, the other burns.
                 let mut s = scenario(json!({
                     "seed": "first-day-burn",
                     "p1": {
@@ -115,7 +115,7 @@ mod tests {
                     .iter()
                     .filter(|card| card.def_id != FIRST_DAY)
                     .collect();
-                assert_eq!(burned.len(), 2);
+                assert_eq!(burned.len(), 1);
                 for card in burned {
                     assert_eq!(card.chinese, Some(true));
                     assert_eq!(card.cost_mod, 0);
@@ -162,12 +162,12 @@ mod tests {
             use super::*;
 
             #[test]
-            fn the_three_cards_are_radiant_at_their_printed_cost() {
+            fn the_two_cards_are_radiant_at_their_printed_cost() {
                 let mut s = casting("first-day-radiant", true);
                 let before = s.hand(P1).len();
                 s.play(FIRST_DAY, json!({}));
                 let new_cards = added(&s, before - 1);
-                assert_eq!(new_cards.len(), 3);
+                assert_eq!(new_cards.len(), 2);
                 for card in &new_cards {
                     assert_ne!(card.def_id, FIRST_DAY, "never itself (R387)");
                     let def = crate::card_def(&card.def_id);

@@ -110,8 +110,8 @@ mod tests {
     }
 
     fn mana_gained(s: &Scenario) -> i32 {
-        // The cast paid (4) from 4; anything above 0 is the Spell's gain (p1's view, §10.8).
-        s.view(PlayerId::P1).you.mana.current
+        // The cast paid (4) from `MAX_MANA`; anything above the rest is the Spell's gain (p1's view, §10.8).
+        s.view(PlayerId::P1).you.mana.current - (MAX_MANA - 4)
     }
 
     fn unit_defs(s: &Scenario, player: PlayerId) -> Value {

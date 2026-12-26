@@ -62,7 +62,7 @@ Places where the source card list was inconsistent, with the value the catalog u
 | #68 Twisted Sorcerer | Listed as "Spell, Unit" with stats | Unit |
 | #90.1 | Named "Super-Virus Injection" like #90 | Named Super-Virus |
 | #94 Genn's Greed | "exile all cost cards" is garbled | Exile every card with an odd Cost (Genn Greymane reference) |
-| #29 GIGA Glowy Jelly Bean | Cost 6 exceeds max mana 4 | Kept at 6; only castable with mana gain |
+| #29 GIGA Glowy Jelly Bean | Cost 7 exceeds max mana 5 | Kept past it (6 while max mana was 4); only castable with mana gain |
 | #15, #34, #66, #86, #99, #100 | No card type in the header | Unit, Spell, Unit, Unit, Spell, Unit, from stats and text |
 | #97 Zephrys | Named "Zephyrs" | Zephrys, Hearthstone's spelling, as [[§8]] prints it |
 

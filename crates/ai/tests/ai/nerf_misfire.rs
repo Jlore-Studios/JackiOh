@@ -223,7 +223,7 @@ fn r5246000_a_spent_misfire_counts_nothing() {
     let plain = board(json!({
         "active": HUMAN,
         "p1": { "hand": ["core-008"], "library": ["core-008", "core-011"] },
-        "p2": { "hand": ["core-005"], "mana": 1, "library": ["core-008", "core-011", "core-008"] },
+        "p2": { "hand": ["core-005"], "mana": 2, "library": ["core-008", "core-011", "core-008"] },
     }));
     let marked = misfires(&plain, HUMAN, 1);
     let stockpile = plain.players[HUMAN].hand[0].id.clone();

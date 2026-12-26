@@ -189,7 +189,7 @@ mod tests {
         let mut s = chaos(Some("golem"), Opts::default());
         assert_eq!(s.unit(P1, 1).map(|unit| unit.def_id), Some(GOLEM.to_string()));
         s.expect_in_zone(CHAOS, "graveyard");
-        s.expect_mana(P1, 4);
+        s.expect_mana(P1, 3);
     }
 
     mod base_the_ten_entries {
@@ -348,7 +348,7 @@ mod tests {
         #[test]
         fn r77_r470_r387_6_10_fuses_a_random_card_into_each_deck_card_which_keeps_its_cost_and_type_never_this_card() {
             crate::register_all();
-            let s = chaos(Some("fuse"), Opts { p1: Some(deck(json!([MENACE, TIMMY, STOCKPILE]))), ..Opts::default() });
+            let s = chaos(Some("fuse"), Opts { p1: Some(deck(json!([MENACE, TIMMY, SPELL]))), ..Opts::default() });
             let library = s.pile(P1, "library");
             assert_eq!(events_of(&s, "fused").len(), 3);
             assert_eq!(library.len(), 3);
@@ -466,7 +466,7 @@ mod tests {
             crate::register_all();
             let s = chaos(
                 Some("replace"),
-                Opts { p1: Some(deck(json!([MENACE, TIMMY, STOCKPILE, VANILLA, MENACE, TIMMY]))), ..Opts::default() },
+                Opts { p1: Some(deck(json!([MENACE, TIMMY, SPELL, VANILLA, MENACE, TIMMY]))), ..Opts::default() },
             );
             let library = s.pile(P1, "library");
             assert_eq!(library.len(), 6);

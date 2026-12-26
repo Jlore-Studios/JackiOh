@@ -9,7 +9,7 @@
 use std::sync::{Arc, LazyLock, OnceLock};
 
 use indexmap::{IndexMap, IndexSet};
-use jackioh_engine::config::WIN_RATE_RECORD_MIN_GAMES;
+use jackioh_engine::config::{EARLIER_MAX_MANA, WIN_RATE_RECORD_MIN_GAMES};
 use jackioh_engine::effects::{
     SummonFittingArgs, cards_in_card_scope, discover_number, set_cost_mod, set_number, summon_fitting,
 };
@@ -3962,6 +3962,329 @@ pub static KEPT_SCRIPTS: &[KeptScript] = &[
         "fragment:the-radiant-pass",
         diamond_hands_before_8853,
     ),
+    // R767000: before issue #8854 these declared fewer numbers (each kept script defaults them).
+    (
+        crate::scripts::classic_plus::c054_book_of_books::ID,
+        "fragment:standard-categories-for-what-a-buff-a-nerf-and-ky-s-constant",
+        crate::scripts::classic_plus::c054_book_of_books::script_before_9280,
+    ),
+    (
+        crate::scripts::felinors_vs_humans::c087_bakus_bingeing::ID,
+        "fragment:standard-categories-for-what-a-buff-a-nerf-and-ky-s-constant",
+        crate::scripts::felinors_vs_humans::c087_bakus_bingeing::script_before_9280,
+    ),
+    (
+        crate::scripts::meditative_plus::c010_medina_grifter::ID,
+        "fragment:standard-categories-for-what-a-buff-a-nerf-and-ky-s-constant",
+        crate::scripts::meditative_plus::c010_medina_grifter::script_before_9280,
+    ),
+    (
+        crate::scripts::stinkyscape::c026_zolarketh::ID,
+        "fragment:standard-categories-for-what-a-buff-a-nerf-and-ky-s-constant",
+        crate::scripts::stinkyscape::c026_zolarketh::script_before_9280,
+    ),
+    (
+        crate::scripts::stinkyscape::c080_galaxy::ID,
+        "fragment:standard-categories-for-what-a-buff-a-nerf-and-ky-s-constant",
+        crate::scripts::stinkyscape::c080_galaxy::script_before_9280,
+    ),
+    (
+        crate::scripts::stinkyscape::c113_a_very_dandy_lad::ID,
+        "fragment:standard-categories-for-what-a-buff-a-nerf-and-ky-s-constant",
+        crate::scripts::stinkyscape::c113_a_very_dandy_lad::script_before_9280,
+    ),
+    (
+        crate::scripts::stinkyscape_plus::c021_jlockeed_shredder_12::ID,
+        "fragment:standard-categories-for-what-a-buff-a-nerf-and-ky-s-constant",
+        crate::scripts::stinkyscape_plus::c021_jlockeed_shredder_12::script_before_9280,
+    ),
+    (
+        crate::scripts::stinkyscape_plus::c052_airblast_drill::ID,
+        "fragment:standard-categories-for-what-a-buff-a-nerf-and-ky-s-constant",
+        crate::scripts::stinkyscape_plus::c052_airblast_drill::script_before_9280,
+    ),
+    (
+        crate::scripts::stinkyscape_plus::c059_mass_driver::ID,
+        "fragment:standard-categories-for-what-a-buff-a-nerf-and-ky-s-constant",
+        crate::scripts::stinkyscape_plus::c059_mass_driver::script_before_9280,
+    ),
+    (
+        crate::scripts::stinkyscape_plus::c097_selective_enrollment::ID,
+        "fragment:standard-categories-for-what-a-buff-a-nerf-and-ky-s-constant",
+        crate::scripts::stinkyscape_plus::c097_selective_enrollment::script_before_9280,
+    ),
+    (
+        crate::scripts::stinkyscape_plus::c125_omura::ID,
+        "fragment:standard-categories-for-what-a-buff-a-nerf-and-ky-s-constant",
+        crate::scripts::stinkyscape_plus::c125_omura::script_before_9280,
+    ),
+    (
+        crate::scripts::stinkyscape_plus::c139_operation_omega::ID,
+        "fragment:standard-categories-for-what-a-buff-a-nerf-and-ky-s-constant",
+        crate::scripts::stinkyscape_plus::c139_operation_omega::script_before_9280,
+    ),
+    (
+        crate::scripts::stinkyscape_plus_plus::c021_hydrax::ID,
+        "fragment:standard-categories-for-what-a-buff-a-nerf-and-ky-s-constant",
+        crate::scripts::stinkyscape_plus_plus::c021_hydrax::script_before_9280,
+    ),
+    (
+        crate::scripts::classic::c013_boots_on_the_ground::ID,
+        FIVE_MANA_KEY,
+        crate::scripts::classic::c013_boots_on_the_ground::script_before_9280,
+    ),
+    (
+        crate::scripts::classic::c024_book_of_knowledge::ID,
+        FIVE_MANA_KEY,
+        crate::scripts::classic::c024_book_of_knowledge::script_before_9280,
+    ),
+    (
+        crate::scripts::classic::c090_in_too_deep::ID,
+        FIVE_MANA_KEY,
+        crate::scripts::classic::c090_in_too_deep::script_before_9280,
+    ),
+    (
+        crate::scripts::classic_plus::c054_book_of_books::ID,
+        FIVE_MANA_KEY,
+        crate::scripts::classic_plus::c054_book_of_books::script_before_9280,
+    ),
+    (
+        crate::scripts::core::c049_snom_bunny_mind_control::ID,
+        FIVE_MANA_KEY,
+        crate::scripts::core::c049_snom_bunny_mind_control::script_before_9280,
+    ),
+    (
+        crate::scripts::core::c098_heroic_power::ID,
+        FIVE_MANA_KEY,
+        crate::scripts::core::c098_heroic_power::script_before_9280,
+    ),
+    (
+        crate::scripts::core::c099_craft_a_card::ID,
+        FIVE_MANA_KEY,
+        crate::scripts::core::c099_craft_a_card::script_before_9280,
+    ),
+    (
+        crate::scripts::felinors_vs_humans::c002_mother::ID,
+        FIVE_MANA_KEY,
+        crate::scripts::felinors_vs_humans::c002_mother::script_before_9280,
+    ),
+    (
+        crate::scripts::felinors_vs_humans::c018_villa_d_moneybags::ID,
+        FIVE_MANA_KEY,
+        crate::scripts::felinors_vs_humans::c018_villa_d_moneybags::script_before_9280,
+    ),
+    (
+        crate::scripts::felinors_vs_humans::c034_half_true_craft_a_card::ID,
+        FIVE_MANA_KEY,
+        crate::scripts::felinors_vs_humans::c034_half_true_craft_a_card::script_before_9280,
+    ),
+    (
+        crate::scripts::felinors_vs_humans::c040_travel_master_drungar::ID,
+        FIVE_MANA_KEY,
+        crate::scripts::felinors_vs_humans::c040_travel_master_drungar::script_before_9280,
+    ),
+    (
+        crate::scripts::felinors_vs_humans::c063_s_tier_speciesist::ID,
+        FIVE_MANA_KEY,
+        crate::scripts::felinors_vs_humans::c063_s_tier_speciesist::script_before_9280,
+    ),
+    (
+        crate::scripts::felinors_vs_humans::c087_bakus_bingeing::ID,
+        FIVE_MANA_KEY,
+        crate::scripts::felinors_vs_humans::c087_bakus_bingeing::script_before_9280,
+    ),
+    (
+        crate::scripts::felinors_vs_humans::c121_compute_shard::ID,
+        FIVE_MANA_KEY,
+        crate::scripts::felinors_vs_humans::c121_compute_shard::script_before_9280,
+    ),
+    // Undeclared numbers through v0.8.5i: the same script on its own (`param_or`).
+    (
+        crate::scripts::felinors_vs_humans::c163_scrape_the_graveyard::ID,
+        "v0.8.5i",
+        crate::scripts::felinors_vs_humans::c163_scrape_the_graveyard::script_before_9280,
+    ),
+    (
+        crate::scripts::felinors_vs_humans::c163_scrape_the_graveyard::ID,
+        FIVE_MANA_KEY,
+        crate::scripts::felinors_vs_humans::c163_scrape_the_graveyard::script_before_9280,
+    ),
+    (
+        crate::scripts::meditative::c004_juicy_kumquat_melon::ID,
+        FIVE_MANA_KEY,
+        crate::scripts::meditative::c004_juicy_kumquat_melon::script_before_9280,
+    ),
+    (
+        crate::scripts::meditative::c007_introspection::ID,
+        FIVE_MANA_KEY,
+        crate::scripts::meditative::c007_introspection::script_before_9280,
+    ),
+    (
+        crate::scripts::meditative::c040_feng_shui::ID,
+        FIVE_MANA_KEY,
+        crate::scripts::meditative::c040_feng_shui::script_before_9280,
+    ),
+    (
+        crate::scripts::meditative::c049_1_yilegpt_unleashed::ID,
+        FIVE_MANA_KEY,
+        crate::scripts::meditative::c049_1_yilegpt_unleashed::script_before_9280,
+    ),
+    (
+        crate::scripts::meditative_plus::c010_medina_grifter::ID,
+        FIVE_MANA_KEY,
+        crate::scripts::meditative_plus::c010_medina_grifter::script_before_9280,
+    ),
+    (
+        crate::scripts::stinkyscape::c026_zolarketh::ID,
+        FIVE_MANA_KEY,
+        crate::scripts::stinkyscape::c026_zolarketh::script_before_9280,
+    ),
+    (
+        crate::scripts::stinkyscape::c074_paragon_x::ID,
+        FIVE_MANA_KEY,
+        crate::scripts::stinkyscape::c074_paragon_x::script_before_9280,
+    ),
+    (
+        crate::scripts::stinkyscape::c080_galaxy::ID,
+        FIVE_MANA_KEY,
+        crate::scripts::stinkyscape::c080_galaxy::script_before_9280,
+    ),
+    // Undeclared numbers through v0.5.9f: the same script on its own (`param_or`).
+    (
+        crate::scripts::stinkyscape::c085_prototype_x1::ID,
+        "v0.5.9f",
+        crate::scripts::stinkyscape::c085_prototype_x1::script_before_9280,
+    ),
+    (
+        crate::scripts::stinkyscape::c085_prototype_x1::ID,
+        FIVE_MANA_KEY,
+        crate::scripts::stinkyscape::c085_prototype_x1::script_before_9280,
+    ),
+    (
+        crate::scripts::stinkyscape::c086_prototype_x2::ID,
+        FIVE_MANA_KEY,
+        crate::scripts::stinkyscape::c086_prototype_x2::script_before_9280,
+    ),
+    (
+        crate::scripts::stinkyscape::c096_ocean_tsunami::ID,
+        FIVE_MANA_KEY,
+        crate::scripts::stinkyscape::c096_ocean_tsunami::script_before_9280,
+    ),
+    (
+        crate::scripts::stinkyscape::c109_xxfreshjack::ID,
+        FIVE_MANA_KEY,
+        crate::scripts::stinkyscape::c109_xxfreshjack::script_before_9280,
+    ),
+    (
+        crate::scripts::stinkyscape::c113_a_very_dandy_lad::ID,
+        FIVE_MANA_KEY,
+        crate::scripts::stinkyscape::c113_a_very_dandy_lad::script_before_9280,
+    ),
+    (
+        crate::scripts::stinkyscape::c115_scornboi::ID,
+        FIVE_MANA_KEY,
+        crate::scripts::stinkyscape::c115_scornboi::script_before_9280,
+    ),
+    (
+        crate::scripts::stinkyscape::c148_alteran_reach::ID,
+        FIVE_MANA_KEY,
+        crate::scripts::stinkyscape::c148_alteran_reach::script_before_9280,
+    ),
+    (
+        crate::scripts::stinkyscape_plus::c017_smoothie::ID,
+        FIVE_MANA_KEY,
+        crate::scripts::stinkyscape_plus::c017_smoothie::script_before_9280,
+    ),
+    (
+        crate::scripts::stinkyscape_plus::c021_jlockeed_shredder_12::ID,
+        FIVE_MANA_KEY,
+        crate::scripts::stinkyscape_plus::c021_jlockeed_shredder_12::script_before_9280,
+    ),
+    (
+        crate::scripts::stinkyscape_plus::c025_snom_bunny::ID,
+        FIVE_MANA_KEY,
+        crate::scripts::stinkyscape_plus::c025_snom_bunny::script_before_9280,
+    ),
+    (
+        crate::scripts::stinkyscape_plus::c052_airblast_drill::ID,
+        FIVE_MANA_KEY,
+        crate::scripts::stinkyscape_plus::c052_airblast_drill::script_before_9280,
+    ),
+    (
+        crate::scripts::stinkyscape_plus::c059_mass_driver::ID,
+        FIVE_MANA_KEY,
+        crate::scripts::stinkyscape_plus::c059_mass_driver::script_before_9280,
+    ),
+    (
+        crate::scripts::stinkyscape_plus::c097_selective_enrollment::ID,
+        FIVE_MANA_KEY,
+        crate::scripts::stinkyscape_plus::c097_selective_enrollment::script_before_9280,
+    ),
+    (
+        crate::scripts::stinkyscape_plus::c114_reign::ID,
+        FIVE_MANA_KEY,
+        crate::scripts::stinkyscape_plus::c114_reign::script_before_9280,
+    ),
+    (
+        crate::scripts::stinkyscape_plus::c119_eclipse::ID,
+        FIVE_MANA_KEY,
+        crate::scripts::stinkyscape_plus::c119_eclipse::script_before_9280,
+    ),
+    (
+        crate::scripts::stinkyscape_plus::c123_oct::ID,
+        FIVE_MANA_KEY,
+        crate::scripts::stinkyscape_plus::c123_oct::script_before_9280,
+    ),
+    (
+        crate::scripts::stinkyscape_plus::c125_omura::ID,
+        FIVE_MANA_KEY,
+        crate::scripts::stinkyscape_plus::c125_omura::script_before_9280,
+    ),
+    (
+        crate::scripts::stinkyscape_plus::c127_corvus::ID,
+        FIVE_MANA_KEY,
+        crate::scripts::stinkyscape_plus::c127_corvus::script_before_9280,
+    ),
+    (
+        crate::scripts::stinkyscape_plus::c131_tetrative_reconstructor::ID,
+        FIVE_MANA_KEY,
+        crate::scripts::stinkyscape_plus::c131_tetrative_reconstructor::script_before_9280,
+    ),
+    (
+        crate::scripts::stinkyscape_plus::c133_5_reignclipse::ID,
+        FIVE_MANA_KEY,
+        crate::scripts::stinkyscape_plus::c133_5_reignclipse::script_before_9280,
+    ),
+    (
+        crate::scripts::stinkyscape_plus::c139_operation_omega::ID,
+        FIVE_MANA_KEY,
+        crate::scripts::stinkyscape_plus::c139_operation_omega::script_before_9280,
+    ),
+    (
+        crate::scripts::stinkyscape_plus::c160_icarus::ID,
+        FIVE_MANA_KEY,
+        crate::scripts::stinkyscape_plus::c160_icarus::script_before_9280,
+    ),
+    (
+        crate::scripts::stinkyscape_plus_plus::c021_hydrax::ID,
+        FIVE_MANA_KEY,
+        crate::scripts::stinkyscape_plus_plus::c021_hydrax::script_before_9280,
+    ),
+    (
+        crate::scripts::stinkyscape_plus_plus::c036_above_sky_hangar::ID,
+        FIVE_MANA_KEY,
+        crate::scripts::stinkyscape_plus_plus::c036_above_sky_hangar::script_before_9280,
+    ),
+    (
+        crate::scripts::stinkyscape_plus_plus::c042_5_year_plan::ID,
+        FIVE_MANA_KEY,
+        crate::scripts::stinkyscape_plus_plus::c042_5_year_plan::script_before_9280,
+    ),
+    (
+        crate::scripts::vainglorious::c070_windmill::ID,
+        FIVE_MANA_KEY,
+        crate::scripts::vainglorious::c070_windmill::script_before_9280,
+    ),
     // R767000, R2196000, R9070000: TG #2 offered itself to a triggered Cry, PB #14 read a GIGA in one lane.
     (
         crate::scripts::training_grounds::c002_personal_trainer::ID,
@@ -4072,7 +4395,21 @@ const COPIES_KEEP_NUMBERS_KEY: &str = "fragment:a-copy-keeps-the-numbers-printed
 
 /// R8973000: whether `version` ran before `COPIES_KEEP_NUMBERS_KEY`'s fragment.
 fn copies_drop_numbers_at(version: &str) -> bool {
-    let last = resolve_kept_key(COPIES_KEEP_NUMBERS_KEY, &HISTORY.order, &HISTORY.fragments);
+    ran_before(COPIES_KEEP_NUMBERS_KEY, version)
+}
+
+/// R9280000, R767000: the fragment max mana stops at `MAX_MANA` from. The rule is the engine's, so a version
+/// before it folds under a catalog at `EARLIER_MAX_MANA` (`ShippedCatalog::with_mana_cap`).
+const FIVE_MANA_KEY: &str = "fragment:mana-and-value-rebalance";
+
+/// R9280000: whether `version` ran before `FIVE_MANA_KEY`'s fragment.
+fn four_mana_at(version: &str) -> bool {
+    ran_before(FIVE_MANA_KEY, version)
+}
+
+/// Whether `version` is the one a kept key stands for or an older one.
+fn ran_before(key: &str, version: &str) -> bool {
+    let last = resolve_kept_key(key, &HISTORY.order, &HISTORY.fragments);
     HISTORY
         .order_at
         .get(version)
@@ -5283,6 +5620,9 @@ fn build(delta: &VersionDelta) -> ShippedCatalog {
         ShippedCatalog::new(&delta.version, defs, scripts).with_win_rates(table_of(&HISTORY, delta));
     if copies_drop_numbers_at(&delta.version) {
         shipped = shipped.with_copies_dropping_numbers();
+    }
+    if four_mana_at(&delta.version) {
+        shipped = shipped.with_mana_cap(EARLIER_MAX_MANA);
     }
     match card_lists_at(&delta.version) {
         Some(lists) => shipped.with_card_lists(lists.clone()),
@@ -6535,7 +6875,7 @@ mod tests {
         let s = board();
         assert_eq!(
             effective_cost(s.state(), &held(&s, "classicplus-064"), Default::default()),
-            5
+            6
         );
         assert!(unit_has(s.state(), &held(&s, menace), KeywordKind::Flying));
         assert_eq!(
@@ -7580,7 +7920,7 @@ mod tests {
             }
         }
         for (id, key, script) in KEPT_SCRIPTS {
-            if *id == c090_in_too_deep::ID {
+            if *id == c090_in_too_deep::ID && *key != FIVE_MANA_KEY {
                 assert!(
                     admits_a_trap(id, &script().base),
                     "{key}: In Too Deep's older script too"
@@ -7700,11 +8040,11 @@ mod tests {
                 let mut s = crate::scenario(json!({
                     "p1": {
                         "backrow": [{ "def": infusion, "faceUp": true, "lane": 1 }],
-                        "hand": [crate::JOLT, STOCKPILE],
+                        "hand": [crate::JOLT, SPELL],
                         "library": crate::filler(4),
                         "mana": 10,
                     },
-                    "p2": { "hand": [STOCKPILE], "library": crate::filler(4) },
+                    "p2": { "hand": [SPELL], "library": crate::filler(4) },
                 }));
                 let jolt = crate::numbered_jolt(&mut s, crate::JOLT);
                 s.play(&jolt, pick::targets(pick::hero(P2)));
@@ -7721,6 +8061,31 @@ mod tests {
         let (copy, logged) = copied(None);
         crate::expect_numbers(&copy, Some(4));
         assert!(logged, "the recursion log names them");
+    }
+
+    /// R9280000: every version up to the one the key stands for folds with max mana at 4; the build at 5.
+    #[test]
+    fn r9280000_r767000_games_before_it_stop_at_4_max_mana() {
+        use crate::testing::*;
+        crate::register_all();
+        let last = resolve_kept_key(FIVE_MANA_KEY, &HISTORY.order, &HISTORY.fragments)
+            .expect("the key stands for a version");
+        for (at, version) in HISTORY.order.iter().enumerate() {
+            assert_eq!(four_mana_at(version), at <= last, "{version}");
+        }
+        let older = catalog_at(&HISTORY.order[last]).expect("a carried version");
+        let most = |catalog: Option<&'static ShippedCatalog>| {
+            jackioh_engine::with_shipped(catalog, || {
+                let mut s = crate::scenario(json!({
+                    "p1": { "hand": [SPELL], "library": crate::filler(4) },
+                    "p2": { "hand": [SPELL], "library": crate::filler(4) },
+                }));
+                s.state_mut().players.p1.turns_started = 20;
+                crate::next_turn_of(&mut s, P1);
+                s.state().players.p1.mana.max
+            })
+        };
+        assert_eq!((most(Some(older)), most(None)), (EARLIER_MAX_MANA, MAX_MANA));
     }
 
     /// R767000, R4779000, R5966000: #5888's and #5966's fragments both keep each Drone Assembler. While

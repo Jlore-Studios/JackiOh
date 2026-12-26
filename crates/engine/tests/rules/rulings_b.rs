@@ -2116,8 +2116,8 @@ mod spec_11_rulings_r43_r84_m3_gate {
             Some(DOTTED.to_string())
         );
 
-        // #29 costs 6 though MAX_MANA is 4: castable after a mana gain.
-        assert_eq!(MAX_MANA, 4);
+        // #29 costs 6: castable after a mana gain.
+        assert_eq!(MAX_MANA, 5);
         let mut live = playing("r75-giga");
         live.players.p1.hand = vec![];
         let six = hand_card(&mut live, GIGA, P1);

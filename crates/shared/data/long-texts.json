@@ -87,10 +87,10 @@
     },
     "core-049": {
       "base": {
-        "en": "Float reduces cost.\nSteal an enemy permanent of your choice, a Unit, a Field Spell, a Trap or a Field Trap: it moves to your side of the field and is yours. If you have no empty zone for it, it is destroyed instead."
+        "en": "Steal an enemy permanent of your choice, a Unit, a Field Spell, a Trap or a Field Trap: it moves to your side of the field and is yours. If you have no empty zone for it, it is destroyed instead."
       },
       "radiant": {
-        "en": "Float reduces cost.\nSteal an enemy permanent of your choice, a Unit, a Field Spell, a Trap or a Field Trap: it moves to your side of the field and is yours. If you have no empty zone for it, it is destroyed instead. The stolen card becomes Radiant."
+        "en": "Steal an enemy permanent of your choice, a Unit, a Field Spell, a Trap or a Field Trap: it moves to your side of the field and is yours. If you have no empty zone for it, it is destroyed instead. The stolen card becomes Radiant."
       }
     },
     "core-058": {
@@ -168,10 +168,10 @@
     },
     "core-098": {
       "base": {
-        "en": "Indestructible.\nCry: Discover a power: choose one of three different powers of the fourteen below. It is this card's power for the rest of the game, an Activate you use by paying the mana in brackets.\n(2) Expedition Map: Recruit a permanent: summon the first permanent from the top of your deck.\n(0) Life Tap: draw {tapDraw} and deal {tapDamage} damage to your own hero.\n(0) Steady Shot: deal {shot} damage to the enemy hero.\n(1) Ranching: summon a Rush Token.\n(0) Cat Cafe: summon a Felinor Token.\n(0) Ping: Pierce. Deal {ping} damage to any Unit or hero, chosen as you use it.\n(1) Witness Value: Discover a Unit and add it to your hand.\n(1) Stitching: Discover a ({stitchCost}) Cost or less Unit twice, then fuse the two into one card in your hand.\n(0) Armor Up: your hero gains {armor} Armor, which it keeps until hits wear it away.\n(1) Die Insect: deal {insect} damage to a random enemy Unit or the enemy hero.\n(1) KY Brainstorm: add a random KY card to your hand, then every Spell in your hand costs ({discount}) less.\n(1) Pluck: add a random Fruit to your hand. It costs ({fruitCost}).\n(2) Terminus Tricks: Discover a Trap and summon it face down into your leftmost empty backrow zone.\n({endTimes}) End Times: Discover a Terminus card and add it to your hand. At the end of each of your turns, the next use of this costs ({endTimesCut}) less, down to (0); using it puts the cost back up."
+        "en": "Indestructible.\nCry: Overload ({overload}): at the start of your next turn you get {overload} less mana, never below 0. Then Discover a power: choose one of three different powers of the fourteen below. It is this card's power for the rest of the game, an Activate you use by paying the mana in brackets.\n(2) Expedition Map: Recruit a permanent: summon the first permanent from the top of your deck.\n(0) Life Tap: draw {tapDraw} and deal {tapDamage} damage to your own hero.\n(0) Steady Shot: deal {shot} damage to the enemy hero.\n(1) Ranching: summon a Rush Token.\n(0) Cat Cafe: summon a Felinor Token.\n(0) Ping: Pierce. Deal {ping} damage to any Unit or hero, chosen as you use it.\n(1) Witness Value: Discover a Unit and add it to your hand.\n(1) Stitching: Discover a ({stitchCost}) Cost or less Unit twice, then fuse the two into one card in your hand.\n(0) Armor Up: your hero gains {armor} Armor, which it keeps until hits wear it away.\n(1) Die Insect: deal {insect} damage to a random enemy Unit or the enemy hero.\n(1) KY Brainstorm: add a random KY card to your hand, then every Spell in your hand costs ({discount}) less.\n(1) Pluck: add a random Fruit to your hand. It costs ({fruitCost}).\n(2) Terminus Tricks: Discover a Trap and summon it face down into your leftmost empty backrow zone.\n({endTimes}) End Times: Discover a Terminus card and add it to your hand. At the end of each of your turns, the next use of this costs ({endTimesCut}) less, down to (0); using it puts the cost back up."
       },
       "radiant": {
-        "en": "Indestructible.\nCry: Discover a power: choose one of three different powers of the fourteen below. It is this card's power for the rest of the game, an Activate you use by paying the mana in brackets.\n(2) Expedition Map: Recruit a permanent: summon the first permanent from the top of your deck, and make it Radiant.\n(0) Life Tap: draw {tapDraw} from your deck and {tapDraw} from the top of your opponent's deck.\n(0) Steady Shot: deal {shot} damage to the enemy hero; each use then deals 2 more for the rest of the game.\n(1) Ranching: summon a Radiant Rush Token.\n(0) Cat Cafe: summon a random Felinor Unit of any set.\n(0) Ping: Pierce. Deal {ping} damage to any Unit or hero, chosen as you use it. If this kills a Unit, summon a Ghoul Token with its Attack and Health.\n(1) Witness Value: Discover a Radiant Unit and add it to your hand.\n(1) Stitching: Discover a Radiant ({stitchCost}) Cost or less Unit twice, then fuse the two into one card in your hand.\n(0) Tank Up: your hero gains {armor} Armor, which it keeps until hits wear it away.\n(1) Die Insect: Lucky 1. Deal {insect} damage to a random enemy Unit or the enemy hero.\n(1) KY Brainstorm: add a Radiant KY card to your hand, then every Spell in your hand costs ({discount}) less.\n(1) Pluck: add a random Radiant Fruit to your hand. It costs ({fruitCost}).\n(2) Terminus Tricks: Discover a Radiant Trap and summon it face down into your leftmost empty backrow zone.\n({endTimes}) End Times: Discover a Terminus card and add it to your hand. At the end of each of your turns, the next use of this costs ({endTimesCut}) less, down to (0); using it puts the cost back up."
+        "en": "Indestructible.\nCry: Overload ({overload}): at the start of your next turn you get {overload} less mana, never below 0. Then Discover a power: choose one of three different powers of the fourteen below. It is this card's power for the rest of the game, an Activate you use by paying the mana in brackets.\n(2) Expedition Map: Recruit a permanent: summon the first permanent from the top of your deck, and make it Radiant.\n(0) Life Tap: draw {tapDraw} from your deck and {tapDraw} from the top of your opponent's deck.\n(0) Steady Shot: deal {shot} damage to the enemy hero; each use then deals 2 more for the rest of the game.\n(1) Ranching: summon a Radiant Rush Token.\n(0) Cat Cafe: summon a random Felinor Unit of any set.\n(0) Ping: Pierce. Deal {ping} damage to any Unit or hero, chosen as you use it. If this kills a Unit, summon a Ghoul Token with its Attack and Health.\n(1) Witness Value: Discover a Radiant Unit and add it to your hand.\n(1) Stitching: Discover a Radiant ({stitchCost}) Cost or less Unit twice, then fuse the two into one card in your hand.\n(0) Tank Up: your hero gains {armor} Armor, which it keeps until hits wear it away.\n(1) Die Insect: Lucky 1. Deal {insect} damage to a random enemy Unit or the enemy hero.\n(1) KY Brainstorm: add a Radiant KY card to your hand, then every Spell in your hand costs ({discount}) less.\n(1) Pluck: add a random Radiant Fruit to your hand. It costs ({fruitCost}).\n(2) Terminus Tricks: Discover a Radiant Trap and summon it face down into your leftmost empty backrow zone.\n({endTimes}) End Times: Discover a Terminus card and add it to your hand. At the end of each of your turns, the next use of this costs ({endTimesCut}) less, down to (0); using it puts the cost back up."
       }
     },
     "core-100": {
@@ -224,11 +224,6 @@
     "classic-021": {
       "base": {
         "en": "Activate, once per turn: Tribute another Unit of yours. Then this deals damage equal to {multiplier}× that Unit's Attack to any Unit or hero. With 0 Attack, nothing is hit."
-      }
-    },
-    "classic-024": {
-      "base": {
-        "en": "Draw between {least} and {most} cards: the number is rolled at random as this resolves."
       }
     },
     "classic-036": {
@@ -510,7 +505,7 @@
     },
     "meditative-007": {
       "base": {
-        "en": "Tribute 1.\nAt the start of each of your turns, before you draw, in this order: heal your hero and each of your Units by {heal}; draw {draw}; every card then in your hand, the one just drawn included, costs ({discount}) less from then on; then deal {damage} damage to the enemy hero and to every enemy Unit, each hit on its own."
+        "en": "At the start of each of your turns, before you draw, in this order: heal your hero and each of your Units by {heal}; draw {draw}; every card then in your hand, the one just drawn included, costs ({discount}) less from then on; then deal {damage} damage to the enemy hero and to every enemy Unit, each hit on its own."
       }
     },
     "meditative-008": {
@@ -610,10 +605,10 @@
     },
     "meditative-040": {
       "base": {
-        "en": "Aura: while this is on the field, every card has an element (水, 木, 火, 金 or 土), shown on it. Each face-up card either player plays is judged against the last card that player played. If the last card's element generates the new one (木→火→土→金→水→木), the new card becomes Radiant. If it overcomes the new one (木→土→水→火→金→木), the new card gets Brittle and, once it resolves, that player's hero takes damage. Otherwise, and on a player's first play, nothing happens. Traps and cards set face-down are not judged.\nCry: Add an Auspicious Rock to your hand.\nActivate: Add an Auspicious Rock to your hand.\nThis shows your last element and your opponent's last element."
+        "en": "Aura: while this is on the field, every card has an element (水, 木, 火, 金 or 土), shown on it. Each face-up card either player plays is judged against the last card that player played. If the last card's element generates the new one (木→火→土→金→水→木), the new card becomes Radiant. If it overcomes the new one (木→土→水→火→金→木), the new card gets Brittle and, once it resolves, that player's hero takes damage. Otherwise, and on a player's first play, nothing happens. Traps and cards set face-down are not judged.\nCry: Add an Auspicious Rock to your hand.\nThis shows your last element and your opponent's last element."
       },
       "radiant": {
-        "en": "Aura: while this is on the field, every card has an element (水, 木, 火, 金 or 土), shown on it. Each face-up card either player plays is judged against the last card that player played. If the last card's element generates the new one (木→火→土→金→水→木) and the player is you, the new card becomes Radiant. If it overcomes the new one (木→土→水→火→金→木) and the player is your opponent, the new card gets Brittle and, once it resolves, their hero takes heavy damage. Otherwise, and on a player's first play, nothing happens. Traps and cards set face-down are not judged.\nCry: Add a Radiant Auspicious Rock to your hand.\nActivate: Add a Radiant Auspicious Rock to your hand.\nThis shows your last element and your opponent's last element."
+        "en": "Aura: while this is on the field, every card has an element (水, 木, 火, 金 or 土), shown on it. Each face-up card either player plays is judged against the last card that player played. If the last card's element generates the new one (木→火→土→金→水→木) and the player is you, the new card becomes Radiant. If it overcomes the new one (木→土→水→火→金→木) and the player is your opponent, the new card gets Brittle and, once it resolves, their hero takes heavy damage. Otherwise, and on a player's first play, nothing happens. Traps and cards set face-down are not judged.\nCry: Add a Radiant Auspicious Rock to your hand.\nThis shows your last element and your opponent's last element."
       }
     },
     "meditative-041": {
@@ -851,10 +846,10 @@
     },
     "stinkyscape-026": {
       "base": {
-        "en": "Tribute 2.\nCry: Choose one: summon a University; or this gains \"At the end of each of your turns, summon {pieces|random Starship Piece|random Starship Pieces}\" for as long as it stays on the field."
+        "en": "Tribute 1.\nCry: Choose one: summon a University; or this gains \"At the end of each of your turns, summon {pieces|random Starship Piece|random Starship Pieces}\" for as long as it stays on the field."
       },
       "radiant": {
-        "en": "Tribute 2.\nCry: Choose one: summon a Radiant University; or this gains \"At the end of each of your turns, summon {pieces|random Radiant Starship Piece|random Radiant Starship Pieces}\" for as long as it stays on the field."
+        "en": "Tribute 1.\nCry: Choose one: summon a Radiant University; or this gains \"At the end of each of your turns, summon {pieces|random Radiant Starship Piece|random Radiant Starship Pieces}\" for as long as it stays on the field."
       }
     },
     "stinkyscape-039": {
@@ -937,10 +932,10 @@
     },
     "stinkyscape-109": {
       "base": {
-        "en": "Tribute 3.\nEach time you Float while this is in your hand, its Tribute requirement goes down by 1, never below 0.\nCry: Cast a random BUSTED card for free, picked from every set, single-player sets and past versions included, never this card. Its targets and choices are random."
+        "en": "Tribute 2.\nCry: Cast a random BUSTED card for free, picked from every set, single-player sets and past versions included, never this card. Its targets and choices are random."
       },
       "radiant": {
-        "en": "Tribute 3.\nEach time you Float while this is in your hand, its Tribute requirement goes down by 1, never below 0.\nCry: Discover a Radiant BUSTED card, picked from every set, single-player sets and past versions included, never this card, and cast it for free, making its choices yourself."
+        "en": "Tribute 2.\nCry: Discover a Radiant BUSTED card, picked from every set, single-player sets and past versions included, never this card, and cast it for free, making its choices yourself."
       }
     },
     "stinkyscape-110": {
@@ -1210,10 +1205,10 @@
     },
     "stinkyscapeplus-017": {
       "base": {
-        "en": "When this is added to your hand, two random Fruit Spells, never a smoothie, are picked for it: they are the X and Y inside. This gains their text, so when you play it, it does each Fruit's effect in turn, each asking for its own targets. Only you see which Fruits it holds. As it resolves it Overloads ({mana}): at the start of your next turn you get {mana} less mana, never below 0."
+        "en": "When this is added to your hand, two random Fruit Spells, never a smoothie, are picked for it: they are the X and Y inside. This gains their text, so when you play it, it does each Fruit's effect in turn, each asking for its own targets. Only you see which Fruits it holds."
       },
       "radiant": {
-        "en": "When this is added to your hand, two random Radiant Fruit Spells, never a smoothie, are picked for it: they are the X and Y inside. This gains their text, so when you play it, it does each Fruit's effect in turn, each asking for its own targets. Only you see which Fruits it holds. As it resolves it Overloads ({mana}): at the start of your next turn you get {mana} less mana, never below 0."
+        "en": "When this is added to your hand, two random Radiant Fruit Spells, never a smoothie, are picked for it: they are the X and Y inside. This gains their text, so when you play it, it does each Fruit's effect in turn, each asking for its own targets. Only you see which Fruits it holds."
       }
     },
     "stinkyscapeplus-018": {
@@ -1226,10 +1221,10 @@
     },
     "stinkyscapeplus-021": {
       "base": {
-        "en": "Tribute 4.\nWhile this is in your hand, each of your Floats lowers its Tribute requirement by 1, never below 0.\nAt the end of each of your turns, deal {damage} damage to every enemy Unit and then to the enemy hero, and do it all {times|time|times} over."
+        "en": "Tribute 3.\nAt the end of each of your turns, deal {damage} damage to every enemy Unit and then to the enemy hero, and do it all {times|time|times} over."
       },
       "radiant": {
-        "en": "Tribute 4, Pierce.\nWhile this is in your hand, each of your Floats lowers its Tribute requirement by 1, never below 0.\nAt the end of each of your turns, deal {damage} damage to every enemy Unit and then to the enemy hero, and do it all {times|time|times} over."
+        "en": "Tribute 3, Pierce.\nAt the end of each of your turns, deal {damage} damage to every enemy Unit and then to the enemy hero, and do it all {times|time|times} over."
       }
     },
     "stinkyscapeplus-026": {
@@ -1271,10 +1266,10 @@
     },
     "stinkyscapeplus-052": {
       "base": {
-        "en": "Tribute 1, GIGA.\nAt the end of each of your turns, fill your hand: for each open place in it, add either a random Stinkyscape+ Mineral, which costs ({setCost}), or a Resource, picked at random each time. With a full hand, nothing is added."
+        "en": "GIGA.\nAt the end of each of your turns, fill your hand: for each open place in it, add either a random Stinkyscape+ Mineral, which costs ({setCost}), or a Resource, picked at random each time. With a full hand, nothing is added."
       },
       "radiant": {
-        "en": "Tribute 1, GIGA.\nAt the end of each of your turns, fill your hand: for each open place in it, add either a random Radiant Stinkyscape+ Mineral, which costs ({setCost}), or a Radiant Resource, picked at random each time. With a full hand, nothing is added."
+        "en": "GIGA.\nAt the end of each of your turns, fill your hand: for each open place in it, add either a random Radiant Stinkyscape+ Mineral, which costs ({setCost}), or a Radiant Resource, picked at random each time. With a full hand, nothing is added."
       }
     },
     "stinkyscapeplus-053": {
@@ -1308,10 +1303,10 @@
     },
     "stinkyscapeplus-057": {
       "base": {
-        "en": "Tradable.\nActivate, once a turn: Add a Radiant Phase Fabric to your hand."
+        "en": "Activate, once a turn: Add a Radiant Phase Fabric to your hand."
       },
       "radiant": {
-        "en": "Tradable.\nActivate, once a turn: Add a Radiant Phase Fabric to your hand. It costs ({setCost}). This face has no end-of-turn effect."
+        "en": "Activate, once a turn: Add a Radiant Phase Fabric to your hand. It costs ({setCost}). This face has no end-of-turn effect."
       }
     },
     "stinkyscapeplus-058": {
@@ -1324,10 +1319,10 @@
     },
     "stinkyscapeplus-059": {
       "base": {
-        "en": "Activate: Start a countdown of {count|turn|turns}, counted in your own turns. At the start of the last of them, before you draw, add {minerals|random Stinkyscape+ Mineral|random Stinkyscape+ Minerals} costing ({setCost}) and a Resource to your hand, even if this has left the field. What does not fit in your hand burns."
+        "en": "Activate: Start a countdown of {count|turn|turns}, counted in your own turns. At the start of the last of them, before you draw, add {cards|card|cards} to your hand, each either a random Stinkyscape+ Mineral, which costs ({setCost}), or a Resource, picked at random each time, even if this has left the field. What does not fit in your hand burns."
       },
       "radiant": {
-        "en": "Activate: Start a countdown of {count|turn|turns}, counted in your own turns. At the start of the last of them, before you draw, add {minerals|random Radiant Stinkyscape+ Mineral|random Radiant Stinkyscape+ Minerals} costing ({setCost}) and a Radiant Resource to your hand, even if this has left the field. What does not fit in your hand burns."
+        "en": "Activate: Start a countdown of {count|turn|turns}, counted in your own turns. At the start of the last of them, before you draw, add {cards|card|cards} to your hand, each either a random Radiant Stinkyscape+ Mineral, which costs ({setCost}), or a Radiant Resource, picked at random each time, even if this has left the field. What does not fit in your hand burns."
       }
     },
     "stinkyscapeplus-061-1": {
@@ -1470,7 +1465,7 @@
     },
     "stinkyscapeplus-123": {
       "base": {
-        "en": "Tribute 2, Can't attack, Can't Defend, Flying.\nAt the end of each of your turns, heal your hero and each of your Units by {heal}.\nAura: The first {pool} damage that your hero and your Units, this one included, would take is nullified, counted after Armor. It refills at the start of each of your turns. It is never spent on an Indestructible Unit."
+        "en": "Tribute 1, Can't attack, Can't Defend, Flying.\nAt the end of each of your turns, heal your hero and each of your Units by {heal}.\nAura: The first {pool} damage that your hero and your Units, this one included, would take is nullified, counted after Armor. It refills at the start of each of your turns. It is never spent on an Indestructible Unit."
       }
     },
     "stinkyscapeplus-124": {
@@ -1483,10 +1478,10 @@
     },
     "stinkyscapeplus-125": {
       "base": {
-        "en": "Tribute 2, Ranged, Armor 5.\nActivate: Deal {damage} damage to an enemy Unit, ignoring its Armor (Pierce); damage beyond what kills it hits the enemy hero (Trample). It can't be used while there is no enemy Unit. After a use, you can use it again {cooldown|turn|turns} later, counting your own turns."
+        "en": "Tribute 1, Ranged, Armor 4.\nActivate: Deal {damage} damage to an enemy Unit, ignoring its Armor (Pierce); damage beyond what kills it hits the enemy hero (Trample). It can't be used while there is no enemy Unit. After a use, you can use it again {cooldown|turn|turns} later, counting your own turns."
       },
       "radiant": {
-        "en": "Tribute 2, Ranged, Armor 10.\nActivate: Deal {damage} damage to an enemy Unit, ignoring its Armor (Pierce); damage beyond what kills it hits the enemy hero (Trample). It can't be used while there is no enemy Unit. After a use, you can use it again {cooldown|turn|turns} later, counting your own turns."
+        "en": "Tribute 1, Ranged, Armor 8.\nActivate: Deal {damage} damage to an enemy Unit, ignoring its Armor (Pierce); damage beyond what kills it hits the enemy hero (Trample). It can't be used while there is no enemy Unit. After a use, you can use it again {cooldown|turn|turns} later, counting your own turns."
       }
     },
     "stinkyscapeplus-128": {
@@ -1515,10 +1510,10 @@
     },
     "stinkyscapeplus-131": {
       "base": {
-        "en": "Cry: Overload ({mana}).\nAt the start of each of your turns, before you draw, add a random Reign, Eclipse, Oct, Omura or Corvus to your hand. It has no Tribute cost while it is in your hand or deck. With a full hand, it burns."
+        "en": "At the start of each of your turns, before you draw, add a random Reign, Eclipse, Oct, Omura or Corvus to your hand. It has no Tribute cost while it is in your hand or deck. With a full hand, it burns."
       },
       "radiant": {
-        "en": "Cry: Overload ({mana}).\nAt the start of each of your turns, before you draw, add a random Radiant one of Reign, Eclipse, Oct, Omura or Corvus to your hand. It has no Tribute cost while it is in your hand or deck. With a full hand, it burns."
+        "en": "At the start of each of your turns, before you draw, add a random Radiant one of Reign, Eclipse, Oct, Omura or Corvus to your hand. It has no Tribute cost while it is in your hand or deck. With a full hand, it burns."
       }
     },
     "stinkyscapeplus-132": {
@@ -1745,7 +1740,7 @@
     },
     "felinorsvshumans-121": {
       "base": {
-        "en": "At the end of each of your turns, the most expensive card in your hand costs ({discount}) less for the rest of the game. A tie is broken at random. With an empty hand, or if that card already costs (0), nothing happens."
+        "en": "At the start of each of your turns, the most expensive card in your hand costs ({discount}) less for the rest of the game. A tie is broken at random. With an empty hand, or if that card already costs (0), nothing happens."
       }
     },
     "felinorsvshumans-122": {

@@ -1,8 +1,9 @@
 //! SPEC §8.12 S+ #131 Tetrative Reconstructor (§2.4, §5.1, §6.3; R62, R65, R78, R101, R215, R382, R1420,
 //! R3535000, R3563000, R3565000, R3565001, R5382005, R386).
-//! It asks no Tribute of its own, and its Cry costs its controller the declared `mana` at their next refresh
-//! (`next_turn_mana`, R4353021's shape). `script_before_5382` replays Tribute 3 off `staticFlags.tribute` (§6.3,
-//! R101) with no Overload, `script_v0_6_11c` Tribute 4 (R767000). At its controller's turn start (R62), before
+//! It asks no Tribute of its own. `script_before_9280` replays its Overload, the declared `mana` off its
+//! controller's next refresh (`next_turn_mana`, R4353021's shape), `script_before_5382` replays Tribute 3 off
+//! `staticFlags.tribute` (§6.3, R101) with no Overload, `script_v0_6_11c` Tribute 4 (R767000). At its
+//! controller's turn start (R62), before
 //! their draw, one `addRandomFromCatalog` from `query::AUTOMA_OMEGA` (R3565001, R8851000): Reign, Eclipse, Oct,
 //! Omura and Corvus. "No Tribute" is the add's `tribute` rider set to 0 (R3565000): the card asks none in a hand
 //! or deck, and the field's reset (R78) or a graveyard (R215) gives its printed one back. Radiant adds it
@@ -23,7 +24,7 @@ fn automa_cards() -> CatalogQueryArgs {
     json_as(json!({ "set": SetName::StinkyscapePlus, "defId": crate::query::AUTOMA_OMEGA }))
 }
 
-/// R5382005: "Cry: Overload ({mana})", its controller's own next refresh.
+/// R5382005: "Cry: Overload ({mana})", until #9280, its controller's own next refresh.
 fn overload() -> Hook {
     hook(|ctx| vec![next_turn_mana(json_as(json!({ "amount": -param(&*ctx, "mana") })))])
 }
@@ -48,6 +49,13 @@ fn reconstructor(radiant: bool, tribute: Option<i32>, overloads: bool) -> Script
 }
 
 pub fn script() -> CardScripts {
+    CardScripts {
+        base: reconstructor(false, None, false),
+        radiant: reconstructor(true, None, false),
+    }
+}
+
+pub fn script_before_9280() -> CardScripts {
     CardScripts {
         base: reconstructor(false, None, true),
         radiant: reconstructor(true, None, true),
@@ -80,7 +88,7 @@ mod tests {
     const OVERLOAD: i32 = 2;
     const POOL: [&str; 5] = ["stinkyscapeplus-114", "stinkyscapeplus-119", "stinkyscapeplus-123", "stinkyscapeplus-125", "stinkyscapeplus-127"];
     /// What each asks for when nothing has set it (R101).
-    const PRINTED_TRIBUTE: [i32; 5] = [2, 2, 2, 2, 2];
+    const PRINTED_TRIBUTE: [i32; 5] = [1, 1, 1, 1, 1];
 
     fn reconstructing(radiant: bool, seed: &str) -> Scenario {
         weapon_board(
@@ -145,16 +153,36 @@ mod tests {
         s.expect_in_zone(card.id.as_str(), "field");
     }
 
-    #[test]
-    fn r5382005_it_asks_no_tribute_and_its_cry_overloads_2() {
+    /// Played with no Tribute on both faces, it Overloads its controller by `overload` and nobody else.
+    fn check_played(overload: i32) {
         for radiant in [false, true] {
             let mut s = to_play(radiant, "s131-tribute", 0);
             assert_eq!(tribute_cost_of(s.state(), s.card(ID)), 0, "radiant {radiant}");
             s.play(ID, json!({ "zone": 5 }));
             s.expect_in_zone(ID, "field");
-            assert_eq!(s.state().players.p1.mana.next_turn_mod, -OVERLOAD, "radiant {radiant}");
+            assert_eq!(s.state().players.p1.mana.next_turn_mod, -overload, "radiant {radiant}");
             assert_eq!(s.state().players.p2.mana.next_turn_mod, 0, "radiant {radiant}: its own side");
         }
+    }
+
+    #[test]
+    fn r5382005_it_asks_no_tribute_and_overloads_nothing() {
+        check_played(0);
+    }
+
+    /// R5382005, R767000: until #9280 its Cry Overloaded (2).
+    #[test]
+    fn r5382005_r767000_the_script_kept_before_9280_asks_no_tribute_and_overloads_2() {
+        crate::under_kept_as(
+            ID,
+            script_before_9280(),
+            |def| {
+                def.params = json_as(json!([
+                    { "key": "mana", "base": 2, "radiant": 2, "better": "down", "step": 1, "min": 1 }
+                ]));
+            },
+            || check_played(OVERLOAD),
+        );
     }
 
     /// R767000: through v0.7.0 three Units paid it and it Overloaded nothing.

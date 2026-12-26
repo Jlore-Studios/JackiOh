@@ -47,7 +47,7 @@ mod tests {
                 "hand": [card_spec(ID, radiant)],
                 "field": p1_field,
                 "library": filler(6),
-                "mana": 4,
+                "mana": 5,
             },
             "p2": { "hand": [], "field": p2_field, "library": filler(6) },
         }));
@@ -153,7 +153,7 @@ mod tests {
                     "hand": [card_spec(ID, radiant)],
                     "backrow": [{ "def": FIELD_SPELL, "lane": 2 }, { "def": FIELD_SPELL, "lane": 4 }],
                     "library": filler(6),
-                    "mana": 4,
+                    "mana": 5,
                 },
                 "p2": { "hand": [], "field": [SMALL, MEDIUM], "library": filler(6) },
             }));

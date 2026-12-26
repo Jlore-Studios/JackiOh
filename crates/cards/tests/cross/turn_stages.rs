@@ -664,7 +664,7 @@ mod r241_r155_r71_a_spell_s_end_of_turn_clause_belongs_to_the_turn_it_was_played
 
 const HINDER: &str = "core-021";
 const HIT_JOB: &str = "core-016";
-const STOCKPILE: &str = "core-005";
+const SPELL: &str = "stand-in (1) Spell";
 const GOING_LONG: &str = "core-084";
 
 fn hits_on_p2_hero(events: &[GameEvent]) -> Vec<GameEvent> {
@@ -704,7 +704,7 @@ mod r169_r240_what_the_start_of_a_turn_changes_it_reports_10_3 {
             // Arbitrary seed: nothing random decides this test.
             "seed": "r9-inv-hinder",
             "p1": { "hand": [HIT_JOB], "field": [TEMPO_TIMMY], "library": [HINDER, TEMPO_TIMMY, TEMPO_TIMMY, TEMPO_TIMMY] },
-            "p2": { "hand": [STOCKPILE], "field": [TEMPO_TIMMY], "library": [STOCKPILE, STOCKPILE, STOCKPILE] },
+            "p2": { "hand": [SPELL], "field": [TEMPO_TIMMY], "library": [SPELL, SPELL, SPELL] },
         }));
         s.end_turn(); // p2's turn
         s.end_turn(); // p1's draw casts Hinder: p2's next refresh is 1 lower (§8 #21)
@@ -729,7 +729,7 @@ mod r169_r240_what_the_start_of_a_turn_changes_it_reports_10_3 {
         }
 
         s.end_turn(); // p2's refresh spends the rider
-        s.expect_mana(PlayerId::P2, 3);
+        s.expect_mana(PlayerId::P2, 4);
         let listed = modifier_ids(&s.view(PlayerId::P2).you.modifiers);
         for id in announced.iter().filter(|added| !listed.contains(added)) {
             assert!(
@@ -748,7 +748,7 @@ mod r169_r240_what_the_start_of_a_turn_changes_it_reports_10_3 {
         let mut s = scenario(json!({
             "seed": "r9-inv-fatigue",
             "p1": { "hand": [HIT_JOB], "field": [TEMPO_TIMMY], "library": [TEMPO_TIMMY, TEMPO_TIMMY] },
-            "p2": { "hand": [STOCKPILE], "field": [TEMPO_TIMMY], "backrow": [GOING_LONG], "library": [] },
+            "p2": { "hand": [SPELL], "field": [TEMPO_TIMMY], "backrow": [GOING_LONG], "library": [] },
         }));
         assert_eq!(s.view(PlayerId::P1).opponent.hero.armor, 2);
         assert_eq!(s.view(PlayerId::P1).opponent.fatigue_count, 0);
@@ -783,7 +783,7 @@ mod r169_r240_what_the_start_of_a_turn_changes_it_reports_10_3 {
         let mut s = scenario(json!({
             "seed": "r11-fatigue-report",
             "p1": { "hand": [HIT_JOB], "field": [TEMPO_TIMMY], "library": [TEMPO_TIMMY, TEMPO_TIMMY] },
-            "p2": { "hand": [STOCKPILE], "field": [TEMPO_TIMMY], "backrow": [GOING_LONG], "library": [] },
+            "p2": { "hand": [SPELL], "field": [TEMPO_TIMMY], "backrow": [GOING_LONG], "library": [] },
         }));
         fixture(
             &mut s,

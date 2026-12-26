@@ -209,7 +209,7 @@ mod tests {
 
         #[test]
         fn r119_r1837000_it_never_catches_its_own_play_and_a_second_organic_produce_is_no_fruit_its_base_cry_adds_1() {
-            let mut s = scenario(json!({ "p1": { "hand": [PRODUCE, PRODUCE, FILLER], "mana": 8 }, "p2": { "hand": [FILLER] } }));
+            let mut s = scenario(json!({ "p1": { "hand": [PRODUCE, PRODUCE, FILLER], "mana": 10 }, "p2": { "hand": [FILLER] } }));
             let hand = s.hand(P1);
             let (first, second) = (hand[0].id.clone(), hand[1].id.clone());
             s.play(&first, json!({ "zone": 1 }));

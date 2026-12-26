@@ -3,8 +3,8 @@
 //! never (costs read now, R65, R66; the hand cap burns the rest, R4); then every even Cost card of deck, hand
 //! and graveyard exiled, X Cost excepted ("X or adaptive" read as X Cost), a (0) being even, in R135's order,
 //! so a (1) just drawn is spared; then (R5888004) every odd Cost card of hand and deck, X Cost excepted, costs
-//! (1) less for good (R78), on both faces, its Cost read as the clause begins (R66), a (1) just drawn among
-//! them; then `gain_mana`, this turn's, which may pass the max (§2.3).
+//! `discount` less for good (R78), its Cost read as the clause begins (R66), a (1) just drawn among
+//! them.
 
 use jackioh_engine::prelude::*;
 
@@ -12,8 +12,16 @@ pub const ID: &str = "felinorsvshumans-087";
 
 const DRAWN_COST: i32 = 1;
 const EXILED_PARITY: &str = "even";
-/// R5888004: what every odd Cost card of hand and deck comes to cost less, on both faces.
+/// R5888004: the `discount` of a version that declares none (#8854 declared it).
 const ODD_DISCOUNT: i32 = 1;
+
+/// What the odd Cost cards come to cost less: nothing before #5888, else `discount`, with the mana before #9280.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Odd {
+    Kept,
+    One,
+    Declared,
+}
 
 /// R66: every card of the deck that costs (1) now, X Cost cards never, top down, by instance id.
 fn drawn_cards(ctx: &mut EffectContext<'_>) -> Vec<String> {
@@ -39,10 +47,9 @@ fn odd_cards(ctx: &mut EffectContext<'_>) -> Vec<String> {
         .collect()
 }
 
-fn bingeing(discounts_odd: bool) -> Script {
+fn bingeing(odd: Odd) -> Script {
     Script {
         cry: Some(hook(move |ctx| {
-            let mana = param(&*ctx, "mana");
             let discount = param_or(&*ctx, "discount", ODD_DISCOUNT);
             let mut effects = vec![
                 // One draw per card, read once as the clause begins (R66, R113).
@@ -55,7 +62,7 @@ fn bingeing(discounts_odd: bool) -> Script {
                 // R135: deck, then hand, then graveyard, after the draws.
                 exile_matching(json_as(json!({ "parity": EXILED_PARITY, "exemptXCost": true }))),
             ];
-            if discounts_odd {
+            if odd != Odd::Kept {
                 effects.push(for_each_card(ForEachCardArgs {
                     cards: Arc::new(odd_cards),
                     each: Arc::new(move |instance_id: &str| {
@@ -66,16 +73,19 @@ fn bingeing(discounts_odd: bool) -> Script {
                     }),
                 }));
             }
-            effects.push(gain_mana(json_as(json!({ "amount": mana }))));
+            // Before #9280, this turn's mana, which may pass the max (§2.3).
+            if odd != Odd::Declared {
+                effects.push(gain_mana(json_as(json!({ "amount": param(&*ctx, "mana") }))));
+            }
             effects
         })),
         ..Script::default()
     }
 }
 
-fn faces(discounts_odd: bool) -> CardScripts {
+fn faces(odd: Odd) -> CardScripts {
     // The faces differ only in the declared number: catalog data.
-    let base = bingeing(discounts_odd);
+    let base = bingeing(odd);
     CardScripts {
         radiant: base.clone(),
         base,
@@ -83,12 +93,16 @@ fn faces(discounts_odd: bool) -> CardScripts {
 }
 
 pub fn script() -> CardScripts {
-    faces(true)
+    faces(Odd::Declared)
+}
+
+pub fn script_before_9280() -> CardScripts {
+    faces(Odd::One)
 }
 
 /// Before #5888 (R5888004): no odd Cost discount. Kept for replays (R767000).
 pub fn script_before_5888() -> CardScripts {
-    faces(false)
+    faces(Odd::Kept)
 }
 
 // FvH #87 Baku's Bingeing — SPEC §8.14 row 87 (R4, R65, R66, R135, R386, R1748003).
@@ -108,9 +122,22 @@ mod tests {
     const X_COST: &str = "core-074";
 
     const MANA: i32 = 10;
-    const COST: i32 = 3;
+    const COST: i32 = 5;
+    const DISCOUNT: i32 = 2;
+    const RADIANT_DISCOUNT: i32 = 4;
+    /// Before issue #9280: its price, its discount on both faces and the mana each face gained.
+    const COST_BEFORE_9280: i32 = 3;
+    const DISCOUNT_BEFORE_9280: i32 = 1;
     const GAIN: i32 = 1;
     const RADIANT_GAIN: i32 = 3;
+
+    /// R767000: the card as printed before issue #9280, declaring the `mana` it gained.
+    fn as_printed_before_9280(def: &mut CardDef) {
+        def.cost = CardCost::Fixed(COST_BEFORE_9280);
+        def.params = Some(vec![json_as(json!({
+            "key": "mana", "base": GAIN, "radiant": RADIANT_GAIN, "better": "up", "step": 1, "min": 1,
+        }))]);
+    }
 
     struct Piles {
         hand: Vec<String>,
@@ -154,8 +181,8 @@ mod tests {
         s
     }
 
-    fn binges(radiant: bool, gain: i32) {
-        let mut s = binged(radiant);
+    /// `binged`'s piles, `mana` left and every odd Cost card of hand and deck `discount` cheaper.
+    fn expect_binged(mut s: Scenario, mana: i32, discount: i32) {
         let piles = piles(&s);
         // Both (1)s drawn, and spared as odd once in hand.
         assert_eq!(piles.hand, sorted(&[ONE, ONE, THREE, X_COST]));
@@ -163,9 +190,10 @@ mod tests {
         // The Spell itself is odd, so its graveyard keeps it.
         assert_eq!(piles.graveyard, sorted(&[ID, ONE, THREE]));
         assert_eq!(piles.exile, sorted(&[FOUR, FOUR, TWO, ZERO]));
-        s.expect_mana(P1, MANA - COST + gain);
-        // R5888004: every odd Cost card left in hand and deck costs (1) less, the (1)s just drawn among them.
-        assert_eq!(discounts(&s), sorted_discounts(&[(ONE, -1), (ONE, -1), (THREE, -1), (THREE, -1)]));
+        s.expect_mana(P1, mana);
+        // R5888004: every odd Cost card left in hand and deck costs less, the (1)s just drawn among them.
+        let cheaper = [(ONE, -discount), (ONE, -discount), (THREE, -discount), (THREE, -discount)];
+        assert_eq!(discounts(&s), sorted_discounts(&cheaper));
     }
 
     /// The `costMod` of every card of hand and deck that has one, by definition.
@@ -189,17 +217,41 @@ mod tests {
     #[test]
     fn r5888004_kept_script_discounts_nothing() {
         for radiant in [false, true] {
-            let s = crate::under_kept(ID, super::script_before_5888(), || binged(radiant));
+            let kept = super::script_before_5888();
+            let s = crate::under_kept_as(ID, kept, as_printed_before_9280, || binged(radiant));
             assert!(discounts(&s).is_empty(), "Radiant {radiant}");
         }
+    }
+
+    /// R767000: before issue #9280 the odd ones cost (1) less on both faces, and it gained 1 (Radiant 5) mana.
+    #[test]
+    fn r5888004_the_script_kept_from_before_9280_discounts_1_and_gains_1_or_5_mana() {
+        for (radiant, gain) in [(false, GAIN), (true, RADIANT_GAIN)] {
+            let kept = super::script_before_9280();
+            let s = crate::under_kept_as(ID, kept, as_printed_before_9280, || binged(radiant));
+            expect_binged(s, MANA - COST_BEFORE_9280 + gain, DISCOUNT_BEFORE_9280);
+        }
+    }
+
+    /// R767000: v0.9.5l and v0.9.5m declared `discount`, so the kept script reads what theirs says.
+    #[test]
+    fn r767000_the_kept_script_reads_the_discount_a_shipped_version_declares() {
+        let declared = |def: &mut CardDef| {
+            as_printed_before_9280(def);
+            def.params.get_or_insert_default().push(json_as(json!({
+                "key": "discount", "base": DISCOUNT, "radiant": DISCOUNT, "better": "up", "step": 1, "min": 1,
+            })));
+        };
+        let s = crate::under_kept_as(ID, super::script_before_9280(), declared, || binged(false));
+        expect_binged(s, MANA - COST_BEFORE_9280 + GAIN, DISCOUNT);
     }
 
     mod base {
         use super::*;
 
         #[test]
-        fn r5888004_draws_every_1_cost_card_exiles_every_even_one_discounts_every_odd_one_and_gains_1_mana() {
-            binges(false, GAIN);
+        fn r5888004_draws_every_1_cost_card_exiles_every_even_one_and_discounts_every_odd_one_by_2() {
+            expect_binged(binged(false), MANA - COST, DISCOUNT);
         }
     }
 
@@ -207,8 +259,8 @@ mod tests {
         use super::*;
 
         #[test]
-        fn r5888004_draws_every_1_cost_card_exiles_every_even_one_discounts_every_odd_one_and_gains_5_mana() {
-            binges(true, RADIANT_GAIN);
+        fn r5888004_draws_every_1_cost_card_exiles_every_even_one_and_discounts_every_odd_one_by_4() {
+            expect_binged(binged(true), MANA - COST, RADIANT_DISCOUNT);
         }
     }
 }

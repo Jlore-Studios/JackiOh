@@ -17,7 +17,7 @@ pub use crate::catalog::{
     fused_id_parts, fused_id_specs, glitch_or_not, held_out, identity_of, in_pool_format, is_digest_id,
     past_card_of, past_def, past_ids_of, pick_generated, pick_generated_unique, pick_unique, pool_format,
     prefer_format, prefer_format_by, query, query_cost, query_whole, register_past_versions,
-    registered_catalog, roll_grape, roll_weighted, self_def_ids, split_past_id,
+    registered_catalog, roll_grape, roll_weighted, self_def_ids, split_past_id, standard_mana_cap,
 };
 // R5239002, R5239009: a pool's hook filter, and whether a card is simple. R5558000: its complexity level.
 pub use crate::catalog::{Complexity, HookFilter, complexity_of, is_simple};

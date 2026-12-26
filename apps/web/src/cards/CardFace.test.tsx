@@ -347,15 +347,15 @@ describe("B8: the cost gem renders the model's cost", () => {
   });
 
   it("B8 an embiggen card's gem shows its base price and a .cf-cost-alt with the embiggen price", () => {
-    // Unbiased Immigration, "1 embiggen 4".
+    // Unbiased Immigration, "3 embiggen 5".
     const gem = one(catalogFace("core-059"), ".cost-gem");
-    expect(gemText(gem)).toBe("1");
-    expect(gem.getAttribute("data-cost")).toBe("1");
-    expect(one(gem, ".cf-cost-alt").textContent).toContain("4");
+    expect(gemText(gem)).toBe("3");
+    expect(gem.getAttribute("data-cost")).toBe("3");
+    expect(one(gem, ".cf-cost-alt").textContent).toContain("5");
   });
 
   it("B8 R1175000 the second cost badge is named for the Embiggened version, for a screen reader and on hover", () => {
-    for (const [id, cost] of [["core-046", "3"], ["core-059", "4"], ["core-056", "3"], ["meditative-021", "1"], ["meditative-081", "1"]] as const) {
+    for (const [id, cost] of [["core-046", "3"], ["core-059", "5"], ["core-056", "3"], ["meditative-021", "1"], ["meditative-081", "1"]] as const) {
       const alt = one(one(catalogFace(id), ".cost-gem"), ".cf-cost-alt");
       expect(alt.textContent, id).toBe(cost);
       expect(alt.getAttribute("role"), id).toBe("img");
@@ -366,7 +366,7 @@ describe("B8: the cost gem renders the model's cost", () => {
   });
 
   it("B8 R5109001 under a discount the second badge is the view's embiggenCost, the Embiggened version's realized price", () => {
-    // Unbiased Immigration, "2 embiggen 4", under a discount of 3: the engine prices it (0), and its
+    // Unbiased Immigration, "3 embiggen 5", under a discount of 3: the engine prices it (0), and its
     // Embiggened version (0) plus the premium of 2, which the view gives as embiggenCost.
     const gem = one(catalogFace("core-059", false, "full", { liveCost: 0, liveEmbiggenCost: 2 }), ".cost-gem");
     expect(gemText(gem)).toBe("0");
@@ -376,19 +376,19 @@ describe("B8: the cost gem renders the model's cost", () => {
     expect(alt.getAttribute("aria-label")).toBe("Embiggened (2)");
     expect(alt.getAttribute("title")).toBe("Embiggened (2)");
     cleanup();
-    const raised = one(catalogFace("core-059", false, "full", { liveCost: 3, liveEmbiggenCost: 5 }), ".cost-gem");
-    expect(gemText(raised)).toBe("3");
-    expect(one(raised, ".cf-cost-alt").textContent).toBe("5");
+    const raised = one(catalogFace("core-059", false, "full", { liveCost: 4, liveEmbiggenCost: 6 }), ".cost-gem");
+    expect(gemText(raised)).toBe("4");
+    expect(one(raised, ".cf-cost-alt").textContent).toBe("6");
   });
 
-  it("B8 an embiggen card's gem prints the view's live cost: a discounted 1, or the 4 it was paid on the field", () => {
+  it("B8 an embiggen card's gem prints the view's live cost: a discounted 1, or the 5 it was paid on the field", () => {
     const discounted = one(catalogFace("core-084", false, "full", { liveCost: 1 }), ".cost-gem");
     expect(gemText(discounted)).toBe("1");
     expect(discounted.getAttribute("data-tone")).toBe("down");
     expect(discounted.querySelector(".cf-cost-alt")).toBeNull();
     cleanup();
-    const paid = one(catalogFace("core-059", false, "compact", { liveCost: 4 }), ".cost-gem");
-    expect(gemText(paid)).toBe("4");
+    const paid = one(catalogFace("core-059", false, "compact", { liveCost: 5 }), ".cost-gem");
+    expect(gemText(paid)).toBe("5");
     expect(paid.getAttribute("data-tone")).toBe("base");
     expect(paid.querySelector(".cf-cost-alt")).toBeNull();
   });
@@ -634,7 +634,7 @@ describe("B14: the radiant face", () => {
   });
 
   it("R5109001 an embiggen card's text labels its Embiggened version with its premium, never its price, on both faces", () => {
-    for (const [id, label] of [["core-059", "Embiggened (+3): "], ["core-056", "Embiggened (+1): "], ["meditative-081", "Embiggened (+1): "]] as const) {
+    for (const [id, label] of [["core-059", "Embiggened (+2): "], ["core-056", "Embiggened (+1): "], ["meditative-081", "Embiggened (+1): "]] as const) {
       for (const radiant of [false, true]) {
         const text = one(catalogFace(id, radiant), ".card-text").textContent ?? "";
         expect(text.split("\n").some((line) => line.startsWith(label)), `${id} ${String(radiant)}: ${text}`).toBe(true);

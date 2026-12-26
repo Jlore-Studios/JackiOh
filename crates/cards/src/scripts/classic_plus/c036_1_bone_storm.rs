@@ -1,6 +1,7 @@
 //! C+ #36.1 Bone Storm (SPEC §8.7 row 36.1).
 //! Cast on draw is §6.2's static flag (R58, R70), a cast that is no play (R2179002); "each enemy" is one hit
 //! on every enemy unit and the enemy hero, all before the state check (R59). Echo is the `echo` flag (R51).
+//! Its tests also cite R386.
 
 use jackioh_engine::effects::damage_all;
 use jackioh_engine::prelude::*;
@@ -74,7 +75,7 @@ mod tests {
             // It is no play and paid nothing (R2179002).
             let id = s.card(BONE_STORM).id.clone();
             assert!(!s.state().players.p1.turn_log.played_ids.contains(&id));
-            s.expect_mana(P1, 4);
+            s.expect_mana(P1, 5);
         }
 
         #[test]
@@ -120,7 +121,7 @@ mod tests {
         fn played_from_a_hand_it_does_the_same_for_its_cost_1() {
             let mut s = scenario(json!({ "p1": { "hand": [BONE_STORM, FILLER] }, "p2": { "hand": [FILLER], "field": [MENACE] } }));
             s.play(BONE_STORM, json!({}));
-            s.expect_health(P2, HERO_HEALTH - 1).expect_stats(MENACE, json!({ "health": 8 })).expect_mana(P1, 3);
+            s.expect_health(P2, HERO_HEALTH - 1).expect_stats(MENACE, json!({ "health": 8 })).expect_mana(P1, 4);
             assert_eq!(s.card(BONE_STORM).zone.z(), ZoneName::Graveyard);
         }
 
