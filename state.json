@@ -32459,6 +32459,17 @@
         "why": "no hard line holds: one Cypress component spec split in two, with a support helper, a spec-map entry, one web test and a CSS comment; about 6 files, no engine, AI, cross-crate design or migration"
       },
       "failures": 0,
+      "file_wait": {
+        "behind": [
+          9405
+        ],
+        "building": [],
+        "ends": "2026-12-26T11:19:56Z",
+        "paths": [
+          "e2e/scripts/spec-map.json"
+        ],
+        "since": "2026-12-26T09:19:56Z"
+      },
       "forced": false,
       "handoff": {
         "at": "2026-12-26T05:49:53Z",
