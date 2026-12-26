@@ -36273,6 +36273,8 @@
       }
     },
     "9466": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-26T15:46:40Z",
@@ -36286,8 +36288,11 @@
         "trail": "- Bash: {\"command\": \"cat .bot-notes.md 2>/dev/null; git log --oneline -3; git status --short; git diff b35264172d306924ca93c52fc45a9eb0cd50dbd3...HEAD\", \"description\": \"Read notes and the branch diff\"}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/.logins/claude-3/claude/projects/-home-runner-work--temp-work-item-9422/5eb63327-e1c8-455b-ba47-aada86a9f449/tool-results/bzckdjo1p.txt\"}\n- Bash: {\"command\": \"cat apps/web/src/game/embiggen-real.test.tsx; cat bot/web-gate.mjs; cat apps/web/vite.config.ts apps/web/vitest.config.ts vitest.config.ts vitest.workspace.ts 2>/dev/null; nproc; uptime\"\u2026\n- Bash: {\"command\": \"nproc; uptime; cat bot/web-gate.mjs; sed -n 90,230p apps/web/src/game/embiggen-real.test.tsx\", \"description\": \"Check machine load, gate script and test\"}\n- Grep: {\"pattern\": \"from \\\"[./]*inbox/|testTimeout\", \"path\": \"apps/web\", \"glob\": \"*.{ts,tsx}\", \"output_mode\": \"content\"}\n- Bash: {\"command\": \"ls apps/web/src/wasm/pkg; node bot/web-gate.mjs --list apps/web/src/inbox/feed.ts apps/web/src/inbox/RecentSection.tsx apps/web/src/inbox/testids.ts apps/web/src/inbox/RecentSection.test\u2026\n- Bash: {\"command\": \"pnpm --dir apps/web exec vitest --version; cd /home/runner/work/_temp/work/item-9422 && timeout 600 pnpm exec vitest run --project web apps/web/src/game/embiggen-real.test.tsx --reporter\u2026\n- Bash: {\"command\": \"timeout 600 pnpm exec vitest run --project web apps/web/src/game/embiggen-real.test.tsx --reporter=verbose 2>&1 | grep -E \\\"Open Enrollment|Tests |Test Files|Duration\\\" ; cat > /tmp/reac\u2026\n- Bash: {\"command\": \"cat >> .bot-notes.md <<'EOF'\\n- pass 2: only finding = web-gate red, one 5s timeout in src/game/embiggen-real.test.tsx (Open Enrollment). Alone: 276/276 pass, that case 968 ms. Rerunning\u2026\n- Bash: {\"command\": \"node bot/web-gate.mjs origin/main > /tmp/webgate-9422.log 2>&1; echo \\\"exit $?\\\" >> /tmp/webgate-9422.log; tail -5 /tmp/webgate-9422.log\", \"description\": \"Rerun the harness web test gate\u2026\n- Bash: {\"command\": \"until grep -q \\\"^exit \\\" /tmp/webgate-9422.log; do sleep 15; done; tail -5 /tmp/webgate-9422.log\", \"description\": \"Wait for the web gate to finish\", \"timeout\": 600000}\n- Bash: {\"command\": \"until grep -q \\\"^exit \\\" /tmp/webgate-9422.log; do sleep 15; done; grep -E \\\"Test Files |Tests |Test timed out|FAIL|^web-gate|^exit \\\" /tmp/webgate-9422.log | tail -30\", \"description\": \"\u2026\n- said: The full gate passed on rerun: 379 files, 9067 tests passed, 20 skipped. Before I report, I'm rerunning the quick checks so I only claim what I've seen myself.\n- Bash: {\"command\": \"pnpm exec vitest run --project web apps/web/src/inbox/RecentSection.test.tsx 2>&1 | grep -E \\\"Tests |Test Files\\\"; pnpm --dir apps/web typecheck > /tmp/tc-9422.log 2>&1; echo \\\"typecheck\u2026\n- Bash: {\"command\": \"cat >> .bot-notes.md <<'EOF'\\n- full web-gate rerun: exit 0, 379 files, 9067 passed, 20 skipped. typecheck/eslint/spec/comments pass. No code change in pass 2. Done: write report.\\nEOF\\n\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the inbox's Show older says it is loading, and when it fails it says so where you pressed it and tries that page again\"} --> ## What changed Before, pressing **Show older** in the inbox changed nothing on screen. A failure appeared above the first row, \u2026"
       },
       "issue": 9422,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-26T17:31:48Z",
         "from_run": "51970387309",
         "gates": [
           {
@@ -36409,7 +36414,11 @@
         "source": "build",
         "until": "2026-12-26T18:00:24Z"
       },
+      "pending_request": false,
+      "provider": "claude-3",
       "queued_at": "2026-12-26T17:30:24Z",
+      "run_id": "pending:f0c4cf45-1798306267",
+      "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
         "artifact": 17925383401,
@@ -36427,6 +36436,9 @@
         "provider": "claude-3",
         "run": "51970387309"
       },
+      "started_at": "2026-12-26T17:31:48Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -36440,9 +36452,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-26T17:19:03Z",
+    "at": "2026-12-26T17:31:48Z",
     "url": "",
-    "what": "review #9465 on claude-6"
+    "what": "review #9466 on claude-3"
   },
   "last_sweep": {
     "at": "2026-12-26T17:22:59Z",
