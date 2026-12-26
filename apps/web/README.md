@@ -840,7 +840,9 @@ game/deckbuilder/       the deck workshop: up to ten named decks and five trios 
                         new deck with its cards, portrait and picks, named "<name> (copy)", #2096), and
                         autosave with a local mirror of unsaved edits (sync.ts, R256): one POST
                         /api/decks/sync a pass of at most `DECK_SYNC_ITEMS_MAX` items, decks, then trios,
-                        then trio and deck deletions, each item judged alone (R3212001), and every pass
+                        then trio and deck deletions, each item judged alone (R3212001), a deck or trio
+                        new at its limit waiting for the pass after the deletion that makes its room, since
+                        the server saves before it deletes (R9415000), and every pass
                         with `keepalive`, as every settings save, so one out as the page closes gets
                         through (R9031000, `net/api.ts`'s `KEEPALIVE_BODY_MAX_BYTES`); a trio import is
                         one POST /api/trios/import, never the autosave (R341); the open deck's History
@@ -1679,8 +1681,10 @@ caused, any other hook's line may be a pool, a list one line of which plays each
 `<id>-<hook>`, `<id>-<hook>2` and on), and an `emotes` section gives each portrait's voice (R644). The words the
 lines speak are not in it: they are each card's `voice` and the portraits' `emotes` in
 `crates/cards/card-text.yaml` (#2498), which `cargo test -p jackioh-tools --test export_card_text`
-writes into `src/audio/voice-text.json`. `voiceData.ts` joins the two (`withVoiceText`), checks them
-at load and names the path of any mistake. The voice files are generated from its lines and
+writes into `src/audio/voice-text.json`. The build turns the file into plain data (#9418,
+`json5-tables.ts`, the effects tables' too), so a syntax error or a key written twice fails the build,
+the dev server and the tests; `soundTables.ts` joins the two (`withVoiceText`) and checks them against
+the catalog at load, naming the path of any mistake. The voice files are generated from its lines and
 committed, so CI never runs a synthesizer. Each voice names its backend (R501, R5526000). Every
 voice in the bank is `backend: "kokoro"`: Kokoro-82M (Apache-2.0, `assets/voice/SOURCES.md`), a
 `blend` of at least two of its English voice packs by whole weights summing to 100 (never one pack

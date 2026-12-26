@@ -65,7 +65,11 @@
     "DEV_STRICT": "on",
     // R8150003: where the site serves its development statistics files; empty, the server reads the
     // database's totals whole. Set once the deploy serves the files (issue #8150).
-    "DEV_TOTALS_URL": ""
+    "DEV_TOTALS_URL": "",
+    // #9323: empty is Supabase, where production stays until it is promoted to Amplify (#8149, part 6).
+    "DATABASE_KIND": "",
+    "AMPLIFY_DATABASE_URL": "",
+    "AWS_REGION": ""
   },
   "env": {
     "staging": {
@@ -106,7 +110,11 @@
         // its ladder (SPEC §14.10).
         "DEV_STRICT": "off",
         // R8150003, as production's.
-        "DEV_TOTALS_URL": ""
+        "DEV_TOTALS_URL": "",
+        // #9323: `amplify` moves the server to the address below, and empty moves it back to Supabase.
+        "DATABASE_KIND": "",
+        "AMPLIFY_DATABASE_URL": "postgres://amplify_admin@source-upload-9fd179--jackioh.db.amplify.app:5432/amplify",
+        "AWS_REGION": "us-east-2"
       }
     }
   }

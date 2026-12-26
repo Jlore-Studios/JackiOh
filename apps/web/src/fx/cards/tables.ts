@@ -1,6 +1,6 @@
 // R2784000: every card's signature animation, one JSON5 table per set (Stinkyscape's in two, split at
-// `stinkyscape-091`), read as text and checked against the catalog once at import, so a bad entry fails
-// loudly at load naming its file and card (https://github.com/Jlore-Studios/JackiOh/blob/cefa23e20e843ca685cb4bf4b9cce979b3aa0046/docs/polish/9-card-animations.md). An entry is `"none: <reason>"`,
+// `stinkyscape-091`), parsed when the client is built (#9418, ../../../json5-tables.ts) and checked against the
+// catalog once at import, so a bad entry fails loudly at load naming its file and card (https://github.com/Jlore-Studios/JackiOh/blob/cefa23e20e843ca685cb4bf4b9cce979b3aa0046/docs/polish/9-card-animations.md). An entry is `"none: <reason>"`,
 // `{ bespoke: "<recipe>" }` (bespoke.ts), `{ setPiece: "<key>" }` (a board clear's set piece, setPieceKeys.ts,
 // R2800000) or a motif per hook: `{ cast: { motif, palette?, row? } }`. The tables are bundled data keyed by
 // a definition the viewer reads; a hidden play never keys one (R202).
@@ -24,11 +24,8 @@
 // "stair", "vineyard"); R3399001: Classic+'s signature permanents wear their own looks, a Unit's on its `tile`.
 // R3395001: Stinkyscape's "vault", "rod", "wire", "whiteDwarf" and "forge" join the Mythics' own takeover looks.
 
-import JSON5 from "json5";
-
 import type { CardDefs, SetName } from "@jackioh/shared";
 
-import { messageOf } from "../../net/errors.ts";
 import { CATALOG } from "../../wire/cards.ts";
 import { isRecord } from "../../wire/json.ts";
 import { isAuraFieldType, isAuraLook, isAuraScope, isSignatureAuraLook, type AuraLook, type AuraScope } from "../aura/looks.ts";
@@ -39,47 +36,47 @@ import type { TakeoverLook } from "../types.ts";
 import { isCardRecipeKey, isEntranceKey, type CardRecipeKey } from "./bespoke.ts";
 import type { EntranceKey } from "./recipe.ts";
 import { lookEntries } from "../../cards/lookOf.ts";
-import rawBattlegrounds from "./battlegrounds.json5?raw";
-import rawClassic from "./classic.json5?raw";
-import rawClassicPlus from "./classicplus.json5?raw";
-import rawCore from "./core.json5?raw";
-import rawFelinorsVsHumans from "./felinorsvshumans.json5?raw";
-import rawInfiniteAssault from "./infiniteassault.json5?raw";
-import rawMeditative from "./meditative.json5?raw";
-import rawMeditativePlus from "./meditativeplus.json5?raw";
-import rawStinkyscape1 from "./stinkyscape-1.json5?raw";
-import rawStinkyscape2 from "./stinkyscape-2.json5?raw";
-import rawStinkyscapePlus from "./stinkyscapeplus.json5?raw";
-import rawStinkyscapePlusPlus from "./stinkyscapeplusplus.json5?raw";
-import rawPuzzleBox from "./puzzlebox.json5?raw";
-import rawTrainingGrounds from "./traininggrounds.json5?raw";
-import rawVainglorious from "./vainglorious.json5?raw";
+import dataBattlegrounds from "./battlegrounds.json5";
+import dataClassic from "./classic.json5";
+import dataClassicPlus from "./classicplus.json5";
+import dataCore from "./core.json5";
+import dataFelinorsVsHumans from "./felinorsvshumans.json5";
+import dataInfiniteAssault from "./infiniteassault.json5";
+import dataMeditative from "./meditative.json5";
+import dataMeditativePlus from "./meditativeplus.json5";
+import dataStinkyscape1 from "./stinkyscape-1.json5";
+import dataStinkyscape2 from "./stinkyscape-2.json5";
+import dataStinkyscapePlus from "./stinkyscapeplus.json5";
+import dataStinkyscapePlusPlus from "./stinkyscapeplusplus.json5";
+import dataPuzzleBox from "./puzzlebox.json5";
+import dataTrainingGrounds from "./traininggrounds.json5";
+import dataVainglorious from "./vainglorious.json5";
 
-/** One table file: its name in `fx/cards/`, the set it holds and its text. */
-export type FxCardFile = { file: string; set: SetName; source: string };
+/** One table file: its name in `fx/cards/`, the set it holds and its data, as the file writes it. */
+export type FxCardFile = { file: string; set: SetName; raw: unknown };
 
 /** In catalog order. */
 export const FX_CARD_FILES: readonly FxCardFile[] = [
-  { file: "core.json5", set: "Core", source: rawCore },
-  { file: "classic.json5", set: "Classic", source: rawClassic },
-  { file: "classicplus.json5", set: "Classic+", source: rawClassicPlus },
-  { file: "meditative.json5", set: "Meditative", source: rawMeditative },
-  { file: "meditativeplus.json5", set: "Meditative+", source: rawMeditativePlus },
-  { file: "stinkyscape-1.json5", set: "Stinkyscape", source: rawStinkyscape1 },
-  { file: "stinkyscape-2.json5", set: "Stinkyscape", source: rawStinkyscape2 },
-  { file: "traininggrounds.json5", set: "Training Grounds", source: rawTrainingGrounds },
-  { file: "stinkyscapeplus.json5", set: "Stinkyscape+", source: rawStinkyscapePlus },
+  { file: "core.json5", set: "Core", raw: dataCore },
+  { file: "classic.json5", set: "Classic", raw: dataClassic },
+  { file: "classicplus.json5", set: "Classic+", raw: dataClassicPlus },
+  { file: "meditative.json5", set: "Meditative", raw: dataMeditative },
+  { file: "meditativeplus.json5", set: "Meditative+", raw: dataMeditativePlus },
+  { file: "stinkyscape-1.json5", set: "Stinkyscape", raw: dataStinkyscape1 },
+  { file: "stinkyscape-2.json5", set: "Stinkyscape", raw: dataStinkyscape2 },
+  { file: "traininggrounds.json5", set: "Training Grounds", raw: dataTrainingGrounds },
+  { file: "stinkyscapeplus.json5", set: "Stinkyscape+", raw: dataStinkyscapePlus },
   // R5264500: the held Felinors vs Humans set's, where the catalog puts it, before the single-player set's.
-  { file: "felinorsvshumans.json5", set: "Felinors vs Humans", source: rawFelinorsVsHumans },
+  { file: "felinorsvshumans.json5", set: "Felinors vs Humans", raw: dataFelinorsVsHumans },
   // #5689: the held Stinkyscape++ set's.
-  { file: "stinkyscapeplusplus.json5", set: "Stinkyscape++", source: rawStinkyscapePlusPlus },
+  { file: "stinkyscapeplusplus.json5", set: "Stinkyscape++", raw: dataStinkyscapePlusPlus },
   // R5865100: the held Vainglorious set's.
-  { file: "vainglorious.json5", set: "Vainglorious", source: rawVainglorious },
-  { file: "infiniteassault.json5", set: "Infinite Assault", source: rawInfiniteAssault },
+  { file: "vainglorious.json5", set: "Vainglorious", raw: dataVainglorious },
+  { file: "infiniteassault.json5", set: "Infinite Assault", raw: dataInfiniteAssault },
   // R8363000: the held Puzzle Box set's.
-  { file: "puzzlebox.json5", set: "Puzzle Box", source: rawPuzzleBox },
+  { file: "puzzlebox.json5", set: "Puzzle Box", raw: dataPuzzleBox },
   // R9249052: the held Battlegrounds set's, last in the catalog. A rewrite (`lookOf`) has no entry (R9249053).
-  { file: "battlegrounds.json5", set: "Battlegrounds", source: rawBattlegrounds },
+  { file: "battlegrounds.json5", set: "Battlegrounds", raw: dataBattlegrounds },
 ];
 
 /** The first card of Stinkyscape's second file. */
@@ -312,16 +309,10 @@ function parseEntry(value: unknown, card: CardFacts, fail: (problem: string) => 
  * Error("fx/cards/<file>: <id>: <problem>"). That each file holds exactly its set's cards in catalog
  * order, one line each under its name, `tables.test.ts` checks.
  */
-export function parseFxCardTable(file: string, source: string, catalog: Readonly<CardDefs> = CATALOG): ReadonlyMap<string, FxCardEntry> {
+export function parseFxCardTable(file: string, raw: unknown, catalog: Readonly<CardDefs> = CATALOG): ReadonlyMap<string, FxCardEntry> {
   const failAt = (id: string, problem: string): never => {
     throw new Error(`fx/cards/${file}: ${id}: ${problem}`);
   };
-  let raw: unknown;
-  try {
-    raw = JSON5.parse(source);
-  } catch (err) {
-    failAt("(syntax)", messageOf(err));
-  }
   if (!isRecord(raw)) failAt("(root)", "must be an object of card ids");
   const entries = new Map<string, FxCardEntry>();
   for (const [id, value] of Object.entries(raw as Record<string, unknown>)) {
@@ -343,7 +334,7 @@ export function isSignature(entry: FxCardEntry | undefined): boolean {
   return entry !== undefined && entry.kind !== "none" && entry.signature === true;
 }
 
-const WRITTEN_ENTRIES: ReadonlyMap<string, FxCardEntry> = new Map(FX_CARD_FILES.flatMap(({ file, source }) => [...parseFxCardTable(file, source)]));
+const WRITTEN_ENTRIES: ReadonlyMap<string, FxCardEntry> = new Map(FX_CARD_FILES.flatMap(({ file, raw }) => [...parseFxCardTable(file, raw)]));
 
 /** Every card's entry, in catalog order, the files merged. R9249053: a Battlegrounds rewrite wears its original's. */
 export const FX_CARD_TABLE: ReadonlyMap<string, FxCardEntry> = new Map(lookEntries(CATALOG, (id) => WRITTEN_ENTRIES.get(id)));

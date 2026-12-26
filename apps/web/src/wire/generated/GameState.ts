@@ -23,6 +23,7 @@ import type { MakerRecord } from "./MakerRecord";
 import type { MarkRecord } from "./MarkRecord";
 import type { Marketplace } from "./Marketplace";
 import type { MulliganSeat } from "./MulliganSeat";
+import type { NamedDeaths } from "./NamedDeaths";
 import type { OpeningRecord } from "./OpeningRecord";
 import type { PendingChoice } from "./PendingChoice";
 import type { PerPlayer } from "./PerPlayer";
@@ -288,4 +289,8 @@ winRates?: WinRateTable,
  * R6369000: the format the game was set up in (§9.9), whose sets its random pools prefer
  * (`catalog::with_pool_hold`); absent, none (D14). A frozen `create_game` input.
  */
-format?: Format, };
+format?: Format, 
+/**
+ * R9234000: absent until a counted card dies, so other games hash as before.
+ */
+namedDeaths?: { [key in string]: NamedDeaths }, };
