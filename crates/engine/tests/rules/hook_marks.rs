@@ -7,7 +7,7 @@ use jackioh_engine::effects::move_::bounce_card;
 use jackioh_engine::hook_marks::{mark_cardless_hook, mark_hook};
 use jackioh_engine::loop_cap::{begin_interaction, events_since};
 use jackioh_engine::recursion_log::{DeathRecord, RecursionLog};
-use jackioh_engine::subsystems::call_to_chaos::{CallToChaosArgs, ChaosEffectDef, ChaosGroup};
+use jackioh_engine::subsystems::call_to_chaos::{CallToChaosArgs, ChaosEffectDef, ChaosGroup, call_to_chaos};
 use jackioh_engine::testkit::PlayerId::{P1, P2};
 use jackioh_engine::testkit::golden::{events_text, hashed_state_text, view_texts};
 use jackioh_engine::testkit::*;
@@ -354,7 +354,7 @@ fn scripts() -> Vec<(String, CardScripts)> {
                         effects::add_random_from_graveyard(json_as(json!({ "count": 1 }))),
                         jackioh_engine::heroic::option_cue("harmony", false),
                         jackioh_engine::heroic::option_taken_cue("deal", true),
-                        effects::call_to_chaos(CallToChaosArgs {
+                        call_to_chaos(CallToChaosArgs {
                             table: Some(&PING),
                             ..CallToChaosArgs::default()
                         }),

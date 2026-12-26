@@ -1017,14 +1017,21 @@ mod i6_hidden_information_in_what_each_seat_is_sent {
             g.state_mut().applied = [before, after]
                 .into_iter()
                 .enumerate()
-                .map(|(n, events)| AppliedAction { nonce: format!("i6-driver-{n}"), events, causes: Vec::new() })
+                .map(|(n, events)| AppliedAction {
+                    nonce: format!("i6-driver-{n}"),
+                    events,
+                    causes: Vec::new(),
+                })
                 .collect();
             violations(&g, PlayerId::P1, &[])
         };
         assert_eq!(named(true, false), no_violations());
         for (acted, returned) in [(true, true), (false, false)] {
             let found = named(acted, returned);
-            assert!(found.iter().any(|message| message.starts_with("I6 hidden card in the view")), "{found:?}");
+            assert!(
+                found.iter().any(|message| message.starts_with("I6 hidden card in the view")),
+                "{found:?}"
+            );
         }
     }
 

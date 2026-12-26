@@ -1335,6 +1335,7 @@ fn i16(state: &GameState) -> Vec<String> {
     invariant("I16", create_invariant_monitor(state).after(&[], state))
 }
 
+#[track_caller]
 fn only(found: &[String], id: &str, cites: &[&str]) {
     assert_eq!(found.len(), 1, "{found:?}");
     for want in std::iter::once(id).chain(cites.iter().copied()) {
@@ -8197,7 +8198,13 @@ mod i23 {
         let mut state = playing("r9131026-hand");
         let lent = put_at(&mut state, PLAIN, unit_slot(P2, 1)).id;
         let printed = put_at(&mut state, KEYWORD, unit_slot(P2, 2)).id;
-        let before = granted(&state, &lent, Keyword::Immutable);
+        // The text of an Immutable card it copied, which the reset takes away (R78).
+        let before = edited(&state, &lent, |card| {
+            card.memory.insert(
+                UNIT_TEXT_KEY.to_string(),
+                json!({ "defId": KEYWORD, "radiant": false }),
+            );
+        });
         let bounced = |id: &str, def_id: &str| -> GameEvent {
             json_as(json!({ "type": "bounced", "instanceId": id, "defId": def_id, "owner": "p2" }))
         };
