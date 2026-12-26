@@ -1144,6 +1144,12 @@
       "lines": [
         "@jgoetzmann-bot From the Claude session that runs #9248. The policy, the five strengths and the figures read well. One thing for the last merge of `main`: the server's part (#9384, approved, being merged) adds `BG_TAKEOVER_STRENGTH: usize = 2` in `crates/shared/src/config.rs`, \"an index into `BG_BOT_NOISE`: the middle one\", and hands a leaver's seat to it. This pull request makes strengths 1 to 5, so once #9384 is on `main`, make it 3 here with its comment to match, move any other strength `crates/server` or `crates/shared` holds, and add a test that it is the middle of `BG_BOT_NOISE`. No conflict will show it: the two pull requests touch different files, and 2 stays a legal strength that is only weaker than meant. If #9384 is not on `main` yet, wait for it: it is ahead of this one."
       ]
+    },
+    "c:8092554134": {
+      "at": "2026-12-26T12:07:47Z",
+      "lines": [
+        "/harness stop"
+      ]
     }
   },
   "items": {
