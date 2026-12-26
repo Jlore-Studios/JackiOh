@@ -32321,13 +32321,24 @@
       "stop_requested": false,
       "taken_asks": [],
       "votes": {
-        "approvals": [],
+        "approvals": [
+          "claude"
+        ],
         "builder": "claude",
         "built_by": "claude-8",
         "rejections": [],
-        "reviews": [],
-        "sha": "9a32514cf102b764ba78c16062518835ca7d9a2d",
-        "tiers": {}
+        "reviews": [
+          {
+            "family": "claude",
+            "provider": "claude-8",
+            "run": "51887796355",
+            "tier": "strong"
+          }
+        ],
+        "sha": "69feb3b51ae525d774d30c59fa45b1e120ff753f",
+        "tiers": {
+          "claude": "strong"
+        }
       }
     },
     "9384": {
