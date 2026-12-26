@@ -22375,7 +22375,7 @@
       "died": 1,
       "difficulty": "hard",
       "failures": 0,
-      "feedback_since": "2026-12-25T18:30:22Z",
+      "feedback_since": "2026-12-26T04:18:11Z",
       "forced": false,
       "handoff": {
         "at": "2026-12-26T04:15:07Z",
@@ -22421,11 +22421,11 @@
         "provider": "claude-7",
         "run": "51860240791"
       },
-      "source": "conflict",
+      "source": "",
       "started_at": "2026-12-26T04:18:11Z",
       "stop_requested": false,
       "taken_asks": [],
-      "verdict_rounds": 9,
+      "verdict_rounds": 10,
       "votes": {
         "approvals": [
           "claude"
