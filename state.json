@@ -29838,12 +29838,10 @@
           "provider": "claude-4",
           "tier": "strong"
         },
-        "at": "2026-12-25T18:43:20Z",
-        "built_by": "claude-4",
+        "at": "2026-12-26T00:24:22Z",
+        "built_by": "",
         "by": "`claude` (strong)",
-        "carried_from": "66948abbd65cc2ff939544e6e46595c80fa3453a",
-        "resolved_by": "`claude` (strong)",
-        "sha": "55be7a27363700ec76898dc0d3abb578cb21fac5"
+        "sha": "ecbe27cfc041ff5c872a10a713a12e146455039e"
       },
       "cross_rounds": 0,
       "died": 2,
