@@ -63212,6 +63212,10 @@
   "suggest": {
     "asks": [],
     "auto": {
+      "9460": {
+        "at": "2026-12-26T23:43:24Z",
+        "why": "Confirmed: unread_params (acceptance.rs:1057) re-splits shared modules for every card, twice over, and is_live (:4764) rescans the file per line. In my rebuild on a 1-in-40 card sample, tables gave the same answer, and old cost scales to minutes against about a second. Keep to these two functions."
+      },
       "9486": {
         "at": "2026-12-26T23:39:30Z",
         "why": "Confirmed: the Tower's loader drops deck looks (AssaultPage.tsx:49), its fight passes no portraits (FightScreen.tsx:108, :233), and emotes.ts:27 redraws with Math.random on reload. No ruling chose this. Keep free practice's draw as is, and make the saved field optional."
