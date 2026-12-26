@@ -28488,7 +28488,7 @@
       "verdict_rounds": 2
     },
     "9257": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
       "file_wait": {
         "behind": [
@@ -28523,20 +28523,20 @@
         "trail": "server/src/battlegrounds/protocol.rs\"}\n- Bash: {\"command\": \"wc -l crates/server/src/api/{queue,ranked}.rs; cat crates/server/src/bots/calibrate.rs crates/server/src/bots/pool.rs\"}\n- Bash: {\"command\": \"cat crates/server/src/api/ranked.rs | head -900\"}\n- Bash: {\"command\": \"sed -n 1,520p crates/server/src/api/queue.rs\"}\n- Bash: {\"command\": \"sed -n 520,1300p crates/server/src/api/queue.rs\"}\n- Bash: {\"command\": \"sed -n 40,430p crates/server/src/api/ranked.rs\"}\n- Bash: {\"command\": \"sed -n 430,1140p crates/server/src/api/ranked.rs | grep -n \\\"fn \\\\|///\\\\|SEASON\\\\|strict\\\" ; grep -n \\\"advance_season\\\\|leaderboard\\\\|dev_strict\\\" -r crates/server/src --include=*.rs | g\u2026\n- Bash: {\"command\": \"sed -n 800,1010p crates/server/src/api/queue.rs\"}\n- Bash: {\"command\": \"sed -n 1010,1702p crates/server/src/api/queue.rs | cut -c1-170 | sed -n 1,420p\"}\n- Bash: {\"command\": \"sed -n 1430,1702p crates/server/src/api/queue.rs; sed -n 1255,1330p crates/server/src/config.rs\"}\n- Bash: {\"command\": \"cat crates/shared/src/bots/fallback.rs | head -330; ls crates/shared/src/bots crates/shared/src/ranked crates/shared/tests; grep -n \\\"rating_window\\\" -r crates/shared/src crates/server/s\u2026\n- Bash: {\"command\": \"cat crates/shared/src/ranked/season.rs crates/shared/src/ranked/board.rs; for r in 1452 1453 603 609 1454 3074001 8359003 9249050 9249051 9256005 9256002 1555000; do f=$(printf 'spec/rul\u2026\n- Bash: {\"command\": \"grep -n \\\"8359003\\\\|r8359\\\" -r crates apps spec e2e --include=* -l; grep -n \\\"8359003\\\" -A60 crates/tools/tests/acceptance.rs | head -150; grep -n -i \\\"AI opponent\\\" -B3 -A25 apps/web/sr\u2026\n- Bash: {\"command\": \"cat > .bot-plan.md <<'E'\\nDRAFT NOTES (not final): 0133 migration: battlegrounds_ratings, battlegrounds_tickets, games.ranked, seats.bot_profile_id/rating_before/after.\\nPure rating + lo\u2026\n- Bash: {\"command\": \"cd spec/rulings; for r in 1452 1453 1454 0609 3074001 3290000 9250001 9256005 9256002 1555000 8362002; do f=R$r.md; echo \\\"== $f\\\"; cut -c1-1800 $f; done; cd ../..; cat crates/shared/src\u2026\n- Bash: {\"command\": \"grep -n \\\"hand_set\\\\|handSet\\\" -r crates/server/src crates/server/migrations crates/shared/src | head -40; sed -n 215,300p crates/server/src/api/admin.rs; grep -n -i \\\"ladder_bots\\\\|BATT\u2026\n- Bash: {\"command\": \"sed -n 1,140p crates/server/src/seats.rs; sed -n 370,460p crates/server/src/seats.rs; sed -n 300,400p crates/server/src/api/auth.rs; sed -n 1295,1345p crates/server/src/api/decks.rs; gre\u2026\n- Bash: {\"command\": \"tail -3 /tmp/build.log\\nmkdir -p /tmp/sim; cat > /tmp/sim/s.py <<'E'\\nimport math,random,statistics as S\\nSTART,RD0,V0,TAU=1000.,350.,.06,.5\\nSC=400/math.log(10)\\ndef g(p):return 1/math.\u2026\n- tool error: Exit code 1 \u001b[1m\u001b[92m Compiling\u001b[0m jackioh-engine v0.5.0 (/home/runner/work/_temp/work/item-9257/crates/engine) \u001b[1m\u001b[92m Compiling\u001b[0m jackioh-cards v0.5.0 (/home/runner/work/_temp/work/item-9257/c\u2026\n- Bash: {\"command\": \"sed -n 1,120p crates/shared/src/host/battlegrounds.rs; grep -n \\\"off_runtime\\\" -A25 crates/server/src/actor/engine.rs | head -60; grep -n \\\"engine_thread\\\" -r crates/server/src | head; s\u2026\n- Bash: {\"command\": \"grep -n \\\"8\\\\.\\\\|R2614000\\\\|AI opponents\\\" docs/compliance.md | head -30; sed -n 335,345p crates/server/src/config.rs; grep -n \\\"sha\\\\|hash\\\\|TERMS_LAST\\\" apps/web/src/routes/privacy.tes\u2026\n- Bash: {\"command\": \"grep -n -i \\\"battlegrounds\\\" crates/server/tests/sql/01_schema_invariants.sql crates/server/tests/sql/02_rls_as_client.sql crates/server/tests/store/*.rs crates/server/tests/api/mod.rs c\u2026\n- Bash: {\"command\": \"cat >> .bot-plan.md <<'E'\\nFinding: python sim (/tmp/sim/s.py): plain pairwise Glicko (7 results as independent) DIVERGES (volatility explodes) in long careers; testing down-weighting / \u2026\n- Bash: {\"command\": \"cd /tmp/sim; cat > u.py <<'E'\\nsrc=open('s.py').read().split(\\\"print('err wob\\\")[0]\\nexec(src)\\nfor w in (1,):\\n print('new',even([1000,350,.06],0,w),'settled even',even([1000,38,.06],0,\u2026\n- Bash: {\"command\": \"grep -n \\\"in_match_id\\\\|fn list\\\\|bots_list\\\" crates/server/src/db/{store,pg}.rs | head -30; grep -n \\\"R1452\\\\|bot\\\" spec/rulings/R1523000.md spec/rulings/R9256005.md | cut -c1-600; cat \u2026\n- Bash: {\"command\": \"git show --stat ed1ba70b6 | cat; sed -n 30,66p crates/server/tests/store/postgres.rs; sed -n 880,890p crates/server/src/app.rs; sed -n 1870,1935p crates/server/src/app.rs; sed -n 105,122\u2026\n- Bash: {\"command\": \"tail -2 /tmp/build.log; ls -la target/release/jackioh 2>/dev/null; grep -n -i \\\"rating\\\\|rank\\\" apps/web/src/routes/privacy.tsx | head; grep -n \\\"bot token\\\\|is_token\\\\|refuse_token\\\\|R8\u2026\n- Bash: {\"command\": \"sed -n 1,60p spec/09-architecture/9.12*.md | cut -c1-500; ls spec/09-architecture; cat spec/rulings/R8983000.md | head -20 | cut -c1-500; sed -n 100,175p crates/tools/src/battlegrounds.r\u2026\n- Bash: {\"command\": \"for i in $(seq 1 50); do [ -x target/release/jackioh ] && ! pgrep -f \\\"cargo build --release\\\" >/dev/null && break; sleep 10; done; tail -3 /tmp/build.log; time target/release/jackioh ba\u2026\n- Bash: {\"command\": \"B=$(cargo metadata --format-version 1 --no-deps 2>/dev/null | python3 -c \\\"import json,sys;print(json.load(sys.stdin)['target_directory'])\\\"); echo $B; ls -la $B/release/jackioh; time (t\u2026\n- Bash: {\"command\": \"sed -n 10,42p crates/server/src/battlegrounds/ws.rs; grep -n \\\"pub async fn me_reads\\\" -B2 -A45 crates/server/src/db/store.rs | grep -n \\\"battle\\\\|queued\\\" ; grep -n \\\"ensure_boot\\\\|open\u2026\n- Bash: {\"command\": \"sed -n 78,90p apps/web/src/routes/privacy.tsx; grep -n \\\"wrangler\\\" scripts/ci-scope.sh | head; grep -n \\\"terms.tsx\\\" scripts/ci-scope.sh; sed -n 30,55p crates/server/src/battlegrounds/p\u2026\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-9257/.bot-plan.md\", \"content\": \"### Decisions\\n\\nGoverning text: spec \\u00a718, \\u00a79.5, \\u00a79.12; R1452, R1453, R1454, R1523000, R609, R3074001, \u2026\n- Bash: {\"command\": \"sed -i 's/^### \\\\(Decisions\\\\|Files to touch\\\\|Acceptance\\\\)$/## \\\\1/' .bot-plan.md; grep -n '^## ' .bot-plan.md; wc -w .bot-plan.md; git status --short; for f in $(grep -oE '^\\\\| `[^`]+\u2026\n- said: Planned."
       },
       "kind": "build",
-      "live": "planning",
-      "owner": "claude-3",
-      "owner_since": "2026-12-26T14:56:20Z",
-      "owner_why": "it plans it",
+      "live": "building",
+      "owner": "claude-6",
+      "owner_since": "2026-12-26T17:50:35Z",
+      "owner_why": "handed off from `claude-3`: `claude-3` is busy: its lanes are all taken",
       "pending_request": false,
       "planned_at": "2026-12-26T15:12:41Z",
       "planned_by": "`claude-3` (claude, `opus`, strong)",
       "planned_by_id": "claude-3",
       "planned_model": "opus",
       "planned_tier": "strong",
-      "provider": "claude-3",
-      "run_id": "51964435917",
+      "provider": "claude-6",
+      "run_id": "pending:0ee32e98-1798307404",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-26T14:56:20Z",
+      "started_at": "2026-12-26T17:50:35Z",
       "stop_requested": false,
       "taken_asks": []
     },
@@ -36355,9 +36355,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-26T17:46:44Z",
+    "at": "2026-12-26T17:50:35Z",
     "url": "",
-    "what": "spot-check #9449 on claude-6"
+    "what": "build #9257 on claude-6"
   },
   "last_sweep": {
     "at": "2026-12-26T17:39:40Z",
