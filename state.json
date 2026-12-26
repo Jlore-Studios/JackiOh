@@ -60271,6 +60271,10 @@
       "9419": {
         "at": "2026-12-26T10:26:01Z",
         "why": "Confirmed: reference links push (almanac.tsx:214) while opening and closing replace, so Back after closing reopens the first card; CardDetail has no key or scroll reset. Keep followInApp in the link's onClick (e.g. a replace option), as in-app-links.test.ts requires it."
+      },
+      "9420": {
+        "at": "2026-12-26T10:26:03Z",
+        "why": "Confirmed: PatchNotes.tsx:136 draws every changed card's face at once, unmemoized. But v0.10.0 is a major, so rollsUp (releases.ts:252) is false: it lists 245 changed cards, about 233 as faces, not 501 and 400. Correct the title's number, and measure opening and one keystroke first."
       }
     },
     "auto_approved": [
