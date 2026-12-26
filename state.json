@@ -35570,6 +35570,7 @@
       "run_id": "51993759572",
       "runs_on": "ubuntu-latest",
       "source": "",
+      "spot_check_n": 1605,
       "started_at": "2026-12-26T19:00:28Z",
       "stop_requested": false,
       "taken_asks": [],
@@ -62686,9 +62687,33 @@
         "title": "Patch: the Friends page's Requests and Blocked tabs say when they are loading or failed, and offer Try again",
         "tries": 0,
         "verdict": "clean"
+      },
+      {
+        "approver": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-4",
+          "tier": "strong"
+        },
+        "builder": {
+          "family": "claude",
+          "provider": "claude-4"
+        },
+        "difficulty": "medium",
+        "every": 5,
+        "head": "0b155b6cfcd70685ecbd889d097e96e382d05ba9",
+        "issue": 9415,
+        "merged_at": "2026-12-26T19:28:03Z",
+        "n": 1605,
+        "pr": 9451,
+        "queued_at": "2026-12-26T19:28:03Z",
+        "sha": "3086f9a56c87ed58a4640f863e3e1be08951615b",
+        "status": "queued",
+        "title": "Patch: a new deck made right after deleting one at the limit saves, even when the connection drops for a moment",
+        "tries": 0
       }
     ],
-    "count": 1604
+    "count": 1605
   },
   "statistics": {
     "at": "2026-12-26T19:19:44Z"
