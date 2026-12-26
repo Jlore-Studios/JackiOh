@@ -34729,6 +34729,8 @@
       }
     },
     "9436": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-26T11:38:37Z",
@@ -34741,17 +34743,12 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "ec/rulings | tail -5; ls spec/pending; grep -n \\\"Bloodforged\\\" spec/08-catalog/8.14-felinors-vs-humans.m\u2026\n- Bash: {\"command\": \"ls crates/cards/patches/ | head; ls crates/cards/patches/*/ | head; grep -rn \\\"8782\\\" crates/cards/src/history.rs | head; grep -n \\\"patches\\\" docs/ADDING_CARDS.md | head -20; tail -80 cr\u2026\n- Bash: {\"command\": \"head -30 crates/cards/src/scripts/felinors_vs_humans/c052_ace_hunter_jay.rs; grep -n \\\"tribal_hate\\\\|restrictions\\\" crates/engine/src/lib.rs crates/engine/src/prelude.rs 2>/dev/null | he\u2026\n- Bash: {\"command\": \"sed -n 255,325p docs/ADDING_CARDS.md; grep -n \\\"^];\\\" crates/cards/src/history.rs | head -3; sed -n \\\"$(($(grep -n '^];' crates/cards/src/history.rs | head -1 | cut -d: -f1)-25)),$(grep \u2026\n- said: Status so far: the code matches the plan. The Crusader's field walk never checks tribal-hate immunity, so I'm adding that one filter now, then the kept script, the ruling and the tests.\n- Bash: {\"command\": \"cat >> .bot-notes.md <<'EOF'\\n\\n## State\\n- Pass 1 (sonnet): building from the Plan above. Nothing delivered yet.\\n\\n## Log\\n- Read code; plan matches. Editing card, then `jackioh patche\u2026\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='crates/cards/patches/pending/bloodforged-crusader-spares-your-units-on-the-board-that-are.json'\\ns=open(p).read()\\ns=s.replace('\\\"title\\\": \\\"\\\",','\\\"title\\\": \\\"Bloo\u2026\n- Bash: {\"command\": \"sed -n 40,110p crates/cards/src/scripts/meditative/c025_blue_eyes_white_felinor.rs; sed -n 195,215p crates/cards/src/scripts/meditative/c025_blue_eyes_white_felinor.rs\"}\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='crates/cards/src/scripts/felinors_vs_humans/c073_bloodforged_crusader.rs'\\ns=open(p).read()\\nold=s[s.index(\\\" let mut effects = vanilla(\\\"):s.index(\\\" s.play(ID, js\u2026\n- Bash: {\"command\": \"cat > spec/pending/9387.md <<'EOF'\\n**[[R9387000]] Bloodforged Crusader's non-Human exile passes by a tribal-immune Unit on the field (issue #9387, 2026-12-26)**: the Crusader picked its\u2026\n- said: The card file is at 59 code lines, under the 60 threshold. Running the card's tests, the history test and the ruling check now.\n- Bash: {\"command\": \"echo \\\"- card, history row, fragment, spec written; fmt clean, 59 code lines. Running tests.\\\" >> .bot-notes.md && cargo test -p jackioh-cards c073_bloodforged_crusader 2>&1 | tail -30 &\u2026\n- Bash: {\"command\": \"sleep 540; cat /tmp/claude-1001/-home-runner-work--temp-work-item-9387/90a512d3-dd35-42a9-924f-4fd8a6558388/tasks/beiikdkz3.output\", \"timeout\": 600000}\n- said: All 15 card tests and the history test pass. `spec check` wants the ruling on the note template, so I'm fixing its body.\n- Bash: {\"command\": \"sed -n 56,76p spec/README.md; cat spec/rulings/R9417000.md\"}\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='spec/rulings/R9387000.md'\\ns=open(p).read()\\nhead=s[:s.index(\\\"---\\\\n\\\",4)+4]\\nbody=\\\"\\\"\\\"**Decision.** Felinors vs Humans #73 Bloodforged Crusader does not exile a\u2026\n- Bash: {\"command\": \"cargo jackioh classify --base origin/main --claims; echo \\\"exit $?\\\"; grep -n \\\"parent-bin\\\\|parent_bin\\\" -B2 -A3 .github/workflows/ci.yml scripts/*.sh 2>/dev/null | head -40; grep -n \\\"\u2026\n- Bash: {\"command\": \"grep -n \\\"fn head\\\\|\\\\\\\"HEAD\\\\\\\"\\\\|--head\\\\|head_rev\\\\|diff_names\\\\|ls-files\\\\|working tree\\\" crates/tools/src/classify.rs | head -40\"}\n- said: `classify` reads `HEAD`, which doesn't hold my uncommitted change yet, so that \"Internal\" says nothing. I'll run it on a throwaway clone with the change committed there, leaving this worktree alone.\n- Bash: {\"command\": \"sed -n 1150,1232p .github/workflows/ci.yml; rm -rf /tmp/cls9387 && git clone -q --shared --no-checkout . /tmp/cls9387 && cd /tmp/cls9387 && git checkout -q 2c1bded2d && git update-ref re\u2026\n- Bash: {\"command\": \"cd /tmp/cls9387 && B=/home/runner/work/JackiOh/JackiOh/target/release/jackioh; cp $B /tmp/head-jackioh && /tmp/head-jackioh classify --root /tmp/cls9387 --base 2c1bded2d --json\", \"timeou\u2026\n- said: Stage 1 flags the script for stage 2, so I need a build of `main`'s `jackioh` to compare against. Building it in a separate target directory.\n- Bash: {\"command\": \"rm -rf /tmp/base9387 && git clone -q --shared --no-checkout /home/runner/work/_temp/work/item-9387 /tmp/base9387 && cd /tmp/base9387 && git checkout -q 2c1bded2d && CARGO_TARGET_DIR=/tmp\u2026\n- Bash: {\"command\": \"echo \\\"- tests, spec check, patches check, catalog check, fmt pass. Building base jackioh (/tmp/base-target9387) for classify --claims --parent-bin (clone at /tmp/cls9387 with head commi\u2026\n- Bash: {\"command\": \"sleep 420; cat /tmp/claude-1001/-home-runner-work--temp-work-item-9387/90a512d3-dd35-42a9-924f-4fd8a6558388/tasks/byjlhfqln.output; cd /home/runner/work/_temp/work/item-9387; grep -rn \\\"\u2026\n- Bash: {\"command\": \"sleep 240; cat /tmp/claude-1001/-home-runner-work--temp-work-item-9387/90a512d3-dd35-42a9-924f-4fd8a6558388/tasks/byjlhfqln.output; ls -la /tmp/base-target9387/release/jackioh 2>&1\", \"ti\u2026\n- Bash: {\"command\": \"cd /tmp/cls9387 && time timeout 590 /tmp/head-jackioh classify --root /tmp/cls9387 --base 2c1bded2d --parent-bin /tmp/base-target9387/release/jackioh --claims --json 2>&1 | tail -30; ech\u2026\n- Bash: {\"command\": \"echo \\\"- classify --claims --parent-bin: ok, no problems, no plays needed. Running clippy + full cards tests.\\\" >> .bot-notes.md; rm -rf /tmp/base-target9387 /tmp/base9387 /tmp/cls9387 /\u2026\n- Bash: {\"command\": \"timeout 590 cargo test -p jackioh-cards 2>&1 | grep -E \\\"test result|FAILED|panicked|^failures|warning|error\\\" | head -30; echo \\\"exit ${PIPESTATUS[0]}\\\"\", \"timeout\": 600000}\n- Bash: {\"command\": \"cargo fmt --check && echo fmt-ok; cargo jackioh spec check 2>&1 | tail -1; git status --short; python3 - <<'EOF'\\np='.bot-notes.md'\\ns=open(p).read()\\ni=s.index(\\\"\\\\n## State\\\\n\\\")\\nj=s.\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: Bloodforged Crusader spares your Units on the board that are immune to tribal hate\"} --> Bloodforged Crusader no longer exiles your Cattail or Blue-Eyes White Felinor when it is on your board. Your other non-Human Units there are still exiled, and so is\u2026"
       },
-      "hold": {
-        "ends": "2026-12-26T14:58:21Z",
-        "lifted": "2026-12-26T13:02:09Z",
-        "owner": "claude-4",
-        "since": "2026-12-26T12:58:21Z",
-        "until": "2026-12-26T13:00:00Z",
-        "why": "5-hour usage is 64%, too close to its 70% cap to start a long run (it starts under 60%)"
-      },
       "issue": 9387,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-26T13:02:19Z",
         "from_run": "51942302468",
         "gates": [
           {
@@ -34886,7 +34883,11 @@
         "source": "build",
         "until": "2026-12-26T13:27:17Z"
       },
+      "pending_request": false,
+      "provider": "claude-4",
       "queued_at": "2026-12-26T12:57:17Z",
+      "run_id": "pending:d1a17fab-1798290100",
+      "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
         "artifact": 17912853121,
@@ -34904,6 +34905,9 @@
         "provider": "claude-4",
         "run": "51942302468"
       },
+      "started_at": "2026-12-26T13:02:19Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -34918,9 +34922,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-26T12:52:27Z",
+    "at": "2026-12-26T13:02:19Z",
     "url": "",
-    "what": "build #9391 on claude-8"
+    "what": "review #9436 on claude-4"
   },
   "last_sweep": {
     "at": "2026-12-26T12:55:27Z",
