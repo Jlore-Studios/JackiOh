@@ -33991,6 +33991,13 @@
     "9421": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-26T10:41:38Z",
+        "difficulty": "medium",
+        "provider": "claude-3",
+        "tier": "strong",
+        "why": "No hard line applies: it changes one CSS selector and two web test files, with no engine rules, AI, cross-crate design or migration, and far fewer than 40 files."
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
