@@ -33,7 +33,11 @@ fn book(radiant: bool) -> Script {
         cry: Some(hook(move |ctx| {
             let most = param_or(&*ctx, "most", MOST_X);
             (0..param_or(&*ctx, "cards", COPIES))
-                .map(|_| copy_at(LEAST_X + ctx.sink.rng.int(most - LEAST_X + 1), radiant))
+                .flat_map(|_| {
+                    let x = LEAST_X + ctx.sink.rng.int(most - LEAST_X + 1);
+                    let told = ChanceRoll::range(x, 0, LEAST_X, most, |x| format!("X is {x}"));
+                    [report_chance(told), copy_at(x, radiant)]
+                })
                 .collect()
         })),
         ..Script::default()

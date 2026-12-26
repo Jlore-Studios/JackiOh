@@ -97,8 +97,9 @@ describe("R2784000 #2792 the /dev/fx gallery and sub-look", () => {
     // #8009: P2's seven rows that draw (Weapon Treant, Gold Miner, Lorelai, Rona, Joule, Malene, Minion
     // Miner; the other three are `none`): 1496.
     // R8363000: the held Puzzle Box set's 13 (its 16 entries less the three that are `none`): 1509.
+    // R9269004: its three volatile Units' Deaths and Short Fuse's cast.
     // R9249053: a Battlegrounds rewrite plays its original's entry, which is counted already.
-    expect(cards.filter((id) => CATALOG[id]?.lookOf === undefined)).toHaveLength(1509);
+    expect(cards.filter((id) => CATALOG[id]?.lookOf === undefined)).toHaveLength(1513);
     expect(cards).toContain("classic-071");
     // Playing a motif and a card's entry draws without throwing, whatever is picked.
     fireEvent.change(screen.getByTestId(fxGalleryTestid.motif), { target: { value: "lance" } });

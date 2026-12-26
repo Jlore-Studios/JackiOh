@@ -2127,3 +2127,7 @@ A card added after the sections above has one row here, keyed by its id. A perso
 | puzzlebox-014 | Bulwark Totem | Meets | Health doubles 0/3 → 0/6 and the Radiant face adds Armor 1; the Aura is the same. |
 | puzzlebox-015 | Copycat Construct | Meets | The copy is Radiant whatever face it copies, and with nothing to copy its own stats double 1/1 → 2/2. |
 | puzzlebox-016 | The Puzzle Box | Meets | The Radiant face adds Taunt: every enemy attack has to go into the Unit that wins the game as it breaks, where the base can be left alone. |
+| puzzlebox-017 | Powder Keg | Meets | Stats double 2/1 → 4/2 and the blast turns from its own side onto the enemy's. |
+| puzzlebox-018 | Pressure Vessel | Meets | Stats double 1/3 → 2/6, the damage doubles and it no longer hits its own side. |
+| puzzlebox-019 | Blood Idol | Meets | Stats double 3/2 → 6/4 and the price its Death asks is paid by the enemy hero. |
+| puzzlebox-020 | Short Fuse | Meets | The Death goes off twice where the base sets it off once. |

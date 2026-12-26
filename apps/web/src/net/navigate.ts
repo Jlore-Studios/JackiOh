@@ -80,9 +80,9 @@ let shown = "/";
 /** R2117000: so one `popstate` tells every reader in one transition. */
 const readers = new Set<() => void>();
 
-/** R2117000: only between two menu screens (a query or fragment alone is the same screen). */
+/** R2117000: only between two menu screens (a query, a fragment or a card's address is the same screen). */
 function crossFades(from: string, to: string): boolean {
-  if (from === to || isBoardPath(from) || isBoardPath(to)) return false;
+  if (screenOf(from) === screenOf(to) || isBoardPath(from) || isBoardPath(to)) return false;
   if (document.querySelector(BOARD_ON_SCREEN) !== null) return false;
   return !reducedMotionNow() && typeof document.startViewTransition === "function";
 }
@@ -122,7 +122,7 @@ function go(path: string, replace: boolean): void {
     if (replace) window.history.replaceState(null, "", path);
     else window.history.pushState(null, "", path);
   }
-  const moved = currentPath() !== from;
+  const moved = screenOf(currentPath()) !== screenOf(from);
   showMove(from, () => {
     if (moved) window.scrollTo(0, 0);
     window.dispatchEvent(new Event(NAVIGATED));
@@ -130,8 +130,8 @@ function go(path: string, replace: boolean): void {
 }
 
 /**
- * No stacking on the current address. A new pathname opens at the top (#1756), scrolled after the push
- * so Back keeps its position. R1754000: false when a leave guard held the move.
+ * No stacking on the current address. A new screen (`screenOf`) opens at the top (#1756), scrolled after
+ * the push so Back keeps its position. R1754000: false when a leave guard held the move.
  */
 export function navigate(path: string, options: { replace?: boolean; force?: boolean } = {}): boolean {
   if (typeof window === "undefined") return true;
@@ -276,7 +276,8 @@ export const paths = {
   patchNotes: "/patch-notes",
   /** R630 */
   almanac: "/almanac",
-  almanacCard: (cardId: string): string => `/almanac?card=${encodeURIComponent(cardId)}`,
+  /** R9231000: a card's own address. A card with no page keeps `?card=` (`shelf.ts`'s `almanacCardPath`). */
+  almanacCard: (cardId: string): string => `/almanac/${encodeURIComponent(cardId)}`,
   /** R608, R612 */
   leaderboard: "/leaderboard",
   /** R654 */
@@ -370,6 +371,16 @@ export function lobbyCodeOf(path: string): string | null {
 
 export function dailyIdOf(path: string): string | null {
   return idUnder(path, "daily");
+}
+
+/** R9231000: the card an `/almanac/<id>` address names, known to the catalog or not. */
+export function almanacCardIdOf(path: string): string | null {
+  return idUnder(path, "almanac");
+}
+
+/** R9231000: the screen a path shows. A card's address is the Almanac with its detail open, not a new screen. */
+export function screenOf(path: string): string {
+  return almanacCardIdOf(path) === null ? path : paths.almanac;
 }
 
 /** R2117000: the board routes, whose moves the animation queue owns. */

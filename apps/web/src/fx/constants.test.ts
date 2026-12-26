@@ -56,6 +56,8 @@ const S2 = {
   TAKEOVER_ART_MAX_SHAPES: 48,
   FX_TRAP_TRAUMA: 0.4,
   FX_RESULT_TRAUMA: 0.9,
+  // R9269003: the volley before a solved puzzle's enemy hero shatters.
+  FX_EXECUTION_LEAD_MS: 900,
   FX_LETHAL_LEAD_MAX_MS: 600,
   FX_SHAKE_MAX_PX: 18,
   FX_SHAKE_MAX_DEG: 1.2,
@@ -428,6 +430,7 @@ const S2 = {
     victory: "Victory",
     defeat: "Defeat",
     draw: "Draw",
+    solved: "Solved!",
   },
 };
 

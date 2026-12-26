@@ -77,6 +77,8 @@ const ALLOW: readonly Allowed[] = [
   { file: "puzzles/words.ts", text: "Defeat the enemy hero this turn.", why: "a puzzle's goal, said whole once and never picked on the board" },
   { file: "puzzles/words.ts", text: "Submit with your Units matching the enemy's, lane by lane.", why: "a puzzle's goal, said whole once and never picked on the board" },
   { file: "puzzles/words.ts", text: "Submit with your hero at {health} Health or more.", why: "a puzzle's goal, said whole once and never picked on the board" },
+  { file: "puzzles/words.ts", text: "If your hero dies, you lose.", why: "a puzzle's rule, said whole beside its goal and never picked on the board" },
+  { file: "puzzles/PuzzleResult.tsx", text: "Your hero died, so the try ended there. Try another line of play.", why: "the result dialog's line, not a place label" },
   { file: "puzzles/words.ts", text: "It plays no cards: its Units attack in turn, from lane 1 to lane 5, at your hero unless Taunt stops them.", why: "a puzzle's goal, said whole once and never picked on the board" },
   { file: "game/StarscapeMap.tsx", text: "Asteroids: add {amount} random Stinkyscape Resource to your hand", why: "a starscape node's reward words, the card's own text (R8566017)" },
   { file: "game/StarscapeMap.tsx", text: "Jade Comet: add an Auspicious Rock to your hand", why: "a starscape node's reward words, the card's own text (R8566017)" },

@@ -8,6 +8,7 @@
 // does the CSP in `_headers` (`connectSources`).
 // #9229, R9229000: every public screen is a page here; the screens with nothing to index are served `NOINDEX_FILE` (`public/_redirects`), so only
 // `/` and the screens `robots.txt` blocks answer with the home page's HTML.
+// #9231, R9231000: and each card of `/almanac`'s list is a page of its own, `almanac/<id>.html`, which Cloudflare serves at `/almanac/<id>` with no rule.
 
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
@@ -22,8 +23,8 @@ import { installSceneData } from "./src/cards/art/scene.ts";
 import { SCENE_TABLES } from "./src/cards/art/sceneData.ts";
 import { proceduralArtUri } from "./src/cards/art/svg.ts";
 import { compositionFor, themeFor } from "./src/cards/art/themes.ts";
-import { almanacSets, almanacShelf } from "./src/game/deckbuilder/shelf.ts";
-import { SITE_NAME, canonicalUrlFor, documentTitleFor, screenNameFor } from "./src/net/head.ts";
+import { almanacSets, almanacShelf, hasCardPage, referencesOf } from "./src/game/deckbuilder/shelf.ts";
+import { SITE_NAME, canonicalUrlFor, cardTitle, documentTitleFor, screenNameFor } from "./src/net/head.ts";
 import { SITE_ORIGIN, originOf, paths } from "./src/net/navigate.ts";
 import { snapshotReader } from "./src/patches/deltas.ts";
 import { RELEASE_ART_DIR, releaseArtAsset, releaseArtAssets } from "./src/patches/releaseArt.ts";
@@ -575,18 +576,23 @@ export function noindexHtml(template: string, origin: string): string {
   return swapRoot(html, () => `<div class="static-body"><h1>${SITE_NAME}</h1><p><a href="/">Back to the start</a></p></div>`);
 }
 
-/** R9229000: where a page other than `/` sits: Home, then the page. */
-function breadcrumbs(path: string, origin: string): string {
-  const crumbs = [
-    { name: "Home", item: canonicalOf(paths.landing, origin) },
-    { name: nameOf(path), item: canonicalOf(path, origin) },
-  ];
+type Crumb = { readonly name: string; readonly item: string };
+
+/** Where a page sits: Home, then each crumb after it. */
+function breadcrumbList(crumbs: readonly Crumb[]): string {
   const data = {
     "@context": "https://schema.org",
     "@type": "BreadcrumbList",
     itemListElement: crumbs.map((crumb, at) => ({ "@type": "ListItem", position: at + 1, ...crumb })),
   };
   return `<script type="application/ld+json">${JSON.stringify(data).replaceAll("<", "\\u003c")}</script>`;
+}
+
+const homeCrumb = (origin: string): Crumb => ({ name: "Home", item: canonicalOf(paths.landing, origin) });
+
+/** R9229000: where a page other than `/` sits: Home, then the page. */
+function breadcrumbs(path: string, origin: string): string {
+  return breadcrumbList([homeCrumb(origin), { name: nameOf(path), item: canonicalOf(path, origin) }]);
 }
 
 /** A price in R432's words, as the patch diff writes it (patches/diff.ts): "(2) Cost, Embiggened (+2)" for a 2 embiggen 4 card (R1175000, R5109001). */
@@ -602,13 +608,103 @@ function almanacList(cards: CardDefs): string {
     const base = fillParams(def, "base");
     const radiant = fillParams(def, "radiant");
     entries.push(
-      `<article id="${escapeHtml(id)}"><h2>${escapeHtml(def.name)}</h2><p>${escapeHtml(facts)}</p>` +
+      `<article id="${escapeHtml(id)}"><h2><a href="${paths.almanacCard(id)}">${escapeHtml(def.name)}</a></h2><p>${escapeHtml(facts)}</p>` +
         (base === "" ? "" : `<p>${escapeHtml(base)}</p>`) +
         (radiant === "" ? "" : `<p>Radiant: ${escapeHtml(radiant)}</p>`) +
         "</article>",
     );
   }
   return entries.join("\n");
+}
+
+/** R9231000: a card page's description is cut at a word near this many characters. */
+export const CARD_DESCRIPTION_CHARS = 155;
+
+/** Cut by code point, at the last space where one is near: Chinese text may have none. */
+function cutAtWord(text: string, max: number): string {
+  const chars = Array.from(text);
+  if (chars.length <= max) return text;
+  const head = chars.slice(0, max).join("");
+  const space = head.lastIndexOf(" ");
+  return `${(space > head.length / 2 ? head.slice(0, space) : head).trimEnd()}…`;
+}
+
+/** R9231000: a card page's facts, its base attack and health and its tags only where it has them. */
+function cardPageFacts(def: CardDefs[string]): string[] {
+  const { attack, health } = def.base;
+  return [
+    def.set,
+    def.type,
+    def.rarity,
+    costText(def.cost),
+    ...(attack === undefined ? [] : [`${String(attack)} Attack`]),
+    ...(health === undefined ? [] : [`${String(health)} Health`]),
+    ...(def.tags.length === 0 ? [] : [`Tags: ${def.tags.join(", ")}`]),
+  ];
+}
+
+/** Where each card page's own words go in the shell: title, description, address, structured data and body. */
+type CardSlot = "T" | "D" | "U" | "L" | "B";
+
+/** The slot markers: a private-use character, which `index.html` holds none of, then the slot's letter. */
+const slot = (name: CardSlot): string => `\uE000${name}`;
+const SLOTS = /\uE000([TDULB])/u;
+
+/**
+ * The template's head changes every card page shares, made once; `pageHtml`'s replacements for each of ~1,500 cards
+ * would cost the build seconds. Returns the page with a card's words in the slots.
+ */
+function cardShell(template: string, origin: string): (words: Readonly<Record<CardSlot, string>>) => string {
+  let html = swap(template.replaceAll(SITE_ORIGIN, origin), /(<title>)[^<]*/u, slot("T"));
+  html = swap(html, /(<meta name="description" content=")[^"]*/u, slot("D"));
+  html = swap(html, /(<meta property="og:title" content=")[^"]*/u, slot("T"));
+  html = swap(html, /(<meta property="og:description" content=")[^"]*/u, slot("D"));
+  html = swap(html, /(<meta property="og:url" content=")[^"]*/u, slot("U"));
+  html = strip(html, JSON_LD);
+  html = swap(html, /()<\/head>/u, `<link rel="canonical" href="${slot("U")}" />${slot("L")}${STATIC_HEAD}</head>`);
+  const parts = swapRoot(html, () => slot("B")).split(SLOTS);
+  return (words) => parts.map((part, at) => (at % 2 === 1 ? words[part as CardSlot] : part)).join("");
+}
+
+/** R9231000: one card's page: its facts, base and Radiant text, and links to the cards its text names and to `/almanac`. */
+function writeCardPages(template: string, cards: CardDefs, outDir: string, origin: string): void {
+  const shell = cardShell(template, origin);
+  const almanac = canonicalOf(paths.almanac, origin);
+  mkdirSync(join(outDir, paths.almanac), { recursive: true });
+  for (const id of almanacShelf(cards, false)) {
+    const def = cards[id];
+    if (def === undefined) continue;
+    const path = paths.almanacCard(id);
+    const url = canonicalOf(path, origin);
+    const facts = cardPageFacts(def);
+    const base = fillParams(def, "base");
+    const radiant = fillParams(def, "radiant");
+    const description = cutAtWord(`${def.name}: ${facts.join(", ")}. ${base}`.replace(/\s+/gu, " ").trim(), CARD_DESCRIPTION_CHARS);
+    const named = referencesOf(cards, def)
+      .filter(hasCardPage)
+      .map((card) => `<a href="${paths.almanacCard(card.id)}">${escapeHtml(card.name)}</a>`);
+    const body =
+      `<div class="static-body"><h1>${escapeHtml(def.name)}</h1><p>${escapeHtml(facts.join(" · "))}</p>` +
+      (base === "" ? "" : `<p>${escapeHtml(base)}</p>`) +
+      (radiant === "" ? "" : `<p>Radiant: ${escapeHtml(radiant)}</p>`) +
+      (named.length === 0 ? "" : `<p>Reference cards: ${named.join(" ")}</p>`) +
+      `<p><a href="${paths.almanac}">Almanac</a></p></div>`;
+    writeFileSync(
+      join(outDir, `${path}.html`),
+      shell({
+        T: escapeHtml(cardTitle(def.name)),
+        D: escapeHtml(description),
+        U: url,
+        L: breadcrumbList([homeCrumb(origin), { name: nameOf(paths.almanac), item: almanac }, { name: def.name, item: url }]),
+        B: body,
+      }),
+    );
+  }
+}
+
+/** R9231000: the date of the newest patch whose changes list each card, as the card's History shows it. */
+function cardDates(patches: readonly Patch[]): ReadonlyMap<string, string> {
+  return new Map(patches.flatMap((patch) => patch.changes.map((change) => [change.id, patch.date] as const)));
 }
 
 const items = (lines: readonly string[]): string => `<ul>${lines.map((line) => `<li>${escapeHtml(line)}</li>`).join("")}</ul>`;
@@ -686,16 +782,27 @@ function pageHtml(
 /** R9229000: the pages whose newest change the build knows: the newest patch's date. */
 const DATED_BY_PATCH: readonly string[] = [paths.patchNotes, paths.almanac];
 
-/** `patches` is `patches.json`'s list, oldest first; without it no page is dated. */
-export function sitemapXml(pages: readonly PublicPage[], origin: string = SITE_ORIGIN, patches: readonly Patch[] = []): string {
+const sitemapUrl = (path: string, origin: string, date: string | undefined): string =>
+  `  <url><loc>${canonicalOf(path, origin)}</loc>${date === undefined ? "" : `<lastmod>${date}</lastmod>`}</url>\n`;
+
+/**
+ * `patches` is `patches.json`'s list, oldest first; without it no page is dated. `cardIds` are the cards with a page of
+ * their own (R9231000), each dated by the newest patch that changed it, or not at all.
+ */
+export function sitemapXml(
+  pages: readonly PublicPage[],
+  origin: string = SITE_ORIGIN,
+  patches: readonly Patch[] = [],
+  cardIds: readonly string[] = [],
+): string {
   const newest = patches.at(-1)?.date;
-  const urls = listedPages(pages)
-    .filter((page) => page.inSitemap !== false)
-    .map((page) => {
-      const lastmod = newest !== undefined && DATED_BY_PATCH.includes(page.path) ? `<lastmod>${newest}</lastmod>` : "";
-      return `  <url><loc>${canonicalOf(page.path, origin)}</loc>${lastmod}</url>\n`;
-    })
-    .join("");
+  const dates = cardDates(patches);
+  const urls = [
+    ...listedPages(pages)
+      .filter((page) => page.inSitemap !== false)
+      .map((page) => sitemapUrl(page.path, origin, DATED_BY_PATCH.includes(page.path) ? newest : undefined)),
+    ...cardIds.map((id) => sitemapUrl(paths.almanacCard(id), origin, dates.get(id))),
+  ].join("");
   return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls}</urlset>\n`;
 }
 
@@ -738,11 +845,12 @@ export function writeStaticPages({
     mkdirSync(dirname(file), { recursive: true });
     writeFileSync(file, pageHtml(template, page, pages, extra, origin));
   }
+  writeCardPages(template, cards, outDir, origin);
   writeFileSync(join(outDir, NOT_FOUND_FILE), notFoundHtml(template, origin));
   mkdirSync(dirname(join(outDir, NOINDEX_FILE)), { recursive: true });
   writeFileSync(join(outDir, NOINDEX_FILE), noindexHtml(template, origin));
   writeFileSync(join(outDir, VERSION_FILE), `${JSON.stringify({ entry: versionEntryOf(template) })}\n`);
-  writeFileSync(join(outDir, "sitemap.xml"), sitemapXml(pages, origin, patches));
+  writeFileSync(join(outDir, "sitemap.xml"), sitemapXml(pages, origin, patches, almanacShelf(cards, false)));
   if (snapshot !== undefined) {
     mkdirSync(join(outDir, RELEASE_ART_FOLDER), { recursive: true });
     for (const { path, svg } of releaseArtAssets(patches, snapshot)) writeFileSync(join(outDir, decodeURIComponent(path)), svg);
