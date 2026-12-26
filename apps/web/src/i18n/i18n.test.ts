@@ -28,6 +28,7 @@ import { BOARD_NAMES_OPTIONS } from "../settings/controls.tsx";
 import { SETTINGS_SLOTS } from "../settings/slots.ts";
 import { STALE_CATALOG_KEPT_MESSAGE, STALE_CATALOG_MESSAGE } from "../game/deckbuilder/sync.ts";
 import { assaultContent } from "../wasm/index.ts";
+import { bgContent } from "../battlegrounds/content.ts";
 import { COSMETICS } from "../wire/generated/cosmetics.ts";
 import chineseJson from "../../../../crates/cards/chinese.json";
 import hallOfFame from "../../../../crates/run/src/puzzle/hall_of_fame.json";
@@ -64,6 +65,25 @@ import zhCN from "./zh-CN.json";
 import { files } from "../test/sourceFiles.ts";
 
 const SRC = join(dirname(fileURLToPath(import.meta.url)), "..");
+
+/**
+ * What a seat of Battlegrounds can be refused with, read from the crate's sources: each string literal there that is a
+ * sentence, a value in it named as `format!` names it (`{}` takes the name its entry gives).
+ */
+function battlegroundsRefusals(): string[] {
+  const crate = join(SRC, "../../../crates/run/src/battlegrounds");
+  // The setup's own (a bad lobby, seat or strength) and a fold's step number reach a host, never a player.
+  const HOSTS = /^(?:A lobby has|There is no such seat|There is no bot strength|step )/u;
+  const values: Record<string, string> = { "Your next tier is {}.": "tier", "You can use your hero power again on round {}.": "round" };
+  return ["shop.rs", "offers.rs", "lobby.rs"].flatMap((file) => {
+    const lines = readFileSync(join(crate, file), "utf8").split("\n");
+    const code = lines.filter((line) => !line.trimStart().startsWith("//")).join("\n");
+    return [...code.matchAll(/"((?:[^"\\\n]|\\.)*)"/gu)]
+      .map((found) => found[1] ?? "")
+      .filter((text) => text.includes(" ") && text.endsWith(".") && !HOSTS.test(text))
+      .map((text) => text.replace("{}", `{${values[text] ?? "name"}}`));
+  });
+}
 
 /** Every non-test source under `dir`: no `*.test.ts(x)`, no `test/` folder, no `wire/generated/`. */
 function sources(dir: string): string[] {
@@ -806,9 +826,36 @@ describe("R711000 internationalisation and reader language", () => {
     for (const commander of assault.commanders) fed.push({ table: "assaultContent", value: commander.name });
     // R8366000: the Hall of Fame's titles, which the server sends (`HallScreen.tsx`).
     for (const { title } of hallOfFame as { title: string }[]) fed.push({ table: "hall_of_fame.json", value: title });
+    // #9260: Battlegrounds' content and the sentences its crate refuses with. A name or a text that is the catalog card's
+    // own is drawn from the card's Chinese; a backrow card's name has an entry too, since a refusal quotes it.
+    const { units, spells, backrow, heroes, augments } = bgContent();
+    for (const entry of [...Object.values(units), ...Object.values(spells), ...Object.values(backrow)]) {
+      const def = CATALOG[entry.def];
+      if (def === undefined) throw new Error(`${entry.id} draws ${entry.def}, which is no card`);
+      if (entry.name !== def.name || Object.hasOwn(backrow, entry.id)) fed.push({ table: "bgContent", value: entry.name });
+      const own = [false, true].map((radiant) => faceModel({ defId: def.id, def, radiant }, "en").text.full);
+      for (const text of "radiantText" in entry ? [entry.text, entry.radiantText] : [entry.text]) {
+        if (text !== "" && !own.includes(text)) fed.push({ table: "bgContent", value: text });
+      }
+    }
+    for (const hero of Object.values(heroes)) {
+      if (hero.name !== CATALOG[hero.def]?.name) fed.push({ table: "bgContent", value: hero.name });
+      for (const value of [hero.power.name, hero.power.text]) fed.push({ table: "bgContent", value });
+    }
+    for (const augment of Object.values(augments)) {
+      for (const value of [augment.name, augment.text]) fed.push({ table: "bgContent", value });
+    }
+    for (const value of battlegroundsRefusals()) fed.push({ table: "battlegrounds refusals", value });
     const missing = [...new Set(fed.filter(({ value }) => !Object.hasOwn(zhCN, value)).map(({ table, value }) => `${table}: ${JSON.stringify(value)}`))];
     expect(missing).toEqual([]);
     expect(fed.length).toBeGreaterThan(100);
+  });
+
+  it("#9260 a Battlegrounds refusal with a price, a round or a card in it reads in Chinese throughout", async () => {
+    await setLocale("zh-CN");
+    expect(t("Not enough gold: this costs 3.")).toBe("金币不足：需要3金币。");
+    expect(t("Mana Well is already set: one of each Trap at a time.")).toBe("法力之井已经布置：每种陷阱同时只能有一张。");
+    expect(t("You can use your hero power again on round 8.")).toBe("你要到第8轮才能再次使用英雄技能。");
   });
 
   it("R711000 every full-art cosmetic's zh-CN name holds its card's Chinese name", () => {
