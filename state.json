@@ -60279,6 +60279,10 @@
       "9421": {
         "at": "2026-12-26T10:26:06Z",
         "why": "Confirmed at board.css:2179; a scratch page in headless Chrome fell from 1.35 to 0.09 ms a switch. The new selector is less specific and would tie with about 250 animation rules in fx.css, so keep its weight by doubling the mark, as animations.css:217 does, and check the effects still pause."
+      },
+      "9422": {
+        "at": "2026-12-26T10:26:08Z",
+        "why": "Confirmed: a failed older page sets the shared error (feed.ts:108), shown above the rows (RecentSection.tsx:40), and its Try again calls openFeed, not loadOlderFeed; loadingOlder is private, so the button shows no wait. Replays already does both. R4039001 leaves the retry's page open."
       }
     },
     "auto_approved": [
