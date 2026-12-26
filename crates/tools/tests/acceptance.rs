@@ -3992,7 +3992,13 @@ fn draws_unreported(text: &str) -> bool {
         "lucky_coin(",
         "lucky_outcome(",
     ];
-    let reports = ["report_chance(", "report_rolls(", "report_die_hits("];
+    let reports = [
+        "report_chance(",
+        "report_then(",
+        "report_hit(",
+        "report_rolls(",
+        "report_die_hits(",
+    ];
     draws.iter().any(|draw| code.contains(&format!("rng.{draw}")))
         && !reports.iter().any(|report| code.contains(report))
 }

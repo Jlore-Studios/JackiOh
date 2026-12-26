@@ -19,21 +19,6 @@ fn roll(rng: &mut Rng, least: i32, most: i32, lucky: i32) -> i32 {
     rng.lucky(lucky, |rng| lo + (lo..hi).map(|_| rng.int(2)).sum::<i32>(), i32::max)
 }
 
-/// R8856000: how likely each count is, one flip a card past the least.
-fn draws(count: i32, least: i32, most: i32, lucky: i32) -> ChanceRoll {
-    let (lo, hi) = (least.min(most), least.max(most));
-    let mut weights = vec![1.0];
-    for _ in lo..hi {
-        let mut next = vec![0.0; weights.len() + 1];
-        for (heads, weight) in weights.iter().enumerate() {
-            next[heads] += weight;
-            next[heads + 1] += weight;
-        }
-        weights = next;
-    }
-    ChanceRoll::number(count, lucky, (lo..=hi).zip(weights), |count| format!("Draw {count}"))
-}
-
 /// `net_luck` off is the plain roll the kept script runs.
 pub(crate) fn book(net_luck: bool) -> CardScripts {
     let base = Script {
@@ -42,10 +27,8 @@ pub(crate) fn book(net_luck: bool) -> CardScripts {
             let lucky = ctx.live_self().map_or(0, |me| lucky_on(&*ctx.state, me)) + luck_of(&*ctx.state, ctx.controller);
             let lucky = if net_luck { lucky } else { 0 };
             let count = roll(&mut *ctx.rng, least, most, lucky);
-            vec![
-                report_chance(draws(count, least, most, lucky)),
-                draw(json_as(json!({ "count": count }))),
-            ]
+            let rolled = ChanceRoll::flips(count, lucky, (least, most), |count| format!("Draw {count}"));
+            report_then(rolled, vec![draw(json_as(json!({ "count": count })))])
         })),
         ..Script::default()
     };

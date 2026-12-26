@@ -39,7 +39,7 @@ The catalog and pool counts elsewhere (the web's deck builder, Almanac and patch
 before yours, so a pending-claimed card needs no edit there (R646). What stays hand-kept is the proof: `tests/cross/catalog.rs`'s rows and
 `src/census.rs`, each set's counts, rarities, tokens and tag counts written once and never computed from `catalog.json` (#108, #2581).
 BUILD's must-pass tables take no row for a new card; its own tests are the record (CLAUDE.md rule 6).
-A card that rolls a chance or range it prints reports it with `report_chance` (R8856000) and joins `CHANCE_DEF_IDS`; one that only
+A card that rolls a chance or range it prints reports it with `report_chance`, `report_then` or `report_hit` (R8856000), keeping its script on the same side of the pools' code-line marks (`classify` lists the readers if it moves), and joins `CHANCE_DEF_IDS`; one that only
 draws a random card, Unit or place takes a row in `docs/stats-audit.md`. `stats_audit.rs` and `acceptance.rs` fail without (R8856001).
 A new tag needs no server migration: `seed-catalog` checks each entry's tags against the engine's `Tag::ALL`, and `public.cards` keeps no list of its own (R5435000).
 

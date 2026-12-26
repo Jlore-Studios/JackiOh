@@ -1,8 +1,9 @@
 //! R8856000: a script's own roll of named outcomes, told to the game record alone.
 
-use crate::config::{ROLL_EXPECTED_SCALE, ROLL_SPLIT_MAX_SIDES};
+use crate::config::{PERCENT, ROLL_EXPECTED_SCALE, ROLL_SPLIT_MAX_SIDES};
 use crate::script::{Effect, EffectContext, EngineSink};
 use crate::state::CardInstance;
+use crate::unlucky::note_failed_roll;
 use crate::wire::{ChanceOutcome, GameEvent, PlayerId};
 
 pub const CHANCE_HIT_KEY: &str = "hit";
@@ -95,6 +96,38 @@ impl ChanceRoll {
         ChanceRoll::number(landed, lucky, (from..=to).map(|number| (number, 1.0)), words)
     }
 
+    /// `number` of a count that starts at the least and flips a coin for each one more up to the most.
+    pub fn flips(landed: i32, lucky: i32, ends: (i32, i32), words: impl Fn(i32) -> String) -> ChanceRoll {
+        let (from, to) = (ends.0.min(ends.1), ends.0.max(ends.1));
+        let mut weights = vec![1.0];
+        for _ in from..to {
+            let mut next = vec![0.0; weights.len() + 1];
+            for (heads, weight) in weights.iter().enumerate() {
+                next[heads] += weight;
+                next[heads + 1] += weight;
+            }
+            weights = next;
+        }
+        ChanceRoll::number(landed, lucky, (from..=to).zip(weights), words)
+    }
+
+    /// A percentage `roll` against `parts` in turn, `rest` past them all.
+    pub fn percents<const N: usize>(roll: i32, parts: [(&str, i32); N], rest: &str) -> ChanceRoll {
+        let mut landed = None;
+        let mut past = 0;
+        let mut outcomes = Vec::new();
+        for (words, percent) in parts {
+            past += percent;
+            if landed.is_none() && roll < past {
+                landed = Some(words);
+            }
+            outcomes.push((words.to_string(), words.to_string(), f64::from(percent.max(0))));
+        }
+        let left = f64::from((PERCENT - past).max(0));
+        outcomes.push((rest.to_string(), rest.to_string(), left));
+        ChanceRoll::new(landed.unwrap_or(rest), 0, outcomes)
+    }
+
     pub fn named(mut self, roll: &'static str) -> ChanceRoll {
         self.roll = Some(roll);
         self
@@ -135,14 +168,64 @@ pub fn report_chance(rolled: ChanceRoll) -> Effect {
     Effect::new("reportChance", move |ctx| tell_own_chance(ctx, rolled.clone()))
 }
 
+/// `effects` after the report of the roll that chose them, if one was made.
+pub fn report_then(rolled: impl Into<Option<ChanceRoll>>, effects: Vec<Effect>) -> Vec<Effect> {
+    rolled
+        .into()
+        .map(report_chance)
+        .into_iter()
+        .chain(effects)
+        .collect()
+}
+
+/// `report_then` of an `of` roll: `effects` if it hit, a failed roll (R8907000) if not.
+pub fn report_hit(rolled: ChanceRoll, effects: Vec<Effect>) -> Vec<Effect> {
+    let hit = rolled.landed == CHANCE_HIT_KEY;
+    report_then(rolled, if hit { effects } else { vec![note_failed_roll()] })
+}
+
+/// A flip between two counts, luck keeping the higher: the count, and the roll to report.
+pub fn flip_counts(ctx: &mut EffectContext<'_>, lucky: i32, sides: [(i32, &str); 2]) -> (i32, ChanceRoll) {
+    let count = |heads: bool| sides[usize::from(!heads)].0;
+    let better = |a, b| if count(b) > count(a) { b } else { a };
+    let heads = ctx.rng.lucky(lucky, |rng| rng.coin(), better);
+    let mut outcomes = [true, false].map(|side| (side, sides[usize::from(!side)].1));
+    outcomes.sort_by_key(|(side, _)| count(*side));
+    let outcomes = outcomes.map(|(side, words)| (side.to_string(), words.to_string(), 1.0));
+    (count(heads), ChanceRoll::new(heads, lucky, outcomes.to_vec()))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    fn shares(rolled: &ChanceRoll) -> Vec<f64> {
+        let odds = rolled.outcomes.iter().map(|outcome| outcome.odds);
+        odds.map(|odds| f64::from(odds) / ROLL_EXPECTED_SCALE as f64)
+            .collect()
+    }
 
     fn near(odds: Vec<f64>, expected: &[f64]) {
         assert_eq!(odds.len(), expected.len());
         for (at, wanted) in odds.iter().zip(expected) {
             assert!((at - wanted).abs() < 1e-9, "{odds:?}");
+        }
+    }
+
+    #[test]
+    fn r8856000_a_percentage_roll_lands_on_the_part_it_falls_in() {
+        for (roll, landed) in [(0, "A"), (9, "A"), (10, "B"), (29, "B"), (30, "C"), (99, "C")] {
+            let rolled = ChanceRoll::percents(roll, [("A", 10), ("B", 20)], "C");
+            assert_eq!(rolled.landed, landed, "{roll}");
+            near(shares(&rolled), &[0.1, 0.2, 0.7]);
+        }
+    }
+
+    #[test]
+    fn r8856000_a_count_of_flips_is_binomial_whichever_end_is_first() {
+        for ends in [(1, 3), (3, 1)] {
+            let rolled = ChanceRoll::flips(2, 0, ends, |count| count.to_string());
+            near(shares(&rolled), &[0.25, 0.5, 0.25]);
         }
     }
 

@@ -12,7 +12,7 @@ nothing it cannot. Two tests keep it so:
 - `crates/tools/tests/acceptance.rs` reads every card script and fails for one that draws from the match rng,
   reports no roll and has no row below.
 
-A new card that rolls a chance it prints reports it (`report_chance`, `crates/engine/src/chance.rs`) and joins
+A new card that rolls a chance it prints reports it (`report_chance`, `report_then` or `report_hit`, `crates/engine/src/chance.rs`) and joins
 `CHANCE_DEF_IDS`. A new card that only draws a random card, Unit or place gets a row here.
 
 ## What was wrong

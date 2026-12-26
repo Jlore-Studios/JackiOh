@@ -42,14 +42,8 @@ pub(crate) fn fishing(adds_radiant: bool, paid_chance: bool, net_luck: bool) -> 
             }
             let odds = f64::from(param(&*ctx, key)) / f64::from(PERCENT);
             let hit = ctx.rng.lucky(lucky, |rng| rng.chance(odds), |a, b| a || b);
-            vec![
-                report_chance(ChanceRoll::of(hit, odds, lucky, "Their whole hand", "Nothing")),
-                if hit {
-                    give_from_hand(json_as(json!({ "from": "enemy", "cards": "all" })))
-                } else {
-                    note_failed_roll()
-                },
-            ]
+            let rolled = ChanceRoll::of(hit, odds, lucky, "Their whole hand", "Nothing");
+            report_hit(rolled, vec![give_from_hand(json_as(json!({ "from": "enemy", "cards": "all" })))])
         })),
         end_of_turn: Some(hook(move |ctx| {
             if returns_this_turn(ctx) {
