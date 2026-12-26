@@ -32967,7 +32967,7 @@
       "stopped_at": "2026-12-26T12:07:52Z",
       "stopped_by": "squishy-squooby",
       "taken_asks": [],
-      "verdict_rounds": 0,
+      "verdict_rounds": 1,
       "votes": {
         "approvals": [],
         "builder": "claude",
