@@ -58937,6 +58937,10 @@
       "9387": {
         "at": "2026-12-26T04:41:45Z",
         "why": "Confirmed: Bloodforged Crusader exiles by its own non-Human loop (c073_bloodforged_crusader.rs:17-48) and never asks `tribal_hate_cannot_reach` (restrictions.rs:161), against R5382008 and R940. Keep it to the one filter on the field, the kept script and the ruling."
+      },
+      "9388": {
+        "at": "2026-12-26T04:41:48Z",
+        "why": "Confirmed: both Eaters skip Tokens (core c089:48, TG c056:42) but print \"When a Unit dies\"; Corpse Recycler prints \"non-Token\", as R8716000 asks. No other card is left. Text only; check the longer line still fits the face, as shared/tests/face.rs:695 expects no short form."
       }
     },
     "auto_approved": [
