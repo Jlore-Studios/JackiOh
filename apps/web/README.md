@@ -1187,8 +1187,10 @@ sideline/                R2990000, R2990004: the sideline strip (SidelineStrip.t
                          device (R9113000). A line waiting on the player's numbers keeps its room, unseen
                          (held.ts, R9218000). PuzzleScreen.tsx is one puzzle played, sent (useAttempt.ts) and judged;
                          PuzzleBoard.tsx is the board alone, on the practice worker's machine, for every puzzle
-                         mode, holding the finished board, which takes no move, until the next puzzle is ready; a puzzle newer than the
-                         build loads the newer one or says so (R9308000). It is
+                         mode, holding the finished board, which takes no move, until the next puzzle is ready: it
+                         submits a board that Submit solves (R9269002) and asks `Game` for the execution of a solved
+                         one (`execute`, `planExecution` in fx/cues.ts, R9269003). A puzzle newer than the build loads the
+                         newer one or says so (R9308000). It is
                          a chunk of its own (boardChunk.ts), drawn only through LazyPuzzleBoard.tsx, which waits for
                          it and the engine on PuzzleSetup.tsx; a Rush and the battle queue wait the same way
                          (`useWhenPlayable`). RushScreen.tsx and BattleScreen.tsx (#8361) share RushPlay.tsx and useRushRun.ts, a

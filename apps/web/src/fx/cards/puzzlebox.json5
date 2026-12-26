@@ -17,4 +17,8 @@
   "puzzlebox-014": "none: keywords and an Aura, which the board draws", // Bulwark Totem
   "puzzlebox-015": { cry: { motif: "transmute" } }, // Copycat Construct
   "puzzlebox-016": { death: { motif: "radiance" } }, // The Puzzle Box
+  "puzzlebox-017": { death: { motif: "nova" } }, // Powder Keg
+  "puzzlebox-018": { death: { motif: "nova" } }, // Pressure Vessel
+  "puzzlebox-019": { death: { motif: "bolt" } }, // Blood Idol
+  "puzzlebox-020": { cast: { motif: "bolt" } }, // Short Fuse
 }
