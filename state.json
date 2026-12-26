@@ -34785,7 +34785,16 @@
       "failures": 0,
       "feedback_since": "2026-12-26T09:43:51Z",
       "issue": 9411,
-      "kind": "revise"
+      "kind": "revise",
+      "votes": {
+        "approvals": [],
+        "builder": "claude",
+        "built_by": "claude-1",
+        "rejections": [],
+        "reviews": [],
+        "sha": "5131325b583a918b44e35519340b7f19471e193b",
+        "tiers": {}
+      }
     }
   },
   "labels_synced": "b38e7fc47aa2afbe",
