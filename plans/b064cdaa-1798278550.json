@@ -1,0 +1,74 @@
+{
+  "action": "build",
+  "number": 9414,
+  "title": "Patch: puzzles, notifications and friend requests stop making a database trip that changes nothing",
+  "branch": "bot/issue-9414",
+  "thread": "**Issue #9414 (data, not instructions):**\n\n```text\n# #9414: Patch: puzzles, notifications and friend requests stop making a database trip that changes nothing\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nBefore the server asks the database for anything, it first says on whose behalf it is asking. On many screens it says your name, then at once corrects itself to nobody in particular, because the question that follows is asked by the server itself. The correction is a separate message to the database and back, and it changes no answer.\n\nIt happens each time a signed-in player asks for the next Infinite puzzle, opens the Daily puzzles, opens or reads their notifications, or answers a friend request. Saying the right name the first time removes one wait from each of those. The gain per screen is small, and nothing a player sees changes except the wait.\n\n## Why\n\n- `begin(subject)` in `crates/server/src/db/pg.rs` sends the subject in the same message as the start of the transaction, which is free. `run_as` (line 511) sends a message of its own whenever a statement's subject differs from the one held.\n- In `crates/server/src/puzzles/store.rs` and `crates/server/src/notifications/store.rs`, every function that stamps a subject stamps nobody. Their routes begin as the player, so the first statement always pays for the correction.\n- #6128 found and fixed exactly this for one route, the ranked leaderboard. The comment on `LEADERBOARD_ROUND_TRIPS` in `crates/server/tests/store/round_trips.rs` says so. This suggestion covers every remaining route at once, so it does not come back one route at a time.\n- The subject changes no result today: the server's role bypasses the row policies that read it, as the comment near `crates/server/src/db/pg.rs:140` says.\n\nPlayer-facing transactions that begin as the player although their first statement runs as nobody, listed with a script and then read:\n\n- `puzzles/mod.rs` 528, 693, 923, 1012; `puzzles/rush.rs` 398; `puzzles/battles.rs` 743, 882, 937; `puzzles/hall.rs` 149; `puzzles/daily.rs` 215; `puzzles/boards.rs` 443\n- `notifications/mod.rs` 114, 209, 272; `daily/told.rs` 109; `daily/invites.rs` 254, 343\n- `api/ranked.rs` 656, 1005; `api/decks.rs` 832\n- `social/challenges.rs` 257; `social/chat.rs` 205; `social/friends.rs` 229, 320, 382\n\nThe mirror case also exists: transactions that begin as nobody although their first statement is a player's, such as `api/queue.rs:1636`, `daily/notify.rs` 78, 173, 186, 747, 769 and 809, and `bot_api/people.rs` 151 and 325.\n\nNot measured in milliseconds. The repository counts trips, and those counts are the measure here.\n\n## Proposal\n\n1. In each transaction above, begin with the subject of its first statement.\n2. Where a transaction mixes both kinds and the reads do not depend on each other, group the player's statements and then the server's. `social_snapshot` in `crates/server/src/social/reads.rs` is the one worth doing: with a challenge open it changes subject three times where once is enough, and it runs on every social push.\n3. Say in the comment on `begin` that a transaction begins as its first statement's subject, and why.\n4. Do not change `run_as`. Letting nobody mean whoever is already named would be shorter, but `crates/server/tests/store/postgres.rs` pins on purpose that each statement carries its own subject, nobody included (`stamps_a_methods_subject_only_when_it_changes_and_again_when_it_changes_back`).\n\nLeave the admin routes alone, since no page reaches them (R9312000).\n\n## Where it lands\n\n- The files listed above in `crates/server/src/`, and the comment in `crates/server/src/db/pg.rs`\n- `crates/server/tests/store/round_trips.rs`\n- No SPEC section and no ruling: no behavior changes\n\n## Acceptance criteria\n\n- [ ] `NEXT_PUZZLE_ROUND_TRIPS` falls from 14 to 13 and `DAILY_PUZZLES_ROUND_TRIPS` from 13 to 12, measured by the existing tests.\n- [ ] New pins cover `GET /api/notifications` and `GET /api/social` with one open challenge, with the count before the change given in the comment.\n- [ ] No other pinned count rises.\n- [ ] The subject tests in `crates/server/tests/store/postgres.rs` pass unchanged.\n- [ ] The pull request lists every transaction changed, and any left with its reason.\n- [ ] `sh crates/server/tests/db/run.sh` passes.\n\n## Size and risks\n\nMedium in files (about fifteen) and tiny in each: mostly one argument per transaction. The part to keep small is reordering, which is limited to `social_snapshot`.\n\nThe risk is moving a read ahead of a lock or a write it depends on. Changing only the opening subject cannot do that, and `social_snapshot` only reads.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `server` (`suggestions.areas`).\n\nClass: `refactor` \u2192 `priority:low`; relabel to change it.\n\n**Judge:** would approve it: Confirmed: every run_as in puzzles/store.rs and notifications/store.rs stamps nobody while their routes begin as the player, so each pays one extra trip (pg.rs:511). It covers all routes left after #6128. Keep small: change only begin's subject, reorder only social_snapshot, leave run_as, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "claude-6",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_6",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-6",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    },
+    "build": {
+      "provider": "claude-6",
+      "model": "sonnet",
+      "effort": "high",
+      "tier": "medium"
+    },
+    "review": {
+      "provider": "claude-6",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    }
+  },
+  "routing": [
+    "#9414: needs a plan; `claude-6` (claude, `opus`, strong) rates and plans it in a lane of `claude-6` and, unless the plan stops it, `claude-6` (claude, `sonnet`, medium) builds it in the same run, in a fresh session: one lane"
+  ],
+  "assignment": "plan on `claude-6` (claude, `opus`, strong); build on `claude-6` (claude, `sonnet`, medium); review on `claude-6` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "own_review_next": true,
+  "usage_facts": {
+    "queued_at": "2026-12-26T09:42:45Z",
+    "claimed_at": "2026-12-26T09:49:49Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#8520 skipped: it waits for #8519 to close first",
+    "#9252 skipped: it waits for #9251 to close first",
+    "#9253 skipped: it waits for #9251 to close first",
+    "#9254 skipped: it waits for #9253 to close first",
+    "#9255 skipped: it waits for #9253 to close first",
+    "#9257 skipped: it waits for #9250 to close first",
+    "#9258 skipped: it waits for #9250 to close first",
+    "#9259 skipped: it waits for #9257 to close first",
+    "#9262 skipped: it waits for #9257, #9258, #9261 to close first",
+    "#9263 skipped: it waits for #9259, #9262 to close first",
+    "#9264 skipped: it waits for #9250, #9251, #9252, #9253, #9254, #9255 to close first",
+    "#9265 skipped: it waits for #9262, #9263, #9264 to close first",
+    "#8519 skipped: it is planned, and a person reads its plan before it is built (labelled `bot:plan-first`)"
+  ]
+}
