@@ -8,11 +8,20 @@ use std::sync::OnceLock;
 use sqlx::AssertSqlSafe;
 
 pub const DATABASE_KIND: &str = "DATABASE_KIND";
+/// Amplify's address, with no password in it, so a site can hold both databases' at once.
+pub const AMPLIFY_DATABASE_URL: &str = "AMPLIFY_DATABASE_URL";
 
 /// `AMPLIFY_FIRST`'s name in the ledger.
 pub const AMPLIFY_FIRST_NAME: &str = "0000_amplify_auth_users.sql";
 /// Applied before 0001 on Amplify, and never on Supabase.
 pub const AMPLIFY_FIRST: &str = include_str!("../../amplify/0000_auth_users.sql");
+
+/// Run with every migration on Amplify: its data API serves `public` to anyone with the site's published key,
+/// as these roles, and the client reads no table.
+pub const AMPLIFY_REVOKES: &str = "
+  revoke all on all tables in schema public from public, anon, authenticated;
+  revoke all on all sequences in schema public from public, anon, authenticated;
+  revoke all on all routines in schema public from public, anon, authenticated;";
 
 /// Supabase's names, and what Amplify has in their place.
 const NAMES: [(&str, &str); 2] = [("auth.users", "app.auth_users"), ("auth.uid()", "app.auth_uid()")];
@@ -70,6 +79,21 @@ pub fn current() -> DatabaseKind {
     })
 }
 
+/// The address of the database `DATABASE_KIND` names.
+pub fn database_url<T: AsRef<str>>(read: impl Fn(&str) -> Option<T>) -> Option<T> {
+    let kind = read(DATABASE_KIND);
+    if DatabaseKind::parse(kind.as_ref().map(AsRef::as_ref)) == Ok(DatabaseKind::Amplify)
+        && let Some(address) = read(AMPLIFY_DATABASE_URL).filter(|held| !held.as_ref().trim().is_empty())
+    {
+        return Some(address);
+    }
+    read("DATABASE_URL")
+}
+
+pub fn database_url_from_env() -> String {
+    database_url(|name| std::env::var(name).ok()).unwrap_or_default()
+}
+
 pub fn query_text(text: &'static str) -> AssertSqlSafe<Cow<'static, str>> {
     AssertSqlSafe(current().sql(text))
 }
@@ -89,6 +113,21 @@ mod tests {
             let problem = DatabaseKind::parse(Some(wrong)).expect_err(wrong);
             assert!(problem.starts_with(DATABASE_KIND), "{problem}");
         }
+    }
+
+    #[test]
+    fn only_a_site_on_amplify_reads_amplifys_address() {
+        let read = |kind: &'static str, amplify: &'static str| {
+            database_url(move |name| match name {
+                DATABASE_KIND => Some(kind),
+                AMPLIFY_DATABASE_URL => Some(amplify),
+                _ => Some("theirs"),
+            })
+        };
+        assert_eq!(read("", "ours"), Some("theirs"));
+        assert_eq!(read("supabase", "ours"), Some("theirs"));
+        assert_eq!(read("amplify", "ours"), Some("ours"));
+        assert_eq!(read("amplify", " "), Some("theirs"));
     }
 
     #[test]

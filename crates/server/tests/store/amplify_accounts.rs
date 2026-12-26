@@ -163,3 +163,30 @@ async fn an_account_amplify_no_longer_holds_makes_no_row() {
     assert_eq!(counts(&pool).await, (0, 0));
     pool.close().await;
 }
+
+#[tokio::test]
+async fn amplifys_data_api_can_read_write_and_call_nothing_of_ours() {
+    let _one_at_a_time = PG_SERIAL.lock().await;
+    let Some(url) = database_url().filter(|_| super::on_amplify()) else { return };
+    let pool = PgPoolOptions::new().max_connections(1).connect(&url).await.expect("the pool");
+    let (tables, open): (i64, Vec<String>) = sqlx::query_as(
+        "with ours as (
+           select c.oid, c.relname::text as name from pg_class c
+            where c.relnamespace = 'public'::regnamespace and c.relkind in ('r', 'p', 'v', 'm')
+         ), roles(name) as (values ('anon'), ('authenticated'))
+         select (select count(*) from ours), array(
+           select r.name || ' ' || o.name from ours o, roles r
+            where has_any_column_privilege(r.name, o.oid, 'select, insert, update')
+               or has_table_privilege(r.name, o.oid, 'delete, truncate')
+           union all
+           select r.name || ' ' || p.oid::regprocedure::text from pg_proc p, roles r
+            where p.pronamespace = 'public'::regnamespace and has_function_privilege(r.name, p.oid, 'execute')
+         )",
+    )
+    .fetch_one(&pool)
+    .await
+    .expect("the grants");
+    assert!(tables > 50, "{tables} tables");
+    assert_eq!(open, Vec::<String>::new());
+    pool.close().await;
+}

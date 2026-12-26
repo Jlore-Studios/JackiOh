@@ -378,7 +378,7 @@ pub fn render_balance_watch(report: &BalanceWatchReport, name_of: &dyn Fn(&str) 
 }
 
 async fn report_from_store(options: &BalanceWatchOptions) -> anyhow::Result<BalanceWatchReport> {
-    let connection_string = std::env::var("DATABASE_URL").unwrap_or_default();
+    let connection_string = crate::db::kind::database_url_from_env();
     if connection_string.is_empty() {
         bail!(
             "DATABASE_URL is not set (see docs/architecture.md, env-var contract); \

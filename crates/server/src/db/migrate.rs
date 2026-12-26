@@ -9,6 +9,7 @@ use anyhow::{anyhow, bail};
 use sqlx::{AssertSqlSafe, Connection, PgConnection, Postgres, Transaction};
 
 use crate::db::kind::{self, AMPLIFY_FIRST, AMPLIFY_FIRST_NAME, DATABASE_KIND, DatabaseKind};
+use crate::db::token;
 use crate::seal::{self, EngineKeys, KeyId, sealed_key_id};
 
 /// Every migration, `(filename, contents)`, sorted. A new one also adds its checksum to
@@ -803,7 +804,8 @@ pub async fn check_sealing_keys(tx: &mut Transaction<'_, Postgres>, keys: &Engin
 /// Applies every pending migration, then `check_sealing_keys`; answers the files applied, in order.
 pub async fn migrate(connection_string: &str, keys: &EngineKeys) -> anyhow::Result<Vec<String>> {
     let kind = kind::current();
-    let mut client = PgConnection::connect(connection_string)
+    let options = token::connect_options(connection_string).await?;
+    let mut client = PgConnection::connect_with(&options)
         .await
         .map_err(|e| anyhow!(error_message(&e)))?;
     let mut applied: Vec<String> = Vec::new();
@@ -880,6 +882,12 @@ async fn run_migrations(
         if let Err(error) = sqlx::raw_sql(AssertSqlSafe(text)).execute(&mut *tx).await {
             bail!("{filename} failed: {}", error_message(&error));
         }
+        if kind == DatabaseKind::Amplify {
+            sqlx::raw_sql(kind::AMPLIFY_REVOKES)
+                .execute(&mut *tx)
+                .await
+                .map_err(|e| anyhow!("{filename}: the browser roles' grants: {}", error_message(&e)))?;
+        }
         sqlx::query("insert into app.migrations (filename, checksum) values ($1, $2)")
             .bind(filename)
             .bind(&sum)
@@ -899,7 +907,7 @@ async fn run_migrations(
 /// `jackioh-server migrate`, and the first step of `release`, with `ENGINE_SECRET_KEY` and
 /// `ENGINE_SECRET_KEYS_OLD` (#5717). The arguments are unused.
 pub async fn run(_args: Vec<String>) -> anyhow::Result<()> {
-    let connection_string = std::env::var("DATABASE_URL").unwrap_or_default();
+    let connection_string = crate::db::kind::database_url_from_env();
     if connection_string.is_empty() {
         bail!(
             "DATABASE_URL is not set. Supabase dashboard -> Project Settings -> Database -> \

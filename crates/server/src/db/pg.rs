@@ -1697,7 +1697,7 @@ fn to_rated_game(row: RatedGameDbRow) -> Result<RatedGameRow, StoreError> {
 }
 
 /// Maximum pooled connections when the caller names none; small, as every call is a short transaction.
-const POOL_MAX_DEFAULT: u32 = 10;
+pub const POOL_MAX_DEFAULT: u32 = 10;
 
 /// Supavisor closes a client idle on its side, which the driver learns only on use (`read ETIMEDOUT` on an
 /// innocent request); recycling one idle 10 s retires it first. `heartbeat` keeps the warm ones
