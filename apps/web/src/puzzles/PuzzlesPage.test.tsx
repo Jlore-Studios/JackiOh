@@ -130,7 +130,10 @@ async function submit(): Promise<HTMLElement> {
 }
 
 // R9337000: the board is a chunk of its own; in before a test waits for one, as it is behind the menu in a browser.
+// So are the engine and its versions, which their first readers would otherwise load inside a test's wait.
 beforeAll(async () => {
+  catalogVersion();
+  carriedVersions();
   await loadPuzzleBoard();
 });
 
