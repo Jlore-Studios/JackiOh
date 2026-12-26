@@ -29055,7 +29055,7 @@
       "asks": [],
       "audit_tier": "",
       "ci_early": false,
-      "ci_fixed_head": "5ef0c272ad461fc325cc20df361716ff3c2203ff",
+      "ci_fixed_head": "026ac0707a60b8f2ecd8411e1f4b9cfa24642bed",
       "ci_fixes": 2,
       "ci_on_head": true,
       "ci_run_id": 51910649961,
@@ -29075,7 +29075,7 @@
       "died": 1,
       "difficulty": "medium",
       "failures": 0,
-      "feedback_since": "2026-12-26T04:44:12Z",
+      "feedback_since": "2026-12-26T08:39:45Z",
       "forced": false,
       "handoff": {
         "at": "2026-12-26T06:37:10Z",
@@ -29097,7 +29097,7 @@
       "question": "",
       "queued_at": "2026-12-26T08:24:44Z",
       "requested_by": "jgoetzmann-bot",
-      "round_tier": "",
+      "round_tier": "medium",
       "run_id": "51923055361",
       "runs_on": "ubuntu-latest",
       "session": {
@@ -29117,7 +29117,7 @@
         "provider": "claude-8",
         "run": "51898432416"
       },
-      "source": "ci",
+      "source": "",
       "started_at": "2026-12-26T08:39:45Z",
       "stop_requested": false,
       "taken_asks": [],
