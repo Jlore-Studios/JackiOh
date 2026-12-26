@@ -47020,10 +47020,6 @@
       "refused_until": "2026-11-28T12:00:00Z",
       "spent": [
         {
-          "at": "2026-12-18T05:59:35Z",
-          "minutes": 1.7
-        },
-        {
           "at": "2026-12-18T06:59:35Z",
           "minutes": 25.7
         },
@@ -47818,16 +47814,13 @@
         {
           "at": "2026-12-26T08:59:59Z",
           "minutes": 2.4
+        },
+        {
+          "at": "2026-12-26T09:06:32Z",
+          "minutes": 2.6
         }
       ],
       "tokens_spent": [
-        {
-          "at": "2026-12-18T05:59:35Z",
-          "cache": 1048436,
-          "cost": 0.89,
-          "input": 34,
-          "output": 8928
-        },
         {
           "at": "2026-12-18T06:59:35Z",
           "cache": 348169,
@@ -49220,14 +49213,21 @@
           "cost": 2.0922,
           "input": 14,
           "output": 14985
+        },
+        {
+          "at": "2026-12-26T09:06:32Z",
+          "cache": 1097341,
+          "cost": 2.0073,
+          "input": 14,
+          "output": 16473
         }
       ],
       "usage": {
         "five_hour": {
           "resets_at": "2026-12-26T09:50:00Z",
-          "utilization": 0.2
+          "utilization": 0.25
         },
-        "observed_at": "2026-12-26T08:59:59Z",
+        "observed_at": "2026-12-26T09:06:32Z",
         "status": "allowed"
       }
     },
@@ -62537,6 +62537,12 @@
     "pinned": true
   },
   "usage_spool": {
+    "readings": [
+      "2026-12-26T09:03:13Z,claude-7,ping,before,51925363739,22,2026-12-26T09:50:00Z,,,allowed,100,,",
+      "2026-12-26T09:04:47Z,claude-7,stream,call,51925363739,23,2026-12-26T09:50:00Z,,,allowed,100,,",
+      "2026-12-26T09:05:02Z,claude-7,stream,call,51925363739,24,2026-12-26T09:50:00Z,,,allowed,100,,",
+      "2026-12-26T09:05:32Z,claude-7,stream,call,51925363739,25,2026-12-26T09:50:00Z,,,allowed,100,,"
+    ],
     "runs": [
       "2026-12-26T09:04:16Z,51922070642,claude-1,opus,review,9404,hard,infra,infra,,,,,,,,,,4.5,,none,,,,,",
       "2026-12-26T09:05:00Z,51918956994,claude-4,sonnet+opus,revise,9363,medium,infra,infra,,,,,,,,,,13.3,claude-6,none,other,,,,"
