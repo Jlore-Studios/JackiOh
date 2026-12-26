@@ -824,6 +824,36 @@ async fn pins_the_daily_list_read() {
     admin.close().await;
 }
 
+/// `GET /api/lobbies`: the caller lookup, then `BEGIN` with the session statement, the lobbies select,
+/// `COMMIT` and the release ping. 9 before #9429, whose `one_tx!` began as nobody and then stamped the
+/// caller.
+const LOBBIES_ROUND_TRIPS: usize = 8;
+
+#[tokio::test]
+async fn pins_the_lobbies_read() {
+    let Some(url) = database_url() else { return };
+    let admin = admin(&url).await;
+    let proxy = Proxy::start(&url).await;
+    let pool = store_pool(&proxy, &url);
+    let app = app_over(&pool).await;
+    let (_, token) = active_user(&admin, &app).await;
+    let (status, made) =
+        post(&app, "/api/lobbies", &token, serde_json::json!({ "format": "duel", "mode": "random" })).await;
+    assert_eq!(status, 201, "{made}");
+
+    // The first request opens the connection and prepares the statements.
+    assert_eq!(get(&app, "/api/lobbies", &token).await.0, 200);
+    settle(&pool).await;
+    let ready = proxy.ready();
+    let (status, held) = get(&app, "/api/lobbies", &token).await;
+    assert_eq!(status, 200, "{held}");
+    assert_eq!(held["lobbies"][0]["code"], made["code"], "{held}");
+    settle(&pool).await;
+    assert_eq!(proxy.ready() - ready, LOBBIES_ROUND_TRIPS);
+    pool.close().await;
+    admin.close().await;
+}
+
 /// A daily board's read in all, the mark behind its answer included. 20 before #9414.
 const DAILY_READ_ROUND_TRIPS: usize = 19;
 

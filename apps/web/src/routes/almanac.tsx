@@ -211,7 +211,12 @@ export default function AlmanacRoute({ notFound }: AlmanacRouteProps): ReactElem
                               <span className="almanac-refs">
                                 <span>{t("Reference cards")}</span>
                                 {named.map((other) => (
-                                  <a key={other.id} href={almanacCardPath(other)} onClick={followInApp(almanacCardPath(other))}>
+                                  <a
+                                    key={other.id}
+                                    href={almanacCardPath(other)}
+                                    // In place, as every card change here: a pushed one reopened on Back.
+                                    onClick={followInApp(almanacCardPath(other), undefined, { replace: true })}
+                                  >
                                     {readerName(other)}
                                   </a>
                                 ))}
