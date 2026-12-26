@@ -32670,10 +32670,13 @@
           9261
         ],
         "ends": "2026-12-26T11:19:59Z",
+        "lifted": true,
+        "lifted_at": "2026-12-26T10:48:37Z",
         "paths": [
           "apps/web/src/i18n/zh-CN.json"
         ],
-        "since": "2026-12-26T09:19:59Z"
+        "since": "2026-12-26T09:19:59Z",
+        "why": "#9261, which it waited behind, no longer shares a file with it, so it may be built"
       },
       "forced": false,
       "handoff": {
