@@ -33541,6 +33541,13 @@
     "9415": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-26T10:05:13Z",
+        "difficulty": "medium",
+        "provider": "claude-3",
+        "tier": "strong",
+        "why": "no hard line holds: one client function (sync.ts pass()) plus its tests, a ruling and small doc edits, 8 files; no engine, AI, migration or cross-crate contract change"
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
