@@ -181,7 +181,9 @@
   font-size: var(--type-sm);
 }
 
-.bg-screen [data-drop="over"] {
+/* A card is a drop of its own (it may be the target); its shelf still shows that it takes what is let go. */
+.bg-screen [data-drop="over"],
+.bg-screen [data-bg-drop]:has(> [data-drop="over"]:is(.bg-cell, li)) {
   outline: 2px dashed var(--selected);
   outline-offset: calc(-1 * var(--space-1));
 }

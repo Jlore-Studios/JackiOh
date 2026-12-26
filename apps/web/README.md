@@ -1529,7 +1529,8 @@ the dev and e2e builds only. `?seed=` makes the game the same each time and `?sk
   refusal) and call (`act`, `next`). It says nothing of who holds the lobby: `local.ts` does today, and is the only
   file that sees a `BgState`.
 - `moves.ts` turns a card and a place into an action, for a drag (`BgDrag.tsx`) and a tap alike. It pre-judges nothing: a
-  move the rules refuse is sent, and the crate's sentence is shown.
+  move the rules refuse is sent, and the crate's sentence is shown. A target is any card the view's `targets` names, on the
+  board, in the hand or in the shop, and a hand card pressed or let go on an occupied lane of its row asks for that lane.
 - `face.ts` makes a card's face from its entry (R9260002), and `content.ts` reads the content and the constants once.
 - The content reaches `t()` through variables, so `i18n.test.ts` walks it: a new unit, hero or augment needs its Chinese.
 

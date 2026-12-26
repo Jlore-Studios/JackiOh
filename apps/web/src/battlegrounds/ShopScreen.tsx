@@ -26,6 +26,8 @@ import {
   castMove,
   fusedInto,
   isOpenTo,
+  placeOf,
+  placesOnto,
   planMove,
   powerMove,
   sourceOf,
@@ -53,11 +55,11 @@ function slotTier(lane: number): number {
   return bgConstants().backrowSlots.findIndex((slots) => slots >= lane) + 1;
 }
 
-/** `data-bg-drop`'s words back into a place. */
-function placeOf(where: string): BgPlace {
-  const [on, lane] = where.split("-");
-  if (on === "units" || on === "backrow") return { on, lane: Number(lane) };
-  return { on: on === "tavern" ? "tavern" : "side" };
+/** `data-bg-drop`'s words back into a place: a row and its lane, or a side and the card under the pointer, if any. */
+function dropPlace(where: string): BgPlace {
+  const [on, number] = where.split("-");
+  if (on === "units" || on === "backrow") return { on, lane: Number(number) };
+  return { on: on === "tavern" ? "tavern" : "side", ...(number === undefined ? {} : { uid: Number(number) }) };
 }
 
 function stillAims(view: BgView, aiming: Aiming | null): BgAim | null {
@@ -68,7 +70,7 @@ function stillAims(view: BgView, aiming: Aiming | null): BgAim | null {
   return held && (aim.lane === undefined || view.own.board[aim.lane - 1] === null) ? aim : null;
 }
 
-/** The Units `aim` may choose. */
+/** The cards `aim` may choose, wherever they are. */
 function targetsOf(view: BgView, aim: BgAim): readonly number[] {
   if (aim.on === "power") return view.own.powerTargets ?? [];
   return view.own.hand.find((card) => card.uid === aim.uid)?.targets ?? [];
@@ -158,23 +160,20 @@ export function ShopScreen(): ReactElement {
   function press(card: BgCardView): void {
     const on = sourceOf(view, card.uid);
     if (on === null || on.on === "power") return;
-    if (aim !== null && on.on === "units") {
+    if (aim !== null && (on.on === "units" || targets.includes(card.uid))) {
       send(aimedAction(view, aim, card.uid));
       return;
     }
-    if (source !== null && source.on !== "power" && source.card.uid !== card.uid && "lane" in on) {
-      const spell = source.on === "hand" && source.card.targets !== undefined && bgEntry(source.card.id ?? "")?.kind === "spell";
-      if (source.on === on.on || (spell && on.on === "units")) {
-        make(planMove(view, source, on));
-        return;
-      }
+    if (source !== null && placesOnto(source, on)) {
+      make(planMove(view, source, placeOf(on)));
+      return;
     }
     choose(on);
   }
 
   function drop(what: string, where: string): void {
     const carried: BgSource | null = what === POWER ? { on: "power" } : sourceOf(view, Number(what));
-    if (carried !== null) make(planMove(view, carried, placeOf(where)));
+    if (carried !== null) make(planMove(view, carried, dropPlace(where)));
   }
 
   function row(on: BgRow, cards: readonly (BgCardView | null)[]): ReactElement {
@@ -265,11 +264,12 @@ export function ShopScreen(): ReactElement {
 
       <section className="bg-tavern" aria-label={t("Tavern")} data-testid={bgTestid.tavern} data-bg-drop="tavern">
         {offered.map((card) => (
-          <div key={card.uid} className="bg-cell">
+          <div key={card.uid} className="bg-cell" data-bg-drop={`tavern-${String(card.uid)}`}>
             <BgCard
               card={card}
               sold
               selected={carried?.on === "shop" && carried.card.uid === card.uid}
+              legal={targets.includes(card.uid)}
               onPick={() => {
                 press(card);
               }}
@@ -346,10 +346,11 @@ export function ShopScreen(): ReactElement {
 
       <ul className="bg-hand" aria-label={handPlace("you")} data-testid={bgTestid.hand} data-bg-drop="side" data-bg-scrolls="">
         {own.hand.map((card) => (
-          <li key={card.uid}>
+          <li key={card.uid} data-bg-drop={`side-${String(card.uid)}`}>
             <BgCard
               card={card}
               selected={carried?.on === "hand" && carried.card.uid === card.uid}
+              legal={targets.includes(card.uid)}
               fused={fused.some((made) => made.uid === card.uid)}
               onPick={() => {
                 press(card);

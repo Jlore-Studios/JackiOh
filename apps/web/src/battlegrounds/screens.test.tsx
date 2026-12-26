@@ -118,6 +118,40 @@ describe("the shop, by drag and by tap", () => {
     expect(store.acted).toEqual([{ type: "play", uid: held.uid, lane: 1 }]);
   });
 
+  it.each([...paths, "keyboard"] as const)("replaces a backrow card: %s", (path) => {
+    const [held, set] = [card(WELL), card(WELL)];
+    const store = show(shopView({ hand: [held], backrow: lanes(set), slots: 1 }));
+    if (path === "tap") {
+      tap(bgTestid.card(held.uid));
+      tap(bgTestid.card(set.uid));
+    } else if (path === "keyboard") {
+      fireEvent.keyDown(pressOf(held.uid), { key: "Enter" });
+      fireEvent.keyDown(pressOf(set.uid), { key: "Enter" });
+    } else drag(bgTestid.card(held.uid), "backrow-1");
+    expect(store.acted).toEqual([{ type: "play", uid: held.uid, lane: 1 }]);
+  });
+
+  it.each(paths)("asks for a lane a Unit holds, so the answer says why: %s", (path) => {
+    const [held, own] = [card(STEVEN), card(TRAINER)];
+    const store = show(shopView({ hand: [held], board: lanes(own) }));
+    if (path === "tap") {
+      tap(bgTestid.card(held.uid));
+      tap(bgTestid.card(own.uid));
+    } else drag(bgTestid.card(held.uid), "units-1");
+    expect(store.acted).toEqual([{ type: "play", uid: held.uid, lane: 1 }]);
+  });
+
+  it.each(paths)("joins a Unit the card lists, in the lane it holds: %s", (path) => {
+    const own = card(STEVEN);
+    const held = card(TRAINER, { targets: [own.uid] });
+    const store = show(shopView({ hand: [held], board: lanes(null, own) }));
+    if (path === "tap") {
+      tap(bgTestid.card(held.uid));
+      tap(bgTestid.card(own.uid));
+    } else drag(bgTestid.card(held.uid), "units-2");
+    expect(store.acted).toEqual([{ type: "play", uid: held.uid, lane: 2, target: own.uid }]);
+  });
+
   it.each(paths)("moves a Unit, onto another's lane too: %s", (path) => {
     const [first, second] = [card(STEVEN), card(TRAINER)];
     const store = show(shopView({ board: lanes(first, second) }));
@@ -191,6 +225,62 @@ describe("the shop, by drag and by tap", () => {
     expect(store.acted).toEqual([
       { type: "play", uid: coin.uid },
       { type: "play", uid: fortify.uid, target: own.uid },
+    ]);
+  });
+
+  describe.each(["shop", "hand"] as const)("a target in the %s", (where) => {
+    const target = card(STEVEN, { gold: 3 });
+    const place = `${where === "shop" ? "tavern" : "side"}-${String(target.uid)}`;
+    const tableWith = (held: BgCardView[], changes: Partial<BgView["own"]> = {}): BgView =>
+      shopView({
+        hand: where === "hand" ? [...held, target] : held,
+        shop: { ...shopView().own.shop, units: where === "shop" ? [target] : [] },
+        ...changes,
+      });
+
+    it.each(["tap", "cast", "drag"] as const)("lights up and takes a spell: %s", (path) => {
+      const fortify = card(FORTIFY, { targets: [target.uid] });
+      const store = show(tableWith([fortify]));
+      if (path === "drag") drag(bgTestid.card(fortify.uid), place);
+      else {
+        tap(bgTestid.card(fortify.uid));
+        if (path === "cast") tap(bgTestid.cast);
+        expect(at(bgTestid.card(target.uid)).dataset["legal"]).toBe("true");
+        tap(bgTestid.card(target.uid));
+      }
+      expect(store.acted).toEqual([{ type: "play", uid: fortify.uid, target: target.uid }]);
+    });
+
+    it("lights up and takes a Cry, once its lane is chosen", () => {
+      const held = card(TRAINER, { targets: [target.uid] });
+      const store = show(tableWith([held], { board: lanes() }));
+      tap(bgTestid.card(held.uid));
+      tap(bgTestid.zone("units", 3));
+      expect(at(bgTestid.card(target.uid)).dataset["legal"]).toBe("true");
+      tap(bgTestid.card(target.uid));
+      expect(store.acted).toEqual([{ type: "play", uid: held.uid, lane: 3, target: target.uid }]);
+    });
+
+    it.each(paths)("lights up and takes the hero power: %s", (path) => {
+      const base = tableWith([], { powerTargets: [target.uid], powerRefusal: undefined });
+      const store = show({ ...base, seats: base.seats.map((seat) => (seat.seat === 0 ? { ...seat, hero: "bg-hero-gary" } : seat)) });
+      if (path === "tap") {
+        tap(bgTestid.power);
+        expect(at(bgTestid.card(target.uid)).dataset["legal"]).toBe("true");
+        tap(bgTestid.card(target.uid));
+      } else drag(bgTestid.power, place);
+      expect(store.acted).toEqual([{ type: "heroPower", round: base.round, target: target.uid }]);
+    });
+  });
+
+  it("a Unit let go on a card for sale is sold, and a card for sale let go on the hand is bought", () => {
+    const [own, wanted, held] = [card(STEVEN), card(TRAINER, { gold: 3 }), card(COIN)];
+    const store = show(shopView({ hand: [held], board: lanes(own), shop: { ...shopView().own.shop, units: [wanted] } }));
+    drag(bgTestid.card(own.uid), `tavern-${String(wanted.uid)}`);
+    drag(bgTestid.card(wanted.uid), `side-${String(held.uid)}`);
+    expect(store.acted).toEqual([
+      { type: "sell", uid: own.uid },
+      { type: "buy", uid: wanted.uid },
     ]);
   });
 

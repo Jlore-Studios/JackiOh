@@ -10,8 +10,8 @@ export type BgRow = "units" | "backrow";
 /** What is carried: a card, by where it is, or the hero power on its way to a Unit. */
 export type BgSource = { on: "shop" | "hand"; card: BgCardView } | { on: BgRow; card: BgCardView; lane: number } | { on: "power" };
 
-/** Where it is let go: a zone, or anywhere else on that side of the table. */
-export type BgPlace = { on: BgRow; lane: number } | { on: "tavern" | "side" };
+/** Where it is let go: a zone, or anywhere else on that side of the table, on the card `uid` there if it is on one. */
+export type BgPlace = { on: BgRow; lane: number } | { on: "tavern" | "side"; uid?: number };
 
 /** What waits for a Unit to be chosen. */
 export type BgAim = { on: "power" } | { on: "card"; uid: number; lane?: number };
@@ -35,9 +35,36 @@ export function sourceOf(view: BgView, uid: number): BgSource | null {
   return null;
 }
 
-/** The Unit standing where `place` is, if it is a lane with one. */
-export function unitAt(view: BgView, place: BgPlace): BgCardView | null {
-  return place.on === "units" ? (view.own.board[place.lane - 1] ?? null) : null;
+/** The place a card is in, for a press on it. */
+export function placeOf(source: Exclude<BgSource, { on: "power" }>): BgPlace {
+  if (source.on === "units" || source.on === "backrow") return { on: source.on, lane: source.lane };
+  return { on: source.on === "shop" ? "tavern" : "side", uid: source.card.uid };
+}
+
+/** The card at `place`, by its uid. */
+function cardAt(view: BgView, place: BgPlace): number | null {
+  if (!("lane" in place)) return place.uid ?? null;
+  return (place.on === "units" ? view.own.board : view.own.backrow)[place.lane - 1]?.uid ?? null;
+}
+
+/**
+ * The card at `place` an aim means: any the view lists in `targets`, wherever it is, or a Unit of the viewer's own
+ * that it does not list, so the refusal says why.
+ */
+function targetAt(view: BgView, targets: readonly number[] | undefined, place: BgPlace): number | null {
+  const uid = cardAt(view, place);
+  return uid !== null && (place.on === "units" || targets?.includes(uid) === true) ? uid : null;
+}
+
+function kindOf(card: BgCardView): string | undefined {
+  return card.id === undefined ? undefined : bgEntry(card.id)?.kind;
+}
+
+/** The row a card held in hand goes to; a Trap hidden from its own player is a backrow card. */
+function rowOf(card: BgCardView): BgRow | null {
+  const kind = kindOf(card);
+  if (kind === "spell") return null;
+  return kind === "unit" ? "units" : "backrow";
 }
 
 /** The hero power: aimed first when it needs a Unit and there is one. */
@@ -62,25 +89,38 @@ export function aimedAction(view: BgView, aim: BgAim, target: number): BgAction 
 /** What letting `source` go at `place` asks for, or null when it asks for nothing. */
 export function planMove(view: BgView, source: BgSource, place: BgPlace): BgMove | null {
   if (source.on === "power") {
-    const target = unitAt(view, place);
-    return target === null ? null : act({ type: "heroPower", round: view.round, target: target.uid });
+    const target = targetAt(view, view.own.powerTargets, place);
+    return target === null ? null : act({ type: "heroPower", round: view.round, target });
   }
-  const { uid, targets, id } = source.card;
+  const { uid, targets } = source.card;
+  const spell = source.on === "hand" && kindOf(source.card) === "spell";
+  if (spell && targets !== undefined) {
+    // Before the tavern's meaning, a sale: the card aimed at may be for sale there.
+    const target = targetAt(view, targets, place);
+    if (target !== null) return act({ type: "play", uid, target });
+  }
   if (source.on === "shop") return place.on === "tavern" ? null : act({ type: "buy", uid });
   if (place.on === "tavern") return act({ type: "sell", uid });
   if (source.on !== "hand") {
     return place.on === source.on && place.lane !== source.lane ? act({ type: "move", uid, lane: place.lane }) : null;
   }
-  const kind = id === undefined ? undefined : bgEntry(id)?.kind;
-  if (kind === "spell") {
-    const target = unitAt(view, place);
-    return targets !== undefined && target !== null ? act({ type: "play", uid, target: target.uid }) : castMove(source.card);
-  }
-  if (place.on !== (kind === "unit" ? "units" : "backrow")) return null;
-  if ((targets?.length ?? 0) > 0 && unitAt(view, place) === null) {
-    return { do: "aim", aim: { on: "card", uid, lane: place.lane } };
-  }
+  if (spell) return castMove(source.card);
+  const onto = cardAt(view, place);
+  // A card may join a Unit its own targets list, in the lane that Unit holds.
+  if (place.on === "units" && onto !== null && targets?.includes(onto) === true) return act({ type: "play", uid, lane: place.lane, target: onto });
+  if (place.on !== rowOf(source.card)) return null;
+  if ((targets?.length ?? 0) > 0 && onto === null) return { do: "aim", aim: { on: "card", uid, lane: place.lane } };
   return act({ type: "play", uid, lane: place.lane });
+}
+
+/** Whether a press on the card `on`, with `source` chosen, asks for a move; otherwise it chooses that card instead. */
+export function placesOnto(source: BgSource, on: BgSource): boolean {
+  if (source.on === "power" || on.on === "power" || source.card.uid === on.card.uid || source.on === "shop") return false;
+  if (source.on !== "hand") return source.on === on.on;
+  const { card } = source;
+  const listed = card.targets?.includes(on.card.uid) === true;
+  if (kindOf(card) === "spell") return listed || (card.targets !== undefined && on.on === "units");
+  return on.on === rowOf(card) || (listed && on.on === "units");
 }
 
 /** The free places `source` could go to, which glow. */
@@ -88,8 +128,7 @@ export function isOpenTo(view: BgView, source: BgSource, place: { on: BgRow; lan
   const row = place.on === "units" ? view.own.board : view.own.backrow;
   if (row[place.lane - 1] != null || (place.on === "backrow" && place.lane > view.own.slots)) return false;
   if (source.on === "hand") {
-    const kind = source.card.id === undefined ? undefined : bgEntry(source.card.id)?.kind;
-    return kind === (place.on === "units" ? "unit" : "backrow");
+    return rowOf(source.card) === place.on;
   }
   return source.on === place.on;
 }
