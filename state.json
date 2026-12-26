@@ -32043,18 +32043,26 @@
         "approvals": [
           "claude"
         ],
-        "builder": "",
-        "built_by": "",
+        "builder": "claude",
+        "built_by": "claude-7",
+        "carried": {
+          "by": "`claude` (strong)",
+          "conflicts": [
+            "spec/18-battlegrounds.md"
+          ],
+          "from": "51a0840a6c8e692f8b99df7d188a049f58724c58",
+          "main": "39c603510ddfbe6cf2bd8ab99690f6b6accfb2d4"
+        },
         "rejections": [],
         "reviews": [
           {
             "family": "claude",
-            "provider": "claude-3",
-            "run": "51902357330",
+            "provider": "claude-7",
+            "run": "51912738842",
             "tier": "strong"
           }
         ],
-        "sha": "51a0840a6c8e692f8b99df7d188a049f58724c58",
+        "sha": "c838a3a64cac010d97ab4b531c28e00291bce86f",
         "tiers": {
           "claude": "strong"
         }
