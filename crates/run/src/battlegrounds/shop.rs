@@ -659,6 +659,7 @@ impl Table<'_> {
                 radiant: card.radiant,
                 copies: card.copies,
             });
+            host.worn.extend(card.worn.iter().cloned());
         }
         self.run_joined(seat, card, host);
     }

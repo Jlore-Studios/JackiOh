@@ -1350,6 +1350,34 @@ fn r9252000_what_a_host_wears_goes_where_it_goes() {
 }
 
 #[test]
+fn r9252000_what_an_equip_card_wears_joins_the_host_with_it() {
+    let mut lobby = rich("nested");
+    let host = lobby.field(0, BODY, 1);
+    lobby.field(0, KEENUS, 2);
+    for _ in 0..2 {
+        lobby.give(0, KEENUS);
+    }
+    let ears = lobby.give(0, EARS);
+    lobby.play(0, ears, 2, None);
+    let fused = lobby.seat(0).hand.last().expect("the fused one").clone();
+    assert_eq!((fused.id.as_str(), fused.worn.len()), (KEENUS, 1));
+    let (body, brought) = (lobby.stats(0, host), lobby.stats(0, fused.uid));
+    lobby.play(0, fused.uid, 1, None);
+    lobby.whole();
+    assert_eq!(lobby.stats(0, host), (body.0 + brought.0, body.1 + brought.1));
+    let worn = lobby.card(0, host).worn.iter();
+    let worn: Vec<_> = worn.map(|worn| (worn.id.as_str(), worn.copies)).collect();
+    assert_eq!(worn, [(KEENUS, 3), (EARS, 1)]);
+    let tribes = super::rules::tribes_of(&lobby.content, lobby.seat(0), lobby.card(0, host));
+    assert_eq!(tribes, [BgTribe::Human, BgTribe::Felinor]);
+    let pool = lobby.state.pool.clone();
+    lobby.act(0, BgAction::Sell { uid: host });
+    assert_eq!(lobby.state.pool[KEENUS], pool[KEENUS] + 3);
+    assert_eq!(lobby.state.pool[EARS], pool[EARS] + 1);
+    lobby.whole();
+}
+
+#[test]
 fn r9252000_a_radiant_one_still_gives_its_find() {
     let mut lobby = rich("found");
     let host = lobby.field(0, BODY, 1);
