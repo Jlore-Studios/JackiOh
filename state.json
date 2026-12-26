@@ -60084,6 +60084,10 @@
       "9412": {
         "at": "2026-12-26T09:42:09Z",
         "why": "Confirmed: reassess_in_tx (bot_api/conduct.rs) always writes decision.reasons, empty once a throttle restarts the window, and get_qualify and account.rs:178 count qualifier wins since standing_since, which a throttle resets. Small server fix, no migration."
+      },
+      "9413": {
+        "at": "2026-12-26T09:42:12Z",
+        "why": "Confirmed: a conduct row starts only on attach (match_actor.rs:1734), so a no-show writes none and Report bot marks nothing (people.rs:573). Plan: leave out qualifiers (R7861001), and don't count a seat the server itself refused, such as a token throttled or suspended after pairing."
       }
     },
     "auto_approved": [
