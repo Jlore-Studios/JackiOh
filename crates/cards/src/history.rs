@@ -4334,6 +4334,12 @@ pub static KEPT_SCRIPTS: &[KeptScript] = &[
         "fragment:bloodforged-crusader-spares-your-units-on-the-board-that-are",
         bloodforged_crusader_before_9387,
     ),
+    // #9234 (R767000, R9234000): Trigor's chain mark, before its Death read the turn's first Trigor death.
+    (
+        crate::scripts::training_grounds::c025_trigor::ID,
+        "fragment:trigor-summons-the-next-one-only-if-it-is-the-first-trigor",
+        crate::scripts::training_grounds::c025_trigor::script_before_first_death,
+    ),
 ];
 
 /// R767000, R8854002: KY's Constant as before #8854, which took any number not already 3. Built here, not in
