@@ -28421,6 +28421,32 @@
     "9257": {
       "action": "plan",
       "asks": [],
+      "file_wait": {
+        "behind": [
+          9448,
+          9438,
+          9404,
+          9400,
+          9065,
+          9418
+        ],
+        "building": [
+          9418
+        ],
+        "ends": "2026-12-26T17:32:26Z",
+        "paths": [
+          "crates/server/README.md",
+          "crates/server/tests/api/bot_people.rs",
+          "crates/server/src/battlegrounds/actor.rs",
+          "crates/server/tests/actor/battlegrounds.rs",
+          "spec/18-battlegrounds.md",
+          "crates/server/src/config.rs",
+          "apps/web/src/wire/serverConfig.ts",
+          "crates/tools/tests/acceptance.rs",
+          "scripts/ci-scope.sh"
+        ],
+        "since": "2026-12-26T15:32:26Z"
+      },
       "handoff": {
         "at": "2026-12-26T15:11:09Z",
         "family": "claude",
