@@ -11,7 +11,7 @@ import { getSolution, type AttemptAnswer, type AttemptMode, type Puzzler } from 
 import type { PracticeHost } from "../practice/host.ts";
 import type { Puzzle } from "../wire/generated/Puzzle.ts";
 import type { PuzzlePlayed } from "./game.ts";
-import { PuzzleBoard } from "./PuzzleBoard.tsx";
+import { LazyPuzzleBoard } from "./LazyPuzzleBoard.tsx";
 import { PuzzleResult, type PuzzleResultProps, type SolutionRequest } from "./PuzzleResult.tsx";
 import { useAttempt } from "./useAttempt.ts";
 import { tierName } from "./words.ts";
@@ -74,7 +74,7 @@ export function PuzzleScreen({ puzzle, round, who, mode, ratedMode, heading, own
   // R8366002: the server shows a Hall of Fame puzzle's solution only once it is solved.
   const showsSolution = who === "account" && (mode !== "hall" || solvedBefore || counted);
   return (
-    <PuzzleBoard
+    <LazyPuzzleBoard
       puzzle={puzzle}
       round={round}
       heading={heading}

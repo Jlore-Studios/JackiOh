@@ -30,6 +30,7 @@ import { HIDDEN_ID, leadMs, type AnimationEntry } from "../game/animations.ts";
 import { ART_PLANES } from "../cards/art/pictures.ts";
 import { artPlaneBackground, artPlanesTinted } from "../cards/art/planes.ts";
 import { dioramaSliceBackground, shownDioramaOf } from "../cards/art/dioramas/index.ts";
+import { lookIdOf } from "../cards/lookOf.ts";
 import { signatureFaceOf } from "../cards/signatureFaces.ts";
 import { sideOf, testid } from "../game/contract.ts";
 import { CATALOG } from "../wire/cards.ts";
@@ -42,9 +43,11 @@ import type { FxAnchor, FxCue, FxPlanEnv, FxTakeoverCue, FxTakeoverStage, FxTint
 
 /**
  * R3345000: the card's picture on a takeover's stage: its depth planes, its name and its hand. R3350000: a Mythic with a
- * diorama flies through its slices instead, each still (the takeover is the motion), its planes none.
+ * diorama flies through its slices instead, each still (the takeover is the motion), its planes none. R9249053: a
+ * Battlegrounds rewrite shows its original's picture.
  */
-function takeoverStageOf(defId: string, radiant: boolean, name: string): FxTakeoverStage {
+function takeoverStageOf(shownId: string, radiant: boolean, name: string): FxTakeoverStage {
+  const defId = lookIdOf(shownId);
   const diorama = shownDioramaOf(defId, radiant);
   if (diorama === null) {
     const planes = ART_PLANES.map((plane) => artPlaneBackground(defId, plane, radiant));

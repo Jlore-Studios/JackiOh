@@ -57,6 +57,24 @@ export const PUZZLE_BOX_SCENE_CARDS: readonly (readonly [string, readonly SceneP
       { part: "chess-piece", x: 84, y: 88, scale: 0.7, flip: -1 },
     ],
   ], // The Puzzle Box
+  ["puzzlebox-017", [{ part: "barrel", x: 50, y: 82, scale: 1.7 }, { part: "sparks", x: 50, y: 44, scale: 1.2, paint: "orange-400" }]], // Powder Keg
+  [
+    "puzzlebox-018",
+    [
+      { part: "tank", x: 50, y: 82, scale: 1.5 },
+      { part: "smoke", x: 32, y: 52, scale: 0.9 },
+      { part: "smoke", x: 68, y: 50, scale: 0.9, flip: -1 },
+    ],
+  ], // Pressure Vessel
+  ["puzzlebox-019", [{ part: "statue", x: 50, y: 82, scale: 1.3 }, { part: "drops", x: 50, y: 40, scale: 0.8, paint: "red-500" }]], // Blood Idol
+  [
+    "puzzlebox-020",
+    [
+      { part: "candle", x: 50, y: 82, scale: 1.4 },
+      { part: "sparks", x: 50, y: 42, scale: 1.4, paint: "orange-400" },
+      { part: "embers", x: 50, y: 58, scale: 1.1 },
+    ],
+  ], // Short Fuse
 ];
 
 /** Salts the stream that varies a hall, so it shares no draw with the scene's own (scene.ts `SCENE_SALT`). */

@@ -21,12 +21,10 @@ fn fortify_flesh(reads_net: bool) -> CardScripts {
             let roll = |rng: &mut Rng| lo + rng.int(span);
             let total = ctx.live_self().map_or(0, |me| lucky_on(&*ctx.state, me))
                 + luck_of(&*ctx.state, ctx.controller);
-            let amount = if total > 0 || (reads_net && total < 0) {
-                ctx.rng.lucky(total, roll, Ord::max)
-            } else {
-                roll(&mut *ctx.rng)
-            };
-            vec![gain_hero_armor(json_as(json!({ "amount": amount })))]
+            let total = if reads_net { total } else { total.max(0) };
+            let amount = ctx.rng.lucky(total, roll, Ord::max);
+            let told = ChanceRoll::range(amount, total, lo, hi, |amount| format!("Gain {amount}"));
+            vec![report_chance(told), gain_hero_armor(json_as(json!({ "amount": amount })))]
         })),
         ..Script::default()
     };

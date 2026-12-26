@@ -12,17 +12,20 @@ pub const ID: &str = "stinkyscapeplus-054";
 /// R3549001: the chance a find is a Mineral rather than a Resource.
 const MINERAL_CHANCE: f64 = 0.5;
 
-fn find(ctx: &mut EffectContext<'_>, radiant: bool) -> Effect {
-    if ctx.rng.chance(MINERAL_CHANCE) {
+fn find(ctx: &mut EffectContext<'_>, radiant: bool) -> [Effect; 2] {
+    let mineral = ctx.rng.chance(MINERAL_CHANCE);
+    let told = report_chance(ChanceRoll::of(mineral, MINERAL_CHANCE, 0, "A Mineral", "A Resource"));
+    let found = if mineral {
         add_random_from_catalog(json_as(json!({ "query": crate::query::minerals(), "radiant": radiant })))
     } else {
         gain_resources(json_as(json!({ "count": 1, "radiant": radiant })))
-    }
+    };
+    [told, found]
 }
 
 fn drill(radiant: bool) -> Script {
     Script {
-        end_of_turn: Some(hook(move |ctx| vec![find(ctx, radiant)])),
+        end_of_turn: Some(hook(move |ctx| find(ctx, radiant).into())),
         ..Script::default()
     }
 }

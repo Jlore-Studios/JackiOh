@@ -27,7 +27,8 @@ pub(crate) fn book(net_luck: bool) -> CardScripts {
             let lucky = ctx.live_self().map_or(0, |me| lucky_on(&*ctx.state, me)) + luck_of(&*ctx.state, ctx.controller);
             let lucky = if net_luck { lucky } else { 0 };
             let count = roll(&mut *ctx.rng, least, most, lucky);
-            vec![draw(json_as(json!({ "count": count })))]
+            let rolled = ChanceRoll::flips(count, lucky, (least, most), |count| format!("Draw {count}"));
+            report_then(rolled, vec![draw(json_as(json!({ "count": count })))])
         })),
         ..Script::default()
     };

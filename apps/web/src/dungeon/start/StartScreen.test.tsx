@@ -324,6 +324,52 @@ describe("B16 the starting deck", () => {
     expect(byId(dungeonTestid.startRun)).toBeDisabled();
   });
 
+  it("#9310 the deck size, slot and relic points refusals read in Chinese, and unchanged in English", async () => {
+    const real = await vi.importActual<typeof import("../../wasm/index.ts")>("../../wasm/index.ts");
+    wasmBindings.runCheckSetup.mockImplementation(real.runCheckSetup);
+    const rares = { ...CONTENT, pool: CONTENT.pool.map((card) => ({ ...card, rarity: "Rare" as const })) };
+    const cases = [
+      {
+        content: CONTENT,
+        make: () => {
+          pick();
+          fireEvent.click(byId(dungeonTestid.card(STARTERS[0] ?? "")));
+        },
+        english: "a starting deck holds 10 cards, not 9",
+        chinese: "起始牌组需要 10 张牌，现有 9 张",
+      },
+      {
+        content: rares,
+        make: pick,
+        english: "10 cards need a slot of Rare or better, and level 1 has 5",
+        chinese: "有 10 张牌需要稀有或更高的卡位，而 1 级只有 5 个",
+      },
+      {
+        content: CONTENT,
+        make: () => {
+          pick();
+          // Diamond's 5 and platinum's 4.
+          fireEvent.click(byId(dungeonTestid.relic("sun-idol")));
+          fireEvent.click(byId(dungeonTestid.relic("moon-idol")));
+        },
+        english: "the relics are worth 9 points, over 8",
+        chinese: "遗物价值 9 点，超过了 8 点",
+      },
+    ];
+    for (const { content, make, english, chinese } of cases) {
+      for (const [locale, words] of [
+        ["en", english],
+        ["zh-CN", chinese],
+      ] as const) {
+        await setLocale(locale);
+        show(dungeonOf({ content }));
+        make();
+        expect(byId(dungeonTestid.setupRefusal).textContent).toBe(words);
+        cleanup();
+      }
+    }
+  });
+
   it("B16 a deck that stands starts the run, and one the run then refuses says why", () => {
     wasmBindings.runCheckSetup.mockImplementation((setup) =>
       setup.starter.length === 10 ? null : `a starting deck holds 10 cards, not ${String(setup.starter.length)}`,

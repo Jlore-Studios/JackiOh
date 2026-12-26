@@ -269,6 +269,10 @@ pub struct PracticeSnapshot {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub forecast: Option<CombatForecast>,
+    /// R9269002: Submit would solve this puzzle now.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional, type = "true"))]
+    pub submits: Option<bool>,
     /// R8355001: a puzzle's log holds an accepted action, so there is one for Undo or Reset to take back.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional, type = "true"))]

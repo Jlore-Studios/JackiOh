@@ -18,15 +18,19 @@ import type { PracticeHost } from "../practice/host.ts";
 import { BackLink, followInApp } from "../routes/nav.tsx";
 import { followChallenge } from "../together/follow.ts";
 import { noteRushOver, reloadSocial } from "../together/socialPoll.ts";
+import { useWhenPlayable } from "./boardChunk.ts";
 import { RUSH_TICK_MS } from "./config.ts";
 import { heldLine, OWN_STAND_IN } from "./held.ts";
 import { moveLine } from "./PuzzleResult.tsx";
+import { SettingUpPuzzle } from "./PuzzleSetup.tsx";
 import { secondsLeft } from "./RushClock.tsx";
-import { LeaveQuestion, RushPlay, strikesText } from "./RushPlay.tsx";
+import { LeaveQuestion } from "./LeaveQuestion.tsx";
+import { RushPlay } from "./RushPlay.tsx";
 import { SignInFirst } from "./SignInFirst.tsx";
 import { puzzlesTestid } from "./testids.ts";
 import { useRead } from "./useRead.ts";
 import { useRushRun } from "./useRushRun.ts";
+import { strikesText } from "./words.ts";
 
 const CONFLICT = 409;
 const UNAVAILABLE = 503;
@@ -116,6 +120,37 @@ function Queue({ onLeft }: { onLeft: () => void }): ReactElement {
   );
 }
 
+/** R9337000: a battle's clock starts once two are paired, so nobody joins the queue without a board. */
+function FindOpponent({ label, onFind }: { label: string; onFind: () => void }): ReactElement {
+  const { whenPlayable, waiting } = useWhenPlayable();
+  const [failure, setFailure] = useState<ReadFailure | null>(null);
+  return (
+    <>
+      {failure === null ? null : (
+        <p className="notice" role="alert">
+          {t(failure.message)}
+        </p>
+      )}
+      {waiting ? <SettingUpPuzzle /> : null}
+      <p>
+        <button
+          type="button"
+          className="button-primary"
+          data-testid={puzzlesTestid.battleFind}
+          disabled={waiting}
+          aria-busy={waiting}
+          onClick={() => {
+            setFailure(null);
+            whenPlayable(onFind, setFailure);
+          }}
+        >
+          {label}
+        </button>
+      </p>
+    </>
+  );
+}
+
 function Lobby({ queued, setQueued }: { queued: boolean; setQueued: (queued: boolean) => void }): ReactElement {
   const own = useRead("own", getOwnPuzzles);
   if (queued) return <Queue onLeft={() => setQueued(false)} />;
@@ -125,11 +160,7 @@ function Lobby({ queued, setQueued }: { queued: boolean; setQueued: (queued: boo
       <p data-testid={own.kind === "ready" ? puzzlesTestid.battleRating : undefined} {...heldLine(own.kind !== "ready")}>
         {t("Your battle rating: {rating}", { rating: formatNumber((own.kind === "ready" ? own.value : OWN_STAND_IN).battleRating) })}
       </p>
-      <p>
-        <button type="button" className="button-primary" data-testid={puzzlesTestid.battleFind} onClick={() => setQueued(true)}>
-          {t("Find an opponent")}
-        </button>
-      </p>
+      <FindOpponent label={t("Find an opponent")} onFind={() => setQueued(true)} />
       <p>
         <a href={paths.together} onClick={followInApp(paths.together)}>
           {t("Or challenge a friend from your friends list.")}
@@ -216,11 +247,7 @@ function Result({ battle, onFindAnother }: { battle: RushBattle; onFindAnother: 
           <Rematch friendId={battle.friendId} name={nameOf(battle.opponent)} />
         )
       ) : (
-        <p>
-          <button type="button" className="button-primary" data-testid={puzzlesTestid.battleFind} onClick={onFindAnother}>
-            {t("Find another opponent")}
-          </button>
-        </p>
+        <FindOpponent label={t("Find another opponent")} onFind={onFindAnother} />
       )}
     </div>
   );

@@ -135,8 +135,9 @@ function isRecord(value: unknown): value is Json {
 
 const catalogRaw = JSON.parse(readFileSync(CATALOG_PATH, "utf8")) as unknown;
 if (!isRecord(catalogRaw)) throw new Error(`${CATALOG_PATH}: expected an object keyed by card id`);
-const CATALOG = catalogRaw as Record<string, { type?: unknown; name?: unknown }>;
-const CATALOG_IDS: readonly string[] = Object.keys(CATALOG);
+const CATALOG = catalogRaw as Record<string, { type?: unknown; name?: unknown; lookOf?: unknown }>;
+/** The cards the file voices, in catalog order. R9249053: a Battlegrounds rewrite speaks its original's lines and has no entry. */
+const CATALOG_IDS: readonly string[] = Object.keys(CATALOG).filter((id) => CATALOG[id]?.lookOf === undefined);
 
 const SOURCE = readFileSync(AUDIO_PATH, "utf8");
 /** The file as written, its words not joined in. */

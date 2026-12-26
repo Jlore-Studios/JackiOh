@@ -659,7 +659,7 @@ pub fn without_format<T>(run: impl FnOnce() -> T) -> T {
     )
 }
 
-fn holding<T>(hold: PoolHold, run: impl FnOnce() -> T) -> T {
+pub(crate) fn holding<T>(hold: PoolHold, run: impl FnOnce() -> T) -> T {
     struct Restore(PoolHold);
     impl Drop for Restore {
         fn drop(&mut self) {
@@ -1014,9 +1014,63 @@ pub fn prints_crit(def: &CardDef) -> bool {
         .any(|face| has_keyword(&face.keywords, KeywordKind::Crit))
 }
 
+/// R8856001: the cards whose own printed chance, range or random list the record is told of, with no Call to
+/// Chaos, coin, "-sided die" or Crit in their words.
+pub const CHANCE_DEF_IDS: [&str; 48] = [
+    "classic-024",
+    "classic-042",
+    "classicplus-040",
+    "classicplus-053",
+    "classicplus-054",
+    "core-023",
+    "core-042",
+    "felinorsvshumans-025",
+    "felinorsvshumans-154",
+    "infiniteassault-025-1",
+    "infiniteassault-047",
+    "meditative-021",
+    "meditative-036",
+    "meditative-039-1",
+    "meditative-049-1",
+    "meditative-081",
+    "meditative-097-2",
+    "meditative-097-8",
+    "meditative-102",
+    "stinkyscape-007",
+    "stinkyscape-022",
+    "stinkyscape-046",
+    "stinkyscape-102",
+    "stinkyscape-112",
+    "stinkyscape-112-1",
+    "stinkyscape-142",
+    "stinkyscape-145",
+    "stinkyscape-153",
+    "stinkyscape-158",
+    "stinkyscape-164",
+    "stinkyscape-166",
+    "stinkyscape-167",
+    "stinkyscape-174",
+    "stinkyscapeplus-020",
+    "stinkyscapeplus-052",
+    "stinkyscapeplus-053",
+    "stinkyscapeplus-054",
+    "stinkyscapeplus-055",
+    "stinkyscapeplus-132",
+    "traininggrounds-049",
+    "vainglorious-051",
+    "vainglorious-074",
+    "vainglorious-082",
+    "vainglorious-170",
+    "vainglorious-182",
+    "vainglorious-190",
+    "vainglorious-192",
+    "vainglorious-206",
+];
+
 /// R8850003: whether the definition rolls outcomes the statistics read.
 pub fn rolls_outcomes(def: &CardDef) -> bool {
-    def.tags.contains(&Tag::CallToChaos)
+    CHANCE_DEF_IDS.contains(&def.id.as_str())
+        || def.tags.contains(&Tag::CallToChaos)
         || face_texts(def).iter().any(|text| text.contains(COIN_FLIP_WORDS))
         || rolls_a_die(def)
         || prints_crit(def)
@@ -1028,7 +1082,7 @@ pub fn has_several_outcomes(def: &CardDef) -> bool {
         || is_choose_one_card(def)
         || casts_call_to_chaos(def)
         || rolls_dice_or_coins(def)
-        || prints_crit(def)
+        || rolls_outcomes(def)
 }
 
 /// R674, R1857001: cards only a rule makes, in no deck or unnamed pool: Glitch (R673) and the Dormant

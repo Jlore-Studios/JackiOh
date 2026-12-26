@@ -11,6 +11,7 @@ use indexmap::IndexMap;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
+use crate::chance::ChanceRoll;
 use crate::config::PERCENT;
 use crate::script::{EngineSink, TriggerDef};
 use crate::state::{
@@ -372,11 +373,10 @@ fn chance_admits(sink: &mut EngineSink<'_>, trap: &CardInstance, controller: Pla
     let chance = f64::from(percent) / f64::from(PERCENT);
     // R5236020: net luck, which an Unlucky may take below 0 (the worst roll kept).
     let lucky = crate::query::lucky_on(sink.state, trap) + crate::query::luck_of(sink.state, controller);
-    if lucky == 0 {
-        sink.rng.chance(chance)
-    } else {
-        sink.rng.lucky(lucky, |rng| rng.chance(chance), |a, b| a || b)
-    }
+    let reveals = sink.rng.lucky(lucky, |rng| rng.chance(chance), |a, b| a || b);
+    let told = ChanceRoll::of(reveals, chance, lucky, "Revealed", "Stayed hidden");
+    crate::chance::tell_chance(sink, controller, trap, told);
+    reveals
 }
 
 /// The rest of one trap's firing (§10.3), parked on `state.work` (`TRAP_FIRING_WORK`, R113).
