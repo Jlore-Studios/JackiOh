@@ -58855,6 +58855,10 @@
       "9389": {
         "at": "2026-12-26T04:49:58Z",
         "why": "Confirmed: fold_in_two (fuzz.rs:2250) and the restart (fuzz.rs:2573) both replay the tail, from states verify_round_trip already proved equal. Keep the restored tail; a_replay_that_loses_generators and _empties_applied must still fail in the replay stage. No overlap: #9372 only changes seeds."
+      },
+      "9390": {
+        "at": "2026-12-26T04:50:00Z",
+        "why": "Confirmed: hidden (invariants.rs:7968) builds four views in the duels' checks, then duos_view_for (duos/view.rs:9) rebuilds them as eight, and the redaction check reads only ended, passes_left and the concede offer. Do parts 1-3 first; keep duos_seats_to_act (legal.rs:51) to a few lines or drop it."
       }
     },
     "auto_approved": [
