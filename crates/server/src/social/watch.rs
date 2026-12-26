@@ -315,7 +315,7 @@ pub async fn may_watch(
     watcher_id: &str,
     hello: &WatchHello,
 ) -> Result<Option<Watched>, StoreError> {
-    let mut tx = app.db.begin(None).await?;
+    let mut tx = app.db.begin(Some(watcher_id)).await?;
     let allowed = watchable_in(&mut tx, watcher_id, &hello.friend_id, &hello.match_id).await?;
     tx.commit().await?;
     Ok(allowed)

@@ -246,12 +246,11 @@ pub async fn challenge(app: &Arc<App>, req: Req) -> ApiResult {
 async fn open_challenge(
     app: &App,
     req: &Req,
-    me: &str,
     now: i64,
     mine: impl Fn(&DailyInviteRow) -> bool,
 ) -> Result<DailyInviteRow, ApiError> {
     let id = param(req, "id");
-    let mut tx = app.db.begin(Some(me)).await?;
+    let mut tx = app.db.begin(None).await?;
     let row = tx.daily_invites_get(&id).await?;
     tx.commit().await?;
     row.filter(|row| row.state == DailyInviteState::Open && row.expires_at > now && mine(row))
@@ -261,7 +260,7 @@ async fn open_challenge(
 pub async fn accept(app: &Arc<App>, req: Req) -> ApiResult {
     let me = caller_profile(&req)?.id;
     let now = app.daily.now();
-    let invite = open_challenge(app, &req, &me, now, |row| {
+    let invite = open_challenge(app, &req, now, |row| {
         row.kind == DailyInviteKind::Challenge && row.to_profile.as_deref() == Some(me.as_str())
     })
     .await?;
@@ -339,8 +338,8 @@ async fn close(
 ) -> ApiResult {
     let me = caller_profile(&req)?.id;
     let now = app.daily.now();
-    let invite = open_challenge(app, &req, &me, now, |row| mine(row, &me)).await?;
-    let mut tx = app.db.begin(Some(&me)).await?;
+    let invite = open_challenge(app, &req, now, |row| mine(row, &me)).await?;
+    let mut tx = app.db.begin(None).await?;
     let closed = tx.daily_invites_close(&invite.id, state, None).await?;
     tx.commit().await?;
     if closed.is_none() {
@@ -414,14 +413,14 @@ pub async fn seek(app: &Arc<App>, req: Req) -> ApiResult {
     // first load can take a minute, the client gives up at 75 s); then one transaction claims it by id
     // and writes the game, so a request cut off before that commit leaves the seek open.
     for _ in 0..DAILY_SEEK_PAIR_ATTEMPTS {
-        let mut tx = app.db.begin(None).await?;
+        let mut tx = app.db.begin(Some(&me)).await?;
         let waiting = tx
             .daily_seek_peek(mode, days, format_pick_of(&frozen), &me, now)
             .await?;
         tx.commit().await?;
         let Some(other) = waiting else { break };
         let game = prepare_between(app, &other, new_uuid(), &me, &frozen, now).await?;
-        let mut tx = app.db.begin(None).await?;
+        let mut tx = app.db.begin(Some(&me)).await?;
         // R3727004, #3842: as `has_room_locked`, before anything is claimed.
         if !has_room_locked(&mut tx, &me, now).await? {
             tx.commit().await?;

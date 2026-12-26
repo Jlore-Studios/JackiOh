@@ -70,7 +70,7 @@ pub async fn share_replay(app: &Arc<App>, req: Req) -> ApiResult {
         ));
     }
 
-    let mut tx = app.db.begin(Some(&profile.id)).await?;
+    let mut tx = app.db.begin(None).await?;
     let seated = shares_as_seat(&mut tx, &match_id, &profile.id).await?;
     if !seated || !are_friends(&mut tx, &profile.id, &friend_id).await? {
         return Err(no_such_share());
@@ -111,7 +111,7 @@ pub async fn share_replay(app: &Arc<App>, req: Req) -> ApiResult {
 pub async fn list_shares(app: &Arc<App>, req: Req) -> ApiResult {
     let profile = caller_profile(&req)?;
     let match_id = param(&req, "matchId");
-    let mut tx = app.db.begin(Some(&profile.id)).await?;
+    let mut tx = app.db.begin(None).await?;
     if !shares_as_seat(&mut tx, &match_id, &profile.id).await? {
         return Err(no_such_share());
     }
