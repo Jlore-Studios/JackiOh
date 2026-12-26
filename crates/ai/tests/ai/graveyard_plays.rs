@@ -128,7 +128,7 @@ fn sanctum_raises_the_worth_of_its_controllers_graveyard() {
             .iter()
             .all(|card| playable_from_graveyard(&lent, card))
     );
-    close(term(&lent), 0.5 * 2.0 * price(1.0));
+    close(term(&lent), 0.5 * (price(1.0) + price(2.0)));
 
     let without = board(
         "ai-graveyard-sanctum",

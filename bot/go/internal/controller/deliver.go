@@ -31,17 +31,29 @@ var CloneTimeout = 600
 // KeepDeliveries is how many of the loop's deliveries the state file remembers.
 var KeepDeliveries = 100
 
+// NewestRuns is how many of the newest night runs a tick lists: one full page, so one call.
+var NewestRuns = 100
+
 var Deliver = deliverRuns
 
 // deliverRuns delivers every night run the loop started that has ended and still waits for it
-// (`plan.awaiting_delivery`). Each line says what happened; nothing here raises.
+// (`plan.awaiting_delivery`). Each line says what happened; nothing here raises. GitHub lists runs
+// by when they were created, so a long run ends behind every run started since: one the newest
+// leave out is read by its id (`olderRuns`). On 2026-12-26 a review of 283 minutes ended behind 56
+// newer runs, the 50 listed left it out, and housekeeping started it again as a dead run's.
 func deliverRuns(ctx *hctx.Context, workspace string /* = None */) []string {
 	var runs []*pyjson.Object
 	if exc, failed := herr.Catch[*herr.GitHubError](func() {
-		runs = ctx.GH.ListRuns(config.NightWorkflow, "", 50, false)
+		runs = ctx.GH.ListRuns(config.NightWorkflow, "", NewestRuns, false)
 	}); failed {
 		return []string{"could not list the night runs to deliver: " + exc.Error()}
 	}
+	// One read for the whole tick, conditional like every GET: unchanged, it costs no rate limit.
+	var state *pyjson.Object
+	if exc, failed := herr.CatchHarness(func() { state = ctx.Store.Load() }); failed {
+		return []string{"could not read which night runs wait for delivery: " + exc.Error()}
+	}
+	older, over, notes := olderRuns(ctx, state, runs)
 	scratch := workspace
 	if scratch == "" {
 		scratch = config.GithubEnv()["RUNNER_TEMP"]
@@ -49,21 +61,57 @@ func deliverRuns(ctx *hctx.Context, workspace string /* = None */) []string {
 			scratch = os.TempDir()
 		}
 	}
-	notes := []string{}
-	for _, run := range runs {
-		var waiting bool
-		if exc, failed := herr.Catch[*herr.GitHubError](func() {
-			waiting = plan.AwaitingDelivery(ctx, run)
-		}); failed {
-			notes = append(notes, fmt.Sprintf("could not tell whether run %s waits for delivery: %s",
-				py.Str(run.Get("id")), exc.Error()))
-			continue
-		}
-		if waiting {
+	for _, run := range append(runs, older...) {
+		if plan.AwaitingDeliveryIn(ctx, state, run) {
 			notes = append(notes, deliverRun(ctx, run, scratch))
+		} else if id := py.Str(run.Get("id")); state.Obj(plan.LoopRuns).Has(id) && !py.In(run.Get("status"), plan.Live...) {
+			over = append(over, id) // delivered, given up on, or ended too long ago
 		}
 	}
-	return notes
+	return append(notes, forget(ctx, over)...)
+}
+
+// olderRuns is the runs the loop has yet to see through (`plan.LoopRuns`) that `listed` leaves out,
+// each read by its id, with the ids of those GitHub no longer has and a note for each it could not
+// read, which the next tick reads again.
+func olderRuns(ctx *hctx.Context, state *pyjson.Object, listed []*pyjson.Object) ([]*pyjson.Object, []string, []string) {
+	seen := map[string]bool{}
+	for _, run := range listed {
+		seen[py.Str(run.Get("id"))] = true
+	}
+	var older []*pyjson.Object
+	var gone []string
+	notes := []string{}
+	for _, runID := range state.Obj(plan.LoopRuns).Keys() {
+		if seen[runID] {
+			continue
+		}
+		exc, failed := herr.Catch[*herr.GitHubError](func() { older = append(older, ctx.GH.GetRun(runID)) })
+		if failed && exc.Status == 404 {
+			gone = append(gone, runID)
+		} else if failed {
+			notes = append(notes, fmt.Sprintf("could not tell whether run %s waits for delivery: %s", runID, exc.Error()))
+		}
+	}
+	return older, gone, notes
+}
+
+// forget drops runs the loop has nothing more to do for from `plan.LoopRuns`.
+func forget(ctx *hctx.Context, over []string) []string {
+	if len(over) == 0 {
+		return nil
+	}
+	if exc, failed := herr.CatchHarness(func() {
+		ctx.Store.Update(func(state *pyjson.Object) any {
+			for _, runID := range over {
+				state.Obj(plan.LoopRuns).Pop(runID)
+			}
+			return nil
+		}, "the loop's runs that are over")
+	}); failed {
+		return []string{"could not drop the loop's runs that are over: " + exc.Error()}
+	}
+	return nil
 }
 
 func deliverRun(ctx *hctx.Context, run *pyjson.Object, scratch string) string {
@@ -145,6 +193,7 @@ func countTry(ctx *hctx.Context, runID string, ref string) int {
 
 func Record(ctx *hctx.Context, runID string, fields *pyjson.Object) {
 	change := func(state *pyjson.Object) any {
+		state.Obj(plan.LoopRuns).Pop(runID) // seen through
 		book, ok := state.Get(plan.Deliveries).(*pyjson.Object)
 		if !ok {
 			return nil

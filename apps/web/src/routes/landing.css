@@ -692,74 +692,6 @@
   text-shadow: 0 2px 0 #3a1f0c, 0 0 14px rgba(255, 170, 60, 0.3);
 }
 
-/* --- what the game is (#9230, R9230000) ----------------------------------------------------- */
-
-/* Below the first screen, for a signed-out visitor, at the footer's type size and line height: with the
-   footer it fits one window of a 390x844 phone, which keeps the page within R1581000's two. */
-.landing .landing-about {
-  max-width: var(--tavern-content);
-  margin: 0 auto;
-  padding: var(--space-7) var(--tavern-gutter) var(--space-3);
-  border-top: 1px solid color-mix(in srgb, var(--pal-brass-500) 55%, transparent);
-  font-size: var(--type-md);
-  line-height: 1.4;
-}
-
-.landing .landing-about-lead {
-  text-align: center;
-}
-
-.landing .landing-about-sections {
-  display: grid;
-  gap: var(--space-6);
-  margin-top: var(--space-6);
-}
-
-.landing .landing-about h2 {
-  margin-bottom: var(--space-3);
-  font-family: var(--font-display);
-  font-size: var(--type-xl);
-  color: var(--tavern-gold);
-}
-
-.landing .landing-about-sections p + p {
-  margin-top: var(--space-3);
-}
-
-/* Rows far enough apart that the links' 44 px hit areas never overlap, and each side widening to --hit-min
-   for a two-character label, as the footer's do. */
-.landing .landing-about-links {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: var(--space-10) var(--space-9);
-  margin-top: var(--space-7);
-}
-
-.landing .landing-about-links a {
-  position: relative;
-  color: var(--tavern-gold);
-  text-decoration: none;
-  border-bottom: 1px solid color-mix(in srgb, var(--pal-brass-500) 55%, transparent);
-}
-
-.landing .landing-about-links a::before {
-  content: "";
-  position: absolute;
-  inset: -14px min(-6px, (100% - var(--hit-min)) / 2);
-}
-
-.landing .landing-about-links a:hover {
-  color: var(--tavern-gold-pale);
-  border-bottom-color: var(--tavern-gold-pale);
-}
-
-.landing .landing-about-links a:focus-visible {
-  outline: 2px solid var(--tavern-gold-pale);
-  outline-offset: 3px;
-  border-radius: var(--radius-xs);
-}
-
 /* --- wider screens --------------------------------------------------------------------------- */
 
 @media (min-width: 900px) {
@@ -809,11 +741,6 @@
 
   .landing .landing-how-title {
     text-align: left;
-  }
-
-  .landing .landing-about-sections {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: var(--space-10);
   }
 }
 

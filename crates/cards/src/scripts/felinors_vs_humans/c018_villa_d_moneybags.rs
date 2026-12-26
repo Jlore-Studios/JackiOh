@@ -1,8 +1,8 @@
 //! SPEC §8.14 FvH #18 Villa-D Moneybags (R5235000, R440, R5482008, R767000, R5691005).
-//! Cry (R1): `raise_mana_cap` of `cap` (R5237003), so max mana keeps growing a crystal a turn past 4, no mana
+//! Cry (R1): `raise_mana_cap` of `cap` (R5237003), so max mana keeps growing a crystal a turn past `MAX_MANA`, no mana
 //! now; two Moneybags stack, and a handicapped seat's cap rises from its own. Then `add_random_from_catalog`
-//! of `cards` non-token cards printed (5) or more, Radiant on the Radiant face; a full hand burns the rest
-//! (R317). Both numbers are read at the Cry (R1748000). Overload: `next_turn_mana` of `mana` (R5691004).
+//! of `cards` non-token cards printed (6) or more, Radiant on the Radiant face; a full hand burns the rest
+//! (R317). Both numbers are read at the Cry (R1748000). Overload, until #9280: `next_turn_mana` of `mana` (R5691004).
 
 use jackioh_engine::effects::{add_random_from_catalog, next_turn_mana, raise_mana_cap};
 use jackioh_engine::prelude::*;
@@ -10,16 +10,17 @@ use jackioh_engine::prelude::*;
 pub const ID: &str = "felinorsvshumans-018";
 
 /// The pool's printed price floor (R1748003).
-const MIN_COST: i32 = 5;
+const MIN_COST: i32 = 6;
+const MIN_COST_BEFORE_9280: i32 = 5;
 
 /// One face; `overload`: whether the Cry carries the Overload (R5691004).
-fn face(radiant: bool, overload: bool) -> Script {
+fn face(radiant: bool, overload: bool, min_cost: i32) -> Script {
     Script {
         cry: Some(hook(move |ctx| {
             let mut effects = vec![
                 raise_mana_cap(json_as(json!({ "amount": param(&*ctx, "cap") }))),
                 add_random_from_catalog(json_as(json!({
-                    "query": { "costRange": { "min": MIN_COST } },
+                    "query": { "costRange": { "min": min_cost } },
                     "count": param(&*ctx, "cards"),
                     "radiant": radiant,
                 }))),
@@ -35,16 +36,23 @@ fn face(radiant: bool, overload: bool) -> Script {
 
 pub fn script() -> CardScripts {
     CardScripts {
-        base: face(false, true),
-        radiant: face(true, true),
+        base: face(false, false, MIN_COST),
+        radiant: face(true, false, MIN_COST),
+    }
+}
+
+pub fn script_before_9280() -> CardScripts {
+    CardScripts {
+        base: face(false, true, MIN_COST_BEFORE_9280),
+        radiant: face(true, true, MIN_COST_BEFORE_9280),
     }
 }
 
 /// R767000: before #5691.
 pub fn script_before_5691() -> CardScripts {
     CardScripts {
-        base: face(false, false),
-        radiant: face(true, false),
+        base: face(false, false, MIN_COST_BEFORE_9280),
+        radiant: face(true, false, MIN_COST_BEFORE_9280),
     }
 }
 
@@ -53,12 +61,23 @@ mod tests {
     use super::{ID, MIN_COST, script_before_5691};
     use crate::testing::*;
 
-    /// The Moneybags' own price (R5691005; (4) since R5482008 until issue #5691).
-    const COST: i32 = 3;
-    /// Its Overload, the declared `mana` (R5691004).
+    /// The Moneybags' own price (issue #9280; (3) before it, R5691005).
+    const COST: i32 = 5;
+    /// Its Overload until issue #9280, the declared `mana` (R5691004).
     const OVERLOAD: i32 = 3;
     /// A seat's mana cap below `MAX_MANA` (R181).
     const HANDICAP_CAP: i32 = 2;
+
+    fn as_printed_before_9280(def: &mut CardDef) {
+        def.cost = CardCost::Fixed(3);
+        def.params.get_or_insert_default().push(json_as(json!({
+            "key": "mana", "base": OVERLOAD, "radiant": OVERLOAD, "better": "down", "step": 1, "min": 1, "read": "cry",
+        })));
+    }
+
+    fn before_9280<T>(run: impl FnOnce() -> T) -> T {
+        crate::under_kept_as(ID, super::script_before_9280(), as_printed_before_9280, run)
+    }
 
     /// p1 holds only the Moneybags, with `mana` current mana.
     fn moneybags(seed: &str, radiant: bool, mana: i32) -> Scenario {
@@ -79,7 +98,7 @@ mod tests {
             .collect()
     }
 
-    /// p1's whole hand, each a non-token printed (5) or more, on `radiant`.
+    /// p1's whole hand, each a non-token printed (6) or more, on `radiant`.
     fn expect_added(s: &Scenario, count: usize, radiant: bool) {
         let added = s.hand(P1);
         assert_eq!(added.len(), count);
@@ -100,12 +119,13 @@ mod tests {
             s.play(ID, json!({}));
             s.expect_mana(P1, MAX_MANA - COST);
             assert_eq!(s.state().players[P1].mana_cap_bonus, Some(2));
-            assert_eq!(maxes(&mut s, 3), vec![MAX_MANA + 2; 3]);
+            // One crystal a turn past 5, up to 7.
+            assert_eq!(maxes(&mut s, 3), vec![6, 7, 7]);
             assert_eq!(max_mana_of(s.state(), P2), MAX_MANA, "the opponent's cap stays");
         }
 
         #[test]
-        fn adds_2_random_non_token_cards_of_5_or_more() {
+        fn adds_2_random_non_token_cards_of_6_or_more() {
             let mut s = moneybags("fvh018-cards", false, MAX_MANA);
             s.play(ID, json!({}));
             expect_added(&s, 2, false);
@@ -188,13 +208,26 @@ mod tests {
     }
 
     #[test]
-    fn r5691004_both_faces_cry_overloads_3() {
+    fn r5691004_both_faces_cry_overloads_3_before_9280() {
+        before_9280(|| {
+            for radiant in [false, true] {
+                let mut s = moneybags("fvh018-overload", radiant, MAX_MANA);
+                s.play(ID, json!({}));
+                next_turn_of(&mut s, P1);
+                let max = max_mana_of(s.state(), P1);
+                s.expect_mana(P1, max - OVERLOAD);
+                next_turn_of(&mut s, P1);
+                let max = max_mana_of(s.state(), P1);
+                s.expect_mana(P1, max);
+            }
+        });
+    }
+
+    #[test]
+    fn issue_9280_neither_face_overloads() {
         for radiant in [false, true] {
-            let mut s = moneybags("fvh018-overload", radiant, MAX_MANA);
+            let mut s = moneybags("fvh018-no-overload", radiant, MAX_MANA);
             s.play(ID, json!({}));
-            next_turn_of(&mut s, P1);
-            let max = max_mana_of(s.state(), P1);
-            s.expect_mana(P1, max - OVERLOAD);
             next_turn_of(&mut s, P1);
             let max = max_mana_of(s.state(), P1);
             s.expect_mana(P1, max);
@@ -221,12 +254,12 @@ mod tests {
             s.play(ID, json!({}));
             s.expect_mana(P1, MAX_MANA - COST);
             assert_eq!(s.state().players[P1].mana_cap_bonus, Some(4));
-            // One crystal a turn past 4, up to 8.
-            assert_eq!(maxes(&mut s, 4), vec![6, 7, 8, 8]);
+            // One crystal a turn past 5, up to 9.
+            assert_eq!(maxes(&mut s, 5), vec![6, 7, 8, 9, 9]);
         }
 
         #[test]
-        fn adds_2_random_radiant_cards_of_5_or_more() {
+        fn adds_2_random_radiant_cards_of_6_or_more() {
             let mut s = moneybags("fvh018-radiant-cards", true, MAX_MANA);
             s.play(ID, json!({}));
             expect_added(&s, 2, true);

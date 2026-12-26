@@ -23,9 +23,9 @@ pub async fn get_social(app: &Arc<App>, req: Req) -> ApiResult {
 pub(crate) async fn social_snapshot(app: &App, me: &str) -> Result<Value, ApiError> {
     let now = now_ms();
     let mut tx = app.db.begin(Some(me)).await?;
-    let (incoming, outgoing) = open_challenges(&mut tx, me, now, app.bot_api_live).await?;
     let unread = unread_counts(&mut tx, me).await?;
     let daily_waiting = waiting_count(&mut tx, me, app.daily.now()).await?;
+    let (incoming, outgoing) = open_challenges(&mut tx, me, now, app.bot_api_live).await?;
     let notifications_unread = tx.notifications_unread(me, now).await?;
     let rush = social_rush(app, &mut tx, me, now).await?;
     tx.commit().await?;

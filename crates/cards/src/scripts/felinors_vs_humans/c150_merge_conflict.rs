@@ -1,8 +1,8 @@
-//! SPEC §8.14 FvH #150 Plagiarized: Merge Conflict (R2195003, R4577000, R703, R656, R77, R4588003, R5235001).
+//! SPEC §8.14 FvH #150 Plagiarized: Merge Conflict (R2195003, R4577000, R703, R656, R77, R4588003, R5235001, R9157001).
 //! A copy of IA #85 as of the set's founding (FV4), not a re-export; no change. Two declared friendly Units
-//! (R703: the play needs both), aimed to help (R656). The first is kept and the second fused into it (R77,
-//! R4588003): the fused-in card ceases to exist with no Death, and its Cry never runs. Radiant then grants Rush
-//! and Divine Shield.
+//! (R703: the play needs both), aimed to help (R656). They are fused together in the first's zone
+//! (R77, R4588003, R9157001): the second ceases to exist with no Death, and its Cry never runs. Radiant then grants Rush
+//! and Divine Shield. `script_before_9157` fused the second into the first (R767000).
 
 use jackioh_engine::prelude::*;
 
@@ -16,7 +16,7 @@ fn targets() -> Vec<TargetDecl> {
     }]
 }
 
-fn merge_conflict(radiant: bool) -> Script {
+fn merge_conflict(radiant: bool, together: bool) -> Script {
     Script {
         targets: targets(),
         cry: Some(hook(move |ctx| {
@@ -26,10 +26,11 @@ fn merge_conflict(radiant: bool) -> Script {
             let Some(second) = instance_of(ctx, &TargetSpec::Chosen { index: Some(1) }) else {
                 return vec![];
             };
-            let mut effects = vec![fuse_cards(json_as(json!({
-                "instanceIds": [second.id],
-                "targetInstanceId": first.id,
-            })))];
+            let mut fusion = json!({ "instanceIds": [second.id], "targetInstanceId": first.id });
+            if together {
+                fusion["together"] = json!(true);
+            }
+            let mut effects = vec![fuse_cards(json_as(fusion))];
             if radiant {
                 for keyword in [Keyword::Rush, Keyword::DivineShield] {
                     effects.push(grant_keyword(json_as(json!({
@@ -46,8 +47,16 @@ fn merge_conflict(radiant: bool) -> Script {
 
 pub fn script() -> CardScripts {
     CardScripts {
-        base: merge_conflict(false),
-        radiant: merge_conflict(true),
+        base: merge_conflict(false, true),
+        radiant: merge_conflict(true, true),
+    }
+}
+
+/// R767000: before issue #9157 the second was fused into the first (R9157001); `KEPT_SCRIPTS` keeps it.
+pub fn script_before_9157() -> CardScripts {
+    CardScripts {
+        base: merge_conflict(false, false),
+        radiant: merge_conflict(true, false),
     }
 }
 
@@ -93,6 +102,14 @@ mod tests {
             assert_eq!(units.len(), 1, "the second is fused into the first");
             s.expect_stats(&units[0], json!({ "attack": 7, "health": 7 }));
             assert_eq!(s.count("destroyed"), 0, "a fused-in card does not die");
+        }
+
+        #[test]
+        fn r9157001_the_two_become_one_fused_token() {
+            let mut s = board(false, json!([BIG, SMALL]));
+            fuse(&mut s);
+            let def = def_of(Some(s.state()), &s.unit_at(P1, 1).def_id);
+            assert!(def.name.starts_with("Fused ") && def.is_token(), "{}", def.name);
         }
 
         #[test]

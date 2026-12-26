@@ -191,7 +191,7 @@ fn r7982003_hard_lays_eternal_forge_and_takes_its_reforger_the_same_turn() {
         let seed = "vg-items-forge";
         let state = scene(
             seed,
-            json!({ "hand": [{ "def": FORGE, "radiant": radiant }, STOCKPILE], "mana": 2 }),
+            json!({ "hand": [{ "def": FORGE, "radiant": radiant }, STOCKPILE], "mana": 3 }),
             json!({ "field": ["stand-in (3) 4/4"] }),
             (30, 30),
         );

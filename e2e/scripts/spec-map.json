@@ -803,6 +803,21 @@
       "e2e/support/tutorial.ts",
       "e2e/support/types.ts",
       "e2e/support/ux.ts"
+    ],
+    "66-battlegrounds.cy.ts": [
+      "apps/web/src/",
+      "apps/web/src/auth/",
+      "apps/web/src/battlegrounds/",
+      "apps/web/src/game/deckbuilder/",
+      "apps/web/src/wire/",
+      "e2e/support/a11y.ts",
+      "e2e/support/axe-exceptions.ts",
+      "e2e/support/config.ts",
+      "e2e/support/evidence.ts",
+      "e2e/support/hitAreas.ts",
+      "e2e/support/testids.ts",
+      "e2e/support/types.ts",
+      "e2e/support/ux.ts"
     ]
   },
   "component": {
@@ -1311,9 +1326,13 @@
     ],
     "landing-and-code-field.cy.tsx": [
       "apps/web/src/auth/",
+      "apps/web/src/cards/",
       "apps/web/src/game/deckbuilder/",
+      "apps/web/src/net/",
       "apps/web/src/routes/",
       "apps/web/src/stats/",
+      "apps/web/src/test/",
+      "e2e/support/evidence.ts",
       "e2e/support/focusZoom.ts",
       "e2e/support/testids.ts",
       "e2e/support/types.ts"

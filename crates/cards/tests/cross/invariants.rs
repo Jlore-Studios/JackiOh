@@ -989,6 +989,52 @@ mod i6_hidden_information_in_what_each_seat_is_sent {
         assert_eq!(create_invariant_monitor(g.state()).hidden(g.state()), no_violations());
     }
 
+    /// R9131026 (fuzz seed 6611): a boards Glitch took S+ #59 Mass Driver, face-up on the field, and its delayed
+    /// effect names it a turn later. The same card last seen in p2's hand, or never seen acting, stays hidden.
+    #[test]
+    fn r9131026_i6_reads_a_face_up_field_card_a_boards_glitch_took_when_its_delayed_effect_names_it() {
+        const MASS_DRIVER: &str = "stinkyscapeplus-059";
+        let named = |acted: bool, returned: bool| -> Vec<String> {
+            let mut g = scenario(json!({ "p2": { "backrow": [{ "def": MASS_DRIVER, "lane": 2 }] } }));
+            let mut gone = backrow_at(&g, PlayerId::P2, 2, "p2 should control a Mass Driver");
+            cease_to_exist(g.state_mut(), &mut gone);
+            let (id, def_id) = (gone.id.clone(), gone.def_id.clone());
+            let mut before = Vec::new();
+            if acted {
+                before.push(event(
+                    json!({ "type": "activated", "player": "p2", "instanceId": id, "defId": def_id, "ability": "drive" }),
+                ));
+            }
+            if returned {
+                before.push(event(
+                    json!({ "type": "addedToHand", "player": "p2", "instanceId": id, "defId": def_id }),
+                ));
+            }
+            before.push(event(json!({ "type": "glitched", "player": "p2", "outcome": "boards" })));
+            let after = vec![event(json!({
+                "type": "hookResolving", "sourceId": id, "defId": def_id, "controller": "p2", "hook": "delayed",
+            }))];
+            g.state_mut().applied = [before, after]
+                .into_iter()
+                .enumerate()
+                .map(|(n, events)| AppliedAction {
+                    nonce: format!("i6-driver-{n}"),
+                    events,
+                    causes: Vec::new(),
+                })
+                .collect();
+            violations(&g, PlayerId::P1, &[])
+        };
+        assert_eq!(named(true, false), no_violations());
+        for (acted, returned) in [(true, true), (false, false)] {
+            let found = named(acted, returned);
+            assert!(
+                found.iter().any(|message| message.starts_with("I6 hidden card in the view")),
+                "{found:?}"
+            );
+        }
+    }
+
     #[test]
     fn r676_r764_i6_fires_on_a_card_the_other_seat_drew_in_a_game_a_glitch_s_reset_took_named_openly_after_it()
      {
@@ -2627,6 +2673,7 @@ mod r1279000_opponent_held_prompt_off_turn {
 
     const CURSE: &str = "classic-001";
     const STOCKPILE: &str = "core-005";
+    const BOOK_OF_KNOWLEDGE: &str = "classic-024";
     const TIMMY: &str = "core-011";
     const FELINORS: &str = "core-012";
     const MENACE: &str = "core-019";
@@ -2902,18 +2949,18 @@ mod r1279000_opponent_held_prompt_off_turn {
             assert!(w.is_clean(), "{drawer}: {:?}", w.found);
         }
 
-        // p1's Palantir has p1 draw on p2's turn: the keep waits for p1's turn. Stockpile is a (1) Spell (R7203003).
+        // p1's Palantir has p1 draw on p2's turn: the keep waits for p1's turn. Book of Knowledge is a (1) Spell (R7203003).
         let mut w = Watched::new(palantir_board(
             json!({ "hand": [VANILLA, MENACE], "library": [FELINORS, SEVEN, TIMMY] }),
             json!({
-                "hand": [STOCKPILE, VANILLA],
+                "hand": [BOOK_OF_KNOWLEDGE, VANILLA],
                 "backrow": [{ "def": INCOME_TAX, "faceUp": false, "radiant": true }],
                 "library": [VANILLA, VANILLA],
             }),
         ));
         assert_eq!(w.g.state().active, PlayerId::P2);
         w.act(|g| {
-            g.play(STOCKPILE, json!({}));
+            g.play(BOOK_OF_KNOWLEDGE, json!({}));
         });
         assert_eq!(w.holder(), None, "the keep waits while p1 is not active");
         w.act(|g| {
@@ -3150,21 +3197,21 @@ mod i19_the_board_sweeps_of_s_plus_78_to_81 {
     #[test]
     fn i19_the_board_sweeps_of_s_plus_78_to_81_exile_dormant_cards_lawfully() {
         let voyage = scenario(json!({
-            "p1": { "hand": [VOYAGE], "mana": 4, "field": [dormant(1)], "library": library() },
+            "p1": { "hand": [VOYAGE], "mana": 5, "field": [dormant(1)], "library": library() },
             "p2": { "library": library() },
         }));
         swept(voyage, PlayerId::P1, 1, |s| {
             s.play(VOYAGE, json!({}));
         });
         let glimpse = scenario(json!({
-            "p1": { "hand": [GLIMPSE], "mana": 4, "library": library() },
+            "p1": { "hand": [GLIMPSE], "mana": 5, "library": library() },
             "p2": { "field": [dormant(1)], "library": library() },
         }));
         swept(glimpse, PlayerId::P2, 1, |s| {
             s.play(GLIMPSE, json!({}));
         });
         let mut slash = scenario(json!({
-            "p1": { "hand": [SLASH], "mana": 4, "library": library() },
+            "p1": { "hand": [SLASH], "mana": 5, "library": library() },
             "p2": { "field": [dormant(3)], "library": library() },
         }));
         slash.play(SLASH, json!({}));
@@ -3181,7 +3228,7 @@ mod i19_the_board_sweeps_of_s_plus_78_to_81 {
         });
         // C #57 Echo running The Last Voyage (R399, R546).
         let mut echo = scenario(json!({
-            "p1": { "hand": [ECHO], "mana": 4, "field": [dormant(1)], "library": library() },
+            "p1": { "hand": [ECHO], "mana": 5, "field": [dormant(1)], "library": library() },
             "p2": { "library": library() },
         }));
         echo.state_mut().last_spell =

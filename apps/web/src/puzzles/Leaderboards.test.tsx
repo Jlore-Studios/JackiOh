@@ -181,7 +181,12 @@ describe("the puzzle leaderboards", () => {
     const retry = await screen.findByTestId(puzzlesTestid.retry);
     failing = false;
     fireEvent.click(retry);
-    expect(await screen.findByText("Sign in to see your own place.")).toBeInTheDocument();
+    const link = await screen.findByRole("link", { name: "Sign in" });
+    expect(link.closest("p")).toHaveTextContent("Sign in to see your own place.");
     expect(screen.queryByTestId(puzzlesTestid.boardOwn)).toBeNull();
+    // #9339: the link leaves for sign-in without a page load.
+    expect(link).toHaveAttribute("href", "/login");
+    expect(fireEvent.click(link, { button: 0 })).toBe(false);
+    expect(window.location.pathname).toBe("/login");
   });
 });

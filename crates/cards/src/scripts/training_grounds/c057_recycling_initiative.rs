@@ -150,12 +150,11 @@ mod tests {
     const BIG_D: &str = "core-001"; // Big D-fender: an aura and no Cry: nothing to fire on a replay
     const BREAD: &str = "core-018"; // Bread and Butter: a Field Trap, fires in the end-of-turn trap window (R62)
     const RUSH_TOKEN: &str = "core-t-rush"; // Rush Token: the unit-token CARD, playable from a hand (#75), Rush
-    const STOCKPILE: &str = "core-005"; // Stockpile: a Spell, the spare card that keeps a turn meaningful (§2.5)
     const POSTDOC: &str = "core-061"; // Prejudiced Postdoc: library filler
 
     /// Both sides keep a card in hand and the library, so no turn auto-ends (§2.5, R82).
     fn spare() -> Value {
-        json!({ "hand": [STOCKPILE, TIMMY], "library": [MENACE, POSTDOC] })
+        json!({ "hand": [SPELL, TIMMY], "library": [MENACE, POSTDOC] })
     }
 
     fn with_spare(mut side: Value) -> Value {
@@ -215,7 +214,7 @@ mod tests {
         for radiant in [false, true] {
             let mut s = scn(json!({
                 "p1": {
-                    "hand": [TIMMY, { "def": RECYCLING, "radiant": radiant }, STOCKPILE],
+                    "hand": [TIMMY, { "def": RECYCLING, "radiant": radiant }, SPELL],
                     "library": [MENACE, POSTDOC],
                     "mana": 10,
                 },
@@ -254,7 +253,7 @@ mod tests {
         #[test]
         fn r71_at_end_of_turn_it_copies_every_other_card_played_this_turn_including_one_played_after_it() {
             let mut s = scn(json!({
-                "p1": { "hand": [TIMMY, RECYCLING, MR_TOKEN, STOCKPILE], "library": [MENACE, POSTDOC] },
+                "p1": { "hand": [TIMMY, RECYCLING, MR_TOKEN, SPELL], "library": [MENACE, POSTDOC] },
                 "p2": spare(),
             }));
 
@@ -271,7 +270,7 @@ mod tests {
         #[test]
         fn sec8_2_every_other_card_it_never_copies_itself() {
             let mut s = scn(json!({
-                "p1": { "hand": [TIMMY, RECYCLING, STOCKPILE], "library": [MENACE, POSTDOC] },
+                "p1": { "hand": [TIMMY, RECYCLING, SPELL], "library": [MENACE, POSTDOC] },
                 "p2": spare(),
             }));
 
@@ -287,7 +286,7 @@ mod tests {
         #[test]
         fn r133_a_card_played_twice_in_one_turn_is_copied_once() {
             let mut s = scn(json!({
-                "p1": { "hand": [TIMMY, RECYCLING, FLOOD, STOCKPILE], "library": [MENACE, POSTDOC], "mana": 10 },
+                "p1": { "hand": [TIMMY, RECYCLING, FLOOD, SPELL], "library": [MENACE, POSTDOC], "mana": 10 },
                 "p2": spare(),
             }));
 
@@ -309,7 +308,7 @@ mod tests {
         #[test]
         fn r57_the_copy_is_a_fresh_instance_so_the_original_stays_where_it_is() {
             let mut s = scn(json!({
-                "p1": { "hand": [TIMMY, RECYCLING, STOCKPILE], "library": [MENACE, POSTDOC] },
+                "p1": { "hand": [TIMMY, RECYCLING, SPELL], "library": [MENACE, POSTDOC] },
                 "p2": spare(),
             }));
 
@@ -328,7 +327,7 @@ mod tests {
         #[test]
         fn r62_the_copies_arrive_during_the_turn_that_ends_before_the_next_turn_starts() {
             let mut s = scn(json!({
-                "p1": { "hand": [TIMMY, RECYCLING, STOCKPILE], "library": [MENACE, POSTDOC] },
+                "p1": { "hand": [TIMMY, RECYCLING, SPELL], "library": [MENACE, POSTDOC] },
                 "p2": spare(),
             }));
 
@@ -347,11 +346,11 @@ mod tests {
         #[test]
         fn r62_the_end_of_turn_trap_window_fires_first_then_this_delayed_effect() {
             let mut s = scn(json!({
-                "p1": { "hand": [TIMMY, RECYCLING, STOCKPILE], "backrow": [BREAD], "library": [MENACE, POSTDOC] },
+                "p1": { "hand": [TIMMY, RECYCLING, SPELL], "backrow": [BREAD], "library": [MENACE, POSTDOC] },
                 "p2": spare(),
             }));
 
-            s.play(TIMMY, json!({ "zone": 1 })); // 1 of 4 mana, so the turn ends with 3 unspent for #18 to read
+            s.play(TIMMY, json!({ "zone": 1 })); // 1 mana, as #57: 3 of the 5 stay unspent for #18
             s.play(RECYCLING, json!({}));
             s.end_turn();
 
@@ -365,7 +364,7 @@ mod tests {
         #[test]
         fn r86_an_instance_that_has_ceased_to_exist_is_skipped_and_the_rest_of_the_pool_still_arrives() {
             let mut s = scn(json!({
-                "p1": { "hand": [RUSH_TOKEN, TIMMY, RECYCLING, STOCKPILE], "library": [MENACE, POSTDOC] },
+                "p1": { "hand": [RUSH_TOKEN, TIMMY, RECYCLING, SPELL], "library": [MENACE, POSTDOC] },
                 "p2": with_spare(json!({ "field": [FELINORS] })),
             }));
 
@@ -389,7 +388,7 @@ mod tests {
         fn r57_the_base_face_keeps_the_played_cards_flag_a_radiant_cards_copy_is_radiant() {
             let mut s = scn(json!({
                 "p1": {
-                    "hand": [{ "def": TIMMY, "radiant": true }, RECYCLING, STOCKPILE],
+                    "hand": [{ "def": TIMMY, "radiant": true }, RECYCLING, SPELL],
                     "library": [MENACE, POSTDOC],
                 },
                 "p2": spare(),
@@ -408,7 +407,7 @@ mod tests {
         fn r1300_a_copy_of_a_chinese_card_is_chinese() {
             for chinese in [true, false] {
                 let mut s = scn(json!({
-                    "p1": { "hand": [TIMMY, RECYCLING, STOCKPILE], "library": [MENACE, POSTDOC] },
+                    "p1": { "hand": [TIMMY, RECYCLING, SPELL], "library": [MENACE, POSTDOC] },
                     "p2": spare(),
                 }));
                 let played = s.card(TIMMY).id.clone();
@@ -427,7 +426,7 @@ mod tests {
         #[test]
         fn the_base_face_gives_no_discount_the_copy_costs_the_printed_price() {
             let mut s = scn(json!({
-                "p1": { "hand": [BIG_D, RECYCLING, STOCKPILE], "library": [MENACE, POSTDOC] },
+                "p1": { "hand": [BIG_D, RECYCLING, SPELL], "library": [MENACE, POSTDOC] },
                 "p2": spare(),
             }));
 
@@ -462,7 +461,7 @@ mod tests {
         fn sec8_conventions_it_still_copies_every_other_card_played_this_turn() {
             let mut s = scn(json!({
                 "p1": {
-                    "hand": [TIMMY, { "def": RECYCLING, "radiant": true }, MR_TOKEN, STOCKPILE],
+                    "hand": [TIMMY, { "def": RECYCLING, "radiant": true }, MR_TOKEN, SPELL],
                     "library": [MENACE, POSTDOC],
                 },
                 "p2": spare(),
@@ -482,7 +481,7 @@ mod tests {
         fn r275_the_copy_of_a_non_radiant_card_is_radiant_and_one_cheaper() {
             let mut s = scn(json!({
                 "p1": {
-                    "hand": [TIMMY, { "def": RECYCLING, "radiant": true }, MR_TOKEN, STOCKPILE],
+                    "hand": [TIMMY, { "def": RECYCLING, "radiant": true }, MR_TOKEN, SPELL],
                     "library": [MENACE, POSTDOC],
                 },
                 "p2": spare(),
@@ -506,7 +505,7 @@ mod tests {
         fn r386_an_upgrade_makes_the_copies_cost_2_less_kept_in_exile_and_a_degrade_finds_the_discount_at_its_floor() {
             let mut s = scn(json!({
                 "p1": {
-                    "hand": [BIG_D, { "def": RECYCLING, "radiant": true }, STOCKPILE],
+                    "hand": [BIG_D, { "def": RECYCLING, "radiant": true }, SPELL],
                     "library": [MENACE, POSTDOC],
                 },
                 "p2": spare(),
@@ -527,7 +526,7 @@ mod tests {
         fn r275_the_radiant_copy_plays_as_its_radiant_face() {
             let mut s = scn(json!({
                 "p1": {
-                    "hand": [TIMMY, { "def": RECYCLING, "radiant": true }, STOCKPILE],
+                    "hand": [TIMMY, { "def": RECYCLING, "radiant": true }, SPELL],
                     "library": [MENACE, POSTDOC],
                 },
                 "p2": spare(),
@@ -542,14 +541,14 @@ mod tests {
             s.play(&copy, json!({ "zone": 2 }));
             // Radiant Timmy is 6/6 (§8.1), for 0 mana.
             s.expect_stats(&copy, json!({ "attack": 6, "health": 6, "maxHealth": 6 }));
-            s.expect_mana("p1", 4);
+            s.expect_mana("p1", 5);
         }
 
         #[test]
         fn r65_the_copies_cost_1_less_is_a_cost_mod_so_the_copy_is_offered_at_one_less_than_its_price() {
             let mut s = scn(json!({
                 "p1": {
-                    "hand": [BIG_D, { "def": RECYCLING, "radiant": true }, STOCKPILE],
+                    "hand": [BIG_D, { "def": RECYCLING, "radiant": true }, SPELL],
                     "library": [MENACE, POSTDOC],
                 },
                 "p2": spare(),
@@ -568,7 +567,7 @@ mod tests {
         fn r65_the_discount_is_what_the_player_actually_pays_on_a_later_turn() {
             let mut s = scn(json!({
                 "p1": {
-                    "hand": [BIG_D, { "def": RECYCLING, "radiant": true }, STOCKPILE],
+                    "hand": [BIG_D, { "def": RECYCLING, "radiant": true }, SPELL],
                     "library": [MENACE, POSTDOC],
                 },
                 "p2": spare(),
@@ -578,18 +577,18 @@ mod tests {
             s.play(RECYCLING, json!({}));
             s.end_turn(); // p1's copies arrive; p2's turn starts
             let copy = copy_in_hand(&s, BIG_D);
-            s.end_turn(); // p2 ends; p1's turn starts, mana back to MAX_MANA 4
+            s.end_turn(); // p2 ends; p1's turn starts, mana back to MAX_MANA 5
 
-            s.expect_mana("p1", 4);
+            s.expect_mana("p1", 5);
             s.play(&copy, json!({ "zone": 2 }));
-            s.expect_mana("p1", 3); // 2 printed − 1 = 1 paid (R65, R78: the costMod survived the zone change)
+            s.expect_mana("p1", 4); // 2 printed − 1 = 1 paid (R65, R78: the costMod survived the zone change)
         }
 
         #[test]
         fn r57_the_copy_of_a_radiant_card_is_radiant_too_and_the_flag_is_all_it_carries() {
             let mut s = scn(json!({
                 "p1": {
-                    "hand": [{ "def": BIG_D, "radiant": true }, { "def": RECYCLING, "radiant": true }, STOCKPILE],
+                    "hand": [{ "def": BIG_D, "radiant": true }, { "def": RECYCLING, "radiant": true }, SPELL],
                     "library": [MENACE, POSTDOC],
                 },
                 "p2": spare(),
@@ -629,7 +628,7 @@ mod tests {
         for radiant in [false, true] {
             let mut s = scn(json!({
                 "p1": {
-                    "hand": [crate::JOLT, { "def": RECYCLING, "radiant": radiant }, STOCKPILE],
+                    "hand": [crate::JOLT, { "def": RECYCLING, "radiant": radiant }, SPELL],
                     "library": [MENACE, POSTDOC],
                     "mana": 10,
                 },

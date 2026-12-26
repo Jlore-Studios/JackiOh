@@ -265,7 +265,7 @@ pub(crate) async fn prepare_match(
         Some(table) => table,
         None => crate::api::stats::match_win_rates(app).await,
     };
-    let (boards, sampled, derived_mode, bots, picks) = one_tx!(app.db, |t| {
+    let (boards, sampled, derived_mode, bots, picks) = one_tx!(app.db, Some(&first.profile_id), |t| {
         // R417: each seat's last server-match board, frozen at start.
         let boards = (
             t.last_boards_get(&first.profile_id, LastBoardKind::Server)
@@ -428,7 +428,9 @@ impl Registry {
             pinned,
             dealt_cards,
         } = prepare_match(app, &input, now_ms()).await?;
-        one_tx!(app.db, |t| t.matches_create(&match_row).await?)?;
+        one_tx!(app.db, Some(&match_row.players.0), |t| t
+            .matches_create(&match_row)
+            .await?)?;
         let match_id = match_row.id.clone();
         let players = match_row.players.clone();
         let actor = create_match_actor(

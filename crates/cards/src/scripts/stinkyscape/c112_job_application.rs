@@ -133,7 +133,7 @@ fn merit_of(state: &GameState, resume: &CardInstance) -> i32 {
         .position(|rung| *rung == rarity)
         .map_or(0, |at| at as i32);
     let radiant = if resume.radiant { RADIANT_MERIT } else { 0 };
-    rank + cost_now(state, resume).clamp(0, MAX_MANA) + radiant
+    rank + cost_now(state, resume).clamp(0, standard_mana_cap()) + radiant
 }
 
 fn waits_for(merit: i32, waits: Waits) -> &'static [i32] {
@@ -422,6 +422,7 @@ mod tests {
     const RUSHER: &str = "core-011";
     const POINTMASTER: &str = "core-020";
     const SILAS: &str = "core-052";
+    const GIGACORP: &str = "vainglorious-109";
     const BIG: &str = "core-025";
     const BIG_LANE: i32 = 5;
     const LAG: &str = "classic-025";
@@ -724,12 +725,13 @@ mod tests {
 
     #[test]
     fn r1865001_merit_is_rarity_cost_and_radiance() {
-        let s = setup("ja-merit", false, &[SILAS, MENACE]);
+        let s = setup("ja-merit", false, &[SILAS, MENACE, GIGACORP]);
         let merit = |def_id: &str| merit_of(s.state(), &in_hand(&s, def_id));
         assert_eq!(merit(SLIME), 0);
         assert_eq!(merit(VANILLA), 1);
         assert_eq!(merit(MENACE), 3);
-        assert_eq!(merit(SILAS), 7, "Legendary is 3, and its cost (6) counts as MAX_MANA, 4");
+        assert_eq!(merit(SILAS), 7, "Legendary is 3, and it costs (4)");
+        assert_eq!(merit(GIGACORP), 3 + MAX_MANA, "Legendary is 3, and its cost (8) counts as MAX_MANA");
         let mut radiant = in_hand(&s, VANILLA);
         radiant.radiant = true;
         assert_eq!(merit_of(s.state(), &radiant), 1 + RADIANT_MERIT);
@@ -1156,6 +1158,6 @@ mod tests {
         .expect("the fused card");
         s.state_mut().rng_cursor = rng.cursor();
         s.play(&fused.id, json!({ "zone": 1 }));
-        s.expect_in_zone(&fused, "graveyard");
+        s.expect_in_zone(&fused, "gone"); // a Fused token's end (R11, R9157001)
     }
 }

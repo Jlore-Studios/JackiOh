@@ -8,7 +8,8 @@ use std::cmp::Ordering;
 use indexmap::{IndexMap, IndexSet};
 use jackioh_engine::{
     ActionBody, AuraTable, CardInstance, GameState, KeywordKind, OffFieldZone, Phase, PlayerId,
-    active_units_of, find_instance, has_keyword, legal_actions, play_cost, unit_view, zone_cards,
+    active_units_of, find_instance, has_keyword, identity_of, legal_actions, play_cost, unit_view,
+    zone_cards,
 };
 
 use crate::candidates::{
@@ -113,7 +114,7 @@ fn clear_played(before: &GameState, action: Option<&ActionBody>) -> bool {
         return false;
     };
     find_instance(before, instance_id)
-        .is_some_and(|card| AI_SEARCH.clear_def_ids.contains(&card.def_id.as_str()))
+        .is_some_and(|card| AI_SEARCH.clear_def_ids.contains(&identity_of(&card.def_id)))
 }
 
 /// R5868000: whether `action` played a shipyard from `before`.

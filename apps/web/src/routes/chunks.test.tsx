@@ -305,6 +305,8 @@ describe("R2116000 prefetching a screen on intent", () => {
     expect(production.routeChunks.fxGallery).toBeNull();
     // R8355000: the puzzle board too.
     expect(production.routeChunks.puzzleDev).toBeNull();
+    // #9260: Battlegrounds too, which stays closed in production.
+    expect(production.routeChunks.battlegroundsDev).toBeNull();
     expect(() => production.prefetchRoute("/dev/hotseat")).not.toThrow();
   });
 });

@@ -63,7 +63,7 @@ Every number is a constant of `crates/run/src/config.rs`. Those that set the gam
 - **Before the first round** each player is offered `BG_HERO_OPTIONS` heroes and picks one ([[§18.6]]).
 - **A round** is a shop and then a combat, in this order: its pairs are drawn ([[§18.9]]); gold is dealt; what was put off to this round happens; "start of turn" rules run; the shop is filled; an augment is offered on its rounds ([[§18.7]]); players shop; the shop closes; "end of turn" rules run; unspent gold is lost; the warbands fight; damage lands; the dead are placed; "won", "lost" and "died" rules run; Traps are discarded; the next round starts.
 - **Chance** ([[R9249010]]) comes from the lobby's seed and from a salt the host adds to each step as it happens, so nothing a player has seen says what comes next. The log holds the salts, and folds to the same game.
-- **No clock in the rules.** A phase ends when the host says so: when its time is up, or once everyone still playing is Ready. The time is `BG_HERO_SECONDS` for the heroes and, for a shop, `BG_SHOP_SECONDS` and `BG_SHOP_SECONDS_STEP` more each round up to `BG_SHOP_SECONDS_MAX`, with `BG_AUGMENT_SECONDS` more on an augment round. **The shop's time starts after the combat has been watched**, never during it.
+- **No clock in the rules.** A phase ends when the host says so: when its time is up, or once every person still playing their seat is there and Ready ([[R9256000]]). The time is `BG_HERO_SECONDS` for the heroes and, for a shop, `BG_SHOP_SECONDS` and `BG_SHOP_SECONDS_STEP` more each round up to `BG_SHOP_SECONDS_MAX`, with `BG_AUGMENT_SECONDS` more on an augment round. **The shop's time starts after the combat has been watched**, never during it: a combat's time is its longest fight's playback, `BG_COMBAT_SECONDS_MAX` at most.
 - **An action names what it acts on**: the card, hero or augment, and for Ready the round and phase, so one that arrives late is refused rather than done to something else. A player may take `BG_ACTIONS_MAX` actions a shop.
 - **What a player leaves open is settled for them** as the phase ends ([[R9249000]]): the first hero, the first augment, the first card of each find.
 - **Gold** is `BG_GOLD_START` on round 1 and `BG_GOLD_STEP` more each round, `BG_GOLD_MAX` at most.
@@ -81,7 +81,7 @@ Every number is a constant of `crates/run/src/config.rs`. Those that set the gam
 - **A Unit's entry** is content over a card of the catalog: its tier, tribes, Attack, Health, text and shop rules. In combat it is that card, with its own script and the entry's numbers. A card whose combat text changes for the mode, and a card made for it, is a card of the Battlegrounds set, which nothing of the card game reaches ([[R9249052]]).
 - **Tribes**: Human, Felinor, Plagiarized, Fleet and Monster, the same five in every game. A Unit may have several, all or none. The last two are the mode's own.
 - **Lanes** are the card game's five ([[§3]]). In the shop a Unit moves between them freely.
-- **A Radiant copy** ([[R9249002]]) is made of `BG_FUSE_COPIES` copies of a Unit across hand and board, at once. Its base numbers are `BG_RADIANT_FACTOR` times the entry's, it wears the card's Radiant face, and it keeps everything the copies gained for good. It goes to the hand. Playing it gives a find of `BG_FIND_OPTIONS` Units of the tier above the player's own when it was made, `BG_TIER_MAX` at most. A Radiant copy never fuses.
+- **A Radiant copy** ([[R9249002]]) is made of `BG_FUSE_COPIES` copies of a Unit across hand and board, at once. Its base numbers are `BG_RADIANT_FACTOR` times the entry's, it wears the card's Radiant face, and it keeps everything the copies gained for good. It goes to the hand. Playing it gives a find of `BG_FIND_OPTIONS` Units of the tier above the player's own when it was made, `BG_TIER_MAX` at most. A Radiant copy never fuses. A shop's Unit that would complete a set says so ([[R9260000]]).
 - **Shop rules** are data: when (a Cry, a sale, a purchase, the start and end of the shop, and so on) and what (from one vocabulary of effects). Units, tavern spells, hero powers and augments share both. In a Battlegrounds text "start of turn" is the shop's start and "end of turn" its close ([[R9249004]]).
 - **A Unit summoned in the shop is Created**: it is no copy of the pool's, never fuses and sells for 0. A card added to the hand is an ordinary copy.
 - **A Dormant Unit** holds its lane and joins no combat until its rounds are over.
@@ -103,7 +103,7 @@ A hero has a power and its own Armor. A player starts on `BG_HERO_HEALTH` Health
 
 ### 18.7 Augments
 
-- Offered as the rounds of `BG_AUGMENT_ROUNDS` start: a player picks 1 of `BG_AUGMENT_OPTIONS`. Each option may be swapped once, for nothing.
+- Offered as the rounds of `BG_AUGMENT_ROUNDS` start: a player picks 1 of `BG_AUGMENT_OPTIONS`. Each option may be swapped once, for nothing. The offer comes before anything else in the shop, and only a pick closes it ([[R9260001]]).
 - **The tier is the lobby's** ([[R9249008]]): one sequence of Silver, Gold and Prismatic, a tier for each of those rounds, is drawn as the game starts, by `BG_AUGMENT_TIER_WEIGHTS`. The options are each player's own.
 - An augment a player has been shown is never shown to them again. No offer is all economy or all tribe, and from round `BG_AUGMENT_TRIBE_ROUND` a tribe augment is shown only for a tribe the player fields.
 
@@ -129,13 +129,15 @@ One combat is a function of its two warbands and a seed, played by the card game
 
 ### 18.10 What a player sees
 
-A player sees all of their own seat, but for a Trap an effect armed in secret. Of the others they see the hero, Health, Armor, tavern tier, streak, the tribe they field most, their results and their place, and who they face next. No answer holds another player's board, hand, shop, gold, finds, augment offer or backrow, or how many copies the pool has left ([[R9249009]]).
+A player sees all of their own seat, but for a Trap an effect armed in secret. Of the others they see the hero, Health, Armor, tavern tier, streak, the tribe they field most, their results and their place, and who they face next. No answer holds another player's board, hand, shop, gold, finds, augment offer or backrow, or how many copies the pool has left ([[R9249009]]). A card wears its catalog card's art and prints its entry's words, with its tier in the place of its Cost ([[R9260002]]).
 
 ### 18.11 Bots
 
-A bot takes the actions a person may, by rules of thumb, reading its own seat and of the others only what [[§18.10]] shows: never by the card game's search AI (`crates/ai`), and never more than `BG_BOT_ACTIONS_MAX` a shop. Its strength is an index into `BG_BOT_NOISE`. A person who leaves is played by a bot from the next shop on, and may take the seat back; the host hands the seat over when that shop starts.
+A bot takes the actions a person may, by rules of thumb, reading its own seat and of the others only what [[§18.10]] shows: never by the card game's search AI (`crates/ai`), and never more than `BG_BOT_ACTIONS_MAX` a shop. Its strength is an index into `BG_BOT_NOISE`. A person who leaves is played by a bot from the next shop on, once their socket has been gone for the card game's disconnect grace, and has the seat back the moment they return ([[R9256001]]). A seat that changes hands is not Ready until its new player says so.
 
 ### 18.12 What is built
 
 - The rules, the combat, a first pool of cards, a plain bot and `cargo jackioh battlegrounds sim` (issue #9249).
+- The live lobby on the server (issue #9256): its clocks ([[R9256000]]), its socket ([[R9256004]]), its restarts ([[R9256002]], [[R9256003]]) and a person's one game ([[R9256005]]). Only a developer can start one, with seven bots.
+- The hero pick, the shop, the augment pick and the find in the browser, against bots with no server, at `/dev/battlegrounds` in the dev and e2e builds (issue #9260). The combat's playback is not drawn yet.
 - The switch `BATTLEGROUNDS` ([[R9249050]]), off in production. The rest of the mode is issue #9248's parts.

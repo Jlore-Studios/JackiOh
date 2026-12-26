@@ -70,6 +70,7 @@ SPEC §9.1, restated as channels rather than domains:
 | Browser → server HTTP, no token | none | a sign-in by username: the server passes the password to Supabase Auth with the account's address, which never comes back (R1443) |
 | Browser → server WebSocket | the user's JWT, offered as the `jackioh.bearer.` subprotocol (R1379000) | intent: one `Action` at a time; receives `viewFor` and nothing else |
 | Browser → server WebSocket `/ws/duos` | the user's JWT, as `/ws/match` | intent: one `DuosActionBody` at a time, and team pings; receives its seat's Duos view with its legal actions, and its teammate's pings (SPEC §13.6, §13.10) |
+| Browser → server WebSocket `/ws/battlegrounds` | the user's JWT, as `/ws/match` | intent: one `BgAction` at a time; receives its own seat's view, its own fight and the phase's deadline (SPEC §18.10, R9256004) |
 | Browser → server WebSocket `/ws/watch` | the user's JWT, as `/ws/match` | a `hello` naming a friend's match or co-op game; receives the friend's seat's `viewFor` (a co-op seat's Duos view, R2881000), `SPECTATE_DELAY_MS` late, and nothing it sends after `hello` is read (SPEC §9.5) |
 | Browser → server WebSocket `/ws/social` | the user's JWT, as `/ws/match`, checked again every `SOCIAL_SESSION_CHECK_SECONDS` | `hello` only; receives its own account's `social` read (what `GET /api/social` answers it) and `chat {friendId}` and `friends` nudges, never a message's body or another account's state (SPEC §9.4, §9.5, R3214000) |
 
@@ -157,6 +158,7 @@ the policy in the third column. `service_role` bypasses RLS and is the only writ
 | `duos_matches` | **none** | no policy | none — holds the seed and, in `options`, all four decks, the AI team's included: §3.1's reason for `matches` (SPEC §13.9) |
 | `duos_match_actions` | **none** | no policy | none — the co-op log, which with the seed is every hidden card (§3.1) |
 | `duos_match_checkpoints` | **none** | no policy | none — a live co-op match's whole state, every hand and library (#4169) |
+| `battlegrounds_games`, `battlegrounds_seats` | **none** | no policy | none — a live lobby's whole state, every hand and the seed, sealed and gone with the game's end; whose each seat is and which were bots', which no player is told (R9256002, R9256004) |
 | `daily_games` | rows you play in | `app.current_profile_id() in (p1_profile_id, p2_profile_id)` | none — a daily game's clock and its public board (turn, both heroes' life, result); its seed, decks and log stay in `matches` and `match_actions` (SPEC §9.13, #3727) |
 | `daily_invites` | rows you sent or received, every column but `choice` | `app.current_profile_id() in (from_profile, to_profile)` | none — `choice` is the sender's frozen deck, hidden from the friend it challenges (§3.1), so the column grant leaves it out |
 | `daily_notify` | **none** | no policy | none — the email setting, its unsubscribe token and when each channel was last sent |
@@ -515,6 +517,9 @@ for §3.1's reason. Its actor keeps a checkpoint as a match's does (`duos_match_
 game is played, so a crashed actor's rebuild folds at most that many rows; one that fails a 1v1
 checkpoint's checks is ignored for the whole log, and the end drops it. A co-op replay (`GET /api/duos/matches/:matchId/replay`) sends a human seat its own
 Duos views, step by step, and nothing else.
+
+A Battlegrounds lobby keeps no log: its row holds the lobby as its last phase left it, which a restart resumes from
+(R9256002), and holds only the places once it is over.
 
 ---
 

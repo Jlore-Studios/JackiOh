@@ -1,4 +1,4 @@
-//! SPEC §8.11 Training Grounds #54 Legacy: The Rock (R1420, R2194000, R2195003, R2511000, R2511001).
+//! SPEC §8.11 Training Grounds #54 Legacy: The Rock (R1420, R2194000, R2195003, R2511000, R2511001, R4353000, R5113000).
 //! A copy of Core #66's code (SPEC §8.3, §8 Conventions, §3.2), not a re-export. Both keyword lists are on the
 //! catalog faces (§10.4 layer 1), so this file grants none; it carries only the Tribute cost (§6.3), validated
 //! in `play_choices.rs` from the `play` action's `tributes` (R81, R90): no hook. Engine-side: Indestructible
@@ -81,7 +81,7 @@ mod tests {
         fn build_row_66_refuses_the_play_with_no_unit_on_the_board_to_tribute_s6_3() {
             let mut s = board(json!({ "p1": { "hand": [ROCK] } }));
             s.expect_refused_with(|s| s.play(ROCK, json!({})), TRIBUTE_TEXT);
-            s.expect_in_zone(ROCK, "hand").expect_mana(PlayerId::P1, 4);
+            s.expect_in_zone(ROCK, "hand").expect_mana(PlayerId::P1, 5);
         }
 
         #[test]
@@ -98,7 +98,7 @@ mod tests {
             s.expect_in_zone(ROCK, "field")
                 .expect_stats(ROCK, json!({ "attack": 10, "health": 10, "maxHealth": 10 }))
                 .expect_in_zone(TIMMY, "graveyard")
-                .expect_mana(PlayerId::P1, 0)
+                .expect_mana(PlayerId::P1, 1)
                 .expect_events(json!(["destroyed", "cardPlayed"]));
         }
 
@@ -107,7 +107,7 @@ mod tests {
             let mut s = board(json!({ "p1": { "hand": [ROCK], "field": [SHEEP] } }));
             let sheep = s.card(SHEEP).clone();
             s.play(ROCK, json!({ "tributes": [SHEEP] }));
-            s.expect_in_zone(ROCK, "field").expect_mana(PlayerId::P1, 0);
+            s.expect_in_zone(ROCK, "field").expect_mana(PlayerId::P1, 1);
             // R11: a unit token that leaves the field ceases to exist rather than entering a graveyard.
             s.expect_in_zone(&sheep, "gone");
             assert!(!s.pile(PlayerId::P1, "graveyard").iter().any(|card| card.def_id == SHEEP));
@@ -165,13 +165,10 @@ mod tests {
         }
 
         #[test]
-        fn r23_the_radiant_face_computes_as_indestructible_plus_immutable_s8_conventions_plus() {
+        fn r23_r4353000_the_radiant_face_computes_as_indestructible_and_is_immutable() {
             let s = board(json!({ "p1": { "field": [{ "def": ROCK, "radiant": true }] } }));
-            let kinds = keywords_of(&s, PlayerId::P1, 1);
-            assert!(
-                ["Indestructible", "Immutable"].iter().all(|wanted| kinds.iter().any(|kind| kind == wanted)),
-                "keywords {kinds:?}"
-            );
+            assert_eq!(keywords_of(&s, PlayerId::P1, 1), ["Indestructible"]);
+            assert!(jackioh_engine::layers::is_immutable(s.state(), s.card(ROCK)));
             // R23's blocking lives in `effects/transform.rs` and `traps.rs`; its cross-card cases in #41, #61, #83, #85.
         }
 

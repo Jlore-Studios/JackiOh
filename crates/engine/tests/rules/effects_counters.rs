@@ -1,7 +1,7 @@
 //! Plague Counters on an instance and Locks on a zone (BUILD M3-T1): §6.3's Plague Counter row with R78's
 //! reset; §3.2's Lock, which the occupant survives and which outlives it.
 
-use jackioh_engine::effects::{lock, plague};
+use jackioh_engine::effects::{lock, plague, unlock};
 use jackioh_engine::testkit::*;
 use jackioh_engine::{
     PlayerId::{P1, P2},
@@ -9,6 +9,7 @@ use jackioh_engine::{
 };
 
 use super::fixtures::combat::plain;
+use super::fixtures::giga::{GIGA_FIELD, GIGA_UNIT, register_giga_fixtures};
 use super::fixtures::harness::{Bench, events_of_type, new_game, put_at, slot};
 use super::fixtures::scripts::mana_well;
 use crate::rules::fixtures::harness::{json_of, live};
@@ -430,6 +431,144 @@ mod lock_s3_2_m3_t1 {
                 "units": [false, false, false, false, false],
                 "backrow": [false, false, false, false, false],
             })
+        );
+    }
+}
+
+mod r9386000_a_lock_on_a_card {
+    use super::*;
+
+    /// `new_game` registers the shared catalog, so the GIGA cards go in after it.
+    fn giga_game(seed: &str) -> GameState {
+        let state = new_game(seed, None);
+        register_giga_fixtures();
+        state
+    }
+
+    /// `def_id` on the field at `at`, three zones wide if `wide`.
+    fn stand(state: &mut GameState, def_id: &str, at: ZoneSlot, wide: bool) -> CardInstance {
+        let id = put_at(state, def_id, at).id;
+        let card = find_instance_mut(state, &id).expect("the card stands there");
+        if wide {
+            card.wide = Some(true);
+        }
+        card.clone()
+    }
+
+    /// Every Locked zone, p1's then p2's, units then backrow.
+    fn locked_zones(state: &GameState) -> Vec<ZoneSlot> {
+        [P1, P2]
+            .into_iter()
+            .flat_map(|player| [Units, Backrow].map(|row| slots_of(player, row)))
+            .flatten()
+            .filter(|zone| is_locked(state, *zone))
+            .collect()
+    }
+
+    /// The zones of the `kind` events, in order.
+    fn zones_told(events: &[GameEvent], kind: GameEventType) -> Vec<ZoneSlot> {
+        events
+            .iter()
+            .filter(|event| event.event_type() == kind)
+            .map(|event| match event {
+                GameEvent::Locked { player, row, lane } | GameEvent::Unlocked { player, row, lane } => {
+                    slot(*player, *row, *lane)
+                }
+                other => panic!("no zone event: {other:?}"),
+            })
+            .collect()
+    }
+
+    fn lanes(player: PlayerId, row: Row, lanes: &[i32]) -> Vec<ZoneSlot> {
+        lanes.iter().map(|lane| slot(player, row, *lane)).collect()
+    }
+
+    /// `effect` run by `card` as `self`, or by no card with `card` chosen.
+    fn aimed(state: &mut GameState, effect: Effect, card: &CardInstance, of: &str) -> Vec<GameEvent> {
+        let mut sink = Bench::new(state);
+        let options = RunOptions {
+            self_: (of == "self").then(|| card.clone()),
+            targets: (of == "chosen").then(|| on_instance(card)),
+            controller: Some(P1),
+        };
+        run(&mut sink.sink(state), effect, options);
+        sink.events
+    }
+
+    #[test]
+    fn r9386000_a_lock_on_a_card_takes_every_zone_it_fills_in_its_row() {
+        let rows: [(&str, ZoneSlot, bool, &[i32]); 4] = [
+            (GIGA_UNIT, slot(P2, Units, 2), false, &[2, 3]),
+            (&plain.id, slot(P2, Units, 2), true, &[2, 3, 4]),
+            (&plain.id, slot(P2, Units, 2), false, &[2]),
+            (GIGA_FIELD, slot(P2, Backrow, 4), false, &[4, 5]),
+        ];
+        for of in ["chosen", "self"] {
+            for (def_id, at, wide, filled) in rows {
+                let mut state = giga_game("lock-filled");
+                let card = stand(&mut state, def_id, at, wide);
+                let effect = lock(json_as(json!({ "zone": { "of": of } })));
+                let events = aimed(&mut state, effect, &card, of);
+                let zones = lanes(P2, at.row, filled);
+                assert_eq!(locked_zones(&state), zones, "{def_id} by {of}");
+                assert_eq!(
+                    zones_told(&events, GameEventType::Locked),
+                    zones,
+                    "{def_id} by {of}"
+                );
+                assert_eq!(events.len(), zones.len());
+            }
+        }
+    }
+
+    #[test]
+    fn r9386000_a_zone_locked_already_gives_no_event() {
+        for (before, told) in [(2, 3), (3, 2)] {
+            let mut state = giga_game("lock-half");
+            let card = stand(&mut state, GIGA_UNIT, slot(P2, Units, 2), false);
+            lock_zone(&mut state, slot(P2, Units, before));
+            let effect = lock(json_as(json!({ "zone": { "of": "chosen" } })));
+            let events = aimed(&mut state, effect, &card, "chosen");
+            assert_eq!(locked_zones(&state), lanes(P2, Units, &[2, 3]));
+            assert_eq!(
+                zones_told(&events, GameEventType::Locked),
+                lanes(P2, Units, &[told])
+            );
+        }
+    }
+
+    #[test]
+    fn r9386000_a_named_lane_under_a_giga_is_one_zone() {
+        for lane in [2, 3] {
+            let mut state = giga_game("lock-named");
+            let card = stand(&mut state, GIGA_UNIT, slot(P2, Units, 2), false);
+            let effect = lock(json_as(json!({
+                "zone": { "of": "lane", "row": "units", "lane": lane, "player": "enemy" },
+            })));
+            let events = aimed(&mut state, effect, &card, "chosen");
+            assert_eq!(locked_zones(&state), lanes(P2, Units, &[lane]));
+            assert_eq!(
+                zones_told(&events, GameEventType::Locked),
+                lanes(P2, Units, &[lane])
+            );
+        }
+    }
+
+    #[test]
+    fn r9386000_an_unlock_on_a_card_opens_every_zone_it_fills() {
+        let mut state = giga_game("unlock-filled");
+        let card = stand(&mut state, GIGA_UNIT, slot(P2, Units, 2), false);
+        for zone in slots_of(P2, Units).into_iter().chain(slots_of(P2, Backrow)) {
+            lock_zone(&mut state, zone);
+        }
+        let effect = unlock(json_as(json!({ "zone": { "of": "chosen" } })));
+        let events = aimed(&mut state, effect, &card, "chosen");
+        let mut left = lanes(P2, Units, &[1, 4, 5]);
+        left.extend(slots_of(P2, Backrow));
+        assert_eq!(locked_zones(&state), left);
+        assert_eq!(
+            zones_told(&events, GameEventType::Unlocked),
+            lanes(P2, Units, &[2, 3])
         );
     }
 }

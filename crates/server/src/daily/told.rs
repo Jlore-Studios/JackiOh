@@ -106,7 +106,7 @@ async fn deliver(app: &App, told: Told) {
 
 /// R4233000, R5638000: the reader's unread rows about the game are read.
 async fn mark(app: &App, me: &str, match_id: &str) -> Result<u64, ApiError> {
-    let mut tx = app.db.begin(Some(me)).await?;
+    let mut tx = app.db.begin(None).await?;
     let marked = tx.notifications_mark_game(me, match_id, now_ms()).await?;
     tx.commit().await?;
     Ok(marked)

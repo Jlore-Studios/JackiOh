@@ -67,12 +67,12 @@ mod tests {
 
     #[test]
     fn r1563000_r2657002_a_float_of_2_makes_it_cost_two_less_in_hand_never_in_the_deck() {
-        fam::drone_float_two_less(CORE, 7);
+        fam::drone_float_two_less(CORE, 8);
     }
 
     #[test]
     fn r1563000_the_opponents_float_lowers_nothing() {
-        fam::drone_float_opponent(CORE, 7);
+        fam::drone_float_opponent(CORE, 8);
     }
 
     #[test]

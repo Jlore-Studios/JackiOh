@@ -48,6 +48,7 @@ import {
 import { navigate, SITE_ORIGIN, paths } from "../net/navigate.ts";
 import { NEW_RIBBON_SET } from "../patches/ribbon.ts";
 import { collectionOwning } from "../collection/fixtures.ts";
+import { pressBack } from "../test/history.ts";
 import { screenful, wholeGrid } from "../test/poolLayout.ts";
 import { at, meBody, signIn, stubServer } from "../test/stubServer.ts";
 import { expectOnePageTitle } from "../test/pageTitle.ts";
@@ -382,6 +383,86 @@ describe("R630 the almanac's browse pane", SLOW_GRID, () => {
     expect(window.location.pathname).toBe(paths.almanacCard(first.id));
     expect(screen.getByTestId(INSPECT_DETAIL)).toHaveAttribute("data-card", first.id);
     expect(document.title).toBe(`${first.name} · JackiOh card`);
+  });
+
+  /** A card of the shelf whose text names one with a page, and that one. */
+  function referring(): { def: CardDef; other: CardDef } {
+    for (const def of CARDS) {
+      const other = referencesOf(currentCatalog().cards, def).find(hasCardPage);
+      if (other !== undefined) return { def, other };
+    }
+    throw new Error("no card of the shelf names another with a page");
+  }
+
+  const detailBody = (): HTMLElement => {
+    const body = screen.getByTestId(INSPECT_DETAIL).querySelector<HTMLElement>(".inspect-detail-body");
+    if (body === null) throw new Error("the detail has no body");
+    return body;
+  };
+
+  const refLink = (name: string): HTMLElement => within(screen.getByTestId(INSPECT_DETAIL)).getByRole("link", { name });
+
+  /** From `/` onto the Almanac, with a page behind it, then into a card from the grid. */
+  function openFromGrid(): { def: CardDef; other: CardDef } {
+    const cards = referring();
+    act(() => {
+      navigate(paths.almanac);
+    });
+    render(<AlmanacRoute />);
+    fireEvent.click(findCell(cards.def.id));
+    expect(window.location.pathname).toBe(paths.almanacCard(cards.def.id));
+    return cards;
+  }
+
+  it("R9231000 a reference link opens its card at the top and, once closed, Back leaves the Almanac", async () => {
+    const { other } = openFromGrid();
+    const body = detailBody();
+    body.scrollTop = 500;
+    expect(body.scrollTop).toBe(500);
+
+    fireEvent.click(refLink(other.name));
+    expect(screen.getByTestId(INSPECT_DETAIL)).toHaveAttribute("data-card", other.id);
+    expect(detailBody(), "the same element, not a new detail").toBe(body);
+    expect(body.scrollTop).toBe(0);
+
+    fireEvent.click(within(screen.getByTestId(INSPECT_DETAIL)).getByTestId(INSPECT_CLOSE));
+    expect(window.location.pathname).toBe(paths.almanac);
+    await act(pressBack);
+    expect(window.location.pathname).toBe(paths.landing);
+    expect(screen.queryByTestId(INSPECT_DETAIL)).toBeNull();
+  });
+
+  it("R9231000 with a reference's card open, Back closes it and stays on the Almanac", async () => {
+    const { other } = openFromGrid();
+    fireEvent.click(refLink(other.name));
+    expect(window.location.pathname).toBe(paths.almanacCard(other.id));
+    await act(pressBack);
+    expect(window.location.pathname).toBe(paths.almanac);
+    expect(screen.queryByTestId(INSPECT_DETAIL)).toBeNull();
+  });
+
+  it("R9231000 a reference link adds no history entry where the browser has CloseWatcher, and a ctrl or meta click is the browser's", () => {
+    // Without `CloseWatcher` the open detail's own Back entry would hide a push.
+    vi.stubGlobal(
+      "CloseWatcher",
+      class {
+        onclose: (() => void) | null = null;
+        destroy(): void {}
+      },
+    );
+    const { def, other } = openFromGrid();
+    const entries = window.history.length;
+
+    for (const held of [{ ctrlKey: true }, { metaKey: true }]) {
+      expect(fireEvent.click(refLink(other.name), held), "not default-prevented").toBe(true);
+      expect(window.location.pathname).toBe(paths.almanacCard(def.id));
+      expect(screen.getByTestId(INSPECT_DETAIL)).toHaveAttribute("data-card", def.id);
+    }
+
+    expect(fireEvent.click(refLink(other.name)), "default-prevented").toBe(false);
+    expect(window.location.pathname).toBe(paths.almanacCard(other.id));
+    expect(screen.getByTestId(INSPECT_DETAIL)).toHaveAttribute("data-card", other.id);
+    expect(window.history.length).toBe(entries);
   });
 
   it("opens no detail for a ?card= link that names no card", () => {

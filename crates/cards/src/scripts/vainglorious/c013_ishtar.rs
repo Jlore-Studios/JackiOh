@@ -1,8 +1,10 @@
 //! SPEC §8.16 VG #13 Ishtar (R5865705, R53, R2396000, R64, R5865907).
 //! Cry: `BLADES` Living Blades (#13.1) into R64's zones, a Flexible Blade taking the backrow when the unit row
 //! is full. After it attacks, even gone (R2396000), each friendly Living Blade attacks its target in lane
-//! order (R53), stopping once the target has left (R5865705).
+//! order (R53), stopping once the target has left (R5865705). Fused into a Living Blade, it leads the others,
+//! never itself, and only by its declared attack (R9157005).
 
+use jackioh_engine::catalog::is_card;
 use jackioh_engine::combat::{after_attack_of, hero_seat_of};
 use jackioh_engine::effects::{
     ForcedAttackerFilter, ForcedAttacksArgs, ForcedSide, ForcedTarget, forced_attacks, summon,
@@ -20,6 +22,10 @@ fn blades_follow() -> Hook {
         let Some(facts) = after_attack_of(ctx) else {
             return Vec::new();
         };
+        // R9157005: a Blade running this text follows, and leads no one as it does.
+        if facts.forced && ctx.self_.as_ref().is_some_and(|me| is_card(&me.def_id, BLADE)) {
+            return Vec::new();
+        }
         let target = match hero_seat_of(&facts.target_id) {
             Some(seat) if seat == ctx.controller => ForcedTarget::Spec {
                 spec: TargetSpec::SelfHero,
@@ -35,6 +41,7 @@ fn blades_follow() -> Hook {
             attackers: ForcedAttackerFilter {
                 side: Some(ForcedSide::SelfSide),
                 def_id: Some(BLADE.to_string()),
+                others: Some(true),
                 ..ForcedAttackerFilter::default()
             },
             target,
@@ -64,6 +71,9 @@ pub fn script() -> CardScripts {
 
 #[cfg(test)]
 mod tests {
+    use jackioh_engine::catalog::is_card;
+    use jackioh_engine::effects::fuse_cards;
+
     use super::{BLADE, ID};
     use crate::testing::*;
 
@@ -190,5 +200,33 @@ mod tests {
             s.state().players[P1].backrow.iter().flatten().filter(|card| card.def_id == BLADE).count() as i32;
         assert_eq!(in_units, 1, "one open unit zone");
         assert_eq!(in_backrow, super::BLADES - 1, "the rest stand in the backrow");
+    }
+
+    /// Fuzz seed 17915: a Living Blade Ishtar is fused into is still one (R9157000). It leads the others and
+    /// follows neither itself nor one like it.
+    #[test]
+    fn r9157005_a_blade_running_her_text_leads_the_others_once() {
+        for radiant in [false, true] {
+            let mut s = scenario(json!({
+                "p1": { "hand": [FILLER], "field": [BLADE, BLADE, BLADE] },
+                "p2": { "hand": [FILLER], "field": [WALL] },
+            }));
+            let field: Vec<CardInstance> = blades(&s);
+            for blade in &field[..2] {
+                let fused = fuse_cards(json_as(json!({
+                    "instanceIds": [blade.id],
+                    "defIds": [ID],
+                    "radiantIngredients": radiant,
+                    "targetInstanceId": blade.id,
+                })));
+                crate::run_as(&mut s, fused, P1);
+                assert!(is_card(&s.card(&blade.id).def_id, BLADE), "still a Living Blade");
+            }
+            let wall = s.unit_at(P2, 1);
+            s.attack(&field[0], &wall);
+            let attacks = collect_events!(s.events(), GameEvent::AttackDeclared { attacker_id, .. } => attacker_id.clone());
+            let each: Vec<String> = field.iter().map(|blade| blade.id.clone()).collect();
+            assert_eq!(attacks, each, "radiant {radiant}: each attacks once");
+        }
     }
 }

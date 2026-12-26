@@ -97,8 +97,8 @@ The same pool holds back two more plays (`hold_back` runs the holds in this orde
 other play for the next). Classic+ #18 Gullible Treatler (`AI_HELD_WHILE_DOOMED`, R5691020) is played only
 while its field glow, read as if it stood on the seat's field now (`condition_active`), is off: its own
 script's reading of "control a Field Spell or Trap", either player's on its Radiant face. Its Trade stays.
-Felinors vs Humans #37 Old Grum (`AI_HELD_UNSUPPORTED`, R5691021) is not Tradable (R7867003), so the AI keeps
-it until it may play it: only while a card of the seat's hand or field frees it, by vanillaing a Unit or
+Felinors vs Humans #37 Old Grum (`AI_HELD_UNSUPPORTED`, R5691021) may be traded while it is held (R7403000)
+and is played only while a card of the seat's hand or field frees it, by vanillaing a Unit or
 making one attack by its running face's text (`FREEING_PHRASES`, `frees_held`, R5888008), a card of the
 seat's hand gives a Unit Taunt or more stats by its running face's text (`SUPPORT_PHRASES`,
 `supports_in_hand`) or no other card can be played, at any point of the turn.
@@ -238,6 +238,17 @@ A Cleave splash in the walk lands on every unit it strikes. A unit without Taunt
 passed, is met as its earlier hits and splashes left it: gone once destroyed, or back as its Reborn body. Each
 splash spends the pools in the engine's order, and a Trample attacker's sends what it deals beyond the unit's
 health to the hero (§4.4 step 9) (`splash_trample_read`, R4805000, #4805; off in `GREEDY_EVAL`).
+A hit in the walk that would kill the hero by itself goes to a guard on its side (§4.4 step 4a, R1204):
+a face-up Unit atop its pile whose first `LethalHit` replacement redirects to itself (`guards_lethal_hits`:
+Unan, the Drone Battleship's Shield Layer, and any Unit that copies or fuses that text), through that guard's
+own Armor, wearing none of the hero's and spending the pools at the guard. A guard the hit would destroy
+passes it to the next one, and a Trample excess past the guard comes back to the hero. Smaller hits land, and so
+does every hit once the guards are gone. A guard makes the order matter, so where one catches a hit the
+attacks left after the Taunts are read in five orders and the largest counts: smallest first, largest first,
+and each guard attacked first by the smallest attackers, by the smallest that breaks it alone, or by all but
+the smallest killing blow (`FreeOrder`). A backrow card is never read, so a face-down Final Gambit changes
+nothing. An Indestructible Taunt (Mechanic Break mk3's walls, R5865966) is walked last, takes no damage and
+gives no Trample excess (`lethal_guard_read`, R9318000, #9318; off in `GREEDY_EVAL`).
 Each hit on the defending hero in the walk meets the Armor its earlier hits have worn off it (R5183000); a
 Pierce hit, an aura's Armor and a hero immune to damage wear nothing (`armor_wear_read`, R5228000, #5228; off
 in `GREEDY_EVAL`). The reply's and the move order's price of a hit on that hero (`face_value`) adds `hero_armor`
@@ -480,7 +491,8 @@ An own hand card under a `costOverride` (R65) reads `hand_cost_delta` a crystal 
 from its printed one, each within `hand_cost_cap` (`price_shift`, R7320001), as a `costMod` does; with none, the
 `costMod` alone (`cost_shift`).
 An own hand card in `material` counts one crystal of its cost less, never below 0, for each its own cost (or its
-printed one, if lower) stands past the most crystals the seat can count on (`crystals_past_reach`, R9124000), 0 when
+printed one, if lower) stands past the most crystals the seat can count on (`crystals_past_reach`, R9124000), taken
+off a cost at that most, not off `hand_cost_cap` past it (R9280009), 0 when
 its price now is within them; a price Aura that leaves it past them moves nothing here or in `price_auras`: the
 largest of this turn's `mana.max`, its cap (`MAX_MANA` with its raise, `perm_mod` and the crystals stolen past it) and
 `next_turn_crystals`, never the handicap. While any is owed a discount on the card earns nothing. A "Float reduces
@@ -536,12 +548,8 @@ move order a play its card would be rewarded for comes first and one it would be
 by cost (`Auspice`), so a level's `branching` cut keeps the play that chains the elements, and the seat's last
 element is part of `search_signature`, so two orders of the same plays that end on different elements stay
 two positions; with no Feng Shui acting neither changes. `GREEDY_EVAL` keeps 0.
-While a Feng Shui of the seat's own acts, its Activate (a free Auspicious Rock) is tier 2's first source,
-before the rewarded plays (`Auspice::Judge`, R4154403), so a busy turn's `branching` cut never drops it.
-While a Feng Shui of the seat's own acts, `feng_shui_outlook` also counts the Auspicious Rock its next turn's
-Activate adds (`coming_rock`, `AI_FENG_SHUI_ROCK`, Radiant on a Radiant Feng Shui) among the cards the next
-play may be, so a hand the element punishes costs nothing while that Rock is not punished, and a play no
-Feng Shui judges whose element generates another hand card's is a bridge (`Auspice::Bridge`), tried after
+Its Cry adds the one Auspicious Rock it gives, so the outlook counts no Rock to come (R9280007). While a Feng
+Shui of the seat's own acts, a play no Feng Shui judges whose element generates another hand card's is a bridge (`Auspice::Bridge`), tried after
 the rewarded plays and before the other plain ones (R4783041).
 A Tradable card in the seat's own hand whose own cost is above the crystals its next refresh brings (this
 turn's `mana.max`, one more while its crystal count under the cap, `mana.max` less `perm_mod` and the crystals

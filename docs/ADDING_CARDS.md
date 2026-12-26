@@ -253,7 +253,8 @@ runs over the card tests, refuses one.
 ## 3. The patch, and its order
 
 A change to a card is a patch (R388, R646). No one names its version: `patches ship` names it when it
-ships (R1366000, R3944000): a major when a set ships, and otherwise a micro (the next letters), however
+ships (R1366000, R3944000): a major when a set ships or the owner names the release one
+(`--major <issue>`, R9280001), and otherwise a micro (the next letters), however
 many cards it reprints or plays, for wording alone and for a change to how cards look
 (`apps/web/src/cards/`, claimed with `--visual`, R2529000); never reopen a shipped one. Once a day
 `patches cut` rolls the micros since the newest major or patch into the day's patch, `v0.X.Y`, the

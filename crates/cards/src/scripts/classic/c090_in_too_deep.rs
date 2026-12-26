@@ -1,4 +1,4 @@
-//! C #90 In Too Deep (SPEC §8.6 row 90; §2.1, §6.3, §8, §10.1, §10.6, R79, R404, R543, R3042000, R767000, R5762000, R4331000, R11, R102, R113, R454, R766, R2618000, R7372001).
+//! C #90 In Too Deep (SPEC §8.6 row 90; §2.1, §6.3, §8, §10.1, §10.6, R79, R404, R543, R3042000, R767000, R5762000, R4331000, R11, R102, R113, R454, R766, R2618000, R7372001; its Cry Overloads, R4353021, R9280003).
 //! Base offers a reward prompt; a non-active player's is drawn at random in its action (R79, R5710000); reward
 //! G's discard prompt waits for the
 //! opponent's next turn start while they are not active, its quest behind it (R1279000, R174); Radiant
@@ -329,6 +329,14 @@ fn quest_completed(radiant: bool, defer_g: bool, numbers: QuestNumbers) -> Trigg
     )
 }
 
+/// R9280003: Overload, its Cry's.
+fn overloading(script: Script) -> Script {
+    Script {
+        cry: Some(hook(|ctx| vec![next_turn_mana(json_as(json!({ "amount": -param(&*ctx, "mana") })))])),
+        ..script
+    }
+}
+
 /// `spends`: R4331000's end, a line ending on a reward that is no Aura (J or K) sends the card to the
 /// graveyard; the kept v0.6.9c and before pass `false`.
 fn in_too_deep(radiant: bool, defer_g: bool, numbers: QuestNumbers, spends: bool) -> Script {
@@ -408,6 +416,13 @@ fn in_too_deep(radiant: bool, defer_g: bool, numbers: QuestNumbers, spends: bool
 
 pub fn script() -> CardScripts {
     CardScripts {
+        base: overloading(in_too_deep(false, true, QUESTS, true)),
+        radiant: overloading(in_too_deep(true, true, QUESTS, true)),
+    }
+}
+
+pub fn script_before_9280() -> CardScripts {
+    CardScripts {
         base: in_too_deep(false, true, QUESTS, true),
         radiant: in_too_deep(true, true, QUESTS, true),
     }
@@ -448,7 +463,7 @@ pub fn script_v0_3_16() -> CardScripts {
 // R404, R540, R543: the tree, each quest and reward, both faces; `line` sets up deep quest states.
 #[cfg(test)]
 mod tests {
-    use super::{QUESTS, REWARD_DAMAGE, script};
+    use super::{QUESTS, REWARD_DAMAGE, script, script_before_9280};
     use crate::testing::*;
 
     use std::collections::BTreeMap;
@@ -466,7 +481,7 @@ mod tests {
     const VIRUS: &str = "core-090-1";
 
     /// So §2.5 never ends a turn on its own.
-    const SPARE_HAND: [&str; 3] = [CURSE, STOCKPILE, TIMMY];
+    const SPARE_HAND: [&str; 3] = [CURSE, SPELL, TIMMY];
     const SPARE_LIBRARY: [&str; 4] = [VANILLA, VANILLA, VANILLA, VANILLA];
     const MIND_CONTROL: &str = "core-049";
     const GIFTED: &str = "core-064";
@@ -764,7 +779,7 @@ mod tests {
             fn r46_indestructible_a_destroy_leaves_it_in_its_zone_with_its_quest_line() {
                 let mut s = scenario(json!({
                     "p1": spare(json!({ "backrow": [ITD] })),
-                    "p2": { "hand": [MAGIC_JAMMED, STOCKPILE] },
+                    "p2": { "hand": [MAGIC_JAMMED, SPELL] },
                     "active": "p2",
                 }));
                 on_quest(&mut s, "2", 1, json!({}));
@@ -787,6 +802,24 @@ mod tests {
                 s.play(ITD, json!({}));
                 assert_eq!(open_ids(&s, P1), Some(strings(&["1"])));
                 assert_eq!(open_ids(&s, P2), Some(strings(&["1"])));
+            }
+
+            #[test]
+            fn r9280003_r4353021_its_cry_overloads_2_on_both_faces() {
+                let overload = |radiant: bool| {
+                    let mut hand = vec![json!({ "def": ITD, "radiant": radiant })];
+                    hand.extend(SPARE_HAND.map(|def| json!(def)));
+                    let mut s = scenario(json!({
+                        "p1": { "hand": hand, "library": SPARE_LIBRARY },
+                        "p2": spare(json!({})),
+                    }));
+                    s.play(ITD, json!({}));
+                    s.state().players.p1.mana.next_turn_mod
+                };
+                assert_eq!([overload(false), overload(true)], [-2, -2]);
+                crate::under_kept(ITD, script_before_9280(), || {
+                    assert_eq!([overload(false), overload(true)], [0, 0], "R767000: none before #9280");
+                });
             }
 
             #[test]
@@ -838,6 +871,7 @@ mod tests {
                     "p1": {
                         "hand": [STOCKPILE, ITD, STOCKPILE, CURSE, TIMMY],
                         "library": [VANILLA, VANILLA, VANILLA, VANILLA, VANILLA, VANILLA],
+                        "mana": 10,
                     },
                     "p2": spare(json!({})),
                 }));
@@ -930,13 +964,13 @@ mod tests {
             #[test]
             fn r404_reward_a_heal_your_hero_6_then_quest_2_opens() {
                 let mut s = scenario(json!({
-                    "p1": spare(json!({ "backrow": [ITD], "health": 20 })),
+                    "p1": spare(json!({ "backrow": [ITD], "hand": [STOCKPILE, TIMMY], "health": 15 })),
                     "p2": spare(json!({})),
                 }));
                 on_quest(&mut s, "1", QUESTS.draws - 2, json!({}));
                 s.play(STOCKPILE, json!({}));
                 s.answer(json!("A"));
-                s.expect_health(P1, 28);
+                s.expect_health(P1, 26);
                 expect_line_matches(&s, json!({ "active": ["2"], "done": ["1"] }));
                 let open: Vec<Value> = must(shown(&s, P2).quest, "the quest view")
                     .open
@@ -949,7 +983,7 @@ mod tests {
             #[test]
             fn r404_reward_b_deal_3_damage_to_a_target_asked_as_it_resolves_then_quest_3_opens() {
                 let mut s = scenario(json!({
-                    "p1": spare(json!({ "backrow": [ITD] })),
+                    "p1": spare(json!({ "backrow": [ITD], "hand": [STOCKPILE, TIMMY] })),
                     "p2": spare(json!({ "field": [VANILLA] })),
                 }));
                 on_quest(&mut s, "1", QUESTS.draws - 2, json!({}));
@@ -969,7 +1003,7 @@ mod tests {
                     "p1": {
                         "backrow": [ITD],
                         "field": [TIMMY],
-                        "hand": [HIT_JOB, NETHER, STOCKPILE],
+                        "hand": [HIT_JOB, NETHER, SPELL],
                         "library": SPARE_LIBRARY,
                         "mana": 10,
                     },
@@ -985,7 +1019,7 @@ mod tests {
                 assert_eq!(reward_keys(&s, P1), vec!["mode:C", "mode:D"]);
 
                 let mut short = scenario(json!({
-                    "p1": { "backrow": [ITD], "hand": [NETHER, STOCKPILE], "library": SPARE_LIBRARY, "mana": 10 },
+                    "p1": { "backrow": [ITD], "hand": [NETHER, SPELL], "library": SPARE_LIBRARY, "mana": 10 },
                     "p2": spare(json!({ "field": [VANILLA, { "def": RUSH_TOKEN }] })),
                 }));
                 on_quest(&mut short, "2", 0, json!({}));
@@ -999,7 +1033,7 @@ mod tests {
                 let mut s = scenario(json!({
                     "p1": {
                         "backrow": [ITD],
-                        "hand": [MIND_CONTROL, HIT_JOB, HIT_JOB, STOCKPILE],
+                        "hand": [MIND_CONTROL, HIT_JOB, HIT_JOB, SPELL],
                         "library": SPARE_LIBRARY,
                         "mana": 12,
                     },
@@ -1080,7 +1114,7 @@ mod tests {
                     "p1": {
                         "backrow": [ITD],
                         "field": [TIMMY, VANILLA, MENACE],
-                        "hand": [VANILLA, STOCKPILE],
+                        "hand": [VANILLA, SPELL],
                         "library": SPARE_LIBRARY,
                     },
                     "p2": spare(json!({ "field": [MENACE, VANILLA] })),
@@ -1090,7 +1124,7 @@ mod tests {
                     &first_open(&s, P1),
                     &json!({ "id": "3", "progress": 4, "goal": 5 })
                 ));
-                s.play(STOCKPILE, json!({}));
+                s.play(SPELL, json!({}));
                 assert!(completed_in(s.last_events()).is_empty());
                 s.play(VANILLA, json!({}));
                 assert_eq!(completed_in(s.last_events()), vec!["3"]);
@@ -1373,7 +1407,7 @@ mod tests {
                 s.answer(json!("G"));
                 assert_no_prompt(&s);
                 on_quest(&mut s, "4", 1, json!({}));
-                s.play(STOCKPILE, json!({}));
+                s.play(SPELL, json!({}));
                 s.answer(json!("F"));
                 let itd = s.card(ITD).id.clone();
                 s.answer(json!(itd));
@@ -1398,7 +1432,7 @@ mod tests {
                     "p1": {
                         "backrow": [ITD],
                         "field": [MENACE],
-                        "hand": [LUNAR, LUNAR, LUNAR, LUNAR, STOCKPILE],
+                        "hand": [LUNAR, LUNAR, LUNAR, LUNAR, SPELL],
                         "library": SPARE_LIBRARY,
                         "mana": 10,
                     },
@@ -1454,7 +1488,7 @@ mod tests {
             #[test]
             fn r404_quest_6_your_units_total_attack_and_total_health_both_16_or_more_at_once() {
                 let mut s = scenario(json!({
-                    "p1": { "backrow": [ITD], "field": [MENACE], "hand": [TIMMY, VANILLA, STOCKPILE], "library": SPARE_LIBRARY },
+                    "p1": { "backrow": [ITD], "field": [MENACE], "hand": [TIMMY, VANILLA, SPELL], "library": SPARE_LIBRARY },
                     "p2": spare(json!({ "field": [MENACE] })),
                 }));
                 on_quest(&mut s, "6", 0, json!({}));
@@ -1472,7 +1506,7 @@ mod tests {
                     "p1": {
                         "backrow": [ITD],
                         "field": [MENACE, TIMMY, TIMMY],
-                        "hand": [CURSE, STOCKPILE],
+                        "hand": [CURSE, SPELL],
                         "library": SPARE_LIBRARY,
                     },
                     "p2": spare(json!({})),
@@ -1493,7 +1527,7 @@ mod tests {
                         "backrow": [ITD],
                         "field": [MENACE, VANILLA, TIMMY],
                         "hand": [CURSE, TIMMY],
-                        "library": [STOCKPILE, STOCKPILE, VANILLA, MENACE],
+                        "library": [SPELL, SPELL, VANILLA, MENACE],
                     },
                     "p2": spare(json!({})),
                 }));
@@ -1502,7 +1536,7 @@ mod tests {
                 s.answer(json!("I"));
                 assert_eq!(must(s.unit(P1, 4), "the recruit").def_id, VANILLA);
                 let library = def_ids(&s.pile(P1, "library"));
-                assert_eq!(library, vec![STOCKPILE, MENACE]);
+                assert_eq!(library, vec![SPELL, MENACE]);
                 expect_line_matches(&s, json!({ "active": ["10"], "done": ["6"] }));
             }
 
@@ -1566,7 +1600,7 @@ mod tests {
                 let mut s = scenario(json!({
                     "p1": {
                         "backrow": [ITD],
-                        "hand": [TRUE_STRIKE, TRUE_STRIKE, COLLATERAL, STOCKPILE],
+                        "hand": [TRUE_STRIKE, TRUE_STRIKE, COLLATERAL, SPELL],
                         "library": SPARE_LIBRARY,
                         "mana": 10,
                     },
@@ -1588,7 +1622,7 @@ mod tests {
             #[test]
             fn r404_quest_8_does_not_count_a_unit_token_exiled_from_the_field() {
                 let mut s = scenario(json!({
-                    "p1": { "backrow": [ITD], "hand": [COLLATERAL, STOCKPILE], "library": SPARE_LIBRARY, "mana": 10 },
+                    "p1": { "backrow": [ITD], "hand": [COLLATERAL, SPELL], "library": SPARE_LIBRARY, "mana": 10 },
                     "p2": spare(json!({ "field": [RUSH_TOKEN] })),
                 }));
                 on_quest(&mut s, "8", 0, json!({}));
@@ -1601,7 +1635,7 @@ mod tests {
             fn r404_r4331000_reward_k_your_opponents_deck_every_card_of_it_to_their_exile_spending_the_card() {
                 let mut s = scenario(json!({
                     "p1": spare(json!({ "backrow": [ITD] })),
-                    "p2": { "hand": [STOCKPILE], "library": [VANILLA, TIMMY, MENACE] },
+                    "p2": { "hand": [SPELL], "library": [VANILLA, TIMMY, MENACE] },
                 }));
                 on_quest(&mut s, "8", QUESTS.exiles, json!({}));
                 any_action(&mut s);
@@ -1644,7 +1678,7 @@ mod tests {
             fn r454_r4331000_reward_l_you_may_play_cards_from_your_graveyard_while_it_stands_an_exile_ends_the_aura_and_the_line_r78() {
                 let mut s = scenario(json!({
                     "p1": spare(json!({ "backrow": [ITD], "graveyard": [TIMMY] })),
-                    "p2": { "hand": [COLLATERAL, STOCKPILE], "library": SPARE_LIBRARY, "mana": 10 },
+                    "p2": { "hand": [COLLATERAL, SPELL], "library": SPARE_LIBRARY, "mana": 10 },
                 }));
                 on_quest(&mut s, "9", 1, json!({}));
                 any_action(&mut s);
@@ -1681,13 +1715,13 @@ mod tests {
                         let mut s = scenario(json!({
                             "seed": format!("r766-book-of-stats-{n}"),
                             "p1": {
-                                "hand": [BOOK_OF_BOOKS, CURSE, STOCKPILE, TIMMY],
+                                "hand": [BOOK_OF_BOOKS, CURSE, SPELL, TIMMY],
                                 "library": SPARE_LIBRARY,
                                 "backrow": [ITD],
                                 "field": [VANILLA],
                                 "mana": REPLAY_MANA,
                             },
-                            "p2": { "hand": [STOCKPILE], "library": SPARE_LIBRARY },
+                            "p2": { "hand": [SPELL], "library": SPARE_LIBRARY },
                         }));
                         s.play(BOOK_OF_BOOKS, json!({}));
                         let stats = s.hand(P1).into_iter().find(|card| card.def_id == BOOK_OF_STATS)?;
@@ -1746,7 +1780,7 @@ mod tests {
             fn r347_reward_m_your_units_have_indestructible_and_so_no_taunt_while_it_stands_an_exile_ends_it() {
                 let mut s = scenario(json!({
                     "p1": spare(json!({ "backrow": [ITD], "field": [MENACE] })),
-                    "p2": { "hand": [COLLATERAL, STOCKPILE], "library": SPARE_LIBRARY, "mana": 10 },
+                    "p2": { "hand": [COLLATERAL, SPELL], "library": SPARE_LIBRARY, "mana": 10 },
                 }));
                 let menace = must(s.unit(P1, 1), "Menace");
                 assert!(has_keyword(&s.stats(&menace).keywords, KeywordKind::Taunt));
@@ -1767,7 +1801,7 @@ mod tests {
                     "p1": spare(json!({ "backrow": [ITD, { "def": EXPERIMENT, "faceUp": false }] })),
                     "p2": {
                         "field": [VANILLA],
-                        "hand": [LOCKDOWN, HIT_JOB, STOCKPILE],
+                        "hand": [LOCKDOWN, HIT_JOB, SPELL],
                         "library": SPARE_LIBRARY,
                         "mana": 10,
                     },
@@ -1797,7 +1831,7 @@ mod tests {
                 let mut s = scenario(json!({
                     "active": "p2",
                     "p1": spare(json!({ "backrow": [ITD, { "def": EXPERIMENT, "faceUp": false }], "field": [MENACE] })),
-                    "p2": { "hand": [LOCKDOWN, STOCKPILE], "library": SPARE_LIBRARY, "mana": 10 },
+                    "p2": { "hand": [LOCKDOWN, SPELL], "library": SPARE_LIBRARY, "mana": 10 },
                 }));
                 set_line(&mut s, json!({ "active": [], "done": ["10"], "auras": ["M"] }));
                 let itd = s.card(ITD).clone();
@@ -1817,8 +1851,8 @@ mod tests {
                     "p1": {
                         "backrow": [ITD],
                         "field": [TIMMY],
-                        "graveyard": [VANILLA, VANILLA, VANILLA, VANILLA, VANILLA, VANILLA, VANILLA, VANILLA, STOCKPILE],
-                        "hand": [HIT_JOB, STOCKPILE],
+                        "graveyard": [VANILLA, VANILLA, VANILLA, VANILLA, VANILLA, VANILLA, VANILLA, VANILLA, SPELL],
+                        "hand": [HIT_JOB, SPELL],
                         "library": SPARE_LIBRARY,
                     },
                     "p2": spare(json!({})),
@@ -1856,7 +1890,7 @@ mod tests {
                         },
                         "p2": {
                             "field": [{ "def": VANILLA, "lane": 1 }, { "def": VANILLA, "lane": 2 }],
-                            "hand": [HIT_JOB, STOCKPILE],
+                            "hand": [HIT_JOB, SPELL],
                             "library": SPARE_LIBRARY,
                         },
                     }));
@@ -1897,7 +1931,7 @@ mod tests {
                 let mut s = scenario(json!({
                     "active": "p2",
                     "p1": spare(json!({ "backrow": [ITD] })),
-                    "p2": { "field": [VANILLA], "hand": [HIT_JOB, STOCKPILE], "library": SPARE_LIBRARY },
+                    "p2": { "field": [VANILLA], "hand": [HIT_JOB, SPELL], "library": SPARE_LIBRARY },
                 }));
                 on_quest(&mut s, "2", QUESTS.kills - 1, json!({}));
                 let vanilla = must(s.unit(P2, 1), "Vanilla");
@@ -1925,7 +1959,7 @@ mod tests {
             #[test]
             fn r113_a_reward_paused_on_its_own_question_survives_a_json_round_trip_and_finishes_the_same() {
                 let mut s = scenario(json!({
-                    "p1": spare(json!({ "backrow": [ITD] })),
+                    "p1": spare(json!({ "backrow": [ITD], "hand": [STOCKPILE, TIMMY] })),
                     "p2": spare(json!({ "field": [VANILLA] })),
                 }));
                 on_quest(&mut s, "1", QUESTS.draws - 2, json!({}));
@@ -2042,13 +2076,13 @@ mod tests {
             #[test]
             fn r543_quest_1_grants_a_and_b_with_no_reward_prompt_b_still_asks_its_target_and_only_then_opens_quests_2_and_3() {
                 let mut s = scenario(json!({
-                    "p1": spare(json!({ "backrow": [radiant_itd()], "health": 20 })),
+                    "p1": spare(json!({ "backrow": [radiant_itd()], "hand": [STOCKPILE, TIMMY], "health": 15 })),
                     "p2": spare(json!({ "field": [VANILLA] })),
                 }));
                 on_quest(&mut s, "1", QUESTS.draws - 2, json!({}));
                 s.play(STOCKPILE, json!({}));
                 assert!(!prompt_opened_for_a_reward(s.events()));
-                s.expect_health(P1, 28);
+                s.expect_health(P1, 26);
                 assert_eq!(pending_kind(&s), Some(PromptKind::Target));
                 assert!(active_of(&s).is_empty());
                 let vanilla = must(s.unit(P2, 1), "Vanilla");
@@ -2063,7 +2097,7 @@ mod tests {
                     "p1": spare(json!({
                         "backrow": [radiant_itd(), MANA_WELL, GIFTED],
                         "field": [TIMMY, TOKEN_MAKER],
-                        "graveyard": [MENACE, STOCKPILE],
+                        "graveyard": [MENACE, SPELL],
                     })),
                     "p2": spare(json!({ "field": [MENACE] })),
                 }));
@@ -2185,7 +2219,7 @@ mod tests {
             }
             crate::under_kept(ITD, kept.clone(), || {
                 let mut s = scenario(json!({
-                    "p1": spare(json!({ "backrow": [ITD] })),
+                    "p1": spare(json!({ "backrow": [ITD], "hand": [STOCKPILE, TIMMY] })),
                     "p2": spare(json!({})),
                 }));
                 s.play(STOCKPILE, json!({}));
@@ -2195,8 +2229,8 @@ mod tests {
                     "p1": {
                         "backrow": [ITD],
                         "field": [TIMMY],
-                        "graveyard": [VANILLA, VANILLA, VANILLA, VANILLA, VANILLA, STOCKPILE],
-                        "hand": [HIT_JOB, STOCKPILE],
+                        "graveyard": [VANILLA, VANILLA, VANILLA, VANILLA, VANILLA, SPELL],
+                        "hand": [HIT_JOB, SPELL],
                         "library": SPARE_LIBRARY,
                     },
                     "p2": spare(json!({})),
@@ -2228,7 +2262,7 @@ mod tests {
             }
             crate::under_kept(ITD, kept.clone(), || {
                 let mut s = scenario(json!({
-                    "p1": { "backrow": [ITD], "field": [TIMMY], "hand": [VANILLA, STOCKPILE], "library": SPARE_LIBRARY },
+                    "p1": { "backrow": [ITD], "field": [TIMMY], "hand": [VANILLA, SPELL], "library": SPARE_LIBRARY },
                     "p2": spare(json!({ "field": [MENACE, VANILLA] })),
                 }));
                 on_quest(&mut s, "3", 0, json!({}));

@@ -47,7 +47,7 @@ mod tests {
 
     const ZEALOTISM: &str = "classicplus-027";
     const TIMMY: &str = "core-011";
-    const COST: i32 = 4;
+    const COST: i32 = 5;
     const HIDDEN: &str = "hidden";
 
     fn side(setup: &Value, seat: &str) -> Value {
@@ -127,22 +127,22 @@ mod tests {
             #[test]
             fn r416_each_other_card_goes_to_your_graveyard_not_a_discard_and_as_many_cards_arrive() {
                 crate::register_all();
-                let setup = json!({ "p1": { "hand": [STOCKPILE, MENACE, TIMMY] } });
+                let setup = json!({ "p1": { "hand": [SPELL, MENACE, TIMMY] } });
                 let mut s = play(&setup, false);
                 assert_eq!(s.hand(P1).len(), 3);
-                for old in [STOCKPILE, MENACE, TIMMY] {
+                for old in [SPELL, MENACE, TIMMY] {
                     s.expect_in_zone(old, "graveyard");
                 }
                 assert!(!s.events().iter().any(|event| matches!(event, GameEvent::Discarded { .. })));
                 let entered: Vec<String> = collect_events!(s.events(), GameEvent::EnteredGraveyard { def_id, .. } => def_id.clone());
-                assert!(contains_all(&entered, &[STOCKPILE, MENACE, TIMMY]));
+                assert!(contains_all(&entered, &[SPELL, MENACE, TIMMY]));
                 s.expect_in_zone(ZEALOTISM, "graveyard");
             }
 
             #[test]
             fn r416_the_new_hand_is_the_scorer_s_top_distinct_picks_in_rank_order_for_the_state_as_it_resolves() {
                 crate::register_all();
-                let setup = json!({ "p1": { "hand": [STOCKPILE, MENACE, TIMMY] } });
+                let setup = json!({ "p1": { "hand": [SPELL, MENACE, TIMMY] } });
                 let s = play(&setup, false);
                 assert_eq!(def_ids(&s.hand(P1)), top_ids(&ranked(&setup, false), 3));
                 let distinct: IndexSet<String> = def_ids(&s.hand(P1)).into_iter().collect();
@@ -153,7 +153,7 @@ mod tests {
             fn r387_r1446_every_card_from_a_set_that_ships_never_a_token_never_zephrys_zealotism_itself() {
                 crate::register_all();
                 let s = play(
-                    &json!({ "p1": { "hand": [STOCKPILE, MENACE, TIMMY, STOCKPILE, MENACE, TIMMY, STOCKPILE, MENACE, TIMMY] } }),
+                    &json!({ "p1": { "hand": [SPELL, MENACE, TIMMY, SPELL, MENACE, TIMMY, SPELL, MENACE, TIMMY] } }),
                     false,
                 );
                 assert_eq!(s.hand(P1).len(), 9);
@@ -195,8 +195,8 @@ mod tests {
                 crate::register_all();
                 let _preview = preview_every_set();
                 let candidates = subsystems::perfect_pool(None, Some(ZEALOTISM)).len();
-                let lethal = json!({ "p1": { "hand": [STOCKPILE, MENACE], "mana": 8 }, "p2": { "health": 4 } });
-                let pressed = json!({ "p1": { "hand": [STOCKPILE], "health": 5 }, "p2": { "field": [TIMMY] } });
+                let lethal = json!({ "p1": { "hand": [SPELL, MENACE], "mana": 9 }, "p2": { "health": 4 } });
+                let pressed = json!({ "p1": { "hand": [SPELL], "health": 5 }, "p2": { "field": [TIMMY] } });
                 for setup in [&lethal, &pressed] {
                     for radiant in [false, true] {
                         assert_eq!(ranked(setup, radiant).len(), candidates);
@@ -208,14 +208,14 @@ mod tests {
             fn r29_a_card_that_enables_lethal_ranks_first_when_lethal_exists() {
                 crate::register_all();
                 // p2 at 4: a 4-attack Charge body, played with the 4 mana left after this card's, is lethal.
-                let setup = json!({ "p1": { "hand": [STOCKPILE, MENACE], "mana": 8 }, "p2": { "health": 4 } });
+                let setup = json!({ "p1": { "hand": [SPELL, MENACE], "mana": 9 }, "p2": { "health": 4 } });
                 let ranking = ranked(&setup, false);
                 let top = ranking.first().expect("a ranking");
                 assert!(matches!(top.priority, subsystems::ScorePriority::Lethal));
                 let s = play(&setup, false);
                 assert_eq!(def_ids(&s.hand(P1))[0], top.def.id);
                 assert!(
-                    ranked(&json!({ "p1": { "hand": [STOCKPILE, MENACE], "mana": 8 } }), false)
+                    ranked(&json!({ "p1": { "hand": [SPELL, MENACE], "mana": 9 } }), false)
                         .iter()
                         .all(|scored| !matches!(scored.priority, subsystems::ScorePriority::Lethal))
                 );
@@ -228,7 +228,7 @@ mod tests {
                 // pool reaches Core since R1446. A hand of three, as FvH #93 Twin Tyrant ranks between Core #68 and it.
                 const DEFT_DUELIST: &str = "core-045";
                 let setup =
-                    json!({ "p1": { "hand": [STOCKPILE, MENACE, STOCKPILE], "mana": 8 }, "p2": { "health": 4 } });
+                    json!({ "p1": { "hand": [SPELL, MENACE, SPELL], "mana": 9 }, "p2": { "health": 4 } });
                 let duelist = ranked(&setup, false)
                     .into_iter()
                     .find(|scored| scored.def.id == DEFT_DUELIST)
@@ -241,7 +241,7 @@ mod tests {
             #[test]
             fn s10_7_the_same_state_always_gives_the_same_hand_whatever_the_seed_and_draws_nothing() {
                 crate::register_all();
-                let setup = json!({ "p1": { "hand": [STOCKPILE, MENACE, TIMMY], "field": [MENACE] }, "p2": { "field": [TIMMY] } });
+                let setup = json!({ "p1": { "hand": [SPELL, MENACE, TIMMY], "field": [MENACE] }, "p2": { "field": [TIMMY] } });
                 let mut seeded_a = setup.clone();
                 seeded_a["seed"] = json!("zealotism-a");
                 let mut seeded_b = setup.clone();
@@ -250,7 +250,7 @@ mod tests {
                 let b = play(&seeded_b, false);
                 assert_eq!(def_ids(&a.hand(P1)), def_ids(&b.hand(P1)));
                 let mut options = setup.clone();
-                options["p1"]["hand"] = json!([ZEALOTISM, STOCKPILE, MENACE, TIMMY]);
+                options["p1"]["hand"] = json!([ZEALOTISM, SPELL, MENACE, TIMMY]);
                 let mut before = scenario(options);
                 let cursor = before.state().rng_cursor;
                 before.play(ZEALOTISM, json!({}));
@@ -260,7 +260,7 @@ mod tests {
             #[test]
             fn r7407000_every_card_dealt_is_one_its_caster_can_play_after_the_replenish() {
                 crate::register_all();
-                let setup = json!({ "p1": { "hand": [STOCKPILE, MENACE, TIMMY] } });
+                let setup = json!({ "p1": { "hand": [SPELL, MENACE, TIMMY] } });
                 let s = play(&setup, false);
                 assert_eq!(s.hand(P1).len(), 3);
                 for card in s.hand(P1) {
@@ -270,7 +270,7 @@ mod tests {
 
             #[test]
             fn r7407000_r767000_the_kept_script_deals_the_ranking_as_it_stands() {
-                let setup = json!({ "p1": { "hand": [STOCKPILE, MENACE, TIMMY] } });
+                let setup = json!({ "p1": { "hand": [SPELL, MENACE, TIMMY] } });
                 crate::under_kept(ZEALOTISM, crate::scripts::classic_plus::c027_zephrys_zealotism::script_before_7407(), || {
                     let s = play(&setup, false);
                     assert_eq!(def_ids(&s.hand(P1)), top_ids(&ranked_before_7407(&setup), 3));
@@ -282,34 +282,34 @@ mod tests {
                 crate::register_all();
                 let mut s = play(&json!({ "p1": { "hand": [] } }), false);
                 assert_eq!(s.hand(P1).len(), 0);
-                s.expect_mana(P1, 4);
+                s.expect_mana(P1, 5);
             }
 
             #[test]
             fn r11_a_unit_token_card_in_the_replaced_hand_ceases_to_exist() {
-                let mut s = scenario(json!({ "p1": { "hand": [ZEALOTISM, RUSH_TOKEN, STOCKPILE] } }));
+                let mut s = scenario(json!({ "p1": { "hand": [ZEALOTISM, RUSH_TOKEN, SPELL] } }));
                 let token = s.card(RUSH_TOKEN).id.clone();
                 s.play(ZEALOTISM, json!({}));
                 assert_eq!(s.hand(P1).len(), 2);
                 s.expect_in_zone(&token, "gone");
                 let graveyard = def_ids(&s.pile(P1, "graveyard"));
                 assert!(!graveyard.iter().any(|id| id == RUSH_TOKEN));
-                assert!(graveyard.iter().any(|id| id == STOCKPILE));
+                assert!(graveyard.iter().any(|id| id == SPELL));
             }
 
             #[test]
-            fn r364_the_replenish_gives_back_up_to_max_mana_this_card_s_4_included() {
+            fn r364_the_replenish_gives_back_up_to_max_mana_this_card_s_5_included() {
                 crate::register_all();
-                play(&json!({ "p1": { "hand": [STOCKPILE] } }), false).expect_mana(P1, 4);
-                play(&json!({ "p1": { "hand": [STOCKPILE], "mana": 6 } }), false).expect_mana(P1, 4);
+                play(&json!({ "p1": { "hand": [SPELL] } }), false).expect_mana(P1, 5);
+                play(&json!({ "p1": { "hand": [SPELL], "mana": 6 } }), false).expect_mana(P1, 5);
             }
 
             #[test]
             fn r364_and_never_past_max_a_player_still_above_max_after_paying_gains_nothing() {
                 crate::register_all();
                 // A unit on the field keeps the turn alive (§2.5).
-                let mut s = play(&json!({ "p1": { "hand": [STOCKPILE], "field": [MENACE], "mana": 9 } }), false);
-                s.expect_mana(P1, 5);
+                let mut s = play(&json!({ "p1": { "hand": [SPELL], "field": [MENACE], "mana": 11 } }), false);
+                s.expect_mana(P1, 6);
                 let changes = s
                     .events()
                     .iter()
@@ -321,7 +321,7 @@ mod tests {
             #[test]
             fn r97_the_replaced_cards_are_public_in_the_graveyard_the_new_cards_are_hidden_from_the_opponent() {
                 crate::register_all();
-                let s = play(&json!({ "p1": { "hand": [STOCKPILE, MENACE] } }), false);
+                let s = play(&json!({ "p1": { "hand": [SPELL, MENACE] } }), false);
                 let theirs = s.view(P2);
                 let added: Vec<&GameEvent> = theirs
                     .events
@@ -336,7 +336,7 @@ mod tests {
                     }
                 }
                 let graveyard: Vec<String> = theirs.opponent.graveyard.iter().map(|card| card.def_id.clone()).collect();
-                assert!(contains_all(&graveyard, &[STOCKPILE, MENACE]));
+                assert!(contains_all(&graveyard, &[SPELL, MENACE]));
                 let text = serde_json::to_string(&theirs).unwrap();
                 for card in s.hand(P1) {
                     assert!(!text.contains(&card.id));
@@ -346,7 +346,7 @@ mod tests {
 
             #[test]
             fn s9_3_the_state_survives_json_and_the_play_replays_to_the_same_hash() {
-                let s = scenario(json!({ "p1": { "hand": [ZEALOTISM, STOCKPILE, MENACE] }, "p2": { "field": [TIMMY] } }));
+                let s = scenario(json!({ "p1": { "hand": [ZEALOTISM, SPELL, MENACE] }, "p2": { "field": [TIMMY] } }));
                 let thawed: GameState =
                     serde_json::from_str(&serde_json::to_string(s.state()).unwrap()).unwrap();
                 let action: Action = json_as(json!({
@@ -369,17 +369,17 @@ mod tests {
             #[test]
             fn r416_the_perfect_radiant_hand_ranked_on_the_radiant_faces_and_the_new_cards_arrive_radiant() {
                 crate::register_all();
-                let setup = json!({ "p1": { "hand": [STOCKPILE, MENACE, TIMMY] } });
+                let setup = json!({ "p1": { "hand": [SPELL, MENACE, TIMMY] } });
                 let mut s = play(&setup, true);
                 assert_eq!(def_ids(&s.hand(P1)), top_ids(&ranked(&setup, true), 3));
                 assert!(s.hand(P1).iter().all(|card| card.radiant));
-                s.expect_mana(P1, 4);
+                s.expect_mana(P1, 5);
             }
 
             #[test]
             fn r7407000_every_radiant_card_dealt_is_one_its_caster_can_play_after_the_replenish() {
                 crate::register_all();
-                let s = play(&json!({ "p1": { "hand": [STOCKPILE, MENACE, TIMMY] } }), true);
+                let s = play(&json!({ "p1": { "hand": [SPELL, MENACE, TIMMY] } }), true);
                 assert_eq!(s.hand(P1).len(), 3);
                 for card in s.hand(P1) {
                     assert!(card.radiant && playable(&s, &card), "{} is a playable Radiant card", card.def_id);
@@ -389,7 +389,7 @@ mod tests {
             #[test]
             fn r1446_the_radiant_face_draws_on_every_set_that_ships_too() {
                 crate::register_all();
-                let s = play(&json!({ "p1": { "hand": [STOCKPILE, MENACE] } }), true);
+                let s = play(&json!({ "p1": { "hand": [SPELL, MENACE] } }), true);
                 for card in s.hand(P1) {
                     assert!(card.radiant);
                     assert!(SHIPPED_SETS.contains(&crate::card_def(&card.def_id).set));

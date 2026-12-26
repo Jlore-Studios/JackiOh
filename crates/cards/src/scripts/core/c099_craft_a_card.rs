@@ -3,8 +3,8 @@
 //! card's own `resume` table (`prompts::hook_for`): no callback or closure in state (§9.3). The picks
 //! ride in `data`; `resume_self` merges it onward. FUSE (R77, `subsystems/fuse.rs`): cost 0 is on the
 //! instance (`CRAFTED_CARD_COST`), not the def.
-//! OVERLOAD: since #8341 `overload` is paid as `next_turn_mana` when the Cry opens the chain, as VG #207
-//! pays it (R5382004); R767000 keeps it without.
+//! OVERLOAD: from #8341 to #9280 `overload` was paid as `next_turn_mana` when the Cry opens the chain, as VG #207
+//! pays it (R5382004); `script_before_9280` keeps it (R767000).
 
 use jackioh_engine::play_choices::overload_waived_on;
 
@@ -93,6 +93,13 @@ fn craft_a_card(discovers: i32, overload: bool) -> Script {
 
 pub fn script() -> CardScripts {
     CardScripts {
+        base: craft_a_card(2, false),
+        radiant: craft_a_card(3, false),
+    }
+}
+
+pub fn script_before_9280() -> CardScripts {
+    CardScripts {
         base: craft_a_card(2, true),
         radiant: craft_a_card(3, true),
     }
@@ -173,6 +180,16 @@ mod tests {
         (s, picks)
     }
 
+    /// Runs with #99 as it was from #8341 to #9280: `overload` declared, and paid by its Cry.
+    fn overloading<T>(run: impl FnOnce() -> T) -> T {
+        let declared = |def: &mut CardDef| {
+            def.params = Some(vec![json_as(json!({
+                "key": "overload", "base": 2, "radiant": 2, "better": "down", "step": 1, "min": 1,
+            }))]);
+        };
+        crate::under_kept_as(CRAFT, script_before_9280(), declared, run)
+    }
+
     /// The one transient definition a #99 resolution writes (§10.1, R77).
     fn fused_def_of(state: &GameState) -> CardDef {
         let defs: Vec<&CardDef> = state.transient_defs.values().collect();
@@ -226,15 +243,15 @@ mod tests {
         use super::*;
 
         #[test]
-        fn s8_5_is_a_4_cost_mythic_spell_patch_v0_1_1_it_cost_3_uncastable_on_3_mana() {
+        fn s8_5_is_a_5_cost_mythic_spell_uncastable_on_4_mana() {
             crate::register_all();
             let def = js(&crate::card_def(CRAFT));
             assert_eq!(def["type"], "Spell");
-            assert_eq!(def["cost"], 4);
+            assert_eq!(def["cost"], 5);
             assert_eq!(def["rarity"], "Mythic");
 
-            let mut s = scenario(json!({ "p1": { "hand": [CRAFT], "mana": 3 } }));
-            s.expect_refused_with(|s| s.play(CRAFT, json!({})), "costs 4, more than your mana");
+            let mut s = scenario(json!({ "p1": { "hand": [CRAFT], "mana": 4 } }));
+            s.expect_refused_with(|s| s.play(CRAFT, json!({})), "costs 5, more than your mana");
         }
 
         #[test]
@@ -328,7 +345,7 @@ mod tests {
             s.play(CRAFT, json!({}));
             assert_eq!(s.state().counters.played, 1);
             assert_eq!(s.state().players.p1.turn_log.cards_played, 1);
-            s.expect_mana(P1, 4); // 8 − 4
+            s.expect_mana(P1, 3); // 8 − 5
         }
     }
 
@@ -374,9 +391,8 @@ mod tests {
             }
 
             assert_eq!(fused["type"], "Unit"); // no target on the field, so the ingredients' shared type
-            let names: Vec<&str> = ingredients.iter().map(|def| def["name"].as_str().unwrap_or_default()).collect();
-            assert_eq!(fused["name"], json!(names.join(" + ")));
-            assert_eq!(fused["token"], false);
+            assert!(fused["name"].as_str().is_some_and(|name| name.starts_with("Fused ")));
+            assert_eq!(fused["token"], true); // R9157001: cards fused together are a Fused token
             let mut tags: Vec<String> = fused["tags"]
                 .as_array()
                 .cloned()
@@ -389,6 +405,7 @@ mod tests {
                 .iter()
                 .flat_map(|def| def["tags"].as_array().cloned().unwrap_or_default())
                 .map(|tag| tag.as_str().unwrap_or_default().to_string())
+                .chain(["Token".to_string()])
                 .collect::<IndexSet<_>>()
                 .into_iter()
                 .collect();
@@ -442,7 +459,7 @@ mod tests {
             s.play(&card, json!({}));
             let landed = must(s.unit(P1, 1), "the crafted Unit on the field");
             assert_eq!(landed.def_id, fused.id);
-            s.expect_mana(P1, 4);
+            s.expect_mana(P1, 3); // 8 − 5, then 0
         }
 
         #[test]
@@ -475,8 +492,7 @@ mod tests {
             let fused = js(&fused_def);
             let ingredients: Vec<Value> = picks.iter().map(|id| js(&crate::card_def(id))).collect();
 
-            let names: Vec<&str> = ingredients.iter().map(|def| def["name"].as_str().unwrap_or_default()).collect();
-            assert_eq!(fused["name"], json!(names.join(" + ")));
+            assert_eq!(subsystems::fused_ingredients(s.state(), &fused_def.id).as_ref(), Some(&picks));
             for key in ["base", "radiant"] {
                 let (attack, health) = face_sums(&picks, key);
                 assert_eq!(fused[key]["attack"], json!(attack), "the fused {key} attack");
@@ -516,29 +532,37 @@ mod tests {
         }
 
         #[test]
-        fn overload_2_takes_two_mana_off_its_casters_next_turn_on_both_faces() {
+        fn r767000_before_9280_overload_2_took_two_mana_off_its_casters_next_turn_on_both_faces() {
             crate::register_all();
-            for radiant_face in [false, true] {
+            let next_turn_loses = |radiant_face: bool| {
                 let (mut s, _) = craft(CraftOpts { radiant_face, ..CraftOpts::default() });
                 crate::next_turn_of(&mut s, P1);
                 let p1 = &s.state().players.p1;
-                assert_eq!(p1.mana.current, p1.mana.max - 2, "radiant {radiant_face}");
+                p1.mana.max - p1.mana.current
+            };
+            for radiant_face in [false, true] {
+                overloading(|| assert_eq!(next_turn_loses(radiant_face), 2, "radiant {radiant_face}"));
+                assert_eq!(next_turn_loses(radiant_face), 0, "none since #9280, radiant {radiant_face}");
             }
         }
 
         #[test]
         fn r5382004_added_with_no_overload_it_pays_none() {
-            let mut s = craft_scenario(CraftOpts::default());
-            let craft = s.hand(P1).into_iter().find(|card| card.def_id == CRAFT).map(|card| card.id).unwrap_or_default();
-            s.card_mut(&craft).memory.insert(NO_OVERLOAD_KEY.to_string(), json!(true));
-            s.play(&craft, json!({}));
-            for _ in 0..2 {
-                let pending = open(&s);
-                s.answer(first_key(&pending));
-            }
-            crate::next_turn_of(&mut s, P1);
-            let p1 = &s.state().players.p1;
-            assert_eq!(p1.mana.current, p1.mana.max);
+            // Under the script that has an Overload to waive.
+            overloading(|| {
+                let mut s = craft_scenario(CraftOpts::default());
+                let craft =
+                    s.hand(P1).into_iter().find(|card| card.def_id == CRAFT).map(|card| card.id).unwrap_or_default();
+                s.card_mut(&craft).memory.insert(NO_OVERLOAD_KEY.to_string(), json!(true));
+                s.play(&craft, json!({}));
+                for _ in 0..2 {
+                    let pending = open(&s);
+                    s.answer(first_key(&pending));
+                }
+                crate::next_turn_of(&mut s, P1);
+                let p1 = &s.state().players.p1;
+                assert_eq!(p1.mana.current, p1.mana.max);
+            });
         }
 
         #[test]
@@ -738,7 +762,7 @@ mod tests {
                 must(
                     subsystems::fuse::fuse(
                         &mut sink,
-                        fuse_args(json!({ "ingredients": [js(&empty)], "target": js(&timmy) })),
+                        fuse_args(json!({ "ingredients": [js(&empty)], "target": js(&timmy), "together": true })),
                     ),
                     "the fused card",
                 )

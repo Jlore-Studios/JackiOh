@@ -146,37 +146,37 @@ mod tests {
             #[test]
             fn r65_the_next_spell_costs_2_less_floored_at_0_a_1_spell_is_free_and_gives_no_mana_back() {
                 let mut s = scenario(json!({
-                    "p1": { "hand": [PREP, STOCKPILE, ANCHOR], "library": [MENACE, MENACE] },
+                    "p1": { "hand": [PREP, SPELL, ANCHOR], "library": [MENACE, MENACE] },
                     "p2": { "hand": [ANCHOR] },
                 }));
 
                 s.play(PREP, json!({}));
-                s.play(STOCKPILE, json!({}));
+                s.play(SPELL, json!({}));
 
-                assert_eq!(paid_for(&s, STOCKPILE), vec![0]);
-                s.expect_mana(PlayerId::P1, 4);
+                assert_eq!(paid_for(&s, SPELL), vec![0]);
+                s.expect_mana(PlayerId::P1, 5);
             }
 
             #[test]
             fn the_next_spell_is_the_next_one_whatever_it_costs_a_0_spell_played_next_consumes_it_and_the_spell_after_pays_in_full() {
                 let mut s = scenario(json!({
-                    "p1": { "hand": [PREP, ANCHOR, STOCKPILE, FLOOD], "library": [MENACE, MENACE] },
+                    "p1": { "hand": [PREP, ANCHOR, SPELL, FLOOD], "library": [MENACE, MENACE] },
                     "p2": { "hand": [ANCHOR] },
                 }));
 
                 s.play(PREP, json!({}));
                 s.play(ANCHOR, json!({}));
-                s.play(STOCKPILE, json!({}));
+                s.play(SPELL, json!({}));
 
                 assert_eq!(paid_for(&s, ANCHOR), vec![0]);
-                assert_eq!(paid_for(&s, STOCKPILE), vec![1]);
-                s.expect_mana(PlayerId::P1, 3);
+                assert_eq!(paid_for(&s, SPELL), vec![1]);
+                s.expect_mana(PlayerId::P1, 4);
             }
 
             #[test]
             fn only_the_next_spell_the_first_spell_consumes_it_and_the_second_pays_in_full() {
                 let mut s = scenario(json!({
-                    "p1": { "hand": [PREP, STOCKPILE, STOCKPILE, ANCHOR], "library": [MENACE, MENACE, MENACE, MENACE] },
+                    "p1": { "hand": [PREP, SPELL, SPELL, ANCHOR], "library": [MENACE, MENACE, MENACE, MENACE] },
                     "p2": { "hand": [ANCHOR] },
                 }));
                 let (first, second) = {
@@ -191,45 +191,45 @@ mod tests {
                 s.play(&first, json!({}));
                 s.play(&second, json!({}));
 
-                assert_eq!(paid_for(&s, STOCKPILE), vec![0, 1]);
-                s.expect_mana(PlayerId::P1, 3);
+                assert_eq!(paid_for(&s, SPELL), vec![0, 1]);
+                s.expect_mana(PlayerId::P1, 4);
             }
 
             #[test]
             fn a_unit_play_pays_in_full_and_does_not_consume_it() {
                 let mut s = scenario(json!({
-                    "p1": { "hand": [PREP, VANILLA, STOCKPILE, ANCHOR], "library": [MENACE, MENACE] },
+                    "p1": { "hand": [PREP, VANILLA, SPELL, ANCHOR], "library": [MENACE, MENACE] },
                     "p2": { "hand": [ANCHOR] },
                 }));
 
                 s.play(PREP, json!({}));
                 s.play(VANILLA, json!({}));
-                s.play(STOCKPILE, json!({}));
+                s.play(SPELL, json!({}));
 
                 assert_eq!(paid_for(&s, VANILLA), vec![1]);
-                assert_eq!(paid_for(&s, STOCKPILE), vec![0]);
-                s.expect_mana(PlayerId::P1, 3);
+                assert_eq!(paid_for(&s, SPELL), vec![0]);
+                s.expect_mana(PlayerId::P1, 4);
             }
 
             #[test]
             fn a_trap_play_pays_in_full_and_does_not_consume_it() {
                 let mut s = scenario(json!({
-                    "p1": { "hand": [PREP, SHEEPISH, STOCKPILE, ANCHOR], "library": [MENACE, MENACE] },
+                    "p1": { "hand": [PREP, SHEEPISH, SPELL, ANCHOR], "library": [MENACE, MENACE] },
                     "p2": { "hand": [ANCHOR] },
                 }));
 
                 s.play(PREP, json!({}));
                 s.play(SHEEPISH, json!({}));
-                s.play(STOCKPILE, json!({}));
+                s.play(SPELL, json!({}));
 
                 assert_eq!(paid_for(&s, SHEEPISH), vec![1]);
-                assert_eq!(paid_for(&s, STOCKPILE), vec![0]);
+                assert_eq!(paid_for(&s, SPELL), vec![0]);
             }
 
             #[test]
             fn r70_a_field_spell_play_does_not_consume_it_nor_does_the_spell_its_draw_casts_the_next_spell_played_is_still_cheaper() {
                 let mut s = scenario(json!({
-                    "p1": { "hand": [PREP, ARMOR, STOCKPILE, ANCHOR], "library": [VIRUS, MENACE, MENACE, MENACE] },
+                    "p1": { "hand": [PREP, ARMOR, SPELL, ANCHOR], "library": [VIRUS, MENACE, MENACE, MENACE] },
                     "p2": { "hand": [ANCHOR] },
                 }));
 
@@ -241,16 +241,16 @@ mod tests {
                 assert_eq!(paid_for(&s, VIRUS), vec![0]);
                 s.expect_health(PlayerId::P1, 29);
 
-                s.play(STOCKPILE, json!({}));
+                s.play(SPELL, json!({}));
 
-                assert_eq!(paid_for(&s, STOCKPILE), vec![0]);
-                s.expect_mana(PlayerId::P1, 2);
+                assert_eq!(paid_for(&s, SPELL), vec![0]);
+                s.expect_mana(PlayerId::P1, 3);
             }
 
             #[test]
             fn s2_2_it_expires_at_cleanup_a_spell_on_your_next_turn_pays_in_full() {
                 let mut s = scenario(json!({
-                    "p1": { "hand": [PREP, STOCKPILE, ANCHOR], "library": [MENACE, MENACE, MENACE] },
+                    "p1": { "hand": [PREP, SPELL, ANCHOR], "library": [MENACE, MENACE, MENACE] },
                     "p2": { "hand": [ANCHOR], "library": [MENACE, MENACE] },
                 }));
 
@@ -258,9 +258,9 @@ mod tests {
                 s.end_turn();
                 s.end_turn();
                 assert_eq!(s.state().active, PlayerId::P1);
-                s.play(STOCKPILE, json!({}));
+                s.play(SPELL, json!({}));
 
-                assert_eq!(paid_for(&s, STOCKPILE), vec![1]);
+                assert_eq!(paid_for(&s, SPELL), vec![1]);
             }
 
             #[test]
@@ -293,14 +293,14 @@ mod tests {
                 s.play(FLOOD, json!({}));
 
                 assert_eq!(paid_for(&s, FLOOD), vec![0]);
-                s.expect_mana(PlayerId::P1, 4);
+                s.expect_mana(PlayerId::P1, 5);
             }
 
             #[test]
             fn still_only_the_next_spell_and_still_not_a_unit() {
                 let mut s = scenario(json!({
                     "p1": {
-                        "hand": [card_spec(PREP, true), VANILLA, FLOOD, STOCKPILE, ANCHOR],
+                        "hand": [card_spec(PREP, true), VANILLA, FLOOD, SPELL, ANCHOR],
                         "library": [MENACE, MENACE],
                         "mana": 10,
                     },
@@ -310,11 +310,11 @@ mod tests {
                 s.play(PREP, json!({}));
                 s.play(VANILLA, json!({}));
                 s.play(FLOOD, json!({}));
-                s.play(STOCKPILE, json!({}));
+                s.play(SPELL, json!({}));
 
                 assert_eq!(paid_for(&s, VANILLA), vec![1]);
                 assert_eq!(paid_for(&s, FLOOD), vec![0]);
-                assert_eq!(paid_for(&s, STOCKPILE), vec![1]);
+                assert_eq!(paid_for(&s, SPELL), vec![1]);
             }
 
             #[test]
@@ -344,7 +344,7 @@ mod tests {
         #[test]
         fn r81_r24_embiggened_the_base_face_draws_the_highest_cost_spell_and_the_discount_still_applies() {
             let mut s = scenario(json!({
-                "p1": { "hand": [PREP, ANCHOR], "library": [VANILLA, STOCKPILE, MENACE, FLOOD, ARMOR], "mana": 6 },
+                "p1": { "hand": [PREP, ANCHOR], "library": [VANILLA, SPELL, MENACE, FLOOD, ARMOR], "mana": 6 },
                 "p2": { "hand": [ANCHOR] },
             }));
             let flood = s.card(FLOOD).id.clone();
@@ -362,10 +362,10 @@ mod tests {
             for n in 0..24 {
                 let mut s = scenario(json!({
                     "seed": format!("c035-random-{n}"),
-                    "p1": { "hand": [PREP, ANCHOR], "library": [VANILLA, STOCKPILE, MENACE, FLOOD, ARMOR], "mana": 6 },
+                    "p1": { "hand": [PREP, ANCHOR], "library": [VANILLA, SPELL, MENACE, FLOOD, ARMOR], "mana": 6 },
                     "p2": { "hand": [ANCHOR] },
                 }));
-                let spells = [s.card(STOCKPILE).id.clone(), s.card(FLOOD).id.clone()];
+                let spells = [s.card(SPELL).id.clone(), s.card(FLOOD).id.clone()];
                 s.play(PREP, json!({ "embiggen": true }));
                 let got = drawn(&s);
                 assert_eq!(got.len(), 1, "{n}");
@@ -378,14 +378,14 @@ mod tests {
                 }
                 seen.push(def);
             }
-            assert!(seen.iter().any(|def| def == FLOOD) && seen.iter().any(|def| def == STOCKPILE));
+            assert!(seen.iter().any(|def| def == FLOOD) && seen.iter().any(|def| def == SPELL));
             });
         }
 
         #[test]
         fn r81_r24_embiggened_the_radiant_face_draws_the_highest_cost_spell() {
             let mut s = scenario(json!({
-                "p1": { "hand": [card_spec(PREP, true), ANCHOR], "library": [VANILLA, STOCKPILE, MENACE, FLOOD, ARMOR], "mana": 6 },
+                "p1": { "hand": [card_spec(PREP, true), ANCHOR], "library": [VANILLA, SPELL, MENACE, FLOOD, ARMOR], "mana": 6 },
                 "p2": { "hand": [ANCHOR] },
             }));
             let flood = s.card(FLOOD).id.clone();
@@ -396,7 +396,7 @@ mod tests {
         #[test]
         fn r24_a_tie_goes_to_the_spell_nearest_the_top() {
             let mut s = scenario(json!({
-                "p1": { "hand": [card_spec(PREP, true), ANCHOR], "library": [STOCKPILE, FLOOD, FLOOD], "mana": 6 },
+                "p1": { "hand": [card_spec(PREP, true), ANCHOR], "library": [SPELL, FLOOD, FLOOD], "mana": 6 },
                 "p2": { "hand": [ANCHOR] },
             }));
             let top = s.pile(PlayerId::P1, "library")[1].id.clone();
@@ -414,7 +414,7 @@ mod tests {
             assert!(drawn(&s).is_empty());
 
             let mut plain = scenario(json!({
-                "p1": { "hand": [PREP, ANCHOR], "library": [FLOOD, STOCKPILE], "mana": 6 },
+                "p1": { "hand": [PREP, ANCHOR], "library": [FLOOD, SPELL], "mana": 6 },
                 "p2": { "hand": [ANCHOR] },
             }));
             plain.play(PREP, json!({}));
@@ -424,7 +424,7 @@ mod tests {
         #[test]
         fn r81_radiant_embiggened_it_draws_the_spell_which_costs_4_less() {
             let mut s = scenario(json!({
-                "p1": { "hand": [card_spec(PREP, true), ANCHOR], "library": [STOCKPILE, FLOOD], "mana": 6 },
+                "p1": { "hand": [card_spec(PREP, true), ANCHOR], "library": [SPELL, FLOOD], "mana": 6 },
                 "p2": { "hand": [ANCHOR] },
             }));
             let flood = s.card(FLOOD).id.clone();
@@ -439,7 +439,7 @@ mod tests {
         fn r767000_a_game_on_v0_5_9f_draws_the_highest_cost_spell_on_the_base_face() {
             crate::under_kept(PREP, crate::scripts::classic::c035_prep::script_v0_5_9f(), || {
                 let mut s = scenario(json!({
-                    "p1": { "hand": [PREP, ANCHOR], "library": [VANILLA, STOCKPILE, MENACE, FLOOD, ARMOR], "mana": 6 },
+                    "p1": { "hand": [PREP, ANCHOR], "library": [VANILLA, SPELL, MENACE, FLOOD, ARMOR], "mana": 6 },
                     "p2": { "hand": [ANCHOR] },
                 }));
                 let flood = s.card(FLOOD).id.clone();
@@ -453,7 +453,7 @@ mod tests {
         fn r767000_a_game_on_v0_5_2_draws_nothing() {
             crate::under_kept(PREP, crate::scripts::classic::c035_prep::script_v0_5_2(), || {
                 let mut s = scenario(json!({
-                    "p1": { "hand": [PREP, ANCHOR], "library": [STOCKPILE, FLOOD], "mana": 6 },
+                    "p1": { "hand": [PREP, ANCHOR], "library": [SPELL, FLOOD], "mana": 6 },
                     "p2": { "hand": [ANCHOR] },
                 }));
                 s.play(PREP, json!({ "embiggen": true }));

@@ -47,7 +47,7 @@ fn dealt_to_unit(ctx: &EffectContext<'_>, event: &GameEvent) -> Option<String> {
 fn held_toxopid(ctx: &EffectContext<'_>) -> Option<String> {
     zone_cards(ctx.state, ctx.controller, OffFieldZone::Hand)
         .into_iter()
-        .find(|card| card.def_id == TOXOPID)
+        .find(|card| identity_of(&card.def_id) == TOXOPID)
         .map(|card| card.id)
 }
 

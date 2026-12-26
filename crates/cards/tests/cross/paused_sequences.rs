@@ -720,7 +720,7 @@ mod r87_r113_r423_call_to_chaos_s_play_waits_for_the_cast_its_recursion_is_still
                 "hand": [{ "def": CALL_TO_CHAOS, "radiant": true }, RENO, RENO],
                 "library": [RENO, RENO, RENO],
                 "health": 20,
-                "mana": 4,
+                "mana": 5,
             },
             "p2": { "hand": [RENO] },
         }));

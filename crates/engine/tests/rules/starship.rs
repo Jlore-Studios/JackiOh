@@ -212,10 +212,10 @@ mod r1852000_a_piece_that_dies_fuses_into_its_owners_dormant_starship {
         assert_eq!(piece_defs(&ship), vec![booster.id.clone()]);
         assert!(building_a_ship(s.state(), P1));
         assert!(!building_a_ship(s.state(), P2));
-        // 0/0 at first, so the stats are the piece's; it holds its tag, not its keyword.
+        // 0/0 at first, so the stats are the piece's; it holds neither its tag (R9157000) nor its keyword.
         s.expect_stats(ship.id.as_str(), json!({ "attack": 2, "health": 3 }));
         assert!(!keywords_of(&s, &ship.id).contains(&KeywordKind::StarshipPiece));
-        assert!(tags_of(s.state(), &ship).contains(&Tag::Human));
+        assert!(!tags_of(s.state(), &ship).contains(&Tag::Human));
         // No Unit to rules reading Units (R1839000).
         assert!(
             active_units_of(s.state(), P1)

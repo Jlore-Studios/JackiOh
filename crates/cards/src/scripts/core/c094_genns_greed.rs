@@ -1,6 +1,7 @@
 //! #94 Genn's Greed (SPEC §8.4, R4, R26, R55, R65, R66, R135, BUILD M4-T4 row 94).
 //! Costs are read per R65 at resolution (R66, effectiveCost; R78). Draws go up to the hand cap,
 //! burning extras (R4, §2.4, §6.3); exile goes straight to the exile zone, bumping the counter (R55; R135).
+//! Its tests also cite R386.
 
 use jackioh_engine::prelude::*;
 
@@ -63,7 +64,7 @@ mod tests {
     const GREED: &str = "core-094";
 
     const TWO_COST: [&str; 3] = ["core-020", "core-045", "core-056"]; // Pointmaster, Deft Duelist, Jilliax
-    const ODD_COST: [&str; 4] = ["core-008", "core-005", "core-053", "core-019"]; // 1, 1, 3, 3
+    const ODD_COST: [&str; 4] = ["core-008", SPELL, "core-053", "core-019"]; // 1, 1, 3, 3
     const FILLER_SPELL: &str = "core-069";
     const FOUR_COST: &str = "core-025";
     const X_COST: &str = "core-074";
@@ -118,12 +119,12 @@ mod tests {
                 "p1": { "hand": [GREED, "core-005"], "library": [FILLER_SPELL] },
                 "p2": { "hand": ["core-005"] },
             }));
-            s.expect_mana(P1, 4);
+            s.expect_mana(P1, 5);
 
             s.play(GREED, json!({}));
 
-            s.expect_mana(P1, 2);
-            assert_eq!(s.state().players[P1].mana.max, 4);
+            s.expect_mana(P1, 3);
+            assert_eq!(s.state().players[P1].mana.max, 5);
         }
 
         #[test]
@@ -141,7 +142,7 @@ mod tests {
                 };
                 assert_eq!(moved, mana);
                 s.play(GREED, json!({}));
-                s.expect_mana(P1, mana);
+                s.expect_mana(P1, MAX_MANA - 4 + mana);
             }
         }
 
@@ -149,14 +150,14 @@ mod tests {
         fn s2_3_the_gain_may_take_current_mana_above_max() {
             let mut s = scenario(json!({
                 "seed": "core-094-mana-above-max",
-                "p1": { "hand": [GREED, "core-005"], "library": [FILLER_SPELL], "mana": 4 },
+                "p1": { "hand": [GREED, "core-005"], "library": [FILLER_SPELL], "mana": 8 },
                 "p2": { "hand": ["core-005"] },
             }));
 
             s.play(GREED, json!({}));
 
-            s.expect_mana(P1, 2);
-            assert_eq!(s.state().players[P1].mana.max, 4);
+            s.expect_mana(P1, 6);
+            assert_eq!(s.state().players[P1].mana.max, 5);
         }
 
         #[test]
@@ -184,7 +185,7 @@ mod tests {
 
             s.play(GREED, json!({}));
 
-            s.expect_mana(P1, 2);
+            s.expect_mana(P1, 3);
             s.expect_mana(P2, 4);
         }
     }
@@ -202,8 +203,8 @@ mod tests {
 
             s.play(GREED, json!({}));
 
-            s.expect_mana(P1, 6);
-            assert_eq!(s.state().players[P1].mana.max, 4);
+            s.expect_mana(P1, 7);
+            assert_eq!(s.state().players[P1].mana.max, 5);
         }
 
         #[test]
@@ -466,7 +467,7 @@ mod tests {
             s.play(GREED, json!({}));
 
             let after = zones(&s);
-            s.expect_mana(P1, 6);
+            s.expect_mana(P1, 7);
             assert!(has(&after.hand, TWO_COST[0]));
             assert!(has(&after.exile, ODD_COST[0]));
             assert!(has(&after.exile, ODD_COST[1]));
@@ -484,7 +485,7 @@ mod tests {
             // One odd-cost card on top of the library, which the exile clause meets before the hand (R135).
             let mut s = scenario(json!({
                 "seed": "r7-card-genn-void",
-                "p1": { "field": ["core-008"], "hand": [GREED, "core-100"], "library": ["core-005"] },
+                "p1": { "field": ["core-008"], "hand": [GREED, "core-100"], "library": [SPELL] },
                 "p2": { "hand": ["core-005"], "library": [FILLER_SPELL], "field": ["core-008"] },
             }));
             let before = {
@@ -501,8 +502,8 @@ mod tests {
                 .chain(s.pile(P1, "exile"))
                 .find(|card| card.def_id == "core-100");
             assert!(void_card.is_some());
-            // The Stockpile (cost 1) is odd and goes; the Void goes exactly when its cost at resolution is odd (R66).
-            s.expect_in_zone("core-005", "exile");
+            // The (1) Spell is odd and goes; the Void goes exactly when its cost at resolution is odd (R66).
+            s.expect_in_zone(SPELL, "exile");
             assert_eq!(
                 void_card.is_some_and(|card| matches!(card.zone, Zone::Exile { .. })),
                 void_cost_at_clause % 2 == 1

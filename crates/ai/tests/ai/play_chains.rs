@@ -11,8 +11,7 @@ const THEORY_III: &str = "stinkyscapeplus-133";
 const SONGBIRD: &str = "vainglorious-124";
 const VIOLA: &str = "vainglorious-054";
 const VANILLA: &str = "core-008";
-/// Prem Panther (2).
-const RIVAL: &str = "core-032";
+const RIVAL: &str = "stand-in (3) 5/4 Rush";
 const LIBRARY: &[&str] = &[VANILLA, VANILLA, VANILLA, VANILLA, VANILLA, VANILLA];
 
 const CORES: [&str; 10] = [
@@ -261,11 +260,11 @@ fn r9021000_the_greedy_baseline_reads_none() {
     close(score(s.state()), score(&bare), "the greedy baseline");
 }
 
-/// Without the watch's price Hard plays the Panther here and keeps the Theory.
+/// Without the watch's price Hard plays the 5/4 here and keeps the Theory.
 #[test]
 fn r9021000_hard_plays_great_paperclip_theory_iii_on_a_quiet_board() {
     let seed = "r9021000-quiet";
-    let s = scene(seed, json!({ "hand": [THEORY_III, RIVAL], "mana": 4 }));
+    let s = scene(seed, json!({ "hand": [THEORY_III, RIVAL], "mana": MAX_MANA }));
     let id = s.state().players[AI].hand[0].id.clone();
     for cursor in 0..3 {
         let line = decide(s.state(), AI, &mut AiOptions::new(create_rng(seed, cursor)))
