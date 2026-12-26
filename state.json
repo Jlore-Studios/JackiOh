@@ -54510,41 +54510,6 @@
   "spot_checks": {
     "checks": [
       {
-        "approver": {
-          "family": "claude",
-          "model": "opus",
-          "provider": "claude-1",
-          "tier": "strong"
-        },
-        "builder": {
-          "family": "claude",
-          "provider": "claude-1"
-        },
-        "difficulty": "hard",
-        "done_at": "2026-12-16T13:17:25Z",
-        "every": 5,
-        "findings": 0,
-        "head": "8fe67834e14bb1fcc53bf833a2fb24b1e998eaa8",
-        "issue": 7714,
-        "merged_at": "2026-12-16T13:05:51Z",
-        "n": 1070,
-        "pr": 7734,
-        "queued_at": "2026-12-16T13:05:51Z",
-        "reviewer": {
-          "family": "claude",
-          "model": "opus",
-          "provider": "claude-4",
-          "tier": "strong"
-        },
-        "run": "https://github.com/Jlore-Studios/JackiOh/actions/runs/49803620847",
-        "sha": "ade925a2935d784c6198389becea58383826a54f",
-        "started_at": "2026-12-16T13:06:15Z",
-        "status": "done",
-        "title": "Patch: share one fallback-answer ordering between the 1v1 and Duos fallbacks",
-        "tries": 0,
-        "verdict": "clean"
-      },
-      {
         "approver": {},
         "builder": {},
         "difficulty": "hard",
@@ -58025,7 +57990,9 @@
           "provider": ""
         },
         "difficulty": "hard",
+        "done_at": "2026-12-26T00:48:50Z",
         "every": 5,
+        "findings": 0,
         "head": "ecbe27cfc041ff5c872a10a713a12e146455039e",
         "issue": 9304,
         "merged_at": "2026-12-26T00:45:25Z",
@@ -58038,12 +58005,13 @@
           "provider": "claude-3",
           "tier": "strong"
         },
-        "run_id": "pending:21dc1db0-1798245898",
+        "run": "https://github.com/Jlore-Studios/JackiOh/actions/runs/51872844193",
         "sha": "9081700e2fd3cf4030e2e651fefac3f187cf8444",
         "started_at": "2026-12-26T00:45:39Z",
-        "status": "queued",
+        "status": "done",
         "title": "Patch: a two-zone GIGA Unit no longer costs Mimicked Bloodreaver or Everything You've Ever Played a Unit, and Silvernail's tripwire Locks both its zones",
-        "tries": 0
+        "tries": 0,
+        "verdict": "clean"
       }
     ],
     "count": 1570
