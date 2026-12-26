@@ -28160,6 +28160,8 @@
           9256
         ],
         "ends": "2026-12-26T02:38:05Z",
+        "lifted": true,
+        "lifted_at": "2026-12-26T02:42:50Z",
         "paths": [
           "crates/tools/README.md",
           "crates/cards/catalog.json",
@@ -28171,7 +28173,8 @@
           "crates/run/README.md",
           "spec/18-battlegrounds.md"
         ],
-        "since": "2026-12-26T00:38:05Z"
+        "since": "2026-12-26T00:38:05Z",
+        "why": "it waited 120 minutes behind #9065, #9256, #9293, #9356 and #9372, the most an item waits for files it shares (`hold_minutes`), so it is built anyway"
       },
       "forced": false,
       "handoff": {
