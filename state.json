@@ -65460,6 +65460,9 @@
     "readings": [
       "2026-12-26T19:05:49Z,claude-7,ping,before,51994211673,27,2026-12-26T19:50:00Z,,,allowed,100,,",
       "2026-12-26T19:06:50Z,claude-7,stream,call,51994211673,28,2026-12-26T19:50:00Z,,,allowed,100,,"
+    ],
+    "runs": [
+      "2026-12-26T19:06:50Z,51994211673,claude-7,opus,review,9464,medium,reviewed,,1,8,6517,377645,0.6715,27,28,,,1.1,claude-7,none,,1,,,"
     ]
   },
   "version": 1
