@@ -23,14 +23,6 @@ fn last_spell(state: &GameState, player: PlayerId) -> Option<FaceUpPlay> {
         .find(|record| record.type_ == CardType::Spell)
 }
 
-fn preview() -> PreviewHook {
-    condition_hook(|ctx: ConditionContext<'_>| -> Vec<PreviewValue> {
-        let last = last_spell(ctx.state, ctx.controller);
-        let named = last.as_ref().map(|last| (last.def_id.as_str(), last.radiant));
-        vec![card_preview(ctx.state, "the last Spell you played", named)]
-    })
-}
-
 fn callback(copies: i32, embiggens: bool) -> Script {
     Script {
         cry: embiggens.then(|| {
@@ -59,7 +51,11 @@ fn callback(copies: i32, embiggens: bool) -> Script {
                 })
                 .collect()
         })),
-        preview: Some(preview()),
+        preview: Some(condition_hook(|ctx: ConditionContext<'_>| {
+            let last = last_spell(ctx.state, ctx.controller);
+            let named = last.as_ref().map(|last| (last.def_id.as_str(), last.radiant));
+            vec![card_preview(ctx.state, "the last Spell you played", named)]
+        })),
         ..Script::default()
     }
 }
