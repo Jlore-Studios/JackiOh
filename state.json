@@ -22477,9 +22477,7 @@
       "source": "conflict",
       "started_at": "2026-12-26T23:06:30Z",
       "stop_requested": false,
-      "taken_asks": [
-        "c:8105771888"
-      ],
+      "taken_asks": [],
       "verdict_rounds": 0,
       "votes": {
         "approvals": [
