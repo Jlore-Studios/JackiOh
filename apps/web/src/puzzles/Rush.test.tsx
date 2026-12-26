@@ -911,17 +911,38 @@ describe("R9308000 a Rush's next puzzle newer than the page", () => {
   });
 
   /** A run whose second puzzle is of a version no build carries, with `entry` deployed. */
-  function newerNext(entry: string): void {
-    serve({
+  function newerNext(entry: string): StubServer {
+    return serve({
       "GET /version.json": () => ({ status: 200, body: { entry } }),
       "POST /api/puzzles/rush/run-1/submit": () => ({ status: 200, body: moved({ k: 1, score: 1, puzzle: puzzleFixture("rush-1", { catalogVersion: "v99.0.0" }) }) }),
     });
   }
 
-  it("R9308000 a Rush's next puzzle newer than the page reloads once, at the run's address", async () => {
-    newerNext(DEPLOYED);
-    const host = open("/puzzles/rush?run=run-1");
+  /**
+   * Submits the first puzzle and waits out each step to the newer one, so that no one wait holds the whole chain: the
+   * run's read, the puzzle's start, its board, the Submit's answer, then the deployed version's read.
+   */
+  async function submitToNewer(server: StubServer, host: PuzzleHost): Promise<void> {
+    await waitFor(() => {
+      expect(server.to("GET", "/api/puzzles/rush/run-1")).toHaveLength(1);
+    });
+    await waitFor(() => {
+      expect(host.started()).toEqual(["rush-0"]);
+    });
+    await screen.findByTestId(puzzlesTestid.board);
     await submit();
+    await waitFor(() => {
+      expect(server.to("POST", "/api/puzzles/rush/run-1/submit")).toHaveLength(1);
+    });
+    await waitFor(() => {
+      expect(server.to("GET", "/version.json")).toHaveLength(1);
+    });
+  }
+
+  it("R9308000 a Rush's next puzzle newer than the page reloads once, at the run's address", async () => {
+    const server = newerNext(DEPLOYED);
+    const host = open("/puzzles/rush?run=run-1");
+    await submitToNewer(server, host);
     expect(await screen.findByTestId(puzzlesTestid.updating)).toBeInTheDocument();
     expect(screen.queryByTestId(puzzlesTestid.board)).toBeNull();
     expect(reloaded).toHaveBeenCalledTimes(1);
@@ -930,9 +951,9 @@ describe("R9308000 a Rush's next puzzle newer than the page", () => {
   });
 
   it("R9308000 with no newer build a Rush's next puzzle offers Reload, and Leave still asks", async () => {
-    newerNext(RUNNING);
-    open("/puzzles/rush?run=run-1");
-    await submit();
+    const server = newerNext(RUNNING);
+    const host = open("/puzzles/rush?run=run-1");
+    await submitToNewer(server, host);
     expect(await screen.findByTestId(puzzlesTestid.outdated)).toBeInTheDocument();
     expect(screen.getByTestId(puzzlesTestid.outdatedReload)).toBeInTheDocument();
     expect(reloaded).not.toHaveBeenCalled();
