@@ -34344,12 +34344,13 @@
       "merge_owner": "claude-6",
       "merged": true,
       "pending_request": false,
-      "provider": "claude-6",
+      "provider": "claude-8",
       "queued_at": "2026-12-26T10:47:30Z",
-      "run_id": "51936944355",
+      "run_id": "pending:f6eba66e-1798284837",
       "runs_on": "ubuntu-latest",
+      "spot_check": true,
       "spot_check_n": 1585,
-      "started_at": "2026-12-26T10:49:01Z",
+      "started_at": "2026-12-26T11:34:35Z",
       "stop_requested": false,
       "taken_asks": [],
       "votes": {
@@ -34583,9 +34584,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-26T11:22:53Z",
+    "at": "2026-12-26T11:34:35Z",
     "url": "",
-    "what": "review #9406 on claude-7"
+    "what": "spot-check #9425 on claude-8"
   },
   "last_sweep": {
     "at": "2026-12-26T11:30:37Z",
@@ -60982,7 +60983,15 @@
         "n": 1585,
         "pr": 9425,
         "queued_at": "2026-12-26T11:21:19Z",
+        "reviewer": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-8",
+          "tier": "strong"
+        },
+        "run_id": "pending:f6eba66e-1798284837",
         "sha": "2c1bded2dc6f503b190e1dbb1bd22972c01aa4ae",
+        "started_at": "2026-12-26T11:34:35Z",
         "status": "queued",
         "title": "Patch: puzzles, notifications and friend requests stop making a database trip that changes nothing",
         "tries": 0
