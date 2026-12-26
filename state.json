@@ -35443,16 +35443,17 @@
       "merge_owner": "claude-4",
       "merged": true,
       "pending_request": false,
-      "provider": "claude-4",
+      "provider": "claude-6",
       "question": "",
       "queued_at": "2026-12-26T18:38:35Z",
       "requested_by": "jgoetzmann-bot",
       "round_tier": "medium",
-      "run_id": "51993759572",
+      "run_id": "pending:2e4bc231-1798314954",
       "runs_on": "ubuntu-latest",
       "source": "",
+      "spot_check": true,
       "spot_check_n": 1605,
-      "started_at": "2026-12-26T19:00:28Z",
+      "started_at": "2026-12-26T19:56:22Z",
       "stop_requested": false,
       "taken_asks": [],
       "verdict_rounds": 1,
@@ -36206,9 +36207,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-26T19:55:41Z",
+    "at": "2026-12-26T19:56:22Z",
     "url": "",
-    "what": "review #9464 on claude-6"
+    "what": "spot-check #9451 on claude-6"
   },
   "last_sweep": {
     "at": "2026-12-26T19:45:43Z",
@@ -62609,7 +62610,15 @@
         "n": 1605,
         "pr": 9451,
         "queued_at": "2026-12-26T19:28:03Z",
+        "reviewer": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-6",
+          "tier": "strong"
+        },
+        "run_id": "pending:2e4bc231-1798314954",
         "sha": "3086f9a56c87ed58a4640f863e3e1be08951615b",
+        "started_at": "2026-12-26T19:56:22Z",
         "status": "queued",
         "title": "Patch: a new deck made right after deleting one at the limit saves, even when the connection drops for a moment",
         "tries": 0
