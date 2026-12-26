@@ -1,7 +1,7 @@
 {
   "title": "Mana and Value Rebalance",
   "sources": "#9280",
-  "notes": "Every change of issue #9280, and the rulings R9280000 to R9280007 and R9280009: max mana is 5, up from 4 (Medium's and Hard's caps go up by one with it), and the cards are repriced around it. Games played before it fold with max mana at 4 and under the kept scripts (script_before_9280, R767000). The owner named the release a major (R9280001).",
+  "notes": "Every change of issue #9280, and the rulings R9280000 to R9280007 and R9280009: max mana is 5, up from 4 (Medium's and Hard's caps go up by one with it), and the cards are repriced around it. Games played before it fold with max mana at 4 and under the kept scripts (script_before_9280, R767000). The cards under plays read a pool, a fusion or a cost this moves. The owner named the release a major (R9280001).",
   "player": {
     "title": "Mana and Value Rebalance",
     "new": [
@@ -320,6 +320,15 @@
     "vainglorious-201",
     "vainglorious-202",
     "vainglorious-219"
+  ],
+  "plays": [
+    "classicplus-031",
+    "classicplus-043",
+    "felinorsvshumans-114",
+    "meditative-059",
+    "stinkyscape-111",
+    "stinkyscapeplus-005",
+    "stinkyscapeplus-018"
   ],
   "rule": true,
   "major": 9280
