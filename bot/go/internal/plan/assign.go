@@ -397,14 +397,16 @@ func RunReviewer(pool *providers.Pool, provider *providers.Provider, difficulty 
 // weakest first: a medium item takes a medium seat, then a strong one; a hard item waits for a strong seat.
 // Any subscription's approval ships the head (2026-11-02, #2748), so the one whose run built it
 // (`candidate.built_by`) may review it, but within a tier every other subscription goes first; then a family
-// that has not approved the head yet, then the tier's own order, then the load balancer's. An after-merge
-// spot-check (`candidate.spot_check`, strong alone) never goes to the builder's subscription, and puts the one
-// whose approval shipped the head (`approved_by`) last.
+// that has not approved the head yet, then the tier's own order, then the load balancer's. A risky change's
+// final audit (`candidate.AuditElsewhere`, #8695) waits for another subscription while one is set up, forced or
+// not: the builder's own approval would not merge it. An after-merge spot-check (`candidate.spot_check`, strong
+// alone) never goes to the builder's subscription either, and puts the one whose approval shipped the head
+// (`approved_by`) last.
 func ReviewSeat(pool *providers.Pool, offered []*providers.Provider, candidate *queue.Candidate, spread Balance /* = None */) *providers.Seat {
 	var seats []*providers.Seat
 	for _, provider := range offered {
-		if candidate.SpotCheck && candidate.BuiltBy != "" && provider.ID == candidate.BuiltBy {
-			continue // a spot-check measures its builder's lane from outside it
+		if candidate.BarsBuilder(provider.ID) {
+			continue // a spot-check or a risky change's audit judges its builder's lane from outside it
 		}
 		for _, seat := range pool.Seats(provider) {
 			if !seat.Does("review") {
