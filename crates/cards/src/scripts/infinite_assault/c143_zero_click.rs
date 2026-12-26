@@ -1,4 +1,4 @@
-//! SPEC §8.13 IA #143 Zero-Click (R4577000).
+//! SPEC §8.13 IA #143 Zero-Click (R4577000, R9386000, R767000).
 //! Two declared enemy Units (R81, R279: the named plural), each replaced by IA #143.1 where it
 //! stands (S C+ T-AI-8's shape, §6.3 Transform); Radiant locks their zones first, so the Processes
 //! arrive in locked zones (M #98 Showdown's shape, R15).
@@ -20,33 +20,12 @@ fn targets() -> Vec<TargetDecl> {
 fn zero_click(radiant: bool) -> Script {
     Script {
         targets: targets(),
-        cry: Some(hook(move |ctx| {
+        cry: Some(hook(move |_ctx| {
             let mut effects = Vec::new();
             if radiant {
-                // Each chosen Unit's zone, named by the live pick: the Radiant face locks both
-                // before it transforms them.
-                for pick in ctx.targets.clone() {
-                    let instance = match &pick {
-                        Selection::Instance { instance_id } => find_instance(&*ctx.state, instance_id),
-                        _ => None,
-                    };
-                    let Some(unit) = instance else {
-                        continue;
-                    };
-                    let Some(slot) = slot_of(&*ctx.state, unit) else {
-                        continue;
-                    };
-                    effects.push(lock(LockArgs {
-                        zone: ZoneSpec::Lane {
-                            row: slot.row,
-                            lane: slot.lane,
-                            player: Some(if slot.player == ctx.controller {
-                                PlayerSpec::SelfSide
-                            } else {
-                                PlayerSpec::Enemy
-                            }),
-                        },
-                    }));
+                // R9386000: every zone each chosen Unit fills, both picks before either transforms.
+                for index in 0..2 {
+                    effects.push(lock(LockArgs { zone: ZoneSpec::Chosen { index: Some(index) } }));
                 }
             }
             for index in 0..2 {
@@ -66,6 +45,29 @@ pub fn script() -> CardScripts {
         base: zero_click(false),
         radiant: zero_click(true),
     }
+}
+
+/// R767000: before #9386 (R9386000), whose Radiant face Locked a GIGA's left zone alone.
+pub fn script_before_9386() -> CardScripts {
+    let mut scripts = script();
+    let transforms = scripts.base.cry.clone().expect("the base face's Cry");
+    scripts.radiant.cry = Some(hook(move |ctx| {
+        let anchors = ctx.targets.iter().filter_map(|pick| match pick {
+            Selection::Instance { instance_id } => slot_of(ctx.state, find_instance(ctx.state, instance_id)?),
+            _ => None,
+        });
+        let mut effects: Vec<Effect> = anchors
+            .map(|slot| {
+                let player = if slot.player == ctx.controller { "self" } else { "enemy" };
+                lock(json_as(json!({
+                    "zone": { "of": "lane", "row": slot.row, "lane": slot.lane, "player": player },
+                })))
+            })
+            .collect();
+        effects.extend(transforms(ctx));
+        effects
+    }));
+    scripts
 }
 
 #[cfg(test)]
@@ -127,6 +129,28 @@ mod tests {
             assert_eq!(second.def_id, TOKEN);
             assert!(locked(&s, 1), "their zones lock first");
             assert!(locked(&s, 2));
+        }
+
+        #[test]
+        fn r9386000_radiant_locks_both_zones_of_a_giga() {
+            let mut s = scenario(json!({
+                "seed": "zero-click-giga",
+                "p1": { "hand": [card_spec(ID, true)], "mana": 10 },
+                "p2": { "hand": ["core-005"], "field": [{ "def": VANILLA, "lane": 1 }, { "def": VANILLA, "lane": 3 }] },
+            }));
+            let (plain, giga) = (s.unit_at(P2, 1), s.unit_at(P2, 3));
+            crate::stamp_giga(&mut s, &giga.id);
+            s.play(
+                ID,
+                json!({ "targets": [
+                    { "pick": "instance", "instanceId": giga.id },
+                    { "pick": "instance", "instanceId": plain.id },
+                ] }),
+            );
+            assert_eq!(s.unit_at(P2, 1).def_id, TOKEN);
+            assert_eq!(s.unit_at(P2, 3).def_id, TOKEN);
+            assert_eq!(crate::lock_events(&s), ["p2 units 1", "p2 units 3", "p2 units 4"]);
+            assert_eq!(crate::locked_zones(&s), ["p2 units 1", "p2 units 3", "p2 units 4"]);
         }
     }
 }

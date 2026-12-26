@@ -1,4 +1,4 @@
-//! C+ #34 Memory Leak (SPEC §8.7 row 34; R60, R129, R175, R688, R783005, R2476000, R8341005).
+//! C+ #34 Memory Leak (SPEC §8.7 row 34; R60, R129, R175, R688, R783005, R2476000, R8341005, R9386000).
 //! It prints no Crater since #4285; before, from #2521 through v0.6.7k, Crater (§6.1) Locked the backrow
 //! zone it entered (R1850006), catalog data a replay folds under (R767000). The mode is declared with
 //! the play (R81) and remembered on the instance (`memory.mode`). Since #8341
@@ -215,6 +215,27 @@ mod tests {
 
     fn locked_events(events: &[GameEvent]) -> Vec<&GameEvent> {
         events.iter().filter(|event| matches!(event, GameEvent::Locked { .. })).collect()
+    }
+
+    /// The base face's after-play mode, and the Radiant face, which has both.
+    #[test]
+    fn r9386000_a_played_giga_locks_both_zones() {
+        const GIGA_FELINOR: &str = "felinorsvshumans-089";
+        const LASER_DRILL: &str = "stinkyscapeplus-053";
+        crate::register_all();
+        for mode in [Some("afterPlay"), None] {
+            for (def, zones) in [
+                (GIGA_FELINOR, ["p2 units 2", "p2 units 3"]),
+                (LASER_DRILL, ["p2 backrow 2", "p2 backrow 3"]),
+            ] {
+                let mut s = leak(mode, json!({ "hand": [def, FILLER] }));
+                s.end_turn();
+                s.state_mut().players.p2.mana.current = 10;
+                s.play(def, json!({ "zone": 2 }));
+                assert_eq!(crate::lock_events(&s), zones, "{def}, {mode:?}");
+                assert_eq!(crate::locked_zones(&s), zones, "{def}, {mode:?}");
+            }
+        }
     }
 
     mod c_n34_memory_leak {
