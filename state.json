@@ -32023,7 +32023,7 @@
       "provider": "claude-7",
       "question": "",
       "queued_at": "2026-12-26T09:07:06Z",
-      "review_floor": "",
+      "review_floor": "strong",
       "review_notes": "",
       "round_tier": "strong",
       "run_id": "51926084364",
