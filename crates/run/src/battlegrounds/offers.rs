@@ -2,9 +2,9 @@
 
 use std::collections::BTreeMap;
 
-use super::content::{BgAugment, BgAugmentCategory, BgAugmentTier, BgTrigger};
+use super::content::{BgAugment, BgAugmentCategory, BgAugmentTier, BgContent, BgTrigger};
 use super::rules::{Source, Stream, Table, fielded_of};
-use super::{BG_TRIBES, BgHeld, BgOffer};
+use super::{BG_TRIBES, BgHeld, BgOffer, BgSeat, BgState};
 use crate::config::{
     BG_AUGMENT_OPTIONS, BG_AUGMENT_ROUNDS, BG_AUGMENT_TIER_WEIGHTS, BG_AUGMENT_TRIBE_ROUND, BG_HERO_OPTIONS,
 };
@@ -75,51 +75,9 @@ impl Table<'_> {
         self.seat_mut(seat).offer = Some(BgOffer { options, swapped });
     }
 
-    /// One augment to stand beside `others`: unseen, offered on this round, of the round's tier while that has
-    /// one, and never making the offer all economy or all tribe.
     fn draw_augment(&mut self, seat: usize, others: &[String]) -> Option<String> {
-        let round = self.state.round;
-        let slot = BG_AUGMENT_ROUNDS.iter().position(|at| *at == round)?;
-        let own = self.seat(seat);
-        let alike = |category: BgAugmentCategory| {
-            others.len() + 1 == BG_AUGMENT_OPTIONS
-                && others.iter().all(|id| {
-                    self.content
-                        .augments
-                        .get(id)
-                        .is_some_and(|other| other.category == category)
-                })
-        };
-        let fielded = |augment: &BgAugment| {
-            round < BG_AUGMENT_TRIBE_ROUND
-                || augment.category != BgAugmentCategory::Tribe
-                || BG_TRIBES
-                    .iter()
-                    .filter(|tribe| augment.tribe.is_none_or(|named| named == **tribe))
-                    .any(|tribe| fielded_of(self.content, own, *tribe) > 0)
-        };
-        let offered = fallbacks(self.state.augment_tiers[slot])
-            .into_iter()
-            .find_map(|tier| {
-                let ids: Vec<&String> = self
-                    .content
-                    .augments
-                    .values()
-                    .filter(|augment| augment.tier == tier && augment.rounds.contains(&round))
-                    .filter(|augment| !own.seen_augments.contains(&augment.id) && fielded(augment))
-                    .filter(|augment| {
-                        !matches!(
-                            augment.category,
-                            BgAugmentCategory::Economy | BgAugmentCategory::Tribe
-                        ) || !alike(augment.category)
-                    })
-                    .map(|augment| &augment.id)
-                    .collect();
-                (!ids.is_empty()).then_some(ids)
-            })?;
-        self.rng(Stream::Seat(seat))
-            .pick(&offered)
-            .map(|id| (*id).clone())
+        let left = augments_left(&self.state, self.content, self.seat(seat), others);
+        self.rng(Stream::Seat(seat)).pick(&left).cloned()
     }
 
     pub(super) fn swap_augment(&mut self, seat: usize, id: &str) -> Result<(), String> {
@@ -136,15 +94,8 @@ impl Table<'_> {
         if offer.swapped[index] {
             return Err("You have swapped that one already.".into());
         }
-        let others: Vec<String> = offer
-            .options
-            .iter()
-            .enumerate()
-            .filter(|(at, _)| *at != index)
-            .map(|(_, id)| id.clone())
-            .collect();
         let id = self
-            .draw_augment(seat, &others)
+            .draw_augment(seat, &offer.beside(index))
             .ok_or("There is no other augment left to swap to.")?;
         let own = self.seat_mut(seat);
         own.seen_augments.push(id.clone());
@@ -175,4 +126,63 @@ impl Table<'_> {
         let _refused = self.run(seat, &source, BgTrigger::Picked, None, None);
         Ok(())
     }
+}
+
+impl BgOffer {
+    /// The options but the one at `index`.
+    pub(super) fn beside(&self, index: usize) -> Vec<String> {
+        let mut others = self.options.clone();
+        others.remove(index);
+        others
+    }
+}
+
+/// The augments one drawn to stand beside `others` is drawn from: unseen, offered on this round, of the round's tier
+/// while that has one, and never making the offer all economy or all tribe.
+pub(super) fn augments_left(
+    state: &BgState,
+    content: &BgContent,
+    own: &BgSeat,
+    others: &[String],
+) -> Vec<String> {
+    let round = state.round;
+    let Some(slot) = BG_AUGMENT_ROUNDS.iter().position(|at| *at == round) else {
+        return Vec::new();
+    };
+    let alike = |category: BgAugmentCategory| {
+        others.len() + 1 == BG_AUGMENT_OPTIONS
+            && others.iter().all(|id| {
+                content
+                    .augments
+                    .get(id)
+                    .is_some_and(|other| other.category == category)
+            })
+    };
+    let fielded = |augment: &BgAugment| {
+        round < BG_AUGMENT_TRIBE_ROUND
+            || augment.category != BgAugmentCategory::Tribe
+            || BG_TRIBES
+                .iter()
+                .filter(|tribe| augment.tribe.is_none_or(|named| named == **tribe))
+                .any(|tribe| fielded_of(content, own, *tribe) > 0)
+    };
+    fallbacks(state.augment_tiers[slot])
+        .into_iter()
+        .map(|tier| {
+            content
+                .augments
+                .values()
+                .filter(|augment| augment.tier == tier && augment.rounds.contains(&round))
+                .filter(|augment| !own.seen_augments.contains(&augment.id) && fielded(augment))
+                .filter(|augment| {
+                    !matches!(
+                        augment.category,
+                        BgAugmentCategory::Economy | BgAugmentCategory::Tribe
+                    ) || !alike(augment.category)
+                })
+                .map(|augment| augment.id.clone())
+                .collect::<Vec<String>>()
+        })
+        .find(|ids| !ids.is_empty())
+        .unwrap_or_default()
 }

@@ -291,7 +291,8 @@ fn r9256001_a_person_back_has_the_seat_at_once() {
 
 #[test]
 fn r9256001_the_bot_that_takes_over_is_of_the_middle_strength() {
-    assert_eq!(BG_TAKEOVER_STRENGTH, BG_BOT_NOISE.len() / 2);
+    // Strengths count from 1 (R9250001), so as many are weaker as are stronger.
+    assert_eq!(BG_TAKEOVER_STRENGTH - 1, BG_BOT_NOISE.len() - BG_TAKEOVER_STRENGTH);
 }
 
 #[test]

@@ -2,7 +2,7 @@
 // (CLAUDE.md rule 9).
 
 /** The strengths the local game's bots take in turn, so a table is mixed. */
-export const LOCAL_BOT_STRENGTHS = [1, 2, 3] as const;
+export const LOCAL_BOT_STRENGTHS = [2, 3, 4] as const;
 
 /** How often the shop's clock is drawn again. */
 export const CLOCK_TICK_MS = 250;

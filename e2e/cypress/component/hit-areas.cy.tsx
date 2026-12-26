@@ -3,8 +3,20 @@
 // edge, so it covers nothing there: /login's footer, at the foot of its region over a phone's tab bar, read as
 // covering the tab bar until the measure clipped the band as the browser does. The root's and the body's overflow
 // is the window's and clips no box of theirs: a control a scrolled page shows is measured (#9230).
+// And the tap band of a link in a tight column's prose (auth/tavern.css's `--prose-reach`, #9428) on the two screens
+// whose columns shorten it: practice's deck hint and the Puzzles hub's sign-in line cover no picker next to them.
 
-import { hitAreaProblems } from "../../support/hitAreas.ts";
+import type { ReactElement } from "react";
+
+import { PracticeSetup, type SavedDecks } from "../../../apps/web/src/practice/PracticeSetup.tsx";
+import { practiceTestid } from "../../../apps/web/src/practice/testids.ts";
+import { PICKED_TIERS } from "../../../apps/web/src/puzzles/config.ts";
+import { Hub } from "../../../apps/web/src/puzzles/Hub.tsx";
+import { puzzlesTestid } from "../../../apps/web/src/puzzles/testids.ts";
+import { hitAreaProblems, measuredControls } from "../../support/hitAreas.ts";
+import "../../../apps/web/src/puzzles/puzzles.css";
+// Last, as main.tsx loads it: it draws the band.
+import "../../../apps/web/src/auth/tavern.css";
 
 const LINK = "probe-link";
 const BELOW = "probe-below";
@@ -82,5 +94,54 @@ describe("the hit-area measure (R2122000)", () => {
     cy.window().then((win) => {
       expect(covers(win), "the unclipped band's covers").to.deep.eq([`${LINK}: its hit area covers ${BELOW}`]);
     });
+  });
+});
+
+/** A phone, whose width alone draws the bands (tavern.css's `max-width: 600px`), so no touch is emulated. */
+function mountOnPhone(screen: ReactElement): void {
+  cy.viewport(390, 844);
+  cy.mount(screen);
+}
+
+/** With `link` mid-screen, it has its band, `neighbors` are measured beside it, and it covers no control. */
+function expectLinkCoversNothing(link: string, neighbors: readonly string[]): void {
+  cy.get(link).should("have.length", 1).then(($link) => {
+    $link[0]?.scrollIntoView({ block: "center" });
+  });
+  cy.window().should((win) => {
+    const el = win.document.querySelector(link);
+    if (el === null) throw new Error(`${link} is not drawn`);
+    expect(win.getComputedStyle(el, "::before").position, "the link's band is drawn").to.eq("absolute");
+    const measured = measuredControls(win);
+    expect(measured, "the measured controls").to.include(el);
+    for (const id of neighbors) expect(measured.some((control) => control.getAttribute("data-testid") === id), `${id} is measured`).to.eq(true);
+    const name = el.getAttribute("data-testid") ?? `<a> "${el.textContent}"`;
+    const covered = hitAreaProblems(win).filter((problem) => problem.startsWith(name));
+    expect(covered, "what the link's hit area covers").to.deep.eq([]);
+  });
+}
+
+const DECK_HINT_LINK = `[data-testid="${practiceTestid.deckHint}"] a`;
+
+describe("a link in a tight column's prose (R2122000, #9428)", () => {
+  it("R2122000 the practice deck hint's link covers neither the deck picker nor the Format picker", () => {
+    const hints: SavedDecks[] = [{ kind: "anonymous" }, { kind: "none" }];
+    for (const saved of hints) {
+      mountOnPhone(
+        <div className="app-shell tavern one-screen practice practice--lobby">
+          <div className="one-screen__body one-screen__stack">
+            <PracticeSetup key={saved.kind} saved={saved} initial={{ difficulty: "easy", deck: "random" }} defs={null} defsFailed={false} onStart={() => undefined} />
+          </div>
+        </div>,
+      );
+      cy.get(DECK_HINT_LINK).should("have.text", saved.kind === "none" ? "Decks" : "Sign in");
+      expectLinkCoversNothing(DECK_HINT_LINK, [practiceTestid.deck, practiceTestid.format]);
+    }
+  });
+
+  it("R2122000 the Puzzles hub's sign-in link covers no difficulty button", () => {
+    cy.intercept("GET", "/api/puzzles/daily*", { day: "2026-12-26", puzzles: [] });
+    mountOnPhone(<Hub who="guest" />);
+    expectLinkCoversNothing(`[data-testid="${puzzlesTestid.signIn}"]`, PICKED_TIERS.map(puzzlesTestid.tier));
   });
 });
