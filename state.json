@@ -32369,6 +32369,8 @@
       }
     },
     "9385": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-26T01:24:09Z",
@@ -32382,8 +32384,11 @@
         "trail": "- Bash: {\"command\": \"cat .bot-notes.md 2>/dev/null; echo ---; git diff a5d021f07c4d02761b2571092835752368bb82d6...HEAD --stat; git status --short\", \"description\": \"Read bot notes and branch stat\"}\n- Bash: {\"command\": \"cat bot/web-gate.mjs; cat apps/web/vite.config.ts; ls apps/web/vitest* 2>/dev/null; cat vitest.config.ts 2>/dev/null; nproc; free -g; uptime; ls apps/web/src/wasm/pkg\", \"description\": \"R\u2026\n- Bash: {\"command\": \"sed -n 120,175p apps/web/src/puzzles/PuzzlesPage.test.tsx; sed -n 480,540p apps/web/src/game/deckbuilder/DeckWorkshop.test.tsx; grep -rn \\\"SettingRow\\\\|settings/controls\\\\|SettingsPanel\\\u2026\n- Bash: {\"command\": \"cd apps/web && timeout 600 pnpm exec vitest run src/puzzles/PuzzlesPage.test.tsx src/game/deckbuilder/DeckWorkshop.test.tsx --reporter=verbose 2>&1 | grep -E \\\"issue #1991|shows each car\u2026\n- Bash: {\"command\": \"node bot/web-gate.mjs --list $(git diff --name-only a5d021f07c4d02761b2571092835752368bb82d6...HEAD) 2>/dev/null > /tmp/sel.txt; wc -l /tmp/sel.txt; grep -E \\\"PuzzlesPage|DeckWorkshop|Se\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9368 && node bot/web-gate.mjs --list $(git diff --name-only a5d021f07c4d02761b2571092835752368bb82d6...HEAD) > /tmp/sel.txt 2>/tmp/sel.err; wc -l /tm\u2026\n- Bash: {\"command\": \"uptime; ps -eo pid,ppid,pcpu,pmem,etime,cmd --sort=-pcpu | head -15\", \"description\": \"Check for processes loading the machine\"}\n- Bash: {\"command\": \"cat >> .bot-notes.md <<'EOF'\\n\\n## Log (pass 2)\\n- gate failures (PuzzlesPage hub, DeckWorkshop #1991 deletion) pass alone 141/141; rerunning full web gate in background -> /tmp/gate2.lo\u2026\n- Bash: {\"command\": \"grep -nE \\\"import.*from \\\\\\\"\\\\.|readdirSync|import\\\\.meta\\\\.glob|sourceFiles\\\" apps/web/src/puzzles/PuzzlesPage.test.tsx | head -30; echo ----; grep -nE \\\"import.*from \\\\\\\"\\\\.|readdirSyn\u2026\n- Bash: {\"command\": \"cat apps/web/src/settings/SettingsButton.tsx; cat apps/web/src/settings/SettingRow.tsx; grep -n \\\"SettingsButton\\\\|puzzles\\\\|nav\\\" apps/web/src/puzzles/PuzzlesPage.tsx | head; grep -n \\\"\u2026\n- Bash: {\"command\": \"until grep -q \\\"^EXIT\\\" /tmp/gate2.log; do sleep 15; done; echo done\", \"description\": \"Wait for the web gate to finish\", \"timeout\": 600000}\n- Bash: {\"command\": \"sleep 240; grep -cE \\\"\\u2713 \\\\|web\\\\|\\\" /tmp/gate2.log; grep -E \\\"FAIL|Test Files|^EXIT|web-gate\\\" /tmp/gate2.log | head -30\", \"description\": \"Check web gate progress\", \"timeout\": 30000\u2026\n- Bash: {\"command\": \"ls /tmp/shots-9368 2>/dev/null; git status --short; cargo fmt --check && echo FMT OK; cargo jackioh spec check 2>&1 | tail -5; cargo jackioh comments check 2>&1 | tail -5; cargo jackioh \u2026\n- Read: {\"file_path\": \"/tmp/shots-9368/desktop-gameplay-rest.png\"}\n- Read: {\"file_path\": \"/tmp/shots-9368/desktop-gameplay-open.png\"}\n- Read: {\"file_path\": \"/tmp/shots-9368/desktop-visuals-rest.png\"}\n- Read: {\"file_path\": \"/tmp/shots-9368/desktop-visuals-open.png\"}\n- Read: {\"file_path\": \"/tmp/shots-9368/desktop-audio-rest.png\"}\n- Read: {\"file_path\": \"/tmp/shots-9368/desktop-audio-open.png\"}\n- Read: {\"file_path\": \"/tmp/shots-9368/phone-gameplay-rest.png\"}\n- Read: {\"file_path\": \"/tmp/shots-9368/phone-gameplay-open.png\"}\n- Read: {\"file_path\": \"/tmp/shots-9368/phone-visuals-rest.png\"}\n- Read: {\"file_path\": \"/tmp/shots-9368/phone-visuals-open.png\"}\n- Read: {\"file_path\": \"/tmp/shots-9368/phone-audio-rest.png\"}\n- Read: {\"file_path\": \"/tmp/shots-9368/phone-audio-open.png\"}\n- Read: {\"file_path\": \"/tmp/shots-9368/phone-visuals-held.png\"}\n- Read: {\"file_path\": \"/tmp/shots-9368/desktop-visuals-last.png\"}\n- Bash: {\"command\": \"git diff a5d021f07c4d02761b2571092835752368bb82d6...HEAD -- apps/web/src/settings/settings.css; grep -n \\\"disabled\\\" apps/web/src/settings/settings.css apps/web/src/index.css | head -20;\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9368/apps/web/src && grep -n \\\"^import\\\\|^} from\\\\|from \\\\\\\"\\\" cards/inspect/useInspectTrigger.tsx; grep -rln \\\"useInspectTrigger\\\" --include=*.tsx -\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9368 && scripts/worktree.sh base9368 a5d021f07c4d02761b2571092835752368bb82d6 >/tmp/wt.log 2>&1; tail -3 /tmp/wt.log; mkdir -p ../jackioh-wt/base9368\u2026\n- Bash: {\"command\": \"cd /tmp && for d in build-base build-head; do echo \\\"== $d\\\"; (cd $d/assets && for f in *.js *.css; do printf \\\"%s %s\\\\n\\\" \\\"$(stat -c %s \\\"$f\\\")\\\" \\\"$(echo \\\"$f\\\" | sed -E 's/-[A-Za-z0-\u2026\n- said: No bloat: the main script grows by 634 bytes and the stylesheet by 1.5 KB, so the preview components were already in that chunk. Removing the temporary base worktree and finishing the notes.\n- Bash: {\"command\": \"git worktree remove --force ../jackioh-wt/base9368 && git branch -d wt/base9368; rm -rf /tmp/build-base /tmp/build-head; git worktree list | grep -c jackioh-wt; git status --short; cat >\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the settings menu shows only each option's name and control, and its explanation when you press or hold it\"} --> Closes #9368. ## What changed and why The settings menu printed a line or more under almost every option, so it read as a wall of text. Each\u2026"
       },
       "issue": 9368,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-26T03:51:05Z",
         "from_run": "51877135695",
         "gates": [
           {
@@ -32505,7 +32510,14 @@
         "source": "build",
         "until": "2026-12-26T04:19:55Z"
       },
+      "pending_request": false,
+      "provider": "claude-8",
       "queued_at": "2026-12-26T03:49:55Z",
+      "run_id": "pending:cda1502c-1798257029",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2026-12-26T03:51:05Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -32519,9 +32531,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-26T03:21:33Z",
+    "at": "2026-12-26T03:51:05Z",
     "url": "",
-    "what": "revise #9372 on claude-6"
+    "what": "review #9385 on claude-8"
   },
   "last_sweep": {
     "at": "2026-12-26T03:45:36Z",
