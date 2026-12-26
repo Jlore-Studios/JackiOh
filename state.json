@@ -65839,15 +65839,6 @@
         ],
         "run_id": "52024199219",
         "taken_asks": []
-      },
-      "2": {
-        "area": "client",
-        "count": 4,
-        "last_run": "2026-12-26T23:31:12Z",
-        "provider": "claude-6",
-        "rejudge": [],
-        "run_id": "52025288917",
-        "taken_asks": []
       }
     },
     "survey_on_at": "2026-12-21T15:08:25Z",
