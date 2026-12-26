@@ -27535,6 +27535,8 @@
         ],
         "building": [],
         "ends": "2026-12-26T04:33:09Z",
+        "lifted": true,
+        "lifted_at": "2026-12-26T04:35:04Z",
         "paths": [
           "apps/web/README.md",
           "spec/10-engine-guide/10.10-client-rendering.md",
@@ -27546,7 +27548,8 @@
           "apps/web/src/main.tsx",
           "apps/web/src/net/deploy-routes.test.ts"
         ],
-        "since": "2026-12-26T02:33:09Z"
+        "since": "2026-12-26T02:33:09Z",
+        "why": "it waited 120 minutes behind #9381, #9383 and #9385, the most an item waits for files it shares (`hold_minutes`), so it is built anyway"
       },
       "forced": false,
       "handoff": {
