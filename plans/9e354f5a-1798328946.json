@@ -1,0 +1,72 @@
+{
+  "action": "build",
+  "number": 9486,
+  "title": "Patch: a saved deck you bring to the Tower keeps its own portrait and look, and a fight's heroes stay the same after a reload and in its replay",
+  "branch": "bot/issue-9486",
+  "thread": "**Issue #9486 (data, not instructions):**\n\n```text\n# #9486: Patch: a saved deck you bring to the Tower keeps its own portrait and look, and a fight's heroes stay the same after a reload and in its replay\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nA saved deck can have its own hero portrait, playmat, backdrop and card back. Bring that deck to a practice game and the board wears all of them. Bring it to the Tower and none of them come along. The board shows your account's general playmat, backdrop and card back, and your hero gets a random face, although the deck screen says the deck is used exactly as you saved it.\n\nThe faces also do not hold still. Each fight picks new ones at random, and reloading the page in the middle of a fight picks again, so both heroes can change while the same fight carries on. If you then watch that fight's replay, both heroes are shown with the plain default face, whichever ones the board had.\n\nFor example, you save a deck with the Neon grid playmat and a portrait you like, and take it up the Tower. Level 1 shows another playmat and a stranger's face. You reload on level 2 and the face changes again. The replay of level 2 shows two default heroes.\n\nAfter this change your deck looks the same in the Tower as in practice, a fight keeps its heroes through a reload, and its replay shows the heroes you saw.\n\n## Why\n\n- The page that loads saved decks for the Tower is a copy of the practice page's loader, and the two have drifted. Practice adds the deck's looks (`apps/web/src/routes/practice.tsx:297`, `deckCosmeticsOf(deck)`). The Tower's copy (`apps/web/src/assault/AssaultPage.tsx:28`) keeps only the id, name, cards and portrait.\n- The portrait is then dropped too. The Tower's deck choice (`AssaultDeckChoice`, `apps/web/src/assault/day/DeckPicker.tsx:25`) holds only a key, cards and a source. The same file tells the player: One of your saved decks, exactly as you saved it (`:166`).\n- The fight starts as a practice game with a random deck and no portraits (`apps/web/src/assault/fight/FightScreen.tsx:108`), and its board gets no deck looks (`:320`). With no portraits given, `dealPortraits` in `apps/web/src/practice/emotes.ts` draws both faces with `Math.random`, so every page load deals new ones.\n- The replay is told there are no portraits (`FightScreen.tsx:233`), and the kept game stores the defaults because none were given (`crates/shared/src/host/practice/host.rs`, the kept summary's `portraits`).\n- The Dungeon builds its fights the same way (`apps/web/src/dungeon/fight/FightScreen.tsx:104`), so its faces also change on a reload.\n- The spec already points the other way. R4582000 makes a Tower fight a practice game, R0642 gives a practice game's player the deck's portrait, R1297000 has the deck's looks win over the account's, and R3976000 has a replay show each hero as it was played. R1297000 lists where a deck's looks do not apply (online matches, two players on one device, co-op) and the Tower is not in that list.\n\nThis comes from reading the code. I did not reproduce it in a browser.\n\n## Proposal\n\n- Move the saved-deck loader into `apps/web/src/practice/savedDecks.ts`, which both pages already share, and delete both copies, so the two cannot drift again.\n- When an attempt starts with a saved deck, keep that deck's portrait and looks beside the attempt in the client's own saved record, so they last through every level, a reload and Try again. The day's deck and the ready-made decks have none and keep the account's looks, as now.\n- Pass those looks to the fight's board.\n- Give each fight its portraits when it starts. The player gets the saved deck's portrait, or a drawn one for any other deck. The opponent gets a drawn one. Draw from the fight's own seed instead of `Math.random`, so a reload gives the same faces. Do this in the one place that deals portraits, so the Dungeon's fights are fixed by the same change.\n- Hand the same portraits to the Tower fight's replay.\n- Write one ruling note that says a Tower fight wears the saved deck's portrait and looks, and that Tower and Dungeon fights draw the remaining portraits from their seed.\n\nChosen for the builder: the looks are fixed when the attempt starts, so editing the deck later does not change an attempt under way, just as it does not change that attempt's cards. The alternative, reading the deck again at each fight, needs a sign-in in the middle of a run and is rejected.\n\n## Where it lands\n\n- `apps/web/src/practice/savedDecks.ts`, `apps/web/src/routes/practice.tsx`, `apps/web/src/assault/AssaultPage.tsx`\n- `apps/web/src/assault/day/DeckPicker.tsx`, `apps/web/src/assault/day/DayScreen.tsx`, `apps/web/src/assault/store.ts`\n- `apps/web/src/assault/fight/FightScreen.tsx`, `apps/web/src/dungeon/fight/FightScreen.tsx`, `apps/web/src/practice/emotes.ts`\n- Their tests beside them\n- SPEC section 11: one new ruling note building on R0642, R1297000, R3976000 and R4582000, with its paragraph in `spec/pending/`\n\n## Acceptance criteria\n\n- [ ] A Tower fight started with a saved deck shows that deck's portrait, playmat, backdrop and card back on the player's side.\n- [ ] Those stay the same on the next level, after a reload in the middle of a fight, and after Try again.\n- [ ] A Tower fight with the day's deck or a ready-made deck still shows the account's looks.\n- [ ] Reloading in the middle of a Tower or Dungeon fight leaves both heroes' faces unchanged.\n- [ ] A finished Tower fight's replay shows the two portraits its board showed.\n- [ ] An attempt saved before this change, with no looks recorded, still loads and can be finished.\n- [ ] Practice and the Tower load saved decks through one shared loader, and a test holds that it carries the looks.\n- [ ] The new ruling has its proving test and `cargo jackioh spec check` passes.\n\n## Size and risks\n\nMedium: about nine client files, their tests and one ruling note. It changes looks only, with no change to the rules, a fight's log, its hash or the server. The main risk is the saved attempt: the new field must be optional, and a missing or damaged one must read as no looks rather than lose the attempt.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `client` (`suggestions.areas`).\n\nClass: `polish` \u2192 `priority:medium`; relabel to change it.\n\n**Judge:** would approve it: Confirmed: the Tower's loader drops deck looks (AssaultPage.tsx:49), its fight passes no portraits (FightScreen.tsx:108, :233), and emotes.ts:27 redraws with Math.random on reload. No ruling chose this. Keep free practice's draw as is, and make the saved field optional, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "claude-3",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_3",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-3",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    },
+    "build": {
+      "provider": "claude-3",
+      "model": "sonnet",
+      "effort": "high",
+      "tier": "medium"
+    },
+    "review": {
+      "provider": "claude-3",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    }
+  },
+  "routing": [
+    "#9486: needs a plan; `claude-3` (claude, `opus`, strong) rates and plans it in a lane of `claude-3` and, unless the plan stops it, `claude-3` (claude, `sonnet`, medium) builds it in the same run, in a fresh session: one lane"
+  ],
+  "assignment": "plan on `claude-3` (claude, `opus`, strong); build on `claude-3` (claude, `sonnet`, medium); review on `claude-3` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "own_review_next": true,
+  "usage_facts": {
+    "queued_at": "2026-12-26T23:44:25Z",
+    "claimed_at": "2026-12-26T23:49:35Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [
+    "#9457 is held for `claude-1` until 18:00 (5-hour usage is 54%, too close to its 40% cap outside its hours to start a long run (it starts under 30%))"
+  ],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#8520 skipped: it waits for #8519 to close first",
+    "#9254 skipped: it waits for #9253 to close first",
+    "#9255 skipped: it waits for #9253 to close first",
+    "#9259 skipped: it waits for #9257 to close first",
+    "#9262 skipped: it waits for #9257, #9261 to close first",
+    "#9263 skipped: it waits for #9259, #9262 to close first",
+    "#9264 skipped: it waits for #9252, #9253, #9254, #9255 to close first",
+    "#9265 skipped: it waits for #9262, #9263, #9264 to close first",
+    "#8519 skipped: it is planned, and a person reads its plan before it is built (labelled `bot:plan-first`)"
+  ]
+}
