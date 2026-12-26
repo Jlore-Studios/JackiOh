@@ -1,4 +1,4 @@
-//! `jackioh fuzz --daily` on the built binary (#7507): the four plan lines `super.yml` reads, and the failure when `minutes` is too small (R6079000); no game is played.
+//! `jackioh fuzz --daily` on the built binary (#7507): the four plan lines `super.yml` reads, the failure when `minutes` is too small (R6079000) and `--week` (R9227000); no game is played.
 
 #[path = "support.rs"]
 pub mod support;
@@ -63,4 +63,24 @@ fn fuzz_daily_too_few_minutes_fails_naming_the_shards_or_minutes() {
         err.contains("shards fit") || err.contains("raise its `minutes`"),
         "the message names neither the fitting shard count nor `minutes`:\n{err}"
     );
+}
+
+#[test]
+fn r9227000_week_prints_that_weeks_plan() {
+    let plan = |week: &str| {
+        let output = jackioh(&["fuzz", "--daily", "2/7", "--minutes", "1000000", "--week", week]);
+        assert!(output.status.success(), "week {week}: {}", stderr(&output));
+        assert!(stderr(&output).is_empty(), "week {week}: {}", stderr(&output));
+        let out = stdout(&output);
+        let lines: Vec<String> = out.lines().map(String::from).collect();
+        <[String; 4]>::try_from(lines).unwrap_or_else(|_| panic!("not exactly four lines:\n{out}"))
+    };
+    let [third, fourth] = [plan("3"), plan("4")];
+    assert_eq!(plan("3"), third);
+    for (at, moves) in [true, false, true, false].into_iter().enumerate() {
+        assert_eq!(third[at] != fourth[at], moves, "{third:?} {fourth:?}");
+    }
+    let alone = jackioh(&["fuzz", "--week", "3"]);
+    assert_eq!(alone.status.code(), Some(2), "{}", stderr(&alone));
+    assert!(stderr(&alone).contains("--daily"), "{}", stderr(&alone));
 }
