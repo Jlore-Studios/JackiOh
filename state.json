@@ -33685,6 +33685,20 @@
         "why": "no hard line holds: one client function (sync.ts pass()) plus its tests, a ruling and small doc edits, 8 files; no engine, AI, migration or cross-crate contract change"
       },
       "failures": 0,
+      "file_wait": {
+        "behind": [
+          9405,
+          9261
+        ],
+        "building": [
+          9261
+        ],
+        "ends": "2026-12-26T12:12:18Z",
+        "paths": [
+          "apps/web/README.md"
+        ],
+        "since": "2026-12-26T10:12:18Z"
+      },
       "forced": false,
       "handoff": {
         "at": "2026-12-26T10:03:47Z",
