@@ -28462,6 +28462,8 @@
           9339
         ],
         "ends": "2026-12-26T09:23:03Z",
+        "lifted": true,
+        "lifted_at": "2026-12-26T09:23:41Z",
         "paths": [
           "apps/web/README.md",
           "crates/run/src/battlegrounds/mod.rs",
@@ -28475,7 +28477,8 @@
           "crates/run/src/battlegrounds/lobby_tests.rs",
           "crates/run/src/battlegrounds/saved_tests.rs"
         ],
-        "since": "2026-12-26T07:23:03Z"
+        "since": "2026-12-26T07:23:03Z",
+        "why": "it waited 120 minutes behind #9339, #9384, #9396, #9398, #9404 and #9405, the most an item waits for files it shares (`hold_minutes`), so it is built anyway"
       },
       "forced": false,
       "handoff": {
