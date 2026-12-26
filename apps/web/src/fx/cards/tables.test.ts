@@ -11,8 +11,14 @@
 // entrances, its five Mythics' own looks and its Field Spells' three signature looks. R3402000: `entryAura`, and
 // Core's two more own takeover looks; R3402001 Core's three signature entrances.
 
+import { readFileSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
+
+import JSON5 from "json5";
 import { describe, expect, it } from "vitest";
 
+import { lookEntries } from "../../cards/lookOf.ts";
 import { CATALOG } from "../../wire/cards.ts";
 import { AURA_LOOK_NAMES, AURA_SCOPES, AURA_SIGNATURE_LOOK_NAMES } from "../aura/looks.ts";
 import { entranceKeyOf } from "../cardFx.ts";
@@ -21,7 +27,12 @@ import { FX_PALETTES, paletteLook } from "../flavors.ts";
 import { FX_MOTIF_NAMES } from "../motifs/names.ts";
 import { SET_PIECE_KEYS } from "../setPieceKeys.ts";
 import { takeoverLookOf } from "../takeover.ts";
-import { FX_CARD_FILES, FX_CARD_TABLE, FX_STINKYSCAPE_SPLIT, OWN_TAKEOVER_LOOKS, entryAura, isSignature, parseFxCardTable, type FxCardFile } from "./tables.ts";
+import { FX_CARD_FILES, FX_CARD_TABLE, FX_STINKYSCAPE_SPLIT, OWN_TAKEOVER_LOOKS, entryAura, isSignature, parseFxCardTable, type FxCardEntry, type FxCardFile } from "./tables.ts";
+import { parseFxCardText } from "./test/tableText.ts";
+
+const HERE = dirname(fileURLToPath(import.meta.url));
+/** A table file's text, as it is on disk. */
+const textOf = (file: FxCardFile): string => readFileSync(join(HERE, file.file), "utf8");
 
 const IDS = Object.keys(CATALOG);
 const SPLIT = IDS.indexOf(FX_STINKYSCAPE_SPLIT);
@@ -40,7 +51,7 @@ const ENTRY_LINE = /^ {2}"([^"]+)": (.+), \/\/ (.+)$/;
 
 /** Each entry line's id, entry and name comment; any other line that is not a comment or a brace fails. */
 function linesOf(file: FxCardFile): { id: string; entry: string; name: string }[] {
-  return file.source.split("\n").flatMap((line, n) => {
+  return textOf(file).split("\n").flatMap((line, n) => {
     if (line.trim() === "" || line.startsWith("//") || line === "{" || line === "}") return [];
     const match = ENTRY_LINE.exec(line);
     if (match === null) throw new Error(`fx/cards/${file.file}:${String(n + 1)} is not one entry with its name: ${line}`);
@@ -51,11 +62,21 @@ function linesOf(file: FxCardFile): { id: string; entry: string; name: string }[
 const nameOf = (id: string): string => (CATALOG[id]?.name ?? "").replace(/\s+/g, " ").trim();
 
 describe("R2784000 the per-set effects tables", () => {
+  it("#9418 every effects table reaches the page as JSON5.parse reads its file", () => {
+    const written = new Map<string, FxCardEntry>();
+    for (const file of FX_CARD_FILES) {
+      const read: unknown = JSON5.parse(textOf(file));
+      expect(file.raw, file.file).toStrictEqual(read);
+      for (const [id, entry] of parseFxCardTable(file.file, read)) written.set(id, entry);
+    }
+    expect([...FX_CARD_TABLE]).toStrictEqual([...lookEntries(CATALOG, (id) => written.get(id))]);
+  });
+
   it("R2784000 every set's table holds its catalog cards in catalog order, tokens included", () => {
     const sets = new Set(IDS.map((id) => CATALOG[id]?.set));
     expect(new Set(FX_CARD_FILES.map((file) => file.set))).toEqual(sets);
     for (const file of FX_CARD_FILES) {
-      expect([...parseFxCardTable(file.file, file.source).keys()], file.file).toEqual(expectedIds(file));
+      expect([...parseFxCardTable(file.file, file.raw).keys()], file.file).toEqual(expectedIds(file));
     }
     expect([...FX_CARD_TABLE.keys()]).toEqual(IDS);
   });
@@ -83,10 +104,10 @@ describe("R2784000 the per-set effects tables", () => {
 
   it("R2784000 an unknown hook, motif, palette or recipe, or a hook on the wrong kind of card, fails, naming file and id", () => {
     const fails = (body: string): void => {
-      expect(() => parseFxCardTable("test.json5", `{ ${body} }`)).toThrow(/^fx\/cards\/test\.json5: /);
+      expect(() => parseFxCardText("test.json5", `{ ${body} }`)).toThrow(/^fx\/cards\/test\.json5: /);
     };
     const says = (body: string, problem: RegExp): void => {
-      expect(() => parseFxCardTable("test.json5", `{ ${body} }`)).toThrow(problem);
+      expect(() => parseFxCardText("test.json5", `{ ${body} }`)).toThrow(problem);
     };
     says(`"core-035": { spell: { motif: "bolt" } }`, /^fx\/cards\/test\.json5: core-035: unknown hook "spell"$/);
     says(`"core-035": { cast: { motif: "zap" } }`, /core-035: unknown motif "zap" in cast/);
@@ -103,15 +124,15 @@ describe("R2784000 the per-set effects tables", () => {
     says(`"core-999": "none: pending"`, /core-999: not a card in the catalog/);
     fails(`"core-035": 7`);
     fails(`"core-035": { cast: "bolt" }`);
-    expect(() => parseFxCardTable("test.json5", "{ broken")).toThrow(/^fx\/cards\/test\.json5: \(syntax\): /);
+    expect(() => parseFxCardText("test.json5", "{ broken")).toThrow(/^fx\/cards\/test\.json5: \(syntax\): /);
   });
 
   it("R2800000 a setPiece entry names a known set piece and nothing else", () => {
     for (const key of SET_PIECE_KEYS) {
-      expect(parseFxCardTable("test.json5", `{ "core-088": { setPiece: "${key}" } }`).get("core-088"), key).toEqual({ kind: "setPiece", key });
+      expect(parseFxCardText("test.json5", `{ "core-088": { setPiece: "${key}" } }`).get("core-088"), key).toEqual({ kind: "setPiece", key });
     }
     const says = (body: string, problem: RegExp): void => {
-      expect(() => parseFxCardTable("test.json5", `{ ${body} }`)).toThrow(problem);
+      expect(() => parseFxCardText("test.json5", `{ ${body} }`)).toThrow(problem);
     };
     says(`"core-088": { setPiece: "maelstrom" }`, /^fx\/cards\/test\.json5: core-088: unknown set piece "maelstrom"$/);
     says(`"core-088": { setPiece: 7 }`, /core-088: unknown set piece "7"/);
@@ -121,11 +142,11 @@ describe("R2784000 the per-set effects tables", () => {
 
   it('R2784000 #2792 a palette may name a sub-look as <Flavor>/<sub-look>; an unknown one fails, naming file and id', () => {
     for (const palette of FX_PALETTES) {
-      const table = parseFxCardTable("test.json5", `{ "core-035": { cast: { motif: "bolt", palette: "${palette}" } } }`);
+      const table = parseFxCardText("test.json5", `{ "core-035": { cast: { motif: "bolt", palette: "${palette}" } } }`);
       expect(table.get("core-035"), palette).toEqual({ kind: "hooks", hooks: { cast: { motif: "bolt", palette } } });
     }
     for (const bad of ["Tech/lazer", "Tech/", "/laser", "Tech/laser/x", "Brute/laser", "Plaid", "tech/laser", "toString", "Tech/toString"]) {
-      expect(() => parseFxCardTable("test.json5", `{ "core-035": { cast: { motif: "bolt", palette: "${bad}" } } }`)).toThrow(
+      expect(() => parseFxCardText("test.json5", `{ "core-035": { cast: { motif: "bolt", palette: "${bad}" } } }`)).toThrow(
         `fx/cards/test.json5: core-035: unknown palette "${bad}" in cast`,
       );
     }
@@ -133,11 +154,11 @@ describe("R2784000 the per-set effects tables", () => {
 
   it("R2784000 every motif name the design doc gives is accepted, drawn yet or not, with any flavor's palette", () => {
     for (const motif of FX_MOTIF_NAMES) {
-      const table = parseFxCardTable("test.json5", `{ "core-035": { cast: { motif: "${motif}", palette: "Tech", row: "keep" } } }`);
+      const table = parseFxCardText("test.json5", `{ "core-035": { cast: { motif: "${motif}", palette: "Tech", row: "keep" } } }`);
       expect(table.get("core-035"), motif).toEqual({ kind: "hooks", hooks: { cast: { motif, palette: "Tech", row: "keep" } } });
     }
     expect(FX_MOTIF_NAMES).toContain("aura");
-    const hooks = parseFxCardTable("test.json5", `{ "classic-071": { cry: { motif: "lance" }, death: { motif: "nova" }, trigger: { motif: "bolt" }, activate: { motif: "aura" } } }`);
+    const hooks = parseFxCardText("test.json5", `{ "classic-071": { cry: { motif: "lance" }, death: { motif: "nova" }, trigger: { motif: "bolt" }, activate: { motif: "aura" } } }`);
     expect(hooks.get("classic-071")?.kind).toBe("hooks");
   });
 
@@ -161,7 +182,7 @@ describe("R2784000 the per-set effects tables", () => {
   });
 
   it("R2794000 R3332000 an entrance stands beside a Unit's hooks or alone; an unknown one or one on a Spell fails", () => {
-    const parse = (body: string) => parseFxCardTable("test.json5", `{ ${body} }`);
+    const parse = (body: string) => parseFxCardText("test.json5", `{ ${body} }`);
     const says = (body: string, problem: RegExp): void => {
       expect(() => parse(body)).toThrow(problem);
     };
@@ -188,7 +209,7 @@ describe("R2784000 the per-set effects tables", () => {
   });
 
   it("R3332000 the frame: an entrance beside any entry of a Unit or Field Spell or alone, a takeover beside a Mythic's, a signature that names its first beat", () => {
-    const parse = (body: string) => parseFxCardTable("test.json5", `{ ${body} }`);
+    const parse = (body: string) => parseFxCardText("test.json5", `{ ${body} }`);
     const says = (body: string, problem: RegExp): void => {
       expect(() => parse(body)).toThrow(problem);
     };
@@ -251,7 +272,7 @@ describe("R2784000 the per-set effects tables", () => {
   });
 
   it("R3389000 a signature's bespoke wears its own look, a Unit's on its tile; a signature look off a signature fails", () => {
-    const parse = (body: string) => parseFxCardTable("test.json5", `{ ${body} }`);
+    const parse = (body: string) => parseFxCardText("test.json5", `{ ${body} }`);
     const says = (body: string, problem: RegExp): void => {
       expect(() => parse(body)).toThrow(problem);
     };
@@ -461,7 +482,7 @@ describe("R2784000 the per-set effects tables", () => {
   });
 
   it("R2787000 an aura parses alone or beside hooks, and an unknown look, scope, palette or field, or a zone aura off the field, fails", () => {
-    const parse = (body: string) => parseFxCardTable("test.json5", `{ ${body} }`);
+    const parse = (body: string) => parseFxCardText("test.json5", `{ ${body} }`);
     const says = (body: string, problem: RegExp): void => {
       expect(() => parse(body)).toThrow(problem);
     };
@@ -500,7 +521,7 @@ describe("R2784000 the per-set effects tables", () => {
   });
 
   it("R3402000 entryAura reads a hooks or a bespoke entry's aura, and rotunda and crystalForge are a Mythic's", () => {
-    const parse = (body: string) => parseFxCardTable("test.json5", `{ ${body} }`);
+    const parse = (body: string) => parseFxCardText("test.json5", `{ ${body} }`);
     const says = (body: string, problem: RegExp): void => {
       expect(() => parse(body)).toThrow(problem);
     };
@@ -522,7 +543,7 @@ describe("R2784000 the per-set effects tables", () => {
   });
 
   it("R3400000 a bespoke entry may wear an aura, a tile aura is a Unit's, and summit, canvas and napkin are a Mythic's", () => {
-    const parse = (body: string) => parseFxCardTable("test.json5", `{ ${body} }`);
+    const parse = (body: string) => parseFxCardText("test.json5", `{ ${body} }`);
     const says = (body: string, problem: RegExp): void => {
       expect(() => parse(body)).toThrow(problem);
     };
@@ -558,7 +579,7 @@ describe("R2784000 the per-set effects tables", () => {
   });
 
   it("R3399001 a Classic+ signature's own look parses beside its bespoke or alone, a Unit's on its tile, and each permanent wears its own", () => {
-    const parse = (body: string) => parseFxCardTable("test.json5", `{ ${body} }`);
+    const parse = (body: string) => parseFxCardText("test.json5", `{ ${body} }`);
     const says = (body: string, problem: RegExp): void => {
       expect(() => parse(body)).toThrow(problem);
     };
@@ -600,7 +621,7 @@ describe("R2784000 the per-set effects tables", () => {
     expect(offTile).toEqual([]);
   });
   it("R3395001 Stinkyscape's signature Field Spells wear their own laserGrid, silverRise and labHaze in their zones, and its signature Units an aura on their tiles", () => {
-    const parse = (body: string) => parseFxCardTable("test.json5", `{ ${body} }`);
+    const parse = (body: string) => parseFxCardText("test.json5", `{ ${body} }`);
     for (const look of ["laserGrid", "silverRise", "labHaze"] as const) expect(AURA_SIGNATURE_LOOK_NAMES, look).toContain(look);
     // A signature's own look (R3389000): no entry but a signature wears it.
     expect(() => parse(`"stinkyscape-007": { bespoke: "heistLocks", aura: { look: "laserGrid", scope: "zone" } }`)).toThrow(/aura look "laserGrid" is a signature's own$/);
@@ -705,7 +726,7 @@ describe("R2784000 the per-set effects tables", () => {
     expect(entry?.kind === "hooks" || entry?.kind === "bespoke" ? entry.aura : undefined, defId).toEqual(aura);
     const hooks = hooksOf[defId];
     if (hooks !== undefined) expect(entry, defId).toEqual({ kind: "hooks", hooks, aura });
-    const file = FX_CARD_FILES.find((candidate) => parseFxCardTable(candidate.file, candidate.source).has(defId));
+    const file = FX_CARD_FILES.find((candidate) => parseFxCardTable(candidate.file, candidate.raw).has(defId));
     if (file !== undefined) files.add(file.file);
   }
   // R9249052: the Battlegrounds file writes no example: it holds only the cards new to the mode.
@@ -715,7 +736,7 @@ describe("R2784000 the per-set effects tables", () => {
 
 describe("R9199000 the arena scope", () => {
   it("R9199000 an arena aura is a Field card's alone, and The Gauntlet wears it in violet", () => {
-    const parse = (body: string) => parseFxCardTable("test.json5", `{ ${body} }`);
+    const parse = (body: string) => parseFxCardText("test.json5", `{ ${body} }`);
     for (const id of ["core-014", "core-018"]) {
       expect(entryAura(parse(`"${id}": { aura: { look: "storm", scope: "arena" } }`).get(id)), id).toEqual({ look: "storm", scope: "arena" });
     }

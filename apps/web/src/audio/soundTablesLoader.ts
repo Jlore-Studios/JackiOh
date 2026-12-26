@@ -1,5 +1,5 @@
-// Sound tables loader (docs/polish/2-sound.md; #4130): the tables and JSON5 load lazily, keeping ~100 KB
-// gzipped off the entry bundle. #4180: they parse against the module's catalog, so it is awaited first.
+// Sound tables loader (docs/polish/2-sound.md; #4130): the tables load lazily, keeping them off the entry
+// bundle. #4180: they parse against the module's catalog, so it is awaited first.
 
 import { useSyncExternalStore } from "react";
 
