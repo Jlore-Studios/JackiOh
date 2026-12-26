@@ -32354,6 +32354,19 @@
         "why": "no hard line holds: two files in crates/tools (fuzz.rs, duos_fuzz.rs) and their tests, with no engine rules, AI, cross-crate design or migration"
       },
       "failures": 0,
+      "file_wait": {
+        "behind": [
+          9406,
+          9372
+        ],
+        "building": [],
+        "ends": "2026-12-26T11:19:53Z",
+        "paths": [
+          "crates/tools/src/duos_fuzz.rs",
+          "crates/tools/src/fuzz.rs"
+        ],
+        "since": "2026-12-26T09:19:53Z"
+      },
       "forced": false,
       "handoff": {
         "at": "2026-12-26T05:42:08Z",
