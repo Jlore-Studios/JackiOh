@@ -1112,6 +1112,12 @@
       "lines": [
         "@jgoetzmann-bot The request changed: please plan from the current description, not the version you first queued. Trigor's rule and text change too, not only its preview. New text: \"Death: If this is the first Trigor that died this turn, summon one with this one's base stats +3/+3.\" The braces always show the next Trigor's stats, never a dash."
       ]
+    },
+    "c:8079754863": {
+      "at": "2026-12-26T00:08:36Z",
+      "lines": [
+        "/harness review strong"
+      ]
     }
   },
   "items": {
