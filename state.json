@@ -31840,13 +31840,24 @@
       "stop_requested": false,
       "taken_asks": [],
       "votes": {
-        "approvals": [],
+        "approvals": [
+          "claude"
+        ],
         "builder": "claude",
         "built_by": "claude-4",
         "rejections": [],
-        "reviews": [],
-        "sha": "9d533611c1b6c5680b62767deca7d76137926683",
-        "tiers": {}
+        "reviews": [
+          {
+            "family": "claude",
+            "provider": "claude-4",
+            "run": "51887483999",
+            "tier": "strong"
+          }
+        ],
+        "sha": "23ae2c7e7e9931378d146e8747f3ee08f89c6b29",
+        "tiers": {
+          "claude": "strong"
+        }
       },
       "waiting_comment": 8082852603
     },
