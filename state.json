@@ -31993,6 +31993,13 @@
         "tiers": {}
       },
       "waiting_comment": 8082852603
+    },
+    "9383": {
+      "difficulty": "medium",
+      "failures": 0,
+      "feedback_since": "2026-12-26T01:14:54Z",
+      "issue": 9367,
+      "kind": "revise"
     }
   },
   "labels_synced": "b38e7fc47aa2afbe",
