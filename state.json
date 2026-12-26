@@ -60012,6 +60012,10 @@
       "9415": {
         "at": "2026-12-26T09:56:07Z",
         "why": "Confirmed: sync.ts:717-729 sends new decks and pending deletions together and decks.rs:914 saves first, so a new deck at 10 is refused (decks.rs:539) and R256 never resends it. Hold back only never-stored items while a deletion is pending; keep the server's order."
+      },
+      "9416": {
+        "at": "2026-12-26T09:56:09Z",
+        "why": "Confirmed: TogetherRoute.tsx passes only `list` to Requests and Blocked, and TogetherPanels.tsx draws an empty card while it is null, though R7364000 wants loading and failed states drawn alike on every screen. Build one shared piece with the existing words."
       }
     },
     "auto_approved": [
