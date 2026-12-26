@@ -1,0 +1,63 @@
+{
+  "action": "plan",
+  "number": 9421,
+  "title": "Patch: a heavy hit pauses the effects without restyling the whole game, so the board hitches less on a slow phone",
+  "branch": "bot/issue-9421",
+  "thread": "**Issue #9421 (data, not instructions):**\n\n```text\n# #9421: Patch: a heavy hit pauses the effects without restyling the whole game, so the board hitches less on a slow phone\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nWhen a hit deals 3 or more damage, or a big card lands, the board freezes for a moment to give it weight. Starting and ending that freeze makes the browser work out the style of everything in the game again, twice for each hit, just as the hit should look its best. The cause is one overly broad style rule. Once it is narrowed, the freeze looks the same and costs the browser about a third as much. A player on a slow phone is the one likely to notice, in games with many heavy hits.\n\n## Why\n\n- `apps/web/src/game/board.css:2179` holds `.game[data-hit-stop=\"true\"] .fx-layer *`. A rule on the game root that ends in a bare `*` makes Chromium restyle everything under the root whenever the mark changes, not only the effects layer.\n- `Game.tsx` sets the mark at each hit of 3 damage or more and each large or heavier landing (`DAMAGE_FEEL` and `UNIT_SLAM` in `game/damageFeel.ts`) and removes it 40 to 200 ms later.\n- **Measured** in headless Chromium 159 on an unthrottled desktop, with the repository's own stylesheets on a stand-in board of 2,814 elements. The figure is the median time to restyle after one switch of the marks, from two runs of each version:\n  - today's rule: 6.7 and 6.8 ms\n  - the rule proposed below: 2.1 and 2.1 ms\n- The project has fixed this kind of cost before for the same reason. `game/rootVars.ts` records 80 to 100 ms for a whole-game restyle on a phone throttled 4x (#3633, R3351000), and `game/hasSelectors.test.ts` bans a bare `*` after `:has()`. That test does not look at a bare `*` after a mark such as this one.\n\n## Proposal\n\n- The effects layer already carries its own mark for the same moment: `Game.tsx:1238` passes `paused={hitStop}`, and `FxLayer.tsx:489` writes it as `data-paused`. No stylesheet reads it on that layer today. Change the one selector to `.fx-layer[data-paused=\"true\"] *`. The other selectors in the rule name what they pause and stay.\n- Extend `game/hasSelectors.test.ts` to refuse a rule that starts from a mark on `.game` and ends in a bare `*`. It reuses the selector reader already in that file. Its cost to later work is small: it fails only on that one shape.\n\nLeft out on purpose: `:root[data-dragging] *` in `drag.css` looks like the same fault, but dropping its `*` changed nothing measurable (about 9.5 ms to 9.0 ms), because the cursor it sets is inherited by every element anyway.\n\n## Where it lands\n\n- `apps/web/src/game/board.css`\n- `apps/web/src/game/hasSelectors.test.ts`\n- No spec change\n\n## Acceptance criteria\n\n- [ ] Every element of the effects layer still has `animation-play-state: paused` during a hit-stop and runs again after it.\n- [ ] No stylesheet has a rule that starts from a mark on `.game` and ends in a bare `*`, and the test fails when the old selector is put back.\n- [ ] The existing hit-stop tests in `game/Game.test.tsx` pass unchanged.\n- [ ] The pull request gives a before and after figure for the switch.\n\n## Size and risks\n\nVery small: one selector and one test case. Both marks come from the same state in the same render, so they switch together. The measured board is a stand-in, so the saving in a real game will differ.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `ui` (`suggestions.areas`).\n\nClass: `polish` \u2192 `priority:medium`; relabel to change it.\n\n**Judge:** would approve it: Confirmed at board.css:2179; a scratch page in headless Chrome fell from 1.35 to 0.09 ms a switch. The new selector is less specific and would tie with about 250 animation rules in fx.css, so keep its weight by doubling the mark, as animations.css:217 does, and check the effects still pause, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "claude-3",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_3",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-3",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#9421: needs a plan; `claude-3` (claude, `opus`, strong) rates and plans it on the planning lane"
+  ],
+  "assignment": "plan on `claude-3` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-26T10:26:33Z",
+    "claimed_at": "2026-12-26T10:36:08Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#8520 skipped: it waits for #8519 to close first",
+    "#9252 skipped: it waits for #9251 to close first",
+    "#9253 skipped: it waits for #9251 to close first",
+    "#9254 skipped: it waits for #9253 to close first",
+    "#9255 skipped: it waits for #9253 to close first",
+    "#9257 skipped: it waits for #9250 to close first",
+    "#9258 skipped: it waits for #9250 to close first",
+    "#9259 skipped: it waits for #9257 to close first",
+    "#9262 skipped: it waits for #9257, #9258, #9261 to close first",
+    "#9263 skipped: it waits for #9259, #9262 to close first",
+    "#9264 skipped: it waits for #9250, #9251, #9252, #9253, #9254, #9255 to close first",
+    "#9265 skipped: it waits for #9262, #9263, #9264 to close first",
+    "#8519 skipped: it is planned, and a person reads its plan before it is built (labelled `bot:plan-first`)"
+  ]
+}
