@@ -63189,7 +63189,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "9485": {
+        "at": "2026-12-26T23:39:28Z",
+        "why": "Confirmed: every later page reuses the token captured at opening (apps/web/src/replay/sources.ts:77, :117), so Try again resends a dead one; withSession (net/gate.ts:307) reads the current session and renews on a 401. Keep the 409 retry and failure reasons as they are."
+      }
+    },
     "auto_approved": [
       "2026-12-26T04:41:50Z",
       "2026-12-26T04:41:50Z",
