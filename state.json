@@ -30853,6 +30853,13 @@
       "failures": 0,
       "feedback_since": "2026-12-25T22:07:48Z",
       "forced": false,
+      "hold": {
+        "ends": "2026-12-26T04:51:51Z",
+        "owner": "claude-4",
+        "since": "2026-12-26T02:51:51Z",
+        "until": "2026-12-26T03:00:00Z",
+        "why": "5-hour usage is 40%, too close to its 50% cap outside its hours to start a long run (it starts under 40%)"
+      },
       "interruptions": 0,
       "issue": 9242,
       "kind": "revise",
