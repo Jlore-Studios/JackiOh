@@ -465,3 +465,11 @@ pub fn host(call_json: &str) -> Result<String, JsError> {
 pub fn bots(call_json: &str) -> Result<String, JsError> {
     js(wasm_core::bots(call_json))
 }
+
+// Battlegrounds (docs/battlegrounds.md BG16: `jackioh-run`'s `battlegrounds`)
+
+/// One call of the mode: a `BgCall` as JSON in, a `BgAnswer` as JSON out.
+#[wasm_bindgen]
+pub fn battlegrounds(call_json: &str) -> Result<String, JsError> {
+    js(wasm_core::battlegrounds(call_json))
+}

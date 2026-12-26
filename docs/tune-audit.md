@@ -40,7 +40,7 @@ grades). A line is an outcome, not one number the card declares, and most lines 
 | meditative-095 | Call to Chaos (Meditative Edition) | 1, 2, 0, 10, three |
 | stinkyscape-148 | Alteran Reach | 1, 20, 7, 3, 0, two |
 | stinkyscape-150 | Call to Chaos (Stinky Edition) | 3, 5, two, three |
-| stinkyscape-151 | Call to Chaos (Scape Edition) | ten, 2, 3, 0, 20, three |
+| stinkyscape-151 | Call to Chaos (Scape Edition) | ten, 2, 3, 0, 20, three, 8 |
 | stinkyscape-153 | Stimmycheck | 1, 5 |
 | stinkyscape-166 | Scanning Probe mk1 | 5, 20, 1, 4 |
 | stinkyscape-167 | Scanning Probe mk2 | 5, 20, 1, 4 |
@@ -48,8 +48,8 @@ grades). A line is an outcome, not one number the card declares, and most lines 
 | stinkyscapeplus-142 | Call to Chaos (Mindustrial-Swarm Edition) | 0, 2, twice, two, 3, three |
 | felinorsvshumans-100 | Call to Chaos (Felinors vs. Humans Edition) | three |
 | stinkyscapeplusplus-042 | 5 Year Plan | five, 1, 2, 3 |
-| vainglorious-191 | Vain Crystal | 40, 80, 3, 4, 10, 6, 14, 8, 20, twice, 12, 28, 16 |
-| vainglorious-192 | Call to Chaos (Vain Edition) | 40, 15, 25, 2, 0, 3 |
+| vainglorious-191 | Vain Crystal | 50, 40, 2, 5, 7, 4, 10, 6, 14, 8, 20, twice, 12, 28, 16 |
+| vainglorious-192 | Call to Chaos (Vain Edition) | 50, 14, 25, 2, 0, 3 |
 | vainglorious-193 | Call to Chaos (Glorious Edition) | 0, 2, 5, 10, 3 |
 
 ### An AI generated card
@@ -99,7 +99,7 @@ someone, so more is not better and less is not either.
 | meditative-051 | Devin Bot | 1 |
 | meditative-062 | Small Time Recruits | 1 |
 | stinkyscapeplus-005 | Dingleberry Droat | 5 |
-| felinorsvshumans-018 | Villa-D Moneybags | 5 |
+| felinorsvshumans-018 | Villa-D Moneybags | 6 |
 | felinorsvshumans-050 | Field Kit | 1, 2 |
 | felinorsvshumans-064 | Fiender Artist | 3 |
 | felinorsvshumans-087 | Baku's Bingeing | 1 |
@@ -123,7 +123,7 @@ Nerf can say which way to move it (R902).
 | meditativeplus-021 | Harmony Spirit | 3 |
 | stinkyscape-004-5 | 1v1 Final Destination | 1 |
 | stinkyscape-046 | Circadian Halfcycler | 3 |
-| stinkyscape-116 | Megabase | 5, 10, 15, 100, 200 |
+| stinkyscape-116 | Megabase | 10, 15, 30, 10000 |
 | traininggrounds-034 | Dino-size | 10, 20 |
 | vainglorious-190 | Deal with the Devil | 1 |
 
@@ -142,9 +142,6 @@ number.
 | classicplus-069 | Buff Billy | 2, 4 |
 | meditativeplus-020 | KY's Competition | three, 60, two, 2 |
 | meditativeplus-020-1 | Lil' Kenny | 4, 8, 12, 16, 20, 30 |
-| stinkyscape-086 | Prototype-X2 | 1 |
-| stinkyscape-109 | xxFreshJack | 1 |
-| stinkyscapeplus-021 | Jlockeed Shredder-12 | 1 |
 | stinkyscapeplus-072 | Foreshadow | 1 |
 | stinkyscapeplus-087 | Frontier Flora | 3 |
 | stinkyscapeplus-t-warhero-token | Warhero Token | twice |
@@ -197,7 +194,6 @@ around the number, and moving it would break the card.
 | classicplus-024 | Crushing Walls | 1, 5 |
 | classicplus-035 | Rollback | 1, 2, 3 |
 | classicplus-053 | Book of Tokens | 1 |
-| classicplus-054 | Book of Books | 1 |
 | classicplus-062 | KY's Papaya | 4, 2, 3 |
 | meditative-022-1 | Fortify Mind | three |
 | meditative-102 | Catboy Maid SSR+ | 1 |
@@ -214,7 +210,7 @@ around the number, and moving it would break the card.
 | stinkyscapeplus-038 | Arc | twice |
 | stinkyscapeplus-061-1 | Shawarma Law | third, three |
 | stinkyscapeplus-078 | Slashed Dream Cries in Red | two, 2, 3, 4 |
-| stinkyscapeplus-080 | The Last Voyage | 3, 1 |
+| stinkyscapeplus-080 | The Last Voyage | third, 3, 2, 1 |
 | felinorsvshumans-016 | Travertine | 1 |
 | felinorsvshumans-034 | Half-True Craft a Card | 2, 3 |
 | felinorsvshumans-074-1 | Yile, Acceleration Supremacist Prime | 2, four |
@@ -269,7 +265,7 @@ place in the turn.
 | id | card | numbers |
 |---|---|---|
 | meditative-039-5 | Jade Beauty | 5, 10 |
-| stinkyscape-007 | The Greatest Heist | 1, 2, 3, 4 |
+| stinkyscape-007 | The Greatest Heist | 1, 2, 3, 5 |
 | stinkyscape-112 | Job Application | 1, 2, three, 8, 0, 3 |
 | felinorsvshumans-129 | Plagiarized: Overflow Error | third |
 | vainglorious-200 | In Pursuit of Arcane Dust | 5, 12, 8 |
@@ -311,7 +307,7 @@ behind on a card that no longer exists.
 
 | id | card | numbers |
 |---|---|---|
-| stinkyscape-039 | The Narcor Project | 1, two |
+| stinkyscape-039 | The Narcor Project | two |
 | stinkyscapeplus-082 | Endless Expedition | 3 |
 | stinkyscapeplus-166 | Mindustrial Revolution | 1 |
 | vainglorious-102 | Jamazon Jrime | 0 |
@@ -335,6 +331,14 @@ The menu's own rows tune them where they stand (R482).
 | felinorsvshumans-112-9 | Twin Module | two |
 | vainglorious-072 | Ringo | 1 |
 | vainglorious-082 | DC Glitch | 3 |
+
+### What the Battlegrounds shop pays
+
+The shop's rule counts and pays between combats. A Buff lasts one combat and never reaches it.
+
+| id | card | numbers |
+|---|---|---|
+| battlegrounds-014 | Nine-Lives Accountant | 9, 2, 4 |
 
 ### The number KY's Constant is named for
 
@@ -390,7 +394,6 @@ for the reason its row gives.
 | stinkyscape-174 | Aerelret | `chance` | The designer named its step in the card's own balance issue. |
 | traininggrounds-028 | Occidental | `lanes` | It summons into zones, or picks from the board, and there are five. |
 | stinkyscapeplus-035 | Scatter | `least` | 0 is the least a random hit can deal or a drawback can take. |
-| stinkyscapeplus-139 | Operation Omega | `tributeCut` | The Tribute it lowers is 2. |
 | felinorsvshumans-046 | Manifestor | `cost` | No card the pool can give costs more. |
 | felinorsvshumans-057-2 | Tackling | `look` | One card looked at is no choice. |
 | felinorsvshumans-066 | Fuzzyfruit | `cost` | No card the pool can give costs more. |
@@ -425,7 +428,7 @@ The numbers it made targets. Each keeps its printed value; `↑` and `↓` give 
 | classicplus-042-1 | KY's Gift | `cost` ↑ |
 | classicplus-043 | AI Slop | `setCost` ↓ |
 | classicplus-053 | Book of Tokens | `most` ↑ |
-| classicplus-054 | Book of Books | `most` ↑, `temporary` ↑ |
+| classicplus-054 | Book of Books | `temporary` ↑ |
 | classicplus-067 | Pear | `cost` ↑ |
 | meditative-058 | Permanent Underclassman | `cost` ↑ |
 | meditative-059 | Permanent Upperclassman | `cost` ↑ |
@@ -468,7 +471,7 @@ The numbers it made targets. Each keeps its printed value; `↑` and `↓` give 
 | stinkyscapeplus-052 | Airblast Drill | `setCost` ↓ |
 | stinkyscapeplus-053 | Laser Drill | `setCost` ↓, `finds` ↑ |
 | stinkyscapeplus-057 | Phase Weaver | `setCost` ↓ |
-| stinkyscapeplus-059 | Mass Driver | `setCost` ↓, `minerals` ↑ |
+| stinkyscapeplus-059 | Mass Driver | `setCost` ↓ |
 | stinkyscapeplus-068 | Shadiris Visions | `discount` ↑ |
 | stinkyscapeplus-069-1 | Sweet Essence | `neighborDiscount` ↑ |
 | stinkyscapeplus-075-1 | J-lease S-Space EX-plorer Pack | `setCost` ↓ |
@@ -479,7 +482,6 @@ The numbers it made targets. Each keeps its printed value; `↑` and `↓` give 
 | stinkyscapeplus-104 | Tireless Cultivation | `step` ↑ |
 | stinkyscapeplus-105 | Spacersi | `step` ↑ |
 | stinkyscapeplus-125 | Omura | `cooldown` ↓ |
-| stinkyscapeplus-139 | Operation Omega | `tributeCut` ↑ |
 | stinkyscapeplus-155 | The Far Vagabond | `setCost` ↓ |
 | stinkyscapeplus-162 | Edwin Van’Spacechief | `comboTimes` ↑ |
 | stinkyscapeplus-165 | Shadiris | `casts` ↑, `resources` ↑ |
@@ -645,7 +647,7 @@ percentage had no cap.
 | stinkyscapeplus-002 | Lone Drifter | `buff2` 1 → 2 |
 | stinkyscapeplus-006-2 | Stinky Cheese | `buff2` 1 → 2 |
 | stinkyscapeplus-022 | Cryofluid | `buff` 1 → 2; `buff2` 1 → 2 |
-| stinkyscapeplus-024 | Forced Propagation | `copy` 1 → 2; `copy2` 1 → 6 |
+| stinkyscapeplus-024 | Forced Propagation | `copy` 1 → 2; `copy2` 1 → 5 |
 | stinkyscapeplus-035 | Scatter | `damage2` 1 → 2 |
 | stinkyscapeplus-048 | Thorium | `buff` 1 → 2; `buff2` 1 → 2 |
 | stinkyscapeplus-055 | Thorium Reactor | `chance` 1 → 2, at most 100; `damage` 1 → 8 |
@@ -655,13 +657,10 @@ percentage had no cap.
 | stinkyscapeplus-089 | Animosity | `card` 1 → 2 |
 | stinkyscapeplus-100 | Plesiosize | `buff` 1 → 2; `buff2` 1 → 6 |
 | stinkyscapeplus-101 | A Wee Whelp | `buff` 1 → 2; `buff2` 1 → 4 |
-| stinkyscapeplus-119 | Eclipse | `burns` 1 → 2 |
 | stinkyscapeplus-123 | Oct | `heal` 1 → 2 |
 | stinkyscapeplus-125 | Omura | `damage` 1 → 2 |
 | stinkyscapeplus-126 | Vela | `damage` 1 → 2 |
 | stinkyscapeplus-127 | Corvus | `damage` 1 → 20 |
-| stinkyscapeplus-133-4 | Sceptumbra | `burns` 1 → 2 |
-| stinkyscapeplus-133-5 | Reignclipse | `burns` 1 → 2 |
 | stinkyscapeplus-145 | Fire Beam mk5 | `burn` 1 → 2 |
 | stinkyscapeplus-148 | Scourge Mortar mk5 | `toxic` 1 → 2 |
 | stinkyscapeplus-t-the-enigmata | The Enigmata | `count` 1 → 2 |
@@ -689,21 +688,21 @@ percentage had no cap.
 | vainglorious-080-4 | Mechanic Break mk2 | `credits` 1 → 50 |
 | vainglorious-082 | DC Glitch | `ban` 1 → 2, at most 100; `nothing` 1 → 10, at most 100; `immune` 1 → 10, at most 100 |
 | vainglorious-092 | Weapon Infusion | `crit` 1 → 6, at most 100 |
-| vainglorious-101 | VG Item Shop | `gold` 1 → 13 |
+| vainglorious-101 | VG Item Shop | `gold` 1 → 9 |
 | vainglorious-110 | Baron's Power Play | `damage` 1 → 2 |
 | vainglorious-114 | Scout Trap | `damage` 1 → 2 |
 | vainglorious-118 | Eve of Harvest | `heal` 1 → 4 |
-| vainglorious-120 | Rivershop | `credits` 1 → 2; `killCredits` 1 → 2; `creditBonus` 1 → 10 |
+| vainglorious-120 | Rivershop | `credits` 1 → 2; `killCredits` 1 → 2; `creditBonus` 1 → 5 |
 | vainglorious-121 | Cull | `kills` 1 → 2; `reward` 1 → 13 |
 | vainglorious-131 | Brazen Billy | `crit` 1 → 2, at most 100 |
 | vainglorious-133 | Disenchant Button | `rare` 1 → 2; `epic` 1 → 4; `legendary` 1 → 5; `mythic` 1 → 6 |
-| vainglorious-141 | Gold Treant | `credits` 5 → 8 |
+| vainglorious-141 | Gold Treant | `credits` 5 → 9 |
 | vainglorious-180-1 | Stabby Minion | `credits` 1 → 2 |
 | vainglorious-180-2 | Shooty Minion | `credits` 1 → 2 |
 | vainglorious-180-3 | Big Minion | `credits` 1 → 2 |
 | vainglorious-180-4 | Minion Captain | `credits` 1 → 8 |
 | vainglorious-182 | Minion Wave | `captain` 1 → 8, at most 100 |
-| vainglorious-190 | Deal with the Devil | `armor` 1 → 4; `mana` 1 → 2 |
+| vainglorious-190 | Deal with the Devil | `armor` 1 → 5; `mana` 1 → 2 |
 | vainglorious-199 | A Dance with Fate | `crit` 1 → 10, at most 100 |
 | vainglorious-204 | Fireball | `damage` 1 → 2 |
 | vainglorious-205 | Pyro Blast | `damage` 1 → 2 |

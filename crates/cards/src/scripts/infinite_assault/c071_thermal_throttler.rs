@@ -54,13 +54,13 @@ mod tests {
         fn r4587004_one_mana_for_each_10_missing() {
             // 21 missing: two ticks of 1.
             let mut s = turn_starts(false, 9);
-            s.expect_mana(P1, 6);
+            s.expect_mana(P1, 7);
         }
 
         #[test]
         fn r4587004_above_the_start_it_gives_nothing() {
             let mut s = turn_starts(false, 35);
-            s.expect_mana(P1, 4);
+            s.expect_mana(P1, 5);
         }
 
         #[test]
@@ -76,7 +76,7 @@ mod tests {
             s.start_turn();
             // 10 missing from the handicap's 40: one tick of 1.
             s.expect_health(P1, 30);
-            s.expect_mana(P1, 5);
+            s.expect_mana(P1, 6);
         }
 
         #[test]
@@ -94,7 +94,7 @@ mod tests {
             s.start_turn();
             // 11 missing from its own 20, not 21 from 30: one tick of 1.
             s.expect_health(P1, 9);
-            s.expect_mana(P1, 5);
+            s.expect_mana(P1, 6);
         }
     }
 
@@ -105,7 +105,7 @@ mod tests {
         fn r4587004_one_mana_for_each_5_missing() {
             // 11 missing: two ticks of 1.
             let mut s = turn_starts(true, 19);
-            s.expect_mana(P1, 6);
+            s.expect_mana(P1, 7);
         }
     }
 }

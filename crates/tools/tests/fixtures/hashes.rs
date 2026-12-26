@@ -6,52 +6,52 @@
 //! fixture itself, on a deliberate rules change, as the engine testkit's `HOTSEAT_HASH` is.
 
 /// The handicapped wave's seed, the `--seeds` range `golden record` regenerates the fixture with.
-pub const HANDICAP_SEED: &str = "224";
+pub const HANDICAP_SEED: &str = "226";
 
 /// The handicapped record's final state hash, which `golden check`, `replay-check` and `replay` all fold to.
-pub const HANDICAP_HASH: &str = "a3eb4b0b";
+pub const HANDICAP_HASH: &str = "3a144e61";
 
 /// The dungeon-fight record's seed (`RUN_START_FIXTURE_SEED` in the bin).
-pub const RUN_START_SEED: &str = "58";
+pub const RUN_START_SEED: &str = "32";
 
 /// The state hash the dungeon-fight record ends on.
-pub const RUN_START_HASH: &str = "23fb22b3";
+pub const RUN_START_HASH: &str = "72ccb5fe";
 
 /// The seed the dealt, last-boards, Glitch-boards, Core, Classic and Meditative records share.
-pub const START_FIXTURE_SEED: &str = "1";
+pub const START_FIXTURE_SEED: &str = "58";
 
 /// The Stinkyscape format record's seed.
-pub const STINKYSCAPE_FIXTURE_SEED: &str = "19";
+pub const STINKYSCAPE_FIXTURE_SEED: &str = "27";
 
 /// The state hash the dealt-seats record ends on.
-pub const DEALT_HASH: &str = "6b92ce42";
+pub const DEALT_HASH: &str = "928fe3bd";
 
 /// The state hash the last-boards record ends on.
-pub const LAST_BOARDS_HASH: &str = "8a152476";
+pub const LAST_BOARDS_HASH: &str = "11eb4b16";
 
 /// The state hash the Glitch-boards record ends on.
-pub const GLITCH_BOARDS_HASH: &str = "20155213";
+pub const GLITCH_BOARDS_HASH: &str = "66c0d833";
 
 /// The state hash the Core-format record ends on.
-pub const CORE_HASH: &str = "5190f12b";
+pub const CORE_HASH: &str = "9ab4db79";
 
 /// The state hash the Classic-format record ends on.
-pub const CLASSIC_HASH: &str = "3ea2e4f4";
+pub const CLASSIC_HASH: &str = "78106798";
 
 /// The state hash the Meditative-format record ends on.
-pub const MEDITATIVE_HASH: &str = "a0e27efa";
+pub const MEDITATIVE_HASH: &str = "48ae00fe";
 
 /// The state hash the Stinkyscape-format record ends on.
-pub const STINKYSCAPE_HASH: &str = "f52df541";
+pub const STINKYSCAPE_HASH: &str = "59380761";
 
 /// The Duos wave's seed the played co-op record plays (`DUOS_PLAYED_SEED` in the bin, #8559).
-pub const DUOS_PLAYED_SEED: &str = "38";
+pub const DUOS_PLAYED_SEED: &str = "354";
 
 /// The `duos_hash` the played co-op record folds to.
-pub const DUOS_PLAYED_HASH: &str = "5c739577";
+pub const DUOS_PLAYED_HASH: &str = "90f3ba1d";
 
 /// The endings-channel record's golden seed (`ENDINGS_FIXTURE_SEED` in the bin, #8559).
 pub const ENDINGS_SEED: &str = "69";
 
 /// The state hash the endings-channel record ends on.
-pub const ENDINGS_HASH: &str = "90b67071";
+pub const ENDINGS_HASH: &str = "f967897c";

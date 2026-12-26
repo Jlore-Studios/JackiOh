@@ -1,6 +1,6 @@
-//! C+ #66 Vine of Grapes (SPEC §8.7 row 66, R97).
-//! C+ #65 with five: the same `addRolledGrapes`, the count its own declared number. The designer's Radiant
-//! said 3, copied from Two Grapes; it is 5 so the Radiant face never loses two Grapes.
+//! C+ #66 Vine of Grapes (SPEC §8.7 row 66, R97; R4, R74, R276, R382, R386, R480, R1438, R767000).
+//! C+ #65 with six: the same `addRolledGrapes`, the count its own declared number. The designer's Radiant
+//! said 3, copied from Three Grapes; it is the base face's so the Radiant face never loses Grapes.
 
 use jackioh_engine::effects::add_rolled_grapes;
 use jackioh_engine::prelude::*;
@@ -86,11 +86,11 @@ mod tests {
     }
 
     #[test]
-    fn is_a_3_fruit_spell_with_no_refs_grape_names_the_five_grapes_r480_the_radiant_face_prints_lucky_1() {
+    fn is_a_4_fruit_spell_with_no_refs_grape_names_the_five_grapes_r480_the_radiant_face_prints_lucky_1() {
         crate::register_all();
         let def = crate::card_def(ID);
         assert_eq!(def.id, VINE);
-        assert_eq!(js(&def.cost), json!(3));
+        assert_eq!(js(&def.cost), json!(4));
         assert!(def.tags.contains(&Tag::Fruit));
         assert!(def.refs.is_none());
         assert_eq!(js(&def.radiant.keywords), json!([{ "kind": "Lucky", "n": 1 }]));
@@ -103,21 +103,21 @@ mod tests {
         use super::*;
 
         #[test]
-        fn r382_adds_5_grapes_each_its_own_roll_of_grape_odds_from_the_match_rng() {
+        fn r382_adds_6_grapes_each_its_own_roll_of_grape_odds_from_the_match_rng() {
             crate::register_all();
             let mut s = played(false, Some("five"), None);
             let cursor = s.state().rng_cursor;
             s.play(VINE, json!({}));
 
             let mut rng = Rng::new("five", cursor);
-            let expected: Vec<String> = [0, 1, 2, 3, 4]
+            let expected: Vec<String> = [0, 1, 2, 3, 4, 5]
                 .iter()
                 .map(|_| jackioh_engine::catalog::roll_grape(&mut rng, 0))
                 .collect();
             let got: Vec<String> = added(&s).into_iter().map(|event| event.def_id).collect();
             assert_eq!(got, expected);
             assert!(added(&s).iter().all(|event| !s.card(&event.instance_id).radiant));
-            assert_eq!(s.state().rng_cursor - cursor, 5);
+            assert_eq!(s.state().rng_cursor - cursor, 6);
         }
 
         #[test]
@@ -131,12 +131,12 @@ mod tests {
                 .iter()
                 .filter(|event| event.event_type().as_str() == "burned")
                 .count();
-            assert_eq!(burned, 2);
+            assert_eq!(burned, 3);
             assert_eq!(s.hand(P1).len(), 10);
         }
 
         #[test]
-        fn r97_the_opponent_learns_only_that_five_cards_reached_the_hand() {
+        fn r97_the_opponent_learns_only_that_six_cards_reached_the_hand() {
             crate::register_all();
             let mut s = played(false, None, None);
             s.play(VINE, json!({}));
@@ -154,7 +154,7 @@ mod tests {
                     )
                 })
                 .collect();
-            assert_eq!(theirs.len(), 5);
+            assert_eq!(theirs.len(), 6);
             assert!(
                 theirs.iter().all(
                     |event| matches!(event, GameEvent::AddedToHand { def_id, .. } if def_id == "hidden")
@@ -163,12 +163,12 @@ mod tests {
         }
 
         #[test]
-        fn r386_an_upgrade_of_its_count_adds_6_a_degrade_4() {
+        fn r386_an_upgrade_of_its_count_adds_8_a_degrade_4() {
             crate::register_all();
             let mut up = played(false, None, None);
             step_param(up.card_mut(VINE), "grapes", 1);
             up.play(VINE, json!({}));
-            assert_eq!(added(&up).len(), 6);
+            assert_eq!(added(&up).len(), 8);
 
             let mut down = played(false, None, None);
             step_param(down.card_mut(VINE), "grapes", -1);
@@ -177,7 +177,7 @@ mod tests {
         }
     }
 
-    /// R1438: given Lucky 1, the base face rolls each Grape twice and keeps the better: ten rng draws, the
+    /// R1438: given Lucky 1, the base face rolls each Grape twice and keeps the better: twelve rng draws, the
     /// Grapes the same cursor's pairs predict, none Radiant.
     #[test]
     fn r1438_given_lucky_1_the_base_face_rolls_twice_and_keeps_the_better() {
@@ -189,7 +189,7 @@ mod tests {
 
         let mut rng = Rng::new("lucky-vine", cursor);
         let ids = grape_ids();
-        let expected: Vec<String> = [0, 1, 2, 3, 4]
+        let expected: Vec<String> = [0, 1, 2, 3, 4, 5]
             .iter()
             .map(|_| {
                 let first = index_of(&jackioh_engine::catalog::roll_grape(&mut rng, 0));
@@ -200,14 +200,14 @@ mod tests {
         let got: Vec<String> = added(&s).into_iter().map(|event| event.def_id).collect();
         assert_eq!(got, expected);
         assert!(added(&s).iter().all(|event| !s.card(&event.instance_id).radiant));
-        assert_eq!(s.state().rng_cursor - cursor, 10);
+        assert_eq!(s.state().rng_cursor - cursor, 12);
     }
 
     mod radiant {
         use super::*;
 
         #[test]
-        fn r74_s6_1_adds_5_radiant_grapes_each_two_rolls_with_the_better_kept() {
+        fn r74_s6_1_adds_6_radiant_grapes_each_two_rolls_with_the_better_kept() {
             crate::register_all();
             let mut s = played(true, Some("lucky-vine"), None);
             let cursor = s.state().rng_cursor;
@@ -215,7 +215,7 @@ mod tests {
 
             let mut rng = Rng::new("lucky-vine", cursor);
             let ids = grape_ids();
-            let expected: Vec<String> = [0, 1, 2, 3, 4]
+            let expected: Vec<String> = [0, 1, 2, 3, 4, 5]
                 .iter()
                 .map(|_| {
                     let first = index_of(&jackioh_engine::catalog::roll_grape(&mut rng, 0));
@@ -226,11 +226,11 @@ mod tests {
             let got: Vec<String> = added(&s).into_iter().map(|event| event.def_id).collect();
             assert_eq!(got, expected);
             assert!(added(&s).iter().all(|event| s.card(&event.instance_id).radiant));
-            assert_eq!(s.state().rng_cursor - cursor, 10);
+            assert_eq!(s.state().rng_cursor - cursor, 12);
         }
 
         #[test]
-        fn r276_the_radiant_face_keeps_five_grapes_not_the_designer_s_three() {
+        fn r276_the_radiant_face_keeps_six_grapes_not_the_designer_s_three() {
             crate::register_all();
             let params = crate::CATALOG
                 .get(VINE)
@@ -241,11 +241,11 @@ mod tests {
                 .and_then(|entries| entries.iter().find(|entry| entry["key"] == json!("grapes")))
                 .cloned()
                 .unwrap_or(Value::Null);
-            assert_eq!(grapes["base"], json!(5));
-            assert_eq!(grapes["radiant"], json!(5));
+            assert_eq!(grapes["base"], json!(6));
+            assert_eq!(grapes["radiant"], json!(6));
             let mut s = played(true, None, None);
             s.play(VINE, json!({}));
-            assert_eq!(added(&s).len(), 5);
+            assert_eq!(added(&s).len(), 6);
         }
 
         #[test]

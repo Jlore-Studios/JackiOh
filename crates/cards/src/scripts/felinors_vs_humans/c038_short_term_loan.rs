@@ -41,14 +41,13 @@ mod tests {
         use super::*;
 
         #[test]
-        fn r4751000_gains_3_now_past_the_cap_and_overloads_4_so_the_next_refresh_gives_0() {
+        fn r4751000_gains_3_now_past_the_cap_and_overloads_4_so_the_next_refresh_gives_1() {
             let mut s = board(false);
-            // MAX_MANA 4, the Loan free: 4 + 3.
             s.play(ID, json!({}));
             s.expect_mana(P1, MAX_MANA + 3);
             assert_eq!(s.state().players.p1.mana.next_turn_mod, -4);
             next_turn_of(&mut s, P1);
-            s.expect_mana(P1, 0);
+            s.expect_mana(P1, 1);
         }
     }
 

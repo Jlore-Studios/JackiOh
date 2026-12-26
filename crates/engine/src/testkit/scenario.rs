@@ -5,8 +5,8 @@
 //! functions, never state literals, so they have every field the engine adds.
 //!
 //! DEFAULTS (`seed`, `turn`, `active` change them): seed "jackioh-harness", active "p1", turn 9: the active
-//! side has started 5 turns, the other 4 (§2.5: `turnsStarted` follows `active`/`turn`), both at MAX_MANA;
-//! `SideSetup.mana` sets `current` only (§2.3). The scenario starts in `main`, skipping the mulligan,
+//! side has started 5 turns and is at MAX_MANA, the other 4 and one short of it (§2.3, §2.5: `turnsStarted`
+//! follows `active`/`turn`); `SideSetup.mana` sets `current` only. The scenario starts in `main`, skipping the mulligan,
 //! `begin_game` and the opening `start_turn`: setup draws nothing, fires no trigger, `field` units are not
 //! summoning sick, both exertions unspent.
 //!
@@ -1703,13 +1703,13 @@ mod tests {
         }
 
         #[test]
-        fn defaults_to_a_mid_game_board_with_both_sides_at_max_mana() {
+        fn defaults_to_a_mid_game_board_with_the_active_side_at_max_mana() {
             let mut s = scenario(json!({}));
             assert_eq!(s.state().turn, DEFAULT_TURN);
             assert_eq!(s.state().active, PlayerId::P1);
-            s.expect_mana("p1", MAX_MANA).expect_mana("p2", MAX_MANA);
+            s.expect_mana("p1", MAX_MANA).expect_mana("p2", MAX_MANA - 1);
             assert_eq!(s.state().players.p1.mana.max, MAX_MANA);
-            assert_eq!(s.state().players.p2.mana.max, MAX_MANA);
+            assert_eq!(s.state().players.p2.mana.max, MAX_MANA - 1);
             assert!(s.hand("p1").is_empty());
             assert!(s.events().is_empty());
             assert_eq!(s.state().rng_cursor, 0);
@@ -2101,7 +2101,7 @@ mod tests {
         fn spends_mana_emits_card_played_and_summoned_and_puts_the_unit_in_the_leftmost_free_zone_r64() {
             let mut s = scenario(json!({ "p1": { "hand": ["core-025"], "field": [anchor()] } }));
             s.play("core-025", json!({}));
-            s.expect_mana("p1", 0)
+            s.expect_mana("p1", 1)
                 .expect_events(json!(["cardPlayed", "summoned"]))
                 .expect_in_zone("core-025", "field");
             assert_eq!(def_id_at(s.unit("p1", 1)), some("core-025"));
@@ -2133,9 +2133,9 @@ mod tests {
             // The refusal leaves the state alone.
             poor.expect_in_zone("core-025", "hand").expect_mana("p1", 3);
 
-            // "Uncastable at 4 mana" (M4-T4): a 6-cost card with MAX_MANA available.
+            // M4-T4: a card that costs more than all of it.
             let mut giga = scenario(json!({ "p1": { "hand": ["core-029"], "field": [anchor()] } }));
-            giga.expect_refused_with(|s| s.play("core-029", json!({})), "costs 6, more than your mana");
+            giga.expect_refused_with(|s| s.play("core-029", json!({})), "costs 7, more than your mana");
 
             let mut full = scenario(json!({
                 "p1": { "hand": ["core-025"], "field": ["core-056", "core-056", "core-056", "core-056", "core-056"] },
@@ -2394,7 +2394,7 @@ mod tests {
             let at: *const Scenario = &s;
             let played: *const Scenario = s.play("core-025", json!({}));
             assert!(std::ptr::eq(played, at));
-            let checked: *const Scenario = s.expect_mana("p1", 0);
+            let checked: *const Scenario = s.expect_mana("p1", 1);
             assert!(std::ptr::eq(checked, at));
             assert_ne!(s.state(), &before);
             assert!(!s.last_events().is_empty());

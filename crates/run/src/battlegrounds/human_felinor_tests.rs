@@ -298,7 +298,7 @@ fn bg_rush_token_boss_in_combat() {
 fn bg_neighborhood_watch_in_combat() {
     for (name, gain) in [("bg-neighborhood-watch", 2), ("*bg-neighborhood-watch", 4)] {
         // The Defender's shield is the first thing hit.
-        let fought = against(&[name, "bg-right-house-defender", CAT], 1);
+        let fought = against(&[name, "bg-right-house-defender", "bg-tubbs"], 1);
         let broken = fought
             .boards
             .iter()

@@ -112,8 +112,8 @@ mod tests {
         p2["library"] = filler(6);
         scenario(json!({
             "seed": "great-paperclip",
-            // The theory and every tier's price, Drone Core VII's (6).
-            "p1": { "hand": cards, "library": filler(6), "mana": 43 },
+            // The theory's (3) and every tier's price, Drone Core X's (9) the most.
+            "p1": { "hand": cards, "library": filler(6), "mana": 48 },
             "p2": p2,
         }))
     }

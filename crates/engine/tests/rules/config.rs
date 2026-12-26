@@ -9,7 +9,7 @@ mod config_constants_build_s2 {
     fn matches_the_build_s2_table() {
         assert_eq!(DECK_SIZE, 25);
         assert_eq!(MAX_COPIES, 1);
-        assert_eq!(MAX_MANA, 4);
+        assert_eq!(MAX_MANA, 5); // 4 until #9280 (R9280000)
         assert_eq!(HERO_HEALTH, 30);
         assert_eq!(OPENING_DRAW.to_vec(), vec![3, 4]);
         assert_eq!(OPENING_COINS.to_vec(), vec![0, 1]);

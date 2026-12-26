@@ -10,9 +10,10 @@ use super::support::{AI, act, det, register_cards, trace};
 const STRIP: &str = "stinkyscapeplusplus-016";
 const ICE: &str = "stinkyscapeplusplus-018";
 const DECK: [&str; 3] = ["core-008", "core-011", "core-020"];
-/// FvH #13 Mr. Small, a (5) vanilla: uncastable on 4 crystals, with no cost text to compete.
-const SMALL: &str = "felinorsvshumans-013";
-/// Mr. Small at (9), above a Hard seat's `mana_cap` of 7.
+/// The record's Mr. Small (FvH #13) as it was, a (5) vanilla: uncastable on 4 crystals, with no cost text to
+/// compete.
+const SMALL: &str = "stand-in (5) 20/20";
+/// It at (9), above a Hard seat's `mana_cap` of 8.
 const PRICED_OUT: i32 = 4;
 const POINTMASTER: &str = "core-020";
 /// FvH #33 Unstoppable Force, "Float reduces cost" (R3695000).
@@ -22,7 +23,9 @@ const SEVEN: &str = "core-025";
 const MANA: i32 = 4;
 const EASY_FILLER: usize = 2;
 const FULL_FILLER: usize = 9;
-const HARD_CRYSTALS: [i32; 2] = [5, AI_DIFFICULTY.hard.mana_cap];
+/// Seven crystals fit a (4) and a (3), and no second (4).
+const SEVEN_CRYSTALS: i32 = 7;
+const HARD_CRYSTALS: [i32; 2] = [5, SEVEN_CRYSTALS];
 const CURSORS: u32 = 4;
 const HELD: &str = "- - - -";
 
@@ -172,29 +175,28 @@ fn every_cursor(uses: usize) -> String {
     vec![format!("P{uses}"); CURSORS as usize].join(" ")
 }
 
-/// The numbers the record's scene table cites, each less 0.3 for every (5) Mr. Small held a crystal past the
-/// AI's reach (R9124000).
+/// The numbers the record's scene table cites.
 #[test]
 fn strip_miner_mk5_scores_hold_and_play_as_traced() {
     let lone = scene(STRIP, false, &[], SMALL, EASY_FILLER);
     let play = played(lone.state(), STRIP);
-    near(score(lone.state()), -35.4);
-    near(score(&play), -33.8);
-    near(score(&mined(&play, STRIP)), -27.8);
+    near(score(lone.state()), -34.8);
+    near(score(&play), -33.2);
+    near(score(&mined(&play, STRIP)), -27.2);
 
     let full = scene(STRIP, false, &[], SMALL, FULL_FILLER - 1);
     let play = played(full.state(), STRIP);
-    near(score(full.state()), -22.2);
-    near(score(&play), -20.6);
-    near(score(&mined(&play, STRIP)), -18.6);
+    near(score(full.state()), -19.8);
+    near(score(&play), -18.2);
+    near(score(&mined(&play, STRIP)), -16.2);
     assert_eq!(mined(&play, STRIP).players[AI].hand.len(), HAND_CAP as usize);
 
     let rival = scene(STRIP, false, &[SEVEN], SMALL, EASY_FILLER);
     let play = played(rival.state(), STRIP);
-    near(score(rival.state()), -33.2);
-    near(score(&play), -31.6);
-    near(score(&mined(&play, STRIP)), -25.6);
-    near(score(&played(rival.state(), SEVEN)), -10.9);
+    near(score(rival.state()), -32.6);
+    near(score(&play), -31.0);
+    near(score(&mined(&play, STRIP)), -25.0);
+    near(score(&played(rival.state(), SEVEN)), -10.3);
 }
 
 #[test]
@@ -279,7 +281,7 @@ fn hard_seat_plays_either_miner_and_mines_it_out_at_five_and_seven_crystals() {
 
 #[test]
 fn hard_seat_on_seven_crystals_yields_either_miner_to_a_stronger_play_and_plays_both_when_both_fit() {
-    let crystals = AI_DIFFICULTY.hard.mana_cap;
+    let crystals = SEVEN_CRYSTALS;
     for (miner, radiant, uses) in FACES {
         let s = hard_scene(miner, radiant, crystals, &[json!(SEVEN)], FULL_FILLER - 1);
         let mined_out = score(&mined(&played(s.state(), miner), miner));
@@ -304,7 +306,7 @@ fn hard_seat_on_seven_crystals_yields_either_miner_to_a_stronger_play_and_plays_
 /// Its automatic turn end is off (R345), so its empty turn is not skipped (R82) and hands the AI no second turn.
 #[test]
 fn a_hard_seats_second_draw_burns_where_ice_miner_mk5s_base_gain_fills_the_hand() {
-    let crystals = AI_DIFFICULTY.hard.mana_cap;
+    let crystals = SEVEN_CRYSTALS;
     let bare = json!({ "hand": [], "library": [], "field": ["core-008"] });
     for hard in [true, false] {
         let beside = [json!(POINTMASTER)];

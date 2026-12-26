@@ -12,10 +12,13 @@ use super::support::{AI, HUMAN, register_cards, scenario, trace};
 const VANILLA: &str = "core-008"; // Mr. Vanilla
 const FILLER: &str = "core-005"; // Stockpile
 const ECLIPSE: &str = "core-035"; // Lunar Eclipse
-const BIG: &str = "stand-in (4) 8/8";
+const BIG: &str = "stand-in (5) 8/8";
 const SMALL: &str = "stand-in (1) 2/2";
 const WALL: &str = "stand-in (4) 2/12";
 const STRIKER: &str = "stand-in (5) 10/2";
+
+/// p1's turn by which both seats have started `MAX_MANA` turns.
+const CAPPED_TURN: i32 = 2 * MAX_MANA + 1;
 
 const SEEDS: [&str; 3] = ["r7054000-a", "r7054000-b", "r7054000-c"];
 
@@ -63,6 +66,7 @@ fn board_scene(past: i32) -> GameState {
     register_cards();
     let s = scenario(json!({
         "seed": "r7054000-board",
+        "turn": CAPPED_TURN,
         "p1": { "hand": [ECLIPSE, BIG], "library": [FILLER, FILLER, FILLER] },
         "p2": { "field": [VANILLA, SMALL], "library": [FILLER, FILLER, FILLER] },
     }));
@@ -76,6 +80,7 @@ fn health_scene(past: i32) -> GameState {
     register_cards();
     let s = scenario(json!({
         "seed": "r7054000-health",
+        "turn": CAPPED_TURN,
         "p1": { "field": [WALL], "library": [FILLER, FILLER, FILLER] },
         "p2": { "field": [STRIKER], "library": [FILLER, FILLER, FILLER] },
     }));

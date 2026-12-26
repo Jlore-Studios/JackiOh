@@ -458,6 +458,7 @@ mod the_trap_pool_67_zoomerbin_oomen_s_radiant_face_every_set_s_traps_and_field_
                 "felinorsvshumans-133",
                 "felinorsvshumans-136",
                 "felinorsvshumans-142",
+                "felinorsvshumans-148",
                 "vainglorious-006",
                 "vainglorious-114",
                 "vainglorious-115",
@@ -784,8 +785,8 @@ mod r65_pools_and_filters_read_a_definition_s_cost_out_of_play {
         assert!(ids_of_defs(query(&q(json!({ "cost": 1 })))).contains(&"core-046".to_string()));
         assert!(!ids_of_defs(query(&q(json!({ "cost": 3 })))).contains(&"core-046".to_string()));
         let def = &CATALOG["core-059"];
-        assert_eq!(def.cost, CardCost::Embiggen { base: 1, embiggen: 4 });
-        assert_eq!(query_cost(def), 1);
+        assert_eq!(def.cost, CardCost::Embiggen { base: 3, embiggen: 5 });
+        assert_eq!(query_cost(def), 3);
         for id in ["core-084", "classicplus-036"] {
             let def = &CATALOG[id];
             assert_eq!(def.cost, CardCost::Embiggen { base: 2, embiggen: 4 }, "{id}");
@@ -1003,8 +1004,6 @@ mod r1444_the_luck_based_pool_meditative_101_gachaholic {
             "classicplus-016",
             "classicplus-025",
             "classicplus-053",
-            // R5482001: C+ #54, Lucky 1 on Radiant.
-            "classicplus-054",
             "classicplus-065",
             "classicplus-066",
             "meditative-036",
@@ -1013,8 +1012,10 @@ mod r1444_the_luck_based_pool_meditative_101_gachaholic {
             "meditative-086",
         ]);
         pool.extend(landed(&[CATBOY_MAID]));
-        // R1857000: the Stinkyscape set's; Flak mk5 (R7203003), Miners mk3 to mk5 (R5382003).
+        // R1857000: the Stinkyscape set's; Flak mk5 (R7203003), Miners mk3 to mk5 (R5382003), and #39 and
+        // #164, Lucky 2 on Radiant (R9131019, R9131014).
         pool.extend(landed(&[
+            "stinkyscape-039",
             "stinkyscape-061",
             "stinkyscape-064",
             "stinkyscape-065",
@@ -1023,6 +1024,7 @@ mod r1444_the_luck_based_pool_meditative_101_gachaholic {
             "stinkyscape-112",
             "stinkyscape-145",
             "stinkyscape-153",
+            "stinkyscape-164",
             "stinkyscape-166",
             "stinkyscape-167",
         ]));
@@ -1126,7 +1128,7 @@ mod the_1_1_pool_m51_devin_bot_s_cry_every_printed_1_1_unit_tokens_included_r108
         "felinorsvshumans-113",
     ];
     /// Vainglorious's printed 1/1 Units, taken since its release (R8144000): the five Mobile Losers (#4.1 to
-    /// #4.5), #13.1, #83 and #154.
+    /// #4.5), #13.1 and #83. #154 left them in issue #9280.
     const VAINGLORIOUS_ONE_ONES: &[&str] = &[
         "vainglorious-004-1",
         "vainglorious-004-2",
@@ -1135,7 +1137,6 @@ mod the_1_1_pool_m51_devin_bot_s_cry_every_printed_1_1_unit_tokens_included_r108
         "vainglorious-004-5",
         "vainglorious-013-1",
         "vainglorious-083",
-        "vainglorious-154",
     ];
 
     #[test]

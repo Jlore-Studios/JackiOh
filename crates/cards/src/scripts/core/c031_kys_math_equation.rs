@@ -5,6 +5,7 @@
 //! `end_of_turn` hook on a graveyard Spell (§5.1, R68), one-shot by the turn log, raising its own cost
 //! (R65); R766 takes every price off at the graveyard, so it gives back only earlier returns' climb
 //! (`return_price_of`).
+//! Its tests also cite R4, R30, R77.
 
 use jackioh_engine::prelude::*;
 
@@ -473,11 +474,11 @@ mod tests {
         #[test]
         fn r429_r766_r77_a_fused_equation_printed_at_3_comes_back_at_4_and_stays_at_4() {
             crate::register_all();
-            // R77: fused with two #5s it prints at min(1 + 1 + 1, 4) = (3); the return climbs from there.
+            // R77: fused with a #5 it prints at min(1 + 2, 4) = (3); the return climbs from there.
             let library: Vec<&str> = vec!["15"; 12];
             let mut s = scenario(json!({
                 "seed": "ky-math-fused",
-                "p1": { "hand": ["31", "5", "5"], "field": ["15"], "library": library, "mana": 10 },
+                "p1": { "hand": ["31", "5"], "field": ["15"], "library": library, "mana": 10 },
                 "p2": { "field": ["15"], "library": ["15", "15", "15", "15"] },
             }));
             let ingredients = s.hand(P1);

@@ -17,7 +17,7 @@ pub use crate::catalog::{
     fused_id_parts, fused_id_specs, glitch_or_not, held_out, in_pool_format, is_digest_id, past_card_of,
     past_def, past_ids_of, pick_generated, pick_generated_unique, pick_unique, pool_format, prefer_format,
     prefer_format_by, query, query_cost, query_whole, register_past_versions, registered_catalog, roll_grape,
-    roll_weighted, self_def_ids, split_past_id,
+    roll_weighted, self_def_ids, split_past_id, standard_mana_cap,
 };
 // R5239002, R5239009: a pool's hook filter, and whether a card is simple. R5558000: its complexity level.
 pub use crate::catalog::{Complexity, HookFilter, complexity_of, is_simple};
@@ -25,7 +25,7 @@ pub use crate::combat::*;
 pub use crate::config::*;
 pub use crate::cost_rules::*;
 pub use crate::damage_rules::{
-    half_held, lane_ward_immune, no_enemy_unit_across, standing_named, unit_on_right,
+    half_held, lane_ward_immune, no_enemy_unit_across, shares_lane_with_ally, standing_named, unit_on_right,
 };
 pub use crate::face_down::*;
 pub use crate::faces::*;
@@ -72,8 +72,8 @@ pub use crate::recursion_log::fvh_kept;
 // R7771000 to R7771006: the rank system's reads and its text (#7771, E29). `settle_ranks`, `fight` and the
 // other engine steps are the engine's own.
 pub use crate::ranks::{
-    RankBonusSet, RankMemory, RankSource, RankText, bonus_at, bonus_of, highest_ranked_unit, rank_of,
-    rank_sources, ranks_on, units_by_rank,
+    RankBonusSet, RankMemory, RankSource, RankText, bonus_at, bonus_of, highest_ranked_unit,
+    last_played_rank, rank_of, rank_sources, ranks_on, units_by_rank,
 };
 pub use crate::replacements::*;
 pub use crate::restrictions::*;

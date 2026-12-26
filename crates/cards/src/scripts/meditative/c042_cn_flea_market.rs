@@ -1,4 +1,4 @@
-//! Meditative #42 CN Flea Market (SPEC §8.8 row 42, §7; ME-MARKET, R97, R113, R386, R387, R1000–R1002, R1001,
+//! Meditative #42 CN Flea Market (SPEC §8.8 row 42, §7; ME-MARKET, R97, R113, R386, R387, R1000–R1002, R1001, R767000,
 //! R831002, R380, R382, R60, R65, R185, R79, R1421). The whole card is the engine's night market
 //! (`subsystems/night_market.rs`): stall, prices, prompt and the Radiant barter (it reads the face that cast
 //! it). This file hands it the shelves: three different random CN cards (never this one, R387), two
@@ -46,6 +46,9 @@ mod tests {
     use super::*;
     use crate::testing::*;
     use super::ROCK;
+
+    const YUAN: i32 = 35;
+    const RADIANT_YUAN: i32 = 55;
 
     /// The AI generated cards of the sets that ship (§7, R1421): C+ T-AI-1 to T-AI-10, M+ #1.1 to
     /// #1.6 (#1187, #1563, #2521, #5720), Stinkyscape's T-AI-1 to T-AI-10 (#1884) and Stinkyscape+'s T-AI-1 to
@@ -98,14 +101,14 @@ mod tests {
         use super::*;
 
         #[test]
-        fn r1000_it_opens_a_market_of_50_yuan_or_80_on_the_radiant_face() {
+        fn r1000_it_opens_a_market_of_35_yuan_or_55_on_the_radiant_face() {
             let s = opened("market-yuan", false, &[]);
             let open = pending(&s);
             assert_eq!(open.kind, PromptKind::Market);
             assert_eq!(open.player_id, P1);
-            assert_eq!(open.budget, Some(50));
+            assert_eq!(open.budget, Some(YUAN));
             let radiant = opened("market-yuan", true, &[]);
-            assert_eq!(pending(&radiant).budget, Some(80));
+            assert_eq!(pending(&radiant).budget, Some(RADIANT_YUAN));
         }
 
         #[test]
@@ -137,7 +140,7 @@ mod tests {
                 price,
                 "{ai} prints no rarity: Common"
             );
-            if price <= 50 {
+            if price <= YUAN {
                 assert_eq!(cost_of(&s, &format!("mode:{ai}")), Some(price));
             }
         }
@@ -152,7 +155,7 @@ mod tests {
                 .find(|card| card.def_id == ROCK)
                 .expect("the Rock arrived");
             assert!(!rock.radiant, "on its base face");
-            assert_eq!(pending(&s).budget, Some(40));
+            assert_eq!(pending(&s).budget, Some(YUAN - 10));
             assert_eq!(cost_of(&s, &format!("mode:{ROCK}")), Some(10), "the second Rock");
         }
 
@@ -218,7 +221,7 @@ mod tests {
                         + 1;
                     let price = 10 * query_cost(&def) + 5 * rank;
                     assert_eq!(subsystems::yuan_price(&def, false), price, "{lot}");
-                    if price <= 80 {
+                    if price <= RADIANT_YUAN {
                         assert_eq!(cost_of(&s, &format!("mode:{lot}")), Some(price), "{lot}");
                     }
                 }
@@ -290,26 +293,29 @@ mod tests {
         }
 
         #[test]
-        fn r831002_a_rock_bought_radiant_arrives_radiant_for_20_yuan_and_the_second_is_still_sold_both_ways() {
-            let mut s = opened("market-radiant-rock", false, &[]);
-            assert_eq!(cost_of(&s, &format!("mode:{ROCK}:radiant")), Some(20));
-            s.answer(json!([format!("mode:{ROCK}:radiant")]));
-            let rock = s
-                .hand(P1)
-                .into_iter()
-                .find(|card| card.def_id == ROCK)
-                .expect("the Rock arrived");
-            assert!(rock.radiant, "on its Radiant face");
-            assert_eq!(rock.cost_override, None, "at its printed cost");
-            assert_eq!(pending(&s).budget, Some(30));
-            assert_eq!(cost_of(&s, &format!("mode:{ROCK}")), Some(10));
-            assert_eq!(cost_of(&s, &format!("mode:{ROCK}:radiant")), Some(20));
+        fn r831002_a_rock_bought_radiant_arrives_radiant_for_20_yuan_and_the_second_is_still_sold_as_the_yuan_covers() {
+            // The base face's yuan left covers the second Rock on its base face alone; the Radiant face's, both ways.
+            for (radiant, yuan, second_radiant) in [(false, YUAN, None), (true, RADIANT_YUAN, Some(20))] {
+                let mut s = opened("market-radiant-rock", radiant, &[]);
+                assert_eq!(cost_of(&s, &format!("mode:{ROCK}:radiant")), Some(20));
+                s.answer(json!([format!("mode:{ROCK}:radiant")]));
+                let rock = s
+                    .hand(P1)
+                    .into_iter()
+                    .find(|card| card.def_id == ROCK)
+                    .expect("the Rock arrived");
+                assert!(rock.radiant, "on its Radiant face");
+                assert_eq!(rock.cost_override, None, "at its printed cost");
+                assert_eq!(pending(&s).budget, Some(yuan - 20));
+                assert_eq!(cost_of(&s, &format!("mode:{ROCK}")), Some(10));
+                assert_eq!(cost_of(&s, &format!("mode:{ROCK}:radiant")), second_radiant);
+            }
         }
 
         #[test]
         fn r113_each_buy_adds_its_card_at_its_printed_cost_and_reopens_the_prompt() {
             let mut s = opened("market-buys", false, &[]);
-            for budget in [40, 30] {
+            for budget in [YUAN - 10, YUAN - 20] {
                 s.answer(json!([format!("mode:{ROCK}")]));
                 assert_eq!(pending(&s).kind, PromptKind::Market, "the prompt reopens");
                 assert_eq!(pending(&s).budget, Some(budget));
@@ -365,11 +371,11 @@ mod tests {
                 .collect();
             s.play(&markets[0], json!({}));
             s.answer(json!([format!("mode:{ROCK}")]));
-            assert_eq!(pending(&s).budget, Some(40));
+            assert_eq!(pending(&s).budget, Some(YUAN - 10));
             s.answer(json!(["none"]));
             assert_no_prompt(&s);
             s.play(&markets[1], json!({}));
-            assert_eq!(pending(&s).budget, Some(50));
+            assert_eq!(pending(&s).budget, Some(YUAN));
         }
 
         #[test]
@@ -427,16 +433,16 @@ mod tests {
                     .iter()
                     .any(|card| card.id == traded.id)
             );
-            assert_eq!(pending(&s).budget, Some(80 + price));
+            assert_eq!(pending(&s).budget, Some(RADIANT_YUAN + price));
         }
 
         #[test]
         fn r1000_r831002_the_radiant_market_sells_both_faces_too() {
             let mut s = opened("market-radiant-buy", true, &[]);
             s.answer(json!([format!("mode:{ROCK}")]));
-            assert_eq!(pending(&s).budget, Some(70));
+            assert_eq!(pending(&s).budget, Some(RADIANT_YUAN - 10));
             s.answer(json!([format!("mode:{ROCK}:radiant")]));
-            assert_eq!(pending(&s).budget, Some(50));
+            assert_eq!(pending(&s).budget, Some(RADIANT_YUAN - 30));
             let rocks: Vec<bool> = s
                 .hand(P1)
                 .into_iter()
@@ -467,7 +473,7 @@ mod tests {
             let traded = hand[2].clone();
             let price = subsystems::yuan_price(&crate::card_def(&traded.def_id), false);
             s.answer(json!([format!("instance:{}", traded.id)]));
-            assert_eq!(pending(&s).budget, Some(80 + price), "a base card is not doubled");
+            assert_eq!(pending(&s).budget, Some(RADIANT_YUAN + price), "a base card is not doubled");
             assert!(
                 !pending(&s)
                     .options

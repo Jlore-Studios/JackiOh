@@ -10,6 +10,7 @@ import { getAudioEngine } from "./engine.ts";
 import { isAudioSettingsUnsaved, retryAudioSettingsPersist, subscribeAudioSettingsUnsaved, useAudioSettings, writeAudioSettings } from "./settings.ts";
 import type { AudioSettings, MusicStation } from "./types.ts";
 import { t } from "../i18n/i18n.ts";
+import { SettingRow, type ControlNames } from "../settings/SettingRow.tsx";
 import { useKeptNotice } from "../settings/StorageNotice.tsx";
 import "./audio.css";
 
@@ -170,14 +171,14 @@ export default function AudioControls({ className }: AudioControlsProps): ReactE
           </select>
         </div>
 
-        {MUSIC_FLAGS.map(({ key, label, testid, hint }) => (
-          <div className="audio-controls__row audio-controls__row--check" key={key}>
+        {MUSIC_FLAGS.map(({ key, label, testid, hint }) => {
+          const flag = (names: ControlNames, className?: string): ReactElement => (
             <input
-              id={`${id}-${key}`}
+              {...names}
               type="checkbox"
+              className={className}
               checked={settings[key]}
               data-testid={testid}
-              aria-describedby={hint === undefined ? undefined : `${id}-${key}-hint`}
               onChange={(event: ChangeEvent<HTMLInputElement>) => {
                 const patch: Partial<AudioSettings> = {};
                 patch[key] = event.currentTarget.checked;
@@ -185,14 +186,17 @@ export default function AudioControls({ className }: AudioControlsProps): ReactE
                 kept.afterWrite();
               }}
             />
-            <label htmlFor={`${id}-${key}`}>{t(label)}</label>
-            {hint === undefined ? null : (
-              <p className="audio-controls__hint" id={`${id}-${key}-hint`}>
-                {t(hint)}
-              </p>
-            )}
-          </div>
-        ))}
+          );
+          // R9368000: the one with an explanation is a row that opens; it draws its own switch.
+          return hint === undefined ? (
+            <div className="audio-controls__row audio-controls__row--check" key={key}>
+              {flag({ id: `${id}-${key}` })}
+              <label htmlFor={`${id}-${key}`}>{t(label)}</label>
+            </div>
+          ) : (
+            <SettingRow key={key} name={t(label)} explanation={t(hint)} control={(names) => flag(names, "settings-switch")} />
+          );
+        })}
       </Group>
 
       <Group title={t("Voice")}>

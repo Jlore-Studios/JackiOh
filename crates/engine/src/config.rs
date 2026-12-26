@@ -28,8 +28,10 @@ pub const HARD_EXTRA_DECK_CARDS: i32 = 10;
 pub const MAX_COPIES: i32 = 1;
 /// §9.4 L1, R252: decks in a Conquest loadout (a trio); the web's trio editor reads it.
 pub const LOADOUT_DECKS: usize = 3;
-/// §2.3
-pub const MAX_MANA: i32 = 4;
+/// §2.3, R9280000
+pub const MAX_MANA: i32 = 5;
+/// R9280000: §2.3's cap before #9280, for refolding older games.
+pub const EARLIER_MAX_MANA: i32 = 4;
 /// §2.3, R7372001: the most X a player chooses, or an X-cost card counts; costs are uncapped.
 pub const X_CEILING: i32 = 10;
 /// R7372001: no game rule caps mana held; this only keeps its arithmetic from overflowing.
@@ -226,6 +228,9 @@ pub const CAST_ON_DRAW_ACTION_CAP: i32 = LIBRARY_CAP;
 /// R3558007: deck casts per action, bounded as above: a card returning to its deck casts once per card it
 /// could hold.
 pub const DECK_CAST_ACTION_CAP: i32 = LIBRARY_CAP;
+/// R9131024: Cries triggered from an action until nothing it began still waits, its answers included; past it
+/// a trigger does nothing. Two Units that run Radiant Classic #54's Cry otherwise asked for ever.
+pub const CRY_TRIGGER_ACTION_CAP: i32 = LIBRARY_CAP;
 /// R5865010: Cast on Discard casts per action.
 pub const CAST_ON_DISCARD_ACTION_CAP: i32 = LIBRARY_CAP;
 
@@ -489,7 +494,7 @@ pub const AI_DIFFICULTY: AiDifficulty = AiDifficulty {
     medium: Handicap {
         deck_size: DECK_SIZE + MEDIUM_EXTRA_DECK_CARDS,
         mana_bonus: 1,
-        mana_cap: 5,
+        mana_cap: MAX_MANA + 1,
         extra_opening_cards: 1,
         extra_draws_per_turn: 0,
         hero_health: None,
@@ -504,7 +509,7 @@ pub const AI_DIFFICULTY: AiDifficulty = AiDifficulty {
     hard: Handicap {
         deck_size: DECK_SIZE + HARD_EXTRA_DECK_CARDS,
         mana_bonus: 1,
-        mana_cap: 7,
+        mana_cap: MAX_MANA + 3,
         extra_opening_cards: 1,
         extra_draws_per_turn: 1,
         hero_health: None,
@@ -1110,7 +1115,7 @@ pub const PAPAYA_OFFERS: i32 = 3;
 /// R1704000: random cells each Discover offers on the base face.
 pub const PAPAYA_BASE_OFFERS: i32 = 2;
 
-// Classic+ #65 Two Grapes and #66 Vine of Grapes (SPEC §8.7, R382, BUILD §2).
+// Classic+ #65 Three Grapes and #66 Vine of Grapes (SPEC §8.7, R382, BUILD §2).
 /// One Grape and its chance in percent (`GRAPE_ODDS`).
 #[derive(Serialize, Clone, Copy, Debug, PartialEq, Eq, Hash)]
 #[serde(rename_all = "camelCase")]
@@ -1302,8 +1307,12 @@ pub const CHAOS_STINKY_SIVAS: i32 = 2;
 /// §8.10 row 151 entry 2: Drone Corvettes summoned (R3135001; 2 before R5700058).
 pub const CHAOS_SCAPE_CORVETTES: i32 = 1;
 /// §8.10 row 151 entry 2, R5700058: Drone Interceptors summoned after the Corvette.
-pub const CHAOS_SCAPE_CORVETTE_INTERCEPTORS: i32 = 2;
-/// §8.10 row 151 entry 4: different Systems cast (R1882006).
+pub const CHAOS_SCAPE_CORVETTE_INTERCEPTORS: i32 = 1;
+/// R9131006, R767000: that count before #9131.
+pub const CHAOS_SCAPE_CORVETTE_INTERCEPTORS_BEFORE_9131: i32 = 2;
+/// §8.10 row 151 entry 6, R9131006: Drone Interceptors summoned over its caster's zones.
+pub const CHAOS_SCAPE_STACKED_INTERCEPTORS: i32 = 8;
+/// §8.10 row 151 entry 4: different Systems added to hand (R1882006, R9131006).
 pub const CHAOS_SCAPE_SYSTEMS: i32 = 2;
 /// §8.10 row 151 entry 5: random Starship Pieces added to hand (R3135001).
 pub const CHAOS_SCAPE_HAND_PIECES: i32 = 3;
@@ -2825,15 +2834,15 @@ pub const CRAFT_ITEM_ROWS: &[CraftItemRow] = &[
 
 pub const CRIT_WATCH_ANSWERS_PER_TURN: i32 = 5;
 
-/// R1143 (VG #192, entry 4): "Set your max hand size to 15".
-pub const CHAOS_VAIN_HAND_CAP: i32 = 15;
+/// R1143 (VG #192, entry 4): the hand size the card prints, the largest R1143 allows (the designer's notes say 15).
+pub const CHAOS_VAIN_HAND_CAP: i32 = 14;
 /// R7784002 (VG #192, entry 5): the Crit every card of the caster's hand, field and deck gains.
 pub const CHAOS_VAIN_CRIT: i32 = 25;
 /// R7784002: the Lucky it gains beside.
 pub const CHAOS_VAIN_LUCKY: i32 = 2;
 /// R7784008 (VG #192, entry 1): the memory key VG #191 Vain Crystal keeps its Infusion level under.
 pub const CHAOS_VAIN_INFUSION_KEY: &str = "infusion";
-/// R7784008: "40% infused", VG #191's second level (None, 40%, 80%, All).
+/// R7784008, R9131011: "50% infused", VG #191's second level (None, 50%, All; before #9131 its 40%).
 pub const CHAOS_VAIN_INFUSION_LEVEL: i32 = 1;
 /// R7784007 (VG #192, entry 7): "their cards always cost (0)".
 pub const CHAOS_VAIN_TRACE_COST: i32 = 0;

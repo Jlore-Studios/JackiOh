@@ -180,7 +180,7 @@ fn fold(mut hash: u64, text: &str) -> u64 {
 /// and each Commander level added five Common slots (R7203034).
 #[test]
 fn the_days_dealt_by_the_sweep_are_pinned() {
-    const GOLDEN: u64 = 0x31b0_9e1b_533e_4fad;
+    const GOLDEN: u64 = 0x349a_073b_2ca0_6fa3;
     let content = set_content();
     let walked = year();
     let mut hash = 0xcbf2_9ce4_8422_2325_u64;
@@ -465,11 +465,11 @@ fn r7203034_a_commanders_health_is_forty_and_twelve_a_level() {
     assert_eq!(commander_bases(), vec![100, 160, 220, 280]);
 }
 
-/// R7867008: a Commander level's fight draws `ASSAULT_COMMANDER_EXTRA_DRAWS`, 1, more card a turn than its
+/// R7867008, R9131022: a Commander level's fight draws `ASSAULT_COMMANDER_EXTRA_DRAWS`, 2, more cards a turn than its
 /// level's handicap; a normal level's fights at its own, and the dealt day is untouched.
 #[test]
-fn r7867008_a_commander_fight_draws_one_more_card_a_turn() {
-    assert_eq!(ASSAULT_COMMANDER_EXTRA_DRAWS, 1);
+fn r7867008_r9131022_a_commander_fight_draws_two_more_cards_a_turn() {
+    assert_eq!(ASSAULT_COMMANDER_EXTRA_DRAWS, 2);
     let content = set_content();
     let date = "2027-05-06";
     let day = day_for(&content, date);

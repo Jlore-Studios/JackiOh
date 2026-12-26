@@ -80,8 +80,8 @@ fn with(state: &GameState, change: impl FnOnce(&mut PlayerState)) -> GameState {
 
 #[test]
 fn r9019000_a_stolen_crystal_counts_for_the_thief_and_against_the_victim() {
-    // The victim has started one turn at turn 3: 1 of 2, 2 of 3, 3 of 4, then whole at the cap.
-    for (turn, started, victim) in [(EARLY, 1, [-1, -1, -1, 0, 0]), (LATE, 9, [0, 0, 0, 0, 0])] {
+    // The victim has started one turn at turn 3: 1 of 2, 2 of 3, 3 of 4, 4 of 5, then whole at the cap.
+    for (turn, started, victim) in [(EARLY, 1, [-1, -1, -1, -1, 0]), (LATE, 9, [0, 0, 0, 0, 0])] {
         let before = board(turn);
         assert_eq!(before.players[HUMAN].turns_started, started, "turn {turn}");
         let after = stolen(&before);
@@ -108,15 +108,20 @@ fn r9019000_a_crystal_is_worth_less_with_one_turn_left_than_with_ten() {
 
 #[test]
 fn r9019000_a_raised_cap_and_a_lasting_offset_count_once_they_change_a_maximum() {
-    let prices = over(4);
-    // Two turns started: the raise shows from the third refresh, 5 then 6 against 4.
+    let prices = over(5);
+    // Two turns started: the raise shows from the fourth refresh, 6 then 7 against 5.
     let early = board(EARLY);
     assert_eq!(early.players[AI].turns_started, 2);
     let raised = |state: &GameState| with(state, |side| side.mana_cap_bonus = Some(2));
-    close(adds(&raised(&early), AI, &prices), worth(&[0, 0, 1, 2]));
+    close(adds(&raised(&early), AI, &prices), worth(&[0, 0, 0, 1, 2]));
     let late = board(LATE);
-    close(adds(&raised(&late), AI, &prices), worth(&[2; 4]));
-    for (offset, reads) in [(1, [1; 4]), (-1, [-1; 4]), (-4, [-4; 4]), (-9, [-4; 4])] {
+    close(adds(&raised(&late), AI, &prices), worth(&[2; 5]));
+    for (offset, reads) in [
+        (1, [1; 5]),
+        (-1, [-1; 5]),
+        (-MAX_MANA, [-MAX_MANA; 5]),
+        (-9, [-MAX_MANA; 5]),
+    ] {
         let state = with(&late, |side| side.mana.perm_mod = offset);
         close(adds(&state, AI, &prices), worth(&reads));
         close(adds(&state, HUMAN, &prices), -worth(&reads));

@@ -4,6 +4,7 @@
 //! action (R81). One §4.4 instance, so Armor, Divine Shield, the anti-oneshot cap and Indestructible apply;
 //! Trample spills a Unit's excess to its hero (§4.4 step 9). C #23 names this card; C #55 Book of Wildfire
 //! is another (R381). Both faces run this script: the Radiant difference is its declared `damage` (R386).
+//! Its tests also cite R279.
 
 use jackioh_engine::prelude::*;
 
@@ -89,7 +90,7 @@ mod tests {
 
         #[test]
         fn deals_4_to_the_enemy_hero_and_to_your_own_if_you_pick_it() {
-            let mut s = scenario(json!({ "p1": { "hand": [BOOK, BOOK, FILLER], "mana": 3 }, "p2": { "hand": [FILLER] } }));
+            let mut s = scenario(json!({ "p1": { "hand": [BOOK, BOOK, FILLER], "mana": 4 }, "p2": { "hand": [FILLER] } }));
             let hand = s.hand(P1);
             let (Some(first), Some(second)) = (hand.first().cloned(), hand.get(1).cloned()) else {
                 panic!("two Books in hand");

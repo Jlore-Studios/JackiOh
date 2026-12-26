@@ -67,6 +67,7 @@ fn devour(freeze_self: bool, cooldown: bool, refreeze: bool) -> ActivationDecl {
                 effects.push(freeze(FreezeArgs {
                     target: TargetSpec::Instance { instance_id: id.clone() },
                     forever: None,
+                    backrow: None,
                 }));
                 if refreeze {
                     effects.push(delay(json_as(json!({
@@ -115,6 +116,7 @@ fn refrozen() -> Hook {
                 instance_id: me.id.clone(),
             },
             forever: None,
+            backrow: None,
         })]
     })
 }

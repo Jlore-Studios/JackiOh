@@ -1,8 +1,9 @@
-//! S #41 Drone Sympathizer (SPEC §8.10 row 41, R1420).
+//! S #41 Drone Sympathizer (SPEC §8.10 row 41, R1420, R767000).
 //! `add_random_from_catalog` over the Drone Core tag (S #27-#36, non-token, R380), one draw of the match
 //! rng per card, unique until the pool runs out (R3563000), every tier as likely (R60), each on its base face at its printed cost; a
 //! full hand burns the overflow (§2.4). The count is the declared `cards` (R386). The pool names no set,
 //! so it reaches the set's Drone Cores because the set ships (R1420).
+//! Its tests also cite R1857000.
 
 use jackioh_engine::prelude::*;
 
@@ -59,10 +60,10 @@ mod tests {
     }
 
     #[test]
-    fn r60_adds_two_drone_cores() {
+    fn r60_adds_three_drone_cores() {
         let s = played("sympathizer", false, 1);
         let added = cores(&s);
-        assert_eq!(added.len(), 2, "{added:?}");
+        assert_eq!(added.len(), 3, "{added:?}");
         for (_, radiant, cost_mod) in &added {
             assert!(!radiant, "on its base face");
             assert_eq!(*cost_mod, 0, "at its printed cost");
@@ -81,12 +82,13 @@ mod tests {
     }
 
     #[test]
-    fn r3563000_the_two_cores_differ_on_either_face() {
+    fn r3563000_the_three_cores_differ_on_either_face() {
         for radiant in [false, true] {
             for n in 0..20 {
                 let added = cores(&played(&format!("sympathizer-unique-{n}"), radiant, 1));
-                assert_eq!(added.len(), 2);
-                assert_ne!(added[0].0, added[1].0, "seed {n}, radiant {radiant}");
+                assert_eq!(added.len(), 3);
+                let ids: IndexSet<&str> = added.iter().map(|(def_id, _, _)| def_id.as_str()).collect();
+                assert_eq!(ids.len(), 3, "seed {n}, radiant {radiant}: {added:?}");
             }
         }
     }
@@ -99,13 +101,13 @@ mod tests {
     }
 
     #[test]
-    fn a_full_hand_burns_the_second() {
+    fn a_full_hand_burns_all_but_the_first() {
         let s = played("sympathizer-full", false, HAND_CAP as usize - 1);
         assert_eq!(s.hand(P1).len(), HAND_CAP as usize);
         assert_eq!(cores(&s).len(), 1);
         let burned: Vec<String> = collect_events!(s.events(), GameEvent::Burned { def_id, .. } => def_id.clone());
-        assert_eq!(burned.len(), 1);
-        assert!(tiers().contains(&burned[0]), "the burned card is a Drone Core");
+        assert_eq!(burned.len(), 2);
+        assert!(burned.iter().all(|id| tiers().contains(id)), "the burned cards are Drone Cores");
     }
 
     #[test]
@@ -120,10 +122,10 @@ mod tests {
     }
 
     #[test]
-    fn radiant_both_radiant() {
+    fn radiant_all_three_radiant() {
         let s = played("sympathizer-radiant", true, 1);
         let added = cores(&s);
-        assert_eq!(added.len(), 2);
+        assert_eq!(added.len(), 3);
         assert!(added.iter().all(|(_, radiant, _)| *radiant));
     }
 }

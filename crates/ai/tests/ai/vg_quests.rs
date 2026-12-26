@@ -111,7 +111,7 @@ fn r7996000_redact_reads_crystal_hoarders_spell_damage_past_a_set_card() {
 /// it across that board, and its decision plays the quest rather than panicking in `redact` (R7985001).
 #[test]
 fn r7996000_the_ai_plays_heros_journey_with_no_search_panic() {
-    let state = hoarder_board(&[HEROS_JOURNEY], 2);
+    let state = hoarder_board(&[HEROS_JOURNEY], 3);
     let decision = decided(&state, "ai-vg-quests-journey");
     assert_eq!(played(&state, &decision).as_deref(), Some(HEROS_JOURNEY));
 }
@@ -137,8 +137,9 @@ fn r7996001_the_ai_casts_frozen_through_time() {
 /// R7996001, R9124000: with Frozen Through Time's quest on the field and two mana, The First Winter is the only
 /// card the AI can play, and it holds it: the cast would turn three live 4-mana 7/7s (2.2 each) into Permafrost
 /// it cannot afford ((9) by its turn's end, 1.3 each), and nothing in the evaluation prices the quest's step.
+/// R9280009: at a max mana of 5 too, though a 7/7 is then no longer the dearest card in reach.
 #[test]
-fn r7996001_r9124000_the_ai_holds_the_first_winter_when_it_is_its_only_play() {
+fn r7996001_r9124000_r9280009_the_ai_holds_the_first_winter_when_it_is_its_only_play() {
     register_cards();
     let state = scenario(json!({
         "seed": "ai-vg-quests-first-winter",

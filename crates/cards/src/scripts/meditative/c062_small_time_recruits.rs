@@ -1,5 +1,5 @@
 //! M #62 Small Time Recruits (SPEC §8.8 row 62, R65, R66, R1061, R113, R60, R767000, R97, R386).
-//! `cards` (2 since #5482, R5482008) different random Units costing (1) in the deck (X excluded, MD-D17), each a named §2.4 draw
+//! `cards` (3 since #9280, R5482008) different random Units costing (1) in the deck (X excluded, MD-D17), each a named §2.4 draw
 //! (R113's set read once); radiant makes each still in hand Radiant.
 
 use jackioh_engine::prelude::*;
@@ -57,16 +57,16 @@ mod tests {
     }
 
     #[test]
-    fn r5482008_r1061_draws_two_different_cost_1_units() {
+    fn r5482008_r1061_draws_three_different_cost_1_units() {
         let mut s = scenario(json!({
             "p1": { "hand": [SMALL], "library": ["core-008", "core-011", "core-003", "core-086", "core-005", "core-020", "classicplus-069"] },
             "p2": { "hand": [FILLER] },
         }));
         s.play(SMALL, json!({}));
         let drawn = drawn_ids(&s);
-        assert_eq!(drawn.len(), 2);
+        assert_eq!(drawn.len(), 3);
         let defs: Vec<String> = drawn.iter().map(|id| s.card(id).def_id.clone()).collect();
-        assert_eq!(defs.iter().collect::<IndexSet<_>>().len(), 2);
+        assert_eq!(defs.iter().collect::<IndexSet<_>>().len(), 3);
         for id in &drawn {
             let card = s.card(id);
             assert_eq!(card_type_of(s.state(), card), CardType::Unit);
@@ -139,7 +139,7 @@ mod tests {
         }));
         step_param(s.card_mut(SMALL), "cards", 1);
         s.play(SMALL, json!({}));
-        assert_eq!(drawn_ids(&s).len(), 3);
+        assert_eq!(drawn_ids(&s).len(), 4);
     }
 
     #[test]

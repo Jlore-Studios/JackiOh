@@ -119,7 +119,7 @@ mod tests {
                 .filter_map(|action| action["x"].as_i64())
                 .collect();
             xs.sort();
-            assert_eq!(xs, vec![1, 2, 3, 4]);
+            assert_eq!(xs, vec![1, 2, 3, 4, 5]);
             s.expect_refused_with(|s| s.play(BILLY, json!({ "zone": 1, "x": 0 })), "X must be at least 1");
         }
 

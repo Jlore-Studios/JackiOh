@@ -695,7 +695,7 @@ mod tests {
 
         let whole = inspect(&input, None, None, false).unwrap();
         assert_eq!(whole.at, input.log.len());
-        assert_eq!(whole.hash, "ceea0935");
+        assert_eq!(whole.hash, "a05ca2c7");
         assert!(whole.result.is_some());
         assert_eq!(whole.reason, None);
         assert_eq!(whole.seat_to_act, None);
@@ -840,7 +840,7 @@ mod tests {
         let input: ReplayInput = serde_json::from_value(value).unwrap();
         let found = inspect(&input, None, None, false).unwrap();
         assert_eq!(found.fold_errors, vec!["refused-1".to_string()]);
-        assert_eq!(found.hash, "ceea0935");
+        assert_eq!(found.hash, "a05ca2c7");
         assert!(render(&found).contains("foldErrors 1: refused-1"));
     }
 
@@ -891,7 +891,7 @@ mod tests {
         );
         assert_eq!(first.at, DUOS_PASS_AT);
         assert_eq!(first.log_len, input.log.len());
-        assert_eq!(first.hash, "85cbd539");
+        assert_eq!(first.hash, "2f5301c4");
         assert_eq!(first.round, 4);
         assert_eq!(first.refused_at, None);
         assert!(first.result.is_none());
@@ -908,10 +908,11 @@ mod tests {
 
         let b2 = first.seats.iter().find(|seat| seat.seat == DuosSeat::B2).unwrap();
         assert_eq!(b2.duel, 1);
-        // #8341: Feng Shui at (1) outscores b2's pass.
-        assert!(b2.passes.is_empty());
-        assert!(matches!(b2.action, Some(DuosActionBody::Duel { .. })));
-        assert_eq!(b2.action_described.as_deref(), Some(r#"{"type":"endTurn"}"#));
+        // #9280: with nothing it can pay for but The Coin, b2 passes a card it was offered.
+        let passed = "Plagiarized: Doppelganger Protocol";
+        assert_eq!(b2.passes, vec![passed.to_string()]);
+        assert!(matches!(b2.action, Some(DuosActionBody::Pass { .. })));
+        assert_eq!(b2.action_described, Some(format!("pass {passed}")));
         let mut cut = input.clone();
         cut.log.truncate(DUOS_PASS_AT);
         let duel = &duos_fold(&cut).state.duels[DuosSeat::B2.duel()];
@@ -919,7 +920,7 @@ mod tests {
         let protocol = view.players[DuosSeat::B2.player()]
             .hand
             .iter()
-            .find(|card| name_of(&view, &card.def_id) == "Plagiarized: Doppelganger Protocol")
+            .find(|card| name_of(&view, &card.def_id) == passed)
             .unwrap();
         let pass = DuosActionBody::Pass {
             instance_id: protocol.id.clone(),
@@ -945,18 +946,18 @@ mod tests {
 
         let text = render_duos(&first);
         for needle in [
-            "at 16/95 round 4 hash 85cbd539",
+            "at 16/95 round 4 hash 2f5301c4",
             "seatToAct b1, b2",
             "--- b1 duel 0 turn 4 ---",
             "--- b2 duel 1 turn 4 ---",
             "hand(b1): ",
             "hand(b2): ",
-            "legal 16 poolLoss 0 eval ",
+            "legal 11 poolLoss 0 eval ",
             "legal 12 poolLoss 0 eval ",
             "passes: Feng Shui",
-            "passes: none",
-            "decision search: play Feng Shui",
-            r#"decision search: {"type":"endTurn"}"#,
+            "passes: Plagiarized: Doppelganger Protocol",
+            "decision search: play The Coin",
+            "decision search: pass Plagiarized: Doppelganger Protocol",
             "   line: ",
             "stats nodes ",
             " simPanics ",
@@ -966,6 +967,17 @@ mod tests {
             " replaysCut ",
         ] {
             assert!(text.contains(needle), "{needle:?} missing from:\n{text}");
+        }
+        // One action earlier b2 is offered no pass, and ends its turn.
+        let before = inspect_duos(&input, Some(DUOS_PASS_AT - 1), Some(DuosSeat::B2)).unwrap();
+        assert!(before.seats[0].passes.is_empty());
+        assert!(matches!(
+            before.seats[0].action,
+            Some(DuosActionBody::Duel { .. })
+        ));
+        let earlier = render_duos(&before);
+        for needle in ["passes: none", r#"decision search: {"type":"endTurn"}"#] {
+            assert!(earlier.contains(needle), "{needle:?} missing from:\n{earlier}");
         }
         assert!(!text.contains("refusedAt"));
         assert!(!text.contains("fell short"));
@@ -985,7 +997,7 @@ mod tests {
         let found = inspect_duos(&input, None, None).unwrap();
         assert_eq!(found.at, input.log.len());
         assert_eq!(found.at, DUOS_PASS_AT + 2);
-        assert_eq!(found.hash, "ec1cb50f");
+        assert_eq!(found.hash, "7f23fef0");
         assert!(found.result.is_some());
         assert!(found.seats_to_act.is_empty());
         assert_eq!(found.refused_at, None);

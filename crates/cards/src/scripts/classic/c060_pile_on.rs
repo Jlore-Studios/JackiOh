@@ -70,7 +70,7 @@ mod tests {
         Value::Array((1..=5).map(|lane| s.backrow(PlayerId::P1, lane).map(|card| json!(card.def_id)).unwrap_or(Value::Null)).collect())
     }
 
-    const MIXED_DECK: [&str; 8] = [STOCKPILE, VANILLA, MANA_WELL, LUNAR, SHEEPISH, GARY, BREAD, SPECIESIST];
+    const MIXED_DECK: [&str; 8] = [SPELL, VANILLA, MANA_WELL, LUNAR, SHEEPISH, GARY, BREAD, SPECIESIST];
 
     mod c_60_pile_on {
         use super::*;
@@ -85,7 +85,7 @@ mod tests {
             use super::*;
 
             #[test]
-            fn s2_3_at_the_mana_cap_of_4_it_cannot_be_played_refused_and_legalactions_offers_no_play_of_it() {
+            fn s2_3_at_the_mana_cap_of_5_it_cannot_be_played_refused_and_legalactions_offers_no_play_of_it() {
                 let mut s = scenario(json!({ "p1": { "hand": [PILE_ON, FILLER], "library": [VANILLA] }, "p2": { "hand": [FILLER] } }));
                 let pile_on = s.card(PILE_ON).id.clone();
                 assert!(
@@ -99,10 +99,10 @@ mod tests {
             }
 
             #[test]
-            fn r7203031_it_costs_6_refused_at_5_and_offered_and_played_at_6() {
-                let mut short = scenario(json!({ "p1": { "hand": [PILE_ON, FILLER], "library": [VANILLA], "mana": 5 }, "p2": { "hand": [FILLER] } }));
+            fn r7203031_it_costs_7_refused_at_6_and_offered_and_played_at_7() {
+                let mut short = scenario(json!({ "p1": { "hand": [PILE_ON, FILLER], "library": [VANILLA], "mana": 6 }, "p2": { "hand": [FILLER] } }));
                 short.expect_refused(|s| s.play(PILE_ON, json!({})));
-                let mut s = scenario(json!({ "p1": { "hand": [PILE_ON, FILLER], "library": [VANILLA], "mana": 6 }, "p2": { "hand": [FILLER] } }));
+                let mut s = scenario(json!({ "p1": { "hand": [PILE_ON, FILLER], "library": [VANILLA], "mana": 7 }, "p2": { "hand": [FILLER] } }));
                 let pile_on = s.card(PILE_ON).id.clone();
                 assert!(
                     legal_actions(s.state(), PlayerId::P1)
@@ -116,18 +116,18 @@ mod tests {
 
             #[test]
             fn recruits_every_permanent_of_the_deck_top_to_bottom_each_into_its_row_spells_stay_in_order() {
-                let mut s = scenario(json!({ "p1": { "hand": [PILE_ON, FILLER], "library": MIXED_DECK, "mana": 6 }, "p2": { "hand": [FILLER] } }));
+                let mut s = scenario(json!({ "p1": { "hand": [PILE_ON, FILLER], "library": MIXED_DECK, "mana": 7 }, "p2": { "hand": [FILLER] } }));
                 s.play(PILE_ON, json!({}));
                 assert_eq!(unit_row(&s), json!([VANILLA, GARY, SPECIESIST, null, null]));
                 assert_eq!(back_row(&s), json!([MANA_WELL, SHEEPISH, BREAD, null, null]));
-                assert_eq!(def_ids(&s.pile(PlayerId::P1, "library")), vec![STOCKPILE, LUNAR]);
+                assert_eq!(def_ids(&s.pile(PlayerId::P1, "library")), vec![SPELL, LUNAR]);
                 s.expect_in_zone(PILE_ON, "graveyard");
             }
 
             #[test]
             fn r1_no_recruited_cards_cry_fires_speciesist_destroys_nothing_gary_flips_no_coins() {
                 let mut s = scenario(json!({
-                    "p1": { "hand": [PILE_ON, FILLER], "library": [SPECIESIST, GARY], "mana": 6 },
+                    "p1": { "hand": [PILE_ON, FILLER], "library": [SPECIESIST, GARY], "mana": 7 },
                     "p2": { "hand": [FILLER], "field": [VANILLA] },
                 }));
                 s.play(PILE_ON, json!({}));
@@ -138,7 +138,7 @@ mod tests {
 
             #[test]
             fn r33_a_recruited_trap_or_field_trap_is_set_face_down_and_never_named_in_the_opponents_view_a_field_spell_is_face_up() {
-                let mut s = scenario(json!({ "p1": { "hand": [PILE_ON, FILLER], "library": [SHEEPISH, MANA_WELL, BREAD], "mana": 6 }, "p2": { "hand": [FILLER] } }));
+                let mut s = scenario(json!({ "p1": { "hand": [PILE_ON, FILLER], "library": [SHEEPISH, MANA_WELL, BREAD], "mana": 7 }, "p2": { "hand": [FILLER] } }));
                 s.play(PILE_ON, json!({}));
                 let (trap, field, field_trap) = (s.backrow(PlayerId::P1, 1), s.backrow(PlayerId::P1, 2), s.backrow(PlayerId::P1, 3));
                 assert_eq!(
@@ -167,7 +167,7 @@ mod tests {
                         "hand": [PILE_ON, FILLER],
                         "field": [VANILLA, VANILLA, VANILLA, VANILLA],
                         "library": [GARY, LUNAR, SPECIESIST, VANILLA, MANA_WELL],
-                        "mana": 6,
+                        "mana": 7,
                     },
                     "p2": { "hand": [FILLER] },
                 }));
@@ -179,7 +179,7 @@ mod tests {
 
             #[test]
             fn r11_a_unit_token_card_in_the_deck_is_no_card_a_recruit_takes_it_stays() {
-                let mut s = scenario(json!({ "p1": { "hand": [PILE_ON, FILLER], "library": [RUSH_TOKEN, VANILLA], "mana": 6 }, "p2": { "hand": [FILLER] } }));
+                let mut s = scenario(json!({ "p1": { "hand": [PILE_ON, FILLER], "library": [RUSH_TOKEN, VANILLA], "mana": 7 }, "p2": { "hand": [FILLER] } }));
                 s.play(PILE_ON, json!({}));
                 assert_eq!(unit_row(&s), json!([VANILLA, null, null, null, null]));
                 assert_eq!(def_ids(&s.pile(PlayerId::P1, "library")), vec![RUSH_TOKEN]);
@@ -187,7 +187,7 @@ mod tests {
 
             #[test]
             fn r7203031_with_an_empty_deck_it_recruits_nothing_and_goes_to_the_graveyard() {
-                let mut s = scenario(json!({ "p1": { "hand": [PILE_ON, FILLER], "mana": 6 }, "p2": { "hand": [FILLER] } }));
+                let mut s = scenario(json!({ "p1": { "hand": [PILE_ON, FILLER], "mana": 7 }, "p2": { "hand": [FILLER] } }));
                 s.play(PILE_ON, json!({}));
                 assert!(!s.events().iter().map(js).any(|event| event["type"] == "summoned"));
                 assert!(s.pile(PlayerId::P1, "library").is_empty());
@@ -198,7 +198,7 @@ mod tests {
             fn no_event_carries_a_deck_position_the_summons_name_only_the_zone_each_lands_in() {
                 for radiant in [false, true] {
                     let mut s = scenario(json!({
-                        "p1": { "hand": [card_spec(PILE_ON, radiant), FILLER], "library": MIXED_DECK, "mana": 6 },
+                        "p1": { "hand": [card_spec(PILE_ON, radiant), FILLER], "library": MIXED_DECK, "mana": 7 },
                         "p2": { "hand": [FILLER] },
                     }));
                     s.play(PILE_ON, json!({}));
@@ -213,7 +213,7 @@ mod tests {
 
             #[test]
             fn counts_as_a_played_spell_and_the_recruited_cards_are_summoned_summoning_sick() {
-                let mut s = scenario(json!({ "p1": { "hand": [PILE_ON, FILLER], "library": [VANILLA], "mana": 6 }, "p2": { "hand": [FILLER] } }));
+                let mut s = scenario(json!({ "p1": { "hand": [PILE_ON, FILLER], "library": [VANILLA], "mana": 7 }, "p2": { "hand": [FILLER] } }));
                 s.play(PILE_ON, json!({}));
                 s.expect_events(json!(["cardPlayed", "summoned", "cardResolved"]));
                 s.expect_refused(|s| s.attack(VANILLA, "hero"));
@@ -227,11 +227,11 @@ mod tests {
             #[test]
             fn r7203031_kept_its_return_is_a_replacement_after_it_resolves_it_goes_to_the_bottom_of_your_deck_never_the_graveyard() {
                 crate::under_kept(PILE_ON, script_before_7203(), || {
-                    let mut s = scenario(json!({ "p1": { "hand": [PILE_ON, FILLER], "library": [LUNAR, STOCKPILE], "mana": 6 }, "p2": { "hand": [FILLER] } }));
+                    let mut s = scenario(json!({ "p1": { "hand": [PILE_ON, FILLER], "library": [LUNAR, SPELL], "mana": 7 }, "p2": { "hand": [FILLER] } }));
                     let pile_on = s.card(PILE_ON).id.clone();
                     s.play(&pile_on, json!({}));
                     s.expect_in_zone(&pile_on, "library");
-                    assert_eq!(def_ids(&s.pile(PlayerId::P1, "library")), vec![LUNAR, STOCKPILE, PILE_ON]);
+                    assert_eq!(def_ids(&s.pile(PlayerId::P1, "library")), vec![LUNAR, SPELL, PILE_ON]);
                     assert!(s.pile(PlayerId::P1, "graveyard").is_empty());
                     assert!(!s.events().iter().map(js).any(|event| event["type"] == "enteredGraveyard"));
                 });
@@ -240,12 +240,12 @@ mod tests {
             #[test]
             fn r7203031_kept_discarded_it_goes_to_the_bottom_of_your_deck_instead() {
                 crate::under_kept(PILE_ON, script_before_7203(), || {
-                    let mut s = scenario(json!({ "p1": { "hand": [ZAO_GAO, PILE_ON, LUNAR], "library": [STOCKPILE] }, "p2": { "hand": [FILLER] } }));
+                    let mut s = scenario(json!({ "p1": { "hand": [ZAO_GAO, PILE_ON, LUNAR], "library": [SPELL] }, "p2": { "hand": [FILLER] } }));
                     let pile_on = s.card(PILE_ON).id.clone();
                     s.play(ZAO_GAO, json!({}));
                     s.expect_in_zone(&pile_on, "library");
                     s.expect_in_zone(LUNAR, "graveyard");
-                    assert_eq!(def_ids(&s.pile(PlayerId::P1, "library")), vec![STOCKPILE, PILE_ON]);
+                    assert_eq!(def_ids(&s.pile(PlayerId::P1, "library")), vec![SPELL, PILE_ON]);
                 });
             }
 
@@ -272,7 +272,7 @@ mod tests {
                 crate::under_kept(PILE_ON, script_before_7203(), || {
                     crate::register_all();
                     let full: Vec<&str> = (0..LIBRARY_CAP).map(|_| FILLER).collect();
-                    let mut s = scenario(json!({ "p1": { "hand": [PILE_ON, FILLER], "library": full, "mana": 6 }, "p2": { "hand": [FILLER] } }));
+                    let mut s = scenario(json!({ "p1": { "hand": [PILE_ON, FILLER], "library": full, "mana": 7 }, "p2": { "hand": [FILLER] } }));
                     let pile_on = s.card(PILE_ON).id.clone();
                     s.play(&pile_on, json!({}));
                     s.expect_in_zone(&pile_on, "graveyard");
@@ -300,31 +300,31 @@ mod tests {
 
             #[test]
             fn r7203031_a_trade_lowers_its_cost_by_1_and_it_keeps_the_discount_in_the_deck() {
-                assert_eq!(traded_cost(&trade_once(false, 0)), 5);
+                assert_eq!(traded_cost(&trade_once(false, 0)), 6);
             }
 
             #[test]
             fn r7203031_trades_add_up_a_second_trade_lowers_it_again() {
-                assert_eq!(traded_cost(&trade_once(false, -1)), 4);
+                assert_eq!(traded_cost(&trade_once(false, -1)), 5);
             }
 
             #[test]
             fn r7203031_radiant_a_trade_lowers_its_cost_by_2() {
-                assert_eq!(traded_cost(&trade_once(true, 0)), 4);
+                assert_eq!(traded_cost(&trade_once(true, 0)), 5);
             }
 
             #[test]
             fn r7203031_the_discount_never_takes_it_below_0_nor_banks_past_it() {
-                let s = trade_once(true, -5);
+                let s = trade_once(true, -6);
                 assert_eq!(traded_cost(&s), 0);
                 let card = s.pile(PlayerId::P1, "library").into_iter().find(|card| card.def_id == PILE_ON).expect("in the deck");
-                assert_eq!(card.cost_mod, -6, "lowered only as far as 0");
+                assert_eq!(card.cost_mod, -7, "lowered only as far as 0");
             }
 
             #[test]
             fn r7203031_the_kept_script_s_trade_lowers_nothing() {
                 crate::under_kept(PILE_ON, crate::scripts::classic::c060_pile_on::script_before_7203(), || {
-                    assert_eq!(traded_cost(&trade_once(false, 0)), 6);
+                    assert_eq!(traded_cost(&trade_once(false, 0)), 7);
                 });
             }
         }
@@ -335,18 +335,18 @@ mod tests {
             #[test]
             fn recruits_every_permanent_of_the_deck_the_same_way() {
                 let mut s = scenario(json!({
-                    "p1": { "hand": [card_spec(PILE_ON, true), FILLER], "library": MIXED_DECK, "mana": 6 },
+                    "p1": { "hand": [card_spec(PILE_ON, true), FILLER], "library": MIXED_DECK, "mana": 7 },
                     "p2": { "hand": [FILLER] },
                 }));
                 s.play(PILE_ON, json!({}));
                 assert_eq!(unit_row(&s), json!([VANILLA, GARY, SPECIESIST, null, null]));
                 assert_eq!(back_row(&s), json!([MANA_WELL, SHEEPISH, BREAD, null, null]));
-                assert_eq!(def_ids(&s.pile(PlayerId::P1, "library")), vec![STOCKPILE, LUNAR]);
+                assert_eq!(def_ids(&s.pile(PlayerId::P1, "library")), vec![SPELL, LUNAR]);
             }
 
             #[test]
             fn has_no_return_clause_after_it_resolves_it_goes_to_the_graveyard_as_any_spell_does() {
-                let mut s = scenario(json!({ "p1": { "hand": [card_spec(PILE_ON, true), FILLER], "library": [VANILLA], "mana": 6 }, "p2": { "hand": [FILLER] } }));
+                let mut s = scenario(json!({ "p1": { "hand": [card_spec(PILE_ON, true), FILLER], "library": [VANILLA], "mana": 7 }, "p2": { "hand": [FILLER] } }));
                 let pile_on = s.card(PILE_ON).id.clone();
                 s.play(&pile_on, json!({}));
                 s.expect_in_zone(&pile_on, "graveyard");
@@ -363,7 +363,7 @@ mod tests {
             #[test]
             fn r33_a_recruited_trap_is_face_down_and_hidden_from_the_opponent() {
                 let mut s = scenario(json!({
-                    "p1": { "hand": [card_spec(PILE_ON, true), FILLER], "library": [SHEEPISH], "mana": 6 },
+                    "p1": { "hand": [card_spec(PILE_ON, true), FILLER], "library": [SHEEPISH], "mana": 7 },
                     "p2": { "hand": [FILLER] },
                 }));
                 s.play(PILE_ON, json!({}));
@@ -371,7 +371,7 @@ mod tests {
             }
 
             #[test]
-            fn s2_3_at_the_mana_cap_of_4_it_cannot_be_played() {
+            fn s2_3_at_the_mana_cap_of_5_it_cannot_be_played() {
                 let mut s = scenario(json!({ "p1": { "hand": [card_spec(PILE_ON, true), FILLER] }, "p2": { "hand": [FILLER] } }));
                 s.expect_refused(|s| s.play(PILE_ON, json!({})));
             }

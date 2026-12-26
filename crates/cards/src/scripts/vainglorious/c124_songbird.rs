@@ -1,8 +1,8 @@
-//! SPEC §8.16 VG #124 Songbird (R5865100, R5865314, R7758000, R7760010, R7760011, R7782004, R8688001; §6.3,
-//! R70, R1863000).
+//! SPEC §8.16 VG #124 Songbird (R5865100, R5865314, R7758000, R7760010, R7760011, R7782004, R8688001, R9131009, R767000;
+//! §6.3, R70, R1863000).
 //! Disciple of #54 Viola. Cry: while its controller has a Mighty Viola (`heroic_mighty`), the Notes added at
-//! (0). Else Viola through `addWherever` (Radiant: Radiant), then a Choose one of the two Notes, cast (Radiant:
-//! Radiant), and a play watch (`watch_first_plays`) on Viola: the next Viola its controller plays notes that
+//! (0). Else Viola through `addWherever` (Radiant: Radiant), then a Choose one of the two Notes, added to hand at its
+//! own cost (Radiant: Radiant; cast before #9131, `script_before_9131`), and a play watch (`watch_first_plays`) on Viola: the next Viola its controller plays notes that
 //! Note first among her last three (`track_play` onto her, R5865314).
 
 use indexmap::IndexMap;
@@ -56,18 +56,22 @@ fn cry(ctx: &mut EffectContext<'_>, radiant: bool) -> Vec<Effect> {
     ]
 }
 
-/// The Note chosen, cast, and the watch on the next Viola.
-fn cast_note(ctx: &mut EffectContext<'_>, radiant: bool) -> Vec<Effect> {
+/// The Note chosen, added to hand or (`casts`) cast, and the watch on the next Viola.
+fn take_note(ctx: &mut EffectContext<'_>, radiant: bool, casts: bool) -> Vec<Effect> {
     let Some(option) = chosen_options(ctx).into_iter().next() else {
         return vec![];
     };
     let note = note_of(&option);
     vec![
-        cast_new(CastNewArgs {
-            def: CastNewDef::Def(CastDef { def_id: note.to_string(), radiant: Some(radiant) }),
-            radiant: None,
-            how: CastHow::default(),
-        }),
+        if casts {
+            cast_new(CastNewArgs {
+                def: CastNewDef::Def(CastDef { def_id: note.to_string(), radiant: Some(radiant) }),
+                radiant: None,
+                how: CastHow::default(),
+            })
+        } else {
+            add_to_hand(json_as(json!({ "defId": note, "radiant": radiant })))
+        },
         watch_first_plays(WatchFirstPlaysArgs {
             def_ids: vec![VIOLA.to_string()],
             step: VIOLA_STEP.to_string(),
@@ -97,11 +101,11 @@ fn remembered(ctx: &mut EffectContext<'_>) -> Vec<Effect> {
     })]
 }
 
-fn face(radiant: bool) -> Script {
+fn face(radiant: bool, casts: bool) -> Script {
     Script {
         cry: Some(hook(move |ctx| cry(ctx, radiant))),
         resume: IndexMap::from([
-            (NOTE_STEP, hook(move |ctx| cast_note(ctx, radiant))),
+            (NOTE_STEP, hook(move |ctx| take_note(ctx, radiant, casts))),
             (VIOLA_STEP, hook(remembered)),
         ]),
         // R8688001: the Choose one draws the two Notes as cards.
@@ -112,8 +116,15 @@ fn face(radiant: bool) -> Script {
 
 pub fn script() -> CardScripts {
     CardScripts {
-        base: face(false),
-        radiant: face(true),
+        base: face(false, false),
+        radiant: face(true, false),
+    }
+}
+
+pub fn script_before_9131() -> CardScripts {
+    CardScripts {
+        base: face(false, true),
+        radiant: face(true, true),
     }
 }
 
@@ -124,7 +135,7 @@ mod tests {
     use crate::mark_mighty;
     use crate::testing::*;
 
-    use super::{DISCORD, DISCORD_NOTE, HARMONY_NOTE, ID, VIOLA};
+    use super::{DISCORD, DISCORD_NOTE, HARMONY_NOTE, ID, VIOLA, script_before_9131};
 
     fn board(radiant: bool, hand: Vec<Value>) -> Scenario {
         let mut cards = vec![json!({ "def": ID, "radiant": radiant })];
@@ -135,7 +146,8 @@ mod tests {
         }))
     }
 
-    fn casts_a_note_and_the_next_viola_starts_with_it(radiant: bool) {
+    /// `casts`: before #9131 the Note was cast; since, it is added to hand.
+    fn takes_a_note_and_the_next_viola_starts_with_it(radiant: bool, casts: bool) {
         let mut s = board(radiant, vec![]);
         s.play(ID, json!({}));
         let viola = s.hand(P1).into_iter().find(|card| card.def_id == VIOLA).expect("Viola added");
@@ -146,8 +158,16 @@ mod tests {
             .into_iter()
             .filter(|event| js(event)["defId"] == DISCORD_NOTE)
             .collect();
-        assert_eq!(cast.len(), 1, "the Discord Note was cast");
-        assert_eq!(js(&cast[0])["radiant"] == true, radiant);
+        let held: Vec<CardInstance> = s.hand(P1).into_iter().filter(|card| card.def_id == DISCORD_NOTE).collect();
+        if casts {
+            assert_eq!((cast.len(), held.len()), (1, 0), "the Discord Note was cast");
+            assert_eq!(js(&cast[0])["radiant"] == true, radiant);
+        } else {
+            assert_eq!((cast.len(), held.len()), (0, 1), "the Discord Note was added to hand");
+            assert_eq!(held[0].radiant, radiant);
+            let cost = jackioh_engine::mana::effective_cost(s.state(), &held[0], Default::default());
+            assert_eq!(CardCost::Fixed(cost), crate::card_def(DISCORD_NOTE).cost, "at its own cost");
+        }
         // Viola costs 4; 10 mana covers both plays. Her mode prompt takes her first option.
         s.play(&viola.id, json!({ "modes": ["melodiousTune"] }));
         let played = s.unit_at(P1, 2).id.clone();
@@ -197,8 +217,17 @@ mod tests {
         }
 
         #[test]
-        fn r7782004_casts_the_chosen_note_and_the_next_viola_starts_with_it() {
-            casts_a_note_and_the_next_viola_starts_with_it(false);
+        fn r9131009_r7782004_adds_the_chosen_note_to_hand_and_the_next_viola_starts_with_it() {
+            takes_a_note_and_the_next_viola_starts_with_it(false, false);
+        }
+
+        #[test]
+        fn r767000_the_kept_script_casts_the_chosen_note() {
+            crate::under_kept(ID, script_before_9131(), || {
+                for radiant in [false, true] {
+                    takes_a_note_and_the_next_viola_starts_with_it(radiant, true);
+                }
+            });
         }
 
         #[test]
@@ -216,8 +245,8 @@ mod tests {
         }
 
         #[test]
-        fn r7782004_casts_the_radiant_note_and_the_next_viola_starts_with_it() {
-            casts_a_note_and_the_next_viola_starts_with_it(true);
+        fn r9131009_r7782004_adds_the_radiant_note_to_hand_and_the_next_viola_starts_with_it() {
+            takes_a_note_and_the_next_viola_starts_with_it(true, false);
         }
 
         #[test]

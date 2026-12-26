@@ -5,8 +5,9 @@
 //! excludes both Smoothies (R3566001) and this card (R387); a filled one is not refilled, and its record
 //! resets on landing (R215). Radiant Fruits go in Radiant (R469). `script_v0_6_11d` fused them (R767000).
 //! The Fruits are of the pool's simplest level, both from the one narrowed pool (`simplest`, R5560000);
-//! `script_before_5560` drew every Fruit Spell (R767000). R6216002: it Overloads by its declared `mana` as it
-//! resolves, filled (the record's `overloadKey`) or not (its own Cry); `script_before_6216` none (R767000).
+//! `script_before_5560` drew every Fruit Spell (R767000). R6216002: until #9280 it Overloaded by its declared
+//! `mana` as it resolved, filled (the record's `overloadKey`) or not (its own Cry), kept by `script_before_9280`
+//! (R767000).
 
 use jackioh_engine::prelude::*;
 
@@ -58,12 +59,12 @@ fn filled(count: i32, radiant: bool, as_text: bool, simplest: bool, overload: bo
     }
 }
 
-/// R6216002: the pool's simplest Fruits, and its Overload.
+/// R6216002: the pool's simplest Fruits, and its Overload: S+ #18's, and this card's before #9280.
 pub(crate) fn overloading_smoothie(count: i32, radiant: bool) -> Script {
     filled(count, radiant, true, true, true)
 }
 
-/// R767000: before R6216002, no Overload.
+/// The pool's simplest Fruits, no Overload.
 pub(crate) fn simplest_smoothie(count: i32, radiant: bool) -> Script {
     filled(count, radiant, true, true, false)
 }
@@ -79,6 +80,13 @@ pub(crate) fn smoothie_v0_6_11d(count: i32, radiant: bool) -> Script {
 }
 
 pub fn script() -> CardScripts {
+    CardScripts {
+        base: simplest_smoothie(FRUITS, false),
+        radiant: simplest_smoothie(FRUITS, true),
+    }
+}
+
+pub fn script_before_9280() -> CardScripts {
     CardScripts {
         base: overloading_smoothie(FRUITS, false),
         radiant: overloading_smoothie(FRUITS, true),
@@ -254,7 +262,7 @@ pub(crate) mod tests {
                 assert!(text.contains(&crate::card_def(fruit).base.text), "{n}: {fruit}");
             }
             assert_eq!(def_of(Some(s.state()), &card.def_id).name, "Smoothie");
-            assert_eq!(effective_cost(s.state(), &card, Default::default()), 3);
+            assert_eq!(effective_cost(s.state(), &card, Default::default()), 4);
         }
     }
 
@@ -425,9 +433,9 @@ pub(crate) mod tests {
     }
 
     /// R6216002: its caster's next-refresh rider once the Smoothie `id`, drawn and filled, is played: its
-    /// record pointed at Two Grapes, which asks no target, or (`filled` false) taken off.
+    /// record pointed at Three Grapes, which asks no target, or (`filled` false) taken off.
     pub(crate) fn rider_after_play(id: &str, seed: &str, filled: bool, radiant: bool) -> i32 {
-        const TWO_GRAPES: &str = "classicplus-065";
+        const THREE_GRAPES: &str = "classicplus-065";
         let key = jackioh_engine::subsystems::unit_text::UNIT_TEXT_KEY;
         let (mut s, card) = handed(seed, id, radiant);
         let live = s.card_mut(card.id.as_str());
@@ -437,7 +445,7 @@ pub(crate) mod tests {
                 .get_mut(key)
                 .and_then(Value::as_object_mut)
                 .expect("filled");
-            record.insert("defId".to_string(), json!(TWO_GRAPES));
+            record.insert("defId".to_string(), json!(THREE_GRAPES));
         } else {
             live.memory.shift_remove(key);
         }
@@ -458,9 +466,27 @@ pub(crate) mod tests {
         }
     }
 
+    /// R6216002, R767000: from #6216 until #9280 it Overloaded (1); now, and before #6216, by none.
     #[test]
-    fn r6216002_it_overloads_1_filled_or_not_and_the_kept_script_none() {
-        overloads(ID, 1, super::script_before_6216());
+    fn r6216002_r767000_the_script_kept_before_9280_overloads_1_filled_or_not_and_the_others_none() {
+        for (filled, radiant) in [(true, false), (false, false), (true, true), (false, true)] {
+            let seed = format!("r6216002-{ID}-{filled}-{radiant}");
+            let rider = || rider_after_play(ID, &seed, filled, radiant);
+            assert_eq!(rider(), 0, "filled {filled}, radiant {radiant}");
+            let kept = crate::under_kept_as(
+                ID,
+                super::script_before_9280(),
+                |def| {
+                    def.params = json_as(json!([
+                        { "key": "mana", "base": 1, "radiant": 1, "better": "down", "step": 1, "min": 1 }
+                    ]));
+                },
+                rider,
+            );
+            assert_eq!(kept, -1, "before #9280, filled {filled}, radiant {radiant}");
+            let first = crate::under_kept(ID, super::script_before_6216(), rider);
+            assert_eq!(first, 0, "before #6216, filled {filled}, radiant {radiant}");
+        }
     }
 
     #[test]

@@ -11,7 +11,7 @@ use jackioh_engine::testkit::*;
 
 const SCARAB: &str = "core-007";
 const VANILLA: &str = "core-008";
-const STOCKPILE: &str = "core-005";
+const SPELL: &str = "stand-in (1) Spell";
 const GARY: &str = "core-004";
 const HINDER: &str = "core-021";
 const PANTHER: &str = "core-032";
@@ -96,10 +96,10 @@ mod r79_a_timeout_acts_only_for_the_player_whose_clock_ran_out {
     #[test]
     fn r79_the_active_player_s_timeout_answers_every_prompt_of_theirs_a_chain_opens_then_ends_the_turn_2_5() {
         let cases: [(&str, Vec<&str>); 2] =
-            [(TUTOR, vec![MENACE, "core-020", STOCKPILE, "core-006", "core-035"]), (CRAFT, LIBRARY.to_vec())];
+            [(TUTOR, vec![MENACE, "core-020", SPELL, "core-006", "core-035"]), (CRAFT, LIBRARY.to_vec())];
         for (card, library) in cases {
             let mut g = scenario(
-                json!({ "p1": { "hand": [card, RENO], "mana": 4, "library": library }, "p2": { "hand": [RENO] } }),
+                json!({ "p1": { "hand": [card, RENO], "mana": 5, "library": library }, "p2": { "hand": [RENO] } }),
             );
             g.play(card, json!({}));
             assert_eq!(must(g.state().pending.clone(), "the first prompt").player_id, PlayerId::P1);
@@ -399,7 +399,7 @@ mod s3_2_9_3_a_play_s_zone_is_one_of_the_row_s_lanes {
     #[test]
     fn s9_3_a_play_naming_a_zone_between_two_lanes_is_refused_not_accepted_with_the_card_lost_and_its_mana_spent()
      {
-        let s = scenario(json!({ "p1": { "hand": [GARY, STOCKPILE] }, "p2": { "hand": [STOCKPILE] } }));
+        let s = scenario(json!({ "p1": { "hand": [GARY, SPELL] }, "p2": { "hand": [SPELL] } }));
         let gary =
             must(s.hand(PlayerId::P1).iter().find(|card| card.def_id == GARY).cloned(), "Gary in hand");
         let mana = s.state().players.p1.mana.current;

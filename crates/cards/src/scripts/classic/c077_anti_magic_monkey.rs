@@ -84,11 +84,11 @@ mod tests {
 
         #[test]
         fn every_spell_in_either_player_s_hand_costs_1_more_and_a_play_pays_it() {
-            let mut s = scenario(json!({ "p1": { "hand": [STOCKPILE, FILLER], "field": [MONKEY] }, "p2": { "hand": [ECLIPSE] } }));
-            assert_eq!(hand_cost(&s, P1, STOCKPILE), Some(2));
+            let mut s = scenario(json!({ "p1": { "hand": [SPELL, FILLER], "field": [MONKEY] }, "p2": { "hand": [ECLIPSE] } }));
+            assert_eq!(hand_cost(&s, P1, SPELL), Some(2));
             assert_eq!(hand_cost(&s, P1, FILLER), Some(1));
             assert_eq!(hand_cost(&s, P2, ECLIPSE), Some(2));
-            s.play(STOCKPILE, json!({})).expect_mana(P1, 2);
+            s.play(SPELL, json!({})).expect_mana(P1, 3);
             assert_eq!(played_cost(s.last_events(), None), Some(2));
         }
 
@@ -107,11 +107,11 @@ mod tests {
                     "hand": [FILLER],
                     "field": [MONKEY],
                     "backrow": [card_spec(SECOND_WIND, true)],
-                    "graveyard": [STOCKPILE],
+                    "graveyard": [SPELL],
                     "library": [VANILLA, VANILLA]
                 }
             }));
-            let stockpile = s.card(STOCKPILE).clone();
+            let stockpile = s.card(SPELL).clone();
             let action: Action = json_as(json!({
                 "type": "play",
                 "playerId": "p1",
@@ -128,7 +128,7 @@ mod tests {
                 &js(played),
                 &json!({ "instanceId": stockpile.id, "from": "graveyard", "costPaid": 2 })
             ));
-            assert_eq!(result.state.players.p1.mana.current, 2);
+            assert_eq!(result.state.players.p1.mana.current, 3);
         }
 
         #[test]
@@ -142,8 +142,8 @@ mod tests {
                 .filter(|action| action["type"] == json!("play") && action["instanceId"] == json!(id))
                 .map(|action| action["x"].as_i64().unwrap_or(0))
                 .collect();
-            assert_eq!(xs.iter().copied().max(), Some(4));
-            s.play(DIVIDEND, json!({ "x": 4, "modes": ["mana"] })).expect_mana(P1, 0);
+            assert_eq!(xs.iter().copied().max(), Some(i64::from(MAX_MANA)));
+            s.play(DIVIDEND, json!({ "x": MAX_MANA, "modes": ["mana"] })).expect_mana(P1, 0);
         }
 
         #[test]
@@ -158,45 +158,45 @@ mod tests {
         #[test]
         fn s3_2_r13_it_is_off_while_dormant_under_a_stack_pile() {
             let s = scenario(json!({
-                "p1": { "hand": [STOCKPILE, FILLER], "field": [MONKEY, { "def": FIENDER, "stack": true }] }
+                "p1": { "hand": [SPELL, FILLER], "field": [MONKEY, { "def": FIENDER, "stack": true }] }
             }));
-            assert_eq!(hand_cost(&s, P1, STOCKPILE), Some(1));
+            assert_eq!(hand_cost(&s, P1, SPELL), Some(1));
         }
 
         #[test]
         fn s6_2_stack_it_may_be_played_onto_an_occupied_unit_zone_and_its_aura_starts_as_it_lands() {
-            let mut s = scenario(json!({ "p1": { "hand": [MONKEY, STOCKPILE], "field": [VANILLA] } }));
+            let mut s = scenario(json!({ "p1": { "hand": [MONKEY, SPELL], "field": [VANILLA] } }));
             s.play(MONKEY, json!({ "zone": 1 }));
             assert_eq!(s.unit(P1, 1).map(|card| card.def_id), Some(MONKEY.to_string()));
-            assert_eq!(hand_cost(&s, P1, STOCKPILE), Some(2));
+            assert_eq!(hand_cost(&s, P1, SPELL), Some(2));
         }
 
         #[test]
         fn gone_when_it_leaves_destroyed_a_spell_costs_what_it_prints_again() {
-            let mut s = scenario(json!({ "p1": { "hand": [HIT_JOB, STOCKPILE], "field": [MONKEY], "mana": 9 } }));
+            let mut s = scenario(json!({ "p1": { "hand": [HIT_JOB, SPELL], "field": [MONKEY], "mana": 9 } }));
             assert_eq!(hand_cost(&s, P1, HIT_JOB), Some(4));
             let monkey_id = s.card(MONKEY).id.clone();
             s.play(HIT_JOB, json!({ "targets": [{ "pick": "instance", "instanceId": monkey_id }] }));
             s.expect_in_zone(MONKEY, "graveyard");
-            assert_eq!(hand_cost(&s, P1, STOCKPILE), Some(1));
+            assert_eq!(hand_cost(&s, P1, SPELL), Some(1));
         }
 
         #[test]
         fn r65_two_monkeys_add_up_a_spell_costs_2_more() {
-            let s = scenario(json!({ "p1": { "hand": [STOCKPILE], "field": [MONKEY, MONKEY] } }));
-            assert_eq!(hand_cost(&s, P1, STOCKPILE), Some(3));
+            let s = scenario(json!({ "p1": { "hand": [SPELL], "field": [MONKEY, MONKEY] } }));
+            assert_eq!(hand_cost(&s, P1, SPELL), Some(3));
         }
 
         #[test]
         fn a_spell_you_cannot_afford_with_the_surcharge_is_not_offered_and_its_play_is_refused() {
-            let mut s = scenario(json!({ "p1": { "hand": [STOCKPILE, FILLER], "field": [MONKEY], "mana": 1 } }));
-            let id = s.card(STOCKPILE).id.clone();
+            let mut s = scenario(json!({ "p1": { "hand": [SPELL, FILLER], "field": [MONKEY], "mana": 1 } }));
+            let id = s.card(SPELL).id.clone();
             let offered = legal_actions(s.state(), P1)
                 .iter()
                 .map(js)
                 .any(|action| action["type"] == json!("play") && action["instanceId"] == json!(id));
             assert!(!offered);
-            s.expect_refused_with(|s| s.play(STOCKPILE, json!({})), "costs 2");
+            s.expect_refused_with(|s| s.play(SPELL, json!({})), "costs 2");
         }
 
         #[test]
@@ -234,9 +234,9 @@ mod tests {
 
         #[test]
         fn r386_its_surcharge_is_the_declared_number_an_upgrade_s_step_makes_spells_cost_2_more() {
-            let mut s = scenario(json!({ "p1": { "hand": [STOCKPILE], "field": [MONKEY] } }));
+            let mut s = scenario(json!({ "p1": { "hand": [SPELL], "field": [MONKEY] } }));
             step_param(s.card_mut(MONKEY), "surcharge", 1);
-            assert_eq!(hand_cost(&s, P1, STOCKPILE), Some(3));
+            assert_eq!(hand_cost(&s, P1, SPELL), Some(3));
         }
     }
 
@@ -253,7 +253,7 @@ mod tests {
 
         fn radiant_board() -> Scenario {
             scenario(json!({
-                "p1": { "hand": [STOCKPILE], "field": [card_spec(MONKEY, true)] },
+                "p1": { "hand": [SPELL], "field": [card_spec(MONKEY, true)] },
                 "p2": { "hand": [ECLIPSE, ARMOR] }
             }))
         }
@@ -261,7 +261,7 @@ mod tests {
         #[test]
         fn r5700011_only_your_opponent_s_spells_cost_1_more() {
             let s = radiant_board();
-            assert_eq!(hand_cost(&s, P1, STOCKPILE), Some(1));
+            assert_eq!(hand_cost(&s, P1, SPELL), Some(1));
             assert_eq!(hand_cost(&s, P2, ECLIPSE), Some(2));
             assert_eq!(hand_cost(&s, P2, ARMOR), Some(2));
         }
@@ -270,7 +270,7 @@ mod tests {
         fn r5700011_r767000_before_5700_every_spell_in_either_player_s_hand_cost_more() {
             crate::under_kept(ID, crate::history::anti_magic_monkey_before_5700(), || {
                 let s = radiant_board();
-                assert_eq!(hand_cost(&s, P1, STOCKPILE), Some(2));
+                assert_eq!(hand_cost(&s, P1, SPELL), Some(2));
                 assert_eq!(hand_cost(&s, P2, ECLIPSE), Some(2));
             });
         }
@@ -280,7 +280,7 @@ mod tests {
             let mut up = radiant_board();
             step_param(up.card_mut(MONKEY), "surcharge", 1);
             assert_eq!(hand_cost(&up, P2, ECLIPSE), Some(3));
-            assert_eq!(hand_cost(&up, P1, STOCKPILE), Some(1));
+            assert_eq!(hand_cost(&up, P1, SPELL), Some(1));
         }
 
         #[test]
