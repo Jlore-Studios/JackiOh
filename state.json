@@ -36716,10 +36716,8 @@
     "what": "review #9472 on claude-7"
   },
   "last_sweep": {
-    "at": "2026-12-26T20:12:33Z",
-    "notes": [
-      "#9293: approved and green, so its strikes are cleared"
-    ],
+    "at": "2026-12-26T20:19:30Z",
+    "notes": [],
     "since": "2026-09-30T11:21:05Z"
   },
   "loop_deliveries": {
@@ -37435,7 +37433,7 @@
     "52002269131": "2026-12-26T20:11:58Z",
     "52003181900": "2026-12-26T20:19:35Z"
   },
-  "loop_tick": "2026-12-26T20:12:33Z",
+  "loop_tick": "2026-12-26T20:19:30Z",
   "machine_disk": {
     "issue": null,
     "reading": {
