@@ -4,4 +4,8 @@ import type { BgRule } from "./BgRule";
 /**
  * BG6.
  */
-export type BgSpell = { id: string, name: string, def: string, tier: number, price: number, text: string, rules: Array<BgRule>, };
+export type BgSpell = { id: string, name: string, def: string, tier: number, price: number, text: string, 
+/**
+ * As `BgUnit::token`; nor is it cast at random (R9251005).
+ */
+token?: boolean, rules: Array<BgRule>, };

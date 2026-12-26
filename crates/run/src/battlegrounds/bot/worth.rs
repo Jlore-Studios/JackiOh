@@ -83,7 +83,7 @@ impl Bot<'_> {
 
     fn fits(&self, card: &BgCardView, filter: &BgFilter) -> bool {
         self.unit(card).is_some_and(|unit| {
-            entry_fits(unit, &self.keywords(card), filter) && !(filter.plain && card.radiant)
+            entry_fits(unit, &unit.tribes, &self.keywords(card), filter) && !(filter.plain && card.radiant)
         })
     }
 

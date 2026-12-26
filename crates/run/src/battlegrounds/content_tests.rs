@@ -5,7 +5,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use jackioh_engine::catalog::registered_catalog;
 use jackioh_engine::state::GameState;
 use jackioh_engine::wire::{
-    AttackHealth, CardType, FaceKind, Keyword, PLAYER_IDS, Winner, fill_params, has_keyword,
+    AttackHealth, CardType, FaceKind, Keyword, KeywordKind, PLAYER_IDS, Winner, fill_params, has_keyword,
 };
 
 use super::combat::{CombatInput, Warband, WarbandCard, WarbandUnit, run_combat, watch_combat};
@@ -153,6 +153,19 @@ fn bg4_every_unit_is_a_unit_of_the_catalog_with_a_tier_and_sound_text() {
             .count();
         assert!(units >= 3, "tier {tier} has {units} Units to find among");
         assert!(BG_POOL_COPIES[tier as usize - 1] >= 3);
+    }
+}
+
+#[test]
+fn r9251002_no_unit_of_the_mode_is_giga() {
+    for unit in content().units.values() {
+        for keywords in [&unit.keywords, &unit.radiant_keywords] {
+            assert!(
+                !has_keyword(keywords, KeywordKind::Giga),
+                "{} takes two lanes",
+                unit.id
+            );
+        }
     }
 }
 
@@ -382,15 +395,13 @@ fn no_refresh_is_free_without_a_bound() {
 }
 
 /// Units whose own text adds to their stats by who else is on the field.
-const SIZED_BY_THE_FIELD: [&str; 2] = ["bg-cosplayer", "bg-felinor-fiender"];
+const SIZED_BY_THE_FIELD: [&str; 3] = ["bg-cosplayer", "bg-felinor-commander", "bg-felinor-fiender"];
 
 fn wearing(unit: &BgUnit, lane: i32, radiant: bool) -> WarbandUnit {
-    let (attack, health) = unit.stats(radiant);
     WarbandUnit {
         card: unit.def.clone(),
         lane,
         radiant,
-        stats: Some(AttackHealth { attack, health }),
         ..WarbandUnit::default()
     }
 }
@@ -419,6 +430,7 @@ fn every_unit_fights_at_its_entrys_stats_on_both_faces() {
                     units: vec![dummy(1, 1, 1), dummy(2, 1, 1)],
                     ..Warband::default()
                 },
+                numbers: [(unit.def.clone(), unit.numbers())].into(),
             };
             let mut first = None;
             watch_combat(&input, &mut |state: &GameState| {
@@ -461,6 +473,7 @@ fn left_after(card: &str) -> usize {
         seed: "trap".into(),
         p1: warband(vec![set]),
         p2: warband(Vec::new()),
+        ..CombatInput::default()
     };
     let mut left = 0;
     watch_combat(&input, &mut |state: &GameState| {
@@ -498,6 +511,7 @@ fn a_buff_and_a_keyword_the_shop_gave_reach_the_fight() {
             units: vec![dummy(1, 1, 6), dummy(2, 1, 6)],
             ..Warband::default()
         },
+        ..CombatInput::default()
     };
     let result = run_combat(&input).expect("a fight");
     assert_eq!(result.winner, Winner::P1);

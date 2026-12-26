@@ -217,7 +217,7 @@ pub use script::*;
 pub use scripts::*;
 pub use secrets::*;
 pub use setup::*;
-pub use skirmish::{Skirmish, build_skirmish, is_skirmish};
+pub use skirmish::{FaceNumbers, Skirmish, SkirmishNumbers, build_skirmish, is_skirmish};
 pub use slumber::*;
 pub use starship::*;
 pub use state::*;

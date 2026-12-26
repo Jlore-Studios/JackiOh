@@ -502,9 +502,14 @@ export function parseCardAudioText(source: string, catalog: CatalogTypes, voiceT
   return parseCardAudio(voiceText === undefined ? raw : withVoiceText(raw, voiceText), catalog);
 }
 
-/** R9249053: `entries`, each Battlegrounds rewrite with its original's. */
+/** R9249053: `entries`, each Battlegrounds rewrite with its original's, in catalog order. */
 function wearing<Entry>(entries: Readonly<Record<string, Entry>>): Record<string, Entry> {
-  return { ...entries, ...Object.fromEntries(lookEntries(currentCatalog().cards, (id) => entries[id])) };
+  const { cards } = currentCatalog();
+  const worn = new Map([...Object.entries(entries), ...lookEntries(cards, (id) => entries[id])]);
+  return Object.fromEntries(Object.keys(cards).flatMap((id) => {
+    const entry = worn.get(id);
+    return entry === undefined ? [] : [[id, entry]];
+  }));
 }
 
 const PARSED_CARD_AUDIO: CardAudioTable = parseCardAudioText(

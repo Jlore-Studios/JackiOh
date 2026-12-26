@@ -1,12 +1,24 @@
-//! Whom a skirmish's attacker may name (R9249022); `crates/run/src/battlegrounds/combat_tests.rs` has the rest.
+//! Whom a skirmish's attacker may name (R9249022), and what its cards print (R9251000); `crates/run/src/battlegrounds/combat_tests.rs` has the rest.
 
 use jackioh_engine::combat::why_cannot_attack;
-use jackioh_engine::skirmish::{Skirmish, attack, unit_targets};
+use jackioh_engine::effects::{destroy, grant_keyword, set_stats, summon};
+use jackioh_engine::position::{GamePosition, build_position};
+use jackioh_engine::skirmish::{FaceNumbers, Skirmish, attack, build_skirmish, unit_targets};
+use jackioh_engine::subsystems::fuse::{FuseArgs, fuse};
 use jackioh_engine::testkit::PlayerId::{P1, P2};
 use jackioh_engine::testkit::*;
 
-use super::fixtures::harness::{live, new_game, put_at, unit_slot};
+use super::fixtures::harness::{live, live_mut, new_game, put_at, run_as_p1, run_on_sink, unit_slot};
 use super::fixtures::keywords_783::{flyer, flying_taunter, grunt, ranged, register_keywords_783};
+
+/// What a grunt, a printed 3/3, is in these skirmishes.
+const GRUNT: FaceNumbers = FaceNumbers {
+    base: AttackHealth { attack: 2, health: 5 },
+    radiant: AttackHealth {
+        attack: 4,
+        health: 10,
+    },
+};
 
 fn board(seed: &str) -> GameState {
     let mut state = new_game(seed, None);
@@ -69,4 +81,97 @@ fn r9249022_an_attacker_barred_for_its_own_reasons_stays_barred() {
     card.frozen = Some(9);
     assert!(unit_targets(&state, &walker.id).is_empty());
     assert!(refusal(&state, &walker.id, &bird.id).contains("Frozen"));
+}
+
+/// `view`'s Attack and maximum Health.
+fn stats(state: &GameState, id: &str) -> (i32, i32) {
+    let view = unit_view(state, &live(state, id));
+    (view.attack, view.max_health)
+}
+
+#[test]
+fn r9251000_a_skirmish_keeps_a_cards_numbers_through_reborn_resummon_and_radiant() {
+    let mut state = board("r9251000");
+    let id = grunt().id;
+    let unit = put_at(&mut state, &id, unit_slot(P1, 1));
+    assert_eq!(stats(&state, &unit.id), (3, 3), "a game reads the card");
+    state.skirmish = Some(Skirmish {
+        steps: 0,
+        numbers: [(id.clone(), GRUNT)].into(),
+    });
+    assert_eq!(stats(&state, &unit.id), (2, 5));
+    let bird = put_at(&mut state, &flyer().id, unit_slot(P2, 1));
+    let printed = flyer().base;
+    assert_eq!(
+        stats(&state, &bird.id),
+        (printed.attack.unwrap(), printed.health.unwrap()),
+        "a card it does not name"
+    );
+
+    live_mut(&mut state, &unit.id).radiant = true;
+    assert_eq!(stats(&state, &unit.id), (4, 10));
+    live_mut(&mut state, &unit.id).radiant = false;
+
+    // Back by Reborn, then from the graveyard: R78 resets it each time.
+    let target = json!({ "of": "instance", "instanceId": unit.id });
+    let reborn = json_as(json!({ "target": target, "keyword": { "kind": "Reborn" } }));
+    run_as_p1(&mut state, grant_keyword(reborn));
+    run_as_p1(&mut state, destroy(json_as(json!({ "target": target }))));
+    run_on_sink(&mut state, state_check);
+    let back = active_units_of(&state, P1)[0].clone();
+    let spent = !has_keyword(&unit_view(&state, &back).keywords, KeywordKind::Reborn);
+    assert!(back.id == unit.id && spent, "it came back by Reborn");
+    assert_eq!(stats(&state, &back.id), (2, 5));
+    run_as_p1(&mut state, destroy(json_as(json!({ "target": target }))));
+    run_on_sink(&mut state, state_check);
+    assert!(active_units_of(&state, P1).is_empty());
+    run_as_p1(&mut state, summon(json_as(json!({ "instance": target }))));
+    assert_eq!(stats(&state, &unit.id), (2, 5));
+
+    let set = json_as(json!({ "target": target, "attack": 7, "health": 8 }));
+    run_as_p1(&mut state, set_stats(set));
+    assert_eq!(stats(&state, &unit.id), (7, 8), "Set Stats wins");
+}
+
+#[test]
+fn r9251000_a_fusion_sums_a_skirmishs_numbers() {
+    let mut state = board("r9251000-fuse");
+    let id = grunt().id;
+    state.skirmish = Some(Skirmish {
+        steps: 0,
+        numbers: [(id.clone(), GRUNT)].into(),
+    });
+    let [kept, other] = [1, 2].map(|lane| put_at(&mut state, &id, unit_slot(P1, lane)));
+    let fused = run_on_sink(&mut state, |sink| {
+        fuse(
+            sink,
+            FuseArgs {
+                ingredients: vec![kept.clone(), other],
+                target: Some(kept),
+                ..FuseArgs::default()
+            },
+        )
+    })
+    .0
+    .expect("the fusion is made");
+    assert_eq!(stats(&state, &fused.id), (4, 10));
+    live_mut(&mut state, &fused.id).radiant = true;
+    assert_eq!(stats(&state, &fused.id), (8, 20));
+}
+
+#[test]
+fn r9251000_a_skirmish_settles_at_its_numbers() {
+    register_keywords_783();
+    let id = grunt().id;
+    let position: GamePosition = json_as(json!({
+        "seed": "settled", "turn": 1, "active": "p1",
+        "p1": { "field": [{ "def": id, "damage": 4 }] },
+    }));
+    assert!(
+        active_units_of(&build_position(&position).expect("a game"), P1).is_empty(),
+        "a 3/3"
+    );
+    let state = build_skirmish(&position, [(id, GRUNT)].into()).expect("a skirmish");
+    let unit = active_units_of(&state, P1)[0].clone();
+    assert_eq!((stats(&state, &unit.id), unit.damage), ((2, 5), 4));
 }

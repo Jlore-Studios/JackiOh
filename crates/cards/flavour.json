@@ -1813,5 +1813,7 @@
   "puzzlebox-017": {"flavour":"Store in a cool, dry place, well away from everyone you like."},
   "puzzlebox-018": {"flavour":"The needle has been in the red since the day it was installed."},
   "puzzlebox-019": {"flavour":"It fights for whoever is willing to pay."},
-  "puzzlebox-020": {"flavour":"The long one was out of stock."}
+  "puzzlebox-020": {"flavour":"The long one was out of stock."},
+  "battlegrounds-005": {"flavour":"They noticed your shield was gone before you did."},
+  "battlegrounds-014": {"flavour":"Every life itemized, every death a deduction."}
 }

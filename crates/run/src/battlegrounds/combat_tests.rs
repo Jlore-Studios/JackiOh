@@ -96,6 +96,7 @@ fn input(seed: &str, p1: Warband, p2: Warband) -> CombatInput {
         seed: seed.to_string(),
         p1,
         p2,
+        ..CombatInput::default()
     }
 }
 

@@ -587,6 +587,9 @@ const NO_RANKING: &str = "its Start of turn resolves without ranking every shipp
 /// Test-pinned: sorted by id, each reason given, no listed card, a Start of turn on each face; and every
 /// catalog card with a Start of turn on each face is listed or here.
 pub const TURN_SCORER_WAIVED: &[(&str, &str)] = &[
+    ("battlegrounds-004", NO_RANKING),
+    ("battlegrounds-009", NO_RANKING),
+    ("battlegrounds-013", NO_RANKING),
     ("classic-058", NO_RANKING),
     ("classic-088", NO_RANKING),
     ("classicplus-018", NO_RANKING),

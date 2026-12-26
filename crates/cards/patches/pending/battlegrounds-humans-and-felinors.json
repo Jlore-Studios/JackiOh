@@ -1,0 +1,17 @@
+{
+  "title": "Battlegrounds cards: the rest of the Humans and Felinors",
+  "sources": "#9251",
+  "notes": "R9251000 to R9251003 and R9251005: thirteen more cards of the held Battlegrounds set, eleven of them rewrites that wear their originals' look. No deck, pack, pool or Discover reaches the set, so no card is claimed; the pictures of its two new cards are under apps/web/src/cards/, hence visual (R2529000).",
+  "player": {
+    "title": "Behind the scenes",
+    "new": [],
+    "balance": [],
+    "changes": [
+      "More groundwork for a mode that isn't open yet. No card you own looks or plays any differently."
+    ],
+    "text": [],
+    "fixes": []
+  },
+  "cards": [],
+  "visual": true
+}

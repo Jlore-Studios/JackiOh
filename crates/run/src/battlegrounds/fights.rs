@@ -1,14 +1,16 @@
 //! The bridge between a lobby and one automatic combat (`combat`): the warbands it is handed, and the facts the
 //! shop reads of it afterwards.
 
+use jackioh_engine::catalog::registered_catalog;
 use jackioh_engine::query::is_unit_death;
+use jackioh_engine::skirmish::SkirmishNumbers;
 use jackioh_engine::state::GameState;
 use jackioh_engine::wire::{AttackHealth, GameEvent, PLAYER_IDS, PerPlayer, PlayerId, Row, Winner};
 use jackioh_engine::zones::{ZoneSlot, card_at};
 
 use super::combat::{CombatEnd, CombatInput, CombatResult, Warband, WarbandCard, WarbandUnit, watch_combat};
-use super::content::{BgContent, BgTrigger};
-use super::rules::{Stream, Table, backrow_radiant};
+use super::content::{BgContent, BgTribe, BgTrigger};
+use super::rules::{Stream, Table, backrow_radiant, tribes_of};
 use super::shop::gained_of;
 use super::{BgFielded, BgFight, BgPair};
 use crate::config::{
@@ -112,7 +114,6 @@ impl Table<'_> {
         let units = own.board.iter().enumerate().filter_map(|(at, card)| {
             let card = card.as_ref().filter(|card| card.dormant == 0)?;
             let unit = self.content.units.get(&card.id)?;
-            let (attack, health) = unit.stats(card.radiant);
             let (more, longer) = gained_of(self.content, &own, card);
             Some(WarbandUnit {
                 card: unit.def.clone(),
@@ -122,12 +123,19 @@ impl Table<'_> {
                     attack: more,
                     health: longer,
                 }),
-                stats: Some(AttackHealth { attack, health }),
                 keywords: unit
                     .extra_keywords
                     .iter()
                     .chain(&card.keywords)
                     .cloned()
+                    .collect(),
+                tags: tribes_of(self.content, &own, card)
+                    .into_iter()
+                    .filter_map(BgTribe::tag)
+                    .filter(|tag| {
+                        let printed = registered_catalog().get(&unit.def);
+                        printed.is_none_or(|card| !card.tags.contains(tag))
+                    })
                     .collect(),
                 ..WarbandUnit::default()
             })
@@ -171,6 +179,7 @@ impl Table<'_> {
             let [ours, theirs] = [a, b].map(|seat| self.seat(seat).fielded.clone().unwrap_or_default());
             let input = CombatInput {
                 seed: format!("bg-{}", self.rng(Stream::Fight(index)).int(BG_COMBAT_SEEDS)),
+                numbers: numbers_of(self.content, [&ours.warband, &theirs.warband]),
                 p1: ours.warband,
                 p2: theirs.warband,
             };
@@ -197,6 +206,15 @@ impl Table<'_> {
         }
         fights
     }
+}
+
+/// R9251000: what the entries fielded print on each face.
+pub(super) fn numbers_of(content: &BgContent, warbands: [&Warband; 2]) -> SkirmishNumbers {
+    warbands
+        .iter()
+        .flat_map(|warband| &warband.units)
+        .filter_map(|unit| Some((unit.card.clone(), content.unit_of_def(&unit.card)?.numbers())))
+        .collect()
 }
 
 /// BG10: the winner's tavern tier and its surviving Units' tiers, capped by the round.

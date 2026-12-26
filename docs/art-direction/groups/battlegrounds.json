@@ -1,0 +1,10 @@
+{
+  "group": "battlegrounds",
+  "title": "Battlegrounds tavern",
+  "shared": "A tavern between fights: planks, casks, hearth light, and whoever is resting there with the tools of their trade.",
+  "avoid": "A second fighter on equal footing; the brawl itself.",
+  "cards": {
+    "battlegrounds-005": {"name": "Neighborhood Watch", "status": "todo", "brief": "Neighborhood Watch: two neighbors in coats over nightshirts on the tavern porch, one lantern and one dented shield between them, both already looking at you."},
+    "battlegrounds-014": {"name": "Nine-Lives Accountant", "status": "todo", "brief": "Nine-Lives Accountant: a gray cat in sleeve garters at a corner table, a ledger with nine columns under its paw, eight of them struck through."}
+  }
+}

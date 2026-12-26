@@ -47,6 +47,7 @@ use jackioh_engine::testkit::golden::{
     DUOS_HASH, FORMAT_VERSION, Mismatch, check_hotseat, events_text, hashed_state_text, legal_text,
     replay_game, seed_number, view_texts,
 };
+use jackioh_engine::wire::HELD_SINGLE_PLAYER_SETS;
 use jackioh_engine::{
     Action, ActionBody, CardDef, CreateGameArgs, DECK_SIZE, DUOS_DUELS, DUOS_HUMAN_TEAM, DeckMark,
     DuosAction, DuosActionBody, DuosCreateOptions, DuosDecks, DuosHandicaps, DuosReplayInput, DuosSeat,
@@ -1222,9 +1223,9 @@ pub(crate) fn carrier_or_refusal(id: &str, def: &CardDef) -> Result<String, Refu
                         .as_ref()
                         .is_some_and(|refs| refs.iter().any(|named| named == id))
             })
-            .map(|(carrier_id, _)| carrier_id)
-            .min()
-            .cloned()
+            // A held single-player set's card, deckable only while previewed, carries what no deck set's does.
+            .min_by_key(|(id, carrier)| (HELD_SINGLE_PLAYER_SETS.contains(&carrier.set), *id))
+            .map(|(id, _)| id.clone())
             .ok_or(Refusal::NoCarrier)
     } else if made_by_a_rule(def) {
         Err(Refusal::RuleMade)

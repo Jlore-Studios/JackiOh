@@ -21,7 +21,7 @@ import { planFx } from "./cues.ts";
 import { ENTRANCES, ENTRANCE_TRAUMA, type EntranceKey } from "./entrances.ts";
 import type { FxCardFacts, FxCue, FxPlanEnv } from "./types.ts";
 
-type CatalogEntry = { name: string; type: string; rarity: string; printedRarity?: string };
+type CatalogEntry = { name: string; type: string; rarity: string; printedRarity?: string; lookOf?: string };
 const CATALOG = catalogJson as unknown as Record<string, CatalogEntry>;
 
 /** Every card with an entrance of its own, a Unit's or a Field Spell's. */
@@ -78,8 +78,12 @@ describe("R670 marquee Legendary and Mythic entrances", () => {
       expect(typeof ENTRANCES[key]).toBe("function");
     }
     // Each entrance is its own: no two cards share one. R3389001: every other is a Legendary or Mythic Field Spell's
-    // (R3407000: a token's by the rarity it prints, the MAGI's).
-    expect(new Set(ENTERING.map(([, key]) => key)).size).toBe(ENTERING.length);
+    // (R3407000: a token's by the rarity it prints, the MAGI's). R9249053: a Battlegrounds rewrite's is its original's.
+    const own = ENTERING.filter(([id]) => CATALOG[id]?.lookOf === undefined);
+    expect(new Set(own.map(([, key]) => key)).size).toBe(own.length);
+    for (const [defId, { lookOf }] of Object.entries(CATALOG)) {
+      if (lookOf !== undefined) expect(entranceKeyOf(defId), defId).toBe(entranceKeyOf(lookOf));
+    }
     for (const [defId] of ENTERING.filter(([id]) => CATALOG[id]?.type !== "Unit")) {
       expect(CATALOG[defId]?.type, defId).toBe("Field Spell");
       // A token by the rarity it prints: R3405001's The Cane.

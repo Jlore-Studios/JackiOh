@@ -5,6 +5,7 @@ import type { Keyword } from "./Keyword";
 import type { Position } from "./Position";
 import type { Row } from "./Row";
 import type { Slumber } from "./Slumber";
+import type { Tag } from "./Tag";
 
 /**
  * A `field` or `backrow` entry.
@@ -60,6 +61,10 @@ buffs?: AttackHealth,
  * `CardInstance.granted_keywords`.
  */
 grantedKeywords?: Array<Keyword>, 
+/**
+ * `CardInstance.granted_tags`.
+ */
+grantedTags?: Array<Tag>, 
 /**
  * `CardInstance.memory`.
  */
