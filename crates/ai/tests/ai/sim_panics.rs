@@ -340,8 +340,12 @@ fn assert_probe_panics_reach_the_record(record: &MatchRecord) {
 
 #[test]
 fn r7672000_a_greedy_seats_probe_panics_reach_the_match_record_and_a_row_naming_the_seat() {
-    let record = panicking_coin_match("sim-panics-greedy-match", SeatController::Greedy);
-    // Greedy skips the panicking Coin, so the real reducer never plays it.
+    // Greedy skips the Coin only where its probe panics: in a world where it guesses that p1's hidden Trap
+    // counters the Coin, the script never runs, so it may still play the Coin and the real reducer then throws.
+    // The search finds a match where it never does.
+    let play = |seed: &str| panicking_coin_match(seed, SeatController::Greedy);
+    let seed = seed_where("sim-panics-greedy-match", |seed| play(seed).thrown.is_empty());
+    let record = play(&seed);
     assert!(record.thrown.is_empty(), "{:?}", record.thrown);
     assert_probe_panics_reach_the_record(&record);
 }
