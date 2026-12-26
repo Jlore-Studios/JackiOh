@@ -61995,6 +61995,10 @@
       "9455": {
         "at": "2026-12-26T16:18:09Z",
         "why": "Confirmed: raw fused ids are compared at triggers.rs:1214, c215:56, c096:66, c171:37, c112:249, live_counts.rs:120, win_conditions.rs:234, once_per_game.rs, and fuse.rs:514 drops resource, against R9157000. Keep the scan small: a plain def_id == CONST scan misses c215 and c096."
+      },
+      "9456": {
+        "at": "2026-12-26T16:18:12Z",
+        "why": "Confirmed: move_.rs:398, c075:26, FvH c176:34, IA c131:27, c144:28 and S+ c025:36 read effective_cost, which adds the Embiggen premium on the field; R65 and cost_rules.rs:575 say the base price, as cost_now (mana.rs:650) reads. Amend R3567005, which names effective_cost."
       }
     },
     "auto_approved": [
