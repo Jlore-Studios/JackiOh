@@ -60016,6 +60016,10 @@
       "9416": {
         "at": "2026-12-26T09:56:09Z",
         "why": "Confirmed: TogetherRoute.tsx passes only `list` to Requests and Blocked, and TogetherPanels.tsx draws an empty card while it is null, though R7364000 wants loading and failed states drawn alike on every screen. Build one shared piece with the existing words."
+      },
+      "9417": {
+        "at": "2026-12-26T09:56:12Z",
+        "why": "Confirmed: InviteList (LobbyScreen.tsx:909) only adds to `sent` and gets no `busy`, so in a 2v2 a friend who left stays Invited, and a double press spends two hourly invites (lobby/mod.rs:1001). Keep R8891000: only a friend seen seated becomes invitable again."
       }
     },
     "auto_approved": [
