@@ -280,7 +280,7 @@ mod fully_applied_ {
     }
 }
 
-/// `tests/sql/77_retire_old_hard_puzzles.sql` applies it over rows of each kind on a real Postgres.
+/// `tests/sql/72_puzzles.sql` applies it over rows of each kind on a real Postgres.
 #[test]
 fn r9269005_migration_0131_retires_only_the_generated_hard_puzzles_before_version_6() {
     let name = "0131_retire_old_hard_puzzles.sql";
