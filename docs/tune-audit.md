@@ -49,7 +49,7 @@ grades). A line is an outcome, not one number the card declares, and most lines 
 | felinorsvshumans-100 | Call to Chaos (Felinors vs. Humans Edition) | three |
 | stinkyscapeplusplus-042 | 5 Year Plan | five, 1, 2, 3 |
 | vainglorious-191 | Vain Crystal | 50, 40, 2, 5, 7, 4, 10, 6, 14, 8, 20, twice, 12, 28, 16 |
-| vainglorious-192 | Call to Chaos (Vain Edition) | 50, 15, 25, 2, 0, 3 |
+| vainglorious-192 | Call to Chaos (Vain Edition) | 50, 14, 25, 2, 0, 3 |
 | vainglorious-193 | Call to Chaos (Glorious Edition) | 0, 2, 5, 10, 3 |
 
 ### An AI generated card

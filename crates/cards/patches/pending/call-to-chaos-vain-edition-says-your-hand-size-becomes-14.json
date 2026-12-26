@@ -1,0 +1,23 @@
+{
+  "title": "Call to Chaos (Vain Edition) says your hand size becomes 14, which is what it does",
+  "sources": "#9306",
+  "notes": "Wording only (R1143): VG #192's Drakes effect printed the designer's 15, which the largest hand size already held to 14. Both faces, the Chinese and the effect's label print 14; the hand size it gives is unchanged. KY's Archive is under plays: this is the third version to change the card's text, so the card joins the cards the Archive calls changed often (R7768003).",
+  "player": {
+    "title": "Call to Chaos (Vain Edition) prints 14",
+    "new": [],
+    "balance": [],
+    "changes": [
+      "KY's Archive can now offer Call to Chaos (Vain Edition), since that card's text has changed three times."
+    ],
+    "text": [
+      "Call to Chaos (Vain Edition) now says it sets your hand size to 14, not 15. It always stopped at 14, so it plays the same."
+    ],
+    "fixes": []
+  },
+  "cards": [
+    "vainglorious-192"
+  ],
+  "plays": [
+    "vainglorious-217"
+  ]
+}
