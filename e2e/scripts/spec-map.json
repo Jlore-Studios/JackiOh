@@ -1326,9 +1326,13 @@
     ],
     "landing-and-code-field.cy.tsx": [
       "apps/web/src/auth/",
+      "apps/web/src/cards/",
       "apps/web/src/game/deckbuilder/",
+      "apps/web/src/net/",
       "apps/web/src/routes/",
       "apps/web/src/stats/",
+      "apps/web/src/test/",
+      "e2e/support/evidence.ts",
       "e2e/support/focusZoom.ts",
       "e2e/support/testids.ts",
       "e2e/support/types.ts"

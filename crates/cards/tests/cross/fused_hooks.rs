@@ -191,7 +191,7 @@ mod r41_r77_a_fused_crys_later_part_reads_the_board_its_earlier_parts_left {
         let before = g.events().len();
 
         g.play(HIT_JOB, json!({ "targets": [{ "pick": "instance", "instanceId": crafted.id }] }));
-        g.expect_in_zone(&crafted.id, "graveyard");
+        g.expect_in_zone(&crafted.id, "gone"); // a Fused token's end (R11, R9157001)
         let copies = g.events()[before..]
             .iter()
             .filter(|event| matches!(event, GameEvent::Summoned { def_id, .. } if def_id == GARY))
@@ -359,7 +359,7 @@ mod r102_what_a_fused_cards_ingredients_leave_behind_is_each_their_own {
         }));
         s.play(ANGUISH_AMULET, json!({ "zone": 1 }));
         let fused = s.backrow(P1, 1).map(|card| card.def_id.clone());
-        assert!(fused.as_deref().is_some_and(|id| is_fused_id(id, "core-065+core-065")));
+        assert!(fused.as_deref().is_some_and(|id| is_fused_id(id, "core-065+core-065!")));
 
         s.end_turn();
         assert_eq!(s.state().pending.as_ref().map(|pending| pending.player_id), Some(P1));
@@ -430,7 +430,7 @@ mod r102_what_a_fused_cards_ingredients_leave_behind_is_each_their_own {
         }));
         s.play(TWINSPELL, json!({ "zone": 1 }));
         let fused = s.backrow(P1, 1).map(|card| card.def_id.clone());
-        assert!(fused.as_deref().is_some_and(|id| is_fused_id(id, "core-079+core-079")));
+        assert!(fused.as_deref().is_some_and(|id| is_fused_id(id, "core-079+core-079!")));
         s.end_turn();
         let twin = s.backrow(P1, 1).expect("the fused Twinspell");
         let offered = |s: &Scenario| -> Vec<String> {
@@ -539,7 +539,7 @@ mod r102_a_fused_cards_layers_are_each_ingredients {
         g.play(GOING_LONG, json!({ "zone": 1, "embiggen": false }));
         assert!(g.events().iter().any(|event| matches!(event, GameEvent::Fused { .. })));
         assert!(g.backrow(P2, 1).is_none());
-        assert!(is_fused_id(&backrow_at(&g, P1, 1).def_id, "core-084+core-084"));
+        assert!(is_fused_id(&backrow_at(&g, P1, 1).def_id, "core-084+core-084!"));
 
         assert_eq!(hero_armor_of(g.state(), P1), 4);
     }
@@ -557,7 +557,7 @@ mod r102_a_fused_cards_layers_are_each_ingredients {
             "p2": { "hand": [GOING_LONG, STOCKPILE], "library": LAYER_LIBRARY, "mana": 4 },
         }));
         g.play(GOING_LONG, json!({ "zone": 1, "embiggen": true }));
-        assert!(is_fused_id(&backrow_at(&g, P1, 1).def_id, "core-084+core-084"));
+        assert!(is_fused_id(&backrow_at(&g, P1, 1).def_id, "core-084+core-084!"));
         assert_eq!(hero_armor_of(g.state(), P1), 7);
     }
 
@@ -578,7 +578,7 @@ mod r102_a_fused_cards_layers_are_each_ingredients {
 
         g.play(SUPPRESSIVE_AURA, json!({ "zone": 1, "embiggen": true }));
         assert!(g.events().iter().any(|event| matches!(event, GameEvent::Fused { .. })));
-        assert!(is_fused_id(&backrow_at(&g, P1, 1).def_id, "core-046+core-006"));
+        assert!(is_fused_id(&backrow_at(&g, P1, 1).def_id, "core-046+core-006!"));
 
         g.expect_stats(&felinor.id, json!({ "attack": 0, "maxHealth": 7 }));
     }
@@ -607,7 +607,7 @@ mod r102_a_fused_cards_layers_are_each_ingredients {
         let kept = g.unit_at(P1, 1);
         g.play(TEMPO_TIMMY, json!({ "zone": 1 }));
         let fused = g.card(&kept.id).def_id.clone();
-        assert!(is_fused_id(&fused, "core-011+core-065-1") || is_fused_id(&fused, "core-065-1+core-011"));
+        assert!(is_fused_id(&fused, "core-011+core-065-1!"));
 
         g.end_turn();
         assert_eq!(g.state().pending.as_ref().map(|pending| pending.player_id), Some(P1));
@@ -637,7 +637,7 @@ mod r77_r102_a_fuse_leaves_the_kept_cards_memory_as_it_was_but_for_the_prices_it
         g.card_mut(&kept.id).memory.insert("r77-before".to_string(), json!("kept"));
         let before = g.card(&kept.id).memory.clone();
         g.play(GOING_LONG, json!({ "zone": 1, "embiggen": embiggen }));
-        assert!(is_fused_id(&g.card(&kept.id).def_id, "core-084+core-084"));
+        assert!(is_fused_id(&g.card(&kept.id).def_id, "core-084+core-084!"));
         let now = g.card(&kept.id).clone();
         (g, now, before)
     }

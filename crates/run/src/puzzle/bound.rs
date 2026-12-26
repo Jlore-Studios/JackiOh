@@ -3,7 +3,7 @@
 
 use std::collections::BTreeMap;
 
-use jackioh_engine::catalog::{find_def, query_cost};
+use jackioh_engine::catalog::{find_def, identity_of, query_cost};
 use jackioh_engine::combat::{ExertionKind, has_exertion, is_sick};
 use jackioh_engine::config::FATIGUE_DAMAGE;
 use jackioh_engine::layers::{UnitView, unit_view};
@@ -314,7 +314,7 @@ impl Bound {
                     twin: unit_row(root, opponent_of(solver))
                         .into_iter()
                         .flatten()
-                        .any(|unit| unit.def_id == *id),
+                        .any(|unit| identity_of(&unit.def_id) == *id),
                 };
                 plays.insert(id.clone(), (query_cost(def), play));
             } else if !never_played(root, def, mana) {

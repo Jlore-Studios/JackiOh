@@ -78,7 +78,7 @@ fn swear_loyalities(radiant: bool) -> Script {
             let mut effects = vec![add_to_hand(json_as(json!({ "defId": sworn[0], "radiant": radiant })))];
             for zone in ZONES {
                 for card in zone_cards(&*ctx.state, ctx.controller, zone) {
-                    let def_id = card.def_id.as_str();
+                    let def_id = identity_of(&card.def_id);
                     let factioned = FACTIONS.iter().any(|(_, faction)| faction.contains(&def_id));
                     if factioned && !sworn.contains(&def_id) {
                         let target = json!({ "of": "instance", "instanceId": card.id });
@@ -127,8 +127,8 @@ fn swear_loyalities_v0_5_11(radiant: bool) -> Script {
             let mut effects = vec![add_to_hand(json_as(json!({ "defId": kept, "radiant": radiant })))];
             for zone in ZONES_V0_5_11 {
                 for card in zone_cards(&*ctx.state, ctx.controller, zone) {
-                    let bundle = BUNDLES_V0_5_11.iter().any(|(_, def_id)| card.def_id == *def_id);
-                    if card.def_id != *kept && bundle {
+                    let bundle = BUNDLES_V0_5_11.iter().any(|(_, def_id)| identity_of(&card.def_id) == *def_id);
+                    if identity_of(&card.def_id) != *kept && bundle {
                         let target = json!({ "of": "instance", "instanceId": card.id });
                         effects.push(exile(json_as(json!({ "target": target }))));
                     }

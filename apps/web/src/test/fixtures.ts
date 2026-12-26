@@ -417,17 +417,17 @@ function fusedFaceOf(faces: readonly CardFace[]): CardFace {
 }
 
 /**
- * Shaped as the engine's Fuse builds one (R77, R102, R179; the Token tag only when every ingredient is a
- * token, R1177000); hidden-information.test.ts pins what the view carries. The order is the engine's: an
- * Equip onto its host is `[equip, host]` (play_steps.rs `fuse_equip`), a piece into a Starship `[ship,
- * piece]` (starship.rs). Its type is the first ingredient's here, where the engine's is the target's.
- * R3045000: a fused ingredient goes in parentheses in the id (R179), so `fusedDef([equip, fusedDef([equip,
- * host])], 2)` is a host equipped twice.
+ * Shaped as the engine's Fuse builds one (R77, R102, R179). With `kept`, the ingredient the others were fused into
+ * (R9157000): it keeps its name, tags, rarity, `token` and cost, and is marked `!`. Without, cards fused together
+ * (R9157001): a Fused token. The order is the engine's, so `fusedInto` keeps the last (an Equip onto its host is
+ * `[equip, host]`, play_steps.rs `fuse_equip`) and `docked` the first (a piece into a Starship is `[ship, piece]`,
+ * starship.rs). Its type is the first ingredient's here, where the engine's is the target's. A fused ingredient goes
+ * in parentheses in the id (R179), so `fusedInto([equip, fusedInto([equip, host])], 2)` is a host equipped twice.
  */
-export function fusedDef(ingredients: readonly CardDef[], n = 1): CardDef {
+export function fusedDef(ingredients: readonly CardDef[], n = 1, kept?: CardDef): CardDef {
   const first = ingredients[0];
   if (first === undefined) throw new Error("a fusion needs ingredients");
-  const spelled = ingredients.map((def) => (def.ingredients === undefined ? def.id : `(${def.id})`));
+  const spelled = ingredients.map((def) => `${def.ingredients === undefined ? def.id : `(${def.id})`}${def === kept ? "!" : ""}`);
   const id = `t-${n}:${spelled.join("+")}`;
   const cost = Math.min(
     ingredients.reduce((sum, def) => sum + (typeof def.cost === "number" ? def.cost : def.cost === "X" ? 0 : def.cost.base), 0),
@@ -437,22 +437,34 @@ export function fusedDef(ingredients: readonly CardDef[], n = 1): CardDef {
     (rarest, def) => (RARITY_ORDER.indexOf(def.rarity) > RARITY_ORDER.indexOf(rarest) ? def.rarity : rarest),
     first.rarity,
   );
-  const token = ingredients.every((def) => def.token);
+  const printed = kept === undefined ? rarity : kept.printedRarity;
+  const shared = first.tags.find((tag) => tag !== "Token" && ingredients.every((def) => def.tags.includes(tag)));
   return {
     id,
     index: id,
-    name: ingredients.map((def) => def.name).join(" + "),
-    set: first.set,
+    name: kept?.name ?? `Fused ${shared ?? first.type}`,
+    set: (kept ?? first).set,
     type: first.type,
-    tags: [...new Set(ingredients.flatMap((def) => def.tags))].filter((tag) => token || tag !== "Token"),
-    rarity,
-    token,
-    cost,
+    tags: kept === undefined ? [...new Set([...ingredients.flatMap((def) => def.tags), "Token" as const])] : [...kept.tags],
+    rarity: kept?.rarity ?? "Token",
+    ...(printed === undefined || printed === "Token" ? {} : { printedRarity: printed }),
+    token: kept?.token ?? true,
+    cost: kept?.cost ?? cost,
     // R179, R468: a Chinese face reads its ingredients' words by this list (R1301).
-    ingredients: ingredients.map((def) => ({ defId: def.id })),
+    ingredients: ingredients.map((def) => ({ defId: def.id, ...(def === kept ? { kept: true as const } : {}) })),
     base: fusedFaceOf(ingredients.map((def) => def.base)),
     radiant: fusedFaceOf(ingredients.map((def) => def.radiant)),
   };
+}
+
+/** Cards fused into the last of `ingredients`, as an Equip or a Fuse onto a card is (R9157000). */
+export function fusedInto(ingredients: readonly CardDef[], n = 1): CardDef {
+  return fusedDef(ingredients, n, ingredients.at(-1));
+}
+
+/** Pieces fused into the first of `ingredients`, a Starship's hull (R9157000). */
+export function docked(ingredients: readonly CardDef[], n = 1): CardDef {
+  return fusedDef(ingredients, n, ingredients[0]);
 }
 
 // A practice core's answer, as the practice tests read it (#2160)

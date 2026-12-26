@@ -1,5 +1,5 @@
-//! C #84 Lockdown (SPEC §8.6 row 84; §3.2, §6.2, §6.3, R13, R33, R46, R70, R119, R384, R1850006).
-//! A `cardPlayed` trigger Locks the zone the permanent entered. A cast by an effect counts (R70), a
+//! C #84 Lockdown (SPEC §8.6 row 84; §3.2, §6.2, §6.3, R13, R33, R46, R70, R119, R384, R1850006, R9386000).
+//! A `cardPlayed` trigger Locks each zone the permanent fills. A cast by an effect counts (R70), a
 //! summon that is no play does not, nor its own arrival (R119; its Crater, R1850006, Locks its own
 //! zone). Face-down Trap zones lock without revealing the Trap (R33). Indestructible survives destroy
 //! (R46), exile removes it. Activate (R384) Tributes it past Indestructible; the Locks stay.
@@ -56,6 +56,7 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use jackioh_engine::effects::{CastNewArgs, cast_new};
+    use crate::lock_events;
     use crate::testing::*;
 
     const LOCKDOWN: &str = "classic-084";
@@ -95,10 +96,6 @@ mod tests {
 
     fn locked(s: &Scenario, player: PlayerId, row: Row, lane: i32) -> bool {
         is_locked(s.state(), ZoneSlot { player, row, lane })
-    }
-
-    fn lock_events(s: &Scenario) -> Vec<String> {
-        collect_events!(s.last_events(), GameEvent::Locked { player, row, lane } => format!("{player} {row} {lane}"))
     }
 
     fn fixture(s: &mut Scenario, id: &str, type_: CardType, script: Script) -> String {
@@ -317,6 +314,28 @@ mod tests {
             s.activate(LOCKDOWN, json!({ "ability": "tribute" }));
             s.expect_in_zone(&lockdown, "graveyard");
             assert!(locked(&s, P1, Row::Units, 2));
+        }
+    }
+
+    /// R3546001: a GIGA Unit fills its row's two zones, and a GIGA Field Spell its own row's.
+    #[test]
+    fn r9386000_a_played_giga_locks_both_zones() {
+        const GIGA_FELINOR: &str = "felinorsvshumans-089";
+        const LASER_DRILL: &str = "stinkyscapeplus-053";
+        for radiant in [false, true] {
+            for (def, zones) in [
+                (GIGA_FELINOR, ["p2 units 2", "p2 units 3"]),
+                (LASER_DRILL, ["p2 backrow 2", "p2 backrow 3"]),
+            ] {
+                let mut s = scenario(json!({
+                    "active": "p2",
+                    "p1": with_spare(json!({ "backrow": [card_spec(LOCKDOWN, radiant)] })),
+                    "p2": { "hand": [def, STOCKPILE], "library": spare_library(), "mana": 10 }
+                }));
+                s.play(def, json!({ "zone": 2 }));
+                assert_eq!(lock_events(&s), zones, "{def}, radiant {radiant}");
+                assert_eq!(crate::locked_zones(&s), zones, "{def}, radiant {radiant}");
+            }
         }
     }
 

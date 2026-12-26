@@ -1,12 +1,12 @@
-// R3045000: how a fused definition is read for how its card looks (fused.ts, issue #3045).
+// R3045000, R9157000: how a fused definition is read for how its card looks (fused.ts).
 
 import { describe, expect, it } from "vitest";
 
 import { CATALOG } from "@jackioh/cards";
 import type { CardDef, CardDefs } from "@jackioh/shared";
 
-import { fusedDef } from "../test/fixtures.ts";
-import { DORMANT_STARSHIP_ID, DORMANT_STARSHIP_NAME, fusedParts, holdsDormantStarship } from "./fused.ts";
+import { docked, fusedDef, fusedInto } from "../test/fixtures.ts";
+import { DORMANT_STARSHIP_ID, fusedParts, identityOf } from "./fused.ts";
 import { def } from "../test/catalog.ts";
 
 const BEAM = "stinkyscape-050";
@@ -20,8 +20,8 @@ function resolver(...fused: readonly CardDef[]): (id: string) => CardDef | undef
 }
 
 describe("R3045000: a fused definition's parts", () => {
-  it("R3045000 the Dormant Starship's id and name are the catalog's", () => {
-    expect(def(DORMANT_STARSHIP_ID).name).toBe(DORMANT_STARSHIP_NAME);
+  it("R3045000 the Dormant Starship's id is the catalog's", () => {
+    expect(def(DORMANT_STARSHIP_ID).name).toBe("Dormant Starship");
   });
 
   it("R3045000 a card that is no fusion is its own part, known or not", () => {
@@ -30,18 +30,18 @@ describe("R3045000: a fused definition's parts", () => {
   });
 
   it("R3045000 a fusion lists its ingredients in order, as its definition does", () => {
-    const equipped = fusedDef([def(BEAM), def(HOST)]);
+    const equipped = fusedInto([def(BEAM), def(HOST)]);
     expect(fusedParts(equipped.id, resolver(equipped))).toEqual([BEAM, HOST]);
   });
 
   it("R3045000 a fusion of fusions is walked to its leaves, from the definitions or from the ids they spell", () => {
-    const inner = fusedDef([def(BEAM), def(HOST)], 1);
-    const outer = fusedDef([def(MINER), inner], 2);
-    expect(outer.id).toBe(`t-2:${MINER}+(${inner.id})`);
+    const inner = fusedInto([def(BEAM), def(HOST)], 1);
+    const outer = fusedInto([def(MINER), inner], 2);
+    expect(outer.id).toBe(`t-2:${MINER}+(${inner.id})!`);
     expect(fusedParts(outer.id, resolver(inner, outer))).toEqual([MINER, BEAM, HOST]);
     // The view carries the definition a card names, not the ones inside it (R243): the id spells the rest.
     expect(fusedParts(outer.id, resolver(outer))).toEqual([MINER, BEAM, HOST]);
-    const twice = fusedDef([def(BEAM), outer], 3);
+    const twice = fusedInto([def(BEAM), outer], 3);
     expect(fusedParts(twice.id, resolver(twice))).toEqual([BEAM, MINER, BEAM, HOST]);
   });
 
@@ -49,7 +49,7 @@ describe("R3045000: a fused definition's parts", () => {
     const bare: CardDef = { ...fusedDef([def(BEAM), def(HOST)], 4) };
     delete bare.ingredients;
     expect(fusedParts(`t-4:${BEAM}*+${HOST}`, resolver())).toEqual([BEAM, HOST]);
-    expect(fusedParts(`t-5:${MINER}+(t-4:${BEAM}*+${HOST})*`, resolver())).toEqual([MINER, BEAM, HOST]);
+    expect(fusedParts(`t-5:${MINER}+(t-4:${BEAM}*+${HOST}!)*!`, resolver())).toEqual([MINER, BEAM, HOST]);
     expect(fusedParts(bare.id, resolver(bare))).toEqual([BEAM, HOST]);
   });
 
@@ -78,17 +78,27 @@ describe("R3558003 a filled Smoothie", () => {
   });
 });
 
-describe("R3045000: a fusion holding the Dormant Starship", () => {
+describe("R9157000: the card a fusion still is", () => {
   const hull = def(DORMANT_STARSHIP_ID);
 
-  it("R3045000 a piece fused into the hull holds it, at any depth, and the hull alone does not", () => {
-    const once = fusedDef([hull, def(MINER)], 1);
-    const twice = fusedDef([once, def(BEAM)], 2);
-    expect(holdsDormantStarship(hull)).toBe(false);
-    expect(holdsDormantStarship(once)).toBe(true);
-    // The inner definition is not held, but the id spells it.
-    expect(holdsDormantStarship(twice)).toBe(true);
-    expect(holdsDormantStarship(fusedDef([def(BEAM), def(HOST)]))).toBe(false);
-    expect(holdsDormantStarship(def(HOST))).toBe(false);
+  it("R9157000 the card the others were fused into, at any depth and on either face, read off the id alone", () => {
+    const equipped = fusedInto([def(BEAM), def(HOST)], 1);
+    expect(identityOf(equipped.id)).toBe(HOST);
+    expect(identityOf(fusedInto([def(MINER), equipped], 2).id)).toBe(HOST);
+    expect(identityOf(docked([docked([hull, def(MINER)], 1), def(BEAM)], 2).id)).toBe(DORMANT_STARSHIP_ID);
+    expect(identityOf(`t-3:${BEAM}+(t-2:${MINER}+${HOST}*!)*!`)).toBe(HOST);
+  });
+
+  it("R9157000 a digest names it after its mark (R468)", () => {
+    expect(identityOf(`t-6:#0123456789abcdef!${HOST}`)).toBe(HOST);
+    expect(identityOf("t-6:#0123456789abcdef")).toBe("t-6:#0123456789abcdef");
+  });
+
+  it("R9157001 cards fused together are no other card, and stay themselves with a card fused into them", () => {
+    const pair = fusedDef([def(BEAM), def(HOST)], 1);
+    expect(identityOf(pair.id)).toBe(pair.id);
+    expect(identityOf(fusedInto([def(MINER), pair], 2).id)).toBe(pair.id);
+    expect(identityOf(HOST)).toBe(HOST);
+    expect(identityOf("core-999")).toBe("core-999");
   });
 });
