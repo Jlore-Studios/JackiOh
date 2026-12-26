@@ -69,6 +69,9 @@ function properties(keyframes: string): string[] {
   return names;
 }
 
+/** The cards that move art of their own. R9249053: a Battlegrounds rewrite moves its original's. */
+const MOVED = Object.values(CATALOG).filter((card) => card.lookOf === undefined);
+
 describe("R2715001 the full-art cards' moving art", () => {
   it("R2715001 every full-art card in the registry moves at least two of its art's own elements", () => {
     expect(FULL_ART_CARDS.size).toBe(21);
@@ -175,7 +178,7 @@ describe("R3015002 a signed level's motion", () => {
 
 describe("R3340000 art that lives in play", () => {
   /** The Legendaries and Mythics of the catalog with no recipe of their own: their art would borrow a motion by id. */
-  const borrowing = Object.values(CATALOG)
+  const borrowing = MOVED
     .filter((card) => (card.rarity === "Legendary" || card.rarity === "Mythic") && FULL_ART_MOTION[card.id] === undefined)
     .map((card) => card.id)
     .sort();
@@ -183,7 +186,7 @@ describe("R3340000 art that lives in play", () => {
   it("R3340000 no Legendary or Mythic borrows a motion by hash: the list is empty and may only stay so", () => {
     const BORROWING: readonly string[] = [];
     expect(borrowing).toEqual([...BORROWING]);
-    const rare = Object.values(CATALOG).filter((card) => card.rarity === "Legendary" || card.rarity === "Mythic");
+    const rare = MOVED.filter((card) => card.rarity === "Legendary" || card.rarity === "Mythic");
     expect(rare.length).toBeGreaterThan(100);
     for (const card of rare) expect(artMotionOf(card.id), card.id).toBe(FULL_ART_MOTION[card.id]);
   });
@@ -196,7 +199,7 @@ describe("R3340000 art that lives in play", () => {
       seen.set(key, id);
       expect(motion.detached, id).toBeUndefined();
     }
-    for (const card of Object.values(CATALOG)) {
+    for (const card of MOVED) {
       if ((card.rarity !== "Legendary" && card.rarity !== "Mythic") || FULL_ART_CARDS.has(card.id)) continue;
       const motion = FULL_ART_MOTION[card.id];
       expect(motion, card.id).toBeDefined();
@@ -206,7 +209,7 @@ describe("R3340000 art that lives in play", () => {
   });
 
   it("R3340000 R2725004 no rare recipe's particles are drawn in gold, and every one's keyframes are transform and opacity alone", () => {
-    for (const card of Object.values(CATALOG)) {
+    for (const card of MOVED) {
       if ((card.rarity !== "Legendary" && card.rarity !== "Mythic") || FULL_ART_CARDS.has(card.id)) continue;
       const motion = FULL_ART_MOTION[card.id];
       expect(motion, card.id).toBeDefined();

@@ -317,7 +317,8 @@ pub enum SetStage {
     SinglePlayer,
     /// A single-player set held while built card by card (R4577000, amending R1846001): only a pool naming
     /// the set (`set`) or its cards (`defId`), or the testkit's `preview_sets`, reaches it, not `everySet`.
-    /// Opening its mode makes it `SinglePlayer`; the Puzzle Box set has none to open (R8363000).
+    /// Opening its mode makes it `SinglePlayer`; the Puzzle Box (R8363000) and Battlegrounds (R9249052)
+    /// sets stay held for good.
     HeldSinglePlayer,
 }
 
@@ -468,6 +469,7 @@ set_table![
     StinkyscapePlusPlus = "Stinkyscape++" { stage: Shipped, segment: "stinkyscapeplusplus", abbreviation: Some("S++"), shadow_ban_share: Some((1, 5)) },
     Vainglorious = "Vainglorious" { stage: Shipped, segment: "vainglorious", abbreviation: Some("VG"), shadow_ban_share: Some((1, 5)) },
     PuzzleBox = "Puzzle Box" { stage: HeldSinglePlayer, segment: "puzzlebox", abbreviation: Some("PB"), shadow_ban_share: None },
+    Battlegrounds = "Battlegrounds" { stage: HeldSinglePlayer, segment: "battlegrounds", abbreviation: Some("BG"), shadow_ban_share: None },
 ];
 
 /// R924000: what "More cards from" picks for a Random deck (R1372, R1373): the newest shipped set, resolved
@@ -1486,6 +1488,11 @@ pub struct CardDef {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub snapshot_of: Option<String>,
+    /// R9249053: the card a Battlegrounds rewrite rewrites, whose name it shares and whose picture, sounds,
+    /// effects and flavour line it wears. Presentation only, read by no rule. Absent elsewhere.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub look_of: Option<String>,
     pub base: CardFace,
     pub radiant: CardFace,
 }
@@ -1970,6 +1977,7 @@ mod tests {
             ingredients: None,
             craft: None,
             snapshot_of: None,
+            look_of: None,
             base: face.clone(),
             radiant: face,
         }

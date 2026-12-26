@@ -9,6 +9,7 @@ import type { CardDef, Tag } from "@jackioh/shared";
 import { currentCatalog } from "../../game/currentCatalog.ts";
 import { wasmLoaded } from "../../wasm/index.ts";
 import { fusedParts, identityOf, type DefOf } from "../fused.ts";
+import { lookDef, lookIdOf } from "../lookOf.ts";
 
 /** What an art window is drawn from: a card's id, its (English) name and its tags. */
 export type ArtSubject = { defId: string; name: string | undefined; tags: readonly Tag[] };
@@ -16,11 +17,15 @@ export type ArtSubject = { defId: string; name: string | undefined; tags: readon
 /**
  * R9157000: the card whose art `subject` draws: the card the others were fused into (`identityOf`), read through
  * `defOf`. A card that is no fusion, a Fused token (R9157001) and one `defOf` lacks draw as they are given.
+ * R9249053: a Battlegrounds rewrite then draws the card its `lookOf` names.
  */
 export function artSubjectOf(subject: ArtSubject, defOf: DefOf | null): ArtSubject {
-  const host = identityOf(subject.defId);
-  const def = host === subject.defId ? undefined : defOf?.(host);
-  return def === undefined ? subject : { defId: host, name: def.name, tags: def.tags };
+  const id = identityOf(subject.defId);
+  const hostDef = id === subject.defId ? undefined : defOf?.(id);
+  const host = hostDef === undefined ? subject : { defId: id, name: hostDef.name, tags: hostDef.tags };
+  const worn = lookIdOf(host.defId, defOf);
+  const def = worn === host.defId ? undefined : lookDef(worn, defOf);
+  return def === undefined ? host : { defId: worn, name: def.name, tags: def.tags };
 }
 
 /**
@@ -41,12 +46,13 @@ function knownCards(): Readonly<Record<string, CardDef>> | null {
 
 export function fullScreenArtId(defId: string, defOf: DefOf | null): string | null {
   const catalog = knownCards();
-  if (catalog?.[defId] !== undefined) return defId;
+  if (catalog?.[defId] !== undefined) return lookIdOf(defId, defOf);
   const lookup: DefOf = (id) => defOf?.(id) ?? catalog?.[id];
   const host = identityOf(defId);
-  if (catalog?.[host] !== undefined) return host;
+  if (catalog?.[host] !== undefined) return lookIdOf(host, lookup);
   const parts = fusedParts(host, lookup);
   if (parts === null) return null;
   if (parts.length < 2) return defId;
-  return parts.findLast((id) => catalog?.[id] !== undefined) ?? null;
+  const last = parts.findLast((id) => catalog?.[id] !== undefined);
+  return last === undefined ? null : lookIdOf(last, lookup);
 }

@@ -1,0 +1,386 @@
+//! What one seat sees of a lobby (BG5, BG10), and the numbers the screens show.
+
+use jackioh_engine::wire::Keyword;
+use serde::{Deserialize, Serialize};
+
+use super::content::{BgContent, BgTrigger};
+use super::rules::{Source, targets_of};
+use super::shop::{power_refusal, price_of, refresh_price, sale_of, slots_at, stats_of, tier_up_price};
+use super::{BgCard, BgFoe, BgPhase, BgResult, BgSeat, BgStanding, BgState, BgTribe};
+use crate::config::{
+    BG_AUGMENT_ROUNDS, BG_AUGMENT_SECONDS, BG_BACKROW_SLOTS, BG_COMBAT_SECONDS_MAX, BG_GOLD_MAX, BG_HAND_MAX,
+    BG_HERO_HEALTH, BG_HERO_SECONDS, BG_LANES, BG_POOL_COPIES, BG_REFRESH_PRICE, BG_RIVAL_RESULTS,
+    BG_ROUNDS_MAX, BG_SEATS_MAX, BG_SEATS_MIN, BG_SELL_PRICE, BG_SHOP_SECONDS, BG_SHOP_SECONDS_MAX,
+    BG_SHOP_SECONDS_STEP, BG_SHOP_UNITS, BG_TIER_COST, BG_TIER_MAX, BG_UNIT_PRICE,
+};
+
+/// A card as its own player sees it. Its name, art and text are its entry's, by `id`.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(
+    feature = "ts",
+    derive(ts_rs::TS),
+    ts(export, export_to = "../../../apps/web/src/wire/generated/")
+)]
+#[serde(rename_all = "camelCase")]
+pub struct BgCardView {
+    pub uid: u32,
+    /// Absent for a Trap its player armed unseen.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub id: Option<String>,
+    pub radiant: bool,
+    pub created: bool,
+    /// A Unit's Attack and Health with all it gained, before what a combat adds.
+    pub attack: i32,
+    pub health: i32,
+    /// The keywords it gained; its face's are its entry's.
+    pub keywords: Vec<Keyword>,
+    pub dormant: i32,
+    /// What it costs in the shop, or what selling it pays.
+    pub gold: i32,
+    /// The Units it may be aimed at as it is played, absent when it is not aimed.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub targets: Option<Vec<u32>>,
+}
+
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(
+    feature = "ts",
+    derive(ts_rs::TS),
+    ts(export, export_to = "../../../apps/web/src/wire/generated/")
+)]
+#[serde(rename_all = "camelCase")]
+pub struct BgShopView {
+    pub units: Vec<BgCardView>,
+    #[serde(default)]
+    pub spell: Option<BgCardView>,
+    #[serde(default)]
+    pub backrow: Option<BgCardView>,
+    pub frozen: bool,
+    /// No shop this round.
+    pub closed: bool,
+    pub refresh_price: i32,
+    /// Absent at the top tier.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub tier_up_price: Option<i32>,
+}
+
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(
+    feature = "ts",
+    derive(ts_rs::TS),
+    ts(export, export_to = "../../../apps/web/src/wire/generated/")
+)]
+#[serde(rename_all = "camelCase")]
+pub struct BgFindView {
+    pub options: Vec<BgCardView>,
+}
+
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(
+    feature = "ts",
+    derive(ts_rs::TS),
+    ts(export, export_to = "../../../apps/web/src/wire/generated/")
+)]
+#[serde(rename_all = "camelCase")]
+pub struct BgOfferView {
+    pub options: Vec<String>,
+    /// Which were swapped already.
+    pub swapped: Vec<bool>,
+}
+
+/// The viewer's own seat, whole.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(
+    feature = "ts",
+    derive(ts_rs::TS),
+    ts(export, export_to = "../../../apps/web/src/wire/generated/")
+)]
+#[serde(rename_all = "camelCase")]
+pub struct BgOwnView {
+    pub hero_offer: Vec<String>,
+    pub gold: i32,
+    pub shop: BgShopView,
+    pub hand: Vec<BgCardView>,
+    pub board: Vec<Option<BgCardView>>,
+    pub backrow: Vec<Option<BgCardView>>,
+    /// The backrow slots open, from the left.
+    pub slots: i32,
+    /// The picks still to make, the first now.
+    pub finds: Vec<BgFindView>,
+    #[serde(default)]
+    pub offer: Option<BgOfferView>,
+    pub augments: Vec<String>,
+    pub standing: Vec<BgStanding>,
+    /// Why the hero power cannot be used now, a sentence; absent when it can.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub power_refusal: Option<String>,
+    /// The Units the hero power may be aimed at, absent when it is not aimed.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub power_targets: Option<Vec<u32>>,
+    pub power_uses: i32,
+    pub letters: String,
+    pub ready: bool,
+}
+
+/// What everyone sees of a seat: never its hand, its shop, its board, its Traps or the pool.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(
+    feature = "ts",
+    derive(ts_rs::TS),
+    ts(export, export_to = "../../../apps/web/src/wire/generated/")
+)]
+#[serde(rename_all = "camelCase")]
+pub struct BgRivalView {
+    pub seat: usize,
+    pub name: String,
+    /// Absent while heroes are picked.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub hero: Option<String>,
+    pub health: i32,
+    pub armor: i32,
+    pub tier: i32,
+    #[serde(default)]
+    pub place: Option<i32>,
+    pub streak: i32,
+    /// The tribe it fielded most of in its last combat.
+    #[serde(default)]
+    pub tribe: Option<BgTribe>,
+    /// The viewer's own are all here, another seat's only its last `BG_RIVAL_RESULTS`.
+    pub results: Vec<BgResult>,
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(
+    feature = "ts",
+    derive(ts_rs::TS),
+    ts(export, export_to = "../../../apps/web/src/wire/generated/")
+)]
+#[serde(rename_all = "camelCase")]
+pub struct BgView {
+    pub seat: usize,
+    pub round: i32,
+    pub phase: BgPhase,
+    /// How long this phase's clock runs, for the host to start: 0 in a combat and at the end.
+    pub seconds: i32,
+    /// Every seat in seat order, the viewer's among them.
+    pub seats: Vec<BgRivalView>,
+    pub own: BgOwnView,
+    /// Who the viewer fights this round.
+    #[serde(default)]
+    pub next: Option<BgFoe>,
+}
+
+/// The lobby as `seat` may see it: its own seat whole and of the others what the table shows. A seat no one has
+/// sees its own side empty.
+pub fn bg_view(state: &BgState, content: &BgContent, seat: usize) -> BgView {
+    let seats = state
+        .seats
+        .iter()
+        .enumerate()
+        .map(|(index, own)| BgRivalView {
+            seat: index,
+            name: own.name.clone(),
+            hero: own
+                .hero
+                .clone()
+                .filter(|_| index == seat || state.phase != BgPhase::Hero),
+            health: own.health,
+            armor: if index == seat || state.phase != BgPhase::Hero {
+                own.armor
+            } else {
+                0
+            },
+            tier: own.tier,
+            place: own.place,
+            streak: own.streak,
+            tribe: own.tribe,
+            results: {
+                let from = if index == seat {
+                    0
+                } else {
+                    own.results.len().saturating_sub(BG_RIVAL_RESULTS)
+                };
+                own.results[from..].to_vec()
+            },
+        })
+        .collect();
+    BgView {
+        seat,
+        round: state.round,
+        phase: state.phase,
+        seconds: match state.phase {
+            BgPhase::Hero => BG_HERO_SECONDS,
+            BgPhase::Shop => bg_shop_seconds(state.round),
+            BgPhase::Combat | BgPhase::Over => 0,
+        },
+        seats,
+        own: state
+            .seats
+            .get(seat)
+            .map(|own| own_view(state, content, own))
+            .unwrap_or_default(),
+        next: next_of(state, seat),
+    }
+}
+
+fn next_of(state: &BgState, seat: usize) -> Option<BgFoe> {
+    state.pairs.iter().find_map(|pair| {
+        let foe = if pair.a == seat {
+            BgFoe {
+                seat: pair.b,
+                ghost: pair.ghost,
+            }
+        } else if pair.b == seat && !pair.ghost {
+            BgFoe {
+                seat: pair.a,
+                ghost: false,
+            }
+        } else {
+            return None;
+        };
+        // One that left this round is fought as its ghost.
+        let out = state.seats.get(foe.seat).is_some_and(|foe| !foe.alive());
+        Some(BgFoe {
+            ghost: foe.ghost || out,
+            ..foe
+        })
+    })
+}
+
+fn own_view(state: &BgState, content: &BgContent, own: &BgSeat) -> BgOwnView {
+    let held = |card: &BgCard| card_view(content, own, card, sale_of(content, own, card));
+    let sold = |card: &BgCard| card_view(content, own, card, price_of(content, own, card));
+    let in_hand = |card: &BgCard| {
+        let (source, on) = if content.spells.contains_key(&card.id) {
+            (Source::Spell(card.id.clone()), BgTrigger::Cast)
+        } else {
+            (Source::Unit(card.uid), BgTrigger::Cry)
+        };
+        BgCardView {
+            targets: targets_of(content, own, &source, on),
+            ..held(card)
+        }
+    };
+    let row = |row: &[Option<BgCard>]| row.iter().map(|card| card.as_ref().map(held)).collect();
+    BgOwnView {
+        hero_offer: own.hero_offer.clone(),
+        gold: own.gold,
+        shop: BgShopView {
+            units: own.shop.units.iter().map(sold).collect(),
+            spell: own.shop.spell.as_ref().map(sold),
+            backrow: own.shop.backrow.as_ref().map(sold),
+            frozen: own.shop.frozen,
+            closed: state.phase == BgPhase::Shop && own.is_closed(state.round),
+            refresh_price: refresh_price(content, own),
+            tier_up_price: tier_up_price(content, own),
+        },
+        hand: own.hand.iter().map(in_hand).collect(),
+        board: row(&own.board),
+        backrow: row(&own.backrow),
+        slots: slots_at(own.tier) as i32,
+        finds: own
+            .finds
+            .iter()
+            .map(|find| BgFindView {
+                options: find.options.iter().map(held).collect(),
+            })
+            .collect(),
+        offer: own.offer.as_ref().map(|offer| BgOfferView {
+            options: offer.options.clone(),
+            swapped: offer.swapped.clone(),
+        }),
+        augments: own.augments.iter().map(|held| held.id.clone()).collect(),
+        standing: own.standing.clone(),
+        power_refusal: power_refusal(content, own, state.round),
+        power_targets: targets_of(content, own, &Source::Power, BgTrigger::Power),
+        power_uses: own.power_uses,
+        letters: own.letters.clone(),
+        ready: own.ready,
+    }
+}
+
+fn card_view(content: &BgContent, own: &BgSeat, card: &BgCard, gold: i32) -> BgCardView {
+    let (attack, health) = stats_of(content, own, card);
+    BgCardView {
+        uid: card.uid,
+        id: (!card.hidden).then(|| card.id.clone()),
+        radiant: card.radiant,
+        created: card.created,
+        attack,
+        health,
+        keywords: card.keywords.clone(),
+        dormant: card.dormant,
+        gold,
+        targets: None,
+    }
+}
+
+/// BG2: the seconds of a round's shop.
+pub fn bg_shop_seconds(round: i32) -> i32 {
+    let shop = (BG_SHOP_SECONDS + BG_SHOP_SECONDS_STEP * (round - 1).max(0)).min(BG_SHOP_SECONDS_MAX);
+    if BG_AUGMENT_ROUNDS.contains(&round) {
+        shop + BG_AUGMENT_SECONDS
+    } else {
+        shop
+    }
+}
+
+/// The numbers the screens show (CLAUDE.md rule 9).
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(
+    feature = "ts",
+    derive(ts_rs::TS),
+    ts(export, export_to = "../../../apps/web/src/wire/generated/")
+)]
+#[serde(rename_all = "camelCase")]
+pub struct BgConstants {
+    pub seats_min: usize,
+    pub seats_max: usize,
+    pub lanes: usize,
+    pub hero_seconds: i32,
+    pub combat_seconds_max: i32,
+    pub hero_health: i32,
+    pub gold_max: i32,
+    pub hand_max: usize,
+    pub tier_max: i32,
+    /// By tavern tier, from 1.
+    pub shop_units: Vec<i32>,
+    pub backrow_slots: Vec<usize>,
+    pub pool_copies: Vec<i32>,
+    /// To reach tiers 2 to the top.
+    pub tier_cost: Vec<i32>,
+    pub unit_price: i32,
+    pub sell_price: i32,
+    pub refresh_price: i32,
+    pub augment_rounds: Vec<i32>,
+    pub rounds_max: i32,
+}
+
+pub fn bg_constants() -> BgConstants {
+    BgConstants {
+        seats_min: BG_SEATS_MIN,
+        seats_max: BG_SEATS_MAX,
+        lanes: BG_LANES,
+        hero_seconds: BG_HERO_SECONDS,
+        combat_seconds_max: BG_COMBAT_SECONDS_MAX,
+        hero_health: BG_HERO_HEALTH,
+        gold_max: BG_GOLD_MAX,
+        hand_max: BG_HAND_MAX,
+        tier_max: BG_TIER_MAX,
+        shop_units: BG_SHOP_UNITS.to_vec(),
+        backrow_slots: BG_BACKROW_SLOTS.to_vec(),
+        pool_copies: BG_POOL_COPIES.to_vec(),
+        tier_cost: BG_TIER_COST.to_vec(),
+        unit_price: BG_UNIT_PRICE,
+        sell_price: BG_SELL_PRICE,
+        refresh_price: BG_REFRESH_PRICE,
+        augment_rounds: BG_AUGMENT_ROUNDS.to_vec(),
+        rounds_max: BG_ROUNDS_MAX,
+    }
+}

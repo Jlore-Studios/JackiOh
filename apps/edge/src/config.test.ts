@@ -167,6 +167,10 @@ describe.each(ENVIRONMENTS)("wrangler.jsonc, $label", ({ label, worker, name, or
     for (const secret of SERVER_SECRETS) expect(worker.vars).not.toHaveProperty(secret);
   });
 
+  it("R9249050 opens Battlegrounds on staging and keeps it closed in production", () => {
+    expect(worker.vars.BATTLEGROUNDS).toBe(label === "production" ? "off" : "on");
+  });
+
   // #4005 (R190): more trusted hops would hand the rate limits' key back to the caller's header.
   it("trusts exactly as many X-Forwarded-For entries as the Worker writes", () => {
     const spoofed = new Request(`${origin}/api/catalog`, {

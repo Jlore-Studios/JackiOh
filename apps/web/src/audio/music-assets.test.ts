@@ -26,7 +26,7 @@ const GEN_MUSIC = join(WEB, "scripts/gen-music.mjs");
 const LICENSES = join(REPO, "assets/music/LICENSES.md");
 const CATALOG = JSON.parse(readFileSync(join(REPO, "crates/cards/catalog.json"), "utf8")) as Record<
   string,
-  { set: SetName; rarity?: string; token?: boolean; printedRarity?: string }
+  { set: SetName; rarity?: string; token?: boolean; printedRarity?: string; lookOf?: string }
 >;
 const BLOCK = 4096;
 const CHECK_TIMEOUT_MS = 60_000;
@@ -199,8 +199,9 @@ describe("R631 the cards that play music", () => {
     const seconds: Record<"Legendary" | "Mythic", number[]> = { Legendary: [], Mythic: [] };
     const hashes: string[] = [];
     for (const [id, entry] of Object.entries(MUSIC_CARDS)) {
-      if (entry.intro === undefined) continue;
       const card = CATALOG[id];
+      // R9249053: a Battlegrounds rewrite plays its original's intro.
+      if (entry.intro === undefined || card?.lookOf !== undefined) continue;
       const rarity = card?.token === true ? card.printedRarity : card?.rarity;
       const track = MUSIC_MANIFEST.files[entry.intro];
       expect(rarity === "Legendary" || rarity === "Mythic", id).toBe(true);
