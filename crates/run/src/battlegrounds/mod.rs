@@ -9,9 +9,10 @@
 //! pool, the shop and what a seat does in it, `lobby` the phases, pairing, damage and places, `offers` heroes and
 //! augments, `fights` the bridge to `combat`, `view` what a seat sees and `bot` the bots. `combat` is one
 //! round's fight between two boards, played by the engine alone (`jackioh_engine::skirmish`). `saved` is what a host
-//! asks of a state it kept from another build.
+//! asks of a state it kept from another build, and `call` all of it as one call for a client that crosses by JSON.
 
 pub mod bot;
+pub mod call;
 pub mod combat;
 pub mod content;
 mod fights;
@@ -24,6 +25,8 @@ mod view;
 
 #[cfg(test)]
 mod bot_tests;
+#[cfg(test)]
+mod call_tests;
 #[cfg(test)]
 mod combat_tests;
 #[cfg(test)]
@@ -45,6 +48,7 @@ use jackioh_engine::wire::Keyword;
 use serde::{Deserialize, Serialize};
 
 pub use bot::{bg_bot_action, bg_bot_step};
+pub use call::{BgAnswer, BgCall, bg_call};
 use combat::{CombatInput, CombatResult, Warband};
 pub use content::{
     BG_TRIBES, BgAugment, BgAugmentCategory, BgAugmentTier, BgBackrow, BgBackrowKind, BgCondition, BgContent,

@@ -24,4 +24,8 @@ gold: number,
 /**
  * The Units it may be aimed at as it is played, absent when it is not aimed, and for a Unit in the shop.
  */
-targets?: Array<number>, };
+targets?: Array<number>, 
+/**
+ * A shop's Unit that would fuse with the copies its player holds, once bought (R9260000).
+ */
+completes?: boolean, };

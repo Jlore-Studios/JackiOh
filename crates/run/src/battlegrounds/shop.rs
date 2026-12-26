@@ -128,6 +128,41 @@ pub(super) fn sale_of(content: &BgContent, own: &BgSeat, card: &BgCard) -> i32 {
         .unwrap_or(BG_SELL_PRICE)
 }
 
+/// The copies `own` holds that a set is made of, the board's first.
+fn fusible<'s>(content: &BgContent, own: &'s BgSeat) -> Vec<&'s BgCard> {
+    own.board
+        .iter()
+        .flatten()
+        .chain(&own.hand)
+        .filter(|card| !card.radiant && !card.created && content.units.contains_key(&card.id))
+        .collect()
+}
+
+/// How many copies of Unit `id` make a Radiant one for `own`.
+fn copies_to_fuse(content: &BgContent, own: &BgSeat, id: &str) -> usize {
+    let tier = content.units.get(id).map_or(0, |unit| unit.tier);
+    passives(content, own)
+        .iter()
+        .filter_map(|passive| match passive {
+            BgPassive::FuseFrom { copies, tier_max } if tier <= *tier_max => Some(*copies),
+            _ => None,
+        })
+        .min()
+        .unwrap_or(BG_FUSE_COPIES)
+}
+
+/// R9260000: whether `card`, bought, would be the last copy of a set.
+pub(super) fn completes_set(content: &BgContent, own: &BgSeat, card: &BgCard) -> bool {
+    let held = fusible(content, own)
+        .iter()
+        .filter(|held| held.id == card.id)
+        .count();
+    !card.radiant
+        && !card.created
+        && content.units.contains_key(&card.id)
+        && held + 1 >= copies_to_fuse(content, own, &card.id)
+}
+
 /// The backrow slots open at `tier`.
 pub(super) fn slots_at(tier: i32) -> usize {
     BG_BACKROW_SLOTS[tier as usize - 1]
@@ -300,24 +335,9 @@ impl Table<'_> {
     pub(super) fn fuse_sets(&mut self, seat: usize) {
         loop {
             let own = self.seat(seat);
-            let held = passives(self.content, own);
-            let plain: Vec<&BgCard> = own
-                .board
-                .iter()
-                .flatten()
-                .chain(&own.hand)
-                .filter(|card| !card.radiant && !card.created && self.content.units.contains_key(&card.id))
-                .collect();
+            let plain = fusible(self.content, own);
             let set = plain.iter().find_map(|card| {
-                let tier = self.content.units.get(&card.id).map_or(0, |unit| unit.tier);
-                let need = held
-                    .iter()
-                    .filter_map(|passive| match passive {
-                        BgPassive::FuseFrom { copies, tier_max } if tier <= *tier_max => Some(*copies),
-                        _ => None,
-                    })
-                    .min()
-                    .unwrap_or(BG_FUSE_COPIES);
+                let need = copies_to_fuse(self.content, own, &card.id);
                 let same: Vec<BgCard> = plain
                     .iter()
                     .filter(|other| other.id == card.id)

@@ -183,6 +183,18 @@ impl CreditsTo {
     }
 }
 
+/// R9131003: the declared percent more of its own Credits a card gives its controller ("You gain X% more
+/// Credits from this card"), rounded down as R7769000's bonus is.
+pub const OWN_CREDIT_BONUS_KEY: &str = "creditBonus";
+
+fn own_bonus(ctx: &crate::script::EffectContext<'_>, player: PlayerId, amount: i32, bonus: i32) -> i32 {
+    if bonus == 0 || player != ctx.controller {
+        return amount;
+    }
+    let percent = declared(ctx, OWN_CREDIT_BONUS_KEY, bonus).max(0);
+    amount.saturating_add(crate::items::percent_of(amount, percent))
+}
+
 /// `amount` Credits for `player`, from `controller`'s seat.
 fn credits_for(controller: PlayerId, player: PlayerId, amount: i32) -> crate::script::Effect {
     gain_market_credits(GainMarketCreditsArgs {
@@ -205,6 +217,16 @@ fn declared(ctx: &crate::script::EffectContext<'_>, key: &str, amount: i32) -> i
 
 /// R7769001 (VG #120 Rivershop): `amount` Credits (declared `key`) at a reached player's turn start.
 pub fn credits_at_turn_start(amount: i32, key: &'static str, to: CreditsTo) -> TriggerDef {
+    credits_at_turn_start_with_bonus(amount, key, to, 0)
+}
+
+/// R9131003.
+pub fn credits_at_turn_start_with_bonus(
+    amount: i32,
+    key: &'static str,
+    to: CreditsTo,
+    bonus: i32,
+) -> TriggerDef {
     TriggerDef::new(
         "credits-at-turn-start",
         &[GameEventType::TurnStarted],
@@ -215,7 +237,7 @@ pub fn credits_at_turn_start(amount: i32, key: &'static str, to: CreditsTo) -> T
             if !to.reaches(ctx.controller, *player) {
                 return Vec::new();
             }
-            let amount = declared(ctx, key, amount);
+            let amount = own_bonus(ctx, *player, declared(ctx, key, amount), bonus);
             vec![credits_for(ctx.controller, *player, amount)]
         },
     )
@@ -273,6 +295,16 @@ pub fn credits_per_kill(amount: i32, key: &'static str, to: CreditsTo) -> Trigge
 
 /// R8566012: `amount` Credits (declared `key`) per enemy Unit death.
 pub fn credits_per_enemy_death(amount: i32, key: &'static str, to: CreditsTo) -> TriggerDef {
+    credits_per_enemy_death_with_bonus(amount, key, to, 0)
+}
+
+/// R9131003.
+pub fn credits_per_enemy_death_with_bonus(
+    amount: i32,
+    key: &'static str,
+    to: CreditsTo,
+    bonus: i32,
+) -> TriggerDef {
     TriggerDef::new(
         "credits-per-enemy-death",
         &[GameEventType::Destroyed],
@@ -287,7 +319,7 @@ pub fn credits_per_enemy_death(amount: i32, key: &'static str, to: CreditsTo) ->
             if !to.reaches(ctx.controller, player) {
                 return Vec::new();
             }
-            let amount = declared(ctx, key, amount);
+            let amount = own_bonus(ctx, player, declared(ctx, key, amount), bonus);
             vec![credits_for(ctx.controller, player, amount)]
         },
     )

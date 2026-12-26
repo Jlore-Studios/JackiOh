@@ -5,7 +5,7 @@ use jackioh_engine::wire::{Keyword, KeywordKind};
 use super::content::{BgAugmentTier, BgBackrowKind, BgTrigger};
 use super::rules::Source;
 use super::testing::{Lobby, entry};
-use super::{BgAction, BgHeld, BgStanding, BgStep, BgTribe, bg_bot_action, bg_step, bg_view};
+use super::{BgAction, BgHeld, BgPassive, BgStanding, BgStep, BgTribe, bg_bot_action, bg_step, bg_view};
 use crate::config::{BG_BACKROW_SLOTS, BG_HAND_MAX, BG_LANES, BG_SHOP_UNITS, BG_TIER_COST, BG_TIER_MAX};
 
 /// A plain body with no rule.
@@ -212,6 +212,55 @@ fn r9249002_three_copies_fuse_into_a_radiant_with_its_buffs_and_a_find() {
     let (gold, left) = (lobby.seat(0).gold, lobby.state.pool[BODY]);
     lobby.act(0, BgAction::Sell { uid: fused.uid });
     assert_eq!((lobby.seat(0).gold, lobby.state.pool[BODY]), (gold + 1, left + 3));
+}
+
+#[test]
+fn r9260000_a_shop_card_says_it_completes_a_set() {
+    let mut lobby = rich("completes");
+    let shown = lobby.show(0, BODY);
+    let completes = |lobby: &Lobby| {
+        let view = bg_view(&lobby.state, &lobby.content, 0).own;
+        assert!(
+            view.hand
+                .iter()
+                .chain(view.board.iter().flatten())
+                .all(|card| !card.completes)
+        );
+        let card = view.shop.units.iter().find(|card| card.uid == shown);
+        card.expect("it is on show").completes
+    };
+    lobby.give(0, BODY);
+    assert!(!completes(&lobby));
+    // Neither is a copy to fuse with.
+    let made = lobby.field(0, BODY, 1);
+    lobby.with(|table| {
+        super::rules::card_mut(table.seat_mut(0), made)
+            .expect("made")
+            .created = true
+    });
+    let radiant = lobby.field(0, BODY, 2);
+    lobby.with(|table| {
+        super::rules::card_mut(table.seat_mut(0), radiant)
+            .expect("made")
+            .radiant = true
+    });
+    assert!(!completes(&lobby));
+    // Two are enough where an augment says so.
+    let pair = lobby.content.augments.values().find(|augment| {
+        let fuses = |passive: &BgPassive| matches!(passive, BgPassive::FuseFrom { copies: 2, .. });
+        augment.passives.iter().any(fuses)
+    });
+    let pair = pair.expect("an augment that fuses pairs").id.clone();
+    let held = lobby.seat(0).augments.clone();
+    hold(&mut lobby, &pair);
+    assert!(completes(&lobby));
+    lobby.seat_mut(0).augments = held;
+    assert!(!completes(&lobby));
+    lobby.field(0, BODY, 3);
+    assert!(completes(&lobby));
+    lobby.act(0, BgAction::Buy { uid: shown });
+    let fused = |card: &&super::BgCard| card.radiant && card.id == BODY;
+    assert_eq!(lobby.seat(0).hand.iter().filter(fused).count(), 1);
 }
 
 #[test]

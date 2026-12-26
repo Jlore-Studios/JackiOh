@@ -1,0 +1,127 @@
+// One Battlegrounds card on the table: its face, its price in the shop, and the two ways to it. A press selects it and
+// a drag lifts it (BgDrag.tsx finds it by `data-bg-drag`); a hover or a hold reads it whole (R9260002).
+
+import type { ReactElement } from "react";
+
+import type { BgCardView } from "@jackioh/run";
+
+import { CardBack } from "../cards/CardBack.tsx";
+import { CHINESE_COMMA } from "../cards/chinese.ts";
+import { CardFace, type FaceModel } from "../cards/index.ts";
+import { useInspectTrigger } from "../cards/inspect/index.ts";
+import { formatNumber, isZhCn, t, useLocale } from "../i18n/i18n.ts";
+import { bgFace } from "./face.ts";
+import { bgTestid } from "./testids.ts";
+
+/** What a screen reader hears of a face: its name, tier, stats and words. */
+export function faceWords(face: FaceModel): string {
+  const words = [
+    face.name,
+    face.radiant ? t("Radiant") : "",
+    t("Tier {tier}", { tier: formatNumber(face.tier ?? 0) }),
+    face.stats === null
+      ? ""
+      : t("{attack} Attack, {health} Health", {
+          attack: formatNumber(face.stats.attack),
+          health: formatNumber(face.stats.health),
+        }),
+    face.text.full,
+  ];
+  return words.filter((word) => word !== "").join(isZhCn() ? CHINESE_COMMA : ", ");
+}
+
+type BgCardProps = {
+  card: BgCardView;
+  /** In the shop: its price is drawn, and a third copy glows. */
+  sold?: boolean;
+  selected?: boolean;
+  /** It may be the target being chosen. */
+  legal?: boolean;
+  /** Three copies just became it. */
+  fused?: boolean;
+  testId?: string;
+  /** Absent for one that is not lifted. */
+  drag?: boolean;
+  onPick: () => void;
+};
+
+export function BgCard({ card, sold = false, selected = false, legal = false, fused = false, testId, drag = true, onPick }: BgCardProps): ReactElement {
+  const locale = useLocale();
+  const face = bgFace(card, locale);
+  const key = `bg-${testId ?? bgTestid.card(card.uid)}`;
+  const inspect = useInspectTrigger(face === null ? null : { key, face }, { touchSheet: true });
+  const completes = card.completes === true;
+  const words = [
+    face === null ? t("A Trap hidden from you") : faceWords(face),
+    sold ? t("{amount} gold", { amount: formatNumber(card.gold) }) : "",
+    completes ? t("Makes a Radiant copy") : "",
+  ].filter((word) => word !== "");
+  return (
+    <>
+      <div
+        className="bg-card"
+        data-testid={testId ?? bgTestid.card(card.uid)}
+        data-card={card.id}
+        data-radiant={card.radiant ? "true" : undefined}
+        data-completes={completes ? "true" : undefined}
+        data-selected={selected ? "true" : undefined}
+        data-legal={legal ? "true" : undefined}
+        data-fused={fused ? "true" : undefined}
+        data-bg-drag={drag ? String(card.uid) : undefined}
+        {...inspect.handlers}
+        onClick={(event) => {
+          event.stopPropagation();
+          onPick();
+        }}
+        onKeyDown={(event) => {
+          if (event.key !== "Enter" && event.key !== " ") return;
+          event.preventDefault();
+          event.stopPropagation();
+          onPick();
+        }}
+      >
+        <span className="bg-card__face" aria-hidden="true">
+          {face === null ? <CardBack /> : <CardFace face={face} defaultLooks />}
+        </span>
+        {sold && (
+          <span className="bg-price" aria-hidden="true">
+            {formatNumber(card.gold)}
+          </span>
+        )}
+        {/* Over the face, not around it: a name that differs from the text a button holds fails WCAG 2.5.3. */}
+        <span
+          className="bg-card__press"
+          role="button"
+          tabIndex={0}
+          aria-pressed={selected}
+          aria-label={words.join(isZhCn() ? CHINESE_COMMA : ", ")}
+        />
+      </div>
+      {inspect.overlay}
+    </>
+  );
+}
+
+/** A button that reads a card whole: the path to its words with no hover and no hold. */
+export function InspectCardButton({ card, testId = bgTestid.inspect }: { card: BgCardView; testId?: string }): ReactElement | null {
+  const locale = useLocale();
+  const face = bgFace(card, locale);
+  const inspect = useInspectTrigger(face === null ? null : { key: `${testId}-${String(card.uid)}`, face }, { hover: false, longPress: false });
+  if (face === null) return null;
+  return (
+    <>
+      <button
+        type="button"
+        className="button-secondary"
+        data-testid={testId}
+        aria-label={t("Inspect {name}", { name: face.name })}
+        onClick={(event) => {
+          inspect.openSheet(event.currentTarget);
+        }}
+      >
+        {t("Inspect")}
+      </button>
+      {inspect.overlay}
+    </>
+  );
+}

@@ -183,6 +183,7 @@ and rules.
 | `bg_fights(&BgState) -> &[BgFight]` | in `Combat`, the round's fights: each pair's `CombatInput`, its result and its damage, for the server to send to the two who are in it. One with `refused` was not playable and counts as a tie: log it, it is a fault of the content |
 | `bg_bot_action(&BgState, &BgContent, seat, strength) -> Option<BgAction>` | the next action of a bot of that strength (1 to 5) in a seat, always one `bg_step` takes, chosen from the seat's `bg_view` alone; `None` when it has nothing to do (BG11) |
 | `bg_bot_step(&BgState, &BgContent) -> Option<BgStep>` | what a lobby does on its own next: a bot seat's action, else the phase's end once all are ready; `None` while a person is to act |
+| `bg_call(BgCall, &BgContent) -> BgAnswer` | the functions above as one call and one answer, which the browser's module binds (`crates/wasm`); its `Bots` plays every bot up to the next thing a person or the host has to do |
 | `bg_constants()` | the numbers the screens show (rule 9) |
 
 - **The clock is the host's.** Nothing here reads one: when the time of a phase is up the host sends

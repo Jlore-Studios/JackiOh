@@ -22,6 +22,8 @@
 //   Cancel is drawn disabled, and Escape, Back (the layer stays, so Back does not leave the screen under
 //   it), the scrim and the ✕ do not call `onClose`. Closing would not stop the request, whose follow-up
 //   (the challenge sent, the Jlore spent) would still land. It opens again when the answer comes back.
+// - Owed (R9260001): `owed` makes a `dialog` a pick that has to be made: it draws no ✕, and Escape, Back and the
+//   scrim leave it open.
 // - `DialogClose` is the ✕ alone, for an overlay that keeps its own body (the inspect overlay's card and
 //   its sheets, hero inspect, the pack scene): the one close glyph every dialog shows.
 
@@ -97,7 +99,12 @@ export type DialogProps = {
       /** The safe choice, first in the row: it closes the dialog. */
       cancel: { label: string; kind: "primary" | "secondary"; testid: string; disabled?: boolean };
     }
-  | { role: "dialog"; cancel?: never }
+  | {
+      role: "dialog";
+      cancel?: never;
+      /** R9260001: nothing closes it but the pick it asks for (Battlegrounds' augments). */
+      owed?: boolean;
+    }
 );
 
 /** The ✕ every dialog closes by, at its panel's top right (dialog.css), named "Close" unless told. */
@@ -143,7 +150,8 @@ export function Dialog(props: DialogProps): ReactElement {
   const first = useRef<HTMLButtonElement>(null);
   const pressedInside = useRef(false);
   // R6542000: a request that is out cannot be abandoned by closing the dialog, so nothing closes it meanwhile.
-  const locked = actions.some((action) => action.busy === true);
+  const owed = props.role === "dialog" && props.owed === true;
+  const locked = owed || actions.some((action) => action.busy === true);
   const close = (): void => {
     if (!locked) onClose();
   };
@@ -216,7 +224,7 @@ export function Dialog(props: DialogProps): ReactElement {
           </div>
         )}
         {footer}
-        {props.role === "dialog" ? (
+        {props.role === "dialog" && !owed ? (
           <DialogClose
             buttonRef={row.length === 0 ? first : undefined}
             testid={props.closeTestid}
