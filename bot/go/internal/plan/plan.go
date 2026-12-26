@@ -178,6 +178,12 @@ var DeliverTries = 3
 // Deliveries is DELIVERIES: the state file's record of the loop's deliveries, by run id.
 var Deliveries = "loop_deliveries"
 
+// LoopRuns is the state file's record of the runs the loop started and has yet to see through, by run id, with
+// when each was recorded: written with the run's id, dropped once the run is delivered or can be no more. The
+// loop reads the ones its listing left out by id (`controller.Deliver`). An item's `run_id` cannot say which
+// these are: it stays on the item after its run ended.
+var LoopRuns = "loop_runs"
+
 // LoopRef is the plan reference of a night run the status loop started, or "" for any other run.
 func LoopRef(run *pyjson.Object) string {
 	if found := LoopTitle.FindStringSubmatch(py.OrStr(run.Get("display_title"), "")); found != nil {
@@ -190,15 +196,24 @@ func LoopRef(run *pyjson.Object) string {
 // loop started it, it ended less than `DELIVER_WITHIN` ago, and the loop has neither delivered nor given up on
 // it (`DELIVERIES`).
 func AwaitingDelivery(ctx *hctx.Context, run *pyjson.Object) bool {
+	return deliverable(ctx, run) && undelivered(ctx.Store.Load(), run)
+}
+
+// AwaitingDeliveryIn is AwaitingDelivery by a state file already read.
+func AwaitingDeliveryIn(ctx *hctx.Context, state *pyjson.Object, run *pyjson.Object) bool {
+	return deliverable(ctx, run) && undelivered(state, run)
+}
+
+func deliverable(ctx *hctx.Context, run *pyjson.Object) bool {
 	if py.In(run.Get("status"), Live...) || LoopRef(run) == "" {
 		return false
 	}
 	ended := clock.ParseISOValue(run.Get("updated_at"))
-	if ended.IsZero() || ctx.Now().Sub(ended) >= DeliverWithin {
-		return false
-	}
-	record := ctx.Store.Load().Obj(Deliveries).Get(py.Str(run.Get("id")))
-	entry, isDict := record.(*pyjson.Object)
+	return !ended.IsZero() && ctx.Now().Sub(ended) < DeliverWithin
+}
+
+func undelivered(state *pyjson.Object, run *pyjson.Object) bool {
+	entry, isDict := state.Obj(Deliveries).Get(py.Str(run.Get("id"))).(*pyjson.Object)
 	if !isDict || entry == nil {
 		return true
 	}
