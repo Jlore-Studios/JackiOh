@@ -34490,6 +34490,7 @@
       "queued_at": "2026-12-26T12:04:06Z",
       "run_id": "51945193818",
       "runs_on": "ubuntu-latest",
+      "spot_check_n": 1590,
       "started_at": "2026-12-26T12:05:30Z",
       "stop_requested": false,
       "taken_asks": [],
@@ -61530,9 +61531,33 @@
         "title": "Patch: puzzles, notifications and friend requests stop making a database trip that changes nothing",
         "tries": 0,
         "verdict": "findings"
+      },
+      {
+        "approver": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-6",
+          "tier": "strong"
+        },
+        "builder": {
+          "family": "claude",
+          "provider": "claude-6"
+        },
+        "difficulty": "medium",
+        "every": 5,
+        "head": "7cb270c53cdfdd5a670bd717577262271bbbe9cb",
+        "issue": 9419,
+        "merged_at": "2026-12-26T13:54:23Z",
+        "n": 1590,
+        "pr": 9431,
+        "queued_at": "2026-12-26T13:54:23Z",
+        "sha": "dca00e4ccea03a9e969ece8f21f5758029deb633",
+        "status": "queued",
+        "title": "Patch: a card you reach from another card's references in the Almanac opens at its top, and Back no longer reopens cards you closed",
+        "tries": 0
       }
     ],
-    "count": 1589
+    "count": 1590
   },
   "statistics": {
     "at": "2026-12-26T13:48:57Z"
