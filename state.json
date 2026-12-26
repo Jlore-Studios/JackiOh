@@ -31554,7 +31554,7 @@
       "started_at": "2026-12-26T01:24:09Z",
       "stop_requested": false,
       "taken_asks": [],
-      "verdict_rounds": 0
+      "verdict_rounds": 3
     },
     "9369": {
       "action": "review",
