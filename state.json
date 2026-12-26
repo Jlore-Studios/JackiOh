@@ -32482,6 +32482,8 @@
       "taken_asks": []
     },
     "9396": {
+      "action": "review",
+      "asks": [],
       "difficulty": "hard",
       "failures": 0,
       "feedback_since": "2026-12-26T05:22:31Z",
@@ -32495,8 +32497,11 @@
         "trail": "- said: The work survived and `main` has been merged in. I'm checking what that merge brought: new effects need a worth, and any strength outside `crates/run` has to move to 1 to 5.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9250; git status --short | head; B=e6ba9c22d; git log --oneline $B..origin/main | cat; echo; git diff --stat $B origin/main -- crates/run crates/tool\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9250; grep -n \\\"bot\\\\b\\\\|strength\\\" crates/server/src/battlegrounds/mod.rs | head -5\\npython3 - <<'E'\\ns=open('.bot-notes.md').read()\\ns+='''\\n## Sta\u2026\n- Bash: {\"command\": \"bash /tmp/v.sh\", \"timeout\": 4800000, \"run_in_background\": true}\n- Bash: {\"command\": \"for i in $(seq 1 57); do grep -q \\\"^exit\\\" /tmp/v1.log 2>/dev/null && break; sleep 10; done; grep -hE \\\"FAILED|panicked|test result|^error|^exit\\\" -A3 /tmp/v1.log | head -30\", \"timeout\":\u2026\n- Bash: {\"command\": \"for i in $(seq 1 57); do grep -q \\\"^exit\\\" /tmp/v3.log 2>/dev/null && break; sleep 10; done; grep -hE \\\"FAILED|panicked|test result|^.{0,9}error|^exit\\\" -A3 /tmp/v2.log /tmp/v3.log | hea\u2026\n- Bash: {\"command\": \"for i in $(seq 1 57); do grep -q \\\"^exit\\\" /tmp/v4.log 2>/dev/null && break; sleep 10; done; tail -2 /tmp/v4.log /tmp/v3.log\", \"timeout\": 590000}\n- tool error: Exit code 1 error: unexpected argument '-2' found tip: to pass '-2' as a value, use '-- -2' Usage: tail [OPTION]... [FILE]... For more information, try '--help'.\n- said: Everything is green so far on the merged tree: 626 run tests, the simulator tests including the daily one, and clippy. Next, the final numbers and repository checks from the fresh release binary.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9250; tail -n 2 /tmp/v4.log; J=$CARGO_TARGET_DIR/release/jackioh; for c in \\\"spec check\\\" \\\"comments check\\\" \\\"catalog check\\\" \\\"patches check\\\"; do \u2026\n- Bash: {\"command\": \"for i in $(seq 1 57); do grep -q \\\"^exit\\\" /tmp/v5.log 2>/dev/null && break; sleep 10; done; grep -hE \\\"FAILED|panicked|test result|^exit\\\" -A3 /tmp/v5.log | head; J=$CARGO_TARGET_DIR/re\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: Battlegrounds, the bots that play it\"} --> The plain Battlegrounds bot is now one policy with five strengths. In 400 even lobbies each strength places better than the one below it, and strength 5 finishes 2.28 places ahead of strength 1. ## What changed\u2026"
       },
       "issue": 9250,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-26T06:33:27Z",
         "from_run": "51902425848",
         "gates": [
           {
@@ -32621,7 +32626,11 @@
         "source": "build",
         "until": "2026-12-26T07:02:21Z"
       },
+      "pending_request": false,
+      "provider": "claude-3",
       "queued_at": "2026-12-26T06:32:21Z",
+      "run_id": "pending:a1b00815-1798266781",
+      "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
         "artifact": 17897216297,
@@ -32639,6 +32648,9 @@
         "provider": "claude-3",
         "run": "51902425848"
       },
+      "started_at": "2026-12-26T06:33:27Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -32652,9 +32664,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-26T06:26:45Z",
+    "at": "2026-12-26T06:33:27Z",
     "url": "",
-    "what": "revise #9385 on claude-4"
+    "what": "review #9396 on claude-3"
   },
   "last_sweep": {
     "at": "2026-12-26T06:25:29Z",
