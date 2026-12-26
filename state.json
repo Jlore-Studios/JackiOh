@@ -28275,11 +28275,6 @@
       "owner": "claude-8",
       "owner_since": "2026-12-26T17:57:46Z",
       "owner_why": "it took it up; released by @squishy-squooby",
-      "paused": {
-        "at": "2026-12-26T16:47:39Z",
-        "interrupt": "usage",
-        "provider": "claude-4"
-      },
       "pending_request": false,
       "planned_at": "2026-12-26T00:25:19Z",
       "planned_by": "`claude-3` (claude, `opus`, strong)",
