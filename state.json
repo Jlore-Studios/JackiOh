@@ -32171,6 +32171,8 @@
       }
     },
     "9384": {
+      "action": "review",
+      "asks": [],
       "difficulty": "hard",
       "failures": 0,
       "feedback_since": "2026-12-26T00:52:11Z",
@@ -32184,8 +32186,11 @@
         "trail": "reak; sleep 10; done; for f in wcore acc rel2 db; do echo == $f; tail -n 1 /tmp/$f.log 2>/dev/null | cut -c1-200; done; git dif\u2026\n- Bash: {\"command\": \"for i in $(seq 11); do grep -q \\\"^exit\\\" /tmp/rel2.log && break; sleep 10; done; for f in wcore acc rel2 db; do echo == $f; tail -n 1 /tmp/$f.log 2>/dev/null | cut -c1-200; done; grep \\\"\u2026\n- Bash: {\"command\": \"for i in $(seq 11); do grep -q \\\"^exit\\\" /tmp/rel2.log && break; sleep 10; done; for f in wcore acc rel2 db; do echo == $f; tail -n 1 /tmp/$f.log 2>/dev/null | cut -c1-200; done; grep \\\"\u2026\n- Bash: {\"command\": \"for i in $(seq 11); do grep -q \\\"^exit\\\" /tmp/rel2.log && break; sleep 10; done; for f in acc rel2 db; do echo == $f; tail -n 1 /tmp/$f.log 2>/dev/null | cut -c1-200; done; grep \\\"test r\u2026\n- Bash: {\"command\": \"for i in $(seq 11); do grep -q \\\"^exit\\\" /tmp/rel2.log && break; sleep 10; done; for f in acc rel2 db; do echo == $f; tail -n 1 /tmp/$f.log 2>/dev/null | cut -c1-200; done; grep \\\"test r\u2026\n- said: The Postgres store suite passes in full on the Supabase layout (1,041 tests), and the same suite on the Amplify layout is starting. Still waiting on the release link.\n- Bash: {\"command\": \"for i in $(seq 11); do grep -q \\\"^exit\\\" /tmp/rel2.log && break; sleep 10; done; for f in acc rel2 db; do echo == $f; tail -n 1 /tmp/$f.log 2>/dev/null | cut -c1-200; done\"}\n- Bash: {\"command\": \"for i in $(seq 11); do grep -q \\\"^exit\\\" /tmp/rel2.log && break; sleep 10; done; for f in acc rel2 db; do echo == $f; tail -n 1 /tmp/$f.log 2>/dev/null | cut -c1-200; done\"}\n- Bash: {\"command\": \"for i in $(seq 11); do grep -q \\\"^exit\\\" /tmp/rel2.log && break; sleep 10; done; for f in acc rel2 db; do echo == $f; tail -n 1 /tmp/$f.log 2>/dev/null | cut -c1-200; done; date\"}\n- Bash: {\"command\": \"ps aux | grep \\\"[r]ustc --crate-name\\\" | sed 's/^\\\\S* *\\\\S* *\\\\(\\\\S*\\\\).*:\\\\S* *\\\\S* .*--crate-name \\\\(\\\\S*\\\\).*\\\\(-C opt[^ ]*\\\\).*/\\\\1 \\\\2 \\\\3/' | cut -c1-120; for i in $(seq 9); do gre\u2026\n- said: The test crate is past reading its sources, so I can put the clean test file back now and start the whole server suite on the final code.\n- Bash: {\"command\": \"cp /tmp/bg_clean.rs crates/server/tests/actor/battlegrounds.rs; grep -c \\\"MEASURE\\\\|measure_ten\\\" crates/server/tests/actor/battlegrounds.rs; sed -i '/TEMPORARY in tests/d' .bot-notes.md\u2026\n- Bash: {\"command\": \"for i in $(seq 10); do grep -q \\\"^exit\\\" /tmp/rel2.log && break; sleep 10; done; for f in acc rel2 db full; do echo == $f; tail -n 1 /tmp/$f.log | cut -c1-200; done; grep \\\"FAILED\\\\|test\u2026\n- said: The Postgres suite now exits 0 on both database layouts. The whole server suite is running on the final code.\n- Bash: {\"command\": \"grep \\\"test result\\\" /tmp/db.log | sort | uniq -c | cut -c1-120; for i in $(seq 10); do grep -q \\\"^exit\\\" /tmp/rel2.log && break; sleep 10; done; for f in acc rel2 full; do echo == $f; t\u2026\n- Bash: {\"command\": \"for i in $(seq 11); do grep -q \\\"^exit\\\" /tmp/rel2.log && grep -q \\\"^exit\\\" /tmp/full.log && break; sleep 10; done; for f in acc rel2 full; do echo == $f; tail -n 1 /tmp/$f.log | cut -c1\u2026\n- said: Acceptance suite: 179 of 179 pass. The full server suite shows three failures, two of them outside my new tests, so I'm treating those as mine until shown otherwise.\n- Bash: {\"command\": \"grep -n \\\"fn r8774000_a_sweep_whose_tokens_may_all_play_makes_no_new_store_call\\\" -A50 crates/server/tests/api/bot_people.rs; grep -n \\\"fn a_sigterm_lets_the_request_in_flight\\\" -A95 cra\u2026\n- Bash: {\"command\": \"cd crates/server && B=$(ls -t /home/runner/work/JackiOh/JackiOh/target/debug/deps/server-* | grep -v '\\\\.' | head -1); timeout 100 $B clocks a_sigterm r8774000 2>&1 | grep -v \\\"^test .*o\u2026\n- Bash: {\"command\": \"python3 - <<'E'\\ndef sub(p,a,b):\\n s=open(p).read(); assert s.count(a)==1,(p,s.count(a)); open(p,'w').write(s.replace(a,b))\\nT='crates/server/tests/'\\nsub(T+'actor/ws_server.rs',''' \\\"du\u2026\n- Bash: {\"command\": \"(sh scripts/build-wasm.sh > /tmp/wasm.log 2>&1; echo \\\"exit $?\\\" >> /tmp/wasm.log; pnpm --dir apps/web typecheck > /tmp/web.log 2>&1; echo \\\"exit $?\\\" >> /tmp/web.log) >/dev/null 2>&1 &\\\u2026\n- Bash: {\"command\": \"python3 - <<'E'\\np='.bot-notes.md'; s=open(p).read()\\ni=s.index('## State'); j=s.index('## Log')\\ns=s[:i]+\\\"\\\"\\\"## State\\n\\nDone but for the last runs: the whole server suite again after\u2026\n- Bash: {\"command\": \"for i in $(seq 11); do grep -q \\\"^exit\\\" /tmp/full.log && break; sleep 10; done; grep \\\"FAILED\\\\|test result\\\\|^exit\\\" /tmp/full.log | tail -3; tail -1 /tmp/full.log | cut -c1-150; tail \u2026\n- Bash: {\"command\": \"for i in $(seq 11); do grep -q \\\"^exit\\\" /tmp/full.log && break; sleep 10; done; grep \\\"test result\\\\|^exit\\\" /tmp/full.log | tail -3; tail -1 /tmp/wasm.log | cut -c1-150; date\"}\n- said: The full suite gives 2,672 passed and only those three failures. Since then only test files have changed, so I'm rebuilding and running the areas those tests sit in, plus lint on the final test code.\n- Bash: {\"command\": \"cat > /tmp/ta.sh <<'E'\\ncargo test -p jackioh-server --features jackioh-engine/testkit --test server -- battlegrounds actor::ws_server api::bot_people > /tmp/fin.log 2>&1; echo \\\"exit $?\u2026\n- Bash: {\"command\": \"for i in $(seq 11); do grep -q \\\"^exit\\\" /tmp/fin.log 2>/dev/null && grep -q \\\"^exit\\\" /tmp/web.log && [ /tmp/web.log -nt /tmp/wasm.log ] && break; sleep 10; done; grep \\\"FAILED\\\\|test r\u2026\n- said: All green: the three fixes, and the web typecheck now that its module exists. Last pass: the final checks on the finished tree, plus the web tests that read the module's constants.\n- Bash: {\"command\": \"J=/home/runner/work/JackiOh/JackiOh/target/release/jackioh\\n(cd apps/web && timeout 110 pnpm exec vitest run src/wasm src/wire > /tmp/wt.log 2>&1; echo \\\"exit $?\\\" >> /tmp/wt.log) &\\n(ti\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: Battlegrounds on the server: a live lobby of eight, its socket, its clock and coming back to it\"} --> The server can now run a live Battlegrounds lobby of 2 to 8 people and bots, from the hero pick to the final places. The mode stays closed in productio\u2026"
       },
       "issue": 9256,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-26T03:11:29Z",
         "from_run": "51873580111",
         "gates": [
           {
@@ -32307,7 +32312,11 @@
         "source": "build",
         "until": "2026-12-26T03:40:17Z"
       },
+      "pending_request": false,
+      "provider": "claude-3",
       "queued_at": "2026-12-26T03:10:17Z",
+      "run_id": "pending:146923c6-1798254654",
+      "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
         "artifact": 17887394769,
@@ -32325,6 +32334,9 @@
         "provider": "claude-3",
         "run": "51873580111"
       },
+      "started_at": "2026-12-26T03:11:29Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -32338,9 +32350,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-26T03:06:00Z",
+    "at": "2026-12-26T03:11:29Z",
     "url": "",
-    "what": "revise #9351 on claude-4"
+    "what": "review #9384 on claude-3"
   },
   "last_sweep": {
     "at": "2026-12-26T02:58:25Z",
