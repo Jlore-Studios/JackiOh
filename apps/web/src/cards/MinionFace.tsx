@@ -53,6 +53,7 @@ import { slotRarityOf } from "./motionSlots.ts";
 import { useFitText } from "./fit.ts";
 import { artMotionOf, boardLookOf, boardNameOf, useCardLook, wornBoardLook } from "./fullArt.ts";
 import { isGlitch } from "./glitch.ts";
+import { lookIdOf } from "./lookOf.ts";
 import { setAccentOf } from "./setMark.ts";
 import { showcaseFamilyOf } from "./art/pictures.ts";
 import { KEYWORD_MARK } from "./keywordMarks.ts";
@@ -232,12 +233,12 @@ function MinionFace({ face, unit, className, worn = false, defaultLooks = false,
   // `animatedFoil` gate), while the keyword plan above moves on the shared `faceMotion.moving` alone.
   const artActive = faceMotion.moving && artWanted;
   const artEnabled = faceMotion.enabled && artWanted;
-  const motion = artActive && (artMoves || engaged) ? artMotionOf(face.defId) : null;
+  const motion = artActive && (artMoves || engaged) ? artMotionOf(lookIdOf(face.defId)) : null;
   const picture = artPictureOf(version, face.set);
   const ship = shipArtOf(face.defId, unit);
   // R3350000: a moving Mythic with a diorama draws its slices, each on its own loop (and its art's motion where it has one, a
   // token printed Mythic having none), in place of its live layers.
-  const diorama = artActive && (artMoves || engaged) && picture === "normal" && ship === null && shownDioramaOf(face.defId, face.radiant) !== null;
+  const diorama = artActive && (artMoves || engaged) && picture === "normal" && ship === null && shownDioramaOf(lookIdOf(face.defId), face.radiant) !== null;
   const cosmetics = cosmeticAttributes(cosmeticAppearance, artActive);
   // R3340000, R3776000: what its art wears: a glow when buffed, frost when frozen (the view's own); missing health leaves no mark.
   const buffed = attackTone === "buffed" || healthTone === "buffed";

@@ -26,10 +26,10 @@ import { FX_CARD_FILES, FX_CARD_TABLE, FX_STINKYSCAPE_SPLIT, OWN_TAKEOVER_LOOKS,
 const IDS = Object.keys(CATALOG);
 const SPLIT = IDS.indexOf(FX_STINKYSCAPE_SPLIT);
 
-/** The ids `file` must hold, in catalog order. */
+/** The ids `file` must hold, in catalog order. R9249053: a Battlegrounds rewrite has no line. */
 function expectedIds(file: FxCardFile): string[] {
   return IDS.filter((id, i) => {
-    if (CATALOG[id]?.set !== file.set) return false;
+    if (CATALOG[id]?.set !== file.set || CATALOG[id].lookOf !== undefined) return false;
     if (file.file === "stinkyscape-1.json5") return i < SPLIT;
     if (file.file === "stinkyscape-2.json5") return i >= SPLIT;
     return true;
@@ -708,7 +708,8 @@ describe("R2784000 the per-set effects tables", () => {
     const file = FX_CARD_FILES.find((candidate) => parseFxCardTable(candidate.file, candidate.source).has(defId));
     if (file !== undefined) files.add(file.file);
   }
-  expect(files.size).toBe(FX_CARD_FILES.length);
+  // R9249052: the Battlegrounds file writes no example: it holds only the cards new to the mode.
+  expect(files.size).toBe(FX_CARD_FILES.filter((file) => file.set !== "Battlegrounds").length);
 });
 });
 

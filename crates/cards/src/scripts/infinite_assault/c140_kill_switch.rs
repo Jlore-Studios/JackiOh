@@ -1,11 +1,13 @@
 //! SPEC §8.13 IA #140 Kill Switch (R4577000).
 //! IA #14 Overflow Error's shape on the third play (R99, R456: it fires as the third play is played,
 //! before it resolves): the turn ends once what resolves now has resolved (R456), so the third card
-//! resolves first. Radiant also discards `discard` at random (§6.3 Discard). No `preview`: nothing
-//! for the other seat to count down to.
+//! resolves first. Radiant also discards `discard` at random (§6.3 Discard). Its
+//! `preview` counts the plays toward the third (R8855000), for its controller alone while it is face-down (R33).
 
 use jackioh_engine::effects::{discard_random, end_turn};
 use jackioh_engine::prelude::*;
+
+use crate::live_counts::{of_goal, on_field};
 
 pub const ID: &str = "infiniteassault-140";
 
@@ -34,6 +36,10 @@ fn kill_switch(radiant: bool) -> Script {
                 _ => false,
             }),
         ],
+        preview: Some(on_field(|ctx| {
+            let plays = cards_played_this_turn(ctx.state, ctx.controller.opponent());
+            [of_goal("in a turn", plays, NTH_PLAY)]
+        })),
         ..Script::default()
     }
 }

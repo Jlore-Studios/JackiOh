@@ -17,8 +17,11 @@ export function puzzleConfig(puzzle: Puzzle): PracticeStartConfig {
   return { seed: puzzle.id, difficulty: PRACTICE_DEFAULT_DIFFICULTY, humanSeat: puzzle.position.active, deck: { kind: "random" }, puzzle };
 }
 
-/** One Submit: the browser judge's verdict, the log it judged, and how long the puzzle was on the board. */
-export type PuzzlePlayed = PuzzleReport & { clientMs: number };
+/**
+ * One finished try: the browser judge's verdict, the log it judged, how long the puzzle was on the board, and whether the
+ * player's hero died, which ends a try at once.
+ */
+export type PuzzlePlayed = PuzzleReport & { clientMs: number; heroFell?: boolean };
 
 /** A logged action as the board sends it, for playing a stored line. */
 export function bodyOf(action: Action): ActionBody {

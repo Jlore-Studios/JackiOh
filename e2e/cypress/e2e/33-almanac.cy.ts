@@ -86,10 +86,17 @@ describe("Spec 33 — the Card Almanac (R630)", () => {
       });
       cy.get(ts(poolCardId(id))).click();
       cy.get(ts(INSPECT_DETAIL)).should("be.visible").and("have.attr", "data-card", id);
+      // R9231000: the open card is at its own address.
+      cy.location("pathname").should("eq", `/almanac/${id}`);
+      cy.title().should("contain", "· JackiOh card");
     });
     cy.get(ts(DB_DETAIL_ADD)).should("not.exist");
     cy.get(ts(INSPECT_CLOSE)).click();
     cy.get(ts(INSPECT_DETAIL)).should("not.exist");
+    // Closing returns to the Almanac, the filter still pressed.
+    cy.location("pathname").should("eq", "/almanac");
+    cy.title().should("eq", "Almanac · JackiOh");
+    cy.get(ts(filterCostId(COST))).should("have.attr", "aria-pressed", "true");
 
     // R654: `/api/stats/*` is public and cacheable; all other almanac calls are forbidden.
     cy.then(() => {

@@ -3,7 +3,8 @@
 
 use serde::{Deserialize, Serialize};
 
-use crate::catalog::{CatalogQueryArgs, excluding_def_id, pick_generated_unique, query_whole};
+use crate::catalog::{CatalogQueryArgs, excluding_def_id, find_def, pick_generated_unique, query_whole};
+use crate::chance::{ChanceRoll, tell_own_chance};
 use crate::config::{AUSPICIOUS_ROCK_ODDS, GRAPE_ODDS, RollOdds};
 use crate::draw::{DrawOutcome, draw_one};
 use crate::effects::add_to_hand::{AddToHandArgs, add_to_hand};
@@ -93,9 +94,21 @@ pub fn add_rolled(args: AddRolledArgs) -> Effect {
             Some(lucky) => lucky + luck,
             None => lucky_of(ctx) + luck,
         };
+        let told = |def_id: &str| {
+            let odds = args.table.odds().iter().map(|entry| {
+                let name = find_def(None, entry.def_id).map_or(entry.def_id, |def| &def.name);
+                (
+                    entry.def_id.to_string(),
+                    name.to_string(),
+                    f64::from(entry.percent),
+                )
+            });
+            ChanceRoll::new(def_id, lucky, odds.collect())
+        };
         add_rolled_from(
             ctx,
             args.table.odds(),
+            Some(&told),
             args.count.unwrap_or(1),
             args.radiant,
             lucky,
@@ -113,7 +126,15 @@ pub fn add_rolled_grapes(args: AddRolledGrapesArgs) -> Effect {
             Some(lucky) => lucky + luck,
             None => lucky_of(ctx) + luck,
         };
-        add_rolled_from(ctx, GRAPE_ODDS, args.count, args.radiant, lucky, args.player);
+        add_rolled_from(
+            ctx,
+            GRAPE_ODDS,
+            None,
+            args.count,
+            args.radiant,
+            lucky,
+            args.player,
+        );
     })
 }
 
@@ -121,6 +142,7 @@ pub fn add_rolled_grapes(args: AddRolledGrapesArgs) -> Effect {
 fn add_rolled_from(
     ctx: &mut EffectContext<'_>,
     table: &[RollOdds],
+    told: Option<&dyn Fn(&str) -> ChanceRoll>,
     count: i32,
     radiant: Option<bool>,
     lucky: i32,
@@ -133,6 +155,9 @@ fn add_rolled_from(
         let def_id = roll_weighted(&mut *ctx.sink.rng, table, lucky);
         if def_id.is_empty() {
             return;
+        }
+        if let Some(told) = told {
+            tell_own_chance(ctx, told(&def_id));
         }
         let add = add_to_hand(AddToHandArgs {
             def_id: Some(def_id),

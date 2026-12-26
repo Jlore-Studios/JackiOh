@@ -21,6 +21,30 @@
   align-items: center;
 }
 
+/* R9337000: the screen before a puzzle's board is drawn (PuzzleSetup.tsx). */
+.puzzle-setup__stage {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-7);
+  max-width: 480px;
+  margin: 12vh auto 0;
+  text-align: center;
+}
+
+.app-shell .puzzle-setup__status {
+  color: var(--text);
+  font-size: var(--type-lg);
+  font-weight: var(--weight-medium);
+}
+
+@media (max-height: 500px) and (min-width: 761px) {
+  .app-shell.puzzle-setup {
+    gap: var(--space-5);
+    padding-top: var(--space-4);
+  }
+}
+
 .puzzles-cards {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));

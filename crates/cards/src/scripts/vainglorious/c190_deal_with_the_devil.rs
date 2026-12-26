@@ -188,6 +188,12 @@ fn deal_effects(
     }
 }
 
+/// R8856000: the deal chance made.
+fn deal_chance(deal: i32) -> Effect {
+    let deals = DEAL_NAMES.map(|name| (name.to_string(), name.to_string(), 1.0));
+    report_chance(ChanceRoll::new(DEAL_NAMES[deal as usize], 0, deals.to_vec()))
+}
+
 fn take_a_deal(
     ctx: &mut EffectContext<'_>,
     radiant: bool,
@@ -203,6 +209,9 @@ fn take_a_deal(
         None => (ctx.sink.rng.int(DEALS), true),
     };
     let mut effects = vec![option_taken_cue(DEAL_NAMES[deal as usize], random)];
+    if random {
+        effects.push(deal_chance(deal));
+    }
     effects.extend(deal_effects(ctx, deal, radiant, balance_vg_ii, every_permanent));
     effects
 }
@@ -229,7 +238,9 @@ fn face(radiant: bool, choose: bool, balance_vg_ii: bool, every_permanent: bool)
                 return take_a_deal(ctx, radiant, balance_vg_ii, every_permanent);
             }
             let deal = ctx.sink.rng.int(DEALS);
-            deal_effects(ctx, deal, radiant, balance_vg_ii, every_permanent)
+            let mut effects = vec![deal_chance(deal)];
+            effects.extend(deal_effects(ctx, deal, radiant, balance_vg_ii, every_permanent));
+            effects
         })),
         resume: IndexMap::from([(
             MIDAS_STEP,

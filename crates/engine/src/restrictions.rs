@@ -283,6 +283,42 @@ pub fn attack_restriction_in(
     attacker: &CardInstance,
     target: &DamageTarget,
 ) -> Result<(), EngineError> {
+    let refused = restriction_within(auras, attacker, target, Reach::Kept);
+    if refused.is_err() && nothing_in_reach(auras, attacker, target) {
+        return restriction_within(auras, attacker, target, Reach::Waived);
+    }
+    refused
+}
+
+/// Whether Flying, Evasive and "Can't be attacked" bar an attacker.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Reach {
+    Kept,
+    Waived,
+}
+
+/// R9249022: in a skirmish those three give way while they leave `attacker` no enemy Unit to attack.
+fn nothing_in_reach(auras: &AuraTable<'_>, attacker: &CardInstance, target: &DamageTarget) -> bool {
+    let state = auras.state();
+    let enemy = crate::wire::opponent_of(attacker.controller);
+    crate::skirmish::is_skirmish(state)
+        && matches!(target, DamageTarget::Unit { instance } if instance.controller == enemy)
+        && !crate::skirmish::fighters_of(state, enemy)
+            .into_iter()
+            .any(|unit| {
+                let unit = DamageTarget::Unit {
+                    instance: unit.clone(),
+                };
+                restriction_within(auras, attacker, &unit, Reach::Kept).is_ok()
+            })
+}
+
+fn restriction_within(
+    auras: &AuraTable<'_>,
+    attacker: &CardInstance,
+    target: &DamageTarget,
+    reach: Reach,
+) -> Result<(), EngineError> {
     let state = auras.state();
     // R1839000: a Dormant card neither attacks nor is attacked.
     if crate::slumber::is_slumbering(attacker) {
@@ -331,7 +367,11 @@ pub fn attack_restriction_in(
         return Err(EngineError::new(SLUMBER_REFUSAL));
     }
     // R3543002: Evasive is "Can't be attacked" as a keyword.
-    if no_attack_may_name(auras, defender) {
+    let unnameable = match reach {
+        Reach::Kept => no_attack_may_name(auras, defender),
+        Reach::Waived => crate::effects::firewall::is_contained(state, defender),
+    };
+    if unnameable {
         return Err(EngineError::new("that unit cannot be attacked"));
     }
     // R3546001: a GIGA meets "this lane" from either lane (Top Loser's attacker included).
@@ -344,7 +384,7 @@ pub fn attack_restriction_in(
             "that unit can be attacked only by cards of another rarity",
         ));
     }
-    if flies_out_of_reach(auras, attacker, defender) {
+    if reach == Reach::Kept && flies_out_of_reach(auras, attacker, defender) {
         return Err(EngineError::new(
             "only a Flying or Ranged unit may attack that unit",
         ));

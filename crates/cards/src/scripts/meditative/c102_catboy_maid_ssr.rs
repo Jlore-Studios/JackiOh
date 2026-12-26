@@ -44,7 +44,11 @@ fn catboy_maid(max_jade: i32) -> Script {
                 |rng| uniform(rng, MIN_JADE, most_jade),
                 |a, b| a.max(b),
             );
+            let drawn = ChanceRoll::range(draws, lucky, MIN_DRAWS, most_drawn, |count| format!("Draw {count}"));
+            let added = ChanceRoll::range(jade, lucky, MIN_JADE, most_jade, |count| format!("Add {count} Jade"));
             vec![
+                report_chance(drawn.named("draws")),
+                report_chance(added.named("jade")),
                 draw(json_as(json!({ "count": draws }))),
                 add_jade(json_as(json!({ "amount": jade }))),
             ]

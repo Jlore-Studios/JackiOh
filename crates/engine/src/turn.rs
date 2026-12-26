@@ -297,6 +297,21 @@ fn begin_turn(sink: &mut EngineSink, player: PlayerId, extra: bool) {
     crate::causes::close(sink, frame);
 }
 
+/// R62's stages from the Brittle tick on, for a skirmish.
+pub(crate) fn start_skirmish_side(sink: &mut EngineSink, player: PlayerId) {
+    let frame = crate::causes::open_game(sink, crate::causes::Step::Root);
+    sink.state.phase = Phase::Start;
+    let turn = sink.state.turn;
+    sink.events.push(GameEvent::TurnStarted {
+        player,
+        turn,
+        extra: None,
+    });
+    let due_before = sink.state.next_seq;
+    start_of_turn_brittle(sink, player, due_before);
+    crate::causes::close(sink, frame);
+}
+
 fn begin_turn_now(sink: &mut EngineSink, player: PlayerId, extra: bool) {
     sink.state.active = player;
     sink.state.turn += 1;

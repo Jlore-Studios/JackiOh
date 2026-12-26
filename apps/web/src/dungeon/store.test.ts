@@ -7,6 +7,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { RunAction, RunContent, RunFile, RunState } from "@jackioh/run";
 
 import { DUNGEON_ELAPSED_MIN_MS, DUNGEON_HELD_KEY, DUNGEON_HISTORY_KEY, DUNGEON_PROGRESS_KEY, DUNGEON_RUN_KEY } from "./config.ts";
+import { readerName } from "../cards/chinese.ts";
+import { currentCatalog } from "../game/currentCatalog.ts";
 import { resetLocaleForTests, setLocale } from "../i18n/i18n.ts";
 import { clearStoredRunFight } from "../practice/saveStore.ts";
 import { resetVisibility, setVisibility } from "../test/setup.ts";
@@ -1215,6 +1217,67 @@ describe("the run's refusals, in both languages", () => {
     expect(zh).toMatch(HAN);
     expect(zh).toContain("60");
     expect(zh).not.toContain("deck is full");
+  });
+
+  it("#9310 the boss's own relic is refused by its name, Chinese in zh-CN", async () => {
+    const dungeon = await onRealRun(
+      runState({ artifacts: [{ id: "war-banner", level: 1 }], phase: { phase: "extractArtifact" } }),
+      CONTENT,
+    );
+    const line = press(() => dungeon.current.act({ type: "extract", index: 0 }));
+    expect(line?.say()).toBe("War Banner is a boss's own and cannot be extracted");
+    // The same line, worded again after the switch: the name and the sentence are looked up when drawn.
+    await setLocale("zh-CN");
+    expect(line?.say()).toBe("War Banner是首领专属遗物，无法提取");
+  });
+
+  it("#9310 a refusal that names a card shows its name", async () => {
+    const id = "traininggrounds-001";
+    const dungeon = await onRealRun(
+      runState({ deck: [{ id, radiant: true, buffs: 0 }], phase: { phase: "campfire" } }),
+      CONTENT,
+    );
+    const line = press(() => dungeon.current.act({ type: "makeRadiant", index: 0 }));
+    expect(line?.say()).toBe("Spikey Steven is Radiant already");
+    await setLocale("zh-CN");
+    const def = currentCatalog().cards[id];
+    if (def === undefined) throw new Error(`the catalog lacks ${id}`);
+    expect(readerName(def)).toMatch(HAN);
+    expect(line?.say()).toContain(readerName(def));
+    expect(line?.say()).not.toContain(id);
+  });
+
+  it("#9310 a deck too small to give up a card says so, Chinese in zh-CN", async () => {
+    const card = { id: "traininggrounds-001", radiant: false, buffs: 0 };
+    const cases = [
+      {
+        state: runState({ deck: [card], phase: shop("traininggrounds-002", 50) }),
+        action: { type: "removeCard", index: 0 },
+        english: "no card to remove",
+      },
+      {
+        state: runState({ deck: [card], phase: { phase: "extractCard" } }),
+        action: { type: "extract", index: 0 },
+        english: "no such card to extract",
+      },
+      {
+        state: runState({ deck: [card, { ...card, id: "traininggrounds-002" }], phase: { phase: "campfire" } }),
+        action: { type: "removeCards", indices: [0, 1] },
+        english: "no such cards to remove",
+      },
+    ] as const satisfies readonly { state: RunState; action: RunAction; english: string }[];
+    for (const { state, action, english } of cases) {
+      await setLocale("en");
+      __resetDungeonForTests();
+      window.localStorage.clear();
+      const dungeon = await onRealRun(state, CONTENT);
+      const line = press(() => dungeon.current.act(action));
+      expect(line?.say()).toBe(english);
+      await setLocale("zh-CN");
+      expect(line?.say()).toMatch(HAN);
+      expect(line?.say()).not.toContain("no ");
+      cleanup();
+    }
   });
 
   it("R9069000 a Buff of a card it cannot change says so, Chinese in zh-CN", async () => {

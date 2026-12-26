@@ -1980,11 +1980,10 @@ mod r817000_a_random_deck_holds_at_most_two_quickdraw_cards {
     }
 
     /// R5235002: Plagiarized marks the Felinors vs Humans set's frozen copies of Infinite Assault cards, a
-    /// provenance tag like Legacy; the held set is previewed.
+    /// provenance tag like Legacy.
     #[test]
     fn r5235002_plagiarized_is_never_a_theme_so_a_pool_whose_one_theme_sized_tag_it_is_rolls_none() {
         register_cards();
-        let _preview = jackioh_engine::testkit::preview_every_set();
         let plagiarized: Vec<String> = query(&CatalogQueryArgs::default())
             .into_iter()
             .filter(|def| def.tags.contains(&Tag::Plagiarized))
@@ -2248,8 +2247,7 @@ mod r6368000_a_deck_dealt_in_a_format {
     #[test]
     fn r6368000_with_no_format_these_seeds_deal_the_decks_they_dealt_before() {
         register_cards();
-        // Dealt by the builder before R6368000 gave it a format, at the cursor the rng stopped at. A patch
-        // that moves the builder's curve or picks re-deals them at the same cursors.
+        // Dealt before R6368000, at the cursor the rng stopped at.
         let pins: [(&str, i32, Value, u32, &[&str]); 4] = [
             (
                 "r6368000-pin:player",
@@ -2389,8 +2387,6 @@ mod r6368000_a_deck_dealt_in_a_format {
                 ],
             ),
         ];
-        // Re-pinned when Pile On went to (6) (R7203031); the lean deck when `leanBoost` went to 72 (R1370); the
-        // ai and themed decks when #8341 moved costs and a rarity.
         with_pool_shift(0, || {
             let mut dealt = Vec::new();
             let mut pinned = Vec::new();

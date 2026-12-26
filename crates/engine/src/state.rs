@@ -2131,6 +2131,10 @@ pub struct GameState {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub puzzle: Option<crate::puzzle::PuzzleGame>,
+    /// `skirmish.rs`; absent in every other game.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub skirmish: Option<crate::skirmish::Skirmish>,
     /// R1850003: permanents held beneath a card until it leaves the field (`effects::hold`), in order (D14);
     /// views see `held` events instead.
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -2847,8 +2851,11 @@ fn is_human_handicap(handicap: &Handicap, standard: i32) -> bool {
         && handicap.draw_every.is_none_or(|every| every == DRAW_EVERY_TURN)
 }
 
-/// R2201000: the least health `player`'s hero can fall to, when its handicap sets a floor.
+/// R2201000: the least health `player`'s hero can fall to, when its handicap or a skirmish sets a floor.
 pub fn hero_floor_of(state: &GameState, player: PlayerId) -> Option<i32> {
+    if state.skirmish.is_some() {
+        return Some(crate::config::SKIRMISH_HERO_FLOOR);
+    }
     state.players[player].handicap.and_then(|h| h.hero_floor)
 }
 
@@ -3415,6 +3422,7 @@ fn build_game(options: &CreateGameOptions, first_id: u32, stream: &str, kind: Se
         secrets: None,
         sandbox: options.sandbox.filter(|sandbox| *sandbox),
         puzzle: None,
+        skirmish: None,
         held: None,
         marketplace: None,
         warhero_worth: None,

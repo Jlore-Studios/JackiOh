@@ -9,7 +9,7 @@ import { CLIENT_ERROR_MESSAGE_MAX_CHARS, CLIENT_ERROR_STACK_MAX_CHARS } from "@j
 import { catalogVersion, wasmLoaded } from "../wasm/index.ts";
 import { apiRequest } from "./api.ts";
 import { messageOf } from "./errors.ts";
-import { currentPath, onNavigated, paths } from "./navigate.ts";
+import { currentPath, onNavigated, paths, screenOf } from "./navigate.ts";
 import { readSession } from "./session.ts";
 
 /** So a render loop cannot flood the server. */
@@ -21,7 +21,7 @@ export const CLIENT_ERROR_STACK_LINES = 10;
 export const CLIENT_ERROR_PATH = "/api/client-errors";
 
 /** Second segment an id or code, reported as `/<first>/:id`. */
-export const ID_ROUTES: readonly string[] = ["match", "series", "watch", "duos", "lobby", "daily"];
+export const ID_ROUTES: readonly string[] = ["match", "series", "watch", "duos", "lobby", "daily", "almanac"];
 
 /** What a browser says when a lazy chunk or its stylesheet will not load (Chrome, Firefox, Safari, Vite). */
 const CHUNK_LOAD_FAILURE =
@@ -32,13 +32,13 @@ export type ClientErrorTrigger = "boundary" | "error" | "unhandledrejection";
 let sent = 0;
 const seen = new Set<string>();
 let installed = false;
-/** The pathname the budget was last reset for; a query or fragment alone is the same screen. */
+/** The screen the budget was last reset for (`screenOf`); a query, fragment or card's address alone is the same one. */
 let lastPath: string | null = null;
 let stopNavigation: (() => void) | null = null;
 
 /** Each screen gets its own budget of three; a repeated identical error still sends only once. */
 function handleNavigationChange(): void {
-  const now = currentPath();
+  const now = screenOf(currentPath());
   if (now === lastPath) return;
   lastPath = now;
   sent = 0;
@@ -87,7 +87,7 @@ export function reportClientError(trigger: ClientErrorTrigger, cause: unknown): 
     // A held Back reports its popped address before the leave guard puts the guarded one back
     // (`navigate.ts`'s `heldPop`), so the listener above may have anchored the budget to a screen
     // never shown. Re-check the screen lazily: the budget follows the screen of the latest report.
-    const now = currentPath();
+    const now = screenOf(currentPath());
     if (now !== lastPath) {
       lastPath = now;
       sent = 0;
@@ -126,7 +126,7 @@ export function reportClientError(trigger: ClientErrorTrigger, cause: unknown): 
 export function installClientErrorReports(): void {
   if (installed) return;
   installed = true;
-  lastPath = currentPath();
+  lastPath = screenOf(currentPath());
   stopNavigation = onNavigated(handleNavigationChange);
   window.addEventListener("error", (event) => {
     reportClientError("error", event.error);
