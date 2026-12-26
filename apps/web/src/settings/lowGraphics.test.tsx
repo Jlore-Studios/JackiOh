@@ -173,7 +173,13 @@ describe("R5128000 the Low graphics setting", () => {
     expect(big.disabled).toBe(true);
     expect(intensity.value).toBe("high");
     expect(big.value).toBe("short");
-    expect(screen.getAllByText("Off while Low graphics is on.")).toHaveLength(2);
+    // R9368000: each says why it is held once its row is opened.
+    for (const name of ["Effects intensity", "Big moments"]) {
+      const opener = screen.getByRole("button", { name });
+      fireEvent.click(opener);
+      expect(opener.getAttribute("aria-expanded")).toBe("true");
+      expect(screen.getByRole("combobox", { name })).toHaveAccessibleDescription("Off while Low graphics is on.");
+    }
 
     fireEvent.click(screen.getByTestId("settings-reset-tab"));
     expect(readSettings().lowGraphics).toBe(false);
