@@ -62039,7 +62039,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "9457": {
+        "at": "2026-12-26T16:24:40Z",
+        "why": "Confirmed: a turn hook that opens a prompt gets no price (evaluate.rs:5028, 5104), so R9131013's Discover left Dangerous Variant unpriced. R5678000 already answers an Activate's prompt this way. Keep the answer cap small and measure with a forced FvH #101 comparison."
+      }
+    },
     "auto_approved": [
       "2026-12-26T04:41:50Z",
       "2026-12-26T04:41:50Z",
