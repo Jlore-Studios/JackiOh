@@ -30299,13 +30299,16 @@
         ],
         "building": [],
         "ends": "2026-12-26T00:29:14Z",
+        "lifted": true,
+        "lifted_at": "2026-12-26T00:29:34Z",
         "paths": [
           "apps/web/src/i18n/zh-CN.json",
           "apps/web/src/puzzles/Hub.tsx",
           "apps/web/src/puzzles/PuzzlesPage.test.tsx",
           "apps/web/src/puzzles/Hall.test.tsx"
         ],
-        "since": "2026-12-25T22:29:14Z"
+        "since": "2026-12-25T22:29:14Z",
+        "why": "it waited 120 minutes behind #9348, #9360 and #9369, the most an item waits for files it shares (`hold_minutes`), so it is built anyway"
       },
       "forced": false,
       "handoff": {
