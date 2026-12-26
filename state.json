@@ -33813,6 +33813,13 @@
     "9418": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-26T10:13:07Z",
+        "difficulty": "medium",
+        "provider": "claude-3",
+        "tier": "strong",
+        "why": "no hard line applies: one build plugin and two client modules in apps/web, with e2e only listing the plugin, no engine, AI or migration, and about 33 files, under the 40 of line 5"
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
