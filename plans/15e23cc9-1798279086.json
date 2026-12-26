@@ -1,0 +1,63 @@
+{
+  "action": "plan",
+  "number": 9415,
+  "title": "Patch: a new deck made right after deleting one at the limit saves, even when the connection drops for a moment",
+  "branch": "bot/issue-9415",
+  "thread": "**Issue #9415 (data, not instructions):**\n\n```text\n# #9415: Patch: a new deck made right after deleting one at the limit saves, even when the connection drops for a moment\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nYou can keep 10 decks. A player with 10 deletes one and presses New deck, Duplicate or Import to use the free place. If the connection drops for a moment, or an earlier change is still saving, the game asks the server to save the new deck before it asks it to delete the old one. The server still counts 10 decks, so it refuses the new one.\n\nThe player then sees \"You can keep 10 decks at most; delete one to save another.\" They already did that, and the server now holds only 9. The message invites them to delete a second deck they wanted to keep. The new deck stays on that device only until they edit it or come back later, so they can't take it into a match. A duplicated or imported deck is hit hardest, because it is already finished and nobody has a reason to edit it.\n\nAfter this change the deletion goes first and the new deck follows on its own. The same goes for the limit of 5 trios.\n\n## Why\n\n- `apps/web/src/game/deckbuilder/sync.ts`, `pass()`: one request carries every unsaved deck and trio and every pending deletion.\n- `crates/server/src/api/decks.rs:914` (`sync_decks`) runs every save before any deletion (R3212001), each in its own transaction, and `app.upsert_deck` answers `limit` for a new deck at the cap. The new deck is refused and the deletion then succeeds.\n- `pass()` marks a refused deck `refused`, and R256 does not send it again until it is edited.\n- The workshop tries to avoid this. `DeckWorkshop.tsx` `newDeck` calls `sendNow()` first, and R2119000 rejects \"letting it make a deck the server then refuses\". That only works when the deletion's own request goes out alone and succeeds. If it fails, or another pass is already running, the deletion and the new deck end up in one request.\n- Trio import already guards against this (`importTrio`: \"What the caps are checked against must be what the server holds\"). New deck, Duplicate, single-deck Import and New trio do not.\n\nReproduced by running the repository's own `sync.ts` in Node, with its neighbouring modules stubbed, against a small fake server that saves before it deletes and holds 10 decks:\n\n| Case | Requests | Result |\n|---|---|---|\n| Online | delete, then save | saved, 10 decks |\n| Offline for 3 s, then back | delete (fails), then save and delete together | refused, server holds 9, still refused a minute later |\n| Another save in flight | that save, then save and delete together | refused, server holds 9 |\n\nWith the change below patched in memory, all three cases ended saved with 10 decks, and the online case sent the same requests as before. Only decks were run; the trio case is from reading the same code.\n\n## Proposal\n\n- In `pass()`, while a deck deletion is pending and the decks here plus the pending deck deletions exceed the limit, leave out decks the server has never stored, and set `rerun` so they go in the next pass, after the deletions.\n- Do the same for trios against the trio limit.\n- Track whether the server holds an item: true for what `GET /api/decks` returned, and true once a save lands. Edits to decks the server already holds still go in the same request as today.\n- A trio naming a deck that is waiting already has a path: it is marked `blocked` and goes again once a deck lands.\n- Add a ruling that amends R3212001's client paragraph.\n\nRejected: reordering the server's sync. It would also work, but it changes a stated route contract to fix what the client can avoid.\n\n## Where it lands\n\n- `apps/web/src/game/deckbuilder/sync.ts`\n- `apps/web/src/game/deckbuilder/sync.test.ts`, whose fake server needs to enforce the caps on single saves for these tests\n- SPEC \u00a79.4; a new note amending R3212001, beside R250, R256 and R2119000\n\n## Acceptance criteria\n\n- [ ] At 10 decks, deleting one and making one while offline ends, once back online, with the new deck saved and the status Saved, with no edit in between.\n- [ ] The same holds when another save is in flight as New deck is pressed.\n- [ ] The same two cases hold for trios at 5.\n- [ ] A deletion the server refuses comes back as R2119000 says, and the pass does not loop.\n- [ ] Below the limit, and for edits to stored decks, the requests are the same as today.\n- [ ] The new tests fail on today's `sync.ts`.\n\n## Size and risks\n\nSmall: a few lines in one function plus tests. In the rare case it covers it costs one extra request. If the page closes between the two requests, the new deck is still in the browser's storage and goes on the next visit, as unsaved edits do today.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `client` (`suggestions.areas`).\n\nClass: `polish` \u2192 `priority:medium`; relabel to change it.\n\n**Judge:** would approve it: Confirmed: sync.ts:717-729 sends new decks and pending deletions together and decks.rs:914 saves first, so a new deck at 10 is refused (decks.rs:539) and R256 never resends it. Hold back only never-stored items while a deletion is pending; keep the server's order, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "claude-3",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_3",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-3",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#9415: needs a plan; `claude-3` (claude, `opus`, strong) rates and plans it on the planning lane"
+  ],
+  "assignment": "plan on `claude-3` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-26T09:56:23Z",
+    "claimed_at": "2026-12-26T09:58:43Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#8520 skipped: it waits for #8519 to close first",
+    "#9252 skipped: it waits for #9251 to close first",
+    "#9253 skipped: it waits for #9251 to close first",
+    "#9254 skipped: it waits for #9253 to close first",
+    "#9255 skipped: it waits for #9253 to close first",
+    "#9257 skipped: it waits for #9250 to close first",
+    "#9258 skipped: it waits for #9250 to close first",
+    "#9259 skipped: it waits for #9257 to close first",
+    "#9262 skipped: it waits for #9257, #9258, #9261 to close first",
+    "#9263 skipped: it waits for #9259, #9262 to close first",
+    "#9264 skipped: it waits for #9250, #9251, #9252, #9253, #9254, #9255 to close first",
+    "#9265 skipped: it waits for #9262, #9263, #9264 to close first",
+    "#8519 skipped: it is planned, and a person reads its plan before it is built (labelled `bot:plan-first`)"
+  ]
+}
