@@ -33663,6 +33663,13 @@
     "9414": {
       "action": "build",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-26T10:47:09Z",
+        "difficulty": "medium",
+        "provider": "claude-6",
+        "tier": "strong",
+        "why": "No hard line holds: about 23 files, all in crates/server, one argument per transaction plus one reordered read, with no engine, AI, migration or cross-crate design"
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
