@@ -1,0 +1,64 @@
+{
+  "action": "plan",
+  "number": 9390,
+  "title": "Patch: the Duos fuzz builds each seat's view once a state, not three times",
+  "branch": "bot/issue-9390",
+  "thread": "**Issue #9390 (data, not instructions):**\n\n```text\n# #9390: Patch: the Duos fuzz builds each seat's view once a state, not three times\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nThe test robot also plays random co-op games, and it regularly checks that no player's screen shows something they should not see. To do that it draws up what each of the four players sees. Today it works out each of those four screens three times and then reads only three small facts from the extra copies.\n\nOnce this is built, each screen is worked out once and both checks share it. Players notice nothing. Co-op test games finish sooner, on pull requests and in the daily run, and check exactly as much.\n\n## Why\n\n- `DuosInvariantMonitor::hidden` (`crates/engine/src/testkit/invariants.rs:7968`) first runs each duel's own `hidden`, which builds `view_for` for both of its players (`invariants.rs:7680`): four views.\n- It then calls `duos_view_for` for all four seats, and each call builds two more (`crates/engine/src/duos/view.rs:9-22`, `own` and `teammate`): eight views, each a repeat of one of the first four.\n- `check_duos_view_redaction` (`invariants.rs:7761`) reads only `enemy.ended`, `enemy.passes_left` and `concede_offered_by`, none of which comes from those views.\n- Measured on `main` with a timer sampler, the repeated views are **13.0%** of the Duos wave's processor time (release build, seeds 2-12). Under `cargo test`, which checks every state instead of every fifth (`duos_fuzz.rs`, `let stride`), they are **20.6%** of `a_duos_smoke_wave_ends_every_game_and_folds_it_back` (26 s) and **21.9%** of `r679_duos_seed_1427_whose_glitch_voids_the_game_passes`.\n- A second repeat sits in the same loop. `duos_seats_to_act` (`crates/engine/src/duos/legal.rs:51`) builds the full action list of all four seats only to ask whether each holds anything but a concede: **5.6%** of the wave. `auto_end_due` in the same file already answers that kind of question by stopping at the first action (`each_legal_action` with `ControlFlow::Break`).\n\n## Proposal\n\n1. In `view.rs`, split out the step that assembles a `DuosView` from two views already built. `duos_view_for` calls it, so its output stays the same.\n2. `DuosInvariantMonitor::hidden` builds each duel's two views once and hands them to the duel's monitor and to the redaction check. The 1v1 monitor's behavior does not change.\n3. Keep the `view_tamper` hook and the panic handling: a view that throws is still reported with its duel and seat.\n4. `duos_seats_to_act` stops at the first offered action that is not a concede, then looks at passes, with the same answer and order as today.\n\nWeigh: part 4 is engine code that the AI and the server's co-op host also call. It is the smaller gain, so drop it if it grows past a few lines.\n\n## Where it lands\n\n- `crates/engine/src/testkit/invariants.rs`, `crates/engine/src/duos/view.rs`, `crates/engine/src/duos/legal.rs`\n- SPEC \u00a713.6 (what a co-op seat sees) and \u00a713.3, both unchanged\n\n## Acceptance criteria\n\n- [ ] On a checked Duos state the monitor calls `view_for` four times, not twelve, held by a test.\n- [ ] `a_planted_view_leak_fails_duos_fuzz_naming_seed_duel_and_step` and the other planted Duos failures still pass with the same assertions.\n- [ ] A view that panics is still reported with its duel and seat.\n- [ ] A test compares `duos_seats_to_act` with the full lists' answer on every state of a few seeded games, prompts and mulligans included.\n- [ ] `fuzz --duos --seeds 50` reports the same results before and after, times aside, and the pull request gives both processor times.\n\n## Size and risks\n\nSmall: three engine files and tests. The main risk is losing a finding when a view throws, which the third criterion covers. The change touches an invariant, so its pull request also plays the daily-size fuzz.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `tests` (`suggestions.areas`).\n\nClass: `fuzz` \u2192 `priority:low`; relabel to change it.\n\n**Judge:** would approve it: Confirmed: hidden (invariants.rs:7968) builds four views in the duels' checks, then duos_view_for (duos/view.rs:9) rebuilds them as eight, and the redaction check reads only ended, passes_left and the concede offer. Do parts 1-3 first; keep duos_seats_to_act (legal.rs:51) to a few lines or drop it, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "claude-3",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_3",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-3",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#9390: needs a plan; `claude-3` (claude, `opus`, strong) rates and plans it on the planning lane"
+  ],
+  "assignment": "plan on `claude-3` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-26T04:50:18Z",
+    "claimed_at": "2026-12-26T05:40:54Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#8520 skipped: it waits for #8519 to close first",
+    "#9252 skipped: it waits for #9251 to close first",
+    "#9253 skipped: it waits for #9251 to close first",
+    "#9254 skipped: it waits for #9253 to close first",
+    "#9255 skipped: it waits for #9253 to close first",
+    "#9257 skipped: it waits for #9250, #9256 to close first",
+    "#9258 skipped: it waits for #9250, #9256 to close first",
+    "#9259 skipped: it waits for #9257 to close first",
+    "#9261 skipped: it waits for #9260 to close first",
+    "#9262 skipped: it waits for #9257, #9258, #9261 to close first",
+    "#9263 skipped: it waits for #9259, #9262 to close first",
+    "#9264 skipped: it waits for #9250, #9251, #9252, #9253, #9254, #9255 to close first",
+    "#9265 skipped: it waits for #9262, #9263, #9264 to close first",
+    "#8519 skipped: it is planned, and a person reads its plan before it is built (labelled `bot:plan-first`)"
+  ]
+}
