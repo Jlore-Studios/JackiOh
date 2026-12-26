@@ -36348,7 +36348,7 @@
     "what": "spot-check #9363 on claude-4"
   },
   "last_sweep": {
-    "at": "2026-12-26T22:54:18Z",
+    "at": "2026-12-26T23:00:57Z",
     "notes": [
       "#9457 is held for `claude-1` until 18:00 (5-hour usage is 54%, too close to its 40% cap outside its hours to start a long run (it starts under 30%))"
     ],
@@ -37066,7 +37066,7 @@
     "52021835405": "2026-12-26T23:01:01Z",
     "52021915278": "2026-12-26T23:01:38Z"
   },
-  "loop_tick": "2026-12-26T22:54:18Z",
+  "loop_tick": "2026-12-26T23:00:57Z",
   "machine_disk": {
     "issue": null,
     "reading": {
