@@ -32785,6 +32785,18 @@
       "action": "review",
       "asks": [],
       "audit_tier": "",
+      "cleared": {
+        "approver": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-4",
+          "tier": "strong"
+        },
+        "at": "2026-12-26T14:38:07Z",
+        "built_by": "claude-4",
+        "by": "`claude` (strong)",
+        "sha": "f51da094e13b8b8001b6ed20ab21ac837669f997"
+      },
       "cross_rounds": 1,
       "died": 0,
       "difficulty": "hard",
@@ -32805,6 +32817,7 @@
       "kind": "review",
       "last_findings": [],
       "live": "reviewing",
+      "merge_owner": "claude-4",
       "pending_at": "2026-12-26T07:10:24Z",
       "pending_by": "squishy-squooby",
       "pending_request": false,
