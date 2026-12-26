@@ -24,7 +24,8 @@
 // THE QUEUE FOLLOWS THE PLAYER (R765): `useQueueFollow` (`net/liveGame.ts`) watches the account on every screen but `/play`, and takes a paired player to the game (`QueueFound`).
 //
 // THE ENGINE LOADS ALONGSIDE (#778): the landing, sign-in, reset, code and legal screens never call its module, the
-// largest file the site serves, so EngineGate holds only the other screens. The boot starts its download on every route
+// largest file the site serves, so EngineGate holds only the other screens. The Puzzles menus do not call it either:
+// they draw at once, the module loads beside them, and only a puzzle waits for it (R9337000, `LazyPuzzleBoard`). The boot starts its download on every route
 // at a low Fetch Priority (#4714, `startWasmLoad`), so the route's own chunks come first; `<Gated engine>` and
 // EngineGate ask for it and the screen's code as they mount (R2630001, R6058000), so a screen open to anyone never
 // waits behind the module; intent toward a control starts them before the click (`routes/chunks.tsx`, #2116, R2116000).
@@ -63,11 +64,12 @@ import { pageWake } from "./game/net.ts";
 import { countLocaleVisit, initLocale, t, useLocale } from "./i18n/i18n.ts";
 import { installClientErrorReports, isChunkLoadFailure, reportClientError } from "./net/clientErrors.ts";
 import { useAccount, type Account } from "./net/gate.ts";
-import { canonicalUrlFor, currentTitleFor } from "./net/head.ts";
 import { useQueueFollow } from "./net/liveGame.ts";
 import { adoptCoopLink, adoptRoomLink, readRoomLink, useKeptLinkOpensLobby } from "./net/roomLink.ts";
+import { writeHead } from "./net/writeHead.ts";
 import { recordSettingsChanges, useSettingsAccountSync } from "./settings/accountSync.ts";
 import {
+  almanacCardIdOf,
   currentPath,
   dailyIdOf,
   duosIdOf,
@@ -77,6 +79,7 @@ import {
   navigate,
   paths,
   seriesIdOf,
+  screenOf,
   usePathname,
   watchIdOf,
   isPuzzlesPath,
@@ -477,23 +480,11 @@ export function Gated({ allowPending = false, consentExempt = false, engine = fa
 }
 
 
-/** Every route is served from one index.html, so a static canonical link would point every route at `/`: the one `<link rel="canonical">` follows the path, and is removed on a missing page. */
+/** `writeHead` on every move and language switch. */
 function useDocumentHead(path: string): void {
   const locale = useLocale();
   useEffect(() => {
-    document.title = currentTitleFor(path);
-    const href = canonicalUrlFor(path);
-    let link = document.head.querySelector<HTMLLinkElement>('link[rel="canonical"]');
-    if (href === null) {
-      link?.remove();
-      return;
-    }
-    if (link === null) {
-      link = document.createElement("link");
-      link.rel = "canonical";
-      document.head.append(link);
-    }
-    link.href = href;
+    writeHead(path);
   }, [path, locale]);
 }
 
@@ -520,8 +511,19 @@ export function App(): ReactElement {
   useEffect(() => watchRouteIntent(document), []);
   // R8892000: every settings change is timed, sync or no sync, so a later one sends it.
   useEffect(() => recordSettingsChanges(), []);
+  // R9337000: the Puzzles menus draw without EngineGate, so what the gate asked for is asked for here as one mounts:
+  // the page's code, the engine's module, the scene and sound tables, and the Chinese card tables, best-effort.
+  const puzzlesShown = PuzzlesRoute !== null && isPuzzlesPath(path);
+  useEffect(() => {
+    if (!puzzlesShown) return;
+    startScreen(currentPath(), true);
+    void loadCardTables().then(
+      () => undefined,
+      () => undefined,
+    );
+  }, [puzzlesShown]);
 
-  // #778: every screen but the engine-free ones (the signed-out Play hub, R1578000) waits in EngineGate, inside the account gate so redirects do not wait.
+  // #778: every screen but the engine-free ones (the signed-out Play hub, R1578000; the Puzzles menus, R9337000) waits in EngineGate, inside the account gate so redirects do not wait.
   const route = ((): ReactElement => {
     if (path === paths.landing) return <LandingRoute />;
     if (path === paths.login) return <LoginRoute />;
@@ -614,14 +616,10 @@ export function App(): ReactElement {
         </EngineGate>
       );
     }
-    // #8360: open to a guest, who plays unrated (R8356004): no gate.
+    // #8360: open to a guest, who plays unrated (R8356004): no gate. R9337000: no EngineGate either.
     if (isPuzzlesPath(path)) {
       if (PuzzlesRoute === null) return <NotFound path={path} />;
-      return (
-        <EngineGate>
-          <PuzzlesRoute />
-        </EngineGate>
-      );
+      return <PuzzlesRoute />;
     }
     if (path === paths.leaderboard) {
       return (
@@ -666,11 +664,11 @@ export function App(): ReactElement {
         </EngineGate>
       );
     }
-    // R630: the Card Almanac is public, like the catalog it shows.
-    if (path === paths.almanac) {
+    // R630: the Card Almanac is public, like the catalog it shows. R9231000: and each card's own address.
+    if (path === paths.almanac || almanacCardIdOf(path) !== null) {
       return (
         <EngineGate>
-          <AlmanacRoute />
+          <AlmanacRoute notFound={(missing) => <NotFound path={missing} />} />
         </EngineGate>
       );
     }
@@ -836,9 +834,9 @@ export function App(): ReactElement {
     return <NotFound path={path} />;
   })();
 
-  // Keyed by the path, so moving to another screen clears a failed load's panel.
+  // Keyed by the screen, so moving to another one clears a failed load's panel (R9231000: a card's address keeps the Almanac).
   const boundary = (
-    <RouteErrorBoundary key={path}>
+    <RouteErrorBoundary key={screenOf(path)}>
       <Suspense fallback={<Loading what="Loading…" slow skeleton="panel" />}>{route}</Suspense>
     </RouteErrorBoundary>
   );

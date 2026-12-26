@@ -2774,6 +2774,30 @@ mod b24_fold {
         assert_ne!(hash_with(maker("core-008", Vec::new())), bare);
     }
 
+    /// Each action's events are hashed, a chance told to the game record alone left out.
+    #[test]
+    fn r8856000_a_told_chance_moves_no_duos_hash() {
+        let mut live = Live::begin("told-chance");
+        live.keep_all();
+        let bare = duos_hash(&live.state);
+        let told = GameEvent::OutcomeRolled {
+            player: P1,
+            instance_id: "c1".to_string(),
+            def_id: "core-005".to_string(),
+            roll: None,
+            landed: "hit".to_string(),
+            outcomes: Vec::new(),
+        };
+        let mut state = live.state.clone();
+        let applied = state.duels[0].applied.last_mut().expect("an applied action");
+        applied.events.push(told);
+        assert_eq!(duos_hash(&state), bare);
+        let applied = state.duels[0].applied.last_mut().expect("an applied action");
+        applied.events.pop();
+        applied.events.pop().expect("a public event");
+        assert_ne!(duos_hash(&state), bare);
+    }
+
     #[test]
     fn b24_a_refused_action_stops_the_fold_and_reports_its_index() {
         let mut live = Live::begin("b24-refused");

@@ -789,7 +789,6 @@ const NEVER_ONE: readonly { key: string; reason: string }[] = [
   },
   { key: "Remove {count} cards", reason: "the campfire always removes 2 cards" },
   { key: "The {count} decks side by side", reason: "a Conquest trio holds 3 decks" },
-  { key: "The cards come in {count} sets: {sets}.", reason: "the count is how many sets ship (SHIPPED_SETS), more than one" },
   {
     key: "Trio code copied. Paste it anywhere to share this trio and its {count} decks.",
     reason: "a Conquest trio holds 3 decks",

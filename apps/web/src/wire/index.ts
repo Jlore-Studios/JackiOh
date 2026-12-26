@@ -251,6 +251,8 @@ export const GAME_EVENT_TYPES = [
   "optionTaken",
   // R7781009: a crit roll settled, a marker.
   "critRolled",
+  // R8856000: a card's own chance, for the game record alone.
+  "outcomeRolled",
   // R5865990: a pile moved lane.
   "unitMoved",
   // R7769005: a resource other than mana gained, a watcher's cue.

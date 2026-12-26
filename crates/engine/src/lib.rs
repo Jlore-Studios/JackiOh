@@ -24,6 +24,7 @@ pub mod carriers;
 pub mod cast_on_draw_now;
 pub mod catalog;
 pub mod causes;
+pub mod chance;
 pub mod combat;
 pub mod condition;
 pub mod config;

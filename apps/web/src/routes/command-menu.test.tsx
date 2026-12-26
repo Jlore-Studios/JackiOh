@@ -293,6 +293,15 @@ describe("R2118000 the command menu", () => {
     expect(searched({ ...CATALOG, [building.id]: { ...building, set: "Core" } })).toContain(`card-${building.id}`);
   });
 
+  it("R9231000 card links use the card's own address: a page for a card that has one, else ?card=", () => {
+    const entries = commandCards(CATALOG);
+    const linkOf = (id: string): string | undefined => entries.find((entry) => entry.id === `card-${id}`)?.path;
+    expect(linkOf("core-001")).toBe("/almanac/core-001");
+    const assault = Object.values(CATALOG).find((def) => def.set === "Infinite Assault");
+    if (assault === undefined) throw new Error("the catalog has no Infinite Assault card");
+    expect(linkOf(assault.id)).toBe(`/almanac?card=${assault.id}`);
+  });
+
   it("R2118000 a card's result opens its inspect detail", SLOW_GRID, async () => {
     at("/");
     render(<App />);

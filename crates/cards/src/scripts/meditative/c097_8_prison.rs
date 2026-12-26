@@ -66,13 +66,17 @@ fn prison_trigger(read_lucky: LuckyOf, played_as: PlayedAs) -> TriggerDef {
             }
             let chance = f64::from(param(&*ctx, "chance")) / f64::from(PERCENT);
             let lucky = read_lucky(ctx);
-            if ctx.rng.lucky(lucky, |rng| rng.chance(chance), |a, b| a || b) {
-                vec![capture(CaptureArgs {
-                    instance_id: instance_id.clone(),
-                })]
-            } else {
-                vec![note_failed_roll()]
-            }
+            let caught = ctx.rng.lucky(lucky, |rng| rng.chance(chance), |a, b| a || b);
+            vec![
+                report_chance(ChanceRoll::of(caught, chance, lucky, "Captured", "Got away")),
+                if caught {
+                    capture(CaptureArgs {
+                        instance_id: instance_id.clone(),
+                    })
+                } else {
+                    note_failed_roll()
+                },
+            ]
         },
     )
     .with_when(move |ctx, event| {

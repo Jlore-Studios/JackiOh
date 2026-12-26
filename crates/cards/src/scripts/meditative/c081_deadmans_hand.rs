@@ -35,8 +35,12 @@ pub(crate) fn deadmans_hand(radiant: bool, base_draws: bool, net_luck: bool) -> 
             }
             let mut effects: Vec<Effect> = Vec::new();
             for (id, def_id, already) in sources {
-                let radiant_copy =
-                    already || (ctx.embiggened && ctx.rng.lucky(lucky, |rng| rng.chance(odds), |a, b| a || b));
+                let rolls = !already && ctx.embiggened;
+                let radiant_copy = already || (rolls && ctx.rng.lucky(lucky, |rng| rng.chance(odds), |a, b| a || b));
+                if rolls {
+                    let told = ChanceRoll::of(radiant_copy, odds, lucky, "Made Radiant", "Unchanged");
+                    effects.push(report_chance(told));
+                }
                 effects.push(shuffle_into(json_as(json!({
                     "defId": def_id,
                     "count": 1,

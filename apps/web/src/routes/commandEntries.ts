@@ -7,7 +7,7 @@ import type { CardDefs } from "@jackioh/shared";
 import { ASSAULT_OPEN } from "../assault/config.ts";
 import { readerName } from "../cards/chinese.ts";
 import { currentCatalog } from "../game/currentCatalog.ts";
-import { almanacShelf } from "../game/deckbuilder/shelf.ts";
+import { almanacCardPath, almanacShelf } from "../game/deckbuilder/shelf.ts";
 import { t } from "../i18n/i18n.ts";
 import { PUZZLES_OPEN } from "../puzzles/config.ts";
 import { foldForSearch } from "../i18n/searchFold.ts";
@@ -93,7 +93,7 @@ export function commandCards(cards: CardDefs = currentCatalog().cards): CommandE
   return almanacShelf(cards, true).flatMap((id): CommandEntry[] => {
     const def = cards[id];
     if (def === undefined) return [];
-    return [{ id: `card-${id}`, kind: "card", label: readerName(def), path: paths.almanacCard(id) }];
+    return [{ id: `card-${id}`, kind: "card", label: readerName(def), path: almanacCardPath(def) }];
   });
 }
 

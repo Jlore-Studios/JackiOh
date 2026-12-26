@@ -47,7 +47,8 @@ fn book_of_books(radiant: bool) -> Script {
             } else {
                 roll_of(&mut *ctx.rng, most)
             };
-            vec![add_books(ctx, radiant, count)]
+            let told = ChanceRoll::range(count, lucky, FEWEST_BOOKS, most, |count| format!("Add {count}"));
+            vec![report_chance(told), add_books(ctx, radiant, count)]
         })),
         ..Script::default()
     }

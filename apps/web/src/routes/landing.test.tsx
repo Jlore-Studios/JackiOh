@@ -15,8 +15,10 @@ import { landingFanCardTestid, landingTestid } from "../auth/testids.ts";
 import { cardDetailChunk, resetCardDetailPrefetchForTests } from "../cards/inspect/cardDetailChunk.ts";
 import { LONG_PRESS_MS } from "../cards/inspect/constants.ts";
 import { CARD_SETTINGS_DEFAULTS, writeCardSettings } from "../cards/settings.ts";
+import { COSMETICS_SETTINGS_KEY, resetCosmeticsForTests, writeCosmetics } from "../cards/cosmetics.ts";
+import { resetOwnedFullArtForTests } from "../cards/ownedFullArt.ts";
 import { INSPECT_DETAIL, INSPECT_HOVER } from "../cards/inspect/testids.ts";
-import { formatNumber, resetLocaleForTests, setLocale } from "../i18n/i18n.ts";
+import { formatNumber } from "../i18n/i18n.ts";
 import { paths } from "../net/navigate.ts";
 import { __resetSettingsForTests, writeSettings } from "../settings/store.ts";
 import { REDUCED_MOTION_QUERY } from "../settings/motion.ts";
@@ -939,46 +941,31 @@ describe("R765 the main menu's live-game banner", () => {
   });
 });
 
-// #9230: what the game is, below the first screen, for a visitor with no account.
+// R9367000: the home page draws none of the static page's words about the game, to anyone.
 
-const ABOUT_LINKS = [
-  ["Practice", paths.practice],
-  ["Tutorial", paths.tutorial],
-  ["Almanac", paths.almanac],
-  ["Patch notes", paths.patchNotes],
-] as const;
+/** Fragments of the static page's text (`landingAbout.ts`); `textContent` holds a hidden copy's too. */
+const STATIC_WORDS = ["is a 1v1 card game", "How it plays", "Ways to play", "-card deck", "The cards come in", "Play the AI in your browser"] as const;
 
-describe("R9230000 the home page says what the game is", () => {
-  it("R9230000 signed out, the home page describes the game and links Practice, the Tutorial, the Almanac and the patch notes", async () => {
-    render(<LandingRoute />);
-    const about = await screen.findByTestId(landingTestid.about, undefined, SLOW);
-    expect(landing()).toHaveAttribute("data-account", "anonymous");
-    expect(about).toHaveAccessibleName("About JackiOh");
-    expect(about.firstElementChild).toHaveTextContent("JackiOh is a 1v1 card game where you summon Units into lanes");
-    expect(within(about).getAllByRole("heading", { level: 2 }).map((heading) => heading.textContent)).toEqual([
-      "How it plays",
-      "Ways to play",
-    ]);
-    const links = within(about).getAllByRole("link");
-    expect(links.map((link) => [link.textContent, link.getAttribute("href")])).toEqual(ABOUT_LINKS);
-    // R2122000: a row of controls, not running text, so each takes 44 px under a finger (spec 47 measures it).
-    for (const link of links) expect(link.closest("p, label"), link.textContent).toBeNull();
-    // Below the first screen: the hero is unchanged and the floor follows.
-    expect(about.previousElementSibling).toHaveClass("landing-hero");
-    expect(about.nextElementSibling).toHaveClass("landing-floor");
-
-    for (const [name, path] of ABOUT_LINKS) {
-      at("/");
-      const notPrevented = fireEvent.click(within(about).getByRole("link", { name }), { button: 0 });
-      expect(window.location.pathname, name).toBe(path);
-      expect(notPrevented, name).toBe(false);
-    }
-  });
-
-  it("R9230000 signed in, and while the account loads, the home page draws no About section", async () => {
-    const none = (): void => {
-      expect(screen.queryByTestId(landingTestid.about)).toBeNull();
+describe("R9367000 the home page draws no text about the game", () => {
+  it("R9367000 the home page draws no text about the game: signed out, signed in, while the account loads", async () => {
+    const none = (state: string): void => {
+      const page = landing();
+      for (const words of STATIC_WORDS) expect(page.textContent, `${state}: ${words}`).not.toContain(words);
+      expect(page.querySelector(`a[href="${paths.practice}"]`), `${state}: Practice`).toBeNull();
+      expect(page.querySelector(`a[href="${paths.tutorial}"]`), `${state}: Tutorial`).toBeNull();
+      // The footer's own, and no second one in a link row.
+      expect(page.querySelectorAll(`a[href="${paths.almanac}"]`), `${state}: Almanac`).toHaveLength(1);
+      expect(page.querySelectorAll(`a[href="${paths.patchNotes}"]`), `${state}: Patch notes`).toHaveLength(1);
+      expect(page.querySelector(".landing-hero")?.nextElementSibling, `${state}: below the hero`).toHaveClass("landing-floor");
     };
+
+    // Signed out, once the account is known to be nobody's.
+    render(<LandingRoute />);
+    await waitFor(() => {
+      expect(landing()).toHaveAttribute("data-account", "anonymous");
+    }, SLOW);
+    none("signed out");
+    cleanup();
 
     // Loading, past the slow notice that offers Account.
     vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
@@ -986,12 +973,12 @@ describe("R9230000 the home page says what the game is", () => {
     serve("hang");
     render(<LandingRoute />);
     expect(landing()).toHaveAttribute("data-account", "loading");
-    none();
+    none("loading");
     await act(async () => {
       await vi.advanceTimersByTimeAsync(GATE_SLOW_NOTICE_SECONDS * 1000);
     });
     expect(screen.getByTestId(landingTestid.account)).toBeInTheDocument();
-    none();
+    none("loading, slow");
     cleanup();
     vi.useRealTimers();
 
@@ -1003,7 +990,7 @@ describe("R9230000 the home page says what the game is", () => {
     await waitFor(() => {
       expect(landing()).toHaveAttribute("data-account", "signed-in");
     }, SLOW);
-    none();
+    none("signed in");
     cleanup();
 
     // A failed read with a stored session counts as signed in.
@@ -1014,23 +1001,188 @@ describe("R9230000 the home page says what the game is", () => {
     await waitFor(() => {
       expect(landing()).toHaveAttribute("data-account", "signed-in");
     }, SLOW);
-    none();
+    none("failed read");
+  });
+});
+
+// #9365: the fan's card back is the one the account has equipped.
+
+describe("R9365000 the fan's card back is the equipped one", () => {
+  /** An active account owning `owned` of the account cosmetics; `held` keeps `/api/cosmetics` unanswered until `answer`. */
+  function serveOwning(owned: readonly string[], held = false): { asked: () => number; answer: () => Promise<void> } {
+    let release: () => void = () => {};
+    const gate = held
+      ? new Promise<void>((done) => {
+          release = done;
+        })
+      : Promise.resolve();
+    serve("active");
+    const rest = globalThis.fetch;
+    let asked = 0;
+    const reads: Promise<Response>[] = [];
+    vi.stubGlobal(
+      "fetch",
+      vi.fn((input: unknown, init?: RequestInit) => {
+        const url = typeof input === "string" ? input : String((input as URL).href ?? input);
+        if (!url.endsWith("/api/cosmetics")) return rest(input as string, init);
+        asked += 1;
+        const read = gate.then(() => jsonResponse(200, { account: owned, cards: [] }));
+        reads.push(read);
+        return read;
+      }),
+    );
+    return {
+      asked: () => asked,
+      answer: async () => {
+        release();
+        await act(async () => {
+          await Promise.all(reads);
+          // The body is read and handed to the provider after the response resolves.
+          await new Promise((done) => setTimeout(done, 0));
+        });
+      },
+    };
+  }
+
+  function fanBack(): { slot: HTMLElement; back: Element } {
+    const slot = screen.getByTestId(landingFanCardTestid(FAN_CARDS - 1));
+    const back = slot.querySelector(".cf-back");
+    if (back === null) throw new Error("the fan draws no card back");
+    return { slot, back };
+  }
+
+  const wearing = (): string | null => fanBack().back.getAttribute("data-card-back");
+
+  async function signedIn(): Promise<void> {
+    await waitFor(() => {
+      expect(landing()).toHaveAttribute("data-account", "signed-in");
+    }, SLOW);
+  }
+
+  beforeEach(() => {
+    resetCosmeticsForTests();
+    resetOwnedFullArtForTests();
   });
 
-  it("R9230000 the About section follows a language switch", async () => {
-    render(<LandingRoute />);
-    const about = await screen.findByTestId(landingTestid.about, undefined, SLOW);
-    try {
-      await act(async () => {
-        await setLocale("zh-CN");
-      });
-      expect(within(about).getByRole("heading", { name: "玩法规则" })).toBeInTheDocument();
-      expect(within(about).getByRole("link", { name: "练习模式" })).toHaveAttribute("href", paths.practice);
-      expect(about).not.toHaveTextContent("How it plays");
-    } finally {
-      act(() => {
-        resetLocaleForTests();
-      });
+  afterEach(() => {
+    resetCosmeticsForTests();
+    resetOwnedFullArtForTests();
+  });
+
+  it("R9365000 the fan's back is the equipped card back, and the Standard back with none equipped", async () => {
+    signIn();
+    const server = serveOwning(["card-back-clockwork"]);
+    writeCosmetics({ cardBack: "card-back-clockwork" });
+    render(<LandingRoute cosmeticsGated />);
+
+    await waitFor(() => {
+      expect(wearing()).toBe("card-back-clockwork");
+    }, SLOW);
+    expect(server.asked()).toBe(1);
+    const { slot, back } = fanBack();
+    expect(back.closest('[aria-hidden="true"]'), "the card back is aria-hidden").not.toBeNull();
+    expect(slot.textContent).toBe("");
+
+    act(() => {
+      writeCosmetics({ cardBack: "card-back-standard" });
+    });
+    expect(fanBack().back).not.toHaveAttribute("data-card-back");
+  });
+
+  it("R9365000 a back the account does not own, or an unknown id, draws the Standard back", async () => {
+    signIn();
+    const server = serveOwning(["card-back-clockwork"]);
+    writeCosmetics({ cardBack: "card-back-nebula" });
+    render(<LandingRoute cosmeticsGated />);
+    await signedIn();
+    await waitFor(() => {
+      expect(server.asked()).toBe(1);
+    }, SLOW);
+    await server.answer();
+
+    expect(wearing()).toBeNull();
+    act(() => {
+      writeCosmetics({ cardBack: "card-back-from-a-newer-client" });
+    });
+    expect(wearing()).toBeNull();
+    // The answer was in: the owned one is worn at once.
+    act(() => {
+      writeCosmetics({ cardBack: "card-back-clockwork" });
+    });
+    expect(wearing()).toBe("card-back-clockwork");
+  });
+
+  it("R9365000 signed out, any stored back draws the Standard back", async () => {
+    // A starter is every account's (§14.2), but a visitor has none: nor does an ungated build wear it.
+    for (const [stored, gated] of [
+      ["card-back-starfield", true],
+      ["card-back-clockwork", true],
+      ["card-back-starfield", false],
+      ["card-back-clockwork", false],
+    ] as const) {
+      const fetched = vi.fn((_input: unknown) =>
+        Promise.resolve(jsonResponse(401, { error: { code: "unauthorized", message: "sign in first" } })),
+      );
+      vi.stubGlobal("fetch", fetched);
+      writeCosmetics({ cardBack: stored });
+      render(<LandingRoute cosmeticsGated={gated} />);
+      await screen.findByTestId(landingTestid.signIn, undefined, SLOW);
+
+      expect(wearing(), `${stored}, gated ${String(gated)}`).toBeNull();
+      expect(fetched.mock.calls.filter(([input]) => String(input).endsWith("/api/cosmetics"))).toEqual([]);
+      cleanup();
     }
+  });
+
+  it("R9365000 the fan is dealt before the ownership read answers", async () => {
+    signIn();
+    const server = serveOwning(["card-back-clockwork"], true);
+    writeCosmetics({ cardBack: "card-back-clockwork" });
+    render(<LandingRoute cosmeticsGated />);
+    await signedIn();
+    await waitFor(() => {
+      expect(server.asked()).toBe(1);
+    }, SLOW);
+
+    expect(shownIds().every((id) => id !== "")).toBe(true);
+    expect(wearing()).toBeNull();
+    const dealt = shownIds();
+    const { slot } = fanBack();
+
+    await server.answer();
+    expect(wearing()).toBe("card-back-clockwork");
+    expect(shownIds()).toEqual(dealt);
+    expect(fanBack().slot).toBe(slot);
+  });
+
+  it("R9365000 equipping another back changes the fan's back and deals no new hand", async () => {
+    signIn();
+    serveOwning(["card-back-clockwork", "card-back-nebula"]);
+    render(<LandingRoute cosmeticsGated />);
+    await signedIn();
+    const dealt = shownIds();
+    const { slot } = fanBack();
+    expect(wearing()).toBeNull();
+
+    // This tab.
+    act(() => {
+      writeCosmetics({ cardBack: "card-back-clockwork" });
+    });
+    await waitFor(() => {
+      expect(wearing()).toBe("card-back-clockwork");
+    }, SLOW);
+
+    // Another tab: it writes storage, and this one is told.
+    act(() => {
+      window.localStorage.setItem(COSMETICS_SETTINGS_KEY, JSON.stringify({ cardBack: "card-back-nebula" }));
+      window.dispatchEvent(new StorageEvent("storage", { key: COSMETICS_SETTINGS_KEY }));
+    });
+    expect(wearing()).toBe("card-back-nebula");
+
+    expect(shownIds()).toEqual(dealt);
+    expect(fanBack().slot).toBe(slot);
+    // Only the back changes: the faces wear no foil, finish or border.
+    const fan = screen.getByTestId(landingTestid.fan);
+    expect(fan.querySelector("[data-cosmetic-foil], [data-finish], [data-frame]")).toBeNull();
   });
 });

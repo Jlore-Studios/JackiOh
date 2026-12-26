@@ -368,6 +368,12 @@ fn r8355001_a_snapshot_says_when_there_is_an_action_to_take_back() {
     session.attack(1, enemy);
     session.act(ActionBody::EndTurn);
     session.feed(PracticeEvent::Undo);
+    assert_eq!(can_rewind(&session), None, "R9269002: a solving Submit undone with its move");
+
+    session.attack(1, "hero-p2".to_string());
+    session.act(ActionBody::EndTurn);
+    session.feed(PracticeEvent::Undo);
+    assert_eq!(session.host.log().len(), 1);
     assert_eq!(can_rewind(&session), Some(true), "one of two actions undone");
     session.feed(PracticeEvent::Reset);
     assert_eq!(can_rewind(&session), None, "after a reset");
@@ -398,4 +404,39 @@ fn r8355002_the_report_equals_judge_and_the_hosts_final_hash() {
     assert_eq!(solved, judge(&clear, session.host.log()));
     assert_eq!(solved.final_hash, Some(session.hash()));
     assert!(solved.solved, "{}", solved.reason);
+}
+
+fn asks_to_submit(session: &Session) -> bool {
+    session.host.snapshot_now().submits == Some(true)
+}
+
+#[test]
+fn r9269002_a_board_that_submit_solves_asks_to_be_submitted() {
+    let mut session = Session::start(&clear_board());
+    assert!(!asks_to_submit(&session), "the opening");
+    let enemy = session.unit(P2, 2);
+    session.attack(1, enemy.clone());
+    assert!(asks_to_submit(&session));
+
+    // Undo takes the solving move back too, or the board would submit again.
+    session.act(ActionBody::EndTurn);
+    assert!(!asks_to_submit(&session), "a finished puzzle");
+    session.feed(PracticeEvent::Undo);
+    assert!(session.host.log().is_empty() && !asks_to_submit(&session));
+
+    session.act(ActionBody::EndTurn);
+    session.feed(PracticeEvent::Undo);
+    assert!(session.host.log().is_empty() && !session.host.is_over(), "an unsolved Submit is undone alone");
+
+    let mut session = Session::start(&survive());
+    let enemy = session.unit(P2, 1);
+    session.attack(1, enemy);
+    assert!(asks_to_submit(&session), "the enemy's turn is weighed too");
+
+    let mut session = Session::start(&lethal());
+    session.attack(1, "hero-p2".to_string());
+    assert!(
+        session.host.is_over() && !asks_to_submit(&session),
+        "the hero's death ends a Lethal puzzle by itself"
+    );
 }

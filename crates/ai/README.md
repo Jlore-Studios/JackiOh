@@ -238,11 +238,26 @@ A Cleave splash in the walk lands on every unit it strikes. A unit without Taunt
 passed, is met as its earlier hits and splashes left it: gone once destroyed, or back as its Reborn body. Each
 splash spends the pools in the engine's order, and a Trample attacker's sends what it deals beyond the unit's
 health to the hero (§4.4 step 9) (`splash_trample_read`, R4805000, #4805; off in `GREEDY_EVAL`).
+A hit in the walk that would kill the hero by itself goes to a guard on its side (§4.4 step 4a, R1204):
+a face-up Unit atop its pile whose first `LethalHit` replacement redirects to itself (`guards_lethal_hits`:
+Unan, the Drone Battleship's Shield Layer, and any Unit that copies or fuses that text), through that guard's
+own Armor, wearing none of the hero's and spending the pools at the guard. A guard the hit would destroy
+passes it to the next one, and a Trample excess past the guard comes back to the hero. Smaller hits land, and so
+does every hit once the guards are gone. A guard makes the order matter, so where one catches a hit the
+attacks left after the Taunts are read in five orders and the largest counts: smallest first, largest first,
+and each guard attacked first by the smallest attackers, by the smallest that breaks it alone, or by all but
+the smallest killing blow (`FreeOrder`). A backrow card is never read, so a face-down Final Gambit changes
+nothing. An Indestructible Taunt (Mechanic Break mk3's walls, R5865966) is walked last, takes no damage and
+gives no Trample excess (`lethal_guard_read`, R9318000, #9318; off in `GREEDY_EVAL`).
 Each hit on the defending hero in the walk meets the Armor its earlier hits have worn off it (R5183000); a
 Pierce hit, an aura's Armor and a hero immune to damage wear nothing (`armor_wear_read`, R5228000, #5228; off
 in `GREEDY_EVAL`). The reply's and the move order's price of a hit on that hero (`face_value`) adds `hero_armor`
 at `face_per_damage` for the point of Armor the hit wears, a hit the Armor takes whole included, when the hit
-leaves the hero life (`armor_wear_value`, R5310000, #5310).
+leaves the hero life (`armor_wear_value`, R5310000, #5310). It counts a crit and a pending first-attack rider as
+`trade_value` does, through one read (`crits::StrikeRead`): a sure crit or a rider's doubles the hit with Pierce,
+the rider's damage added first, and a chance crit is the mean of its two outcomes, each through the hero's Armor,
+caps and pools; one lethal only by the roll counts its points, never the win. The Trample excess a trade sends the
+hero reads them too (`trampled_excess`, R9321000, #9321).
 A hit on a Taunt, its Cleave splash and a First Strike Taunt's strike back are
 each capped after Armor by the struck unit's own guard (C+ #11 Anime Armor, R2179005), as `blow` caps the
 static trader's. Past the caps, every static read of a hit takes §4.4 steps 3a and 3b
@@ -562,7 +577,7 @@ could otherwise open the same lethal at every decision. Each line tries its move
 (its target, or with Cleave a neighbour, #1821) at an even trade or better by the opponent model's own
 read (`reply.rs`'s `trade_value`, #1779), these three ranked together by that model's values, best
 first, ties in that order (#2825): a kill by `trade_value`, a hit on the hero by `face_value`
-(`reply_face_value` of what it deals through the hero's Armor, plus the Armor of its own it wears, R5310000, plus a Lifesteal attacker's heal of it
+(`reply_face_value` of what it deals through the hero's Armor, plus the Armor of its own it wears, R5310000, its crit and first-attack rider counted, R9321000, plus a Lifesteal attacker's heal of it
 unless the hit is lethal, #3858), and every hit on the hero first while
 the seat's ready attacks reach the face together (`ready_gap`); then the Trades of dead Tradable cards (R4154400), the plays round-robin, answers,
 then a held card's Trade (any other Tradable card is kept for its play, R7403000), each Disenchant (R7760022), the

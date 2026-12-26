@@ -246,9 +246,31 @@ describe("R2117000 a move between two menu screens cross-fades in a view transit
     at(paths.almanac);
     render(<Screen />);
     act(() => {
-      navigate(paths.almanacCard("core-001"));
+      navigate(`${paths.almanac}?card=core-t-rush`);
     });
     expect(start).not.toHaveBeenCalled();
-    expect(screen.getByTestId("shown").textContent).toBe(`${paths.almanac}?card=core-001`);
+    expect(screen.getByTestId("shown").textContent).toBe(`${paths.almanac}?card=core-t-rush`);
+  });
+
+  it("R9231000 opening and closing a card's address starts no view transition", async () => {
+    at(paths.almanac);
+    render(<Screen />);
+    act(() => {
+      navigate(paths.almanacCard("core-001"));
+    });
+    act(() => {
+      navigate(paths.almanac);
+    });
+    // Back to the card's address is the same screen too.
+    await traverse(() => {
+      window.history.back();
+    });
+    expect(screen.getByTestId("shown").textContent).toBe(paths.almanacCard("core-001"));
+    expect(start).not.toHaveBeenCalled();
+    // From another screen to a card's address is a move between screens.
+    act(() => {
+      navigate(paths.stats);
+    });
+    expect(start).toHaveBeenCalledTimes(1);
   });
 });
