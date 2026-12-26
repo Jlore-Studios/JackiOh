@@ -33287,7 +33287,7 @@
       "provider": "claude-3",
       "queued_at": "2026-12-26T15:33:08Z",
       "requested_by": "squishy-squooby",
-      "review_floor": "strong",
+      "review_floor": "",
       "review_notes": "",
       "run_id": "51969615077",
       "runs_on": "ubuntu-latest",
