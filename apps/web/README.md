@@ -1156,7 +1156,8 @@ routes (net/navigate.ts paths, and public/_redirects):
                          groups, together/FriendList.tsx), Requests (in and out: accept, decline,
                          cancel, block; the challenges sent), Recently played (R3732000, from
                          `GET /api/friends/recent`, each with Add friend), Blocked (unblock) and Shared
-                         with me (`#shared` opens it); together/TogetherPanels.tsx draws the last four.
+                         with me (`#shared` opens it); together/TogetherPanels.tsx draws the last four, and
+                         the friends read's loading and failed states for Friends, Requests and Blocked (R7364000).
                          The co-op lobby panel is on /play now
 together/FriendList.tsx  R3732002: the drawer's list and the Friends tab's: a search, the requests, and the
                          friends in groups, In a game, Online and Offline (collapsed), each heading with
