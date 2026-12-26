@@ -33468,6 +33468,22 @@
         "why": "no line of the rule holds: two source files in crates/server plus tests and one ruling, with no engine, AI, cross-crate or migration work, about 11 files"
       },
       "failures": 0,
+      "file_wait": {
+        "behind": [
+          9412
+        ],
+        "building": [
+          9412
+        ],
+        "ends": "2026-12-26T12:02:44Z",
+        "paths": [
+          "crates/server/src/bot_api/conduct.rs",
+          "crates/server/tests/api/bot_arena.rs",
+          "crates/server/README.md",
+          "spec/09-architecture/9.14-bot-api.md"
+        ],
+        "since": "2026-12-26T10:02:44Z"
+      },
       "forced": false,
       "handoff": {
         "at": "2026-12-26T09:49:10Z",
