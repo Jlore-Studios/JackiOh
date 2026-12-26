@@ -1,5 +1,8 @@
 // What the Puzzles screens call a tier and a goal. Presentation only (rule 7): the engine's judge decides (R8352004).
 
+import { RUSH_STRIKES } from "@jackioh/server-config";
+
+import { daysWord } from "../game/countWords.ts";
 import { formatNumber, t } from "../i18n/i18n.ts";
 import type { RushKind } from "../net/puzzles.ts";
 import type { PuzzleGoal } from "../wire/generated/PuzzleGoal.ts";
@@ -38,4 +41,13 @@ export function goalLine(goal: PuzzleGoal): string {
 
 export function rushName(rush: RushKind): string {
   return rush === "mixed" ? t("Mixed") : tierName(rush);
+}
+
+export function strikesText(strikes: number): string {
+  return t("Strikes: {strikes} of {max}", { strikes: formatNumber(strikes), max: formatNumber(RUSH_STRIKES) });
+}
+
+/** The day's streak in words. */
+export function streakLine(days: number): string {
+  return t("Streak: {days}", { days: daysWord(days) });
 }

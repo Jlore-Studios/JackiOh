@@ -6,7 +6,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { testid } from "../game/contract.ts";
 import { resetLocaleForTests } from "../i18n/i18n.ts";
@@ -34,6 +34,7 @@ import {
 import { daysBefore } from "./DailyScreen.tsx";
 import { expectHeld, expectShown, heldReply, lineIn } from "./test/heldLines.ts";
 import { SUBMITTED_LOG, puzzleFixture, puzzleHost, type PuzzleHost } from "./test/host.ts";
+import { loadPuzzleBoard } from "./boardChunk.ts";
 import { puzzlesTestid } from "./testids.ts";
 import { goalLine } from "./words.ts";
 
@@ -127,6 +128,11 @@ async function submit(): Promise<HTMLElement> {
   fireEvent.click(screen.getByTestId(testid.endTurn));
   return screen.findByTestId(puzzlesTestid.result);
 }
+
+// R9337000: the board is a chunk of its own; in before a test waits for one, as it is behind the menu in a browser.
+beforeAll(async () => {
+  await loadPuzzleBoard();
+});
 
 beforeEach(() => {
   // No execution (R9269003) holds a solved try's dialog back.

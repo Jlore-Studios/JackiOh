@@ -15,7 +15,7 @@
 #
 # Steps, in the order a real bring-up takes them (docs/architecture.md):
 #   1. a throwaway Postgres, with its port published so the store can reach it from the host;
-#   2. tests/db/bootstrap.sql — the Supabase-managed pieces (roles, auth.users, auth.uid, the
+#   2. tests/db/bootstrap.sql (tests/sql/00_amplify_stub.sql on Amplify) — the Supabase-managed pieces (roles, auth.users, auth.uid, the
 #      privileges service_role has in a real project);
 #   3. `jackioh-server migrate` (src/db/migrate.rs) — the real migration runner, over every real
 #      migration (crates/server/migrations, compiled into the binary);
@@ -28,11 +28,28 @@
 # Exit status is the gate: non-zero if any step or any test fails.
 set -e
 
+# #9323: the whole suite runs on both databases the server supports until production leaves Supabase, one
+# after the other. `amplify` is Postgres 17 with tests/sql/00_amplify_stub.sql, where the migrations and the
+# store run as `amplify_admin`, not as a superuser. `DB_KIND=amplify sh …` runs one alone.
+if [ -z "${DB_KIND:-}" ]; then
+  for kind in supabase amplify; do
+    echo "=== $kind ==="
+    DB_KIND=$kind sh "$0" || exit 1
+  done
+  exit 0
+fi
+
 REPO=$(CDPATH='' cd -- "$(dirname -- "$0")/../../../.." && pwd)
 HERE="$REPO/crates/server/tests/db"
 CONTAINER=jackioh-pg-store-test
 PORT=${DB_PORT:-55433}
-URL="postgres://postgres:postgres@127.0.0.1:$PORT/jackioh"
+case "$DB_KIND" in
+  supabase) IMAGE=postgres:16 LOGIN=postgres:postgres BEFORE="$HERE/bootstrap.sql" AFTER="$HERE/grants.sql" ;;
+  amplify) IMAGE=postgres:17 LOGIN=amplify_admin:amplify BEFORE="$HERE/../sql/00_amplify_stub.sql" AFTER="$HERE/../sql/00_amplify_accounts.sql" ;;
+  *) echo "FAIL: DB_KIND is supabase or amplify, not $DB_KIND" >&2; exit 1 ;;
+esac
+export DATABASE_KIND="$DB_KIND"
+URL="postgres://$LOGIN@127.0.0.1:$PORT/jackioh"
 
 cleanup() {
   if [ "${KEEP_DB:-0}" = "1" ]; then
@@ -47,13 +64,15 @@ trap 'cleanup; rm -rf "$LOGDIR"' EXIT
 # Postgres comes up (steps 1 and 2) while the build compiles, which is most of this script's time and
 # needs none of it: the container is idle during a cold compile, and its readiness is waited for.
 bring_up_postgres() {
+  # CI pulls postgres:16 before this script; the other image is pulled as patiently (#6611).
+  docker image inspect "$IMAGE" >/dev/null 2>&1 || sh "$REPO/scripts/pull-image.sh" "$IMAGE" >&2
   docker rm -f "$CONTAINER" >/dev/null 2>&1 || true
   # The data directory in memory and fsync off: a throwaway database that no test restarts, whose
   # per-test `truncate` and commits were a large part of the suite's time on disk (116 s to 74 s).
   # autovacuum=off: its worker commits in a database with no client connected (about 25 transactions
   # on its first visit to a freshly migrated one), and migrate_on_a_wake counts a database's commits.
   docker run -d --name "$CONTAINER" -e POSTGRES_PASSWORD=postgres -p "$PORT":5432 \
-    --tmpfs /var/lib/postgresql/data postgres:16 \
+    --tmpfs /var/lib/postgresql/data "$IMAGE" \
     -c fsync=off -c synchronous_commit=off -c full_page_writes=off -c autovacuum=off >/dev/null
 
   # Ready means the real server. The image's entrypoint first starts a temporary one for its own
@@ -75,8 +94,8 @@ bring_up_postgres() {
   fi
 
   docker exec "$CONTAINER" psql -U postgres -q -c 'create database jackioh' >/dev/null
-  docker cp "$HERE/bootstrap.sql" "$CONTAINER":/tmp/ >/dev/null
-  docker exec "$CONTAINER" psql -U postgres -v ON_ERROR_STOP=1 -q -d jackioh -f /tmp/bootstrap.sql
+  docker cp "$BEFORE" "$CONTAINER":/tmp/before.sql >/dev/null
+  docker exec "$CONTAINER" psql -U postgres -v ON_ERROR_STOP=1 -q -d jackioh -f /tmp/before.sql
 }
 
 echo "--- postgres up and bootstrapped (the Supabase-managed pieces), alongside the build ---"
@@ -113,8 +132,8 @@ echo "--- migrations (src/db/migrate.rs) ---"
 DATABASE_URL="$URL" "$SERVER_BIN" migrate
 
 echo "--- grants ---"
-docker cp "$HERE/grants.sql" "$CONTAINER":/tmp/ >/dev/null
-docker exec "$CONTAINER" psql -U postgres -v ON_ERROR_STOP=1 -q -d jackioh -f /tmp/grants.sql
+docker cp "$AFTER" "$CONTAINER":/tmp/after.sql >/dev/null
+docker exec "$CONTAINER" psql -U postgres -v ON_ERROR_STOP=1 -q -d jackioh -f /tmp/after.sql
 
 # The cases share one database and truncate it, so within one database they run one at a time. The
 # suite is waiting on Postgres, not computing (about a third of a core), so it runs in DB_SHARDS
@@ -136,6 +155,10 @@ k=1
 while [ "$k" -le "$SHARDS" ]; do
   if [ "$k" -gt 1 ]; then
     docker exec "$CONTAINER" psql -U postgres -q -c "create database jackioh_$k template jackioh" >/dev/null
+    # A copy leaves out what is set on the database itself: Amplify's login could make no schema in it.
+    if [ "$DB_KIND" = amplify ]; then
+      docker exec "$CONTAINER" psql -U postgres -v ON_ERROR_STOP=1 -q -d "jackioh_$k" -c 'call stub.set_up_database()'
+    fi
   fi
   k=$((k + 1))
 done
@@ -148,7 +171,8 @@ while [ "$k" -le "$SHARDS" ]; do
   awk -v n="$SHARDS" -v k="$k" 'NR % n == k % n' "$LOGDIR/tests.txt" >"$LOGDIR/shard_$k.txt"
   (
     # shellcheck disable=SC2046
-    DATABASE_URL="postgres://postgres:postgres@127.0.0.1:$PORT/$db" \
+    DATABASE_URL="postgres://$LOGIN@127.0.0.1:$PORT/$db" \
+      DATABASE_SUPERUSER_URL="postgres://postgres:postgres@127.0.0.1:$PORT/$db" \
       run_tests -- --exact --test-threads=1 $(cat "$LOGDIR/shard_$k.txt") >"$LOGDIR/shard_$k.log" 2>&1
   ) &
   pids="$pids $!"

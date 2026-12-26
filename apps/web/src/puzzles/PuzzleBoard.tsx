@@ -2,7 +2,7 @@
 // the judge's verdict handed up once a Submit, and a known solution played move by move (R8360003). The worker holds
 // the game and judges it (rule 7); the screen around it says what a try is worth. Between two puzzles the last board
 // drawn stays up, taking no move (§17.12). A puzzle newer than the page is never started: the page loads the newer
-// build, or says it needs one (R9308000).
+// build, or says it needs one (R9308000). A chunk of its own, drawn through `LazyPuzzleBoard` (R9337000).
 
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactElement, type ReactNode } from "react";
 
@@ -28,6 +28,7 @@ import { PageTitle } from "../routes/PageTitle.tsx";
 import type { Puzzle } from "../wire/generated/Puzzle.ts";
 import { PUZZLE_EXECUTION_MS, PUZZLE_RESULT_DELAY_MS, PUZZLE_SUBMIT_BEAT_MS } from "./config.ts";
 import { bodyOf, carriesPuzzle, puzzleConfig, type PuzzlePlayed } from "./game.ts";
+import { PuzzleSetup, SettingUpPuzzle } from "./PuzzleSetup.tsx";
 import { puzzlesTestid } from "./testids.ts";
 import { goalLine } from "./words.ts";
 import "./puzzles.css";
@@ -284,15 +285,9 @@ export function PuzzleBoard({
   }
   if (frame === null) {
     return (
-      <div className="app-shell tavern one-screen practice practice--lobby">
-        <div className="practice-stage">
-          <p className="practice-stage__status" role="status" data-testid={puzzlesTestid.loading}>
-            {t("Setting up the puzzle…")}
-          </p>
-          {matchStatus}
-          {turnClock}
-        </div>
-      </div>
+      <PuzzleSetup matchStatus={matchStatus} turnClock={turnClock}>
+        <SettingUpPuzzle />
+      </PuzzleSetup>
     );
   }
 
@@ -374,3 +369,6 @@ export function PuzzleBoard({
     </div>
   );
 }
+
+/** The chunk `boardChunk.ts` asks for. */
+export default PuzzleBoard;

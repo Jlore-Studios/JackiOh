@@ -536,6 +536,27 @@ pub(crate) fn summon_fresh(
     summon_fresh_into(ctx, def_id, player, &slot, at, stands, false)
 }
 
+/// R9304000: whether `summon_fresh` would land `def_id` at the named lane `at.lane` now, a GIGA (R3546000)
+/// and a wide Unit (R5865215) only whole, as `zones::place_with` takes them.
+pub(crate) fn fresh_fits_at(
+    ctx: &EffectContext<'_>,
+    def_id: &str,
+    player: PlayerId,
+    at: &SummonPlacement,
+) -> bool {
+    let mut probe = face_probe(def_id, player, at.radiant == Some(true));
+    grant_before_landing(&mut probe, at);
+    let Some(row) = row_of(card_type_of(ctx.state, &probe)) else {
+        return false;
+    };
+    let flies = summon_flies(ctx.state, &probe);
+    let giga = at.giga == Some(true) || crate::giga::enters_giga(ctx.state, &probe);
+    zone_and_stance_for(ctx, player, row, at, flies, giga).is_some_and(|(slot, _)| {
+        !crate::giga::enters_wide(ctx.state, &probe)
+            || crate::giga::wide_fits(slot, |s| takes_move(ctx.state, s))
+    })
+}
+
 /// R1879001: a fresh Unit standing in backrow zone `at.lane` (R1081000), open and unreserved, else nothing;
 /// the caller vets it. R5700058: with `stack`, an occupied zone too, topping its card (R447).
 pub(crate) fn summon_fresh_standing(

@@ -285,6 +285,16 @@ describe("R4605000 a reloaded entry is remembered for the tab", () => {
   });
 });
 
+describe("R4605000 the reload after a chunk failed to load", () => {
+  it("R4605000 the shared reload runs once for a new build and not for the same one", async () => {
+    deployed({ entry: RUNNING });
+    expect(await claimUpdateReload()).toBe(false);
+    deployed({ entry: NEWER });
+    expect(await claimUpdateReload()).toBe(true);
+    expect(await claimUpdateReload()).toBe(false);
+  });
+});
+
 describe("R9308000 a reload into a newer build is claimed", () => {
   it("R9308000 a reload is claimed once per newer entry, and never for the same build or an unreadable one", async () => {
     deployed({ entry: RUNNING });
