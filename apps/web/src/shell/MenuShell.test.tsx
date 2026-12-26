@@ -71,6 +71,7 @@ const OUTSIDE_SHELL: Readonly<Record<string, string>> = {
   duosDev: "a dev screen, the four-seat co-op board",
   fxGallery: "a dev screen, the motif gallery's fixture board",
   puzzleDev: "a dev screen, a puzzle's board (R8355000)",
+  battlegroundsDev: "a dev screen, a Battlegrounds game against bots (#9260)",
   match: "a match's board",
   series: "a Conquest series between its games, part of a game's flow",
   watch: "a friend's game, watched on a board",

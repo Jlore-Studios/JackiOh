@@ -1,0 +1,434 @@
+// Battlegrounds' screens on a store a test holds: every action by a drag and by a tap, what a refusal says, and the
+// picks. The rules are the crate's, tested there; here an action asked for is the whole answer.
+
+import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+import type { BgCardView, BgView } from "@jackioh/run";
+
+import { DRAG_THRESHOLD_PX } from "../game/drag/model.ts";
+import { resetLocaleForTests } from "../i18n/i18n.ts";
+import BattlegroundsScreen from "./BattlegroundsScreen.tsx";
+import { FUSED_SHOWN_MS } from "./config.ts";
+import { bgContent } from "./content.ts";
+import { BattlegroundsContext } from "./store.ts";
+import { card, shopView, testStore, type TestStore } from "./test/fixtures.ts";
+import { bgTestid } from "./testids.ts";
+
+const STEVEN = "bg-spikey-steven";
+const TRAINER = "bg-personal-trainer";
+const COIN = "bg-the-coin";
+const FORTIFY = "bg-fortify";
+const WELL = "bg-mana-well";
+
+type Row = (BgCardView | null)[];
+const lanes = (...cards: Row): Row => [...cards, ...Array.from<null>({ length: 5 - cards.length }).fill(null)];
+
+function show(view: BgView, onAgain?: () => void): TestStore {
+  const store = testStore(view);
+  render(
+    <BattlegroundsContext.Provider value={store}>
+      <BattlegroundsScreen onAgain={onAgain} />
+    </BattlegroundsContext.Provider>,
+  );
+  return store;
+}
+
+const at = (testId: string): HTMLElement => screen.getByTestId(testId);
+/** The button over a card's face. */
+const pressOf = (uid: number): HTMLElement => within(at(bgTestid.card(uid))).getByRole("button");
+const tap = (testId: string): void => {
+  fireEvent.pointerDown(at(testId), { pointerType: "mouse", pointerId: 1, button: 0 });
+  fireEvent.pointerUp(at(testId), { pointerType: "mouse", pointerId: 1, button: 0 });
+  fireEvent.click(at(testId));
+};
+
+/** Every drop place gets a box of its own, since jsdom lays nothing out; the drag goes to the middle of one. */
+function drag(from: string, where: string, kind: "mouse" | "touch" = "mouse"): void {
+  const drops = [...document.querySelectorAll<HTMLElement>("[data-bg-drop]")];
+  drops.forEach((drop, index) => {
+    const top = 100 + index * 100;
+    drop.getBoundingClientRect = () => ({ left: 0, right: 90, top, bottom: top + 90, width: 90, height: 90, x: 0, y: top, toJSON: () => ({}) });
+  });
+  const index = drops.findIndex((drop) => drop.dataset["bgDrop"] === where);
+  if (index < 0) throw new Error(`no drop ${where}`);
+  const end = { clientX: 45, clientY: 100 + index * 100 + 45 };
+  const shared = { pointerType: kind, pointerId: 1, isPrimary: true, button: 0 };
+  const source = at(from);
+  fireEvent.pointerDown(source, { ...shared, clientX: 45, clientY: 10 });
+  fireEvent.pointerMove(source, { ...shared, clientX: 45, clientY: 10 + DRAG_THRESHOLD_PX + 1 });
+  fireEvent.pointerMove(source, { ...shared, ...end });
+  fireEvent.pointerUp(source, { ...shared, ...end });
+}
+
+afterEach(() => {
+  cleanup();
+  vi.useRealTimers();
+  resetLocaleForTests();
+});
+
+describe("the hero pick", () => {
+  it("offers each hero with its power, its price and its Armor, and picks one", () => {
+    const heroOffer = ["bg-hero-gary", "bg-hero-ky"];
+    const store = show({ ...shopView({ heroOffer }), phase: "hero", round: 0, seats: shopView().seats.map(({ hero: _hero, ...seat }) => seat) });
+    const hero = bgContent().heroes["bg-hero-gary"];
+    const pick = at(bgTestid.heroPick);
+    expect(within(pick).getByText(hero?.power.name ?? "?")).toBeTruthy();
+    expect(within(pick).getByText(hero?.power.text ?? "?")).toBeTruthy();
+    expect(within(pick).getByText(`${String(hero?.armor)} Armor`)).toBeTruthy();
+    expect(within(pick).getByText("1 gold")).toBeTruthy();
+    expect(within(pick).getByText("Passive")).toBeTruthy();
+    tap(bgTestid.hero("bg-hero-gary"));
+    expect(store.acted).toEqual([{ type: "pickHero", id: "bg-hero-gary" }]);
+  });
+});
+
+describe("the shop, by drag and by tap", () => {
+  const paths = ["tap", "drag"] as const;
+
+  it.each(paths)("buys a card: %s", (path) => {
+    const wanted = card(STEVEN, { gold: 3 });
+    const store = show(shopView({ shop: { ...shopView().own.shop, units: [wanted] } }));
+    if (path === "tap") {
+      tap(bgTestid.card(wanted.uid));
+      tap(bgTestid.buy);
+    } else drag(bgTestid.card(wanted.uid), "side");
+    expect(store.acted).toEqual([{ type: "buy", uid: wanted.uid }]);
+  });
+
+  it.each(paths)("plays a Unit to a lane: %s", (path) => {
+    const held = card(STEVEN);
+    const store = show(shopView({ hand: [held], board: lanes() }));
+    if (path === "tap") {
+      tap(bgTestid.card(held.uid));
+      expect(at(bgTestid.zone("units", 2)).dataset["legal"]).toBe("true");
+      expect(at(bgTestid.zone("backrow", 1)).dataset["legal"]).toBe("false");
+      tap(bgTestid.zone("units", 2));
+    } else drag(bgTestid.card(held.uid), "units-2");
+    expect(store.acted).toEqual([{ type: "play", uid: held.uid, lane: 2 }]);
+  });
+
+  it.each(paths)("sets a backrow card: %s", (path) => {
+    const held = card(WELL);
+    const store = show(shopView({ hand: [held], backrow: lanes(), slots: 2 }));
+    if (path === "tap") {
+      tap(bgTestid.card(held.uid));
+      tap(bgTestid.zone("backrow", 1));
+    } else drag(bgTestid.card(held.uid), "backrow-1");
+    expect(store.acted).toEqual([{ type: "play", uid: held.uid, lane: 1 }]);
+  });
+
+  it.each(paths)("moves a Unit, onto another's lane too: %s", (path) => {
+    const [first, second] = [card(STEVEN), card(TRAINER)];
+    const store = show(shopView({ board: lanes(first, second) }));
+    if (path === "tap") {
+      tap(bgTestid.card(first.uid));
+      tap(bgTestid.zone("units", 4));
+      tap(bgTestid.card(second.uid));
+    } else {
+      drag(bgTestid.card(first.uid), "units-4");
+      drag(bgTestid.card(first.uid), "units-2");
+    }
+    expect(store.acted).toEqual([
+      { type: "move", uid: first.uid, lane: 4 },
+      { type: "move", uid: first.uid, lane: 2 },
+    ]);
+  });
+
+  it.each(paths)("sells a Unit: %s", (path) => {
+    const own = card(STEVEN);
+    const store = show(shopView({ board: lanes(own) }));
+    if (path === "tap") {
+      tap(bgTestid.card(own.uid));
+      tap(bgTestid.sell);
+    } else drag(bgTestid.card(own.uid), "tavern");
+    expect(store.acted).toEqual([{ type: "sell", uid: own.uid }]);
+  });
+
+  it.each(paths)("plays a Cry and then chooses its Unit: %s", (path) => {
+    const own = card(STEVEN);
+    const held = card(TRAINER, { targets: [own.uid] });
+    const store = show(shopView({ hand: [held], board: lanes(own) }));
+    if (path === "tap") {
+      tap(bgTestid.card(held.uid));
+      tap(bgTestid.zone("units", 3));
+    } else drag(bgTestid.card(held.uid), "units-3");
+    expect(store.acted).toEqual([]);
+    expect(at(bgTestid.hint).textContent).toBe("Choose a Unit.");
+    expect(at(bgTestid.card(own.uid)).dataset["legal"]).toBe("true");
+    tap(bgTestid.card(own.uid));
+    expect(store.acted).toEqual([{ type: "play", uid: held.uid, lane: 3, target: own.uid }]);
+  });
+
+  it("plays a Cry that has no Unit to choose at once, and an aim can be called off", () => {
+    const own = card(STEVEN);
+    const [none, some] = [card(TRAINER, { targets: [] }), card(TRAINER, { targets: [own.uid] })];
+    const store = show(shopView({ hand: [none, some], board: lanes(own) }));
+    tap(bgTestid.card(none.uid));
+    tap(bgTestid.zone("units", 2));
+    expect(store.acted).toEqual([{ type: "play", uid: none.uid, lane: 2 }]);
+    tap(bgTestid.card(some.uid));
+    tap(bgTestid.zone("units", 2));
+    tap(bgTestid.cancel);
+    expect(screen.queryByTestId(bgTestid.cancel)).toBeNull();
+    expect(store.acted).toHaveLength(1);
+  });
+
+  it.each(paths)("casts a spell, aimed at a Unit or not: %s", (path) => {
+    const own = card(STEVEN);
+    const [coin, fortify] = [card(COIN), card(FORTIFY, { targets: [own.uid] })];
+    const store = show(shopView({ hand: [coin, fortify], board: lanes(own) }));
+    if (path === "tap") {
+      tap(bgTestid.card(coin.uid));
+      tap(bgTestid.cast);
+      tap(bgTestid.card(fortify.uid));
+      tap(bgTestid.cast);
+      tap(bgTestid.card(own.uid));
+    } else {
+      drag(bgTestid.card(coin.uid), "side");
+      drag(bgTestid.card(fortify.uid), "units-1");
+    }
+    expect(store.acted).toEqual([
+      { type: "play", uid: coin.uid },
+      { type: "play", uid: fortify.uid, target: own.uid },
+    ]);
+  });
+
+  it.each(paths)("aims the hero power: %s", (path) => {
+    const own = card(STEVEN);
+    const base = shopView({ board: lanes(own), powerTargets: [own.uid], powerRefusal: undefined });
+    const store = show({ ...base, seats: base.seats.map((seat) => (seat.seat === 0 ? { ...seat, hero: "bg-hero-gary" } : seat)) });
+    if (path === "tap") {
+      tap(bgTestid.power);
+      expect(store.acted).toEqual([]);
+      tap(bgTestid.card(own.uid));
+    } else drag(bgTestid.power, "units-1");
+    expect(store.acted).toEqual([{ type: "heroPower", round: base.round, target: own.uid }]);
+  });
+
+  it("asks for a power that cannot be used, so the answer says why", () => {
+    const own = card(STEVEN);
+    const base = shopView({ board: lanes(own), powerTargets: [own.uid], powerRefusal: "Copy Cats is spent for this game." });
+    const store = show({ ...base, seats: base.seats.map((seat) => (seat.seat === 0 ? { ...seat, hero: "bg-hero-the-felinors" } : seat)) });
+    tap(bgTestid.power);
+    expect(store.acted).toEqual([{ type: "heroPower", round: base.round }]);
+  });
+
+  it("a finger scrolls the hand across, and lifts a card up out of it", () => {
+    const held = card(STEVEN);
+    const store = show(shopView({ hand: [held] }));
+    const source = at(bgTestid.card(held.uid));
+    const touch = { pointerType: "touch", pointerId: 1, isPrimary: true, button: 0 };
+    fireEvent.pointerDown(source, { ...touch, clientX: 45, clientY: 10 });
+    fireEvent.pointerMove(source, { ...touch, clientX: 45 + DRAG_THRESHOLD_PX * 2, clientY: 12 });
+    expect(screen.queryByTestId(bgTestid.ghost)).toBeNull();
+    fireEvent.pointerUp(source, { ...touch, clientX: 45 + DRAG_THRESHOLD_PX * 2, clientY: 12 });
+    drag(bgTestid.card(held.uid), "units-1", "touch");
+    expect(store.acted).toEqual([{ type: "play", uid: held.uid, lane: 1 }]);
+  });
+
+  it("a keyboard selects and places a card", () => {
+    const held = card(STEVEN);
+    const store = show(shopView({ hand: [held] }));
+    fireEvent.keyDown(pressOf(held.uid), { key: "Enter" });
+    fireEvent.keyDown(at(bgTestid.zone("units", 1)), { key: " " });
+    expect(store.acted).toEqual([{ type: "play", uid: held.uid, lane: 1 }]);
+  });
+
+  it("refreshes, freezes, raises the tier and says it is ready", () => {
+    const view = shopView();
+    const store = show(view);
+    tap(bgTestid.refresh);
+    tap(bgTestid.freeze);
+    tap(bgTestid.tierUp);
+    tap(bgTestid.ready);
+    expect(store.acted).toEqual([
+      { type: "refresh", round: view.round },
+      { type: "freeze", on: true },
+      { type: "tierUp", tier: 2 },
+      { type: "ready", round: view.round, phase: "shop" },
+    ]);
+    act(() => {
+      store.set({ view: shopView({ shop: { ...view.own.shop, frozen: true } }) });
+    });
+    expect(at(bgTestid.shop).dataset["frozen"]).toBe("true");
+    expect(at(bgTestid.freeze).getAttribute("aria-pressed")).toBe("true");
+    tap(bgTestid.freeze);
+    expect(store.acted.at(-1)).toEqual({ type: "freeze", on: false });
+  });
+});
+
+describe("what the shop says", () => {
+  it("a refusal is read out, and again when it comes twice", () => {
+    const wanted = card(STEVEN, { gold: 3 });
+    const store = show(shopView({ shop: { ...shopView().own.shop, units: [wanted] } }));
+    tap(bgTestid.card(wanted.uid));
+    act(() => {
+      store.set({ refusal: { text: "Your hand is full.", count: 1 } });
+    });
+    const line = at(bgTestid.refusal);
+    expect(line.getAttribute("role")).toBe("status");
+    expect(line.textContent).toBe("Your hand is full.");
+    const words = line.firstChild;
+    act(() => {
+      store.set({ refusal: { text: "Your hand is full.", count: 2 } });
+    });
+    expect(line.firstChild).not.toBe(words);
+    // The card is still chosen, and choosing another puts the refusal away.
+    expect(pressOf(wanted.uid).getAttribute("aria-pressed")).toBe("true");
+    tap(bgTestid.card(wanted.uid));
+    expect(screen.queryByTestId(bgTestid.refusal)).toBeNull();
+  });
+
+  it("a locked backrow slot is drawn locked with the tier that opens it, and still answers a press", () => {
+    const held = card(WELL);
+    const store = show(shopView({ hand: [held], slots: 1 }));
+    const locked = at(bgTestid.zone("backrow", 4));
+    expect(locked.dataset["locked"]).toBe("true");
+    expect(locked.getAttribute("aria-label")).toBe("Your backrow, lane 4, opens at Tier 5");
+    tap(bgTestid.card(held.uid));
+    expect(locked.dataset["legal"]).toBe("false");
+    tap(bgTestid.zone("backrow", 4));
+    expect(store.acted).toEqual([{ type: "play", uid: held.uid, lane: 4 }]);
+  });
+
+  it("a Trap hidden from its own player is a card back", () => {
+    const { id: _id, ...hidden } = card("bg-pocket-peptides");
+    show(shopView({ backrow: lanes(hidden), slots: 1 }));
+    expect(pressOf(hidden.uid).getAttribute("aria-label")).toBe("A Trap hidden from you");
+  });
+
+  it("the selected card can be read whole", () => {
+    const wanted = card(TRAINER, { gold: 3 });
+    show(shopView({ shop: { ...shopView().own.shop, units: [wanted] } }));
+    tap(bgTestid.card(wanted.uid));
+    tap(bgTestid.inspect);
+    const sheet = screen.getByRole("dialog");
+    expect(sheet.textContent).toContain("another friendly Human");
+    expect(sheet.querySelector(".cost-gem")?.getAttribute("data-tier")).toBe("1");
+  });
+
+  it("R9260000 the copy that would make a Radiant one glows", () => {
+    const [third, other] = [card(STEVEN, { completes: true }), card(TRAINER, { completes: false })];
+    show(shopView({ shop: { ...shopView().own.shop, units: [third, other] } }));
+    expect(at(bgTestid.card(third.uid)).dataset["completes"]).toBe("true");
+    expect(pressOf(third.uid).getAttribute("aria-label")).toContain("Makes a Radiant copy");
+    expect(at(bgTestid.card(other.uid)).dataset["completes"]).toBeUndefined();
+  });
+
+  it("copies becoming a Radiant one is shown, and a Radiant card from elsewhere is not", () => {
+    vi.useFakeTimers();
+    const copies = [card(STEVEN), card(STEVEN)];
+    const store = show(shopView({ hand: copies }));
+    const [made, given] = [card(STEVEN, { radiant: true }), card(TRAINER, { radiant: true })];
+    act(() => {
+      store.set({ view: shopView({ hand: [made, given] }) });
+    });
+    expect(at(bgTestid.card(made.uid)).dataset["fused"]).toBe("true");
+    expect(at(bgTestid.card(given.uid)).dataset["fused"]).toBeUndefined();
+    expect(at(bgTestid.hint).textContent).toBe("Your copies became a Radiant Spikey Steven.");
+    act(() => {
+      vi.advanceTimersByTime(FUSED_SHOWN_MS);
+    });
+    expect(at(bgTestid.card(made.uid)).dataset["fused"]).toBeUndefined();
+  });
+
+  it("the standings say each hero, Health, Armor, tier and streak, and who is next", () => {
+    const base = shopView();
+    show({
+      ...base,
+      next: { seat: 2, ghost: false },
+      seats: base.seats.map((seat) => (seat.seat === 2 ? { ...seat, hero: "bg-hero-gary", health: 21, armor: 4, tier: 3, streak: -2 } : seat)),
+    });
+    const foe = at(bgTestid.standing(2));
+    expect(foe.dataset["next"]).toBe("true");
+    expect(foe.querySelector(".bg-heard")?.textContent).toBe(
+      "Player 3. Gary the Gambler. 21 Health, 4 Armor. Tier 3. Losses in a row: 2. You fight them next",
+    );
+  });
+
+  it("the clock shows what is left, urgent at the end", () => {
+    vi.useFakeTimers();
+    const store = show(shopView());
+    act(() => {
+      store.set({ deadline: Date.now() + 5000 });
+    });
+    expect(at(bgTestid.clock).dataset["urgent"]).toBe("true");
+  });
+
+  it("your hero's window holds its power and the augments picked", () => {
+    const base = shopView({ augments: ["stimmycheck"].filter((id) => id in bgContent().augments) });
+    show({ ...base, seats: base.seats.map((seat) => (seat.seat === 0 ? { ...seat, hero: "bg-hero-gary" } : seat)) });
+    tap(bgTestid.heroInfo);
+    expect(at(bgTestid.heroDialog).textContent).toContain("Flip a coin 4 times.");
+  });
+});
+
+describe("the picks over the shop", () => {
+  const options = (): string[] => Object.keys(bgContent().augments).slice(0, 3);
+  let names: string[] = [];
+
+  beforeEach(() => {
+    names = options();
+  });
+
+  it("R9260001 an augment is picked or swapped before anything else, and nothing closes the pick", () => {
+    const found = card(STEVEN);
+    const store = show(shopView({ offer: { options: names, swapped: [false, true, false] }, finds: [{ options: [found] }] }));
+    const pick = at(bgTestid.augments);
+    expect(screen.queryByTestId(bgTestid.find)).toBeNull();
+    for (const id of names) {
+      const augment = bgContent().augments[id];
+      expect(pick.textContent).toContain(augment?.text);
+      expect(pick.textContent).toContain(augment?.name);
+    }
+    expect(pick.querySelector("[data-testid='dialog-close']")).toBeNull();
+    fireEvent.keyDown(document, { key: "Escape" });
+    expect(screen.queryByTestId(bgTestid.augments)).not.toBeNull();
+    expect((at(bgTestid.swap(names[1] ?? "")) as HTMLButtonElement).disabled).toBe(true);
+    tap(bgTestid.swap(names[0] ?? ""));
+    tap(bgTestid.augment(names[2] ?? ""));
+    expect(store.acted).toEqual([
+      { type: "swapAugment", id: names[0] },
+      { type: "pickAugment", id: names[2] },
+    ]);
+  });
+
+  it("R9260001 a find can wait while a card is played or sold, and comes back", () => {
+    const found = [card(STEVEN), card(TRAINER), card("bg-tubbs")];
+    const store = show(shopView({ finds: [{ options: found }, { options: [card(STEVEN)] }] }));
+    expect(at(bgTestid.find).textContent).toContain("Picks after this one: 1");
+    act(() => {
+      store.set({ refusal: { text: "Your hand is full: play or sell a card first.", count: 1 } });
+    });
+    expect(at(bgTestid.find).textContent).toContain("Your hand is full: play or sell a card first.");
+    tap(bgTestid.findClose);
+    expect(screen.queryByTestId(bgTestid.find)).toBeNull();
+    tap(bgTestid.findOpen);
+    tap(bgTestid.findCard(found[1]?.uid ?? 0));
+    expect(store.acted).toEqual([{ type: "pickFind", uid: found[1]?.uid }]);
+  });
+});
+
+describe("between shops", () => {
+  it("says who was fought and what it cost, and goes on", () => {
+    const base = shopView();
+    const results = [{ round: base.round, foe: { seat: 3, ghost: false }, outcome: "lost" as const, damage: 4 }];
+    const store = show({ ...base, phase: "combat", seats: base.seats.map((seat) => (seat.seat === 0 ? { ...seat, results } : seat)) });
+    const fight = at(bgTestid.fight);
+    expect(within(fight).getByRole("heading").textContent).toBe("You lost the fight");
+    expect(fight.textContent).toContain("Against Player 4");
+    expect(fight.textContent).toContain("You take 4 damage.");
+    tap(bgTestid.next);
+    expect(store.nexts()).toBe(1);
+  });
+
+  it("ends on the place taken, with a new game", () => {
+    const base = shopView();
+    const again = vi.fn();
+    show({ ...base, phase: "combat", seats: base.seats.map((seat) => (seat.seat === 0 ? { ...seat, health: 0, place: 6 } : seat)) }, again);
+    expect(within(at(bgTestid.place)).getByRole("heading").textContent).toBe("Place 6 of 8");
+    tap(bgTestid.again);
+    expect(again).toHaveBeenCalledOnce();
+  });
+});

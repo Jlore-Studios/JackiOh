@@ -394,6 +394,8 @@ function CardFace({
   ownHand = false, onBoard = false, defaultLooks = false, marksOffFace = false, gemDrain = null,
   tilt = "off", tiltAnchor, turn = false }: CardFaceProps): ReactElement {
   useLocale();
+  // R9260002: a Battlegrounds card prints its tier in the cost gem's place.
+  const { tier: shopTier } = face;
   const settings = useCardSettings();
   const panelHover = usePanelSetting("hoverPreviews");
   // R1313000: a full art prints on the viewer's own copy (`worn`) once they own it, where ownership decides;
@@ -574,16 +576,23 @@ function CardFace({
         {depth && <span className="cf-glare cf-glare--frame" aria-hidden="true" />}
         <span
           className="cost-gem"
-          data-cost={face.cost.value}
-          data-tone={face.cost.tone}
-          data-digits={costDigits(face.cost.text)}
+          data-cost={shopTier === undefined ? face.cost.value : undefined}
+          data-tier={shopTier}
+          data-tone={shopTier === undefined ? face.cost.tone : undefined}
+          data-digits={shopTier === undefined ? costDigits(face.cost.text) : undefined}
           data-gem-drain={gemDrain === null ? undefined : "true"}
           style={gemDrain === null ? undefined : ({ "--cost-drain": String(gemDrain) } as CSSProperties)}
         >
           {/* R3338002: the gem's level, falling as the Void's cost does (cards.css). */}
           {gemDrain !== null && <span className="cf-cost-drain" aria-hidden="true" />}
-          {face.cost.text}
-          {face.cost.alt !== null && <EmbiggenedCost cost={face.cost.alt} />}
+          {shopTier === undefined ? (
+            face.cost.text
+          ) : (
+            <span role="img" aria-label={t("Tier {tier}", { tier: formatNumber(shopTier) })}>
+              {formatNumber(shopTier)}
+            </span>
+          )}
+          {shopTier === undefined && face.cost.alt !== null && <EmbiggenedCost cost={face.cost.alt} />}
         </span>
 
         {face.element != null && (

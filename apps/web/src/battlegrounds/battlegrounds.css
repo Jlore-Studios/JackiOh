@@ -1,0 +1,753 @@
+/* Battlegrounds' screens (#9260). The shop is one grid that always fits its window: the rows share what height there is
+   and a card is as large as its cell allows. Structure only: colors, radii, sizes and motions are the tokens'. */
+
+.bg-screen {
+  height: 100dvh;
+  overflow: hidden;
+  background: var(--bg);
+  color: var(--text);
+  font-size: var(--type-md);
+}
+
+.bg-screen :is(h1, h2, h3, p, ul, ol) {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.bg-screen .page-title {
+  font-size: var(--type-xl);
+}
+
+.bg-screen button {
+  min-width: var(--hit-min);
+  min-height: var(--hit-min);
+}
+
+/* Said, never drawn. */
+.bg-heard {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* ---- the shop --------------------------------------------------------------------------------- */
+
+.bg-shop {
+  display: grid;
+  box-sizing: border-box;
+  height: 100%;
+  padding: var(--space-3);
+  gap: var(--space-3);
+  grid-template-areas:
+    "stand"
+    "head"
+    "tavern"
+    "acts"
+    "units"
+    "backrow"
+    "hand"
+    "bar";
+  grid-template-rows: auto auto minmax(0, 1fr) auto minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr) auto;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.bg-head {
+  display: flex;
+  grid-area: head;
+  align-items: center;
+  gap: var(--space-4);
+}
+
+.bg-head .page-title {
+  margin-inline-end: auto;
+}
+
+.bg-clock,
+.bg-gold,
+.bg-tier {
+  font-variant-numeric: tabular-nums;
+  font-weight: var(--weight-bold);
+  white-space: nowrap;
+}
+
+.bg-gold {
+  color: var(--pal-gold-300);
+}
+
+.bg-clock[data-urgent="true"] {
+  color: var(--pal-lacquer-300);
+}
+
+.bg-tavern {
+  display: grid;
+  grid-area: tavern;
+  min-height: 0;
+  gap: var(--space-2);
+  padding: var(--space-2);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--bg-sunken);
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+  grid-auto-rows: minmax(0, 1fr);
+}
+
+.bg-shop[data-frozen="true"] .bg-tavern {
+  border-color: var(--pal-ink-300);
+  background: color-mix(in srgb, var(--pal-ink-400) 26%, var(--bg-sunken));
+}
+
+.bg-actions {
+  display: grid;
+  grid-area: acts;
+  gap: var(--space-2);
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+}
+
+.bg-actions button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  padding: var(--space-2);
+  border-radius: var(--radius-md);
+  font-size: var(--type-sm);
+  line-height: 1.1;
+  overflow-wrap: anywhere;
+}
+
+.bg-actions small {
+  font-size: var(--type-sm);
+  font-variant-numeric: tabular-nums;
+}
+
+.bg-actions .bg-portrait {
+  display: none;
+}
+
+.bg-actions [data-spent="true"] > span {
+  color: var(--text-dim);
+}
+
+.bg-row {
+  display: grid;
+  min-height: 0;
+  gap: var(--space-2);
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  grid-template-rows: minmax(0, 1fr);
+}
+
+.bg-row[data-area="units"] {
+  grid-area: units;
+}
+
+.bg-row[data-area="backrow"] {
+  grid-area: backrow;
+}
+
+.bg-place {
+  display: grid;
+  min-width: 0;
+  min-height: 0;
+  border-radius: var(--radius-md);
+}
+
+.bg-place > .zone {
+  min-height: 0;
+  container-type: size;
+}
+
+.bg-place > .zone:has(> .bg-card)::before {
+  display: none;
+}
+
+.bg-place > .zone[data-legal="true"] {
+  box-shadow: inset 0 0 0 2px var(--legal);
+}
+
+.bg-place > .zone[role="button"] {
+  cursor: var(--cursor-glove-point, pointer);
+}
+
+.bg-lock-note {
+  position: absolute;
+  inset-block-end: var(--space-2);
+  color: var(--text-dim);
+  font-size: var(--type-sm);
+}
+
+.bg-screen [data-drop="over"] {
+  outline: 2px dashed var(--selected);
+  outline-offset: calc(-1 * var(--space-1));
+}
+
+/* ---- a card ----------------------------------------------------------------------------------- */
+
+.bg-cell {
+  display: grid;
+  min-width: 0;
+  min-height: 0;
+  place-items: center;
+  container-type: size;
+}
+
+.bg-card {
+  position: relative;
+  width: min(100cqw, calc(100cqh * 5 / 7));
+  aspect-ratio: 5 / 7;
+  border-radius: var(--radius-card);
+  cursor: var(--cursor-glove-point, pointer);
+  touch-action: none;
+}
+
+.bg-card__face {
+  display: contents;
+}
+
+.bg-card__press {
+  position: absolute;
+  z-index: var(--z-raised);
+  inset: 0;
+  border-radius: inherit;
+}
+
+.bg-card[data-selected="true"] {
+  box-shadow: 0 0 0 3px var(--selected);
+}
+
+.bg-card[data-legal="true"] {
+  box-shadow: 0 0 0 3px var(--legal);
+}
+
+/* The copy that makes a Radiant one, and the one just made. */
+.bg-card[data-completes="true"]::after,
+.bg-card[data-fused="true"]::after {
+  position: absolute;
+  inset: 0;
+  border: 3px solid var(--radiant);
+  border-radius: inherit;
+  content: "";
+  pointer-events: none;
+}
+
+.bg-card[data-completes="true"]::after {
+  animation: bg-completes calc(var(--motion-slow) * 4 * var(--anim-scale)) var(--ease-in-out) infinite alternate;
+  animation-play-state: var(--loop-play);
+}
+
+.bg-card[data-fused="true"] {
+  animation: bg-fused calc(var(--motion-slow) * var(--anim-scale)) var(--ease-overshoot);
+}
+
+@keyframes bg-completes {
+  from {
+    opacity: 1;
+  }
+
+  to {
+    opacity: 0.35;
+  }
+}
+
+@keyframes bg-fused {
+  from {
+    opacity: 0;
+    scale: 1.5;
+  }
+
+  to {
+    opacity: 1;
+    scale: 1;
+  }
+}
+
+.bg-price {
+  position: absolute;
+  z-index: var(--z-content);
+  inset-block-start: calc(-1 * var(--space-1));
+  inset-inline-end: calc(-1 * var(--space-1));
+  display: grid;
+  min-width: var(--space-8);
+  height: var(--space-8);
+  place-items: center;
+  border: 1px solid var(--pal-brass-950);
+  border-radius: var(--radius-round);
+  background: var(--pal-gold-300);
+  color: var(--pal-brass-950);
+  font-size: var(--type-sm);
+  font-variant-numeric: tabular-nums;
+  font-weight: var(--weight-bold);
+}
+
+.bg-hand {
+  display: flex;
+  grid-area: hand;
+  min-height: 0;
+  gap: var(--space-2);
+  overflow: auto hidden;
+  overscroll-behavior-x: contain;
+}
+
+.bg-screen .bg-hand > li {
+  flex: none;
+  height: 100%;
+}
+
+.bg-hand > li:first-child {
+  margin-inline-start: auto;
+}
+
+.bg-hand > li:last-child {
+  margin-inline-end: auto;
+}
+
+.bg-hand .bg-card {
+  box-sizing: border-box;
+  width: auto;
+  height: 100%;
+  touch-action: pan-x;
+}
+
+.bg-empty {
+  align-self: center;
+  color: var(--text-dim);
+  text-align: center;
+}
+
+.bg-bar {
+  display: flex;
+  grid-area: bar;
+  align-items: center;
+  min-height: var(--hit-min);
+  gap: var(--space-3);
+}
+
+.bg-hint {
+  display: -webkit-box;
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  line-height: 1.15;
+}
+
+.bg-hint[data-refused="true"] {
+  color: var(--pal-lacquer-300);
+  font-weight: var(--weight-bold);
+}
+
+.bg-ghost {
+  position: fixed;
+  z-index: var(--z-drag);
+  top: 0;
+  left: 0;
+  max-width: 60vw;
+  padding: var(--space-2) var(--space-4);
+  overflow: hidden;
+  border: 1px solid var(--line-bright);
+  border-radius: var(--radius-md);
+  background: var(--bg-raised);
+  box-shadow: var(--shadow-2);
+  color: var(--text);
+  pointer-events: none;
+  text-overflow: ellipsis;
+  transform: translate(-50%, calc(-100% - var(--space-4)));
+  white-space: nowrap;
+}
+
+/* ---- the standings ----------------------------------------------------------------------------- */
+
+.bg-standings {
+  display: grid;
+  grid-area: stand;
+  gap: var(--space-1);
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+}
+
+.bg-standing {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  min-width: 0;
+  padding: var(--space-1);
+  border: 1px solid transparent;
+  border-radius: var(--radius-md);
+  background: var(--bg-raised);
+  font-size: var(--type-sm);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.15;
+}
+
+.bg-standing[data-self="true"] {
+  border-color: var(--you);
+}
+
+.bg-standing[data-next="true"] {
+  border-color: var(--pal-lacquer-400);
+}
+
+.bg-standing[data-out="true"] .bg-portrait {
+  opacity: 0.4;
+}
+
+.bg-standing__name {
+  display: none;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.bg-standing__health {
+  font-weight: var(--weight-bold);
+}
+
+.bg-standing__armor {
+  color: var(--pal-ink-200);
+}
+
+.bg-standing__place {
+  text-align: center;
+}
+
+.bg-standing__more,
+.bg-standing__tier {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.bg-standing__streak {
+  color: var(--pal-jade-200);
+}
+
+.bg-standing__streak[data-losing="true"] {
+  color: var(--pal-lacquer-300);
+}
+
+.bg-standing__next {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-end: 0;
+  color: var(--pal-lacquer-300);
+}
+
+.bg-portrait {
+  display: block;
+  width: 32px;
+  height: 32px;
+  overflow: hidden;
+  border-radius: var(--radius-round);
+  background: var(--bg-sunken);
+}
+
+.bg-portrait > .cf-art {
+  width: 100%;
+  height: 100%;
+}
+
+/* ---- the picks --------------------------------------------------------------------------------- */
+
+.bg-pick {
+  display: flex;
+  box-sizing: border-box;
+  flex-direction: column;
+  height: 100%;
+  padding: var(--space-4);
+  gap: var(--space-3);
+}
+
+.bg-pick__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.bg-pick__note,
+.bg-dialog__note {
+  color: var(--pal-lacquer-300);
+}
+
+.bg-pick__note:empty,
+.bg-dialog__note:empty {
+  display: none;
+}
+
+.bg-heroes {
+  display: grid;
+  flex: 1;
+  min-height: 0;
+  gap: var(--space-3);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-rows: repeat(2, minmax(0, 1fr));
+}
+
+.bg-hero {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-height: 0;
+  padding: var(--space-4);
+  gap: var(--space-2);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: var(--bg-raised);
+  text-align: center;
+}
+
+.bg-hero[data-picked="true"] {
+  border-color: var(--selected);
+}
+
+.bg-hero .bg-portrait {
+  flex: 0 1 auto;
+  width: auto;
+  height: 160px;
+  min-height: 0;
+  aspect-ratio: 1;
+}
+
+.bg-hero h2 {
+  font-size: var(--type-lg);
+}
+
+.bg-hero h3 {
+  font-size: var(--type-md);
+}
+
+.bg-hero__armor,
+.bg-hero__price {
+  color: var(--pal-ink-200);
+  font-variant-numeric: tabular-nums;
+}
+
+.bg-hero__price {
+  color: var(--pal-gold-300);
+}
+
+.bg-hero button {
+  flex: none;
+  width: 100%;
+  margin-block-start: auto;
+  border-radius: var(--radius-md);
+}
+
+.bg-dialog {
+  width: min(60rem, 100%);
+}
+
+.bg-dialog :is(ul, p, h3) {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.bg-augments,
+.bg-finds {
+  display: grid;
+  width: 100%;
+  gap: var(--space-4);
+  grid-template-columns: repeat(auto-fit, minmax(min(14rem, 100%), 1fr));
+}
+
+.bg-augment {
+  display: flex;
+  flex-direction: column;
+  padding: var(--space-4);
+  gap: var(--space-2);
+  border: 1px solid var(--pal-ink-200);
+  border-radius: var(--radius-lg);
+  background: var(--bg-sunken);
+}
+
+.bg-augment[data-tier="gold"] {
+  border-color: var(--pal-gold-300);
+}
+
+.bg-augment[data-tier="prismatic"] {
+  border-color: var(--pal-amethyst-300);
+}
+
+.bg-augment__tier {
+  color: var(--text-dim);
+}
+
+.bg-augment__buttons {
+  display: grid;
+  margin-block-start: auto;
+  gap: var(--space-3);
+  grid-template-columns: 1fr 1fr;
+}
+
+.bg-augment__buttons button {
+  min-height: var(--hit-min);
+  border-radius: var(--radius-md);
+}
+
+.bg-finds {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.bg-find {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.bg-find .bg-cell {
+  aspect-ratio: 5 / 7;
+}
+
+.bg-find button {
+  min-height: var(--hit-min);
+  border-radius: var(--radius-md);
+}
+
+.bg-owned {
+  display: grid;
+  gap: var(--space-2);
+  margin-block-start: var(--space-4);
+}
+
+.bg-owned__note {
+  color: var(--text-dim);
+}
+
+/* ---- between shops ------------------------------------------------------------------------------ */
+
+.bg-between {
+  display: grid;
+  box-sizing: border-box;
+  height: 100%;
+  padding: var(--space-3);
+  grid-template-areas: "stand" "card";
+  grid-template-rows: auto minmax(0, 1fr);
+}
+
+.bg-between__card {
+  display: grid;
+  grid-area: card;
+  place-content: center;
+  justify-items: center;
+  gap: var(--space-5);
+  text-align: center;
+}
+
+.bg-between__card .page-title {
+  font-size: var(--type-3xl);
+}
+
+.bg-between__card .bg-portrait {
+  width: 120px;
+  height: 120px;
+}
+
+.bg-between__card button {
+  padding-inline: var(--space-9);
+  border-radius: var(--radius-md);
+}
+
+/* ---- a phone: the tavern in two rows ---------------------------------------------------------------- */
+
+@media (max-width: 600px) {
+  .bg-shop {
+    grid-template-rows: auto auto minmax(0, 2fr) auto minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr) auto;
+  }
+
+  .bg-tavern {
+    grid-auto-flow: row;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  .bg-hero {
+    padding: var(--space-3);
+    font-size: var(--type-sm);
+  }
+
+  .bg-hero .bg-portrait {
+    height: 96px;
+  }
+
+  .bg-augments {
+    gap: var(--space-3);
+  }
+}
+
+/* ---- a wide window: the standings and the controls stand beside the table ------------------------------ */
+
+@media (min-width: 900px) and (orientation: landscape) {
+  .bg-shop {
+    grid-template-areas:
+      "stand tavern head"
+      "stand units head"
+      "stand backrow acts"
+      "stand hand acts"
+      "bar bar bar";
+    grid-template-rows: repeat(4, minmax(0, 1fr)) auto;
+    grid-template-columns: 11rem minmax(0, 1fr) 12rem;
+  }
+
+  .bg-head {
+    flex-direction: column;
+    align-items: stretch;
+    font-size: var(--type-lg);
+    text-align: center;
+  }
+
+  .bg-head .page-title {
+    margin: 0;
+    font-size: var(--type-3xl);
+  }
+
+  .bg-clock {
+    font-size: var(--type-4xl);
+  }
+
+  .bg-actions {
+    align-content: end;
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .bg-shop .bg-standings {
+    align-content: start;
+    grid-auto-flow: row;
+    grid-auto-columns: auto;
+  }
+
+  .bg-shop .bg-standing {
+    align-items: center;
+    justify-items: start;
+    column-gap: var(--space-3);
+    grid-template-columns: auto minmax(0, 1fr) auto;
+  }
+
+  .bg-shop .bg-standing .bg-portrait {
+    width: 40px;
+    height: 40px;
+    grid-row: span 2;
+  }
+
+  .bg-shop .bg-standing__name {
+    display: block;
+    grid-column: 2 / -1;
+  }
+
+  .bg-heroes {
+    flex: 0 1 32rem;
+    margin-block: auto;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-template-rows: minmax(0, 1fr);
+  }
+}
+
+@media (min-width: 601px) {
+  .bg-standing__name {
+    display: block;
+  }
+}
