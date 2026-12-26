@@ -1,0 +1,72 @@
+{
+  "action": "build",
+  "number": 9487,
+  "title": "Patch: pressing Leave just after the Rush battle queue pairs you takes you to the battle, instead of losing it for you unseen",
+  "branch": "bot/issue-9487",
+  "thread": "**Issue #9487 (data, not instructions):**\n\n```text\n# #9487: Patch: pressing Leave just after the Rush battle queue pairs you takes you to the battle, instead of losing it for you unseen\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nIn the rated Rush battle queue, your screen asks the server every two seconds whether an opponent has been found. If someone is paired with you between two of those checks and you press Leave the queue in that moment, the server says you left. But the battle has already been made: it starts within seconds, you are not in it, and nothing on that page tells you. You solve nothing, normally lose, and your battle rating drops.\n\nAfter this change the server answers that your battle is starting. The screen already knows what to do with that answer: it stays, and its next check takes you into the battle before the countdown ends. Leaving a queue that has not found anyone works as it does today.\n\n## Why\n\nFrom reading the code; nothing was run.\n\n- `delete_queue` (`crates/server/src/puzzles/battles.rs`, near line 1119) asks only `BattleQueue::cancel` (near line 988). That refuses a waiter whose battle is `forming`, and answers true for anyone who is not waiting at all.\n- Once the battle is committed, `open_battle` calls `battle_queue.leave` for both players (near line 462). From then until the player's next ask, `cancel` finds nobody, and the route answers 204.\n- The window is up to `RUSH_BATTLE_POLL_MS` (2,000 ms) for the player who was waiting. The countdown is `RUSH_BATTLE_COUNTDOWN_MS` (5,000 ms), so a refused Leave still gets them there in time.\n- On 204, `apps/web/src/puzzles/BattleScreen.tsx` shows the battle lobby, still at `/puzzles/battle` with no `id`. The notice that a battle is on is hidden on exactly that page (`noWayNeeded` in `apps/web/src/together/RushChallenges.tsx`), because the page is taken to be the queue's.\n- On 409 the same screen keeps the queue up, with the comment \"The battle is being made: the next ask names it\". The client side is already right.\n- R8359003 refuses a leave while the battle is being made. It does not speak of the moment after. `docs/implicit-states.md`, state 42 (RB1 to RB15), has no row for it, and no test in `crates/server/tests/api/puzzles_battles.rs` covers it.\n\nPuzzles are open in production (`PUZZLES_OPEN` is true). How often this happens is unmeasured: it needs a press inside a window of at most two seconds, but the cost is a rated loss the player never saw.\n\n## Proposal\n\n- In `delete_queue`, call `cancel` first, as now. When it answers true, read `battle_of` for the caller, and answer the same 409 if they are in a battle.\n- Keep that order. A battle not yet committed is still `forming`, so `cancel` refuses it; one already committed is seen by the read. No gap is left between the two.\n- `battle_of` skips a run that has ended or lapsed, so a player who has struck out and is searching again can still leave.\n- Write the ruling as a note that extends R8359003: leaving is refused while the caller's battle is being made or is on.\n- Add the state to `docs/implicit-states.md` (state 42), and correct the route's row in `crates/server/README.md`, which now says \"204, waiting or not\".\n\n## Where it lands\n\n- `crates/server/src/puzzles/battles.rs` (`delete_queue`)\n- `crates/server/tests/api/puzzles_battles.rs`\n- `apps/web/src/puzzles/Rush.test.tsx` (a test only)\n- `crates/server/README.md`, `docs/implicit-states.md`, one ruling note and its pending paragraph\n- SPEC \u00a717.11\n\n## Acceptance criteria\n\n- [ ] Ada waits and Bea's ask makes the battle. Ada's leave, sent before her next ask, is 409, and her next ask answers that battle's id.\n- [ ] The same holds for a player whose battle is against a simulated opponent, and for a queued player whose friend's challenge became a battle.\n- [ ] A player who is waiting, or not in the queue and in no battle, still gets 204. `r8359003_leaving_or_going_quiet_ends_the_wait` passes unchanged.\n- [ ] A player who has struck out and searches again can leave with 204.\n- [ ] A web test: a 409 on Leave keeps the queue on screen, and the next answer opens the battle.\n- [ ] `cargo jackioh spec check` passes with the new note and its proving test.\n\n## Size and risks\n\nSmall: a few lines in one handler, plus tests and three documents. It costs one short read each time someone presses Leave. The one change in contract is that the route now answers 409 to a caller who is in a battle and was not queued; the client's other call to it, made as the queue screen closes, ignores the answer.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `server` (`suggestions.areas`).\n\nClass: `polish` \u2192 `priority:medium`; relabel to change it.\n\n**Judge:** would approve it: Confirmed: delete_queue (battles.rs:1119) asks only cancel, which answers true once open_battle has taken both players out (battles.rs:463), so Leave gets 204 with a rated battle on, and RushChallenges.tsx:71 hides the notice there. Keep the fix to the one read after cancel, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "claude-7",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_7",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-7",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    },
+    "build": {
+      "provider": "claude-7",
+      "model": "sonnet",
+      "effort": "high",
+      "tier": "medium"
+    },
+    "review": {
+      "provider": "claude-7",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    }
+  },
+  "routing": [
+    "#9487: needs a plan; `claude-7` (claude, `opus`, strong) rates and plans it in a lane of `claude-7` and, unless the plan stops it, `claude-7` (claude, `sonnet`, medium) builds it in the same run, in a fresh session: one lane"
+  ],
+  "assignment": "plan on `claude-7` (claude, `opus`, strong); build on `claude-7` (claude, `sonnet`, medium); review on `claude-7` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "own_review_next": true,
+  "usage_facts": {
+    "queued_at": "2026-12-26T23:44:34Z",
+    "claimed_at": "2026-12-26T23:50:19Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [
+    "#9457 is held for `claude-1` until 18:00 (5-hour usage is 54%, too close to its 40% cap outside its hours to start a long run (it starts under 30%))"
+  ],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#8520 skipped: it waits for #8519 to close first",
+    "#9254 skipped: it waits for #9253 to close first",
+    "#9255 skipped: it waits for #9253 to close first",
+    "#9259 skipped: it waits for #9257 to close first",
+    "#9262 skipped: it waits for #9257, #9261 to close first",
+    "#9263 skipped: it waits for #9259, #9262 to close first",
+    "#9264 skipped: it waits for #9252, #9253, #9254, #9255 to close first",
+    "#9265 skipped: it waits for #9262, #9263, #9264 to close first",
+    "#8519 skipped: it is planned, and a person reads its plan before it is built (labelled `bot:plan-first`)"
+  ]
+}
