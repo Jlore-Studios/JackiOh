@@ -32799,12 +32799,16 @@
       ],
       "votes": {
         "approvals": [],
-        "builder": "claude",
-        "built_by": "claude-3",
-        "rejections": [],
+        "builder": "",
+        "built_by": "",
+        "rejections": [
+          "claude"
+        ],
         "reviews": [],
-        "sha": "27c7832f43b416fa76f1bc3517bb7246ee8f334f",
-        "tiers": {}
+        "sha": "0b292afa1997ff82bd3dbf57332b84e711af1155",
+        "tiers": {
+          "claude": "strong"
+        }
       }
     },
     "9398": {
