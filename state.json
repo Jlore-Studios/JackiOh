@@ -27314,11 +27314,6 @@
         "tier": "strong",
         "why": "no hard line holds: the change stays in crates/tools (three sources, their tests, a README) plus one ruling, with no engine rules, AI, cross-crate contract or migration, and about nine files"
       },
-      "escalated": {
-        "at": "2026-12-25T19:31:32Z",
-        "consult": true,
-        "why": "CI still failed after 1 fix(es); CI still failed after 2 fix(es); CI still failed after 3 fix(es)"
-      },
       "failures": 0,
       "file_wait": {
         "behind": [
@@ -27371,10 +27366,8 @@
       "runs_on": "ubuntu-latest",
       "started_at": "2026-12-25T22:29:28Z",
       "stop_requested": false,
-      "strike_log": [
-        "CI still failed after 1 fix(es)"
-      ],
-      "strikes": 1,
+      "strike_log": [],
+      "strikes": 0,
       "suggestion": true,
       "taken_asks": [],
       "verdict_rounds": 1
