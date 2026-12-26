@@ -35647,6 +35647,9 @@
       "taken_asks": [],
       "verdict_rounds": 1
     },
+    "9460": {
+      "suggestion": true
+    },
     "9464": {
       "action": "review",
       "asks": [],
@@ -63258,13 +63261,6 @@
     ],
     "decided": [
       {
-        "at": "2026-11-24T18:42:59Z",
-        "number": 4767,
-        "title": "Patch: seedGame checks the route resolved its fixture decks",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-11-24T13:50:10Z",
         "number": 4730,
         "title": "Patch: a banned account's open queue tickets pair with no one",
@@ -64654,6 +64650,13 @@
         "at": "2026-12-26T23:39:36Z",
         "number": 9485,
         "title": "Patch: an online replay left open keeps loading after your sign-in renews, instead of failing until you reopen it",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-26T23:43:58Z",
+        "number": 9460,
+        "title": "Patch: the check that every number on a card is used takes 3 seconds instead of 4 and a half minutes",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
