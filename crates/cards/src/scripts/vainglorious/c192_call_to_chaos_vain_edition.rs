@@ -125,10 +125,31 @@ mod tests {
     }
 
     #[test]
-    fn r1143_the_hand_size_set_to_15_lands_on_the_largest_then_one_of_each_drake() {
+    fn r1143_the_printed_hand_size_is_the_one_the_player_gets_then_one_of_each_drake() {
         let s = chaos("drakes", json!({}));
-        const { assert!(CHAOS_VAIN_HAND_CAP > HAND_CAP_MAX) };
-        assert_eq!(jackioh_engine::query::hand_cap_of(s.state(), P1), HAND_CAP_MAX, "R1143: past 14, 14");
+        let cap = jackioh_engine::query::hand_cap_of(s.state(), P1);
+        assert_eq!(cap, HAND_CAP_MAX, "R1143: the largest hand size");
+        assert_eq!(CHAOS_VAIN_HAND_CAP, cap, "the effect sets what the player gets, unclamped");
+
+        let def = crate::card_def(ID);
+        let entry = must(
+            subsystems::CHAOS_VAIN_EFFECTS.iter().find(|entry| entry.name == "drakes"),
+            "the Drakes entry",
+        );
+        let chinese: Value = serde_json::from_str(crate::chinese_json()).expect("chinese.json is JSON");
+        let zh = |face: &str| must(chinese[ID][face].as_str(), "a Chinese face");
+        let english = format!("hand size to {cap},");
+        let translated = format!("手牌上限设为{cap}，");
+        for (place, text, printed) in [
+            ("base", def.base.text.as_str(), &english),
+            ("Radiant", def.radiant.text.as_str(), &english),
+            ("label", entry.label, &english),
+            ("Chinese base", zh("base"), &translated),
+            ("Chinese Radiant", zh("radiant"), &translated),
+        ] {
+            assert!(text.contains(printed.as_str()), "{place} prints {printed:?}: {text}");
+        }
+
         let hand: Vec<String> = s.hand(P1).into_iter().map(|card| card.def_id).collect();
         for drake in DRAKES {
             assert_eq!(hand.iter().filter(|id| id.as_str() == drake).count(), 1, "{drake}");

@@ -1,7 +1,8 @@
 // Landing's front door (B37-B39): a fan of real cards and one call to action; CSS stays scoped to
 // `.landing` so it cannot affect the board layout. R765 shows an active online game: inside the menus'
 // shell, Home, it draws the shell's status row under its corner (R3728002), and Friends is the shell's
-// navigation's (R3728000). Below the first screen a visitor with no account reads what the game is (#9230, R9230000).
+// navigation's (R3728000).
+// R9365000: the fan's card back is the one an active account has equipped and owns.
 
 import { Suspense, useCallback, useEffect, useId, useRef, useState, type CSSProperties, type ReactElement, type RefObject } from "react";
 
@@ -13,6 +14,9 @@ import { landingFanCardTestid, landingTestid } from "../auth/testids.ts";
 import { CardBack } from "../cards/CardBack.tsx";
 import { cardDetailChunk, prefetchCardDetail } from "../cards/inspect/cardDetailChunk.ts";
 import { CardFace } from "../cards/CardFace.tsx";
+import { resolveDeckCosmetic, useCosmetics, useOwnsAccountCosmetic } from "../cards/cosmetics.ts";
+import { FULL_ART_GATED } from "../cards/fullArt.ts";
+import { ViewerAccountCosmetics } from "../cards/ownedFullArt.ts";
 import { useInspectTrigger } from "../cards/inspect/useInspectTrigger.tsx";
 import { readerName } from "../cards/chinese.ts";
 import { useFaceModel } from "../game/faces.ts";
@@ -22,7 +26,7 @@ import JlorePill from "../economy/JlorePill.tsx";
 import LanguageButton from "../i18n/LanguageButton.tsx";
 import { InboxBell } from "../inbox/InboxBell.tsx";
 import { Icon } from "../icons/Icon.tsx";
-import { formatNumber, t, useLocale } from "../i18n/i18n.ts";
+import { formatNumber, t } from "../i18n/i18n.ts";
 import { useAccount, type Account } from "../net/gate.ts";
 import { BackLayer } from "../net/backLayers.ts";
 import { useSettingsAccountSync } from "../settings/accountSync.ts";
@@ -49,7 +53,6 @@ import {
   type FanFace,
   type RandomSource,
 } from "./landingFan.ts";
-import { landingAbout } from "./landingAbout.ts";
 import { NewsList, useNews } from "./NewsPanel.tsx";
 import { QuestsView, useQuests } from "./QuestsPanel.tsx";
 import { followInApp } from "./nav.tsx";
@@ -85,15 +88,30 @@ function accountState(account: Account): LandingAccountState {
 
 // The hand of cards
 
+/**
+ * R9365000: the account's equipped card back where it is `active` and owns it (R1833000), else the Standard
+ * back. The fan has no deck, so no deck's own back counts.
+ */
+function EquippedCardBack({ active }: { active: boolean }): ReactElement {
+  const picks = useCosmetics();
+  const owns = useOwnsAccountCosmetic();
+  return <CardBack back={active ? resolveDeckCosmetic("cardBack", null, picks, owns) : undefined} />;
+}
+
 /** R374 deals four real faces and a back; R639 makes each face a readable control and holds the fan while it is read. R704 owns its animation. */
 function CardFan({
   hand,
   onOpen,
   onHold,
+  backToken,
+  cosmeticsGated,
 }: {
   hand: readonly FanFace[];
   onOpen: (def: CardDef) => void;
   onHold: (held: boolean) => void;
+  /** R9365000: the active account's token; null while there is none, which draws the Standard back. */
+  backToken: string | null;
+  cosmeticsGated: boolean;
 }): ReactElement {
   return (
     <div
@@ -123,7 +141,11 @@ function CardFan({
           data-testid={landingFanCardTestid(hand.length)}
           data-face="down"
         >
-          <CardBack />
+          {/* R9365000: this page stands outside `Gated`, so the back mounts its own ownership, around
+              itself alone: the slot stays mounted (no new deal) and the page never waits for the read. */}
+          <ViewerAccountCosmetics token={backToken} gated={cosmeticsGated}>
+            <EquippedCardBack active={backToken !== null} />
+          </ViewerAccountCosmetics>
         </div>
       </div>
     </div>
@@ -571,37 +593,6 @@ function Actions({ economyToken, motion }: { economyToken: string | null; motion
   );
 }
 
-// What the game is
-
-/** #9230, R9230000: below the first screen, for a visitor with no account: the words and links the static page has. */
-function About(): ReactElement {
-  useLocale();
-  const { description, sections, links } = landingAbout();
-  return (
-    <section className="landing-about" data-testid={landingTestid.about} aria-label={t("About JackiOh")}>
-      <p className="landing-about-lead">{description}</p>
-      <div className="landing-about-sections">
-        {sections.map(({ heading, paragraphs }) => (
-          <section key={heading}>
-            <h2>{heading}</h2>
-            {paragraphs.map((paragraph) => (
-              <p key={paragraph}>{paragraph}</p>
-            ))}
-          </section>
-        ))}
-      </div>
-      {/* A row of controls, not a sentence: a link in a <p> is exempt from R2122000's 44 px. */}
-      <div className="landing-about-links">
-        {links.map(({ path, label }) => (
-          <a key={path} href={path} onClick={followInApp(path)}>
-            {label}
-          </a>
-        ))}
-      </div>
-    </section>
-  );
-}
-
 // The page
 
 export type LandingRouteProps = {
@@ -609,11 +600,17 @@ export type LandingRouteProps = {
   random?: RandomSource;
   /** R2035000: whether the economy is live, for the quests bookmark and the news' (R2875002). */
   economyLive?: boolean;
+  /** R9365000: whether ownership decides which card back the fan wears (`FULL_ART_GATED`, R1310004). */
+  cosmeticsGated?: boolean;
 };
 
 const NO_FAN: readonly FanFace[] = [];
 
-export default function LandingRoute({ random = Math.random, economyLive = ECONOMY_LIVE }: LandingRouteProps = {}): ReactElement {
+export default function LandingRoute({
+  random = Math.random,
+  economyLive = ECONOMY_LIVE,
+  cosmeticsGated = FULL_ART_GATED,
+}: LandingRouteProps = {}): ReactElement {
   const account = useAccount();
   // R634: the first screen most visits see keeps an active account's settings level with this device's.
   useSettingsAccountSync(account);
@@ -621,9 +618,9 @@ export default function LandingRoute({ random = Math.random, economyLive = ECONO
   useKeptLinkOpensLobby(account);
   const shell = useMenuShell();
   const motion = useMotion();
+  const activeToken = account.kind === "ready" && account.me.profile.status === "active" ? account.token : null;
   // R2035000, R2875002: GET /api/quests and GET /api/news answer an active account alone.
-  const economyToken =
-    economyLive && account.kind === "ready" && account.me.profile.status === "active" ? account.token : null;
+  const economyToken = economyLive ? activeToken : null;
   // R374 deals once per mount; R639 uses all shipped cards after enough games; R704 rotates that pool.
   // R1017002: from the cards that print whole on a fan card, a hero's full-art card favored.
   const fullPool = usePlayerStats().games >= ROTATION_MIN_GAMES;
@@ -704,15 +701,18 @@ export default function LandingRoute({ random = Math.random, economyLive = ECONO
           {engine.failed ? (
             <EngineFailedNotice retry={engine.retry} />
           ) : (
-            <CardFan hand={hand} onOpen={setOpen} onHold={setHeld} />
+            <CardFan
+              hand={hand}
+              onOpen={setOpen}
+              onHold={setHeld}
+              backToken={activeToken}
+              cosmeticsGated={cosmeticsGated}
+            />
           )}
 
           <Actions economyToken={economyToken} motion={motion} />
         </div>
       </section>
-
-      {/* R9230000: drawn once the account is known to be nobody's, so a signed-in player never sees it flash. */}
-      {accountState(account) === "anonymous" ? <About /> : null}
 
       {/* R1584000: the stats and the footer are one screen below the hero, when there are stats. */}
       <div className="landing-floor">
