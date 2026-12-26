@@ -57368,41 +57368,6 @@
         "approver": {
           "family": "muse",
           "model": "muse-spark-1.3-contributor",
-          "provider": "muse-2",
-          "tier": "medium"
-        },
-        "builder": {
-          "family": "muse",
-          "provider": "muse-2"
-        },
-        "difficulty": "medium",
-        "done_at": "2026-12-16T17:50:39Z",
-        "every": 5,
-        "findings": 0,
-        "head": "34dba0fc8d636db337a53394a82e0c66e63786b8",
-        "issue": 7795,
-        "merged_at": "2026-12-16T17:36:53Z",
-        "n": 1085,
-        "pr": 7819,
-        "queued_at": "2026-12-16T17:36:53Z",
-        "reviewer": {
-          "family": "claude",
-          "model": "opus",
-          "provider": "claude-4",
-          "tier": "strong"
-        },
-        "run": "https://github.com/Jlore-Studios/JackiOh/actions/runs/49863114817",
-        "sha": "303840d3d4d391697710fc177d83796e0cbabe39",
-        "started_at": "2026-12-16T17:45:17Z",
-        "status": "done",
-        "title": "Patch: share the 1v1 and Duos sockets' unconfirmed-action core",
-        "tries": 0,
-        "verdict": "clean"
-      },
-      {
-        "approver": {
-          "family": "muse",
-          "model": "muse-spark-1.3-contributor",
           "provider": "muse-1",
           "tier": "medium"
         },
@@ -60888,7 +60853,10 @@
           "provider": "claude-6"
         },
         "difficulty": "medium",
+        "done_at": "2026-12-26T11:40:05Z",
         "every": 5,
+        "findings": 1,
+        "follow_up": 9429,
         "head": "3761f7dd3899463787c74f9ae00072bb4888eeae",
         "issue": 9414,
         "merged_at": "2026-12-26T11:21:19Z",
@@ -60901,12 +60869,13 @@
           "provider": "claude-8",
           "tier": "strong"
         },
-        "run_id": "pending:f6eba66e-1798284837",
+        "run": "https://github.com/Jlore-Studios/JackiOh/actions/runs/51941868392",
         "sha": "2c1bded2dc6f503b190e1dbb1bd22972c01aa4ae",
         "started_at": "2026-12-26T11:34:35Z",
-        "status": "queued",
+        "status": "done",
         "title": "Patch: puzzles, notifications and friend requests stop making a database trip that changes nothing",
-        "tries": 0
+        "tries": 0,
+        "verdict": "findings"
       }
     ],
     "count": 1585
