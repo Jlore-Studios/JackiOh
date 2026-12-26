@@ -1,9 +1,7 @@
 //! BG3 to BG6: the pool, the shop and what a seat does in it.
 
 use super::content::{BgBackrowKind, BgContent, BgFilter, BgKind, BgPassive, BgPick, BgTiers, BgTrigger};
-use super::rules::{
-    Source, Stream, Table, card_of, empty_lane, fielded_of, gain_keyword, lane_of, targets_of,
-};
+use super::rules::{Source, Stream, Table, card_of, fielded_of, gain_keyword, lane_of, targets_of};
 use super::{BgCard, BgSeat, BgShop};
 use crate::config::{
     BG_BACKROW_SLOTS, BG_FUSE_COPIES, BG_HAND_MAX, BG_LANES, BG_REFRESH_PRICE, BG_SELL_PRICE, BG_SHOP_UNITS,
@@ -742,9 +740,4 @@ pub(super) fn power_refusal(content: &BgContent, own: &BgSeat, round: i32) -> Op
         });
     }
     (own.gold < price).then(|| poor(price))
-}
-
-/// The lane a summon or a bot's play takes.
-pub(super) fn first_empty(own: &BgSeat) -> Option<usize> {
-    empty_lane(&own.board)
 }

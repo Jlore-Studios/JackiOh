@@ -173,15 +173,15 @@ and rules.
 | Function | Answers |
 | --- | --- |
 | `bg_content() -> BgContent` | the content the mode deals from, parsed from the files above on each call: keep it |
-| `bg_create(&BgSetup, &BgContent) -> Result<BgState, _>` | a lobby before its heroes: the seed, 2 to 8 seats, a bot's strength (0 to 4) in a seat a bot plays (BG7, BG13) |
+| `bg_create(&BgSetup, &BgContent) -> Result<BgState, _>` | a lobby before its heroes: the seed, 2 to 8 seats, a bot's strength (1 to 5) in a seat a bot plays (BG7, BG13) |
 | `bg_step(&BgState, &BgContent, &BgEntry) -> Result<BgState, _>` | the lobby after a seat's action, the end of a phase or a seat that changes hands, or a sentence its player can read on why not, the state unchanged. An action names what it acts on (a card, an option, the round), so one that comes late or twice is refused; the end of a phase never is |
 | `bg_fold(&BgFile, &BgContent)` | a lobby replayed from its setup and steps, the error naming the first step refused |
-| `bg_knows(&BgState, &BgContent) -> bool` | whether this build still has every card, hero, augment and counted rule a saved lobby holds: void the lobby on `false` |
+| `bg_knows(&BgState, &BgContent) -> bool` | whether this build still has every card, hero, augment, counted rule and bot strength a saved lobby holds: void the lobby on `false` |
 | `bg_all_ready(&BgState)` | whether everyone still playing is ready, so the host may end the phase early |
 | `bg_shop_seconds(round)` | how long the round's shop lasts, an augment round's extra time in it (BG2) |
 | `bg_view(&BgState, &BgContent, seat) -> BgView` | what one seat may see: its own whole, with prices, texts and legal targets, and of the others only what BG10 shows |
 | `bg_fights(&BgState) -> &[BgFight]` | in `Combat`, the round's fights: each pair's `CombatInput`, its result and its damage, for the server to send to the two who are in it. One with `refused` was not playable and counts as a tie: log it, it is a fault of the content |
-| `bg_bot_action(&BgState, &BgContent, seat, strength) -> Option<BgAction>` | the plain bot's next action in a seat, always one `bg_step` takes; `None` when it has nothing to do (BG11) |
+| `bg_bot_action(&BgState, &BgContent, seat, strength) -> Option<BgAction>` | the next action of a bot of that strength (1 to 5) in a seat, always one `bg_step` takes, chosen from the seat's `bg_view` alone; `None` when it has nothing to do (BG11) |
 | `bg_bot_step(&BgState, &BgContent) -> Option<BgStep>` | what a lobby does on its own next: a bot seat's action, else the phase's end once all are ready; `None` while a person is to act |
 | `bg_constants()` | the numbers the screens show (rule 9) |
 
@@ -196,8 +196,8 @@ and rules.
   A Trap a hero power armed unseen is hidden from its own player too, until its fight.
 - **The pool.** Every copy of a Unit is in the pool or held by a seat, always (`testing::assert_whole`, after each
   step of every test).
-- **Adding an effect** is a variant of `BgEffect` (or `BgTrigger`, `BgPassive`) in `content.rs` and its arm in
-  `Table::apply` (`rules.rs`); `content_tests.rs` holds what an entry may say.
+- **Adding an effect** is a variant of `BgEffect` (or `BgTrigger`, `BgPassive`) in `content.rs`, its arm in
+  `Table::apply` (`rules.rs`) and its worth to a bot (`bot/worth.rs`, and `BG_BOT_TRIGGERS` for a trigger); `content_tests.rs` holds what an entry may say.
 
 ```
 cargo test -p jackioh-run battlegrounds

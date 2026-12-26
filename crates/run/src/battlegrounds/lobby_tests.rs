@@ -339,20 +339,19 @@ fn bg11_a_seat_changes_hands_and_keeps_its_game() {
     assert!(super::bg_bot_step(&lobby.state, &lobby.content).is_some());
     lobby.step(&BgStep::Seat { seat: 0, bot: None });
     assert_eq!(super::bg_bot_step(&lobby.state, &lobby.content), None);
-    assert!(
-        bg_step(
-            &lobby.state,
-            &lobby.content,
-            &entry(
-                0,
-                BgStep::Seat {
-                    seat: 0,
-                    bot: Some(9)
-                }
-            )
-        )
-        .is_err()
-    );
+    for bot in [0, 6] {
+        let step = BgStep::Seat {
+            seat: 0,
+            bot: Some(bot),
+        };
+        assert_eq!(
+            bg_step(&lobby.state, &lobby.content, &entry(0, step)).expect_err("no such strength"),
+            format!("There is no bot strength {bot}.")
+        );
+        let mut setup = setup("strengths", 2);
+        setup.seats[1].bot = Some(bot);
+        assert!(bg_create(&setup, &lobby.content).is_err());
+    }
 }
 
 #[test]
@@ -698,4 +697,23 @@ fn a_view_holds_every_result_of_its_own_and_the_last_few_of_the_rest() {
             lobby.seat(seat).results[5 - BG_RIVAL_RESULTS..]
         );
     }
+}
+
+#[test]
+fn r9250000_a_view_says_what_its_player_may_work_out() {
+    let mut lobby = Lobby::new("own-side", 2);
+    let spell = lobby.with(|table| {
+        let card = table.take(0, "bg-fortify");
+        table.seat_mut(0).shop.spell = Some(card.clone());
+        card.uid
+    });
+    let own = |lobby: &Lobby| bg_view(&lobby.state, &lobby.content, 0).own;
+    let shown = |lobby: &Lobby| own(lobby).shop.spell.expect("a spell").targets;
+    assert_eq!(shown(&lobby), Some(Vec::new()), "no Unit to aim it at");
+    let unit = lobby.field(0, "bg-sheeople", 1);
+    assert_eq!(shown(&lobby), Some(vec![unit]));
+    assert_eq!(own(&lobby).actions, 0);
+    lobby.act(0, BgAction::Buy { uid: spell });
+    assert_eq!(own(&lobby).actions, 1);
+    assert_eq!(own(&lobby).hand[0].targets, Some(vec![unit]));
 }
