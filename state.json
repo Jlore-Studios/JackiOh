@@ -33704,15 +33704,8 @@
     "what": "suggestions (client) on claude-4"
   },
   "last_sweep": {
-    "at": "2026-12-26T09:26:20Z",
-    "notes": [
-      "#9406: `rust (fuzz, daily size 7/7)` red in CI run 51924900418; its other early jobs have until 2026-12-26T09:28:52Z to report",
-      "delivered review #9406 on claude-7 (run 51925027661): approved",
-      "delivered build #9403 on claude-6 (run 51922959356): built",
-      "started review #9409 on claude-6 (run 51928439010)",
-      "started revise #9406 on claude-7 (run 51928564509)",
-      "nothing more to start: no subscription can take the queue now: `claude-3` is busy; `claude-7` is busy; `claude-8` is busy; `claude-1` is busy; `claude-4` its last run could not work (the model job left no result: it failed before the model started (the doctor step, the install or the CLI setup), or it ); it is left alone until 2026-12-26T09:54:45Z; `claude-6` is busy; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` it refused a call; its limit resets at 2026-12-28T00:00:00Z; `muse-2` it refused a call; its limit resets at 2026-12-28T00:00:00Z; `muse-3` it refused a call; its limit resets at 2026-12-28T00:00:00Z; `muse-4` it refused a call; its limit resets at 2026-12-28T00:00:00Z; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); not built yet, as work ahead of them edits the same files: #9387 behind #9293, #9363, #9386 (being built now) and #9404 (`crates/cards/src/history.rs`), until 05:19 at most; #9388 behind #9065, #9293, #9386 (being built now) and #9404 (`crates/cards/catalog.json`, `crates/cards/card-text.yaml`, `crates/cards/chinese.json` and 1 more), until 05:19 at most; #9389 behind #9372 and #9406 (`crates/tools/src/duos_fuzz.rs`, `crates/tools/src/fuzz.rs`), until 05:19 at most; #9391 behind #9405 (`e2e/scripts/spec-map.json`), until 05:19 at most; #9392 behind #9261 (being built now), #9339 (being built now) and #9398 (`apps/web/src/i18n/zh-CN.json`), until 05:19 at most"
-    ],
+    "at": "2026-12-26T09:38:20Z",
+    "notes": [],
     "since": "2026-09-30T11:21:05Z"
   },
   "loop_deliveries": {
@@ -34417,7 +34410,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-26T09:26:20Z",
+  "loop_tick": "2026-12-26T09:38:20Z",
   "machine_disk": {
     "issue": null,
     "reading": {
