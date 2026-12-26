@@ -36528,6 +36528,8 @@
       }
     },
     "9472": {
+      "action": "review",
+      "asks": [],
       "difficulty": "hard",
       "failures": 0,
       "feedback_since": "2026-12-26T18:51:46Z",
@@ -36541,8 +36543,11 @@
         "trail": "- Bash: {\"command\": \"head -c 3500 .bot-notes.md; echo; grep -n \\\"pool-probe\\\\|pool_shift\\\\|shifted_pool\\\" -r crates --include=*.rs --include=*.toml --include=*.md | cut -c1-260; echo; grep -rn \\\"STINKYSCAPE_\u2026\n- Bash: {\"command\": \"cat crates/ai/tests/ai/sim_panics.rs; cat crates/engine/src/testkit/pool_probe.rs\"}\n- Bash: {\"command\": \"grep -n \\\"shifted_pool_ids\\\" -B12 -A30 crates/engine/src/marketplace.rs; head -120 crates/engine/tests/rules/marketplace.rs; grep -n \\\"MarketPool::Set\\\\|fn \\\\|with_pool_shift\\\" crates/en\u2026\n- Bash: {\"command\": \"cat crates/engine/tests/rules/fixtures/marketplace.rs | head -90; grep -rn \\\"roll_offers\\\" crates --include=*.rs | head -20; sed -n 100,154p crates/engine/src/marketplace.rs; sed -n 214,\u2026\n- Bash: {\"command\": \"sed -n 118,160p crates/tools/src/golden.rs; sed -n 1545,1600p crates/tools/src/golden.rs; sed -n 15,48p crates/tools/tests/fixtures/hashes.rs; grep -n \\\"stinkyscape\\\" crates/tools/README\u2026\n- Bash: {\"command\": \"cat > /tmp/e.py <<'E'\\nimport re\\ndef sub(p,*prs):\\n s=open(p).read()\\n for a,b in prs:\\n assert s.count(a)==1,(p,a,s.count(a)); s=s.replace(a,b)\\n open(p,'w').write(s)\\nsub('crates/engi\u2026\n- Bash: {\"command\": \"printf '\\\\n## State\\\\nEdits of cfg gate, engine docs/test, AI test done (run 1). Next: prove gate fails on stinkyscape, re-record seed 94, constants/docs, probe runs in target/pool-probe\u2026\n- said: Both of those changes are my own script's edits. While the gate proof finishes, I'll build the probe in its own target dir alongside it.\n- Bash: {\"command\": \"free -g | head -2; uptime; git status --short; cat /tmp/claude-1001/*/*/tasks/bsztggkz7.output | tail -5 | cut -c1-600; sed -n 1,60p scripts/pool-probe.sh; grep -n \\\"OPT_LEVEL\\\\|opt-leve\u2026\n- Bash: {\"command\": \"cargo test -p jackioh-tools -p jackioh-ai --features jackioh-engine/pool-probe --target-dir target/pool-probe --no-run --bin jackioh --test golden --test ai 2>&1 | tail -15\", \"timeout\": \u2026\n- Bash: {\"command\": \"for i in $(seq 57); do grep -q \\\"test result\\\" <(tail -n +20 /tmp/claude-1001/*/*/tasks/bsztggkz7.output | grep -A99 \\\"every_no_file\\\") && break; sleep 10; done; tail -15 /tmp/claude-100\u2026\n- said: Gate proven: the per-PR test now fails at step 17, same as the daily probe. Next, record with the plain binary.\n- Bash: {\"command\": \"D=$CARGO_TARGET_DIR/debug\\ntime cargo build -p jackioh-tools --bin jackioh --features jackioh-engine/testkit 2>&1 | tail -3\\nls -la $D/jackioh; cp $D/jackioh /tmp/jackioh-plain\\nmkdir -p\u2026\n- said: Seed 94 matches the plan (50 steps, `697dc721`). Apply it, and check the seed list for the comment against the probe binary.\n- Bash: {\"command\": \"cp /tmp/gold/94.json crates/tools/tests/fixtures/stinkyscape-golden.json\\ncp target/pool-probe/debug/jackioh /tmp/jackioh-probe\\n(timeout 580 /tmp/jackioh-probe golden check --file /tmp/\u2026\n- Bash: {\"command\": \"python3 - <<'E'\\nimport json\\nd=json.load(open('/tmp/gold/all.json'));print(type(d), list(d)[:8] if isinstance(d,dict) else len(d))\\nE\\nsed -n 170,300p crates/tools/src/golden.rs\"}\n- Bash: {\"command\": \"(timeout 560 /tmp/jackioh-probe golden check --file /tmp/gold/all.json > /tmp/gold/check.txt 2>&1; echo rc=$? >> /tmp/gold/check.txt) &\\npython3 - <<'E'\\ndef sub(p,*prs):\\n s=open(p).rea\u2026\n- Bash: {\"command\": \"python3 - <<'E'\\np='crates/tools/src/golden.rs'\\ns=open(p).read()\\na=\\\"\\\"\\\"/// The golden seed `STINKYSCAPE_FIXTURE` records: 27, found by #7130's method. Of seeds 1..=120, only 9, 27, 9\u2026\n- Bash: {\"command\": \"(cargo test -p jackioh-ai --features jackioh-engine/pool-probe --target-dir target/pool-probe --no-fail-fast > /tmp/ai-probe.txt 2>&1; echo rc=$? >> /tmp/ai-probe.txt; cargo test -p jack\u2026\n- Bash: {\"command\": \"cargo test -p jackioh-tools -p jackioh-ai --no-fail-fast --bin jackioh --test golden --test ai -- golden sim_panics > /tmp/plain.txt 2>&1; echo rc=$?; grep \\\"test result\\\\|FAILED\\\\|panic\u2026\n- said: Plain runs are green. The probe suites are still running, so clippy and the repo checks can go now, side by side.\n- Bash: {\"command\": \"J=$CARGO_TARGET_DIR/debug/jackioh; cp $J /tmp/jk\\n(for c in \\\"spec check\\\" \\\"comments check\\\" \\\"patches check\\\" \\\"catalog check\\\"; do /tmp/jk $c > \\\"/tmp/chk-${c% *}.txt\\\" 2>&1; echo \\\"$\u2026\n- Bash: {\"command\": \"timeout 590 cargo test -p jackioh-engine --features testkit --lib pool_probe 2>&1 | grep \\\"test result\\\\|FAILED\\\\|error\\\"; tail -2 /tmp/ai-probe.txt | cut -c1-200; grep -c \\\"\\\\.\\\\.\\\\. ok\u2026\n- said: The cargo lock is free while the AI tests run, so I'll start the golden probe now, and replay the three fuzz seeds with it.\n- Bash: {\"command\": \"cargo test -p jackioh-tools --features jackioh-engine/pool-probe --target-dir target/pool-probe --no-fail-fast --bin jackioh --test golden -- golden > /tmp/tp.txt 2>&1 &\\nfor a in \\\"--ha\u2026\n- Bash: {\"command\": \"printf '\\\\nALL DONE: every check green (plain + probe golden, whole AI probe suite, clippy, fmt, spec/comments/patches/catalog). Only the final report is left.\\\\n' >> .bot-notes.md; git \u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"CI: super run's report-only jobs failed\"} --> The standing findings came from two stale tests, both fixed here. The three fuzz seeds already pass on `main`. The two `job \u2026` rows of 2026-12-25 name no test, so there was nothing to act on. ## What changed **The \u2026"
       },
       "issue": 9450,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-26T20:19:27Z",
         "from_run": "51992728414",
         "gates": [
           {
@@ -36668,7 +36673,11 @@
         "source": "build",
         "until": "2026-12-26T20:48:03Z"
       },
+      "pending_request": false,
+      "provider": "claude-7",
       "queued_at": "2026-12-26T20:18:03Z",
+      "run_id": "pending:6691f143-1798316346",
+      "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
         "artifact": 17933680187,
@@ -36686,6 +36695,9 @@
         "provider": "claude-7",
         "run": "51992728414"
       },
+      "started_at": "2026-12-26T20:19:27Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -36699,9 +36711,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-26T20:11:48Z",
+    "at": "2026-12-26T20:19:27Z",
     "url": "",
-    "what": "review #9471 on claude-4"
+    "what": "review #9472 on claude-7"
   },
   "last_sweep": {
     "at": "2026-12-26T20:12:33Z",
