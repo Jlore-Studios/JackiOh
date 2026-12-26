@@ -32013,6 +32013,7 @@
         "resolved_by": "`claude` (strong) 5 times",
         "sha": "c838a3a64cac010d97ab4b531c28e00291bce86f"
       },
+      "closed_at": "2026-12-26T09:37:24Z",
       "cross_rounds": 0,
       "died": 0,
       "difficulty": "hard",
@@ -32025,6 +32026,7 @@
       "last_findings": [],
       "live": "reviewing",
       "merge_owner": "claude-8",
+      "merged": true,
       "pending_request": false,
       "provider": "claude-8",
       "question": "",
