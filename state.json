@@ -36357,8 +36357,9 @@
     "what": "review #9372 on claude-6"
   },
   "last_sweep": {
-    "at": "2026-12-26T17:29:41Z",
+    "at": "2026-12-26T17:39:40Z",
     "notes": [
+      "#9466: `web (unit 5/6)`, `web` red in CI run 51982849796; its other early jobs have until 2026-12-26T17:40:45Z to report",
       "#9451 is held for `claude-4` until 12:00 (5-hour usage is 70%, too close to its 70% cap to start a long run (it starts under 60%))"
     ],
     "since": "2026-09-30T11:21:05Z"
@@ -37069,7 +37070,7 @@
     "51983051739": "2026-12-26T17:31:58Z",
     "51984245494": "2026-12-26T17:41:55Z"
   },
-  "loop_tick": "2026-12-26T17:29:41Z",
+  "loop_tick": "2026-12-26T17:39:40Z",
   "machine_disk": {
     "issue": null,
     "reading": {
