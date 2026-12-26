@@ -29841,7 +29841,7 @@
         "sha": "ecbe27cfc041ff5c872a10a713a12e146455039e"
       },
       "cross_rounds": 0,
-      "died": 2,
+      "died": 0,
       "difficulty": "hard",
       "failures": 0,
       "feedback_since": "2026-12-25T17:41:43Z",
