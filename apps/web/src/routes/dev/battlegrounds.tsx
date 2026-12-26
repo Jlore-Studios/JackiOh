@@ -8,6 +8,7 @@ import BattlegroundsScreen from "../../battlegrounds/BattlegroundsScreen.tsx";
 import { bgConstants } from "../../battlegrounds/content.ts";
 import { createLocalGame } from "../../battlegrounds/local.ts";
 import { BattlegroundsContext, type BgStore } from "../../battlegrounds/store.ts";
+import { navigate, paths } from "../../net/navigate.ts";
 
 function newGame(search: string, count: number): BgStore {
   const query = new URLSearchParams(search);
@@ -34,6 +35,9 @@ export default function BattlegroundsDevRoute({ search = window.location.search 
         key={count}
         onAgain={() => {
           setCount(count + 1);
+        }}
+        onLeave={() => {
+          navigate(paths.landing);
         }}
       />
     </BattlegroundsContext.Provider>

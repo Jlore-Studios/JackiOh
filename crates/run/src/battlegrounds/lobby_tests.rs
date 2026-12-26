@@ -2,17 +2,18 @@
 
 use std::collections::BTreeSet;
 
-use jackioh_engine::wire::Winner;
+use jackioh_engine::wire::{PlayerId, Winner};
 
 use super::combat::{CombatInput, Warband, WarbandUnit};
 use super::rules::{Stream, Table};
 use super::testing::{Lobby, SALT, STRONG, botted, entry, setup};
 use super::{
-    BgAction, BgEntry, BgFile, BgFoe, BgOutcome, BgPair, BgPhase, BgStep, bg_all_ready, bg_content,
-    bg_create, bg_fold, bg_shop_seconds, bg_step, bg_view,
+    BgAction, BgDamageParts, BgEntry, BgFightView, BgFile, BgFoe, BgHeroLeft, BgOutcome, BgPair, BgPhase,
+    BgStep, bg_all_ready, bg_content, bg_create, bg_fold, bg_shop_seconds, bg_step, bg_view,
 };
 use crate::config::{
     BG_ACTIONS_MAX, BG_GOLD_MAX, BG_HERO_HEALTH, BG_HERO_OPTIONS, BG_RIVAL_RESULTS, BG_ROUNDS_MAX,
+    BG_TOKEN_TIER,
 };
 
 /// Health enough to outlast a test's rounds, and the most a fight takes.
@@ -126,6 +127,98 @@ fn r9249007_the_loser_takes_the_tavern_and_the_survivors_up_to_the_rounds_cap() 
         assert_eq!(lobby.seat(seat).health, BG_HERO_HEALTH);
         assert_eq!(lobby.seat(seat).results[0].outcome, BgOutcome::Tied);
     }
+}
+
+#[test]
+fn r9261001_the_damage_is_its_parts_up_to_the_cap() {
+    // Capped, with Armor that takes some of it; the tie beside it has no parts.
+    let mut lobby = Lobby::new("parts", 6);
+    let BgPair { a, b, .. } = lobby.state.pairs[0];
+    lobby.seat_mut(a).tier = 2;
+    lobby.seat_mut(b).armor = 2;
+    lobby.field_strong(a);
+    lobby.end();
+    let fight = lobby.state.fights[0].clone();
+    let left = BgHeroLeft {
+        armor: 0,
+        health: BG_HERO_HEALTH - 3,
+    };
+    let parts = BgDamageParts {
+        tier: 2,
+        survivors: vec![6, 6, 6, 5, 5],
+        cap: Some(5),
+        left: Some(left),
+    };
+    assert_eq!((fight.damage, fight.parts.as_ref()), (5, Some(&parts)));
+    for (seat, side) in [(a, PlayerId::P1), (b, PlayerId::P2)] {
+        let seen = BgFightView::of(&lobby.state, seat).expect("its fight");
+        assert_eq!(
+            (seen.side, seen.damage, seen.parts),
+            (side, 5, Some(parts.clone()))
+        );
+    }
+    assert_eq!(
+        (lobby.state.fights[1].damage, &lobby.state.fights[1].parts),
+        (0, &None)
+    );
+    lobby.end();
+    assert_eq!(
+        BgHeroLeft {
+            armor: lobby.seat(b).armor,
+            health: lobby.seat(b).health
+        },
+        left,
+        "what lands is what was shown"
+    );
+
+    // No cap with four alive, and a survivor of no entry counts as a token does.
+    let mut lobby = Lobby::new("parts-uncapped", 4);
+    let BgPair { a, .. } = lobby.state.pairs[0];
+    lobby.field(a, STRONG[0], 1);
+    lobby.with(|table| {
+        for own in &mut table.state.seats {
+            own.fielded = Some(super::BgFielded {
+                tier: own.tier,
+                ..Default::default()
+            });
+        }
+        let fielded = table.field(a);
+        let own = table.seat_mut(a);
+        own.fielded = Some(fielded);
+        let units = &mut own.fielded.as_mut().expect("just set").warband.units;
+        units.push(WarbandUnit {
+            card: "core-008".into(),
+            lane: 2,
+            ..WarbandUnit::default()
+        });
+        table.state.fights = table.fight();
+    });
+    assert_eq!(lobby.content.unit_of_def("core-008"), None, "a Unit of no entry");
+    let fight = &lobby.state.fights[0];
+    let parts = fight.parts.as_ref().expect("a win");
+    assert_eq!(
+        (parts.tier, &parts.survivors, parts.cap),
+        (1, &vec![6, BG_TOKEN_TIER], None)
+    );
+    assert_eq!(fight.damage, 1 + 6 + BG_TOKEN_TIER);
+}
+
+#[test]
+fn r9261001_a_beaten_ghost_is_left_with_nothing_said() {
+    let mut lobby = Lobby::new("ghost", 3);
+    lobby.act(0, BgAction::Concede);
+    for seat in [1, 2] {
+        lobby.field(seat, STRONG[0], 1);
+    }
+    lobby.end();
+    let fight = lobby
+        .state
+        .fights
+        .iter()
+        .find(|fight| fight.pair.b == 0)
+        .expect("one meets the ghost");
+    let parts = fight.parts.as_ref().expect("a win over an empty board");
+    assert_eq!((fight.damage, parts.left), (1 + 6, None));
 }
 
 #[test]
@@ -481,6 +574,57 @@ fn r9249009_a_view_never_shows_another_seats_hand_shop_board_or_backrow() {
         bg_view(&lobby.state, &lobby.content, 0).seats[1].tribe,
         Some(super::BgTribe::Human)
     );
+}
+
+#[test]
+fn r9261002_a_final_warband_is_shown_only_once_the_lobby_is_over() {
+    let mut lobby = Lobby::new("finish", 3);
+    lobby.field_strong(1);
+    lobby.seat_mut(1).tier = 3;
+    let set = lobby.give(1, "bg-tyrants-monocle");
+    lobby.play(1, set, 1, None);
+    let grown = lobby.seat_mut(1).board[0].as_mut().expect("the first of them");
+    (grown.attack, grown.health) = (3, 4);
+    grown.keywords = vec![jackioh_engine::wire::Keyword::Taunt];
+    lobby.seat_mut(1).augments.push(super::BgHeld {
+        id: "bg-aug-extra-shelf".into(),
+        ..Default::default()
+    });
+    lobby.act(0, BgAction::Concede);
+    let finishes = |lobby: &Lobby, seat| {
+        bg_view(&lobby.state, &lobby.content, seat)
+            .seats
+            .into_iter()
+            .map(|seat| seat.finish)
+            .collect::<Vec<_>>()
+    };
+    // One is out already, and its warband is the ghost somebody meets next.
+    for _ in 0..2 {
+        for seat in 0..3 {
+            assert_eq!(finishes(&lobby, seat), [None, None, None]);
+        }
+        lobby.end();
+    }
+    lobby.act(2, BgAction::Concede);
+    assert_eq!(lobby.state.phase, BgPhase::Over);
+    let shown = finishes(&lobby, 2);
+    assert_eq!(shown, finishes(&lobby, 1), "everyone sees the same");
+    let winner = shown[1].as_ref().expect("the game is over");
+    let units: Vec<&str> = winner.units.iter().map(|unit| unit.id.as_str()).collect();
+    assert_eq!(units, STRONG);
+    let entry = &lobby.content.units[STRONG[0]];
+    assert_eq!(
+        (winner.units[0].attack, winner.units[0].health),
+        (entry.attack + 3, entry.health + 4)
+    );
+    assert_eq!(
+        winner.units[0].keywords,
+        [jackioh_engine::wire::Keyword::Taunt],
+        "what it gained, not what its face says"
+    );
+    assert_eq!(winner.backrow[0].id, "bg-tyrants-monocle");
+    assert_eq!(winner.augments, ["bg-aug-extra-shelf"]);
+    assert!(shown[0].as_ref().expect("everyone's").units.is_empty());
 }
 
 /// A client is sent its fight's input: neither the lobby's seed nor the salt may be in it.

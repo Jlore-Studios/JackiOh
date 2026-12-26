@@ -1927,7 +1927,7 @@ export type AnimationQueue = {
 };
 
 /** The options a queue reads when it uses them, which `configure` can replace after it is built. */
-export type LiveQueueOptions = Pick<AnimationQueueOptions, "onSettled" | "slamOf" | "entranceOf" | "setPieceOf" | "landedOf">;
+export type LiveQueueOptions = Pick<AnimationQueueOptions, "onSettled" | "slamOf" | "entranceOf" | "setPieceOf" | "landedOf" | "maxBatchMs">;
 
 /**
  * What the effects layer hears from the runner (https://github.com/Jlore-Studios/JackiOh/blob/41a9e93012f74da140de19a0da2d1a7af53e49d4/docs/polish/1-animations.md, S4). It listens and
@@ -1966,6 +1966,8 @@ export type AnimationQueueOptions = {
   /** A cast's own segment of the budget (issue #124, `CAST_BUDGET_MS`). */
   castBudgetMs?: number;
   minEntryMs?: number;
+  /** R9261000: the most a batch may take whatever the speed, under both budgets above. Absent: they alone hold. */
+  maxBatchMs?: number;
   /**
    * Read at every enqueue (R201). An `intensity` of "off" takes no set piece's hold, and `bigMoments`
    * (absent: "full") sets how long one holds (R2785000).
@@ -2111,6 +2113,7 @@ export function createAnimationQueue(options: AnimationQueueOptions = {}): Anima
     entranceOf: options.entranceOf,
     setPieceOf: options.setPieceOf,
     landedOf: options.landedOf,
+    maxBatchMs: options.maxBatchMs,
   };
   const burstBudgetMs = options.burstBudgetMs ?? BURST_BUDGET_MS;
   const castBudgetMs = options.castBudgetMs ?? CAST_BUDGET_MS;
@@ -2238,7 +2241,8 @@ export function createAnimationQueue(options: AnimationQueueOptions = {}): Anima
       queue.push(...entries);
       owed = true;
       const speed = normalizeSpeed(settings.speed);
-      fitBudget(burstBudgetMs / speed, castBudgetMs / speed);
+      const most = live.maxBatchMs ?? Infinity;
+      fitBudget(Math.min(most, burstBudgetMs / speed), Math.min(most, castBudgetMs / speed));
       pump();
     },
     animating() {

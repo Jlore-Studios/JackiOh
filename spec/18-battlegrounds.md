@@ -118,18 +118,18 @@ One combat is a function of its two warbands and a seed, played by the card game
 - **Before the first attack** each side's start-of-turn text runs once, the first side's first.
 - **A combat ends** when a side has no Unit left, and the other wins; when no Unit can attack, or after `BG_ATTACK_CAP` attacks and thaws, it is a tie ([[R9249023]]).
 - **Nothing in it lasts** ([[R9249005]]): both warbands are afterwards as they were when the shop closed. The shop is told only who won, the survivors, whose tiers make the damage, and which Units died.
-- **The server decides and the client plays it again** from the same input. The result carries a hash of the last board, so a client knows whether what it showed is what happened.
+- **The server decides and the client plays it again** from the same input. The result carries a hash of the last board, so a client knows whether what it showed is what happened: when it is not, the player sees the server's result alone. The playback fits the time the server gives the combat ([[R9261000]]).
 
 ### 18.9 Damage, pairs and places
 
-- **Damage** ([[R9249007]]): the loser takes the winner's tavern tier plus the tier of each of its surviving Units, a Unit of no entry counting `BG_TOKEN_TIER`. It is at most `BG_DAMAGE_CAPS`' number in those rounds and `BG_DAMAGE_CAP_LATE` after, with no cap once `BG_DAMAGE_UNCAPPED_ALIVE` or fewer players are alive. A tie hurts nobody.
+- **Damage** ([[R9249007]]): the loser takes the winner's tavern tier plus the tier of each of its surviving Units, a Unit of no entry counting `BG_TOKEN_TIER`. It is at most `BG_DAMAGE_CAPS`' number in those rounds and `BG_DAMAGE_CAP_LATE` after, with no cap once `BG_DAMAGE_UNCAPPED_ALIVE` or fewer players are alive. A tie hurts nobody. A fight says what its damage is made of and what it leaves the loser, so the screen adds up nothing of its own ([[R9261001]]).
 - **Pairs** ([[R9249006]]): while nobody is out, everyone meets everyone before anyone twice. After that the pairs that repeat the fewest of each player's last `BG_REMATCH_ROUNDS` opponents, the seed choosing among equals. The opponent is known from the start of the shop.
 - **A ghost** stands in when the number alive is odd: a copy of the warband of the player who went out last, or, when nobody has, of a living player's. A ghost deals damage and takes none, and scores nothing.
 - **Places** ([[R9249007]]): a player at 0 Health or less is out, in the lowest place left. Players who go out together rank by Health, then by the tiers they fielded, then by the seed, so no place is shared. A player who concedes is out at once, in the lowest place left.
 
 ### 18.10 What a player sees
 
-A player sees all of their own seat, but for a Trap an effect armed in secret. Of the others they see the hero, Health, Armor, tavern tier, streak, the tribe they field most, their results and their place, and who they face next. No answer holds another player's board, hand, shop, gold, finds, augment offer or backrow, or how many copies the pool has left ([[R9249009]]). A card wears its catalog card's art and prints its entry's words, with its tier in the place of its Cost ([[R9260002]]).
+A player sees all of their own seat, but for a Trap an effect armed in secret. Of the others they see the hero, Health, Armor, tavern tier, streak, the tribe they field most, their results and their place, and who they face next. No answer holds another player's board, hand, shop, gold, finds, augment offer or backrow, or how many copies the pool has left ([[R9249009]]). Once the game is over, everyone sees each seat's last warband and its augments ([[R9261002]]). A card wears its catalog card's art and prints its entry's words, with its tier in the place of its Cost ([[R9260002]]).
 
 ### 18.11 Bots
 
@@ -139,5 +139,6 @@ A bot takes the actions a person may, by rules of thumb, reading its own seat an
 
 - The rules, the combat, a first pool of cards, a plain bot and `cargo jackioh battlegrounds sim` (issue #9249).
 - The live lobby on the server (issue #9256): its clocks ([[R9256000]]), its socket ([[R9256004]]), its restarts ([[R9256002]], [[R9256003]]) and a person's one game ([[R9256005]]). Only a developer can start one, with seven bots.
-- The hero pick, the shop, the augment pick and the find in the browser, against bots with no server, at `/dev/battlegrounds` in the dev and e2e builds (issue #9260). The combat's playback is not drawn yet.
+- The hero pick, the shop, the augment pick and the find in the browser, against bots with no server, at `/dev/battlegrounds` in the dev and e2e builds (issue #9260).
+- The fight played back, its damage and the final places in the browser, on the same page (issue #9261).
 - The switch `BATTLEGROUNDS` ([[R9249050]]), off in production. The rest of the mode is issue #9248's parts.

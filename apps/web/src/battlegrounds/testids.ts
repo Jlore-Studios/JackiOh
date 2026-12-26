@@ -38,9 +38,19 @@ export const bgTestid = {
   findClose: "bg-find-close",
   findCard: (uid: number): string => `bg-find-card-${String(uid)}`,
   findInspect: (uid: number): string => `bg-find-inspect-${String(uid)}`,
+  /** The fight being played, and its Skip. */
+  battle: "bg-battle",
+  skip: "bg-skip",
+  /** How the fight ended, and what its damage adds up from. */
   fight: "bg-fight",
+  sum: "bg-sum",
+  damage: "bg-damage",
+  hit: "bg-hit",
   next: "bg-next",
   place: "bg-place",
+  places: "bg-places",
+  placed: (seat: number): string => `bg-placed-${String(seat)}`,
   again: "bg-again",
+  leave: "bg-leave",
   ghost: "bg-drag-ghost",
 } as const;

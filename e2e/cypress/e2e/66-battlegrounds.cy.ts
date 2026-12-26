@@ -1,8 +1,10 @@
-// 66 — Battlegrounds' screens (issue #9260; SPEC §18), with no server: `/dev/battlegrounds` on the e2e build, a game of
+// 66 — Battlegrounds' screens (issues #9260, #9261; SPEC §18), with no server: `/dev/battlegrounds` on the e2e build, a game of
 // one person against seven bots, the same each time from its seed. The hero pick, the first shop, a find, an augment
 // pick and a late shop each fit one screen at every one of `MENU_SIZES`, their controls taking a tap across 44x44 px
 // (R2122000) and axe finding nothing serious at the two `viewports`. On the way a card is bought by a drag, played by
-// taps, and a refusal read. With `--expose shots=1` the five are pictured, desktop and phone.
+// taps, and a refusal read. A whole game is then played from the hero pick to the places: a fight watched to its end and
+// the rest skipped, the damage's sum and the last screen held to the same checks. With `--expose shots=1` each screen is
+// pictured, desktop and phone.
 
 import { bgTestid } from "../../../apps/web/src/battlegrounds/testids.ts";
 import { expectNoBlockingViolations } from "../../support/a11y.ts";
@@ -24,6 +26,18 @@ const ZEPHRYS = "bg-hero-zephrys";
 
 /** An augment round, by when the bot that played the seat has filled its board. */
 const LATE_ROUND = 9;
+
+/** The rounds the person buys a Unit in, one for each lane. */
+const BUYING_ROUNDS = 5;
+
+/** The round whose fight is watched to its end, with Units on both sides of it. */
+const WATCHED_ROUND = 4;
+
+/** More rounds than a game of eight goes to. */
+const ROUNDS_MOST = 30;
+
+/** The most a fight's playback takes, or the bots' rounds once the person is out. */
+const WATCH_TIMEOUT = 120_000;
 
 /** A rounded pixel. */
 const SLACK_PX = 1;
@@ -63,6 +77,51 @@ function checkScreen(name: string): void {
     expectNoBlockingViolations(ROUTE);
     evidenceShot(`battlegrounds-${name}-${shown.label}`, { capture: "viewport", overwrite: true });
   }
+}
+
+/** The two `viewports`, pictured while something moves on them. */
+function picture(name: string): void {
+  for (const { label, width, height } of Object.values(viewports)) {
+    cy.viewport(width, height);
+    evidenceShot(`battlegrounds-${name}-${label}`, { capture: "viewport", overwrite: true });
+  }
+}
+
+/** The first Unit for sale, bought and stood on `lane`. */
+function buyFor(lane: number): void {
+  cy.get(`${ts(bgTestid.tavern)} .bg-card`)
+    .first()
+    .invoke("attr", "data-testid")
+    .then((card = "") => {
+      cy.get(ts(card)).click();
+      cy.get(ts(bgTestid.buy)).click();
+      cy.get(`${ts(bgTestid.hand)} ${ts(card)}`).click();
+      cy.get(ts(bgTestid.zone("units", lane))).click();
+    });
+}
+
+/** From `round`'s shop to the person's place. */
+function playFrom(round: number): void {
+  expect(round, "the round").to.be.at.most(ROUNDS_MOST);
+  cy.get(`${ts(bgTestid.shop)}, ${ts(bgTestid.place)}`, { timeout: BOOT_TIMEOUT }).then(($screen) => {
+    if ($screen.is(ts(bgTestid.place))) return;
+    cy.get(`${ts(bgTestid.shop)} h1`).should("have.text", `Round ${String(round)}`);
+    cy.get("body").then(($body) => {
+      if ($body.find(ts(bgTestid.augments)).length > 0) cy.get(`${ts(bgTestid.augments)} .button-primary`).first().click();
+    });
+    if (round <= BUYING_ROUNDS) buyFor(round);
+    cy.get(ts(bgTestid.ready)).click();
+    if (round === WATCHED_ROUND) {
+      cy.get(`${ts(bgTestid.battle)}[data-step="2"]`, { timeout: BOOT_TIMEOUT }).should("be.visible");
+      picture("fight");
+      cy.get(ts(bgTestid.fight), { timeout: WATCH_TIMEOUT }).should("be.visible");
+      checkScreen("fight-result");
+    } else {
+      cy.get(ts(bgTestid.skip), { timeout: BOOT_TIMEOUT }).click();
+    }
+    cy.get(ts(bgTestid.next)).click();
+    playFrom(round + 1);
+  });
 }
 
 describe("66 Battlegrounds", () => {
@@ -106,8 +165,9 @@ describe("66 Battlegrounds", () => {
     cy.get(`${ts(bgTestid.find)} .bg-card`).first().click();
     cy.get(ts(bgTestid.find)).should("not.exist");
 
-    // Ready, the fight's result, and the next shop.
+    // Ready, the fight skipped to its result, and the next shop.
     cy.get(ts(bgTestid.ready)).click();
+    cy.get(ts(bgTestid.skip), { timeout: BOOT_TIMEOUT }).click();
     cy.get(ts(bgTestid.next), { timeout: BOOT_TIMEOUT }).click();
     cy.get(`${ts(bgTestid.shop)} h1`, { timeout: BOOT_TIMEOUT }).should("have.text", "Round 2");
   });
@@ -121,5 +181,22 @@ describe("66 Battlegrounds", () => {
     cy.get(ts(bgTestid.augments)).should("not.exist");
     cy.get(`${ts(bgTestid.shop)} .bg-row[data-area="units"] .bg-card`).should("have.length", 5);
     checkScreen("late-shop");
+  });
+
+  it("a whole game, from the hero pick to the places", () => {
+    cy.viewport(viewports.desktop.width, viewports.desktop.height);
+    cy.visit(`${ROUTE}?seed=${SEED}`);
+    cy.get(ts(bgTestid.heroPick), { timeout: BOOT_TIMEOUT }).should("be.visible");
+    cy.get(".bg-hero button").first().click();
+    playFrom(1);
+
+    // Out, with the others still playing: the page plays them on.
+    cy.get(ts(bgTestid.place)).should("contain.text", "You're out");
+    picture("out");
+    cy.get(ts(bgTestid.places), { timeout: WATCH_TIMEOUT }).should("have.focus");
+    cy.get(".bg-placed").should("have.length", 8);
+    checkScreen("places");
+    cy.get(ts(bgTestid.again)).click();
+    cy.get(ts(bgTestid.heroPick), { timeout: BOOT_TIMEOUT }).should("be.visible");
   });
 });

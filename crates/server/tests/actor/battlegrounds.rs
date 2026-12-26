@@ -7,7 +7,9 @@ use std::sync::Arc;
 use serde_json::{Value, json};
 use tokio::time::Duration;
 
-use jackioh_run::battlegrounds::{BgAction, BgPhase, BgState, bg_bot_action, bg_shop_seconds, bg_view};
+use jackioh_run::battlegrounds::{
+    BgAction, BgFightView, BgPhase, BgState, bg_bot_action, bg_shop_seconds, bg_view,
+};
 use jackioh_run::config::{BG_HERO_SECONDS, BG_SEATS_MAX, BG_SHOP_SECONDS_MAX};
 use jackioh_server::api::http::ApiError;
 use jackioh_server::app::{App, now_ms};
@@ -20,7 +22,7 @@ use jackioh_server::config::{
     REMATCH_OFFER_TTL_MS, SEAT_TAKEN_CLOSE_CODE,
 };
 use jackioh_server::seats::Seat;
-use jackioh_shared::host::battlegrounds::{BgFightView, BgServerMessage};
+use jackioh_shared::host::battlegrounds::BgServerMessage;
 
 use super::duos::{PROMPTLY, Served, WsClient, ms, serve, settle};
 use crate::support::deps::{TestAppOptions, empty_test_app, record_logs, test_app_with};

@@ -1532,8 +1532,8 @@ routes/practice.tsx   the route: the tutorial path, setup, HUD, and Game.tsx unc
 
 ## Battlegrounds
 
-`src/battlegrounds/` draws the hero pick, the shop, the augment pick, the find and the result between shops (#9260;
-SPEC §18). It is closed to players: its one door is `/dev/battlegrounds`, a game against seven bots with no server, in
+`src/battlegrounds/` draws the hero pick, the shop, the augment pick, the find (#9260), the fight, its damage and the final
+places (#9261; SPEC §18). It is closed to players: its one door is `/dev/battlegrounds`, a game against seven bots with no server, in
 the dev and e2e builds only. `?seed=` makes the game the same each time and `?skip=9` starts at round 9's shop.
 
 - `store.ts` is what the screens read (`useBattlegrounds()`: the `BgView`, the clock's end, the round's fight, the last
@@ -1543,6 +1543,12 @@ the dev and e2e builds only. `?seed=` makes the game the same each time and `?sk
   move the rules refuse is sent, and the crate's sentence is shown. A target is any card the view's `targets` names, on the
   board, in the hand or in the shop, and a hand card pressed or let go on an occupied lane of its row asks for that lane.
 - `face.ts` makes a card's face from its entry (R9260002), and `content.ts` reads the content and the constants once.
+- `playback.ts` plays a fight again from its input (R9261000) and `FightScreen.tsx` steps `Game` through the views, each in its
+  share of the time left (`Game`'s `maxViewMs`). The input names the enemy's Traps, so nothing but those views may reach the
+  screen. A fight that comes to another end than the host's is reported once and only its result is shown.
+- `FightResult.tsx` adds nothing up: the damage's parts are the crate's (R9261001). `next()` says the fight was seen, once.
+- `FinalScreen.tsx` is the viewer's place, and everyone's once the game is over (R9261002). `local.ts` plays the bots on a
+  round at a time after the person is out, while a screen listens.
 - The content reaches `t()` through variables, so `i18n.test.ts` walks it: a new unit, hero or augment needs its Chinese.
 
 ## The tutorial

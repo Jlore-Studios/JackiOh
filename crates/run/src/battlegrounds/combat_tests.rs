@@ -631,6 +631,48 @@ fn a_replay_hides_the_other_sides_traps_and_its_views_share_a_window() {
     }
 }
 
+/// The client draws nothing but these views, though the fight's input names every Trap.
+#[test]
+fn r9261000_a_face_down_trap_is_named_in_no_view_before_it_springs() {
+    let given = input(
+        "sprung",
+        side(vec![unit(1, 1, 9, &[]), unit(2, 3, 9, &[])]),
+        behind(vec![unit(3, 0, 9, &[])], &[EXPLOSIVE_TRAP, FALSE_POSITIVE]),
+    );
+    let sprung = watch(&given)
+        .steps
+        .iter()
+        .position(|events| {
+            events
+                .iter()
+                .any(|event| matches!(event, GameEvent::TrapFired { .. }))
+        })
+        .expect("one springs");
+    assert!(sprung > 0);
+    let replay = replay_combat(&given, PlayerId::P1).expect("a fight");
+    assert!(replay.steps.len() > sprung + 1, "it goes on afterwards");
+    let names = |card: &str| [card.to_string(), registered_catalog()[card].name.clone()];
+    for (at, step) in replay.steps.iter().enumerate() {
+        let view = serde_json::to_string(&step.view).expect("JSON");
+        for name in names(EXPLOSIVE_TRAP) {
+            assert!(
+                !view.contains(&name),
+                "step {at} names {name}, which never springs"
+            );
+        }
+        for name in names(FALSE_POSITIVE) {
+            assert!(
+                at >= sprung || !view.contains(&name),
+                "step {at} names {name} early"
+            );
+        }
+        assert!(
+            at != sprung || view.contains(FALSE_POSITIVE),
+            "it is shown as it springs"
+        );
+    }
+}
+
 #[test]
 fn r9249020_a_combat_is_a_function_of_its_input_sent_as_json_too() {
     let (units, backrow) = pools();

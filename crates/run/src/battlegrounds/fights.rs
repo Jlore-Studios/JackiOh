@@ -10,7 +10,7 @@ use super::combat::{CombatEnd, CombatInput, CombatResult, Warband, WarbandCard, 
 use super::content::{BgContent, BgTrigger};
 use super::rules::{Stream, Table, backrow_radiant};
 use super::shop::gained_of;
-use super::{BgFielded, BgFight, BgPair};
+use super::{BgDamageParts, BgFielded, BgFight, BgPair};
 use crate::config::{
     BG_COMBAT_SEEDS, BG_DAMAGE_CAP_LATE, BG_DAMAGE_CAPS, BG_DAMAGE_UNCAPPED_ALIVE, BG_TOKEN_TIER,
 };
@@ -179,17 +179,22 @@ impl Table<'_> {
                 Err(error) => (unplayed(), Some(error)),
             };
             let Resolved { result, fell, deaths } = resolved;
-            let tier = if result.winner == Winner::P2 {
-                theirs.tier
+            let (tier, loser) = if result.winner == Winner::P2 {
+                (theirs.tier, Some(a))
             } else {
-                ours.tier
+                (ours.tier, (!ghost).then_some(b))
             };
-            let damage = damage_of(self.content, &result, tier, self.state.round, alive);
+            let mut parts = parts_of(self.content, &result, tier, self.state.round, alive);
+            let damage = parts.as_ref().map_or(0, BgDamageParts::damage);
+            if let Some(parts) = &mut parts {
+                parts.left = loser.map(|seat| self.seat(seat).after(damage));
+            }
             fights.push(BgFight {
                 pair: BgPair { a, b, ghost },
                 input,
                 result,
                 damage,
+                parts,
                 fell,
                 deaths,
                 refused,
@@ -199,28 +204,43 @@ impl Table<'_> {
     }
 }
 
-/// BG10: the winner's tavern tier and its surviving Units' tiers, capped by the round.
-fn damage_of(content: &BgContent, result: &CombatResult, tier: i32, round: i32, alive: usize) -> i32 {
+/// BG10: the winner's tavern tier and its surviving Units' tiers, capped by the round. `None` for a tie.
+fn parts_of(
+    content: &BgContent,
+    result: &CombatResult,
+    tier: i32,
+    round: i32,
+    alive: usize,
+) -> Option<BgDamageParts> {
     let survivors = match result.winner {
         Winner::P1 => &result.survivors.p1,
         Winner::P2 => &result.survivors.p2,
-        Winner::Draw => return 0,
+        Winner::Draw => return None,
     };
-    let units: i32 = survivors
+    let survivors: Vec<i32> = survivors
         .iter()
         .map(|unit| {
             content
                 .unit_of_def(&unit.card)
                 .map_or(BG_TOKEN_TIER, |unit| unit.tier)
         })
-        .sum();
-    let damage = tier + units;
-    if alive <= BG_DAMAGE_UNCAPPED_ALIVE {
-        return damage;
-    }
+        .collect();
     let cap = BG_DAMAGE_CAPS
         .iter()
         .find(|(last, _)| round <= *last)
         .map_or(BG_DAMAGE_CAP_LATE, |(_, cap)| *cap);
-    damage.min(cap)
+    let sum = tier + survivors.iter().sum::<i32>();
+    Some(BgDamageParts {
+        tier,
+        survivors,
+        cap: (alive > BG_DAMAGE_UNCAPPED_ALIVE && sum > cap).then_some(cap),
+        left: None,
+    })
+}
+
+impl BgDamageParts {
+    fn damage(&self) -> i32 {
+        self.cap
+            .unwrap_or_else(|| self.tier + self.survivors.iter().sum::<i32>())
+    }
 }

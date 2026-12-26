@@ -2,9 +2,7 @@
 //! bots act, and when a seat goes to a bot and back. It holds no `BgState`: the host tells it the facts after
 //! each step, because a step needs a secret salt and a phase's end is blocking work. The socket's frames too.
 
-use jackioh_engine::PlayerId;
-use jackioh_run::battlegrounds::combat::{CombatInput, CombatResult};
-use jackioh_run::battlegrounds::{BgAction, BgFoe, BgPhase, BgState, BgView, bg_shop_seconds};
+use jackioh_run::battlegrounds::{BgAction, BgFightView, BgPhase, BgState, BgView, bg_shop_seconds};
 use jackioh_run::config::{BG_COMBAT_SECONDS_MAX, BG_HERO_SECONDS};
 use serde::{Deserialize, Serialize};
 
@@ -393,64 +391,6 @@ pub enum BgErrorCode {
     Forbidden,
     RateLimited,
     Internal,
-}
-
-/// The fight a seat is in: both warbands, which the client plays again (R9249009).
-#[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
-#[cfg_attr(
-    feature = "ts",
-    derive(ts_rs::TS),
-    ts(export, export_to = "../../../apps/web/src/wire/generated/")
-)]
-#[serde(rename_all = "camelCase")]
-pub struct BgFightView {
-    pub round: i32,
-    /// The combat's side the seat is.
-    pub side: PlayerId,
-    pub foe: BgFoe,
-    pub input: CombatInput,
-    pub result: CombatResult,
-    /// What the loser takes.
-    pub damage: i32,
-}
-
-impl BgFightView {
-    /// None for a seat that fights nobody, one only copied as a ghost among them.
-    pub fn of(state: &BgState, seat: usize) -> Option<BgFightView> {
-        if state.phase != BgPhase::Combat {
-            return None;
-        }
-        state.fights.iter().find_map(|fight| {
-            let pair = fight.pair;
-            let (side, foe) = if pair.a == seat {
-                (
-                    PlayerId::P1,
-                    BgFoe {
-                        seat: pair.b,
-                        ghost: pair.ghost,
-                    },
-                )
-            } else if pair.b == seat && !pair.ghost {
-                (
-                    PlayerId::P2,
-                    BgFoe {
-                        seat: pair.a,
-                        ghost: false,
-                    },
-                )
-            } else {
-                return None;
-            };
-            Some(BgFightView {
-                round: state.round,
-                side,
-                foe,
-                input: fight.input.clone(),
-                result: fight.result.clone(),
-                damage: fight.damage,
-            })
-        })
-    }
 }
 
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]

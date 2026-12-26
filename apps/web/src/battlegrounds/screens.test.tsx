@@ -12,7 +12,7 @@ import BattlegroundsScreen from "./BattlegroundsScreen.tsx";
 import { FUSED_SHOWN_MS } from "./config.ts";
 import { bgContent } from "./content.ts";
 import { BattlegroundsContext } from "./store.ts";
-import { card, shopView, testStore, type TestStore } from "./test/fixtures.ts";
+import { card, fightWhere, shopView, testStore, type TestStore } from "./test/fixtures.ts";
 import { bgTestid } from "./testids.ts";
 
 const STEVEN = "bg-spikey-steven";
@@ -24,11 +24,11 @@ const WELL = "bg-mana-well";
 type Row = (BgCardView | null)[];
 const lanes = (...cards: Row): Row => [...cards, ...Array.from<null>({ length: 5 - cards.length }).fill(null)];
 
-function show(view: BgView, onAgain?: () => void): TestStore {
+function show(view: BgView): TestStore {
   const store = testStore(view);
   render(
     <BattlegroundsContext.Provider value={store}>
-      <BattlegroundsScreen onAgain={onAgain} />
+      <BattlegroundsScreen />
     </BattlegroundsContext.Provider>,
   );
   return store;
@@ -516,24 +516,45 @@ describe("the picks over the shop", () => {
 });
 
 describe("between shops", () => {
-  it("says who was fought and what it cost, and goes on", () => {
-    const base = shopView();
-    const results = [{ round: base.round, foe: { seat: 3, ghost: false }, outcome: "lost" as const, damage: 4 }];
-    const store = show({ ...base, phase: "combat", seats: base.seats.map((seat) => (seat.seat === 0 ? { ...seat, results } : seat)) });
-    const fight = at(bgTestid.fight);
-    expect(within(fight).getByRole("heading").textContent).toBe("You lost the fight");
-    expect(fight.textContent).toContain("Against Player 4");
-    expect(fight.textContent).toContain("You take 4 damage.");
+  it("draws the real fight's end from the fight, and goes on", () => {
+    const { view, fight } = fightWhere((one) => one.parts?.left !== undefined && one.result.winner !== one.side);
+    const store = testStore(view, fight);
+    render(
+      <BattlegroundsContext.Provider value={store}>
+        <BattlegroundsScreen />
+      </BattlegroundsContext.Provider>,
+    );
+    tap(bgTestid.skip);
+    const end = at(bgTestid.fight);
+    expect(within(end).getByRole("heading").textContent).toBe("You lost the fight");
+    expect(end.textContent).toContain(`Against ${view.seats[fight.foe.seat]?.name ?? ""}`);
+    expect(end.textContent).toContain(`You take ${String(fight.damage)} damage.`);
     tap(bgTestid.next);
     expect(store.nexts()).toBe(1);
   });
 
-  it("ends on the place taken, with a new game", () => {
+  it("a round without a fight says so", () => {
+    const store = show({ ...shopView(), phase: "combat" });
+    expect(within(at(bgTestid.fight)).getByRole("heading").textContent).toBe("No fight this round");
+    tap(bgTestid.next);
+    expect(store.nexts()).toBe(1);
+  });
+
+  it("the standings show how everyone's last fight went, and nothing of the round before in a combat", () => {
     const base = shopView();
-    const again = vi.fn();
-    show({ ...base, phase: "combat", seats: base.seats.map((seat) => (seat.seat === 0 ? { ...seat, health: 0, place: 6 } : seat)) }, again);
-    expect(within(at(bgTestid.place)).getByRole("heading").textContent).toBe("Place 6 of 8");
-    tap(bgTestid.again);
-    expect(again).toHaveBeenCalledOnce();
+    const result = (round: number, outcome: "won" | "lost" | "tied", damage = 0) => ({ round, foe: { seat: 1, ghost: false }, outcome, damage });
+    const results = [[result(1, "lost", 2), result(2, "won", 4)], [result(2, "lost", 4)], [result(2, "tied")], [result(1, "won", 2)]];
+    const view = { ...base, round: 3, seats: base.seats.map((seat) => ({ ...seat, results: results[seat.seat] ?? [] })) };
+    show(view);
+    const mark = (seat: number): Element | null => at(bgTestid.standing(seat)).querySelector(".bg-standing__last");
+    const marks = (): (string | undefined)[] => [0, 1, 2, 3].map((seat) => mark(seat)?.textContent ?? undefined);
+    expect(marks()).toEqual(["", "−4", "=", undefined]);
+    expect(mark(0)?.querySelector("svg")).not.toBeNull();
+    expect(at(bgTestid.standing(0)).textContent).toContain("Won the last fight");
+    expect(at(bgTestid.standing(1)).textContent).toContain("Lost the last fight and took 4 damage");
+    expect(at(bgTestid.standing(2)).textContent).toContain("Tied the last fight");
+    cleanup();
+    show({ ...view, phase: "combat" });
+    expect(marks()).toEqual([undefined, undefined, undefined, undefined]);
   });
 });
