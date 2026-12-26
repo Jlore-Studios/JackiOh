@@ -60120,24 +60120,7 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {
-      "9411": {
-        "at": "2026-12-26T09:42:06Z",
-        "why": "Confirmed: pool.rs stops a tier at 480 or stocked buckets, and pick_where (puzzles/store.rs:457) leaves out every tried puzzle, so 'try again' never helps. R8356003's ceiling only ends passes for unreachable buckets. Keep small: no table; time rush_candidates on a bigger pool."
-      },
-      "9412": {
-        "at": "2026-12-26T09:42:09Z",
-        "why": "Confirmed: reassess_in_tx (bot_api/conduct.rs) always writes decision.reasons, empty once a throttle restarts the window, and get_qualify and account.rs:178 count qualifier wins since standing_since, which a throttle resets. Small server fix, no migration."
-      },
-      "9413": {
-        "at": "2026-12-26T09:42:12Z",
-        "why": "Confirmed: a conduct row starts only on attach (match_actor.rs:1734), so a no-show writes none and Report bot marks nothing (people.rs:573). Plan: leave out qualifiers (R7861001), and don't count a seat the server itself refused, such as a token throttled or suspended after pairing."
-      },
-      "9414": {
-        "at": "2026-12-26T09:42:14Z",
-        "why": "Confirmed: every run_as in puzzles/store.rs and notifications/store.rs stamps nobody while their routes begin as the player, so each pays one extra trip (pg.rs:511). It covers all routes left after #6128. Keep small: change only begin's subject, reorder only social_snapshot, leave run_as."
-      }
-    },
+    "auto": {},
     "auto_approved": [
       "2026-12-25T13:48:11Z",
       "2026-12-25T13:48:11Z",
@@ -60163,7 +60146,11 @@
       "2026-12-26T04:50:08Z",
       "2026-12-26T04:50:08Z",
       "2026-12-26T04:50:08Z",
-      "2026-12-26T04:50:08Z"
+      "2026-12-26T04:50:08Z",
+      "2026-12-26T09:42:16Z",
+      "2026-12-26T09:42:16Z",
+      "2026-12-26T09:42:16Z",
+      "2026-12-26T09:42:16Z"
     ],
     "decided": [
       {
