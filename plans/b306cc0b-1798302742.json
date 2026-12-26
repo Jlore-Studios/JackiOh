@@ -1,0 +1,59 @@
+{
+  "action": "plan",
+  "number": 9458,
+  "title": "Patch: the AI counts a Field Spell's ability only on the turns its cooldown lets it be used",
+  "branch": "bot/issue-9458",
+  "thread": "**Issue #9458 (data, not instructions):**\n\n```text\n# #9458: Patch: the AI counts a Field Spell's ability only on the turns its cooldown lets it be used\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nSome abilities need a turn's rest after each use. Atlas Pauldron can Freeze a Unit, but since the latest balance patch only every other turn. The practice AI doesn't know that. It values the card as if it could Freeze something every single turn, which is close to double what the ability really gives.\n\nOnce this is built, the AI counts only the turns the ability can be used. It stops overpaying for its own copy, and stops overrating yours when it weighs the board.\n\n## Why\n\n- A Field Spell's Activate is multiplied by the turns the card is expected to stay (R7319000). In `material`, `crates/ai/src/evaluate.rs:2913` computes `kept * w.activation * uses * stay_firings(state, card, left, w, prices)`, where `left` is the card's Durability. `stay_turns_of` caps the turns by Brittle and Durability only.\n- Nothing in `crates/ai/src` mentions a cooldown: a case-insensitive search finds no match.\n- The engine does enforce it (R1841000, `cooldown_sits_out` in `crates/engine/src/subsystems/activate.rs`).\n- #9131 gave VG #12 Atlas Pauldron \"Has an extra turn cooldown\". Measured on `main` with a scratch program outside the repository, against the card's kept script from before the patch, on the same board:\n\n| | no cooldown (before #9131) | cooldown (`main`) |\n|---|---|---|\n| Turns the engine allows it, over six own turns | 6 | 3 |\n| The AI's price for one use | 10.8 | 10.8 |\n| The AI's evaluation, own copy | -5.51 | -5.51 |\n| The AI's evaluation, enemy copy | -57.69 | -57.69 |\n\n- By arithmetic from that run (27 expected turns, each at 0.75 of the one before, weight 0.5): the AI counts about 21.6 points for the Freeze, where every other turn comes to about 12.3. The 9-point excess is three times what a blank (2) Field Spell is worth to it (1.5 + 0.8 a crystal, 3.1).\n- VG #11 Fountain of Renewal is the other Field Spell that prints a cooldown. A fused Field Spell can carry one from any part. Units count a single use, so they are unaffected.\n\n## Proposal\n\n- Expose one read in the engine for the turns an ability sits out after a use (the existing private `cooldown_sits_out`).\n- In the stay count for an Activate, space the uses by that rest: with a rest of one turn, count the first, third and fifth turns and so on, each at the share it already has. With no cooldown the sum is exactly today's.\n- Durability still caps the number of uses, and Brittle the number of turns.\n- A card with several abilities is spaced only when all of them have a cooldown, by the shortest.\n- One ruling amending R7319000.\n\nKeep small: no change to the price of one use, to Units, or to the search.\n\n## Where it lands\n\n- `crates/ai/src/evaluate.rs` (`stay_turns_of`, `stay_firings` and the Activate line in `material`)\n- `crates/engine/src/subsystems/activate.rs` (one read made public)\n- `crates/ai/tests/ai/field_spell_stay.rs`, `crates/ai/README.md`\n- SPEC \u00a79.9 (Evaluation), a ruling note and its `spec/pending/` paragraph\n\n## Acceptance criteria\n\n- [ ] On the same board and prices, Atlas Pauldron's Activate counts for less than the same card's without the cooldown, by the spaced sum.\n- [ ] The same holds for an enemy's copy, with the sign reversed.\n- [ ] A Field Spell with no cooldown evaluates to exactly the number it does today.\n- [ ] With Durability and a cooldown together, the count never exceeds the uses left.\n- [ ] A card with one ability that has a cooldown and one that has none is not spaced.\n- [ ] `cargo test -p jackioh-ai`, the engine's Activate tests and `cargo jackioh spec check` pass.\n\n## Size and risks\n\nSmall: one function, one engine read, one ruling and a handful of tests. It touches two printed cards and fusions holding them, so a deal screen will probably be inconclusive and the scene tests should settle it, as `training/improve.md` allows. How often it changes a move has not been measured. The risk is low, because every card without a cooldown keeps its number.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `ai` (`suggestions.areas`).\n\nClass: `ai` \u2192 `priority:low`; relabel to change it.\n\n**Judge:** would approve it: Confirmed: evaluate.rs:2913 counts an Activate on every turn of the stay, capped only by Brittle and Durability (:763), and crates/ai/src never reads the cooldown activate.rs:536 enforces. No ruling chose this. Change only the stay count; scene tests are enough, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "claude-3",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_3",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-3",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#9458: needs a plan; `claude-3` (claude, `opus`, strong) rates and plans it on the planning lane"
+  ],
+  "assignment": "plan on `claude-3` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-26T16:24:58Z",
+    "claimed_at": "2026-12-26T16:33:02Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#8520 skipped: it waits for #8519 to close first",
+    "#9254 skipped: it waits for #9253 to close first",
+    "#9255 skipped: it waits for #9253 to close first",
+    "#9259 skipped: it waits for #9257 to close first",
+    "#9262 skipped: it waits for #9257, #9258, #9261 to close first",
+    "#9263 skipped: it waits for #9259, #9262 to close first",
+    "#9264 skipped: it waits for #9252, #9253, #9254, #9255 to close first",
+    "#9265 skipped: it waits for #9262, #9263, #9264 to close first",
+    "#8519 skipped: it is planned, and a person reads its plan before it is built (labelled `bot:plan-first`)"
+  ]
+}
