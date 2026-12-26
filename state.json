@@ -34653,6 +34653,13 @@
       "started_at": "2026-12-26T11:41:13Z",
       "stop_requested": false,
       "taken_asks": []
+    },
+    "9430": {
+      "difficulty": "hard",
+      "failures": 0,
+      "feedback_since": "2026-12-26T09:24:54Z",
+      "issue": 9386,
+      "kind": "revise"
     }
   },
   "labels_synced": "b38e7fc47aa2afbe",
