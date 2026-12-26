@@ -22375,7 +22375,7 @@
       "died": 0,
       "difficulty": "hard",
       "failures": 0,
-      "feedback_since": "2026-12-26T04:18:11Z",
+      "feedback_since": "2026-12-26T07:18:21Z",
       "forced": false,
       "interruptions": 0,
       "issue": 9023,
@@ -22392,7 +22392,7 @@
         "2014a2f6da44bea04a0b009b88eb888c5b7c5d23": "f536a3ebb638fa9fed5fb07395f104bfed8ba1af",
         "40cc814f7d57482cbc559762ba614442c5f24ea0": "fc7b6341796809b35aae669876787dfab6f7f5f1"
       },
-      "round_tier": "strong",
+      "round_tier": "",
       "run_id": "51914520680",
       "runs_on": "ubuntu-latest",
       "session": {
@@ -22416,7 +22416,7 @@
       "started_at": "2026-12-26T07:18:21Z",
       "stop_requested": false,
       "taken_asks": [],
-      "verdict_rounds": 10,
+      "verdict_rounds": 0,
       "votes": {
         "approvals": [
           "claude"
