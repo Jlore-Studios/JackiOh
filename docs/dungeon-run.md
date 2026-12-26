@@ -394,8 +394,7 @@ Each is proved by a test that names it in a comment (`// B7`).
 - **B12** Every run binding answers JSON in and out with refusals as `{ error }`, through the typed
   functions in `apps/web/src/wasm/index.ts`, in both browser modules.
 - **B13** `/dungeon` opens the Dungeon Run screen; the Play hub and the command menu link it.
-- **B14** The screen offers the Sandbox and the Campaign; the Campaign shows, disabled, as coming with
-  accounts.
+- **B14** The screen offers the Sandbox and the Campaign; the Campaign shows, disabled, as not open yet.
 - **B15** The seed is the daily run's (today's date and the day's run number), a random one or one typed
   (6 capital letters, refused otherwise).
 - **B16** The starting deck builder shows the level's slots, offers only unlocked cards, refuses what
