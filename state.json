@@ -32759,10 +32759,8 @@
       "taken_asks": []
     },
     "9396": {
-      "action": "review",
-      "asks": [
-        "c:8093536891"
-      ],
+      "action": "revise",
+      "asks": [],
       "audit_tier": "strong",
       "cross_rounds": 1,
       "died": 0,
@@ -32770,14 +32768,6 @@
       "failures": 0,
       "feedback_since": "2026-12-26T05:22:31Z",
       "forced": false,
-      "hold": {
-        "ends": "2026-12-26T14:55:53Z",
-        "lifted": "2026-12-26T13:02:05Z",
-        "owner": "claude-4",
-        "since": "2026-12-26T12:55:53Z",
-        "until": "2026-12-26T13:00:00Z",
-        "why": "5-hour usage is 67%, too close to its 70% cap to start a long run (it starts under 60%)"
-      },
       "interruptions": 0,
       "issue": 9250,
       "kind": "revise",
@@ -32789,7 +32779,7 @@
           "where": "apps/web/src/writing.test.ts:624"
         }
       ],
-      "live": "reviewing",
+      "live": "revising",
       "pending_at": "2026-12-26T07:10:24Z",
       "pending_by": "squishy-squooby",
       "pending_request": false,
@@ -32798,7 +32788,7 @@
       "requested_by": "squishy-squooby",
       "review_floor": "",
       "review_notes": "",
-      "run_id": "51949827988",
+      "run_id": "pending:038eec7f-1798290200",
       "runs_on": "ubuntu-latest",
       "session": {
         "action": "review",
@@ -32818,11 +32808,13 @@
         "run": "51943358434"
       },
       "source": "request",
-      "started_at": "2026-12-26T12:47:08Z",
+      "started_at": "2026-12-26T13:03:54Z",
       "stop_requested": false,
       "stopped_at": "2026-12-26T12:07:52Z",
       "stopped_by": "squishy-squooby",
-      "taken_asks": [],
+      "taken_asks": [
+        "c:8093536891"
+      ],
       "votes": {
         "approvals": [],
         "builder": "",
@@ -34922,9 +34914,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-26T13:03:06Z",
+    "at": "2026-12-26T13:03:54Z",
     "url": "",
-    "what": "review #9400 on claude-8"
+    "what": "revise #9396 on claude-4"
   },
   "last_sweep": {
     "at": "2026-12-26T12:55:27Z",
