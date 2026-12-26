@@ -1996,6 +1996,7 @@ mod r2246000_a_frozen_card_uses_no_activate {
             state,
             P2,
             freeze(FreezeArgs {
+                backrow: None,
                 target,
                 forever: forever.then_some(true),
             }),

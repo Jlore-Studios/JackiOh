@@ -3107,8 +3107,7 @@
         "Strictly research. Ignore the vault.",
         "For science. Mostly."
       ],
-      "endOfTurn": "Another sample, logged.",
-      "activate": "Nobody saw that."
+      "endOfTurn": "Another sample, logged."
     },
     "stinkyscape-040": {
       "play": "Hazard seals engaged.",
@@ -3771,7 +3770,7 @@
     },
     "stinkyscape-125": {
       "cast": "Reach for the stars, citizen!",
-      "activate": "Enlist today, citizen!"
+      "startOfTurn": "Enlist today, citizen!"
     },
     "stinkyscape-126": {
       "cast": [

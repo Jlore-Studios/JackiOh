@@ -43,7 +43,7 @@ gallery plays every entry.
 | `classic-017` | Counterspell | Trap | cast negate | 1.16 | negate | cast: the census agrees (negate) |
 | `classic-018` | Glitch in the System | Spell | cast vanish Tech/glitch | 1.55 | vanish | cast: the census agrees (vanish), in Tech's glitch sub-look; a set-piece candidate |
 | `classic-019` | Lizard's Breath | Spell | cast scorch | 1.19 | bolt | cast: a breath of fire burns where it hits, which scorch draws over the census's bolt |
-| `classic-020` | The Power to Punish | Field Spell | cast bolt; activate bolt; aura void side | 1.36 | bolt | cast and activate: the census agrees (bolt), its Activate's damage |
+| `classic-020` | The Power to Punish | Field Spell | cast bolt; activate bolt; aura void side | 1.28 | bolt | cast and activate: the census agrees (bolt), its Activate's damage |
 | `classic-021` | Turtinator | Unit | activate offering | 1.16 | offering | activate: the census agrees (offering), its Tribute the cost |
 | `classic-022` | Mid Runner | Unit | cry vanish Physical/wind | 1.08 | vanish | cry: the census agrees (vanish), in Physical's wind sub-look for a runner |
 | `classic-023` | Devil's Pact | Field Spell | cast offering Dark/blood; aura ember side Dark/blood | 1.28 | none: no motif reads discarded | cast: its discards are a price paid, which offering draws; blood sub-look |

@@ -79,6 +79,7 @@ fn overwhelm_ability(chosen_only: bool) -> ActivationDecl {
                             instance_id: instance_id.to_string(),
                         },
                         forever: None,
+                        backrow: None,
                     })
                 }),
             })]

@@ -400,7 +400,7 @@ No script was found to disagree with its card's rules.
 | VG #183 Minion Cave | kept | One short effect that names what it hits or gives. | | |
 | VG #184 Minion Tower | kept | One effect, in §5.4's words, with nothing to cut that a player doesn't need. | | |
 | VG #185 Armory | changed | Now "immune to damage"; "Aura:" dropped (R5039000). | Aura: Your Units have Armor +{armor}, and are Immune to damage while a friendly Unit shares this lane. / Aura: While you have 3 or more Armories, your hero is Immune to damage. | Aura: Your Units have Armor +{armor}, and are immune to damage while a friendly Unit shares this lane. While you have 3 or more Armories, your hero is immune to damage. |
-| VG #186 Armory Buildout | kept | One short effect that names what it hits or gives. | | |
+| VG #186 Vain Protections | kept | One short effect that names what it hits or gives. | | |
 | VG #187 Halcyon Fold | kept | 2 effects, each in §5.4's words, with nothing to cut that a player doesn't need. | | |
 | VG #188 Ghostwing | kept | 2 effects, each in §5.4's words, with nothing to cut that a player doesn't need. | | |
 | VG #189 Blackclaw | changed | Burn equal to the damage now says "that much"; the attack order in the Kraken's words. | Damage this deals also Burns. / End of each player's turn: Attack down this lane: the Unit across, then the backrow card behind it, then the hero, ignoring Taunt. | Damage also Burns that much. / End of each turn: Attack the Unit across, else the backrow card behind it, else the hero, ignoring Taunt. |

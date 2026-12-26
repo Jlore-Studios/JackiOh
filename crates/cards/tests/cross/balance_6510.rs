@@ -42,8 +42,8 @@ fn r6510000_the_new_costs() {
     ] {
         assert_eq!(card_def(id).cost, CardCost::Fixed(cost), "{id}");
     }
-    // Forced Propagation: (1), Embiggened (+1).
-    assert_eq!(card_def("stinkyscapeplus-024").cost, CardCost::Embiggen { base: 1, embiggen: 2 });
+    // Forced Propagation: (0), Embiggened (+1), from this patch's (1) since issue #9131.
+    assert_eq!(card_def("stinkyscapeplus-024").cost, CardCost::Embiggen { base: 0, embiggen: 1 });
 }
 
 #[test]
@@ -51,7 +51,7 @@ fn r6510000_the_new_stats() {
     jackioh_cards::register_all();
     for (id, want) in [
         ("stinkyscape-078", [1, 2, 2, 4]),
-        ("stinkyscapeplus-151", [5, 1, 10, 2]),
+        ("stinkyscapeplus-151", [4, 1, 8, 2]),
         ("felinorsvshumans-158", [3, 6, 6, 12]),
         ("core-022", [4, 6, 8, 12]),
         ("stinkyscapeplusplus-033", [7, 4, 14, 8]),
@@ -93,13 +93,14 @@ fn r6510000_the_new_keywords() {
 #[test]
 fn r6510000_the_new_numbers() {
     jackioh_cards::register_all();
-    // Forced Propagation shuffles 25 copies when Embiggened (40 before).
-    assert_eq!(param_of("stinkyscapeplus-024", "copy2"), Some((25, 25)));
+    // Forced Propagation shuffles 20 copies when Embiggened (25 until issue #9131).
+    assert_eq!(param_of("stinkyscapeplus-024", "copy2"), Some((20, 20)));
     // Legacy: Glowy Jelly Bean declares no surcharge (R6510010).
     assert_eq!(param_of("traininggrounds-050", "surcharge"), None);
     // The numbers R6510001, R6510003, R6510006 and R6510007 read.
     assert_eq!(param_of("felinorsvshumans-191", "stats"), Some((3, 6)));
-    assert_eq!(param_of("stinkyscapeplus-005", "mana"), Some((3, 3)));
+    // Dingleberry Droat has no Overload since issue #9131 (R6510003).
+    assert_eq!(param_of("stinkyscapeplus-005", "mana"), None);
     assert_eq!(param_of("stinkyscape-158", "least"), Some((5, 5)));
     assert_eq!(param_of("stinkyscape-158", "most"), Some((8, 8)));
     assert_eq!(param_of("classicplus-050", "oppMana"), Some((1, 1)));

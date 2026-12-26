@@ -98,7 +98,8 @@ mod tests {
                 }
                 s.expect_in_zone(&state, "field");
                 s.expect_stats(&state, json!({ "health": 2, "maxHealth": 2 }));
-                assert!(keyword_kinds(&s, PlayerId::P1, 1).contains(&"Immutable".to_string()));
+                assert_eq!(keyword_kinds(&s, PlayerId::P1, 1), vec!["Indestructible"]);
+                assert!(jackioh_engine::layers::is_immutable(s.state(), s.card(&state)), "R4353000");
             }
 
             #[test]
@@ -125,7 +126,7 @@ mod tests {
                 }));
                 let state = s.card(STATE).id.clone();
 
-                assert_eq!(keyword_kinds(&s, PlayerId::P1, 1), vec!["Indestructible", "Immutable"]);
+                assert_eq!(keyword_kinds(&s, PlayerId::P1, 1), vec!["Indestructible"]);
                 assert!(!switch_offered(&s, &state));
                 s.expect_refused_with(|s| s.switch_position(state.as_str()), "Defense Position");
                 assert_eq!(js(&s.stats(&state).position), "ATK");
@@ -187,14 +188,14 @@ mod tests {
             use super::*;
 
             #[test]
-            fn r275_the_radiant_face_is_a_4_4_with_indestructible_immutable_and_lifesteal() {
+            fn r275_the_radiant_face_is_a_4_4_with_indestructible_and_lifesteal() {
                 let mut s = scenario(json!({
                     "p1": { "hand": [FILLER], "field": [card_spec(STATE, true)] },
                     "p2": { "hand": [FILLER] },
                 }));
 
                 s.expect_stats(STATE, json!({ "attack": 4, "health": 4, "maxHealth": 4 }));
-                assert_eq!(keyword_kinds(&s, PlayerId::P1, 1), vec!["Indestructible", "Immutable", "Lifesteal"]);
+                assert_eq!(keyword_kinds(&s, PlayerId::P1, 1), vec!["Indestructible", "Lifesteal"]);
             }
 
             #[test]
@@ -236,7 +237,7 @@ mod tests {
                 s.end_turn();
                 s.play(WHIRLWIND, json!({}));
                 assert_eq!(js(&s.stats(&state).position), "ATK");
-                assert_eq!(keyword_kinds(&s, PlayerId::P1, 1), vec!["Indestructible", "Immutable", "Lifesteal"]);
+                assert_eq!(keyword_kinds(&s, PlayerId::P1, 1), vec!["Indestructible", "Lifesteal"]);
             }
 
             #[test]

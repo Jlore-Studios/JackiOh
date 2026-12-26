@@ -1,11 +1,10 @@
-//! SPEC §8.12 S+ #119 Eclipse (R1420, R3535000, R5382004, R101, R366, R3540002, R386, R767000, R783002,
-//! R783000, R346, R783010). Tribute 2 is the script's `tribute` (R101, R366) and the Burns the rider
-//! (R3540002, `burns` per R386), both through `crate::automa`. `script_before_5382` replays Tribute 3;
+//! SPEC §8.12 S+ #119 Eclipse (R1420, R3535000, R5382004, R101, R366, R3540002, R767000, R783002,
+//! R783000, R346, R783010, R386). Tribute 2 is the script's `tribute` (R101, R366) and the Burn the rider (R9131007), both through `crate::automa`. `script_before_5382` replays Tribute 3;
 //! `script_v0_6_6h` the older Burns 5 (Radiant 10).
 
 use jackioh_engine::prelude::*;
 
-use crate::automa::{automa, before_5382};
+use crate::automa::{automa, before_5382, burning};
 
 pub const ID: &str = "stinkyscapeplus-119";
 
@@ -18,6 +17,10 @@ const BASE_BURNS_V0_6_6H: i32 = 5;
 const RADIANT_BURNS_V0_6_6H: i32 = 10;
 
 pub fn script() -> CardScripts {
+    burning(Some(TRIBUTE), false)
+}
+
+pub fn script_before_9131() -> CardScripts {
     CardScripts {
         base: automa(Some(TRIBUTE), Some(BASE_BURNS), false),
         radiant: automa(Some(TRIBUTE), Some(RADIANT_BURNS), false),
@@ -117,7 +120,7 @@ mod tests {
 
     /// The base face's hit meets the Armor (Pierce is Radiant's alone); both burn.
     #[test]
-    fn r5382004_only_the_radiant_face_pierces_and_both_burn() {
+    fn r5382004_r9131007_only_the_radiant_face_pierces_and_both_burn_as_much_as_they_deal() {
         for radiant in [false, true] {
             let mut s = on_field(radiant, json!([ARMORED]));
             let wall = s.unit_at(P2, 1).id;
@@ -125,28 +128,30 @@ mod tests {
             let hit = ATTACK[usize::from(radiant)];
             let dealt = if radiant { hit } else { hit - 5 };
             assert_eq!(s.stats(wall.as_str()).health, 60 - dealt, "radiant {radiant}");
-            assert_eq!(burn_of(&s, wall.as_str()), burns(radiant), "radiant {radiant}");
+            assert_eq!(burn_of(&s, wall.as_str()), dealt, "radiant {radiant}: what got past Armor");
         }
     }
 
     #[test]
-    fn declared_burns_match_the_script() {
-        for radiant in [false, true] {
-            let s = on_field(radiant, json!([]));
-            let declared = param_value(s.state(), Some(s.card(ID)), "burns", ParamValueOptions::default());
-            assert_eq!(declared, burns(radiant), "radiant {radiant}");
-        }
+    fn r767000_r3540002_the_kept_script_burns_its_printed_number() {
+        crate::under_kept(ID, script_before_9131(), || {
+            for radiant in [false, true] {
+                let mut s = on_field(radiant, json!([WALL]));
+                let wall = s.unit_at(P2, 1).id;
+                s.attack(ID, wall.as_str());
+                assert_eq!(query::burn_on(s.card(wall.as_str())), burns(radiant), "radiant {radiant}");
+            }
+        });
     }
 
     #[test]
-    fn r386_an_upgrade_adds_more_burn() {
+    fn r9131007_a_buffed_attack_burns_as_much_more() {
         for radiant in [false, true] {
             let mut s = on_field(radiant, json!([WALL]));
-            let moved = crate::upgrade_number(&mut s, ID, "burns");
-            assert!(moved > burns(radiant), "radiant {radiant}");
+            s.card_mut(ID).buffs.attack = 3;
             let wall = s.unit_at(P2, 1).id;
             s.attack(ID, wall.as_str());
-            assert_eq!(burn_of(&s, wall.as_str()), moved, "radiant {radiant}");
+            assert_eq!(query::burn_on(s.card(wall.as_str())), ATTACK[usize::from(radiant)] + 3, "radiant {radiant}");
         }
     }
 
