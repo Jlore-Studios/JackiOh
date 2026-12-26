@@ -1446,6 +1446,8 @@ mod r4672000_choices_and_makers {
     const TUTOR: &str = "core-051"; // KY's Private Tutor: a type, then a bracket, then a reveal (prompts).
     const DIVIDEND: &str = "core-024"; // Efficiency Dividend: X, and Choose one (declared).
     const PREP: &str = "classic-035"; // Prep: an Embiggen Spell.
+    const LAST_HERO: &str = "vainglorious-096-1"; // The Last Hero: Heroic; Radiant, always Mighty.
+    const MIGHTY: &str = jackioh_engine::heroic::MIGHTY;
     const MOTHER: &str = "classicplus-012"; // The Mother Pancake: end of turn, a random Pancake token.
     const BLUEPRINTS: &str = "meditative-097"; // Jlockeed's Evil Blueprints: Discover a building.
     const TOKEN_MAKER: &str = "core-015"; // Me and Mr Token: Cry: Summon a Rush Token.
@@ -1651,6 +1653,20 @@ mod r4672000_choices_and_makers {
                 "embiggened: {embiggened}"
             );
         }
+    }
+
+    #[test]
+    fn r8856002_a_heroic_card_played_mighty_records_its_option_and_no_embiggen() {
+        register_all();
+        let mut s = scenario(json!({
+            "p1": { "mana": 10, "hand": [{ "defId": LAST_HERO, "radiant": true }], "library": [ANCHOR, FILLER] },
+            "p2": { "hand": [ANCHOR], "library": [FILLER, FILLER] },
+        }));
+        let mut reader = SummaryReader::new(s.state());
+        step(&mut reader, &mut s, |s| {
+            s.play(LAST_HERO, json!({ "embiggen": true, "modes": [MIGHTY] }));
+        });
+        assert_eq!(reader.seat(P1, Vec::new()).played_variants, Some(vec![Some(modes(&[MIGHTY]))]));
     }
 
     #[test]

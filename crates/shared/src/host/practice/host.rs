@@ -666,9 +666,18 @@ impl PracticeHost {
             lethal: None,
             // R3100000, R3477000: every snapshot; a lesson's coach names its attacks by it.
             forecast: Some(jackioh_engine::combat_forecast(&self.game, human)),
+            submits: self.submits().then_some(true),
             // R8355001: only a puzzle is rewound; a refused action never enters its log.
             can_rewind: (self.config.is_puzzle() && !self.log.is_empty()).then_some(true),
         }
+    }
+
+    /// R9269002.
+    fn submits(&self) -> bool {
+        let Some(asked) = &self.config.puzzle else {
+            return false;
+        };
+        !self.is_over() && puzzle::submit_solves(asked, &self.log)
     }
 
     // The sequence clock (R1563006)
@@ -769,7 +778,8 @@ impl PracticeHost {
     }
 
     /// R8355001: undo folds the position again without the last accepted action, reset with none; either
-    /// reopens a finished puzzle. The clock starts afresh but `fx` counts on, so a stale timer never matches.
+    /// reopens a finished puzzle. R9269002: a solving Submit takes the action before it along. The clock starts afresh
+    /// but `fx` counts on, so a stale timer never matches.
     fn on_rewind(&mut self, undo: bool, now: i64) {
         let Some(asked) = &self.config.puzzle else {
             return self.emit(PracticeOutput::Failed {
@@ -782,7 +792,12 @@ impl PracticeHost {
                     message: "there is no action to undo".to_string(),
                 });
             };
-            kept
+            let submitted = matches!(self.log[kept].body, ActionBody::EndTurn);
+            if submitted && puzzle::verdict(asked, &self.log).solved {
+                kept.saturating_sub(1)
+            } else {
+                kept
+            }
         } else {
             0
         };

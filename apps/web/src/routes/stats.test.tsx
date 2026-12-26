@@ -2117,16 +2117,16 @@ describe("the drill-down's card preview", () => {
     expect(screen.queryByTestId("stats-drill-down-art")).toBeNull();
   });
 
-  it("links the card to its detail in the Almanac, and follows the link in place", async () => {
+  it("R9231000 card links use the card's own address: the drill-down links the card and follows it in place", async () => {
     render(<StatsRoute />);
     await screen.findByTestId(statsTestid.cardsTable, undefined, SLOW);
     fireEvent.click(screen.getByText("Spark Pup"));
     const link = screen.getByTestId(statsTestid.drillDownAlmanac);
-    expect(link).toHaveAttribute("href", "/almanac?card=core-001");
+    expect(link).toHaveAttribute("href", "/almanac/core-001");
     expect(link).toHaveAttribute("href", paths.almanacCard("core-001"));
 
     fireEvent.click(link);
-    expect(`${window.location.pathname}${window.location.search}`).toBe("/almanac?card=core-001");
+    expect(`${window.location.pathname}${window.location.search}`).toBe("/almanac/core-001");
   });
 
   it("shows the tokens a card's text names, each a link to its detail in the Almanac, and no Tokens section for a card that names none", async () => {
@@ -3182,7 +3182,7 @@ describe("R3887000 the Statistics page's Plain text button", () => {
 
     const first = within(entries[0]!).getByRole("link");
     fireEvent.click(first);
-    expect(window.location.pathname + window.location.search).toBe(`/almanac?card=${expected[0]}`);
+    expect(window.location.pathname + window.location.search).toBe(`/almanac/${expected[0]}`);
   });
 
   it("R3887000 the card itself is left out, and a card that names only itself has no list", async () => {
@@ -6522,6 +6522,16 @@ describe("R4707001 R4707002 Extended statistics' rolled outcomes", () => {
       ],
     },
   ];
+  /** R8856000: what Book of Knowledge drew, a range of its own. */
+  const CHANCES = [
+    {
+      kind: "chance",
+      rows: [
+        rolledRow("classic-024:2", "Draw 2", 0.5, 0.48, 40, 0.52, "B"),
+        rolledRow("classic-024:1", "Draw 1", 0.5, 0.52, 41, 0.48, "C"),
+      ],
+    },
+  ];
   /** R8850001: Money Machine's flips, one a rare number of coins the server calls not relevant. */
   const RARE_COINS = [
     {
@@ -6559,7 +6569,9 @@ describe("R4707001 R4707002 Extended statistics' rolled outcomes", () => {
                       ? CRITS
                       : id === "meditative-054"
                         ? RARE_COINS
-                        : [];
+                        : id === "classic-024"
+                          ? CHANCES
+                          : [];
           const body = { ...MOCK_DRILL_DOWN, face: "all", faces: FACES, variants: [], outputs };
           return json(older ? body : { ...body, rolled, rollsOutcomes: rolled.length > 0 || id === UNROLLED });
         }
@@ -6728,6 +6740,17 @@ describe("R4707001 R4707002 Extended statistics' rolled outcomes", () => {
     expect(crits!.querySelector("caption")).toHaveTextContent("Crits");
     expect(rowNames(crits!)).toEqual(["Crit", "No crit"]);
     expect(within(panel).getByTestId(statsTestid.extendedOutcomesFew)).toHaveTextContent("No outcome has enough games yet.");
+  });
+
+  it("R8856000 a card's own printed chance or range shows under Chances", async () => {
+    serve();
+    at("/stats?card=classic-024&extended=outcomes");
+    render(<StatsRoute />);
+    const panel = await screen.findByTestId(statsTestid.extendedPanel, undefined, SLOW);
+    const [chances] = await rolledTables(panel);
+    expect(chances).toHaveAttribute("data-kind", "chance");
+    expect(chances!.querySelector("caption")).toHaveTextContent("Chances");
+    expect(rowNames(chances!)).toEqual(["Draw 2", "Draw 1"]);
   });
 
   it("R8850001 the outcomes of a rare number of coins are hidden under Relevant only and counted", async () => {

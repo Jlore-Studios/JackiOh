@@ -6,14 +6,28 @@
 // slashed path is the file itself. deploy-routes.test.ts holds the rules to the route table and to
 // the Worker's paths. #3127, R3127000: the 404 page is the client itself (static-pages.ts `notFoundHtml`), so it
 // loads the entry script; static-pages.test.ts holds its fallback and its hand.
+// #9231, R9231000: a card's page has no rule: `serve` reads the files the build writes the way the asset
+// worker's `auto-trailing-slash` html handling does (miniflare's `assets.worker.js`, at wrangler's pinned version).
 
-import { existsSync, readFileSync } from "node:fs";
+import { spawnSync } from "node:child_process";
+import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { describe, expect, it } from "vitest";
+import { CATALOG } from "@jackioh/cards";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
-import { NOINDEX_FILE, PUBLIC_PAGES, notFoundHtml } from "../../static-pages.ts";
+import {
+  ADDRESSED_PUBLIC_FILES,
+  HEADERS_FILE,
+  NOINDEX_FILE,
+  NOT_FOUND_FILE,
+  PUBLIC_PAGES,
+  notFoundHtml,
+  writeStaticPages,
+} from "../../static-pages.ts";
+import { almanacShelf } from "../game/deckbuilder/shelf.ts";
 import { SITE_ORIGIN, paths } from "./navigate.ts";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
@@ -100,5 +114,70 @@ describe("the build's 404.html", () => {
     expect(page).toContain('href="/"');
     expect(page).toContain('<meta name="robots" content="noindex" />');
     expect(page).not.toContain('rel="canonical"');
+  });
+});
+
+describe("R9231000 a card's address", () => {
+  let site = "";
+
+  beforeAll(() => {
+    site = mkdtempSync(join(tmpdir(), "jackioh-serve-"));
+    for (const file of [...ADDRESSED_PUBLIC_FILES, HEADERS_FILE]) {
+      mkdirSync(dirname(join(site, file)), { recursive: true });
+      copyFileSync(join(PUBLIC, file), join(site, file));
+    }
+    writeStaticPages({
+      template: readFileSync(join(HERE, "../../index.html"), "utf8"),
+      pages: PUBLIC_PAGES,
+      cards: CATALOG,
+      patches: [],
+      outDir: site,
+      origin: SITE_ORIGIN,
+    });
+  });
+  afterAll(() => {
+    if (site !== "") rmSync(site, { recursive: true, force: true });
+  });
+
+  const isFile = (path: string): boolean => existsSync(join(site, path)) && statSync(join(site, path)).isFile();
+
+  /** What Cloudflare answers `pathname` with: a rule's target, else the file, `.html` or folder that serves it, else the 404. */
+  function serve(pathname: string): { status: number; file?: string; redirect?: string } {
+    const rule = rules.find(([from = ""]) => new RegExp(`^${from.replace(/:[a-z]+/gu, "[^/]+")}$`, "u").test(pathname));
+    const asked = rule?.[1] ?? pathname;
+    if (asked.endsWith("/")) {
+      return isFile(`${asked}index.html`) ? { status: 200, file: `${asked}index.html` } : { status: 404, file: `/${NOT_FOUND_FILE}` };
+    }
+    if (isFile(asked)) return { status: 200, file: asked };
+    if (isFile(`${asked}.html`)) return { status: 200, file: `${asked}.html` };
+    if (isFile(`${asked}/index.html`)) return { status: 307, redirect: `${asked}/` };
+    return { status: 404, file: `/${NOT_FOUND_FILE}` };
+  }
+
+  it("R9231000 /almanac/core-001 answers 200 with its own file and no redirect", () => {
+    expect(serve("/almanac/core-001")).toEqual({ status: 200, file: "/almanac/core-001.html" });
+    expect(readFileSync(join(site, "almanac/core-001.html"), "utf8")).toContain(`${SITE_ORIGIN}/almanac/core-001"`);
+    // The list keeps its own folder, and `_redirects` spells no card.
+    expect(serve("/almanac")).toEqual({ status: 200, file: "/almanac/index.html" });
+    expect(rules.filter(([from = ""]) => from.startsWith(`${paths.almanac}/`))).toEqual([]);
+  });
+
+  it("R9231000 /almanac/no-such-card answers the 404 page with a 404", () => {
+    expect(serve("/almanac/no-such-card")).toEqual({ status: 404, file: `/${NOT_FOUND_FILE}` });
+    expect(isFile(NOT_FOUND_FILE)).toBe(true);
+  });
+
+  it("R9231000 the build's file count stays under the ceiling", () => {
+    const count = (dir: string): number => readdirSync(dir, { recursive: true, withFileTypes: true }).filter((entry) => entry.isFile()).length;
+    // The ceiling is the one the deploys' check names (check-assets.mjs), read from what it prints.
+    const empty = mkdtempSync(join(tmpdir(), "jackioh-empty-"));
+    const said = spawnSync(process.execPath, [join(HERE, "../../scripts/check-assets.mjs"), empty], { encoding: "utf8" }).stdout;
+    rmSync(empty, { recursive: true, force: true });
+    const ceiling = Number(/fewer than (\d+) of them/u.exec(said)?.[1]);
+    expect(ceiling).toBeGreaterThan(0);
+    const cards = almanacShelf(CATALOG, false).length;
+    expect(cards).toBeGreaterThan(1500);
+    // public/ is copied into every build; the pages the build writes come on top, the scripts' chunks a few hundred more.
+    expect(count(PUBLIC) + count(site)).toBeLessThan(ceiling);
   });
 });

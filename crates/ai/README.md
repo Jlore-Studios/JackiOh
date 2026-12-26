@@ -238,6 +238,17 @@ A Cleave splash in the walk lands on every unit it strikes. A unit without Taunt
 passed, is met as its earlier hits and splashes left it: gone once destroyed, or back as its Reborn body. Each
 splash spends the pools in the engine's order, and a Trample attacker's sends what it deals beyond the unit's
 health to the hero (§4.4 step 9) (`splash_trample_read`, R4805000, #4805; off in `GREEDY_EVAL`).
+A hit in the walk that would kill the hero by itself goes to a guard on its side (§4.4 step 4a, R1204):
+a face-up Unit atop its pile whose first `LethalHit` replacement redirects to itself (`guards_lethal_hits`:
+Unan, the Drone Battleship's Shield Layer, and any Unit that copies or fuses that text), through that guard's
+own Armor, wearing none of the hero's and spending the pools at the guard. A guard the hit would destroy
+passes it to the next one, and a Trample excess past the guard comes back to the hero. Smaller hits land, and so
+does every hit once the guards are gone. A guard makes the order matter, so where one catches a hit the
+attacks left after the Taunts are read in five orders and the largest counts: smallest first, largest first,
+and each guard attacked first by the smallest attackers, by the smallest that breaks it alone, or by all but
+the smallest killing blow (`FreeOrder`). A backrow card is never read, so a face-down Final Gambit changes
+nothing. An Indestructible Taunt (Mechanic Break mk3's walls, R5865966) is walked last, takes no damage and
+gives no Trample excess (`lethal_guard_read`, R9318000, #9318; off in `GREEDY_EVAL`).
 Each hit on the defending hero in the walk meets the Armor its earlier hits have worn off it (R5183000); a
 Pierce hit, an aura's Armor and a hero immune to damage wear nothing (`armor_wear_read`, R5228000, #5228; off
 in `GREEDY_EVAL`). The reply's and the move order's price of a hit on that hero (`face_value`) adds `hero_armor`

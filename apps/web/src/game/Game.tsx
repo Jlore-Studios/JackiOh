@@ -302,6 +302,8 @@ export type GameProps = {
    * A dungeon fight passes one saying the whole run ends with it; every other route keeps the usual.
    */
   concedeBody?: string;
+  /** R9269003: plays a solved puzzle's execution as it turns true. */
+  execute?: boolean;
 };
 
 /** What Game needs of a route that shows aims both ways (R738). */
@@ -381,6 +383,7 @@ export default function Game({
   visibility,
   setPieceOf,
   concedeBody,
+  execute = false,
 }: GameProps): ReactElement {
   useLocale();
   const shortcutHints = useShortcutHints();
@@ -1232,7 +1235,7 @@ export default function Game({
       />
       {/* R502: the effects read the newest view for a number no event carries, and the showcase holds a
           cast on draw up as the runner reaches it. */}
-      {silent ? null : <FxLayer queue={runner} view={shown} latest={view} paused={hitStop} />}
+      {silent ? null : <FxLayer queue={runner} view={shown} latest={view} paused={hitStop} execute={execute} />}
       {/* R2787000: the standing look of every Field Spell and lasting modifier the board shows, begun and
           ended with the shown view; the newest view's events say which play added a modifier. */}
       {silent ? null : <AuraLayer view={shown} latest={view} />}

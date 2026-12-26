@@ -43,12 +43,13 @@ function rewrittenInOverlap(before: PlayerView, after: PlayerView, produced: num
 
 /**
  * How many of an action's `events` `seat`'s view carries: all but the ones the engine withholds from it
- * (`view_for::withheld_rolls`), a face-down card's `rolled` batch to the other seat (R2652000) and the `hookResolving`
+ * (`view_for::withheld_rolls`), an `outcomeRolled` from both seats (R8856000), a face-down card's `rolled` batch to the other seat (R2652000) and the `hookResolving`
  * marker of a card the seat could not read (R2783000), each unless that trap's own `trapFired` follows in the action.
  */
 function readBy(events: readonly GameEvent[], seat: PlayerId): number {
   return events.filter((event, at) => {
     let card: string;
+    if (event.type === "outcomeRolled") return false;
     if (event.type === "rolled" && event.faceDown === true && event.player !== seat) card = event.instanceId;
     else if (event.type === "hookResolving" && event.hiddenFrom?.includes(seat) === true) card = event.sourceId;
     else return true;
