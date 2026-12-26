@@ -32393,10 +32393,13 @@
           9386
         ],
         "ends": "2026-12-26T11:19:42Z",
+        "lifted": true,
+        "lifted_at": "2026-12-26T11:22:29Z",
         "paths": [
           "crates/cards/src/history.rs"
         ],
-        "since": "2026-12-26T09:19:42Z"
+        "since": "2026-12-26T09:19:42Z",
+        "why": "it waited 120 minutes behind #9293, #9363, #9386 and #9404, the most an item waits for files it shares (`hold_minutes`), so it is built anyway"
       },
       "forced": false,
       "handoff": {
