@@ -29150,7 +29150,7 @@
         "kind": "revise",
         "model": "sonnet",
         "provider": "claude-8",
-        "round_tier": "medium",
+        "round_tier": "",
         "rounds_on": 9293,
         "rounds_used": 0,
         "since": "2026-12-26T06:41:29Z",
