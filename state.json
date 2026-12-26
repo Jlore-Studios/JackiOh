@@ -33532,7 +33532,16 @@
       "failures": 0,
       "feedback_since": "2026-12-26T08:49:02Z",
       "issue": 9339,
-      "kind": "revise"
+      "kind": "revise",
+      "votes": {
+        "approvals": [],
+        "builder": "claude",
+        "built_by": "claude-4",
+        "rejections": [],
+        "reviews": [],
+        "sha": "0560ef06750baee0f59ebdadd33ea319770bdb2c",
+        "tiers": {}
+      }
     }
   },
   "labels_synced": "b38e7fc47aa2afbe",
