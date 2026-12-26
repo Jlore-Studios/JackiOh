@@ -33917,6 +33917,9 @@
       "requested_by": "jgoetzmann-bot",
       "stop_requested": false,
       "suggestion": true
+    },
+    "9422": {
+      "suggestion": true
     }
   },
   "labels_synced": "b38e7fc47aa2afbe",
@@ -60355,13 +60358,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-09T02:10:07Z",
-        "number": 6147,
-        "title": "Patch: Share-as-GIF opens on the preset closest to the viewer's screen",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-12-09T01:25:28Z",
         "number": 6143,
         "title": "Patch: a forced-card comparison measures what pricing team auras would gain Big D-fender and Ace Hunter Jay, and records it",
@@ -61751,6 +61747,13 @@
         "at": "2026-12-26T10:26:30Z",
         "number": 9421,
         "title": "Patch: a heavy hit pauses the effects without restyling the whole game, so the board hitches less on a slow phone",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-26T10:26:38Z",
+        "number": 9422,
+        "title": "Patch: the inbox's Show older says it is loading, and when it fails it says so where you pressed it and tries that page again",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
