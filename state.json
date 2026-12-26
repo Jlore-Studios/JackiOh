@@ -22485,18 +22485,18 @@
         "approvals": [
           "claude"
         ],
-        "builder": "claude",
-        "built_by": "claude-7",
+        "builder": "",
+        "built_by": "",
         "rejections": [],
         "reviews": [
           {
             "family": "claude",
-            "provider": "claude-7",
-            "run": "51895700480",
+            "provider": "claude-4",
+            "run": "52022492030",
             "tier": "strong"
           }
         ],
-        "sha": "326e3168857d0f0f10fdcbf23c3b25876aca5109",
+        "sha": "3ad6c1ba5092f75a8f7c749d42e69ea8c619378f",
         "tiers": {
           "claude": "strong"
         }
