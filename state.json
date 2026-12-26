@@ -58851,7 +58851,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "9389": {
+        "at": "2026-12-26T04:49:58Z",
+        "why": "Confirmed: fold_in_two (fuzz.rs:2250) and the restart (fuzz.rs:2573) both replay the tail, from states verify_round_trip already proved equal. Keep the restored tail; a_replay_that_loses_generators and _empties_applied must still fail in the replay stage. No overlap: #9372 only changes seeds."
+      }
+    },
     "auto_approved": [
       "2026-12-25T13:48:11Z",
       "2026-12-25T13:48:11Z",
