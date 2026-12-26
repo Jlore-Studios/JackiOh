@@ -62492,7 +62492,7 @@
         "why": "closed unbuilt by a person (completed)"
       }
     ],
-    "idle_since": "2026-12-26T09:23:02Z",
+    "idle_since": null,
     "last_area": "server",
     "last_run": "2026-12-26T09:23:02Z",
     "provider": null,
