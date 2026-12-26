@@ -33,6 +33,12 @@ vi.mock("../wasm/useEngineReady.ts", async (importOriginal) => {
   return { ...actual, useEngineReady: () => engine.ready };
 });
 
+// The picture is not what this file tests: drawing every card's takes most of the grid's time in jsdom.
+vi.mock("../cards/art/CardArt.tsx", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../cards/art/CardArt.tsx")>()),
+  CardArt: () => null,
+}));
+
 /** A lazy route chunk, and a pool of every card, can outrun the 1 s default. */
 const SLOW = { timeout: 10_000 } as const;
 

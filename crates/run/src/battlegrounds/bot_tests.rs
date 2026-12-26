@@ -1,0 +1,270 @@
+//! BG11's bots: what they read, and the choices a person would call sensible.
+
+use super::bot::chosen;
+use super::content::BgTrigger;
+use super::testing::{Lobby, STRONG, botted};
+use super::{BgAction, BgAugmentTier, BgCard, BgPhase, BgState, bg_bot_action, bg_bot_step, bg_view};
+use crate::config::{BG_BOT_NOISE, BG_BOT_SHOP_BUDGET};
+
+const BEST: usize = BG_BOT_NOISE.len();
+
+/// The bot plays seat 0's phase out, and what it did.
+fn plays(lobby: &mut Lobby, strength: usize) -> Vec<BgAction> {
+    let mut done = Vec::new();
+    while let Some(action) = bg_bot_action(&lobby.state, &lobby.content, 0, strength) {
+        lobby.act(0, action.clone());
+        done.push(action);
+        assert!(done.len() as i32 <= BG_BOT_SHOP_BUDGET + 1);
+    }
+    assert!(matches!(done.last(), Some(BgAction::Ready { .. })), "{done:?}");
+    done
+}
+
+/// Seat 0 at `tier` with `gold` and an empty shop.
+fn bare(seed: &str, tier: i32, gold: i32) -> Lobby {
+    let mut lobby = Lobby::new(seed, 2);
+    lobby.with(|table| {
+        let shop = std::mem::take(&mut table.seat_mut(0).shop);
+        for card in &shop.units {
+            table.give_back(card);
+        }
+        let own = table.seat_mut(0);
+        (own.tier, own.gold) = (tier, gold);
+    });
+    lobby
+}
+
+fn lane(lobby: &Lobby, uid: u32) -> usize {
+    super::rules::lane_of(&lobby.seat(0).board, uid).expect("on the board")
+}
+
+/// Everything `seat` cannot see, changed.
+fn behind_its_back(state: &BgState, seat: usize) -> BgState {
+    let mut other = state.clone();
+    other.seed = "another".into();
+    other.steps += 7;
+    other.pool.values_mut().for_each(|left| *left = 1);
+    if other.seats[seat].offer.is_none() {
+        other.augment_tiers = [BgAugmentTier::Prismatic; 3];
+    }
+    for (index, own) in other.seats.iter_mut().enumerate() {
+        if index == seat {
+            own.foe_units = vec![STRONG[0].into()];
+            own.later.clear();
+            own.next_gold += 3;
+            own.next_uid += 9;
+            for held in own.backrow.iter_mut().flatten().filter(|held| held.hidden) {
+                held.id = "bg-pocket-peptides".into();
+            }
+        } else {
+            own.gold += 5;
+            own.hand = vec![BgCard {
+                uid: 900,
+                id: STRONG[1].into(),
+                ..BgCard::default()
+            }];
+            own.board.rotate_left(1);
+            own.backrow.fill(None);
+            own.shop.units.clear();
+            own.finds.clear();
+            own.offer = None;
+            own.augments.clear();
+            own.fielded = None;
+        }
+    }
+    other
+}
+
+#[test]
+fn r9250000_the_same_view_gives_the_same_action_whatever_is_hidden() {
+    for game in 0..3 {
+        let mut lobby = botted(&format!("hidden-{game}"), 5);
+        loop {
+            for seat in 0..lobby.state.seats.len() {
+                let own = lobby.seat(seat);
+                if !own.alive() || own.ready || lobby.state.phase != BgPhase::Shop {
+                    continue;
+                }
+                let other = behind_its_back(&lobby.state, seat);
+                let view = bg_view(&lobby.state, &lobby.content, seat);
+                assert_eq!(bg_view(&other, &lobby.content, seat), view);
+                for strength in 1..=BEST {
+                    let action = bg_bot_action(&other, &lobby.content, seat, strength);
+                    assert_eq!(action, chosen(&view, &lobby.content, strength));
+                    assert_eq!(
+                        action,
+                        bg_bot_action(&lobby.state, &lobby.content, seat, strength)
+                    );
+                }
+            }
+            if !lobby.bot_step() {
+                break;
+            }
+        }
+    }
+}
+
+#[test]
+fn a_bot_swaps_only_what_can_be_swapped() {
+    let mut lobby = Lobby::new("swaps", 2);
+    lobby.reach(3);
+    let swaps = |lobby: &Lobby| {
+        let mut lobby = Lobby {
+            state: lobby.state.clone(),
+            content: lobby.content.clone(),
+        };
+        let done = plays(&mut lobby, BEST);
+        assert_eq!(lobby.seat(0).augments.len(), 1);
+        done.iter()
+            .filter(|action| matches!(action, BgAction::SwapAugment { .. }))
+            .count()
+    };
+    assert!(swaps(&lobby) >= 2, "all but the one it likes");
+    let every: Vec<String> = lobby.content.augments.keys().cloned().collect();
+    lobby.seat_mut(0).seen_augments = every;
+    let offer = bg_view(&lobby.state, &lobby.content, 0)
+        .own
+        .offer
+        .expect("an offer");
+    assert_eq!(offer.swappable, vec![false; offer.options.len()]);
+    let id = offer.options[0].clone();
+    assert_eq!(
+        lobby.refused(0, BgAction::SwapAugment { id }),
+        "There is no other augment left to swap to."
+    );
+    assert_eq!(swaps(&lobby), 0);
+}
+
+#[test]
+fn a_bot_arms_no_trap_without_a_slot() {
+    let arms = |action: &BgAction| matches!(action, BgAction::HeroPower { .. });
+    let armed = |change: &dyn Fn(&mut Lobby)| {
+        let mut lobby = bare("arms", 2, 2);
+        lobby.seat_mut(0).hero = Some("bg-hero-zoomerbin".into());
+        lobby
+            .content
+            .spells
+            .get_mut("bg-the-coin")
+            .expect("a spell")
+            .rules = vec![
+            serde_json::from_value(serde_json::json!({
+                "on": "cast", "effects": [{"type": "armTrap"}]
+            }))
+            .expect("a rule"),
+        ];
+        change(&mut lobby);
+        let coin = lobby.give(0, "bg-the-coin");
+        let done = plays(&mut lobby, BEST);
+        let cast = done
+            .iter()
+            .any(|action| matches!(action, BgAction::Play { uid, .. } if *uid == coin));
+        (cast, done.iter().any(arms))
+    };
+    assert_eq!(armed(&|_| {}), (true, true));
+    let full = |lobby: &mut Lobby| {
+        lobby.with(|table| {
+            for at in 0..2 {
+                let card = table.take(0, "bg-mana-well");
+                table.seat_mut(0).backrow[at] = Some(card);
+            }
+        });
+    };
+    assert_eq!(armed(&full), (false, false));
+    // The one Trap there is may be the one it cannot see.
+    let one = |lobby: &mut Lobby| {
+        let only = "bg-plagiarized-false-positive";
+        lobby.content.backrow.retain(|id, _| id == only);
+        lobby.with(|table| {
+            let mut trap = table.take(0, only);
+            trap.hidden = true;
+            table.seat_mut(0).backrow[0] = Some(trap);
+        });
+    };
+    assert_eq!(armed(&one), (false, false));
+}
+
+#[test]
+fn a_bot_aims_and_lines_up() {
+    let mut lobby = bare("lines", 4, 0);
+    let token = lobby.field(0, "bg-sheep-token", 1);
+    let taunt = lobby.field(0, "bg-plagiarized-mirror-firewall", 2);
+    let ogre = lobby.field(0, "bg-gargantuar", 3);
+    let juicer = lobby.field(0, "bg-joon-juicer", 4);
+    let cleaver = lobby.field(0, "bg-nurse-cleaver", 5);
+    let spell = lobby.give(0, "bg-book-of-stats");
+    let done = plays(&mut lobby, BEST);
+    let aimed = done.iter().find_map(|action| match action {
+        BgAction::Play { uid, target, .. } if *uid == spell => *target,
+        _ => None,
+    });
+    assert_eq!(aimed, Some(cleaver), "each point of Attack counts twice there");
+    assert_eq!(lane(&lobby, cleaver), 0);
+    assert_eq!(lane(&lobby, taunt), lane(&lobby, juicer) + 1);
+    assert!(lane(&lobby, ogre) < lane(&lobby, token));
+    let moves = done
+        .iter()
+        .filter(|action| matches!(action, BgAction::Move { .. }))
+        .count();
+    assert!((1..5).contains(&moves), "{done:?}");
+    // Woken again it has nothing left to move.
+    lobby.seat_mut(0).ready = false;
+    assert_eq!(plays(&mut lobby, BEST).len(), 1);
+}
+
+#[test]
+fn a_bot_sells_its_weakest_for_a_better_unit() {
+    let mut lobby = bare("sells", 6, 0);
+    for (id, lane) in STRONG.into_iter().take(4).zip(1..) {
+        lobby.field(0, id, lane);
+    }
+    let token = lobby.field(0, "bg-sheep-token", 5);
+    let better = lobby.give(0, "bg-gargantuar");
+    let done = plays(&mut lobby, BEST);
+    assert_eq!(done[0], BgAction::Sell { uid: token });
+    assert!(
+        lobby
+            .seat(0)
+            .board
+            .iter()
+            .flatten()
+            .any(|card| card.uid == better)
+    );
+}
+
+#[test]
+fn a_bot_freezes_for_a_pair() {
+    let mut lobby = bare("freezes", 3, 0);
+    lobby.field(0, "bg-direwolf", 1);
+    lobby.show(0, "bg-direwolf");
+    let freeze = BgAction::Freeze { on: true };
+    assert_eq!(plays(&mut lobby, BEST)[0], freeze);
+    let mut lobby = bare("lets-go", 3, 0);
+    lobby.field(0, "bg-direwolf", 1);
+    lobby.show(0, "bg-sheeople");
+    assert!(!plays(&mut lobby, BEST).contains(&freeze));
+}
+
+/// Its budget runs out on refreshes that cost nothing, and it still ends ready with every pick made.
+#[test]
+fn r9250001_a_shop_ends_within_its_budget() {
+    let mut lobby = bare("budget", 1, 0);
+    lobby.seat_mut(0).counts.free_refreshes = 1000;
+    let rule = serde_json::json!({
+        "on": "refreshed",
+        "effects": [{"type": "find", "pick": {"kind": "unit", "tiers": "tavern"}, "times": 4}]
+    });
+    let mut augment = lobby.content.augments["bg-aug-extra-shelf"].clone();
+    augment.id = "bg-aug-test".into();
+    augment.rules = vec![serde_json::from_value(rule).expect("a rule")];
+    assert_eq!(augment.rules[0].on, BgTrigger::Refreshed);
+    lobby.content.augments.insert(augment.id.clone(), augment);
+    lobby.seat_mut(0).augments.push(super::BgHeld {
+        id: "bg-aug-test".into(),
+        ..Default::default()
+    });
+    plays(&mut lobby, BEST);
+    assert!(lobby.seat(0).finds.is_empty());
+    assert!(lobby.seat(0).counts.actions <= BG_BOT_SHOP_BUDGET);
+    lobby.seat_mut(1).bot = Some(1);
+    assert!(bg_bot_step(&lobby.state, &lobby.content).is_some());
+}

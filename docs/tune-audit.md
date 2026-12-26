@@ -332,6 +332,14 @@ The menu's own rows tune them where they stand (R482).
 | vainglorious-072 | Ringo | 1 |
 | vainglorious-082 | DC Glitch | 3 |
 
+### What the Battlegrounds shop pays
+
+The shop's rule counts and pays between combats. A Buff lasts one combat and never reaches it.
+
+| id | card | numbers |
+|---|---|---|
+| battlegrounds-014 | Nine-Lives Accountant | 9, 2, 4 |
+
 ### The number KY's Constant is named for
 
 It is the card: a different number would be a different constant.
