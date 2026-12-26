@@ -29865,9 +29865,7 @@
       "source": "conflict",
       "started_at": "2026-12-26T00:15:40Z",
       "stop_requested": false,
-      "taken_asks": [
-        "c:8079754863"
-      ],
+      "taken_asks": [],
       "verdict_rounds": 1,
       "votes": {
         "approvals": [
