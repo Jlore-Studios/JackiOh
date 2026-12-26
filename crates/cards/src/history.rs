@@ -3551,6 +3551,32 @@ pub static KEPT_SCRIPTS: &[KeptScript] = &[
         paper_weights_before_8905,
     ),
     (
+        // R767000: before issue #8854 the next five declared fewer numbers (each kept script defaults them).
+        crate::scripts::felinors_vs_humans::c101_dangerous_variant::ID,
+        "fragment:standard-categories-for-what-a-buff-a-nerf-and-ky-s-constant",
+        crate::scripts::felinors_vs_humans::c101_dangerous_variant::script_before_9131,
+    ),
+    (
+        crate::scripts::stinkyscape_plus::c005_dingleberry_droat::ID,
+        "fragment:standard-categories-for-what-a-buff-a-nerf-and-ky-s-constant",
+        crate::scripts::stinkyscape_plus::c005_dingleberry_droat::script_before_9131,
+    ),
+    (
+        crate::scripts::vainglorious::c054_viola::ID,
+        "fragment:standard-categories-for-what-a-buff-a-nerf-and-ky-s-constant",
+        crate::scripts::vainglorious::c054_viola::script_before_9131,
+    ),
+    (
+        crate::scripts::vainglorious::c124_songbird::ID,
+        "fragment:standard-categories-for-what-a-buff-a-nerf-and-ky-s-constant",
+        crate::scripts::vainglorious::c124_songbird::script_before_9131,
+    ),
+    (
+        crate::scripts::vainglorious::c185_armory::ID,
+        "fragment:standard-categories-for-what-a-buff-a-nerf-and-ky-s-constant",
+        crate::scripts::vainglorious::c185_armory::script_before_9131,
+    ),
+    (
         // R767000: v0.9.0 and v0.9.0b declared fewer of the next four's numbers (each reads its printed one by default), so
         // they get an entry of their own, the same script.
         crate::scripts::vainglorious::c044_catherine::ID,
