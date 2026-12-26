@@ -6473,3 +6473,8 @@ ended_at,run_id,subscription,models,kind,item,difficulty,outcome,stop_reason,mod
 2026-12-26T20:44:06Z,51995338865,claude-4,opus,build,9455,hard,infra,infra,,,,,,,,,,175,claude-3,none,other,,,,
 2026-12-26T20:57:46Z,52007497962,claude-1,opus,build,9457,hard,interrupted,5-hour cap,0,0,0,0,,54,54,,,271.5,claude-3,none,other,0,,,
 2026-12-26T21:24:57Z,51986149938,claude-8,opus,build,9252,hard,built,,130,6,2134,559240,6.5446,6,28,,,2212.5,claude-4,fresh,person,1,,,
+2026-12-26T21:52:43Z,52004846791,claude-3,opus,revise,9466,medium,built,,40.3,34,13154,941158,1.4264,1,7,,,1,claude-3,fresh,,2,,,
+2026-12-26T21:59:29Z,52002269131,claude-4,opus,review,9471,hard,approved,,64.4,36,22744,2036290,4.5981,11,20,,,1.2,,fresh,,3,,,
+2026-12-26T22:04:50Z,52015123606,claude-4,opus,review,9471,hard,reviewed,,1.5,10,9776,663059,1.6383,20,23,,,1.4,claude-4,none,,1,,,
+2026-12-26T22:10:14Z,52014355613,claude-3,opus,review,9466,medium,approved,,13.4,18,8915,588836,0.8079,7,9,,,0.9,claude-3,none,,1,,,
+2026-12-26T22:11:16Z,52015782054,claude-4,opus,review,9471,hard,reviewed,,1.9,16,11128,1041486,1.6757,23,26,,,1,claude-4,none,,1,,,
