@@ -34,7 +34,8 @@ import { signatureFaceOf } from "../cards/signatureFaces.ts";
 import { testid } from "../game/contract.ts";
 import { baseView, emptySide } from "../test/fixtures.ts";
 import { CATALOG } from "../wire/cards.ts";
-import { FX_CARD_TABLE, parseFxCardTable } from "./cards/tables.ts";
+import { FX_CARD_TABLE } from "./cards/tables.ts";
+import { parseFxCardText } from "./cards/test/tableText.ts";
 import { FX_CENTER, FX_INTENSITY_SCALE, FX_LEGENDARY_TRAUMA, FX_MAX_TAIL_MS, FX_SIGNATURE_TAKEOVER_TAIL_MS, FX_TAKEOVER_TAIL_MS, FX_TAKEOVER_TRAUMA } from "./constants.ts";
 import { planFx } from "./cues.ts";
 import { mountDomEffect } from "./dom.ts";
@@ -123,7 +124,7 @@ function entry(events: GameEvent[], view: PlayerView = p1): AnimationEntry {
 const takeoverOf = (cues: readonly FxCue[]): FxTakeoverCue | undefined => cues.find((c): c is FxTakeoverCue => c.kind === "takeover");
 const shakes = (cues: readonly FxCue[]): number[] => cues.flatMap((c) => (c.kind === "shake" ? [c.trauma] : []));
 /** Income Tax as it was before its signature (R3389001): no Legendary Trap in the catalog is still without one. */
-const PLAIN_TRAP = parseFxCardTable("test.json5", `{ "classic-009": { cast: { motif: "tether", palette: "Hustle/cash" } } }`);
+const PLAIN_TRAP = parseFxCardText("test.json5", `{ "classic-009": { cast: { motif: "tether", palette: "Hustle/cash" } } }`);
 
 describe("R2722001 a Mythic takes over the board", () => {
   it("R2722001 a Mythic entrance plans the takeover, every cue ending within FX_MAX_TAIL_MS of its entry", () => {
@@ -255,7 +256,7 @@ describe("R2722001 a Mythic takes over the board", () => {
     expect(takeoverLookOf("core-052")).toBe("prismatic");
     expect(takeoverLookOf("not-a-card")).toBe("prismatic");
     // A table that gives a Mythic another look: its takeover wears it.
-    const table = parseFxCardTable("test.json5", `{ "stinkyscape-036": { cast: { motif: "vanish" }, takeover: "genie" }, "core-100": "none: pending" }`);
+    const table = parseFxCardText("test.json5", `{ "stinkyscape-036": { cast: { motif: "vanish" }, takeover: "genie" }, "core-100": "none: pending" }`);
     expect(takeoverLookOf("stinkyscape-036", table)).toBe("genie");
     expect(takeoverLookOf("core-100", table)).toBe("prismatic");
     const e = entry([play("stinkyscape-036")]);
@@ -324,7 +325,7 @@ describe("R2722001 a Mythic takes over the board", () => {
     expect(legend.entrance?.tier).toBe("legendary");
     expect(entranceCues(legend, env(), legend.durationMs)).toEqual([]);
     // Off the signature tier (a table that names the same card's recipe alone), the shared entrance plays.
-    const plain = parseFxCardTable("test.json5", `{ "traininggrounds-040": { bespoke: "gameDesign", takeover: "napkin" }, "traininggrounds-037": { bespoke: "seance" } }`);
+    const plain = parseFxCardText("test.json5", `{ "traininggrounds-040": { bespoke: "gameDesign", takeover: "napkin" }, "traininggrounds-037": { bespoke: "seance" } }`);
     const shared = entranceCues(mythic, env(), D, plain);
     expect(shared.map((c) => c.kind).sort()).toEqual(["burst", "rays", "ring", "ring", "ring", "shake", "shake", "takeover"]);
     expect(takeoverOf(shared)?.durationMs).toBe(D + FX_TAKEOVER_TAIL_MS);
@@ -405,7 +406,7 @@ describe("R2722001 a Mythic takes over the board", () => {
     }
     const e = entry([play("core-097")]);
     expect(takeoverOf(entranceCues(e, env(), e.durationMs))).not.toHaveProperty("art");
-    const plain = parseFxCardTable("test.json5", `{ "stinkyscape-109": { bespoke: "freshJackComet", entrance: "freshJackVault" } }`);
+    const plain = parseFxCardText("test.json5", `{ "stinkyscape-109": { bespoke: "freshJackComet", entrance: "freshJackVault" } }`);
     expect(takeoverArtOf("stinkyscape-109", plain)).toBeUndefined();
   });
 
@@ -515,7 +516,7 @@ describe("R2722002 a hidden card's entrance centres on the zone that flipped", (
     expect(entranceCues(entry([play("stinkyscape-137-1")]), env(), 400).some((cue) => cue.kind === "rays")).toBe(true);
     expect(entranceCues(entry([fired("classic-009")]), env(), 400, PLAIN_TRAP).some((cue) => cue.kind === "rays")).toBe(true);
     // A table that gives the Spell no signature: it takes the shared entrance again.
-    const table = parseFxCardTable("test.json5", `{ "classic-044": { bespoke: "graveRise" } }`);
+    const table = parseFxCardText("test.json5", `{ "classic-044": { bespoke: "graveRise" } }`);
     expect(ownCast("classic-044", "Spell", table)).toBe(false);
     expect(entranceCues(entry([play("classic-044")]), env(), 400, table).some((cue) => cue.kind === "rays")).toBe(true);
   });

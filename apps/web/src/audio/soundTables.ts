@@ -1,8 +1,7 @@
 // Sound tables (docs/polish/2-sound.md; #4130, R655, R631): the only non-test importer of card-audio.json5,
 // voice-text.json, voice-manifest.json, music-manifest.json and music-cards.json. Reached only by dynamic
-// `import()` (soundTablesLoader.ts) or tests, keeping json5 and ~100 KB gzipped out of the initial load.
-
-import JSON5 from "json5";
+// `import()` (soundTablesLoader.ts) or tests, keeping its tables out of the initial load. card-audio.json5 arrives
+// as parsed data (#9418, ../../json5-tables.ts, which fails the build on a syntax error or a doubled key).
 
 import { VOICE_EMOTE_IDS } from "@jackioh/shared";
 
@@ -39,13 +38,12 @@ import type {
 } from "./types.ts";
 import { parseMusicCards, parseMusicManifest } from "./musicData.ts";
 import type { SoundTables } from "./soundTablesLoader.ts";
-import rawCardAudio from "./card-audio.json5?raw";
+import cardAudioData from "./card-audio.json5";
 import rawManifest from "./voice-manifest.json";
 import voiceTextJson from "./voice-text.json";
 import rawCards from "./music-cards.json";
 import rawMusicManifest from "./music-manifest.json";
 import { isRecord } from "../wire/json.ts";
-import { messageOf } from "../net/errors.ts";
 
 /* Parsing */
 
@@ -351,70 +349,6 @@ export function parseCardAudio(raw: unknown, catalog: CatalogTypes): CardAudioTa
   return { voices, effects, cards, emotes };
 }
 
-/** A JSON5 word: an identifier, a number or a literal (`true`, `Infinity`, `-0.5`, `1e3`). */
-const WORD = /[\w$+\-.]+/y;
-
-/** The first key written twice in one object, or null: JSON5.parse silently keeps the last (a bad merge). */
-function duplicateKeyPath(source: string): string | null {
-  type Frame = { path: string; keys: Set<string> | null; key: string | null };
-  const frames: Frame[] = [];
-  const pathOf = (frame: Frame, key: string): string => (frame.path === "" ? key : `${frame.path}.${key}`);
-  /** Past whitespace and comments, from `from`. */
-  const skip = (from: number): number => {
-    let j = from;
-    for (;;) {
-      if (/\s/.test(source[j] ?? "")) {
-        j += 1;
-      } else if (source.startsWith("//", j) || source.startsWith("/*", j)) {
-        const close = source.startsWith("//", j) ? "\n" : "*/";
-        const end = source.indexOf(close, j + 2);
-        j = end < 0 ? source.length : end + close.length;
-      } else {
-        return j;
-      }
-    }
-  };
-  for (let i = skip(0); i < source.length; i = skip(i)) {
-    const c = source[i] ?? "";
-    let word: string;
-    if (c === '"' || c === "'") {
-      let j = i + 1;
-      word = "";
-      while (j < source.length && source[j] !== c) {
-        if (source[j] === "\\") j += 1;
-        word += source[j] ?? "";
-        j += 1;
-      }
-      i = j + 1;
-    } else {
-      WORD.lastIndex = i;
-      const match = WORD.exec(source);
-      if (match === null) {
-        const top = frames.at(-1);
-        if (c === "{" || c === "[") {
-          const path = top === undefined ? "" : top.key === null ? top.path : pathOf(top, top.key);
-          frames.push({ path, keys: c === "{" ? new Set() : null, key: null });
-        } else if (c === "}" || c === "]") {
-          frames.pop();
-        }
-        i += 1;
-        continue;
-      }
-      word = match[0];
-      i += word.length;
-    }
-    const top = frames.at(-1);
-    const next = skip(i);
-    if (top?.keys != null && source[next] === ":") {
-      if (top.keys.has(word)) return pathOf(top, word);
-      top.keys.add(word);
-      top.key = word;
-      i = next + 1;
-    }
-  }
-  return null;
-}
-
 /**
  * R655, #2498: the raw table with words filled in from `voiceText` (`voice-text.json`): each voiced hook's
  * `text` (or `lines`) and each portrait's five lines. Throws when the table writes a line itself, a line has
@@ -489,29 +423,15 @@ export function withVoiceText(raw: unknown, voiceText: unknown): unknown {
   return table;
 }
 
-/** `parseCardAudio` of JSON5 text, with `voiceText` filled in if given; errors report line and column. */
-export function parseCardAudioText(source: string, catalog: CatalogTypes, voiceText?: unknown): CardAudioTable {
-  let raw: unknown;
-  try {
-    raw = JSON5.parse(source);
-  } catch (err) {
-    fail("(syntax)", messageOf(err));
-  }
-  const twice = duplicateKeyPath(source);
-  if (twice !== null) fail(twice, "written twice in one object (only the last would count)");
-  return parseCardAudio(voiceText === undefined ? raw : withVoiceText(raw, voiceText), catalog);
-}
-
 /** R9249053: `entries`, each Battlegrounds rewrite with its original's. */
 function wearing<Entry>(entries: Readonly<Record<string, Entry>>): Record<string, Entry> {
   return { ...entries, ...Object.fromEntries(lookEntries(currentCatalog().cards, (id) => entries[id])) };
 }
 
-const PARSED_CARD_AUDIO: CardAudioTable = parseCardAudioText(
-  rawCardAudio,
+const PARSED_CARD_AUDIO: CardAudioTable = parseCardAudio(
+  withVoiceText(cardAudioData, voiceTextJson),
   // #4180: the module's catalog (`game/currentCatalog.ts`); the loader awaits the module first.
   currentCatalog().cards satisfies CatalogTypes,
-  voiceTextJson,
 );
 export const CARD_AUDIO: CardAudioTable = { ...PARSED_CARD_AUDIO, cards: wearing(PARSED_CARD_AUDIO.cards) };
 /** Generated by gen-voice.mjs and checked against the files by its `--check` (B35, B37). */

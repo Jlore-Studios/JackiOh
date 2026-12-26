@@ -33,5 +33,5 @@
       "@jackioh/server-config": ["../../../apps/web/src/wire/serverConfig.ts"]
     }
   },
-  "include": ["**/*.cy.tsx", "../../support/component.tsx"]
+  "include": ["**/*.cy.tsx", "../../support/component.tsx", "../../../apps/web/src/json5.d.ts"]
 }

@@ -17,7 +17,8 @@ import { CATALOG } from "../wire/cards.ts";
 import { entranceKeyOf, planCardFx, planSignatureZone, signaturePlayOf, sourceIdOf } from "./cardFx.ts";
 import { CARD_RECIPES } from "./cards/bespoke.ts";
 import { STINKYSCAPE_TWO_SIGNATURES } from "./cards/stinkyscape/signature.ts";
-import { FX_CARD_TABLE, parseFxCardTable } from "./cards/tables.ts";
+import { FX_CARD_TABLE } from "./cards/tables.ts";
+import { parseFxCardText } from "./cards/test/tableText.ts";
 import { ENTRANCES } from "./entrances.ts";
 import { entranceCues } from "./takeover.ts";
 import {
@@ -310,7 +311,7 @@ describe("R502 the per-card table", () => {
     // and aura. The shipped table gives it one now (`obeliskRise`), as it does every other Legendary, so the
     // shared Legendary entrance is checked against a copy of the table without it.
     const FIELD = "classicplus-078";
-    const table = parseFxCardTable("test.json5", `{ "${FIELD}": { cast: { motif: "conjure" }, aura: { look: "storm", scope: "zone" }, entrance: "titanBloom" } }`);
+    const table = parseFxCardText("test.json5", `{ "${FIELD}": { cast: { motif: "conjure" }, aura: { look: "storm", scope: "zone" }, entrance: "titanBloom" } }`);
     expect(entranceKeyOf(FIELD, table)).toBe("titanBloom");
     const bare = new Map(FX_CARD_TABLE);
     bare.delete(FIELD);

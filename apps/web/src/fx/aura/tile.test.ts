@@ -13,7 +13,8 @@ import { BACKDROP_PARTICLE_MAX } from "../../game/config.ts";
 import { testid } from "../../game/contract.ts";
 import { baseView, emptySide, faceUpBackrow, unit } from "../../test/fixtures.ts";
 import { CATALOG } from "../../wire/cards.ts";
-import { entryAura, FX_CARD_TABLE, parseFxCardTable } from "../cards/tables.ts";
+import { entryAura, FX_CARD_TABLE } from "../cards/tables.ts";
+import { parseFxCardText } from "../cards/test/tableText.ts";
 import { FX_PARTICLE_CAP_MOBILE } from "../constants.ts";
 import {
   TILE_FADE_OUT_MS,
@@ -295,7 +296,7 @@ describe("R3342000 tile aura planner", () => {
     expect(planTileAura(silasView, "you", "units", 1, new Map())).not.toBeNull();
 
     // With signature table: plans null
-    const signatureTable = parseFxCardTable("test.json5", '{ "core-052": { aura: { look: "void", scope: "side" } } }');
+    const signatureTable = parseFxCardText("test.json5", '{ "core-052": { aura: { look: "void", scope: "side" } } }');
     expect(planTileAura(silasView, "you", "units", 1, signatureTable)).toBeNull();
   });
 
@@ -317,7 +318,7 @@ describe("R3342000 tile aura planner", () => {
       expect(planTileAura(view, "you", "units", 1), defId).toBeNull();
       expect(planTileAura(view, "you", "units", 1, new Map()), defId).not.toBeNull();
     }
-    const bespoke = parseFxCardTable("test.json5", '{ "meditativeplus-024": { bespoke: "bobSoldier", aura: { look: "flurry", scope: "tile" } } }');
+    const bespoke = parseFxCardText("test.json5", '{ "meditativeplus-024": { bespoke: "bobSoldier", aura: { look: "flurry", scope: "tile" } } }');
     const bob = baseView({ you: emptySide("p1", { units: [unit("p1", { defId: "meditativeplus-024", instanceId: "u1" })] }) });
     expect(planTileAura(bob, "you", "units", 1, bespoke)).toBeNull();
   });

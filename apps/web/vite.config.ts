@@ -5,6 +5,7 @@ import { defineConfig } from "vite";
 
 import { jackiohAliases } from "./aliases.ts";
 import { hoverGate } from "./hover-gate.ts";
+import { json5Tables } from "./json5-tables.ts";
 import { patchMeta } from "./patch-meta.ts";
 import { staticPages } from "./static-pages.ts";
 
@@ -16,7 +17,7 @@ import { staticPages } from "./static-pages.ts";
 const REPO = fileURLToPath(new URL("../../", import.meta.url));
 
 export default defineConfig({
-  plugins: [react(), patchMeta(), staticPages()],
+  plugins: [react(), patchMeta(), json5Tables(), staticPages()],
   resolve: { alias: jackiohAliases },
   // #8772: a tap on a touch screen leaves no hover look behind.
   css: { postcss: { plugins: [hoverGate()] } },

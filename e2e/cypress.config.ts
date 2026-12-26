@@ -7,6 +7,7 @@ import react from "@vitejs/plugin-react";
 import { defineConfig } from "cypress";
 import { jackiohAliases } from "../apps/web/aliases.ts";
 import { hoverGate } from "../apps/web/hover-gate.ts";
+import { json5Tables } from "../apps/web/json5-tables.ts";
 import { patchMeta } from "../apps/web/patch-meta.ts";
 import { pinChrome } from "./support/chrome-pin.ts";
 import { registerTasks } from "./support/tasks/index.ts";
@@ -90,7 +91,7 @@ export default defineConfig({
       viteConfig: {
         // The plugins apps/web/vite.config.ts uses, so a spec compiles the client the way the
         // client is built rather than through a second, nearly-identical pipeline.
-        plugins: [react(), patchMeta()],
+        plugins: [react(), patchMeta(), json5Tables()],
         css: { postcss: { plugins: [hoverGate()] } },
         // ONE React in the page: `cypress/react` resolves react from e2e/node_modules and apps/web/src from
         // apps/web/node_modules, and two copies are two dispatchers ("Invalid hook call"). `dedupe` resolves both

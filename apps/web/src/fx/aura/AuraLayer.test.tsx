@@ -11,7 +11,8 @@ import { baseView, emptySide, faceDownBackrow, faceUpBackrow, resetIds, unit } f
 import { CATALOG } from "../../wire/cards.ts";
 import { setReducedMotion } from "../../test/setup.ts";
 import { __resetSettingsForTests, writeSettings } from "../../settings/store.ts";
-import { entryAura, FX_CARD_TABLE, parseFxCardTable } from "../cards/tables.ts";
+import { entryAura, FX_CARD_TABLE } from "../cards/tables.ts";
+import { parseFxCardText } from "../cards/test/tableText.ts";
 import { AURA_LOOK_NAMES, AURA_SIGNATURE_LOOK_NAMES, auraLookSpec } from "./looks.ts";
 import { AURA_BOUNDARY_REST_OPACITY, AURA_BOUNDARY_SPARKS, AURA_EDGE_REST_OPACITY, AURA_FADE_IN_MS, AURA_FADE_OUT_MS, AURA_PARTICLE_SHARE, AURA_PULSE_ACTIVE_MS, AURA_PULSE_MAX_MS, AURA_PULSE_MIN_MS, FX_PARTICLE_CAP_MOBILE } from "../constants.ts";
 import { resetFxSettingsForTests, setFxSettings } from "../settings.ts";
@@ -39,7 +40,7 @@ afterEach(() => {
 });
 
 /** plan.test.ts's table: every look and every scope once. */
-const TABLE = parseFxCardTable(
+const TABLE = parseFxCardText(
   "aura.json5",
   `{
     "core-014": { aura: { look: "storm", scope: "side" } },
@@ -391,7 +392,7 @@ describe("R7602000 sparse auras without a fill", () => {
     // (side auras over the same zones stack to AURA_MAX_PER_ZONE).
     const sharedIds = Object.keys(CATALOG).slice(0, AURA_LOOK_NAMES.length);
     expect(sharedIds).toHaveLength(AURA_LOOK_NAMES.length);
-    const table = parseFxCardTable(
+    const table = parseFxCardText(
       "all-looks.json5",
       JSON.stringify(Object.fromEntries(sharedIds.map((defId, i) => [defId, { aura: { look: AURA_LOOK_NAMES[i], scope: "side" } }]))),
       CATALOG,

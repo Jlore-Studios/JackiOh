@@ -70,7 +70,7 @@ const SIGNATURE_TABLE = rawTable.slice(Math.max(0, rawTable.indexOf(SIGNATURES_H
 
 const FILE = FX_CARD_FILES.find((file) => file.file === "classicplus.json5");
 if (FILE === undefined) throw new Error("fx/cards/classicplus.json5 is not a table file");
-const TABLE: ReadonlyMap<string, FxCardEntry> = parseFxCardTable(FILE.file, FILE.source);
+const TABLE: ReadonlyMap<string, FxCardEntry> = parseFxCardTable(FILE.file, FILE.raw);
 const ENTRIES = [...TABLE];
 const isToken = (defId: string): boolean => CATALOG[defId]?.token === true;
 const typeOf = (defId: string): string | undefined => CATALOG[defId]?.type;

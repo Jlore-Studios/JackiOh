@@ -37,7 +37,7 @@ import { played } from "../../test/fxPlan.ts";
 
 const FILE = FX_CARD_FILES.find((candidate) => candidate.file === "stinkyscape-2.json5");
 if (FILE === undefined) throw new Error("no stinkyscape-2.json5");
-const TABLE = parseFxCardTable(FILE.file, FILE.source);
+const TABLE = parseFxCardTable(FILE.file, FILE.raw);
 const RANGE = [...TABLE.keys()];
 const CARDS = RANGE.filter((id) => CATALOG[id]?.token !== true);
 

@@ -7,7 +7,8 @@ import { describe, expect, it } from "vitest";
 import { testid } from "../../game/contract.ts";
 import { baseView, emptySide, faceDownBackrow, faceUpBackrow, unit } from "../../test/fixtures.ts";
 import { CATALOG } from "../../wire/cards.ts";
-import { entryAura, FX_CARD_TABLE, isSignature, parseFxCardTable } from "../cards/tables.ts";
+import { entryAura, FX_CARD_TABLE, isSignature } from "../cards/tables.ts";
+import { parseFxCardText } from "../cards/test/tableText.ts";
 import { AURA_SIGNATURE_MAX_INTENSITY } from "../constants.ts";
 import { createFxMemory } from "../memory.ts";
 import { AURA_LOOKS, AURA_LOOK_NAMES, AURA_SIGNATURE_LOOK_NAMES, AURA_SIGNATURE_LOOKS, auraLookSpec, isAuraLook, isSignatureAuraLook } from "./looks.ts";
@@ -153,7 +154,7 @@ describe("R3389000 a signature's own aura", () => {
     expect(planAuras(withModifier, sources).map((aura) => aura.key)).toEqual(["field-deep", "unit-titan", "unit-max"]);
 
     // A Unit's side or board aura still stands with what it installs; a Unit with no aura wears none.
-    const table = parseFxCardTable("test.json5", `{ "classic-045": { bespoke: "titanLeaf", entrance: "titanBloom", aura: { look: "mossCreep", scope: "side" }, signature: true } }`);
+    const table = parseFxCardText("test.json5", `{ "classic-045": { bespoke: "titanLeaf", entrance: "titanBloom", aura: { look: "mossCreep", scope: "side" }, signature: true } }`);
     expect(planAuras(withModifier, sources, table).map((aura) => [aura.key, aura.scope])).toEqual([["mod-p1-m1", "side"]]);
     expect(CATALOG["classic-006"]?.type).toBe("Unit");
     const plain = baseView({ you: emptySide("p1", { units: [unit("p1", { defId: "classic-006", instanceId: "toe" }), null, null, null, null] }) });

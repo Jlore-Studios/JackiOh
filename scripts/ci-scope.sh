@@ -252,6 +252,7 @@
 #    in it) and apps/web/public/audio/ (the recorded voice and music those tests hold to the manifests),
 #    web_fx for apps/web/src/fx/ and apps/web/src/cards/art/ (the convention test reads the art's
 #    manifest and recipes there), each for the workflows (under .github/, so every job runs), this script,
+#    apps/web/json5-tables.ts (the plugin that parses both folders' tables, #9418)
 #    and what any web test runs on (the list `web_promote` names). Each turns `web` on too, so the job that
 #    runs it runs. Nothing else does: a new card's catalog entry, which breaks the asset tests on Linux
 #    until its assets are rendered, leaves both off, so a card's pull request is not held to its art.
@@ -604,6 +605,8 @@ for file in $files; do
   case "$file" in
     apps/web/src/audio/* | apps/web/public/audio/*) on web web_audio ;;
     apps/web/src/fx/* | apps/web/src/cards/art/*) on web web_fx ;;
+    # The plugin that parses both folders' `.json5` tables (#9418).
+    apps/web/json5-tables.ts) on web web_audio web_fx ;;
   esac
 
   # e2e runs two commands of the `jackioh` binary (header, #4219): the four tools sources they run keep it

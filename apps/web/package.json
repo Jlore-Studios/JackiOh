@@ -30,7 +30,6 @@
     "gen:music": "node scripts/gen-music.mjs"
   },
   "dependencies": {
-    "json5": "2.2.3",
     "react": "19.3.1",
     "react-dom": "19.3.1"
   },
@@ -42,6 +41,7 @@
     "@types/react-dom": "19.3.0",
     "@vitejs/plugin-react": "6.3.1",
     "jsdom": "31.3.0",
+    "json5": "2.2.3",
     "vite": "8.4.4"
   }
 }

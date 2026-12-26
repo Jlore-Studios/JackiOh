@@ -25,7 +25,7 @@ const FILES = ["meditative.json5", "meditativeplus.json5"] as const;
 function tableOf(name: (typeof FILES)[number]): ReadonlyMap<string, FxCardEntry> {
   const file = FX_CARD_FILES.find((candidate) => candidate.file === name);
   if (file === undefined) throw new Error(`fx/cards/${name} is missing`);
-  return parseFxCardTable(file.file, file.source);
+  return parseFxCardTable(file.file, file.raw);
 }
 
 const TABLES = FILES.map((file) => [file, tableOf(file)] as const);

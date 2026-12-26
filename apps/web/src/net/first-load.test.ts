@@ -99,7 +99,16 @@ it("#4130 no non-test module imports sound tables or raw sound data files static
   expect(offenders.map((path) => relative(SRC, path))).toEqual([]);
 });
 
-it("#4130 importing engine.ts and the landing does not run parseCardAudioText", () => {
+it("#9418 no non-test module imports json5", () => {
+  // The build parses the `.json5` tables (`../../json5-tables.ts`), so no page code needs the parser.
+  const files = sources(SRC);
+  expect(files.length).toBeGreaterThan(100);
+  const importsJson5 = /["']json5["']/u;
+  const offenders = files.filter((path) => importsJson5.test(readFileSync(path, "utf8")));
+  expect(offenders.map((path) => relative(SRC, path))).toEqual([]);
+});
+
+it("#4130 importing engine.ts and the landing does not load the sound tables", () => {
   expect(soundTablesNow()).toBeNull();
 });
 
@@ -486,16 +495,30 @@ describe.skipIf(!existsSync(BUILT))("#3499 first load", () => {
     }
   });
 
-  it("#4130 the entry chunk and its preloads hold no sound tables or json5", () => {
+  it("#4130 the entry chunk and its preloads hold no sound tables", () => {
     const texts = entryAndPreloads().map((file) => readFileSync(file, "utf8"));
-    const soundProbes = [
-      "Stand behind me. Way behind.",
-      "Every card's sounds (SPEC §10.11, R655)",
-      "aac-lc 44100 stereo 80k",
-      "JSON5: invalid character",
-    ];
+    // A line, the voice manifest's encoding and one of card-audio.json5's voices; each must be in some
+    // built script, or it would pass vacuously.
+    const soundProbes = ["Stand behind me. Way behind.", "aac-lc 44100 stereo 80k", "sapi-bureaucrat"];
+    const scripts = [...builtScripts().values()];
     for (const probe of soundProbes) {
+      expect(scripts.some((text) => text.includes(probe)), `no built script holds ${probe}`).toBe(true);
       for (const text of texts) expect(text).not.toContain(probe);
+    }
+  });
+
+  it("#9418 no built script holds the json5 parser or a table's comments", () => {
+    const parserProbes = ["JSON5: invalid character", "JSON5: invalid end of input"];
+    const commentProbes = ["voices that speak its lines and the effects beside", "the signature animation of every Core card"];
+    // Not vacuous: the installed parser and the tables' own text hold them.
+    const parser = readFileSync(join(WEB, "node_modules/json5/dist/index.mjs"), "utf8");
+    for (const probe of parserProbes) expect(parser).toContain(probe);
+    const tables = ["audio/card-audio.json5", "fx/cards/core.json5"].map((path) => readFileSync(join(SRC, path), "utf8")).join("\n");
+    for (const probe of commentProbes) expect(tables).toContain(probe);
+    const scripts = builtScripts();
+    expect(scripts.size).toBeGreaterThan(0);
+    for (const [name, text] of scripts) {
+      for (const probe of [...parserProbes, ...commentProbes]) expect(text, name).not.toContain(probe);
     }
   });
 
