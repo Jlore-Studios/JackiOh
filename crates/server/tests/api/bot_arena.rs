@@ -21,8 +21,9 @@ use jackioh_server::bot_api::conduct::reassess;
 use jackioh_server::bot_api::store::{BotConductRow, BotStandingUpdate};
 use jackioh_server::config::{
     ARENA_LEADERBOARD_SIZE, BOT_ARENA_CONCURRENT_MAX, BOT_ARENA_GAMES_PER_DAY, BOT_ARENA_WAIT_MS,
-    BOT_QUALIFY_MIN_WINS, BOT_QUALIFY_STRENGTH, BOT_STRENGTHS, BOT_THROTTLED_GAMES_PER_HOUR,
-    JLORE_GAMES_DAILY_CAP, MAX_SAVED_DECKS,
+    BOT_CONDUCT_MIN_GAMES, BOT_GAME_REFUSED_MAX, BOT_QUALIFY_MIN_WINS, BOT_QUALIFY_STRENGTH, BOT_STRENGTHS,
+    BOT_SUSPENSION_BASE_MS, BOT_THROTTLE_CLEAN_GAMES, BOT_THROTTLED_GAMES_PER_HOUR, JLORE_GAMES_DAILY_CAP,
+    MAX_SAVED_DECKS,
 };
 use jackioh_server::db::store::{BotDeck, LastBoardKind, MatchActionRow, MatchRow, MatchSeat, NewBot};
 use jackioh_server::economy::store::{JloreGrant, JloreReason};
@@ -33,7 +34,7 @@ use jackioh_shared::bot_arena::{
 use jackioh_shared::bot_conduct::{BotStanding, GameEnding};
 
 use super::bot_conduct::clean as conduct_clean;
-use crate::support::common::{bot_app, bot_call, mint_bot};
+use crate::support::common::{api_expect, bot_app, bot_call, mint_bot};
 use crate::support::deps::call;
 use crate::support::store::{
     Account, account, fail_on, fake_lock, from, q, record_calls, stop_failing, uuid,
@@ -1178,4 +1179,84 @@ async fn r8984000_an_arena_game_and_a_qualifier_leave_the_owners_record_alone() 
         assert_eq!(record_of(&app, &o.account).await, earlier);
         assert_eq!(earlier.1, Value::Null, "nobody played: no win rate");
     }
+}
+
+/// A token's qualifier progress as its own read answers it, and its owner's health read with it.
+async fn progress_of(app: &Arc<App>, o: &Owner) -> (bool, u64) {
+    let (status, _, own) = bot_call(app, "GET", "/api/bot/v1/qualify", &o.token, Value::Null, None).await;
+    assert_eq!(status, 200, "{own}");
+    let path = format!("/api/account/bots/{}/standing", o.token_id);
+    let health = api_expect(200, app, "GET", &path, &o.account.token, Value::Null).await;
+    assert_eq!(health["qualifier"], own["progress"], "one window, two reads");
+    let progress = &own["progress"];
+    (progress["qualified"].as_bool().expect("a flag"), progress["wins"].as_u64().expect("a count"))
+}
+
+/// Wins `BOT_QUALIFY_MIN_WINS` qualifiers, which moves a token on probation to good.
+async fn win_the_qualifier(app: &Arc<App>, o: &Owner) {
+    for _ in 0..BOT_QUALIFY_MIN_WINS {
+        let (status, body) = qualify(app, o).await;
+        assert_eq!(status, 200, "{body}");
+        finish(app, &match_id_of(&body), &o.account.id).await;
+    }
+    assert_eq!(standing_of(app, &o.token_id).await, BotStanding::Good);
+}
+
+/// Records `n` games of `o`'s token outside the qualifier, each changed by `change`, from `at + 1`.
+async fn arena_games(app: &App, o: &Owner, n: usize, at: i64, change: impl Fn(&mut BotConductRow)) {
+    let mut data = fake_lock(app).await;
+    for i in 0..n {
+        let held = u32::try_from(data.tables.bot_conduct.len()).expect("a count");
+        let recorded_at = at + 1 + i64::try_from(i).expect("a count");
+        let mut game = conduct_clean(&uuid(9_412_000 + held), &o.token_id, recorded_at);
+        game.vs_person = false;
+        change(&mut game);
+        data.tables.bot_conduct.push(game);
+    }
+}
+
+#[tokio::test]
+async fn r9412001_a_qualified_token_stays_qualified_through_a_throttle() {
+    let (app, o) = bench().await;
+    house(&app, 1, 0).await;
+    win_the_qualifier(&app, &o).await;
+    assert_eq!(progress_of(&app, &o).await, (true, u64::from(BOT_QUALIFY_MIN_WINS)));
+
+    let at = now_ms();
+    arena_games(&app, &o, BOT_CONDUCT_MIN_GAMES, at, |game| game.clock_turns = 5).await;
+    reassess(&app, &o.token_id, at + 1_000).await.expect("a change");
+    assert_eq!(standing_of(&app, &o.token_id).await, BotStanding::Throttled);
+    // The throttle's window holds none of the wins.
+    assert_eq!(progress_of(&app, &o).await, (true, 0));
+
+    arena_games(&app, &o, BOT_THROTTLE_CLEAN_GAMES, at + 2_000, |_| {}).await;
+    reassess(&app, &o.token_id, at + 3_000).await.expect("lifted");
+    assert_eq!(standing_of(&app, &o.token_id).await, BotStanding::Good);
+    assert_eq!(progress_of(&app, &o).await, (true, 0), "and after it recovers");
+}
+
+#[tokio::test(start_paused = true)]
+async fn r9412001_a_token_back_from_a_suspension_qualifies_again() {
+    // A window reads only games recorded after its standing began.
+    let tick = || tokio::time::advance(std::time::Duration::from_millis(1));
+    let (app, o) = bench().await;
+    house(&app, 1, 0).await;
+    tick().await;
+    win_the_qualifier(&app, &o).await;
+
+    tick().await;
+    let over = i32::try_from(BOT_GAME_REFUSED_MAX).expect("a max") + 1;
+    arena_games(&app, &o, 1, now_ms(), |game| game.refused = over).await;
+    tick().await;
+    reassess(&app, &o.token_id, now_ms()).await.expect("a change");
+    assert_eq!(standing_of(&app, &o.token_id).await, BotStanding::Suspended);
+    assert_eq!(progress_of(&app, &o).await, (false, 0), "a suspended token does have to qualify again");
+
+    let length = u64::try_from(BOT_SUSPENSION_BASE_MS).expect("a length");
+    tokio::time::advance(std::time::Duration::from_millis(length)).await;
+    assert_eq!(progress_of(&app, &o).await, (false, 0));
+    assert_eq!(standing_of(&app, &o.token_id).await, BotStanding::Probation);
+    tick().await;
+    win_the_qualifier(&app, &o).await;
+    assert_eq!(progress_of(&app, &o).await, (true, u64::from(BOT_QUALIFY_MIN_WINS)));
 }
