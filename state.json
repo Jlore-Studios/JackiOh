@@ -33130,7 +33130,7 @@
       }
     },
     "9403": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
       "handoff": {
         "at": "2026-12-26T08:36:34Z",
@@ -33142,20 +33142,20 @@
         "trail": "de=*.ts --include=*.rs --exclude-dir=node_modules; git show 50ea26e06 --name-\u2026\n- Bash: {\"command\": \"git show 50ea26e06 -- e2e/fixtures/decks/50-busy-a.json | cat; git diff ed4e56851031 50ea26e06 --stat -- e2e | tail -60; for c in stinkyscape-116 stinkyscape-073 stinkyscapeplusplus-039 \u2026\n- Bash: {\"command\": \"ls e2e/support e2e/scripts scripts target ~/.cargo 2>&1 | head -120; which cargo google-chrome chrome wasm-pack wasm-bindgen; ls ~/.cache/Cypress; grep -n \\\"50\\\\b\\\\|busy\\\" e2e/README.md \u2026\n- tool error: Exit code 2 ls: cannot access 'target': No such file or directory /home/runner/.cargo: bin env env.ps1 registry e2e/scripts: check-fixtures.mjs fixture-deckable.mjs flake-hunt.mjs frame-probe.sh refr\u2026\n- Bash: {\"command\": \"cat > .bot-plan.md <<'E'\\n(draft) Finding: 50ea26e06 (#9395) moved Coda Aeterna 4->5 and Stockpile 1->2; busyBoard.ts setup row 11->12 mana; hand count 9 not 10. Reproducing exact cause.\u2026\n- Bash: {\"command\": \"grep -n \\\"HAND_CAP\\\\|OPENING\\\\|DRAWS_PER\\\\|extra_opening\\\\|extra_draws\\\" crates/engine/src/config.rs crates/engine/src/*.rs | head -40; grep -n \\\"seedFor\\\" -A15 e2e/support/config.ts | h\u2026\n- tool error: Permission to use Bash with command head; which wasm-bindgen; rustup target list --installed; curl -sI https://download.cypress.io/desktop has been denied.\n- said: The combined command was refused, probably for its network probe, so I'll drop that and stick to the repo's own lookups and build script.\n- Grep: {\"pattern\": \"HAND_CAP|OPENING_HAND|extra_opening|extra_draws|DRAW_PER|SECOND_PLAYER\", \"path\": \"crates/engine/src\", \"output_mode\": \"content\", \"head_limit\": 50}\n- Grep: {\"pattern\": \"seedFor|FIXTURE_SET|seedGame\", \"path\": \"e2e/support\", \"output_mode\": \"content\", \"-A\": 12, \"head_limit\": 120}\n- Bash: {\"command\": \"echo \\\"target=$CARGO_TARGET_DIR cache=$JACKIOH_CACHE_DIR\\\"; sh scripts/build-wasm.sh 2>&1 | tail -15\", \"timeout\": 600000}\n- Bash: {\"command\": \"grep -n \\\"^export function\\\" -A1 apps/web/src/wasm/pkg/jackioh_wasm.d.ts | head -150; nproc\"}\n- Bash: {\"command\": \"grep -n \\\"seedFor\\\" -B3 -A12 e2e/support/config.ts | head -50; grep -rn \\\"createGame(\\\" apps/web/src --include=*.ts --include=*.tsx | grep -v test | head; ls apps/web/src/hotseat apps/we\u2026\n- Bash: {\"command\": \"git log --oneline -12 -- e2e/support/busyBoard.ts e2e/fixtures/decks/50-busy-a.json; git log -3 --format='%h %ad %s%n%b' -- e2e/support/busyBoard.ts | head -80; grep -rn \\\"busyBoard\\\\|50\u2026\n- Bash: {\"command\": \"sed -n 40,120p apps/web/src/game/hotseat.ts; sed -n 1,60p apps/web/src/wasm/index.ts; sed -n 300,335p apps/web/src/wasm/index.ts; git show 50ea26e06 903ff3186 -- e2e/support/busyBoard.ts\u2026\n- Bash: {\"command\": \"node --input-type=module <<'E'\\nimport {readFileSync} from 'node:fs';\\nimport * as w from './apps/web/src/wasm/pkg/jackioh_wasm.js';\\nconst t0=Date.now();\\nw.initSync({module:readFileSyn\u2026\n- Bash: {\"command\": \"node --input-type=module <<'E'\\nimport {readFileSync} from 'node:fs';\\nimport * as w from './apps/web/src/wasm/pkg/jackioh_wasm.js';\\nw.initSync({module:readFileSync('./apps/web/src/wasm\u2026\n- tool error: Exit code 1 file:///home/runner/work/_temp/work/item-9403/apps/web/src/wasm/pkg/jackioh_wasm.js:1877 const ret = Error(getStringFromWasm0(arg0, arg1)); ^ Error: p1: \"stinkyscape-116\" is not in the ca\u2026\n- Bash: {\"command\": \"cat apps/web/src/perf/frameBudgets.ts | head -60; grep -n \\\"probeInputs\\\" -A45 e2e/support/frameProbe.ts | head -90; cat e2e/scripts/check-fixtures.mjs | head -60; ls ~/.cache 2>/dev/nul\u2026\n- Bash: {\"command\": \"grep -rn \\\"previewSets(\\\" apps/web/src --include=*.ts --include=*.tsx | grep -v test | head -5\\ncat > /dev/null <<'X'\\nX\\nnode --input-type=module <<'E'\\nimport {readFileSync} from 'node\u2026\n- tool error: Exit code 1 apps/web/src/game/engine.ts:124: previewSets: (sets) => wasm.previewSets(sets), apps/web/src/routes/dev/hotseat.tsx:233: port.previewSets(preview); apps/web/src/wasm/index.ts:389:export f\u2026\n- Bash: {\"command\": \"grep -n \\\"init()\\\\|catalog:\\\" apps/web/src/wasm/index.ts apps/web/src/routes/dev/hotseat.tsx apps/web/src/test/setup.ts | head\\nnode --input-type=module <<'E'\\nimport {readFileSync} from\u2026\n- Bash: {\"command\": \"cat > .bot-plan.md <<'E'\\n(draft) ROOT CAUSE (reproduced with the wasm engine in node): #9395 moved Coda Aeterna 4->5. Turn one's 10 mana (handicap manaCap 10) used to buy\\nMegabase+Coda\u2026\n- Bash: {\"command\": \"grep -rlE \\\"e2e/(support|fixtures|scripts)\\\" apps/web/src --include=*.test.ts --include=*.test.tsx; grep -n \\\"e2e\\\" scripts/ci-scope.sh | head -40; grep -n \\\"manaCap\\\\|mana_cap\\\" crates/\u2026\n- Bash: {\"command\": \"sed -n 1,60p e2e/support/config.ts | grep -n \\\"import\\\\|Cypress\\\" ; grep -n \\\"previewSets\\\\|initSync\\\\|beforeAll\\\" apps/web/src/test/setup.ts; grep -n \\\"50-busy\\\" -B2 -A8 e2e/scripts/spe\u2026\n- Bash: {\"command\": \"sed -n 1,110p apps/web/src/net/e2e-support.test.ts; wc -l apps/web/src/net/e2e-support.test.ts; grep -rn \\\"from \\\\\\\"[./]*e2e/\\\\|import(.*e2e/\\\" apps/web/src --include=*.ts --include=*.ts\u2026\n- Bash: {\"command\": \"grep -n \\\"mana?*:\\\" -A3 e2e/support/types.ts | head -20; sed -n 585,625p e2e/scripts/spec-map.json; grep -n \\\"GameStateLike = \\\" -A25 e2e/support/types.ts; grep -rniE \\\"crystal\\\" apps/we\u2026\n- Bash: {\"command\": \"grep -n \\\"9403\\\\|pull request.*title\\\\|Bug\\\\|e2e\\\" docs/issues-and-patches.md | head -20; git log --format='%h %s' -8 --grep='super run' ; ls spec/pending | head -5; ls /home/runner/work\u2026\n- Bash: {\"command\": \"sed -n 165,238p apps/web/src/net/e2e-support.test.ts; sed -n 560,594p scripts/ci-scope.sh; cat apps/web/src/test/setup.ts | head -60; grep -n \\\"50-busy-a\\\\|10-mana\\\\|handicap\\\" e2e/READM\u2026\n- Bash: {\"command\": \"node --input-type=module <<'E'\\nimport {readFileSync} from 'node:fs';\\nimport * as w from './apps/web/src/wasm/pkg/jackioh_wasm.js';\\nw.initSync({module:readFileSync('./apps/web/src/wasm\u2026\n- Bash: {\"command\": \"sed -n 17,23p e2e/support/config.ts\\ncat > .bot-plan.md <<'E'\\n## Goal\\n\\nOne cause, one job: `e2e (6/8)`, spec 50. All four tests die in the shared setup (`assertBusyBoard`), before any\u2026\n- said: Planned."
       },
       "kind": "build",
-      "live": "planning",
-      "owner": "claude-3",
-      "owner_since": "2026-12-26T08:27:20Z",
-      "owner_why": "it plans it",
+      "live": "building",
+      "owner": "claude-6",
+      "owner_since": "2026-12-26T08:38:49Z",
+      "owner_why": "handed off from `claude-3`: `claude-3` is busy: its lanes are all taken",
       "pending_request": false,
       "planned_at": "2026-12-26T08:37:30Z",
       "planned_by": "`claude-3` (claude, `opus`, strong)",
       "planned_by_id": "claude-3",
       "planned_model": "opus",
       "planned_tier": "strong",
-      "provider": "claude-3",
-      "run_id": "51921743095",
+      "provider": "claude-6",
+      "run_id": "pending:00929756-1798274291",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-26T08:27:20Z",
+      "started_at": "2026-12-26T08:38:49Z",
       "stop_requested": false,
       "taken_asks": []
     },
@@ -33514,9 +33514,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-26T08:36:09Z",
+    "at": "2026-12-26T08:38:49Z",
     "url": "",
-    "what": "review #9385 on claude-4"
+    "what": "build #9403 on claude-6"
   },
   "last_sweep": {
     "at": "2026-12-26T08:24:17Z",
