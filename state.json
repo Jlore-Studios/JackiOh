@@ -33917,6 +33917,13 @@
     "9419": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-26T10:34:45Z",
+        "difficulty": "medium",
+        "provider": "claude-3",
+        "tier": "strong",
+        "why": "no line of the rule holds: a web-only change to three source files, two test files and one ruling note, with no engine, AI, cross-crate design or migration"
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
