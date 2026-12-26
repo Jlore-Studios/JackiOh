@@ -35810,6 +35810,8 @@
       }
     },
     "9449": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-26T14:43:32Z",
@@ -35823,8 +35825,11 @@
         "trail": "- Bash: {\"command\": \"cat .bot-notes.md 2>/dev/null; git status; git diff 6d07e916c596029316d4c878f5ae99e961879ac7...HEAD\"}\n- Bash: {\"command\": \"cat bot/web-gate.mjs; sed -n 1,200p apps/web/src/writing.test.ts; sed -n 900,940p apps/web/src/writing.test.ts; nproc; uptime; free -g\"}\n- Bash: {\"command\": \"grep -n \\\"SLOW_GRID\\\\|hookTimeout\\\\|testTimeout\\\\|maxWorkers\\\\|pool\\\" apps/web/src/routes/command-menu.test.tsx apps/web/vite.config.ts apps/web/vitest.config.ts vitest.config.ts 2>/dev/\u2026\n- Bash: {\"command\": \"ps aux --sort=-%cpu | head -8 | cut -c1-200\"}\n- Bash: {\"command\": \"printf -- '- 2026-12-26 pass 2 (sonnet): red web-gate = timeouts in writing.test.ts (beforeAll 10s) and command-menu R2118000 (30s), neither touches Together. About to rerun gate + the t\u2026\n- Bash: {\"command\": \"pnpm exec vitest run --project web apps/web/src/writing.test.ts apps/web/src/routes/command-menu.test.tsx apps/web/src/together/TogetherRoute.test.tsx --reporter=verbose > /tmp/two.log 2\u2026\n- Bash: {\"command\": \"cargo fmt --check && echo fmt-ok; cargo jackioh spec check 2>&1 | tail -3; cargo jackioh comments check 2>&1 | tail -3; pnpm --dir apps/web typecheck 2>&1 | tail -5; pnpm exec eslint app\u2026\n- Bash: {\"command\": \"echo \\\"target=$CARGO_TARGET_DIR\\\"; grep -rn 'CARGO_MANIFEST_DIR\\\\|fn repo_root' crates/tools/src/main.rs crates/tools/src/lib.rs crates/tools/src/spec*.rs 2>/dev/null | head; strings /ho\u2026\n- Bash: {\"command\": \"printf -- '- 2026-12-26 pass 2: rerun of web gate with no code change: 105/105 files, 3133 passed; the two timed-out files pass alone; fmt, spec, comments, typecheck, eslint(together) gr\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the Friends page's Requests and Blocked tabs say when they are loading or failed, and offer Try again\"} --> The Friends page's Requests and Blocked tabs used to show an empty card while the friends list was loading or after it failed. They now show the \u2026"
       },
       "issue": 9416,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-26T15:28:04Z",
         "from_run": "51962979324",
         "gates": [
           {
@@ -35946,7 +35951,11 @@
         "source": "build",
         "until": "2026-12-26T15:56:50Z"
       },
+      "pending_request": false,
+      "provider": "claude-4",
       "queued_at": "2026-12-26T15:26:50Z",
+      "run_id": "pending:adb8627c-1798298852",
+      "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
         "artifact": 17919876987,
@@ -35964,6 +35973,9 @@
         "provider": "claude-4",
         "run": "51962979324"
       },
+      "started_at": "2026-12-26T15:28:04Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -35977,9 +35989,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-26T15:23:49Z",
+    "at": "2026-12-26T15:28:04Z",
     "url": "",
-    "what": "review #9448 on claude-3"
+    "what": "review #9449 on claude-4"
   },
   "last_sweep": {
     "at": "2026-12-26T15:15:32Z",
