@@ -36468,6 +36468,8 @@
       }
     },
     "9475": {
+      "action": "review",
+      "asks": [],
       "difficulty": "hard",
       "failures": 0,
       "feedback_since": "2026-12-26T17:57:46Z",
@@ -36481,8 +36483,11 @@
         "trail": "h[^\\\"]*\\\"' crates/cards/catalog.json | sort -u | cut -c1-260 | head -14; grep -rn \\\"PLAIN_SPELLINGS\\\" crates/shared/src/*.rs crates/shared/src/*\u2026\n- said: All three are settled by existing conventions: other cards say \"Unit's Death\", art clashes get a redraw entry, and shop hints go on the scan's allowlist with a reason.\n- Bash: {\"command\": \"pkill -f c5.sh; pkill -f \\\"cargo \\\"; pkill -f vitest; sleep 1\\npython3 - <<'E'\\ndef line(p,start,f):\\n L=open(p).read().split('\\\\n')\\n i=[k for k,l in enumerate(L) if l.startswith(start)\u2026\n- said: The test stops at the first clash, so I'm looping on it: add a redraw for the card it names, run again, until it's clean. The Rust chain restarts now in the background on the final card text.\n- Bash: {\"command\": \"bash /tmp/c5.sh\", \"description\": \"Clippy, the affected suites in parallel, then the final WASM engine\", \"timeout\": 5400000, \"run_in_background\": true}\n- Bash: {\"command\": \"cat > /tmp/redraw.py <<'E'\\nimport re,subprocess\\np='apps/web/src/cards/art/procedural.ts'\\nfor _ in range(8):\\n o=subprocess.run('cd apps/web && pnpm exec vitest run src/cards/art/art.t\u2026\n- said: The art is clean. The rest of the web run goes in slices most likely to be affected: cards, the mode's screens, i18n, dev routes and the source scans.\n- Bash: {\"command\": \"echo \\\"- run 3: web fixes: placeWords ALLOW, art redraws 023/025/027, Zzoth text \\\\\\\"each friendly Unit's Death\\\\\\\". c5 rust chain rerunning; web slices running\\\" >> .bot-notes.md\\ncd ap\u2026\n- Bash: {\"command\": \"python3 scripts/art_direction.py check | grep -i battlegr; J=/home/runner/work/JackiOh/JackiOh/target/release/jackioh; for c in \\\"spec check\\\" \\\"patches check\\\" \\\"comments check\\\" \\\"form\u2026\n- Bash: {\"command\": \"grep -i conflict /tmp/mt.txt; git diff HEAD...origin/main -- crates/tools/README.md | grep '^[-+@]' | cut -c1-500; git diff HEAD...origin/main -- crates/ai/generation.json | head -30; gi\u2026\n- Bash: {\"command\": \"git show origin/main:crates/tools/README.md > /dev/null; git show $(git merge-base HEAD origin/main):crates/tools/README.md > crates/tools/README.md\\nawk '/^\\\\|/{l=NR} END{print l}' crat\u2026\n- Bash: {\"command\": \"python3 - <<'E'\\np='crates/tools/README.md'; s=open(p).read()\\na=\\\"\\\\nThe tools' tests need `shellcheck`,\\\"\\nassert s.count(a)==1\\nopen(p,'w').write(s.replace(a,\\\"\\\\n`battlegrounds sim` \u2026\n- Bash: {\"command\": \"T=$(mktemp -d); TREE=$(GIT_INDEX_FILE=$T/i sh -c 'git read-tree HEAD; git add -A .; git write-tree'); git merge-tree --write-tree --merge-base=$(git merge-base HEAD origin/main) $TREE or\u2026\n- said: The branch now merges cleanly into main. The Rust chain and the web slices are still running, and I'll finish once both report.\n- Bash: {\"command\": \"cut -c1-400 /tmp/claude-1001/-home-runner-work--temp-work-item-9252/8fb45172-ac23-4b59-8f68-7babe0111692/tasks/b98ror93l.output; grep -E \\\"^ FAIL\\\" -A3 /tmp/vt_s.log | head -30; echo; ca\u2026\n- Bash: {\"command\": \"echo \\\"- run 3: clippy 0; web slices 214/216 files (rest = stale wasm + load timeout), rerun face.test + i18n.test after c5's wasm; then cards --lib battlegrounds and finish\\\" >> .bot-no\u2026\n- said: Last two batches are running.\n- Bash: {\"command\": \"cut -c1-600 /tmp/claude-1001/-home-runner-work--temp-work-item-9252/8fb45172-ac23-4b59-8f68-7babe0111692/tasks/bejp6p4ev.output; git status --short | grep -v \\\"^ M\\\"; git diff --stat | t\u2026\n- Bash: {\"command\": \"D=$(grep \\\"^export_card_text \\\" /tmp/bins3.txt); set -- $D; (cd $2 && CARGO_MANIFEST_DIR=$2 $3 2>&1 | grep \\\"^test result\\\"); git status --short crates/cards/chinese.json; grep '\\\"battle\u2026\n- Bash: {\"command\": \"J=/home/runner/work/JackiOh/JackiOh/target/release/jackioh; for c in \\\"spec check\\\" \\\"patches check\\\" \\\"comments check\\\" \\\"catalog check\\\" \\\"format-json --check\\\"; do ( $J $c > \\\"/tmp/c_\u2026\n- said: All the static checks pass on the final tree. The last two reruns are going.\n- Bash: {\"command\": \"cat /tmp/claude-1001/-home-runner-work--temp-work-item-9252/8fb45172-ac23-4b59-8f68-7babe0111692/tasks/{b8pp2e5t3,bkbazqghq}.output; date; git diff origin/main -- crates/run/src/battlegr\u2026\n- said: All 855 web tests pass on the new module. The Menace test still fails because my alive check was wrong: a dead card reads full Health from the graveyard. I'll check whether it's on the field instead.\n- Bash: {\"command\": \"sed -i 's/ if left\\\\[2\\\\] > 0 {/ if !units_of(\\\\&s, P2).is_empty() {/' crates/cards/src/scripts/battlegrounds/c019_midrange_menace.rs; cargo fmt --check; grep -n \\\"units_of(&s, P2)\\\" -A2\u2026\n- said: While that builds: the 200-lobby run predates only a parameter rename, reworded text and a display count, none of which change a fight, so its numbers still hold.\n- Bash: {\"command\": \"tail -4 /tmp/claude-1001/-home-runner-work--temp-work-item-9252/8fb45172-ac23-4b59-8f68-7babe0111692/tasks/bkbazqghq.output | cut -c1-300; git status --short | grep -v \\\"^ M\\\"\"}\n- said: That printed no result line, so I can't count it as a pass. I'm rerunning it with the output visible.\n- Bash: {\"command\": \"cat > /tmp/c9.sh <<'E'\\ncd /home/runner/work/_temp/work/item-9252\\nuntil ! pgrep -f \\\"/tmp/c8.sh\\\" >/dev/null; do sleep 1; done\\ncargo test -p jackioh-cards --test cards > /tmp/cross.log\u2026\n- said: The rerun starts as soon as the card tests finish.\n- Bash: {\"command\": \"cat /tmp/claude-1001/-home-runner-work--temp-work-item-9252/8fb45172-ac23-4b59-8f68-7babe0111692/tasks/b3ecownpm.output; echo \\\"- run 3: cards lib rerun done; only c9 (cross suite) left,\u2026\n- said: All 15,497 card tests pass. Only the cross-card suite is left.\n- Bash: {\"command\": \"cat /tmp/claude-1001/-home-runner-work--temp-work-item-9252/8fb45172-ac23-4b59-8f68-7babe0111692/tasks/b5cftd35d.output; cargo fmt --check; echo fmt $?; git status --short | wc -l; echo \u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: Battlegrounds cards: the rest of the Plagiarized and the tribeless Units\"} --> This adds the 18 Plagiarized and tribeless Units the first pool left out, plus Sentient Cat Ears and the Equip rule it needs. None is dropped. The set stays held, so producti\u2026"
       },
       "issue": 9252,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-26T21:27:10Z",
         "from_run": "51986149938",
         "gates": [
           {
@@ -36601,7 +36606,11 @@
         "source": "build",
         "until": "2026-12-26T21:56:05Z"
       },
+      "pending_request": false,
+      "provider": "claude-8",
       "queued_at": "2026-12-26T21:26:05Z",
+      "run_id": "pending:23c34243-1798320404",
+      "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
         "artifact": 17936122093,
@@ -36619,6 +36628,9 @@
         "provider": "claude-8",
         "run": "51986149938"
       },
+      "started_at": "2026-12-26T21:27:10Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -36632,9 +36644,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-26T20:56:21Z",
+    "at": "2026-12-26T21:27:10Z",
     "url": "",
-    "what": "build #9457 on claude-1"
+    "what": "review #9475 on claude-8"
   },
   "last_sweep": {
     "at": "2026-12-26T21:18:23Z",
