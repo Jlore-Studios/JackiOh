@@ -9,7 +9,7 @@
 //! `SOCIAL_SESSION_CHECK_SECONDS`, so a session the provider ended (R194) or an account banned
 //! meanwhile is cut off.
 //!
-//! The server sends eight frames, each only what its account may read:
+//! The server sends ten frames, each only what its account may read:
 //! - `{type: "social", incoming, outgoing, unread, dailyWaiting, notificationsUnread, rush}`: `GET
 //!   /api/social`'s body for the socket's account (`social_snapshot`), on connect, after every change
 //!   to its challenges, unread counts, daily games (#3727), notification feed (R4039000) or Rush battle
@@ -24,7 +24,11 @@
 //!   canceled by its sender (R5535000), or a replay share taken back (R5604000); the tab drops the held
 //!   toast, and a `social` frame follows;
 //! - `{type: "notification", notification}`: a row of its notification feed as it is written
-//!   (R4039000), as `GET /api/notifications` lists it.
+//!   (R4039000), as `GET /api/notifications` lists it;
+//! - `{type: "battlegroundsLobby", code}`: the Battlegrounds lobby it is in (or just left) changed, started or
+//!   is open again (R9258000);
+//! - `{type: "battlegroundsInvite", code, from}`: a friend invites it into one (R9258000), a live toast that
+//!   no feed keeps.
 //!
 //! The tab reads the conversation, list or lobby itself after a `chat`, `friends` or `lobby` frame. The
 //! socket takes one frame, `{type: "hello"}`, answered with a `social` frame at most once a
@@ -261,6 +265,19 @@ pub fn nudge_lobby(app: &App, ids: &[&str], code: &str) {
     for id in ids {
         send_to(app, id, &frame);
     }
+}
+
+/// R9258000: Battlegrounds lobby `code` changed, as `nudge_lobby` says it of a friend game's.
+pub fn nudge_battlegrounds_lobby(app: &App, ids: &[&str], code: &str) {
+    let frame = json!({ "type": "battlegroundsLobby", "code": code }).to_string();
+    for id in ids {
+        send_to(app, id, &frame);
+    }
+}
+
+pub fn send_battlegrounds_invite(app: &App, to: &str, code: &str, from: &Value) {
+    let frame = json!({ "type": "battlegroundsInvite", "code": code, "from": from }).to_string();
+    send_to(app, to, &frame);
 }
 
 pub fn send_lobby_invite_gone(app: &App, to: &str, code: &str) {

@@ -1,7 +1,7 @@
 //! The Battlegrounds lobby's machine (SPEC §18.1, §18.11; R9256000, R9256001): a `Table` keeps its timers and
 //! plays the host, on facts alone.
 
-use jackioh_run::battlegrounds::{BgPhase, bg_shop_seconds};
+use jackioh_run::battlegrounds::{BgPace, BgPhase, bg_shop_seconds};
 use jackioh_run::config::{BG_AUGMENT_ROUNDS, BG_BOT_NOISE, BG_COMBAT_SECONDS_MAX, BG_HERO_SECONDS};
 use jackioh_shared::config::{
     BG_BOT_INTERVAL_MS, BG_PLAYBACK_ATTACK_MS, BG_PLAYBACK_LEAD_MS, BG_TAKEOVER_STRENGTH,
@@ -32,6 +32,7 @@ fn table(people: usize, bots: usize) -> Table {
     let facts = BgFacts {
         round: 0,
         phase: BgPhase::Hero,
+        pace: BgPace::Normal,
         seats: dealt.iter().map(|person| BgSeatFacts { alive: true, ready: false, bot: !person }).collect(),
         attacks: 0,
     };
@@ -118,11 +119,11 @@ fn r9256000_each_phase_ends_on_its_clock() {
     let long = BG_COMBAT_SECONDS_MAX;
     for (round, phase, attacks, ms) in [
         (0, BgPhase::Hero, 0, seconds(BG_HERO_SECONDS)),
-        (1, BgPhase::Shop, 0, seconds(bg_shop_seconds(1))),
+        (1, BgPhase::Shop, 0, seconds(bg_shop_seconds(1, BgPace::Normal))),
         (1, BgPhase::Combat, 0, BG_PLAYBACK_LEAD_MS),
-        (2, BgPhase::Shop, 0, seconds(bg_shop_seconds(2))),
+        (2, BgPhase::Shop, 0, seconds(bg_shop_seconds(2, BgPace::Normal))),
         (2, BgPhase::Combat, 9, BG_PLAYBACK_LEAD_MS + 9 * BG_PLAYBACK_ATTACK_MS),
-        (augment, BgPhase::Shop, 0, seconds(bg_shop_seconds(augment))),
+        (augment, BgPhase::Shop, 0, seconds(bg_shop_seconds(augment, BgPace::Normal))),
         (augment, BgPhase::Combat, 1_000, seconds(long)),
     ] {
         if round > 0 {
@@ -139,10 +140,31 @@ fn r9256000_each_phase_ends_on_its_clock() {
         table.ready(0);
         assert_eq!(table.ends(), 0, "{phase:?} {round}: asked for once");
     }
-    assert!(bg_shop_seconds(augment) > bg_shop_seconds(augment - 1) + 5, "an augment round's is longer");
+    assert!(
+        bg_shop_seconds(augment, BgPace::Normal) > bg_shop_seconds(augment - 1, BgPace::Normal) + 5,
+        "an augment round's is longer"
+    );
     table.phase(augment, BgPhase::Over);
     assert_eq!(table.take(), [BgHostOutput::Clock]);
     assert_eq!((table.host.deadline(), table.timers.len()), (None, 0), "no clock once it is over");
+}
+
+#[test]
+fn r9258001_the_shop_clock_follows_the_pace() {
+    let augment = BG_AUGMENT_ROUNDS[0];
+    for pace in [BgPace::Slow, BgPace::Fast] {
+        let mut table = table(1, 1);
+        table.attach(0);
+        table.facts.pace = pace;
+        for round in [1, augment] {
+            table.phase(round, BgPhase::Shop);
+            let ms = seconds(bg_shop_seconds(round, pace));
+            assert_ne!(ms, seconds(bg_shop_seconds(round, BgPace::Normal)));
+            assert_eq!(table.host.deadline(), Some(table.now + ms), "{pace:?} {round}");
+        }
+        table.phase(1, BgPhase::Combat);
+        assert_eq!(table.host.deadline(), Some(table.now + BG_PLAYBACK_LEAD_MS), "the playback's is its own");
+    }
 }
 
 #[test]
