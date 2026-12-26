@@ -643,7 +643,10 @@ impl MatchActor {
         };
         // R1351000: a block either way mutes their emotes; a later one arrives via `mute_emotes_between`.
         let (first, second) = &self.shared.match_row.players;
-        match one_tx!(self.shared.deps.db, |t| t.blocks_between(first, second).await?) {
+        match one_tx!(self.shared.deps.db, Some(first), |t| t
+            .blocks_between(first, second)
+            .await?)
+        {
             Ok(true) => {
                 self.lock().emotes_blocked = true;
                 self.drive(DuelEvent::EmotesMuted).await;

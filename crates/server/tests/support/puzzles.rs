@@ -8,13 +8,14 @@ use jackioh_engine::wire::Action;
 use jackioh_run::config::SOLVER_NODES_EASY;
 use jackioh_run::puzzle::{Generated, GoalFamily, Puzzle, RatingFeatures, Refused, Tier, band, solve_puzzle};
 use jackioh_server::app::App;
-use jackioh_server::puzzles::PuzzleRow;
+use jackioh_server::config::PUZZLE_POOL_BUCKET_WIDTH;
 use jackioh_server::puzzles::daily::DailyGenerator;
+use jackioh_server::puzzles::{AttemptMode, AttemptRow, PuzzleRow};
 use serde_json::json;
 
 use crate::support::solved_puzzle::solved_from;
 pub use crate::support::solved_puzzle::solved_puzzle;
-use crate::support::store::q;
+use crate::support::store::{fake_lock, q};
 
 /// Core #44, True Strike: a 1-cost Spell dealing 4 damage.
 pub const SPELL: &str = "core-044";
@@ -48,6 +49,59 @@ pub async fn seed_puzzle(app: &App, puzzle: Puzzle, rating: f64) -> PuzzleRow {
 /// A solved Lethal puzzle `id` of `tier` stored at `rating`.
 pub async fn seed(app: &App, id: &str, tier: Tier, rating: f64) -> PuzzleRow {
     seed_puzzle(app, solved_puzzle(id, tier), rating).await
+}
+
+/// The middle of each of `tier`'s rating buckets (R8356003).
+pub fn bucket_middles(tier: Tier) -> Vec<f64> {
+    let (low, high) = band(tier);
+    (0..(high - low) / PUZZLE_POOL_BUCKET_WIDTH)
+        .map(|bucket| f64::from(low + bucket * PUZZLE_POOL_BUCKET_WIDTH + PUZZLE_POOL_BUCKET_WIDTH / 2))
+        .collect()
+}
+
+/// `count` generated puzzles of `tier` pushed straight into the fake's table, rated going round `ratings`;
+/// their ids.
+pub async fn stock(app: &App, tier: Tier, count: i64, ratings: &[f64]) -> Vec<String> {
+    let puzzle = solved_puzzle("stocked", tier);
+    let mut fake = fake_lock(app).await;
+    let puzzles = &mut fake.tables.puzzles.puzzles;
+    (0..usize::try_from(count).expect("a count"))
+        .map(|k| {
+            let mut row = PuzzleRow::generated(puzzle.clone(), "test-seed", 1);
+            row.puzzle.id = format!("stocked-{}", puzzles.len());
+            row.glicko.rating = ratings[k % ratings.len()];
+            let id = row.puzzle.id.clone();
+            puzzles.push(row);
+            id
+        })
+        .collect()
+}
+
+/// An attempt of `profile`'s on each of `puzzles`, pushed straight into the fake's table.
+pub async fn tried(app: &App, profile: &str, puzzles: &[String]) {
+    let mut fake = fake_lock(app).await;
+    let attempts = &mut fake.tables.puzzles.attempts;
+    attempts.extend(puzzles.iter().map(|puzzle| AttemptRow {
+        id: uuid::Uuid::new_v4().to_string(),
+        profile_id: profile.to_string(),
+        puzzle_id: puzzle.clone(),
+        mode: AttemptMode::Infinite,
+        rated: false,
+        solved: false,
+        counted: false,
+        solution_seen: false,
+        log: Vec::new(),
+        client_ms: 0,
+        at: 1,
+        rush_run: None,
+    }));
+}
+
+/// The ids of the puzzles of `tier` the fake holds.
+pub async fn ids_of(app: &App, tier: Tier) -> Vec<String> {
+    let fake = fake_lock(app).await;
+    let puzzles = fake.tables.puzzles.puzzles.iter();
+    puzzles.filter(|row| row.puzzle.tier == tier).map(|row| row.puzzle.id.clone()).collect()
 }
 
 /// Every candidate a daily stub was asked for: its seed, tier and goal family.

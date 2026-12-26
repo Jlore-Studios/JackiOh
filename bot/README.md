@@ -1375,11 +1375,12 @@ before any step gets a secret when one does not match.
 
 **Who delivers (#1537).** The loop delivers the runs it started. Each tick, before it plans, the
 sweep takes every such run that has ended, reads its plan from the state branch, downloads its
-`work` upload and delivers as the deliver job does, on a fresh clone. Each try is recorded first
-(`loop_deliveries`); a failed one is retried on the next tick, three times at most, and meanwhile
-the run counts as going (its item and lane stay held). After the third try, or 30 minutes after the
-run ended, the item is housekeeping's, as a dead run's is. A failure is a note in the sweep, never
-the end of the loop.
+`work` upload and delivers as the deliver job does, on a fresh clone. GitHub lists runs newest
+first, so the state file keeps each run the loop started until it is delivered (`loop_runs`), and
+one the newest 100 leave out is read by its id. Each try is recorded first (`loop_deliveries`); a
+failed one is retried on the next tick, three times at most, and meanwhile the run counts as going
+(its item and lane stay held). After the third try, or 30 minutes after the run ended, the item is
+housekeeping's, as a dead run's is. A failure is a note in the sweep, never the end of the loop.
 
 While the loop goes (its run in progress and its sweep ticked in the last 15 minutes), nothing else
 starts a plain run: a scheduled run stops at its gate and a delivery chains none. A run a person

@@ -1,9 +1,10 @@
-//! S #3 Meteor (SPEC §8.10 row S 3; §3.1, §4.4, §6.3 Lock, R81, R1848001, R4453000, R5691005, R767000).
+//! S #3 Meteor (SPEC §8.10 row S 3; §3.1, §4.4, §6.3 Lock, R81, R1848001, R4453000, R5691005, R767000,
+//! R9386000).
 //! One `damage` whose `trampleOnto` sends the excess onto the Units beside the target in its row on its
 //! side (§3.1), the first drawn from the match rng when there are two, each taking only up to its
 //! Health; a neighbour Immune to Spells is passed by, one that takes the hit whole stops the rest, and
 //! with none the excess is lost. The Radiant `adjacentAndHero` sends what passes on to the target's
-//! controller's hero. Then `lock` on the target's zone: a target the hit killed still stands there
+//! controller's hero. Then `lock` on every zone the target fills in its row: a target the hit killed still stands there
 //! until the state check.
 
 use jackioh_engine::prelude::*;
@@ -222,6 +223,39 @@ mod tests {
                     lane: 4,
                 }
             ));
+        }
+
+        /// Meteor on the Unit `def` in lane 2 of p2, made GIGA or wide by `stamp`, then p2's turn.
+        fn on_a_big_unit(def: &str, stamp: fn(&mut Scenario, &str)) -> Scenario {
+            let mut s = scenario(json!({
+                "p1": { "hand": [METEOR, FILLER], "library": filler(4) },
+                "p2": { "hand": [VANILLA, FILLER], "field": [{ "def": def, "lane": 2 }], "library": filler(4) },
+            }));
+            let target = s.unit_at(P2, 2);
+            stamp(&mut s, &target.id);
+            s.play(METEOR, json!({ "targets": pick::instance(&target) }));
+            s.expect_in_zone(&target, "graveyard");
+            s
+        }
+
+        #[test]
+        fn r9386000_a_giga_it_kills_leaves_both_zones_locked() {
+            let mut s = on_a_big_unit(VANILLA, crate::stamp_giga);
+            assert_eq!(crate::lock_events(&s), ["p2 units 2", "p2 units 3"]);
+            assert_eq!(crate::locked_zones(&s), ["p2 units 2", "p2 units 3"], "no backrow zone");
+            s.end_turn();
+            assert_eq!(s.state().active, P2);
+            assert!(no_play_into(&s, 2));
+            assert!(no_play_into(&s, 3));
+            assert!(!no_play_into(&s, 4));
+        }
+
+        #[test]
+        fn r9386000_mr_wide_locks_all_three() {
+            const MR_WIDE: &str = "vainglorious-071";
+            let s = on_a_big_unit(MR_WIDE, crate::stamp_wide);
+            assert_eq!(crate::lock_events(&s), ["p2 units 2", "p2 units 3", "p2 units 4"]);
+            assert_eq!(crate::locked_zones(&s), ["p2 units 2", "p2 units 3", "p2 units 4"]);
         }
 
         #[test]
