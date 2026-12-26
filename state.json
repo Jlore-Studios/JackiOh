@@ -31553,26 +31553,18 @@
         "approvals": [
           "claude"
         ],
-        "builder": "claude",
-        "built_by": "claude-6",
-        "carried": {
-          "by": "`claude` (strong)",
-          "conflicts": [
-            "crates/cards/src/history.rs"
-          ],
-          "from": "1beb9447b5fad383e84052543e6b25b06ef1d78c",
-          "main": "ab425f8813c4b1130890a3720975889e59bf8c07"
-        },
+        "builder": "",
+        "built_by": "",
         "rejections": [],
         "reviews": [
           {
             "family": "claude",
-            "provider": "claude-6",
-            "run": "51899179331",
+            "provider": "claude-3",
+            "run": "52016376925",
             "tier": "strong"
           }
         ],
-        "sha": "29421c169199c163751b21ab14c0f9d48ed23e27",
+        "sha": "7d586c583c6e249a1a3d1572855ce16db7b54f48",
         "tiers": {
           "claude": "strong"
         }
