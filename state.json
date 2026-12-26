@@ -31999,7 +31999,18 @@
           "claude": "strong"
         }
       },
-      "waiting_comment": 8084789220
+      "waiting_comment": 8084789220,
+      "waiting_turn": {
+        "behind": [
+          9381
+        ],
+        "ends": "2026-12-26T08:36:09Z",
+        "from_run": "51902357330",
+        "head": "51a0840a6c8e692f8b99df7d188a049f58724c58",
+        "model": "opus",
+        "provider": "claude-3",
+        "since": "2026-12-26T06:36:09Z"
+      }
     },
     "9385": {
       "action": "revise",
