@@ -34139,6 +34139,13 @@
           "claude": "strong"
         }
       }
+    },
+    "9425": {
+      "difficulty": "medium",
+      "failures": 0,
+      "feedback_since": "2026-12-26T09:49:49Z",
+      "issue": 9414,
+      "kind": "revise"
     }
   },
   "labels_synced": "b38e7fc47aa2afbe",
