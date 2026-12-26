@@ -31803,6 +31803,7 @@
       "queued_at": "2026-12-26T02:26:00Z",
       "run_id": "51883899942",
       "runs_on": "ubuntu-latest",
+      "spot_check_n": 1575,
       "started_at": "2026-12-26T02:27:05Z",
       "stop_requested": false,
       "taken_asks": [],
@@ -58357,9 +58358,33 @@
         "title": "Patch: a two-zone GIGA Unit no longer costs Mimicked Bloodreaver or Everything You've Ever Played a Unit, and Silvernail's tripwire Locks both its zones",
         "tries": 0,
         "verdict": "clean"
+      },
+      {
+        "approver": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-3",
+          "tier": "strong"
+        },
+        "builder": {
+          "family": "claude",
+          "provider": "claude-3"
+        },
+        "difficulty": "medium",
+        "every": 5,
+        "head": "1d12f4bdbfe55b20bc365e7b7fc51f708ea3bc73",
+        "issue": 9365,
+        "merged_at": "2026-12-26T02:59:19Z",
+        "n": 1575,
+        "pr": 9378,
+        "queued_at": "2026-12-26T02:59:19Z",
+        "sha": "bca0c53a03b6da79fda9be840f2e2da3e8b5228a",
+        "status": "queued",
+        "title": "Patch: the home screen fan's card back is the one you have equipped",
+        "tries": 0
       }
     ],
-    "count": 1574
+    "count": 1575
   },
   "statistics": {
     "at": "2026-12-26T02:54:04Z"
