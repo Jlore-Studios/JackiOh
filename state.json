@@ -31377,7 +31377,7 @@
         "resolved_by": "`claude` (strong)",
         "sha": "29421c169199c163751b21ab14c0f9d48ed23e27"
       },
-      "died": 0,
+      "died": 1,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-26T04:51:30Z",
@@ -31391,7 +31391,7 @@
       "pending_request": false,
       "provider": "claude-6",
       "question": "",
-      "queued_at": "2026-12-26T06:42:19Z",
+      "queued_at": "2026-12-26T07:47:53Z",
       "requested_by": "jgoetzmann-bot",
       "round_tier": "medium",
       "run_id": "51910867358",
