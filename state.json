@@ -30946,27 +30946,25 @@
           "claude"
         ],
         "builder": "claude",
-        "built_by": "claude-4",
+        "built_by": "claude-8",
         "carried": {
           "by": "`claude` (strong)",
           "conflicts": [
-            "crates/ai/src/candidates.rs",
-            "crates/ai/src/reply.rs",
             "spec/09-architecture/9.9-practice-ai.md"
           ],
-          "from": "f1ee735eead14126b72c927fba0000f6b984fa3b",
-          "main": "48c86fc390516d6be9fc490937f57484228a4f9c"
+          "from": "7ca7cba94b45d11fff8f78b58b5944d7b1fe1988",
+          "main": "1112c81db3b6a0b096c2d3933f931957b85b3eba"
         },
         "rejections": [],
         "reviews": [
           {
             "family": "claude",
-            "provider": "claude-4",
-            "run": "51851992909",
+            "provider": "claude-8",
+            "run": "51866250229",
             "tier": "strong"
           }
         ],
-        "sha": "7ca7cba94b45d11fff8f78b58b5944d7b1fe1988",
+        "sha": "dceb0970659f4cb60ded725a10e487772fa15cc5",
         "tiers": {
           "claude": "strong"
         }
