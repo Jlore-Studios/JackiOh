@@ -5,10 +5,11 @@
 // puts the account's answer in place of the copy; a pick the server refuses, or one that never reached it, loads
 // the account's copy again, so the page never shows a stamp the account does not wear. Nothing is uploaded: the
 // device holds no proficiency of its own. Stopping clears the copy, so no other account sees it. A failed request
-// throws nothing into React.
+// throws nothing into React. R9366000: a stamp the account took from another tab is loaded here too.
 
 import { getProficiency, putProficiencyStamp, type ProficiencyResponse, type ProficiencyStampPut } from "../net/api.ts";
 import type { Account } from "../net/gate.ts";
+import { setStored } from "../net/storage.ts";
 import { requestQueue, SETTINGS_SYNC_GRACE_MS, useAccountSync } from "../settings/accountSync.ts";
 import { isRecord } from "../wire/json.ts";
 import { replaceOwnProficiency, subscribeStampWrites } from "./stamps.ts";
@@ -23,6 +24,12 @@ export const proficiencyAccountApi: ProficiencyAccountApi = {
   load: getProficiency,
   put: putProficiencyStamp,
 };
+
+/**
+ * R9366000: written after the account takes a stamp, so this device's other tabs load it (a `storage` event).
+ * It holds no proficiency: only that something changed, and when.
+ */
+export const STAMPS_CHANGED_KEY = "jackioh.stamps.changed.v1";
 
 export type ProficiencyAccountSync = {
   /** Stop listening and clear the page's copy; an answer still in flight is ignored. */
@@ -60,6 +67,7 @@ export function startProficiencyAccountSync(options: { token: () => string; api:
     enqueue(async () => {
       try {
         replace(await api.put(token(), { cardId: defId, stamp }));
+        setStored(STAMPS_CHANGED_KEY, `${String(Date.now())}:${defId}:${String(stamp)}`);
       } catch {
         // Refused (a stamp the card's level has not unlocked here or on another device) or never sent.
         await reload();
@@ -67,12 +75,18 @@ export function startProficiencyAccountSync(options: { token: () => string; api:
     });
   });
 
+  const onStorage = (event: StorageEvent): void => {
+    if (!stopped && event.key === STAMPS_CHANGED_KEY) enqueue(reload);
+  };
+  window.addEventListener("storage", onStorage);
+
   enqueue(reload);
 
   return {
     stop: () => {
       stopped = true;
       unsubscribe();
+      window.removeEventListener("storage", onStorage);
       replaceOwnProficiency([]);
     },
     settled,

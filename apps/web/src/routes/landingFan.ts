@@ -1,6 +1,7 @@
 // R374 deals real, non-token Core cards into four rarities in random order, with the middle Radiant.
 // Randomness is client-owned (CLAUDE.md rule 4) and injected so tests can deal deterministically.
 // R1017002 deals only the cards that print whole on a fan card, a full-art card (R2655001) favored.
+// R9366000: a full-art card whose equipped look prints its words is held to its text.
 
 import { SHIPPED_SETS, type CardDef, type Rarity } from "@jackioh/shared";
 
@@ -18,6 +19,16 @@ import {
 export type FanFace = { readonly def: CardDef; readonly radiant: boolean };
 
 export type RandomSource = () => number;
+
+/**
+ * R9366000: whether `def` will print its words on the fan whatever the Full-art cards setting says, by the
+ * look equipped on it (landingFanCopy.tsx's `fanPrintsWords`). Asked at each draw, so a pick made while the
+ * page is up counts from the next one.
+ */
+export type PrintsWords = (def: CardDef) => boolean;
+
+/** No card: the setting alone decides, as for a visitor. */
+const NONE_PRINTS: PrintsWords = () => false;
 
 export const FAN_FACES = 4;
 
@@ -206,21 +217,20 @@ export function sampleFittingCard(
   weigh: CardWeight,
   fullArtOn: boolean,
   maxWeight: number = FEATURE_WEIGHT_PLAIN * FULL_ART_WEIGHT_FACTOR,
+  printsWords: PrintsWords = NONE_PRINTS,
 ): CardDef | undefined {
+  // A card held to its text is asked as with full art off, so the answer shares that cache and no pick staled it.
+  const fits = (def: CardDef): boolean => fitsCached(def, fullArtOn && !printsWords(def));
   for (let draw = 0; draw < FAN_SAMPLE_MAX_DRAWS; draw += 1) {
     if (cards.length === 0) return undefined;
     const def = cards[below(random, cards.length)];
-    if (def === undefined || !fitsCached(def, fullArtOn)) continue;
+    if (def === undefined || !fits(def)) continue;
     const weighed = weigh(def);
     const weight = Number.isFinite(weighed) && weighed > 0 ? weighed : 1;
     // A weight above `maxWeight` always accepts, since `random()` stays below 1.
     if (random() * maxWeight < weight) return def;
   }
-  return pickWeighted(
-    cards.filter((def) => fitsCached(def, fullArtOn)),
-    random,
-    weigh,
-  );
+  return pickWeighted(cards.filter(fits), random, weigh);
 }
 
 /** R639 swaps one slot for a weighted, unseen card of the same rarity; its Radiant face stays put. */
@@ -231,6 +241,7 @@ export function rotateFan(
   pool: readonly CardDef[] = shippedPool(),
   weigh: CardWeight = featureWeight,
   fullArtOn = false,
+  printsWords: PrintsWords = NONE_PRINTS,
 ): FanFace[] {
   if (hand.length === 0) return [...hand];
   const at = ((slot % hand.length) + hand.length) % hand.length;
@@ -238,7 +249,7 @@ export function rotateFan(
   if (current === undefined) return [...hand];
   const shown = new Set(hand.map(({ def }) => def.id));
   const candidates = pool.filter((def) => def.rarity === current.def.rarity && !shown.has(def.id));
-  const next = sampleFittingCard(candidates, random, weigh, fullArtOn);
+  const next = sampleFittingCard(candidates, random, weigh, fullArtOn, undefined, printsWords);
   if (next === undefined) return [...hand];
   return hand.map((face, index) => (index === at ? { def: next, radiant: face.radiant } : face));
 }
@@ -249,11 +260,14 @@ export function dealLandingFan(
   pool: readonly CardDef[] = corePool(),
   weigh: CardWeight = EVEN,
   fullArtOn = false,
+  printsWords: PrintsWords = NONE_PRINTS,
 ): FanFace[] {
   const byRarity = new Map<Rarity, CardDef[]>();
   for (const def of pool) byRarity.set(def.rarity, [...(byRarity.get(def.rarity) ?? []), def]);
   const rarities = shuffled([...byRarity.keys()], random).slice(0, FAN_FACES);
-  const picks = rarities.map((rarity) => sampleFittingCard(byRarity.get(rarity) ?? [], random, weigh, fullArtOn));
+  const picks = rarities.map((rarity) =>
+    sampleFittingCard(byRarity.get(rarity) ?? [], random, weigh, fullArtOn, undefined, printsWords),
+  );
   return picks
     .filter((def): def is CardDef => def !== undefined)
     .map((def, index) => ({ def, radiant: index === FAN_RADIANT_AT }));
