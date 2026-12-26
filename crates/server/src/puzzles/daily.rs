@@ -212,7 +212,7 @@ pub async fn get_daily(app: &Arc<App>, req: Req) -> ApiResult {
     }
     let attempts = match &profile_id {
         Some(profile) => {
-            let mut tx = app.db.begin(Some(profile)).await?;
+            let mut tx = app.db.begin(None).await?;
             let attempts = tx.puzzle_dailies_of(profile, &day).await?;
             tx.commit().await?;
             attempts

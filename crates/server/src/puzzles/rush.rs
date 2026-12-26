@@ -395,7 +395,7 @@ pub async fn post_start(app: &Arc<App>, req: Req) -> ApiResult {
             "no puzzle is ready for a Puzzle Rush; try again soon",
         )
     })?;
-    let mut tx = app.db.begin(Some(&profile)).await?;
+    let mut tx = app.db.begin(None).await?;
     let mut player = tx
         .puzzle_profiles_lock(&PuzzleProfile::start(&profile, now_ms()))
         .await?;

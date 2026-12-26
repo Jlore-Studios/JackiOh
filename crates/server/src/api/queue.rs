@@ -405,7 +405,7 @@ pub(crate) async fn enqueue_ticket(
     };
 
     let inserted = async {
-        let mut tx = app.db.begin(None).await?;
+        let mut tx = app.db.begin(Some(&ticket.profile_id)).await?;
         tx.tickets_insert(&ticket).await?;
         if terms.stored() {
             tx.queue_terms_insert(&QueueTerms {
@@ -1635,7 +1635,7 @@ pub async fn dequeue(app: &Arc<App>, req: Req) -> ApiResult {
 
 async fn dequeue_route(app: &App, req: Req) -> ApiResult {
     let profile = caller_profile(&req)?;
-    let mut tx = app.db.begin(None).await?;
+    let mut tx = app.db.begin(Some(&profile.id)).await?;
     let Some(ticket) = tx.tickets_open_for_profile(&profile.id).await? else {
         tx.commit().await?;
         return Ok(json(200, json!({ "cancelled": false })));
