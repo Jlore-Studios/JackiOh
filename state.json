@@ -35663,6 +35663,13 @@
     "9455": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-26T16:30:46Z",
+        "difficulty": "hard",
+        "provider": "claude-3",
+        "tier": "strong",
+        "why": "line 1: it changes engine rules in crates/engine/src (play and death watchers, votes, Once Per Game, fuse, Resources)"
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
