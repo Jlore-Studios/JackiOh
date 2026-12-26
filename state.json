@@ -36102,7 +36102,16 @@
       "failures": 0,
       "feedback_since": "2026-12-26T15:43:10Z",
       "issue": 9420,
-      "kind": "revise"
+      "kind": "revise",
+      "votes": {
+        "approvals": [],
+        "builder": "claude",
+        "built_by": "claude-6",
+        "rejections": [],
+        "reviews": [],
+        "sha": "b1f18da9867e6459d6f72987caaeaf0640805e15",
+        "tiers": {}
+      }
     }
   },
   "labels_synced": "b38e7fc47aa2afbe",
