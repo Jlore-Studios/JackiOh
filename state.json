@@ -58487,41 +58487,6 @@
     "checks": [
       {
         "approver": {
-          "family": "claude",
-          "model": "opus",
-          "provider": "claude-1",
-          "tier": "strong"
-        },
-        "builder": {
-          "family": "claude",
-          "provider": "claude-1"
-        },
-        "difficulty": "hard",
-        "done_at": "2026-12-16T21:11:38Z",
-        "every": 5,
-        "findings": 0,
-        "head": "fb61cb68edc1f89e8c812675b111f065595eebad",
-        "issue": 7793,
-        "merged_at": "2026-12-16T21:03:37Z",
-        "n": 1095,
-        "pr": 7847,
-        "queued_at": "2026-12-16T21:03:37Z",
-        "reviewer": {
-          "family": "claude",
-          "model": "opus",
-          "provider": "claude-3",
-          "tier": "strong"
-        },
-        "run": "https://github.com/Jlore-Studios/JackiOh/actions/runs/49905245118",
-        "sha": "0495319503c34700fdb78da45f3bc2f88e400d06",
-        "started_at": "2026-12-16T21:08:12Z",
-        "status": "done",
-        "title": "Patch: hold the AI's decision-path panic catches to counting what they swallow",
-        "tries": 0,
-        "verdict": "clean"
-      },
-      {
-        "approver": {
           "family": "muse",
           "model": "muse-spark-1.3-contributor",
           "provider": "muse-4",
@@ -62009,7 +61974,9 @@
           "provider": "claude-6"
         },
         "difficulty": "medium",
+        "done_at": "2026-12-26T16:04:45Z",
         "every": 5,
+        "findings": 0,
         "head": "c4d1ec4b3e70a3f288cfdec92894c725ef25a77e",
         "issue": 9391,
         "merged_at": "2026-12-26T15:59:59Z",
@@ -62022,12 +61989,13 @@
           "provider": "claude-8",
           "tier": "strong"
         },
-        "run_id": "pending:6437ff2f-1798300816",
+        "run": "https://github.com/Jlore-Studios/JackiOh/actions/runs/51972050022",
         "sha": "172302d4b096ef3db287580a4ed2dfa8e57afd3a",
         "started_at": "2026-12-26T16:00:55Z",
-        "status": "queued",
+        "status": "done",
         "title": "Patch: a pull request that changes card faces runs their board, prompt and in-play checks, split from the whole-catalog sweep",
-        "tries": 0
+        "tries": 0,
+        "verdict": "clean"
       }
     ],
     "count": 1595
