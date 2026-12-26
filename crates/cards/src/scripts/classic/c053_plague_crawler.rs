@@ -135,13 +135,13 @@ mod tests {
             use super::*;
 
             #[test]
-            fn is_a_2_2_and_its_cry_places_1_plague_counter_on_an_enemy_unit_you_choose_as_one_placement() {
+            fn is_a_2_1_and_its_cry_places_1_plague_counter_on_an_enemy_unit_you_choose_as_one_placement() {
                 let mut s = scenario(json!({ "p1": { "hand": [CRAWLER, ANCHOR] }, "p2": { "hand": [ANCHOR], "field": [VANILLA] } }));
                 let vanilla = s.card(VANILLA).clone();
 
                 crawl(&mut s, CRAWLER, &vanilla);
 
-                s.expect_stats(CRAWLER, json!({ "attack": 2, "health": 2 }));
+                s.expect_stats(CRAWLER, json!({ "attack": 2, "health": 1 }));
                 assert_eq!(s.card(&vanilla).counters.plague, Some(1));
                 assert_eq!(placements(&s), json!([{ "id": vanilla.id, "value": 1, "placed": 1 }]));
             }
@@ -425,7 +425,7 @@ mod tests {
             use super::*;
 
             #[test]
-            fn is_a_4_4_and_its_cry_places_2_plague_counters_on_another_permanent_as_one_placement() {
+            fn is_a_4_2_and_its_cry_places_2_plague_counters_on_another_permanent_as_one_placement() {
                 let mut s = scenario(json!({
                     "p1": { "hand": [card_spec(CRAWLER, true), ANCHOR] },
                     "p2": { "hand": [ANCHOR], "field": [VANILLA] },
@@ -434,7 +434,7 @@ mod tests {
 
                 crawl(&mut s, CRAWLER, &vanilla);
 
-                s.expect_stats(CRAWLER, json!({ "attack": 4, "health": 4 }));
+                s.expect_stats(CRAWLER, json!({ "attack": 4, "health": 2 }));
                 assert_eq!(placements(&s), json!([{ "id": vanilla.id, "value": 2, "placed": 2 }]));
             }
 

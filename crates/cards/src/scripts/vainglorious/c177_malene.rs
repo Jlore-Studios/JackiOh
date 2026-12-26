@@ -1,5 +1,5 @@
 //! SPEC §8.16 VG #177 Malene (R5865100, R5865020, R5865403, R7758000, R7760030, R7782010, R7782012, R8394000,
-//! R8513000; §6.3, R1174000). Heroic (E3), Mighty when played by Flashback (E9's `flashback` term, R7760030).
+//! R8513000, R767000; §6.3, R1174000). Heroic (E3), Mighty when played by Flashback (E9's `flashback` term, R7760030).
 //! Options, by key: Light Ribbons and Shadow Tendrils hit 4 different random enemy Units, on the field
 //! (`damage`, then a Freeze or Fragile that a dead one passes) or in the opponent's hand (`hit_hand_unit`: a
 //! Health loss, and a Freeze it lands with, R7782010); Royal
@@ -23,8 +23,14 @@ const ESCAPADE: &str = "wickedEscapade";
 const OPTIONS: [&str; 4] = [RIBBONS, TENDRILS, AMNESTY, ESCAPADE];
 
 const HITS: i32 = 4;
-const HIT_DAMAGE: i32 = 4;
-const AMNESTY_STATS: i32 = 4;
+/// The printed numbers of a catalog that declares none.
+#[derive(Clone, Copy)]
+struct Printed {
+    damage: i32,
+    buff: i32,
+}
+const PRINTED: Printed = Printed { damage: 3, buff: 3 };
+const PRINTED_BEFORE_9131: Printed = Printed { damage: 4, buff: 4 };
 const ESCAPADE_STEP: &str = "escapade";
 /// Memory: the option her Death runs.
 const ESCAPADE_KEY: &str = "escapadeDeath";
@@ -37,8 +43,8 @@ fn instance(id: &str) -> Value {
 }
 
 /// 4 different random enemy Units, on the field or in the opponent's hand, each hit; `freeze` or Fragile after.
-fn hits(ctx: &mut EffectContext<'_>, freeze_them: bool) -> Vec<Effect> {
-    let (count, amount) = (param_or(&*ctx, "hits", HITS), param_or(&*ctx, "damage", HIT_DAMAGE));
+fn hits(ctx: &mut EffectContext<'_>, hit_damage: i32, freeze_them: bool) -> Vec<Effect> {
+    let (count, amount) = (param_or(&*ctx, "hits", HITS), param_or(&*ctx, "damage", hit_damage));
     let enemy = opponent_of(ctx.controller);
     let mut pool: Vec<(String, bool)> =
         active_units_of(ctx.state, enemy).into_iter().map(|card| (card.id.clone(), false)).collect();
@@ -69,12 +75,12 @@ fn hits(ctx: &mut EffectContext<'_>, freeze_them: bool) -> Vec<Effect> {
     effects
 }
 
-fn option_effects(ctx: &mut EffectContext<'_>, option: &str) -> Vec<Effect> {
+fn option_effects(ctx: &mut EffectContext<'_>, option: &str, printed: Printed) -> Vec<Effect> {
     match option {
-        RIBBONS => hits(ctx, true),
-        TENDRILS => hits(ctx, false),
+        RIBBONS => hits(ctx, printed.damage, true),
+        TENDRILS => hits(ctx, printed.damage, false),
         AMNESTY => {
-            let stats = param_or(&*ctx, "buff", AMNESTY_STATS);
+            let stats = param_or(&*ctx, "buff", printed.buff);
             vec![
                 buff(json_as(json!({ "target": { "of": "self" }, "attack": stats, "health": stats }))),
                 grant_keyword(json_as(json!({ "target": { "of": "self" }, "keyword": { "kind": "Divine Shield" } }))),
@@ -93,19 +99,19 @@ fn option_effects(ctx: &mut EffectContext<'_>, option: &str) -> Vec<Effect> {
     }
 }
 
-fn cry(ctx: &mut EffectContext<'_>) -> Vec<Effect> {
+fn cry(ctx: &mut EffectContext<'_>, printed: Printed) -> Vec<Effect> {
     let chosen = heroic_options(ctx, &OPTIONS);
     let mighty = mighty(ctx);
     let mut effects = Vec::new();
     for option in chosen {
         effects.push(option_cue(&option, mighty));
-        effects.extend(option_effects(ctx, &option));
+        effects.extend(option_effects(ctx, &option, printed));
     }
     effects
 }
 
 /// R7782010: Wicked Escapade's pick, run at her Death; Royal Amnesty has nothing to land on (R7782012).
-fn death(ctx: &mut EffectContext<'_>) -> Vec<Effect> {
+fn death(ctx: &mut EffectContext<'_>, printed: Printed) -> Vec<Effect> {
     let picked = ctx
         .self_
         .as_ref()
@@ -113,7 +119,7 @@ fn death(ctx: &mut EffectContext<'_>) -> Vec<Effect> {
         .and_then(Value::as_str)
         .map(str::to_string);
     match picked {
-        Some(option) if option != AMNESTY => option_effects(ctx, &option),
+        Some(option) if option != AMNESTY => option_effects(ctx, &option, printed),
         _ => vec![],
     }
 }
@@ -127,12 +133,12 @@ fn promised() -> PreviewHook {
     })
 }
 
-fn face() -> Script {
+fn face(printed: Printed) -> Script {
     Script {
         modes: vec![heroic_modes(&OPTIONS)],
         static_flags: Some(json_as(json!({ "mighty": { "flashback": true } }))),
-        cry: Some(hook(cry)),
-        death: Some(hook(death)),
+        cry: Some(hook(move |ctx| cry(ctx, printed))),
+        death: Some(hook(move |ctx| death(ctx, printed))),
         // R8394000: the Death once Wicked Escapade's pick is kept.
         death_when: Some(read_hook(|args| args.self_.memory.contains_key(ESCAPADE_KEY))),
         resume: IndexMap::from([(
@@ -150,14 +156,21 @@ fn face() -> Script {
 
 pub fn script() -> CardScripts {
     CardScripts {
-        base: face(),
-        radiant: face(),
+        base: face(PRINTED),
+        radiant: face(PRINTED),
+    }
+}
+
+pub fn script_before_9131() -> CardScripts {
+    CardScripts {
+        base: face(PRINTED_BEFORE_9131),
+        radiant: face(PRINTED_BEFORE_9131),
     }
 }
 
 /// R767000, R8513000.
 pub fn script_before_8513() -> CardScripts {
-    optional_mighty(script())
+    optional_mighty(script_before_9131())
 }
 
 #[cfg(test)]
@@ -167,7 +180,7 @@ mod tests {
     use jackioh_engine::effects::FREEZE_ON_LANDING;
     use jackioh_engine::heroic::MIGHTY;
 
-    use super::{AMNESTY, ESCAPADE, HIT_DAMAGE, ID, RIBBONS, TENDRILS, script_before_8513};
+    use super::{AMNESTY, ESCAPADE, ID, PRINTED, RIBBONS, TENDRILS, script_before_8513};
 
     const BIG: &str = "stand-in (5) 2/9";
     const SMALL: &str = "stand-in (1) 1/3";
@@ -186,12 +199,12 @@ mod tests {
         let s = played(radiant, RIBBONS);
         for lane in [1, 2] {
             let unit = s.unit_at(P2, lane);
-            assert_eq!(unit.damage, HIT_DAMAGE);
+            assert_eq!(unit.damage, PRINTED.damage);
             assert!(unit.frozen.is_some(), "a survivor on the field is Frozen");
         }
         let hand = s.hand(P2);
         let big = hand.iter().find(|card| card.def_id == BIG).expect("the 9-Health card survives");
-        assert_eq!(big.buffs.health, -HIT_DAMAGE, "its Health lowered, carried as it lands");
+        assert_eq!(big.buffs.health, -PRINTED.damage, "its Health lowered, carried as it lands");
         assert_eq!(big.damage, 0, "damage is field state (R78)");
         assert_eq!(big.memory.get(FREEZE_ON_LANDING), Some(&Value::Bool(true)), "it lands Frozen");
         assert!(hand.iter().all(|card| card.def_id != SMALL), "the 3-Health card is destroyed in hand");
@@ -224,7 +237,7 @@ mod tests {
         s.answer(pick::mode(AMNESTY));
         let on_field = s.unit_at(P1, 1);
         assert!(on_field.granted_keywords.contains(&Keyword::Reborn), "Wicked Escapade ran");
-        assert_eq!(on_field.buffs.health, 4, "Royal Amnesty ran");
+        assert_eq!(on_field.buffs.health, 3, "Royal Amnesty ran");
         assert!(s.unit_at(P2, 1).damage > 0, "the hits ran");
     }
 
@@ -253,7 +266,7 @@ mod tests {
         }
         s.act(mighty, P1, "Malene's Mighty Flashback play");
         s.answer(pick::mode(AMNESTY));
-        assert_eq!(s.unit_at(P1, 1).buffs.health, 4, "Royal Amnesty ran");
+        assert_eq!(s.unit_at(P1, 1).buffs.health, 3, "Royal Amnesty ran");
     }
 
     #[test]
@@ -272,7 +285,7 @@ mod tests {
                 })
                 .expect("her normal Royal Amnesty play");
             s.act(normal, P1, "Malene's normal Flashback play");
-            assert_eq!(s.unit_at(P1, 1).buffs.health, 4);
+            assert_eq!(s.unit_at(P1, 1).buffs.health, 3, "the number of its own printing, 3 since issue #9131");
         });
     }
 
@@ -338,11 +351,11 @@ mod tests {
         }
 
         #[test]
-        fn royal_amnesty_gives_her_4_4_and_divine_shield() {
+        fn royal_amnesty_gives_her_3_3_and_divine_shield() {
             let s = played(false, AMNESTY);
             let malene = s.unit_at(P1, 1);
-            assert_eq!(malene.buffs.attack, 4);
-            assert_eq!(malene.buffs.health, 4);
+            assert_eq!(malene.buffs.attack, 3);
+            assert_eq!(malene.buffs.health, 3);
             assert!(malene.granted_keywords.contains(&Keyword::DivineShield));
         }
 
@@ -354,7 +367,7 @@ mod tests {
             assert!(malene.granted_keywords.contains(&Keyword::Reborn));
             assert_eq!(s.unit_at(P2, 1).damage, 0, "nothing yet");
             s.play(KILL, pick::targets(pick::instance(&malene)));
-            assert_eq!(s.unit_at(P2, 1).damage, HIT_DAMAGE, "her Death ran Light Ribbons");
+            assert_eq!(s.unit_at(P2, 1).damage, PRINTED.damage, "her Death ran Light Ribbons");
         }
 
         #[test]
@@ -365,7 +378,7 @@ mod tests {
             s.state_mut().players[P1].mana.current = 10;
             s.play(KILL, pick::targets(pick::instance(&malene)));
             let card = s.card(&malene.id);
-            assert_eq!((card.buffs.attack, card.buffs.health), (0, 0), "no +4/+4: {card:?}");
+            assert_eq!((card.buffs.attack, card.buffs.health), (0, 0), "no +3/+3: {card:?}");
             assert!(!card.granted_keywords.contains(&Keyword::DivineShield), "no Divine Shield");
         }
     }

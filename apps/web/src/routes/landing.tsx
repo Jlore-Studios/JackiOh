@@ -1,7 +1,7 @@
 // Landing's front door (B37-B39): a fan of real cards and one call to action; CSS stays scoped to
 // `.landing` so it cannot affect the board layout. R765 shows an active online game: inside the menus'
 // shell, Home, it draws the shell's status row under its corner (R3728002), and Friends is the shell's
-// navigation's (R3728000). Below the first screen a visitor with no account reads what the game is (#9230, R9230000).
+// navigation's (R3728000).
 // R9365000: the fan's card back is the one an active account has equipped and owns.
 
 import { Suspense, useCallback, useEffect, useId, useRef, useState, type CSSProperties, type ReactElement, type RefObject } from "react";
@@ -26,7 +26,7 @@ import JlorePill from "../economy/JlorePill.tsx";
 import LanguageButton from "../i18n/LanguageButton.tsx";
 import { InboxBell } from "../inbox/InboxBell.tsx";
 import { Icon } from "../icons/Icon.tsx";
-import { formatNumber, t, useLocale } from "../i18n/i18n.ts";
+import { formatNumber, t } from "../i18n/i18n.ts";
 import { useAccount, type Account } from "../net/gate.ts";
 import { BackLayer } from "../net/backLayers.ts";
 import { useSettingsAccountSync } from "../settings/accountSync.ts";
@@ -53,7 +53,6 @@ import {
   type FanFace,
   type RandomSource,
 } from "./landingFan.ts";
-import { landingAbout } from "./landingAbout.ts";
 import { NewsList, useNews } from "./NewsPanel.tsx";
 import { QuestsView, useQuests } from "./QuestsPanel.tsx";
 import { followInApp } from "./nav.tsx";
@@ -594,37 +593,6 @@ function Actions({ economyToken, motion }: { economyToken: string | null; motion
   );
 }
 
-// What the game is
-
-/** #9230, R9230000: below the first screen, for a visitor with no account: the words and links the static page has. */
-function About(): ReactElement {
-  useLocale();
-  const { description, sections, links } = landingAbout();
-  return (
-    <section className="landing-about" data-testid={landingTestid.about} aria-label={t("About JackiOh")}>
-      <p className="landing-about-lead">{description}</p>
-      <div className="landing-about-sections">
-        {sections.map(({ heading, paragraphs }) => (
-          <section key={heading}>
-            <h2>{heading}</h2>
-            {paragraphs.map((paragraph) => (
-              <p key={paragraph}>{paragraph}</p>
-            ))}
-          </section>
-        ))}
-      </div>
-      {/* A row of controls, not a sentence: a link in a <p> is exempt from R2122000's 44 px. */}
-      <div className="landing-about-links">
-        {links.map(({ path, label }) => (
-          <a key={path} href={path} onClick={followInApp(path)}>
-            {label}
-          </a>
-        ))}
-      </div>
-    </section>
-  );
-}
-
 // The page
 
 export type LandingRouteProps = {
@@ -745,9 +713,6 @@ export default function LandingRoute({
           <Actions economyToken={economyToken} motion={motion} />
         </div>
       </section>
-
-      {/* R9230000: drawn once the account is known to be nobody's, so a signed-in player never sees it flash. */}
-      {accountState(account) === "anonymous" ? <About /> : null}
 
       {/* R1584000: the stats and the footer are one screen below the hero, when there are stats. */}
       <div className="landing-floor">

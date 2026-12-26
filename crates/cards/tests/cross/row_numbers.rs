@@ -137,7 +137,6 @@ const PARAPHRASED_RADIANT: &[(&str, &str)] = &[
     ("core-051", "the cell names the Echo without the cost menu; it lives in the Base cell"),
     ("core-054", "the cell names the gift without its 2 and (3); they live in the Base cell"),
     ("core-056", "the cell names only the added Reborn; the numbers live in the Base cell"),
-    ("core-066", "the cell names only the added Immutable; the Tribute 1 lives in the Base cell"),
     ("core-068", "the cell names the two damage outcomes; the 10-health threshold lives in the Base cell"),
     ("core-069", "the cell names the (2) cost without the recruited three; it lives in the Base cell"),
     ("core-070", "the cell names the scaling without the +1 step and the 30; they live in the Base cell"),
@@ -224,10 +223,6 @@ const PARAPHRASED_RADIANT: &[(&str, &str)] = &[
         "the cell names the Lifesteal and the X without the dealt 1; it lives in the Base cell",
     ),
     (
-        "meditative-007",
-        "the cell names the heals, draws and damage without the Tribute 1; it lives in the Base cell",
-    ),
-    (
         "meditative-008",
         "the cell words the climb as 3 of each without the Ascent steps; they live in the Base cell",
     ),
@@ -270,10 +265,6 @@ const PARAPHRASED_RADIANT: &[(&str, &str)] = &[
     (
         "meditative-079",
         "the cell names the Radiant-making without the 12 hand size and the drawn 4; they live in the Base cell",
-    ),
-    (
-        "meditative-080",
-        "the cell names the exile without the drawn 3 and the (1) less; they live in the Base cell",
     ),
     (
         "meditative-081",
@@ -405,7 +396,6 @@ const PARAPHRASED_RADIANT: &[(&str, &str)] = &[
     ("stinkyscape-032", "the cell names the Radiant ones without the summoned 5; it lives in the Base cell"),
     ("stinkyscape-033", "the cell names the Radiant ones without the summoned 2; it lives in the Base cell"),
     ("stinkyscape-035", "the cell names the Radiant ones without the summoned 3; it lives in the Base cell"),
-    ("stinkyscape-039", "the cell names the Narcors without the Brittle 4; it lives in the Base cell"),
     (
         "stinkyscape-040",
         "the cell counts the placed four without the dealt 1 each; it lives in the Base cell",
@@ -432,10 +422,6 @@ const PARAPHRASED_RADIANT: &[(&str, &str)] = &[
         "stinkyscape-066",
         "the cell names the Radiant Resource without the Activate 3; it lives in the Base cell",
     ),
-    (
-        "stinkyscape-074",
-        "the cell names the 20/2 and Pierce without the Tribute 3; it lives in the Base cell",
-    ),
     ("stinkyscape-080", "the cell names the Miner copy without the Tribute 3; it lives in the Base cell"),
     ("stinkyscape-081", "the cell names the Weapons without the Discovered 2; it lives in the Base cell"),
     (
@@ -448,14 +434,9 @@ const PARAPHRASED_RADIANT: &[(&str, &str)] = &[
         "the cell names the Weapons without the Tribute 2 and the Discovered 2; they live in the Base cell",
     ),
     (
-        "stinkyscape-086",
-        "the cell names the Weapons without the Tribute 6, the 1 less and the Discovered 5; they live in the Base cell",
-    ),
-    (
         "stinkyscape-095",
         "the cell calls them all Radiant without the Siva 1 and 2; they live in the Base cell",
     ),
-    ("stinkyscape-096", "the cell names the Radiant ones without the Tribute 2; it lives in the Base cell"),
     (
         "stinkyscape-097",
         "the cell names the hero-only damage and the Resources without the dealt 2 and the gained 1; they live in the Base cell",
@@ -486,11 +467,6 @@ const PARAPHRASED_RADIANT: &[(&str, &str)] = &[
         "stinkyscape-115",
         "the cell names the 24/18 and the exiled Units without the Tribute 3; it lives in the Base cell",
     ),
-    (
-        "stinkyscape-116",
-        "the cell names the Death and the 5-fewer without the 5/10/15 choice; it lives in the Base cell",
-    ),
-    ("stinkyscape-117", "the cell names the Bounce without the Overload (2); it lives in the Base cell"),
     (
         "stinkyscape-118",
         "the cell names the enemy Units without the set-to-0 and the Overload (1); they live in the Base cell",
@@ -541,10 +517,6 @@ const PARAPHRASED_RADIANT: &[(&str, &str)] = &[
         "stinkyscape-160",
         "the cell names the Radiant ones without the mk1 and mk2; they live in the Base cell",
     ),
-    (
-        "stinkyscape-164",
-        "the cell names the 70% Radiant chance without the 30% exile; it lives in the Base cell",
-    ),
     ("stinkyscape-166", "the cell names only the Lucky line; the chances live in the Base cell"),
     ("stinkyscape-167", "the cell names only the Lucky line; the chances live in the Base cell"),
     (
@@ -582,10 +554,6 @@ const PARAPHRASED_RADIANT: &[(&str, &str)] = &[
         "the cell names the 24/24 and the drones without the Activate 2; it lives in the Base cell",
     ),
     (
-        "stinkyscapeplus-005",
-        "the cell names the fused Fruits without the (5), (2) and (3); they live in the Base cell",
-    ),
-    (
         "stinkyscapeplus-006-1",
         "the cell names the fused Grape without the Woozy 2; it lives in the Base cell",
     ),
@@ -593,14 +561,9 @@ const PARAPHRASED_RADIANT: &[(&str, &str)] = &[
         "stinkyscapeplus-010",
         "the cell names the summoned Interceptor without the Activate 2; it lives in the Base cell",
     ),
-    ("stinkyscapeplus-017", "the cell names the X and Y without the Overload (1); it lives in the Base cell"),
     (
         "stinkyscapeplus-018",
         "the cell names the X, Y and Z without the Overload (2); it lives in the Base cell",
-    ),
-    (
-        "stinkyscapeplus-024",
-        "the cell names the Buff without the 10 and 25 copies and the (+1); they live in the Base cell",
     ),
     ("stinkyscapeplus-032", "the cell names the Nerf without either five-times; it lives in the Base cell"),
     ("stinkyscapeplus-051", "the cell counts the five without the Dormant 2; it lives in the Base cell"),
@@ -658,10 +621,6 @@ const PARAPHRASED_RADIANT: &[(&str, &str)] = &[
         "the cell names the adjacent permanents without the Dormant 2; it lives in the Base cell",
     ),
     (
-        "felinorsvshumans-016",
-        "the cell names the Stacks without the 2, the (+3), the 6 and the 1 to 6; they live in the Base cell",
-    ),
-    (
         "felinorsvshumans-018",
         "the cell names the 4 and the Radiant cards without the (5) cost and the Overload (3); they live in the Base cell",
     ),
@@ -704,10 +663,6 @@ const PARAPHRASED_RADIANT: &[(&str, &str)] = &[
         "the row prints the base face's numbers, noting the list prints no Radiant face",
     ),
     (
-        "felinorsvshumans-063",
-        "the cell names the non-Human cards without the Overload (2); it lives in the Base cell",
-    ),
-    (
         "felinorsvshumans-064",
         "the cell names the Radiant one without the (3)+ cost; it lives in the Base cell",
     ),
@@ -720,16 +675,11 @@ const PARAPHRASED_RADIANT: &[(&str, &str)] = &[
         "felinorsvshumans-081",
         "the cell names the pair and the same options without the Woozy 1, 2 and 3; they live in the Base cell",
     ),
-    ("felinorsvshumans-084", "the cell names the lines without the gained 1 Jade; it lives in the Base cell"),
     ("felinorsvshumans-085", "the cell names only the dropped Tribute; the Burn 2 lives in the Base cell"),
     ("felinorsvshumans-086", "the cell names only the dropped Tribute; the Toxic 2 lives in the Base cell"),
     (
         "felinorsvshumans-087",
         "the cell names the gained 5 without the (1) and (2) menus; they live in the Base cell",
-    ),
-    (
-        "felinorsvshumans-094",
-        "the cell names the Reborn and the same Death without the shuffled 2; it lives in the Base cell",
     ),
     (
         "felinorsvshumans-096",
@@ -741,10 +691,6 @@ const PARAPHRASED_RADIANT: &[(&str, &str)] = &[
         "the cell names the Portals and the drawn 2 without the shuffled 7; it lives in the Base cell",
     ),
     ("felinorsvshumans-100", "the cell points at the effect list without reprinting its numbers"),
-    (
-        "felinorsvshumans-101",
-        "the cell names the Divine Shield and the Radiant one without the (4) cost; it lives in the Base cell",
-    ),
     (
         "felinorsvshumans-108",
         "the cell names the Rush Tokens without the summoned 2; it lives in the Base cell",
@@ -804,10 +750,6 @@ const PARAPHRASED_RADIANT: &[(&str, &str)] = &[
         "the cell names the probes without the Durability 4, the mk1 and mk2; they live in the Base cell",
     ),
     ("stinkyscapeplusplus-023", "the cell names the probes without the mk1's 1; it lives in the Base cell"),
-    (
-        "stinkyscapeplusplus-036",
-        "the cell names the Radiant Radi without the Overload (2); it lives in the Base cell",
-    ),
     (
         "stinkyscapeplusplus-038",
         "the cell names the Lucky 2 and the +2X/+2X without the 12-sided die; it lives in the Base cell",

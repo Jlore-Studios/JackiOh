@@ -1,8 +1,8 @@
-//! SPEC §8.14 FvH #40 Travel Master Drungar (R5235000).
+//! SPEC §8.14 FvH #40 Travel Master Drungar (R5235000, R767000).
 //! Tribute 1 (`StaticFlags.tribute`, R101, R2261000). The Cry (R1) runs one `recruit` per shipped set
 //! (`SHIPPED_SETS`, Core included, in that order) with `RecruitFilter { type: Unit, set }` (R5238005), each
 //! scan reading the board the last left; no Unit of the set in the deck, or a full row, recruits nothing
-//! (R129, R4238000). Then the Overload, folded into the Cry (R4353021, R4751000): `next_turn_mana` of minus
+//! (R129, R4238000). Then, before #9280, the Overload, folded into the Cry (R4353021, R4751000): `next_turn_mana` of minus
 //! `mana`, which a summon (no Cry) never pays. `mana` is read by its Cry (R1748000).
 
 use jackioh_engine::effects::{next_turn_mana, recruit};
@@ -24,7 +24,7 @@ fn recruit_from(set: SetName, radiant: bool) -> Effect {
     recruit(args)
 }
 
-fn drungar(radiant: bool) -> Script {
+fn drungar(radiant: bool, overload: bool) -> Script {
     Script {
         static_flags: Some(StaticFlags {
             tribute: Some(TRIBUTE_COST),
@@ -36,7 +36,9 @@ fn drungar(radiant: bool) -> Script {
                 .map(|set| recruit_from(*set, radiant))
                 .collect();
             // R4353021: the Overload is the Cry's, paid whatever the Recruits find.
-            effects.push(next_turn_mana(json_as(json!({ "amount": -param(ctx, "mana") }))));
+            if overload {
+                effects.push(next_turn_mana(json_as(json!({ "amount": -param(ctx, "mana") }))));
+            }
             effects
         })),
         ..Script::default()
@@ -45,8 +47,15 @@ fn drungar(radiant: bool) -> Script {
 
 pub fn script() -> CardScripts {
     CardScripts {
-        base: drungar(false),
-        radiant: drungar(true),
+        base: drungar(false, false),
+        radiant: drungar(true, false),
+    }
+}
+
+pub fn script_before_9280() -> CardScripts {
+    CardScripts {
+        base: drungar(false, true),
+        radiant: drungar(true, true),
     }
 }
 
@@ -60,9 +69,20 @@ mod tests {
     const CORE_OTHER: &str = "stand-in (1) 2/2"; // a second Core Unit
     const TG_UNIT: &str = "traininggrounds-001"; // Spikey Steven: a Training Grounds Unit with no text
 
-    /// The declared `mana` of each face.
+    /// The declared `mana` of each face, its Overload until issue #9280.
     const LOSS: i32 = 4;
     const RADIANT_LOSS: i32 = 2;
+
+    fn as_printed_before_9280(def: &mut CardDef) {
+        def.cost = CardCost::Fixed(4);
+        def.params.get_or_insert_default().push(json_as(json!({
+            "key": "mana", "base": LOSS, "radiant": RADIANT_LOSS, "better": "down", "step": 1, "min": 1, "read": "cry",
+        })));
+    }
+
+    fn before_9280<T>(run: impl FnOnce() -> T) -> T {
+        crate::under_kept_as(ID, super::script_before_9280(), as_printed_before_9280, run)
+    }
 
     fn board(radiant: bool, library: Value) -> Scenario {
         scenario(json!({
@@ -106,14 +126,27 @@ mod tests {
 
     #[test]
     fn r4353021_a_summoned_drungar_runs_no_cry_and_loses_nothing() {
-        let mut s = board(false, json!([CORE_UNIT, TG_UNIT, FILLER]));
-        crate::run_as(
-            &mut s,
-            jackioh_engine::effects::summon(json_as(json!({ "defId": ID }))),
-            P1,
-        );
-        assert_eq!(s.state().players.p1.mana.next_turn_mod, 0);
-        assert_eq!(in_library(&s, CORE_UNIT), 1, "no Recruit");
+        let summoned = || {
+            let mut s = board(false, json!([CORE_UNIT, TG_UNIT, FILLER]));
+            crate::run_as(
+                &mut s,
+                jackioh_engine::effects::summon(json_as(json!({ "defId": ID }))),
+                P1,
+            );
+            assert_eq!(s.state().players.p1.mana.next_turn_mod, 0);
+            assert_eq!(in_library(&s, CORE_UNIT), 1, "no Recruit");
+        };
+        summoned();
+        before_9280(summoned);
+    }
+
+    #[test]
+    fn issue_9280_neither_face_overloads() {
+        for radiant in [false, true] {
+            let mut s = board(radiant, json!([CORE_UNIT, FILLER]));
+            play(&mut s);
+            assert_eq!(s.state().players.p1.mana.next_turn_mod, 0, "radiant {radiant}");
+        }
     }
 
     /// Training Grounds' Unit on top of the deck, Core's under it: Core recruits first, as `SHIPPED_SETS`
@@ -185,27 +218,31 @@ mod tests {
         }
 
         #[test]
-        fn r4353021_the_cry_overloads_4_and_the_turn_after_is_whole() {
-            let mut s = board(false, json!([CORE_UNIT, FILLER, FILLER, FILLER]));
-            play(&mut s);
-            assert_eq!(s.state().players.p1.mana.next_turn_mod, -LOSS);
-            assert_eq!(s.state().players.p2.mana.next_turn_mod, 0, "its own side");
-            crate::next_turn_of(&mut s, P1);
-            let side = &s.state().players.p1;
-            assert_eq!(side.mana.current, (side.mana.max - LOSS).max(0));
-            assert_eq!(side.mana.next_turn_mod, 0);
-            crate::next_turn_of(&mut s, P1);
-            let side = &s.state().players.p1;
-            assert_eq!(side.mana.current, side.mana.max, "the turn after is whole");
+        fn r4353021_the_cry_overloads_4_and_the_turn_after_is_whole_before_9280() {
+            before_9280(|| {
+                let mut s = board(false, json!([CORE_UNIT, FILLER, FILLER, FILLER]));
+                play(&mut s);
+                assert_eq!(s.state().players.p1.mana.next_turn_mod, -LOSS);
+                assert_eq!(s.state().players.p2.mana.next_turn_mod, 0, "its own side");
+                crate::next_turn_of(&mut s, P1);
+                let side = &s.state().players.p1;
+                assert_eq!(side.mana.current, (side.mana.max - LOSS).max(0));
+                assert_eq!(side.mana.next_turn_mod, 0);
+                crate::next_turn_of(&mut s, P1);
+                let side = &s.state().players.p1;
+                assert_eq!(side.mana.current, side.mana.max, "the turn after is whole");
+            });
         }
 
         #[test]
-        fn r1748000_the_overload_reads_through_param() {
-            let mut s = board(false, json!([FILLER]));
-            let loss = crate::upgrade_number(&mut s, ID, "mana");
-            assert_eq!(loss, LOSS - 1);
-            play(&mut s);
-            assert_eq!(s.state().players.p1.mana.next_turn_mod, -loss);
+        fn r1748000_the_overload_reads_through_param_before_9280() {
+            before_9280(|| {
+                let mut s = board(false, json!([FILLER]));
+                let loss = crate::upgrade_number(&mut s, ID, "mana");
+                assert_eq!(loss, LOSS - 1);
+                play(&mut s);
+                assert_eq!(s.state().players.p1.mana.next_turn_mod, -loss);
+            });
         }
     }
 
@@ -232,10 +269,12 @@ mod tests {
         }
 
         #[test]
-        fn r4353021_the_cry_overloads_2() {
-            let mut s = board(true, json!([CORE_UNIT, FILLER]));
-            play(&mut s);
-            assert_eq!(s.state().players.p1.mana.next_turn_mod, -RADIANT_LOSS);
+        fn r4353021_the_cry_overloads_2_before_9280() {
+            before_9280(|| {
+                let mut s = board(true, json!([CORE_UNIT, FILLER]));
+                play(&mut s);
+                assert_eq!(s.state().players.p1.mana.next_turn_mod, -RADIANT_LOSS);
+            });
         }
     }
 }

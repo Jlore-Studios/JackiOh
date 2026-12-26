@@ -56,6 +56,7 @@ use jackioh_engine::{
     tribute_cost_of, trigger_holders_with_hook, unit_damage_cap, unit_has, unit_view, units_on_field_of,
     why_sandbox_refused, with_pool_hold, yard_at_turn_start,
 };
+use jackioh_engine::{card_type_of, times_played_of};
 use serde::{Deserialize, Serialize};
 
 use crate::candidates::{Side, action_key, blow, cleaved_neighbours_in, side_of_view};
@@ -63,18 +64,18 @@ use crate::config::AI_TRAP_PROBE_OWN_PLAYS;
 use crate::config::{
     AI_ACTIVATION_PROBE_NODES, AI_AFFLICTION_TICKS, AI_ALTERNATE_EFFECT, AI_ALTERNATE_EFFECT_START,
     AI_ATTACK_HOOK_PROBE_NODES, AI_AWAKEN_PROBE_NODES, AI_CHAIN_LAST_CARDS, AI_CLEAVE_BASE_SHARE,
-    AI_CLEAVE_NEIGHBOUR_SHARE, AI_DEATH_PROBE_NODES, AI_DISENCHANT_WATCH_CREDIT_KEYS,
-    AI_DISENCHANT_WATCH_DISENCHANTS, AI_EVAL, AI_EVOLVE_PROBE_NODES, AI_FENG_SHUI_ROCK, AI_FLAT_HELD_EFFECTS,
+    AI_CLEAVE_NEIGHBOUR_SHARE, AI_DEAL_CARD, AI_DEATH_PROBE_NODES, AI_DISENCHANT_WATCH_CREDIT_KEYS,
+    AI_DISENCHANT_WATCH_DISENCHANTS, AI_EVAL, AI_EVOLVE_PROBE_NODES, AI_FLAT_HELD_EFFECTS,
     AI_FRAGILE_KEPT_HEALTH, AI_HAND_ACTIVATION_PROBE_NODES, AI_HARMFUL_DRAWS, AI_HELD_EFFECT_CARDS,
     AI_HELD_EFFECT_FLAT_FIRINGS, AI_HELD_EFFECT_PROBE_NODES, AI_HELD_EFFECT_SAMPLES, AI_INFINITE_LUCK_POINTS,
     AI_INFINITE_MANA_MIN_FREED, AI_LANE_HOOK_PROBE_NODES, AI_LANE_HOOKS, AI_LOCKED_PLAYS,
     AI_PIECE_GRANT_PROBE_NODES, AI_PLAGUE_BOMBS, AI_PLAY_TRIGGER_PROBE_NODES,
     AI_PROMPT_ACTIVATION_PROBE_NODES, AI_QUEST_PROBE_NODES, AI_SEARCH, AI_STANDING_FACE_DOWN_TURNS,
     AI_STAY_FIRING_PROBE_NODES, AI_STAY_FIRING_PROBES, AI_STAY_FIRING_REPEAT, AI_SUMMON_WATCH_STATS_KEY,
-    AI_TAXED_PLAYS, AI_TRAP_PROBE_ANSWERS, AI_TRAP_PROBE_ENEMY_UNIT_PLAYS, AI_TRAP_PROBE_NODES,
-    AI_TRIGGER_PROBE_DAMAGE, AI_TRIGGER_PROBE_NODES, AI_TRIGGER_PROBE_SPELL, AI_TRIGGER_PROBE_UNIT,
-    AI_TURN_HOOK_PROBE_NODES, AI_UNPRICED_HELD_EFFECTS, AI_YARD_LAUNCH_PROBE_NODES, AI_YARD_PROBES,
-    EvalWeights, trace_cost,
+    AI_TAXED_PLAYS, AI_TRADED_BY_FIELD_CARDS, AI_TRAP_PROBE_ANSWERS, AI_TRAP_PROBE_ENEMY_UNIT_PLAYS,
+    AI_TRAP_PROBE_NODES, AI_TRIGGER_PROBE_DAMAGE, AI_TRIGGER_PROBE_NODES, AI_TRIGGER_PROBE_SPELL,
+    AI_TRIGGER_PROBE_UNIT, AI_TURN_HOOK_PROBE_NODES, AI_UNPRICED_HELD_EFFECTS, AI_YARD_LAUNCH_PROBE_NODES,
+    AI_YARD_PROBES, EvalWeights, trace_cost,
 };
 use crate::crits::{crit_expected_share, crit_odds_in, crit_strike_in, printed_crit_odds, strike_pierces_in};
 use crate::observe::{HIDDEN_DEF_ID, INSTANCE_ID_PREFIX, number_after};
@@ -1776,11 +1777,28 @@ pub(crate) fn next_turn_crystals(side: &PlayerState) -> i32 {
 }
 
 /// R4154400: whether `card` in `seat`'s hand is a dead Tradable card: Tradable now (lent ones included,
-/// R1864002) with an own cost that neither this turn's crystals nor the next refresh's pay (R4812000).
+/// R1864002) with an own cost that neither this turn's crystals nor the next refresh's pay (R4812000), or one
+/// the field cards tell it to trade (R9131020).
 /// A Trade swaps it for a draw (R2657003), so the move order tries it before the plays.
 pub fn dead_in_hand(state: &GameState, seat: PlayerId, card: &CardInstance) -> bool {
-    own_cost(state, card).is_some_and(|cost| cost > next_turn_crystals(&state.players[seat]))
+    (own_cost(state, card).is_some_and(|cost| cost > next_turn_crystals(&state.players[seat]))
+        || traded_by_field_cards(state, seat, card))
         && is_tradable(state, card)
+}
+
+/// R9131020: whether `card` is one the field cards tell `seat` to trade (`AI_TRADED_BY_FIELD_CARDS`): its own
+/// backrow holds a Field Spell or a Field Trap, or its opponent shows none. An enemy face-down card is not read.
+fn traded_by_field_cards(state: &GameState, seat: PlayerId, card: &CardInstance) -> bool {
+    let holds = |player: PlayerId| {
+        state.players[player].backrow.iter().flatten().any(|held| {
+            readable_by(state, held, seat)
+                && matches!(
+                    card_type_of(state, held),
+                    CardType::FieldSpell | CardType::FieldTrap
+                )
+        })
+    };
+    AI_TRADED_BY_FIELD_CARDS.contains(&card.def_id.as_str()) && (holds(seat) || !holds(seat.opponent()))
 }
 
 /// R9124000: the most crystals `side` can count on, from public counts, never the handicap (R180): this turn's
@@ -1796,7 +1814,8 @@ fn crystal_reach(side: &PlayerState) -> i32 {
 /// one, the lower, since `price_shift` charges a hike. 0 for a card whose own cost, or price now, is within
 /// reach; a price rule that leaves it past the reach brings it no nearer (R9125000). 0 too for one priced
 /// another way: an X cost, a "Float reduces cost" card (`float_credit`, R3695000), a Cast on Discard
-/// card (R5865502) and a dead Tradable one (R4154400).
+/// card (R5865502) and a dead Tradable one (R4154400). R9280009: counted down from the reach, not from
+/// `hand_cost_cap` past it.
 fn crystals_past_reach(state: &GameState, seat: PlayerId, card: &CardInstance, w: &EvalWeights) -> i32 {
     if !w.hand_cost_reach || find_def(Some(state), &card.def_id).is_none() {
         return 0;
@@ -1820,7 +1839,7 @@ fn crystals_past_reach(state: &GameState, seat: PlayerId, card: &CardInstance, w
     if past <= 0 || priced_another_way() {
         0
     } else {
-        past
+        past + (printed_cost(state, card).min(w.hand_cost_cap as i32) - reach).max(0)
     }
 }
 
@@ -1874,20 +1893,16 @@ pub(crate) fn feng_shui_verdict(
 /// R3951100: what `seat`'s next face-up play is worth while a Feng Shui acts: the best verdict its last
 /// element gives a card of its own hand (the enemy's is hidden; R981): a reward what the card would gain as
 /// Radiant (R983), a punishment its hits on `hero_value`'s curve, never below 1 life (R985), a neutral one
-/// nothing. The best alone, as the seat picks its first card. With its own Feng Shui acting, the Auspicious
-/// Rock its next Activate adds (`coming_rock`, R4783041) is one more first play: a punished hand costs
-/// nothing while the Rock is unpunished, and the Rock's reward counts.
+/// nothing. The best alone, as the seat picks its first card, and no Rock to come (R9280007).
 fn feng_shui_outlook(state: &GameState, seat: PlayerId, w: &EvalWeights) -> f64 {
     if !feng_shui_acts(state) {
         return 0.0;
     }
     let life = effective_life(state, seat);
     let start = starting_life(state, seat);
-    let rock = coming_rock(state, seat);
     state.players[seat]
         .hand
         .iter()
-        .chain(rock.as_ref())
         .filter(|card| {
             find_def(Some(state), &card.def_id).is_some() && subsystems::feng_shui::judged(state, card)
         })
@@ -1905,27 +1920,6 @@ fn feng_shui_outlook(state: &GameState, seat: PlayerId, w: &EvalWeights) -> f64 
         })
         .reduce(f64::max)
         .unwrap_or(0.0)
-}
-
-/// R4783041: the id of the Rock `coming_rock` makes, which no card of a game takes (theirs are `c<n>`).
-const COMING_ROCK_ID: &str = "ai-coming-rock";
-
-/// R4783041: the Auspicious Rock (`AI_FENG_SHUI_ROCK`) an own Feng Shui's Activate adds to `seat`'s hand next
-/// turn (once a turn, free, R384), Radiant if one runs its Radiant face; `None` while none of its own acts or
-/// with no Rock in the catalog. One leaving first is unmodelled (R3951100).
-fn coming_rock(state: &GameState, seat: PlayerId) -> Option<CardInstance> {
-    if !acting_with_flag(state, seat, |flags| flags.feng_shui) {
-        return None;
-    }
-    find_def(Some(state), AI_FENG_SHUI_ROCK)?;
-    let mut rock = new_instance(&mut 0u32, AI_FENG_SHUI_ROCK, seat, Zone::Hand { player: seat });
-    rock.id = COMING_ROCK_ID.to_string();
-    rock.radiant = state.players[seat]
-        .backrow
-        .iter()
-        .flatten()
-        .any(|card| card.radiant && flags_of(state, card).feng_shui == Some(true));
-    Some(rock)
 }
 
 /// R962: the steps a Jade Counter at `jade` has climbed toward its next uncrossed threshold; it only rises
@@ -2012,6 +2006,16 @@ fn coming_random_targets(state: &GameState, side: &PlayerState) -> i32 {
             matches!(modifier.kind, ModifierKind::RandomTargetsNextSpell) && modifier_is_live(state, modifier)
         })
         .count() as i32
+}
+
+/// R9131020: the deals taken with the Deals with the Devil in `side`'s graveyard: their plays (R429), so one
+/// discarded unplayed counts none.
+pub fn deals_taken(side: &PlayerState) -> i32 {
+    side.graveyard
+        .iter()
+        .filter(|card| card.def_id == AI_DEAL_CARD)
+        .map(times_played_of)
+        .sum()
 }
 
 /// R5353000, §6.3, R688: the plays `player`'s coming turn loses to Locks on its empty unit zones: of the
@@ -2861,6 +2865,9 @@ fn material(
     // R7999000: a held max mana upkeep (VG #190's Payday Loan) against the maxima its count alone gives.
     if w.max_mana_upkeep != 0.0 {
         value += w.max_mana_upkeep * f64::from(upkeep_crystals(state, player, side, turns));
+    }
+    if w.deal_taken != 0.0 {
+        value += w.deal_taken * f64::from(deals_taken(side));
     }
     // R9019000: every other lasting change to its maximum, one refresh of it outside a decision, as R7319000
     // counts a Field Spell. Outside `coming_refreshes`: a reply spends none of it.

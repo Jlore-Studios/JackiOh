@@ -93,7 +93,7 @@ mod tests {
             #[test]
             fn deals_2_to_a_unit_then_with_4_mana_left_draws_1() {
                 let mut s = scenario(json!({
-                    "p1": { "hand": [BURN, ANCHOR], "library": [A, B] },
+                    "p1": { "hand": [BURN, ANCHOR], "library": [A, B], "mana": 4 },
                     "p2": { "hand": [ANCHOR], "field": [MENACE] },
                 }));
                 let menace = s.card(MENACE).id.clone();
@@ -142,7 +142,7 @@ mod tests {
             #[test]
             fn mana_left_is_after_paying_a_burn_made_to_cost_1_leaves_3_of_4_and_draws_nothing() {
                 let mut s = scenario(json!({
-                    "p1": { "hand": [{ "def": BURN, "costMod": 1 }, ANCHOR], "library": [A] },
+                    "p1": { "hand": [{ "def": BURN, "costMod": 1 }, ANCHOR], "library": [A], "mana": 4 },
                     "p2": { "hand": [ANCHOR] },
                 }));
 
@@ -172,7 +172,10 @@ mod tests {
                 dmg.play(BURN, json!({ "targets": pick::hero("p2") }));
                 dmg.expect_health(PlayerId::P2, 27);
 
-                let mut harder = scenario(json!({ "p1": { "hand": [BURN, ANCHOR], "library": [A, B] }, "p2": { "hand": [ANCHOR] } }));
+                let mut harder = scenario(json!({
+                    "p1": { "hand": [BURN, ANCHOR], "library": [A, B], "mana": 4 },
+                    "p2": { "hand": [ANCHOR] },
+                }));
                 step_param(harder.card_mut(BURN), "threshold", 1);
                 harder.play(BURN, json!({ "targets": pick::hero("p2") }));
                 assert_eq!(def_ids(&harder.hand(PlayerId::P1)), vec![ANCHOR]);
@@ -190,6 +193,7 @@ mod tests {
             #[test]
             fn deals_4_and_with_max_mana_4_draws_1_even_with_no_mana_left() {
                 let mut s = scenario(json!({
+                    "turn": 7,
                     "p1": { "hand": [card_spec(BURN, true), ANCHOR], "library": [A], "mana": 0 },
                     "p2": { "hand": [ANCHOR] },
                 }));
@@ -218,9 +222,11 @@ mod tests {
             #[test]
             fn r386_a_degrade_of_the_threshold_to_5_stops_max_mana_4_drawing() {
                 let mut s = scenario(json!({
+                    "turn": 7,
                     "p1": { "hand": [card_spec(BURN, true), ANCHOR], "library": [A] },
                     "p2": { "hand": [ANCHOR] },
                 }));
+                assert_eq!(s.view(PlayerId::P1).you.mana.max, 4);
                 step_param(s.card_mut(BURN), "threshold", 1);
 
                 s.play(BURN, json!({ "targets": pick::hero("p2") }));

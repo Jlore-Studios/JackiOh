@@ -179,22 +179,22 @@ mod tests {
     use super::*;
     use crate::testing::*;
 
-    /// Its Cost since #5888.
-    const COST: i32 = 2;
+    /// Its Cost since #9280.
+    const COST: i32 = 3;
     /// The cards held beside it, Fillers, which `added` never counts.
     const HELD: usize = 2;
 
     fn game(seed: &str, radiant: bool) -> Scenario {
         let mut s = scenario(json!({
             "seed": seed,
-            "p1": { "hand": [card_spec(ID, radiant), FILLER, FILLER], "library": filler(10), "mana": 4 },
+            "p1": { "hand": [card_spec(ID, radiant), FILLER, FILLER], "library": filler(10), "mana": MAX_MANA },
             "p2": { "library": filler(10) },
         }));
-        // Four mana crystals: the fourth turn's, full and open.
+        // Five mana crystals, the cap's, full and open.
         let side = &mut s.state_mut().players[P1];
-        side.turns_started = 4;
-        side.mana.max = 4;
-        side.mana.current = 4;
+        side.turns_started = MAX_MANA;
+        side.mana.max = MAX_MANA;
+        side.mana.current = MAX_MANA;
         for player in [P1, PlayerId::P2] {
             s.state_mut().players[player].auto_end_turn = Some(false);
         }
@@ -255,12 +255,12 @@ mod tests {
         fn r8846005_it_keeps_your_max_mana_and_adds_no_card_now() {
             let mut s = game("expedition-base", false);
             s.play(ID, json!({}));
-            assert_eq!(s.state().players[P1].mana.max, 4);
-            assert_eq!(s.state().players[P1].mana.current, 4 - COST);
+            assert_eq!(s.state().players[P1].mana.max, MAX_MANA);
+            assert_eq!(s.state().players[P1].mana.current, MAX_MANA - COST);
             assert!(added(&s).is_empty(), "no card now");
             s.end_turn().end_turn();
             assert_eq!(s.state().active, P1);
-            assert_eq!(s.state().players[P1].mana.max, 4);
+            assert_eq!(s.state().players[P1].mana.max, MAX_MANA);
         }
 
         #[test]
@@ -269,12 +269,12 @@ mod tests {
                 kept(script_before_8846(), || {
                     let mut s = game("expedition-kept-8846", radiant);
                     s.play(ID, json!({}));
-                    // Cast for (2) from 4: 2 left of a max that fell from 4 to 3.
-                    assert_eq!(s.state().players[P1].mana.max, 3);
-                    assert_eq!(s.state().players[P1].mana.current, 4 - COST);
+                    // Cast for (3) from 5: 2 left of a max that fell from 5 to 4.
+                    assert_eq!(s.state().players[P1].mana.max, MAX_MANA - 1);
+                    assert_eq!(s.state().players[P1].mana.current, MAX_MANA - COST);
                     assert!(s.hand(P1).is_empty());
                     s.end_turn().end_turn();
-                    assert_eq!(s.state().players[P1].mana.max, 3, "the max stays lower");
+                    assert_eq!(s.state().players[P1].mana.max, MAX_MANA - 1, "the max stays lower");
                     expect_terminus(&s, &added(&s), radiant, TERMINUS_COST);
                 });
             }
@@ -330,7 +330,7 @@ mod tests {
                 } else {
                     assert!(came.is_none(), "turn {turn} adds none: {events:?}");
                 }
-                assert_eq!(s.state().players[P1].mana.max, 4, "no mana lost");
+                assert_eq!(s.state().players[P1].mana.max, MAX_MANA, "no mana lost");
             }
         }
 
@@ -356,9 +356,9 @@ mod tests {
             crate::under_kept(ID, script_v0_6_6h(), || {
                 let mut s = game("expedition-kept-v0-6-6e", false);
                 s.play(ID, json!({}));
-                // Cast for (2) from 4: 2 left of a max that stays 4.
-                assert_eq!(s.state().players[P1].mana.max, 4);
-                assert_eq!(s.state().players[P1].mana.current, 4 - COST);
+                // Cast for (3) from 5: 2 left of a max that stays 5.
+                assert_eq!(s.state().players[P1].mana.max, MAX_MANA);
+                assert_eq!(s.state().players[P1].mana.current, MAX_MANA - COST);
                 let made = added(&s);
                 assert_eq!(made.len(), 1, "{made:?}");
                 expect_terminus(&s, &made, false, TERMINUS_COST_V0_6_6H);
@@ -375,15 +375,15 @@ mod tests {
             kept(script_v0_6_5b(), || {
                 let mut s = game("expedition-kept-v0-6-5", false);
                 s.play(ID, json!({}));
-                assert_eq!(s.state().players[P1].mana.max, 3);
-                assert_eq!(s.state().players[P1].mana.current, 4 - COST);
+                assert_eq!(s.state().players[P1].mana.max, MAX_MANA - 1);
+                assert_eq!(s.state().players[P1].mana.current, MAX_MANA - COST);
                 let made = added(&s);
                 assert_eq!(made.len(), 1, "{made:?}");
                 expect_terminus(&s, &made, false, TERMINUS_COST_V0_6_6H);
                 s.end_turn().end_turn();
                 assert_eq!(s.state().active, P1);
                 // A turn on, the max stays lower and no card comes.
-                assert_eq!(s.state().players[P1].mana.max, 3);
+                assert_eq!(s.state().players[P1].mana.max, MAX_MANA - 1);
                 assert_eq!(added(&s).len(), 1);
             });
         }
@@ -408,7 +408,7 @@ mod tests {
             for n in 0..6 {
                 let mut s = game(&format!("expedition-radiant-{n}"), true);
                 s.play(ID, json!({}));
-                assert_eq!(s.state().players[P1].mana.max, 4, "seed {n}");
+                assert_eq!(s.state().players[P1].mana.max, MAX_MANA, "seed {n}");
                 assert!(added(&s).is_empty(), "seed {n}: no card now");
                 s.end_turn().end_turn();
                 let made = added(&s);

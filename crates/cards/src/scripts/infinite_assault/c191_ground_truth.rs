@@ -65,7 +65,7 @@ mod tests {
             s.expect_stats(s.unit_at(P1, 1), json!({ "attack": 3, "health": 5 }));
             assert!(jackioh_engine::revealed_hand::hand_revealed_to(s.state(), P2, P1));
             let enemy_card = s.hand(P2)[0].clone();
-            assert_eq!(cost_now(s.state(), &enemy_card), 1, "no surcharge on the base face");
+            assert_eq!(cost_now(s.state(), &enemy_card), 2, "no surcharge on the base face");
         }
     }
 
@@ -78,7 +78,7 @@ mod tests {
             s.expect_stats(s.unit_at(P1, 1), json!({ "attack": 6, "health": 10 }));
             assert!(jackioh_engine::revealed_hand::hand_revealed_to(s.state(), P2, P1));
             let enemy_card = s.hand(P2)[0].clone();
-            assert_eq!(cost_now(s.state(), &enemy_card), 2); // 1 + 1 surcharge
+            assert_eq!(cost_now(s.state(), &enemy_card), 3); // 2 + 1 surcharge
         }
     }
 }

@@ -22,6 +22,8 @@ pub struct RankText {
     pub fight: bool,
     pub bonus: bool,
     pub memory: Option<RankMemory>,
+    /// R9131004: `memory` judges both players' plays, each against their own last.
+    pub memory_for_both: bool,
 }
 
 impl RankText {
@@ -46,6 +48,7 @@ pub fn combined(texts: impl IntoIterator<Item = RankText>) -> Option<RankText> {
             }
             (held, text) => held.or(text),
         },
+        memory_for_both: held.memory_for_both || text.memory_for_both,
     })
 }
 
@@ -376,12 +379,17 @@ pub fn memory_makes_radiant(state: &GameState, player: PlayerId, card: &CardInst
     };
     sources
         .iter()
-        .filter(|source| source.card.controller == player)
+        .filter(|source| source.text.memory_for_both || source.card.controller == player)
         .filter_map(|source| source.text.memory)
         .any(|memory| match memory {
             RankMemory::Lower => rank < last,
             RankMemory::LowerOrEqual => rank <= last,
         })
+}
+
+/// R9131004: the rank `player`'s next play is judged against.
+pub fn last_played_rank(state: &GameState, player: PlayerId) -> Option<i32> {
+    state.players[player].last_played_rank
 }
 
 /// R7771005: §10.5 step 4 remembers a played card's rank, BOOST excluded.

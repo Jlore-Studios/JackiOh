@@ -1047,6 +1047,7 @@ fn combine_static_flags(records: &[Script]) -> Option<StaticFlags> {
                 // R5359003: Tribute X sums.
                 tribute: sum_defined(defined.iter().map(|f| f.tribute)),
                 tribute_worth: numbers(|f| f.tribute_worth),
+                tributed_like_a_unit: flags(|f| f.tributed_like_a_unit),
                 tribute_enemies: flags(|f| f.tribute_enemies),
                 enemy_tribute_hands_over: flags(|f| f.enemy_tribute_hands_over),
                 summon_for_opponent: flags(|f| f.summon_for_opponent),
@@ -1219,6 +1220,7 @@ fn combine_static_flags(records: &[Script]) -> Option<StaticFlags> {
                 // R7772000 to R7772002.
                 holds_at_half: sum_defined(defined.iter().map(|f| f.holds_at_half)),
                 lane_ward: flags(|f| f.lane_ward),
+                indestructible_is_immutable: flags(|f| f.indestructible_is_immutable),
                 near_attack_armor: sum_defined(defined.iter().map(|f| f.near_attack_armor)),
                 // R7772005.
                 replaces_plays: defined.iter().find_map(|f| f.replaces_plays.clone()),

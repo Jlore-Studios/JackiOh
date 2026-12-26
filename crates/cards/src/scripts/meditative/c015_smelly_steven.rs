@@ -36,17 +36,19 @@ mod tests {
     const VANILLA: &str = "core-008";
     const FIELD_SPELL: &str = "stand-in (3) Field Spell";
     const COUNTERSPELL: &str = "classic-017";
+    /// A Spell that costs all of a full turn's mana (`MAX_MANA`).
+    const DEAR: &str = "stand-in (5) Spell";
 
-    /// p1 holds Steven (Radiant or not) and a Stockpile of its own; both decks are deep enough to cross turns.
+    /// p1 holds Steven (Radiant or not) and a (1) Spell of its own; both decks are deep enough to cross turns.
     fn board(radiant: bool) -> Scenario {
         crate::scenario(json!({
             "p1": {
-                "hand": [card_spec(ID, radiant), STOCKPILE],
+                "hand": [card_spec(ID, radiant), SPELL],
                 "library": [VANILLA, VANILLA, VANILLA, VANILLA],
                 "mana": 8,
             },
             "p2": {
-                "hand": [VANILLA, STOCKPILE, FLOOD, FIELD_SPELL, COUNTERSPELL],
+                "hand": [VANILLA, SPELL, FLOOD, FIELD_SPELL, COUNTERSPELL, DEAR],
                 "library": [VANILLA, VANILLA, VANILLA, VANILLA],
             },
         }))
@@ -86,7 +88,7 @@ mod tests {
             let mut s = board(false);
             s.play(ID, json!({}));
             assert!(has_cost_rule(&s));
-            assert_eq!(price_of(&s, P2, STOCKPILE), 1);
+            assert_eq!(price_of(&s, P2, SPELL), 1);
             assert_eq!(price_of(&s, P2, FLOOD), 4);
         }
 
@@ -95,10 +97,10 @@ mod tests {
             let mut s = board(false);
             s.play(ID, json!({})).end_turn();
             assert_eq!(s.state().active, P2);
-            assert_eq!(price_of(&s, P2, STOCKPILE), 2);
+            assert_eq!(price_of(&s, P2, SPELL), 2);
             assert_eq!(price_of(&s, P2, FLOOD), 5);
-            s.play(STOCKPILE, json!({}));
-            s.expect_mana(P2, 2);
+            s.play(SPELL, json!({}));
+            s.expect_mana(P2, 3);
         }
 
         #[test]
@@ -115,28 +117,28 @@ mod tests {
             let mut s = board(false);
             s.play(ID, json!({})).end_turn().end_turn();
             assert_eq!(s.state().active, P1);
-            assert_eq!(price_of(&s, P2, STOCKPILE), 1);
+            assert_eq!(price_of(&s, P2, SPELL), 1);
             assert!(!has_cost_rule(&s));
             s.end_turn();
             assert_eq!(s.state().active, P2);
-            assert_eq!(price_of(&s, P2, STOCKPILE), 1);
+            assert_eq!(price_of(&s, P2, SPELL), 1);
         }
 
         #[test]
         fn your_own_spells_keep_their_price() {
             let mut s = board(false);
             s.play(ID, json!({}));
-            assert_eq!(price_of(&s, P1, STOCKPILE), 1);
+            assert_eq!(price_of(&s, P1, SPELL), 1);
             s.end_turn().end_turn();
-            assert_eq!(price_of(&s, P1, STOCKPILE), 1);
+            assert_eq!(price_of(&s, P1, SPELL), 1);
         }
 
         #[test]
         fn r70_a_cast_spell_pays_nothing() {
             // Hinder on top of p2's deck is cast on the draw with the surcharge live, nothing paid.
             let mut s = crate::scenario(json!({
-                "p1": { "hand": [ID, STOCKPILE], "library": [VANILLA, VANILLA, VANILLA], "mana": 8 },
-                "p2": { "hand": [VANILLA, STOCKPILE], "library": [HINDER, VANILLA, VANILLA] },
+                "p1": { "hand": [ID, SPELL], "library": [VANILLA, VANILLA, VANILLA], "mana": 8 },
+                "p2": { "hand": [VANILLA, SPELL], "library": [HINDER, VANILLA, VANILLA] },
             }));
             s.play(ID, json!({})).end_turn();
             assert_eq!(s.state().active, P2);
@@ -152,13 +154,13 @@ mod tests {
         fn a_spell_lifted_past_their_mana_drops_from_legal_actions() {
             let mut s = board(false);
             s.end_turn();
-            assert!(playable(&s, P2, FLOOD));
+            assert!(playable(&s, P2, DEAR));
             s.end_turn();
             s.play(ID, json!({})).end_turn();
-            assert_eq!(s.state().players.p2.mana.current, 4);
-            assert!(!playable(&s, P2, FLOOD));
-            s.expect_refused(|s| s.play(FLOOD, json!({})));
-            assert!(playable(&s, P2, STOCKPILE));
+            assert_eq!(s.state().players.p2.mana.current, MAX_MANA);
+            assert!(!playable(&s, P2, DEAR));
+            s.expect_refused(|s| s.play(DEAR, json!({})));
+            assert!(playable(&s, P2, SPELL));
         }
 
         #[test]
@@ -166,7 +168,7 @@ mod tests {
             let mut s = board(false);
             assert_eq!(crate::upgrade_number(&mut s, ID, "surcharge"), 2);
             s.play(ID, json!({})).end_turn();
-            assert_eq!(price_of(&s, P2, STOCKPILE), 3);
+            assert_eq!(price_of(&s, P2, SPELL), 3);
             assert_eq!(price_of(&s, P2, FLOOD), 6);
         }
     }
@@ -179,14 +181,14 @@ mod tests {
             let mut s = board(true);
             s.play(ID, json!({}));
             s.expect_stats(ID, json!({ "attack": 10, "health": 10, "maxHealth": 10 }));
-            assert_eq!(price_of(&s, P2, STOCKPILE), 1);
+            assert_eq!(price_of(&s, P2, SPELL), 1);
             s.end_turn();
-            assert_eq!(price_of(&s, P2, STOCKPILE), 3);
+            assert_eq!(price_of(&s, P2, SPELL), 3);
             assert_eq!(price_of(&s, P2, FLOOD), 6);
             assert_eq!(price_of(&s, P2, VANILLA), 1);
             assert!(!playable(&s, P2, FLOOD));
             s.end_turn();
-            assert_eq!(price_of(&s, P2, STOCKPILE), 1);
+            assert_eq!(price_of(&s, P2, SPELL), 1);
         }
     }
 }

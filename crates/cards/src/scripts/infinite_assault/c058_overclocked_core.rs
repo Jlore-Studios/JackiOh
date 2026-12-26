@@ -74,7 +74,7 @@ mod tests {
             }));
             s.play(SPELL, json!({}));
             // The (2) Spell paid (1).
-            s.expect_mana(P1, 3);
+            s.expect_mana(P1, 4);
         }
 
         #[test]
@@ -100,7 +100,7 @@ mod tests {
                 "p1": { "hand": [SPELL], "field": [card_spec(ID, true)] },
             }));
             s.play(SPELL, json!({}));
-            s.expect_mana(P1, 3);
+            s.expect_mana(P1, 4);
         }
 
         #[test]

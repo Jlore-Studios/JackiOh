@@ -894,12 +894,12 @@ mod tests {
     fn r8855000_vain_crystal_shows_the_share_it_was_infused_with() {
         for radiant in FACES {
             let (mut s, card) = on_board("vainglorious-191", radiant);
-            let label = "the share of its Health this was infused with";
+            let label = "that much Health";
             assert_eq!(both(&s, &card), format!("{label} {{0%}}"));
             s.card_mut(&card)
                 .memory
-                .insert(crate::infusion::INFUSION.to_string(), json!(2));
-            assert_eq!(both(&s, &card), format!("{label} {{80%}}"));
+                .insert(crate::infusion::INFUSION.to_string(), json!(1));
+            assert_eq!(both(&s, &card), format!("{label} {{50%}}"));
         }
     }
 

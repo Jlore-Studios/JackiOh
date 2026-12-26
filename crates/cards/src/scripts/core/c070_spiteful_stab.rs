@@ -239,7 +239,7 @@ mod tests {
             let mut s = board(json!({ "p1": { "hand": [STAB] } }));
             s.play(STAB, json!({ "targets": pick::hero("p2") }));
             s.expect_in_zone(STAB, "graveyard")
-                .expect_mana(P1, 2)
+                .expect_mana(P1, 3)
                 .expect_events(json!(["cardPlayed", "damage", "enteredGraveyard"]));
         }
 

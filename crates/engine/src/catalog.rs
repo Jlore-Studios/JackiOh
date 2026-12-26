@@ -17,8 +17,8 @@ use serde::{Deserialize, Serialize};
 
 use crate::config::{
     COSMIC_JADE_DEF_ID, CRAFT_ID_PREFIX, DORMANT_STARSHIP_DEF_ID, GLITCH_DEF_ID, GLITCH_ODDS_DENOMINATOR,
-    GLITCH_ODDS_PER_SYSTEM_PLAY, GRAPE_ODDS, MINION_ODDS, POOL_TOKEN_TAGS, RollOdds, UNIQUE_RANDOM_DRAWS,
-    WARHERO_TAG_DEF_ID,
+    GLITCH_ODDS_PER_SYSTEM_PLAY, GRAPE_ODDS, MAX_MANA, MINION_ODDS, POOL_TOKEN_TAGS, RollOdds,
+    UNIQUE_RANDOM_DRAWS, WARHERO_TAG_DEF_ID,
 };
 use crate::id_table::{IdTable, Place};
 use crate::rng::Rng;
@@ -271,6 +271,8 @@ pub struct ShippedCatalog {
     card_lists: Option<CardLists>,
     /// R8973000: its games ran before a copy kept the numbers printed on its card.
     copies_drop_numbers: bool,
+    /// R9280000: its games' max mana cap.
+    mana_cap: i32,
 }
 
 /// R2173000: a shipped version's BUSTED and complicated lists (R1846000), sorted. R5558000: and, where its
@@ -315,6 +317,7 @@ impl ShippedCatalog {
             win_rates: crate::win_rates::WinRateTable::default(),
             card_lists: None,
             copies_drop_numbers: false,
+            mana_cap: MAX_MANA,
         }
     }
 
@@ -358,6 +361,11 @@ impl ShippedCatalog {
             copies_drop_numbers: true,
             ..self
         }
+    }
+
+    /// R9280000: as a version of cap `mana_cap`.
+    pub fn with_mana_cap(self, mana_cap: i32) -> ShippedCatalog {
+        ShippedCatalog { mana_cap, ..self }
     }
 
     fn find(&self, def_id: &str) -> Option<&CardDef> {
@@ -537,6 +545,11 @@ pub(crate) fn folding_script(def_id: &str) -> Option<&'static CardScripts> {
 /// (R767000) has it.
 pub(crate) fn copies_keep_numbers() -> bool {
     !folding().is_some_and(|shipped| shipped.copies_drop_numbers)
+}
+
+/// R9280000: §2.3's cap: `MAX_MANA`, or the folding version's (R767000).
+pub fn standard_mana_cap() -> i32 {
+    folding().map_or(MAX_MANA, |shipped| shipped.mana_cap)
 }
 
 /// R767000: `run` under `shipped` (`None`: the build's) on this thread, the previous one restored after, even
@@ -1016,12 +1029,10 @@ pub fn prints_crit(def: &CardDef) -> bool {
 
 /// R8856001: the cards whose own printed chance, range or random list the record is told of, with no Call to
 /// Chaos, coin, "-sided die" or Crit in their words.
-pub const CHANCE_DEF_IDS: [&str; 48] = [
-    "classic-024",
+pub const CHANCE_DEF_IDS: [&str; 47] = [
     "classic-042",
     "classicplus-040",
     "classicplus-053",
-    "classicplus-054",
     "core-023",
     "core-042",
     "felinorsvshumans-025",
@@ -1038,6 +1049,7 @@ pub const CHANCE_DEF_IDS: [&str; 48] = [
     "meditative-102",
     "stinkyscape-007",
     "stinkyscape-022",
+    "stinkyscape-039",
     "stinkyscape-046",
     "stinkyscape-102",
     "stinkyscape-112",
@@ -1055,6 +1067,7 @@ pub const CHANCE_DEF_IDS: [&str; 48] = [
     "stinkyscapeplus-053",
     "stinkyscapeplus-054",
     "stinkyscapeplus-055",
+    "stinkyscapeplus-059",
     "stinkyscapeplus-132",
     "traininggrounds-049",
     "vainglorious-051",
@@ -1062,7 +1075,6 @@ pub const CHANCE_DEF_IDS: [&str; 48] = [
     "vainglorious-082",
     "vainglorious-170",
     "vainglorious-182",
-    "vainglorious-190",
     "vainglorious-192",
     "vainglorious-206",
 ];

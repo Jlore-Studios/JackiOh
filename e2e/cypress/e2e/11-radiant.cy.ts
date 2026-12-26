@@ -25,7 +25,7 @@ const VANILLA_RADIANT = { attack: 12, health: 12 } as const;
 /** SPEC §8 #31 deals Fib(2) = 1 at its printed cost (R25). */
 const MATH_DAMAGE = 1;
 
-/** Costs come from SPEC §8; §2.3 caps max mana at 4, so each of these waits for its own turn. */
+/** Costs come from SPEC §8; §2.3 caps max mana at 5, so each of these waits for its own turn. */
 const COSTS: Record<string, number> = {
   [CARDS.mrVanilla]: 1,
   [CARDS.glowyJellyBean]: 3,

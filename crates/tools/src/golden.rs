@@ -79,26 +79,26 @@ const RUN_START_FIXTURE: &str = include_str!("../tests/fixtures/runstart-golden.
 
 /// The golden seed `RUN_START_FIXTURE` records.
 #[cfg(test)]
-const RUN_START_FIXTURE_SEED: u32 = 58;
+const RUN_START_FIXTURE_SEED: u32 = 32;
 
 /// The state hash `RUN_START_FIXTURE` ends on.
-pub(crate) const RUN_START_HASH: &str = "23fb22b3";
+pub(crate) const RUN_START_HASH: &str = "72ccb5fe";
 
 /// The `args` keys a dungeon-fight record holds, each an object: the run start's marks and handicaps.
 const RUN_START_KEYS: [&str; 2] = ["deckMarks", "handicaps"];
 
-/// The golden seed `HANDICAP_FIXTURE` records: 224 since #7130, whose record replays identically with every
-/// pool rotated, where seed 208's moved with the next card to join a pool in any set. Read by the tests.
+/// The golden seed `HANDICAP_FIXTURE` records: 226 since #9280, the shorter of the two of 201..=400 whose
+/// record replays identically with every pool rotated (#7130). Read by the tests.
 #[cfg(test)]
-const HANDICAP_FIXTURE_SEED: u32 = 224;
+const HANDICAP_FIXTURE_SEED: u32 = 226;
 
 /// The state hash `HANDICAP_FIXTURE` ends on. Refresh it on a deliberate change to the fold, with the ruling
 /// that moved it, as `DUOS_HASH` is, or with the record of a new `HANDICAP_FIXTURE_SEED`.
-pub(crate) const HANDICAP_HASH: &str = "a3eb4b0b";
+pub(crate) const HANDICAP_HASH: &str = "3a144e61";
 
 /// The pinned dealt-seats record: `START_FIXTURE_SEED` played by `golden record --start dealt --core`, one line
 /// (#7646). Like the handicap and run-start ones, a seed whose record replays identically with every pool
-/// rotated (R380): of seeds 1..=40, only 1 and 37 do, in all four start records.
+/// rotated (R380): of seeds 1..=120, eight do since #9280, in all six records that share it.
 const DEALT_FIXTURE: &str = include_str!("../tests/fixtures/dealt-golden.json");
 
 /// The pinned last-boards record: `START_FIXTURE_SEED` played by `golden record --start last-boards --core`.
@@ -124,47 +124,47 @@ const MEDITATIVE_FIXTURE: &str = include_str!("../tests/fixtures/meditative-gold
 /// `--core`: the format holds no Core card (R6369000), so a Stinkyscape card change moves it too (#7751).
 const STINKYSCAPE_FIXTURE: &str = include_str!("../tests/fixtures/stinkyscape-golden.json");
 
-/// The golden seed the start records above, `CORE_FIXTURE` and `MEDITATIVE_FIXTURE` share: 1, the shortest
-/// of the two seeds (1 and 37) that replay identically with every pool rotated, as
+/// The golden seed the start records above, `CORE_FIXTURE` and `MEDITATIVE_FIXTURE` share: 58, the shortest
+/// of the eight seeds that replay identically with every pool rotated, as
 /// `every_no_file_fixture_folds_to_its_pinned_hash_with_every_pool_rotated` holds.
 #[cfg(test)]
-const START_FIXTURE_SEED: u32 = 1;
+const START_FIXTURE_SEED: u32 = 58;
 
-/// The golden seed `STINKYSCAPE_FIXTURE` records: 19, found by #7130's method. Of seeds 1..=60, only 19, 37, 43
-/// and 48 replay identically with every pool rotated; 43's game has six steps, 19's 43 (50 since #8341).
+/// The golden seed `STINKYSCAPE_FIXTURE` records: 27, found by #7130's method. Of seeds 1..=120, only 9, 27, 94, 109
+/// and 115 replay identically with every pool rotated since #9280; 27's game has 41 steps.
 #[cfg(test)]
-const STINKYSCAPE_FIXTURE_SEED: u32 = 19;
+const STINKYSCAPE_FIXTURE_SEED: u32 = 27;
 
 /// The state hash `DEALT_FIXTURE` ends on. Refresh it with the record, on a deliberate change to the fold.
-pub(crate) const DEALT_HASH: &str = "6b92ce42";
+pub(crate) const DEALT_HASH: &str = "928fe3bd";
 
 /// The state hash `LAST_BOARDS_FIXTURE` ends on.
-pub(crate) const LAST_BOARDS_HASH: &str = "8a152476";
+pub(crate) const LAST_BOARDS_HASH: &str = "11eb4b16";
 
 /// The state hash `GLITCH_BOARDS_FIXTURE` ends on.
-pub(crate) const GLITCH_BOARDS_HASH: &str = "20155213";
+pub(crate) const GLITCH_BOARDS_HASH: &str = "66c0d833";
 
 /// The state hash `CORE_FIXTURE` ends on. Refresh it with the record, on a deliberate change to the fold.
-pub(crate) const CORE_HASH: &str = "5190f12b";
+pub(crate) const CORE_HASH: &str = "9ab4db79";
 
 /// The state hash `CLASSIC_FIXTURE` ends on.
-pub(crate) const CLASSIC_HASH: &str = "3ea2e4f4";
+pub(crate) const CLASSIC_HASH: &str = "78106798";
 
 /// The state hash `MEDITATIVE_FIXTURE` ends on.
-pub(crate) const MEDITATIVE_HASH: &str = "a0e27efa";
+pub(crate) const MEDITATIVE_HASH: &str = "48ae00fe";
 
-/// The state hash `STINKYSCAPE_FIXTURE` ends on, re-recorded with #8854.
-pub(crate) const STINKYSCAPE_HASH: &str = "f52df541";
+/// The state hash `STINKYSCAPE_FIXTURE` ends on, re-recorded with #9280.
+pub(crate) const STINKYSCAPE_HASH: &str = "59380761";
 
 /// The pinned played co-op record: `golden record --duos-seed DUOS_PLAYED_SEED` (#8559).
 const DUOS_PLAYED_FIXTURE: &str = include_str!("../tests/fixtures/duos-played-golden.json");
 
-/// A Hard AI team seed (`k % 4 == 2`): of 2..=398, eight fold alike with every pool rotated (R380), all ending
-/// through the channel; of the three that play, pass and answer, 38 is the longest (85 actions).
-pub(crate) const DUOS_PLAYED_SEED: u32 = 38;
+/// A Hard AI team seed (`k % 4 == 2`): of 2..=398, nine fold alike with every pool rotated (R380) since
+/// #9280; 354 (42 actions) plays, passes, answers a prompt and ends through the channel.
+pub(crate) const DUOS_PLAYED_SEED: u32 = 354;
 
 /// The `duos_hash` `DUOS_PLAYED_FIXTURE` folds to.
-pub(crate) const DUOS_PLAYED_HASH: &str = "5c739577";
+pub(crate) const DUOS_PLAYED_HASH: &str = "90f3ba1d";
 
 /// `duos_core_decks`' stream: `<prefix><seed>-duel<n>`.
 const DUOS_PLAYED_DECKS_STREAM: &str = "jackioh-golden-duos-decks-";
@@ -175,13 +175,13 @@ const DUOS_PLAYED_NONCE_PREFIX: &str = "golden-duos-";
 /// The pinned endings-channel record: `ENDINGS_FIXTURE_SEED` played by `golden record --endings --core` (#8559).
 const ENDINGS_FIXTURE: &str = include_str!("../tests/fixtures/endings-golden.json");
 
-/// Of 1..=200, eighteen replay alike with every pool rotated and end through the channel since #8566; 69 (42
-/// steps) is the one ending on an accepted draw (an offer and its answer, R36) after playing cards.
+/// Of 1..=200, twenty-one replay alike with every pool rotated and end through the channel since #9280; 69 (42
+/// steps) is the longest of the three ending on an accepted draw (an offer and its answer, R36).
 #[cfg(test)]
 const ENDINGS_FIXTURE_SEED: u32 = 69;
 
 /// The state hash `ENDINGS_FIXTURE` ends on.
-pub(crate) const ENDINGS_HASH: &str = "90b67071";
+pub(crate) const ENDINGS_HASH: &str = "f967897c";
 
 /// The co-op record's pinned setup, which `golden record --duos` plays: its seed, then a deck for each seat of
 /// `DUOS_SEATS`, `core-NNN` from `DUOS_RECORD_FIRST_CARD` on, `DUOS_RECORD_DECK_SIZE` cards a seat, in seat order.
@@ -2201,8 +2201,8 @@ mod tests {
         assert_eq!(plain.seed, shipped.seed);
         assert_eq!(plain.policy, shipped.policy);
         assert_eq!(plain.handicaps, shipped.handicaps);
-        let big = usize::try_from(shipped.handicaps.as_ref().unwrap().p1.unwrap().deck_size).unwrap();
-        assert_eq!((shipped.decks.0.len(), shipped.decks.1.len()), (big, 25));
+        let big = usize::try_from(shipped.handicaps.as_ref().unwrap().p2.unwrap().deck_size).unwrap();
+        assert_eq!((shipped.decks.0.len(), shipped.decks.1.len()), (25, big));
     }
 
     #[test]

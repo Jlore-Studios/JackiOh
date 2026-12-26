@@ -602,6 +602,7 @@ pub const TURN_SCORER_WAIVED: &[(&str, &str)] = &[
     ("core-091", NO_RANKING),
     ("felinorsvshumans-101", NO_RANKING),
     ("felinorsvshumans-112-6", NO_RANKING),
+    ("felinorsvshumans-121", NO_RANKING),
     ("felinorsvshumans-137", NO_RANKING),
     ("felinorsvshumans-138", NO_RANKING),
     ("felinorsvshumans-158", NO_RANKING),
@@ -648,6 +649,7 @@ pub const TURN_SCORER_WAIVED: &[(&str, &str)] = &[
     ("stinkyscape-067", NO_RANKING),
     ("stinkyscape-107", NO_RANKING),
     ("stinkyscape-112", NO_RANKING),
+    ("stinkyscape-125", NO_RANKING),
     ("stinkyscapeplus-006", NO_RANKING),
     ("stinkyscapeplus-055", NO_RANKING),
     ("stinkyscapeplus-058", NO_RANKING),
@@ -795,10 +797,6 @@ pub const ACTIVATION_LINE_WAIVED: &[(&str, &str)] = &[
         "unjudged: its Activate came in #4194 (2026-11-18), after its last sweep (sweep-2026-10-12.md), so no sweep flag lists it yet",
     ),
     (
-        "meditative-040",
-        "unjudged: its Activate came in #3125 (2026-11-05), after its last sweep (sweep-2026-10-12.md), so no sweep flag lists it yet",
-    ),
-    (
         "meditative-044",
         "unjudged: its Activate came in #3881 (2026-11-14), after its last sweep (sweep-2026-10-12.md), so no sweep flag lists it yet",
     ),
@@ -860,10 +858,6 @@ pub const ACTIVATION_LINE_WAIVED: &[(&str, &str)] = &[
         "stinkyscape-018-3",
         "token summoned into the backrow only (S #18 Imitated Instrumentality), never played from a hand",
     ),
-    (
-        "stinkyscape-039",
-        "listing candidate: Hard never played it in pass 1 of sweep-2026-10-28.md (4 affordable turns); sweep-2026-12-08.md pass 2: 4 plays in 84 playable turns",
-    ),
     ("stinkyscape-050", CLEARED_2026_10_28),
     ("stinkyscape-051", CLEARED_2026_10_28),
     (
@@ -910,10 +904,6 @@ pub const ACTIVATION_LINE_WAIVED: &[(&str, &str)] = &[
     ),
     ("stinkyscape-112", CLEARED_2026_10_28),
     ("stinkyscape-116", CLEARED_2026_10_28),
-    (
-        "stinkyscape-125",
-        "Hard plays it: sweep-2026-12-08.md pass 2, 10 plays in 75 playable turns",
-    ),
     ("stinkyscape-140", CLEARED_2026_10_28),
     (
         "stinkyscape-141",
@@ -1651,9 +1641,8 @@ pub struct EvalWeights {
     /// R3951100: while a Feng Shui acts (Meditative #40, R981–R985), the share that counts of what the
     /// seat's next face-up play is worth to it (`evaluate::feng_shui_outlook`): of its own hand's cards a
     /// Feng Shui would judge, the best verdict its last element gives one, a reward at what the card would
-    /// gain in hand as Radiant and a punishment at the hit's cost on the hero curve. While a Feng Shui of
-    /// the seat's own acts, the Auspicious Rock its Activate adds next turn is one more such card
-    /// (`AI_FENG_SHUI_ROCK`, R4783041). At 0 nothing is read.
+    /// gain in hand as Radiant and a punishment at the hit's cost on the hero curve, and no Rock to come (R9280007).
+    /// At 0 nothing is read.
     pub feng_shui_outlook: f64,
     /// §3.2, R13, R3695001: the share of its `unit_worth` a card dormant under one of the seat's own
     /// unit piles counts. It resumes when the cards above it leave.
@@ -1795,6 +1784,9 @@ pub struct EvalWeights {
     /// R7999000: per crystal a side's coming maxima stand above (signed) those its count alone gives while it
     /// holds a max mana upkeep (VG #190's Payday Loan; `evaluate::upkeep_crystals`).
     pub max_mana_upkeep: f64,
+    /// R9131020: per deal a side has taken with VG #190 Deal with the Devil (`evaluate::deals_taken`), so the
+    /// seat takes one its price would put off.
+    pub deal_taken: f64,
     /// R9019000: per crystal a side's coming maxima stand above (signed) those its turns started alone give,
     /// each refresh at `stay_turn_share` of the one before, while it holds no max mana upkeep
     /// (`evaluate::lasting_crystals`: FvH #152, #18 and #72.1, IA #135, Stinkyscape #7, S+ #95).
@@ -1831,7 +1823,7 @@ pub const AI_TRACE_COST_COMMON: f64 = 1.5;
 pub const AI_TRACE_COST_RARE: f64 = 2.0;
 pub const AI_TRACE_COST_EPIC: f64 = 2.5;
 pub const AI_TRACE_COST_LEGENDARY: f64 = 3.0;
-pub const AI_TRACE_COST_MYTHIC: f64 = 4.0;
+pub const AI_TRACE_COST_MYTHIC: f64 = 4.5;
 
 /// R7993000: a held Trace's price by rarity, never computed per node.
 pub const fn trace_cost(rarity: Rarity) -> f64 {
@@ -1871,6 +1863,13 @@ pub const AI_HELD_EFFECT_FLAT_FIRINGS: f64 = 2.0;
 
 /// R9020000: the cards whose held effect keeps its flat worth in a decision: VG #97's hunt, held by the enemy.
 pub const AI_FLAT_HELD_EFFECTS: [&str; 1] = ["vainglorious-097"];
+
+/// R9131020: VG #190 Deal with the Devil, whose deals taken `EvalWeights::deal_taken` prices.
+pub const AI_DEAL_CARD: &str = "vainglorious-190";
+
+/// R9131020: M #26 Alternate Fate, traded away beside the seat's own Field Spell or Field Trap, or while its
+/// opponent shows none (`evaluate::dead_in_hand`).
+pub const AI_TRADED_BY_FIELD_CARDS: [&str; 1] = ["meditative-026"];
 
 /// R9127000: the held effects no probe prices, so each firing counts the flat one: both players hold them,
 /// and a price for each side would no longer cancel out (R9020000).
@@ -2060,7 +2059,7 @@ pub const AI_EVAL: EvalWeights = EvalWeights {
     hit_cap_hit: 0.5,
     hand_cost_delta: 0.5,
     // #1086: untuned starts: a Jade step as a grade step, a mark as `animated_share`, a Temporary card at
-    // Brittle 1's half, an extra turn about a turn's mana at MAX_MANA (4 × unspent_mana) plus a draw.
+    // Brittle 1's half, an extra turn about a turn's mana at #1086's max of 4 (4 × unspent_mana) plus a draw.
     temporary_discount: 0.5,
     // R4154400: an untuned start, as Temporary's: at a half a dead (5) card (2.5) holds 1.25, under the
     // 1.6 an unseen card is priced at (`opponent_hand_cost`), so the Trade that swaps it reads as a gain.
@@ -2223,6 +2222,9 @@ pub const AI_EVAL: EvalWeights = EvalWeights {
     // R7999000: by reasoning, unscreened (#7999): a crystal of a coming turn's maximum at half the crystal
     // `unspent_mana` prices, since a later turn's mana may find nothing to buy. 0 turns it off (GREEDY_EVAL).
     max_mana_upkeep: 0.4,
+    // R9131020 (issue #9131): 8.0, asked for by the designer: Metal Flesh breaks even at about 22 Health;
+    // devil_deals.rs's scenes settle it. 0 turns it off (GREEDY_EVAL).
+    deal_taken: 8.0,
     // R9019000 (issue #9019): 0.2, half `max_mana_upkeep`: a crystal held for good is worth at most 0.8.
     // Forced pairs (stats --force felinorsvshumans-152, games 1-40), the holder 55.0% -> 55.0%, paired +0.000,
     // 0 decided, 3 diverged vs control d9bea5780: inconclusive (R4319000); lasting_mana.rs's r9019000_ tests
@@ -2448,6 +2450,8 @@ pub const DISCOUNT_WAIVED: &[(&str, &str)] = &[
     ("stinkyscape-004-5", DISCOUNT_OFF_PLAY),
     ("stinkyscape-021", LISTING_CANDIDATE),
     ("stinkyscape-112", DISCOUNT_OFF_PLAY),
+    ("stinkyscape-121", DISCOUNT_UNFOUND),
+    ("stinkyscape-125", DISCOUNT_OFF_PLAY),
     ("stinkyscape-126", DISCOUNT_OFF_PLAY),
     ("stinkyscape-130", LISTING_CANDIDATE),
     ("stinkyscape-137-4", DISCOUNT_UNFOUND),
@@ -2660,6 +2664,11 @@ pub const CLEAR_WAIVED: &[(&str, &str)] = &[
     ("stinkyscape-137-3", CLEAR_UNLISTED),
     ("stinkyscape-146", CLEAR_NO_REMOVAL),
     ("stinkyscape-150", LISTING_CANDIDATE),
+    (
+        "stinkyscape-151",
+        "it clears no enemy Unit: of its ten random effects, two replace or exile its own side and one lands its \
+         Interceptors on top of cards, so the beam has no sure clear to keep",
+    ),
     ("stinkyscape-t-anomaly-found", CLEAR_UNLISTED),
     ("stinkyscape-t-korrelite", CLEAR_UNLISTED),
     ("stinkyscapeplus-020", CLEAR_UNLISTED),
@@ -2801,6 +2810,13 @@ pub const LAST_RESORT_WAIVED: &[(&str, &str)] = &[
          ruling of its own",
     ),
     (
+        "vainglorious-054",
+        "listing candidate: only its Mighty play discards the deck, and the search counts the fatigue after at \
+         nothing (AI_EVAL.fatigue_draw), but it is played for all four Heroic options at once, a play \
+         `legal_actions` lists and the search weighs with no list (R5865020), so whether to hold it is a ruling \
+         of its own",
+    ),
+    (
         "vainglorious-096-1",
         "listing candidate: its Cry exiles its controller's hand, deck, graveyard and board and the search counts \
          the fatigue after at nothing (AI_EVAL.fatigue_draw), but it is played for the Heroic option it summons or \
@@ -2877,6 +2893,11 @@ pub const HELD_UNSUPPORTED_WAIVED: &[(&str, &str)] = &[
     ("stinkyscape-171", UNSUPPORTED_ACTIVATE),
     ("stinkyscape-172", UNSUPPORTED_ACTIVATE),
     ("stinkyscape-173", UNSUPPORTED_ACTIVATE),
+    (
+        "stinkyscapeplus-121-1",
+        "a token Stinkyscape+ #121 Toxopid's Cry summons into its Legs' zones: it reaches no hand, so no hold can \
+         reach it, and its worth is the Toxopid it keeps Indestructible",
+    ),
     ("stinkyscapeplus-122", UNSUPPORTED_END_OF_TURN),
     ("stinkyscapeplus-123", UNSUPPORTED_END_OF_TURN),
     ("stinkyscapeplus-126", UNSUPPORTED_ACTIVATE),
@@ -2901,13 +2922,6 @@ const UNSUPPORTED_ACTIVATE: &str = "its value is its Activate (and a Death, wher
 /// #7209: an unsupported Unit whose End of turn pays it off alone.
 const UNSUPPORTED_END_OF_TURN: &str = "its value is its End of turn (and an Aura, where it has one), which \
      works from the field alone, so a Taunt or stats to attack or guard with adds nothing it plays for";
-
-/// R4783041: the card a Feng Shui's Activate adds to its controller's hand, Meditative #39.1 Auspicious Rock
-/// (水), Radiant on the Radiant face. While a Feng Shui of the seat's own acts, the one its next turn's
-/// Activate adds is a card its next play may be (`evaluate::feng_shui_outlook`), and a play that leaves an
-/// element generating a card of its hand bridges to it (`candidates::Auspice::Bridge`).
-/// Test-pinned: a Spell.
-pub const AI_FENG_SHUI_ROCK: &str = "meditative-039-1";
 
 /// R2424000, R2687000: the most nodes a decision's Death probes (`evaluate::death_prices`) spend: two
 /// per field unit or readable backrow card with a Death, three per own hand Field Spell with one, three
@@ -3175,6 +3189,7 @@ pub const GREEDY_EVAL: EvalWeights = EvalWeights {
     random_targets: 0.0,
     enemy_zone_lock: 0.0,
     max_mana_upkeep: 0.0,
+    deal_taken: 0.0,
     lasting_max_mana: 0.0,
     infinite_mana: 0.0,
     threat_per_damage: 0.4,
@@ -3868,6 +3883,7 @@ mod tests {
             random_targets,
             enemy_zone_lock,
             max_mana_upkeep,
+            deal_taken,
             lasting_max_mana,
             infinite_mana,
             threat_per_damage,
@@ -3986,6 +4002,7 @@ mod tests {
         assert_eq!(random_targets, 0.0, "random_targets");
         assert_eq!(enemy_zone_lock, 0.0, "enemy_zone_lock");
         assert_eq!(max_mana_upkeep, 0.0, "max_mana_upkeep");
+        assert_eq!(deal_taken, 0.0, "deal_taken");
         assert_eq!(lasting_max_mana, 0.0, "lasting_max_mana");
         assert_eq!(infinite_mana, 0.0, "infinite_mana");
         assert_eq!(threat_per_damage, 0.4, "threat_per_damage");
@@ -5291,7 +5308,6 @@ mod tests {
             |script| script.condition_met.is_some(),
         );
         of_type("AI_HELD_UNSUPPORTED", AI_HELD_UNSUPPORTED, CardType::Unit);
-        of_type("AI_FENG_SHUI_ROCK", &[AI_FENG_SHUI_ROCK], CardType::Spell);
         of_type("AI_TRIGGER_PROBE_UNIT", &[AI_TRIGGER_PROBE_UNIT], CardType::Unit);
         let probe = listed("AI_TRIGGER_PROBE_UNIT", AI_TRIGGER_PROBE_UNIT);
         for face in [&probe.base, &probe.radiant] {

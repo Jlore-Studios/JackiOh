@@ -95,6 +95,7 @@ const ESCAPE_HANDLERS: Record<string, number> = {
   "game/drag/DragLayer.tsx": 1,
   "game/drag/OptionDrag.tsx": 1,
   "game/deckbuilder/DeckDrag.tsx": 1,
+  "battlegrounds/BgDrag.tsx": 1,
   "game/showcase/CardShowcase.tsx": 1,
   // An inline question under no dialog, whose Escape answers Cancel.
   "dungeon/start/StartScreen.tsx": 1,

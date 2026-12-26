@@ -140,7 +140,7 @@ fn r2477000_an_own_mana_well_prices_the_crystal_it_gains() {
 
 #[test]
 fn r2477000_an_own_hook_field_spell_scores_above_a_hookless_one_of_its_cost() {
-    for (hooked, hookless) in [(RUSH_TOKEN_FARM, POWER_TO_THRIVE), (MANA_WELL, HOOKLESS_2)] {
+    for (hooked, hookless) in [(RUSH_TOKEN_FARM, HOOKLESS_2), (MANA_WELL, HOOKLESS_2)] {
         let with_hook = board("ai-hook-pair", json!([]), json!([hooked]), json!([]));
         let without = board("ai-hook-pair", json!([]), json!([hookless]), json!([]));
         close(

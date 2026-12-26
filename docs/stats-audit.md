@@ -19,11 +19,11 @@ A new card that rolls a chance it prints reports it (`report_chance`, `report_th
 
 | id | card | what |
 |---|---|---|
-| classic-024 | Book of Knowledge | A printed chance or range that no event told of, so Outcomes stayed empty. |
+| classic-024 | Book of Knowledge | A printed chance or range that no event told of, so Outcomes stayed empty. A fixed count since #9280, so it declares no chance now. |
 | classic-042 | Transmutable Toxins | A printed chance or range that no event told of, so Outcomes stayed empty. |
 | classicplus-040 | Appropriations | A printed chance or range that no event told of, so Outcomes stayed empty. |
 | classicplus-053 | Book of Tokens | A printed chance or range that no event told of, so Outcomes stayed empty. |
-| classicplus-054 | Book of Books | A printed chance or range that no event told of, so Outcomes stayed empty. |
+| classicplus-054 | Book of Books | A printed chance or range that no event told of, so Outcomes stayed empty. A fixed count since #9280, so it declares no chance now. |
 | core-023 | Reoccurring Dream | A printed chance or range that no event told of, so Outcomes stayed empty. |
 | core-042 | Selective Breeding | A printed chance or range that no event told of, so Outcomes stayed empty. |
 | felinorsvshumans-025 | Book of Jade | A printed chance or range that no event told of, so Outcomes stayed empty. |
@@ -40,6 +40,7 @@ A new card that rolls a chance it prints reports it (`report_chance`, `report_th
 | meditative-102 | Catboy Maid SSR+ | A printed chance or range that no event told of, so Outcomes stayed empty. |
 | stinkyscape-007 | The Greatest Heist | A printed chance or range that no event told of, so Outcomes stayed empty. |
 | stinkyscape-022 | Gatinsir | A printed chance or range that no event told of, so Outcomes stayed empty. |
+| stinkyscape-039 | The Narcor Project | Its chance of a Red Narcor came with #9131, told as #8856 landed. |
 | stinkyscape-046 | Circadian Halfcycler | A printed chance or range that no event told of, so Outcomes stayed empty. |
 | stinkyscape-102 | Book of No-No Words | A printed chance or range that no event told of, so Outcomes stayed empty. |
 | stinkyscape-112 | Job Application | A printed chance or range that no event told of, so Outcomes stayed empty. |
@@ -57,6 +58,7 @@ A new card that rolls a chance it prints reports it (`report_chance`, `report_th
 | stinkyscapeplus-053 | Laser Drill | A printed chance or range that no event told of, so Outcomes stayed empty. |
 | stinkyscapeplus-054 | Pneumatic Drill | A printed chance or range that no event told of, so Outcomes stayed empty. |
 | stinkyscapeplus-055 | Thorium Reactor | A printed chance or range that no event told of, so Outcomes stayed empty. |
+| stinkyscapeplus-059 | Mass Driver | Its Minerals or Resources are drawn at a chance since #9280, told as the Laser Drill's are (S+ #53). |
 | stinkyscapeplus-132 | Great Paperclip Theory II | A printed chance or range that no event told of, so Outcomes stayed empty. |
 | traininggrounds-049 | Legacy: Reoccurring Dream | A printed chance or range that no event told of, so Outcomes stayed empty. |
 | vainglorious-051 | GIGA Drake | A printed chance or range that no event told of, so Outcomes stayed empty. |
@@ -64,7 +66,7 @@ A new card that rolls a chance it prints reports it (`report_chance`, `report_th
 | vainglorious-082 | DC Glitch | A printed chance or range that no event told of, so Outcomes stayed empty. |
 | vainglorious-170 | Gachaholics Anonymous | A printed chance or range that no event told of, so Outcomes stayed empty. |
 | vainglorious-182 | Minion Wave | A printed chance or range that no event told of, so Outcomes stayed empty. |
-| vainglorious-190 | Deal with the Devil | A printed chance or range that no event told of, so Outcomes stayed empty. |
+| vainglorious-190 | Deal with the Devil | A random deal that no event told of. Since #9131 the deal is always chosen, so it declares no Outcomes. |
 | vainglorious-192 | Call to Chaos (Vain Edition) | A printed chance or range that no event told of, so Outcomes stayed empty. |
 | vainglorious-206 | Crackle | A printed chance or range that no event told of, so Outcomes stayed empty. |
 | vainglorious-038 | Miho | Mighty was recorded as an Embiggen, so it had an Embiggened table. |
@@ -136,6 +138,7 @@ What was drawn shows as an Output, a play or a board change; no outcome has a na
 | stinkyscape-004-5 | 1v1 Final Destination |
 | stinkyscape-011-2 | Arcane Missiles |
 | stinkyscape-018-3 | CASPER |
+| stinkyscape-125 | Jlockeed's Spacerace Propaganda |
 | stinkyscape-087 | Siva 1 |
 | stinkyscapeplus-006 | Wines McCheese |
 | stinkyscapeplus-025 | Snom Bunny |

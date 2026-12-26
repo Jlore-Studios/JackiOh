@@ -62,7 +62,7 @@ Places where the source card list was inconsistent, with the value the catalog u
 | #68 Twisted Sorcerer | Listed as "Spell, Unit" with stats | Unit |
 | #90.1 | Named "Super-Virus Injection" like #90 | Named Super-Virus |
 | #94 Genn's Greed | "exile all cost cards" is garbled | Exile every card with an odd Cost (Genn Greymane reference) |
-| #29 GIGA Glowy Jelly Bean | Cost 6 exceeds max mana 4 | Kept at 6; only castable with mana gain |
+| #29 GIGA Glowy Jelly Bean | Cost 7 exceeds max mana 5 | Kept past it (6 while max mana was 4); only castable with mana gain |
 | #15, #34, #66, #86, #99, #100 | No card type in the header | Unit, Spell, Unit, Unit, Spell, Unit, from stats and text |
 | #97 Zephrys | Named "Zephyrs" | Zephrys, Hearthstone's spelling, as [[§8]] prints it |
 
@@ -124,8 +124,7 @@ How a face's words are written, so the same effect reads the same on every card 
   | Effect | Words |
   |---|---|
   | An attack trigger ([[R2396000]]) | "When this attacks" before the damage; "Whenever this attacks" after it, even if the card is gone; "After this attacks" after it, if the card is still there |
-  | A Burn or Toxic rider of a fixed size | "Damage also Burns N."; "Damage also applies Toxic N." |
-  | The same rider, as large as the damage | "Damage also Burns that much."; "Damage also applies that much Toxic." |
+  | A Burn or Toxic rider, as large as the damage ([[R9131007]]) | "Damage Burns."; "Damage applies Toxic." |
   | Summoning an attacker that obeys Taunt | "Summon a X to attack an enemy Unit, obeying Taunt." |
   | Summoning an attacker whose target you pick past Taunt | "Choose an enemy Unit. Summon a X to attack it." |
   | Damage split up | "randomly split among" |

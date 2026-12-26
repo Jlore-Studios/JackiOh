@@ -1,6 +1,7 @@
 //! C+ #19.3 Mid Loser (SPEC §8.7 row 19.3, R2652001, R1440, R386, R1, R411).
 //! The coin is reported to both players before its buff, each Lucky flip with it (R2652001). Its own
 //! Lucky counts wherever its Cry runs, a cast's resolving zone included (R1440).
+//! Its tests also cite R987, R767000.
 
 use jackioh_engine::prelude::*;
 
@@ -246,14 +247,13 @@ mod tests {
             #[test]
             fn r1_played_from_a_hand_tails_takes_3_3_which_destroys_the_3_3_and_the_opponent_s_next_refresh_is_1_higher() {
                 let mut s = seeded(from_hand(false), |each| next_flip(each, 0) == Flip::Tails);
-                let before = s.state().players[P2].mana.max;
                 let me = s.card(MID).clone();
                 s.play(MID, json!({}));
                 s.expect_in_zone(&me, "gone");
                 assert!((1..=5).all(|lane| s.unit(P1, lane).is_none()), "no Mid Loser stands");
                 assert_eq!(s.state().players[P2].mana.next_turn_mod, 1);
                 s.end_turn();
-                assert_eq!(s.state().players[P2].mana.current, before + 1);
+                assert_eq!(s.state().players[P2].mana.current, MAX_MANA + 1);
             }
 
             #[test]

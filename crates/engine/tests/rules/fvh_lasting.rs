@@ -451,6 +451,12 @@ mod r5237003_raise_mana_cap {
         s.play(RAISE, json!({}));
         assert_eq!(s.state().players[P1].mana_cap_bonus, Some(CAP_RAISE));
         s.end_turn().end_turn();
+        assert_eq!(
+            s.state().players[P1].mana.max,
+            MAX_MANA + 1,
+            "a turn started, a crystal more"
+        );
+        s.end_turn().end_turn();
         assert_eq!(s.state().players[P1].mana.max, MAX_MANA + CAP_RAISE);
         s.end_turn().end_turn();
         assert_eq!(
@@ -484,7 +490,7 @@ mod r5237003_raise_mana_cap {
         s.play(RAISE_THEIRS, json!({}));
         assert_eq!(s.state().players[P2].mana_cap_bonus, Some(CAP_RAISE));
         assert_eq!(s.state().players[P1].mana_cap_bonus, None);
-        s.end_turn().end_turn().end_turn();
+        s.end_turn().end_turn().end_turn().end_turn().end_turn();
         assert_eq!(s.state().players[P2].mana.max, MAX_MANA + CAP_RAISE);
         assert_eq!(
             s.state().players[P1].mana.max,

@@ -1,4 +1,4 @@
-//! C+ #55 Book of Greed (SPEC §8.7 row 55, R380, R60, R97, §5).
+//! C+ #55 Book of Greed (SPEC §8.7 row 55, R380, R60, R97, §5, R767000).
 //! Non-token Legendary or Mythic cards of every set (R380); a token's rarity is "Token" and never feeds a
 //! pool (§5); no repeat until the pool runs out (R3563000); the hand cap burns extras.
 //! Its tests also prove R4, R74, R386.
@@ -72,7 +72,7 @@ mod tests {
         assert_eq!(def.id, BOOK);
         assert_eq!(
             fill_params(&def, FaceKind::Base, None),
-            "Add 3 random Legendary or Mythic cards to your hand."
+            "Add 2 random Legendary or Mythic cards to your hand."
         );
         let one: IndexMap<String, i32> = IndexMap::from([("cards".to_string(), 1)]);
         assert_eq!(
@@ -89,11 +89,11 @@ mod tests {
         use super::*;
 
         #[test]
-        fn adds_3_random_legendary_or_mythic_cards_to_your_hand() {
+        fn adds_2_random_legendary_or_mythic_cards_to_your_hand() {
             let mut s = book(false, None, None);
             s.play(BOOK, json!({}));
             let cards = added_cards(&s);
-            assert_eq!(cards.len(), 3);
+            assert_eq!(cards.len(), 2);
             for card in &cards {
                 assert!(legendary_or_mythic(def_of(Some(s.state()), &card.def_id).rarity));
                 assert!(!card.radiant);
@@ -104,7 +104,7 @@ mod tests {
         #[test]
         fn r380_s5_over_many_seeds_every_set_never_a_token_whatever_rarity_it_prints() {
             let mut seen: IndexSet<String> = IndexSet::new();
-            // Three picks a seed over 151 cards: this many seeds bring every set up.
+            // Two picks a seed over 151 cards: this many seeds bring every set up.
             for i in 0..300 {
                 let mut s = book(false, Some(&format!("greed-{i}")), None);
                 s.play(BOOK, json!({}));
@@ -145,9 +145,9 @@ mod tests {
 
         #[test]
         fn s2_4_r4_a_full_hand_burns_what_does_not_fit() {
-            let mut s = book(false, None, Some(8));
+            let mut s = book(false, None, Some(9));
             s.play(BOOK, json!({}));
-            assert_eq!(added(&s).len(), 2);
+            assert_eq!(added(&s).len(), 1);
             assert_eq!(
                 s.last_events().iter().filter(|event| matches!(event, GameEvent::Burned { .. })).count(),
                 1
@@ -165,7 +165,7 @@ mod tests {
                 .iter()
                 .filter(|event| matches!(event, GameEvent::AddedToHand { player: PlayerId::P1, .. }))
                 .collect();
-            assert_eq!(events.len(), 3);
+            assert_eq!(events.len(), 2);
             for event in events {
                 assert!(matches!(
                     event,
@@ -179,16 +179,16 @@ mod tests {
         }
 
         #[test]
-        fn r386_an_upgrade_adds_4_a_degrade_2_and_never_fewer_than_1() {
+        fn r386_an_upgrade_adds_3_a_degrade_1_and_never_fewer_than_1() {
             let mut up = book(false, None, None);
             step_param(up.card_mut(BOOK), "cards", 1);
             up.play(BOOK, json!({}));
-            assert_eq!(added(&up).len(), 4);
+            assert_eq!(added(&up).len(), 3);
 
             let mut down = book(false, None, None);
             step_param(down.card_mut(BOOK), "cards", -1);
             down.play(BOOK, json!({}));
-            assert_eq!(added(&down).len(), 2);
+            assert_eq!(added(&down).len(), 1);
 
             let mut floor = book(false, None, None);
             step_param(floor.card_mut(BOOK), "cards", -9);
@@ -205,7 +205,7 @@ mod tests {
             let mut s = book(true, None, None);
             s.play(BOOK, json!({}));
             let cards = added_cards(&s);
-            assert_eq!(cards.len(), 3);
+            assert_eq!(cards.len(), 2);
             assert!(cards.iter().all(|card| card.radiant));
             assert!(
                 cards
@@ -215,7 +215,7 @@ mod tests {
         }
 
         /// R3563000: one play's cards are different while the pool lasts (R60's repeats no longer stand):
-        /// three picks from 151 are three cards; one seed adds the same ones.
+        /// two picks from 151 are two cards; one seed adds the same ones.
         #[test]
         fn r3563000_the_picks_are_distinct_until_the_pool_runs_out_and_the_same_seed_adds_the_same_cards() {
             let mut a = book(true, Some("same"), None);
@@ -228,7 +228,7 @@ mod tests {
                 let mut s = book(true, Some(&format!("rep-{i}")), None);
                 s.play(BOOK, json!({}));
                 let ids = defs(&s);
-                assert_eq!(ids.len(), 3, "rep-{i}");
+                assert_eq!(ids.len(), 2, "rep-{i}");
                 assert_eq!(ids.iter().collect::<IndexSet<_>>().len(), ids.len(), "rep-{i}: {ids:?}");
             }
         }

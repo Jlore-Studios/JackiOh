@@ -128,7 +128,7 @@ mod tests {
         assert_eq!(dogpiles_in(&s, P1, "hand"), 0);
         assert_eq!(dogpiles_in(&s, P1, "graveyard"), 1);
         assert!(was_played_this_turn(s.state(), P1, dogpile.as_str()));
-        assert_eq!(s.state().players.p1.mana.current, 3, "the cast was free");
+        assert_eq!(s.state().players.p1.mana.current, MAX_MANA - 1, "the cast was free");
     }
 
     #[test]
@@ -206,8 +206,8 @@ mod tests {
 
     #[test]
     fn r1180005_an_untargeted_spell_calls_nothing() {
-        let mut s = game("m+017-untargeted", json!({ "hand": [STOCKPILE, ID] }), json!({}));
-        s.play(STOCKPILE, json!({}));
+        let mut s = game("m+017-untargeted", json!({ "hand": [SPELL, ID] }), json!({}));
+        s.play(SPELL, json!({}));
         assert_eq!(dogpiles_in(&s, P1, "hand"), 1);
     }
 
