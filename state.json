@@ -35485,6 +35485,7 @@
       "queued_at": "2026-12-26T15:26:50Z",
       "run_id": "51968199021",
       "runs_on": "ubuntu-latest",
+      "spot_check_n": 1600,
       "started_at": "2026-12-26T15:28:04Z",
       "stop_requested": false,
       "taken_asks": [],
@@ -62220,9 +62221,33 @@
         "title": "Patch: a pull request that changes card faces runs their board, prompt and in-play checks, split from the whole-catalog sweep",
         "tries": 0,
         "verdict": "clean"
+      },
+      {
+        "approver": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-4",
+          "tier": "strong"
+        },
+        "builder": {
+          "family": "claude",
+          "provider": "claude-4"
+        },
+        "difficulty": "medium",
+        "every": 5,
+        "head": "5e02b901acd2e4895255a03afcd683f867cfae7f",
+        "issue": 9416,
+        "merged_at": "2026-12-26T16:42:50Z",
+        "n": 1600,
+        "pr": 9449,
+        "queued_at": "2026-12-26T16:42:50Z",
+        "sha": "0173e2c5b9ca912681dae8d466c078b556afd64e",
+        "status": "queued",
+        "title": "Patch: the Friends page's Requests and Blocked tabs say when they are loading or failed, and offer Try again",
+        "tries": 0
       }
     ],
-    "count": 1599
+    "count": 1600
   },
   "statistics": {
     "at": "2026-12-26T16:39:06Z"
