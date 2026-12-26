@@ -28321,9 +28321,12 @@
           9464,
           9438,
           9293,
-          9065
+          9065,
+          9257
         ],
-        "building": [],
+        "building": [
+          9257
+        ],
         "ends": "2026-12-26T18:26:19Z",
         "paths": [
           "apps/web/src/routes/dev/fx.test.tsx",
@@ -28339,7 +28342,8 @@
           "crates/engine/src/subsystems/fuse.rs",
           "crates/cards/catalog.json",
           "crates/cards/card-text.yaml",
-          "crates/cards/chinese.json"
+          "crates/cards/chinese.json",
+          "docs/battlegrounds.md"
         ],
         "since": "2026-12-26T16:26:19Z"
       },
