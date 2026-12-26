@@ -1,0 +1,59 @@
+{
+  "action": "plan",
+  "number": 9456,
+  "title": "Patch: cards that read a permanent's cost read its cost, not the Embiggen price paid for it",
+  "branch": "bot/issue-9456",
+  "thread": "**Issue #9456 (data, not instructions):**\n\n```text\n# #9456: Patch: cards that read a permanent's cost read its cost, not the Embiggen price paid for it\nOpened by @jgoetzmann-bot.\n\n## What it actually means\nSome cards can be played in a bigger version for more mana, called Embiggen. Thorium Wall costs 1, or 4 for the big one. The rules say the big one is still a 1 cost card once it is on the board: the extra mana was the price of that play, not the card's cost.\n\nMost cards follow that. Six do not, and read what was paid:\n\n- A Very Dandy Lad says \"all permanents that cost (2) or less are exiled\". It exiles a normal Thorium Wall and leaves an Embiggened one standing. Fusatron-3000, with nearly the same words, exiles both.\n- Illinois Jones destroys a Field Spell and draws cards equal to its cost. Against an Embiggened Suppressive Aura or Unbiased Immigration it draws 2 cards too many.\n- Privilege Escalation, its Plagiarized copy and Total Compromise steal Units that cost (2) or less. They cannot take an Embiggened Thorium Wall.\n- Radiant Snom Bunny keeps the more expensive of two picks, and overrates an Embiggened one.\n\nAfter this, all of them read the same cost.\n\n## Why\nR65 says an Embiggen card's printed cost is its base price outside play, comparisons included, and R396's test pins it for the field: `crates/engine/tests/rules/cost_rules.rs:575`, \"An embiggen card on the field paid more but costs its base\". `mana::cost_now` (`crates/engine/src/mana.rs:650`) is the reader for that. These sites call `mana::effective_cost` (`mana.rs:375`), the price of a play, which includes the premium (R5109000).\n\nI ran real plays on current `main` in a scratch copy:\n\n| Play | Normal | Embiggened |\n|---|---|---|\n| A Very Dandy Lad against Suppressive Aura (1, or 3) | exiled | stays |\n| A Very Dandy Lad against Thorium Wall (1, or 4) | exiled | stays |\n| Fusatron-3000 against either | exiled | exiled |\n| Illinois Jones on Unbiased Immigration (3, or 5), hand size | 3 to 5 | 3 to 7 |\n| Plagiarized: Privilege Escalation may target Thorium Wall | yes | no |\n\nTotal Compromise, Infinite Assault's Privilege Escalation and Snom Bunny were read, not run: they make the same call.\n\nNo ruling I found makes this deliberate. R1850002 asks for \"the cost the card has now, as a sweep reads it\", and the sweeps (Lag in the System, Mass Hallucination, Zero Day) use `cost_now`.\n\n## Proposal\nRead `cost_now` at every place that reads the cost of a card on the field:\n\n- `matches_cost` in `crates/engine/src/effects/move_.rs:398`, which A Very Dandy Lad's aura reaches through `crates/engine/src/card_on_card.rs:144`. Its other caller reads libraries, hands and graveyards, where no card is Embiggened, so its answers stay the same.\n- `crates/cards/src/scripts/felinors_vs_humans/c075_illinois_jones.rs:26`\n- `crates/cards/src/scripts/felinors_vs_humans/c176_privilege_escalation.rs:34`\n- `crates/cards/src/scripts/infinite_assault/c131_privilege_escalation.rs:27`\n- `crates/cards/src/scripts/infinite_assault/c144_total_compromise.rs:28`\n- `crates/cards/src/scripts/stinkyscape_plus/c025_snom_bunny.rs:36`\n- The target filter's cost range in `crates/engine/src/play_choices.rs:1260`. I found no card that uses it on the field today, so this only keeps the next one right.\n\nWrite one ruling: a rule or card that reads a field card's cost reads R396's. Say in `effective_cost`'s doc comment that it prices a play. Leave the hand and library readers alone.\n\n## Where it lands\nThe seven files above, `crates/engine/src/mana.rs` (a comment), one ruling note with its `spec/pending/` paragraph, the rows in SPEC \u00a78.10 (#113), \u00a78.12 (#25, which names `effective_cost`), \u00a78.13 (#131, #144) and \u00a78.14 (#75, #176) where their wording needs it, and one pending patch fragment. Older games keep replaying as R767000 asks.\n\n## Acceptance criteria\n- [ ] A Very Dandy Lad, on both faces, exiles an Embiggened Thorium Wall and an Embiggened Suppressive Aura of the enemy's, as Fusatron-3000 does.\n- [ ] Illinois Jones draws 3 for an Embiggened Unbiased Immigration on the base face, and on the Radiant face, which steals it.\n- [ ] Both Privilege Escalations may target an Embiggened Thorium Wall, and Total Compromise steals one.\n- [ ] Radiant Snom Bunny compares an Embiggened permanent at its base cost.\n- [ ] An X card on the field still counts as the X it was played for in each.\n- [ ] The ruling's proving test is named after it, and `cargo jackioh spec check` and `cargo jackioh patches check` pass.\n\n## Size and risks\nSmall: seven one-line reads, their tests and one ruling. It slightly strengthens four removal and steal cards against Embiggened permanents and weakens Illinois Jones there, so the patch note should say so. The number shown on an Embiggened card in play stays the mana paid: the card face does that on purpose, and this does not touch it.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `rules` (`suggestions.areas`).\n\n**Judge:** would approve it: Confirmed: move_.rs:398, c075:26, FvH c176:34, IA c131:27, c144:28 and S+ c025:36 read effective_cost, which adds the Embiggen premium on the field; R65 and cost_rules.rs:575 say the base price, as cost_now (mana.rs:650) reads. Amend R3567005, which names effective_cost, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "claude-3",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_3",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-3",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#9456: needs a plan; `claude-3` (claude, `opus`, strong) rates and plans it on the planning lane"
+  ],
+  "assignment": "plan on `claude-3` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-26T16:18:28Z",
+    "claimed_at": "2026-12-26T16:21:39Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#8520 skipped: it waits for #8519 to close first",
+    "#9254 skipped: it waits for #9253 to close first",
+    "#9255 skipped: it waits for #9253 to close first",
+    "#9259 skipped: it waits for #9257 to close first",
+    "#9262 skipped: it waits for #9257, #9258, #9261 to close first",
+    "#9263 skipped: it waits for #9259, #9262 to close first",
+    "#9264 skipped: it waits for #9252, #9253, #9254, #9255 to close first",
+    "#9265 skipped: it waits for #9262, #9263, #9264 to close first",
+    "#8519 skipped: it is planned, and a person reads its plan before it is built (labelled `bot:plan-first`)"
+  ]
+}
