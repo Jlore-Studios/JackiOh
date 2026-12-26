@@ -32720,13 +32720,24 @@
       "stop_requested": false,
       "taken_asks": [],
       "votes": {
-        "approvals": [],
-        "builder": "claude",
-        "built_by": "claude-1",
+        "approvals": [
+          "claude"
+        ],
+        "builder": "",
+        "built_by": "",
         "rejections": [],
-        "reviews": [],
-        "sha": "868ce0d54d134c8eb72dc133fa3c7ae602e51dab",
-        "tiers": {}
+        "reviews": [
+          {
+            "family": "claude",
+            "provider": "claude-1",
+            "run": "51922167575",
+            "tier": "strong"
+          }
+        ],
+        "sha": "aaf5eeabd8e563f4bd6806ac0e52123d1c3f424d",
+        "tiers": {
+          "claude": "strong"
+        }
       },
       "waiting_comment": 8088404362
     },
