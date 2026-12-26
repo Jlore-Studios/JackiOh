@@ -1519,6 +1519,10 @@ pub struct EvalWeights {
     /// adds the hero's own Armor the hit wears, at `hero_armor` a point (`armor_wear_value`, R5310000,
     /// #5310). Off, each hit meets the whole Armor and prices no wear.
     pub armor_wear_read: bool,
+    /// R9318000, #9318: whether the Taunt walk gives a hit lethal by itself to a face-up guard on the hero's
+    /// side (§4.4 step 4a, R1204) and an Indestructible Taunt takes nothing. Off, every hit past the Taunts
+    /// lands and such a Taunt wears down. Screen inconclusive, 2 decided (0-2), kept by its scenes.
+    pub lethal_guard_read: bool,
     /// R5229000, #5229: whether the static reads of a hit, with `pool_and_conversion_read`, follow §4.4
     /// step 7's riders (R3540002, R4783001, `riders_of`): a hit that leaves its target standing adds the
     /// Burn and the Toxic its source's riders state. `blow` reports them, `trade_value` prices them
@@ -1980,6 +1984,7 @@ pub const AI_EVAL: EvalWeights = EvalWeights {
     reborn_body_read: true,
     // #5228 and #5310 (R5310000, the wear in `face_value`): on; both screens inconclusive (R4319000).
     armor_wear_read: true,
+    lethal_guard_read: true,
     // #5229: on; screen inconclusive (R4319000).
     damage_rider_read: true,
     // #7998: on, by reasoning, unscreened (R7998002 to R7998004); #9091: screen inconclusive (R9091000).
@@ -3087,6 +3092,7 @@ pub const GREEDY_EVAL: EvalWeights = EvalWeights {
     cleave_board_read: false,
     reborn_body_read: false,
     armor_wear_read: false,
+    lethal_guard_read: false,
     damage_rider_read: false,
     lasting_player_mods_read: false,
     health: 1.0,
@@ -3807,6 +3813,7 @@ mod tests {
             cleave_board_read,
             reborn_body_read,
             armor_wear_read,
+            lethal_guard_read,
             damage_rider_read,
             lasting_player_mods_read,
             health,
@@ -3926,6 +3933,7 @@ mod tests {
         assert!(!cleave_board_read, "cleave_board_read");
         assert!(!reborn_body_read, "reborn_body_read");
         assert!(!armor_wear_read, "armor_wear_read");
+        assert!(!lethal_guard_read, "lethal_guard_read");
         assert!(!damage_rider_read, "damage_rider_read");
         assert!(!lasting_player_mods_read, "lasting_player_mods_read");
         assert_eq!(health, 1.0, "health");

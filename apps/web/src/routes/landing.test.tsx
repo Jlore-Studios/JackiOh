@@ -15,6 +15,8 @@ import { landingFanCardTestid, landingTestid } from "../auth/testids.ts";
 import { cardDetailChunk, resetCardDetailPrefetchForTests } from "../cards/inspect/cardDetailChunk.ts";
 import { LONG_PRESS_MS } from "../cards/inspect/constants.ts";
 import { CARD_SETTINGS_DEFAULTS, writeCardSettings } from "../cards/settings.ts";
+import { COSMETICS_SETTINGS_KEY, resetCosmeticsForTests, writeCosmetics } from "../cards/cosmetics.ts";
+import { resetOwnedFullArtForTests } from "../cards/ownedFullArt.ts";
 import { INSPECT_DETAIL, INSPECT_HOVER } from "../cards/inspect/testids.ts";
 import { formatNumber, resetLocaleForTests, setLocale } from "../i18n/i18n.ts";
 import { paths } from "../net/navigate.ts";
@@ -1032,5 +1034,187 @@ describe("R9230000 the home page says what the game is", () => {
         resetLocaleForTests();
       });
     }
+  });
+});
+
+// #9365: the fan's card back is the one the account has equipped.
+
+describe("R9365000 the fan's card back is the equipped one", () => {
+  /** An active account owning `owned` of the account cosmetics; `held` keeps `/api/cosmetics` unanswered until `answer`. */
+  function serveOwning(owned: readonly string[], held = false): { asked: () => number; answer: () => Promise<void> } {
+    let release: () => void = () => {};
+    const gate = held
+      ? new Promise<void>((done) => {
+          release = done;
+        })
+      : Promise.resolve();
+    serve("active");
+    const rest = globalThis.fetch;
+    let asked = 0;
+    const reads: Promise<Response>[] = [];
+    vi.stubGlobal(
+      "fetch",
+      vi.fn((input: unknown, init?: RequestInit) => {
+        const url = typeof input === "string" ? input : String((input as URL).href ?? input);
+        if (!url.endsWith("/api/cosmetics")) return rest(input as string, init);
+        asked += 1;
+        const read = gate.then(() => jsonResponse(200, { account: owned, cards: [] }));
+        reads.push(read);
+        return read;
+      }),
+    );
+    return {
+      asked: () => asked,
+      answer: async () => {
+        release();
+        await act(async () => {
+          await Promise.all(reads);
+          // The body is read and handed to the provider after the response resolves.
+          await new Promise((done) => setTimeout(done, 0));
+        });
+      },
+    };
+  }
+
+  function fanBack(): { slot: HTMLElement; back: Element } {
+    const slot = screen.getByTestId(landingFanCardTestid(FAN_CARDS - 1));
+    const back = slot.querySelector(".cf-back");
+    if (back === null) throw new Error("the fan draws no card back");
+    return { slot, back };
+  }
+
+  const wearing = (): string | null => fanBack().back.getAttribute("data-card-back");
+
+  async function signedIn(): Promise<void> {
+    await waitFor(() => {
+      expect(landing()).toHaveAttribute("data-account", "signed-in");
+    }, SLOW);
+  }
+
+  beforeEach(() => {
+    resetCosmeticsForTests();
+    resetOwnedFullArtForTests();
+  });
+
+  afterEach(() => {
+    resetCosmeticsForTests();
+    resetOwnedFullArtForTests();
+  });
+
+  it("R9365000 the fan's back is the equipped card back, and the Standard back with none equipped", async () => {
+    signIn();
+    const server = serveOwning(["card-back-clockwork"]);
+    writeCosmetics({ cardBack: "card-back-clockwork" });
+    render(<LandingRoute cosmeticsGated />);
+
+    await waitFor(() => {
+      expect(wearing()).toBe("card-back-clockwork");
+    }, SLOW);
+    expect(server.asked()).toBe(1);
+    const { slot, back } = fanBack();
+    expect(back.closest('[aria-hidden="true"]'), "the card back is aria-hidden").not.toBeNull();
+    expect(slot.textContent).toBe("");
+
+    act(() => {
+      writeCosmetics({ cardBack: "card-back-standard" });
+    });
+    expect(fanBack().back).not.toHaveAttribute("data-card-back");
+  });
+
+  it("R9365000 a back the account does not own, or an unknown id, draws the Standard back", async () => {
+    signIn();
+    const server = serveOwning(["card-back-clockwork"]);
+    writeCosmetics({ cardBack: "card-back-nebula" });
+    render(<LandingRoute cosmeticsGated />);
+    await signedIn();
+    await waitFor(() => {
+      expect(server.asked()).toBe(1);
+    }, SLOW);
+    await server.answer();
+
+    expect(wearing()).toBeNull();
+    act(() => {
+      writeCosmetics({ cardBack: "card-back-from-a-newer-client" });
+    });
+    expect(wearing()).toBeNull();
+    // The answer was in: the owned one is worn at once.
+    act(() => {
+      writeCosmetics({ cardBack: "card-back-clockwork" });
+    });
+    expect(wearing()).toBe("card-back-clockwork");
+  });
+
+  it("R9365000 signed out, any stored back draws the Standard back", async () => {
+    // A starter is every account's (§14.2), but a visitor has none: nor does an ungated build wear it.
+    for (const [stored, gated] of [
+      ["card-back-starfield", true],
+      ["card-back-clockwork", true],
+      ["card-back-starfield", false],
+      ["card-back-clockwork", false],
+    ] as const) {
+      const fetched = vi.fn((_input: unknown) =>
+        Promise.resolve(jsonResponse(401, { error: { code: "unauthorized", message: "sign in first" } })),
+      );
+      vi.stubGlobal("fetch", fetched);
+      writeCosmetics({ cardBack: stored });
+      render(<LandingRoute cosmeticsGated={gated} />);
+      await screen.findByTestId(landingTestid.signIn, undefined, SLOW);
+
+      expect(wearing(), `${stored}, gated ${String(gated)}`).toBeNull();
+      expect(fetched.mock.calls.filter(([input]) => String(input).endsWith("/api/cosmetics"))).toEqual([]);
+      cleanup();
+    }
+  });
+
+  it("R9365000 the fan is dealt before the ownership read answers", async () => {
+    signIn();
+    const server = serveOwning(["card-back-clockwork"], true);
+    writeCosmetics({ cardBack: "card-back-clockwork" });
+    render(<LandingRoute cosmeticsGated />);
+    await signedIn();
+    await waitFor(() => {
+      expect(server.asked()).toBe(1);
+    }, SLOW);
+
+    expect(shownIds().every((id) => id !== "")).toBe(true);
+    expect(wearing()).toBeNull();
+    const dealt = shownIds();
+    const { slot } = fanBack();
+
+    await server.answer();
+    expect(wearing()).toBe("card-back-clockwork");
+    expect(shownIds()).toEqual(dealt);
+    expect(fanBack().slot).toBe(slot);
+  });
+
+  it("R9365000 equipping another back changes the fan's back and deals no new hand", async () => {
+    signIn();
+    serveOwning(["card-back-clockwork", "card-back-nebula"]);
+    render(<LandingRoute cosmeticsGated />);
+    await signedIn();
+    const dealt = shownIds();
+    const { slot } = fanBack();
+    expect(wearing()).toBeNull();
+
+    // This tab.
+    act(() => {
+      writeCosmetics({ cardBack: "card-back-clockwork" });
+    });
+    await waitFor(() => {
+      expect(wearing()).toBe("card-back-clockwork");
+    }, SLOW);
+
+    // Another tab: it writes storage, and this one is told.
+    act(() => {
+      window.localStorage.setItem(COSMETICS_SETTINGS_KEY, JSON.stringify({ cardBack: "card-back-nebula" }));
+      window.dispatchEvent(new StorageEvent("storage", { key: COSMETICS_SETTINGS_KEY }));
+    });
+    expect(wearing()).toBe("card-back-nebula");
+
+    expect(shownIds()).toEqual(dealt);
+    expect(fanBack().slot).toBe(slot);
+    // Only the back changes: the faces wear no foil, finish or border.
+    const fan = screen.getByTestId(landingTestid.fan);
+    expect(fan.querySelector("[data-cosmetic-foil], [data-finish], [data-frame]")).toBeNull();
   });
 });
