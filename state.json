@@ -32137,6 +32137,7 @@
       "run_id": "51922687299",
       "runs_on": "ubuntu-latest",
       "source": "",
+      "spot_check_n": 1580,
       "started_at": "2026-12-26T08:36:09Z",
       "stop_requested": false,
       "taken_asks": [],
@@ -59873,9 +59874,33 @@
         "title": "Patch: the home screen fan's card back is the one you have equipped",
         "tries": 0,
         "verdict": "clean"
+      },
+      {
+        "approver": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-4",
+          "tier": "strong"
+        },
+        "builder": {
+          "family": "claude",
+          "provider": "claude-4"
+        },
+        "difficulty": "medium",
+        "every": 5,
+        "head": "73f466f98b8f28c3aa05c31c73e836e2a6b9e5f0",
+        "issue": 9368,
+        "merged_at": "2026-12-26T09:07:05Z",
+        "n": 1580,
+        "pr": 9385,
+        "queued_at": "2026-12-26T09:07:05Z",
+        "sha": "904b2f64d1e5213da26921976ae7fd5b79fa26b4",
+        "status": "queued",
+        "title": "Patch: the settings menu shows only each option's name and control, and its explanation when you press or hold it",
+        "tries": 0
       }
     ],
-    "count": 1579
+    "count": 1580
   },
   "statistics": {
     "at": "2026-12-26T09:00:27Z"
