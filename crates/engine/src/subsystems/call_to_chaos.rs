@@ -597,10 +597,7 @@ pub(crate) fn announce_chaos(
     roll: Option<(Vec<i32>, i32)>,
 ) -> Effect {
     Effect::new(kind, move |ctx| {
-        let (instance_id, def_id) = match ctx.live_self() {
-            Some(card) => (card.id.clone(), card.def_id.clone()),
-            None => (String::new(), ctx.def_id.clone().unwrap_or_default()),
-        };
+        let (instance_id, def_id) = ctx.named_card();
         let player = ctx.controller;
         let (indices, table_size) = match &roll {
             Some((indices, size)) => (Some(indices.clone()), Some(*size)),

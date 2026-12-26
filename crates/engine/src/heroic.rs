@@ -151,10 +151,7 @@ pub fn heroic_option_effects(
 pub fn option_cue(option: &str, mighty: bool) -> Effect {
     let option = option.to_string();
     Effect::new("heroicOption", move |ctx| {
-        let (instance_id, def_id) = match ctx.live_self() {
-            Some(card) => (card.id.clone(), card.def_id.clone()),
-            None => (String::new(), ctx.def_id.clone().unwrap_or_default()),
-        };
+        let (instance_id, def_id) = ctx.named_card();
         let player = ctx.controller;
         push_cue(
             &mut ctx.sink,
@@ -172,10 +169,7 @@ pub fn option_cue(option: &str, mighty: bool) -> Effect {
 pub fn option_taken_cue(option: &str, random: bool) -> Effect {
     let option = option.to_string();
     Effect::new("optionTaken", move |ctx| {
-        let (instance_id, def_id) = match ctx.live_self() {
-            Some(card) => (card.id.clone(), card.def_id.clone()),
-            None => (String::new(), ctx.def_id.clone().unwrap_or_default()),
-        };
+        let (instance_id, def_id) = ctx.named_card();
         let player = ctx.controller;
         push_cue(
             &mut ctx.sink,

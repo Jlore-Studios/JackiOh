@@ -147,6 +147,16 @@ impl<'a> EffectContext<'a> {
         }
         crate::state::find_instance(self.sink.state, &snapshot.id).or(Some(snapshot))
     }
+
+    /// R9131025: the running card's id and definition for an event it pushes, a run with no card's too: the
+    /// card R3182000 names, `""` where none holds it.
+    pub fn named_card(&mut self) -> (String, String) {
+        if let Some(card) = self.live_self() {
+            return (card.id.clone(), card.def_id.clone());
+        }
+        let owner = crate::causes::source_named(&mut self.sink, self.frame_at);
+        (owner.unwrap_or_default(), self.def_id.clone().unwrap_or_default())
+    }
 }
 
 /// R5432000: events pushed while the context lived are its card's in the fuzz monitor's run record; R8517000:

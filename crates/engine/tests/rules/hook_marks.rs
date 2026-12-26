@@ -7,6 +7,7 @@ use jackioh_engine::effects::move_::bounce_card;
 use jackioh_engine::hook_marks::{mark_cardless_hook, mark_hook};
 use jackioh_engine::loop_cap::{begin_interaction, events_since};
 use jackioh_engine::recursion_log::{DeathRecord, RecursionLog};
+use jackioh_engine::subsystems::call_to_chaos::{CallToChaosArgs, ChaosEffectDef, ChaosGroup};
 use jackioh_engine::testkit::PlayerId::{P1, P2};
 use jackioh_engine::testkit::golden::{events_text, hashed_state_text, view_texts};
 use jackioh_engine::testkit::*;
@@ -106,6 +107,10 @@ fn quiet() -> CardDef {
 fn recaller() -> CardDef {
     unit("recaller", 27843)
 }
+/// R9131025: a Cry returning itself to hand, then cueing two options and a Call to Chaos.
+fn chooser() -> CardDef {
+    unit("chooser", 27890)
+}
 /// R3182000: a Unit token whose Activate's cost tributes it (R11): the ability resolves with no card.
 fn spent() -> CardDef {
     def(
@@ -166,6 +171,14 @@ fn stalling() -> CardDef {
     unit("stalling", 27853)
 }
 
+/// A Call to Chaos of one entry, so what the roll takes is fixed.
+static PING: [ChaosEffectDef; 1] = [ChaosEffectDef {
+    name: "ping",
+    group: ChaosGroup::Other,
+    label: "Deal 1 damage to the enemy hero",
+    build: hit_enemy_hero,
+}];
+
 fn defs() -> Vec<CardDef> {
     vec![
         charger(),
@@ -191,6 +204,7 @@ fn defs() -> Vec<CardDef> {
         body(),
         quiet(),
         recaller(),
+        chooser(),
         spent(),
     ]
 }
@@ -328,6 +342,23 @@ fn scripts() -> Vec<(String, CardScripts)> {
             both(Script {
                 cry: Some(hook(|_ctx| {
                     vec![effects::add_random_from_graveyard(json_as(json!({ "count": 1 })))]
+                })),
+                ..Script::default()
+            }),
+        ),
+        (
+            chooser().id,
+            both(Script {
+                cry: Some(hook(|_ctx| {
+                    vec![
+                        effects::add_random_from_graveyard(json_as(json!({ "count": 1 }))),
+                        jackioh_engine::heroic::option_cue("harmony", false),
+                        jackioh_engine::heroic::option_taken_cue("deal", true),
+                        effects::call_to_chaos(CallToChaosArgs {
+                            table: Some(&PING),
+                            ..CallToChaosArgs::default()
+                        }),
+                    ]
                 })),
                 ..Script::default()
             }),
@@ -1266,6 +1297,48 @@ fn r3182000_a_graveyard_crys_marker_names_its_card_and_is_hidden_once_the_cry_re
     );
     assert!(!names_anywhere(&view_events(&state, P2), &recaller().id));
     assert!(!names_anywhere(&view_events(&state, P2), &card.id));
+}
+
+/// R9131025 (fuzz seed 23469): a Cry triggered from a graveyard names its card in the option and Call to Chaos
+/// cues it pushes, so the seat that can't read the card once it is back in a hand reads neither.
+#[test]
+fn r9131025_a_graveyard_crys_option_and_chaos_cues_name_its_card_and_hide_with_it() {
+    let mut state = playing("grave-cues");
+    let card = new_instance(&mut state, &chooser().id, P1, Zone::Graveyard { player: P1 });
+    state.players.p1.graveyard.push(card.clone());
+
+    let events = trigger_cry_for_p1(&mut state, &card);
+    let kinds = ["heroicOption", "optionTaken", "chaosRolled"];
+    let named: Vec<(String, String)> = events
+        .iter()
+        .map(json_of)
+        .filter(|event| kinds.contains(&event["type"].as_str().unwrap_or_default()))
+        .map(|event| {
+            (
+                event["type"].as_str().unwrap_or_default().to_string(),
+                event["instanceId"].as_str().unwrap_or_default().to_string(),
+            )
+        })
+        .collect();
+    assert_eq!(named, kinds.map(|kind| (kind.to_string(), card.id.clone())));
+    let back = find_instance(&state, &card.id).expect("the card is still in the game");
+    assert_eq!(back.zone.z(), ZoneName::Hand);
+
+    assert!(names_anywhere(&view_events(&state, P1), &chooser().id));
+    let theirs = view_events(&state, P2);
+    for kind in kinds {
+        let cue = theirs
+            .iter()
+            .find(|event| event["type"] == kind)
+            .expect("the cue still travels");
+        assert_eq!(
+            (&cue["instanceId"], &cue["defId"]),
+            (&json!(HIDDEN_ID), &json!(HIDDEN_ID)),
+            "{kind}"
+        );
+    }
+    assert!(!names_anywhere(&theirs, &chooser().id));
+    assert!(!names_anywhere(&theirs, &card.id));
 }
 
 #[test]

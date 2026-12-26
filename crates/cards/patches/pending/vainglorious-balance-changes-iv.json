@@ -1,7 +1,7 @@
 {
   "title": "Vainglorious Balance Changes IV",
   "sources": "#9131",
-  "notes": "Every change of issue #9131, and the rulings R9131000 to R9131024. Games played before it fold under the kept scripts (script_before_9131, R767000). The cards under plays read a pool, a fusion or a memory this moves.",
+  "notes": "Every change of issue #9131, and the rulings R9131000 to R9131026. Games played before it fold under the kept scripts (script_before_9131, R767000). The cards under plays read a pool, a fusion or a memory this moves.",
   "player": {
     "title": "Vainglorious Balance Changes IV",
     "new": [],
@@ -46,7 +46,8 @@
       "Vain Crystal's text gives each infusion's stats, Armor and Activate in one line."
     ],
     "fixes": [
-      "Heir of the Last Light no longer turns off all card text while Scornboi tries to exile it, and a Black Hole no longer counts it as swallowed."
+      "Heir of the Last Light no longer turns off all card text while Scornboi tries to exile it, and a Black Hole no longer counts it as swallowed.",
+      "Your opponent can no longer read the name of a card in your deck or hand after its Cry ran from your graveyard (Rewind on Viola)."
     ]
   },
   "cards": [
