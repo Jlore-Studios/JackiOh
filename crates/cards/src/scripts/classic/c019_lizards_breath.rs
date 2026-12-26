@@ -195,7 +195,7 @@ mod tests {
 
                 assert_eq!(hits(&s), vec![2]);
                 assert_eq!(drawn(&s), 1);
-                s.expect_mana(P1, 3);
+                s.expect_mana(P1, 4);
                 s.expect_events(json!(["damage", "drawn"]));
             }
 
@@ -219,18 +219,18 @@ mod tests {
 
                 assert_eq!(hits(&s), vec![2]);
                 assert_eq!(drawn(&s), 0);
-                s.expect_mana(P1, 5);
+                s.expect_mana(P1, 6);
                 s.expect_events(json!(["damage", "manaChanged"]));
             }
 
             #[test]
-            fn s2_3_the_graveyard_s_mana_is_temporary_current_mana_rises_max_mana_stays_4() {
+            fn s2_3_the_graveyard_s_mana_is_temporary_current_mana_rises_max_mana_stays_5() {
                 crate::register_all();
                 let mut s = breath(Face::Base, 1, 3, 1, None);
 
                 s.play(BREATH, json!({ "targets": pick::hero("p2") }));
 
-                assert_eq!(serde_json::to_value(s.view(P1).you.mana).unwrap(), json!({ "current": 5, "max": 4 }));
+                assert_eq!(serde_json::to_value(s.view(P1).you.mana).unwrap(), json!({ "current": 6, "max": 5 }));
             }
 
             #[test]
@@ -254,7 +254,7 @@ mod tests {
                 assert_eq!(hits(&s), vec![6]);
                 s.expect_health(P2, 24);
                 assert_eq!(drawn(&s), 0);
-                s.expect_mana(P1, 3);
+                s.expect_mana(P1, 4);
             }
 
             #[test]
@@ -265,7 +265,7 @@ mod tests {
                 s.play(BREATH, json!({ "targets": pick::hero("p2") }));
 
                 assert_eq!(drawn(&s), 1);
-                s.expect_mana(P1, 3);
+                s.expect_mana(P1, 4);
                 let graveyard = def_ids(&s.pile(P1, "graveyard"));
                 assert!(graveyard.contains(&BREATH.to_string()));
             }
@@ -278,7 +278,7 @@ mod tests {
                 s.play(BREATH, json!({ "targets": pick::hero("p2") }));
 
                 assert_eq!(hits(&s), vec![2]);
-                s.expect_mana(P1, 5);
+                s.expect_mana(P1, 6);
             }
 
             #[test]
@@ -311,7 +311,7 @@ mod tests {
                 let mut mana = breath(Face::Base, 1, 3, 1, None);
                 step_param(mana.card_mut(BREATH), "mana", 1);
                 mana.play(BREATH, json!({ "targets": pick::hero("p2") }));
-                mana.expect_mana(P1, 6);
+                mana.expect_mana(P1, 7);
 
                 let mut extra = breath(Face::Base, 1, 1, 3, None);
                 step_param(extra.card_mut(BREATH), "extraDamage", 1);
@@ -332,7 +332,7 @@ mod tests {
 
                 assert_eq!(hits(&s), vec![8]);
                 assert_eq!(drawn(&s), 0);
-                s.expect_mana(P1, 5);
+                s.expect_mana(P1, 6);
             }
 
             #[test]
@@ -344,7 +344,7 @@ mod tests {
 
                 assert_eq!(hits(&s), vec![8]);
                 assert_eq!(drawn(&s), 1);
-                s.expect_mana(P1, 3);
+                s.expect_mana(P1, 4);
             }
 
             #[test]
@@ -356,7 +356,7 @@ mod tests {
 
                 assert_eq!(hits(&s), vec![4]);
                 assert_eq!(drawn(&s), 1);
-                s.expect_mana(P1, 5);
+                s.expect_mana(P1, 6);
                 s.expect_events(json!(["damage", "drawn", "manaChanged"]));
             }
 
@@ -369,7 +369,7 @@ mod tests {
 
                 assert_eq!(hits(&s), vec![8]);
                 assert_eq!(drawn(&s), 1);
-                s.expect_mana(P1, 3);
+                s.expect_mana(P1, 4);
             }
 
             #[test]
@@ -381,7 +381,7 @@ mod tests {
 
                 assert_eq!(hits(&s), vec![4]);
                 assert_eq!(drawn(&s), 1);
-                s.expect_mana(P1, 5);
+                s.expect_mana(P1, 6);
             }
 
             #[test]

@@ -1,12 +1,12 @@
 //! What a card costs outside play, and what the refresh gives (SPEC §2.3, §6.3 Cost and Mana, R24, R48, R65, R66, R78).
 //!  - R65 is one cost calculation in play and out: #69's Recruit filter and #51's brackets read it off the library card, as #30
 //!    and #94 did (R24, R66), so a `costMod`, kept in every zone (R78), moves it.
-//!  - §2.3: max mana is min(turns, 4) plus persistent modifiers; the next refresh's one-shot rider (#24, #21) moves current mana only.
+//!  - §2.3: max mana is min(turns, MAX_MANA) plus persistent modifiers; the next refresh's one-shot rider (#24, #21) moves current mana only.
 //!  - R65 (amended): player discounts (#35, #77, #78) price a play from the hand, so a library or graveyard card is read at its own cost.
 
 use jackioh_engine::testkit::*;
 
-const STOCKPILE: &str = "core-005";
+const SPELL: &str = "stand-in (1) Spell";
 const VANILLA: &str = "core-008";
 const STAB: &str = "stand-in (3) Spell";
 const SHREDDER: &str = "core-013"; // Jlockeed Shredder-10: a printed Unit
@@ -52,10 +52,10 @@ mod r65_one_cost_calculation_in_play_and_out_of_it {
         fn next_turn_cost(radiant_first: bool) -> i32 {
             let mut s = setup(json!({
                 "p1": {
-                    "hand": [CURVATURE, { "def": CURVATURE, "radiant": true }, COST_4, STOCKPILE],
+                    "hand": [CURVATURE, { "def": CURVATURE, "radiant": true }, COST_4, SPELL],
                     "library": LIBRARY,
                 },
-                "p2": { "hand": [STOCKPILE], "field": [MENACE], "library": LIBRARY },
+                "p2": { "hand": [SPELL], "field": [MENACE], "library": LIBRARY },
             }));
             let order = if radiant_first { [true, false] } else { [false, true] };
             for radiant in order {
@@ -80,9 +80,9 @@ mod r65_one_cost_calculation_in_play_and_out_of_it {
         let mut s = setup(json!({
             "p1": {
                 "hand": [CALL_TO_ARMS, RAPID],
-                "library": [{ "def": SHREDDER, "costMod": -2 }, STOCKPILE, STOCKPILE],
+                "library": [{ "def": SHREDDER, "costMod": -2 }, SPELL, SPELL],
             },
-            "p2": { "hand": [STOCKPILE], "field": [MENACE], "library": LIBRARY },
+            "p2": { "hand": [SPELL], "field": [MENACE], "library": LIBRARY },
         }));
         let shredder = s.pile("p1", "library").into_iter().find(|c| c.def_id == SHREDDER).expect("setup");
         assert_eq!(mana::effective_cost(s.state(), &shredder, Default::default()), 1);
@@ -98,7 +98,7 @@ mod r65_one_cost_calculation_in_play_and_out_of_it {
                 "hand": [TUTOR, RAPID],
                 "library": [{ "def": STAB, "costMod": -2 }],
             },
-            "p2": { "hand": [STOCKPILE], "field": [MENACE], "library": LIBRARY },
+            "p2": { "hand": [SPELL], "field": [MENACE], "library": LIBRARY },
         }));
         let stab = s.pile("p1", "library").into_iter().next().expect("setup");
         assert_eq!(mana::effective_cost(s.state(), &stab, Default::default()), 1);
@@ -119,26 +119,26 @@ mod s2_3_a_one_shot_refresh_rider_moves_current_mana_not_max_mana {
     use super::*;
 
     #[test]
-    fn s2_3_efficiency_dividends_next_turn_mana_and_hinders_lower_refresh_leave_max_mana_at_min_turns_4_as_mana_wells_gain_does_s6_3_mana()
+    fn s2_3_efficiency_dividends_next_turn_mana_and_hinders_lower_refresh_leave_max_mana_at_min_turns_5_as_mana_wells_gain_does_s6_3_mana()
      {
         let mut dividend = setup(json!({
             // Arbitrary seed: nothing random decides this test (#848).
             "seed": "edge-l8-dividend-max",
             "p1": { "hand": [DIVIDEND, HIT_JOB], "field": [TIMMY] },
-            "p2": { "hand": [STOCKPILE], "field": [TIMMY] },
+            "p2": { "hand": [SPELL], "field": [TIMMY] },
         }));
         dividend.play(DIVIDEND, json!({ "x": 4, "modes": ["mana"] }));
         dividend.end_turn(); // p2's turn.
         dividend.end_turn(); // p1's turn: the refresh the rider was stored for.
 
         assert_eq!(dividend.state().active, PlayerId::P1);
-        dividend.expect_mana("p1", 8);
-        assert_eq!(dividend.view("p1").you.mana, ManaView { current: 8, max: 4 });
+        dividend.expect_mana("p1", 9);
+        assert_eq!(dividend.view("p1").you.mana, ManaView { current: 9, max: 5 });
 
         let mut hinder = setup(json!({
             "seed": "edge-l8-hinder-max",
             "p1": { "hand": [HIT_JOB], "field": [TIMMY], "library": [HINDER, TIMMY, TIMMY, TIMMY] },
-            "p2": { "hand": [STOCKPILE], "field": [TIMMY], "library": [STOCKPILE, STOCKPILE, STOCKPILE] },
+            "p2": { "hand": [SPELL], "field": [TIMMY], "library": [SPELL, SPELL, SPELL] },
         }));
         hinder.end_turn(); // p2's turn.
         hinder.end_turn(); // p1's turn: the draw casts Hinder.
@@ -148,8 +148,8 @@ mod s2_3_a_one_shot_refresh_rider_moves_current_mana_not_max_mana {
         hinder.end_turn(); // p2's turn: the lowered refresh.
 
         assert_eq!(hinder.state().active, PlayerId::P2);
-        hinder.expect_mana("p2", 3);
-        assert_eq!(hinder.view("p2").you.mana, ManaView { current: 3, max: 4 });
+        hinder.expect_mana("p2", 4);
+        assert_eq!(hinder.view("p2").you.mana, ManaView { current: 4, max: 5 });
     }
 }
 

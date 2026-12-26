@@ -17,7 +17,7 @@ import type { Tag } from "./generated/Tag.ts";
 
 export type { Difficulty, Handicap, CraftHatPrice, CraftKeywordPrice, CraftVerbPrice, DuosTeamRules };
 
-export const AI_DIFFICULTY: Readonly<Record<Difficulty, Handicap>> = {"easy":{"deckSize":25,"manaBonus":0,"manaCap":4,"extraOpeningCards":0,"extraDrawsPerTurn":0},"medium":{"deckSize":30,"manaBonus":1,"manaCap":5,"extraOpeningCards":1,"extraDrawsPerTurn":0},"hard":{"deckSize":35,"manaBonus":1,"manaCap":7,"extraOpeningCards":1,"extraDrawsPerTurn":1}};
+export const AI_DIFFICULTY: Readonly<Record<Difficulty, Handicap>> = {"easy":{"deckSize":25,"manaBonus":0,"manaCap":5,"extraOpeningCards":0,"extraDrawsPerTurn":0},"medium":{"deckSize":30,"manaBonus":1,"manaCap":6,"extraOpeningCards":1,"extraDrawsPerTurn":0},"hard":{"deckSize":35,"manaBonus":1,"manaCap":8,"extraOpeningCards":1,"extraDrawsPerTurn":1}};
 export const AI_TUTORIAL: Handicap = {"deckSize":12,"manaBonus":0,"manaCap":3,"extraOpeningCards":0,"extraDrawsPerTurn":0,"heroHealth":20,"tutorialCardsOnly":true,"deckCopies":4};
 export const ANCIENT_FLEET_MAP_DEF_ID = "stinkyscape-t-map-to-the-ancient-fleet";
 export const BACKROW_ZONES = 5;
@@ -62,7 +62,7 @@ export const GLITCH_ODDS_DENOMINATOR = 10000;
 export const GLITCH_ODDS_PER_SYSTEM_PLAY = 1;
 export const HAND_CAP = 10;
 export const HERO_HEALTH = 30;
-export const HUMAN_HANDICAP: Handicap = {"deckSize":25,"manaBonus":0,"manaCap":4,"extraOpeningCards":0,"extraDrawsPerTurn":0};
+export const HUMAN_HANDICAP: Handicap = {"deckSize":25,"manaBonus":0,"manaCap":5,"extraOpeningCards":0,"extraDrawsPerTurn":0};
 export const JADE_BEAUTY_DEF_ID = "meditative-039-5";
 export const KY_COMPETITION_SECONDS = 60;
 export const LIBRARY_CAP = 60;
@@ -70,7 +70,7 @@ export const LOADOUT_DECKS = 3;
 export const LOSER_DRAWS_REASONS: readonly GameOverReason[] = ["fled"];
 export const MARKET_GLITCH_ODDS_DENOMINATOR = 10000;
 export const MAX_COPIES = 1;
-export const MAX_MANA = 4;
+export const MAX_MANA = 5;
 export const OPENING_DRAW: readonly [number, ...number[]] = [3,4];
 export const PROMPT_CARD_OPTION_LIMIT = 6;
 export const RANDOM_ATTACK_TARGET = "random";
@@ -91,7 +91,7 @@ export const TRIBAL_TAGS: readonly Tag[] = ["Human","Felinor","KY","CN","Jlockee
 export const TURN_CAP_PLAYER_TURNS = 60;
 export const TUTORIAL_BARRED_RARITIES: readonly Rarity[] = ["Legendary","Mythic"];
 export const TUTORIAL_CARD_SET: SetName = "Training Grounds";
-export const TUTORIAL_HUMAN: Handicap = {"deckSize":20,"manaBonus":0,"manaCap":4,"extraOpeningCards":0,"extraDrawsPerTurn":0,"heroFloor":1,"deckCopies":4};
+export const TUTORIAL_HUMAN: Handicap = {"deckSize":20,"manaBonus":0,"manaCap":5,"extraOpeningCards":0,"extraDrawsPerTurn":0,"heroFloor":1,"deckCopies":4};
 export const UNIT_ZONES = 5;
 export const VERSIONS_SCHEME = 4;
 export const VOTE_TALLY_SIZE = 3;

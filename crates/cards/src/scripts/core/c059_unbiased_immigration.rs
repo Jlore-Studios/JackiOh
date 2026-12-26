@@ -243,10 +243,10 @@ mod tests {
         }
 
         #[test]
-        fn r65_paid_1_the_added_card_keeps_its_own_cost() {
+        fn r65_paid_3_the_added_card_keeps_its_own_cost() {
             let mut g = in_hand(false);
 
-            g.play("core-059", json!({ "zone": 1 })).expect_mana(P1, 3);
+            g.play("core-059", json!({ "zone": 1 })).expect_mana(P1, 2);
             g.activate("core-059", json!({}));
 
             let added = only_added(&g);
@@ -254,7 +254,7 @@ mod tests {
         }
 
         #[test]
-        fn r65_paid_4_the_added_card_costs_0() {
+        fn r65_paid_5_the_added_card_costs_0() {
             let mut g = in_hand(false);
 
             // R81: the embiggen price travels in the `play` action; §10.6 says no Core card prompts for it.
@@ -381,7 +381,7 @@ mod tests {
         }
 
         #[test]
-        fn r65_paid_4_on_the_radiant_face_radiant_and_costing_0() {
+        fn r65_paid_5_on_the_radiant_face_radiant_and_costing_0() {
             let mut g = in_hand(true);
 
             g.play("core-059", json!({ "zone": 1, "embiggen": true }));

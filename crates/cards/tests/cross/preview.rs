@@ -216,6 +216,7 @@ const RAPID_REPLENISH: &str = "core-010"; // Rapid Replenish: Combo 3, a free an
 const TEMPO_TIMMY: &str = "core-011";
 const BIG_D_FENDER: &str = "core-001";
 const MENACE: &str = "core-019"; // Midrange Menace: library filler
+const SPELL: &str = "stand-in (1) Spell";
 const STOCKPILE: &str = "core-005";
 
 fn at_enemy_hero() -> Value {
@@ -632,11 +633,11 @@ mod c38_quickstriker_previews_x_the_count_the_next_play_reads_r280 {
         let mut s = scenario(json!({
             "p1": {
                 "backrow": [{ "def": QUICKSTRIKER, "radiant": radiant_of(face) }],
-                "hand": [RAPID_REPLENISH, TEMPO_TIMMY, BIG_D_FENDER, STOCKPILE],
+                "hand": [RAPID_REPLENISH, TEMPO_TIMMY, BIG_D_FENDER, SPELL],
                 "library": [MENACE, MENACE, MENACE, MENACE],
                 "mana": 10,
             },
-            "p2": { "hand": [STOCKPILE], "library": [MENACE] },
+            "p2": { "hand": [SPELL], "library": [MENACE] },
         }));
         let multiple = if face == FaceKind::Radiant { 2 } else { 1 };
 
@@ -687,10 +688,10 @@ mod c40_echoes_of_the_forgotten_previews_its_start_of_turn_damage_r280 {
         let mut s = scenario(json!({
             "p1": {
                 "backrow": [{ "def": ECHOES, "radiant": radiant_of(face) }],
-                "exile": [STOCKPILE, TEMPO_TIMMY, MENACE],
+                "exile": [SPELL, TEMPO_TIMMY, MENACE],
                 "library": [MENACE, TEMPO_TIMMY],
             },
-            "p2": { "exile": [STOCKPILE, STOCKPILE, STOCKPILE, STOCKPILE, STOCKPILE] },
+            "p2": { "exile": [SPELL, SPELL, SPELL, SPELL, SPELL] },
         }));
 
         assert_eq!(value_of(&s.view(PlayerId::P1).you.backrow[0]), expected);
@@ -721,13 +722,13 @@ mod c70_spiteful_stab_previews_its_damage_r280 {
         opts["hand"] = json!([{ "def": SPITEFUL_STAB, "radiant": radiant_of(face) }, RAPID_REPLENISH]);
         scenario(json!({
             "p1": opts,
-            "p2": { "field": [MENACE], "exile": [STOCKPILE, STOCKPILE, STOCKPILE] },
+            "p2": { "field": [MENACE], "exile": [SPELL, SPELL, SPELL] },
         }))
     }
 
     fn previews_and_deals(face: FaceKind, health: i32, exiled: usize, damage: i32) {
         jackioh_cards::register_all();
-        let mut s = stab(face, json!({ "health": health, "exile": vec![STOCKPILE; exiled] }));
+        let mut s = stab(face, json!({ "health": health, "exile": vec![SPELL; exiled] }));
         let card = s.card(SPITEFUL_STAB).id.clone();
         assert_eq!(value_of(&hand_card(&s.view(PlayerId::P1), &card)), damage);
 
@@ -777,10 +778,10 @@ mod c91_fed_fauci_previews_the_mana_its_next_start_of_turn_gives_r280 {
             "active": "p2",
             "p1": {
                 "field": [{ "def": FED_FAUCI, "radiant": radiant_of(face), "counters": { "plague": 2 } }],
-                "hand": [STOCKPILE],
+                "hand": [SPELL],
                 "library": [MENACE, MENACE],
             },
-            "p2": { "hand": [STOCKPILE], "library": [MENACE, MENACE] },
+            "p2": { "hand": [SPELL], "library": [MENACE, MENACE] },
         }));
 
         assert_eq!(value_of(&s.view(PlayerId::P1).you.units[0]), expected);
@@ -788,7 +789,7 @@ mod c91_fed_fauci_previews_the_mana_its_next_start_of_turn_gives_r280 {
 
         s.end_turn(); // p1's turn starts: the refresh, then the hook (R62)
 
-        s.expect_mana(PlayerId::P1, 4 + expected);
+        s.expect_mana(PlayerId::P1, 5 + expected);
     }
 
     #[test]
@@ -884,7 +885,7 @@ mod t_ai_6_datacenter_fire_previews_the_damage_each_hero_would_take_r280 {
                         "library": [MENACE],
                         "backrow": [up(TWINSPELL, 1)],
                     },
-                    "p2": { "hand": [STOCKPILE], "library": [MENACE], "backrow": [up(FARM, 1)] },
+                    "p2": { "hand": [SPELL], "library": [MENACE], "backrow": [up(FARM, 1)] },
                 }));
                 let card = must(held(&s, PlayerId::P1, DATACENTER_FIRE), "p1's Datacenter Fire");
                 let hook = must(preview_hook(DATACENTER_FIRE, face), "the hook");
@@ -911,7 +912,7 @@ mod r280_a_fused_core_card_lists_its_ingredients_previews_in_order {
     fn r280_a_crafted_equation_stab_previews_both_numbers_and_its_cry_deals_their_sum() {
         jackioh_cards::register_all();
         let mut s = scenario(json!({
-            "p1": { "hand": [MATH_EQUATION, SPITEFUL_STAB, RAPID_REPLENISH], "health": 20, "exile": [STOCKPILE], "mana": 10 },
+            "p1": { "hand": [MATH_EQUATION, SPITEFUL_STAB, RAPID_REPLENISH], "health": 20, "exile": [SPELL], "mana": 10 },
             "p2": { "field": [MENACE] },
         }));
         let ingredients = vec![s.card(MATH_EQUATION).clone(), s.card(SPITEFUL_STAB).clone()];
@@ -982,8 +983,8 @@ mod r2476000_a_fused_card_previews_what_each_ingredient_remembers {
     fn r2476000_r102_a_crafted_cube_cube_names_both_meals_each_after_its_own_remember_it() {
         jackioh_cards::register_all();
         let mut s = scenario(json!({
-            "p1": { "mana": 10, "hand": [CUBE, CUBE, STOCKPILE], "field": [MENACE, POINTMASTER] },
-            "p2": { "hand": [STOCKPILE], "field": [MENACE] },
+            "p1": { "mana": 10, "hand": [CUBE, CUBE, SPELL], "field": [MENACE, POINTMASTER] },
+            "p2": { "hand": [SPELL], "field": [MENACE] },
         }));
         let cubes: Vec<CardInstance> =
             s.hand(PlayerId::P1).iter().filter(|card| card.def_id == CUBE).cloned().collect();
@@ -1040,10 +1041,10 @@ mod c_19_lizards_breath_previews_the_pile_or_piles_that_would_count_now_r280 {
             "p1": {
                 "hand": [{ "def": LIZARDS_BREATH, "radiant": radiant_of(face) }, RAPID_REPLENISH],
                 "library": vec![X; deck],
-                "graveyard": vec![STOCKPILE; graveyard],
-                "exile": vec![STOCKPILE; exile],
+                "graveyard": vec![SPELL; graveyard],
+                "exile": vec![SPELL; exile],
             },
-            "p2": { "hand": [STOCKPILE] },
+            "p2": { "hand": [SPELL] },
         }))
     }
 
@@ -1099,7 +1100,7 @@ mod c_19_lizards_breath_previews_the_pile_or_piles_that_would_count_now_r280 {
 
         s.play(LIZARDS_BREATH, json!({ "targets": [at_enemy_hero()] }));
 
-        s.expect_mana(PlayerId::P1, 5);
+        s.expect_mana(PlayerId::P1, 6);
     }
 
     #[test]
@@ -1126,7 +1127,7 @@ mod c_19_lizards_breath_previews_the_pile_or_piles_that_would_count_now_r280 {
         s.play(LIZARDS_BREATH, json!({ "targets": [at_enemy_hero()] }));
 
         assert_eq!(hits_on(&s, PlayerId::P2), vec![8]);
-        s.expect_mana(PlayerId::P1, 5);
+        s.expect_mana(PlayerId::P1, 6);
         assert_eq!(draws(&s), 0);
     }
 
@@ -1155,8 +1156,8 @@ mod c_19_lizards_breath_previews_the_pile_or_piles_that_would_count_now_r280 {
     fn r280_it_follows_the_piles_as_they_change_a_pile_growing_past_another_moves_the_preview() {
         jackioh_cards::register_all();
         let mut s = scenario(json!({
-            "p1": { "hand": [LIZARDS_BREATH, RAPID_REPLENISH, STOCKPILE], "library": [X, X, X], "graveyard": [STOCKPILE, STOCKPILE] },
-            "p2": { "hand": [STOCKPILE] },
+            "p1": { "hand": [LIZARDS_BREATH, RAPID_REPLENISH, STOCKPILE], "library": [X, X, X], "graveyard": [SPELL, SPELL] },
+            "p2": { "hand": [SPELL] },
         }));
         assert_eq!(
             preview(&s).and_then(|list| list.first().and_then(|entry| entry.display.clone())),
@@ -1184,15 +1185,15 @@ mod c_19_lizards_breath_previews_the_pile_or_piles_that_would_count_now_r280 {
      {
         jackioh_cards::register_all();
         let one = scenario(json!({
-            "p1": { "hand": [LIZARDS_BREATH, STOCKPILE], "library": [X, X, X], "graveyard": [STOCKPILE], "exile": [STOCKPILE] },
-            "p2": { "hand": [STOCKPILE], "library": [X] },
+            "p1": { "hand": [LIZARDS_BREATH, SPELL], "library": [X, X, X], "graveyard": [SPELL], "exile": [SPELL] },
+            "p2": { "hand": [SPELL], "library": [X] },
         }));
         let other = scenario(json!({
             "p1": {
                 "hand": [LIZARDS_BREATH, MENACE],
                 "library": [TEMPO_TIMMY, BIG_D_FENDER, RAPID_REPLENISH],
-                "graveyard": [STOCKPILE],
-                "exile": [STOCKPILE],
+                "graveyard": [SPELL],
+                "exile": [SPELL],
             },
             "p2": { "hand": [MATH_EQUATION], "library": [BIG_D_FENDER] },
         }));
@@ -1244,14 +1245,14 @@ mod r280_each_core_hook_is_a_pure_read_of_public_facts {
         for id in PREVIEWED {
             for radiant in [false, true] {
                 for active in PLAYER_IDS {
-                    let common_p2 = json!({ "hand": [MATH_EQUATION, STOCKPILE], "library": [MENACE, TEMPO_TIMMY], "exile": [STOCKPILE] });
+                    let common_p2 = json!({ "hand": [MATH_EQUATION, SPELL], "library": [MENACE, TEMPO_TIMMY], "exile": [SPELL] });
                     let face = if radiant { "radiant" } else { "base" };
                     out.push(Placement {
                         name: format!("{id} {face} in hand, {active} active"),
                         opts: json!({
                             "active": active,
                             "p2": common_p2,
-                            "p1": { "hand": [{ "def": id, "radiant": radiant }], "library": [MENACE], "exile": [STOCKPILE], "health": 17 },
+                            "p1": { "hand": [{ "def": id, "radiant": radiant }], "library": [MENACE], "exile": [SPELL], "health": 17 },
                         }),
                         id,
                         zone: ConditionZone::Hand,
@@ -1265,7 +1266,7 @@ mod r280_each_core_hook_is_a_pure_read_of_public_facts {
                         json!({ "backrow": [{ "def": id, "radiant": radiant }] })
                     };
                     p1["library"] = json!([MENACE]);
-                    p1["exile"] = json!([STOCKPILE]);
+                    p1["exile"] = json!([SPELL]);
                     p1["health"] = json!(17);
                     out.push(Placement {
                         name: format!("{id} {face} on the field, {active} active"),
@@ -1331,7 +1332,7 @@ mod r280_each_core_hook_is_a_pure_read_of_public_facts {
                     "backrow": [BREAD_AND_BUTTER, QUICKSTRIKER, { "def": ECHOES, "radiant": true }],
                     "field": [{ "def": FED_FAUCI, "counters": { "plague": 2 } }],
                     "library": library,
-                    "exile": [STOCKPILE, STOCKPILE],
+                    "exile": [SPELL, SPELL],
                     "health": 18,
                     "mana": 3,
                 },
@@ -1339,7 +1340,7 @@ mod r280_each_core_hook_is_a_pure_read_of_public_facts {
                     "hand": p2_hand,
                     "library": library,
                     "backrow": [{ "def": BREAD_AND_BUTTER, "radiant": true }, QUICKSTRIKER],
-                    "exile": [STOCKPILE],
+                    "exile": [SPELL],
                 },
             }))
         }
@@ -1358,9 +1359,9 @@ mod r280_each_core_hook_is_a_pure_read_of_public_facts {
         }
 
         let one = board(
-            &[MENACE, TEMPO_TIMMY, STOCKPILE],
+            &[MENACE, TEMPO_TIMMY, SPELL],
             vec![json!({ "def": MATH_EQUATION, "costMod": 1 })],
-            vec![json!(STOCKPILE)],
+            vec![json!(SPELL)],
         );
         let for_p1 = board(
             &[BIG_D_FENDER, BIG_D_FENDER, RAPID_REPLENISH],
@@ -1371,7 +1372,7 @@ mod r280_each_core_hook_is_a_pure_read_of_public_facts {
         let for_p2 = board(
             &[BIG_D_FENDER, RAPID_REPLENISH, RAPID_REPLENISH],
             vec![json!({ "def": MATH_EQUATION, "costMod": 4, "radiant": true })],
-            vec![json!(STOCKPILE)],
+            vec![json!(SPELL)],
         );
         assert_eq!(previews(&for_p2, PlayerId::P2), previews(&one, PlayerId::P2));
 
@@ -1386,8 +1387,8 @@ mod c_1_curse_of_the_forgotten_classic_previews_n_its_one_hit_r280 {
 
     fn curse(face: FaceKind, their_exile: usize) -> Scenario {
         scenario(json!({
-            "p1": { "hand": [{ "def": CURSE, "radiant": radiant_of(face) }, RAPID_REPLENISH], "library": [MENACE, TEMPO_TIMMY], "exile": [STOCKPILE] },
-            "p2": { "hand": [STOCKPILE], "exile": vec![STOCKPILE; their_exile], "library": [MENACE] },
+            "p1": { "hand": [{ "def": CURSE, "radiant": radiant_of(face) }, RAPID_REPLENISH], "library": [MENACE, TEMPO_TIMMY], "exile": [SPELL] },
+            "p2": { "hand": [SPELL], "exile": vec![SPELL; their_exile], "library": [MENACE] },
         }))
     }
 
@@ -1500,13 +1501,13 @@ mod c_43_plague_nuke_previews_the_mana_it_would_give_now_r280 {
                 "hand": [{ "def": PLAGUE_NUKE, "radiant": radiant_of(face) }, RAPID_REPLENISH],
                 "field": [{ "def": VANILLA, "counters": { "plague": mine } }],
             },
-            "p2": { "hand": [STOCKPILE], "field": [{ "def": MENACE, "counters": { "plague": theirs } }, TEMPO_TIMMY] },
+            "p2": { "hand": [SPELL], "field": [{ "def": MENACE, "counters": { "plague": theirs } }, TEMPO_TIMMY] },
         }))
     }
 
     fn gained(s: &Scenario) -> i32 {
-        // The Spell paid (4) of 4; read from p1's view (§10.8).
-        s.view(PlayerId::P1).you.mana.current
+        // Past the 1 mana the (4) Spell leaves of 5; read from p1's view (§10.8).
+        s.view(PlayerId::P1).you.mana.current - 1
     }
 
     fn label_is_the_formulas_words(face: FaceKind) {
@@ -1608,9 +1609,9 @@ mod r280_r583_c_44_and_45_preview_the_permanents_they_would_exile {
     fn board(audit: &str, enemy_trap: &str, active: PlayerId) -> Scenario {
         scenario(json!({
             "active": active,
-            "p1": { "hand": [{ "def": audit, "radiant": true }, STOCKPILE], "field": ["core-008", "core-022"], "library": [MENACE] },
+            "p1": { "hand": [{ "def": audit, "radiant": true }, SPELL], "field": ["core-008", "core-022"], "library": [MENACE] },
             "p2": {
-                "hand": [STOCKPILE],
+                "hand": [SPELL],
                 "field": ["core-008", "core-022"],
                 "backrow": [{ "def": enemy_trap, "faceUp": false }],
                 "library": [MENACE],
@@ -1680,11 +1681,11 @@ mod c_74_twice_forward_previews_the_plays_it_has_counted_to_its_controller_alone
         scenario(json!({
             "active": "p2",
             "p1": {
-                "hand": [STOCKPILE],
+                "hand": [SPELL],
                 "backrow": [{ "def": TWICE_FORWARD, "radiant": radiant_of(face), "faceUp": false }],
                 "library": [MENACE],
             },
-            "p2": { "hand": [TIMMY, STOCKPILE], "library": [MENACE, MENACE] },
+            "p2": { "hand": [TIMMY, SPELL], "library": [MENACE, MENACE] },
         }))
     }
 
@@ -1771,7 +1772,7 @@ mod c_59_plague_doctor_previews_n_the_hit_its_cry_deals_r280 {
                 "library": [MENACE],
             },
             "p2": {
-                "hand": [STOCKPILE],
+                "hand": [SPELL],
                 "field": [{ "def": MENACE, "counters": { "plague": 1 } }],
                 "backrow": [{ "def": PAWN, "faceUp": false, "counters": { "plague": 3 } }],
                 "health": 30,
@@ -1840,7 +1841,7 @@ mod c_59_plague_doctor_previews_n_the_hit_its_cry_deals_r280 {
         jackioh_cards::register_all();
         let s = scenario(json!({
             "p1": { "field": [{ "def": PLAGUE_DOCTOR, "counters": { "plague": 1 } }], "hand": [RAPID_REPLENISH] },
-            "p2": { "field": [{ "def": MENACE, "counters": { "plague": 2 } }], "hand": [STOCKPILE] },
+            "p2": { "field": [{ "def": MENACE, "counters": { "plague": 2 } }], "hand": [SPELL] },
         }));
         assert_eq!(value_of(&s.view(PlayerId::P1).you.units[0]), 5);
         assert_eq!(value_of(&s.view(PlayerId::P2).opponent.units[0]), 5);
@@ -1850,7 +1851,7 @@ mod c_59_plague_doctor_previews_n_the_hit_its_cry_deals_r280 {
     fn r280_an_empty_field_previews_2_on_the_base_face_its_own_placement_and_the_cry_then_deals_that() {
         jackioh_cards::register_all();
         let mut s = scenario(
-            json!({ "p1": { "hand": [PLAGUE_DOCTOR, RAPID_REPLENISH] }, "p2": { "hand": [STOCKPILE] } }),
+            json!({ "p1": { "hand": [PLAGUE_DOCTOR, RAPID_REPLENISH] }, "p2": { "hand": [SPELL] } }),
         );
         assert_eq!(value_of(&hand_card(&s.view(PlayerId::P1), &s.card(PLAGUE_DOCTOR).id)), 2);
 
@@ -1918,7 +1919,7 @@ mod c_88_siphon_squad_previews_x_the_attack_its_aura_takes_off_each_enemy_unit_r
         }
         scenario(json!({
             "p1": { "hand": [RAPID_REPLENISH], "backrow": [entry] },
-            "p2": { "hand": [STOCKPILE], "field": enemies },
+            "p2": { "hand": [SPELL], "field": enemies },
         }))
     }
 
@@ -1978,7 +1979,7 @@ mod c_88_siphon_squad_previews_x_the_attack_its_aura_takes_off_each_enemy_unit_r
     fn r280_in_hand_it_previews_the_x_it_would_take_now() {
         jackioh_cards::register_all();
         let s = scenario(
-            json!({ "p1": { "hand": [SIPHON_SQUAD, RAPID_REPLENISH] }, "p2": { "field": [MENACE], "hand": [STOCKPILE] } }),
+            json!({ "p1": { "hand": [SIPHON_SQUAD, RAPID_REPLENISH] }, "p2": { "field": [MENACE], "hand": [SPELL] } }),
         );
         assert_eq!(value_of(&hand_card(&s.view(PlayerId::P1), &s.card(SIPHON_SQUAD).id)), 2);
     }
@@ -2012,7 +2013,7 @@ mod c_88_siphon_squad_previews_x_the_attack_its_aura_takes_off_each_enemy_unit_r
             let mut s = scenario(json!({
                 "active": active,
                 "p1": { "hand": [RAPID_REPLENISH], "backrow": [{ "def": SIPHON_SQUAD, "faceUp": false }], "library": [MENACE] },
-                "p2": { "hand": [STOCKPILE], "field": [MENACE], "library": [MENACE] },
+                "p2": { "hand": [SPELL], "field": [MENACE], "library": [MENACE] },
             }));
             reveal(&mut s);
             let card = must(s.backrow(PlayerId::P1, 1), "the Siphon");
@@ -2057,7 +2058,7 @@ mod c_46_divine_favor_previews_how_many_cards_it_would_draw_now_r280 {
         hand.extend((0..yours).map(|_| json!(RAPID_REPLENISH)));
         let mut s = scenario(json!({
             "p1": { "hand": hand, "library": vec![MENACE; 8] },
-            "p2": { "hand": vec![STOCKPILE; opponent_hand] },
+            "p2": { "hand": vec![SPELL; opponent_hand] },
         }));
         let card = s.card(DIVINE_FAVOR).id.clone();
         assert_eq!(
@@ -2083,7 +2084,7 @@ mod c_46_divine_favor_previews_how_many_cards_it_would_draw_now_r280 {
         jackioh_cards::register_all();
         let mut s = scenario(json!({
             "p1": { "hand": [DIVINE_FAVOR, RAPID_REPLENISH, RAPID_REPLENISH], "library": [MENACE] },
-            "p2": { "hand": [STOCKPILE] },
+            "p2": { "hand": [SPELL] },
         }));
         let card = s.card(DIVINE_FAVOR).id.clone();
         assert_eq!(value_of(&hand_card(&s.view(PlayerId::P1), &card)), 0);
@@ -2094,8 +2095,7 @@ mod c_46_divine_favor_previews_how_many_cards_it_would_draw_now_r280 {
     #[test]
     fn r280_in_the_opponents_hand_it_is_hidden_p2s_view_carries_no_preview_of_it() {
         jackioh_cards::register_all();
-        let s =
-            scenario(json!({ "p1": { "hand": [DIVINE_FAVOR] }, "p2": { "hand": [STOCKPILE, STOCKPILE] } }));
+        let s = scenario(json!({ "p1": { "hand": [DIVINE_FAVOR] }, "p2": { "hand": [SPELL, SPELL] } }));
         assert_eq!(s.view(PlayerId::P2).opponent.hand, HandView::Count { count: 1 });
         assert_eq!(
             json_of(&shown_of(&hand_card(&s.view(PlayerId::P1), &s.card(DIVINE_FAVOR).id))),
@@ -2108,7 +2108,7 @@ mod c_46_divine_favor_previews_how_many_cards_it_would_draw_now_r280 {
      {
         jackioh_cards::register_all();
         let s = scenario(
-            json!({ "p1": { "hand": [DIVINE_FAVOR, RAPID_REPLENISH] }, "p2": { "hand": [STOCKPILE, STOCKPILE, STOCKPILE] } }),
+            json!({ "p1": { "hand": [DIVINE_FAVOR, RAPID_REPLENISH] }, "p2": { "hand": [SPELL, SPELL, SPELL] } }),
         );
         let card = s.card(DIVINE_FAVOR).id.clone();
         let (copy, self_) = fenced(s.state(), &card, Fence::Whole, Fence::SizeOnly, false);
@@ -2128,11 +2128,11 @@ mod c_46_divine_favor_previews_how_many_cards_it_would_draw_now_r280 {
     fn r280_two_games_that_differ_only_in_the_cards_hidden_from_a_viewer_show_the_same_preview() {
         jackioh_cards::register_all();
         let one = scenario(
-            json!({ "p1": { "hand": [DIVINE_FAVOR, RAPID_REPLENISH] }, "p2": { "hand": [STOCKPILE, MENACE, MENACE] } }),
+            json!({ "p1": { "hand": [DIVINE_FAVOR, RAPID_REPLENISH] }, "p2": { "hand": [SPELL, MENACE, MENACE] } }),
         );
         let two = scenario(json!({
             "p1": { "hand": [DIVINE_FAVOR, RAPID_REPLENISH] },
-            "p2": { "hand": [MATH_EQUATION, STOCKPILE, BIG_D_FENDER] },
+            "p2": { "hand": [MATH_EQUATION, SPELL, BIG_D_FENDER] },
         }));
         let of = |s: &Scenario| -> Option<Vec<PreviewValue>> {
             shown_of(&hand_card(&s.view(PlayerId::P1), &s.card(DIVINE_FAVOR).id))
@@ -2148,7 +2148,7 @@ mod c_46_divine_favor_previews_how_many_cards_it_would_draw_now_r280 {
                 "hand": [{ "def": DIVINE_FAVOR, "radiant": true }, "classic-057", RAPID_REPLENISH],
                 "library": [MENACE, MENACE, MENACE, MENACE],
             },
-            "p2": { "hand": [STOCKPILE, STOCKPILE] },
+            "p2": { "hand": [SPELL, SPELL] },
         }));
         s.play(DIVINE_FAVOR, json!({}));
         let echo = s.card("classic-057").id.clone();

@@ -4,6 +4,7 @@
 //! asks pauses the list (R113, R117). Each draw prices only the card IT put in the hand: `costMod` −1, which
 //! R65 never lets reach an X-cost card; a card cast on draw (R58), a burned card, a fatigue draw and a limited
 //! draw get nothing.
+//! Its tests also cite R4, R97, R386, R596, R682.
 
 use jackioh_engine::effects::{damage_enemy_or_heal_friend, draw_priced};
 use jackioh_engine::prelude::*;
@@ -157,9 +158,9 @@ mod tests {
         fn r65_an_x_cost_card_it_draws_gets_no_discount_buff_billy_played_for_2_still_costs_2() {
             let mut s = scenario(json!({ "p1": { "hand": [GRAPE, FILLER], "library": [BILLY] }, "p2": { "hand": [FILLER] } }));
             s.play(GRAPE, json!({ "targets": [{ "pick": "hero", "player": "p2" }] }));
-            s.expect_mana(P1, 3);
+            s.expect_mana(P1, 4);
             s.play(BILLY, json!({ "zone": 1, "x": 2 }));
-            s.expect_mana(P1, 1);
+            s.expect_mana(P1, 2);
         }
 
         #[test]

@@ -863,7 +863,7 @@ describe("B11: GLOSSARY and KEYWORD_MARK", () => {
       // R781005: the cards print it lower-case, in the singular and the plural.
       "Combat keyword": ["combat keywords", "combat keyword"],
       // R910000: the lower-case and inflected spellings the cards print mid-sentence.
-      Tribute: ["Tributes"],
+      Tribute: ["Tributes", "Tributed"],
       // R7782000: VG #193 prints the plural.
       Disciple: ["Disciples"],
       Fuse: ["fuse", "fused", "fuses"],
@@ -1168,6 +1168,7 @@ describe("R910000: a trigger or verb bolds wherever a card uses it, in every cas
       ["Transform", "classicplus-073-1", "base", "transforms"],
       ["Lock", "vainglorious-126", "base", "Locked"],
       ["Tribute", "core-055", "base", "Tributes"],
+      ["Tribute", "vainglorious-070", "base", "Tributed"],
       ["Buff", "meditative-084", "base", "Buffs"],
       ["Nerf", "meditative-084", "base", "Nerfs"],
       ["Redirect", "meditative-092", "base", "redirected"],
@@ -1205,7 +1206,7 @@ describe("R910000: a trigger or verb bolds wherever a card uses it, in every cas
   });
 
   it("R910000 every alias it adds and every plain spelling is one a card prints, and a plain spelling prints plain", () => {
-    const added = ["Tributes", "fuse", "fused", "transform", "transforms", "Locked", "steal", "bounced", "Nerfs", "Buffs", "redirected", "exile", "exiles", "exiled", "marked"];
+    const added = ["Tributes", "Tributed", "fuse", "fused", "transform", "transforms", "Locked", "steal", "bounced", "Nerfs", "Buffs", "redirected", "exile", "exiles", "exiled", "marked"];
     for (const spelling of [...added, ...PLAIN_SPELLINGS]) {
       expect(PLAYED_TEXTS.some(({ text }) => text.includes(spelling)), spelling).toBe(true);
     }

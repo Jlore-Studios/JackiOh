@@ -85,7 +85,7 @@ mod tests {
     fn gains_2_mana_and_draws_1() {
         let mut s = played(false);
         // 4 of 4, the Red Narcor at (0): 2 more, above max as temporary mana is (§2.3).
-        s.expect_mana(P1, 6);
+        s.expect_mana(P1, 7);
         assert_eq!(drawn(&s), ["core-008"], "the library's top card");
         assert_eq!(s.pile(P1, "library").len(), LIBRARY.len() - 1);
     }
@@ -110,7 +110,7 @@ mod tests {
         let id = crate::resources_in_hand(&s, P1)[0].id.clone();
         set_param(s.card_mut(id.as_str()), "mana", 5);
         play_resource(&mut s, P1, ID, Value::Null);
-        s.expect_mana(P1, 9);
+        s.expect_mana(P1, 10);
     }
 
     #[test]
@@ -168,7 +168,7 @@ mod tests {
         #[test]
         fn gains_4_mana_and_draws_2() {
             let mut s = played(true);
-            s.expect_mana(P1, 8);
+            s.expect_mana(P1, 9);
             assert_eq!(drawn(&s), ["core-008", "core-019"]);
             assert_eq!(s.pile(P1, "library").len(), LIBRARY.len() - 2);
         }
@@ -180,7 +180,7 @@ mod tests {
             set_param(s.card_mut(id.as_str()), "mana", 1);
             set_param(s.card_mut(id.as_str()), "draw", 1);
             play_resource(&mut s, P1, ID, Value::Null);
-            s.expect_mana(P1, 5);
+            s.expect_mana(P1, 6);
             assert_eq!(drawn(&s), ["core-008"]);
         }
     }

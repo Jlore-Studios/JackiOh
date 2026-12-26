@@ -1710,7 +1710,7 @@ No script was found to disagree with its card's rules.
 | C+ #62 KY's Papaya | kept | One effect, in §5.4's words, with nothing to cut that a player doesn't need. | | |
 | C+ #63 Fruit Tree | kept | One short effect that names what it hits or gives; the edge cases are in its long description. | | |
 | C+ #64 Mulch Muncher | kept | One short effect that names what it hits or gives. | | |
-| C+ #65 Two Grapes, C+ #66 Vine of Grapes | kept | One short effect that names what it hits or gives; the edge cases are in its long description. | | |
+| C+ #65 Three Grapes, C+ #66 Vine of Grapes | kept | One short effect that names what it hits or gives; the edge cases are in its long description. | | |
 | C+ #65.1 Rotten Grape | changed | Now "Health". | Lose {loss} health. | Lose {loss} Health. |
 | C+ #65.2 Normal Grape | kept | 2 effects, each in §5.4's words, with nothing to cut that a player doesn't need. | | |
 | C+ #65.3 Large Grape | changed | Now "It costs (N)." as its own sentence. | Deal {amount} damage to an enemy or heal an ally {amount}. Draw {draw}. Each costs ({setCost}).<br>Radiant: Deal {amount} damage to an enemy or heal an ally {amount}. Draw {draw}. Each costs ({setCost}). | Deal {amount} damage to an enemy or heal an ally {amount}. Draw {draw}. It costs ({setCost}).<br>Radiant: Deal {amount} damage to an enemy or heal an ally {amount}. Draw {draw}. They cost ({setCost}). |

@@ -78,11 +78,11 @@ mod tests {
         use super::*;
 
     #[test]
-    fn r1179003_adds_2_random_potion_cards() {
+    fn r1179003_adds_3_random_potion_cards() {
         crate::register_all();
         let s = pouched("m+014-two", false);
         let added = added(&s);
-        assert_eq!(added.len(), 2);
+        assert_eq!(added.len(), 3);
         for def in &added {
             assert!(POTIONS.contains(&def.as_str()), "{def} is no Potion card");
         }
@@ -94,15 +94,18 @@ mod tests {
     }
 
     /// R3563000: one play's picks are different Potions while the pool of twelve lasts (R60's repeats no
-    /// longer stand for generated cards): two picks are two Potions, a Pouch Buffed to twelve brings each once.
+    /// longer stand for generated cards): three picks are three Potions, a Pouch Buffed to twelve brings each once.
     #[test]
     fn r1179003_r3563000_the_picks_are_distinct_until_the_pool_runs_out() {
         crate::register_all();
         for n in 0..60 {
             let s = pouched(&format!("m+014-distinct-{n}"), false);
             let added = added(&s);
-            assert_eq!(added.len(), 2, "seed {n}");
-            assert_ne!(added[0], added[1], "seed {n}: {added:?}");
+            assert_eq!(added.len(), 3, "seed {n}");
+            assert!(
+                added[0] != added[1] && added[1] != added[2] && added[0] != added[2],
+                "seed {n}: {added:?}"
+            );
         }
         for n in 0..20 {
             let mut s = scenario(json!({
@@ -110,7 +113,7 @@ mod tests {
                 "p1": { "hand": [POUCH, FILLER] },
                 "p2": { "hand": [FILLER] },
             }));
-            for _ in 2..POTIONS.len() {
+            for _ in 3..POTIONS.len() {
                 step_param(s.card_mut(POUCH), "cards", 1);
             }
             s.play(POUCH, json!({}));
@@ -131,7 +134,7 @@ mod tests {
     fn r8341007_r8341011_once_the_set_ships_the_pool_is_the_nine_printed_potions_and_the_three_potion_tokens() {
         crate::register_all();
         // With no preview the pool is the shipped sets' Potions, tokens included (R1179003, R8341007), so
-        // the Pouch adds two of them rather than fizzling.
+        // the Pouch adds three of them rather than fizzling.
         let pool: Vec<String> = jackioh_engine::testkit::with_pool_shift(0, || {
             crate::query::query(&json_as(json!({ "tags": ["Potion"], "withTokens": true })))
         })
@@ -146,7 +149,7 @@ mod tests {
         }));
         s.play(POUCH, json!({}));
         let added = added(&s);
-        assert_eq!(added.len(), 2);
+        assert_eq!(added.len(), 3);
         for def in &added {
             assert!(POTIONS.contains(&def.as_str()), "{def} is no Potion card");
         }
@@ -182,7 +185,7 @@ mod tests {
             s.state_mut().transient_defs.insert(crafted.id.clone(), crafted);
             s.play(POUCH, json!({}));
             let added = added(&s);
-            assert_eq!(added.len(), 2);
+            assert_eq!(added.len(), 3);
             for def in &added {
                 assert!(POTIONS.contains(&def.as_str()), "seed {k}: {def} is no printed Potion card");
             }
@@ -190,7 +193,7 @@ mod tests {
     }
 
     #[test]
-    fn s2_4_a_full_hand_burns_the_second() {
+    fn s2_4_a_full_hand_burns_all_but_the_first() {
         crate::register_all();
         let mut hand = vec![json!(POUCH)];
         hand.extend((0..HAND_CAP - 1).map(|_| json!(FILLER)));
@@ -203,7 +206,7 @@ mod tests {
         assert_eq!(s.hand(P1).len(), HAND_CAP as usize);
         let burned: Vec<CardInstance> =
             s.pile(P1, "graveyard").into_iter().filter(|card| POTIONS.contains(&card.def_id.as_str())).collect();
-        assert_eq!(burned.len(), 1);
+        assert_eq!(burned.len(), 2);
     }
 
     #[test]
@@ -215,7 +218,7 @@ mod tests {
         }));
         step_param(s.card_mut(POUCH), "cards", 1);
         s.play(POUCH, json!({}));
-        assert_eq!(added(&s).len(), 3);
+        assert_eq!(added(&s).len(), 4);
     }
     }
 
@@ -223,11 +226,11 @@ mod tests {
         use super::*;
 
     #[test]
-    fn radiant_both_are_radiant() {
+    fn radiant_all_three_are_radiant() {
         crate::register_all();
         let s = pouched("m+014-radiant", true);
         let added = added(&s);
-        assert_eq!(added.len(), 2);
+        assert_eq!(added.len(), 3);
         for def in &added {
             assert!(POTIONS.contains(&def.as_str()), "{def} is no Potion card");
         }

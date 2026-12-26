@@ -87,7 +87,7 @@ mod tests {
             let mut s = holding("fvh016-embiggened", false);
             s.play(ID, json!({ "embiggen": true }));
             // Of p1's 4, Embiggened costs all (4) (issue #9131).
-            s.expect_mana(P1, 0);
+            s.expect_mana(P1, 1);
             assert_eq!(counts(&s, false), vec![1, 2, 3, 4, 5, 6]);
         }
 

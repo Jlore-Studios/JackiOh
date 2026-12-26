@@ -735,7 +735,7 @@ mod visible_activations {
             "seed": "reply-decide-heal",
             "active": "p1",
             "turn": TURN,
-            "p1": { "health": 2, "mana": 1, "hand": ["core-005", "core-008"], "library": LIBRARY },
+            "p1": { "health": 2, "mana": 2, "hand": ["core-005", "core-008"], "library": LIBRARY },
             "p2": { "backrow": [PUNISH], "hand": ["core-005"], "library": LIBRARY },
         }));
         let stockpile = s

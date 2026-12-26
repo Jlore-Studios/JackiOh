@@ -181,13 +181,13 @@ const CRYSTAL_HOARDER: &str = "vainglorious-103";
 /// Core #41 Sheepish, a Trap: set face-down in the enemy's backrow.
 const SHEEPISH: &str = "core-041";
 
-/// The AI, with one mana and `card` Radiant in hand, facing a Crystal Hoarder beside a face-down Trap: the
+/// The AI, with two mana and `card` Radiant in hand, facing a Crystal Hoarder beside a face-down Trap: the
 /// AI's redacted copy reads that Trap as the `ai:hidden` placeholder, and the Hoarder's aura reads it.
 fn facing_a_hoarder(seed: &str, card: &str) -> GameState {
     register_cards();
     scenario(json!({
         "seed": seed,
-        "p1": { "hand": [{ "def": card, "radiant": true }], "mana": 1, "library": library() },
+        "p1": { "hand": [{ "def": card, "radiant": true }], "mana": 2, "library": library() },
         "p2": {
             "hand": [VANILLA],
             "field": [{ "def": CRYSTAL_HOARDER, "lane": 3 }],

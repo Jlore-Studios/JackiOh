@@ -21,7 +21,7 @@ const ZETA: [&str; 5] = [
 
 const NEXT_RUNG: &str = "next-rung";
 
-/// R1863000: the rung after the one the watcher answered (`defId`), Radiant on `radiant`; none after (4).
+/// R1863000: the rung after the one the watcher answered (`defId`), Radiant on `radiant`; none after (5).
 fn next_rung(ctx: &EffectContext<'_>, radiant: bool) -> Vec<Effect> {
     let Some(played) = ctx.data.get("defId").and_then(Value::as_str) else {
         return vec![];
@@ -109,10 +109,10 @@ mod tests {
     #[test]
     fn r3565002_the_ladder_is_the_cost_ordered_zeta_cards() {
         crate::register_all();
-        for (cost, id) in ZETA.iter().enumerate() {
+        for (cost, id) in [0, 1, 2, 3, 5].into_iter().zip(ZETA.iter()) {
             let def = crate::card_def(id);
             assert!(def.is_token(), "{id}");
-            assert_eq!(def.cost, CardCost::Fixed(cost as i32), "{id}");
+            assert_eq!(def.cost, CardCost::Fixed(cost), "{id}");
         }
     }
 

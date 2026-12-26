@@ -246,7 +246,7 @@ mod tests {
             "p2": { "hand": [FILLER], "field": [ARMORED] },
         }));
         s.play(LASH, json!({ "embiggen": true }));
-        s.expect_mana(P1, 3);
+        s.expect_mana(P1, 4);
         let armored = unit_or_blank(&s, P2, 1);
         s.expect_stats(&armored, json!({ "health": 6 }));
         let own = unit_or_blank(&s, P1, 1);

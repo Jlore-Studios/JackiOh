@@ -1,5 +1,6 @@
 //! #47 Fig of Life (SPEC §8.2; §8 Conventions: a number-only radiant cell makes the faces one effect).
 //! R19: target any unit or hero (R81, R90). §6.3 Heal: units capped by max health, heroes uncapped (§3).
+//! Its tests also cite R386.
 
 use jackioh_engine::effects::heal;
 use jackioh_engine::prelude::*;
@@ -74,7 +75,7 @@ mod tests {
             g.expect_stats(&ally, json!({ "health": 7, "maxHealth": 7 }));
             g.expect_events(json!(["cardPlayed", "healed", "enteredGraveyard"]));
             g.expect_in_zone(FIG, "graveyard");
-            g.expect_mana(PlayerId::P1, 1);
+            g.expect_mana(PlayerId::P1, 2);
         }
 
         #[test]

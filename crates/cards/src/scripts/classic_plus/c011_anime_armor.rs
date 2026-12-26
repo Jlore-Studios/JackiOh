@@ -59,13 +59,13 @@ mod tests {
             "p1": merged(
                 json!({
                     "hand": [FILLER],
-                    "library": [STOCKPILE, STOCKPILE],
+                    "library": [SPELL, SPELL],
                     "field": [{ "def": ANIME, "radiant": radiant_face }],
                     "health": 20,
                 }),
                 p1,
             ),
-            "p2": merged(json!({ "hand": [FILLER], "library": [STOCKPILE, STOCKPILE], "mana": 10 }), p2),
+            "p2": merged(json!({ "hand": [FILLER], "library": [SPELL, SPELL], "mana": 10 }), p2),
         }))
     }
 
@@ -102,10 +102,10 @@ mod tests {
                 "p2": { "hand": [FILLER] },
             }));
 
-            s.play(STOCKPILE, json!({})); // draws 2 from an empty deck: fatigue 1, then 2; then heals 2
+            s.play(STOCKPILE, json!({})); // draws 2 from an empty deck: fatigue 1, then 2; then heals 5
 
             assert_eq!(hero_hits(&s, P1), vec![1, 1]);
-            s.expect_health(P1, 20);
+            s.expect_health(P1, 23);
         }
 
         #[test]
@@ -177,9 +177,9 @@ mod tests {
                 "p2": { "hand": [FILLER] },
             }));
 
-            s.play(STOCKPILE, json!({})); // draws the Jelly Bean, which casts itself: lose 7; then heal 2
+            s.play(STOCKPILE, json!({})); // draws the Jelly Bean, which casts itself: lose 7; then heal 5
 
-            s.expect_health(P1, 15);
+            s.expect_health(P1, 18);
             assert_eq!(hero_hits(&s, P1), Vec::<i32>::new());
         }
 

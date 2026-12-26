@@ -259,10 +259,10 @@ mod tests {
     }
 
     #[test]
-    fn it_costs_1_on_both_faces() {
+    fn it_costs_2_on_both_faces() {
         for radiant in [false, true] {
             let s = holding(radiant, "heist-cost", &[]);
-            assert_eq!(effective_cost(s.state(), s.card(ID), Default::default()), 1, "radiant {radiant}");
+            assert_eq!(effective_cost(s.state(), s.card(ID), Default::default()), 2, "radiant {radiant}");
         }
     }
 
@@ -535,7 +535,7 @@ mod tests {
     fn r4331001_stage_3s_reward_prints_that_the_steal_goes_past_the_cap_on_both_faces() {
         for radiant in [false, true] {
             let shown = vaults_shown(radiant);
-            assert_eq!(shown, "Steal your opponent's mana crystals, even past 4", "radiant {radiant}");
+            assert_eq!(shown, "Steal your opponent's mana crystals, even past 5", "radiant {radiant}");
             let def = crate::card_def(ID);
             let text = if radiant { def.radiant.text } else { def.base.text };
             assert!(text.ends_with(&format!("Reward: {shown}.")), "radiant {radiant}: {text}");

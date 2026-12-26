@@ -152,7 +152,7 @@ mod r178_a_spells_exile_this_is_its_landing_and_its_echo_is_gained_as_it_is_play
 }
 
 // An Echo repeat is the same play (R119, §10.5 step 6).
-const STOCKPILE: &str = "core-005";
+const SPELL: &str = "stand-in (1) Spell";
 const MR_VANILLA: &str = "core-008";
 const TEMPO_TIMMY: &str = "core-011";
 const MIDRANGE_MENACE: &str = "core-019";
@@ -167,7 +167,7 @@ fn quickstriker_scene() -> Scenario {
     let mut s = scenario(json!({
         "seed": R119_SEED,
         "p1": { "hand": [TEMPO_TIMMY, TWINSPELL, CALL_TO_CHAOS], "mana": 10, "library": R119_LIBRARY },
-        "p2": { "hand": [STOCKPILE], "field": [MIDRANGE_MENACE], "library": R119_LIBRARY },
+        "p2": { "hand": [SPELL], "field": [MIDRANGE_MENACE], "library": R119_LIBRARY },
     }));
     s.play(TEMPO_TIMMY, json!({ "zone": 1 }));
     s.play(TWINSPELL, json!({}));
@@ -231,7 +231,7 @@ mod r119_10_5_step_6_an_echo_repeats_granted_combo_parts_do_not_answer_what_its_
         let mut s = scenario(json!({
             // A unit that can still switch keeps §2.5's auto-end away.
             "p1": { "hand": [TWINSPELL, { "def": FULLSEND, "radiant": true }], "field": [MR_VANILLA], "mana": 8, "library": R119_LIBRARY },
-            "p2": { "hand": [STOCKPILE], "field": [MIDRANGE_MENACE], "library": R119_LIBRARY },
+            "p2": { "hand": [SPELL], "field": [MIDRANGE_MENACE], "library": R119_LIBRARY },
         }));
         let combo_draws = |s: &Scenario| {
             s.state()
@@ -250,7 +250,7 @@ mod r119_10_5_step_6_an_echo_repeats_granted_combo_parts_do_not_answer_what_its_
         s.play(FULLSEND, json!({}));
 
         // /fullsend resolved twice (§10.5 step 6): two "Replenish 3 mana" (8 − 2 − 4 = 2, replenished to 4; the second gives nothing, R364) and two Combo riders.
-        s.expect_mana(P1, 4);
+        s.expect_mana(P1, 5);
         assert_eq!(combo_draws(&s), 2);
         // R119: the rider /fullsend installs does not answer its own play: the first resolution is counted before it exists (step 5), and the repeat is the same play (§6.2 Echo).
         assert_eq!(drawn_count(s.last_events()), 0);

@@ -363,7 +363,7 @@ fn r7233000_a_win_that_draws_its_burn_keeps_the_hint_dark() {
         "r7233000-draw",
         Unseen { hand: 0, library: 3 },
         vec![STOCKPILE],
-        2,
+        3,
         vec![VANILLA, VANILLA, ECLIPSE],
         3,
     );

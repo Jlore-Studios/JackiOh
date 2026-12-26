@@ -273,9 +273,9 @@ mod tests {
                 s.play(CURVATURE, json!({}));
                 to_my_next_turn(&mut s);
 
-                s.expect_mana(P1, 4);
+                s.expect_mana(P1, 5);
                 s.play(COST_4, json!({}));
-                s.expect_mana(P1, 1);
+                s.expect_mana(P1, 2);
             });
         }
 
@@ -388,7 +388,7 @@ mod tests {
                 assert_eq!(hand_cost(&s, COST_3), 3);
                 assert_eq!(hand_cost(&s, COST_6), 4);
                 s.play(COST_4, json!({}));
-                s.expect_mana(P1, 2);
+                s.expect_mana(P1, 3);
             });
         }
 

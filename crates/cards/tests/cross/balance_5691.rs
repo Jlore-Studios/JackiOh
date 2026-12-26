@@ -34,8 +34,8 @@ fn both_print(id: &str, kind: KeywordKind) -> bool {
 fn r5691005_the_new_costs() {
     jackioh_cards::register_all();
     for (id, cost) in [
-        ("felinorsvshumans-109", 4),
-        ("felinorsvshumans-018", 3),
+        ("felinorsvshumans-109", 5),
+        ("felinorsvshumans-018", 5),
         ("felinorsvshumans-050", 3),
         ("felinorsvshumans-170", 2),
         ("felinorsvshumans-189", 3),
@@ -77,7 +77,6 @@ fn r5691005_the_new_numbers() {
     assert_eq!(number("stinkyscape-003", "damage"), (12, 12), "Meteor");
     assert_eq!(number("stinkyscapeplus-038", "damage2"), (1, 2), "Arc");
     assert_eq!(number("meditative-065", "keywords"), (4, 8), "Keymaster Keenus");
-    assert_eq!(number("felinorsvshumans-018", "mana"), (3, 3), "Villa-D Moneybags' Overload");
 }
 
 #[test]

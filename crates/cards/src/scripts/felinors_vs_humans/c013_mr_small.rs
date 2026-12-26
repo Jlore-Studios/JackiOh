@@ -43,7 +43,7 @@ mod tests {
         fn played_it_enters_as_a_plain_unit_with_no_keywords() {
             let (mut s, unit) = played(false);
             assert_eq!(unit.def_id, ID);
-            s.expect_stats(&unit, json!({ "attack": 20, "health": 20 }));
+            s.expect_stats(&unit, json!({ "attack": 25, "health": 25 }));
             assert!(s.stats(&unit).keywords.is_empty());
         }
     }
@@ -55,7 +55,7 @@ mod tests {
         fn played_radiant_it_enters_as_a_plain_unit_with_no_keywords() {
             let (mut s, unit) = played(true);
             assert!(unit.radiant);
-            s.expect_stats(&unit, json!({ "attack": 60, "health": 60 }));
+            s.expect_stats(&unit, json!({ "attack": 75, "health": 75 }));
             assert!(s.stats(&unit).keywords.is_empty());
         }
     }

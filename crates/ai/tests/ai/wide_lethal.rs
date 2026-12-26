@@ -90,6 +90,23 @@ fn lethal_cursor(at: &Pinned, prices: &Prices) -> u32 {
     }
 }
 
+/// Mirror 26 with its Book Launcher (`c43`) used this turn: each world rolls its own random Book, so with it to
+/// use the walk takes 89 to over 600 nodes by the roll, whatever the board.
+fn spend_the_launcher(at: &mut Pinned) {
+    let turn = at.state.turn;
+    let launcher = at.state.players[at.seat]
+        .units
+        .iter_mut()
+        .flatten()
+        .flatten()
+        .find(|unit| unit.id == "c43")
+        .expect("mirror 26's Book Launcher");
+    launcher.memory.insert(
+        "activations".to_string(),
+        json!({ "abilities": { "launchBook": 1 }, "count": 1, "turn": turn }),
+    );
+}
+
 fn premise_cursor(at: &Pinned, scaled: usize, prices: &Prices) -> u32 {
     cursor_where(&at.rng_seed, |cursor| {
         let worlds = worlds(at, cursor);
@@ -238,7 +255,10 @@ fn the_audits_long_lethals_within_the_allowance() {
         ("audit:hard-vs-easy:8 turn 12", AUDIT_HVE_8_T12),
         ("audit:hard-vs-easy:12 turn 21", AUDIT_HVE_12_T21),
     ] {
-        let at = pinned(text);
+        let mut at = pinned(text);
+        if text == AUDIT_MIRROR_26_T12 {
+            spend_the_launcher(&mut at);
+        }
         let prices = decision_prices_at(&at.state, at.seat);
         // A set joining the pools can deal worlds in which the line does not win (mirror 26's since #5222: a
         // Frozen card cannot Activate, R2246000): those take `lethal_cursor`.

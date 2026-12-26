@@ -221,7 +221,7 @@ describe("R503 a card's motif comes from its name", () => {
       ["classic-048", "shrimp"], // Hired Shrimp
       ["classic-021", "turtle"], // Turtinator
       ["classic-019", "lizard"], // Lizard's Breath
-      ["classicplus-065", "grapes"], // Two Grapes
+      ["classicplus-065", "grapes"], // Three Grapes
       ["classicplus-066", "grapes"], // Vine of Grapes
       ["classicplus-067", "fruit"], // Pear
       ["classicplus-059", "fruit"], // All Purpose Apple

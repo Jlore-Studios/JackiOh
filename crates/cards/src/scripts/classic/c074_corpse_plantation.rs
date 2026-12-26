@@ -117,7 +117,7 @@ mod tests {
     const SLIME: &str = "classic-027";
     const ANCHOR: &str = "core-010"; // Rapid Replenish: a Spell (§2.5).
 
-    const GRAVEYARD: [&str; 4] = [MENACE, MR_TOKEN, STOCKPILE, SLIME];
+    const GRAVEYARD: [&str; 4] = [MENACE, MR_TOKEN, SPELL, SLIME];
 
     struct Step {
         state: GameState,
@@ -325,7 +325,7 @@ mod tests {
         #[test]
         fn while_it_has_tokens_legal_actions_offers_each_graveyard_unit_with_1_up_to_min_tokens_price_tokens_paying_and_no_spell() {
             let s = standing(2, &GRAVEYARD, None);
-            let (menace, mr_token, stockpile) = (s.card(MENACE).clone(), s.card(MR_TOKEN).clone(), s.card(STOCKPILE).clone());
+            let (menace, mr_token, stockpile) = (s.card(MENACE).clone(), s.card(MR_TOKEN).clone(), s.card(SPELL).clone());
 
             assert_eq!(token_options(s.state(), &menace), vec![Some(1), Some(2)]);
             assert_eq!(token_options(s.state(), &mr_token), vec![Some(1)]);
@@ -346,7 +346,7 @@ mod tests {
             let after = play_from_graveyard(s.state(), &menace, &plantation, 2, None);
 
             assert_eq!(find_instance(&after.state, &menace.id).map(|card| card.zone.z()), Some(ZoneName::Field));
-            assert_eq!(after.state.players.p1.mana.current, 4 - 1);
+            assert_eq!(after.state.players.p1.mana.current, MAX_MANA - 1);
             assert_eq!(tokens_on(&after.state, &plantation), 0);
             assert_eq!(
                 counter_changes(&after.events),
@@ -374,7 +374,7 @@ mod tests {
                     .any(|event| matches!(event, GameEvent::Summoned { def_id, .. } if def_id == RUSH_TOKEN))
             );
             assert!(after.state.players.p1.turn_log.played_ids.contains(&mr_token.id));
-            assert_eq!(after.state.players.p1.mana.current, 4);
+            assert_eq!(after.state.players.p1.mana.current, MAX_MANA);
         }
 
         #[test]
@@ -539,7 +539,7 @@ mod tests {
         #[test]
         fn its_cry_places_4_on_itself_and_a_3_cost_unit_may_be_paid_wholly_in_tokens() {
             let mut s = scenario(json!({
-                "p1": { "hand": [card_spec(PLANTATION, true), ANCHOR], "graveyard": [MENACE], "mana": 2 },
+                "p1": { "hand": [card_spec(PLANTATION, true), ANCHOR], "graveyard": [MENACE], "mana": 3 },
                 "p2": { "hand": [ANCHOR] },
             }));
 
