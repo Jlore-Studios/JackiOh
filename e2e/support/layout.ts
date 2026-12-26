@@ -5,6 +5,18 @@
 /** A viewport as the screens' specs list them: its size, in CSS pixels. */
 type Viewport = { readonly width: number; readonly height: number };
 
+/** A width a card face is measured at, and whether a rules box there may be cut short. */
+export type FitBox = { width: number; clampAllowed: boolean };
+
+/** B15's two widths. At 270 px nothing may clamp; at 170 px only a face that prints less may (R1017000). */
+export const FIT_BOXES: readonly FitBox[] = [
+  { width: 270, clampAllowed: false },
+  { width: 170, clampAllowed: true },
+];
+
+/** How long a fit check retries, to cover `useFitText`'s binary search and the ResizeObserver passes behind it. */
+export const FIT_SETTLE_TIMEOUT_MS = 15_000;
+
 export function must<T>(found: T | null | undefined, what: string): T {
   if (found === null || found === undefined) throw new Error(`no ${what}`);
   return found;
