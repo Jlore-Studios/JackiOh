@@ -17438,6 +17438,14 @@ mod r8356000_puzzles {
         );
         assert_eq!(q!(harness, puzzle_attempts_mark_seen(&p1.id, "a-1")), 2, "{}", harness.name);
         assert!(q!(harness, puzzle_attempts_prior(&p1.id, "a-1")).solution_seen);
+        // R8358000: another puzzle's seen solution is told apart from the one asked about.
+        let unseen = Prior::default();
+        for (next, seen) in [(Some("a-1"), true), (Some("a-2"), false), (None, false)] {
+            let read = q!(harness, puzzle_attempts_prior_and_next(&p1.id, "a-2", next));
+            assert_eq!(read, (unseen, seen), "{}: {next:?}", harness.name);
+        }
+        let (own, next_seen) = q!(harness, puzzle_attempts_prior_and_next(&p1.id, "a-1", Some("a-2")));
+        assert!(own.solution_seen && !next_seen, "{}", harness.name);
         let mut kept = q!(harness, puzzle_attempts_of(&p1.id));
         kept.sort_by_key(|a| a.rated);
         assert_eq!(kept.len(), 2, "{}", harness.name);

@@ -601,8 +601,13 @@ async fn record(
         tx.commit().await?;
         return Err(retired());
     }
-    let prior = tx
-        .puzzle_attempts_prior(&attempt.profile_id, &attempt.puzzle_id)
+    // R8358000: `next`'s solution may have been read since it was picked; a battle's list is fixed (`seen_since`).
+    let asked = next
+        .as_ref()
+        .filter(|_| run.battle.is_none())
+        .map(|row| row.puzzle.id.as_str());
+    let (prior, next_seen) = tx
+        .puzzle_attempts_prior_and_next(&attempt.profile_id, &attempt.puzzle_id, asked)
         .await?;
     let scored = attempt.solved && !too_fast;
     attempt.solution_seen = prior.solution_seen;
@@ -623,10 +628,7 @@ async fn record(
     } else {
         // Timed now: the next answer's floor runs from here (R8358001).
         let now = now_ms();
-        dealt = match next.filter(|_| run.takes_a_puzzle(now)) {
-            Some(row) if seen_since(&mut tx, &run, &row.puzzle.id).await? => None,
-            next => next,
-        };
+        dealt = next.filter(|_| !next_seen && run.takes_a_puzzle(now));
         if let Some(row) = &dealt {
             run.puzzles.push(row.puzzle.id.clone());
             run.served_at = now;

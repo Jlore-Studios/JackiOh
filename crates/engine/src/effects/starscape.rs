@@ -15,8 +15,8 @@ use crate::subsystems::starscape::{StarscapeChart, can_travel_starscape, chart_w
 use crate::wire::{GameEvent, StarscapeReward};
 
 /// R1847000, R1847001, R8566017: travel one node, charting the map as `how` if absent, and take its reward
-/// (at the edge, an `edge_def_id` card).
-pub fn travel_starscape(edge_def_id: &'static str, how: StarscapeChart) -> Effect {
+/// (at the edge, an `edge_def_id` card). The spec's `travel_starscape` (R2521008).
+pub fn travel_starscape_with(edge_def_id: &'static str, how: StarscapeChart) -> Effect {
     Effect::new("travelStarscape", move |ctx| {
         let player = ctx.controller;
         if !can_travel_starscape(ctx.state, player) {
