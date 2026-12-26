@@ -32928,6 +32928,13 @@
         "sha": "868ce0d54d134c8eb72dc133fa3c7ae602e51dab",
         "tiers": {}
       }
+    },
+    "9400": {
+      "difficulty": "hard",
+      "failures": 0,
+      "feedback_since": "2026-12-26T06:04:13Z",
+      "issue": 9376,
+      "kind": "revise"
     }
   },
   "labels_synced": "b38e7fc47aa2afbe",
