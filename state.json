@@ -30917,6 +30917,8 @@
     "9356": {
       "action": "review",
       "asks": [],
+      "ci_fixed_head": "9983d549e2fdded1e4d7f0107eb2adba90db6762",
+      "ci_fixes": 1,
       "difficulty": "hard",
       "failures": 0,
       "feedback_since": "2026-12-25T18:18:50Z",
