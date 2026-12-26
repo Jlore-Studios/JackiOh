@@ -917,6 +917,8 @@ pub async fn try_pair(app: &Arc<App>) -> Result<SweepReport, ApiError> {
     // R1065000: a live co-op match sets no in-match flag, so it is read apart.
     let in_duos = tx.presence_in_duos(&owners).await?;
     busy.extend(in_duos.into_keys());
+    // R9256005.
+    busy.extend(tx.battlegrounds_playing(&owners).await?);
     tx.commit().await?;
     let mut taken: IndexSet<String> = open
         .iter()
