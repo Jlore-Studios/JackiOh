@@ -35439,7 +35439,6 @@
       "asks": [],
       "file_wait": {
         "behind": [
-          9372,
           9293,
           9065,
           9252
@@ -35449,9 +35448,9 @@
         ],
         "ends": "2026-12-26T18:05:49Z",
         "paths": [
-          "crates/tools/README.md",
           "docs/v0.3.0/SURFACE.md",
-          "crates/tools/tests/fixtures/stinkyscape-golden.json"
+          "crates/tools/tests/fixtures/stinkyscape-golden.json",
+          "crates/tools/README.md"
         ],
         "since": "2026-12-26T16:05:49Z"
       },
