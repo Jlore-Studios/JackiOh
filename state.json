@@ -35658,6 +35658,9 @@
       "stop_requested": false,
       "suggestion": true
     },
+    "9461": {
+      "suggestion": true
+    },
     "9464": {
       "action": "review",
       "asks": [],
@@ -63269,13 +63272,6 @@
     ],
     "decided": [
       {
-        "at": "2026-11-24T13:50:10Z",
-        "number": 4730,
-        "title": "Patch: a banned account's open queue tickets pair with no one",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-11-24T14:41:06Z",
         "number": 4693,
         "title": "Patch: a GIGA Unit with Crater locks all four of its spanned zones on arrival",
@@ -64665,6 +64661,13 @@
         "at": "2026-12-26T23:43:58Z",
         "number": 9460,
         "title": "Patch: the check that every number on a card is used takes 3 seconds instead of 4 and a half minutes",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-26T23:44:05Z",
+        "number": 9461,
+        "title": "Patch: a card change's browser check plays the specs that name the card before the ones only a folder maps",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
