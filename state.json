@@ -28117,7 +28117,8 @@
       "started_at": "2026-12-26T02:42:58Z",
       "stop_requested": false,
       "taken_asks": [],
-      "verdict_rounds": 0
+      "verdict_rounds": 0,
+      "waiting_comment": 8084213129
     },
     "9251": {
       "action": "plan",
