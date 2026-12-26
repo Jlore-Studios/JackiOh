@@ -2276,6 +2276,8 @@ struct ImmutableMark {
     own_fixed: bool,
     /// R8245000: the card as the step begins, kept only where `own` rests on a "while" keyword alone.
     while_only: Option<CardInstance>,
+    /// R9131023: whether another card's aura alone makes it Immutable, on the field.
+    aura_only: bool,
     /// R5166001: whether its own keywords keep it Immutable past R78's reset, for a summon or Flicker anew.
     reset_own: bool,
     /// R6158000: its side as the step begins.
@@ -2294,7 +2296,7 @@ struct ImmutableMark {
 struct ImmutableStep {
     marks: IndexMap<String, ImmutableMark>,
     resets: Option<i32>,
-    /// R9131023: the board as the step begins, kept only where a mark has `while_only`.
+    /// R9131023: the board as the step begins, kept only where a mark has `while_only` or `aura_only`.
     start: Option<Box<GameState>>,
 }
 
@@ -2329,6 +2331,46 @@ fn while_lapsed(step: &ImmutableStep, mark: &ImmutableMark, left: &IndexSet<&str
         }
     }
     !immutable_by_keywords(&thinned, card, &own_keywords(&thinned, card))
+}
+
+/// R9131023: whether `id`, Immutable only by an aura, lost it in `events`: without the cards that had left
+/// their places by then, or whose own run changed what they remember (S++ #40's stance), the board the step
+/// began with does not give it.
+fn aura_lapsed(
+    step: &ImmutableStep,
+    (id, mark): (&str, &ImmutableMark),
+    events: &[GameEvent],
+    after: &GameState,
+) -> bool {
+    let (true, Some(start)) = (mark.aura_only, &step.start) else {
+        return false;
+    };
+    let turned = |source: &str| {
+        let memory = |state: &GameState| find_instance(state, source).map(|card| card.memory.clone());
+        memory(start) != memory(after)
+    };
+    let moved_on: IndexSet<&str> = events
+        .iter()
+        .filter_map(|event| match event {
+            GameEvent::HookResolving { source_id, .. } if turned(source_id) => Some(source_id.as_str()),
+            _ => left_its_place(event),
+        })
+        .filter(|source| *source != id)
+        .collect();
+    if moved_on.is_empty() {
+        return false;
+    }
+    let mut thinned = GameState::clone(start);
+    for source in moved_on {
+        if let Some(mut gone) = find_instance(&thinned, source).cloned() {
+            crate::zones::remove_from_any_zone(&mut thinned, &mut gone);
+        }
+    }
+    let table = AuraTable::new(&thinned);
+    find_instance(&thinned, id).is_some_and(|card| {
+        !judged_keywords(&thinned, &table, card, mark.zone)
+            .is_some_and(|keywords| immutable_by_keywords(&thinned, card, &keywords))
+    })
 }
 
 /// I23 (R4353000): whether `keywords` make `card` Immutable: the keyword, or Indestructible on a Unit running
@@ -2411,6 +2453,7 @@ fn immutable_step(state: &GameState) -> ImmutableStep {
                 own: own_now,
                 own_fixed,
                 while_only: (own_now && !own_fixed).then(|| placed.card.clone()),
+                aura_only: !own_now && zone == ZoneName::Field,
                 reset_own: immutable_by_keywords(state, &fresh, &kept),
                 side: placed.zone.player(),
                 printed: immutable_by_keywords(
@@ -2435,7 +2478,7 @@ fn immutable_step(state: &GameState) -> ImmutableStep {
         .collect();
     let start = marks
         .values()
-        .any(|mark| mark.while_only.is_some())
+        .any(|mark| mark.while_only.is_some() || mark.aura_only)
         .then(|| Box::new(state.clone()));
     ImmutableStep {
         marks,
@@ -2464,7 +2507,8 @@ fn immutable_step(state: &GameState) -> ImmutableStep {
 /// R5166001: a card summoned or flickered anew past R78's reset is judged by what the reset kept; one
 /// summoned straight from a hand or library keeps its grants. R6158000: one past a restore of its side, by
 /// its printed keywords. R9131023: one countered into a hand is reset as well, and one Immutable only "while"
-/// is let go once the cards its keyword rested on left their places.
+/// is let go once the cards its keyword rested on left their places, one Immutable only by an aura once that
+/// aura's card left or turned (`aura_lapsed`).
 fn immutable_text_findings(
     step: &ImmutableStep,
     events: &[GameEvent],
@@ -2526,7 +2570,7 @@ fn immutable_text_findings(
     let mut put_back: Vec<PlayerId> = Vec::new();
     // R9131023: the cards that have left their places so far.
     let mut left: IndexSet<&str> = IndexSet::new();
-    for event in events {
+    for (at, event) in events.iter().enumerate() {
         let left_before = left.len();
         left.extend(left_its_place(event));
         let (id, lawful) = match event {
@@ -2605,7 +2649,7 @@ fn immutable_text_findings(
             continue;
         }
         let gone_before: IndexSet<&str> = left.iter().take(left_before).copied().collect();
-        if while_lapsed(step, mark, &gone_before) {
+        if while_lapsed(step, mark, &gone_before) || aura_lapsed(step, (id, mark), &events[..at], after) {
             continue;
         }
         found.push(format!(
@@ -2664,6 +2708,14 @@ fn immutable_text_findings(
             .collect();
         // R6620000: a buff is backed only if every event naming it is its own run's.
         let foreign = naming.iter().find(|(.., own)| !*own).map(|(at, ..)| *at);
+        if aura_lapsed(
+            step,
+            (id, mark),
+            &events[..foreign.unwrap_or(events.len())],
+            after,
+        ) {
+            continue;
+        }
         // R7767009: a hand card's own growth is silent (R440), so its own run in the step backs it.
         let grew_in_hand = naming.is_empty()
             && card.zone.z() == ZoneName::Hand

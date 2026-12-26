@@ -8058,6 +8058,73 @@ mod i23 {
         }
     }
 
+    /// R9131023 (fuzz seed 10239): two S++ #40 Mencion Strongholds. The first turns off Indestructible, IA #203
+    /// raises the Unit, and the second turns Indestructible on: lawful only once the first has turned.
+    #[test]
+    fn r9131023_a_unit_whose_indestructible_aura_turned_in_the_step_may_change() {
+        const STANCED: &str = "stand-in (2) 3/3";
+        const STANCE: &str = "stance";
+        let mut state = playing("r9131023-aura");
+        let mut scripts = registered_scripts().clone();
+        scripts.insert(
+            STANCED.to_string(),
+            both(Script {
+                aura: Some(aura_hook(|args| {
+                    if args.self_.memory.get(STANCE) != Some(&json!(true)) {
+                        return Vec::new();
+                    }
+                    let source = args.self_.id.clone();
+                    vec![AuraEntry {
+                        applies: Box::new(move |unit: &CardInstance| unit.id != source),
+                        mod_: StatMod {
+                            keywords: Some(vec![Keyword::Indestructible]),
+                            ..StatMod::default()
+                        },
+                    }]
+                })),
+                ..Script::default()
+            }),
+        );
+        register_scripts(scripts);
+        let held = put_at(&mut state, PLAIN, unit_slot(P2, 1)).id;
+        let first = put_at(&mut state, STANCED, unit_slot(P2, 3)).id;
+        let second = put_at(&mut state, STANCED, unit_slot(P2, 5)).id;
+        let stance = |state: &GameState, id: &str, on: bool| {
+            edited(state, id, |card| {
+                card.memory.insert(STANCE.to_string(), json!(on));
+            })
+        };
+        let before = stance(&state, &first, true);
+        let ran = |id: &str| -> GameEvent {
+            json_as(json!({
+                "type": "hookResolving",
+                "sourceId": id,
+                "defId": STANCED,
+                "controller": "p2",
+                "hook": "startOfTurn",
+            }))
+        };
+        let after = edited(
+            &stance(&stance(&before, &first, false), &second, true),
+            &held,
+            raised,
+        );
+        let turned = [ran(&first), buffed(&held, 1, 1), ran(&second)];
+        assert_eq!(i23(&before, &turned, &after), Vec::<String>::new());
+        // Raised before the aura turned, or by a step in which it never did: a finding.
+        let early = [buffed(&held, 1, 1), ran(&first), ran(&second)];
+        only(&i23(&before, &early, &after), &held, &["I23", "buffs"]);
+        let kept = edited(&stance(&before, &second, true), &held, raised);
+        only(&i23(&before, &turned, &kept), &held, &["I23", "buffs"]);
+        // Its own Indestructible outlasts the aura's.
+        let own = |state: &GameState| granted(state, &held, Keyword::Indestructible);
+        only(
+            &i23(&own(&before), &turned, &own(&after)),
+            &held,
+            &["I23", "buffs"],
+        );
+    }
+
     /// R9131023, R215 (fuzz seed 16539): a card Immutable by its printed keyword that a Counter sends back to a
     /// hand is reset there, so its grants go; a hand card that lost them with no Counter is a finding.
     #[test]
