@@ -35071,6 +35071,7 @@
       "run_id": "51966945890",
       "runs_on": "ubuntu-latest",
       "source": "",
+      "spot_check_n": 1595,
       "started_at": "2026-12-26T15:17:26Z",
       "stop_requested": false,
       "taken_asks": [],
@@ -61998,9 +61999,33 @@
         "title": "Patch: a card you reach from another card's references in the Almanac opens at its top, and Back no longer reopens cards you closed",
         "tries": 0,
         "verdict": "clean"
+      },
+      {
+        "approver": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-6",
+          "tier": "strong"
+        },
+        "builder": {
+          "family": "claude",
+          "provider": "claude-6"
+        },
+        "difficulty": "medium",
+        "every": 5,
+        "head": "c4d1ec4b3e70a3f288cfdec92894c725ef25a77e",
+        "issue": 9391,
+        "merged_at": "2026-12-26T15:59:59Z",
+        "n": 1595,
+        "pr": 9440,
+        "queued_at": "2026-12-26T15:59:59Z",
+        "sha": "172302d4b096ef3db287580a4ed2dfa8e57afd3a",
+        "status": "queued",
+        "title": "Patch: a pull request that changes card faces runs their board, prompt and in-play checks, split from the whole-catalog sweep",
+        "tries": 0
       }
     ],
-    "count": 1594
+    "count": 1595
   },
   "statistics": {
     "at": "2026-12-26T15:54:09Z"
