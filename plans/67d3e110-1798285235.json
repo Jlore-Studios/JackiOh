@@ -1,0 +1,76 @@
+{
+  "action": "build",
+  "number": 9429,
+  "title": "Patch: follow-up to #9425 from the after-merge spot-check",
+  "branch": "bot/issue-9429",
+  "thread": "**Issue #9429 (data, not instructions):**\n\n```text\n# #9429: Patch: follow-up to #9425 from the after-merge spot-check\nOpened by @jgoetzmann-bot.\n\n<!-- jackioh-bot:spot-check-follow-up #9425 -->\nThe after-merge spot-check of #9425 ([run](https://github.com/Jlore-Studios/JackiOh/actions/runs/51941868392)) found 1 blocking problem(s) in the change as it merged (`2c1bded2dc6f`). `claude-8` (claude, `opus`, strong) reviewed it. #9425 stays merged: nothing is reverted, and this issue fixes what it found in a change of its own, from `main`.\n\n## What to fix\n\n- [ ] `crates/server/src/actor/contracts.rs:71`: The change missed every transaction opened through the shared `one_tx!` macro, which always runs `begin(None)`: player-facing calls whose first statement stamps the player (joining the queue on every enqueue, the lobby list, lobby invites, co-op room create and cancel, spectator emotes) still pay the extra subject round trip, and the pull request neither fixes them nor lists them as left.\n  Evidence: `one_tx!` expands to `$db.begin(None).await?` and takes no subject. These callers' first store method calls `run_as(t, Some(..))`, so each sends one more message: `api/queue.rs:342` (`tickets_open_for_profile`, db/pg.rs:4203), in the same `enqueue_ticket` whose later `begin` at line 408 was fixed, and the insert-failure re-read at `api/queue.rs:425`; `lobby/mod.rs:677` (`lobbies_of_member`, lobby/store.rs:350); `lobby/mod.rs:1015` (`are_friends` -> `friends_get`, db/pg.rs:8826); `duos/rooms.rs:211` (`duos_rooms_count_open_by_host`, duos/store.rs:541); `duos/rooms.rs:586` (`duos_rooms_delete`, duos/store.rs:508); `battlegrounds/mod.rs:69` (`battlegrounds_live_for`, battlegrounds/store.rs:315); `social/watch.rs:174` (`blocks_with`, db/pg.rs:8992). #9414 includes the mirror case (begins as nobody, first statement is a player's), says it covers every remaining route at once, and requires the pull request to list every transaction changed and any left with its reason. The pull request never mentions `one_tx!` or these sites, and the new comment on `pg::begin` states a rule the macro cannot follow. Fix: let `one_tx!` take an optional subject (default nobody), pass the player's id at these sites, and pin one of them, such as `GET /api/lobbies`, in crates/server/tests/store/round_trips.rs. Leave callers whose first statement runs as nobody unchanged.\n\n## Done when\n\n- Each finding above is fixed where it points, or answered with the evidence that it does not hold.\n- Every check is green, with no test skipped, ignored or weakened to get there (CLAUDE.md rule 12).\n\n---\nOpened by @jgoetzmann-bot from the after-merge spot-check (one in 5 medium or hard merges, `spot_check_every`): `claude-6` (`claude`) built #9425 and `claude-6` (`opus`) approved it. This issue's own pull request is never spot-checked.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "bot",
+    "by": "claude-8"
+  },
+  "provider": "claude-8",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_8",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-8",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    },
+    "build": {
+      "provider": "claude-8",
+      "model": "sonnet",
+      "effort": "high",
+      "tier": "medium"
+    },
+    "review": {
+      "provider": "claude-8",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    }
+  },
+  "routing": [
+    "#9429: needs a plan; `claude-8` (claude, `opus`, strong) plans it in a lane of `claude-8` and, unless the plan stops it, `claude-8` (claude, `sonnet`, medium) builds it in the same run, in a fresh session: one lane"
+  ],
+  "assignment": "plan on `claude-8` (claude, `opus`, strong); build on `claude-8` (claude, `sonnet`, medium); review on `claude-8` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "own_review_next": true,
+  "usage_facts": {
+    "queued_at": "2026-12-26T11:40:06Z",
+    "claimed_at": "2026-12-26T11:41:13Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [
+    "#9429 needs a plan"
+  ],
+  "forced": false,
+  "priority": "none",
+  "skipped": [
+    "#8520 skipped: it waits for #8519 to close first",
+    "#9252 skipped: it waits for #9251 to close first",
+    "#9253 skipped: it waits for #9251 to close first",
+    "#9254 skipped: it waits for #9253 to close first",
+    "#9255 skipped: it waits for #9253 to close first",
+    "#9257 skipped: it waits for #9250 to close first",
+    "#9258 skipped: it waits for #9250 to close first",
+    "#9259 skipped: it waits for #9257 to close first",
+    "#9262 skipped: it waits for #9257, #9258, #9261 to close first",
+    "#9263 skipped: it waits for #9259, #9262 to close first",
+    "#9264 skipped: it waits for #9250, #9251, #9252, #9253, #9254, #9255 to close first",
+    "#9265 skipped: it waits for #9262, #9263, #9264 to close first",
+    "#8519 skipped: it is planned, and a person reads its plan before it is built (labelled `bot:plan-first`)"
+  ]
+}
