@@ -31363,6 +31363,18 @@
       "ci_on_head": true,
       "ci_run_id": 51866669009,
       "ci_sha": "6bfcc4b8215cbf342002d8b254869d1e34c7e4a3",
+      "cleared": {
+        "approver": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-1",
+          "tier": "strong"
+        },
+        "at": "2026-12-26T04:28:35Z",
+        "built_by": "claude-1",
+        "by": "`claude` (strong)",
+        "sha": "1beb9447b5fad383e84052543e6b25b06ef1d78c"
+      },
       "died": 0,
       "difficulty": "medium",
       "failures": 0,
@@ -31382,6 +31394,7 @@
       "kind": "review",
       "last_findings": [],
       "live": "reviewing",
+      "merge_owner": "claude-1",
       "pending_request": false,
       "provider": "claude-1",
       "question": "",
