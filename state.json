@@ -36096,6 +36096,13 @@
         "sha": "71202fc807dfdf66391c178167919efc15a2ebe8",
         "tiers": {}
       }
+    },
+    "9465": {
+      "difficulty": "medium",
+      "failures": 0,
+      "feedback_since": "2026-12-26T15:43:10Z",
+      "issue": 9420,
+      "kind": "revise"
     }
   },
   "labels_synced": "b38e7fc47aa2afbe",
