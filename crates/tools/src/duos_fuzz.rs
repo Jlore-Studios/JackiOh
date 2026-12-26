@@ -2849,6 +2849,47 @@ mod tests {
     }
 
     #[test]
+    fn duos_seats_to_act_answers_as_the_full_lists_on_every_state() {
+        let channel = (1..=200)
+            .find(|seed| duos_takes_endings(*seed))
+            .expect("some seed of 1..=200 takes the channel");
+        let (mut mulligans, mut prompts, mut ended, mut finished) = (0, 0, 0, 0);
+        for seed in [1, 3, channel] {
+            let run = honest_run(seed);
+            let _preview = preview_every_set();
+            let mut state = duos_begin(&duos_create(&run.options)).state;
+            for step in 0..=run.log.len() {
+                let listed: Vec<DuosSeat> = DUOS_SEATS
+                    .into_iter()
+                    .filter(|seat| {
+                        duos_legal_actions(&state, *seat)
+                            .iter()
+                            .any(|action| *action != DuosActionBody::Concede)
+                    })
+                    .collect();
+                assert_eq!(duos_seats_to_act(&state), listed, "seed {seed} step {step}");
+                mulligans += usize::from(state.duels.iter().any(|duel| duel.mulligan.is_some()));
+                prompts += usize::from(state.duels.iter().any(|duel| duel.pending.is_some()));
+                ended += usize::from(state.ended.contains(&true));
+                finished += usize::from(state.result.is_some());
+                if let Some(action) = run.log.get(step) {
+                    let result = duos_reduce(&state, action);
+                    assert!(
+                        result.error.is_none(),
+                        "seed {seed} step {step}: {:?}",
+                        result.error
+                    );
+                    state = result.state;
+                }
+            }
+        }
+        assert!(
+            [mulligans, prompts, ended, finished].iter().all(|met| *met > 0),
+            "mulligans {mulligans}, prompts {prompts}, ended seats {ended}, finished games {finished}"
+        );
+    }
+
+    #[test]
     fn a_planted_view_leak_fails_duos_fuzz_naming_seed_duel_and_step() {
         let outcome = fuzz_duos_seed_with(7, duos_reduce, |step, _state, _action, monitor| {
             if step == 1 {

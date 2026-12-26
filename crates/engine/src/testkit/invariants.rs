@@ -121,7 +121,7 @@ use serde_json::{Map, Value};
 use crate::combat::{HERO_TARGET_PREFIX, hero_seat_of};
 use crate::config::{BACKROW_ZONES, FATIGUE_DAMAGE, MIN_CHOSEN_X, MIN_PLAGUE_PAYMENT, UNIT_ZONES};
 use crate::damage::DamageTarget;
-use crate::duos::{DuosReduceResult, DuosState, duos_legal_actions, duos_view_for};
+use crate::duos::{DuosReduceResult, DuosState, duos_legal_actions, duos_view_of};
 use crate::heroic;
 use crate::layers::AuraTable;
 use crate::play_choices::PlayAction;
@@ -7843,46 +7843,7 @@ impl InvariantMonitor {
     /// I6 (the view, the listing and the AI's concealed copy, R222), I13, I15, I22, I25, I27, I29 and
     /// I32 for both seats on a fuzz state, panics reported. Empty when clean.
     pub fn hidden(&self, state: &GameState) -> Vec<String> {
-        let mut found: Vec<String> = Vec::new();
-        for viewer in PLAYER_IDS {
-            let checked = catch_unwind(AssertUnwindSafe(|| {
-                let view = crate::view_for::view_for(state, viewer);
-                let legal = crate::reduce::legal_actions(state, viewer);
-                // One hidden set a seat, for both checks that read it.
-                let hidden = hidden_from(state, viewer);
-                // I13 and I15 read the same view and listing (R2975000, R3061000).
-                let mut violations = information_violations_against(state, viewer, &view, &legal, &hidden);
-                violations.extend(play_reason_violations(state, viewer, &view, &legal));
-                violations.extend(activation_reason_violations(state, viewer, &view, &legal));
-                violations.extend(hole_play_findings(state, viewer, &legal));
-                violations.extend(void_play_findings(state, viewer, &legal));
-                violations.extend(lying_listing_findings(state, viewer, &legal));
-                // I6: and the AI's blurred copy, which blanks what the hidden set hides and no more (R222).
-                let mut copy = crate::subsystems::scorer::concealed_copy(state, viewer);
-                if let Some(tamper) = COPY_TAMPER.with(Cell::get) {
-                    tamper(&mut copy);
-                }
-                violations.extend(concealed_copy_findings_of(state, viewer, &copy, &hidden));
-                // I22: and every target the listing declares (R450, #4540).
-                violations.extend(listed_target_findings(state, viewer, &legal));
-                // I32: and no Mighty a shut terms lists (R5865401).
-                violations.extend(mighty_listing_findings(state, viewer, &legal));
-                violations
-            }));
-            match checked {
-                Ok(violations) => found.extend(violations),
-                Err(payload) => {
-                    found.push(format!(
-                        "I6 view threw: viewFor or legalActions for {viewer} on turn {}: {} (§10.8)",
-                        state.turn,
-                        panic_text(&*payload)
-                    ));
-                }
-            }
-        }
-        // I22: every option an open target prompt offers (R450, #4540).
-        found.extend(offered_target_findings(state));
-        found
+        hidden_findings(state, &built_views(|| state))
     }
 
     /// I8 on a fuzz state for the seat that may act: each unlisted action `reduce` accepts. Empty when clean.
@@ -7919,6 +7880,64 @@ impl InvariantMonitor {
         }
         found
     }
+}
+
+/// `run`'s value, or its panic's message.
+fn caught<T>(run: impl FnOnce() -> T) -> Result<T, String> {
+    catch_unwind(AssertUnwindSafe(run)).map_err(|payload| panic_text(&*payload))
+}
+
+/// A seat's `view_for`, or the message it threw, for each check that reads the view to report.
+type BuiltView = Result<PlayerView, String>;
+
+/// Both seats' views of `game`'s state, which it reads inside the catch.
+fn built_views<'a>(game: impl Fn() -> &'a GameState) -> PerPlayer<BuiltView> {
+    let build = |viewer| caught(|| crate::view_for::view_for(game(), viewer));
+    PerPlayer::new(build(PlayerId::P1), build(PlayerId::P2))
+}
+
+/// `InvariantMonitor::hidden` over views already built.
+fn hidden_findings(state: &GameState, views: &PerPlayer<BuiltView>) -> Vec<String> {
+    let mut found: Vec<String> = Vec::new();
+    for viewer in PLAYER_IDS {
+        let checked = views[viewer].as_ref().map_err(String::clone).and_then(|view| {
+            caught(|| {
+                let legal = crate::reduce::legal_actions(state, viewer);
+                // One hidden set a seat, for both checks that read it.
+                let hidden = hidden_from(state, viewer);
+                // I13 and I15 read the same view and listing (R2975000, R3061000).
+                let mut violations = information_violations_against(state, viewer, view, &legal, &hidden);
+                violations.extend(play_reason_violations(state, viewer, view, &legal));
+                violations.extend(activation_reason_violations(state, viewer, view, &legal));
+                violations.extend(hole_play_findings(state, viewer, &legal));
+                violations.extend(void_play_findings(state, viewer, &legal));
+                violations.extend(lying_listing_findings(state, viewer, &legal));
+                // I6: and the AI's blurred copy, which blanks what the hidden set hides and no more (R222).
+                let mut copy = crate::subsystems::scorer::concealed_copy(state, viewer);
+                if let Some(tamper) = COPY_TAMPER.with(Cell::get) {
+                    tamper(&mut copy);
+                }
+                violations.extend(concealed_copy_findings_of(state, viewer, &copy, &hidden));
+                // I22: and every target the listing declares (R450, #4540).
+                violations.extend(listed_target_findings(state, viewer, &legal));
+                // I32: and no Mighty a shut terms lists (R5865401).
+                violations.extend(mighty_listing_findings(state, viewer, &legal));
+                violations
+            })
+        });
+        match checked {
+            Ok(violations) => found.extend(violations),
+            Err(text) => {
+                found.push(format!(
+                    "I6 view threw: viewFor or legalActions for {viewer} on turn {}: {text} (§10.8)",
+                    state.turn
+                ));
+            }
+        }
+    }
+    // I22: every option an open target prompt offers (R450, #4540).
+    found.extend(offered_target_findings(state));
+    found
 }
 
 /// Redaction checks on a `DuosView` (§13.6, B22, B23): enemy `ended` all `false`, enemy `passes_left` all
@@ -8129,23 +8148,28 @@ impl DuosInvariantMonitor {
         found
     }
 
-    /// I6, I13, I15 and I22 for all seats via both duels' checks, plus `duos_view_for` redaction.
+    /// I6, I13, I15 and I22 for all seats via both duels' checks, plus `duos_view_for` redaction, over one
+    /// `view_for` a seat.
     pub fn hidden(&self, state: &DuosState) -> Vec<String> {
+        let views: [PerPlayer<BuiltView>; DUOS_DUELS] =
+            std::array::from_fn(|duel| built_views(|| &state.duels[duel]));
         let mut found = Vec::new();
-        for (duel, monitor) in self.monitors.iter().enumerate() {
-            if duel < state.duels.len() {
-                let violations = monitor.hidden(&state.duels[duel]);
-                found.extend(violations.into_iter().map(|v| format!("duel {duel}: {v}")));
-            }
+        for (duel, (game, views)) in state.duels.iter().zip(&views).enumerate() {
+            let violations = hidden_findings(game, views);
+            found.extend(violations.into_iter().map(|v| format!("duel {duel}: {v}")));
         }
+        let view_of = |seat: DuosSeat| views[seat.duel()][seat.player()].clone();
         for seat in DUOS_SEATS {
-            let checked = catch_unwind(AssertUnwindSafe(|| {
-                let mut view = duos_view_for(state, seat);
-                if let Some(tamper) = &self.view_tamper {
-                    tamper(&mut view);
-                }
-                check_duos_view_redaction(&view)
-            }));
+            let checked = view_of(seat).and_then(|own| {
+                let teammate = view_of(seat.teammate())?;
+                caught(|| {
+                    let mut view = duos_view_of(state, seat, own, teammate);
+                    if let Some(tamper) = &self.view_tamper {
+                        tamper(&mut view);
+                    }
+                    check_duos_view_redaction(&view)
+                })
+            });
             match checked {
                 Ok(violations) => {
                     found.extend(
@@ -8154,16 +8178,9 @@ impl DuosInvariantMonitor {
                             .map(|v| format!("duel {} (seat {seat}): {v}", seat.duel())),
                     );
                 }
-                Err(payload) => {
-                    let message = if let Some(text) = payload.downcast_ref::<&str>() {
-                        (*text).to_string()
-                    } else if let Some(text) = payload.downcast_ref::<String>() {
-                        text.clone()
-                    } else {
-                        "a panic with no message".to_string()
-                    };
+                Err(text) => {
                     found.push(format!(
-                        "duel {} (seat {seat}): I6 duos view threw: duos_view_for: {message} (§13.6)",
+                        "duel {} (seat {seat}): I6 duos view threw: duos_view_for: {text} (§13.6)",
                         seat.duel()
                     ));
                 }
@@ -8177,7 +8194,9 @@ impl DuosInvariantMonitor {
 mod tests {
     use super::*;
     use crate::config::DECK_SIZE;
+    use crate::duos::{duos_duel_seed, duos_view_for};
     use crate::testkit::scenario::{catalog_override, register_catalog};
+    use crate::testkit::seams::hold_view_probe;
     use crate::wire::{CardDefs, DuosDecks};
 
     fn test_decks() -> DuosDecks {
@@ -8512,6 +8531,90 @@ mod tests {
         let mut monitor = create_duos_invariant_monitor(&state);
         assert_eq!(monitor.after(&[], &state), Vec::<String>::new());
         assert_eq!(monitor.hidden(&state), Vec::<String>::new());
+    }
+
+    #[test]
+    fn duos_monitor_builds_each_seats_view_once() {
+        thread_local! {
+            static BUILT: Cell<Vec<(String, PlayerId)>> = const { Cell::new(Vec::new()) };
+        }
+        let state = crate::testkit::duos_scenario::duos_scenario("one-view-a-seat", test_decks(), None);
+        let of_duel = |duel: usize| PLAYER_IDS.map(|player| (state.duels[duel].seed.clone(), player));
+        let _hold = hold_view_probe(|state, viewer| {
+            let mut built = BUILT.take();
+            built.push((state.seed.clone(), viewer));
+            BUILT.set(built);
+        });
+
+        assert_eq!(
+            create_duos_invariant_monitor(&state).hidden(&state),
+            Vec::<String>::new()
+        );
+        assert_eq!(BUILT.take(), [of_duel(0), of_duel(1)].concat());
+
+        assert_eq!(
+            InvariantMonitor::new(&state.duels[0]).hidden(&state.duels[0]),
+            Vec::<String>::new()
+        );
+        assert_eq!(BUILT.take(), of_duel(0));
+    }
+
+    #[test]
+    fn duos_monitor_reports_a_view_that_throws_with_its_duel_and_seat() {
+        const SEED: &str = "a2-view-throws";
+        let state = crate::testkit::duos_scenario::duos_scenario(SEED, test_decks(), None);
+        let mut monitor = create_duos_invariant_monitor(&state);
+        let _hold = hold_view_probe(|state, viewer| {
+            let a2 = DuosSeat::A2;
+            assert!(
+                state.seed != duos_duel_seed(SEED, a2.duel()) || viewer != a2.player(),
+                "planted view panic"
+            );
+        });
+        let threw = [
+            format!(
+                "duel 1: I6 view threw: viewFor or legalActions for p1 on turn {}: planted view panic (§10.8)",
+                state.duels[1].turn
+            ),
+            "duel 0 (seat a1): I6 duos view threw: duos_view_for: planted view panic (§13.6)".to_string(),
+            "duel 1 (seat a2): I6 duos view threw: duos_view_for: planted view panic (§13.6)".to_string(),
+        ];
+        assert_eq!(monitor.hidden(&state), threw);
+
+        // Another seat's leak is still found beside it.
+        monitor.view_tamper = Some(std::sync::Arc::new(|view| {
+            if view.seat == DuosSeat::B1 {
+                view.enemy.ended = vec![true, false];
+            }
+        }));
+        let found = monitor.hidden(&state);
+        assert_eq!(found.len(), threw.len() + 1, "{found:?}");
+        assert!(threw.iter().all(|line| found.contains(line)), "{found:?}");
+        assert!(
+            found
+                .iter()
+                .any(|line| line.starts_with("duel 0 (seat b1): I6 duos leak: enemy ended leaked")),
+            "{found:?}"
+        );
+    }
+
+    #[test]
+    fn duos_monitor_tamper_on_one_seat_leaves_its_teammates_view() {
+        thread_local! {
+            static RECEIVED: Cell<Option<DuosView>> = const { Cell::new(None) };
+        }
+        let state = crate::testkit::duos_scenario::duos_scenario("tamper-own-copy", test_decks(), None);
+        let mut monitor = create_duos_invariant_monitor(&state);
+        monitor.view_tamper = Some(std::sync::Arc::new(|view| match view.seat {
+            DuosSeat::A1 => {
+                view.own.turn += 1;
+                view.teammate.turn += 1;
+            }
+            DuosSeat::A2 => RECEIVED.set(Some(view.clone())),
+            _ => {}
+        }));
+        assert_eq!(monitor.hidden(&state), Vec::<String>::new());
+        assert_eq!(RECEIVED.take(), Some(duos_view_for(&state, DuosSeat::A2)));
     }
 
     /// I32 (R5865401, R1168000): a passed card is a new stay in its new duel, so progress it carried over is
