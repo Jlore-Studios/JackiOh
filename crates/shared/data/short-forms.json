@@ -10,6 +10,12 @@
         "en": "Start of turn: Choose twice: Nothing, exile your deck's bottom card, lose {loss} Health or a Spikey Pillow.\nAfter {downsides|downside|downsides}, make your hand Radiant."
       }
     },
+    "core-089": {
+      "radiant": {
+        "en": "Brittle 3, Rush\nWhile this is in your hand: When a non-Token Unit dies, gain {multiple|time|times} its Attack and Health.\nMay attack Units repeatedly.",
+        "zh": "易碎3，突袭\n当这张牌在你的手牌中时：当一个非衍生物单位死亡时，这张牌获得其{multiple}倍的攻击力和生命值。\n可反复攻击单位。"
+      }
+    },
     "core-091": {
       "base": {
         "en": "Rush\nDamage applies Toxic.\nDamaged: +1 Plague Counter.\nStart of turn: +{mana} mana per Plague Counter."

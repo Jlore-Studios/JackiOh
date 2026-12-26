@@ -974,8 +974,8 @@ core-089: # Corpse Eater
     afterAttack: Seconds, please.
   zh:
     name: 噬尸者
-    base: "易碎1，突袭\n当这张牌在你的手牌中时：当一个单位死亡时，这张牌获得其攻击力和生命值。\n此单位攻击一个单位后，它可以再次攻击。"
-    radiant: "易碎3，突袭\n当这张牌在你的手牌中时：当一个单位死亡时，这张牌获得其{multiple}倍的攻击力和生命值。\n此单位攻击一个单位后，它可以再次攻击。"
+    base: "易碎1，突袭\n当这张牌在你的手牌中时：当一个非衍生物单位死亡时，这张牌获得其攻击力和生命值。\n此单位攻击一个单位后，它可以再次攻击。"
+    radiant: "易碎3，突袭\n当这张牌在你的手牌中时：当一个非衍生物单位死亡时，这张牌获得其{multiple}倍的攻击力和生命值。\n此单位攻击一个单位后，它可以再次攻击。"
 core-090: # Super-Virus Injection
   flavour: Spread it around. Let them shuffle it themselves.
   voice:
@@ -8222,8 +8222,8 @@ traininggrounds-056: # Legacy: Corpse Eater
     death: Finally... full.
   zh:
     name: 传统：噬尸者
-    base: 当这张牌在你的手牌中时：当一个单位死亡时，这张牌获得其攻击力和生命值。
-    radiant: "突袭\n当这张牌在你的手牌中时：当一个单位死亡时，这张牌获得其{multiple}倍的攻击力和生命值。"
+    base: 当这张牌在你的手牌中时：当一个非衍生物单位死亡时，这张牌获得其攻击力和生命值。
+    radiant: "突袭\n当这张牌在你的手牌中时：当一个非衍生物单位死亡时，这张牌获得其{multiple}倍的攻击力和生命值。"
 traininggrounds-057: # Legacy: Recycling Initiative
   flavour: Reduce, reuse, recast.
   voice:

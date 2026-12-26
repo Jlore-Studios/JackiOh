@@ -2751,3 +2751,105 @@ mod r8716001_a_rewording_moves_no_card_out_of_a_text_pool {
         assert_eq!(left(&["core-008"], |text| text.contains(COIN_FLIP_WORDS)), vec!["core-008"]);
     }
 }
+
+/// R9388000: a death trigger that skips Tokens prints "non-Token", and one that counts them does not. What a
+/// script does is read by playing a card's death and a Token's, never from its words.
+mod r9388000_a_death_trigger_that_skips_tokens_says_non_token {
+    use super::*;
+    use jackioh_engine::PlayerId::P1;
+    use jackioh_engine::testkit::{GameEvent, pick};
+
+    const EATER: &str = "core-089";
+    const LEGACY_EATER: &str = "traininggrounds-056";
+    const RECYCLER: &str = "traininggrounds-035";
+    const VANILLA: &str = "core-008";
+    const HIT_JOB: &str = "core-016";
+    const FELINOR_TOKEN: &str = "core-t-felinor";
+    const RUSH_TOKEN: &str = "core-t-rush";
+
+    /// Whether the death of `dead` sets `card`'s trigger off: an Eater in hand grows, the Recycler summons.
+    fn answers(card: &str, face: FaceKind, dead: &str) -> bool {
+        let radiant = face == FaceKind::Radiant;
+        let mut p1 = json!({ "hand": [VANILLA], "field": [{ "def": dead, "lane": 1 }] });
+        if card == RECYCLER {
+            p1["backrow"] = json!([{ "def": card, "radiant": radiant, "faceUp": true, "lane": 1 }]);
+        } else {
+            p1["hand"] = json!([{ "def": card, "radiant": radiant }]);
+        }
+        let mut g = super::super::scenario(json!({
+            "seed": "r9388000",
+            "active": "p2",
+            "p1": p1,
+            "p2": { "hand": [HIT_JOB, VANILLA], "mana": 10 },
+        }));
+        let unit = g.unit_at(P1, 1);
+        let held = (card != RECYCLER).then(|| {
+            let id = g.card(card).id.clone();
+            let attack = g.stats(&id).attack;
+            (id, attack)
+        });
+
+        g.play(HIT_JOB, json!({ "targets": pick::instance(&unit) }));
+
+        assert!(
+            g.events().iter().any(
+                |event| matches!(event, GameEvent::Destroyed { instance_id, .. } if *instance_id == unit.id)
+            ),
+            "PREMISE: {dead} dies"
+        );
+        match held {
+            Some((id, attack)) => g.stats(&id).attack > attack,
+            None => g
+                .events()
+                .iter()
+                .any(|event| matches!(event, GameEvent::Summoned { def_id, .. } if def_id == RUSH_TOKEN)),
+        }
+    }
+
+    /// The languages whose face does not say what the script does.
+    fn wording_failures(english: &str, chinese: &str, skips_tokens: bool) -> Vec<&'static str> {
+        let mut out = Vec::new();
+        if english.contains("non-Token Unit dies") != skips_tokens {
+            out.push("English");
+        }
+        if chinese.contains("非衍生物单位死亡") != skips_tokens {
+            out.push("Chinese");
+        }
+        out
+    }
+
+    #[test]
+    fn r9388000_a_death_trigger_that_skips_tokens_says_non_token() {
+        let table: Value = serde_json::from_str(chinese_json()).expect("crates/cards/chinese.json is JSON");
+        let cards: Vec<&'static CardDef> = entries()
+            .into_iter()
+            .filter(|card| [EATER, LEGACY_EATER, RECYCLER].contains(&card.id.as_str()))
+            .collect();
+        let faces = faces_of(&cards);
+        assert_eq!(faces.len(), 6, "PREMISE: three cards, two faces each");
+
+        for face in faces {
+            let id = face.card.id.as_str();
+            assert!(answers(id, face.face, VANILLA), "PREMISE: {id} {} answers a card's death", face.face);
+            let skips_tokens = !answers(id, face.face, FELINOR_TOKEN);
+            let chinese = table[id][face.face.as_str()].as_str().expect("a Chinese face");
+            assert_eq!(
+                wording_failures(&face.text, chinese, skips_tokens),
+                Vec::<&str>::new(),
+                "{id} {} skips Tokens: {skips_tokens}\n{}\n{chinese}",
+                face.face,
+                face.text
+            );
+        }
+
+        // The sentence both Eaters printed before issue #9388 fails in both languages.
+        assert_eq!(
+            wording_failures(
+                "While this is in your hand: When a Unit dies, gain its Attack and Health.",
+                "当这张牌在你的手牌中时：当一个单位死亡时，这张牌获得其攻击力和生命值。",
+                true,
+            ),
+            vec!["English", "Chinese"]
+        );
+    }
+}

@@ -1,0 +1,19 @@
+{
+  "title": "Corpse Eater says a Token's death does not feed it",
+  "sources": "#9388",
+  "notes": "Wording only (R9388000): both faces of Core #89 and Legacy: Corpse Eater print \"When a non-Token Unit dies\", as their scripts already skip Tokens (R11). Core #89's Radiant face now prints written words. How the cards play is unchanged.",
+  "player": {
+    "title": "Corpse Eater says which deaths feed it",
+    "new": [],
+    "balance": [],
+    "changes": [],
+    "text": [
+      "Corpse Eater and Legacy: Corpse Eater now say \"When a non-Token Unit dies\". A Token's death never fed them, so they play the same."
+    ],
+    "fixes": []
+  },
+  "cards": [
+    "core-089",
+    "traininggrounds-056"
+  ]
+}
