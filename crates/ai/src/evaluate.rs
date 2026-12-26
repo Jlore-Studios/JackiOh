@@ -1360,7 +1360,7 @@ fn burning_at(burn: i32, tick: i32) -> i32 {
 /// (R4648000), inside its Brittle and Burn/Toxic shares (R3822000); then its Death (R2424000) and one
 /// turn-hook firing (R2565000).
 pub fn unit_worth(state: &GameState, unit: &CardInstance, w: &EvalWeights, prices: &Prices) -> f64 {
-    unit_worth_in(&AuraTable::new(state), unit, w, prices)
+    unit_worth_in(&AuraTable::lazy(state), unit, w, prices)
 }
 
 /// `unit_worth` through one evaluation's `AuraTable`.
@@ -4438,7 +4438,7 @@ pub(crate) fn reborn_return(
     unit: &CardInstance,
     w: &EvalWeights,
 ) -> (CardInstance, UnitView) {
-    reborn_return_in(&AuraTable::new(state), unit, w)
+    reborn_return_in(&AuraTable::lazy(state), unit, w)
 }
 
 /// `reborn_return` through one evaluation's `AuraTable`: the body is an altered copy, read afresh.
@@ -7099,7 +7099,7 @@ pub fn reveal_chance(state: &GameState, trap: &CardInstance) -> f64 {
 
 /// R7322000: `player`'s Units that could declare an attack on its coming turn, `animating_attackers` included.
 fn coming_attackers(state: &GameState, player: PlayerId) -> i32 {
-    let animating = animating_attackers(&AuraTable::new(state), player, &AI_EVAL);
+    let animating = animating_attackers(&AuraTable::lazy(state), player, &AI_EVAL);
     let count = active_units_of(state, player)
         .into_iter()
         .chain(&animating)

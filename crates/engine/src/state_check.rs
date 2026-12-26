@@ -1181,7 +1181,7 @@ fn state_check_now(sink: &mut EngineSink<'_>) {
         let tributes: Vec<CardInstance> = {
             let state = &*sink.state;
             // #892: one aura table for all.
-            let auras = AuraTable::new(state);
+            let auras = AuraTable::lazy(state);
             let sacrificed_when =
                 |card: &&CardInstance| crate::scripts::declares(state, card, Feature::tribute_when);
             let standing = if state.may_have(Feature::tribute_when) {
@@ -1341,7 +1341,7 @@ fn dying_now(sink: &mut EngineSink<'_>) -> Vec<CardInstance> {
             .flat_map(|player| units_of(sink.state, *player))
             .collect();
         // #892: one aura table for all.
-        let auras = AuraTable::new(&*sink.state);
+        let auras = AuraTable::lazy(&*sink.state);
         let dying_ids: Vec<String> = units
             .iter()
             .filter(|unit| is_dying(&auras, unit))

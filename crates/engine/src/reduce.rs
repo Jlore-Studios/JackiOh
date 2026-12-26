@@ -780,7 +780,7 @@ fn auto_end_due(state: &GameState) -> bool {
 
 /// Whether `each_legal_action` lists an attack or a switch for `player`, whose Main phase it is.
 fn a_unit_may_act(state: &GameState, player: PlayerId) -> bool {
-    let auras = AuraTable::new(state);
+    let auras = AuraTable::lazy(state);
     active_units_of(state, player)
         .into_iter()
         .any(|unit| can_switch(&auras, unit) || !aims_of(&auras, unit).is_empty())
@@ -1112,7 +1112,7 @@ pub(crate) fn each_legal_action(
     // R1200: under a Mayor each attacker is listed once, untargeted; the reducer draws.
     let random = crate::random_targets::targets_random(state);
     // #892: one aura table for every attacker's targets and switch.
-    let auras = AuraTable::new(state);
+    let auras = AuraTable::lazy(state);
     for unit in active_units_of(state, player) {
         if random {
             if !aims_of(&auras, unit).is_empty() {

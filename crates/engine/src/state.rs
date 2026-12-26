@@ -629,8 +629,7 @@ macro_rules! copy_of_card {
     };
 }
 
-/// As derived, but for `memory`: a search copies every card of the game at each step, nearly none remembers
-/// anything, and copying an empty map costs more than the rest of a plain card.
+/// As derived, but for an empty `memory`, whose copy costs more than the rest of a plain card.
 impl Clone for CardInstance {
     fn clone(&self) -> CardInstance {
         copy_of_card!(

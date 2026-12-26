@@ -1396,6 +1396,11 @@ pub fn legal_selections_for(
     let filter = decl.filter.as_ref();
     let kinds = pick_kinds_for(decl);
     let mut out: Vec<Selection> = Vec::new();
+    let mut offer = |selection: Selection| {
+        if !out.contains(&selection) {
+            out.push(selection);
+        }
+    };
 
     // R4835000: a target-stacking card names only a permanent it can land on.
     let stacks = stacks_on_target(state, card);
@@ -1407,13 +1412,6 @@ pub fn legal_selections_for(
 
     for side in sides_for(player, decl) {
         for kind in &kinds {
-            // One pass names nothing twice, so only an earlier one's picks can repeat.
-            let earlier = out.len();
-            let mut offer = |selection: Selection| {
-                if !out[..earlier].contains(&selection) {
-                    out.push(selection);
-                }
-            };
             match kind {
                 FilterOf::Unit => {
                     for unit in crate::zones::active_units_of(state, side) {

@@ -190,7 +190,7 @@ fn side_value(auras: &AuraTable<'_>, player: PlayerId) -> i32 {
 
 /// `player`'s share less the opponent's.
 fn balance(state: &GameState, player: PlayerId) -> i32 {
-    let auras = AuraTable::new(state);
+    let auras = AuraTable::lazy(state);
     side_value(&auras, player) - side_value(&auras, opponent_of(player))
 }
 

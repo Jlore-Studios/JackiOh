@@ -1,7 +1,5 @@
-//! Unit views kept while what they read stands still (§10.4), so a walk that asks for one Unit's keywords
-//! twenty times works its layers out once. A view is a function of the state and the card, and each table lends
-//! only a card standing where the state holds it, matched as that very object: an altered copy is worked out
-//! afresh.
+//! Unit views (§10.4) kept while the state stands still. Each is lent only for the very object the state
+//! holds: an altered copy is worked out afresh.
 
 use std::sync::OnceLock;
 
@@ -10,19 +8,16 @@ use crate::layers::{SourceAt, UnitView};
 use crate::state::{CardInstance, GameState};
 use crate::wire::{PLAYER_IDS, PlayerId, Row, Zone};
 
-/// The zones of both sides.
 const FIELD_ZONES: usize = PLAYER_IDS.len() * (UNIT_ZONES + BACKROW_ZONES) as usize;
 
-/// Where a state holds a card.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum Held {
-    /// The top card of a zone, among `FIELD_ZONES`.
     Field(usize),
     Hand(PlayerId, usize),
     Graveyard(PlayerId, usize),
 }
 
-/// Where `state` holds `instance` itself, of the places a view is kept for.
+/// Where `state` holds `instance` itself, if a view is kept there.
 pub(crate) fn held_at(state: &GameState, instance: &CardInstance) -> Option<Held> {
     match instance.zone {
         Zone::Field { player, row, lane } => {
@@ -63,15 +58,12 @@ fn index_in(cards: &[CardInstance], instance: &CardInstance) -> Option<usize> {
 
 type Kept = OnceLock<UnitView>;
 
-/// A pile's views, one for each card once any is asked for.
 type Pile = OnceLock<Box<[Kept]>>;
 
-/// The views of one still state.
 pub(crate) struct Views {
     field: [Kept; FIELD_ZONES],
     hands: [Pile; PLAYER_IDS.len()],
     graveyards: [Pile; PLAYER_IDS.len()],
-    /// Where layer 5's texts stand, which every view reads.
     aura_sources: OnceLock<Vec<SourceAt>>,
 }
 
@@ -85,12 +77,11 @@ impl Views {
         }
     }
 
-    /// The aura sources' places, found by `walk` the first time.
     pub(crate) fn aura_sources(&self, walk: impl FnOnce() -> Vec<SourceAt>) -> &[SourceAt] {
         self.aura_sources.get_or_init(walk)
     }
 
-    /// `instance`'s view, worked out by `view` the first time, if `state` holds it in a place kept.
+    /// `instance`'s view, by `view` the first time, if it is kept.
     pub(crate) fn of(
         &self,
         state: &GameState,
@@ -111,25 +102,21 @@ impl Views {
             None => {
                 let _ = kept.set(view());
             }
-            // Every debug run proves a kept view is still the state's.
             Some(held) => debug_assert_eq!(*held, view(), "a state held still was changed"),
         }
         kept.get()
     }
 }
 
-/// `pile`, with room for each of `cards`.
 fn empty_pile<'a>(pile: &'a Pile, cards: &[CardInstance]) -> &'a [Kept] {
     pile.get_or_init(|| cards.iter().map(|_| OnceLock::new()).collect())
 }
 
-/// The views of a state nobody changes any more. Off (`None`) unless its owner called `hold_still`; a copy
-/// starts off, since whoever changes a state by hand copied it first.
+/// The views of a state held still; `None` for any other, and for every copy.
 #[derive(Default)]
 pub struct StillViews(Option<Box<Views>>);
 
 impl StillViews {
-    /// The views, if the state is held still.
     pub(crate) fn kept(&self) -> Option<&Views> {
         self.0.as_deref()
     }
@@ -153,13 +140,12 @@ impl std::fmt::Debug for StillViews {
     }
 }
 
-/// Keeps `state`'s unit views from now on: its owner changes nothing until it is copied or `stir`red, as a
-/// sink on it or `find_instance_mut` does.
+/// Keeps `state`'s unit views until it is copied or `stir`red, as a sink on it or `find_instance_mut` does.
 pub fn hold_still(state: &mut GameState) {
     state.views = StillViews(Some(Box::new(Views::new())));
 }
 
-/// `state` for a search's reads: what its texts declare and its unit views stay known (`hold_still`).
+/// `state` for a search's reads.
 pub fn held_still(mut state: GameState) -> GameState {
     crate::scripts::sync_fused_scripts(&mut state);
     crate::texts::index_texts(&mut state);
@@ -167,7 +153,7 @@ pub fn held_still(mut state: GameState) -> GameState {
     state
 }
 
-/// Takes the kept views off a state about to change.
+/// Takes the views off a state about to change.
 pub(crate) fn stir(state: &mut GameState) -> StillViews {
     std::mem::take(&mut state.views)
 }

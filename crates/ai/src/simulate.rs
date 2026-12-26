@@ -258,7 +258,7 @@ pub struct SimMemo {
     /// R8417002: the `turn_scorer_def_ids` cards, by controller and definition, whose Start of turn a probe of
     /// this decision has fired.
     probe_scorers: Cell<Vec<(PlayerId, String)>>,
-    walked: Cell<Option<Walked>>,
+    walked: Cell<Option<Box<Walked>>>,
 }
 
 /// The steps the lethal walks took from one root, in the order taken, so the next walk and the beam take a
@@ -341,12 +341,12 @@ impl SimMemo {
         let walked = self.walked.take();
         self.walked.set(match walked {
             Some(kept) if kept.seat == seat && kept.root == *root => Some(kept),
-            _ => Some(Walked {
+            _ => Some(Box::new(Walked {
                 root: root.clone(),
                 seat,
                 first: Vec::new(),
                 steps: Vec::new(),
-            }),
+            })),
         });
     }
 

@@ -1069,7 +1069,7 @@ pub fn base_stats_of(state: &GameState, card: &CardInstance) -> AttackHealth {
 
 /// R1220: whether this card carries Untributable, through the layers as the sacrifice sites read it.
 pub fn is_untributable(state: &GameState, card: &CardInstance) -> bool {
-    is_untributable_in(&AuraTable::new(state), card)
+    is_untributable_in(&AuraTable::lazy(state), card)
 }
 
 /// `is_untributable` read through a sweep's `AuraTable` (#892).
@@ -1568,7 +1568,7 @@ fn take_off(after: &mut GameState, unit: &CardInstance) {
 /// other resets (R78) change nothing a later pass reads.
 fn settle_pass(after: &mut GameState, dying: &[CardInstance]) {
     let reborn: Vec<bool> = {
-        let auras = AuraTable::new(&*after);
+        let auras = AuraTable::lazy(&*after);
         dying
             .iter()
             .map(|unit| auras.unit_has(unit, KeywordKind::Reborn))
@@ -1661,7 +1661,7 @@ fn settle_deaths(state: &GameState, reached: &[Reached]) -> AttackDeaths {
             take_off(&mut after, unit);
         }
         let dying: Vec<CardInstance> = {
-            let auras = AuraTable::new(&after);
+            let auras = AuraTable::lazy(&after);
             let mut met: IndexSet<String> = IndexSet::new();
             units_in_check_order(&after)
                 .into_iter()

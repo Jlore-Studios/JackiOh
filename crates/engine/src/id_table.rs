@@ -59,8 +59,7 @@ impl IdKey {
     }
 }
 
-/// A probe's slot: some of the hash, which nearly always settles it, and the entry's place plus one (0 for
-/// an empty slot), so eight share a cache line.
+/// Some of the hash, and the entry's place plus one (0 when empty).
 #[derive(Clone, Copy, Default)]
 struct Slot {
     tag: u32,

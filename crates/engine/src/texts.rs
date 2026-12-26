@@ -1,16 +1,11 @@
-//! What a card's text can do, read off its script once: a bit for each hook and flag a face declares and for
-//! each event its triggers answer. The rules ask "does anything in play do X" on nearly every step, and most
-//! games hold no card that does, so a walk of the board first asks the game's bits (`GameState::may_have`).
-//!
-//! Derived, never state. The bits only say where to look: a set bit still reads the script, and a clear one is
-//! a hook no text in the game declares.
+//! A bit for each hook and flag a card's script declares and each event its triggers answer, so a walk of the
+//! board for a hook no card of the game has is skipped (`GameState::may_have`). Derived, never state.
 
 use crate::script::{Script, StaticFlags, TriggerDef};
 use crate::state::{CardInstance, GameState};
 use crate::triggers::TriggerZone;
 use crate::wire::GameEventType;
 
-/// Whether a script's field declares anything.
 trait Declared {
     fn declared(&self) -> bool;
 }
@@ -106,7 +101,6 @@ features! {
         near_attack_armor, replaces_plays, cant_be_frozen, cant_be_exiled,
 }
 
-/// A set of `Feature`s.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub(crate) struct Features([u64; 4]);
 
@@ -137,7 +131,6 @@ const _: () = assert!(
     "an event type past `Wakes`' bits"
 );
 
-/// The events a list of triggers answers.
 type Wakes = u128;
 
 fn wake(event: GameEventType) -> Wakes {
@@ -151,7 +144,6 @@ fn wakes_of(triggers: &[TriggerDef]) -> Wakes {
         .fold(0, |wakes, event| wakes | wake(*event))
 }
 
-/// What one face's text declares.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub(crate) struct FaceText {
     features: Features,
@@ -159,7 +151,6 @@ pub(crate) struct FaceText {
     wakes: [Wakes; 4],
 }
 
-/// Which of `FaceText.wakes` a zone's cards answer by (`triggers::registered_triggers`).
 fn wakes_at(zone: TriggerZone) -> usize {
     match zone {
         TriggerZone::Field | TriggerZone::Backrow => 0,
@@ -233,9 +224,8 @@ impl CardText {
     }
 }
 
-/// What the texts of every card a game holds declare between them; unknown until `index_texts`, when any may be
-/// there. It only grows, each text joined as it enters the game (`note_text`), so a clear bit is a hook no card
-/// here has. A copy of a state forgets it, since whoever changes a state by hand copied it first.
+/// What the texts of a game's cards declare between them, each joined as it enters (`note_text`). Unknown until
+/// `index_texts` and in every copy, when any hook may be there.
 #[derive(Default)]
 pub struct GameTexts(Option<Box<FaceText>>);
 
@@ -284,8 +274,8 @@ fn texts_held(state: &GameState) -> FaceText {
     held
 }
 
-/// Reads what the game's texts declare, so `may_have` can say no. The state's owner keeps it to rules reads and
-/// the engine's own changes from here on (`forget_texts` before handing it out to be changed).
+/// Reads what the game's texts declare, so `may_have` can say no while the engine alone changes the state
+/// (`forget_texts` before others may).
 pub fn index_texts(state: &mut GameState) {
     let held = texts_held(state);
     match state.texts.0.as_mut() {
@@ -294,7 +284,6 @@ pub fn index_texts(state: &mut GameState) {
     }
 }
 
-/// Back to unknown, for a state others may change.
 pub fn forget_texts(state: &mut GameState) {
     state.texts = GameTexts::default();
 }
@@ -315,8 +304,7 @@ pub(crate) fn note_card_text(state: &mut GameState, card: &CardInstance) {
     }
 }
 
-/// Fails when a card in some zone has a text the game's index was never told of. Every debug build's `reduce`
-/// ends on it, so each test and debug fuzz game proves the index whole.
+/// Fails when a card in some zone has a text the index was never told of; every debug `reduce` ends on it.
 #[cfg(any(debug_assertions, feature = "testkit"))]
 pub(crate) fn assert_texts_whole(state: &GameState) {
     if let Some(texts) = state.texts.0.as_ref() {

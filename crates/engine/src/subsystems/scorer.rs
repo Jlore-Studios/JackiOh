@@ -115,7 +115,7 @@ fn board_hits(auras: &AuraTable<'_>, viewer: PlayerId) -> Vec<(i32, bool)> {
 /// each wearing the hero's Armor (R5183000; `damage::hero_hits_wearing`), backrow grants (#84, R124), Pierce
 /// (R346) and divisors (B5 E6).
 pub fn projected_board_damage(state: &GameState, viewer: PlayerId) -> i32 {
-    projected_board_damage_in(&AuraTable::new(state), viewer)
+    projected_board_damage_in(&AuraTable::lazy(state), viewer)
 }
 
 /// Through a sweep's `AuraTable` (#892).
@@ -743,7 +743,7 @@ pub fn score_def(
     options: &ScorerOptions,
     base: Option<&mut GameState>,
 ) -> Scored {
-    score_def_in(&AuraTable::new(state), viewer, def, options, base)
+    score_def_in(&AuraTable::lazy(state), viewer, def, options, base)
 }
 
 /// Through a sweep's `AuraTable` (#892).
@@ -780,7 +780,7 @@ pub fn score_instance(
         None => NOTHING,
         Some(base) => dry_run_card(state, viewer, &card, base),
     };
-    let auras = AuraTable::new(state);
+    let auras = AuraTable::lazy(state);
     Some(score_parts(&auras, viewer, &def, &face, played, has_base))
 }
 
@@ -884,7 +884,7 @@ pub fn rank(state: &GameState, viewer: PlayerId, options: &ScorerOptions) -> Vec
     // One copy for every dry run, each put back.
     let mut base = dry_run_base(state, viewer);
     // #892.
-    let auras = AuraTable::new(state);
+    let auras = AuraTable::lazy(state);
     let mut scored: Vec<Scored> = candidate_defs()
         .iter()
         .map(|def| score_def_in(&auras, viewer, def, options, base.as_mut()))

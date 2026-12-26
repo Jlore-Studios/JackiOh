@@ -211,7 +211,7 @@ fn has_two_exertions(auras: &AuraTable<'_>, unit: &CardInstance) -> bool {
 
 /// R636: attacks a turn, two with Windfury, a mid-turn grant included (§10.4).
 pub fn attacks_per_turn(state: &GameState, unit: &CardInstance) -> i32 {
-    attacks_per_turn_in(&AuraTable::new(state), unit)
+    attacks_per_turn_in(&AuraTable::lazy(state), unit)
 }
 
 /// `attacks_per_turn` through a sweep's `AuraTable`.
@@ -250,7 +250,7 @@ pub fn stands_across(state: &GameState, a: &CardInstance, b: &CardInstance) -> b
 /// §4.1: one exertion a turn, attack or switch (R6); Deft has both (R49); Windfury, `attacks_per_turn`
 /// (R636).
 pub fn has_exertion(state: &GameState, unit: &CardInstance, kind: ExertionKind) -> bool {
-    has_exertion_in(&AuraTable::new(state), unit, kind)
+    has_exertion_in(&AuraTable::lazy(state), unit, kind)
 }
 
 /// `has_exertion` through an `AuraTable`. Frozen (R1174000) or Dormant (R1839000), a card has neither half.
@@ -260,7 +260,7 @@ pub fn has_exertion_in(auras: &AuraTable<'_>, unit: &CardInstance, kind: Exertio
 
 /// R1174000: whether the half is unspent, Frozen or not, for a freeze landing to take.
 pub fn exertion_unspent(state: &GameState, unit: &CardInstance, kind: ExertionKind) -> bool {
-    exertion_unspent_in(&AuraTable::new(state), unit, kind)
+    exertion_unspent_in(&AuraTable::lazy(state), unit, kind)
 }
 
 /// R636: the attacks a Unit has left this turn, `attacks_per_turn_in` less those made, never below 0 (a
@@ -371,7 +371,7 @@ pub fn why_cannot_switch(
     to: Position,
     spend_exertion: bool,
 ) -> CombatResult {
-    why_cannot_switch_in(&AuraTable::new(state), unit, to, spend_exertion)
+    why_cannot_switch_in(&AuraTable::lazy(state), unit, to, spend_exertion)
 }
 
 pub fn why_cannot_switch_in(
@@ -467,7 +467,7 @@ pub fn ignores_taunt(state: &GameState, attacker: &CardInstance) -> bool {
 /// §4.2 step 1 in order, after §3.2's "on the field": the order picks which reason a unit failing several
 /// reports (R6).
 pub fn why_cannot_declare(state: &GameState, attacker: &CardInstance) -> Result<(), EngineError> {
-    why_cannot_declare_in(&AuraTable::new(state), attacker)
+    why_cannot_declare_in(&AuraTable::lazy(state), attacker)
 }
 
 pub fn why_cannot_declare_in(auras: &AuraTable<'_>, attacker: &CardInstance) -> Result<(), EngineError> {
@@ -526,7 +526,7 @@ fn taunt_wall<'a>(auras: &AuraTable<'a>, attacker: &CardInstance, enemy: PlayerI
 /// R5888001: whether attacking `target` obeys `enemy`'s Taunt (§4.2 step 3), read with no attacker: a Taunt
 /// no attack may name (Can't be attacked, Evasive) binds nobody (R3551003, R3543002), as in `taunt_wall`.
 pub fn obeys_taunt_wall(state: &GameState, enemy: PlayerId, target: &CardInstance) -> bool {
-    let auras = AuraTable::new(state);
+    let auras = AuraTable::lazy(state);
     let wall: Vec<&CardInstance> = crate::zones::active_units_of(state, enemy)
         .into_iter()
         .filter(|unit| walls_any_attacker(&auras, unit))
@@ -548,7 +548,7 @@ pub fn why_cannot_attack(
     attacker: &CardInstance,
     target: &AttackTarget,
 ) -> Result<(), EngineError> {
-    why_cannot_attack_in(&AuraTable::new(state), attacker, target)
+    why_cannot_attack_in(&AuraTable::lazy(state), attacker, target)
 }
 
 pub fn why_cannot_attack_in(
@@ -640,7 +640,7 @@ fn why_cannot_aim<'a>(
 }
 
 pub fn can_attack(state: &GameState, attacker: &CardInstance, target: &AttackTarget) -> bool {
-    can_attack_in(&AuraTable::new(state), attacker, target)
+    can_attack_in(&AuraTable::lazy(state), attacker, target)
 }
 
 pub fn can_attack_in(auras: &AuraTable<'_>, attacker: &CardInstance, target: &AttackTarget) -> bool {
@@ -649,7 +649,7 @@ pub fn can_attack_in(auras: &AuraTable<'_>, attacker: &CardInstance, target: &At
 
 /// Every legal target (§4.2), enemy units in lane order then the hero.
 pub fn attack_targets(state: &GameState, attacker: &CardInstance) -> Vec<AttackTarget> {
-    attack_targets_in(&AuraTable::new(state), attacker)
+    attack_targets_in(&AuraTable::lazy(state), attacker)
 }
 
 pub fn attack_targets_in(auras: &AuraTable<'_>, attacker: &CardInstance) -> Vec<AttackTarget> {

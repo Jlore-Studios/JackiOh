@@ -602,7 +602,15 @@ struct Kept<'a> {
 }
 
 impl<'a> AuraTable<'a> {
+    /// Asks each hook now.
     pub fn new(state: &'a GameState) -> AuraTable<'a> {
+        let table = AuraTable::lazy(state);
+        let _ = table.entries();
+        table
+    }
+
+    /// Asks each hook, once, when a read first needs one.
+    pub fn lazy(state: &'a GameState) -> AuraTable<'a> {
         AuraTable {
             state,
             kept: Some(Kept {
@@ -612,9 +620,9 @@ impl<'a> AuraTable<'a> {
         }
     }
 
-    /// #8787: `new`, for a sweep that reads most Units.
+    /// #8787: for a sweep that reads most Units.
     pub fn with_units(state: &'a GameState) -> AuraTable<'a> {
-        AuraTable::new(state)
+        AuraTable::lazy(state)
     }
 
     pub fn per_read(state: &'a GameState) -> AuraTable<'a> {

@@ -1583,7 +1583,7 @@ pub fn stands_down(state: &GameState, action: &ActionBody) -> bool {
         instance: unit.clone(),
     };
     let enemy = unit.controller.opponent();
-    let animating = animating_attackers(&AuraTable::new(state), enemy, &AI_EVAL);
+    let animating = animating_attackers(&AuraTable::lazy(state), enemy, &AI_EVAL);
     active_units_of(state, enemy)
         .into_iter()
         .chain(&animating)
@@ -1652,7 +1652,7 @@ fn could_attack_next_turn(state: &GameState, enemy: &CardInstance, target: &Atta
         && !(AI_EVAL.brittle_crumbles_before_swing && crumbles_before_swing(state, enemy, &view, false))
         && !(AI_EVAL.affliction_kills_before_swing
             && afflicted_before_swing(
-                &AuraTable::new(state),
+                &AuraTable::lazy(state),
                 enemy,
                 &view,
                 false,

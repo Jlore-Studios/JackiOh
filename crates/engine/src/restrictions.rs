@@ -281,7 +281,7 @@ pub fn attack_restriction(
     attacker: &CardInstance,
     target: &DamageTarget,
 ) -> Result<(), EngineError> {
-    attack_restriction_in(&AuraTable::new(state), attacker, target)
+    attack_restriction_in(&AuraTable::lazy(state), attacker, target)
 }
 
 /// `attack_restriction` through a sweep's `AuraTable`.
