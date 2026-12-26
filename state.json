@@ -35931,6 +35931,13 @@
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
+    },
+    "9464": {
+      "difficulty": "medium",
+      "failures": 0,
+      "feedback_since": "2026-12-26T15:07:39Z",
+      "issue": 9418,
+      "kind": "revise"
     }
   },
   "labels_synced": "b38e7fc47aa2afbe",
