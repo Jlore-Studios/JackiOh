@@ -31652,6 +31652,8 @@
       "taken_asks": []
     },
     "9378": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-26T01:11:03Z",
@@ -31665,8 +31667,11 @@
         "trail": "- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9365; cat .bot-notes.md 2>/dev/null; echo ---; git log --oneline -3; git status; git diff a5d021f07c4d02761b2571092835752368bb82d6...HEAD\"}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/.logins/claude-3/claude/projects/-home-runner-work--temp-work-item-9365/0a778e7b-f63d-49f6-a637-5523ef05825d/tool-results/beud4vjry.txt\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9365; cat >> .bot-notes.md <<'EOF'\\n\\n## Pass 2 (sonnet, 2026-12-26)\\nFinding: web-gate red = 2 timeouts (i18n R711000 5 s; deploy-rollback). Neither\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9365; ps -eo pid,ppid,etime,pcpu,cmd --sort=-pcpu | head -20 | cut -c1-200\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9365; git rev-parse origin/main; node bot/web-gate.mjs origin/main > /tmp/web-gate-9365.log 2>&1; echo exit $?; grep -nE \\\"Failed Tests|FAIL|Test Fil\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9365; echo \\\"- log: full web-gate rerun exit 0 (104 files, 3096 tests, 190 s). Now timing the two tests and re-running spec/comments/typecheck/eslint\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9365; cat >> .bot-notes.md <<'EOF'\\n- log: all green. Alone the two tests take 71 ms and 1.4 s (limit 5 s). No code change in pass 2; next is the rep\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the home screen fan's card back is the one you have equipped\"} --> The card back on the home screen's fan is now the one you have equipped, not always the Standard back. Closes #9365. **The acceptance pictures are not attached.** The issue asks for the \u2026"
       },
       "issue": 9365,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-26T02:27:05Z",
         "from_run": "51875667762",
         "gates": [
           {
@@ -31788,7 +31793,11 @@
         "source": "build",
         "until": "2026-12-26T02:56:00Z"
       },
+      "pending_request": false,
+      "provider": "claude-3",
       "queued_at": "2026-12-26T02:26:00Z",
+      "run_id": "pending:0ebd5e90-1798251998",
+      "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
         "artifact": 17886971051,
@@ -31806,6 +31815,9 @@
         "provider": "claude-3",
         "run": "51875667762"
       },
+      "started_at": "2026-12-26T02:27:05Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -31819,9 +31831,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-26T02:21:55Z",
+    "at": "2026-12-26T02:27:05Z",
     "url": "",
-    "what": "plan #9376 on claude-3"
+    "what": "review #9378 on claude-3"
   },
   "last_sweep": {
     "at": "2026-12-26T02:21:12Z",
