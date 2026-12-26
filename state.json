@@ -32738,6 +32738,7 @@
       "difficulty": "hard",
       "failures": 0,
       "feedback_since": "2026-12-26T05:22:31Z",
+      "forced": false,
       "handoff": {
         "at": "2026-12-26T06:29:58Z",
         "family": "claude",
@@ -32902,7 +32903,9 @@
         "run": "51902425848"
       },
       "started_at": "2026-12-26T11:48:28Z",
-      "stop_requested": false,
+      "stop_requested": true,
+      "stopped_at": "2026-12-26T12:07:52Z",
+      "stopped_by": "squishy-squooby",
       "taken_asks": [
         "c:8087299415"
       ],
