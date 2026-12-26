@@ -171,7 +171,7 @@ fn preview() -> PreviewHook {
         let dusted = dusted_this_turn(ctx.state, ctx.self_);
         vec![PreviewValue {
             display: Some(format!("{dusted}/{MAX_DUSTS_A_TURN}")),
-            ..count_preview("up to 5 times a turn", i32::try_from(dusted).unwrap_or(i32::MAX))
+            ..count_preview("Up to 5 times a turn", i32::try_from(dusted).unwrap_or(i32::MAX))
         }]
     })
 }
@@ -468,7 +468,7 @@ mod tests {
 
     #[test]
     fn r9023000_on_the_field_it_counts_this_turns_disenchants_of_its_cap() {
-        let shown = |n: i32| format!("up to 5 times a turn {{{n}/5}}");
+        let shown = |n: i32| format!("Up to 5 times a turn {{{n}/5}}");
         for radiant in [false, true] {
             let mut s = dusting(radiant, json!(vec![FIELD_SPELL; 6]), 2);
             assert_eq!(braced(&s, P1, ID), shown(0));

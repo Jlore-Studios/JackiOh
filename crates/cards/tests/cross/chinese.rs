@@ -152,6 +152,10 @@ fn without_edition(name: &str) -> &str {
     name
 }
 
+/// Previewed cards from before R9023000 whose label words its face otherwise ("the Unit stuffed into it" for
+/// "this"), so their value prints at the text's end. The list only shrinks: a card whose label is fixed fails it.
+const LABEL_NOT_IN_ITS_FACE: [&str; 3] = ["stinkyscape-135-1", "stinkyscapeplus-042", "stinkyscapeplus-123"];
+
 /// Every preview label a previewed card's view carries, by face: in hand and, for a permanent, face up in
 /// play (Combo-Index's grade shows on the field only, R372).
 fn preview_labels(id: &str) -> Vec<(FaceKind, String)> {
@@ -318,6 +322,33 @@ mod r1303_the_chinese_tables {
                         "{id}: \"{key}\" writes {{{written}}}, which the card does not declare"
                     ));
                 }
+            }
+        }
+        assert_eq!(problems, Vec::<String>::new());
+    }
+
+    /// R280: a label its face never prints, one letter's case apart included, puts its value at the text's end.
+    /// The labels no plain view reaches are held to the English face by the test above.
+    #[test]
+    fn r9023000_every_preview_label_a_view_carries_is_in_its_english_face() {
+        jackioh_cards::register_all();
+        let mut problems: Vec<String> = Vec::new();
+        for (id, entry) in table() {
+            if !entry.contains_key("previews") {
+                continue;
+            }
+            let mut strays = preview_labels(&id);
+            strays.retain(|(face, label)| {
+                !fill_params(&CATALOG[id.as_str()], *face, None).contains(label.as_str())
+            });
+            if LABEL_NOT_IN_ITS_FACE.contains(&id.as_str()) {
+                if strays.is_empty() {
+                    problems.push(format!("{id}: its label is in its face now: take it off the list"));
+                }
+                continue;
+            }
+            for (face, label) in strays {
+                problems.push(format!("{id} {face}: \"{label}\" is not in the English face"));
             }
         }
         assert_eq!(problems, Vec::<String>::new());
