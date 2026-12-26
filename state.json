@@ -32172,7 +32172,16 @@
       "failures": 0,
       "feedback_since": "2026-12-26T00:52:11Z",
       "issue": 9256,
-      "kind": "revise"
+      "kind": "revise",
+      "votes": {
+        "approvals": [],
+        "builder": "claude",
+        "built_by": "claude-3",
+        "rejections": [],
+        "reviews": [],
+        "sha": "8ea8de9dd145f1868fab08de9fe5b4d9d9326580",
+        "tiers": {}
+      }
     }
   },
   "labels_synced": "b38e7fc47aa2afbe",
