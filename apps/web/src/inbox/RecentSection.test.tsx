@@ -1,14 +1,16 @@
 // R4039001: the inbox's Recent section, the notification feed the server keeps (R4039000), and the bell's dot.
 // The server is a stubbed `fetch` (`test/stubServer.ts`) and the shell's challenge toast is rendered beside the
 // bell, as `main.tsx` mounts it: it is the one social poll the bell reads. Each row says what happened in words
-// and opens where it happened; opening the panel marks the feed read up to the newest row shown.
+// and opens where it happened; opening the panel marks the feed read up to the newest row shown. Show older
+// waits and fails in its own place, apart from the newest page's failure.
 
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { resetLocaleForTests, setLocale } from "../i18n/i18n.ts";
 import { paths } from "../net/navigate.ts";
 import type { FeedNotification } from "../net/notifications.ts";
-import { at, meBody, must, refusal, signIn, stubServer, type StubServer } from "../test/stubServer.ts";
+import { at, meBody, must, refusal, signIn, stubServer, type Reply, type StubServer } from "../test/stubServer.ts";
 import { fakeSockets, type FakeSocket } from "../test/fakeSocket.ts";
 import { ChallengeToast } from "../together/ChallengeToast.tsx";
 import { setSocialSocketFactory } from "../together/socialSocket.ts";
@@ -34,13 +36,24 @@ type World = {
   unread: number;
   challenge: boolean;
   failing: boolean;
+  /** Fails only the reads of an older page. */
+  failingOlder: boolean;
+  /** Which page reads wait in `held` for the test to answer. */
+  holdOlder: boolean;
+  holdNewest: boolean;
+  /** Each held read, oldest first: answers it as the server had it when it was sent, or with `over`. */
+  held: ((over?: Reply) => void)[];
   markFails: number;
 };
 
 const PAGE = 3;
 
 function world(over: Partial<World> = {}): World {
-  return { feed: [], unread: 0, challenge: false, failing: false, markFails: 0, ...over };
+  return { feed: [], unread: 0, challenge: false, failing: false, failingOlder: false, holdOlder: false, holdNewest: false, held: [], markFails: 0, ...over };
+}
+
+function unreachable(): Reply {
+  return refusal(500, "internal", "The notifications are out of reach.");
 }
 
 function serve(state: World): StubServer {
@@ -59,12 +72,18 @@ function serve(state: World): StubServer {
     if (method === "GET" && path === "/api/duos/live") return { status: 200, body: { matchId: null } };
     if (method === "POST" && path === "/api/presence") return { status: 204 };
     if (method === "GET" && path === "/api/notifications") {
-      if (state.failing) return refusal(500, "internal", "The notifications are out of reach.");
       const before = query.get("before");
+      if (state.failing || (state.failingOlder && before !== null)) return unreachable();
       const older = before === null ? state.feed : state.feed.filter((each) => each.id < Number(before));
       const page = older.slice(0, PAGE);
       const nextBefore = older.length > PAGE ? (page.at(-1)?.id ?? null) : null;
-      return { status: 200, body: { notifications: page, nextBefore, unread: state.feed.filter((each) => !each.read).length } };
+      const reply: Reply = { status: 200, body: { notifications: page, nextBefore, unread: state.feed.filter((each) => !each.read).length } };
+      if (!(before === null ? state.holdNewest : state.holdOlder)) return reply;
+      return new Promise<Reply>((resolve) => {
+        state.held.push((over) => {
+          resolve(over ?? reply);
+        });
+      });
     }
     if (method === "POST" && path === "/api/notifications/read") {
       if (state.markFails > 0) {
@@ -98,6 +117,58 @@ function recentRows(panel: HTMLElement): HTMLElement[] {
   return within(panel).queryAllByTestId(inboxTestid.recentRow);
 }
 
+/** Rows `newest` down to `oldest`, all read. */
+function rows(newest: number, oldest: number): FeedNotification[] {
+  return Array.from({ length: newest - oldest + 1 }, (_, index) => row(newest - index, "friendAccepted"));
+}
+
+async function shows(panel: HTMLElement, count: number): Promise<void> {
+  await waitFor(() => {
+    expect(recentRows(panel)).toHaveLength(count);
+  }, SOON);
+}
+
+async function closePanel(): Promise<void> {
+  fireEvent.click(screen.getByTestId(inboxTestid.close));
+  await waitFor(() => {
+    expect(screen.queryByTestId(inboxTestid.panel)).toBeNull();
+  }, SOON);
+}
+
+async function held(state: World, count: number): Promise<void> {
+  await waitFor(() => {
+    expect(state.held).toHaveLength(count);
+  }, SOON);
+}
+
+/** Answers the held read at `index`, and lets all that follows from it run. */
+async function release(state: World, index: number, over?: Reply): Promise<void> {
+  await act(async () => {
+    must(state.held[index], "a held read")(over);
+    await new Promise((resolve) => setTimeout(resolve, 0));
+  });
+}
+
+/** How many reads of an older page were sent, and the cursor of each. */
+function olderReads(server: StubServer): (string | null)[] {
+  return server.to("GET", "/api/notifications").flatMap((call) => {
+    const before = call.query.get("before");
+    return before === null ? [] : [before];
+  });
+}
+
+/** The tab's social socket, open, and what pushes a feed's new rows down it. */
+function pushSocket(state: World, fake: ReturnType<typeof fakeSockets>): (added: FeedNotification[]) => void {
+  const socket: FakeSocket = must(fake.sockets.at(-1), "the tab's social socket");
+  socket.open();
+  return (added) => {
+    state.feed = [...added, ...state.feed];
+    act(() => {
+      socket.deliver({ type: "notification", notification: must(added[0], "a new row") });
+    });
+  };
+}
+
 beforeEach(() => {
   window.localStorage.clear();
   resetInboxForTests();
@@ -110,6 +181,8 @@ afterEach(() => {
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
   forgetInvites();
+  setSocialSocketFactory(null);
+  resetLocaleForTests();
   window.localStorage.clear();
 });
 
@@ -449,6 +522,264 @@ describe("R4039001 the inbox's Recent section", () => {
       expect(await within(panel).findByTestId(inboxTestid.recentError, undefined, SOON)).toHaveTextContent("The notifications are out of reach.");
       expect(recentRows(panel)).toHaveLength(1);
       expect(within(panel).queryByTestId(inboxTestid.error)).toBeNull();
+    },
+    TEST_MS,
+  );
+});
+
+describe("R4039001 the inbox's Show older", () => {
+  it(
+    "R4039001 Show older is disabled and reads Loading… while its page is out",
+    async () => {
+      signIn("tok-feed");
+      const state = world({ feed: rows(5, 1), holdOlder: true });
+      const server = serve(state);
+      shell();
+      const panel = await openPanel();
+      await shows(panel, PAGE);
+      const older = within(panel).getByTestId(inboxTestid.older);
+      expect(older).toBeEnabled();
+
+      fireEvent.click(older);
+      expect(older).toBeDisabled();
+      expect(older).toHaveTextContent("Loading…");
+      await held(state, 1);
+      fireEvent.click(older);
+      await release(state, 0);
+      await shows(panel, 5);
+      expect(olderReads(server)).toEqual(["3"]);
+      expect(within(panel).queryByTestId(inboxTestid.older)).toBeNull();
+    },
+    TEST_MS,
+  );
+
+  it(
+    "R4039001 a failed older page keeps the rows, says so after the last row, and Try again reads that page",
+    async () => {
+      signIn("tok-feed");
+      const state = world({ feed: rows(5, 1), failingOlder: true });
+      const server = serve(state);
+      shell();
+      const panel = await openPanel();
+      await shows(panel, PAGE);
+
+      fireEvent.click(within(panel).getByTestId(inboxTestid.older));
+      const failure = await within(panel).findByTestId(inboxTestid.olderError, undefined, SOON);
+      expect(failure).toHaveTextContent("Your recent activity didn't load.");
+      expect(failure).toHaveTextContent("The notifications are out of reach.");
+      expect(within(panel).getByRole("alert")).toContainElement(failure);
+      expect(recentRows(panel)).toHaveLength(PAGE);
+      const last = must(recentRows(panel).at(-1), "the last row");
+      expect(last.compareDocumentPosition(failure) & Node.DOCUMENT_POSITION_FOLLOWING, "the failure follows the last row").toBeTruthy();
+      expect(within(panel).queryByTestId(inboxTestid.recentError)).toBeNull();
+      expect(within(panel).queryByTestId(inboxTestid.older)).toBeNull();
+
+      state.failingOlder = false;
+      state.holdOlder = true;
+      fireEvent.click(within(panel).getByTestId(inboxTestid.olderRetry));
+      expect(within(panel).getByTestId(inboxTestid.older)).toHaveTextContent("Loading…");
+      expect(within(panel).queryByTestId(inboxTestid.olderError)).toBeNull();
+      await held(state, 1);
+      await release(state, 0);
+      await shows(panel, 5);
+      expect(olderReads(server)).toEqual(["3", "3"]);
+      expect(within(panel).queryByTestId(inboxTestid.olderError)).toBeNull();
+    },
+    TEST_MS,
+  );
+
+  it(
+    "R4039001 a failed newest page says so at the top, and its Try again reads the newest page",
+    async () => {
+      signIn("tok-feed");
+      const state = world({ feed: rows(5, 1) });
+      const server = serve(state);
+      shell();
+      let panel = await openPanel();
+      await shows(panel, PAGE);
+      await closePanel();
+
+      state.failing = true;
+      panel = await openPanel();
+      const failure = await within(panel).findByTestId(inboxTestid.recentError, undefined, SOON);
+      const first = must(recentRows(panel)[0], "the first row");
+      expect(failure.compareDocumentPosition(first) & Node.DOCUMENT_POSITION_FOLLOWING, "the failure precedes the first row").toBeTruthy();
+
+      // An older page that joins says nothing of the newest page's failure, which still stands.
+      state.failing = false;
+      fireEvent.click(within(panel).getByTestId(inboxTestid.older));
+      await shows(panel, 5);
+      expect(within(panel).getByTestId(inboxTestid.recentError)).toBeInTheDocument();
+
+      fireEvent.click(within(panel).getByTestId(inboxTestid.recentRetry));
+      await waitFor(() => {
+        expect(within(panel).queryByTestId(inboxTestid.recentError)).toBeNull();
+      }, SOON);
+      expect(server.to("GET", "/api/notifications").at(-1)?.query.get("before")).toBeNull();
+    },
+    TEST_MS,
+  );
+
+  it(
+    "R4039001 a push that moves the list while an older page is out ends the wait and drops the answer",
+    async () => {
+      const fake = fakeSockets();
+      setSocialSocketFactory(fake.factory);
+      signIn("tok-feed");
+      const state = world({ feed: rows(5, 1), holdOlder: true });
+      serve(state);
+      shell();
+      const panel = await openPanel();
+      await shows(panel, PAGE);
+      const push = pushSocket(state, fake);
+      const ids = (): string[] => recentRows(panel).map((each) => each.textContent ?? "");
+      const older = (): HTMLElement => within(panel).getByTestId(inboxTestid.older);
+
+      // The held page joins nothing, and its failure says nothing: the place it read is gone either way.
+      for (const [newest, answer] of [
+        [9, undefined],
+        [13, unreachable()],
+      ] as const) {
+        fireEvent.click(older());
+        await held(state, state.held.length + 1);
+        push(rows(newest, newest - 3).map((each) => ({ ...each, kind: "friendRequest" })));
+        await waitFor(() => {
+          expect(ids().join()).toContain("sent you a friend request");
+        }, SOON);
+        await release(state, state.held.length - 1, answer);
+        expect(older()).toBeEnabled();
+        expect(older()).toHaveTextContent("Show older");
+        expect(recentRows(panel)).toHaveLength(PAGE);
+        expect(recentRows(panel).every((each) => each.getAttribute("data-kind") === "friendRequest")).toBe(true);
+        expect(within(panel).queryByTestId(inboxTestid.olderError)).toBeNull();
+      }
+    },
+    TEST_MS,
+  );
+
+  it(
+    "R4039001 a push that leaves the place alone keeps the wait, and the older rows still join",
+    async () => {
+      const fake = fakeSockets();
+      setSocialSocketFactory(fake.factory);
+      signIn("tok-feed");
+      const state = world({ feed: rows(9, 1) });
+      const server = serve(state);
+      shell();
+      const panel = await openPanel();
+      await shows(panel, PAGE);
+      fireEvent.click(within(panel).getByTestId(inboxTestid.older));
+      await shows(panel, 2 * PAGE);
+      const push = pushSocket(state, fake);
+
+      state.holdOlder = true;
+      fireEvent.click(within(panel).getByTestId(inboxTestid.older));
+      await held(state, 1);
+      push(rows(10, 10));
+      await shows(panel, 2 * PAGE + 1);
+      expect(within(panel).getByTestId(inboxTestid.older)).toBeDisabled();
+      expect(within(panel).getByTestId(inboxTestid.older)).toHaveTextContent("Loading…");
+
+      await release(state, 0);
+      await shows(panel, 10);
+      expect(olderReads(server)).toEqual(["7", "4"]);
+    },
+    TEST_MS,
+  );
+
+  it(
+    "R4039001 an older page's failure that arrives while the newest page is out stays when the place does",
+    async () => {
+      const fake = fakeSockets();
+      setSocialSocketFactory(fake.factory);
+      signIn("tok-feed");
+      const state = world({ feed: rows(5, 1), holdOlder: true });
+      serve(state);
+      shell();
+      const panel = await openPanel();
+      await shows(panel, PAGE);
+      const push = pushSocket(state, fake);
+
+      fireEvent.click(within(panel).getByTestId(inboxTestid.older));
+      await held(state, 1);
+      state.holdNewest = true;
+      push(rows(6, 6));
+      await held(state, 2);
+      await release(state, 0, unreachable());
+      expect(within(panel).getByTestId(inboxTestid.olderError)).toBeInTheDocument();
+      await release(state, 1);
+      await shows(panel, PAGE + 1);
+      expect(within(panel).getByTestId(inboxTestid.olderError)).toBeInTheDocument();
+    },
+    TEST_MS,
+  );
+
+  it(
+    "R4039001 a new read of the newest page clears an older page's failure",
+    async () => {
+      signIn("tok-feed");
+      const state = world({ feed: rows(5, 1), failingOlder: true });
+      serve(state);
+      shell();
+      let panel = await openPanel();
+      await shows(panel, PAGE);
+      fireEvent.click(within(panel).getByTestId(inboxTestid.older));
+      await within(panel).findByTestId(inboxTestid.olderError, undefined, SOON);
+      await closePanel();
+
+      panel = await openPanel();
+      expect(await within(panel).findByTestId(inboxTestid.older, undefined, SOON)).toBeEnabled();
+      expect(within(panel).queryByTestId(inboxTestid.olderError)).toBeNull();
+    },
+    TEST_MS,
+  );
+
+  it(
+    "R4039001 another account's older page neither ends this account's wait nor joins its rows",
+    async () => {
+      signIn("tok-feed");
+      const state = world({ feed: rows(5, 1), holdOlder: true });
+      serve(state);
+      shell();
+      let panel = await openPanel();
+      await shows(panel, PAGE);
+      fireEvent.click(within(panel).getByTestId(inboxTestid.older));
+      await held(state, 1);
+      await closePanel();
+
+      signIn("tok-other");
+      state.feed = rows(25, 21);
+      panel = await openPanel();
+      await shows(panel, PAGE);
+      fireEvent.click(within(panel).getByTestId(inboxTestid.older));
+      await held(state, 2);
+
+      await release(state, 0);
+      expect(within(panel).getByTestId(inboxTestid.older)).toBeDisabled();
+      expect(within(panel).getByTestId(inboxTestid.older)).toHaveTextContent("Loading…");
+      expect(recentRows(panel)).toHaveLength(PAGE);
+
+      await release(state, 1);
+      await shows(panel, 5);
+    },
+    TEST_MS,
+  );
+
+  it(
+    "R4039001 an older page's wait and failure read in Chinese",
+    async () => {
+      await setLocale("zh-CN");
+      signIn("tok-feed");
+      const state = world({ feed: rows(5, 1), holdOlder: true });
+      serve(state);
+      shell();
+      const panel = await openPanel();
+      await shows(panel, PAGE);
+      fireEvent.click(within(panel).getByTestId(inboxTestid.older));
+      expect(within(panel).getByTestId(inboxTestid.older)).toHaveTextContent("加载中…");
+      await held(state, 1);
+      await release(state, 0, unreachable());
+      expect(within(panel).getByTestId(inboxTestid.olderError)).toHaveTextContent("你的最近动态未能加载。");
     },
     TEST_MS,
   );
