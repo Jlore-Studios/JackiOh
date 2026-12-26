@@ -1,12 +1,13 @@
 //! FvH #73 Bloodforged Crusader (SPEC §8.14 row 73; R225, R640, R923, R1839000, R5237007, R5235000, R3563000,
-//! R80, R1, R1859007).
+//! R80, R1, R1859007, R9387000, R940, R5382008, R767000).
 //! Quickdraw is the tag (R225, R640). The Cry, in the text's order: one `exile` per non-Human Unit (type
 //! and tags as now, granted included, R923) on its controller's field and in hand, deck and graveyard,
-//! read as the Cry runs (S #163's loop; a Dormant card is not reached, R1839000); then `give_units_stats`
-//! with tags Human, a never-expiring player modifier on its Human Units on the field, itself and later
-//! arrivals included, which outlasts the Crusader (R5237007); then `shuffle_random_from_catalog` of
-//! `humans` non-token Human Units of the sets that ship (R5235000), no repeat until the pool runs out
-//! (R3563000), turned away at the deck cap (R80).
+//! read as the Cry runs (S #163's loop; a Dormant card is not reached, R1839000), passing by a Unit on the
+//! field immune to tribal hate (R9387000, R940, R5382008; before #9387 it did not, R767000); then
+//! `give_units_stats` with tags Human, a never-expiring player modifier on its Human Units on the field,
+//! itself and later arrivals included, which outlasts the Crusader (R5237007); then
+//! `shuffle_random_from_catalog` of `humans` non-token Human Units of the sets that ship (R5235000), no
+//! repeat until the pool runs out (R3563000), turned away at the deck cap (R80).
 
 use jackioh_engine::prelude::*;
 
@@ -18,7 +19,8 @@ fn non_human_unit(state: &GameState, card: &CardInstance) -> bool {
     card_type_of(state, card) == CardType::Unit && !tags_of(state, card).contains(&Tag::Human)
 }
 
-fn crusade(radiant: bool) -> Script {
+/// `spares_immune` false is the script before #9387 (R767000).
+pub(crate) fn crusade(radiant: bool, spares_immune: bool) -> Script {
     Script {
         cry: Some(hook(move |ctx| {
             let stats = param(ctx, "stats");
@@ -28,6 +30,9 @@ fn crusade(radiant: bool) -> Script {
             let mut doomed: Vec<String> = active_units_of(state, me)
                 .into_iter()
                 .filter(|card| non_human_unit(state, card))
+                .filter(|card| {
+                    !(spares_immune && tribal_hate_cannot_reach(state, card, None, Some(&[Tag::Human])))
+                })
                 .map(|card| card.id.clone())
                 .collect();
             for pile in PILES {
@@ -66,8 +71,8 @@ fn crusade(radiant: bool) -> Script {
 
 pub fn script() -> CardScripts {
     CardScripts {
-        base: crusade(false),
-        radiant: crusade(true),
+        base: crusade(false, true),
+        radiant: crusade(true, true),
     }
 }
 
@@ -81,6 +86,8 @@ mod tests {
     const OTHER: &str = "stand-in (1) 3/3";
     const SPELL: &str = "stand-in (0) Spell";
     const KILL: &str = "core-016";
+    const CATTAIL: &str = "felinorsvshumans-088";
+    const BLUE_EYES: &str = "meditative-025";
 
     fn crusade_game(radiant: bool) -> Scenario {
         scenario(json!({
@@ -141,6 +148,77 @@ mod tests {
     fn r923_a_granted_human_tag_counts() {
         a_granted_human_tag_counts(false, 2);
         a_granted_human_tag_counts(true, 4);
+    }
+
+    #[test]
+    fn r9387000_an_immune_unit_on_your_board_stays_and_the_other_non_humans_go() {
+        for immune in [CATTAIL, BLUE_EYES] {
+            for radiant in [false, true] {
+                let mut s = scenario(json!({
+                    "p1": {
+                        "hand": [card_spec(ID, radiant), FILLER],
+                        "field": [immune, OTHER],
+                        "mana": 10,
+                    },
+                }));
+                let spared = s.unit_at(P1, 1).id;
+                let other = s.unit_at(P1, 2).id;
+                s.play(ID, json!({}));
+                s.expect_in_zone(spared.as_str(), "field");
+                s.expect_in_zone(other.as_str(), "exile");
+            }
+        }
+    }
+
+    #[test]
+    fn r9387000_a_cattail_in_hand_deck_or_graveyard_is_exiled() {
+        for radiant in [false, true] {
+            let mut s = scenario(json!({
+                "p1": {
+                    "hand": [card_spec(ID, radiant), CATTAIL, FILLER],
+                    "library": [CATTAIL],
+                    "graveyard": [CATTAIL],
+                    "mana": 10,
+                },
+            }));
+            let cattails: Vec<String> = ["hand", "library", "graveyard"]
+                .into_iter()
+                .flat_map(|pile| s.pile(P1, pile))
+                .filter(|card| card.def_id == CATTAIL)
+                .map(|card| card.id)
+                .collect();
+            assert_eq!(cattails.len(), 3);
+            s.play(ID, json!({}));
+            for id in &cattails {
+                s.expect_in_zone(id.as_str(), "exile");
+            }
+        }
+    }
+
+    #[test]
+    fn r9387000_a_vanilla_cattail_is_exiled() {
+        let mut s = scenario(json!({
+            "p1": { "hand": [ID, FILLER], "field": [CATTAIL], "mana": 10 },
+        }));
+        let cattail = s.unit_at(P1, 1).id;
+        s.card_mut(cattail.as_str()).vanilla = true;
+        s.play(ID, json!({}));
+        s.expect_in_zone(cattail.as_str(), "exile");
+    }
+
+    #[test]
+    fn r767000_the_kept_script_exiles_an_immune_unit() {
+        let kept = crate::history::bloodforged_crusader_before_9387();
+        crate::under_kept(ID, kept, || {
+            for radiant in [false, true] {
+                let mut s = scenario(json!({
+                    "p1": { "hand": [card_spec(ID, radiant), FILLER], "field": [CATTAIL], "mana": 10 },
+                }));
+                let cattail = s.unit_at(P1, 1).id;
+                s.play(ID, json!({}));
+                s.expect_in_zone(cattail.as_str(), "exile");
+            }
+        });
     }
 
     #[test]
