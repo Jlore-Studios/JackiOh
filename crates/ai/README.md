@@ -242,7 +242,11 @@ Each hit on the defending hero in the walk meets the Armor its earlier hits have
 Pierce hit, an aura's Armor and a hero immune to damage wear nothing (`armor_wear_read`, R5228000, #5228; off
 in `GREEDY_EVAL`). The reply's and the move order's price of a hit on that hero (`face_value`) adds `hero_armor`
 at `face_per_damage` for the point of Armor the hit wears, a hit the Armor takes whole included, when the hit
-leaves the hero life (`armor_wear_value`, R5310000, #5310).
+leaves the hero life (`armor_wear_value`, R5310000, #5310). It counts a crit and a pending first-attack rider as
+`trade_value` does, through one read (`crits::StrikeRead`): a sure crit or a rider's doubles the hit with Pierce,
+the rider's damage added first, and a chance crit is the mean of its two outcomes, each through the hero's Armor,
+caps and pools; one lethal only by the roll counts its points, never the win. The Trample excess a trade sends the
+hero reads them too (`trampled_excess`, R9321000, #9321).
 A hit on a Taunt, its Cleave splash and a First Strike Taunt's strike back are
 each capped after Armor by the struck unit's own guard (C+ #11 Anime Armor, R2179005), as `blow` caps the
 static trader's. Past the caps, every static read of a hit takes §4.4 steps 3a and 3b
@@ -562,7 +566,7 @@ could otherwise open the same lethal at every decision. Each line tries its move
 (its target, or with Cleave a neighbour, #1821) at an even trade or better by the opponent model's own
 read (`reply.rs`'s `trade_value`, #1779), these three ranked together by that model's values, best
 first, ties in that order (#2825): a kill by `trade_value`, a hit on the hero by `face_value`
-(`reply_face_value` of what it deals through the hero's Armor, plus the Armor of its own it wears, R5310000, plus a Lifesteal attacker's heal of it
+(`reply_face_value` of what it deals through the hero's Armor, plus the Armor of its own it wears, R5310000, its crit and first-attack rider counted, R9321000, plus a Lifesteal attacker's heal of it
 unless the hit is lethal, #3858), and every hit on the hero first while
 the seat's ready attacks reach the face together (`ready_gap`); then the Trades of dead Tradable cards (R4154400), the plays round-robin, answers,
 then a held card's Trade (any other Tradable card is kept for its play, R7403000), each Disenchant (R7760022), the
