@@ -33356,6 +33356,8 @@
       }
     },
     "9409": {
+      "action": "review",
+      "asks": [],
       "difficulty": "hard",
       "failures": 0,
       "feedback_since": "2026-12-26T08:38:49Z",
@@ -33369,8 +33371,11 @@
         "trail": "- Bash: {\"command\": \"cat .bot-notes.md; git status --short; git diff dbcde9a69...HEAD; nproc; uptime\"}\n- Bash: {\"command\": \"cat bot/web-gate.mjs; cat apps/web/vitest.config.ts vitest.config.ts 2>/dev/null | head -150; sed -n 180,195p apps/web/src/writing.test.ts\"}\n- said: The four red tests are all timeouts in source-scanning tests this change doesn't touch. I'll check whether the change slows them or the machine was just loaded.\n- Bash: {\"command\": \"echo \\\"- pass 2: reviewer's only finding is 4 web-gate timeouts (writing, placeWords, i18n); rerunning gate + the files alone, and on base, to see if load-caused\\\" >> .bot-notes.md\\nps -\u2026\n- Bash: {\"command\": \"pnpm exec vitest run --project web apps/web/src/writing.test.ts apps/web/src/game/placeWords.test.ts apps/web/src/i18n/i18n.test.ts apps/web/src/net/busy-board-setup.test.ts --reporter=v\u2026\n- Bash: {\"command\": \"echo \\\"- gate rerun on unchanged tree: 58 files/1714 tests green in 75 s (red run 156 s) => load, not the change. Running static checks in parallel, then probe:frames alone\\\" >> .bot-not\u2026\n- Bash: {\"command\": \"r(){ n=$1; shift; \\\"$@\\\" >/tmp/$n.log 2>&1; echo \\\"$n exit $?\\\"; }\\nr eslint pnpm exec eslint apps/web/src/net e2e &\\n(r tcweb pnpm --dir apps/web typecheck; r tce2e pnpm --dir e2e typec\u2026\n- said: The target directory is elsewhere (CARGO_TARGET_DIR), so I'll rerun those four through cargo. I'll also check which files each scan leaves out.\n- Bash: {\"command\": \"J=\\\"${CARGO_TARGET_DIR:-target}/release/jackioh\\\"; ls -la \\\"$J\\\"\\nfor c in catalog patches spec comments; do ( \\\"$J\\\" $c check >/tmp/$c.log 2>&1; echo \\\"$c exit $?\\\"; tail -n 2 /tmp/$c.l\u2026\n- Bash: {\"command\": \"sed -n 45,62p apps/web/src/writing.test.ts; grep -n \\\"files(\\\" apps/web/src/game/placeWords.test.ts; sed -n 128,162p apps/web/src/i18n/i18n.test.ts; sed -n 1084,1100p apps/web/src/i18n/i\u2026\n- said: The prose scans skip `*.test.ts` files. I'll confirm that for the other two while the frame probe runs.\n- Bash: {\"command\": \"grep -n \\\"excludeTests\\\" apps/web/src/game/placeWords.test.ts; grep -n -A10 \\\"^function sources\\\" apps/web/src/i18n/i18n.test.ts; (time pnpm --dir e2e probe:frames) >/tmp/probe.log 2>&1;\u2026\n- Bash: {\"command\": \"python3 - <<'E'\\np='.bot-notes.md';s=open(p).read()\\ni=s.index('## State');j=s.index('## Log')\\ns=s[:i]+\\\"\\\"\\\"## State\\n\\nPass 2: DONE, no code change needed. The only finding (4 web-gat\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"CI: daily super run failed\"} --> Fixes #9403. This makes the one failed job of the super run, **`e2e (6/8)`**, pass: all four tests of `50-busy-board-frames.cy.ts`. ## Root cause It was a stale fixture, not a flake or a frame regression. #9395 moved Coda Aeter\u2026"
       },
       "issue": 9403,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-26T09:30:06Z",
         "from_run": "51922959356",
         "gates": [
           {
@@ -33492,7 +33497,11 @@
         "source": "build",
         "until": "2026-12-26T09:58:49Z"
       },
+      "pending_request": false,
+      "provider": "claude-6",
       "queued_at": "2026-12-26T09:28:49Z",
+      "run_id": "pending:687289b1-1798277367",
+      "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
         "artifact": 17903169947,
@@ -33510,6 +33519,9 @@
         "provider": "claude-6",
         "run": "51922959356"
       },
+      "started_at": "2026-12-26T09:30:06Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -33523,9 +33535,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-26T09:24:54Z",
+    "at": "2026-12-26T09:30:06Z",
     "url": "",
-    "what": "build #9386 on claude-7"
+    "what": "review #9409 on claude-6"
   },
   "last_sweep": {
     "at": "2026-12-26T09:15:29Z",
