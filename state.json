@@ -33188,6 +33188,13 @@
         "tiers": {}
       },
       "waiting_comment": 8088643349
+    },
+    "9405": {
+      "difficulty": "medium",
+      "failures": 0,
+      "feedback_since": "2026-12-26T06:37:08Z",
+      "issue": 9366,
+      "kind": "revise"
     }
   },
   "labels_synced": "b38e7fc47aa2afbe",
