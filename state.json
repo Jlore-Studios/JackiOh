@@ -30808,6 +30808,7 @@
         "resolved_by": "`claude` (strong)",
         "sha": "eab1ad9ff0a1576b8af4a7da93a95ab8674c0039"
       },
+      "closed_at": "2026-12-26T04:40:29Z",
       "died": 0,
       "difficulty": "medium",
       "failures": 0,
@@ -30819,6 +30820,7 @@
       "last_findings": [],
       "live": "resolving",
       "merge_owner": "claude-4",
+      "merged": true,
       "pending_request": false,
       "provider": "claude-4",
       "question": "",
