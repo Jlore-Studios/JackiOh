@@ -840,7 +840,9 @@ game/deckbuilder/       the deck workshop: up to ten named decks and five trios 
                         new deck with its cards, portrait and picks, named "<name> (copy)", #2096), and
                         autosave with a local mirror of unsaved edits (sync.ts, R256): one POST
                         /api/decks/sync a pass of at most `DECK_SYNC_ITEMS_MAX` items, decks, then trios,
-                        then trio and deck deletions, each item judged alone (R3212001), and every pass
+                        then trio and deck deletions, each item judged alone (R3212001), a deck or trio
+                        new at its limit waiting for the pass after the deletion that makes its room, since
+                        the server saves before it deletes (R9415000), and every pass
                         with `keepalive`, as every settings save, so one out as the page closes gets
                         through (R9031000, `net/api.ts`'s `KEEPALIVE_BODY_MAX_BYTES`); a trio import is
                         one POST /api/trios/import, never the autosave (R341); the open deck's History
