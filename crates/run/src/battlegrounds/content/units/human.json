@@ -1,0 +1,174 @@
+[
+  {
+    "id": "bg-spikey-steven",
+    "name": "Spikey Steven",
+    "def": "traininggrounds-001",
+    "tier": 1,
+    "tribes": ["Human"],
+    "attack": 4,
+    "health": 2
+  },
+  {
+    "id": "bg-personal-trainer",
+    "name": "Personal Trainer",
+    "def": "traininggrounds-002",
+    "tier": 1,
+    "tribes": ["Human"],
+    "attack": 2,
+    "health": 2,
+    "text": "Cry: Give another friendly Human +1/+1.",
+    "radiantText": "Cry: Give another friendly Human +2/+2.",
+    "rules": [{"on": "cry", "target": {"tribe": "Human"}, "effects": [{"type": "buff", "to": {"who": "target"}, "attack": 1, "health": 1}]}],
+    "radiantRules": [{"on": "cry", "target": {"tribe": "Human"}, "effects": [{"type": "buff", "to": {"who": "target"}, "attack": 2, "health": 2}]}]
+  },
+  {
+    "id": "bg-intrepid-initiate",
+    "name": "Intrepid Initiate",
+    "def": "felinorsvshumans-054",
+    "tier": 1,
+    "tribes": ["Human"],
+    "attack": 2,
+    "health": 2,
+    "text": "The first time you play a tavern spell, gain +2 Attack and Divine Shield.",
+    "radiantText": "After you play a tavern spell, gain +4 Attack and Divine Shield.",
+    "rules": [{"on": "spellCast", "once": "game", "effects": [{"type": "buff", "to": {"who": "this"}, "attack": 2, "keywords": [{"kind": "Divine Shield"}]}]}],
+    "radiantRules": [{"on": "spellCast", "effects": [{"type": "buff", "to": {"who": "this"}, "attack": 4, "keywords": [{"kind": "Divine Shield"}]}]}]
+  },
+  {
+    "id": "bg-the-trickster",
+    "name": "The Trickster",
+    "def": "classic-002",
+    "tier": 1,
+    "tribes": ["Human"],
+    "attack": 2,
+    "health": 1,
+    "text": "Cry: Your next Trap, Field Trap or Field Spell costs (1) less.",
+    "radiantText": "Cry: Your next Trap, Field Trap or Field Spell costs (0).",
+    "rules": [{"on": "cry", "effects": [{"type": "backrowLess", "n": 1}]}],
+    "radiantRules": [{"on": "cry", "effects": [{"type": "backrowLess", "n": 10}]}]
+  },
+  {
+    "id": "bg-right-house-defender",
+    "name": "Right-house defender",
+    "def": "core-003",
+    "tier": 2,
+    "tribes": ["Human"],
+    "attack": 1,
+    "health": 1,
+    "text": "Can't attack, Taunt, Divine Shield, Reborn",
+    "radiantText": "Can't attack, Taunt, Divine Shield, Reborn\nDeath: Summon a base Right-house defender."
+  },
+  {
+    "id": "bg-arg-arg-defender",
+    "name": "Arg Arg Defender",
+    "def": "stinkyscape-015",
+    "tier": 2,
+    "tribes": ["Human"],
+    "attack": 2,
+    "health": 3,
+    "rules": [{"on": "cry", "effects": [{"type": "buff", "to": {"who": "adjacent"}, "attack": 1, "health": 1, "keywords": [{"kind": "Taunt"}]}]}],
+    "radiantRules": [{"on": "cry", "effects": [{"type": "buff", "to": {"who": "adjacent"}, "attack": 2, "health": 2, "keywords": [{"kind": "Divine Shield"}, {"kind": "Taunt"}]}]}]
+  },
+  {
+    "id": "bg-knife-juggler",
+    "name": "Knife Juggler",
+    "def": "traininggrounds-018",
+    "tier": 2,
+    "tribes": ["Human"],
+    "attack": 2,
+    "health": 3
+  },
+  {
+    "id": "bg-cosplayer",
+    "name": "Cosplayer",
+    "def": "felinorsvshumans-069",
+    "tier": 2,
+    "tribes": ["Human", "Felinor"],
+    "attack": 1,
+    "health": 2
+  },
+  {
+    "id": "bg-group-leader",
+    "name": "Group leader",
+    "def": "traininggrounds-003",
+    "tier": 3,
+    "tribes": ["Human"],
+    "attack": 3,
+    "health": 4
+  },
+  {
+    "id": "bg-arm-of-the-jempire",
+    "name": "Arm of the Jempire",
+    "def": "stinkyscape-014",
+    "tier": 3,
+    "tribes": ["Human"],
+    "attack": 3,
+    "health": 5
+  },
+  {
+    "id": "bg-joon-juicer",
+    "name": "Joon Juicer",
+    "def": "meditative-061",
+    "tier": 4,
+    "tribes": ["Human"],
+    "attack": 3,
+    "health": 5,
+    "text": "End of turn: Give the Unit to the right of this +2/+2.",
+    "radiantText": "End of turn: Give the Unit to the right of this +4/+4.",
+    "rules": [{"on": "shopEnd", "effects": [{"type": "buff", "to": {"who": "right"}, "attack": 2, "health": 2}]}],
+    "radiantRules": [{"on": "shopEnd", "effects": [{"type": "buff", "to": {"who": "right"}, "attack": 4, "health": 4}]}]
+  },
+  {
+    "id": "bg-selfless-protector",
+    "name": "Selfless Protector",
+    "def": "traininggrounds-032",
+    "tier": 4,
+    "tribes": ["Human"],
+    "attack": 3,
+    "health": 1,
+    "radiantRules": [{"on": "cry", "effects": [{"type": "buff", "to": {"who": "board"}, "keywords": [{"kind": "Divine Shield"}]}]}]
+  },
+  {
+    "id": "bg-bloodforged-crusader",
+    "name": "Bloodforged Crusader",
+    "def": "felinorsvshumans-073",
+    "tier": 5,
+    "tribes": ["Human"],
+    "attack": 3,
+    "health": 4,
+    "text": "Cry: For the rest of the game, your Humans have +1/+1.",
+    "radiantText": "Cry: For the rest of the game, your Humans have +2/+2.",
+    "rules": [{"on": "cry", "effects": [{"type": "standing", "tribe": "Human", "attack": 1, "health": 1}]}],
+    "radiantRules": [{"on": "cry", "effects": [{"type": "standing", "tribe": "Human", "attack": 2, "health": 2}]}]
+  },
+  {
+    "id": "bg-siva-2",
+    "name": "Siva 2",
+    "def": "stinkyscape-088",
+    "tier": 6,
+    "tribes": ["Human"],
+    "attack": 6,
+    "health": 7,
+    "radiantText": "Aura: Your Humans have Poisonous."
+  },
+  {
+    "id": "bg-radiant-saintess",
+    "name": "Radiant Saintess",
+    "def": "core-081",
+    "tier": 6,
+    "tribes": ["Human"],
+    "attack": 3,
+    "health": 3
+  },
+  {
+    "id": "bg-felinor-fiender",
+    "name": "Felinor Fiender",
+    "def": "core-092",
+    "tier": 6,
+    "tribes": ["Human", "Felinor"],
+    "attack": 5,
+    "health": 7,
+    "text": "Also has the stats of all your Felinors.",
+    "radiantText": "Also has twice the stats of all your Felinors, including those under Stack."
+  }
+]

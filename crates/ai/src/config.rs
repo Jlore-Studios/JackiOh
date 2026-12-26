@@ -1450,6 +1450,8 @@ pub struct EvalWeights {
     /// R5745000, #5745: whether `can_swing` and `face_threat` read a unit its own text keeps summoning sick
     /// (`stays_sick`, R5237004) as sick on its controller's next turn too (`kept_sick_bars`).
     pub kept_sick_read: bool,
+    /// R9319000, #9319: whether `face_threat`, `stands_down` and `reveal_chance` count `animating_attackers`.
+    pub animating_attackers_read: bool,
     /// R3550001, R3560007, #3909: whether `face_threat` and `damage_past_taunts_with` read the static
     /// attack rules the engine applies outside the plain Taunt walk. A unit that can only attack the Unit
     /// directly across (S+ #37 Scorch) never may hit a hero, so `face_threat` asks `attack_restriction` of
@@ -1542,7 +1544,7 @@ pub struct EvalWeights {
     pub brittle_discount: f64,
     /// B3.1: a readable backrow card with Animated and stats (R2280000) is a Unit in waiting, worth this
     /// share of its unit face's `unitWorth` on top of its backrow value. Animated, it stands in a unit
-    /// zone and is a unit.
+    /// zone and is a unit. Its coming attack is the threat term's, as a standing Unit's is (R9319000).
     pub animated_share: f64,
     /// Own hand card: handCard + handPerCost × min(queryCost(def), handCostCap).
     pub hand_card: f64,
@@ -1959,6 +1961,9 @@ pub const AI_EVAL: EvalWeights = EvalWeights {
     // #5745: unscreened (training/improve.md, A screen): only Old Grum is kept sick, so a deal screen would
     // decide no deals; tests/ai/kept_sick.rs settles it.
     kept_sick_read: true,
+    // #9319: 400 games on improve-dev, 199-201, edge -0.005 (-0.015 to +0.005), 1 decided (0–1), 18 diverged vs
+    // control aec28a191: inconclusive (R4319000); animating_attackers.rs's r9319000_ tests settle it.
+    animating_attackers_read: true,
     static_attack_flags_read: true,
     best_attack_order_past_taunts: true,
     exile_on_damage_read: true,
@@ -3071,6 +3076,7 @@ pub const GREEDY_EVAL: EvalWeights = EvalWeights {
     affliction_kills_before_swing: false,
     frozen_sick_before_swing: false,
     kept_sick_read: false,
+    animating_attackers_read: false,
     static_attack_flags_read: false,
     best_attack_order_past_taunts: false,
     exile_on_damage_read: false,
@@ -3790,6 +3796,7 @@ mod tests {
             affliction_kills_before_swing,
             frozen_sick_before_swing,
             kept_sick_read,
+            animating_attackers_read,
             static_attack_flags_read,
             best_attack_order_past_taunts,
             exile_on_damage_read,
@@ -3908,6 +3915,7 @@ mod tests {
         assert!(!affliction_kills_before_swing, "affliction_kills_before_swing");
         assert!(!frozen_sick_before_swing, "frozen_sick_before_swing");
         assert!(!kept_sick_read, "kept_sick_read");
+        assert!(!animating_attackers_read, "animating_attackers_read");
         assert!(!static_attack_flags_read, "static_attack_flags_read");
         assert!(!best_attack_order_past_taunts, "best_attack_order_past_taunts");
         assert!(!exile_on_damage_read, "exile_on_damage_read");

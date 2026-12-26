@@ -170,6 +170,45 @@ fn r8363000_only_a_pool_naming_the_puzzle_box_reaches_it() {
     assert!(puzzle_box.clone().all(|def| !jackioh_engine::catalog::deckable(def)), "no deck may hold one");
 }
 
+/// R9249052: nor a Battlegrounds card.
+#[test]
+fn r9249052_only_a_pool_naming_battlegrounds_reaches_it() {
+    register_all();
+    let of_set = |ask: &CardQuery| {
+        ids_of_defs(query(ask)).into_iter().filter(|id| id.starts_with("battlegrounds-")).count()
+    };
+    let every = CardQuery { every_set: Some(true), with_tokens: Some(true), ..CardQuery::default() };
+    assert_eq!(of_set(&CardQuery::default()), 0);
+    assert_eq!(of_set(&every), 0);
+    let named: CardQuery =
+        serde_json::from_value(serde_json::json!({ "set": "Battlegrounds", "withTokens": true }))
+            .expect("a query");
+    let set = CATALOG.values().filter(|def| def.set == SetName::Battlegrounds);
+    assert!(set.clone().count() > 0);
+    assert_eq!(of_set(&named), set.clone().count());
+    let one: CardQuery =
+        serde_json::from_value(serde_json::json!({ "defId": ["battlegrounds-001"] })).expect("a query");
+    assert_eq!(of_set(&one), 1);
+    assert!(set.clone().all(|def| !jackioh_engine::catalog::deckable(def)), "no deck may hold one");
+}
+
+/// R9249053.
+#[test]
+fn r9249053_a_battlegrounds_rewrite_wears_the_card_it_shares_its_name_with() {
+    let rewrites: Vec<&CardDef> = CATALOG.values().filter(|def| def.look_of.is_some()).collect();
+    assert!(!rewrites.is_empty());
+    for def in rewrites {
+        let original = def.look_of.as_deref().and_then(|id| CATALOG.get(id));
+        let original = original.unwrap_or_else(|| panic!("{}: lookOf names no card", def.id));
+        assert_eq!(def.set, SetName::Battlegrounds, "{}", def.id);
+        assert_ne!(original.set, SetName::Battlegrounds, "{}", def.id);
+        assert_eq!(original.look_of, None, "{}: {} wears another's look", def.id, original.id);
+        let looks =
+            |card: &CardDef| (card.name.clone(), card.type_, card.rarity, card.printed_rarity, card.flavor);
+        assert_eq!(looks(def), looks(original), "{}: name, type, rarity and flavor", def.id);
+    }
+}
+
 #[test]
 fn r1846003_r2173000_a_fold_under_a_carried_version_reads_its_own_lists_or_the_builds() {
     register_all();

@@ -2392,6 +2392,14 @@ pub const PUZZLE_HEALTH_MAX: i32 = 99;
 /// past five lanes of units with several attacks each.
 pub const PUZZLE_POLICY_MAX_ACTIONS: i32 = 40;
 
+// ---- A skirmish (`skirmish.rs`) ----
+
+pub const SKIRMISH_TURN: i32 = 1;
+/// No hero falls below it.
+pub const SKIRMISH_HERO_FLOOR: i32 = 1;
+/// Steps whose events it keeps: the client's `newEventsSince` needs the newest and the one before.
+pub const SKIRMISH_HISTORY: usize = 2;
+
 // ---- Duos co-op (#936, fullsend SPEC S1): duels whose teams share life and pass cards (`crate::duos`) ----
 
 /// B12: each Duos player's own HP, its duel hero's health.

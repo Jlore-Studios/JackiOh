@@ -28,8 +28,10 @@ import {
 import { composeScene, SCENE_LAYERS, sceneRecipeOf, sceneUse } from "./scene.ts";
 
 const SVG_PREFIX = "data:image/svg+xml,";
-/** Every entry whose window draws a picture. */
-const MEASURED: readonly CardDef[] = Object.values(CATALOG).filter((card) => card.id !== GLITCH_DEF_ID);
+/** The entries with a picture of their own. R9249053: a Battlegrounds rewrite draws its original's. */
+const PICTURED: readonly CardDef[] = Object.values(CATALOG).filter((card) => card.lookOf === undefined);
+/** Every one of them whose window draws a picture. */
+const MEASURED: readonly CardDef[] = PICTURED.filter((card) => card.id !== GLITCH_DEF_ID);
 
 type Measure = { elements: number; layers: number; parts: number };
 
@@ -55,7 +57,7 @@ function measured(card: CardDef): Measure {
 
 describe("R3331001 the detail floor", () => {
   it("R3331001 every catalog entry but the Glitch, tokens included, is measured", () => {
-    expect(MEASURED.length).toBe(Object.keys(CATALOG).length - 1);
+    expect(MEASURED.length).toBe(PICTURED.length - 1);
     expect(MEASURED.some((card) => card.token)).toBe(true);
     expect(MEASURED.some((card) => card.rarity === "Token")).toBe(true);
     for (const card of MEASURED) expect(measured(card).elements, card.id).toBeGreaterThan(0);

@@ -344,7 +344,8 @@ describe("R3338000 the Terminus set pieces", () => {
   });
 
   it("R3338000 TERMINUS_IDS, then Stinkyscape+'s, Felinors vs Humans', Stinkyscape++'s and Vainglorious', are the catalog's Terminus cards, in its order", () => {
-    const tagged = Object.keys(CATALOG).filter((id) => CATALOG[id]?.tags.includes("Terminus") === true);
+    // R9249053: a Battlegrounds rewrite plays its original's set piece.
+    const tagged = Object.keys(CATALOG).filter((id) => CATALOG[id]?.tags.includes("Terminus") === true && CATALOG[id].lookOf === undefined);
     expect(tagged).toEqual([
       ...TERMINUS_IDS,
       ...STINKYSCAPE_PLUS_TERMINUS_IDS,

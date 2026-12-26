@@ -9,6 +9,7 @@
 //! Campaign run is checked before it pays (DR1).
 
 pub mod assault;
+pub mod battlegrounds;
 pub mod config;
 mod fight;
 pub mod puzzle;
@@ -33,6 +34,11 @@ pub use assault::{
     assault_catalog_content, assault_constants, assault_create, assault_day, assault_day_seed,
     assault_fight_report, assault_fight_setup, assault_fold, assault_placeholder_content, assault_record,
     assault_reduce,
+};
+pub use battlegrounds::{
+    BgAction, BgConstants, BgContent, BgEntry, BgFight, BgFile, BgPhase, BgSeatSetup, BgSetup, BgState,
+    BgStep, BgView, bg_all_ready, bg_bot_action, bg_bot_step, bg_constants, bg_content, bg_create, bg_fights,
+    bg_fold, bg_knows, bg_shop_seconds, bg_step, bg_view,
 };
 pub use fight::{RunFightSetup, run_catalog_content, run_fight_report, run_fight_setup};
 
