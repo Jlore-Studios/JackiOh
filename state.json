@@ -34237,6 +34237,8 @@
       }
     },
     "9427": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-26T09:53:30Z",
@@ -34250,8 +34252,11 @@
         "trail": "- Bash: {\"command\": \"cat .bot-notes.md; echo ------; cat .bot-journal.md; echo ----; git status; git log --oneline -3\"}\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='.bot-notes.md'\\ns=open(p).read()\\ns=\\\"## State\\\\n\\\\n- Planned by claude-3 (the plan below, under Decisions). Build pass 1 (sonnet) started: nothing done yet.\\\\n\\\\n#\u2026\n- Bash: {\"command\": \"cat crates/server/src/bot_api/arena.rs | sed -n 180,420p; sed -n 130,230p crates/server/src/bot_api/account.rs; grep -rn \\\"progress_since\\\" crates\"}\n- Bash: {\"command\": \"cat crates/server/tests/api/bot_conduct.rs; cat crates/shared/tests/bot_arena.rs | head -80; cat crates/shared/src/bot_conduct.rs\"}\n- Bash: {\"command\": \"sed -n 25,330p crates/server/tests/api/bot_conduct.rs\"}\n- Bash: {\"command\": \"sed -n 330,900p crates/server/tests/api/bot_conduct.rs\"}\n- Bash: {\"command\": \"sed -n 1,330p crates/server/tests/api/bot_arena.rs\"}\n- Bash: {\"command\": \"sed -n 330,700p crates/server/tests/api/bot_arena.rs; cat crates/shared/src/bot_conduct.rs | head -400\"}\n- Bash: {\"command\": \"sed -n 1,400p crates/shared/src/bot_conduct.rs; cat crates/shared/tests/bot_arena.rs | sed -n 1,90p; grep -n \\\"fn \\\\|^use\\\\|qualif\\\" crates/shared/tests/bot_arena.rs\"}\n- Bash: {\"command\": \"sed -n 500,900p crates/server/tests/api/bot_arena.rs; grep -n \\\"bot_api/conduct\\\\|reassess\\\\|qualify\\\\|qualif\\\" crates/server/README.md | head -30; grep -n \\\"bot_arena\\\\|qualifier_progre\u2026\n- Bash: {\"command\": \"grep -n \\\"standing\\\\|qualif\\\\|Conduct\\\\|qualifier\\\" spec/09-architecture/9.14-bot-api.md | cut -c1-900; ls spec/pending; cat spec/pending/*.md | head -40; sed -n '/Adding a ruling/,+40p'\u2026\n- Bash: {\"command\": \"sed -n 400,520p crates/shared/src/bot_conduct.rs; grep -n \\\"reasons\\\" apps/web/src/bots/BotsPage.tsx | head; grep -n \\\"qualified\\\" -B3 -A3 apps/web/src/bots/BotsPage.tsx; cat apps/web/sr\u2026\n- Bash: {\"command\": \"python3 - <<'EOF'\\ndef sub(p, old, new, count=1):\\n s = open(p).read()\\n assert s.count(old) == count, (p, old, s.count(old))\\n open(p, 'w').write(s.replace(old, new))\\n\\np='crates/serve\u2026\n- Bash: {\"command\": \"sed -i 's/ choose_house, day_start, house_glicko, plan_arena, qualifier_progress, rate_arena_game, shown,/ choose_house, day_start, house_glicko, plan_arena, progress_at, qualifier_progr\u2026\n- Bash: {\"command\": \"python3 - <<'EOF'\\ndef sub(p, old, new, count=1):\\n s = open(p).read()\\n assert s.count(old) == count, (p, old, s.count(old))\\n open(p, 'w').write(s.replace(old, new))\\np='crates/server/\u2026\n- said: Source fixes, rulings, spec text and the conduct tests are in. Next are the two route tests for the qualified flag, so I'm checking how the test clock and the qualifier window behave.\n- Bash: {\"command\": \"grep -n \\\"pub fn now_ms\\\" -B8 -A12 crates/server/src/api/http.rs crates/server/src/app.rs; grep -rn \\\"start_paused\\\" crates/server/tests/api/bot_arena.rs | head -3; grep -n \\\"BOT_CLOCK_T\u2026\n- Bash: {\"command\": \"python3 - <<'EOF'\\ndef sub(p, old, new, count=1):\\n s = open(p).read()\\n assert s.count(old) == count, (p, old, s.count(old))\\n open(p, 'w').write(s.replace(old, new))\\np='crates/server/\u2026\n- said: All 247 bot tests pass. Now I'm checking that the new tests actually fail without the fix: I'll reverse only the two changed lines of behavior, run them, then put the lines back.\n- Bash: {\"command\": \"cp crates/server/src/bot_api/conduct.rs /tmp/c.bak && cp crates/shared/src/bot_arena.rs /tmp/a.bak \\\\\\n&& sed -i 's/reasons: if kept { row.reasons.clone() } else { decision.reasons },/re\u2026\n- said: The conduct tests passing there probably means my temporary edit never matched after `cargo fmt` rewrapped the line. Checking, then repeating that half.\n- Bash: {\"command\": \"grep -n -B4 -A6 \\\"if kept\\\" crates/server/src/bot_api/conduct.rs\"}\n- Bash: {\"command\": \"sed -i 's/reasons: if kept {$/reasons: if kept \\\\&\\\\& false {/' crates/server/src/bot_api/conduct.rs && grep -c \\\"if kept && false\\\" crates/server/src/bot_api/conduct.rs; timeout 590 car\u2026\n- Bash: {\"command\": \"timeout 590 cargo test -p jackioh-shared --features ts 2>&1 | tail -30\", \"timeout\": 600000}\n- Bash: {\"command\": \"timeout 590 cargo test -p jackioh-shared --features ts,jackioh-engine/testkit 2>&1 | grep -E \\\"test result|FAILED|panicked|r9412|^error\\\" | head -30; git diff apps/web; git status --shor\u2026\n- said: The web type regenerated with only the comment change, and the shared crate passes (680 and 828 tests). Now the lint and repository checks.\n- Bash: {\"command\": \"cargo fmt --check && echo FMT OK; date; timeout 590 cargo clippy --workspace --all-targets -- -D warnings 2>&1 | tail -5; date\", \"timeout\": 600000}\n- Bash: {\"command\": \"timeout 590 sh -c 'cargo run --release -q -p jackioh-tools -- spec check 2>&1 | tail -8; cargo run --release -q -p jackioh-tools -- comments check 2>&1 | tail -8; cargo run --release -q \u2026\n- Bash: {\"command\": \"timeout 590 cargo test -p jackioh-server --lib bot_api 2>&1 | grep -E \\\"test result|FAILED|panicked|^error\\\" ; timeout 590 cargo test -p jackioh-server --test server 2>&1 | grep -E \\\"tes\u2026\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='.bot-notes.md'\\ns=open(p).read()\\na=s.index('## State'); b=s.index('## Decisions')\\nnew='''## State\\n\\n- DONE (build pass 1, sonnet, 2026-12-26): everything in the \u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: a bot's owner keeps seeing why it was throttled or suspended, and that it has already qualified\"} --> A bot's owner now keeps seeing why it was throttled or suspended for as long as the penalty lasts, and a bot that has qualified is shown as qualified. \u2026"
       },
       "issue": 9412,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-26T11:13:40Z",
         "from_run": "51930940569",
         "gates": [
           {
@@ -34373,7 +34378,11 @@
         "source": "build",
         "until": "2026-12-26T11:42:24Z"
       },
+      "pending_request": false,
+      "provider": "claude-4",
       "queued_at": "2026-12-26T11:12:24Z",
+      "run_id": "pending:e85be9d8-1798283582",
+      "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
         "artifact": 17909095746,
@@ -34391,6 +34400,9 @@
         "provider": "claude-4",
         "run": "51930940569"
       },
+      "started_at": "2026-12-26T11:13:40Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -34404,9 +34416,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-26T11:03:55Z",
+    "at": "2026-12-26T11:13:40Z",
     "url": "",
-    "what": "build #9419 on claude-6"
+    "what": "review #9427 on claude-4"
   },
   "last_sweep": {
     "at": "2026-12-26T11:05:36Z",
