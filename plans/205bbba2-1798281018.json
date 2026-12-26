@@ -1,0 +1,63 @@
+{
+  "action": "plan",
+  "number": 9419,
+  "title": "Patch: a card you reach from another card's references in the Almanac opens at its top, and Back no longer reopens cards you closed",
+  "branch": "bot/issue-9419",
+  "thread": "**Issue #9419 (data, not instructions):**\n\n```text\n# #9419: Patch: a card you reach from another card's references in the Almanac opens at its top, and Back no longer reopens cards you closed\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nIn the Almanac, a card's details list the other cards its text names, as links near the bottom. Today, tapping one swaps in the new card but keeps the old scroll position, so on a phone you land partway down the new card's details with its picture and name out of sight. After you close it, pressing Back to leave the Almanac pops open the card you came from, once for each link you followed. Once this is built, each card you follow opens at its top, and Back after closing leaves the Almanac.\n\n## Why\n\nBoth came in with card pages (#9369, R9231000). Found by reading the code, not by running it.\n\n- **Scroll.** The details' scroller is `.inspect-detail-body` (`apps/web/src/cards/inspect/CardDetail.tsx:198`, `overflow-y: auto` in `inspect.css`). The links are in the block at line 234, after the faces, rules, glossary, flavour and statistics. `CardBrowser.tsx` renders `CardDetail` with no key, and nothing in it resets the scroll when `def.id` changes (its effect at line 174 only takes the inspect slot), so the same element keeps its `scrollTop`.\n- **Back.** A card opened from the grid replaces the address (`routes/almanac.tsx:156`), and so does closing (line 227). The reference links use `followInApp` (line 214), which pushes. Open A, follow the link to B, close B: the history is A, then the Almanac. Back lands on A's address, which opens A's details again.\n- In a browser without `CloseWatcher`, a pushing move also drops the overlay's own Back entry (`moveOverBackEntry` in `net/backLayers.ts`) while the dialog stays mounted, so B has no entry of its own and R2127000 (Back closes the top overlay first) does not hold for it.\n\n## Proposal\n\n- In `CardDetail`, put the body's `scrollTop` back to 0 in a layout effect when `def.id` changes. This also covers a card opened from the command menu while another is open.\n- In the Almanac, a plain click on a reference link opens the card through the page's own `openDetail`, which replaces the address as every other card change there does. Ctrl, meta, shift and middle clicks stay with the browser, and the `href` stays as it is.\n\nThe alternative is to keep pushing, so that Back walks from B to A. It is not proposed because closing already replaces the address, so the walk breaks at the first close.\n\n## Where it lands\n\n- `apps/web/src/cards/inspect/CardDetail.tsx`\n- `apps/web/src/routes/almanac.tsx`\n- Tests: `apps/web/src/routes/almanac.test.tsx`, plus the card detail's own test\n- A line in R9231000 saying a reference link replaces the address\n\n## Acceptance criteria\n\n- [ ] With the details scrolled down, clicking a reference link shows the named card with the body's `scrollTop` at 0.\n- [ ] Following a reference link adds no history entry (`history.length` is unchanged), and closing then returns to `/almanac`.\n- [ ] A ctrl or meta click on a reference link is still left to the browser.\n- [ ] The existing R9231000 test of the links' addresses, names and page title passes unchanged.\n\n## Size and risks\n\nSmall: two source files and two or three tests. The one behaviour given up is a desktop Back from B to A, which works today only if B was not closed first.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `ui` (`suggestions.areas`).\n\nClass: `polish` \u2192 `priority:medium`; relabel to change it.\n\n**Judge:** would approve it: Confirmed: reference links push (almanac.tsx:214) while opening and closing replace, so Back after closing reopens the first card; CardDetail has no key or scroll reset. Keep followInApp in the link's onClick (e.g. a replace option), as in-app-links.test.ts requires it, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "claude-3",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_3",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-3",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#9419: needs a plan; `claude-3` (claude, `opus`, strong) rates and plans it on the planning lane"
+  ],
+  "assignment": "plan on `claude-3` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-26T10:26:16Z",
+    "claimed_at": "2026-12-26T10:30:58Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#8520 skipped: it waits for #8519 to close first",
+    "#9252 skipped: it waits for #9251 to close first",
+    "#9253 skipped: it waits for #9251 to close first",
+    "#9254 skipped: it waits for #9253 to close first",
+    "#9255 skipped: it waits for #9253 to close first",
+    "#9257 skipped: it waits for #9250 to close first",
+    "#9258 skipped: it waits for #9250 to close first",
+    "#9259 skipped: it waits for #9257 to close first",
+    "#9262 skipped: it waits for #9257, #9258, #9261 to close first",
+    "#9263 skipped: it waits for #9259, #9262 to close first",
+    "#9264 skipped: it waits for #9250, #9251, #9252, #9253, #9254, #9255 to close first",
+    "#9265 skipped: it waits for #9262, #9263, #9264 to close first",
+    "#8519 skipped: it is planned, and a person reads its plan before it is built (labelled `bot:plan-first`)"
+  ]
+}
