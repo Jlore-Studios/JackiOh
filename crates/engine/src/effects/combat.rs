@@ -101,6 +101,9 @@ pub struct ForcedAttackerFilter {
     /// §7's token id: "they" are the Rush Tokens.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub def_id: Option<String>,
+    /// R9157005: never the running card itself. Only `Some(true)`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub others: Option<bool>,
     /// Only the tokens THIS list just summoned (`freshly_summoned`).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub summoned_this_script: Option<bool>,
@@ -164,6 +167,11 @@ pub fn forced_attacks(args: ForcedAttacksArgs) -> Effect {
             attackers_of(ctx, args.attackers.side.unwrap_or(ForcedSide::SelfSide))
                 .into_iter()
                 .filter(|unit| {
+                    if args.attackers.others == Some(true)
+                        && ctx.self_.as_ref().is_some_and(|me| me.id == unit.id)
+                    {
+                        return false;
+                    }
                     if let Some(def_id) = &args.attackers.def_id
                         && !crate::catalog::is_card(&unit.def_id, def_id)
                     {

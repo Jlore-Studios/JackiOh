@@ -8003,6 +8003,33 @@ mod i23 {
         );
     }
 
+    /// R9157006 (fuzz seed 16567): Meditative Journey exiled an Immutable hand card with a granted keyword, and
+    /// Journey Complete gave it back in the same step, reset (R766). What the reset keeps is still held.
+    #[test]
+    fn r9157006_a_hand_card_exiled_and_given_back_is_held_to_its_reset_record() {
+        let (mut state, ids) = holders("r9157006");
+        let held = &ids[2];
+        state = edited(&state, held, |card| card.granted_keywords.push(Keyword::Rush));
+        let back = edited(&state, held, |card| card.granted_keywords.clear());
+        let given: GameEvent = json_as(json!({
+            "type": "addedToHand", "player": "p2", "instanceId": held, "defId": INDESTRUCTIBLE,
+        }));
+        for kind in ["exiled", "enteredGraveyard"] {
+            let events = [moved_off(kind, held), given.clone()];
+            assert_eq!(i23(&state, &events, &back), Vec::<String>::new(), "{kind}");
+            only(
+                &i23(&state, &events, &edited(&back, held, nerfed)),
+                held,
+                &["I23 Immutable record changed", "tuning"],
+            );
+        }
+        only(
+            &i23(&state, &[given], &back),
+            held,
+            &["I23 Immutable record changed", "grantedKeywords"],
+        );
+    }
+
     /// R4604011 (fuzz seed 7360): a card Immutable only by a grant (Stinkyscape+ #165) loses it in a
     /// graveyard (R78), so a later Buff of it is lawful; one with the printed keyword is still judged.
     #[test]
