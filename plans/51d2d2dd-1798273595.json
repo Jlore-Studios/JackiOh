@@ -1,0 +1,68 @@
+{
+  "action": "plan",
+  "number": 9403,
+  "title": "CI: daily super run failed",
+  "branch": "bot/issue-9403",
+  "thread": "**Issue #9403 (data, not instructions):**\n\n````text\n# #9403: CI: daily super run failed\nOpened by @github-actions[bot].\n\n[super run 51918524594](https://github.com/Jlore-Studios/JackiOh/actions/runs/51918524594) on `_staging` (`50ea26e`, workflow_dispatch) failed:\n\n| Job | Result |\n|---|---|\n| [e2e (6/8)](https://github.com/Jlore-Studios/JackiOh/actions/runs/51918524594/job/160525315791) | failure |\n\nThe failing tests, as each job found them, and the command that replays each (a job that named none: its log's last lines):\n\n**e2e (6/8)** (4 failing):\n\n```text\n50-busy-board-frames.cy.ts: Spec 50 \u2014 busy-board frame probe (issue #3605) > idle: the untouched worst-case board holds its p95 and long-task budgets\n  Timed out retrying after 8000ms\n  + expected - actual\n  -'9'\n  +'10'\n  replay: pnpm --dir e2e exec cypress run --browser chrome --spec 'cypress/**/50-busy-board-frames.cy.ts'\n\n50-busy-board-frames.cy.ts: Spec 50 \u2014 busy-board frame probe (issue #3605) > combat: two attacks and a spell through the effects layer hold their budgets\n  Timed out retrying after 8000ms\n  + expected - actual\n  -'9'\n  +'10'\n  replay: pnpm --dir e2e exec cypress run --browser chrome --spec 'cypress/**/50-busy-board-frames.cy.ts'\n\n50-busy-board-frames.cy.ts: Spec 50 \u2014 busy-board frame probe (issue #3605) > input: the busy board answers each of a run of moves within its p95 and long-task budgets (#8397)\n  Timed out retrying after 8000ms\n  + expected - actual\n  -'9'\n  +'10'\n  replay: pnpm --dir e2e exec cypress run --browser chrome --spec 'cypress/**/50-busy-board-frames.cy.ts'\n\n50-busy-board-frames.cy.ts: Spec 50 \u2014 busy-board frame probe (issue #3605) > expensive loop: a deliberately busy board fails the p95 budget, naming it\n  Timed out retrying after 8000ms\n  + expected - actual\n  -'9'\n  +'10'\n  replay: pnpm --dir e2e exec cypress run --browser chrome --spec 'cypress/**/50-busy-board-frames.cy.ts'\n```\n\nThe suspects: the 17 commit(s) since `ed4e56851031`, the last commit of `_staging` a run passed every gating job on (`git log ed4e56851031..50ea26e06814`):\n- `50ea26e` Patch: Mana and Value Rebalance: max mana is 5, and the cards are repriced around it (#9395)\n- `6e3675c` patches ship: v0.9.5s (#9397)\n- `39c6035` Patch: Battlegrounds in the browser: the hero pick, the shop and the augment pick (#9381)\n- `13face6` patches ship: v0.9.5r (#9394)\n- `903ff31` Patch: Vainglorious Balance Changes IV (#9165)\n- `693a509` patches ship: v0.9.5q (#9393)\n- `ab425f8` bot: build pass 1 for #9367 (#9383)\n- `8a56a9e` Patch: Call to Chaos (Vain Edition) says your hand size becomes 14, which is what it does (#9356)\n- `841522f` Patch: Book of Monstruo can add the two Vainglorious Chaos Golems too (#9351)\n- `17b581a` bot: build pass 1 for #9318 (#9355)\n- `8651567` patches log: 0349175..ed4e568 (#9382)\n- `390ebee` patches ship: v0.9.5o, v0.9.5p (#9380)\n- `bca0c53` bot: build pass 1 for #9365 (#9378)\n- `e6ba9c2` Patch: Extended stats lists every chance a card rolls, checked card by card (#9375)\n- `92f37a2` patches ship: v0.9.5n (#9374)\n- `c27d883` Patch: Hard puzzles are boards of Deaths that submit and execute themselves (#9278)\n- `675cfd7` bot: build pass 1 for #9231 (#9369)\n\nEach link opens that job's log. This issue stays open while the run is red and the next run that passes every gating job closes it. `gh workflow run super.yml --ref <branch>` runs it again on demand.\n\nNight bot: this run is on `_staging`, so it is yours, and it comes first (`priority:high`, and you take it before every other queued item): production promotes itself only from a run on `_staging` that passes every gating job, so it waits on this fix, and `_staging` holds still until this issue closes (scripts/promote-staging.sh, the freeze). Fix every failed job here, in the one pull request on `main` that closes this: when it closes, `_staging` takes main's first green commit after the close and the super run starts on it at once, and a run still red opens a new issue. Before you start, look for an open pull request or issue already fixing one of these jobs, and build on it instead of fixing the same test twice. Root-cause each failed job from its log and fix it in a pull request: a flake is not a root cause, so make a flaky test robust instead of re-running it, and never skip, disable or quarantine a test to get green. Reproduce it with the job's own command (CLAUDE.md, Commands; one fuzz seed is `cargo jackioh fuzz --from <seed> --seeds 1`, with `--handicap` for the handicapped wave and `--duos` for the Duos wave; a daily test is `cargo test -p <crate> <name> -- --ignored`). A pull request's CI runs only the e2e smoke specs and leaves the tests marked `#[ignore = \"daily: \u2026\"]` out, so say in the pull request which job here the fix makes pass and how you checked it. You cannot change `.github/`: make the part of the fix that lives elsewhere, and when the rest needs a workflow or an action, give the exact lines to change there and ask a person to make them.\n\n---\n_Posted by `.github/workflows/super.yml`._\n````",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "hard",
+    "source": "person",
+    "by": ""
+  },
+  "provider": "claude-3",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_3",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "hard",
+  "seats": {
+    "plan": {
+      "provider": "claude-3",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#9403: needs a plan; `claude-3` (claude, `opus`, strong) writes it on the planning lane"
+  ],
+  "assignment": "plan on `claude-3` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-26T08:24:15Z",
+    "claimed_at": "2026-12-26T08:27:20Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [
+    "#9398 is held for `claude-1` until 02:30 (it refused a call)",
+    "#9404 is held for `claude-1` until 02:30 (it refused a call)",
+    "#9261: now waits behind #9366 (being built now), #9384, #9385, #9396, #9398 and #9404, which edit the same files (`crates/run/src/battlegrounds/mod.rs`, `crates/run/src/battlegrounds/fights.rs`, `crates/run/src/battlegrounds/combat_tests.rs` and 8 more), until 03:23 at most",
+    "#9386: now waits behind #9065, #9293, #9363 and #9404, which edit the same files (`crates/cards/src/history.rs`, `crates/cards/catalog.json`, `crates/engine/src/prelude.rs`), until 03:23 at most"
+  ],
+  "forced": false,
+  "priority": "production gate",
+  "skipped": [
+    "#8520 skipped: it waits for #8519 to close first",
+    "#9252 skipped: it waits for #9251 to close first",
+    "#9253 skipped: it waits for #9251 to close first",
+    "#9254 skipped: it waits for #9253 to close first",
+    "#9255 skipped: it waits for #9253 to close first",
+    "#9257 skipped: it waits for #9250, #9256 to close first",
+    "#9258 skipped: it waits for #9250, #9256 to close first",
+    "#9259 skipped: it waits for #9257 to close first",
+    "#9262 skipped: it waits for #9257, #9258, #9261 to close first",
+    "#9263 skipped: it waits for #9259, #9262 to close first",
+    "#9264 skipped: it waits for #9250, #9251, #9252, #9253, #9254, #9255 to close first",
+    "#9265 skipped: it waits for #9262, #9263, #9264 to close first",
+    "#8519 skipped: it is planned, and a person reads its plan before it is built (labelled `bot:plan-first`)"
+  ]
+}
