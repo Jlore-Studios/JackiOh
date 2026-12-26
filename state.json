@@ -31836,12 +31836,10 @@
     "what": "review #9378 on claude-3"
   },
   "last_sweep": {
-    "at": "2026-12-26T02:21:12Z",
+    "at": "2026-12-26T02:28:40Z",
     "notes": [
-      "#9376 needs a plan",
       "#9251 is held for `claude-1` until 20:30 (5-hour usage is 32%, too close to its 40% cap outside its hours to start a long run (it starts under 30%))",
-      "#9355 is held for `claude-1` until 20:30 (5-hour usage is 32%, too close to its 40% cap outside its hours to start a long run (it starts under 30%))",
-      "#9376: typed it Task"
+      "#9355 is held for `claude-1` until 20:30 (5-hour usage is 32%, too close to its 40% cap outside its hours to start a long run (it starts under 30%))"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -32547,7 +32545,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-26T02:21:12Z",
+  "loop_tick": "2026-12-26T02:28:40Z",
   "machine_disk": {
     "issue": null,
     "reading": {
