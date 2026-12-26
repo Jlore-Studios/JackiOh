@@ -7,6 +7,7 @@ use jackioh_engine::skirmish::SkirmishNumbers;
 use jackioh_engine::state::GameState;
 use jackioh_engine::wire::{AttackHealth, GameEvent, PLAYER_IDS, PerPlayer, PlayerId, Row, Winner};
 use jackioh_engine::zones::{ZoneSlot, card_at};
+use serde_json::json;
 
 use super::combat::{CombatEnd, CombatInput, CombatResult, Warband, WarbandCard, WarbandUnit, watch_combat};
 use super::content::{BgContent, BgTribe, BgTrigger};
@@ -137,6 +138,17 @@ impl Table<'_> {
                         printed.is_none_or(|card| !card.tags.contains(tag))
                     })
                     .collect(),
+                memory: card
+                    .eaten
+                    .iter()
+                    .filter_map(|meal| {
+                        let def = &self.content.units.get(&meal.id)?.def;
+                        Some((
+                            EATEN.to_string(),
+                            json!({ "defId": def, "radiant": meal.radiant }),
+                        ))
+                    })
+                    .collect(),
                 ..WarbandUnit::default()
             })
         });
@@ -153,6 +165,7 @@ impl Table<'_> {
                 units: units.collect(),
                 backrow: backrow.collect(),
                 health: Some(own.health),
+                ..Warband::default()
             },
             tier: own.tier,
         }
@@ -208,12 +221,26 @@ impl Table<'_> {
     }
 }
 
+/// R9253004: what Core #22 Carnivorous Cube's script remembers its meal under.
+const EATEN: &str = "eaten";
+
+/// The cards a warband may put on the board: its Units, what they ate and its Starship's pieces.
+pub(super) fn bodies_of(warband: &Warband) -> impl Iterator<Item = &str> {
+    let meals = warband
+        .units
+        .iter()
+        .filter_map(|unit| unit.memory.get(EATEN)?.get("defId")?.as_str());
+    let units = warband.units.iter().map(|unit| unit.card.as_str());
+    let pieces = warband.starship.iter().map(|piece| piece.def_id.as_str());
+    units.chain(meals).chain(pieces)
+}
+
 /// R9251000: what the entries fielded print on each face.
 pub(super) fn numbers_of(content: &BgContent, warbands: [&Warband; 2]) -> SkirmishNumbers {
     warbands
         .iter()
-        .flat_map(|warband| &warband.units)
-        .filter_map(|unit| Some((unit.card.clone(), content.unit_of_def(&unit.card)?.numbers())))
+        .flat_map(|warband| bodies_of(warband))
+        .filter_map(|card| Some((card.to_string(), content.unit_of_def(card)?.numbers())))
         .collect()
 }
 

@@ -51,6 +51,9 @@ const KYS_FFT: &str = "felinorsvshumans-091";
 /// R280 formula cards of Felinors vs Humans (R5235000).
 const FELINORS_VS_HUMANS_R280: [&str; 1] = [KYS_FFT];
 
+/// R9249053: the Battlegrounds rewrites of S #133 and S+ #101, on their originals' scripts.
+const BATTLEGROUNDS_PREVIEWED: [&str; 2] = ["battlegrounds-015", "battlegrounds-018"];
+
 /// Meditative previewing cards: #8 and #40 Feng Shui (R280, R982).
 const MEDITATIVE_PREVIEWED: [&str; 2] = ["meditative-008", "meditative-040"];
 
@@ -385,6 +388,7 @@ mod r280_the_core_cards_that_declare_preview {
             .chain(LIVE_COUNTS.iter())
             .chain(STINKYSCAPE_PLUS_R280.iter())
             .chain(FELINORS_VS_HUMANS_R280.iter())
+            .chain(BATTLEGROUNDS_PREVIEWED.iter())
             .map(|id| (*id).to_string())
             .collect();
         expected.sort();

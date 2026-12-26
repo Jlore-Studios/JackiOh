@@ -10,8 +10,8 @@ use jackioh_engine::wire::{
 
 use super::combat::{CombatInput, Warband, WarbandCard, WarbandUnit, run_combat, watch_combat};
 use super::content::{
-    BACKROW_FILE, BgAugmentTier, BgBackrowKind, BgContent, BgEffect, BgPassive, BgRule, BgTrigger, BgUnit,
-    IDLE_KEYWORDS, UNIT_FILES, bg_content, written,
+    BACKROW_FILE, BgAugmentTier, BgBackrowKind, BgContent, BgEffect, BgPassive, BgRule, BgTribe, BgTrigger,
+    BgUnit, IDLE_KEYWORDS, UNIT_FILES, bg_content, written,
 };
 use crate::config::{BG_ACTIONS_MAX, BG_AUGMENT_ROUNDS, BG_HERO_OPTIONS, BG_POOL_COPIES, BG_TIER_MAX};
 
@@ -516,4 +516,43 @@ fn a_buff_and_a_keyword_the_shop_gave_reach_the_fight() {
     let result = run_combat(&input).expect("a fight");
     assert_eq!(result.winner, Winner::P1);
     assert_eq!(result.survivors.p1[0].health, 6, "Armor 1 stops every 1");
+}
+
+#[test]
+fn r9253003_the_monster_list_is_the_contents() {
+    let content = content();
+    let monsters = content
+        .units
+        .values()
+        .filter(|unit| unit.tribes.contains(&BgTribe::Monster));
+    let mut defs: Vec<&str> = monsters.map(|unit| unit.def.as_str()).collect();
+    defs.sort_unstable();
+    let mut listed = jackioh_cards::battlegrounds_monsters::MONSTERS.to_vec();
+    listed.sort_unstable();
+    assert_eq!(listed, defs);
+}
+
+/// The Fleet and Monster Units of `docs/battlegrounds-content.md`, in its order.
+const FLEET: &str = "More Padding, Ultralight Chassis, Shield Booster, Felinor Containment Chamber, Spacemine, \
+    Flaming Rounds, Shield Amplifier, Stratos, Servo Surge, Ultra Capacitor, Hull Booster, RR-5000, \
+    Reality Stabilizer, Overdrive Module, Starport, Starfleet Commander, Trila 3, Paragon mk2, Splicing Matrix, \
+    Paragon-X, Salvage Tug, Keel Layer";
+const MONSTERS: &str = "A Wee Whelp, Jewelosco Scarab, Sheeople, Boulder Fist Ogre, Space Invader, Lone Drifter, \
+    Corpse Eater, Vicious Fledgeling, Direwolf, Moths to the Flame, The Propagation's Wasp, Rampaging Rhino, \
+    Recessive Replicators, Gargantuar, Krul, Carnivorous Cube, Twin Tyrant, Mulch Muncher, High Evolutionary, \
+    Blackclaw, Litter Runt, Alpha's Understudy, Apex Committee";
+
+#[test]
+fn every_fleet_and_monster_unit_of_the_brief_is_here() {
+    let content = content();
+    for (tribe, brief) in [(BgTribe::Fleet, FLEET), (BgTribe::Monster, MONSTERS)] {
+        let here: BTreeSet<&str> = content
+            .units
+            .values()
+            .filter(|unit| !unit.token && unit.tribes.contains(&tribe))
+            .map(|unit| unit.name.as_str())
+            .collect();
+        let brief: BTreeSet<&str> = brief.split(", ").collect();
+        assert!(brief.is_subset(&here), "{:?} missing", brief.difference(&here));
+    }
 }

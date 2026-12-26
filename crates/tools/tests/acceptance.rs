@@ -977,6 +977,7 @@ const PARAMS_READ_BY_THE_ENGINE: &[(&str, &[&str])] = &[
             "vainglorious-213",
         ],
     ),
+    ("skirmish.rs", &["battlegrounds-017"]),
     (
         "slumber.rs",
         &[

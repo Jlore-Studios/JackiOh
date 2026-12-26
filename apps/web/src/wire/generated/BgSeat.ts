@@ -38,6 +38,10 @@ powerCounts: { [key in number]: number }, powerUses: number, powerRound: number,
  */
 letters: string, counts: BgShopCounts, 
 /**
+ * Tavern spells cast from hand this game (R9253005).
+ */
+spellsCast: number, 
+/**
  * The last uid given to a card of its own, a count no other seat can read anything from.
  */
 nextUid: number, ready: boolean, 

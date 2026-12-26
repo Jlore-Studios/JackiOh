@@ -5,6 +5,12 @@
   "avoid": "A second fighter on equal footing; the brawl itself.",
   "cards": {
     "battlegrounds-005": {"name": "Neighborhood Watch", "status": "todo", "brief": "Neighborhood Watch: two neighbors in coats over nightshirts on the tavern porch, one lantern and one dented shield between them, both already looking at you."},
-    "battlegrounds-014": {"name": "Nine-Lives Accountant", "status": "todo", "brief": "Nine-Lives Accountant: a gray cat in sleeve garters at a corner table, a ledger with nine columns under its paw, eight of them struck through."}
+    "battlegrounds-014": {"name": "Nine-Lives Accountant", "status": "todo", "brief": "Nine-Lives Accountant: a gray cat in sleeve garters at a corner table, a ledger with nine columns under its paw, eight of them struck through."},
+    "battlegrounds-025": {"name": "Litter Runt", "status": "todo", "brief": "Litter Runt: the smallest beast of a litter at the lip of a straw nest by the hearth, teeth bared, two even smaller ones peering out behind it."},
+    "battlegrounds-025-1": {"name": "Runt", "status": "todo", "brief": "Runt: one tiny beast with oversized ears and paws, alone on the tavern floor beside a licked-clean pan."},
+    "battlegrounds-026": {"name": "Alpha's Understudy", "status": "todo", "brief": "Alpha's Understudy: a lean panther with a borrowed collar, pointing at a claw-marked blackboard while a pup takes notes."},
+    "battlegrounds-027": {"name": "Apex Committee", "status": "todo", "brief": "Apex Committee: a bear, a panther and a small dragon around one tavern table, the minutes open between them, three paws raised in favor."},
+    "battlegrounds-028": {"name": "Salvage Tug", "status": "todo", "brief": "Salvage Tug: a squat, dented tug tied up at the tavern's dock, its chain still hooked to half a wrecked ship."},
+    "battlegrounds-029": {"name": "Keel Layer", "status": "todo", "brief": "Keel Layer: a shipwright on a stool beneath the ribs of an unfinished ship, hammer in hand, every old plate chalked with where it came from."}
   }
 }

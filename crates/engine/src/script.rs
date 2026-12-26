@@ -712,6 +712,12 @@ pub struct StaticFlags {
     /// R3539004 (S+ #157): a Dormant hull fuses a random Starship Piece (Radiant if it is) at its turn start.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub starship_yard: Option<bool>,
+    /// R9253000: in a skirmish, its side's waiting Starship launches at this many pieces.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub launches_starship_at: Option<i32>,
+    /// R9253000: in a skirmish, its side's pieces fuse with this many times the stats they gained.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub keeps_piece_gains: Option<i32>,
     // Stinkyscape M15 (#1849)
     /// R1849000 (Stinkyscape #74): "Immune to Spell Damage": on the field, a Spell's hit deals it nothing, no
     /// damage instance (§4.4 step 0); Spells may still target it.

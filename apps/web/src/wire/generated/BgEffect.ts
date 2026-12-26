@@ -15,4 +15,4 @@ perCardPlayed: boolean, } | { "type": "randomKeyword", to: BgSelect, } | { "type
 /**
  * Only Units of your tavern tier or lower.
  */
-upToTavern: boolean, } | { "type": "summonCopy", to: BgSelect, } | { "type": "makeRadiant", to: BgSelect, } | { "type": "transform", to: BgSelect, up: number, } | { "type": "fuse", to: BgSelect, } | { "type": "triggerCry", to: BgSelect, times: number, } | { "type": "castRandom", n: number, } | { "type": "armTrap" } | { "type": "letter", word: string, effects: Array<BgEffect>, } | { "type": "later", rounds: number, effects: Array<BgEffect>, } | { "type": "closeShop", rounds: number, };
+upToTavern: boolean, } | { "type": "summonCopy", to: BgSelect, } | { "type": "makeRadiant", to: BgSelect, } | { "type": "transform", to: BgSelect, up: number, } | { "type": "fuse", to: BgSelect, } | { "type": "eat", to: BgSelect, } | { "type": "triggerCry", to: BgSelect, times: number, } | { "type": "castRandom", n: number, } | { "type": "armTrap" } | { "type": "letter", word: string, effects: Array<BgEffect>, } | { "type": "later", rounds: number, effects: Array<BgEffect>, } | { "type": "closeShop", rounds: number, };

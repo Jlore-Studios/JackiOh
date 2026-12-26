@@ -41,7 +41,7 @@ tables list each one, and `crates/tools/tests/acceptance.rs` holds the two in st
 | `puzzle::rate(&RatingFeatures, Tier) -> i32`, `puzzle::band(Tier)` (R8354002) | the rating: weighted features of the solve report, clamped into the tier's band |
 | `puzzle::revalidate(&Puzzle, oldest_browser_version, release_order) -> ServeCheck` (R8354003) | the serve check (§17.6): the stored solution judged under the puzzle's catalog version; `Ok { final_hash }` (store it when it moved) or `Retired { reason, detail }`, `earlier_patch` for a version the server or the browser's module does not carry, `rules_changed` for a solution that no longer solves |
 | `puzzle::puzzle_day_seed(date, Tier)`, `puzzle::puzzle_rush_seed(run, k)` (R8354004) | the day's puzzle seed of a tier (`puzzle-YYYY-MM-DD-<tier>`, a bad date refused as the Assault's) and a Puzzle Rush run's k-th seed |
-| `battlegrounds::combat::run_combat(&CombatInput) -> Result<CombatResult, String>` | one Battlegrounds combat fought from two warbands and a seed: who won, the survivors with their wounds, the attacks made and the last board's `hash_state`. A card in `numbers` has those numbers in place of its printed ones all combat, a Reborn or a resummon included (R9251000), and a Unit's `tags` add to its card's. The input is never written; `Err` names a warband the board cannot hold. The same input gives the same result wherever the same build runs it |
+| `battlegrounds::combat::run_combat(&CombatInput) -> Result<CombatResult, String>` | one Battlegrounds combat fought from two warbands and a seed: who won, the survivors with their wounds, the attacks made and the last board's `hash_state`. A card in `numbers` has those numbers in place of its printed ones all combat, a Reborn or a resummon included (R9251000), and a Unit's `tags` add to its card's. A Starship Piece that dies waits off the board, and its side's Starship launches when its last Unit is gone (R9253000). The input is never written; `Err` names a warband the board cannot hold. The same input gives the same result wherever the same build runs it |
 | `battlegrounds::combat::replay_combat(&CombatInput, PlayerId) -> Result<CombatReplay, String>`, `watch_combat(&CombatInput, &mut dyn FnMut(&GameState))` | the same combat with one seat's `ReplayStep` a step (what the client's replay player steps through), or with each step's state |
 
 ## What the caller does
@@ -198,6 +198,10 @@ and rules.
   A Trap a hero power armed unseen is hidden from its own player too, until its fight.
 - **The pool.** Every copy of a Unit is in the pool or held by a seat, always (`testing::assert_whole`, after each
   step of every test).
+- **A Starship in a combat** (R9253000) waits in `GameState.skirmish.starships` and launches between two steps
+  (`engine::skirmish::launch_waiting`): when its side has no Unit left, when a card there has
+  `StaticFlags.launches_starship_at` pieces, or when a script asks (`effects::launch_waiting_starship`). A side may
+  start with pieces in it: `Warband.starship`. Burn ticks after its side's turn (R9253001).
 - **Adding an effect** is a variant of `BgEffect` (or `BgTrigger`, `BgPassive`) in `content.rs`, its arm in
   `Table::apply` (`rules.rs`) and its worth to a bot (`bot/worth.rs`, and `BG_BOT_TRIGGERS` for a trigger); `content_tests.rs` holds what an entry may say.
 

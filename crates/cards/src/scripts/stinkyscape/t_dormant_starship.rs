@@ -89,6 +89,7 @@ mod tests {
         StarshipPieceRecord {
             def_id: def_id.to_string(),
             radiant: if radiant { Some(true) } else { None },
+            stats: None,
         }
     }
 

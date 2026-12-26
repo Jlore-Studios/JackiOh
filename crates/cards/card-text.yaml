@@ -18864,6 +18864,120 @@ battlegrounds-014: # Nine-Lives Accountant
     name: 九命会计
     base: "每当有第9个友方单位死亡后，永久使你的猫族获得+2/+2。"
     radiant: "每当有第9个友方单位死亡后，永久使你的猫族获得+4/+4。"
+battlegrounds-015: # Ultra Capacitor
+  zh:
+    previews:
+      Starship Piece fused into it: 星舰部件，
+    name: "超级电容"
+    base: "星舰部件\n发射时，你的星舰中每有一个其他星舰部件，你的星舰便获得+{per}/+{per}。"
+    radiant: "星舰部件\n发射时，你的星舰中每有一个其他星舰部件，你的星舰便获得+{per}/+{per}。"
+battlegrounds-016: # RR-5000
+  zh:
+    name: "RR-5000"
+    base: "星舰部件，远程\n回合结束时：获得+2攻击力。"
+    radiant: "星舰部件，远程\n回合结束时：获得+4攻击力。"
+battlegrounds-017: # Starfleet Commander
+  zh:
+    name: "星际舰队指挥官"
+    base: "先攻\n你的星舰集齐{threshold}个星舰部件后立即发射。"
+    radiant: "先攻\n你的星舰集齐{threshold}个星舰部件后立即发射。"
+battlegrounds-018: # A Wee Whelp
+  zh:
+    previews:
+      The first time this destroys a Unit: 此单位首次消灭一个单位时
+    name: "小小幼龙"
+    base: "此单位首次消灭一个单位时，获得+{buff}/+{buff}。"
+    radiant: "此单位首次消灭一个单位时，获得+{buff}/+{buff}。"
+battlegrounds-019: # Corpse Eater
+  zh:
+    name: "噬尸者"
+    base: "当另一个友方怪兽死亡时，获得+{buff}/+{buff}。"
+    radiant: "当另一个友方怪兽死亡时，获得+{buff}/+{buff}。"
+battlegrounds-020: # Vicious Fledgeling
+  zh:
+    name: "凶猛雏鸟"
+    base: "此单位消灭一个单位后，获得{keywords}个随机战斗关键词。"
+    radiant: "此单位消灭一个单位后，获得{keywords}个随机战斗关键词。"
+battlegrounds-021: # Twin Tyrant
+  zh:
+    name: "双生暴君"
+    base: "战斗开始时：对{targets}个不同的随机敌方单位造成{damage}点伤害。"
+    radiant: "战斗开始时：对{targets}个不同的随机敌方单位造成{damage}点伤害。"
+battlegrounds-022: # Mulch Muncher
+  zh:
+    name: "堆肥大嚼怪"
+    base: "顺劈\n在本局对战中，你每打出过一张酒馆法术，便拥有+1/+1。"
+    radiant: "顺劈\n在本局对战中，你每打出过一张酒馆法术，便拥有+2/+2。"
+battlegrounds-023: # High Evolutionary
+  zh:
+    name: "至高进化者"
+    base: "战斗开始时：使你的怪兽已获得的攻击力和生命值翻倍。"
+    radiant: "战斗开始时：使你的怪兽已获得的攻击力和生命值变为三倍。"
+battlegrounds-024: # Blackclaw
+  zh:
+    name: "黑爪"
+    base: "护甲3\n造成的伤害施加等量的燃烧。"
+    radiant: "护甲6\n造成的伤害施加等量的燃烧。"
+battlegrounds-025: # Litter Runt
+  flavour: "The smallest of the litter, and it brought two smaller."
+  voice:
+    play: "Smallest one bites first!"
+    attack: "Nip nip nip!"
+    death: "Get them, little ones."
+  zh:
+    name: "一窝小崽"
+    base: "亡语：召唤{units}个小崽。"
+    radiant: "亡语：召唤{units}个光辉小崽。"
+battlegrounds-025-1: # Runt
+  flavour: "Nobody named it. It answers to dinner."
+  voice:
+    play: "Yip!"
+    attack: "Yip yip!"
+    death: "Yi..."
+  zh:
+    name: "小崽"
+    base: ""
+    radiant: ""
+battlegrounds-026: # Alpha's Understudy
+  flavour: "Every new arrival gets a lesson, and so does the teacher."
+  voice:
+    play: "Alpha's busy. Ask me."
+    attack: "Watch and learn, pups!"
+    death: "Tell Alpha... I practiced."
+  zh:
+    name: "头狼替补"
+    base: "你打出另一个怪兽后，使其和此单位获得+1/+1。"
+    radiant: "你打出另一个怪兽后，使其和此单位获得+2/+2。"
+battlegrounds-027: # Apex Committee
+  flavour: "They vote on every kill. It has always been unanimous."
+  voice:
+    play: "The predators are in session."
+    attack: "All in favor? Bite!"
+    death: "Meeting... adjourned."
+  zh:
+    name: "顶级委员会"
+    base: "一个友方怪兽消灭一个单位后，使你的怪兽获得+{attack}/+{health}。"
+    radiant: "一个友方怪兽消灭一个单位后，使你的怪兽获得+{attack}/+{health}。"
+battlegrounds-028: # Salvage Tug
+  flavour: "One ship's wreckage is another ship's hull."
+  voice:
+    play: "Hooks out. Something's drifting."
+    attack: "Reeling you in!"
+    death: "Tow me... home."
+  zh:
+    name: "打捞拖船"
+    base: "星舰部件\n战吼：发现一个不高于你酒馆等阶的星舰部件。"
+    radiant: "星舰部件\n战吼：发现一个不高于你酒馆等阶的星舰部件，2次。"
+battlegrounds-029: # Keel Layer
+  flavour: "A ship remembers every plate you gave her."
+  voice:
+    play: "Lay the keel true."
+    attack: "Rivets away!"
+    death: "She'll... still float."
+  zh:
+    name: "龙骨工"
+    base: "你的星舰部件融合进你的星舰时，保留其已获得的攻击力和生命值。"
+    radiant: "你的星舰部件融合进你的星舰时，保留其已获得的攻击力和生命值的两倍。"
 emotes:
   vanilla:
     greetings: Hello. I'm Mr. Vanilla. That's it.

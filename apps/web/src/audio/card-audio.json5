@@ -9315,6 +9315,42 @@
       death: { voice: "sapi-cat" },
       hurt: { effect: "hiss" },
     },
+    "battlegrounds-025": { // Litter Runt
+      play: { voice: "sapi-critter" },
+      attack: { voice: "sapi-critter" },
+      death: { voice: "sapi-critter" },
+      hurt: { effect: "squelch" },
+    },
+    "battlegrounds-025-1": { // Runt
+      play: { voice: "kid" },
+      attack: { voice: "kid" },
+      death: { voice: "kid" },
+      hurt: { effect: "pop" },
+    },
+    "battlegrounds-026": { // Alpha's Understudy
+      play: { voice: "zoomer" },
+      attack: { voice: "zoomer" },
+      death: { voice: "zoomer" },
+      hurt: { effect: "hiss" },
+    },
+    "battlegrounds-027": { // Apex Committee
+      play: { voice: "sapi-giant" },
+      attack: { voice: "sapi-giant" },
+      death: { voice: "sapi-giant" },
+      hurt: { effect: "rumble" },
+    },
+    "battlegrounds-028": { // Salvage Tug
+      play: { voice: "digger" },
+      attack: { voice: "digger" },
+      death: { voice: "digger" },
+      hurt: { effect: "crumble" },
+    },
+    "battlegrounds-029": { // Keel Layer
+      play: { voice: "sapi-rasp" },
+      attack: { voice: "sapi-rasp" },
+      death: { voice: "sapi-rasp" },
+      hurt: { effect: "rattle" },
+    },
   },
   emotes: {
     vanilla: { persona: "plain" },

@@ -176,6 +176,8 @@ multiple is another card.
 | infiniteassault-096 | Exponential Growth | double |
 | infiniteassault-202 | Exponent | double |
 | infiniteassault-209 | Takeoff | double |
+| battlegrounds-023 | High Evolutionary | double, triple |
+| battlegrounds-029 | Keel Layer | twice |
 
 ### What the card is built on
 
@@ -339,6 +341,10 @@ The shop's rule counts and pays between combats. A Buff lasts one combat and nev
 | id | card | numbers |
 |---|---|---|
 | battlegrounds-014 | Nine-Lives Accountant | 9, 2, 4 |
+| battlegrounds-016 | RR-5000 | 2, 4 |
+| battlegrounds-022 | Mulch Muncher | 1, 2 |
+| battlegrounds-026 | Alpha's Understudy | 1, 2 |
+| battlegrounds-028 | Salvage Tug | 2 |
 
 ### The number KY's Constant is named for
 

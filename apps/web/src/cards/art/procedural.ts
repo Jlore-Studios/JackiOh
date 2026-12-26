@@ -230,6 +230,10 @@ const VAINGLORIOUS_REDRAWS: Readonly<Record<string, number>> = {
 /** R503, R9249052: the Battlegrounds cards' redraws, found as the Felinors vs Humans table's are. */
 const BATTLEGROUNDS_REDRAWS: Readonly<Record<string, number>> = {
   "battlegrounds-014": 1,
+  "battlegrounds-017": 1,
+  "battlegrounds-023": 1,
+  "battlegrounds-025": 1,
+  "battlegrounds-027": 2,
 };
 /** What a redraw adds to the salt, per draw it moves. */
 const REDRAW_STEP = 0x9e3779b1;

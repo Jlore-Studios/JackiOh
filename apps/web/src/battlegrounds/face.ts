@@ -12,7 +12,7 @@ import { getLocale, t, type Locale } from "../i18n/i18n.ts";
 import { bgConstants, bgEntry, type BgCardEntry } from "./content.ts";
 
 /** What a face reads of a card: a view's, or an entry's alone. */
-export type BgFaceCard = Pick<BgCardView, "id" | "radiant"> & Partial<Pick<BgCardView, "attack" | "health" | "keywords" | "dormant">>;
+export type BgFaceCard = Pick<BgCardView, "id" | "radiant"> & Partial<Pick<BgCardView, "attack" | "health" | "keywords" | "dormant" | "eaten">>;
 
 /** The words of the tribe on a card, in the reader's language. */
 export function tribeWord(tribe: BgTribe): string {
@@ -30,6 +30,19 @@ function entryText(def: CardDef, text: string, locale: Locale): string {
   const own = (radiant: boolean, language: Locale): string => faceModel({ defId: def.id, def, radiant }, language).text.full;
   const face = text === "" ? undefined : [false, true].find((radiant) => own(radiant, "en") === text);
   return face === undefined ? t(text) : own(face, locale);
+}
+
+/** What a Carnivorous Cube ate, as a line under its words (R9253004). */
+function withMeal(def: CardDef, meal: BgFaceCard["eaten"]): CardDef {
+  const eaten = meal === undefined ? null : bgEntry(meal.id);
+  if (eaten === null) return def;
+  const name = entryName(eaten.entry);
+  const line = meal?.radiant === true ? t("Ate a Radiant {name}.", { name }) : t("Ate {name}.", { name });
+  return {
+    ...def,
+    base: { ...def.base, text: `${def.base.text}\n${line}` },
+    radiant: { ...def.radiant, text: `${def.radiant.text}\n${line}` },
+  };
 }
 
 /** The entry as a definition of the card game's shape, both of its faces. */
@@ -73,7 +86,7 @@ export function bgFace(card: BgFaceCard, locale: Locale = getLocale()): FaceMode
   if (found === null) return null;
   const drawn = CATALOG[found.entry.def];
   if (drawn === undefined) return null;
-  const def = defOf(found, drawn, locale);
+  const def = withMeal(defOf(found, drawn, locale), card.eaten);
   const printed = card.radiant ? def.radiant : def.base;
   const live =
     found.kind === "unit" && card.attack !== undefined && card.health !== undefined

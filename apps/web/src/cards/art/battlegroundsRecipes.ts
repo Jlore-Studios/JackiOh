@@ -24,6 +24,53 @@ export const BATTLEGROUNDS_SCENE_CARDS: readonly (readonly [string, readonly Sce
     { part: "coin-stack", x: 76, y: 70, scale: 0.8 },
     { part: "candle", x: 26, y: 62, scale: 0.9 },
   ]],
+  // Litter Runt: the smallest hatchling at the edge of the nest, two smaller behind it.
+  ["battlegrounds-025", [
+    { part: "nest", x: 50, y: 76, scale: 1.4 },
+    { part: "hatchling", x: 40, y: 60, scale: 1.4 },
+    { part: "hatchling", x: 62, y: 66, scale: 0.8 },
+    { part: "hatchling", x: 74, y: 68, scale: 0.7, flip: -1 },
+    { part: "lantern", x: 22, y: 42, scale: 0.9 },
+  ]],
+  // Runt: one hatchling alone with a bowl.
+  ["battlegrounds-025-1", [
+    { part: "pan", x: 66, y: 78, scale: 0.9 },
+    { part: "hatchling", x: 46, y: 62, scale: 1.5 },
+    { part: "bone-hand", x: 78, y: 74, scale: 0.6 },
+  ]],
+  // Alpha's Understudy: a panther at a blackboard, a pup in front of it.
+  ["battlegrounds-026", [
+    { part: "blackboard", x: 62, y: 46, scale: 1.2 },
+    { part: "panther", x: 42, y: 62, scale: 1.4 },
+    { part: "hatchling", x: 74, y: 74, scale: 0.8, flip: -1 },
+    { part: "stump", x: 26, y: 80, scale: 0.9 },
+  ]],
+  // Apex Committee: three beasts around one table, the minutes open between them.
+  ["battlegrounds-027", [
+    { part: "bear", x: 26, y: 56, scale: 1.2 },
+    { part: "panther", x: 74, y: 56, scale: 1.2, flip: -1 },
+    { part: "dragon", x: 50, y: 44, scale: 1.1 },
+    { part: "wide-table", x: 50, y: 78, scale: 1.4 },
+    { part: "tome", x: 50, y: 70, scale: 0.8 },
+    { part: "candle", x: 34, y: 68, scale: 0.7 },
+  ]],
+  // Salvage Tug: a small ship at the dock, a wreck on its chain.
+  ["battlegrounds-028", [
+    { part: "dock-gantry", x: 30, y: 52, scale: 1.2 },
+    { part: "wedge-fighter", x: 40, y: 60, scale: 1.3 },
+    { part: "chain-length", x: 58, y: 62, scale: 1 },
+    { part: "wreck", x: 74, y: 68, scale: 1.2 },
+    { part: "crate", x: 20, y: 80, scale: 0.8 },
+  ]],
+  // Keel Layer: a frame ship on the stocks, an anvil and a hammer under it.
+  ["battlegrounds-029", [
+    { part: "frame-ship", x: 52, y: 50, scale: 1.5 },
+    { part: "welding-arm", x: 76, y: 54, scale: 1.1, flip: -1 },
+    { part: "anvil", x: 34, y: 78, scale: 1 },
+    { part: "hammer", x: 46, y: 74, scale: 0.8 },
+    { part: "sparks", x: 66, y: 62, scale: 0.9 },
+    { part: "ink-person", x: 24, y: 66, scale: 1.1 },
+  ]],
 ];
 
 /** Salts the stream that varies a tavern, so it shares no draw with the scene's own (scene.ts `SCENE_SALT`). */

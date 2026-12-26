@@ -1,5 +1,7 @@
 //! What a host may do with a state it saved: read it back, and ask whether this build still knows it all.
 
+use jackioh_engine::state::StarshipPieceRecord;
+
 use super::testing::{Lobby, botted};
 use super::{BgCard, BgHeld, BgLater, BgState, bg_content_version, bg_knows, bg_resumes};
 
@@ -81,6 +83,20 @@ fn a_host_asks_whether_this_build_still_has_what_a_lobby_holds() {
     gone(&|state| {
         let fielded = state.seats[2].fielded.as_mut().expect("it has fought");
         fielded.warband.units[0].card = unknown();
+    });
+    gone(&|state| {
+        let card = state.seats[2].board.iter_mut().flatten().next().expect("a Unit");
+        card.eaten = Some(super::BgMeal {
+            id: unknown(),
+            radiant: false,
+        });
+    });
+    gone(&|state| {
+        let fielded = state.seats[2].fielded.as_mut().expect("it has fought");
+        fielded.warband.starship.push(StarshipPieceRecord {
+            def_id: unknown(),
+            ..StarshipPieceRecord::default()
+        });
     });
     gone(&|state| {
         state.seats[3].next_combat.push(super::BgEffect::Add {

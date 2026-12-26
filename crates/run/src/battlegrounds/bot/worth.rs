@@ -132,7 +132,9 @@ impl Bot<'_> {
             .iter()
             .map(|keyword| keyword_worth(keyword, card.attack))
             .sum();
-        let growth = self.over(self.rules(card), Some(card), BG_BOT_STAY);
+        let fed = unit.per_spell.map_or(0, |each| each.attack + each.health);
+        let growth = self.over(self.rules(card), Some(card), BG_BOT_STAY)
+            + fed * BG_BOT_STAT * BG_BOT_STAY * if card.radiant { BG_RADIANT_FACTOR } else { 1 };
         let others = self.units().filter(|other| other.uid != card.uid);
         let kin = others
             .filter_map(|other| self.unit(other))
@@ -434,7 +436,7 @@ impl Bot<'_> {
     // ---- Rules and effects ----
 
     /// What one more card bought and played sets off in what is there to hear it, `on` being what its kind is called.
-    pub(super) fn stirred(&self, on: BgTrigger) -> i32 {
+    pub(super) fn stirred(&self, on: BgTrigger, played: &BgCardView) -> i32 {
         let hero = self.seat.hero.as_ref().and_then(|id| self.content.heroes.get(id));
         let augments = self
             .own
@@ -450,6 +452,12 @@ impl Bot<'_> {
         let heard = |(this, rules): (Option<&BgCardView>, &[BgRule])| -> i32 {
             rules
                 .iter()
+                .filter(|rule| {
+                    rule.when.iter().all(|condition| match condition {
+                        BgCondition::Event { filter } => self.fits(played, filter),
+                        _ => true,
+                    })
+                })
                 .map(|rule| {
                     let scene = Scene {
                         this,
@@ -511,9 +519,10 @@ impl Bot<'_> {
                             worth * due.count() as i32 / rounds
                         }
                         BgCondition::LossesInRow { n } => worth / (n + 1),
-                        BgCondition::DiedLast | BgCondition::UnitLeft | BgCondition::WinsInRow { .. } => {
-                            worth / 2
-                        }
+                        BgCondition::DiedLast
+                        | BgCondition::UnitLeft
+                        | BgCondition::Event { .. }
+                        | BgCondition::WinsInRow { .. } => worth / 2,
                     })
             })
             .sum()
@@ -636,6 +645,20 @@ impl Bot<'_> {
                 };
                 lane - face(to).map_or(0, |unit| words(unit, false) + unit.tier * BG_BOT_TIER_WORTH)
             }
+            // Two of it come back, later and without what it gained, and until then its lane is free.
+            BgEffect::Eat { to } => match Self::named(to, scene) {
+                Some(card) => {
+                    let (attack, health) = self.unit(card).map_or((0, 0), |unit| unit.stats(card.radiant));
+                    let gained = card.attack + card.health - attack - health;
+                    let lane = if self.empty_lanes() == 0 {
+                        BG_BOT_BODY
+                    } else {
+                        -BG_BOT_BODY
+                    };
+                    lane - gained * BG_BOT_STAT
+                }
+                None => 0,
+            },
             BgEffect::TriggerCry { to, times } => {
                 if scene.nested >= BG_NESTED_MAX {
                     return 0;

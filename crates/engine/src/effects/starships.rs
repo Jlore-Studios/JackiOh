@@ -234,13 +234,7 @@ pub fn launch_as_starship() -> Effect {
         };
         // R5344000: the hull is this launch's, so it takes every piece, an Immutable first included.
         for piece in &pieces {
-            crate::starship::fuse_fresh_piece_into(
-                &mut ctx.sink,
-                &id,
-                &piece.def_id,
-                piece.radiant == Some(true),
-                true,
-            );
+            crate::starship::fuse_recorded_piece_into(&mut ctx.sink, &id, piece);
         }
         crate::slumber::awaken_card(&mut ctx.sink, &id);
     })
@@ -277,13 +271,7 @@ pub fn summon_starship_copies(args: SummonStarshipCopiesArgs) -> Effect {
                 continue;
             };
             for piece in &memory.pieces {
-                crate::starship::fuse_fresh_piece_into(
-                    &mut ctx.sink,
-                    &id,
-                    &piece.def_id,
-                    piece.radiant == Some(true),
-                    true,
-                );
+                crate::starship::fuse_recorded_piece_into(&mut ctx.sink, &id, piece);
             }
             let turn = ctx.sink.state.turn;
             let seq = ctx.sink.state.next_seq;
@@ -298,6 +286,18 @@ pub fn summon_starship_copies(args: SummonStarshipCopiesArgs) -> Effect {
             copied.name = memory.name.clone();
             copied.launched = Some(seq);
             copied.price = memory.price;
+        }
+    })
+}
+
+/// R9253000: in a skirmish, the controller's waiting Starship launches at the next step, whatever still
+/// stands; with no piece in it, nothing.
+pub fn launch_waiting_starship() -> Effect {
+    Effect::new("launchWaitingStarship", |ctx| {
+        let player = ctx.controller;
+        if let Some(skirmish) = ctx.sink.state.skirmish.as_mut() {
+            let waiting = &mut skirmish.starships[player];
+            waiting.asked |= !waiting.pieces.is_empty();
         }
     })
 }

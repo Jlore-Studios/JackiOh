@@ -2275,6 +2275,14 @@
       "radiant": {
         "en": "At the start of each of your turns, before you draw, deal damage to the enemy hero: {damage} at the first of your turns this is on the field, and {growth} more at each later one."
       }
+    },
+    "battlegrounds-024": {
+      "base": {
+        "en": "Armor 3.\nWhen this damages a Unit, that Unit also gains Burn equal to the damage dealt. Its Burn deals that much to it after its side's next turn to attack, then is gone."
+      },
+      "radiant": {
+        "en": "Armor 6.\nWhen this damages a Unit, that Unit also gains Burn equal to the damage dealt. Its Burn deals that much to it after its side's next turn to attack, then is gone."
+      }
     }
   }
 }

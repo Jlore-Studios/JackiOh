@@ -61,6 +61,9 @@ pub mod ky_test_bank;
 /// Stinkyscape #4.2 KY's Last Exam's problem bank (R1870002).
 pub mod ky_last_exam_bank;
 
+/// R9253003: the Monsters of the Battlegrounds mode, by card.
+pub mod battlegrounds_monsters;
+
 pub mod census;
 
 /// R7619000: "The first time …, …", once a stay on the field.

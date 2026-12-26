@@ -83,6 +83,16 @@ describe("R9260002 a Battlegrounds face", () => {
     expect(bgFace({ id: entry.id, radiant: false })?.name).toMatch(/\p{Script=Han}/u);
   });
 
+  it("R9253004 a Carnivorous Cube says what it ate", async () => {
+    const cube = "bg-carnivorous-cube";
+    const words = bgContent().units[cube]?.text ?? "";
+    expect(face(cube).text.full).toBe(words);
+    expect(face(cube, { eaten: { id: PLAIN } }).text.full).toBe(`${words}\nAte Spikey Steven.`);
+    expect(face(cube, { eaten: { id: PLAIN, radiant: true } }).text.full).toBe(`${words}\nAte a Radiant Spikey Steven.`);
+    await setLocale("zh-CN");
+    expect(face(cube, { eaten: { id: PLAIN } }).text.full.split("\n").at(-1)).toMatch(/^吞噬了.*\p{Script=Han}/u);
+  });
+
   it("R9260002 a Trap its player may not see has no face", () => {
     expect(bgFace({ radiant: false })).toBeNull();
     expect(face(PLAIN).tier).toBe(1);

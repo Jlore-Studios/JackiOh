@@ -101,5 +101,150 @@
     "text": "",
     "radiantText": "",
     "token": true
+  },
+  {
+    "id": "bg-a-wee-whelp",
+    "name": "A Wee Whelp",
+    "def": "battlegrounds-018",
+    "tier": 1,
+    "tribes": ["Monster"],
+    "attack": 2,
+    "health": 1
+  },
+  {
+    "id": "bg-space-invader",
+    "name": "Space Invader",
+    "def": "stinkyscapeplus-161",
+    "tier": 2,
+    "tribes": ["Monster"],
+    "attack": 2,
+    "health": 2,
+    "text": "Start of combat: Summon a copy of this.",
+    "radiantText": "Starship Piece\nStart of combat: Summon a copy of this."
+  },
+  {
+    "id": "bg-lone-drifter",
+    "name": "Lone Drifter",
+    "def": "stinkyscapeplus-002",
+    "tier": 2,
+    "tribes": ["Monster"],
+    "attack": 2,
+    "health": 2
+  },
+  {
+    "id": "bg-litter-runt",
+    "name": "Litter Runt",
+    "def": "battlegrounds-025",
+    "tier": 2,
+    "tribes": ["Monster"],
+    "attack": 1,
+    "health": 2
+  },
+  {
+    "id": "bg-runt",
+    "name": "Runt",
+    "def": "battlegrounds-025-1",
+    "tier": 1,
+    "tribes": ["Monster"],
+    "attack": 1,
+    "health": 1,
+    "token": true
+  },
+  {
+    "id": "bg-corpse-eater",
+    "name": "Corpse Eater",
+    "def": "battlegrounds-019",
+    "tier": 3,
+    "tribes": ["Monster"],
+    "attack": 2,
+    "health": 3
+  },
+  {
+    "id": "bg-vicious-fledgeling",
+    "name": "Vicious Fledgeling",
+    "def": "battlegrounds-020",
+    "tier": 3,
+    "tribes": ["Monster"],
+    "attack": 3,
+    "health": 3
+  },
+  {
+    "id": "bg-moths-to-the-flame",
+    "name": "Moths to the Flame",
+    "def": "core-009",
+    "tier": 3,
+    "tribes": ["Monster"],
+    "attack": 1,
+    "health": 9,
+    "text": "Pierce\nStart of combat: All enemy Units attack this.",
+    "radiantText": "Pierce, Armor 1\nStart of combat: All enemy Units attack this."
+  },
+  {
+    "id": "bg-alphas-understudy",
+    "name": "Alpha's Understudy",
+    "def": "battlegrounds-026",
+    "tier": 3,
+    "tribes": ["Monster"],
+    "attack": 2,
+    "health": 3,
+    "rules": [{"on": "friendPlayed", "when": [{"type": "event", "filter": {"tribe": "Monster"}}], "effects": [{"type": "buff", "to": {"who": "event"}, "attack": 1, "health": 1}, {"type": "buff", "to": {"who": "this"}, "attack": 1, "health": 1}]}],
+    "radiantRules": [{"on": "friendPlayed", "when": [{"type": "event", "filter": {"tribe": "Monster"}}], "effects": [{"type": "buff", "to": {"who": "event"}, "attack": 2, "health": 2}, {"type": "buff", "to": {"who": "this"}, "attack": 2, "health": 2}]}]
+  },
+  {
+    "id": "bg-carnivorous-cube",
+    "name": "Carnivorous Cube",
+    "def": "core-022",
+    "tier": 5,
+    "tribes": ["Monster"],
+    "attack": 4,
+    "health": 6,
+    "rules": [{"on": "cry", "target": {}, "effects": [{"type": "eat", "to": {"who": "target"}}]}],
+    "radiantRules": [{"on": "cry", "target": {}, "effects": [{"type": "eat", "to": {"who": "target"}}]}]
+  },
+  {
+    "id": "bg-twin-tyrant",
+    "name": "Twin Tyrant",
+    "def": "battlegrounds-021",
+    "tier": 5,
+    "tribes": ["Monster"],
+    "attack": 5,
+    "health": 9
+  },
+  {
+    "id": "bg-mulch-muncher",
+    "name": "Mulch Muncher",
+    "def": "battlegrounds-022",
+    "tier": 5,
+    "tribes": ["Monster"],
+    "attack": 4,
+    "health": 4,
+    "perSpell": {"attack": 1, "health": 1}
+  },
+  {
+    "id": "bg-apex-committee",
+    "name": "Apex Committee",
+    "def": "battlegrounds-027",
+    "tier": 5,
+    "tribes": ["Monster"],
+    "attack": 5,
+    "health": 6
+  },
+  {
+    "id": "bg-high-evolutionary",
+    "name": "High Evolutionary",
+    "def": "battlegrounds-023",
+    "tier": 6,
+    "tribes": ["Monster"],
+    "attack": 7,
+    "health": 7
+  },
+  {
+    "id": "bg-blackclaw",
+    "name": "Blackclaw",
+    "def": "battlegrounds-024",
+    "tier": 6,
+    "tribes": ["Monster"],
+    "attack": 6,
+    "health": 16
   }
 ]

@@ -542,6 +542,7 @@ fn r5344000_a_launch_takes_back_every_piece_an_immutable_one_first_included() {
         .map(|def_id| StarshipPieceRecord {
             def_id: def_id.clone(),
             radiant: None,
+            stats: None,
         })
         .collect();
     s.activate(id.as_str(), json!({ "ability": "yard" }));

@@ -11,7 +11,7 @@ use super::content::{
     BgBackrowKind, BgCondition, BgContent, BgEffect, BgFilter, BgKind, BgOnce, BgPick, BgRule, BgSelect,
     BgTiers, BgTribe, BgTrigger, BgWho,
 };
-use super::{BgCard, BgFind, BgLater, BgSeat, BgStanding, BgState};
+use super::{BgCard, BgFind, BgLater, BgMeal, BgSeat, BgStanding, BgState};
 use crate::config::{BG_FIND_OPTIONS, BG_HEALTH_FLOOR, BG_NESTED_MAX, BG_TIER_MAX};
 
 /// A lobby being changed by one step: the state's copy, its content and its rng.
@@ -252,6 +252,10 @@ impl<'a> Table<'a> {
                 matches!(scene.source, Source::Unit(uid) if card_of(own, uid).is_some_and(|card| card.died))
             }
             BgCondition::UnitLeft => !self.select(scene, &whole(BgWho::Left)).is_empty(),
+            BgCondition::Event { filter } => scene
+                .event
+                .and_then(|uid| card_of(own, uid))
+                .is_some_and(|card| fits(self.content, own, card, filter)),
             BgCondition::Rounds { rounds } => rounds.contains(&self.state.round),
             BgCondition::LossesInRow { n } => own.streak < 0 && own.streak % n == 0,
             BgCondition::WinsInRow { n, more } => own.streak == *n || (*more && own.streak > *n),
@@ -487,6 +491,23 @@ impl<'a> Table<'a> {
                 };
                 for uid in self.drawn(scene, to) {
                     self.fuse_into(seat, uid, into);
+                }
+            }
+            BgEffect::Eat { to } => {
+                let Source::Unit(eater) = scene.source else {
+                    return Ok(());
+                };
+                for uid in self.drawn(scene, to) {
+                    let Some(meal) = self.remove(seat, uid) else {
+                        continue;
+                    };
+                    self.give_back(&meal);
+                    if let Some(card) = card_mut(self.seat_mut(seat), eater) {
+                        card.eaten = Some(BgMeal {
+                            id: meal.id,
+                            radiant: meal.radiant,
+                        });
+                    }
                 }
             }
             BgEffect::TriggerCry { to, times } => {

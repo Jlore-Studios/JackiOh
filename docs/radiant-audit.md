@@ -2136,3 +2136,13 @@ A card added after the sections above has one row here, keyed by its id. A perso
 | battlegrounds-003 | Human Harbinger | Meets | Stats double 5/6 → 10/12, the aura 2 → 4, and its Death's Prime is Radiant, itself twice the base Prime. |
 | battlegrounds-008 | Felinor Flagbearer | Meets | Stats double 3/3 → 6/6, the aura 1 → 2, and its Death's Prime is Radiant, itself twice the base Prime. |
 | battlegrounds-014 | Nine-Lives Accountant | Meets | Stats double 4/5 → 8/10 and each payment doubles +2/+2 → +4/+4; the ninth death pays on both faces. |
+| battlegrounds-016 | RR-5000 | Meets | Stats double 2/4 → 4/8 and each shop's Attack doubles +2 → +4. |
+| battlegrounds-017 | Starfleet Commander | Meets | Stats double 5/6 → 10/12, and the Starship launches at 2 pieces where the base waits for 3. |
+| battlegrounds-021 | Twin Tyrant | Meets | Stats double 5/9 → 10/18 and the damage doubles 4 → 8, on the same two Units. |
+| battlegrounds-022 | Mulch Muncher | Meets | Stats double 4/4 → 8/8 and each spell counts double, +1/+1 → +2/+2. |
+| battlegrounds-023 | High Evolutionary | Meets | Stats double 7/7 → 14/14, and what a Monster has gained is tripled where the base doubles it: twice as much is added. |
+| battlegrounds-024 | Blackclaw | Meets | Stats double 6/16 → 12/32 and Armor 3 → 6; twice the damage Burns for twice as much. |
+| battlegrounds-025 | Litter Runt | Meets | Stats double 1/2 → 2/4 and its two Runts are Radiant, twice the base ones. |
+| battlegrounds-026 | Alpha's Understudy | Meets | Stats double 2/3 → 4/6 and the Buff doubles +1/+1 → +2/+2. |
+| battlegrounds-028 | Salvage Tug | Meets | Stats double 2/3 → 4/6 and the find comes twice. |
+| battlegrounds-029 | Keel Layer | Meets | Stats double 4/6 → 8/12, and a piece keeps twice what it gained where the base keeps it once. |

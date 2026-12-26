@@ -42,6 +42,8 @@ mod shop_tests;
 #[cfg(test)]
 mod testing;
 #[cfg(test)]
+mod tribe_tests;
+#[cfg(test)]
 mod walk_tests;
 
 use std::collections::BTreeMap;
@@ -112,6 +114,22 @@ pub enum BgPhase {
 // What a host saves (`BgState` and all of it) reads a field another build did not write as its default, so a lobby
 // outlives a deploy. A type here whose every value means something has no default: a field it gains needs its own.
 
+/// R9253004: the Unit a Carnivorous Cube ate, as it remembers it.
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(
+    feature = "ts",
+    derive(ts_rs::TS),
+    ts(export, export_to = "../../../apps/web/src/wire/generated/")
+)]
+#[serde(rename_all = "camelCase", default)]
+pub struct BgMeal {
+    /// Its entry's id.
+    pub id: String,
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    #[cfg_attr(feature = "ts", ts(as = "Option<bool>", optional))]
+    pub radiant: bool,
+}
+
 /// A card anywhere in a lobby: in a shop, a find, a hand, on a board.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(
@@ -167,6 +185,9 @@ pub struct BgCard {
     #[serde(skip_serializing_if = "BTreeMap::is_empty")]
     #[cfg_attr(feature = "ts", ts(as = "Option<BTreeMap<usize, i32>>", optional))]
     pub counts: BTreeMap<usize, i32>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub eaten: Option<BgMeal>,
 }
 
 /// BG3. `units` keeps no gap: a bought card's place closes up.
@@ -367,6 +388,8 @@ pub struct BgSeat {
     /// Letters collected (`BgEffect::Letter`).
     pub letters: String,
     pub counts: BgShopCounts,
+    /// Tavern spells cast from hand this game (R9253005).
+    pub spells_cast: i32,
     /// The last uid given to a card of its own, a count no other seat can read anything from.
     pub next_uid: u32,
     pub ready: bool,

@@ -164,6 +164,9 @@ const NOT_AURA_FLAGS: &[(&str, &str)] = &[
     ("answersTargetedSpells", ELSEWHERE),
     // R5239006: FvH #112.1 Recursion Module's graveyard play by Flashback, which runs no Cry.
     ("flashbackWithoutCry", ELSEWHERE),
+    // R9253000: BG #17 Starfleet Commander's and BG #29 Keel Layer's say in a waiting Starship.
+    ("launchesStarshipAt", TRIGGER),
+    ("keepsPieceGains", TRIGGER),
     // R5482005: FvH #112 Jilliax Deluxe's "X can be 0", read as it is played from a hand.
     ("xCanBeZero", KEYWORD),
     // R7203032: S #86 Prototype-X2's "Tribute X", chosen as it is played from a hand.

@@ -23,7 +23,7 @@
     "def": "stinkyscapeplus-012",
     "tier": 1,
     "tribes": ["Fleet"],
-    "attack": 1,
+    "attack": 2,
     "health": 1
   },
   {
@@ -77,8 +77,8 @@
     "def": "stinkyscape-098",
     "tier": 3,
     "tribes": ["Fleet"],
-    "attack": 2,
-    "health": 4
+    "attack": 3,
+    "health": 3
   },
   {
     "id": "bg-reality-stabilizer",
@@ -128,5 +128,78 @@
     "health": 4,
     "text": "Starship Piece\nWhen launched, summon a copy of its Starship.",
     "radiantText": "Starship Piece\nWhen launched, summon 2 copies of its Starship."
+  },
+  {
+    "id": "bg-ultra-capacitor",
+    "name": "Ultra Capacitor",
+    "def": "battlegrounds-015",
+    "tier": 3,
+    "tribes": ["Fleet"],
+    "attack": 2,
+    "health": 3
+  },
+  {
+    "id": "bg-salvage-tug",
+    "name": "Salvage Tug",
+    "def": "battlegrounds-028",
+    "tier": 3,
+    "tribes": ["Fleet"],
+    "attack": 2,
+    "health": 3,
+    "rules": [{"on": "cry", "effects": [{"type": "find", "pick": {"kind": "unit", "tiers": "tavern", "filter": {"keyword": "Starship Piece"}}}]}],
+    "radiantRules": [{"on": "cry", "effects": [{"type": "find", "pick": {"kind": "unit", "tiers": "tavern", "filter": {"keyword": "Starship Piece"}}, "times": 2}]}]
+  },
+  {
+    "id": "bg-rr-5000",
+    "name": "RR-5000",
+    "def": "battlegrounds-016",
+    "tier": 4,
+    "tribes": ["Fleet"],
+    "attack": 2,
+    "health": 4,
+    "rules": [{"on": "shopEnd", "effects": [{"type": "buff", "to": {"who": "this"}, "attack": 2}]}],
+    "radiantRules": [{"on": "shopEnd", "effects": [{"type": "buff", "to": {"who": "this"}, "attack": 4}]}]
+  },
+  {
+    "id": "bg-starport",
+    "name": "Starport",
+    "def": "stinkyscapeplusplus-036",
+    "tier": 4,
+    "tribes": ["Fleet"],
+    "attack": 2,
+    "health": 6,
+    "text": "Starship Piece\nEnd of turn: Add a random Starship Piece of your tavern tier or lower to your hand.",
+    "radiantText": "Starship Piece\nEnd of turn: Add 2 random Starship Pieces of your tavern tier or lower to your hand.",
+    "rules": [{"on": "shopEnd", "effects": [{"type": "addRandom", "pick": {"kind": "unit", "tiers": "tavern", "filter": {"keyword": "Starship Piece"}}}]}],
+    "radiantRules": [{"on": "shopEnd", "effects": [{"type": "addRandom", "pick": {"kind": "unit", "tiers": "tavern", "filter": {"keyword": "Starship Piece"}}, "n": 2}]}]
+  },
+  {
+    "id": "bg-starfleet-commander",
+    "name": "Starfleet Commander",
+    "def": "battlegrounds-017",
+    "tier": 5,
+    "tribes": ["Fleet", "Human"],
+    "attack": 5,
+    "health": 6
+  },
+  {
+    "id": "bg-keel-layer",
+    "name": "Keel Layer",
+    "def": "battlegrounds-029",
+    "tier": 5,
+    "tribes": ["Fleet"],
+    "attack": 4,
+    "health": 6
+  },
+  {
+    "id": "bg-paragon-x",
+    "name": "Paragon-X",
+    "def": "stinkyscape-074",
+    "tier": 6,
+    "tribes": ["Fleet"],
+    "attack": 10,
+    "health": 3,
+    "text": "Immutable, Immune to Spells, Evasive, Charge, Flying, Ranged, Divine Shield",
+    "radiantText": "Immutable, Immune to Spells, Evasive, Charge, Flying, Ranged, Pierce, Divine Shield"
   }
 ]

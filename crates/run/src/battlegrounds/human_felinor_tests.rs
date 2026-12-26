@@ -25,7 +25,7 @@ const FALSE_POSITIVE: &str = "felinorsvshumans-124";
 const SEEDS: usize = 24;
 
 /// The warband of a seat with `units` on lanes 1 on, a `*` before a Radiant one.
-fn fielded(units: &[&str]) -> Warband {
+pub(super) fn fielded(units: &[&str]) -> Warband {
     let mut lobby = Lobby::new("fielded", 2);
     for (name, lane) in units.iter().zip(1..) {
         let id = name.trim_start_matches('*');
@@ -36,13 +36,13 @@ fn fielded(units: &[&str]) -> Warband {
     lobby.with(|table| table.field(0).warband)
 }
 
-struct Fought {
-    result: CombatResult,
-    boards: Vec<GameState>,
-    events: Vec<GameEvent>,
+pub(super) struct Fought {
+    pub(super) result: CombatResult,
+    pub(super) boards: Vec<GameState>,
+    pub(super) events: Vec<GameEvent>,
 }
 
-fn fight_of(seed: &str, p1: Warband, p2: Warband) -> Fought {
+pub(super) fn fight_of(seed: &str, p1: Warband, p2: Warband) -> Fought {
     jackioh_cards::register_all();
     let content = bg_content();
     let input = CombatInput {
@@ -70,19 +70,19 @@ fn fight_of(seed: &str, p1: Warband, p2: Warband) -> Fought {
     }
 }
 
-fn fight(units: &[&str], foes: &[&str]) -> Fought {
+pub(super) fn fight(units: &[&str], foes: &[&str]) -> Fought {
     fight_of("fought", fielded(units), fielded(foes))
 }
 
 /// `units` against a wall that hits for `attack` and never falls.
-fn against(units: &[&str], attack: i32) -> Fought {
+pub(super) fn against(units: &[&str], attack: i32) -> Fought {
     let mut wall = fielded(&[STEVEN]);
     let unit = &mut wall.units[0];
     unit.stats = Some(jackioh_engine::wire::AttackHealth { attack, health: 900 });
     fight_of("walled", fielded(units), wall)
 }
 
-type Seen = (String, bool, i32, i32);
+pub(super) type Seen = (String, bool, i32, i32);
 
 fn seen(state: &GameState, unit: &CardInstance) -> Seen {
     let view = unit_view(state, unit);
@@ -90,7 +90,7 @@ fn seen(state: &GameState, unit: &CardInstance) -> Seen {
 }
 
 impl Fought {
-    fn at(&self, board: usize) -> Vec<Seen> {
+    pub(super) fn at(&self, board: usize) -> Vec<Seen> {
         let state = &self.boards[board];
         fighters_of(state, PlayerId::P1)
             .into_iter()
@@ -99,12 +99,12 @@ impl Fought {
     }
 
     /// The board once both sides' start of combat has run.
-    fn opened(&self) -> Vec<Seen> {
+    pub(super) fn opened(&self) -> Vec<Seen> {
         self.at(2)
     }
 
     /// Every way one of p1's cards of `def` stood.
-    fn stood(&self, def: &str) -> Vec<Seen> {
+    pub(super) fn stood(&self, def: &str) -> Vec<Seen> {
         let mut out: Vec<Seen> = Vec::new();
         for board in 0..self.boards.len() {
             for unit in self.at(board).into_iter().filter(|unit| unit.0 == def) {
@@ -116,7 +116,19 @@ impl Fought {
         out
     }
 
-    fn summoned(&self, def: &str) -> usize {
+    /// p1's Starship as it launched.
+    pub(super) fn ship(&self) -> Option<(i32, i32)> {
+        self.boards.iter().find_map(|state| {
+            let fighters = fighters_of(state, PlayerId::P1);
+            let ship = fighters
+                .into_iter()
+                .find(|unit| jackioh_engine::starship::is_launched_starship(unit))?;
+            let view = unit_view(state, ship);
+            Some((view.attack, view.max_health))
+        })
+    }
+
+    pub(super) fn summoned(&self, def: &str) -> usize {
         self.events
             .iter()
             .filter(|event| {
@@ -218,15 +230,9 @@ fn r9251001_a_fiender_and_a_chamber_are_felinors_in_combat() {
     let stats: Vec<(i32, i32)> = fought.at(0).into_iter().map(|unit| (unit.2, unit.3)).collect();
     // The Fiender is a 5/7 with the Chamber's 2/2, the Flagbearer's 3/3 and its aura's +1/+1.
     assert_eq!(stats, [(11, 13), (3, 3), (3, 3)]);
-    // The Chamber dies as a Starship Piece and its copy fuses at the entry's 2/2 (R9251000).
+    // The Chamber dies as a Starship Piece, and its Starship launches at the entry's 2/2 (R9251000, R9253000).
     let fought = against(&["bg-felinor-containment-chamber", STEVEN], 900);
-    let ship = fought.boards.iter().find_map(|state| {
-        jackioh_engine::state::every_instance(state)
-            .find(|card| jackioh_engine::starship::is_dormant_starship(card))
-            .map(|ship| unit_view(state, ship))
-            .filter(|view| view.max_health > 0)
-    });
-    assert_eq!(ship.map(|view| (view.attack, view.max_health)), Some((2, 2)));
+    assert_eq!(fought.ship(), Some((2, 2)));
     // The tag lies in the graveyard with the card, for the Reanimator to find.
     let fought = against(&["bg-felinor-fiender", REANIMATOR], 900);
     assert_eq!(fought.summoned("core-092"), 1);
@@ -489,6 +495,7 @@ fn the_briefs_humans_and_felinors_are_in_their_files() {
         "Radiant Saintess",
         "Felinor Fiender",
         "Neighborhood Watch",
+        "Starfleet Commander",
         "Duplicating Felinors",
         "𓃠",
         "Felinor Forager",

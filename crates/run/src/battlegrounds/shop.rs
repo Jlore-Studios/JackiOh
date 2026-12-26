@@ -6,8 +6,8 @@ use super::rules::{
 };
 use super::{BgCard, BgSeat, BgShop};
 use crate::config::{
-    BG_BACKROW_SLOTS, BG_FUSE_COPIES, BG_HAND_MAX, BG_LANES, BG_REFRESH_PRICE, BG_SELL_PRICE, BG_SHOP_UNITS,
-    BG_TIER_COST, BG_TIER_MAX,
+    BG_BACKROW_SLOTS, BG_FUSE_COPIES, BG_HAND_MAX, BG_LANES, BG_RADIANT_FACTOR, BG_REFRESH_PRICE,
+    BG_SELL_PRICE, BG_SHOP_UNITS, BG_TIER_COST, BG_TIER_MAX,
 };
 
 /// What `own`'s hero power and augments change, the hero's first.
@@ -37,12 +37,18 @@ pub(super) fn stats_of(content: &BgContent, own: &BgSeat, card: &BgCard) -> (i32
 /// What a Unit has over its face.
 pub(super) fn gained_of(content: &BgContent, own: &BgSeat, card: &BgCard) -> (i32, i32) {
     let tribes = tribes_of(content, own, card);
+    let fed = content.units.get(&card.id).and_then(|unit| unit.per_spell);
+    let fed = fed.map_or((0, 0), |each| {
+        let times = own.spells_cast * if card.radiant { BG_RADIANT_FACTOR } else { 1 };
+        (times * each.attack, times * each.health)
+    });
     own.standing
         .iter()
         .filter(|standing| tribes.contains(&standing.tribe))
-        .fold((card.attack, card.health), |(attack, health), standing| {
-            (attack + standing.attack, health + standing.health)
-        })
+        .fold(
+            (card.attack + fed.0, card.health + fed.1),
+            |(attack, health), standing| (attack + standing.attack, health + standing.health),
+        )
 }
 
 /// What `own` pays for a card of its shop.
@@ -366,6 +372,7 @@ impl Table<'_> {
                 fused.copies += card.copies;
                 fused.attack += card.attack;
                 fused.health += card.health;
+                fused.eaten = fused.eaten.or_else(|| card.eaten.clone());
                 for keyword in &card.keywords {
                     gain_keyword(&mut fused.keywords, keyword);
                 }
@@ -415,6 +422,7 @@ impl Table<'_> {
             card.id = id;
             card.copies = copies;
             card.counts.clear();
+            card.eaten = None;
         }
     }
 
@@ -550,7 +558,9 @@ impl Table<'_> {
             let source = Source::Spell(spell.id.clone());
             let target = self.aimed(seat, &source, BgTrigger::Cast, target)?;
             self.remove(seat, uid);
-            self.seat_mut(seat).counts.played += 1;
+            let own = self.seat_mut(seat);
+            own.counts.played += 1;
+            own.spells_cast += 1;
             self.run(seat, &source, BgTrigger::Cast, target, None)?;
             self.fire(seat, BgTrigger::SpellCast, None);
             return Ok(());

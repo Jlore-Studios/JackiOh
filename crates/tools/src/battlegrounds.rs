@@ -18,6 +18,7 @@ use std::collections::BTreeMap;
 use std::time::Instant;
 
 use anyhow::bail;
+use jackioh_run::battlegrounds::combat::CombatEnd;
 use jackioh_run::battlegrounds::{
     BgContent, BgEntry, BgFile, BgPhase, BgSeatSetup, BgSetup, BgState, BgStep, bg_bot_action, bg_bot_step,
     bg_content, bg_create, bg_fold, bg_step,
@@ -82,6 +83,8 @@ struct Game {
     fights: usize,
     ties: usize,
     longest: usize,
+    /// The fights that reached `BG_ATTACK_CAP`, each by its game and round.
+    capped: Vec<String>,
     steps: usize,
     /// Each seat's shops, in nanoseconds; empty without `--time`.
     shops: Vec<u64>,
@@ -127,6 +130,7 @@ struct Report {
     fights: usize,
     ties: f64,
     longest_fight: usize,
+    capped_fights: Vec<String>,
     faults: Vec<String>,
     strengths: Vec<Row>,
     heroes: Vec<Row>,
@@ -204,6 +208,16 @@ fn timed_step(state: &BgState, content: &BgContent, open: &mut [u64]) -> Option<
     bg_bot_step(state, content)
 }
 
+/// The Units `seat` last fielded, by name.
+fn units_in(state: &BgState, content: &BgContent, seat: usize) -> String {
+    let fielded = state.seats[seat].fielded.iter();
+    let units = fielded.flat_map(|fielded| &fielded.warband.units);
+    let names: Vec<&str> = units
+        .filter_map(|unit| Some(content.unit_of_def(&unit.card)?.name.as_str()))
+        .collect();
+    names.join(", ")
+}
+
 /// One lobby from its seed to its end.
 fn play(args: &SimArgs, content: &BgContent, index: u32) -> Result<Game, String> {
     let setup = BgSetup {
@@ -219,6 +233,7 @@ fn play(args: &SimArgs, content: &BgContent, index: u32) -> Result<Game, String>
     let mut state = bg_create(&setup, content).map_err(named)?;
     let mut steps = Vec::new();
     let (mut fights, mut ties, mut longest) = (0, 0, 0);
+    let mut capped = Vec::new();
     let mut shops = Vec::new();
     let mut open = vec![0; args.seats];
     while let Some(step) = if args.time {
@@ -240,6 +255,11 @@ fn play(args: &SimArgs, content: &BgContent, index: u32) -> Result<Game, String>
                     return Err(named(format!("round {}, a fight refused: {error}", state.round)));
                 }
                 longest = longest.max(fight.result.attacks);
+                if fight.result.end == CombatEnd::AttackCap {
+                    let pair = [fight.pair.a, fight.pair.b].map(|seat| units_in(&state, content, seat));
+                    let [ours, theirs] = pair;
+                    capped.push(named(format!("round {}, {ours} against {theirs}", state.round)));
+                }
                 ties += usize::from(fight.damage == 0);
             }
         }
@@ -293,6 +313,7 @@ fn play(args: &SimArgs, content: &BgContent, index: u32) -> Result<Game, String>
         fights,
         ties,
         longest,
+        capped,
         steps: count,
         shops,
     })
@@ -331,6 +352,7 @@ fn sim(args: &SimArgs, content: &BgContent) -> Report {
         fights,
         ties: ties as f64 / fights.max(1) as f64,
         longest_fight: games.iter().map(|game| game.longest).max().unwrap_or(0),
+        capped_fights: games.iter().flat_map(|game| game.capped.clone()).collect(),
         faults,
         strengths: rows(&|seat| vec![format!("strength {}", seat.strength)]),
         heroes: rows(&|seat| vec![seat.hero.clone()]),
@@ -386,6 +408,10 @@ fn print(report: &Report) {
         100.0 * report.ties,
         report.longest_fight
     );
+    println!("{} fights at the attack cap", report.capped_fights.len());
+    for fight in &report.capped_fights {
+        println!("CAPPED {fight}");
+    }
     if let Some(shop) = &report.shop {
         println!(
             "{} shops of a bot, {:.1} µs each, the worst {:.1} µs",
@@ -445,6 +471,7 @@ mod tests {
             let counted: u32 = report.heroes.iter().map(|row| row.seats).sum();
             assert_eq!(counted as usize, 2 * seats);
             assert!(report.fights > 0 && report.longest_fight > 0);
+            assert_eq!(report.capped_fights, Vec::<String>::new());
         }
     }
 

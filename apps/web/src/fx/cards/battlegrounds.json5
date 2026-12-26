@@ -3,4 +3,10 @@
 {
   "battlegrounds-005": { trigger: { motif: "radiance" } }, // Neighborhood Watch
   "battlegrounds-014": "none: it acts between combats, where no card effect plays", // Nine-Lives Accountant
+  "battlegrounds-025": { death: { motif: "conjure" } }, // Litter Runt
+  "battlegrounds-025-1": "none: vanilla", // Runt
+  "battlegrounds-026": "none: it acts in the shop, where no card effect plays", // Alpha's Understudy
+  "battlegrounds-027": { trigger: { motif: "radiance" } }, // Apex Committee
+  "battlegrounds-028": "none: it acts in the shop, where no card effect plays", // Salvage Tug
+  "battlegrounds-029": "none: what it does shows on the Starship as it launches", // Keel Layer
 }

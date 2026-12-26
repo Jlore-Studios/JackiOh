@@ -56,6 +56,7 @@ fn record(def_id: &str, radiant: bool) -> StarshipPieceRecord {
     StarshipPieceRecord {
         def_id: def_id.to_string(),
         radiant: if radiant { Some(true) } else { None },
+        stats: None,
     }
 }
 
