@@ -60088,6 +60088,10 @@
       "9413": {
         "at": "2026-12-26T09:42:12Z",
         "why": "Confirmed: a conduct row starts only on attach (match_actor.rs:1734), so a no-show writes none and Report bot marks nothing (people.rs:573). Plan: leave out qualifiers (R7861001), and don't count a seat the server itself refused, such as a token throttled or suspended after pairing."
+      },
+      "9414": {
+        "at": "2026-12-26T09:42:14Z",
+        "why": "Confirmed: every run_as in puzzles/store.rs and notifications/store.rs stamps nobody while their routes begin as the player, so each pays one extra trip (pg.rs:511). It covers all routes left after #6128. Keep small: change only begin's subject, reorder only social_snapshot, leave run_as."
       }
     },
     "auto_approved": [
