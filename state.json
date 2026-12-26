@@ -34341,6 +34341,17 @@
         "why": "No hard line applies: it changes one CSS selector and two web test files, with no engine rules, AI, cross-crate design or migration, and far fewer than 40 files."
       },
       "failures": 0,
+      "file_wait": {
+        "behind": [
+          9438
+        ],
+        "building": [],
+        "ends": "2026-12-26T17:46:28Z",
+        "paths": [
+          "apps/web/src/game/Game.test.tsx"
+        ],
+        "since": "2026-12-26T15:46:28Z"
+      },
       "forced": false,
       "handoff": {
         "at": "2026-12-26T10:39:46Z",
