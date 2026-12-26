@@ -28368,6 +28368,7 @@
       },
       "interruptions": 0,
       "kind": "build",
+      "last_findings": [],
       "live": "building",
       "owner": "claude-7",
       "owner_since": "2026-12-26T20:42:40Z",
@@ -28378,9 +28379,12 @@
       "planned_by_id": "claude-3",
       "planned_model": "opus",
       "planned_tier": "strong",
+      "pr": 9490,
       "provider": "claude-7",
+      "question": "",
       "queued_at": "2026-12-26T20:04:57Z",
       "requested_by": "squishy-squooby",
+      "round_tier": "strong",
       "run_id": "52005924730",
       "runs_on": "ubuntu-latest",
       "started_at": "2026-12-26T20:42:40Z",
@@ -28389,7 +28393,8 @@
         "a run died: the model job left no result: it failed before the model started (the doctor step, the install or the CLI setup), or it was cancelled"
       ],
       "strikes": 1,
-      "taken_asks": []
+      "taken_asks": [],
+      "verdict_rounds": 0
     },
     "9254": {
       "action": "plan",
