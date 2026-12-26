@@ -34577,9 +34577,9 @@
     "what": "build #9388 on claude-7"
   },
   "last_sweep": {
-    "at": "2026-12-26T11:52:34Z",
+    "at": "2026-12-26T12:00:08Z",
     "notes": [
-      "another planner holds the planning lock: the next tick plans"
+      "#9405: approved and green, so its strikes are cleared"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -35285,7 +35285,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-26T11:52:34Z",
+  "loop_tick": "2026-12-26T12:00:08Z",
   "machine_disk": {
     "issue": null,
     "reading": {
