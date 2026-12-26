@@ -35869,15 +35869,9 @@
     "what": "build #9459 on claude-8"
   },
   "last_sweep": {
-    "at": "2026-12-26T16:29:23Z",
+    "at": "2026-12-26T16:43:29Z",
     "notes": [
-      "delivered revise #9451 on claude-8 (run 51975197833): built",
-      "started build #9459 on claude-8 (run 51976354083)",
-      "nothing more to start: no subscription can take the queue now: `claude-3` is busy; `claude-7` is busy; `claude-8` is busy; `claude-1` 5-hour usage is 43%, too close to its 40% cap outside its hours to start a long run (it starts under 30%); it resets at 2026-12-26T19:00:00Z; it can start a build or a plan again in 2h 22m; `claude-4` is busy; `claude-6` is busy; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` it refused a call; its limit resets at 2026-12-28T00:00:00Z; `muse-2` it refused a call; its limit resets at 2026-12-28T00:00:00Z; `muse-3` it refused a call; its limit resets at 2026-12-28T00:00:00Z; `muse-4` it refused a call; its limit resets at 2026-12-28T00:00:00Z; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); not built yet, as work ahead of them edits the same files: #9253 behind #9065, #9252 (being built now), #9293, #9418 (being built now), #9438 and #9445 (`crates/cards/catalog.json`, `crates/cards/card-text.yaml`, `crates/cards/chinese.json` and 34 more), until 12:26 at most; #9257 behind #9065, #9252 (being built now), #9400, #9418 (being built now) and #9438 (`crates/server/src/battlegrounds/actor.rs`, `crates/server/tests/actor/battlegrounds.rs`, `spec/18-battlegrounds.md` and 4 more), until 11:32 at most; #9258 behind #9252 (being built now), #9400 and #9438 (`crates/run/src/battlegrounds/mod.rs`, `crates/run/src/battlegrounds/lobby.rs`, `crates/run/src/battlegrounds/view.rs` and 12 more), until 11:32 at most; #9421 behind #9438 (`apps/web/src/game/Game.test.tsx`), until 11:46 at most; #9450 behind #9065, #9252 (being built now), #9293 and #9372 (`crates/tools/README.md`, `docs/v0.3.0/SURFACE.md`, `crates/tools/tests/fixtures/stinkyscape-golden.json`), until 12:05 at most; #9455 behind #9065, #9293 and #9445 (`crates/shared/tests/face.rs`, `crates/engine/src/subsystems/fuse.rs`, `crates/cards/src/testing.rs` and 3 more), until 12:35 at most; #9456 behind #9065, #9252 (being built now), #9293, #9363 and #9445 (`crates/cards/catalog.json`, `crates/cards/src/history.rs`), until 12:36 at most",
-      "#9459: typed it Task",
-      "#9458: typed it Task",
-      "#9457: typed it Task",
-      "runner gate: started 1 of 2 waiting run(s) (run 51968948576 on bot/issue-9415, 22 job(s)); 1 wait for room (60 of 57 runner(s) held or promised); run 47900712412 on claude/issue-2629-security-code-items is dead (queued with no job since 2026-12-07T19:28:41Z), not counted, and could not be cancelled (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.), nor by force (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/force-cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.)"
+      "runner gate: started 1 of 1 waiting run(s) (run 51974991636 on claude/9323-database-token, 33 job(s)); run 47900712412 on claude/issue-2629-security-code-items is dead (queued with no job since 2026-12-07T19:28:41Z), not counted, and could not be cancelled (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.), nor by force (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/force-cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.)"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -36583,7 +36577,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-26T16:29:23Z",
+  "loop_tick": "2026-12-26T16:43:29Z",
   "machine_disk": {
     "issue": null,
     "reading": {
