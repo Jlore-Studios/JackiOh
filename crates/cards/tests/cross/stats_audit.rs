@@ -122,14 +122,23 @@ fn told(id: &str, def: &CardDef, row: Row) -> bool {
     declares(def, row) || (row == Row::Choice && (offers || asks()))
 }
 
-/// One game about `id`, held by both seats among what its line of play needs.
+/// The card a token `<card>-<n>` is numbered after, which makes it; any other card itself.
+fn maker(id: &str) -> &str {
+    let card = id.rsplit_once('-').map_or(id, |(card, _)| card);
+    if CATALOG.contains_key(card) { card } else { id }
+}
+
+/// One game about `id`, held by both seats with its maker among what its line of play needs.
 fn play(id: &str, at: usize, steps: usize, emitted: &mut Emitted) {
-    let copy = json!({ "defId": id, "radiant": at % 2 == 1 });
+    let radiant = at % 2 == 1;
+    let copy = json!({ "defId": id, "radiant": radiant });
+    let maker = maker(id);
+    let made = json!({ "defId": maker, "radiant": radiant });
     let seed = format!("stats-audit-{id}-{at}");
     let side = json!({
         "mana": 10,
-        "hand": [copy, copy, "core-008", "core-005"],
-        "library": [copy, "traininggrounds-008", "core-005", copy, "core-010", "core-008", "core-005", "core-008"],
+        "hand": [copy, made, "core-008", "core-005"],
+        "library": [copy, "traininggrounds-008", "core-005", made, "core-010", "core-008", "core-005", "core-008"],
         "field": ["core-008", "core-008"],
         "graveyard": ["core-008", "core-005"],
     });
@@ -142,7 +151,7 @@ fn play(id: &str, at: usize, steps: usize, emitted: &mut Emitted) {
         };
         let focused: Vec<ActionBody> = subsystems::policy_actions(&state, player, Default::default())
             .into_iter()
-            .filter(|action| about(&state, action, id))
+            .filter(|action| about(&state, action, id) || about(&state, action, maker))
             .collect();
         let body = if !focused.is_empty() && rng.chance(FOCUS_CHANCE) {
             rng.pick(&focused).cloned()
