@@ -32562,6 +32562,9 @@
       "requested_by": "jgoetzmann-bot",
       "stop_requested": false,
       "suggestion": true
+    },
+    "9388": {
+      "suggestion": true
     }
   },
   "labels_synced": "b38e7fc47aa2afbe",
@@ -59009,13 +59012,6 @@
     ],
     "decided": [
       {
-        "at": "2026-11-24T13:50:10Z",
-        "number": 4730,
-        "title": "Patch: a banned account's open queue tickets pair with no one",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-11-24T14:41:06Z",
         "number": 4693,
         "title": "Patch: a GIGA Unit with Crater locks all four of its spanned zones on arrival",
@@ -60405,6 +60401,13 @@
         "at": "2026-12-26T04:42:00Z",
         "number": 9387,
         "title": "Patch: Bloodforged Crusader spares your Units on the board that are immune to tribal hate",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-26T04:42:08Z",
+        "number": 9388,
+        "title": "Patch: Corpse Eater and its Legacy copy say a Token's death does not feed them",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
