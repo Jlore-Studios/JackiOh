@@ -32017,7 +32017,7 @@
       "provider": "claude-7",
       "question": "",
       "queued_at": "2026-12-26T08:54:26Z",
-      "review_floor": "",
+      "review_floor": "strong",
       "review_notes": "",
       "round_tier": "strong",
       "run_id": "51924726191",
