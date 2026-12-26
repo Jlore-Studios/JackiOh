@@ -60052,24 +60052,7 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {
-      "9415": {
-        "at": "2026-12-26T09:56:07Z",
-        "why": "Confirmed: sync.ts:717-729 sends new decks and pending deletions together and decks.rs:914 saves first, so a new deck at 10 is refused (decks.rs:539) and R256 never resends it. Hold back only never-stored items while a deletion is pending; keep the server's order."
-      },
-      "9416": {
-        "at": "2026-12-26T09:56:09Z",
-        "why": "Confirmed: TogetherRoute.tsx passes only `list` to Requests and Blocked, and TogetherPanels.tsx draws an empty card while it is null, though R7364000 wants loading and failed states drawn alike on every screen. Build one shared piece with the existing words."
-      },
-      "9417": {
-        "at": "2026-12-26T09:56:12Z",
-        "why": "Confirmed: InviteList (LobbyScreen.tsx:909) only adds to `sent` and gets no `busy`, so in a 2v2 a friend who left stays Invited, and a double press spends two hourly invites (lobby/mod.rs:1001). Keep R8891000: only a friend seen seated becomes invitable again."
-      },
-      "9418": {
-        "at": "2026-12-26T09:56:15Z",
-        "why": "Confirmed: soundTables.ts parses 358 KB of JSON5 and scans it for doubled keys at load; the scan alone took 19-24 ms in Node 24. No ruling I found chose this. Measure JSON5.parse first, keep the catalog checks in the page, and close it unbuilt if the saving is noise."
-      }
-    },
+    "auto": {},
     "auto_approved": [
       "2026-12-25T13:48:11Z",
       "2026-12-25T13:48:11Z",
@@ -60099,7 +60082,11 @@
       "2026-12-26T09:42:16Z",
       "2026-12-26T09:42:16Z",
       "2026-12-26T09:42:16Z",
-      "2026-12-26T09:42:16Z"
+      "2026-12-26T09:42:16Z",
+      "2026-12-26T09:56:18Z",
+      "2026-12-26T09:56:18Z",
+      "2026-12-26T09:56:18Z",
+      "2026-12-26T09:56:18Z"
     ],
     "decided": [
       {
