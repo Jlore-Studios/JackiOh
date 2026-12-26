@@ -5547,5 +5547,17 @@
   "Your backrow has no empty slot.": "你的后排没有空位。",
   "No Trap is left to arm.": "没有可布置的陷阱了。",
   "You have no augment to pick.": "你没有可选的增强。",
-  "There is no other augment left to swap to.": "没有其他可更换的增强了。"
+  "There is no other augment left to swap to.": "没有其他可更换的增强了。",
+  "Divine Shield\nStart of combat: Double its Attack.": "圣盾\n战斗开始时：将本牌的攻击力翻倍。",
+  "Divine Shield\nStart of combat: Double its Attack and Health.": "圣盾\n战斗开始时：将本牌的攻击力和生命值翻倍。",
+  "Reborn\nWhen this returns by Reborn, gain +3/+3 and Reborn, up to 3 times a combat.": "复生\n当本牌通过复生返回时，使其获得+3/+3和复生，每场战斗最多3次。",
+  "Reborn\nWhen this returns by Reborn, gain +6/+6 and Reborn, up to 3 times a combat.": "复生\n当本牌通过复生返回时，使其获得+6/+6和复生，每场战斗最多3次。",
+  "Reborn\nStart of combat: Give your other Units Reborn.": "复生\n战斗开始时：使你的其他单位获得复生。",
+  "Reborn\nStart of combat: Give your other Units Reborn and Divine Shield.": "复生\n战斗开始时：使你的其他单位获得复生与圣盾。",
+  "Equip\nThe Unit this is Equipped to also counts as a Felinor.": "装备\n装备此牌的单位也视为猫族。",
+  "That Unit is Dormant: equip it once it wakes.": "该单位处于休眠状态：待其苏醒后再装备。",
+  "That Unit is Immutable: nothing can join it.": "该单位不可变：无法为其装备。",
+  "{name}: tap a lane to play it, or a Unit to Equip it to.": "{name}：点击一条战线打出，或点击一个单位为其装备。",
+  "Its damage is now {amount}.": "当前伤害为{amount}点。",
+  "Equipped with {names}.": "已装备{names}。"
 }

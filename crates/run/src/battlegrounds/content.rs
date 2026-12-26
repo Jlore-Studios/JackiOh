@@ -187,6 +187,8 @@ pub enum BgWho {
     Adjacent,
     /// Every Unit on the board, the source's own included.
     Board,
+    /// `Board` without the source.
+    Others,
     /// Every Unit in hand.
     Hand,
 }
@@ -283,6 +285,12 @@ pub enum BgEffect {
     /// One combat keyword it lacks, by the seed.
     RandomKeyword {
         to: BgSelect,
+    },
+    /// Adds to a number each keeps for its script to read in combat (R9252001).
+    Remember {
+        to: BgSelect,
+        key: String,
+        n: i32,
     },
     /// So many coins flipped: +1 Attack a heads, +1 Health a tails.
     Flips {
@@ -417,6 +425,8 @@ fn one() -> i32 {
 pub enum BgCondition {
     /// This Unit died in the combat just fought.
     DiedLast,
+    /// This Unit attacked in the combat just fought.
+    AttackedLast,
     /// A Unit stands on the lane to its left.
     UnitLeft,
     Rounds {

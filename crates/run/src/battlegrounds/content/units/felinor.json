@@ -86,6 +86,17 @@
     "health": 2
   },
   {
+    "id": "bg-sentient-cat-ears",
+    "name": "Sentient Cat Ears",
+    "def": "meditative-067",
+    "tier": 3,
+    "tribes": ["Felinor"],
+    "attack": 2,
+    "health": 2,
+    "text": "Equip\nThe Unit this is Equipped to also counts as a Felinor.",
+    "radiantText": "Equip\nThe Unit this is Equipped to also counts as a Felinor."
+  },
+  {
     "id": "bg-felinor-flagbearer",
     "name": "Felinor Flagbearer",
     "def": "battlegrounds-008",

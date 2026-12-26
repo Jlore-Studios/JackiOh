@@ -6,13 +6,13 @@ import { CATALOG } from "@jackioh/cards";
 import type { BgCardView, BgTribe } from "@jackioh/run";
 import type { CardDef } from "@jackioh/shared";
 
-import { readerName, readerTerms } from "../cards/chinese.ts";
+import { CHINESE_COMMA, readerName, readerTerms } from "../cards/chinese.ts";
 import { faceModel, type FaceModel } from "../cards/model.ts";
-import { getLocale, t, type Locale } from "../i18n/i18n.ts";
+import { formatNumber, getLocale, isZhCn, t, type Locale } from "../i18n/i18n.ts";
 import { bgConstants, bgEntry, type BgCardEntry } from "./content.ts";
 
 /** What a face reads of a card: a view's, or an entry's alone. */
-export type BgFaceCard = Pick<BgCardView, "id" | "radiant"> & Partial<Pick<BgCardView, "attack" | "health" | "keywords" | "dormant">>;
+export type BgFaceCard = Pick<BgCardView, "id" | "radiant"> & Partial<Pick<BgCardView, "attack" | "health" | "keywords" | "dormant" | "tribes" | "worn" | "grown">>;
 
 /** The words of the tribe on a card, in the reader's language. */
 export function tribeWord(tribe: BgTribe): string {
@@ -32,13 +32,24 @@ function entryText(def: CardDef, text: string, locale: Locale): string {
   return face === undefined ? t(text) : own(face, locale);
 }
 
-/** The entry as a definition of the card game's shape, both of its faces. */
-function defOf({ kind, entry }: BgCardEntry, card: CardDef, locale: Locale): CardDef {
+/** R9252000, R9252001: what the shop made of a Unit that its stats and keywords do not show, as lines under its words. */
+function shopLines(card: BgFaceCard, def: CardDef): string[] {
+  const damage = def.params?.find((param) => param.key === "damage");
+  const grown = card.grown?.["damage"];
+  const names = (card.worn ?? []).map((id) => bgEntry(id)?.entry).filter((entry) => entry !== undefined).map(entryName);
+  return [
+    ...(damage === undefined || grown === undefined
+      ? []
+      : [t("Its damage is now {amount}.", { amount: formatNumber((card.radiant ? damage.radiant : damage.base) + grown) })]),
+    ...(names.length === 0 ? [] : [t("Equipped with {names}.", { names: names.join(isZhCn() ? CHINESE_COMMA : ", ") })]),
+  ];
+}
+
+/** The entry as a definition of the card game's shape, both of its faces, `more` under the words of each. */
+function defOf({ kind, entry }: BgCardEntry, card: CardDef, locale: Locale, more: readonly string[]): CardDef {
   const { loc: _loc, params: _params, flavor: _flavor, ...rest } = card;
-  const words = {
-    base: entryText(card, entry.text, locale),
-    radiant: entryText(card, kind === "spell" ? entry.text : entry.radiantText, locale),
-  };
+  const wordsOf = (text: string): string => [entryText(card, text, locale), ...more].filter((line) => line !== "").join("\n");
+  const words = { base: wordsOf(entry.text), radiant: wordsOf(kind === "spell" ? entry.text : entry.radiantText) };
   if (kind !== "unit") {
     return {
       ...rest,
@@ -73,7 +84,7 @@ export function bgFace(card: BgFaceCard, locale: Locale = getLocale()): FaceMode
   if (found === null) return null;
   const drawn = CATALOG[found.entry.def];
   if (drawn === undefined) return null;
-  const def = defOf(found, drawn, locale);
+  const def = defOf(found, drawn, locale, shopLines(card, drawn));
   const printed = card.radiant ? def.radiant : def.base;
   const live =
     found.kind === "unit" && card.attack !== undefined && card.health !== undefined
@@ -88,7 +99,7 @@ export function bgFace(card: BgFaceCard, locale: Locale = getLocale()): FaceMode
         }
       : {};
   const face = faceModel({ defId: def.id, def, radiant: card.radiant, ...live }, locale);
-  const tribes = found.kind === "unit" ? (found.entry.tribes ?? []) : [];
+  const tribes = found.kind === "unit" ? (card.tribes ?? found.entry.tribes ?? []) : [];
   // The entry's id kept the card's own words out; from here the card is its catalog card, for its art and flavor.
   return {
     ...face,

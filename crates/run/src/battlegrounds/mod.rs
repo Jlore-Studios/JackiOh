@@ -36,6 +36,8 @@ mod human_felinor_tests;
 #[cfg(test)]
 mod lobby_tests;
 #[cfg(test)]
+mod plagiarized_tribeless_tests;
+#[cfg(test)]
 mod saved_tests;
 #[cfg(test)]
 mod shop_tests;
@@ -163,10 +165,37 @@ pub struct BgCard {
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     #[cfg_attr(feature = "ts", ts(as = "Option<bool>", optional))]
     pub died: bool,
+    /// It attacked in the last combat.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    #[cfg_attr(feature = "ts", ts(as = "Option<bool>", optional))]
+    pub attacked: bool,
     /// How often each counted rule of it has come up, by the rule's index.
     #[serde(skip_serializing_if = "BTreeMap::is_empty")]
     #[cfg_attr(feature = "ts", ts(as = "Option<BTreeMap<usize, i32>>", optional))]
     pub counts: BTreeMap<usize, i32>,
+    /// `BgEffect::Remember`'s numbers.
+    #[serde(skip_serializing_if = "BTreeMap::is_empty")]
+    #[cfg_attr(feature = "ts", ts(as = "Option<BTreeMap<String, i32>>", optional))]
+    pub memory: BTreeMap<String, i32>,
+    /// The cards it was Equipped with (R9252000).
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    #[cfg_attr(feature = "ts", ts(as = "Option<Vec<BgWorn>>", optional))]
+    pub worn: Vec<BgWorn>,
+}
+
+/// A card that joined a Unit for good: its stats and keywords are the Unit's own by now.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(
+    feature = "ts",
+    derive(ts_rs::TS),
+    ts(export, export_to = "../../../apps/web/src/wire/generated/")
+)]
+#[serde(rename_all = "camelCase", default)]
+pub struct BgWorn {
+    pub id: String,
+    pub radiant: bool,
+    /// As `BgCard::copies`.
+    pub copies: i32,
 }
 
 /// BG3. `units` keeps no gap: a bought card's place closes up.
@@ -413,6 +442,9 @@ pub struct BgFight {
     pub damage: i32,
     /// The lanes whose Unit died, by side; one that came back by Reborn died too.
     pub fell: [Vec<i32>; 2],
+    /// The lanes whose Unit attacked, by side.
+    #[serde(default)]
+    pub attacked: [Vec<i32>; 2],
     /// Units that died, by side, the summoned ones too.
     pub deaths: [i32; 2],
     /// Why the engine could not play it, which makes it a tie: a fault in the content, for the host to log.

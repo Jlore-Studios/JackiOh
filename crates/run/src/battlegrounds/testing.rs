@@ -244,10 +244,13 @@ impl Lobby {
 pub(super) fn assert_whole(state: &BgState, content: &BgContent) {
     let mut found = state.pool.clone();
     for card in state.seats.iter().flat_map(BgSeat::cards) {
-        assert!(card.copies >= 0);
-        match found.get_mut(&card.id) {
-            Some(copies) => *copies += card.copies,
-            None => assert_eq!(card.copies, 0, "{} holds copies of no pool", card.id),
+        let worn = card.worn.iter().map(|worn| (&worn.id, worn.copies));
+        for (id, held) in std::iter::once((&card.id, card.copies)).chain(worn) {
+            assert!(held >= 0);
+            match found.get_mut(id) {
+                Some(copies) => *copies += held,
+                None => assert_eq!(held, 0, "{id} holds copies of no pool"),
+            }
         }
     }
     for (id, copies) in found {

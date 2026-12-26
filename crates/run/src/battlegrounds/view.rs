@@ -1,13 +1,16 @@
 //! What one seat sees of a lobby (BG5, BG10), and the numbers the screens show.
 
+use std::collections::BTreeMap;
+
 use jackioh_engine::wire::Keyword;
 use serde::{Deserialize, Serialize};
 
 use super::content::{BgContent, BgTrigger};
 use super::offers::augments_left;
-use super::rules::{Source, targets_of};
+use super::rules::{Source, targets_of, tribes_of};
 use super::shop::{
-    completes_set, power_refusal, price_of, refresh_price, sale_of, slots_at, stats_of, tier_up_price,
+    completes_set, hosts_of, power_refusal, price_of, refresh_price, sale_of, slots_at, stats_of,
+    tier_up_price,
 };
 use super::{BgCard, BgFoe, BgPhase, BgResult, BgSeat, BgStanding, BgState, BgTribe};
 use crate::config::{
@@ -46,6 +49,22 @@ pub struct BgCardView {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub targets: Option<Vec<u32>>,
+    /// For a card with Equip: the Units it may join, each by a play onto its lane (R9252000).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub hosts: Option<Vec<u32>>,
+    /// A Unit's tribes, those it wears among them.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    #[cfg_attr(feature = "ts", ts(as = "Option<Vec<BgTribe>>", optional))]
+    pub tribes: Vec<BgTribe>,
+    /// The entry ids of the cards it was Equipped with.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    #[cfg_attr(feature = "ts", ts(as = "Option<Vec<String>>", optional))]
+    pub worn: Vec<String>,
+    /// What its declared numbers have grown by in the shop, by name (R9252001).
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    #[cfg_attr(feature = "ts", ts(as = "Option<BTreeMap<String, i32>>", optional))]
+    pub grown: BTreeMap<String, i32>,
     /// A shop's Unit that would fuse with the copies its player holds, once bought (R9260000).
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     #[cfg_attr(feature = "ts", ts(as = "Option<bool>", optional))]
@@ -280,6 +299,7 @@ fn own_view(state: &BgState, content: &BgContent, own: &BgSeat) -> BgOwnView {
         } else {
             targets_of(content, own, &Source::Unit(card.uid), BgTrigger::Cry)
         },
+        hosts: hosts_of(content, own, card),
         ..held(card)
     };
     let row = |row: &[Option<BgCard>]| row.iter().map(|card| card.as_ref().map(held)).collect();
@@ -343,6 +363,10 @@ fn card_view(content: &BgContent, own: &BgSeat, card: &BgCard, gold: i32) -> BgC
         dormant: card.dormant,
         gold,
         targets: None,
+        hosts: None,
+        tribes: tribes_of(content, own, card),
+        worn: card.worn.iter().map(|worn| worn.id.clone()).collect(),
+        grown: card.memory.clone(),
         completes: false,
     }
 }

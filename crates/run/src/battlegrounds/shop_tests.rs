@@ -1244,3 +1244,237 @@ fn bg_the_accountant_pays_every_ninth_death() {
         }
     }
 }
+
+const EARS: &str = "bg-sentient-cat-ears";
+const KEENUS: &str = "bg-keymaster-keenus";
+
+fn make_radiant(lobby: &mut Lobby, uid: u32) {
+    super::rules::card_mut(lobby.seat_mut(0), uid)
+        .expect("it is there")
+        .radiant = true;
+}
+
+/// The Units the view lets a card in hand join.
+fn hosts(lobby: &Lobby, uid: u32) -> Option<Vec<u32>> {
+    let view = bg_view(&lobby.state, &lobby.content, 0);
+    let own = view.you.hand.iter().find(|card| card.uid == uid);
+    own.expect("in hand").hosts.clone()
+}
+
+#[test]
+fn r9252000_equip_joins_a_unit_and_leaves_with_it() {
+    let mut lobby = rich("equip");
+    let host = lobby.field(0, BODY, 2);
+    // A Felinor's standing gain is the host's once it counts as one, and only once.
+    lobby.seat_mut(0).standing.push(BgStanding {
+        tribe: BgTribe::Felinor,
+        attack: 5,
+        health: 5,
+    });
+    let ears = lobby.give(0, EARS);
+    let spare = lobby.give(0, BODY);
+    assert_eq!(hosts(&lobby, ears), Some(vec![host]));
+    assert_eq!(hosts(&lobby, spare), None);
+    let on_it = |uid| BgAction::Play {
+        uid,
+        lane: Some(2),
+        target: None,
+    };
+    assert_eq!(lobby.refused(0, on_it(spare)), "That lane is taken.");
+    let pool = lobby.state.pool[EARS];
+    lobby.act(0, on_it(ears));
+    assert_eq!(lobby.stats(0, host), (4 + 2 + 5, 2 + 2 + 5));
+    assert!(!has(&lobby, host, KeywordKind::Equip));
+    let own = lobby.seat(0);
+    let tribes = super::rules::tribes_of(&lobby.content, own, lobby.card(0, host));
+    assert_eq!(tribes, [BgTribe::Human, BgTribe::Felinor]);
+    assert_eq!((own.counts.played, own.hand.len()), (1, 1));
+    assert_eq!(lobby.state.pool[EARS], pool, "the host holds the copy");
+    lobby.act(0, BgAction::Sell { uid: host });
+    assert_eq!(lobby.state.pool[EARS], pool + 1);
+}
+
+#[test]
+fn r9252000_an_equip_unit_is_a_body_on_an_empty_lane() {
+    let mut lobby = rich("body");
+    lobby.field(0, BODY, 1);
+    let ears = lobby.give(0, EARS);
+    lobby.play(0, ears, 2, None);
+    assert_eq!(lobby.stats(0, ears), (2, 2));
+    assert!(lobby.card(0, ears).worn.is_empty());
+}
+
+#[test]
+fn r9252000_no_dormant_or_immutable_unit_is_joined() {
+    let mut lobby = rich("asleep");
+    let sleeper = lobby.field(0, "bg-plagiarized-patient-machine", 1);
+    let fixed = lobby.field(0, BODY, 2);
+    let own = lobby.seat_mut(0);
+    super::rules::card_mut(own, sleeper).expect("fielded").dormant = 1;
+    let still = super::rules::card_mut(own, fixed).expect("fielded");
+    still.keywords.push(Keyword::Immutable);
+    let ears = lobby.give(0, EARS);
+    assert_eq!(hosts(&lobby, ears), Some(vec![]));
+    for (lane, why) in [
+        (1, "That Unit is Dormant: equip it once it wakes."),
+        (2, "That Unit is Immutable: nothing can join it."),
+    ] {
+        let play = BgAction::Play {
+            uid: ears,
+            lane: Some(lane),
+            target: None,
+        };
+        assert_eq!(lobby.refused(0, play), why);
+    }
+}
+
+#[test]
+fn r9252000_what_a_host_wears_goes_where_it_goes() {
+    let mut lobby = rich("fused");
+    for lane in [1, 2] {
+        lobby.field(0, BODY, lane);
+        let ears = lobby.give(0, EARS);
+        lobby.play(0, ears, lane, None);
+    }
+    lobby.give(0, BODY);
+    let fused = lobby.seat(0).hand.last().expect("the fused one").clone();
+    assert!(fused.radiant);
+    assert_eq!(fused.worn.len(), 2);
+    assert_eq!(lobby.stats(0, fused.uid), (8 + 4, 4 + 4));
+    lobby.play(0, fused.uid, 1, None);
+    let pool = lobby.state.pool[EARS];
+    lobby.act(0, BgAction::Sell { uid: fused.uid });
+    assert_eq!(lobby.state.pool[EARS], pool + 2);
+}
+
+#[test]
+fn r9252000_a_radiant_one_still_gives_its_find() {
+    let mut lobby = rich("found");
+    let host = lobby.field(0, BODY, 1);
+    let ears = lobby.give(0, EARS);
+    make_radiant(&mut lobby, ears);
+    super::rules::card_mut(lobby.seat_mut(0), ears)
+        .expect("in hand")
+        .find_tier = Some(2);
+    lobby.play(0, ears, 1, None);
+    assert_eq!(lobby.stats(0, host), (4 + 4, 2 + 4));
+    assert_eq!(lobby.seat(0).finds.len(), 1);
+}
+
+#[test]
+fn r9252000_keenus_gives_its_keywords_to_what_it_joins() {
+    for (radiant, given) in [(false, 3), (true, 6)] {
+        for seed in 0..8 {
+            let mut lobby = rich(&format!("keenus-{seed}"));
+            let host = lobby.field(0, BODY, 1);
+            for lane in [1, 2] {
+                let keenus = lobby.give(0, KEENUS);
+                if radiant {
+                    make_radiant(&mut lobby, keenus);
+                }
+                let on = if lane == 1 { host } else { keenus };
+                lobby.play(0, keenus, lane, None);
+                let gained = &lobby.card(0, on).keywords;
+                assert_eq!(gained.len(), given, "{gained:?}");
+                assert!(
+                    !(has(&lobby, on, KeywordKind::Taunt) && has(&lobby, on, KeywordKind::Indestructible))
+                );
+            }
+        }
+    }
+}
+
+#[test]
+fn r9249005_spark_plug_pays_only_after_a_combat_it_attacked_in() {
+    for (radiant, gold) in [(false, 1), (true, 2)] {
+        let mut seen = [false; 2];
+        for seed in 0..12 {
+            let mut lobby = rich(&format!("spark-{seed}"));
+            let spark = lobby.field(0, "bg-plagiarized-spark-plug", 1);
+            if radiant {
+                make_radiant(&mut lobby, spark);
+            }
+            lobby.field(0, BODY, 2);
+            // With no enemy there is no attack.
+            if seed % 2 == 0 {
+                lobby.field_strong(1);
+            }
+            lobby.next_shop();
+            let attacked = lobby.card(0, spark).attacked;
+            seen[usize::from(attacked)] = true;
+            let paid = if attacked { gold } else { 0 };
+            assert_eq!(lobby.seat(0).gold, lobby.seat(1).gold + paid);
+            assert!(!attacked || seed % 2 == 0);
+            assert_eq!(
+                lobby.seat(1).board.iter().flatten().any(|card| card.attacked),
+                seed % 2 == 0
+            );
+        }
+        assert_eq!(seen, [true; 2]);
+    }
+}
+
+#[test]
+fn group_project_raises_the_others() {
+    for (radiant, gain) in [(false, 1), (true, 2)] {
+        let mut lobby = rich("group");
+        let group = lobby.field(0, "bg-plagiarized-group-project", 1);
+        if radiant {
+            make_radiant(&mut lobby, group);
+        }
+        let dummy = lobby.field(0, "bg-plagiarized-crash-test-dummy", 2);
+        let human = lobby.field(0, BODY, 3);
+        let was = lobby.stats(0, group);
+        lobby.end();
+        assert_eq!(lobby.stats(0, group), was);
+        assert_eq!(lobby.stats(0, dummy), (1 + gain, 3 + gain));
+        assert_eq!(lobby.stats(0, human), (4, 2));
+    }
+}
+
+#[test]
+fn coupon_clipper_grows_with_each_tavern_spell() {
+    for (radiant, base) in [(false, (2, 3)), (true, (4, 6))] {
+        let mut lobby = rich("coupon");
+        let clipper = lobby.field(0, "bg-coupon-clipper", 1);
+        if radiant {
+            make_radiant(&mut lobby, clipper);
+        }
+        let by = if radiant { 2 } else { 1 };
+        for casts in 1..=2 {
+            lobby.cast(0, "bg-the-coin", None);
+            assert_eq!(
+                lobby.stats(0, clipper),
+                (base.0 + by * casts, base.1 + 2 * by * casts)
+            );
+        }
+    }
+}
+
+#[test]
+fn exchange_student_raises_one_unit_of_each_tribe() {
+    for (radiant, gain) in [(false, 2), (true, 4)] {
+        let mut lobby = rich("exchange");
+        let student = lobby.field(0, "bg-exchange-student", 1);
+        if radiant {
+            make_radiant(&mut lobby, student);
+        }
+        let own = lobby.stats(0, student);
+        let humans = [lobby.field(0, BODY, 2), lobby.field(0, "bg-ravager", 3)];
+        let both = lobby.field(0, "bg-felinor-fiender", 4);
+        let dummy = lobby.field(0, "bg-plagiarized-crash-test-dummy", 5);
+        let all = [student, humans[0], humans[1], both, dummy];
+        let was = all.map(|uid| lobby.stats(0, uid).0);
+        lobby.end();
+        let gained: Vec<i32> = all
+            .iter()
+            .zip(was)
+            .map(|(uid, was)| lobby.stats(0, *uid).0 - was)
+            .collect();
+        assert_eq!(lobby.stats(0, student), own, "it is of no tribe");
+        // The Felinor is the Fiender, a Human too, so it may take both gains.
+        assert_eq!(gained[1] + gained[2] + gained[3], 2 * gain);
+        assert!(gained[3] >= gain);
+        assert_eq!(gained[4], gain);
+    }
+}

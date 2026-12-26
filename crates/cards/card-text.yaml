@@ -18864,6 +18864,96 @@ battlegrounds-014: # Nine-Lives Accountant
     name: 九命会计
     base: "每当有第9个友方单位死亡后，永久使你的猫族获得+2/+2。"
     radiant: "每当有第9个友方单位死亡后，永久使你的猫族获得+4/+4。"
+battlegrounds-015: # Plagiarized: Spark Plug
+  zh:
+    name: 抄袭：火花塞
+    base: "突袭\n回合开始时：如果此单位在上一场战斗中攻击过，获得1金币。"
+    radiant: "突袭\n回合开始时：如果此单位在上一场战斗中攻击过，获得2金币。"
+battlegrounds-016: # Plagiarized: Copycat Drone
+  zh:
+    name: 抄袭：模仿无人机
+    base: "战斗开始时：将此单位变形成为攻击力最高的敌方单位的复制。"
+    radiant: "战斗开始时：将此单位变形成为攻击力最高的敌方单位的光辉复制。"
+battlegrounds-017: # Plagiarized: Model Collapse
+  zh:
+    name: 抄袭：模型崩溃
+    base: "战斗开始时：使敌方单位获得−{loss}/−{loss}，生命值最低降至1点。"
+    radiant: "战斗开始时：使敌方单位获得−{loss}/−{loss}，生命值最低降至1点。"
+battlegrounds-018: # I'M WILL BE YOUR DOOM
+  zh:
+    name: 我是将成为你的末日
+    base: "突袭\n战斗开始时：为你的对手召唤一个准备……我是。"
+    radiant: "突袭\n战斗开始时：为你的对手召唤一个准备……我是，并为你自己召唤一个光辉准备……我是。"
+battlegrounds-019: # Midrange Menace
+  zh:
+    name: 中速恶霸
+    base: "嘲讽\n此单位首次降至一半生命值以下时，为其恢复所有生命值。"
+    radiant: "嘲讽\n此单位前{times}次降至一半生命值以下时，为其恢复所有生命值。"
+battlegrounds-020: # Gatling Pea
+  zh:
+    name: 机枪射手
+    base: "护甲1\n战斗开始时：对随机一个敌方单位造成{damage}点伤害。\n回合结束时：此伤害永久提高1点。"
+    radiant: "护甲2\n战斗开始时：对随机一个敌方单位造成{damage}点伤害。\n回合结束时：此伤害永久提高2点。"
+battlegrounds-021: # 4-mana 7/7
+  zh:
+    name: 4费7/7
+    base: ""
+    radiant: "复生"
+battlegrounds-022: # Keymaster Keenus
+  zh:
+    name: 钥匙大师
+    base: "装备\n战吼：获得3个随机战斗关键词。"
+    radiant: "装备\n战吼：获得6个随机战斗关键词。"
+battlegrounds-023: # Armory
+  zh:
+    name: 军械库
+    base: "无法攻击\n光环：你的其他单位拥有护甲+{armor}。"
+    radiant: "无法攻击\n光环：你的其他单位拥有护甲+{armor}。"
+battlegrounds-024: # Z'Zoth
+  zh:
+    name: 兹佐斯
+    base: "战斗开始时：触发你的单位的亡语。"
+    radiant: "战斗开始时：触发你的单位的亡语{times}次。"
+battlegrounds-025: # Plagiarized: Group Project
+  flavour: Four names on the cover. One of them wrote it.
+  voice:
+    play: We split the work evenly. In theory.
+    attack: Your section was due yesterday!
+    death: I did my part...
+  zh:
+    name: 抄袭：小组项目
+    base: "回合结束时：使你的其他抄袭单位获得+1/+1。"
+    radiant: "回合结束时：使你的其他抄袭单位获得+2/+2。"
+battlegrounds-026: # Plagiarized: Version History
+  flavour: Every change is saved, including the one where it died.
+  voice:
+    play: Restoring from an earlier me.
+    attack: Overwriting you.
+    death: Revert... revert...
+  zh:
+    name: 抄袭：版本历史
+    base: "当一个友方单位通过复生返回时，使你的抄袭单位获得+{buff}/+{buff}。"
+    radiant: "当一个友方单位通过复生返回时，使你的抄袭单位获得+{buff}/+{buff}。"
+battlegrounds-027: # Coupon Clipper
+  flavour: Expired in March. Still trying it.
+  voice:
+    play: I have a coupon for that.
+    attack: Two for one!
+    death: Void where... prohibited...
+  zh:
+    name: 剪券达人
+    base: "在你施放一个酒馆法术后，获得+1/+2。"
+    radiant: "在你施放一个酒馆法术后，获得+2/+4。"
+battlegrounds-028: # Exchange Student
+  flavour: "Host family: everyone, two nights each."
+  voice:
+    play: Hello! I sit with you today?
+    attack: Where I am from, we hit back!
+    death: I will write... postcards...
+  zh:
+    name: 交换生
+    base: "回合结束时：使每个种族的一个随机友方单位获得+2/+2。"
+    radiant: "回合结束时：使每个种族的一个随机友方单位获得+4/+4。"
 emotes:
   vanilla:
     greetings: Hello. I'm Mr. Vanilla. That's it.

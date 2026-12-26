@@ -106,6 +106,8 @@ Every number is a constant of `crates/run/src/config.rs`. Those that set the gam
 - **Shop rules** are data: when (a Cry, a sale, a purchase, the start and end of the shop, and so on) and what (from one vocabulary of effects). Units, tavern spells, hero powers and augments share both. In a Battlegrounds text "start of turn" is the shop's start and "end of turn" its close ([[R9249004]]).
 - **A Unit summoned in the shop is Created**: it is no copy of the pool's, never fuses and sells for 0. A card added to the hand is an ordinary copy.
 - **A Dormant Unit** holds its lane and joins no combat until its rounds are over.
+- **Equip** ([[R9252000]]): a card with it is played onto an empty lane as a Unit, or onto a Unit of yours, which it joins for good. The Unit gains the card's stats, keywords and tribes, and the card's Cry happens to it.
+- **A number a card raises shop by shop** is handed to its script as the combat starts, and nothing the combat does to it comes back ([[R9252001]]).
 
 ### 18.4 The backrow
 
@@ -138,7 +140,8 @@ One combat is a function of its two warbands and a seed, played by the card game
 - **It is all one turn**: "this turn" lasts the combat, "once per turn" is once in it, and Burn, Toxic and Dormant never tick. A random Unit comes from the whole catalog, as in a game.
 - **Before the first attack** each side's start-of-turn text runs once, the first side's first.
 - **A combat ends** when a side has no Unit left, and the other wins; when no Unit can attack, or after `BG_ATTACK_CAP` attacks and thaws, it is a tie ([[R9249023]]).
-- **Nothing in it lasts** ([[R9249005]]): both warbands are afterwards as they were when the shop closed. The shop is told only who won, the survivors, whose tiers make the damage, and which Units died.
+- **Nothing in it lasts** ([[R9249005]]): both warbands are afterwards as they were when the shop closed. The shop is told only who won, the survivors, whose tiers make the damage, and which Units attacked and which died. A Unit that became another in it is still the one of its lane.
+- **A copy made in combat** has its entry's numbers on the face it wears, and what it copied gained in the shop is not the copy's ([[R9252002]]).
 - **What returns the dead** never returns another of its own name ([[R9251003]]), so a combat ends.
 - **The server decides and the client plays it again** from the same input. The result carries a hash of the last board, so a client knows whether what it showed is what happened.
 
@@ -164,7 +167,8 @@ A player sees all of their own seat, but for a Trap an effect armed in secret. O
 ### 18.12 What is built
 
 - The rules, the combat, a first pool of cards, a plain bot and `cargo jackioh battlegrounds sim` (issue #9249).
-- The Humans and Felinors (issue #9251), but for Sentient Cat Ears (issue #9252) and Starfleet Commander (issue #9253).
+- The Humans and Felinors (issue #9251), but for Starfleet Commander (issue #9253).
+- The Plagiarized Units, the Units of no tribe, and Equip (issue #9252), but for Tatches the Totem, which counts as every tribe.
 - The bots of [[§18.11]] (issue #9250).
 - The live lobby on the server (issue #9256): its clocks ([[R9256000]]), its socket ([[R9256004]]), its restarts ([[R9256002]], [[R9256003]]) and a person's one game ([[R9256005]]). Only a developer can start one, with seven bots.
 - The hero pick, the shop, the augment pick and the find in the browser, against bots with no server, at `/dev/battlegrounds` in the dev and e2e builds (issue #9260). The combat's playback is not drawn yet.

@@ -1,7 +1,7 @@
 //! What a host may do with a state it saved: read it back, and ask whether this build still knows it all.
 
 use super::testing::{Lobby, botted};
-use super::{BgCard, BgHeld, BgLater, BgState, bg_content_version, bg_knows, bg_resumes};
+use super::{BgCard, BgHeld, BgLater, BgState, BgWorn, bg_content_version, bg_knows, bg_resumes};
 
 /// A lobby some rounds in, its bots' boards, hands and augments in it.
 fn grown() -> Lobby {
@@ -41,6 +41,17 @@ fn a_state_missing_a_field_reads_it_as_its_default() {
     let mut wanted = lobby.state.clone();
     wanted.seats[0].next_uid = 0;
     assert_eq!(serde_json::from_value::<BgState>(older).expect("a state"), wanted);
+    // A fight saved before the shop learned who attacked.
+    let mut fought = grown();
+    while fought.state.fights.is_empty() {
+        assert!(fought.bot_step());
+    }
+    let mut older = serde_json::to_value(&fought.state).expect("json");
+    for fight in older["fights"].as_array_mut().expect("fights") {
+        fight.as_object_mut().expect("a fight").remove("attacked");
+    }
+    let read = serde_json::from_value::<BgState>(older).expect("a state");
+    assert_eq!(read.fights[0].attacked, <[Vec<i32>; 2]>::default());
 }
 
 #[test]
@@ -64,6 +75,12 @@ fn a_host_asks_whether_this_build_still_has_what_a_lobby_holds() {
         state.seats[1].hero_offer = vec![unknown()];
     });
     gone(&|state| state.seats[1].shop.units[0].id = unknown());
+    gone(&|state| {
+        state.seats[1].shop.units[0].worn.push(BgWorn {
+            id: unknown(),
+            ..BgWorn::default()
+        });
+    });
     gone(&|state| state.seats[1].foe_units.push(unknown()));
     gone(&|state| {
         state.seats[0].augments.push(BgHeld {

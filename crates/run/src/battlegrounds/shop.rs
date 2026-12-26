@@ -1,10 +1,13 @@
 //! BG3 to BG6: the pool, the shop and what a seat does in it.
 
+use jackioh_engine::wire::{KeywordKind, has_keyword};
+
 use super::content::{BgBackrowKind, BgContent, BgFilter, BgKind, BgPassive, BgPick, BgTiers, BgTrigger};
 use super::rules::{
-    Source, Stream, Table, card_of, fielded_of, gain_keyword, lane_of, targets_of, tribes_of,
+    Source, Stream, Table, card_mut, card_of, fielded_of, gain_keyword, keywords_of, lane_of, shows,
+    targets_of, tribes_of,
 };
-use super::{BgCard, BgSeat, BgShop};
+use super::{BgCard, BgSeat, BgShop, BgWorn};
 use crate::config::{
     BG_BACKROW_SLOTS, BG_FUSE_COPIES, BG_HAND_MAX, BG_LANES, BG_REFRESH_PRICE, BG_SELL_PRICE, BG_SHOP_UNITS,
     BG_TIER_COST, BG_TIER_MAX,
@@ -186,6 +189,39 @@ pub(super) fn slot_refusal(content: &BgContent, own: &BgSeat, card: &BgCard, slo
         .then(|| format!("{} is already set: one of each Trap at a time.", entry.name))
 }
 
+/// Whether the card's own text says Equip.
+pub(super) fn is_equip(content: &BgContent, card: &BgCard) -> bool {
+    content
+        .units
+        .get(&card.id)
+        .is_some_and(|unit| has_keyword(&unit.keywords, KeywordKind::Equip))
+}
+
+/// R9252000: the Units a card in hand may join, `None` when it has no Equip.
+pub(super) fn hosts_of(content: &BgContent, own: &BgSeat, card: &BgCard) -> Option<Vec<u32>> {
+    is_equip(content, card).then(|| {
+        own.board
+            .iter()
+            .flatten()
+            .filter(|host| join_refusal(content, card, host).is_none())
+            .map(|host| host.uid)
+            .collect()
+    })
+}
+
+/// Why `card` cannot be played onto `host`'s lane.
+fn join_refusal(content: &BgContent, card: &BgCard, host: &BgCard) -> Option<&'static str> {
+    if !is_equip(content, card) {
+        Some("That lane is taken.")
+    } else if host.dormant > 0 {
+        Some("That Unit is Dormant: equip it once it wakes.")
+    } else if shows(content, host, KeywordKind::Immutable) {
+        Some("That Unit is Immutable: nothing can join it.")
+    } else {
+        None
+    }
+}
+
 const NO_CARD: &str = "That card is not there anymore.";
 
 fn poor(price: i32) -> String {
@@ -226,8 +262,11 @@ impl Table<'_> {
 
     /// A card leaving the game gives its copies back.
     pub(super) fn give_back(&mut self, card: &BgCard) {
-        if let Some(left) = self.state.pool.get_mut(&card.id) {
-            *left += card.copies;
+        let worn = card.worn.iter().map(|worn| (&worn.id, worn.copies));
+        for (id, copies) in std::iter::once((&card.id, card.copies)).chain(worn) {
+            if let Some(left) = self.state.pool.get_mut(id) {
+                *left += copies;
+            }
         }
     }
 
@@ -369,6 +408,10 @@ impl Table<'_> {
                 for keyword in &card.keywords {
                     gain_keyword(&mut fused.keywords, keyword);
                 }
+                for (key, n) in &card.memory {
+                    *fused.memory.entry(key.clone()).or_default() += n;
+                }
+                fused.worn.extend(card.worn.iter().cloned());
                 self.remove(seat, card.uid);
             }
             let fused = self.numbered(seat, fused);
@@ -405,16 +448,21 @@ impl Table<'_> {
         let Some(id) = self.draw(seat, &pick, std::slice::from_ref(&old.id)) else {
             return;
         };
-        self.give_back(&old);
+        // What it wears stays on it, as its gains do.
+        self.give_back(&BgCard {
+            worn: Vec::new(),
+            ..old.clone()
+        });
         let copies = if old.created {
             0
         } else {
             self.take_copies(&id, old.copies.max(1))
         };
-        if let Some(card) = super::rules::card_mut(self.seat_mut(seat), uid) {
+        if let Some(card) = card_mut(self.seat_mut(seat), uid) {
             card.id = id;
             card.copies = copies;
             card.counts.clear();
+            card.memory.clear();
         }
     }
 
@@ -425,18 +473,7 @@ impl Table<'_> {
             return;
         };
         let (attack, health) = stats_of(self.content, own, &eaten);
-        let mut keywords = eaten.keywords.clone();
-        if let Some(unit) = self.content.units.get(&eaten.id) {
-            keywords.extend(
-                if eaten.radiant {
-                    &unit.radiant_keywords
-                } else {
-                    &unit.keywords
-                }
-                .iter()
-                .cloned(),
-            );
-        }
+        let keywords = keywords_of(self.content, &eaten);
         self.remove(seat, uid);
         self.give_back(&eaten);
         self.change(seat, into, attack, health, &keywords);
@@ -571,23 +608,28 @@ impl Table<'_> {
             return Ok(());
         }
         let unit = self.content.units.get(&card.id).ok_or(NO_CARD)?;
-        if self.seat(seat).board[at].is_some() {
-            return Err("That lane is taken.".into());
+        let host = self.seat(seat).board[at].as_ref();
+        if let Some(refusal) = host.and_then(|host| join_refusal(self.content, &card, host)) {
+            return Err(refusal.into());
         }
+        let host = host.map(|host| host.uid);
         let source = Source::Unit(uid);
         // Checked before it leaves the hand: a refusal changes nothing.
         let target = self.aimed(seat, &source, BgTrigger::Cry, target)?;
         self.remove(seat, uid);
         let find_tier = card.find_tier;
-        let own = self.seat_mut(seat);
-        own.counts.played += 1;
-        own.board[at] = Some(BgCard {
-            find_tier: None,
-            dormant: unit.dormant,
-            ..card
-        });
-        // A Cry does what it can: nothing in it takes the play back.
-        let _refused = self.run(seat, &source, BgTrigger::Cry, target, None);
+        self.seat_mut(seat).counts.played += 1;
+        if let Some(host) = host {
+            self.join(seat, &card, host);
+        } else {
+            self.seat_mut(seat).board[at] = Some(BgCard {
+                find_tier: None,
+                dormant: unit.dormant,
+                ..card
+            });
+            // A Cry does what it can: nothing in it takes the play back.
+            let _refused = self.run(seat, &source, BgTrigger::Cry, target, None);
+        }
         self.fire(seat, BgTrigger::FriendPlayed, Some(uid));
         if let Some(tier) = find_tier {
             let pick = BgPick {
@@ -599,6 +641,26 @@ impl Table<'_> {
             self.find(seat, &pick);
         }
         Ok(())
+    }
+
+    /// R9252000: `card`, out of the hand, into `host` for good. A tribe's standing gains are the host's by its
+    /// tribes, so they are no part of what the card brings.
+    fn join(&mut self, seat: usize, card: &BgCard, host: u32) {
+        let Some(unit) = self.content.units.get(&card.id) else {
+            return;
+        };
+        let (attack, health) = unit.stats(card.radiant);
+        let mut keywords = keywords_of(self.content, card);
+        keywords.retain(|keyword| keyword.kind() != KeywordKind::Equip);
+        self.change(seat, host, attack + card.attack, health + card.health, &keywords);
+        if let Some(host) = card_mut(self.seat_mut(seat), host) {
+            host.worn.push(BgWorn {
+                id: card.id.clone(),
+                radiant: card.radiant,
+                copies: card.copies,
+            });
+        }
+        self.run_joined(seat, card, host);
     }
 
     pub(super) fn sell(&mut self, seat: usize, uid: u32) -> Result<(), String> {

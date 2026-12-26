@@ -3,7 +3,7 @@
 
 use std::collections::BTreeMap;
 
-use jackioh_engine::effects::buff::random_pool_keywords;
+use jackioh_engine::effects::buff::candidates_beside;
 use jackioh_engine::rng::Rng;
 use jackioh_engine::wire::{Keyword, KeywordKind, has_keyword};
 
@@ -11,7 +11,7 @@ use super::content::{
     BgBackrowKind, BgCondition, BgContent, BgEffect, BgFilter, BgKind, BgOnce, BgPick, BgRule, BgSelect,
     BgTiers, BgTribe, BgTrigger, BgWho,
 };
-use super::{BgCard, BgFind, BgLater, BgSeat, BgStanding, BgState};
+use super::{BgCard, BgFind, BgLater, BgSeat, BgStanding, BgState, BgWorn};
 use crate::config::{BG_FIND_OPTIONS, BG_HEALTH_FLOOR, BG_NESTED_MAX, BG_TIER_MAX};
 
 /// A lobby being changed by one step: the state's copy, its content and its rng.
@@ -154,6 +154,21 @@ impl<'a> Table<'a> {
         self.run_rules(&scene, &rules, on)
     }
 
+    /// The Cry of an Equipped card, whose "this" is the Unit it joined (R9252000).
+    pub(super) fn run_joined(&mut self, seat: usize, card: &BgCard, host: u32) {
+        let Some(unit) = self.content.units.get(&card.id) else {
+            return;
+        };
+        let scene = Scene {
+            seat,
+            source: Source::Unit(host),
+            target: None,
+            event: None,
+            lane: None,
+        };
+        let _refused = self.run_rules(&scene, unit.rules_of(card.radiant), BgTrigger::Cry);
+    }
+
     /// The Sold rules of a Unit that has left the hand or `lane`.
     pub(super) fn run_sold(&mut self, seat: usize, card: &BgCard, lane: Option<usize>) {
         let Some(unit) = self.content.units.get(&card.id) else {
@@ -248,9 +263,8 @@ impl<'a> Table<'a> {
     fn holds(&self, scene: &Scene, condition: &BgCondition) -> bool {
         let own = self.seat(scene.seat);
         match condition {
-            BgCondition::DiedLast => {
-                matches!(scene.source, Source::Unit(uid) if card_of(own, uid).is_some_and(|card| card.died))
-            }
+            BgCondition::DiedLast => this(own, scene).is_some_and(|card| card.died),
+            BgCondition::AttackedLast => this(own, scene).is_some_and(|card| card.attacked),
             BgCondition::UnitLeft => !self.select(scene, &whole(BgWho::Left)).is_empty(),
             BgCondition::Rounds { rounds } => rounds.contains(&self.state.round),
             BgCondition::LossesInRow { n } => own.streak < 0 && own.streak % n == 0,
@@ -268,10 +282,7 @@ impl<'a> Table<'a> {
         let beside =
             |step: isize| -> Option<&BgCard> { own.board.get(lane?.checked_add_signed(step)?)?.as_ref() };
         let named: Vec<&BgCard> = match select.who {
-            BgWho::This => match scene.source {
-                Source::Unit(uid) => card_of(own, uid).into_iter().collect(),
-                _ => Vec::new(),
-            },
+            BgWho::This => this(own, scene).into_iter().collect(),
             BgWho::Target => scene
                 .target
                 .and_then(|uid| card_of(own, uid))
@@ -286,6 +297,12 @@ impl<'a> Table<'a> {
             BgWho::Right => beside(1).into_iter().collect(),
             BgWho::Adjacent => beside(-1).into_iter().chain(beside(1)).collect(),
             BgWho::Board => own.board.iter().flatten().collect(),
+            BgWho::Others => own
+                .board
+                .iter()
+                .flatten()
+                .filter(|card| scene.source != Source::Unit(card.uid))
+                .collect(),
             BgWho::Hand => own.hand.iter().collect(),
         };
         named
@@ -351,12 +368,16 @@ impl<'a> Table<'a> {
                     let Some(card) = card_of(self.seat(seat), uid) else {
                         continue;
                     };
-                    let lacking: Vec<Keyword> = random_pool_keywords()
-                        .into_iter()
-                        .filter(|keyword| !shows(self.content, card, keyword.kind()))
-                        .collect();
+                    let lacking = candidates_beside(&keywords_of(self.content, card));
                     if let Some(keyword) = self.rng(Stream::Seat(seat)).pick(&lacking).cloned() {
                         self.change(seat, uid, 0, 0, &[keyword]);
+                    }
+                }
+            }
+            BgEffect::Remember { to, key, n } => {
+                for uid in self.drawn(scene, to) {
+                    if let Some(card) = card_mut(self.seat_mut(seat), uid) {
+                        *card.memory.entry(key.clone()).or_default() += n;
                     }
                 }
             }
@@ -462,6 +483,14 @@ impl<'a> Table<'a> {
                         copies: 0,
                         find_tier: None,
                         counts: BTreeMap::new(),
+                        worn: card
+                            .worn
+                            .iter()
+                            .map(|worn| BgWorn {
+                                copies: 0,
+                                ..worn.clone()
+                            })
+                            .collect(),
                         ..card.clone()
                     };
                     let copy = self.numbered(seat, copy);
@@ -700,10 +729,26 @@ fn suits(content: &BgContent, own: &BgSeat, id: &str) -> bool {
 
 /// The tribes of a card `own` has: every rule reads them here, so what gives a card one is written once.
 pub(super) fn tribes_of(content: &BgContent, _own: &BgSeat, card: &BgCard) -> Vec<BgTribe> {
-    content
-        .units
-        .get(&card.id)
-        .map_or_else(Vec::new, |unit| unit.tribes.clone())
+    let worn = card.worn.iter().map(|worn| &worn.id);
+    let mut tribes: Vec<BgTribe> = Vec::new();
+    for unit in std::iter::once(&card.id)
+        .chain(worn)
+        .filter_map(|id| content.units.get(id))
+    {
+        for tribe in &unit.tribes {
+            if !tribes.contains(tribe) {
+                tribes.push(*tribe);
+            }
+        }
+    }
+    tribes
+}
+
+fn this<'s>(own: &'s BgSeat, scene: &Scene) -> Option<&'s BgCard> {
+    match scene.source {
+        Source::Unit(uid) => card_of(own, uid),
+        _ => None,
+    }
 }
 
 /// The Units of `tribe` on the board.
@@ -715,31 +760,31 @@ pub(super) fn fielded_of(content: &BgContent, own: &BgSeat, tribe: BgTribe) -> u
         .count()
 }
 
-/// Whether a card shows a keyword: its face's, or one it gained.
+/// A card's keywords: its face's and those it gained.
+pub(super) fn keywords_of(content: &BgContent, card: &BgCard) -> Vec<Keyword> {
+    let face = content.units.get(&card.id).map(|unit| {
+        if card.radiant {
+            &unit.radiant_keywords
+        } else {
+            &unit.keywords
+        }
+    });
+    face.into_iter()
+        .flatten()
+        .chain(&card.keywords)
+        .cloned()
+        .collect()
+}
+
 pub(super) fn shows(content: &BgContent, card: &BgCard, keyword: KeywordKind) -> bool {
-    has_keyword(&card.keywords, keyword)
-        || content.units.get(&card.id).is_some_and(|unit| {
-            has_keyword(
-                if card.radiant {
-                    &unit.radiant_keywords
-                } else {
-                    &unit.keywords
-                },
-                keyword,
-            )
-        })
+    has_keyword(&keywords_of(content, card), keyword)
 }
 
 pub(super) fn fits(content: &BgContent, own: &BgSeat, card: &BgCard, filter: &BgFilter) -> bool {
     let Some(unit) = content.units.get(&card.id) else {
         return false;
     };
-    let face = if card.radiant {
-        &unit.radiant_keywords
-    } else {
-        &unit.keywords
-    };
-    let keywords: Vec<Keyword> = face.iter().chain(&card.keywords).cloned().collect();
+    let keywords = keywords_of(content, card);
     entry_fits(unit, &tribes_of(content, own, card), &keywords, filter) && !(filter.plain && card.radiant)
 }
 

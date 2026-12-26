@@ -21,6 +21,7 @@ use crate::config::{
 struct Resolved {
     result: CombatResult,
     fell: [Vec<i32>; 2],
+    attacked: [Vec<i32>; 2],
     deaths: [i32; 2],
 }
 
@@ -28,10 +29,11 @@ struct Resolved {
 fn resolve(input: &CombatInput) -> Result<Resolved, String> {
     let mut lanes: Option<[Vec<(i32, String)>; 2]> = None;
     let mut fell: [Vec<i32>; 2] = Default::default();
+    let mut attacked: [Vec<i32>; 2] = Default::default();
     let mut deaths = [0; 2];
     let mut watch = |state: &GameState| {
         // The first look is the board before the combat: which Unit stood where.
-        let Some(lanes) = &lanes else {
+        let Some(lanes) = &mut lanes else {
             lanes = Some(PLAYER_IDS.map(|player| standing(state, player, input.side(player))));
             return;
         };
@@ -39,29 +41,44 @@ fn resolve(input: &CombatInput) -> Result<Resolved, String> {
             return;
         };
         for event in &step.events {
-            let GameEvent::Destroyed {
-                instance_id,
-                controller,
-                ..
-            } = event
-            else {
-                continue;
+            let (instance_id, noted) = match event {
+                GameEvent::Transformed {
+                    instance_id,
+                    new_instance_id,
+                    ..
+                } => {
+                    for (_, id) in lanes.iter_mut().flatten().filter(|(_, id)| id == instance_id) {
+                        id.clone_from(new_instance_id);
+                    }
+                    continue;
+                }
+                GameEvent::AttackDeclared { attacker_id, .. } => (attacker_id, &mut attacked),
+                GameEvent::Destroyed {
+                    instance_id,
+                    controller,
+                    ..
+                } if is_unit_death(state, event) => {
+                    deaths[usize::from(*controller == PlayerId::P2)] += 1;
+                    (instance_id, &mut fell)
+                }
+                _ => continue,
             };
-            if !is_unit_death(state, event) {
-                continue;
-            }
-            deaths[usize::from(*controller == PlayerId::P2)] += 1;
             for (side, units) in lanes.iter().enumerate() {
                 for (lane, id) in units {
-                    if id == instance_id && !fell[side].contains(lane) {
-                        fell[side].push(*lane);
+                    if id == instance_id && !noted[side].contains(lane) {
+                        noted[side].push(*lane);
                     }
                 }
             }
         }
     };
     let result = watch_combat(input, &mut watch)?;
-    Ok(Resolved { result, fell, deaths })
+    Ok(Resolved {
+        result,
+        fell,
+        attacked,
+        deaths,
+    })
 }
 
 /// A fight the engine would not start: a tie in which nobody died, so the round goes on.
@@ -76,6 +93,7 @@ fn unplayed() -> Resolved {
             hash: String::new(),
         },
         fell: Default::default(),
+        attacked: Default::default(),
         deaths: [0; 2],
     }
 }
@@ -119,6 +137,7 @@ impl Table<'_> {
                 card: unit.def.clone(),
                 lane: lane_at(at),
                 radiant: card.radiant,
+                created: card.created,
                 buffs: (more != 0 || longer != 0).then_some(AttackHealth {
                     attack: more,
                     health: longer,
@@ -136,6 +155,11 @@ impl Table<'_> {
                         let printed = registered_catalog().get(&unit.def);
                         printed.is_none_or(|card| !card.tags.contains(tag))
                     })
+                    .collect(),
+                memory: card
+                    .memory
+                    .iter()
+                    .map(|(key, n)| (key.clone(), (*n).into()))
                     .collect(),
                 ..WarbandUnit::default()
             })
@@ -187,7 +211,12 @@ impl Table<'_> {
                 Ok(resolved) => (resolved, None),
                 Err(error) => (unplayed(), Some(error)),
             };
-            let Resolved { result, fell, deaths } = resolved;
+            let Resolved {
+                result,
+                fell,
+                attacked,
+                deaths,
+            } = resolved;
             let tier = if result.winner == Winner::P2 {
                 theirs.tier
             } else {
@@ -200,6 +229,7 @@ impl Table<'_> {
                 result,
                 damage,
                 fell,
+                attacked,
                 deaths,
                 refused,
             });

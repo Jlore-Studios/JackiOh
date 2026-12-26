@@ -3,4 +3,8 @@
 {
   "battlegrounds-005": { trigger: { motif: "radiance" } }, // Neighborhood Watch
   "battlegrounds-014": "none: it acts between combats, where no card effect plays", // Nine-Lives Accountant
+  "battlegrounds-025": "none: it acts between combats, where no card effect plays", // Plagiarized: Group Project
+  "battlegrounds-026": { trigger: { motif: "bless" } }, // Plagiarized: Version History
+  "battlegrounds-027": "none: it acts between combats, where no card effect plays", // Coupon Clipper
+  "battlegrounds-028": "none: it acts between combats, where no card effect plays", // Exchange Student
 }

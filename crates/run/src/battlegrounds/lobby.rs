@@ -311,7 +311,9 @@ impl Table<'_> {
                 }
                 for (at, card) in own.board.iter_mut().enumerate() {
                     if let Some(card) = card {
-                        card.died = fight.fell[side].contains(&(at as i32 + 1));
+                        let lane = at as i32 + 1;
+                        card.died = fight.fell[side].contains(&lane);
+                        card.attacked = fight.attacked[side].contains(&lane);
                     }
                 }
             }

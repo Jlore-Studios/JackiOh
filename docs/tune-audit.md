@@ -339,6 +339,12 @@ The shop's rule counts and pays between combats. A Buff lasts one combat and nev
 | id | card | numbers |
 |---|---|---|
 | battlegrounds-014 | Nine-Lives Accountant | 9, 2, 4 |
+| battlegrounds-015 | Plagiarized: Spark Plug | 1, 2 |
+| battlegrounds-020 | Gatling Pea | 1, 2 |
+| battlegrounds-022 | Keymaster Keenus | 3, 6 |
+| battlegrounds-025 | Plagiarized: Group Project | 1, 2 |
+| battlegrounds-027 | Coupon Clipper | 1, 2, 4 |
+| battlegrounds-028 | Exchange Student | 2, 4 |
 
 ### The number KY's Constant is named for
 

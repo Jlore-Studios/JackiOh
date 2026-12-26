@@ -102,6 +102,17 @@
     "discount": {"less": 1, "tribe": "Plagiarized"}
   },
   {
+    "id": "bg-plagiarized-spark-plug",
+    "name": "Plagiarized: Spark Plug",
+    "def": "battlegrounds-015",
+    "tier": 3,
+    "tribes": ["Plagiarized"],
+    "attack": 2,
+    "health": 3,
+    "rules": [{"on": "roundStart", "when": [{"type": "attackedLast"}], "effects": [{"type": "gold", "n": 1}]}],
+    "radiantRules": [{"on": "roundStart", "when": [{"type": "attackedLast"}], "effects": [{"type": "gold", "n": 2}]}]
+  },
+  {
     "id": "bg-plagiarized-gestalt",
     "name": "Plagiarized: Gestalt",
     "def": "felinorsvshumans-190",
@@ -127,12 +138,85 @@
     "radiantRules": [{"on": "shopEnd", "effects": [{"type": "buff", "to": {"who": "this"}, "attack": 2, "health": 2, "perCardPlayed": true}]}]
   },
   {
+    "id": "bg-plagiarized-exponent",
+    "name": "Plagiarized: Exponent",
+    "def": "felinorsvshumans-172",
+    "tier": 4,
+    "tribes": ["Plagiarized"],
+    "attack": 4,
+    "health": 4,
+    "text": "Divine Shield\nStart of combat: Double its Attack.",
+    "radiantText": "Divine Shield\nStart of combat: Double its Attack and Health."
+  },
+  {
+    "id": "bg-plagiarized-group-project",
+    "name": "Plagiarized: Group Project",
+    "def": "battlegrounds-025",
+    "tier": 4,
+    "tribes": ["Plagiarized"],
+    "attack": 3,
+    "health": 4,
+    "rules": [{"on": "shopEnd", "effects": [{"type": "buff", "to": {"who": "others", "filter": {"tribe": "Plagiarized"}}, "attack": 1, "health": 1}]}],
+    "radiantRules": [{"on": "shopEnd", "effects": [{"type": "buff", "to": {"who": "others", "filter": {"tribe": "Plagiarized"}}, "attack": 2, "health": 2}]}]
+  },
+  {
+    "id": "bg-plagiarized-version-history",
+    "name": "Plagiarized: Version History",
+    "def": "battlegrounds-026",
+    "tier": 4,
+    "tribes": ["Plagiarized"],
+    "attack": 3,
+    "health": 4
+  },
+  {
     "id": "bg-plagiarized-assault-mainframe",
     "name": "Plagiarized: Assault Mainframe",
     "def": "felinorsvshumans-184",
     "tier": 5,
     "tribes": ["Plagiarized"],
     "attack": 4,
+    "health": 8
+  },
+  {
+    "id": "bg-plagiarized-loopback",
+    "name": "Plagiarized: Loopback, Who Returns",
+    "def": "felinorsvshumans-192",
+    "tier": 5,
+    "tribes": ["Plagiarized"],
+    "attack": 5,
+    "health": 5,
+    "text": "Reborn\nWhen this returns by Reborn, gain +3/+3 and Reborn, up to 3 times a combat.",
+    "radiantText": "Reborn\nWhen this returns by Reborn, gain +6/+6 and Reborn, up to 3 times a combat."
+  },
+  {
+    "id": "bg-plagiarized-copycat-drone",
+    "name": "Plagiarized: Copycat Drone",
+    "def": "battlegrounds-016",
+    "tier": 5,
+    "tribes": ["Plagiarized"],
+    "attack": 4,
+    "health": 4
+  },
+  {
+    "id": "bg-plagiarized-phoenix-protocol",
+    "name": "Plagiarized: Phoenix Protocol",
+    "def": "felinorsvshumans-195",
+    "tier": 6,
+    "tribes": ["Plagiarized"],
+    "attack": 7,
+    "health": 7,
+    "text": "Reborn\nStart of combat: Give your other Units Reborn.",
+    "radiantText": "Reborn\nStart of combat: Give your other Units Reborn and Divine Shield.",
+    "rules": [{"on": "combat", "effects": [{"type": "buff", "to": {"who": "others"}, "keywords": [{"kind": "Reborn"}]}]}],
+    "radiantRules": [{"on": "combat", "effects": [{"type": "buff", "to": {"who": "others"}, "keywords": [{"kind": "Reborn"}, {"kind": "Divine Shield"}]}]}]
+  },
+  {
+    "id": "bg-plagiarized-model-collapse",
+    "name": "Plagiarized: Model Collapse",
+    "def": "battlegrounds-017",
+    "tier": 6,
+    "tribes": ["Plagiarized"],
+    "attack": 8,
     "health": 8
   }
 ]

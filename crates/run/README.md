@@ -196,6 +196,8 @@ and rules.
 - **Saved lobbies.** A field `BgState` or a seat gains reads as its default from an older save.
 - **Secrets.** `BgState` holds every hand, shop, Trap and the pool: send players `bg_view` and their own fight only.
   A Trap a hero power armed unseen is hidden from its own player too, until its fight.
+- **Equip** (R9252000). A hand card's `hosts` in the view are the Units it may join: play it onto one's lane, with no
+  target. The host's `worn` names what it holds, `tribes` counts them and `grown` is what the shop raised (R9252001).
 - **The pool.** Every copy of a Unit is in the pool or held by a seat, always (`testing::assert_whole`, after each
   step of every test).
 - **Adding an effect** is a variant of `BgEffect` (or `BgTrigger`, `BgPassive`) in `content.rs`, its arm in

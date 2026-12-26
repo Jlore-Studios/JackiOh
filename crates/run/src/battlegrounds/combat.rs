@@ -13,8 +13,8 @@ use jackioh_engine::skirmish::{
 use jackioh_engine::state::{GameState, find_instance};
 use jackioh_engine::view_for::view_for;
 use jackioh_engine::wire::{
-    AttackHealth, Counters, Keyword, PLAYER_IDS, PerPlayer, PlayerId, ReplayStep, Row, Tag, Winner, Zone,
-    opponent_of,
+    AttackHealth, Counters, GameEvent, Keyword, PLAYER_IDS, PerPlayer, PlayerId, ReplayStep, Row, Tag,
+    Winner, Zone, opponent_of,
 };
 use jackioh_engine::zones::{ZoneSlot, card_at, slot_of};
 use serde::{Deserialize, Serialize};
@@ -38,6 +38,10 @@ pub struct WarbandUnit {
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     #[cfg_attr(feature = "ts", ts(as = "Option<bool>", optional))]
     pub radiant: bool,
+    /// Summoned by a card (R943).
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    #[cfg_attr(feature = "ts", ts(as = "Option<bool>", optional))]
+    pub created: bool,
     /// Attack and Health it gained, over its printed ones.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
@@ -228,6 +232,7 @@ fn setup_of(warband: &Warband) -> SideSetup {
             row: Some(Row::Units),
             lane: Some(unit.lane),
             radiant: Some(unit.radiant),
+            created: Some(unit.created),
             buffs: unit.buffs,
             stats_override: unit.stats,
             granted_keywords: unit.keywords.clone(),
@@ -415,12 +420,16 @@ pub(super) fn fight_out(
         p2: setup_of(&input.p2),
     };
     let mut state = build_skirmish(&position, input.numbers.clone())?;
-    let ids = PLAYER_IDS.map(|player| ids_of(&state, player, input.side(player)));
+    let mut ids = PLAYER_IDS.map(|player| ids_of(&state, player, input.side(player)));
     watch(&mut state);
+    let mut watch = |state: &mut GameState| {
+        follow_transforms(state, &mut ids);
+        watch(state);
+    };
     let first = first_side(&mut state);
     let mut fight = Fight {
         state,
-        watch,
+        watch: &mut watch,
         attacks: 0,
         thaws: 0,
     };
@@ -442,6 +451,22 @@ pub(super) fn fight_out(
         survivors: PerPlayer::new(ours, theirs),
         hash: hash_state(&state),
     })
+}
+
+/// A Transform makes a new instance of the Unit it takes the place of.
+fn follow_transforms(state: &GameState, ids: &mut [Vec<Option<String>>; 2]) {
+    for event in state.applied.last().into_iter().flat_map(|step| &step.events) {
+        if let GameEvent::Transformed {
+            instance_id,
+            new_instance_id,
+            ..
+        } = event
+        {
+            for id in ids.iter_mut().flatten().flatten().filter(|id| *id == instance_id) {
+                id.clone_from(new_instance_id);
+            }
+        }
+    }
 }
 
 fn survivors_of(state: &GameState, player: PlayerId, ids: &[Vec<Option<String>>; 2]) -> Vec<Survivor> {
