@@ -61978,7 +61978,8 @@
       "2026-12-26T04:15:07Z,claude-7,stream,call,51860240791,15,2026-12-26T04:50:00Z,,,allowed,100,,"
     ],
     "runs": [
-      "2026-12-26T04:10:19Z,51888044676,claude-4,sonnet+opus,revise,9351,medium,approved,,51.5,20,5067,627806,1.8464,50,1,,,130.3,claude-4,resumed,,2,,,"
+      "2026-12-26T04:10:19Z,51888044676,claude-4,sonnet+opus,revise,9351,medium,approved,,51.5,20,5067,627806,1.8464,50,1,,,130.3,claude-4,resumed,,2,,,",
+      "2026-12-26T04:15:07Z,51860240791,claude-7,opus,revise,9065,hard,interrupted,time budget,208.1,182,76461,12006887,9.9387,8,15,,,1.6,claude-8,fresh,other,5,,,"
     ]
   },
   "version": 1
