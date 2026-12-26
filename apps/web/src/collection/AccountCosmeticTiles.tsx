@@ -10,22 +10,19 @@ import { useState, type ReactElement } from "react";
 import { CardBack, INSPECT_KEY_SHORTCUT } from "../cards/index.ts";
 import {
   DEFAULT_CARD_COSMETICS,
-  isCosmeticsUnsaved,
   resolveCosmetic,
-  retryCosmeticsPersist,
-  subscribeCosmeticsUnsaved,
   useCosmetics,
   useOwnsAccountCosmetic,
   writeCosmetics,
   type CosmeticId,
   type DeckSlotKind,
 } from "../cards/cosmetics.ts";
-import { useKeptNotice } from "../settings/StorageNotice.tsx";
 import GrantReveal, { type GrantItem } from "../economy/GrantReveal.tsx";
 import { t } from "../i18n/i18n.ts";
 import { accountTiles, collectionTestid as T, cosmeticKindWords, earnWords, type AccountTile } from "./collection.ts";
 import { MiniBoard } from "./CosmeticLook.tsx";
 import { browseTiles, type CosmeticsBrowse } from "./cosmeticsBrowse.ts";
+import { useEquipNotice } from "./equipNotice.ts";
 import ItemPreview, { usePreviewHold } from "./ItemPreview.tsx";
 import TokenOffer, { offerTier, useHeldTokens } from "./TokenOffer.tsx";
 
@@ -66,15 +63,7 @@ function Tile({
     onPreview(cosmetic.id);
   });
   // R6984000: the notice when the device refused to keep this tile's equip, with Try again.
-  const kept = useKeptNotice({
-    subscribe: subscribeCosmeticsUnsaved,
-    isUnsaved: isCosmeticsUnsaved,
-    retryPersist: () => {
-      retryCosmeticsPersist();
-    },
-    testId: `${T.tile(cosmetic.id)}-storage-notice`,
-    retryTestId: `${T.tile(cosmetic.id)}-storage-retry`,
-  });
+  const kept = useEquipNotice(cosmetic.id);
   return (
     <li
       key={cosmetic.id}

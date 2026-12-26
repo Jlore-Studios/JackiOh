@@ -183,6 +183,20 @@ describe("Puzzle Rush", () => {
     expect(screen.getByTestId(puzzlesTestid.rushStrikes)).toHaveTextContent("Strikes: 1 of 3");
   });
 
+  it("a run that will not read says so, and Try again reads it", async () => {
+    let down = true;
+    const server = serve({
+      "GET /api/puzzles/rush/run-1": () => (down ? refusal(500, "internal", "down") : { status: 200, body: run({ k: 2, score: 2 }) }),
+    });
+    open("/puzzles/rush?run=run-1");
+    const retry = await screen.findByTestId(puzzlesTestid.retry);
+    expect(screen.queryByTestId(puzzlesTestid.board)).toBeNull();
+    down = false;
+    fireEvent.click(retry);
+    expect(await screen.findByTestId(puzzlesTestid.board)).toHaveAttribute("data-puzzle", "rush-2");
+    expect(server.to("GET", "/api/puzzles/rush/run-1")).toHaveLength(2);
+  });
+
   it("R9032000 a Rush left midway and reached by Back is read again", async () => {
     const server = serve({
       "GET /api/puzzles/rush/run-1": () => ({ status: 200, body: run({ k: 2, score: 2, strikes: 1, deadline: serverNow() + 65_000 }) }),
@@ -268,6 +282,104 @@ describe("Puzzle Rush", () => {
     });
     const [first, second] = server.to("POST", "/api/puzzles/rush/run-1/submit");
     expect(second?.body).toEqual(first?.body);
+  });
+
+  it("R8361000 an answer the server took but whose reply was lost, sent again, reads the run", async () => {
+    // The first puzzle is answered and its reply lands; the second is a strike whose reply is lost.
+    let held = run();
+    const replies: ((call: Call) => Reply)[] = [
+      () => {
+        held = run({ k: 1, score: 1 });
+        return { status: 200, body: moved({ k: 1, score: 1 }) };
+      },
+      () => {
+        held = run({ k: 2, score: 1, strikes: 1 });
+        return refusal(502, "bad_gateway", "the reply was lost");
+      },
+      () => refusal(409, "conflict", "moved on"),
+    ];
+    const server = serve({
+      "GET /api/puzzles/rush/run-1": () => ({ status: 200, body: held }),
+      "POST /api/puzzles/rush/run-1/submit": (call) => replies.shift()?.(call),
+    });
+    const host = open("/puzzles/rush?run=run-1", puzzleHost([true, false]));
+    await submit();
+    expect(await screen.findByTestId(puzzlesTestid.rushLast)).toHaveTextContent("Last one solved.");
+    await waitFor(() => {
+      expect(host.started()).toEqual(["rush-0", "rush-1"]);
+    });
+    await submit();
+    fireEvent.click(await screen.findByTestId(puzzlesTestid.rushResend));
+    await waitFor(() => {
+      expect(host.started()).toEqual(["rush-0", "rush-1", "rush-2"]);
+    });
+    expect(server.to("POST", "/api/puzzles/rush/run-1/submit").map((call) => (call.body as { k: number }).k)).toEqual([0, 1, 1]);
+    expect(screen.getByTestId(puzzlesTestid.rushScore)).toHaveTextContent("Solved: 1");
+    expect(screen.getByTestId(puzzlesTestid.rushStrikes)).toHaveTextContent("Strikes: 1 of 3");
+    expect(screen.queryByTestId(puzzlesTestid.rushResend)).toBeNull();
+    // Unspecified (docs/implicit-states.md, RC7): the line still tells how the answer before went, as no reply told of this one.
+    expect(screen.getByTestId(puzzlesTestid.rushLast)).toHaveTextContent("Last one solved.");
+  });
+
+  it("R8361000 a timed read that lands after a later answer never puts the answered puzzle back", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    const started = run();
+    let slow: ((reply: Reply) => void) | null = null;
+    let reads = 0;
+    const replies: Reply[] = [refusal(500, "internal", "down"), { status: 200, body: moved({ k: 1, score: 1 }) }];
+    serve({
+      "GET /api/puzzles/rush/run-1": () => {
+        reads += 1;
+        if (reads === 1) return { status: 200, body: started };
+        return new Promise<Reply>((resolve) => {
+          slow = resolve;
+        });
+      },
+      "POST /api/puzzles/rush/run-1/submit": () => replies.shift(),
+    });
+    const host = open("/puzzles/rush?run=run-1");
+    await submit();
+    // The device's clock is set forward past the deadline, so the run looks due a read while a puzzle is up.
+    vi.setSystemTime(Date.now() + 2 * RUSH_DURATION_MS);
+    const resend = await screen.findByTestId(puzzlesTestid.rushResend);
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(RUSH_REREAD_MS + 100);
+    });
+    expect(slow, "the timed read is out").not.toBeNull();
+    fireEvent.click(resend);
+    await waitFor(() => {
+      expect(host.started()).toEqual(["rush-0", "rush-1"]);
+    });
+    await act(async () => {
+      slow?.({ status: 200, body: started });
+      await Promise.resolve();
+    });
+    await settle();
+    expect(host.started()).toEqual(["rush-0", "rush-1"]);
+    expect(screen.getByTestId(puzzlesTestid.board)).toHaveAttribute("data-puzzle", "rush-1");
+    expect(screen.getByTestId(puzzlesTestid.rushScore)).toHaveTextContent("Solved: 1");
+  });
+
+  it("a 409 whose reread fails is read again by the resend", async () => {
+    let reads = 0;
+    const server = serve({
+      "GET /api/puzzles/rush/run-1": () => {
+        reads += 1;
+        if (reads === 1) return { status: 200, body: run() };
+        return reads === 2 ? refusal(500, "internal", "down") : { status: 200, body: run({ k: 1, score: 1 }) };
+      },
+      "POST /api/puzzles/rush/run-1/submit": () => refusal(409, "conflict", "moved on"),
+    });
+    const host = open("/puzzles/rush?run=run-1");
+    await submit();
+    fireEvent.click(await screen.findByTestId(puzzlesTestid.rushResend));
+    await waitFor(() => {
+      expect(host.started()).toEqual(["rush-0", "rush-1"]);
+    });
+    expect(server.to("POST", "/api/puzzles/rush/run-1/submit"), "the answer the run moved past is not sent again").toHaveLength(1);
+    expect(reads).toBe(3);
+    expect(screen.getByTestId(puzzlesTestid.rushScore)).toHaveTextContent("Solved: 1");
+    expect(screen.queryByTestId(puzzlesTestid.rushResend)).toBeNull();
   });
 
   it("R8361000 when a run is worth reading again, by the server's clock", () => {
