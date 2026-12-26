@@ -29845,6 +29845,7 @@
         "resolved_by": "`claude` (strong)",
         "sha": "55be7a27363700ec76898dc0d3abb578cb21fac5"
       },
+      "cross_rounds": 0,
       "died": 2,
       "difficulty": "hard",
       "failures": 0,
