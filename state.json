@@ -22431,25 +22431,17 @@
           "claude"
         ],
         "builder": "claude",
-        "built_by": "claude-3",
-        "carried": {
-          "by": "`claude` (strong)",
-          "conflicts": [
-            "crates/cards/catalog.json"
-          ],
-          "from": "97bb7cdc9930afdd5b1d9e8232adaf5bd516a6ae",
-          "main": "6d745a3acb650cbab4101ce86122fda448f9dcfb"
-        },
+        "built_by": "claude-7",
         "rejections": [],
         "reviews": [
           {
             "family": "claude",
-            "provider": "claude-3",
-            "run": "51829526706",
+            "provider": "claude-7",
+            "run": "51895700480",
             "tier": "strong"
           }
         ],
-        "sha": "be9b0517e225ecbf71844bcb13818d6ad6a9b4ec",
+        "sha": "326e3168857d0f0f10fdcbf23c3b25876aca5109",
         "tiers": {
           "claude": "strong"
         }
