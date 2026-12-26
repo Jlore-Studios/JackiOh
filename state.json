@@ -28389,21 +28389,21 @@
       "interruptions": 0,
       "kind": "build",
       "live": "building",
-      "owner": "claude-1",
-      "owner_since": "2026-12-26T19:01:16Z",
-      "owner_why": "handed off from `claude-3`: `claude-3` is busy: its lanes are all taken",
+      "owner": "claude-7",
+      "owner_since": "2026-12-26T20:42:40Z",
+      "owner_why": "handed off from `claude-1`: `claude-1` its last run could not work (the model job left no result: it failed before the model started (the doctor step, the install or the CLI setup), or it ); it is left alone until 2026-12-26T20:54:57Z",
       "pending_request": false,
       "planned_at": "2026-12-26T01:07:01Z",
       "planned_by": "`claude-3` (claude, `opus`, strong)",
       "planned_by_id": "claude-3",
       "planned_model": "opus",
       "planned_tier": "strong",
-      "provider": "claude-1",
+      "provider": "claude-7",
       "queued_at": "2026-12-26T20:04:57Z",
       "requested_by": "squishy-squooby",
-      "run_id": "51993868437",
+      "run_id": "pending:a851ab1e-1798317731",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-26T19:01:16Z",
+      "started_at": "2026-12-26T20:42:40Z",
       "stop_requested": false,
       "strike_log": [
         "a run died: the model job left no result: it failed before the model started (the doctor step, the install or the CLI setup), or it was cancelled"
@@ -36478,9 +36478,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-26T20:33:26Z",
+    "at": "2026-12-26T20:42:40Z",
     "url": "",
-    "what": "revise #9466 on claude-3"
+    "what": "build #9253 on claude-7"
   },
   "last_sweep": {
     "at": "2026-12-26T20:35:43Z",
