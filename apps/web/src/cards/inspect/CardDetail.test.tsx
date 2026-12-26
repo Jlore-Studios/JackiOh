@@ -448,3 +448,34 @@ describe("Long descriptions (R5693000)", () => {
     expect(rules?.nextElementSibling?.getAttribute("data-testid")).toBe(INSPECT_GLOSSARY);
   });
 });
+
+describe("The detail's scroll (R9231000)", () => {
+  const detailBody = (): HTMLElement => {
+    const body = screen.getByTestId(INSPECT_DETAIL).querySelector<HTMLElement>(".inspect-detail-body");
+    if (body === null) throw new Error("the detail has no body");
+    return body;
+  };
+  const close = (): void => undefined;
+
+  it("R9231000 the detail goes back to its top when its card changes", () => {
+    const { rerender } = render(<CardDetail def={defOf("core-043")} onClose={close} />);
+    const body = detailBody();
+    body.scrollTop = 500;
+    expect(body.scrollTop).toBe(500);
+
+    rerender(<CardDetail def={defOf("core-019")} onClose={close} />);
+    expect(screen.getByTestId(INSPECT_DETAIL)).toHaveAttribute("data-card", "core-019");
+    expect(detailBody(), "the same element, not a new detail").toBe(body);
+    expect(body.scrollTop).toBe(0);
+  });
+
+  it("R9231000 the detail keeps its scroll when it renders again with the same card", () => {
+    const def = defOf("core-043");
+    const { rerender } = render(<CardDetail def={def} onClose={close} meta="first" />);
+    detailBody().scrollTop = 500;
+
+    rerender(<CardDetail def={def} onClose={close} meta="second" />);
+    expect(screen.getByTestId(INSPECT_DETAIL)).toHaveTextContent("second");
+    expect(detailBody().scrollTop).toBe(500);
+  });
+});
