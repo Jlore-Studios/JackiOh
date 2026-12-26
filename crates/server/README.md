@@ -239,7 +239,7 @@ hash of every arena or queue ticket closed and that old, a queue ticket's age fr
 | `PUT` | `/api/bot/v1/trios/:id` | bot decks:write | `PUT /api/trios/:id`'s save and checks, answering `BotApiTrio` |
 | `POST` | `/api/bot/v1/packs/open` | bot economy:write | `{ pack }`: `POST /api/packs/open`, its `Idempotency-Key` required, answering `BotApiOpenedPack` (R7858002) |
 | `POST` | `/api/bot/v1/qualify` | bot play:arena | `{ deckId }`: a qualifier against a house bot, answering `BotApiQualifierMatch` (`{ matchId }`) to join on `/ws/match`; 403 `bot_forbidden` off probation, 409 or 429 past the account's caps, 503 with no house bot free (R7861003, R7861006) |
-| `GET` | `/api/bot/v1/qualify` | bot account:read | `BotApiQualifier`: the token's standing and its qualifier window's progress (R7861001) |
+| `GET` | `/api/bot/v1/qualify` | bot account:read | `BotApiQualifier`: the token's standing and its qualifier window's progress (R7861001), qualified whenever it is past probation (R9412001) |
 | `POST` | `/api/bot/v1/arena/queue` | bot play:arena | `{ deckId }`: a ticket at the token's arena rating, the sweep run at once, answering `BotApiArenaTicket`; 403 `bot_forbidden` unless its standing admits the arena, 409 `already_queued` with `details.ticketId`, 409 or 429 past the caps (R7861004, R7861006) |
 | `GET` | `/api/bot/v1/arena/queue` | bot account:read | `BotApiArenaTicket`: the token's newest ticket, `status` `none`, `open`, `matched` (with `matchId`) or `cancelled` |
 | `DELETE` | `/api/bot/v1/arena/queue` | bot play:arena | leaves the queue, a ticket it cancels counting one queue churn (R7861010); answers `BotApiArenaTicket` |
@@ -511,7 +511,8 @@ A token's conduct standing (SPEC §9.14, Conduct, #7860) is `bot_api/conduct.rs`
 ended and idle turns, and the result's input carries each token's row, written in the result's transaction
 (R7860000, R7860001). `conduct::reassess` then judges the token in a transaction that locks its row: it lapses
 an ended suspension (clearing that hour's counts, R7860022), reads the games since its standing began and
-this hour's `bot_hour_counts`, writes standing, strikes, `suspended_until`, `standing_since` and the reasons,
+this hour's `bot_hour_counts`, writes standing, strikes, `suspended_until`, `standing_since` and the reasons (a throttle's or suspension's
+kept while it stands, R9412000),
 and after the commit sends the owner a `botStanding` feed row per change of standing or strikes (R7860019); `disabled` revokes the token and raises `bot.disabled`
 (R7860018). It runs after a result, after an hour count past a hard limit, and after a block marks a game
 objected (R7860008). A token's refused requests, upgrades and seats count in memory (`HourTally`) and are added

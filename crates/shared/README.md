@@ -857,7 +857,8 @@ synthetic bots among them (R7860021). Probation holds until the token qualifies 
 
 The pure rules of the qualifier and the arena, which the server feeds its rows and applies
 (`crates/server/src/bot_api/arena.rs`). `game_breached` and `qualifier_progress` judge a token's qualifier
-window, newest first, against `BOT_QUALIFY_MIN_WINS` and `BOT_QUALIFY_GAMES` (R7861001, R7861002);
+window, newest first, against `BOT_QUALIFY_MIN_WINS` and `BOT_QUALIFY_GAMES` (R7861001, R7861002), and
+`progress_at` is what a token at a standing reads of it, qualified once past probation (R9412001);
 `cap_refusal` and `day_start` the account's caps (`BOT_ARENA_CONCURRENT_MAX`, `BOT_ARENA_GAMES_PER_DAY`,
 R7861006); `linked` and `plan_arena` the pairing of open tickets and the house bot after `BOT_ARENA_WAIT_MS`
 within `BOT_ARENA_PAIR_GAP` (R7861004, R7861005); `house_glicko`, `choose_house` and `rate_arena_game` the
