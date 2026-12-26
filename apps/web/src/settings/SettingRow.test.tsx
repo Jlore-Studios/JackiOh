@@ -7,7 +7,7 @@ import type { ReactElement } from "react";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { readAudioSettings, resetAudioSettingsForTests } from "../audio/settings.ts";
-import { LONG_PRESS_MS } from "../cards/inspect/constants.ts";
+import { CLICK_SUPPRESS_MS, LONG_PRESS_MS } from "../cards/inspect/constants.ts";
 import { resetFxSettingsForTests } from "../fx/settings.ts";
 import { resetHapticsSettingsForTests } from "../haptics/settings.ts";
 import { getLocale, resetLocaleForTests } from "../i18n/i18n.ts";
@@ -127,6 +127,28 @@ function hold(element: Element, pointerType: "touch" | "mouse"): void {
   vi.useRealTimers();
 }
 
+/**
+ * A hold on `element` whose lift is over `under`, another option: opening the held row moved the list. A touch
+ * keeps its pointer on what it pressed and sends the mouse press and the click to what is under the finger now; a
+ * mouse's release goes to what is under it, and its click to neither. `under` is clicked in both, the worst case.
+ */
+function holdOver(element: Element, under: Element, pointerType: "touch" | "mouse"): { pressTaken: boolean } {
+  const at = { pointerType, pointerId: 1, button: 0, clientX: 10, clientY: 10 };
+  vi.useFakeTimers();
+  fireEvent.pointerDown(element, at);
+  act(() => {
+    vi.advanceTimersByTime(LONG_PRESS_MS);
+  });
+  fireEvent.pointerUp(pointerType === "touch" ? element : under, at);
+  const pressTaken = !fireEvent.mouseDown(under);
+  fireEvent.click(under);
+  act(() => {
+    vi.runOnlyPendingTimers();
+  });
+  vi.useRealTimers();
+  return { pressTaken };
+}
+
 /** A press let go before it is a hold. */
 function press(element: Element, pointerType: "touch" | "mouse"): void {
   fireEvent.pointerDown(element, { pointerType, pointerId: 1, button: 0, clientX: 10, clientY: 10 });
@@ -203,6 +225,57 @@ describe("R9368000 a settings option shows its explanation when asked", () => {
       expect(readSettings().dragToPlay).toBe(before);
     },
   );
+
+  it.each(["touch", "mouse"] as const)(
+    "R9368000 the click that ends a hold is swallowed where the list has moved another option under it (%s)",
+    (pointerType) => {
+      render(panel());
+      const before = readSettings();
+      const third = screen.getByTestId<HTMLInputElement>("setting-autoEndTurn");
+      for (const under of [third, nameOf("End turn automatically")]) {
+        fireEvent.click(nameOf("Drag to play"));
+        const { pressTaken } = holdOver(screen.getByTestId("setting-confirmEndTurn"), under, pointerType);
+        expect(openNames()).toEqual(["Confirm end turn"]);
+        expect(third.checked).toBe(before.autoEndTurn);
+        expect(readSettings()).toEqual(before);
+        expect(pressTaken).toBe(true);
+        fireEvent.click(nameOf("Confirm end turn"));
+      }
+      // Only that click: the next press there is its own.
+      holdOver(screen.getByTestId("setting-confirmEndTurn"), third, pointerType);
+      press(third, pointerType);
+      expect(readSettings().autoEndTurn).toBe(!before.autoEndTurn);
+    },
+  );
+
+  it("R9368000 a hold whose lift sends no click swallows nothing after CLICK_SUPPRESS_MS, or after a key", () => {
+    render(panel());
+    const before = readSettings().dragToPlay;
+    const toggle = screen.getByTestId<HTMLInputElement>("setting-dragToPlay");
+    // A mouse let go over another option: no click follows, and the held row's press is over all the same.
+    const elsewhere = nameOf("End turn automatically");
+    const at = { pointerType: "mouse", pointerId: 1, button: 0, clientX: 10, clientY: 10 };
+    const holdAndLift = (): void => {
+      fireEvent.pointerDown(toggle, at);
+      act(() => {
+        vi.advanceTimersByTime(LONG_PRESS_MS);
+      });
+      fireEvent.pointerUp(elsewhere, at);
+    };
+    vi.useFakeTimers();
+    holdAndLift();
+    act(() => {
+      vi.advanceTimersByTime(CLICK_SUPPRESS_MS);
+    });
+    expect(vi.getTimerCount()).toBe(0);
+    fireEvent.click(toggle);
+    expect(readSettings().dragToPlay).toBe(!before);
+
+    holdAndLift();
+    fireEvent.keyDown(toggle, { key: " " });
+    fireEvent.click(toggle);
+    expect(readSettings().dragToPlay).toBe(before);
+  });
 
   it("R9368000 a quick press on the switch flips it and opens nothing", () => {
     render(panel());

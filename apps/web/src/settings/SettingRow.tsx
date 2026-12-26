@@ -16,6 +16,7 @@ import {
   type ReactNode,
 } from "react";
 
+import { CLICK_SUPPRESS_MS } from "../cards/inspect/constants.ts";
 import { useInspectTrigger } from "../cards/inspect/useInspectTrigger.tsx";
 import "./settings.css";
 
@@ -47,6 +48,51 @@ const NO_OVERLAY = (): null => null;
 /** A hold on a picker or on the slider's track is that control's own; a held control has none of its own. */
 const OWN_HOLD = 'select:enabled, input[type="range"]:enabled';
 
+/**
+ * The click that ends a hold is swallowed wherever it lands: opening the held row folds the one above it, or
+ * scrolls the list, so another option can be under the finger by the lift. So the window takes it, before anything
+ * under it does, with the mouse press a touch's lift sends ahead of it, which would open a picker or move a slider.
+ * It ends with that click, with the next press or key, or CLICK_SUPPRESS_MS after a lift that sends none.
+ * `onLift` ends the held row's press, wherever it is let go.
+ */
+function swallowLift(pointerId: number | null, onLift: () => void): void {
+  let expiry: ReturnType<typeof setTimeout> | null = null;
+  const listening = new AbortController();
+  const end = (): void => {
+    if (expiry !== null) clearTimeout(expiry);
+    listening.abort();
+  };
+  const lift = (event: PointerEvent): void => {
+    if (event.pointerId !== pointerId) return;
+    onLift();
+    // A cancelled pointer sends no click.
+    if (event.type === "pointercancel") end();
+    else expiry = setTimeout(end, CLICK_SUPPRESS_MS);
+  };
+  const options = { capture: true, signal: listening.signal };
+  window.addEventListener("pointerup", lift, options);
+  window.addEventListener("pointercancel", lift, options);
+  window.addEventListener("pointerdown", end, options);
+  window.addEventListener(
+    "keydown",
+    () => {
+      // Only once let go: a key pressed during the hold leaves the lift's click still to come.
+      if (expiry !== null) end();
+    },
+    options,
+  );
+  window.addEventListener("mousedown", (event) => event.preventDefault(), options);
+  window.addEventListener(
+    "click",
+    (event) => {
+      event.preventDefault();
+      event.stopPropagation();
+      end();
+    },
+    options,
+  );
+}
+
 export function SettingRow({ name, explanation, control, below, className, lineClassName, children }: SettingRowProps): ReactElement {
   const id = useId();
   const nameId = `${id}-name`;
@@ -68,8 +114,9 @@ export function SettingRow({ name, explanation, control, below, className, lineC
     {
       hover: false,
       holdAnyPointer: true,
-      onLongPress: () => {
+      onLongPress: (pointerId) => {
         held.current = true;
+        swallowLift(pointerId ?? null, () => handlers.onPointerUp());
         toggle();
       },
     },
@@ -114,8 +161,6 @@ export function SettingRow({ name, explanation, control, below, className, lineC
             if (!held.current) handlers.onPointerCancel(event);
           }}
           onContextMenu={handlers.onContextMenu}
-          // The click that ends a hold is swallowed here, before it reaches the name or flips the switch.
-          onClickCapture={handlers.onClickCapture}
         >
           <div className={line}>
             <button type="button" className="settings-name" aria-expanded={open} aria-controls={textId} onClick={toggle}>
