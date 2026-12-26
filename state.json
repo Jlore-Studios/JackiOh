@@ -28332,6 +28332,8 @@
           9258
         ],
         "ends": "2026-12-26T18:26:19Z",
+        "lifted": true,
+        "lifted_at": "2026-12-26T18:32:02Z",
         "paths": [
           "apps/web/src/routes/dev/fx.test.tsx",
           "crates/run/src/battlegrounds/mod.rs",
@@ -28373,7 +28375,8 @@
           "docs/battlegrounds.md",
           "apps/web/src/wire/generated/BgSeat.ts"
         ],
-        "since": "2026-12-26T16:26:19Z"
+        "since": "2026-12-26T16:26:19Z",
+        "why": "it waited 120 minutes behind #9065, #9252, #9257, #9258, #9293, #9438 and #9464, the most an item waits for files it shares (`hold_minutes`), so it is built anyway"
       },
       "forced": false,
       "handoff": {
