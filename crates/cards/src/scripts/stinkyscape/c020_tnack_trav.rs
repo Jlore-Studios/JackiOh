@@ -3,7 +3,8 @@
 //! rarity (a token's is Token, whatever it printed; R1876003); `copy_unit_text` (R1850000): keywords, aura,
 //! triggers, hooks, Death, Activates and numbers onto this body until it leaves the field (R78); name,
 //! cost, type, tags, rarity and stats kept; the copied Cry does not run. A copied Aura that draws keywords
-//! draws this card's own as the copy lands (R4839000). An Immutable Tnack Trav copies nothing.
+//! draws this card's own as the copy lands (R4839000). An Immutable Tnack Trav copies nothing. Radiant is
+//! 12/12 (R275).
 
 use jackioh_engine::prelude::*;
 
@@ -48,7 +49,7 @@ pub fn script() -> CardScripts {
 
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::effects::{drawn_combat_keywords, random_pool_keywords};
+    use jackioh_engine::effects::{drawn_combat_keywords, fuse_cards, random_pool_keywords};
     use crate::testing::*;
 
     use super::ID;
@@ -60,6 +61,8 @@ mod tests {
     /// C+ #73.1 Classic Golem, a unit token printed Legendary: its rarity is Token.
     const GOLEM: &str = "classicplus-073-1";
     const CORE_SYSTEM: &str = "stinkyscape-117";
+    /// VG #12 Atlas Pauldron, whose aura gives its declared `armor`.
+    const PAULDRON: &str = "vainglorious-012";
     /// M #65 Keymaster Keenus, Legendary.
     const KEENUS: &str = "meditative-065";
     /// S #111 Shockwave447, Mythic.
@@ -269,6 +272,32 @@ mod tests {
         assert!(unit_has(s.state(), &trav, KeywordKind::Rush));
         assert!(!unit_has(s.state(), &trav, KeywordKind::Charge));
         s.expect_stats(&trav, json!({ "attack": 6, "health": 6 }));
+    }
+
+    /// The copied aura reads its number off the text, not off this card, which declares none (fuzz seed 16914).
+    #[test]
+    fn r1850000_a_copied_fused_aura_reads_its_own_number() {
+        for (radiant, armor) in [(false, 1), (true, 2)] {
+            let mut s = board(radiant, json!([KEENUS]));
+            let keenus = s.unit_at(P2, 1);
+            let fused = fuse_cards(json_as(json!({
+                "instanceIds": [keenus.id],
+                "defIds": [PAULDRON],
+                "targetInstanceId": keenus.id,
+            })));
+            crate::run_as(&mut s, fused, P2);
+            let keenus = s.unit_at(P2, 1);
+            assert!(keenus.def_id.starts_with("t-"), "{}", keenus.def_id);
+            s.play(ID, pick(&keenus));
+            let trav = s.unit_at(P1, 1);
+            for unit in [trav, s.unit_at(P1, 2)] {
+                assert!(
+                    s.stats(&unit.id).keywords.contains(&Keyword::Armor { n: armor }),
+                    "radiant {radiant}: {:?}",
+                    s.stats(&unit.id).keywords
+                );
+            }
+        }
     }
 
     #[test]

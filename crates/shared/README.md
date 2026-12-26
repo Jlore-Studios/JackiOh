@@ -208,14 +208,14 @@ never state, so a hidden card cannot be named by it.
   catalog text only (`face/long.rs`, which says how to write one). `long_text_problems` is its check: an unknown
   id, a `{key}` the card does not declare, a number its face prints left out, differing faces without Radiant words;
   `repeated_keys` fails on a card or face written twice.
-- **A Starship's name** is the hull's (R3045000): the engine joins a fused card's names ("Dormant Starship +
-  Miner mk1"), and the face prints the name the Starship launched under, else the Dormant Starship's, in Chinese
-  on a Chinese face, whenever the view says the unit is a Starship or the definition holds the hull among its
-  ingredients (`fused.rs` walks them, a fusion of fusions to its leaves, from the definition or the id it
-  spells). The web's art code reads the same ids in `apps/web/src/cards/fused.ts`.
-- **A unit holding gear** (Miners or Weapons equipped into it) is printed as its host (R5050000): the host's name
-  and text, the gear in `equipped`, oldest first (`fused.rs` `equipped_of`, `tuning.rs` `as_host`); the log names
-  it for its host too.
+- **A Starship's name** is the one it launched under, else the hull's (R3045000), in Chinese on a Chinese face,
+  whenever the view says the unit is a Starship or the definition is a Dormant Starship with cards fused into it.
+- **A card others were fused into** is printed as itself (R9157000), the card the engine's `identity_of` reads
+  off its id: its name and text, and the cards it took in listed in `equipped`, oldest first (`fused.rs`
+  `equipped_of`, `tuning.rs` `as_host`), headed Equipped when every one is gear (a Miner, a Weapon, a Jilliax
+  Module; R5050000), else Fused. The web's art, flavor and picks read the same id
+  (`apps/web/src/cards/fused.ts`). Cards fused together are a Fused token, printing their composed text
+  (R9157001).
 - **A fused text's numbers** are each leaf's own (R5049000, `tuning.rs` `with_part_numbers`): the first leaf to
   declare a key prints the view's number, a later one its own declaration as the card's tuning moves it.
 - **Locale and catalog come in as arguments.** The catalog is the engine's registered one, with the
@@ -258,7 +258,7 @@ with its tooltip (R2783001); a `summoned` by Reborn reads "came back"; the view 
   client's: it keeps the `LogLine`s it was handed, and the face of the definition without the instance (R745).
 - **Final words.** Every sentence is an English key `data/zh-CN.json` translates, beside the face model's;
   a card is named in the reader's language (R711000) or in Chinese where the view flags it (R1301), a fusion
-  holding the Dormant Starship by the hull's name in either (R3045000: `face/fused.rs`, as its face is); a list is
+  by the card it is still (R9157000: `face/fused.rs`, as its face is); a list is
   joined as the reader's language joins one; the engine's own sentences a line quotes (a modifier's label, a
   quest's words, a Call to Chaos effect) are translated by the same dictionary, which holds the matching keys
   of the web's, since a finished sentence from the engine matches the key its values were filled into. The web's

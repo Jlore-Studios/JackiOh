@@ -817,7 +817,7 @@ mod r77_r102_fuse_cards_s6_3_fuse_s8_5_c99_s8_4_c85 {
         // the second fuses with the played card gone.
         let mut keys = transient_ids(&state);
         keys.sort();
-        assert_eq!(keys, vec!["t-1:rn-alpha+rn-beta", "t-2:rn-alpha+rn-beta"]);
+        assert_eq!(keys, vec!["t-1:rn-alpha+rn-beta!", "t-2:rn-alpha+rn-beta!"]);
 
         // Both targets survive fused in their lanes (R77 keeps the instance).
         let kept_first = card_at(&state, slot(P1, Row::Units, 2)).cloned();
@@ -865,7 +865,7 @@ mod r77_r102_fuse_cards_s6_3_fuse_s8_5_c99_s8_4_c85 {
         let ran = run(&mut state, &[effect], as_p1());
 
         assert_eq!(draws(&ran), 1);
-        assert_eq!(transient_ids(&state), vec!["t-1:rn-alpha+rn-beta"]);
+        assert_eq!(transient_ids(&state), vec!["t-1:rn-alpha+rn-beta!"]);
         let fused_count = [&first, &second]
             .iter()
             .filter(|card| live(&state, &card.id).def_id != beta().id)
@@ -926,7 +926,7 @@ mod r77_r102_fuse_cards_s6_3_fuse_s8_5_c99_s8_4_c85 {
         assert_eq!(kinds, vec!["Rush", "Taunt"]);
         let mut tags: Vec<&str> = fused.tags.iter().map(|tag| tag.as_str()).collect();
         tags.sort();
-        assert_eq!(tags, vec!["Felinor", "Human"]);
+        assert_eq!(tags, vec!["Felinor", "Human", "Token"]);
         // R77's cap: 3 + 2 = 5 exceeds FUSE_COST_CAP, so it costs 4.
         assert_eq!(
             serde_json::to_value(fused.cost).expect("a cost serializes"),
@@ -1036,7 +1036,7 @@ mod r77_r102_fuse_cards_s6_3_fuse_s8_5_c99_s8_4_c85 {
 
         // R77: the fused card is the target, in its zone, damage intact.
         let now = live(&state, &victim.id);
-        assert_eq!(now.def_id, "t-1:rn-beta+rn-alpha");
+        assert_eq!(now.def_id, "t-1:rn-beta+rn-alpha!");
         assert_eq!(
             now.zone,
             Zone::Field {

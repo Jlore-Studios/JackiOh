@@ -1,18 +1,15 @@
-// What a fused definition is made of, for how its card looks (R3045000, issue #3045). The engine's Fuse
-// (crates/engine/src/subsystems/fuse.rs `build_def`) unions the ingredients' tags and joins their names, so
-// a card that took an Equip, or a Starship that took a piece, is named and tagged as all of them. Which
-// ingredient a fused card is drawn as, and what a fused Dormant Starship is called, are the client's:
-// `cards/art/fusedArt.ts` and `cards/model.ts`, `chinese.ts` and `game/Log.tsx`. The engine's names and
-// tags stay as they are, since a rule can read them (R2529000). Presentation only (CLAUDE.md rule 7).
+// What a fused definition is made of, and which card it still is, for how it looks (R3045000, R9157000). A card
+// something is fused into stays itself, and the id the engine's Fuse writes marks it
+// (crates/engine/src/catalog.rs `identity_of`): its art, flavor and picks are that card's (`cards/art/fusedArt.ts`,
+// `flavor.ts`, `cosmetics.ts`, `chinese.ts`). Presentation only (CLAUDE.md rule 7).
 
 import type { CardDef } from "@jackioh/shared";
 
 /** A card's definition by id, wherever the reader finds it (`useDefResolver`, a catalog lookup). */
 export type DefOf = (id: string) => CardDef | undefined;
 
-/** The Dormant Starship's catalog id (Stinkyscape, R1852000); `cards/fused.test.ts` holds both to the catalog's. */
+/** The Dormant Starship's catalog id (Stinkyscape, R1852000); `cards/fused.test.ts` holds it to the catalog's. */
 export const DORMANT_STARSHIP_ID = "stinkyscape-t-dormant-starship";
-export const DORMANT_STARSHIP_NAME = "Dormant Starship";
 
 /** `/^t-\d+:/`, the head of a fused id (`catalog.rs` `fused_head_len`, R179). */
 const FUSED_HEAD = /^t-\d+:/;
@@ -20,19 +17,22 @@ const FUSED_HEAD = /^t-\d+:/;
 const DIGEST_MARK = "#";
 /** R469: the mark an ingredient that went in on its Radiant face carries in a readable id. */
 const RADIANT_MARK = "*";
+/** R9157000: the mark the ingredient the others were fused into carries, last; a digest names that card after it. */
+const KEPT_MARK = "!";
 const OPEN = "(";
 const CLOSE = ")";
 const JOIN = "+";
 
-/** An ingredient as a fused id spells it (R179: a fused one in parentheses, R469: a Radiant one marked), as its id. */
+/** An ingredient as a fused id spells it (R179: a fused one in parentheses, its marks after it), as its id. */
 function bareId(spelled: string): string {
-  const unmarked = spelled.endsWith(RADIANT_MARK) ? spelled.slice(0, -RADIANT_MARK.length) : spelled;
+  const unkept = spelled.endsWith(KEPT_MARK) ? spelled.slice(0, -KEPT_MARK.length) : spelled;
+  const unmarked = unkept.endsWith(RADIANT_MARK) ? unkept.slice(0, -RADIANT_MARK.length) : unkept;
   return unmarked.startsWith(OPEN) && unmarked.endsWith(CLOSE) ? unmarked.slice(OPEN.length, -CLOSE.length) : unmarked;
 }
 
 /**
- * R179, R468: the ingredient ids a readable fused id spells, split at its top-level `+` signs; null for a
- * digest, which spells none.
+ * R179, R468: the ingredients a readable fused id spells, marks and all, split at its top-level `+` signs;
+ * null for a digest, which spells none.
  */
 function spelledIngredients(id: string): string[] | null {
   const body = id.replace(FUSED_HEAD, "");
@@ -45,7 +45,7 @@ function spelledIngredients(id: string): string[] | null {
     if (mark === OPEN) depth++;
     else if (mark === CLOSE) depth--;
     else if (at === body.length || (mark === JOIN && depth === 0)) {
-      spelled.push(bareId(body.slice(from, at)));
+      spelled.push(body.slice(from, at));
       from = at + JOIN.length;
     }
   }
@@ -60,7 +60,7 @@ function spelledIngredients(id: string): string[] | null {
  */
 export function fusedParts(id: string, defOf: DefOf, inside: ReadonlySet<string> = new Set()): string[] | null {
   const listed = defOf(id)?.ingredients?.map((ingredient) => ingredient.defId);
-  const ingredients = listed !== undefined && listed.length > 0 ? listed : FUSED_HEAD.test(id) ? spelledIngredients(id) : undefined;
+  const ingredients = listed !== undefined && listed.length > 0 ? listed : FUSED_HEAD.test(id) ? spelledIngredients(id)?.map(bareId) ?? null : undefined;
   if (ingredients === undefined) return [id];
   if (ingredients === null || inside.has(id)) return null;
   const parts: string[] = [];
@@ -72,18 +72,17 @@ export function fusedParts(id: string, defOf: DefOf, inside: ReadonlySet<string>
   return parts;
 }
 
-/** Whether `def` is a fusion with the Dormant Starship's hull among its ingredients, in any depth. */
-export function holdsDormantStarship(def: CardDef, defOf: DefOf = () => undefined): boolean {
-  const parts = fusedParts(def.id, (id) => (id === def.id ? def : defOf(id)));
-  return parts !== null && parts.length > 1 && parts.includes(DORMANT_STARSHIP_ID);
-}
-
 /**
- * R8880000: whether the card `id` is the Dormant Starship or has that hull fused into it; another hull's card is
- * neither. Where a digest hides the ingredients (R468), the definition's name, joined by the Fuse, still says so.
+ * R9157000: the card `id` is: the one the others were fused into, walked through a fusion of fusions; itself for
+ * a catalog card and for cards fused together (R9157001), which are no other card. The engine's `identity_of`.
  */
-export function isDormantStarship(id: string, defOf: DefOf): boolean {
-  const parts = fusedParts(id, defOf);
-  if (parts !== null) return parts.includes(DORMANT_STARSHIP_ID);
-  return defOf(id)?.name.split(" + ").includes(DORMANT_STARSHIP_NAME) === true;
+export function identityOf(id: string): string {
+  if (!FUSED_HEAD.test(id)) return id;
+  const spelled = spelledIngredients(id);
+  if (spelled === null) {
+    const mark = id.indexOf(KEPT_MARK);
+    return mark < 0 ? id : id.slice(mark + KEPT_MARK.length);
+  }
+  const kept = spelled.find((ingredient) => ingredient.endsWith(KEPT_MARK));
+  return kept === undefined ? id : identityOf(bareId(kept));
 }
