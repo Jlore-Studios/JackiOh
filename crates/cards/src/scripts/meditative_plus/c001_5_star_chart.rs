@@ -8,7 +8,7 @@
 //! R1178002: an AI generated token, with no printed rarity.
 
 use jackioh_engine::config::{STARSCAPE_CHART, STARSCAPE_CHART_BEFORE_5347};
-use jackioh_engine::effects::travel_starscape_with;
+use jackioh_engine::effects::travel_starscape;
 use jackioh_engine::prelude::*;
 use jackioh_engine::subsystems::starscape::StarscapeChart;
 
@@ -22,7 +22,7 @@ fn star_chart(how: StarscapeChart) -> Script {
     Script {
         cry: Some(hook(move |ctx| {
             (0..param(&*ctx, "nodes").max(0))
-                .map(|_| travel_starscape_with(EDGE_OF_THE_UNIVERSE, how))
+                .map(|_| travel_starscape(EDGE_OF_THE_UNIVERSE, how))
                 .collect()
         })),
         ..Script::default()

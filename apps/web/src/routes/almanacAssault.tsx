@@ -6,7 +6,7 @@ import type { ReactElement } from "react";
 
 import { t } from "../i18n/i18n.ts";
 import { createDeviceFlag, useDeviceFlag } from "../settings/deviceFlag.ts";
-import { useKeptNotice } from "../settings/StorageNotice.tsx";
+import { useDeviceFlagNotice } from "../settings/StorageNotice.tsx";
 
 import "../tabs/tabs.css";
 
@@ -25,13 +25,7 @@ export function useAlmanacAssault(): { shown: boolean; toggle: () => void } {
 
 export function AssaultButton({ shown, onToggle }: { shown: boolean; onToggle: () => void }): ReactElement {
   const testid = almanacAssaultTestid.toggle;
-  const kept = useKeptNotice({
-    subscribe: flag.subscribe,
-    isUnsaved: flag.isUnsaved,
-    retryPersist: flag.retryPersist,
-    testId: `storage-notice-${testid}`,
-    retryTestId: `storage-retry-${testid}`,
-  });
+  const kept = useDeviceFlagNotice(flag, testid);
   return (
     <>
       <div className="segmented">

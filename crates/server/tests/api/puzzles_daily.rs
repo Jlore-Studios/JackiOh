@@ -2,7 +2,7 @@
 //! (R8357000), its own day, the grace and the streak (R8357001), the archive (R8357002) and the pool loop's
 //! making (R9092000), on a paused clock with a stub generator.
 
-use std::sync::atomic::{AtomicUsize, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex, mpsc};
 use std::time::Duration;
 
@@ -516,6 +516,102 @@ fn three_of(day: &str) -> Vec<(PuzzleKind, Option<String>, Option<Tier>)> {
     [Tier::Easy, Tier::Medium, Tier::Hard]
         .map(|tier| (PuzzleKind::Daily, Some(day.to_string()), Some(tier)))
         .to_vec()
+}
+
+/// Holds the generator at `held` until the sender is used or dropped; the flag says it was reached.
+fn hold_at(app: &App, held: Tier) -> (mpsc::Sender<()>, Arc<AtomicBool>) {
+    let (release, gate) = mpsc::channel::<()>();
+    let gate = Mutex::new(gate);
+    let reached = Arc::new(AtomicBool::new(false));
+    let noted = Arc::clone(&reached);
+    app.puzzles.daily.set_generator(Arc::new(move |seed: &str, tier, _family, _version: &str| {
+        if tier == held {
+            noted.store(true, Ordering::SeqCst);
+            let _ = gate.lock().expect("the gate").recv();
+        }
+        stub_generated(seed, tier)
+    }));
+    (release, reached)
+}
+
+/// A request for today's three, answered while `held`'s walk is still in the generator past midnight.
+async fn walk_across_midnight(
+    app: &Arc<App>,
+    who: &Account,
+    held: Tier,
+    before: usize,
+) -> (mpsc::Sender<()>, Value) {
+    let (release, reached) = hold_at(app, held);
+    let request = tokio::spawn({
+        let (app, token) = (Arc::clone(app), who.token.clone());
+        async move { daily(&app, Some(&token), None).await }
+    });
+    while !reached.load(Ordering::SeqCst) || stored(app).await.len() < before {
+        tokio::task::yield_now().await;
+    }
+    move_to(tomorrow_start() + 1).await;
+    let (status, body) = request.await.expect("the request");
+    assert_eq!(status, 200, "{body}");
+    (release, body)
+}
+
+/// Waits for the walks out to store up to `count` puzzles.
+async fn stored_up_to(app: &App, count: usize) {
+    while stored(app).await.len() < count {
+        tokio::task::yield_now().await;
+    }
+}
+
+#[tokio::test]
+async fn r8357000_a_walk_that_crosses_midnight_fills_its_own_day() {
+    let (app, who, _) = solver().await;
+    let first = today();
+    let (release, body) = walk_across_midnight(&app, &who, Tier::Hard, 2).await;
+    assert_ne!(today(), first);
+    assert_eq!((body["day"].clone(), id_of(&body, 2)), (json!(first), None));
+    release.send(()).expect("the walk waits");
+    stored_up_to(&app, 3).await;
+    assert_eq!(days_and_tiers(&by_slot(&app).await), three_of(&first));
+    let hard = by_slot(&app).await.pop().expect("hard");
+    assert_eq!(hard.seed, format!("puzzle-{first}-hard-0"));
+    // The new day's three are its own, and the day before reads whole.
+    release.send(()).expect("the new day's walk waits");
+    let second = served(&app, &who, None).await;
+    assert_eq!(second["day"], json!(today()));
+    let held = served(&app, &who, Some(&first)).await;
+    assert_eq!(id_of(&held, 2), Some(hard.puzzle.id));
+    assert!(ids(&held).iter().zip(ids(&second)).all(|(old, new)| new.is_some() && *old != new));
+}
+
+#[tokio::test]
+async fn a_past_day_read_while_its_only_walk_is_out_is_not_found() {
+    let (app, who, _) = solver().await;
+    let first = today();
+    let (release, body) = walk_across_midnight(&app, &who, Tier::Easy, 0).await;
+    assert_eq!(ids(&body), [None, None, None]);
+    // Nothing is stored for the day yet, so it reads as one that never had a puzzle.
+    let (status, body) = daily(&app, Some(&who.token), Some(&first)).await;
+    assert_eq!(status, 404, "{body}");
+    release.send(()).expect("the walk waits");
+    stored_up_to(&app, 3).await;
+    let held = served(&app, &who, Some(&first)).await;
+    assert!(ids(&held).iter().all(Option::is_some), "{held}");
+}
+
+#[tokio::test]
+async fn an_attempt_on_a_daily_retired_in_its_day_is_refused_and_moves_nothing() {
+    let (app, who, _) = solver().await;
+    let [easy, _, _] = open(&app, &who).await;
+    q!(app, puzzles_retire(&easy, now_ms(), "earlier_patch"));
+    let (status, answer) = attempt(&app, Some(&who.token), &easy, true).await;
+    assert_eq!(status, 409, "{answer}");
+    let player = q!(app, puzzle_profiles_get(&who.id));
+    assert!(player.is_none_or(|player| player.dailies == counts(0, 0, 0)
+        && player.solved == counts(0, 0, 0)
+        && (player.streak, player.streak_day) == (0, None)));
+    let body = served(&app, &who, None).await;
+    assert_ne!(id_of(&body, 0), Some(easy));
+    assert_eq!(states(&body), ["unattempted", "unattempted", "unattempted"]);
 }
 
 #[tokio::test]

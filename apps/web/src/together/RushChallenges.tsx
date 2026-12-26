@@ -33,11 +33,15 @@ export function RushChallenges({ social }: { social: SocialReads }): ReactElemen
 
   /** The last read held a challenge of the player's own. */
   const hadOutgoing = useRef(false);
+  /** The battle the last read held: a challenge sent since, a live one among them, did not start it. */
+  const hadBattle = useRef<string | null>(null);
   const ours = rush.outgoing.length > 0;
   useEffect(() => {
     const watching = hadOutgoing.current || followingChallenge();
     hadOutgoing.current = ours;
-    if (rush.battle === null || !watching) return;
+    const started = rush.battle !== hadBattle.current;
+    hadBattle.current = rush.battle;
+    if (rush.battle === null || !started || !watching) return;
     stopFollowingChallenge();
     // R1754000: unsaved work may hold the move; the toast below stays then.
     if (addressed !== rush.battle) navigate(rushBattlePath(rush.battle));

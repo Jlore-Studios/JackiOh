@@ -1064,10 +1064,8 @@ mod tests {
     }
 
     #[test]
-    fn r6026000_the_ranges_end_at_the_most_days_a_read_answers() {
-        use crate::config::{ADMIN_DAILY_DAYS_MAX, ADMIN_DAILY_RANGES_DAYS};
-        assert_eq!(ADMIN_DAILY_RANGES_DAYS.last(), Some(&ADMIN_DAILY_DAYS_MAX));
-        assert!(ADMIN_DAILY_RANGES_DAYS.windows(2).all(|pair| pair[0] < pair[1]));
+    fn r6026000_the_days_a_pass_rebuilds_are_within_the_most_days_a_read_answers() {
+        use crate::config::ADMIN_DAILY_DAYS_MAX;
         const { assert!(ADMIN_DAILY_OPEN_DAYS >= 1 && ADMIN_DAILY_OPEN_DAYS <= ADMIN_DAILY_DAYS_MAX) };
     }
 

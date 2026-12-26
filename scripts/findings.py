@@ -56,8 +56,6 @@ CLEAR_AFTER_RUNS = 3
 FINDINGS_KEPT = 100
 #: The file each job's keys are in, beside failures.json (scripts/failures.py KEYS_FILE).
 KEYS_FILE = "findings.json"
-#: A job's conclusions that mean its tests ran to an end.
-RAN = ("success", "failure")
 
 START = "<!-- findings:start -->"
 END = "<!-- findings:end -->"

@@ -275,6 +275,16 @@ async fn next_of(app: &Arc<App>, run: &RushRun) -> Result<Option<PuzzleRow>, Api
     }
 }
 
+/// R8358000: whether `run`'s player has seen `puzzle`'s solution since it was picked, asked under the lock
+/// the solution is shown under. A battle's list is fixed, and no solution is shown while it lasts (R8359001).
+async fn seen_since(tx: &mut Tx<'_>, run: &RushRun, puzzle: &str) -> StoreResult<bool> {
+    Ok(run.battle.is_none()
+        && tx
+            .puzzle_attempts_prior(&run.profile_id, puzzle)
+            .await?
+            .solution_seen)
+}
+
 /// R8358000: the puzzle `run` waits on, dealt and recorded first when there is none. Safe to ask twice: a
 /// puzzle joins the list only while the list is as `run` had it. `record` deals an answer's next puzzle
 /// itself when one is ready.
@@ -296,8 +306,13 @@ async fn deal(app: &Arc<App>, mut run: RushRun) -> Result<(RushRun, Option<Puzzl
         return Ok((run, None));
     };
     let mut tx = app.db.begin(None).await?;
+    tx.puzzle_profiles_lock(&PuzzleProfile::start(&run.profile_id, now_ms()))
+        .await?;
     let mut held = tx.rush_get(&run.id, true).await?.ok_or_else(no_run)?;
-    if held.finished_at.is_none() && held.puzzles == run.puzzles {
+    if held.finished_at.is_none()
+        && held.puzzles == run.puzzles
+        && !seen_since(&mut tx, &held, &row.puzzle.id).await?
+    {
         held.puzzles.push(row.puzzle.id.clone());
         held.served_at = now_ms();
         tx.rush_put(&held).await?;
@@ -305,7 +320,7 @@ async fn deal(app: &Arc<App>, mut run: RushRun) -> Result<(RushRun, Option<Puzzl
         return Ok((held, Some(row)));
     }
     tx.commit().await?;
-    // Another request dealt it, or ended the run, meanwhile.
+    // Another request dealt it, or ended the run, meanwhile; or its solution was read, and the next read picks.
     let puzzle = match held.waiting().filter(|_| held.finished_at.is_none()) {
         Some(id) => read_puzzle(app, id).await?,
         None => None,
@@ -608,7 +623,10 @@ async fn record(
     } else {
         // Timed now: the next answer's floor runs from here (R8358001).
         let now = now_ms();
-        dealt = next.filter(|_| run.takes_a_puzzle(now));
+        dealt = match next.filter(|_| run.takes_a_puzzle(now)) {
+            Some(row) if seen_since(&mut tx, &run, &row.puzzle.id).await? => None,
+            next => next,
+        };
         if let Some(row) = &dealt {
             run.puzzles.push(row.puzzle.id.clone());
             run.served_at = now;

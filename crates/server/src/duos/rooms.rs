@@ -19,8 +19,9 @@ use jackioh_engine::config::Difficulty;
 
 use crate::actor::contracts::one_tx;
 use crate::actor::registry::panic_text;
+use crate::actor::rooms::{CodeScript, ScriptedRoomCodes, mint_code, script_codes_in};
 use crate::api::collection::caller_profile;
-use crate::api::crypto::{is_well_formed_code, normalize_code, random_code};
+use crate::api::crypto::{is_well_formed_code, normalize_code};
 use crate::api::decks::{
     FrozenChoice, ModeChoiceInput, assert_free_to_play, freeze_choice, join_refusal, lean_of,
     read_mode_choice,
@@ -76,42 +77,11 @@ fn forget_seed(code: &str) {
 }
 
 thread_local! {
-    static SCRIPTED_CODES: RefCell<Option<ScriptedCodes>> = const { RefCell::new(None) };
-}
-
-struct ScriptedCodes {
-    codes: Vec<String>,
-    minted: usize,
+    static SCRIPTED_CODES: CodeScript = const { RefCell::new(None) };
 }
 
 pub fn script_room_codes(codes: &[&str]) -> ScriptedRoomCodes {
-    let codes = codes.iter().map(|code| (*code).to_string()).collect();
-    SCRIPTED_CODES.with(|scripted| *scripted.borrow_mut() = Some(ScriptedCodes { codes, minted: 0 }));
-    ScriptedRoomCodes { _private: () }
-}
-
-pub struct ScriptedRoomCodes {
-    _private: (),
-}
-
-impl Drop for ScriptedRoomCodes {
-    fn drop(&mut self) {
-        SCRIPTED_CODES.with(|scripted| *scripted.borrow_mut() = None);
-    }
-}
-
-fn mint_code() -> String {
-    SCRIPTED_CODES.with(|scripted| {
-        let mut scripted = scripted.borrow_mut();
-        match scripted.as_mut() {
-            Some(script) if !script.codes.is_empty() => {
-                let code = script.codes[script.minted.min(script.codes.len() - 1)].clone();
-                script.minted += 1;
-                code
-            }
-            _ => random_code(ROOM_CODE_LENGTH),
-        }
-    })
+    script_codes_in(&SCRIPTED_CODES, codes)
 }
 
 // ---- Reading a request ----
@@ -219,7 +189,7 @@ pub async fn create(app: &Arc<App>, req: Req) -> ApiResult {
     }
 
     for _attempt in 0..ROOM_CODE_MINT_ATTEMPTS {
-        let code = mint_code();
+        let code = mint_code(&SCRIPTED_CODES);
         let room = DuosRoom {
             code: code.clone(),
             host: profile.id.clone(),

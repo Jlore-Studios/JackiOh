@@ -841,16 +841,8 @@ pub struct DecisivenessRow<'a> {
     pub made: bool,
 }
 
-/// R5036000: each row's Decisiveness, the field read over non-rule-made rows as for deck cards (R4552001).
-pub fn decisiveness_rows(
-    rows: &[DecisivenessRow<'_>],
-    baseline: &SwingBaseline,
-) -> (DecisivenessField, Vec<Option<f64>>) {
-    let (_, field, read) = rows_read(rows, baseline);
-    (field, read)
-}
-
-/// `decisiveness_rows`' spreads, field and figures.
+/// R5036000: each row's Decisiveness, with the spreads and the field read over non-rule-made rows as for
+/// deck cards (R4552001).
 fn rows_read(
     rows: &[DecisivenessRow<'_>],
     baseline: &SwingBaseline,
@@ -868,8 +860,8 @@ fn rows_read(
     (spreads, field, read)
 }
 
-/// R8230000: `decisiveness_rows_with_created`'s answer: the deck rows' field and figures, exactly
-/// `decisiveness_rows`', and the Created rows' beside them.
+/// R8230000: `decisiveness_rows_with_created`'s answer: the deck rows' field and figures, and
+/// the Created rows' beside them.
 #[derive(Clone, Debug, PartialEq)]
 pub struct RowsDecisiveness {
     pub field: DecisivenessField,
@@ -878,10 +870,11 @@ pub struct RowsDecisiveness {
     pub created: Vec<Option<f64>>,
 }
 
-/// R8230000: `decisiveness_rows` over `rows`, and beside them each Created row's (a token's play version)
-/// over the same baseline (R5036000), as `swing_report` reads a Created card (R4552002): its terms read as
-/// Created, against spreads and a field of the Created rows a card makes; a rule-made one (R4082000's
-/// `made_by_the_rules`) against the deck rows' and in neither. No Created row moves a deck row.
+/// R8230000: each of `rows`' Decisiveness (`rows_read`, R5036000), and beside them each Created row's (a
+/// token's play version) over the same baseline (R5036000), as `swing_report` reads a Created card
+/// (R4552002): its terms read as Created, against spreads and a field of the Created rows a card makes; a
+/// rule-made one (R4082000's `made_by_the_rules`) against the deck rows' and in neither. No Created row
+/// moves a deck row.
 pub fn decisiveness_rows_with_created(
     rows: &[DecisivenessRow<'_>],
     created: &[(&str, &SwingTally)],

@@ -11,7 +11,7 @@ use crate::config::{
     STARSCAPE_ANCIENT_FLEET_ODDS_DENOMINATOR, STARSCAPE_CHART, STARSCAPE_CHART_BEFORE_5347,
     STARSCAPE_DEALT_NODES, STARSCAPE_EDGE_TRAVELS, STARSCAPE_REWARDS, STARSCAPE_TRAVEL_MANA,
 };
-use crate::effects::travel_starscape_with;
+use crate::effects::travel_starscape;
 use crate::rng::Rng;
 use crate::script::Effect;
 use crate::script::{
@@ -124,7 +124,7 @@ fn travel_ability(
             if let Some((_, sibling)) = shared {
                 effects.push(spend_sibling_use(sibling));
             }
-            effects.push(travel_starscape_with(edge_def_id, how));
+            effects.push(travel_starscape(edge_def_id, how));
             effects
         }),
     }

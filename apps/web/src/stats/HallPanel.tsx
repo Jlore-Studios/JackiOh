@@ -6,7 +6,6 @@
 
 import { useEffect, useState, type ReactElement, type ReactNode } from "react";
 
-import { canWatchArt, whenNear } from "../cards/art/near.ts";
 import { formatDay, formatNumber, t } from "../i18n/i18n.ts";
 import { changesWord } from "../game/countWords.ts";
 import type { PublicHallEntry, PublicHallOfFameResponse, PublicPlayVersion } from "../net/api.ts";
@@ -16,6 +15,7 @@ import { RangeText, TierFitText } from "./RangeText.tsx";
 import { statsTestid } from "./testids.ts";
 import { TierChip, adjustedText } from "./TierChip.tsx";
 import { cardTierFit } from "./tierFit.ts";
+import { watchNeeds } from "./watchNeeds.ts";
 
 type HallSectionKey = "broken" | "nerfed" | "buffed" | "changed";
 const SECTIONS: readonly HallSectionKey[] = ["broken", "nerfed", "buffed", "changed"];
@@ -96,16 +96,8 @@ export function HallPanel({
   const [root, setRoot] = useState<HTMLElement | null>(null);
   const order = SECTIONS.map((key) => hall[key].map((entry) => entry.before.id).join(",")).join("\n");
   useEffect(() => {
-    if (root === null) return;
-    const stops = [...root.querySelectorAll<HTMLElement>("[data-needs]")].map((element) => {
-      const version = element.dataset.needs ?? "";
-      if (canWatchArt()) return whenNear(element, () => onNeed(version));
-      onNeed(version);
-      return () => undefined;
-    });
-    return () => {
-      for (const stop of stops) stop();
-    };
+    if (root === null) return undefined;
+    return watchNeeds(root, onNeed);
   }, [root, order, onNeed]);
 
   return (

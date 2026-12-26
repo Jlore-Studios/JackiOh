@@ -1351,7 +1351,7 @@ pub const ECONOMY_LIVE: bool = true;
 // ---- News (SPEC §14.13) ----
 
 /// §14.13, R2875001: how many days a news entry lives after its `postedAt`: past them it leaves
-/// `GET /api/news` and its reward can no longer be claimed. Exported.
+/// `GET /api/news` and its reward can no longer be claimed.
 pub const NEWS_TTL_DAYS: i64 = 14;
 /// §14.13: the most sentences a news entry's summary holds (`economy::news::parse` refuses more).
 pub const NEWS_SUMMARY_MAX_SENTENCES: usize = 2;
@@ -1430,8 +1430,6 @@ pub const ADMIN_DAILY_BACKFILL_MAX: usize = 7;
 /// R6026000: the most days `GET /api/admin/stats/daily` answers (its default), and how far back a rebuild
 /// reaches, today included.
 pub const ADMIN_DAILY_DAYS_MAX: i64 = 90;
-/// R6026000: the ranges the Statistics tab offers, in days, the last `ADMIN_DAILY_DAYS_MAX`. Exported.
-pub const ADMIN_DAILY_RANGES_DAYS: [i64; 3] = [7, 30, ADMIN_DAILY_DAYS_MAX];
 /// R6026000: each cohort a day follows: the accounts created this many days before it, and how many played.
 pub const ADMIN_DAILY_COHORT_DAYS: [i64; 3] = [1, 7, 30];
 /// R6026000: the percentile each time figure's middle is, by nearest rank.
@@ -1619,11 +1617,11 @@ pub const PUZZLE_GENERATE_CONCURRENCY: usize = 1;
 pub const PUZZLE_GENERATE_PER_PASS: usize = 6;
 /// R8356003: the loop's sleep between passes.
 pub const PUZZLE_POOL_PASS_MS: u64 = 60_000;
-/// R8367001: how far from the starting rating `/api/puzzles/next` looks first for a guest. PUBLIC.
+/// R8367001: how far from the starting rating `/api/puzzles/next` looks first for a guest.
 pub const PUZZLE_PICK_SPREAD: i32 = 150;
 /// R8356000: the candidates one `/api/puzzles/next` puts through the serve check before it answers 503.
 pub const PUZZLE_SERVE_TRIES: usize = 5;
-/// R8356004: puzzles a guest may ask for in an hour per address hash, and attempts likewise. PUBLIC.
+/// R8356004: puzzles a guest may ask for in an hour per address hash, and attempts likewise.
 pub const PUZZLE_GUEST_PER_HOUR: usize = 30;
 /// R8356004: attempts one account may submit in an hour, each a fold off the runtime.
 pub const PUZZLE_ATTEMPTS_PER_HOUR: usize = 240;

@@ -54,12 +54,16 @@ export function useRushRun(id: string, first: RushRun | null, onAnswered?: () =>
   /** `fresh`: the board's puzzle was answered, so whatever is dealt starts over. */
   const take = useCallback((run: RushRun, fresh: boolean): void => {
     setFailure(null);
-    setHeld((before) => ({
-      run,
-      skew: run.now - Date.now(),
-      deal: (before?.deal ?? 0) + (fresh ? 1 : 0),
-      at: (before?.at ?? 0) + 1,
-    }));
+    setHeld((before) => {
+      // A timed read already out may land after an answer that moved the run on: the answered puzzle stays gone.
+      if (before !== null && run.k < before.run.k) return { ...before, at: before.at + 1 };
+      return {
+        run,
+        skew: run.now - Date.now(),
+        deal: (before?.deal ?? 0) + (fresh ? 1 : 0),
+        at: (before?.at ?? 0) + 1,
+      };
+    });
   }, []);
 
   useEffect(() => {

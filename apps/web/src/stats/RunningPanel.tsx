@@ -10,7 +10,6 @@
 
 import { memo, useCallback, useEffect, useState, type ReactElement, type ReactNode } from "react";
 import type { CardCost, CardDef } from "@jackioh/shared";
-import { canWatchArt, whenNear } from "../cards/art/near.ts";
 import { formatNumber, t, useLocale } from "../i18n/i18n.ts";
 import { acrossPatchesWord } from "../game/countWords.ts";
 import type { PublicCardStat, PublicPlayVersion, PublicStatsVersionsResponse } from "../net/api.ts";
@@ -23,6 +22,7 @@ import { RangeText, TierFitText } from "./RangeText.tsx";
 import { TableScroll } from "./TableScroll.tsx";
 import { costBadge } from "./traits.ts";
 import { statsTestid } from "./testids.ts";
+import { watchNeeds } from "./watchNeeds.ts";
 import { TierChip, adjustedText, decisivenessText } from "./TierChip.tsx";
 import { cardTierFit } from "./tierFit.ts";
 import { VirtualGrid } from "./VirtualGrid.tsx";
@@ -242,22 +242,6 @@ function adjustedOf(row: RunningRow): number | null {
 /** A row's name, and on Versions its span, as a screen reader hears it. */
 function labelOf(row: RunningRow, nameOf: (id: string, name: string) => string): string {
   return row.until === undefined ? nameOf(row.card, row.name) : `${nameOf(row.card, row.name)}, ${spanText(row.since, row.until)}`;
-}
-
-/**
- * R4680000: each element of `root` that names a catalog it needs asks for it once it nears the screen, at once
- * where nothing can watch the screen. Returns what stops the watching.
- */
-function watchNeeds(root: HTMLElement, onNeed: (version: string) => void): () => void {
-  const stops = [...root.querySelectorAll<HTMLElement>("[data-needs]")].map((element) => {
-    const version = element.dataset.needs ?? "";
-    if (canWatchArt()) return whenNear(element, () => onNeed(version));
-    onNeed(version);
-    return () => undefined;
-  });
-  return () => {
-    for (const stop of stops) stop();
-  };
 }
 
 type TableRowProps = {
