@@ -36845,6 +36845,9 @@
       "requested_by": "jgoetzmann-bot",
       "stop_requested": false,
       "suggestion": true
+    },
+    "9487": {
+      "suggestion": true
     }
   },
   "labels_synced": "b38e7fc47aa2afbe",
@@ -63302,13 +63305,6 @@
     ],
     "decided": [
       {
-        "at": "2026-11-24T09:30:52Z",
-        "number": 4687,
-        "title": "Patch: the fuzz monitor fails a game in which an attack targets a card barred by attack restrictions",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-11-24T09:30:59Z",
         "number": 4685,
         "title": "Patch: 2v2 spectator authorization and live revocation check both teams' players against blocks",
@@ -64698,6 +64694,13 @@
         "at": "2026-12-26T23:44:22Z",
         "number": 9486,
         "title": "Patch: a saved deck you bring to the Tower keeps its own portrait and look, and a fight's heroes stay the same after a reload and in its replay",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-26T23:44:31Z",
+        "number": 9487,
+        "title": "Patch: pressing Leave just after the Rush battle queue pairs you takes you to the battle, instead of losing it for you unseen",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
