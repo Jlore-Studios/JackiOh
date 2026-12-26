@@ -35664,6 +35664,9 @@
       "requested_by": "jgoetzmann-bot",
       "stop_requested": false,
       "suggestion": true
+    },
+    "9458": {
+      "suggestion": true
     }
   },
   "labels_synced": "b38e7fc47aa2afbe",
@@ -62089,13 +62092,6 @@
     ],
     "decided": [
       {
-        "at": "2026-11-24T14:41:06Z",
-        "number": 4693,
-        "title": "Patch: a GIGA Unit with Crater locks all four of its spanned zones on arrival",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (completed)"
-      },
-      {
         "at": "2026-11-24T09:18:26Z",
         "number": 4688,
         "title": "Patch: spec 56's duplicate number in e2e resolves to spec 59 for board notices overlay",
@@ -63485,6 +63481,13 @@
         "at": "2026-12-26T16:24:49Z",
         "number": 9457,
         "title": "Patch: the AI values a start-of-turn ability that asks its owner to choose, so it plays Dangerous Variant again",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-26T16:24:56Z",
+        "number": 9458,
+        "title": "Patch: the AI counts a Field Spell's ability only on the turns its cooldown lets it be used",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
