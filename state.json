@@ -31799,12 +31799,13 @@
       "merge_owner": "claude-3",
       "merged": true,
       "pending_request": false,
-      "provider": "claude-3",
+      "provider": "claude-4",
       "queued_at": "2026-12-26T02:26:00Z",
-      "run_id": "51883899942",
+      "run_id": "pending:22ded688-1798253969",
       "runs_on": "ubuntu-latest",
+      "spot_check": true,
       "spot_check_n": 1575,
-      "started_at": "2026-12-26T02:27:05Z",
+      "started_at": "2026-12-26T02:59:58Z",
       "stop_requested": false,
       "taken_asks": [],
       "votes": {
@@ -31990,9 +31991,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-26T02:59:16Z",
+    "at": "2026-12-26T02:59:58Z",
     "url": "",
-    "what": "plan #9366 on claude-3"
+    "what": "spot-check #9378 on claude-4"
   },
   "last_sweep": {
     "at": "2026-12-26T02:50:26Z",
@@ -58378,7 +58379,15 @@
         "n": 1575,
         "pr": 9378,
         "queued_at": "2026-12-26T02:59:19Z",
+        "reviewer": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-4",
+          "tier": "strong"
+        },
+        "run_id": "pending:22ded688-1798253969",
         "sha": "bca0c53a03b6da79fda9be840f2e2da3e8b5228a",
+        "started_at": "2026-12-26T02:59:58Z",
         "status": "queued",
         "title": "Patch: the home screen fan's card back is the one you have equipped",
         "tries": 0
