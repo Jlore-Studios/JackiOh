@@ -215,6 +215,9 @@ says how to make the VAPID pair); with one unset its channel is off.
 tokens are checked against, defaulting to `${SUPABASE_URL}/auth/v1/.well-known/jwks.json`, and the
 `owner/name` automatic bug reports are filed in, default `Jlore-Studios/JackiOh`
 (`crates/server/README.md`, Environment, says what each is).
+`DATABASE_KIND`, `AMPLIFY_DATABASE_URL` and `AWS_REGION` (`vars`), with the secrets `AWS_ACCESS_KEY_ID` and
+`AWS_SECRET_ACCESS_KEY`, put the server on Amplify's database (#9323): an empty `DATABASE_KIND` is Supabase,
+and `DATABASE_URL` stays as it is either way.
 `DATABASE_URL` is Supabase's pooler URI (Connect -> Session pooler), which works over IPv4; the
 direct database host is IPv6 only. A container reads its settings when it starts, so after changing
 one, deploy again: the first request after the deploy restarts a running server whose settings

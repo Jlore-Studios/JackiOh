@@ -487,6 +487,10 @@ export const SERVER_VARS = [
   "DEV_STRICT",
   // R8150003 (#8150): the site's development statistics files; empty sends nothing.
   "DEV_TOTALS_URL",
+  // #9323: the database the server is on; empty is Supabase, and the other two are Amplify's.
+  "DATABASE_KIND",
+  "AMPLIFY_DATABASE_URL",
+  "AWS_REGION",
 ] as const;
 
 /** The server's secrets, set with `wrangler secret put` (apps/edge/README.md); the first three are required. */
@@ -509,6 +513,9 @@ export const SERVER_SECRETS = [
   // #5717: the key seeds are sealed under (required), and a rotation's old keys.
   "ENGINE_SECRET_KEY",
   "ENGINE_SECRET_KEYS_OLD",
+  // #9323: the key a server on Amplify asks for its database password with. Unset on Supabase.
+  "AWS_ACCESS_KEY_ID",
+  "AWS_SECRET_ACCESS_KEY",
 ] as const;
 
 export type ServerSetting = (typeof SERVER_VARS)[number] | (typeof SERVER_SECRETS)[number];

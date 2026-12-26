@@ -25,7 +25,7 @@ use crate::db::store::Db;
 
 /// The store's connection string, `DATABASE_URL`.
 pub fn database_url() -> anyhow::Result<String> {
-    let connection_string = std::env::var("DATABASE_URL").unwrap_or_default();
+    let connection_string = crate::db::kind::database_url_from_env();
     if connection_string.is_empty() {
         bail!("DATABASE_URL is not set (see docs/architecture.md, env-var contract).");
     }

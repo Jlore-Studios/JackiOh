@@ -882,6 +882,12 @@ async fn run_migrations(
         if let Err(error) = sqlx::raw_sql(AssertSqlSafe(text)).execute(&mut *tx).await {
             bail!("{filename} failed: {}", error_message(&error));
         }
+        if kind == DatabaseKind::Amplify {
+            sqlx::raw_sql(kind::AMPLIFY_REVOKES)
+                .execute(&mut *tx)
+                .await
+                .map_err(|e| anyhow!("{filename}: the browser roles' grants: {}", error_message(&e)))?;
+        }
         sqlx::query("insert into app.migrations (filename, checksum) values ($1, $2)")
             .bind(filename)
             .bind(&sum)
@@ -901,7 +907,7 @@ async fn run_migrations(
 /// `jackioh-server migrate`, and the first step of `release`, with `ENGINE_SECRET_KEY` and
 /// `ENGINE_SECRET_KEYS_OLD` (#5717). The arguments are unused.
 pub async fn run(_args: Vec<String>) -> anyhow::Result<()> {
-    let connection_string = std::env::var("DATABASE_URL").unwrap_or_default();
+    let connection_string = crate::db::kind::database_url_from_env();
     if connection_string.is_empty() {
         bail!(
             "DATABASE_URL is not set. Supabase dashboard -> Project Settings -> Database -> \
