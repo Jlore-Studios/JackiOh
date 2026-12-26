@@ -1,0 +1,149 @@
+{
+  "seed": 5763,
+  "catalogVersion": "v0.9.5j",
+  "decks": [
+    [
+      "stinkyscape-016",
+      "vainglorious-122",
+      "infiniteassault-094",
+      "stinkyscape-124",
+      "infiniteassault-075",
+      "stinkyscape-049",
+      "vainglorious-181",
+      "vainglorious-162",
+      "stinkyscapeplus-090",
+      "felinorsvshumans-156",
+      "stinkyscapeplus-004",
+      "meditative-070",
+      "stinkyscapeplus-077",
+      "stinkyscape-134",
+      "felinorsvshumans-042",
+      "meditative-042",
+      "vainglorious-141",
+      "stinkyscapeplus-043",
+      "stinkyscape-104",
+      "felinorsvshumans-030",
+      "vainglorious-017",
+      "felinorsvshumans-075",
+      "meditative-055",
+      "stinkyscapeplus-063",
+      "stinkyscape-070"
+    ],
+    [
+      "core-056",
+      "vainglorious-044",
+      "classicplus-074",
+      "classic-027",
+      "vainglorious-077",
+      "infiniteassault-063",
+      "stinkyscapeplus-003",
+      "vainglorious-151",
+      "infiniteassault-078",
+      "felinorsvshumans-089",
+      "stinkyscape-093",
+      "infiniteassault-191",
+      "core-035",
+      "classicplus-039",
+      "core-040",
+      "meditative-039",
+      "vainglorious-053",
+      "classic-036",
+      "vainglorious-152",
+      "vainglorious-070",
+      "infiniteassault-085",
+      "stinkyscape-098",
+      "meditative-013",
+      "stinkyscapeplus-130",
+      "stinkyscapeplus-024"
+    ]
+  ],
+  "start": "last-boards",
+  "lastBoards": [
+    [
+      {
+        "defId": "vainglorious-015",
+        "radiant": true
+      },
+      {
+        "defId": "vainglorious-008",
+        "radiant": false
+      },
+      {
+        "defId": "meditativeplus-024",
+        "radiant": false
+      },
+      {
+        "defId": "felinorsvshumans-074-1",
+        "radiant": true
+      },
+      {
+        "defId": "classicplus-073-1",
+        "radiant": false
+      },
+      {
+        "defId": "felinorsvshumans-059",
+        "radiant": true
+      },
+      {
+        "defId": "infiniteassault-044",
+        "radiant": true
+      },
+      {
+        "defId": "felinorsvshumans-057-5",
+        "radiant": true
+      },
+      {
+        "defId": "vainglorious-111",
+        "radiant": false
+      },
+      {
+        "defId": "infiniteassault-060",
+        "radiant": true
+      },
+      {
+        "defId": "stinkyscape-t-drone-corvette",
+        "radiant": true
+      },
+      {
+        "defId": "t-1:stinkyscapeplus-074+core-030",
+        "radiant": true
+      }
+    ],
+    [
+      {
+        "defId": "stinkyscapeplus-t-terminus-starship-starless-hymn",
+        "radiant": false
+      },
+      {
+        "defId": "stinkyscapeplusplus-004",
+        "radiant": false
+      },
+      {
+        "defId": "traininggrounds-009",
+        "radiant": true
+      },
+      {
+        "defId": "traininggrounds-006",
+        "radiant": false
+      },
+      {
+        "defId": "classic-085",
+        "radiant": false
+      },
+      {
+        "defId": "meditative-065",
+        "radiant": false
+      },
+      {
+        "defId": "felinorsvshumans-081",
+        "radiant": false
+      },
+      {
+        "defId": "t-1:infiniteassault-185+stinkyscape-093",
+        "radiant": true
+      }
+    ]
+  ],
+  "endings": false,
+  "found": "The daily-size fuzz on #9163 (`rust (fuzz, daily size 2/7)`, #9157): FvH #42 Big Billy crushed a Fused token beneath it, which vanishes with no event (R11, R5238003), and I6 judged it by the Field Trap it had been. Fixed in the same pull request: a Fuse says what its result is."
+}

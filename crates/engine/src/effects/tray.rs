@@ -108,7 +108,11 @@ pub fn discard_resource(args: DiscardResourceArgs) -> Effect {
             .iter()
             .find(|card| {
                 is_resource_card(state, card)
-                    && (args.def_ids.is_empty() || args.def_ids.contains(&card.def_id))
+                    && (args.def_ids.is_empty()
+                        || args
+                            .def_ids
+                            .iter()
+                            .any(|id| crate::catalog::is_card(&card.def_id, id)))
             })
             .cloned()
         else {

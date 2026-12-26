@@ -124,7 +124,7 @@ fn grow_hand_now(ctx: &mut EffectContext<'_>, player: PlayerId, times: i32, def_
     let ids: Vec<String> = ctx.state.players[player]
         .hand
         .iter()
-        .filter(|card| def_id.is_none_or(|wanted| card.def_id == wanted))
+        .filter(|card| def_id.is_none_or(|wanted| crate::catalog::is_card(&card.def_id, wanted)))
         .filter(|card| hand_growth_of(ctx.state, card).is_some())
         .map(|card| card.id.clone())
         .collect();

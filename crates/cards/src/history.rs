@@ -297,6 +297,23 @@ pub static KEPT_SCRIPTS: &[KeptScript] = &[
         "v0.5.2",
         c030_felinor_fuser::script_v0_5_2,
     ),
+    // #9157 (R9157001): fused into the first card, not together. Through v0.9.5k it declared no `costLimit`,
+    // which the same script reads with its fallback.
+    (
+        c030_felinor_fuser::ID,
+        "v0.9.5k",
+        c030_felinor_fuser::script_before_9157,
+    ),
+    (
+        c030_felinor_fuser::ID,
+        "fragment:a-fused-card-stays-itself-and-cards-fused-together-become-a",
+        c030_felinor_fuser::script_before_9157,
+    ),
+    (
+        crate::scripts::felinors_vs_humans::c150_merge_conflict::ID,
+        "fragment:a-fused-card-stays-itself-and-cards-fused-together-become-a",
+        crate::scripts::felinors_vs_humans::c150_merge_conflict::script_before_9157,
+    ),
     (
         c083_transmogulate::ID,
         "v0.5.2",
@@ -4300,6 +4317,17 @@ pub static KEPT_SCRIPTS: &[KeptScript] = &[
         "fragment:book-of-monstruo-can-add-the-two-vainglorious-chaos-golems",
         crate::scripts::felinors_vs_humans::c027_book_of_monstruo::script_before_9242,
     ),
+    // R767000: issue #9386 (R9386000).
+    (
+        crate::scripts::infinite_assault::c143_zero_click::ID,
+        "fragment:a-card-that-locks-a-unit-s-zone-locks-every-zone-a-giga-or",
+        crate::scripts::infinite_assault::c143_zero_click::script_before_9386,
+    ),
+    (
+        crate::scripts::infinite_assault::c232_spaghettification::ID,
+        "fragment:a-card-that-locks-a-unit-s-zone-locks-every-zone-a-giga-or",
+        crate::scripts::infinite_assault::c232_spaghettification::script_before_9386,
+    ),
     // R767000, R9387000.
     (
         crate::scripts::felinors_vs_humans::c073_bloodforged_crusader::ID,
@@ -7853,6 +7881,74 @@ mod tests {
                     "{id}: {version} runs the build's script"
                 );
             }
+        }
+    }
+
+    /// R9386000: the two #9386 keeps, their rows as above, and each Locking a GIGA target's left zone alone.
+    #[test]
+    fn r9386000_r767000_games_before_it_fold_the_two_under_their_kept_scripts() {
+        use crate::testing::{P2, card_spec, json, scenario};
+        const KEY: &str = "fragment:a-card-that-locks-a-unit-s-zone-locks-every-zone-a-giga-or";
+        use crate::scripts::infinite_assault::{c143_zero_click, c232_spaghettification};
+        let stem = KEY.strip_prefix(FRAGMENT_KEY).expect("a fragment key");
+        let order = &HISTORY.order;
+        let shipped_as = order
+            .iter()
+            .position(|version| {
+                HISTORY
+                    .fragments
+                    .get(version)
+                    .is_some_and(|shipped| shipped == stem)
+            })
+            .unwrap_or(order.len());
+        let newest_before = &order[shipped_as - 1];
+        // The zones the Radiant face Locks: a GIGA in lanes 2 and 3 its first target, a Unit in lane 4 its
+        // second or its neighbor.
+        let locks = |id: &str| {
+            let mut s = scenario(json!({
+                "seed": "kept-9386",
+                "p1": { "hand": [card_spec(id, true), "core-005"], "library": crate::filler(4), "mana": 10 },
+                "p2": {
+                    "hand": ["core-005"],
+                    "field": [{ "def": "core-008", "lane": 2 }, { "def": "core-008", "lane": 4 }],
+                    "library": crate::filler(4),
+                },
+            }));
+            let picks = [2, 4].map(|lane| s.unit_at(P2, lane).id);
+            crate::stamp_giga(&mut s, &picks[0]);
+            let aimed = if id == c143_zero_click::ID { 2 } else { 1 };
+            let targets: Vec<serde_json::Value> = picks[..aimed]
+                .iter()
+                .map(|pick| json!({ "pick": "instance", "instanceId": pick }))
+                .collect();
+            s.play(id, json!({ "targets": targets }));
+            crate::lock_events(&s)
+        };
+        type Kept = fn() -> CardScripts;
+        let rows: [(&str, Kept); 2] = [
+            (c143_zero_click::ID, c143_zero_click::script_before_9386),
+            (
+                c232_spaghettification::ID,
+                c232_spaghettification::script_before_9386,
+            ),
+        ];
+        for (id, kept) in rows {
+            let at = kept_row(newest_before, id).expect("a kept row covers the version before it");
+            assert_eq!((KEPT_SCRIPTS[at].0, KEPT_SCRIPTS[at].1), (id, KEY));
+            assert!(std::ptr::fn_addr_eq(KEPT_SCRIPTS[at].2, kept), "{id}");
+            for version in &order[shipped_as..] {
+                assert_ne!(
+                    kept_row(version, id),
+                    Some(at),
+                    "{id}: {version} runs the build's script"
+                );
+            }
+            assert_eq!(
+                crate::under_kept_all(vec![(id, kept())], || locks(id)),
+                ["p2 units 2", "p2 units 4"],
+                "{id}: before"
+            );
+            assert_eq!(locks(id), ["p2 units 2", "p2 units 3", "p2 units 4"], "{id}: now");
         }
     }
 

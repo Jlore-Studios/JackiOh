@@ -596,23 +596,17 @@ fn turn_lines_name_the_seat_and_an_extra_turn_says_so() {
 
 // ---- R3045000: a fused Dormant Starship is named for its hull
 
-/// A fused definition shaped as the engine's Fuse builds one (R77, R102, R179).
-fn fused_def(ingredients: &[Value], n: u32) -> Value {
-    let spelled: Vec<String> = ingredients
-        .iter()
-        .map(|def| {
-            let id = def["id"].as_str().expect("an id");
-            if def.get("ingredients").is_some() { format!("({id})") } else { id.to_string() }
-        })
-        .collect();
-    let id = format!("t-{n}:{}", spelled.join("+"));
-    let names: Vec<&str> = ingredients.iter().map(|def| def["name"].as_str().expect("a name")).collect();
-    let mut def = ingredients[0].clone();
+/// `other` fused into `kept`, which stays itself, shaped as the engine's Fuse builds one (R77, R179, R9157000).
+fn fused_into(kept: &Value, other: &Value, n: u32) -> Value {
+    let spelled = |def: &Value| {
+        let id = def["id"].as_str().expect("an id");
+        if def.get("ingredients").is_some() { format!("({id})") } else { id.to_string() }
+    };
+    let id = format!("t-{n}:{}+{}!", spelled(other), spelled(kept));
+    let mut def = kept.clone();
     def["id"] = json!(id);
     def["index"] = json!(id);
-    def["name"] = json!(names.join(" + "));
-    def["ingredients"] =
-        json!(ingredients.iter().map(|part| json!({ "defId": part["id"] })).collect::<Vec<_>>());
+    def["ingredients"] = json!([{ "defId": other["id"] }, { "defId": kept["id"], "kept": true }]);
     def
 }
 
@@ -641,14 +635,13 @@ fn fused_event(def: &Value) -> Value {
 }
 
 #[test]
-fn r3045000_the_fused_line_names_the_dormant_starship_not_the_pieces_the_engine_joined_onto_its_name() {
-    let once = fused_def(&[catalog_def(HULL), catalog_def("stinkyscape-062")], 1);
-    let twice = fused_def(&[once.clone(), catalog_def("stinkyscape-050")], 2);
-    assert_eq!(once["name"], "Dormant Starship + Miner mk1");
+fn r3045000_the_fused_line_names_the_dormant_starship_not_its_pieces() {
+    let once = fused_into(&catalog_def(HULL), &catalog_def("stinkyscape-062"), 1);
+    let twice = fused_into(&once, &catalog_def("stinkyscape-050"), 2);
     let view = with_defs(&[&twice], json!([fused_event(&once), fused_event(&twice)]));
     let view_once = with_defs(&[&once], json!([fused_event(&once)]));
-    assert_eq!(english(&view_once), ["2 cards fused into Dormant Starship"]);
-    assert_eq!(english(&view)[1], "2 cards fused into Dormant Starship");
+    assert_eq!(english(&view_once), ["1 card fused into Dormant Starship"]);
+    assert_eq!(english(&view)[1], "1 card fused into Dormant Starship");
     let lines: Vec<LogLine> = call(&view, Locale::En).into_iter().flatten().collect();
     assert_eq!(
         lines[1].card.as_ref().map(|card| card.def_id.clone()),
@@ -658,7 +651,7 @@ fn r3045000_the_fused_line_names_the_dormant_starship_not_the_pieces_the_engine_
 
 #[test]
 fn r3045000_a_card_named_by_its_definition_alone_is_the_hull_too() {
-    let once = fused_def(&[catalog_def(HULL), catalog_def("stinkyscape-062")], 1);
+    let once = fused_into(&catalog_def(HULL), &catalog_def("stinkyscape-062"), 1);
     let view = with_defs(
         &[&once],
         json!([
@@ -672,28 +665,30 @@ fn r3045000_a_card_named_by_its_definition_alone_is_the_hull_too() {
     assert!(!lines.join("\n").contains("Miner mk1"));
 }
 
+/// R9157000, R9157001: the line counts the cards that went in, never the kept one, and names a card fused
+/// together as the token it is.
 #[test]
-fn r3045000_any_other_fused_card_is_named_by_what_it_was_fused_of() {
-    let both = fused_def(&[catalog_def("core-011"), catalog_def("core-020")], 3);
+fn r9157001_the_fused_line_names_a_fused_token_and_counts_every_card_in_it() {
+    let mut both = catalog_def("core-011");
+    both["id"] = json!("t-3:core-011+core-020");
+    both["name"] = json!("Fused Unit");
+    both["ingredients"] = json!([{ "defId": "core-011" }, { "defId": "core-020" }]);
     let view = with_defs(&[&both], json!([fused_event(&both)]));
-    assert_eq!(
-        english(&view),
-        [format!("2 cards fused into {} + {}", name_of("core-011"), name_of("core-020"))]
-    );
+    assert_eq!(english(&view), ["2 cards fused into Fused Unit"]);
 }
 
 /// R5050000: a unit holding gear is named for the card it was equipped into, as its face is.
 #[test]
 fn r5050000_a_unit_holding_gear_is_named_for_its_host() {
-    let equipped = fused_def(&[catalog_def("stinkyscape-050"), catalog_def("core-020")], 4);
+    let equipped = fused_into(&catalog_def("core-020"), &catalog_def("stinkyscape-050"), 4);
     let view = with_defs(&[&equipped], json!([fused_event(&equipped)]));
-    assert_eq!(english(&view), [format!("2 cards fused into {}", name_of("core-020"))]);
+    assert_eq!(english(&view), [format!("1 card fused into {}", name_of("core-020"))]);
 }
 
 #[test]
 fn r3045000_a_reader_of_chinese_reads_the_hulls_chinese_name() {
-    let once = fused_def(&[catalog_def(HULL), catalog_def("stinkyscape-062")], 1);
-    let twice = fused_def(&[once.clone(), catalog_def("stinkyscape-050")], 2);
+    let once = fused_into(&catalog_def(HULL), &catalog_def("stinkyscape-062"), 1);
+    let twice = fused_into(&once, &catalog_def("stinkyscape-050"), 2);
     let hull = chinese_name_of(HULL);
     assert_ne!(hull, "Dormant Starship");
     for fused in [&once, &twice] {

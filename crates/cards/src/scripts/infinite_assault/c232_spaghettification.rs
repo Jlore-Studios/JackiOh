@@ -1,8 +1,9 @@
-//! IA #232 Spaghettification (SPEC §8.13 row 232, R4577000, R4453000, R4594011, §3.1).
+//! IA #232 Spaghettification (SPEC §8.13 row 232, R4577000, R4453000, R4594011, R9386000, R767000, §3.1).
 //! Adjacent is §3.1 (same row, lanes ±1, no wrap, never the target). `exileAdjacentTo` over enemy
 //! Units in the unit row and backrow (an Animated one included), then a plain `exile` of the
 //! chosen Unit: adjacent first, while the target is still in its lane. Immune neighbours are
-//! passed by (R4453000). Radiant first Locks the chosen and neighbour zones; the lock persists.
+//! passed by (R4453000). Radiant first Locks every zone the chosen Unit and its neighbours fill in
+//! the row; the lock persists.
 
 use jackioh_engine::prelude::*;
 
@@ -20,20 +21,12 @@ fn spaghettification(radiant: bool) -> Script {
             let chosen = TargetSpec::Chosen { index: None };
             let mut effects = Vec::new();
             if radiant {
-                let mut zoned: Vec<(Row, i32)> = Vec::new();
-                if let Some(target) = instance_of(ctx, &chosen)
-                    && let Zone::Field { row, lane, .. } = target.zone
-                {
-                    zoned.push((row, lane));
-                }
-                for neighbour in adjacent_to_aimed(ctx, &chosen, &scope, TargetAim::Harm) {
-                    if let Zone::Field { row, lane, .. } = neighbour.zone {
-                        zoned.push((row, lane));
-                    }
-                }
-                for (row, lane) in zoned {
+                // R9386000: every zone each of them fills in its row, the target's first.
+                let mut struck: Vec<CardInstance> = instance_of(ctx, &chosen).into_iter().collect();
+                struck.extend(adjacent_to_aimed(ctx, &chosen, &scope, TargetAim::Harm));
+                for slot in struck.iter().flat_map(|unit| filled_slots(ctx.state, unit)) {
                     effects.push(lock(json_as(json!({
-                        "zone": { "of": "lane", "row": row, "lane": lane, "player": "enemy" },
+                        "zone": { "of": "lane", "row": slot.row, "lane": slot.lane, "player": "enemy" },
                     }))));
                 }
             }
@@ -52,6 +45,29 @@ fn spaghettification(radiant: bool) -> Script {
 
 pub fn script() -> CardScripts {
     CardScripts { base: spaghettification(false), radiant: spaghettification(true) }
+}
+
+/// R767000: before #9386 (R9386000), whose Radiant face Locked a GIGA's left zone alone.
+pub fn script_before_9386() -> CardScripts {
+    let mut scripts = script();
+    let exiles = scripts.base.cry.clone().expect("the base face's Cry");
+    scripts.radiant.cry = Some(hook(move |ctx| {
+        let chosen = TargetSpec::Chosen { index: None };
+        let mut struck: Vec<CardInstance> = instance_of(ctx, &chosen).into_iter().collect();
+        struck.extend(adjacent_to_aimed(ctx, &chosen, &scope(), TargetAim::Harm));
+        let mut effects: Vec<Effect> = struck
+            .iter()
+            .filter_map(|unit| slot_of(ctx.state, unit))
+            .map(|slot| {
+                lock(json_as(json!({
+                    "zone": { "of": "lane", "row": slot.row, "lane": slot.lane, "player": "enemy" },
+                })))
+            })
+            .collect();
+        effects.extend(exiles(ctx));
+        effects
+    }));
+    scripts
 }
 
 #[cfg(test)]
@@ -122,6 +138,37 @@ mod tests {
                     "lane {lane} stays locked"
                 );
             }
+        }
+
+        /// The board at `field` with the Unit in `giga` GIGA, after the Radiant face takes the one in `target`.
+        fn cast_over_a_giga(seed: &str, field: Value, giga: i32, target: i32) -> Scenario {
+            let mut s = scenario(json!({
+                "seed": seed,
+                "p1": { "hand": [card_spec(ID, true), STOCKPILE], "library": crate::filler(4) },
+                "p2": { "field": field, "hand": [STOCKPILE], "library": crate::filler(4) },
+            }));
+            let id = s.unit_at(P2, giga).id;
+            crate::stamp_giga(&mut s, &id);
+            s.play(ID, json!({ "targets": pick::unit_at(&s, P2, target) }));
+            s
+        }
+
+        #[test]
+        fn r9386000_radiant_locks_both_zones_of_a_giga_target() {
+            let field = json!([{ "def": VICTIM, "lane": 2 }, { "def": VICTIM, "lane": 4 }]);
+            let s = cast_over_a_giga("spaghetti-giga-target", field, 2, 2);
+            assert_eq!(exiled(&s).len(), 2, "the GIGA and the Unit beside its right lane");
+            assert_eq!(crate::lock_events(&s), ["p2 units 2", "p2 units 3", "p2 units 4"]);
+            assert_eq!(crate::locked_zones(&s), ["p2 units 2", "p2 units 3", "p2 units 4"]);
+        }
+
+        #[test]
+        fn r9386000_radiant_locks_both_zones_of_a_giga_neighbor() {
+            let field = json!([{ "def": VICTIM, "lane": 2 }, { "def": VICTIM, "lane": 4 }]);
+            let s = cast_over_a_giga("spaghetti-giga-neighbor", field, 2, 4);
+            assert_eq!(exiled(&s).len(), 2, "the target and the GIGA met by its right lane");
+            assert_eq!(crate::lock_events(&s), ["p2 units 4", "p2 units 2", "p2 units 3"]);
+            assert_eq!(crate::locked_zones(&s), ["p2 units 2", "p2 units 3", "p2 units 4"]);
         }
     }
 }

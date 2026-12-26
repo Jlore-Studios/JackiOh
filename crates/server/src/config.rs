@@ -1622,13 +1622,17 @@ pub const PUZZLE_POOL_BUCKET_WIDTH: i32 = 100;
 pub const PUZZLE_POOL_LOW_WATER: i64 = 20;
 /// R8356003: the most puzzles a pooled tier's buckets hold together, past which the loop makes none for it
 /// though a bucket is short: the generator reaches some buckets rarely and some never. Four times what stocks
-/// six buckets, so a bucket one puzzle in twenty lands in still fills.
+/// six buckets, so a bucket one puzzle in twenty lands in still fills. A tier some account is running out of
+/// grows past it (R9411000).
 pub const PUZZLE_POOL_TIER_MAX: i64 = 480;
+/// R9411000: an account's pick that finds fewer puzzles than this left to it, the picked one among them,
+/// marks the tier for the pool's next pass.
+pub const PUZZLE_POOL_ACCOUNT_LOW_WATER: i64 = 20;
 /// R8356003: puzzles generated at once, each a blocking job; one keeps a core and the solver's memory for
 /// the live matches.
 pub const PUZZLE_GENERATE_CONCURRENCY: usize = 1;
-/// R8356003: the seeds one pass generates for a tier short of its low water, kept or refused, before the
-/// loop sleeps: the generator cannot aim at a bucket, so a pass never runs until one fills.
+/// R8356003: the seeds one pass generates for a tier short of its low water or marked (R9411000), kept or
+/// refused, before the loop sleeps: the generator cannot aim at a bucket, so a pass never runs until one fills.
 pub const PUZZLE_GENERATE_PER_PASS: usize = 6;
 /// R8356003: the loop's sleep between passes.
 pub const PUZZLE_POOL_PASS_MS: u64 = 60_000;
@@ -1649,8 +1653,9 @@ pub const PUZZLE_VERIFY_CONCURRENCY: usize = 2;
 pub const PUZZLE_MIN_MS_PER_ACTION: i64 = 400;
 /// R8356001: the (account, puzzle) serves this server remembers, to time an attempt by its own clock.
 pub const PUZZLE_SERVED_MEMORY_MAX: usize = 20_000;
-/// R9315000: the stored puzzles that passed the serve check this server remembers, the oldest dropped: the
-/// pool stops at three tiers of `PUZZLE_POOL_TIER_MAX`, so this holds it and the Dailies' besides.
+/// R9315000: the stored puzzles that passed the serve check this server remembers, the oldest dropped: it
+/// holds three tiers of `PUZZLE_POOL_TIER_MAX` and the Dailies' besides. A pool grown past that for players
+/// running out (R9411000) drops some, which are checked again.
 pub const PUZZLE_CHECKED_MEMORY_MAX: usize = 2_000;
 /// R8356002: a player's puzzle rating before their first rated attempt, the ladder's start. PUBLIC.
 pub const PUZZLE_PLAYER_START_RATING: f64 = RATING_START;
