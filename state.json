@@ -31465,10 +31465,10 @@
       "votes": {
         "approvals": [],
         "builder": "claude",
-        "built_by": "claude-7",
+        "built_by": "claude-1",
         "rejections": [],
         "reviews": [],
-        "sha": "6bfcc4b8215cbf342002d8b254869d1e34c7e4a3",
+        "sha": "1beb9447b5fad383e84052543e6b25b06ef1d78c",
         "tiers": {}
       }
     },
