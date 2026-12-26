@@ -33596,10 +33596,10 @@
     "what": "review #9406 on claude-7"
   },
   "last_sweep": {
-    "at": "2026-12-26T08:46:29Z",
+    "at": "2026-12-26T08:56:17Z",
     "notes": [
-      "delivered review #9385 on claude-4 (run 51922687299): approved",
-      "started build #9339 on claude-4 (run 51924038767)",
+      "delivered build #9390 on claude-7 (run 51915054431): built",
+      "started review #9406 on claude-7 (run 51925027661)",
       "nothing more to start: no subscription can take the queue now: `claude-3` is busy; `claude-7` is busy; `claude-8` its last run could not work (the model job left no result: it failed before the model started (the doctor step, the install or the CLI setup), or it ); it is left alone until 2026-12-26T09:12:42Z; `claude-1` is busy; `claude-4` is busy; `claude-6` is busy; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` it refused a call; its limit resets at 2026-12-28T00:00:00Z; `muse-2` it refused a call; its limit resets at 2026-12-28T00:00:00Z; `muse-3` it refused a call; its limit resets at 2026-12-28T00:00:00Z; `muse-4` it refused a call; its limit resets at 2026-12-28T00:00:00Z; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); not built yet, as work ahead of them edits the same files: #9261 behind #9339 (being built now), #9384, #9385, #9396, #9398, #9404 and #9405 (`apps/web/README.md`, `crates/run/src/battlegrounds/mod.rs`, `crates/run/src/battlegrounds/fights.rs` and 8 more), until 03:23 at most; #9386 behind #9065, #9293, #9363 and #9404 (`crates/cards/src/history.rs`, `crates/cards/catalog.json`, `crates/engine/src/prelude.rs`), until 03:23 at most"
     ],
     "since": "2026-09-30T11:21:05Z"
@@ -34304,7 +34304,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-26T08:46:29Z",
+  "loop_tick": "2026-12-26T08:56:17Z",
   "machine_disk": {
     "issue": null,
     "reading": {
