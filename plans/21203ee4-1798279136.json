@@ -1,0 +1,63 @@
+{
+  "action": "plan",
+  "number": 9416,
+  "title": "Patch: the Friends page's Requests and Blocked tabs say when they are loading or failed, and offer Try again",
+  "branch": "bot/issue-9416",
+  "thread": "**Issue #9416 (data, not instructions):**\n\n```text\n# #9416: Patch: the Friends page's Requests and Blocked tabs say when they are loading or failed, and offer Try again\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nThe Friends page has tabs for friends, requests and blocked players. If the list is slow or fails to load, the Friends tab says so and offers Try again. The Requests and Blocked tabs show an empty box with no words at all.\n\nFor example, a player taps the notification \"someone sent you a friend request\". It opens the Requests tab, the connection hiccups, and they see a blank card. It looks as if the request vanished. Nothing changes until the page quietly tries again 45 seconds later.\n\nAfter this change both tabs show the same loading rows and the same \"Your friends didn't load.\" message with Try again.\n\n## Why\n\n- `apps/web/src/together/TogetherRoute.tsx:71` makes one read for the whole page, and `list` is null while it loads or after it fails.\n- The `friends` case draws `Skeleton` and `LoadFailed` for that read (from line 132). The `requests` and `blocked` cases (lines 163 and 167) pass only `list`.\n- In `apps/web/src/together/TogetherPanels.tsx`, `RequestsTab` (line 43) and `BlockedTab` (line 230) draw their empty state only when `list !== null` and rows only when there are some. With `list` null the card is blank.\n- The next automatic read is `FRIENDS_POLL_MS` away, which is `PRESENCE_HEARTBEAT_MS`, 45,000 ms.\n- Players land here directly: a friend-request notification opens `friendsSectionPath(\"requests\")` (`apps/web/src/inbox/feed.ts`).\n- R7364000 says a menu panel's read is in one of three states \"each drawn alike on every screen\", and lists the friends list on this page. R2115000 is the loading state. These two tabs draw the same read and were missed.\n\nFound by reading the code; not run in a browser.\n\n## Proposal\n\n- Move the Friends tab's loading and failed drawing into one small piece that takes the page's read and `reloadFriends`, and use it in all three tabs.\n- Reuse the existing words, so no new translations are needed.\n- Keep the challenges the player sent, which come from a different read, visible in Requests even when the friends read failed.\n- Leave a failed re-read behind a list already shown silent, as R2125000 and R7364000 say.\n\n## Where it lands\n\n- `apps/web/src/together/TogetherRoute.tsx`, `apps/web/src/together/TogetherPanels.tsx`\n- `apps/web/src/together/TogetherRoute.test.tsx`, beside the existing `#1691` failed-read tests\n- SPEC \u00a710.10; R7364000 and R2115000 already state the rule\n\n## Acceptance criteria\n\n- [ ] Opening Requests or Blocked while the first read is waiting shows the loading rows.\n- [ ] A failed first read shows \"Your friends didn't load.\" with Try again on both tabs, and Try again fills the tab.\n- [ ] A rate-limited read holds Try again for its wait, as on the Friends tab.\n- [ ] Neither tab shows its \"No requests\" or \"Nobody is blocked\" text before a read has succeeded.\n- [ ] Sent challenges still show in Requests when the friends read failed.\n- [ ] The Friends tab draws as before.\n\n## Size and risks\n\nSmall: two components, one shared piece and tests. No server change and no new words. The only risk is showing the message twice if two tabs were ever drawn together, which a test can hold.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `client` (`suggestions.areas`).\n\nClass: `polish` \u2192 `priority:medium`; relabel to change it.\n\n**Judge:** would approve it: Confirmed: TogetherRoute.tsx passes only `list` to Requests and Blocked, and TogetherPanels.tsx draws an empty card while it is null, though R7364000 wants loading and failed states drawn alike on every screen. Build one shared piece with the existing words, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "claude-3",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_3",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-3",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#9416: needs a plan; `claude-3` (claude, `opus`, strong) rates and plans it on the planning lane"
+  ],
+  "assignment": "plan on `claude-3` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-26T09:56:31Z",
+    "claimed_at": "2026-12-26T09:59:34Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#8520 skipped: it waits for #8519 to close first",
+    "#9252 skipped: it waits for #9251 to close first",
+    "#9253 skipped: it waits for #9251 to close first",
+    "#9254 skipped: it waits for #9253 to close first",
+    "#9255 skipped: it waits for #9253 to close first",
+    "#9257 skipped: it waits for #9250 to close first",
+    "#9258 skipped: it waits for #9250 to close first",
+    "#9259 skipped: it waits for #9257 to close first",
+    "#9262 skipped: it waits for #9257, #9258, #9261 to close first",
+    "#9263 skipped: it waits for #9259, #9262 to close first",
+    "#9264 skipped: it waits for #9250, #9251, #9252, #9253, #9254, #9255 to close first",
+    "#9265 skipped: it waits for #9262, #9263, #9264 to close first",
+    "#8519 skipped: it is planned, and a person reads its plan before it is built (labelled `bot:plan-first`)"
+  ]
+}
