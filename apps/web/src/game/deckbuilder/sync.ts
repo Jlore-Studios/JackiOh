@@ -5,9 +5,10 @@
 // save that timed out may be sent again and never makes a second deck. A pass sends what is unsaved
 // in one `POST /api/decks/sync` of at most `DECK_SYNC_ITEMS_MAX` items (R3212001), in the server's
 // order: decks, then trios, then trio deletions, then deck deletions; what does not fit goes in the
-// next pass. Every edit goes to a `localStorage` mirror first; the next visit merges it over the
-// server's copy (R256). `localStorage` is untrusted and may throw or be missing, so every access sits
-// in try/catch.
+// next pass. The server saves before it deletes, so at a cap an item it has never stored waits for the
+// pass after the deletion that makes its room (R9415000). Every edit goes to a `localStorage` mirror
+// first; the next visit merges it over the server's copy (R256). `localStorage` is untrusted and may
+// throw or be missing, so every access sits in try/catch.
 //
 // The server is law (rule 7): the caps, D1–D4 and T1–T3 are its to enforce, item by item. This store
 // checks the caps only so the UI can say so early.
@@ -240,6 +241,8 @@ type Tracked<T> = {
   refused: string | null;
   /** A trio refused for naming a deck not saved yet: it goes again once a deck lands. */
   blocked: boolean;
+  /** R9415000: the server is known to hold this item, so a save of it takes no new place at the cap. */
+  stored: boolean;
 };
 
 type MirrorEntry<T> = { item: T; dirty: boolean };
@@ -431,8 +434,8 @@ function byAge<T extends { createdAt: number; id: string }>(left: Tracked<T>, ri
   return left.item.id < right.item.id ? -1 : left.item.id > right.item.id ? 1 : 0;
 }
 
-function tracked<T>(item: T, dirty: boolean): Tracked<T> {
-  return { item, dirty, rev: 0, refused: null, blocked: false };
+function tracked<T>(item: T, dirty: boolean, stored: boolean): Tracked<T> {
+  return { item, dirty, rev: 0, refused: null, blocked: false, stored };
 }
 
 function sameList(left: readonly string[], right: readonly string[]): boolean {
@@ -460,7 +463,7 @@ function merge<T extends { id: string; createdAt: number }>(
   for (const item of serverItems) {
     if (deleting.has(item.id)) continue;
     const mine = localById.get(item.id);
-    items.push(mine?.dirty === true ? tracked(mine.item, true) : tracked(item, false));
+    items.push(mine?.dirty === true ? tracked(mine.item, true, true) : tracked(item, false, true));
   }
   // The mirror is untrusted text: one id listed twice is restored once, or the workshop would list
   // it twice and send it twice.
@@ -469,7 +472,7 @@ function merge<T extends { id: string; createdAt: number }>(
     const { id } = entry.item;
     if (serverIds.has(id) || !entry.dirty || deleting.has(id) || restored.has(id)) continue;
     restored.add(id);
-    items.push(tracked(entry.item, true));
+    items.push(tracked(entry.item, true, false));
   }
   items.sort(byAge);
   return { items, deleting };
@@ -701,6 +704,19 @@ export function createDeckStore(options: DeckStoreOptions): DeckStore {
     return "stopped";
   }
 
+  /**
+   * R9415000: a kind's items this pass may save. The server runs saves before deletions (R3212001), so
+   * while a pending deletion would leave more items than the cap, one it has never stored would be
+   * refused beside it: those wait for the next pass, which this one asks for.
+   */
+  function savable<T extends { id: string }>(list: readonly Tracked<T>[], deleting: ReadonlySet<string>, limit: number): Tracked<T>[] {
+    const ready = list.filter(sendable);
+    if (deleting.size === 0 || list.length + deleting.size <= limit) return ready;
+    const stored = ready.filter((entry) => entry.stored);
+    if (stored.length < ready.length) rerun = true;
+    return stored;
+  }
+
   /** One pass, and whether any deck landed (for blocked trios). */
   async function pass(): Promise<{ end: PassEnd; deckLanded: boolean }> {
     // #7340: while the catalog is stale nothing is sent; the mirror keeps the edits for the reload.
@@ -714,8 +730,8 @@ export function createDeckStore(options: DeckStoreOptions): DeckStore {
       if (taken.length < items.length) rerun = true;
       return taken;
     };
-    const savingDecks = upTo(decks.filter(sendable)).map((entry) => ({ entry, rev: entry.rev }));
-    const savingTrios = upTo(trios.filter(sendable)).map((entry) => ({ entry, rev: entry.rev }));
+    const savingDecks = upTo(savable(decks, deletingDecks, limits.decks)).map((entry) => ({ entry, rev: entry.rev }));
+    const savingTrios = upTo(savable(trios, deletingTrios, limits.trios)).map((entry) => ({ entry, rev: entry.rev }));
     const trioDeletions = upTo([...deletingTrios]);
     const deckDeletions = upTo([...deletingDecks]);
     if (savingDecks.length + savingTrios.length + trioDeletions.length + deckDeletions.length === 0) {
@@ -752,6 +768,7 @@ export function createDeckStore(options: DeckStoreOptions): DeckStore {
       const current = decks.find((candidate) => candidate.item.id === entry.item.id);
       if (failure === null) {
         deckLanded = true;
+        entry.stored = true;
         if (current !== undefined && current.rev === rev) current.dirty = false;
       } else if (failure.kind === "stale") {
         // #7340: the item stays dirty and unrefused; the banner owns the surface until a reload.
@@ -767,6 +784,7 @@ export function createDeckStore(options: DeckStoreOptions): DeckStore {
       const failure = failureIn(outcomes.trios[index]);
       const current = trios.find((candidate) => candidate.item.id === entry.item.id);
       if (failure === null) {
+        entry.stored = true;
         if (current !== undefined && current.rev === rev) current.dirty = false;
       } else if (failure.kind === "stale") {
         staleCatalog = true;
@@ -963,11 +981,11 @@ export function createDeckStore(options: DeckStoreOptions): DeckStore {
     for (const deck of deckItems) {
       if (deck === null || known.has(deck.id)) continue;
       const saved = importedDeck(answered.find((entry) => isRecord(entry) && entry.id === deck.id), deck);
-      decks = [...decks, tracked(saved, false)];
+      decks = [...decks, tracked(saved, false, true)];
     }
     decks.sort(byAge);
     if (!trios.some((entry) => entry.item.id === trioItem.id)) {
-      trios = [...trios, tracked(importedTrio(body.trio, trioItem), false)];
+      trios = [...trios, tracked(importedTrio(body.trio, trioItem), false, true)];
       trios.sort(byAge);
     }
     changed();
@@ -1015,7 +1033,7 @@ export function createDeckStore(options: DeckStoreOptions): DeckStore {
     // An edit made while the restore was on its way is newer than it, and saves over it as any edit does.
     const current = decks.find((candidate) => candidate.item.id === deckId);
     if (saved !== null && saved.id === deckId && current === entry && !current.dirty && current.rev === rev) {
-      decks = decks.map((candidate) => (candidate === current ? tracked(saved, false) : candidate));
+      decks = decks.map((candidate) => (candidate === current ? tracked(saved, false, true) : candidate));
       changed();
     }
     return { ok: true, versions: deckVersionsFrom(body) };
@@ -1082,7 +1100,7 @@ export function createDeckStore(options: DeckStoreOptions): DeckStore {
         createdAt: now,
         updatedAt: now,
       };
-      const entry = tracked(item, true);
+      const entry = tracked(item, true, false);
       decks = [...decks, entry];
       changed();
       schedule();
@@ -1141,7 +1159,7 @@ export function createDeckStore(options: DeckStoreOptions): DeckStore {
         createdAt: now,
         updatedAt: now,
       };
-      trios = [...trios, tracked(item, true)];
+      trios = [...trios, tracked(item, true, false)];
       changed();
       schedule();
       return item.id;
