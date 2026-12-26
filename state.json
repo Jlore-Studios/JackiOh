@@ -22370,7 +22370,7 @@
         "by": "`claude` (strong)",
         "sha": "326e3168857d0f0f10fdcbf23c3b25876aca5109"
       },
-      "died": 1,
+      "died": 0,
       "difficulty": "hard",
       "failures": 0,
       "feedback_since": "2026-12-26T04:18:11Z",
