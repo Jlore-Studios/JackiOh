@@ -6,14 +6,13 @@ use jackioh_engine::prelude::*;
 
 /// The Crystal's definition.
 pub const VAIN_CRYSTAL: &str = "vainglorious-191";
-/// The memory key of the Crystal's level, an index: `NONE`, `FORTY`, `EIGHTY` or `ALL`. A Crystal that
+/// The memory key of the Crystal's level, an index: `NONE`, `HALF` or `ALL` (R9131011). A Crystal that
 /// remembers none stands at `NONE`.
 pub const INFUSION: &str = "infusion";
-/// The four levels, in the Crystal's printed order.
+/// The three levels, in the Crystal's printed order.
 pub const NONE: usize = 0;
-pub const FORTY: usize = 1;
-pub const EIGHTY: usize = 2;
-pub const ALL: usize = 3;
+pub const HALF: usize = 1;
+pub const ALL: usize = 2;
 
 /// A Vain Crystal summoned at `level` (leftmost free zone, R64), its Cry not run, so its controller
 /// loses no Health; Radiant when `radiant`.

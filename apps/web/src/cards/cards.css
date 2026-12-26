@@ -398,6 +398,11 @@
   filter: drop-shadow(0 0.4cqw 0.6cqw color-mix(in srgb, var(--pal-black) 70%, transparent));
 }
 
+/* R9260002: a Battlegrounds tier stands in the gem's place, on the tavern's brass and not the mana's blue. */
+.cf .cost-gem[data-tier]::before {
+  background: var(--pal-brass-600);
+}
+
 /* A three-digit price (Ceaseless Void's 100) steps down so it stays inside the crystal. */
 .cf .cost-gem[data-digits="3"] {
   font-size: 7.6cqw;

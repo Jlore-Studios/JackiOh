@@ -410,6 +410,8 @@ export const paths = {
   fxGallery: "/dev/fx",
   /** R8355000; a 404 in production. */
   puzzleDev: "/dev/puzzle",
+  /** #9260; a 404 in production. */
+  battlegroundsDev: "/dev/battlegrounds",
 } as const;
 
 /**
@@ -494,7 +496,8 @@ export function isBoardPath(path: string): boolean {
     path === paths.tutorial ||
     path === paths.hotseat ||
     path === paths.duosDev ||
-    path === paths.puzzleDev
+    path === paths.puzzleDev ||
+    path === paths.battlegroundsDev
   );
 }
 

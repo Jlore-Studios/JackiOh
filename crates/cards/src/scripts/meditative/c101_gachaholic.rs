@@ -58,7 +58,7 @@ mod tests {
     /// The pool from the sets that ship: non-token cards that print Lucky or flip a coin (R1444), C+ #16
     /// Conjure Rush Token+ among them (its base face flips a coin, R3140002), not #65 Keymaster Keenus
     /// (R781004) nor Core #42 Selective Breeding (R831014). Radiant faces printing Lucky 1 count too.
-    const SHIPPED_POOL: [&str; 35] = [
+    const SHIPPED_POOL: [&str; 37] = [
         "core-004",
         "core-023",
         "classic-065",
@@ -73,6 +73,8 @@ mod tests {
         "meditative-054",
         "meditative-086",
         "meditative-102",
+        // R9131019, R9131014: Lucky 2 on S #39's and S #164's Radiant faces.
+        "stinkyscape-039",
         "stinkyscape-053",
         "stinkyscape-057",
         "stinkyscape-061",
@@ -83,6 +85,7 @@ mod tests {
         "stinkyscape-112",
         "stinkyscape-145",
         "stinkyscape-153",
+        "stinkyscape-164",
         "stinkyscape-166",
         "stinkyscape-167",
         "traininggrounds-049",

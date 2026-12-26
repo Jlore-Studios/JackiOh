@@ -1,10 +1,9 @@
-//! SPEC §8.12 S+ #113 Scepter (R1420, R3535000, R5382004, R101, R366, R3540002, R386, R767000, R783000, R636,
-//! R5888009). Tribute 1 is the script's `tribute` (R101, R366) and the Burns the rider (R3540002, `burns` per
-//! R386), both through `crate::automa`. `script_before_5382` replays Tribute 2 with no Burns (R767000).
+//! SPEC §8.12 S+ #113 Scepter (R1420, R3535000, R5382004, R101, R366, R3540002, R767000, R783000, R636,
+//! R5888009, R386). Tribute 1 is the script's `tribute` (R101, R366) and the Burn the rider (R9131007), both through `crate::automa`. `script_before_5382` replays Tribute 2 with no Burns (R767000).
 
 use jackioh_engine::prelude::*;
 
-use crate::automa::{automa, before_5382};
+use crate::automa::{automa, before_5382, burning};
 
 pub const ID: &str = "stinkyscapeplus-113";
 
@@ -14,6 +13,10 @@ const BASE_BURNS: i32 = 3;
 const RADIANT_BURNS: i32 = 6;
 
 pub fn script() -> CardScripts {
+    burning(Some(TRIBUTE), false)
+}
+
+pub fn script_before_9131() -> CardScripts {
     CardScripts {
         base: automa(Some(TRIBUTE), Some(BASE_BURNS), false),
         radiant: automa(Some(TRIBUTE), Some(RADIANT_BURNS), false),
@@ -96,15 +99,26 @@ mod tests {
     }
 
     #[test]
-    fn r5382004_armor_takes_its_hit_and_it_burns() {
+    fn r5382004_r9131007_armor_takes_its_hit_and_it_burns_the_rest() {
         for radiant in [false, true] {
             let mut s = on_field(radiant, json!([ARMORED]));
             let wall = s.unit_at(P2, 1).id;
             s.attack(ID, wall.as_str());
             assert_eq!(s.stats(wall.as_str()).health, 60 - (ATTACK[usize::from(radiant)] - 5), "radiant {radiant}");
-            let burns = if radiant { RADIANT_BURNS } else { BASE_BURNS };
-            assert_eq!(query::burn_on(s.card(wall.as_str())), burns, "radiant {radiant}");
+            assert_eq!(query::burn_on(s.card(wall.as_str())), ATTACK[usize::from(radiant)] - 5, "radiant {radiant}");
         }
+    }
+
+    #[test]
+    fn r767000_r3540002_the_kept_script_burns_its_printed_number() {
+        crate::under_kept(ID, script_before_9131(), || {
+            for radiant in [false, true] {
+                let mut s = on_field(radiant, json!([WALL]));
+                let wall = s.unit_at(P2, 1).id;
+                s.attack(ID, wall.as_str());
+                assert_eq!(query::burn_on(s.card(wall.as_str())), [BASE_BURNS, RADIANT_BURNS][usize::from(radiant)], "radiant {radiant}");
+            }
+        });
     }
 
     #[test]
@@ -155,7 +169,7 @@ mod tests {
             let wall = s.unit_at(P2, 1).id;
             s.attack(ID, wall.as_str());
             assert_eq!(s.stats(wall.as_str()).health, 60 - ATTACK[1]);
-            assert_eq!(query::burn_on(s.card(wall.as_str())), RADIANT_BURNS);
+            assert_eq!(query::burn_on(s.card(wall.as_str())), ATTACK[1]);
         }
     }
 }
