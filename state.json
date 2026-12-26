@@ -36356,6 +36356,8 @@
       }
     },
     "9471": {
+      "action": "review",
+      "asks": [],
       "difficulty": "hard",
       "failures": 0,
       "feedback_since": "2026-12-26T18:04:14Z",
@@ -36369,8 +36371,11 @@
         "trail": "520; cat crates/server/tests/db/run.sh | tail -40; grep -n \u2026\n- Bash: {\"command\": \"for i in $(seq 58); do grep -q \\\"^exit\\\" /tmp/ws.log && break; sleep 10; done; tail -3 /tmp/ws.log; grep -E \\\"^.{0,12}(error|warning)\\\" -A6 /tmp/ws.log | head -30\", \"timeout\": 600000}\n- said: While that build finishes, I'll check the text I wrote and the web side, neither of which needs cargo.\n- Bash: {\"command\": \"git diff apps/edge/src/serverRoutes.ts | grep \\\"^+\\\" ; for f in spec/rulings/R925800*.md; do wc -c $f; done; (timeout 50 pnpm exec eslint apps/edge/src apps/web/src/wire/run.ts 2>&1 | ta\u2026\n- Bash: {\"command\": \"for i in $(seq 11); do grep -q \\\"^exit\\\" /tmp/ws.log && break; sleep 5; done; grep \\\"^exit\\\" /tmp/ws.log; grep -oE \\\"/home[^ ()]*deps/[a-z_0-9]+-[0-9a-f]+\\\" /tmp/ws.log\", \"timeout\": 7000\u2026\n- Bash: {\"command\": \"for i in $(seq 110); do grep -q \\\"^exit\\\" /tmp/ws.log && break; sleep 5; done; tail -3 /tmp/ws.log; ps aux --sort=-%cpu | head -5 | cut -c1-160; uptime\", \"timeout\": 590000}\n- Bash: {\"command\": \"cargo fmt --check | head -20; cat /tmp/run.sh\"}\n- said: The engine's test binaries are the last large compile. I'll run whichever test binaries are already built.\n- Bash: {\"command\": \"D=/home/runner/work/JackiOh/JackiOh/target/debug/deps; ls -t $D | grep -vE \\\"\\\\.(d|rlib|rmeta|o|so|rcgu.*)$\\\" | head -40 | while read f; do [ -x $D/$f ] && ls -l --time-style=+%H:%M $D/$\u2026\n- said: Run, shared, store and export binaries are ready, so I'll run them now.\n- Bash: {\"command\": \"cat > /tmp/r2.sh <<'E'\\nD=/home/runner/work/JackiOh/JackiOh/target/debug/deps; R=$PWD\\ngo(){ (cd $R/crates/$1; timeout 280 $D/$2 $4 > /tmp/u-$3.log 2>&1; echo \\\"$3 exit $?\\\") & }\\ngo run\u2026\n- said: The run types came out, but not the shared lobby views yet. I'll check how the shared crate exports its types.\n- Bash: {\"command\": \"git diff apps/web/src/wire/generated apps/web/src/wire/run.ts | grep '^[+-]' | cut -c1-300; cat apps/web/src/wire/generated/BgPace.ts; grep -n \\\"ts(\\\" crates/shared/src/host/battleground\u2026\n- Bash: {\"command\": \"(timeout 55 pnpm --dir apps/web exec tsc --noEmit -p . 2>&1 | tail -15); grep -n '\\\"typecheck\\\"\\\\|\\\"test\\\"\\\\|\\\"pretest\\\"' apps/web/package.json; ls apps/web/src/wasm/pkg 2>&1 | head; ls \u2026\n- Bash: {\"command\": \"cat > /tmp/r3.sh <<'E'\\nD=/home/runner/work/JackiOh/JackiOh/target/debug/deps; R=$PWD\\ngo(){ (cd $R/crates/$1; timeout 400 $D/$2 $4 > /tmp/v-$3.log 2>&1; echo \\\"$3 exit $?\\\") & }\\ngo sha\u2026\n- said: Everything passes, including the presence test I'd fixed. All the types are generated now. Next I'll wait for the last link and run static checks alongside.\n- Bash: {\"command\": \"cat apps/web/src/wire/generated/BgLobby*View.ts | head -60; for i in $(seq 110); do grep -q \\\"^exit\\\" /tmp/ws.log && break; sleep 2; done; tail -2 /tmp/ws.log | cut -c1-200; ps aux --sor\u2026\n- said: Everything is built. Now the acceptance binary, clippy, and the wasm build. They use separate target directories or don't need the lock.\n- Bash: {\"command\": \"R=$PWD; D=/home/runner/work/JackiOh/JackiOh/target/debug/deps\\n(cargo clippy --workspace --all-targets -- -D warnings > /tmp/clippy.log 2>&1; echo \\\"exit $?\\\" >> /tmp/clippy.log) &\\n(cd \u2026\n- Bash: {\"command\": \"sed 's/\\\\x1b\\\\[[0-9;]*m//g' /tmp/clippy.log | grep -E \\\"^error\\\" -A14 | head -70; grep -n \\\"9258005\\\\|reap\\\\|bg_lobb\\\" crates/server/tests/store/contract.rs crates/server/tests/api/battl\u2026\n- Bash: {\"command\": \"cat .bot-notes.md | tail -40; grep -n \\\"daily\\\\|store_contract\\\\|macro_rules\\\" crates/server/tests/store/contract.rs | head\"}\n- Bash: {\"command\": \"python3 - <<'E'\\nimport re\\np='crates/server/src/battlegrounds/lobby.rs';s=open(p).read()\\ns,n=re.subn(r'bad_request\\\\(&format!','bad_request(format!',s);print(n);open(p,'w').write(s)\\nE\u2026\n- said: The contract test already asserts the R9258005 count, so it only needs the id in its name.\n- Bash: {\"command\": \"sed -i 's/r9258003_the_end_of_its_game_opens_a_lobby_again/r9258003_r9258005_the_end_of_its_game_opens_a_lobby_again/' crates/server/tests/store/contract.rs; grep -rn \\\"r9258003_the_end_\u2026\n- Bash: {\"command\": \"sed -i -E '450,451s/&\\\\[(host|other)\\\\.clone\\\\(\\\\)\\\\]/std::slice::from_ref(\\\\&\\\\1)/g' crates/server/tests/api/battlegrounds_lobbies.rs; cargo fmt; sed -n 446,456p crates/server/tests/api\u2026\n- said: Clippy is clean. Next, the Postgres contract on both databases, with the web typecheck, eslint and unit tests alongside.\n- Bash: {\"command\": \"git status --short | grep -i wasm; docker ps -a --format '{{.Names}}'\\n(sh crates/server/tests/db/run.sh > /tmp/db.log 2>&1; echo \\\"exit $?\\\" >> /tmp/db.log) &\\n(pnpm --dir apps/web type\u2026\n- said: Both Postgres kinds pass. Now the full server suite on the final code, since I've touched `lobby.rs` and tests since the last run, and the full run-crate suite.\n- Bash: {\"command\": \"docker ps -a --format '{{.Names}} {{.Status}} {{.CreatedAt}}'; grep -n \\\"^CONTAINER\\\\|KEEP\\\" crates/server/tests/sql/run.sh | head -4\\nD=/home/runner/work/JackiOh/JackiOh/target/debug/de\u2026\n- said: A `jackioh-pg-test` container is still up from 18:23. I'll check whether my SQL run started it before I touch it.\n- Bash: {\"command\": \"T=/home/runner/work/_temp/work/.logins/claude-4/claude/projects/-home-runner-work--temp-work-item-9258/19e81e11-ef57-42b9-9ee7-4e37c171dc97.jsonl\\ngrep -a '\\\"tool_use\\\"' $T | grep -aE \\\"\u2026\n- Bash: {\"command\": \"T=/home/runner/work/_temp/work/.logins/claude-4/claude/projects/-home-runner-work--temp-work-item-9258/19e81e11-ef57-42b9-9ee7-4e37c171dc97.jsonl\\npython3 - $T <<'E'\\nimport sys,json\\nfo\u2026\n- Bash: {\"command\": \"docker rm -f jackioh-pg-test\\nD=/home/runner/work/JackiOh/JackiOh/target/debug/deps; A=$D/$(cd $D; ls -t | grep -E '^acceptance-[0-9a-f]+$'|head -1)\\n(cd crates/tools; $A > /tmp/acc.log \u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: Battlegrounds custom lobbies: 2 to 8 seats, people and bots\"} --> Adds the server side of Battlegrounds custom lobbies (BG13). A host opens a lobby of 2 to 8 seats, fills it with people and bots, sets the pace, invites friends and starts the game. There\u2026"
       },
       "issue": 9258,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-26T20:11:48Z",
         "from_run": "51986947009",
         "gates": [
           {
@@ -36493,7 +36498,11 @@
         "source": "build",
         "until": "2026-12-26T20:40:37Z"
       },
+      "pending_request": false,
+      "provider": "claude-4",
       "queued_at": "2026-12-26T20:10:37Z",
+      "run_id": "pending:c198ba6c-1798315880",
+      "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
         "artifact": 17933266081,
@@ -36511,6 +36520,9 @@
         "provider": "claude-4",
         "run": "51986947009"
       },
+      "started_at": "2026-12-26T20:11:48Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -36524,9 +36536,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-26T20:02:48Z",
+    "at": "2026-12-26T20:11:48Z",
     "url": "",
-    "what": "build #9456 on claude-6"
+    "what": "review #9471 on claude-4"
   },
   "last_sweep": {
     "at": "2026-12-26T20:05:44Z",
