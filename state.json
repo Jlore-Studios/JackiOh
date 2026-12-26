@@ -58895,24 +58895,7 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {
-      "9389": {
-        "at": "2026-12-26T04:49:58Z",
-        "why": "Confirmed: fold_in_two (fuzz.rs:2250) and the restart (fuzz.rs:2573) both replay the tail, from states verify_round_trip already proved equal. Keep the restored tail; a_replay_that_loses_generators and _empties_applied must still fail in the replay stage. No overlap: #9372 only changes seeds."
-      },
-      "9390": {
-        "at": "2026-12-26T04:50:00Z",
-        "why": "Confirmed: hidden (invariants.rs:7968) builds four views in the duels' checks, then duos_view_for (duos/view.rs:9) rebuilds them as eight, and the redaction check reads only ended, passes_left and the concede offer. Do parts 1-3 first; keep duos_seats_to_act (legal.rs:51) to a few lines or drop it."
-      },
-      "9391": {
-        "at": "2026-12-26T04:50:03Z",
-        "why": "Confirmed: card-faces weighs 793 s against a 180 s budget (shard-specs.mjs:88, :56), so even an edit to it is left to the daily run; the blocks from line 256 mount one board or a few faces. Time the new file first, and keep B15, R1017002 and the budget as they are."
-      },
-      "9392": {
-        "at": "2026-12-26T04:50:06Z",
-        "why": "Confirmed: StartScreen.tsx:219 tells everyone to sign in, but SPEC \u00a715.1 says the Campaign is not built. This is the part #9340's judge kept. Change only the note, its zh-CN line (3773) and the B14 test, and match docs/dungeon-run.md B14 (line 397), which still says 'coming with accounts'."
-      }
-    },
+    "auto": {},
     "auto_approved": [
       "2026-12-25T13:48:11Z",
       "2026-12-25T13:48:11Z",
@@ -58934,7 +58917,11 @@
       "2026-12-25T16:08:49Z",
       "2026-12-26T04:41:50Z",
       "2026-12-26T04:41:50Z",
-      "2026-12-26T04:41:50Z"
+      "2026-12-26T04:41:50Z",
+      "2026-12-26T04:50:08Z",
+      "2026-12-26T04:50:08Z",
+      "2026-12-26T04:50:08Z",
+      "2026-12-26T04:50:08Z"
     ],
     "decided": [
       {
