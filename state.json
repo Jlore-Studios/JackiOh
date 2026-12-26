@@ -22411,7 +22411,9 @@
     },
     "9065": {
       "action": "revise",
-      "asks": [],
+      "asks": [
+        "c:8105771888"
+      ],
       "audit_tier": "",
       "ci_early": true,
       "ci_fixed_head": "40cc814f7d57482cbc559762ba614442c5f24ea0",
@@ -22445,12 +22447,14 @@
       "pending_request": false,
       "provider": "claude-7",
       "question": "",
-      "queued_at": "2026-12-26T07:17:55Z",
-      "requested_by": "jgoetzmann-bot",
+      "queued_at": "2026-12-26T23:04:58Z",
+      "requested_by": "jgoetzmann",
       "requeued": {
         "2014a2f6da44bea04a0b009b88eb888c5b7c5d23": "f536a3ebb638fa9fed5fb07395f104bfed8ba1af",
         "40cc814f7d57482cbc559762ba614442c5f24ea0": "fc7b6341796809b35aae669876787dfab6f7f5f1"
       },
+      "review_floor": "strong",
+      "review_notes": "",
       "round_tier": "",
       "run_id": "51914520680",
       "runs_on": "ubuntu-latest",
