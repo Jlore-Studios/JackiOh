@@ -219,20 +219,19 @@ pub fn chain_members(state: &GameState, id: u32, kind: ChainKind) -> Vec<CardIns
         .collect()
 }
 
-/// R3554000: as `move_::exile_board` does; true when something went.
+/// R3554000: as `move_::exile_board` does; true when something went, not a card that can't be (R9131021).
 pub fn exile_zone(sink: &mut EngineSink<'_>, slot: ZoneSlot) -> bool {
     let contents = crate::zones::zone_contents(sink.state, slot);
-    if contents.is_empty() {
-        return false;
-    }
+    let mut any = false;
     for card in contents {
         // A snapshot: exiling a pile uncovers the cards beneath it.
         let Some(live) = crate::state::find_instance(sink.state, &card.id).cloned() else {
             continue;
         };
+        any |= !crate::zones::cant_be_exiled(sink.state, &live);
         crate::zones::exile_to_pile(sink, live);
     }
-    true
+    any
 }
 
 /// R4524000: a pile holding a Dormant card, on top or under a Stack card (R1839003), stays: nothing reaches

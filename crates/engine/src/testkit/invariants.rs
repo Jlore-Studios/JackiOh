@@ -3815,7 +3815,7 @@ fn sealed_lane_play_findings(
 }
 
 /// The board walk I26 and I28 share: one finding for the top card each seat and row holds in `lane`, a GIGA
-/// once. `lawful_passes_by` lets a pile the state check passes by (R4524000) stand. `label` opens the finding
+/// once. `lawful_passes_by` lets a pile the state check passes by (R4524000, R9131021) stand. `label` opens the finding
 /// (id and name), `tail` closes it after "though ".
 fn sealed_lane_standing_findings(
     state: &GameState,
@@ -3832,7 +3832,8 @@ fn sealed_lane_standing_findings(
             let Some(top) = crate::giga::occupant_at(state, at) else {
                 continue;
             };
-            if (lawful_passes_by && crate::geometry::passes_by(state, top)) || !met.insert(top.id.clone()) {
+            let passed = crate::geometry::passes_by(state, top) || crate::zones::cant_be_exiled(state, top);
+            if (lawful_passes_by && passed) || !met.insert(top.id.clone()) {
                 continue;
             }
             found.push(format!(
@@ -3862,7 +3863,7 @@ pub fn hole_play_findings(state: &GameState, viewer: PlayerId, legal: &[ActionBo
 }
 
 /// I26 (R3554000, R4524000, R7905000): with the Black Hole open, whatever a settled board holds in its lane,
-/// either seat and row, is a pile holding a Dormant card under a hole that does not swallow them; anything else (a Unit,
+/// either seat and row, is a pile holding a Dormant card under a hole that does not swallow them, or a card that can't be exiled (R9131021); anything else (a Unit,
 /// a backrow card, a GIGA spanning the lane) is one finding naming the card and the zone, a GIGA once. Reads
 /// `state.black_hole` and the board only; a closed hole judges nothing.
 pub fn hole_standing_findings(state: &GameState) -> Vec<String> {
@@ -5400,6 +5401,24 @@ fn field_damage(state: &GameState) -> IndexMap<String, i32> {
         .collect()
 }
 
+/// R1062: the keyword as a card holds it itself, whatever an aura of its zone takes off.
+fn holds_animated_on_your_turn(state: &GameState, card: &CardInstance) -> bool {
+    crate::layers::tuned_face_keywords(state, card)
+        .iter()
+        .chain(&card.granted_keywords)
+        .any(|keyword| keyword.kind() == KeywordKind::AnimatedOnYourTurn)
+}
+
+/// R1062: the backrow cards that animate at their controller's start of turn.
+fn turn_animated_cards(state: &GameState) -> IndexSet<String> {
+    PLAYER_IDS
+        .iter()
+        .flat_map(|player| state.players[*player].backrow.iter().flatten())
+        .filter(|card| holds_animated_on_your_turn(state, card))
+        .map(|card| card.id.clone())
+        .collect()
+}
+
 /// R1829000: the zone each field card stands in.
 fn standing_zones(state: &GameState) -> IndexMap<String, (PlayerId, Row, i32)> {
     field_cards(state)
@@ -5683,6 +5702,8 @@ pub struct InvariantMonitor {
     dormant: IndexSet<String>,
     /// R1829000: where each field card stood in the last state read.
     stood: IndexMap<String, (PlayerId, Row, i32)>,
+    /// R1062: `turn_animated_cards` of the last state read.
+    turn_animated: IndexSet<String>,
     /// I18: whether attacks are held to their forecast; on for 1v1 and for each Duos duel monitor, which
     /// keeps the duel state's full forecast, not the seat's partial view.
     judge_forecast: bool,
@@ -5947,6 +5968,7 @@ impl InvariantMonitor {
             unit_damage: field_damage(start),
             dormant: dormant_cards(start),
             stood: standing_zones(start),
+            turn_animated: turn_animated_cards(start),
             judge_forecast: true,
             forecast_kept: None,
             forecast_judged: 0,
@@ -6436,7 +6458,8 @@ impl InvariantMonitor {
     }
 
     /// R1062: an "Animated on your turn" card entered earlier enters nothing animating at its turn start, but
-    /// does on the other `side` (R1126, R383); read off `later`, never `summonedTurn`.
+    /// does on the other `side` (R1126, R383); read off `later`, never `summonedTurn`. A `rolledBack` in
+    /// `later` leaves the card as it once was, so its keyword is read as the step began.
     fn on_its_side_before_this_turn(
         &self,
         id: &str,
@@ -6476,17 +6499,17 @@ impl InvariantMonitor {
             }
             _ => None,
         });
+        let restored = later
+            .iter()
+            .any(|event| matches!(event, GameEvent::RolledBack { sides, .. } if sides.contains(&side)));
         // An aura of the zone it animates into (a Vanilla zone) may take the keyword off, a Nerf not (R1062).
         let had = changed.unwrap_or_else(|| {
             find_instance(state, id).is_some_and(|card| {
                 crate::layers::unit_has(state, card, KeywordKind::AnimatedOnYourTurn)
-                    || crate::layers::tuned_face_keywords(state, card)
-                        .iter()
-                        .chain(&card.granted_keywords)
-                        .any(|keyword| keyword.kind() == KeywordKind::AnimatedOnYourTurn)
+                    || holds_animated_on_your_turn(state, card)
             })
         });
-        at < self.turn && had
+        at < self.turn && (had || (restored && self.turn_animated.contains(id)))
     }
 
     /// R1829000: entries an action made by uncovering Stack pile cards, unreported (R212): a card dormant in
@@ -7692,6 +7715,7 @@ impl InvariantMonitor {
         }
         self.dormant = dormant_cards(state);
         self.stood = standing_zones(state);
+        self.turn_animated = turn_animated_cards(state);
         self.attack_open = state.pending.is_some() || !state.work.is_empty();
 
         // I4: the engine's bookkeeping agrees with the shadow.

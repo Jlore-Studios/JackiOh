@@ -1,4 +1,4 @@
-//! SPEC §8.16 VG #96.2 Heir of the Last Light (R7760010, R7760011, R7781010, R4353020, R7867007, R4353000).
+//! SPEC §8.16 VG #96.2 Heir of the Last Light (R7760010, R7760011, R7781010, R9131021, R4353020, R7867007, R4353000).
 //! `cantBeExiled`; the Disciple branch reads `heroic_mighty`. A slash Bounces it rather than strand it in the
 //! void, and a token Bounced ceases (R7867007, R11).
 
@@ -125,6 +125,52 @@ mod tests {
         assert_eq!(s.card(me.as_str()).zone.z(), ZoneName::Field);
         run_as(&mut s, exile_hand(json_as(json!({}))), P1);
         assert!(s.hand(P1).is_empty(), "the rest of the hand is exiled");
+    }
+
+    fn capped(s: &Scenario) -> bool {
+        s.events()
+            .iter()
+            .any(|event| matches!(event, GameEvent::LoopCapped { .. }))
+    }
+
+    /// Handicapped fuzz seed 4963: S #115's aura reached it at every state check, so the check never ended.
+    #[test]
+    fn r9131021_an_exile_aura_passes_it_by_and_the_state_check_ends() {
+        const SCORNBOI: &str = "stinkyscape-115";
+        for radiant in [false, true] {
+            let mut s = scenario(json!({
+                "p1": { "field": [SCORNBOI], "library": filler(4), "mana": 10 },
+                "p2": { "field": [{ "def": ID, "radiant": radiant }, MENACE], "library": filler(4) },
+            }));
+            let heir = s.unit_at(P2, 1).id;
+            s.end_turn();
+            assert_eq!(s.unit_at(P2, 1).id, heir, "radiant {radiant}: it stands");
+            assert_eq!(def_ids(&s.pile(P2, "exile")), vec![MENACE], "radiant {radiant}: the rest go");
+            assert!(!capped(&s), "radiant {radiant}: the check ended");
+        }
+    }
+
+    /// S+ #77: neither swallowed, drawn in nor counted.
+    #[test]
+    fn r9131021_an_open_black_hole_leaves_it_standing_and_counts_the_others() {
+        const HOLE: &str = "stinkyscapeplus-077";
+        for lane in [2, 3] {
+            let mut s = scenario(json!({
+                "p1": { "hand": [HOLE, FILLER], "field": [{ "def": VANILLA, "lane": 3 }], "library": filler(4), "mana": 10 },
+                "p2": { "field": [{ "def": ID, "lane": lane }], "library": filler(4) },
+            }));
+            let heir = s.unit_at(P2, lane).id;
+            s.play(HOLE, json!({}));
+            s.end_turn();
+            assert_eq!(s.unit_at(P2, lane).id, heir, "lane {lane}: it stands");
+            let hole = s.state().black_hole.expect("the hole is open");
+            assert_eq!(hole.swallowed_count(), 1, "lane {lane}: the Vanilla alone");
+            assert_eq!(
+                jackioh_engine::testkit::invariants::hole_standing_findings(s.state()),
+                Vec::<String>::new()
+            );
+            assert!(!capped(&s), "lane {lane}: the check ended");
+        }
     }
 
     /// S+ #78 Slashed Dream Cries in Red: its base face slashes lane 3.
