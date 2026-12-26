@@ -33264,7 +33264,9 @@
     },
     "9404": {
       "action": "revise",
-      "asks": [],
+      "asks": [
+        "c:8096659808"
+      ],
       "died": 0,
       "difficulty": "hard",
       "failures": 0,
@@ -33285,7 +33287,10 @@
       "live": "resolving",
       "pending_request": false,
       "provider": "claude-1",
-      "queued_at": "2026-12-26T09:07:44Z",
+      "queued_at": "2026-12-26T15:33:08Z",
+      "requested_by": "squishy-squooby",
+      "review_floor": "strong",
+      "review_notes": "",
       "run_id": "51958938953",
       "runs_on": "ubuntu-latest",
       "session": {
@@ -33307,7 +33312,7 @@
       },
       "source": "conflict",
       "started_at": "2026-12-26T14:08:25Z",
-      "stop_requested": true,
+      "stop_requested": false,
       "stopped_at": "2026-12-26T14:11:39Z",
       "stopped_by": "squishy-squooby",
       "taken_asks": [],
