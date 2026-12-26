@@ -28130,12 +28130,9 @@
           9381,
           9356,
           9293,
-          9065,
-          9250
+          9065
         ],
-        "building": [
-          9250
-        ],
+        "building": [],
         "ends": "2026-12-26T04:32:17Z",
         "paths": [
           "crates/run/src/battlegrounds/mod.rs",
@@ -28147,8 +28144,7 @@
           "crates/cards/catalog.json",
           "crates/cards/card-text.yaml",
           "crates/cards/chinese.json",
-          "crates/engine/src/subsystems/fuse.rs",
-          "crates/run/src/battlegrounds/bot.rs"
+          "crates/engine/src/subsystems/fuse.rs"
         ],
         "since": "2026-12-26T02:32:17Z"
       },
