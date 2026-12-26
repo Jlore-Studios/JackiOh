@@ -35466,7 +35466,7 @@
       }
     },
     "9450": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
       "file_wait": {
         "behind": [
@@ -35498,20 +35498,20 @@
         "trail": " \\\"^exit\\\" /tmp/ai.log && break; sleep 2; done; grep -E \\\"^test |panicked|exit|no probe|result\\\" /tmp/ai.log | cut -c1-600 | tail -30; tail -1 /tmp/ai.log\u2026\n- said: Engine's done and the cards crate is finishing. I'm filling in the rest of the plan while it does.\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-9450/.bot-plan.md\", \"content\": \"## Goal\\n\\nThe 20 findings come down to two stale tests; the rest no longer reproduce. The run was on `7b2508b`; the r\u2026\n- Bash: {\"command\": \"for i in $(seq 1 24); do grep -q \\\"^exit\\\" /tmp/ai.log && break; sleep 2; done; grep -E \\\"^test |panicked|exit|no probe|result\\\" -A2 /tmp/ai.log | cut -c1-600 | tail -30; ps -eo stat,tim\u2026\n- said: The AI test crate is the last thing compiling, so I'm using the wait to resume the old build. There's a spare core now.\n- Bash: {\"command\": \"kill -CONT $(ps -eo pid,args | grep \\\"bin/rustc\\\" | grep \\\"/tmp/old-target\\\" | grep -v grep | awk '{print $1}')\\nfor i in $(seq 1 20); do grep -q \\\"^exit\\\" /tmp/ai.log && break; sleep 2;\u2026\n- said: The AI tests are running. I'll run the one Greedy test by itself, and start the whole AI suite in the background to catch any new probe failures on HEAD.\n- Bash: {\"command\": \"A=$(ls -t target/pool-probe/debug/deps/ai-* | grep -v \\\"\\\\.d$\\\" | head -1); echo $A; cd crates/ai; timeout 50 ../../$A --exact ai::sim_panics::r7672000_a_greedy_seats_probe_panics_reach_\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9450; grep -E \\\"^test .*sim_panics\\\" /tmp/ai.log | cut -c1-200; sed -n 550,566p crates/ai/src/match_.rs; tail -1 /tmp/old.log | cut -c1-100\"}\n- said: Useful twist: **P2, the Greedy seat itself**, throws, not the random seat. The test's comment says that can't happen. I need the mechanism before I recommend changing the seed.\n- Bash: {\"command\": \"sed -n 88,150p crates/ai/src/baselines.rs; grep -n \\\"fn one_ply_step\\\" -A45 crates/ai/src/*.rs | head -80; grep -n \\\"Greedy\\\" -B2 -A14 crates/ai/src/match_.rs | sed -n 1,70p\"}\n- Bash: {\"command\": \"grep -n \\\"set.*Core\\\\|pool(\\\\|query(\\\" -r crates/cards/src/scripts/core/*.rs | grep -v \\\"^.*tests\\\\|//\\\" | cut -c1-200 | head -40; grep -c \\\"\\\" /tmp/aiall.log; grep -E \\\"FAILED|^exit|tes\u2026\n- Bash: {\"command\": \"D=target/pool-probe/debug/deps; ls -t $D/libjackioh_{ai,engine,cards}-*.rlib; mkdir -p /tmp/diag; cat > /tmp/diag/d.rs <<'E'\\nuse jackioh_ai::*;\\nuse jackioh_engine::testkit::*;\\nuse std\u2026\n- tool error: Exit code 2 target/pool-probe/debug/deps/libjackioh_cards-fc84b3071d062432.rlib target/pool-probe/debug/deps/libjackioh_engine-9ec305d76cd6539f.rlib target/pool-probe/debug/deps/libjackioh_ai-585cae2\u2026\n- said: One formatting slip. Fixing it and running.\n- Bash: {\"command\": \"D=target/pool-probe/debug/deps; sed -i 's/mana {} hand/mana {:?} hand/' /tmp/diag/d.rs\\nE=$(ls -t $D/libjackioh_engine-*.rlib|head -1); C=$(ls -t $D/libjackioh_cards-*.rlib|head -1); A=$\u2026\n- Bash: {\"command\": \"D=target/pool-probe/debug/deps; python3 - <<'E'\\ns=open(\\\"/tmp/diag/d.rs\\\").read()\\ns=s.replace('for i in 0..24 {','for i in [18] {').replace('println!(\\\" last row','''let t = create_tal\u2026\n- said: Neither chosen play panics in my replays, so I haven't found the throwing action yet. I'll try every legal play on that exact state, and more of Greedy's random streams, to pin it down.\n- Bash: {\"command\": \"sed -n 466,499p crates/ai/src/match_.rs; D=target/pool-probe/debug/deps; python3 - <<'E'\\ns=open(\\\"/tmp/diag/d.rs\\\").read()\\ns=s.replace('for i in 0..24 {','for i in [18] {').replace('pr\u2026\n- Bash: {\"command\": \"D=target/pool-probe/debug/deps; python3 - <<'E'\\ns=open(\\\"/tmp/diag/d.rs\\\").read()\\ns=s.replace('for i in 0..24 {','for i in [18] {').replace('println!(\\\" last row','''let t = create_tal\u2026\n- tool error: Exit code 2 shift 0 sim-panics-greedy-match log 60 panics 29 fallbacks 0 thrown [] shift 0 sim-panics-greedy-match-18 log 12 panics 5 fallbacks 0 thrown [(P2, \"reduce threw on \\\"play\\\": COINPANIC\")] \u2026\n- Bash: {\"command\": \"python3 -c \\\"\\nimport json\\nc=json.load(open('crates/cards/catalog.json')); c=c if isinstance(c,dict) else {d['id']:d for d in c}\\nfor i in ['classic-017','classic-072','classic-010','co\u2026\n- Bash: {\"command\": \"pkill -f \\\"/tmp/old-target\\\"; J=/home/runner/work/JackiOh/JackiOh/target/release/jackioh\\npython3 - <<'E'\\nimport json\\ng=json.load(open(\\\"crates/tools/fuzz-corpus/seed-23078-v0.10.0.jso\u2026\n- said: The corpus entry for 23078 says `main` was failing too and that #9163 fixed it, and all 62 regression records pass. Writing the final plan.\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-9450/.bot-plan.md\", \"content\": \"## Goal\\n\\nThe 20 findings come down to two stale tests; the rest no longer reproduce. The run was on `7b2508b`; these\u2026\n- Bash: {\"command\": \"grep -c \\\" ok$\\\" /tmp/aiall.log; grep -E \\\"FAILED|^exit|test result\\\" /tmp/aiall.log | sort -u | cut -c1-200; wc -c .bot-plan.md; git status --short; date\"}\n- said: The AI suite sped up once the build was gone: 804 passed, no failures. Giving it a short while longer so the plan can say whether anything else fails.\n- Bash: {\"command\": \"for i in $(seq 1 25); do grep -q \\\"^exit\\\" /tmp/aiall.log && break; sleep 2; done; grep -c \\\"\\\\.\\\\.\\\\. ok$\\\" /tmp/aiall.log; grep -E \\\"\\\\.\\\\.\\\\. FAILED|^exit|test result\\\" /tmp/aiall.log\u2026\n- said: 1,271 have passed so far with none failing. One more look, without waiting on it, and I'll add the partial result to the plan.\n- Bash: {\"command\": \"sleep 20; n=$(grep -c \\\"\\\\.\\\\.\\\\. ok$\\\" /tmp/aiall.log); f=$(grep -E \\\"\\\\.\\\\.\\\\. FAILED\\\" /tmp/aiall.log | cut -c1-200); echo \\\"$n | $f\\\"; grep -E \\\"^exit|test result\\\" /tmp/aiall.log\"}\n- Edit: {\"replace_all\": false, \"file_path\": \"/home/runner/work/_temp/work/item-9450/.bot-plan.md\", \"old_string\": \"- Once, at the end, the rest of the AI's probe leg, for anything that landed since the run: t\u2026\n- Bash: {\"command\": \"n=$(grep -c \\\"\\\\.\\\\.\\\\. ok$\\\" /tmp/aiall.log); grep -E \\\"\\\\.\\\\.\\\\. FAILED|^exit|test result\\\" /tmp/aiall.log | cut -c1-200; pkill -f \\\"deps/ai-4470d1e4941c37b0\\\"; sed -i \\\"s/its first 1,\u2026\n- said: Planned."
       },
       "kind": "build",
-      "live": "planning",
-      "owner": "claude-3",
-      "owner_since": "2026-12-26T15:28:50Z",
-      "owner_why": "it plans it",
+      "live": "building",
+      "owner": "claude-7",
+      "owner_since": "2026-12-26T18:51:46Z",
+      "owner_why": "handed off from `claude-3`: `claude-3` is busy: its lanes are all taken",
       "pending_request": false,
       "planned_at": "2026-12-26T15:58:23Z",
       "planned_by": "`claude-3` (claude, `opus`, strong)",
       "planned_by_id": "claude-3",
       "planned_model": "opus",
       "planned_tier": "strong",
-      "provider": "claude-3",
-      "run_id": "51968283161",
+      "provider": "claude-7",
+      "run_id": "pending:c04f54cb-1798311081",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-26T15:28:50Z",
+      "started_at": "2026-12-26T18:51:46Z",
       "stop_requested": false,
       "taken_asks": []
     },
@@ -36404,9 +36404,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-26T18:51:07Z",
+    "at": "2026-12-26T18:51:46Z",
     "url": "",
-    "what": "review #9464 on claude-7"
+    "what": "build #9450 on claude-7"
   },
   "last_sweep": {
     "at": "2026-12-26T18:48:58Z",
