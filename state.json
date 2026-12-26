@@ -35968,6 +35968,8 @@
       "taken_asks": []
     },
     "9451": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-26T14:39:30Z",
@@ -35981,8 +35983,11 @@
         "trail": "- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9415; cat .bot-notes.md 2>/dev/null; git status --short; git diff 6d07e916c596029316d4c878f5ae99e961879ac7...HEAD --stat\", \"description\": \"Read notes\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9415; git diff 6d07e916c596029316d4c878f5ae99e961879ac7...HEAD\", \"description\": \"Show the full diff of the branch\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9415; cat bot/web-gate.mjs; cat apps/web/src/cards/proficiencySync.ts; git log --oneline -3 -- apps/web/src/cards/proficiencySync.ts apps/web/src/rou\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9415; cat apps/web/src/routes/shell-exits.test.tsx | head -150; grep -rn \\\"proficiencySync\\\\|startProficiencySync\\\" apps/web/src --include=*.ts --inc\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9415; cat apps/web/src/settings/accountSync.ts; grep -rn \\\"SETTINGS_SYNC_GRACE_MS\\\\|ProficiencySyncForTests\\\\|SyncForTests\\\" apps/web/src --include=*\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9415; grep -rn \\\"SyncForTests\\\" apps/web/src; echo ---; grep -n \\\"SETTINGS_SYNC_GRACE_MS\\\\|useAccountSync\\\" -r apps/web/src; echo ---; grep -n \\\"rese\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9415; node bot/web-gate.mjs origin/main > /tmp/webgate-9415.log 2>&1; echo exit $?; grep -nE \\\"Test Files| Tests |Unhandled|\\u2717|\\u00d7|FAIL|web-ga\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9415; grep -ln \\\"main\\\\.tsx\\\" apps/web/src --include=*.test.tsx -r; sed -n 440,520p apps/web/src/settings/accountSync.ts; sed -n 260,305p apps/web/sr\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9415; grep -rn \\\"1969\\\" apps/web/src; grep -n \\\"window\\\\.\\\\|stop: ()\\\\|stop()\\\" apps/web/src/cards/cardPicksSync.ts; sed -n 60,135p apps/web/src/card\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9415; sed -n 1810,1850p apps/web/src/settings/accountSync.test.tsx; sed -n 1,130p apps/web/src/cards/cardPicksSync.test.ts; sed -n 600,700p apps/web/\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9415; sed -n 150,245p apps/web/src/cards/cardPicksSync.ts\", \"description\": \"Read the card picks sync stop path\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9415; grep -rn -A22 \\\"export function pageWake\\\" apps/web/src\", \"description\": \"Read the pageWake helper\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9415; python3 -I - <<'EOF'\\nimport pathlib\\np = pathlib.Path(\\\"apps/web/src/cards/proficiencySync.test.ts\\\")\\ns = p.read_text()\\nanchor = ' it(\\\"R497\u2026\n- said: The test fails without the guard, at the same two frames as the gate's error (`proficiencySync.ts:89` called from `:140`). Now the fix:\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-9415/apps/web/src/cards/proficiencySync.ts\", \"offset\": 136, \"limit\": 12}\n- Edit: {\"replace_all\": false, \"file_path\": \"/home/runner/work/_temp/work/item-9415/apps/web/src/cards/proficiencySync.ts\", \"old_string\": \" if (shared !== mine || mine.users > 0) return;\\n mine.sync.stop();\\\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9415; pnpm --dir apps/web exec vitest run src/cards/proficiencySync.test.ts src/cards/cardPicksSync.test.ts src/routes/shell-exits.test.tsx src/game/\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9415; git diff 6d07e916c596029316d4c878f5ae99e961879ac7...HEAD -- apps/web/src/game/deckbuilder/sync.ts spec apps/web/README.md\", \"description\": \"Rea\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9415; git diff 6d07e916c596029316d4c878f5ae99e961879ac7...HEAD -- apps/web/src/game/deckbuilder/sync.test.ts\", \"description\": \"Read the test part of \u2026\n- said: I've read the whole diff and nothing in pass 1's change needs altering. Because `proficiencySync.ts` now changes too, the gate will pick a different set of tests, so I'll run it once more in full.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9415; node bot/web-gate.mjs origin/main > /tmp/webgate-9415.log 2>&1; echo exit $?; grep -nE \\\"Test Files| Tests |Unhandled|FAIL|web-gate:|originated\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9415; F=apps/web/src/game/deckbuilder/sync.ts; cp \\\"$F\\\" /tmp/sync-9415.keep && git show 6d07e916c596029316d4c878f5ae99e961879ac7:\\\"$F\\\" > \\\"$F\\\" && \u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: a new deck made right after deleting one at the limit saves, even when the connection drops for a moment\"} --> Closes #9415. ## What changed and why With 10 decks, deleting one and then pressing New deck, Duplicate or Import could send both changes in o\u2026"
       },
       "issue": 9415,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-26T15:35:56Z",
         "from_run": "51962516638",
         "gates": [
           {
@@ -36104,7 +36109,11 @@
         "source": "build",
         "until": "2026-12-26T16:04:37Z"
       },
+      "pending_request": false,
+      "provider": "claude-4",
       "queued_at": "2026-12-26T15:34:37Z",
+      "run_id": "pending:2e58d73d-1798299317",
+      "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
         "artifact": 17920007697,
@@ -36122,6 +36131,9 @@
         "provider": "claude-4",
         "run": "51962516638"
       },
+      "started_at": "2026-12-26T15:35:56Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -36135,9 +36147,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-26T15:32:49Z",
+    "at": "2026-12-26T15:35:56Z",
     "url": "",
-    "what": "revise #9445 on claude-8"
+    "what": "review #9451 on claude-4"
   },
   "last_sweep": {
     "at": "2026-12-26T15:26:04Z",
