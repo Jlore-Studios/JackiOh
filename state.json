@@ -65426,7 +65426,8 @@
       "2026-12-26T17:41:09Z,claude-3,stream,call,51953182174,36,2026-12-26T20:30:00Z,,,allowed,,,"
     ],
     "runs": [
-      "2026-12-26T18:30:18Z,51989577466,claude-7,opus,review,9464,medium,reviewed,,2.9,10,6229,506702,0.7995,15,17,,,1.1,claude-7,none,,1,,,"
+      "2026-12-26T18:30:18Z,51989577466,claude-7,opus,review,9464,medium,reviewed,,2.9,10,6229,506702,0.7995,15,17,,,1.1,claude-7,none,,1,,,",
+      "2026-12-26T18:31:37Z,51953182174,claude-3,opus,review,9438,hard,interrupted,time budget,148.2,110,42498,4577601,6.4042,42,36,,,1.1,,fresh,,5,,,"
     ]
   },
   "version": 1
