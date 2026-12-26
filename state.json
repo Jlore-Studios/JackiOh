@@ -59232,41 +59232,6 @@
         "approver": {
           "family": "muse",
           "model": "muse-spark-1.3-contributor",
-          "provider": "muse-4",
-          "tier": "medium"
-        },
-        "builder": {
-          "family": "muse",
-          "provider": "muse-4"
-        },
-        "difficulty": "medium",
-        "done_at": "2026-12-17T01:07:15Z",
-        "every": 5,
-        "findings": 0,
-        "head": "e9db3b8a093ea004167e0369c0cb1a83f2554b95",
-        "issue": 7842,
-        "merged_at": "2026-12-17T01:00:45Z",
-        "n": 1110,
-        "pr": 7877,
-        "queued_at": "2026-12-17T01:00:45Z",
-        "reviewer": {
-          "family": "claude",
-          "model": "opus",
-          "provider": "claude-4",
-          "tier": "strong"
-        },
-        "run": "https://github.com/Jlore-Studios/JackiOh/actions/runs/49947182136",
-        "sha": "094be3ffbcf1033d61723694521fea69503c3252",
-        "started_at": "2026-12-17T01:03:48Z",
-        "status": "done",
-        "title": "Patch: the fuzz-corpus pull-request test lints every record",
-        "tries": 0,
-        "verdict": "clean"
-      },
-      {
-        "approver": {
-          "family": "muse",
-          "model": "muse-spark-1.3-contributor",
           "provider": "muse-1",
           "tier": "medium"
         },
@@ -62750,7 +62715,9 @@
           "provider": ""
         },
         "difficulty": "medium",
+        "done_at": "2026-12-26T23:05:35Z",
         "every": 5,
+        "findings": 0,
         "head": "7d586c583c6e249a1a3d1572855ce16db7b54f48",
         "issue": 9305,
         "merged_at": "2026-12-26T22:34:52Z",
@@ -62763,12 +62730,13 @@
           "provider": "claude-4",
           "tier": "strong"
         },
-        "run_id": "pending:80ec9052-1798326065",
+        "run": "https://github.com/Jlore-Studios/JackiOh/actions/runs/52021915278",
         "sha": "87d381f7688698b525e8af2c8afa49be9025f591",
         "started_at": "2026-12-26T23:01:30Z",
-        "status": "queued",
+        "status": "done",
         "title": "Patch: Radiant Midas's Touch, Scout Mine and Grumpjaw do what their cards say",
-        "tries": 0
+        "tries": 0,
+        "verdict": "clean"
       }
     ],
     "count": 1612
