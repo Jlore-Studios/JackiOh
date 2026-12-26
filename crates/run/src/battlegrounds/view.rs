@@ -369,12 +369,16 @@ fn finish_of(content: &BgContent, own: &BgSeat) -> BgFinish {
     let BgFielded { warband, .. } = own.fielded.clone().unwrap_or_default();
     let unit = |unit: &WarbandUnit| {
         let entry = content.unit_of_def(&unit.card)?;
-        let (stats, buffs) = (unit.stats.unwrap_or_default(), unit.buffs.unwrap_or_default());
+        // `Table::field` leaves the entry's numbers to the combat (R9251000); a lobby saved before that has them here.
+        let (attack, health) = unit
+            .stats
+            .map_or_else(|| entry.stats(unit.radiant), |stats| (stats.attack, stats.health));
+        let buffs = unit.buffs.unwrap_or_default();
         Some(BgFinishCard {
             id: entry.id.clone(),
             radiant: unit.radiant,
-            attack: stats.attack + buffs.attack,
-            health: stats.health + buffs.health,
+            attack: attack + buffs.attack,
+            health: health + buffs.health,
             // `Table::field` puts the entry's own before those it gained.
             keywords: unit
                 .keywords

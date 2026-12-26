@@ -585,6 +585,7 @@ fn r9261002_a_final_warband_is_shown_only_once_the_lobby_is_over() {
     let grown = lobby.seat_mut(1).board[0].as_mut().expect("the first of them");
     (grown.attack, grown.health) = (3, 4);
     grown.keywords = vec![jackioh_engine::wire::Keyword::Taunt];
+    lobby.seat_mut(1).board[1].as_mut().expect("the second").radiant = true;
     lobby.seat_mut(1).augments.push(super::BgHeld {
         id: "bg-aug-extra-shelf".into(),
         ..Default::default()
@@ -615,6 +616,14 @@ fn r9261002_a_final_warband_is_shown_only_once_the_lobby_is_over() {
     assert_eq!(
         (winner.units[0].attack, winner.units[0].health),
         (entry.attack + 3, entry.health + 4)
+    );
+    let radiant = &lobby.content.units[STRONG[1]];
+    assert_ne!(radiant.stats(true), radiant.stats(false));
+    assert!(winner.units[1].radiant);
+    assert_eq!(
+        (winner.units[1].attack, winner.units[1].health),
+        radiant.stats(true),
+        "its Radiant face, with nothing gained"
     );
     assert_eq!(
         winner.units[0].keywords,
