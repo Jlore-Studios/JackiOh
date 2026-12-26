@@ -35619,6 +35619,9 @@
       "requested_by": "jgoetzmann-bot",
       "stop_requested": false,
       "suggestion": true
+    },
+    "9456": {
+      "suggestion": true
     }
   },
   "labels_synced": "b38e7fc47aa2afbe",
@@ -62053,13 +62056,6 @@
     ],
     "decided": [
       {
-        "at": "2026-11-24T18:42:59Z",
-        "number": 4767,
-        "title": "Patch: seedGame checks the route resolved its fixture decks",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-11-24T13:50:10Z",
         "number": 4730,
         "title": "Patch: a banned account's open queue tickets pair with no one",
@@ -63449,6 +63445,13 @@
         "at": "2026-12-26T16:18:16Z",
         "number": 9455,
         "title": "Patch: a card with something fused into it still counts as itself for quests, watchers, votes and Resources",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-26T16:18:25Z",
+        "number": 9456,
+        "title": "Patch: cards that read a permanent's cost read its cost, not the Embiggen price paid for it",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
