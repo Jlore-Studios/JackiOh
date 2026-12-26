@@ -116,7 +116,9 @@ export function SettingRow({ name, explanation, control, below, className, lineC
       holdAnyPointer: true,
       onLongPress: (pointerId) => {
         held.current = true;
-        swallowLift(pointerId ?? null, () => handlers.onPointerUp());
+        // The release is seen on the window, with no React event to pass on, and `onPointerUp` reads none. Widening
+        // its type instead would edit `cards/`, which counts as a change to how cards look (R2529000).
+        swallowLift(pointerId ?? null, () => (handlers.onPointerUp as () => void)());
         toggle();
       },
     },
