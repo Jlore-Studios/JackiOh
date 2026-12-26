@@ -2768,17 +2768,8 @@ fn immutable_text_findings(
                 .iter()
                 .any(|span| matches!(&span.by, SpanBy::Card(run) if run.instance_id.as_deref() == Some(id)));
         let backed = (!naming.is_empty() && foreign.is_none()) || grew_in_hand;
-        // R9157006: past an exile or a graveyard and back, the record as the reset there left it (R766).
-        let past_reset = wiped.contains(id).then(|| {
-            let mut worn = mark.stats.put_on(&mark.text.put_on(card));
-            crate::zones::reset_instance(&mut worn);
-            (TextRecord::of(&worn), StatRecord::of(&worn))
-        });
-        let (text, stats) = past_reset
-            .as_ref()
-            .map_or((&mark.text, &mark.stats), |(text, stats)| (text, stats));
-        let mut changed = text.differing(&TextRecord::of(card), &kept, &card.def_id);
-        changed.extend(stats.differing(&StatRecord::of(card), backed));
+        let mut changed = mark.text.differing(&TextRecord::of(card), &kept, &card.def_id);
+        changed.extend(mark.stats.differing(&StatRecord::of(card), backed));
         if !changed.is_empty() {
             let by = foreign.map_or_else(String::new, |at| {
                 format!("; {} pushed event {at} naming it", run_label(log, at))
