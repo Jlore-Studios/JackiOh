@@ -23,7 +23,7 @@ fn mid_loser_cry(lane: i32) -> Effect {
         cards: Arc::new(move |ctx: &mut EffectContext<'_>| {
             let unit = card_at(&*ctx.state, ZoneRef { player: ctx.controller, row: Row::Units, lane }).cloned();
             match unit {
-                Some(unit) if unit.def_id == MID_LOSER && summoned_so_far(ctx).contains(&unit.id) => vec![unit.id],
+                Some(unit) if identity_of(&unit.def_id) == MID_LOSER && summoned_so_far(ctx).contains(&unit.id) => vec![unit.id],
                 _ => Vec::new(),
             }
         }),
@@ -42,7 +42,7 @@ fn league(radiant: bool) -> Script {
                         return Vec::new();
                     }
                     let summoned = summon(json_as(json!({ "defId": def_id, "lane": lane, "radiant": radiant })));
-                    if def_id == MID_LOSER {
+                    if identity_of(def_id) == MID_LOSER {
                         vec![summoned, mid_loser_cry(lane)]
                     } else {
                         vec![summoned]

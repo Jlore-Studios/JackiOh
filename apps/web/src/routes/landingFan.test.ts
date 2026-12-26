@@ -8,6 +8,7 @@ import { fileURLToPath } from "node:url";
 import { PORTRAITS, type CardDef } from "@jackioh/shared";
 import { describe, expect, it, vi } from "vitest";
 
+import { resetCosmeticsForTests, writeCardPick } from "../cards/cosmetics.ts";
 import { nameTier, textTier } from "../cards/fit.ts";
 import { FULL_ART_CARDS, isFullArtCard } from "../cards/fullArt.ts";
 import { faceModel } from "../cards/model.ts";
@@ -35,6 +36,7 @@ import {
   sampleFittingCard,
   shippedPool,
 } from "./landingFan.ts";
+import { fanPrintsWords } from "./landingFanCopy.tsx";
 
 /** Every `face` call the fan's deals made since the calls were last cleared, in order. */
 const faceCalls = vi.hoisted(() => [] as FaceCall[]);
@@ -429,5 +431,75 @@ describe("#4511 the sampler deals from a few draws, not every card's faces", () 
     }
     const share = (heroes * FULL_ART_WEIGHT_FACTOR) / (commons.length - heroes + heroes * FULL_ART_WEIGHT_FACTOR);
     expect(drawn / DRAWS).toBeCloseTo(share, 1);
+  });
+});
+
+describe("R9366000 a full-art card whose equipped look prints its words is held to its text", () => {
+  const PAPAYA = "classicplus-062";
+  const card = (id: string): CardDef => {
+    const def = shippedPool().find((each) => each.id === id);
+    if (def === undefined) throw new Error(`no card ${id}`);
+    return def;
+  };
+  /** Two cards of one rarity: one that fits only as full art, one that fits by its words. */
+  const pool = (): CardDef[] => {
+    const papaya = card(PAPAYA);
+    const other = shippedPool().find((def) => def.rarity === papaya.rarity && !isFullArtCard(def.id) && fitsTheFan(def, false));
+    if (other === undefined) throw new Error("no card of the Papaya's rarity fits by its words");
+    return [papaya, other];
+  };
+
+  it("R9366000 a full-art card whose equipped look prints its words is dealt and swapped in only when they fit", () => {
+    resetCosmeticsForTests();
+    const [papaya, other] = pool() as [CardDef, CardDef];
+    // A foil on a Papaya whose full art the viewer does not own: the look prints its words.
+    writeCardPick(PAPAYA, "foil", "foil-glitter");
+    const unowned = fanPrintsWords(new Map(), true, true);
+    const owned = fanPrintsWords(new Map([[PAPAYA, new Set(["version-full-art"])]]), true, true);
+    const unread = fanPrintsWords(null, true, true);
+    const visitor = fanPrintsWords(null, false, true);
+    expect([unowned(papaya), unread(papaya), owned(papaya), visitor(papaya)]).toEqual([true, true, false, false]);
+    expect(unowned(other)).toBe(false);
+
+    for (const seed of SEEDS.slice(0, 40)) {
+      const deal = (printsWords: (def: CardDef) => boolean): string[] =>
+        dealLandingFan(seeded(seed), [papaya, other], EVEN, true, printsWords).map(({ def }) => def.id);
+      expect(deal(unowned)).toEqual([other.id]);
+      expect(deal(unread)).toEqual([other.id]);
+    }
+    const hand = [{ def: other, radiant: false }];
+    const swap = (printsWords: (def: CardDef) => boolean): string[] =>
+      rotateFan(hand, 0, seeded(3), [papaya, other], EVEN, true, printsWords).map(({ def }) => def.id);
+    expect(swap(unowned)).toEqual([other.id]);
+    expect(swap(owned)).toEqual([PAPAYA]);
+    expect(swap(visitor)).toEqual([PAPAYA]);
+    resetCosmeticsForTests();
+  });
+
+  it("R9366000 equipped cosmetics do not change a card's weight", () => {
+    resetCosmeticsForTests();
+    // Every Core full-art card fits by its words, so held to them it deals exactly as before.
+    for (const def of corePool()) if (isFullArtCard(def.id)) writeCardPick(def.id, "foil", "foil-glitter");
+    const printsWords = fanPrintsWords(new Map(), true, true);
+    for (const seed of SEEDS) {
+      const weigh = favoringFullArt(EVEN, true);
+      expect(dealLandingFan(seeded(seed), corePool(), weigh, true, printsWords)).toEqual(
+        dealLandingFan(seeded(seed), corePool(), weigh, true),
+      );
+    }
+    resetCosmeticsForTests();
+  });
+
+  it("R9366000 the deal keeps LANDING_DEAL_FACE_BUDGET with every full-art card printing its words", () => {
+    for (const seed of [7, 8, 9]) {
+      resetLandingFanCachesForTests();
+      faceCalls.length = 0;
+      const hand = dealLandingFan(seeded(seed), shippedPool(), favoringFullArt(featureWeight, true), true, (def) =>
+        isFullArtCard(def.id),
+      );
+      expect(hand, `seed ${String(seed)}`).toHaveLength(FAN_FACES);
+      for (const { def } of hand) expect(fitsTheFan(def, false), def.id).toBe(true);
+      expect(faceCalls.length, `seed ${String(seed)}`).toBeLessThanOrEqual(LANDING_DEAL_FACE_BUDGET);
+    }
   });
 });

@@ -1,0 +1,722 @@
+//! What a bot thinks things are worth, in tenths of a point of Attack or Health, read off the vocabulary the content
+//! is written in and never off a card's id. The effects and passives are matched whole: a new one is given a worth.
+
+use jackioh_engine::rng::Rng;
+use jackioh_engine::wire::{Keyword, KeywordKind, has_keyword};
+
+use super::super::content::{
+    BgBackrow, BgBackrowKind, BgCondition, BgEffect, BgFilter, BgKind, BgOnce, BgPassive, BgPick, BgRule,
+    BgSelect, BgTiers, BgTribe, BgTrigger, BgUnit, BgWho,
+};
+use super::super::rules::entry_fits;
+use super::super::view::BgCardView;
+use super::{Bot, best, id};
+use crate::config::*;
+
+/// Whose rule an effect is, and what it is aimed at, as far as either is known.
+#[derive(Clone, Copy, Default)]
+struct Scene<'b> {
+    this: Option<&'b BgCardView>,
+    target: Option<&'b BgCardView>,
+    nested: i32,
+}
+
+fn percent(worth: i32, percent: i32) -> i32 {
+    worth * percent / 100
+}
+
+/// What a Unit of `tier` nobody has seen is worth.
+fn typical(tier: i32) -> i32 {
+    BG_BOT_CARD.0 + BG_BOT_CARD.1 * tier.min(BG_TIER_MAX)
+}
+
+fn keyword_worth(keyword: &Keyword, attack: i32) -> i32 {
+    let times = match keyword {
+        Keyword::Armor { n } => *n,
+        _ => 1,
+    };
+    BG_BOT_KEYWORDS
+        .iter()
+        .find(|(kind, ..)| *kind == keyword.kind())
+        .map_or(0, |(_, flat, each)| times * flat + each * attack.max(0))
+}
+
+impl Bot<'_> {
+    /// How this bot misjudges `key` for the whole shop. It is drawn from what the seat sees, never from the
+    /// lobby's seed.
+    pub(super) fn noise(&self, key: &str) -> i32 {
+        let most = self.of(&BG_BOT_NOISE);
+        if most == 0 {
+            return 0;
+        }
+        let hero = self.seat.hero.as_deref().unwrap_or_default();
+        let seed = format!("bot{}-{}-{hero}-{key}", self.view.seat, self.view.round);
+        Rng::new(&seed, 0).int(most + 1)
+    }
+
+    fn unit(&self, card: &BgCardView) -> Option<&BgUnit> {
+        self.content.units.get(id(card))
+    }
+
+    pub(super) fn rules(&self, card: &BgCardView) -> &[BgRule] {
+        self.unit(card).map_or(&[], |unit| unit.rules_of(card.radiant))
+    }
+
+    fn keywords(&self, card: &BgCardView) -> Vec<Keyword> {
+        let face = self.unit(card).map(|unit| {
+            if card.radiant {
+                &unit.radiant_keywords
+            } else {
+                &unit.keywords
+            }
+        });
+        face.into_iter()
+            .flatten()
+            .chain(&card.keywords)
+            .cloned()
+            .collect()
+    }
+
+    pub(super) fn shows(&self, card: &BgCardView, keyword: KeywordKind) -> bool {
+        has_keyword(&self.keywords(card), keyword)
+    }
+
+    fn fits(&self, card: &BgCardView, filter: &BgFilter) -> bool {
+        self.unit(card).is_some_and(|unit| {
+            entry_fits(unit, &self.keywords(card), filter) && !(filter.plain && card.radiant)
+        })
+    }
+
+    pub(super) fn fielded(&self, tribe: BgTribe) -> i32 {
+        self.units()
+            .filter(|card| self.unit(card).is_some_and(|unit| unit.tribes.contains(&tribe)))
+            .count() as i32
+    }
+
+    /// The rounds still to come, this one among them.
+    fn rounds_left(&self) -> i32 {
+        (BG_BOT_GAME - self.view.round).max(BG_BOT_STAY)
+    }
+
+    pub(super) fn in_danger(&self) -> bool {
+        self.seat.health + self.seat.armor <= BG_BOT_DANGER && self.seat.streak < 0
+    }
+
+    fn passives(&self) -> impl Iterator<Item = &BgPassive> {
+        let hero = self
+            .seat
+            .hero
+            .as_ref()
+            .and_then(|hero| self.content.heroes.get(hero));
+        let augments = self
+            .own
+            .augments
+            .iter()
+            .filter_map(|id| self.content.augments.get(id));
+        hero.into_iter()
+            .flat_map(|hero| &hero.power.passives)
+            .chain(augments.flat_map(|augment| &augment.passives))
+    }
+
+    // ---- Units ----
+
+    /// A Unit on the board: its stats and tier as anyone sees them, and as far as this bot's care goes what else it
+    /// does there.
+    pub(super) fn kept(&self, card: &BgCardView) -> i32 {
+        let Some(unit) = self.unit(card) else {
+            return 0;
+        };
+        let plain = (card.attack + card.health) * BG_BOT_STAT + unit.tier * BG_BOT_TIER_WORTH;
+        let keywords: i32 = self
+            .keywords(card)
+            .iter()
+            .map(|keyword| keyword_worth(keyword, card.attack))
+            .sum();
+        let growth = self.over(self.rules(card), Some(card), BG_BOT_STAY);
+        let others = self.units().filter(|other| other.uid != card.uid);
+        let kin = others
+            .filter_map(|other| self.unit(other))
+            .filter(|other| other.tribes.iter().any(|tribe| unit.tribes.contains(tribe)))
+            .count() as i32;
+        let mut worth = keywords + words(unit, card.radiant) + growth + kin * BG_BOT_KIN_WORTH;
+        // Not played yet, it still has its whole sleep to come.
+        let asleep = if self.units().any(|held| held.uid == card.uid) {
+            card.dormant
+        } else {
+            unit.dormant
+        };
+        worth -= (plain + worth) * asleep / (asleep + BG_BOT_STAY);
+        plain + percent(worth, self.care()) + self.noise(&format!("{} {}", card.uid, unit.id))
+    }
+
+    /// A Unit as it is played: what it is on the board, its Cry and a Radiant copy's find.
+    pub(super) fn played(&self, card: &BgCardView) -> i32 {
+        let find = if card.radiant {
+            self.drawn(self.seat.tier + 1)
+        } else {
+            0
+        };
+        self.kept(card) + find + percent(self.cry(card, 0), self.care())
+    }
+
+    fn cry(&self, card: &BgCardView, nested: i32) -> i32 {
+        let scene = Scene {
+            this: Some(card),
+            target: None,
+            nested,
+        };
+        self.aimed(self.rules(card), BgTrigger::Cry, scene, None).0
+    }
+
+    /// What its copies already owned add to one more: a pair is a promise, the last copy a Radiant Unit and its find.
+    pub(super) fn matched(&self, card: &BgCardView) -> i32 {
+        let Some(unit) = self.unit(card).filter(|_| !card.radiant && !card.created) else {
+            return 0;
+        };
+        let copies = self
+            .own
+            .hand
+            .iter()
+            .chain(self.units())
+            .filter(|held| held.id == card.id && held.uid != card.uid && !held.radiant && !held.created)
+            .count();
+        let need = self
+            .passives()
+            .filter_map(|passive| match passive {
+                BgPassive::FuseFrom { copies, tier_max } if unit.tier <= *tier_max => Some(*copies),
+                _ => None,
+            })
+            .fold(BG_FUSE_COPIES, usize::min);
+        if copies == 0 {
+            0
+        } else if copies + 1 >= need {
+            (unit.attack + unit.health) * BG_BOT_STAT + self.drawn(self.seat.tier + 1)
+        } else {
+            BG_BOT_PAIR_WORTH
+        }
+    }
+
+    /// The Unit on the board it would miss least, and how much.
+    pub(super) fn weakest(&self) -> Option<(i32, &BgCardView)> {
+        best(self.units().map(|card| {
+            let sold = Scene {
+                this: Some(card),
+                ..Scene::default()
+            };
+            let sale = self.aimed(self.rules(card), BgTrigger::Sold, sold, None).0;
+            let paid = card.gold * BG_BOT_GOLD + percent(sale, self.care());
+            (paid - self.kept(card) - self.matched(card) / 2, card)
+        }))
+        .map(|(worth, card)| (-worth, card))
+    }
+
+    pub(super) fn unit_gain(&self, card: &BgCardView) -> i32 {
+        let matched = self.matched(card);
+        let played = self.played(card);
+        if self.empty_lanes() > 0 {
+            return played + matched + BG_BOT_BODY;
+        }
+        let over = self
+            .weakest()
+            .map_or(0, |(worth, _)| played - worth - BG_BOT_REPLACE_MARGIN);
+        matched + over.max(if matched > 0 { 0 } else { i32::MIN / 2 })
+    }
+
+    /// Any card in a find or a hand, for choosing among them.
+    pub(super) fn card_worth(&self, card: &BgCardView) -> i32 {
+        if self.is_unit(card) {
+            return self.played(card) + self.matched(card);
+        }
+        if let Some(entry) = self.content.backrow.get(id(card)) {
+            return self.backrow_worth(entry);
+        }
+        let rules = self.content.spells.get(id(card)).map(|spell| &spell.rules);
+        rules.map_or(0, |rules| {
+            self.aimed(rules, BgTrigger::Cast, Scene::default(), None).0 + self.noise(&card.uid.to_string())
+        })
+    }
+
+    // ---- Spells, powers and the backrow ----
+
+    /// What casting this does and where to aim it; `None` when it could not be cast now.
+    pub(super) fn spell(&self, card: &BgCardView) -> Option<(i32, Option<u32>)> {
+        let spell = self.content.spells.get(id(card))?;
+        self.usable(&spell.rules, card.targets.as_deref())?;
+        let (worth, target) = self.aim(
+            &spell.rules,
+            BgTrigger::Cast,
+            None,
+            card.targets.as_deref().unwrap_or_default(),
+        );
+        Some((worth + self.noise(&format!("{} {}", card.uid, spell.id)), target))
+    }
+
+    /// The hero power's worth over its price, and its target; `None` when it could not be used now.
+    pub(super) fn power(&self) -> Option<(i32, Option<u32>)> {
+        if self.own.power_refusal.is_some() {
+            return None;
+        }
+        let power = &self.content.heroes.get(self.seat.hero.as_ref()?)?.power;
+        let targets = self.own.power_targets.as_deref();
+        self.usable(&power.rules, targets)?;
+        let (worth, target) = self.aim(&power.rules, BgTrigger::Power, None, targets.unwrap_or_default());
+        Some((worth - power.price? * BG_BOT_GOLD + self.noise("power"), target))
+    }
+
+    /// Whether the rules would run: a Unit to aim at if they are aimed, and a slot and a Trap for one they arm.
+    fn usable(&self, rules: &[BgRule], targets: Option<&[u32]>) -> Option<()> {
+        if targets.is_some_and(<[u32]>::is_empty) {
+            return None;
+        }
+        if !rules.iter().any(|rule| arms(&rule.effects)) {
+            return Some(());
+        }
+        let backrow = &self.own.backrow;
+        let slot = backrow.iter().take(self.own.slots as usize).any(Option::is_none);
+        // One it cannot see may be any of them.
+        let hidden = backrow.iter().flatten().filter(|held| held.id.is_none()).count();
+        let unset = self
+            .content
+            .backrow
+            .values()
+            .filter(|entry| entry.kind == BgBackrowKind::Trap && entry.tier <= self.seat.tier)
+            .filter(|entry| {
+                backrow
+                    .iter()
+                    .flatten()
+                    .all(|held| held.id.as_ref() != Some(&entry.id))
+            })
+            .count();
+        (slot && unset > hidden).then_some(())
+    }
+
+    /// The worth of the rules for `on` and the target among `targets` that makes the most of them.
+    pub(super) fn aim(
+        &self,
+        rules: &[BgRule],
+        on: BgTrigger,
+        this: Option<&BgCardView>,
+        targets: &[u32],
+    ) -> (i32, Option<u32>) {
+        let scene = Scene {
+            this,
+            ..Scene::default()
+        };
+        self.aimed(rules, on, scene, Some(targets))
+    }
+
+    fn aimed(
+        &self,
+        rules: &[BgRule],
+        on: BgTrigger,
+        scene: Scene<'_>,
+        targets: Option<&[u32]>,
+    ) -> (i32, Option<u32>) {
+        let rules = || rules.iter().filter(move |rule| rule.on == on);
+        let run = |scene: Scene<'_>| -> i32 {
+            rules()
+                .filter(|rule| rule.target.is_none() || scene.target.is_some())
+                .map(|rule| self.effects(&rule.effects, scene))
+                .sum()
+        };
+        let Some(filter) = rules().find_map(|rule| rule.target.as_ref()) else {
+            return (run(scene), None);
+        };
+        let this = scene.this.map(|card| card.uid);
+        let may = |card: &BgCardView| match targets {
+            Some(targets) => targets.contains(&card.uid),
+            None => Some(card.uid) != this && self.fits(card, filter),
+        };
+        let scored = self.units().filter(|card| may(card)).map(|card| {
+            let target = Some(card);
+            let worth = run(Scene { target, ..scene });
+            // Among equals the one that will stay; a clumsy bot is as likely to miss it.
+            let stays = percent(self.kept(card), self.care()) / 10;
+            let missed = self.noise(&format!("aim {}", card.uid)) / 2;
+            (worth + stays + missed, (worth, Some(card.uid)))
+        });
+        best(scored).map_or_else(|| (run(scene), None), |(_, aimed)| aimed)
+    }
+
+    pub(super) fn backrow_worth(&self, entry: &BgBackrow) -> i32 {
+        let worth = match entry.kind {
+            BgBackrowKind::Trap if self.is_close() => BG_BOT_TRAP + entry.tier * BG_BOT_LANE_STEP,
+            BgBackrowKind::Trap => BG_BOT_TRAP / 3,
+            // One with no shop rule works in the fight, as far as there is a warband for it to work on.
+            BgBackrowKind::FieldSpell | BgBackrowKind::FieldTrap => {
+                let kept = self.over(&entry.rules, None, self.rounds_left() - 1);
+                let fight = if entry.rules.is_empty() {
+                    entry.price * BG_BOT_GOLD + BG_BOT_TRAP
+                } else {
+                    0
+                };
+                kept + fight * self.units().count() as i32 / BG_LANES as i32
+            }
+        };
+        worth + self.noise(&entry.id) / 2
+    }
+
+    /// Whether what the table shows of the next opponent says the fight could go either way.
+    fn is_close(&self) -> bool {
+        let foe = self.view.next.and_then(|foe| self.view.seats.get(foe.seat));
+        foe.is_none_or(|foe| {
+            let streak = |streak: i32| streak.clamp(-BG_BOT_STAY, BG_BOT_STAY);
+            let ahead = 2 * (self.seat.tier - foe.tier) + streak(self.seat.streak) - streak(foe.streak);
+            ahead.abs() <= BG_BOT_CLOSE
+        })
+    }
+
+    // ---- Heroes and augments, by the round ----
+
+    pub(super) fn hero_worth(&self, id: &str) -> i32 {
+        let Some(hero) = self.content.heroes.get(id) else {
+            return 0;
+        };
+        let power = &hero.power;
+        let rounds = self.rounds_left();
+        let used = power.price.map_or(0, |price| {
+            let uses = (rounds / power.every.max(1)).min(power.uses.unwrap_or(rounds));
+            // Before there is a warband to aim it at, a power is worth what it would do to some Unit.
+            let each: i32 = power
+                .rules
+                .iter()
+                .filter(|rule| rule.on == BgTrigger::Power)
+                .map(|rule| self.effects(&rule.effects, Scene::default()))
+                .sum();
+            uses * (each - price * BG_BOT_GOLD).max(0)
+        });
+        let passives: i32 = power.passives.iter().map(|passive| self.passive(passive)).sum();
+        let total = hero.armor * BG_BOT_HEALTH + used + self.over(&power.rules, None, rounds);
+        total / rounds + passives
+    }
+
+    pub(super) fn augment_worth(&self, id: &str) -> i32 {
+        let Some(augment) = self.content.augments.get(id) else {
+            return 0;
+        };
+        let rounds = self.rounds_left();
+        let now = self
+            .aimed(&augment.rules, BgTrigger::Picked, Scene::default(), None)
+            .0;
+        let passives: i32 = augment.passives.iter().map(|passive| self.passive(passive)).sum();
+        (now + self.over(&augment.rules, None, rounds)) / rounds + passives
+    }
+
+    /// What it adds to each round.
+    fn passive(&self, passive: &BgPassive) -> i32 {
+        let fields = |card: &&BgCardView| {
+            let entry = self.content.backrow.get(id(card));
+            entry.is_some_and(|entry| entry.kind != BgBackrowKind::Trap)
+        };
+        match passive {
+            BgPassive::ShopUnits { n } => n * BG_BOT_GOLD / 2,
+            BgPassive::ShopBuff { attack, health } => (attack + health) * BG_BOT_STAT,
+            BgPassive::FreeTrap => BG_BOT_TRAP / 2,
+            BgPassive::FreeUnit { nth } => BG_UNIT_PRICE * BG_BOT_GOLD / nth.max(&1),
+            BgPassive::KeepGold { max } => max * BG_BOT_GOLD / 4,
+            BgPassive::TierUpLess { n } => n * BG_BOT_GOLD / 2,
+            BgPassive::SharedTribe => BG_BOT_KIN_WORTH,
+            BgPassive::TierAbove => BG_BOT_CARD.1,
+            BgPassive::FuseFrom { copies, .. } => BG_BOT_PAIR_WORTH / (*copies).max(1) as i32,
+            BgPassive::SaleByTier { extra } => (self.seat.tier + extra) * BG_BOT_GOLD / 2,
+            BgPassive::RadiantFields => {
+                self.own.backrow.iter().flatten().filter(fields).count() as i32 * BG_BOT_TRAP / 2
+            }
+            BgPassive::WinningStreak {
+                from, attack, health, ..
+            } => {
+                let near = if self.seat.streak + 1 >= *from { 1 } else { 2 };
+                (attack + health) * BG_BOT_STAT / near
+            }
+        }
+    }
+
+    // ---- Rules and effects ----
+
+    /// What one more card bought and played sets off in what is there to hear it, `on` being what its kind is called.
+    pub(super) fn stirred(&self, on: BgTrigger) -> i32 {
+        let hero = self.seat.hero.as_ref().and_then(|id| self.content.heroes.get(id));
+        let augments = self
+            .own
+            .augments
+            .iter()
+            .filter_map(|id| self.content.augments.get(id));
+        let held = hero
+            .map(|hero| &hero.power.rules[..])
+            .into_iter()
+            .chain(augments.map(|augment| &augment.rules[..]))
+            .map(|rules| (None, rules))
+            .chain(self.units().map(|card| (Some(card), self.rules(card))));
+        let heard = |(this, rules): (Option<&BgCardView>, &[BgRule])| -> i32 {
+            rules
+                .iter()
+                .map(|rule| {
+                    let scene = Scene {
+                        this,
+                        ..Scene::default()
+                    };
+                    if rule.on == on || rule.on == BgTrigger::Bought {
+                        return self.effects(&rule.effects, scene) / rule.every.unwrap_or(1).max(1);
+                    }
+                    let counted = |effect: &&BgEffect| {
+                        matches!(
+                            effect,
+                            BgEffect::Buff {
+                                per_card_played: true,
+                                ..
+                            }
+                        )
+                    };
+                    let grows = rule.effects.iter().filter(counted);
+                    grows
+                        .map(|effect| self.effect(effect, scene) / BG_BOT_PLAYS)
+                        .sum()
+                })
+                .sum()
+        };
+        percent(held.map(heard).sum(), self.care())
+    }
+
+    /// What rules set off by the game rather than by the player do over `rounds` rounds.
+    fn over(&self, rules: &[BgRule], this: Option<&BgCardView>, rounds: i32) -> i32 {
+        rules
+            .iter()
+            .map(|rule| {
+                let often = BG_BOT_TRIGGERS
+                    .iter()
+                    .find(|(on, _)| *on == rule.on)
+                    .map_or(0, |(_, often)| *often);
+                if often == 0 {
+                    return 0;
+                }
+                let scene = Scene {
+                    this,
+                    ..Scene::default()
+                };
+                let once = self.effects(&rule.effects, scene);
+                let times = often * rounds / rule.every.unwrap_or(1).max(1);
+                let times = match rule.once {
+                    Some(BgOnce::Game) => times.min(10),
+                    Some(BgOnce::Shop) => times.min(10 * rounds),
+                    // A fight's buffs are gone after it, so they do not add up.
+                    None if rule.on == BgTrigger::Combat => 10 * rounds / BG_BOT_STAY,
+                    None => times,
+                };
+                rule.when
+                    .iter()
+                    .fold(once * times / 10, |worth, condition| match condition {
+                        BgCondition::Rounds { rounds: due } => {
+                            let last = self.view.round + rounds;
+                            let due = due.iter().filter(|due| **due > self.view.round && **due <= last);
+                            worth * due.count() as i32 / rounds
+                        }
+                        BgCondition::LossesInRow { n } => worth / (n + 1),
+                        BgCondition::DiedLast | BgCondition::UnitLeft | BgCondition::WinsInRow { .. } => {
+                            worth / 2
+                        }
+                    })
+            })
+            .sum()
+    }
+
+    fn effects(&self, effects: &[BgEffect], scene: Scene<'_>) -> i32 {
+        effects.iter().map(|effect| self.effect(effect, scene)).sum()
+    }
+
+    /// The Units an effect is expected to touch.
+    fn touched(&self, to: &BgSelect, scene: Scene<'_>) -> i32 {
+        let board = self.units().filter(|card| self.fits(card, &to.filter)).count() as i32;
+        let all = match to.who {
+            BgWho::Target | BgWho::This | BgWho::Event => 1,
+            BgWho::Left | BgWho::Right => board.min(1),
+            BgWho::Adjacent => board.min(2),
+            BgWho::Board => board.max(i32::from(scene.this.is_none())),
+            BgWho::Hand => 2,
+        };
+        to.random.map_or(all, |n| all.min(n as i32))
+    }
+
+    /// The one Unit an effect names, when it is known which.
+    fn named<'s>(to: &BgSelect, scene: Scene<'s>) -> Option<&'s BgCardView> {
+        match to.who {
+            BgWho::Target => scene.target,
+            BgWho::This => scene.this,
+            BgWho::Event | BgWho::Left | BgWho::Right | BgWho::Adjacent | BgWho::Board | BgWho::Hand => None,
+        }
+    }
+
+    fn effect(&self, effect: &BgEffect, scene: Scene<'_>) -> i32 {
+        let tier = self.seat.tier;
+        let face = |to: &BgSelect| Self::named(to, scene).and_then(|card| self.unit(card));
+        match effect {
+            BgEffect::Buff {
+                to,
+                attack,
+                health,
+                keywords,
+                per_card_played,
+            } => {
+                let times = if *per_card_played { BG_BOT_PLAYS } else { 1 };
+                let gained: i32 = match Self::named(to, scene) {
+                    Some(card) => {
+                        let held = self.keywords(card);
+                        let new = keywords.iter().filter(|new| !has_keyword(&held, new.kind()));
+                        let more = |keyword: &Keyword| {
+                            keyword_worth(keyword, card.attack + attack) - keyword_worth(keyword, card.attack)
+                        };
+                        new.map(|new| keyword_worth(new, card.attack + attack))
+                            .sum::<i32>()
+                            + held.iter().map(more).sum::<i32>()
+                    }
+                    None => keywords.iter().map(|new| keyword_worth(new, tier + 1)).sum(),
+                };
+                self.touched(to, scene) * (times * (attack + health) * BG_BOT_STAT + gained)
+            }
+            BgEffect::RandomKeyword { to } => self.touched(to, scene) * 2 * BG_BOT_STAT,
+            BgEffect::Flips { to, n } => self.touched(to, scene) * n * BG_BOT_STAT,
+            BgEffect::Standing {
+                tribe,
+                attack,
+                health,
+            } => (attack + health) * BG_BOT_STAT * (self.fielded(*tribe) + 1),
+            BgEffect::NextCombat { effects } => self.effects(effects, scene) / BG_BOT_STAY,
+            BgEffect::Gold { n } | BgEffect::GoldNext { n } => n * BG_BOT_GOLD,
+            BgEffect::FreeRefreshes { n } => n * BG_BOT_GOLD / 2,
+            BgEffect::BackrowLess { n } => (*n).min(BG_UNIT_PRICE) * BG_BOT_GOLD / 3,
+            BgEffect::Armor { min, max } => (min + max) * BG_BOT_HEALTH / 2,
+            BgEffect::LoseHealth { n } => -n * BG_BOT_HEALTH,
+            BgEffect::HalveHealth => -self.seat.health / 2 * BG_BOT_HEALTH,
+            BgEffect::TierUp { n } => n * typical(tier),
+            BgEffect::Find { pick, times } => times * self.pick_worth(pick),
+            BgEffect::Add { card, n } => {
+                let stats = |unit: &BgUnit| (unit.attack + unit.health) * BG_BOT_STAT;
+                n * (BG_BOT_GOLD + self.content.units.get(card).map_or(0, stats) / 2)
+            }
+            BgEffect::AddRandom { pick, n, radiant } => {
+                n * self.pick_worth(pick) * if *radiant { 5 } else { 2 } / 3
+            }
+            BgEffect::AddCopy { to } => match Self::named(to, scene) {
+                Some(card) => {
+                    let copy = BgCardView {
+                        uid: 0,
+                        ..card.clone()
+                    };
+                    let stats = face(to).map_or(0, |unit| unit.attack + unit.health);
+                    stats * BG_BOT_STAT / 2 + self.matched(&copy)
+                }
+                None => typical(tier.min(BG_BOT_STAY)),
+            },
+            BgEffect::AddFoeUnit { .. } => typical(tier),
+            BgEffect::SummonCopy { to } => {
+                // `this` still has its own lane to take.
+                let room = self.empty_lanes() > usize::from(scene.this.is_some());
+                let stats = Self::named(to, scene).map_or(0, |card| card.attack + card.health);
+                if room {
+                    stats * BG_BOT_STAT + BG_BOT_BODY
+                } else {
+                    0
+                }
+            }
+            BgEffect::MakeRadiant { to } => match face(to) {
+                Some(unit) => (unit.attack + unit.health) * BG_BOT_STAT + 2 * words(unit, false),
+                None => typical(tier) / 2,
+            },
+            BgEffect::Transform { to, up } => match face(to) {
+                Some(unit) => {
+                    typical(unit.tier + up) - (unit.attack + unit.health) * BG_BOT_STAT - words(unit, false)
+                }
+                None => BG_BOT_CARD.1 * up,
+            },
+            // The stats stay on the board; what else the Unit did is lost, and its lane is free.
+            BgEffect::Fuse { to } => {
+                let lane = if self.empty_lanes() == 0 {
+                    BG_BOT_BODY
+                } else {
+                    -BG_BOT_BODY
+                };
+                lane - face(to).map_or(0, |unit| words(unit, false) + unit.tier * BG_BOT_TIER_WORTH)
+            }
+            BgEffect::TriggerCry { to, times } => {
+                if scene.nested >= BG_NESTED_MAX {
+                    return 0;
+                }
+                let cry = |card| self.cry(card, scene.nested + 1);
+                times * Self::named(to, scene).map_or(self.touched(to, scene) * BG_BOT_BODY, cry)
+            }
+            BgEffect::CastRandom { n } => n * typical(1),
+            BgEffect::ArmTrap => {
+                if self.is_close() {
+                    BG_BOT_TRAP
+                } else {
+                    BG_BOT_TRAP / 3
+                }
+            }
+            BgEffect::Letter { word, effects } => self.effects(effects, scene) / word.len().max(1) as i32 / 2,
+            BgEffect::Later { effects, .. } => self.effects(effects, scene) * 2 / 3,
+            BgEffect::CloseShop { rounds } => -rounds * (BG_UNIT_PRICE * 2) * BG_BOT_GOLD,
+        }
+    }
+
+    /// A Unit of `tier` for nothing: what gold would buy at the tavern's own tier, and more the higher it is.
+    fn drawn(&self, tier: i32) -> i32 {
+        let above = tier.min(BG_TIER_MAX) - self.seat.tier;
+        BG_UNIT_PRICE * BG_BOT_GOLD + BG_BOT_CARD.0 + BG_BOT_CARD.1 * above
+    }
+
+    fn pick_worth(&self, pick: &BgPick) -> i32 {
+        let tier = match pick.tiers {
+            BgTiers::Tavern => self.seat.tier,
+            BgTiers::Above(up) => self.seat.tier + up,
+            BgTiers::Exactly(tier) => tier,
+        };
+        let perfect = if pick.perfect { BG_BOT_PAIR_WORTH / 2 } else { 0 };
+        match pick.kind {
+            BgKind::Unit => self.drawn(tier) + perfect,
+            BgKind::Spell | BgKind::Backrow => self.drawn(tier) / 2,
+        }
+    }
+
+    /// What `card` gives its neighbor on `side`: the shop's closing gifts, a Taunt's most as it is hit first.
+    pub(super) fn gift(&self, card: &BgCardView, neighbor: &BgCardView, side: BgWho) -> i32 {
+        let reaches =
+            |to: &BgSelect| (to.who == side || to.who == BgWho::Adjacent) && self.fits(neighbor, &to.filter);
+        let taunt = i32::from(self.shows(neighbor, KeywordKind::Taunt)) * 2 * BG_BOT_STAT;
+        self.rules(card)
+            .iter()
+            .filter(|rule| BG_BOT_TRIGGERS.iter().any(|(on, _)| *on == rule.on))
+            .flat_map(|rule| &rule.effects)
+            .map(|effect| match effect {
+                BgEffect::Buff {
+                    to, attack, health, ..
+                } if reaches(to) => (attack + health) * BG_BOT_STAT * 2 + taunt + self.kept(neighbor) / 10,
+                BgEffect::TriggerCry { to, times } if reaches(to) => 2 * times * self.cry(neighbor, 1),
+                _ => 0,
+            })
+            .sum()
+    }
+}
+
+/// What a Unit's text says it does in a fight, which no shop rule holds.
+fn words(unit: &BgUnit, radiant: bool) -> i32 {
+    let text = if radiant { &unit.radiant_text } else { &unit.text };
+    let fights = |line: &&str| {
+        line.starts_with("Death:")
+            || line.starts_with("Aura:")
+            || (unit.rules.is_empty()
+                && line.ends_with('.')
+                && !line.starts_with("Dormant")
+                && !line.starts_with("Costs"))
+    };
+    text.lines().filter(fights).count() as i32 * unit.tier * BG_BOT_WORDS_WORTH
+}
+
+/// Whether arming a Trap is part of it, the one effect that is refused.
+fn arms(effects: &[BgEffect]) -> bool {
+    effects.iter().any(|effect| match effect {
+        BgEffect::ArmTrap => true,
+        BgEffect::NextCombat { effects }
+        | BgEffect::Letter { effects, .. }
+        | BgEffect::Later { effects, .. } => arms(effects),
+        _ => false,
+    })
+}

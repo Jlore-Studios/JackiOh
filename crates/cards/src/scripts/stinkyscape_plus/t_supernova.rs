@@ -90,7 +90,7 @@ mod tests {
                 (10 + 1 + 3 + 3 + 1, 10 + 2 + 4 + 4 + 2)
             );
             let name = def_of(Some(s.state()), &fused.def_id).name.clone();
-            assert!(name.starts_with("Alnilam + "), "{name}");
+            assert_eq!(name, "Alnilam", "it is Alnilam still (R9157000)");
             // R77, R86: nothing of it died or was destroyed.
             assert!(s.pile(P1, "graveyard").iter().all(|card| card.def_id == ID));
             assert!(s.pile(P2, "graveyard").is_empty());

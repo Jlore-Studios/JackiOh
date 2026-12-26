@@ -23,6 +23,7 @@ import {
 import { LanguageSwitchStatus } from "../i18n/LanguageButton.tsx";
 import { useSetting } from "./store.ts";
 import { useKeptNotice } from "./StorageNotice.tsx";
+import { SettingRow } from "./SettingRow.tsx";
 
 const INTENSITIES: readonly { value: FxIntensity; label: string }[] = [
   { value: "off", label: "Off" },
@@ -48,50 +49,51 @@ function trackFill(speed: number): number {
   return (speed - FX_SPEED_MIN) / (FX_SPEED_MAX - FX_SPEED_MIN);
 }
 
-/** R435: the effects speed: a native range input, so the keys move it and assistive tech reads it. The row is the 44px touch target. */
+/** R435: the effects speed: a native range input, so the keys move it and assistive tech reads it. The track is a 44px touch target. */
 function SpeedSlider(props: { speed: number; onChange: (speed: number) => void }): ReactElement {
   const id = useId();
   const style = { "--fx-speed-fill": String(trackFill(props.speed)) } as CSSProperties;
   return (
-    <div className="settings-row settings-row--slider">
-      <div className="settings-control settings-control--slider">
-        <label className="settings-label" htmlFor={`${id}-range`}>
-          {t("Effects speed")}
-        </label>
-        <output className="settings-slider-value" htmlFor={`${id}-range`} data-testid="setting-fxSpeed-value" aria-live="off">
+    <SettingRow
+      name={t("Effects speed")}
+      explanation={t("How fast cards move, hit and die. Faster also shortens the pauses between them.")}
+      className="settings-row--slider"
+      lineClassName="settings-control--slider"
+      control={(names) => (
+        <output className="settings-slider-value" htmlFor={names.id} data-testid="setting-fxSpeed-value" aria-live="off">
           {speedLabel(props.speed)}
         </output>
-      </div>
-      <input
-        id={`${id}-range`}
-        type="range"
-        className="settings-slider"
-        data-testid="setting-fxSpeed"
-        min={FX_SPEED_MIN}
-        max={FX_SPEED_MAX}
-        step={FX_SPEED_STEP}
-        value={props.speed}
-        aria-valuetext={speedLabel(props.speed)}
-        aria-describedby={`${id}-hint`}
-        style={style}
-        list={`${id}-ticks`}
-        onChange={(event) => {
-          props.onChange(Number(event.currentTarget.value));
-        }}
-      />
-      <datalist id={`${id}-ticks`}>
-        <option value={FX_SPEED_MIN} label={speedLabel(FX_SPEED_MIN)} />
-        <option value={FX_SPEED_DEFAULT} label={speedLabel(FX_SPEED_DEFAULT)} />
-        <option value={FX_SPEED_MAX} label={speedLabel(FX_SPEED_MAX)} />
-      </datalist>
-      <div className="settings-slider-scale" aria-hidden="true">
-        <span>{speedLabel(FX_SPEED_MIN)}</span>
-        <span>{speedLabel(FX_SPEED_MAX)}</span>
-      </div>
-      <p className="settings-hint" id={`${id}-hint`}>
-        {t("How fast cards move, hit and die. Faster also shortens the pauses between them.")}
-      </p>
-    </div>
+      )}
+      below={(names) => (
+        <>
+          <input
+            {...names}
+            type="range"
+            className="settings-slider"
+            data-testid="setting-fxSpeed"
+            min={FX_SPEED_MIN}
+            max={FX_SPEED_MAX}
+            step={FX_SPEED_STEP}
+            value={props.speed}
+            aria-valuetext={speedLabel(props.speed)}
+            style={style}
+            list={`${id}-ticks`}
+            onChange={(event) => {
+              props.onChange(Number(event.currentTarget.value));
+            }}
+          />
+          <datalist id={`${id}-ticks`}>
+            <option value={FX_SPEED_MIN} label={speedLabel(FX_SPEED_MIN)} />
+            <option value={FX_SPEED_DEFAULT} label={speedLabel(FX_SPEED_DEFAULT)} />
+            <option value={FX_SPEED_MAX} label={speedLabel(FX_SPEED_MAX)} />
+          </datalist>
+          <div className="settings-slider-scale" aria-hidden="true">
+            <span>{speedLabel(FX_SPEED_MIN)}</span>
+            <span>{speedLabel(FX_SPEED_MAX)}</span>
+          </div>
+        </>
+      )}
+    />
   );
 }
 
@@ -105,18 +107,17 @@ export function SelectRow(props: {
   /** R5128000: shown but held, as Low graphics holds the effects' intensity and Big moments. */
   disabled?: boolean;
 }): ReactElement {
-  const id = useId();
   return (
-    <div className="settings-row">
-      <label className="settings-control" htmlFor={`${id}-select`}>
-        <span className="settings-label">{props.label}</span>
+    <SettingRow
+      name={props.label}
+      explanation={props.hint}
+      control={(names) => (
         <select
-          id={`${id}-select`}
+          {...names}
           className="settings-select"
           data-testid={props.testId}
           value={props.value}
           disabled={props.disabled}
-          aria-describedby={`${id}-hint`}
           onChange={(event) => {
             props.onChange(event.currentTarget.value);
           }}
@@ -127,11 +128,8 @@ export function SelectRow(props: {
             </option>
           ))}
         </select>
-      </label>
-      <p className="settings-hint" id={`${id}-hint`}>
-        {props.hint}
-      </p>
-    </div>
+      )}
+    />
   );
 }
 
@@ -185,7 +183,6 @@ function deviceOrientationPermission(): (() => Promise<string>) | null {
 
 function CardSettingSwitch({ setting }: { setting: "animatedFoil" | "fullArt" | "opponentCosmetics" | "setWatermarks" | "rarityFoil" | "boardDefaultLooks" }): ReactElement {
   const settings = useCardSettings();
-  const hintId = useId();
   const field = CARD_SETTINGS_FIELDS.find((entry) => entry.key === setting);
   // R6984000: the notice when the device refused to keep this switch's flip, with Try again.
   const kept = useKeptNotice({
@@ -198,16 +195,17 @@ function CardSettingSwitch({ setting }: { setting: "animatedFoil" | "fullArt" | 
     retryTestId: `storage-retry-${setting}`,
   });
   return (
-    <div className="settings-row">
-      <label className="settings-control">
-        <span className="settings-label">{t(field?.label ?? setting)}</span>
+    <SettingRow
+      name={t(field?.label ?? setting)}
+      explanation={field === undefined ? null : t(field.description)}
+      control={(names) => (
         <input
+          {...names}
           type="checkbox"
           role="switch"
           className="settings-switch"
           data-testid={`setting-${setting}`}
           checked={settings[setting]}
-          aria-describedby={hintId}
           onChange={(event) => {
             const patch: Partial<CardSettings> = {};
             patch[setting] = event.currentTarget.checked;
@@ -215,12 +213,10 @@ function CardSettingSwitch({ setting }: { setting: "animatedFoil" | "fullArt" | 
             kept.afterWrite();
           }}
         />
-      </label>
-      <p className="settings-hint" id={hintId}>
-        {field === undefined ? null : t(field.description)}
-      </p>
+      )}
+    >
       {kept.notice}
-    </div>
+    </SettingRow>
   );
 }
 
@@ -260,7 +256,6 @@ export function BoardDefaultLooksSwitch(): ReactElement {
  */
 export function DeviceTiltSwitch(): ReactElement {
   const settings = useCardSettings();
-  const hintId = useId();
   const field = CARD_SETTINGS_FIELDS.find((entry) => entry.key === "deviceTilt");
   // R6984000: the notice when the device refused to keep this switch's flip, with Try again.
   const kept = useKeptNotice({
@@ -277,16 +272,17 @@ export function DeviceTiltSwitch(): ReactElement {
     kept.afterWrite();
   };
   return (
-    <div className="settings-row">
-      <label className="settings-control">
-        <span className="settings-label">{t(field?.label ?? "deviceTilt")}</span>
+    <SettingRow
+      name={t(field?.label ?? "deviceTilt")}
+      explanation={field === undefined ? null : t(field.description)}
+      control={(names) => (
         <input
+          {...names}
           type="checkbox"
           role="switch"
           className="settings-switch"
           data-testid="setting-deviceTilt"
           checked={settings.deviceTilt}
-          aria-describedby={hintId}
           onChange={(event) => {
             if (!event.currentTarget.checked) {
               turn(false);
@@ -307,12 +303,10 @@ export function DeviceTiltSwitch(): ReactElement {
             );
           }}
         />
-      </label>
-      <p className="settings-hint" id={hintId}>
-        {field === undefined ? null : t(field.description)}
-      </p>
+      )}
+    >
       {kept.notice}
-    </div>
+    </SettingRow>
   );
 }
 
@@ -359,7 +353,6 @@ export function BoardNamesSelect(): ReactElement {
 /** R669 */
 export function VibrationSwitch(): ReactElement {
   const settings = useHapticsSettings();
-  const hintId = useId();
   const supported = vibrationSupported();
   // R6984000: the notice when the device refused to keep this switch's flip, with Try again.
   const kept = useKeptNotice({
@@ -372,16 +365,21 @@ export function VibrationSwitch(): ReactElement {
     retryTestId: "storage-retry-vibration",
   });
   return (
-    <div className="settings-row">
-      <label className="settings-control">
-        <span className="settings-label">{t("Vibration")}</span>
+    <SettingRow
+      name={t("Vibration")}
+      explanation={
+        supported
+          ? t("A short buzz when your card lands, a hit lands and your turn starts, on a phone that can. Off under Reduce motion.")
+          : t("This device can't vibrate, so nothing buzzes here. Your choice is kept and applies on a phone that can.")
+      }
+      control={(names) => (
         <input
+          {...names}
           type="checkbox"
           role="switch"
           className="settings-switch"
           data-testid="setting-vibration"
           checked={settings.vibration}
-          aria-describedby={hintId}
           disabled={!supported}
           onChange={(event) => {
             if (!supported) return;
@@ -389,14 +387,10 @@ export function VibrationSwitch(): ReactElement {
             kept.afterWrite();
           }}
         />
-      </label>
-      <p className="settings-hint" id={hintId}>
-        {supported
-          ? t("A short buzz when your card lands, a hit lands and your turn starts, on a phone that can. Off under Reduce motion.")
-          : t("This device can't vibrate, so nothing buzzes here. Your choice is kept and applies on a phone that can.")}
-      </p>
+      )}
+    >
       {kept.notice}
-    </div>
+    </SettingRow>
   );
 }
 

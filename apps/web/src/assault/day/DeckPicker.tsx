@@ -8,6 +8,7 @@ import type { AssaultDeckSource } from "@jackioh/run";
 
 import { TryAgainButton } from "../../auth/AccountError.tsx";
 import { formatNumber, t, useLocale } from "../../i18n/i18n.ts";
+import { loginPath, paths } from "../../net/navigate.ts";
 import {
   PRACTICE_PRESETS,
   isPlayableSavedDeck,
@@ -17,6 +18,7 @@ import {
 } from "../../practice/decks.ts";
 import { DeckPreview } from "../../practice/DeckPreview.tsx";
 import type { SavedDecks } from "../../practice/PracticeSetup.tsx";
+import { followInApp } from "../../routes/nav.tsx";
 import { assaultDayDeck, registeredCatalog } from "../../wasm/index.ts";
 import { assaultTestid } from "../testids.ts";
 
@@ -101,18 +103,35 @@ function SavedChoices({ saved, choice, onChange }: Omit<DeckPickerProps, "date">
         </div>
       );
       break;
-    case "anonymous":
-      body = <p>{t("Sign in and save a deck to bring one of your own decks.")}</p>;
+    case "anonymous": {
+      const to = loginPath();
+      const [before = "", after = ""] = t("{signIn} and save a deck to bring one of your own decks.").split("{signIn}");
+      body = (
+        <p>
+          {before}
+          <a href={to} onClick={followInApp(to)}>{t("Sign in")}</a>
+          {after}
+        </p>
+      );
       break;
+    }
     case "checking":
       body = <p>{t("Looking for your saved decks…")}</p>;
       break;
     case "inactive":
       body = <p>{t("Your saved decks show up once your account is active.")}</p>;
       break;
-    case "none":
-      body = <p>{t("You have no saved decks yet.")}</p>;
+    case "none": {
+      const [before = "", after = ""] = t("Save a deck in {decks} to play one of your own decks here.").split("{decks}");
+      body = (
+        <p>
+          {before}
+          <a href={paths.decks} onClick={followInApp(paths.decks)}>{t("Decks")}</a>
+          {after}
+        </p>
+      );
       break;
+    }
     case "unavailable":
       body =
         saved.retry === undefined ? (

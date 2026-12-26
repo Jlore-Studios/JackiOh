@@ -826,7 +826,7 @@ pub(crate) async fn start_lobby_room(
 ) -> Result<RoomStarted, ApiError> {
     let now = now_ms();
     let room = room_row(app, code, host_id, host, now, now + ROOM_CODE_TTL_SECONDS * 1000);
-    let mut tx = app.db.begin(None).await?;
+    let mut tx = app.db.begin(Some(host_id)).await?;
     let created = tx.rooms_create(&room).await?;
     tx.commit().await?;
     if !created {

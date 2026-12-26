@@ -1,4 +1,4 @@
-// The private lobby screen (R3730000 to R3730006, R4021000, R5801000, R5801001, R8891000), against a stubbed server.
+// The private lobby screen (R3730000 to R3730006, R4021000, R5801000, R5801001, R8891000, R9417000), against a stubbed server.
 
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import type { ReactElement } from "react";
@@ -1358,6 +1358,126 @@ describe("R8891000 the invite list follows who is online", () => {
     const before = friendReads(server);
     await settle({ advance: FRIENDS_POLL_MS * 2 });
     expect(friendReads(server)).toBe(before);
+  });
+});
+
+describe("R9417000 an invite lasts until the friend takes a seat", () => {
+  const CY = { profileId: "p-cy", username: "Cy#3", status: "online" as const };
+  const DEE = { profileId: "p-dee", username: "Dee#4", status: "online" as const };
+  const INVITE = `/api/lobbies/${CODE}/invite`;
+
+  /** A 2v2 with two seats always empty, so the list stays; `room.guest` is who holds the second. */
+  async function open(guest: LobbySeat["player"] = null): Promise<{ server: StubServer; room: { guest: LobbySeat["player"]; invite: () => Reply | Promise<Reply> } }> {
+    const room = { guest, invite: (): Reply | Promise<Reply> => ({ status: 204 }) };
+    const server = serve([], (call) => {
+      if (call.path === INVITE) return room.invite();
+      if (call.path === `/api/lobbies/${CODE}/remove`) {
+        room.guest = null;
+        return { status: 204 };
+      }
+      if (call.method !== "GET") return undefined;
+      if (call.path === "/api/friends") return { status: 200, body: { friends: [CY, DEE], incoming: [], outgoing: [], blocked: [] } };
+      if (call.path !== `/api/lobbies/${CODE}`) return undefined;
+      const seats = (["host", "guest", "guest2", "guest3"] as const).map((role) =>
+        seat({ role, player: role === "host" ? ANA : role === "guest" ? room.guest : null }),
+      );
+      return { status: 200, body: lobby({ settings: { format: "2v2" }, seats }) };
+    });
+    vi.useFakeTimers();
+    show();
+    await settle({ advance: 0 });
+    return { server, room };
+  }
+
+  const row = (name: string): HTMLElement => must(screen.getByText(name, { selector: ".lobby__friend-name" }).closest("li"), name);
+  const button = (name: string): HTMLElement => within(row(name)).getByTestId(lobbyTestid.inviteFriend);
+  const press = async (name: string): Promise<void> => {
+    fireEvent.click(button(name));
+    await settle({ advance: 0 });
+  };
+
+  /** Holds the invite's answer until the returned call. */
+  function holdInvite(room: { invite: () => Reply | Promise<Reply> }): (reply: Reply) => Promise<void> {
+    let answer: (reply: Reply) => void = () => undefined;
+    room.invite = () =>
+      new Promise<Reply>((resolve) => {
+        answer = resolve;
+      });
+    return async (reply) => {
+      answer(reply);
+      await settle({ advance: 0 });
+    };
+  }
+
+  function expectInvitable(name: string): void {
+    expect(button(name)).toBeEnabled();
+    expect(button(name)).toHaveTextContent(/^Invite$/);
+  }
+
+  it("R9417000 a friend invited, seated and gone can be invited again", async () => {
+    const { server, room } = await open();
+    await press("Cy#3");
+    expect(button("Cy#3")).toHaveTextContent("Invited");
+    room.guest = CY;
+    await settle({ advance: LOBBY_POLL_MS });
+    expect(within(row("Cy#3")).queryByTestId(lobbyTestid.inviteFriend)).toBeNull();
+    room.guest = null;
+    await settle({ advance: LOBBY_POLL_MS });
+    expectInvitable("Cy#3");
+    await press("Cy#3");
+    expect(server.to("POST", INVITE)).toHaveLength(2);
+  });
+
+  it("R9417000 a friend the host removed can be invited again", async () => {
+    const { server, room } = await open();
+    await press("Cy#3");
+    room.guest = CY;
+    await settle({ advance: LOBBY_POLL_MS });
+    fireEvent.click(screen.getByTestId(lobbyTestid.remove));
+    await settle({ advance: 0 });
+    expectInvitable("Cy#3");
+    await press("Cy#3");
+    expect(server.to("POST", INVITE)).toHaveLength(2);
+  });
+
+  it("R9417000 a friend seated before their invite is answered can be invited again once they leave", async () => {
+    const { room } = await open();
+    const answer = holdInvite(room);
+    await press("Cy#3");
+    room.guest = CY;
+    await settle({ advance: LOBBY_POLL_MS });
+    expect(within(row("Cy#3")).queryByTestId(lobbyTestid.inviteFriend)).toBeNull();
+    await answer({ status: 204 });
+    room.guest = null;
+    await settle({ advance: LOBBY_POLL_MS });
+    expectInvitable("Cy#3");
+  });
+
+  it("R9417000 two presses before the answer send one invite", async () => {
+    const { server, room } = await open();
+    const answer = holdInvite(room);
+    await press("Cy#3");
+    await press("Cy#3");
+    expect(server.to("POST", INVITE)).toHaveLength(1);
+    expect(button("Dee#4")).toBeDisabled();
+    await answer({ status: 204 });
+    expect(button("Cy#3")).toHaveTextContent("Invited");
+    expectInvitable("Dee#4");
+  });
+
+  it("R9417000 a seated friend shows no Invite button", async () => {
+    await open(CY);
+    expect(row("Cy#3")).toHaveTextContent("Online");
+    expect(within(row("Cy#3")).queryByTestId(lobbyTestid.inviteFriend)).toBeNull();
+    expectInvitable("Dee#4");
+  });
+
+  it("R9417000 a refused invite says why and leaves the button live", async () => {
+    const { room } = await open();
+    room.invite = () => refusal(429, "rate_limited", "too many invites; try again later");
+    await press("Cy#3");
+    expect(screen.getByTestId(lobbyTestid.error)).toHaveTextContent("too many invites; try again later");
+    expectInvitable("Cy#3");
   });
 });
 

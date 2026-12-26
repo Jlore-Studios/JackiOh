@@ -55,13 +55,13 @@ mod r179_a_fused_definitions_id_names_its_ingredients {
         let a = fused_onto(SHREDDER);
         let fused_a = a.card(&a.unit_at(P2, 1).id).def_id.clone();
         assert!(a.state().transient_defs.contains_key(&fused_a));
-        assert_eq!(fused_a, format!("t-1:{POINTMASTER}+{SHREDDER}"));
+        assert_eq!(fused_a, format!("t-1:{POINTMASTER}+{SHREDDER}!"));
         let saved_a = through_json(a.state());
         assert_eq!(hero_after_p2_ends_turn(&saved_a), 28);
 
         let b = fused_onto(MENACE);
         let fused_b = b.card(&b.unit_at(P2, 1).id).def_id.clone();
-        assert_eq!(fused_b, format!("t-1:{POINTMASTER}+{MENACE}"));
+        assert_eq!(fused_b, format!("t-1:{POINTMASTER}+{MENACE}!"));
         assert_ne!(fused_b, fused_a);
 
         assert_eq!(hero_after_p2_ends_turn(&saved_a), 28);

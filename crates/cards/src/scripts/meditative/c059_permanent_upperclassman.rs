@@ -1,4 +1,5 @@
-//! M #59 Permanent Upperclassman (SPEC §8.8 row 59, R1445, R1420, R77, R102, R1421, R352, R275, R1107, R468).
+//! M #59 Permanent Upperclassman (SPEC §8.8 row 59, R1445, R1420, R77, R102, R1421, R352, R275, R1107, R468,
+//! R9157001).
 //! ME-GRANT (docs/meditative-set.md M5, MD-D13) plus multi-pool fusion (MD-D14): the summoned Unit is
 //! granted `meditative-059#fusedBookDeath` as data; the hook fuses one pick from each pool, the Book
 //! first so the fused type falls back to it, into the controller's hand at min(sum,4) (R469; pools as R380).
@@ -241,7 +242,7 @@ mod tests {
             assert_eq!(made.len(), 1);
             // A fused definition is transient, held in the state, not the catalog (R77).
             let def = def_of(Some(s.state()), &made[0].def_id).clone();
-            assert!(!def.token, "the fused card is a non-token (R102)");
+            assert!(def.token, "cards fused together are a Fused token (R9157001)");
             assert_eq!(
                 def.type_,
                 CardType::Spell,
@@ -313,14 +314,14 @@ mod tests {
         }
 
         #[test]
-        fn the_fused_card_is_a_non_token_spell_at_the_lesser_of_the_sum_and_4() {
+        fn r9157001_the_fused_card_is_a_token_spell_at_the_lesser_of_the_sum_and_4() {
             for n in 0..12 {
                 let (mut s, unit) = mortal(&format!("upperclassman-cost-{n}"), false);
                 kill(&mut s, &unit);
                 let made = fused(&s);
                 assert_eq!(made.len(), 1);
                 let (def, parts) = fused_parts(&s, &made[0]);
-                assert!(!def.token, "not a Token");
+                assert!(def.token && def.name.starts_with("Fused "), "a Fused token");
                 assert_eq!(def.type_, CardType::Spell);
                 let sum: i32 = parts
                     .iter()

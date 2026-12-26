@@ -22,7 +22,7 @@ keywords: Array<Keyword>, dormant: number,
  */
 gold: number, 
 /**
- * The Units it may be aimed at as it is played, absent when it is not aimed.
+ * The Units it may be aimed at as it is played, absent when it is not aimed, and for a Unit in the shop.
  */
 targets?: Array<number>, 
 /**

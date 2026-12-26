@@ -930,12 +930,19 @@
       "e2e/support/evidence.ts",
       "e2e/support/pixels.ts"
     ],
-    "card-faces.cy.tsx": [
+    "card-faces-board.cy.tsx": [
       "apps/web/src/cards/",
       "apps/web/src/game/",
-      "apps/web/src/routes/",
       "apps/web/src/settings/",
       "apps/web/src/test/",
+      "e2e/support/artPages.tsx",
+      "e2e/support/layout.ts",
+      "e2e/support/pixels.ts"
+    ],
+    "card-faces.cy.tsx": [
+      "apps/web/src/cards/",
+      "apps/web/src/routes/",
+      "apps/web/src/settings/",
       "e2e/support/artPages.tsx",
       "e2e/support/layout.ts",
       "e2e/support/pixels.ts"
@@ -1287,6 +1294,9 @@
     ],
     "hit-areas.cy.tsx": [
       "apps/web/src/",
+      "apps/web/src/auth/",
+      "apps/web/src/practice/",
+      "apps/web/src/puzzles/",
       "apps/web/src/wire/",
       "e2e/support/config.ts",
       "e2e/support/hitAreas.ts"
@@ -1326,9 +1336,13 @@
     ],
     "landing-and-code-field.cy.tsx": [
       "apps/web/src/auth/",
+      "apps/web/src/cards/",
       "apps/web/src/game/deckbuilder/",
+      "apps/web/src/net/",
       "apps/web/src/routes/",
       "apps/web/src/stats/",
+      "apps/web/src/test/",
+      "e2e/support/evidence.ts",
       "e2e/support/focusZoom.ts",
       "e2e/support/testids.ts",
       "e2e/support/types.ts"

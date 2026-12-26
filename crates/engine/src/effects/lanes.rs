@@ -317,18 +317,8 @@ pub(crate) fn trip_on_play(sink: &mut crate::script::EngineSink<'_>, player: Pla
     if slot.player != player || !tripwired(sink.state, slot.player, slot.row) {
         return;
     }
-    for lane in crate::giga::lanes_of(card) {
-        let filled = ZoneSlot { lane, ..slot };
-        if crate::zones::is_locked(sink.state, filled) {
-            continue;
-        }
-        crate::zones::lock_zone(sink.state, filled);
-        sink.events.push(crate::wire::GameEvent::Locked {
-            player: filled.player,
-            row: filled.row,
-            lane: filled.lane,
-        });
-    }
+    let filled = crate::giga::filled_slots(sink.state, card);
+    super::locks::lock_slots(sink, &filled);
 }
 
 // R7770009 to R7770011 (VG #106 Lyra): a move to any open unit zone, a lane sigil and a bulwark.

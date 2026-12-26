@@ -753,14 +753,14 @@ struct ReadCard {
     snapshot: CardInstance,
 }
 
-/// R9234000: the running text's `death_name`, or a Vanilla'd or Dormant card's printed one.
+/// R9234000: the `death_name` of the card it is (R9157000, R3538002), whatever text runs on it.
 fn death_name_of(state: &GameState, card: &CardInstance) -> Option<String> {
-    if !(card.vanilla || crate::alt_play::is_dormant(card)) {
-        return crate::scripts::flags_of(state, card).death_name.clone();
-    }
-    let faces = crate::scripts::script_of(state, card.def_id.as_str());
-    let face = if card.radiant { faces.radiant } else { faces.base };
-    face.flags().death_name.clone()
+    let id = crate::catalog::past_card_of(crate::catalog::identity_of(&card.def_id));
+    crate::scripts::script_of(state, id)
+        .base
+        .flags()
+        .death_name
+        .clone()
 }
 
 /// R9234000: counted before any Death runs; those with a Death first, else in R68's order.

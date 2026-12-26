@@ -400,30 +400,28 @@ mod tests {
         }
     }
     /// R1850000, R1884005: a copier running the Maestro's text (S #20 Tnack Trav copying a Legendary
-    /// fusion of the Maestro and Core #92) reads the price off the copied text, as `param` does.
+    /// Core #92 with the Maestro fused into it) reads the price off the copied text, as `param` does.
     #[test]
     fn r1884005_a_copier_of_the_maestro_s_text_reads_its_price_off_the_copy() {
         const TNACK_TRAV: &str = "stinkyscape-020";
-        const FIENDER: &str = "core-092"; // Felinor Fiender: Legendary, so the fusion is
+        const FIENDER: &str = "core-092"; // Felinor Fiender: Legendary, so what is fused into it is still
         let mut s = scenario(json!({
             "seed": "maestro-copied",
-            "p1": { "hand": [TNACK_TRAV, FILLER], "library": filler(4), "mana": 10 },
+            "p1": { "hand": [TNACK_TRAV, FIENDER, FILLER], "library": filler(4), "mana": 10 },
             "p2": idle(),
         }));
         let mut events: Vec<GameEvent> = vec![];
         let mut rng = Rng::new(&s.state().seed, s.state().rng_cursor);
         let fused = {
             let state = s.state_mut();
-            let ingredients: Vec<CardInstance> = [MAESTRO, FIENDER]
-                .iter()
-                .map(|def_id| new_instance(&mut *state, def_id, PlayerId::P1, Zone::Gone { player: PlayerId::P1 }))
-                .collect();
+            let into = state.players.p1.hand.iter().find(|card| card.def_id == FIENDER).cloned();
+            let ingredients = vec![new_instance(&mut *state, MAESTRO, PlayerId::P1, Zone::Gone { player: PlayerId::P1 })];
             let mut sink = EngineSink::new(state, &mut events, &mut rng);
             subsystems::fuse(
                 &mut sink,
                 subsystems::FuseArgs {
                     ingredients,
-                    to_hand: Some(PlayerId::P1),
+                    into,
                     ..subsystems::FuseArgs::default()
                 },
             )

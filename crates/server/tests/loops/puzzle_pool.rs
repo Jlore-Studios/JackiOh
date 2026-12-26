@@ -18,8 +18,8 @@ use jackioh_server::puzzles::pool::{POOL_TIERS, pass, run_pool_with};
 use serde_json::Value;
 
 use crate::support::deps::{TEST_PUZZLE_REFUSAL, call, empty_test_app, live_app, record_logs};
-use crate::support::puzzles::{daily_stub, solved_puzzle};
-use crate::support::store::{fail_on, fake_lock, q, stop_failing};
+use crate::support::puzzles::{bucket_middles, daily_stub, ids_of, solved_puzzle, stock, tried};
+use crate::support::store::{Account, account, fail_on, fake_lock, q, stop_failing};
 
 /// More passes than filling every bucket takes, so a pool that never fills fails rather than hangs.
 const MAX_PASSES: usize = 400;
@@ -388,4 +388,132 @@ async fn r9092000_the_loop_makes_no_daily_while_closed() {
     after_turn().await;
     assert_eq!(dailies_and_pooled(&app).await.0, 3);
     looping.abort();
+}
+
+async fn next_of(app: &Arc<App>, tier: &str, who: &Account) -> (u16, Value) {
+    let path = format!("/api/puzzles/next?tier={tier}");
+    let (status, _, body) = call(app, "GET", &path, Some(&who.token), Value::Null).await;
+    (status, body)
+}
+
+/// `tier` stocked to its ceiling, every bucket full, so only a mark has a pass generate for it.
+async fn at_the_ceiling(app: &App, tier: Tier) -> Vec<String> {
+    stock(app, tier, PUZZLE_POOL_TIER_MAX, &bucket_middles(tier)).await
+}
+
+async fn made_by_a_pass(app: &Arc<App>) -> usize {
+    pass(app, stub).await.expect("a pass").made
+}
+
+#[tokio::test]
+async fn r9411000_a_player_who_tried_a_whole_tier_is_served_after_the_next_pass() {
+    let app = live_app().await;
+    let who = account(&app, 1, "Keen").await;
+    let easy = at_the_ceiling(&app, Tier::Easy).await;
+    at_the_ceiling(&app, Tier::Medium).await;
+    at_the_ceiling(&app, Tier::Hard).await;
+    tried(&app, &who.id, &easy).await;
+    let (status, body) = next_of(&app, "easy", &who).await;
+    assert_eq!(status, 503, "{body}");
+
+    assert_eq!(made_by_a_pass(&app).await, PUZZLE_GENERATE_PER_PASS);
+    let held = ids_of(&app, Tier::Easy).await;
+    assert_eq!(held.len(), easy.len() + PUZZLE_GENERATE_PER_PASS);
+    let (status, body) = next_of(&app, "easy", &who).await;
+    assert_eq!(status, 200, "{body}");
+    let served = body["puzzle"]["id"].as_str().expect("a puzzle id").to_string();
+    assert!(held.contains(&served) && !easy.contains(&served), "{served}");
+}
+
+#[tokio::test]
+async fn r9411000_a_mark_is_good_for_one_pass() {
+    let app = live_app().await;
+    let who = account(&app, 1, "Keen").await;
+    // Marked while the pool first fills: the pass that makes its seeds anyway spends the mark.
+    let (status, body) = next_of(&app, "easy", &who).await;
+    assert_eq!(status, 503, "{body}");
+    assert_eq!(made_by_a_pass(&app).await, PUZZLE_GENERATE_PER_PASS * POOL_TIERS.len());
+    for tier in POOL_TIERS {
+        at_the_ceiling(&app, tier).await;
+    }
+    assert_eq!(made_by_a_pass(&app).await, 0);
+
+    // At the ceiling, one mark starts one pass.
+    let easy = ids_of(&app, Tier::Easy).await;
+    tried(&app, &who.id, &easy).await;
+    let (status, body) = next_of(&app, "easy", &who).await;
+    assert_eq!(status, 503, "{body}");
+    assert_eq!(made_by_a_pass(&app).await, PUZZLE_GENERATE_PER_PASS);
+    assert_eq!(made_by_a_pass(&app).await, 0);
+}
+
+#[tokio::test]
+async fn r9411000_a_wanted_tier_runs_its_seeds_though_stocked_or_nearly_full() {
+    let app = live_app().await;
+    let who = account(&app, 1, "Keen").await;
+    // Easy: every bucket at its low water, under the ceiling.
+    let middles = bucket_middles(Tier::Easy);
+    let stocked_easy = PUZZLE_POOL_LOW_WATER * i64::try_from(middles.len()).expect("a count");
+    assert!(stocked_easy < PUZZLE_POOL_TIER_MAX);
+    let easy = stock(&app, Tier::Easy, stocked_easy, &middles).await;
+    // Medium: a bucket short and room for one under the ceiling.
+    let medium =
+        stock(&app, Tier::Medium, PUZZLE_POOL_TIER_MAX - 1, &bucket_middles(Tier::Medium)[1..]).await;
+    at_the_ceiling(&app, Tier::Hard).await;
+    tried(&app, &who.id, &easy[1..]).await;
+    tried(&app, &who.id, &medium).await;
+    let (status, body) = next_of(&app, "easy", &who).await;
+    assert_eq!(status, 200, "{body}");
+    let (status, body) = next_of(&app, "medium", &who).await;
+    assert_eq!(status, 503, "{body}");
+
+    assert_eq!(made_by_a_pass(&app).await, 2 * PUZZLE_GENERATE_PER_PASS);
+    assert_eq!(ids_of(&app, Tier::Easy).await.len(), easy.len() + PUZZLE_GENERATE_PER_PASS);
+    assert_eq!(ids_of(&app, Tier::Medium).await.len(), medium.len() + PUZZLE_GENERATE_PER_PASS);
+}
+
+static MID_PASS: AtomicBool = AtomicBool::new(false);
+static RESUMED: AtomicBool = AtomicBool::new(false);
+
+/// `stub`, held until the test resumes it, as a slow batch is.
+fn paused_stub(seed: &str, tier: Tier, family: GoalFamily, version: &str) -> Result<Generated, Refused> {
+    MID_PASS.store(true, Ordering::SeqCst);
+    let started = std::time::Instant::now();
+    while !RESUMED.load(Ordering::SeqCst) && started.elapsed() < HELD_FOR {
+        std::thread::sleep(Duration::from_millis(5));
+    }
+    stub(seed, tier, family, version)
+}
+
+#[tokio::test]
+async fn r9411000_a_mark_outlives_a_failed_read_and_one_set_mid_pass_waits_for_the_next() {
+    let app = live_app().await;
+    let who = account(&app, 1, "Keen").await;
+    let easy = at_the_ceiling(&app, Tier::Easy).await;
+    at_the_ceiling(&app, Tier::Medium).await;
+    at_the_ceiling(&app, Tier::Hard).await;
+    tried(&app, &who.id, &easy).await;
+    let (status, body) = next_of(&app, "easy", &who).await;
+    assert_eq!(status, 503, "{body}");
+
+    fail_on(&app, "puzzles.bucketCounts", "down").await;
+    assert!(pass(&app, stub).await.is_err());
+    stop_failing(&app).await;
+
+    let running = tokio::spawn({
+        let app = Arc::clone(&app);
+        async move { pass(&app, paused_stub).await }
+    });
+    while !MID_PASS.load(Ordering::SeqCst) && !running.is_finished() {
+        tokio::time::sleep(Duration::from_millis(5)).await;
+    }
+    assert!(MID_PASS.load(Ordering::SeqCst), "the pass ran no seed");
+    // Nothing of the pass is stored yet, so the player has still tried all there is.
+    let (status, body) = next_of(&app, "easy", &who).await;
+    assert_eq!(status, 503, "{body}");
+    RESUMED.store(true, Ordering::SeqCst);
+    let report = running.await.expect("the pass").expect("a pass");
+    assert_eq!(report.made, PUZZLE_GENERATE_PER_PASS, "{report:?}");
+    assert_eq!(made_by_a_pass(&app).await, PUZZLE_GENERATE_PER_PASS);
+    assert_eq!(made_by_a_pass(&app).await, 0);
 }

@@ -226,7 +226,7 @@ pub async fn post_request(app: &Arc<App>, req: Req) -> ApiResult {
     let Some((name_key, tag)) = sign_in_name(&typed) else {
         return Err(unknown());
     };
-    let mut tx = app.db.begin(Some(&me)).await?;
+    let mut tx = app.db.begin(None).await?;
     let Some(target) = tx.profiles_get_by_username(&name_key, tag).await? else {
         return Err(unknown());
     };
@@ -317,7 +317,7 @@ pub async fn accept_request(app: &Arc<App>, req: Req) -> ApiResult {
     let request_id = param(&req, "id");
     let now = now_ms();
 
-    let mut tx = app.db.begin(Some(&me)).await?;
+    let mut tx = app.db.begin(None).await?;
     let request = match tx.friends_request_get(&request_id).await? {
         Some(request) if request.to_profile == me => request,
         _ => return Err(not_found("no such friend request")),
@@ -379,7 +379,7 @@ pub async fn cancel_request(app: &Arc<App>, req: Req) -> ApiResult {
 async fn remove_request(app: &App, req: Req, mine: fn(&FriendRequestRow, &str) -> bool) -> ApiResult {
     let me = caller_profile(&req)?.id;
     let request_id = param(&req, "id");
-    let mut tx = app.db.begin(Some(&me)).await?;
+    let mut tx = app.db.begin(None).await?;
     let request = match tx.friends_request_get(&request_id).await? {
         Some(request) if mine(&request, &me) => request,
         _ => return Err(not_found("no such friend request")),

@@ -1,5 +1,6 @@
 //! SPEC §8.11 TG #25 Trigor (R1420, R2194000, R2197002, R2197004; §6.3, §10.4, §10.5, R57, R64, R78, R101,
-//! R391, R767000, R1181, R1828003, R2198000, R2198001, R2206000, R2476000, R9234000).
+//! R391, R767000, R1181, R1828003, R2198000, R2198001, R2206000, R2476000, R3538002, R9157000,
+//! R9234000).
 //! Tribute 3 play cost (C #61). Death (§10.4 layer 1) summons a fresh Trigor in the leftmost zone, only if no
 //! other Trigor has died this turn: the engine counts them by `death_name`, which also ends a chain.
 //! From #8341 its Cry gave it Rush (`grant_keyword`), so one its Death summoned had none; since #8566 Rush and
@@ -309,6 +310,58 @@ mod tests {
             s.card_mut(mine.as_str()).vanilla = true;
             s.attack(mine.as_str(), theirs.as_str());
             assert_eq!(summoned_in_last(&s), vec![(P2, 1)], "the first whose Death resolves");
+        }
+
+        /// Fuses the card in p1's lane `part` into the one in lane `kept`; the kept card's instance id.
+        fn fuse_into(s: &mut Scenario, kept: i32, part: i32) -> String {
+            let (target, part) = (s.unit_at(P1, kept), s.unit_at(P1, part));
+            let mut events: Vec<GameEvent> = Vec::new();
+            let mut rng = Rng::new(&s.state().seed, s.state().rng_cursor);
+            let mut sink = EngineSink::new(s.state_mut(), &mut events, &mut rng);
+            let args = json_as(json!({ "ingredients": [part], "target": target }));
+            subsystems::fuse(&mut sink, args).expect("the fused card").id
+        }
+
+        /// R3538002: a past version runs its own older text, and is a Trigor all the same.
+        #[test]
+        fn r9234000_r3538002_a_past_version_dying_counts_as_a_trigor() {
+            let past = jackioh_engine::catalog::past_ids_of(ID);
+            assert!(!past.is_empty());
+            for past in past {
+                let mut s = board();
+                let (first, second) = (s.unit_at(P1, 1).id, s.unit_at(P1, 2).id);
+                s.card_mut(first.as_str()).def_id = past.clone();
+                hit(&mut s, &first);
+                assert_eq!(summoned_in_last(&s).len(), 1, "{past}: its own text asks nothing");
+                hit(&mut s, &second);
+                assert!(summoned_in_last(&s).is_empty(), "{past}");
+            }
+        }
+
+        /// R9157000: a card something is fused into stays itself.
+        #[test]
+        fn r9234000_r9157000_a_trigor_with_a_card_fused_into_it_counts() {
+            let mut s = game(json!([ID, VANILLA, ID]), json!([HIT_JOB, HIT_JOB, FILLER]));
+            let fused = fuse_into(&mut s, 1, 2);
+            hit(&mut s, &fused);
+            assert_eq!(summoned_in_last(&s).len(), 1);
+            let other = s.unit_at(P1, 3).id;
+            hit(&mut s, &other);
+            assert!(summoned_in_last(&s).is_empty());
+        }
+
+        #[test]
+        fn r9234000_r9157000_a_card_trigor_is_fused_into_is_none_and_summons_only_before_one_dies() {
+            for trigor_first in [false, true] {
+                let mut s = game(json!([VANILLA, ID, ID]), json!([HIT_JOB, HIT_JOB, FILLER]));
+                let fused = fuse_into(&mut s, 1, 2);
+                let real = s.unit_at(P1, 3).id;
+                let (first, second) = if trigor_first { (&real, &fused) } else { (&fused, &real) };
+                hit(&mut s, first);
+                assert_eq!(summoned_in_last(&s).len(), 1, "trigor first: {trigor_first}");
+                hit(&mut s, second);
+                assert_eq!(summoned_in_last(&s).len(), usize::from(!trigor_first), "trigor first: {trigor_first}");
+            }
         }
 
         #[test]

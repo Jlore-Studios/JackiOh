@@ -202,7 +202,7 @@ pub async fn report(app: &Arc<App>, req: Req) -> ApiResult {
             "\"reason\" must be 1 to {CHAT_MAX_CHARS} characters"
         )));
     }
-    let mut tx = app.db.begin(Some(&me)).await?;
+    let mut tx = app.db.begin(None).await?;
     let message = match tx.chat_get(&message_id).await? {
         Some(message) if message.to_profile == me => message,
         _ => return Err(not_found("no such message")),

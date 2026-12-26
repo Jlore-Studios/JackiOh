@@ -35,6 +35,7 @@ fn kind_of(seat: &Seat) -> Kind {
         Seat::Match(_) => Kind::Match,
         Seat::Series { .. } => Kind::Series,
         Seat::Duos(_) => Kind::Duos,
+        Seat::Battlegrounds(id) => panic!("a Battlegrounds seat nobody took: {id}"),
     }
 }
 

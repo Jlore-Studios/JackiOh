@@ -9860,6 +9860,122 @@ mod duos {
     );
 }
 
+// Battlegrounds (SPEC §18; migration 0132; issue #9256)
+
+mod battlegrounds {
+    use super::*;
+    use jackioh_server::battlegrounds::store::{BgGameRow, BgSave, BgSeatRow};
+
+    fn person(id: &str) -> BgSeatRow {
+        BgSeatRow { profile_id: Some(id.to_string()), ..BgSeatRow::default() }
+    }
+
+    fn game(people: &[&Profile], at: i64) -> BgGameRow {
+        let mut seats: Vec<BgSeatRow> = people.iter().map(|who| person(&who.id)).collect();
+        seats.push(BgSeatRow { bot: true, ..BgSeatRow::default() });
+        BgGameRow {
+            id: id(),
+            version: 1,
+            content_version: "00c0ffee".to_string(),
+            state: Some(r#"{"seed":"a-secret-seed"}"#.to_string()),
+            created_at: at,
+            saved_at: at,
+            ended_at: None,
+            voided: false,
+            seats,
+        }
+    }
+
+    fn save(row: &BgGameRow, state: Option<&str>, at: i64) -> BgSave {
+        BgSave {
+            id: row.id.clone(),
+            held: row.version,
+            content_version: row.content_version.clone(),
+            state: state.map(str::to_string),
+            at,
+            voided: false,
+            seats: row.seats.clone(),
+        }
+    }
+
+    async fn r9256002_a_game_is_saved_only_by_the_server_that_last_held_it(harness: &StoreHarness) {
+        let [a, b] = active_profiles(harness).await;
+        let now = harness.now();
+        let mut row = game(&[&a, &b], now - 5_000);
+        q!(harness, battlegrounds_create(&row));
+        assert_eq!(q!(harness, battlegrounds_get(&row.id)), Some(row.clone()));
+        assert_eq!(q!(harness, battlegrounds_get(&id())), None);
+        assert!(q!(harness, battlegrounds_stale(now)).contains(&row.id));
+        assert!(!q!(harness, battlegrounds_stale(now - 5_000)).contains(&row.id));
+
+        assert!(q!(harness, battlegrounds_claim(&row.id, 1, now)));
+        assert!(!q!(harness, battlegrounds_claim(&row.id, 1, now)), "one server takes it");
+        assert!(!q!(harness, battlegrounds_save(&save(&row, Some("{}"), now))), "the old one writes nothing");
+        (row.version, row.saved_at) = (2, now);
+        assert_eq!(q!(harness, battlegrounds_get(&row.id)), Some(row.clone()));
+
+        row.seats[0].hero = Some("a-hero".to_string());
+        assert!(q!(harness, battlegrounds_save(&save(&row, Some("{}"), now + 1))));
+        (row.version, row.saved_at, row.state) = (3, now + 1, Some("{}".to_string()));
+        assert_eq!(q!(harness, battlegrounds_get(&row.id)), Some(row.clone()));
+
+        // The end keeps the places and nothing of the lobby, and is the last write.
+        for (seat, place) in row.seats.iter_mut().zip([2, 1, 3]) {
+            (seat.place, seat.over) = (Some(place), true);
+        }
+        assert!(q!(harness, battlegrounds_save(&save(&row, None, now + 2))));
+        (row.version, row.saved_at, row.state, row.ended_at) = (4, now + 2, None, Some(now + 2));
+        assert_eq!(q!(harness, battlegrounds_get(&row.id)), Some(row.clone()));
+        assert!(!q!(harness, battlegrounds_save(&save(&row, Some("{}"), now + 3))));
+        assert!(!q!(harness, battlegrounds_claim(&row.id, 4, now + 3)));
+        assert!(!q!(harness, battlegrounds_stale(now + 60_000)).contains(&row.id));
+    }
+
+    async fn r9256005_a_person_has_one_live_seat_until_they_are_placed(harness: &StoreHarness) {
+        let [a, b, other] = active_profiles(harness).await;
+        let now = harness.now();
+        let mut row = game(&[&a, &b], now);
+        q!(harness, battlegrounds_create(&row));
+        let ids = [a.id.clone(), b.id.clone(), other.id.clone()];
+        assert_eq!(q!(harness, battlegrounds_live_for(&a.id)), Some(row.id.clone()));
+        assert_eq!(q!(harness, battlegrounds_live_for(&other.id)), None);
+        assert_eq!(q!(harness, me_reads(&a.id)).battlegrounds_game_id, Some(row.id.clone()));
+        let mut playing = vec![a.id.clone(), b.id.clone()];
+        playing.sort();
+        assert_eq!(q!(harness, battlegrounds_playing(&ids)), playing);
+        assert!(call!(harness, battlegrounds_create(&game(&[&a], now))).is_err(), "a second live game");
+        assert!(call!(harness, profiles_remove(&a.id)).is_err(), "an account in a live game stays");
+
+        (row.seats[0].place, row.seats[0].over) = (Some(3), true);
+        assert!(q!(harness, battlegrounds_save(&save(&row, Some("{}"), now))));
+        assert_eq!(q!(harness, battlegrounds_live_for(&a.id)), None);
+        assert_eq!(q!(harness, me_reads(&a.id)).battlegrounds_game_id, None);
+        assert_eq!(q!(harness, battlegrounds_playing(&ids)), vec![b.id.clone()]);
+        let seats = q!(harness, battlegrounds_live_seats());
+        let here: Vec<_> = seats.into_iter().filter(|(_, game)| *game == row.id).collect();
+        assert_eq!(here, vec![(b.id.clone(), row.id.clone())]);
+        let next = game(&[&a], now);
+        q!(harness, battlegrounds_create(&next));
+        assert_eq!(q!(harness, battlegrounds_live_for(&a.id)), Some(next.id.clone()));
+
+        // Both over: the account may go, and its seats stay, empty.
+        let mut end = save(&next, None, now);
+        end.voided = true;
+        end.seats.iter_mut().for_each(|seat| seat.over = true);
+        assert!(q!(harness, battlegrounds_save(&end)));
+        assert!(q!(harness, profiles_remove(&a.id)));
+        let kept = must(q!(harness, battlegrounds_get(&row.id)), "the game");
+        assert_eq!((kept.seats[0].profile_id.clone(), kept.seats[0].place), (None, Some(3)));
+        let called_off = must(q!(harness, battlegrounds_get(&next.id)), "the voided game");
+        assert!(called_off.voided && called_off.seats[0].place.is_none(), "{called_off:?}");
+    }
+
+    both_stores!(
+        r9256002_a_game_is_saved_only_by_the_server_that_last_held_it,
+        r9256005_a_person_has_one_live_seat_until_they_are_placed,
+    );
+}
+
 // Private lobbies (SPEC §9.5, §13.9; migration 0090; issue #3730)
 
 mod lobbies {
@@ -17196,8 +17312,39 @@ mod r8356000_puzzles {
         }
     }
 
-    fn picked(row: Option<PuzzleRow>) -> Option<String> {
-        row.map(|row| row.puzzle.id)
+    fn picked(found: Option<(PuzzleRow, i64)>) -> Option<String> {
+        found.map(|(row, _)| row.puzzle.id)
+    }
+
+    fn counted(found: Option<(PuzzleRow, i64)>) -> Option<i64> {
+        found.map(|(_, left)| left)
+    }
+
+    async fn r9411000_pick_counts_what_the_account_has_left(harness: &StoreHarness) {
+        let [p1, p2] = active_profiles::<2>(harness).await;
+        for row in [
+            puzzle("c-990", Tier::Easy, 990.0),
+            puzzle("c-950", Tier::Easy, 950.0),
+            puzzle("c-900", Tier::Easy, 900.0),
+            puzzle("c-retired", Tier::Easy, 960.0),
+            puzzle("c-far", Tier::Easy, 500.0),
+            puzzle("c-medium", Tier::Medium, 990.0),
+        ] {
+            assert!(q!(harness, puzzles_insert(&row)), "{}", harness.name);
+        }
+        q!(harness, puzzles_retire("c-retired", 30, "rules_changed"));
+        q!(harness, puzzle_profiles_lock(&PuzzleProfile::start(&p1.id, 10)));
+        q!(harness, puzzle_attempts_insert(&attempt(&p1.id, "c-950", true, false)));
+        let name = &harness.name;
+        assert_eq!(counted(q!(harness, puzzles_pick(&pick(Some(&p1.id), None)))), Some(2), "{name}");
+        assert_eq!(counted(q!(harness, puzzles_pick(&pick(Some(&p2.id), None)))), Some(3), "{name}");
+        // The count is of all there is to pick from, whatever the offset.
+        assert_eq!(counted(q!(harness, puzzles_pick(&pick(None, Some(2))))), Some(3), "{name}");
+        assert_eq!(counted(q!(harness, puzzles_pick(&pick(None, Some(3))))), None, "{name}");
+        for id in ["c-990", "c-900"] {
+            q!(harness, puzzle_attempts_insert(&attempt(&p1.id, id, true, false)));
+        }
+        assert_eq!(counted(q!(harness, puzzles_pick(&pick(Some(&p1.id), None)))), None, "{name}");
     }
 
     async fn r8356000_pick_skips_attempted_and_retired(harness: &StoreHarness) {
@@ -17819,6 +17966,7 @@ mod r8356000_puzzles {
         r8358002_a_runs_counted_solves_by_tier,
         r8358002_account_deletion_drops_rush_runs,
         r8356000_pick_skips_attempted_and_retired,
+        r9411000_pick_counts_what_the_account_has_left,
         r8356003_bucket_counts,
         r8356001_one_rated_attempt_per_account_and_puzzle,
         r8356001_account_deletion_drops_puzzle_rows,

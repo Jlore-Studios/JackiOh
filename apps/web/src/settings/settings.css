@@ -170,14 +170,14 @@
   flex-direction: column;
 }
 
-/* The whole row is the switch's label, so the touch target is the row, not just the track. */
+/* R9368000: an option's line: its name, then its control at the end. The name is a button that opens the row,
+   filling the line up to the control. */
 .settings-control {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 14px;
   min-height: 44px;
-  cursor: var(--cursor-glove-point, pointer);
 }
 
 .settings-label {
@@ -193,6 +193,98 @@
   color: var(--text-dim);
 }
 
+/* R9368000: what a hold opens: the name, the control and the folded explanation. It reaches past the column on
+   each side, so the open row's ground has room around it and a folded row sits where it did. A mouse's hold must
+   not select the name. */
+.settings-row__surface {
+  display: flex;
+  flex-direction: column;
+  margin-inline: calc(var(--space-4) * -1);
+  padding-inline: var(--space-4);
+  border-radius: var(--radius-md);
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  transition: background-color calc(var(--motion-fast) * var(--anim-scale)) var(--ease-standard);
+}
+
+.settings-row[data-open] > .settings-row__surface {
+  background: color-mix(in srgb, var(--line-bright) 30%, var(--bg-raised));
+  box-shadow: var(--shadow-1);
+}
+
+/* A held control takes no press of its own, and a browser does not hand one on to the row. */
+.settings-row__surface :disabled {
+  pointer-events: none;
+}
+
+/* Inline flow, so the chevron follows the name's last word when the name wraps; a button centers its content
+   in its height by itself. */
+.settings-name {
+  flex: 1 1 auto;
+  align-self: stretch;
+  min-width: 0;
+  min-height: var(--hit-min);
+  padding: 0;
+  border: 0;
+  background: none;
+  text-align: start;
+  text-wrap: balance;
+}
+
+.settings-name:focus-visible {
+  outline: 2px solid var(--pal-ink-300);
+  outline-offset: 0;
+}
+
+.settings-chevron {
+  display: inline-block;
+  width: 0.4em;
+  height: 0.4em;
+  margin-inline-start: var(--space-4);
+  vertical-align: middle;
+  border-right: 2px solid var(--text-dim);
+  border-bottom: 2px solid var(--text-dim);
+  transform: translateY(-25%) rotate(45deg);
+  transition: transform calc(var(--motion-fast) * var(--anim-scale)) var(--ease-standard);
+}
+
+.settings-row[data-open] .settings-chevron {
+  transform: translateY(25%) rotate(-135deg);
+}
+
+/* The explanation stays in the page, folded to no height, so the control keeps it as its description. */
+.settings-fold {
+  display: grid;
+  grid-template-rows: 0fr;
+  visibility: hidden;
+  transition:
+    grid-template-rows calc(var(--motion-base) * var(--anim-scale)) var(--ease-standard),
+    visibility calc(var(--motion-base) * var(--anim-scale)) var(--ease-standard);
+}
+
+.settings-row[data-open] .settings-fold {
+  grid-template-rows: 1fr;
+  visibility: visible;
+}
+
+.settings-explanation {
+  min-height: 0;
+  margin: 0;
+  overflow: hidden;
+  font-size: var(--type-sm);
+  line-height: 1.35;
+  color: var(--text-dim);
+}
+
+/* Room under the open text, inside the lifted ground: a spacer, since a padding on the text would keep its
+   height while folded. */
+.settings-explanation::after {
+  content: "";
+  display: block;
+  height: var(--space-4);
+}
+
 /* A task-owned control mounted through SETTINGS_SLOTS (slots.ts). */
 .settings-slot {
   display: flex;
@@ -204,6 +296,8 @@
 /* A choice among a few (controls.tsx: effects speed and intensity): the platform's own picker. */
 .settings-select {
   flex: 0 0 auto;
+  /* Two pickers on neighbouring rows keep apart, now that no line of text sits between them. */
+  margin-block: var(--space-1);
   min-width: 104px;
   min-height: 44px;
   padding: 0 10px;
@@ -232,11 +326,6 @@
 /* R435: the effects speed slider. The label and the value share the top line; the track runs the
    row's full width under them, with its own 44px touch height, and the part left of the thumb is
    filled so the setting reads at a glance. */
-.settings-control--slider {
-  min-height: 32px;
-  cursor: default;
-}
-
 .settings-slider-value {
   min-width: 4ch;
   padding: 2px 8px;

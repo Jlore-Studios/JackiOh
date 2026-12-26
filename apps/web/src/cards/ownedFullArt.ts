@@ -133,21 +133,16 @@ export function rereadOwnedCosmetics(): void {
 }
 
 /**
- * The cosmetics the faces below it wear: `token`'s account's own once ownership decides (`gated`),
- * none past the defaults and starters for no token (a pending account's screen) or until the read
- * answers, and every one otherwise.
+ * The per-card cosmetics `token`'s account owns, once ownership decides (`gated`) and the session's read
+ * has answered; null for no token, where ownership does not decide, until the read answers and after it
+ * fails, so a caller can tell an unread ledger from an empty one (R9366000: the homescreen fan). A renewed
+ * token of the same session keeps the answer while it reads again.
  */
-export function ViewerFullArt({
-  token,
-  gated = FULL_ART_GATED,
-  read = readOwnedFullArt,
-  children,
-}: {
-  token: string | null;
-  gated?: boolean;
-  read?: (token: string) => Promise<OwnedByCard>;
-  children?: ReactNode;
-}): ReactElement {
+export function useOwnedCardCosmetics(
+  token: string | null,
+  gated: boolean = FULL_ART_GATED,
+  read: (token: string) => Promise<OwnedByCard> = readOwnedFullArt,
+): OwnedByCard | null {
   const session = token === null ? null : sessionOf(token);
   const [owned, setOwned] = useState<{ session: string; cards: OwnedByCard } | null>(null);
   const forgets = useSyncExternalStore(subscribeForgotten, forgottenCount, forgottenCount);
@@ -167,7 +162,26 @@ export function ViewerFullArt({
     };
   }, [gated, token, read, forgets]);
   // Another session's answer is never this one's.
-  const cards = owned !== null && owned.session === session ? owned.cards : NO_FULL_ART;
+  return owned !== null && owned.session === session ? owned.cards : null;
+}
+
+/**
+ * The cosmetics the faces below it wear: `token`'s account's own once ownership decides (`gated`),
+ * none past the defaults and starters for no token (a pending account's screen) or until the read
+ * answers, and every one otherwise.
+ */
+export function ViewerFullArt({
+  token,
+  gated = FULL_ART_GATED,
+  read = readOwnedFullArt,
+  children,
+}: {
+  token: string | null;
+  gated?: boolean;
+  read?: (token: string) => Promise<OwnedByCard>;
+  children?: ReactNode;
+}): ReactElement {
+  const cards = useOwnedCardCosmetics(token, gated, read) ?? NO_FULL_ART;
   return createElement(FullArtOwned, { owned: gated ? cards : "every" }, children);
 }
 

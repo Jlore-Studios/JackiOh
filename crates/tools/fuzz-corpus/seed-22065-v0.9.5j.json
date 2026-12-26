@@ -1,0 +1,236 @@
+{
+  "seed": 22065,
+  "catalogVersion": "v0.9.5j",
+  "decks": [
+    [
+      "felinorsvshumans-061",
+      "vainglorious-137",
+      "stinkyscape-075",
+      "core-064",
+      "meditative-079",
+      "infiniteassault-131",
+      "vainglorious-159",
+      "meditative-089",
+      "stinkyscapeplusplus-042",
+      "vainglorious-169",
+      "stinkyscapeplus-080",
+      "felinorsvshumans-194",
+      "stinkyscapeplus-063",
+      "infiniteassault-092",
+      "traininggrounds-059",
+      "infiniteassault-151",
+      "traininggrounds-051",
+      "felinorsvshumans-013",
+      "stinkyscapeplus-166",
+      "infiniteassault-155",
+      "felinorsvshumans-088",
+      "classic-034",
+      "vainglorious-110",
+      "stinkyscapeplus-096",
+      "infiniteassault-128",
+      "felinorsvshumans-075",
+      "classicplus-059",
+      "stinkyscape-154",
+      "felinorsvshumans-132",
+      "stinkyscape-058",
+      "felinorsvshumans-030",
+      "vainglorious-041",
+      "stinkyscapeplus-013",
+      "infiniteassault-189",
+      "traininggrounds-043",
+      "infiniteassault-018",
+      "felinorsvshumans-126",
+      "core-059",
+      "stinkyscape-128",
+      "classicplus-050",
+      "classic-038",
+      "stinkyscapeplus-031",
+      "vainglorious-142",
+      "classic-048",
+      "traininggrounds-050",
+      "vainglorious-051",
+      "felinorsvshumans-004",
+      "infiniteassault-173",
+      "vainglorious-168",
+      "meditative-098",
+      "stinkyscapeplus-062",
+      "stinkyscapeplus-137",
+      "vainglorious-203",
+      "felinorsvshumans-176",
+      "meditative-075"
+    ],
+    [
+      "vainglorious-121",
+      "classic-015",
+      "classic-066",
+      "stinkyscapeplus-045",
+      "infiniteassault-166",
+      "vainglorious-090",
+      "classic-080",
+      "felinorsvshumans-154",
+      "infiniteassault-027",
+      "stinkyscape-135",
+      "infiniteassault-210",
+      "vainglorious-085",
+      "classic-072",
+      "classicplus-039",
+      "felinorsvshumans-128",
+      "stinkyscape-120",
+      "stinkyscapeplus-145",
+      "felinorsvshumans-038",
+      "stinkyscape-073",
+      "vainglorious-106",
+      "infiniteassault-102",
+      "stinkyscapeplusplus-024",
+      "classicplus-058",
+      "stinkyscapeplus-147",
+      "stinkyscape-068",
+      "felinorsvshumans-115",
+      "meditative-004",
+      "vainglorious-128",
+      "stinkyscapeplus-008",
+      "infiniteassault-221",
+      "stinkyscape-026",
+      "core-050",
+      "vainglorious-153",
+      "stinkyscapeplus-035",
+      "stinkyscape-114",
+      "infiniteassault-129",
+      "core-081"
+    ]
+  ],
+  "start": "run",
+  "handicaps": {
+    "p1": {
+      "deckSize": 55,
+      "extraDrawsPerTurn": 0,
+      "extraOpeningCards": 6,
+      "heroArmor": 9,
+      "heroHealth": 13,
+      "manaBonus": 1,
+      "manaCap": 5
+    },
+    "p2": {
+      "deckSize": 37,
+      "extraDrawsPerTurn": 0,
+      "extraOpeningCards": 6,
+      "heroArmor": 12,
+      "heroHealth": 17,
+      "manaBonus": 0,
+      "manaCap": 4
+    }
+  },
+  "deckMarks": {
+    "p1": [
+      {
+        "index": 5,
+        "radiant": true,
+        "upgrades": 3
+      },
+      {
+        "index": 16,
+        "radiant": true,
+        "upgrades": 3
+      },
+      {
+        "index": 20,
+        "radiant": true,
+        "upgrades": 2
+      },
+      {
+        "index": 22,
+        "radiant": false,
+        "upgrades": 3
+      },
+      {
+        "index": 24,
+        "radiant": false,
+        "upgrades": 2
+      },
+      {
+        "index": 25,
+        "radiant": true,
+        "upgrades": 2
+      },
+      {
+        "index": 31,
+        "radiant": false,
+        "upgrades": 2
+      },
+      {
+        "index": 32,
+        "radiant": true,
+        "upgrades": 0
+      },
+      {
+        "index": 33,
+        "radiant": false,
+        "upgrades": 1
+      },
+      {
+        "index": 41,
+        "radiant": false,
+        "upgrades": 3
+      },
+      {
+        "index": 43,
+        "radiant": false,
+        "upgrades": 2
+      },
+      {
+        "index": 44,
+        "radiant": false,
+        "upgrades": 3
+      },
+      {
+        "index": 46,
+        "radiant": false,
+        "upgrades": 1
+      },
+      {
+        "index": 47,
+        "radiant": false,
+        "upgrades": 2
+      }
+    ],
+    "p2": [
+      {
+        "index": 9,
+        "radiant": true,
+        "upgrades": 0
+      },
+      {
+        "index": 17,
+        "radiant": true,
+        "upgrades": 1
+      },
+      {
+        "index": 24,
+        "radiant": true,
+        "upgrades": 2
+      },
+      {
+        "index": 28,
+        "radiant": false,
+        "upgrades": 1
+      },
+      {
+        "index": 30,
+        "radiant": true,
+        "upgrades": 0
+      },
+      {
+        "index": 32,
+        "radiant": false,
+        "upgrades": 1
+      },
+      {
+        "index": 35,
+        "radiant": true,
+        "upgrades": 0
+      }
+    ]
+  },
+  "endings": false,
+  "found": "The daily-size fuzz on #9163 (`rust (fuzz, daily size 7/7)`, #9157): a former id whose card was last heard of as a Fuse's result was judged by a non-token definition it had worn before, so I6 called a ceased token hidden. Fixed in the same pull request: a Fuse says what its result is (R9157001)."
+}

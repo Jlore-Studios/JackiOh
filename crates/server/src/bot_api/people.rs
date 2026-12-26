@@ -148,7 +148,7 @@ pub async fn get_queue(app: &Arc<App>, req: Req) -> ApiResult {
 /// toward the token's queue churn (R7860010); its person's ticket is never touched.
 pub async fn delete_queue(app: &Arc<App>, req: Req, queue: PeopleQueue) -> ApiResult {
     let (owner_id, token_id) = super::token_of(&req)?;
-    let mut tx = app.db.begin(None).await?;
+    let mut tx = app.db.begin(Some(&owner_id)).await?;
     let open = tx.tickets_open_for_profile(&owner_id).await?;
     let terms = match &open {
         Some(ticket) => tx.queue_terms_of(std::slice::from_ref(&ticket.id)).await?,
@@ -322,7 +322,7 @@ pub async fn seat_binding(
 /// drives its seat, so a bot finds the game a paired ticket or an accepted challenge started.
 pub async fn get_match(app: &Arc<App>, req: Req) -> ApiResult {
     let (owner_id, token_id) = super::token_of(&req)?;
-    let mut tx = app.db.begin(None).await?;
+    let mut tx = app.db.begin(Some(&owner_id)).await?;
     let profile = tx.profiles_get_by_id(&owner_id).await?;
     let series = tx.series_active_for(&owner_id).await?;
     let match_id = profile.and_then(|profile| profile.in_match_id);

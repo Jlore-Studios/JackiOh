@@ -212,6 +212,20 @@ function matched(english: string): string | null {
   return null;
 }
 
+/**
+ * R9232000: `run` with `locale`'s words, the language in force put back after. For the build's Chinese static pages,
+ * which load no dictionary of their own; no subscriber hears of it.
+ */
+export function inLanguage<T>(locale: Locale, dictionary: Dictionary, run: () => T): T {
+  const held = state;
+  state = stateFor(locale, dictionary);
+  try {
+    return run();
+  } finally {
+    state = held;
+  }
+}
+
 /** The chosen language's words for this exact English sentence, `{name}`s filled from `params`; English when the language has none. */
 export function t(english: string, params?: Params): string {
   const { dictionary } = state;
@@ -464,15 +478,18 @@ export function setLocale(locale: Locale): Promise<Locale> {
   return apply(locale, true, true);
 }
 
-/** Before the first render: the device's choice, else the best match of `navigator.languages`, else English; resolves once the dictionary is in. */
-export function initLocale(): Promise<Locale> {
+/**
+ * Before the first render: the address's language (R9232000, never saved), else the device's choice, else the best
+ * match of `navigator.languages`, else English; resolves once the dictionary is in.
+ */
+export function initLocale(address?: Locale): Promise<Locale> {
   let languages: readonly string[] = [];
   try {
     languages = navigator.languages.length > 0 ? navigator.languages : [navigator.language];
   } catch {
     // No navigator: English.
   }
-  return apply(readStored() ?? bestLocale(languages), false, false);
+  return apply(address ?? readStored() ?? bestLocale(languages), false, false);
 }
 
 /** Forgets this device's choice, back to what a first visit picks, and starts the count again (R1916000): the settings panel's reset. */

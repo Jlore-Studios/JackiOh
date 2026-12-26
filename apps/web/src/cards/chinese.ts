@@ -20,7 +20,8 @@ import type { CardDef, CardType, KeywordKind, Rarity, Tag } from "@jackioh/share
 
 import { getLocale, isZhCn, type Locale } from "../i18n/i18n.ts";
 import { loadersByStem, type Loader } from "../patches/loaders.ts";
-import { DORMANT_STARSHIP_ID, holdsDormantStarship } from "./fused.ts";
+import { FUSED_NAME_PREFIX } from "../wire/engineConfig.ts";
+import { identityOf } from "./fused.ts";
 import { isGlitch } from "./glitch.ts";
 
 /** One card's entry: its name and both faces' texts, and its preview labels' templates (R280). */
@@ -165,9 +166,10 @@ export function listSeparator(): string {
 /** What joins a list of keywords on a Chinese face, as the table's texts join them ("嘲讽，圣盾，复生"). */
 export const CHINESE_COMMA = "，";
 
-/** R102, R468: what joins a fused definition's ingredients' texts (one per line) and names. */
+/** R102, R468: what joins a fused definition's ingredients' texts, one per line. */
 const FUSED_LINE = "\n";
-const FUSED_NAME = " + ";
+/** R9157001: what stands before the word a Fused token's cards share, as `FUSED_NAME_PREFIX` does in English. */
+const CHINESE_FUSED_PREFIX = "融合";
 
 function entryOf(defId: string): ChineseEntry | undefined {
   // #4180: no entry until the tables arrive: every lookup falls back to the English, and the gates
@@ -184,17 +186,22 @@ function ingredientEntries(def: CardDef): { entry: ChineseEntry; radiant: boolea
 }
 
 /**
- * R3045000: the Dormant Starship's name in Chinese, for a fusion that holds its hull: a Starship keeps the hull's
- * name whatever was fused into it, as the English face does (`faceModel`); undefined for any other definition.
+ * A fused definition's name in Chinese: the card it still is (R9157000), or a Fused token's (R9157001), "融合"
+ * and its tag's or type's word; undefined for any other definition, and one whose card has no entry.
  */
-function hullNameOf(def: CardDef): string | undefined {
-  return holdsDormantStarship(def) ? entryOf(DORMANT_STARSHIP_ID)?.name : undefined;
+function fusedNameOf(def: CardDef): string | undefined {
+  const identity = identityOf(def.id);
+  if (identity !== def.id) return entryOf(identity)?.name;
+  if (def.ingredients === undefined || !tablesReady || !def.name.startsWith(FUSED_NAME_PREFIX)) return undefined;
+  const words: Readonly<Record<string, string>> = { ...CHINESE_TERMS.types, ...CHINESE_TERMS.tags };
+  const word = words[def.name.slice(FUSED_NAME_PREFIX.length)];
+  return word === undefined ? undefined : `${CHINESE_FUSED_PREFIX}${word}`;
 }
 
 /**
  * R1301: `def` with its name and both faces' texts in Chinese. A fused one's (R468) are its ingredients'
  * joined as crates/engine/src/subsystems/fuse.rs joins the English (R469: one fused on its Radiant face puts
- * that face in the base text too), but a fused Dormant Starship's name is the hull's (R3045000). Any other
+ * that face in the base text too), its name `fusedNameOf`'s. Any other
  * with no entry, and Glitch (glitch.ts), comes back as given.
  */
 export function chineseDef(def: CardDef): CardDef {
@@ -203,12 +210,12 @@ export function chineseDef(def: CardDef): CardDef {
   if (own !== undefined) {
     return { ...def, name: own.name, base: { ...def.base, text: own.base }, radiant: { ...def.radiant, text: own.radiant } };
   }
-  const hull = hullNameOf(def);
+  const name = fusedNameOf(def) ?? def.name;
   const parts = ingredientEntries(def);
-  if (parts === null) return hull === undefined ? def : { ...def, name: hull };
+  if (parts === null) return name === def.name ? def : { ...def, name };
   return {
     ...def,
-    name: hull ?? parts.map((part) => part.entry.name).join(FUSED_NAME),
+    name,
     base: { ...def.base, text: parts.map((part) => (part.radiant ? part.entry.radiant : part.entry.base)).join(FUSED_LINE) },
     radiant: { ...def.radiant, text: parts.map((part) => part.entry.radiant).join(FUSED_LINE) },
   };
@@ -216,14 +223,13 @@ export function chineseDef(def: CardDef): CardDef {
 
 /**
  * R1301: the Chinese name of the card `defId` names: its entry's, or, given the definition, a fused
- * card's (`chineseDef`); else `english`, as given.
+ * card's (`fusedNameOf`); else `english`, as given.
  */
 export function chineseName(defId: string, english: string, def?: CardDef): string {
   if (isGlitch(defId)) return english;
   const own = entryOf(defId);
   if (own !== undefined) return own.name;
-  if (def === undefined || (ingredientEntries(def) === null && hullNameOf(def) === undefined)) return english;
-  return chineseDef(def).name;
+  return (def === undefined ? undefined : fusedNameOf(def)) ?? english;
 }
 
 /**
