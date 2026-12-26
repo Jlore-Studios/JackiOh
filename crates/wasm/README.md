@@ -56,6 +56,7 @@ hands back on every call; a run's `RunState` crosses the same way, as plain JSON
 | `assault_fight_report(game, human)` | the `FightOver` a finished fight sends: `{ action }` |
 | `assault_record(record, state)`, `assault_constants()` | the day's record folded with the attempt's progress, and the mode's numbers the screens show |
 | `assault_day_deck(date)` | `string[]`: practice's fresh random deck for a human (R258's draw, `banned: []`), seeded `{day seed}-deck`, no lean (IA5) |
+| `battlegrounds(call)` | #9260: one call of Battlegrounds (`crates/run/src/battlegrounds/call.rs`): a `BgCall` (`{ "step": { "state": …, "entry": … } }`, or `content`, `constants`, `create`, `bots`, `view`, `allReady`, `fight`, `replayCombat`) answered as a `BgAnswer` (`{ "answer": "state", "state": … }`, `{ "answer": "refused", "refusal": … }`, …). The module parses the content once and keeps it; `replayCombat` needs only the fight's input. |
 
 A binding returns `Err(JsError)`, which JavaScript sees as a thrown `Error` with the engine's message,
 where a JSON argument does not parse or the setup is refused (a deck or handicap `create_game` will

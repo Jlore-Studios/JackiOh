@@ -185,6 +185,9 @@ stays inside. `ConfirmConcede`, `ConfirmLeaveMatch`, `PracticeLeave`,
 `ConfirmLeaveFight` and `PracticeResult` draw through it; `PracticeResult` keeps its look through
 `practice-result`, and its ✕, Escape, Back and a click outside view the board.
 
+A `dialog` given `owed` is a pick that has to be made (R9260001, Battlegrounds' augment offer): it draws no ✕, and
+Escape, Back and the scrim leave it open.
+
 Since #3221 (R3221000) the menus' dialogs draw through it too: `SettingsPanel`, the friends panel
 (`FriendsButton`), `ChatPanel`, `ChallengeDialog`, `TokenOffer`'s and the shop's chase question, the
 account's delete question, `/stats`'s card breakdown, `DungeonStats`'s run details, the dungeon's Your run
@@ -1521,6 +1524,21 @@ routes/practice.tsx   the route: the tutorial path, setup, HUD, and Game.tsx unc
 - A lesson in progress asks before a reload or a closed tab ends it (`beforeunload`), and the HUD's
   Menu leaves for the Play hub's Solo group (`/play#solo`, R4742000), asking first (Save and leave, or Leave
   without saving) while the game is on.
+
+## Battlegrounds
+
+`src/battlegrounds/` draws the hero pick, the shop, the augment pick, the find and the result between shops (#9260;
+SPEC §18). It is closed to players: its one door is `/dev/battlegrounds`, a game against seven bots with no server, in
+the dev and e2e builds only. `?seed=` makes the game the same each time and `?skip=9` starts at round 9's shop.
+
+- `store.ts` is what the screens read (`useBattlegrounds()`: the `BgView`, the clock's end, the round's fight, the last
+  refusal) and call (`act`, `next`). It says nothing of who holds the lobby: `local.ts` does today, and is the only
+  file that sees a `BgState`.
+- `moves.ts` turns a card and a place into an action, for a drag (`BgDrag.tsx`) and a tap alike. It pre-judges nothing: a
+  move the rules refuse is sent, and the crate's sentence is shown. A target is any card the view's `targets` names, on the
+  board, in the hand or in the shop, and a hand card pressed or let go on an occupied lane of its row asks for that lane.
+- `face.ts` makes a card's face from its entry (R9260002), and `content.ts` reads the content and the constants once.
+- The content reaches `t()` through variables, so `i18n.test.ts` walks it: a new unit, hero or augment needs its Chinese.
 
 ## The tutorial
 
