@@ -298,6 +298,10 @@ fn clamp(value: i32, low: i32, high: i32) -> i32 {
 
 /// R5710000: `holder` is asked off turn: not active, and setup is over (R265, R224).
 pub fn asked_off_turn(state: &GameState, holder: PlayerId) -> bool {
+    // R9249020
+    if state.skirmish.is_some() {
+        return true;
+    }
     holder != state.active && !matches!(state.phase, Phase::Setup | Phase::Mulligan)
 }
 

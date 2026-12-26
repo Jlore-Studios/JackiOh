@@ -7,6 +7,7 @@ use jackioh_engine::config::{
 use jackioh_engine::wire::{KeywordKind, PrintedRarity, SetName, Tag};
 
 use crate::assault::AssaultUpgradeKind;
+use crate::battlegrounds::BgAugmentTier;
 use crate::{RunByFight, RunNodeKind, RunTier};
 
 /// DR2: the letters of a seed.
@@ -673,6 +674,141 @@ pub const PUZZLE_DAY_SEED_PREFIX: &str = "puzzle-";
 /// R8354004.
 pub const PUZZLE_RUSH_SEED_PREFIX: &str = "puzzle-rush-";
 
+// ---- Battlegrounds: the automatic combat (`battlegrounds::combat`) ----
+
+/// The attacks and thaws after which a combat is a tie, for boards that cannot hurt each other (Indestructible,
+/// high Armor, a healer). Of 12,000 random five-a-side fights, the longest one a side won took 84.
+pub const BG_ATTACK_CAP: usize = 100;
+/// The hero health a combat's board shows when its warband names none.
+pub const BG_HERO_HEALTH: i32 = HERO_HEALTH;
+
+// ---- Battlegrounds: the lobby (`battlegrounds`, docs/battlegrounds.md) ----
+
+/// BG13: fewest seats of a lobby.
+pub const BG_SEATS_MIN: usize = 2;
+/// BG0: most seats of a lobby.
+pub const BG_SEATS_MAX: usize = 8;
+/// BG0: Unit lanes, and backrow lanes behind them.
+pub const BG_LANES: usize = 5;
+/// BG2, a strawman: seconds to pick a hero.
+pub const BG_HERO_SECONDS: i32 = 30;
+/// BG2, a strawman: seconds of round 1's shop.
+pub const BG_SHOP_SECONDS: i32 = 35;
+/// BG2, a strawman: seconds each later round's shop adds.
+pub const BG_SHOP_SECONDS_STEP: i32 = 5;
+/// BG2, a strawman: most seconds of a shop, before an augment round's.
+pub const BG_SHOP_SECONDS_MAX: i32 = 75;
+/// BG2, a strawman: seconds an augment round adds.
+pub const BG_AUGMENT_SECONDS: i32 = 15;
+/// BG2, a strawman: most seconds a combat's playback takes.
+pub const BG_COMBAT_SECONDS_MAX: i32 = 25;
+/// BG2, a strawman: gold on round 1.
+pub const BG_GOLD_START: i32 = 3;
+/// BG2, a strawman: gold each later round adds.
+pub const BG_GOLD_STEP: i32 = 1;
+/// BG2, a strawman: most gold a round starts with, before what cards and augments add.
+pub const BG_GOLD_MAX: i32 = 10;
+/// BG3: the top tavern tier.
+pub const BG_TIER_MAX: i32 = 6;
+/// BG3, a strawman: Units a shop shows, by tavern tier from 1.
+pub const BG_SHOP_UNITS: [i32; 6] = [3, 4, 4, 5, 5, 5];
+/// BG3, a strawman: gold to reach tiers 2 to 6.
+pub const BG_TIER_COST: [i32; 5] = [5, 7, 8, 9, 10];
+/// BG3, a strawman: what each round waited takes off the next tier.
+pub const BG_TIER_COST_STEP: i32 = 1;
+/// BG3, a strawman: copies of each Unit in the lobby's pool, by the Unit's tier from 1.
+pub const BG_POOL_COPIES: [i32; 6] = [16, 15, 13, 11, 9, 7];
+/// BG3, a strawman: open backrow slots, by tavern tier from 1.
+pub const BG_BACKROW_SLOTS: [usize; 6] = [1, 2, 2, 3, 4, 5];
+/// BG3, a strawman: gold a Unit costs when its entry names no price.
+pub const BG_UNIT_PRICE: i32 = 3;
+/// BG3, a strawman: gold a sold Unit pays.
+pub const BG_SELL_PRICE: i32 = 1;
+/// BG3, a strawman: gold a refresh costs.
+pub const BG_REFRESH_PRICE: i32 = 1;
+/// BG3, a strawman: cards a hand holds.
+pub const BG_HAND_MAX: usize = 10;
+/// BG4: copies that fuse into a Radiant one.
+pub const BG_FUSE_COPIES: usize = 3;
+/// BG4: what a Radiant copy multiplies its entry's stats by.
+pub const BG_RADIANT_FACTOR: i32 = 2;
+/// BG4: cards a find offers.
+pub const BG_FIND_OPTIONS: usize = 3;
+/// BG7: heroes each player picks from.
+pub const BG_HERO_OPTIONS: usize = 4;
+/// BG8: the rounds that open with an augment offer.
+pub const BG_AUGMENT_ROUNDS: [i32; 3] = [3, 6, 9];
+/// BG8: augments an offer holds.
+pub const BG_AUGMENT_OPTIONS: usize = 3;
+/// BG8: from this round a tribe augment is offered only to a warband that fields the tribe.
+pub const BG_AUGMENT_TRIBE_ROUND: i32 = 6;
+/// BG8, a strawman: the weights of a lobby's three augment tiers.
+pub const BG_AUGMENT_TIER_WEIGHTS: [([BgAugmentTier; 3], i32); 18] = {
+    use BgAugmentTier::{Gold as G, Prismatic as P, Silver as S};
+    [
+        ([G, G, G], 22),
+        ([G, S, G], 18),
+        ([S, G, G], 12),
+        ([G, G, P], 12),
+        ([G, P, G], 10),
+        ([G, P, S], 6),
+        ([S, S, G], 5),
+        ([S, S, P], 5),
+        ([S, G, P], 5),
+        ([P, S, G], 4),
+        ([G, S, P], 2),
+        ([P, G, G], 2),
+        ([P, P, P], 1),
+        ([P, S, P], 1),
+        ([S, P, P], 1),
+        ([G, P, P], 1),
+        ([P, G, P], 1),
+        ([P, P, G], 1),
+    ]
+};
+/// BG10, a strawman: the most damage a combat deals, by the last round it holds for.
+pub const BG_DAMAGE_CAPS: [(i32, i32); 2] = [(3, 5), (7, 10)];
+/// BG10, a strawman: the most damage after `BG_DAMAGE_CAPS`' rounds.
+pub const BG_DAMAGE_CAP_LATE: i32 = 15;
+/// BG10, a strawman: with this many alive or fewer, damage has no cap.
+pub const BG_DAMAGE_UNCAPPED_ALIVE: usize = 4;
+/// BG10: the tier a survivor that is no Unit of the pool counts as.
+pub const BG_TOKEN_TIER: i32 = 1;
+/// BG10, a strawman: the rounds a past opponent is avoided for, by players alive at least.
+pub const BG_REMATCH_ROUNDS: [(usize, usize); 3] = [(5, 3), (4, 2), (3, 1)];
+/// BG10, a strawman: the round after whose combat a game ends, ranking the living by Health.
+pub const BG_ROUNDS_MAX: i32 = 30;
+/// Health a card or augment may take a hero down to: only a combat puts a player out (BG10).
+pub const BG_HEALTH_FLOOR: i32 = 1;
+/// Actions a seat may take in one shop, Ready and conceding apart: far more than its clock has time for, so what it
+/// stops is a script.
+pub const BG_ACTIONS_MAX: i32 = 300;
+/// Another seat's latest results a view shows (BG10).
+pub const BG_RIVAL_RESULTS: usize = 3;
+/// How deep one effect may set off Cries and tavern spells inside another, so two that set each other off end.
+pub const BG_NESTED_MAX: i32 = 3;
+/// A combat's own seed is a draw below this, so no player's client is sent the lobby's.
+pub const BG_COMBAT_SEEDS: i32 = 1_000_000_000;
+
+// ---- Battlegrounds: the plain bot (`battlegrounds::bot`), every number a strawman ----
+
+/// BG11: the strengths a bot plays at, from the noisiest: a card's score moves by up to this much.
+pub const BG_BOT_NOISE: [i32; 5] = [12, 8, 5, 3, 1];
+/// Actions a bot takes in one shop before it is ready, whatever it still wants.
+pub const BG_BOT_ACTIONS_MAX: i32 = 60;
+/// The round by which a bot wants to reach tiers 2 to 6.
+pub const BG_BOT_TIER_ROUNDS: [i32; 5] = [2, 5, 7, 9, 12];
+/// A Unit's worth to a bot per tier, over its Attack and Health.
+pub const BG_BOT_TIER_WORTH: i32 = 3;
+/// What sharing the bot's most-fielded tribe is worth.
+pub const BG_BOT_TRIBE_WORTH: i32 = 3;
+/// What each copy already owned is worth.
+pub const BG_BOT_PAIR_WORTH: i32 = 5;
+/// How much better than the weakest Unit fielded a card must be to take its lane.
+pub const BG_BOT_REPLACE_MARGIN: i32 = 3;
+/// Cards in hand from which a bot sells what it cannot play.
+pub const BG_BOT_HAND_FULL: usize = 7;
+
 /// Tests only (here and below): the whole-run walks' tuning (`walk_tests`). Each is `#[cfg(test)]`, so the
 /// shipped crate and the spec's constants table (B33's check reads only the lines before the first
 /// `#[cfg(test)]`, as the engine's `config.rs` does) hold dungeon rules only. Seeded runs each content
@@ -753,3 +889,15 @@ pub const MAP_SEEDS: usize = 200;
 /// bounds, a row of one kind alone) turn up once in some hundreds of seeds.
 #[cfg(test)]
 pub const MAP_PIN_SEEDS: usize = 3000;
+/// Lobbies of bots the Battlegrounds walk (`battlegrounds::walk_tests`) plays, 2 to 8 seats in turn.
+#[cfg(test)]
+pub const BG_WALK_GAMES: usize = 210;
+/// Lobbies the ignored daily walk plays.
+#[cfg(test)]
+pub const BG_WALK_DAILY_GAMES: usize = 1000;
+/// Tests that share the walk's lobbies.
+#[cfg(test)]
+pub const BG_WALK_SHARDS: usize = 4;
+/// Of this many lobbies in a row the walk folds the first `BG_WALK_SHARDS` again from their logs.
+#[cfg(test)]
+pub const BG_WALK_FOLD_EACH: usize = 20;

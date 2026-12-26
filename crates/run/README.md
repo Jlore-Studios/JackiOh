@@ -41,6 +41,8 @@ tables list each one, and `crates/tools/tests/acceptance.rs` holds the two in st
 | `puzzle::rate(&RatingFeatures, Tier) -> i32`, `puzzle::band(Tier)` (R8354002) | the rating: weighted features of the solve report, clamped into the tier's band |
 | `puzzle::revalidate(&Puzzle, oldest_browser_version, release_order) -> ServeCheck` (R8354003) | the serve check (§17.6): the stored solution judged under the puzzle's catalog version; `Ok { final_hash }` (store it when it moved) or `Retired { reason, detail }`, `earlier_patch` for a version the server or the browser's module does not carry, `rules_changed` for a solution that no longer solves |
 | `puzzle::puzzle_day_seed(date, Tier)`, `puzzle::puzzle_rush_seed(run, k)` (R8354004) | the day's puzzle seed of a tier (`puzzle-YYYY-MM-DD-<tier>`, a bad date refused as the Assault's) and a Puzzle Rush run's k-th seed |
+| `battlegrounds::combat::run_combat(&CombatInput) -> Result<CombatResult, String>` | one Battlegrounds combat fought from two warbands and a seed: who won, the survivors with their wounds, the attacks made and the last board's `hash_state`. The input is never written; `Err` names a warband the board cannot hold. The same input gives the same result wherever the same build runs it |
+| `battlegrounds::combat::replay_combat(&CombatInput, PlayerId) -> Result<CombatReplay, String>`, `watch_combat(&CombatInput, &mut dyn FnMut(&GameState))` | the same combat with one seat's `ReplayStep` a step (what the client's replay player steps through), or with each step's state |
 
 ## What the caller does
 
@@ -158,4 +160,46 @@ of a week folding back to its hash, and the draw reporting a loss ([[R4579001]],
 ```
 cargo test -p jackioh-run assault
 cargo test -p jackioh-run --features ts
+```
+
+## Battlegrounds
+
+An auto-battler for 2 to 8 seats (`docs/battlegrounds.md`, whose `BG` section tags the code cites; #9248), module
+`src/battlegrounds/`: a shop of Units, tavern spells and backrow cards, then every warband fights by itself on the
+real engine. The content is data under `src/battlegrounds/content/` (`units/<tribe>.json`, `spells.json`,
+`backrow.json`, `heroes.json`, `augments.json`), each entry a catalog card with the mode's own tier, stats, text
+and rules.
+
+| Function | Answers |
+| --- | --- |
+| `bg_content() -> BgContent` | the content the mode deals from, parsed from the files above on each call: keep it |
+| `bg_create(&BgSetup, &BgContent) -> Result<BgState, _>` | a lobby before its heroes: the seed, 2 to 8 seats, a bot's strength (0 to 4) in a seat a bot plays (BG7, BG13) |
+| `bg_step(&BgState, &BgContent, &BgEntry) -> Result<BgState, _>` | the lobby after a seat's action, the end of a phase or a seat that changes hands, or a sentence its player can read on why not, the state unchanged. An action names what it acts on (a card, an option, the round), so one that comes late or twice is refused; the end of a phase never is |
+| `bg_fold(&BgFile, &BgContent)` | a lobby replayed from its setup and steps, the error naming the first step refused |
+| `bg_knows(&BgState, &BgContent) -> bool` | whether this build still has every card, hero, augment and counted rule a saved lobby holds: void the lobby on `false` |
+| `bg_all_ready(&BgState)` | whether everyone still playing is ready, so the host may end the phase early |
+| `bg_shop_seconds(round)` | how long the round's shop lasts, an augment round's extra time in it (BG2) |
+| `bg_view(&BgState, &BgContent, seat) -> BgView` | what one seat may see: its own whole, with prices, texts and legal targets, and of the others only what BG10 shows |
+| `bg_fights(&BgState) -> &[BgFight]` | in `Combat`, the round's fights: each pair's `CombatInput`, its result and its damage, for the server to send to the two who are in it. One with `refused` was not playable and counts as a tie: log it, it is a fault of the content |
+| `bg_bot_action(&BgState, &BgContent, seat, strength) -> Option<BgAction>` | the plain bot's next action in a seat, always one `bg_step` takes; `None` when it has nothing to do (BG11) |
+| `bg_bot_step(&BgState, &BgContent) -> Option<BgStep>` | what a lobby does on its own next: a bot seat's action, else the phase's end once all are ready; `None` while a person is to act |
+| `bg_constants()` | the numbers the screens show (rule 9) |
+
+- **The clock is the host's.** Nothing here reads one: when the time of a phase is up the host sends
+  `BgStep::EndPhase`, which picks the first of anything left open. `EndPhase` out of the shop plays the fights, and
+  out of combat lands their damage, so a client can show a fight before its result.
+- **The salt.** Each `BgEntry` carries a `salt`, a new random string from the host for every entry, never one it used
+  before nor one it shows: what the entry draws depends on it, so nothing a player has seen lets them work out what
+  comes next. Save it in the log, which folds back only with it.
+- **Saved lobbies.** A field `BgState` or a seat gains reads as its default from an older save.
+- **Secrets.** `BgState` holds every hand, shop, Trap and the pool: send players `bg_view` and their own fight only.
+  A Trap a hero power armed unseen is hidden from its own player too, until its fight.
+- **The pool.** Every copy of a Unit is in the pool or held by a seat, always (`testing::assert_whole`, after each
+  step of every test).
+- **Adding an effect** is a variant of `BgEffect` (or `BgTrigger`, `BgPassive`) in `content.rs` and its arm in
+  `Table::apply` (`rules.rs`); `content_tests.rs` holds what an entry may say.
+
+```
+cargo test -p jackioh-run battlegrounds
+cargo jackioh battlegrounds sim --games 200        # lobbies of bots, and how each hero, augment and Unit places
 ```

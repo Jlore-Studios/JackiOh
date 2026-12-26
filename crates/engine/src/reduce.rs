@@ -411,7 +411,7 @@ fn random_answer(sink: &mut EngineSink<'_>, who: PlayerId) -> Option<ActionBody>
 }
 
 /// R5710000: draws each off-turn prompt's answer once an action settles.
-fn answer_off_turn(sink: &mut EngineSink<'_>) {
+pub(crate) fn answer_off_turn(sink: &mut EngineSink<'_>) {
     #[cfg(feature = "testkit")]
     if crate::testkit::seams::off_turn_held() {
         return;
@@ -431,7 +431,11 @@ fn answer_off_turn(sink: &mut EngineSink<'_>) {
         };
         // R3925000: each answer is an interaction of its own.
         loop_cap::begin_interaction(sink, Some((holder, ActionType::Answer)));
-        let nonce = format!("off-turn:{holder}:t{}:a{step}", sink.state.turn);
+        // R9249020: a skirmish is all one turn.
+        let nonce = match sink.state.skirmish {
+            Some(skirmish) => format!("off-turn:{holder}:s{}:a{step}", skirmish.steps),
+            None => format!("off-turn:{holder}:t{}:a{step}", sink.state.turn),
+        };
         if apply_action(sink, &Action::new(pick, holder, nonce)).is_err() {
             return;
         }

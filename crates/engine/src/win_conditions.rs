@@ -151,6 +151,10 @@ pub fn alt_win_label(
 /// R850: the game-end point, after the hero check; tallies first (R1843001), as a removal is a loss
 /// and losses precede held wins. Two holders draw: `Fled` if both only fled (R1843002), else `AltWin`.
 pub fn win_check(sink: &mut EngineSink<'_>) -> bool {
+    // R9249020
+    if crate::skirmish::is_skirmish(sink.state) {
+        return false;
+    }
     if vote_check(sink) {
         return true;
     }

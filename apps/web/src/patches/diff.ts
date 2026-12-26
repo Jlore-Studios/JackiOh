@@ -84,6 +84,8 @@ const CARD_KEYS = {
   ingredients: "data",
   craft: "data",
   snapshotOf: "data",
+  // R9249053: display only, on a set that no patch lists.
+  lookOf: "ignored",
   base: "face",
   radiant: "face",
 } as const satisfies Record<keyof CardDef, KeyRole>;

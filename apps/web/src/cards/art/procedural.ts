@@ -119,6 +119,8 @@ const SET_VARIETY_SALTS: Readonly<Record<string, number>> = {
   vainglorious: 0x27d4eb2f,
   // R8363000: so no Puzzle Box card repeats another card's picture.
   puzzlebox: 0xf3b5d2e9,
+  // R9249052: so no Battlegrounds card with a picture of its own repeats another card's.
+  battlegrounds: 0x5bd1e995,
 };
 /**
  * R3572001: the Stinkyscape+ cards whose variety stream is drawn again, by the number of draws it is moved on, because the

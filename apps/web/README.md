@@ -1035,8 +1035,9 @@ routes/purchases.tsx    /purchases (#1665, R1665000): the Purchases disclaimer, 
                         footer (routes/SiteFooter.tsx) and the foot of /shop; with a session, the odds tables
                         (card packs, duplicates with the global roll's column (R1661001), cosmetic packs) GET
                         /api/packs and GET /api/cosmetic-packs state, and the pity table with the account's
-                        counters, shown as the server answers them (a zero rate as a dash); a visitor sees the
-                        disclaimer and a link to sign in
+                        counters, shown as the server answers them (a zero rate as a dash); both reads go through
+                        `withSession`, so a 401 renews the session once (R194); a visitor sees the disclaimer
+                        and a link to sign in
 economy/                #1651: the economy's shared pieces: `wallet.ts`, the balance the Jlore pill shows
                         (GET /api/wallet, or the balance a later answer carries, `announceWallet`; never a
                         client sum); `JlorePill.tsx`, the pill in routes/nav.tsx's top bar and the

@@ -779,6 +779,7 @@ pub fn compile_crafted_def(recipe: &CraftRecipe) -> CardDef {
         ingredients: None,
         craft: Some(recipe.clone()),
         snapshot_of: None,
+        look_of: None,
         base: face(false),
         radiant: face(true),
     }

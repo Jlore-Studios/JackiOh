@@ -18782,6 +18782,11 @@ puzzlebox-020: # Short Fuse
     name: 短引信
     base: 触发一个单位的亡语。
     radiant: 触发一个单位的亡语{repeats}次。
+battlegrounds-001: # Plagiarized: Crash Test Dummy
+  zh:
+    name: 抄袭：碰撞测试假人
+    base: "嘲讽\n亡语：对随机一个敌方单位造成{damage}点伤害。"
+    radiant: "嘲讽\n亡语：对随机一个敌方单位造成{damage}点伤害。"
 emotes:
   vanilla:
     greetings: Hello. I'm Mr. Vanilla. That's it.

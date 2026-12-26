@@ -1813,5 +1813,6 @@
   "puzzlebox-017": {"name":"火药桶","base":"亡语：对你的所有单位造成{damage}点伤害。","radiant":"亡语：对所有敌方单位造成{damage}点伤害。"},
   "puzzlebox-018": {"name":"高压容器","base":"亡语：对双方英雄和所有单位造成{damage}点伤害。","radiant":"亡语：对所有敌人造成{damage}点伤害。"},
   "puzzlebox-019": {"name":"鲜血神像","base":"亡语：对你的英雄造成{damage}点伤害。","radiant":"亡语：对敌方英雄造成{damage}点伤害。"},
-  "puzzlebox-020": {"name":"短引信","base":"触发一个单位的亡语。","radiant":"触发一个单位的亡语{repeats}次。"}
+  "puzzlebox-020": {"name":"短引信","base":"触发一个单位的亡语。","radiant":"触发一个单位的亡语{repeats}次。"},
+  "battlegrounds-001": {"name":"抄袭：碰撞测试假人","base":"嘲讽\n亡语：对随机一个敌方单位造成{damage}点伤害。","radiant":"嘲讽\n亡语：对随机一个敌方单位造成{damage}点伤害。"}
 }

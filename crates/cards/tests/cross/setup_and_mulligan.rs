@@ -14,6 +14,7 @@
 use std::sync::atomic::{AtomicU32, Ordering};
 
 use jackioh_cards::{CATALOG, register_all};
+use jackioh_engine::catalog::deckable;
 use jackioh_engine::effects;
 use jackioh_engine::testkit::*;
 
@@ -83,7 +84,7 @@ fn cast_on_setup_arrival() -> Script {
 fn catalog_decks() -> (Vec<String>, Vec<String>) {
     let mut pool: Vec<String> = CATALOG
         .iter()
-        .filter(|(_, def)| !def.token && !def.tags.contains(&Tag::Token))
+        .filter(|(_, def)| deckable(def) && !def.tags.contains(&Tag::Token))
         .map(|(id, _)| id.clone())
         .collect();
     pool.sort();
