@@ -48,7 +48,7 @@ fn summoned_crys(crying: &'static [&'static str]) -> Effect {
         cards: Arc::new(move |ctx: &mut EffectContext<'_>| {
             summoned_so_far(ctx)
                 .into_iter()
-                .filter(|id| find_instance(&*ctx.state, id).is_some_and(|card| crying.contains(&card.def_id.as_str())))
+                .filter(|id| find_instance(&*ctx.state, id).is_some_and(|card| crying.contains(&identity_of(&card.def_id))))
                 .collect()
         }),
         each: Arc::new(|instance_id: &str| trigger_cry(json_as(json!({ "instanceId": instance_id })))),

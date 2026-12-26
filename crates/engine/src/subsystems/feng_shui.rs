@@ -38,8 +38,9 @@ pub fn element_of_index(index: &str) -> CardElement {
     }
 }
 
-/// R980: a fused card's is its first ingredient's (R77's order).
+/// R980: a fused card's is the card's it still is (R9157000), else its first ingredient's (R77's order).
 pub fn element_of(state: &GameState, def_id: &str) -> CardElement {
+    let def_id = crate::catalog::identity_of(def_id);
     match crate::catalog::fused_id_parts(Some(state), def_id).and_then(|parts| parts.into_iter().next()) {
         Some(first) => element_of(state, &first),
         None => element_of_index(&crate::catalog::def_of(Some(state), def_id).index),

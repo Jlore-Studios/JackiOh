@@ -1,0 +1,18 @@
+{
+  "title": "Almanac reference cards open at their top",
+  "sources": "#9419",
+  "notes": "In the Almanac, a card's reference link opens its card at the top of the detail and replaces the address, so Back after closing leaves the Almanac (R9231000). Client only: no card plays differently.",
+  "player": {
+    "title": "Reference cards in the Almanac",
+    "new": [],
+    "balance": [],
+    "changes": [],
+    "text": [],
+    "fixes": [
+      "In the Almanac, a card you reach from another card's references now opens at its top.",
+      "Once you close that card, Back leaves the Almanac instead of reopening the cards you came from."
+    ]
+  },
+  "cards": [],
+  "visual": true
+}

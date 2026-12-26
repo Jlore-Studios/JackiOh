@@ -200,6 +200,7 @@ pub struct FakeTables {
     pub replay_shares: Vec<ReplayShare>,
     /// Duos co-op (Fullsend SPEC S6); store methods in `crate::duos::store`.
     pub duos: crate::duos::store::DuosTables,
+    pub battlegrounds: crate::battlegrounds::store::BgTables,
     /// Private lobbies (R3730000); store methods in `crate::lobby::store`.
     pub lobbies: Vec<crate::lobby::store::Lobby>,
     /// Economy (SPEC §14, §14.11); store methods in `crate::economy::store`.
@@ -1129,6 +1130,7 @@ pub fn profiles_remove(f: &mut FakeTx<'_>, profile_id: &str) -> Result<bool, Sto
     let tables = f.tables();
     if tables.profiles.iter().any(|row| row.id == profile_id) {
         crate::duos::store::refuse_live_seat(&tables.duos, profile_id)?;
+        crate::battlegrounds::store::refuse_live_seat(&tables.battlegrounds, profile_id)?;
         refuse_live_match_seat(tables, profile_id)?;
     }
     Ok(remove_profile_rows(tables, profile_id))
@@ -3705,6 +3707,7 @@ pub fn remove_profile_rows(tables: &mut FakeTables, profile_id: &str) -> bool {
     remove_watch_rows(tables, profile_id);
     // Duos co-op (R1497000): rooms cascade with either person; their seat on each co-op match empties.
     crate::duos::store::remove_duos_rows(&mut tables.duos, profile_id);
+    crate::battlegrounds::store::remove_rows(&mut tables.battlegrounds, profile_id);
     // Lobbies cascade with host or guest.
     crate::lobby::store::remove_lobby_rows(&mut tables.lobbies, profile_id);
     // Economy holdings and ledgers cascade with the profile.

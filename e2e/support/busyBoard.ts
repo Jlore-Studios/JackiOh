@@ -130,6 +130,7 @@ export function busyBoardLoopCount(defId: string): number {
 type SetupCard = { id: string; defId: string };
 
 type SetupSide = {
+  mana: { current: number };
   hand?: SetupCard[];
   units?: (SetupCard[] | null)[];
   backrow?: (SetupCard | null)[];
@@ -140,13 +141,10 @@ function setupSide(state: GameStateLike, player: PlayerId): SetupSide {
 }
 
 /**
- * This turn's mana with the fixture's handicap: min(turn + 9, 10), so 10 on each setup turn
- * (player-turns 1–4). A catalog change that moves a setup cost fails loudly at dispatch.
+ * The legal setup plays still missing from `player`'s board that the seat's mana, as `state` holds it, covers. Exported
+ * for apps/web's `busy-board-setup.test.ts`, which folds this setup on every pull request (#9403).
  */
-const SETUP_TURN_MANA = 10;
-
-/** The legal setup plays still missing from `player`'s board that this turn's mana covers. */
-function plannedPlays(
+export function plannedPlays(
   player: PlayerId,
   units: readonly BusyBoardUnit[],
   state: GameStateLike,
@@ -166,7 +164,7 @@ function plannedPlays(
   const plays: ActionInput[] = [];
   const afford = (defId: string): boolean => {
     const cost = busyBoardCostOf(defId);
-    if (spent + cost > SETUP_TURN_MANA) return false;
+    if (spent + cost > side.mana.current) return false;
     spent += cost;
     return true;
   };
@@ -278,9 +276,9 @@ function assertBusyBoard(): void {
 }
 
 /**
- * The shared worst case: five looping units and two set traps a side over the first two turns, measured at
- * player-turn 7 with p1 to move. Turns 5–7 play nothing, so draws refill both hands to HAND_CAP and the board stands
- * as built. Setup only: `dispatchAction` reaches the precondition.
+ * The shared worst case: each side plays its five units on its first turn and sets its two traps on its second,
+ * measured at player-turn 7 with p1 to move. Turns 5–7 play nothing, so draws refill both hands to HAND_CAP and the
+ * board stands as built. Setup only: `dispatchAction` reaches the precondition.
  */
 export function setupBusyBoard(): void {
   cy.seedGame({ seed: BUSY_BOARD_SEED, a: BUSY_BOARD_DECK_A, b: BUSY_BOARD_DECK_B, mulligan: "manual" });

@@ -18,7 +18,7 @@ use jackioh_engine::config::{
     DRONE_CORE_XXX_ODDS_DENOMINATOR, DUOS_HUMAN_TEAM, DUOS_OWN_HEALTH, DUOS_PASS_CAP, DUOS_PASS_COST,
     DUOS_POOL_HEALTH, DUOS_POOL_HEALTH_HARD, EARLIER_DECK_SIZE, EDGE_OF_THE_UNIVERSE_DEF_ID,
     EMOTE_COOLDOWN_MS, EMOTE_HAND_SIZE, EMOTE_HAND_VOICE, EMOTE_WINDOW_MAX, EMOTE_WINDOW_MS,
-    FELINOR_COMPANION_ODDS_DENOMINATOR, FELINOR_COMPANION_RARE_DEF_IDS, GAUNTLET_LANES,
+    FELINOR_COMPANION_ODDS_DENOMINATOR, FELINOR_COMPANION_RARE_DEF_IDS, FUSED_NAME_PREFIX, GAUNTLET_LANES,
     GIGA_RUSH_ODDS_DENOMINATOR, GLITCH_DEF_ID, GLITCH_ODDS_DENOMINATOR, GLITCH_ODDS_PER_SYSTEM_PLAY,
     HAND_CAP, HERO_HEALTH, HUMAN_HANDICAP, JADE_BEAUTY_DEF_ID, KY_COMPETITION_SECONDS, LIBRARY_CAP,
     LOADOUT_DECKS, LOSER_DRAWS_REASONS, MARKET_GLITCH_ODDS_DENOMINATOR, MAX_COPIES, MAX_MANA, OPENING_DRAW,
@@ -92,6 +92,8 @@ fn engine_config_ts() -> String {
         constant("AI_TUTORIAL", Some("Handicap"), &AI_TUTORIAL),
         constant("BACKROW_ZONES", None, &BACKROW_ZONES),
         constant("COIN_DEF_ID", None, COIN_DEF_ID),
+        // R9157001: what a Fused token's name opens with, which a Chinese face reads its word after.
+        constant("FUSED_NAME_PREFIX", None, FUSED_NAME_PREFIX),
         constant("CRAFT_ADJECTIVES", Some("readonly string[]"), CRAFT_ADJECTIVES),
         constant(
             "CRAFT_HAT_PRICES",
@@ -279,7 +281,7 @@ fn engine_config_ts() -> String {
 #[test]
 fn export_engine_config() {
     let text = engine_config_ts();
-    assert_eq!(text.matches("\nexport const ").count(), 82, "{text}");
+    assert_eq!(text.matches("\nexport const ").count(), 83, "{text}");
     std::fs::write(OUTPUT, text).unwrap_or_else(|error| panic!("could not write {OUTPUT}: {error}"));
 }
 

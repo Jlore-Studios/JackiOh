@@ -12031,3 +12031,60 @@ fn r8855000_the_scan_finds_a_keeper_that_shows_nothing() {
         assert_eq!(unshown_memory(&aside), None, "a comment and a test keep nothing");
     }
 }
+
+/// R1850000: each live `param_value` of a card script that names no definition, as `path:line`. It reads the
+/// number off the card, which a copier of the text (S #20) does not declare, and panics.
+fn undefined_param_reads(path: &str, text: &str) -> Vec<String> {
+    let live = without_test_items(text);
+    live.match_indices("param_value(")
+        .filter(|(at, _)| {
+            let call = live[*at..].split_once(';').map_or(&live[*at..], |(call, _)| call);
+            call.contains("Options::default()")
+                || call.contains("Default::default()")
+                || call.contains("def_id: None")
+        })
+        .map(|(at, _)| format!("{path}:{}", live[..at].lines().count()))
+        .collect()
+}
+
+#[test]
+fn r1850000_no_card_script_reads_a_number_off_the_card_instead_of_its_text() {
+    let root = repo();
+    let mut files = Vec::new();
+    rust_sources(&root.join(CARD_SCRIPTS), &mut files);
+    assert!(
+        files.len() > CARD_SCRIPT_FILES,
+        "only {} files found under {CARD_SCRIPTS}",
+        files.len()
+    );
+    let mut found = Vec::new();
+    for file in &files {
+        let text = fs::read_to_string(file).unwrap_or_default();
+        let path = file.strip_prefix(&root).unwrap_or(file).display().to_string();
+        found.extend(undefined_param_reads(&path, &text));
+    }
+    assert!(
+        found.is_empty(),
+        "a card script reads its number with `param_value` and no definition, which panics on a card that copied its text (R1850000): read it with `param(&args, key)`: {found:?}"
+    );
+}
+
+#[test]
+fn r1850000_the_scan_finds_a_read_off_the_card() {
+    let read = |options: &str| {
+        format!(
+            "fn n(args: HookArgs<'_>) -> i32 {{\n    param_value(args.state, Some(args.self_), \"n\", {options});\n}}\n"
+        )
+    };
+    for options in ["ParamValueOptions::default()", "Default::default()"] {
+        assert_eq!(
+            undefined_param_reads("c.rs", &read(options)),
+            ["c.rs:2"],
+            "{options}"
+        );
+        let tested = format!("#[cfg(test)]\nmod tests {{\n{}}}\n", read(options));
+        assert!(undefined_param_reads("c.rs", &tested).is_empty(), "a test may");
+    }
+    assert!(undefined_param_reads("c.rs", &read("options")).is_empty());
+    assert!(undefined_param_reads("c.rs", "fn n() -> i32 { param(&args, \"n\") }\n").is_empty());
+}

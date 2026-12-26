@@ -513,7 +513,7 @@ mod tests {
             }));
             s.play(MY_PAWN, json!({}));
             let fused = s.backrow(P1, 1).map(|card| card.def_id).unwrap_or_default();
-            assert!(fused.ends_with("core-096+core-096"));
+            assert!(fused.ends_with("core-096+core-096!"));
 
             let attacker = s
                 .unit(P2, 1)

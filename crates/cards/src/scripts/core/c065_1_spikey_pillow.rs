@@ -18,7 +18,7 @@ fn attack_drain_aura(spares_own_kind: bool) -> AuraHook {
             applies: Box::new(move |unit: &CardInstance| {
                 unit.controller == controller
                     && in_units_row_or_standing(state, unit)
-                    && !(spares_own_kind && unit.def_id == ID)
+                    && !(spares_own_kind && identity_of(&unit.def_id) == ID)
             }),
             mod_: StatMod {
                 attack: Some(-drain),

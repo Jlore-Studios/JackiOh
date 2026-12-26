@@ -72,6 +72,19 @@ fn fallback_action(candidates: &[ActionBody]) -> ActionBody {
         .unwrap_or(ActionBody::EndTurn)
 }
 
+/// R9157002: `candidates` less the plays from `seat`'s own graveyard.
+fn without_graveyard_plays(det: &GameState, seat: PlayerId, candidates: &[ActionBody]) -> Vec<ActionBody> {
+    let graveyard = &det.players[seat].graveyard;
+    candidates
+        .iter()
+        .filter(|action| {
+            !matches!(action, ActionBody::Play { instance_id, .. }
+                if graveyard.iter().any(|card| card.id == *instance_id))
+        })
+        .cloned()
+        .collect()
+}
+
 /// R4595001: the candidate whose one `reduce` on `det` scores best, prompts left open; `None` if all refused.
 /// A panicking step is skipped but counted on `counter` (#1429).
 fn best_single_step(
@@ -726,6 +739,7 @@ fn plan(
     };
     let stage = create_sub_counter(&wide, budget.nodes.saturating_sub(wide.used()));
     let counter: &dyn NodeCounter = &stage;
+    let proved_lethal = found_lethal.is_some();
     if let Some(lethal) = found_lethal
         && let Some(first_lethal) = lethal.first().cloned()
     {
@@ -785,10 +799,17 @@ fn plan(
             beam_stopped_by
         };
         // R4595001: the beam spent nodes but no candidate's step fit them: one ply (`best_single_step`)
-        // rather than a fallback, unless the beam got no node at all (B15).
-        if counter.used() > before_beam
-            && let Some((action, score)) = best_single_step(det0, seat, &scratch.candidates, &prices, counter)
-        {
+        // rather than a fallback, unless the beam got no node at all (B15). R9157002: or the prices and the
+        // solver took them all with no lethal proved, and then no replay from the graveyard, which a free
+        // Spell would offer at every decision (R1965000).
+        let steps = if counter.used() > before_beam {
+            scratch.candidates.clone()
+        } else if wide.used() > 0 && stopped_by == StoppedBy::Budget && !proved_lethal {
+            without_graveyard_plays(det0, seat, &scratch.candidates)
+        } else {
+            Vec::new()
+        };
+        if let Some((action, score)) = best_single_step(det0, seat, &steps, &prices, counter) {
             return Plan {
                 score,
                 ..Plan::single(action, DecisionReason::Search, Some(stopped_by))
@@ -1988,6 +2009,79 @@ mod tests {
         );
         // A refusal is no panic: nothing is counted.
         assert_eq!((counter.sim_panics(), counter.sim_errors()), (0, 0));
+    }
+
+    /// The pricing and the lethal solver spend the whole budget before the beam; b15 holds that no node at all
+    /// still falls back.
+    #[test]
+    fn r9157002_a_decision_whose_nodes_ran_out_before_its_beam_takes_the_one_step_pick() {
+        let s = board(true);
+        let state = s.state();
+        let ample = create_node_counter(AI_BUDGET.nodes, None);
+        decision_prices(state, AI, &ample);
+        let priced = ample.used();
+        assert!(priced > 0, "PREMISE: the board has something to price");
+        let budget = SearchBudget {
+            nodes: priced,
+            lethal_nodes: priced,
+            ..AI_BUDGET
+        };
+        let mut options = AiOptions::with_budget(Rng::new("decide-9157", 0), budget);
+        let decision = decide(state, AI, &mut options).expect("a decision");
+        assert_eq!(decision.stats.nodes, priced, "PREMISE: every node is spent");
+        assert_eq!(decision.stats.lines, 0, "PREMISE: the beam got none of them");
+        assert_eq!(decision.reason, DecisionReason::Search);
+        assert_eq!(decision.stats.stopped_by, StoppedBy::Budget);
+        assert_ne!(
+            decision.action,
+            ActionBody::EndTurn,
+            "a 9/9 is worth more than passing"
+        );
+    }
+
+    /// C #90's reward L leaves a graveyard Coin free to replay: the bare one-step pick would play it at every
+    /// decision (R1965000), so one with no nodes left for its beam ends the turn instead.
+    #[test]
+    fn r9157002_a_decision_with_no_nodes_left_for_its_beam_never_replays_a_free_spell_from_the_graveyard() {
+        const IN_TOO_DEEP: &str = "classic-090";
+        const COIN: &str = "core-t-coin";
+        const DEATH_UNIT: &str = "core-081"; // Radiant Saintess, whose Death is priced
+        jackioh_cards::register_all();
+        let mut s = scenario(json!({
+            "p1": { "backrow": [IN_TOO_DEEP], "graveyard": [COIN], "hand": [], "library": [VANILLA], "mana": 3 },
+            "p2": { "field": [DEATH_UNIT], "library": [VANILLA] },
+        }));
+        let quest = s.card(IN_TOO_DEEP).id.clone();
+        jackioh_engine::testkit::find_instance_mut(s.state_mut(), &quest)
+            .expect("In Too Deep")
+            .memory
+            .insert(
+                jackioh_engine::testkit::subsystems::QUEST_MEMORY_KEY.to_string(),
+                json!({ "active": [], "progress": {}, "done": ["9"], "auras": ["L"], "waiting": [] }),
+            );
+        let coin = s.card(COIN).id.clone();
+        let state = s.state();
+        let replays = |action: &ActionBody| matches!(action, ActionBody::Play { instance_id, .. } if *instance_id == coin);
+        let counter = create_node_counter(AI_BUDGET.nodes, None);
+        decision_prices(state, AI, &counter);
+        let priced = counter.used();
+        assert!(priced > 0, "PREMISE: the board has something to price");
+        let candidates = candidate_actions(state, AI, Prices::NONE);
+        let (bare, _) =
+            best_single_step(state, AI, &candidates, Prices::NONE, &counter).expect("a step is accepted");
+        assert!(replays(&bare), "PREMISE: the bare pick is the Coin: {bare:?}");
+        let budget = SearchBudget {
+            nodes: priced,
+            lethal_nodes: priced,
+            ..AI_BUDGET
+        };
+        let mut options = AiOptions::with_budget(Rng::new("decide-9157", 1), budget);
+        let decision = decide(state, AI, &mut options).expect("a decision");
+        assert_eq!(decision.stats.nodes, priced, "PREMISE: every node is spent");
+        assert_eq!(decision.stats.lines, 0, "PREMISE: the beam got none of them");
+        assert_eq!(decision.stats.stopped_by, StoppedBy::Budget);
+        assert_eq!(decision.reason, DecisionReason::Search);
+        assert_eq!(decision.action, ActionBody::EndTurn);
     }
 
     /// The 9/9's plays panic: each is skipped as before, the pick unchanged, and counted on the root.

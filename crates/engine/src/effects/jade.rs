@@ -60,7 +60,7 @@ pub fn add_jade(args: AddJadeArgs) -> Effect {
                 .into_iter()
                 .filter_map(|slot| card_at(ctx.sink.state, slot).cloned())
                 .chain(standing_units_of(ctx.sink.state, player).into_iter().cloned())
-                .filter(|card| card.def_id == JADE_BEAUTY_DEF_ID)
+                .filter(|card| crate::catalog::identity_of(&card.def_id) == JADE_BEAUTY_DEF_ID)
                 .map(|card| card.id)
                 .collect();
             if beauties.is_empty() {

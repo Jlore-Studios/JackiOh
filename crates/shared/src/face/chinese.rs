@@ -9,24 +9,24 @@
 //! A card is drawn in Chinese where the view says it is (`CardView.chinese`, R1301), whatever the reader's
 //! language, and for a reader who reads Chinese (R711000) every card is drawn from these tables.
 
-use jackioh_engine::config::GLITCH_DEF_ID;
+use jackioh_engine::catalog::identity_of;
+use jackioh_engine::config::{FUSED_NAME_PREFIX, GLITCH_DEF_ID};
 use jackioh_engine::wire::{CardDef, CardType, Keyword, KeywordKind, Tag};
 
 use super::data::{
     CHINESE_ALL_TRIBES, CHINESE_CARDS, CHINESE_CREATED, CHINESE_GLOSSARY, CHINESE_KEYWORDS, CHINESE_RADIANT,
     CHINESE_TAGS, CHINESE_TYPES, ChineseRow, find,
 };
-use super::fused::{
-    DORMANT_STARSHIP_ID, DORMANT_STARSHIP_NAME, FUSED_LINE, equipped_host, holds_dormant_starship,
-};
+use super::fused::{FUSED_LINE, is_fused};
 use super::glitch::glitch_words;
 use super::tuning::fill_params_text;
 use super::words::Words;
 
 pub const CHINESE_COMMA: &str = "，";
 
-/// R102, R468: what joins a fused definition's ingredients' names (their texts: `FUSED_LINE`).
-const FUSED_NAME: &str = " + ";
+/// R9157001: "融合", what stands before the word a Fused token's ingredients share, as `FUSED_NAME_PREFIX`
+/// does in English.
+const CHINESE_FUSED_PREFIX: &str = "融合";
 
 /// Glitch (issue #170, SPEC §7) wears corrupted words wherever a lookup answers for it (`glitch.rs`).
 pub fn is_glitch(def_id: &str) -> bool {
@@ -86,28 +86,27 @@ fn ingredient_entries(def: &CardDef) -> Option<Vec<(&'static ChineseRow, bool)>>
         .collect()
 }
 
-/// R3045000: the Dormant Starship's name in Chinese, for a fusion that holds its hull: a Starship keeps the
-/// hull's name whatever was fused into it, as the English face does (`model.rs`).
-fn hull_name_of(def: &CardDef) -> Option<&'static str> {
-    if holds_dormant_starship(def) {
-        entry_of(DORMANT_STARSHIP_ID).map(|entry| entry.name)
-    } else {
-        None
+/// The Chinese name of a fused definition: the card it still is (R9157000), else a Fused token's word
+/// (R9157001: "Fused Felinor" is 融合 and the tag's or type's own word). `None` for a card with no entry.
+fn fused_name_of(def: &CardDef) -> Option<String> {
+    if !is_fused(&def.id) {
+        return None;
     }
-}
-
-/// R5050000: the Chinese name of the card a unit holding gear was equipped into, which it is named for, as
-/// the English face is (`model.rs`).
-fn host_name_of(def: &CardDef) -> Option<&'static str> {
-    equipped_host(def)
-        .and_then(|host| entry_of(&host.id))
-        .map(|entry| entry.name)
+    if let Some(kept) = entry_of(identity_of(&def.id)) {
+        return Some(kept.name.to_string());
+    }
+    let of = def.name.strip_prefix(FUSED_NAME_PREFIX)?;
+    let word = match (of.parse::<Tag>(), of.parse::<CardType>()) {
+        (Ok(tag), _) => tag_word(tag),
+        (_, Ok(type_)) => type_word(type_),
+        _ => return None,
+    };
+    Some(format!("{CHINESE_FUSED_PREFIX}{word}"))
 }
 
 /// R1301: `def` with its name and both faces' texts in Chinese. A fused one's (R468) are its ingredients'
 /// joined as the engine joins the English (R469: one fused on its Radiant face puts that face in the base
-/// text too), but a fused Dormant Starship's name is the hull's (R3045000), and a unit holding gear's its
-/// host's (R5050000). Any other with no entry, and Glitch, comes back as given.
+/// text too), its name `fused_name_of`. Any other with no entry, and Glitch, comes back as given.
 pub fn chinese_def(def: &CardDef) -> CardDef {
     if is_glitch(&def.id) {
         return def.clone();
@@ -119,20 +118,11 @@ pub fn chinese_def(def: &CardDef) -> CardDef {
         out.radiant.text = own.radiant.to_string();
         return out;
     }
-    let hull = hull_name_of(def).or_else(|| host_name_of(def));
+    if let Some(name) = fused_name_of(def) {
+        out.name = name;
+    }
     let Some(parts) = ingredient_entries(def) else {
-        if let Some(hull) = hull {
-            out.name = hull.to_string();
-        }
         return out;
-    };
-    out.name = match hull {
-        Some(hull) => hull.to_string(),
-        None => parts
-            .iter()
-            .map(|(entry, _)| entry.name)
-            .collect::<Vec<_>>()
-            .join(FUSED_NAME),
     };
     out.base.text = parts
         .iter()
@@ -209,8 +199,8 @@ pub fn list_separator(words: Words) -> &'static str {
     if words.is_zh_cn() { "；" } else { "; " }
 }
 
-/// R1301: the Chinese name of the card `def_id` names: its entry's, or a fused card's (`chinese_def`, a fused
-/// Dormant Starship's the hull's, R3045000); else `english`, as given.
+/// R1301: the Chinese name of the card `def_id` names: its entry's, or a fused card's (`fused_name_of`); else
+/// `english`, as given.
 pub fn chinese_name(def_id: &str, english: &str, def: Option<&CardDef>) -> String {
     if is_glitch(def_id) {
         return english.to_string();
@@ -218,29 +208,15 @@ pub fn chinese_name(def_id: &str, english: &str, def: Option<&CardDef>) -> Strin
     if let Some(own) = entry_of(def_id) {
         return own.name.to_string();
     }
-    match def {
-        Some(def)
-            if ingredient_entries(def).is_some()
-                || hull_name_of(def).is_some()
-                || host_name_of(def).is_some() =>
-        {
-            chinese_def(def).name
-        }
-        _ => english.to_string(),
-    }
+    def.and_then(fused_name_of).unwrap_or_else(|| english.to_string())
 }
 
-/// A card's printed name, else its def id; Glitch's, corrupted (`glitch.rs`); a fusion holding the Dormant
-/// Starship, the hull's (R3045000); a unit holding gear, its equipped card (R5050000).
+/// A card's printed name, else its def id; Glitch's, corrupted (`glitch.rs`).
 pub fn english_name(def_id: &str, def: Option<&CardDef>) -> String {
     if is_glitch(def_id) {
         return glitch_words().name;
     }
-    match def {
-        Some(def) if holds_dormant_starship(def) => DORMANT_STARSHIP_NAME.to_string(),
-        Some(def) => equipped_host(def).map_or_else(|| def.name.clone(), |host| host.name),
-        None => def_id.to_string(),
-    }
+    def.map_or_else(|| def_id.to_string(), |def| def.name.clone())
 }
 
 /// `english_name`, in Chinese where `chinese` (R1301, R711000).

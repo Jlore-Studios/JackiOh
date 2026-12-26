@@ -141,7 +141,7 @@ use crate::wire::{
     PlayerId, PlayerView, Position, PromptKind, RedirectWhat, RevealAt, Row, Selection, SwapWhat, Team,
     Tuning, TuningChange, Zone, ZoneChoice, ZoneName, has_keyword, opponent_of,
 };
-use crate::zones::BOTH_ROWS;
+use crate::zones::{BOTH_ROWS, ZoneSlot};
 
 /// I6 in the 1,000-seed gate: every this-many-th state plus setup's and the last (a 25% time budget); the
 /// 100-seed waves check every state. The AI's concealed copy (R222) rides it (#7583): seeds 1–200, 4 cores,
@@ -272,8 +272,8 @@ struct Lineage {
     never_made: IndexSet<String>,
     /// Each id, and the definitions the engine's own events pair with it.
     ties: IndexMap<String, IndexSet<String>>,
-    /// R11, R97: the definition each id last left a zone as (`LEAVING_EVENTS`), surer than all it wore (R77,
-    /// R419).
+    /// R11, R97: the definition each id last left a zone as (`LEAVING_EVENTS`) or was last fused into, a
+    /// token's exit not always having an event (R9157001); surer than all it wore (R77, R419).
     gone_as: IndexMap<String, String>,
     /// R1074000: in a duel, each id last seen in a hand, with its player; one now in no pile was passed
     /// (B20).
@@ -490,9 +490,10 @@ fn lineage_of(state: &GameState, viewer: PlayerId) -> Lineage {
         if let GameEvent::Fused {
             instance_ids,
             result_instance_id,
-            ..
+            def_id,
         } = event
         {
+            gone_as.insert(result_instance_id.clone(), def_id.clone());
             for id in instance_ids {
                 if id != result_instance_id {
                     next.insert(id.clone(), result_instance_id.clone());
@@ -789,7 +790,7 @@ fn waiting_plays(state: &GameState) -> Vec<(String, Zone)> {
 
 /// R78's reset on a card off the field in `zone` (I16): the field-only state it holds, found by diffing it
 /// with `zones::reset_instance`'s result, bar what `zone` lawfully keeps (the constants above).
-fn field_state_held(card: &CardInstance, zone: &Zone, waiting: &[(String, Zone)]) -> Vec<String> {
+fn field_state_held(card: &CardInstance, zone: &Zone, waiting: &[(String, Zone)], over: bool) -> Vec<String> {
     let mut reset = card.clone();
     crate::zones::reset_instance(&mut reset);
     // Nearly every card off the field holds nothing the reset takes: no serializing for those.
@@ -808,7 +809,9 @@ fn field_state_held(card: &CardInstance, zone: &Zone, waiting: &[(String, Zone)]
             .granted_keywords
             .iter()
             .all(|keyword| keyword.kind() == KeywordKind::Giga);
-    let waits_here = waiting.iter().any(|(id, from)| *id == card.id && from == zone);
+    // R9157007: or did as the game ended.
+    let waits_here = waiting.iter().any(|(id, from)| *id == card.id && from == zone)
+        || (over && matches!(zone, Zone::Hand { .. } | Zone::Graveyard { .. }));
     let lawful = |field: &str| {
         KEPT_IN_EVERY_PILE.contains(&field)
             || (in_hand_or_library && KEPT_IN_HAND_OR_LIBRARY.contains(&field))
@@ -875,7 +878,7 @@ fn card_record_findings(state: &GameState) -> Vec<String> {
                     ));
                 }
                 let gone = matches!(zone, Zone::Graveyard { .. } | Zone::Exile { .. });
-                let state_held = field_state_held(card, zone, &waiting);
+                let state_held = field_state_held(card, zone, &waiting, state.result.is_some());
                 if !state_held.is_empty() {
                     found.push(format!(
                         "I16 field state off the field: {named} in {slot} still holds {} on turn {turn} (R78)",
@@ -1621,6 +1624,8 @@ struct ImmuneMark {
     lapses: Vec<Lapse>,
     /// R5560001: the aura cards giving it the immunity.
     auras: Vec<String>,
+    /// R9157006: where it stands as the step begins.
+    slot: Option<ZoneSlot>,
 }
 
 /// I21, R5575004: the turn start ending one grant of Immune to Spells.
@@ -1717,6 +1722,7 @@ fn immune_step(state: &GameState) -> ImmuneStep {
                 },
                 lapses: immunity_lapses(state, unit),
                 auras,
+                slot: crate::zones::slot_of(state, unit),
             };
             (unit.id.clone(), mark)
         })
@@ -1892,6 +1898,17 @@ fn immune_reach_findings(
     let mut released: IndexSet<&str> = IndexSet::new();
     let mut started: Vec<(PlayerId, i32)> = PLAYER_IDS.into_iter().map(|player| (player, 0)).collect();
     let mut left: IndexSet<&str> = IndexSet::new();
+    // R9157006: the zones each bulwark standing at the end makes Vanilla, by its anchor.
+    let walls: Vec<(&str, Vec<ZoneSlot>)> = PLAYER_IDS
+        .into_iter()
+        .flat_map(|player| after.players[player].bulwarks.iter().flatten())
+        .map(|wall| {
+            (
+                wall.anchor_id.as_str(),
+                crate::effects::lanes::bulwark_zones(after, wall),
+            )
+        })
+        .collect();
     // R5865909: each aura card's zone, followed through the step's moves on the field.
     let mut slots: IndexMap<&str, (PlayerId, Row, i32)> = step
         .aura_slots
@@ -1920,6 +1937,17 @@ fn immune_reach_findings(
             && let Some(at) = slots.get_mut(moved)
         {
             *at = slot;
+        }
+        if let GameEvent::HookResolving { source_id, .. } = event {
+            for (_, zones) in walls.iter().filter(|(anchor, _)| anchor == source_id) {
+                let walled = |mark: &ImmuneMark| mark.slot.is_some_and(|slot| zones.contains(&slot));
+                released.extend(
+                    step.marks
+                        .iter()
+                        .filter(|(_, mark)| walled(mark))
+                        .map(|(id, _)| id.as_str()),
+                );
+            }
         }
         // R5575004: a Unit is released once every grant holding it has lapsed.
         if let GameEvent::TurnStarted { player, .. } = event {
@@ -1969,7 +1997,10 @@ fn immune_reach_findings(
         // R4599015: an event that moves a Unit off the field, after which its id names no field Unit.
         let leaving = leaves_the_field(event);
         // R4604012: a Nerf removing a Unit's immunity frees later reaches, but is itself judged first.
-        let unimmune = loses_spell_immunity(event);
+        let unimmune = loses_spell_immunity(event).or_else(|| {
+            // R9157004: so does a new text taken in place, unless an aura holds the immunity.
+            retexted(event).filter(|id| step.marks.get(*id).is_some_and(|mark| mark.auras.is_empty()))
+        });
         let by = span.map(|span| &log.spans[span].by);
         let source = match (event, by) {
             // §6.3 Destroy only marks; the state check collects the mark under its own step.
@@ -2062,6 +2093,19 @@ fn loses_spell_immunity(event: &GameEvent) -> Option<&str> {
                 },
             ..
         } if keyword.kind() == KeywordKind::ImmuneToSpells => Some(instance_id),
+        _ => None,
+    }
+}
+
+/// I21, R9157004: the Unit an in-place `transformed` names: Vanilla'd (§6.3), or running a copied text
+/// (R1850000).
+fn retexted(event: &GameEvent) -> Option<&str> {
+    match event {
+        GameEvent::Transformed {
+            instance_id,
+            new_instance_id,
+            ..
+        } if instance_id == new_instance_id => Some(instance_id),
         _ => None,
     }
 }
@@ -3027,7 +3071,15 @@ pub fn offered_target_findings(state: &GameState) -> Vec<String> {
 }
 
 /// The events that take a card out of a zone and name the definition it left as (`Lineage::gone_as`).
-const LEAVING_EVENTS: [&str; 5] = ["destroyed", "exiled", "burned", "discarded", "bounced"];
+const LEAVING_EVENTS: [&str; 7] = [
+    "destroyed",
+    "exiled",
+    "burned",
+    "discarded",
+    "bounced",
+    "held",
+    "libraryOverflow",
+];
 
 /// Where a card an id names stands for one viewer (`standing_of`'s answer).
 struct Standing {
@@ -5363,6 +5415,8 @@ struct AttackMark {
     turn: i32,
     stint: i32,
     count: i32,
+    /// R9157003: whether the last of them was forced.
+    forced: bool,
 }
 
 /// The turn and stint of an instance's latest chosen position switch.
@@ -6167,6 +6221,16 @@ impl InvariantMonitor {
                 self.last_switch.shift_remove(&id);
             } else if let Some(credit) = self.kill_credits.get_mut(&id) {
                 credit.at = credit.before;
+                // R9157003: forced attacks under the credit taken back were past the allowance: none count.
+                if let Some(card) = find_instance(state, &id)
+                    && let Some(mark) = self.last_attack.get_mut(&id)
+                    && mark.forced
+                    && mark.turn == credit.turn
+                    && mark.stint == credit.stint
+                {
+                    let allowed = crate::combat::attacks_per_turn(state, card) + credit.before.unwrap_or(0);
+                    mark.count = mark.count.min(allowed);
+                }
             }
         }
     }
@@ -7090,6 +7154,7 @@ impl InvariantMonitor {
                         turn: state.turn,
                         stint: current,
                         count: 0,
+                        forced: false,
                     },
                 );
             }
@@ -7606,6 +7671,7 @@ impl InvariantMonitor {
                                 turn: self.turn,
                                 stint: current,
                                 count,
+                                forced: true,
                             },
                         );
                         self.attack = Some(ShadowAttack {
@@ -7677,6 +7743,7 @@ impl InvariantMonitor {
                             Some(previous) if repeat => previous.count + 1,
                             _ => 1,
                         },
+                        forced: false,
                     };
                     // R3550001: "can attack N times per turn" declares N; R636: Windfury two. R5646000: what
                     // the engine judged the declaration with, else, in a list no step recorded (a test's,

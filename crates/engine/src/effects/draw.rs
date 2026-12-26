@@ -58,7 +58,10 @@ pub fn draw_from_library(args: DrawFromLibraryArgs) -> Effect {
             .library
             .iter()
             .position(|card| match &args.instance_id {
-                None => args.def_id.as_deref() == Some(card.def_id.as_str()),
+                None => args
+                    .def_id
+                    .as_deref()
+                    .is_some_and(|id| crate::catalog::is_card(&card.def_id, id)),
                 Some(instance_id) => &card.id == instance_id,
             });
         let Some(at) = at else {

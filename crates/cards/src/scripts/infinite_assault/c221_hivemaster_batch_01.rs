@@ -16,7 +16,7 @@ fn drones_aura() -> AuraHook {
             applies: Box::new(move |unit: &CardInstance| {
                 unit.controller == ctx.self_.controller
                     && in_units_row_or_standing(ctx.state, unit)
-                    && unit.def_id == DRONE
+                    && identity_of(&unit.def_id) == DRONE
             }),
             mod_: StatMod {
                 attack: Some(amount),

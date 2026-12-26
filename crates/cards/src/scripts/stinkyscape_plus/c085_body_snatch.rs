@@ -28,7 +28,7 @@ fn snatch(defense: bool) -> Script {
                 effects.push(for_each_card(ForEachCardArgs {
                     cards: Arc::new(move |now: &mut EffectContext<'_>| {
                         slot.and_then(|slot| card_at(&*now.state, slot).cloned())
-                            .filter(|card| card.def_id == AYY && card.id != old.id)
+                            .filter(|card| identity_of(&card.def_id) == AYY && card.id != old.id)
                             .map(|card| vec![card.id])
                             .unwrap_or_default()
                     }),

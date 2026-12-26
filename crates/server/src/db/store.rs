@@ -1598,6 +1598,7 @@ pub struct MeReads {
     /// R8982000: an open ticket of its person's; a bot token's does not count.
     pub queued: bool,
     pub duos_match_id: Option<String>,
+    pub battlegrounds_game_id: Option<String>,
     /// R8982000: the name of the bot token that drives its seat in that match or series, if one does.
     pub bot: Option<String>,
 }
@@ -3009,6 +3010,7 @@ impl Tx<'_> {
             consent: self.consent_get(profile_id).await?,
             queued,
             duos_match_id: self.duos_matches_live_for(profile_id).await?,
+            battlegrounds_game_id: self.battlegrounds_live_for(profile_id).await?,
             bot,
         })
     }

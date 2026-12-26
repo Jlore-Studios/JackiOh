@@ -424,7 +424,7 @@ pub fn meaning(event: &str) -> &'static str {
     match event {
         "loop.crashed" => {
             "A background loop (the matchmaker, the series sweeper, the match reaper, the retention purge, \
-             the challenge sweeper, the co-op sweeper, the daily-games sweeper, the dashboard's daily \
+             the challenge sweeper, the co-op sweeper, the Battlegrounds sweeper, the daily-games sweeper, the dashboard's daily \
              figures, the store's heartbeat, the bot pool, the puzzle pool or the Puzzle Rush sweeper) panicked. The email's `loop` field names it. It restarts by itself, but the \
              panic is a bug."
         }
@@ -488,6 +488,10 @@ pub fn meaning(event: &str) -> &'static str {
         "duos.sweeper.failing" => failing_step!(
             "The co-op sweeper, which reaps expired rooms, drops finished actors and folds back live matches with no actor, is failing, or at least one co-op match would not end.",
             "Co-op rooms and matches may hang instead of ending."
+        ),
+        "battlegrounds.sweeper.failing" => failing_step!(
+            "The Battlegrounds sweeper, which drops finished games and resumes live ones no server is playing, is failing, or a game would not resume.",
+            "A game a restart interrupted waits for one of its players to come back."
         ),
         "challenges.sweeper.failing" => failing_step!(
             "The challenge sweeper (B49), which deletes lapsed friend challenges, is failing.",
@@ -885,7 +889,7 @@ mod tests {
         names
     }
 
-    const FAILING_STEPS: [&str; 25] = [
+    const FAILING_STEPS: [&str; 26] = [
         "matchmaker",
         "matches.reaper",
         "seats.reconcile",
@@ -906,6 +910,7 @@ mod tests {
         "practice.prune",
         "series.sweeper",
         "duos.sweeper",
+        "battlegrounds.sweeper",
         "challenges.sweeper",
         "daily.sweeper",
         "admin.daily",
@@ -1012,6 +1017,7 @@ mod tests {
             ("retention.purge", "retention purge"),
             ("challenges.sweeper", "challenge sweeper"),
             ("duos.sweeper", "co-op sweeper"),
+            ("battlegrounds.sweeper", "Battlegrounds sweeper"),
             ("daily.sweeper", "daily-games sweeper"),
             ("admin.daily", "daily figures"),
             ("db.heartbeat", "heartbeat"),

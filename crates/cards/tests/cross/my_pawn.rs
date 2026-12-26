@@ -353,7 +353,7 @@ mod r152_the_ai_turns_lockout_ends_with_the_turn_it_was_set_for {
         }));
 
         s.play(MY_PAWN, json!({}));
-        assert!(s.backrow("p1", 1).is_some_and(|card| card.def_id.ends_with("core-096+core-096")));
+        assert!(s.backrow("p1", 1).is_some_and(|card| card.def_id.ends_with("core-096+core-096!")));
 
         s.attack(JLOCKEED_SHREDDER, "hero");
         assert!(s.last_events().iter().any(|event| event.event_type() == GameEventType::AttackCancelled));

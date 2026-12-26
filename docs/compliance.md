@@ -40,7 +40,7 @@ line only after that review. The owner approved `/terms` and `/privacy` as they 
 ### A user found to be under the minimum
 
 1. Find the account in the Supabase dashboard (Authentication → Users) by its address.
-2. If the player is in a live match, a live co-op game or an unfinished Conquest series, wait for
+2. If the player is in a live match, a live co-op game, a live Battlegrounds game or an unfinished Conquest series, wait for
    it to end: the deletion is refused until then (migrations 0012 and 0051).
 3. Delete the user in the dashboard. That deletes from `auth.users`, which fires
    `on_auth_user_deleted` and removes the profile and every row that is only theirs, as "Delete my
@@ -160,3 +160,11 @@ a match's does.
 
 - Keep it true. A new table that names a token either cascades from `bot_tokens` or joins the purge,
   and a change to what is kept changes the policy's words and `TERMS_VERSION` with them (section 4).
+
+## 10. What a Battlegrounds game keeps (R9256002, R9256005)
+
+A game's row holds its whole lobby, sealed, only while it runs; the end drops it. What stays is one row per seat:
+the account, its hero, its place and whether the seat was dealt to a bot. It holds no name, card or time but the
+game's, which is a match result's content under the Privacy Policy, so this changed none of its words. An account's
+deletion waits for a live game and then empties its finished seats, the others' places staying. The mode is closed in
+production; the Terms' "AI opponents" (section 8) must name it before it opens there, since a lobby seats bots and marks none.

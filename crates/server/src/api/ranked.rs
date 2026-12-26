@@ -653,7 +653,7 @@ pub struct OwnRankBody {
 
 pub async fn own_rank(app: &App, profile_id: &str, ladder: Ladder) -> Result<OwnRankBody, ApiError> {
     let season_id = build_season_id(&SeasonDeps::current());
-    let mut tx = app.db.begin(Some(profile_id)).await?;
+    let mut tx = app.db.begin(None).await?;
     let mut standings = tx
         .ranked_standings_subset(&season_id, ladder, &[profile_id.to_string()], jlorious_floor())
         .await?;
@@ -1002,7 +1002,7 @@ pub async fn match_ranks(
     match_id: &str,
     viewer_id: &str,
 ) -> Result<Option<MatchRanksBody>, ApiError> {
-    let mut tx = app.db.begin(Some(viewer_id)).await?;
+    let mut tx = app.db.begin(None).await?;
     let Some(row) = tx.matches_get(match_id).await? else {
         return Ok(None);
     };

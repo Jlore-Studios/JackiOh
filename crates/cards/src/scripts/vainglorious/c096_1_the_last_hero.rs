@@ -24,7 +24,7 @@ const LULLABY_CARDS: i32 = 3;
 fn toxopid_of(ctx: &EffectContext<'_>) -> Vec<String> {
     summoned_so_far(ctx)
         .into_iter()
-        .filter(|id| find_instance(&*ctx.state, id).is_some_and(|card| card.def_id == TOXOPID))
+        .filter(|id| find_instance(&*ctx.state, id).is_some_and(|card| identity_of(&card.def_id) == TOXOPID))
         .take(1)
         .collect()
 }
