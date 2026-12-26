@@ -33651,6 +33651,9 @@
       "requested_by": "jgoetzmann-bot",
       "stop_requested": false,
       "suggestion": true
+    },
+    "9418": {
+      "suggestion": true
     }
   },
   "labels_synced": "b38e7fc47aa2afbe",
@@ -60092,13 +60095,6 @@
     ],
     "decided": [
       {
-        "at": "2026-11-23T23:07:37Z",
-        "number": 4646,
-        "title": "Patch: run-sim writes its per-run rows as machine-readable JSONL",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-11-23T22:57:18Z",
         "number": 4645,
         "title": "Patch: a fuzz rotation offers and answers draws",
@@ -61488,6 +61484,13 @@
         "at": "2026-12-26T09:56:36Z",
         "number": 9417,
         "title": "Patch: a private lobby's Invite button works again for a friend who left, and a double press sends one invite",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-26T09:56:44Z",
+        "number": 9418,
+        "title": "Patch: the sound and effect tables are turned into plain data when the site is built, not in the player's browser",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
