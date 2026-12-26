@@ -36122,6 +36122,8 @@
     "9466": {
       "action": "review",
       "asks": [],
+      "audit_tier": "strong",
+      "cross_rounds": 1,
       "died": 0,
       "difficulty": "medium",
       "failures": 0,
@@ -36138,11 +36140,19 @@
       },
       "interruptions": 0,
       "issue": 9422,
-      "kind": "review",
+      "kind": "revise",
+      "last_findings": [
+        {
+          "claim": "The branch rewrites two Puzzle Rush tests (R9308000) that have nothing to do with the inbox, and no recorded decision or stated reason covers it. Restore this file to its merge-base version; or, if a red CI check needed this, name in the report the failing check, its log line and why the old wait was wrong.",
+          "evidence": "Commit 5f72367c6 ('bot: fix pass 3 for #9466', empty body) changes only this file, +28/-7: newerNext now returns the server, and a new submitToNewer helper replaces submit() in both R9308000 tests. Issue #9422 and its plan list only four inbox files and R4039001. The PR text says 'The changes are in apps/web/src/inbox/ ... plus a sentence in R4039001' and, of its one red check (embiggen-real.test.tsx, a different file), 'I changed no code'; it never mentions Rush.test.tsx. The final assertions are kept, but the waiting that submit() and one findByTestId did is now spread over several more waitFor/findBy calls, each with its own default timeout. That lengthens the time these tests may take, which system.md's 'no raised timeout' rule makes worth justifying, not leaving silent.",
+          "severity": "blocking",
+          "where": "apps/web/src/puzzles/Rush.test.tsx:914"
+        }
+      ],
       "live": "reviewing",
       "pending_request": false,
       "provider": "claude-3",
-      "queued_at": "2026-12-26T20:27:19Z",
+      "queued_at": "2026-12-26T20:32:27Z",
       "review_floor": "",
       "review_notes": "",
       "run_id": "52004259730",
@@ -36164,6 +36174,7 @@
         "provider": "claude-3",
         "run": "51983051739"
       },
+      "source": "cross-review",
       "started_at": "2026-12-26T20:28:32Z",
       "stop_requested": false,
       "taken_asks": [],
