@@ -3862,7 +3862,23 @@ const PUZZLE_BOX: &[SpecRow] = &[
     row("14", "Bulwark Totem", c(1), T::Unit, &[G::Ai], R::Common, st(0, 3), st(0, 6)),
     row("15", "Copycat Construct", c(2), T::Unit, &[G::Ai], R::Rare, st(1, 1), st(2, 2)),
     row("16", "The Puzzle Box", c(4), T::Unit, &[G::Ai], R::Mythic, st(0, 6), st(0, 6)),
+    row("17", "Powder Keg", c(1), T::Unit, &[G::Ai], R::Rare, st(2, 1), st(4, 2)),
+    row("18", "Pressure Vessel", c(2), T::Unit, &[G::Ai], R::Rare, st(1, 3), st(2, 6)),
+    row("19", "Blood Idol", c(1), T::Unit, &[G::Ai], R::Common, st(3, 2), st(6, 4)),
+    row("20", "Short Fuse", c(1), T::Spell, &[G::Ai], R::Epic, NO_STATS, NO_STATS),
 ];
+
+/// §8.18.
+const BATTLEGROUNDS: &[SpecRow] = &[row(
+    "1",
+    "Plagiarized: Crash Test Dummy",
+    c(1),
+    T::Unit,
+    &[G::Plagiarized],
+    R::Rare,
+    st(1, 3),
+    st(2, 6),
+)];
 
 const FIXTURES: &[(SetName, &[SpecRow])] = &[
     (SetName::Core, CORE),
@@ -3878,6 +3894,7 @@ const FIXTURES: &[(SetName, &[SpecRow])] = &[
     (SetName::StinkyscapePlusPlus, STINKYSCAPE_PLUS_PLUS),
     (SetName::Vainglorious, VAINGLORIOUS),
     (SetName::PuzzleBox, PUZZLE_BOX),
+    (SetName::Battlegrounds, BATTLEGROUNDS),
 ];
 
 /// The only tags an entry may carry: BUILD M4-T1's and B2.4's plus those added since (R1837000, R1857000,
@@ -4756,7 +4773,8 @@ mod rarity_distribution_spec_8_b2_5_build_m4_t1 {
     fn shared_names(cards: &[&CardDef]) -> Vec<String> {
         let mut seen: IndexMap<&str, &CardDef> = IndexMap::new();
         let mut dupes: Vec<String> = Vec::new();
-        for card in cards.iter().copied().filter(|card| !card.token) {
+        // R9249053: a Battlegrounds rewrite shares its original's name.
+        for card in cards.iter().copied().filter(|card| !card.token && card.look_of.is_none()) {
             if let Some(first) = seen.get(card.name.as_str()) {
                 dupes.push(format!("{} ({}, {})", card.name, first.id, card.id));
             } else {
@@ -5194,7 +5212,8 @@ mod names_r381_b2_8 {
     #[test]
     fn r381_gives_no_two_cards_one_name_classic_55_is_book_of_wildfire_and_72_grand_counterspell() {
         let mut names: IndexMap<String, Vec<String>> = IndexMap::new();
-        for entry in entries() {
+        // R9249053: a Battlegrounds rewrite shares its original's name.
+        for entry in entries().into_iter().filter(|entry| entry.look_of.is_none()) {
             names.entry(entry.name.clone()).or_default().push(entry.id.clone());
         }
         let shared: Vec<(String, Vec<String>)> = names.into_iter().filter(|(_, ids)| ids.len() > 1).collect();

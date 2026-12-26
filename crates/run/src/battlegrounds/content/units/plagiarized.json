@@ -1,0 +1,138 @@
+[
+  {
+    "id": "bg-plagiarized-scrap-prototype",
+    "name": "Plagiarized: Scrap Prototype",
+    "def": "felinorsvshumans-119",
+    "tier": 1,
+    "tribes": ["Plagiarized"],
+    "attack": 2,
+    "health": 2,
+    "text": "Start of turn: If this died last combat, gain +1/+1.",
+    "radiantText": "Start of turn: If this died last combat, gain +2/+2.",
+    "rules": [{"on": "roundStart", "when": [{"type": "diedLast"}], "effects": [{"type": "buff", "to": {"who": "this"}, "attack": 1, "health": 1}]}],
+    "radiantRules": [{"on": "roundStart", "when": [{"type": "diedLast"}], "effects": [{"type": "buff", "to": {"who": "this"}, "attack": 2, "health": 2}]}]
+  },
+  {
+    "id": "bg-plagiarized-crash-test-dummy",
+    "name": "Plagiarized: Crash Test Dummy",
+    "def": "battlegrounds-001",
+    "tier": 1,
+    "tribes": ["Plagiarized"],
+    "attack": 1,
+    "health": 3
+  },
+  {
+    "id": "bg-plagiarized-patient-machine",
+    "name": "Plagiarized: Patient Machine",
+    "def": "felinorsvshumans-155",
+    "tier": 1,
+    "tribes": ["Plagiarized"],
+    "attack": 4,
+    "health": 4,
+    "text": "Dormant for 1 round.",
+    "radiantText": "Dormant for 1 round.",
+    "dormant": 1
+  },
+  {
+    "id": "bg-plagiarized-seedling-mind",
+    "name": "Plagiarized: Seedling Mind",
+    "def": "felinorsvshumans-135",
+    "tier": 2,
+    "tribes": ["Plagiarized"],
+    "attack": 1,
+    "health": 2,
+    "rules": [{"on": "shopEnd", "effects": [{"type": "buff", "to": {"who": "this"}, "attack": 1, "health": 1}]}],
+    "radiantRules": [{"on": "shopEnd", "effects": [{"type": "buff", "to": {"who": "this"}, "attack": 2, "health": 2}]}]
+  },
+  {
+    "id": "bg-plagiarized-evolutionary-loop",
+    "name": "Plagiarized: Evolutionary Loop",
+    "def": "felinorsvshumans-145",
+    "tier": 2,
+    "tribes": ["Plagiarized"],
+    "attack": 2,
+    "health": 3
+  },
+  {
+    "id": "bg-plagiarized-glitch-specter",
+    "name": "Plagiarized: Glitch Specter",
+    "def": "felinorsvshumans-127",
+    "tier": 2,
+    "tribes": ["Plagiarized"],
+    "attack": 4,
+    "health": 1
+  },
+  {
+    "id": "bg-plagiarized-cluster-drone",
+    "name": "Plagiarized: Cluster Drone",
+    "def": "felinorsvshumans-140",
+    "tier": 3,
+    "tribes": ["Plagiarized"],
+    "attack": 3,
+    "health": 2
+  },
+  {
+    "id": "bg-plagiarized-revenant-process",
+    "name": "Plagiarized: Revenant Process",
+    "def": "felinorsvshumans-162",
+    "tier": 3,
+    "tribes": ["Plagiarized"],
+    "attack": 4,
+    "health": 2
+  },
+  {
+    "id": "bg-plagiarized-mirror-firewall",
+    "name": "Plagiarized: Mirror Firewall",
+    "def": "felinorsvshumans-174",
+    "tier": 3,
+    "tribes": ["Plagiarized"],
+    "attack": 2,
+    "health": 6
+  },
+  {
+    "id": "bg-plagiarized-overparameterized",
+    "name": "Plagiarized: Overparameterized",
+    "def": "felinorsvshumans-177",
+    "tier": 3,
+    "tribes": ["Plagiarized"],
+    "attack": 5,
+    "health": 5,
+    "text": "Costs (1) less gold for each other friendly Plagiarized Unit, down to (0).",
+    "radiantText": "Costs (1) less gold for each other friendly Plagiarized Unit, down to (0).",
+    "discount": {"less": 1, "tribe": "Plagiarized"}
+  },
+  {
+    "id": "bg-plagiarized-gestalt",
+    "name": "Plagiarized: Gestalt",
+    "def": "felinorsvshumans-190",
+    "tier": 4,
+    "tribes": ["Plagiarized"],
+    "attack": 2,
+    "health": 2,
+    "text": "Cry: Fuse another friendly Plagiarized Unit into this.",
+    "radiantText": "Cry: Fuse another friendly Plagiarized Unit into this.",
+    "rules": [{"on": "cry", "target": {"tribe": "Plagiarized"}, "effects": [{"type": "fuse", "to": {"who": "target"}}]}]
+  },
+  {
+    "id": "bg-plagiarized-emergent-mind",
+    "name": "Plagiarized: Emergent Mind",
+    "def": "felinorsvshumans-189",
+    "tier": 4,
+    "tribes": ["Plagiarized"],
+    "attack": 3,
+    "health": 3,
+    "text": "End of turn: Gain +1/+1 for each card you played this shop.",
+    "radiantText": "End of turn: Gain +2/+2 for each card you played this shop.",
+    "rules": [{"on": "shopEnd", "effects": [{"type": "buff", "to": {"who": "this"}, "attack": 1, "health": 1, "perCardPlayed": true}]}],
+    "radiantRules": [{"on": "shopEnd", "effects": [{"type": "buff", "to": {"who": "this"}, "attack": 2, "health": 2, "perCardPlayed": true}]}]
+  },
+  {
+    "id": "bg-plagiarized-assault-mainframe",
+    "name": "Plagiarized: Assault Mainframe",
+    "def": "felinorsvshumans-184",
+    "tier": 5,
+    "tribes": ["Plagiarized"],
+    "attack": 4,
+    "health": 8
+  }
+]

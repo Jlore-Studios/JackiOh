@@ -73,7 +73,7 @@ async fn memory_harness() -> Harness {
 
 async fn postgres_harness(url: &str) -> Harness {
     let admin = PgPool::connect(url).await.expect("the admin connection");
-    sqlx::raw_sql(TRUNCATE).execute(&admin).await.expect("truncate");
+    sqlx::raw_sql(jackioh_server::db::kind::query_text(TRUNCATE)).execute(&admin).await.expect("truncate");
     seed_cards(&admin).await;
     // `app.settings` is not truncated (migration 0001 seeds it once), so the redemption switch is put
     // back by hand.
@@ -99,12 +99,13 @@ impl Harness {
     /// Postgres an `auth.users` row, which `profiles.id` references.
     async fn new_user_id(&self, email: &str) -> String {
         let Some(admin) = &self.admin else { return uuid() };
-        let rows =
-            sqlx::query("insert into auth.users (email, email_confirmed_at) values ($1, now()) returning id")
-                .bind(email)
-                .fetch_all(admin)
-                .await
-                .expect("insert the auth user");
+        let rows = sqlx::query(jackioh_server::db::kind::query_text(
+            "insert into auth.users (email, email_confirmed_at) values ($1, now()) returning id",
+        ))
+        .bind(email)
+        .fetch_all(admin)
+        .await
+        .expect("insert the auth user");
         let id: uuid::Uuid =
             rows.first().expect("auth.users insert returned no id").try_get("id").expect("id");
         // Remove 0001's trigger profile row so the contract tests `profiles.create` directly.

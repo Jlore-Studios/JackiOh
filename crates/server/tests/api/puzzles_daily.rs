@@ -244,16 +244,17 @@ async fn r8357000_a_refused_candidate_is_followed_by_the_next() {
         .map(|(seed, _, family)| (seed.clone(), *family))
         .collect();
     assert_eq!(hard.len(), beyond as usize + 1, "each candidate once: {hard:?}");
-    // Hard's five families in turn, never Win.
+    // R9269000: Hard's chain families in turn, and no other.
     let families: Vec<GoalFamily> = hard.iter().map(|(_, family)| *family).collect();
-    assert!(!families.contains(&GoalFamily::Win), "{families:?}");
+    let turn = GoalFamily::CHAIN.len();
     for (k, family) in families.iter().enumerate() {
-        assert_eq!(*family, families[k % 5], "{families:?}");
+        assert_eq!(*family, families[k % turn], "{families:?}");
     }
-    let mut first = families[..5].to_vec();
+    let mut first = families[..turn].to_vec();
     first.sort();
-    first.dedup();
-    assert_eq!(first.len(), 5, "{families:?}");
+    let mut chain = GoalFamily::CHAIN.to_vec();
+    chain.sort();
+    assert_eq!(first, chain, "{families:?}");
 }
 
 #[tokio::test]

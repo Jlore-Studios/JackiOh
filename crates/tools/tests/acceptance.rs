@@ -38,9 +38,8 @@
 //!    `if !set_ships(…)` guard naming one;
 //!  - Briefs (#6054): a set brief under `docs/` whose sets `SHIPPED_SETS` lists says neither "proposal" nor
 //!    "plan of record" in its first ten lines, and every brief there is in `SET_BRIEFS`.
-//!  - Dungeon (DR14 B33, #2709): `spec/15-dungeon-run.md`'s and `spec/16-infinite-assault.md`'s tables
-//!    of constants together have one row per `pub const` of `crates/run/src/config.rs`, and
-//!    `spec/README.md` maps both notes (#4584);
+//!  - Dungeon (DR14 B33, #2709): the tables of constants of spec §15 to §18 together have one row per
+//!    `pub const` of `crates/run/src/config.rs`, and `spec/README.md` maps the four notes (#4584);
 //!  - Discards (#3914): no test under the card scripts or `crates/engine/tests` drops a noted value
 //!    with a bare `let _ = <identifier>;`;
 //!  - Shared tests (#4610): every Rust file directly under `crates/shared/tests` is declared by its
@@ -7435,7 +7434,8 @@ fn dungeon_the_spec_section_tables_every_run_constant_and_the_map_links_it() {
         fs::read_to_string(root.join("crates/shared/src/config.rs")).expect("the shared logic's config.rs");
     let section = fs::read_to_string(root.join("spec/15-dungeon-run.md")).expect("spec/15-dungeon-run.md")
         + &fs::read_to_string(root.join("spec/16-infinite-assault.md")).expect("spec/16-infinite-assault.md")
-        + &fs::read_to_string(root.join("spec/17-puzzles.md")).expect("spec/17-puzzles.md");
+        + &fs::read_to_string(root.join("spec/17-puzzles.md")).expect("spec/17-puzzles.md")
+        + &fs::read_to_string(root.join("spec/18-battlegrounds.md")).expect("spec/18-battlegrounds.md");
     let map = fs::read_to_string(root.join("spec/README.md")).expect("spec/README.md");
     let run_constants = config_constants(&config);
     assert!(
@@ -7461,12 +7461,13 @@ fn dungeon_the_spec_section_tables_every_run_constant_and_the_map_links_it() {
     let stale: Vec<&String> = rows.difference(&constants).collect();
     assert!(
         missing.is_empty() && stale.is_empty(),
-        "spec/15-dungeon-run.md's, spec/16-infinite-assault.md's and spec/17-puzzles.md's constants tables and crates/run/src/config.rs (with crates/server/src/config.rs's PUZZLE*, DAILY_PUZZLE* and RUSH_* constants, and crates/shared/src/config.rs's GHOST_*) disagree: rows to add {missing:?}, rows naming no constant {stale:?}"
+        "spec/15-dungeon-run.md's, spec/16-infinite-assault.md's, spec/17-puzzles.md's and spec/18-battlegrounds.md's constants tables and crates/run/src/config.rs (with crates/server/src/config.rs's PUZZLE*, DAILY_PUZZLE* and RUSH_* constants, and crates/shared/src/config.rs's GHOST_*) disagree: rows to add {missing:?}, rows naming no constant {stale:?}"
     );
     for (id, note) in [
         ("§15", "15-dungeon-run.md"),
         ("§16", "16-infinite-assault.md"),
         ("§17", "17-puzzles.md"),
+        ("§18", "18-battlegrounds.md"),
     ] {
         assert!(
             map.lines()

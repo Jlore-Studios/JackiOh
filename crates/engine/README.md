@@ -35,6 +35,7 @@ What the other crates call:
 | `duos::*` (`duos_create`, `duos_begin`, `duos_reduce`, `duos_legal_actions`, `duos_seats_to_act`, `duos_view_for`, `duos_hash`, `duos_fold`, `duos_fold_from`) | a Duos game (§13): two 1v1 games side by side, below |
 | `position::build_position(&GamePosition) -> Result<GameState, String>` (R8352000) | a game built in its main phase from a position (each side's zones, health, Armor and mana, the turn, the active player, the seed and the cursor), or why the position is refused; the testkit's scenarios build through the same module without the puzzle's bounds |
 | `puzzle::build_puzzle_game(&GamePosition, PuzzleStop)` (R8352001) | that game as a puzzle (§17): it stops after the solver's end of turn (`AfterSubmit`) or after the enemy's turn played by a frozen policy (`AfterEnemyTurn`, `subsystems::puzzle_policy`, R8352002), and its views hide nothing (R8352003) |
+| `skirmish::build_skirmish(&GamePosition)` | that game as a skirmish: one automatic combat, all of it turn 1, in which no hero dies, nothing draws, fresh Units attack at once and every prompt is answered from the seed; `GameState.skirmish` marks it and no other game carries it. The caller drives it with `skirmish::{start_side, fighters_of, unit_targets, refresh_attacks, thaw, attack}`, each step one `applied` entry; `jackioh_run::battlegrounds::combat` is the driver |
 
 `reduce` never panics on an illegal action. It takes no `rng`: the match rng is rebuilt from
 `(state.seed, state.rng_cursor)` and the cursor written back, so `(seed, decks, log)` folds to the

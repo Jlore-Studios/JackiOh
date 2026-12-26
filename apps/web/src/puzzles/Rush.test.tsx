@@ -4,7 +4,7 @@
 
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import type { ReactElement } from "react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { RUSH_BATTLE_POLL_MS, RUSH_DURATION_MS, RUSH_GRACE_MS } from "@jackioh/server-config";
 
@@ -30,6 +30,7 @@ import { RUSH_REREAD_MS, RUSH_SETTLE_MARGIN_MS } from "./config.ts";
 import { decidedBy } from "./BattleScreen.tsx";
 import { expectHeld, expectShown, heldReply, lineIn } from "./test/heldLines.ts";
 import { SUBMITTED_LOG, puzzleFixture, puzzleHost, type PuzzleHost } from "./test/host.ts";
+import { loadPuzzleBoard } from "./boardChunk.ts";
 import { puzzlesTestid } from "./testids.ts";
 import { nextReadIn } from "./useRushRun.ts";
 import { goalLine } from "./words.ts";
@@ -135,6 +136,11 @@ async function submit(): Promise<void> {
   });
   fireEvent.click(screen.getByTestId(testid.endTurn));
 }
+
+// R9337000: the board is a chunk of its own; in before a test waits for one, as it is behind the menu in a browser.
+beforeAll(async () => {
+  await loadPuzzleBoard();
+});
 
 beforeEach(() => {
   window.localStorage.clear();

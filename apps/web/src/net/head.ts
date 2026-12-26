@@ -3,7 +3,17 @@
 // re-exports them and writes them into the document (`useDocumentHead`).
 
 import { t } from "../i18n/i18n.ts";
-import { dailyIdOf, duosIdOf, lobbyCodeOf, matchIdOf, paths, seriesIdOf, siteOrigin, watchIdOf } from "./navigate.ts";
+import {
+  almanacCardIdOf,
+  dailyIdOf,
+  duosIdOf,
+  lobbyCodeOf,
+  matchIdOf,
+  paths,
+  seriesIdOf,
+  siteOrigin,
+  watchIdOf,
+} from "./navigate.ts";
 
 export const SITE_NAME = "JackiOh";
 
@@ -90,6 +100,8 @@ export function screenNameFor(path: string): string | null {
     case paths.fxGallery:
       return import.meta.env.MODE !== "production" ? "Effects gallery" : null;
   }
+  // R9231000: the card's own title and a 404 for an unknown id are the route's, which has the catalog.
+  if (almanacCardIdOf(path) !== null) return "Almanac";
   if (matchIdOf(path) !== null) return "Match";
   if (seriesIdOf(path) !== null) return "Conquest";
   if (watchIdOf(path) !== null) return "Watching";
@@ -97,6 +109,15 @@ export function screenNameFor(path: string): string | null {
   if (lobbyCodeOf(path) !== null) return "Private lobby";
   if (dailyIdOf(path) !== null) return "Daily game";
   return null;
+}
+
+export function notFoundTitle(): string {
+  return `${t("Page not found")} · ${SITE_NAME}`;
+}
+
+/** R9231000: a card's page title, the static page's and the client's. */
+export function cardTitle(name: string): string {
+  return t("{name} · JackiOh card", { name });
 }
 
 /**
@@ -107,7 +128,7 @@ export function screenNameFor(path: string): string | null {
  */
 export function documentTitleFor(path: string): string {
   const name = screenNameFor(path);
-  if (name === null) return `${t("Page not found")} · ${SITE_NAME}`;
+  if (name === null) return notFoundTitle();
   // R9229000: the home page's title says what the site is, for search engines alone.
   return name === "" ? t("JackiOh: 1v1 card game in your browser") : `${t(name)} · ${SITE_NAME}`;
 }
@@ -135,4 +156,22 @@ export function currentTitleFor(path: string): string {
 /** The canonical address of a path the client serves on `origin`, or null for one it does not (a 404). */
 export function canonicalUrlFor(path: string, origin: string = siteOrigin()): string | null {
   return screenNameFor(path) === null ? null : `${origin}${path}`;
+}
+
+let missingPath: string | null = null;
+
+/**
+ * R9231000: an address the client reads as a screen but finds nothing at (`/almanac/<id>` naming no card), so it has
+ * no canonical until the returned release is called.
+ */
+export function registerMissingPath(path: string): () => void {
+  missingPath = path;
+  return () => {
+    if (missingPath === path) missingPath = null;
+  };
+}
+
+/** What the canonical link names on `path`: none for one registered missing, else `canonicalUrlFor`'s. */
+export function currentCanonicalFor(path: string): string | null {
+  return path === missingPath ? null : canonicalUrlFor(path);
 }

@@ -940,7 +940,7 @@ describe("B29 extraction is a card or a relic, and the boss's own is refused", (
   });
 
   it("B29 the final boss's own relic is sent and its refusal is shown", () => {
-    const refusal = "test-boss-crown is a boss's own and cannot be extracted";
+    const refusal = "Boss Crown is a boss's own and cannot be extracted";
     const { dungeon, act } = fakeDungeon(
       runWith(
         { phase: "extractArtifact" },
@@ -1144,8 +1144,10 @@ describe("B30 the tiles send their actions under the always-on HUD", () => {
       render(<RunScreen dungeon={{ ...dungeon, content }} />);
       for (const [action, other] of others) {
         pick(action);
-        deck.forEach((_card, index) => {
-          expect(screen.getByTestId(other(index))).toBeEnabled();
+        deck.forEach((card, index) => {
+          // #9310: the Radiant list closes on a card that is Radiant already, and on no other.
+          if (action === "radiant" && card.radiant) expect(screen.getByTestId(other(index))).toBeDisabled();
+          else expect(screen.getByTestId(other(index))).toBeEnabled();
         });
       }
       pick("buff");
@@ -1158,6 +1160,25 @@ describe("B30 the tiles send their actions under the always-on HUD", () => {
       expect(act).not.toHaveBeenCalled();
       fireEvent.click(screen.getByTestId(buff(1)));
       expect(act).toHaveBeenCalledWith({ type: "buff", index: 1 });
+      cleanup();
+    }
+  });
+
+  it("#9310 both Make a card Radiant lists disable a card that is Radiant already", () => {
+    // DECK's second card is Radiant, the other two are not; the purse pays for every service.
+    for (const [run, pick, radiant] of [
+      [shopRun({ coins: 900, tickets: 90 }), pickShop, dungeonMapTestid.shopRadiant],
+      [runWith({ phase: "campfire" }), pickCampfire, dungeonMapTestid.campfireRadiant],
+    ] as const) {
+      const { dungeon, act } = fakeDungeon(run);
+      render(<RunScreen dungeon={dungeon} />);
+      pick("radiant");
+      expect(screen.getByTestId(radiant(1))).toBeDisabled();
+      fireEvent.click(screen.getByTestId(radiant(1)));
+      expect(act).not.toHaveBeenCalled();
+      expect(screen.getByTestId(radiant(0))).toBeEnabled();
+      fireEvent.click(screen.getByTestId(radiant(2)));
+      expect(act).toHaveBeenCalledWith({ type: "makeRadiant", index: 2 });
       cleanup();
     }
   });
@@ -1321,8 +1342,8 @@ describe("B30 the tiles send their actions under the always-on HUD", () => {
     fireEvent.click(screen.getByTestId(dungeonMapTestid.campfireMaxHp));
     expect(act).toHaveBeenCalledWith({ type: "gainMaxHp" });
     pickCampfire("radiant");
-    fireEvent.click(screen.getByTestId(dungeonMapTestid.campfireRadiant(1)));
-    expect(act).toHaveBeenCalledWith({ type: "makeRadiant", index: 1 });
+    fireEvent.click(screen.getByTestId(dungeonMapTestid.campfireRadiant(2)));
+    expect(act).toHaveBeenCalledWith({ type: "makeRadiant", index: 2 });
     pickCampfire("buff");
     fireEvent.click(screen.getByTestId(dungeonMapTestid.campfireBuff(0)));
     expect(act).toHaveBeenCalledWith({ type: "buff", index: 0 });

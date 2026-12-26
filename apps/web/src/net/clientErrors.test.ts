@@ -155,6 +155,19 @@ describe("#3619 a crash reaches the owners", () => {
     expect(seenClientErrorCountForTests()).toBe(CLIENT_ERROR_SEEN_MAX);
   });
 
+  it("R9231000 a card's address reports as /almanac/:id and shares the Almanac's budget", () => {
+    expect(routeOf(paths.almanacCard("core-001"))).toBe("/almanac/:id");
+    navigate(paths.almanac);
+    for (let at = 0; at < CLIENT_ERROR_REPORTS_PER_PAGE; at += 1) reportClientError("boundary", failure(`card ${String(at)}`));
+    expect(fetchMock).toHaveBeenCalledTimes(CLIENT_ERROR_REPORTS_PER_PAGE);
+    navigate(paths.almanacCard("core-001"));
+    reportClientError("boundary", failure("past the budget"));
+    expect(fetchMock).toHaveBeenCalledTimes(CLIENT_ERROR_REPORTS_PER_PAGE);
+    navigate(paths.collection);
+    reportClientError("boundary", failure("another screen"));
+    expect(fetchMock).toHaveBeenCalledTimes(CLIENT_ERROR_REPORTS_PER_PAGE + 1);
+  });
+
   it("a query-only move keeps the screen's budget", () => {
     vi.spyOn(window, "scrollTo").mockImplementation(() => {});
     navigate(paths.collection);

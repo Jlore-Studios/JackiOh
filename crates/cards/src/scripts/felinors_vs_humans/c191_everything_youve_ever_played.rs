@@ -6,19 +6,22 @@
 //! their printed face, Radiant ones on the Radiant face. With nothing played or nowhere to go it draws
 //! nothing (R129). R6510001: since issue #6510 each played Unit comes once at most (`unique`), so a short pool
 //! leaves zones open, and each copy's base stats are the declared `stats` (3/3, Radiant 6/6);
-//! `script_before_6510` drew with replacement at printed stats (R767000).
+//! `script_before_6510` drew with replacement at printed stats (R767000). R9304000: since issue #9304 each zone
+//! draws only among the Units that fit it (`fitting`).
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "felinorsvshumans-191";
 
-fn everything(radiant: bool, unique: bool) -> Script {
+pub(crate) fn everything(radiant: bool, unique: bool, fitting: bool) -> Script {
     Script {
         cry: Some(hook(move |ctx| {
             let stats = unique
                 .then(|| param(&*ctx, "stats"))
                 .map(|n| json!({ "attack": n, "health": n }));
-            let args = json!({ "fill": true, "radiant": radiant, "unique": unique, "stats": stats });
+            let args = json!({
+                "fill": true, "radiant": radiant, "unique": unique, "stats": stats, "fitting": fitting,
+            });
             vec![summon_played_copies(json_as(args))]
         })),
         ..Script::default()
@@ -27,16 +30,16 @@ fn everything(radiant: bool, unique: bool) -> Script {
 
 pub fn script() -> CardScripts {
     CardScripts {
-        base: everything(false, true),
-        radiant: everything(true, true),
+        base: everything(false, true, true),
+        radiant: everything(true, true, true),
     }
 }
 
 /// R767000: before issue #6510 the fill drew with replacement, at printed stats (R6510001).
 pub fn script_before_6510() -> CardScripts {
     CardScripts {
-        base: everything(false, false),
-        radiant: everything(true, false),
+        base: everything(false, false, false),
+        radiant: everything(true, false, false),
     }
 }
 
@@ -143,6 +146,54 @@ mod tests {
             let s = filled(false, "everything-none", json!([]), &[]);
             assert!(played_copies(&s).is_empty());
         }
+    }
+
+    /// TmackTroggasaur, a GIGA Unit.
+    const GIGA: &str = "vainglorious-086";
+
+    /// The lanes a GIGA, a 2/2 and a 5/5 come back in, over twelve seeds.
+    fn lanes_with_a_giga(radiant: bool) -> Vec<Vec<(String, i32)>> {
+        (0..12)
+            .map(|seed| {
+                let mut s = scenario(json!({
+                    "seed": format!("everything-giga-{seed}"),
+                    "active": "p1",
+                    "p1": { "hand": [card_spec(ID, radiant), STOCKPILE], "library": crate::filler(4) },
+                    "p2": { "hand": [STOCKPILE, GIGA, FIRST, SECOND], "library": crate::filler(4), "mana": 10 },
+                }));
+                s.end_turn();
+                s.state_mut().players[P2].mana.current = 10;
+                for (play, lane) in [(GIGA, 1), (FIRST, 3), (SECOND, 4)] {
+                    s.play(play, json!({ "zone": lane }));
+                }
+                s.end_turn();
+                s.play(ID, json!({}));
+                active_units_of(s.state(), P1)
+                    .into_iter()
+                    .map(|card| (card.def_id.clone(), jackioh_engine::giga::lanes_of(card)[0]))
+                    .collect()
+            })
+            .collect()
+    }
+
+    #[test]
+    fn r9304000_a_giga_costs_no_other_unit() {
+        for radiant in [false, true] {
+            for back in lanes_with_a_giga(radiant) {
+                let mut defs: Vec<&str> = back.iter().map(|(def, _)| def.as_str()).collect();
+                defs.sort_unstable();
+                let mut want = vec![FIRST, SECOND, GIGA];
+                want.sort_unstable();
+                assert_eq!(defs, want, "each played Unit once: {back:?}");
+            }
+        }
+    }
+
+    #[test]
+    fn r9304000_r767000_the_kept_script_still_loses_the_unit_drawn_for_a_covered_zone() {
+        under_kept(ID, crate::history::everything_before_9304(), || {
+            assert!(lanes_with_a_giga(false).iter().any(|back| back.len() == 2));
+        });
     }
 
     mod radiant {

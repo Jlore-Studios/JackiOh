@@ -359,17 +359,34 @@ pub const CENSUS: &[SetCensus] = &[
     SetCensus {
         set: "Puzzle Box",
         segment: "puzzlebox",
-        cards: 16,
+        cards: 20,
         unused: &[],
         shared_cards: &[],
         card_defined_tokens: &[],
         shared_tokens: &[],
         rarities: &[
-            ("Common", 6),
-            ("Rare", 6),
-            ("Epic", 3),
+            ("Common", 7),
+            ("Rare", 8),
+            ("Epic", 4),
             ("Legendary", 0),
             ("Mythic", 1),
+        ],
+    },
+    // R9249052: Battlegrounds' own cards are in no total or tag count.
+    SetCensus {
+        set: "Battlegrounds",
+        segment: "battlegrounds",
+        cards: 1,
+        unused: &[],
+        shared_cards: &[],
+        card_defined_tokens: &[],
+        shared_tokens: &[],
+        rarities: &[
+            ("Common", 0),
+            ("Rare", 1),
+            ("Epic", 0),
+            ("Legendary", 0),
+            ("Mythic", 0),
         ],
     },
 ];

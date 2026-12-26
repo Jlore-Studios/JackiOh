@@ -574,9 +574,10 @@ describe("R711000 internationalisation and reader language", () => {
     }
   });
 
-  it("R711000 #8941 every server refusal a player can meet reads in Chinese, and unchanged in English", async () => {
-    // The server's exact words, by the file under crates/server/src that writes them. A filled-in sentence
-    // stands here as the server sends it, with its value in it. A reworded one falls back to English.
+  it("R711000 #8941 #9310 every server and Dungeon run refusal a player can meet reads in Chinese, and unchanged in English", async () => {
+    // The exact words, by the file that writes them: under crates/server/src, or the run's own, by its full
+    // path. A filled-in sentence stands here as it is sent, with its value in it; a card or relic name is put
+    // in place of the run's id where it is drawn (#9310). A reworded one falls back to English.
     const REFUSALS: Record<string, readonly string[]> = {
       "api/http.rs": ["a new server is taking over; try again"],
       "social/friends.rs": [
@@ -711,6 +712,19 @@ describe("R711000 internationalisation and reader language", () => {
         "other replays are opening right now; try again in a moment",
       ],
       "api/consent.rs": ["that month and year of birth cannot be right"],
+      "crates/run/src/lib.rs": [
+        "a starting deck holds 10 cards, not 9",
+        "10 cards need a slot of Rare or better, and level 1 has 5",
+        "the relics are worth 9 points, over 8",
+        "temp-final-relic is a boss's own and cannot be extracted",
+        "no card to remove",
+        "no such card to extract",
+        "no such cards to remove",
+        "50 Coins needed, 30 held",
+        "the deck is full at 60 cards",
+        "not enough max Health",
+        "not enough to pay",
+      ],
     };
     const rows = Object.entries(REFUSALS).flatMap(([file, sentences]) => sentences.map((sentence) => ({ file, sentence })));
     expect(rows.filter(({ sentence }) => t(sentence) !== sentence)).toEqual([]);

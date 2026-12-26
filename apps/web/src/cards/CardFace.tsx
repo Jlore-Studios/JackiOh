@@ -153,6 +153,7 @@ import { WoozyName } from "../game/woozy.tsx";
 import { isGlitch } from "./glitch.ts";
 import { GlitchBlob } from "./GlitchBlob.tsx";
 import { artMotionOf, boardLookOf, boardNameOf, showsFullArt, tierOfLook, useCardLook, wornBoardLook } from "./fullArt.ts";
+import { lookIdOf } from "./lookOf.ts";
 import { FullArtSignature } from "./FullArtSignature.tsx";
 import { foilFor, frameRarity } from "./frame.ts";
 import type { FaceModel, RichText } from "./model.ts";
@@ -463,8 +464,10 @@ function CardFace({
   // holding a board, which wears that board's picture.
   const starship = face.inPlay ? face.starship : null;
   const anomaly = face.inPlay ? (face.anomaly ?? null) : null;
+  // R9249053: a Battlegrounds rewrite draws its original's picture, so what the picture can do is the original's.
+  const artId = lookIdOf(face.defId);
   // R2944001: Immersive lays its subject on a near layer over its hazed backdrop where the picture has parts.
-  const immersive = full && look.version === VERSION_IMMERSIVE_ID && !fullArt && !glitch && hasArtParts(face.defId, starship, anomaly);
+  const immersive = full && look.version === VERSION_IMMERSIVE_ID && !fullArt && !glitch && hasArtParts(artId, starship, anomaly);
   // R2715001: an Animated look moves its art's own layers while a slot is theirs. R2944002: Immersive's depth moves in
   // the same slot, one per face, Animated or not. R3340000: a card in play moves its art for an animated or signed level and
   // for a Mythic; a hovered or focused one claims a slot to answer in, ranked first (motionSlots.ts).
@@ -475,12 +478,12 @@ function CardFace({
   // R3344000: an Epic or rarer face, or a full-art one, draws its picture as depth planes unless the viewer's motion
   // settings ask for the flat picture, which also holds its foil still under the fx intensity off.
   const { flat, fxOff } = useDepthMotion();
-  const wantsDepth = hasDepth({ rarity, fullArt, version: look.version, glitch, planed: hasArtPlanes(face.defId, starship, picture, face.radiant) });
+  const wantsDepth = hasDepth({ rarity, fullArt, version: look.version, glitch, planed: hasArtPlanes(artId, starship, picture, face.radiant) });
   const depth = wantsDepth && !flat;
   // R3350000: where it has depth, a Mythic's normal picture draws its diorama in place of the planes.
-  const diorama = depth && picture === "normal" && starship === null && anomaly === null ? shownDioramaOf(face.defId, face.radiant) : null;
+  const diorama = depth && picture === "normal" && starship === null && anomaly === null ? shownDioramaOf(artId, face.radiant) : null;
   // R8876000: a Mythic whose picture is delivered in layers has no diorama, so its full face moves its layers in its place.
-  const layeredMythic = depth && rarity === "Mythic" && picture === "normal" && artUrl(face.defId, face.radiant) !== null;
+  const layeredMythic = depth && rarity === "Mythic" && picture === "normal" && artUrl(artId, face.radiant) !== null;
   const artMoves = full ? look.animated || layeredMythic : board && (cardLook.animated || rarity === "Mythic");
   // R2715001, R3340000: a full art's drift, band sweep and signature move in the same one ranked slot as its art's layers.
   // R3350000: and a diorama's loops.
@@ -504,8 +507,8 @@ function CardFace({
   // R2943001: Set showcase wears its set's look; Out of frame cuts its subject out over the frame where the picture has
   // parts (a Starship in play's and a Legacy card's have none).
   const showcase = look.version === VERSION_SET_SHOWCASE_ID ? showcaseFamilyOf(face.set) : null;
-  const outOfFrame = full && look.version === VERSION_OUT_OF_FRAME_ID && !fullArt && !glitch && hasArtParts(face.defId, starship, anomaly);
-  const motion = faceMotion.moving && (artMoves || engaged) ? artMotionOf(face.defId) : null;
+  const outOfFrame = full && look.version === VERSION_OUT_OF_FRAME_ID && !fullArt && !glitch && hasArtParts(artId, starship, anomaly);
+  const motion = faceMotion.moving && (artMoves || engaged) ? artMotionOf(artId) : null;
   const shape: ArtShape = fullArt || extended || artFirst ? "full" : ART_SHAPE[face.type];
   // R3350000: a diorama never breaks the frame: its subject is a stack across slices of every plane, so lifting and growing
   // the near plane alone would pull one part of the model away from the rest.

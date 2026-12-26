@@ -1,0 +1,209 @@
+[
+  {
+    "id": "bg-aug-stimmycheck",
+    "name": "Stimmycheck",
+    "tier": "silver",
+    "category": "economy",
+    "text": "Gain 3 gold now and 3 more next shop.",
+    "rounds": [3, 6],
+    "rules": [{"on": "picked", "effects": [{"type": "gold", "n": 3}, {"type": "goldNext", "n": 3}]}]
+  },
+  {
+    "id": "bg-aug-toe-insurance",
+    "name": "Toe Insurance",
+    "tier": "silver",
+    "category": "backrow",
+    "text": "The first Trap you buy each shop costs (0).",
+    "rounds": [3, 6, 9],
+    "passives": [{"type": "freeTrap"}]
+  },
+  {
+    "id": "bg-aug-window-shopping",
+    "name": "Window Shopping",
+    "tier": "silver",
+    "category": "shop",
+    "text": "Your first 2 refreshes each shop cost (0).",
+    "rounds": [3, 6, 9],
+    "rules": [{"on": "picked", "effects": [{"type": "freeRefreshes", "n": 2}]}, {"on": "roundStart", "effects": [{"type": "freeRefreshes", "n": 2}]}]
+  },
+  {
+    "id": "bg-aug-extra-shelf",
+    "name": "Extra Shelf",
+    "tier": "silver",
+    "category": "shop",
+    "text": "Your shops show 1 more Unit.",
+    "rounds": [3, 6, 9],
+    "passives": [{"type": "shopUnits", "n": 1}]
+  },
+  {
+    "id": "bg-aug-bench-press",
+    "name": "Bench Press",
+    "tier": "silver",
+    "category": "board",
+    "text": "End of turn: Give each Unit in your hand +1/+1.",
+    "rounds": [3, 6],
+    "rules": [{"on": "shopEnd", "effects": [{"type": "buff", "to": {"who": "hand"}, "attack": 1, "health": 1}]}]
+  },
+  {
+    "id": "bg-aug-crash-diet",
+    "name": "Crash Diet",
+    "tier": "silver",
+    "category": "tradeOff",
+    "text": "Your hero loses 8 Health. Add 2 random Tier 3 Units to your hand.",
+    "rounds": [3],
+    "rules": [{"on": "picked", "effects": [{"type": "loseHealth", "n": 8}, {"type": "addRandom", "pick": {"kind": "unit", "tiers": {"exactly": 3}}, "n": 2}]}]
+  },
+  {
+    "id": "bg-aug-delivery-window",
+    "name": "Delivery Window",
+    "tier": "silver",
+    "category": "quest",
+    "text": "In 4 rounds, add a random Radiant Tier 3 Unit to your hand.",
+    "rounds": [3, 6],
+    "rules": [{"on": "picked", "effects": [{"type": "later", "rounds": 4, "effects": [{"type": "addRandom", "pick": {"kind": "unit", "tiers": {"exactly": 3}}, "radiant": true}]}]}]
+  },
+  {
+    "id": "bg-aug-sore-loser",
+    "name": "Sore Loser",
+    "tier": "silver",
+    "category": "streak",
+    "text": "After you lose a combat, gain 1 gold next shop. After every third loss in a row, Discover a Unit of your tavern tier or lower.",
+    "rounds": [3, 6],
+    "rules": [{"on": "lost", "effects": [{"type": "goldNext", "n": 1}]}, {"on": "lost", "when": [{"type": "lossesInRow", "n": 3}], "effects": [{"type": "find", "pick": {"kind": "unit", "tiers": "tavern"}}]}]
+  },
+  {
+    "id": "bg-aug-rainy-day-jar",
+    "name": "Rainy Day Jar",
+    "tier": "gold",
+    "category": "economy",
+    "text": "Keep up to 4 unspent gold between shops.",
+    "rounds": [3, 6],
+    "passives": [{"type": "keepGold", "max": 4}]
+  },
+  {
+    "id": "bg-aug-the-usual",
+    "name": "The Usual",
+    "tier": "gold",
+    "category": "tribe",
+    "text": "Each shop, the first Unit shown shares a tribe with your leftmost Unit.",
+    "rounds": [3, 6, 9],
+    "passives": [{"type": "sharedTribe"}]
+  },
+  {
+    "id": "bg-aug-bulk-discount",
+    "name": "Bulk Discount",
+    "tier": "gold",
+    "category": "shop",
+    "text": "The third Unit you buy each shop costs (0).",
+    "rounds": [3, 6, 9],
+    "passives": [{"type": "freeUnit", "nth": 3}]
+  },
+  {
+    "id": "bg-aug-all-in-on-red",
+    "name": "All In on Red",
+    "tier": "gold",
+    "category": "tradeOff",
+    "text": "Your shops show 2 fewer Units. Every Unit in them has +2/+2.",
+    "rounds": [3, 6, 9],
+    "passives": [{"type": "shopUnits", "n": -2}, {"type": "shopBuff", "attack": 2, "health": 2}]
+  },
+  {
+    "id": "bg-aug-cull",
+    "name": "Cull",
+    "tier": "gold",
+    "category": "quest",
+    "text": "After 25 enemy Units have died in your combats, Discover a Tier 6 Unit.",
+    "rounds": [3, 6],
+    "rules": [{"on": "enemyDied", "every": 25, "once": "game", "effects": [{"type": "find", "pick": {"kind": "unit", "tiers": {"exactly": 6}}}]}]
+  },
+  {
+    "id": "bg-aug-recycling-initiative",
+    "name": "Recycling Initiative",
+    "tier": "gold",
+    "category": "onDeath",
+    "text": "Each time 5 friendly Units have died, add a random tavern spell to your hand.",
+    "rounds": [3, 6],
+    "rules": [{"on": "friendDied", "every": 5, "effects": [{"type": "addRandom", "pick": {"kind": "spell", "tiers": "tavern"}}]}]
+  },
+  {
+    "id": "bg-aug-hot-hand",
+    "name": "Hot Hand",
+    "tier": "gold",
+    "category": "streak",
+    "text": "After you win a combat, gain 1 gold next shop for each win in a row, up to 3.",
+    "rounds": [3, 6],
+    "rules": [{"on": "won", "when": [{"type": "winsInRow", "n": 1}], "effects": [{"type": "goldNext", "n": 1}]}, {"on": "won", "when": [{"type": "winsInRow", "n": 2}], "effects": [{"type": "goldNext", "n": 2}]}, {"on": "won", "when": [{"type": "winsInRow", "n": 3, "more": true}], "effects": [{"type": "goldNext", "n": 3}]}]
+  },
+  {
+    "id": "bg-aug-severance-package",
+    "name": "Severance Package",
+    "tier": "prismatic",
+    "category": "economy",
+    "text": "The first Unit you sell each shop sells for gold equal to its tier + 1.",
+    "rounds": [3, 6],
+    "passives": [{"type": "saleByTier", "extra": 1}]
+  },
+  {
+    "id": "bg-aug-hostile-takeover",
+    "name": "Hostile Takeover",
+    "tier": "prismatic",
+    "category": "combat",
+    "text": "After you win a combat, add a plain copy of a random enemy Unit from it, of your tavern tier or lower, to your hand.",
+    "rounds": [3, 6, 9],
+    "rules": [{"on": "won", "effects": [{"type": "addFoeUnit", "upToTavern": true}]}]
+  },
+  {
+    "id": "bg-aug-gifted-program",
+    "name": "Gifted Program",
+    "tier": "prismatic",
+    "category": "backrow",
+    "text": "Your Field Spells and Field Traps are Radiant.",
+    "rounds": [3, 6, 9],
+    "passives": [{"type": "radiantFields"}]
+  },
+  {
+    "id": "bg-aug-the-back-room",
+    "name": "The Back Room",
+    "tier": "prismatic",
+    "category": "shop",
+    "text": "One Unit in every shop is one tier above your tavern.",
+    "rounds": [3, 6, 9],
+    "passives": [{"type": "tierAbove"}]
+  },
+  {
+    "id": "bg-aug-selective-breeding",
+    "name": "Selective Breeding",
+    "tier": "prismatic",
+    "category": "shop",
+    "text": "Tier 3 and lower Units fuse into a Radiant from 2 copies instead of 3.",
+    "rounds": [3, 6],
+    "passives": [{"type": "fuseFrom", "copies": 2, "tierMax": 3}]
+  },
+  {
+    "id": "bg-aug-deal-with-the-devil",
+    "name": "Deal with the Devil",
+    "tier": "prismatic",
+    "category": "tradeOff",
+    "text": "Halve your hero's Health, rounded up. Your tavern goes up 2 tiers now.",
+    "rounds": [3, 6],
+    "rules": [{"on": "picked", "effects": [{"type": "halveHealth"}, {"type": "tierUp", "n": 2}]}]
+  },
+  {
+    "id": "bg-aug-closed-for-renovation",
+    "name": "Closed for Renovation",
+    "tier": "prismatic",
+    "category": "quest",
+    "text": "You have no shop next round and the round after. Then add 2 random Tier 6 Units to your hand.",
+    "rounds": [6],
+    "rules": [{"on": "picked", "effects": [{"type": "closeShop", "rounds": 2}, {"type": "later", "rounds": 3, "effects": [{"type": "addRandom", "pick": {"kind": "unit", "tiers": {"exactly": 6}}, "n": 2}]}]}]
+  },
+  {
+    "id": "bg-aug-main-character",
+    "name": "Main Character",
+    "tier": "prismatic",
+    "category": "streak",
+    "text": "While you are on a winning streak of 2 or more, your first 3 refreshes each shop cost 1 less gold and every Unit you buy has +2/+2.",
+    "rounds": [3, 6, 9],
+    "passives": [{"type": "winningStreak", "from": 2, "refreshLess": 1, "refreshes": 3, "attack": 2, "health": 2}]
+  }
+]

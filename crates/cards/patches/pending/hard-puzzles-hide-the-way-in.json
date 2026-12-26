@@ -1,0 +1,20 @@
+{
+  "title": "Hard puzzles hide the way in, and submit themselves",
+  "sources": "#9269",
+  "notes": "Hard and Extreme puzzles are chain boards that ask only for Lethal or Clear board (R9269000, R9269001), solve themselves on the action that meets the goal (R9269002) and end on an execution (R9269003). Puzzle Box #17 to #20 join a held set (R9269004), so no deck or pack changes. visual for their art recipes under apps/web/src/cards/ (R2529000). Eleven Hall of Fame puzzles are replaced; migration 0131 retires the stored Hard puzzles (R9269005).",
+  "player": {
+    "title": "Harder puzzles, with a bigger finish",
+    "new": [],
+    "balance": [],
+    "changes": [
+      "Hard puzzles no longer ask you to mirror a board or reach a Health total. Every one is a board of Deaths and blasts that can kill you too.",
+      "A puzzle solves itself the moment you reach its goal, then finishes off the enemy hero. If your own hero dies, you fail at once.",
+      "Four new puzzle cards: Powder Keg, Pressure Vessel, Blood Idol and Short Fuse.",
+      "The Puzzle hall of fame has 11 new puzzles."
+    ],
+    "text": [],
+    "fixes": []
+  },
+  "cards": [],
+  "visual": true
+}

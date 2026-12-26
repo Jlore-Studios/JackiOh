@@ -1,0 +1,260 @@
+# Battlegrounds: the plan
+
+2026-12-25 · written from the owner's request and answers of the same day (squishy-squooby)
+
+> **Status: the plan of record** (tracker #9248, part 1 #9249). The rules are spec §18 (`spec/18-battlegrounds.md`); where this plan and
+> the spec disagree, the spec wins and this file is the bug. A number marked _strawman_ is a named constant to
+> be tuned (CLAUDE.md rule 9: `BG_…` in `crates/run/src/config.rs`). The tracker lists the parts.
+
+## Contents
+
+- [BG0. The mode in one page](#bg0-the-mode-in-one-page)
+- [BG1. What the owner decided](#bg1-what-the-owner-decided)
+- [BG2. The round](#bg2-the-round)
+- [BG3. The shop](#bg3-the-shop)
+- [BG4. Units, tribes and Radiant copies](#bg4-units-tribes-and-radiant-copies)
+- [BG5. The backrow](#bg5-the-backrow)
+- [BG6. Tavern spells](#bg6-tavern-spells)
+- [BG7. Heroes](#bg7-heroes)
+- [BG8. Augments](#bg8-augments)
+- [BG9. Combat](#bg9-combat)
+- [BG10. Damage, pairing and places](#bg10-damage-pairing-and-places)
+- [BG11. Bots](#bg11-bots)
+- [BG12. Ranked, the rating and the leaderboard](#bg12-ranked-the-rating-and-the-leaderboard)
+- [BG13. Custom lobbies](#bg13-custom-lobbies)
+- [BG14. Statistics](#bg14-statistics)
+- [BG15. Rewards](#bg15-rewards)
+- [BG16. Where it lives](#bg16-where-it-lives)
+- [BG17. The switch, and opening](#bg17-the-switch-and-opening)
+- [BG18. The parts](#bg18-the-parts)
+- [BG19. Out of scope](#bg19-out-of-scope)
+
+## BG0. The mode in one page
+
+Eight players, each with a hero, build a warband and fight each other in pairs until one is left.
+
+1. You pick 1 of 4 heroes, each with a hero power.
+2. Each round opens with the **shop**: you spend gold on Units, one tavern spell and one backrow card a shop,
+   refresh it, freeze it or raise your tavern tier for stronger cards.
+3. Your warband is the board the game already has: 5 Units on 5 lanes, and up to 5 backrow cards behind them.
+4. Three copies of a Unit become one **Radiant** copy, twice as strong, and playing it finds you a Unit of the
+   next tier.
+5. On rounds 3, 6 and 9 everyone picks 1 of 3 **augments**, the lobby all on the same tier.
+6. When the shop closes you fight one other player. Combat plays itself. The loser takes damage.
+7. The last player standing is 1st. In ranked, the top 4 is a win.
+
+The shape is Hearthstone Battlegrounds', the augments are Teamfight Tactics', and the warband, the hidden
+Traps, the lanes and Radiant are JackiOh's.
+
+## BG1. What the owner decided
+
+| Question | Answer (2026-12-25) |
+| --- | --- |
+| How far a card may change | Adapt freely (its own tier, stats and text; same name, art and idea), and new Battlegrounds-only cards too |
+| Backrow | A Trap is armed for one combat, then gone, sprung or not. Field Spells are permanent |
+| Heroes | Yes, with hero powers: pick 1 of 4, about 16 at launch, beside the augments |
+| Bots | Unmarked, as on the ranked ladder: the Terms say so, nothing in a ranked lobby or on the leaderboard does |
+| Tribes | Five, the same five in every game, 2 or 3 of them made for Battlegrounds; existing cards may be tagged |
+| Release | Merged closed: off in production, on in staging, until the owner has played it and says open |
+| The bot's priority | `priority:medium` |
+| Rewards | Ranked pays by place, top 4 as a win at the ladder's rates, under the same daily cap. Custom lobbies pay nothing |
+| Statistics | A page of its own, from people's ranked games; no gather lane |
+
+Read into those, and open to a veto:
+
+- **Field Traps are permanent**, as Field Spells are: in the card game a Field Trap is the trap that stays.
+- **In a custom lobby** the host adds the bots, so its bot seats say they are bots. "Unmarked" is ranked's.
+- **Players see "rating", never "Elo"**: the client's writing rules ban the word (`apps/web/src/writing.test.ts`).
+  The number is shown, as the puzzles' is, though the ranked ladder hides its own.
+
+## BG2. The round
+
+| | Strawman |
+| --- | --- |
+| Hero pick | 30 s |
+| Shop time | 35 s on round 1, 5 s more each round, 75 s at most; 15 s more on an augment round |
+| Gold | 3 on round 1, 1 more each round, 10 at most; unspent gold is lost |
+| Combat | played back in at most 25 s; the shop's clock starts after it |
+
+A shop ends early when every person alive has pressed Ready. **The shop's clock starts when the playback ends**,
+never during it: Hearthstone's runs from the start of combat, and long fights eating the shop is that mode's
+oldest complaint.
+
+What happens, in order: the round starts (its pairs, gold, start-of-round effects, the augment offer on its
+rounds) → the shop → the shop ends (end-of-shop effects, unspent gold lost) → combat → damage → the dead are placed
+→ each surviving player's Traps are discarded → the next round.
+
+## BG3. The shop
+
+| Tier | Units offered | Gold to reach it | Copies of each Unit in the pool | Backrow slots |
+| --- | --- | --- | --- | --- |
+| 1 | 3 | — | 16 | 1 |
+| 2 | 4 | 5 | 15 | 2 |
+| 3 | 4 | 7 | 13 | 2 |
+| 4 | 5 | 8 | 11 | 3 |
+| 5 | 5 | 9 | 9 | 4 |
+| 6 | 5 | 10 | 7 | 5 |
+
+- Beside the Units each shop holds **one tavern spell and one backrow card**, at your tier or below.
+- A Unit costs 3 gold and sells for 1. A refresh costs 1. Freezing keeps the whole shop for next round, free.
+- Going up a tier costs 1 less for each round you wait. Tier 6 is the top. Players read "tier up", never "upgrade", which is the old word for Buff (R1320).
+- **One pool.** The whole lobby draws Units from the same copies, whatever its size. Sold Units go back, a
+  Radiant copy as three; a dead player's Units go back too. Spells and backrow cards are not limited.
+- Bought cards go to your **hand** (10 at most), and are played from it onto a lane. Units can be moved between
+  lanes freely in the shop. Lanes matter: adjacency and cleave are real, and Units attack from left to right.
+
+All of the above are strawmen.
+
+## BG4. Units, tribes and Radiant copies
+
+- **A Unit's Battlegrounds entry** is content, not a catalog edit: its tier, tribes, Attack, Health, text and
+  shop effects, over an existing card's art, name and engine script (`def`). What it does **in combat** is that
+  script, unchanged; what it does **in the shop** is the entry's own list of shop rules (below). A card whose
+  combat text has to change, and a brand-new card, is a card of the **Battlegrounds set**, a single-player set no
+  deck, pack or pool ever reaches (as Infinite Assault is, R4577000).
+  An entry whose words are its card's own leaves `text` and `radiantText` out, and never lists the card's
+  keywords: both are read from the card, so a card reworded in the card game is reworded here. A copy fails a test.
+- **A Cry** happens when the Unit is played from hand in the shop, never in combat, and is written as shop rules.
+- **Tribes.** Five, all in every game, plus tribeless Units: see the content files for the lists.
+- **Radiant copies.** Three copies of a Unit across your hand and board fuse at once into its Radiant copy: twice
+  the entry's stats, plus every lasting buff the three had, on its Radiant face. Playing it finds a Unit: pick 1
+  of 3 from the tier above yours (6 at most), fixed when the copy was made. Radiant copies never fuse again.
+
+**Shop rules** are data, so a designer or the bot adds cards without engine code: a trigger (`cry`, `sold`,
+`bought`, `roundStart`, `shopEnd`, `refreshed`, `friendPlayed`, `spellCast`, …) and effects from one small
+vocabulary (buff someone, gain gold, find a card, refresh free, make Radiant, add a card, heal, …). Units, tavern
+spells, hero powers and augments all use the same vocabulary.
+
+## BG5. The backrow
+
+The backrow is what makes this mode JackiOh's rather than a copy.
+
+- **Traps** cost 1 or 2 gold. Placed face down, one is armed for **the next combat only**: it is discarded after
+  it, sprung or not. Opponents see a face-down card in the fight and nothing before it.
+- **Field Spells and Field Traps** cost 3 to 5 gold and are permanent. Field Spells are face up; Field Traps stay
+  hidden until they first spring.
+- **Slots open with your tier** (the table above), so a slot spent on a permanent card is a slot you no longer bluff
+  with. A placed card can be replaced; it is lost.
+- **Which Traps are in the mode.** Combat plays no cards, so only Traps that fire on what combat holds are used:
+  a Unit attacked, a Unit dying (the first, the Nth, the last), combat starting, damage. Hearthstone's own
+  secrets in Battlegrounds fire on the same two things. No Trap may prevent a player's elimination.
+- One Trap of each name at a time.
+
+## BG6. Tavern spells
+
+One a shop, at your tier or below. The price is paid to buy; casting it from hand is free and happens in the
+shop. Four jobs: lasting buffs, economy, finding cards, and **next combat only** effects. A tavern spell never fuses.
+
+## BG7. Heroes
+
+- Pick 1 of 4. Two players may have the same hero, since 16 heroes cannot give 8 players 4 each.
+- Everyone starts on 30 Health, plus the hero's own Armor (0 to 10), which is how a weak hero is balanced.
+- A hero power is passive or costs 0 to 3 gold, once a round unless it says otherwise.
+- Each is built on a character the cards already have. Nothing about heroes is sold or unlocked.
+
+## BG8. Augments
+
+- Offered at the start of rounds **3, 6 and 9**: pick 1 of 3. Each option can be swapped once, free. An option
+  you have seen never comes back in that game.
+- Three tiers, **Silver, Gold, Prismatic**. One sequence of three tiers is drawn a game and is the same for the
+  whole lobby, so nobody loses to luck of the tier; the options differ per player.
+- Strawman weights of the sequences: GGG 22, GSG 18, SGG 12, GGP 12, GPG 10, GPS 6, SSG 5, SSP 5, SGP 5, PSG 4, GSP
+  2, PGG 2, and 1 each for PPP, PSP, SPP, GPP, PGP, PPG (TFT's published odds, as weights).
+- No offer is all economy or all tribe. From round 6, a tribe augment is offered only for a tribe you field.
+- Lessons taken from TFT: tier an augment by its power and not its kind; change how a game is played rather
+  than add stats; nothing that only works for one build; every augment says which rounds it may be offered on.
+
+## BG9. Combat
+
+The real engine plays it (`crates/engine`), so keywords, Death effects, auras and Traps work as players know them.
+
+- The side with more Units attacks first; the seed breaks a tie. Sides alternate, each attacking from lane 1 to
+  lane 5 and round again. A Unit with 0 Attack, or that can't attack, is passed by.
+- The target is a random enemy Unit; a Taunt must be attacked first, and a Flying or Evasive Unit out of reach is
+  attacked last. **Heroes are not in the fight.**
+- Attacks are declared attacks, so the backrow's trap window opens on each.
+- A Unit summoned in the fight takes its lane's place in the order and can attack when it is reached. A summon
+  with no empty lane does nothing.
+- Combat ends when a side has no Units, when no one can attack, or at `BG_ATTACK_CAP`; the last two are ties.
+- Nothing a fight does lasts: both warbands are as they were when the shop closed.
+- **The server decides, the client replays.** The server folds the fight from both warbands and a seed. It sends the
+  fight's input, and the client's own engine plays the same fight for the board to draw. The server's result is the one that
+  counts. That keeps a fight a few KB rather than hundreds, and off a server of half a CPU.
+
+## BG10. Damage, pairing and places
+
+- **Damage** to the loser: the winner's tavern tier plus the tiers of its surviving Units (a token is 1), at most 5 on
+  rounds 1 to 3, 10 on rounds 4 to 7 and 15 after, and without a cap once 4 or fewer are alive. A tie hurts nobody.
+- **Pairing**: never one of your last 3 opponents while that is possible (2 with 4 alive, 1 with 3); while everyone is
+  alive, everyone before anyone twice. The next opponent is shown in the shop.
+- **An odd number alive**: one player fights the ghost of the last player out, as it was. A ghost deals damage and takes
+  none. Nobody meets a ghost twice running while another can.
+- **Places**: a player at 0 Health is out, in the lowest place left. Players out in the same round rank by Health (−2
+  above −7), then by their warband's total tiers, then by the seed, so no place is shared.
+- A game ends at round `BG_ROUNDS_MAX`, ranking the living by Health, so it always ends.
+
+## BG11. Bots
+
+- A bot is a policy over the same actions a person has, in the pure crate: it scores the shop, the tier, its tribe,
+  its pairs and its backrow with rules of thumb. **It never runs the card game's search AI**: that costs up to 4 seconds a decision, and
+  a lobby can hold seven bots.
+- Five strengths, as the ladder's bots have, from more noise to less. `cargo jackioh battlegrounds sim` plays lobbies of bots and
+  reports places by strength, hero, augment and Unit, which is how the numbers are tuned.
+- A person who leaves is played by a bot of middle strength from the next shop on; their place still counts as theirs.
+
+## BG12. Ranked, the rating and the leaderboard
+
+- One queue. Eight people near each other's rating start at once; a ticket that has waited its time out is filled up
+  with bots near it, as the ladder fills a duel (R1453).
+- **The rating is Glicko-2**, the ladder's own (`crates/shared/src/ranked/glicko2.rs`), read pairwise: a game is a win over
+  everyone below you and a loss to everyone above, in one rating period. It starts at 1000 and is the mode's own: the card game's is untouched.
+- The number is shown. The **leaderboard** lists people and bots alike, by rating, unmarked. It never shows a hand-set rating on a strict server, as the ladder's.
+- Bots play each other too, on a schedule, or their ratings would only move when someone meets them; a bots-only lobby is simulated in one step and costs the server one fold.
+- Seasons are the ladder's, with its soft reset.
+
+## BG13. Custom lobbies
+
+- A code and a link, as other lobbies have. The host picks the number of seats (2 to 8), fills any of them with bots of a strength they
+  choose, and sets the shop time (normal, slow or fast). One person and seven bots is a practice game.
+- Unrated, unpaid and out of the public statistics.
+
+## BG14. Statistics
+
+- A page of its own, `/battlegrounds/stats`, public: heroes, Units, backrow, tavern spells, augments and tribes, each with its average
+  place, top 4 rate, 1st rate, pick rate when offered and games counted, by patch. A row with too few games says so and shows no rate.
+- And yours: your places, average place, top 4 rate, best heroes and last games.
+- **From people's seats in ranked games only.** There is no gather lane: no self-play fills it, so it starts thin and grows.
+- Counts are folded into totals as a game ends, one row a card a patch, in the game's own transaction. No game keeps its full record past 7 days.
+
+## BG15. Rewards
+
+A ranked game pays its place: 1st to 4th the ladder's win, 5th to 8th its loss, inside the shared daily cap. XP is by rounds lived, never by
+actions, since the shop's actions are free to repeat. Custom lobbies pay nothing. No quest moves in Battlegrounds yet.
+
+## BG16. Where it lives
+
+| What | Where |
+| --- | --- |
+| The rules, content, views, combat and the bots: pure Rust | `crates/run/src/battlegrounds/`, constants in `crates/run/src/config.rs` |
+| Content | `crates/run/src/battlegrounds/content/*.json`, one file a kind (Units one a tribe), so parts do not meet in one file |
+| New cards and rewrites | the `Battlegrounds` set: `crates/cards/src/scripts/battlegrounds/` |
+| The lobby, the socket `/ws/battlegrounds`, the queue, ratings, statistics | `crates/server/src/battlegrounds/`, tables `battlegrounds_*` |
+| The screens | `apps/web/src/battlegrounds/`, a lazy chunk |
+| The simulator | `cargo jackioh battlegrounds sim` |
+
+A lobby is one in-memory actor holding one `BgState`, as a match is. Its state is saved as each phase ends and at the server's drain, so a
+deploy resumes it from there; if the new build no longer has a card it holds, the game is voided and rates nobody.
+
+## BG17. The switch, and opening
+
+`BATTLEGROUNDS` is an environment variable of the server, `on` in staging's vars and `off` in production's (`wrangler.jsonc`), as
+`LADDER_BOTS` is. Off, every route and the socket answer 404, and the client, which asks the server, shows no door. Dev and e2e builds have it on.
+Opening production is one line, a part of its own, and it waits for the owner's word.
+
+## BG18. The parts
+
+The night bot builds each part as its own pull request into `main`; a part names what it waits for ("Blocked by #n"). The tracker holds the list.
+
+## BG19. Out of scope
+
+Duos (teams), parties in ranked, spectating, guests, quests that move in Battlegrounds, voice lines for new cards, hero skins, a gather lane, and a Roblox version.
