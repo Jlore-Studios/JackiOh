@@ -33536,6 +33536,13 @@
     "9413": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-26T09:51:21Z",
+        "difficulty": "medium",
+        "provider": "claude-3",
+        "tier": "strong",
+        "why": "no line of the rule holds: two source files in crates/server plus tests and one ruling, with no engine, AI, cross-crate or migration work, about 11 files"
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
