@@ -31650,7 +31650,16 @@
       "failures": 0,
       "feedback_since": "2026-12-26T01:11:03Z",
       "issue": 9365,
-      "kind": "revise"
+      "kind": "revise",
+      "votes": {
+        "approvals": [],
+        "builder": "claude",
+        "built_by": "claude-3",
+        "rejections": [],
+        "reviews": [],
+        "sha": "1d12f4bdbfe55b20bc365e7b7fc51f708ea3bc73",
+        "tiers": {}
+      }
     }
   },
   "labels_synced": "b38e7fc47aa2afbe",
