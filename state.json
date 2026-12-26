@@ -34448,6 +34448,17 @@
     "9428": {
       "action": "plan",
       "asks": [],
+      "file_wait": {
+        "behind": [
+          9405
+        ],
+        "building": [],
+        "ends": "2026-12-26T13:38:25Z",
+        "paths": [
+          "e2e/scripts/spec-map.json"
+        ],
+        "since": "2026-12-26T11:38:25Z"
+      },
       "handoff": {
         "at": "2026-12-26T11:23:04Z",
         "family": "claude",
