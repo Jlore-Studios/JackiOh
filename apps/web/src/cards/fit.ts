@@ -245,7 +245,7 @@ function boxOf(element: HTMLElement): string {
   return `${element.clientWidth}x${element.clientHeight}`;
 }
 
-/** Marks a pool-grid holder whose layout the browser may skip. */
+/** Marks a holder whose layout the browser may skip (NearFace.tsx). */
 export const SKIPPABLE_ATTRIBUTE = "data-skippable";
 
 /** Each skippable holder's last reported state: true while its contents are skipped. */
