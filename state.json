@@ -62649,5 +62649,10 @@
     "issue": 2890,
     "pinned": true
   },
+  "usage_spool": {
+    "runs": [
+      "2026-12-26T09:04:16Z,51922070642,claude-1,opus,review,9404,hard,infra,infra,,,,,,,,,,4.5,,none,,,,,"
+    ]
+  },
   "version": 1
 }
