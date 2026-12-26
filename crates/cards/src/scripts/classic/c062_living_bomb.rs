@@ -205,7 +205,7 @@ mod tests {
                 for other in [&mine, &well, &pawn, &bomb] {
                     assert_eq!(s.card(other).counters.plague.unwrap_or(0), 0);
                 }
-                s.expect_mana(P1, 1);
+                s.expect_mana(P1, 2);
             }
 
             /// The Cry's counter is its own weapon: it destroys the enemy Unit at the start of their turn (R400).
@@ -367,7 +367,7 @@ mod tests {
                 s.end_turn();
 
                 assert_eq!(s.state().active, P1);
-                s.expect_mana(P1, 4 + 2);
+                s.expect_mana(P1, 5 + 2);
                 s.expect_in_zone(&fauci, "graveyard");
             }
 
@@ -382,7 +382,7 @@ mod tests {
                 s.end_turn();
 
                 assert_eq!(s.state().active, P2);
-                s.expect_mana(P2, 4 + 2);
+                s.expect_mana(P2, 5 + 2);
                 s.expect_in_zone(&fauci, "graveyard");
             }
 

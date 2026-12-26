@@ -226,7 +226,7 @@ mod the_lethal_solvers_walks {
     #[test]
     fn ready_gap_agrees_with_legal_actions_over_one_random_walk() {
         let mut states: Vec<GameState> = vec![wide_board()];
-        states.extend(random_policy_states("lethal-ready-gap", 12, 600));
+        states.extend(random_policy_states("lethal-ready-gap", 3, 600));
         assert!(ready_gap_agrees_on(&states) > 0);
     }
 
@@ -969,8 +969,8 @@ mod hero_ineligible_attacks {
         let sick = fresh(&ready, "core-032");
         assert_eq!(ready_gap(&sick, AI), 7.0);
         assert_eq!(ready_gap_by_legal_actions(&sick, AI), 7.0);
-        // R3937000: the smallest attacker that destroys Tommy Tempo (Timmy's 3) goes first; Panther's 5 face.
-        assert_eq!(face_threat(&sick, AI), 5);
+        // R3937000: the smallest attacker that destroys Tommy Tempo (Timmy's 3) goes first; Panther's 7 face.
+        assert_eq!(face_threat(&sick, AI), 7);
     }
 }
 

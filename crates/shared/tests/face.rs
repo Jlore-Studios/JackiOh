@@ -1039,6 +1039,50 @@ fn r3941001_every_written_face_names_only_its_faces_numbers() {
     assert!(written > 0, "PREMISE: some face has written words");
 }
 
+/// R3941001: written words state no keyword number, and no Cry, Death, Activate, Overload or Float, that
+/// their whole text does not (issue #9280 changed five cards whose written words still said the old text).
+#[test]
+fn r3941001_written_words_name_no_keyword_or_number_their_whole_text_lacks() {
+    use jackioh_shared::face::data::{SHORT_FORMS, ShortForm};
+    const NUMBERED: [&str; 4] = ["Tribute", "Activate", "Lucky", "Overload"];
+    const NAMED: [&str; 5] = ["Cry", "Death", "Activate", "Overload", "Float"];
+    let words_of = |text: &str| -> Vec<String> {
+        text.split(|c: char| !c.is_alphanumeric())
+            .filter(|word| !word.is_empty())
+            .map(str::to_string)
+            .collect()
+    };
+    let numbered = |text: &str| -> Vec<(String, String)> {
+        words_of(text)
+            .windows(2)
+            .filter(|pair| NUMBERED.contains(&pair[0].as_str()) && pair[1].parse::<u32>().is_ok())
+            .map(|pair| (pair[0].clone(), pair[1].clone()))
+            .collect()
+    };
+    ready();
+    let mut stale = Vec::new();
+    for (id, (base, radiant)) in SHORT_FORMS {
+        let def = registered_catalog().get(*id).unwrap_or_else(|| panic!("{id} is in the catalog"));
+        for (form, face) in [(base, &def.base), (radiant, &def.radiant)] {
+            let Some(ShortForm::Written { en, .. }) = form else {
+                continue;
+            };
+            let (whole_words, whole_numbers) = (words_of(&face.text), numbered(&face.text));
+            for (keyword, n) in numbered(en) {
+                if !whole_numbers.contains(&(keyword.clone(), n.clone())) {
+                    stale.push(format!("{id}: {keyword} {n}"));
+                }
+            }
+            for word in words_of(en) {
+                if NAMED.contains(&word.as_str()) && !whole_words.contains(&word) {
+                    stale.push(format!("{id}: {word}"));
+                }
+            }
+        }
+    }
+    assert!(stale.is_empty(), "written words say what the card no longer does: {stale:#?}");
+}
+
 /// R5038000: written words keep "While this is in your <zone>: …" word for word (C+ #37 Wardrum, M #87
 /// Tatches the Totem); with no colon after the zone it is an aura.
 #[test]

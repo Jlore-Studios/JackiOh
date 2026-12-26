@@ -1671,7 +1671,7 @@
       hurt: { voice: "sapi-giant", effect: "physicalTail" },
       hit: { effect: "physicalRelease" },
     },
-    "classicplus-065": { // Two Grapes
+    "classicplus-065": { // Three Grapes
       cast: { voice: "sapi-fruit", effect: ["calmWind", "drawRelease", "sparkleTail"] },
     },
     "classicplus-065-1": { // Rotten Grape

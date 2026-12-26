@@ -43,13 +43,14 @@ mod tests {
 
     const TAX: &str = "classicplus-t-ai-07";
     const FELINOR: &str = "core-043";
+    const FIVE: &str = "stand-in (5) 5/5";
     const ADAPTIVE_UI: &str = "core-074";
 
     /// p2's hand holds one card of each price; both decks are deep enough to cross several turns.
     fn setup(taxes: Vec<Value>, p2: Value) -> Scenario {
         crate::register_all();
         let mut hand = taxes;
-        hand.push(json!(STOCKPILE));
+        hand.push(json!(SPELL));
         scenario(json!({
             "p1": { "hand": hand, "library": [VANILLA, VANILLA, VANILLA, VANILLA], "mana": 8 },
             "p2": merged(
@@ -114,8 +115,8 @@ mod tests {
                 assert_eq!(price_of(&s, P2, MENACE), 4);
                 assert_eq!(price_of(&s, P2, FELINOR), 5);
                 s.play(VANILLA, json!({ "zone": 1 }));
-                // 4 mana, the taxed Vanilla paid 2.
-                s.expect_mana(P2, 2);
+                // 5 mana, the taxed Vanilla paid 2.
+                s.expect_mana(P2, 3);
             }
 
             #[test]
@@ -134,9 +135,9 @@ mod tests {
             fn taxes_only_the_opponent_your_own_cards_keep_their_prices_on_both_turns() {
                 let mut s = one_tax();
                 s.play(TAX, json!({}));
-                assert_eq!(price_of(&s, P1, STOCKPILE), 1);
+                assert_eq!(price_of(&s, P1, SPELL), 1);
                 s.end_turn().end_turn();
-                assert_eq!(price_of(&s, P1, STOCKPILE), 1);
+                assert_eq!(price_of(&s, P1, SPELL), 1);
             }
 
             #[test]
@@ -145,7 +146,7 @@ mod tests {
                 s.play(TAX, json!({})).end_turn();
                 assert_eq!(price_of(&s, P2, ADAPTIVE_UI), 0);
                 s.play(ADAPTIVE_UI, json!({ "x": 2, "targets": [{ "pick": "hero", "player": "p1" }] }));
-                s.expect_mana(P2, 2);
+                s.expect_mana(P2, 3);
             }
 
             #[test]
@@ -158,14 +159,14 @@ mod tests {
 
             #[test]
             fn a_price_the_tax_lifts_past_their_mana_drops_the_play_from_legal_actions() {
-                let mut s = one_tax();
+                let mut s = setup(vec![json!(TAX)], json!({ "hand": [VANILLA, MENACE, FIVE, ADAPTIVE_UI] }));
                 s.end_turn();
-                assert!(playable(&s, P2, FELINOR));
+                assert!(playable(&s, P2, FIVE));
                 s.end_turn();
                 s.play(TAX, json!({})).end_turn();
-                assert_eq!(s.state().players.p2.mana.current, 4);
-                assert!(!playable(&s, P2, FELINOR));
-                s.expect_refused(|s| s.play(FELINOR, json!({})));
+                assert_eq!(s.state().players.p2.mana.current, 5);
+                assert!(!playable(&s, P2, FIVE));
+                s.expect_refused(|s| s.play(FIVE, json!({})));
                 assert!(playable(&s, P2, MENACE));
             }
         }
@@ -182,7 +183,8 @@ mod tests {
                 assert_eq!(price_of(&s, P2, VANILLA), 3);
                 assert_eq!(price_of(&s, P2, MENACE), 5);
                 assert_eq!(price_of(&s, P2, ADAPTIVE_UI), 0);
-                assert!(!playable(&s, P2, MENACE));
+                assert_eq!(price_of(&s, P2, FELINOR), 6);
+                assert!(!playable(&s, P2, FELINOR));
                 s.end_turn();
                 assert_eq!(price_of(&s, P2, VANILLA), 1);
             }

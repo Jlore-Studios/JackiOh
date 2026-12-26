@@ -1,6 +1,6 @@
 //! Stinkyscape #80 Galaxy (SPEC §8.10 row 80, §6.3, R101, R767000, R366, R1872003, R1841002, R3869002, R469,
-//! R1086, R77, R1751000, R1852001, R1852000, R1878000, R5680001). Tribute 3 is the play validator's, read off
-//! `staticFlags.tribute` (R366); `script_v0_6_9n` keeps Tribute 2 for replays (R767000). `equip_picks` from
+//! R1086, R77, R1751000, R1852001, R1852000, R1878000, R5680001). Tribute 2 is the play validator's, read off
+//! `staticFlags.tribute` (R366); `script_before_9280` keeps Tribute 3 for replays (R767000). `equip_picks` from
 //! the Miners (`query::miners`; named by id through v0.6.2b), each pick a fresh Radiant-face copy fused
 //! straight into this, its Activate with it: two Discovers of three in turn, the second without the first;
 //! Radiant fuses every Miner in catalog order, mk1 first, asking nothing (five until Stinkyscape++ shipped,
@@ -12,10 +12,8 @@ use jackioh_engine::prelude::*;
 
 pub const ID: &str = "stinkyscape-080";
 
-/// Tribute 3 (R101).
-const TRIBUTE: i32 = 3;
-/// Tribute 2, through v0.6.9n.
-const TRIBUTE_V0_6_9G: i32 = 2;
+const TRIBUTE: i32 = 2;
+const TRIBUTE_BEFORE_9280: i32 = 3;
 
 /// Discover 2.
 const PICKS: i32 = 2;
@@ -31,9 +29,13 @@ pub fn script() -> CardScripts {
     galaxy(TRIBUTE)
 }
 
+pub fn script_before_9280() -> CardScripts {
+    galaxy(TRIBUTE_BEFORE_9280)
+}
+
 /// R767000: through v0.6.9n it was Tribute 2.
 pub fn script_v0_6_9n() -> CardScripts {
-    galaxy(TRIBUTE_V0_6_9G)
+    galaxy(TRIBUTE)
 }
 
 /// Both faces, played for `units` Units.
@@ -96,7 +98,7 @@ mod tests {
     /// (R1872000): S++ #15 and #16 gain several and S++ #13 and #14 Discover one.
     const ONE_RESOURCE_MINERS: usize = 5;
 
-    /// p1 plays the Galaxy into lane 4, its three Vanillas the Tribute.
+    /// p1 plays the Galaxy into lane 4, two of its three Vanillas the Tribute.
     fn played(radiant: bool) -> (Scenario, String) {
         played_on("s080", radiant)
     }
@@ -108,7 +110,7 @@ mod tests {
             json!({ "hand": [card_spec(ID, radiant)], "field": [VANILLA, VANILLA, VANILLA], "mana": 10 }),
             json!({}),
         );
-        let tributes = [1, 2, 3].map(|lane| s.unit_at(P1, lane).id);
+        let tributes = [1, 2].map(|lane| s.unit_at(P1, lane).id);
         s.play(ID, json!({ "zone": 4, "tributes": tributes }));
         let host = s.unit_at(P1, 4).id;
         (s, host)
@@ -130,9 +132,8 @@ mod tests {
         assert_eq!((printed.radiant.attack, printed.radiant.health), (Some(4), Some(4)));
     }
 
-    /// Tribute 3: two Units no longer pay it.
     #[test]
-    fn r101_it_needs_tribute_3() {
+    fn r101_it_needs_tribute_2() {
         let mut s = weapon_board(
             "s080-tribute",
             json!({ "hand": [ID], "field": [VANILLA, VANILLA, VANILLA] }),
@@ -142,9 +143,12 @@ mod tests {
         let [first, second, third] = [1, 2, 3].map(|lane| s.unit_at(P1, lane).id);
         s.expect_refused(|s| s.play(ID, json!({ "zone": 4 })));
         s.expect_refused(|s| s.play(ID, json!({ "zone": 4, "tributes": [first.as_str()] })));
-        s.expect_refused(|s| s.play(ID, json!({ "zone": 4, "tributes": [first.as_str(), second.as_str()] })));
-        s.play(ID, json!({ "zone": 4, "tributes": [first.as_str(), second.as_str(), third.as_str()] }));
+        s.expect_refused(|s| {
+            s.play(ID, json!({ "zone": 4, "tributes": [first.as_str(), second.as_str(), third.as_str()] }))
+        });
+        s.play(ID, json!({ "zone": 4, "tributes": [first.as_str(), second.as_str()] }));
         s.expect_in_zone(ID, "field");
+        assert!(s.unit(P1, 3).is_some(), "the third Unit stays");
     }
 
     /// R767000: through v0.6.9n two Units paid it.
@@ -156,7 +160,7 @@ mod tests {
                 json!({ "hand": [ID], "field": [VANILLA, VANILLA, VANILLA] }),
                 json!({}),
             );
-            assert_eq!(tribute_cost_of(s.state(), s.card(ID)), TRIBUTE_V0_6_9G);
+            assert_eq!(tribute_cost_of(s.state(), s.card(ID)), TRIBUTE);
             let [first, second] = [1, 2].map(|lane| s.unit_at(P1, lane).id);
             s.play(ID, json!({ "zone": 4, "tributes": [first.as_str(), second.as_str()] }));
             s.expect_in_zone(ID, "field");

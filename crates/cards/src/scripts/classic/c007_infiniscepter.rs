@@ -133,6 +133,11 @@ mod tests {
         }))
     }
 
+    /// Stockpile made (1): it draws 2 and heals 5.
+    fn cheap_stockpile() -> Value {
+        json!({ "def": STOCKPILE, "costMod": -1 })
+    }
+
     fn activations(s: &Scenario, player: PlayerId) -> Vec<Value> {
         let card = s.card(SCEPTER).id.clone();
         legal_actions(s.state(), player)
@@ -155,13 +160,13 @@ mod tests {
             #[test]
             fn r81_exiles_the_1_cost_or_less_spell_picked_in_the_play_action_and_remembers_it() {
                 crate::register_all();
-                let mut s = setup(json!({ "hand": [SCEPTER, STOCKPILE, FILLER] }), false, json!({}));
-                let spell = s.card(STOCKPILE).clone();
+                let mut s = setup(json!({ "hand": [SCEPTER, SPELL, FILLER] }), false, json!({}));
+                let spell = s.card(SPELL).clone();
 
                 s.play(SCEPTER, json!({ "zone": 1, "targets": pick::instance(&spell) }));
 
                 s.expect_in_zone(&spell, "exile");
-                assert_eq!(remembered(&s, SCEPTER), Some(json!({ "defId": STOCKPILE, "radiant": false })));
+                assert_eq!(remembered(&s, SCEPTER), Some(json!({ "defId": SPELL, "radiant": false })));
             }
 
             /// R2476000: to both seats; nothing in hand.
@@ -170,15 +175,15 @@ mod tests {
                 crate::register_all();
                 for radiant in [false, true] {
                     let mut s = setup(
-                        json!({ "hand": [card_spec(SCEPTER, radiant), card_spec(STOCKPILE, true), FILLER] }),
+                        json!({ "hand": [card_spec(SCEPTER, radiant), card_spec(SPELL, true), FILLER] }),
                         false,
                         json!({}),
                     );
                     let scepter = s.card(SCEPTER).id.clone();
                     assert!(crate::preview_seen(&s, P1, &scepter).is_empty(), "radiant {radiant}");
-                    let targets = pick::instance(s.card(STOCKPILE));
+                    let targets = pick::instance(s.card(SPELL));
                     s.play(SCEPTER, json!({ "zone": 1, "targets": targets }));
-                    let named = vec![("that Spell".to_string(), 1, Some("Radiant Stockpile".to_string()))];
+                    let named = vec![("that Spell".to_string(), 1, Some(format!("Radiant {SPELL}")))];
                     assert_eq!(crate::preview_seen(&s, P1, &scepter), named, "radiant {radiant}");
                     assert_eq!(crate::preview_seen(&s, P2, &scepter), named, "radiant {radiant}");
                 }
@@ -187,12 +192,12 @@ mod tests {
             #[test]
             fn r57_remembers_the_spell_s_radiant_flag() {
                 crate::register_all();
-                let mut s = setup(json!({ "hand": [SCEPTER, card_spec(STOCKPILE, true), FILLER] }), false, json!({}));
+                let mut s = setup(json!({ "hand": [SCEPTER, card_spec(SPELL, true), FILLER] }), false, json!({}));
 
-                let targets = pick::instance(s.card(STOCKPILE));
+                let targets = pick::instance(s.card(SPELL));
                 s.play(SCEPTER, json!({ "zone": 1, "targets": targets }));
 
-                assert_eq!(remembered(&s, SCEPTER), Some(json!({ "defId": STOCKPILE, "radiant": true })));
+                assert_eq!(remembered(&s, SCEPTER), Some(json!({ "defId": SPELL, "radiant": true })));
             }
 
             #[test]
@@ -234,8 +239,8 @@ mod tests {
             #[test]
             fn the_exiled_card_stays_in_exile_after_the_copies_are_cast() {
                 crate::register_all();
-                let mut s = setup(json!({ "hand": [SCEPTER, STOCKPILE, FILLER] }), false, json!({}));
-                let spell = s.card(STOCKPILE).clone();
+                let mut s = setup(json!({ "hand": [SCEPTER, SPELL, FILLER] }), false, json!({}));
+                let spell = s.card(SPELL).clone();
 
                 s.play(SCEPTER, json!({ "zone": 1, "targets": pick::instance(&spell) })).activate(SCEPTER, json!({}));
 
@@ -261,7 +266,7 @@ mod tests {
             #[test]
             fn r70_casts_a_fresh_copy_free_and_counted_as_a_play_the_copy_lands_in_your_graveyard_r87() {
                 crate::register_all();
-                let mut s = setup(json!({ "hand": [SCEPTER, STOCKPILE, FILLER] }), false, json!({}));
+                let mut s = setup(json!({ "hand": [SCEPTER, cheap_stockpile(), FILLER] }), false, json!({}));
                 let spell = s.card(STOCKPILE).clone();
                 s.play(SCEPTER, json!({ "zone": 1, "targets": pick::instance(&spell) }));
                 let played = s.state().players.p1.turn_log.cards_played;
@@ -269,8 +274,8 @@ mod tests {
                 s.activate(SCEPTER, json!({}));
 
                 assert_eq!(s.last_count("drawn"), 2);
-                s.expect_health(P1, 22);
-                s.expect_mana(P1, 3);
+                s.expect_health(P1, 25);
+                s.expect_mana(P1, 4);
                 assert_eq!(s.state().players.p1.turn_log.cards_played, played + 1);
                 let copies: Vec<CardInstance> =
                     s.pile(P1, "graveyard").into_iter().filter(|card| card.def_id == STOCKPILE).collect();
@@ -307,8 +312,8 @@ mod tests {
             #[test]
             fn r384_usable_the_turn_it_is_played_once_per_turn_a_second_is_refused_and_not_listed_back_next_turn() {
                 crate::register_all();
-                let mut s = setup(json!({ "hand": [SCEPTER, STOCKPILE, FILLER] }), false, json!({}));
-                let targets = pick::instance(s.card(STOCKPILE));
+                let mut s = setup(json!({ "hand": [SCEPTER, SPELL, FILLER] }), false, json!({}));
+                let targets = pick::instance(s.card(SPELL));
                 s.play(SCEPTER, json!({ "zone": 1, "targets": targets }));
 
                 s.activate(SCEPTER, json!({}));
@@ -323,8 +328,8 @@ mod tests {
             #[test]
             fn r384_only_in_its_controller_s_own_turn() {
                 crate::register_all();
-                let mut s = setup(json!({ "hand": [SCEPTER, STOCKPILE, FILLER] }), false, json!({ "hand": [FILLER, VANILLA] }));
-                let targets = pick::instance(s.card(STOCKPILE));
+                let mut s = setup(json!({ "hand": [SCEPTER, SPELL, FILLER] }), false, json!({ "hand": [FILLER, VANILLA] }));
+                let targets = pick::instance(s.card(SPELL));
                 s.play(SCEPTER, json!({ "zone": 1, "targets": targets }));
                 assert!(!activations(&s, P1).is_empty());
 
@@ -338,8 +343,8 @@ mod tests {
             #[test]
             fn r384_not_while_a_prompt_is_open() {
                 crate::register_all();
-                let mut s = setup(json!({ "hand": [SCEPTER, STOCKPILE, TUTOR, FILLER] }), false, json!({}));
-                let targets = pick::instance(s.card(STOCKPILE));
+                let mut s = setup(json!({ "hand": [SCEPTER, SPELL, TUTOR, FILLER] }), false, json!({}));
+                let targets = pick::instance(s.card(SPELL));
                 s.play(SCEPTER, json!({ "zone": 1, "targets": targets }));
                 assert!(!activations(&s, P1).is_empty());
 
@@ -353,8 +358,8 @@ mod tests {
             #[test]
             fn r384_the_activation_is_no_play_it_adds_nothing_to_the_turn_s_plays_beyond_the_cast() {
                 crate::register_all();
-                let mut s = setup(json!({ "hand": [SCEPTER, STOCKPILE, FILLER] }), false, json!({}));
-                let targets = pick::instance(s.card(STOCKPILE));
+                let mut s = setup(json!({ "hand": [SCEPTER, SPELL, FILLER] }), false, json!({}));
+                let targets = pick::instance(s.card(SPELL));
                 s.play(SCEPTER, json!({ "zone": 1, "targets": targets }));
                 let before = s.state().players.p1.turn_log.cards_played;
 
@@ -363,15 +368,15 @@ mod tests {
                 let plays: Vec<Value> =
                     s.last_events().iter().map(js).filter(|event| event["type"] == "cardPlayed").collect();
                 assert_eq!(plays.len(), 1);
-                assert!(matches_object(&plays[0], &json!({ "defId": STOCKPILE })));
+                assert!(matches_object(&plays[0], &json!({ "defId": SPELL })));
                 assert_eq!(s.state().players.p1.turn_log.cards_played, before + 1);
             }
 
             #[test]
             fn r78_leaving_the_field_clears_what_it_remembered() {
                 crate::register_all();
-                let mut s = setup(json!({ "hand": [SCEPTER, STOCKPILE, FILLER] }), false, json!({ "hand": [JAMMED, FILLER] }));
-                let targets = pick::instance(s.card(STOCKPILE));
+                let mut s = setup(json!({ "hand": [SCEPTER, SPELL, FILLER] }), false, json!({ "hand": [JAMMED, FILLER] }));
+                let targets = pick::instance(s.card(SPELL));
                 s.play(SCEPTER, json!({ "zone": 1, "targets": targets }));
                 let scepter = s.card(SCEPTER).clone();
 
@@ -389,7 +394,7 @@ mod tests {
                 // In hand an X Spell costs 0 (R65), so it is within the limit.
                 let targets = pick::instance(s.card(DIVIDEND));
                 s.play(SCEPTER, json!({ "zone": 1, "targets": targets }));
-                s.expect_mana(P1, 3);
+                s.expect_mana(P1, 4);
 
                 s.activate(SCEPTER, json!({}));
                 let asked = s.state().pending.clone();
@@ -397,14 +402,14 @@ mod tests {
                 let selections: Option<Vec<Value>> =
                     asked.map(|pending| pending.options.iter().map(|option| js(&option.selection)).collect());
                 let expected: Vec<Value> =
-                    [1, 2, 3].iter().map(|n| json!({ "pick": "mode", "option": n.to_string() })).collect();
+                    [1, 2, 3, 4].iter().map(|n| json!({ "pick": "mode", "option": n.to_string() })).collect();
                 assert_eq!(selections, Some(expected));
                 s.answer(json!("3"));
                 // The mana mode names no target (R5691009).
                 s.answer(json!("mana"));
 
                 assert_eq!(s.state().players.p1.mana.next_turn_mod, 3);
-                s.expect_mana(P1, 3);
+                s.expect_mana(P1, 4);
             }
         }
 
@@ -458,7 +463,7 @@ mod tests {
             fn the_radiant_face_still_picks_from_your_hand_only() {
                 crate::register_all();
                 let mut s = setup(
-                    json!({ "hand": [card_spec(SCEPTER, true), FILLER], "graveyard": [STOCKPILE] }),
+                    json!({ "hand": [card_spec(SCEPTER, true), FILLER], "graveyard": [SPELL] }),
                     true,
                     json!({}),
                 );
@@ -477,7 +482,7 @@ mod tests {
             fn r102_a_fuse_that_keeps_it_still_lets_it_cast_the_spell_its_own_cry_remembered() {
                 crate::register_all();
                 let mut s = setup(
-                    json!({ "hand": [SCEPTER, STOCKPILE, FILLER], "backrow": [{ "def": EXPERIMENT, "faceUp": false, "lane": 1 }] }),
+                    json!({ "hand": [SCEPTER, cheap_stockpile(), FILLER], "backrow": [{ "def": EXPERIMENT, "faceUp": false, "lane": 1 }] }),
                     false,
                     json!({ "hand": [MANA_WELL, FILLER] }),
                 );
@@ -506,7 +511,7 @@ mod tests {
                 s.activate(&scepter, json!({}));
 
                 assert_eq!(s.last_count("drawn"), 2);
-                s.expect_health(P1, 22);
+                s.expect_health(P1, 25);
                 assert_eq!(
                     s.pile(P1, "graveyard").iter().filter(|card| card.def_id == STOCKPILE).count(),
                     1

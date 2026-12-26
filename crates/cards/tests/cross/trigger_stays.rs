@@ -14,7 +14,7 @@ use jackioh_engine::effects;
 use jackioh_engine::testkit::*;
 
 const GARY: &str = "core-004";
-const STOCKPILE: &str = "core-005";
+const SPELL: &str = "stand-in (1) Spell";
 const VANILLA: &str = "core-008";
 const MOTHS: &str = "core-009";
 const PANTHER: &str = "core-032";
@@ -73,8 +73,8 @@ mod r212_a_reborn_body_does_not_answer_for_the_stay_that_died {
     fn r212_r174_fed_fauci_that_dies_attacking_and_comes_back_through_reborn_gets_no_plague_counter_for_the_hit_that_killed_it()
      {
         let mut g = scenario(json!({
-            "p1": { "hand": [STOCKPILE], "field": [{ "def": FAUCI, "lane": 1, "damage": 5 }], "library": LIBRARY },
-            "p2": { "hand": [STOCKPILE], "field": [{ "def": VANILLA, "lane": 1 }], "library": LIBRARY },
+            "p1": { "hand": [SPELL], "field": [{ "def": FAUCI, "lane": 1, "damage": 5 }], "library": LIBRARY },
+            "p2": { "hand": [SPELL], "field": [{ "def": VANILLA, "lane": 1 }], "library": LIBRARY },
         }));
         let fauci = g.unit_at(PlayerId::P1, 1);
         grant_reborn(&mut g, &fauci);
@@ -92,9 +92,9 @@ mod r212_a_reborn_body_does_not_answer_for_the_stay_that_died {
     fn r212_r53_r174_fed_fauci_forced_into_moths_to_the_flame_killed_by_the_strike_back_and_reborn_gets_no_plague_counter()
      {
         let mut g = scenario(json!({
-            "p1": { "hand": [STOCKPILE], "field": [{ "def": MOTHS, "lane": 1 }], "library": LIBRARY },
-            // 1 Health left of 7.
-            "p2": { "hand": [STOCKPILE], "field": [{ "def": FAUCI, "lane": 1, "damage": 6 }], "library": LIBRARY },
+            "p1": { "hand": [SPELL], "field": [{ "def": MOTHS, "lane": 1 }], "library": LIBRARY },
+            // 1 Health left of 8.
+            "p2": { "hand": [SPELL], "field": [{ "def": FAUCI, "lane": 1, "damage": 7 }], "library": LIBRARY },
         }));
         let fauci = g.unit_at(PlayerId::P2, 1);
         grant_reborn(&mut g, &fauci);
@@ -132,7 +132,7 @@ mod r212_a_reborn_body_does_not_answer_for_the_stay_that_died {
 
     fn trade(reborn: bool) -> Scenario {
         let mut g = scenario(json!({
-            "p1": { "hand": [VANILLA], "field": [{ "def": PANTHER, "lane": 1 }], "library": LIBRARY },
+            "p1": { "hand": [VANILLA], "field": [{ "def": PANTHER, "lane": 1, "damage": 2 }], "library": LIBRARY },
             "p2": { "hand": [VANILLA], "field": [{ "def": SORCERER, "lane": 1 }], "library": LIBRARY },
         }));
         let panther = g.unit_at(PlayerId::P1, 1);

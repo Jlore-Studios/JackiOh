@@ -196,38 +196,38 @@ const fn with_health(base: Handicap, hero_health: i32) -> Handicap {
 /// elite reads it (ghosts, bosses too); tiers 5, 10 and 15 are Easy's, Medium's and Hard's resources with
 /// their own health; `deck_size` is not read.
 pub const RUN_TIERS: [Handicap; RUN_ACTS * (RUN_ACT_TIERS + 1)] = [
-    tier_row(2, 0, -2, 2, 10),               // 1
-    tier_row(2, 0, -1, 2, 12),               // 2
-    tier_row(3, 0, -1, 2, 14),               // 3
-    tier_row(3, 0, -1, DRAW_EVERY_TURN, 16), // 4
+    tier_row(3, 0, -2, 2, 10),               // 1
+    tier_row(3, 0, -1, 2, 12),               // 2
+    tier_row(4, 0, -1, 2, 14),               // 3
+    tier_row(4, 0, -1, DRAW_EVERY_TURN, 16), // 4
     with_health(AI_DIFFICULTY.easy, 25),     // 5, the first mini-boss
-    tier_row(3, 0, 0, DRAW_EVERY_TURN, 18),  // 6
-    tier_row(4, 0, 0, DRAW_EVERY_TURN, 20),  // 7
-    tier_row(4, 0, 0, DRAW_EVERY_TURN, 22),  // 8
-    tier_row(4, 1, 0, DRAW_EVERY_TURN, 24),  // 9
+    tier_row(4, 0, 0, DRAW_EVERY_TURN, 18),  // 6
+    tier_row(5, 0, 0, DRAW_EVERY_TURN, 20),  // 7
+    tier_row(5, 0, 0, DRAW_EVERY_TURN, 22),  // 8
+    tier_row(5, 1, 0, DRAW_EVERY_TURN, 24),  // 9
     with_health(AI_DIFFICULTY.medium, 35),   // 10, the second mini-boss
-    tier_row(4, 1, 0, DRAW_EVERY_TURN, 26),  // 11
-    tier_row(5, 1, 0, DRAW_EVERY_TURN, 28),  // 12
-    tier_row(5, 1, 1, DRAW_EVERY_TURN, 30),  // 13
-    tier_row(6, 1, 1, DRAW_EVERY_TURN, 32),  // 14
+    tier_row(5, 1, 0, DRAW_EVERY_TURN, 26),  // 11
+    tier_row(6, 1, 0, DRAW_EVERY_TURN, 28),  // 12
+    tier_row(6, 1, 1, DRAW_EVERY_TURN, 30),  // 13
+    tier_row(7, 1, 1, DRAW_EVERY_TURN, 32),  // 14
     with_health(AI_DIFFICULTY.hard, 50),     // 15, the final boss
 ];
 /// DR5, R3586001, a strawman: an elite's own rows, `(tier, row)`, one per tier it stands on, none weaker than
 /// the one before, each stronger than that tier's `RUN_TIERS` row. Tier 1's is tier 2's (#4154); both open
-/// with a whole hand (R4159000); tiers 1 to 3 cap at 4 mana (R6828000).
+/// with a whole hand (R4159000); tiers 1 to 3 cap at 5 mana (R6828000, R9280000).
 pub const RUN_ELITE_TIERS: [(usize, Handicap); RUN_ACTS * RUN_ACT_TIERS] = [
-    (1, tier_row(4, 0, 0, DRAW_EVERY_TURN, 20)),
-    (2, tier_row(4, 0, 0, DRAW_EVERY_TURN, 20)),
-    (3, tier_row(4, 0, 0, DRAW_EVERY_TURN, 20)),
-    (4, tier_row(4, 0, 0, DRAW_EVERY_TURN, 22)),
-    (6, tier_row(4, 0, 0, DRAW_EVERY_TURN, 24)),
-    (7, tier_row(4, 1, 0, DRAW_EVERY_TURN, 26)),
-    (8, tier_row(5, 1, 0, DRAW_EVERY_TURN, 28)),
-    (9, tier_row(5, 1, 1, DRAW_EVERY_TURN, 30)),
-    (11, tier_row(5, 1, 1, DRAW_EVERY_TURN, 32)),
-    (12, tier_row(6, 1, 1, DRAW_EVERY_TURN, 34)),
-    (13, tier_row(6, 1, 1, DRAW_EVERY_TURN, 36)),
-    (14, tier_row(7, 1, 1, DRAW_EVERY_TURN, 38)),
+    (1, tier_row(5, 0, 0, DRAW_EVERY_TURN, 20)),
+    (2, tier_row(5, 0, 0, DRAW_EVERY_TURN, 20)),
+    (3, tier_row(5, 0, 0, DRAW_EVERY_TURN, 20)),
+    (4, tier_row(5, 0, 0, DRAW_EVERY_TURN, 22)),
+    (6, tier_row(5, 0, 0, DRAW_EVERY_TURN, 24)),
+    (7, tier_row(5, 1, 0, DRAW_EVERY_TURN, 26)),
+    (8, tier_row(6, 1, 0, DRAW_EVERY_TURN, 28)),
+    (9, tier_row(6, 1, 1, DRAW_EVERY_TURN, 30)),
+    (11, tier_row(6, 1, 1, DRAW_EVERY_TURN, 32)),
+    (12, tier_row(7, 1, 1, DRAW_EVERY_TURN, 34)),
+    (13, tier_row(7, 1, 1, DRAW_EVERY_TURN, 36)),
+    (14, tier_row(8, 1, 1, DRAW_EVERY_TURN, 38)),
 ];
 /// DR5: an enemy's deck: its own cards first, the rest dealt from the pool.
 pub const RUN_ENEMY_DECK_SIZE: usize = DECK_SIZE as usize;

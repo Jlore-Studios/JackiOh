@@ -248,10 +248,10 @@ mod tests {
             let mut g = scenario(json!({
                 "active": "p2",
                 "p1": { "backrow": [armed(false)] },
-                "p2": merged(spare(), json!({ "hand": ["core-005", "core-011"] })),
+                "p2": merged(spare(), json!({ "hand": [SPELL, "core-011"] })),
             }));
 
-            g.play("core-005", json!({}));
+            g.play(SPELL, json!({}));
 
             g.expect_events(json!(["trapFired", "enteredGraveyard"]))
                 .expect_in_zone("core-060", "graveyard");
@@ -350,7 +350,7 @@ mod tests {
             let mut g = scenario(json!({
                 "active": "p2",
                 "p1": { "backrow": [armed(radiant)], "field": row(except) },
-                "p2": merged(spare(), json!({ "hand": ["core-005", "core-011"] })),
+                "p2": merged(spare(), json!({ "hand": [SPELL, "core-011"] })),
             }));
             crate::hold_lasting_giga(&mut g, P1);
             g
@@ -360,7 +360,7 @@ mod tests {
         fn r5966000_under_the_lasting_giga_with_no_fit_it_stays_set_and_with_one_it_fires_one_giga_token() {
             for radiant in [false, true] {
                 let mut g = giga_board(radiant, &[5]);
-                g.play("core-005", json!({}));
+                g.play(SPELL, json!({}));
                 assert_eq!(count_of(&g, "trapFired"), 0, "radiant {radiant}");
                 g.expect_in_zone("core-060", "field");
                 assert_eq!(face_up_at(&g, P1, 3), Some(false), "radiant {radiant}");
@@ -368,7 +368,7 @@ mod tests {
             }
 
             let mut g = giga_board(false, &[4, 5]);
-            g.play("core-005", json!({}));
+            g.play(SPELL, json!({}));
             assert_eq!(count_of(&g, "trapFired"), 1);
             let token = g.unit(P1, 4).expect("a token at lane 4");
             assert_eq!(token.def_id, "core-t-rush");
@@ -387,7 +387,7 @@ mod tests {
             let kept = crate::scripts::core::c060_bear_honeypot::script_kept_5966();
             crate::under_kept("core-060", kept, || {
                 let mut g = giga_board(false, &[5]);
-                g.play("core-005", json!({}));
+                g.play(SPELL, json!({}));
                 assert_eq!(count_of(&g, "trapFired"), 1);
             });
         }
@@ -397,7 +397,7 @@ mod tests {
             let mut g = scenario(json!({
                 "active": "p2",
                 "p1": { "backrow": [armed(false)], "field": row(&[]) },
-                "p2": merged(spare(), json!({ "hand": ["core-015", "core-016", "core-005", "core-011"], "mana": 10 })),
+                "p2": merged(spare(), json!({ "hand": ["core-015", "core-016", SPELL, "core-011"], "mana": 10 })),
             }));
             g.play("core-015", json!({ "zone": 1 }));
             assert_eq!(count_of(&g, "trapFired"), 0);
@@ -408,8 +408,8 @@ mod tests {
             g.play("core-016", json!({ "targets": [{ "pick": "instance", "instanceId": menace_id }] }));
             assert_eq!(count_of(&g, "trapFired"), 0);
 
-            // #5 Stockpile (1) now finds the room: the trap fires, one token fits, and a Spell is attacked by nothing.
-            g.play("core-005", json!({}));
+            // A (1) Spell now finds the room: the trap fires, one token fits, and a Spell is attacked by nothing.
+            g.play(SPELL, json!({}));
 
             assert_eq!(count_of(&g, "trapFired"), 1);
             assert_eq!(def_at(&g, P1, 2).as_deref(), Some("core-t-rush"));
@@ -565,10 +565,10 @@ mod tests {
             let mut g = scenario(json!({
                 "active": "p2",
                 "p1": { "backrow": [armed(false)] },
-                "p2": merged(spare(), json!({ "hand": ["core-005", "core-011"] })),
+                "p2": merged(spare(), json!({ "hand": [SPELL, "core-011"] })),
             }));
 
-            g.play("core-005", json!({}));
+            g.play(SPELL, json!({}));
 
             assert_eq!(units_of(&g, P1), ["core-t-rush", "core-t-rush"]);
             assert_eq!(count_of(&g, "attackDeclared"), 0);

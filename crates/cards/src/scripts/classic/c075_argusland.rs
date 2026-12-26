@@ -62,10 +62,10 @@ mod tests {
         use super::*;
 
         #[test]
-        fn halves_a_hit_on_your_hero_rounded_up_a_5_becomes_3() {
+        fn halves_a_hit_on_your_hero_rounded_up_a_7_becomes_4() {
             let mut s = attack_on_guarded(PANTHER, vec![json!(ARGUSLAND)], 30);
-            assert_eq!(hero_hits(&s, P1), vec![3]);
-            s.expect_health(P1, 27);
+            assert_eq!(hero_hits(&s, P1), vec![4]);
+            s.expect_health(P1, 26);
         }
 
         #[test]
@@ -107,7 +107,7 @@ mod tests {
             let mut s = scenario(json!({ "p1": { "hand": [STOCKPILE, FILLER], "backrow": [ARGUSLAND], "health": 20 }, "p2": { "hand": [FILLER] } }));
             s.play(STOCKPILE, json!({}));
             assert_eq!(hero_hits(&s, P1), vec![1, 1]);
-            s.expect_health(P1, 20);
+            s.expect_health(P1, 23);
         }
 
         #[test]
@@ -118,7 +118,7 @@ mod tests {
             }));
             s.play(STOCKPILE, json!({}));
             assert!(hero_hits(&s, P1).is_empty());
-            s.expect_health(P1, 15);
+            s.expect_health(P1, 18);
         }
 
         #[test]
@@ -151,7 +151,7 @@ mod tests {
             s.play(MAGIC_JAMMED, json!({ "targets": [{ "pick": "instance", "instanceId": argusland }] }));
             assert_eq!(s.card(ARGUSLAND).controller, P2);
             s.attack(PANTHER, "hero");
-            assert_eq!(hero_hits(&s, P1), vec![5]);
+            assert_eq!(hero_hits(&s, P1), vec![7]);
             // p2 has nothing left it can do, so its turn has ended on its own (R82).
             assert_eq!(s.state().active, P1);
             s.attack(VANILLA, "hero");
@@ -264,7 +264,7 @@ mod tests {
             }));
             s.play(STOCKPILE, json!({}));
             assert_eq!(hero_hits(&s, P1), vec![1, 1]);
-            s.expect_health(P1, 20 - 7 - 1 - 1 + 2);
+            s.expect_health(P1, 20 - 7 - 1 - 1 + 5);
         }
 
         #[test]

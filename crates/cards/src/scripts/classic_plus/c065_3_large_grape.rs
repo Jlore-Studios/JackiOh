@@ -1,6 +1,7 @@
 //! C+ #65.3 Large Grape (SPEC §8.7 row 65.3, R65, R386).
 //! As C+ #65.2, the drawn card taking `costOverride` 0, a price an X-cost card's X never minds (R65); a card
 //! cast on draw, a burned card, a fatigue draw and a limited draw get nothing (`drawPriced`).
+//! Its tests also cite R19, R58, R596, R682.
 
 use jackioh_engine::effects::{damage_enemy_or_heal_friend, draw_priced};
 use jackioh_engine::prelude::*;
@@ -141,13 +142,13 @@ mod tests {
         }
 
         #[test]
-        fn r65_an_x_cost_card_it_draws_is_free_to_play_its_x_still_chosen_buff_billy_played_for_1_with_1_mana_left_costs_nothing() {
+        fn r65_an_x_cost_card_it_draws_is_free_to_play_its_x_still_chosen_buff_billy_played_for_1_with_2_mana_left_costs_nothing() {
             let mut s = scenario(json!({ "p1": { "hand": [GRAPE, FILLER], "library": [BILLY] }, "p2": { "hand": [FILLER] } }));
             s.play(GRAPE, json!({ "targets": [{ "pick": "hero", "player": "p2" }] }));
             assert_eq!(s.card(BILLY).cost_override, Some(0));
-            s.expect_mana(P1, 1);
+            s.expect_mana(P1, 2);
             s.play(BILLY, json!({ "zone": 1, "x": 1 }));
-            s.expect_mana(P1, 1);
+            s.expect_mana(P1, 2);
             assert_eq!(s.card(BILLY).x, Some(1));
         }
 

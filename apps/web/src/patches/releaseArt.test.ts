@@ -318,11 +318,15 @@ describe("#2681 the real history's artwork", () => {
       patches.filter((patch) => patch.tier === "major").map((patch) => patch.version),
     );
     // #6162: the pull request that ships a set writes its line before its major ships, so the newest line
-    // alone may wait on its major: the one whose set no patch has added a card of yet (R8144000).
+    // alone may wait on its major: the one whose set no patch has added a card of yet (R8144000), or the one the
+    // owner named that no major's title is yet (R9280001).
     const added = new Set(
       patches.flatMap((patch) => patch.changes.filter((change) => change.kind === "added").map((change) => change.id.split("-")[0])),
     );
-    const waiting = RELEASES.filter((release) => !added.has(release.id)).map((release) => release.id);
+    const majorTitles = new Set(patches.filter((patch) => patch.tier === "major").map((patch) => patch.title));
+    const shippedLine = (release: Release): boolean =>
+      release.named === undefined ? added.has(release.id) : majorTitles.has(release.name);
+    const waiting = RELEASES.filter((release) => !shippedLine(release)).map((release) => release.id);
     expect(waiting.length).toBeLessThanOrEqual(1);
     expect(waiting).toEqual(RELEASES.slice(RELEASES.length - waiting.length).map((release) => release.id));
     expect(tierList.filter((tier) => tier === "major").length).toBeGreaterThanOrEqual(RELEASES.length - waiting.length);
