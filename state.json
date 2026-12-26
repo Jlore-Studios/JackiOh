@@ -60008,7 +60008,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "9415": {
+        "at": "2026-12-26T09:56:07Z",
+        "why": "Confirmed: sync.ts:717-729 sends new decks and pending deletions together and decks.rs:914 saves first, so a new deck at 10 is refused (decks.rs:539) and R256 never resends it. Hold back only never-stored items while a deletion is pending; keep the server's order."
+      }
+    },
     "auto_approved": [
       "2026-12-25T13:48:11Z",
       "2026-12-25T13:48:11Z",
