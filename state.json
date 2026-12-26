@@ -33706,6 +33706,9 @@
       "requested_by": "jgoetzmann-bot",
       "stop_requested": false,
       "suggestion": true
+    },
+    "9412": {
+      "suggestion": true
     }
   },
   "labels_synced": "b38e7fc47aa2afbe",
@@ -60134,13 +60137,6 @@
     ],
     "decided": [
       {
-        "at": "2026-11-24T18:42:59Z",
-        "number": 4767,
-        "title": "Patch: seedGame checks the route resolved its fixture decks",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-11-24T13:50:10Z",
         "number": 4730,
         "title": "Patch: a banned account's open queue tickets pair with no one",
@@ -61530,6 +61526,13 @@
         "at": "2026-12-26T09:42:19Z",
         "number": 9411,
         "title": "Patch: Infinite puzzles keep coming for a player who has tried every one of a difficulty",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-26T09:42:27Z",
+        "number": 9412,
+        "title": "Patch: a bot's owner keeps seeing why it was throttled or suspended, and that it has already qualified",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
