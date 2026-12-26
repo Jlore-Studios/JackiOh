@@ -3688,6 +3688,17 @@ pub static KEPT_SCRIPTS: &[KeptScript] = &[
         "fragment:standard-categories-for-what-a-buff-a-nerf-and-ky-s-constant",
         kys_constant_before_8854,
     ),
+    // R767000: issue #9304 (R9304000).
+    (
+        crate::scripts::felinors_vs_humans::c191_everything_youve_ever_played::ID,
+        "fragment:mimicked-bloodreaver-and-everything-you-ve-ever-played-keep",
+        everything_before_9304,
+    ),
+    (
+        crate::scripts::vainglorious::c081_5_mimicked_bloodreaver::ID,
+        "fragment:mimicked-bloodreaver-and-everything-you-ve-ever-played-keep",
+        bloodreaver_before_9304,
+    ),
 ];
 
 /// R767000, R8854002: KY's Constant as before #8854, which took any number not already 3. Built here, not in
@@ -3720,6 +3731,26 @@ pub(crate) fn kys_constant_before_8854() -> CardScripts {
         })))]
     }));
     scripts
+}
+
+/// R767000, R9304000: FvH #191 before #9304, a Unit drawn for a zone it cannot stand in lost.
+pub(crate) fn everything_before_9304() -> CardScripts {
+    use crate::scripts::felinors_vs_humans::c191_everything_youve_ever_played::everything;
+    CardScripts {
+        base: everything(false, true, false),
+        radiant: everything(true, true, false),
+    }
+}
+
+/// R767000, R9304000: VG #81.5 before #9304, likewise. Here, not in its file, which is on a complexity
+/// level's bound (R5558000).
+pub(crate) fn bloodreaver_before_9304() -> CardScripts {
+    use crate::scripts::vainglorious::c081_5_mimicked_bloodreaver::reaver;
+    use crate::scripts::vainglorious::c081_the_mimicked_otherworld::with_hero_armor;
+    CardScripts {
+        base: with_hero_armor(reaver(false, None)),
+        radiant: with_hero_armor(reaver(true, None)),
+    }
 }
 
 /// R767000, R8974001: VG #121 before #8974, a kill paying whoever controls the killer now, so a dead token's
@@ -7121,6 +7152,43 @@ mod tests {
             (c121_cull::ID, cull_before_8974),
             (c187_halcyon_fold::ID, halcyon_fold_before_8974),
             (c219_sovereigns_rise::ID, sovereigns_rise_before_8974),
+        ];
+        for (id, kept) in rows {
+            let at = kept_row(newest_before, id).expect("a kept row covers the version before it");
+            assert_eq!((KEPT_SCRIPTS[at].0, KEPT_SCRIPTS[at].1), (id, KEY));
+            assert!(std::ptr::fn_addr_eq(KEPT_SCRIPTS[at].2, kept), "{id}");
+            for version in &order[shipped_as..] {
+                assert_ne!(
+                    kept_row(version, id),
+                    Some(at),
+                    "{id}: {version} runs the build's script"
+                );
+            }
+        }
+    }
+
+    /// R9304000: the two #9304 keeps, as the test above reads its rows.
+    #[test]
+    fn r9304000_r767000_games_before_it_fold_the_two_under_their_kept_scripts() {
+        const KEY: &str = "fragment:mimicked-bloodreaver-and-everything-you-ve-ever-played-keep";
+        use crate::scripts::felinors_vs_humans::c191_everything_youve_ever_played;
+        use crate::scripts::vainglorious::c081_5_mimicked_bloodreaver;
+        let stem = KEY.strip_prefix(FRAGMENT_KEY).expect("a fragment key");
+        let order = &HISTORY.order;
+        let shipped_as = order
+            .iter()
+            .position(|version| {
+                HISTORY
+                    .fragments
+                    .get(version)
+                    .is_some_and(|shipped| shipped == stem)
+            })
+            .unwrap_or(order.len());
+        let newest_before = &order[shipped_as - 1];
+        type Kept = fn() -> CardScripts;
+        let rows: [(&str, Kept); 2] = [
+            (c191_everything_youve_ever_played::ID, everything_before_9304),
+            (c081_5_mimicked_bloodreaver::ID, bloodreaver_before_9304),
         ];
         for (id, kept) in rows {
             let at = kept_row(newest_before, id).expect("a kept row covers the version before it");

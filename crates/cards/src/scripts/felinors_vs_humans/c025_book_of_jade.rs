@@ -29,10 +29,12 @@ fn jade(radiant: bool) -> Script {
             let chance = param(&*ctx, "chance");
             let luck = net_luck(ctx);
             let another = ctx.rng.lucky(luck, |rng| rng.int(PERCENT) < chance, |a, b| a || b);
+            let odds = f64::from(chance) / f64::from(PERCENT);
+            let told = report_chance(ChanceRoll::of(another, odds, luck, "Another Jade Rock", "Just the one"));
             if another {
-                vec![rock(radiant), rock(radiant)]
+                vec![told, rock(radiant), rock(radiant)]
             } else {
-                vec![note_failed_roll(), rock(radiant)]
+                vec![told, note_failed_roll(), rock(radiant)]
             }
         })),
         ..Script::default()

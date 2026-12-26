@@ -26,9 +26,9 @@ pub(crate) fn swarm(radiant: bool, net_luck: bool) -> Script {
             let lucky = if net_luck { lucky } else { 0 };
             let extra = |rng: &mut Rng| rng.int(spread + 1);
             let count = least + if spread > 0 { ctx.rng.lucky(lucky, extra, i32::max) } else { 0 };
-            (0..count)
-                .map(|_| summon(json_as(json!({ "defId": STRATOS, "radiant": radiant }))))
-                .collect()
+            let told = ChanceRoll::range(count, lucky, least, least + spread, |count| format!("Summon {count}"));
+            let summons = (0..count).map(|_| summon(json_as(json!({ "defId": STRATOS, "radiant": radiant }))));
+            [report_chance(told)].into_iter().chain(summons).collect()
         })),
         ..Script::default()
     }

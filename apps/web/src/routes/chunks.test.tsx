@@ -83,6 +83,13 @@ describe("R2116000 prefetching a screen on intent", () => {
     expect(almanac).toHaveBeenCalledTimes(1);
   });
 
+  it("R9231000 a card's address prefetches the Almanac", () => {
+    const almanac = vi.spyOn(routeChunks.almanac, "load").mockResolvedValue(stubModule);
+    render(<a href="/almanac/core-001">Big D-fender</a>);
+    fireEvent.pointerEnter(screen.getByText("Big D-fender"));
+    expect(almanac).toHaveBeenCalledTimes(1);
+  });
+
   it("R2116000 a link to another site, or to a screen in the entry chunk, prefetches nothing", () => {
     const loads = Object.values(routeChunks)
       .filter((chunk) => chunk !== null)

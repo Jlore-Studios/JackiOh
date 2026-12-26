@@ -1352,7 +1352,9 @@ pub fn describe(names: &Names<'_>, event: &GameEvent, aims: Option<&[String]>) -
         GameEvent::HeroicOption { .. }
         | GameEvent::OptionTaken { .. }
         | GameEvent::Unlucky { .. }
-        | GameEvent::CritRolled { .. } => {
+        | GameEvent::CritRolled { .. }
+        // R8856000: never forwarded.
+        | GameEvent::OutcomeRolled { .. } => {
             return None;
         }
     };

@@ -148,6 +148,7 @@ placeholders (`app::load_server_env`).
 | `SUPABASE_URL` | yes | `https://<ref>.supabase.co` |
 | `SUPABASE_SECRET_KEY` | yes | `sb_secret_…`; bypasses every RLS policy, server only |
 | `DATABASE_URL` | yes | the Postgres connection string for the transactions of §9.4 and §9.5 |
+| `DATABASE_KIND` | no | which managed Postgres `DATABASE_URL` names (#9323): `supabase`, the default when unset, or `amplify`, for which `migrate` first makes `app.auth_users` (`amplify/0000_auth_users.sql`) and the migrations and the store name it in place of `auth.users` (`db::kind`); any other value refuses the boot |
 | `CODE_PEPPER` | yes | ≥ 32 characters; keys the HMAC over invite codes and IP addresses |
 | `ENGINE_SECRET_KEY` | yes, unless `E2E=1` | 32 random bytes in base64 (`openssl rand -base64 32`): the AES-256-GCM key every game's seed and checkpoint is sealed under in the database (`seal.rs`, #5717, R5717000), so the database, its link and its backups hold no live game's hidden state. `migrate` (so `release`) also refuses while a stored value names a key it does not hold. A Worker secret, different per Worker, with an offline copy: lost, no game in progress resumes and no replay opens (`docs/deploy-cloudflare.md` section 4) |
 | `ENGINE_SECRET_KEYS_OLD` | no | comma-separated, each like `ENGINE_SECRET_KEY`: keys a rotation still opens with (R5717001). The next `migrate` re-seals every value under `ENGINE_SECRET_KEY`, after which a key may leave this list |
@@ -173,7 +174,7 @@ placeholders (`app::load_server_env`).
 | `DEV_TOTALS_URL` | no | R8150003: where the site serves its development statistics files (`db::stats_files`, R8150000), or a local directory for `balance-watch` and `card-stats`. Set, the development games' totals are read from the files and the live games' from the database, and the kept answers' generation adds the files' (`stamp.json`); unset or empty, the database's totals are read whole. wrangler.jsonc holds it empty until the deploy serves the files (#8150) |
 | `DEV_STRICT` | no | the dev dashboard's strict mode (§14.10, R3074000): `on` (the default when unset) makes every `/api/admin/*` route need the two-step code (`aal2`) and keeps a hand-set rating off the public ladder until it is reset (R3074001); `off` skips both. wrangler.jsonc sets `on` for production and `off` for staging, and end-to-end mode defaults it to `off`. Any other value refuses the boot |
 
-`migrate` reads `DATABASE_URL`, `ENGINE_SECRET_KEY` and `ENGINE_SECRET_KEYS_OLD`: it seals the rows migration 0110
+`migrate` reads `DATABASE_URL`, `DATABASE_KIND`, `ENGINE_SECRET_KEY` and `ENGINE_SECRET_KEYS_OLD`: it seals the rows migration 0110
 finds in the clear (R5717002), needing the key only when there are some, and checks and rotates the keys of the
 sealed ones. `mint-code`, `moderate` and `seed-accounts` read the same environment (`seed-accounts` also
 `SEED_ACCOUNTS_PROJECT` and `SEED_ACCOUNTS_PASSWORD`); `stats-cards`, `stats-import`,

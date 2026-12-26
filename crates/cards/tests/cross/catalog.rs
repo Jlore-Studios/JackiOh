@@ -3862,6 +3862,10 @@ const PUZZLE_BOX: &[SpecRow] = &[
     row("14", "Bulwark Totem", c(1), T::Unit, &[G::Ai], R::Common, st(0, 3), st(0, 6)),
     row("15", "Copycat Construct", c(2), T::Unit, &[G::Ai], R::Rare, st(1, 1), st(2, 2)),
     row("16", "The Puzzle Box", c(4), T::Unit, &[G::Ai], R::Mythic, st(0, 6), st(0, 6)),
+    row("17", "Powder Keg", c(1), T::Unit, &[G::Ai], R::Rare, st(2, 1), st(4, 2)),
+    row("18", "Pressure Vessel", c(2), T::Unit, &[G::Ai], R::Rare, st(1, 3), st(2, 6)),
+    row("19", "Blood Idol", c(1), T::Unit, &[G::Ai], R::Common, st(3, 2), st(6, 4)),
+    row("20", "Short Fuse", c(1), T::Spell, &[G::Ai], R::Epic, NO_STATS, NO_STATS),
 ];
 
 /// §8.18.

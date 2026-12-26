@@ -185,11 +185,10 @@ function resolveRelative(importer: string, specifier: string): string | null {
 }
 
 /**
- * The static value-import graph from `main.tsx`. Regexes over source: they miss runtime-built
+ * The static value-import graph from one module. Regexes over source: they miss runtime-built
  * specifiers, which the client uses only in `import.meta.glob`.
  */
-function entryStaticGraph(): Set<string> {
-  const entry = join(SRC, "main.tsx");
+function staticGraph(entry: string): Set<string> {
   const staticFrom = /from\s+["']([^"']+)["']/gu;
   const valueTextOf = (path: string): string =>
     readFileSync(path, "utf8")
@@ -210,6 +209,10 @@ function entryStaticGraph(): Set<string> {
     }
   }
   return reachable;
+}
+
+function entryStaticGraph(): Set<string> {
+  return staticGraph(join(SRC, "main.tsx"));
 }
 
 it("#4517 no lazy chunk is already in the entry's static graph", () => {
@@ -266,6 +269,16 @@ it("#8811 the entry's static graph holds neither the animation planner, the move
   expect(reachable.size).toBeGreaterThan(100);
   expect(reachable).toContain("routes/DevButton.tsx");
   for (const lazy of ["game/animations.ts", "game/actions.ts", "routes/DevTools.tsx"]) {
+    expect(reachable.has(lazy), lazy).toBe(false);
+  }
+});
+
+it("R9337000 no Puzzles menu reaches the board or game/Game.tsx through static imports", () => {
+  const reachable = new Set([...staticGraph(join(SRC, "puzzles/PuzzlesPage.tsx"))].map((path) => relative(SRC, path)));
+  for (const menu of ["puzzles/Hub.tsx", "puzzles/RushScreen.tsx", "puzzles/BattleScreen.tsx", "puzzles/LazyPuzzleBoard.tsx"]) {
+    expect(reachable).toContain(menu);
+  }
+  for (const lazy of ["puzzles/PuzzleBoard.tsx", "game/Game.tsx"]) {
     expect(reachable.has(lazy), lazy).toBe(false);
   }
 });

@@ -17,7 +17,7 @@ const SET: readonly CardDef[] = Object.values(CATALOG).filter((card) => card.set
 
 describe("R8363000 the Puzzle Box set's art", () => {
   it("R8363000 every entry draws a recipe of its own, from parts of the kit", () => {
-    expect(SET.length).toBe(16);
+    expect(SET.length).toBe(20);
     expect(PUZZLE_BOX_SCENE_CARDS.map(([id]) => id)).toEqual(SET.map((card) => card.id));
     const seen = new Set<string>();
     for (const card of SET) {

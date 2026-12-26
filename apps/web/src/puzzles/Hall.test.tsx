@@ -3,7 +3,7 @@
 // Collection with no reload; R9100000: an answered try reads the hall again behind the board.
 
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { resetOwnedFullArtForTests, ViewerAccountCosmetics } from "../cards/ownedFullArt.ts";
 import AccountCosmeticTiles from "../collection/AccountCosmeticTiles.tsx";
@@ -16,10 +16,12 @@ import type { AttemptAnswer, PuzzleHall } from "../net/puzzles.ts";
 import { clearReadCache } from "../net/readCache.ts";
 import { pressBack } from "../test/history.ts";
 import { settle } from "../test/settle.ts";
+import { setReducedMotion } from "../test/setup.ts";
 import { expectSkeleton } from "../test/skeleton.ts";
 import { at, meBody, refusal, signIn, stubServer, type Reply, type StubServer } from "../test/stubServer.ts";
 import { heldReply } from "./test/heldLines.ts";
 import { SUBMITTED_LOG, puzzleFixture, puzzleHost, type PuzzleHost } from "./test/host.ts";
+import { loadPuzzleBoard } from "./boardChunk.ts";
 import { puzzlesTestid } from "./testids.ts";
 
 vi.mock("../wasm/index.ts", async (importOriginal) => ({ ...(await importOriginal<Record<string, unknown>>()) }));
@@ -138,7 +140,14 @@ async function submit(): Promise<HTMLElement> {
   return result;
 }
 
+// R9337000: the board is a chunk of its own; in before a test waits for one, as it is behind the menu in a browser.
+beforeAll(async () => {
+  await loadPuzzleBoard();
+});
+
 beforeEach(() => {
+  // No execution (R9269003) holds a solved try's dialog back.
+  setReducedMotion(true);
   window.localStorage.clear();
   clearReadCache();
   resetOwnedFullArtForTests();
@@ -148,6 +157,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  setReducedMotion(false);
   cleanup();
   vi.unstubAllGlobals();
   at("/");

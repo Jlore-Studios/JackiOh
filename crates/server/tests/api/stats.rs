@@ -7701,6 +7701,7 @@ mod outcomes_end_to_end {
     const ALEX: &str = "vainglorious-068"; // Rush, Crit 50.
     const LEAGUE: &str = "classicplus-019"; // Summons Mid Loser and triggers its Cry's coin.
     const MID_LOSER: &str = "classicplus-019-3";
+    const BOOK: &str = "classic-024"; // Draws a rolled count.
     const PLAGUE: &str = "classic-070"; // Choose one of two.
     const CHAOS: &str = "core-095";
 
@@ -7754,6 +7755,9 @@ mod outcomes_end_to_end {
                 }
                 GameEvent::CritRolled { def_id, crit, .. } if def_id == card => {
                     count(counted, format!("{card}:{}", if *crit { "crit" } else { "miss" }));
+                }
+                GameEvent::OutcomeRolled { def_id, landed, .. } if def_id == card => {
+                    count(counted, format!("{card}:{landed}"));
                 }
                 GameEvent::ChaosRolled { def_id, indices: Some(places), .. } if def_id == card => {
                     for place in places {
@@ -7845,6 +7849,8 @@ mod outcomes_end_to_end {
             (GARY, GARY, "coin", Some(("core-004:3/6", 20.0 / 64.0))),
             (DOOM, DOOM, "die", None),
             (ALEX, ALEX, "crit", None),
+            // R8856000: a range its own script rolls.
+            (BOOK, BOOK, "chance", None),
             // Mid Loser is never played: League of Losers summons it (R8850001).
             (LEAGUE, MID_LOSER, "coin", Some(("classicplus-019-3:1/1", 0.5))),
         ] {

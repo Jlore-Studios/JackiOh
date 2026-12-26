@@ -19,6 +19,8 @@ const TOXIC: i32 = 2;
 const LIFESTEAL: i32 = 3;
 const NERF: i32 = 4;
 
+const RIDER_NAMES: [&str; RIDERS as usize] = ["Freeze", "Burn", "Toxic", "Lifesteal", "Nerf", "Allure"];
+
 fn chosen() -> TargetSpec {
     TargetSpec::Chosen { index: None }
 }
@@ -83,7 +85,9 @@ fn potion(radiant: bool) -> Script {
                 json!({ "to": { "of": "chosen" }, "amount": param(&*ctx, "damage") }),
             ));
             let roll = ctx.rng.int(RIDERS);
-            let mut effects = vec![hit];
+            let riders = RIDER_NAMES.map(|name| (name.to_string(), name.to_string(), 1.0));
+            let told = ChanceRoll::new(RIDER_NAMES[roll as usize], 0, riders.to_vec());
+            let mut effects = vec![report_chance(told), hit];
             if let Some(rider) = rider(ctx, roll, radiant) {
                 effects.push(unless_destroyed(rider));
             }

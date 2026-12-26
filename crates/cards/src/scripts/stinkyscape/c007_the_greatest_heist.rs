@@ -88,8 +88,10 @@ fn discover() -> Effect {
 /// R1873002: Stage 2's finds, each rolled as it is found.
 fn finds(ctx: &mut EffectContext<'_>, radiant: bool) -> Vec<Effect> {
     (0..param(&*ctx, "finds"))
-        .map(|_| {
-            if ctx.rng.chance(ANOMALY_CHANCE) {
+        .flat_map(|_| {
+            let anomaly = ctx.rng.chance(ANOMALY_CHANCE);
+            let told = ChanceRoll::of(anomaly, ANOMALY_CHANCE, 0, "Anomaly Found!", "A Resource");
+            let find = if anomaly {
                 add_to_hand(AddToHandArgs {
                     def_id: Some(ANOMALY_FOUND.to_string()),
                     radiant: radiant.then_some(true),
@@ -101,7 +103,8 @@ fn finds(ctx: &mut EffectContext<'_>, radiant: bool) -> Vec<Effect> {
                     radiant: radiant.then_some(true),
                     ..GainResourcesArgs::default()
                 })
-            }
+            };
+            [report_chance(told), find]
         })
         .collect()
 }

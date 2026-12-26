@@ -90,7 +90,7 @@
 # Nothing a test, a build or a check reads is on the list, and nothing under crates/: ci.yml's
 # `rust (classify)` (#1370) reads every change to the cards, the engine and the AI, and runs exactly
 # when `full` does. The other docs are
-# not: `spec check` reads spec/, the radiant-standard test reads docs/radiant-audit.md, the tune audit's docs/tune-audit.md (#8854), the catalog
+# not: `spec check` reads spec/, the radiant-standard test reads docs/radiant-audit.md, the tune audit's docs/tune-audit.md (#8854), the stats audit's docs/stats-audit.md (#8856), the catalog
 # test reads spec/07-tokens.md's table of tokens and, with spec/01-overview.md, its totals (the census
 # test), radiant_stats.rs reads spec/08-catalog/, web tests
 # read spec/06-keywords/ and spec/05-card-types.md, and the tools' test of shadow_ban.rs
@@ -154,7 +154,7 @@
 #  - The files outside a crate that its tests read run that crate's groups: apps/web/src/wire/
 #    (the engine's and the server's export tests write it, and jackioh-wasm-core's constants test reads
 #    engineConfig.ts, #3093) engine and server, and tools, wasm; docs/radiant-audit.md
-#    (radiant_standard.rs), docs/tune-audit.md (tune_audit.rs, #8854), spec/07-tokens.md (the catalog test's table of tokens, R1177001, and its totals with spec/01-overview.md's) and
+#    (radiant_standard.rs), docs/tune-audit.md (tune_audit.rs, #8854), docs/stats-audit.md (tools, wasm: acceptance.rs, #8856), spec/07-tokens.md (the catalog test's table of tokens, R1177001, and its totals with spec/01-overview.md's) and
 #    spec/08-catalog/ (radiant_stats.rs, a row's two Radiant stats cells, #3804) cards, the folder tools, wasm too
 #    (acceptance.rs holds radiant_stats.rs's list of its notes to it); docs/'s set briefs (acceptance.rs reads
 #    each one's banner, #6054) tools, wasm; e2e/support/config.ts, and e2e/support/tasks/'s index.ts and
@@ -461,7 +461,9 @@ for file in $files; do
   esac
 
   case "$file" in
-    crates/server/migrations/*) on db_sql db_store db_deploy ;;
+    crates/server/migrations/* | crates/server/amplify/*) on db_sql db_store db_deploy ;;
+    # The store suite's Amplify half is made with these two (#9323, tests/db/run.sh).
+    crates/server/tests/sql/00_amplify_*.sql) on db_sql db_store ;;
     crates/server/tests/sql/*) on db_sql ;;
     crates/server/tests/db/bootstrap.sql | crates/server/src/db/* | crates/server/Cargo.toml | Cargo.lock | \
       crates/shared/src/* | crates/shared/Cargo.toml) on db_store db_deploy ;;
@@ -521,6 +523,8 @@ for file in $files; do
     # The CORS preflight's header hold reads what `send()` sets (#6858).
     apps/web/src/net/api.ts) on rust_server ;;
     docs/radiant-audit.md | docs/tune-audit.md | spec/07-tokens.md | spec/01-overview.md) on rust_cards ;;
+    # The tools' acceptance test holds each script that draws to its row (#8856).
+    docs/stats-audit.md) on rust_tools_wasm ;;
     # The tools' acceptance test reads each set brief's banner (#6054).
     docs/*-set.md | docs/*-sets.md) on rust_tools_wasm ;;
     # §8 is one note a subsection: radiant_stats.rs reads each, and the tools' acceptance test holds its

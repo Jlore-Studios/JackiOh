@@ -41,9 +41,12 @@ pub(crate) fn face(radiant: bool, rolls: bool, net_luck: bool) -> Script {
                 _ => FEWEST_INTERCEPTORS,
             };
             let count = if rolls { ctx.rng.lucky(lucky, drawn, i32::max) } else { FEWEST_INTERCEPTORS };
-            (0..count)
-                .map(|_| summon(json_as(json!({ "defId": INTERCEPTOR, "radiant": radiant }))))
-                .collect()
+            let told = rolls.then(|| {
+                let weights = [(FEWEST_INTERCEPTORS, f64::from(INTERCEPTOR_ODDS - 1)), (most, 1.0)];
+                report_chance(ChanceRoll::number(count, lucky, weights, |count| format!("Summon {count}")))
+            });
+            let summons = (0..count).map(|_| summon(json_as(json!({ "defId": INTERCEPTOR, "radiant": radiant }))));
+            told.into_iter().chain(summons).collect()
         })),
         preview: Some(crate::live_counts::ai_actions(PILOTED_ACTIONS)),
         ..Script::default()

@@ -44,11 +44,11 @@ async fn r8362001_a_board_page_walks_its_index() {
         return;
     };
     let admin = admin_client(&url).await;
-    sqlx::raw_sql(TRUNCATE).execute(&admin).await.expect("truncate every table");
-    sqlx::raw_sql(AssertSqlSafe(format!("begin; {SEED} commit;")))
+    sqlx::raw_sql(jackioh_server::db::kind::query_text(TRUNCATE))
         .execute(&admin)
         .await
-        .expect("seed profiles and puzzle_profiles");
+        .expect("truncate every table");
+    super::as_superuser(&url, format!("begin; {SEED} commit;")).await;
 
     let mut failures = Vec::new();
     for key in BoardKey::every() {
@@ -75,7 +75,10 @@ async fn r8362001_a_board_page_walks_its_index() {
             }
         }
     }
-    sqlx::raw_sql(TRUNCATE).execute(&admin).await.expect("truncate every table");
+    sqlx::raw_sql(jackioh_server::db::kind::query_text(TRUNCATE))
+        .execute(&admin)
+        .await
+        .expect("truncate every table");
     admin.close().await;
     assert!(failures.is_empty(), "{}", failures.join("\n\n"));
 }
@@ -97,15 +100,18 @@ async fn r9094000_the_purge_reads_its_index() {
         return;
     };
     let admin = admin_client(&url).await;
-    sqlx::raw_sql(TRUNCATE).execute(&admin).await.expect("truncate every table");
-    sqlx::raw_sql(AssertSqlSafe(format!("begin; {ATTEMPTS_SEED} commit;")))
+    sqlx::raw_sql(jackioh_server::db::kind::query_text(TRUNCATE))
         .execute(&admin)
         .await
-        .expect("seed puzzle_attempts");
+        .expect("truncate every table");
+    super::as_superuser(&url, format!("begin; {ATTEMPTS_SEED} commit;")).await;
     let explain = format!("explain (generic_plan, format json) {PUZZLE_LOGS_PURGE_SQL}");
     let rows = sqlx::raw_sql(AssertSqlSafe(explain)).fetch_all(&admin).await.expect("explain");
     let plan: Value = rows[0].try_get(0).expect("the plan's JSON");
-    sqlx::raw_sql(TRUNCATE).execute(&admin).await.expect("truncate every table");
+    sqlx::raw_sql(jackioh_server::db::kind::query_text(TRUNCATE))
+        .execute(&admin)
+        .await
+        .expect("truncate every table");
     admin.close().await;
 
     let mut all = Vec::new();

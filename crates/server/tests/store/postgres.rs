@@ -150,10 +150,13 @@ struct Ctx {
 async fn setup() -> Option<Ctx> {
     let url = database_url()?;
     let admin = PgPool::connect(&url).await.expect("the admin connection");
-    sqlx::raw_sql(TRUNCATE).execute(&admin).await.expect("truncate");
+    sqlx::raw_sql(jackioh_server::db::kind::query_text(TRUNCATE)).execute(&admin).await.expect("truncate");
     seed_cards(&admin).await;
     crate::store::contract::seed_starter_cards(&admin).await;
-    sqlx::raw_sql(PROBE_SETUP).execute(&admin).await.expect("the session probe");
+    sqlx::raw_sql(jackioh_server::db::kind::query_text(PROBE_SETUP))
+        .execute(&admin)
+        .await
+        .expect("the session probe");
     sqlx::raw_sql("truncate probe.session_log").execute(&admin).await.expect("truncate the probe");
     // One pooled connection, so "the role and the claim do not leak" is measured on the SAME
     // connection, not a lucky second one.
@@ -209,12 +212,13 @@ impl Ctx {
     }
 
     async fn sign_up_as(&self, email: &str) -> String {
-        let rows =
-            sqlx::query("insert into auth.users (email, email_confirmed_at) values ($1, now()) returning id")
-                .bind(email)
-                .fetch_all(&self.admin)
-                .await
-                .expect("insert the auth user");
+        let rows = sqlx::query(jackioh_server::db::kind::query_text(
+            "insert into auth.users (email, email_confirmed_at) values ($1, now()) returning id",
+        ))
+        .bind(email)
+        .fetch_all(&self.admin)
+        .await
+        .expect("insert the auth user");
         let id = must(rows.first(), "the new auth user id")
             .try_get::<uuid::Uuid, _>("id")
             .expect("the new auth user id");
@@ -282,6 +286,11 @@ async fn create_match(db: &Db, row: Value) {
 mod the_acting_role {
     use super::*;
 
+    /// `current_user` and the `role` setting inside a store transaction.
+    fn acting() -> (&'static str, &'static str) {
+        if crate::store::on_amplify() { ("amplify_admin", "none") } else { ("service_role", "service_role") }
+    }
+
     #[tokio::test]
     async fn runs_its_statements_as_service_role_with_auth_uid_set_to_the_profile_in_hand() {
         let Some(ctx) = setup().await else { return };
@@ -291,8 +300,9 @@ mod the_acting_role {
         let rows = ctx.probe_rows().await;
         assert_eq!(rows.len(), 1);
         // The connection is made as the migration owner; not one statement runs as it.
-        assert_eq!(rows[0].who, "service_role");
-        assert_eq!(rows[0].role_setting.as_deref(), Some("service_role"));
+        let (who, role) = acting();
+        assert_eq!(rows[0].who, who);
+        assert_eq!(rows[0].role_setting.as_deref(), Some(role));
         // `app.current_profile_id()` is `auth.uid()`, which every RLS policy in 0002-0004 reads.
         assert_eq!(rows[0].uid.as_deref(), Some(user_id.as_str()));
         ctx.finish().await;
@@ -311,7 +321,7 @@ mod the_acting_role {
         assert_eq!(rows.len(), 2);
         let uids: Vec<Option<String>> = rows.iter().map(|row| row.uid.clone()).collect();
         assert_eq!(uids, vec![Some(user_id.clone()), None]);
-        assert!(rows.iter().all(|row| row.who == "service_role"));
+        assert!(rows.iter().all(|row| row.who == acting().0));
         ctx.finish().await;
     }
 
@@ -335,7 +345,7 @@ mod the_acting_role {
         // `auth.uid()` follows each statement's profile, not whoever opened the transaction.
         let uids: BTreeSet<Option<String>> = rows.iter().map(|row| row.uid.clone()).collect();
         assert_eq!(uids, BTreeSet::from([Some(a.clone()), Some(b.clone())]));
-        assert!(rows.iter().all(|row| row.who == "service_role"));
+        assert!(rows.iter().all(|row| row.who == acting().0));
         ctx.finish().await;
     }
 
@@ -373,7 +383,7 @@ mod the_acting_role {
         );
         let rows = ctx.probe_rows().await;
         assert_eq!(rows.len(), 5);
-        assert!(rows.iter().all(|row| row.who == "service_role"));
+        assert!(rows.iter().all(|row| row.who == acting().0));
         ctx.finish().await;
     }
 
@@ -386,15 +396,14 @@ mod the_acting_role {
             let Tx::Pg(t) = &mut tx else {
                 panic!("the Postgres store opens a Postgres transaction");
             };
-            let row = sqlx::query(
-                "select current_setting('request.jwt.claim.sub', true) as sub, \
-                 current_setting('role', true) as role",
-            )
-            .fetch_one(&mut **t)
-            .await
-            .expect("read the session");
+            let row =
+                sqlx::query("select current_setting($1, true) as sub, current_setting('role', true) as role")
+                    .bind(jackioh_server::db::kind::current().subject_setting())
+                    .fetch_one(&mut **t)
+                    .await
+                    .expect("read the session");
             assert_eq!(row.try_get::<String, _>("sub").expect("sub"), subject);
-            assert_eq!(row.try_get::<String, _>("role").expect("role"), "service_role");
+            assert_eq!(row.try_get::<String, _>("role").expect("role"), acting().1);
             // Dropped uncommitted: rolled back.
         }
         ctx.finish().await;
@@ -544,11 +553,13 @@ mod app_redeem_invite_code {
         assert_eq!(redeem(&ctx.db, &active, Some(hash_of(&code).as_str()), "ip").await, "not_pending");
 
         let unverified = ctx.sign_up().await;
-        sqlx::query("update auth.users set email_confirmed_at = null where id = $1")
-            .bind(uid(&unverified))
-            .execute(&ctx.admin)
-            .await
-            .expect("unverify the email");
+        sqlx::query(jackioh_server::db::kind::query_text(
+            "update auth.users set email_confirmed_at = null where id = $1",
+        ))
+        .bind(uid(&unverified))
+        .execute(&ctx.admin)
+        .await
+        .expect("unverify the email");
         assert_eq!(
             redeem(&ctx.db, &unverified, Some(hash_of(&code).as_str()), "ip").await,
             "email_unverified"
@@ -1455,7 +1466,6 @@ mod migrate_on_a_wake {
     use sqlx::Connection;
     use sqlx::postgres::PgConnection;
 
-    const BOOTSTRAP: &str = include_str!("../db/bootstrap.sql");
     /// The case's database, made and dropped.
     macro_rules! probe {
         () => {
@@ -1516,17 +1526,22 @@ mod migrate_on_a_wake {
             return;
         };
         let probe_url = url_for(&url, PROBE);
-        let admin = PgPool::connect(&url).await.expect("the admin connection");
+        let superuser_url = crate::store::superuser_url(&url);
+        let admin = PgPool::connect(&superuser_url).await.expect("the superuser's connection");
         sqlx::raw_sql(DROP_STALE_PROBE)
             .execute(&admin)
             .await
             .expect("an earlier run's probe database is dropped");
         sqlx::raw_sql(CREATE_PROBE).execute(&admin).await.expect("the probe database is made");
-        let mut probe = PgConnection::connect(&probe_url).await.expect("the probe connection");
-        sqlx::raw_sql(BOOTSTRAP).execute(&mut probe).await.expect("the Supabase-managed pieces");
+        let mut probe =
+            PgConnection::connect(&url_for(&superuser_url, PROBE)).await.expect("the probe connection");
+        sqlx::raw_sql(crate::store::managed_pieces()).execute(&mut probe).await.expect("the managed pieces");
         probe.close().await.expect("the probe connection closes");
 
         let mut every_file: Vec<String> = MIGRATIONS.iter().map(|(name, _)| name.to_string()).collect();
+        if crate::store::on_amplify() {
+            every_file.push(jackioh_server::db::kind::AMPLIFY_FIRST_NAME.to_string());
+        }
         every_file.sort();
         assert_eq!(
             migrate(&probe_url, &jackioh_server::seal::EngineKeys::default()).await.expect("a first migrate"),
@@ -1619,6 +1634,7 @@ mod r5717000_sealed_at_rest {
 
     use super::*;
     use crate::store::{test_only_engine_key, test_only_engine_keys};
+    use jackioh_server::db::kind::{AMPLIFY_FIRST, AMPLIFY_FIRST_NAME, query_text};
     use jackioh_server::db::migrate::{
         LEDGER, MIGRATIONS, SEAL_BEFORE, check_sealing_keys, checksum, migrate,
     };
@@ -1814,7 +1830,8 @@ values ('e5717000-0000-4000-8000-000000000002', 'duos-r5717-plain',
             return;
         };
         let probe_url = url_for(&url, probe!());
-        let admin = PgPool::connect(&url).await.expect("the admin connection");
+        let superuser_url = crate::store::superuser_url(&url);
+        let admin = PgPool::connect(&superuser_url).await.expect("the superuser's connection");
         sqlx::raw_sql(concat!("drop database if exists ", probe!(), " with (force)"))
             .execute(&admin)
             .await
@@ -1823,12 +1840,29 @@ values ('e5717000-0000-4000-8000-000000000002', 'duos-r5717-plain',
             .execute(&admin)
             .await
             .expect("the probe database");
-        let mut probe = PgConnection::connect(&probe_url).await.expect("the probe connection");
-        sqlx::raw_sql(include_str!("../db/bootstrap.sql"))
-            .execute(&mut probe)
+        let mut managed = PgConnection::connect(&url_for(&superuser_url, probe!()))
             .await
-            .expect("the Supabase-managed pieces");
+            .expect("the superuser's probe connection");
+        sqlx::raw_sql(crate::store::managed_pieces())
+            .execute(&mut managed)
+            .await
+            .expect("the managed pieces");
+        let mut probe = PgConnection::connect(&probe_url).await.expect("the probe connection");
         sqlx::raw_sql(LEDGER).execute(&mut probe).await.expect("the ledger");
+        if crate::store::on_amplify() {
+            sqlx::raw_sql(AMPLIFY_FIRST).execute(&mut probe).await.expect("Amplify's first file");
+            sqlx::query("insert into app.migrations (filename, checksum) values ($1, $2)")
+                .bind(AMPLIFY_FIRST_NAME)
+                .bind(checksum(AMPLIFY_FIRST))
+                .execute(&mut probe)
+                .await
+                .expect("its ledger row");
+            sqlx::raw_sql(include_str!("../sql/00_amplify_accounts.sql"))
+                .execute(&mut managed)
+                .await
+                .expect("the tests' accounts");
+        }
+        managed.close().await.expect("the superuser's probe connection closes");
         let mut files: Vec<(&str, &str)> = MIGRATIONS.to_vec();
         files.sort_by(|a, b| a.0.cmp(b.0));
         let from_seal: Vec<String> = files
@@ -1838,7 +1872,10 @@ values ('e5717000-0000-4000-8000-000000000002', 'duos-r5717-plain',
             .collect();
         assert_eq!(from_seal.first().map(String::as_str), Some(SEAL_BEFORE));
         for (name, sql) in files.into_iter().take_while(|(name, _)| *name != SEAL_BEFORE) {
-            sqlx::raw_sql(sql).execute(&mut probe).await.unwrap_or_else(|error| panic!("{name}: {error}"));
+            sqlx::raw_sql(query_text(sql))
+                .execute(&mut probe)
+                .await
+                .unwrap_or_else(|error| panic!("{name}: {error}"));
             sqlx::query("insert into app.migrations (filename, checksum) values ($1, $2)")
                 .bind(name)
                 .bind(checksum(sql))
@@ -1846,7 +1883,10 @@ values ('e5717000-0000-4000-8000-000000000002', 'duos-r5717-plain',
                 .await
                 .expect("the ledger row");
         }
-        sqlx::raw_sql(PLAIN_ROWS).execute(&mut probe).await.expect("the plain rows");
+        sqlx::raw_sql(jackioh_server::db::kind::query_text(PLAIN_ROWS))
+            .execute(&mut probe)
+            .await
+            .expect("the plain rows");
 
         let refused = migrate(&probe_url, &EngineKeys::default()).await.expect_err("no key");
         assert!(refused.to_string().contains("ENGINE_SECRET_KEY"), "{refused}");

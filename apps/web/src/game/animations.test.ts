@@ -160,6 +160,7 @@ const BUILD_DURATIONS: Record<GameEventType, number> = {
   optionTaken: 900,
   unlucky: 0,
   critRolled: 0,
+  outcomeRolled: 0,
   unitMoved: 400,
   resourceGained: 0,
 };
@@ -308,6 +309,7 @@ const SAMPLES: { [K in GameEventType]: Extract<GameEvent, { type: K }> } = {
   optionTaken: { type: "optionTaken", player: "p1", instanceId: "c1", defId: "vainglorious-190", option: "Payday Loan" },
   unlucky: { type: "unlucky", player: "p1", instanceId: "c4", defId: "core-004", count: 1 },
   critRolled: { type: "critRolled", player: "p1", instanceId: "c4", defId: "core-004", crit: false },
+  outcomeRolled: { type: "outcomeRolled", player: "p1", instanceId: "c4", defId: "core-004", landed: "hit", outcomes: [] },
   unitMoved: { type: "unitMoved", instanceId: "u3", player: "p1", row: "units", fromLane: 1, toLane: 2 },
   resourceGained: { type: "resourceGained", player: "p1", resource: "credits", amount: 7 },
 };
@@ -424,6 +426,7 @@ const SAMPLE_TARGETS: Record<GameEventType, string> = {
   optionTaken: testid.banner,
   unlucky: testid.hero("you"),
   critRolled: testid.hero("you"),
+  outcomeRolled: testid.hero("you"),
   unitMoved: testid.card("u3"),
   resourceGained: testid.hero("you"),
 };
@@ -502,9 +505,9 @@ describe("ANIMATIONS covers every event type", () => {
     // `GAME_EVENT_TYPES` in @jackioh/shared is the source of truth; the literal is the second
     // pair of eyes on it, so it moves only when a type is deliberately added there (#5865's
     // `heroicOption` and `unlucky`, R5865403 and R5865402, `unitMoved`, R5865990, #7760's
-    // `disenchanted`, R7760020, `resourceGained`, R7769005, `critRolled`, R7781009, and `optionTaken`,
-    // R8389003, the latest).
-    expect(rows).toHaveLength(106);
+    // `disenchanted`, R7760020, `resourceGained`, R7769005, `critRolled`, R7781009, `optionTaken`,
+    // R8389003, and `outcomeRolled`, R8856000, the latest).
+    expect(rows).toHaveLength(107);
   });
 
   it("gives every row an animation name and a testid template", () => {
