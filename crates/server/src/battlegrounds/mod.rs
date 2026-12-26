@@ -66,7 +66,9 @@ pub fn content() -> &'static BgContent {
 
 /// The game `profile_id` still plays in (R9256005).
 pub async fn live_game_of(app: &App, profile_id: &str) -> Result<Option<String>, StoreError> {
-    one_tx!(app.db, |t| t.battlegrounds_live_for(profile_id).await?)
+    one_tx!(app.db, Some(profile_id), |t| t
+        .battlegrounds_live_for(profile_id)
+        .await?)
 }
 
 /// R9256005: frees the people of the seats `over` names.

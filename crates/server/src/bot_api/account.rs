@@ -175,7 +175,7 @@ pub async fn get_bot_standing(app: &Arc<App>, req: Req) -> ApiResult {
         let mut tx = app.db.begin(None).await?;
         let row = tx.bot_standing_get(&id).await?.ok_or_else(not_found)?;
         let row = super::conduct::as_of(row, now);
-        let qualifier = super::arena::progress_since(&mut tx, &id, row.standing_since).await?;
+        let qualifier = super::arena::progress_since(&mut tx, &id, row.standing, row.standing_since).await?;
         tx.commit().await?;
         (row, qualifier)
     };

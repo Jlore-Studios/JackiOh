@@ -4,7 +4,8 @@
 
 use serde::{Deserialize, Serialize};
 
-use crate::script::{Effect, EffectContext};
+use crate::giga::filled_slots;
+use crate::script::{Effect, EffectContext, EngineSink};
 use crate::state::find_instance;
 use crate::stays::{event_mark, left_field_after};
 use crate::wire::{GameEvent, Row, ZoneName};
@@ -37,28 +38,34 @@ fn zones_in_scope(ctx: &EffectContext<'_>, scope: &ZoneScope) -> Vec<ZoneSlot> {
         .collect()
 }
 
-fn lock_one(ctx: &mut EffectContext<'_>, slot: &ZoneSlot) {
-    if is_locked(ctx.state, slot) {
-        return;
+/// Locks each of `slots` in order, one `locked` event each; a zone Locked already gives none.
+pub(crate) fn lock_slots(sink: &mut EngineSink<'_>, slots: &[ZoneSlot]) {
+    for slot in slots {
+        if is_locked(sink.state, slot) {
+            continue;
+        }
+        lock_zone(sink.state, slot);
+        sink.events.push(GameEvent::Locked {
+            player: slot.player,
+            row: slot.row,
+            lane: slot.lane,
+        });
     }
-    lock_zone(ctx.state, slot);
-    ctx.events.push(GameEvent::Locked {
-        player: slot.player,
-        row: slot.row,
-        lane: slot.lane,
-    });
 }
 
-fn unlock_one(ctx: &mut EffectContext<'_>, slot: &ZoneSlot) {
-    if !is_locked(ctx.state, slot) {
-        return;
+/// Unlocks each of `slots` in order, one `unlocked` event each; an open zone gives none.
+pub(crate) fn unlock_slots(sink: &mut EngineSink<'_>, slots: &[ZoneSlot]) {
+    for slot in slots {
+        if !is_locked(sink.state, slot) {
+            continue;
+        }
+        unlock_zone(sink.state, slot);
+        sink.events.push(GameEvent::Unlocked {
+            player: slot.player,
+            row: slot.row,
+            lane: slot.lane,
+        });
     }
-    unlock_zone(ctx.state, slot);
-    ctx.events.push(GameEvent::Unlocked {
-        player: slot.player,
-        row: slot.row,
-        lane: slot.lane,
-    });
 }
 
 /// Which lane: the one a card stands in (default `self`), or a number.
@@ -105,42 +112,44 @@ pub fn lock_lane(args: LockLaneArgs) -> Effect {
         if lanes.is_empty() {
             return;
         }
-        for slot in zones_in_scope(ctx, &args.scope) {
-            if lanes.contains(&slot.lane) {
-                lock_one(ctx, &slot);
-            }
-        }
+        let mut zones = zones_in_scope(ctx, &args.scope);
+        zones.retain(|slot| lanes.contains(&slot.lane));
+        lock_slots(ctx, &zones);
     })
 }
 
-/// The zone an arrival's permanent just entered: a `summoned`'s, or a `cardPlayed` card's still on the play's
-/// stay (R174, R212).
-fn zone_played_into(ctx: &EffectContext<'_>, event: &GameEvent) -> Option<ZoneSlot> {
-    let instance_id = match event {
+/// The zones an arrival's permanent just entered, every one it fills in its row (R9386000): a `cardPlayed`
+/// card's still on the play's stay (R174, R212), or a `summoned`'s, the event's one zone once its card stands
+/// elsewhere.
+fn zones_played_into(ctx: &EffectContext<'_>, event: &GameEvent) -> Vec<ZoneSlot> {
+    match event {
         GameEvent::Summoned {
-            player, row, lane, ..
+            player,
+            row,
+            lane,
+            instance_id,
+            ..
         } => {
-            return Some(ZoneSlot {
+            let named = ZoneSlot {
                 player: *player,
                 row: *row,
                 lane: *lane,
-            });
+            };
+            find_instance(ctx.state, instance_id)
+                .filter(|card| slot_of(ctx.state, card) == Some(named))
+                .map_or_else(|| vec![named], |card| filled_slots(ctx.state, card))
         }
         GameEvent::CardPlayed { instance_id, .. } | GameEvent::CardResolved { instance_id, .. } => {
-            instance_id
+            find_instance(ctx.state, instance_id)
+                .filter(|card| card.zone.z() == ZoneName::Field)
+                .filter(|card| {
+                    event_mark(event).is_none_or(|mark| !left_field_after(ctx.state, mark, &card.id))
+                })
+                .map(|card| filled_slots(ctx.state, card))
+                .unwrap_or_default()
         }
-        _ => return None,
-    };
-    let card = find_instance(ctx.state, instance_id)?;
-    if card.zone.z() != ZoneName::Field {
-        return None;
+        _ => Vec::new(),
     }
-    if let Some(mark) = event_mark(event)
-        && left_field_after(ctx.state, mark, &card.id)
-    {
-        return None;
-    }
-    slot_of(ctx.state, card)
 }
 
 /// `lockPlayedZone`'s argument.
@@ -152,8 +161,8 @@ pub struct LockPlayedZoneArgs {
     pub event: Option<GameEvent>,
 }
 
-/// B5 E20: Lock the zone a permanent was just played into (`event`, default the captured one); a Spell or a
-/// moved permanent locks nothing.
+/// B5 E20: Lock the zones a permanent was just played into (`event`, default the captured one; R9386000); a
+/// Spell or a moved permanent locks nothing.
 pub fn lock_played_zone(args: LockPlayedZoneArgs) -> Effect {
     Effect::new("lockPlayedZone", move |ctx| {
         // Captured events are JSON in the data bag (SURFACE §4.4.10).
@@ -167,9 +176,8 @@ pub fn lock_played_zone(args: LockPlayedZoneArgs) -> Effect {
         let Some(event) = event else {
             return;
         };
-        if let Some(slot) = zone_played_into(ctx, &event) {
-            lock_one(ctx, &slot);
-        }
+        let zones = zones_played_into(ctx, &event);
+        lock_slots(ctx, &zones);
     })
 }
 
@@ -185,7 +193,7 @@ pub fn lock_random_zone(args: ZoneScope) -> Effect {
         }
         let at = ctx.rng.int(open.len() as i32);
         if let Some(slot) = open.get(at as usize) {
-            lock_one(ctx, &slot.clone());
+            lock_slots(ctx, &[*slot]);
         }
     })
 }
@@ -202,7 +210,7 @@ pub fn unlock_random_zone(args: ZoneScope) -> Effect {
         }
         let at = ctx.rng.int(locked.len() as i32);
         if let Some(slot) = locked.get(at as usize) {
-            unlock_one(ctx, &slot.clone());
+            unlock_slots(ctx, &[*slot]);
         }
     })
 }
@@ -210,8 +218,7 @@ pub fn unlock_random_zone(args: ZoneScope) -> Effect {
 /// B5 E20: Unlock every Locked zone the scope covers, in R68's walk.
 pub fn unlock_all(args: ZoneScope) -> Effect {
     Effect::new("unlockAll", move |ctx| {
-        for slot in zones_in_scope(ctx, &args) {
-            unlock_one(ctx, &slot);
-        }
+        let zones = zones_in_scope(ctx, &args);
+        unlock_slots(ctx, &zones);
     })
 }

@@ -380,7 +380,6 @@ mod e14_a_copier_has_the_last_spells_text_classic_57_echo {
             FuseArgs {
                 ingredients: vec![dummy],
                 into: Some(x_bolt),
-                keep_cost: Some(true),
                 ..FuseArgs::default()
             },
         )

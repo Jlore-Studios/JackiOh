@@ -451,6 +451,9 @@ fn json_col<T: DeserializeOwned>(row: &PgRow, column: &str) -> Result<T, StoreEr
 /// `Db::begin`'s Postgres half. Every statement until `commit` lands on the transaction's one connection,
 /// so SPEC §9.4's redemption and R263's result, series record and rating move are each one transaction. A
 /// failed statement aborts it, so a caller that catches a store error and goes on begins a fresh `Tx`.
+///
+/// `claim_sub` is the first statement's subject (`None` for nobody), whoever asked: this message carries it
+/// free, while `run_as` sends one more for each change (#9414).
 pub async fn begin(
     pool: &PgPool,
     keys: &Arc<EngineKeys>,

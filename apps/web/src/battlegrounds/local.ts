@@ -66,13 +66,13 @@ export function createLocalGame({ seed, salt, names, skip }: LocalGameOptions): 
   }
 
   function skipTo(round: number, from: BgState): BgState {
-    let at = step(from, { type: "seat", seat: SEAT, bot: bgConstants().botStrengths - 1 });
+    let at = step(from, { type: "seat", seat: SEAT, bot: bgConstants().botStrengths });
     while (!isOut(at) && at.round < round) at = step(bots(at), { type: "endPhase" });
     return step(at, { type: "seat", seat: SEAT });
   }
 
   const seats = names.map((name, index) =>
-    index === SEAT ? { name } : { name, bot: LOCAL_BOT_STRENGTHS[(index - 1) % LOCAL_BOT_STRENGTHS.length] ?? 0 },
+    index === SEAT ? { name } : { name, bot: LOCAL_BOT_STRENGTHS[(index - 1) % LOCAL_BOT_STRENGTHS.length] ?? LOCAL_BOT_STRENGTHS[0] },
   );
   let state = stateOf({ create: { setup: { seed, seats } } });
   if (skip !== undefined && skip > 0) state = skipTo(skip, state);

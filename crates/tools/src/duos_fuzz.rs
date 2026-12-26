@@ -4,7 +4,8 @@
 //!   1. NO THROW: nothing raises, and `duos_reduce` accepts every action `duos_legal_actions` offered.
 //!   2. TERMINATION: the game ends (a pool emptied, a duel's own ending, or R2's turn cap) inside a
 //!      bounded number of actions. The policy never concedes (R84); the endings channel does.
-//!   3. REPLAY EQUALITY: `duos_fold` of `(options, log)` refuses nothing and reaches the live hash.
+//!   3. REPLAY EQUALITY: `duos_fold` of `(options, log)` refuses nothing and reaches the live hash. A game's end is
+//!      played once, from the restored checkpoint (#9389).
 //!   4. PROBES (#1386): every `probe_stride()`-th state, unlogged forged actions, each owed a refusal
 //!      with no events and the state as it was: a round nonce a duel applied (§13.3), a wrong seat, a
 //!      malformed answer (#1574), a blocked action on an open prompt (#2829), an impossible choice
@@ -43,9 +44,9 @@ use jackioh_engine::{
     DUOS_HUMAN_TEAM, DUOS_NONCE_PREFIX, DUOS_REASON_CEILING, DUOS_REASON_CONCEDE, DUOS_REASON_DUEL_RESULT,
     DUOS_REASON_POOL_EMPTIED, DUOS_REASON_TURN_CAP, DUOS_REASON_VOIDED, DUOS_SEATS, Difficulty, DuosAction,
     DuosActionBody, DuosCreateOptions, DuosDecks, DuosEvent, DuosHandicaps, DuosReduceResult,
-    DuosReplayInput, DuosReplayResult, DuosSeat, DuosState, GameEvent, HUMAN_HANDICAP, PerTeam, Rng,
-    TURN_CAP_PLAYER_TURNS, duos_ai_team, duos_begin, duos_create, duos_fold, duos_fold_from, duos_hash,
-    duos_legal_actions, duos_reduce, duos_seats_to_act,
+    DuosReplayInput, DuosSeat, DuosState, GameEvent, HUMAN_HANDICAP, PerTeam, Rng, TURN_CAP_PLAYER_TURNS,
+    duos_ai_team, duos_begin, duos_create, duos_fold, duos_hash, duos_legal_actions, duos_reduce,
+    duos_seats_to_act,
 };
 
 use crate::agent::panic_message;
@@ -985,40 +986,77 @@ where
     })
 }
 
-/// `duos_fold` of the log, and the state it held after `step` actions. A refusal in that prefix is the whole
-/// fold's answer, at its own index.
-fn duos_fold_in_two(
-    options: &DuosCreateOptions,
-    log: &[DuosAction],
-    step: usize,
-) -> (DuosReplayResult, DuosState) {
-    let prefix = duos_fold(&DuosReplayInput {
-        options: options.clone(),
-        log: log[..step].to_vec(),
-    });
-    let whole = if prefix.refused_at.is_some() {
-        prefix.clone()
-    } else {
-        duos_fold_from(prefix.state.clone(), &log[step..], step)
-    };
-    (whole, prefix.state)
-}
-
 fn duos_checkpoint_stream(seed: u32) -> String {
     format!("jackioh-duos-fuzz-checkpoint-{seed}")
 }
 
-/// Assertions 2 and 3: a real ending, and a fold that refuses nothing and reaches the live hash. Returns the
-/// ending and where the restart starts.
-fn check_duos_run(seed: u32, run: &DuosRun) -> Result<(String, CheckpointStart<DuosState>), DuosFailure> {
-    let fail = |message: String| {
-        DuosFailure::new(
-            message,
-            &run.state,
+fn duos_run_failure(run: &DuosRun, message: String) -> DuosFailure {
+    DuosFailure::new(
+        message,
+        &run.state,
+        run.log.len(),
+        duos_trace_after_step(&run.log, &run.last_events, Some("run check")),
+    )
+}
+
+fn duos_refusal(run: &DuosRun, at: usize) -> DuosFailure {
+    duos_run_failure(
+        run,
+        format!(
+            "the fold refused action {at} of {} ({:?})",
             run.log.len(),
-            duos_trace_after_step(&run.log, &run.last_events, Some("run check")),
-        )
-    };
+            run.log.get(at).map(|action| &action.body)
+        ),
+    )
+}
+
+/// `log[step..]` up to a refusal: the state reached and the refused index.
+fn duos_fold_tail(
+    state: &DuosState,
+    log: &[DuosAction],
+    step: usize,
+    continue_with: DuosReducer,
+) -> (DuosState, Option<usize>) {
+    let mut state = state.clone();
+    for (at, action) in log.iter().enumerate().skip(step) {
+        let result = continue_with(&state, action);
+        if result.error.is_some() {
+            return (state, Some(at));
+        }
+        state = result.state;
+    }
+    (state, None)
+}
+
+/// Assertion 3: where a fold of the whole log ended is the live game.
+fn judge_duos_fold(run: &DuosRun, state: &DuosState, refused_at: Option<usize>) -> Result<(), DuosFailure> {
+    let fail = |message: String| duos_run_failure(run, message);
+    if let Some(at) = refused_at {
+        return Err(duos_refusal(run, at));
+    }
+    let (live, again) = (duos_hash(&run.state), duos_hash(state));
+    if again != live {
+        return Err(fail(format!(
+            "fold hash {again} != live hash {live} after {} actions",
+            run.log.len()
+        )));
+    }
+    if state.result != run.state.result {
+        return Err(fail("the fold reached a different ending".to_string()));
+    }
+    // `duos_hash` covers the whole state: a guard that the fold reaches the live state whole (§9.3).
+    if *state != run.state {
+        return Err(fail(format!(
+            "the fold reached a different state: {}",
+            join_state_diff(&run.state, state)
+        )));
+    }
+    Ok(())
+}
+
+/// Assertion 2, and assertion 3 up to the checkpoint. Returns the ending and where the restart starts.
+fn check_duos_run(seed: u32, run: &DuosRun) -> Result<(String, CheckpointStart<DuosState>), DuosFailure> {
+    let fail = |message: String| duos_run_failure(run, message);
     let Some(result) = &run.state.result else {
         return Err(fail("the game loop exited with no result".to_string()));
     };
@@ -1043,46 +1081,42 @@ fn check_duos_run(seed: u32, run: &DuosRun) -> Result<(String, CheckpointStart<D
         )));
     }
     let (step, paused) = checkpoint_step(&duos_checkpoint_stream(seed), &run.paused, run.log.len());
-    let (replayed, prefix) = duos_fold_in_two(&run.options, &run.log, step);
-    if let Some(at) = replayed.refused_at {
-        return Err(fail(format!(
-            "the fold refused action {at} of {} ({:?})",
-            run.log.len(),
-            run.log.get(at).map(|action| &action.body)
-        )));
-    }
-    let live = duos_hash(&run.state);
-    if replayed.hash != live {
-        return Err(fail(format!(
-            "fold hash {} != live hash {live} after {} actions",
-            replayed.hash,
-            run.log.len()
-        )));
-    }
-    if replayed.state.result != run.state.result {
-        return Err(fail("the fold reached a different ending".to_string()));
-    }
-    // `duos_hash` covers the whole state: a guard that the fold reaches the live state whole (§9.3).
-    if replayed.state != run.state {
-        return Err(fail(format!(
-            "the fold reached a different state: {}",
-            join_state_diff(&run.state, &replayed.state)
-        )));
+    let prefix = duos_fold(&DuosReplayInput {
+        options: run.options.clone(),
+        log: run.log[..step].to_vec(),
+    });
+    if let Some(at) = prefix.refused_at {
+        return Err(duos_refusal(run, at));
     }
     let start = CheckpointStart {
         step,
         paused,
-        state: prefix,
+        state: prefix.state,
     };
     Ok((result.reason.clone(), start))
 }
 
+/// `check_replay_and_restart` for Duos (#9389). Returns the ending, whether the checkpoint held paused
+/// work, and the restart's cost.
+fn check_duos_run_and_restart(
+    seed: u32,
+    run: &DuosRun,
+    continue_with: DuosReducer,
+) -> Result<(String, bool, u128), DuosFailure> {
+    let (reason, from) = check_duos_run(seed, run)?;
+    match check_seed_checkpoint(seed, run, Some(&from), continue_with) {
+        Ok((paused, ms)) => Ok((reason, paused, ms)),
+        Err(restart) => {
+            let (state, refused_at) = duos_fold_tail(&from.state, &run.log, from.step, continue_with);
+            judge_duos_fold(run, &state, refused_at)?;
+            Err(restart)
+        }
+    }
+}
+
 // The serialization checkpoint (#1387)
 
-/// The Duos game survives a serialized restart: fold to the seed-drawn checkpoint step (paused work
-/// preferred), round-trip that state through JSON for the identical hash, apply the rest of the log and
-/// require the live hash and ending. Failures carry the `checkpoint:` prefix. Returns the step, whether it
-/// held paused work, and the round trip's cost in ms (#3712). Without `from` it folds the prefix itself.
+#[cfg(test)]
 fn check_duos_serial_restart(
     options: &DuosCreateOptions,
     log: &[DuosAction],
@@ -1091,20 +1125,24 @@ fn check_duos_serial_restart(
     paused: &[usize],
     from: Option<CheckpointStart<DuosState>>,
 ) -> Result<(usize, bool, u128), String> {
-    check_duos_serial_restart_with(options, log, live, stream, paused, from, duos_reduce)
+    check_duos_serial_restart_with(options, log, live, stream, paused, from.as_ref(), duos_reduce)
 }
 
-/// `check_duos_serial_restart`, the rest of the log applied through `continue_with` (a test's slow one,
-/// #3712).
+/// The Duos game survives a serialized restart: fold to the seed-drawn checkpoint step (paused work
+/// preferred), round-trip that state through JSON for the identical hash, apply the rest of the log through
+/// `continue_with` (`duos_reduce`; a test plants a slow or broken one, #3712) and require the live hash and
+/// ending. Failures carry the `checkpoint:` prefix. Returns the step, whether it held paused work, and the
+/// round trip's cost in ms (#3712). Without `from` it folds the prefix itself.
 fn check_duos_serial_restart_with(
     options: &DuosCreateOptions,
     log: &[DuosAction],
     live: &DuosState,
     stream: &str,
     paused: &[usize],
-    from: Option<CheckpointStart<DuosState>>,
+    from: Option<&CheckpointStart<DuosState>>,
     continue_with: DuosReducer,
 ) -> Result<(usize, bool, u128), String> {
+    let folded;
     let from = if let Some(from) = from {
         from
     } else {
@@ -1120,17 +1158,19 @@ fn check_duos_serial_restart_with(
                 log.get(at).map(|action| &action.body)
             ));
         }
-        CheckpointStart {
+        folded = CheckpointStart {
             step,
             paused,
             state: prefix.state,
-        }
+        };
+        &folded
     };
     let started_at = Instant::now();
     let mut state = verify_round_trip(&from.state, duos_hash, round_trip)
         .map_err(|error| format!("checkpoint: {error}"))?;
     // #3712: the restart's cost ends here; the continuation is checked but not timed.
     let ms = started_at.elapsed().as_millis();
+    // From the restored state: only that shows `fused_scripts`, skipped by JSON and equality, is rebuilt (R179).
     for action in &log[from.step..] {
         let result = continue_with(&state, action);
         if let Some(error) = result.error {
@@ -1237,15 +1277,17 @@ fn outcome_of(
 fn check_seed_checkpoint(
     seed: u32,
     run: &DuosRun,
-    from: Option<CheckpointStart<DuosState>>,
+    from: Option<&CheckpointStart<DuosState>>,
+    continue_with: DuosReducer,
 ) -> Result<(bool, u128), DuosFailure> {
-    check_duos_serial_restart(
+    check_duos_serial_restart_with(
         &run.options,
         &run.log,
         &run.state,
         &duos_checkpoint_stream(seed),
         &run.paused,
         from,
+        continue_with,
     )
     .map(|(_, paused, ms)| (paused, ms))
     .map_err(|message| {
@@ -1276,8 +1318,7 @@ fn outcome_of_game(seed: u32, play: impl FnOnce() -> Result<DuosRun, DuosFailure
         seed,
         panic::catch_unwind(AssertUnwindSafe(|| -> Result<DuosPassed, DuosFailure> {
             let run = play()?;
-            let (reason, from) = check_duos_run(seed, &run)?;
-            let (paused, ms) = check_seed_checkpoint(seed, &run, Some(from))?;
+            let (reason, paused, ms) = check_duos_run_and_restart(seed, &run, duos_reduce)?;
             Ok(DuosPassed {
                 reason,
                 heaviest: run.heaviest,
@@ -2054,7 +2095,8 @@ mod tests {
         assert_eq!(failure.at.trace.label, format!("run check after step {steps}"));
         assert_eq!(failure.at.trace.events_of, format!("step {steps}"));
         assert_eq!(failure.at.trace.total, run.last_events.len());
-        let failure = check_seed_checkpoint(3, &run, None).expect_err("a state the log does not reach fails");
+        let failure = check_seed_checkpoint(3, &run, None, duos_reduce)
+            .expect_err("a state the log does not reach fails");
         assert!(failure.message.starts_with("checkpoint: "), "{failure}");
         assert_eq!(failure.at.trace.label, format!("checkpoint after step {steps}"));
     }
@@ -2725,7 +2767,7 @@ mod tests {
                 })
                 .refused_at
                 .expect("the planted action is refused");
-                let Err(failure) = check_duos_run(1, &run) else {
+                let Err(failure) = check_duos_run_and_restart(1, &run, duos_reduce) else {
                     panic!("a refused action fails the run check");
                 };
                 assert_eq!(
@@ -2748,13 +2790,102 @@ mod tests {
         fn the_duos_restart_check_starts_from_the_state_it_is_handed() {
             let _preview = preview_every_set();
             let run = seed_one();
-            let restart = |from: CheckpointStart<DuosState>| check_seed_checkpoint(1, &run, Some(from));
+            let restart =
+                |from: CheckpointStart<DuosState>| check_seed_checkpoint(1, &run, Some(&from), duos_reduce);
             restart(checked(&run)).unwrap_or_else(|failure| panic!("{failure}"));
             let mut tampered = checked(&run);
             // Play never rewrites the seed; a health point it can erase (#9332).
             tampered.state.seed.push_str("-tampered");
             let failure = restart(tampered).expect_err("a restart from a tampered state must fail");
             assert!(failure.message.starts_with("checkpoint: "), "{failure}");
+        }
+
+        thread_local! {
+            static CONTINUED: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
+        }
+
+        fn counted_continuation(state: &DuosState, action: &DuosAction) -> DuosReduceResult {
+            CONTINUED.with(|count| count.set(count.get() + 1));
+            duos_reduce(state, action)
+        }
+
+        /// Fails only the pass that runs first.
+        fn refuses_once(state: &DuosState, action: &DuosAction) -> DuosReduceResult {
+            if CONTINUED.with(|count| count.replace(count.get() + 1)) == 0 {
+                return DuosReduceResult {
+                    state: state.clone(),
+                    events: Vec::new(),
+                    error: Some(jackioh_engine::EngineError::new("planted refusal")),
+                };
+            }
+            duos_reduce(state, action)
+        }
+
+        #[test]
+        fn a_passing_duos_seed_applies_each_action_after_the_checkpoint_once() {
+            let _preview = preview_every_set();
+            let run = seed_one();
+            let (step, _) = checkpoint_step(STREAM, &run.paused, run.log.len());
+            CONTINUED.with(|count| count.set(0));
+            check_duos_run_and_restart(1, &run, counted_continuation)
+                .unwrap_or_else(|failure| panic!("{failure}"));
+            assert!(
+                step < run.log.len(),
+                "seed 1's checkpoint at {step} leaves no tail"
+            );
+            assert_eq!(CONTINUED.with(std::cell::Cell::get), run.log.len() - step);
+        }
+
+        #[test]
+        fn the_duos_run_check_leaves_the_tail_to_the_restart() {
+            let _preview = preview_every_set();
+            let mut run = seed_one();
+            let mut after = run.log.last().cloned().expect("seed 1 played an action");
+            after.nonce = "planted-after-the-ending".to_string();
+            run.log.push(after);
+            let from = checked(&run);
+            assert_eq!(
+                (from.step, from.paused),
+                checkpoint_step(STREAM, &run.paused, run.log.len())
+            );
+            let failure = check_duos_run_and_restart(1, &run, duos_reduce)
+                .expect_err("an action after the ending must fail the seed");
+            let refused = format!(
+                "the fold refused action {} of {}",
+                run.log.len() - 1,
+                run.log.len()
+            );
+            assert!(failure.message.starts_with(&refused), "{failure}");
+        }
+
+        #[test]
+        fn a_duos_mismatch_that_fails_without_the_restore_too_is_reported_in_the_replay_stage() {
+            let _preview = preview_every_set();
+            let mut run = seed_one();
+            run.state.duels[0].players[PlayerId::P1].hero.health += 1;
+            let failure = check_duos_run_and_restart(1, &run, duos_reduce)
+                .expect_err("a live state the log never reaches must fail the seed");
+            assert!(failure.message.starts_with("fold hash"), "{failure}");
+            assert_eq!(duos_stage(&failure.message), "replay");
+            assert_eq!(
+                failure.at.trace.label,
+                format!("run check after step {}", run.log.len())
+            );
+        }
+
+        #[test]
+        fn a_duos_failure_only_the_restored_game_meets_stays_in_the_checkpoint_stage() {
+            let _preview = preview_every_set();
+            let run = seed_one();
+            CONTINUED.with(|count| count.set(0));
+            let failure = check_duos_run_and_restart(1, &run, refuses_once)
+                .expect_err("a refusal in the restored game must fail the seed");
+            assert_eq!(duos_stage(&failure.message), "checkpoint", "{failure}");
+            assert!(failure.message.contains("planted refusal"), "{failure}");
+            assert_eq!(
+                failure.at.trace.label,
+                format!("checkpoint after step {}", run.log.len())
+            );
         }
 
         #[test]
@@ -3274,8 +3405,7 @@ mod tests {
                     }
                     let run = play_duos_game_from(seed, options, duos_reduce, |_, _, _, _| {})
                         .unwrap_or_else(|e| panic!("seed {seed}: {e}"));
-                    let (_, from) = check_duos_run(seed, &run).unwrap_or_else(|e| panic!("seed {seed}: {e}"));
-                    check_seed_checkpoint(seed, &run, Some(from))
+                    check_duos_run_and_restart(seed, &run, duos_reduce)
                         .unwrap_or_else(|e| panic!("seed {seed}: {e}"));
                     let Some(at) = run.log.iter().position(|action| {
                         matches!(

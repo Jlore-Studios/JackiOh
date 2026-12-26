@@ -12,11 +12,13 @@ use std::time::Duration;
 use axum::body::Body;
 use jackioh_run::puzzle::{Tier, band};
 use jackioh_server::auth::Auth;
-use jackioh_server::config::{BOT_API_LIVE, POOL_PING_AFTER_IDLE_MS};
+use jackioh_server::config::{BOT_API_LIVE, NOTIFICATIONS_KEEP, POOL_PING_AFTER_IDLE_MS};
 use jackioh_server::db::pg;
-use jackioh_server::db::store::Db;
+use jackioh_server::db::store::{ChallengeRow, ChallengeState, Db, QueueMode};
+use jackioh_server::notifications::store::{NewNotification, NotificationKind};
 use jackioh_server::puzzles::rush::RushKind;
 use jackioh_server::puzzles::{PuzzleKind, PuzzleRow};
+use jackioh_shared::config::MS_PER_DAY;
 use serde_json::Value;
 use sqlx::Row;
 use sqlx::postgres::{PgConnectOptions, PgPool, PgSslMode};
@@ -295,8 +297,7 @@ async fn pins_the_me_read() {
 /// A daily game `p1` holds the move of, written straight to the store.
 async fn waiting_game(app: &Arc<jackioh_server::app::App>, p1: &str, p2: &str, now: i64) {
     use jackioh_engine::{PerPlayer, PlayerId};
-    use jackioh_server::db::store::{DailyGameRow, MatchRow, QueueMode};
-    use jackioh_shared::config::MS_PER_DAY;
+    use jackioh_server::db::store::{DailyGameRow, MatchRow};
     use jackioh_shared::host::daily::{DailyBoard, DailyClock, DailyHold};
 
     let match_id = uuid::Uuid::new_v4().to_string();
@@ -450,7 +451,8 @@ async fn pins_a_puzzle_rush_answer() {
 }
 
 /// #9093: `GET /api/puzzles/next`, 17 before: the serve check opened a transaction to change nothing.
-const NEXT_PUZZLE_ROUND_TRIPS: usize = 14;
+/// #9414: 14 before the rating read opened as nobody.
+const NEXT_PUZZLE_ROUND_TRIPS: usize = 13;
 
 #[tokio::test]
 async fn pins_the_next_puzzle_read() {
@@ -477,7 +479,8 @@ async fn pins_the_next_puzzle_read() {
 }
 
 /// #9093: `GET /api/puzzles/daily` with its three puzzles, 22 before: 3 more for each serve check.
-const DAILY_PUZZLES_ROUND_TRIPS: usize = 13;
+/// #9414: 13 before the attempts read opened as nobody.
+const DAILY_PUZZLES_ROUND_TRIPS: usize = 12;
 
 #[tokio::test]
 async fn pins_the_daily_puzzles_read() {
@@ -506,6 +509,86 @@ async fn pins_the_daily_puzzles_read() {
     assert_eq!(get(&app, &path, &token).await.0, 200);
     settle(&pool).await;
     assert_eq!(proxy.ready() - ready, DAILY_PUZZLES_ROUND_TRIPS);
+    pool.close().await;
+    admin.close().await;
+}
+
+/// #9414: `GET /api/notifications` with one row that names an actor, 11 before.
+const NOTIFICATIONS_ROUND_TRIPS: usize = 10;
+
+#[tokio::test]
+async fn pins_the_notifications_read() {
+    let Some(url) = database_url() else { return };
+    let admin = admin(&url).await;
+    let proxy = Proxy::start(&url).await;
+    let pool = store_pool(&proxy, &url);
+    let app = app_over(&pool).await;
+    let (me, token) = active_user(&admin, &app).await;
+    let (friend, _) = active_user(&admin, &app).await;
+    let new = NewNotification {
+        profile_id: me,
+        kind: NotificationKind::FriendAccepted,
+        actor_id: Some(friend),
+        subject: None,
+        payload: serde_json::json!({}),
+        created_at: app.daily.now(),
+        read: false,
+    };
+    let mut tx = app.db.begin(None).await.expect("a transaction");
+    tx.notifications_add(&new, NOTIFICATIONS_KEEP).await.expect("the notification");
+    tx.commit().await.expect("commit");
+
+    // The first request opens the connection and prepares the statements.
+    assert_eq!(get(&app, "/api/notifications", &token).await.0, 200);
+    settle(&pool).await;
+    let ready = proxy.ready();
+    let (status, body) = get(&app, "/api/notifications", &token).await;
+    assert_eq!(status, 200, "{body}");
+    assert!(body["notifications"][0]["actor"].is_object(), "the actor is named: {body}");
+    settle(&pool).await;
+    assert_eq!(proxy.ready() - ready, NOTIFICATIONS_ROUND_TRIPS);
+    pool.close().await;
+    admin.close().await;
+}
+
+/// #9414: `GET /api/social` with one open challenge to the caller, 19 before.
+const SOCIAL_ROUND_TRIPS: usize = 17;
+
+#[tokio::test]
+async fn pins_the_social_read_with_an_open_challenge() {
+    let Some(url) = database_url() else { return };
+    let admin = admin(&url).await;
+    let proxy = Proxy::start(&url).await;
+    let pool = store_pool(&proxy, &url);
+    let app = app_over(&pool).await;
+    let (me, token) = active_user(&admin, &app).await;
+    let (friend, _) = active_user(&admin, &app).await;
+    // The route reads the real clock.
+    let since_epoch = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).expect("now");
+    let now = i64::try_from(since_epoch.as_millis()).expect("epoch ms");
+    let challenge = ChallengeRow {
+        id: uuid::Uuid::new_v4().to_string(),
+        from_profile: friend,
+        to_profile: me,
+        room_code: "ABC234".to_string(),
+        mode: QueueMode::Bo1,
+        created_at: now,
+        expires_at: now + MS_PER_DAY,
+        state: ChallengeState::Open,
+    };
+    let mut tx = app.db.begin(None).await.expect("a transaction");
+    assert!(tx.challenges_create(&challenge, now).await.expect("the challenge"));
+    tx.commit().await.expect("commit");
+
+    // The first request opens the connection and prepares the statements.
+    assert_eq!(get(&app, "/api/social", &token).await.0, 200);
+    settle(&pool).await;
+    let ready = proxy.ready();
+    let (status, body) = get(&app, "/api/social", &token).await;
+    assert_eq!(status, 200, "{body}");
+    assert_eq!(body["incoming"].as_array().map(Vec::len), Some(1), "{body}");
+    settle(&pool).await;
+    assert_eq!(proxy.ready() - ready, SOCIAL_ROUND_TRIPS);
     pool.close().await;
     admin.close().await;
 }
@@ -741,14 +824,44 @@ async fn pins_the_daily_list_read() {
     admin.close().await;
 }
 
-/// A daily board's read in all, the mark behind its answer included.
-const DAILY_READ_ROUND_TRIPS: usize = 20;
+/// `GET /api/lobbies`: the caller lookup, then `BEGIN` with the session statement, the lobbies select,
+/// `COMMIT` and the release ping. 9 before #9429, whose `one_tx!` began as nobody and then stamped the
+/// caller.
+const LOBBIES_ROUND_TRIPS: usize = 8;
+
+#[tokio::test]
+async fn pins_the_lobbies_read() {
+    let Some(url) = database_url() else { return };
+    let admin = admin(&url).await;
+    let proxy = Proxy::start(&url).await;
+    let pool = store_pool(&proxy, &url);
+    let app = app_over(&pool).await;
+    let (_, token) = active_user(&admin, &app).await;
+    let (status, made) =
+        post(&app, "/api/lobbies", &token, serde_json::json!({ "format": "duel", "mode": "random" })).await;
+    assert_eq!(status, 201, "{made}");
+
+    // The first request opens the connection and prepares the statements.
+    assert_eq!(get(&app, "/api/lobbies", &token).await.0, 200);
+    settle(&pool).await;
+    let ready = proxy.ready();
+    let (status, held) = get(&app, "/api/lobbies", &token).await;
+    assert_eq!(status, 200, "{held}");
+    assert_eq!(held["lobbies"][0]["code"], made["code"], "{held}");
+    settle(&pool).await;
+    assert_eq!(proxy.ready() - ready, LOBBIES_ROUND_TRIPS);
+    pool.close().await;
+    admin.close().await;
+}
+
+/// A daily board's read in all, the mark behind its answer included. 20 before #9414.
+const DAILY_READ_ROUND_TRIPS: usize = 19;
 
 /// Those before the answer: 14, and the ping a returned connection takes, on either side.
 const DAILY_READ_ANSWERED_BY: usize = 15;
 
-/// The first player's mulligan in all, what it tells and the notifier's decisions included.
-const DAILY_MOVE_ROUND_TRIPS: usize = 42;
+/// The first player's mulligan in all, what it tells and the notifier's decisions included. 42 before #9414.
+const DAILY_MOVE_ROUND_TRIPS: usize = 39;
 
 /// Those before the answer: 20, and the ping likewise.
 const DAILY_MOVE_ANSWERED_BY: usize = 21;

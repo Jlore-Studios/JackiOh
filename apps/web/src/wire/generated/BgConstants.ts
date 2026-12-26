@@ -17,6 +17,6 @@ tierCost: Array<number>, unitPrice: number, sellPrice: number, refreshPrice: num
  */
 radiantFactor: number, augmentRounds: Array<number>, roundsMax: number, 
 /**
- * How many strengths a bot may have, from 0.
+ * How many strengths a bot may have, from 1.
  */
 botStrengths: number, };

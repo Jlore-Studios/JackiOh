@@ -24,12 +24,12 @@ fn eternal_return(draws: i32, every_own: bool) -> Script {
             let discount = param(view, "discount");
             let mut played = played_this_game(&*view.state, view.controller);
             // "But itself" is this cast, the newest entry with its id: an earlier one stays in.
-            if let Some(own) = played.iter().rposition(|record| record.def_id == ID) {
+            if let Some(own) = played.iter().rposition(|record| identity_of(&record.def_id) == ID) {
                 played.remove(own);
             }
             if every_own {
                 // The kept script (before #6168): every Plagiarized: Eternal Return left out.
-                played.retain(|record| record.def_id != ID);
+                played.retain(|record| identity_of(&record.def_id) != ID);
             }
             let mut effects: Vec<Effect> = played
                 .into_iter()

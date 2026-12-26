@@ -1,4 +1,4 @@
-//! Meditative+ #2 NA Tech (SPEC §8.9 row 2, R1100, R1183000, R1183001, R2521007, R3869005).
+//! Meditative+ #2 NA Tech (SPEC §8.9 row 2, R1100, R1183000, R1183001, R2521007, R3869005, R9157001).
 //! M #50 CN Tech's win-rate snapshot (R3049000), read from both ends: `win_rate_leader` (R1100, highest
 //! Wilson lower bound, R3049001) and `win_rate_trailer` (R1183000, lowest upper bound, never the leader); no
 //! snapshot ranks the version's frozen table by exact rate (R1266000). Neither is NA Tech (R387). Fused
@@ -338,7 +338,7 @@ mod tests {
         }
 
         #[test]
-        fn a_full_hand_burns_it() {
+        fn r9157001_a_full_hand_burns_it_and_the_fused_token_is_gone() {
             register_win_rates(the_table());
             let mut s = casting("na-tech-burn", false, HAND_CAP as usize);
             s.play(ID, json!({}));
@@ -351,7 +351,7 @@ mod tests {
                 .iter()
                 .filter(|card| card.def_id != ID)
                 .collect();
-            assert_eq!(burned.len(), 1, "the fused card burned");
+            assert!(burned.is_empty(), "a Fused token leaves no card behind (R11)");
         }
 
         /// R767000, R1183001: through v0.6.6h the fused card cost the declared `setCost`, (2) and Radiant (0).

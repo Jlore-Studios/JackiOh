@@ -115,15 +115,21 @@ export function BackLink({
 
 /**
  * Preserves modified and non-left-click anchor behavior. R9097000: `onLeave` closes what holds the link, on a
- * plain click alone, before the move, so a held move's question has nothing over it.
+ * plain click alone, before the move, so a held move's question has nothing over it. R9231000: `replace` moves in
+ * place, for a link that changes what an open overlay shows.
  */
-export function followInApp(to: string, onLeave?: () => void): (event: MouseEvent<HTMLAnchorElement>) => void {
+export function followInApp(
+  to: string,
+  onLeave?: () => void,
+  options?: { replace?: boolean },
+): (event: MouseEvent<HTMLAnchorElement>) => void {
   return (event) => {
     if (event.defaultPrevented) return;
     if (event.button !== 0) return;
     if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
     event.preventDefault();
     onLeave?.();
-    navigate(to);
+    if (options === undefined) navigate(to);
+    else navigate(to, options);
   };
 }

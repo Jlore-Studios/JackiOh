@@ -3,8 +3,8 @@
 //!
 //! - [`reassess`]: after a result commits (R7860001), an hour count past a hard limit (R7860010) or a block
 //!   (R7860008), one transaction locks the token, lapses an ended suspension (clearing its hour, R7860022),
-//!   judges the games since its standing began and writes the outcome. A change of standing or a new strike
-//!   is a feed row for the owner (R7860019);
+//!   judges the games since its standing began and writes the outcome, a standing throttle's or suspension's
+//!   reasons kept (R9412000). A change of standing or a new strike is a feed row for the owner (R7860019);
 //!   `Disabled` revokes the token and raises `bot.disabled` (R7860018).
 //! - [`admission`] and [`admit`]: what a token's standing lets it play now (R7860017), for the socket's seat
 //!   check and for part 5's queues.
@@ -135,6 +135,10 @@ async fn reassess_in_tx(app: &App, token_id: &str, now: i64) -> Result<Option<Ch
     } else {
         decision.standing
     };
+    // R9412000: while a throttle or suspension stands, the reasons that set it do too. The window after it
+    // judges nothing, or something else. `prior` is past `lapse`, so a strike in the pass that ends a
+    // suspension is a new one and writes its own.
+    let kept = next == prior && matches!(next, BotStanding::Throttled | BotStanding::Suspended);
     let update = BotStandingUpdate {
         standing: next,
         strikes: decision.strikes,
@@ -148,7 +152,11 @@ async fn reassess_in_tx(app: &App, token_id: &str, now: i64) -> Result<Option<Ch
         } else {
             since
         },
-        reasons: decision.reasons,
+        reasons: if kept {
+            row.reasons.clone()
+        } else {
+            decision.reasons
+        },
     };
     let held = BotStandingUpdate {
         standing: row.standing,

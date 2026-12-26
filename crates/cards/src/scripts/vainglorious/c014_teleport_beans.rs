@@ -21,7 +21,7 @@ fn face(radiant: bool) -> Script {
             let Some(Selection::Instance { instance_id }) = ctx.targets.first().cloned() else {
                 return vec![];
             };
-            if find_instance(&*ctx.state, &instance_id).is_some_and(|unit| unit.def_id == JACOBI) {
+            if find_instance(&*ctx.state, &instance_id).is_some_and(|unit| identity_of(&unit.def_id) == JACOBI) {
                 return vec![];
             }
             let target = json!({ "target": { "of": "chosen" }, "radiant": true });

@@ -229,6 +229,7 @@ mod fused_scripts_belong_to_the_state_that_fused_them {
             "index",
             "ingredients",
             "name",
+            "printedRarity",
             "radiant",
             "rarity",
             "set",

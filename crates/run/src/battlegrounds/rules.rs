@@ -740,7 +740,7 @@ pub(super) fn fits(content: &BgContent, card: &BgCard, filter: &BgFilter) -> boo
     entry_fits(unit, &keywords, filter) && !(filter.plain && card.radiant)
 }
 
-fn entry_fits(unit: &super::BgUnit, keywords: &[Keyword], filter: &BgFilter) -> bool {
+pub(super) fn entry_fits(unit: &super::BgUnit, keywords: &[Keyword], filter: &BgFilter) -> bool {
     filter.tribe.is_none_or(|tribe| unit.tribes.contains(&tribe))
         && filter.keyword.is_none_or(|kind| has_keyword(keywords, kind))
         && filter.tier_max.is_none_or(|tier| unit.tier <= tier)

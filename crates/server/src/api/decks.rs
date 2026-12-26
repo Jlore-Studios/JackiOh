@@ -593,7 +593,7 @@ async fn remove_deck(app: &App, profile_id: &str, id: &str) -> Result<bool, ApiE
 pub async fn list_deck_versions(app: &Arc<App>, req: Req) -> ApiResult {
     let profile = caller_profile(&req)?;
     let id = path_id_of(req.params.get("id"), "deck")?;
-    let mut tx = app.db.begin(Some(&profile.id)).await?;
+    let mut tx = app.db.begin(None).await?;
     if own_deck(&mut tx, &profile.id, &id).await?.is_none() {
         return Err(not_found("deck"));
     }
@@ -613,7 +613,7 @@ pub async fn restore_deck_version(app: &Arc<App>, req: Req) -> ApiResult {
     assert_current_catalog(app, &catalog_version)?;
 
     let now = now_ms();
-    let mut tx = app.db.begin(Some(&profile.id)).await?;
+    let mut tx = app.db.begin(None).await?;
     let Some(deck) = own_deck(&mut tx, &profile.id, &id).await? else {
         return Err(not_found("deck"));
     };
@@ -829,7 +829,7 @@ pub async fn import_trio(app: &Arc<App>, req: Req) -> ApiResult {
     }
     tx.commit().await?;
 
-    let mut tx = app.db.begin(Some(&profile.id)).await?;
+    let mut tx = app.db.begin(None).await?;
     // One read for the filled slots, walked in order, so a repeated id answers twice and the
     // first gone or foreign deck refuses, exactly as the per-slot loop did.
     let read = tx.decks_get_many(&filled_ids).await?;

@@ -1124,7 +1124,7 @@ fn bg11_a_bot_plays_on_past_a_spell_that_is_refused() {
         target: None,
     };
     assert_eq!(lobby.refused(0, cast), "Your backrow has no empty slot.");
-    while let Some(action) = bg_bot_action(&lobby.state, &lobby.content, 0, 4) {
+    while let Some(action) = bg_bot_action(&lobby.state, &lobby.content, 0, 5) {
         lobby.act(0, action);
     }
     assert!(lobby.seat(0).ready && lobby.seat(0).hand.iter().any(|card| card.uid == uid));

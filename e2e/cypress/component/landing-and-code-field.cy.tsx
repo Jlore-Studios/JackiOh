@@ -3,6 +3,7 @@
 
 import { useState, type ReactElement } from "react";
 
+import { CATALOG } from "@jackioh/cards";
 import {
   CODE_ALPHABET,
   INVITE_CODE_GROUP_SIZE,
@@ -20,10 +21,16 @@ import {
   resetTestid,
 } from "../../../apps/web/src/auth/testids.ts";
 import LandingRoute from "../../../apps/web/src/routes/landing.tsx";
+import { resetCardPicksSyncForTests } from "../../../apps/web/src/cards/cardPicksSync.ts";
+import { resetProficiencySyncForTests } from "../../../apps/web/src/cards/proficiencySync.ts";
+import { clearReadCache } from "../../../apps/web/src/net/readCache.ts";
+import { E2E_SESSION_STORAGE_KEY } from "../../../apps/web/src/net/session.ts";
 import { PLAYER_STATS_KEY, PLAYER_STATS_VERSION } from "../../../apps/web/src/stats/config.ts";
+import { seeded } from "../../../apps/web/src/test/random.ts";
 import { dropPlayerStatsCache } from "../../../apps/web/src/stats/store.ts";
 import LoginRoute from "../../../apps/web/src/routes/login.tsx";
 import ResetPasswordRoute from "../../../apps/web/src/routes/reset-password.tsx";
+import { evidenceShot, SHOTS } from "../../support/evidence.ts";
 import { expectNoFocusZoom } from "../../support/focusZoom.ts";
 import { ts as byTestid } from "../../support/testids.ts";
 
@@ -202,6 +209,61 @@ describe("B39 the landing page fits 360, 390, 768 and 1280 px", () => {
     });
   }
 });
+
+/** The reads of an active account that has a foil, finish, border and stamp on every card, so whatever is dealt wears them. */
+function serveEquippedAccount(): void {
+  const ids = Object.keys(CATALOG);
+  const bodies: Record<string, unknown> = {
+    "/api/auth/me": {
+      profile: { id: "profile-1", status: "active" },
+      needsInviteCode: false,
+      emailVerified: true,
+      currentMatchId: null,
+      email: "player@example.test",
+    },
+    "/api/card-picks": { cards: ids.map((cardId) => ({ cardId, foil: "foil-rainbow", finish: "finish-gilded-edge", border: "border-circuit" })) },
+    "/api/proficiency": { cards: ids.map((cardId) => ({ cardId, plays: 999, level: 5, stamp: 3 })) },
+  };
+  cy.window({ log: false }).then((win) => {
+    win.localStorage.setItem(E2E_SESSION_STORAGE_KEY, JSON.stringify({ accessToken: "e2e-token" }));
+    const passThrough = win.fetch.bind(win);
+    cy.stub(win, "fetch").callsFake((input: RequestInfo | URL, init?: RequestInit) => {
+      const url = input instanceof win.Request ? input.url : String(input);
+      const body = bodies[new URL(url, win.location.href).pathname];
+      if (body === undefined) return passThrough(input, init);
+      return Promise.resolve(new win.Response(JSON.stringify(body), { status: 200, headers: { "content-type": "application/json" } }));
+    });
+  });
+}
+
+// Pictures of the fan for the pull request (issue #9366), taken only with `--expose shots=1`: the same hand,
+// signed out and signed in with cosmetics equipped.
+if (SHOTS) {
+  describe("R9366000 the fan with and without equipped cosmetics", () => {
+    // A new page each time: the account's syncs and kept reads outlive a mount.
+    beforeEach(() => {
+      resetCardPicksSyncForTests();
+      resetProficiencySyncForTests();
+      clearReadCache();
+    });
+    for (const viewport of [VIEWPORTS[3], VIEWPORTS[1]]) {
+      for (const equipped of [false, true]) {
+        it(`R9366000 ${equipped ? "equipped" : "bare"} at ${where(viewport)}`, () => {
+          cy.viewport(viewport.width, viewport.height);
+          if (equipped) serveEquippedAccount();
+          cy.mount(<LandingRoute random={seeded(5)} cosmeticsGated={false} />);
+          cy.get(byTestid(landingTestid.fan)).find(".cf").should("have.length", 4);
+          if (equipped) cy.get(`${byTestid(landingTestid.fan)} .cf[data-finish] [data-stamp]`).should("exist");
+          // Cypress jumps the deal's animation to its end for the capture.
+          evidenceShot(`landing-fan-${equipped ? "equipped" : "bare"}-${String(viewport.width)}x${String(viewport.height)}`, {
+            capture: "viewport",
+            overwrite: true,
+          });
+        });
+      }
+    }
+  });
+}
 
 // R2122000: the narrowest label a language gives the footer's links is two Chinese characters, so each link's band has
 // to widen it to --hit-min. The text is set here: the geometry is what is held. Spec 47 measures the English.

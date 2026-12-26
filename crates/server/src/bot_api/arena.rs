@@ -24,7 +24,8 @@ use jackioh_shared::bot_api::{
 };
 use jackioh_shared::bot_arena::{
     ARENA_START, ArenaKind, ArenaTicket, ArenaTicketStatus, HouseBot, QualifierProgress, cap_refusal,
-    choose_house, day_start, house_glicko, plan_arena, qualifier_progress, rate_arena_game, shown,
+    choose_house, day_start, house_glicko, plan_arena, progress_at, qualifier_progress, rate_arena_game,
+    shown,
 };
 use jackioh_shared::bot_conduct::{BotPlayMode, BotStanding, GameConduct, admits};
 use jackioh_shared::deck::FrozenDeck;
@@ -317,7 +318,7 @@ pub async fn get_qualify(app: &Arc<App>, req: Req) -> ApiResult {
         .bot_standing_get(&token_id)
         .await?
         .ok_or_else(super::token_refused)?;
-    let progress = progress_since(&mut tx, &token_id, row.standing_since).await?;
+    let progress = progress_since(&mut tx, &token_id, row.standing, row.standing_since).await?;
     tx.commit().await?;
     ok_of(&BotApiQualifier {
         token_id,
@@ -326,14 +327,18 @@ pub async fn get_qualify(app: &Arc<App>, req: Req) -> ApiResult {
     })
 }
 
-/// R7861001: `token_id`'s qualifier progress over its window since `since` (its standing's start), as
-/// `GET /api/bot/v1/qualify` and its person's bots page (R7863000) read it.
+/// R7861001, R9412001: `token_id`'s qualifier progress at `standing` over its window since `since` (that
+/// standing's start), as `GET /api/bot/v1/qualify` and its person's bots page (R7863000) read it.
 pub(crate) async fn progress_since(
     tx: &mut Tx<'_>,
     token_id: &str,
+    standing: BotStanding,
     since: i64,
 ) -> Result<QualifierProgress, StoreError> {
-    Ok(qualifier_progress(&qualifier_window(tx, token_id, since).await?))
+    Ok(progress_at(
+        standing,
+        &qualifier_window(tx, token_id, since).await?,
+    ))
 }
 
 /// R7861000: the strength a house bot plays at in `match_id`: `BOT_QUALIFY_STRENGTH` in a qualifier, else

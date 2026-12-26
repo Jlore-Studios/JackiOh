@@ -15,8 +15,20 @@ import { landingFanCardTestid, landingTestid } from "../auth/testids.ts";
 import { cardDetailChunk, resetCardDetailPrefetchForTests } from "../cards/inspect/cardDetailChunk.ts";
 import { LONG_PRESS_MS } from "../cards/inspect/constants.ts";
 import { CARD_SETTINGS_DEFAULTS, writeCardSettings } from "../cards/settings.ts";
-import { COSMETICS_SETTINGS_KEY, resetCosmeticsForTests, writeCosmetics } from "../cards/cosmetics.ts";
+import {
+  CARD_PICKS_SETTINGS_KEY,
+  COSMETICS_SETTINGS_KEY,
+  resetCosmeticsForTests,
+  writeCardFullArt,
+  writeCardPick,
+  writeCosmetics,
+} from "../cards/cosmetics.ts";
+import { resetCardPicksSyncForTests } from "../cards/cardPicksSync.ts";
+import { isFullArtCard } from "../cards/fullArt.ts";
+import { STAMPS_CHANGED_KEY, resetProficiencySyncForTests } from "../cards/proficiencySync.ts";
+import { resetProficiencyForTests, writeOwnStamp } from "../cards/stamps.ts";
 import { resetOwnedFullArtForTests } from "../cards/ownedFullArt.ts";
+import { clearReadCache } from "../net/readCache.ts";
 import { INSPECT_DETAIL, INSPECT_HOVER } from "../cards/inspect/testids.ts";
 import { formatNumber } from "../i18n/i18n.ts";
 import { paths } from "../net/navigate.ts";
@@ -24,6 +36,7 @@ import { __resetSettingsForTests, writeSettings } from "../settings/store.ts";
 import { REDUCED_MOTION_QUERY } from "../settings/motion.ts";
 import { setReducedMotion } from "../test/setup.ts";
 import { expectSkeleton } from "../test/skeleton.ts";
+import { settle } from "../test/settle.ts";
 import { seeded } from "../test/random.ts";
 import { PLAYER_STATS_KEY, PLAYER_STATS_VERSION, ROTATION_INTERVAL_MS, ROTATION_MIN_GAMES, ROTATION_SWAP_MS } from "../stats/config.ts";
 import { dropPlayerStatsCache } from "../stats/store.ts";
@@ -55,6 +68,12 @@ const FAN_CARDS = 5;
 const coreDeal = (random: RandomSource): FanFace[] => dealLandingFan(random, corePool(), favoringFullArt(EVEN, true), true);
 const coreSwap = (hand: readonly FanFace[], slot: number, random: RandomSource): FanFace[] =>
   rotateFan(hand, slot, random, corePool(), favoringFullArt(EVEN, true), true);
+
+const at0 = (hand: readonly FanFace[]): string => {
+  const id = hand[0]?.def.id;
+  if (id === undefined) throw new Error("the fan deals four cards");
+  return id;
+};
 
 /** A stubbed round trip can outrun the 1 s default under load. */
 const SLOW = { timeout: 5_000 } as const;
@@ -1184,5 +1203,377 @@ describe("R9365000 the fan's card back is the equipped one", () => {
     // Only the back changes: the faces wear no foil, finish or border.
     const fan = screen.getByTestId(landingTestid.fan);
     expect(fan.querySelector("[data-cosmetic-foil], [data-finish], [data-frame]")).toBeNull();
+  });
+});
+
+describe("R9366000 the fan's cards wear what is equipped on them", () => {
+  type Row = { cardId: string; cosmeticId: string };
+  type Picks = Record<string, { foil?: string; finish?: string; border?: string; fullArt?: boolean | string }>;
+
+  /** The ledger rows that own `ids` on `cardId`. */
+  const rows = (cardId: string, ...ids: string[]): Row[] => ids.map((cosmeticId) => ({ cardId, cosmeticId }));
+
+  /**
+   * An active account that owns `owned`, holds `picks` and wears `stamps`; `ledger` "held" keeps
+   * `/api/cosmetics` unanswered until `answer`, "fail" fails it.
+   */
+  function serveAccount({
+    owned = [],
+    picks = {},
+    stamps = {},
+    ledger = "ok",
+  }: { owned?: Row[]; picks?: Picks; stamps?: Record<string, number>; ledger?: "ok" | "held" | "fail" } = {}) {
+    let release: () => void = () => {};
+    const gate =
+      ledger === "held"
+        ? new Promise<void>((done) => {
+            release = done;
+          })
+        : Promise.resolve();
+    serve("active");
+    const rest = globalThis.fetch;
+    const account = { picks: { ...picks }, stamps: { ...stamps }, ledgerReads: 0 };
+    const cardsOf = () => ({ cards: Object.entries(account.picks).map(([cardId, pick]) => ({ cardId, ...pick })) });
+    const stampsOf = () => ({
+      cards: Object.entries(account.stamps).map(([cardId, stamp]) => ({ cardId, plays: 999, level: 5, stamp })),
+    });
+    const reads: Promise<unknown>[] = [];
+    vi.stubGlobal(
+      "fetch",
+      vi.fn((input: unknown, init?: RequestInit) => {
+        const url = typeof input === "string" ? input : String((input as URL).href ?? input);
+        const body = (): Record<string, unknown> => JSON.parse(String(init?.body)) as Record<string, unknown>;
+        if (url.endsWith("/api/cosmetics")) {
+          account.ledgerReads += 1;
+          const read = gate.then(() =>
+            ledger === "fail"
+              ? jsonResponse(500, { error: { code: "internal", message: "no ledger" } })
+              : jsonResponse(200, { account: [], cards: owned }),
+          );
+          reads.push(read);
+          return read;
+        }
+        if (url.endsWith("/api/card-picks/upload")) return Promise.resolve(jsonResponse(200, cardsOf()));
+        if (url.endsWith("/api/card-picks")) {
+          if (init?.method === "PUT") {
+            const { cardId, ...change } = body();
+            const next: Record<string, unknown> = { ...account.picks[String(cardId)] };
+            for (const [field, value] of Object.entries(change)) {
+              if (value === null) Reflect.deleteProperty(next, field);
+              else next[field] = value;
+            }
+            account.picks[String(cardId)] = next;
+          }
+          return Promise.resolve(jsonResponse(200, cardsOf()));
+        }
+        if (url.endsWith("/api/proficiency/stamp")) {
+          const { cardId, stamp } = body();
+          account.stamps[String(cardId)] = Number(stamp);
+          return Promise.resolve(jsonResponse(200, stampsOf()));
+        }
+        if (url.endsWith("/api/proficiency")) return Promise.resolve(jsonResponse(200, stampsOf()));
+        return rest(input as string, init);
+      }),
+    );
+    return {
+      account,
+      answer: async () => {
+        release();
+        await settle({ macrotasks: 5 });
+        await Promise.all(reads);
+      },
+    };
+  }
+
+  const fanCard = (slot: number): HTMLElement => screen.getByTestId(landingFanCardTestid(slot));
+
+  /** What the face under `root` wears, in the attributes the sheets read. */
+  function wears(root: ParentNode): Record<string, string | null> {
+    const face = root.querySelector(".cf");
+    if (face === null) throw new Error("no face");
+    return {
+      foil: face.getAttribute("data-cosmetic-foil"),
+      finish: face.getAttribute("data-finish"),
+      border: face.getAttribute("data-frame"),
+      version: face.getAttribute("data-version"),
+      fullArt: face.getAttribute("data-full-art"),
+      stamp: face.querySelector("[data-stamp]")?.getAttribute("data-stamp") ?? null,
+    };
+  }
+
+  const DEFAULTS = { foil: null, finish: null, border: null, stamp: null };
+  const FOILED = { foil: "foil-glitter", finish: "finish-velvet", border: "border-stone" } as const;
+
+  /** The first seed whose Core deal has `wanted`, and that deal. */
+  function seedWith(wanted: (hand: FanFace[]) => boolean): { seed: number; hand: FanFace[] } {
+    for (let seed = 1; seed < 2_000; seed += 1) {
+      const hand = coreDeal(seeded(seed));
+      if (wanted(hand)) return { seed, hand };
+    }
+    throw new Error("no seed deals such a hand");
+  }
+
+  /** A hand whose first card is not Mythic and has a full art, which the setting prints. */
+  const fullArtFirst = () => seedWith(([first]) => first !== undefined && isFullArtCard(first.def.id) && first.def.rarity !== "Mythic");
+  /** A hand whose first card prints words and no rarity foil. */
+  const plainFirst = () =>
+    seedWith(([first]) => first !== undefined && !isFullArtCard(first.def.id) && first.def.rarity !== "Mythic");
+
+  beforeEach(() => {
+    resetCardPicksSyncForTests();
+    resetProficiencySyncForTests();
+    resetProficiencyForTests();
+    resetCosmeticsForTests();
+    resetOwnedFullArtForTests();
+    clearReadCache();
+    writeCardSettings(CARD_SETTINGS_DEFAULTS);
+  });
+
+  afterEach(() => {
+    cleanup();
+    resetCardPicksSyncForTests();
+    resetProficiencySyncForTests();
+    resetProficiencyForTests();
+    resetCosmeticsForTests();
+    resetOwnedFullArtForTests();
+  });
+
+  /** The fan of an active account, its ledger, picks and stamps read. */
+  async function renderSignedIn(seed: number, gated = true): Promise<void> {
+    signIn();
+    render(<LandingRoute cosmeticsGated={gated} random={seeded(seed)} />);
+    await waitFor(() => {
+      expect(landing()).toHaveAttribute("data-account", "signed-in");
+    }, SLOW);
+    await settle({ macrotasks: 5 });
+  }
+
+  it("R9366000 a fan card wears its owned foil, finish and border, its version or full art, and its stamp", async () => {
+    const { seed, hand } = plainFirst();
+    const [first, second] = hand.map(({ def }) => def.id);
+    if (first === undefined || second === undefined) throw new Error("four cards");
+    serveAccount({
+      owned: rows(first, FOILED.foil, FOILED.finish, FOILED.border),
+      picks: { [first]: { ...FOILED } },
+      stamps: { [first]: 2 },
+    });
+    await renderSignedIn(seed);
+    await waitFor(() => {
+      expect(wears(fanCard(0))).toMatchObject({ ...FOILED, stamp: "2" });
+    }, SLOW);
+    // The other cards are as before.
+    expect(wears(fanCard(1))).toMatchObject(DEFAULTS);
+    expect(shownIds()).toEqual(hand.map(({ def }) => def.id));
+  });
+
+  it("R9366000 an equipped full art the setting would not print is printed, and a stamp alone keeps an owned one", async () => {
+    const { seed, hand } = fullArtFirst();
+    const first = at0(hand);
+    writeCardSettings({ ...CARD_SETTINGS_DEFAULTS, fullArt: false });
+    serveAccount({ owned: rows(first, "version-full-art"), picks: { [first]: { fullArt: true } }, stamps: { [first]: 1 } });
+    await renderSignedIn(seed);
+    await waitFor(() => {
+      expect(wears(fanCard(0))).toMatchObject({ version: "version-full-art", fullArt: "true", stamp: "1" });
+    }, SLOW);
+  });
+
+  it("R9366000 a card with nothing equipped, or only default picks, draws exactly as before, full art included", async () => {
+    const { seed, hand } = fullArtFirst();
+    const first = at0(hand);
+    render(<LandingRoute cosmeticsGated random={seeded(seed)} />);
+    const before = [0, 1, 2, 3].map((slot) => fanCard(slot).innerHTML);
+    expect(wears(fanCard(0))).toMatchObject({ ...DEFAULTS, fullArt: "true" });
+    cleanup();
+
+    // The account owns no full art, holds "none" picks and no stamp: every card is still a visitor's.
+    serveAccount({ picks: { [first]: { foil: "foil-none", finish: "finish-plain", border: "border-standard" } } });
+    await renderSignedIn(seed);
+    expect([0, 1, 2, 3].map((slot) => fanCard(slot).innerHTML)).toEqual(before);
+  });
+
+  it("R9366000 picks and stamps held only by the account show on the home screen", async () => {
+    const { seed, hand } = plainFirst();
+    const first = at0(hand);
+    expect(window.localStorage.getItem(CARD_PICKS_SETTINGS_KEY)).toBeNull();
+    serveAccount({ owned: rows(first, "finish-velvet"), picks: { [first]: { finish: "finish-velvet" } }, stamps: { [first]: 3 } });
+    await renderSignedIn(seed);
+    await waitFor(() => {
+      expect(wears(fanCard(0))).toMatchObject({ finish: "finish-velvet", stamp: "3" });
+    }, SLOW);
+  });
+
+  it("R9366000 an unowned pick is not worn, and until the ownership read answers, or if it fails, the fan draws as before", async () => {
+    const { seed, hand } = fullArtFirst();
+    const first = at0(hand);
+    const picks: Picks = { [first]: { ...FOILED } };
+    // Unowned: the picks are not worn, and the card is the viewer's copy, which owns no full art.
+    serveAccount({ picks });
+    await renderSignedIn(seed);
+    await waitFor(() => {
+      expect(wears(fanCard(0))).toMatchObject({ ...DEFAULTS, fullArt: null });
+    }, SLOW);
+    cleanup();
+
+    for (const ledger of ["held", "fail"] as const) {
+      resetCardPicksSyncForTests();
+      resetProficiencySyncForTests();
+      resetOwnedFullArtForTests();
+      clearReadCache();
+      const server = serveAccount({ owned: rows(first, FOILED.foil, FOILED.finish, FOILED.border), picks, ledger });
+      await renderSignedIn(seed);
+      expect(wears(fanCard(0)), ledger).toMatchObject({ ...DEFAULTS, fullArt: "true" });
+      expect(server.account.ledgerReads, ledger).toBe(1);
+      if (ledger === "held") {
+        const dealt = shownIds();
+        await server.answer();
+        await waitFor(() => {
+          expect(wears(fanCard(0))).toMatchObject(FOILED);
+        }, SLOW);
+        expect(shownIds()).toEqual(dealt);
+      }
+      cleanup();
+    }
+  });
+
+  it("R9366000 signed out, stored picks change neither the faces nor the hand dealt", async () => {
+    // From the shipped pool, a hand with KY's Papaya, which does not fit by its words.
+    withGames(ROTATION_MIN_GAMES);
+    const shipped = (seed: number) =>
+      dealLandingFan(seeded(seed), shippedPool(), favoringFullArt(featureWeight, true), true);
+    let seed = 1;
+    while (seed < 5_000 && !shipped(seed).some(({ def }) => def.id === "classicplus-062")) seed += 1;
+    const expected = shipped(seed).map(({ def }) => def.id);
+    expect(expected).toContain("classicplus-062");
+
+    for (const gated of [true, false]) {
+      const unsigned = vi.fn(() => Promise.resolve(jsonResponse(401, { error: { code: "unauthorized", message: "sign in first" } })));
+      vi.stubGlobal("fetch", unsigned);
+      render(<LandingRoute cosmeticsGated={gated} random={seeded(seed)} />);
+      const clean = [0, 1, 2, 3].map((slot) => fanCard(slot).innerHTML);
+      expect(shownIds()).toEqual(expected);
+      cleanup();
+
+      act(() => {
+        for (const id of expected) writeCardPick(id, "foil", "foil-glitter");
+        writeCardFullArt("classicplus-062", false);
+      });
+      render(<LandingRoute cosmeticsGated={gated} random={seeded(seed)} />);
+      await settle({ macrotasks: 5 });
+      expect(shownIds()).toEqual(expected);
+      expect([0, 1, 2, 3].map((slot) => fanCard(slot).innerHTML)).toEqual(clean);
+      cleanup();
+      resetCosmeticsForTests();
+      window.localStorage.removeItem(CARD_PICKS_SETTINGS_KEY);
+    }
+  });
+
+  it("R9366000 the Radiant card wears no foil, finish or border, and a Mythic in its rarity foil no cosmetic foil", async () => {
+    writeCardSettings({ ...CARD_SETTINGS_DEFAULTS, rarityFoil: true });
+    const { seed, hand } = seedWith((cards) => cards.some(({ def, radiant }) => def.rarity === "Mythic" && !radiant));
+    const picks: Picks = Object.fromEntries(hand.map(({ def }) => [def.id, { ...FOILED }]));
+    serveAccount({ owned: hand.flatMap(({ def }) => rows(def.id, FOILED.foil, FOILED.finish, FOILED.border)), picks });
+    await renderSignedIn(seed);
+    const mythic = hand.findIndex(({ def, radiant }) => def.rarity === "Mythic" && !radiant);
+    await waitFor(() => {
+      expect(wears(fanCard(mythic))).toMatchObject({ finish: FOILED.finish, border: FOILED.border });
+    }, SLOW);
+    expect(wears(fanCard(mythic)).foil).toBeNull();
+    const radiant = hand.findIndex((face) => face.radiant);
+    expect(wears(fanCard(radiant))).toMatchObject({ foil: null, finish: null, border: null });
+  });
+
+  it("R9366000 the touch-hold preview, the detail view and the outgoing card wear the fan card's look", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    const { seed, hand } = plainFirst();
+    const first = at0(hand);
+    serveAccount({ owned: rows(first, FOILED.foil, FOILED.finish, FOILED.border), picks: { [first]: { ...FOILED } }, stamps: { [first]: 4 } });
+    await renderSignedIn(seed);
+    await waitFor(() => {
+      expect(wears(fanCard(0))).toMatchObject(FOILED);
+    }, SLOW);
+    const look = wears(fanCard(0));
+    expect(look.stamp).toBe("4");
+
+    const face = fanCard(0);
+    fireEvent.pointerDown(face, { pointerType: "touch", pointerId: 1, isPrimary: true, button: 0 });
+    act(() => {
+      vi.advanceTimersByTime(LONG_PRESS_MS);
+    });
+    expect(wears(screen.getByTestId(INSPECT_HOVER))).toEqual(look);
+    fireEvent.pointerUp(face, { pointerType: "touch", pointerId: 1 });
+    act(() => {
+      vi.advanceTimersByTime(1_000);
+    });
+
+    fireEvent.click(face);
+    await act(async () => {
+      await vi.dynamicImportSettled();
+    });
+    const detail = await screen.findByTestId(INSPECT_DETAIL, undefined, SLOW);
+    expect(wears(detail)).toEqual(look);
+    fireEvent.keyDown(document, { key: "Escape" });
+    await waitFor(() => {
+      expect(screen.queryByTestId(INSPECT_DETAIL)).toBeNull();
+    }, SLOW);
+    act(() => {
+      (document.activeElement as HTMLElement | null)?.blur();
+      fireEvent.mouseLeave(screen.getByTestId(landingTestid.fan));
+    });
+
+    act(() => {
+      vi.advanceTimersByTime(ROTATION_INTERVAL_MS);
+    });
+    const ghost = screen.getByTestId(landingTestid.fanLeaving);
+    expect(ghost.getAttribute("data-def-id")).toBe(first);
+    expect(wears(ghost)).toEqual(look);
+  });
+
+  it("R9366000 a pick changed in this tab or another redraws the card, deals no new hand and keeps its element", async () => {
+    const { seed, hand } = plainFirst();
+    const first = at0(hand);
+    const server = serveAccount({ owned: rows(first, "finish-velvet", "border-stone"), stamps: { [first]: 1 } });
+    await renderSignedIn(seed);
+    await waitFor(() => {
+      expect(wears(fanCard(0)).stamp).toBe("1");
+    }, SLOW);
+    const dealt = shownIds();
+    const element = fanCard(0);
+
+    // This tab.
+    act(() => {
+      writeCardPick(first, "finish", "finish-velvet");
+      writeOwnStamp(first, 2);
+    });
+    expect(wears(element)).toMatchObject({ finish: "finish-velvet", stamp: "2" });
+
+    // Another tab: a pick lands in storage, and a stamp on the account.
+    act(() => {
+      window.localStorage.setItem(CARD_PICKS_SETTINGS_KEY, JSON.stringify({ [first]: { border: "border-stone" } }));
+      window.dispatchEvent(new StorageEvent("storage", { key: CARD_PICKS_SETTINGS_KEY }));
+    });
+    expect(wears(element)).toMatchObject({ finish: null, border: "border-stone" });
+    await settle({ macrotasks: 5 });
+    server.account.stamps[first] = 3;
+    act(() => {
+      window.dispatchEvent(new StorageEvent("storage", { key: STAMPS_CHANGED_KEY }));
+    });
+    await waitFor(() => {
+      expect(wears(element).stamp).toBe("3");
+    }, SLOW);
+
+    expect(fanCard(0)).toBe(element);
+    expect(shownIds()).toEqual(dealt);
+  });
+
+  it("R9366000 a moving cosmetic holds still under reduced motion", async () => {
+    const { seed, hand } = plainFirst();
+    const first = at0(hand);
+    setReducedMotion(true);
+    serveAccount({ owned: rows(first, FOILED.foil), picks: { [first]: { foil: FOILED.foil } } });
+    await renderSignedIn(seed);
+    await waitFor(() => {
+      expect(wears(fanCard(0)).foil).toBe(FOILED.foil);
+    }, SLOW);
+    expect(fanCard(0).querySelector(".cf")).toHaveAttribute("data-cosmetic-motion", "static");
   });
 });
