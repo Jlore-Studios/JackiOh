@@ -32295,6 +32295,22 @@
         "why": "No line of the hard rule holds: card text in English and Chinese, one short form, spec rows, a ruling and tests, about 12 files, with no engine, AI, migration or cross-crate design change"
       },
       "failures": 0,
+      "file_wait": {
+        "behind": [
+          9404,
+          9293,
+          9065
+        ],
+        "building": [],
+        "ends": "2026-12-26T11:19:49Z",
+        "paths": [
+          "crates/cards/catalog.json",
+          "crates/cards/card-text.yaml",
+          "crates/cards/chinese.json",
+          "spec/08-catalog/8.11-training-grounds.md"
+        ],
+        "since": "2026-12-26T09:19:49Z"
+      },
       "forced": false,
       "handoff": {
         "at": "2026-12-26T05:38:55Z",
