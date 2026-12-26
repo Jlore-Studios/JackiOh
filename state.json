@@ -32541,7 +32541,9 @@
     },
     "9396": {
       "action": "review",
-      "asks": [],
+      "asks": [
+        "c:8087299415"
+      ],
       "difficulty": "hard",
       "failures": 0,
       "feedback_since": "2026-12-26T05:22:31Z",
@@ -32684,7 +32686,9 @@
         "source": "build",
         "until": "2026-12-26T07:02:21Z"
       },
-      "pending_request": false,
+      "pending_at": "2026-12-26T07:10:24Z",
+      "pending_by": "squishy-squooby",
+      "pending_request": true,
       "provider": "claude-3",
       "queued_at": "2026-12-26T06:32:21Z",
       "run_id": "51909812484",
