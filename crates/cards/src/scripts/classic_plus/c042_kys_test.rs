@@ -393,9 +393,8 @@ mod tests {
         }
 
         #[test]
-        fn r420_easy_a_random_2_cost_ky_card_conjure_ky_among_them() {
-            const TWO_COST_KY: [&str; 8] = [
-                CONJURE_KY,
+        fn r420_easy_a_random_2_cost_ky_card_conjure_ky_at_3_not_among_them() {
+            const TWO_COST_KY: [&str; 7] = [
                 "core-082",
                 "classicplus-062",
                 "meditativeplus-020",
@@ -415,7 +414,7 @@ mod tests {
                 assert_eq!(cards[0]["radiant"], json!(false));
                 seen.insert(def_id);
             }
-            assert!(seen.contains(CONJURE_KY), "{seen:?}");
+            assert!(!seen.contains(CONJURE_KY), "{seen:?}");
             assert!(seen.len() > 1, "{seen:?}");
         }
 

@@ -602,6 +602,7 @@ pub const TURN_SCORER_WAIVED: &[(&str, &str)] = &[
     ("core-091", NO_RANKING),
     ("felinorsvshumans-101", NO_RANKING),
     ("felinorsvshumans-112-6", NO_RANKING),
+    ("felinorsvshumans-121", NO_RANKING),
     ("felinorsvshumans-137", NO_RANKING),
     ("felinorsvshumans-138", NO_RANKING),
     ("felinorsvshumans-158", NO_RANKING),
@@ -794,10 +795,6 @@ pub const ACTIVATION_LINE_WAIVED: &[(&str, &str)] = &[
     (
         "meditative-010",
         "unjudged: its Activate came in #4194 (2026-11-18), after its last sweep (sweep-2026-10-12.md), so no sweep flag lists it yet",
-    ),
-    (
-        "meditative-040",
-        "unjudged: its Activate came in #3125 (2026-11-05), after its last sweep (sweep-2026-10-12.md), so no sweep flag lists it yet",
     ),
     (
         "meditative-044",
@@ -1644,9 +1641,8 @@ pub struct EvalWeights {
     /// R3951100: while a Feng Shui acts (Meditative #40, R981–R985), the share that counts of what the
     /// seat's next face-up play is worth to it (`evaluate::feng_shui_outlook`): of its own hand's cards a
     /// Feng Shui would judge, the best verdict its last element gives one, a reward at what the card would
-    /// gain in hand as Radiant and a punishment at the hit's cost on the hero curve. While a Feng Shui of
-    /// the seat's own acts, the Auspicious Rock its Activate adds next turn is one more such card
-    /// (`AI_FENG_SHUI_ROCK`, R4783041). At 0 nothing is read.
+    /// gain in hand as Radiant and a punishment at the hit's cost on the hero curve, and no Rock to come (R9280007).
+    /// At 0 nothing is read.
     pub feng_shui_outlook: f64,
     /// §3.2, R13, R3695001: the share of its `unit_worth` a card dormant under one of the seat's own
     /// unit piles counts. It resumes when the cards above it leave.
@@ -1827,7 +1823,7 @@ pub const AI_TRACE_COST_COMMON: f64 = 1.5;
 pub const AI_TRACE_COST_RARE: f64 = 2.0;
 pub const AI_TRACE_COST_EPIC: f64 = 2.5;
 pub const AI_TRACE_COST_LEGENDARY: f64 = 3.0;
-pub const AI_TRACE_COST_MYTHIC: f64 = 4.0;
+pub const AI_TRACE_COST_MYTHIC: f64 = 4.5;
 
 /// R7993000: a held Trace's price by rarity, never computed per node.
 pub const fn trace_cost(rarity: Rarity) -> f64 {
@@ -2063,7 +2059,7 @@ pub const AI_EVAL: EvalWeights = EvalWeights {
     hit_cap_hit: 0.5,
     hand_cost_delta: 0.5,
     // #1086: untuned starts: a Jade step as a grade step, a mark as `animated_share`, a Temporary card at
-    // Brittle 1's half, an extra turn about a turn's mana at MAX_MANA (4 × unspent_mana) plus a draw.
+    // Brittle 1's half, an extra turn about a turn's mana at #1086's max of 4 (4 × unspent_mana) plus a draw.
     temporary_discount: 0.5,
     // R4154400: an untuned start, as Temporary's: at a half a dead (5) card (2.5) holds 1.25, under the
     // 1.6 an unseen card is priced at (`opponent_hand_cost`), so the Trade that swaps it reads as a gain.
@@ -2926,13 +2922,6 @@ const UNSUPPORTED_ACTIVATE: &str = "its value is its Activate (and a Death, wher
 /// #7209: an unsupported Unit whose End of turn pays it off alone.
 const UNSUPPORTED_END_OF_TURN: &str = "its value is its End of turn (and an Aura, where it has one), which \
      works from the field alone, so a Taunt or stats to attack or guard with adds nothing it plays for";
-
-/// R4783041: the card a Feng Shui's Activate adds to its controller's hand, Meditative #39.1 Auspicious Rock
-/// (水), Radiant on the Radiant face. While a Feng Shui of the seat's own acts, the one its next turn's
-/// Activate adds is a card its next play may be (`evaluate::feng_shui_outlook`), and a play that leaves an
-/// element generating a card of its hand bridges to it (`candidates::Auspice::Bridge`).
-/// Test-pinned: a Spell.
-pub const AI_FENG_SHUI_ROCK: &str = "meditative-039-1";
 
 /// R2424000, R2687000: the most nodes a decision's Death probes (`evaluate::death_prices`) spend: two
 /// per field unit or readable backrow card with a Death, three per own hand Field Spell with one, three
@@ -5319,7 +5308,6 @@ mod tests {
             |script| script.condition_met.is_some(),
         );
         of_type("AI_HELD_UNSUPPORTED", AI_HELD_UNSUPPORTED, CardType::Unit);
-        of_type("AI_FENG_SHUI_ROCK", &[AI_FENG_SHUI_ROCK], CardType::Spell);
         of_type("AI_TRIGGER_PROBE_UNIT", &[AI_TRIGGER_PROBE_UNIT], CardType::Unit);
         let probe = listed("AI_TRIGGER_PROBE_UNIT", AI_TRIGGER_PROBE_UNIT);
         for face in [&probe.base, &probe.radiant] {

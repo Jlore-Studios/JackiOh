@@ -118,10 +118,10 @@
     },
     "meditative-040": {
       "base": {
-        "en": "Aura: Good feng shui is rewarded, bad punished.\nCry and Activate: Add an Auspicious Rock.\nYour last element, your opponent's last element."
+        "en": "Aura: Good feng shui is rewarded, bad punished.\nCry: Add an Auspicious Rock.\nYour last element, your opponent's last element."
       },
       "radiant": {
-        "en": "Aura: Good feng shui helps you, bad hurts them.\nCry and Activate: Add a Radiant Auspicious Rock.\nYour last element, your opponent's last element."
+        "en": "Aura: Good feng shui helps you, bad hurts them.\nCry: Add a Radiant Auspicious Rock.\nYour last element, your opponent's last element."
       }
     },
     "meditative-045": {
@@ -134,10 +134,10 @@
     },
     "meditative-049-1": {
       "base": {
-        "en": "Float reduces cost.\nCry: Overload ({mana}). Do {picks} at random: Datacenters, Glitches, an AI Girlfriend, Viruses for them, or Nerf their cards."
+        "en": "Cry: Do {picks} at random: Datacenters, Glitches, an AI Girlfriend, Viruses for them, or Nerf their cards."
       },
       "radiant": {
-        "en": "Float reduces cost.\nCry: Overload ({mana}). Datacenters, Glitches, an AI Girlfriend, Viruses for them, and Nerf their cards."
+        "en": "Cry: Datacenters, Glitches, an AI Girlfriend, Viruses for them, and Nerf their cards."
       }
     },
     "meditative-049-2": {
@@ -306,10 +306,10 @@
     },
     "stinkyscape-148": {
       "base": {
-        "en": "Indestructible\nAura: Your first travel a turn is free.\nActivate 4: Pay (1) to travel a node of your dealt map. Node 20 is the edge."
+        "en": "Indestructible\nCry: Overload ({mana}).\nAura: Your first travel a turn is free.\nActivate 4: Pay (1) to travel one node of your 20."
       },
       "radiant": {
-        "en": "Indestructible\nAura: First 2 travels a turn are free.\nActivate 4: Pay (1) to travel a node of your dealt map. Node 20 is the edge."
+        "en": "Indestructible\nCry: Overload ({mana}).\nAura: First 2 travels a turn are free.\nActivate 4: Pay (1) to travel one node of your 20."
       }
     },
     "stinkyscape-150": {
@@ -465,10 +465,10 @@
     },
     "stinkyscapeplus-123": {
       "base": {
-        "en": "Tribute 3, Can't attack, Can't Defend, Flying\nEnd of turn: Heal allies {heal}.\nAura: Allies ignore the first {pool} damage each turn."
+        "en": "Tribute 1, Can't attack, Can't Defend, Flying\nEnd of turn: Heal allies {heal}.\nAura: Allies ignore the first {pool} damage each turn."
       },
       "radiant": {
-        "en": "Tribute 3, Can't attack, Can't Defend, Flying\nEnd of turn: Heal allies {heal}.\nAura: Allies ignore the first {pool} damage each turn."
+        "en": "Tribute 1, Can't attack, Can't Defend, Flying\nEnd of turn: Heal allies {heal}.\nAura: Allies ignore the first {pool} damage each turn."
       }
     },
     "stinkyscapeplus-132": {
@@ -570,10 +570,10 @@
     },
     "felinorsvshumans-087": {
       "base": {
-        "en": "Draw your deck's (1) Cost cards. Exile every even Cost card, not X, in your deck, hand and graveyard. Odd Cost cards in your hand and deck cost ({discount}) less. Gain {mana} mana."
+        "en": "Draw your deck's (1) Cost cards. Exile every even Cost card, not X, in your deck, hand and graveyard. Odd Cost cards in your hand and deck cost ({discount}) less."
       },
       "radiant": {
-        "en": "Draw your deck's (1) Cost cards. Exile every even Cost card, not X, in your deck, hand and graveyard. Odd Cost cards in your hand and deck cost ({discount}) less. Gain {mana} mana."
+        "en": "Draw your deck's (1) Cost cards. Exile every even Cost card, not X, in your deck, hand and graveyard. Odd Cost cards in your hand and deck cost ({discount}) less."
       }
     },
     "felinorsvshumans-100": {
@@ -601,8 +601,12 @@
       }
     },
     "stinkyscapeplusplus-042": {
-      "base": 2,
-      "radiant": 2
+      "base": {
+        "en": "Overload ({mana}), then Overload ({nextMana}) the turn after.\nYour next five turns: Coin, {fruits|Fruit|Fruits}, Mana Well, Radiant fusion, CN C35 Fighter."
+      },
+      "radiant": {
+        "en": "Overload ({mana}), then Overload ({nextMana}) the turn after.\nYour next five turns: Radiant Coin, {fruits|Fruit|Fruits}, Mana Well, fusion and CN C35 Fighter."
+      }
     },
     "vainglorious-011": {
       "base": {
@@ -641,6 +645,11 @@
       },
       "radiant": {
         "en": "Heroic: Devastation Flail, Wolf's Maw, Overwhelm or Iron Mandate.\nMighty once either player plays a card holding M, O, U, S and E."
+      }
+    },
+    "vainglorious-070": {
+      "radiant": {
+        "en": "Durability 4\nCan be Tributed like a Unit.\nActivate: Add a random Radiant Tribute card.\nActivate: Summon a Radiant Sheep Token."
       }
     },
     "vainglorious-072": {

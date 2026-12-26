@@ -1,5 +1,6 @@
 //! S #8.1 Rosemary Triscuit (SPEC §7 token; §6.3 Replenish X, R364).
 //! `refresh_mana` by the declared `refresh`, never above max mana (R364).
+//! Its tests also cite R386.
 
 use jackioh_engine::prelude::*;
 
@@ -45,11 +46,11 @@ mod tests {
                 "p1": { "hand": [TRISCUIT, FILLER] },
                 "p2": { "hand": [FILLER] },
             }));
-            s.expect_mana(P1, 4);
+            s.expect_mana(P1, 5);
 
             s.play(TRISCUIT, json!({}));
 
-            s.expect_mana(P1, 4);
+            s.expect_mana(P1, 5);
             s.expect_in_zone(TRISCUIT, "graveyard");
         }
 

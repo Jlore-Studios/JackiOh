@@ -28,8 +28,10 @@ pub const HARD_EXTRA_DECK_CARDS: i32 = 10;
 pub const MAX_COPIES: i32 = 1;
 /// §9.4 L1, R252: decks in a Conquest loadout (a trio); the web's trio editor reads it.
 pub const LOADOUT_DECKS: usize = 3;
-/// §2.3
-pub const MAX_MANA: i32 = 4;
+/// §2.3, R9280000
+pub const MAX_MANA: i32 = 5;
+/// R9280000: §2.3's cap before #9280, for refolding older games.
+pub const EARLIER_MAX_MANA: i32 = 4;
 /// §2.3, R7372001: the most X a player chooses, or an X-cost card counts; costs are uncapped.
 pub const X_CEILING: i32 = 10;
 /// R7372001: no game rule caps mana held; this only keeps its arithmetic from overflowing.
@@ -492,7 +494,7 @@ pub const AI_DIFFICULTY: AiDifficulty = AiDifficulty {
     medium: Handicap {
         deck_size: DECK_SIZE + MEDIUM_EXTRA_DECK_CARDS,
         mana_bonus: 1,
-        mana_cap: 5,
+        mana_cap: MAX_MANA + 1,
         extra_opening_cards: 1,
         extra_draws_per_turn: 0,
         hero_health: None,
@@ -507,7 +509,7 @@ pub const AI_DIFFICULTY: AiDifficulty = AiDifficulty {
     hard: Handicap {
         deck_size: DECK_SIZE + HARD_EXTRA_DECK_CARDS,
         mana_bonus: 1,
-        mana_cap: 7,
+        mana_cap: MAX_MANA + 3,
         extra_opening_cards: 1,
         extra_draws_per_turn: 1,
         hero_health: None,
@@ -1113,7 +1115,7 @@ pub const PAPAYA_OFFERS: i32 = 3;
 /// R1704000: random cells each Discover offers on the base face.
 pub const PAPAYA_BASE_OFFERS: i32 = 2;
 
-// Classic+ #65 Two Grapes and #66 Vine of Grapes (SPEC §8.7, R382, BUILD §2).
+// Classic+ #65 Three Grapes and #66 Vine of Grapes (SPEC §8.7, R382, BUILD §2).
 /// One Grape and its chance in percent (`GRAPE_ODDS`).
 #[derive(Serialize, Clone, Copy, Debug, PartialEq, Eq, Hash)]
 #[serde(rename_all = "camelCase")]

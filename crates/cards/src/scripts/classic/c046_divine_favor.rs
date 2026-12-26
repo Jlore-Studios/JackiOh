@@ -77,11 +77,11 @@ mod tests {
         use super::*;
 
         #[test]
-        fn is_a_1_spell_its_multiplier_is_a_declared_number_1_radiant_2_tuned_on_the_radiant_face_only_it_declares_a_preview() {
+        fn is_a_2_spell_its_multiplier_is_a_declared_number_1_radiant_2_tuned_on_the_radiant_face_only_it_declares_a_preview() {
             crate::register_all();
             let def = js(&registered_catalog()[ID]);
             assert_eq!(def["type"], "Spell");
-            assert_eq!(def["cost"], 1);
+            assert_eq!(def["cost"], 2);
             assert_eq!(
                 def["params"],
                 json!([{ "key": "multiplier", "base": 1, "radiant": 2, "better": "up", "step": 1, "min": 1, "tunedOn": "radiant" }]),
@@ -99,7 +99,7 @@ mod tests {
             fn draws_until_your_hand_holds_as_many_cards_as_the_opponents_this_spell_already_out_of_it() {
                 let mut s = scenario(json!({
                     "p1": { "hand": [FAVOR, FILLER], "library": many(6, MENACE) },
-                    "p2": { "hand": many(4, STOCKPILE) },
+                    "p2": { "hand": many(4, SPELL) },
                 }));
                 s.play(FAVOR, json!({}));
                 assert_eq!(drawn(s.last_events(), PlayerId::P1).len(), 3);
@@ -110,13 +110,13 @@ mod tests {
             fn level_or_ahead_no_draw() {
                 let mut level = scenario(json!({
                     "p1": { "hand": [FAVOR, FILLER, FILLER], "library": many(3, MENACE) },
-                    "p2": { "hand": many(2, STOCKPILE) },
+                    "p2": { "hand": many(2, SPELL) },
                 }));
                 level.play(FAVOR, json!({}));
                 assert_eq!(drawn(level.last_events(), PlayerId::P1).len(), 0);
                 let mut ahead = scenario(json!({
                     "p1": { "hand": [FAVOR, FILLER, FILLER, FILLER], "library": many(3, MENACE) },
-                    "p2": { "hand": many(1, STOCKPILE) },
+                    "p2": { "hand": many(1, SPELL) },
                 }));
                 ahead.play(FAVOR, json!({}));
                 assert_eq!(drawn(ahead.last_events(), PlayerId::P1).len(), 0);
@@ -124,7 +124,7 @@ mod tests {
 
             #[test]
             fn s2_4_a_fatigue_hit_adds_no_card_and_ends_it_one_hit_however_far_behind() {
-                let mut s = scenario(json!({ "p1": { "hand": [FAVOR], "library": [MENACE] }, "p2": { "hand": many(6, STOCKPILE) } }));
+                let mut s = scenario(json!({ "p1": { "hand": [FAVOR], "library": [MENACE] }, "p2": { "hand": many(6, SPELL) } }));
                 s.play(FAVOR, json!({}));
                 assert_eq!(drawn(s.last_events(), PlayerId::P1).len(), 1);
                 assert_eq!(s.state().players.p1.fatigue_count, 1);
@@ -137,7 +137,7 @@ mod tests {
                 hand.extend(many(9, FILLER).into_iter().map(Value::from));
                 let mut s = scenario(json!({
                     "p1": { "hand": hand, "library": many(5, MENACE) },
-                    "p2": { "hand": many(6, STOCKPILE) },
+                    "p2": { "hand": many(6, SPELL) },
                 }));
                 s.play(FAVOR, json!({}));
                 assert_eq!(s.hand(PlayerId::P1).len(), 10);
@@ -149,7 +149,7 @@ mod tests {
             fn r58_a_card_cast_on_draw_adds_no_card_and_ends_it() {
                 let mut s = scenario(json!({
                     "p1": { "hand": [FAVOR], "library": [SUPER_VIRUS, MENACE, MENACE, MENACE] },
-                    "p2": { "hand": many(4, STOCKPILE) },
+                    "p2": { "hand": many(4, SPELL) },
                 }));
                 s.play(FAVOR, json!({}));
                 assert!(s
@@ -165,7 +165,7 @@ mod tests {
             fn s9_3_a_cast_on_draw_ends_it_too_r682_no_prompt_the_chain_still_repeats_into_one_menace() {
                 let mut s = scenario(json!({
                     "p1": { "hand": [FAVOR, FILLER], "library": [HINDER, MENACE, MENACE] },
-                    "p2": { "hand": many(4, STOCKPILE) },
+                    "p2": { "hand": many(4, SPELL) },
                 }));
                 s.play(FAVOR, json!({}));
                 // Hinder's discard is random (R682): no prompt opens, and the one card held goes.
@@ -183,7 +183,7 @@ mod tests {
             fn a_draw_a_limit_stops_adds_no_card_and_ends_it() {
                 let mut s = scenario(json!({
                     "p1": { "hand": [FAVOR], "field": [MACHINE], "library": many(4, MENACE) },
-                    "p2": { "hand": many(4, STOCKPILE) },
+                    "p2": { "hand": many(4, SPELL) },
                 }));
                 s.play(FAVOR, json!({}));
                 assert_eq!(drawn(s.last_events(), PlayerId::P1).len(), 1);
@@ -194,7 +194,7 @@ mod tests {
             fn reads_the_opponents_hand_as_it_resolves_their_hand_is_the_mark_whatever_their_deck_holds() {
                 let mut s = scenario(json!({
                     "p1": { "hand": [FAVOR], "library": many(5, MENACE) },
-                    "p2": { "hand": many(2, STOCKPILE), "library": many(9, MENACE) },
+                    "p2": { "hand": many(2, SPELL), "library": many(9, MENACE) },
                 }));
                 s.play(FAVOR, json!({}));
                 assert_eq!(drawn(s.last_events(), PlayerId::P1).len(), 2);
@@ -204,7 +204,7 @@ mod tests {
             fn r749_the_base_faces_multiplier_is_not_tunable_an_upgrades_menu_offers_no_number_and_a_recorded_step_still_draws_1() {
                 let mut s = scenario(json!({
                     "p1": { "hand": [FAVOR, FILLER], "library": many(6, MENACE) },
-                    "p2": { "hand": many(3, STOCKPILE) },
+                    "p2": { "hand": many(3, SPELL) },
                 }));
                 assert!(!applicable_changes(s.state(), s.card(FAVOR), TuneDirection::Upgrade).contains(&TuneRow::Number));
                 assert!(!applicable_changes(s.state(), s.card(FAVOR), TuneDirection::Degrade).contains(&TuneRow::Number));
@@ -218,7 +218,7 @@ mod tests {
             fn r97_the_drawn_cards_are_never_named_in_the_opponents_view() {
                 let mut s = scenario(json!({
                     "p1": { "hand": [FAVOR], "library": many(2, MENACE) },
-                    "p2": { "hand": many(2, STOCKPILE) },
+                    "p2": { "hand": many(2, SPELL) },
                 }));
                 s.play(FAVOR, json!({}));
                 let ids: Vec<String> = s.hand(PlayerId::P1).iter().map(|card| card.id.clone()).collect();
@@ -236,7 +236,7 @@ mod tests {
             fn draws_until_you_hold_twice_as_many_cards_as_the_opponent() {
                 let mut s = scenario(json!({
                     "p1": { "hand": [card_spec(FAVOR, true), FILLER], "library": many(8, MENACE) },
-                    "p2": { "hand": many(3, STOCKPILE) },
+                    "p2": { "hand": many(3, SPELL) },
                 }));
                 s.play(FAVOR, json!({}));
                 assert_eq!(s.hand(PlayerId::P1).len(), 6);
@@ -247,7 +247,7 @@ mod tests {
             fn at_twice_as_many_already_no_draw() {
                 let mut s = scenario(json!({
                     "p1": { "hand": [card_spec(FAVOR, true), FILLER, FILLER], "library": many(3, MENACE) },
-                    "p2": { "hand": many(1, STOCKPILE) },
+                    "p2": { "hand": many(1, SPELL) },
                 }));
                 s.play(FAVOR, json!({}));
                 assert_eq!(drawn(s.last_events(), PlayerId::P1).len(), 0);
@@ -257,7 +257,7 @@ mod tests {
             fn r386_its_multiplier_steps_from_2_a_degrades_step_makes_it_1() {
                 let mut s = scenario(json!({
                     "p1": { "hand": [card_spec(FAVOR, true)], "library": many(8, MENACE) },
-                    "p2": { "hand": many(3, STOCKPILE) },
+                    "p2": { "hand": many(3, SPELL) },
                 }));
                 assert!(applicable_changes(s.state(), s.card(FAVOR), TuneDirection::Degrade).contains(&TuneRow::Number));
                 step_param(s.card_mut(FAVOR), "multiplier", -1);
@@ -269,7 +269,7 @@ mod tests {
             fn s2_4_a_fatigue_hit_ends_it_on_the_radiant_face_too() {
                 let mut s = scenario(json!({
                     "p1": { "hand": [card_spec(FAVOR, true)], "library": [] },
-                    "p2": { "hand": many(3, STOCKPILE) },
+                    "p2": { "hand": many(3, SPELL) },
                 }));
                 s.play(FAVOR, json!({}));
                 assert_eq!(s.state().players.p1.fatigue_count, 1);

@@ -118,7 +118,7 @@ mod tests {
                 assert_eq!(damage_to(&s, "hero-p1"), vec![7]);
                 assert_eq!(s.state().players[P1].hero.health, 23);
                 s.expect_in_zone(CURSE, "graveyard");
-                s.expect_mana(P1, 2);
+                s.expect_mana(P1, 3);
             }
 
             #[test]

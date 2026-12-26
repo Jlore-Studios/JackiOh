@@ -125,7 +125,7 @@ mod tests {
             let token = token.expect("a Ghoul Token in lane 1");
             s.expect_stats(&token, json!({ "attack": 2, "health": 2, "maxHealth": 2 }));
             assert_eq!(js(&s.stats(&token).keywords), json!([{ "kind": "Pierce" }]));
-            s.expect_mana(P1, 2);
+            s.expect_mana(P1, 3);
             s.expect_events(json!(["cardPlayed", "damage", "healed", "drawn", "drawn", "summoned"]));
         }
 
@@ -153,7 +153,7 @@ mod tests {
                 "p2": { "hand": ["core-005"], "health": 30 },
             }));
 
-            assert_eq!(offered_x(&s), [1, 2, 3, 4]);
+            assert_eq!(offered_x(&s), [1, 2, 3, 4, 5]);
             s.expect_refused_with(|s| s.play("core-074", json!({ "x": 0, "targets": pick::hero("p2") })), X_REFUSAL);
             s.expect_refused_with(|s| s.play("core-074", json!({ "targets": pick::hero("p2") })), X_REFUSAL);
 
@@ -162,7 +162,7 @@ mod tests {
             assert_eq!(hand, ["core-074", "core-005"]);
             assert!(s.unit(P1, 1).is_none());
             assert_eq!(s.state().players.p1.turn_log.cards_played, 0);
-            s.expect_mana(P1, 4);
+            s.expect_mana(P1, 5);
         }
 
         #[test]
@@ -226,7 +226,7 @@ mod tests {
             s.expect_stats(&token, json!({ "attack": 6, "health": 6, "maxHealth": 6 }));
             // Summoned by an effect, so not Radiant (§5.2, R74): 3X is the multiplier; R349 does not double it.
             assert!(!token.radiant);
-            s.expect_mana(P1, 2)
+            s.expect_mana(P1, 3)
                 .expect_events(json!(["cardPlayed", "damage", "healed", "drawn", "summoned"]));
         }
 
@@ -248,7 +248,7 @@ mod tests {
             assert_eq!(s.hand(P1).len(), 3);
             let token = s.unit(P1, 1).expect("a Ghoul Token in lane 1");
             s.expect_stats(&token, json!({ "attack": 3, "health": 3, "maxHealth": 3 }))
-                .expect_mana(P1, 3);
+                .expect_mana(P1, 4);
         }
 
         #[test]
@@ -263,7 +263,7 @@ mod tests {
                 "p2": { "hand": ["core-005"], "health": 30 },
             }));
 
-            assert_eq!(offered_x(&s), [1, 2, 3, 4]);
+            assert_eq!(offered_x(&s), [1, 2, 3, 4, 5]);
             s.expect_refused_with(|s| s.play("core-074", json!({ "x": 0, "targets": pick::hero("p2") })), X_REFUSAL);
             assert!(s.unit(P1, 1).is_none());
             assert_eq!(s.hand(P1).len(), 2);

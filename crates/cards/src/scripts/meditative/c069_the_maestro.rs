@@ -111,11 +111,11 @@ mod tests {
             let mut s = staged("maestro-counters", false, 0);
             let maestro = s.unit("p1", 1).expect("the Maestro");
             assert_eq!(plague(&s, &maestro.id), 0);
-            s.state_mut().players.p1.mana.current = 2;
+            s.state_mut().players.p1.mana.current = 4;
             s.play(FILLER, json!({}));
             s.play(FILLER, json!({}));
             let maestro = s.unit("p1", 1).expect("the Maestro");
-            assert_eq!(plague(&s, &maestro.id), 2);
+            assert_eq!(plague(&s, &maestro.id), 4);
         }
 
         /// Issue #5876: row 69 places the counters "for each mana spent", as the trigger does, and
@@ -131,7 +131,7 @@ mod tests {
         #[test]
         fn its_own_play_and_the_opponent_spending_count_nothing() {
             let mut s = casting("maestro-own", false);
-            // Its own play cost 4: unheard while resolving, so no counters (R212).
+            // Its own play cost 3: unheard while resolving, so no counters (R212).
             s.play(MAESTRO, json!({ "zone": 1 }));
             let maestro = s.unit("p1", 1).expect("the Maestro");
             assert_eq!(plague(&s, &maestro.id), 0);

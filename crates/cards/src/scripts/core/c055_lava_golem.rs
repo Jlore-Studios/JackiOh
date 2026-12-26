@@ -86,7 +86,7 @@ mod tests {
             // §6.3 Sacrifice "counts as a death", so each one emits `destroyed` before it lands.
             s.expect_events(json!(["destroyed", "destroyed", "destroyed", "cardPlayed", "summoned"]));
             // §6.3: the Tribute is an ADDITIONAL cost, so the 3 mana is still paid too.
-            s.expect_mana(P1, 1);
+            s.expect_mana(P1, 2);
         }
 
         #[test]

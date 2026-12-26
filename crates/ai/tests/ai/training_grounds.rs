@@ -341,7 +341,7 @@ fn calls_held(state: &GameState) -> Vec<CardInstance> {
         .collect()
 }
 
-/// R3135000: entry 9 hands its caster a Call at its printed (4) at the start of each turn and none as the
+/// R3135000: entry 9 hands its caster a Call at its printed cost at the start of each turn and none as the
 /// card resolves, so the AI's turns go on cleanly with a Call it can pay for in its hand each time.
 #[test]
 fn r3135000_the_ai_holding_entry_nine_plays_its_turns_through_the_calls_it_is_given() {
@@ -390,7 +390,12 @@ fn r3135000_the_ai_holding_entry_nine_plays_its_turns_through_the_calls_it_is_gi
         );
         for card in &held {
             let cost = jackioh_engine::mana::effective_cost(&state, card, Default::default());
-            assert_eq!(cost, 4, "round {round}: {} costs what it prints", card.def_id);
+            let printed = query_cost(find_def(None, &card.def_id).expect("a Call's def"));
+            assert_eq!(
+                cost, printed,
+                "round {round}: {} costs what it prints",
+                card.def_id
+            );
         }
     }
 }

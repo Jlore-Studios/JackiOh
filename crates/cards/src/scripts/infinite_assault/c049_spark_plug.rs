@@ -45,9 +45,9 @@ mod tests {
         #[test]
         fn its_death_gains_1_mana() {
             let mut s = board(false);
-            s.expect_mana(P1, 4);
-            ram(&mut s);
             s.expect_mana(P1, 5);
+            ram(&mut s);
+            s.expect_mana(P1, 6);
         }
     }
 
@@ -58,7 +58,7 @@ mod tests {
         fn its_death_gains_2_mana() {
             let mut s = board(true);
             ram(&mut s);
-            s.expect_mana(P1, 6);
+            s.expect_mana(P1, 7);
         }
     }
 }

@@ -5,7 +5,7 @@
 //! definition, to the hand at (0) (R77, R352); a Spell fused with a Unit takes the first pick's type. Its
 //! 2, 3 and (0) are the engine's Discover and Fuse table, fixed (R1748003, `tests/cross/params.rs`).
 //! R5888003: Overload of the declared `mana` (§6.3, `next_turn_mana`, as Core #2 and M #51 do) as the Cast
-//! begins, before the first Discover; `script_before_5888` keeps the craft with no Overload (R767000).
+//! begins, before the first Discover, until #9280; `script_before_9280` keeps it (R767000).
 
 use jackioh_engine::effects::{chosen_options, discover_from_catalog, fuse_cards};
 use jackioh_engine::prelude::*;
@@ -88,6 +88,13 @@ fn half_true(discovers: usize, overload: bool) -> Script {
 
 pub fn script() -> CardScripts {
     CardScripts {
+        base: half_true(DISCOVERS, false),
+        radiant: half_true(RADIANT_DISCOVERS, false),
+    }
+}
+
+pub fn script_before_9280() -> CardScripts {
+    CardScripts {
         base: half_true(DISCOVERS, true),
         radiant: half_true(RADIANT_DISCOVERS, true),
     }
@@ -107,7 +114,19 @@ mod tests {
     use crate::testing::*;
 
     const SPARE: &str = "core-005"; // Stockpile: kept in hand, so no turn ends by itself
+    /// Its Overload until issue #9280, the declared `mana` (R5888003).
     const OVERLOAD: i32 = 2;
+
+    fn as_printed_before_9280(def: &mut CardDef) {
+        def.cost = CardCost::Fixed(4);
+        def.params.get_or_insert_default().push(json_as(json!({
+            "key": "mana", "base": OVERLOAD, "radiant": OVERLOAD, "better": "down", "step": 1, "min": 1, "read": "cry",
+        })));
+    }
+
+    fn before_9280<T>(run: impl FnOnce() -> T) -> T {
+        crate::under_kept_as(ID, super::script_before_9280(), as_printed_before_9280, run)
+    }
 
     fn board(radiant: bool) -> Scenario {
         scenario(json!({
@@ -162,12 +181,14 @@ mod tests {
         mana.max - mana.current
     }
 
-    /// R5888003: Overload (2) on both faces; the kept script none.
+    /// R5888003: Overload (2) on both faces until issue #9280; none now, nor in the script kept from before #5888.
     #[test]
-    fn r5888003_it_overloads_2_on_both_faces_and_the_kept_script_none() {
+    fn r5888003_it_overloads_2_on_both_faces_before_9280_and_none_now_or_before_5888() {
         for radiant in [false, true] {
             let (mut s, _) = crafted(radiant);
-            assert_eq!(overloaded(&mut s), OVERLOAD, "Radiant {radiant}");
+            assert_eq!(overloaded(&mut s), 0, "Radiant {radiant}");
+            let (mut before, _) = before_9280(|| crafted(radiant));
+            assert_eq!(overloaded(&mut before), OVERLOAD, "before #9280, Radiant {radiant}");
             let (mut kept, _) = crate::under_kept(ID, super::script_before_5888(), || crafted(radiant));
             assert_eq!(overloaded(&mut kept), 0, "kept, Radiant {radiant}");
         }

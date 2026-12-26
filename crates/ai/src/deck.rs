@@ -181,7 +181,8 @@ pub fn ungated_lean_in(lean: Option<SetName>, gated: &[SetName], format: Option<
 #[derive(Serialize, Clone, Copy, Debug, PartialEq)]
 #[serde(rename_all = "camelCase")]
 pub struct AiDeck {
-    /// Share of each bucket at manaCap 4; each crystal above 4 moves `curveShiftPerMana` to "4+" from "0-1".
+    /// Share of each bucket at a manaCap of MAX_MANA; each crystal above it moves `curveShiftPerMana` to "4+"
+    /// from "0-1".
     pub curve: ByBucket<f64>,
     pub curve_shift_per_mana: f64,
     /// Allowed gap between a bucket's mean share over many seeds and its target.

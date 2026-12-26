@@ -1,4 +1,4 @@
-//! M #4 Juicy Kumquat Melon (SPEC §8.8 row 4, §2.4, R801, R65, R58, R457, R749).
+//! M #4 Juicy Kumquat Melon (SPEC §8.8 row 4, §2.4, R801, R65, R58, R457, R749, R767000).
 //! Six draws in cost order. A cost is read as `matches_library_filter` reads it (R65). The six picks
 //! are made as the effect begins and noted on the resolving card (`remember`), so a cast-on-draw pause
 //! cannot lose them; each is then a real `draw_from_library` (R58, hand cap, R457). A cost with no
@@ -14,12 +14,12 @@ const COSTS: [i32; 6] = [0, 1, 2, 3, 4, 5];
 
 const PICKED_KEY: &str = "kumquatPicked";
 
-/// The topmost library card of `cost`, Meditative (R65, R801), or None.
-fn topmost_of_cost(state: &GameState, controller: PlayerId, cost: i32) -> Option<String> {
+/// The topmost library card of `cost`, of `set` when one is named (R65, R801), or None.
+fn topmost_of_cost(state: &GameState, controller: PlayerId, cost: i32, set: Option<SetName>) -> Option<String> {
     zone_cards(state, controller, OffFieldZone::Library)
         .iter()
         .find(|card| {
-            def_of(Some(state), &card.def_id).set == SetName::Meditative
+            set.is_none_or(|set| def_of(Some(state), &card.def_id).set == set)
                 && effective_cost(state, card, Default::default()) == cost
         })
         .map(|card| card.id.clone())
@@ -47,10 +47,10 @@ fn draw_picked(instance_id: &str) -> Effect {
     draw_from_library(json_as(json!({ "instanceId": instance_id })))
 }
 
-fn cry(ctx: &mut EffectContext<'_>) -> Vec<Effect> {
+fn cry(ctx: &mut EffectContext<'_>, set: Option<SetName>) -> Vec<Effect> {
     let state: &GameState = ctx.state;
     let choices: Vec<Value> =
-        COSTS.iter().filter_map(|cost| topmost_of_cost(state, ctx.controller, *cost)).map(Value::from).collect();
+        COSTS.iter().filter_map(|cost| topmost_of_cost(state, ctx.controller, *cost, set)).map(Value::from).collect();
     vec![
         remember(json_as(json!({ "key": PICKED_KEY, "value": choices }))),
         for_each_card(ForEachCardArgs {
@@ -60,17 +60,17 @@ fn cry(ctx: &mut EffectContext<'_>) -> Vec<Effect> {
     ]
 }
 
-pub fn script() -> CardScripts {
+fn melon(set: Option<SetName>) -> CardScripts {
     let base = Script {
-        cry: Some(hook(cry)),
+        cry: Some(hook(move |ctx| cry(ctx, set))),
         ..Script::default()
     };
 
     let radiant = Script {
-        cry: Some(hook(|ctx| {
+        cry: Some(hook(move |ctx| {
             // The declared `discount` (R386) on each picked card in the hand (R4).
             let discount = param(&*ctx, "discount");
-            let mut effects = cry(ctx);
+            let mut effects = cry(ctx, set);
             effects.push(for_each_card(ForEachCardArgs {
                 cards: Arc::new(|now: &mut EffectContext<'_>| {
                     picked_in_hand(now).into_iter().map(|card| card.id).collect()
@@ -89,6 +89,15 @@ pub fn script() -> CardScripts {
     };
 
     CardScripts { base, radiant }
+}
+
+pub fn script() -> CardScripts {
+    melon(None)
+}
+
+/// R767000: before #9280, Meditative cards only (R801).
+pub fn script_before_9280() -> CardScripts {
+    melon(Some(SetName::Meditative))
 }
 
 #[cfg(test)]
@@ -114,7 +123,7 @@ mod tests {
         use super::*;
 
         #[test]
-        fn r801_draws_the_topmost_meditative_card_of_each_cost_0_to_5_in_cost_order() {
+        fn r801_draws_the_topmost_card_of_each_cost_0_to_5_in_cost_order() {
             let mut s = scenario(json!({
                 "p1": {
                     "hand": [MELON, FILLER],
@@ -126,37 +135,44 @@ mod tests {
 
             s.play(MELON, json!({}));
 
-            assert_eq!(drawn_defs(&s), vec![GIFT, CUTS, DISRUPTOR, INTROSPECTION]);
-            assert_eq!(s.hand(P1).len(), 5);
+            assert_eq!(drawn_defs(&s), vec![GIFT, CUTS, DISRUPTOR, MENACE, INTROSPECTION]);
+            assert_eq!(s.hand(P1).len(), 6);
             let library = def_ids(&s.pile(P1, "library"));
-            assert_eq!(library, vec![MENACE, BIG]);
+            assert_eq!(library, vec![BIG]);
             s.expect_health(P1, HERO_HEALTH);
             assert_eq!(s.state().players.p1.fatigue_count, 0);
         }
 
+        /// Since issue #9280 a card of any set counts; the script kept from before it passed one over (R767000).
         #[test]
-        fn r801_a_non_meditative_card_of_that_cost_is_passed_over() {
-            let mut s = scenario(json!({
-                "p1": {
-                    "hand": [MELON, FILLER],
-                    "mana": 9,
-                    // A (0) and a (1) that are not Meditative sit above the Meditative matches.
-                    "library": [CHEAP, FILLER, GIFT, CUTS],
-                },
-                "p2": { "hand": [FILLER] },
-            }));
+        fn r801_a_non_meditative_card_of_that_cost_is_drawn_and_the_kept_script_passed_it_over() {
+            let played = || {
+                let mut s = scenario(json!({
+                    "p1": {
+                        "hand": [MELON, FILLER],
+                        "mana": 9,
+                        // A (0) and a (1) that are not Meditative sit above the Meditative matches.
+                        "library": [CHEAP, SPELL, GIFT, CUTS],
+                    },
+                    "p2": { "hand": [FILLER] },
+                }));
+                s.play(MELON, json!({}));
+                (drawn_defs(&s), def_ids(&s.pile(P1, "library")))
+            };
 
-            s.play(MELON, json!({}));
+            let (drawn, library) = played();
+            assert_eq!(drawn, vec![CHEAP, SPELL]);
+            assert_eq!(library, vec![GIFT, CUTS]);
 
-            assert_eq!(drawn_defs(&s), vec![GIFT, CUTS]);
-            let library = def_ids(&s.pile(P1, "library"));
-            assert_eq!(library, vec![CHEAP, FILLER]);
+            let (drawn, library) = under_kept(MELON, script_before_9280(), played);
+            assert_eq!(drawn, vec![GIFT, CUTS]);
+            assert_eq!(library, vec![CHEAP, SPELL]);
         }
 
         #[test]
         fn r801_a_cost_with_no_match_draws_nothing_and_no_fatigue() {
             let mut s = scenario(json!({
-                "p1": { "hand": [MELON, FILLER], "mana": 9, "library": [CHEAP, FILLER] },
+                "p1": { "hand": [MELON, FILLER], "mana": 9, "library": [BIG, BIG] },
                 "p2": { "hand": [FILLER] },
             }));
 
@@ -172,24 +188,28 @@ mod tests {
         #[test]
         fn r65_an_x_card_counts_0_and_an_embiggen_card_its_base() {
             crate::register_all();
-            // No X-cost Meditative card exists yet: the X card counts 0 (R65) but is passed over.
-            let mut s = scenario(json!({
-                "p1": {
-                    "hand": [MELON, FILLER],
-                    "mana": 9,
-                    "library": [DIVIDEND, FISHING, CUTS],
-                },
-                "p2": { "hand": [FILLER] },
-            }));
+            let game = |library: Value| {
+                scenario(json!({
+                    "p1": { "hand": [MELON, FILLER], "mana": 9, "library": library },
+                    "p2": { "hand": [FILLER] },
+                }))
+            };
+            // The X card counts 0 (R65), so it is the topmost (0) and the one under it stays.
+            let mut s = game(json!([DIVIDEND, FISHING, CUTS]));
             let dividend = s.card(DIVIDEND).clone();
             assert_eq!(effective_cost(s.state(), &dividend, Default::default()), 0);
 
             s.play(MELON, json!({}));
 
-            // Read at its base price (0), not its paid price (1).
-            assert_eq!(drawn_defs(&s), vec![FISHING, CUTS]);
+            assert_eq!(drawn_defs(&s), vec![DIVIDEND, CUTS]);
             let library = def_ids(&s.pile(P1, "library"));
-            assert_eq!(library, vec![DIVIDEND]);
+            assert_eq!(library, vec![FISHING]);
+
+            // Read at its base price (0), not its paid price (1).
+            let mut s = game(json!([FISHING, CUTS]));
+            s.play(MELON, json!({}));
+            assert_eq!(drawn_defs(&s), vec![FISHING, CUTS]);
+            assert!(s.pile(P1, "library").is_empty());
         }
 
         #[test]
@@ -207,7 +227,7 @@ mod tests {
 
             s.play(MELON, json!({}));
 
-            assert_eq!(drawn_defs(&s).len(), 4);
+            assert_eq!(drawn_defs(&s).len(), 5);
             assert_eq!(s.state().rng_cursor, cursor);
         }
 
@@ -260,8 +280,7 @@ mod tests {
             #[test]
             fn radiant_a_picked_card_that_never_reaches_the_hand_takes_no_discount() {
                 crate::register_all();
-                // No cast-on-draw Meditative card exists yet: a card burned by a full hand never
-                // reaches the hand, so the discount's filter passes it over.
+                // A card burned by a full hand never reaches the hand, so the discount's filter passes it over.
                 let mut hand: Vec<Value> = vec![json!(card_spec(MELON, true))];
                 hand.extend(vec![json!(FILLER); 9]);
                 let mut s = scenario(json!({

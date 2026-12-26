@@ -53,7 +53,7 @@ mod tests {
             "p1": {
                 "hand": [card_spec(ID, radiant)],
                 "library": filler(40),
-                "mana": 4,
+                "mana": 5,
                 "health": 30,
             },
             "p2": { "library": filler(40), "health": 30 },

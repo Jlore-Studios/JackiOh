@@ -113,7 +113,7 @@ mod tests {
                 assert_eq!(healed(&s, "hero-p1"), vec![7]);
                 assert_eq!(s.state().players[P1].hero.health, 37);
                 s.expect_in_zone(BOMB, "graveyard");
-                s.expect_mana(P1, 3);
+                s.expect_mana(P1, 4);
             }
 
             #[test]

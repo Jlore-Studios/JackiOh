@@ -5,6 +5,7 @@
 // in-flight `Interaction` with `view.pending` null, and submit a `play`.
 
 import { CATALOG } from "@jackioh/cards";
+import { MAX_MANA } from "@jackioh/engine/config";
 import type { ActionBody, CraftRecipe, PendingOption, PendingView, PlayerView } from "@jackioh/shared";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -426,6 +427,29 @@ describe("R81 inline pickers submit a play with no PendingChoice at all", () => 
     fireEvent.click(screen.getByTestId("prompt-submit"));
 
     expect(onAction).toHaveBeenCalledWith({ type: "play", instanceId: "h2", x: X_CARD_LIMIT });
+  });
+
+  it("R9280002 X is picked from five cards, three to a row, at a full turn's mana, and from the stepper past it", () => {
+    const pick = (most: number) => {
+      const values = Array.from({ length: most }, (_, at) => at + 1);
+      const { unmount } = render(
+        <Prompt
+          view={viewWith()}
+          interaction={playing(values.map((x): ActionBody => ({ type: "play", instanceId: "h2", x })))}
+          onAction={vi.fn()}
+        />,
+      );
+      const shown = {
+        options: optionTestids().length,
+        stepper: screen.queryByTestId("x-stepper") !== null,
+        perRow: document.querySelector("[data-per-row]")?.getAttribute("data-per-row") ?? null,
+      };
+      unmount();
+      return shown;
+    };
+    expect(X_CARD_LIMIT).toBe(MAX_MANA);
+    expect(pick(MAX_MANA)).toEqual({ options: MAX_MANA, stepper: false, perRow: "3" });
+    expect(pick(MAX_MANA + 1)).toEqual({ options: MAX_MANA + 1, stepper: true, perRow: null });
   });
 
   it("#7002 the X stepper's value and chips write the reader's digits while the keys stay plain", () => {

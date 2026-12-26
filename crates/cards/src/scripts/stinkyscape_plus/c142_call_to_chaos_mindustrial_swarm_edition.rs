@@ -56,7 +56,7 @@ mod tests {
     const SWARM_GOLEM: &str = "stinkyscapeplus-142-2";
     const CRYSTAL: &str = "stinkyscape-132"; // Defensive Crystal: a Starship Piece
 
-    const CALL_PRICE: i32 = 4;
+    const CALL_PRICE: i32 = 5;
     const SEED: &str = "chaos-mindustrial-swarm";
     /// How many cursors the sweeps of the table walk.
     const SWEEP: u32 = 800;

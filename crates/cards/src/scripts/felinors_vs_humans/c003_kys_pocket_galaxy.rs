@@ -155,7 +155,7 @@ mod tests {
                 assert_eq!(card.cost_override, Some(2), "{}", card.def_id);
                 assert_eq!(price(&s, &card), 2, "{}", card.def_id);
             }
-            s.expect_mana(P1, 2);
+            s.expect_mana(P1, 3);
         }
 
         #[test]

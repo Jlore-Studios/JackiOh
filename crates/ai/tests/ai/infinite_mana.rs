@@ -1,5 +1,5 @@
 //! R5413000: the AI counts the infinite mana a card on a side's field will give it. S+ #56 Impact Reactor,
-//! a (3) GIGA Field Spell, "Cry: Overload (2). Dormant for 2 turns. When this awakens: Gain infinite
+//! a (5) GIGA Field Spell, "Cry: Overload (2). Dormant for 2 turns. When this awakens: Gain infinite
 //! mana", is the one card whose flags hold `infinite_mana` (R3548004). `material` adds
 //! `AI_EVAL.infinite_mana` × `next_turn_mana` × the crystals the card frees its side (the hand's cost
 //! above the side's maximum mana, an enemy's hand read by its size alone, R185, never below
@@ -16,9 +16,10 @@ const REACTOR: &str = "stinkyscapeplus-056";
 const INERT: &str = "stand-in (9) 1/1";
 const SEVEN: &str = "stand-in (7) Spell";
 const FOUR: &str = "stand-in (4) 4/4";
+const FIVE: &str = "stand-in (5) 6/6";
 const ONE: &str = "stand-in (1) 1/1";
 const LIBRARY: [&str; 4] = [INERT; 4];
-const FIELD_SPELL: &str = "stand-in (3) Field Spell";
+const FIELD_SPELL: &str = "stand-in (5) Field Spell";
 const SEEDS: usize = 6;
 /// The AI's weights with R5413000's term off.
 const OFF: EvalWeights = EvalWeights {
@@ -26,14 +27,14 @@ const OFF: EvalWeights = EvalWeights {
     ..AI_EVAL
 };
 
-/// The AI's turn 9 with 4 crystals, `hand` and `backrow`; the human's `enemy_backrow` and `enemy_hand`.
+/// The AI's turn 9 with every crystal, `hand` and `backrow`; the human's `enemy_backrow` and `enemy_hand`.
 fn board(hand: Value, backrow: Value, enemy_backrow: Value, enemy_hand: Value) -> GameState {
     register_cards();
     scenario(json!({
         "seed": "ai-infinite-mana",
         "active": "p1",
         "turn": 9,
-        "p1": { "hand": hand, "mana": 4, "backrow": backrow, "library": LIBRARY },
+        "p1": { "hand": hand, "mana": MAX_MANA, "backrow": backrow, "library": LIBRARY },
         "p2": { "hand": enemy_hand, "backrow": enemy_backrow, "library": LIBRARY },
     }))
     .state()
@@ -103,8 +104,8 @@ fn r5413000_the_ai_sets_an_impact_reactor_down_over_a_4_drop_when_its_hand_costs
 
 #[test]
 fn r5413000_the_ai_keeps_an_impact_reactor_when_its_hand_frees_little() {
-    // The hand costs 4, the AI's own mana: the Reactor frees the floor's 2 crystals, two turns off.
-    let state = board(json!([REACTOR, FOUR]), json!([]), json!([]), json!([ONE]));
+    // The hand costs 5, the AI's own mana: the Reactor frees the floor's 2 crystals, two turns off.
+    let state = board(json!([REACTOR, FIVE]), json!([]), json!([]), json!([ONE]));
     assert_eq!(reactor_plays(&state), 0);
 }
 
