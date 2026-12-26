@@ -31543,9 +31543,7 @@
       "source": "conflict",
       "started_at": "2026-12-26T22:12:39Z",
       "stop_requested": false,
-      "taken_asks": [
-        "c:8103414376"
-      ],
+      "taken_asks": [],
       "verdict_rounds": 2,
       "votes": {
         "approvals": [
