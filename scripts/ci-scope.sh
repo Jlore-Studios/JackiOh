@@ -187,7 +187,8 @@
 #    scripts, #2646) tools, wasm; apps/web/src/fx/wins/winCards.json (the tools' acceptance.rs holds
 #    every card script that can win the game to it, R7053000) tools, wasm;
 #    apps/web/src/routes/terms.tsx (acceptance.rs holds its AI section to PUZZLES_OPEN, R8359003, and
-#    to production's BATTLEGROUNDS in wrangler.jsonc, R9257005) and wrangler.jsonc tools, wasm; and spec/15-dungeon-run.md, spec/16-infinite-assault.md,
+#    to production's BATTLEGROUNDS in wrangler.jsonc, R9257005) and wrangler.jsonc tools, wasm;
+#    and spec/15-dungeon-run.md, spec/16-infinite-assault.md,
 #    spec/17-puzzles.md, spec/18-battlegrounds.md and spec/README.md (acceptance.rs holds the first four's
 #    tables of constants to crates/run/src/config.rs, and the fifth's map to them, B33, #4584, #8352)
 #    tools, wasm. scripts/ci-shards.toml, the shard counts of ci.yml's sharded jobs (#3072), runs

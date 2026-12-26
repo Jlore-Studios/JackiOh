@@ -956,6 +956,9 @@ describe("scripts/ci-scope.sh", () => {
     ["crates/server/Cargo.toml", ["rust_server", "rust_tools_wasm"]],
     ["crates/ai/Cargo.toml", ["rust_server", "rust_ai", "rust_ai_slow", "rust_tools_wasm", "rust_sims"]],
     ["scripts/build-wasm.sh", ["rust_tools_wasm"]], // #6298's shellcheck lint
+    // acceptance.rs holds the Terms' AI section to production's BATTLEGROUNDS (R9257005).
+    ["wrangler.jsonc", ["rust_tools_wasm"]],
+    ["apps/web/src/routes/terms.tsx", ["rust_tools_wasm"]],
   ];
   const groups = (...files: string[]): Name[] => onFor(...files).filter((name) => (RUST as readonly Name[]).includes(name));
   for (const [file, expected] of GROUPS) {
@@ -969,7 +972,6 @@ describe("scripts/ci-scope.sh", () => {
     "docs/architecture.md",
     "spec/rulings/R0195.md",
     "SPEC.md",
-    "wrangler.jsonc",
     "apps/edge/src/index.ts",
     "infra/github.json",
   ])("runs no Rust test group for %s, which no Rust test reads, unless something else turns them on", (file) => {
