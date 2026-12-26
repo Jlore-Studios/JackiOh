@@ -35777,6 +35777,13 @@
     "9457": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-26T16:43:57Z",
+        "difficulty": "hard",
+        "provider": "claude-3",
+        "tier": "strong",
+        "why": "rule line 2: it changes the AI's decisions and search in crates/ai/src (the turn-hook probe in evaluate.rs and reply_score in reply.rs)"
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
