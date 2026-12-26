@@ -3341,6 +3341,8 @@ pub fn view_for(state: &GameState, player_id: PlayerId) -> PlayerView {
 
 /// `view_for` with the server's turn clock (R79), passed in as the engine reads none; `None` when none runs.
 pub fn view_for_with_clock(state: &GameState, player_id: PlayerId, clock_ms: Option<i32>) -> PlayerView {
+    #[cfg(feature = "testkit")]
+    crate::testkit::seams::probe_view(state, player_id);
     // One aura table and one Feng Shui judgement for the whole view.
     let auras = AuraTable::new(state);
     let judging = crate::subsystems::feng_shui::judging(state);

@@ -49,12 +49,22 @@ pub fn duos_legal_actions(state: &DuosState, seat: DuosSeat) -> Vec<DuosActionBo
 
 /// The seats with more than concede to do.
 pub fn duos_seats_to_act(state: &DuosState) -> Vec<DuosSeat> {
+    if state.result.is_some() {
+        return Vec::new();
+    }
     DUOS_SEATS
         .into_iter()
-        .filter(|seat| {
-            duos_legal_actions(state, *seat)
-                .iter()
-                .any(|action| *action != DuosActionBody::Concede)
+        .filter(|&seat| {
+            // A pass is offered only where End turn is, so the duel's walk decides alone.
+            let game = &state.duels[seat.duel()];
+            let walk = each_legal_action(game, seat.player(), &mut |body| {
+                if offered(state, seat, &body) {
+                    ControlFlow::Break(())
+                } else {
+                    ControlFlow::Continue(())
+                }
+            });
+            walk.is_break()
         })
         .collect()
 }

@@ -19,6 +19,8 @@ pub use state::{
     DuosBegunTurn, DuosReduceResult, DuosState, DuosTeam, duos_create, duos_create_recorded, duos_duel_seed,
 };
 pub use view::duos_view_for;
+#[cfg(feature = "testkit")]
+pub(crate) use view::duos_view_of;
 
 /// S4's testkit helper: a begun Duos game with every mulligan kept and round 1 open.
 #[cfg(feature = "testkit")]

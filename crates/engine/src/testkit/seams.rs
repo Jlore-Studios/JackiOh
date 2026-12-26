@@ -38,6 +38,31 @@ thread_local! {
     static RUNS: Cell<Option<RunRecord>> = const { Cell::new(None) };
     static HOOK_RUNS: Cell<Option<Vec<HookRun>>> = const { Cell::new(None) };
     static OFF_TURN_HELD: Cell<bool> = const { Cell::new(false) };
+    static VIEW_PROBE: Cell<Option<ViewProbe>> = const { Cell::new(None) };
+}
+
+/// Called as each `view_for` starts.
+pub type ViewProbe = fn(&GameState, PlayerId);
+
+/// Holds this thread's view probe until dropped (a panic included).
+#[must_use = "the probe is put back when the hold is dropped"]
+pub struct ViewProbeHold(Option<ViewProbe>);
+
+impl Drop for ViewProbeHold {
+    fn drop(&mut self) {
+        VIEW_PROBE.set(self.0);
+    }
+}
+
+/// Runs `probe` on this thread's views until the hold drops: a test counts them or makes one throw.
+pub fn hold_view_probe(probe: ViewProbe) -> ViewProbeHold {
+    ViewProbeHold(VIEW_PROBE.replace(Some(probe)))
+}
+
+pub(crate) fn probe_view(state: &GameState, viewer: PlayerId) {
+    if let Some(probe) = VIEW_PROBE.get() {
+        probe(state, viewer);
+    }
 }
 
 /// R5710000: runs `run` with the off-turn answer held back. Play never sets it.

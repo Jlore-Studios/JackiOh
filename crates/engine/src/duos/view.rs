@@ -2,16 +2,28 @@
 //! enemy round data reads false and 0.
 
 use crate::view_for::view_for;
-use crate::wire::{DuosSeat, DuosSideLife, DuosTeamView, DuosView, Team};
+use crate::wire::{DuosSeat, DuosSideLife, DuosTeamView, DuosView, PlayerView, Team};
 
 use super::state::DuosState;
 
 pub fn duos_view_for(state: &DuosState, seat: DuosSeat) -> DuosView {
     let mate = seat.teammate();
+    let own = view_for(&state.duels[seat.duel()], seat.player());
+    let teammate = view_for(&state.duels[mate.duel()], mate.player());
+    duos_view_of(state, seat, own, teammate)
+}
+
+/// `duos_view_for` over the two duel views already built.
+pub(crate) fn duos_view_of(
+    state: &DuosState,
+    seat: DuosSeat,
+    own: PlayerView,
+    teammate: PlayerView,
+) -> DuosView {
     DuosView {
         seat,
-        own: view_for(&state.duels[seat.duel()], seat.player()),
-        teammate: view_for(&state.duels[mate.duel()], mate.player()),
+        own,
+        teammate,
         team: team_view(state, seat.team(), true),
         enemy: team_view(state, seat.team().other(), false),
         round: state.round,
