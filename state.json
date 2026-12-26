@@ -34725,13 +34725,9 @@
     "what": "review #9430 on claude-7"
   },
   "last_sweep": {
-    "at": "2026-12-26T11:37:35Z",
+    "at": "2026-12-26T11:52:34Z",
     "notes": [
-      "delivered review #9425 on claude-8 (run 51941868392): reviewed",
-      "started build #9429 on claude-8 (run 51942584431)",
-      "nothing more to start: no subscription can take the queue now: `claude-3` is busy; `claude-7` is busy; `claude-8` is busy; `claude-1` is busy; `claude-4` is busy; `claude-6` is busy; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` it refused a call; its limit resets at 2026-12-28T00:00:00Z; `muse-2` it refused a call; its limit resets at 2026-12-28T00:00:00Z; `muse-3` it refused a call; its limit resets at 2026-12-28T00:00:00Z; `muse-4` it refused a call; its limit resets at 2026-12-28T00:00:00Z; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); not built yet, as work ahead of them edits the same files: #9413 behind #9427 (`crates/server/src/bot_api/conduct.rs`, `crates/server/tests/api/bot_arena.rs`, `crates/server/README.md` and 1 more), until 06:02 at most; #9415 behind #9261 (being built now) and #9405 (`apps/web/README.md`), until 06:12 at most; #9416 behind #9261 (being built now) and #9405 (`apps/web/README.md`), until 06:12 at most; #9418 behind #9261 (being built now), #9404 and #9405 (`apps/web/README.md`, `apps/web/src/audio/soundTables.ts`, `apps/web/src/routes/dev/fx.test.tsx`), until 06:14 at most; #9428 behind #9405 (`e2e/scripts/spec-map.json`), until 07:38 at most",
-      "pruned 1 plan file(s) older than 7 days",
-      "#9429: typed it Task"
+      "another planner holds the planning lock: the next tick plans"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -35437,7 +35433,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-26T11:37:35Z",
+  "loop_tick": "2026-12-26T11:52:34Z",
   "machine_disk": {
     "issue": null,
     "reading": {
