@@ -34199,6 +34199,7 @@
       "queued_at": "2026-12-26T10:47:30Z",
       "run_id": "51936944355",
       "runs_on": "ubuntu-latest",
+      "spot_check_n": 1585,
       "started_at": "2026-12-26T10:49:01Z",
       "stop_requested": false,
       "taken_asks": [],
@@ -60795,9 +60796,33 @@
         "title": "Patch: the settings menu shows only each option's name and control, and its explanation when you press or hold it",
         "tries": 0,
         "verdict": "clean"
+      },
+      {
+        "approver": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-6",
+          "tier": "strong"
+        },
+        "builder": {
+          "family": "claude",
+          "provider": "claude-6"
+        },
+        "difficulty": "medium",
+        "every": 5,
+        "head": "3761f7dd3899463787c74f9ae00072bb4888eeae",
+        "issue": 9414,
+        "merged_at": "2026-12-26T11:21:19Z",
+        "n": 1585,
+        "pr": 9425,
+        "queued_at": "2026-12-26T11:21:19Z",
+        "sha": "2c1bded2dc6f503b190e1dbb1bd22972c01aa4ae",
+        "status": "queued",
+        "title": "Patch: puzzles, notifications and friend requests stop making a database trip that changes nothing",
+        "tries": 0
       }
     ],
-    "count": 1584
+    "count": 1585
   },
   "statistics": {
     "at": "2026-12-26T11:16:33Z"
