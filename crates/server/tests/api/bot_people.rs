@@ -4,7 +4,8 @@
 //! token's friend challenge (R7862008), queue churn (R7862010) and a queued token that can no longer play
 //! (R8774000), a token's challenge its token can no longer play (R9208000), whose requests keep a token's
 //! ticket queued (R9028000), who Recently played lists after these games (R8805000), whose last board they save (R8924000),
-//! and what the owner's client is told while its bot plays (R8982000). The pure rules are
+//! what the owner's client is told while its bot plays (R8982000) and a token's seat that never connects
+//! (R9413000). The pure rules are
 //! `crates/shared/tests/bot_people.rs`'; the seat check's (R7862009),
 //! `bot_api::seat`'s unit tests.
 
@@ -29,11 +30,14 @@ use jackioh_server::bot_api::people_store::{
 };
 use jackioh_server::bot_api::store::{BotConductRow, BotStandingUpdate};
 use jackioh_server::config::{
-    BOT_HUMAN_QUEUE_MIN_ARENA_GAMES, BOT_HUMAN_QUEUE_MIN_RATING, BOT_REPORTS_PER_HOUR, JLORIOUS_SIZE,
-    MAX_SAVED_DECKS, MAX_SAVED_TRIOS, QUEUE_TICKET_STALE_MS, RANK_PLACEMENT_GAMES,
+    BOT_ABANDON_BREACH_PERMILLE, BOT_CONDUCT_MIN_GAMES, BOT_HUMAN_QUEUE_MIN_ARENA_GAMES,
+    BOT_HUMAN_QUEUE_MIN_RATING, BOT_REPORTS_PER_HOUR, JLORIOUS_SIZE, MAX_SAVED_DECKS, MAX_SAVED_TRIOS,
+    QUEUE_TICKET_STALE_MS, RANK_PLACEMENT_GAMES,
 };
 use jackioh_server::cosmetics::JLORIOUS_CARD_BACK;
-use jackioh_server::db::store::{ChallengeState, MatchActionRow, MatchRow, MatchSeat, TicketStatus};
+use jackioh_server::db::store::{
+    ChallengeState, MatchActionRow, MatchRow, MatchSeat, ProfileStatus, TicketStatus,
+};
 use jackioh_server::economy::store::{EconomyReason, JloreReason};
 use jackioh_server::ranked::ladder::{
     Ladder, RankTier, SeasonRank, VisibleRank, fresh_rank, tier_bottom, visible_rank,
@@ -2197,4 +2201,222 @@ async fn r8984000_a_tokens_conquest_series_moves_only_the_persons_record() {
 
     assert_eq!(record_of(&app, &bot.owner).await, owner_before, "the owner did not play it");
     assert_eq!(record_of(&app, &rival).await, (json!({ "wins": 1, "losses": 0, "draws": 0 }), json!(1.0)));
+}
+
+// ---- R9413000: a token's seat that never connects ----
+
+/// The result an actor writes when the grace runs out on `away`'s seat, whose socket never opened: its
+/// disconnect, and no conduct of its own.
+async fn no_show_input(app: &App, match_id: &str, away: &str) -> RecordResultInput {
+    let row = match_of(app, match_id).await;
+    let seat = |at: usize| MatchSeat {
+        profile_id: [&row.players.0, &row.players.1][at].clone(),
+        player: [PlayerId::P1, PlayerId::P2][at],
+        deck: [&row.decks.0, &row.decks.1][at].clone(),
+        portrait: None,
+        deck_slots: None,
+    };
+    let winner = if row.players.0 == away { Winner::P2 } else { Winner::P1 };
+    RecordResultInput {
+        match_id: match_id.to_string(),
+        seats: (seat(0), seat(1)),
+        outcome: TerminalOutcome { winner, reason: GameOverReason::Disconnect },
+        turns: 1,
+        at: now_ms(),
+        last_boards: None,
+        final_hash: None,
+        conduct: Vec::new(),
+    }
+}
+
+async fn write(app: &Arc<App>, input: RecordResultInput) {
+    let match_id = input.match_id.clone();
+    record_result(app, input).await.expect("the result is written");
+    app.matches.stop(&match_id).await;
+}
+
+async fn no_show(app: &Arc<App>, match_id: &str, away: &str) {
+    let input = no_show_input(app, match_id, away).await;
+    write(app, input).await;
+}
+
+async fn conduct_of(app: &App, token_id: &str) -> Vec<BotConductRow> {
+    q!(app, bot_conduct_for_token(token_id))
+}
+
+async fn standing_of(app: &App, token_id: &str) -> BotStanding {
+    q!(app, bot_standing_get(token_id)).expect("the token's standing").standing
+}
+
+/// `games` clean wins of `token_id` against people, the first `objected` of them objected to.
+async fn seed_games(app: &App, token_id: &str, games: usize, objected: usize) {
+    for n in 0..games {
+        let row = BotConductRow {
+            match_id: uuid(9_413_000 + u32::try_from(n).expect("a count")),
+            seat: PlayerId::P1,
+            token_id: token_id.to_string(),
+            refused: 0,
+            too_fast: 0,
+            expired: 0,
+            malformed: 0,
+            recorded_at: now_ms(),
+            actions_sent: 40,
+            turns: 10,
+            clock_turns: 0,
+            idle_turns: 0,
+            ending: Some(GameEnding::Win),
+            ended_turn: Some(20),
+            vs_person: true,
+            objected: n < objected,
+        };
+        fake_lock(app).await.tables.bot_conduct.push(row);
+    }
+}
+
+/// The admitted `bot` and a new person, paired in unranked: a loss moves no rating a later pairing reads.
+async fn pair_casual(app: &Arc<App>, bot: &Bot, n: u32) -> (Account, String) {
+    let rival = person(app, n, &format!("Rival{n}")).await;
+    opt_in(app, &rival, true).await;
+    assert_eq!(bot_queue(app, bot, "casual").await.0, 200);
+    relink(app, &bot.owner.id, "ip-bot").await;
+    let (status, body) = person_queue(app, &rival, false).await;
+    assert_eq!(status, 200, "{body}");
+    let match_id = in_match(app, &rival.id).await.expect("paired");
+    (rival, match_id)
+}
+
+#[tokio::test]
+async fn r9413000_no_shows_past_the_limit_throttle_the_token() {
+    let (app, _) = bot_app().await;
+    let bot = bot_of(&app, account(&app, 2, "Owner").await).await;
+    admit(&app, &bot).await;
+    // The fewest no-shows that reach the abandon limit over the smallest judged window.
+    let limit = usize::try_from(BOT_ABANDON_BREACH_PERMILLE).expect("a share");
+    let needed = (limit * BOT_CONDUCT_MIN_GAMES).div_ceil(1_000);
+    seed_games(&app, &bot.token_id, BOT_CONDUCT_MIN_GAMES - needed, 0).await;
+
+    for n in 0..needed {
+        assert_eq!(standing_of(&app, &bot.token_id).await, BotStanding::Good, "before no-show {n}");
+        let (_, match_id) = pair_casual(&app, &bot, 3 + u32::try_from(n).expect("a count")).await;
+        no_show(&app, &match_id, &bot.owner.id).await;
+    }
+    assert_eq!(standing_of(&app, &bot.token_id).await, BotStanding::Throttled);
+}
+
+#[tokio::test]
+async fn r9413000_report_bot_on_a_no_show_marks_it_objected_and_reassesses() {
+    let (app, _) = bot_app().await;
+    let bot = bot_of(&app, account(&app, 2, "Owner").await).await;
+    admit(&app, &bot).await;
+    seed_games(&app, &bot.token_id, BOT_CONDUCT_MIN_GAMES - 1, 1).await;
+    let (rival, match_id) = pair_casual(&app, &bot, 3).await;
+    no_show(&app, &match_id, &bot.owner.id).await;
+    assert_ne!(standing_of(&app, &bot.token_id).await, BotStanding::Throttled, "one objection is allowed");
+
+    let path = format!("/api/matches/{match_id}/report-bot");
+    let (status, body) = api(&app, "POST", &path, &rival.token, Value::Null).await;
+    assert_eq!(status, 204, "{body}");
+    let rows = conduct_of(&app, &bot.token_id).await;
+    let row = rows.iter().find(|row| row.match_id == match_id).expect("the no-show's row");
+    assert!(row.objected, "{row:?}");
+    assert_eq!(standing_of(&app, &bot.token_id).await, BotStanding::Throttled);
+}
+
+#[tokio::test]
+async fn r9413000_a_repeated_result_adds_nothing() {
+    let (app, _) = bot_app().await;
+    let (bot, _, match_id) = ranked_game(&app).await;
+    let input = no_show_input(&app, &match_id, &bot.owner.id).await;
+    write(&app, input.clone()).await;
+    let first = conduct_of(&app, &bot.token_id).await;
+    assert_eq!(first.len(), 1, "{first:?}");
+    write(&app, input).await;
+    assert_eq!(conduct_of(&app, &bot.token_id).await, first);
+}
+
+#[tokio::test]
+async fn r9413000_a_revoked_expired_or_suspended_token_has_no_abandon() {
+    for lost in [
+        Lost::Revoked,
+        Lost::Expired,
+        Lost::Standing(BotStanding::Probation),
+        Lost::Standing(BotStanding::Throttled),
+        Lost::Standing(BotStanding::Suspended),
+        Lost::Standing(BotStanding::Disabled),
+    ] {
+        let (app, _) = bot_app().await;
+        let (bot, _, match_id) = ranked_game(&app).await;
+        lose(&app, &bot, lost).await;
+        no_show(&app, &match_id, &bot.owner.id).await;
+        assert!(conduct_of(&app, &bot.token_id).await.is_empty(), "{lost:?}");
+    }
+    // An account that may not play is refused the seat too.
+    let (app, _) = bot_app().await;
+    let (bot, _, match_id) = ranked_game(&app).await;
+    for profile in &mut fake_lock(&app).await.tables.profiles {
+        if profile.id == bot.owner.id {
+            profile.status = ProfileStatus::Banned;
+        }
+    }
+    no_show(&app, &match_id, &bot.owner.id).await;
+    assert!(conduct_of(&app, &bot.token_id).await.is_empty(), "banned");
+
+    // The control: a token on watch may still take the seat.
+    let (app, _) = bot_app().await;
+    let (bot, _, match_id) = ranked_game(&app).await;
+    set_standing(&app, &bot.token_id, BotStanding::Watch).await;
+    no_show(&app, &match_id, &bot.owner.id).await;
+    assert_eq!(conduct_of(&app, &bot.token_id).await.len(), 1, "watch");
+}
+
+#[tokio::test]
+async fn r9413000_a_no_show_in_a_conquest_game_is_counted() {
+    let (app, _) = bot_app().await;
+    let (bot, rival, series_id) = conquest(&app).await;
+    let pick = json!({ "slot": 0 });
+    let path = format!("/api/series/{series_id}/pick");
+    let (status, body) = api(&app, "POST", &path, &rival.token, pick.clone()).await;
+    assert_eq!(status, 200, "{body}");
+    let path = format!("/api/bot/v1/series/{series_id}/pick");
+    let (status, _, body) = bot_call(&app, "POST", &path, &bot.token, pick, None).await;
+    assert_eq!(status, 200, "{body}");
+    let game = in_match(&app, &rival.id).await.expect("the first game");
+    assert!(q!(app, bot_people_seats_of_match(&game)).is_empty(), "the series alone is bound");
+    no_show(&app, &game, &bot.owner.id).await;
+
+    let rows = conduct_of(&app, &bot.token_id).await;
+    assert_eq!(rows.len(), 1, "{rows:?}");
+    assert_eq!((rows[0].ending, rows[0].vs_person), (Some(GameEnding::Abandon), true), "{rows:?}");
+}
+
+#[tokio::test]
+async fn r9413000_a_no_show_is_filed_on_its_home_seat_after_a_swap() {
+    let (app, _) = bot_app().await;
+    let (bot, _, match_id) = ranked_game(&app).await;
+    let mut input = no_show_input(&app, &match_id, &bot.owner.id).await;
+    // R677: each account now plays the other's engine seat, as a Glitch leaves them.
+    std::mem::swap(&mut input.seats.0.profile_id, &mut input.seats.1.profile_id);
+    input.outcome.winner = if input.outcome.winner == Winner::P1 { Winner::P2 } else { Winner::P1 };
+    write(&app, input).await;
+
+    let home =
+        if match_of(&app, &match_id).await.players.0 == bot.owner.id { PlayerId::P1 } else { PlayerId::P2 };
+    let rows = conduct_of(&app, &bot.token_id).await;
+    assert_eq!(rows.len(), 1, "{rows:?}");
+    assert_eq!((rows[0].seat, rows[0].ending), (home, Some(GameEnding::Abandon)), "{rows:?}");
+}
+
+#[tokio::test]
+async fn r9413000_two_people_ending_by_disconnect_write_no_conduct() {
+    let (app, _) = bot_app().await;
+    let ada = person(&app, 2, "Ada").await;
+    let bea = person(&app, 3, "Bea").await;
+    for who in [&ada, &bea] {
+        let (status, body) = person_queue(&app, who, true).await;
+        assert_eq!(status, 200, "{body}");
+    }
+    let match_id = in_match(&app, &bea.id).await.expect("paired");
+    no_show(&app, &match_id, &ada.id).await;
+    assert!(q!(app, results_get_by_match(&match_id)).is_some());
+    assert!(fake_lock(&app).await.tables.bot_conduct.is_empty());
 }

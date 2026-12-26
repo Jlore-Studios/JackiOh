@@ -4,7 +4,10 @@
 use std::collections::BTreeMap;
 
 use jackioh_engine::catalog::registered_catalog;
-use jackioh_engine::wire::{CardDef, CardFace, FaceKind, Keyword, KeywordKind, fill_params};
+use jackioh_engine::skirmish::FaceNumbers;
+use jackioh_engine::wire::{
+    AttackHealth, CardDef, CardFace, FaceKind, Keyword, KeywordKind, Tag, fill_params,
+};
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
 
@@ -32,6 +35,18 @@ pub const BG_TRIBES: [BgTribe; 5] = [
     BgTribe::Fleet,
     BgTribe::Monster,
 ];
+
+impl BgTribe {
+    /// The card game's tag for it, which scripts read; the mode's own two have none.
+    pub fn tag(self) -> Option<Tag> {
+        match self {
+            BgTribe::Human => Some(Tag::Human),
+            BgTribe::Felinor => Some(Tag::Felinor),
+            BgTribe::Plagiarized => Some(Tag::Plagiarized),
+            BgTribe::Fleet | BgTribe::Monster => None,
+        }
+    }
+}
 
 /// BG8.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
@@ -603,6 +618,10 @@ pub struct BgSpell {
     pub tier: i32,
     pub price: i32,
     pub text: String,
+    /// As `BgUnit::token`; nor is it cast at random (R9251005).
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    #[cfg_attr(feature = "ts", ts(as = "Option<bool>", optional))]
+    pub token: bool,
     pub rules: Vec<BgRule>,
 }
 
@@ -731,6 +750,14 @@ impl BgUnit {
     pub fn stats(&self, radiant: bool) -> (i32, i32) {
         let factor = if radiant { BG_RADIANT_FACTOR } else { 1 };
         (factor * self.attack, factor * self.health)
+    }
+
+    pub fn numbers(&self) -> FaceNumbers {
+        let [base, radiant] = [false, true].map(|radiant| {
+            let (attack, health) = self.stats(radiant);
+            AttackHealth { attack, health }
+        });
+        FaceNumbers { base, radiant }
     }
 
     pub fn rules_of(&self, radiant: bool) -> &[BgRule] {

@@ -69,6 +69,8 @@ const RULES_PHRASES: &[&str] = &[
     "Profe Yates",
     // R8566017: Alteran Reach's "Jade Comet" node holds M #39.2 Jade's name.
     "Jade Comet",
+    // R9251003: they hold FvH #5 Reanimator's name.
+    "Felinor Reanimators",
 ];
 
 /// R5235001: a Plagiarized reprint makes the token its Infinite Assault card makes: each reprint by that token.

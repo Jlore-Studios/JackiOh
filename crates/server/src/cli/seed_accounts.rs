@@ -394,7 +394,8 @@ pub async fn seed_accounts(count: i64) -> Result<Vec<SeededAccount>> {
     let env = load_env(&source).map_err(|error| anyhow!("{error}"))?;
     let settings = seed_accounts_settings(&source, env.supabase_url.as_str(), env.node_env.as_str())?;
 
-    let mut client = PgConnection::connect(&env.database_url).await?;
+    let mut client =
+        PgConnection::connect_with(&crate::db::token::connect_options(&env.database_url).await?).await?;
     let seeded = seed_with(&mut client, &env, &settings.password, count).await;
     let closed = client.close().await;
     let seeded = seeded?;

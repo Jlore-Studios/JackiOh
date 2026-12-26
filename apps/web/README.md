@@ -840,7 +840,9 @@ game/deckbuilder/       the deck workshop: up to ten named decks and five trios 
                         new deck with its cards, portrait and picks, named "<name> (copy)", #2096), and
                         autosave with a local mirror of unsaved edits (sync.ts, R256): one POST
                         /api/decks/sync a pass of at most `DECK_SYNC_ITEMS_MAX` items, decks, then trios,
-                        then trio and deck deletions, each item judged alone (R3212001), and every pass
+                        then trio and deck deletions, each item judged alone (R3212001), a deck or trio
+                        new at its limit waiting for the pass after the deletion that makes its room, since
+                        the server saves before it deletes (R9415000), and every pass
                         with `keepalive`, as every settings save, so one out as the page closes gets
                         through (R9031000, `net/api.ts`'s `KEEPALIVE_BODY_MAX_BYTES`); a trio import is
                         one POST /api/trios/import, never the autosave (R341); the open deck's History
@@ -1156,7 +1158,8 @@ routes (net/navigate.ts paths, and public/_redirects):
                          groups, together/FriendList.tsx), Requests (in and out: accept, decline,
                          cancel, block; the challenges sent), Recently played (R3732000, from
                          `GET /api/friends/recent`, each with Add friend), Blocked (unblock) and Shared
-                         with me (`#shared` opens it); together/TogetherPanels.tsx draws the last four.
+                         with me (`#shared` opens it); together/TogetherPanels.tsx draws the last four, and
+                         the friends read's loading and failed states for Friends, Requests and Blocked (R7364000).
                          The co-op lobby panel is on /play now
 together/FriendList.tsx  R3732002: the drawer's list and the Friends tab's: a search, the requests, and the
                          friends in groups, In a game, Online and Offline (collapsed), each heading with
