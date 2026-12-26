@@ -35825,6 +35825,13 @@
     "9458": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-26T16:46:38Z",
+        "difficulty": "hard",
+        "provider": "claude-3",
+        "tier": "strong",
+        "why": "rule line 2: it changes the AI's evaluation in crates/ai/src/evaluate.rs (and line 1's crates/engine/src/ gets one read made public)"
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
