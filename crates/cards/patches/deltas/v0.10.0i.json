@@ -1,0 +1,5 @@
+{
+  "set": {
+    "traininggrounds-025": {"id":"traininggrounds-025","index":"25","name":"Trigor","set":"Training Grounds","type":"Unit","tags":["Human"],"rarity":"Rare","token":false,"cost":3,"params":[{"key":"grow","base":3,"radiant":6,"better":"up","step":1,"min":1}],"refs":["traininggrounds-025"],"loc":33,"base":{"attack":3,"health":3,"keywords":[{"kind":"Can't Defend"},{"kind":"Rush"}],"text":"Tribute 3, Can't Defend, Rush\nDeath: If this is the first Trigor that died this turn, summon one with this Unit's base stats +{grow}/+{grow}."},"radiant":{"attack":6,"health":6,"keywords":[{"kind":"Can't Defend"},{"kind":"Rush"}],"text":"Tribute 3, Can't Defend, Rush\nDeath: If this is the first Trigor that died this turn, summon one with this Unit's base stats +{grow}/+{grow}."}}
+  }
+}

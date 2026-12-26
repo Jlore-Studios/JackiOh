@@ -78,6 +78,31 @@ pub struct BgSeatSetup {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub bot: Option<usize>,
+    /// R9258002: whether the table is told a bot was dealt this seat. A custom lobby's alone: never a ranked one's (BG1).
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    #[cfg_attr(feature = "ts", ts(as = "Option<bool>", optional))]
+    pub says_bot: bool,
+}
+
+/// BG13: how long a lobby's shops last, against the usual time (R9258001).
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(
+    feature = "ts",
+    derive(ts_rs::TS),
+    ts(export, export_to = "../../../apps/web/src/wire/generated/")
+)]
+#[serde(rename_all = "camelCase")]
+pub enum BgPace {
+    Slow,
+    #[default]
+    Normal,
+    Fast,
+}
+
+impl BgPace {
+    fn is_normal(&self) -> bool {
+        *self == BgPace::Normal
+    }
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
@@ -90,6 +115,9 @@ pub struct BgSeatSetup {
 pub struct BgSetup {
     pub seed: String,
     pub seats: Vec<BgSeatSetup>,
+    #[serde(default, skip_serializing_if = "BgPace::is_normal")]
+    #[cfg_attr(feature = "ts", ts(as = "Option<BgPace>", optional))]
+    pub pace: BgPace,
 }
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -334,6 +362,8 @@ pub struct BgFielded {
 pub struct BgSeat {
     pub name: String,
     pub bot: Option<usize>,
+    /// R9258002: dealt to a bot that everyone is told is one.
+    pub says_bot: bool,
     pub hero_offer: Vec<String>,
     pub hero: Option<String>,
     pub health: i32,
@@ -476,6 +506,7 @@ pub struct BgState {
     /// 0 while heroes are picked.
     pub round: i32,
     pub phase: BgPhase,
+    pub pace: BgPace,
     pub seats: Vec<BgSeat>,
     /// Copies left of each Unit, by entry id (BG3).
     pub pool: BTreeMap<String, i32>,

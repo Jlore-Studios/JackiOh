@@ -507,6 +507,9 @@ jobs:
       # bright-bots-harness reads a step named "Build, check and review" as this bot spending the
       # shared Claude subscription (bot/go/internal/quiet), so only a run on it (claude-1) has that
       # name; a run on any other subscription must not excuse a rise on the shared one.
+      #
+      # own-cgroup.sh keeps the run in a cgroup of its own, under the runner's memory: without it a run that
+      # outgrew the runner took the agent with it, and lost its result, log and artifact.
       - name: Build, check and review
         if: env.PLAN_SHARED == 'true'
         working-directory: bot
@@ -515,7 +518,7 @@ jobs:
           HARNESS_PROVIDER_SECRET: ${{ secrets[env.PLAN_SECRET] }}
           GITHUB_TOKEN: ${{ github.token }}   # read-only: the checkpoints read HALT and the state
         run: |
-          harness work --plan "$RUNNER_TEMP/plan/plan.json" \
+          sh own-cgroup.sh harness work --plan "$RUNNER_TEMP/plan/plan.json" \
             --out "$RUNNER_TEMP/out" --work-dir "$RUNNER_TEMP/work"
 
       - name: Work on another subscription (build, check and review)
@@ -525,7 +528,7 @@ jobs:
           HARNESS_PROVIDER_SECRET: ${{ secrets[env.PLAN_SECRET] }}
           GITHUB_TOKEN: ${{ github.token }}
         run: |
-          harness work --plan "$RUNNER_TEMP/plan/plan.json" \
+          sh own-cgroup.sh harness work --plan "$RUNNER_TEMP/plan/plan.json" \
             --out "$RUNNER_TEMP/out" --work-dir "$RUNNER_TEMP/work"
 
       # It also carries a Claude run's own session, sealed with its subscription's vault key

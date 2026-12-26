@@ -9,7 +9,7 @@ import type { ReactElement, ReactNode } from "react";
 import { FullArtAllowed } from "../cards/fullArt.ts";
 import { t } from "../i18n/i18n.ts";
 import { createDeviceFlag, useDeviceFlag } from "../settings/deviceFlag.ts";
-import { useKeptNotice } from "../settings/StorageNotice.tsx";
+import { useDeviceFlagNotice } from "../settings/StorageNotice.tsx";
 
 import "../tabs/tabs.css";
 
@@ -54,13 +54,7 @@ export function CardTextButton({
   className?: string;
 }): ReactElement {
   // R6984000: the notice when the device refused to keep this button's flip, with Try again.
-  const kept = useKeptNotice({
-    subscribe: flag.subscribe,
-    isUnsaved: flag.isUnsaved,
-    retryPersist: flag.retryPersist,
-    testId: `storage-notice-${testid}`,
-    retryTestId: `storage-retry-${testid}`,
-  });
+  const kept = useDeviceFlagNotice(flag, testid);
   const press = (): void => {
     onToggle();
     kept.afterWrite();

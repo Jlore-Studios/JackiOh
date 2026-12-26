@@ -42,6 +42,7 @@ export type { BgFinish } from "./generated/BgFinish.ts";
 export type { BgFinishCard } from "./generated/BgFinishCard.ts";
 export type { BgHero } from "./generated/BgHero.ts";
 export type { BgOfferView } from "./generated/BgOfferView.ts";
+export type { BgPace } from "./generated/BgPace.ts";
 export type { BgPhase } from "./generated/BgPhase.ts";
 export type { BgResult } from "./generated/BgResult.ts";
 export type { BgRivalView } from "./generated/BgRivalView.ts";

@@ -60,6 +60,18 @@ const KEY_HEADS = new Set(Object.keys(zhCN).flatMap((key) => (key.indexOf("{") >
 
 type PlayerText = { at: string; text: string; /** The words before a template's first `${…}`, not a whole sentence. */ opening: boolean };
 
+/** What holds a text. One look at each node's kind, not a guard called per kind: the walk is most of the pass (#9466). */
+const TEXT_KINDS: ReadonlySet<ts.SyntaxKind> = new Set([
+  ts.SyntaxKind.StringLiteral,
+  ts.SyntaxKind.NoSubstitutionTemplateLiteral,
+  ts.SyntaxKind.TemplateHead,
+  ts.SyntaxKind.TemplateMiddle,
+  ts.SyntaxKind.TemplateTail,
+  ts.SyntaxKind.JsxText,
+]);
+const { ImportDeclaration, ExportDeclaration, TemplateHead } = ts.SyntaxKind;
+const { forEachChild } = ts;
+
 function wordsIn(path: string): PlayerText[] {
   const text = readFileSync(path, "utf8");
   // No doc comments or parent pointers, and a literal's line is found only once it is kept (#5280 timed out at 10 s).
@@ -67,21 +79,19 @@ function wordsIn(path: string): PlayerText[] {
   const file = ts.createSourceFile(path, text, options, false, path.endsWith(".tsx") ? ts.ScriptKind.TSX : ts.ScriptKind.TS);
   const out: PlayerText[] = [];
   const visit = (node: ts.Node): void => {
-    if (ts.isImportDeclaration(node) || ts.isExportDeclaration(node)) return;
-    const opening = ts.isTemplateHead(node) && KEY_HEADS.has(node.text) && !Object.hasOwn(zhCN, node.text) && !Object.hasOwn(zhCN, node.text.trim());
-    if (
-      (ts.isStringLiteral(node) ||
-        ts.isNoSubstitutionTemplateLiteral(node) ||
-        ts.isTemplateHead(node) ||
-        ts.isTemplateMiddle(node) ||
-        ts.isTemplateTail(node) ||
-        ts.isJsxText(node)) &&
-      (Object.hasOwn(zhCN, node.text) || Object.hasOwn(zhCN, node.text.trim()) || opening)
-    ) {
-      const line = file.getLineAndCharacterOfPosition(node.getStart(file)).line + 1;
-      out.push({ at: `${relative(SRC, path)}:${String(line)}`, text: node.text, opening });
+    const { kind } = node;
+    if (kind === ImportDeclaration || kind === ExportDeclaration) return;
+    if (!TEXT_KINDS.has(kind)) {
+      forEachChild(node, visit);
+      return;
     }
-    ts.forEachChild(node, visit);
+    const { text: words } = node as ts.LiteralLikeNode;
+    const known = Object.hasOwn(zhCN, words) || Object.hasOwn(zhCN, words.trim());
+    const opening = !known && kind === TemplateHead && KEY_HEADS.has(words);
+    if (known || opening) {
+      const line = file.getLineAndCharacterOfPosition(node.getStart(file)).line + 1;
+      out.push({ at: `${relative(SRC, path)}:${String(line)}`, text: words, opening });
+    }
   };
   visit(file);
   return out;

@@ -117,6 +117,8 @@ const NOT_AURA_FLAGS: &[(&str, &str)] = &[
     ("freezesDamaged", OWN),
     // R7759003: VG #44 Catherine's own count of her controller's Freezes and Vanillas.
     ("countsSubdued", OWN),
+    // R9234000: TG #25 Trigor's name its death is counted under.
+    ("deathName", OWN),
     // R7781010, R7781000: VG #96.2's "Can't be exiled" and #215.6 Hrimthurr's "Can't be Frozen".
     ("cantBeExiled", OWN),
     ("cantBeFrozen", OWN),

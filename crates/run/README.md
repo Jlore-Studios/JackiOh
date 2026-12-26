@@ -173,13 +173,13 @@ and rules.
 | Function | Answers |
 | --- | --- |
 | `bg_content() -> BgContent` | the content the mode deals from, parsed from the files above on each call: keep it |
-| `bg_create(&BgSetup, &BgContent) -> Result<BgState, _>` | a lobby before its heroes: the seed, 2 to 8 seats, a bot's strength (1 to 5) in a seat a bot plays (BG7, BG13) |
+| `bg_create(&BgSetup, &BgContent) -> Result<BgState, _>` | a lobby before its heroes: the seed, 2 to 8 seats, a bot's strength (1 to 5) in a seat a bot plays (BG7, BG13), whether that bot is marked as one (`says_bot`, R9258002), and the lobby's `pace` (R9258001) |
 | `bg_step(&BgState, &BgContent, &BgEntry) -> Result<BgState, _>` | the lobby after a seat's action, the end of a phase or a seat that changes hands, or a sentence its player can read on why not, the state unchanged. An action names what it acts on (a card, an option, the round), so one that comes late or twice is refused; the end of a phase never is |
 | `bg_fold(&BgFile, &BgContent)` | a lobby replayed from its setup and steps, the error naming the first step refused |
 | `bg_knows(&BgState, &BgContent) -> bool` | whether this build still has every card, hero, augment, counted rule and bot strength a saved lobby holds: void the lobby on `false` |
 | `bg_content_version(&BgContent)`, `bg_resumes(&BgState, saved, &BgContent) -> bool` | the content's fingerprint, saved with a lobby, and whether a lobby saved under `saved` may play on (R9256003): this build knows it all, and the content is the same or the lobby counts nothing |
 | `bg_all_ready(&BgState)` | whether everyone still playing is ready, so the host may end the phase early |
-| `bg_shop_seconds(round)` | how long the round's shop lasts, an augment round's extra time in it (BG2) |
+| `bg_shop_seconds(round, pace)` | how long the round's shop lasts at the lobby's `BgPace`, an augment round's extra time in it (BG2, R9258001) |
 | `bg_view(&BgState, &BgContent, seat) -> BgView` | what one seat may see: its own whole, with prices, texts and legal targets, and of the others only what BG10 shows, until the game is over: then each seat's last warband and augments too (`finish`, R9261002) |
 | `bg_fights(&BgState) -> &[BgFight]` | in `Combat`, the round's fights: each pair's `CombatInput`, its result, its damage and what that is made of (`BgDamageParts`, R9261001). One with `refused` was not playable and counts as a tie: log it, it is a fault of the content |
 | `BgFightView::of(&BgState, seat) -> Option<BgFightView>` | the fight `seat` is in, with its side and its foe: what a host sends that player, and nobody else |

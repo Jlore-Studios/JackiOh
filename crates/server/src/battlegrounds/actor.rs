@@ -31,7 +31,7 @@ use crate::app::{App, now_ms};
 use crate::battlegrounds::protocol::{encode, error_message, parse_message};
 use crate::battlegrounds::registry::registry;
 use crate::battlegrounds::store::{BgSave, BgSeatRow};
-use crate::battlegrounds::{content, release};
+use crate::battlegrounds::{content, lobby, release};
 use crate::config::{
     BG_NONCES_KEPT, MATCH_OVER_CLOSE_CODE, MATCH_RECORD_RESULT_ATTEMPTS, MATCH_RECORD_RESULT_BACKOFF_MS,
     SEAT_TAKEN_CLOSE_CODE, SEAT_TAKEN_CLOSE_REASON,
@@ -549,6 +549,9 @@ impl BgActor {
                     release(&self.shared.app, &self.shared.id, &self.shared.seats, |seat| {
                         save.seats[seat].over
                     });
+                    if save.state.is_none() {
+                        lobby::tell_reopened(&self.shared.app, &self.shared.seats).await;
+                    }
                     return Some(true);
                 }
                 Ok(false) => {

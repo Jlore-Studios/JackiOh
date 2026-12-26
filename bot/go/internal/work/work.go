@@ -334,6 +334,10 @@ type Worker struct {
 	// disk, and a full one fails whichever job writes next.
 	DiskReader   func() *pyjson.Object
 	MemoryReader func() *pyjson.Object
+	// Memory is what the readings came to (`memory.Add`), `result.json`'s `memory`. WatchMemory adds to it from
+	// its own goroutine, so memoryMu guards it.
+	Memory   *pyjson.Object
+	memoryMu sync.Mutex
 	// BuildSeat, ReviewSeat and PlanSeat: the model each role runs on. A plan from before seats runs every role
 	// on the subscription's main model.
 	BuildSeat  *providers.Seat
@@ -407,7 +411,7 @@ type Worker struct {
 }
 
 func NewWorker(cfg *config.Config, plan *pyjson.Object, runner any, repoDir string, workDir string, outDir string, probe Probe /* = None */, afterCall func() /* = None */, now func() time.Time /* = None */, env map[string]string /* = None */, diskReader func() *pyjson.Object /* = None */, memoryReader func() *pyjson.Object /* = None */) *Worker {
-	x := &Worker{Cfg: cfg, Plan: plan, Runner: runner}
+	x := &Worker{Cfg: cfg, Plan: plan, Runner: runner, Memory: pyjson.New()}
 	x.Repo = git.NewGit(repoDir, env)
 	x.WorkDir = workDir
 	x.OutDir = outDir
@@ -1073,6 +1077,11 @@ func (x *Worker) WriteResult(checkpoint bool /* = False */) string {
 		x.Result.Set(usage.ResultKey, pyjson.DeepCopy(x.readings))
 	}
 	x.readingsMu.Unlock()
+	x.memoryMu.Lock()
+	if x.Memory.Len() > 0 {
+		x.Result.Set("memory", pyjson.DeepCopy(x.Memory))
+	}
+	x.memoryMu.Unlock()
 	x.Result.Set("finished_at", clock.ISO(x.Now()))
 	x.Result.Set("model_calls", x.Calls)
 	x.Result.Set("minutes", py.RoundN(x.Minutes, 1))
@@ -1254,13 +1263,13 @@ func (x *Worker) Run() *pyjson.Object {
 			defer x.restoreSignals(trapped)
 			if x.OnMachine {
 				x.readDisk("end")
-				x.readMemory()
 			}
+			x.readMemory()
 			x.WriteResult(false)
 		}()
 		err := herr.Try(func() {
+			x.readMemory()
 			if x.OnMachine {
-				x.readMemory()
 				x.diskCheck()
 			}
 			x.startCheck()
@@ -1301,13 +1310,43 @@ func (x *Worker) Run() *pyjson.Object {
 }
 
 func (x *Worker) readMemory() {
-	if !x.OnMachine {
-		return
-	}
 	_ = herr.Try(func() { // a reading never stops the work
-		record, _ := x.Result.SetDefault("memory", pyjson.New()).(*pyjson.Object)
-		memory.Add(record, x.MemoryReader())
+		found := x.MemoryReader()
+		x.memoryMu.Lock()
+		defer x.memoryMu.Unlock()
+		memory.Add(x.Memory, found)
 	})
+}
+
+// WatchMemory reads the memory every `every` until the returned stop, since a reading between two calls misses
+// what a build took inside one. It says what it saw each time the least free falls by another whole GB under
+// `memory.Low`, or the kernel killed another process: a run whose runner is lost leaves its log at most.
+func (x *Worker) WatchMemory(every time.Duration, say func(string)) (stop func()) {
+	done, ended := make(chan struct{}), make(chan struct{})
+	go func() {
+		defer close(ended)
+		ticker := time.NewTicker(every)
+		defer ticker.Stop()
+		low, killed := memory.Low/memory.Gib, 0
+		for {
+			select {
+			case <-done:
+				return
+			case <-ticker.C:
+			}
+			x.readMemory()
+			x.memoryMu.Lock()
+			said, free, dead := "", x.Memory.Int("low_available")/memory.Gib, x.Memory.Int("killed")
+			if x.Memory.Len() > 0 && (free < low || dead > killed) {
+				said, low, killed = memory.Said(x.Memory), min(low, free), dead
+			}
+			x.memoryMu.Unlock()
+			if said != "" {
+				say(said)
+			}
+		}
+	}()
+	return func() { close(done); <-ended }
 }
 
 func (x *Worker) readDisk(when string) *pyjson.Object {

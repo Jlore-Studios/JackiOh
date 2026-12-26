@@ -8,6 +8,10 @@ import type { BgTribe } from "./BgTribe";
  */
 export type BgRivalView = { seat: number, name: string, 
 /**
+ * R9258002: a custom lobby's bot, which says it is one; absent for everyone else, a bot elsewhere included.
+ */
+bot?: boolean, 
+/**
  * Absent while heroes are picked.
  */
 hero?: string, health: number, armor: number, tier: number, place: number | null, streak: number, 
