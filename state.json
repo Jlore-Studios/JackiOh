@@ -33821,6 +33821,23 @@
         "why": "no hard line applies: one build plugin and two client modules in apps/web, with e2e only listing the plugin, no engine, AI or migration, and about 33 files, under the 40 of line 5"
       },
       "failures": 0,
+      "file_wait": {
+        "behind": [
+          9405,
+          9404,
+          9261
+        ],
+        "building": [
+          9261
+        ],
+        "ends": "2026-12-26T12:14:21Z",
+        "paths": [
+          "apps/web/README.md",
+          "apps/web/src/audio/soundTables.ts",
+          "apps/web/src/routes/dev/fx.test.tsx"
+        ],
+        "since": "2026-12-26T10:14:21Z"
+      },
       "forced": false,
       "handoff": {
         "at": "2026-12-26T10:10:38Z",
