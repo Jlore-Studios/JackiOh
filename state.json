@@ -28525,6 +28525,7 @@
     "9257": {
       "action": "build",
       "asks": [],
+      "died": 1,
       "file_wait": {
         "behind": [
           9464,
@@ -28569,6 +28570,7 @@
       "planned_model": "opus",
       "planned_tier": "strong",
       "provider": "claude-6",
+      "queued_at": "2026-12-26T19:22:55Z",
       "run_id": "51985305670",
       "runs_on": "ubuntu-latest",
       "started_at": "2026-12-26T17:50:35Z",
