@@ -31360,7 +31360,7 @@
       "verdict_rounds": 1
     },
     "9366": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
       "failures": 0,
       "file_wait": {
@@ -31389,17 +31389,9 @@
         "reason": "planned on opus",
         "trail": "- Bash: {\"command\": \"git log --oneline -3; git show bca0c53a0 --stat | head -40; ls -a | head -50; wc -l apps/web/src/routes/landing*; cat spec/rulings/R1655000.md spec/rulings/R1956000.md spec/rulings/R1833\u2026\n- Bash: {\"command\": \"cat apps/web/src/routes/landing.tsx\"}\n- Bash: {\"command\": \"cat apps/web/src/routes/landingFan.ts apps/web/src/cards/fullArt.ts apps/web/src/routes/almanacOwnership.ts; grep -n \\\"AsOwnCopy\\\" -r apps/web/src\"}\n- Bash: {\"command\": \"sed -n 45,260p apps/web/src/routes/landingFan.ts\"}\n- Bash: {\"command\": \"cat apps/web/src/cards/fullArt.ts\"}\n- Bash: {\"command\": \"cat apps/web/src/routes/almanacOwnership.ts apps/web/src/cards/ownedFullArt.ts*; grep -rn \\\"AsOwnCopy\\\" apps/web/src; grep -n \\\"AsOwnCopy\\\" -B5 -A40 apps/web/src/game/deckbuilder/PoolGri\u2026\n- Bash: {\"command\": \"cat apps/web/src/cards/cosmetics.ts\"}\n- Bash: {\"command\": \"cat apps/web/src/cards/CardFace.tsx; grep -rn \\\"useCardPicksAccountSync\\\\|useProficiencyAccountSync\\\" apps/web/src\"}\n- Bash: {\"command\": \"sed -n 25,420p apps/web/src/cards/cosmetics.ts\"}\n- Bash: {\"command\": \"sed -n 420,900p apps/web/src/cards/cosmetics.ts\"}\n- Bash: {\"command\": \"grep -n \\\"worn\\\\|OwnCopy\\\\|useProf\\\\|stamp\\\\|useCardCosmetics\\\\|calm\\\\|still\\\" -i apps/web/src/cards/CardFace.tsx | head -100; grep -rln \\\"useCardPicksAccountSync\\\\|useProficiencyAccount\u2026\n- Bash: {\"command\": \"grep -rn \\\"useOwnCopy\\\\|useProficiencyStamp\\\\|stampOf\\\\|FaceStamp\\\" apps/web/src --include=*.ts --include=*.tsx | grep -v test | head -50; cat spec/rulings/R3013002.md spec/rulings/R1017\u2026\n- Bash: {\"command\": \"cat apps/web/src/cards/cardPicksSync.ts apps/web/src/cards/proficiencySync.ts\"}\n- Bash: {\"command\": \"cat apps/web/src/cards/stamps.ts; sed -n 365,430p apps/web/src/main.tsx; sed -n 480,530p apps/web/src/main.tsx\"}\n- Bash: {\"command\": \"cat apps/web/src/cards/inspect/useInspectTrigger.tsx | sed -n 1,400p; sed -n 130,330p apps/web/src/cards/inspect/CardDetail.tsx\"}\n- Bash: {\"command\": \"grep -n \\\"^export\\\" apps/web/src/cards/versions.ts; grep -n \\\"loadCosmeticOffers\\\" -r apps/web/src | grep -v test | head -20; grep -n \\\"export function \\\\(offeredOn\\\\|wornLevel\\\\|lookOn\\\u2026\n- Bash: {\"command\": \"sed -n 1,140p apps/web/src/routes/landing.test.tsx; grep -n \\\"describe(\\\\| it(\\\" apps/web/src/routes/landing.test.tsx apps/web/src/routes/landingFan.test.ts\"}\n- Bash: {\"command\": \"sed -n 1,120p apps/web/src/wasm/useEngineReady.ts; grep -n \\\"useAccountSync\\\" -B3 -A45 apps/web/src/settings/accountSync.ts | sed -n 1,140p\"}\n- Bash: {\"command\": \"sed -n 1040,1220p apps/web/src/routes/landing.test.tsx; sed -n 268,433p apps/web/src/routes/landingFan.test.ts\"}\n- Bash: {\"command\": \"grep -rln \\\"landing\\\" e2e/cypress e2e/README.md; grep -rn \\\"screenshot\\\" -i bot/prompts bot/README.md | head -20; grep -rn \\\"R9365000\\\\|homescreen\\\\|home screen's fan\\\\|LandingRoute\\\" sp\u2026\n- Bash: {\"command\": \"grep -rn \\\"homescreen\\\\|landing\\\" spec/02* spec/09* spec/10* spec/14* spec/03* 2>/dev/null | cut -c1-400 | head -30; grep -rn \\\"writeCardPick(\\\\|writeCardLevel(\\\\|writeCardFullArt(\\\" app\u2026\n- Bash: {\"command\": \"cat > apps/web/src/routes/zz_probe.test.ts <<'EOF'\\nimport { it, vi } from \\\"vitest\\\";\\nconst calls: string[] = [];\\nvi.mock(\\\"../cards/model.ts\\\", async (orig) => { const m = await orig\u2026\n- Bash: {\"command\": \"sed -n 590,650p e2e/cypress/e2e/45-economy-loop.cy.ts; grep -n \\\"LandingRoute\\\\|it(\\\\|screenshot\\\\|viewport\\\" e2e/cypress/component/landing-and-code-field.cy.tsx | head -60; sed -n 105,1\u2026\n- Bash: {\"command\": \"sed -n 200,300p apps/web/src/collection/CardCosmeticsView.tsx; grep -n \\\"amend\\\" spec/README.md | head -20; sed -n 280,330p apps/web/src/game/deckbuilder/PoolGrid.tsx; grep -n \\\"OwnCopie\u2026\n- Bash: {\"command\": \"cat > apps/web/src/routes/zz_probe.test.ts <<'EOF'\\nimport { it, vi } from \\\"vitest\\\";\\nimport { writeFileSync } from \\\"node:fs\\\";\\nconst calls: string[] = [];\\nvi.mock(\\\"../cards/model.\u2026\n- Bash: {\"command\": \"sed -n 1,60p docs/issues-and-patches.md | cut -c1-300; grep -n \\\"Adding a ruling\\\" -A30 spec/README.md | cut -c1-500; grep -rn \\\"fan\\\" apps/web/README.md | cut -c1-200 | head; grep -n \\\"\u2026\n- Bash: {\"command\": \"sed -n 285,362p apps/web/src/routes/landing.css; grep -rln \\\"cy.screenshot\\\\|\\\\.screenshot(\\\" e2e | head; sed -n 24,64p e2e/cypress/component/landing-and-code-field.cy.tsx; grep -n \\\"scr\u2026\n- Bash: {\"command\": \"grep -n \\\"useOwnedFullArt\\\\|ViewerFullArt\\\" -r apps/web/src --include=*.tsx --include=*.ts -l; grep -n \\\"homescreen\\\\|landing\\\" spec/09-architecture/9.4-accounts-collection-loadouts.md |\u2026\n- Bash: {\"command\": \"grep -n \\\"data-frame\\\\|data-finish\\\" -A6 apps/web/src/cards/cosmetics.css | grep -n \\\"box-shadow\\\\|{\\\" | head -40; grep -n \\\"landing\\\\|homescreen\\\" spec/rulings/R1313000.md spec/rulings/\u2026\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-9366/.bot-plan.md\", \"content\": \"## Decisions\\n\\nGoverning: \\u00a710.10, \\u00a714.2; R1655000, R1956000, R1313000, R1017002, R1295000, R1833000, R30130\u2026\n- Bash: {\"command\": \"git status --short; ls apps/web/src/cards/fullArtOwnership.test.tsx apps/web/src/routes/almanac.test.tsx; rm -f /tmp/probe.txt\"}\n- said: Planned."
       },
-      "hold": {
-        "ends": "2026-12-26T06:10:06Z",
-        "lifted": "2026-12-26T05:20:56Z",
-        "owner": "claude-3",
-        "since": "2026-12-26T04:10:06Z",
-        "until": "2026-12-26T05:20:00Z",
-        "why": "it refused a call"
-      },
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
+      "live": "building",
       "owner": "claude-3",
       "owner_since": "2026-12-26T02:59:16Z",
       "owner_why": "it plans it",
@@ -31412,9 +31404,9 @@
       "provider": "claude-3",
       "queued_at": "2026-12-25T22:15:00Z",
       "requested_by": "MaxGoetzmann",
-      "run_id": "51887299674",
+      "run_id": "pending:43570a4e-1798267001",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-26T02:59:16Z",
+      "started_at": "2026-12-26T06:37:08Z",
       "stop_requested": false,
       "taken_asks": [],
       "waiting_comment": 8084214977
@@ -32568,9 +32560,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-26T06:33:27Z",
+    "at": "2026-12-26T06:37:08Z",
     "url": "",
-    "what": "review #9396 on claude-3"
+    "what": "build #9366 on claude-3"
   },
   "last_sweep": {
     "at": "2026-12-26T06:33:33Z",
