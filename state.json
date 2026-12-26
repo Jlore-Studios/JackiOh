@@ -32477,6 +32477,9 @@
       "requested_by": "jgoetzmann-bot",
       "stop_requested": false,
       "suggestion": true
+    },
+    "9391": {
+      "suggestion": true
     }
   },
   "labels_synced": "b38e7fc47aa2afbe",
@@ -58916,13 +58919,6 @@
     ],
     "decided": [
       {
-        "at": "2026-11-24T09:30:52Z",
-        "number": 4687,
-        "title": "Patch: the fuzz monitor fails a game in which an attack targets a card barred by attack restrictions",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-11-24T09:30:59Z",
         "number": 4685,
         "title": "Patch: 2v2 spectator authorization and live revocation check both teams' players against blocks",
@@ -60312,6 +60308,13 @@
         "at": "2026-12-26T04:50:16Z",
         "number": 9390,
         "title": "Patch: the Duos fuzz builds each seat's view once a state, not three times",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-26T04:50:22Z",
+        "number": 9391,
+        "title": "Patch: a pull request that changes card faces runs their board, prompt and in-play checks, split from the whole-catalog sweep",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
