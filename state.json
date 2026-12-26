@@ -34073,9 +34073,11 @@
         "by": "`claude` (strong)",
         "sha": "c2ebc5046328b6383216c61015dd696bc6c434dc"
       },
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-26T10:02:57Z",
+      "forced": false,
       "handoff": {
         "at": "2026-12-26T10:24:33Z",
         "family": "claude",
@@ -34085,6 +34087,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- Bash: {\"command\": \"cat .bot-notes.md; git status --short\"}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-9417/apps/web/src/lobby/LobbyScreen.tsx\"}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-9417/apps/web/src/lobby/LobbyScreen.test.tsx\"}\n- Bash: {\"command\": \"cat spec/rulings/R8891000.md spec/rulings/R3730005.md; ls spec/rulings | grep -E '^R9417' ; ls spec/pending; grep -n 'R8891000' -r spec apps/web/README.md\"}\n- Bash: {\"command\": \"sed -n 1250,1290p apps/web/README.md; grep -n '2v2' spec/13-duos.md | head -30; sed -n '/Adding a ruling/,+60p' spec/README.md; cat spec/pending/9365.md spec/pending/9368.md\"}\n- Bash: {\"command\": \"python3 - <<'EOF'\\nfor path, key in [(\\\"spec/09-architecture/9.5-matchmaking-lifecycle.md\\\",\\\"R8891000\\\"),(\\\"spec/13-duos.md\\\",\\\"R3731000\\\")]:\\n for n,l in enumerate(open(path),1):\\n i=l\u2026\n- Bash: {\"command\": \"cat >> .bot-notes.md <<'EOF'\\n\\n## State (sonnet build pass)\\nFollowing the plan above, no departures so far. Next: edit LobbyScreen.tsx, tests, spec, README.\\n\\n## Log\\n- implementing c\u2026\n- said: All 82 pass. Next I'll confirm the new tests fail against `main`'s component, then run typecheck, lint and the spec and comment checks.\n- Bash: {\"command\": \"cp apps/web/src/lobby/LobbyScreen.tsx /tmp/LobbyScreen.fixed.tsx && git show HEAD:apps/web/src/lobby/LobbyScreen.tsx > apps/web/src/lobby/LobbyScreen.tsx && (pnpm --dir apps/web exec vit\u2026\n- Bash: {\"command\": \"pnpm --dir apps/web typecheck 2>&1 | tail -5; pnpm exec eslint apps/web/src/lobby/LobbyScreen.tsx apps/web/src/lobby/LobbyScreen.test.tsx 2>&1 | tail -15; cargo jackioh spec check 2>&1 |\u2026\n- said: The check binary lives in the main checkout's `target/`, so I'll confirm it checked this worktree and not that checkout.\n- Bash: {\"command\": \"echo \\\"$CARGO_TARGET_DIR\\\"; grep -rn 'fn repo_root\\\\|fn workspace_root' -A8 crates/tools/src | head -30; cargo jackioh spec next 9417 2>/dev/null\"}\n- Grep: {\"pattern\": \"inviteFriend|lobby-invite-friend\", \"path\": \"/home/runner/work/_temp/work/item-9417/e2e\", \"output_mode\": \"content\"}\n- Bash: {\"command\": \"git diff apps/web/src/lobby/LobbyScreen.tsx spec/ && cat >> .bot-notes.md <<'EOF'\\n- done: component, 6 tests (82 pass; 5 of the new ones fail on main's component), spec/README edits; ty\u2026\n- said: One clause I added in \u00a713.9 reads awkwardly, so I'll reword it and re-run the spec check.\n- Bash: {\"command\": \"python3 -I - <<'EOF'\\np = \\\"spec/13-duos.md\\\"\\ns = open(p).read()\\nold = \\\"(Switch team, or the host's Move), and an invited friend who sat and left open to a new invite ([[R9417000]]); \u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: a private lobby's Invite button works again for a friend who left, and a double press sends one invite\"} --> In a private lobby, a friend who was invited, took a seat and then left (or was removed) can now be invited again without reloading. A quick dou\u2026"
       },
+      "interruptions": 0,
       "issue": 9417,
       "kind": "review",
       "live": "reviewing",
