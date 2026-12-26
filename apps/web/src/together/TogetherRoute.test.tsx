@@ -15,6 +15,7 @@ import { pressBack } from "../test/history.ts";
 import { foldedReplaySteps } from "../test/replay.ts";
 import { settle } from "../test/settle.ts";
 import { expectSkeleton } from "../test/skeleton.ts";
+import { expectLoadFailed } from "../test/failed.ts";
 import { at, meBody, must, refusal, signIn, stubServer, wholeText, type Call, type Handler, type Reply, type StubServer } from "../test/stubServer.ts";
 import { UNDO_REPEAT_MS, UNDO_WINDOW_MS, type UndoTimer } from "../undo/hold.ts";
 import { UNDO_TOAST, UNDO_TOAST_UNDO } from "../undo/UndoToast.tsx";
@@ -576,6 +577,100 @@ describe("B55 the friends list", () => {
     await screen.findByTestId(TESTID.sharedRow, undefined, SLOW);
     expect(screen.queryByText("Loading…")).toBeNull();
     expect(screen.queryByTestId(skeletonTestid.root)).toBeNull();
+  });
+});
+
+describe("R7364000 Requests and Blocked say when the friends read is loading or has failed", () => {
+  const TABS = [
+    { section: "requests", row: togetherTestid.requestRow, empty: togetherTestid.noRequests },
+    { section: "blocked", row: togetherTestid.blockedRow, empty: togetherTestid.noBlocked },
+  ] as const;
+
+  /** The page on `section` with no wait for its rows, which a pending or failed read never draws. */
+  function open(section: FriendsSection, special: Handler): StubServer {
+    signIn("tok-together");
+    at(`/together?section=${section}`);
+    const server = serve(world(), special);
+    render(<TogetherRoute />);
+    return server;
+  }
+
+  const friendsRead = (call: Call): boolean => call.method === "GET" && call.path === "/api/friends";
+
+  it.each(TABS)("R7364000 the $section tab is a rows skeleton while the friends read is pending, then its rows", async ({ section, row, empty }) => {
+    let answer: ((reply: Reply) => void) | undefined;
+    open(section, (call) =>
+      friendsRead(call)
+        ? new Promise<Reply>((resolve) => {
+            answer = resolve;
+          })
+        : undefined,
+    );
+    expectSkeleton(screen.getByText("Loading your friends…"), "rows");
+    expect(screen.queryByTestId(empty)).toBeNull();
+
+    await waitFor(() => {
+      expect(answer).toBeDefined();
+    }, SLOW);
+    const { incoming, outgoing, blocked, friends } = world();
+    act(() => {
+      must(answer, "the held friends read")({ status: 200, body: { friends, incoming, outgoing, blocked } });
+    });
+    expect((await screen.findAllByTestId(row, undefined, SLOW)).length).toBeGreaterThan(0);
+    expect(screen.queryByText("Loading your friends…")).toBeNull();
+    expect(screen.queryByTestId(skeletonTestid.root)).toBeNull();
+  });
+
+  it.each(TABS)("R7364000 the $section tab's failed read says so once, and Try again fills the tab", async ({ section, row, empty }) => {
+    let refused = true;
+    const server = open(section, (call) => (refused && friendsRead(call) ? refusal(500, "internal", "Something went wrong.") : undefined));
+    expectLoadFailed(await screen.findByTestId(TESTID.friendsError, undefined, SLOW), "Your friends didn't load.");
+    expect(screen.getAllByTestId(TESTID.friendsError)).toHaveLength(1);
+    expect(screen.queryByTestId(empty)).toBeNull();
+
+    refused = false;
+    fireEvent.click(screen.getByTestId(TESTID.friendsRetry));
+    expect((await screen.findAllByTestId(row, undefined, SLOW)).length).toBeGreaterThan(0);
+    expect(screen.queryByTestId(TESTID.friendsError)).toBeNull();
+    expect(server.to("GET", "/api/friends")).toHaveLength(2);
+  });
+
+  it.each(TABS)("R7364000 a rate-limited friends read holds Try again on the $section tab", async ({ section }) => {
+    open(section, (call) =>
+      friendsRead(call) ? { status: 429, body: { error: { code: "rate_limited", message: "Slow down.", details: { retryAfterMs: 60_000 } } } } : undefined,
+    );
+    await screen.findByTestId(TESTID.friendsError, undefined, SLOW);
+    expect(screen.getByTestId(TESTID.friendsRetry)).toBeDisabled();
+    expect(screen.getByTestId(TESTID.friendsRetry)).toHaveTextContent(/Try again in \d+ s/);
+  });
+
+  it("R7364000 the challenges sent still show in Requests when the friends read failed", async () => {
+    const live = { challengeId: "ch-1", roomCode: "ROOM01", mode: "bo1", from: ME, to: { profileId: ANN.profileId, username: ANN.username } };
+    const rush = { challengeId: "ru-1", from: ME, to: { profileId: BOB.profileId, username: BOB.username } };
+    open("requests", (call) => {
+      if (friendsRead(call)) return refusal(500, "internal", "Something went wrong.");
+      if (call.method === "GET" && call.path === "/api/social") {
+        return { status: 200, body: { incoming: [], outgoing: [live], unread: {}, rush: { incoming: [], outgoing: [rush], battle: null } } };
+      }
+      return undefined;
+    });
+    expect(await screen.findByTestId(togetherTestid.outgoingChallenge, undefined, SLOW)).toHaveTextContent(ANN.username);
+    expect(await screen.findByTestId(togetherTestid.outgoingRush, undefined, SLOW)).toHaveTextContent(BOB.username);
+    expect(await screen.findByTestId(TESTID.friendsError, undefined, SLOW)).toBeInTheDocument();
+    expect(screen.queryByTestId(togetherTestid.noRequests)).toBeNull();
+  });
+
+  it.each(TABS)("R2125000 a failed re-read behind a shown list says nothing on the $section tab", async ({ section, row }) => {
+    vi.useFakeTimers({ toFake: ["setInterval", "clearInterval"] });
+    let refused = false;
+    const server = open(section, (call) => (refused && friendsRead(call) ? refusal(500, "internal", "Something went wrong.") : undefined));
+    const shown = (await screen.findAllByTestId(row, undefined, SLOW)).length;
+
+    refused = true;
+    await settle({ advance: FRIENDS_POLL_MS + 1 });
+    expect(server.to("GET", "/api/friends")).toHaveLength(2);
+    expect(screen.queryAllByTestId(row)).toHaveLength(shown);
+    expect(screen.queryByTestId(TESTID.friendsError)).toBeNull();
   });
 });
 

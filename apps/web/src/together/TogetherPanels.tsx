@@ -29,7 +29,7 @@ import {
 import { Skeleton } from "../skeleton/Skeleton.tsx";
 import { SHARED_ANCHOR } from "./anchors.ts";
 import { RequestRow } from "./FriendRows.tsx";
-import { usePolled } from "./session.ts";
+import { usePolled, type Polled } from "./session.ts";
 import { notificationAnswered, onNotificationPush, reloadSocial } from "./socialPoll.ts";
 import { togetherTestid } from "./testids.ts";
 import type { FriendActions } from "./useFriendActions.ts";
@@ -40,13 +40,34 @@ function when(iso: string): string {
   return Number.isFinite(at) ? formatDateTime(at, { dateStyle: "medium", timeStyle: "short" }) : iso;
 }
 
+/**
+ * R7364000: the page's friends read while it has no list, drawn alike on the Friends, Requests and Blocked
+ * tabs: the skeleton, or what didn't load with Try again. Nothing once a list is read (R2125000).
+ */
+export function FriendsReadState({ friends, onRetry }: { friends: Polled<FriendsList>; onRetry: () => void }): ReactElement | null {
+  useLocale();
+  if (friends.kind === "loading") return <Skeleton variant="rows" label={t("Loading your friends…")} />;
+  if (friends.kind === "ready") return null;
+  return (
+    <LoadFailed
+      what={t("Your friends didn't load.")}
+      failure={friends}
+      onRetry={onRetry}
+      testId={togetherTestid.friendsError}
+      retryTestId={togetherTestid.friendsRetry}
+    />
+  );
+}
+
 export function RequestsTab({
-  list,
+  friends,
+  reloadFriends,
   challenges,
   rush,
   actions,
 }: {
-  list: FriendsList | null;
+  friends: Polled<FriendsList>;
+  reloadFriends: () => void;
   challenges: readonly Challenge[];
   /** R8361002: the Rush battle challenges the player sent. */
   rush: readonly RushChallenge[];
@@ -54,10 +75,12 @@ export function RequestsTab({
 }): ReactElement {
   useLocale();
   const { busy, act } = actions;
+  const list = friends.kind === "ready" ? friends.value : null;
   const incoming = Array.isArray(list?.incoming) ? list.incoming : [];
   const outgoing = Array.isArray(list?.outgoing) ? list.outgoing : [];
   return (
     <section className="lobby-card together-panel" aria-label={t("Friend requests")}>
+      <FriendsReadState friends={friends} onRetry={reloadFriends} />
       {list !== null && incoming.length === 0 && outgoing.length === 0 && challenges.length === 0 && rush.length === 0 ? (
         <EmptyState text={t("No requests. Friend requests and the challenges you send are listed here.")} testId={togetherTestid.noRequests} />
       ) : null}
@@ -227,11 +250,21 @@ export function RecentTab({ onAdded }: { onAdded: () => void }): ReactElement {
   );
 }
 
-export function BlockedTab({ list, actions }: { list: FriendsList | null; actions: FriendActions }): ReactElement {
+export function BlockedTab({
+  friends,
+  reloadFriends,
+  actions,
+}: {
+  friends: Polled<FriendsList>;
+  reloadFriends: () => void;
+  actions: FriendActions;
+}): ReactElement {
   useLocale();
+  const list = friends.kind === "ready" ? friends.value : null;
   const blocked = Array.isArray(list?.blocked) ? list.blocked : [];
   return (
     <section className="lobby-card together-panel" aria-label={t("Blocked")}>
+      <FriendsReadState friends={friends} onRetry={reloadFriends} />
       {list !== null && blocked.length === 0 ? (
         <EmptyState text={t("Nobody is blocked. Players you block are listed here, and you can unblock them.")} testId={togetherTestid.noBlocked} />
       ) : null}
