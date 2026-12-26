@@ -631,6 +631,37 @@ fn a_replay_hides_the_other_sides_traps_and_its_views_share_a_window() {
     }
 }
 
+/// A Unit that makes one attack again and again fills view after view with the same events.
+#[test]
+fn r9261000_a_replay_counts_each_steps_own_events() {
+    let given = input(
+        "again",
+        side(vec![unit(1, 1, 9, &[])]),
+        behind(vec![unit(1, 0, 9, &[])], &[]),
+    );
+    let fought = watch(&given);
+    assert_eq!(fought.result.attacks, 9);
+    for seat in [PlayerId::P1, PlayerId::P2] {
+        let replay = replay_combat(&given, seat).expect("a fight");
+        let own: Vec<usize> = fought.steps.iter().map(Vec::len).collect();
+        assert_eq!(replay.fresh, own);
+        let mut attacks = 0;
+        let mut same = 0;
+        for (at, step) in replay.steps.iter().enumerate() {
+            let events = &step.view.events;
+            let newest = &events[events.len() - replay.fresh[at]..];
+            assert_eq!(newest, fought.steps[at].as_slice());
+            attacks += newest
+                .iter()
+                .filter(|event| matches!(event, GameEvent::AttackDeclared { .. }))
+                .count();
+            same += usize::from(at > 0 && *events == replay.steps[at - 1].view.events);
+        }
+        assert_eq!(attacks, fought.result.attacks);
+        assert!(same > 0, "some views read alike");
+    }
+}
+
 /// The client draws nothing but these views, though the fight's input names every Trap.
 #[test]
 fn r9261000_a_face_down_trap_is_named_in_no_view_before_it_springs() {

@@ -1,7 +1,7 @@
 // The fight the server decided, played again by this browser's engine from its input (R9261000). Only the views may
 // reach the screen: the input beside them names the enemy's face-down Traps.
 
-import type { BgFightView } from "@jackioh/run";
+import type { BgFightView, CombatReplay } from "@jackioh/run";
 import type { GameEvent, PlayerView } from "@jackioh/shared";
 
 import { newEventsSince } from "../game/animations.ts";
@@ -41,10 +41,20 @@ export function withoutTurns(view: PlayerView): PlayerView {
   return { ...view, events, causes };
 }
 
+/**
+ * `view`, the replay's step `at`, with each event marked by the step it is of: its newest `fresh` its own, the others
+ * the step before's. The board, its sounds and its log each find what is new by comparing events (`newEventsSince`), and
+ * a Unit that attacks again as it did before makes the same ones.
+ */
+function marked(view: PlayerView, at: number, fresh: number): PlayerView {
+  const own = view.events.length - fresh;
+  return { ...view, events: view.events.map((event, index) => ({ ...event, playbackStep: index < own ? at - 1 : at })) };
+}
+
 /** The boards to show in order, one for each step in which something happens. */
-export function stepsOf(views: readonly PlayerView[]): PlayerView[] {
+export function stepsOf({ steps: played, fresh }: Pick<CombatReplay, "steps" | "fresh">): PlayerView[] {
   const steps: PlayerView[] = [];
-  for (const view of views.map(withoutTurns)) {
+  for (const view of played.map((step, at) => withoutTurns(marked(step.view, at, fresh[at] ?? 0)))) {
     const last = steps.at(-1);
     if (last === undefined || newEventsSince(last.events, view.events).length > 0) steps.push(view);
     // Nothing to play: the newer board, with the older one's events, which are the ones the next step is told apart from.
@@ -58,7 +68,7 @@ export function playbackOf({ input, side, result, unplayed }: BgFightView): Play
   try {
     const answer = battlegrounds({ replayCombat: { input, seat: side } });
     if (answer.answer !== "replay" || answer.replay.result.hash !== result.hash) return { kind: "mismatch" };
-    return { kind: "steps", views: stepsOf(answer.replay.steps.map((step) => step.view)) };
+    return { kind: "steps", views: stepsOf(answer.replay) };
   } catch {
     return { kind: "mismatch" };
   }

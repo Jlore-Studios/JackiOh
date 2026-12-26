@@ -2,13 +2,14 @@
 
 import { describe, expect, it } from "vitest";
 
-import type { PlayerView } from "@jackioh/shared";
+import type { GameEvent, PlayerView } from "@jackioh/shared";
 
+import { newEventsSince } from "../game/animations.ts";
 import { battlegrounds } from "../wasm/index.ts";
 import { COMBAT_SUM_MS } from "./config.ts";
 import { bgConstants } from "./content.ts";
 import { playbackEnds, playbackOf, slotOf, withoutTurns } from "./playback.ts";
-import { fightFrom, someFights } from "./test/fixtures.ts";
+import { everyFight, fightFrom, someFights } from "./test/fixtures.ts";
 
 /** Core #66, The Rock: Indestructible, so two of them fight on to the cap. */
 const ROCK = "core-066";
@@ -28,7 +29,36 @@ function viewsOf(fight: Parameters<typeof playbackOf>[0]): readonly PlayerView[]
   return playback.views;
 }
 
+/** What the board, its sounds and its log are each handed as the views change. */
+function handed(views: readonly PlayerView[]): GameEvent[][] {
+  return views.slice(1).map((view, index) => newEventsSince(views[index]?.events ?? [], view.events));
+}
+
+const attacksIn = (events: readonly GameEvent[]): number => events.filter((event) => event.type === "attackDeclared").length;
+
 describe("the playback of a fight", () => {
+  it("R9261000 the same attack made again and again is a step each time", () => {
+    const fight = fightFrom({
+      seed: "again",
+      p1: { units: [{ card: VANILLA, lane: 1, stats: { attack: 1, health: 9 } }] },
+      p2: { units: [{ card: VANILLA, lane: 1, stats: { attack: 0, health: 9 } }] },
+    });
+    expect(fight.result.attacks).toBe(9);
+    const views = viewsOf(fight);
+    const steps = handed(views).map(attacksIn);
+    expect(steps.filter((attacks) => attacks > 0)).toEqual(Array.from({ length: 9 }, () => 1));
+    const health = views.map((view) => view.opponent.units[0]?.health ?? 0);
+    expect([...new Set(health)]).toEqual([9, 8, 7, 6, 5, 4, 3, 2, 1, 0]);
+  });
+
+  it("R9261000 every attack of a fight reaches the board, one a step", () => {
+    for (const { fight } of everyFight()) {
+      const steps = handed(viewsOf(fight)).map(attacksIn);
+      expect(Math.max(0, ...steps)).toBeLessThanOrEqual(1);
+      expect(steps.reduce((sum, attacks) => sum + attacks, 0)).toBe(fight.result.attacks);
+    }
+  });
+
   it("R9261000 the last view holds the result's survivors", () => {
     expect(FIGHTS.length).toBeGreaterThan(15);
     expect(new Set(FIGHTS.map(({ fight }) => fight.side)).size).toBe(2);
