@@ -659,7 +659,7 @@ pub fn without_format<T>(run: impl FnOnce() -> T) -> T {
     )
 }
 
-fn holding<T>(hold: PoolHold, run: impl FnOnce() -> T) -> T {
+pub(crate) fn holding<T>(hold: PoolHold, run: impl FnOnce() -> T) -> T {
     struct Restore(PoolHold);
     impl Drop for Restore {
         fn drop(&mut self) {

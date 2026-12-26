@@ -22,16 +22,16 @@ use crate::config::{
 use jackioh_engine::config::{PERCENT, UNIT_ZONES};
 
 #[derive(Clone)]
-struct Placed<'p, 'c> {
-    card: &'p Card<'c>,
+pub(super) struct Placed<'p, 'c> {
+    pub(super) card: &'p Card<'c>,
     attack: i32,
-    health: i32,
-    damage: i32,
+    pub(super) health: i32,
+    pub(super) damage: i32,
     position: Position,
 }
 
 impl<'p, 'c> Placed<'p, 'c> {
-    fn printed(card: &'p Card<'c>) -> Placed<'p, 'c> {
+    pub(super) fn printed(card: &'p Card<'c>) -> Placed<'p, 'c> {
         Placed {
             card,
             attack: card.def.base.attack.unwrap_or(0),
@@ -41,7 +41,7 @@ impl<'p, 'c> Placed<'p, 'c> {
         }
     }
 
-    fn setup(&self, lane: i32) -> FieldSetup {
+    pub(super) fn setup(&self, lane: i32) -> FieldSetup {
         let printed = (self.card.def.base.attack, self.card.def.base.health);
         FieldSetup::Entry(FieldEntry {
             card: DefRef {
@@ -60,13 +60,13 @@ impl<'p, 'c> Placed<'p, 'c> {
     }
 }
 
-struct Stock<'p, 'c> {
-    fighters: Vec<&'p Card<'c>>,
+pub(super) struct Stock<'p, 'c> {
+    pub(super) fighters: Vec<&'p Card<'c>>,
     drainers: Vec<&'p Card<'c>>,
-    walls: Vec<&'p Card<'c>>,
-    foes: Vec<&'p Card<'c>>,
+    pub(super) walls: Vec<&'p Card<'c>>,
+    pub(super) foes: Vec<&'p Card<'c>>,
     raiders: Vec<&'p Card<'c>>,
-    spells: Vec<(&'p Card<'c>, PlainSpell)>,
+    pub(super) spells: Vec<(&'p Card<'c>, PlainSpell)>,
     recruits: Vec<&'p Card<'c>>,
 }
 
@@ -137,7 +137,7 @@ fn has(card: &Card, kind: KeywordKind) -> bool {
         .any(|keyword| keyword.kind() == kind)
 }
 
-fn blank() -> Result<GameState, &'static str> {
+pub(super) fn blank() -> Result<GameState, &'static str> {
     let blank = GamePosition {
         seed: String::new(),
         rng_cursor: None,
@@ -149,7 +149,7 @@ fn blank() -> Result<GameState, &'static str> {
     build_puzzle_game(&blank, PuzzleStop::AfterSubmit).map_err(|_| "no blank board")
 }
 
-fn stock<'p, 'c>(state: &GameState, pool: &'p [Card<'c>]) -> Stock<'p, 'c> {
+pub(super) fn stock<'p, 'c>(state: &GameState, pool: &'p [Card<'c>]) -> Stock<'p, 'c> {
     let units = |seat: Seat| {
         pool.iter()
             .filter(|card| plain_unit(state, card.def, seat))
@@ -291,10 +291,6 @@ fn cards<'p, 'c>(
     for _ in 0..drainers {
         field.push(weighted(rng, &stock.drainers, &mut marks)?);
     }
-    let niche: Vec<&Card> = stock.fighters.iter().copied().filter(|card| card.niche).collect();
-    for _ in 0..profile.niche {
-        field.push(weighted(rng, &niche, &mut marks)?);
-    }
     while field.len() < field_count {
         field.push(weighted(rng, &stock.fighters, &mut marks)?);
     }
@@ -375,13 +371,6 @@ fn paid<'p, 'c>(dealt: &Cards<'p, 'c>, piece: Option<Piece<'p, 'c>>) -> (Vec<&'p
 fn dealt(board: Board, rng: &mut Rng, seed: &str) -> Dealt {
     let held: Vec<&Card> = board.hand.iter().chain(&board.extras).copied().collect();
     let hand = rng.shuffle(&held);
-    let niche = board
-        .own
-        .iter()
-        .map(|unit| unit.card)
-        .chain(board.hand.iter().copied())
-        .filter(|card| card.niche)
-        .count();
     let own = board
         .own
         .iter()
@@ -415,7 +404,6 @@ fn dealt(board: Board, rng: &mut Rng, seed: &str) -> Dealt {
             },
         },
         distractors: board.extras.len() as u32,
-        niche: niche as u32,
     }
 }
 

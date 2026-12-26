@@ -13,8 +13,8 @@ import { CATALOG } from "../../wire/cards.ts";
 import { entryAura, FX_CARD_TABLE } from "./tables.ts";
 import { FX_COVERAGE_FLOOR } from "../constants.ts";
 
-/** The catalog's non-token cards, in catalog order. */
-const CARDS = Object.keys(CATALOG).filter((id) => CATALOG[id]?.token !== true);
+/** The catalog's non-token cards, in catalog order, less the Battlegrounds rewrites, which wear another's entry (R9249053). */
+const CARDS = Object.keys(CATALOG).filter((id) => CATALOG[id]?.token !== true && CATALOG[id]?.lookOf === undefined);
 
 /**
  * The census `CARDS` holds: 634 before Stinkyscape+ shipped its 166 (#3596), then 800 before the Infinite
@@ -24,9 +24,9 @@ const CARDS = Object.keys(CATALOG).filter((id) => CATALOG[id]?.token !== true);
  * Stinkyscape++ set (tracker #5676) added its 43, each with its table entry too (#5689), and 1280 before the held
  * Vainglorious set (tracker #5865) added its 91, each with its table entry too (R5865100), and 1371 before the
  * complete list's foundation (#7758) added its 128, each with its table entry too (R7758000), and 1499 before the
- * held Puzzle Box set (#8363) added its 16, each with its table entry too (R8363000).
+ * held Puzzle Box set (#8363) added its 16, each with its table entry too (R8363000), and 1515 before its four that hurt their own side (#9269).
  */
-const NON_TOKEN_CARDS = 1515;
+const NON_TOKEN_CARDS = 1519;
 
 /** A Spell part's own moments are the Starship's, not the card's: its entry stays `none` (R2801000). */
 const STARSHIP_PART_NONE = "none: Starship part";

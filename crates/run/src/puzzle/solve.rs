@@ -1,7 +1,7 @@
 //! §17.4, R8353000–R8353003: the puzzle solver, every line of one turn walked as `doomed_on` walks
 //! (`crates/ai/src/unstoppable.rs`), without the AI as a dependency. Budgets are node counts, never a clock.
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 
 use jackioh_engine::catalog::find_def;
 use jackioh_engine::config::UNIT_ZONES;
@@ -18,14 +18,15 @@ use jackioh_engine::wire::{
 };
 use jackioh_engine::zones::active_units_of;
 use serde::{Deserialize, Serialize};
-use serde_json::Value;
+use serde_json::{Value, json};
 
 use super::bound::Bound;
 use super::judge::{is_solver_move, mirror_face, read_goal, unit_row};
 use super::{Goal, Puzzle, Tier, under_version};
 use crate::config::{
-    PUZZLE_LOG_MAX_ACTIONS, SOLVER_LANE_KEYWORDS, SOLVER_LANE_WORDS, SOLVER_NODES_EASY, SOLVER_NODES_EXTREME,
-    SOLVER_NODES_HARD, SOLVER_NODES_MEDIUM, SOLVER_ORDER_SAMPLES, SOLVER_SOLUTION_CAP,
+    PUZZLE_CHAIN_PATHS, PUZZLE_LOG_MAX_ACTIONS, SOLVER_LANE_KEYWORDS, SOLVER_LANE_WORDS, SOLVER_NEAR_MISS,
+    SOLVER_NEAR_MISS_CAP, SOLVER_NODES_EASY, SOLVER_NODES_EXTREME, SOLVER_NODES_HARD, SOLVER_NODES_MEDIUM,
+    SOLVER_ORDER_SAMPLES, SOLVER_SOLUTION_CAP,
 };
 
 /// R8353003: the seed suffix of the stream `orderShare` shuffles the winning line's moves on.
@@ -36,7 +37,7 @@ const FNV128_OFFSET: u128 = 0x6c62_272e_07bb_0142_62b8_2175_6295_c58d;
 const FNV128_PRIME: u128 = 0x0000_0000_0100_0000_0000_0000_0000_013b;
 
 /// R8353003: one end state's value for each goal family.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct FamilyValues {
     /// Health and Armor lost since the turn began.
@@ -80,6 +81,9 @@ pub struct GoalReport {
     pub line: Option<Vec<Action>>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub order_share: Option<OrderShare>,
+    /// R9269001: the distinct end states that miss the goal by one step, counted up to `SOLVER_NEAR_MISS_CAP`.
+    #[serde(default)]
+    pub near_misses: u32,
 }
 
 /// R8353000: the size of the searched tree.
@@ -154,7 +158,7 @@ pub fn solve(
     budget: u64,
 ) -> Result<SolveReport, String> {
     let stop = goal.map_or(PuzzleStop::AfterSubmit, |goal| goal.stop(policy));
-    walk(position, goal, stop, None, budget)
+    walk(position, goal, stop, Mode::Full, budget).map(|chain| chain.report)
 }
 
 /// §17.4, R8445001: `solve` for `goal`, a plain position's states that can reach it by no line left unwalked, so
@@ -167,24 +171,94 @@ pub fn solve_bounded(
     most: usize,
     budget: u64,
 ) -> Result<SolveReport, String> {
-    walk(position, Some(goal), goal.stop(policy), Some(most), budget)
+    walk(
+        position,
+        Some(goal),
+        goal.stop(policy),
+        Mode::Bounded(most),
+        budget,
+    )
+    .map(|chain| chain.report)
+}
+
+/// R9269001: `solve` over a chain deal (`chain.rs`), whose goal is Lethal or Clear board and where no card reads the
+/// order things were played in, so states that differ in that order alone are walked once. It
+/// stops at the goal's second answer, or as a `survey` walks the whole turn.
+pub(super) fn solve_chain(
+    position: &GamePosition,
+    goal: Goal,
+    survey: bool,
+    budget: u64,
+) -> Result<ChainReport, String> {
+    let asked = (!survey).then_some(goal);
+    walk(
+        position,
+        asked,
+        goal.stop(PuzzlePolicy::V1),
+        Mode::Chain(goal),
+        budget,
+    )
+}
+
+/// R9269000: what `solve_chain` found: its report, and every value its end states reach, each with the first
+/// `PUZZLE_CHAIN_PATHS` lines there when it had no goal.
+pub(super) struct ChainReport {
+    pub(super) report: SolveReport,
+    pub(super) outcomes: BTreeMap<FamilyValues, Vec<Vec<Action>>>,
+}
+
+/// R9269000: `path` up to where it solves `position`, without its needless moves.
+pub(super) fn trimmed(position: &GamePosition, goal: Goal, path: &[Action]) -> Option<Vec<Action>> {
+    let stop = goal.stop(PuzzlePolicy::V1);
+    let root = build_puzzle_game(position, stop).ok()?;
+    let walk = Walk::new(root, position.active, Some(goal), stop, 0);
+    let first = (1..=path.len()).find(|&to| walk.wins(goal, &path[..to]))?;
+    Some(walk.trim(goal, path[..first].to_vec()))
+}
+
+/// R9269000: whether `line` solves `position` for `goal`, and how often its moves do in another order.
+pub(super) fn try_line(position: &GamePosition, goal: Goal, line: &[Action]) -> Option<OrderShare> {
+    let stop = goal.stop(PuzzlePolicy::V1);
+    let root = build_puzzle_game(position, stop).ok()?;
+    let walk = Walk::new(root, position.active, Some(goal), stop, 0);
+    walk.wins(goal, line)
+        .then(|| walk.order_share(goal, line, &position.seed))
+}
+
+pub(super) fn line_wins(position: &GamePosition, goal: Goal, line: &[Action]) -> bool {
+    let stop = goal.stop(PuzzlePolicy::V1);
+    build_puzzle_game(position, stop)
+        .is_ok_and(|root| Walk::new(root, position.active, Some(goal), stop, 0).wins(goal, line))
+}
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Mode {
+    Full,
+    Bounded(usize),
+    Chain(Goal),
 }
 
 fn walk(
     position: &GamePosition,
     goal: Option<Goal>,
     stop: PuzzleStop,
-    most: Option<usize>,
+    mode: Mode,
     budget: u64,
-) -> Result<SolveReport, String> {
+) -> Result<ChainReport, String> {
     let root = build_puzzle_game(position, stop)
         .map_err(|why| format!("the puzzle's position is refused: {why}"))?;
     let bound = goal
-        .filter(|_| most.is_some())
+        .filter(|_| matches!(mode, Mode::Bounded(_)))
         .and_then(|goal| Bound::of(position, &root, goal));
     let mut walk = Walk::new(root, position.active, goal, stop, budget);
+    walk.mode = mode;
+    walk.order_free = bound.is_some() || matches!(mode, Mode::Chain(_));
     walk.bound = bound;
-    walk.most = most;
+    walk.most = match mode {
+        Mode::Full => None,
+        Mode::Bounded(most) => Some(most),
+        Mode::Chain(_) => goal.map(|_| 1),
+    };
     let root_key = walk.key(&walk.root);
     walk.visited.insert(root_key);
     let start = walk.root.clone();
@@ -193,7 +267,12 @@ fn walk(
     } else {
         walk.expand(&start);
     }
-    Ok(walk.report(&position.seed))
+    let outcomes = std::mem::take(&mut walk.outcomes);
+    let outnumbered = walk.outnumbered();
+    Ok(ChainReport {
+        report: walk.report(&position.seed, outnumbered),
+        outcomes,
+    })
 }
 
 /// One state of the walk's stack and the next of its moves to try.
@@ -234,6 +313,10 @@ struct Walk {
     bound: Option<Bound>,
     ruled_out: u64,
     most: Option<usize>,
+    order_free: bool,
+    mode: Mode,
+    near: BTreeSet<u128>,
+    outcomes: BTreeMap<FamilyValues, Vec<Vec<Action>>>,
 }
 
 impl Walk {
@@ -261,13 +344,19 @@ impl Walk {
             bound: None,
             ruled_out: 0,
             most: None,
+            order_free: false,
+            mode: Mode::Full,
+            near: BTreeSet::new(),
+            outcomes: BTreeMap::new(),
         }
     }
 
     /// R8353000: the key a state is walked once under; R8445001: a plain position's reads no order of play, since
     /// none of its cards do.
     fn key(&self, state: &GameState) -> u128 {
-        if self.bound.is_some() {
+        if matches!(self.mode, Mode::Chain(_)) {
+            chain_key(state)
+        } else if self.order_free {
             order_free_key(state)
         } else {
             transposition_key(state)
@@ -278,6 +367,7 @@ impl Walk {
     /// walk keeps its own stack, one frame a move deep, so a long line costs heap, not the thread's stack.
     fn expand(&mut self, start: &GameState) {
         let mut stack: Vec<Frame> = vec![self.frame(start.clone())];
+        // R9269002: a state Submit solves submits itself, so no line goes on from it.
         while let Some(top) = stack.len().checked_sub(1) {
             let Some(body) = stack[top].moves.get(stack[top].next).cloned() else {
                 stack.pop();
@@ -316,11 +406,49 @@ impl Walk {
                 self.truncated = true;
                 self.path.pop();
             } else if self.visited.insert(self.key(&next)) {
-                stack.push(self.frame(next));
+                let mut frame = self.frame(next);
+                match self.submits_itself(&mut frame) {
+                    None => return,
+                    Some(true) => {
+                        self.path.pop();
+                        if self.outnumbered() {
+                            return;
+                        }
+                    }
+                    Some(false) => stack.push(frame),
+                }
             } else {
                 self.path.pop();
             }
         }
+    }
+
+    /// R9269002: whether Submit solves the puzzle at `frame`, which ends the line there. `None` when the budget is out.
+    fn submits_itself(&mut self, frame: &mut Frame) -> Option<bool> {
+        let Some(goal) = self.goal else {
+            return Some(false);
+        };
+        let Some(at) = frame.moves.iter().position(|body| *body == ActionBody::EndTurn) else {
+            return Some(false);
+        };
+        if self.nodes >= self.budget {
+            self.stopped = true;
+            return None;
+        }
+        self.nodes += 1;
+        let action = self.action(ActionBody::EndTurn);
+        let result = reduce(&frame.state, &action);
+        if result.error.is_some() || result.state.result.is_none() {
+            return Some(false);
+        }
+        frame.moves.remove(at);
+        let mut end = result.state;
+        end.applied.clear();
+        self.path.push(action);
+        self.max_depth = self.max_depth.max(self.path.len() as u32);
+        self.end(&end);
+        self.path.pop();
+        Some(read_goal(&end, self.solver, goal).0)
     }
 
     /// R8445001: `expand` over a plain position. Each state's moves are all tried before any is followed, and one
@@ -355,8 +483,18 @@ impl Walk {
     }
 
     fn tried(&mut self, state: GameState, mut dead: Vec<ActionBody>) -> Option<Tried> {
-        let frame = self.frame(state);
+        let mut frame = self.frame(state);
         let mut ready = Vec::new();
+        if !self.path.is_empty()
+            && self.bound.as_ref()?.submits(&frame.state)
+            && self.submits_itself(&mut frame)?
+        {
+            return (!self.outnumbered()).then(|| Tried {
+                ready: Vec::new().into_iter(),
+                dead,
+                state: frame.state,
+            });
+        }
         for body in frame.moves {
             let submits = matches!(body, ActionBody::EndTurn);
             let bound = self.bound.as_ref()?;
@@ -430,6 +568,10 @@ impl Walk {
         let moves: Vec<ActionBody> = legal_actions(state, self.solver)
             .into_iter()
             .filter(|body| is_solver_move(body) && !matches!(body, ActionBody::Concede))
+            .filter(|body| match self.mode {
+                Mode::Chain(goal) => self.serves(goal, body),
+                _ => true,
+            })
             .collect();
         let laned = moves
             .iter()
@@ -446,6 +588,20 @@ impl Walk {
                 None => true,
             })
             .collect()
+    }
+
+    /// R9269001: whether `body` can serve a chain deal's goal.
+    fn serves(&self, goal: Goal, body: &ActionBody) -> bool {
+        let enemy = opponent_of(self.solver);
+        let at_enemy_hero = match body {
+            ActionBody::Attack { target_id, .. } => *target_id == format!("hero-{enemy}"),
+            ActionBody::Play { targets, .. } => targets
+                .iter()
+                .flatten()
+                .any(|target| matches!(target, Selection::Hero { player } if *player == enemy)),
+            _ => false,
+        };
+        goal != Goal::ClearBoard || !at_enemy_hero
     }
 
     /// R8353001: a Submit stop, no zone-keyed record and no lane-aware card.
@@ -492,24 +648,44 @@ impl Walk {
     }
 
     fn end(&mut self, end: &GameState) {
-        self.ends.insert(transposition_key(end));
+        let chained = matches!(self.mode, Mode::Chain(_));
+        self.ends.insert(if chained {
+            chain_key(end)
+        } else {
+            transposition_key(end)
+        });
         let values = self.values(end);
         self.best = Some(match self.best {
             None => values,
             Some(best) => better(best, values),
         });
+        if matches!(self.mode, Mode::Chain(_)) {
+            let paths = self.outcomes.entry(values).or_default();
+            if self.goal.is_none() && paths.len() < PUZZLE_CHAIN_PATHS {
+                paths.push(self.path.clone());
+            }
+        }
         let Some(goal) = self.goal else {
             return;
         };
         if !read_goal(end, self.solver, goal).0 {
+            if self.near.len() < SOLVER_NEAR_MISS_CAP && self.nearly(goal, end, values) {
+                self.near.insert(if chained {
+                    chain_key(end)
+                } else {
+                    end_state_key(end)
+                });
+            }
             return;
         }
         let drew = end.rng_cursor != self.root.rng_cursor;
         self.drew_rng |= drew;
-        if self.line.is_none() {
-            self.line = Some(self.path.clone());
-        }
-        let end_key = end_state_key(end);
+        let (line, end_key) = if chained {
+            self.answer(goal)
+        } else {
+            (self.path.clone(), end_state_key(end))
+        };
+        self.line.get_or_insert_with(|| line.clone());
         if self.winning.contains(&end_key) {
             return;
         }
@@ -521,6 +697,60 @@ impl Walk {
             });
         } else {
             self.more = true;
+        }
+    }
+
+    /// R9269000: the winning path without its needless moves, and their key in any order; a hand's two copies are
+    /// one card.
+    fn answer(&self, goal: Goal) -> (Vec<Action>, u128) {
+        let line = self.trim(goal, self.path.clone());
+        let hand = &self.root.players[self.solver].hand;
+        let mut moves: Vec<String> = line
+            .iter()
+            .map(|action| {
+                let mut body = action.body.clone();
+                if let ActionBody::Play { instance_id, .. } = &mut body
+                    && let Some(card) = hand.iter().find(|card| card.id == *instance_id)
+                {
+                    instance_id.clone_from(&card.def_id);
+                }
+                canonical(&json!(body))
+            })
+            .collect();
+        moves.sort();
+        let key = fnv1a128(moves.join("\n").as_bytes());
+        (line, key)
+    }
+
+    fn trim(&self, goal: Goal, mut line: Vec<Action>) -> Vec<Action> {
+        let mut at = 0;
+        while at < line.len() {
+            let mut shorter = line.clone();
+            shorter.remove(at);
+            if self.wins(goal, &shorter) {
+                line = shorter;
+            } else {
+                at += 1;
+            }
+        }
+        line
+    }
+
+    /// R9269001: whether a failed end state is one step from `goal`.
+    fn nearly(&self, goal: Goal, end: &GameState, values: FamilyValues) -> bool {
+        let short = end.players[opponent_of(self.solver)].hero.health;
+        match goal {
+            Goal::Lethal | Goal::Win => {
+                if values.hero_dead {
+                    values.enemy_dead
+                } else {
+                    short <= SOLVER_NEAR_MISS
+                }
+            }
+            Goal::ClearBoard => values.enemy_units == i32::from(!values.hero_dead),
+            Goal::Survive => values.hero_dead && values.health > -SOLVER_NEAR_MISS,
+            Goal::ReachHealth { n } => !values.hero_dead && values.health >= n - SOLVER_NEAR_MISS,
+            Goal::Mirror => !values.hero_dead && values.mirror_distance == 1,
         }
     }
 
@@ -561,13 +791,12 @@ impl Walk {
         }
     }
 
-    fn report(self, seed: &str) -> SolveReport {
+    fn report(self, seed: &str, outnumbered: bool) -> SolveReport {
         let order_share = match (self.goal, &self.line) {
             (Some(goal), Some(line)) => Some(self.order_share(goal, line, seed)),
             _ => None,
         };
         let budget_spent = self.stopped;
-        let outnumbered = self.outnumbered();
         SolveReport {
             finished: !budget_spent && !self.truncated && !self.open_ended && !outnumbered,
             budget_spent,
@@ -590,6 +819,7 @@ impl Walk {
                 drew_rng: self.drew_rng,
                 line: self.line.clone(),
                 order_share,
+                near_misses: self.near.len() as u32,
             }),
         }
     }
@@ -673,6 +903,44 @@ pub fn transposition_key(state: &GameState) -> u128 {
     match serde_json::to_string(without.as_ref().unwrap_or(state)) {
         Ok(text) => fnv1a128(text.as_bytes()),
         Err(error) => panic!("transposition_key: a GameState did not serialize: {error}"),
+    }
+}
+
+/// R9269000: a chain board's state by all its cards read: Units, hands, heroes and mana.
+fn chain_key(state: &GameState) -> u128 {
+    if state.pending.is_some() {
+        return order_free_key(state);
+    }
+    let sides: Vec<_> = PLAYER_IDS
+        .into_iter()
+        .map(|player| {
+            let side = &state.players[player];
+            let read = |card: &CardInstance| {
+                let mut card = card.clone();
+                card.last_damaged_by = None;
+                card
+            };
+            let units: Vec<Vec<CardInstance>> = side
+                .units
+                .iter()
+                .map(|pile| pile.iter().flatten().map(read).collect())
+                .collect();
+            let mut hand: Vec<String> = side
+                .hand
+                .iter()
+                .map(|card| {
+                    let mut card = read(card);
+                    card.id.clear();
+                    canonical(&json!(card))
+                })
+                .collect();
+            hand.sort();
+            (&side.hero, &side.mana, units, hand)
+        })
+        .collect();
+    match serde_json::to_string(&(sides, &state.result, state.rng_cursor)) {
+        Ok(text) => fnv1a128(text.as_bytes()),
+        Err(error) => panic!("chain_key: a GameState did not serialize: {error}"),
     }
 }
 

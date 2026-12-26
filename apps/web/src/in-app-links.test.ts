@@ -35,8 +35,8 @@ type Anchor = {
   onClick: { start: number; end: number } | null;
 };
 
-/** An `href` inside the app: `paths.…`, or a string or template starting with `/` or with `${paths.…}`. */
-const INTERNAL_HREF = /^(?:paths\.|\/|["'`]\/|`\$\{\s*paths\.)/u;
+/** An `href` inside the app: `paths.…` or `almanacCardPath(…)`, or a string or template starting with `/` or with `${paths.…}`. */
+const INTERNAL_HREF = /^(?:paths\.|almanacCardPath\(|\/|["'`]\/|`\$\{\s*paths\.)/u;
 
 /** An attribute's value as written: a string's text, a `{…}` expression's source, "" for none. */
 function valueOf(attribute: ts.JsxAttribute | undefined, source: ts.SourceFile): string {

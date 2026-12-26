@@ -4,7 +4,9 @@
 
 use std::panic::{AssertUnwindSafe, catch_unwind};
 
-use jackioh_engine::{Action, CreateGameOptions, GameState, ShippedCatalog, catalog_for, with_shipped};
+use jackioh_engine::{
+    Action, ActionBody, CreateGameOptions, GameState, ShippedCatalog, catalog_for, with_shipped,
+};
 use jackioh_run::puzzle::{Puzzle, Verdict, judge};
 
 use super::types::PracticeConfig;
@@ -87,6 +89,19 @@ pub(super) fn refold(puzzle: &Puzzle, log: &[Action]) -> Result<GameState, Strin
         state = result.state;
     }
     Ok(state)
+}
+
+/// R9269002: whether Submit after `log` solves the puzzle; never the opening.
+pub(super) fn submit_solves(puzzle: &Puzzle, log: &[Action]) -> bool {
+    let Some(last) = log.last() else {
+        return false;
+    };
+    let mut submit = last.clone();
+    submit.body = ActionBody::EndTurn;
+    submit.nonce.push_str("-submit");
+    let mut log = log.to_vec();
+    log.push(submit);
+    verdict(puzzle, &log).solved
 }
 
 /// R8355002: the judge's verdict on `log`. The judge picks the puzzle's catalog itself, against the

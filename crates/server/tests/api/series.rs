@@ -4,6 +4,7 @@
 use std::sync::atomic::{AtomicI32, Ordering};
 use std::sync::{Arc, Mutex as StdMutex, OnceLock};
 
+use jackioh_engine::catalog::deckable;
 use jackioh_engine::config::DECK_SIZE;
 use jackioh_engine::{GameOverReason, Tag, Winner};
 use jackioh_server::actor::contracts::{RecordResultInput, TerminalOutcome};
@@ -68,7 +69,7 @@ fn pool() -> &'static [String] {
         jackioh_cards::register_all();
         let mut ids: Vec<String> = jackioh_cards::CATALOG
             .iter()
-            .filter(|(_, def)| !def.token && !def.tags.contains(&Tag::Token))
+            .filter(|(_, def)| deckable(def) && !def.tags.contains(&Tag::Token))
             .map(|(id, _)| id.clone())
             .collect();
         ids.sort();

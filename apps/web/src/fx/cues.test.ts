@@ -40,6 +40,7 @@ import {
   FX_PROJECTILE_FLIGHT_FRACTION,
   FX_RADIANT_BURST_AT,
   FX_RAYS_TAIL_MS,
+  FX_EXECUTION_LEAD_MS,
   FX_RESULT_MS,
   FX_RING_MS,
   FX_SHAKE_MAX_PX,
@@ -49,7 +50,7 @@ import {
   FX_TRAP_BURST_AT,
 } from "./constants.ts";
 import { FLAVOR_LOOKS, chaosFlavor, type FlavorLook } from "./flavors.ts";
-import { delayCues, planFx, planHandover, planLethal, planResult, playTrauma, sourceAnchor, traumaForShakePx } from "./cues.ts";
+import { delayCues, planExecution, planFx, planHandover, planLethal, planResult, playTrauma, sourceAnchor, traumaForShakePx } from "./cues.ts";
 import { createFxMemory } from "./memory.ts";
 import { entranceEchoMs } from "./takeover.ts";
 import type { FxAnchor, FxCardFacts, FxCue, FxPlanEnv, FxPoint } from "./types.ts";
@@ -1928,6 +1929,7 @@ describe("B21 the redacted stream only", () => {
       for (const cue of planResult(view, { intensity: 1 })) cues.push({ cue, where: `result ${winner}` });
     }
     for (const cue of planHandover(baseView(), { intensity: 1 })) cues.push({ cue, where: "handover" });
+    for (const cue of planExecution({ intensity: 1 })) cues.push({ cue, where: "execution" });
 
     expect(cues.length).toBeGreaterThan(50);
     for (const { cue, where } of cues) {
@@ -1993,6 +1995,21 @@ describe("B22 planResult and planHandover", () => {
 
   it("R8360001 a submitted puzzle plays no result: its goal says how it went", () => {
     expect(planResult(over("draw", { result: { winner: "draw", reason: "puzzle-submitted" } }), { intensity: 1 })).toEqual([]);
+  });
+
+  it("R9269003 a solved puzzle's execution is a volley that hits harder each time, then the enemy hero shattering under the word", () => {
+    const cues = planExecution({ intensity: 1 });
+    const lands = cues.flatMap((cue) => (cue.kind === "projectile" ? [cue.delayMs + cue.flightMs] : []));
+    expect(lands.length).toBeGreaterThan(1);
+    expect(lands.at(-1)).toBe(FX_EXECUTION_LEAD_MS);
+    for (const cue of cues) {
+      if (cue.kind === "projectile") expect([cue.from, cue.to]).toEqual([heroT("you"), heroT("opponent")]);
+    }
+    expect(cues.find((cue) => cue.kind === "result")).toEqual({ kind: "result", outcome: "victory", text: "Solved!", delayMs: FX_EXECUTION_LEAD_MS, durationMs: FX_RESULT_MS });
+    expect(cues.find((cue) => cue.kind === "crack")).toMatchObject({ at: heroT("opponent"), delayMs: FX_EXECUTION_LEAD_MS });
+    const shakes = shakesOf(cues);
+    expect(shakes).toEqual([...shakes].sort((left, right) => left - right));
+    expect(planExecution({ intensity: 0 })).toEqual([]);
   });
 
   it("B22 victory: the Victory overlay, rays, confetti, and the enemy hero cracking and bursting", () => {

@@ -7,11 +7,11 @@ import { navigate, paths } from "../net/navigate.ts";
 import { getDailyPuzzles, getOwnPuzzles, type Puzzler } from "../net/puzzles.ts";
 import { BackLink } from "../routes/nav.tsx";
 import { PICKED_TIERS, type PickedTier } from "./config.ts";
-import { streakLine } from "./DailyScreen.tsx";
 import { heldLine, OWN_STAND_IN } from "./held.ts";
 import { puzzlesTestid } from "./testids.ts";
 import { storedTier, TierPicker } from "./TierPicker.tsx";
 import { useRead } from "./useRead.ts";
+import { streakLine } from "./words.ts";
 
 /** `held`: the note's numbers are not here yet, so it keeps its room unseen (R9218000). */
 type HubCard = { testid: string; name: string; line: string; note?: string | null; held?: boolean; href: string };

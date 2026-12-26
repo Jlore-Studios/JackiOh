@@ -1,0 +1,855 @@
+//! Battlegrounds' content as data: the entries of `content/*.json` over cards the catalog already has, and the
+//! shop rules they are written in (BG4). `rules` interprets them.
+
+use std::collections::BTreeMap;
+
+use jackioh_engine::catalog::registered_catalog;
+use jackioh_engine::wire::{CardDef, CardFace, FaceKind, Keyword, KeywordKind, fill_params};
+use serde::{Deserialize, Serialize};
+use serde_json::{Map, Value};
+
+use crate::config::{BG_RADIANT_FACTOR, BG_UNIT_PRICE};
+
+/// BG4: the five tribes, all in every game.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
+#[cfg_attr(
+    feature = "ts",
+    derive(ts_rs::TS),
+    ts(export, export_to = "../../../apps/web/src/wire/generated/")
+)]
+pub enum BgTribe {
+    Human,
+    Felinor,
+    Plagiarized,
+    Fleet,
+    Monster,
+}
+
+pub const BG_TRIBES: [BgTribe; 5] = [
+    BgTribe::Human,
+    BgTribe::Felinor,
+    BgTribe::Plagiarized,
+    BgTribe::Fleet,
+    BgTribe::Monster,
+];
+
+/// BG8.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
+#[cfg_attr(
+    feature = "ts",
+    derive(ts_rs::TS),
+    ts(export, export_to = "../../../apps/web/src/wire/generated/")
+)]
+#[serde(rename_all = "camelCase")]
+pub enum BgAugmentTier {
+    #[default]
+    Silver,
+    Gold,
+    Prismatic,
+}
+
+/// What an augment is about: no offer is all `Economy` or all `Tribe` (BG8).
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
+#[cfg_attr(
+    feature = "ts",
+    derive(ts_rs::TS),
+    ts(export, export_to = "../../../apps/web/src/wire/generated/")
+)]
+#[serde(rename_all = "camelCase")]
+pub enum BgAugmentCategory {
+    Economy,
+    Combat,
+    Tribe,
+    Backrow,
+    Shop,
+    Board,
+    TradeOff,
+    Quest,
+    OnDeath,
+    Streak,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
+#[cfg_attr(
+    feature = "ts",
+    derive(ts_rs::TS),
+    ts(export, export_to = "../../../apps/web/src/wire/generated/")
+)]
+#[serde(rename_all = "camelCase")]
+pub enum BgBackrowKind {
+    /// Armed for one combat, then gone.
+    Trap,
+    FieldTrap,
+    FieldSpell,
+}
+
+/// When a rule runs. `Cry`, `Cast`, `Sold`, `Picked` and `Power` are the source's own moment; the rest are the
+/// lobby's or its owner's, heard by every Unit and backrow card on the board, the hero and the augments.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(
+    feature = "ts",
+    derive(ts_rs::TS),
+    ts(export, export_to = "../../../apps/web/src/wire/generated/")
+)]
+#[serde(rename_all = "camelCase")]
+pub enum BgTrigger {
+    /// This Unit is played from hand.
+    Cry,
+    /// This tavern spell is cast.
+    Cast,
+    /// This Unit is sold.
+    Sold,
+    /// This augment is picked.
+    Picked,
+    /// The hero power is used.
+    Power,
+    RoundStart,
+    /// The shop closes: what a Battlegrounds text calls "End of turn".
+    ShopEnd,
+    /// You bought a card, which is the event's card.
+    Bought,
+    /// You played another Unit from hand, which is the event's card.
+    FriendPlayed,
+    /// You cast a tavern spell from hand.
+    SpellCast,
+    Refreshed,
+    TieredUp,
+    /// You won, or lost, the combat just fought.
+    Won,
+    Lost,
+    /// A Unit of yours, or of your opponent's, died in the combat just fought: once for each.
+    FriendDied,
+    EnemyDied,
+    /// The warband is built: what these change lasts one combat.
+    Combat,
+}
+
+/// Which cards a rule may touch: every field named must hold.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(
+    feature = "ts",
+    derive(ts_rs::TS),
+    ts(export, export_to = "../../../apps/web/src/wire/generated/")
+)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct BgFilter {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub tribe: Option<BgTribe>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub keyword: Option<KeywordKind>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub tier_max: Option<i32>,
+    /// Not Radiant yet.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    #[cfg_attr(feature = "ts", ts(as = "Option<bool>", optional))]
+    pub plain: bool,
+    /// Has a Cry.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    #[cfg_attr(feature = "ts", ts(as = "Option<bool>", optional))]
+    pub cry: bool,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(
+    feature = "ts",
+    derive(ts_rs::TS),
+    ts(export, export_to = "../../../apps/web/src/wire/generated/")
+)]
+#[serde(rename_all = "camelCase")]
+pub enum BgWho {
+    /// The Unit whose rule this is.
+    This,
+    /// The Unit the player chose.
+    Target,
+    /// The card the trigger is about.
+    Event,
+    /// On the lane to its left, to its right, or both.
+    Left,
+    Right,
+    Adjacent,
+    /// Every Unit on the board, the source's own included.
+    Board,
+    /// Every Unit in hand.
+    Hand,
+}
+
+/// The cards an effect touches: `who` of them, less what `filter` refuses, all or `random` of what is left.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(
+    feature = "ts",
+    derive(ts_rs::TS),
+    ts(export, export_to = "../../../apps/web/src/wire/generated/")
+)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct BgSelect {
+    pub who: BgWho,
+    #[serde(default)]
+    #[cfg_attr(feature = "ts", ts(as = "Option<BgFilter>", optional))]
+    pub filter: BgFilter,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub random: Option<usize>,
+}
+
+/// The tiers cards are drawn from, against the tavern's.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(
+    feature = "ts",
+    derive(ts_rs::TS),
+    ts(export, export_to = "../../../apps/web/src/wire/generated/")
+)]
+#[serde(rename_all = "camelCase")]
+pub enum BgTiers {
+    /// Tier 1 to the tavern's tier.
+    Tavern,
+    /// So many above the tavern's, the top tier at most.
+    Above(i32),
+    Exactly(i32),
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(
+    feature = "ts",
+    derive(ts_rs::TS),
+    ts(export, export_to = "../../../apps/web/src/wire/generated/")
+)]
+#[serde(rename_all = "camelCase")]
+pub enum BgKind {
+    Unit,
+    Spell,
+    Backrow,
+}
+
+/// The cards a find or a random add draws from.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(
+    feature = "ts",
+    derive(ts_rs::TS),
+    ts(export, export_to = "../../../apps/web/src/wire/generated/")
+)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct BgPick {
+    pub kind: BgKind,
+    pub tiers: BgTiers,
+    #[serde(default)]
+    #[cfg_attr(feature = "ts", ts(as = "Option<BgFilter>", optional))]
+    pub filter: BgFilter,
+    /// Only Units you own a copy of or that share a tribe with your board, while any do.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    #[cfg_attr(feature = "ts", ts(as = "Option<bool>", optional))]
+    pub perfect: bool,
+}
+
+/// One thing a rule does. Adding one is a variant here and an arm in `rules::Table::apply`.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(
+    feature = "ts",
+    derive(ts_rs::TS),
+    ts(export, export_to = "../../../apps/web/src/wire/generated/")
+)]
+#[serde(tag = "type", rename_all = "camelCase", rename_all_fields = "camelCase")]
+pub enum BgEffect {
+    /// Attack, Health and keywords, for good, or for the one combat of a `Combat` rule.
+    Buff {
+        to: BgSelect,
+        #[serde(default)]
+        attack: i32,
+        #[serde(default)]
+        health: i32,
+        #[serde(default)]
+        keywords: Vec<Keyword>,
+        /// Times the cards played this shop.
+        #[serde(default)]
+        per_card_played: bool,
+    },
+    /// One combat keyword it lacks, by the seed.
+    RandomKeyword {
+        to: BgSelect,
+    },
+    /// So many coins flipped: +1 Attack a heads, +1 Health a tails.
+    Flips {
+        to: BgSelect,
+        n: i32,
+    },
+    /// Every Unit of the tribe you have or will have has this too, for the rest of the game.
+    Standing {
+        tribe: BgTribe,
+        attack: i32,
+        health: i32,
+    },
+    /// These effects run as your next warband is built, and last that combat.
+    NextCombat {
+        effects: Vec<BgEffect>,
+    },
+    Gold {
+        n: i32,
+    },
+    /// Gold at the start of your next round; less, if negative.
+    GoldNext {
+        n: i32,
+    },
+    /// Your next refreshes this shop are free.
+    FreeRefreshes {
+        n: i32,
+    },
+    /// Your next backrow card costs this much less.
+    BackrowLess {
+        n: i32,
+    },
+    Armor {
+        min: i32,
+        max: i32,
+    },
+    /// Never below `BG_HEALTH_FLOOR`; Armor does not stop it.
+    LoseHealth {
+        n: i32,
+    },
+    /// Halves your Health, rounded up.
+    HalveHealth,
+    /// Raises the tavern by so many tiers now, free.
+    TierUp {
+        n: i32,
+    },
+    /// Pick 1 of `BG_FIND_OPTIONS`, `times` over.
+    Find {
+        pick: BgPick,
+        #[serde(default = "one")]
+        times: i32,
+    },
+    /// So many of one named card to your hand.
+    Add {
+        card: String,
+        #[serde(default = "one")]
+        n: i32,
+    },
+    AddRandom {
+        pick: BgPick,
+        #[serde(default = "one")]
+        n: i32,
+        #[serde(default)]
+        radiant: bool,
+    },
+    /// A plain copy of each to your hand.
+    AddCopy {
+        to: BgSelect,
+    },
+    /// A plain copy of a random Unit your last opponent fielded, to your hand.
+    AddFoeUnit {
+        /// Only Units of your tavern tier or lower.
+        #[serde(default)]
+        up_to_tavern: bool,
+    },
+    /// A copy of each as it stands, on your first empty lane. It is Created.
+    SummonCopy {
+        to: BgSelect,
+    },
+    MakeRadiant {
+        to: BgSelect,
+    },
+    /// Into a random Unit so many tiers higher, keeping its stat gains.
+    Transform {
+        to: BgSelect,
+        up: i32,
+    },
+    /// Into the Unit whose rule this is: its stats and keywords, and its place is empty.
+    Fuse {
+        to: BgSelect,
+    },
+    /// Random targets.
+    TriggerCry {
+        to: BgSelect,
+        #[serde(default = "one")]
+        times: i32,
+    },
+    /// Random tavern spells of your tier or lower, on random targets.
+    CastRandom {
+        n: i32,
+    },
+    /// A random Trap of your tier or lower on your first empty slot, hidden from you too.
+    ArmTrap,
+    /// The event's card gives one letter still missing from `word`, if its name has one. All of them: the
+    /// effects run and the word starts again.
+    Letter {
+        word: String,
+        effects: Vec<BgEffect>,
+    },
+    /// At the start of the round so many from now.
+    Later {
+        rounds: i32,
+        effects: Vec<BgEffect>,
+    },
+    /// No shop for so many rounds from the next.
+    CloseShop {
+        rounds: i32,
+    },
+}
+
+fn one() -> i32 {
+    1
+}
+
+/// What must hold for a rule to run; every one listed.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(
+    feature = "ts",
+    derive(ts_rs::TS),
+    ts(export, export_to = "../../../apps/web/src/wire/generated/")
+)]
+#[serde(tag = "type", rename_all = "camelCase", rename_all_fields = "camelCase")]
+pub enum BgCondition {
+    /// This Unit died in the combat just fought.
+    DiedLast,
+    /// A Unit stands on the lane to its left.
+    UnitLeft,
+    Rounds {
+        rounds: Vec<i32>,
+    },
+    /// Every so many combats lost in a row.
+    LossesInRow {
+        n: i32,
+    },
+    /// So many combats won in a row, exactly or, with `more`, at least.
+    WinsInRow {
+        n: i32,
+        #[serde(default)]
+        more: bool,
+    },
+}
+
+/// A rule that runs once, for the source's whole time in the game or each shop.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(
+    feature = "ts",
+    derive(ts_rs::TS),
+    ts(export, export_to = "../../../apps/web/src/wire/generated/")
+)]
+#[serde(rename_all = "camelCase")]
+pub enum BgOnce {
+    Game,
+    Shop,
+}
+
+/// BG4: one shop rule.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(
+    feature = "ts",
+    derive(ts_rs::TS),
+    ts(export, export_to = "../../../apps/web/src/wire/generated/")
+)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct BgRule {
+    pub on: BgTrigger,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    #[cfg_attr(feature = "ts", ts(as = "Option<Vec<BgCondition>>", optional))]
+    pub when: Vec<BgCondition>,
+    /// The Unit on your board the player chooses for it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub target: Option<BgFilter>,
+    /// Only every so many times.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub every: Option<i32>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub once: Option<BgOnce>,
+    pub effects: Vec<BgEffect>,
+}
+
+/// What a hero power or an augment changes for as long as you have it, read where the rule it bends is played.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(
+    feature = "ts",
+    derive(ts_rs::TS),
+    ts(export, export_to = "../../../apps/web/src/wire/generated/")
+)]
+#[serde(tag = "type", rename_all = "camelCase", rename_all_fields = "camelCase")]
+pub enum BgPassive {
+    /// Units each shop shows, more or fewer.
+    ShopUnits {
+        n: i32,
+    },
+    /// What every Unit in your shops has more.
+    ShopBuff {
+        attack: i32,
+        health: i32,
+    },
+    /// The first Trap bought each shop is free.
+    FreeTrap,
+    /// The nth Unit bought each shop is free.
+    FreeUnit {
+        nth: i32,
+    },
+    /// Unspent gold kept for the next round.
+    KeepGold {
+        max: i32,
+    },
+    TierUpLess {
+        n: i32,
+    },
+    /// The first Unit of each shop shares a tribe with your leftmost Unit.
+    SharedTribe,
+    /// One Unit of each shop is one tier above your tavern.
+    TierAbove,
+    /// Units up to a tier fuse from fewer copies.
+    FuseFrom {
+        copies: usize,
+        tier_max: i32,
+    },
+    /// The first Unit sold each shop pays its tier and this.
+    SaleByTier {
+        extra: i32,
+    },
+    /// Your Field Spells and Field Traps are Radiant.
+    RadiantFields,
+    /// From so many wins in a row: the first `refreshes` of each shop cost less and Units you buy have more. The
+    /// number is there because a refresh for nothing without end is gold without end.
+    WinningStreak {
+        from: i32,
+        refresh_less: i32,
+        refreshes: i32,
+        attack: i32,
+        health: i32,
+    },
+}
+
+/// A Unit's price falls by `less` for each other Unit of `tribe` you field, to 0 at least.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(
+    feature = "ts",
+    derive(ts_rs::TS),
+    ts(export, export_to = "../../../apps/web/src/wire/generated/")
+)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct BgDiscount {
+    pub less: i32,
+    pub tribe: BgTribe,
+}
+
+/// BG4: a Unit of the mode, over an existing card's art, name and engine script.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(
+    feature = "ts",
+    derive(ts_rs::TS),
+    ts(export, export_to = "../../../apps/web/src/wire/generated/")
+)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct BgUnit {
+    pub id: String,
+    pub name: String,
+    /// The catalog id whose art, name and combat script it wears.
+    pub def: String,
+    pub tier: i32,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    #[cfg_attr(feature = "ts", ts(as = "Option<Vec<BgTribe>>", optional))]
+    pub tribes: Vec<BgTribe>,
+    pub attack: i32,
+    pub health: i32,
+    /// Its keywords on its base face, for the shop's rules; combat reads the card's own.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    #[cfg_attr(feature = "ts", ts(as = "Option<Vec<Keyword>>", optional))]
+    pub keywords: Vec<Keyword>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    #[cfg_attr(feature = "ts", ts(as = "Option<Vec<Keyword>>", optional))]
+    pub radiant_keywords: Vec<Keyword>,
+    /// The ones its card does not print, handed to the combat.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    #[cfg_attr(feature = "ts", ts(as = "Option<Vec<Keyword>>", optional))]
+    pub extra_keywords: Vec<Keyword>,
+    pub text: String,
+    pub radiant_text: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub price: Option<i32>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub discount: Option<BgDiscount>,
+    /// Rounds it sits out after it is played.
+    #[serde(default, skip_serializing_if = "is_zero")]
+    #[cfg_attr(feature = "ts", ts(as = "Option<i32>", optional))]
+    pub dormant: i32,
+    /// Never in the pool, a shop or a find: only what adds it by name gives it.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    #[cfg_attr(feature = "ts", ts(as = "Option<bool>", optional))]
+    pub token: bool,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    #[cfg_attr(feature = "ts", ts(as = "Option<Vec<BgRule>>", optional))]
+    pub rules: Vec<BgRule>,
+    /// Its Radiant face's rules, `rules` when absent.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub radiant_rules: Option<Vec<BgRule>>,
+}
+
+fn is_zero(n: &i32) -> bool {
+    *n == 0
+}
+
+/// BG6.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(
+    feature = "ts",
+    derive(ts_rs::TS),
+    ts(export, export_to = "../../../apps/web/src/wire/generated/")
+)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct BgSpell {
+    pub id: String,
+    pub name: String,
+    pub def: String,
+    pub tier: i32,
+    pub price: i32,
+    pub text: String,
+    pub rules: Vec<BgRule>,
+}
+
+/// BG5.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(
+    feature = "ts",
+    derive(ts_rs::TS),
+    ts(export, export_to = "../../../apps/web/src/wire/generated/")
+)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct BgBackrow {
+    pub id: String,
+    pub name: String,
+    pub def: String,
+    pub kind: BgBackrowKind,
+    pub tier: i32,
+    pub price: i32,
+    pub text: String,
+    pub radiant_text: String,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    #[cfg_attr(feature = "ts", ts(as = "Option<Vec<BgRule>>", optional))]
+    pub rules: Vec<BgRule>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub radiant_rules: Option<Vec<BgRule>>,
+}
+
+/// BG7. `price` is absent for a passive power, whose rules and passives always hold.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(
+    feature = "ts",
+    derive(ts_rs::TS),
+    ts(export, export_to = "../../../apps/web/src/wire/generated/")
+)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct BgPower {
+    pub name: String,
+    pub text: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub price: Option<i32>,
+    /// Usable once every so many rounds.
+    #[serde(default = "one")]
+    pub every: i32,
+    /// Uses a game.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub uses: Option<i32>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    #[cfg_attr(feature = "ts", ts(as = "Option<Vec<BgRule>>", optional))]
+    pub rules: Vec<BgRule>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    #[cfg_attr(feature = "ts", ts(as = "Option<Vec<BgPassive>>", optional))]
+    pub passives: Vec<BgPassive>,
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(
+    feature = "ts",
+    derive(ts_rs::TS),
+    ts(export, export_to = "../../../apps/web/src/wire/generated/")
+)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct BgHero {
+    pub id: String,
+    pub name: String,
+    /// The card whose art it wears.
+    pub def: String,
+    pub armor: i32,
+    pub power: BgPower,
+}
+
+/// BG8.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(
+    feature = "ts",
+    derive(ts_rs::TS),
+    ts(export, export_to = "../../../apps/web/src/wire/generated/")
+)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct BgAugment {
+    pub id: String,
+    pub name: String,
+    pub tier: BgAugmentTier,
+    pub category: BgAugmentCategory,
+    pub text: String,
+    /// The rounds it may be offered on.
+    pub rounds: Vec<i32>,
+    /// The one tribe a `Tribe` augment is for, if one.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub tribe: Option<BgTribe>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    #[cfg_attr(feature = "ts", ts(as = "Option<Vec<BgRule>>", optional))]
+    pub rules: Vec<BgRule>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    #[cfg_attr(feature = "ts", ts(as = "Option<Vec<BgPassive>>", optional))]
+    pub passives: Vec<BgPassive>,
+}
+
+/// Everything a lobby deals from, by id. An id is one card's across Units, tavern spells and backrow cards.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(
+    feature = "ts",
+    derive(ts_rs::TS),
+    ts(export, export_to = "../../../apps/web/src/wire/generated/")
+)]
+#[serde(rename_all = "camelCase")]
+pub struct BgContent {
+    pub units: BTreeMap<String, BgUnit>,
+    pub spells: BTreeMap<String, BgSpell>,
+    pub backrow: BTreeMap<String, BgBackrow>,
+    pub heroes: BTreeMap<String, BgHero>,
+    pub augments: BTreeMap<String, BgAugment>,
+}
+
+impl BgContent {
+    /// The Unit whose combat body is the catalog card `def`.
+    pub fn unit_of_def(&self, def: &str) -> Option<&BgUnit> {
+        self.units.values().find(|unit| unit.def == def)
+    }
+}
+
+impl BgUnit {
+    pub fn stats(&self, radiant: bool) -> (i32, i32) {
+        let factor = if radiant { BG_RADIANT_FACTOR } else { 1 };
+        (factor * self.attack, factor * self.health)
+    }
+
+    pub fn rules_of(&self, radiant: bool) -> &[BgRule] {
+        face_rules(&self.rules, self.radiant_rules.as_deref(), radiant)
+    }
+
+    pub fn price(&self) -> i32 {
+        self.price.unwrap_or(BG_UNIT_PRICE)
+    }
+
+    pub fn has_cry(&self) -> bool {
+        self.rules.iter().any(|rule| rule.on == BgTrigger::Cry)
+    }
+}
+
+impl BgBackrow {
+    pub fn rules_of(&self, radiant: bool) -> &[BgRule] {
+        face_rules(&self.rules, self.radiant_rules.as_deref(), radiant)
+    }
+}
+
+fn face_rules<'a>(base: &'a [BgRule], radiant_rules: Option<&'a [BgRule]>, radiant: bool) -> &'a [BgRule] {
+    match radiant_rules {
+        Some(rules) if radiant => rules,
+        _ => base,
+    }
+}
+
+/// The Units' files, one a tribe (a Unit of two tribes is in its first's) and one for the tribeless.
+pub(super) const UNIT_FILES: [&str; 6] = [
+    include_str!("content/units/human.json"),
+    include_str!("content/units/felinor.json"),
+    include_str!("content/units/plagiarized.json"),
+    include_str!("content/units/fleet.json"),
+    include_str!("content/units/monster.json"),
+    include_str!("content/units/tribeless.json"),
+];
+pub(super) const BACKROW_FILE: &str = include_str!("content/backrow.json");
+
+/// Keywords that mean nothing in this mode, so no entry has them.
+pub(super) const IDLE_KEYWORDS: [&str; 5] = ["Can't Defend", "Stack", "Tradable", "Flashback", "Brittle"];
+
+/// The entries as their files write them.
+pub(super) fn written(files: &[&str]) -> Vec<Map<String, Value>> {
+    files
+        .iter()
+        .flat_map(|file| {
+            serde_json::from_str::<Vec<Map<String, Value>>>(file).expect("Battlegrounds content is valid")
+        })
+        .collect()
+}
+
+fn card_of(entry: &Map<String, Value>) -> &'static CardDef {
+    let def = entry["def"].as_str().expect("a def is a string");
+    registered_catalog()
+        .get(def)
+        .unwrap_or_else(|| panic!("no card is {def}"))
+}
+
+/// A face whose words an entry leaves out says its card's own, so a card reworded in the card game is reworded here.
+fn with_its_cards_words(mut entry: Map<String, Value>) -> Map<String, Value> {
+    let card = card_of(&entry);
+    for (key, face) in [("text", FaceKind::Base), ("radiantText", FaceKind::Radiant)] {
+        entry
+            .entry(key)
+            .or_insert_with(|| fill_params(card, face, None).into());
+    }
+    entry
+}
+
+/// Its card's keywords on each face, less the idle ones, and its `extraKeywords`.
+fn with_its_cards_keywords(mut unit: BgUnit) -> BgUnit {
+    let card = &registered_catalog()[&unit.def];
+    let of = |face: &CardFace| {
+        let printed = face
+            .keywords
+            .iter()
+            .filter(|keyword| !IDLE_KEYWORDS.contains(&keyword.kind().as_str()));
+        printed.chain(&unit.extra_keywords).cloned().collect()
+    };
+    (unit.keywords, unit.radiant_keywords) = (of(&card.base), of(&card.radiant));
+    unit
+}
+
+fn by_id<T: serde::de::DeserializeOwned>(
+    entries: impl IntoIterator<Item = Map<String, Value>>,
+    id_of: fn(&T) -> &str,
+) -> BTreeMap<String, T> {
+    let mut out = BTreeMap::new();
+    for entry in entries {
+        let entry: T = serde_json::from_value(Value::Object(entry)).expect("Battlegrounds content is valid");
+        let id = id_of(&entry).to_string();
+        assert!(out.insert(id.clone(), entry).is_none(), "two entries are {id}");
+    }
+    out
+}
+
+/// The mode's content, parsed per call as the Assault's is (`assault::content`): a host keeps it. The cards are
+/// registered first: an entry reads its card's words and keywords.
+pub fn bg_content() -> BgContent {
+    let units = written(&UNIT_FILES).into_iter().map(with_its_cards_words);
+    let backrow = written(&[BACKROW_FILE]).into_iter().map(with_its_cards_words);
+    BgContent {
+        units: by_id(units, |unit: &BgUnit| &unit.id)
+            .into_iter()
+            .map(|(id, unit)| (id, with_its_cards_keywords(unit)))
+            .collect(),
+        spells: by_id(
+            written(&[include_str!("content/spells.json")]),
+            |spell: &BgSpell| &spell.id,
+        ),
+        backrow: by_id(backrow, |card: &BgBackrow| &card.id),
+        heroes: by_id(
+            written(&[include_str!("content/heroes.json")]),
+            |hero: &BgHero| &hero.id,
+        ),
+        augments: by_id(
+            written(&[include_str!("content/augments.json")]),
+            |augment: &BgAugment| &augment.id,
+        ),
+    }
+}

@@ -6,7 +6,8 @@
 // Felinors vs Humans set a roundel split down a lightning seam, a Felinor's head on its orange half and
 // a Human's on its blue (R5235000), the Stinkyscape++ set Stinkyscape's planet with two pluses
 // (#5689, shipped by R5677000), the Vainglorious set (shipped by R8144000) a crimson heater shield under a gold crown with an item
-// shop's cyan crystal on it (R5865552), the Puzzle Box set a closed wooden box with a jigsaw seam (R8363000); any other set (the reserved Boss sets, one this client does not know yet) a plain diamond, so
+// shop's cyan crystal on it (R5865552), the Puzzle Box set a closed wooden box with a jigsaw seam (R8363000), the Battlegrounds
+// set eight seats around a gold table (R9249052); any other set (the reserved Boss sets, one this client does not know yet) a plain diamond, so
 // every card shows one.
 //
 // Presentation only: the set is public catalog data (§5.1) and no rule reads the mark (CLAUDE.md
@@ -33,6 +34,7 @@ export type SetMarkKind =
   | "stinkyscape-plus-plus"
   | "vainglorious"
   | "puzzle-box"
+  | "battlegrounds"
   | "unknown";
 
 /** A set mark that is a set's own, not the fallback diamond: the sets that have a watermark (R2718000). */
@@ -178,6 +180,11 @@ const GLYPHS: Readonly<Record<SetMarkKind, string>> = {
     `<path d='M12 1.8L21.4 6.6V17.4L12 22.2L2.6 17.4V6.6Z' fill='#8a5a2b' stroke='#2a1a0c' stroke-width='1.4' stroke-linejoin='round'/>` +
     `<path d='M12 1.8L21.4 6.6L12 11.4L2.6 6.6Z' fill='#d9a860' stroke='#2a1a0c' stroke-width='1' stroke-linejoin='round'/>` +
     `<path d='M12 11.4V14.2A1.8 1.8 0 1 1 12 17.8V22.2' fill='none' stroke='#2a1a0c' stroke-width='1.2' stroke-linecap='round'/>`,
+  // R9249052: the eight seats of a lobby around its table.
+  battlegrounds:
+    `<circle cx='12' cy='12' r='10.4' fill='#3a2417' stroke='#1c100a' stroke-width='1.4'/>` +
+    `<g fill='#e2683c' stroke='#1c100a' stroke-width='0.6'><circle cx='12' cy='4.2' r='1.9'/><circle cx='17.5' cy='6.5' r='1.9'/><circle cx='19.8' cy='12' r='1.9'/><circle cx='17.5' cy='17.5' r='1.9'/><circle cx='12' cy='19.8' r='1.9'/><circle cx='6.5' cy='17.5' r='1.9'/><circle cx='4.2' cy='12' r='1.9'/><circle cx='6.5' cy='6.5' r='1.9'/></g>` +
+    `<circle cx='12' cy='12' r='4.4' fill='#f0c255' stroke='#1c100a' stroke-width='1.1'/>`,
   unknown: `<path d='M12 1.6L22.4 12L12 22.4L1.6 12Z' fill='#bba8dc' stroke='#1d1530' stroke-width='1.6' stroke-linejoin='round'/><path d='M12 7.4L16.6 12L12 16.6L7.4 12Z' fill='#1d1530'/>`,
 };
 
@@ -200,6 +207,7 @@ const SRC: Readonly<Record<SetMarkKind, string>> = {
   "stinkyscape-plus-plus": glyphUri(GLYPHS["stinkyscape-plus-plus"]),
   vainglorious: glyphUri(GLYPHS.vainglorious),
   "puzzle-box": glyphUri(GLYPHS["puzzle-box"]),
+  battlegrounds: glyphUri(GLYPHS.battlegrounds),
   unknown: glyphUri(GLYPHS.unknown),
 };
 
@@ -217,6 +225,7 @@ const KINDS: Readonly<Record<string, WatermarkKind>> = {
   "Stinkyscape++": "stinkyscape-plus-plus",
   Vainglorious: "vainglorious",
   "Puzzle Box": "puzzle-box",
+  Battlegrounds: "battlegrounds",
 };
 
 /** The mark a card of `set` wears, the diamond for a set with no glyph. */
@@ -261,6 +270,7 @@ const WATERMARKS: Readonly<Record<WatermarkKind, Watermark>> = {
   "stinkyscape-plus-plus": watermark("stinkyscape-plus-plus"),
   vainglorious: watermark("vainglorious"),
   "puzzle-box": watermark("puzzle-box"),
+  battlegrounds: watermark("battlegrounds"),
 };
 
 /** R2718000: the watermark behind a card of `set`'s rules text; none for no set or a set with no symbol. */

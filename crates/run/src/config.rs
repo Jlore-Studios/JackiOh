@@ -7,6 +7,7 @@ use jackioh_engine::config::{
 use jackioh_engine::wire::{KeywordKind, PrintedRarity, SetName, Tag};
 
 use crate::assault::AssaultUpgradeKind;
+use crate::battlegrounds::BgAugmentTier;
 use crate::{RunByFight, RunNodeKind, RunTier};
 
 /// DR2: the letters of a seed.
@@ -479,45 +480,92 @@ pub const SOLVER_PLAIN_SPELL_KEYWORDS: [KeywordKind; 2] = [KeywordKind::Pierce, 
 
 // ---- Puzzle generator and ratings (§17.5, §17.6, #8354) ----
 
+/// R9269001: how far short of its goal an end state may fall, in health, and still be a near miss.
+pub const SOLVER_NEAR_MISS: i32 = 2;
+/// R9269001: the most near misses a report counts.
+pub const SOLVER_NEAR_MISS_CAP: usize = 99;
 /// R8354003: the generator's version; bumped with the sweep's golden.
-pub const PUZZLE_GENERATOR_VERSION: u32 = 4;
+pub const PUZZLE_GENERATOR_VERSION: u32 = 6;
 /// R8354000: an Easy deal's solution cards (hand and field), fewest and most.
 pub const EASY_SOLUTION_CARDS: (usize, usize) = (3, 5);
 /// R8354000: a Medium deal's solution cards.
 pub const MEDIUM_SOLUTION_CARDS: (usize, usize) = (7, 9);
-/// R8354000, a strawman: a Hard deal's solution cards.
-pub const HARD_SOLUTION_CARDS: (usize, usize) = (7, 9);
-/// R8354000: a Hard line's fewest actions before Submit.
-pub const HARD_SOLUTION_ACTIONS: usize = 9;
 /// R8354000: an Easy deal's distractors.
 pub const EASY_DISTRACTORS: (usize, usize) = (0, 1);
 /// R8354000: a Medium deal's distractors.
 pub const MEDIUM_DISTRACTORS: (usize, usize) = (2, 3);
-/// R8354000: a Hard deal's distractors (the most a strawman).
-pub const HARD_DISTRACTORS: (usize, usize) = (2, 4);
 /// R8354000, a strawman: a Medium line's most `orderShare` percent.
 pub const MEDIUM_ORDER_SHARE_MAX: u32 = 90;
 /// R8354000, a strawman: a Hard line's most `orderShare` percent.
-pub const HARD_ORDER_SHARE_MAX: u32 = 75;
+pub const HARD_ORDER_SHARE_MAX: u32 = 30;
 /// R8354001, a strawman: how far short of the optimum an Easy number may be.
 pub const EASY_GOAL_SLACK: i32 = 2;
 /// R8354000, a strawman: the most solution cards a Medium deal puts in the hand; the rest stand ready on the
 /// field, whose attacks in any order reach one state.
 pub const MEDIUM_HAND_CARDS: usize = 3;
-/// R8354000, a strawman: the most solution cards a Hard deal puts in the hand.
-pub const HARD_HAND_CARDS: usize = 4;
-/// R8365000: the Extreme profile, which deals the Hall of Fame's candidates: the solution's cards.
-pub const EXTREME_SOLUTION_CARDS: (usize, usize) = (10, 11);
+/// R9269000: Lever, Domino, Fuse Box, Powder Keg, Pressure Vessel and Blood Idol.
+pub const PUZZLE_CHAIN_UNITS: [&str; 6] = [
+    "puzzlebox-005",
+    "puzzlebox-006",
+    "puzzlebox-009",
+    "puzzlebox-017",
+    "puzzlebox-018",
+    "puzzlebox-019",
+];
+/// R9269000: Short Fuse.
+pub const PUZZLE_CHAIN_FUSE: &str = "puzzlebox-020";
+/// R9269000, a strawman: the percent of a chain deal's Units that are one of those, past each row's first.
+pub const PUZZLE_CHAIN_UNIT_PERCENT: i32 = 45;
+/// R9269000, a strawman: the percent of its hand that is Short Fuse.
+pub const PUZZLE_CHAIN_FUSE_PERCENT: i32 = 30;
+/// R9269000, a strawman: its plain Units' most Attack.
+pub const PUZZLE_CHAIN_ATTACK_MAX: i32 = 4;
+/// R9269000, a strawman: its Units' most health.
+pub const PUZZLE_CHAIN_HEALTH_MAX: i32 = 6;
+/// R9269000, a strawman: the lines a walk keeps for each value.
+pub const PUZZLE_CHAIN_PATHS: usize = 6;
+/// R9269000, a strawman: the lines of a board looked at, and the ones made into a puzzle.
+pub const PUZZLE_CHAIN_LOOKS: usize = 800;
+pub const PUZZLE_CHAIN_TRIES: usize = 20;
+/// R9269000, a strawman: the most health an enemy Unit gains past its printed.
+pub const PUZZLE_CHAIN_GROWTH: i32 = 6;
+/// R9269000: a chain deal's cards, each the fewest and the most.
+#[derive(Clone, Copy, Debug)]
+pub struct ChainSize {
+    pub own: (usize, usize),
+    pub enemy: (usize, usize),
+    pub moves: (usize, usize),
+}
+/// R9269000, a strawman: Hard's.
+pub const HARD_CHAIN_SIZE: ChainSize = ChainSize {
+    own: (4, 4),
+    enemy: (3, 3),
+    moves: (6, 6),
+};
+/// R9269000: a Hard line's fewest actions before Submit.
+pub const HARD_SOLUTION_ACTIONS: usize = 5;
+/// R9269000: its fewest links.
+pub const HARD_CHAIN_LINKS: u32 = 2;
+/// R9269001, a strawman: its fewest near misses.
+pub const HARD_NEAR_MISSES: u32 = 5;
+/// R9269000: one Hard search's nodes.
+pub const HARD_SEARCH_NODES: u64 = 15_000;
+/// R9269000: one Hard seed's nodes; a puzzle takes about 50,000.
+pub const HARD_MAX_NODES: u64 = 300_000;
+/// R8365000: the Extreme profile, which deals the Hall of Fame's candidates: its cards.
+pub const EXTREME_CHAIN_SIZE: ChainSize = ChainSize {
+    own: (4, 5),
+    enemy: (3, 4),
+    moves: (7, 7),
+};
 /// R8365000: Extreme's fewest actions.
-pub const EXTREME_SOLUTION_ACTIONS: usize = 10;
-/// R8365000: Extreme's distractors.
-pub const EXTREME_DISTRACTORS: (usize, usize) = (3, 4);
-/// R8365000: Extreme's cards in hand.
-pub const EXTREME_HAND_CARDS: usize = 6;
-/// R8365000: Extreme's fewest niche cards.
-pub const EXTREME_NICHE_CARDS: usize = 2;
+pub const EXTREME_SOLUTION_ACTIONS: usize = 6;
+/// R8365000: its fewest links.
+pub const EXTREME_CHAIN_LINKS: u32 = 3;
+/// R8365000: its fewest near misses.
+pub const EXTREME_NEAR_MISSES: u32 = 10;
 /// R8365000: the nodes one Extreme search walks before its candidate is dropped.
-pub const EXTREME_SEARCH_NODES: u64 = 100_000;
+pub const EXTREME_SEARCH_NODES: u64 = 80_000;
 /// R8365000: the Extreme profile's name, in a seed and on the command line.
 pub const EXTREME_TIER_WORD: &str = "extreme";
 /// R8354000: text that heals, one card of which a Reach health deal deals first.
@@ -528,12 +576,8 @@ pub const PUZZLE_WIN_ON_DEATH_WORD: &str = "death:";
 pub const PUZZLE_WIN_SPELL_WORD: &str = "damage";
 /// R8354000: words that keep a spell out of a Win deal: it would fill the board or the deck back up.
 pub const PUZZLE_WIN_SPELL_EXCLUDED_WORDS: [&str; 3] = ["draw", "summon", "shuffle"];
-/// R8354000: Hard's niche cards by id: M #40 Feng Shui, VG #169 Meta Plays (a Linked pair).
-pub const PUZZLE_NICHE_CARDS: [&str; 2] = ["meditative-040", "vainglorious-169"];
-/// R8354000: niche by tag.
-pub const PUZZLE_NICHE_TAGS: [Tag; 1] = [Tag::Wincon];
-/// R8354000: niche by keyword.
-pub const PUZZLE_NICHE_KEYWORDS: [KeywordKind; 1] = [KeywordKind::Stack];
+/// R8354000: the tag of a card that wins another way.
+pub const PUZZLE_WIN_TAGS: [Tag; 1] = [Tag::Wincon];
 /// R8354000: text that wins another way.
 pub const PUZZLE_WIN_WORDS: [&str; 2] = ["win the game", "you also win"];
 /// R8354000: text that opens a prompt the solver cannot list.
@@ -579,10 +623,6 @@ pub const PUZZLE_DRAW_WORD: &str = "draw";
 pub const PUZZLE_LIBRARY_CARDS: usize = 3;
 /// R8363005, a strawman: how many of a hundred Medium deals use a Puzzle Box card.
 pub const PUZZLE_BOX_PERCENT_MEDIUM: i32 = 10;
-/// R8363005, a strawman: how many of a hundred Hard deals do.
-pub const PUZZLE_BOX_PERCENT_HARD: i32 = 25;
-/// R8365000: the percent of Extreme deals with a Puzzle Box card.
-pub const PUZZLE_BOX_PERCENT_EXTREME: i32 = 60;
 
 /// R8445002: a tight deal's groups of hits, each one Unit's whole health or the enemy hero's.
 pub const PUZZLE_TIGHT_GROUPS: (usize, usize) = (3, 4);
@@ -624,7 +664,7 @@ pub const PUZZLE_RATING_PER_TREE_DOUBLING: i32 = 25;
 /// R8354002, a strawman.
 pub const PUZZLE_RATING_PER_DISTRACTOR: i32 = 40;
 /// R8354002, a strawman.
-pub const PUZZLE_RATING_PER_NICHE: i32 = 60;
+pub const PUZZLE_RATING_PER_LINK: i32 = 40;
 /// R8354002, a strawman.
 pub const PUZZLE_RATING_PER_ORDER_PERCENT: i32 = 2;
 /// R8354002, a strawman.
@@ -633,6 +673,141 @@ pub const PUZZLE_RATING_PER_EXTRA_SOLUTION: i32 = 50;
 pub const PUZZLE_DAY_SEED_PREFIX: &str = "puzzle-";
 /// R8354004.
 pub const PUZZLE_RUSH_SEED_PREFIX: &str = "puzzle-rush-";
+
+// ---- Battlegrounds: the automatic combat (`battlegrounds::combat`) ----
+
+/// The attacks and thaws after which a combat is a tie, for boards that cannot hurt each other (Indestructible,
+/// high Armor, a healer). Of 12,000 random five-a-side fights, the longest one a side won took 84.
+pub const BG_ATTACK_CAP: usize = 100;
+/// The hero health a combat's board shows when its warband names none.
+pub const BG_HERO_HEALTH: i32 = HERO_HEALTH;
+
+// ---- Battlegrounds: the lobby (`battlegrounds`, docs/battlegrounds.md) ----
+
+/// BG13: fewest seats of a lobby.
+pub const BG_SEATS_MIN: usize = 2;
+/// BG0: most seats of a lobby.
+pub const BG_SEATS_MAX: usize = 8;
+/// BG0: Unit lanes, and backrow lanes behind them.
+pub const BG_LANES: usize = 5;
+/// BG2, a strawman: seconds to pick a hero.
+pub const BG_HERO_SECONDS: i32 = 30;
+/// BG2, a strawman: seconds of round 1's shop.
+pub const BG_SHOP_SECONDS: i32 = 35;
+/// BG2, a strawman: seconds each later round's shop adds.
+pub const BG_SHOP_SECONDS_STEP: i32 = 5;
+/// BG2, a strawman: most seconds of a shop, before an augment round's.
+pub const BG_SHOP_SECONDS_MAX: i32 = 75;
+/// BG2, a strawman: seconds an augment round adds.
+pub const BG_AUGMENT_SECONDS: i32 = 15;
+/// BG2, a strawman: most seconds a combat's playback takes.
+pub const BG_COMBAT_SECONDS_MAX: i32 = 25;
+/// BG2, a strawman: gold on round 1.
+pub const BG_GOLD_START: i32 = 3;
+/// BG2, a strawman: gold each later round adds.
+pub const BG_GOLD_STEP: i32 = 1;
+/// BG2, a strawman: most gold a round starts with, before what cards and augments add.
+pub const BG_GOLD_MAX: i32 = 10;
+/// BG3: the top tavern tier.
+pub const BG_TIER_MAX: i32 = 6;
+/// BG3, a strawman: Units a shop shows, by tavern tier from 1.
+pub const BG_SHOP_UNITS: [i32; 6] = [3, 4, 4, 5, 5, 5];
+/// BG3, a strawman: gold to reach tiers 2 to 6.
+pub const BG_TIER_COST: [i32; 5] = [5, 7, 8, 9, 10];
+/// BG3, a strawman: what each round waited takes off the next tier.
+pub const BG_TIER_COST_STEP: i32 = 1;
+/// BG3, a strawman: copies of each Unit in the lobby's pool, by the Unit's tier from 1.
+pub const BG_POOL_COPIES: [i32; 6] = [16, 15, 13, 11, 9, 7];
+/// BG3, a strawman: open backrow slots, by tavern tier from 1.
+pub const BG_BACKROW_SLOTS: [usize; 6] = [1, 2, 2, 3, 4, 5];
+/// BG3, a strawman: gold a Unit costs when its entry names no price.
+pub const BG_UNIT_PRICE: i32 = 3;
+/// BG3, a strawman: gold a sold Unit pays.
+pub const BG_SELL_PRICE: i32 = 1;
+/// BG3, a strawman: gold a refresh costs.
+pub const BG_REFRESH_PRICE: i32 = 1;
+/// BG3, a strawman: cards a hand holds.
+pub const BG_HAND_MAX: usize = 10;
+/// BG4: copies that fuse into a Radiant one.
+pub const BG_FUSE_COPIES: usize = 3;
+/// BG4: what a Radiant copy multiplies its entry's stats by.
+pub const BG_RADIANT_FACTOR: i32 = 2;
+/// BG4: cards a find offers.
+pub const BG_FIND_OPTIONS: usize = 3;
+/// BG7: heroes each player picks from.
+pub const BG_HERO_OPTIONS: usize = 4;
+/// BG8: the rounds that open with an augment offer.
+pub const BG_AUGMENT_ROUNDS: [i32; 3] = [3, 6, 9];
+/// BG8: augments an offer holds.
+pub const BG_AUGMENT_OPTIONS: usize = 3;
+/// BG8: from this round a tribe augment is offered only to a warband that fields the tribe.
+pub const BG_AUGMENT_TRIBE_ROUND: i32 = 6;
+/// BG8, a strawman: the weights of a lobby's three augment tiers.
+pub const BG_AUGMENT_TIER_WEIGHTS: [([BgAugmentTier; 3], i32); 18] = {
+    use BgAugmentTier::{Gold as G, Prismatic as P, Silver as S};
+    [
+        ([G, G, G], 22),
+        ([G, S, G], 18),
+        ([S, G, G], 12),
+        ([G, G, P], 12),
+        ([G, P, G], 10),
+        ([G, P, S], 6),
+        ([S, S, G], 5),
+        ([S, S, P], 5),
+        ([S, G, P], 5),
+        ([P, S, G], 4),
+        ([G, S, P], 2),
+        ([P, G, G], 2),
+        ([P, P, P], 1),
+        ([P, S, P], 1),
+        ([S, P, P], 1),
+        ([G, P, P], 1),
+        ([P, G, P], 1),
+        ([P, P, G], 1),
+    ]
+};
+/// BG10, a strawman: the most damage a combat deals, by the last round it holds for.
+pub const BG_DAMAGE_CAPS: [(i32, i32); 2] = [(3, 5), (7, 10)];
+/// BG10, a strawman: the most damage after `BG_DAMAGE_CAPS`' rounds.
+pub const BG_DAMAGE_CAP_LATE: i32 = 15;
+/// BG10, a strawman: with this many alive or fewer, damage has no cap.
+pub const BG_DAMAGE_UNCAPPED_ALIVE: usize = 4;
+/// BG10: the tier a survivor that is no Unit of the pool counts as.
+pub const BG_TOKEN_TIER: i32 = 1;
+/// BG10, a strawman: the rounds a past opponent is avoided for, by players alive at least.
+pub const BG_REMATCH_ROUNDS: [(usize, usize); 3] = [(5, 3), (4, 2), (3, 1)];
+/// BG10, a strawman: the round after whose combat a game ends, ranking the living by Health.
+pub const BG_ROUNDS_MAX: i32 = 30;
+/// Health a card or augment may take a hero down to: only a combat puts a player out (BG10).
+pub const BG_HEALTH_FLOOR: i32 = 1;
+/// Actions a seat may take in one shop, Ready and conceding apart: far more than its clock has time for, so what it
+/// stops is a script.
+pub const BG_ACTIONS_MAX: i32 = 300;
+/// Another seat's latest results a view shows (BG10).
+pub const BG_RIVAL_RESULTS: usize = 3;
+/// How deep one effect may set off Cries and tavern spells inside another, so two that set each other off end.
+pub const BG_NESTED_MAX: i32 = 3;
+/// A combat's own seed is a draw below this, so no player's client is sent the lobby's.
+pub const BG_COMBAT_SEEDS: i32 = 1_000_000_000;
+
+// ---- Battlegrounds: the plain bot (`battlegrounds::bot`), every number a strawman ----
+
+/// BG11: the strengths a bot plays at, from the noisiest: a card's score moves by up to this much.
+pub const BG_BOT_NOISE: [i32; 5] = [12, 8, 5, 3, 1];
+/// Actions a bot takes in one shop before it is ready, whatever it still wants.
+pub const BG_BOT_ACTIONS_MAX: i32 = 60;
+/// The round by which a bot wants to reach tiers 2 to 6.
+pub const BG_BOT_TIER_ROUNDS: [i32; 5] = [2, 5, 7, 9, 12];
+/// A Unit's worth to a bot per tier, over its Attack and Health.
+pub const BG_BOT_TIER_WORTH: i32 = 3;
+/// What sharing the bot's most-fielded tribe is worth.
+pub const BG_BOT_TRIBE_WORTH: i32 = 3;
+/// What each copy already owned is worth.
+pub const BG_BOT_PAIR_WORTH: i32 = 5;
+/// How much better than the weakest Unit fielded a card must be to take its lane.
+pub const BG_BOT_REPLACE_MARGIN: i32 = 3;
+/// Cards in hand from which a bot sells what it cannot play.
+pub const BG_BOT_HAND_FULL: usize = 7;
 
 /// Tests only (here and below): the whole-run walks' tuning (`walk_tests`). Each is `#[cfg(test)]`, so the
 /// shipped crate and the spec's constants table (B33's check reads only the lines before the first
@@ -714,3 +889,15 @@ pub const MAP_SEEDS: usize = 200;
 /// bounds, a row of one kind alone) turn up once in some hundreds of seeds.
 #[cfg(test)]
 pub const MAP_PIN_SEEDS: usize = 3000;
+/// Lobbies of bots the Battlegrounds walk (`battlegrounds::walk_tests`) plays, 2 to 8 seats in turn.
+#[cfg(test)]
+pub const BG_WALK_GAMES: usize = 210;
+/// Lobbies the ignored daily walk plays.
+#[cfg(test)]
+pub const BG_WALK_DAILY_GAMES: usize = 1000;
+/// Tests that share the walk's lobbies.
+#[cfg(test)]
+pub const BG_WALK_SHARDS: usize = 4;
+/// Of this many lobbies in a row the walk folds the first `BG_WALK_SHARDS` again from their logs.
+#[cfg(test)]
+pub const BG_WALK_FOLD_EACH: usize = 20;

@@ -42,6 +42,18 @@ export function passiveName(content: RunContent, id: string): string {
   return def === undefined ? id : t(def.name);
 }
 
+/**
+ * The run's refusals that name a card or relic open with its id (`crates/run`, #9310); the reader gets its name
+ * instead. Any other sentence is left as it is.
+ */
+export function namedRefusal(content: RunContent, refusal: string): string {
+  const [first = ""] = refusal.split(" ", 1);
+  const rest = refusal.slice(first.length);
+  if (passiveDef(content, first) !== undefined) return passiveName(content, first) + rest;
+  if (content.pool.some((card) => card.id === first)) return cardName(content, first) + rest;
+  return refusal;
+}
+
 function curseDef(content: RunContent, id: string): RunCurseDef | undefined {
   return content.curses.find((curse) => curse.id === id);
 }

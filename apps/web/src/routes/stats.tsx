@@ -47,6 +47,7 @@ import { EmptyState } from "../empty/EmptyState.tsx";
 import { LoadFailed } from "../failed/LoadFailed.tsx";
 import { Dialog } from "../game/Dialog.tsx";
 import { currentCatalog } from "../game/currentCatalog.ts";
+import { almanacCardPath, referencesOf } from "../game/deckbuilder/shelf.ts";
 import { faceModelIn, useFaceModel } from "../game/faces.ts";
 import { modeText } from "../game/modeText.ts";
 import { formatNumber, t, useLocale } from "../i18n/i18n.ts";
@@ -216,17 +217,9 @@ function keywordName(kind: KeywordKind): string {
   return readerTerms()?.keywords[kind] ?? kind;
 }
 
-/** R279, R3887000: every card a card's text names, token or not, the card itself left out, in the text's order. */
-function referencesOf(def: CardDef): CardDef[] {
-  return [...new Set(def.refs ?? [])].flatMap((id) => {
-    const named = catalog()[id];
-    return named !== undefined && id !== def.id ? [named] : [];
-  });
-}
-
 /** The tokens a card's text names (R279), the card itself left out: what the drill-down shows it makes. */
 function tokensOf(def: CardDef): CardDef[] {
-  return referencesOf(def).filter((named) => named.token);
+  return referencesOf(catalog(), def).filter((named) => named.token);
 }
 
 /** R3887000: the catalog's definition of `id`, which its plain text prints, or null for an id it holds none of. */
@@ -2092,7 +2085,7 @@ function StatsPage({ cardText }: { cardText: CardText }): ReactElement {
   });
   const extendedShown = extended !== null && extendedSections.includes(extended) ? extended : extendedSections[0];
   // R3887000: every card its text names, for the breakdown's Reference cards while Plain text is on.
-  const drillDownRefs = drillDownDef ? referencesOf(drillDownDef) : [];
+  const drillDownRefs = drillDownDef ? referencesOf(catalog(), drillDownDef) : [];
 
   // R4279001: the Cards tab's filters: the search, the set, rarity and cost the read asks for, the match type,
   // and the keyword, which the token rows read too (R4083000, R8229000).
@@ -3315,8 +3308,8 @@ function StatsPage({ cardText }: { cardText: CardText }): ReactElement {
                       <a
                         className="stats-drilldown-action button-secondary"
                         data-testid={statsTestid.drillDownAlmanac}
-                        href={paths.almanacCard(drillDownDef.id)}
-                        onClick={followInApp(paths.almanacCard(drillDownDef.id))}
+                        href={almanacCardPath(drillDownDef)}
+                        onClick={followInApp(almanacCardPath(drillDownDef))}
                       >
                         {t("View in the Almanac")}
                       </a>
@@ -3337,8 +3330,8 @@ function StatsPage({ cardText }: { cardText: CardText }): ReactElement {
                             <li key={token.id} className="stats-drilldown-token">
                               <a
                                 className="stats-drilldown-token-link"
-                                href={paths.almanacCard(token.id)}
-                                onClick={followInApp(paths.almanacCard(token.id))}
+                                href={almanacCardPath(token)}
+                                onClick={followInApp(almanacCardPath(token))}
                                 aria-label={t("View {name} in the Almanac", { name: readerName(token) })}
                               >
                                 <StatsDrillDownTokenFace def={token} />
@@ -3381,8 +3374,8 @@ function StatsPage({ cardText }: { cardText: CardText }): ReactElement {
                                 <PlainCard def={named} />
                                 <a
                                   className="stats-drilldown-action button-secondary"
-                                  href={paths.almanacCard(named.id)}
-                                  onClick={followInApp(paths.almanacCard(named.id))}
+                                  href={almanacCardPath(named)}
+                                  onClick={followInApp(almanacCardPath(named))}
                                   aria-label={t("View {name} in the Almanac", { name: readerName(named) })}
                                 >
                                   {t("View in the Almanac")}

@@ -34,10 +34,10 @@ pub enum PuzzleCommand {
     },
     /// Generate puzzles and print each with its solve report, or why its seed made none (§17.5).
     Gen {
-        /// easy, medium or hard.
+        /// easy, medium, hard or extreme.
         #[arg(long)]
         tier: String,
-        /// lethal, mirror, clearBoard, survive, reachHealth or win; every family by default.
+        /// lethal, mirror, clearBoard, survive, reachHealth or win; every one the tier deals by default.
         #[arg(long)]
         goal: Option<String>,
         /// The first seed; with --count n the next are `<seed>-1` to `<seed>-(n-1)`.
@@ -66,6 +66,8 @@ pub fn run(args: Args) -> Result<()> {
             let tier = parse_tier(&tier)?;
             let families = match goal {
                 Some(goal) => vec![parse_family(&goal)?],
+                // R9269000: a chain deal is set for its own goals alone.
+                None if matches!(tier, Tier::Hard | Tier::HallOfFame) => GoalFamily::CHAIN.to_vec(),
                 None => GoalFamily::ALL.to_vec(),
             };
             jackioh_cards::register_all();
