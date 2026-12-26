@@ -28478,6 +28478,33 @@
       "action": "plan",
       "asks": [],
       "failures": 0,
+      "file_wait": {
+        "behind": [
+          9448,
+          9438,
+          9404,
+          9400
+        ],
+        "building": [],
+        "ends": "2026-12-26T17:32:36Z",
+        "paths": [
+          "crates/server/README.md",
+          "crates/run/src/battlegrounds/mod.rs",
+          "crates/run/src/battlegrounds/lobby.rs",
+          "crates/run/src/battlegrounds/view.rs",
+          "crates/run/src/battlegrounds/lobby_tests.rs",
+          "crates/run/src/battlegrounds/saved_tests.rs",
+          "crates/run/README.md",
+          "crates/shared/src/host/battlegrounds.rs",
+          "crates/server/src/battlegrounds/actor.rs",
+          "crates/server/tests/actor/battlegrounds.rs",
+          "apps/web/src/wire/generated/BgRivalView.ts",
+          "apps/web/src/wire/run.ts",
+          "spec/18-battlegrounds.md",
+          "crates/server/src/config.rs"
+        ],
+        "since": "2026-12-26T15:32:36Z"
+      },
       "forced": false,
       "handoff": {
         "at": "2026-12-26T15:08:29Z",
