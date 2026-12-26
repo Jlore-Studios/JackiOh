@@ -33350,6 +33350,13 @@
           "claude": "strong"
         }
       }
+    },
+    "9409": {
+      "difficulty": "hard",
+      "failures": 0,
+      "feedback_since": "2026-12-26T08:38:49Z",
+      "issue": 9403,
+      "kind": "revise"
     }
   },
   "labels_synced": "b38e7fc47aa2afbe",
