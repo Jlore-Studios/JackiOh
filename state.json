@@ -28059,6 +28059,28 @@
       "action": "plan",
       "asks": [],
       "failures": 0,
+      "file_wait": {
+        "behind": [
+          9356,
+          9293,
+          9065,
+          9256
+        ],
+        "building": [
+          9256
+        ],
+        "ends": "2026-12-26T04:32:17Z",
+        "paths": [
+          "crates/cards/catalog.json",
+          "crates/cards/card-text.yaml",
+          "crates/cards/chinese.json",
+          "crates/engine/src/subsystems/fuse.rs",
+          "crates/run/src/battlegrounds/mod.rs",
+          "crates/run/README.md",
+          "spec/18-battlegrounds.md"
+        ],
+        "since": "2026-12-26T02:32:17Z"
+      },
       "forced": false,
       "handoff": {
         "at": "2026-12-26T00:30:08Z",
