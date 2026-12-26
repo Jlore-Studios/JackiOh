@@ -230,7 +230,7 @@ describe("the shop, by drag and by tap", () => {
 
   describe.each(["shop", "hand"] as const)("a target in the %s", (where) => {
     const target = card(STEVEN, { gold: 3 });
-    const place = `${where === "shop" ? "tavern" : "side"}-${String(target.uid)}`;
+    const place = `${where === "shop" ? "tavern" : "hand"}-${String(target.uid)}`;
     const tableWith = (held: BgCardView[], changes: Partial<BgView["own"]> = {}): BgView =>
       shopView({
         hand: where === "hand" ? [...held, target] : held,
@@ -277,11 +277,26 @@ describe("the shop, by drag and by tap", () => {
     const [own, wanted, held] = [card(STEVEN), card(TRAINER, { gold: 3 }), card(COIN)];
     const store = show(shopView({ hand: [held], board: lanes(own), shop: { ...shopView().own.shop, units: [wanted] } }));
     drag(bgTestid.card(own.uid), `tavern-${String(wanted.uid)}`);
-    drag(bgTestid.card(wanted.uid), `side-${String(held.uid)}`);
+    drag(bgTestid.card(wanted.uid), `hand-${String(held.uid)}`);
+    drag(bgTestid.card(wanted.uid), "hand");
     expect(store.acted).toEqual([
       { type: "sell", uid: own.uid },
       { type: "buy", uid: wanted.uid },
+      { type: "buy", uid: wanted.uid },
     ]);
+  });
+
+  it.each(["mouse", "touch"] as const)("a card put back in the hand asks for nothing, a spell too: %s", (kind) => {
+    const own = card(STEVEN);
+    const [coin, fortify, unit] = [card(COIN), card(FORTIFY, { targets: [own.uid] }), card(TRAINER)];
+    const store = show(shopView({ hand: [coin, fortify, unit], board: lanes(own) }));
+    for (const held of [coin, fortify, unit]) {
+      for (const where of [`hand-${String(held.uid)}`, `hand-${String(unit.uid)}`, "hand"]) drag(bgTestid.card(held.uid), where, kind);
+    }
+    expect(store.acted).toEqual([]);
+    expect(screen.queryByTestId(bgTestid.cancel)).toBeNull();
+    drag(bgTestid.card(coin.uid), "side", kind);
+    expect(store.acted).toEqual([{ type: "play", uid: coin.uid }]);
   });
 
   it.each(paths)("aims the hero power: %s", (path) => {

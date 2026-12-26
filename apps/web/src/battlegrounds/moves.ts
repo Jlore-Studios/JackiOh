@@ -10,8 +10,8 @@ export type BgRow = "units" | "backrow";
 /** What is carried: a card, by where it is, or the hero power on its way to a Unit. */
 export type BgSource = { on: "shop" | "hand"; card: BgCardView } | { on: BgRow; card: BgCardView; lane: number } | { on: "power" };
 
-/** Where it is let go: a zone, or anywhere else on that side of the table, on the card `uid` there if it is on one. */
-export type BgPlace = { on: BgRow; lane: number } | { on: "tavern" | "side"; uid?: number };
+/** Where it is let go: a zone, between the zones of the viewer's side, or the tavern or hand, on the card `uid` there if any. */
+export type BgPlace = { on: BgRow; lane: number } | { on: "side" } | { on: "tavern" | "hand"; uid?: number };
 
 /** What waits for a Unit to be chosen. */
 export type BgAim = { on: "power" } | { on: "card"; uid: number; lane?: number };
@@ -38,11 +38,12 @@ export function sourceOf(view: BgView, uid: number): BgSource | null {
 /** The place a card is in, for a press on it. */
 export function placeOf(source: Exclude<BgSource, { on: "power" }>): BgPlace {
   if (source.on === "units" || source.on === "backrow") return { on: source.on, lane: source.lane };
-  return { on: source.on === "shop" ? "tavern" : "side", uid: source.card.uid };
+  return { on: source.on === "shop" ? "tavern" : "hand", uid: source.card.uid };
 }
 
 /** The card at `place`, by its uid. */
 function cardAt(view: BgView, place: BgPlace): number | null {
+  if (place.on === "side") return null;
   if (!("lane" in place)) return place.uid ?? null;
   return (place.on === "units" ? view.own.board : view.own.backrow)[place.lane - 1]?.uid ?? null;
 }
@@ -101,9 +102,11 @@ export function planMove(view: BgView, source: BgSource, place: BgPlace): BgMove
   }
   if (source.on === "shop") return place.on === "tavern" ? null : act({ type: "buy", uid });
   if (place.on === "tavern") return act({ type: "sell", uid });
-  if (source.on !== "hand") {
+  if ("lane" in source) {
     return place.on === source.on && place.lane !== source.lane ? act({ type: "move", uid, lane: place.lane }) : null;
   }
+  // Put back in the hand, a card asks for nothing: a spell with no target would be spent.
+  if (place.on === "hand") return null;
   if (spell) return castMove(source.card);
   const onto = cardAt(view, place);
   // A card may join a Unit its own targets list, in the lane that Unit holds.

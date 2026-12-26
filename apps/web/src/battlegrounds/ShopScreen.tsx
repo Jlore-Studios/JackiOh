@@ -55,11 +55,12 @@ function slotTier(lane: number): number {
   return bgConstants().backrowSlots.findIndex((slots) => slots >= lane) + 1;
 }
 
-/** `data-bg-drop`'s words back into a place: a row and its lane, or a side and the card under the pointer, if any. */
+/** `data-bg-drop`'s words back into a place: a row and its lane, the side they are on, or the tavern or hand and the card under the pointer, if any. */
 function dropPlace(where: string): BgPlace {
   const [on, number] = where.split("-");
   if (on === "units" || on === "backrow") return { on, lane: Number(number) };
-  return { on: on === "tavern" ? "tavern" : "side", ...(number === undefined ? {} : { uid: Number(number) }) };
+  if (on !== "tavern" && on !== "hand") return { on: "side" };
+  return { on, ...(number === undefined ? {} : { uid: Number(number) }) };
 }
 
 function stillAims(view: BgView, aiming: Aiming | null): BgAim | null {
@@ -344,9 +345,9 @@ export function ShopScreen(): ReactElement {
       {row("units", own.board)}
       {row("backrow", own.backrow)}
 
-      <ul className="bg-hand" aria-label={handPlace("you")} data-testid={bgTestid.hand} data-bg-drop="side" data-bg-scrolls="">
+      <ul className="bg-hand" aria-label={handPlace("you")} data-testid={bgTestid.hand} data-bg-drop="hand" data-bg-scrolls="">
         {own.hand.map((card) => (
-          <li key={card.uid} data-bg-drop={`side-${String(card.uid)}`}>
+          <li key={card.uid} data-bg-drop={`hand-${String(card.uid)}`}>
             <BgCard
               card={card}
               selected={carried?.on === "hand" && carried.card.uid === card.uid}
