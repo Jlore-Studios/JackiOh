@@ -60020,6 +60020,10 @@
       "9417": {
         "at": "2026-12-26T09:56:12Z",
         "why": "Confirmed: InviteList (LobbyScreen.tsx:909) only adds to `sent` and gets no `busy`, so in a 2v2 a friend who left stays Invited, and a double press spends two hourly invites (lobby/mod.rs:1001). Keep R8891000: only a friend seen seated becomes invitable again."
+      },
+      "9418": {
+        "at": "2026-12-26T09:56:15Z",
+        "why": "Confirmed: soundTables.ts parses 358 KB of JSON5 and scans it for doubled keys at load; the scan alone took 19-24 ms in Node 24. No ruling I found chose this. Measure JSON5.parse first, keep the catalog checks in the page, and close it unbuilt if the saving is noise."
       }
     },
     "auto_approved": [
