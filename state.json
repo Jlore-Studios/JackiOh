@@ -62072,20 +62072,7 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {
-      "9457": {
-        "at": "2026-12-26T16:24:40Z",
-        "why": "Confirmed: a turn hook that opens a prompt gets no price (evaluate.rs:5028, 5104), so R9131013's Discover left Dangerous Variant unpriced. R5678000 already answers an Activate's prompt this way. Keep the answer cap small and measure with a forced FvH #101 comparison."
-      },
-      "9458": {
-        "at": "2026-12-26T16:24:42Z",
-        "why": "Confirmed: evaluate.rs:2913 counts an Activate on every turn of the stay, capped only by Brittle and Durability (:763), and crates/ai/src never reads the cooldown activate.rs:536 enforces. No ruling chose this. Change only the stay count; scene tests are enough."
-      },
-      "9459": {
-        "at": "2026-12-26T16:24:45Z",
-        "why": "Both Drills changed in #9280 after the sweep that banned them. But its own rule names four cards, not two: S+ #69 (cost 2 to 1) and M #26 (3 to 2) also changed since that sweep. Sweep all four, fixed before the first game, and correct the ids in the acceptance criteria."
-      }
-    },
+    "auto": {},
     "auto_approved": [
       "2026-12-26T04:41:50Z",
       "2026-12-26T04:41:50Z",
@@ -62107,7 +62094,10 @@
       "2026-12-26T10:26:10Z",
       "2026-12-26T10:26:10Z",
       "2026-12-26T16:18:14Z",
-      "2026-12-26T16:18:14Z"
+      "2026-12-26T16:18:14Z",
+      "2026-12-26T16:24:47Z",
+      "2026-12-26T16:24:47Z",
+      "2026-12-26T16:24:47Z"
     ],
     "decided": [
       {
