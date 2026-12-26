@@ -62047,6 +62047,10 @@
       "9458": {
         "at": "2026-12-26T16:24:42Z",
         "why": "Confirmed: evaluate.rs:2913 counts an Activate on every turn of the stay, capped only by Brittle and Durability (:763), and crates/ai/src never reads the cooldown activate.rs:536 enforces. No ruling chose this. Change only the stay count; scene tests are enough."
+      },
+      "9459": {
+        "at": "2026-12-26T16:24:45Z",
+        "why": "Both Drills changed in #9280 after the sweep that banned them. But its own rule names four cards, not two: S+ #69 (cost 2 to 1) and M #26 (3 to 2) also changed since that sweep. Sweep all four, fixed before the first game, and correct the ids in the acceptance criteria."
       }
     },
     "auto_approved": [
