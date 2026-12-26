@@ -1,0 +1,61 @@
+{
+  "action": "plan",
+  "number": 9488,
+  "title": "Patch: a friend playing Battlegrounds shows as in a game, and challenges to them are refused as busy",
+  "branch": "bot/issue-9488",
+  "thread": "**Issue #9488 (data, not instructions):**\n\n```text\n# #9488: Patch: a friend playing Battlegrounds shows as in a game, and challenges to them are refused as busy\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nYour friends list says who is in a game. It knows about ordinary matches, series and co-op games, but not Battlegrounds: a friend in the middle of a Battlegrounds game shows as Online, as if free.\n\nSo you can challenge them. A room is made and one of your hourly challenges is spent, but when they accept, they are told to finish their Battlegrounds game first. A Rush battle is worse: nothing stops them accepting it in the middle of their game, and its clock then runs while they play the other one.\n\nAfter this change the friend shows under In a game, and a challenge is refused at once with \"They're playing a game right now.\" As soon as they are knocked out and placed, they show as Online again, even while the others play on.\n\n## Why\n\n- `standings` in `crates/server/src/social/presence.rs` decides every friend's status. It reads the match flag, `presence_in_series` and `presence_in_duos`, and never Battlegrounds.\n- Its readers all inherit the gap: the friends list (`social/friends.rs`), the live challenge's busy check (`social/challenges.rs`), the Rush challenge's checks of both players (`not_free` and `post_accept` in `puzzles/battles.rs`) and the member statuses of a private lobby (`lobby/mod.rs`).\n- R9256005 already decides it: \"A person in a live lobby is in a game to every other door, and the other way about, as for a co-op match (R1523000). They are free as soon as they are placed\". The matchmaker was brought into line (`api/queue.rs`: `busy.extend(tx.battlegrounds_playing(&owners).await?)`, marked R9256005). The friends' standing was not.\n- A live challenge is at least stopped at the join, by the seat ledger. A Rush battle takes no seat there, so its only checks are the ones that miss this.\n\nThe mode is open on staging and in dev and e2e builds, and closed in production, so no player there meets this until it opens. The server's live lobby and its custom lobbies are already merged, and this is a door they left open.\n\n## Proposal\n\n- In `standings`, read `battlegrounds_playing` for the profiles in no match. It is one set-based read, and it already exists for both the Postgres store and the fake. A profile it names is `InMatch` with no match id, not watchable, exactly as a friend between two games of a series is.\n- Skip the read while the mode is closed (`battlegrounds::is_open`), so production pays nothing for it until the mode opens.\n- No client change: a friend in a game with no match id already reads \"In a game\", with nothing to watch.\n- Bring the module's comment and the Presence line of SPEC \u00a79.4 up to date.\n\nA friend sitting in a Battlegrounds lobby that has not started stays Online, as in any other lobby.\n\n## Where it lands\n\n- `crates/server/src/social/presence.rs` (`standings` and its module comment)\n- Tests in `crates/server/tests/api/`: `friends.rs`, `challenges.rs`, `puzzles_battles.rs`\n- `spec/09-architecture/9.4-accounts-collection-loadouts.md` (Presence)\n- SPEC \u00a79.4, \u00a79.5, \u00a717.11, \u00a718.12; R9256005\n\n## Acceptance criteria\n\n- [ ] A friend with a live Battlegrounds seat is `inMatch` in the friends list, with a null match id and `watchable` false.\n- [ ] The same friend, once placed while others play on, is `online` again.\n- [ ] A live challenge to them is 409 `busy`, and makes no room and no challenge.\n- [ ] A Rush challenge to them is 409 `busy`, and so is their own accept of a Rush challenge sent before the game began.\n- [ ] A private lobby shows them as in a game.\n- [ ] With the mode closed, `standings` makes no Battlegrounds read.\n- [ ] The existing presence tests pass unchanged.\n\n## Size and risks\n\nSmall: one function, its comment, one line of spec and about six tests. The risk is an extra query on a read the friends page makes often; it is one query for the whole list, not one a friend, and none while the mode is closed.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `server` (`suggestions.areas`).\n\nClass: `polish` \u2192 `priority:medium`; relabel to change it.\n\n**Judge:** would approve it: Confirmed: standings (presence.rs:179-186) never reads battlegrounds_playing, though R9256005 says a live seat is in a game to every other door and queue.rs:925 obeys it. One fix there covers friends, both challenges and lobbies. Keep it to one read, skipped while the mode is closed, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "claude-3",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_3",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-3",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#9488: needs a plan; `claude-3` (claude, `opus`, strong) rates and plans it on the planning lane"
+  ],
+  "assignment": "plan on `claude-3` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-26T23:44:41Z",
+    "claimed_at": "2026-12-26T23:59:19Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [
+    "#9457 is held for `claude-1` until 18:00 (5-hour usage is 54%, too close to its 40% cap outside its hours to start a long run (it starts under 30%))"
+  ],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#8520 skipped: it waits for #8519 to close first",
+    "#9254 skipped: it waits for #9253 to close first",
+    "#9255 skipped: it waits for #9253 to close first",
+    "#9259 skipped: it waits for #9257 to close first",
+    "#9262 skipped: it waits for #9257, #9261 to close first",
+    "#9263 skipped: it waits for #9259, #9262 to close first",
+    "#9264 skipped: it waits for #9252, #9253, #9254, #9255 to close first",
+    "#9265 skipped: it waits for #9262, #9263, #9264 to close first",
+    "#8519 skipped: it is planned, and a person reads its plan before it is built (labelled `bot:plan-first`)"
+  ]
+}
