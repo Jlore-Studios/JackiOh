@@ -17,7 +17,7 @@ use crate::api::http::lock;
 use crate::app::{App, now_ms};
 use crate::battlegrounds::actor::{BgActor, BgActorInput, create_actor, voided};
 use crate::battlegrounds::store::BgGameRow;
-use crate::battlegrounds::{content, is_open, release};
+use crate::battlegrounds::{content, is_open, lobby, release};
 use crate::config::MATCH_OVER_CLOSE_CODE;
 use crate::db::store::StoreError;
 
@@ -102,6 +102,7 @@ impl BgRegistry {
             let save = voided(id, row.version, row.seats.len(), now_ms());
             if one_tx!(app.db, |t| t.battlegrounds_save(&save).await?)? {
                 release(app, id, &row.seats, |_| true);
+                lobby::tell_reopened(app, &row.seats).await;
                 tracing::warn!(event = "battlegrounds.voided", gameId = %id, contentVersion = %row.content_version);
             }
             return Err(BgAttachError::NotFound);

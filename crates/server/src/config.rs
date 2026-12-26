@@ -1263,12 +1263,20 @@ pub const PING_SHOW_MS: i64 = 2_500;
 
 /// R9256001: also what the dev route's bots play at.
 pub use jackioh_shared::config::BG_TAKEOVER_STRENGTH;
-/// R9256002: how long a live game goes unsaved before the sweep resumes it: longer than any phase, at whose end
-/// the server playing it saves, by one more pass of the sweep.
-pub const BG_RESUME_AFTER_MS: i64 = (jackioh_run::config::BG_SHOP_SECONDS_MAX as i64
-    + jackioh_run::config::BG_AUGMENT_SECONDS as i64
+/// R9256002: how long a live game goes unsaved before the sweep resumes it: longer than any phase, a slow lobby's
+/// shop too (R9258001), at whose end the server playing it saves, by one more pass of the sweep.
+pub const BG_RESUME_AFTER_MS: i64 = ((jackioh_run::config::BG_SHOP_SECONDS_MAX
+    + jackioh_run::config::BG_AUGMENT_SECONDS) as i64
+    * jackioh_run::config::BG_SHOP_SLOW_PERCENT as i64
+    / jackioh_engine::config::PERCENT as i64
     + MATCH_REAPER_INTERVAL_SECONDS)
     * MS_PER_SECOND;
+/// R9258000: how long a custom lobby stays open after its last change, a room code's time.
+pub const BG_LOBBY_TTL_MS: i64 = ROOM_CODE_TTL_SECONDS * MS_PER_SECOND;
+/// R9258000: a custom lobby's link, before its code.
+pub const BG_LOBBY_PATH: &str = "/battlegrounds/lobby/";
+/// R9258005, a strawman: the live Battlegrounds games there may be at once, of every kind.
+pub const BG_LIVE_GAMES_MAX: i64 = 50;
 /// How many of a seat's latest accepted nonces its actor knows again: over ten seconds of the fastest seat's.
 pub const BG_NONCES_KEPT: usize = 64;
 

@@ -7,8 +7,10 @@ use std::sync::Arc;
 use serde_json::{Value, json};
 use tokio::time::Duration;
 
-use jackioh_run::battlegrounds::{BgAction, BgPhase, BgState, bg_bot_action, bg_shop_seconds, bg_view};
-use jackioh_run::config::{BG_HERO_SECONDS, BG_SEATS_MAX, BG_SHOP_SECONDS_MAX};
+use jackioh_run::battlegrounds::{
+    BgAction, BgPace, BgPhase, BgState, bg_bot_action, bg_shop_seconds, bg_view,
+};
+use jackioh_run::config::{BG_AUGMENT_ROUNDS, BG_HERO_SECONDS, BG_SEATS_MAX, BG_SHOP_SECONDS_MAX};
 use jackioh_server::api::http::ApiError;
 use jackioh_server::app::{App, now_ms};
 use jackioh_server::battlegrounds::actor::BgActor;
@@ -22,7 +24,11 @@ use jackioh_server::config::{
 use jackioh_server::seats::Seat;
 use jackioh_shared::host::battlegrounds::{BgFightView, BgServerMessage};
 
+use jackioh_server::actor::ws_server::SOCIAL_PATH;
+use jackioh_server::db::fake::FakeTables;
+
 use super::duos::{PROMPTLY, Served, WsClient, ms, serve, settle};
+use crate::api::battlegrounds_lobbies::{filled, started, view};
 use crate::support::deps::{TestAppOptions, empty_test_app, record_logs, test_app_with};
 use crate::support::store::{Account, account, fail_on, fake_lock, q, stop_failing};
 
@@ -154,9 +160,13 @@ fn in_phase(round: i32, phase: BgPhase) -> impl Fn(&BgState) -> bool {
 
 /// Every place once, the first the winner's, and the row the same.
 fn assert_placed(state: &BgState, row: &BgGameRow) {
+    assert_placed_of(BG_SEATS_MAX, state, row);
+}
+
+fn assert_placed_of(seats: usize, state: &BgState, row: &BgGameRow) {
     let places: BTreeSet<i32> = state.seats.iter().filter_map(|seat| seat.place).collect();
-    assert_eq!(places.len(), BG_SEATS_MAX, "{places:?}");
-    assert_eq!((places.first(), places.last()), (Some(&1), Some(&8)));
+    let wanted: BTreeSet<i32> = (1..).take(seats).collect();
+    assert_eq!((places, state.seats.len()), (wanted, seats));
     let kept: Vec<Option<i32>> = row.seats.iter().map(|seat| seat.place).collect();
     assert_eq!(kept, state.seats.iter().map(|seat| seat.place).collect::<Vec<_>>());
     assert!(row.ended_at.is_some() && row.state.is_none() && !row.voided, "{row:?}");
@@ -200,7 +210,8 @@ async fn r9256000_a_lobby_nobody_hurries_runs_to_its_clocks() {
     settle().await;
     let row = h.row().await;
     assert_placed(&h.state(), &row);
-    let clocks = BG_HERO_SECONDS + (1..=last).map(bg_shop_seconds).sum::<i32>();
+    let clocks =
+        BG_HERO_SECONDS + (1..=last).map(|round| bg_shop_seconds(round, BgPace::Normal)).sum::<i32>();
     let took = row.ended_at.expect("its end") - row.created_at;
     assert!(took >= i64::from(clocks) * 1_000, "{took} ms, {last} rounds of {clocks} s");
 }
@@ -570,4 +581,193 @@ async fn r9256001_a_dropped_socket_keeps_the_seat_for_the_grace() {
     tokio::time::sleep(ms(DISCONNECT_GRACE_MS)).await;
     assert_eq!(h.state().seats[0].bot, None, "back in time");
     assert_eq!(back.close_code(), None);
+}
+
+// Custom lobbies (R9258000 to R9258004)
+
+/// The first game of a custom lobby, started over HTTP, and the lobby's code.
+async fn custom(count: u32, seats: usize, pace: &str) -> (Lobby, String) {
+    let app = empty_test_app().await;
+    let mut people = Vec::new();
+    for n in 1..=count {
+        people.push(account(&app, n, "Player").await);
+    }
+    let code = filled(&app, &people, seats, pace).await;
+    let id = started(&app, &people, &code).await;
+    (Lobby { served: serve(&app), app, people, id }, code)
+}
+
+/// The game played to its end by everyone in it.
+async fn played_out(h: Lobby) -> (Lobby, Vec<WsClient>) {
+    let h = Arc::new(h);
+    let mut playing = tokio::task::JoinSet::new();
+    for seat in 0..h.people.len() {
+        let h = Arc::clone(&h);
+        playing.spawn(async move {
+            let client = h.seat(seat).await;
+            h.play(&client, seat, over).await;
+            (seat, client)
+        });
+    }
+    let mut clients = playing.join_all().await;
+    clients.sort_by_key(|(seat, _)| *seat);
+    h.wait_until(over).await;
+    settle().await;
+    let h = Arc::try_unwrap(h).unwrap_or_else(|_| panic!("the only reference"));
+    (h, clients.into_iter().map(|(_, client)| client).collect())
+}
+
+/// Open again, nobody Ready.
+async fn assert_returned(h: &Lobby, code: &str) {
+    for (at, who) in h.people.iter().enumerate() {
+        let shown = view(&h.app, who, code).await;
+        assert_eq!((&shown["started"], &shown["gameId"]), (&json!(false), &Value::Null), "{shown}");
+        assert_eq!(shown["you"], json!(at), "in the seat it had");
+        let seats = shown["seats"].as_array().expect("the seats");
+        assert!(seats.iter().all(|seat| seat["ready"] == false), "{shown}");
+        assert_eq!(h.app.seats.of(&who.id), None);
+    }
+}
+
+#[tokio::test(start_paused = true)]
+async fn r9258003_one_person_and_seven_bots_play_and_return_to_the_lobby() {
+    let (h, code) = custom(1, 8, "fast").await;
+    let social = h.served.connect(SOCIAL_PATH, &h.people[0].token).await;
+    let nudge = json!({ "type": "battlegroundsLobby", "code": code });
+    assert_eq!(h.state().pace, BgPace::Fast);
+    let (h, _) = played_out(h).await;
+    assert_placed_of(8, &h.state(), &h.row().await);
+    assert!(social.wait_for(0, PROMPTLY, |frame| *frame == nudge).await.is_some(), "told it is open again");
+    assert_returned(&h, &code).await;
+    let next = started(&h.app, &h.people, &code).await;
+    assert_ne!(next, h.id);
+    assert_eq!(h.app.seats.of(&h.people[0].id), Some(Seat::Battlegrounds(next)));
+}
+
+#[tokio::test(start_paused = true)]
+async fn r9258003_eight_people_play_to_their_places() {
+    let (h, code) = custom(8, 8, "normal").await;
+    let (h, _) = played_out(h).await;
+    let row = h.row().await;
+    assert_placed_of(8, &h.state(), &row);
+    assert!(row.seats.iter().all(|seat| !seat.bot && seat.profile_id.is_some()), "{row:?}");
+    assert_returned(&h, &code).await;
+}
+
+#[tokio::test(start_paused = true)]
+async fn r9258003_three_people_and_no_bots_meet_ghosts() {
+    let (h, code) = custom(3, 3, "normal").await;
+    let (h, clients) = played_out(h).await;
+    assert_placed_of(3, &h.state(), &h.row().await);
+    let fights: Vec<Value> = clients.iter().flat_map(|client| client.of_type("fight")).collect();
+    assert!(fights.iter().any(|frame| frame["fight"]["foe"]["ghost"] == true), "{} fights", fights.len());
+    assert!(fights.iter().any(|frame| frame["fight"]["foe"]["ghost"] == false));
+    assert_returned(&h, &code).await;
+}
+
+/// Changes the saved lobby of `h`'s game, which no server plays.
+async fn tamper(h: &Lobby, change: impl Fn(&mut BgState)) {
+    let mut data = fake_lock(&h.app).await;
+    let row = &mut data.tables.battlegrounds.games[0];
+    let mut state: BgState = serde_json::from_str(row.state.as_deref().expect("a state")).expect("the lobby");
+    change(&mut state);
+    row.state = Some(serde_json::to_string(&state).expect("its JSON"));
+}
+
+#[tokio::test(start_paused = true)]
+async fn r9258003_a_voided_game_reopens_its_lobby() {
+    let (h, code) = custom(1, 2, "normal").await;
+    registry(&h.app).stop_all().await;
+    tamper(&h, |state| state.seats[1].bot = Some(99)).await;
+    tokio::time::sleep(ms(BG_RESUME_AFTER_MS + 1)).await;
+    let social = h.served.connect(SOCIAL_PATH, &h.people[0].token).await;
+    sweep(&h.app).await.expect("a sweep");
+    assert!(h.row().await.voided);
+    let nudge = json!({ "type": "battlegroundsLobby", "code": code });
+    assert!(social.wait_for(0, PROMPTLY, |frame| *frame == nudge).await.is_some());
+    assert_returned(&h, &code).await;
+    started(&h.app, &h.people, &code).await;
+}
+
+#[tokio::test(start_paused = true)]
+async fn r9258001_a_slow_game_keeps_its_pace_over_a_restart_and_is_not_swept_mid_shop() {
+    let (h, _) = custom(1, 2, "slow").await;
+    let me = h.seat(0).await;
+    h.play(&me, 0, in_phase(1, BgPhase::Shop)).await;
+    let left = |clock: &Value| {
+        clock["deadline"].as_i64().expect("a deadline") - clock["now"].as_i64().expect("a time")
+    };
+    let first = i64::from(bg_shop_seconds(1, BgPace::Slow)) * 1_000;
+    assert_eq!(left(&me.of_type("clock").pop().expect("a clock")), first);
+
+    // The longest shop there is: the last augment round's.
+    let last = BG_AUGMENT_ROUNDS[BG_AUGMENT_ROUNDS.len() - 1];
+    registry(&h.app).stop_all().await;
+    tamper(&h, |state| state.round = last).await;
+    let me = h.seat(0).await;
+    let whole = i64::from(bg_shop_seconds(last, BgPace::Slow)) * 1_000;
+    let clock = me.of_type("clock").pop().expect("a clock");
+    assert!(whole - left(&clock) < 1_000, "{clock}");
+    assert!(whole > i64::from(bg_shop_seconds(last, BgPace::Normal)) * 1_000);
+
+    let other =
+        test_app_with(TestAppOptions { db: Some(h.app.db.clone()), ..TestAppOptions::default() }).await;
+    let version = h.row().await.version;
+    tokio::time::sleep(ms(whole - 2_000)).await;
+    sweep(&other).await.expect("a sweep");
+    assert!(registry(&other).get(&h.id).is_none(), "its own server still plays it");
+    assert_eq!((h.state().phase, h.row().await.version), (BgPhase::Shop, version));
+}
+
+#[tokio::test(start_paused = true)]
+async fn r9258002_a_custom_bot_says_so_and_a_taken_over_seat_does_not() {
+    let (h, _) = custom(2, 3, "fast").await;
+    let (me, leaver) = (h.seat(0).await, h.seat(1).await);
+    leaver.hang_up().await;
+    h.play(&me, 0, |state| state.seats[1].bot.is_some()).await;
+    settle().await;
+    let shown = me.of_type("view").pop().expect("a view");
+    let marks: Vec<&Value> =
+        shown["view"]["seats"].as_array().expect("the seats").iter().map(|seat| &seat["bot"]).collect();
+    assert_eq!(marks, [&Value::Null, &Value::Null, &json!(true)]);
+}
+
+/// Every table of the store before a custom game's Start and after its end, the Battlegrounds' own and the presence any
+/// request marks emptied.
+async fn tables_around_a_custom_game() -> (FakeTables, FakeTables) {
+    let app = empty_test_app().await;
+    let people = vec![account(&app, 1, "Player").await, account(&app, 2, "Player").await];
+    let code = filled(&app, &people, 3, "fast").await;
+    let tables = async || {
+        let mut tables = fake_lock(&app).await.tables.clone();
+        tables.battlegrounds = Default::default();
+        tables.social.presence = Default::default();
+        tables
+    };
+    let before = tables().await;
+    let id = started(&app, &people, &code).await;
+    let (h, _) = played_out(Lobby { served: serve(&app), app: Arc::clone(&app), people, id }).await;
+    assert_placed_of(3, &h.state(), &h.row().await);
+    assert_returned(&h, &code).await;
+    (before, tables().await)
+}
+
+#[tokio::test(start_paused = true)]
+async fn r9258004_a_custom_game_moves_no_rating() {
+    let (before, after) = tables_around_a_custom_game().await;
+    assert_eq!(after.profiles, before.profiles);
+    assert_eq!(after.season_ranks, before.season_ranks);
+    assert_eq!(after.rated_games, before.rated_games);
+}
+
+#[tokio::test(start_paused = true)]
+async fn r9258004_a_custom_game_pays_nothing() {
+    let (before, after) = tables_around_a_custom_game().await;
+    assert_eq!(after.economy, before.economy);
+}
+
+#[tokio::test(start_paused = true)]
+async fn r9258004_a_custom_game_is_in_no_public_statistics() {
+    let (before, after) = tables_around_a_custom_game().await;
+    assert_eq!(after, before);
 }

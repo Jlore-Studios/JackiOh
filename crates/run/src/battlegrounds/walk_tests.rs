@@ -23,8 +23,10 @@ fn walk(games: impl Iterator<Item = usize>) {
                 .map(|seat| BgSeatSetup {
                     name: format!("Bot {seat}"),
                     bot: Some((game + seat) % BG_BOT_NOISE.len() + 1),
+                    ..BgSeatSetup::default()
                 })
                 .collect(),
+            ..BgSetup::default()
         };
         let mut state = bg_create(&setup, &content).expect("a lobby");
         let mut steps = Vec::new();

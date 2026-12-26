@@ -1,5 +1,6 @@
 //! What one seat sees of a lobby (BG5, BG10), and the numbers the screens show.
 
+use jackioh_engine::config::PERCENT;
 use jackioh_engine::wire::Keyword;
 use serde::{Deserialize, Serialize};
 
@@ -9,13 +10,13 @@ use super::rules::{Source, targets_of};
 use super::shop::{
     completes_set, power_refusal, price_of, refresh_price, sale_of, slots_at, stats_of, tier_up_price,
 };
-use super::{BgCard, BgFoe, BgPhase, BgResult, BgSeat, BgStanding, BgState, BgTribe};
+use super::{BgCard, BgFoe, BgPace, BgPhase, BgResult, BgSeat, BgStanding, BgState, BgTribe};
 use crate::config::{
     BG_AUGMENT_ROUNDS, BG_AUGMENT_SECONDS, BG_BACKROW_SLOTS, BG_BOT_NOISE, BG_COMBAT_SECONDS_MAX,
     BG_GOLD_MAX, BG_HAND_MAX, BG_HERO_HEALTH, BG_HERO_SECONDS, BG_LANES, BG_POOL_COPIES, BG_RADIANT_FACTOR,
     BG_REFRESH_PRICE, BG_RIVAL_RESULTS, BG_ROUNDS_MAX, BG_SEATS_MAX, BG_SEATS_MIN, BG_SELL_PRICE,
-    BG_SHOP_SECONDS, BG_SHOP_SECONDS_MAX, BG_SHOP_SECONDS_STEP, BG_SHOP_UNITS, BG_TIER_COST, BG_TIER_MAX,
-    BG_UNIT_PRICE,
+    BG_SHOP_FAST_PERCENT, BG_SHOP_SECONDS, BG_SHOP_SECONDS_MAX, BG_SHOP_SECONDS_STEP, BG_SHOP_SLOW_PERCENT,
+    BG_SHOP_UNITS, BG_TIER_COST, BG_TIER_MAX, BG_UNIT_PRICE,
 };
 
 /// A card as its own player sees it. Its name, art and text are its entry's, by `id`.
@@ -150,6 +151,10 @@ pub struct BgOwnView {
 pub struct BgRivalView {
     pub seat: usize,
     pub name: String,
+    /// R9258002: a custom lobby's bot, which says it is one; absent for everyone else, a bot elsewhere included.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    #[cfg_attr(feature = "ts", ts(as = "Option<bool>", optional))]
+    pub bot: bool,
     /// Absent while heroes are picked.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
@@ -198,6 +203,7 @@ pub fn bg_view(state: &BgState, content: &BgContent, seat: usize) -> BgView {
         .map(|(index, own)| BgRivalView {
             seat: index,
             name: own.name.clone(),
+            bot: own.says_bot,
             hero: own
                 .hero
                 .clone()
@@ -228,7 +234,7 @@ pub fn bg_view(state: &BgState, content: &BgContent, seat: usize) -> BgView {
         phase: state.phase,
         seconds: match state.phase {
             BgPhase::Hero => BG_HERO_SECONDS,
-            BgPhase::Shop => bg_shop_seconds(state.round),
+            BgPhase::Shop => bg_shop_seconds(state.round, state.pace),
             BgPhase::Combat | BgPhase::Over => 0,
         },
         seats,
@@ -347,14 +353,20 @@ fn card_view(content: &BgContent, own: &BgSeat, card: &BgCard, gold: i32) -> BgC
     }
 }
 
-/// BG2: the seconds of a round's shop.
-pub fn bg_shop_seconds(round: i32) -> i32 {
+/// BG2: the seconds of a round's shop, at the lobby's pace, an augment round's own among them (R9258001).
+pub fn bg_shop_seconds(round: i32, pace: BgPace) -> i32 {
     let shop = (BG_SHOP_SECONDS + BG_SHOP_SECONDS_STEP * (round - 1).max(0)).min(BG_SHOP_SECONDS_MAX);
-    if BG_AUGMENT_ROUNDS.contains(&round) {
-        shop + BG_AUGMENT_SECONDS
+    let augment = if BG_AUGMENT_ROUNDS.contains(&round) {
+        BG_AUGMENT_SECONDS
     } else {
-        shop
-    }
+        0
+    };
+    let percent = match pace {
+        BgPace::Slow => BG_SHOP_SLOW_PERCENT,
+        BgPace::Normal => PERCENT,
+        BgPace::Fast => BG_SHOP_FAST_PERCENT,
+    };
+    (shop + augment) * percent / PERCENT
 }
 
 /// The numbers the screens show (CLAUDE.md rule 9).

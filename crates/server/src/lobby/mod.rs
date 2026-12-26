@@ -62,7 +62,7 @@ fn not_open() -> ApiError {
     ApiError::new(ApiErrorCode::NotFound, "that lobby isn't open")
 }
 
-fn conflict(reason: &str, message: &str) -> ApiError {
+pub(crate) fn conflict(reason: &str, message: &str) -> ApiError {
     ApiError::with_details(ApiErrorCode::Conflict, message, json!({ "reason": reason }))
 }
 
@@ -405,7 +405,7 @@ async fn load_pass(app: &App, code: &str, caller: &str) -> Result<Lobby, ApiErro
 }
 
 /// Whether `error` is `write`'s compare-and-set refusal: another write landed first.
-fn changed(error: &ApiError) -> bool {
+pub(crate) fn changed(error: &ApiError) -> bool {
     error.code == ApiErrorCode::Conflict
         && error
             .details
