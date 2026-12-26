@@ -35960,6 +35960,13 @@
       "started_at": "2026-12-26T15:28:50Z",
       "stop_requested": false,
       "taken_asks": []
+    },
+    "9451": {
+      "difficulty": "medium",
+      "failures": 0,
+      "feedback_since": "2026-12-26T14:39:30Z",
+      "issue": 9415,
+      "kind": "revise"
     }
   },
   "labels_synced": "b38e7fc47aa2afbe",
