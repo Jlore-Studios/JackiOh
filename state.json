@@ -35681,14 +35681,12 @@
       "failures": 0,
       "file_wait": {
         "behind": [
-          9445,
           9293,
           9065
         ],
         "building": [],
         "ends": "2026-12-26T18:35:55Z",
         "paths": [
-          "crates/shared/tests/face.rs",
           "crates/engine/src/subsystems/fuse.rs",
           "crates/cards/src/testing.rs",
           "crates/cards/src/scripts/vainglorious/c098_ice.rs",
