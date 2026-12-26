@@ -32742,7 +32742,9 @@
     },
     "9396": {
       "action": "review",
-      "asks": [],
+      "asks": [
+        "c:8093315728"
+      ],
       "died": 0,
       "difficulty": "hard",
       "failures": 0,
@@ -32765,7 +32767,10 @@
       "pending_by": "squishy-squooby",
       "pending_request": false,
       "provider": "claude-3",
-      "queued_at": "2026-12-26T06:32:21Z",
+      "queued_at": "2026-12-26T12:46:55Z",
+      "requested_by": "squishy-squooby",
+      "review_floor": "strong",
+      "review_notes": "",
       "run_id": "51943358434",
       "runs_on": "ubuntu-latest",
       "session": {
@@ -32786,7 +32791,7 @@
         "run": "51943358434"
       },
       "started_at": "2026-12-26T11:48:28Z",
-      "stop_requested": true,
+      "stop_requested": false,
       "stopped_at": "2026-12-26T12:07:52Z",
       "stopped_by": "squishy-squooby",
       "taken_asks": [],
