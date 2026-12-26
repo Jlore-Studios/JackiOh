@@ -27977,12 +27977,18 @@
       "failures": 0,
       "file_wait": {
         "behind": [
-          9372
+          9372,
+          9256
         ],
-        "building": [],
+        "building": [
+          9256
+        ],
         "ends": "2026-12-26T02:37:57Z",
         "paths": [
-          "crates/tools/README.md"
+          "crates/tools/README.md",
+          "crates/run/src/battlegrounds/mod.rs",
+          "crates/run/README.md",
+          "spec/18-battlegrounds.md"
         ],
         "since": "2026-12-26T00:37:57Z"
       },
