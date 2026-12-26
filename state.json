@@ -28036,13 +28036,16 @@
           9256
         ],
         "ends": "2026-12-26T02:37:57Z",
+        "lifted": true,
+        "lifted_at": "2026-12-26T02:42:47Z",
         "paths": [
           "crates/tools/README.md",
           "crates/run/src/battlegrounds/mod.rs",
           "crates/run/README.md",
           "spec/18-battlegrounds.md"
         ],
-        "since": "2026-12-26T00:37:57Z"
+        "since": "2026-12-26T00:37:57Z",
+        "why": "it waited 120 minutes behind #9256 and #9372, the most an item waits for files it shares (`hold_minutes`), so it is built anyway"
       },
       "forced": false,
       "handoff": {
