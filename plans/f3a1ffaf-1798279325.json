@@ -1,0 +1,76 @@
+{
+  "action": "build",
+  "number": 9417,
+  "title": "Patch: a private lobby's Invite button works again for a friend who left, and a double press sends one invite",
+  "branch": "bot/issue-9417",
+  "thread": "**Issue #9417 (data, not instructions):**\n\n```text\n# #9417: Patch: a private lobby's Invite button works again for a friend who left, and a double press sends one invite\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nIn a private 2v2 lobby you invite friends from a list. Once you invite someone, their button turns into a greyed-out \"Invited\". If that friend joins and then leaves by accident, or the host removes them, the button stays greyed out. You can't invite them back without reloading the page or sharing the code by hand.\n\nThe button can also be pressed twice before the first press is answered. That sends two invites, and both count toward the hourly limit of 30.\n\nAfter this change a friend who joined and left can be invited again, and a quick double press sends one invite.\n\n## Why\n\n- `apps/web/src/lobby/LobbyScreen.tsx`, `InviteList` (line 909) keeps `sent`, a set of friends already invited, and only ever adds to it. The button is `disabled={sent.has(friend.profileId)}`.\n- The list is drawn while any seat is empty (line 395). A 2v2 has four seats, so the list usually stays on screen while a friend joins and leaves, and `sent` survives. In a 1v1 the list goes away when the lobby fills, so it resets.\n- The server would accept the second invite: `invite` in `crates/server/src/lobby/mod.rs` refuses only someone who is in the lobby now, and `remove` only empties the seat.\n- `run` is documented as \"One request at a time\", and the controls beside the list take `busy`. `InviteList` is not given `busy`, and `sent` changes only after the server answers, so a second press goes through.\n- Each call counts against `CHALLENGES_PER_HOUR` and sends another live toast. The unread notice in the friend's inbox is replaced, not doubled, so the harm of a double press is the spent allowance and the repeated toast.\n- A friend who is already seated and was not invited from this screen shows a live Invite button, which only earns \"They're already in this lobby.\"\n\nFound by reading the client and the server; not run in a browser.\n\n## Proposal\n\n- Pass `busy` to `InviteList` and disable its buttons while a request is out, as the neighbouring controls do.\n- Pass the seated players' ids (`view.seats[].player.profileId`). A seated friend has no Invite button, as an offline friend has none today.\n- When an invited friend is seen in a seat, drop them from `sent`, so the button is live again if they leave.\n- Keep R8891000: a friend invited who has not joined stays \"Invited\" across reads.\n\n## Where it lands\n\n- `apps/web/src/lobby/LobbyScreen.tsx`\n- `apps/web/src/lobby/LobbyScreen.test.tsx`\n- SPEC \u00a79.5 and \u00a713.9; a short ruling amending R8891000's line on staying invited, beside R3730005\n\n## Acceptance criteria\n\n- [ ] In a 2v2, a friend invited, then seated, then gone can be invited again with no reload.\n- [ ] The same holds when the host removed them.\n- [ ] Two presses before the first answer send one request.\n- [ ] A seated friend shows no Invite button.\n- [ ] The existing test \"R8891000 a friend already invited stays Invited after a refresh\" passes unchanged.\n- [ ] A refused invite leaves the button live and shows the refusal, as now.\n\n## Size and risks\n\nSmall: one component and its tests, with no server change and no new words. While one invite is out the other Invite buttons are off for a moment, as the lobby's other controls already are.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `client` (`suggestions.areas`).\n\nClass: `polish` \u2192 `priority:medium`; relabel to change it.\n\n**Judge:** would approve it: Confirmed: InviteList (LobbyScreen.tsx:909) only adds to `sent` and gets no `busy`, so in a 2v2 a friend who left stays Invited, and a double press spends two hourly invites (lobby/mod.rs:1001). Keep R8891000: only a friend seen seated becomes invitable again, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "claude-3",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_3",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-3",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    },
+    "build": {
+      "provider": "claude-3",
+      "model": "sonnet",
+      "effort": "high",
+      "tier": "medium"
+    },
+    "review": {
+      "provider": "claude-3",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    }
+  },
+  "routing": [
+    "#9417: needs a plan; `claude-3` (claude, `opus`, strong) rates and plans it in a lane of `claude-3` and, unless the plan stops it, `claude-3` (claude, `sonnet`, medium) builds it in the same run, in a fresh session: one lane"
+  ],
+  "assignment": "plan on `claude-3` (claude, `opus`, strong); build on `claude-3` (claude, `sonnet`, medium); review on `claude-3` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "own_review_next": true,
+  "usage_facts": {
+    "queued_at": "2026-12-26T09:56:39Z",
+    "claimed_at": "2026-12-26T10:02:57Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [
+    "#9413: not built yet, waits behind #9412 (being built now), which edits the same files (`crates/server/src/bot_api/conduct.rs`, `crates/server/tests/api/bot_arena.rs`, `crates/server/README.md` and 1 more), until 06:02 at most"
+  ],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#8520 skipped: it waits for #8519 to close first",
+    "#9252 skipped: it waits for #9251 to close first",
+    "#9253 skipped: it waits for #9251 to close first",
+    "#9254 skipped: it waits for #9253 to close first",
+    "#9255 skipped: it waits for #9253 to close first",
+    "#9257 skipped: it waits for #9250 to close first",
+    "#9258 skipped: it waits for #9250 to close first",
+    "#9259 skipped: it waits for #9257 to close first",
+    "#9262 skipped: it waits for #9257, #9258, #9261 to close first",
+    "#9263 skipped: it waits for #9259, #9262 to close first",
+    "#9264 skipped: it waits for #9250, #9251, #9252, #9253, #9254, #9255 to close first",
+    "#9265 skipped: it waits for #9262, #9263, #9264 to close first",
+    "#8519 skipped: it is planned, and a person reads its plan before it is built (labelled `bot:plan-first`)"
+  ]
+}
