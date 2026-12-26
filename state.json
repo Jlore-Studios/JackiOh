@@ -35769,11 +35769,11 @@
       "live": "reviewing",
       "merge_owner": "claude-7",
       "pending_request": false,
-      "provider": "claude-7",
+      "provider": "claude-6",
       "queued_at": "2026-12-26T19:53:41Z",
       "review_floor": "strong",
       "review_notes": "",
-      "run_id": "51999621241",
+      "run_id": "pending:4f286ae9-1798314916",
       "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
@@ -35792,7 +35792,7 @@
         "provider": "claude-7",
         "run": "51965771297"
       },
-      "started_at": "2026-12-26T19:49:18Z",
+      "started_at": "2026-12-26T19:55:41Z",
       "stop_requested": false,
       "taken_asks": [],
       "votes": {
@@ -36206,9 +36206,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-26T19:49:18Z",
+    "at": "2026-12-26T19:55:41Z",
     "url": "",
-    "what": "review #9464 on claude-7"
+    "what": "review #9464 on claude-6"
   },
   "last_sweep": {
     "at": "2026-12-26T19:45:43Z",
