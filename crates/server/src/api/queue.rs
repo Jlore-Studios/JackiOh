@@ -405,7 +405,7 @@ pub(crate) async fn enqueue_ticket(
     };
 
     let inserted = async {
-        let mut tx = app.db.begin(None).await?;
+        let mut tx = app.db.begin(Some(&ticket.profile_id)).await?;
         tx.tickets_insert(&ticket).await?;
         if terms.stored() {
             tx.queue_terms_insert(&QueueTerms {
@@ -917,6 +917,8 @@ pub async fn try_pair(app: &Arc<App>) -> Result<SweepReport, ApiError> {
     // R1065000: a live co-op match sets no in-match flag, so it is read apart.
     let in_duos = tx.presence_in_duos(&owners).await?;
     busy.extend(in_duos.into_keys());
+    // R9256005.
+    busy.extend(tx.battlegrounds_playing(&owners).await?);
     tx.commit().await?;
     let mut taken: IndexSet<String> = open
         .iter()
@@ -1633,7 +1635,7 @@ pub async fn dequeue(app: &Arc<App>, req: Req) -> ApiResult {
 
 async fn dequeue_route(app: &App, req: Req) -> ApiResult {
     let profile = caller_profile(&req)?;
-    let mut tx = app.db.begin(None).await?;
+    let mut tx = app.db.begin(Some(&profile.id)).await?;
     let Some(ticket) = tx.tickets_open_for_profile(&profile.id).await? else {
         tx.commit().await?;
         return Ok(json(200, json!({ "cancelled": false })));

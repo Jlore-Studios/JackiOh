@@ -1,4 +1,4 @@
-//! SPEC §8.16 VG #101 VG Item Shop (R5865100, R7780005, R7769010, R7769012, R1001).
+//! SPEC §8.16 VG #101 VG Item Shop (R5865100, R7780005, R7769010, R7769012, R1001, R767000).
 //! The night market in gold (`item_shop_script`): Items and a Reforger (R7780005); Radiant barters (R1001).
 
 use jackioh_engine::prelude::*;
@@ -74,7 +74,7 @@ mod tests {
 
     #[test]
     fn r7769010_its_purse_is_the_declared_gold_on_each_face() {
-        for (radiant_face, gold) in [(false, 50), (true, 80)] {
+        for (radiant_face, gold) in [(false, 35), (true, 55)] {
             let s = opened(radiant_face, json!([]));
             let prompt = s.state().pending.as_ref().expect("the shop is open").prompt.clone();
             assert!(prompt.contains(&format!("{gold} gold")), "{prompt}");

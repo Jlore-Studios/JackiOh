@@ -48,6 +48,17 @@ pub(crate) fn fragments_at(root: &Path, rev: &str) -> Result<Vec<NamedFragment>>
     Ok(out)
 }
 
+/// R9280001: whether a fragment the branch adds or changes claims a release the owner names a major.
+pub(crate) fn names_a_major(ours: &[NamedFragment], theirs: &[NamedFragment]) -> bool {
+    ours.iter()
+        .filter(|now| {
+            !theirs
+                .iter()
+                .any(|was| was.name == now.name && was.fragment == now.fragment)
+        })
+        .any(|now| now.fragment.major.is_some_and(crate::classify::major_named))
+}
+
 fn families<'a>(ids: impl IntoIterator<Item = &'a String>) -> BTreeSet<String> {
     ids.into_iter().map(|id| family(id)).collect()
 }

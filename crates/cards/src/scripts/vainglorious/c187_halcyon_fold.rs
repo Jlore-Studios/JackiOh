@@ -64,12 +64,12 @@ mod tests {
         effective_cost(s.state(), s.card(ID), Default::default())
     }
 
-    /// R7777003: 12 less one a turn so far, never below 0.
+    /// R7777003: 13 less one a turn so far, never below 0.
     #[test]
     fn r7777003_it_costs_1_less_for_each_turn_of_the_game_so_far() {
-        assert_eq!(cost(&board(false, 1, json!([]))), 11);
-        assert_eq!(cost(&board(false, 5, json!([]))), 7);
-        assert_eq!(cost(&board(true, 5, json!([]))), 7);
+        assert_eq!(cost(&board(false, 1, json!([]))), 12);
+        assert_eq!(cost(&board(false, 5, json!([]))), 8);
+        assert_eq!(cost(&board(true, 5, json!([]))), 8);
         assert_eq!(cost(&board(false, 20, json!([]))), 0);
     }
 

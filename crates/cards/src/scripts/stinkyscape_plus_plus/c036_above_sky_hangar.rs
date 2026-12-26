@@ -1,5 +1,5 @@
 //! SPEC §8.15 S++ #36 Starport (R1852000, R4751000, R4353021, R384, R64, R5687000, R5966000, R767000,
-//! R7203003). Overload (2) on a play only; Activate summons a Radi and triggers its Cry.
+//! R7203003). Until #9280 it Overloaded (2) on a play only; Activate summons a Radi and triggers its Cry.
 
 use jackioh_engine::prelude::*;
 
@@ -47,24 +47,33 @@ fn summon_radi(radiant: bool) -> ActivationDecl {
     }
 }
 
-fn hangar(radiant: bool) -> Script {
+fn hangar(radiant: bool, overload: bool) -> Script {
     Script {
         activations: vec![summon_radi(radiant)],
         // A triggered Cry (a launch's) is no play: no Overload.
-        cry: Some(hook(|ctx| {
-            if ctx.mana_before_play.is_none() {
-                return vec![];
-            }
-            vec![next_turn_mana(json_as(json!({ "amount": -param(ctx, "mana") })))]
-        })),
+        cry: overload.then(|| {
+            hook(|ctx| {
+                if ctx.mana_before_play.is_none() {
+                    return vec![];
+                }
+                vec![next_turn_mana(json_as(json!({ "amount": -param(ctx, "mana") })))]
+            })
+        }),
         ..Script::default()
     }
 }
 
 pub fn script() -> CardScripts {
     CardScripts {
-        base: hangar(false),
-        radiant: hangar(true),
+        base: hangar(false, false),
+        radiant: hangar(true, false),
+    }
+}
+
+pub fn script_before_9280() -> CardScripts {
+    CardScripts {
+        base: hangar(false, true),
+        radiant: hangar(true, true),
     }
 }
 
@@ -100,6 +109,20 @@ mod tests {
         side(json!({ "field": [card_spec(ID, radiant)] }))
     }
 
+    /// R767000: `run` under the script kept before #9280, whose definition declared its Overload as `mana`.
+    fn before_9280<T>(run: impl FnOnce() -> T) -> T {
+        crate::under_kept_as(
+            ID,
+            super::script_before_9280(),
+            |def| {
+                def.params = json_as(json!([
+                    { "key": "mana", "base": OVERLOAD, "radiant": OVERLOAD, "better": "down", "step": 1, "min": 1 }
+                ]));
+            },
+            run,
+        )
+    }
+
     fn overload_of(s: &Scenario, player: PlayerId) -> i32 {
         s.state().players[player].mana.next_turn_mod
     }
@@ -132,64 +155,83 @@ mod tests {
         use super::*;
 
         #[test]
-        fn r4751000_r7203003_played_it_is_1_6_and_overloads_2() {
+        fn r4751000_played_it_is_1_6_and_overloads_nothing() {
             let mut s = in_hand(false);
             s.play(ID, json!({ "zone": 1 }));
             let hangar = s.unit_at(P1, 1).id;
             s.expect_stats(hangar.as_str(), json!({ "attack": 1, "health": 6 }));
-            assert_eq!(overload_of(&s, P1), -OVERLOAD);
-            assert_eq!(overload_of(&s, P2), 0, "its own side");
-        }
-
-        #[test]
-        fn r4751000_r7203003_the_turn_after_its_play_has_2_less_mana() {
-            let mut s = in_hand(false);
-            s.play(ID, json!({ "zone": 1 }));
-            next_turn_of(&mut s, P1);
-            let mana = s.state().players[P1].mana;
-            assert_eq!(mana.current, (mana.max - OVERLOAD).max(0));
-            assert_eq!(mana.next_turn_mod, 0, "paid once");
-        }
-
-        #[test]
-        fn the_overload_is_its_declared_mana() {
-            let mut s = in_hand(false);
-            let mana = upgrade_number(&mut s, ID, "mana");
-            assert_eq!(mana, OVERLOAD - 1);
-            s.play(ID, json!({ "zone": 1 }));
-            assert_eq!(overload_of(&s, P1), -mana);
-        }
-
-        #[test]
-        fn r5687000_summoned_it_overloads_nothing() {
-            let mut s = side(json!({}));
-            run_as(
-                &mut s,
-                jackioh_engine::effects::summon(json_as(json!({ "defId": ID }))),
-                P1,
-            );
-            assert_eq!(s.unit_at(P1, 1).def_id, ID, "the summon landed");
             assert_eq!(overload_of(&s, P1), 0);
         }
 
         #[test]
-        fn r5687000_a_starship_holding_it_launches_with_no_overload() {
-            let pieces = json!([{ "def": ID, "lane": 1 }]);
-            let (mut s, ship) = built_starship("above-sky-hangar-launch", pieces, json!({}), json!({}));
-            launch_starship(&mut s, &ship);
-            assert_eq!(
-                launched_starship_of(s.state(), P1).map(|launched| launched.id.clone()),
-                Some(ship)
-            );
-            assert_eq!(overload_of(&s, P1), 0);
+        fn r4751000_r7203003_played_before_issue_9280_it_overloaded_2() {
+            before_9280(|| {
+                let mut s = in_hand(false);
+                s.play(ID, json!({ "zone": 1 }));
+                assert_eq!(overload_of(&s, P1), -OVERLOAD);
+                assert_eq!(overload_of(&s, P2), 0, "its own side");
+            });
         }
 
         #[test]
-        fn r5687000_its_activate_pays_no_overload() {
-            let mut s = on_field(false);
-            s.activate(ID, json!({}));
-            answer_radis_cry(&mut s);
-            assert_eq!(overload_of(&s, P1), 0);
+        fn r4751000_r7203003_before_issue_9280_the_turn_after_its_play_had_2_less_mana() {
+            before_9280(|| {
+                let mut s = in_hand(false);
+                s.play(ID, json!({ "zone": 1 }));
+                next_turn_of(&mut s, P1);
+                let mana = s.state().players[P1].mana;
+                assert_eq!(mana.current, (mana.max - OVERLOAD).max(0));
+                assert_eq!(mana.next_turn_mod, 0, "paid once");
+            });
+        }
+
+        #[test]
+        fn before_issue_9280_the_overload_was_its_declared_mana() {
+            before_9280(|| {
+                let mut s = in_hand(false);
+                let mana = upgrade_number(&mut s, ID, "mana");
+                assert_eq!(mana, OVERLOAD - 1);
+                s.play(ID, json!({ "zone": 1 }));
+                assert_eq!(overload_of(&s, P1), -mana);
+            });
+        }
+
+        #[test]
+        fn r5687000_before_issue_9280_summoned_it_overloaded_nothing() {
+            before_9280(|| {
+                let mut s = side(json!({}));
+                run_as(
+                    &mut s,
+                    jackioh_engine::effects::summon(json_as(json!({ "defId": ID }))),
+                    P1,
+                );
+                assert_eq!(s.unit_at(P1, 1).def_id, ID, "the summon landed");
+                assert_eq!(overload_of(&s, P1), 0);
+            });
+        }
+
+        #[test]
+        fn r5687000_before_issue_9280_a_starship_holding_it_launched_with_no_overload() {
+            before_9280(|| {
+                let pieces = json!([{ "def": ID, "lane": 1 }]);
+                let (mut s, ship) = built_starship("above-sky-hangar-launch", pieces, json!({}), json!({}));
+                launch_starship(&mut s, &ship);
+                assert_eq!(
+                    launched_starship_of(s.state(), P1).map(|launched| launched.id.clone()),
+                    Some(ship)
+                );
+                assert_eq!(overload_of(&s, P1), 0);
+            });
+        }
+
+        #[test]
+        fn r5687000_before_issue_9280_its_activate_paid_no_overload() {
+            before_9280(|| {
+                let mut s = on_field(false);
+                s.activate(ID, json!({}));
+                answer_radis_cry(&mut s);
+                assert_eq!(overload_of(&s, P1), 0);
+            });
         }
 
         #[test]
@@ -227,12 +269,21 @@ mod tests {
         use super::*;
 
         #[test]
-        fn r4751000_r7203003_played_it_is_2_12_and_overloads_2() {
+        fn r4751000_played_it_is_2_12_and_overloads_nothing() {
             let mut s = in_hand(true);
             s.play(ID, json!({ "zone": 1 }));
             let hangar = s.unit_at(P1, 1).id;
             s.expect_stats(hangar.as_str(), json!({ "attack": 2, "health": 12 }));
-            assert_eq!(overload_of(&s, P1), -OVERLOAD);
+            assert_eq!(overload_of(&s, P1), 0);
+        }
+
+        #[test]
+        fn r4751000_r7203003_played_before_issue_9280_it_overloaded_2() {
+            before_9280(|| {
+                let mut s = in_hand(true);
+                s.play(ID, json!({ "zone": 1 }));
+                assert_eq!(overload_of(&s, P1), -OVERLOAD);
+            });
         }
 
         #[test]
@@ -247,13 +298,18 @@ mod tests {
     }
 
     #[test]
-    fn r5687000_a_triggered_cry_pays_no_overload_and_a_full_row_offers_no_activate() {
-        let mut s = on_field(false);
-        let hangar = s.unit_at(P1, 1).id;
-        let cry = jackioh_engine::effects::trigger_cry(json_as(json!({ "instanceId": hangar })));
-        run_as(&mut s, cry, P1);
-        assert_eq!(overload_of(&s, P1), 0);
+    fn r5687000_before_issue_9280_a_triggered_cry_paid_no_overload() {
+        before_9280(|| {
+            let mut s = on_field(false);
+            let hangar = s.unit_at(P1, 1).id;
+            let cry = jackioh_engine::effects::trigger_cry(json_as(json!({ "instanceId": hangar })));
+            run_as(&mut s, cry, P1);
+            assert_eq!(overload_of(&s, P1), 0);
+        });
+    }
 
+    #[test]
+    fn r5687000_a_full_row_offers_no_activate() {
         let body = "stand-in (1) 1/1";
         let full = side(json!({ "field": [ID, body, body, body, body] }));
         assert!(full.activations_of(ID).is_empty());

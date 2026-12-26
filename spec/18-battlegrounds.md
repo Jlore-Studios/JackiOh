@@ -84,7 +84,7 @@ Every number is a constant of `crates/run/src/config.rs`. Those that set the gam
 - **Before the first round** each player is offered `BG_HERO_OPTIONS` heroes and picks one ([[§18.6]]).
 - **A round** is a shop and then a combat, in this order: its pairs are drawn ([[§18.9]]); gold is dealt; what was put off to this round happens; "start of turn" rules run; the shop is filled; an augment is offered on its rounds ([[§18.7]]); players shop; the shop closes; "end of turn" rules run; unspent gold is lost; the warbands fight; damage lands; the dead are placed; "won", "lost" and "died" rules run; Traps are discarded; the next round starts.
 - **Chance** ([[R9249010]]) comes from the lobby's seed and from a salt the host adds to each step as it happens, so nothing a player has seen says what comes next. The log holds the salts, and folds to the same game.
-- **No clock in the rules.** A phase ends when the host says so: when its time is up, or once everyone still playing is Ready. The time is `BG_HERO_SECONDS` for the heroes and, for a shop, `BG_SHOP_SECONDS` and `BG_SHOP_SECONDS_STEP` more each round up to `BG_SHOP_SECONDS_MAX`, with `BG_AUGMENT_SECONDS` more on an augment round. **The shop's time starts after the combat has been watched**, never during it.
+- **No clock in the rules.** A phase ends when the host says so: when its time is up, or once every person still playing their seat is there and Ready ([[R9256000]]). The time is `BG_HERO_SECONDS` for the heroes and, for a shop, `BG_SHOP_SECONDS` and `BG_SHOP_SECONDS_STEP` more each round up to `BG_SHOP_SECONDS_MAX`, with `BG_AUGMENT_SECONDS` more on an augment round. **The shop's time starts after the combat has been watched**, never during it: a combat's time is its longest fight's playback, `BG_COMBAT_SECONDS_MAX` at most.
 - **An action names what it acts on**: the card, hero or augment, and for Ready the round and phase, so one that arrives late is refused rather than done to something else. A player may take `BG_ACTIONS_MAX` actions a shop.
 - **What a player leaves open is settled for them** as the phase ends ([[R9249000]]): the first hero, the first augment, the first card of each find.
 - **Gold** is `BG_GOLD_START` on round 1 and `BG_GOLD_STEP` more each round, `BG_GOLD_MAX` at most.
@@ -158,11 +158,12 @@ A player sees all of their own seat, but for a Trap an effect armed in secret. O
 - **Strengths** ([[R9250001]]) are 1 to 5: one policy, on the same rules and the same view, that misjudges less (`BG_BOT_NOISE`) and sees more of what a card does (`BG_BOT_CARE`) as it rises. From `BG_BOT_ORDERS_FROM` a bot swaps augments and orders its lanes, and from `BG_BOT_FREEZES_FROM` it freezes a shop.
 - **A shop** takes a bot at most `BG_BOT_SHOP_BUDGET` actions, the last `BG_BOT_PICKS_KEPT` of them for finds and offers still open, and ends in Ready.
 - **Worth** is in tenths of a point of Attack or Health, read off the shop rules, the keywords and the words a Unit has, never off a card by name.
-- A person who leaves is played by a bot from the next shop on, and may take the seat back; the host hands the seat over when that shop starts.
+- A person who leaves is played by a bot from the next shop on, once their socket has been gone for the card game's disconnect grace, and has the seat back the moment they return ([[R9256001]]). A seat that changes hands is not Ready until its new player says so. The bot is of strength `BG_TAKEOVER_STRENGTH`, the middle one.
 
 ### 18.12 What is built
 
 - The rules, the combat, a first pool of cards, a plain bot and `cargo jackioh battlegrounds sim` (issue #9249).
 - The bots of [[§18.11]] (issue #9250).
+- The live lobby on the server (issue #9256): its clocks ([[R9256000]]), its socket ([[R9256004]]), its restarts ([[R9256002]], [[R9256003]]) and a person's one game ([[R9256005]]). Only a developer can start one, with seven bots.
 - The hero pick, the shop, the augment pick and the find in the browser, against bots with no server, at `/dev/battlegrounds` in the dev and e2e builds (issue #9260). The combat's playback is not drawn yet.
 - The switch `BATTLEGROUNDS` ([[R9249050]]), off in production. The rest of the mode is issue #9248's parts.

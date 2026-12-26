@@ -573,8 +573,8 @@ mod r1848003_an_x_card_whose_x_is_set_is_played_for_that_x {
 
     #[test]
     fn r1848003_legal_actions_offer_each_one_play_with_no_x_and_only_while_it_is_affordable() {
-        let s = book_board("r1848003-legal");
-        assert_eq!(s.state().players[P1].mana.current, 3);
+        let mut s = book_board("r1848003-legal");
+        s.state_mut().players[P1].mana.current = 3;
         for card in nonos(&s) {
             let expected: Vec<Option<i32>> = if card.fixed_x.unwrap() <= 3 {
                 vec![None]
@@ -601,8 +601,9 @@ mod r1848003_an_x_card_whose_x_is_set_is_played_for_that_x {
         })));
         assert_eq!(effective_cost(s.state(), s.card(&three), Default::default()), 3);
 
+        let before = s.state().players[P1].mana.current;
         s.play(three.as_str(), json!({ "x": 3 }));
-        assert_eq!(s.state().players[P1].mana.current, 0);
+        assert_eq!(s.state().players[P1].mana.current, before - 3);
         assert_eq!(hero_health(&s, P2), HERO_HEALTH - 3, "its text reads X = 3");
         assert!(s.last_events().iter().any(|event| matches!(
             event,
@@ -668,12 +669,12 @@ mod r1848004_lose_or_gain_n_mana_next_turn_is_the_next_refreshs_rider {
         assert_eq!(refresh_label(&s).as_deref(), Some("Next refresh −2 mana"));
         assert_eq!(
             s.state().players[P1].mana.current,
-            4,
+            MAX_MANA,
             "this turn's mana is untouched"
         );
-        assert_eq!(next_refresh(&mut s), 2);
+        assert_eq!(next_refresh(&mut s), MAX_MANA - 2);
         assert_eq!(refresh_label(&s), None, "the refresh spends it");
-        assert_eq!(next_refresh(&mut s), 4, "one refresh only");
+        assert_eq!(next_refresh(&mut s), MAX_MANA, "one refresh only");
 
         let mut s = board(
             "p1",
@@ -701,7 +702,7 @@ mod r1848004_lose_or_gain_n_mana_next_turn_is_the_next_refreshs_rider {
         assert_eq!(refresh_label(&s).as_deref(), Some("Next refresh +1 mana"));
         s.play(core_system.id.as_str(), json!({}));
         assert_eq!(refresh_label(&s).as_deref(), Some("Next refresh −1 mana"));
-        assert_eq!(next_refresh(&mut s), 3);
+        assert_eq!(next_refresh(&mut s), MAX_MANA - 1);
     }
 
     #[test]
@@ -719,7 +720,7 @@ mod r1848004_lose_or_gain_n_mana_next_turn_is_the_next_refreshs_rider {
         s.state_mut().players[P1].lost_refresh_through = Some(through);
         assert_eq!(next_refresh(&mut s), 0, "R844: a lost refresh gives 0");
         assert_eq!(s.state().players[P1].mana.next_turn_mod, 0);
-        assert_eq!(next_refresh(&mut s), 4);
+        assert_eq!(next_refresh(&mut s), MAX_MANA);
     }
 }
 
@@ -1121,14 +1122,17 @@ mod r1868000_an_x_cards_declared_target_reads_the_x_of_its_play {
         let plays = play_xs_and_targets(&s, &s.card(nono_x.id.as_str()).id);
         // A 3-Attack Unit is below 4 × 1; a 5-Attack one is below 4 × 2 and up.
         assert_eq!(targets_at(&plays, Some(1)), vec![three.clone()]);
-        for x in 2..=4 {
+        for x in 2..=MAX_MANA {
             assert_eq!(
                 targets_at(&plays, Some(x)),
                 vec![three.clone(), five.clone()],
                 "X {x}"
             );
         }
-        assert!(targets_at(&plays, Some(5)).is_empty(), "4 mana pays no X of 5");
+        assert!(
+            targets_at(&plays, Some(MAX_MANA + 1)).is_empty(),
+            "{MAX_MANA} mana pays no X of one more"
+        );
     }
 
     #[test]

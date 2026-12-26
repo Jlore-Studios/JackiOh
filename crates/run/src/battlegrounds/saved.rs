@@ -2,10 +2,32 @@
 
 use std::collections::BTreeMap;
 
+use jackioh_engine::replay::fnv1a32_utf16;
+
 use super::bot::is_strength;
 use super::combat::Warband;
 use super::content::{BgContent, BgEffect, BgRule};
 use super::{BgCard, BgSeat, BgState};
+
+/// Names what `content` says, for a host to keep beside the state it saves.
+pub fn bg_content_version(content: &BgContent) -> String {
+    fnv1a32_utf16(&serde_json::to_string(content).unwrap_or_default())
+}
+
+/// R9256003: whether a lobby saved under the content `saved` plays on. Counted rules and held effects are kept by
+/// place and by value, so one saved with any plays on only under the content it was saved with.
+pub fn bg_resumes(state: &BgState, saved: &str, content: &BgContent) -> bool {
+    bg_knows(state, content)
+        && (saved == bg_content_version(content) || state.seats.iter().all(counts_nothing))
+}
+
+fn counts_nothing(own: &BgSeat) -> bool {
+    own.power_counts.is_empty()
+        && own.later.is_empty()
+        && own.next_combat.is_empty()
+        && own.augments.iter().all(|held| held.counts.is_empty())
+        && own.cards().all(|card| card.counts.is_empty())
+}
 
 /// Whether this build has every card, hero, augment, counted rule and bot strength `state` holds. A host asks it of a lobby saved
 /// by an earlier build and voids the lobby on `false`: rules read an entry that is gone as one that does nothing.

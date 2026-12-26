@@ -106,7 +106,7 @@ impl axum::serve::Listener for MemoryListener {
     }
 }
 
-pub(super) struct Served {
+pub(crate) struct Served {
     streams: mpsc::UnboundedSender<DuplexStream>,
     server: tokio::task::JoinHandle<()>,
 }
@@ -117,7 +117,7 @@ impl Drop for Served {
     }
 }
 
-pub(super) fn serve(app: &Arc<App>) -> Served {
+pub(crate) fn serve(app: &Arc<App>) -> Served {
     let (streams, incoming) = mpsc::unbounded_channel();
     let service = router(Arc::clone(app));
     let server = tokio::spawn(async move {
@@ -145,7 +145,7 @@ impl Served {
         (WsClient::start(stream), protocol)
     }
 
-    pub(super) async fn upgrade_status(&self, path_and_query: &str, protocols: &[&str]) -> u16 {
+    pub(crate) async fn upgrade_status(&self, path_and_query: &str, protocols: &[&str]) -> u16 {
         let (_stream, head) = self.handshake(path_and_query, protocols).await;
         head.split_whitespace()
             .nth(1)

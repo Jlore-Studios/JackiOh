@@ -301,18 +301,18 @@ mod tests {
         use super::*;
 
         #[test]
-        fn s8_4_is_a_4_cost_spell_that_resolves_and_reaches_the_graveyard_s10_5_step_7() {
+        fn s8_4_is_a_5_cost_spell_that_resolves_and_reaches_the_graveyard_s10_5_step_7() {
             crate::register_all();
             let mut s = chaos(Some("heal"), ChaosOpts::default());
             s.expect_in_zone(CHAOS, "graveyard");
-            s.expect_mana(P1, 4); // 8 − 4
-            assert_eq!(events_of(&s, "cardPlayed")[0]["costPaid"], 4);
+            s.expect_mana(P1, 3); // 8 − 5
+            assert_eq!(events_of(&s, "cardPlayed")[0]["costPaid"], 5);
         }
 
         #[test]
-        fn s8_4_costs_4_it_is_uncastable_on_3_mana() {
-            let mut s = scenario(json!({ "seed": SEED, "p1": { "hand": [CHAOS], "mana": 3 } }));
-            s.expect_refused_with(|s| s.play(CHAOS, json!({})), "costs 4, more than your mana");
+        fn s8_4_costs_5_it_is_uncastable_on_4_mana() {
+            let mut s = scenario(json!({ "seed": SEED, "p1": { "hand": [CHAOS], "mana": 4 } }));
+            s.expect_refused_with(|s| s.play(CHAOS, json!({})), "costs 5, more than your mana");
         }
 
         #[test]
@@ -425,7 +425,7 @@ mod tests {
                 sorted(def_ids(&s.hand(P1))),
                 sorted(vec![MENACE.to_string(), RENO.to_string(), JAMMED.to_string(), MENACE.to_string()]),
             );
-            s.expect_mana(P1, 8); // 8 − 4 paid + 4 gained
+            s.expect_mana(P1, 7); // 8 − 5 paid + 4 gained
             assert_eq!(events_of(&s, "drawn").len(), 3);
             assert_a_new_core_deck(&s);
             let label = subsystems::CHAOS_EFFECTS[2].label;
@@ -440,7 +440,7 @@ mod tests {
             assert!(events_of(&s, "drawn").is_empty());
             s.expect_health(P1, 30);
             assert_eq!(s.state().players.p1.fatigue_count, 0);
-            s.expect_mana(P1, 8);
+            s.expect_mana(P1, 7);
             assert_a_new_core_deck(&s);
         }
 
@@ -641,7 +641,7 @@ mod tests {
             let mut s = recast_of_core(ChaosOpts::default());
             let plays = chaos_plays(&s);
             assert_eq!(plays.len(), 2);
-            assert_eq!(plays[0]["costPaid"], 4);
+            assert_eq!(plays[0]["costPaid"], 5);
             assert_eq!(plays[1]["costPaid"], 0);
             assert_eq!(s.state().counters.played, 2);
             assert_eq!(s.state().players.p1.turn_log.cards_played, 2);
@@ -718,7 +718,7 @@ mod tests {
         fn r28_the_counter_is_instance_state_so_two_calls_in_one_turn_do_not_share_it() {
             crate::register_all();
             let s = recast_of_core(ChaosOpts {
-                p1: Some(json!({ "hand": [CHAOS, CHAOS], "mana": 8 })),
+                p1: Some(json!({ "hand": [CHAOS, CHAOS], "mana": 10 })), // the second stays playable
                 ..ChaosOpts::default()
             });
             assert_eq!(chaos_plays(&s).len(), 2);
@@ -989,6 +989,7 @@ mod tests {
                 ChaosOpts {
                     p1: Some(side(json!({
                         "hand": [CHAOS, TRUE_STRIKE, MENACE],
+                        "mana": 9, // 5 + 1 leave the Menace's 3 (§2.5)
                         "field": [{ "def": SAINTESS, "lane": 5 }],
                     }))),
                     p2: Some(json!({ "hand": [MENACE], "health": 30 })),
@@ -1047,8 +1048,6 @@ mod tests {
 
         #[test]
         fn s4_4_step_1_divine_shield_negates_the_whole_first_hit_and_is_spent() {
-            crate::register_all();
-            // Radiant #91 is 2/12: it survives 8-atk First Strike and strikes back into shield.
             let mut s = scenario(json!({
                 "p1": { "field": [GOLEM], "hand": [MENACE], "health": 15 },
                 "p2": { "field": [card_spec(FAUCI, true)] },
@@ -1057,7 +1056,7 @@ mod tests {
             let fauci = must(s.unit(P2, 1), "the radiant #91");
 
             s.attack(&golem, &fauci);
-            s.expect_stats(&fauci, json!({ "health": 6 })); // 14 − 8
+            s.expect_stats(&fauci, json!({ "health": 8 })); // 16 − 8
             s.expect_stats(&golem, json!({ "health": 8 })); // the 2 back was negated whole
             assert_eq!(s.card(&golem).divine_shield_spent, Some(true));
             let now = s.card(&golem).clone();
@@ -1105,7 +1104,7 @@ mod tests {
             crate::register_all();
             assert!(!query_ids(json!({})).contains(&GOLEM.to_string()));
             assert!(!query_ids(json!({ "type": "Unit" })).contains(&GOLEM.to_string()));
-            assert!(!query_ids(json!({ "type": "Unit", "cost": 4 })).contains(&GOLEM.to_string()));
+            assert!(!query_ids(json!({ "type": "Unit", "cost": 5 })).contains(&GOLEM.to_string()));
         }
     }
 }

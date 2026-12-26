@@ -43,6 +43,7 @@ const TRUNCATE: &str = "truncate
   public.trios, public.decks,
   public.loadout_deck_cards, public.loadout_decks, public.loadouts,
   public.collection_grants, public.collection,
+  public.battlegrounds_games,
   public.code_attempts, public.invite_codes, public.profiles, auth.users
   restart identity cascade";
 
@@ -1789,6 +1790,46 @@ mod r5717000_sealed_at_rest {
         let row =
             must(once!(new_only, None, |tx| tx.matches_get(&match_id)).expect("matches.get"), "the match");
         assert_eq!(row.seed, SEED);
+        ctx.finish().await;
+    }
+
+    /// The saved lobby holds every hand and the seed: sealed at rest, and re-sealed at boot as a seed is.
+    #[tokio::test]
+    async fn r9256002_a_saved_lobby_is_sealed_and_a_boot_reseals_it_under_the_new_key() {
+        use jackioh_server::battlegrounds::store::{BgGameRow, BgSeatRow};
+        let Some(ctx) = setup().await else { return };
+        let (old, new) = (test_only_engine_key(), test_only_engine_key());
+        let game = BgGameRow {
+            id: uuid(),
+            version: 1,
+            content_version: "v".to_string(),
+            state: Some(format!("{{\"seed\":\"{SEED}\"}}")),
+            created_at: now_ms(),
+            saved_at: now_ms(),
+            ended_at: None,
+            voided: false,
+            seats: vec![BgSeatRow { bot: true, ..BgSeatRow::default() }],
+        };
+        let before = Db::Pg(ctx.pool.clone(), keys(old, Vec::new()));
+        once!(before, None, |tx| tx.battlegrounds_create(&game)).expect("the game");
+        let sealed = async || -> Vec<u8> {
+            sqlx::query_scalar("select state from public.battlegrounds_games where id = $1")
+                .bind(uid(&game.id))
+                .fetch_one(&ctx.admin)
+                .await
+                .expect("the raw state")
+        };
+        let raw = sealed().await;
+        assert!(!contains(&raw, SEED));
+        assert_eq!(sealed_key_id(&raw), Some(seal::key_id(&old)));
+
+        let rotated = keys(new, vec![old]);
+        let mut tx = ctx.admin.begin().await.expect("a transaction");
+        check_sealing_keys(&mut tx, &rotated).await.expect("the old key is held");
+        tx.commit().await.expect("the re-seal commits");
+        assert_eq!(sealed_key_id(&sealed().await), rotated.current_id());
+        let new_only = Db::Pg(ctx.pool.clone(), keys(new, Vec::new()));
+        assert_eq!(once!(new_only, None, |tx| tx.battlegrounds_get(&game.id)).expect("the read"), Some(game));
         ctx.finish().await;
     }
 

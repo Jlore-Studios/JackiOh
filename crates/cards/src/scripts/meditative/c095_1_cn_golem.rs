@@ -121,7 +121,7 @@ mod tests {
             #[test]
             fn keywords_and_eight_eight() {
                 let def = crate::card_def(ID);
-                assert_eq!(def.cost, CardCost::Fixed(4));
+                assert_eq!(def.cost, CardCost::Fixed(5));
                 assert!(def.token);
                 assert_eq!([def.base.attack, def.base.health], [Some(8), Some(8)]);
                 assert_eq!(
@@ -165,8 +165,8 @@ mod tests {
                     crate::js(&s.view(Some(P2)).you.own_library),
                     json!({
                         "cards": [
-                            { "defId": FILLER, "radiant": false, "count": 4 },
                             { "defId": SUPER_VIRUS, "radiant": false, "created": true, "count": 1 },
+                            { "defId": FILLER, "radiant": false, "count": 4 },
                         ],
                         "unknown": 0,
                     })

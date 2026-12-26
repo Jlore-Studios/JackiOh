@@ -177,6 +177,7 @@ and rules.
 | `bg_step(&BgState, &BgContent, &BgEntry) -> Result<BgState, _>` | the lobby after a seat's action, the end of a phase or a seat that changes hands, or a sentence its player can read on why not, the state unchanged. An action names what it acts on (a card, an option, the round), so one that comes late or twice is refused; the end of a phase never is |
 | `bg_fold(&BgFile, &BgContent)` | a lobby replayed from its setup and steps, the error naming the first step refused |
 | `bg_knows(&BgState, &BgContent) -> bool` | whether this build still has every card, hero, augment, counted rule and bot strength a saved lobby holds: void the lobby on `false` |
+| `bg_content_version(&BgContent)`, `bg_resumes(&BgState, saved, &BgContent) -> bool` | the content's fingerprint, saved with a lobby, and whether a lobby saved under `saved` may play on (R9256003): this build knows it all, and the content is the same or the lobby counts nothing |
 | `bg_all_ready(&BgState)` | whether everyone still playing is ready, so the host may end the phase early |
 | `bg_shop_seconds(round)` | how long the round's shop lasts, an augment round's extra time in it (BG2) |
 | `bg_view(&BgState, &BgContent, seat) -> BgView` | what one seat may see: its own whole, with prices, texts and legal targets, and of the others only what BG10 shows |

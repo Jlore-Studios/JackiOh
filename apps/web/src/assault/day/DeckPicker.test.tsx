@@ -64,6 +64,46 @@ it("the three named presets and the day's deck are offered", () => {
   expect(onChange).toHaveBeenCalledWith(expect.objectContaining({ source: "preset" }));
 });
 
+/** The saved-decks box's line, drawn for `saved`. */
+function savedLine(saved: SavedDecks): HTMLElement {
+  render(<DeckPicker date={DAY.date} saved={saved} choice={dayDeckChoice(DAY.date)} onChange={vi.fn()} />);
+  const line = screen.getByTestId(assaultTestid.deckSaved).querySelector("p");
+  if (line === null) throw new Error("the saved-decks box has no line");
+  return line;
+}
+
+/** A plain click moves inside the app, without a page load. */
+function followsTo(link: HTMLElement, path: string): void {
+  expect(link).toHaveAttribute("href", path);
+  expect(fireEvent.click(link, { button: 0 })).toBe(false);
+  expect(window.location.pathname).toBe(path);
+}
+
+it("#9339 a signed-out player's saved-decks line links to sign-in", () => {
+  const line = savedLine({ kind: "anonymous" });
+  expect(line).toHaveTextContent("Sign in and save a deck to bring one of your own decks.");
+  followsTo(within(line).getByRole("link", { name: "Sign in" }), "/login");
+});
+
+it("#9339 a player with no saved decks is linked to Decks", () => {
+  const line = savedLine({ kind: "none" });
+  expect(line).toHaveTextContent("Save a deck in Decks to play one of your own decks here.");
+  expect(screen.queryByRole("link", { name: "Sign in" })).toBeNull();
+  followsTo(within(line).getByRole("link", { name: "Decks" }), "/decks");
+});
+
+it("#9339 the saved-decks lines read whole in Chinese with the link on its words", async () => {
+  await setLocale("zh-CN");
+  const signedOut = savedLine({ kind: "anonymous" });
+  expect(signedOut).toHaveTextContent("登录并保存牌组，即可带上自己的牌组。");
+  expect(within(signedOut).getByRole("link", { name: "登录" })).toHaveAttribute("href", "/login");
+  cleanup();
+
+  const none = savedLine({ kind: "none" });
+  expect(none).toHaveTextContent("在卡组中保存一副卡组，即可在这里使用自己的卡组游玩。");
+  expect(within(none).getByRole("link", { name: "卡组" })).toHaveAttribute("href", "/decks");
+});
+
 it("R711000 the deck and curve counts print in the reader's digits", () => {
   const restore = writeArabicDigits();
   try {

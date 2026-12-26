@@ -1,4 +1,4 @@
-//! SPEC §8.15 S++ #42 5 Year Plan (R4751000, R126, R102, R5684002, R5560000).
+//! SPEC §8.15 S++ #42 5 Year Plan (R4751000, R126, R102, R5684002, R5560000, R767000, R9280006).
 //! Overload, then one year at the start of each of the caster's next five turns.
 
 use jackioh_engine::prelude::*;
@@ -23,22 +23,29 @@ const YEARS: [(&str, &str); 5] = [
 ];
 
 const FRUITS_KEY: &str = "fruits";
+const NEXT_MANA_KEY: &str = "nextMana";
 
 const FUSED_COSTS: [i32; 2] = [1, 2];
 const RADIANT_FUSED_COSTS: [i32; 2] = [2, 3];
 
-fn stored_fruits(ctx: &EffectContext<'_>) -> Option<i32> {
+fn stored(ctx: &EffectContext<'_>, key: &str) -> Option<i32> {
     ctx.data
-        .get(FRUITS_KEY)
+        .get(key)
         .and_then(Value::as_i64)
         .and_then(|value| i32::try_from(value).ok())
 }
 
-fn plan(radiant: bool) -> Script {
+/// `overloads_twice`: R9280006, the second Overload, paid as the first year begins.
+fn plan(radiant: bool, overloads_twice: bool) -> Script {
     let [low, high] = if radiant { RADIANT_FUSED_COSTS } else { FUSED_COSTS };
     Script {
-        cry: Some(hook(|ctx| {
+        cry: Some(hook(move |ctx| {
             let fruits = param(&*ctx, "fruits");
+            let data = if overloads_twice {
+                json!({ FRUITS_KEY: fruits, NEXT_MANA_KEY: param(&*ctx, NEXT_MANA_KEY) })
+            } else {
+                json!({ FRUITS_KEY: fruits })
+            };
             let mut effects = vec![next_turn_mana(json_as(
                 json!({ "amount": -param(&*ctx, "mana") }),
             ))];
@@ -49,7 +56,7 @@ fn plan(radiant: bool) -> Script {
                     "hook": RESUME_HOOK,
                     "turns": turns,
                     "label": label,
-                    "data": { FRUITS_KEY: fruits },
+                    "data": data.clone(),
                 }))));
             }
             effects
@@ -57,16 +64,19 @@ fn plan(radiant: bool) -> Script {
         resume: IndexMap::from([
             (
                 YEAR_1,
-                hook(move |_ctx| {
-                    vec![add_to_hand(json_as(
-                        json!({ "defId": COIN_DEF_ID, "radiant": radiant }),
-                    ))]
+                hook(move |ctx| {
+                    let coin = add_to_hand(json_as(json!({ "defId": COIN_DEF_ID, "radiant": radiant })));
+                    stored(ctx, NEXT_MANA_KEY)
+                        .map(|mana| next_turn_mana(json_as(json!({ "amount": -mana }))))
+                        .into_iter()
+                        .chain([coin])
+                        .collect()
                 }),
             ),
             (
                 YEAR_2,
                 hook(move |ctx| {
-                    let Some(fruits) = stored_fruits(ctx) else {
+                    let Some(fruits) = stored(ctx, FRUITS_KEY) else {
                         return Vec::new();
                     };
                     vec![add_random_from_catalog(json_as(json!({
@@ -102,8 +112,15 @@ fn plan(radiant: bool) -> Script {
 
 pub fn script() -> CardScripts {
     CardScripts {
-        base: plan(false),
-        radiant: plan(true),
+        base: plan(false, true),
+        radiant: plan(true, true),
+    }
+}
+
+pub fn script_before_9280() -> CardScripts {
+    CardScripts {
+        base: plan(false, false),
+        radiant: plan(true, false),
     }
 }
 
@@ -111,12 +128,13 @@ pub fn script() -> CardScripts {
 mod tests {
     use crate::testing::*;
 
-    use super::ID;
+    use super::{ID, script_before_9280};
 
     const COIN: &str = "core-t-coin";
     const MANA_WELL: &str = "core-006";
     const FIGHTER: &str = "stinkyscapeplusplus-043";
     const OVERLOAD: i32 = 2;
+    const NEXT_OVERLOAD: i32 = 3;
     const FRUITS: usize = 3;
     const YEARS: usize = 5;
     const SEEDS: usize = 3;
@@ -237,6 +255,44 @@ mod tests {
             crate::next_turn_of(&mut s, P1);
             let mana = s.state().players.p1.mana;
             assert_eq!(mana.current, mana.max - OVERLOAD);
+        }
+
+        #[test]
+        fn r9280006_the_turn_after_has_3_less_and_no_later_turn_any() {
+            let numbers = crate::card_def(MANA_WELL).params.unwrap_or_default();
+            let gain = numbers.iter().find(|param| param.key == "mana").expect("the Mana Well's mana");
+            for radiant in [false, true] {
+                // No Overload is left from Year 3 on, when its Mana Well gives its own mana on top of the refresh.
+                let well = if radiant { gain.radiant } else { gain.base };
+                let mut s = cast("spp-042-overload-2", radiant);
+                let spent: Vec<i32> = (0..YEARS)
+                    .map(|_| {
+                        crate::next_turn_of(&mut s, P1);
+                        let mana = s.state().players.p1.mana;
+                        mana.max - mana.current
+                    })
+                    .collect();
+                assert_eq!(spent, [OVERLOAD, NEXT_OVERLOAD, -well, -well, -well], "radiant {radiant}");
+            }
+        }
+
+        #[test]
+        fn r9280006_the_second_overload_is_the_one_read_at_the_cast() {
+            let mut s = plan("spp-042-next-mana", false);
+            set_param(s.card_mut(ID), "nextMana", 1);
+            s.play(ID, json!({}));
+            crate::next_turn_of(&mut s, P1);
+            assert_eq!(s.state().players.p1.mana.next_turn_mod, -1);
+        }
+
+        #[test]
+        fn r767000_the_script_kept_before_9280_overloads_once() {
+            crate::under_kept(ID, script_before_9280(), || {
+                let mut s = cast("spp-042-kept", false);
+                assert_eq!(s.state().players.p1.mana.next_turn_mod, -OVERLOAD);
+                crate::next_turn_of(&mut s, P1);
+                assert_eq!(s.state().players.p1.mana.next_turn_mod, 0);
+            });
         }
 
         #[test]

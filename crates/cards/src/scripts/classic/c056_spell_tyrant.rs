@@ -99,7 +99,7 @@ mod tests {
             #[test]
             fn cry_offers_you_the_spells_of_your_graveyard_no_field_spell_no_unit_up_to_3() {
                 let mut s = scenario(json!({
-                    "p1": { "hand": [TYRANT, FILLER], "graveyard": [STOCKPILE, VANILLA, MANA_WELL, SPEK, FRIENDS, LUNAR], "library": DECK },
+                    "p1": { "hand": [TYRANT, FILLER], "graveyard": [SPELL, VANILLA, MANA_WELL, SPEK, FRIENDS, LUNAR], "library": DECK },
                     "p2": { "hand": [FILLER] },
                 }));
                 s.play(TYRANT, json!({}));
@@ -112,7 +112,7 @@ mod tests {
                     .as_array()
                     .map(|options| options.iter().map(|option| option["selection"].clone()).collect())
                     .unwrap_or_default();
-                let expected: Vec<Value> = ids_of_defs(&s, &[STOCKPILE, SPEK, FRIENDS, LUNAR])
+                let expected: Vec<Value> = ids_of_defs(&s, &[SPELL, SPEK, FRIENDS, LUNAR])
                     .into_iter()
                     .map(|instance_id| json!({ "pick": "instance", "instanceId": instance_id }))
                     .collect();
@@ -123,11 +123,11 @@ mod tests {
             #[test]
             fn legalactions_offers_only_spells_at_most_3_and_an_answer_naming_anything_else_is_refused() {
                 let mut s = scenario(json!({
-                    "p1": { "hand": [TYRANT, FILLER], "graveyard": [STOCKPILE, VANILLA, MANA_WELL, SPEK, FRIENDS, LUNAR], "library": DECK },
+                    "p1": { "hand": [TYRANT, FILLER], "graveyard": [SPELL, VANILLA, MANA_WELL, SPEK, FRIENDS, LUNAR], "library": DECK },
                     "p2": { "hand": [FILLER] },
                 }));
                 s.play(TYRANT, json!({}));
-                let spells = ids_of_defs(&s, &[STOCKPILE, SPEK, FRIENDS, LUNAR]);
+                let spells = ids_of_defs(&s, &[SPELL, SPEK, FRIENDS, LUNAR]);
                 let answers: Vec<Value> = legal_actions(s.state(), P1)
                     .iter()
                     .map(js)
@@ -147,7 +147,7 @@ mod tests {
                 }
                 let vanilla = ids_of_defs(&s, &[VANILLA]);
                 let well = ids_of_defs(&s, &[MANA_WELL]);
-                let four = ids_of_defs(&s, &[STOCKPILE, SPEK, FRIENDS, LUNAR]);
+                let four = ids_of_defs(&s, &[SPELL, SPEK, FRIENDS, LUNAR]);
                 s.expect_refused(|s| s.answer(json!(vanilla)));
                 s.expect_refused(|s| s.answer(json!(well)));
                 s.expect_refused(|s| s.answer(json!(four)));
@@ -165,8 +165,8 @@ mod tests {
                 s.answer(json!(picks));
                 assert_eq!(played(&s), vec![TYRANT, STOCKPILE, FRIENDS]);
                 assert_eq!(cards_played_this_turn(s.state(), P1), 3);
-                s.expect_mana(P1, 0);
-                s.expect_health(P1, 22);
+                s.expect_mana(P1, 1);
+                s.expect_health(P1, 25);
                 assert_eq!(s.hand(P1).len(), 3);
                 assert_eq!(
                     (2..=5).map(|lane| s.unit(P1, lane).map(|unit| unit.def_id)).collect::<Vec<Option<String>>>(),
@@ -179,7 +179,7 @@ mod tests {
             #[test]
             fn r221_the_picks_are_cast_in_the_order_the_graveyard_holds_them_oldest_first_however_the_answer_lists_them() {
                 let mut s = scenario(json!({
-                    "p1": { "hand": [TYRANT, FILLER], "graveyard": [SPEK, STOCKPILE, FRIENDS], "library": DECK },
+                    "p1": { "hand": [TYRANT, FILLER], "graveyard": [SPEK, SPELL, FRIENDS], "library": DECK },
                     "p2": { "hand": [FILLER] },
                 }));
                 s.play(TYRANT, json!({}));
@@ -190,21 +190,21 @@ mod tests {
 
             #[test]
             fn up_to_you_may_cast_fewer_or_none_and_the_rest_stay_in_your_graveyard() {
-                let mut s = scenario(json!({ "p1": { "hand": [TYRANT, FILLER], "graveyard": [STOCKPILE, SPEK], "library": DECK }, "p2": { "hand": [FILLER] } }));
+                let mut s = scenario(json!({ "p1": { "hand": [TYRANT, FILLER], "graveyard": [SPELL, SPEK], "library": DECK }, "p2": { "hand": [FILLER] } }));
                 s.play(TYRANT, json!({}));
                 s.answer(json!([]));
                 assert_eq!(played(&s), vec![TYRANT]);
-                assert_eq!(def_ids(&s.pile(P1, "graveyard")), vec![STOCKPILE, SPEK]);
+                assert_eq!(def_ids(&s.pile(P1, "graveyard")), vec![SPELL, SPEK]);
             }
 
             #[test]
             fn fewer_than_3_spells_there_the_pick_offers_those_there() {
-                let mut s = scenario(json!({ "p1": { "hand": [TYRANT, FILLER], "graveyard": [STOCKPILE, VANILLA], "library": DECK }, "p2": { "hand": [FILLER] } }));
+                let mut s = scenario(json!({ "p1": { "hand": [TYRANT, FILLER], "graveyard": [SPELL, VANILLA], "library": DECK }, "p2": { "hand": [FILLER] } }));
                 s.play(TYRANT, json!({}));
                 assert_eq!(js(&s.state().pending)["max"], 1);
-                let picks = ids_of_defs(&s, &[STOCKPILE]);
+                let picks = ids_of_defs(&s, &[SPELL]);
                 s.answer(json!(picks));
-                s.expect_in_zone(STOCKPILE, "exile");
+                s.expect_in_zone(SPELL, "exile");
             }
 
             #[test]
@@ -219,28 +219,28 @@ mod tests {
             #[test]
             fn r70_a_cast_spells_choices_are_yours_asked_as_its_cast_begins_then_the_next_pick_is_cast() {
                 let mut s = scenario(json!({
-                    "p1": { "hand": [TYRANT, FILLER], "graveyard": [LUNAR, STOCKPILE], "library": DECK },
+                    "p1": { "hand": [TYRANT, FILLER], "graveyard": [LUNAR, SPELL], "library": DECK },
                     "p2": { "hand": [FILLER], "field": [MENACE] },
                 }));
                 s.play(TYRANT, json!({}));
-                let picks = ids_of_defs(&s, &[LUNAR, STOCKPILE]);
+                let picks = ids_of_defs(&s, &[LUNAR, SPELL]);
                 s.answer(json!(picks));
                 assert_eq!(js(&s.state().pending)["playerId"], "p1");
                 let menace = s.card(MENACE).id.clone();
                 s.answer(json!(menace));
                 s.expect_stats(MENACE, json!({ "health": 6 }));
-                assert_eq!(played(&s), vec![TYRANT, LUNAR, STOCKPILE]);
-                assert_eq!(def_ids(&s.pile(P1, "exile")), vec![LUNAR, STOCKPILE]);
+                assert_eq!(played(&s), vec![TYRANT, LUNAR, SPELL]);
+                assert_eq!(def_ids(&s.pile(P1, "exile")), vec![LUNAR, SPELL]);
             }
 
             #[test]
             fn a_cast_paused_on_its_choice_survives_a_round_trip_the_frozen_state_answers_to_the_same_game() {
                 let mut s = scenario(json!({
-                    "p1": { "hand": [TYRANT, FILLER], "graveyard": [LUNAR, STOCKPILE], "library": DECK },
+                    "p1": { "hand": [TYRANT, FILLER], "graveyard": [LUNAR, SPELL], "library": DECK },
                     "p2": { "hand": [FILLER], "field": [MENACE] },
                 }));
                 s.play(TYRANT, json!({}));
-                let picks = ids_of_defs(&s, &[LUNAR, STOCKPILE]);
+                let picks = ids_of_defs(&s, &[LUNAR, SPELL]);
                 s.answer(json!(picks));
                 let pending = s.state().pending.clone();
                 assert!(pending.is_some());
@@ -258,7 +258,7 @@ mod tests {
                 assert_eq!(frozen.state, live.state);
                 assert_eq!(frozen.events, live.events);
                 assert_eq!(live.state.players.p2.hero.health, 27);
-                assert_eq!(def_ids(&live.state.players.p1.exile), vec![LUNAR, STOCKPILE]);
+                assert_eq!(def_ids(&live.state.players.p1.exile), vec![LUNAR, SPELL]);
             }
 
             #[test]
@@ -282,7 +282,7 @@ mod tests {
             #[test]
             fn r386_an_upgrade_offers_4_picks_a_degrade_2() {
                 crate::register_all();
-                let grave = [STOCKPILE, SPEK, FRIENDS, LUNAR, STOCKPILE];
+                let grave = [SPELL, SPEK, FRIENDS, LUNAR, SPELL];
                 let mut up = scenario(json!({ "p1": { "hand": [TYRANT, FILLER], "graveyard": grave, "library": DECK }, "p2": { "hand": [FILLER] } }));
                 step_param(up.card_mut(TYRANT), "spells", 1);
                 up.play(TYRANT, json!({}));
@@ -303,14 +303,14 @@ mod tests {
                 let mut s = scenario(json!({
                     "p1": {
                         "hand": [card_spec(TYRANT, true), FILLER],
-                        "graveyard": [STOCKPILE, VANILLA, SPEK, MANA_WELL, FRIENDS],
+                        "graveyard": [SPELL, VANILLA, SPEK, MANA_WELL, FRIENDS],
                         "library": DECK,
                     },
                     "p2": { "hand": [FILLER] },
                 }));
                 s.play(TYRANT, json!({}));
-                assert_eq!(played(&s), vec![TYRANT, STOCKPILE, SPEK, FRIENDS]);
-                assert_eq!(def_ids(&s.pile(P1, "exile")), vec![STOCKPILE, SPEK, FRIENDS]);
+                assert_eq!(played(&s), vec![TYRANT, SPELL, SPEK, FRIENDS]);
+                assert_eq!(def_ids(&s.pile(P1, "exile")), vec![SPELL, SPEK, FRIENDS]);
                 assert_eq!(def_ids(&s.pile(P1, "graveyard")), vec![VANILLA, MANA_WELL]);
                 s.expect_stats(TYRANT, json!({ "attack": 10, "health": 10 }));
                 assert_eq!(cards_played_this_turn(s.state(), P1), 4);

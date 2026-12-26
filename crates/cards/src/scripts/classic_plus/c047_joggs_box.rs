@@ -64,8 +64,8 @@ mod tests {
 
     const BOX: &str = "classicplus-047";
     /// The declared `casts` (R386).
-    const CASTS: usize = 8;
-    const RADIANT_CASTS: usize = 16;
+    const CASTS: usize = 10;
+    const RADIANT_CASTS: usize = 20;
     const STEP: usize = 2;
     const VANILLA: &str = "core-008";
     /// Every Call to Chaos edition (R380, R2200004).
@@ -190,7 +190,7 @@ mod tests {
 
     /// Seeds that cast all their Spells with no prompt and no end of the game, and end p1's turn (R456).
     fn quiet_seed(make: impl Fn(&str) -> Scenario, want: usize) -> (Scenario, Vec<Played>) {
-        for i in 0..60 {
+        for i in 0..200 {
             let mut s = make(&format!("jogg-quiet-{i}"));
             let id = s.card(BOX).id.clone();
             s.play(BOX, json!({}));
@@ -235,7 +235,7 @@ mod tests {
         use super::*;
 
         #[test]
-        fn r452_r70_it_casts_8_random_spells_one_after_another_each_a_free_play_landing_with_you_r87() {
+        fn r452_r70_it_casts_10_random_spells_one_after_another_each_a_free_play_landing_with_you_r87() {
             crate::register_all();
             let (mut s, cast) = quiet_seed(|seed| box_(seeded(seed)), CASTS);
             assert_eq!(cast.len(), CASTS);
@@ -246,7 +246,7 @@ mod tests {
                 assert_eq!(card.owner, P1);
                 assert_ne!(card.zone.z(), ZoneName::Resolving);
             }
-            // The Box and its eight casts (and any cast they set off) were p1's plays.
+            // The Box and its ten casts (and any cast they set off) were p1's plays.
             let plays = s
                 .last_events()
                 .iter()
@@ -324,7 +324,7 @@ mod tests {
         }
 
         #[test]
-        fn r387_with_jogg_s_box_and_fig_of_life_the_only_spells_all_eight_casts_are_fig_of_life() {
+        fn r387_with_jogg_s_box_and_fig_of_life_the_only_spells_all_ten_casts_are_fig_of_life() {
             crate::register_all();
             const FIG: &str = "core-047";
             let _restore = with_catalog(only_spells(FIG));
@@ -575,7 +575,7 @@ mod tests {
         }
 
         #[test]
-        fn s9_3_a_fixed_seed_casts_the_same_eight() {
+        fn s9_3_a_fixed_seed_casts_the_same_ten() {
             crate::register_all();
             let mut a = box_(seeded("jogg-same"));
             let mut b = box_(seeded("jogg-same"));
@@ -596,7 +596,7 @@ mod tests {
                 if s.state().result.is_some() {
                     continue;
                 }
-                // R1279000: even a cast Pickle asks nothing at once, so the box casts all eight, then ends p1's
+                // R1279000: even a cast Pickle asks nothing at once, so the box casts all ten, then ends p1's
                 // turn (R456).
                 assert_eq!(casts(s.last_events(), &id).len(), CASTS);
                 // ...unless the box cast no Pickle: the deferred question opens on p2's turn, pausing the
@@ -646,7 +646,7 @@ mod tests {
         }
 
         #[test]
-        fn r386_an_upgrade_casts_10_step_2_a_degrade_6() {
+        fn r386_an_upgrade_casts_12_step_2_a_degrade_8() {
             crate::register_all();
             let (_, up) = quiet_seed(
                 |seed| {
@@ -674,7 +674,7 @@ mod tests {
         use super::*;
 
         #[test]
-        fn r456_it_casts_16_once_with_no_echo_and_then_ends_the_turn() {
+        fn r456_it_casts_20_once_with_no_echo_and_then_ends_the_turn() {
             crate::register_all();
             let (s, cast) = quiet_seed(
                 |seed| {
@@ -688,7 +688,6 @@ mod tests {
             assert_eq!(cast.len(), RADIANT_CASTS);
             assert!(!cast.iter().any(|played| played.def_id == BOX));
             assert_eq!(s.state().active, P2, "p1's turn ended");
-            // One Cry of sixteen: the Radiant face has no Echo, in its text or in its script.
             let def = crate::card_def(BOX);
             assert_eq!(def.radiant.text, "Cast {casts|random Spell|random Spells}. End the turn.");
             assert!(def.radiant.keywords.is_empty());
@@ -698,7 +697,7 @@ mod tests {
         }
 
         #[test]
-        fn r386_an_upgrade_casts_18_step_2_a_degrade_14() {
+        fn r386_an_upgrade_casts_22_step_2_a_degrade_18() {
             crate::register_all();
             let (_, up) = quiet_seed(
                 |seed| {

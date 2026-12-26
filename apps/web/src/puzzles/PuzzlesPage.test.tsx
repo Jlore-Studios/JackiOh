@@ -170,6 +170,33 @@ describe("the hub", () => {
     fireEvent.click(screen.getByTestId(puzzlesTestid.infinite));
     expect(window.location.pathname + window.location.search).toBe("/puzzles/infinite?tier=hard");
   });
+
+  it("#9339 a guest's hub line links Sign in to the sign-in page", async () => {
+    window.localStorage.clear();
+    announceAccountChange();
+    serve();
+    open("/puzzles");
+    const link = await screen.findByRole("link", { name: "Sign in" });
+    expect(link.closest("p")).toHaveTextContent("Sign in to keep a puzzle rating.");
+    expect(link).toHaveAttribute("href", "/login");
+    // In place, without a page load.
+    expect(fireEvent.click(link, { button: 0 })).toBe(false);
+    expect(window.location.pathname).toBe("/login");
+  });
+
+  it("#9339 a signed-in player's hub and result hold no sign-in link", async () => {
+    serve();
+    open("/puzzles");
+    await screen.findByTestId(puzzlesTestid.rating);
+    expect(screen.queryByTestId(puzzlesTestid.signIn)).toBeNull();
+    cleanup();
+    open("/puzzles/infinite");
+    const result = await submit();
+    await waitFor(() => {
+      expect(result).toHaveAttribute("data-sent", "answered");
+    });
+    expect(screen.queryByTestId(puzzlesTestid.signIn)).toBeNull();
+  });
 });
 
 describe("R9218000 the player's numbers arriving after the screen", () => {
@@ -520,14 +547,22 @@ describe("the puzzle on the board", () => {
       "POST /api/puzzles/attempts": () => ({ status: 200, body: answered({ verdict: { solved: false, reason: "judged" }, rated: false, counted: false, rating: null, puzzleRating: null, solved: null }) }),
     });
     open("/puzzles/infinite", puzzleHost([false]));
+    await screen.findByTestId(testid.endTurn);
+    // #9339: nothing to leave by while the try is in play.
+    expect(screen.queryByTestId(puzzlesTestid.signIn)).toBeNull();
     const result = await submit();
     expect(result).toHaveAttribute("data-solved", "false");
-    expect(screen.getByTestId(puzzlesTestid.resultNote)).toHaveTextContent("Sign in to keep a puzzle rating");
+    expect(screen.getByTestId(puzzlesTestid.resultNote)).toHaveTextContent("Sign in to keep a puzzle rating.");
     await waitFor(() => {
       expect(result).toHaveAttribute("data-sent", "answered");
     });
     expect(screen.queryByTestId(puzzlesTestid.solution)).toBeNull();
     expect(server.calls.every((call) => call.headers.authorization === undefined)).toBe(true);
+    // #9339: the note's link leaves for sign-in without a page load.
+    const link = within(screen.getByTestId(puzzlesTestid.resultNote)).getByRole("link", { name: "Sign in" });
+    expect(link).toHaveAttribute("href", "/login");
+    expect(fireEvent.click(link, { button: 0 })).toBe(false);
+    expect(window.location.pathname).toBe("/login");
   });
 
   it("R8360003 the solution is played from the opening a move at a time, and is no try", async () => {

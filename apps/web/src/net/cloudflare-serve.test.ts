@@ -25,10 +25,11 @@ import {
   NOT_FOUND_FILE,
   PUBLIC_PAGES,
   notFoundHtml,
+  readChinese,
   writeStaticPages,
 } from "../../static-pages.ts";
 import { almanacShelf } from "../game/deckbuilder/shelf.ts";
-import { SITE_ORIGIN, paths } from "./navigate.ts";
+import { CHINESE_TWINS, SITE_ORIGIN, chinesePathOf, paths } from "./navigate.ts";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const PUBLIC = join(HERE, "../../public");
@@ -40,8 +41,8 @@ const rules = readFileSync(join(PUBLIC, "_redirects"), "utf8")
   .filter((line) => line !== "" && !line.startsWith("#"))
   .map((line) => line.split(/\s+/u));
 
-/** The pages the build writes as `<path>/index.html`. */
-const EMITTED = new Set(PUBLIC_PAGES.map((page) => page.path));
+/** The pages the build writes as `<path>/index.html`, R9232000's Chinese twins included. */
+const EMITTED = new Set([...PUBLIC_PAGES.map((page) => page.path), ...CHINESE_TWINS.map(chinesePathOf)]);
 
 /** R9229000: where a screen with nothing to index is rewritten, and those screens. */
 const NOINDEX_TARGET = `/${NOINDEX_FILE.replace(/index\.html$/u, "")}`;
@@ -133,6 +134,7 @@ describe("R9231000 a card's address", () => {
       patches: [],
       outDir: site,
       origin: SITE_ORIGIN,
+      chinese: readChinese(join(HERE, "../..")),
     });
   });
   afterAll(() => {
@@ -165,6 +167,18 @@ describe("R9231000 a card's address", () => {
   it("R9231000 /almanac/no-such-card answers the 404 page with a 404", () => {
     expect(serve("/almanac/no-such-card")).toEqual({ status: 404, file: `/${NOT_FOUND_FILE}` });
     expect(isFile(NOT_FOUND_FILE)).toBe(true);
+  });
+
+  it("R9232000 /zh-cn, /zh-cn/practice and /zh-cn/almanac/core-001 answer 200 with their own files, /zh-cn/no-such-page 404", () => {
+    expect(serve("/zh-cn")).toEqual({ status: 200, file: "/zh-cn/index.html" });
+    expect(serve("/zh-cn/practice")).toEqual({ status: 200, file: "/zh-cn/practice/index.html" });
+    expect(serve("/zh-cn/almanac")).toEqual({ status: 200, file: "/zh-cn/almanac/index.html" });
+    expect(serve("/zh-cn/almanac/core-001")).toEqual({ status: 200, file: "/zh-cn/almanac/core-001.html" });
+    expect(readFileSync(join(site, "zh-cn/almanac/core-001.html"), "utf8")).toContain(`${SITE_ORIGIN}/zh-cn/almanac/core-001"`);
+    for (const twin of CHINESE_TWINS.map(chinesePathOf)) expect(serve(twin).status, twin).toBe(200);
+    for (const missing of ["/zh-cn/no-such-page", "/zh-cn/decks", "/zh-cn/privacy", "/zh-cn/almanac/no-such-card", "/zh-CN/practice"]) {
+      expect(serve(missing), missing).toEqual({ status: 404, file: `/${NOT_FOUND_FILE}` });
+    }
   });
 
   it("R9231000 the build's file count stays under the ceiling", () => {

@@ -419,7 +419,7 @@ mod signature {
     fn r8786000_a_position_with_none_of_the_fields_signs_as_before() {
         assert_eq!(
             search_signature(&base(), AI),
-            "h30/0|m30/0|$4|n0|q-|l1/1\
+            "h30/0|m30/0|$5|n0|q-|l1/1\
              |c3:0:0/0:00:ATK:core-020:6/1/1/0:[Rush, FirstStrike]:None/None:0:Counters { plague: None, grade: None, burn: None, toxic: None }:None\
              |b-,-,-,-,-\
              |c5:0:0/0:00:ATK:core-019:9/9/9/0:[Taunt]:None/None:0:Counters { plague: None, grade: None, burn: None, toxic: None }:None\

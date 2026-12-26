@@ -8,10 +8,9 @@ use jackioh_engine::prelude::*;
 
 pub const ID: &str = "stinkyscape-074";
 
-/// §6.3 "Tribute 3" (R5691002).
-const TRIBUTE_COST: i32 = 3;
-/// "Tribute 2", before issue #5691.
-const TRIBUTE_BEFORE_5691: i32 = 2;
+/// §6.3 "Tribute 2", as before issue #5691.
+const TRIBUTE_COST: i32 = 2;
+const TRIBUTE_BEFORE_9280: i32 = 3;
 
 /// Both faces; `immune_to_spell_damage`: the old flag (R1849000).
 fn paragon(tribute: i32, immune_to_spell_damage: Option<bool>) -> CardScripts {
@@ -33,15 +32,19 @@ pub fn script() -> CardScripts {
     paragon(TRIBUTE_COST, None)
 }
 
+pub fn script_before_9280() -> CardScripts {
+    paragon(TRIBUTE_BEFORE_9280, None)
+}
+
 /// R767000: before #5691.
 pub fn script_before_5691() -> CardScripts {
-    paragon(TRIBUTE_BEFORE_5691, None)
+    paragon(TRIBUTE_COST, None)
 }
 
 /// R767000: through v0.5.11 it carried Immune to Spell Damage as a flag (R1849000: a Spell's hit on it was no
 /// damage instance; its destroy still reached it).
 pub fn script_v0_5_11() -> CardScripts {
-    paragon(TRIBUTE_BEFORE_5691, Some(true))
+    paragon(TRIBUTE_COST, Some(true))
 }
 
 #[cfg(test)]
@@ -68,7 +71,7 @@ mod tests {
 
     fn on_the_field(radiant: bool, p2_hand: Value) -> Scenario {
         let mut s = holding(radiant, p2_hand);
-        // The Tribute the script in force asks: 3, or a kept script's 2 (R5691002).
+        // The Tribute the script in force asks: 2, since #9280 and before #5691 (R5691002).
         let tribute = tribute_cost_of(s.state(), s.card(ID));
         let tributes: Vec<String> = (1..=tribute).map(|lane| s.unit_at(P1, lane).id).collect();
         s.play(ID, json!({ "zone": 1, "tributes": tributes }));
@@ -91,16 +94,17 @@ mod tests {
         use super::*;
 
         #[test]
-        fn r5691002_refused_without_three_tributes() {
+        fn r5691002_refused_without_two_tributes() {
             let mut s = holding(false, json!([]));
-            let two: Vec<String> = [1, 2].map(|lane| s.unit_at(P1, lane).id).to_vec();
-            s.expect_refused_with(|s| s.play(ID, json!({ "zone": 4 })), "needs Tribute 3");
-            s.expect_refused_with(|s| s.play(ID, json!({ "zone": 4, "tributes": two })), "needs Tribute 3");
-            let tributes: Vec<String> = [1, 2, 3].map(|lane| s.unit_at(P1, lane).id).to_vec();
+            let one = s.unit_at(P1, 1).id;
+            s.expect_refused_with(|s| s.play(ID, json!({ "zone": 4 })), "needs Tribute 2");
+            s.expect_refused_with(|s| s.play(ID, json!({ "zone": 4, "tributes": [one] })), "needs Tribute 2");
+            let tributes: Vec<String> = [1, 2].map(|lane| s.unit_at(P1, lane).id).to_vec();
             s.play(ID, json!({ "zone": 4, "tributes": tributes }));
             let paragon = s.unit_at(P1, 4);
             assert_eq!(paragon.def_id, ID);
-            assert!((1..=3).all(|lane| s.unit(P1, lane).is_none()), "the three tributes went");
+            assert!((1..=2).all(|lane| s.unit(P1, lane).is_none()), "the two tributes went");
+            assert!(s.unit(P1, 3).is_some(), "the third Unit stays");
             s.attack(&paragon, "hero");
             s.expect_health(P2, HERO_HEALTH - 10);
         }

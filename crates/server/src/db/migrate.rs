@@ -535,6 +535,10 @@ pub const MIGRATIONS: &[(&str, &str)] = &[
         "0131_retire_old_hard_puzzles.sql",
         include_str!("../../migrations/0131_retire_old_hard_puzzles.sql"),
     ),
+    (
+        "0132_battlegrounds.sql",
+        include_str!("../../migrations/0132_battlegrounds.sql"),
+    ),
 ];
 
 /// The runner's advisory lock, so two deploys cannot interleave. Taken per transaction, never per session:
@@ -670,6 +674,14 @@ const SEALED: [Sealed; 4] = [
     },
 ];
 
+/// Sealed from its first row, in a table 0110 does not know.
+const SEALED_SINCE: [Sealed; 1] = [Sealed {
+    table: "public.battlegrounds_games",
+    id: "id",
+    column: "state",
+    aad: seal::BATTLEGROUNDS_STATE,
+}];
+
 async fn sql_rows(
     tx: &mut Transaction<'_, Postgres>,
     sql: String,
@@ -746,7 +758,7 @@ fn hex(id: &[u8]) -> String {
 /// R5717001, every boot: refuses a value under a key not held, then re-seals what an old key sealed.
 pub async fn check_sealing_keys(tx: &mut Transaction<'_, Postgres>, keys: &EngineKeys) -> anyhow::Result<()> {
     let current = keys.current_id();
-    for place in &SEALED {
+    for place in SEALED.iter().chain(&SEALED_SINCE) {
         let (table, id, column) = (place.table, place.id, place.column);
         let named: Vec<Vec<u8>> = sqlx::query_scalar(AssertSqlSafe(format!(
             "select distinct substring({column} from 1 for {width}) from {table} where length({column}) > 0",
