@@ -60267,7 +60267,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "9419": {
+        "at": "2026-12-26T10:26:01Z",
+        "why": "Confirmed: reference links push (almanac.tsx:214) while opening and closing replace, so Back after closing reopens the first card; CardDetail has no key or scroll reset. Keep followInApp in the link's onClick (e.g. a replace option), as in-app-links.test.ts requires it."
+      }
+    },
     "auto_approved": [
       "2026-12-25T13:48:11Z",
       "2026-12-25T13:48:11Z",
