@@ -28427,7 +28427,6 @@
       "asks": [],
       "file_wait": {
         "behind": [
-          9448,
           9438,
           9400,
           9065,
@@ -28440,8 +28439,6 @@
         ],
         "ends": "2026-12-26T17:32:26Z",
         "paths": [
-          "crates/server/README.md",
-          "crates/server/tests/api/bot_people.rs",
           "crates/server/src/battlegrounds/actor.rs",
           "crates/server/tests/actor/battlegrounds.rs",
           "spec/18-battlegrounds.md",
