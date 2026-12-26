@@ -33612,7 +33612,7 @@
       "started_at": "2026-12-26T14:01:35Z",
       "stop_requested": false,
       "taken_asks": [],
-      "verdict_rounds": 1,
+      "verdict_rounds": 3,
       "votes": {
         "approvals": [],
         "builder": "claude",
