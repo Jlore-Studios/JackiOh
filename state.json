@@ -35450,12 +35450,15 @@
           9252
         ],
         "ends": "2026-12-26T18:05:49Z",
+        "lifted": true,
+        "lifted_at": "2026-12-26T18:19:48Z",
         "paths": [
           "docs/v0.3.0/SURFACE.md",
           "crates/tools/tests/fixtures/stinkyscape-golden.json",
           "crates/tools/README.md"
         ],
-        "since": "2026-12-26T16:05:49Z"
+        "since": "2026-12-26T16:05:49Z",
+        "why": "it waited 120 minutes behind #9065, #9252 and #9293, the most an item waits for files it shares (`hold_minutes`), so it is built anyway"
       },
       "handoff": {
         "at": "2026-12-26T15:55:39Z",
