@@ -117,8 +117,10 @@ today (1641 entries in `crates/cards/catalog.json`).
 four fifths of an equal one (`--rho 0.8`) and gives the new ones about 1.7 of it. How long a
 version must stay the newest to reach it depends on the games a part plays an hour, which fall as the catalog
 and its rules grow: about 500 in November 2026 (#5103) and 230 to 420 in December (the gather ledger), so 23
-to 43 hours over five parts. #9284 then cut a game's CPU time by about 30%, every game the same; the
-ledger's `played` over `seconds` says what a part gets now. More games in a day are no more batches: a day's
+to 43 hours over five parts. #9284 then cut a game's CPU time by about 30%, every game the same, and by
+2026-12-26 a part played about 900 an hour, 16 CPU seconds a game. #9468 halved that again, every game the
+same: 40 games of the lane took 292 to 360 CPU seconds where they had taken 595 to 792, about two thirds of the
+gain from the engine and the AI and the rest from how the lane's binary is built (`scripts/build-gather.sh`). The ledger's `played` over `seconds` says what a part gets now. More games in a day are no more batches: a day's
 games of a version are filed as one, into the statistics files (R5363000, R8150005). A change to
 `gather.yml` is a person's, since the bots never edit `.github/`; so is growing `GATHER_STRIDE` (100,000),
 which a run's games pass only past 20,000 a part.

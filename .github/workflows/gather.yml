@@ -137,10 +137,10 @@ jobs:
           retention-days: ${{ env.GATHER_RETENTION_DAYS }}
 
   gather:
-    needs: build
     # By hand anywhere; on its own only in the repository that writes the release line (infra/README.md, The two owners).
     if: ${{ (github.event_name == 'workflow_dispatch' || vars.RELEASE_LINE_OWNER != 'false') && (github.event_name == 'workflow_dispatch' || vars.GATHER_ON_PATCH == 'true') }}
     name: gather the newest patch, part ${{ matrix.part }}
+    needs: build
     runs-on: ubuntu-latest
     # GitHub's runners stop a job at 6 hours.
     timeout-minutes: 350
