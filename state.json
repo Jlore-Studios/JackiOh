@@ -28318,22 +28318,15 @@
       "failures": 0,
       "file_wait": {
         "behind": [
-          9445,
+          9464,
           9438,
           9293,
-          9065,
-          9252,
-          9418
+          9065
         ],
-        "building": [
-          9252,
-          9418
-        ],
+        "building": [],
         "ends": "2026-12-26T18:26:19Z",
         "paths": [
-          "crates/cards/catalog.json",
-          "crates/cards/card-text.yaml",
-          "crates/cards/chinese.json",
+          "apps/web/src/routes/dev/fx.test.tsx",
           "crates/run/src/battlegrounds/mod.rs",
           "crates/run/src/battlegrounds/fights.rs",
           "crates/run/src/battlegrounds/combat_tests.rs",
@@ -28344,30 +28337,9 @@
           "crates/engine/src/state.rs",
           "crates/engine/src/script.rs",
           "crates/engine/src/subsystems/fuse.rs",
-          "crates/run/src/battlegrounds/combat.rs",
-          "crates/run/src/battlegrounds/content.rs",
-          "crates/run/src/battlegrounds/rules.rs",
-          "crates/run/src/battlegrounds/shop.rs",
-          "crates/run/src/battlegrounds/saved.rs",
-          "crates/run/src/battlegrounds/content_tests.rs",
-          "crates/run/src/battlegrounds/shop_tests.rs",
-          "crates/tools/src/battlegrounds.rs",
-          "crates/cards/src/census.rs",
-          "crates/cards/tests/cross/catalog.rs",
-          "crates/cards/flavour.json",
-          "apps/web/src/audio/voice-text.json",
-          "crates/shared/data/long-texts.json",
-          "docs/radiant-audit.md",
-          "apps/web/src/audio/card-audio.json5",
-          "apps/web/src/fx/cards/battlegrounds.json5",
-          "apps/web/src/fx/cards/coverage.test.ts",
-          "apps/web/src/routes/dev/fx.test.tsx",
-          "apps/web/src/cards/art/battlegroundsRecipes.ts",
-          "docs/art-direction/groups/battlegrounds.json",
-          "apps/web/src/wire/generated/BgEffect.ts",
-          "apps/web/src/wire/generated/BgCondition.ts",
-          "apps/web/src/wire/generated/BgCard.ts",
-          "spec/08-catalog/8.18-battlegrounds.md"
+          "crates/cards/catalog.json",
+          "crates/cards/card-text.yaml",
+          "crates/cards/chinese.json"
         ],
         "since": "2026-12-26T16:26:19Z"
       },
