@@ -1,7 +1,9 @@
 package gates
 
 import (
+	"fmt"
 	"os"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -213,5 +215,37 @@ func TestRunIsSubprocessRun(t *testing.T) {
 	p = run([]string{"bash", "-c", "sleep 30 & echo started"}, dir, env, 2*time.Second)
 	if !p.timedOut || !strings.HasPrefix(string(p.stdout), "started") || time.Since(started) > 10*time.Second {
 		t.Errorf("held pipe: %+v after %s", p, time.Since(started))
+	}
+}
+
+// The cargo tests' gate runs out of time in nearly every build (`rest_minutes`): what its shell started must
+// end with it, or cargo's rustc processes compile on beside the web's tests and the next model call.
+func TestAGateOutOfTimeTakesWhatItStartedWithIt(t *testing.T) {
+	dir := t.TempDir()
+	gate := &configGate{Name: "cargo tests", Run: "x", TimeoutMinutes: 1}
+	limit := 1
+	saved := MinSeconds
+	MinSeconds = 1
+	t.Cleanup(func() { MinSeconds = saved })
+	gate.Run = "(echo $BASHPID > pid; exec sleep 60) && true"
+	if r := runGate(gate, dir, map[string]string{"PATH": os.Getenv("PATH")}, &limit); r.ExitCode != TimedOut {
+		t.Fatalf("not out of time: %+v", r)
+	}
+	data, err := os.ReadFile(dir + "/pid")
+	if err != nil {
+		t.Fatal(err)
+	}
+	pid, err := strconv.Atoi(strings.TrimSpace(string(data)))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for end := time.Now().Add(10 * time.Second); ; time.Sleep(20 * time.Millisecond) {
+		stat, err := os.ReadFile(fmt.Sprintf("/proc/%d/stat", pid))
+		if err != nil || strings.Contains(string(stat), ") Z ") {
+			return // gone, or dead and not yet reaped
+		}
+		if time.Now().After(end) {
+			t.Fatalf("still running: %s", stat)
+		}
 	}
 }
