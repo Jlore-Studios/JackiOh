@@ -30687,16 +30687,25 @@
         ],
         "builder": "claude",
         "built_by": "claude-1",
+        "carried": {
+          "by": "`claude` (strong)",
+          "conflicts": [
+            "crates/ai/src/evaluate.rs",
+            "spec/09-architecture/9.9-practice-ai.md"
+          ],
+          "from": "7d23957696cbe0b18b3170312217ce440fdd54f8",
+          "main": "32553a89b22a10437961bfb4f51dda2873e719e1"
+        },
         "rejections": [],
         "reviews": [
           {
             "family": "claude",
             "provider": "claude-1",
-            "run": "51857757866",
+            "run": "51863504844",
             "tier": "strong"
           }
         ],
-        "sha": "7d23957696cbe0b18b3170312217ce440fdd54f8",
+        "sha": "01ef496209dcec4283e7f828f07b44bf376a3e2f",
         "tiers": {
           "claude": "strong"
         }
