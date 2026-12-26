@@ -32556,6 +32556,13 @@
     "9390": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-26T05:54:42Z",
+        "difficulty": "hard",
+        "provider": "claude-3",
+        "tier": "strong",
+        "why": "Rule line 1 (engine rules): the change edits crates/engine/src/, including duos/legal.rs's duos_seats_to_act, which the AI and the server's co-op host call, and the invariant monitor"
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
