@@ -29072,7 +29072,7 @@
         "by": "`claude` (strong)",
         "sha": "18d1afb22d951838a1b6faa7209c21ff20e6a74f"
       },
-      "died": 1,
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-26T08:39:45Z",
