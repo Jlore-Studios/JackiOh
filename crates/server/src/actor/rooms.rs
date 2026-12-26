@@ -7,6 +7,7 @@
 
 use std::cell::RefCell;
 use std::sync::{Arc, LazyLock, Mutex};
+use std::thread::LocalKey;
 
 use indexmap::IndexMap;
 use serde_json::{Value, json};
@@ -90,41 +91,48 @@ fn take_seed_for_room(
 }
 
 thread_local! {
-    static SCRIPTED_CODES: RefCell<Option<ScriptedCodes>> = const { RefCell::new(None) };
+    static SCRIPTED_CODES: CodeScript = const { RefCell::new(None) };
 }
 
-struct ScriptedCodes {
+/// The codes a test has the next rooms mint, one cell per kind of room: a co-op room never takes a 1v1
+/// room's.
+pub(crate) type CodeScript = RefCell<Option<ScriptedCodes>>;
+
+pub(crate) struct ScriptedCodes {
     codes: Vec<String>,
     minted: usize,
 }
 
 pub fn script_room_codes(codes: &[&str]) -> ScriptedRoomCodes {
+    script_codes_in(&SCRIPTED_CODES, codes)
+}
+
+/// Scripts `cell`'s next codes, the last one repeating, until the guard drops.
+pub(crate) fn script_codes_in(cell: &'static LocalKey<CodeScript>, codes: &[&str]) -> ScriptedRoomCodes {
     let codes = codes.iter().map(|code| (*code).to_string()).collect();
-    SCRIPTED_CODES.with(|scripted| *scripted.borrow_mut() = Some(ScriptedCodes { codes, minted: 0 }));
-    ScriptedRoomCodes { _private: () }
+    cell.set(Some(ScriptedCodes { codes, minted: 0 }));
+    ScriptedRoomCodes { cell }
 }
 
 pub struct ScriptedRoomCodes {
-    _private: (),
+    cell: &'static LocalKey<CodeScript>,
 }
 
 impl Drop for ScriptedRoomCodes {
     fn drop(&mut self) {
-        SCRIPTED_CODES.with(|scripted| *scripted.borrow_mut() = None);
+        self.cell.set(None);
     }
 }
 
-fn mint_code() -> String {
-    SCRIPTED_CODES.with(|scripted| {
-        let mut scripted = scripted.borrow_mut();
-        match scripted.as_mut() {
-            Some(script) if !script.codes.is_empty() => {
-                let code = script.codes[script.minted.min(script.codes.len() - 1)].clone();
-                script.minted += 1;
-                code
-            }
-            _ => random_code(ROOM_CODE_LENGTH),
+/// A room's code: `cell`'s next scripted one, or a random one where no test scripts any.
+pub(crate) fn mint_code(cell: &'static LocalKey<CodeScript>) -> String {
+    cell.with_borrow_mut(|scripted| match scripted.as_mut() {
+        Some(script) if !script.codes.is_empty() => {
+            let code = script.codes[script.minted.min(script.codes.len() - 1)].clone();
+            script.minted += 1;
+            code
         }
+        _ => random_code(ROOM_CODE_LENGTH),
     })
 }
 
@@ -414,7 +422,7 @@ pub async fn open_room(app: &App, req: &Req, ttl_ms: i64) -> Result<OpenedRoom, 
     }
 
     for _attempt in 0..ROOM_CODE_MINT_ATTEMPTS {
-        let code = mint_code();
+        let code = mint_code(&SCRIPTED_CODES);
         let room = room_row(app, &code, &profile_id, &frozen, now, expires_at);
         let mut tx = app.db.begin(None).await?;
         // R3730006: a code a private lobby or a co-op room holds is taken, so a room never shares it.

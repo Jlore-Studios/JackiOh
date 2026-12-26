@@ -18,7 +18,7 @@
 // A purged game reads `expired` (R3934000): only its result, no replay or Rematch, and it is read no more.
 // A finished game that is not voided tells the page it paid (R5231000), once, as the match screen does (R4977000).
 // R9238000: a game opened on the opponent's new moves plays them first, and Replay last turn shows their last turn again
-// (`opponentTurn.ts`); while one plays, the board is a replay's and sends nothing.
+// (`opponentTurn.ts`); while one plays, the board is a replay's and sends nothing: what waited to go goes after it.
 // "Your move · JackiOh" titles the tab while the move is the player's (#6480).
 // R9144000: a read or action answered takes this game's notices from the tab's toast; a push about this game reads
 // again, and only an answer to a request sent after it takes them.
@@ -126,7 +126,8 @@ export default function DailyBoard({ matchId }: { matchId: string }): ReactEleme
   const [watching, setWatching] = useState(false);
   const [root, setRoot] = useState<HTMLDivElement | null>(null);
   const theirTurn = useOpponentTurn(game, root, setError);
-  const { opened: openTurn, board: turnBoard } = theirTurn;
+  const { opened: openTurn, board: turnBoard, step } = theirTurn;
+  const playing = step !== null;
   // R4606000: one game's music, however many boards its playbacks mount.
   const musicKey = useMemo(() => ({ matchId }), [matchId]);
   const current = useRef<DailyGame | null>(null);
@@ -308,19 +309,19 @@ export default function DailyBoard({ matchId }: { matchId: string }): ReactEleme
 
   useEffect(() => {
     const held = heldAutoEndTurn.current;
-    if (held === null || game === null || game.over || !game.hasMove || game.view.phase === "mulligan" || sending.current) return;
+    if (held === null || playing || game === null || game.over || !game.hasMove || game.view.phase === "mulligan" || sending.current) return;
     heldAutoEndTurn.current = null;
     if ((game.view.autoEndTurn !== false) !== held.enabled) send(held);
-  }, [game, sends, send]);
+  }, [game, sends, send, playing]);
 
   // R8852001: the next action taken while one was out, if the answer still lists it; else none of them.
   useEffect(() => {
     const [next, ...rest] = waiting.current;
-    if (next === undefined || game === null || sending.current) return;
+    if (next === undefined || playing || game === null || sending.current) return;
     const stands = !game.over && game.legal.some((legal) => sameData(legal, next));
     waiting.current = stands ? rest : [];
     if (stands) send(next);
-  }, [game, sends, send]);
+  }, [game, sends, send, playing]);
 
   // R5231000: a paid game (§9.13, R4977000) announces once per board, however many reads follow. An expired
   // board (R3934000) has no `game`.
@@ -392,7 +393,6 @@ export default function DailyBoard({ matchId }: { matchId: string }): ReactEleme
     );
   }
 
-  const { step } = theirTurn;
   const turnControl =
     step === null && !theirTurn.canReplay ? null : (
       <button

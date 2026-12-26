@@ -4,7 +4,7 @@
 
 use std::pin::{Pin, pin};
 use std::sync::Arc;
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::time::Duration;
 
 use jackioh_engine::wire::Action;
@@ -677,6 +677,41 @@ async fn r8358000_the_next_puzzle_is_picked_while_the_answer_is_judged() {
     let run = stored(&app, id_of(&state)).await;
     assert_eq!(run.puzzles, ["puzzle-first", "puzzle-good"]);
     assert_eq!(run.served_at, released);
+}
+
+#[tokio::test]
+async fn r8358000_a_solution_read_while_the_answer_is_judged_is_never_dealt() {
+    let (app, who) = solver(0).await;
+    seed(&app, "puzzle-first", Tier::Easy, 400.0).await;
+    // The pick beside the judge: missed in Infinite, so its solution may be read.
+    seed(&app, "puzzle-known", Tier::Easy, 510.0).await;
+    seed(&app, "puzzle-good", Tier::Easy, 900.0).await;
+    let body = json!({ "puzzleId": "puzzle-known", "mode": "infinite", "log": [], "clientMs": 60_000 });
+    assert_eq!(call(&app, "POST", ATTEMPTS, Some(&who.token), body).await.0, 200);
+    let state = start(&app, &who, "easy").await;
+    assert_eq!(puzzle_of(&state), "puzzle-first");
+    let log = line(&app, &state).await;
+    advance(THINKING_MS).await;
+
+    // The answer reads its own puzzle, then the one it picks.
+    let reads = Arc::new(AtomicUsize::new(0));
+    let noted = Arc::clone(&reads);
+    fake_lock(&app).await.on_call = Some(Arc::new(move |called: &str| {
+        if called == "puzzles.get" {
+            noted.fetch_add(1, Ordering::SeqCst);
+        }
+        Ok(())
+    }));
+    let busy = hold_judges(&app).await;
+    let mut held = pin!(try_submit(&app, Some(&who.token), id_of(&state), 0, &log));
+    run_while_held(held.as_mut(), async || reads.load(Ordering::SeqCst) >= 2).await;
+    let path = "/api/puzzles/puzzle-known/solution";
+    assert_eq!(call(&app, "GET", path, Some(&who.token), Value::Null).await.0, 200);
+    drop(busy);
+    let (status, body) = held.await;
+    assert_eq!(status, 200, "{body}");
+    assert_eq!((puzzle_of(&body), &body["score"]), ("puzzle-good", &json!(1)));
+    assert_eq!(stored(&app, id_of(&state)).await.puzzles, ["puzzle-first", "puzzle-good"]);
 }
 
 #[tokio::test]

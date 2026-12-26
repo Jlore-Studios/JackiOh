@@ -4,9 +4,6 @@ import type { ReactElement } from "react";
 
 import {
   STARSHIP_SLOT_KINDS,
-  isCosmeticsUnsaved,
-  retryCosmeticsPersist,
-  subscribeCosmeticsUnsaved,
   useCosmetics,
   useOwnsAccountCosmetic,
   wornStarshipLook,
@@ -15,9 +12,9 @@ import {
   type StarshipSlotKind,
 } from "../cards/cosmetics.ts";
 import { t } from "../i18n/i18n.ts";
-import { useKeptNotice } from "../settings/StorageNotice.tsx";
 import { accountTiles, collectionTestid as T, cosmeticKindWords, earnWords, type AccountTile } from "./collection.ts";
 import { browseTiles, type CosmeticsBrowse } from "./cosmeticsBrowse.ts";
+import { useEquipNotice } from "./equipNotice.ts";
 import StarshipPreview from "./StarshipPreview.tsx";
 
 import "../settings/settings.css";
@@ -39,15 +36,7 @@ function StarshipTile({ kind, tile, equipped }: { kind: StarshipSlotKind; tile: 
   const { cosmetic, owned } = tile;
   const worn = equipped[kind] === cosmetic.id;
   // R6984000: the notice when the device refused to keep this tile's equip, with Try again.
-  const kept = useKeptNotice({
-    subscribe: subscribeCosmeticsUnsaved,
-    isUnsaved: isCosmeticsUnsaved,
-    retryPersist: () => {
-      retryCosmeticsPersist();
-    },
-    testId: `${T.tile(cosmetic.id)}-storage-notice`,
-    retryTestId: `${T.tile(cosmetic.id)}-storage-retry`,
-  });
+  const kept = useEquipNotice(cosmetic.id);
   return (
     <li
       className="collection-tile collection-tile--starship"

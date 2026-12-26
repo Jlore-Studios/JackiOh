@@ -141,7 +141,20 @@ impl Tx<'_> {
 
     /// R8356001: what the account's earlier attempts on the puzzle settle.
     pub async fn puzzle_attempts_prior(&mut self, profile_id: &str, puzzle_id: &str) -> StoreResult<Prior> {
-        puzzles_dispatch!(self, attempt_prior(profile_id, puzzle_id))
+        Ok(self
+            .puzzle_attempts_prior_and_next(profile_id, puzzle_id, None)
+            .await?
+            .0)
+    }
+
+    /// `puzzle_attempts_prior`, and whether the account has seen `next`'s solution (R8358000), in one statement.
+    pub async fn puzzle_attempts_prior_and_next(
+        &mut self,
+        profile_id: &str,
+        puzzle_id: &str,
+        next: Option<&str>,
+    ) -> StoreResult<(Prior, bool)> {
+        puzzles_dispatch!(self, attempt_prior(profile_id, puzzle_id, next))
     }
 
     /// R8356001: marks every attempt of the account on the puzzle as having seen its solution; answers how many.
@@ -800,22 +813,27 @@ mod pg {
         t: &mut PgTx<'_>,
         profile_id: &str,
         puzzle_id: &str,
-    ) -> Result<Prior, StoreError> {
+        next: Option<&str>,
+    ) -> Result<(Prior, bool), StoreError> {
         run_as(t, None).await?;
         let row = sqlx::query(
-            "select count(*) > 0 as attempted, coalesce(bool_or(counted), false) as counted,
-                    coalesce(bool_or(solution_seen), false) as seen
-               from public.puzzle_attempts where profile_id = $1::uuid and puzzle_id = $2",
+            "select count(*) filter (where puzzle_id = $2) > 0 as attempted,
+                    coalesce(bool_or(counted) filter (where puzzle_id = $2), false) as counted,
+                    coalesce(bool_or(solution_seen) filter (where puzzle_id = $2), false) as seen,
+                    coalesce(bool_or(solution_seen) filter (where puzzle_id = $3), false) as next_seen
+               from public.puzzle_attempts where profile_id = $1::uuid and puzzle_id in ($2, $3)",
         )
         .bind(profile_id)
         .bind(puzzle_id)
+        .bind(next)
         .fetch_one(&mut **t)
         .await?;
-        Ok(Prior {
+        let prior = Prior {
             attempted: row.try_get("attempted")?,
             counted: row.try_get("counted")?,
             solution_seen: row.try_get("seen")?,
-        })
+        };
+        Ok((prior, row.try_get("next_seen")?))
     }
 
     pub async fn attempt_mark_seen(
@@ -1619,19 +1637,28 @@ mod fake {
         Ok(())
     }
 
-    pub fn attempt_prior(f: &mut FakeTx<'_>, profile_id: &str, puzzle_id: &str) -> Result<Prior, StoreError> {
+    pub fn attempt_prior(
+        f: &mut FakeTx<'_>,
+        profile_id: &str,
+        puzzle_id: &str,
+        next: Option<&str>,
+    ) -> Result<(Prior, bool), StoreError> {
         let tables = call(f, "puzzleAttempts.prior")?;
         let mut prior = Prior::default();
+        let mut next_seen = false;
         for held in tables
             .attempts
             .iter()
-            .filter(|held| held.profile_id == profile_id && held.puzzle_id == puzzle_id)
+            .filter(|held| held.profile_id == profile_id)
         {
-            prior.attempted = true;
-            prior.counted |= held.counted;
-            prior.solution_seen |= held.solution_seen;
+            if held.puzzle_id == puzzle_id {
+                prior.attempted = true;
+                prior.counted |= held.counted;
+                prior.solution_seen |= held.solution_seen;
+            }
+            next_seen |= next == Some(held.puzzle_id.as_str()) && held.solution_seen;
         }
-        Ok(prior)
+        Ok((prior, next_seen))
     }
 
     pub fn attempt_mark_seen(

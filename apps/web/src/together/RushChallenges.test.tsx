@@ -180,6 +180,18 @@ describe("R8361002 a challenge to a Rush battle", () => {
     expect(screen.queryByTestId(rushToastTestid.battle), "already there").toBeNull();
   });
 
+  it("R8361002 a live challenge sent beside a battle left behind moves nobody to the battle", async () => {
+    serve(() => ({ ...NOBODY, battle: "b-3" }));
+    await shellAt("/decks");
+    expect(screen.getByTestId(rushToastTestid.battle)).toBeInTheDocument();
+    // What the challenge dialog does as it sends a friend a live challenge.
+    followChallenge();
+    await readAgain("b-3");
+    expect(here()).toBe("/decks");
+    expect(screen.getByTestId(rushToastTestid.battle)).toBeInTheDocument();
+    expect(followingChallenge(), "the live challenge is still followed").toBe(true);
+  });
+
   it("R8361002 shows nothing on the battle's own page and moves nobody twice", async () => {
     // Another challenge stays open, so each read is still followed.
     let rush: SocialRush = { ...NOBODY, outgoing: [TO_ANN] };

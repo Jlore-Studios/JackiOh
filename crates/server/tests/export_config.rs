@@ -134,14 +134,13 @@ fn constants() -> Vec<(&'static str, Value)> {
         ("WS_CLOSE_NOT_FOUND", json!(c::WS_CLOSE_NOT_FOUND)),
         ("WS_CLOSE_UNAUTHORIZED", json!(c::WS_CLOSE_UNAUTHORIZED)),
         ("WS_PING_INTERVAL_SECONDS", json!(c::WS_PING_INTERVAL_SECONDS)),
-        // ---- Social: friends, presence, challenges, chat (SPEC S7's twelve) ----
+        // ---- Social: friends, presence, challenges, chat (SPEC S7) ----
         ("CHALLENGE_TTL_MS", json!(c::CHALLENGE_TTL_MS)),
         ("CHAT_MAX_CHARS", json!(c::CHAT_MAX_CHARS)),
         ("CHAT_POLL_MS", json!(c::CHAT_POLL_MS)),
         ("PRESENCE_HEARTBEAT_MS", json!(c::PRESENCE_HEARTBEAT_MS)),
         ("SOCIAL_POLL_MS", json!(c::SOCIAL_POLL_MS)),
         ("SPECTATE_DELAY_MS", json!(c::SPECTATE_DELAY_MS)),
-        ("SPECTATORS_PER_MATCH", json!(c::SPECTATORS_PER_MATCH)),
         ("SPECTATOR_EMOTE_HAND_SIZE", json!(c::SPECTATOR_EMOTE_HAND_SIZE)),
         ("SPECTATOR_EMOTE_COOLDOWN_MS", json!(c::SPECTATOR_EMOTE_COOLDOWN_MS)),
         ("SPECTATOR_EMOTE_WINDOW_MS", json!(c::SPECTATOR_EMOTE_WINDOW_MS)),
@@ -177,12 +176,7 @@ fn constants() -> Vec<(&'static str, Value)> {
         ("XP_WIN_BONUS", json!(c::XP_WIN_BONUS)),
         ("QUEST_MAX_HELD", json!(c::QUEST_MAX_HELD)),
         ("ECONOMY_LIVE", json!(c::ECONOMY_LIVE)),
-        // News (§14.13, R2875001, R2875003).
-        ("NEWS_TTL_DAYS", json!(c::NEWS_TTL_DAYS)),
-        // R6026000: the Statistics tab's ranges.
-        ("ADMIN_DAILY_RANGES_DAYS", json!(c::ADMIN_DAILY_RANGES_DAYS)),
-        // The dev dashboard (R3074000, R3074001, R3074003): each dev grant's cap, the hand-set rating's
-        // range, and a post's caps. Going live: the starter cards a new account owns (R1310000).
+        // Going live: the starter cards a new account owns (R1310000).
         ("STARTER_CARDS", json!(c::STARTER_CARDS)),
         ("GLOBAL_PACK_NAME", json!(c::GLOBAL_PACK_NAME)),
         // The tiered roll (R1339000).
@@ -201,9 +195,7 @@ fn constants() -> Vec<(&'static str, Value)> {
         ("BOT_MIN_ACTION_GAP_MS", json!(c::BOT_MIN_ACTION_GAP_MS)),
         ("BOT_API_DEPRECATION_DAYS", json!(c::BOT_API_DEPRECATION_DAYS)),
         ("BOT_REPORTS_PER_HOUR", json!(c::BOT_REPORTS_PER_HOUR)),
-        // R8356000, R8356001, R8356002, R8356004: what the puzzle screens show and wait on.
-        ("PUZZLE_PICK_SPREAD", json!(c::PUZZLE_PICK_SPREAD)),
-        ("PUZZLE_GUEST_PER_HOUR", json!(c::PUZZLE_GUEST_PER_HOUR)),
+        // R8356001, R8356002: what the puzzle screens show and wait on.
         ("PUZZLE_MIN_MS_PER_ACTION", json!(c::PUZZLE_MIN_MS_PER_ACTION)),
         ("PUZZLE_PLAYER_START_RATING", json!(c::PUZZLE_PLAYER_START_RATING)),
         // R8358001, R8359003: a Rush's length, grace and strikes, and how often a battle is read.
@@ -262,7 +254,7 @@ fn every_name_is_listed_once() {
     assert_eq!(names.len(), listed, "a constant is listed twice");
     assert_eq!(
         // Count verified across features (R2210000, R3212000, R3212001 among them): every one the client
-        // reads, less the 69 that no file under apps/ or e2e/ reads any more (CLAUDE.md rule 9).
+        // reads, less the 74 that no file under apps/ or e2e/ reads any more (CLAUDE.md rule 9).
         listed,
         87 + 35
             + 1
@@ -292,7 +284,7 @@ fn every_name_is_listed_once() {
             + 1
             + 44
             + 4
-            - 69
+            - 74
             + 4,
         "the 50 names the client imported from apps/server/src/config.ts, ROOM_CODE_FORMAT (R767), the \
          four USERNAME_* hints (R1432, R1435), the three WS_* heartbeat numbers (R1441), the play \
@@ -321,11 +313,10 @@ fn every_name_is_listed_once() {
          (R5817000), and #3213's \
          POST_GAME_FRAME_VERSION (R3213000), and #3694's MATCH_OVER_CLOSE_CODE (R3694000), and #3730's \
          LOBBY_START_COUNTDOWN_SECONDS (R3730002), and #3767's SEAT_TAKEN_CLOSE_CODE (R3767000), and #3619's CLIENT_ERROR_MESSAGE_MAX_CHARS and \
-         CLIENT_ERROR_STACK_MAX_CHARS, and #4669's TOTP_CODE_FORMAT (R4669000), and #6026's \
-         ADMIN_DAILY_RANGES_DAYS (R6026000), #8412's WS_CLOSE_UNAUTHORIZED, WS_CLOSE_FORBIDDEN and \
+         CLIENT_ERROR_STACK_MAX_CHARS, and #4669's TOTP_CODE_FORMAT (R4669000), and #8412's WS_CLOSE_UNAUTHORIZED, WS_CLOSE_FORBIDDEN and \
          WS_CLOSE_NOT_FOUND (R148) and MATCH_VOIDED_CLOSE_CODE (R679), which the client no longer restates, \
-         and the Bot API's 40 (#7863's bots page and #7864's /developers), and #8356's four puzzle numbers \
-         (R8356000, R8356001, R8356002, R8356004), and #8361's four Rush numbers (R8358001, R8359003)"
+         and the Bot API's 40 (#7863's bots page and #7864's /developers), and #8356's two puzzle numbers \
+         (R8356001, R8356002), and #8361's four Rush numbers (R8358001, R8359003)"
     );
 }
 

@@ -1844,6 +1844,109 @@ describe("R9238000 the opponent's moves on a daily board", () => {
     expect(shownStep()).toBe(7);
   }, 15_000);
 
+  describe("what waited to be sent when a playback began", () => {
+    const ACTIONS = "/api/daily/games/g-1/actions";
+    const [FIRST, SECOND] = ["u1", "u2"] as const;
+    const attack = (attacker: string): ActionBody => ({ type: "attack", attackerId: attacker, targetId: "e1" });
+    /** The player's board at `seq`, on which only `legal` and ending the turn may be done. */
+    const field = (seq: number, legal: ActionBody[], over: Partial<DailyGame> = {}): DailyGame =>
+      dailyGame({
+        seq,
+        legal: [...legal, END_TURN, CONCEDE],
+        view: baseView({
+          you: emptySide("p1", { units: [unit("p1", { instanceId: FIRST, defId: "core-066" }), unit("p1", { instanceId: SECOND, defId: "core-066" }), null, null, null] }),
+          opponent: emptySide("p2", {
+            hero: { health: 100 + seq, armor: 0, powers: [], power: null },
+            hand: { count: 3 },
+            units: [unit("p2", { instanceId: "e1", defId: "core-055" }), null, null, null, null],
+          }),
+        }),
+        opponentTurn: "seen",
+        ...over,
+      });
+    const strike = (attacker: string): void => {
+      fireEvent.click(screen.getByTestId(`card-${attacker}`));
+      fireEvent.click(screen.getByTestId("card-e1"));
+    };
+    const sent = (server: ReturnType<typeof serve>): { after: number; action: ActionBody }[] =>
+      server.to("POST", ACTIONS).map((call) => call.body as { after: number; action: ActionBody });
+
+    /** A board whose first action is out and whose opponent's last turn is playing; `answer` lands that action's answer. */
+    async function playing(first: () => void, read: () => DailyGame, between?: () => void) {
+      const held: ((reply: Reply) => void)[] = [];
+      const server = serve(read, (call) => {
+        if (call.method === "POST") return new Promise<Reply>((resolve) => held.push(resolve));
+        return isTurn(call) ? turnPage(call, { turn: { from: 2, to: 4 }, unseen: null }) : undefined;
+      });
+      render(<DailyBoard matchId="g-1" />);
+      await screen.findByTestId("end-turn", undefined, SLOW);
+      first();
+      await waitFor(() => { expect(sent(server)).toHaveLength(1); }, SLOW);
+      between?.();
+      fireEvent.click(screen.getByTestId(dailyTestid.replayTurn));
+      await screen.findByTestId(dailyTestid.skipTurn, undefined, SLOW);
+      const answer = async (reply: Reply): Promise<void> => {
+        await act(async () => {
+          held.shift()?.(reply);
+          await flush();
+        });
+        await settle();
+      };
+      return { server, answer };
+    }
+
+    it("R9238000 an action taken before Replay last turn is not sent while the playback shows, and goes after it", async () => {
+      const { server, answer } = await playing(
+        () => { strike(FIRST); },
+        () => field(7, [attack(FIRST), attack(SECOND)]),
+        () => { strike(SECOND); },
+      );
+      await answer({ status: 200, body: field(8, [attack(SECOND)]) });
+      expect(screen.getByTestId(dailyTestid.skipTurn)).toBeInTheDocument();
+      expect(sent(server)).toEqual([expect.objectContaining({ after: 7, action: attack(FIRST) })]);
+      fireEvent.click(screen.getByTestId(dailyTestid.skipTurn));
+      await waitFor(() => { expect(sent(server)).toHaveLength(2); }, SLOW);
+      expect(sent(server)[1]).toMatchObject({ after: 8, action: attack(SECOND) });
+    });
+
+    it("an action the board no longer lists once the playback ends is dropped", async () => {
+      const { server, answer } = await playing(
+        () => { strike(FIRST); },
+        () => field(7, [attack(FIRST), attack(SECOND)]),
+        () => { strike(SECOND); },
+      );
+      await answer({ status: 200, body: field(8, []) });
+      fireEvent.click(screen.getByTestId(dailyTestid.skipTurn));
+      await settle();
+      expect(sent(server)).toHaveLength(1);
+    });
+
+    it("R9238000 a held End turn automatically is not sent while a playback shows", async () => {
+      writeSettings({ autoEndTurn: false });
+      let seq = 7;
+      const theirs = { hasMove: false, legal: [CONCEDE], holds: [] };
+      const { server, answer } = await playing(
+        () => {
+          // The setting waits, as the opponent holds the move; the concede is what may go.
+          fireEvent.click(screen.getByTestId("concede"));
+          fireEvent.click(screen.getByTestId("concede-confirm"));
+        },
+        () => (seq === 7 ? field(7, [], theirs) : field(seq, [])),
+      );
+      seq = 9;
+      await answer(refusal(409, "stale", "The game moved on."));
+      await waitFor(() => {
+        expect(screen.getByTestId(dailyTestid.board)).toHaveAttribute("data-has-move", "true");
+      }, SLOW);
+      await settle();
+      expect(screen.getByTestId(dailyTestid.skipTurn)).toBeInTheDocument();
+      expect(sent(server).map(({ action }) => action)).toEqual([CONCEDE]);
+      fireEvent.click(screen.getByTestId(dailyTestid.skipTurn));
+      await waitFor(() => { expect(sent(server)).toHaveLength(2); }, SLOW);
+      expect(sent(server)[1]).toMatchObject({ after: 9, action: { type: "setAutoEndTurn", enabled: false } });
+    });
+  });
+
   it("R9238000 a hidden tab holds the playback until it shows", async () => {
     serve(newGame, (call) => (isTurn(call) ? turnPage(call, { turn: { from: 6, to: 7 }, unseen: { from: 6, to: 7 } }) : undefined));
     setVisibility("hidden");

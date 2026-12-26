@@ -8,6 +8,7 @@ import { useCallback, useState, useSyncExternalStore, type ReactElement } from "
 
 import { TryAgainButton } from "../auth/AccountError.tsx";
 import { t } from "../i18n/i18n.ts";
+import type { DeviceFlag } from "./deviceFlag.ts";
 
 export type StorageNoticeProps = {
   testId: string;
@@ -65,4 +66,15 @@ export function useKeptNotice({
   }, [isUnsaved, retryPersist]);
   if (!armed || !unsaved) return { notice: null, afterWrite, retry };
   return { notice: <StorageNotice testId={testId} retryTestId={retryTestId} onRetry={retry} />, afterWrite, retry };
+}
+
+/** R6984000: the notice beside a device flag's own button, whose test id its own two are built on. */
+export function useDeviceFlagNotice(flag: DeviceFlag, testid: string): ReturnType<typeof useKeptNotice> {
+  return useKeptNotice({
+    subscribe: flag.subscribe,
+    isUnsaved: flag.isUnsaved,
+    retryPersist: flag.retryPersist,
+    testId: `storage-notice-${testid}`,
+    retryTestId: `storage-retry-${testid}`,
+  });
 }
