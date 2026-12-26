@@ -100,7 +100,7 @@ mod tests {
             let vanilla = s.pile(P1, "graveyard")[0].clone();
             play_from_graveyard(&mut s, &vanilla, json!({ "zone": { "row": "units", "lane": 2 } }));
             assert_eq!(s.unit_at(P1, 2).id, vanilla.id);
-            s.expect_mana(P1, 4 - 1);
+            s.expect_mana(P1, 5 - 1);
             let stockpile = s.pile(P1, "graveyard")[0].clone();
             play_from_graveyard(&mut s, &stockpile, json!({}));
             s.expect_mana(P1, 4 - 2);
@@ -123,7 +123,7 @@ mod tests {
             broke.players.p1.mana.current = 0;
             assert!(plays_in(&broke, P1, &free.id).is_empty());
             play_from_graveyard(&mut s, &free, json!({ "zone": { "row": "units", "lane": 2 } }));
-            s.expect_mana(P1, 4 - 1);
+            s.expect_mana(P1, 5 - 1);
         }
 
         #[test]
@@ -191,16 +191,16 @@ mod tests {
             };
             let mut s = holding(true);
             s.play(ID, json!({ "zone": 1 }));
-            s.expect_mana(P1, 4);
+            s.expect_mana(P1, 5);
 
             let mut s = holding(true);
             step_param(s.card_mut(ID), "mana", 1);
             s.play(ID, json!({ "zone": 1 }));
-            s.expect_mana(P1, 5);
+            s.expect_mana(P1, 6);
 
             let mut s = holding(false);
             s.play(ID, json!({ "zone": 1 }));
-            s.expect_mana(P1, 0);
+            s.expect_mana(P1, 1);
         }
 
         #[test]

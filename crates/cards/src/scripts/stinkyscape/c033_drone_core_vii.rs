@@ -1,7 +1,7 @@
 //! S #33 Drone Core VII (SPEC §8.10 row 33; §6.2, R767000, R1563000, R2248000, R2657002).
 //! "Float reduces cost" (R1563000) is the engine's `float_reduces_cost`, a hand trigger (R464) as in S #34,
 //! none in the deck (R2657002): each Float lowers its cost by that much, a `costMod` kept until a graveyard
-//! or exile (R766), so at (6), past `MAX_MANA`, it is played only so or with mana gained. Through v0.5.11r
+//! or exile (R766), so at (7), past `MAX_MANA`, it is played only so or with mana gained. Through v0.5.11r
 //! it cost (4) with no hand trigger (`script_v0_5_11o`, kept). The Corvette first, then one summon per
 //! Interceptor into the leftmost open unit zone in turn (R64), then the backrow's once the unit row is
 //! full (R2248000), no Cry (R1), as many as fit; the Interceptors' count is the declared `interceptors`
@@ -74,19 +74,19 @@ mod tests {
         fam::drone_cell(def_id, radiant)
     }
 
-    /// It costs (6), past `MAX_MANA` (4), on both faces: with no Float it is not played, with one it is,
+    /// It costs (7), past `MAX_MANA` (5), on both faces: with no Float it is not played, with one it is,
     /// after the turn that floated.
     #[test]
-    fn it_costs_6_and_is_played_only_after_a_float() {
+    fn it_costs_7_and_is_played_only_after_a_float() {
         for radiant in [false, true] {
             let (mut s, hand, _) = fam::drone_floating(CORE, 4, radiant);
-            assert_eq!(fam::drone_price_of(&s, &hand), 6, "radiant {radiant}");
-            crate::expect_costs(&mut s, CORE, 6, json!({}));
+            assert_eq!(fam::drone_price_of(&s, &hand), 7, "radiant {radiant}");
+            crate::expect_costs(&mut s, CORE, 7, json!({}));
 
-            // A Float of 2: its price is (4) from then on, so the next turn's mana plays it.
+            // A Float of 2: its price is (5) from then on, so the next turn's mana plays it.
             let (mut s, hand, _) = fam::drone_floating(CORE, 2, radiant);
             s.end_turn();
-            assert_eq!(fam::drone_price_of(&s, &hand), 4, "radiant {radiant}");
+            assert_eq!(fam::drone_price_of(&s, &hand), 5, "radiant {radiant}");
             s.end_turn();
             assert_eq!(s.state().active, P1);
             s.play(CORE, json!({}));
@@ -102,12 +102,12 @@ mod tests {
     /// R1563000, R2657002: a Float lowers it by that much in its owner's hand, never in the deck.
     #[test]
     fn r1563000_r2657002_a_float_of_2_makes_it_cost_two_less_in_hand_never_in_the_deck() {
-        fam::drone_float_two_less(CORE, 6);
+        fam::drone_float_two_less(CORE, 7);
     }
 
     #[test]
     fn r1563000_the_opponents_float_lowers_nothing() {
-        fam::drone_float_opponent(CORE, 6);
+        fam::drone_float_opponent(CORE, 7);
     }
 
     /// R767000: through v0.5.11r it cost (4) and a Float lowered nothing.

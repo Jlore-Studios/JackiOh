@@ -58,11 +58,11 @@ mod tests {
         fn own_cards_cost_1_less_the_enemys_not() {
             let s = scenario(json!({
                 "seed": "runaway-discount",
-                "p1": { "field": [{ "def": ID }], "hand": [STOCKPILE], "library": crate::filler(4) },
-                "p2": idle(),
+                "p1": { "field": [{ "def": ID }], "hand": [SPELL], "library": crate::filler(4) },
+                "p2": { "hand": [SPELL], "library": crate::filler(4) },
             }));
-            let mine = s.hand(P1).into_iter().find(|card| card.def_id == STOCKPILE).expect("a Stockpile");
-            let theirs = s.hand(P2).into_iter().find(|card| card.def_id == STOCKPILE).expect("a Stockpile");
+            let mine = s.hand(P1).into_iter().find(|card| card.def_id == SPELL).expect("the Spell");
+            let theirs = s.hand(P2).into_iter().find(|card| card.def_id == SPELL).expect("the Spell");
             assert_eq!(cost_now(s.state(), &mine), 1 - 1);
             assert_eq!(cost_now(s.state(), &theirs), 1);
         }
@@ -72,8 +72,8 @@ mod tests {
             let mut s = scenario(json!({
                 "seed": "runaway-draw",
                 "active": "p1",
-                "p1": { "field": [{ "def": ID }], "hand": [STOCKPILE], "library": crate::filler(4), "health": 3 },
-                "p2": { "hand": [STOCKPILE], "library": crate::filler(4), "health": 3 },
+                "p1": { "field": [{ "def": ID }], "hand": [SPELL], "library": crate::filler(4), "health": 3 },
+                "p2": { "hand": [SPELL], "library": crate::filler(4), "health": 3 },
             }));
             s.end_turn();
             let over = s.events().iter().find_map(|event| match event {
@@ -92,8 +92,8 @@ mod tests {
             let mut s = scenario(json!({
                 "seed": "runaway-radiant",
                 "active": "p1",
-                "p1": { "field": [card_spec(ID, true)], "hand": [STOCKPILE], "library": crate::filler(4), "health": 10 },
-                "p2": { "hand": [STOCKPILE], "library": crate::filler(4), "health": 10 },
+                "p1": { "field": [card_spec(ID, true)], "hand": [SPELL], "library": crate::filler(4), "health": 10 },
+                "p2": { "hand": [SPELL], "library": crate::filler(4), "health": 10 },
             }));
             s.end_turn();
             assert_eq!(s.state().players[P1].hero.health, 10, "its own hero spared");

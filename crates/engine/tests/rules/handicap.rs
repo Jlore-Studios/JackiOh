@@ -402,7 +402,7 @@ mod r180_handicaps_the_table_the_default_and_replay {
             Handicap {
                 deck_size: 30,
                 mana_bonus: 1,
-                mana_cap: 5,
+                mana_cap: 6,
                 extra_opening_cards: 1,
                 extra_draws_per_turn: 0,
                 hero_health: None,
@@ -420,7 +420,7 @@ mod r180_handicaps_the_table_the_default_and_replay {
             Handicap {
                 deck_size: 35,
                 mana_bonus: 1,
-                mana_cap: 7,
+                mana_cap: 8,
                 extra_opening_cards: 1,
                 extra_draws_per_turn: 1,
                 hero_health: None,
@@ -782,29 +782,29 @@ mod r181_max_mana_under_a_handicap {
     }
 
     #[test]
-    fn r181_b3_a_medium_seat_refreshes_to_2_on_its_first_turn_and_to_5_from_its_fourth_the_human_is_unchanged()
-     {
+    fn r181_b3_a_medium_seat_refreshes_to_2_on_its_first_turn_and_to_6_from_its_fifth_the_human_is_unchanged()
+    {
         let seen = maxes_by_turn("r181-medium", Some(on_p2(AI_DIFFICULTY.medium)), 12);
-        assert_eq!(seen.p2, [2, 3, 4, 5, 5, 5]);
-        assert_eq!(seen.p1, [1, 2, 3, 4, 4, 4]);
+        assert_eq!(seen.p2, [2, 3, 4, 5, 6, 6]);
+        assert_eq!(seen.p1, [1, 2, 3, 4, 5, 5]);
     }
 
     #[test]
-    fn r181_b3_a_hard_seat_refreshes_to_7_from_its_sixth_turn_the_human_is_unchanged() {
+    fn r181_b3_a_hard_seat_refreshes_to_8_from_its_seventh_turn_the_human_is_unchanged() {
         let seen = maxes_by_turn("r181-hard", Some(on_p2(AI_DIFFICULTY.hard)), 14);
-        assert_eq!(seen.p2, [2, 3, 4, 5, 6, 7, 7]);
-        assert_eq!(seen.p1, [1, 2, 3, 4, 4, 4, 4]);
+        assert_eq!(seen.p2, [2, 3, 4, 5, 6, 7, 8]);
+        assert_eq!(seen.p1, [1, 2, 3, 4, 5, 5, 5]);
     }
 
     #[test]
-    fn r181_b3_a_handicapped_p1_gets_its_bonus_from_turn_1_and_no_handicap_is_s2_3s_min_turns_4() {
+    fn r181_b3_a_handicapped_p1_gets_its_bonus_from_turn_1_and_no_handicap_is_s2_3s_min_turns_5() {
         let medium = maxes_by_turn("r181-medium-p1", Some(on_p1(AI_DIFFICULTY.medium)), 12);
-        assert_eq!(medium.p1, [2, 3, 4, 5, 5, 5]);
-        assert_eq!(medium.p2, [1, 2, 3, 4, 4, 4]);
+        assert_eq!(medium.p1, [2, 3, 4, 5, 6, 6]);
+        assert_eq!(medium.p2, [1, 2, 3, 4, 5, 5]);
 
         let plain = maxes_by_turn("r181-plain", None, 12);
-        assert_eq!(plain.p1, [1, 2, 3, 4, 4, 4]);
-        assert_eq!(plain.p2, [1, 2, 3, 4, 4, 4]);
+        assert_eq!(plain.p1, [1, 2, 3, 4, 5, 5]);
+        assert_eq!(plain.p2, [1, 2, 3, 4, 5, 5]);
     }
 
     #[test]
@@ -815,7 +815,7 @@ mod r181_max_mana_under_a_handicap {
 
         on_top_of_library(&mut state, P1, &[hinder().id]);
         state = pass_turn(&state).state; // p1 draws Hinder, cast on draw
-        state = pass_turn(&state).state; // p2's second turn: max min(2 + 1, 5), refreshed to one less
+        state = pass_turn(&state).state; // p2's second turn: max min(2 + 1, 6), refreshed to one less
         assert_eq!(state.active, P2);
         assert_eq!((state.players.p2.mana.max, state.players.p2.mana.current), (3, 2));
 
@@ -828,36 +828,39 @@ mod r181_max_mana_under_a_handicap {
         let mut state = advance_to(
             started("r181-hinder-cap", Some(on_p2(AI_DIFFICULTY.medium)), None),
             P2,
-            4,
+            5,
         );
-        assert_eq!(state.players.p2.mana.max, 5);
+        assert_eq!(state.players.p2.mana.max, 6);
 
         on_top_of_library(&mut state, P1, &[hinder().id]);
-        state = advance_to(state, P2, 5);
-        assert_eq!((state.players.p2.mana.max, state.players.p2.mana.current), (5, 4));
-
         state = advance_to(state, P2, 6);
-        assert_eq!((state.players.p2.mana.max, state.players.p2.mana.current), (5, 5));
+        assert_eq!((state.players.p2.mana.max, state.players.p2.mana.current), (6, 5));
+
+        state = advance_to(state, P2, 7);
+        assert_eq!((state.players.p2.mana.max, state.players.p2.mana.current), (6, 6));
     }
 
     #[test]
     fn r181_b3_a_next_turn_gain_lifts_a_capped_hard_seats_refresh_above_its_cap_once_and_a_persistent_one_lifts_its_max_every_refresh()
      {
-        let mut state = advance_to(started("r181-gain", Some(on_p2(AI_DIFFICULTY.hard)), None), P2, 6);
-        assert_eq!((state.players.p2.mana.max, state.players.p2.mana.current), (7, 7));
+        let mut state = advance_to(started("r181-gain", Some(on_p2(AI_DIFFICULTY.hard)), None), P2, 7);
+        assert_eq!((state.players.p2.mana.max, state.players.p2.mana.current), (8, 8));
 
         state.players.p2.mana.next_turn_mod = 2;
-        state = advance_to(state, P2, 7);
-        assert_eq!((state.players.p2.mana.max, state.players.p2.mana.current), (7, 9));
-
         state = advance_to(state, P2, 8);
-        assert_eq!((state.players.p2.mana.max, state.players.p2.mana.current), (7, 7));
+        assert_eq!(
+            (state.players.p2.mana.max, state.players.p2.mana.current),
+            (8, 10)
+        );
 
-        state.players.p2.mana.perm_mod = 1;
         state = advance_to(state, P2, 9);
         assert_eq!((state.players.p2.mana.max, state.players.p2.mana.current), (8, 8));
+
+        state.players.p2.mana.perm_mod = 1;
         state = advance_to(state, P2, 10);
-        assert_eq!((state.players.p2.mana.max, state.players.p2.mana.current), (8, 8));
+        assert_eq!((state.players.p2.mana.max, state.players.p2.mana.current), (9, 9));
+        state = advance_to(state, P2, 11);
+        assert_eq!((state.players.p2.mana.max, state.players.p2.mana.current), (9, 9));
     }
 }
 
@@ -1894,15 +1897,15 @@ mod r290_the_tutorial_handicap_ai_tutorial {
     }
 
     #[test]
-    fn r290_a_tutorial_seat_refreshes_to_1_2_3_3_on_its_first_four_turns_as_p2_or_p1_while_the_human_reaches_4()
+    fn r290_a_tutorial_seat_refreshes_to_1_2_3_3_on_its_first_four_turns_as_p2_or_p1_while_the_human_reaches_5()
      {
         let as_p2 = maxes_by_turn("r290-mana", Some(on_p2(AI_TUTORIAL)), 12);
         assert_eq!(as_p2.p2, [1, 2, 3, 3, 3, 3]);
-        assert_eq!(as_p2.p1, [1, 2, 3, 4, 4, 4]);
+        assert_eq!(as_p2.p1, [1, 2, 3, 4, 5, 5]);
 
         let as_p1 = maxes_by_turn("r290-mana-p1", Some(on_p1(AI_TUTORIAL)), 12);
         assert_eq!(as_p1.p1, [1, 2, 3, 3, 3, 3]);
-        assert_eq!(as_p1.p2, [1, 2, 3, 4, 4, 4]);
+        assert_eq!(as_p1.p2, [1, 2, 3, 4, 5, 5]);
 
         let fourth = advance_to(
             started("r290-mana-current", Some(on_p2(AI_TUTORIAL)), None),

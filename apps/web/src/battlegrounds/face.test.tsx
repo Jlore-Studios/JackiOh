@@ -1,0 +1,90 @@
+// R9260002: what a Battlegrounds face prints.
+
+import { cleanup, render } from "@testing-library/react";
+import { afterEach, describe, expect, it } from "vitest";
+
+import { CATALOG } from "@jackioh/cards";
+
+import { CardFace } from "../cards/index.ts";
+import { resetLocaleForTests, setLocale } from "../i18n/i18n.ts";
+import { bgConstants, bgContent } from "./content.ts";
+import { bgFace } from "./face.ts";
+import { card } from "./test/fixtures.ts";
+
+afterEach(() => {
+  cleanup();
+  resetLocaleForTests();
+});
+
+const TRAINER = "bg-personal-trainer";
+const PLAIN = "bg-spikey-steven";
+
+function face(id: string, changes: Parameters<typeof card>[1] = {}) {
+  const made = bgFace(card(id, changes));
+  if (made === null) throw new Error(`${id} has no face`);
+  return made;
+}
+
+describe("R9260002 a Battlegrounds face", () => {
+  it("R9260002 prints the entry's words, stats and tier on its card's art", () => {
+    const entry = bgContent().units[TRAINER];
+    const made = face(TRAINER, { attack: 2, health: 2 });
+    expect(made).toMatchObject({ defId: entry?.def, tier: entry?.tier, radiant: false });
+    expect(made.text.full).toBe(entry?.text);
+    expect(made.stats).toMatchObject({ attack: 2, health: 2 });
+    expect(made.tagChips.map((chip) => chip.full)).toEqual(["Human"]);
+    const { container } = render(<CardFace face={made} />);
+    const gem = container.querySelector(".cost-gem");
+    expect(gem?.getAttribute("data-tier")).toBe(String(entry?.tier));
+    expect(gem?.getAttribute("data-cost")).toBeNull();
+    expect(gem?.querySelector('[role="img"]')?.getAttribute("aria-label")).toBe(`Tier ${String(entry?.tier)}`);
+  });
+
+  it("R9260002 a Radiant copy wears the Radiant face: its words, and its entry's stats times the crate's factor", () => {
+    const entry = bgContent().units[TRAINER];
+    const made = bgFace({ id: TRAINER, radiant: true });
+    expect(made).toMatchObject({ radiant: true });
+    expect(made?.text.full).toBe(entry?.radiantText);
+    expect(made?.stats).toMatchObject({ attack: (entry?.attack ?? 0) * bgConstants().radiantFactor });
+  });
+
+  it("R9260002 what a Unit gained shows over what it prints", () => {
+    const made = face(TRAINER, { attack: 9, health: 9, keywords: [{ kind: "Taunt" }] });
+    expect(made.stats).toMatchObject({ attack: 9, health: 9 });
+    expect(made.gained).toContainEqual({ kind: "Taunt" });
+  });
+
+  it("R9260002 a tribe the card game has no tag for is a chip like any other", () => {
+    const [fleet] = Object.values(bgContent().units).filter((unit) => unit.tribes?.includes("Fleet"));
+    expect(face(fleet?.id ?? "").tagChips.map((chip) => chip.full)).toEqual(fleet?.tribes);
+  });
+
+  it("R9260002 every card of the pool has a face, both of a Unit's, in both languages", async () => {
+    const { units, spells, backrow } = bgContent();
+    const all = [...Object.values(units), ...Object.values(spells), ...Object.values(backrow)];
+    for (const locale of ["en", "zh-CN"] as const) {
+      await setLocale(locale);
+      for (const entry of all) {
+        for (const radiant of [false, true]) {
+          const made = bgFace({ id: entry.id, radiant });
+          expect(made, entry.id).toMatchObject({ defId: entry.def, tier: entry.tier });
+          if (locale === "zh-CN" && made !== null && made.text.full !== "") expect(made.text.full, entry.id).toMatch(/\p{Script=Han}/u);
+        }
+      }
+    }
+    expect(all.length).toBeGreaterThan(60);
+  });
+
+  it("R9260002 words that are the card's own read as the card's do in Chinese", async () => {
+    const entry = bgContent().spells["bg-new-wraps"];
+    if (entry === undefined) throw new Error("no spell");
+    expect(entry.text).toBe(CATALOG[entry.def]?.base.text);
+    await setLocale("zh-CN");
+    expect(bgFace({ id: entry.id, radiant: false })?.name).toMatch(/\p{Script=Han}/u);
+  });
+
+  it("R9260002 a Trap its player may not see has no face", () => {
+    expect(bgFace({ radiant: false })).toBeNull();
+    expect(face(PLAIN).tier).toBe(1);
+  });
+});

@@ -231,11 +231,14 @@ mod own_cleave {
     /// The most actions one AI turn of these boards takes.
     const TURN_ACTIONS: usize = 12;
 
-    /// The AI's turn 9: `hand`, its `own` field against the human's `enemy` field.
+    /// Path of Exile's cost: a crystal more would play what it draws.
+    const PATH_MANA: i32 = 4;
+
+    /// The AI's turn 9 on `PATH_MANA`: `hand`, its `own` field against the human's `enemy` field.
     fn scene(seed: &str, hand: Value, own: Value, enemy: Value) -> GameState {
         board(json!({
             "seed": seed,
-            "p1": { "hand": hand, "field": own, "library": LIBRARY },
+            "p1": { "hand": hand, "mana": PATH_MANA, "field": own, "library": LIBRARY },
             "p2": { "hand": ["core-008"], "field": enemy, "library": LIBRARY },
         }))
     }

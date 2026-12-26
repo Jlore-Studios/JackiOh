@@ -46,12 +46,12 @@ mod tests {
         fn gains_2_now_and_the_next_refresh_gives_1_less() {
             let mut s = board(false);
             s.play(ID, json!({}));
-            // 4 paid 1, then the gain: 3 + 2.
-            s.expect_mana(P1, 5);
+            // 5 paid 1, then the gain: 4 + 2.
+            s.expect_mana(P1, 6);
             assert_eq!(s.state().players.p1.mana.next_turn_mod, -1);
 
             next_turn(&mut s);
-            s.expect_mana(P1, 3);
+            s.expect_mana(P1, 4);
         }
     }
 
@@ -62,11 +62,11 @@ mod tests {
         fn gains_3_now_and_the_next_refresh_gives_1_less() {
             let mut s = board(true);
             s.play(ID, json!({}));
-            s.expect_mana(P1, 6);
+            s.expect_mana(P1, 7);
             assert_eq!(s.state().players.p1.mana.next_turn_mod, -1);
 
             next_turn(&mut s);
-            s.expect_mana(P1, 3);
+            s.expect_mana(P1, 4);
         }
     }
 }

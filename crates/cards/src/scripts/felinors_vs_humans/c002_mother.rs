@@ -1,5 +1,5 @@
 //! SPEC §8.14 FvH #2 M.O.T.H.E.R (R5235000).
-//! Tribute 2 (`StaticFlags.tribute`, R101). The Cry (R1) asks for one hand card as it resolves
+//! Tribute 1 (`StaticFlags.tribute`, R101; 2 before #9280, R767000). The Cry (R1) asks for one hand card as it resolves
 //! (`choose_from_hand`), the hand read then, without M.O.T.H.E.R; the answer puts a `costMod` (R78) of
 //! `discount − d` on each card d places out from it while above 0. No price falls below (0), an X cost is
 //! left alone (R65); an empty hand asks nothing (R90, R831009). `discount` is read by its Cry (R1748000).
@@ -10,7 +10,8 @@ use jackioh_engine::prelude::*;
 pub const ID: &str = "felinorsvshumans-002";
 
 /// §6.3.
-const TRIBUTE_COST: i32 = 2;
+const TRIBUTE_COST: i32 = 1;
+const TRIBUTE_BEFORE_9280: i32 = 2;
 
 /// §10.6 resume step.
 const REDUCE: &str = "reduce";
@@ -40,10 +41,10 @@ fn reductions(ctx: &mut EffectContext<'_>) -> Vec<Effect> {
         .collect()
 }
 
-fn mother() -> Script {
+fn mother(tribute: i32) -> Script {
     Script {
         static_flags: Some(StaticFlags {
-            tribute: Some(TRIBUTE_COST),
+            tribute: Some(tribute),
             ..StaticFlags::default()
         }),
         cry: Some(hook(|_ctx| {
@@ -60,9 +61,16 @@ fn mother() -> Script {
 
 pub fn script() -> CardScripts {
     // `param` reads the running face's `discount`, so both faces share one script.
-    let base = mother();
+    let base = mother(TRIBUTE_COST);
     let radiant = base.clone();
     CardScripts { base, radiant }
+}
+
+pub fn script_before_9280() -> CardScripts {
+    CardScripts {
+        base: mother(TRIBUTE_BEFORE_9280),
+        radiant: mother(TRIBUTE_BEFORE_9280),
+    }
 }
 
 #[cfg(test)]
@@ -75,7 +83,7 @@ mod tests {
     const CHEAP: &str = "stand-in (1) 2/2";
     const DIVIDEND: &str = "core-024"; // Efficiency Dividend: an X cost
 
-    /// M.O.T.H.E.R first in p1's hand, `others` copies of `CARD` after it, two Units to tribute.
+    /// M.O.T.H.E.R first in p1's hand, `others` copies of `CARD` after it, two Units, one to tribute.
     fn board(radiant: bool, others: usize) -> Scenario {
         let mut hand = vec![json!(card_spec(ID, radiant))];
         hand.extend((0..others).map(|_| json!(CARD)));
@@ -87,8 +95,8 @@ mod tests {
     }
 
     fn play(s: &mut Scenario) {
-        let tributes = [s.unit_at(P1, 1).id, s.unit_at(P1, 2).id];
-        s.play(ID, json!({ "tributes": tributes }));
+        let tribute = s.unit_at(P1, 1).id;
+        s.play(ID, json!({ "tributes": [tribute] }));
     }
 
     /// Answers the prompt with the hand card at `at`; returns each hand card's `costMod`.
@@ -104,13 +112,33 @@ mod tests {
         s.hand(P1).iter().map(|card| card.cost_mod).collect()
     }
 
-    #[test]
-    fn r101_it_asks_a_tribute_of_two() {
-        let mut s = board(false, 1);
-        let one = s.unit_at(P1, 1).id;
-        s.expect_refused(|s| s.play(ID, json!({ "tributes": [one] })));
+    /// None is too few and two are too many.
+    fn asks_a_tribute_of_one(radiant: bool) {
+        let mut s = board(radiant, 1);
+        let both = [s.unit_at(P1, 1).id, s.unit_at(P1, 2).id];
+        s.expect_refused_with(|s| s.play(ID, json!({})), "needs Tribute 1");
+        s.expect_refused_with(|s| s.play(ID, json!({ "tributes": both })), "tributes 1, no more");
         play(&mut s);
         s.expect_in_zone(ID, "field");
+    }
+
+    #[test]
+    fn r101_it_asks_a_tribute_of_one() {
+        asks_a_tribute_of_one(false);
+    }
+
+    #[test]
+    fn r767000_the_script_kept_from_before_9280_asks_a_tribute_of_two() {
+        crate::under_kept(ID, super::script_before_9280(), || {
+            for radiant in [false, true] {
+                let mut s = board(radiant, 1);
+                let both = [s.unit_at(P1, 1).id, s.unit_at(P1, 2).id];
+                let one = both[0].clone();
+                s.expect_refused_with(|s| s.play(ID, json!({ "tributes": [one] })), "needs Tribute 2");
+                s.play(ID, json!({ "tributes": both }));
+                s.expect_in_zone(ID, "field");
+            }
+        });
     }
 
     #[test]
@@ -205,12 +233,8 @@ mod tests {
         use super::*;
 
         #[test]
-        fn r101_it_asks_a_tribute_of_two() {
-            let mut s = board(true, 1);
-            let one = s.unit_at(P1, 1).id;
-            s.expect_refused(|s| s.play(ID, json!({ "tributes": [one] })));
-            play(&mut s);
-            s.expect_in_zone(ID, "field");
+        fn r101_it_asks_a_tribute_of_one() {
+            asks_a_tribute_of_one(true);
         }
 
         #[test]

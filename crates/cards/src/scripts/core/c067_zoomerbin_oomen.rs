@@ -193,7 +193,7 @@ mod tests {
             // The base face makes an ordinary trap (R275).
             assert_eq!(s.backrow(P1, LANE).map(|card| card.radiant), Some(false));
             // Only Oomen's own cost 1 was paid (R1, §6.3 Summon).
-            s.expect_mana(P1, 3).expect_events(json!(["cardPlayed", "summoned", "summoned"]));
+            s.expect_mana(P1, 4).expect_events(json!(["cardPlayed", "summoned", "summoned"]));
         }
 
         #[test]
@@ -284,7 +284,7 @@ mod tests {
             assert!(trap.radiant);
             assert_ne!(trap.face_up, Some(true));
             assert_eq!(backrow_ids(&s), vec![None, None, Some(trap.def_id.clone()), None, None]);
-            s.expect_mana(P1, 3);
+            s.expect_mana(P1, 4);
         }
 
         #[test]

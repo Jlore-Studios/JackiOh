@@ -1317,6 +1317,11 @@ pub fn in_game(seat: &Seat) -> ApiError {
             "Finish your co-op match first.",
             json!({ "duosMatchId": id }),
         ),
+        Seat::Battlegrounds(id) => ApiError::with_details(
+            ApiErrorCode::AlreadyInMatch,
+            "Finish your Battlegrounds game first.",
+            json!({ "battlegroundsGameId": id }),
+        ),
     }
 }
 

@@ -2,6 +2,7 @@
 //! A copy of Core #47's code (SPEC §8.2, §8 Conventions), not a re-export. R19: `side: "any"` with
 //! `of: ["unit", "hero"]`. The pick is a DECLARED target in `targets` (R81, R90), arriving as `{ of: "chosen" }`.
 //! Heal is §6.3's: a unit never rises past max health, a hero gains with no cap (§3).
+//! Its tests also cite R386.
 
 use jackioh_engine::effects::heal;
 use jackioh_engine::prelude::*;
@@ -79,7 +80,7 @@ mod tests {
             g.expect_stats(&ally, json!({ "health": 7, "maxHealth": 7 }));
             g.expect_events(json!(["cardPlayed", "healed", "enteredGraveyard"]));
             g.expect_in_zone(FIG, "graveyard");
-            g.expect_mana(PlayerId::P1, 1);
+            g.expect_mana(PlayerId::P1, 2);
         }
 
         #[test]

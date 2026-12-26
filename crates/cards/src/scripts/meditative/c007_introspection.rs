@@ -55,10 +55,19 @@ fn introspect() -> Hook {
     })
 }
 
-/// "Tribute 1" (R101, R366: printed, declared nowhere).
+/// Until #9280, "Tribute 1" (R101, R366: printed, declared nowhere).
 const TRIBUTE: i32 = 1;
 
 pub fn script() -> CardScripts {
+    let base = Script {
+        start_of_turn: Some(introspect()),
+        ..Script::default()
+    };
+    let radiant = base.clone();
+    CardScripts { base, radiant }
+}
+
+pub fn script_before_9280() -> CardScripts {
     let base = Script {
         static_flags: Some(StaticFlags {
             tribute: Some(TRIBUTE),
@@ -156,25 +165,30 @@ mod tests {
             s.hand(P1).iter().map(|card| card.def_id.clone()).collect()
         }
 
-        /// Tribute 1 on both faces (R101); the kept v0.6.6h script has none (R767000).
+        /// No Tribute on either face since issue #9280; the script kept from before it needs Tribute 1 (R101) and
+        /// the v0.6.6h one has none (R767000).
         #[test]
-        fn issue_4154_both_faces_need_tribute_1() {
+        fn issue_9280_neither_face_needs_a_tribute_and_the_kept_script_needs_tribute_1() {
             const BODY: &str = "stand-in (1) 1/1";
             for radiant in [false, true] {
                 let hand = json!([card_spec(INTROSPECTION, radiant), FILLER]);
-                let mut s = scenario(json!({ "p1": { "hand": hand }, "p2": { "hand": [FILLER] } }));
-                s.expect_refused_with(|s| s.play(INTROSPECTION, json!({ "zone": 1 })), "Tribute");
-                let mut s = scenario(json!({
-                    "p1": { "hand": hand, "field": [BODY] },
-                    "p2": { "hand": [FILLER] },
-                }));
-                s.play(INTROSPECTION, json!({ "zone": 1, "tributes": [BODY] }));
-                s.expect_in_zone(INTROSPECTION, "field");
-                assert!(s.unit(P1, 1).is_none(), "radiant {radiant}: the unit paid for it");
-                crate::under_kept(INTROSPECTION, script_v0_6_6h(), || {
+                let play_alone = || {
                     let mut s = scenario(json!({ "p1": { "hand": hand }, "p2": { "hand": [FILLER] } }));
                     s.play(INTROSPECTION, json!({ "zone": 1 }));
                     s.expect_in_zone(INTROSPECTION, "field");
+                };
+                play_alone();
+                crate::under_kept(INTROSPECTION, script_v0_6_6h(), play_alone);
+                crate::under_kept(INTROSPECTION, script_before_9280(), || {
+                    let mut s = scenario(json!({ "p1": { "hand": hand }, "p2": { "hand": [FILLER] } }));
+                    s.expect_refused_with(|s| s.play(INTROSPECTION, json!({ "zone": 1 })), "Tribute");
+                    let mut s = scenario(json!({
+                        "p1": { "hand": hand, "field": [BODY] },
+                        "p2": { "hand": [FILLER] },
+                    }));
+                    s.play(INTROSPECTION, json!({ "zone": 1, "tributes": [BODY] }));
+                    s.expect_in_zone(INTROSPECTION, "field");
+                    assert!(s.unit(P1, 1).is_none(), "radiant {radiant}: the unit paid for it");
                 });
             }
         }

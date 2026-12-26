@@ -271,7 +271,7 @@ mod seed_search_survives_a_pool_change {
             .map(|n| {
                 let mut s = scenario(json!({
                     "seed": format!("craft-pool-{n}"),
-                    "p1": { "hand": [CRAFT, RENO], "mana": 4 },
+                    "p1": { "hand": [CRAFT, RENO], "mana": 5 },
                     "p2": { "hand": [RENO], "field": [PREM_PANTHER] },
                 }));
                 s.play(CRAFT, json!({}));

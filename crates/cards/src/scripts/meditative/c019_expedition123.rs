@@ -93,7 +93,7 @@ mod tests {
     const EXPEDITION: &str = "meditative-019";
     const COIN: &str = "core-t-coin";
 
-    /// p1's turn 9 (the scenario's default), so its later turns have max mana 4.
+    /// p1's turn 9 (the scenario's default), so its later turns have max mana 5.
     fn board(hand: Value) -> Scenario {
         scenario(json!({
             "seed": "expedition123",

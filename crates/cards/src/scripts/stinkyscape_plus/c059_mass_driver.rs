@@ -1,7 +1,7 @@
 //! SPEC §8.12 S+ #59 Mass Driver (R3556007; R62, R1181000, R1420, R1840002, R3549001, R3828000, R4992000,
 //! R767000). No Flexible, no stats (R3828000). The Activate queues an unwatched `delay` (R1181000): at its
-//! controller's Nth own turn start it delivers two random S+ Minerals at (0) (`add_random_from_catalog`,
-//! as S+ #53's) and a Resource (`gain_resources`, R1840002), Radiant on the Radiant face (R3549001).
+//! controller's Nth own turn start it delivers three of S+ #53's finds (R9280005), each a random S+ Mineral
+//! at (0) or a Resource (R3549001), Radiant on the Radiant face.
 //! It lands if the Driver is gone (R3556007); a full hand burns the rest (§2.4). Its badge leaves the
 //! count to the view, which adds " in N turns" (R4992000).
 
@@ -10,11 +10,49 @@ use jackioh_engine::prompts::RESUME_HOOK;
 
 pub const ID: &str = "stinkyscapeplus-059";
 
+/// Before #9280: two Minerals and a Resource.
 const MINERALS: i32 = 2;
 const RESOURCES: i32 = 1;
+/// R9280005: three finds (the declared `cards`), each a Mineral or a Resource by S+ #53's chance.
+const FINDS: i32 = 3;
 const MINERAL_COST: i32 = 0;
 const DELIVER: &str = "deliver";
 const DRIVE: &str = "drive";
+
+fn delivered(radiant: bool) -> Script {
+    let label = if radiant {
+        "In {count|turn|turns}: add {cards|random Radiant Mineral or Radiant Resource|random Radiant Minerals or Radiant Resources}, the Minerals at ({setCost})"
+    } else {
+        "In {count|turn|turns}: add {cards|random Mineral or Resource|random Minerals or Resources}, the Minerals at ({setCost})"
+    };
+    let mut script = mass_driver(radiant, false);
+    for drive in &mut script.activations {
+        drive.label = label.to_string();
+        drive.run = hook(|ctx| {
+            let what = match param_or(&*ctx, "cards", FINDS) {
+                1 => "1 Mineral or Resource".to_string(),
+                n => format!("{n} Minerals or Resources"),
+            };
+            vec![drive_in(ctx, &what, param(&*ctx, "count"))]
+        });
+    }
+    script.resume = IndexMap::from([(
+        DELIVER,
+        hook(move |ctx| (0..param_or(&*ctx, "cards", FINDS)).flat_map(|_| super::c053_laser_drill::find(ctx, radiant)).collect()),
+    )]);
+    script
+}
+
+fn drive_in(ctx: &EffectContext<'_>, what: &str, turns: i32) -> Effect {
+    let name = def_of(Some(&*ctx.state), ID).name.clone();
+    delay(json_as(json!({
+        "at": { "phase": "start", "player": "self" },
+        "turns": turns,
+        "step": DELIVER,
+        "hook": RESUME_HOOK,
+        "label": format!("{name}: {what}"),
+    })))
+}
 
 fn mass_driver(radiant: bool, count_in_label: bool) -> Script {
     // #7368: `{count|…}` reads the declared count; the client fills it as the card's text.
@@ -34,26 +72,19 @@ fn mass_driver(radiant: bool, count_in_label: bool) -> Script {
             can_activate: None,
             has: None,
             run: hook(move |ctx| {
-                let name = def_of(Some(&*ctx.state), ID).name.clone();
                 let turns = param(&*ctx, "count");
-                let label = if count_in_label {
+                let what = if count_in_label {
                     // Kept for versions before #4992 (R4992000, R767000): the view adds " in N turns" too.
-                    format!("{name}: two Minerals and a Resource in {turns} turns")
+                    format!("two Minerals and a Resource in {turns} turns")
                 } else {
                     // Its printed two stays a word: the label is in the state, so a replay hashes it (R767000).
                     match param_or(&*ctx, "minerals", MINERALS) {
-                        MINERALS => format!("{name}: two Minerals and a Resource"),
-                        1 => format!("{name}: 1 Mineral and a Resource"),
-                        n => format!("{name}: {n} Minerals and a Resource"),
+                        MINERALS => "two Minerals and a Resource".to_string(),
+                        1 => "1 Mineral and a Resource".to_string(),
+                        n => format!("{n} Minerals and a Resource"),
                     }
                 };
-                vec![delay(json_as(json!({
-                    "at": { "phase": "start", "player": "self" },
-                    "turns": turns,
-                    "step": DELIVER,
-                    "hook": RESUME_HOOK,
-                    "label": label,
-                })))]
+                vec![drive_in(ctx, &what, turns)]
             }),
         }],
         resume: IndexMap::from([(
@@ -75,6 +106,13 @@ fn mass_driver(radiant: bool, count_in_label: bool) -> Script {
 }
 
 pub fn script() -> CardScripts {
+    CardScripts {
+        base: delivered(false),
+        radiant: delivered(true),
+    }
+}
+
+pub fn script_before_9280() -> CardScripts {
     CardScripts {
         base: mass_driver(false, false),
         radiant: mass_driver(true, false),
@@ -140,7 +178,7 @@ mod tests {
         for viewer in [P1, PlayerId::P2] {
             assert_eq!(
                 badges(s, viewer),
-                vec!["Mass Driver: two Minerals and a Resource in 2 turns"],
+                vec!["Mass Driver: 3 Minerals or Resources in 2 turns"],
                 "{viewer:?} reads the countdown once"
             );
         }
@@ -149,7 +187,7 @@ mod tests {
             let shown = badges(s, viewer);
             assert_eq!(
                 shown,
-                vec!["Mass Driver: two Minerals and a Resource in 1 turn"],
+                vec!["Mass Driver: 3 Minerals or Resources in 1 turn"],
                 "{viewer:?} reads the next turn's countdown once"
             );
             assert!(shown.iter().all(|label| !label.contains("turns in")), "no doubled count");
@@ -160,20 +198,42 @@ mod tests {
         use super::*;
 
         #[test]
-        fn r3556007_the_activate_delivers_two_free_minerals_and_a_resource_in_two_turns() {
-            let mut s = driver(false, "s59-deliver");
-            next_turn_of(&mut s, P1);
-            assert!(delivered(&s).is_empty(), "nothing at the first own start");
-            next_turn_of(&mut s, P1);
-            let cards = delivered(&s);
-            let minerals: Vec<&CardInstance> = cards.iter().filter(|card| is_mineral(card)).collect();
-            let resources = cards.len() - minerals.len();
-            assert_eq!(minerals.len(), MINERALS as usize, "two Minerals");
-            assert_eq!(resources, RESOURCES as usize, "and a Resource");
-            for mineral in minerals {
-                assert!(!mineral.radiant, "no Radiant face's Radiant card");
-                assert_eq!(effective_cost(s.state(), mineral, Default::default()), 0, "at (0)");
+        fn r3556007_r9280005_the_activate_delivers_three_minerals_or_resources_in_two_turns() {
+            let (mut minerals, mut resources) = (0, 0);
+            for seed in 0..12 {
+                let mut s = driver(false, &format!("s59-deliver-{seed}"));
+                next_turn_of(&mut s, P1);
+                assert!(delivered(&s).is_empty(), "nothing at the first own start");
+                next_turn_of(&mut s, P1);
+                let cards = delivered(&s);
+                assert_eq!(cards.len(), FINDS as usize);
+                for card in &cards {
+                    assert!(!card.radiant, "no Radiant face's Radiant card");
+                    if is_mineral(card) {
+                        assert_eq!(effective_cost(s.state(), card, Default::default()), 0, "at (0)");
+                        minerals += 1;
+                    } else {
+                        resources += 1;
+                    }
+                }
             }
+            assert!(minerals > 6 && resources > 6, "{minerals} Minerals, {resources} Resources");
+        }
+
+        #[test]
+        fn r767000_the_script_kept_before_9280_delivers_two_free_minerals_and_a_resource() {
+            crate::under_kept(ID, script_before_9280(), || {
+                let mut s = driver(false, "s59-deliver");
+                next_turn_of(&mut s, P1);
+                next_turn_of(&mut s, P1);
+                let cards = delivered(&s);
+                let minerals: Vec<&CardInstance> = cards.iter().filter(|card| is_mineral(card)).collect();
+                assert_eq!(minerals.len(), MINERALS as usize, "two Minerals");
+                assert_eq!(cards.len() - minerals.len(), RESOURCES as usize, "and a Resource");
+                for mineral in minerals {
+                    assert_eq!(effective_cost(s.state(), mineral, Default::default()), 0, "at (0)");
+                }
+            });
         }
 
         #[test]
@@ -197,7 +257,7 @@ mod tests {
             assert!(s.card(ID).zone.z() != ZoneName::Field, "the Driver is gone");
             assert!(delivered(&s).is_empty(), "nothing at the first own start");
             next_turn_of(&mut s, P1);
-            assert_eq!(delivered(&s).len(), (MINERALS + RESOURCES) as usize, "still delivered");
+            assert_eq!(delivered(&s).len(), FINDS as usize, "still delivered");
         }
 
         #[test]
@@ -206,10 +266,10 @@ mod tests {
             let def = crate::card_def(ID);
             let label = script().base.activations[0].label.clone();
             let printed = fill_text(&label, &def, FaceKind::Base, None);
-            assert_eq!(printed, "In 2 turns: add Minerals and a Resource");
+            assert_eq!(printed, "In 2 turns: add 3 random Minerals or Resources, the Minerals at (0)");
             let nerfed = IndexMap::from([("count".to_string(), 3)]);
             let tuned = fill_text(&label, &def, FaceKind::Base, Some(&nerfed));
-            assert_eq!(tuned, "In 3 turns: add Minerals and a Resource");
+            assert_eq!(tuned, "In 3 turns: add 3 random Minerals or Resources, the Minerals at (0)");
         }
 
         #[test]
@@ -262,12 +322,11 @@ mod tests {
             next_turn_of(&mut s, P1);
             next_turn_of(&mut s, P1);
             let cards = delivered(&s);
-            assert_eq!(cards.len(), (MINERALS + RESOURCES) as usize);
+            assert_eq!(cards.len(), FINDS as usize);
             for card in &cards {
                 assert!(card.radiant, "Radiant {}", card.def_id);
             }
             let minerals: Vec<&CardInstance> = cards.iter().filter(|card| is_mineral(card)).collect();
-            assert_eq!(minerals.len(), MINERALS as usize);
             for mineral in minerals {
                 assert_eq!(effective_cost(s.state(), mineral, Default::default()), 0, "at (0)");
             }

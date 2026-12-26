@@ -1259,6 +1259,19 @@ pub const PING_RATE_WINDOW_MS: i64 = 3_000;
 /// S6, B64: how long the board marks a pinged card.
 pub const PING_SHOW_MS: i64 = 2_500;
 
+// ---- Battlegrounds (SPEC §18) ----
+
+/// R9256001: also what the dev route's bots play at.
+pub use jackioh_shared::config::BG_TAKEOVER_STRENGTH;
+/// R9256002: how long a live game goes unsaved before the sweep resumes it: longer than any phase, at whose end
+/// the server playing it saves, by one more pass of the sweep.
+pub const BG_RESUME_AFTER_MS: i64 = (jackioh_run::config::BG_SHOP_SECONDS_MAX as i64
+    + jackioh_run::config::BG_AUGMENT_SECONDS as i64
+    + MATCH_REAPER_INTERVAL_SECONDS)
+    * MS_PER_SECOND;
+/// How many of a seat's latest accepted nonces its actor knows again: over ten seconds of the fastest seat's.
+pub const BG_NONCES_KEPT: usize = 64;
+
 // ---- The collection economy (SPEC §14) ----
 // PUBLIC: the client reads prices, pity counters, bars, tracks and quests from these, so every one is
 // exported to `serverConfig.ts` by `tests/export_config.rs` (CLAUDE.md rules 7, 9). SPEC §14's table lists

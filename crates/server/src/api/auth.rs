@@ -252,6 +252,16 @@ pub(crate) async fn remove_account(app: &Arc<App>, caller: &Caller) -> Result<()
             ACCOUNT_DELETION_IN_MATCH_MESSAGE,
         ));
     }
+    // R9256005: 0132's check refuses the delete behind this.
+    if crate::battlegrounds::live_game_of(app, &profile.id)
+        .await?
+        .is_some()
+    {
+        return Err(ApiError::new(
+            ApiErrorCode::AlreadyInMatch,
+            ACCOUNT_DELETION_IN_MATCH_MESSAGE,
+        ));
+    }
     // R3727008: a running daily game is refused as a live match is, once each past its deadline is
     // lost on time (R3727000); 0012's `matches_seats_filled_unless_over_check` refuses the delete behind
     // this should one start in between, as the in-memory store does.
@@ -321,6 +331,7 @@ pub async fn get_me(app: &Arc<App>, req: Req) -> ApiResult {
         consent,
         queued,
         duos_match_id: duos,
+        battlegrounds_game_id,
         bot,
     } = tx.me_reads(&profile.id).await?;
     tx.commit().await?;
@@ -361,6 +372,9 @@ pub async fn get_me(app: &Arc<App>, req: Req) -> ApiResult {
         "isDev": crate::api::dev::is_dev(app, profile),
         // R9249051
         "battlegroundsOpen": crate::battlegrounds::is_open(app),
+        // R9256005
+        "currentBattlegroundsGameId":
+            battlegrounds_game_id.filter(|_| crate::battlegrounds::is_open(app)),
     });
     if let Some(name) = bot {
         body["botGame"] = json!({ "name": name });

@@ -115,6 +115,7 @@ export const SERVER_ROUTE_TABLE: readonly (readonly [string, string])[] = [
   ["GET", "/api/matches/:matchId/series"],
   ["POST", "/api/runs/finished"],
   ["GET", "/api/battlegrounds/constants"],
+  ["POST", "/api/battlegrounds/dev/games"],
   ["GET", "/api/puzzles/next"],
   ["GET", "/api/puzzles/me"],
   ["POST", "/api/puzzles/attempts"],
@@ -233,4 +234,5 @@ export const SERVER_ROUTE_TABLE: readonly (readonly [string, string])[] = [
   ["GET", "/ws/watch"],
   ["GET", "/ws/social"],
   ["GET", "/ws/duos"],
+  ["GET", "/ws/battlegrounds"],
 ];

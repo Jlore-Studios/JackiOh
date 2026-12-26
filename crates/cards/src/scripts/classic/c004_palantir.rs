@@ -164,13 +164,17 @@ mod tests {
                 }),
                 p1,
             ),
-            "p2": merged(json!({ "hand": [dear(BOOK), dear(STOCKPILE), VANILLA], "library": DECK }), p2),
+            "p2": merged(json!({ "hand": [dear(BOOK), cheaper(STOCKPILE), VANILLA], "library": DECK }), p2),
         }))
     }
 
     /// A (1) Cost Spell (R7203003).
     fn dear(def: &str) -> Value {
         json!({ "def": def })
+    }
+
+    fn cheaper(def: &str) -> Value {
+        json!({ "def": def, "costMod": -1 })
     }
 
     /// A (1) Cost Spell made (2).
@@ -212,7 +216,7 @@ mod tests {
             #[test]
             fn s2_4_the_opponent_s_draws_beyond_1_in_a_turn_do_not_happen_at_all() {
                 crate::register_all();
-                let mut s = setup(json!({}), json!({ "hand": [dearer(STOCKPILE), VANILLA] }), false);
+                let mut s = setup(json!({}), json!({ "hand": [STOCKPILE, VANILLA] }), false);
 
                 s.play(STOCKPILE, json!({}));
 
@@ -226,7 +230,7 @@ mod tests {
             fn s2_4_the_start_of_turn_draw_counts_after_it_every_other_draw_that_turn_is_stopped() {
                 let mut s = scenario(json!({
                     "p1": { "hand": [TIMMY], "backrow": [{ "def": PALANTIR, "faceUp": true }], "library": [VANILLA, VANILLA] },
-                    "p2": { "hand": [dearer(STOCKPILE), VANILLA], "library": DECK },
+                    "p2": { "hand": [STOCKPILE, VANILLA], "library": DECK },
                 }));
 
                 s.end_turn();
@@ -243,7 +247,7 @@ mod tests {
                 crate::register_all();
                 let mut s = setup(
                     json!({}),
-                    json!({ "hand": [dearer(STOCKPILE), VANILLA], "library": [VANILLA, card_spec(HINDER, true), VANILLA] }),
+                    json!({ "hand": [STOCKPILE, VANILLA], "library": [VANILLA, card_spec(HINDER, true), VANILLA] }),
                     false,
                 );
                 let hinder = s.card(HINDER).clone();
@@ -257,13 +261,13 @@ mod tests {
             #[test]
             fn s2_4_a_stopped_draw_from_an_empty_deck_deals_no_fatigue() {
                 crate::register_all();
-                let mut s = setup(json!({}), json!({ "hand": [dearer(STOCKPILE), VANILLA], "library": [VANILLA] }), false);
+                let mut s = setup(json!({}), json!({ "hand": [STOCKPILE, VANILLA], "library": [VANILLA] }), false);
 
                 s.play(STOCKPILE, json!({}));
 
                 assert_eq!(draws_by(s.last_events(), P2), 1);
                 assert_eq!(s.last_count("fatigue"), 0);
-                s.expect_health(P2, 32);
+                s.expect_health(P2, 35);
             }
 
             #[test]
@@ -313,7 +317,7 @@ mod tests {
                         { "def": PALANTIR, "faceUp": true, "lane": 1 },
                         { "def": PALANTIR, "faceUp": true, "lane": 2 },
                     ] }),
-                    json!({ "hand": [dearer(STOCKPILE), VANILLA] }),
+                    json!({ "hand": [STOCKPILE, VANILLA] }),
                     false,
                 );
                 let Some(lenient) = s.backrow(P1, 2) else {
@@ -329,7 +333,7 @@ mod tests {
             #[test]
             fn r386_a_degrade_of_the_limit_lets_the_opponent_draw_2_a_turn() {
                 crate::register_all();
-                let mut s = setup(json!({}), json!({ "hand": [dearer(STOCKPILE), VANILLA] }), false);
+                let mut s = setup(json!({}), json!({ "hand": [STOCKPILE, VANILLA] }), false);
                 step_param(s.card_mut(PALANTIR), "drawLimit", 1);
 
                 s.play(STOCKPILE, json!({}));
@@ -340,7 +344,7 @@ mod tests {
             #[test]
             fn r386_an_upgrade_never_takes_the_limit_below_1() {
                 crate::register_all();
-                let mut s = setup(json!({}), json!({ "hand": [dearer(STOCKPILE), VANILLA] }), false);
+                let mut s = setup(json!({}), json!({ "hand": [STOCKPILE, VANILLA] }), false);
                 step_param(s.card_mut(PALANTIR), "drawLimit", -1);
 
                 s.play(STOCKPILE, json!({}));
@@ -378,8 +382,8 @@ mod tests {
                 assert_eq!(s.state().players.p2.turn_log.cards_played, 0);
                 assert_eq!(draws_by(s.events(), P2), 0);
                 assert_eq!(draws_by(s.events(), P1), 2);
-                s.expect_health(P1, 32);
-                s.expect_mana(P2, 3);
+                s.expect_health(P1, 35);
+                s.expect_mana(P2, 4);
                 assert!(s.events().iter().any(|event| matches!(
                     event,
                     GameEvent::CardPlayed { player: P1, instance_id, .. } if *instance_id == stockpile.id
@@ -388,16 +392,14 @@ mod tests {
             }
 
             #[test]
-            fn r831001_r7203003_a_book_is_stolen_as_any_1_cost_spell_and_you_draw_its_3() {
+            fn r831001_r7203003_a_book_is_stolen_as_any_1_cost_spell_and_you_draw_its_2() {
                 crate::register_all();
                 let mut s = setup(json!({}), json!({}), false);
                 let book = s.card(BOOK).clone();
-                // It draws 2 or 3: both ends at 3.
-                set_param(s.card_mut(book.id.as_str()), "least", 3);
 
                 s.play(&book, json!({}));
 
-                assert_eq!(draws_by(s.events(), P1), 3);
+                assert_eq!(draws_by(s.events(), P1), 2);
                 assert_eq!(draws_by(s.events(), P2), 0);
                 assert!(in_your_graveyard(&s, &book));
             }
@@ -417,7 +419,7 @@ mod tests {
             #[test]
             fn r65_r396_r7203003_a_0_cost_spell_an_x_spell_and_a_2_cost_spell_are_not_stolen() {
                 crate::register_all();
-                let hand = json!([REPLENISH, DIVIDEND, dearer(STOCKPILE), VANILLA]);
+                let hand = json!([REPLENISH, DIVIDEND, STOCKPILE, VANILLA]);
                 let mut s = setup(json!({}), json!({ "hand": hand, "mana": 9 }), false);
                 let palantir = s.card(PALANTIR).clone();
 
@@ -441,7 +443,7 @@ mod tests {
 
                 assert_eq!(s.hand(P1).len(), 10);
                 assert!(in_your_graveyard(&s, &stockpile));
-                s.expect_health(P1, 32);
+                s.expect_health(P1, 35);
             }
 
             #[test]
@@ -496,7 +498,7 @@ mod tests {
             #[test]
             fn r7203003_a_2_cost_spell_is_no_longer_stolen_it_resolves_for_its_player() {
                 crate::register_all();
-                let mut s = setup(json!({}), json!({ "hand": [dearer(STOCKPILE), dearer(BOOK), VANILLA], "mana": 9 }), false);
+                let mut s = setup(json!({}), json!({ "hand": [STOCKPILE, dearer(BOOK), VANILLA], "mana": 9 }), false);
                 let palantir = s.card(PALANTIR).clone();
 
                 s.play(STOCKPILE, json!({}));
@@ -550,7 +552,7 @@ mod tests {
                 crate::register_all();
                 let mut s = setup(
                     json!({}),
-                    json!({ "hand": [dear(STOCKPILE), dear(BOOK), dear(STOCKPILE), VANILLA], "mana": 9 }),
+                    json!({ "hand": [cheaper(STOCKPILE), dear(BOOK), cheaper(STOCKPILE), VANILLA], "mana": 9 }),
                     true,
                 );
                 let palantir = s.card(PALANTIR).clone();
@@ -586,7 +588,7 @@ mod tests {
                 crate::register_all();
                 let mut s = setup(
                     json!({}),
-                    json!({ "hand": [dear(STOCKPILE), dear(BOOK), dear(STOCKPILE), VANILLA], "mana": 9 }),
+                    json!({ "hand": [cheaper(STOCKPILE), dear(BOOK), cheaper(STOCKPILE), VANILLA], "mana": 9 }),
                     true,
                 );
                 let palantir = s.card(PALANTIR).clone();
@@ -608,7 +610,7 @@ mod tests {
             #[test]
             fn only_the_spell_type_a_field_spell_and_a_unit_are_played_as_usual_and_add_nothing() {
                 crate::register_all();
-                let mut s = setup(json!({}), json!({ "hand": [TWINSPELL, VANILLA, STOCKPILE] }), true);
+                let mut s = setup(json!({}), json!({ "hand": [TWINSPELL, VANILLA, cheaper(STOCKPILE)] }), true);
                 let palantir = s.card(PALANTIR).clone();
 
                 s.play(TWINSPELL, json!({ "zone": 2 }));
@@ -696,7 +698,7 @@ mod tests {
             fn its_own_controller_s_spells_are_never_stolen() {
                 let mut s = scenario(json!({
                     "p1": {
-                        "hand": [dear(STOCKPILE), TIMMY],
+                        "hand": [cheaper(STOCKPILE), TIMMY],
                         "backrow": [{ "def": PALANTIR, "radiant": true, "faceUp": true }],
                         "library": [VANILLA, VANILLA],
                     },
@@ -713,7 +715,7 @@ mod tests {
             #[test]
             fn r7203003_a_2_cost_spell_is_no_longer_stolen_or_counted() {
                 crate::register_all();
-                let mut s = setup(json!({}), json!({ "hand": [dearer(STOCKPILE), dearer(BOOK), VANILLA], "mana": 9 }), true);
+                let mut s = setup(json!({}), json!({ "hand": [STOCKPILE, dearer(BOOK), VANILLA], "mana": 9 }), true);
                 let palantir = s.card(PALANTIR).clone();
 
                 s.play(STOCKPILE, json!({}));
@@ -745,7 +747,7 @@ mod tests {
         fn r767000_the_script_kept_before_7203_steals_a_2_cost_spell_and_ignores_a_1_cost_one() {
             for radiant in [false, true] {
                 crate::under_kept(PALANTIR, script_before_7203(), || {
-                    let mut s = setup(json!({}), json!({ "hand": [STOCKPILE, CALL, VANILLA] }), radiant);
+                    let mut s = setup(json!({}), json!({ "hand": [cheaper(STOCKPILE), CALL, VANILLA] }), radiant);
 
                     s.play(STOCKPILE, json!({}));
                     assert_eq!(s.count("countered"), 0);
@@ -763,7 +765,7 @@ mod tests {
         fn r3139000_r767000_the_script_kept_for_v0_5_11o_steals_a_1_cost_spell_and_ignores_a_2_cost_one() {
             for radiant in [false, true] {
                 crate::under_kept(PALANTIR, script_v0_5_11o(), || {
-                    let mut s = setup(json!({}), json!({ "hand": [STOCKPILE, CALL, VANILLA] }), radiant);
+                    let mut s = setup(json!({}), json!({ "hand": [cheaper(STOCKPILE), CALL, VANILLA] }), radiant);
                     let palantir = s.card(PALANTIR).clone();
 
                     s.play(CALL, json!({}));

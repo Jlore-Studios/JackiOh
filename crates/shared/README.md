@@ -414,6 +414,17 @@ account with a device; nothing when no game waits. Its `games` are every game wa
 first, which one email lists. Only the server calls either today (a client reads the holds from
 `GET /api/daily/games/:matchId`), so no `jackioh-wasm-core` body binds them yet.
 
+### Battlegrounds (`src/host/battlegrounds.rs`)
+
+The live lobby's host (`crates/server/src/battlegrounds/actor.rs`, R9256000, R9256001): `BgHost::step(event, now)
+-> outputs`. It holds no `BgState`: the server steps the lobby and feeds it `BgFacts` (round, phase, each seat's
+alive, bot and ready, the longest fight's attacks) in `stepped`, and it decides when a phase ends, when the bots
+act, whose grace ran out and who plays a seat. Its timers are `bgPhase`, `bgGrace` and `bgBots`, and its numbers
+`BG_PLAYBACK_LEAD_MS`, `BG_PLAYBACK_ATTACK_MS`, `BG_BOT_INTERVAL_MS` and `BG_TAKEOVER_STRENGTH`; the phases'
+lengths are the run crate's. After every output but `timer` and `clock` the server answers `stepped`. The same file holds
+the socket's frames (`BgClientMessage`, `BgServerMessage`, R9256004), which are generated for the client; the
+machine is not, since no browser runs a lobby.
+
 ### Duos co-op (`src/host/duos.rs`, `src/host/again.rs`)
 
 The co-op host (`crates/server/src/duos/actor.rs`, fullsend SPEC S4 to S6, B35 to B40) is the twin of the
@@ -904,7 +915,7 @@ The economy's rolls carry their tests in their modules
 (moved from `crates/server/src/economy/` and `crates/server/src/cosmetics.rs`), and `tests/economy.rs` holds the
 decisions over records and their boundary. The host machine's: `tests/clock.rs` (the clock's
 tests, moved from the server's actor tests on a simulated host), `tests/duel.rs` (the machine played on
-the real catalog), `tests/rematch.rs` (the book), `tests/duos.rs` and `tests/again.rs` (the co-op machine and its Play again
+the real catalog), `tests/rematch.rs` (the book), `tests/battlegrounds.rs` (the Battlegrounds host), `tests/duos.rs` and `tests/again.rs` (the co-op machine and its Play again
 book) and `tests/host_boundary.rs`; `tests/host_fuzz.rs` plays both host machines on seeded random events (#4392: a clock
 running out, a socket dropping and returning, a refused or taken log write, a resent or copied nonce, a restart rebuilt
 from the written rows) and checks after every step that the log rebuilds the game, that it is well formed, that a stale

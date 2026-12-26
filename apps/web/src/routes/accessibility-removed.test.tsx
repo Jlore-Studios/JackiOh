@@ -11,6 +11,8 @@ import { commandPages } from "./commandEntries.ts";
 import { SiteFooter, siteFooterTestid } from "./SiteFooter.tsx";
 
 const { App, documentTitleFor } = await import("../main.tsx");
+// #6061: the 404 screen's own chunk, read before any test: on a loaded machine its first import outlasts `findBy`'s wait.
+await import("../notfound/NotFoundPlay.tsx");
 
 beforeEach(() => {
   window.localStorage.clear();
@@ -45,7 +47,6 @@ describe("R4507000 /accessibility is removed", () => {
 
     at("/accessibility");
     render(<App />);
-    // #6061: the 404 screen arrives in its own chunk.
     expect(await screen.findByTestId(shellTestid.notFound)).toBeInTheDocument();
   });
 });
