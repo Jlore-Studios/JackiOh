@@ -29403,8 +29403,8 @@
       "last_findings": [],
       "live": "building",
       "owner": "claude-1",
-      "owner_since": "2026-12-26T03:12:19Z",
-      "owner_why": "it took it up; its own review was handed off to its final audit: `claude-7` is busy: its lanes are all taken",
+      "owner_since": "2026-12-26T04:43:39Z",
+      "owner_why": "its turn came (it conflicts with `main` now), and the lane that approved it resolves it",
       "pending_request": false,
       "planned_at": "2026-12-25T14:09:42Z",
       "planned_by": "`claude-3` (claude, `opus`, strong)",
@@ -31232,14 +31232,14 @@
       "forced": false,
       "interruptions": 0,
       "issue": 9305,
-      "kind": "review",
+      "kind": "revise",
       "last_findings": [],
       "live": "reviewing",
       "merge_owner": "claude-1",
       "pending_request": false,
       "provider": "claude-1",
       "question": "",
-      "queued_at": "2026-12-26T04:08:59Z",
+      "queued_at": "2026-12-26T04:43:39Z",
       "requested_by": "jgoetzmann-bot",
       "round_tier": "medium",
       "run_id": "51894893480",
@@ -31261,10 +31261,17 @@
         "provider": "claude-1",
         "run": "51888724455"
       },
-      "source": "",
+      "source": "conflict",
       "started_at": "2026-12-26T04:10:36Z",
       "stop_requested": false,
       "taken_asks": [],
+      "turn": {
+        "model": "sonnet",
+        "provider": "claude-1",
+        "since": "2026-12-26T04:43:39Z",
+        "until": "2026-12-26T05:13:39Z",
+        "why": "it conflicts with `main` now"
+      },
       "verdict_rounds": 1,
       "votes": {
         "approvals": [
@@ -31285,18 +31292,6 @@
         "tiers": {
           "claude": "strong"
         }
-      },
-      "waiting_turn": {
-        "behind": [
-          9351,
-          9293
-        ],
-        "ends": "2026-12-26T06:28:38Z",
-        "from_run": "51894893480",
-        "head": "1beb9447b5fad383e84052543e6b25b06ef1d78c",
-        "model": "sonnet",
-        "provider": "claude-1",
-        "since": "2026-12-26T04:28:38Z"
       }
     },
     "9364": {
