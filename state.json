@@ -35631,6 +35631,8 @@
           9257
         ],
         "ends": "2026-12-26T18:35:55Z",
+        "lifted": true,
+        "lifted_at": "2026-12-26T18:36:32Z",
         "paths": [
           "crates/engine/src/subsystems/fuse.rs",
           "crates/cards/src/testing.rs",
@@ -35638,7 +35640,8 @@
           "crates/tools/tests/acceptance.rs",
           "crates/cards/README.md"
         ],
-        "since": "2026-12-26T16:35:55Z"
+        "since": "2026-12-26T16:35:55Z",
+        "why": "it waited 120 minutes behind #9065, #9257 and #9293, the most an item waits for files it shares (`hold_minutes`), so it is built anyway"
       },
       "forced": false,
       "handoff": {
