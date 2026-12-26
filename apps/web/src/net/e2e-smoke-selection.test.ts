@@ -295,6 +295,16 @@ describe("e2e-smoke-selection", () => {
     expect(res.specs.length).toBeGreaterThan(1);
   });
 
+  it("#9391 an edit to card-faces-board plays it, and card-faces is still left to the daily run", () => {
+    const board = "e2e/cypress/component/card-faces-board.cy.tsx";
+    expect(components([board]).res.specs[0]).toBe("card-faces-board.cy.tsx");
+
+    const { res } = components([board, "e2e/cypress/component/card-faces.cy.tsx"]);
+    expect(res.specs).toContain("card-faces-board.cy.tsx");
+    expect(res.left).toContain("card-faces.cy.tsx");
+    expect(res.budget).toBe(180);
+  });
+
   it("#9226 a spec names a changed file by its path or bare name, not by another file of the same name", () => {
     // The two listed weights, 30 s or more, sort after the unlisted specs' within a group.
     const named = "board-layout.cy.tsx";

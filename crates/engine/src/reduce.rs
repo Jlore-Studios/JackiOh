@@ -432,7 +432,7 @@ pub(crate) fn answer_off_turn(sink: &mut EngineSink<'_>) {
         // R3925000: each answer is an interaction of its own.
         loop_cap::begin_interaction(sink, Some((holder, ActionType::Answer)));
         // R9249020: a skirmish is all one turn.
-        let nonce = match sink.state.skirmish {
+        let nonce = match &sink.state.skirmish {
             Some(skirmish) => format!("off-turn:{holder}:s{}:a{step}", skirmish.steps),
             None => format!("off-turn:{holder}:t{}:a{step}", sink.state.turn),
         };

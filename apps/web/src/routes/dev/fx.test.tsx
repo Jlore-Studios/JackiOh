@@ -99,7 +99,7 @@ describe("R2784000 #2792 the /dev/fx gallery and sub-look", () => {
     // R8363000: the held Puzzle Box set's 13 (its 16 entries less the three that are `none`): 1509.
     // R9269004: its three volatile Units' Deaths and Short Fuse's cast.
     // R9249053: a Battlegrounds rewrite plays its original's entry, which is counted already.
-    expect(cards.filter((id) => CATALOG[id]?.lookOf === undefined)).toHaveLength(1513);
+    expect(cards.filter((id) => CATALOG[id]?.lookOf === undefined)).toHaveLength(1514);
     expect(cards).toContain("classic-071");
     // Playing a motif and a card's entry draws without throwing, whatever is picked.
     fireEvent.change(screen.getByTestId(fxGalleryTestid.motif), { target: { value: "lance" } });
@@ -385,14 +385,14 @@ describe("R2784000 #2792 the /dev/fx gallery and sub-look", () => {
     // R2801000: the pass's 83 and the Starship part's six; R3336000: Propagation layer is none; R3334004: the
     // Starship's three signatures. R3407000: four signatures join them (xxFreshJack, Megabase, Edge of the
     // Universe, the Stinkyscape Golem). R8566018: Drone Core XXX's battleship warp joins them.
-    expectGalleryPlays(new Set(parseFxCardTable(file.file, file.source).keys()), 96);
+    expectGalleryPlays(new Set(parseFxCardTable(file.file, file.raw).keys()), 96);
   });
 
   it("R2784000 #2799 the gallery has a play for every Training Grounds entry other than none, and each plays its motif or recipe", () => {
     const file = FX_CARD_FILES.find((candidate) => candidate.file === "traininggrounds.json5");
     if (file === undefined) throw new Error("no traininggrounds.json5");
     // R3400001: the Training-Grounds Golem's signature joins them.
-    expectGalleryPlays(new Set(parseFxCardTable(file.file, file.source).keys()), 52);
+    expectGalleryPlays(new Set(parseFxCardTable(file.file, file.raw).keys()), 52);
   });
 
   it("R3405001 the gallery lists Meditative's 32 signatures and stands each aura", () => {

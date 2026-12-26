@@ -3,8 +3,9 @@
 //! R7861005), the account's caps (R7861006), the arena ladder beside the human one (R7861007), the pay
 //! (R7861008), the public leaderboard (R7861009), the token-bound seat and churn (R7861010), a ticket from
 //! before a card patch (R8555000), Recently played leaving these games out (R8805000), an account whose bot
-//! is playing not being deleted (R8923000) and a token's seat writing no last board (R8924000). The pure rules are `crates/shared/tests/bot_arena.rs`'; the seat
-//! check's, `bot_api::seat`'s unit tests.
+//! is playing not being deleted (R8923000), a token's seat writing no last board (R8924000) and a token that
+//! never connects (R9413000). The pure rules are `crates/shared/tests/bot_arena.rs`'; the seat check's,
+//! `bot_api::seat`'s unit tests.
 
 use std::sync::Arc;
 
@@ -1259,4 +1260,65 @@ async fn r9412001_a_token_back_from_a_suspension_qualifies_again() {
     tick().await;
     win_the_qualifier(&app, &o).await;
     assert_eq!(progress_of(&app, &o).await, (true, u64::from(BOT_QUALIFY_MIN_WINS)));
+}
+
+/// Records `match_id` as the disconnect of `away`'s seat, whose socket never opened: no actor's conduct.
+async fn no_show(app: &Arc<App>, match_id: &str, away: &str) {
+    let row = match_of(app, match_id).await;
+    let seat = |at: usize| MatchSeat {
+        profile_id: [&row.players.0, &row.players.1][at].clone(),
+        player: [PlayerId::P1, PlayerId::P2][at],
+        deck: [&row.decks.0, &row.decks.1][at].clone(),
+        portrait: None,
+        deck_slots: None,
+    };
+    let winner = if row.players.0 == away { Winner::P2 } else { Winner::P1 };
+    let input = RecordResultInput {
+        match_id: match_id.to_string(),
+        seats: (seat(0), seat(1)),
+        outcome: TerminalOutcome { winner, reason: GameOverReason::Disconnect },
+        turns: 1,
+        at: now_ms(),
+        last_boards: None,
+        final_hash: None,
+        conduct: Vec::new(),
+    };
+    record_result(app, input).await.expect("the result is written");
+    app.matches.stop(match_id).await;
+}
+
+#[tokio::test]
+async fn r9413000_an_arena_no_show_counts_and_a_qualifiers_does_not() {
+    let (app, a) = bench().await;
+    let b = owner(&app, account(&app, 2, "Other").await, 2).await;
+    for o in [&a, &b] {
+        set_standing(&app, &o.token_id, BotStanding::Good).await;
+    }
+    let (status, body) = enqueue(&app, &a).await;
+    assert_eq!((status, body["status"].as_str()), (200, Some("open")), "{body}");
+    // Apart from A's address, B's ticket meets it at once.
+    for token in fake_lock(&app).await.tables.bot_tokens.iter_mut() {
+        if token.profile_id == a.account.id {
+            token.last_ip_hash = Some("ip-a".to_string());
+        }
+    }
+    for ticket in &mut fake_lock(&app).await.tables.bot_arena_tickets {
+        ticket.ip_hash = Some("ip-a".to_string());
+    }
+    let (status, body) = enqueue(&app, &b).await;
+    assert_eq!((status, body["status"].as_str()), (200, Some("matched")), "{body}");
+    let match_id = match_id_of(&body);
+    no_show(&app, &match_id, &a.account.id).await;
+    let rows = q!(app, bot_conduct_for_token(&a.token_id));
+    assert_eq!(rows.len(), 1, "{rows:?}");
+    assert_eq!((rows[0].ending, rows[0].vs_person), (Some(GameEnding::Abandon), false), "{rows:?}");
+    assert!(q!(app, bot_conduct_for_token(&b.token_id)).is_empty(), "the other seat's actor counts its own");
+
+    // R7861001: a qualifier's no-show counts nothing, so its window stays empty.
+    let (app, o) = bench().await;
+    house(&app, 1, 1).await;
+    let (status, body) = qualify(&app, &o).await;
+    assert_eq!(status, 200, "{body}");
+    no_show(&app, &match_id_of(&body), &o.account.id).await;
+    assert!(q!(app, bot_conduct_for_token(&o.token_id)).is_empty());
 }

@@ -134,8 +134,14 @@ function sentWith(options: SendOptions | undefined): { keepalive?: true } {
   return options?.keepalive === true ? { keepalive: true } : {};
 }
 
-/** Mirrors deck/trio refusals from `crates/server/src/api/decks.rs`. */
-function fakeServer() {
+/** The server's refusal of a new deck or trio at its cap (R250), in its words. */
+function atCap(what: "decks" | "trios", cap: number): ApiRequestError {
+  const message = `You can keep ${String(cap)} ${what} at most; delete one to save another.`;
+  return new ApiRequestError(409, { code: "conflict", message, details: { limit: cap } });
+}
+
+/** Mirrors deck/trio refusals from `crates/server/src/api/decks.rs`; `caps` are the account's (R250). */
+function fakeServer(caps: { decks: number; trios: number } = { decks: MAX_SAVED_DECKS, trios: MAX_SAVED_TRIOS }) {
   const decks = new Map<string, DeckInput>();
   const trios = new Map<string, TrioInput>();
   /** R2100000: each deck's kept versions, newest first, as a test seeds them (a save keeps none here). */
@@ -160,6 +166,7 @@ function fakeServer() {
   const routes: SyncHandlers = {
     async putDeck(id: string, input: DeckInput, options?: SendOptions) {
       await gate({ op: "putDeck", id, body: input, ...sentWith(options) });
+      if (!decks.has(id) && decks.size >= caps.decks) throw atCap("decks", caps.decks);
       decks.set(id, input);
       return { deck: { id } };
     },
@@ -180,6 +187,7 @@ function fakeServer() {
           details: { unknownDeck: true },
         });
       }
+      if (!trios.has(id) && trios.size >= caps.trios) throw atCap("trios", caps.trios);
       trios.set(id, input);
       return { trio: { id } };
     },
@@ -1149,7 +1157,7 @@ describe("refusals", () => {
 
 describe("one request a pass (R3212001)", () => {
   function seeded(decks: SavedDeck[], trios: SavedTrio[] = [], limits?: Partial<DecksResponse["limits"]>) {
-    const server = fakeServer();
+    const server = fakeServer({ decks: limits?.decks ?? MAX_SAVED_DECKS, trios: limits?.trios ?? MAX_SAVED_TRIOS });
     for (const deck of decks) server.decks.set(deck.id, { name: deck.name, cards: deck.cards, catalogVersion: CATALOG_VERSION });
     for (const trio of trios) server.trios.set(trio.id, { name: trio.name, deckIds: trio.deckIds });
     const clock = manualClock();
@@ -1233,6 +1241,219 @@ describe("one request a pass (R3212001)", () => {
     expect(server.trios.has(trio)).toBe(true);
     expect(store.getSnapshot().unsynced.size).toBe(0);
     expect(store.getSnapshot().status.state).toBe("saved");
+  });
+});
+
+describe("a deletion at the limit goes before what takes its place (R9415000)", () => {
+  /** The account as the server holds it, `deckCount` decks (d1…) and `trioCount` trios (t1…), and a store over it. */
+  function holding(deckCount: number, trioCount: number, storage: StorageLike = memoryStorage()) {
+    const server = fakeServer();
+    const decks = Array.from({ length: deckCount }, (_unused, at) => savedDeck(`d${String(at + 1)}`, `Deck ${String(at + 1)}`, [], at + 1));
+    const trios = Array.from({ length: trioCount }, (_unused, at) =>
+      savedTrio(`t${String(at + 1)}`, `Trio ${String(at + 1)}`, [null, null, null], 100 + at),
+    );
+    for (const deck of decks) server.decks.set(deck.id, { name: deck.name, cards: deck.cards, catalogVersion: CATALOG_VERSION });
+    for (const trio of trios) server.trios.set(trio.id, { name: trio.name, deckIds: trio.deckIds });
+    const clock = manualClock();
+    const store = open({ api: server.api, clock, storage, server: response(decks, trios) });
+    return { server, clock, store };
+  }
+
+  type Server = ReturnType<typeof fakeServer>;
+  type Sent = { decks: string[]; trios: string[]; deletedTrios: string[]; deletedDecks: string[] };
+
+  /** Each request's ids, by list. */
+  const requests = (server: Server): Sent[] =>
+    server.batches.map((batch) => ({
+      decks: batch.decks.map((deck) => deck.id),
+      trios: batch.trios.map((trio) => trio.id),
+      deletedTrios: [...batch.deletedTrios],
+      deletedDecks: [...batch.deletedDecks],
+    }));
+  const request = (part: Partial<Sent>): Sent => ({ decks: [], trios: [], deletedTrios: [], deletedDecks: [], ...part });
+
+  /** Decks at their limit of 10 and trios at theirs of 5, each case's one kind of item. */
+  const KINDS = [
+    {
+      noun: "deck",
+      limit: MAX_SAVED_DECKS,
+      doomed: "d1",
+      other: "d2",
+      open: (count: number, storage?: StorageLike) => holding(count, 0, storage),
+      make: (store: DeckStore) => store.createDeck({ name: "Fresh" }) ?? "",
+      rename: (store: DeckStore, id: string, name: string) => store.updateDeck(id, { name }),
+      remove: (store: DeckStore, id: string) => store.deleteDeck(id),
+      kept: (server: Server): ReadonlyMap<string, { name: string }> => server.decks,
+      saves: (ids: string[]) => request({ decks: ids }),
+      deletion: (id: string) => request({ deletedDecks: [id] }),
+      both: (ids: string[], id: string) => request({ decks: ids, deletedDecks: [id] }),
+      mirrored: (item: Record<string, unknown>, deleted: string) => ({
+        decks: [{ item: { ...item, cards: [], portrait: null }, dirty: true }],
+        trios: [],
+        deletedDecks: [deleted],
+        deletedTrios: [],
+      }),
+    },
+    {
+      noun: "trio",
+      limit: MAX_SAVED_TRIOS,
+      doomed: "t1",
+      other: "t2",
+      open: (count: number, storage?: StorageLike) => holding(0, count, storage),
+      make: (store: DeckStore) => store.createTrio({ name: "Fresh" }) ?? "",
+      rename: (store: DeckStore, id: string, name: string) => store.updateTrio(id, { name }),
+      remove: (store: DeckStore, id: string) => store.deleteTrio(id),
+      kept: (server: Server): ReadonlyMap<string, { name: string }> => server.trios,
+      saves: (ids: string[]) => request({ trios: ids }),
+      deletion: (id: string) => request({ deletedTrios: [id] }),
+      both: (ids: string[], id: string) => request({ trios: ids, deletedTrios: [id] }),
+      mirrored: (item: Record<string, unknown>, deleted: string) => ({
+        decks: [],
+        trios: [{ item: { ...item, deckIds: [null, null, null] }, dirty: true }],
+        deletedDecks: [],
+        deletedTrios: [deleted],
+      }),
+    },
+  ];
+
+  function expectAllSaved(store: DeckStore): void {
+    const snapshot = store.getSnapshot();
+    expect([...snapshot.refused]).toEqual([]);
+    expect([...snapshot.unsynced]).toEqual([]);
+    expect(snapshot.status).toEqual({ state: "saved", message: null });
+  }
+
+  it("R9415000 a deck or trio made offline after a deletion at the limit follows the deletion once back online", async () => {
+    for (const kind of KINDS) {
+      const { server, clock, store } = kind.open(kind.limit);
+      server.state.offline = true;
+      // As the workshop's New button does (R2119000): the held deletion goes at once, then the item is made.
+      kind.remove(store, kind.doomed);
+      await store.flush();
+      const made = kind.make(store);
+      expect(store.getSnapshot().status.state).toBe("offline");
+
+      server.state.offline = false;
+      await clock.advance(RETRY_MS);
+
+      expect(requests(server), kind.noun).toEqual([kind.deletion(kind.doomed), kind.deletion(kind.doomed), kind.saves([made])]);
+      expect(kind.kept(server).size).toBe(kind.limit);
+      expect(kind.kept(server).has(made)).toBe(true);
+      expect(kind.kept(server).has(kind.doomed)).toBe(false);
+      expectAllSaved(store);
+    }
+  });
+
+  it("R9415000 the same holds while another save is in flight", async () => {
+    for (const kind of KINDS) {
+      const { server, clock, store } = kind.open(kind.limit);
+      const release = server.holdRequests();
+      kind.rename(store, kind.other, "Renamed");
+      void store.flush();
+      kind.remove(store, kind.doomed);
+      const flushed = store.flush();
+      const made = kind.make(store);
+      release();
+      await flushed;
+      await clock.advance(DECK_AUTOSAVE_DEBOUNCE_MS);
+
+      expect(requests(server), kind.noun).toEqual([kind.saves([kind.other]), kind.deletion(kind.doomed), kind.saves([made])]);
+      expect(kind.kept(server).size).toBe(kind.limit);
+      expect(kind.kept(server).has(made)).toBe(true);
+      expectAllSaved(store);
+    }
+  });
+
+  it("R9415000 a new visit holds a mirror-only deck or trio behind the mirror's pending deletion", async () => {
+    for (const kind of KINDS) {
+      const made = mint();
+      const storage = memoryStorage();
+      const item = { id: made, name: "Fresh", createdAt: 1_000, updatedAt: 1_000 };
+      storage.setItem(mirrorKey(PROFILE), JSON.stringify({ v: 1, ...kind.mirrored(item, kind.doomed) }));
+      const { server, clock, store } = kind.open(kind.limit, storage);
+      await clock.advance(DECK_AUTOSAVE_DEBOUNCE_MS);
+
+      expect(requests(server), kind.noun).toEqual([kind.deletion(kind.doomed), kind.saves([made])]);
+      expect(kind.kept(server).size).toBe(kind.limit);
+      expect(kind.kept(server).has(made)).toBe(true);
+      expectAllSaved(store);
+    }
+  });
+
+  it("R9415000 an edit to a stored deck or trio goes with the deletion, only the new one waits", async () => {
+    for (const kind of KINDS) {
+      const { server, clock, store } = kind.open(kind.limit - 1);
+      // The last free place: saved on this visit while it is edited, so it is stored and still unsaved.
+      const release = server.holdRequests();
+      const first = kind.make(store);
+      const flushed = store.flush();
+      kind.rename(store, first, "Edited in flight");
+      release();
+      await flushed;
+      kind.rename(store, kind.other, "Renamed");
+      kind.remove(store, kind.doomed);
+      const made = kind.make(store);
+      await clock.advance(DECK_AUTOSAVE_DEBOUNCE_MS);
+
+      expect(requests(server), kind.noun).toEqual([
+        kind.saves([first]),
+        kind.both([kind.other, first], kind.doomed),
+        kind.saves([made]),
+      ]);
+      expect(kind.kept(server).get(first)?.name).toBe("Edited in flight");
+      expect(kind.kept(server).size).toBe(kind.limit);
+      expectAllSaved(store);
+    }
+  });
+
+  it("R9415000 a trio naming a held deck lands after it", async () => {
+    const { server, clock, store } = holding(MAX_SAVED_DECKS, 0);
+    store.deleteDeck("d1");
+    const deck = store.createDeck({ name: "Fresh" }) ?? "";
+    const trio = store.createTrio({ name: "Ladder", deckIds: [deck, null, null] }) ?? "";
+    await clock.advance(DECK_AUTOSAVE_DEBOUNCE_MS);
+
+    expect(requests(server)).toEqual([
+      request({ trios: [trio], deletedDecks: ["d1"] }),
+      request({ decks: [deck] }),
+      request({ trios: [trio] }),
+    ]);
+    expect(server.trios.get(trio)?.deckIds).toEqual([deck, null, null]);
+    expectAllSaved(store);
+  });
+
+  it("R9415000 a refused deletion comes back and the new deck or trio is refused once", async () => {
+    for (const kind of KINDS) {
+      const { server, clock, store } = kind.open(kind.limit);
+      const message = "This account can't change its decks.";
+      server.state.refusals.set(kind.doomed, new ApiRequestError(403, { code: "forbidden", message }));
+      kind.remove(store, kind.doomed);
+      const made = kind.make(store);
+      await clock.advance(DECK_AUTOSAVE_DEBOUNCE_MS);
+
+      const atLimit = atCap(kind.noun === "deck" ? "decks" : "trios", kind.limit).message;
+      expect(requests(server), kind.noun).toEqual([kind.deletion(kind.doomed), kind.saves([made])]);
+      expect(store.getSnapshot().refused).toEqual(
+        new Map([
+          [kind.doomed, message],
+          [made, atLimit],
+        ]),
+      );
+      await clock.advance(RETRY_MS * 3);
+      expect(server.batches, "neither is sent again").toHaveLength(2);
+    }
+  });
+
+  it("R9415000 below the limit a new deck or trio and a deletion share one request", async () => {
+    for (const kind of KINDS) {
+      const { server, clock, store } = kind.open(kind.limit - 1);
+      kind.remove(store, kind.doomed);
+      const made = kind.make(store);
+      await clock.advance(DECK_AUTOSAVE_DEBOUNCE_MS);
+
+      expect(requests(server), kind.noun).toEqual([kind.both([made], kind.doomed)]);
+      expectAllSaved(store);
+    }
   });
 });
 

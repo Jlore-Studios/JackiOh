@@ -16,9 +16,9 @@ import {
   CARD_AUDIO,
   type CatalogTypes,
   parseCardAudio,
-  parseCardAudioText,
   withVoiceText,
 } from "./soundTables.ts";
+import { parseCardAudioText } from "./test/cardAudioText.ts";
 import {
   effectsFor,
   emoteLineFor,
@@ -821,8 +821,9 @@ describe("R655 hookFor, lineFor and effectsFor", () => {
     expect(effectsFor(t, HIDDEN_DEF_ID, "attack")).toEqual([]);
   });
 
+  // #9418: the page gets the file as data the build parsed; the expected side reads the file with JSON5 itself.
   it("R655 CARD_AUDIO is the shipped card-audio.json5 with its words, parsed against the shipped catalog", () => {
-    const parsed = parseCardAudioText(shippedText(), SHIPPED_CATALOG, VOICE_TEXT);
+    const parsed = parseCardAudio(withVoiceText(shippedRaw(), VOICE_TEXT), SHIPPED_CATALOG);
     expect({ ...CARD_AUDIO, cards: Object.fromEntries(VOICED_IDS.map((id) => [id, CARD_AUDIO.cards[id]])) }).toEqual(parsed);
     expect(Object.keys(CARD_AUDIO.cards)).toEqual(Object.keys(SHIPPED_CATALOG));
     expect(effectsFor(CARD_AUDIO, "core-066", "attack")[0]?.name).toBe("rumble");
