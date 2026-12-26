@@ -32749,6 +32749,8 @@
       }
     },
     "9398": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-26T05:52:42Z",
@@ -32762,8 +32764,11 @@
         "trail": "2,370p src/static-pages.test.ts; grep -n \\\"paths.practice\\\\|Play against\\\\|landing-cta\\\" -B3 -A8 src/routes/landing.tsx | hea\u2026\n- said: Both are stale expectations. The client's home page draws different doors from the static hero, and one older sitemap test needs the twins added.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9232/apps/web; python3 - <<'EOF'\\ndef rep(p, old, new):\\n s=open(p).read()\\n assert s.count(old)==1,(p,old,s.count(old))\\n open(p,'w').write(s.replac\u2026\n- said: All pass. Now typecheck, eslint, then the whole web suite.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9232; pnpm --dir apps/web typecheck 2>&1 | tail -5; timeout 580 pnpm exec eslint apps/web 2>&1 | tail -30\", \"timeout\": 600000}\n- said: Both are clean. Running the full web suite in the background, and the Rust spec and comment checks alongside it.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9232/apps/web; pnpm exec vitest run --reporter=dot > /tmp/web-all.log 2>&1; echo EXIT $? >> /tmp/web-all.log\", \"timeout\": 3600000, \"run_in_background\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9232; cargo run --release -q -p jackioh-tools -- spec check 2>&1 | tail -15; cargo run --release -q -p jackioh-tools -- comments check 2>&1 | tail -3\u2026\n- said: While those run, I'm checking that nothing in `e2e/`, the deploy scripts or `scripts/` depends on the old page or sitemap shape.\n- Grep: {\"pattern\": \"sitemap|_redirects|static-pages|almanac/index\", \"path\": \"/home/runner/work/_temp/work/item-9232\", \"glob\": \"{e2e,scripts,apps/edge,apps/web/scripts}/**/*\", \"output_mode\": \"content\", \"head\u2026\n- Grep: {\"pattern\": \"apps/web/(static-pages|public)|crates/cards/chinese\", \"path\": \"/home/runner/work/_temp/work/item-9232/scripts\", \"output_mode\": \"content\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9232; grep -n \\\"crates/cards\\\" scripts/ci-scope.sh | head -20; grep -n \\\"apps/web/\\\\*)\\\\|apps/web/src/\\\\*)\\\\|static-pages\\\" scripts/ci-scope.sh | hea\u2026\n- Bash: {\"command\": \"sleep 240; tail -5 /tmp/web-all.log; cat /tmp/claude-1001/-home-runner-work--temp-work-item-9232/46140f73-aa20-4e02-85bf-7e47c2753442/tasks/bj6sxez29.output\", \"timeout\": 300000}\n- said: `spec check` (4277 rulings) and `comments check` both pass. The full web run shows a few failures, so I'll wait for it to finish and read them.\n- Bash: {\"command\": \"while ! grep -q \\\"^EXIT\\\" /tmp/web-all.log; do sleep 15; done; sed 's/\\\\x1b\\\\[[0-9;]*m//g' /tmp/web-all.log > /tmp/w.log; grep -E \\\"^ (FAIL|\\u00d7)|Tests |Test Files|^(AssertionError|Err\u2026\n- Bash: {\"command\": \"sleep 570; grep -c . /tmp/web-all.log; grep -E \\\"Test Files|^EXIT\\\" /tmp/web-all.log | head; sed 's/\\\\x1b\\\\[[0-9;]*m//g' /tmp/web-all.log | grep -E \\\"^ (FAIL|\\u00d7)\\\" | head -20\", \"time\u2026\n- Bash: {\"command\": \"sleep 580; grep -E \\\"Test Files|^EXIT\\\" /tmp/web-all.log | head; sed 's/\\\\x1b\\\\[[0-9;]*m//g' /tmp/web-all.log | grep -E \\\"^ (FAIL|\\u00d7)|::error\\\" | cut -c1-300 | head -20; ps aux | gre\u2026\n- Bash: {\"command\": \"sed 's/\\\\x1b\\\\[[0-9;]*m//g' /tmp/web-all.log > /tmp/w.log; grep -n -A14 \\\"^ FAIL .*\\\\(i18n\\\\|static-pages\\\\)\\\" /tmp/w.log | cut -c1-400 | head -80\"}\n- said: All of those are 5 s timeouts, not assertion failures. I'll rerun the failed files on an idle machine and time each test.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9232/apps/web; timeout 580 pnpm exec vitest run src/static-pages.test.ts src/i18n/i18n.test.ts src/cards/fullArtTiers.test.tsx src/game/Log.test.tsx \u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9232/apps/web; python3 - <<'EOF'\\np='src/static-pages.test.ts'\\ns=open(p).read()\\nold=''' it(\\\"R9232000 writes each Chinese page with lang zh-CN, a C\u2026\n- said: The four batches now take under 1 s each. Next come the file count and build time the issue asks for: a production build of this branch, then the same for `main` in a scratch worktree.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9232/apps/web; grep -n '\\\"build\\\\|\\\"prebuild' package.json; ( start=$(date +%s.%N); timeout 560 pnpm exec vite build > /tmp/build.log 2>&1; echo EXIT\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9232; node apps/web/scripts/check-assets.mjs apps/web/dist | tail -3; node apps/web/scripts/check-production-bundle.mjs 2>&1 | tail -5; scripts/workt\u2026\n- said: `main` builds 7,078 files in about 5.8 s. This branch builds 8,632 files in about 6.2 s, under the 10,000 ceiling. I'll remove the scratch worktree and read some of the built Chinese pages.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9232; git worktree remove --force ../jackioh-wt/base9232 && git branch -D wt/base9232; git worktree list; cd apps/web/dist; cat zh-cn/almanac/core-00\u2026\n- said: The built pages read correctly in Chinese. Cleaning up `dist` and reviewing what changed.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9232; rm -rf apps/web/dist; git status --short; git diff apps/web/src/net/navigate.ts\"}\n- said: The diff matches what I intended. Final pass: typecheck, eslint, `spec check`, and the tests I touched.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9232; pnpm --dir apps/web typecheck 2>&1 | tail -3; timeout 500 pnpm exec eslint apps/web apps/edge e2e 2>&1 | tail -10; echo ESLINT $?; cargo run --\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9232/apps/web; timeout 580 pnpm exec vitest run src/static-pages.test.ts src/net/cloudflare-serve.test.ts src/net/deploy-routes.test.ts src/net/searc\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9232; python3 - <<'EOF'\\ns=open('.bot-notes.md').read()\\ni=s.index('# Plan')\\nstate='''## State\\n\\nPlan: \\\"# Plan\\\" below. Base 693a50910.\\n\\n- Run 2\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch (part 4 of 5): the Chinese client has addresses of its own\"} --> Public pages the client draws in Chinese now have their own addresses under `/zh-cn`, including every card page. Each has a static Chinese page, `hreflang` pairs with the English one, a sit\u2026"
       },
       "issue": 9232,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-26T07:27:49Z",
         "from_run": "51905532246",
         "gates": [
           {
@@ -32885,7 +32890,11 @@
         "source": "build",
         "until": "2026-12-26T07:56:32Z"
       },
+      "pending_request": false,
+      "provider": "claude-1",
       "queued_at": "2026-12-26T07:26:32Z",
+      "run_id": "pending:d0bf7000-1798270031",
+      "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
         "artifact": 17899496636,
@@ -32903,6 +32912,9 @@
         "provider": "claude-1",
         "run": "51905532246"
       },
+      "started_at": "2026-12-26T07:27:49Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -32916,9 +32928,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-26T07:23:18Z",
+    "at": "2026-12-26T07:27:49Z",
     "url": "",
-    "what": "build #9390 on claude-7"
+    "what": "review #9398 on claude-1"
   },
   "last_sweep": {
     "at": "2026-12-26T07:15:45Z",
