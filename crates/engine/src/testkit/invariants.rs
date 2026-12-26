@@ -71,7 +71,7 @@
 //!   I21 no Spell changes a Unit Immune to Spells on the field (§6.1, R4453000), its pusher read off the run
 //!      record (R5432000); a face-down card runs as a Trap (M #99's row, R3806000, R4599002); lawful:
 //!      R4508001, R5359001, R4508004, R4599010, R4599014, R4508003; released: R4604005, R4599015, R4604012,
-//!      R5575004, R9390000 (`immune_reach_findings`). Never reads `restrictions::unaffected_by`; I14's branches and
+//!      R5575004 (`immune_reach_findings`). Never reads `restrictions::unaffected_by`; I14's branches and
 //!      each Duos duel run it.
 //!   I22 every `target` pick is one its source may aim at (§10.5 step 1, R450): no Dormant card (R1839000),
 //!      no face-up Evasive one from a Spell or Field Spell (R781001, R4353002), no face-up card Immune to
@@ -1839,7 +1839,7 @@ fn field_move_to(event: &GameEvent) -> Option<(&str, (PlayerId, Row, i32))> {
 /// - a `radiantSet` under Tears of the Kwzki Tree (R4508003, R4454001).
 ///
 /// A card announced face-down or fired in the step runs as a Trap (R4599002). A Unit is free once moved off
-/// the field (R4599015), Nerfed (R4604012) or Vanilla'd (R9390000) out of its immunity, past its grants' turn start (R5575004) or
+/// the field (R4599015), Nerfed out of its immunity (R4604012), past its grants' turn start (R5575004) or
 /// every aura card giving it left (R5560001) or was summoned onto where it stood then (R5865909); a
 /// `rolledBack` releases its sides' Units off the field at the end (R4604005, R4524001). Judged only if still
 /// on the field and immune after the step, or gone with its own keywords immune; nothing without a `before`.
@@ -1916,12 +1916,6 @@ fn immune_reach_findings(
         .map(|(aura, slot)| (aura.as_str(), *slot))
         .collect();
     for (at, event) in events.iter().enumerate() {
-        released.extend(
-            log.immunity_lost
-                .iter()
-                .filter(|lost| lost.at == at)
-                .map(|lost| lost.instance_id.as_str()),
-        );
         // R5865909: a card arriving on an aura card's zone, where it stands now, stacks on it (R13), which
         // stops it acting.
         if let GameEvent::Summoned {

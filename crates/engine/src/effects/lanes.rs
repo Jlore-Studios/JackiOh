@@ -7,7 +7,7 @@ use super::summon::{SummonPlacement, face_probe, summon_fresh};
 use super::targets::{PlayerSpec, TargetSpec, instance_of, player_of};
 use crate::damage::DamageTarget;
 use crate::resolve::lazy_part;
-use crate::script::{Effect, EffectPart, EngineSink};
+use crate::script::{Effect, EffectPart};
 use crate::state::{CardInstance, GameState};
 use crate::wire::{CardType, KeywordKind, PlayerId, Row, ZoneName, ZoneRef, opponent_of};
 use crate::zones::ZoneSlot;
@@ -848,8 +848,7 @@ fn marked_on_field(state: &GameState) -> Vec<String> {
 /// R7770011: at the settled state check, make Vanilla each card a standing bulwark covers and give its text
 /// back to each it no longer does (its anchor gone, its turns spent, the card moved out); true when a card
 /// changed, so the check runs again.
-pub(crate) fn sync_bulwarks(sink: &mut EngineSink<'_>) -> bool {
-    let state = &mut *sink.state;
+pub(crate) fn sync_bulwarks(state: &mut GameState) -> bool {
     let covered = bulwarked_ids(state);
     let marked = marked_on_field(state);
     let mut changed = false;
@@ -886,10 +885,6 @@ pub(crate) fn sync_bulwarks(sink: &mut EngineSink<'_>) -> bool {
         if side.bulwarks.as_ref().map_or(0, Vec::len) != standing.len() {
             side.bulwarks = (!standing.is_empty()).then_some(standing);
         }
-    }
-    #[cfg(feature = "testkit")]
-    for id in covered.iter().filter(|id| !marked.contains(id)) {
-        crate::testkit::seams::record_vanilla(sink, id);
     }
     changed
 }

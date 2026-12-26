@@ -430,22 +430,6 @@ impl PlayFacts {
     }
 }
 
-/// R9390000: from event `at` on, `instance_id` is no longer Immune to Spells, being Vanilla.
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub struct ImmunityLost {
-    pub instance_id: String,
-    pub at: usize,
-}
-
-impl ImmunityLost {
-    fn offset(&self, by: usize) -> ImmunityLost {
-        ImmunityLost {
-            at: self.at + by,
-            ..self.clone()
-        }
-    }
-}
-
 /// One step's record: the events `reduce` or `begin_game` returned for game `seed`, with spans, marks,
 /// allowances and plays.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -456,7 +440,6 @@ pub struct RunStream {
     pub marks: Vec<DestroyMark>,
     pub allowances: Vec<AttackAllowance>,
     pub plays: Vec<PlayFacts>,
-    pub immunity_lost: Vec<ImmunityLost>,
 }
 
 impl RunStream {
@@ -468,7 +451,6 @@ impl RunStream {
             marks: Vec::new(),
             allowances: Vec::new(),
             plays: Vec::new(),
-            immunity_lost: Vec::new(),
         }
     }
 
@@ -560,7 +542,6 @@ pub struct RunLog {
     pub marks: Vec<DestroyMark>,
     pub allowances: Vec<AttackAllowance>,
     pub plays: Vec<PlayFacts>,
-    pub immunity_lost: Vec<ImmunityLost>,
 }
 
 impl RunLog {
@@ -629,7 +610,6 @@ struct OpenStream {
     marks: Vec<DestroyMark>,
     allowances: Vec<AttackAllowance>,
     plays: Vec<PlayFacts>,
-    immunity_lost: Vec<ImmunityLost>,
     child: Option<Nested>,
 }
 
@@ -641,7 +621,6 @@ struct Nested {
     marks: Vec<DestroyMark>,
     allowances: Vec<AttackAllowance>,
     plays: Vec<PlayFacts>,
-    immunity_lost: Vec<ImmunityLost>,
 }
 
 /// This thread's open run record: kept streams and steps under way, innermost last.
@@ -675,8 +654,6 @@ impl RunRecord {
             log.allowances
                 .extend(stream.allowances.iter().map(|allowance| allowance.offset(at)));
             log.plays.extend(stream.plays.iter().map(|play| play.offset(at)));
-            log.immunity_lost
-                .extend(stream.immunity_lost.iter().map(|lost| lost.offset(at)));
             end = at;
         }
         log
@@ -739,7 +716,6 @@ pub fn open_stream(seed: &str, events: *const Vec<GameEvent>) -> Option<usize> {
             marks: Vec::new(),
             allowances: Vec::new(),
             plays: Vec::new(),
-            immunity_lost: Vec::new(),
             child: None,
         });
         record.stack.len() - 1
@@ -770,13 +746,11 @@ pub fn close_stream(depth: Option<usize>, events: &[GameEvent], accepted: bool) 
                 marks: closed.marks,
                 allowances: closed.allowances,
                 plays: closed.plays,
-                immunity_lost: closed.immunity_lost,
             });
         } else if !closed.spans.is_empty()
             || !closed.marks.is_empty()
             || !closed.allowances.is_empty()
             || !closed.plays.is_empty()
-            || !closed.immunity_lost.is_empty()
         {
             record.streams.push(RunStream {
                 seed: closed.seed,
@@ -785,7 +759,6 @@ pub fn close_stream(depth: Option<usize>, events: &[GameEvent], accepted: bool) 
                 marks: closed.marks,
                 allowances: closed.allowances,
                 plays: closed.plays,
-                immunity_lost: closed.immunity_lost,
             });
         }
     });
@@ -804,8 +777,6 @@ pub fn adopt_nested_stream(sink: &EngineSink<'_>) {
         open.allowances
             .extend(child.allowances.iter().map(|allowance| allowance.offset(at)));
         open.plays.extend(child.plays.iter().map(|play| play.offset(at)));
-        open.immunity_lost
-            .extend(child.immunity_lost.iter().map(|lost| lost.offset(at)));
         if child.len > 0 {
             open.spans
                 .push(RunSpan::game(at..at + child.len, GameStep::Playout));
@@ -821,7 +792,6 @@ pub fn truncate_run(sink: &EngineSink<'_>, events_at: usize) {
         open.marks.retain(|mark| mark.at < events_at);
         open.allowances.retain(|allowance| allowance.at < events_at);
         open.plays.retain(|play| play.at < events_at);
-        open.immunity_lost.retain(|lost| lost.at <= events_at);
         open.child = None;
     });
 }
@@ -925,23 +895,6 @@ pub fn forget_destroy_mark(sink: &EngineSink<'_>, instance_id: &str) {
     with_stream(sink, |open| {
         open.marks.retain(|mark| mark.instance_id != instance_id);
     });
-}
-
-/// R9390000: `instance_id` has just gone Vanilla on `sink`'s step, kept unless something else (an aura) still
-/// holds it Immune to Spells.
-pub fn record_vanilla(sink: &EngineSink<'_>, instance_id: &str) {
-    if !recording() {
-        return;
-    }
-    let immune = crate::state::find_instance(sink.state, instance_id)
-        .is_some_and(|card| crate::layers::unit_has(sink.state, card, KeywordKind::ImmuneToSpells));
-    if !immune {
-        let lost = ImmunityLost {
-            instance_id: instance_id.to_string(),
-            at: sink.events.len(),
-        };
-        with_stream(sink, |open| open.immunity_lost.push(lost));
-    }
 }
 
 /// R5646000: `declarer`'s `combat::attacks_per_turn` as `combat::declare_attack` judges its declaration

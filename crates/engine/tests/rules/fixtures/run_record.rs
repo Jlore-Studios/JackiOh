@@ -11,11 +11,7 @@
 
 use std::sync::LazyLock;
 
-use jackioh_engine::effects::lanes::{RaiseBulwarkArgs, raise_bulwark};
-use jackioh_engine::effects::{
-    CastHow, CastNewArgs, CastNewDef, cast_new, choose_target, crushed_in, delay, vanilla,
-};
-use jackioh_engine::state_check::state_check;
+use jackioh_engine::effects::{choose_target, crushed_in, delay};
 use jackioh_engine::testkit::seams::record_destroy_mark;
 use jackioh_engine::testkit::*;
 use jackioh_engine::zones::{ZoneSlot, active_units_of};
@@ -66,18 +62,6 @@ pub static crush: LazyLock<CardDef> = LazyLock::new(|| def(54328, "crush", "Spel
 pub static switch: LazyLock<CardDef> = LazyLock::new(|| def(54329, "switch", "Spell"));
 /// A Field Spell: "Aura: your Units are Immune to Spells" (R5560001).
 pub static shield: LazyLock<CardDef> = LazyLock::new(|| def(54330, "shield", "Field Spell"));
-/// A 1/1 Unit: "Cry: Vanilla every enemy Unit, then cast `mark`" (R9390000).
-pub static vanilla_then_mark: LazyLock<CardDef> = LazyLock::new(|| def(54331, "vanilla-then-mark", "Unit"));
-/// A 1/1 Unit: "Cry: the Units in the 8 zones around this are Vanilla for 3 turns, then cast `mark`" (R9390000).
-pub static bulwark_then_mark: LazyLock<CardDef> = LazyLock::new(|| def(54332, "bulwark-then-mark", "Unit"));
-
-fn cast_mark() -> Effect {
-    cast_new(CastNewArgs {
-        def: CastNewDef::Id(mark.id.clone()),
-        radiant: None,
-        how: CastHow::default(),
-    })
-}
 
 fn enemy_units(ctx: &EffectContext<'_>) -> Vec<String> {
     active_units_of(ctx.state, ctx.controller.opponent())
@@ -216,37 +200,6 @@ static SCRIPTS: LazyLock<IndexMap<String, CardScripts>> = LazyLock::new(|| {
             }),
         ),
         (
-            vanilla_then_mark.id.clone(),
-            both(Script {
-                cry: Some(hook(|ctx| {
-                    let mut effects: Vec<Effect> = enemy_units(ctx)
-                        .into_iter()
-                        .map(|id| vanilla(json_as(json!({ "instanceId": id }))))
-                        .collect();
-                    effects.push(cast_mark());
-                    effects
-                })),
-                ..Script::default()
-            }),
-        ),
-        (
-            bulwark_then_mark.id.clone(),
-            both(Script {
-                cry: Some(hook(|_ctx| {
-                    vec![
-                        raise_bulwark(RaiseBulwarkArgs {
-                            turns: 3,
-                            square: true,
-                        }),
-                        // As between two of Jogg's Box's casts: the check is what applies a bulwark (R7770011).
-                        Effect::new("rr-check", |ctx| state_check(&mut ctx.sink)),
-                        cast_mark(),
-                    ]
-                })),
-                ..Script::default()
-            }),
-        ),
-        (
             crush.id.clone(),
             both(Script {
                 cry: Some(hook(|_ctx| vec![mark_past_immunity(Some(CRUSHED_LANE))])),
@@ -291,8 +244,6 @@ pub static RUN_RECORD_DEFS: LazyLock<Vec<CardDef>> = LazyLock::new(|| {
         crush.clone(),
         switch.clone(),
         shield.clone(),
-        vanilla_then_mark.clone(),
-        bulwark_then_mark.clone(),
     ]
 });
 
