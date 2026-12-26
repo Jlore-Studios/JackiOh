@@ -28269,9 +28269,9 @@
       "kind": "build",
       "last_findings": [],
       "live": "building",
-      "owner": "",
-      "owner_since": "2026-12-26T17:03:47Z",
-      "owner_why": "released by @squishy-squooby",
+      "owner": "claude-8",
+      "owner_since": "2026-12-26T17:57:46Z",
+      "owner_why": "it took it up; released by @squishy-squooby",
       "paused": {
         "at": "2026-12-26T16:47:39Z",
         "interrupt": "usage",
@@ -28283,11 +28283,11 @@
       "planned_by_id": "claude-3",
       "planned_model": "opus",
       "planned_tier": "strong",
-      "provider": "claude-4",
+      "provider": "claude-8",
       "queued_at": "2026-12-25T05:05:15Z",
       "requested_by": "squishy-squooby",
       "round_tier": "strong",
-      "run_id": "51974347133",
+      "run_id": "pending:5e4261c6-1798307828",
       "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
@@ -28306,7 +28306,7 @@
         "provider": "claude-4",
         "run": "51974347133"
       },
-      "started_at": "2026-12-26T16:19:41Z",
+      "started_at": "2026-12-26T17:57:46Z",
       "stop_requested": false,
       "taken_asks": [],
       "verdict_rounds": 0,
@@ -36251,9 +36251,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-26T17:50:35Z",
+    "at": "2026-12-26T17:57:46Z",
     "url": "",
-    "what": "build #9257 on claude-6"
+    "what": "build #9252 on claude-8"
   },
   "last_sweep": {
     "at": "2026-12-26T17:48:36Z",
