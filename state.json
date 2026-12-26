@@ -33640,6 +33640,9 @@
       "requested_by": "jgoetzmann-bot",
       "stop_requested": false,
       "suggestion": true
+    },
+    "9417": {
+      "suggestion": true
     }
   },
   "labels_synced": "b38e7fc47aa2afbe",
@@ -60081,13 +60084,6 @@
     ],
     "decided": [
       {
-        "at": "2026-11-24T09:30:59Z",
-        "number": 4685,
-        "title": "Patch: 2v2 spectator authorization and live revocation check both teams' players against blocks",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-11-23T23:07:37Z",
         "number": 4646,
         "title": "Patch: run-sim writes its per-run rows as machine-readable JSONL",
@@ -61477,6 +61473,13 @@
         "at": "2026-12-26T09:56:28Z",
         "number": 9416,
         "title": "Patch: the Friends page's Requests and Blocked tabs say when they are loading or failed, and offer Try again",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-26T09:56:36Z",
+        "number": 9417,
+        "title": "Patch: a private lobby's Invite button works again for a friend who left, and a double press sends one invite",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
