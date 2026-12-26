@@ -14,6 +14,7 @@ import { BackLink } from "../routes/nav.tsx";
 import { Skeleton } from "../skeleton/Skeleton.tsx";
 import { Segmented } from "../tabs/Segmented.tsx";
 import { PICKED_TIERS } from "./config.ts";
+import { SignInFirst } from "./SignInFirst.tsx";
 import { puzzlesTestid } from "./testids.ts";
 import { useRead } from "./useRead.ts";
 import { tierName } from "./words.ts";
@@ -110,7 +111,7 @@ function BoardPages({ who, board, tab }: { who: Puzzler; board: PuzzleBoardKind;
   const { nextAfter, you } = read.value;
   return (
     <>
-      {you === null ? <p>{t("Sign in to see your own place.")}</p> : <OwnPlace board={board} you={you} />}
+      {you === null ? <SignInFirst why={t("{signIn} to see your own place.")} /> : <OwnPlace board={board} you={you} />}
       <Rows board={read.value} />
       {after === null && nextAfter === null ? null : (
         <p className="puzzles-own">
