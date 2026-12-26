@@ -1,6 +1,7 @@
 //! SPEC §8.16 VG #44 Catherine (R5865100, R5865020, R5865400, R5865403, R5865451, R5865452, R5865754,
 //! R7759001, R7759003; §6.3, R2396000).
-//! Heroic; Mighty's premium is Tribute 3 (Radiant 1, the tuned `tribute`, R5865754). When it attacks, it
+//! Heroic; Mighty's premium is Tribute 5 (3 before #9131, `script_before_9131`; Radiant 1, the tuned `tribute`,
+//! R5865754, R767000). When it attacks, it
 //! Vanillas then Freezes a Unit target (R1174000). Options: Captain of the Guard's Armor is her controller's
 //! count of Freezes and Vanillas of enemy cards this game (R5865451, R7759003); Merciless Pursuit: Rush,
 //! Windfury, First Strike; Stormguard: Immune to Spells, and an attacker's hit on her is dealt back to it
@@ -19,7 +20,8 @@ const STORMGUARD: &str = "stormguard";
 const TREMOR: &str = "blastTremor";
 const OPTIONS: [&str; 4] = [CAPTAIN, PURSUIT, STORMGUARD, TREMOR];
 
-const TRIBUTE: i32 = 3;
+const TRIBUTE: i32 = 5;
+const TRIBUTE_BEFORE_9131: i32 = 3;
 const RADIANT_TRIBUTE: i32 = 1;
 const TREMOR_DAMAGE: i32 = 2;
 const CAPTAIN_ARMOR: i32 = 1;
@@ -127,6 +129,13 @@ fn face(tribute: i32) -> Script {
 pub fn script() -> CardScripts {
     CardScripts {
         base: face(TRIBUTE),
+        radiant: face(RADIANT_TRIBUTE),
+    }
+}
+
+pub fn script_before_9131() -> CardScripts {
+    CardScripts {
+        base: face(TRIBUTE_BEFORE_9131),
         radiant: face(RADIANT_TRIBUTE),
     }
 }
@@ -355,10 +364,10 @@ mod tests {
 
     /// R5865400: Mighty pays Tribute 3 and runs every option.
     #[test]
-    fn mighty_pays_tribute_3_and_runs_every_option() {
-        let fodder = json!(["stand-in (0) 1/1", "stand-in (0) 1/1", "stand-in (0) 1/1"]);
+    fn mighty_pays_tribute_5_and_runs_every_option() {
+        let fodder = json!(vec!["stand-in (0) 1/1"; 5]);
         let mut s = board(false, fodder, json!(["core-019", VANILLA]));
-        let tributes: Vec<String> = (1..=3).map(|lane| s.unit_at(P1, lane).id).collect();
+        let tributes: Vec<String> = (1..=5).map(|lane| s.unit_at(P1, lane).id).collect();
         let enemies = [s.unit_at(P2, 1), s.unit_at(P2, 2)];
         s.play(ID, json!({ "embiggen": true, "modes": [MIGHTY], "tributes": tributes }));
         let me = catherine(&s);
@@ -375,12 +384,12 @@ mod tests {
     /// R5865754: a Buff of `tribute` lowers the Mighty Tribute to 2, so two Units pay it.
     #[test]
     fn r5865754_mighty_pays_the_tuned_tribute() {
-        let fodder = json!(["stand-in (0) 1/1", "stand-in (0) 1/1", "stand-in (0) 1/1"]);
+        let fodder = json!(vec!["stand-in (0) 1/1"; 5]);
         let mut s = board(false, fodder, json!([VANILLA]));
         jackioh_engine::params::step_param(s.card_mut(ID), "tribute", -1);
-        let tributes: Vec<String> = (1..=2).map(|lane| s.unit_at(P1, lane).id).collect();
+        let tributes: Vec<String> = (1..=4).map(|lane| s.unit_at(P1, lane).id).collect();
         s.play(ID, json!({ "embiggen": true, "modes": [MIGHTY], "tributes": tributes }));
-        assert!(s.unit(P1, 3).is_some(), "the third Unit was not asked for");
+        assert!(s.unit(P1, 5).is_some(), "the fifth Unit was not asked for");
         assert!(s.card(s.unit_at(P2, 1)).vanilla, "Mighty ran");
     }
 

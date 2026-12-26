@@ -139,6 +139,7 @@ pub static cheap: LazyLock<CardDef> = LazyLock::new(|| spell("sm-cheap", 35399))
 /// What `maker` and `vagabond` summon.
 fn made_blueprints() -> Vec<StarshipBlueprint> {
     vec![StarshipBlueprint {
+        weakened: None,
         def_id: sealed.id.clone(),
         pieces: vec![booster.id.clone(), gunner.id.clone()],
         lighter: None,

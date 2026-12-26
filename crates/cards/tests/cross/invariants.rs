@@ -989,6 +989,52 @@ mod i6_hidden_information_in_what_each_seat_is_sent {
         assert_eq!(create_invariant_monitor(g.state()).hidden(g.state()), no_violations());
     }
 
+    /// R9131026 (fuzz seed 6611): a boards Glitch took S+ #59 Mass Driver, face-up on the field, and its delayed
+    /// effect names it a turn later. The same card last seen in p2's hand, or never seen acting, stays hidden.
+    #[test]
+    fn r9131026_i6_reads_a_face_up_field_card_a_boards_glitch_took_when_its_delayed_effect_names_it() {
+        const MASS_DRIVER: &str = "stinkyscapeplus-059";
+        let named = |acted: bool, returned: bool| -> Vec<String> {
+            let mut g = scenario(json!({ "p2": { "backrow": [{ "def": MASS_DRIVER, "lane": 2 }] } }));
+            let mut gone = backrow_at(&g, PlayerId::P2, 2, "p2 should control a Mass Driver");
+            cease_to_exist(g.state_mut(), &mut gone);
+            let (id, def_id) = (gone.id.clone(), gone.def_id.clone());
+            let mut before = Vec::new();
+            if acted {
+                before.push(event(
+                    json!({ "type": "activated", "player": "p2", "instanceId": id, "defId": def_id, "ability": "drive" }),
+                ));
+            }
+            if returned {
+                before.push(event(
+                    json!({ "type": "addedToHand", "player": "p2", "instanceId": id, "defId": def_id }),
+                ));
+            }
+            before.push(event(json!({ "type": "glitched", "player": "p2", "outcome": "boards" })));
+            let after = vec![event(json!({
+                "type": "hookResolving", "sourceId": id, "defId": def_id, "controller": "p2", "hook": "delayed",
+            }))];
+            g.state_mut().applied = [before, after]
+                .into_iter()
+                .enumerate()
+                .map(|(n, events)| AppliedAction {
+                    nonce: format!("i6-driver-{n}"),
+                    events,
+                    causes: Vec::new(),
+                })
+                .collect();
+            violations(&g, PlayerId::P1, &[])
+        };
+        assert_eq!(named(true, false), no_violations());
+        for (acted, returned) in [(true, true), (false, false)] {
+            let found = named(acted, returned);
+            assert!(
+                found.iter().any(|message| message.starts_with("I6 hidden card in the view")),
+                "{found:?}"
+            );
+        }
+    }
+
     #[test]
     fn r676_r764_i6_fires_on_a_card_the_other_seat_drew_in_a_game_a_glitch_s_reset_took_named_openly_after_it()
      {

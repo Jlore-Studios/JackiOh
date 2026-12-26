@@ -281,12 +281,19 @@ fn r7995004_hard_casts_kys_archive_and_answers_both_discovers() {
             turn.state.pending.is_none(),
             "Radiant {radiant}: both Discovers answered"
         );
-        // A version the crystal left still pays for is played the same turn.
-        let mine = &turn.state.players.p1;
-        let version = mine
+        // Which card it takes follows the roll, and one that costs 0 it may play at once.
+        let p1 = &turn.state.players.p1;
+        let fielded = p1
+            .units
+            .iter()
+            .flatten()
+            .flatten()
+            .chain(p1.backrow.iter().flatten());
+        let version = p1
             .hand
             .iter()
-            .chain(mine.backrow.iter().flatten())
+            .chain(fielded)
+            .chain(&p1.graveyard)
             .find(|card| past_card_of(&card.def_id) != card.def_id)
             .unwrap_or_else(|| panic!("Radiant {radiant}: a past version added: {:?}", trace(&turn)));
         assert_eq!(version.radiant, radiant, "on the cast's face");

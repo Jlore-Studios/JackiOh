@@ -235,7 +235,7 @@
   "vainglorious-183": { cast: { motif: "rise" }, aura: { look: "arcane", scope: "zone" } }, // Minion Cave
   "vainglorious-184": { cast: { motif: "rise" } }, // Minion Tower
   "vainglorious-185": { death: { motif: "rise" }, aura: { look: "holy", scope: "tile" } }, // Armory
-  "vainglorious-186": { cast: { motif: "rise" } }, // Armory Buildout
+  "vainglorious-186": { cast: { motif: "rise" } }, // Vain Protections
   "vainglorious-187": { cast: { motif: "conjure" } }, // Halcyon Fold
   "vainglorious-188": { death: { motif: "radiance" } }, // Ghostwing
   "vainglorious-189": "none: its end-of-turn attack is the combat's own rows", // Blackclaw

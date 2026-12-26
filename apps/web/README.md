@@ -185,6 +185,9 @@ stays inside. `ConfirmConcede`, `ConfirmLeaveMatch`, `PracticeLeave`,
 `ConfirmLeaveFight` and `PracticeResult` draw through it; `PracticeResult` keeps its look through
 `practice-result`, and its ✕, Escape, Back and a click outside view the board.
 
+A `dialog` given `owed` is a pick that has to be made (R9260001, Battlegrounds' augment offer): it draws no ✕, and
+Escape, Back and the scrim leave it open.
+
 Since #3221 (R3221000) the menus' dialogs draw through it too: `SettingsPanel`, the friends panel
 (`FriendsButton`), `ChatPanel`, `ChallengeDialog`, `TokenOffer`'s and the shop's chase question, the
 account's delete question, `/stats`'s card breakdown, `DungeonStats`'s run details, the dungeon's Your run
@@ -1276,7 +1279,7 @@ duos/download.ts        a finished co-op replay's "Download JSON" (R1242000): th
                          file, and `parseDuosReplayJson` opening one again from `/replays`
 ```
 
-The landing page offers three doors — Play (to the `/play` hub, R1578000), Collection and Shop (#1577) — with a quiet quests bookmark under them for an active account on a live economy (R2035000) and beside it the news' (R2875002), a red count of its unclaimed entries, none with no live entry (R2875001), and no door to Play together, which the hub links and which lives at `/together` behind the gate. The fan's card back is the one an active account has equipped and owns, else the Standard back (R9365000). Below the first screen, a visitor with no account (never a signed-in one, nor while the account loads) reads what the game is (R9230000): the home page's description, How it plays, Ways to play and links to Practice, the Tutorial, the Almanac and the patch notes. `routes/landingAbout.ts` is the one source of those words and links, for this section and for the static page `static-pages.ts` writes; it imports by relative path and calls `t()` only inside its functions. The site footer leads with Practice and Tutorial. The replays list and the replay player offer
+The landing page offers three doors — Play (to the `/play` hub, R1578000), Collection and Shop (#1577) — with a quiet quests bookmark under them for an active account on a live economy (R2035000) and beside it the news' (R2875002), a red count of its unclaimed entries, none with no live entry (R2875001), and no door to Play together, which the hub links and which lives at `/together` behind the gate. The fan's card back is the one an active account has equipped and owns, else the Standard back (R9365000). Below the hero are the stats, when there are any, and the site footer, with no text about the game for anyone (R9367000): the home page's description, How it plays, Ways to play and links to Practice, the Tutorial, the Almanac and the patch notes are in the static page `static-pages.ts` writes alone, for a reader that runs no script (R9230000), and the client draws no hidden copy. `routes/landingAbout.ts` is the one source of those words and links; it is plain English and imports by relative path. The site footer starts with the privacy policy and links neither Practice nor the Tutorial, which the Play hub holds. The replays list and the replay player offer
 "Share with a friend". The match board's rail says how many friends are watching while any are
 (`match-watchers`, from the match socket's `watchers {count}` frame, which `game/net.ts` keeps as the
 snapshot's `watchers`). While any modifier is live on either side, the rail carries `game/ModifierList.tsx`'s chip (`modifier-list`, its count in `data-count`), which opens every label in full under You and Opponent; on a phone the badges beside each hero are cut short, and each is a button (`game/ModifierBadge.tsx`) whose tap opens its own whole label beside it (`modifier-full-<id>`, #2321) and whose second tap, a tap elsewhere or focus leaving it closes it, with no key handler (R2126000). Practice and the lessons show the same chip in their HUD, under You and AI, a dungeon fight's rail shows it under You and the enemy's name (R3912000), the Duos board shows it for the seat's own duel, and the watch screen (the newest view) and the replay player (the step on the board) show it in their rail. A finished ladder match whose `view` frame says the daily Jlore cap held back the account's Jlore (`jloreCapped`, R1483000, kept by `game/net.ts` as the snapshot's `jloreCapped`, false when absent) shows "Daily Jlore reached" in its result panel (`result-daily-jlore`); the page works nothing out, and a seat is only ever told its own. The same frame carries what the result's write paid the seat (`economy`, kept by `game/net.ts`: each set track's XP before and after, each level it reached with its rewards, each quest it completed), which the result panel plays once it has come in (`economy/XpReveal.tsx` under `game/Result.tsx`'s `OnceRevealed`) and tells the Jlore pill of; the Duos result plays its own the same way. On the Duos board:
@@ -1521,6 +1524,21 @@ routes/practice.tsx   the route: the tutorial path, setup, HUD, and Game.tsx unc
 - A lesson in progress asks before a reload or a closed tab ends it (`beforeunload`), and the HUD's
   Menu leaves for the Play hub's Solo group (`/play#solo`, R4742000), asking first (Save and leave, or Leave
   without saving) while the game is on.
+
+## Battlegrounds
+
+`src/battlegrounds/` draws the hero pick, the shop, the augment pick, the find and the result between shops (#9260;
+SPEC §18). It is closed to players: its one door is `/dev/battlegrounds`, a game against seven bots with no server, in
+the dev and e2e builds only. `?seed=` makes the game the same each time and `?skip=9` starts at round 9's shop.
+
+- `store.ts` is what the screens read (`useBattlegrounds()`: the `BgView`, the clock's end, the round's fight, the last
+  refusal) and call (`act`, `next`). It says nothing of who holds the lobby: `local.ts` does today, and is the only
+  file that sees a `BgState`.
+- `moves.ts` turns a card and a place into an action, for a drag (`BgDrag.tsx`) and a tap alike. It pre-judges nothing: a
+  move the rules refuse is sent, and the crate's sentence is shown. A target is any card the view's `targets` names, on the
+  board, in the hand or in the shop, and a hand card pressed or let go on an occupied lane of its row asks for that lane.
+- `face.ts` makes a card's face from its entry (R9260002), and `content.ts` reads the content and the constants once.
+- The content reaches `t()` through variables, so `i18n.test.ts` walks it: a new unit, hero or augment needs its Chinese.
 
 ## The tutorial
 

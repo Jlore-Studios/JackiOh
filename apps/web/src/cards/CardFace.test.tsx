@@ -403,6 +403,21 @@ describe("B8: the cost gem renders the model's cost", () => {
 
 /* B10 (RulesText in DOM) */
 
+describe("R9260002: a Battlegrounds card's tier", () => {
+  it("R9260002 prints a tier in the cost gem's place, named for a reader, and every other face its cost", () => {
+    const face = faceModel({ defId: "core-001", radiant: false });
+    const gemOf = (shown: typeof face): Element | null => render(<CardFace face={shown} />).container.querySelector(".cost-gem");
+    const tiered = gemOf({ ...face, tier: 4 });
+    expect(tiered?.textContent).toBe("4");
+    expect(tiered?.getAttribute("data-tier")).toBe("4");
+    expect(tiered?.hasAttribute("data-cost")).toBe(false);
+    expect(tiered?.querySelector('[role="img"]')?.getAttribute("aria-label")).toBe("Tier 4");
+    const plain = gemOf(face);
+    expect(plain?.getAttribute("data-cost")).toBe(String(face.cost.value));
+    expect(plain?.hasAttribute("data-tier")).toBe(false);
+  });
+});
+
 describe("B10: RulesText marks terms in bold", () => {
   it("B10 each term renders as strong.cf-term[data-term], and the text reads back unchanged", () => {
     const cry = catalogFace("core-002");

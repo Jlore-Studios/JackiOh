@@ -1,10 +1,11 @@
-//! SPEC §8.14 FvH #101 Dangerous Variant (R8854001, R5235000, R62, R60, R65, R659, R1, R23, R129).
-//! At the start of its controller's turn, on the field (R62): `transform_random` of itself (§6.3, C+ #73.1's
-//! verb) into a random non-token Unit of the shipped sets printed at (4) (R60, R65), Radiant face for the
+//! SPEC §8.14 FvH #101 Dangerous Variant (R8854001, R5235000, R62, R60, R65, R659, R1, R23, R129, R9131013,
+//! R767000).
+//! At the start of its controller's turn, on the field (R62): a Discover (§6.3, R9131013) and a `transform` of
+//! itself into the Unit picked, `script_before_9131`'s `transform_random` into a random one; a non-token Unit of the shipped sets printed at (4) (R60, R65), Radiant face for the
 //! Radiant Variant. The new body is a new arrival, summoning sick (R659), no Cry (R1). Immutable refuses it
-//! (R23), and an empty pool changes nothing (R129). The (4) is the pool's price, no tuned number.
+//! (R23), and an empty pool changes nothing (R129). The (4), the pool's price, is the declared `cost`.
 
-use jackioh_engine::effects::transform_random;
+use jackioh_engine::effects::{chosen_options, discover_from_catalog, transform, transform_random};
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "felinorsvshumans-101";
@@ -12,7 +13,42 @@ pub const ID: &str = "felinorsvshumans-101";
 /// The printed cost of the Unit it becomes: the pool's filter.
 const NEW_COST: i32 = 4;
 
+/// The resume step the Discover's answer re-enters (§10.6).
+const CHOSEN: &str = "chosen";
+
 fn variant(radiant: bool) -> Script {
+    let face = if radiant { "Radiant " } else { "" };
+    Script {
+        start_of_turn: Some(hook(move |ctx| {
+            let cost = param_or(&*ctx, "cost", NEW_COST);
+            vec![discover_from_catalog(json_as(json!({
+                "step": CHOSEN,
+                "query": { "type": "Unit", "cost": cost },
+                "prompt": format!("Discover a {face}({cost}) Cost Unit to Transform this into"),
+            })))]
+        })),
+        resume: IndexMap::from([(
+            CHOSEN,
+            hook(move |ctx| {
+                chosen_options(ctx)
+                    .into_iter()
+                    .next()
+                    .map(|def_id| {
+                        transform(json_as(json!({
+                            "target": { "of": "self" },
+                            "defId": def_id,
+                            "radiant": radiant,
+                        })))
+                    })
+                    .into_iter()
+                    .collect()
+            }),
+        )]),
+        ..Script::default()
+    }
+}
+
+fn random_variant(radiant: bool) -> Script {
     Script {
         start_of_turn: Some(hook(move |ctx| {
             vec![transform_random(json_as(json!({
@@ -29,6 +65,13 @@ pub fn script() -> CardScripts {
     CardScripts {
         base: variant(false),
         radiant: variant(true),
+    }
+}
+
+pub fn script_before_9131() -> CardScripts {
+    CardScripts {
+        base: random_variant(false),
+        radiant: random_variant(true),
     }
 }
 
@@ -49,14 +92,28 @@ mod tests {
         }))
     }
 
-    /// Over a few seeds, the Variant is itself through the opponent's start of turn and a random (4) Unit after its own.
-    fn becomes_a_4_cost_unit(radiant: bool) {
+    fn discover(s: &mut Scenario, at: usize) -> (Vec<String>, String) {
+        s.end_turn();
+        assert_eq!(s.unit_at(P1, 1).def_id, ID, "the opponent's start of turn leaves it be");
+        s.end_turn();
+        let offered = s.prompt_modes();
+        assert_eq!(offered.len(), 3, "{offered:?}");
+        assert_eq!(s.unit_at(P1, 1).def_id, ID, "itself until the pick");
+        let picked = offered[at].clone();
+        s.answer(pick::mode(&picked));
+        (offered, picked)
+    }
+
+    fn becomes_the_4_cost_unit_picked(radiant: bool) {
         for seed in 0..6 {
             let seed = format!("dangerous-variant-{radiant}-{seed}");
             let mut s = board(radiant, &seed);
-            s.end_turn();
-            assert_eq!(s.unit_at(P1, 1).def_id, ID, "{seed}: the opponent's start of turn leaves it be");
-            s.end_turn();
+            let (offered, picked) = discover(&mut s, 1);
+            assert_eq!(offered.iter().collect::<IndexSet<_>>().len(), 3, "{seed}: {offered:?}");
+            for id in &offered {
+                assert_eq!(query_cost(def_of(Some(s.state()), id)), NEW_COST, "{id}");
+            }
+            assert_eq!(s.unit_at(P1, 1).def_id, picked, "{seed}");
             let ours = s.unit_at(P1, 1);
             assert_ne!(ours.def_id, ID, "{seed}: it transformed at the start of its controller's turn");
             let def = def_of(Some(s.state()), &ours.def_id);
@@ -74,6 +131,8 @@ mod tests {
         s.end_turn();
         let variant = s.unit_at(P1, 1);
         s.end_turn();
+        let picked = s.prompt_modes()[0].clone();
+        s.answer(pick::mode(&picked));
         let ours = s.unit_at(P1, 1);
         assert_ne!(ours.id, variant.id, "a new instance");
         assert_eq!(ours.summoned_turn, Some(s.state().turn), "it entered this turn");
@@ -90,8 +149,23 @@ mod tests {
         }
 
         #[test]
-        fn at_the_start_of_your_turn_it_transforms_into_a_random_4_cost_unit() {
-            becomes_a_4_cost_unit(false);
+        fn r9131013_at_the_start_of_your_turn_it_transforms_into_the_4_cost_unit_discovered() {
+            becomes_the_4_cost_unit_picked(false);
+        }
+
+        #[test]
+        fn r767000_the_kept_script_takes_a_random_4_cost_unit_and_asks_nothing() {
+            crate::under_kept(ID, script_before_9131(), || {
+                for radiant in [false, true] {
+                    let mut s = board(radiant, "dangerous-variant-kept");
+                    s.end_turn().end_turn();
+                    assert!(s.state().pending.is_none(), "no choice");
+                    let ours = s.unit_at(P1, 1);
+                    assert_ne!(ours.def_id, ID);
+                    assert_eq!(query_cost(def_of(Some(s.state()), &ours.def_id)), NEW_COST, "{}", ours.def_id);
+                    assert_eq!(ours.radiant, radiant);
+                }
+            });
         }
 
         #[test]
@@ -110,8 +184,8 @@ mod tests {
         use super::*;
 
         #[test]
-        fn at_the_start_of_your_turn_it_transforms_into_a_random_radiant_4_cost_unit() {
-            becomes_a_4_cost_unit(true);
+        fn r9131013_at_the_start_of_your_turn_it_transforms_into_the_radiant_4_cost_unit_discovered() {
+            becomes_the_4_cost_unit_picked(true);
         }
 
         #[test]

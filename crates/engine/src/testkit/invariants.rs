@@ -280,6 +280,8 @@ struct Lineage {
     in_hand: IndexMap<String, PlayerId>,
     /// R1853003, R1861000: each id a `marketSold` names: a public sale, read by both seats.
     sold: IndexSet<String>,
+    /// R9131026: each id that last acted face-up on the field, not in a hand or library since.
+    acted: IndexSet<String>,
 }
 
 /// The card an event's id field names; R127: a graveyard Cry's `chaosRolled` has an empty `instanceId`
@@ -297,6 +299,7 @@ fn lineage_of(state: &GameState, viewer: PlayerId) -> Lineage {
     let mut in_hand: IndexMap<String, PlayerId> = IndexMap::new();
     let mut ceased: IndexSet<String> = IndexSet::new();
     let mut sold: IndexSet<String> = IndexSet::new();
+    let mut acted: IndexSet<String> = IndexSet::new();
     let tie =
         |ties: &mut IndexMap<String, IndexSet<String>>, id: Option<&Value>, values: &[Option<&Value>]| {
             let Some(id) = card_id(id) else {
@@ -376,6 +379,19 @@ fn lineage_of(state: &GameState, viewer: PlayerId) -> Lineage {
                 }
             }
         });
+        match event {
+            GameEvent::Activated { instance_id, .. } | GameEvent::TrapFired { instance_id, .. } => {
+                acted.insert(instance_id.clone());
+            }
+            GameEvent::Bounced { instance_id, .. }
+            | GameEvent::AddedToHand { instance_id, .. }
+            | GameEvent::Drawn { instance_id, .. }
+            | GameEvent::Stolen { instance_id, .. }
+            | GameEvent::ShuffledIn { instance_id, .. } => {
+                acted.shift_remove(instance_id);
+            }
+            _ => {}
+        }
         match event {
             // R11: a unit token bounced or stolen off the field or resolving ceased to exist, in no later
             // hand.
@@ -495,6 +511,7 @@ fn lineage_of(state: &GameState, viewer: PlayerId) -> Lineage {
         gone_as,
         in_hand,
         sold,
+        acted,
     }
 }
 
@@ -773,7 +790,7 @@ fn waiting_plays(state: &GameState) -> Vec<(String, Zone)> {
 
 /// R78's reset on a card off the field in `zone` (I16): the field-only state it holds, found by diffing it
 /// with `zones::reset_instance`'s result, bar what `zone` lawfully keeps (the constants above).
-fn field_state_held(card: &CardInstance, zone: &Zone, waiting: &[(String, Zone)]) -> Vec<String> {
+fn field_state_held(card: &CardInstance, zone: &Zone, waiting: &[(String, Zone)], over: bool) -> Vec<String> {
     let mut reset = card.clone();
     crate::zones::reset_instance(&mut reset);
     // Nearly every card off the field holds nothing the reset takes: no serializing for those.
@@ -792,7 +809,9 @@ fn field_state_held(card: &CardInstance, zone: &Zone, waiting: &[(String, Zone)]
             .granted_keywords
             .iter()
             .all(|keyword| keyword.kind() == KeywordKind::Giga);
-    let waits_here = waiting.iter().any(|(id, from)| *id == card.id && from == zone);
+    // R9157007: or was to be played from here as the game ended.
+    let waits_here = waiting.iter().any(|(id, from)| *id == card.id && from == zone)
+        || (over && matches!(zone, Zone::Hand { .. } | Zone::Graveyard { .. }));
     let lawful = |field: &str| {
         KEPT_IN_EVERY_PILE.contains(&field)
             || (in_hand_or_library && KEPT_IN_HAND_OR_LIBRARY.contains(&field))
@@ -859,7 +878,7 @@ fn card_record_findings(state: &GameState) -> Vec<String> {
                     ));
                 }
                 let gone = matches!(zone, Zone::Graveyard { .. } | Zone::Exile { .. });
-                let state_held = field_state_held(card, zone, &waiting);
+                let state_held = field_state_held(card, zone, &waiting, state.result.is_some());
                 if !state_held.is_empty() {
                     found.push(format!(
                         "I16 field state off the field: {named} in {slot} still holds {} on turn {turn} (R78)",
@@ -2293,6 +2312,8 @@ struct ImmutableMark {
     own_fixed: bool,
     /// R8245000: the card as the step begins, kept only where `own` rests on a "while" keyword alone.
     while_only: Option<CardInstance>,
+    /// R9131023: whether another card's aura alone makes it Immutable, on the field.
+    aura_only: bool,
     /// R5166001: whether its own keywords keep it Immutable past R78's reset, for a summon or Flicker anew.
     reset_own: bool,
     /// R6158000: its side as the step begins.
@@ -2311,15 +2332,91 @@ struct ImmutableMark {
 struct ImmutableStep {
     marks: IndexMap<String, ImmutableMark>,
     resets: Option<i32>,
+    /// R9131023: the board as the step begins, kept only where a mark has `while_only` or `aura_only`.
+    start: Option<Box<GameState>>,
+}
+
+/// R9131023: the field card an event took out of its place, or `None`.
+fn left_its_place(event: &GameEvent) -> Option<&str> {
+    match event {
+        GameEvent::Destroyed { instance_id, .. }
+        | GameEvent::EnteredGraveyard { instance_id, .. }
+        | GameEvent::Exiled { instance_id, .. }
+        | GameEvent::Bounced { instance_id, .. }
+        | GameEvent::ShuffledIn { instance_id, .. }
+        | GameEvent::Transformed { instance_id, .. }
+        | GameEvent::ControlChanged { instance_id, .. }
+        | GameEvent::UnitMoved { instance_id, .. } => Some(instance_id),
+        _ => None,
+    }
+}
+
+/// R9131023: whether `mark`, Immutable only by a "while" keyword, lost it in the step: without the cards
+/// that had `left` their places by then, the board the step began with does not give it.
+fn while_lapsed(step: &ImmutableStep, mark: &ImmutableMark, left: &IndexSet<&str>) -> bool {
+    let (Some(card), Some(start)) = (&mark.while_only, &step.start) else {
+        return false;
+    };
+    if left.is_empty() {
+        return false;
+    }
+    let mut thinned = GameState::clone(start);
+    for id in left.iter().filter(|id| **id != card.id) {
+        if let Some(mut gone) = find_instance(&thinned, id).cloned() {
+            crate::zones::remove_from_any_zone(&mut thinned, &mut gone);
+        }
+    }
+    !immutable_by_keywords(&thinned, card, &own_keywords(&thinned, card))
+}
+
+/// R9131023: whether `id`, Immutable only by an aura, lost it in `events`: without the cards that had left
+/// their places by then, or whose own run changed what they remember (S++ #40's stance), the board the step
+/// began with does not give it.
+fn aura_lapsed(
+    step: &ImmutableStep,
+    (id, mark): (&str, &ImmutableMark),
+    events: &[GameEvent],
+    after: &GameState,
+) -> bool {
+    let (true, Some(start)) = (mark.aura_only, &step.start) else {
+        return false;
+    };
+    let turned = |source: &str| {
+        let memory = |state: &GameState| find_instance(state, source).map(|card| card.memory.clone());
+        memory(start) != memory(after)
+    };
+    let moved_on: IndexSet<&str> = events
+        .iter()
+        .filter_map(|event| match event {
+            GameEvent::HookResolving { source_id, .. } if turned(source_id) => Some(source_id.as_str()),
+            _ => left_its_place(event),
+        })
+        .filter(|source| *source != id)
+        .collect();
+    if moved_on.is_empty() {
+        return false;
+    }
+    let mut thinned = GameState::clone(start);
+    for source in moved_on {
+        if let Some(mut gone) = find_instance(&thinned, source).cloned() {
+            crate::zones::remove_from_any_zone(&mut thinned, &mut gone);
+        }
+    }
+    let table = AuraTable::new(&thinned);
+    find_instance(&thinned, id).is_some_and(|card| {
+        !judged_keywords(&thinned, &table, card, mark.zone)
+            .is_some_and(|keywords| immutable_by_keywords(&thinned, card, &keywords))
+    })
 }
 
 /// I23 (R4353000): whether `keywords` make `card` Immutable: the keyword, or Indestructible on a Unit running
-/// face. Never via `layers::is_immutable`, `layers::immutable_by` or `restrictions`.
+/// face or a text that says so (R9131000). Never via `layers::is_immutable`, `layers::immutable_by` or `restrictions`.
 fn immutable_by_keywords(state: &GameState, card: &CardInstance, keywords: &[Keyword]) -> bool {
     has_keyword(keywords, KeywordKind::Immutable)
         || (has_keyword(keywords, KeywordKind::Indestructible)
             && crate::catalog::find_def(Some(state), &card.def_id).is_some()
-            && crate::faces::card_type_of_face(state, &card.def_id, card.radiant) == CardType::Unit)
+            && (crate::faces::card_type_of_face(state, &card.def_id, card.radiant) == CardType::Unit
+                || crate::scripts::flags_of(state, card).indestructible_is_immutable == Some(true)))
 }
 
 /// I23 (R4609000): the keywords I23 reads `card` by in `zone`, or `None` if unjudged (Dormant, R1839000;
@@ -2367,7 +2464,7 @@ fn timed_immutable(state: &GameState, card: &CardInstance) -> bool {
 /// `judged_keywords`.
 fn immutable_step(state: &GameState) -> ImmutableStep {
     let table = AuraTable::new(state);
-    let marks = placed_cards(state)
+    let marks: IndexMap<String, ImmutableMark> = placed_cards(state)
         .into_iter()
         .filter_map(|placed| {
             let zone = placed.zone.z();
@@ -2392,6 +2489,7 @@ fn immutable_step(state: &GameState) -> ImmutableStep {
                 own: own_now,
                 own_fixed,
                 while_only: (own_now && !own_fixed).then(|| placed.card.clone()),
+                aura_only: !own_now && zone == ZoneName::Field,
                 reset_own: immutable_by_keywords(state, &fresh, &kept),
                 side: placed.zone.player(),
                 printed: immutable_by_keywords(
@@ -2414,9 +2512,14 @@ fn immutable_step(state: &GameState) -> ImmutableStep {
             Some((placed.card.id.clone(), mark))
         })
         .collect();
+    let start = marks
+        .values()
+        .any(|mark| mark.while_only.is_some() || mark.aura_only)
+        .then(|| Box::new(state.clone()));
     ImmutableStep {
         marks,
         resets: state.resets,
+        start,
     }
 }
 
@@ -2439,7 +2542,9 @@ fn immutable_step(state: &GameState) -> ImmutableStep {
 ///
 /// R5166001: a card summoned or flickered anew past R78's reset is judged by what the reset kept; one
 /// summoned straight from a hand or library keeps its grants. R6158000: one past a restore of its side, by
-/// its printed keywords.
+/// its printed keywords. R9131023: one countered into a hand is reset as well, and one Immutable only "while"
+/// is let go once the cards its keyword rested on left their places, one Immutable only by an aura once that
+/// aura's card left or turned (`aura_lapsed`).
 fn immutable_text_findings(
     step: &ImmutableStep,
     events: &[GameEvent],
@@ -2499,7 +2604,11 @@ fn immutable_text_findings(
     let mut wiped: IndexSet<&str> = IndexSet::new();
     // R6158000: the sides a restore put back.
     let mut put_back: Vec<PlayerId> = Vec::new();
-    for event in events {
+    // R9131023: the cards that have left their places so far.
+    let mut left: IndexSet<&str> = IndexSet::new();
+    for (at, event) in events.iter().enumerate() {
+        let left_before = left.len();
+        left.extend(left_its_place(event));
         let (id, lawful) = match event {
             // R4609001: a Replace in a hand or library, or (R4783002) in an exile or graveyard it was sent
             // to.
@@ -2540,6 +2649,19 @@ fn immutable_text_findings(
                 unjudged.swap_remove(instance_id.as_str());
                 continue;
             }
+            // R9131023, R215: a countered play lands reset, in a hand too; R9131026: so does a bounced card.
+            GameEvent::Countered { instance_id, .. } | GameEvent::Bounced { instance_id, .. } => {
+                wiped.insert(instance_id);
+                reset.insert(instance_id);
+                continue;
+            }
+            // R9131026: and one an exile or graveyard gave back to a hand or library.
+            GameEvent::AddedToHand { instance_id, .. } | GameEvent::ShuffledIn { instance_id, .. } => {
+                if unjudged.swap_remove(instance_id.as_str()) {
+                    reset.insert(instance_id);
+                }
+                continue;
+            }
             GameEvent::RolledBack { sides, .. } => {
                 put_back.extend(sides.iter().copied());
                 continue;
@@ -2567,6 +2689,10 @@ fn immutable_text_findings(
         // R6158000: past a restore of its side, by its printed keywords.
         let restored_away = put_back.contains(&mark.side) && !mark.printed;
         if lawful || reset_away || restored_away || released.contains(id) || !judged.contains(id) {
+            continue;
+        }
+        let gone_before: IndexSet<&str> = left.iter().take(left_before).copied().collect();
+        if while_lapsed(step, mark, &gone_before) || aura_lapsed(step, (id, mark), &events[..at], after) {
             continue;
         }
         found.push(format!(
@@ -2612,7 +2738,7 @@ fn immutable_text_findings(
         let Some(card) = find_instance(after, id) else {
             continue;
         };
-        if card.zone.z() != mark.zone {
+        if card.zone.z() != mark.zone || while_lapsed(step, mark, &left) {
             continue;
         }
         let naming: Vec<&(usize, &str, Option<&Keyword>, bool)> =
@@ -2625,6 +2751,14 @@ fn immutable_text_findings(
             .collect();
         // R6620000: a buff is backed only if every event naming it is its own run's.
         let foreign = naming.iter().find(|(.., own)| !*own).map(|(at, ..)| *at);
+        if aura_lapsed(
+            step,
+            (id, mark),
+            &events[..foreign.unwrap_or(events.len())],
+            after,
+        ) {
+            continue;
+        }
         // R7767009: a hand card's own growth is silent (R440), so its own run in the step backs it.
         let grew_in_hand = naming.is_empty()
             && card.zone.z() == ZoneName::Hand
@@ -2980,6 +3114,13 @@ fn standing_of(
                 return Some(Standing {
                     reads: true,
                     where_: "no pile (it was sold, publicly)".to_string(),
+                });
+            }
+            // R9131026: a Glitch took it off the field, face-up, as a delayed effect of its may still say.
+            if lineage.acted.contains(id) {
+                return Some(Standing {
+                    reads: true,
+                    where_: "no pile (it was face-up on the field)".to_string(),
                 });
             }
             let defs = lineage.ties.get(id)?;
@@ -3741,7 +3882,7 @@ fn sealed_lane_play_findings(
 }
 
 /// The board walk I26 and I28 share: one finding for the top card each seat and row holds in `lane`, a GIGA
-/// once. `lawful_passes_by` lets a pile the state check passes by (R4524000) stand. `label` opens the finding
+/// once. `lawful_passes_by` lets a pile the state check passes by (R4524000, R9131021) stand. `label` opens the finding
 /// (id and name), `tail` closes it after "though ".
 fn sealed_lane_standing_findings(
     state: &GameState,
@@ -3758,7 +3899,8 @@ fn sealed_lane_standing_findings(
             let Some(top) = crate::giga::occupant_at(state, at) else {
                 continue;
             };
-            if (lawful_passes_by && crate::geometry::passes_by(state, top)) || !met.insert(top.id.clone()) {
+            let passed = crate::geometry::passes_by(state, top) || crate::zones::cant_be_exiled(state, top);
+            if (lawful_passes_by && passed) || !met.insert(top.id.clone()) {
                 continue;
             }
             found.push(format!(
@@ -3788,7 +3930,7 @@ pub fn hole_play_findings(state: &GameState, viewer: PlayerId, legal: &[ActionBo
 }
 
 /// I26 (R3554000, R4524000, R7905000): with the Black Hole open, whatever a settled board holds in its lane,
-/// either seat and row, is a pile holding a Dormant card under a hole that does not swallow them; anything else (a Unit,
+/// either seat and row, is a pile holding a Dormant card under a hole that does not swallow them, or a card that can't be exiled (R9131021); anything else (a Unit,
 /// a backrow card, a GIGA spanning the lane) is one finding naming the card and the zone, a GIGA once. Reads
 /// `state.black_hole` and the board only; a closed hole judges nothing.
 pub fn hole_standing_findings(state: &GameState) -> Vec<String> {
@@ -5328,6 +5470,24 @@ fn field_damage(state: &GameState) -> IndexMap<String, i32> {
         .collect()
 }
 
+/// R1062: the keyword as a card holds it itself, whatever an aura of its zone takes off.
+fn holds_animated_on_your_turn(state: &GameState, card: &CardInstance) -> bool {
+    crate::layers::tuned_face_keywords(state, card)
+        .iter()
+        .chain(&card.granted_keywords)
+        .any(|keyword| keyword.kind() == KeywordKind::AnimatedOnYourTurn)
+}
+
+/// R1062: the backrow cards that animate at their controller's start of turn.
+fn turn_animated_cards(state: &GameState) -> IndexSet<String> {
+    PLAYER_IDS
+        .iter()
+        .flat_map(|player| state.players[*player].backrow.iter().flatten())
+        .filter(|card| holds_animated_on_your_turn(state, card))
+        .map(|card| card.id.clone())
+        .collect()
+}
+
 /// R1829000: the zone each field card stands in.
 fn standing_zones(state: &GameState) -> IndexMap<String, (PlayerId, Row, i32)> {
     field_cards(state)
@@ -5611,6 +5771,8 @@ pub struct InvariantMonitor {
     dormant: IndexSet<String>,
     /// R1829000: where each field card stood in the last state read.
     stood: IndexMap<String, (PlayerId, Row, i32)>,
+    /// R1062: `turn_animated_cards` of the last state read.
+    turn_animated: IndexSet<String>,
     /// I18: whether attacks are held to their forecast; on for 1v1 and for each Duos duel monitor, which
     /// keeps the duel state's full forecast, not the seat's partial view.
     judge_forecast: bool,
@@ -5875,6 +6037,7 @@ impl InvariantMonitor {
             unit_damage: field_damage(start),
             dormant: dormant_cards(start),
             stood: standing_zones(start),
+            turn_animated: turn_animated_cards(start),
             judge_forecast: true,
             forecast_kept: None,
             forecast_judged: 0,
@@ -6375,7 +6538,8 @@ impl InvariantMonitor {
     }
 
     /// R1062: an "Animated on your turn" card entered earlier enters nothing animating at its turn start, but
-    /// does on the other `side` (R1126, R383); read off `later`, never `summonedTurn`.
+    /// does on the other `side` (R1126, R383); read off `later`, never `summonedTurn`. A `rolledBack` in
+    /// `later` leaves the card as it once was, so its keyword is read as the step began.
     fn on_its_side_before_this_turn(
         &self,
         id: &str,
@@ -6415,17 +6579,17 @@ impl InvariantMonitor {
             }
             _ => None,
         });
+        let restored = later
+            .iter()
+            .any(|event| matches!(event, GameEvent::RolledBack { sides, .. } if sides.contains(&side)));
         // An aura of the zone it animates into (a Vanilla zone) may take the keyword off, a Nerf not (R1062).
         let had = changed.unwrap_or_else(|| {
             find_instance(state, id).is_some_and(|card| {
                 crate::layers::unit_has(state, card, KeywordKind::AnimatedOnYourTurn)
-                    || crate::layers::tuned_face_keywords(state, card)
-                        .iter()
-                        .chain(&card.granted_keywords)
-                        .any(|keyword| keyword.kind() == KeywordKind::AnimatedOnYourTurn)
+                    || holds_animated_on_your_turn(state, card)
             })
         });
-        at < self.turn && had
+        at < self.turn && (had || (restored && self.turn_animated.contains(id)))
     }
 
     /// R1829000: entries an action made by uncovering Stack pile cards, unreported (R212): a card dormant in
@@ -7327,6 +7491,8 @@ impl InvariantMonitor {
                         let began_frenzied =
                             self.frenzy.get(&attacker_id) == Some(&self.stint_of(&attacker_id));
                         let answers = began_frenzied
+                            // R9131026: or the Frenzy it declared with, drawn and gone within the action.
+                            || log.frenzy_for(&attacker_id, index) == Some(true)
                             || find_instance(state, &attacker_id).is_some_and(|attacker| {
                                 crate::scripts::script_of(state, attacker).after_attack.is_some()
                                     || crate::layers::unit_has(state, attacker, KeywordKind::Frenzy)
@@ -7634,6 +7800,7 @@ impl InvariantMonitor {
         }
         self.dormant = dormant_cards(state);
         self.stood = standing_zones(state);
+        self.turn_animated = turn_animated_cards(state);
         self.attack_open = state.pending.is_some() || !state.work.is_empty();
 
         // I4: the engine's bookkeeping agrees with the shadow.

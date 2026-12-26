@@ -871,6 +871,10 @@ fn reduce_held(state: &GameState, action: &Action, drive_autopilot: bool) -> Red
         // R8517000
         causes = crate::causes::take(&mut sink);
     }
+    // R9131024: nothing waits, so the next action counts its own.
+    if next.pending.is_none() && next.work.is_empty() {
+        next.cry_triggers = None;
+    }
     // R7774010: a Scout's reveal, once the action has settled.
     crate::subsystems::pareto::reveal_scouted(&mut next);
 

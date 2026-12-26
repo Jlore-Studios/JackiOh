@@ -103,12 +103,12 @@ mod tests {
         }
 
         #[test]
-        fn r1848004_its_casters_next_turn_starts_2_less_and_both_see_the_badge() {
+        fn r1848004_its_casters_next_turn_starts_1_less_and_both_see_the_badge() {
             let mut s = full_board(false);
 
             s.play(CORE_SYSTEM, json!({}));
 
-            let badge = Some("Next refresh −2 mana".to_string());
+            let badge = Some("Next refresh −1 mana".to_string());
             assert_eq!(refresh_label(&s, P1, P1), badge);
             assert_eq!(refresh_label(&s, P2, P1), badge);
             assert_eq!(refresh_label(&s, P2, P2), None, "its caster's alone");
@@ -116,7 +116,7 @@ mod tests {
             s.end_turn();
             assert_eq!(s.state().active, P1);
             let mana = &s.state().players[P1].mana;
-            assert_eq!(mana.current, mana.max - 2);
+            assert_eq!(mana.current, mana.max - 1);
         }
     }
 
@@ -137,7 +137,7 @@ mod tests {
             s.expect_in_zone(&field_spell, "field");
             s.expect_in_zone(&theirs, "hand");
             s.expect_in_zone(&trap, "hand");
-            assert_eq!(refresh_label(&s, P1, P1).as_deref(), Some("Next refresh −2 mana"));
+            assert_eq!(refresh_label(&s, P1, P1).as_deref(), Some("Next refresh −1 mana"));
         }
     }
 }
