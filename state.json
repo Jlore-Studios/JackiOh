@@ -32480,7 +32480,7 @@
     "what": "revise #9363 on claude-6"
   },
   "last_sweep": {
-    "at": "2026-12-26T05:06:34Z",
+    "at": "2026-12-26T05:13:32Z",
     "notes": [
       "#9384 is held for `claude-3` until 23:20 (it refused a call)",
       "#9232 is held for `claude-3` until 23:20 (it refused a call)",
@@ -33194,7 +33194,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-26T05:06:34Z",
+  "loop_tick": "2026-12-26T05:13:32Z",
   "machine_disk": {
     "issue": null,
     "reading": {
