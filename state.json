@@ -60275,6 +60275,10 @@
       "9420": {
         "at": "2026-12-26T10:26:03Z",
         "why": "Confirmed: PatchNotes.tsx:136 draws every changed card's face at once, unmemoized. But v0.10.0 is a major, so rollsUp (releases.ts:252) is false: it lists 245 changed cards, about 233 as faces, not 501 and 400. Correct the title's number, and measure opening and one keystroke first."
+      },
+      "9421": {
+        "at": "2026-12-26T10:26:06Z",
+        "why": "Confirmed at board.css:2179; a scratch page in headless Chrome fell from 1.35 to 0.09 ms a switch. The new selector is less specific and would tie with about 250 animation rules in fx.css, so keep its weight by doubling the mark, as animations.css:217 does, and check the effects still pause."
       }
     },
     "auto_approved": [
