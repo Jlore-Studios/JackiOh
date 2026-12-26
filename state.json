@@ -42137,10 +42137,10 @@
       ],
       "usage": {
         "five_hour": {
-          "resets_at": "2026-12-26T19:00:00Z",
-          "utilization": 0.43
+          "resets_at": "2026-12-27T00:00:00Z",
+          "utilization": 0.54
         },
-        "observed_at": "2026-12-26T15:31:19Z",
+        "observed_at": "2026-12-26T20:58:37Z",
         "status": "allowed"
       }
     },
@@ -65526,6 +65526,11 @@
   "usage_issue": {
     "issue": 2890,
     "pinned": true
+  },
+  "usage_spool": {
+    "readings": [
+      "2026-12-26T20:57:46Z,claude-1,ping,before,52007497962,54,2026-12-27T00:00:00Z,,,allowed,40,,"
+    ]
   },
   "version": 1
 }
