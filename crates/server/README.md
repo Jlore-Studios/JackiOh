@@ -509,7 +509,8 @@ expiries and malformed frames are written to `bot_conduct` with the result (R785
 A token's conduct standing (SPEC §9.14, Conduct, #7860) is `bot_api/conduct.rs`'s over
 `jackioh_shared::bot_conduct`. The actor also counts each token seat's actions sent, turns, turns the clock
 ended and idle turns, and the result's input carries each token's row, written in the result's transaction
-(R7860000, R7860001). `conduct::reassess` then judges the token in a transaction that locks its row: it lapses
+(R7860000, R7860001). A seat that never connected has no row in that input: `conduct::no_show` answers one for
+a disconnect result, which the write adds (R9413000). `conduct::reassess` then judges the token in a transaction that locks its row: it lapses
 an ended suspension (clearing that hour's counts, R7860022), reads the games since its standing began and
 this hour's `bot_hour_counts`, writes standing, strikes, `suspended_until`, `standing_since` and the reasons (a throttle's or suspension's
 kept while it stands, R9412000),

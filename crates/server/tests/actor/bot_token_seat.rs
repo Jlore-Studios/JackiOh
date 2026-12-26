@@ -1,7 +1,7 @@
 //! A bot token's seat on the match socket (SPEC §9.14, "A bot's seat"; #7859): the upgrade's checks
 //! (R7859004), the `legal` frame (R7859000, R7859001), the `automated` mark (R7859002), the pace against a
-//! person (R7859003), the conduct written with the result (R7859005) and the pilot its game and telemetry
-//! are filed under (R8803000). Sockets come in through
+//! person (R7859003), the conduct written with the result (R7859005), a seat that never connects (R9413000)
+//! and the pilot its game and telemetry are filed under (R8803000). Sockets come in through
 //! `handle_match_socket`, the upgrade's checks, with the credential `ws_server` reads off the handshake.
 
 use std::sync::Arc;
@@ -17,8 +17,11 @@ use jackioh_server::actor::registry::stored_fold_args;
 use jackioh_server::actor::ws_server::{MatchCredential, WS_CLOSE, handle_match_socket};
 use jackioh_server::app::App;
 use jackioh_server::bot_api::people_store::{PeopleSeatKind, PeopleSeatRow};
+use jackioh_server::bot_api::store::BotConductRow;
 use jackioh_server::cli::timing_fit::fit_think_times;
-use jackioh_server::config::{BOT_MIN_ACTION_GAP_MS, MATCH_ACTIONS_PER_SECOND, PersonaName, TURN_CLOCK_MS};
+use jackioh_server::config::{
+    BOT_MIN_ACTION_GAP_MS, DISCONNECT_GRACE_SECONDS, MATCH_ACTIONS_PER_SECOND, PersonaName, TURN_CLOCK_MS,
+};
 use jackioh_server::db::store::{Pilot, QueueMode};
 use jackioh_shared::bot_conduct::{BotStanding, GameEnding};
 
@@ -692,4 +695,109 @@ async fn a_token_throttled_during_its_game_keeps_its_socket_and_is_refused_the_n
     let next = connect(&t, bot(&t.owner_token)).await;
     assert_eq!(next.close_code(), Some(WS_CLOSE.forbidden));
     assert!(held.is_open(), "a refused upgrade takes no seat");
+}
+
+// ---- R9413000: a token's seat that never connects ----
+
+/// Lets the disconnect grace (R79) of whichever seat is away run out and waits for the match's result.
+async fn run_out_the_grace(t: &Table) {
+    let grace = u64::try_from(DISCONNECT_GRACE_SECONDS).expect("a grace");
+    tokio::time::advance(Duration::from_secs(grace)).await;
+    for _ in 0..200 {
+        t.idle().await;
+        if q!(t.app, results_get_by_match(MATCH_ID)).is_some() {
+            return;
+        }
+        tokio::time::sleep(Duration::from_millis(10)).await;
+    }
+    panic!("no result after the grace");
+}
+
+async fn owners_conduct(t: &Table) -> Vec<BotConductRow> {
+    let token_id = q!(t.app, bot_tokens_list(&t.owner.id))[0].id.clone();
+    q!(t.app, bot_conduct_for_token(&token_id))
+}
+
+#[tokio::test(start_paused = true)]
+async fn r9413000_a_token_that_never_attaches_has_one_abandon_row_once_the_grace_runs_out() {
+    let t = token_match((true, false), true, PLAY).await;
+    let _human = connect(&t, person(&t.rival)).await;
+    assert!(owners_conduct(&t).await.is_empty(), "nothing before the result");
+    run_out_the_grace(&t).await;
+
+    let result = q!(t.app, results_get_by_match(MATCH_ID)).expect("the result");
+    assert_eq!(result.winner_profile_id.as_deref(), Some(t.rival.id.as_str()), "the person wins");
+    let rows = owners_conduct(&t).await;
+    assert_eq!(rows.len(), 1, "{rows:?}");
+    let row = &rows[0];
+    assert_eq!((row.match_id.as_str(), row.seat), (MATCH_ID, P1));
+    assert_eq!(row.ending, Some(GameEnding::Abandon), "{row:?}");
+    assert!(row.vs_person && !row.objected, "{row:?}");
+    assert_eq!(
+        (row.refused, row.too_fast, row.expired, row.malformed, row.actions_sent, row.turns),
+        (0, 0, 0, 0, 0, 0),
+        "{row:?}"
+    );
+    // The person's seat is counted for no one.
+    let rival_token = q!(t.app, bot_tokens_list(&t.rival.id))[0].id.clone();
+    assert!(q!(t.app, bot_conduct_for_token(&rival_token)).is_empty());
+}
+
+#[tokio::test(start_paused = true)]
+async fn r9413000_a_bot_that_attached_and_left_has_one_row() {
+    let t = token_match((true, false), true, PLAY).await;
+    let robot = connect(&t, bot(&t.owner_token)).await;
+    let _human = connect(&t, person(&t.rival)).await;
+    robot.receive("not json");
+    t.idle().await;
+    robot.drop();
+    t.idle().await;
+    run_out_the_grace(&t).await;
+
+    let rows = owners_conduct(&t).await;
+    assert_eq!(rows.len(), 1, "{rows:?}");
+    assert_eq!(
+        (rows[0].ending, rows[0].malformed),
+        (Some(GameEnding::Abandon), 1),
+        "its actor's row: {rows:?}"
+    );
+}
+
+#[tokio::test(start_paused = true)]
+async fn r9413000_a_person_who_never_shows_up_gives_the_bot_no_abandon() {
+    let t = token_match((true, false), true, PLAY).await;
+    let _robot = connect(&t, bot(&t.owner_token)).await;
+    run_out_the_grace(&t).await;
+
+    let result = q!(t.app, results_get_by_match(MATCH_ID)).expect("the result");
+    assert_eq!(result.winner_profile_id.as_deref(), Some(t.owner.id.as_str()));
+    let rows = owners_conduct(&t).await;
+    assert_eq!(rows.len(), 1, "{rows:?}");
+    assert_eq!(rows[0].ending, Some(GameEnding::Win), "{rows:?}");
+}
+
+#[tokio::test(start_paused = true)]
+async fn r9413000_a_seat_the_server_refused_is_no_abandon() {
+    let t = token_match((true, false), true, PLAY).await;
+    set_standing(&t, BotStanding::Throttled, None).await;
+    let refused = connect(&t, bot(&t.owner_token)).await;
+    assert_eq!(refused.close_code(), Some(WS_CLOSE.forbidden));
+    let _human = connect(&t, person(&t.rival)).await;
+    run_out_the_grace(&t).await;
+
+    assert!(owners_conduct(&t).await.is_empty());
+}
+
+#[tokio::test(start_paused = true)]
+async fn r9413000_a_bot_that_never_returns_after_a_restart_abandoned_the_game() {
+    let t = token_match((true, false), true, PLAY).await;
+    let _robot = connect(&t, bot(&t.owner_token)).await;
+    let _human = connect(&t, person(&t.rival)).await;
+    t.app.matches.stop(MATCH_ID).await;
+    let _back = connect(&t, person(&t.rival)).await;
+    run_out_the_grace(&t).await;
+
+    let rows = owners_conduct(&t).await;
+    assert_eq!(rows.len(), 1, "{rows:?}");
+    assert_eq!((rows[0].seat, rows[0].ending), (P1, Some(GameEnding::Abandon)), "{rows:?}");
 }
