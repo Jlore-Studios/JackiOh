@@ -1953,7 +1953,10 @@ fn immune_reach_findings(
         // R4599015: an event that moves a Unit off the field, after which its id names no field Unit.
         let leaving = leaves_the_field(event);
         // R4604012: a Nerf removing a Unit's immunity frees later reaches, but is itself judged first.
-        let unimmune = loses_spell_immunity(event);
+        let unimmune = loses_spell_immunity(event).or_else(|| {
+            // R9157004: so does a new text taken in place, unless an aura holds the immunity.
+            retexted(event).filter(|id| step.marks.get(*id).is_some_and(|mark| mark.auras.is_empty()))
+        });
         let by = span.map(|span| &log.spans[span].by);
         let source = match (event, by) {
             // §6.3 Destroy only marks; the state check collects the mark under its own step.
@@ -2046,6 +2049,19 @@ fn loses_spell_immunity(event: &GameEvent) -> Option<&str> {
                 },
             ..
         } if keyword.kind() == KeywordKind::ImmuneToSpells => Some(instance_id),
+        _ => None,
+    }
+}
+
+/// I21, R9157004: the Unit an in-place `transformed` names: Vanilla'd (§6.3), or running a copied text
+/// (R1850000).
+fn retexted(event: &GameEvent) -> Option<&str> {
+    match event {
+        GameEvent::Transformed {
+            instance_id,
+            new_instance_id,
+            ..
+        } if instance_id == new_instance_id => Some(instance_id),
         _ => None,
     }
 }
@@ -5232,6 +5248,8 @@ struct AttackMark {
     turn: i32,
     stint: i32,
     count: i32,
+    /// R9157003: whether the last of them was forced.
+    forced: bool,
 }
 
 /// The turn and stint of an instance's latest chosen position switch.
@@ -6015,6 +6033,17 @@ impl InvariantMonitor {
                 self.last_switch.shift_remove(&id);
             } else if let Some(credit) = self.kill_credits.get_mut(&id) {
                 credit.at = credit.before;
+                // R9157003: forced attacks counted under the credit taken back were past the allowance, so
+                // they count none (R7167000).
+                if let Some(card) = find_instance(state, &id)
+                    && let Some(mark) = self.last_attack.get_mut(&id)
+                    && mark.forced
+                    && mark.turn == credit.turn
+                    && mark.stint == credit.stint
+                {
+                    let allowed = crate::combat::attacks_per_turn(state, card) + credit.before.unwrap_or(0);
+                    mark.count = mark.count.min(allowed);
+                }
             }
         }
     }
@@ -6937,6 +6966,7 @@ impl InvariantMonitor {
                         turn: state.turn,
                         stint: current,
                         count: 0,
+                        forced: false,
                     },
                 );
             }
@@ -7451,6 +7481,7 @@ impl InvariantMonitor {
                                 turn: self.turn,
                                 stint: current,
                                 count,
+                                forced: true,
                             },
                         );
                         self.attack = Some(ShadowAttack {
@@ -7522,6 +7553,7 @@ impl InvariantMonitor {
                             Some(previous) if repeat => previous.count + 1,
                             _ => 1,
                         },
+                        forced: false,
                     };
                     // R3550001: "can attack N times per turn" declares N; R636: Windfury two. R5646000: what
                     // the engine judged the declaration with, else, in a list no step recorded (a test's,

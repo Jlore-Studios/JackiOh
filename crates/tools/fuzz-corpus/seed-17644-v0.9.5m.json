@@ -1,0 +1,155 @@
+{
+  "seed": 17644,
+  "catalogVersion": "v0.9.5m",
+  "decks": [
+    [
+      "vainglorious-001",
+      "vainglorious-065",
+      "core-063",
+      "vainglorious-030",
+      "felinorsvshumans-106",
+      "core-035",
+      "stinkyscapeplus-108",
+      "stinkyscape-108",
+      "infiniteassault-144",
+      "vainglorious-153",
+      "vainglorious-046",
+      "vainglorious-023",
+      "meditative-015",
+      "felinorsvshumans-118",
+      "felinorsvshumans-025",
+      "core-066",
+      "stinkyscape-114",
+      "infiniteassault-048",
+      "stinkyscapeplus-053",
+      "stinkyscapeplus-009",
+      "vainglorious-201",
+      "vainglorious-085",
+      "meditative-019",
+      "stinkyscapeplus-141",
+      "felinorsvshumans-075",
+      "vainglorious-070",
+      "stinkyscapeplus-105"
+    ],
+    [
+      "infiniteassault-182",
+      "core-025",
+      "meditative-054",
+      "meditative-024",
+      "stinkyscapeplus-154",
+      "core-032",
+      "vainglorious-157",
+      "felinorsvshumans-136",
+      "vainglorious-067",
+      "core-074",
+      "vainglorious-016",
+      "felinorsvshumans-066",
+      "infiniteassault-035",
+      "classicplus-066",
+      "vainglorious-058",
+      "classicplus-002",
+      "classic-052",
+      "felinorsvshumans-100",
+      "felinorsvshumans-189",
+      "stinkyscape-054",
+      "classicplus-022",
+      "core-054",
+      "felinorsvshumans-116",
+      "infiniteassault-165",
+      "vainglorious-116",
+      "classicplus-038",
+      "vainglorious-122",
+      "stinkyscapeplusplus-023"
+    ]
+  ],
+  "start": "run",
+  "handicaps": {
+    "p1": {
+      "deckSize": 27,
+      "extraDrawsPerTurn": 0,
+      "extraOpeningCards": 1,
+      "heroArmor": 8,
+      "heroHealth": 24,
+      "manaBonus": 3,
+      "manaCap": 7
+    },
+    "p2": {
+      "deckSize": 28,
+      "extraDrawsPerTurn": 0,
+      "extraOpeningCards": 6,
+      "heroArmor": 10,
+      "heroHealth": 21,
+      "manaBonus": 1,
+      "manaCap": 5
+    }
+  },
+  "deckMarks": {
+    "p1": [
+      {
+        "index": 12,
+        "radiant": true,
+        "upgrades": 3
+      },
+      {
+        "index": 14,
+        "radiant": true,
+        "upgrades": 1
+      },
+      {
+        "index": 16,
+        "radiant": true,
+        "upgrades": 3
+      },
+      {
+        "index": 19,
+        "radiant": true,
+        "upgrades": 3
+      },
+      {
+        "index": 22,
+        "radiant": true,
+        "upgrades": 2
+      }
+    ],
+    "p2": [
+      {
+        "index": 2,
+        "radiant": false,
+        "upgrades": 1
+      },
+      {
+        "index": 8,
+        "radiant": true,
+        "upgrades": 2
+      },
+      {
+        "index": 9,
+        "radiant": false,
+        "upgrades": 3
+      },
+      {
+        "index": 21,
+        "radiant": true,
+        "upgrades": 1
+      },
+      {
+        "index": 25,
+        "radiant": true,
+        "upgrades": 0
+      },
+      {
+        "index": 26,
+        "radiant": true,
+        "upgrades": 2
+      },
+      {
+        "index": 27,
+        "radiant": false,
+        "upgrades": 1
+      }
+    ]
+  },
+  "handicapped": true,
+  "endings": false,
+  "found": "The handicapped daily-size fuzz on #9163 (seeds of `rust (fuzz, daily size 6/7)`), `main` failing too: a Unit's forced attacks were counted under a kill credit the monitor then took back, so I2 called the attack Windfury left it an extra one. Fixed in the same pull request (R9157003)."
+}

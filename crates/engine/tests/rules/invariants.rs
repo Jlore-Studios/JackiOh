@@ -679,6 +679,51 @@ fn r7619007_i2_a_forced_kills_refresh_spent_again_by_a_later_forced_attack_still
     }
 }
 
+/// Handicapped fuzz seed 17644 (#9157): a Frenzy unit with one attack a turn made four forced ones, its first
+/// and third kills refreshing it, and later gained Windfury, which leaves it one more attack, no second.
+#[test]
+fn r9157003_i2_forced_attacks_under_a_credit_taken_back_leave_a_later_windfurys_attack() {
+    let (mut state, attacker_id, defender_id) = exertion_state("i2-credit-back", "fx-1");
+    let other = put_at(&mut state, "fx-21", unit_slot(P2, 2)).id;
+    live_mut(&mut state, attacker_id.as_str())
+        .granted_keywords
+        .push(Keyword::Frenzy);
+    let mut monitor = create_invariant_monitor(&state);
+    let _ = monitor.before(&state, P1, &ActionBody::EndTurn);
+    live_mut(&mut state, attacker_id.as_str()).exertion.attacked = true;
+    let found = monitor.after(
+        &[
+            forced_attack(&attacker_id, &defender_id),
+            destroyed_by(&defender_id, &attacker_id),
+            forced_attack(&attacker_id, "hero-p2"),
+            forced_attack(&attacker_id, &other),
+            destroyed_by(&other, &attacker_id),
+            forced_attack(&attacker_id, "hero-p2"),
+        ],
+        &state,
+    );
+    assert_eq!(invariant("I2", found), Vec::<String>::new());
+
+    live_mut(&mut state, attacker_id.as_str())
+        .granted_keywords
+        .push(Keyword::Windfury);
+    let declared = GameEvent::AttackDeclared {
+        attacker_id: attacker_id.clone(),
+        target_id: "hero-p2".to_string(),
+        forced: false,
+        instead_of: None,
+    };
+    let attack = ActionBody::Attack {
+        attacker_id,
+        target_id: "hero-p2".to_string(),
+    };
+    for extra in [0, 1] {
+        let _ = monitor.before(&state, P1, &attack);
+        let found = invariant("I2", monitor.after(std::slice::from_ref(&declared), &state));
+        assert_eq!(found.len(), extra, "{found:?}");
+    }
+}
+
 #[test]
 fn r7167000_i12_a_forced_kill_that_refreshes_nothing_does_not_forget_a_spent_switch() {
     let (mut state, attacker_id, defender_id) = exertion_state("i12-forced-no-refresh", "fx-1");
@@ -6459,6 +6504,34 @@ mod i21 {
             &i21(&state, &[marker(SPELL), nerf], &state),
             &id,
             &["I21", "degraded"],
+        );
+    }
+
+    /// R9157004 (handicapped fuzz seed 18430): Catherine (VG #44) Vanilla'd an immune Unit, in place, so a
+    /// Spell's exile after is no reach. A Spell's own Vanilla of it is.
+    #[test]
+    fn r9157004_once_an_immune_unit_is_vanilla_d_a_spell_s_later_reach_is_lawful() {
+        let (state, id) = immune_board("r9157004");
+        let gone = moved(&state, &id, OffFieldZone::Exile);
+        let vanilla: GameEvent = json_as(json!({
+            "type": "transformed",
+            "instanceId": id,
+            "fromDefId": IMMUNE,
+            "toDefId": IMMUNE,
+            "newInstanceId": id,
+        }));
+        assert_eq!(
+            i21(
+                &state,
+                &[marker(PLAIN), vanilla.clone(), marker(SPELL), exiled(&id)],
+                &gone
+            ),
+            Vec::<String>::new()
+        );
+        only(
+            &i21(&state, &[marker(SPELL), vanilla], &gone),
+            &id,
+            &["I21", "transformed"],
         );
     }
 
