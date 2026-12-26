@@ -28147,9 +28147,9 @@
       "kind": "build",
       "last_findings": [],
       "live": "building",
-      "owner": "",
-      "owner_since": "2026-12-26T09:05:42Z",
-      "owner_why": "its own review was handed off to its final audit: `claude-1` its last run could not work (the model job left no result: it failed before the model started (the doctor step, the install or the CLI setup), or it ); it is left alone until 2026-12-26T09:54:01Z",
+      "owner": "claude-1",
+      "owner_since": "2026-12-26T09:18:56Z",
+      "owner_why": "it took it up; its own review was handed off to its final audit: `claude-1` its last run could not work (the model job left no result: it failed before the model started (the doctor step, the install or the CLI setup), or it ); it is left alone until 2026-12-26T09:54:01Z",
       "pending_request": false,
       "planned_at": "2026-12-26T00:33:14Z",
       "planned_by": "`claude-1` (claude, `opus`, strong)",
@@ -32961,7 +32961,7 @@
       "taken_asks": []
     },
     "9404": {
-      "action": "review",
+      "action": "revise",
       "asks": [],
       "died": 1,
       "difficulty": "hard",
@@ -32978,11 +32978,11 @@
       },
       "issue": 9251,
       "kind": "revise",
-      "live": "reviewing",
+      "live": "resolving",
       "pending_request": false,
       "provider": "claude-1",
       "queued_at": "2026-12-26T09:07:44Z",
-      "run_id": "51922070642",
+      "run_id": "pending:46036dd3-1798276700",
       "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
@@ -33002,7 +33002,7 @@
         "run": "51897599363"
       },
       "source": "conflict",
-      "started_at": "2026-12-26T08:30:30Z",
+      "started_at": "2026-12-26T09:18:56Z",
       "stop_requested": false,
       "taken_asks": [],
       "votes": {
@@ -33378,9 +33378,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-26T09:16:09Z",
+    "at": "2026-12-26T09:18:56Z",
     "url": "",
-    "what": "spot-check #9385 on claude-7"
+    "what": "revise #9404 on claude-1"
   },
   "last_sweep": {
     "at": "2026-12-26T09:05:35Z",
