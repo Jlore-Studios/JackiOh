@@ -32830,16 +32830,12 @@
       "verdict_rounds": 0,
       "votes": {
         "approvals": [],
-        "builder": "",
-        "built_by": "",
-        "rejections": [
-          "claude"
-        ],
+        "builder": "claude",
+        "built_by": "claude-4",
+        "rejections": [],
         "reviews": [],
-        "sha": "0b292afa1997ff82bd3dbf57332b84e711af1155",
-        "tiers": {
-          "claude": "strong"
-        }
+        "sha": "f51da094e13b8b8001b6ed20ab21ac837669f997",
+        "tiers": {}
       },
       "waiting_comment": 8093538145
     },
