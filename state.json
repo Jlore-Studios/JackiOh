@@ -36106,7 +36106,7 @@
       }
     },
     "9466": {
-      "action": "review",
+      "action": "revise",
       "asks": [],
       "audit_tier": "strong",
       "cross_rounds": 1,
@@ -36126,13 +36126,13 @@
           "where": "apps/web/src/puzzles/Rush.test.tsx:914"
         }
       ],
-      "live": "reviewing",
+      "live": "revising",
       "pending_request": false,
       "provider": "claude-3",
       "queued_at": "2026-12-26T20:32:27Z",
       "review_floor": "",
       "review_notes": "",
-      "run_id": "52004259730",
+      "run_id": "pending:32eedeeb-1798317177",
       "runs_on": "ubuntu-latest",
       "session": {
         "action": "review",
@@ -36152,7 +36152,7 @@
         "run": "51983051739"
       },
       "source": "cross-review",
-      "started_at": "2026-12-26T20:28:32Z",
+      "started_at": "2026-12-26T20:33:26Z",
       "stop_requested": false,
       "taken_asks": [],
       "votes": {
@@ -36588,9 +36588,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-26T20:28:32Z",
+    "at": "2026-12-26T20:33:26Z",
     "url": "",
-    "what": "review #9466 on claude-3"
+    "what": "revise #9466 on claude-3"
   },
   "last_sweep": {
     "at": "2026-12-26T20:26:31Z",
