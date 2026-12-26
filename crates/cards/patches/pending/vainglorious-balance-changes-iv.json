@@ -1,7 +1,7 @@
 {
   "title": "Vainglorious Balance Changes IV",
-  "sources": "#9131",
-  "notes": "Every change of issue #9131, and the rulings R9131000 to R9131026. Games played before it fold under the kept scripts (script_before_9131, R767000). The cards under plays read a pool, a fusion or a memory this moves.",
+  "sources": "#9131, #9306",
+  "notes": "Every change of issue #9131, and the rulings R9131000 to R9131026. Games played before it fold under the kept scripts (script_before_9131, R767000). The cards under plays read a pool, a fusion or a memory this moves. It also ships #9306 (#9356), whose card this changes too: VG #192 prints its hand size as 14 (R1143), which puts it among the cards the Archive (VG #217) calls changed often (R7768003).",
   "player": {
     "title": "Vainglorious Balance Changes IV",
     "new": [],
@@ -38,9 +38,11 @@
     "changes": [
       "A backrow card can be Frozen: it can't use its Activate, and a Frozen Trap doesn't reveal, until it thaws.",
       "The AI takes Deal with the Devil's deals more readily, and Trades Alternate Fate away more often when it has a Field Spell or Field Trap, or you have none.",
-      "Infinite Assault: a Commander draws 2 more cards each turn, up from 1."
+      "Infinite Assault: a Commander draws 2 more cards each turn, up from 1.",
+      "KY's Archive can now offer Call to Chaos (Vain Edition), since that card's text has changed three times."
     ],
     "text": [
+      "Call to Chaos (Vain Edition) now says it sets your hand size to 14, not 15. It always stopped at 14, so it plays the same.",
       "Cards that are Indestructible no longer say Immutable too. Their protection is the same.",
       "Burn and Toxic as large as the damage dealt now read \"Damage Burns.\" and \"Damage applies Toxic.\" on every card.",
       "Vain Crystal's text gives each infusion's stats, Armor and Activate in one line."
@@ -155,7 +157,8 @@
     "stinkyscapeplus-017",
     "stinkyscapeplus-018",
     "stinkyscapeplusplus-042",
-    "vainglorious-213"
+    "vainglorious-213",
+    "vainglorious-217"
   ],
   "visual": true
 }
