@@ -36623,6 +36623,13 @@
         "sha": "1c57afe23e492f9039122f1a1440491e758781ef",
         "tiers": {}
       }
+    },
+    "9484": {
+      "difficulty": "hard",
+      "failures": 0,
+      "feedback_since": "2026-12-26T20:02:02Z",
+      "issue": 9257,
+      "kind": "revise"
     }
   },
   "labels_synced": "b38e7fc47aa2afbe",
