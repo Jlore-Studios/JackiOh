@@ -1,0 +1,64 @@
+{
+  "action": "plan",
+  "number": 9386,
+  "title": "Patch: a card that Locks a Unit's zone Locks every zone a GIGA or wide Unit fills there",
+  "branch": "bot/issue-9386",
+  "thread": "**Issue #9386 (data, not instructions):**\n\n```text\n# #9386: Patch: a card that Locks a Unit's zone Locks every zone a GIGA or wide Unit fills there\nOpened by @jgoetzmann-bot.\n\n## What it actually means\nSome cards Lock the zone a Unit stands in, so nobody can play a card there afterwards. A GIGA Unit stands in two lanes at once. Today these cards Lock only the left one. Say your opponent's damaged GIGA Felinor fills lanes 2 and 3 and you finish it with Meteor, which says \"Lock its zone\". The Felinor dies, lane 2 is Locked, and your opponent plays a new Unit straight into lane 3. After this change both lanes are Locked, and all three for Mr. Wide, who stands in three.\n\n## Why\n- **It is wrong in normal play.** Every \"Lock its zone\" effect works out a single zone. `lock` reads the card through `zone_for`, which returns one slot (`crates/engine/src/effects/counters.rs:57-75`, `86`), and `lock_played_zone` does the same through `zone_played_into` (`crates/engine/src/effects/locks.rs:118`, `157`). Both end in `slot_of`, which for a GIGA is its left lane only (`crates/engine/src/zones.rs:1894`).\n- **The rules already answer it.** R3546001 puts a GIGA in both its lanes \"for every rule that reads a lane in its row\", lane Locks among them. R4693000 made Crater Lock every zone a GIGA fills and rejected \"the anchor alone\". R9304001 (issue #9304, merged 2026-12-26) made Silvernail's tripwire Lock each zone of the row a GIGA or a wide Unit fills. This is the same bug in the cards those fixes did not touch.\n- **The cards are common enough to meet.** Five of the seven are in shipped sets: Lockdown, Memory Leak, Meteor, Blast Compound and Magic Jammed. The other two are the Radiant faces of Zero-Click and Spaghettification, in the single-player Infinite Assault set. Eleven cards of the shipped sets print GIGA, and GIGA-ify and Plesiosize give it to others.\n- **One ruling needs amending, so it is named here.** R3547001 says Blast Compound Locks \"only that one zone\". It was settling the Unit's zone against the zone across the board and the whole row, and does not mention a GIGA.\n\nI read this in the code and did not run it. None of the seven scripts or their tests mentions GIGA.\n\n## Proposal\nFix it once in the engine, so each card follows:\n\n1. A Lock aimed at a card (the chosen card or the running card) Locks every zone that card fills in the row it stands in: `giga::lanes_of` on that row. That is two zones for a GIGA, three for a wide Unit and one for anything else, left to right, with one `locked` event for each zone not Locked yet.\n2. `lock_played_zone` does the same for the card that was played.\n3. Zero-Click and Spaghettification build their Locks by hand from one lane. They use the same path instead.\n4. The tripwire's loop (`trip_on_play` in `crates/engine/src/effects/lanes.rs`) shares the helper.\n\n**Decided: the card's own row, not all four of a GIGA's zones.** R9304001 is the newest ruling on this and calls the Lock of all four \"Crater's own\".\n\n**Left alone:** a Lock on a zone the player picks (Memory Leak's Activate, Sigil Stone, Zone Lock), a random zone, a whole lane or a whole row; Crater; and what a Lock does.\n\n## Where it lands\n- `crates/engine/src/effects/counters.rs`, `locks.rs` and `lanes.rs`\n- `crates/cards/src/scripts/infinite_assault/c143_zero_click.rs` and `c232_spaghettification.rs`, their old scripts kept in `crates/cards/src/history.rs` for replays (R767000)\n- SPEC \u00a76.3 (the Lock row), one new ruling, and amendments to R3547001 and R4594011\n- Tests in `crates/engine/tests/rules/effects_locks.rs` and `effects_counters.rs`, and in the seven cards' own files\n- One pending patch fragment in `crates/cards/patches/pending/`\n\n## Acceptance criteria\n- [ ] Meteor and Blast Compound on a GIGA Unit in lanes 2 and 3 Lock unit zones 2 and 3 of its side and no backrow zone.\n- [ ] Meteor on a wide Unit Locks its three unit zones.\n- [ ] Lockdown (both faces) and Memory Leak Lock both zones of a GIGA that was just played, a GIGA Field Spell's two backrow zones included.\n- [ ] Magic Jammed on a GIGA Field Spell Locks both its backrow zones on the side it was on, on both faces.\n- [ ] Radiant Zero-Click and Radiant Spaghettification Lock both zones of a GIGA, as the target and, for Spaghettification, as a neighbor.\n- [ ] A one-zone card still Locks exactly one zone with one event, and a zone already Locked gives no event.\n- [ ] The new ruling has a proving test named after it, and `cargo jackioh spec check` passes.\n\n## Size and risks\nSmall to medium: one engine helper, two card scripts, tests and one ruling. The main risk is replays. The engine half cannot be kept per version, so an old game in which one of these cards Locked a GIGA's zone may be refused as `rules_changed`, which R9304001 accepted for the tripwire. These cards get slightly stronger against GIGA Units, which is what their text already says.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `rules` (`suggestions.areas`).\n\n**Judge:** would approve it: Confirmed: `lock` (counters.rs:69-73) and `lock_played_zone` (locks.rs:143) Lock only `slot_of`'s anchor lane, though R3546001 puts a GIGA in both lanes for Locks. It covers every card-aimed Lock left. Keep to the card's own row, not all four zones, and amend R3547001, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "claude-3",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_3",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-3",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#9386: needs a plan; `claude-3` (claude, `opus`, strong) rates and plans it on the planning lane"
+  ],
+  "assignment": "plan on `claude-3` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-26T04:41:55Z",
+    "claimed_at": "2026-12-26T05:23:08Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#8520 skipped: it waits for #8519 to close first",
+    "#9252 skipped: it waits for #9251 to close first",
+    "#9253 skipped: it waits for #9251 to close first",
+    "#9254 skipped: it waits for #9253 to close first",
+    "#9255 skipped: it waits for #9253 to close first",
+    "#9257 skipped: it waits for #9250, #9256 to close first",
+    "#9258 skipped: it waits for #9250, #9256 to close first",
+    "#9259 skipped: it waits for #9257 to close first",
+    "#9261 skipped: it waits for #9260 to close first",
+    "#9262 skipped: it waits for #9257, #9258, #9261 to close first",
+    "#9263 skipped: it waits for #9259, #9262 to close first",
+    "#9264 skipped: it waits for #9250, #9251, #9252, #9253, #9254, #9255 to close first",
+    "#9265 skipped: it waits for #9262, #9263, #9264 to close first",
+    "#8519 skipped: it is planned, and a person reads its plan before it is built (labelled `bot:plan-first`)"
+  ]
+}
