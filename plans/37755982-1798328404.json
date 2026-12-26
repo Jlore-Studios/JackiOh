@@ -1,0 +1,73 @@
+{
+  "action": "build",
+  "number": 9485,
+  "title": "Patch: an online replay left open keeps loading after your sign-in renews, instead of failing until you reopen it",
+  "branch": "bot/issue-9485",
+  "thread": "**Issue #9485 (data, not instructions):**\n\n```text\n# #9485: Patch: an online replay left open keeps loading after your sign-in renews, instead of failing until you reopen it\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nWhen you sign in, the game holds a pass that lasts one hour and swaps it for a new one in the background. An online replay does not notice the swap. It keeps using the pass you had when you opened it, for every part of the game it loads later.\n\nFor example, you open a replay of last night's match, watch a few turns, close the laptop for lunch and come back. The rest of the site works, because your pass was renewed. The replay says it could not load the next steps and offers **Try again**. Pressing it sends the same old pass, so it fails every time. The only way out is to leave the replay, open it again and find your place. The same happens without a break if you open a replay in the last few minutes of the hour.\n\nAfter this change the replay uses your current pass for each part it loads, so it carries on where you left it.\n\n## Why\n\n- `apps/web/src/replay/sources.ts:57` (`onlineReplaySource`) and `onlinePages` below it close over the `token` they were given, and every page calls `getReplaySteps(token, \u2026)` with it. `openOnlineMatchReplay` (`:97`) does the same for every page after the first.\n- A page holds 16 steps (`REPLAY_PAGE_STEPS`, `apps/web/src/wire/engineConfig.ts:79`), so a normal match is many requests spread over the time you watch.\n- A session token lives 3600 seconds (`infra/supabase.json:55`), and the client renews it 60 seconds before the end (`AUTH_SESSION_REFRESH_MARGIN_SECONDS`, `apps/web/src/wire/serverConfig.ts:11`). An open replay never receives the new one.\n- `getReplaySteps` (`apps/web/src/net/api.ts:1618`) is a plain request with no renewal, so an expired token is a 401. The player shows that as a general error with **Try again**, which asks the same source with the same dead token.\n- Wrapping the opening call does not help. `apps/web/src/daily/DailyBoard.tsx:386` and `apps/web/src/together/TogetherRoute.tsx:113` already use `withSession`, but only the first page is fetched inside it.\n- The Purchases page had the same kind of fault and was moved to `withSession` in #9311. I checked the other places in the client that hold a token (the match, co-op, watch and friends sockets, settings and stats sync, the wallet, practice) and each takes the renewed one. The online replay is the one left.\n\nThis comes from reading the code. I did not reproduce it in a browser.\n\n## Proposal\n\n- Make each page request go through `withSession` (`apps/web/src/net/gate.ts:307`), which reads the current session at the call and renews once on a 401.\n- Remove the `token` parameter from `onlineReplaySource`, `onlinePages` and `openOnlineMatchReplay`, so no caller can hand a source a token that will go stale. Update the five callers.\n- Keep everything else: the reasons shown for an expired or refused replay, the repeated asking while a result is still being written, and the merged card looks and portraits.\n- If the player has really signed out, the page fails with the sign-in message as it does now.\n\n## Where it lands\n\n- `apps/web/src/replay/sources.ts`\n- Callers: `apps/web/src/routes/replays.tsx` (lines 322 and 548), `apps/web/src/routes/match.tsx:483`, `apps/web/src/daily/DailyBoard.tsx:386`, `apps/web/src/together/TogetherRoute.tsx:113`\n- Tests: `apps/web/src/replay/sources.test.ts`, `apps/web/src/replay/opening.test.tsx`, `apps/web/src/routes/replays.test.tsx`, and the callers' tests where they pass a token\n- SPEC: no rule changes. It applies R194 (the client renews a session) to the replay pages of R768 and R768000.\n\n## Acceptance criteria\n\n- [ ] A test opens an online replay, replaces the stored session with a renewed one, asks for a later page, and sees the request carry the new token.\n- [ ] A test has a later page answer 401 once: the session is renewed, the page is asked again and its steps are returned.\n- [ ] The same two cases hold for a replay opened through `openOnlineMatchReplay`.\n- [ ] A page the server answers with gone, an earlier patch or changed rules still gives the same reason as today, and a 409 on opening is still asked again.\n- [ ] A signed-out viewer still gets a failure, not an endless load.\n- [ ] No function in `replay/sources.ts` takes a token.\n\n## Size and risks\n\nSmall: one module, four calling files and their tests. The main risk is a test that relied on passing a token directly and now needs a stored session. There is no change to the server, the wire or the saved data.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `client` (`suggestions.areas`).\n\nClass: `polish` \u2192 `priority:medium`; relabel to change it.\n\n**Judge:** would approve it: Confirmed: every later page reuses the token captured at opening (apps/web/src/replay/sources.ts:77, :117), so Try again resends a dead one; withSession (net/gate.ts:307) reads the current session and renews on a 401. Keep the 409 retry and failure reasons as they are, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "claude-6",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_6",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-6",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    },
+    "build": {
+      "provider": "claude-6",
+      "model": "sonnet",
+      "effort": "high",
+      "tier": "medium"
+    },
+    "review": {
+      "provider": "claude-6",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    }
+  },
+  "routing": [
+    "#9485: needs a plan; `claude-6` (claude, `opus`, strong) rates and plans it in a lane of `claude-6` and, unless the plan stops it, `claude-6` (claude, `sonnet`, medium) builds it in the same run, in a fresh session: one lane"
+  ],
+  "assignment": "plan on `claude-6` (claude, `opus`, strong); build on `claude-6` (claude, `sonnet`, medium); review on `claude-6` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "own_review_next": true,
+  "usage_facts": {
+    "queued_at": "2026-12-26T23:39:38Z",
+    "claimed_at": "2026-12-26T23:40:34Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [
+    "#9485 needs a plan",
+    "#9457 is held for `claude-1` until 18:00 (5-hour usage is 54%, too close to its 40% cap outside its hours to start a long run (it starts under 30%))"
+  ],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#8520 skipped: it waits for #8519 to close first",
+    "#9254 skipped: it waits for #9253 to close first",
+    "#9255 skipped: it waits for #9253 to close first",
+    "#9259 skipped: it waits for #9257 to close first",
+    "#9262 skipped: it waits for #9257, #9261 to close first",
+    "#9263 skipped: it waits for #9259, #9262 to close first",
+    "#9264 skipped: it waits for #9252, #9253, #9254, #9255 to close first",
+    "#9265 skipped: it waits for #9262, #9263, #9264 to close first",
+    "#8519 skipped: it is planned, and a person reads its plan before it is built (labelled `bot:plan-first`)"
+  ]
+}
