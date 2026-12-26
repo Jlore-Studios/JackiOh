@@ -32754,7 +32754,9 @@
     },
     "9396": {
       "action": "review",
-      "asks": [],
+      "asks": [
+        "c:8093536891"
+      ],
       "audit_tier": "strong",
       "cross_rounds": 1,
       "died": 0,
@@ -32785,7 +32787,7 @@
       "pending_by": "squishy-squooby",
       "pending_request": false,
       "provider": "claude-4",
-      "queued_at": "2026-12-26T12:55:14Z",
+      "queued_at": "2026-12-26T12:56:40Z",
       "requested_by": "squishy-squooby",
       "review_floor": "",
       "review_notes": "",
@@ -32808,7 +32810,7 @@
         "provider": "claude-3",
         "run": "51943358434"
       },
-      "source": "cross-review",
+      "source": "request",
       "started_at": "2026-12-26T12:47:08Z",
       "stop_requested": false,
       "stopped_at": "2026-12-26T12:07:52Z",
