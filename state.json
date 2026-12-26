@@ -36440,6 +36440,8 @@
       }
     },
     "9483": {
+      "action": "review",
+      "asks": [],
       "difficulty": "hard",
       "failures": 0,
       "feedback_since": "2026-12-26T22:18:47Z",
@@ -36453,8 +36455,11 @@
         "trail": "- Bash: {\"command\": \"head -c 3000 .bot-notes.md; grep -n \\\"stay_turns_of\\\\|stay_firings\\\\|stay_turn_share\\\\|discounted_turns\\\\|stay_hook_value\\\\|R7319000\\\" crates/ai/src/*.rs crates/ai/README.md spec/09-arch\u2026\n- Bash: {\"command\": \"sed -n 690,900p crates/ai/src/evaluate.rs; echo -----; sed -n 2850,2960p crates/ai/src/evaluate.rs; sed -n 325,345p crates/ai/README.md; grep -n \\\"turtinator_infinite\\\" -A45 crates/ai/te\u2026\n- Bash: {\"command\": \"grep -n \\\"Adding a ruling\\\" -A45 spec/README.md; cat spec/pending/*.md | head -c 3000; ls spec/rulings | grep -i templ; f=$(ls crates/cards/src/scripts/vainglorious/ | grep -E \\\"012|015|\u2026\n- tool error: Exit code 2 30:- `pending/`, when a branch has merged since the last daily fold: the paragraphs waiting to be filed in [history/](history/), one file per issue ([Adding a ruling](#adding-a-ruling)). \u2026\n- Bash: {\"command\": \"cat crates/ai/tests/ai/field_spell_stay.rs; cat spec/rulings/R7319000.md\"}\n- Bash: {\"command\": \"sed -n 495,570p crates/engine/src/subsystems/activate.rs; grep -rn \\\"cooldown_sits_out\\\\|extra_turn_cooldown\\\\|cooldown_turns\\\" crates --include=*.rs | grep -v \\\"/scripts/\\\" | cut -c1-20\u2026\n- Bash: {\"command\": \"grep -o \\\".\\\\{500\\\\}R7319000.\\\\{500\\\\}\\\" spec/09-architecture/9.9-practice-ai.md; grep -n \\\"pending/\\\" spec/README.md | cut -c1-1500; ls spec/pending; for f in $(ls spec/pending/*.md | h\u2026\n- tool error: Exit code 2 e ([[R7405001]]). A Field Spell or a Field Trap stays, so its start-of-turn and end-of-turn effects and its Activate count once for each turn the decision expects the game to run on, the \u2026\n- Bash: {\"command\": \"grep -n \\\"pub fn abilities_of\\\" -B6 -A25 crates/engine/src/subsystems/activate.rs; grep -n \\\"^mod\\\\|^use\\\\|^ use\\\\|activate::\\\" crates/engine/src/subsystems/mod.rs | head -40\\npython3 - \u2026\n- Bash: {\"command\": \"python3 - <<'E'\\np='crates/ai/tests/ai/field_spell_stay.rs'\\ns=open(p).read()\\ndef r(a,b,n=1):\\n global s\\n assert s.count(a)==n,(a,s.count(a)); s=s.replace(a,b)\\nr(\\\"(`stay_firings`).\\\\\u2026\n- Bash: {\"command\": \"nproc; free -g | sed -n 2p; cargo fmt --check && echo fmt ok; echo \\\"- ran field_spell_stay tests: 16 pass; now ai suite, engine cooldown tests, spec check, clippy in parallel\\\" >> .bot-\u2026\n- Bash: {\"command\": \"git diff crates/ai/src crates/ai/README.md crates/engine; cat scripts/mutants.sh | head -60; which cargo-mutants\"}\n- tool error: Exit code 1 diff --git a/crates/ai/README.md b/crates/ai/README.md index 0808b9b7d..cbfd06e6d 100644 --- a/crates/ai/README.md +++ b/crates/ai/README.md @@ -338,7 +338,9 @@ Activate's use once for ea\u2026\n- said: The change is written and its 16 scene tests pass. The full AI suite, the engine's cooldown tests, the spec and comment checks, and clippy are now running side by side. `cargo-mutants` isn't installed here, so once the build is free I'll check by hand that the new tests fail when the arithmetic is \u2026\n- Bash: {\"command\": \"cat /tmp/claude-1001/-home-runner-work--temp-work-item-9458/*/tasks/bn1y3i5ff.output | cut -c1-300; git status --short\"}\n- said: All green. Now the check that the new tests catch wrong arithmetic: one temporary build with every wrong version behind a switch, so it compiles once, and then the source is put back.\n- Bash: {\"command\": \"B=$(mktemp -d); F=crates/ai/src/evaluate.rs; cp $F $B/orig.rs; trap 'cp $B/orig.rs $F' EXIT\\necho \\\"- hand mutants in progress: evaluate.rs is temporarily patched with MUT env switch; or\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the AI counts a Field Spell's ability only on the turns its cooldown lets it be used\"} --> When the AI weighs a Field Spell that stays on the board, it now counts the card's Activate only on the turns its cooldown lets it be used. Before, it counted a u\u2026"
       },
       "issue": 9458,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-26T23:25:42Z",
         "from_run": "52017081852",
         "gates": [
           {
@@ -36584,7 +36589,11 @@
         "source": "build",
         "until": "2026-12-26T23:54:35Z"
       },
+      "pending_request": false,
+      "provider": "claude-3",
       "queued_at": "2026-12-26T23:24:35Z",
+      "run_id": "pending:c0c76106-1798327515",
+      "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
         "artifact": 17941686519,
@@ -36602,6 +36611,9 @@
         "provider": "claude-3",
         "run": "52017081852"
       },
+      "started_at": "2026-12-26T23:25:42Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -36615,9 +36627,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-26T23:21:29Z",
+    "at": "2026-12-26T23:25:42Z",
     "url": "",
-    "what": "suggestions (server) on claude-8"
+    "what": "review #9483 on claude-3"
   },
   "last_sweep": {
     "at": "2026-12-26T23:20:04Z",
