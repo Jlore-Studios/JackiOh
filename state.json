@@ -31994,11 +31994,11 @@
           "provider": "claude-7",
           "tier": "strong"
         },
-        "at": "2026-12-26T08:54:18Z",
+        "at": "2026-12-26T09:00:10Z",
         "built_by": "claude-7",
         "by": "`claude` (strong)",
         "carried_from": "51a0840a6c8e692f8b99df7d188a049f58724c58",
-        "resolved_by": "`claude` (strong)",
+        "resolved_by": "`claude` (strong) twice",
         "sha": "c838a3a64cac010d97ab4b531c28e00291bce86f"
       },
       "cross_rounds": 0,
