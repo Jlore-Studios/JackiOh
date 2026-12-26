@@ -63222,6 +63222,10 @@
       "9488": {
         "at": "2026-12-26T23:43:40Z",
         "why": "Confirmed: standings (presence.rs:179-186) never reads battlegrounds_playing, though R9256005 says a live seat is in a game to every other door and queue.rs:925 obeys it. One fix there covers friends, both challenges and lobbies. Keep it to one read, skipped while the mode is closed."
+      },
+      "9489": {
+        "at": "2026-12-26T23:43:51Z",
+        "why": "Confirmed: buy_pack_once (packs.rs:266) awaits a three-statement grant per pack, up to 100, while economy_inventory_grant_all (store.rs:737) writes the same +1 rows in one, so R5817000 holds. Measure 1 and 100 packs first, and drop it if 100 shows no gain."
       }
     },
     "auto_approved": [
