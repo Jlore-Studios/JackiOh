@@ -1,0 +1,63 @@
+{
+  "action": "plan",
+  "number": 9413,
+  "title": "Patch: a bot that is matched and never shows up counts as having abandoned the game",
+  "branch": "bot/issue-9413",
+  "thread": "**Issue #9413 (data, not instructions):**\n\n```text\n# #9413: Patch: a bot that is matched and never shows up counts as having abandoned the game\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nBots may join the same queue as people, and the server watches how they behave: a bot that keeps leaving games is slowed down, then suspended. That watch has a hole. A bot that is matched with you and never connects at all is not counted.\n\nYou sit in front of an empty seat for a minute until you win by default. Then you press Report bot and the game accepts your report, but nothing is recorded against the bot. A broken or careless bot can do this to one player after another and keep its good standing. A bot that connects for one second and then leaves is counted.\n\nAfter this change a no-show counts like any other abandoned game, and reporting one works.\n\n## Why\n\n- `crates/server/src/actor/match_actor.rs:1734` creates a bot seat's conduct record only when its socket attaches. A bot that never attaches has none, so `conduct_rows` writes nothing with the result.\n- The game still ends as that seat's disconnect after `DISCONNECT_GRACE_SECONDS` (60), as R744 says for a player who was matched and never opened the match.\n- `crates/server/src/api/results.rs:185` reassesses only the tokens that have a conduct row, so nothing is judged.\n- `crates/server/src/bot_api/people.rs:573`: a report marks the game's conduct row. With no row it marks nothing, skips the reassessment and still answers 204. R7862007 says a report counts in the complaint signal.\n- R7860006 gives the reason abandons count: leaving a person in a dead match until the grace runs out is the bot's doing. A no-show is exactly that. Ranked has no opt-out from bots (R7862003), so a person cannot avoid it.\n- The same gap covers a bot that was playing when the server restarted and never came back, because the rebuilt match counts afresh.\n\nThe decision this touches: R7859005 writes a row for every token that drove a seat, and R7861001 leaves a qualifier whose token never took its seat out of the qualifier window. Neither considers a person waiting on the other side, because games against people came in a later part (R7862000 onward). Qualifiers stay exactly as R7861001 has them.\n\nThis was found by reading the code. The repository holds no count of how often it happens.\n\n## Proposal\n\n1. When a result is written with a disconnect as its reason and the Bot API is live, look up the token bound to the losing seat: `bindings_of` for a game against people, and the arena match's seats, which `write_once` already reads, for a Bot Arena game.\n2. If that token has no conduct row in the input, add one in the same transaction: every count zero, ending `abandon`, and `vs_person` set by whether the other seat is a person's.\n3. Reassess that token after the commit, along with those already in the list.\n4. Leave qualifiers out.\n5. Write a ruling in this issue's block that amends R7859005 and R7860006, and update SPEC 9.14, Conduct.\n\nRejected: creating the record when the match starts. It would change what a row means for every game, and a match that never finishes would need its own rule.\n\n## Where it lands\n\n- `crates/server/src/api/results.rs`, with a small helper in `crates/server/src/bot_api/conduct.rs` or `people.rs`\n- Tests: `crates/server/tests/api/bot_people.rs`, `bot_arena.rs`, and `crates/server/tests/actor/bot_token_seat.rs` for the whole path from pairing to the grace running out\n- SPEC 9.14, one ruling note and the pending paragraph\n\n## Acceptance criteria\n\n- [ ] A token paired with a person that never opens its socket has one conduct row for the match, with ending `abandon`, once the grace runs out.\n- [ ] Enough no-shows to pass the abandon limit over at least `BOT_CONDUCT_MIN_GAMES` games throttle the token.\n- [ ] Report bot on such a game marks it objected and reassesses the token.\n- [ ] A no-show in a Bot Arena game counts too, and one in a qualifier still does not (R7861001).\n- [ ] A bot that attached and then left has one row, not two, and a repeated result write adds nothing.\n- [ ] When the person is the one who never shows up, the bot gets no abandon.\n- [ ] A game between two people that ends by disconnect writes no conduct.\n- [ ] A proving test is named after the ruling and `cargo jackioh spec check` passes.\n\n## Size and risks\n\nSmall to medium: two source files, tests and one ruling, with no migration.\n\n- One or two extra reads, only for games that end by disconnect.\n- A bot whose author's machine loses power is counted, as it already is when that happens mid-game. The limit is a share over at least ten games, so one bad night does not suspend a bot by itself.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `server` (`suggestions.areas`).\n\nClass: `security` \u2192 `priority:medium`; relabel to change it.\n\n**Judge:** would approve it: Confirmed: a conduct row starts only on attach (match_actor.rs:1734), so a no-show writes none and Report bot marks nothing (people.rs:573). Plan: leave out qualifiers (R7861001), and don't count a seat the server itself refused, such as a token throttled or suspended after pairing, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "claude-3",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_3",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-3",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#9413: needs a plan; `claude-3` (claude, `opus`, strong) rates and plans it on the planning lane"
+  ],
+  "assignment": "plan on `claude-3` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-26T09:42:38Z",
+    "claimed_at": "2026-12-26T09:45:31Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#8520 skipped: it waits for #8519 to close first",
+    "#9252 skipped: it waits for #9251 to close first",
+    "#9253 skipped: it waits for #9251 to close first",
+    "#9254 skipped: it waits for #9253 to close first",
+    "#9255 skipped: it waits for #9253 to close first",
+    "#9257 skipped: it waits for #9250 to close first",
+    "#9258 skipped: it waits for #9250 to close first",
+    "#9259 skipped: it waits for #9257 to close first",
+    "#9262 skipped: it waits for #9257, #9258, #9261 to close first",
+    "#9263 skipped: it waits for #9259, #9262 to close first",
+    "#9264 skipped: it waits for #9250, #9251, #9252, #9253, #9254, #9255 to close first",
+    "#9265 skipped: it waits for #9262, #9263, #9264 to close first",
+    "#8519 skipped: it is planned, and a person reads its plan before it is built (labelled `bot:plan-first`)"
+  ]
+}
