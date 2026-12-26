@@ -1,0 +1,64 @@
+{
+  "action": "plan",
+  "number": 9388,
+  "title": "Patch: Corpse Eater and its Legacy copy say a Token's death does not feed them",
+  "branch": "bot/issue-9388",
+  "thread": "**Issue #9388 (data, not instructions):**\n\n```text\n# #9388: Patch: Corpse Eater and its Legacy copy say a Token's death does not feed them\nOpened by @jgoetzmann-bot.\n\n## What it actually means\nCorpse Eater grows in your hand: \"When a Unit dies, gain its Attack and Health.\" In play, a Token's death gives it nothing. If a 2/2 Token and a 2/2 card both die, the Eater gains +2/+2, not +4/+4, and nothing on the card says why. After this change the card says \"When a non-Token Unit dies\". How it plays does not change.\n\n## Why\n- **The text promises more than the card does.** Both copies stop when the dead Unit is a Token (`crates/cards/src/scripts/core/c089_corpse_eater.rs:48`, `crates/cards/src/scripts/training_grounds/c056_corpse_eater.rs:42`). No face of either says so.\n- **The behavior is deliberate, so only the words are wrong.** R11 lists \"tokens never feed Corpse Eater\", and tests hold it on both cards (`r11_a_unit_token_never_reaches_a_graveyard_so_it_never_feeds_the_eater`).\n- **The game already has the right words, and a rule that asks for them.** Corpse Recycler skips Tokens too and prints \"After a non-Token Unit dies\". R8716000 says the same effect has the same words on every card, \"and a different effect visibly different ones\". The difference matters here, because other cards that say a Unit dies do count Tokens, such as Recessive Replicators and Distributed Mind.\n- **New players meet it.** Two tutorial lessons deal the Training Grounds copy (`apps/web/src/tutorial/lessons/finale.ts:27`, `keywords.ts:35`).\n\n## Proposal\nOn both faces of Corpse Eater and Legacy: Corpse Eater, change \"When a Unit dies\" to \"When a non-Token Unit dies\", in English and in Chinese, using the Chinese words Corpse Recycler already has. Change both copies together, as R4423000 did for these two cards. Add the pair to \u00a75.4's table of one wording for each effect, so the next card that skips Tokens prints it.\n\nRejected: letting Tokens feed the Eater. That is a balance change and would undo R11.\n\n## Where it lands\n- `crates/cards/catalog.json` (`core-089`, `traininggrounds-056`)\n- `crates/cards/card-text.yaml` (the Chinese text), and `crates/cards/chinese.json` regenerated from it\n- SPEC \u00a75.4 (the wording table), \u00a78.4 row 89 and \u00a78.11 row 56, with a short ruling\n- `crates/cards/tests/cross/card_text.rs`, for the check that holds the wording\n- One pending patch fragment in `crates/cards/patches/pending/`\n\n## Acceptance criteria\n- [ ] All four faces read \"When a non-Token Unit dies, gain \u2026\", and the Chinese faces say the same.\n- [ ] A test named after the ruling fails if a face of either card drops \"non-Token\" while its script still skips Tokens.\n- [ ] The existing tests that a Token never feeds the Eater, on both cards, pass unchanged.\n- [ ] No card script changes, so no replay plays differently.\n- [ ] `cargo jackioh catalog check`, `patches check` and `spec check` pass.\n\n## Size and risks\nVery small: the text of two cards, two spec rows, one table row and one test. The risk is a snapshot or a text-length check that needs the longer line. No game rule changes.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `rules` (`suggestions.areas`).\n\nClass: `polish` \u2192 `priority:medium`; relabel to change it.\n\n**Judge:** would approve it: Confirmed: both Eaters skip Tokens (core c089:48, TG c056:42) but print \"When a Unit dies\"; Corpse Recycler prints \"non-Token\", as R8716000 asks. No other card is left. Text only; check the longer line still fits the face, as shared/tests/face.rs:695 expects no short form, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "claude-3",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_3",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-3",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#9388: needs a plan; `claude-3` (claude, `opus`, strong) rates and plans it on the planning lane"
+  ],
+  "assignment": "plan on `claude-3` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-26T04:42:11Z",
+    "claimed_at": "2026-12-26T05:35:14Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#8520 skipped: it waits for #8519 to close first",
+    "#9252 skipped: it waits for #9251 to close first",
+    "#9253 skipped: it waits for #9251 to close first",
+    "#9254 skipped: it waits for #9253 to close first",
+    "#9255 skipped: it waits for #9253 to close first",
+    "#9257 skipped: it waits for #9250, #9256 to close first",
+    "#9258 skipped: it waits for #9250, #9256 to close first",
+    "#9259 skipped: it waits for #9257 to close first",
+    "#9261 skipped: it waits for #9260 to close first",
+    "#9262 skipped: it waits for #9257, #9258, #9261 to close first",
+    "#9263 skipped: it waits for #9259, #9262 to close first",
+    "#9264 skipped: it waits for #9250, #9251, #9252, #9253, #9254, #9255 to close first",
+    "#9265 skipped: it waits for #9262, #9263, #9264 to close first",
+    "#8519 skipped: it is planned, and a person reads its plan before it is built (labelled `bot:plan-first`)"
+  ]
+}
