@@ -63193,6 +63193,10 @@
       "9485": {
         "at": "2026-12-26T23:39:28Z",
         "why": "Confirmed: every later page reuses the token captured at opening (apps/web/src/replay/sources.ts:77, :117), so Try again resends a dead one; withSession (net/gate.ts:307) reads the current session and renews on a 401. Keep the 409 retry and failure reasons as they are."
+      },
+      "9486": {
+        "at": "2026-12-26T23:39:30Z",
+        "why": "Confirmed: the Tower's loader drops deck looks (AssaultPage.tsx:49), its fight passes no portraits (FightScreen.tsx:108, :233), and emotes.ts:27 redraws with Math.random on reload. No ruling chose this. Keep free practice's draw as is, and make the saved field optional."
       }
     },
     "auto_approved": [
