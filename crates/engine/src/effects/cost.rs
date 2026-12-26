@@ -4,6 +4,7 @@
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
+use crate::chance::{ChanceRoll, tell_own_chance};
 use crate::config::{INFLATION_CHANCE, INFLATION_CHANCE_STEP, INFLATION_COST, INFLATION_ROLL_SIDES};
 use crate::damage::DamageTarget;
 use crate::effects::targets::{PlayerSpec, TargetSpec, player_of, resolve_target};
@@ -144,6 +145,10 @@ pub fn set_cost_override_random(args: SetCostOverrideRandomArgs) -> Effect {
         let low = args.low.max(0);
         let high = args.high.max(low);
         let cost = low + ctx.sink.rng.int(high - low + 1);
+        tell_own_chance(
+            ctx,
+            ChanceRoll::range(cost, 0, low, high, |cost| format!("Costs ({cost})")),
+        );
         match find_instance_mut(ctx.sink.state, &card.id) {
             Some(live) => live.cost_override = Some(cost),
             None => card.cost_override = Some(cost),
@@ -238,6 +243,13 @@ pub fn inflate(args: InflateArgs) -> Effect {
                     |rng| rng.int(INFLATION_ROLL_SIDES) < chance,
                     |kept, next| if own { kept && next } else { kept || next },
                 );
+            let odds = f64::from(chance) / f64::from(INFLATION_ROLL_SIDES);
+            let told = if own {
+                ChanceRoll::of(!hit, 1.0 - odds, lucky, "Same cost", "Costs (1) more")
+            } else {
+                ChanceRoll::of(hit, odds, lucky, "Costs (1) more", "Same cost")
+            };
+            tell_own_chance(ctx, told);
             if hit && let Some(card) = find_instance_mut(ctx.sink.state, &id) {
                 card.cost_mod += INFLATION_COST;
             }

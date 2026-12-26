@@ -30,6 +30,10 @@ fn roll_of(rng: &mut Rng, even: bool, most: i32) -> i32 {
     }
 }
 
+fn tokens(count: i32) -> String {
+    format!("Summon {count}")
+}
+
 fn book_of_tokens(radiant: bool, even: bool) -> Script {
     Script {
         cry: Some(hook(move |ctx| {
@@ -43,9 +47,14 @@ fn book_of_tokens(radiant: bool, even: bool) -> Script {
             } else {
                 roll(&mut *ctx.rng)
             };
-            (0..count)
-                .map(|_| summon(json_as(json!({ "defId": RUSH_TOKEN, "radiant": radiant }))))
-                .collect()
+            let told = if even {
+                ChanceRoll::range(count, lucky, MIN_TOKENS, most, tokens)
+            } else {
+                let weights = [(MIN_TOKENS, f64::from(ONE_TOKEN_CHANCE)), (most, f64::from(PERCENT - ONE_TOKEN_CHANCE))];
+                ChanceRoll::number(count, lucky, weights, tokens)
+            };
+            let summons = (0..count).map(|_| summon(json_as(json!({ "defId": RUSH_TOKEN, "radiant": radiant }))));
+            [report_chance(told)].into_iter().chain(summons).collect()
         })),
         ..Script::default()
     }

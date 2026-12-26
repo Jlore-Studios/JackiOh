@@ -6522,6 +6522,16 @@ describe("R4707001 R4707002 Extended statistics' rolled outcomes", () => {
       ],
     },
   ];
+  /** R8856000: what Book of Knowledge drew, a range of its own. */
+  const CHANCES = [
+    {
+      kind: "chance",
+      rows: [
+        rolledRow("classic-024:2", "Draw 2", 0.5, 0.48, 40, 0.52, "B"),
+        rolledRow("classic-024:1", "Draw 1", 0.5, 0.52, 41, 0.48, "C"),
+      ],
+    },
+  ];
   /** R8850001: Money Machine's flips, one a rare number of coins the server calls not relevant. */
   const RARE_COINS = [
     {
@@ -6559,7 +6569,9 @@ describe("R4707001 R4707002 Extended statistics' rolled outcomes", () => {
                       ? CRITS
                       : id === "meditative-054"
                         ? RARE_COINS
-                        : [];
+                        : id === "classic-024"
+                          ? CHANCES
+                          : [];
           const body = { ...MOCK_DRILL_DOWN, face: "all", faces: FACES, variants: [], outputs };
           return json(older ? body : { ...body, rolled, rollsOutcomes: rolled.length > 0 || id === UNROLLED });
         }
@@ -6728,6 +6740,17 @@ describe("R4707001 R4707002 Extended statistics' rolled outcomes", () => {
     expect(crits!.querySelector("caption")).toHaveTextContent("Crits");
     expect(rowNames(crits!)).toEqual(["Crit", "No crit"]);
     expect(within(panel).getByTestId(statsTestid.extendedOutcomesFew)).toHaveTextContent("No outcome has enough games yet.");
+  });
+
+  it("R8856000 a card's own printed chance or range shows under Chances", async () => {
+    serve();
+    at("/stats?card=classic-024&extended=outcomes");
+    render(<StatsRoute />);
+    const panel = await screen.findByTestId(statsTestid.extendedPanel, undefined, SLOW);
+    const [chances] = await rolledTables(panel);
+    expect(chances).toHaveAttribute("data-kind", "chance");
+    expect(chances!.querySelector("caption")).toHaveTextContent("Chances");
+    expect(rowNames(chances!)).toEqual(["Draw 2", "Draw 1"]);
   });
 
   it("R8850001 the outcomes of a rare number of coins are hidden under Relevant only and counted", async () => {

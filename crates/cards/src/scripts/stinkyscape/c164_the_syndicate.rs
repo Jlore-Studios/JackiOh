@@ -22,16 +22,17 @@ fn roll(ctx: &mut EffectContext<'_>) -> Vec<Effect> {
     if !in_deck {
         return vec![];
     }
-    let exile_chance = param(&*ctx, "exileChance");
-    let radiant_chance = param(&*ctx, "radiantChance");
+    let [exile_chance, radiant_chance] = ["exileChance", "radiantChance"].map(|key| param(&*ctx, key));
     let roll = ctx.rng.int(PERCENT);
-    if roll < exile_chance {
+    let effects = if roll < exile_chance {
         vec![exile(json_as(json!({ "target": { "of": "instance", "instanceId": traded } })))]
     } else if roll < exile_chance + radiant_chance {
         vec![set_radiant(json_as(json!({ "instanceId": traded })))]
     } else {
         vec![]
-    }
+    };
+    let odds = [("Exiled", exile_chance), ("Made Radiant", radiant_chance)];
+    report_then(ChanceRoll::percents(roll, odds, "Unchanged"), effects)
 }
 
 fn syndicate() -> Script {

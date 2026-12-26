@@ -18,7 +18,10 @@ pub fn script() -> CardScripts {
             let lucky =
                 ctx.live_self().map_or(0, |me| lucky_on(&*ctx.state, me)) + luck_of(&*ctx.state, ctx.controller);
             let amount = ctx.rng.lucky(lucky, roll, Ord::max);
-            vec![damage(json_as(json!({ "to": { "of": "chosen" }, "amount": amount })))]
+            vec![
+                report_chance(ChanceRoll::range(amount, lucky, lo, hi, |amount| format!("Deal {amount}"))),
+                damage(json_as(json!({ "to": { "of": "chosen" }, "amount": amount }))),
+            ]
         })),
         ..Script::default()
     };
