@@ -37,7 +37,7 @@ const played = new Map<string, PlayedLobby>();
 export function playedLobby(seed = "fixture"): PlayedLobby {
   const kept = played.get(seed);
   if (kept !== undefined) return kept;
-  const setup = { seed, seats: Array.from({ length: 8 }, (_, seat) => ({ name: `Player ${String(seat + 1)}`, bot: seat % 4 })) };
+  const setup = { seed, seats: Array.from({ length: 8 }, (_, seat) => ({ name: `Player ${String(seat + 1)}`, bot: 1 + (seat % 4) })) };
   const combats: BgState[] = [];
   let state = stateOf({ create: { setup } });
   let salts = 0;
