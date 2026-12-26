@@ -31967,13 +31967,24 @@
       "stop_requested": false,
       "taken_asks": [],
       "votes": {
-        "approvals": [],
-        "builder": "claude",
-        "built_by": "claude-3",
+        "approvals": [
+          "claude"
+        ],
+        "builder": "",
+        "built_by": "",
         "rejections": [],
-        "reviews": [],
-        "sha": "8ea8de9dd145f1868fab08de9fe5b4d9d9326580",
-        "tiers": {}
+        "reviews": [
+          {
+            "family": "claude",
+            "provider": "claude-3",
+            "run": "51902357330",
+            "tier": "strong"
+          }
+        ],
+        "sha": "51a0840a6c8e692f8b99df7d188a049f58724c58",
+        "tiers": {
+          "claude": "strong"
+        }
       },
       "waiting_comment": 8084789220
     },
