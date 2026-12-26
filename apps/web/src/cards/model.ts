@@ -10,13 +10,12 @@
 
 import { getLocale, type Locale } from "../i18n/i18n.ts";
 import { face } from "../wasm/index.ts";
-import type { FaceModel } from "../wire/generated/FaceModel.ts";
+import type { FaceModel as DrawnFace } from "../wire/generated/FaceModel.ts";
 import type { FaceSource } from "../wire/generated/FaceSource.ts";
 import type { MarketUpgradeView } from "../wire/generated/MarketUpgradeView.ts";
 import type { RichText } from "../wire/generated/RichText.ts";
 import type { Utf16Range } from "../wire/generated/Utf16Range.ts";
 
-export type { FaceModel } from "../wire/generated/FaceModel.ts";
 export type { FaceSource } from "../wire/generated/FaceSource.ts";
 export type { InPlay } from "../wire/generated/InPlay.ts";
 export type { FaceCost } from "../wire/generated/FaceCost.ts";
@@ -28,6 +27,9 @@ export type { StateBadge } from "../wire/generated/StateBadge.ts";
 export type { StateBadgeKind } from "../wire/generated/StateBadgeKind.ts";
 export type { TuneChange } from "../wire/generated/TuneChange.ts";
 export type { RolledPower } from "../wire/generated/RolledPower.ts";
+
+/** What a card's face shows: the module's answer. R9260002: Battlegrounds gives it the tier its cost gem prints instead. */
+export type FaceModel = DrawnFace & { tier?: number };
 
 /** What a face is not: the answer a card call gives is always a face. */
 function faceOf(answer: ReturnType<typeof face>): FaceModel {

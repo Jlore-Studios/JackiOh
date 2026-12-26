@@ -648,6 +648,7 @@ pub const TURN_SCORER_WAIVED: &[(&str, &str)] = &[
     ("stinkyscape-067", NO_RANKING),
     ("stinkyscape-107", NO_RANKING),
     ("stinkyscape-112", NO_RANKING),
+    ("stinkyscape-125", NO_RANKING),
     ("stinkyscapeplus-006", NO_RANKING),
     ("stinkyscapeplus-055", NO_RANKING),
     ("stinkyscapeplus-058", NO_RANKING),
@@ -860,10 +861,6 @@ pub const ACTIVATION_LINE_WAIVED: &[(&str, &str)] = &[
         "stinkyscape-018-3",
         "token summoned into the backrow only (S #18 Imitated Instrumentality), never played from a hand",
     ),
-    (
-        "stinkyscape-039",
-        "listing candidate: Hard never played it in pass 1 of sweep-2026-10-28.md (4 affordable turns); sweep-2026-12-08.md pass 2: 4 plays in 84 playable turns",
-    ),
     ("stinkyscape-050", CLEARED_2026_10_28),
     ("stinkyscape-051", CLEARED_2026_10_28),
     (
@@ -910,10 +907,6 @@ pub const ACTIVATION_LINE_WAIVED: &[(&str, &str)] = &[
     ),
     ("stinkyscape-112", CLEARED_2026_10_28),
     ("stinkyscape-116", CLEARED_2026_10_28),
-    (
-        "stinkyscape-125",
-        "Hard plays it: sweep-2026-12-08.md pass 2, 10 plays in 75 playable turns",
-    ),
     ("stinkyscape-140", CLEARED_2026_10_28),
     (
         "stinkyscape-141",
@@ -1795,6 +1788,9 @@ pub struct EvalWeights {
     /// R7999000: per crystal a side's coming maxima stand above (signed) those its count alone gives while it
     /// holds a max mana upkeep (VG #190's Payday Loan; `evaluate::upkeep_crystals`).
     pub max_mana_upkeep: f64,
+    /// R9131020: per deal a side has taken with VG #190 Deal with the Devil (`evaluate::deals_taken`), so the
+    /// seat takes one its price would put off.
+    pub deal_taken: f64,
     /// R9019000: per crystal a side's coming maxima stand above (signed) those its turns started alone give,
     /// each refresh at `stay_turn_share` of the one before, while it holds no max mana upkeep
     /// (`evaluate::lasting_crystals`: FvH #152, #18 and #72.1, IA #135, Stinkyscape #7, S+ #95).
@@ -1871,6 +1867,13 @@ pub const AI_HELD_EFFECT_FLAT_FIRINGS: f64 = 2.0;
 
 /// R9020000: the cards whose held effect keeps its flat worth in a decision: VG #97's hunt, held by the enemy.
 pub const AI_FLAT_HELD_EFFECTS: [&str; 1] = ["vainglorious-097"];
+
+/// R9131020: VG #190 Deal with the Devil, whose deals taken `EvalWeights::deal_taken` prices.
+pub const AI_DEAL_CARD: &str = "vainglorious-190";
+
+/// R9131020: M #26 Alternate Fate, traded away beside the seat's own Field Spell or Field Trap, or while its
+/// opponent shows none (`evaluate::dead_in_hand`).
+pub const AI_TRADED_BY_FIELD_CARDS: [&str; 1] = ["meditative-026"];
 
 /// R9127000: the held effects no probe prices, so each firing counts the flat one: both players hold them,
 /// and a price for each side would no longer cancel out (R9020000).
@@ -2223,6 +2226,9 @@ pub const AI_EVAL: EvalWeights = EvalWeights {
     // R7999000: by reasoning, unscreened (#7999): a crystal of a coming turn's maximum at half the crystal
     // `unspent_mana` prices, since a later turn's mana may find nothing to buy. 0 turns it off (GREEDY_EVAL).
     max_mana_upkeep: 0.4,
+    // R9131020 (issue #9131): 8.0, asked for by the designer: Metal Flesh breaks even at about 22 Health;
+    // devil_deals.rs's scenes settle it. 0 turns it off (GREEDY_EVAL).
+    deal_taken: 8.0,
     // R9019000 (issue #9019): 0.2, half `max_mana_upkeep`: a crystal held for good is worth at most 0.8.
     // Forced pairs (stats --force felinorsvshumans-152, games 1-40), the holder 55.0% -> 55.0%, paired +0.000,
     // 0 decided, 3 diverged vs control d9bea5780: inconclusive (R4319000); lasting_mana.rs's r9019000_ tests
@@ -2448,6 +2454,8 @@ pub const DISCOUNT_WAIVED: &[(&str, &str)] = &[
     ("stinkyscape-004-5", DISCOUNT_OFF_PLAY),
     ("stinkyscape-021", LISTING_CANDIDATE),
     ("stinkyscape-112", DISCOUNT_OFF_PLAY),
+    ("stinkyscape-121", DISCOUNT_UNFOUND),
+    ("stinkyscape-125", DISCOUNT_OFF_PLAY),
     ("stinkyscape-126", DISCOUNT_OFF_PLAY),
     ("stinkyscape-130", LISTING_CANDIDATE),
     ("stinkyscape-137-4", DISCOUNT_UNFOUND),
@@ -2660,6 +2668,11 @@ pub const CLEAR_WAIVED: &[(&str, &str)] = &[
     ("stinkyscape-137-3", CLEAR_UNLISTED),
     ("stinkyscape-146", CLEAR_NO_REMOVAL),
     ("stinkyscape-150", LISTING_CANDIDATE),
+    (
+        "stinkyscape-151",
+        "it clears no enemy Unit: of its ten random effects, two replace or exile its own side and one lands its \
+         Interceptors on top of cards, so the beam has no sure clear to keep",
+    ),
     ("stinkyscape-t-anomaly-found", CLEAR_UNLISTED),
     ("stinkyscape-t-korrelite", CLEAR_UNLISTED),
     ("stinkyscapeplus-020", CLEAR_UNLISTED),
@@ -2801,6 +2814,13 @@ pub const LAST_RESORT_WAIVED: &[(&str, &str)] = &[
          ruling of its own",
     ),
     (
+        "vainglorious-054",
+        "listing candidate: only its Mighty play discards the deck, and the search counts the fatigue after at \
+         nothing (AI_EVAL.fatigue_draw), but it is played for all four Heroic options at once, a play \
+         `legal_actions` lists and the search weighs with no list (R5865020), so whether to hold it is a ruling \
+         of its own",
+    ),
+    (
         "vainglorious-096-1",
         "listing candidate: its Cry exiles its controller's hand, deck, graveyard and board and the search counts \
          the fatigue after at nothing (AI_EVAL.fatigue_draw), but it is played for the Heroic option it summons or \
@@ -2877,6 +2897,11 @@ pub const HELD_UNSUPPORTED_WAIVED: &[(&str, &str)] = &[
     ("stinkyscape-171", UNSUPPORTED_ACTIVATE),
     ("stinkyscape-172", UNSUPPORTED_ACTIVATE),
     ("stinkyscape-173", UNSUPPORTED_ACTIVATE),
+    (
+        "stinkyscapeplus-121-1",
+        "a token Stinkyscape+ #121 Toxopid's Cry summons into its Legs' zones: it reaches no hand, so no hold can \
+         reach it, and its worth is the Toxopid it keeps Indestructible",
+    ),
     ("stinkyscapeplus-122", UNSUPPORTED_END_OF_TURN),
     ("stinkyscapeplus-123", UNSUPPORTED_END_OF_TURN),
     ("stinkyscapeplus-126", UNSUPPORTED_ACTIVATE),
@@ -3175,6 +3200,7 @@ pub const GREEDY_EVAL: EvalWeights = EvalWeights {
     random_targets: 0.0,
     enemy_zone_lock: 0.0,
     max_mana_upkeep: 0.0,
+    deal_taken: 0.0,
     lasting_max_mana: 0.0,
     infinite_mana: 0.0,
     threat_per_damage: 0.4,
@@ -3868,6 +3894,7 @@ mod tests {
             random_targets,
             enemy_zone_lock,
             max_mana_upkeep,
+            deal_taken,
             lasting_max_mana,
             infinite_mana,
             threat_per_damage,
@@ -3986,6 +4013,7 @@ mod tests {
         assert_eq!(random_targets, 0.0, "random_targets");
         assert_eq!(enemy_zone_lock, 0.0, "enemy_zone_lock");
         assert_eq!(max_mana_upkeep, 0.0, "max_mana_upkeep");
+        assert_eq!(deal_taken, 0.0, "deal_taken");
         assert_eq!(lasting_max_mana, 0.0, "lasting_max_mana");
         assert_eq!(infinite_mana, 0.0, "infinite_mana");
         assert_eq!(threat_per_damage, 0.4, "threat_per_damage");

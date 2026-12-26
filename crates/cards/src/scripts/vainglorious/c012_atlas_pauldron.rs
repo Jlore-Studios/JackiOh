@@ -1,6 +1,7 @@
 //! SPEC §8.16 VG #12 Atlas Pauldron (R5865653, R384, R3557002).
 //! Its hero (`hero_armor`, R124) and Units (an aura) have Armor {armor}. Activate: Freeze a declared Unit,
-//! either side; once a turn, Radiant twice, its "permanent" a Unit (R3557002).
+//! either side; once a turn, Radiant twice, its "permanent" a Unit (R3557002), then an extra turn cooldown
+//! (R1841000); `script_before_9131` has none (R767000).
 
 use jackioh_engine::effects::freeze;
 use jackioh_engine::prelude::*;
@@ -27,12 +28,15 @@ fn armor_aura() -> AuraHook {
     })
 }
 
-fn face(uses: i32) -> Script {
+fn face(uses: i32, cools: bool) -> Script {
     let chill = ActivationDecl {
         id: "freeze".to_string(),
         label: "Freeze a Unit".to_string(),
         uses: ActivationUses::Count(uses),
-        cost: None,
+        cost: cools.then(|| ActivationCost {
+            extra_turn_cooldown: Some(true),
+            ..ActivationCost::default()
+        }),
         targets: vec![TargetDecl::target(1, 1, json!({ "side": "any", "of": ["unit"] }))],
         modes: Vec::new(),
         can_activate: None,
@@ -52,8 +56,15 @@ fn face(uses: i32) -> Script {
 
 pub fn script() -> CardScripts {
     CardScripts {
-        base: face(1),
-        radiant: face(2),
+        base: face(1, true),
+        radiant: face(2, true),
+    }
+}
+
+pub fn script_before_9131() -> CardScripts {
+    CardScripts {
+        base: face(1, false),
+        radiant: face(2, false),
     }
 }
 
@@ -88,6 +99,28 @@ mod tests {
 
     fn frozen(s: &Scenario, card: &CardInstance) -> bool {
         s.card(&card.id).frozen.is_some()
+    }
+
+    /// R1841000: used on one turn it rests the next, and is back the turn after; before #9131 it never rested (R767000).
+    #[test]
+    fn r1841000_r767000_a_used_activate_rests_its_controllers_next_turn_and_the_kept_script_never() {
+        let freezes = |radiant: bool, rests: bool| {
+            let mut s = pauldron(radiant);
+            let target = json!({ "ability": "freeze", "targets": pick::instance(&s.unit_at(P2, 1)) });
+            for (turn, used) in [(0, true), (1, !rests), (2, true)] {
+                if used {
+                    s.activate(super::ID, target.clone());
+                } else {
+                    s.expect_refused(|s| s.activate(super::ID, target.clone()));
+                }
+                s.end_turn().end_turn();
+                assert_eq!(s.state().active, P1, "turn {turn}");
+            }
+        };
+        for radiant in [false, true] {
+            freezes(radiant, true);
+            crate::under_kept(super::ID, super::script_before_9131(), || freezes(radiant, false));
+        }
     }
 
     /// R5865653: "a Unit" is either side's, its controller's own included, on both faces.

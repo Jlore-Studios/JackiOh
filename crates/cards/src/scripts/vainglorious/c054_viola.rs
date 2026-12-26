@@ -1,6 +1,6 @@
-//! SPEC §8.16 VG #54 Viola (R5865100, R5865020, R5865314, R5865400, R5865403, R5865454, R5865455, R5865456;
-//! §6.3, R453, R5237001).
-//! Heroic; Mighty's premium discards the hand. Cry: Immune until her controller's next turn (a self-only cap
+//! SPEC §8.16 VG #54 Viola (R5865100, R5865020, R5865314, R5865400, R5865403, R5865454, R5865455, R5865456,
+//! R9131002; §6.3, R453, R5237001, R767000).
+//! Heroic; Mighty's premium discards the deck (the hand before #9131, `script_before_9131`). Cry: Immune until her controller's next turn (a self-only cap
 //! of 0), then 3 random Notes (Radiant: one of each, base and Radiant, at (0)). Options, kept as her text:
 //! Melodious Tune's Spell Damage counts Spells resolved; Harmony and Discord cast a base Note once a turn;
 //! Power Ballad spends the last 3 Notes tracked on the song their Harmony count picks.
@@ -20,6 +20,9 @@ const MELODIOUS: &str = "melodiousTune";
 const HARMONY: &str = "harmony";
 const DISCORD: &str = "discord";
 const BALLAD: &str = "powerBallad";
+/// Mighty's premium, a `MightyTerms` flag: the deck, before #9131 the hand.
+const DISCARD_DECK: &str = "discardDeck";
+const DISCARD_HAND: &str = "discardHand";
 const OPTIONS: [&str; 4] = [MELODIOUS, HARMONY, DISCORD, BALLAD];
 
 /// Power Ballad's Notes, and the most she tracks.
@@ -277,10 +280,10 @@ fn ballad_activate() -> ActivationDecl {
     }
 }
 
-fn face(radiant: bool) -> Script {
+fn face(radiant: bool, premium: &str) -> Script {
     Script {
         modes: vec![heroic_modes(&OPTIONS)],
-        static_flags: Some(json_as(json!({ "mighty": { "discardHand": true } }))),
+        static_flags: Some(json_as(json!({ "mighty": { premium: true } }))),
         hero_guard: Some(guard()),
         conditional_keywords: Some(option_keywords()),
         triggers: vec![note_grant_watcher(), watcher()],
@@ -296,8 +299,15 @@ fn face(radiant: bool) -> Script {
 
 pub fn script() -> CardScripts {
     CardScripts {
-        base: face(false),
-        radiant: face(true),
+        base: face(false, DISCARD_DECK),
+        radiant: face(true, DISCARD_DECK),
+    }
+}
+
+pub fn script_before_9131() -> CardScripts {
+    CardScripts {
+        base: face(false, DISCARD_HAND),
+        radiant: face(true, DISCARD_HAND),
     }
 }
 
@@ -404,7 +414,7 @@ mod tests {
             let me = viola(&s);
             assert!(abilities(&s, &me).iter().all(|ability| ability != DISCORD && ability != BALLAD));
             s.activate(&me, json!({ "ability": HARMONY }));
-            s.expect_health(P1, 23);
+            s.expect_health(P1, 22);
             assert_eq!(tracked_plays_of(&viola(&s)).len(), 1);
         }
     }
@@ -634,18 +644,50 @@ mod tests {
         }
     }
 
-    /// R5865400: Mighty discards the hand first, then runs every option; the Cry's Notes stay.
+    /// Mighty with two cards in hand and six in the deck; how many of the deck reach the graveyard, how many of
+    /// the two are kept.
+    fn mighty(radiant: bool) -> (Scenario, usize, usize) {
+        let mut s = board(radiant, vec![json!(FILLER), json!(FILLER)], json!([]));
+        s.play(ID, json!({ "embiggen": true, "modes": [MIGHTY] }));
+        assert_eq!(notes_in_hand(&s).len(), if radiant { 4 } else { 3 }, "the Cry's Notes, added after");
+        let me = viola(&s);
+        let listed = abilities(&s, &me);
+        assert!(listed.iter().any(|ability| ability == HARMONY));
+        assert!(listed.iter().any(|ability| ability == DISCORD));
+        let discarded = s.pile(P1, "graveyard").len();
+        let kept = held(&s, FILLER).len();
+        (s, discarded, kept)
+    }
+
+    /// R9131002, R5865400: Mighty discards the whole deck first, then runs every option; the hand stays.
     #[test]
-    fn mighty_discards_the_hand_then_runs_every_option() {
+    fn r9131002_mighty_discards_the_deck_and_keeps_the_hand_then_runs_every_option() {
         for radiant in [false, true] {
-            let mut s = board(radiant, vec![json!(FILLER), json!(FILLER)], json!([]));
-            s.play(ID, json!({ "embiggen": true, "modes": [MIGHTY] }));
-            assert_eq!(s.count("discarded"), 2);
-            assert_eq!(s.hand(P1).len(), if radiant { 4 } else { 3 }, "the Cry's Notes alone");
-            let me = viola(&s);
-            let listed = abilities(&s, &me);
-            assert!(listed.iter().any(|ability| ability == HARMONY));
-            assert!(listed.iter().any(|ability| ability == DISCORD));
+            let (s, discarded, kept) = mighty(radiant);
+            assert_eq!((discarded, kept), (6, 2));
+            assert!(s.pile(P1, "library").is_empty());
+            assert!(s.pile(P1, "exile").is_empty(), "discarded, not exiled");
         }
+    }
+
+    #[test]
+    fn r9131002_an_empty_deck_still_lets_her_be_played_mighty() {
+        let mut s = board(false, vec![json!(FILLER)], json!([]));
+        s.state_mut().players[P1].library.clear();
+        s.play(ID, json!({ "embiggen": true, "modes": [MIGHTY] }));
+        assert_eq!(s.count("discarded"), 0);
+        assert_eq!(held(&s, FILLER).len(), 1);
+    }
+
+    /// R767000: before #9131 it discarded the hand, and the Cry's Notes stayed.
+    #[test]
+    fn r767000_the_kept_scripts_mighty_discards_the_hand() {
+        crate::under_kept(ID, script_before_9131(), || {
+            for radiant in [false, true] {
+                let (s, discarded, kept) = mighty(radiant);
+                assert_eq!((discarded, kept), (2, 0));
+                assert_eq!(s.pile(P1, "library").len(), 6);
+            }
+        });
     }
 }

@@ -551,8 +551,8 @@ describe("R81 inline pickers submit a play with no PendingChoice at all", () => 
     expect(screen.getByTestId("prompt-option-true")).toHaveTextContent("Embiggened");
   });
 
-  it('R5865551 a Tribute or discarded-hand Mighty choice reads "Play the normal or the Mighty version?" with a Mighty card not styled Radiant', () => {
-    // Catherine (VG #44, Mighty: Tribute) and Viola (VG #54, Mighty: Discard your hand) print one price.
+  it('R5865551 a Tribute or discarded-deck Mighty choice reads "Play the normal or the Mighty version?" with a Mighty card not styled Radiant', () => {
+    // Catherine (VG #44, Mighty: Tribute) and Viola (VG #54, Mighty: Discard your deck) print one price.
     for (const defId of ["vainglorious-044", "vainglorious-054"]) {
       const view = viewWith({ you: emptySide("p1", { hand: [card({ instanceId: "hh", defId })] }) });
       const interaction = playing(

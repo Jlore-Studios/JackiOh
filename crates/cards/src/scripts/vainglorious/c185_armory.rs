@@ -1,6 +1,8 @@
-//! SPEC §8.16 VG #185 Armory (R7776006, R7772001, R7776000, R5865100).
+//! SPEC §8.16 VG #185 Armory (R7776006, R7772001, R7776000, R5865100, R9131017, R767000).
 //! Aura: its controller's Units, itself included, have Armor `armor` (§10.4 layer 5, summed with every other
-//! Armor). Its lane ward is E30's `laneWard` (R7772001); its hero's immunity a hero guard capping each hit at 0
+//! Armor). It has Indestructible while another friendly Unit shares its lane (`shares_lane_with_ally`,
+//! R9131017); before #9131 (`script_before_9131`) that was E30's `laneWard` (R7772001), its controller's other
+//! Units Immune instead. Its hero's immunity a hero guard capping each hit at 0
 //! while `standing_named` counts `HERO_IMMUNE_AT` Armories. Death: one random Minion (`summon_random_minions`),
 //! Radiant on the Radiant face.
 
@@ -27,6 +29,17 @@ fn hero_immune() -> HeroGuardHook {
     })
 }
 
+/// R9131017: Indestructible while a friendly Unit shares its lane.
+fn guarded() -> ConditionalKeywordsHook {
+    read_hook(|args: HookArgs<'_>| {
+        if shares_lane_with_ally(args.state, args.self_) {
+            vec![Keyword::Indestructible]
+        } else {
+            vec![]
+        }
+    })
+}
+
 /// R7776006: Armor `armor` on its controller's Units in their units row or standing in a backrow.
 fn armor_aura() -> AuraHook {
     aura_hook(|args| {
@@ -43,13 +56,14 @@ fn armor_aura() -> AuraHook {
     })
 }
 
-fn face(radiant: bool) -> Script {
+fn face(radiant: bool, wards: bool) -> Script {
     Script {
         aura: Some(armor_aura()),
-        static_flags: Some(StaticFlags {
+        static_flags: wards.then(|| StaticFlags {
             lane_ward: Some(true),
             ..StaticFlags::default()
         }),
+        conditional_keywords: (!wards).then(guarded),
         hero_guard: Some(hero_immune()),
         death: Some(hook(move |ctx| summon_random_minions(ctx, 1, radiant, 0))),
         preview: Some(anywhere(|ctx| {
@@ -62,14 +76,21 @@ fn face(radiant: bool) -> Script {
 
 pub fn script() -> CardScripts {
     CardScripts {
-        base: face(false),
-        radiant: face(true),
+        base: face(false, false),
+        radiant: face(true, false),
+    }
+}
+
+pub fn script_before_9131() -> CardScripts {
+    CardScripts {
+        base: face(false, true),
+        radiant: face(true, true),
     }
 }
 
 #[cfg(test)]
 mod tests {
-    use super::ID;
+    use super::{ID, script_before_9131};
     use crate::testing::*;
 
     const MINIONS: [&str; 4] = [
@@ -95,7 +116,7 @@ mod tests {
 
     #[test]
     fn r7776006_its_aura_gives_its_controllers_units_and_itself_the_armor() {
-        for (radiant, armor) in [(false, 2), (true, 4)] {
+        for (radiant, armor) in [(false, 1), (true, 2)] {
             let s = scenario(json!({
                 "p1": { "field": [{ "def": ID, "radiant": radiant }, BODY, ARMORED], "hand": [FILLER], "library": filler(4) },
                 "p2": { "field": [BODY], "hand": [FILLER], "library": filler(4) },
@@ -113,7 +134,7 @@ mod tests {
             "p1": { "field": [ID, ID, BODY], "hand": [FILLER], "library": filler(4) },
             "p2": idle(),
         }));
-        assert_eq!(armor_of(&s, P1, 3), 4);
+        assert_eq!(armor_of(&s, P1, 3), 2);
     }
 
     #[test]
@@ -135,81 +156,115 @@ mod tests {
         }
     }
 
-    const RUPTURE: &str = "vainglorious-191-1"; // Rupture Cascade: the damage
+    const STURDY: &str = "stand-in (1) 1/20";
 
-    fn cascade_over(armory_lane: i32) -> Scenario {
+    /// An Armory in backrow `armory_lane` beside its controller's 1/20 Units in lanes 2 and 3.
+    fn beside(radiant: bool, armory_lane: i32) -> Scenario {
         let mut s = scenario(json!({
-            "p1": { "field": [ID, BODY, BODY], "hand": [FILLER], "library": filler(4) },
-            "p2": { "hand": [{ "def": RUPTURE, "radiant": true }], "library": filler(4), "mana": 10 },
+            "p1": { "field": [{ "def": ID, "radiant": radiant }, STURDY, STURDY], "hand": [FILLER], "library": filler(4) },
+            "p2": { "hand": [HIT_JOB], "library": filler(4), "mana": 10 },
         }));
         let armory = s.card(ID).id.clone();
         crate::stand_in_backrow(&mut s, &armory, armory_lane);
-        s.end_turn();
-        s.play(RUPTURE, json!({}));
         s
     }
 
-    #[test]
-    fn r7772001_with_a_friendly_unit_in_its_lane_its_other_units_are_immune() {
-        let s = cascade_over(2);
-        assert!(
-            s.unit(P1, 2).is_some() && s.unit(P1, 3).is_some(),
-            "both Immune, the one beyond its lane too"
-        );
-        let armory = s.stats(ID);
-        assert_eq!(
-            armory.max_health - armory.health,
-            2,
-            "the Armory itself is not warded"
-        );
+    fn indestructible(s: &Scenario) -> bool {
+        has_keyword(&s.stats(ID).keywords, KeywordKind::Indestructible)
     }
 
-    #[test]
-    fn r7772001_with_no_friendly_unit_in_its_lane_none_is_immune() {
-        let s = cascade_over(1);
-        assert!(
-            s.unit(P1, 2).is_none() && s.unit(P1, 3).is_none(),
-            "2 past Armor 2 kills a 1/1"
+    /// Marks `id` destroyed, then ends the turn, whose death check settles it (§4.5 step 1).
+    fn destroy_and_settle(s: &mut Scenario, id: &str) {
+        run_as(
+            s,
+            jackioh_engine::effects::destroy(json_as(json!({ "target": { "of": "instance", "instanceId": id } }))),
+            P2,
         );
+        s.end_turn();
     }
 
-    /// A Radiant Armory in backrow `armory_lane`, its 1/20 Units in lanes 2 and 3 each hit for 10.
-    fn radiant_ward_over(armory_lane: i32) -> Scenario {
-        let sturdy = "stand-in (1) 1/20";
-        let mut s = scenario(json!({
-            "p1": { "field": [{ "def": ID, "radiant": true }, sturdy, sturdy], "hand": [FILLER], "library": filler(4) },
-            "p2": idle(),
-        }));
+    fn destroy_armory(s: &mut Scenario) {
         let armory = s.card(ID).id.clone();
-        crate::stand_in_backrow(&mut s, &armory, armory_lane);
-        let bodies: Vec<String> = [2, 3].iter().map(|lane| s.unit_at(P1, *lane).id).collect();
-        for body in bodies {
+        destroy_and_settle(s, &armory);
+    }
+
+    /// The damage its lane 2 and 3 Units take from 10 each.
+    fn hit_for_10(s: &mut Scenario) -> [i32; 2] {
+        [2, 3].map(|lane| {
+            let body = s.unit_at(P1, lane).id;
             run_as(
-                &mut s,
+                s,
                 jackioh_engine::effects::damage(json_as(json!({
                     "to": { "of": "instance", "instanceId": body },
                     "amount": 10,
                 }))),
                 P2,
             );
-        }
-        s
+            s.card(&body).damage
+        })
     }
 
     #[test]
-    fn r7772001_radiant_with_a_friendly_unit_in_its_lane_its_other_units_are_immune() {
-        let s = radiant_ward_over(2);
-        for lane in [2, 3] {
-            assert_eq!(s.unit_at(P1, lane).damage, 0, "lane {lane}: Immune, the one beyond its lane too");
+    fn r9131017_it_is_indestructible_while_a_friendly_unit_shares_its_lane() {
+        for radiant in [false, true] {
+            let mut s = beside(radiant, 2);
+            assert!(indestructible(&s), "radiant {radiant}");
+            destroy_armory(&mut s);
+            assert_eq!(s.card(ID).damage, 0);
+            assert!(s.backrow(P1, 2).is_some_and(|card| card.def_id == ID), "radiant {radiant}: it survives");
+            let mut s = beside(radiant, 1);
+            assert!(!indestructible(&s), "radiant {radiant}: lane 1 holds no friend");
+            destroy_armory(&mut s);
+            s.expect_in_zone(ID, "graveyard");
         }
     }
 
     #[test]
-    fn r7772001_radiant_with_no_friendly_unit_in_its_lane_none_is_immune() {
-        let s = radiant_ward_over(1);
-        for lane in [2, 3] {
-            assert!(s.unit_at(P1, lane).damage > 0, "lane {lane}: 10 is past Armor 4");
+    fn r9131017_losing_the_friend_ends_it_and_an_enemy_unit_is_none() {
+        let mut s = beside(false, 2);
+        let friend = s.unit_at(P1, 2).id;
+        destroy_and_settle(&mut s, &friend);
+        s.expect_in_zone(&friend, "graveyard");
+        assert!(!indestructible(&s));
+        let s = scenario(json!({
+            "p1": { "field": [ID], "hand": [FILLER], "library": filler(4) },
+            "p2": { "field": [BODY], "hand": [FILLER], "library": filler(4) },
+        }));
+        assert!(!indestructible(&s), "an enemy Unit across from it");
+    }
+
+    #[test]
+    fn r9131017_two_armories_in_one_lane_guard_each_other() {
+        let mut s = scenario(json!({
+            "p1": { "field": [ID, ID], "hand": [FILLER], "library": filler(4) },
+            "p2": idle(),
+        }));
+        let (first, second) = (s.unit_at(P1, 1).id, s.unit_at(P1, 2).id);
+        let guarded = |s: &Scenario, id: &str| has_keyword(&s.stats(id).keywords, KeywordKind::Indestructible);
+        assert!(!guarded(&s, &first) && !guarded(&s, &second));
+        crate::stand_in_backrow(&mut s, &second, 1);
+        assert!(guarded(&s, &first) && guarded(&s, &second));
+    }
+
+    #[test]
+    fn r9131017_its_controllers_other_units_are_no_longer_immune() {
+        for (radiant, armor) in [(false, 1), (true, 2)] {
+            assert_eq!(hit_for_10(&mut beside(radiant, 2)), [10 - armor; 2], "radiant {radiant}");
         }
+    }
+
+    #[test]
+    fn r7772001_r767000_the_kept_script_makes_its_other_units_immune_with_a_friendly_unit_in_its_lane() {
+        crate::under_kept(ID, script_before_9131(), || {
+            for (radiant, armor) in [(false, 1), (true, 2)] {
+                let mut s = beside(radiant, 2);
+                assert!(!indestructible(&s), "radiant {radiant}");
+                assert_eq!(hit_for_10(&mut s), [0, 0], "Immune, the one beyond its lane too");
+                destroy_armory(&mut s);
+                s.expect_in_zone(ID, "graveyard");
+                assert_eq!(hit_for_10(&mut beside(radiant, 1)), [10 - armor; 2], "none in its lane");
+            }
+        });
     }
 
     #[test]

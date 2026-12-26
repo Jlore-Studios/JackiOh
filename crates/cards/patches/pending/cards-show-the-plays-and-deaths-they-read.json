@@ -1,7 +1,7 @@
 {
   "title": "Patch: every card that reads what was played, cast or died earlier shows it in braces, as Autocomplete already does",
   "sources": "#9023",
-  "notes": "Display only (R9023000): 36 cards whose scripts read a player's record of earlier plays, deaths or turns get R2476000's preview. No card's own effects change; classify reads the new previews as playing differently, so the changed cards are claimed under plays, with the cards played on a step where a preview changed. The previews' code lines move five shipped cards a complexity level (R1846000, R5558000, R2173001) that a random pool reads: FvH #180 to Complicated, VG #38 and VG #106 to Busted, VG #212 and S+ #84 from Simple to Standard; so the cards that read those levels are claimed too.",
+  "notes": "Display only (R9023000): 35 cards whose scripts read a player's record of earlier plays, deaths or turns get R2476000's preview. No card's own effects change; classify reads the new previews as playing differently, so the changed cards are claimed under plays, with the cards played on a step where a preview changed. The previews' code lines move four shipped cards a complexity level (R1846000, R5558000, R2173001) that a random pool reads: FvH #180 to Complicated, VG #38 and VG #106 to Busted, S+ #84 from Simple to Standard; so the cards that read those levels are claimed too.",
   "player": {
     "title": "Cards show what they read from the game so far",
     "new": [],
@@ -9,9 +9,9 @@
     "changes": [
       "Callback, Copycat Drone, Rerun, Mimicked The Hollow, Training Data and Total Recall now name in braces the cards they would copy or cast, and ICE names the set of its pack.",
       "Cards that count what was played, cast or died this game, like Recursive Call, Lyra, Catherine and Eternal Return, now show that count in braces.",
-      "Wave Spawner, Boosting Session, Ranked Lobby and In Pursuit of Arcane Dust now show what they have seen so far in braces too.",
+      "Wave Spawner, Ranked Lobby and In Pursuit of Arcane Dust now show what they have seen so far in braces too.",
       "Shockwave447's complicated cards now include Plagiarized: Rollback Point, and Miho and Lyra now count as Busted.",
-      "Boosting Session and Bogos Binted no longer count as Simple, so Fusion Lab no longer picks them."
+      "Bogos Binted no longer counts as Simple, so Fusion Lab no longer picks it."
     ],
     "text": [],
     "fixes": []

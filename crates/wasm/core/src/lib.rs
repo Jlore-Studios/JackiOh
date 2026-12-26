@@ -11,12 +11,14 @@
 use std::cell::RefCell;
 use std::rc::Rc;
 use std::str::FromStr;
+use std::sync::OnceLock;
 
 use jackioh_engine::replay::ReplayInput;
 use jackioh_engine::{
     self as engine, Action, CardDefs, CraftRecipe, CreateGameArgs, DECK_SIZE, FoldArgs, GameState, PlayerId,
     ReduceResult, ReplayCheckpoints, ReplayRecord, Rng, SetupKind,
 };
+use jackioh_run::battlegrounds::{BgCall, BgContent, bg_call, bg_content};
 use jackioh_run::{
     AssaultAction, AssaultContent, AssaultDay, AssaultFile, AssaultRecord, AssaultSetup, AssaultState,
     RunAction, RunContent, RunFile, RunSetup, RunState, RunUnlocks,
@@ -900,6 +902,20 @@ pub fn bots(call_json: &str) -> Result<String, String> {
     let call: jackioh_shared::bots::boundary::BotCall = parse("bots: the call", call_json)?;
     jackioh_cards::register_all();
     to_json(&jackioh_shared::bots::boundary::apply(call))
+}
+
+// Battlegrounds (docs/battlegrounds.md BG16)
+
+/// One call of `jackioh_run::battlegrounds`: a `BgCall` in, a `BgAnswer` out. The content is parsed on the first
+/// call and kept, so it never crosses as an argument.
+pub fn battlegrounds(call_json: &str) -> Result<String, String> {
+    static CONTENT: OnceLock<BgContent> = OnceLock::new();
+    let call: BgCall = parse("battlegrounds: the call", call_json)?;
+    let content = CONTENT.get_or_init(|| {
+        jackioh_cards::register_all();
+        bg_content()
+    });
+    to_json(&bg_call(call, content))
 }
 
 // Duos co-op (SPEC S4, S8): the bodies over two duels, for `/dev/duos`'s hotseat; their states are not

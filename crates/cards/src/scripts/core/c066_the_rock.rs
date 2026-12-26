@@ -1,9 +1,9 @@
-//! #66 The Rock (SPEC §8.3, §6.3 Tribute, §3.2, R23, R46, R69, R81, R90; §8 Conventions).
+//! #66 The Rock (SPEC §8.3, §6.3 Tribute, §3.2, R23, R46, R69, R81, R90, R4353000; §8 Conventions).
 //! Both keyword lists are on the catalog faces (§10.4 layer 1), so this file grants none; it carries only
 //! the Tribute cost (§6.3), which `play_choices.rs` validates (a Sheep Token pays 2, §3.2; only #55 sets
 //! `tribute_enemies`). Chosen units travel in the `play` action's `tributes` (R81, R90): no hook.
 //! Engine-side: Indestructible takes no damage (§4.4 step 4); R46 and §4.5 step 1 ignore a destroy mark;
-//! R69: it dies anyway at max health 0; §6.1: Sacrifice and Exile still remove it. Immutable (R23) blocks
+//! R69: it dies anyway at max health 0; §6.1: Sacrifice and Exile still remove it. Immutable (R23, being an Indestructible Unit, R4353000) blocks
 //! Vanilla, Transform and Fuse-onto; #41 still fires, for nothing (R17).
 
 use jackioh_engine::prelude::*;
@@ -65,7 +65,7 @@ mod tests {
         use super::*;
 
         #[test]
-        fn s8_3_the_script_carries_only_the_tribute_cost_both_keywords_are_catalog_data_s10_4_layer_1() {
+        fn s8_3_the_script_carries_only_the_tribute_cost_its_keyword_is_catalog_data_s10_4_layer_1() {
             crate::register_all();
             let scripts = super::super::script();
             let def = crate::card_def(super::super::ID);
@@ -76,7 +76,7 @@ mod tests {
             );
             assert_eq!(
                 def.radiant.keywords.iter().map(|keyword| keyword.kind().as_str()).collect::<Vec<_>>(),
-                ["Indestructible", "Immutable"]
+                ["Indestructible"]
             );
             assert!(scripts.base.cry.is_none());
             assert!(scripts.base.aura.is_none());
@@ -127,16 +127,13 @@ mod tests {
                 .expect_in_zone(TIMMY, "graveyard");
         }
 
-        // Radiant: Immutable (§8 Conventions, R23)
+        // Radiant: Immutable, being an Indestructible Unit (R4353000)
 
         #[test]
-        fn r23_the_radiant_face_computes_as_indestructible_plus_immutable_s8_conventions_plus() {
+        fn r23_r4353000_the_radiant_face_computes_as_indestructible_and_is_immutable() {
             let s = board(json!({ "p1": { "field": [card_spec(ROCK, true)] } }));
-            let kinds = keywords_of(&s, PlayerId::P1, 1);
-            assert!(
-                ["Indestructible", "Immutable"].iter().all(|wanted| kinds.iter().any(|kind| kind == wanted)),
-                "keywords {kinds:?}"
-            );
+            assert_eq!(keywords_of(&s, PlayerId::P1, 1), ["Indestructible"]);
+            assert!(jackioh_engine::layers::is_immutable(s.state(), s.card(ROCK)));
             // R23's blocking is in `effects/transform.rs` and `traps.rs`; cross-card cases live in #41, #61, #83, #85.
         }
 

@@ -1,9 +1,8 @@
-// #9230, R9230000: what the home page says the game is, the one source of the static page (`apps/web/static-pages.ts`) and of a signed-out
-// visitor's About section (`routes/landing.tsx`), so the two cannot drift. No React, no DOM, no CSS, and relative imports: the Vite config
-// loads this and cannot resolve `@jackioh/*`. Every sentence goes through `t()` inside a function, so it is worded when drawn and a
-// language switch rewords it (R711000).
+// #9230, R9230000: what the home page says the game is, the one source of the static page's words and links
+// (`apps/web/static-pages.ts`, `index.html`'s description). The client draws none of it (R9367000), so it is
+// plain English with no `t()`. No React, no DOM, no CSS, and relative imports: the Vite config loads this and
+// cannot resolve `@jackioh/*`.
 
-import { t } from "../i18n/i18n.ts";
 import { paths } from "../net/navigate.ts";
 import { DECK_SIZE, HERO_HEALTH, MAX_MANA, SHIPPED_SETS } from "../wire/engineConfig.ts";
 
@@ -15,9 +14,7 @@ export type LandingAbout = {
 };
 
 export function landingDescription(): string {
-  return t(
-    "JackiOh is a 1v1 card game where you summon Units into lanes and set Traps face down. Play the AI in your browser with no account, or play friends online with an invite code.",
-  );
+  return "JackiOh is a 1v1 card game where you summon Units into lanes and set Traps face down. Play the AI in your browser with no account, or play friends online with an invite code.";
 }
 
 export function landingAbout(): LandingAbout {
@@ -25,32 +22,24 @@ export function landingAbout(): LandingAbout {
     description: landingDescription(),
     sections: [
       {
-        heading: t("How it plays"),
+        heading: "How it plays",
         paragraphs: [
-          t(
-            "Each player brings a {deck}-card deck and a hero with {health} Health. Mana grows each turn, up to {mana}, and pays for Units that fight in shared lanes, Spells, and Traps set face down in the backrow, hidden from the opponent until they spring. Every card also has a Radiant face.",
-            { deck: DECK_SIZE, health: HERO_HEALTH, mana: MAX_MANA },
-          ),
-          t("The cards come in {count} sets: {sets}.", {
-            count: SHIPPED_SETS.length,
-            sets: SHIPPED_SETS.map((set) => t(set)).join(t(", ")),
-          }),
+          `Each player brings a ${String(DECK_SIZE)}-card deck and a hero with ${String(HERO_HEALTH)} Health. Mana grows each turn, up to ${String(MAX_MANA)}, and pays for Units that fight in shared lanes, Spells, and Traps set face down in the backrow, hidden from the opponent until they spring. Every card also has a Radiant face.`,
+          `The cards come in ${String(SHIPPED_SETS.length)} sets: ${SHIPPED_SETS.join(", ")}.`,
         ],
       },
       {
-        heading: t("Ways to play"),
+        heading: "Ways to play",
         paragraphs: [
-          t(
-            "Play the AI in your browser with no account, at the difficulty you choose, or learn the game in the tutorial. Create an account and redeem an invite code to build decks and play friends online. Look up any card in the almanac, and read what each patch changed in the patch notes.",
-          ),
+          "Play the AI in your browser with no account, at the difficulty you choose, or learn the game in the tutorial. Create an account and redeem an invite code to build decks and play friends online. Look up any card in the almanac, and read what each patch changed in the patch notes.",
         ],
       },
     ],
     links: [
-      { path: paths.practice, label: t("Practice") },
-      { path: paths.tutorial, label: t("Tutorial") },
-      { path: paths.almanac, label: t("Almanac") },
-      { path: paths.patchNotes, label: t("Patch notes") },
+      { path: paths.practice, label: "Practice" },
+      { path: paths.tutorial, label: "Tutorial" },
+      { path: paths.almanac, label: "Almanac" },
+      { path: paths.patchNotes, label: "Patch notes" },
     ],
   };
 }

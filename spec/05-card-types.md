@@ -124,8 +124,7 @@ How a face's words are written, so the same effect reads the same on every card 
   | Effect | Words |
   |---|---|
   | An attack trigger ([[R2396000]]) | "When this attacks" before the damage; "Whenever this attacks" after it, even if the card is gone; "After this attacks" after it, if the card is still there |
-  | A Burn or Toxic rider of a fixed size | "Damage also Burns N."; "Damage also applies Toxic N." |
-  | The same rider, as large as the damage | "Damage also Burns that much."; "Damage also applies that much Toxic." |
+  | A Burn or Toxic rider, as large as the damage ([[R9131007]]) | "Damage Burns."; "Damage applies Toxic." |
   | Summoning an attacker that obeys Taunt | "Summon a X to attack an enemy Unit, obeying Taunt." |
   | Summoning an attacker whose target you pick past Taunt | "Choose an enemy Unit. Summon a X to attack it." |
   | Damage split up | "randomly split among" |

@@ -821,25 +821,6 @@ fn row_audited_scripts_cite_their_rows_rulings_and_name_no_test_for_a_build_item
 /// The cards with a declared number that neither their script nor a module it uses names, by the engine module
 /// that reads it: a list the engine casts from (Heroic Power, a Call to Chaos), or a flag on the script.
 const PARAMS_READ_BY_THE_ENGINE: &[(&str, &[&str])] = &[
-    (
-        "afflictions.rs",
-        &[
-            "stinkyscapeplus-037",
-            "stinkyscapeplus-111",
-            "stinkyscapeplus-112",
-            "stinkyscapeplus-113",
-            "stinkyscapeplus-114",
-            "stinkyscapeplus-117",
-            "stinkyscapeplus-118",
-            "stinkyscapeplus-119",
-            "stinkyscapeplus-133-2",
-            "stinkyscapeplus-133-3",
-            "stinkyscapeplus-133-4",
-            "stinkyscapeplus-133-5",
-            "stinkyscapeplus-149",
-            "stinkyscapeplus-150",
-        ],
-    ),
     ("attack_summon.rs", &["meditative-091-1"]),
     ("card_on_card.rs", &["stinkyscape-016"]),
     (
@@ -862,7 +843,6 @@ const PARAMS_READ_BY_THE_ENGINE: &[(&str, &[&str])] = &[
     ),
     ("damage_rules.rs", &["vainglorious-162", "vainglorious-194"]),
     ("echo.rs", &["stinkyscapeplus-062", "stinkyscapeplus-063"]),
-    ("effects/burn_toxic.rs", &["stinkyscapeplus-152"]),
     (
         "effects/firewall.rs",
         &["felinorsvshumans-160", "infiniteassault-152"],
@@ -11667,8 +11647,7 @@ const RECORD_READS: &[&str] = &[
 /// R7760030, R5865401: Mighty's terms that count a record, on the line that sets the `mighty` flag.
 const MIGHTY_RECORDS: [&str; 2] = ["\"books\":", "\"unlucky\":"];
 const RECURSION_LOG: &str = "crates/engine/src/recursion_log.rs";
-/// R9023000: how a script declares a preview: the field, or #212's wrapper that sets it.
-const PREVIEW_DECLARATIONS: [&str; 2] = ["preview:", "showing_the_last_rank"];
+const PREVIEW_DECLARATION: &str = "preview:";
 /// R9023000, R2476000's **Leaves alone**: the scripts that read a record and show no preview, each with why.
 const RECORDS_WITH_NO_PREVIEW: &[(&str, &str)] = &[
     ("classic_plus/c064_mulch_muncher.rs", "its cost shows the count"),
@@ -11699,7 +11678,7 @@ fn recursion_reads(source: &str) -> Vec<String> {
 fn unshown_record(source: &str, reads: &[String]) -> Option<String> {
     let code: Vec<String> = jackioh_cards::code_lines::script_code(source).collect();
     let names = |word: &str| code.iter().any(|line| names_word(line, word));
-    if PREVIEW_DECLARATIONS.iter().any(|declared| names(declared)) {
+    if names(PREVIEW_DECLARATION) {
         return None;
     }
     let counted = |term: &str| {
@@ -11764,15 +11743,8 @@ fn r9023000_the_scan_finds_a_reader_with_no_preview() {
             "fn face() -> Script {{\n    let read = json!({{ {read} 1 }});\n    Script::default()\n}}\n"
         );
         assert_eq!(unshown_record(&bare, &reads).as_ref(), Some(read));
-        for declared in [
-            "Script { preview: Some(preview()) }",
-            "showing_the_last_rank(label, script)",
-        ] {
-            assert_eq!(
-                unshown_record(&format!("{bare}fn shown() {{ {declared} }}\n"), &reads),
-                None
-            );
-        }
+        let shown = format!("{bare}fn shown() {{ Script {{ preview: Some(preview()) }} }}\n");
+        assert_eq!(unshown_record(&shown, &reads), None);
         let other = format!("{bare}fn boards() {{ Script {{ mode_preview: None }} }}\n");
         assert_eq!(
             unshown_record(&other, &reads).as_ref(),

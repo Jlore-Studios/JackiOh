@@ -1,4 +1,4 @@
-//! FvH #112.12 Debuff Module (SPEC §8.14 row 112.12; R4783001, R5239007, R77).
+//! FvH #112.12 Debuff Module (SPEC §8.14 row 112.12; R4783001, R5239007, R77, R9131007).
 //! Base `StaticFlags.damage_also_burns`, as S+ #151's (R4783001): each hit it deals lands as damage, then
 //! gives a target that survived it Burn equal to what it dealt. Radiant `damage_also_toxic` (R5239007):
 //! the same with Toxic. A fusion carries the flag (R77).

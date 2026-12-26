@@ -25,7 +25,7 @@ pub use crate::combat::*;
 pub use crate::config::*;
 pub use crate::cost_rules::*;
 pub use crate::damage_rules::{
-    half_held, lane_ward_immune, no_enemy_unit_across, standing_named, unit_on_right,
+    half_held, lane_ward_immune, no_enemy_unit_across, shares_lane_with_ally, standing_named, unit_on_right,
 };
 pub use crate::face_down::*;
 pub use crate::faces::*;

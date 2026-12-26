@@ -66,7 +66,7 @@ mod tests {
 
     /// The base pool: the Cost (1) traps of every set (R380); Classic #10, Classic+ #22 (#2179) and
     /// Stinkyscape+ #43 cost (2). Vainglorious #6, #114 and #115 since its release (R8144000).
-    const TRAP_POOL: [&str; 28] = [
+    const TRAP_POOL: [&str; 29] = [
         "core-018",
         "core-041",
         "core-060",
@@ -92,6 +92,7 @@ mod tests {
         "felinorsvshumans-133",
         "felinorsvshumans-136",
         "felinorsvshumans-142",
+        "felinorsvshumans-148",
         "vainglorious-006",
         "vainglorious-114",
         "vainglorious-115",
@@ -198,7 +199,7 @@ mod tests {
         #[test]
         fn r60_the_seeded_pick_stays_inside_the_pool_and_reaches_every_member_of_it() {
             let mut seen: IndexSet<String> = IndexSet::new();
-            // 300 seeds over 28: a member is missed about 1 time in 50,000.
+            // 300 seeds over 29: a member is missed about 1 time in 50,000.
             for seed in 0..300 {
                 let mut s = board(json!({ "seed": format!("oomen-{seed}"), "p1": { "hand": [OOMEN] } }));
                 s.play(OOMEN, json!({ "zone": LANE }));

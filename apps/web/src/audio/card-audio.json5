@@ -2887,7 +2887,6 @@
     "stinkyscape-039": { // The Narcor Project
       cast: { voice: "hustler", effect: ["calmWind", "manaRelease", "sparkleTail"] },
       endOfTurn: { voice: "hustler", effect: "manaRelease" },
-      activate: { voice: "hustler", effect: "discardRelease" },
       delayed: { effect: "manaRelease" },
     },
     "stinkyscape-040": { // Poison Capsule
@@ -3449,7 +3448,7 @@
     },
     "stinkyscape-125": { // Jlockeed's Spacerace Propaganda
       cast: { voice: "sapi-announcer", effect: ["calmWind", "drawRelease", "sparkleTail"] },
-      activate: { voice: "sapi-announcer", effect: "drawRelease" },
+      startOfTurn: { voice: "sapi-announcer", effect: "drawRelease" },
     },
     "stinkyscape-126": { // Jlockeed's Permanent Procurement Lobbying
       cast: { voice: "sapi-bureaucrat", effect: ["calmWind", "drawRelease", "sparkleTail"] },
@@ -7688,7 +7687,7 @@
       attack: { voice: "guard" },
       death: { voice: "guard" },
     },
-    "vainglorious-186": { // Armory Buildout
+    "vainglorious-186": { // Vain Protections
       cast: { voice: "guard" },
     },
     "vainglorious-187": { // Halcyon Fold

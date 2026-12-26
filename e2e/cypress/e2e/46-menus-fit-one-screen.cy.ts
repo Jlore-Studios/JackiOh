@@ -60,8 +60,6 @@ import { seriesPicking } from "../../support/online.ts";
 
 /** #1576's tavern home: its main screen and one more below the floor. */
 const LANDING_SCREENS = 2;
-/** R9230000: a signed-out visitor whose device holds stats has the About section above the stats' own window. */
-const LANDING_SCREENS_WITH_STATS = 3;
 
 const ONE_SCREEN = 1;
 
@@ -356,14 +354,14 @@ describe("46 — every menu fits one screen (issue #1581)", () => {
             expect($cards.length, "the fan holds its cards").to.be.greaterThan(0);
             for (const card of $cards.toArray()) expect(getComputedStyle(card).opacity, "a dealt card").to.eq("1");
           });
-          // R9230000: the section is drawn once the account is known to be nobody's, and measured with it.
-          cy.get(ts(landingTestid.about), { timeout: timeouts.view }).should("be.visible");
+          // R9367000: measured once the account is known to be nobody's, so anything drawn for a visitor is in.
+          cy.get(ts(landingTestid.root)).should("have.attr", "data-account", "anonymous");
           expectLandingCornerOrder();
           expectShellNav(false);
           expectOnScreen(viewport, LANDING_SCREENS);
         });
 
-        it("R9230000 /, with stats", () => {
+        it("R9367000 /, with stats", () => {
           cy.visit("/", {
             onBeforeLoad(win) {
               win.localStorage.setItem(
@@ -372,10 +370,10 @@ describe("46 — every menu fits one screen (issue #1581)", () => {
               );
             },
           });
-          cy.get(ts(landingTestid.about), { timeout: timeouts.view }).should("be.visible");
+          cy.get(ts(landingTestid.root), { timeout: timeouts.view }).should("have.attr", "data-account", "anonymous");
           cy.get(ts(landingTestid.showcase), { timeout: timeouts.view }).should("exist");
           expectShellNav(false);
-          expectOnScreen(viewport, LANDING_SCREENS_WITH_STATS);
+          expectOnScreen(viewport, LANDING_SCREENS);
         });
 
         it("R1581000 /, the settings open", () => {

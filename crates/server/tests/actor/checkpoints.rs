@@ -164,10 +164,6 @@ fn folded(row: &MatchRow, actions: &[Action]) -> EngineState {
     .state
 }
 
-async fn ack_of(actor: &MatchActor, nonce: &str) -> Value {
-    to_json(&actor.submit(PlayerId::P1, nonce.to_string(), ActionBody::EndTurn).await)
-}
-
 async fn drained(app: &std::sync::Arc<App>) -> (MatchRow, Vec<Action>) {
     let (seed, decks, actions) = game(LOGGED + TAIL + 1);
     let row = live_row(&seed, &decks);
@@ -212,10 +208,15 @@ async fn a_drained_match_rebuilds_from_its_checkpoint_as_a_full_fold_rebuilds_it
     assert_eq!(from_checkpoint.hash, hash_state(&folded(&row, &actions[..LOGGED + TAIL])));
     assert!(logs.named("match.checkpoint.refused").is_empty());
     assert!(logs.named("match.fold.errors").is_empty());
+    // Each nonce again by its own seat (R4013000: another seat's copy is taken).
     for actor in [&resumed, &whole] {
-        assert_eq!(ack_of(actor, "cp-1").await, json!({ "type": "ack", "nonce": "cp-1", "seq": 1 }));
-        let last = format!("cp-{}", LOGGED + TAIL);
-        assert_eq!(ack_of(actor, &last).await, json!({ "type": "ack", "nonce": last, "seq": LOGGED + TAIL }));
+        for seq in [1, LOGGED + TAIL] {
+            let action = &actions[seq - 1];
+            assert_eq!(
+                to_json(&actor.submit(action.player_id, action.nonce.clone(), ActionBody::EndTurn).await),
+                json!({ "type": "ack", "nonce": action.nonce, "seq": seq })
+            );
+        }
     }
     assert_eq!(logged(&app).await.len(), LOGGED + TAIL);
 }

@@ -110,7 +110,6 @@ pub const TUNE_CATEGORIES: &[TuneCategory] = &[
             "brittle",
             "brittleGain",
             "burn",
-            "burns",
             "durability",
             "echo",
             "echoGain",
@@ -377,6 +376,7 @@ pub const TUNE_CATEGORIES: &[TuneCategory] = &[
             "immune",
             "percent",
             "radiantChance",
+            "redChance",
         ],
     },
     TuneCategory {

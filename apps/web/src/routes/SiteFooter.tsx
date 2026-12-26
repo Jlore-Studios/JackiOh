@@ -1,7 +1,7 @@
-// The site footer: Practice and the Tutorial first, the two pages a new player can use at once (#9230), then
-// the privacy policy, the terms of service, the purchases page (R1665000), the copyright page, the patch
-// notes (R388), the Almanac (R630), the replays (R768000) and a way to reach the people who run JackiOh. It
-// names no keyboard shortcut (R5373000). On the landing page and the sign-in screen,
+// The site footer: the privacy policy, the terms of service, the purchases page (R1665000), the copyright
+// page, the patch notes (R388), the Almanac (R630), the statistics, the replays (R768000) and a way to reach
+// the people who run JackiOh. It names no keyboard shortcut (R5373000), and links neither Practice nor the
+// Tutorial, which the Play hub holds (R9367000). On the landing page and the sign-in screen,
 // where a visitor decides whether to hand over an email address; kept off the board. The contact is
 // the owner's email address, the one the Terms, the Privacy Policy and the Copyright pages
 // and `security.txt` name too.
@@ -20,8 +20,6 @@ export const CONTACT_URL = `mailto:${CONTACT_EMAIL}`;
 
 export const siteFooterTestid = {
   root: "site-footer",
-  practice: "site-footer-practice",
-  tutorial: "site-footer-tutorial",
   privacy: "site-footer-privacy",
   terms: "site-footer-terms",
   purchases: "site-footer-purchases",
@@ -37,12 +35,6 @@ export function SiteFooter(): ReactElement {
   return (
     <footer className="site-footer" data-testid={siteFooterTestid.root}>
       <nav className="site-footer__links" aria-label={t("About JackiOh")}>
-        <a href={paths.practice} data-testid={siteFooterTestid.practice} onClick={followInApp(paths.practice)}>
-          {t("Practice")}
-        </a>
-        <a href={paths.tutorial} data-testid={siteFooterTestid.tutorial} onClick={followInApp(paths.tutorial)}>
-          {t("Tutorial")}
-        </a>
         <a href={paths.privacy} data-testid={siteFooterTestid.privacy} onClick={followInApp(paths.privacy)}>
           {t("Privacy policy")}
         </a>

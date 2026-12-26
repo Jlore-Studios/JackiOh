@@ -1,4 +1,4 @@
-//! M #26 Alternate Fate (SPEC §8.8 row 26, §6.2; MD-B2, R941; MD-B3, R942; R68, R1).
+//! M #26 Alternate Fate (SPEC §8.8 row 26, §6.2; MD-B2, R941; MD-B3, R942; R68, R1, R9131020).
 //! - Aura: ME-TURN's zeroed refresh as `static_flags.no_natural_mana`, read by `mana::refresh_mana` for both
 //!   players while this acts on the field; max mana is still computed, only current mana is the next-turn rider.
 //! - End of turn (the controller's): `fill_board` (`row: backrow, side: any`) summons Core #6 Mana Well into

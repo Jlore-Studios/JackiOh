@@ -540,6 +540,8 @@ const OWNER_NUMBERS: &[(&str, &str, &str)] = &[
     ("stinkyscape-128", "#5700", "Embiggened +1 Attack, Radiant +4"),
     ("stinkyscape-142", "#7867", "1 damage, Radiant 2, and Activate 2"),
     ("stinkyscapeplus-038", "#5691", "1 damage, Radiant 2, and Activate 5 to 2"),
+    ("vainglorious-044", "#9131", "Mighty at Tribute 5, Radiant 1"),
+    ("vainglorious-120", "#9131", "20% more Credits, Radiant 100%"),
 ];
 
 /// Whether `radiant`, landing `repeats.1` times to the base's `repeats.0`, is past the cap; a 0 is no ratio.

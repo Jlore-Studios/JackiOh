@@ -1038,6 +1038,7 @@ pub const CHANCE_DEF_IDS: [&str; 48] = [
     "meditative-102",
     "stinkyscape-007",
     "stinkyscape-022",
+    "stinkyscape-039",
     "stinkyscape-046",
     "stinkyscape-102",
     "stinkyscape-112",
@@ -1062,7 +1063,6 @@ pub const CHANCE_DEF_IDS: [&str; 48] = [
     "vainglorious-082",
     "vainglorious-170",
     "vainglorious-182",
-    "vainglorious-190",
     "vainglorious-192",
     "vainglorious-206",
 ];

@@ -4,6 +4,7 @@
 use jackioh_engine::effects::steal::steal;
 use jackioh_engine::effects::targets::cards_in_scope;
 use jackioh_engine::effects::{TuneDirection, TuneRow, applicable_changes, grant_keyword, place_plague};
+use jackioh_engine::subsystems::board_history::{record_board_snapshot, restore_board};
 use jackioh_engine::subsystems::fuse::{FuseArgs, fuse};
 use jackioh_engine::testkit::PlayerId::{P1, P2};
 use jackioh_engine::testkit::*;
@@ -819,6 +820,46 @@ mod r1062_animated_on_your_turn_at_start_of_turn_after_an_earlier_entry {
             id_at(&after, unit_slot(P1, 2)),
             Some(card.id.clone()),
             "it animated"
+        );
+        let found = monitor.after(&events, &after);
+        assert!(
+            found.iter().all(|problem| !problem.starts_with("I4")),
+            "{found:?}"
+        );
+    }
+
+    /// R1062, R419: a Rollback in the step its turn starts in can leave the card as it stood before it had the
+    /// keyword (a Fuse since undone, handicapped fuzz seed 15965): its animation was still no entry.
+    #[test]
+    fn r1062_i4_reads_a_rolled_back_card_as_the_step_began() {
+        let mut state = playing("r1062-i4-rolled-back");
+        let card = put_at(&mut state, &spatula.id, back_slot(P1, 2));
+        let turn = state.turn;
+        let held = live_mut(&mut state, &card.id);
+        held.summoned_turn = Some(turn);
+        held.tuning.get_or_insert_default().remove_keywords = Some(vec![KeywordKind::AnimatedOnYourTurn]);
+        state.board_history = None;
+        record_board_snapshot(&mut state);
+        live_mut(&mut state, &card.id).tuning = None;
+        let mut monitor = create_invariant_monitor(&state);
+        monitor.enter(&card.id);
+        state.turn += 2;
+        monitor.before(&state, P1, &ActionBody::EndTurn);
+        let mut after = state.clone();
+        let mut events: Vec<GameEvent> = vec![json_as(
+            json!({ "type": "turnStarted", "player": "p1", "turn": state.turn }),
+        )];
+        {
+            let mut sink = sink_for(&mut after);
+            animate_at_turn_start(&mut sink, P1);
+            assert_eq!(id_at(sink.state, unit_slot(P1, 2)), Some(card.id.clone()));
+            restore_board(&mut sink, P1, 2, &[P1]);
+            events.extend(sink.events.iter().cloned());
+        }
+        assert_eq!(
+            id_at(&after, back_slot(P1, 2)),
+            Some(card.id.clone()),
+            "it went back"
         );
         let found = monitor.after(&events, &after);
         assert!(

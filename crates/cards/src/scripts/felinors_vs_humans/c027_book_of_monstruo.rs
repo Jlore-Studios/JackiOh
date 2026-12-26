@@ -1,34 +1,29 @@
 //! SPEC §8.14 FvH #27 Book of Monstruo.
-//! "a random Chaos Golem" is any Call to Chaos edition's Golem token. No tag names them, so the pool names
-//! them by id (`defId`, `withTokens`, R60): such a pool reaches them whether or not their set ships (R1420),
-//! so the set's own two are in it while it is held. A full hand burns it (§2.4).
+//! "a random Chaos Golem" is any Call to Chaos edition's Golem token, which the Golem tag names and only
+//! they carry (R5382000). The pool is that tag's cards and tokens (`withTokens`, R60) from the sets that
+//! ship (R380). A full hand burns it (§2.4). Kept games draw from the nine ids named before (R767000).
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "felinorsvshumans-027";
 
-/// Every Call to Chaos edition's Golem tokens, in catalog order.
-const CHAOS_GOLEMS: [&str; 9] = [
-    "core-095-1",
-    "classicplus-073-1",
-    "meditative-095-1",
-    "stinkyscape-150-1",
-    "traininggrounds-039-1",
-    "stinkyscapeplus-142-1",
-    "stinkyscapeplus-142-2",
-    "felinorsvshumans-100-1",
-    "felinorsvshumans-100-2",
-];
-
 fn golems() -> CatalogQueryArgs {
-    json_as(json!({ "defId": CHAOS_GOLEMS, "withTokens": true }))
+    json_as(json!({ "tags": ["Golem"], "withTokens": true }))
 }
 
-fn monstruo(radiant: bool) -> Script {
+/// R767000: the Golems named by id before #9242, the list kept games draw from.
+fn golems_before_9242() -> CatalogQueryArgs {
+    json_as(json!({ "withTokens": true, "defId": [
+        "core-095-1", "classicplus-073-1", "meditative-095-1", "stinkyscape-150-1", "traininggrounds-039-1",
+        "stinkyscapeplus-142-1", "stinkyscapeplus-142-2", "felinorsvshumans-100-1", "felinorsvshumans-100-2",
+    ] }))
+}
+
+fn monstruo(radiant: bool, pool: fn() -> CatalogQueryArgs) -> Script {
     Script {
         cry: Some(hook(move |_ctx| {
             vec![add_random_from_catalog(AddRandomFromCatalogArgs {
-                query: Some(golems()),
+                query: Some(pool()),
                 count: Some(1),
                 radiant: radiant.then_some(true),
                 ..AddRandomFromCatalogArgs::default()
@@ -40,15 +35,71 @@ fn monstruo(radiant: bool) -> Script {
 
 pub fn script() -> CardScripts {
     CardScripts {
-        base: monstruo(false),
-        radiant: monstruo(true),
+        base: monstruo(false, golems),
+        radiant: monstruo(true, golems),
+    }
+}
+
+/// R767000: before #9242 the pool stopped at the nine Golems older than Vainglorious.
+pub fn script_before_9242() -> CardScripts {
+    CardScripts {
+        base: monstruo(false, golems_before_9242),
+        radiant: monstruo(true, golems_before_9242),
     }
 }
 
 #[cfg(test)]
 mod tests {
-    use super::{CHAOS_GOLEMS, ID, golems};
+    use super::{ID, golems, script_before_9242};
     use crate::testing::*;
+
+    const NINE_GOLEMS: [&str; 9] = [
+        "core-095-1",
+        "classicplus-073-1",
+        "meditative-095-1",
+        "stinkyscape-150-1",
+        "traininggrounds-039-1",
+        "stinkyscapeplus-142-1",
+        "stinkyscapeplus-142-2",
+        "felinorsvshumans-100-1",
+        "felinorsvshumans-100-2",
+    ];
+
+    const ELEVEN_GOLEMS: [&str; 11] = [
+        "core-095-1",
+        "classicplus-073-1",
+        "meditative-095-1",
+        "stinkyscape-150-1",
+        "traininggrounds-039-1",
+        "stinkyscapeplus-142-1",
+        "stinkyscapeplus-142-2",
+        "felinorsvshumans-100-1",
+        "felinorsvshumans-100-2",
+        "vainglorious-192-1",
+        "vainglorious-192-2",
+    ];
+
+    /// Casts the Book once a seed, each adding one card of the asked face, and returns the ids added.
+    fn golems_added_over_seeds(radiant: bool) -> IndexSet<String> {
+        let mut seen: IndexSet<String> = IndexSet::new();
+        for n in 0..150 {
+            let mut s = holding(radiant, &format!("monstruo-{n}"), 1);
+            s.play(ID, json!({}));
+            let added = added(&s);
+            assert_eq!(added.len(), 1, "{added:?}");
+            for (def_id, added_radiant) in nonempty(added, "the Golem added") {
+                assert_eq!(added_radiant, radiant, "{def_id}");
+                seen.insert(def_id);
+            }
+        }
+        seen
+    }
+
+    fn sorted<'a>(ids: impl IntoIterator<Item = &'a str>) -> Vec<String> {
+        let mut ids: Vec<String> = ids.into_iter().map(str::to_string).collect();
+        ids.sort();
+        ids
+    }
 
     fn holding(radiant: bool, seed: &str, fillers: usize) -> Scenario {
         let mut hand = vec![json!(card_spec(ID, radiant))];
@@ -75,15 +126,20 @@ mod tests {
     }
 
     #[test]
-    fn r1420_the_pool_is_the_nine_call_to_chaos_golems_the_held_sets_two_among_them() {
+    fn r5382000_the_pool_is_the_eleven_call_to_chaos_golems() {
         crate::register_all();
-        let mut pool: Vec<String> = crate::query::query(&golems()).into_iter().map(|def| def.id.clone()).collect();
-        pool.sort();
-        let mut named: Vec<String> = CHAOS_GOLEMS.iter().map(|id| id.to_string()).collect();
-        named.sort();
-        assert_eq!(pool, named);
-        assert!(pool.contains(&"felinorsvshumans-100-1".to_string()));
-        assert!(pool.contains(&"felinorsvshumans-100-2".to_string()));
+        let pool = crate::query::query(&golems());
+        assert_eq!(sorted(pool.iter().map(|def| def.id.as_str())), sorted(ELEVEN_GOLEMS));
+    }
+
+    #[test]
+    fn r767000_the_kept_script_adds_only_the_nine_earlier_golems() {
+        crate::under_kept(ID, script_before_9242(), || {
+            for radiant in [false, true] {
+                let seen = golems_added_over_seeds(radiant);
+                assert_eq!(sorted(seen.iter().map(String::as_str)), sorted(NINE_GOLEMS));
+            }
+        });
     }
 
     #[test]
@@ -97,19 +153,8 @@ mod tests {
 
         #[test]
         fn r60_adds_one_random_chaos_golem_of_any_edition() {
-            let mut seen: IndexSet<String> = IndexSet::new();
-            for n in 0..12 {
-                let mut s = holding(false, &format!("monstruo-{n}"), 1);
-                s.play(ID, json!({}));
-                let added = added(&s);
-                assert_eq!(added.len(), 1, "{added:?}");
-                for (def_id, radiant) in nonempty(added, "the Golem added") {
-                    assert!(CHAOS_GOLEMS.contains(&def_id.as_str()), "{def_id} is a Chaos Golem");
-                    assert!(!radiant);
-                    seen.insert(def_id);
-                }
-            }
-            assert!(seen.len() > 1, "{seen:?}");
+            let seen = golems_added_over_seeds(false);
+            assert_eq!(sorted(seen.iter().map(String::as_str)), sorted(ELEVEN_GOLEMS));
         }
 
         #[test]
@@ -120,7 +165,7 @@ mod tests {
             let burned = s
                 .last_events()
                 .iter()
-                .filter(|event| matches!(event, GameEvent::Burned { def_id, .. } if CHAOS_GOLEMS.contains(&def_id.as_str())))
+                .filter(|event| matches!(event, GameEvent::Burned { def_id, .. } if ELEVEN_GOLEMS.contains(&def_id.as_str())))
                 .count();
             assert_eq!(burned, 1);
         }
@@ -131,11 +176,8 @@ mod tests {
 
         #[test]
         fn adds_one_radiant_chaos_golem() {
-            let mut s = holding(true, "monstruo-radiant", 1);
-            s.play(ID, json!({}));
-            let added = added(&s);
-            assert_eq!(added.len(), 1, "{added:?}");
-            assert!(added.iter().all(|(def_id, radiant)| *radiant && CHAOS_GOLEMS.contains(&def_id.as_str())));
+            let seen = golems_added_over_seeds(true);
+            assert_eq!(sorted(seen.iter().map(String::as_str)), sorted(ELEVEN_GOLEMS));
         }
     }
 }

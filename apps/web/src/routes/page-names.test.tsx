@@ -12,14 +12,18 @@ afterEach(() => {
   cleanup();
 });
 
-describe("#9230 the footer's first links", () => {
-  it("the footer leads with Practice and Tutorial, links with real addresses", () => {
+describe("R9367000 the footer's links", () => {
+  it("R9367000 the footer starts with Privacy policy and links neither Practice nor the Tutorial", () => {
     render(<SiteFooter />);
-    const links = [...screen.getByTestId(siteFooterTestid.root).querySelectorAll("a")].slice(0, 2);
-    expect(links.map((link) => [link.getAttribute("data-testid"), link.getAttribute("href"), link.textContent])).toEqual([
-      [siteFooterTestid.practice, paths.practice, "Practice"],
-      [siteFooterTestid.tutorial, paths.tutorial, "Tutorial"],
+    const footer = screen.getByTestId(siteFooterTestid.root);
+    const first = footer.querySelector("a");
+    expect([first?.getAttribute("data-testid"), first?.getAttribute("href"), first?.textContent]).toEqual([
+      siteFooterTestid.privacy,
+      paths.privacy,
+      "Privacy policy",
     ]);
+    expect(footer.querySelector(`a[href="${paths.practice}"]`)).toBeNull();
+    expect(footer.querySelector(`a[href="${paths.tutorial}"]`)).toBeNull();
   });
 });
 
@@ -35,8 +39,6 @@ describe("R3230000 one name per page across menu, footer and document title", ()
       expected: string;
       footerTestId?: string;
     }[] = [
-      { path: paths.practice, expected: "Practice", footerTestId: siteFooterTestid.practice },
-      { path: paths.tutorial, expected: "Tutorial", footerTestId: siteFooterTestid.tutorial },
       { path: paths.almanac, expected: "Almanac", footerTestId: siteFooterTestid.almanac },
       { path: paths.stats, expected: "Statistics", footerTestId: siteFooterTestid.stats },
       { path: paths.privacy, expected: "Privacy policy", footerTestId: siteFooterTestid.privacy },

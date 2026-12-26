@@ -203,56 +203,24 @@ describe("B39 the landing page fits 360, 390, 768 and 1280 px", () => {
   }
 });
 
-// #9230: what the game is, between the hero and the floor, for a visitor with no session.
-describe("R9230000 the About section fits below the hero", () => {
-  for (const viewport of VIEWPORTS.filter(({ label }) => label === "phone" || label === "desktop")) {
-    it(`R9230000 the About section and the footer fit one screen below the hero at ${where(viewport)}`, () => {
-      cy.viewport(viewport.width, viewport.height);
-      cy.mount(<LandingRoute />);
-
-      cy.get(byTestid(landingTestid.about)).should("be.visible");
-      cy.get(byTestid(landingTestid.about)).should(($about) => {
-        const about = $about[0];
-        expect(about, "the section is mounted").to.not.eq(undefined);
-        if (about === undefined) return;
-        const win = about.ownerDocument.defaultView;
-        const hero = about.ownerDocument.querySelector(".landing .landing-hero");
-        const footer = about.ownerDocument.querySelector(".site-footer");
-        expect(hero, "the hero is mounted").to.not.eq(null);
-        expect(footer, "the footer is mounted").to.not.eq(null);
-        if (hero === null || footer === null) return;
-        const top = about.getBoundingClientRect().top;
-        expect(Math.floor(top), "the section is below the hero").to.be.at.least(Math.floor(hero.getBoundingClientRect().bottom));
-        expect(
-          Math.ceil(footer.getBoundingClientRect().bottom - top),
-          `the section and the footer fit one screen at ${where(viewport)}`,
-        ).to.be.at.most(win?.innerHeight ?? viewport.height);
-      });
-      expectNoHorizontalOverflow(viewport);
-    });
-  }
-});
-
-// R2122000: the narrowest label a language gives these links is two Chinese characters, so each link's band has to
-// widen it to --hit-min. The text is set here: the geometry is what is held. Spec 47 measures the English.
-describe("R9230000 the About section's and the footer's links under a finger", () => {
-  it("R9230000 R2122000 a two-character label takes --hit-min both ways at phone 390x844", () => {
+// R2122000: the narrowest label a language gives the footer's links is two Chinese characters, so each link's band has
+// to widen it to --hit-min. The text is set here: the geometry is what is held. Spec 47 measures the English.
+describe("R2122000 the footer's links under a finger", () => {
+  it("R2122000 a two-character label takes --hit-min both ways at phone 390x844", () => {
     cy.viewport(390, 844);
     cy.mount(<LandingRoute />);
-    for (const holder of [landingTestid.about, "site-footer"]) {
-      cy.get(`${byTestid(holder)} a`).should("have.length.greaterThan", 0).then(($links) => {
-        for (const link of $links.toArray()) link.textContent = "教程";
-      });
-      cy.get(`${byTestid(holder)} a`).should(($links) => {
-        for (const link of $links.toArray()) {
-          const win = link.ownerDocument.defaultView!;
-          const hitMin = parseFloat(win.getComputedStyle(link.ownerDocument.documentElement).getPropertyValue("--hit-min"));
-          const band = win.getComputedStyle(link, "::before");
-          expect(parseFloat(band.width), `${holder}: the band's width`).to.be.at.least(hitMin);
-          expect(parseFloat(band.height), `${holder}: the band's height`).to.be.at.least(hitMin);
-        }
-      });
-    }
+    cy.get(`${byTestid("site-footer")} a`).should("have.length.greaterThan", 0).then(($links) => {
+      for (const link of $links.toArray()) link.textContent = "教程";
+    });
+    cy.get(`${byTestid("site-footer")} a`).should(($links) => {
+      for (const link of $links.toArray()) {
+        const win = link.ownerDocument.defaultView!;
+        const hitMin = parseFloat(win.getComputedStyle(link.ownerDocument.documentElement).getPropertyValue("--hit-min"));
+        const band = win.getComputedStyle(link, "::before");
+        expect(parseFloat(band.width), "the band's width").to.be.at.least(hitMin);
+        expect(parseFloat(band.height), "the band's height").to.be.at.least(hitMin);
+      }
+    });
   });
 });
 

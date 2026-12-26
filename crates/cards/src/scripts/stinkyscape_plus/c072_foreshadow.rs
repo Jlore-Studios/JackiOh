@@ -1,21 +1,23 @@
 //! SPEC §8.12 S+ #72 Foreshadow (R1420, R3535000, R5382015, R53, R3543002, R5888009, R783005).
-//! Tribute 5 is `tribute` (R101); each of its owner's Floats lowers it 1 in hand, never below 0
+//! Tribute 3 is `tribute` (R101); each of its owner's Floats lowers it 1 in hand, never below 0
 //! (`float_lowers_tribute`, R1841003, R5382006). An enemy summon is answered at once (R3550000) by one
 //! trigger's two effects: a forced attack on the arrival (spending its exertion, R7167000), then the declared
 //! `mana` less next turn, each doing what it can, so an unattackable summon still costs the mana (R3555003).
-//! Both faces share the script. Replays through v0.7.0 use `script_before_5382` (R767000).
+//! Both faces share the script. Replays through v0.7.0 use `script_before_5382`,
+//! and those before #9131 `script_before_9131`, both Tribute 5 (R767000).
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "stinkyscapeplus-072";
 
-const TRIBUTE: i32 = 5;
+const TRIBUTE: i32 = 3;
+const TRIBUTE_BEFORE_9131: i32 = 5;
 
 /// One face; `floats` adds the Float trigger (R1841003).
-fn foreshadow(floats: bool) -> Script {
+fn foreshadow(floats: bool, tribute: i32) -> Script {
     Script {
         static_flags: Some(StaticFlags {
-            tribute: Some(TRIBUTE),
+            tribute: Some(tribute),
             ..StaticFlags::default()
         }),
         // R1841003, R5382006: each of its owner's Floats lowers its Tribute 1 while it waits in hand.
@@ -50,16 +52,23 @@ fn foreshadow(floats: bool) -> Script {
 pub fn script() -> CardScripts {
     // The Radiant face may declare attacks; both faces answer summons alike.
     CardScripts {
-        base: foreshadow(true),
-        radiant: foreshadow(true),
+        base: foreshadow(true, TRIBUTE),
+        radiant: foreshadow(true, TRIBUTE),
+    }
+}
+
+pub fn script_before_9131() -> CardScripts {
+    CardScripts {
+        base: foreshadow(true, TRIBUTE_BEFORE_9131),
+        radiant: foreshadow(true, TRIBUTE_BEFORE_9131),
     }
 }
 
 /// R767000: replays through v0.7.0, whose Tribute no Float lowered.
 pub fn script_before_5382() -> CardScripts {
     CardScripts {
-        base: foreshadow(false),
-        radiant: foreshadow(false),
+        base: foreshadow(false, TRIBUTE_BEFORE_9131),
+        radiant: foreshadow(false, TRIBUTE_BEFORE_9131),
     }
 }
 
@@ -112,7 +121,7 @@ mod tests {
     }
 
     fn play(s: &mut Scenario) {
-        let tributes: Vec<String> = (1..=5).map(|lane| s.unit_at(P1, lane).id).collect();
+        let tributes: Vec<String> = (1..=TRIBUTE).map(|lane| s.unit_at(P1, lane).id).collect();
         let tributes: Vec<&str> = tributes.iter().map(String::as_str).collect();
         s.play(ID, json!({ "zone": 1, "tributes": tributes }));
     }
@@ -136,7 +145,7 @@ mod tests {
     }
 
     #[test]
-    fn r101_tribute_5() {
+    fn r101_tribute_3() {
         for radiant in [false, true] {
             let mut s = holding(radiant, &format!("s72-tribute-{radiant}"), TRIBUTE as usize);
             assert_eq!(tribute_cost_of(s.state(), s.card(ID)), TRIBUTE, "radiant {radiant}");
@@ -236,14 +245,14 @@ mod tests {
         assert!(forced_attackers(s.events()).is_empty());
         s.expect_in_zone(victim.as_str(), "field");
         assert_eq!(s.state().players[P1].mana.next_turn_mod, -1);
-        s.expect_stats(hunter.as_str(), json!({ "health": 30 }));
+        s.expect_stats(hunter.as_str(), json!({ "health": 10 }));
     }
 
     /// #5888: 30/30 and 60/60, Ranged, no longer Indestructible.
     #[test]
     fn it_is_ranged_and_no_longer_indestructible() {
         let def = crate::card_def(ID);
-        for (face, stats) in [(&def.base, 30), (&def.radiant, 60)] {
+        for (face, stats) in [(&def.base, 10), (&def.radiant, 20)] {
             assert_eq!((face.attack, face.health), (Some(stats), Some(stats)));
             assert!(face.keywords.iter().any(|keyword| keyword.kind() == KeywordKind::Ranged));
             assert!(!face.keywords.iter().any(|keyword| keyword.kind() == KeywordKind::Indestructible));
@@ -289,9 +298,9 @@ mod tests {
             s.end_turn();
             let wall = s.unit_at(P2, 1).id;
             s.attack(ID, wall.as_str());
-            // 60 past no armor, and Ranged takes no strike back.
-            assert_eq!(s.stats(wall.as_str()).health, 90 - 60);
-            s.expect_stats(ID, json!({ "health": 60 }));
+            // 20 past no armor, and Ranged takes no strike back.
+            assert_eq!(s.stats(wall.as_str()).health, 90 - 20);
+            s.expect_stats(ID, json!({ "health": 20 }));
         }
     }
 }

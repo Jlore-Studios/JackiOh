@@ -22,6 +22,8 @@ import type {
   PlayerView,
   SetName,
 } from "../wire/index.ts";
+import type { BgAnswer } from "../wire/generated/BgAnswer.ts";
+import type { BgCall } from "../wire/generated/BgCall.ts";
 import type { BotAnswer } from "../wire/generated/BotAnswer.ts";
 import type { BotCall } from "../wire/generated/BotCall.ts";
 import type { Complexity } from "../wire/generated/Complexity.ts";
@@ -956,6 +958,16 @@ export function validator<T>(name: ValidatorCall, input: unknown): T {
 /** `jackioh-shared`'s bot boundary: `BotCall` in, `BotAnswer` out. The practice page rolls its AI's persona through it (R5269000). */
 export function bots(request: BotCall): BotAnswer {
   return call("bots", () => parsed<BotAnswer>(normal.bots(json(request))));
+}
+
+// Battlegrounds (docs/battlegrounds.md BG16)
+
+/**
+ * One call of the mode (`crates/run/src/battlegrounds/call.rs`), a refusal an answer like any other. One function
+ * for all of them keeps this module, which every page loads, small.
+ */
+export function battlegrounds(request: BgCall): BgAnswer {
+  return call("battlegrounds", () => parsed<BgAnswer>(normal.battlegrounds(json(request))));
 }
 
 // what a card face prints (#3106: `jackioh-shared`'s face model, in the reader's words)

@@ -258,11 +258,9 @@ describe(`47 — every control under a finger takes a tap across ${String(HIT_MI
             for (const card of $cards.toArray()) expect(getComputedStyle(card).opacity, "a dealt card").to.eq("1");
           });
           expectMenuHitAreas(size);
-          // R9230000: the measure sees the window alone, so the About section's links and the footer's are measured scrolled to.
-          cy.get(ts(landingTestid.about), { timeout: timeouts.view }).scrollIntoView().should("be.visible");
-          expectHitAreas(size);
-          expectMeasured(`${ts(landingTestid.about)} a`);
-          cy.scrollTo("bottom");
+          // The measure sees the window alone, so the footer's links are measured scrolled to. A tall window holds the
+          // whole page (R9367000), with nothing to scroll.
+          cy.scrollTo("bottom", { ensureScrollable: false });
           expectMenuHitAreas(size);
           expectMeasured(`${ts(SITE_FOOTER)} a`);
         });
