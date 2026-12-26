@@ -4,4 +4,8 @@ export type BgOfferView = { options: Array<string>,
 /**
  * Which were swapped already.
  */
-swapped: Array<boolean>, };
+swapped: Array<boolean>, 
+/**
+ * Which can be: not swapped yet, and an augment is left to take its place.
+ */
+swappable: Array<boolean>, };

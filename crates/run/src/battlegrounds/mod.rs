@@ -7,7 +7,7 @@
 //!
 //! `content` is the cards as data and the vocabulary of the shop rules, `rules` its one interpreter, `shop` the
 //! pool, the shop and what a seat does in it, `lobby` the phases, pairing, damage and places, `offers` heroes and
-//! augments, `fights` the bridge to `combat`, `view` what a seat sees and `bot` a plain bot. `combat` is one
+//! augments, `fights` the bridge to `combat`, `view` what a seat sees and `bot` the bots. `combat` is one
 //! round's fight between two boards, played by the engine alone (`jackioh_engine::skirmish`). `saved` is what a host
 //! asks of a state it kept from another build, and `call` all of it as one call for a client that crosses by JSON.
 
@@ -23,6 +23,8 @@ mod saved;
 mod shop;
 mod view;
 
+#[cfg(test)]
+mod bot_tests;
 #[cfg(test)]
 mod call_tests;
 #[cfg(test)]
@@ -70,7 +72,7 @@ pub use view::{
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct BgSeatSetup {
     pub name: String,
-    /// A bot's strength, an index into `BG_BOT_NOISE`; absent for a person.
+    /// A bot's strength, 1 to `BG_BOT_NOISE`'s length; absent for a person.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub bot: Option<usize>,

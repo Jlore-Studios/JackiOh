@@ -49,14 +49,35 @@ Every number is a constant of `crates/run/src/config.rs`. Those that set the gam
 | `BG_RIVAL_RESULTS` | Another seat's latest results a view shows (BG10): 3 | [[§18.1]] |
 | `BG_NESTED_MAX` | How deep one effect may set off Cries and tavern spells inside another, so two that set each other off end: 3 | [[§18.3]] |
 | `BG_COMBAT_SEEDS` | A combat's own seed is a draw below this, so no player's client is sent the lobby's: 1000000000 | [[§18.8]] |
-| `BG_BOT_NOISE` | The strengths a bot plays at, from the noisiest: a card's score moves by up to this much: [12, 8, 5, 3, 1] | [[§18.11]] |
-| `BG_BOT_ACTIONS_MAX` | Actions a bot takes in one shop before it is ready, whatever it still wants: 60 | [[§18.11]] |
-| `BG_BOT_TIER_ROUNDS` | The round by which a bot wants to reach tiers 2 to 6: [2, 5, 7, 9, 12] | [[§18.11]] |
-| `BG_BOT_TIER_WORTH` | A Unit's worth to a bot per tier, over its Attack and Health: 3 | [[§18.11]] |
-| `BG_BOT_TRIBE_WORTH` | What sharing the bot's most-fielded tribe is worth: 3 | [[§18.11]] |
-| `BG_BOT_PAIR_WORTH` | What each copy already owned is worth: 5 | [[§18.11]] |
-| `BG_BOT_REPLACE_MARGIN` | How much better than the weakest Unit fielded a card must be to take its lane: 3 | [[§18.11]] |
-| `BG_BOT_HAND_FULL` | Cards in hand from which a bot sells what it cannot play: 7 | [[§18.11]] |
+| `BG_BOT_NOISE` | By strength from 1, how much a card's worth is misjudged by at most: [115, 95, 70, 50, 0] | [[§18.11]] |
+| `BG_BOT_CARE` | By strength, the percent it sees of what a card does beyond its stats, tier and copies: [25, 40, 55, 70, 100] | [[§18.11]] |
+| `BG_BOT_TIER_LAG` | By strength, the rounds after `BG_BOT_TIER_ROUNDS` it wants each tier: a clumsy one rushes them: [-1, -1, 0, 0, 0] | [[§18.11]] |
+| `BG_BOT_ORDERS_FROM` | The weakest strength that swaps augments, and that orders its lanes: 3 | [[§18.11]] |
+| `BG_BOT_FREEZES_FROM` | The weakest strength that freezes a shop, and refreshes with gold it cannot spend: 4 | [[§18.11]] |
+| `BG_BOT_SHOP_BUDGET` | Actions a bot takes in one shop at most: 80 | [[§18.11]] |
+| `BG_BOT_PICKS_KEPT` | The last of them, kept for picks that are open: 20 | [[§18.11]] |
+| `BG_BOT_TIER_ROUNDS` | The round from which a bot wants tiers 2 to 6: [3, 5, 7, 11, 13] | [[§18.11]] |
+| `BG_BOT_STAT` | A point of Attack or Health: 10 | [[§18.11]] |
+| `BG_BOT_GOLD` | A gold: 15 | [[§18.11]] |
+| `BG_BOT_TIER_WORTH` | A Unit's tier, over its stats: 15 | [[§18.11]] |
+| `BG_BOT_BODY` | A body on an empty lane: 30 | [[§18.11]] |
+| `BG_BOT_CARD` | A card not known yet: a random one, and what each tier of it adds: (30, 40) | [[§18.11]] |
+| `BG_BOT_PAIR_WORTH` | The second copy of a Unit: 70 | [[§18.11]] |
+| `BG_BOT_KIN_WORTH` | Each Unit fielded that shares its tribe: 8 | [[§18.11]] |
+| `BG_BOT_WORDS_WORTH` | Words that act in a fight, by its tier: a Death, an aura: 12 | [[§18.11]] |
+| `BG_BOT_HEALTH` | A point of the hero's Health or Armor: 6 | [[§18.11]] |
+| `BG_BOT_TRAP` | A Trap in a close fight: 20 | [[§18.11]] |
+| `BG_BOT_CLOSE` | How far apart two seats' streaks and tiers are for their fight to be called close: 4 | [[§18.11]] |
+| `BG_BOT_STAY` | The rounds a Unit is expected to stay: 3 | [[§18.11]] |
+| `BG_BOT_GAME` | The round a game is expected to last to: 13 | [[§18.11]] |
+| `BG_BOT_LOOK` | What a card must be worth over its price to be bought before the shop is refreshed: 50 | [[§18.11]] |
+| `BG_BOT_REPLACE_MARGIN` | How much better than the weakest Unit a card must be to take its lane: 25 | [[§18.11]] |
+| `BG_BOT_HAND_FULL` | Cards in hand from which a bot sells even one of a pair it cannot play: 8 | [[§18.11]] |
+| `BG_BOT_DANGER` | Health and Armor from which a bot on a losing streak puts off its next tier: 12 | [[§18.11]] |
+| `BG_BOT_TRIGGERS` | How often a trigger comes up, in tenths of a round | [[§18.11]] |
+| `BG_BOT_PLAYS` | The cards a shop is expected to see played: 4 | [[§18.11]] |
+| `BG_BOT_KEYWORDS` | A keyword's worth on a Unit: flat, and for each point of its Attack | [[§18.11]] |
+| `BG_BOT_LANE_STEP` | Each lane further right is worth this percent less to a Unit's first attack: 4 | [[§18.11]] |
 
 ### 18.1 The round
 
@@ -133,11 +154,16 @@ A player sees all of their own seat, but for a Trap an effect armed in secret. O
 
 ### 18.11 Bots
 
-A bot takes the actions a person may, by rules of thumb, reading its own seat and of the others only what [[§18.10]] shows: never by the card game's search AI (`crates/ai`), and never more than `BG_BOT_ACTIONS_MAX` a shop. Its strength is an index into `BG_BOT_NOISE`. A person who leaves is played by a bot from the next shop on, once their socket has been gone for the card game's disconnect grace, and has the seat back the moment they return ([[R9256001]]). A seat that changes hands is not Ready until its new player says so.
+- **What a bot is**: a policy over the actions a person has, by rules of thumb. It reads what [[§18.10]] shows its seat and nothing else, and draws its mistakes from that too ([[R9250000]]). It is never the card game's search AI (`crates/ai`), and never plays a fight out to see who wins.
+- **Strengths** ([[R9250001]]) are 1 to 5: one policy, on the same rules and the same view, that misjudges less (`BG_BOT_NOISE`) and sees more of what a card does (`BG_BOT_CARE`) as it rises. From `BG_BOT_ORDERS_FROM` a bot swaps augments and orders its lanes, and from `BG_BOT_FREEZES_FROM` it freezes a shop.
+- **A shop** takes a bot at most `BG_BOT_SHOP_BUDGET` actions, the last `BG_BOT_PICKS_KEPT` of them for finds and offers still open, and ends in Ready.
+- **Worth** is in tenths of a point of Attack or Health, read off the shop rules, the keywords and the words a Unit has, never off a card by name.
+- A person who leaves is played by a bot from the next shop on, once their socket has been gone for the card game's disconnect grace, and has the seat back the moment they return ([[R9256001]]). A seat that changes hands is not Ready until its new player says so. The bot is of strength `BG_TAKEOVER_STRENGTH`, the middle one.
 
 ### 18.12 What is built
 
 - The rules, the combat, a first pool of cards, a plain bot and `cargo jackioh battlegrounds sim` (issue #9249).
+- The bots of [[§18.11]] (issue #9250).
 - The live lobby on the server (issue #9256): its clocks ([[R9256000]]), its socket ([[R9256004]]), its restarts ([[R9256002]], [[R9256003]]) and a person's one game ([[R9256005]]). Only a developer can start one, with seven bots.
 - The hero pick, the shop, the augment pick and the find in the browser, against bots with no server, at `/dev/battlegrounds` in the dev and e2e builds (issue #9260). The combat's playback is not drawn yet.
 - The switch `BATTLEGROUNDS` ([[R9249050]]), off in production. The rest of the mode is issue #9248's parts.

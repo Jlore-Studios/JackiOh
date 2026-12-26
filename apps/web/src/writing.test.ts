@@ -621,8 +621,19 @@ function conditionComparesWithOne(condition: ts.Expression): boolean {
 
 type GuardedLiteral = { at: string; key: string; guarded: boolean };
 
-/** Each literal a `t()` call prints, with its `file:line`; a literal is guarded when its branch, or an enclosing conditional, compares with 1. The walk goes down only. */
+/** Each file's literals, kept with the text they were read from: several passes ask for the same ones. */
+const literalsOf = new Map<string, { text: string; calls: GuardedLiteral[] }>();
+
 function tCallLiterals(path: string, text: string): GuardedLiteral[] {
+  const read = literalsOf.get(path);
+  if (read?.text === text) return read.calls;
+  const calls = readCallLiterals(path, text);
+  literalsOf.set(path, { text, calls });
+  return calls;
+}
+
+/** Each literal a `t()` call prints, with its `file:line`; a literal is guarded when its branch, or an enclosing conditional, compares with 1. The walk goes down only. */
+function readCallLiterals(path: string, text: string): GuardedLiteral[] {
   const options = { languageVersion: ts.ScriptTarget.Latest, jsDocParsingMode: ts.JSDocParsingMode.ParseNone };
   const file = ts.createSourceFile(path, text, options, false, path.endsWith(".tsx") ? ts.ScriptKind.TSX : ts.ScriptKind.TS);
   const out: GuardedLiteral[] = [];

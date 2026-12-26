@@ -53,6 +53,7 @@ fn a_host_asks_whether_this_build_still_has_what_a_lobby_holds() {
         change(&mut state);
         assert!(!bg_knows(&state, content));
     };
+    gone(&|state| state.seats[0].bot = Some(0));
     let unknown = || "bg-gone".to_string();
     gone(&|state| {
         state.pool.insert(unknown(), 1);

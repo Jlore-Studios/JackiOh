@@ -7,7 +7,7 @@ use super::{
     BgFile, BgPhase, BgSeatSetup, BgSetup, BgStep, bg_bot_step, bg_content, bg_create, bg_fold, bg_step,
 };
 use crate::config::{
-    BG_BOT_ACTIONS_MAX, BG_BOT_NOISE, BG_HAND_MAX, BG_ROUNDS_MAX, BG_SEATS_MAX, BG_SEATS_MIN,
+    BG_BOT_NOISE, BG_BOT_SHOP_BUDGET, BG_HAND_MAX, BG_ROUNDS_MAX, BG_SEATS_MAX, BG_SEATS_MIN,
     BG_WALK_DAILY_GAMES, BG_WALK_FOLD_EACH, BG_WALK_GAMES, BG_WALK_SHARDS,
 };
 
@@ -22,13 +22,23 @@ fn walk(games: impl Iterator<Item = usize>) {
             seats: (0..seats)
                 .map(|seat| BgSeatSetup {
                     name: format!("Bot {seat}"),
-                    bot: Some((game + seat) % BG_BOT_NOISE.len()),
+                    bot: Some((game + seat) % BG_BOT_NOISE.len() + 1),
                 })
                 .collect(),
         };
         let mut state = bg_create(&setup, &content).expect("a lobby");
         let mut steps = Vec::new();
         while let Some(step) = bg_bot_step(&state, &content) {
+            if step == BgStep::EndPhase && state.phase == BgPhase::Shop {
+                for own in state.seats.iter().filter(|own| own.alive()) {
+                    let sells = own.hand.iter().any(|card| content.units.contains_key(&card.id));
+                    let room = own.hand.len() < BG_HAND_MAX || sells;
+                    assert!(
+                        own.offer.is_none() && (own.finds.is_empty() || !room),
+                        "walk-{game}: a pick left open: {own:?}"
+                    );
+                }
+            }
             let entry = entry(steps.len(), step.clone());
             state = bg_step(&state, &content, &entry)
                 .unwrap_or_else(|error| panic!("walk-{game}, round {}: {step:?}: {error}", state.round));
@@ -39,7 +49,7 @@ fn walk(games: impl Iterator<Item = usize>) {
                     "walk-{game}: {own:?}"
                 );
                 assert!(
-                    own.counts.actions <= BG_BOT_ACTIONS_MAX,
+                    own.counts.actions <= BG_BOT_SHOP_BUDGET,
                     "walk-{game}: a bot is stuck"
                 );
             }
