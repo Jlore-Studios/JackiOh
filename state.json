@@ -28436,20 +28436,21 @@
       "failures": 0,
       "file_wait": {
         "behind": [
+          9398,
           9396,
           9385,
           9384,
-          9232,
           9251,
           9366
         ],
         "building": [
-          9232,
           9251,
           9366
         ],
         "ends": "2026-12-26T09:23:03Z",
         "paths": [
+          "apps/web/src/i18n/zh-CN.json",
+          "apps/web/README.md",
           "crates/run/src/battlegrounds/mod.rs",
           "crates/run/src/battlegrounds/lobby.rs",
           "crates/run/src/battlegrounds/view.rs",
@@ -28457,8 +28458,6 @@
           "crates/run/src/battlegrounds/saved_tests.rs",
           "crates/run/README.md",
           "spec/18-battlegrounds.md",
-          "apps/web/README.md",
-          "apps/web/src/i18n/zh-CN.json",
           "crates/run/src/battlegrounds/fights.rs",
           "crates/run/src/battlegrounds/combat_tests.rs"
         ],
