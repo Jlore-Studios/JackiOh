@@ -34579,6 +34579,8 @@
       }
     },
     "9431": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-26T11:03:55Z",
@@ -34592,8 +34594,11 @@
         "trail": "- Bash: {\"command\": \"cat .bot-notes.md 2>/dev/null; echo ----; git diff 4c736da6da7ef7d9c8512a3fdb6d38123a013042...HEAD\", \"description\": \"Read notes and the branch diff\"}\n- Bash: {\"command\": \"sed -n 760,840p apps/web/src/packs/PackOpening.test.tsx; echo ----; grep -n \\\"^import\\\\|haulOf\\\\b\\\" apps/web/src/packs/PackOpening.test.tsx | head -60; echo; grep -rn \\\"CardDetail\\\\|foll\u2026\n- Bash: {\"command\": \"echo \\\"- pass 2: red check is PackOpening R5570000 100-pack timeout (5s). Timing it alone on branch, to see if this change affects it.\\\" >> .bot-notes.md; ls apps/web/src/wasm/pkg | head\u2026\n- Bash: {\"command\": \"cat bot/web-gate.mjs; git log --oneline -8 -- apps/web/src/packs/PackOpening.test.tsx; git log -S\\\"haul of 100 packs\\\" --oneline -- apps/web/src/packs/PackOpening.test.tsx\", \"description\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9419; ls bot; ls -a; git log --oneline -8 -- apps/web/src/packs/PackOpening.test.tsx; git log -S\\\"haul of 100 packs\\\" --oneline -- apps/web/src/packs\u2026\n- Bash: {\"command\": \"cat bot/web-gate.mjs; ls apps/web/*.config.* vitest.config.ts; cat vitest.config.ts\", \"description\": \"Read web gate and vitest config\"}\n- Bash: {\"command\": \"echo \\\"- result: 1.5s alone; test mounts no CardDetail, packs/ has no followInApp. Running full web gate again (~11 min), log in /tmp/web-gate-9419.log.\\\" >> .bot-notes.md; node bot/web-\u2026\n- said: The full web gate is running in the background (about 11 minutes); I'll report once it finishes.\n- Bash: {\"command\": \"cat /tmp/claude-1001/-home-runner-work--temp-work-item-9419/44931734-86b9-4d9d-861b-61d96ed09e68/tasks/boafgglgj.output\", \"description\": \"Read the gate's summary\"}\n- said: The full gate passed on the re-run with no code change. Now a quick re-run of the smaller checks, so the report rests on output from this pass.\n- Bash: {\"command\": \"echo \\\"- result: full web gate green (327 files, 8141 passed, 20 skipped), no code change. Rerunning typecheck/eslint/fmt/spec check, then report.\\\" >> .bot-notes.md; cargo fmt --check; \u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: a card you reach from another card's references in the Almanac opens at its top, and Back no longer reopens cards you closed\"} --> Fixes #9419. ## What changed - **Scroll:** `CardDetail` sets the detail body's `scrollTop` to 0 when the card changes. Re-\u2026"
       },
       "issue": 9419,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-26T12:05:30Z",
         "from_run": "51938537124",
         "gates": [
           {
@@ -34715,7 +34720,11 @@
         "source": "build",
         "until": "2026-12-26T12:34:06Z"
       },
+      "pending_request": false,
+      "provider": "claude-6",
       "queued_at": "2026-12-26T12:04:06Z",
+      "run_id": "pending:c489c8f2-1798286685",
+      "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
         "artifact": 17910736710,
@@ -34733,6 +34742,9 @@
         "provider": "claude-6",
         "run": "51938537124"
       },
+      "started_at": "2026-12-26T12:05:30Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -34746,9 +34758,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-26T11:55:21Z",
+    "at": "2026-12-26T12:05:30Z",
     "url": "",
-    "what": "build #9388 on claude-7"
+    "what": "review #9431 on claude-6"
   },
   "last_sweep": {
     "at": "2026-12-26T12:00:08Z",
