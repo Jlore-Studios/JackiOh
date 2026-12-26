@@ -36300,11 +36300,8 @@
     "what": "review #9464 on claude-7"
   },
   "last_sweep": {
-    "at": "2026-12-26T19:20:29Z",
-    "notes": [
-      "delivered build #9257 on claude-6 (run 51985305670): infra (its model job left no upload)",
-      "#9469: typed it Task"
-    ],
+    "at": "2026-12-26T19:29:44Z",
+    "notes": [],
     "since": "2026-09-30T11:21:05Z"
   },
   "loop_deliveries": {
@@ -37020,7 +37017,7 @@
     "51995338865": "2026-12-26T19:13:29Z",
     "51997049207": "2026-12-26T19:27:45Z"
   },
-  "loop_tick": "2026-12-26T19:20:29Z",
+  "loop_tick": "2026-12-26T19:29:44Z",
   "machine_disk": {
     "issue": null,
     "reading": {
