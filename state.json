@@ -63227,6 +63227,10 @@
       "9486": {
         "at": "2026-12-26T23:39:30Z",
         "why": "Confirmed: the Tower's loader drops deck looks (AssaultPage.tsx:49), its fight passes no portraits (FightScreen.tsx:108, :233), and emotes.ts:27 redraws with Math.random on reload. No ruling chose this. Keep free practice's draw as is, and make the saved field optional."
+      },
+      "9487": {
+        "at": "2026-12-26T23:43:37Z",
+        "why": "Confirmed: delete_queue (battles.rs:1119) asks only cancel, which answers true once open_battle has taken both players out (battles.rs:463), so Leave gets 204 with a rated battle on, and RushChallenges.tsx:71 hides the notice there. Keep the fix to the one read after cancel."
       }
     },
     "auto_approved": [
