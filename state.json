@@ -36104,6 +36104,8 @@
       }
     },
     "9465": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-26T15:43:10Z",
@@ -36117,8 +36119,11 @@
         "trail": " {\"command\": \"pnpm --dir apps/web exec vite preview --outDir \\\"$(cat /tmp/measure-dir)/before\\\" --port 5181 --strictPort\", \"description\": \"Serve the base client build locally\", \"timeout\": 1800000, \"ru\u2026\n- Bash: {\"command\": \"pnpm --dir apps/web exec vite preview --outDir \\\"$(cat /tmp/measure-dir)/after\\\" --port 5182 --strictPort\", \"description\": \"Serve the changed client build locally\", \"timeout\": 1800000, \"\u2026\n- Write: {\"file_path\": \"/tmp/measure-kCVm/scripts/measure.mjs\", \"content\": \"// Opening and one keystroke of /patch-notes#v0.10.0 in headless Chrome, over the DevTools protocol.\\nimport { spawn } from \\\"node:c\u2026\n- Bash: {\"command\": \"cd \\\"$(cat /tmp/measure-dir)/scripts\\\" && timeout 590 node measure.mjs 1\", \"description\": \"Measure the page once in headless Chrome\", \"timeout\": 600000}\n- tool error: Exit code 1 before 0 {\"open\":16568.399999999907,\"listed\":9728,\"keyFrame\":1012.1000000000931,\"keyIdle\":1726.4000000001397,\"listedCards\":245,\"drawn\":245,\"elements\":12738,\"typed\":\"a\",\"kept\":159} file://\u2026\n- Bash: {\"command\": \"cat /tmp/claude-1001/-home-runner-work--temp-work-item-9420/7dfd5869-c202-4a0b-94ad-ce51b373af9e/tasks/b0ncv4h4a.output; cat /tmp/claude-1001/-home-runner-work--temp-work-item-9420/7dfd5\u2026\n- said: The second preview server didn't start: Vite allows one preview per project unless given `--bypass-lock`, so the \"never idle\" was a page with nothing to load. Restarting it with that flag.\n- Bash: {\"command\": \"pnpm --dir apps/web exec vite preview --outDir \\\"$(cat /tmp/measure-dir)/after\\\" --port 5182 --strictPort --bypass-lock\", \"description\": \"Serve the changed client build locally\", \"timeou\u2026\n- Bash: {\"command\": \"cd \\\"$(cat /tmp/measure-dir)/scripts\\\" && sleep 5 && timeout 590 node measure.mjs 7\", \"description\": \"Measure the page seven times each, before and after\", \"timeout\": 600000}\n- Bash: {\"command\": \"cd \\\"$(cat /tmp/measure-dir)/scripts\\\" && python3 -I - <<'EOF'\\ns=open('measure.mjs').read()\\nstart=s.index('const median =')\\ns=s[:start]+'''try {\\n for (const site of [\\\"before\\\", \\\"af\u2026\n- Bash: {\"command\": \"cd \\\"$(cat /tmp/measure-dir)/scripts\\\" && python3 -I - <<'EOF'\\ns=open('checks.mjs').read()\\nstart=s.index('try {\\\\n for (const site')\\ns=s[:start]+'''const { writeFileSync } = await imp\u2026\n- Read: {\"file_path\": \"/tmp/measure-kCVm/scripts/before.png\"}\n- Read: {\"file_path\": \"/tmp/measure-kCVm/scripts/after.png\"}\n- said: The two screenshots look the same. Now I'll stop the preview servers and rerun typecheck, lint, the test files and the comments check, since the tests changed after the last lint.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9420\\nfor p in $(ss -ltnp | grep -E ':(5181|5182) ' | grep -o 'pid=[0-9]*' | cut -d= -f2); do kill $p; done\\nrm -rf \\\"$(cat /tmp/measure-dir)\\\" /tmp/\u2026\n- tool error: Dangerous rm operation detected: the target is the output of a command substitution (`$(...)` or backticks) and cannot be checked before the command runs. This requires explicit approval and cannot b\u2026\n- Bash: {\"command\": \"ss -ltnp | grep -E ':(5181|5182) '\", \"description\": \"List the preview servers still listening\"}\n- Bash: {\"command\": \"kill 6620 7544 && rm -rf /tmp/measure-kCVm /tmp/measure-dir\", \"description\": \"Stop my preview servers and remove my measurement folder\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9420\\ntimeout 900 pnpm --dir apps/web typecheck 2>&1 | tail -5; echo \\\"typecheck=${PIPESTATUS[0]}\\\"\\ntimeout 900 pnpm exec eslint apps/web; echo esli\u2026\n- said: Those two \"failed\" servers are the ones I stopped (exit 143). Real browsers now defer the faces, so I'm checking that no Cypress spec expects every patch face to be drawn.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9420; grep -rn \\\"patch-notes\\\\|patch-changed-card\\\\|patch-face\\\\|patchNotes\\\\|patchTestid\\\\|db-card-face\\\" e2e --include=*.ts --include=*.tsx -l | gr\u2026\n- Grep: {\"pattern\": \"patch-changed-card|patch-face|patchNotes|patch-notes|patchTestid\\\\.|db-card-face\", \"path\": \"/home/runner/work/_temp/work/item-9420/e2e\", \"glob\": \"!node_modules/**\", \"output_mode\": \"conte\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9420; timeout 595 node bot/web-gate.mjs origin/main > /tmp/webgate-9420.log 2>&1; echo exit=$?; grep -E \\\"Test Files|^ Tests|\\u00d7| FAIL |web-gate|s\u2026\n- said: The web gate needs longer than one foreground call allows, so I'm running it in the background.\n- Bash: {\"command\": \"node bot/web-gate.mjs origin/main > /tmp/webgate-9420.log 2>&1; echo \\\"exit=$?\\\" >> /tmp/webgate-9420.log\", \"description\": \"Run the web test gate the harness uses\", \"timeout\": 2700000, \"\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9420; python3 - <<'EOF'\\np='.bot-notes.md'\\ns=open(p).read()\\na=s.index(\\\"## State\\\")\\nb=s.index(\\\"# Plan\\\") if \\\"# Plan\\\" in s[a:] else None\\nend=s.\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9420; python3 - <<'EOF'\\np='apps/web/src/game/deckbuilder/PoolFace.test.tsx'\\ns=open(p).read()\\nold=\\\"// A pool card's face is drawn the first time t\u2026\n- Bash: {\"command\": \"until grep -q '^exit=' /tmp/webgate-9420.log; do sleep 15; done\", \"description\": \"Wait for the web gate to finish\", \"timeout\": 600000}\n- said: The web gate is still running: it selects a large set, because the deck builder's grid changed. I'll wait for it.\n- Bash: {\"command\": \"until grep -q '^exit=' /tmp/webgate-9420.log; do sleep 15; done; grep -E \\\"Test Files|^ Tests| FAIL |web-gate:|^exit=\\\" /tmp/webgate-9420.log | tail -30\", \"description\": \"Wait for the we\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9420; timeout 500 pnpm --dir apps/web test src/game/deckbuilder/PoolFace.test.tsx 2>&1 | grep -E \\\"Test Files|Tests \\\"; git status --short; git diff \u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the Patch notes page draws a card's face when you scroll near it, instead of hundreds at once on opening\"} --> The Patch notes page now draws a changed card's face when its box nears the screen, and keeps it while the card stays listed. Names and change\u2026"
       },
       "issue": 9420,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-26T17:19:03Z",
         "from_run": "51969972641",
         "gates": [
           {
@@ -36240,7 +36245,11 @@
         "source": "build",
         "until": "2026-12-26T17:47:46Z"
       },
+      "pending_request": false,
+      "provider": "claude-6",
       "queued_at": "2026-12-26T17:17:46Z",
+      "run_id": "pending:00a00c28-1798305506",
+      "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
         "artifact": 17925311086,
@@ -36258,6 +36267,9 @@
         "provider": "claude-6",
         "run": "51969972641"
       },
+      "started_at": "2026-12-26T17:19:03Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -36271,9 +36283,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-26T17:09:00Z",
+    "at": "2026-12-26T17:19:03Z",
     "url": "",
-    "what": "review #9464 on claude-7"
+    "what": "review #9465 on claude-6"
   },
   "last_sweep": {
     "at": "2026-12-26T17:06:01Z",
