@@ -757,6 +757,11 @@ Such a step, once run, is kept for the rest of its decision (`SimMemo` on the ro
 `AI_SEARCH.memo_steps`), and the same step from the same state, nonce records aside, is answered from
 it without the engine, its nonce record rebuilt as the engine builds it and its nodes charged as before,
 so the search and its decision are unchanged and only the time it takes falls (R3575603).
+The steps the lethal solver's walks take from a world are kept too (`SimMemo::walk_from`): its best-first walk and the
+beam, which start from the same world, read a line already walked instead of stepping it again, their nodes charged
+as before. All of the quick walk's are kept and then the root's own alone, since a state is about 144 KB: keeping
+every step made a game 2% slower than that, not faster. The beam takes a kept step out, and `forget_walk`
+drops the rest.
 A prompt answered ahead inside a simulation (`best_auto_answer`: the other seat's in a step, the
 reply's, and the beam's look past the seat's own; #891, #1112), but the seat's own question it works
 out (`worked_step`, #2929), tries at most

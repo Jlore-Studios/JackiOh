@@ -13,7 +13,9 @@ its live games.
 On GitHub's runners since #3740 (two, five since 2026-11-26), `gather.yml` plays without a pause,
 `stats --series gather --even` on the newest version on `main`, game `n` of run `r` being
 `gather:<(r - 1) × 100,000 + n>` and each of a run's five parts playing its own fifth of that range, while the repository variable `GATHER_ON_PATCH` is
-`true`. Each part plays five hours (`GATHER_HOURS`) in one `stats --out-every` that starts no new file past
+`true`. The run's `build` job builds the tool once, optimized with a profile of the lane's own games
+(`scripts/build-gather.sh`), and the five parts play that binary; if the profiled build fails they play the plain
+release build, whose games are the same. Each part plays five hours (`GATHER_HOURS`) in one `stats --out-every` that starts no new file past
 the deadline and plays out the ones it began (`--stop-at`, R6019001; `timeout` stops a stuck one 20 minutes later), and writes its games 50 to a file (`GATHER_FILE_GAMES`; 250 until R6019000), each file as soon as all its
 games have finished, kept as the run's artifact. The tool lists each game as it finishes (`--played`), so each part's summary says the games it played, kept and lost to the deadline: a finished game whose file's other games had not all finished is in no file (R6019000), which since R6019001 only the hard stop leaves. It files nothing itself. Once a day
 `gather-production.yml` joins the files of each UTC day that is over (a run belongs to the day it
@@ -39,7 +41,8 @@ which #4701 removed).
 
 `jackioh stats --series gather --even` (R378, R9133000):
 
-- The AI on `main` plays itself, built from `main` as it was when the run started.
+- The AI on `main` plays itself, built from `main` as it was when the run started. How the build is optimized
+  changes how long a game takes, never a game: the same game number gives the same record, byte for byte.
 - Both decks are an even sample of R258's pool (`build_ai_deck` with `even` and nothing banned, less the
   AI's soft gate, R1390), at the browser's budget (`AI_BUDGET`) and with no handicap: every card is dealt
   about as often, whatever its type or cost, and a new card twice as often (`DEV_NEW_CARD_WEIGHT`). A card

@@ -301,8 +301,13 @@ impl Walked {
         self.steps.get_mut(at)
     }
 
+    /// The quick walk's steps are kept, and past their count the root's own alone: one state is about 144 KB
+    /// in 471 allocations, and a longer walk's took more from the caches than they gave back.
     fn keep(&mut self, line: &[ActionBody], step: WalkedStep) {
         let at = self.steps.len();
+        if !line.is_empty() && at >= AI_SEARCH.lethal_quick_nodes.max(0) as usize {
+            return;
+        }
         match line.split_last() {
             None => self.first.push(at),
             Some((last, before)) => match self.step(before, last) {
