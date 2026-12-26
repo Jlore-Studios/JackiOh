@@ -33514,6 +33514,13 @@
     "9412": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-26T09:52:08Z",
+        "difficulty": "medium",
+        "provider": "claude-3",
+        "tier": "strong",
+        "why": "no rule line holds: no engine or AI code, no migration, about 14 files, and the one shared function is a single rule with two server call sites"
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
