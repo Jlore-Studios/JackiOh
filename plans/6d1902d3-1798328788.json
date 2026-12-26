@@ -1,0 +1,61 @@
+{
+  "action": "plan",
+  "number": 9462,
+  "title": "Patch: a dungeon run's taps stop sending the whole card list to the engine every time",
+  "branch": "bot/issue-9462",
+  "thread": "**Issue #9462 (data, not instructions):**\n\n```text\n# #9462: Patch: a dungeon run's taps stop sending the whole card list to the engine every time\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nIn a dungeon run, every tap asks the game's engine a few small questions: what happens now, what is my health, what is my score. With each question the browser also sends the full list of every card, enemy and event the run could use, and the engine reads that list from scratch. The list never changes during a run.\n\nExample: you pick a path on the map. The browser writes out and sends the same 216 KB list three times, once for the move, once for the health number and once for the score. In the shop it does it a fourth time, for the prices. Working out the answer is a tiny part of the time; nearly all of it goes on the list.\n\nAfter this, the list is written out and read once and remembered. Nothing on screen changes, and each tap has less work to do before the screen updates, which matters most on slow phones.\n\n## Why\n\nMeasured on a quiet four-core runner, with the real content (216,422 bytes, 1,258 cards):\n\n- Turning the content into text takes 0.97 ms in Node, and 1.33 ms with a copy written like the one wasm-bindgen's glue makes.\n- A native release build takes 0.53 ms for a whole `run_slot_fill` call, against 5.5 \u00b5s for its answer alone, so about 99% of the call is reading the content.\n- That is about 1.9 ms a call: three calls for a map tap, four in the shop, two for each pick on the start screen.\n\nThe callers are `RunHud` (`apps/web/src/dungeon/map/RunScreen.tsx:45-46`, on every render), `ShopScreen` (`TileScreens.tsx:100`), the start screen (`StartScreen.tsx:190-191`), the fight screen (`FightScreen.tsx:75`) and `runReduce` in `apps/web/src/dungeon/store.ts:671`.\n\nThe module already does this for smaller data. `crates/wasm/core/src/lib.rs` keeps the last four match states by their exact text, for a state of about 80 KB, and Battlegrounds keeps its content so that it never crosses as an argument. The dungeon run's content, nearly three times a match state, has neither.\n\n**Measure first.** I timed a native build and Node, not a phone and not the built WebAssembly module, so the gain on a phone is an expectation. On a fast computer it is a few milliseconds a tap. The first step is to time the real module before and after, and to stop if the saving is not there.\n\n## Proposal\n\nKeep every binding's signature and answer as they are.\n\n1. In `crates/wasm/core`, add a small cache beside `STATES` that keeps the last two parsed `RunContent`s by their exact text, compared with the existing `same_text`. Two, because a run kept from an older catalog version uses that version's content beside today's. The nine run functions that take a content (`run_check_setup`, `run_slot_fill`, `run_create`, `run_reduce`, `run_fold`, `run_fight_setup`, `run_score`, `run_max_hp`, `run_shop_prices`) read through it.\n2. In `apps/web/src/wasm/index.ts`, keep each content object's text in a `WeakMap`, so the same object is written out once. The store already hands out one object (`contentOf`).\n\nLeave out the Assault: its content is 24 KB and only `assault_day` takes it. Leave the screens alone too.\n\n## Where it lands\n\n- `crates/wasm/core/src/lib.rs`: the cache and the nine functions.\n- `apps/web/src/wasm/index.ts`: the kept text for the run bindings.\n- `crates/wasm/README.md`: one sentence beside the state cache.\n- Tests: the core crate's own tests, `apps/web/src/wasm/run.test.ts` and `index.test.ts`.\n- No SPEC section or ruling changes; the run's rules in `crates/run` are not touched.\n\n## Acceptance criteria\n\n- [ ] The pull request gives the time of `runMaxHp`, `runScore` and `runReduce` through the built module, before and after, on the same machine.\n- [ ] A Rust test shows that a content handed back is the one kept under its text, as `a_state_handed_back_is_the_one_kept_under_its_text` does for states.\n- [ ] A Rust test shows that a content one byte different is parsed and not matched, as `a_text_one_byte_off_is_parsed_not_matched` does.\n- [ ] A malformed content is still refused with the same message, and is never kept.\n- [ ] A web test shows that two calls with one content object write it out once, and that a different object is written out afresh.\n- [ ] Every existing run binding test passes unchanged, and the module stays under its size cap (`apps/web/src/wasm/size.test.ts`, or wherever the cap is held).\n\n## Size and risks\n\nSmall: about 40 lines of code across two files, plus tests. The Rust cache compares the exact text, so it cannot answer from the wrong content. The kept text in the browser would go stale if some code edited a content object in place, so the builder checks that no caller does. Memory grows by at most two contents and their text.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `tests` (`suggestions.areas`).\n\nClass: `polish` \u2192 `priority:medium`; relabel to change it.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "claude-3",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_3",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-3",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#9462: needs a plan; `claude-3` (claude, `opus`, strong) rates and plans it on the planning lane"
+  ],
+  "assignment": "plan on `claude-3` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-26T23:44:16Z",
+    "claimed_at": "2026-12-26T23:46:55Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [
+    "#9457 is held for `claude-1` until 18:00 (5-hour usage is 54%, too close to its 40% cap outside its hours to start a long run (it starts under 30%))"
+  ],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#8520 skipped: it waits for #8519 to close first",
+    "#9254 skipped: it waits for #9253 to close first",
+    "#9255 skipped: it waits for #9253 to close first",
+    "#9259 skipped: it waits for #9257 to close first",
+    "#9262 skipped: it waits for #9257, #9261 to close first",
+    "#9263 skipped: it waits for #9259, #9262 to close first",
+    "#9264 skipped: it waits for #9252, #9253, #9254, #9255 to close first",
+    "#9265 skipped: it waits for #9262, #9263, #9264 to close first",
+    "#8519 skipped: it is planned, and a person reads its plan before it is built (labelled `bot:plan-first`)"
+  ]
+}
