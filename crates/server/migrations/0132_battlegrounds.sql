@@ -1,5 +1,5 @@
 -- ============================================================================
--- Migration 0131: Battlegrounds games
+-- Migration 0132: Battlegrounds games
 -- (SPEC §18; R9256002, R9256003, R9256005; issue #9256)
 -- ============================================================================
 -- 1. public.battlegrounds_games: one row per game. `state` is the whole lobby,
@@ -17,7 +17,7 @@
 --    battlegrounds_seats_live_key is one live seat per person.
 -- 3. Server-only: RLS on, no policy and no grant.
 --
--- Apply order: 0001 (profiles) -> ... -> 0130 -> 0131 (this file).
+-- Apply order: 0001 (profiles) -> ... -> 0131 -> 0132 (this file).
 -- Safe to re-apply: `if not exists` throughout.
 -- ============================================================================
 

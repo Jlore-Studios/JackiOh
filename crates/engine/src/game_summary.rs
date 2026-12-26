@@ -923,7 +923,11 @@ fn read(reading: &mut Reading, events: &[GameEvent], before: &GameState, after: 
                 // R8850001: as in `open`.
                 let copier = crate::subsystems::copies_text_by_id(def_id);
                 // R4672000: its own prompts extend it.
-                let mut variant = play_variant(modes.as_deref(), *x, *embiggened).filter(|_| !copier);
+                // R8856002: a Heroic card's flag is its Mighty play, which its option already names.
+                let embiggened = embiggened.filter(|_| {
+                    crate::catalog::find_def(Some(after), def_id).is_none_or(crate::catalog::is_embiggen_card)
+                });
+                let mut variant = play_variant(modes.as_deref(), *x, embiggened).filter(|_| !copier);
                 // R9123000: the side its `play` named.
                 if let Some(other) = reading.sides.shift_remove(id) {
                     variant.get_or_insert_with(PlayVariant::default).other_side = Some(other);
@@ -1039,6 +1043,22 @@ fn read(reading: &mut Reading, events: &[GameEvent], before: &GameState, after: 
                     rolls: 1,
                     crits: i32::from(*crit),
                     expected: i64::from(*odds),
+                };
+                credit_roll(reading, *player, instance_id, roll);
+            }
+            GameEvent::OutcomeRolled {
+                player,
+                instance_id,
+                def_id,
+                roll,
+                landed,
+                outcomes,
+            } => {
+                let roll = RolledOutcome::Chance {
+                    card: def_id.clone(),
+                    roll: roll.clone(),
+                    landed: landed.clone(),
+                    outcomes: outcomes.clone(),
                 };
                 credit_roll(reading, *player, instance_id, roll);
             }

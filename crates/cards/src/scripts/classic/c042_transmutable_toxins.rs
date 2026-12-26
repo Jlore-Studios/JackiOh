@@ -42,10 +42,11 @@ fn aura<'a>(a: HookArgs<'a>) -> Vec<AuraEntry<'a>> {
 }
 
 /// R8341001: how many Units this Activate reaches.
-fn tokens_rolled(ctx: &mut EffectContext<'_>) -> i32 {
+fn tokens_rolled(ctx: &mut EffectContext<'_>) -> (i32, Effect) {
     let most = param(&*ctx, "tokens");
     let fewest = param(&*ctx, "fewestTokens").min(most);
-    if fewest == most { most } else { fewest + ctx.sink.rng.int(most - fewest + 1) }
+    let count = if fewest == most { most } else { fewest + ctx.sink.rng.int(most - fewest + 1) };
+    (count, report_chance(ChanceRoll::range(count, 0, fewest, most, |count| format!("Reach {count}"))))
 }
 
 /// `rolls`: R8341001's draw of the count, the base face's alone.
@@ -62,12 +63,18 @@ fn face(rolls: bool) -> Script {
             can_activate: None,
             has: None,
             run: hook(move |ctx| {
-                let count = if rolls { tokens_rolled(ctx) } else { param(&*ctx, "tokens") };
-                vec![place_plague_random(json_as(json!({
+                let (count, told) = if rolls {
+                    let (count, told) = tokens_rolled(ctx);
+                    (count, Some(told))
+                } else {
+                    (param(&*ctx, "tokens"), None)
+                };
+                let plague = place_plague_random(json_as(json!({
                     "count": count,
                     "amount": 1,
                     "scope": { "side": "any", "rows": ["units"] },
-                })))]
+                })));
+                told.into_iter().chain([plague]).collect()
             }),
         }],
         ..Script::default()

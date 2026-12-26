@@ -1,4 +1,4 @@
-//! `public.battlegrounds_games` and `public.battlegrounds_seats` (migration 0131), on Postgres and in the fake.
+//! `public.battlegrounds_games` and `public.battlegrounds_seats` (migration 0132), on Postgres and in the fake.
 
 use crate::db::store::{StoreResult, Tx};
 
@@ -103,7 +103,7 @@ impl Tx<'_> {
     }
 }
 
-/// 0131's `battlegrounds_seats_filled_unless_over_check`.
+/// 0132's `battlegrounds_seats_filled_unless_over_check`.
 pub fn refuse_live_seat(tables: &BgTables, profile_id: &str) -> StoreResult<()> {
     match fake::live_game(tables, profile_id) {
         Some(row) => Err(format!(

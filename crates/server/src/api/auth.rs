@@ -252,7 +252,7 @@ pub(crate) async fn remove_account(app: &Arc<App>, caller: &Caller) -> Result<()
             ACCOUNT_DELETION_IN_MATCH_MESSAGE,
         ));
     }
-    // R9256005: 0131's check refuses the delete behind this.
+    // R9256005: 0132's check refuses the delete behind this.
     if crate::battlegrounds::live_game_of(app, &profile.id)
         .await?
         .is_some()

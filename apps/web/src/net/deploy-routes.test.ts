@@ -150,7 +150,8 @@ describe("public/_redirects", () => {
     }
     const id = "core-001";
     for (const link of [
-      paths.almanacCard(id),
+      // R9231000: a card with no page keeps `?card=`.
+      `${paths.almanac}?card=${id}`,
       paths.collectionSection("cards"),
       roomLinkPath("QRSTUV", "bo1"),
       coopLinkPath("QRSTUV"),
@@ -158,6 +159,13 @@ describe("public/_redirects", () => {
       const url = new URL(link, "https://jackioh.com");
       expect(url.search, link).not.toBe("");
       expect(servedByApp(url.pathname), link).toBe(true);
+    }
+  });
+
+  it("R9231000 no rule matches a card's address", () => {
+    // The build writes almanac/<id>.html, so a card's address is a file and an unknown id is the 404's.
+    for (const path of [paths.almanacCard("core-001"), paths.almanacCard("no-such-card"), `${paths.almanacCard("core-001")}/`]) {
+      expect(matchers.filter(({ regex }) => regex.test(path)), path).toEqual([]);
     }
   });
 

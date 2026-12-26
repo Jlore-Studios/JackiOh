@@ -2,7 +2,7 @@
 //! plays the host, on facts alone.
 
 use jackioh_run::battlegrounds::{BgPhase, bg_shop_seconds};
-use jackioh_run::config::{BG_AUGMENT_ROUNDS, BG_COMBAT_SECONDS_MAX, BG_HERO_SECONDS};
+use jackioh_run::config::{BG_AUGMENT_ROUNDS, BG_BOT_NOISE, BG_COMBAT_SECONDS_MAX, BG_HERO_SECONDS};
 use jackioh_shared::config::{
     BG_BOT_INTERVAL_MS, BG_PLAYBACK_ATTACK_MS, BG_PLAYBACK_LEAD_MS, BG_TAKEOVER_STRENGTH,
     DISCONNECT_GRACE_SECONDS,
@@ -286,6 +286,36 @@ fn r9256001_a_person_back_has_the_seat_at_once() {
         table.take();
         table.attach(2);
         assert_eq!(table.take(), [], "{phase:?}");
+    }
+}
+
+#[test]
+fn r9256001_the_bot_that_takes_over_is_of_the_middle_strength() {
+    assert_eq!(BG_TAKEOVER_STRENGTH, BG_BOT_NOISE.len() / 2);
+}
+
+#[test]
+fn r9256000_a_lobby_that_is_over_asks_for_nothing_more() {
+    // Over by the last step of a person: no phase was asked to end. Nobody, a person or a taken-over seat won.
+    for winner in [None, Some(false), Some(true)] {
+        let mut table = table(2, 0);
+        (0..2).for_each(|seat| table.attach(seat));
+        table.phase(1, BgPhase::Shop);
+        table.take();
+        table.told(|facts| {
+            facts.phase = BgPhase::Over;
+            facts.seats.iter_mut().for_each(|seat| seat.alive = false);
+            if let Some(bot) = winner {
+                (facts.seats[0].alive, facts.seats[0].bot) = (true, bot);
+            }
+        });
+        assert_eq!(table.take(), [BgHostOutput::Clock]);
+        for seat in 0..2 {
+            table.leave(seat);
+            table.wait(GRACE);
+            table.attach(seat);
+        }
+        assert_eq!((table.take(), table.timers.len()), (vec![], 0), "{winner:?}");
     }
 }
 

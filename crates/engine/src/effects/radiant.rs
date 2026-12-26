@@ -5,6 +5,7 @@ use indexmap::IndexSet;
 use serde::{Deserialize, Serialize};
 
 use crate::catalog::def_of;
+use crate::chance::{ChanceRoll, tell_own_chance};
 use crate::effects::targets::{PlayerSpec, TargetSpec, instance_by_id_or_spec, player_of};
 use crate::faces::card_type_of;
 use crate::rng::Rng;
@@ -381,11 +382,11 @@ pub fn radiant_chance(args: RadiantChanceArgs) -> Effect {
 
         // A snapshot, so each card gets exactly its own rolls.
         for card in pool_of(ctx, player, &zones) {
-            let hit = if lucky == 0 {
-                ctx.sink.rng.chance(chance)
-            } else {
-                ctx.sink.rng.lucky(lucky, |rng| rng.chance(chance), keep_success)
-            };
+            let hit = ctx.sink.rng.lucky(lucky, |rng| rng.chance(chance), keep_success);
+            tell_own_chance(
+                ctx,
+                ChanceRoll::of(hit, chance, lucky, "Made Radiant", "Unchanged"),
+            );
             if hit {
                 make_radiant(ctx, &card);
             }

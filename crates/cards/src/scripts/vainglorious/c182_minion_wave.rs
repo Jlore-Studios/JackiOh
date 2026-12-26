@@ -27,7 +27,9 @@ fn face(radiant: bool) -> Script {
                 .chain(shooty)
                 .chain([last])
                 .map(|def_id| summon_minion(def_id.to_string(), radiant));
-            (last == BIG).then(note_failed_roll).into_iter().chain(summons).collect()
+            let chance = f64::from(captain) / f64::from(PERCENT);
+            let rolled = ChanceRoll::of(last == CAPTAIN, chance, lucky, "Captain Minion", "Big Minion");
+            [report_chance(rolled)].into_iter().chain((last == BIG).then(note_failed_roll)).chain(summons).collect()
         })),
         ..Script::default()
     }

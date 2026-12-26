@@ -53,14 +53,27 @@ describe("#1756 navigate opens a new screen at the top", () => {
     expect(scrolledAt).toEqual([paths.login]);
   });
 
-  it("a change of the query alone keeps the scroll, as the Almanac's detail and the Collection's sections do", () => {
+  it("a change of the query alone keeps the scroll, as the Collection's sections do", () => {
     navigate(paths.collectionSection("cards"));
     expect(window.location.search).toBe("?section=cards");
     window.history.replaceState(null, "", paths.almanac);
-    navigate(paths.almanacCard("core-001"), { replace: true });
-    expect(window.location.search).toBe("?card=core-001");
+    navigate(`${paths.almanac}?card=core-t-rush`, { replace: true });
+    expect(window.location.search).toBe("?card=core-t-rush");
     navigate(paths.almanac, { replace: true });
     expect(scrolledAt).toEqual([]);
+  });
+
+  it("R9231000 opening and closing a card's address keeps the scroll", () => {
+    window.history.replaceState(null, "", paths.almanac);
+    navigate(paths.almanacCard("core-001"), { replace: true });
+    navigate(paths.almanacCard("core-002"));
+    expect(window.location.pathname).toBe("/almanac/core-002");
+    navigate(paths.almanac, { replace: true });
+    expect(scrolledAt).toEqual([]);
+    // Another screen still opens at the top, from a card's address too.
+    navigate(paths.almanacCard("core-001"));
+    navigate(paths.stats);
+    expect(scrolledAt).toEqual([paths.stats]);
   });
 
   it("a navigation to where the page already is scrolls nothing", () => {

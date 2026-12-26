@@ -530,6 +530,36 @@ async fn r9256005_a_placed_player_may_start_another_game_while_the_lobby_plays_o
 }
 
 #[tokio::test(start_paused = true)]
+async fn r9256004_a_reconnect_after_a_concession_ended_the_game_closes_nobody() {
+    let app = empty_test_app().await;
+    let people = vec![account(&app, 1, "Player").await, account(&app, 2, "Player").await];
+    let seats = seats_of(&people)[..2].to_vec();
+    let id = start_game(&app, seats, busy).await.expect("a game of two");
+    let h = Lobby { served: serve(&app), app, people, id };
+    let (me, other) = (h.seat(0).await, h.seat(1).await);
+    let shop = in_phase(1, BgPhase::Shop);
+    tokio::join!(h.play(&me, 0, &shop), h.play(&other, 1, &shop));
+    assert_eq!(answer_to(&other, act("leave", BgAction::Concede)).await["type"], "ack");
+    h.actor().idle().await;
+    assert!(over(&h.state()));
+    let kept = h.row().await;
+    assert_eq!(kept.seats.iter().map(|seat| seat.place).collect::<Vec<_>>(), [Some(1), Some(2)]);
+
+    let logs = record_logs();
+    me.hang_up().await;
+    let back = h.seat(0).await;
+    h.actor().idle().await;
+    settle().await;
+    assert_eq!((back.close_code(), other.close_code()), (None, None));
+    assert_eq!(back.of_type("view").pop().expect("a view")["view"]["phase"], "over");
+    assert_eq!(back.of_type("clock").pop().expect("a clock")["deadline"], Value::Null);
+    for event in ["battlegrounds.phase.failed", "battlegrounds.row.lost", "battlegrounds.step.refused"] {
+        assert!(logs.named(event).is_empty(), "{event}");
+    }
+    assert_eq!(h.row().await, kept);
+}
+
+#[tokio::test(start_paused = true)]
 async fn r9256001_a_dropped_socket_keeps_the_seat_for_the_grace() {
     let h = lobby(1).await;
     let me = h.seat(0).await;

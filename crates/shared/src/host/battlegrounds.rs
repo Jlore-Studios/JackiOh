@@ -156,7 +156,9 @@ impl BgHost {
     }
 
     pub fn step(&mut self, event: BgHostEvent, now: i64) -> Vec<BgHostOutput> {
-        if self.stopped {
+        let settled = self.facts.phase == BgPhase::Over
+            && !matches!(event, BgHostEvent::Stepped { .. } | BgHostEvent::Stop);
+        if self.stopped || settled {
             return Vec::new();
         }
         match event {

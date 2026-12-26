@@ -8,7 +8,8 @@
 // under the cap, and no WebAssembly module may ship uncompressed: the page loads the engine as
 // `jackioh_wasm_bg.wasm.br` (scripts/build-wasm.sh, apps/web/src/wasm/index.ts), which the site Worker
 // serves with its Content-Encoding (apps/edge), and a `.wasm` in the build means something emitted the
-// raw module again.
+// raw module again. The build must also stay well under the Free plan's file count (ASSET_COUNT_REFUSED),
+// which a page per card (R9231000) adds to.
 //
 // check-production-bundle.mjs runs `assetProblems` before both deploys; a unit test runs this over the
 // client CI builds for every pull request the web's jobs run on (src/net/check-assets.test.ts).
@@ -27,6 +28,8 @@ export const WORKERS_ASSET_MAX_BYTES = WORKERS_ASSET_MAX_MIB * MIB;
 /** How far under the cap a file is refused, so a build is stopped before a deploy is. */
 const ASSET_MARGIN_BYTES = MIB;
 export const ASSET_REFUSED_BYTES = WORKERS_ASSET_MAX_BYTES - ASSET_MARGIN_BYTES;
+/** #9231, R9231000: the Free plan holds 20,000 files per deploy; a build is refused well under it. */
+export const ASSET_COUNT_REFUSED = 10_000;
 /** A WebAssembly module, which the build ships only brotli-compressed. */
 const UNCOMPRESSED_MODULE = /\.wasm$/u;
 
@@ -40,7 +43,13 @@ function files(dir) {
 /** What in the built site at `dist` Workers would refuse, or ships the engine uncompressed: one sentence each. */
 export function assetProblems(dist) {
   const problems = [];
-  for (const path of files(dist)) {
+  const built = files(dist);
+  if (built.length >= ASSET_COUNT_REFUSED) {
+    problems.push(
+      `the build holds ${String(built.length)} files, at or over ${String(ASSET_COUNT_REFUSED)}: Cloudflare's Free plan holds 20,000 per deploy, so ship fewer`,
+    );
+  }
+  for (const path of built) {
     const name = relative(dist, path);
     const size = statSync(path).size;
     if (size >= ASSET_REFUSED_BYTES) {
@@ -65,5 +74,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     for (const problem of problems) console.error(`  - ${problem}`);
     process.exit(1);
   }
-  console.log(`check-assets: every file in ${dist} is under ${String(ASSET_REFUSED_BYTES)} B, and no module ships uncompressed`);
+  console.log(
+    `check-assets: every file in ${dist} is under ${String(ASSET_REFUSED_BYTES)} B, there are fewer than ${String(ASSET_COUNT_REFUSED)} of them, and no module ships uncompressed`,
+  );
 }

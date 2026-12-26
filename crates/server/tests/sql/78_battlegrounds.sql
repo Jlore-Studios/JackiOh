@@ -1,4 +1,4 @@
--- §18, migration 0131 (R9256002, R9256003, R9256005, #9256): a Battlegrounds game's checks, one live seat per
+-- §18, migration 0132 (R9256002, R9256003, R9256005, #9256): a Battlegrounds game's checks, one live seat per
 -- account, and what an account's deletion leaves. Run after every migration; the block that writes is rolled back.
 -- The client's refusal on the tables is 02_rls_as_client.sql's CHECK 3; their RLS is 01's.
 \set ON_ERROR_STOP on

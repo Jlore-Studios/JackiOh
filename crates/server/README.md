@@ -1833,7 +1833,7 @@ Migration 0096 widens `admin_actions_route_check` by the four moderation lever r
 rewrites no row. `tests/sql/58_moderation_audit.sql` checks the routes taken, the near names refused and the
 re-apply.
 
-Migration 0131 adds Battlegrounds' tables (R9256002, R9256005): `battlegrounds_games`, one row per game with its
+Migration 0132 adds Battlegrounds' tables (R9256002, R9256005): `battlegrounds_games`, one row per game with its
 version, its content's fingerprint and, exactly while it runs, the whole lobby sealed (`seal::BATTLEGROUNDS_STATE`),
 and `battlegrounds_seats`, whose each seat is, whether it was dealt to a bot, its hero, its place and whether the game
 is over for it. Server-only: RLS on, no policy, no grant. The end drops the state, so no purge reads them. A live
