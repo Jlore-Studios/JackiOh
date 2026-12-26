@@ -59218,42 +59218,6 @@
         "approver": {
           "family": "muse",
           "model": "muse-spark-1.3-contributor",
-          "provider": "muse-2",
-          "tier": "medium"
-        },
-        "builder": {
-          "family": "muse",
-          "provider": "muse-2"
-        },
-        "difficulty": "medium",
-        "done_at": "2026-12-16T23:25:36Z",
-        "every": 5,
-        "findings": 1,
-        "follow_up": 7900,
-        "head": "73146d690240aa17118c356ae001fe50a4cbd6dc",
-        "issue": 7838,
-        "merged_at": "2026-12-16T23:08:28Z",
-        "n": 1105,
-        "pr": 7850,
-        "queued_at": "2026-12-16T23:08:28Z",
-        "reviewer": {
-          "family": "claude",
-          "model": "opus",
-          "provider": "claude-1",
-          "tier": "strong"
-        },
-        "run": "https://github.com/Jlore-Studios/JackiOh/actions/runs/49929030407",
-        "sha": "e863e53b6a96670c624ad6535a6bcc44d7a1e1c2",
-        "started_at": "2026-12-16T23:12:20Z",
-        "status": "done",
-        "title": "Patch: a long username reads in full on a touch screen",
-        "tries": 0,
-        "verdict": "findings"
-      },
-      {
-        "approver": {
-          "family": "muse",
-          "model": "muse-spark-1.3-contributor",
           "provider": "muse-4",
           "tier": "medium"
         },
@@ -62737,7 +62701,9 @@
           "provider": "claude-4"
         },
         "difficulty": "medium",
+        "done_at": "2026-12-26T20:00:19Z",
         "every": 5,
+        "findings": 0,
         "head": "0b155b6cfcd70685ecbd889d097e96e382d05ba9",
         "issue": 9415,
         "merged_at": "2026-12-26T19:28:03Z",
@@ -62750,12 +62716,13 @@
           "provider": "claude-6",
           "tier": "strong"
         },
-        "run_id": "pending:2e4bc231-1798314954",
+        "run": "https://github.com/Jlore-Studios/JackiOh/actions/runs/52000428996",
         "sha": "3086f9a56c87ed58a4640f863e3e1be08951615b",
         "started_at": "2026-12-26T19:56:22Z",
-        "status": "queued",
+        "status": "done",
         "title": "Patch: a new deck made right after deleting one at the limit saves, even when the connection drops for a moment",
-        "tries": 0
+        "tries": 0,
+        "verdict": "clean"
       }
     ],
     "count": 1605
