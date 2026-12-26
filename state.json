@@ -34170,6 +34170,18 @@
     "9425": {
       "action": "review",
       "asks": [],
+      "cleared": {
+        "approver": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-6",
+          "tier": "strong"
+        },
+        "at": "2026-12-26T11:02:15Z",
+        "built_by": "claude-6",
+        "by": "`claude` (strong)",
+        "sha": "3761f7dd3899463787c74f9ae00072bb4888eeae"
+      },
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-26T09:49:49Z",
@@ -34185,6 +34197,7 @@
       "issue": 9414,
       "kind": "review",
       "live": "reviewing",
+      "merge_owner": "claude-6",
       "pending_request": false,
       "provider": "claude-6",
       "queued_at": "2026-12-26T10:47:30Z",
