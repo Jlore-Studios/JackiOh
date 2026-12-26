@@ -34975,10 +34975,9 @@
     "what": "review #9432 on claude-1"
   },
   "last_sweep": {
-    "at": "2026-12-26T12:14:14Z",
+    "at": "2026-12-26T12:23:19Z",
     "notes": [
-      "#9431: `rust (classify)` red in CI run 51945015123; its other early jobs have until 2026-12-26T12:16:18Z to report",
-      "#9405: closed, so `bot:merging` is off"
+      "#9406: approved and green, so its strikes are cleared"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -35684,7 +35683,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-26T12:14:14Z",
+  "loop_tick": "2026-12-26T12:23:19Z",
   "machine_disk": {
     "issue": null,
     "reading": {
