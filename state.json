@@ -28457,6 +28457,7 @@
     "9261": {
       "action": "build",
       "asks": [],
+      "died": 1,
       "failures": 0,
       "file_wait": {
         "behind": [
@@ -28512,7 +28513,7 @@
       "planned_model": "opus",
       "planned_tier": "strong",
       "provider": "claude-8",
-      "queued_at": "2026-12-25T05:05:50Z",
+      "queued_at": "2026-12-26T10:42:48Z",
       "requested_by": "squishy-squooby",
       "run_id": "51927801603",
       "runs_on": "ubuntu-latest",
