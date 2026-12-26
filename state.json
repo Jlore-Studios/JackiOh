@@ -34410,6 +34410,7 @@
     "9428": {
       "action": "build",
       "asks": [],
+      "failures": 0,
       "file_wait": {
         "behind": [
           9405
@@ -34446,7 +34447,9 @@
       "planned_by_id": "claude-3",
       "planned_model": "opus",
       "planned_tier": "strong",
+      "pr": 9441,
       "provider": "claude-6",
+      "question": "",
       "round_tier": "strong",
       "run_id": "51953662924",
       "runs_on": "ubuntu-latest",
