@@ -61,7 +61,8 @@ import { useProficiencyAccountSync } from "./cards/proficiencySync.ts";
 import { ViewerAccountCosmetics, ViewerFullArt } from "./cards/ownedFullArt.ts";
 import { FullScreenArtHost } from "./cards/index.ts";
 import { pageWake } from "./game/net.ts";
-import { countLocaleVisit, initLocale, t, useLocale } from "./i18n/i18n.ts";
+import { t, useLocale } from "./i18n/i18n.ts";
+import { bootLocale } from "./net/addressLanguage.ts";
 import { installClientErrorReports, isChunkLoadFailure, reportClientError } from "./net/clientErrors.ts";
 import { useAccount, type Account } from "./net/gate.ts";
 import { useQueueFollow } from "./net/liveGame.ts";
@@ -871,9 +872,8 @@ if (import.meta.env.MODE !== "test") {
   // R757000: a sign-up's held birth answer past its time leaves this browser.
   dropStaleSignUpConsent();
   // The language's dictionary is in before the first paint, so a Chinese reader never sees English flash by (#711).
-  // R1916000: one more boot on this device's language.
-  countLocaleVisit();
-  const localeReady = initLocale();
+  // R1916000: one more boot on this device's language, unless a Chinese twin's address chose it (R9232000).
+  const localeReady = bootLocale();
   // #778: see THE ENGINE LOADS ALONGSIDE above. #4222: the scene tables start beside it, so the first cards wait on both in `EngineGate` and
   // `useEngineReady`, never on the entry chunk's bytes. #4435: the flavour sidecar starts once it is in (#6128), best-effort, as the Chinese card
   // tables do (#4180): no screen waits on it, and a failed load shows no flavour. #4714: the module's download asks for a low priority, and the
