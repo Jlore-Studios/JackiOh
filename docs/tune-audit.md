@@ -172,6 +172,7 @@ multiple is another card.
 | felinorsvshumans-182 | Plagiarized: Takeoff | double |
 | vainglorious-080-4 | Mechanic Break mk2 | double |
 | vainglorious-194 | Diamond Hands | half |
+| battlegrounds-019 | Midrange Menace | half |
 | infiniteassault-068 | Short Circuit | half |
 | infiniteassault-096 | Exponential Growth | double |
 | infiniteassault-202 | Exponent | double |
@@ -299,6 +300,7 @@ applies outside the card's script (Trade, Silly Silas's Bounce).
 | vainglorious-199 | A Dance with Fate | 100 |
 | vainglorious-218 | Weighted Trace | 0 |
 | infiniteassault-018 | Prompt Engineer | 1 |
+| battlegrounds-017 | Plagiarized: Model Collapse | 1 |
 
 ### What a later turn does, once the card is gone
 

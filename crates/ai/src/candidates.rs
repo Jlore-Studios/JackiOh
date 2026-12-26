@@ -3576,11 +3576,11 @@ mod text_hold_pins {
     }
 
     /// Whether the text hands Taunt or stats to a Unit Old Grum could be, or one in its owner's hand. Not an
-    /// enemy's, a created, a Taunt or a Defense Position one; an "it" or "them" stands for a Unit the same or
+    /// enemy's, a created, a Taunt, a Defense Position or a tag's one; an "it" or "them" stands for a Unit the same or
     /// the sentence before names, unless that one summons, fills, draws, adds or names Taunt or an enemy.
     fn reads_as_support(text: &str) -> bool {
         const VERBS: [&str; 6] = ["give", "gives", "have", "gain", "gains", "gets"];
-        const BARRED: [&str; 3] = ["enemy", "created", "taunt"];
+        const BARRED: [&str; 4] = ["enemy", "created", "taunt", "plagiarized"];
         let in_defense = |recipient: &[&str]| {
             recipient
                 .iter()

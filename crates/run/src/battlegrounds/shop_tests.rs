@@ -1257,7 +1257,7 @@ fn make_radiant(lobby: &mut Lobby, uid: u32) {
 /// The Units the view lets a card in hand join.
 fn hosts(lobby: &Lobby, uid: u32) -> Option<Vec<u32>> {
     let view = bg_view(&lobby.state, &lobby.content, 0);
-    let own = view.you.hand.iter().find(|card| card.uid == uid);
+    let own = view.own.hand.iter().find(|card| card.uid == uid);
     own.expect("in hand").hosts.clone()
 }
 
@@ -1334,9 +1334,11 @@ fn r9252000_what_a_host_wears_goes_where_it_goes() {
     for lane in [1, 2] {
         lobby.field(0, BODY, lane);
         let ears = lobby.give(0, EARS);
+        if lane == 2 {
+            lobby.give(0, BODY);
+        }
         lobby.play(0, ears, lane, None);
     }
-    lobby.give(0, BODY);
     let fused = lobby.seat(0).hand.last().expect("the fused one").clone();
     assert!(fused.radiant);
     assert_eq!(fused.worn.len(), 2);

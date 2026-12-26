@@ -232,7 +232,7 @@ Tatches the Totem counts as every tribe. Felinor Containment Chamber and Felinor
 | Paragon-X | Fleet | 10/3 | Immutable, Evasive, Charge, Flying, Ranged, Divine Shield | restat | as is, new data |
 | High Evolutionary | Monster | 7/7 | Aura: Attack and Health gains on your Monsters are doubled. | rewrite | NEW |
 | Blackclaw | Monster | 6/16 | Armor 3 · Damage also Burns that much. | rewrite | NEW |
-| Z'Zoth | – | 6/8 | Start of combat: Trigger your Units' Deaths. | rewrite | NEW |
+| Z'Zoth | – | 6/8 | Start of combat: Trigger each friendly Unit's Death. | rewrite | NEW |
 | A'Zoth | – | 8/6 | End of turn: Trigger the Cry of each adjacent Unit, with random targets. | rewrite | NEW |
 
 ## Backrow

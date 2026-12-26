@@ -33,9 +33,11 @@ mod tests {
     const DUMMY: &str = "battlegrounds-001"; // Plagiarized: Crash Test Dummy
 
     fn opened(radiant: bool) -> i32 {
+        // The enemy's own Death stays quiet, unless the hits kill it.
+        let sturdy = json!({ "def": DUMMY, "buffs": { "attack": 0, "health": 90 } });
         let mut s = scenario(json!({
             "p1": { "field": [card_spec(ID, radiant), DUMMY, DUMMY], "library": crate::filler(6) },
-            "p2": { "field": [DUMMY, "stand-in (1) 0/90"], "library": crate::filler(6) },
+            "p2": { "field": [sturdy, "stand-in (1) 0/90"], "library": crate::filler(6) },
         }));
         crate::next_turn_of(&mut s, P1);
         assert_eq!(units_of(&s, P1).len(), 3, "none of them dies of it");

@@ -141,7 +141,7 @@ One combat is a function of its two warbands and a seed, played by the card game
 - **Before the first attack** each side's start-of-turn text runs once, the first side's first.
 - **A combat ends** when a side has no Unit left, and the other wins; when no Unit can attack, or after `BG_ATTACK_CAP` attacks and thaws, it is a tie ([[R9249023]]).
 - **Nothing in it lasts** ([[R9249005]]): both warbands are afterwards as they were when the shop closed. The shop is told only who won, the survivors, whose tiers make the damage, and which Units attacked and which died. A Unit that became another in it is still the one of its lane.
-- **A copy made in combat** has its entry's numbers on the face it wears, and what it copied gained in the shop is not the copy's ([[R9252002]]).
+- **A copy made in combat** has its entry's numbers on the face it wears and the gains of the Unit it copied, never its own ([[R9252002]]).
 - **What returns the dead** never returns another of its own name ([[R9251003]]), so a combat ends.
 - **The server decides and the client plays it again** from the same input. The result carries a hash of the last board, so a client knows whether what it showed is what happened.
 

@@ -18877,8 +18877,8 @@ battlegrounds-016: # Plagiarized: Copycat Drone
 battlegrounds-017: # Plagiarized: Model Collapse
   zh:
     name: 抄袭：模型崩溃
-    base: "战斗开始时：使敌方单位获得−{loss}/−{loss}，生命值最低降至1点。"
-    radiant: "战斗开始时：使敌方单位获得−{loss}/−{loss}，生命值最低降至1点。"
+    base: "战斗开始时：使敌方单位获得−{debuff}/−{debuff}，生命值最低降至1点。"
+    radiant: "战斗开始时：使敌方单位获得−{debuff}/−{debuff}，生命值最低降至1点。"
 battlegrounds-018: # I'M WILL BE YOUR DOOM
   zh:
     name: 我是将成为你的末日
@@ -18889,6 +18889,8 @@ battlegrounds-019: # Midrange Menace
     name: 中速恶霸
     base: "嘲讽\n此单位首次降至一半生命值以下时，为其恢复所有生命值。"
     radiant: "嘲讽\n此单位前{times}次降至一半生命值以下时，为其恢复所有生命值。"
+    previews:
+      heal it to full: 为其恢复所有生命值
 battlegrounds-020: # Gatling Pea
   zh:
     name: 机枪射手
@@ -18918,7 +18920,7 @@ battlegrounds-025: # Plagiarized: Group Project
   flavour: Four names on the cover. One of them wrote it.
   voice:
     play: We split the work evenly. In theory.
-    attack: Your section was due yesterday!
+    attack: Where is your section?
     death: I did my part...
   zh:
     name: 抄袭：小组项目
@@ -18948,7 +18950,7 @@ battlegrounds-028: # Exchange Student
   flavour: "Host family: everyone, two nights each."
   voice:
     play: Hello! I sit with you today?
-    attack: Where I am from, we hit back!
+    attack: At home, we fight!
     death: I will write... postcards...
   zh:
     name: 交换生

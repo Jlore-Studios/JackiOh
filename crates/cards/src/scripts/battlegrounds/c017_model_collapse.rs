@@ -9,7 +9,7 @@ pub const ID: &str = "battlegrounds-017";
 pub fn script() -> CardScripts {
     let base = Script {
         start_of_turn: Some(hook(|ctx| {
-            let loss = param(&*ctx, "loss");
+            let loss = param(&*ctx, "debuff");
             active_units_of(ctx.state, opponent_of(ctx.controller))
                 .into_iter()
                 .map(|unit| {

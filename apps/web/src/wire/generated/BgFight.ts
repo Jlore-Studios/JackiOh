@@ -16,6 +16,10 @@ damage: number,
  */
 fell: [Array<number>, Array<number>], 
 /**
+ * The lanes whose Unit attacked, by side.
+ */
+attacked: [Array<number>, Array<number>], 
+/**
  * Units that died, by side, the summoned ones too.
  */
 deaths: [number, number], 

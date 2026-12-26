@@ -2,6 +2,7 @@
 //! S+ #27's reading of "falls below half": its own `damage`, once the hit has landed and left it alive, at under
 //! half of its max Health. It counts its heals in its memory, up to the declared `times` a stay.
 
+use crate::live_counts::{of_goal, on_field};
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "battlegrounds-019";
@@ -39,6 +40,10 @@ fn heal_below_half() -> TriggerDef {
 pub fn script() -> CardScripts {
     let base = Script {
         triggers: vec![heal_below_half()],
+        preview: Some(on_field(|ctx| {
+            let healed = ctx.self_.memory.get(HEALS).and_then(|n| n.as_i64()).unwrap_or(0);
+            [of_goal("heal it to full", healed as i32, param(ctx, "times"))]
+        })),
         ..Script::default()
     };
     let radiant = base.clone();
@@ -62,6 +67,11 @@ mod tests {
         for lane in 1..=3 {
             s.attack(s.unit_at(P1, lane), &me);
             left.push(s.stats(&me).health);
+        }
+        let (healed, spent) = if radiant { (2, "2/2") } else { (1, "1/1") };
+        let shown = ("heal it to full".to_string(), healed, Some(spent.to_string()));
+        if !units_of(&s, P2).is_empty() {
+            assert_eq!(crate::preview_seen(&s, P2, &me.id), [shown]);
         }
         left
     }

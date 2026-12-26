@@ -1,6 +1,6 @@
 //! SPEC §8.18 BG #16 Plagiarized: Copycat Drone (R9252002, R9249052, R9249053, R9249020, R57).
-//! FvH #141 at the start of combat, a skirmish's start of turn: `transform_into_copy`, whose copy keeps what the
-//! Unit gained, of the enemy Unit with the highest Attack as it runs, the leftmost of equals.
+//! FvH #141 at the start of combat, a skirmish's start of turn: `transform_into_copy`, R57's copy with its
+//! gains, of the enemy Unit with the highest Attack as it runs, the leftmost of equals.
 
 use jackioh_engine::effects::transform_into_copy;
 use jackioh_engine::prelude::*;
