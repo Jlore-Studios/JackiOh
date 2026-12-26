@@ -65430,7 +65430,8 @@
       "2026-12-26T19:52:02Z,51999621241,claude-7,opus,review,9464,medium,reviewed,,1,10,6749,472071,0.6997,0,1,,,0.8,claude-7,none,,1,,,",
       "2026-12-26T19:52:23Z,51971192297,claude-6,sonnet+opus,review,9293,medium,approved,,194.7,144,60089,7495103,4.4018,7,1,,,343.4,claude-6,fresh,,3,,,",
       "2026-12-26T19:52:51Z,51992563994,claude-8,opus,revise,9400,hard,built,,9.5,18,9506,1710402,5.7469,16,20,,,18.9,claude-8,resumed,,1,,,",
-      "2026-12-26T19:58:34Z,52000428996,claude-6,opus,review,9451,medium,reviewed,,0.6,6,4070,200795,0.6704,2,4,,,,,none,,1,,,"
+      "2026-12-26T19:58:34Z,52000428996,claude-6,opus,review,9451,medium,reviewed,,0.6,6,4070,200795,0.6704,2,4,,,,,none,,1,,,",
+      "2026-12-26T19:58:08Z,52000355254,claude-6,opus,review,9464,medium,reviewed,,0.9,12,5545,563829,1.0019,1,3,,,2,claude-7,none,,1,,,"
     ]
   },
   "version": 1
