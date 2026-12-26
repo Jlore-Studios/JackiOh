@@ -27600,9 +27600,9 @@
       "kind": "build",
       "last_findings": [],
       "live": "building",
-      "owner": "",
-      "owner_since": "2026-12-26T08:23:39Z",
-      "owner_why": "its own review was handed off to its final audit: `claude-8` its last run could not work (the model job left no result: it failed before the model started (the doctor step, the install or the CLI setup), or it ); it is left alone until 2026-12-26T09:12:42Z",
+      "owner": "claude-6",
+      "owner_since": "2026-12-26T08:39:45Z",
+      "owner_why": "it took it up; its own review was handed off to its final audit: `claude-8` its last run could not work (the model job left no result: it failed before the model started (the doctor step, the install or the CLI setup), or it ); it is left alone until 2026-12-26T09:12:42Z",
       "pending_at": "2026-12-25T04:21:42Z",
       "pending_by": "jgoetzmann",
       "pending_request": false,
@@ -29038,7 +29038,7 @@
       "verdict_rounds": 1
     },
     "9293": {
-      "action": "review",
+      "action": "revise",
       "asks": [],
       "audit_tier": "",
       "ci_early": false,
@@ -29077,15 +29077,15 @@
       "issue": 9234,
       "kind": "revise",
       "last_findings": [],
-      "live": "reviewing",
+      "live": "fixing-ci",
       "merge_owner": "claude-6",
       "pending_request": false,
-      "provider": "claude-8",
+      "provider": "claude-6",
       "question": "",
       "queued_at": "2026-12-26T08:24:44Z",
       "requested_by": "jgoetzmann-bot",
       "round_tier": "",
-      "run_id": "51912650388",
+      "run_id": "pending:0e0fedd6-1798274345",
       "runs_on": "ubuntu-latest",
       "session": {
         "action": "revise",
@@ -29105,7 +29105,7 @@
         "run": "51898432416"
       },
       "source": "ci",
-      "started_at": "2026-12-26T07:00:52Z",
+      "started_at": "2026-12-26T08:39:45Z",
       "stop_requested": false,
       "taken_asks": [],
       "verdict_rounds": 0,
@@ -33514,9 +33514,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-26T08:38:49Z",
+    "at": "2026-12-26T08:39:45Z",
     "url": "",
-    "what": "build #9403 on claude-6"
+    "what": "revise #9293 on claude-6"
   },
   "last_sweep": {
     "at": "2026-12-26T08:24:17Z",
