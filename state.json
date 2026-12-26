@@ -36800,11 +36800,9 @@
     "what": "suggestions (client) on claude-6"
   },
   "last_sweep": {
-    "at": "2026-12-26T23:28:05Z",
+    "at": "2026-12-26T23:37:57Z",
     "notes": [
-      "#9457 is held for `claude-1` until 18:00 (5-hour usage is 54%, too close to its 40% cap outside its hours to start a long run (it starts under 30%))",
-      "started suggest on claude-6 (run 52025288917)",
-      "nothing more to start: no subscription can take the queue now: `claude-3` is busy; `claude-7` is busy; `claude-8` is busy; `claude-1` 5-hour usage is 54%, too close to its 40% cap outside its hours to start a long run (it starts under 30%); it resets at 2026-12-27T00:00:00Z; it can start a build or a plan again in 28m; `claude-4` is busy; `claude-6` is busy; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` it refused a call; its limit resets at 2026-12-28T00:00:00Z; `muse-2` it refused a call; its limit resets at 2026-12-28T00:00:00Z; `muse-3` it refused a call; its limit resets at 2026-12-28T00:00:00Z; `muse-4` it refused a call; its limit resets at 2026-12-28T00:00:00Z; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); waiting for their owners: #9457 held for `claude-1` until 18:00 (5-hour usage is 54%, too close to its 40% cap outside its hours to start a long run (it starts under 30%))"
+      "#9457 is held for `claude-1` until 18:00 (5-hour usage is 54%, too close to its 40% cap outside its hours to start a long run (it starts under 30%))"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -37521,7 +37519,7 @@
     "52025105740": "2026-12-26T23:29:53Z",
     "52025288917": "2026-12-26T23:31:21Z"
   },
-  "loop_tick": "2026-12-26T23:28:05Z",
+  "loop_tick": "2026-12-26T23:37:57Z",
   "machine_disk": {
     "issue": null,
     "reading": {
