@@ -1262,7 +1262,8 @@ lobby/LobbyScreen.tsx    /lobby/:code (R3730000 to R3730006, R3731000): a privat
                          and dragging a seat onto another), the host's settings, the member's own deck with the validator's verdict and Ready
                          (a 1v1's picker, and a classic 1v1 room's join card, start on the deck or trio used last,
                          kept once the server takes it, R9176000; co-op and 2v2 keep their own), the
-                         friends to invite (read every FRIENDS_POLL_MS while shown, R8891000), Leave, the host's Remove and Start, and the countdown to the
+                         friends to invite (read every FRIENDS_POLL_MS while shown, R8891000; one invited can be again once
+                         they have sat and left, R9417000), Leave, the host's Remove and Start, and the countdown to the
                          board; read again on every `lobby` push and every LOBBY_POLL_MS while the social
                          socket is down; with no lobby under the code, the classic room's join card
 lobby/LobbyPanel.tsx     Create a lobby, Join by code and the player's own lobbies: "Play a friend" on /play,
