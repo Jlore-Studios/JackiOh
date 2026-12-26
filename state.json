@@ -30004,6 +30004,7 @@
       "run_id": "51869506536",
       "runs_on": "ubuntu-latest",
       "source": "conflict",
+      "spot_check_n": 1570,
       "started_at": "2026-12-26T00:15:40Z",
       "stop_requested": false,
       "taken_asks": [],
@@ -58001,9 +58002,33 @@
         "title": "Patch: Find another opponent after a rated Rush battle starts the search, instead of asking you to press Find an opponent again",
         "tries": 0,
         "verdict": "clean"
+      },
+      {
+        "approver": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-4",
+          "tier": "strong"
+        },
+        "builder": {
+          "family": "",
+          "provider": ""
+        },
+        "difficulty": "hard",
+        "every": 5,
+        "head": "ecbe27cfc041ff5c872a10a713a12e146455039e",
+        "issue": 9304,
+        "merged_at": "2026-12-26T00:45:25Z",
+        "n": 1570,
+        "pr": 9325,
+        "queued_at": "2026-12-26T00:45:25Z",
+        "sha": "9081700e2fd3cf4030e2e651fefac3f187cf8444",
+        "status": "queued",
+        "title": "Patch: a two-zone GIGA Unit no longer costs Mimicked Bloodreaver or Everything You've Ever Played a Unit, and Silvernail's tripwire Locks both its zones",
+        "tries": 0
       }
     ],
-    "count": 1569
+    "count": 1570
   },
   "statistics": {
     "at": "2026-12-26T00:41:50Z"
