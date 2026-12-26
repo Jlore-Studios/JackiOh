@@ -103,6 +103,20 @@ describe("issue #57 damage feel", () => {
     });
     expect(screen.getByTestId("game")).not.toHaveAttribute("data-hit-stop");
   });
+
+  it("#9421 a hit-stop marks the effects layer paused with the game, and lets both go together", () => {
+    const { rerender } = render(<Game view={withEvents(baseView(), START)} legal={[]} onAction={vi.fn()} />);
+    expect(screen.getByTestId("fx-layer")).not.toHaveAttribute("data-paused");
+    rerender(<Game view={withEvents(baseView(), [...START, HIT])} legal={[]} onAction={vi.fn()} />);
+
+    expect(screen.getByTestId("game")).toHaveAttribute("data-hit-stop", "true");
+    expect(screen.getByTestId("fx-layer")).toHaveAttribute("data-paused", "true");
+    act(() => {
+      vi.advanceTimersByTime(DAMAGE_FEEL.normal.hitStopMs);
+    });
+    expect(screen.getByTestId("game")).not.toHaveAttribute("data-hit-stop");
+    expect(screen.getByTestId("fx-layer")).not.toHaveAttribute("data-paused");
+  });
 });
 
 describe("issue #185 unit slam on the board", () => {
