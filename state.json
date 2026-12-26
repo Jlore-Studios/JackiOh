@@ -34403,11 +34403,11 @@
       "action": "build",
       "asks": [],
       "difficulty_by": {
-        "at": "2026-12-26T11:40:06Z",
+        "at": "2026-12-26T12:35:37Z",
         "difficulty": "medium",
         "provider": "claude-8",
         "tier": "strong",
-        "why": "the after-merge spot-check's follow-up of #9425, a medium change"
+        "why": "No hard line holds: one server macro and fourteen call sites in crates/server plus one pinned test, about 10 files, with no engine, AI, migration or cross-crate design"
       },
       "failures": 0,
       "forced": false,
