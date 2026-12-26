@@ -33618,6 +33618,9 @@
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
+    },
+    "9415": {
+      "suggestion": true
     }
   },
   "labels_synced": "b38e7fc47aa2afbe",
@@ -60059,13 +60062,6 @@
     ],
     "decided": [
       {
-        "at": "2026-11-24T09:18:26Z",
-        "number": 4688,
-        "title": "Patch: spec 56's duplicate number in e2e resolves to spec 59 for board notices overlay",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-11-24T09:30:52Z",
         "number": 4687,
         "title": "Patch: the fuzz monitor fails a game in which an attack targets a card barred by attack restrictions",
@@ -61455,6 +61451,13 @@
         "at": "2026-12-26T09:42:42Z",
         "number": 9414,
         "title": "Patch: puzzles, notifications and friend requests stop making a database trip that changes nothing",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-26T09:56:20Z",
+        "number": 9415,
+        "title": "Patch: a new deck made right after deleting one at the limit saves, even when the connection drops for a moment",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
