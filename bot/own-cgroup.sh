@@ -4,7 +4,7 @@
 #
 #   sh bot/own-cgroup.sh <command> [args…]
 #
-# A hosted runner's agent and everything its job starts share one systemd service. When the kernel kills
+# A hosted runner's agent and everything its job starts seem to share one systemd service. When the kernel kills
 # any process of a service for lack of memory, systemd stops the whole service (OOMPolicy=stop, its
 # default): the agent gets SIGTERM, GitHub reports the runner lost, and no result, log or artifact is
 # kept. In here the kernel kills the biggest process of the job alone (a rustc, a test binary): that one

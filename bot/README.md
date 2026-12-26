@@ -1317,8 +1317,9 @@ cap (`start_headroom`).
 ### When a run outgrows its runner
 
 A hosted runner has 16 GB, and one of the checks, `cargo clippy --workspace --all-targets`, takes up to 14 GiB
-by itself. The runner's agent and all its job starts share one systemd service, and systemd stops a service
-whole when the kernel kills any process of it for lack of memory. So `bot-night.yml` starts the run through
+by itself. The runner's agent and all its job starts seem to share one systemd service (GitHub does not say so;
+the logs of lost runs read as such a service's do in a virtual machine), and systemd stops a service whole when
+the kernel kills any process of it for lack of memory. So `bot-night.yml` starts the run through
 [`own-cgroup.sh`](own-cgroup.sh): a cgroup of its own, capped 2 GiB under the machine's memory, with 4 GiB of
 swap where the image has none. Past the cap the kernel kills the run's biggest process, a `rustc` or a test,
 and that command alone fails (`signal: 9, SIGKILL`). A check that runs out of time is killed with every process
