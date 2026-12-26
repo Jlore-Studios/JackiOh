@@ -466,6 +466,10 @@ pub fn discard_guarded(state: &GameState, player: PlayerId) -> bool {
 /// B5 E3, R457: whether `player` has used up their draw limit this turn. A stopped draw only reports
 /// `drawLimited` (public); every draw asks, one from the opponent's deck (E16) too.
 pub fn draw_blocked(sink: &mut EngineSink, player: PlayerId) -> bool {
+    // R9249020: no draw and no fatigue, unreported.
+    if crate::skirmish::is_skirmish(sink.state) {
+        return true;
+    }
     let Some(limit) = draw_limit_of(sink.state, player) else {
         return false;
     };

@@ -384,9 +384,8 @@ export function withSecurityHeaders(headers: Headers): void {
 }
 
 /**
- * The dev dashboard's API (apps/admin), `AWAKE_PATH` among it: answered only through the `Admin` entrypoint,
- * which only the dashboard's Worker binds, behind Cloudflare Access (apps/admin/README.md, Three locks). The
- * public entrypoint answers it 404 on every hostname, starting nothing. `/api/dev/*` is not under it: the
+ * The dev dashboard's API, `AWAKE_PATH` among it: answered only through the `Admin` entrypoint, which no
+ * Worker binds since the dashboard went (R9312000). The public entrypoint answers it 404 on every hostname, starting nothing. `/api/dev/*` is not under it: the
  * web's Dev tools call those routes on the site itself.
  */
 export const ADMIN_PREFIX = "/api/admin/";
@@ -482,6 +481,8 @@ export const SERVER_VARS = [
   "SUPABASE_JWKS_URL",
   "TRUSTED_PROXY_HOPS",
   "LADDER_BOTS",
+  // R9249050
+  "BATTLEGROUNDS",
   "GITHUB_ISSUES_REPO",
   "DEV_STRICT",
   // R8150003 (#8150): the site's development statistics files; empty sends nothing.

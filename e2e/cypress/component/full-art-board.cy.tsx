@@ -4,16 +4,24 @@
 // wears its steel ring (R5358000), and a card that is not full art keeps its window. Measurements retry inside
 // `.should()` while `useFitText` settles.
 //
+// R9235000: a card in play wears every look it wears, full art or not (boardLooks.test.tsx holds the DOM): measured
+// here, that the numbers, the cost, the name plate and the marks stay readable over each, and that a backrow card keeps
+// its window. With `--expose shots=1` it takes the pictures of a Trigor in play in a look, with "Default looks on the
+// board" off and on.
+//
 // R3339000 amends it: an art-first card in play draws no name band and shows its name on a hover plate (here, a
 // keyboard focus); the band shows with "Names on the board": Always, which R3046000's measurements below run with.
 
 import type { ReactNode } from "react";
 
 import { CATALOG } from "@jackioh/cards";
-import type { Keyword } from "@jackioh/shared";
+import type { Keyword, UnitView } from "@jackioh/shared";
 import { CardFace, MinionFace, faceModel } from "../../../apps/web/src/cards/index.ts";
 import { FULL_ART_FINISH_OPACITY } from "../../../apps/web/src/cards/constants.ts";
-import { CARD_SLOT_KINDS, cosmeticsOf, resetCosmeticsForTests, writeCardPick } from "../../../apps/web/src/cards/cosmetics.ts";
+import { CARD_SLOT_KINDS, cosmeticsOf, resetCosmeticsForTests, writeCardLevel, writeCardPick } from "../../../apps/web/src/cards/cosmetics.ts";
+import { DEFAULT_VARIANT, isFullBleed, lookOfLevel } from "../../../apps/web/src/cards/versions.ts";
+import { COSMETIC_OFFERS } from "../../../apps/web/src/wire/generated/cosmeticOffers.ts";
+import { COSMETIC_LEVELS } from "../../../apps/web/src/wire/generated/cosmetics.ts";
 import { isFullArtCard } from "../../../apps/web/src/cards/fullArt.ts";
 import { CARD_SETTINGS_DEFAULTS, writeCardSettings } from "../../../apps/web/src/cards/settings.ts";
 import { CatalogContext, lookupFromDefs } from "../../../apps/web/src/game/catalog.ts";
@@ -21,6 +29,7 @@ import Game from "../../../apps/web/src/game/Game.tsx";
 import { __resetSettingsForTests } from "../../../apps/web/src/settings/index.ts";
 import { faceUpBackrow, fullBoardView, unit } from "../../../apps/web/src/test/fixtures.ts";
 import { defOf } from "../../support/artPages.tsx";
+import { evidenceShot } from "../../support/evidence.ts";
 
 
 /** Gary the Gambler, a full-art Unit; Bread and Butter, a full-art Field Trap; the plain cards beside them. */
@@ -91,15 +100,18 @@ function Minion({
   width,
   height,
   keywords = [],
+  states = {},
   host = false,
 }: {
   id: string;
   width: number;
   height: number;
   keywords?: Keyword[];
+  /** R9235000: the unit's states the view marks (summoning sick, Vanilla). */
+  states?: Pick<UnitView, "sick" | "vanilla">;
   host?: boolean;
 }) {
-  const u = unit("p1", { defId: id, attack: 3, health: 4, maxHealth: 4, keywords });
+  const u = unit("p1", { defId: id, attack: 3, health: 4, maxHealth: 4, keywords, ...states });
   const face = faceModel({
     defId: id,
     def: defOf(id),
@@ -715,3 +727,205 @@ describe("R3339000 art-first cards on the real board", () => {
     }
   }
 });
+
+/** R9235000: every look's first still level that is not full art and not the Default's, one per variant. */
+const LOOKS: readonly string[] = Object.entries(COSMETIC_LEVELS)
+  .filter(([id, level]) => level.rank === 1 && level.variant !== DEFAULT_VARIANT && !isFullBleed(lookOfLevel(id).version))
+  .map(([id]) => id);
+
+/** A Unit (or a non-Unit) offered `level`: the issue's Trigor where it is, else the first Rare, else any. */
+function wearer(level: string, unitCard: boolean): string | undefined {
+  const offered = (COSMETIC_OFFERS[level] ?? []).filter((id) => CATALOG[id] !== undefined && (CATALOG[id]?.type === "Unit") === unitCard);
+  return offered.find((id) => id === "traininggrounds-025") ?? offered.find((id) => CATALOG[id]?.rarity === "Rare") ?? offered[0];
+}
+
+/** `element`'s box lies inside `panel`'s. */
+function expectInside(element: HTMLElement, panel: DOMRect, where: string): void {
+  const box = element.getBoundingClientRect();
+  expect(box.height, `${where}: it has a height`).to.be.greaterThan(0);
+  expect(box.left, `${where}: inside the panel`).to.be.at.least(panel.left - EDGE_TOLERANCE_PX);
+  expect(box.right, `${where}: inside the panel`).to.be.at.most(panel.right + EDGE_TOLERANCE_PX);
+  expect(box.bottom, `${where}: inside the panel`).to.be.at.most(panel.bottom + EDGE_TOLERANCE_PX);
+}
+
+const WHITE = "rgb(255, 255, 255)";
+
+describe("R9235000 every look on a card in play", () => {
+  beforeEach(() => {
+    __resetSettingsForTests();
+    resetCosmeticsForTests();
+    writeCardSettings({ ...CARD_SETTINGS_DEFAULTS, boardNames: "always" });
+    cy.viewport(1000, 660);
+  });
+
+  after(() => {
+    __resetSettingsForTests();
+    resetCosmeticsForTests();
+    writeCardSettings({ ...CARD_SETTINGS_DEFAULTS });
+    for (const level of LOOKS) {
+      for (const unitCard of [true, false]) {
+        const id = wearer(level, unitCard);
+        if (id !== undefined) writeCardLevel(id, null);
+      }
+    }
+  });
+
+  for (const size of [MINION_SIZES[0], MINION_SIZES[2]]) {
+    it(`R9235000 stats, cost, name, keyword marks and states stay readable over every look, at ${size.label} ${String(size.width)}x${String(size.height)}`, () => {
+      // One card wears one level at a time, so each look mounts on its own.
+      for (const level of LOOKS) {
+        const id = wearer(level, true);
+        if (id === undefined) continue;
+        cy.then(() => {
+          writeCardLevel(id, level);
+        });
+        cy.mount(
+          <Row>
+            <Minion
+              id={id}
+              width={size.width}
+              height={size.height}
+              keywords={[{ kind: "Taunt" }, { kind: "Flying" }, { kind: "Divine Shield" }]}
+              states={{ sick: true, vanilla: true }}
+            />
+          </Row>,
+        );
+        cy.document().should((doc) => {
+          const cf = cfIn(doc, `${id}-${String(size.width)}`);
+          expect(cf.getAttribute("data-version"), level).to.eq(lookOfLevel(level).version);
+          const panel = rectOf(cf, ".cf-scale");
+          const artLayer = Number(getComputedStyle(part(cf, ".cf-portrait")).zIndex);
+          for (const selector of [".stat-attack", ".stat-health", ".cost-gem", ".keywords", ".cf-sick", ".cf-vanilla"]) {
+            expectInside(part(cf, selector), panel, `${level} ${selector}`);
+            // The two numbers stack as their row does.
+            const layered = selector.startsWith(".stat-") ? ".stats" : selector;
+            expect(Number(getComputedStyle(part(cf, layered)).zIndex), `${level} ${selector} is over the art`).to.be.greaterThan(artLayer);
+          }
+          const name = cf.querySelector<HTMLElement>(".card-name");
+          if (name === null) throw new Error(`${level}: no name`);
+          expectInside(name, panel, `${level} name`);
+          // Whatever the look's lettering, the plate keeps the normal ink over its dark ground.
+          if (name.classList.contains("card-name-compact-translucent")) {
+            expect(getComputedStyle(name).color, `${level}: the name's ink`).to.eq(WHITE);
+          }
+        });
+        cy.then(() => {
+          writeCardLevel(id, null);
+        });
+      }
+    });
+  }
+
+  it("R9235000 a face-up backrow card keeps its window in every look, its name readable", () => {
+    for (const level of LOOKS) {
+      const id = wearer(level, false);
+      if (id === undefined) continue;
+      let plain: DOMRect | null = null;
+      cy.mount(
+        <Row>
+          <Backrow id={id} width={120} height={168} />
+        </Row>,
+      );
+      cy.document().should((doc) => {
+        plain = rectOf(cfIn(doc, `${id}-120`), ".cf-art-frame > .cf-art");
+      });
+      cy.then(() => {
+        writeCardLevel(id, level);
+      });
+      cy.document().should((doc) => {
+        const cf = cfIn(doc, `${id}-120`);
+        expect(cf.getAttribute("data-version"), level).to.eq(lookOfLevel(level).version);
+        // An art-first card draws edge to edge under another "Names on the board"; under "Always" the window stands.
+        const art = rectOf(cf, ".cf-art-frame > .cf-art");
+        for (const edge of ["top", "left", "width", "height"] as const) {
+          expect(art[edge], `${level}: the window's ${edge}`).to.be.closeTo(plain?.[edge] ?? Number.NaN, EDGE_TOLERANCE_PX);
+        }
+        expect(rectOf(cf, ".card-name").height, `${level}: the name has a height`).to.be.greaterThan(8);
+      });
+      cy.then(() => {
+        writeCardLevel(id, null);
+      });
+    }
+  });
+
+  it("R9235000 an Infinite Assault Unit's accent edges draw over its picture", () => {
+    const id = Object.values(CATALOG).find((def) => def.type === "Unit" && def.set === "Infinite Assault" && def.rarity !== "Legendary" && def.rarity !== "Mythic")?.id ?? "";
+    cy.mount(
+      <Row>
+        <Minion id={id} width={81} height={113} />
+      </Row>,
+    );
+    cy.document().should((doc) => {
+      const cf = cfIn(doc, `${id}-81`);
+      const edges = getComputedStyle(part(cf, ".cf-portrait"), "::before");
+      expect(edges.content, "the edges are drawn").to.not.eq("none");
+      expect(Number.parseFloat(edges.borderLeftWidth), "a red edge a pixel or more wide").to.be.at.least(1);
+      expect(Number.parseFloat(edges.borderRightWidth), "a cyan edge a pixel or more wide").to.be.at.least(1);
+      expect(edges.borderLeftColor).to.not.eq(edges.borderRightColor);
+      // Just inside the rarity ring at the picture's rim, not under it or over it.
+      expect(Number.parseFloat(edges.left), "the red edge stands inside the ring").to.be.at.least(0.5);
+      expect(Number.parseFloat(edges.right), "the cyan edge stands inside the ring").to.be.at.least(0.5);
+    });
+  });
+});
+
+describe("R9235000 Trigor in play, in a look and in its Default look", () => {
+  const TRIGOR = "traininggrounds-025";
+  const BOARD = '[data-testid="board"]';
+  const VIEWPORTS = [
+    { label: "desktop", width: 1280, height: 720 },
+    { label: "phone", width: 390, height: 844 },
+  ] as const;
+
+  /** `fullBoardView()` with a Trigor of each seat in its first free lane. */
+  function view() {
+    const base = fullBoardView();
+    const trigor = (owner: "p1" | "p2") => unit(owner, { instanceId: `trigor-${owner}`, defId: TRIGOR, attack: 2, maxHealth: 3, health: 3 });
+    return {
+      ...base,
+      you: { ...base.you, units: [trigor("p1"), ...base.you.units.slice(1)] },
+      opponent: { ...base.opponent, units: [trigor("p2"), ...base.opponent.units.slice(1)] },
+    };
+  }
+
+  beforeEach(() => {
+    __resetSettingsForTests();
+    resetCosmeticsForTests();
+    writeCardSettings({ ...CARD_SETTINGS_DEFAULTS });
+    writeCardLevel(TRIGOR, "version-neon");
+  });
+
+  after(() => {
+    __resetSettingsForTests();
+    resetCosmeticsForTests();
+    writeCardSettings({ ...CARD_SETTINGS_DEFAULTS });
+    writeCardLevel(TRIGOR, null);
+  });
+
+  for (const viewport of VIEWPORTS) {
+    for (const defaultLooks of [false, true]) {
+      it(`R9235000 Trigor in play, setting ${defaultLooks ? "on" : "off"}, at ${viewport.label}`, () => {
+        cy.viewport(viewport.width, viewport.height);
+        cy.then(() => {
+          writeCardSettings({ boardDefaultLooks: defaultLooks });
+        });
+        cy.mount(
+          <CatalogContext.Provider value={lookupFromDefs(CATALOG)}>
+            <div className="app-shell app-shell--wide">
+              <Game view={view()} legal={[]} onAction={() => undefined} wearCosmetics />
+            </div>
+          </CatalogContext.Provider>,
+        );
+        cy.get(`${BOARD} .field .card[data-def-id="${TRIGOR}"]`).should("have.length", 2);
+        cy.document().should((doc) => {
+          const mine = doc.querySelector<HTMLElement>(`${BOARD} .field .card[data-owner="p1"][data-def-id="${TRIGOR}"] > .cf`);
+          expect(mine?.getAttribute("data-version") ?? null).to.eq(defaultLooks ? null : "version-neon");
+          const art = mine?.querySelector<HTMLElement>(".cf-portrait > .cf-art");
+          expect(art?.getAttribute("data-art-picture") ?? null).to.eq(defaultLooks ? null : "neon");
+        });
+        evidenceShot(`9235-trigor-${viewport.label}-default-looks-${defaultLooks ? "on" : "off"}`, { capture: "viewport", overwrite: true });
+      });
+    }
+  }
+});
+

@@ -223,6 +223,7 @@ mod migrations_are_append_only {
 /// ledger answers. The database half is `postgres.rs`'s `migrate_on_a_wake`.
 mod fully_applied_ {
     use super::*;
+    use jackioh_server::db::kind::{AMPLIFY_FIRST, AMPLIFY_FIRST_NAME, DatabaseKind};
     use jackioh_server::db::migrate::{fully_applied, rewritten};
 
     /// What a database that applied every migration holds: each file with its own checksum.
@@ -232,7 +233,7 @@ mod fully_applied_ {
 
     #[test]
     fn a_ledger_holding_every_file_with_its_checksum_is_fully_applied() {
-        assert!(fully_applied(&ledger()));
+        assert!(fully_applied(DatabaseKind::Supabase, &ledger()));
     }
 
     #[test]
@@ -240,9 +241,9 @@ mod fully_applied_ {
         for missing in 0..MIGRATIONS.len() {
             let mut held = ledger();
             let (name, _) = held.remove(missing);
-            assert!(!fully_applied(&held), "a ledger without {name}");
+            assert!(!fully_applied(DatabaseKind::Supabase, &held), "a ledger without {name}");
         }
-        assert!(!fully_applied(&[]), "an empty ledger");
+        assert!(!fully_applied(DatabaseKind::Supabase, &[]), "an empty ledger");
     }
 
     #[test]
@@ -250,7 +251,7 @@ mod fully_applied_ {
         for edited in 0..MIGRATIONS.len() {
             let mut held = ledger();
             held[edited].1 = "deadbeef".to_string();
-            assert!(!fully_applied(&held), "{} edited", held[edited].0);
+            assert!(!fully_applied(DatabaseKind::Supabase, &held), "{} edited", held[edited].0);
         }
     }
 
@@ -262,7 +263,7 @@ mod fully_applied_ {
                 let row =
                     held.iter_mut().find(|(file, _)| file == name).expect("a rewritten file is a migration");
                 row.1 = sum.to_string();
-                assert!(fully_applied(&held), "{name} at {sum}");
+                assert!(fully_applied(DatabaseKind::Supabase, &held), "{name} at {sum}");
             }
         }
         assert!(
@@ -275,6 +276,15 @@ mod fully_applied_ {
     fn rows_for_files_the_binary_does_not_list_are_ignored() {
         let mut held = ledger();
         held.push(("9999_a_newer_binarys_file.sql".to_string(), "00000000".to_string()));
-        assert!(fully_applied(&held));
+        assert!(fully_applied(DatabaseKind::Supabase, &held));
+    }
+
+    #[test]
+    fn amplify_needs_its_first_file_too_and_supabase_never_does() {
+        assert!(!fully_applied(DatabaseKind::Amplify, &ledger()));
+        let mut held = ledger();
+        held.push((AMPLIFY_FIRST_NAME.to_string(), checksum(AMPLIFY_FIRST)));
+        assert!(fully_applied(DatabaseKind::Amplify, &held));
+        assert!(fully_applied(DatabaseKind::Supabase, &held));
     }
 }

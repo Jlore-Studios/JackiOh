@@ -116,12 +116,14 @@ pub fn freeze(args: FreezeArgs) -> Effect {
         if !freezable(ctx.state, &unit) {
             return;
         }
-        if args.forever == Some(true) {
-            crate::freeze::freeze_unit_forever(&mut ctx.sink, &unit.id);
+        let landed = if args.forever == Some(true) {
+            crate::freeze::freeze_unit_forever(&mut ctx.sink, &unit.id)
         } else {
-            crate::freeze::freeze_unit(&mut ctx.sink, &unit.id);
+            crate::freeze::freeze_unit(&mut ctx.sink, &unit.id)
+        };
+        if landed {
+            crate::freeze::note_subdued(&mut *ctx.sink.state, ctx.controller, &unit);
         }
-        crate::freeze::note_subdued(&mut *ctx.sink.state, ctx.controller, &unit);
     })
 }
 
@@ -129,8 +131,7 @@ pub fn freeze(args: FreezeArgs) -> Effect {
 pub fn freeze_all(args: BoardScope) -> Effect {
     Effect::new("freezeAll", move |ctx| {
         for unit in cards_in_scope_aimed(ctx, &args, TargetAim::Harm) {
-            if freezable(ctx.state, &unit) {
-                crate::freeze::freeze_unit(&mut ctx.sink, &unit.id);
+            if freezable(ctx.state, &unit) && crate::freeze::freeze_unit(&mut ctx.sink, &unit.id) {
                 crate::freeze::note_subdued(&mut *ctx.sink.state, ctx.controller, &unit);
             }
         }
@@ -151,8 +152,9 @@ pub struct FreezeAllForArgs {
 pub fn freeze_all_for(args: FreezeAllForArgs) -> Effect {
     Effect::new("freezeAllFor", move |ctx| {
         for unit in cards_in_scope_aimed(ctx, &args.scope, TargetAim::Harm) {
-            if freezable(ctx.state, &unit) {
-                crate::freeze::freeze_unit_for(&mut ctx.sink, &unit.id, args.turns);
+            if freezable(ctx.state, &unit)
+                && crate::freeze::freeze_unit_for(&mut ctx.sink, &unit.id, args.turns)
+            {
                 crate::freeze::note_subdued(&mut *ctx.sink.state, ctx.controller, &unit);
             }
         }

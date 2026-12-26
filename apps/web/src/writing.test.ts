@@ -427,6 +427,8 @@ const PROPER_NAMES = [
   "Infinite Assault",
   // The puzzles' own set (R8363000), by the name its cards print.
   "Puzzle Box",
+  // The eight-player mode and its set (R9249052).
+  "Battlegrounds",
   // The puzzles' timed mode (§17.11), by its name, which a server refusal writes mid-sentence.
   "Puzzle Rush",
   // The single-player mode's name (#8350, R8350000), as the Play hub's card and the command menu write it.
@@ -781,6 +783,7 @@ const NEVER_ONE: readonly { key: string; reason: string }[] = [
   },
   { key: "Remove {count} cards", reason: "the campfire always removes 2 cards" },
   { key: "The {count} decks side by side", reason: "a Conquest trio holds 3 decks" },
+  { key: "The cards come in {count} sets: {sets}.", reason: "the count is how many sets ship (SHIPPED_SETS), more than one" },
   {
     key: "Trio code copied. Paste it anywhere to share this trio and its {count} decks.",
     reason: "a Conquest trio holds 3 decks",

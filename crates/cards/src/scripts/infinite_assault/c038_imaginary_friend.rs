@@ -10,7 +10,7 @@ pub const ID: &str = "infiniteassault-038";
 
 fn friend(figments: i32, radiant: bool) -> Script {
     Script {
-        death: Some(hook(move |_| set_figments(figments, radiant))),
+        death: Some(hook(move |ctx| set_figments(param_or(&*ctx, "figments", figments), radiant))),
         ..Script::default()
     }
 }

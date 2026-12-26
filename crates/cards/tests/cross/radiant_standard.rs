@@ -9,7 +9,9 @@
 //! The audit is read at compile time (`include_str!`, SURFACE §3: a pure crate's tests read no files).
 
 use jackioh_cards::CATALOG;
-use jackioh_engine::{AttackHealth, CardDef, CardFace, CardType, FaceKind, GLITCH_DEF_ID, fill_params};
+use jackioh_engine::{
+    AttackHealth, CardDef, CardFace, CardType, FaceKind, GLITCH_DEF_ID, SetName, fill_params,
+};
 
 fn entries() -> Vec<&'static CardDef> {
     CATALOG.values().collect()
@@ -111,6 +113,19 @@ fn later_rows(audit: &str) -> Vec<Vec<&str>> {
         .collect()
 }
 
+/// R9249054: a Battlegrounds card whose Radiant face doubles its base face needs no row of its own.
+fn plainly_double(card: &CardDef) -> bool {
+    let doubled = |base: Option<i32>, radiant: Option<i32>| radiant == base.map(|value| STAT_FACTOR * value);
+    card.set == SetName::Battlegrounds
+        && card.radiant.text == card.base.text
+        && card.radiant.keywords == card.base.keywords
+        && card.base.x_stats.is_none()
+        && card.radiant.x_stats.is_none()
+        && doubled(card.base.attack, card.radiant.attack)
+        && doubled(card.base.health, card.radiant.health)
+        && card.params.iter().flatten().all(|param| param.radiant == STAT_FACTOR * param.base)
+}
+
 /// R275: what keeps `audit` from covering the catalog, one line per gap: a card needs its row above
 /// (`| <index> | <name> |`) or an id-keyed row in the last table holding a verdict and reasoning.
 fn audit_gaps(audit: &str) -> Vec<String> {
@@ -118,7 +133,8 @@ fn audit_gaps(audit: &str) -> Vec<String> {
     let mut gaps: Vec<String> = Vec::new();
     for card in entries() {
         let covered = audit.contains(&format!("| {} | {} |", card.index, card.name))
-            || later.iter().any(|row| row[0] == card.id);
+            || later.iter().any(|row| row[0] == card.id)
+            || plainly_double(card);
         if !covered {
             gaps.push(format!("{}: no row", card.id));
         }
@@ -296,9 +312,25 @@ mod r275_the_radiant_power_standard_spec_5_2 {
     }
 
     #[test]
+    fn r9249054_a_plainly_double_battlegrounds_card_needs_no_row_and_any_other_does() {
+        let dummy = CATALOG.get("battlegrounds-001").expect("Plagiarized: Crash Test Dummy");
+        assert!(plainly_double(dummy));
+        let mut weaker = dummy.clone();
+        weaker.params.as_mut().expect("params")[0].radiant = 3;
+        assert!(!plainly_double(&weaker), "a number short of double");
+        let mut other = dummy.clone();
+        other.radiant.text = "Taunt".to_string();
+        assert!(!plainly_double(&other), "another text");
+        let mut elsewhere = dummy.clone();
+        elsewhere.set = SetName::Core;
+        assert!(!plainly_double(&elsewhere), "another set's card");
+    }
+
+    #[test]
     fn r275_a_card_with_no_row_fails_the_gate() {
         let gaps = audit_gaps("");
-        assert_eq!(gaps.len(), CATALOG.len());
+        let spared = CATALOG.values().filter(|card| plainly_double(card)).count();
+        assert_eq!(gaps.len(), CATALOG.len() - spared);
         assert!(gaps.contains(&"core-001: no row".to_string()));
     }
 

@@ -89,14 +89,21 @@
  * R4596000: the Infinite Assault's accent (setMark.ts `setAccentOf`), a face the Assault wrote: its name split
  * into red and cyan as a glitching screen splits it, and a red and a cyan edge either side of its picture's
  * window. It never moves, so reduced motion needs nothing; a full-art, art-first or extended-art face keeps its own.
+ * R9235000: a Unit in play wears it too, the edges just inside its rarity ring, and a backrow card in Extended art,
+ * which keeps its window, wears the edges. The split is `--cf-name-split`, which a look's plate keeps (cards.css).
  */
-.cf[data-set-accent="glitch"] .card-name {
-  text-shadow:
+.cf[data-set-accent="glitch"] {
+  --cf-name-split:
     0.25cqw 0 0 color-mix(in srgb, var(--pal-lacquer-400) 70%, transparent),
     -0.25cqw 0 0 color-mix(in srgb, var(--pal-verdigris-400) 70%, transparent);
 }
 
-.cf[data-set-accent="glitch"]:not([data-full-art="true"], [data-art-first="true"], [data-version="version-extended-art"]) .cf-art-frame::after {
+.cf[data-set-accent="glitch"] .card-name {
+  text-shadow: var(--cf-name-split);
+}
+
+.cf[data-set-accent="glitch"]:not([data-full-art="true"], [data-art-first="true"], [data-version="version-extended-art"]:not([data-layout="compact"])) .cf-art-frame::after,
+.cf[data-layout="minion"][data-set-accent="glitch"]:not([data-full-art="true"], [data-art-first="true"]) .cf-portrait::before {
   content: "";
   position: absolute;
   inset: 0;
@@ -105,4 +112,12 @@
   border-left: 0.35cqw solid color-mix(in srgb, var(--pal-lacquer-400) 55%, transparent);
   border-right: 0.35cqw solid color-mix(in srgb, var(--pal-verdigris-400) 55%, transparent);
   pointer-events: none;
+}
+
+/* A board minion is small and its rarity ring is at its rim: the edges are thicker and just inside the ring. The `:not`
+   is the rule above's, so this one is as specific and, coming after it, wins. */
+.cf[data-layout="minion"][data-set-accent="glitch"]:not([data-full-art="true"], [data-art-first="true"]) .cf-portrait::before {
+  inset: 0 1.4cqmin;
+  border-left-width: max(1px, 1.4cqmin);
+  border-right-width: max(1px, 1.4cqmin);
 }

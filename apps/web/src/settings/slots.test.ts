@@ -96,6 +96,7 @@ describe("SETTINGS_SLOTS", () => {
       ["card-set-watermarks", { setWatermarks: !CARD_SETTINGS_DEFAULTS.setWatermarks }],
       ["card-opponent-cosmetics", { opponentCosmetics: !CARD_SETTINGS_DEFAULTS.opponentCosmetics }],
       ["card-board-names", { boardNames: "never" }],
+      ["card-board-default-looks", { boardDefaultLooks: !CARD_SETTINGS_DEFAULTS.boardDefaultLooks }],
       ["card-device-tilt", { deviceTilt: !CARD_SETTINGS_DEFAULTS.deviceTilt }],
     ];
     for (const [id, patch] of changed) {

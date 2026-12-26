@@ -199,8 +199,8 @@ mod tests {
     }
 
     #[test]
-    fn r386_an_upgrade_loses_6_health_and_a_degrade_8() {
-        for (upgrade, loss) in [(true, 6), (false, 8)] {
+    fn r386_an_upgrade_loses_5_health_and_a_degrade_9() {
+        for (upgrade, loss) in [(true, 5), (false, 9)] {
             crate::register_all();
             let mut s = drawing(json!(["core-016"]), false, None);
             let moved = if upgrade {

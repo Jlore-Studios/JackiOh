@@ -59,7 +59,7 @@ fn ouroboros(radiant: bool, discounts: bool) -> Script {
                 }));
             }
             if radiant {
-                effects.push(draw(json_as(json!({ "count": RADIANT_DRAW }))));
+                effects.push(draw(json_as(json!({ "count": param_or(&*ctx, "draw", RADIANT_DRAW) }))));
             }
             effects
         })),

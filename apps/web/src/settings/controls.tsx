@@ -183,7 +183,7 @@ function deviceOrientationPermission(): (() => Promise<string>) | null {
   return typeof ask === "function" ? (ask as () => Promise<string>).bind(DeviceOrientationEvent) : null;
 }
 
-function CardSettingSwitch({ setting }: { setting: "animatedFoil" | "fullArt" | "opponentCosmetics" | "setWatermarks" | "rarityFoil" }): ReactElement {
+function CardSettingSwitch({ setting }: { setting: "animatedFoil" | "fullArt" | "opponentCosmetics" | "setWatermarks" | "rarityFoil" | "boardDefaultLooks" }): ReactElement {
   const settings = useCardSettings();
   const hintId = useId();
   const field = CARD_SETTINGS_FIELDS.find((entry) => entry.key === setting);
@@ -246,6 +246,11 @@ export function SetWatermarksSwitch(): ReactElement {
 /** R1834004 */
 export function OpponentCosmeticsSwitch(): ReactElement {
   return <CardSettingSwitch setting="opponentCosmetics" />;
+}
+
+/** R9235000 */
+export function BoardDefaultLooksSwitch(): ReactElement {
+  return <CardSettingSwitch setting="boardDefaultLooks" />;
 }
 
 /**

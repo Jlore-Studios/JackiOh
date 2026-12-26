@@ -935,7 +935,7 @@ fn run_check(root: &Path) -> Result<()> {
 }
 
 /// Fewer units than this means the counter missed the tree, not that it is clean.
-const MIN_UNITS: usize = 10;
+const MIN_UNITS: usize = 9;
 
 fn run_report(root: &Path, args: &ReportArgs) -> Result<()> {
     let units = measure(root, args.paths.as_deref())?;

@@ -940,7 +940,7 @@ describe("B29 extraction is a card or a relic, and the boss's own is refused", (
   });
 
   it("B29 the final boss's own relic is sent and its refusal is shown", () => {
-    const refusal = "test-boss-crown is a boss's own and cannot be extracted";
+    const refusal = "Boss Crown is a boss's own and cannot be extracted";
     const { dungeon, act } = fakeDungeon(
       runWith(
         { phase: "extractArtifact" },
@@ -989,6 +989,16 @@ describe("B29 extraction is a card or a relic, and the boss's own is refused", (
 });
 
 describe("B30 the tiles send their actions under the always-on HUD", () => {
+  // #9338: the shop and the campfire draw the deck once, so a test picks what a tap on it does.
+  type DeckAction = Parameters<typeof dungeonMapTestid.shopAction>[0];
+  const DECK_ACTIONS: readonly DeckAction[] = ["remove", "radiant", "buff"];
+  const pickShop = (action: DeckAction): void => {
+    fireEvent.click(screen.getByTestId(dungeonMapTestid.shopAction(action)));
+  };
+  const pickCampfire = (action: DeckAction): void => {
+    fireEvent.click(screen.getByTestId(dungeonMapTestid.campfireAction(action)));
+  };
+
   it("B30 the shop buys, upgrades and leaves, naming prices and the refusal", () => {
     // A purse that pays for every service: a service the run cannot pay is disabled (below).
     const { dungeon, act } = fakeDungeon(
@@ -1012,10 +1022,13 @@ describe("B30 the tiles send their actions under the always-on HUD", () => {
     fireEvent.click(screen.getByTestId(dungeonMapTestid.shopBuy(0)));
     expect(act).toHaveBeenCalledWith({ type: "buy", index: 0 });
     expect(screen.getByTestId(dungeonMapTestid.refusal)).toHaveTextContent("11 Coins needed, 5 held");
+    pickShop("remove");
     fireEvent.click(screen.getByTestId(dungeonMapTestid.shopRemove(1)));
     expect(act).toHaveBeenCalledWith({ type: "removeCard", index: 1 });
+    pickShop("radiant");
     fireEvent.click(screen.getByTestId(dungeonMapTestid.shopRadiant(0)));
     expect(act).toHaveBeenCalledWith({ type: "makeRadiant", index: 0 });
+    pickShop("buff");
     fireEvent.click(screen.getByTestId(dungeonMapTestid.shopBuff(2)));
     expect(act).toHaveBeenCalledWith({ type: "buff", index: 2 });
     fireEvent.click(screen.getByTestId(dungeonMapTestid.shopLevel(0)));
@@ -1055,8 +1068,11 @@ describe("B30 the tiles send their actions under the always-on HUD", () => {
     ] as const) {
       render(<RunScreen dungeon={fakeDungeon(run).dungeon} />);
       const heading = (name: string): HTMLElement => screen.getByRole("heading", { name });
+      pickShop("remove");
       expect(heading(`Remove a card for ${String(prices.removeCoins)} Coins`)).toBeInTheDocument();
+      pickShop("radiant");
       expect(heading(`Make a card Radiant for ${String(prices.radiantTickets)} Tickets`)).toBeInTheDocument();
+      pickShop("buff");
       expect(heading(`Buff a card for ${String(prices.buffTickets)} Tickets`)).toBeInTheDocument();
       expect(screen.getByTestId(dungeonMapTestid.shopLevel(0))).toHaveTextContent(
         `Level up for ${String(prices.levelTickets[0])} Tickets`,
@@ -1071,20 +1087,28 @@ describe("B30 the tiles send their actions under the always-on HUD", () => {
 
   it("B30 a service the run cannot pay is disabled", () => {
     const services = [
-      dungeonMapTestid.shopRemove(0),
-      dungeonMapTestid.shopRadiant(0),
-      dungeonMapTestid.shopBuff(0),
-      dungeonMapTestid.shopLevel(0),
-    ];
+      ["remove", dungeonMapTestid.shopRemove(0)],
+      ["radiant", dungeonMapTestid.shopRadiant(0)],
+      ["buff", dungeonMapTestid.shopBuff(0)],
+    ] as const;
+    const level = dungeonMapTestid.shopLevel(0);
     // Nothing in the purse: every service is out of reach, but Buy stays, and the run says why.
     const { dungeon } = fakeDungeon(shopRun({ coins: 0, tickets: 0 }));
     render(<RunScreen dungeon={dungeon} />);
-    for (const id of services) expect(screen.getByTestId(id)).toBeDisabled();
+    for (const [action, id] of services) {
+      pickShop(action);
+      expect(screen.getByTestId(id)).toBeDisabled();
+    }
+    expect(screen.getByTestId(level)).toBeDisabled();
     expect(screen.getByTestId(dungeonMapTestid.shopBuy(0))).toBeEnabled();
     cleanup();
 
     render(<RunScreen dungeon={fakeDungeon(shopRun({ coins: 900, tickets: 90 })).dungeon} />);
-    for (const id of services) expect(screen.getByTestId(id)).toBeEnabled();
+    for (const [action, id] of services) {
+      pickShop(action);
+      expect(screen.getByTestId(id)).toBeEnabled();
+    }
+    expect(screen.getByTestId(level)).toBeEnabled();
   });
 
   it("R9069000 both Buff lists disable a card no Buff can change, by the face held", () => {
@@ -1107,17 +1131,30 @@ describe("B30 the tiles send their actions under the always-on HUD", () => {
     ];
     const refused = [0, 3];
     const { shopBuff, shopRadiant, shopRemove, campfireBuff, campfireRadiant, campfireRemoveCard } = dungeonMapTestid;
-    for (const [run, buff, others] of [
-      [shopRun({ coins: 900, tickets: 90, deck }), shopBuff, [shopRadiant, shopRemove]],
-      [runWith({ phase: "campfire" }, { deck }), campfireBuff, [campfireRadiant, campfireRemoveCard]],
+    for (const [run, pick, buff, others] of [
+      [shopRun({ coins: 900, tickets: 90, deck }), pickShop, shopBuff, [["radiant", shopRadiant], ["remove", shopRemove]]],
+      [
+        runWith({ phase: "campfire" }, { deck }),
+        pickCampfire,
+        campfireBuff,
+        [["radiant", campfireRadiant], ["remove", campfireRemoveCard]],
+      ],
     ] as const) {
       const { dungeon, act } = fakeDungeon(run);
       render(<RunScreen dungeon={{ ...dungeon, content }} />);
+      for (const [action, other] of others) {
+        pick(action);
+        deck.forEach((card, index) => {
+          // #9310: the Radiant list closes on a card that is Radiant already, and on no other.
+          if (action === "radiant" && card.radiant) expect(screen.getByTestId(other(index))).toBeDisabled();
+          else expect(screen.getByTestId(other(index))).toBeEnabled();
+        });
+      }
+      pick("buff");
       deck.forEach((_card, index) => {
         const button = screen.getByTestId(buff(index));
         if (refused.includes(index)) expect(button).toBeDisabled();
         else expect(button).toBeEnabled();
-        for (const other of others) expect(screen.getByTestId(other(index))).toBeEnabled();
       });
       fireEvent.click(screen.getByTestId(buff(0)));
       expect(act).not.toHaveBeenCalled();
@@ -1125,6 +1162,120 @@ describe("B30 the tiles send their actions under the always-on HUD", () => {
       expect(act).toHaveBeenCalledWith({ type: "buff", index: 1 });
       cleanup();
     }
+  });
+
+  it("#9310 both Make a card Radiant lists disable a card that is Radiant already", () => {
+    // DECK's second card is Radiant, the other two are not; the purse pays for every service.
+    for (const [run, pick, radiant] of [
+      [shopRun({ coins: 900, tickets: 90 }), pickShop, dungeonMapTestid.shopRadiant],
+      [runWith({ phase: "campfire" }), pickCampfire, dungeonMapTestid.campfireRadiant],
+    ] as const) {
+      const { dungeon, act } = fakeDungeon(run);
+      render(<RunScreen dungeon={dungeon} />);
+      pick("radiant");
+      expect(screen.getByTestId(radiant(1))).toBeDisabled();
+      fireEvent.click(screen.getByTestId(radiant(1)));
+      expect(act).not.toHaveBeenCalled();
+      expect(screen.getByTestId(radiant(0))).toBeEnabled();
+      fireEvent.click(screen.getByTestId(radiant(2)));
+      expect(act).toHaveBeenCalledWith({ type: "makeRadiant", index: 2 });
+      cleanup();
+    }
+  });
+
+  /** A deck of 28, six opened packs past the starter's 10, its four ids repeating. */
+  const LONG_DECK: RunState["deck"] = Array.from({ length: 28 }, (_, place) => ({
+    id: `core-00${String((place % 4) + 1)}`,
+    radiant: false,
+    buffs: 0,
+  }));
+
+  it("#9338 the shop and the campfire draw each deck card once, whichever action is picked", () => {
+    for (const [run, pick] of [
+      [shopRun({ coins: 900, tickets: 90, deck: LONG_DECK }), pickShop],
+      [runWith({ phase: "campfire" }, { deck: LONG_DECK }), pickCampfire],
+    ] as const) {
+      const { container } = render(<RunScreen dungeon={fakeDungeon(run).dungeon} />);
+      for (const action of DECK_ACTIONS) {
+        pick(action);
+        // Counted in the deck's list alone: the shop's stock holds card faces too.
+        const lists = container.querySelectorAll(".dungeon-run-cards");
+        expect(lists).toHaveLength(1);
+        const faces = Array.from(lists[0]?.querySelectorAll(":scope > li > [data-card]") ?? []);
+        expect(faces.map((face) => face.getAttribute("data-card"))).toEqual(LONG_DECK.map((card) => card.id));
+        // And no other action's cards are in the page.
+        expect(screen.getAllByTestId(/^dungeon-run-(shop|campfire)-(remove|remove-card|radiant|buff)-\d+$/)).toHaveLength(
+          LONG_DECK.length,
+        );
+      }
+      cleanup();
+    }
+  });
+
+  it("#9338 the shop shows all three prices whichever action is picked, relic discount included", () => {
+    const rich = { coins: 900, tickets: 90 };
+    const haggled = shopRun({ ...rich, artifacts: [{ id: "test-relic-haggle", level: 1 }] });
+    const prices = runShopPrices(haggled, CONTENT);
+    expect(prices.removeCoins).toBeLessThan(runShopPrices(shopRun({ ...rich, artifacts: [] }), CONTENT).removeCoins);
+    render(<RunScreen dungeon={fakeDungeon(haggled).dungeon} />);
+    for (const action of DECK_ACTIONS) {
+      pickShop(action);
+      for (const [segment, name] of [
+        ["remove", `Remove ${String(prices.removeCoins)} Coins`],
+        ["radiant", `Radiant ${String(prices.radiantTickets)} Tickets`],
+        ["buff", `Buff ${String(prices.buffTickets)} Tickets`],
+      ] as const) {
+        const button = screen.getByTestId(dungeonMapTestid.shopAction(segment));
+        expect(button).toHaveAccessibleName(name);
+        expect(button).toHaveAttribute("aria-pressed", String(segment === action));
+      }
+    }
+  });
+
+  it("#9338 changing the campfire's action clears a half-made removal, and tapping Remove again keeps it", () => {
+    const { dungeon, act } = fakeDungeon(runWith({ phase: "campfire" }));
+    render(<RunScreen dungeon={dungeon} />);
+    const card = (): HTMLElement => screen.getByTestId(dungeonMapTestid.campfireRemoveCard(0));
+    // Remove is picked on entry, so a first tap marks a card and spends nothing.
+    expect(screen.getByTestId(dungeonMapTestid.campfireAction("remove"))).toHaveAttribute("aria-pressed", "true");
+    fireEvent.click(card());
+    expect(card()).toHaveAttribute("aria-pressed", "true");
+    pickCampfire("remove");
+    expect(card()).toHaveAttribute("aria-pressed", "true");
+
+    for (const action of ["radiant", "buff"] as const) {
+      pickCampfire(action);
+      expect(screen.queryByTestId(dungeonMapTestid.campfireRemove)).not.toBeInTheDocument();
+      pickCampfire("remove");
+      expect(card()).toHaveAttribute("aria-pressed", "false");
+      fireEvent.click(card());
+    }
+    expect(act).not.toHaveBeenCalled();
+  });
+
+  it("#9338 the shop keeps the picked action after it acts", () => {
+    const run = shopRun({ coins: 900, tickets: 90 });
+    const { dungeon, act } = fakeDungeon(run);
+    const view = render(<RunScreen dungeon={dungeon} />);
+    pickShop("buff");
+    fireEvent.click(screen.getByTestId(dungeonMapTestid.shopBuff(0)));
+    expect(act).toHaveBeenCalledWith({ type: "buff", index: 0 });
+    // The run's answer: less in the purse and a changed deck, on the same tile.
+    const deck = run.deck.map((card, index) => (index === 0 ? { ...card, buffs: card.buffs + 1 } : card));
+    view.rerender(<RunScreen dungeon={{ ...dungeon, run: { ...run, tickets: 80, deck } }} />);
+    expect(screen.getByTestId(dungeonMapTestid.shopAction("buff"))).toHaveAttribute("aria-pressed", "true");
+    fireEvent.click(screen.getByTestId(dungeonMapTestid.shopBuff(0)));
+    expect(act).toHaveBeenCalledTimes(2);
+  });
+
+  it("#9338 a run with no relic sees no relic section", () => {
+    const relics = (): HTMLElement | null => screen.queryByRole("heading", { name: "Level a relic for Tickets" });
+    render(<RunScreen dungeon={fakeDungeon(shopRun({ artifacts: [] })).dungeon} />);
+    expect(relics()).not.toBeInTheDocument();
+    cleanup();
+
+    render(<RunScreen dungeon={fakeDungeon(shopRun()).dungeon} />);
+    expect(relics()).toBeInTheDocument();
   });
 
   it("B30 a relic at its top level shows no price and no Level up button", () => {
@@ -1190,10 +1341,13 @@ describe("B30 the tiles send their actions under the always-on HUD", () => {
     expect(screen.getByTestId(dungeonMapTestid.campfireMaxHp)).toHaveTextContent("Gain 5 max Health");
     fireEvent.click(screen.getByTestId(dungeonMapTestid.campfireMaxHp));
     expect(act).toHaveBeenCalledWith({ type: "gainMaxHp" });
-    fireEvent.click(screen.getByTestId(dungeonMapTestid.campfireRadiant(1)));
-    expect(act).toHaveBeenCalledWith({ type: "makeRadiant", index: 1 });
+    pickCampfire("radiant");
+    fireEvent.click(screen.getByTestId(dungeonMapTestid.campfireRadiant(2)));
+    expect(act).toHaveBeenCalledWith({ type: "makeRadiant", index: 2 });
+    pickCampfire("buff");
     fireEvent.click(screen.getByTestId(dungeonMapTestid.campfireBuff(0)));
     expect(act).toHaveBeenCalledWith({ type: "buff", index: 0 });
+    pickCampfire("remove");
     fireEvent.click(screen.getByTestId(dungeonMapTestid.campfireRemoveCard(0)));
     fireEvent.click(screen.getByTestId(dungeonMapTestid.campfireRemoveCard(2)));
     fireEvent.click(screen.getByTestId(dungeonMapTestid.campfireRemove));

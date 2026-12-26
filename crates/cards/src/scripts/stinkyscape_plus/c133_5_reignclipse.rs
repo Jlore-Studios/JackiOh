@@ -175,16 +175,17 @@ mod tests {
 
     #[test]
     fn r4293000_the_declared_burns_is_the_sum_and_moves_it() {
+        const STEP: i32 = 2;
         for radiant in [false, true] {
             let s = on_field(radiant, json!([]));
             let declared = param_value(s.state(), Some(s.card(ID)), "burns", ParamValueOptions::default());
             assert_eq!(declared, burns(radiant), "radiant {radiant}");
             let mut s = on_field(radiant, json!([WALL]));
             let moved = crate::upgrade_number(&mut s, ID, "burns");
-            assert_eq!(moved, burns(radiant) + 1, "radiant {radiant}");
+            assert_eq!(moved, burns(radiant) + STEP, "radiant {radiant}");
             let wall = s.unit_at(P2, 1).id;
             s.attack(ID, wall.as_str());
-            assert_eq!(burn_of(&s, wall.as_str()), burns(radiant) + 1, "radiant {radiant}");
+            assert_eq!(burn_of(&s, wall.as_str()), burns(radiant) + STEP, "radiant {radiant}");
         }
     }
 

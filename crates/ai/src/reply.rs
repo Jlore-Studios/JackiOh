@@ -17,10 +17,10 @@ use std::panic::{AssertUnwindSafe, catch_unwind};
 use indexmap::{IndexMap, IndexSet};
 use jackioh_engine::afflictions::Affliction;
 use jackioh_engine::{
-    Action, ActionBody, AttackTarget, CardInstance, DelayedAt, GameState, KeywordKind, Phase, PlayerId,
-    Position, Rng, SECRET_KEY, Selection, active_units_of, burn_on, card_keywords, converts_to,
-    effective_life, find_instance, has_countdown, has_keyword, legal_actions, pierces, reduce_unpiloted,
-    riders_of, secret_of, subsystems, takes_strike_back, temporary_number, toxic_on, unit_view,
+    Action, ActionBody, AttackTarget, CardInstance, DelayedAt, GameState, Keyword, KeywordKind, Phase,
+    PlayerId, Position, Rng, SECRET_KEY, Selection, active_units_of, burn_on, card_keywords, converts_to,
+    effective_life, find_instance, has_countdown, has_keyword, legal_actions, reduce_unpiloted, riders_of,
+    secret_of, subsystems, takes_strike_back, temporary_number, toxic_on, unit_view,
 };
 
 use crate::candidates::{
@@ -28,7 +28,7 @@ use crate::candidates::{
     wall_switches,
 };
 use crate::config::{AI_EVAL, AI_GUESS_SEED, AI_REPLY, EvalWeights};
-use crate::crits::{chance_crit_odds, pending_rider, pending_rider_keywords, sure_crit};
+use crate::crits::{StrikeRead, chance_crit_odds, doubled, pending_rider_keywords};
 use crate::evaluate::{
     NextSwing, Prices, coming_mana, evaluate_priced, float_credit, heal_converted, heal_worth,
     hero_ticks_added, hero_ticks_added_by, kill_worth, unit_worth,
@@ -39,7 +39,11 @@ use crate::simulate::{
     ranks_every_card, simulate, surcharge_nodes,
 };
 use crate::types::NodeCounter;
-use jackioh_engine::crit::crit_amount;
+use jackioh_engine::combat::sweep_weight;
+use jackioh_engine::damage::{ProjectedPools, project_hit, project_strike, strike_raise};
+use jackioh_engine::damage_rules::near_attack_armor;
+use jackioh_engine::items::next_ramp_bonus;
+use jackioh_engine::query::cleave_struck_in;
 use jackioh_engine::ranks::{FightCall, fight_call};
 
 /// `trade_value`'s answer: the attack's static worth and what it kills.
@@ -81,11 +85,25 @@ pub(crate) fn fight(state: &GameState, attacker: &CardInstance, target: &CardIns
     fight_as(state, attacker, target, false)
 }
 
+/// `side_of` a Unit `attacker`'s own strike or Cleave hits: its Armor with the engine's near-attack Armor
+/// (R7772002, R9320000), which a strike back never meets, so only an attack's target and splash read it.
+fn attacked_side(state: &GameState, attacker: &CardInstance, struck: &CardInstance) -> Side {
+    let mut side = side_of(state, struck);
+    side.view.armor += near_attack_armor(state, struck, Some(attacker), true);
+    side
+}
+
+/// R5237010, R4591004: a tag-immune or Immune Unit takes no hit.
+fn unreached(state: &GameState, from: &CardInstance, to: &CardInstance) -> bool {
+    jackioh_engine::restrictions::tag_cannot_reach(state, Some(from), to)
+        || jackioh_engine::effects::firewall::units_immune_now(state, to)
+}
+
 /// `fight`, with `critted` the attacker's strike doubled with Pierce as a crit lands (R5865609), and a
-/// pending crit rider's always (R5865608).
+/// pending crit rider's always (R5865608). R9320000: the target's Armor counts its near-attack Armor.
 fn fight_as(state: &GameState, attacker: &CardInstance, target: &CardInstance, critted: bool) -> Fight {
     let mut a = side_of(state, attacker);
-    let mut t = side_of(state, target);
+    let mut t = attacked_side(state, attacker, target);
     // R5865217: an unspent rider's keywords.
     for keyword in pending_rider_keywords(state, attacker) {
         match keyword.kind() {
@@ -99,14 +117,8 @@ fn fight_as(state: &GameState, attacker: &CardInstance, target: &CardInstance, c
         }
     }
     // R1120, R1283: the bonus and the lane multiplier included.
-    let mut combat = exchange(state, attacker, &a.view, target, &t.view);
-    if pending_rider(state, attacker).0 {
-        a.pierce = true;
-    } else if critted && !sure_crit(state, attacker) {
-        combat.hit = crit_amount(combat.hit);
-        combat.splash = crit_amount(combat.splash);
-        a.pierce = true;
-    }
+    let combat = exchange(state, attacker, &a.view, target, &t.view, critted);
+    a.pierce |= combat.strike.main_crits();
     // R8286000: VG #209's fight by rank comes first, and its loser takes no part in the combat.
     if let FightCall::Loser(loser) = fight_call(state, attacker, target) {
         let dies = loser == attacker.id;
@@ -125,17 +137,12 @@ fn fight_as(state: &GameState, attacker: &CardInstance, target: &CardInstance, c
             };
         }
     }
-    // R5237010, R4591004: a tag-immune or Immune Unit takes no hit.
-    let unreached = |from: &CardInstance, to: &CardInstance| {
-        jackioh_engine::restrictions::tag_cannot_reach(state, Some(from), to)
-            || jackioh_engine::effects::firewall::units_immune_now(state, to)
-    };
-    let mut out = if unreached(attacker, target) {
+    let mut out = if unreached(state, attacker, target) {
         Blow::default()
     } else {
         blow(&a, combat.hit, combat.poisonous, &t)
     };
-    let mut back = if takes_strike_back(state, attacker, target) && !unreached(target, attacker) {
+    let mut back = if takes_strike_back(state, attacker, target) && !unreached(state, target, attacker) {
         blow(&t, combat.strike_back, t.poisonous, &a)
     } else {
         Blow::default()
@@ -159,6 +166,43 @@ fn fight_as(state: &GameState, attacker: &CardInstance, target: &CardInstance, c
         back,
         lands,
     }
+}
+
+/// One Unit a Cleave hits beside the target (`splashes`).
+pub(crate) struct Splash {
+    pub(crate) unit: CardInstance,
+    pub(crate) side: Side,
+    pub(crate) blow: Blow,
+}
+
+/// §4.4 step 10: what `attacker`'s Cleave does beside `target` in the attack `fought`, read as the strike is
+/// (R9320000). R63: it lands whenever the strike does (`lands`). R4064000: each splash spends what the blow
+/// left of the pools.
+pub(crate) fn splashes(
+    state: &GameState,
+    attacker: &CardInstance,
+    target: &CardInstance,
+    fought: &Fight,
+) -> Vec<Splash> {
+    let Fight { a, t, combat, .. } = fought;
+    if !has_keyword(&a.view.keywords, KeywordKind::Cleave) || !fought.lands {
+        return Vec::new();
+    }
+    let mut pool = t.pool - fought.out.soaked;
+    cleaved_neighbours(state, attacker, target)
+        .into_iter()
+        .map(|unit| {
+            let mut side = attacked_side(state, attacker, &unit);
+            side.pool = pool;
+            let blow = if unreached(state, attacker, &unit) {
+                Blow::default()
+            } else {
+                blow(a, combat.splash, combat.poisonous, &side)
+            };
+            pool -= blow.soaked;
+            Splash { unit, side, blow }
+        })
+        .collect()
 }
 
 /// R4064001, R5229000: the worth `unit` loses to `burn` more Burn and `toxic` more Toxic (R3822000).
@@ -221,33 +265,39 @@ pub(crate) fn trade_value(
     target_id: &str,
     prices: &Prices,
 ) -> Trade {
-    let plain = trade_value_as(state, attacker, target_id, prices, false);
+    let (plain, wins) = trade_value_as(state, attacker, target_id, prices, false);
     // R5865609: a chance crit's attack is worth the mean of its two outcomes; what it kills is the plain one's.
+    // R9321000: an excess lethal without the crit is the win, no mean of it.
     let odds = chance_crit_odds(state, attacker);
-    if odds <= 0.0 || !plain.value.is_finite() {
+    if odds <= 0.0 || wins || !plain.value.is_finite() {
         return plain;
     }
-    let critted = trade_value_as(state, attacker, target_id, prices, true);
+    let (critted, _) = trade_value_as(state, attacker, target_id, prices, true);
     Trade {
         value: (1.0 - odds) * plain.value + odds * critted.value,
         ..plain
     }
 }
 
+/// `trade_value` in one outcome, a chance crit landing when `critted`, and whether its Trample excess alone
+/// is lethal to the hero.
 fn trade_value_as(
     state: &GameState,
     attacker: &CardInstance,
     target_id: &str,
     prices: &Prices,
     critted: bool,
-) -> Trade {
+) -> (Trade, bool) {
     let Some(target) = find_instance(state, target_id) else {
-        return Trade {
+        let none = Trade {
             value: f64::NEG_INFINITY,
             kills: false,
             splash_kills: false,
         };
+        return (none, false);
     };
+    let fought = fight_as(state, attacker, target, critted);
+    let cleaved = splashes(state, attacker, target, &fought);
     let Fight {
         a,
         t,
@@ -257,7 +307,8 @@ fn trade_value_as(
         kills,
         dies,
         lands,
-    } = fight_as(state, attacker, target, critted);
+        ..
+    } = fought;
     // §4.4 step 5: a Trample hit counts on a unit only up to its health; the rest is step 9's on the hero.
     let trample = has_keyword(&a.view.keywords, KeywordKind::Trample);
     let on_unit = |dealt: i32, to: &Side| {
@@ -268,39 +319,35 @@ fn trade_value_as(
         }
     };
 
-    // R63: the splash lands whenever the strike does (`lands`).
     let mut cleave_value = 0.0;
     let mut splashed = 0;
     let mut splash_kills = false;
-    if has_keyword(&a.view.keywords, KeywordKind::Cleave) && lands {
-        // R4064000: each splash spends what the blow left of the pools.
-        let mut pool = t.pool - out.soaked;
-        for neighbour in cleaved_neighbours(state, attacker, target) {
-            let mut n = side_of(state, &neighbour);
-            n.pool = pool;
-            let splash = blow(&a, combat.splash, combat.poisonous, &n);
-            pool -= splash.soaked;
-            splashed += on_unit(splash.dealt, &n);
-            if splash.kills {
-                splash_kills = true;
-                cleave_value += AI_REPLY.cleave_share * unit_worth(state, &neighbour, &AI_EVAL, prices);
-            } else if splash.pops_shield {
-                cleave_value += AI_REPLY.cleave_share * AI_EVAL.keyword.divine_shield;
-            } else if let Some(kind) = a.converts {
-                cleave_value +=
-                    AI_REPLY.cleave_share * counter_price(state, &neighbour, kind, splash.converted, prices);
-            } else {
-                // R5229000: riders on a neighbour left standing.
-                cleave_value += AI_REPLY.cleave_share
-                    * riders_price(
-                        state,
-                        &neighbour,
-                        splash.dealt,
-                        splash.rider_burn,
-                        splash.rider_toxic,
-                        prices,
-                    );
-            }
+    for Splash {
+        unit: neighbour,
+        side: n,
+        blow: splash,
+    } in &cleaved
+    {
+        splashed += on_unit(splash.dealt, n);
+        if splash.kills {
+            splash_kills = true;
+            cleave_value += AI_REPLY.cleave_share * unit_worth(state, neighbour, &AI_EVAL, prices);
+        } else if splash.pops_shield {
+            cleave_value += AI_REPLY.cleave_share * AI_EVAL.keyword.divine_shield;
+        } else if let Some(kind) = a.converts {
+            cleave_value +=
+                AI_REPLY.cleave_share * counter_price(state, neighbour, kind, splash.converted, prices);
+        } else {
+            // R5229000: riders on a neighbour left standing.
+            cleave_value += AI_REPLY.cleave_share
+                * riders_price(
+                    state,
+                    neighbour,
+                    splash.dealt,
+                    splash.rider_burn,
+                    splash.rider_toxic,
+                    prices,
+                );
         }
     }
 
@@ -343,7 +390,9 @@ fn trade_value_as(
         prices,
     );
     // §4.4 step 9: the excess goes on to the hero through Armor and caps (a Cleave's too, R176).
-    let trampled = if trample && lands {
+    let trampled = if !trample || !lands {
+        0
+    } else if combat.strike.is_plain(state, attacker) {
         subsystems::projected_damage(
             state,
             attacker,
@@ -352,27 +401,151 @@ fn trade_value_as(
             },
         )
     } else {
-        0
+        // R9321000: as the crit or the rider leaves it.
+        trampled_excess(state, attacker, target, &a.view.keywords, &combat)
     };
     if trampled > 0 {
-        value += reply_face_value(state, target.controller, trampled);
+        value += outcome_face_value(state, target.controller, trampled, critted);
     }
     // §4.4 step 8: Lifesteal heals all each hit deals, a Trample hit's rest as it lands on the hero.
     if lands && has_keyword(&a.view.keywords, KeywordKind::Lifesteal) {
         let amount = on_unit(out.dealt, &t) + splashed + trampled;
         value += lifesteal_value(state, attacker.controller, amount);
     }
-    Trade {
+    let trade = Trade {
         value: value + cleave_value,
         kills,
         splash_kills,
+    };
+    (
+        trade,
+        trampled > 0 && is_lethal_to(state, target.controller, trampled),
+    )
+}
+
+/// R9321000: `attacker` as the source of a hit that has Pierce by `crits` or its layered `keywords` (a
+/// pending rider's included), which the engine's projection reads off the source.
+fn striking(attacker: &CardInstance, keywords: &[Keyword], crits: bool) -> CardInstance {
+    let mut source = attacker.clone();
+    if crits || has_keyword(keywords, KeywordKind::Pierce) {
+        source.granted_keywords.push(Keyword::Pierce);
     }
+    source
+}
+
+/// §4.4 steps 5 and 9, for a Trample `source`: what a hit of `amount` deals `unit`, and its excess as it
+/// lands on `unit`'s hero, never doubled again (R5865000).
+fn hit_and_excess(
+    state: &GameState,
+    source: &CardInstance,
+    unit: &CardInstance,
+    amount: i32,
+    pools: &mut ProjectedPools,
+) -> (i32, i32) {
+    let on_unit = AttackTarget::Unit {
+        instance: unit.clone(),
+    };
+    let after = project_strike(state, source, &on_unit, amount, pools);
+    let health = unit_view(state, unit).health.max(0);
+    if after <= health {
+        return (after, 0);
+    }
+    let on_hero = AttackTarget::Hero {
+        player: unit.controller,
+    };
+    let onto_hero = project_hit(state, Some(source), &on_hero, after - health, pools);
+    (health, onto_hero)
+}
+
+/// R9321000: the excess a Trample strike that crits or rides sends the hero, hit by hit in the engine's order
+/// (`subsystems::projected_damage`'s, which reads neither): the blow, the Cleave splashes, then a sweep.
+fn trampled_excess(
+    state: &GameState,
+    attacker: &CardInstance,
+    target: &CardInstance,
+    keywords: &[Keyword],
+    combat: &Exchange,
+) -> i32 {
+    let strike = &combat.strike;
+    let main = striking(attacker, keywords, strike.main_crits());
+    let other = striking(attacker, keywords, strike.other_crits());
+    let mut pools = ProjectedPools::default();
+    let mut earlier: Vec<(String, i32)> = Vec::new();
+    let mut total = 0;
+    for unit in cleave_struck_in(state, keywords, target) {
+        // R9320000: `combat`'s amounts already count the raise.
+        let (source, amount) = if unit.id == target.id {
+            (&main, combat.hit)
+        } else {
+            (&other, combat.splash)
+        };
+        let (dealt, onto_hero) = hit_and_excess(state, source, &unit, amount, &mut pools);
+        total += onto_hero;
+        earlier.push((unit.id, dealt));
+    }
+    let swept = Sweep {
+        source: &other,
+        amount: combat.swept,
+        crits: strike.other_crits(),
+        struck: Some(target),
+        earlier: &earlier,
+    };
+    total + swept.excess(state, &mut pools)
+}
+
+/// R3554008, R4221003: a Trample sweeper's hits on the enemy Units its attack did not strike.
+struct Sweep<'a> {
+    source: &'a CardInstance,
+    /// One weight's hit, its crit counted and its raise not.
+    amount: i32,
+    crits: bool,
+    struck: Option<&'a CardInstance>,
+    /// What the attack dealt each Unit before the sweep (R4290001).
+    earlier: &'a [(String, i32)],
+}
+
+impl Sweep<'_> {
+    /// What they send the hero.
+    fn excess(&self, state: &GameState, pools: &mut ProjectedPools) -> i32 {
+        let mut total = 0;
+        for unit in active_units_of(state, self.source.controller.opponent()) {
+            if self.struck.is_some_and(|struck| struck.id == unit.id) {
+                continue;
+            }
+            let Some(weight) = sweep_weight(state, self.source, unit) else {
+                continue;
+            };
+            let mut now = unit.clone();
+            if let Some((_, dealt)) = self.earlier.iter().find(|(id, _)| *id == unit.id) {
+                if self.amount > 0 && has_keyword(&unit_view(state, unit).keywords, KeywordKind::DivineShield)
+                {
+                    now.divine_shield_spent = Some(true);
+                }
+                now.damage += dealt;
+            }
+            let amount = self.amount * weight;
+            let amount = amount + doubled(strike_raise(state, self.source, amount), self.crits);
+            total += hit_and_excess(state, self.source, &now, amount, pools).1;
+        }
+        total
+    }
+}
+
+/// Whether `damage` ends `seat`: at its `effective_life` or past it, unless it cannot lose (R2201000).
+fn is_lethal_to(state: &GameState, seat: PlayerId, damage: i32) -> bool {
+    jackioh_engine::can_lose(state, seat) && damage >= effective_life(state, seat)
 }
 
 /// Static trader's value of `damage` to `seat`'s hero: `AI_EVAL.win` if lethal against `effective_life`
 /// (pool in Duos, R964000; never if cannot lose, R2201000), else `AI_REPLY.face_per_damage` per point.
 pub fn reply_face_value(state: &GameState, seat: PlayerId, damage: i32) -> f64 {
-    if jackioh_engine::can_lose(state, seat) && damage >= effective_life(state, seat) {
+    outcome_face_value(state, seat, damage, false)
+}
+
+/// `reply_face_value`, a hit only a chance crit makes lethal (`critted`) at its points, never the win: no
+/// plan leans on a roll (R5865500, R9321000).
+fn outcome_face_value(state: &GameState, seat: PlayerId, damage: i32, critted: bool) -> f64 {
+    if !critted && is_lethal_to(state, seat, damage) {
         AI_EVAL.win
     } else {
         AI_REPLY.face_per_damage * f64::from(damage)
@@ -401,7 +574,9 @@ pub(crate) fn armor_wear_value(
 /// `AI_EVAL.win` if `face_is_lethal`, else `reply_face_value` of the damage through Armor, caps and pools
 /// (R4064000), or a converting hit's counter ticks (R4064001), both by `AI_EVAL.pool_and_conversion_read`.
 /// A hit leaving the hero life adds its riders' ticks (with `damage_rider_read` too, §4.4 step 7,
-/// R5229000), its Armor's wear (R5310000) and a Lifesteal heal.
+/// R5229000), its Armor's wear (R5310000) and a Lifesteal heal. R9321000: a sure crit and a pending rider
+/// count as on a Unit (`StrikeRead`), and a chance crit is worth the mean of its two outcomes, each through
+/// the hero's Armor, caps and pools, unless the plain one is already the win.
 pub(crate) fn face_value(
     state: &GameState,
     attacker: &CardInstance,
@@ -411,29 +586,101 @@ pub(crate) fn face_value(
     if face_is_lethal {
         return AI_EVAL.win;
     }
-    let view = unit_view(state, attacker);
-    let pierce = pierces(state, Some(attacker), None);
+    let plain = face_value_as(state, attacker, defender, false);
+    let odds = chance_crit_odds(state, attacker);
+    if odds <= 0.0 || plain >= AI_EVAL.win {
+        return plain;
+    }
+    (1.0 - odds) * plain + odds * face_value_as(state, attacker, defender, true)
+}
+
+/// A strike on a hero as `face_value` reads it.
+struct HeroHit {
+    /// The hit before §4.4 step 2, its rider and crit counted.
+    struck: i32,
+    pierce: bool,
+    /// What reaches the hero, a sweep's Trample excess included.
+    damage: i32,
+    lifesteal: bool,
+}
+
+fn hero_hit(state: &GameState, attacker: &CardInstance, defender: PlayerId, critted: bool) -> HeroHit {
+    let mut view = unit_view(state, attacker);
     let read = AI_EVAL.pool_and_conversion_read;
+    let on_hero = AttackTarget::Hero { player: defender };
+    let strike = StrikeRead::of(state, attacker, &view.keywords, critted);
+    if strike.is_plain(state, attacker) {
+        let pierce = has_keyword(&view.keywords, KeywordKind::Pierce);
+        return HeroHit {
+            struck: view.attack,
+            pierce,
+            // R4064000: what the hero's side's pools have left (R4032000).
+            damage: if read {
+                subsystems::projected_damage(state, attacker, &on_hero)
+            } else {
+                subsystems::projected_hero_damage(state, defender, view.attack, pierce)
+            },
+            lifesteal: has_keyword(&view.keywords, KeywordKind::Lifesteal),
+        };
+    }
+    // R9321000: the engine's order, `combat::strike`'s then `deal_damage`'s: Attack, ramp, rider, raise, crit.
+    view.keywords.extend(pending_rider_keywords(state, attacker));
+    let attack = view.attack + next_ramp_bonus(state, attacker);
+    let main = strike.main(attack);
+    let struck = main + doubled(strike_raise(state, attacker, main), strike.main_crits());
+    let source = striking(attacker, &view.keywords, strike.main_crits());
+    let pierce = strike.main_crits() || has_keyword(&view.keywords, KeywordKind::Pierce);
+    let damage = if read {
+        let mut pools = ProjectedPools::default();
+        let blow = project_hit(state, Some(&source), &on_hero, struck, &mut pools);
+        let swept = if has_keyword(&view.keywords, KeywordKind::Trample) {
+            let other = striking(attacker, &view.keywords, strike.other_crits());
+            let sweep = Sweep {
+                source: &other,
+                amount: strike.other(attack),
+                crits: strike.other_crits(),
+                struck: None,
+                earlier: &[],
+            };
+            sweep.excess(state, &mut pools)
+        } else {
+            0
+        };
+        blow + swept
+    } else {
+        subsystems::projected_hero_damage(state, defender, struck, pierce)
+    };
+    HeroHit {
+        struck,
+        pierce,
+        damage,
+        lifesteal: has_keyword(&view.keywords, KeywordKind::Lifesteal),
+    }
+}
+
+/// `face_value` in one outcome, a chance crit landing when `critted`.
+fn face_value_as(state: &GameState, attacker: &CardInstance, defender: PlayerId, critted: bool) -> f64 {
+    let read = AI_EVAL.pool_and_conversion_read;
+    let HeroHit {
+        struck,
+        pierce,
+        damage,
+        lifesteal,
+    } = hero_hit(state, attacker, defender, critted);
     // R4064001: no damage; worth the life its counter's ticks add.
     if read && let Some(kind) = converts_to(state, attacker) {
-        let struck = subsystems::projected_hero_damage(state, defender, view.attack, pierce);
+        let converted = subsystems::projected_hero_damage(state, defender, struck, pierce);
         return AI_REPLY.face_per_damage
             * AI_EVAL.hero_affliction
-            * f64::from(hero_ticks_added(state, defender, kind, struck, &AI_EVAL));
+            * f64::from(hero_ticks_added(state, defender, kind, converted, &AI_EVAL));
     }
-    // R4064000: what the hero's side's pools have left (R4032000).
-    let damage = if read {
-        subsystems::projected_damage(state, attacker, &AttackTarget::Hero { player: defender })
-    } else {
-        subsystems::projected_hero_damage(state, defender, view.attack, pierce)
-    };
-    let mut hit = reply_face_value(state, defender, damage);
+    let mut hit = outcome_face_value(state, defender, damage, critted);
     // A lethal hit is the win, whatever it heals or adds.
     if hit >= AI_EVAL.win {
         return hit;
     }
     // R5310000, §4.4 step 2: even a hit the Armor takes whole wears it (R5183000).
-    hit += armor_wear_value(state, defender, view.attack, pierce, &AI_EVAL);
+    hit += armor_wear_value(state, defender, struck, pierce, &AI_EVAL);
     // R5229000, §4.4 step 7: riders priced as a counter's ticks.
     if read && AI_EVAL.damage_rider_read && damage < effective_life(state, defender) {
         let (burn, toxic) = riders_of(state, attacker).after(damage);
@@ -444,7 +691,7 @@ pub(crate) fn face_value(
         }
     }
     // §4.4 step 8: Lifesteal heals what the hit deals.
-    if !has_keyword(&view.keywords, KeywordKind::Lifesteal) {
+    if !lifesteal {
         return hit;
     }
     hit + lifesteal_value(state, attacker.controller, damage)
@@ -1272,12 +1519,15 @@ fn with_countdowns_due(end: &GameState, seat: PlayerId, firing: &[WaitingCountdo
 
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::config::HERO_HEALTH;
-    use jackioh_engine::testkit::{Keyword, Scenario, Value, json, scenario};
+    use jackioh_engine::PerPlayer;
+    use jackioh_engine::config::{DECK_SIZE, HERO_HEALTH};
+    use jackioh_engine::testkit::{Scenario, Value, json, scenario};
     use jackioh_engine::{ModifierExpiry, ModifierKind, PlayerModifier};
 
     use super::*;
     use crate::config::GREEDY_EVAL;
+    use crate::deck::{AiDeckOptions, build_ai_deck};
+    use crate::match_::{MatchConfig, MatchHooks, MatchSetup, SeatController, play_match};
     use crate::simulate::create_node_counter;
 
     /// C+ #13 Mommy Barker, Radiant a 4/2 Reborn.
@@ -2174,5 +2424,374 @@ mod tests {
         twin.players[PlayerId::P2].hand[0].def_id = CANNON_V3.to_string();
         assert!(hidden_card_ids(state, PlayerId::P1).contains(&state.players[PlayerId::P2].hand[0].id));
         assert_eq!(tries_of(state), tries_of(&twin));
+    }
+
+    /// VG #28 Tension Bow, VG #42 Storm Crown and S+ #107, whose attack sweeps the lanes about it.
+    const TENSION_BOW: &str = "vainglorious-028";
+    const STORM_CROWN: &str = "vainglorious-042";
+    const SWEEPER: &str = "stinkyscapeplus-107";
+    const PROJECTOR: &str = "stinkyscapeplus-042";
+    const SURE: Keyword = Keyword::Crit { n: 100 };
+    const EVEN: Keyword = Keyword::Crit { n: 50 };
+
+    /// p1's Mr. Vanilla as an `attack`/9 with `keywords`, over `backrow`, against `p2`.
+    fn striker(attack: i32, keywords: &[Keyword], backrow: Value, p2: Value) -> Scenario {
+        let unit = json!({ "def": VANILLA, "lane": 3, "statsOverride": { "attack": attack, "health": 9 } });
+        let p1 = json!({ "health": 20, "field": [unit], "backrow": backrow });
+        let mut s = vanilla_with(json!({ "p1": p1, "p2": p2 }), keywords);
+        for player in [PlayerId::P1, PlayerId::P2] {
+            s.state_mut().players[player].auto_end_turn = Some(false);
+        }
+        s
+    }
+
+    fn face_of(s: &Scenario) -> f64 {
+        face_value(s.state(), s.card(VANILLA), PlayerId::P2, false)
+    }
+
+    fn face_with(attack: i32, keywords: &[Keyword], p2: Value) -> f64 {
+        face_of(&striker(attack, keywords, json!([]), p2))
+    }
+
+    fn assert_close(read: f64, expected: f64) {
+        assert!((read - expected).abs() < 1e-9, "{read} vs {expected}");
+    }
+
+    fn a_unit(attack: i32, health: i32, lane: i32) -> Value {
+        json!({ "def": OOMEN, "lane": lane, "statsOverride": { "attack": attack, "health": health } })
+    }
+
+    #[test]
+    fn r9321000_a_sure_crit_on_the_hero_is_worth_a_pierce_hit_of_twice_the_attack() {
+        for p2 in [
+            json!({}),
+            json!({ "armor": 4 }),
+            json!({ "armor": 4, "backrow": [{ "def": PROJECTOR, "faceUp": true }] }),
+        ] {
+            for more in [vec![], vec![Keyword::Lifesteal]] {
+                let with = |keyword: Keyword| [vec![keyword], more.clone()].concat();
+                let crit = face_with(4, &with(SURE), p2.clone());
+                let pierce = face_with(8, &with(Keyword::Pierce), p2.clone());
+                assert_eq!(crit.to_bits(), pierce.to_bits(), "{crit} vs {pierce} on {p2}");
+                assert!(crit > face_with(4, &more, p2.clone()), "{crit} on {p2}");
+            }
+        }
+        // A sure crit leans on no luck: lethal, it is the win.
+        assert_close(face_with(4, &[SURE], json!({ "health": 8 })), AI_EVAL.win);
+    }
+
+    /// Into Armor 3 a 4 deals 1 and wears 1, its crit 8; an averaged attack of 6 would deal 3.
+    #[test]
+    fn r9321000_a_chance_crit_on_the_hero_is_the_mean_of_its_two_hits() {
+        let armored = json!({ "armor": 3 });
+        let read = face_with(4, &[EVEN], armored.clone());
+        let point = AI_REPLY.face_per_damage;
+        assert_close(read, ((point + wear()) + 8.0 * point) / 2.0);
+        let averaged = face_with(6, &[], armored);
+        assert!((read - averaged).abs() > 0.5 * point, "{read} vs {averaged}");
+    }
+
+    #[test]
+    fn r9321000_a_chance_crit_that_would_be_lethal_is_no_share_of_the_win() {
+        let point = AI_REPLY.face_per_damage;
+        assert_close(face_with(4, &[EVEN], json!({ "health": 8 })), 6.0 * point);
+        assert_close(face_with(4, &[EVEN], json!({ "health": 4 })), AI_EVAL.win);
+
+        // A Trample 4 into a 2/3 sends the hero 1, its crit 5.
+        let trade_at = |health: i32| {
+            let p2 = json!({ "health": health, "field": [a_unit(2, 3, 3)] });
+            let s = striker(4, &[EVEN, Keyword::Trample], json!([]), p2);
+            let target = &s.card(OOMEN).id;
+            let mean = trade_value(s.state(), s.card(VANILLA), target, Prices::NONE).value;
+            let (plain, wins) = trade_value_as(s.state(), s.card(VANILLA), target, Prices::NONE, false);
+            (mean, plain.value, wins)
+        };
+        let (mean, plain, wins) = trade_at(5);
+        assert!(!wins);
+        assert_close(mean - plain, 2.0 * point);
+        let (mean, plain, wins) = trade_at(1);
+        assert!(wins && mean > AI_EVAL.win / 2.0, "{mean}");
+        assert_eq!(mean.to_bits(), plain.to_bits());
+    }
+
+    #[test]
+    fn r9321000_a_tension_bow_counts_for_the_first_attack_only() {
+        let point = AI_REPLY.face_per_damage;
+        // Base, then Radiant: 1 more before the doubling. Storm Crown: 5 more with Pierce, no crit.
+        for (rider, radiant, armor, hit) in [
+            (TENSION_BOW, false, 0, 8),
+            (TENSION_BOW, true, 0, 10),
+            (TENSION_BOW, true, 3, 10),
+            (STORM_CROWN, false, 3, 9),
+        ] {
+            let backrow = json!([{ "def": rider, "radiant": radiant, "faceUp": true }]);
+            let board = || striker(4, &[], backrow.clone(), json!({ "armor": armor }));
+            let mut s = board();
+            assert_close(face_of(&s), f64::from(hit) * point);
+            let mut played = board();
+            played.attack(VANILLA, "hero");
+            assert_eq!(
+                played.state().players[PlayerId::P2].hero.health,
+                HERO_HEALTH - hit
+            );
+
+            let turn = s.state().turn;
+            s.card_mut(rider).memory.insert(
+                jackioh_engine::items::FIRST_ATTACK_RIDDEN_KEY.to_string(),
+                json!(turn),
+            );
+            let spent = face_of(&s);
+            assert_eq!(
+                spent.to_bits(),
+                face_with(4, &[], json!({ "armor": armor })).to_bits()
+            );
+        }
+    }
+
+    /// The excess the trade reads for p1's `attacker` into `target`, and what the engine deals the hero.
+    fn excess_read_and_dealt(mut s: Scenario, attacker: &str, target: &str) -> (i32, i32) {
+        let unit = s.card(attacker).clone();
+        let read = fight(s.state(), &unit, s.card(target));
+        assert!(read.lands && !read.combat.strike.is_plain(s.state(), &unit));
+        let read = trampled_excess(
+            s.state(),
+            &unit,
+            s.card(target),
+            &read.a.view.keywords,
+            &read.combat,
+        );
+        let before = s.state().players[PlayerId::P2].hero.health;
+        s.attack(attacker, target);
+        (read, before - s.state().players[PlayerId::P2].hero.health)
+    }
+
+    #[test]
+    fn r9321000_a_sure_crit_tramples_its_doubled_excess_onto_the_hero() {
+        let one = || json!({ "armor": 2, "field": [a_unit(2, 3, 3)] });
+        let s = striker(4, &[SURE, Keyword::Trample], json!([]), one());
+        assert_eq!(excess_read_and_dealt(s, VANILLA, OOMEN), (5, 5));
+        // As a Pierce 8's, priced and all.
+        let trade = |attack: i32, keyword: Keyword| {
+            let s = striker(attack, &[keyword, Keyword::Trample], json!([]), one());
+            trade_value(s.state(), s.card(VANILLA), &s.card(OOMEN).id, Prices::NONE).value
+        };
+        assert_close(trade(4, SURE), trade(8, Keyword::Pierce));
+
+        // A Radiant Bow's own Trample: (4 + 1) x 2 less 3.
+        let bow = |radiant: bool| json!([{ "def": TENSION_BOW, "radiant": radiant, "faceUp": true }]);
+        let s = striker(4, &[], bow(true), one());
+        assert_eq!(excess_read_and_dealt(s, VANILLA, OOMEN), (7, 7));
+
+        // The rider's crit is the blow's alone: 10 less 2 with Pierce, then a splash of 5 less 2 into Armor 2.
+        let two = json!({ "armor": 2, "field": [a_unit(1, 2, 3), { "def": CURVATURE, "lane": 4,
+            "statsOverride": { "attack": 1, "health": 2 } }] });
+        let s = striker(5, &[Keyword::Cleave, Keyword::Trample], bow(false), two.clone());
+        assert_eq!(excess_read_and_dealt(s, VANILLA, OOMEN), (9, 9));
+        // A sure crit is every hit's.
+        let s = striker(5, &[SURE, Keyword::Cleave, Keyword::Trample], json!([]), two);
+        assert_eq!(excess_read_and_dealt(s, VANILLA, OOMEN), (16, 16));
+    }
+
+    /// A Trample sweeper that surely crits: its hit on the hero and each swept Unit's excess, as dealt.
+    #[test]
+    fn r9321000_a_critting_sweep_sends_its_doubled_excesses_too() {
+        jackioh_cards::register_all();
+        let board = || {
+            let mut s = scenario(json!({
+                "p1": { "field": [{ "def": SWEEPER, "lane": 3,
+                    "statsOverride": { "attack": 2, "health": 9 } }] },
+                "p2": { "armor": 2, "field": [a_unit(1, 2, 3), { "def": CURVATURE, "lane": 4,
+                    "statsOverride": { "attack": 1, "health": 2 } }] },
+            }));
+            for player in [PlayerId::P1, PlayerId::P2] {
+                s.state_mut().players[player].auto_end_turn = Some(false);
+            }
+            s.card_mut(SWEEPER)
+                .granted_keywords
+                .extend([SURE, Keyword::Trample]);
+            s
+        };
+        let mut s = board();
+        let read = hero_hit(s.state(), s.card(SWEEPER), PlayerId::P2, false).damage;
+        assert!(read > 4, "the sweep's excess is in {read}");
+        s.attack(SWEEPER, "hero");
+        assert_eq!(s.state().players[PlayerId::P2].hero.health, HERO_HEALTH - read);
+        let (read, dealt) = excess_read_and_dealt(board(), SWEEPER, OOMEN);
+        assert_eq!(read, dealt);
+    }
+
+    /// R9320000's raise, S #136 Magic Module's +2, joins each hit once and before its double: the blow's, a
+    /// splash's, and a swept Unit's after its weight.
+    #[test]
+    fn r9321000_a_raised_crit_sends_each_excess_raised_once() {
+        const MAGIC_MODULE: &str = "stinkyscape-136";
+        jackioh_cards::register_all();
+        let mut scripts = jackioh_cards::scripts_of();
+        for def in [VANILLA, SWEEPER] {
+            let affected = scripts.get_mut(def).expect("shipped scripts");
+            for script in [&mut affected.base, &mut affected.radiant] {
+                script
+                    .static_flags
+                    .get_or_insert_with(Default::default)
+                    .affected_by_spell_damage = Some(true);
+            }
+        }
+        jackioh_engine::testkit::register_scripts(scripts);
+        for (attacker, granted, backrow) in [
+            (VANILLA, vec![SURE, Keyword::Cleave, Keyword::Trample], json!([])),
+            (
+                VANILLA,
+                vec![Keyword::Cleave, Keyword::Trample],
+                json!([{ "def": TENSION_BOW, "faceUp": true }]),
+            ),
+            (SWEEPER, vec![SURE, Keyword::Trample], json!([])),
+        ] {
+            let mut s = scenario(json!({
+                "p1": { "field": [
+                    { "def": attacker, "lane": 3, "statsOverride": { "attack": 3, "health": 9 } },
+                    { "def": MAGIC_MODULE, "lane": 5 },
+                ], "backrow": backrow },
+                "p2": { "armor": 1, "field": [a_unit(1, 2, 3), { "def": CURVATURE, "lane": 4,
+                    "statsOverride": { "attack": 1, "health": 2 } }] },
+            }));
+            for player in [PlayerId::P1, PlayerId::P2] {
+                s.state_mut().players[player].auto_end_turn = Some(false);
+            }
+            s.card_mut(attacker).granted_keywords.extend(granted.clone());
+            let (read, dealt) = excess_read_and_dealt(s, attacker, OOMEN);
+            assert_eq!(read, dealt, "{attacker} with {granted:?}");
+            // The blow alone: (3 + 2) x 2 less 2.
+            assert!(read > 8, "{attacker}: a second hit's excess is in {read}");
+        }
+    }
+
+    /// `face_value` as it was before R9321000, for an attack that is not lethal by `face_is_lethal`.
+    fn face_value_before(state: &GameState, attacker: &CardInstance, defender: PlayerId) -> f64 {
+        let view = unit_view(state, attacker);
+        let pierce = jackioh_engine::pierces(state, Some(attacker), None);
+        if let Some(kind) = converts_to(state, attacker) {
+            let struck = subsystems::projected_hero_damage(state, defender, view.attack, pierce);
+            return AI_REPLY.face_per_damage
+                * AI_EVAL.hero_affliction
+                * f64::from(hero_ticks_added(state, defender, kind, struck, &AI_EVAL));
+        }
+        let damage = subsystems::projected_damage(state, attacker, &AttackTarget::Hero { player: defender });
+        let mut hit = reply_face_value(state, defender, damage);
+        if hit >= AI_EVAL.win {
+            return hit;
+        }
+        hit += armor_wear_value(state, defender, view.attack, pierce, &AI_EVAL);
+        if damage < effective_life(state, defender) {
+            let (burn, toxic) = riders_of(state, attacker).after(damage);
+            if burn > 0 || toxic > 0 {
+                hit += AI_REPLY.face_per_damage
+                    * AI_EVAL.hero_affliction
+                    * f64::from(hero_ticks_added_by(state, defender, burn, toxic, &AI_EVAL));
+            }
+        }
+        if has_keyword(&view.keywords, KeywordKind::Lifesteal) {
+            hit += lifesteal_value(state, attacker.controller, damage);
+        }
+        hit
+    }
+
+    /// The seeded games compared, and the least hits on a hero and on a Unit they must hold.
+    const UNCRITTED_GAMES: usize = 6;
+    const UNCRITTED_MIN_HITS: usize = 50;
+
+    /// Every state of a game §10.7's random policy plays from `seed`.
+    fn seeded_states(seed: &str) -> Vec<GameState> {
+        let deck = |seat: &str| {
+            let options = AiDeckOptions {
+                banned: Some(vec![]),
+                gated_sets: Some(vec![]),
+                ..AiDeckOptions::default()
+            };
+            build_ai_deck(
+                &mut Rng::new(&format!("{seed}:deck:{seat}"), 0),
+                DECK_SIZE,
+                &options,
+            )
+        };
+        let config = MatchConfig {
+            seed: seed.to_string(),
+            decks: (deck("p1"), deck("p2")),
+            handicaps: None,
+            controllers: PerPlayer {
+                p1: SeatController::Random,
+                p2: SeatController::Random,
+            },
+            max_actions: None,
+            setup: MatchSetup::default(),
+        };
+        let mut states: Vec<GameState> = Vec::new();
+        let mut hooks = MatchHooks {
+            after_action: Some(Box::new(
+                |_before: &GameState, after: &GameState, _seat: PlayerId, _action: &ActionBody| {
+                    states.push(after.clone());
+                },
+            )),
+            ..MatchHooks::default()
+        };
+        play_match(&config, &mut hooks);
+        drop(hooks);
+        states
+    }
+
+    /// Every legal attack of a few seeded random games without a crit or a rider is worth what it was, and
+    /// the excess walk, the attacker granted Trample, reads the engine's own projection.
+    #[test]
+    fn r9321000_without_a_crit_or_a_rider_the_values_are_as_before() {
+        use jackioh_engine::attack_target_of;
+        jackioh_cards::register_all();
+        let (mut faces, mut trades) = (0, 0);
+        for game in 0..UNCRITTED_GAMES {
+            for state in seeded_states(&format!("r9321000:{game}")) {
+                let seat = state.active;
+                for action in legal_actions(&state, seat) {
+                    let ActionBody::Attack {
+                        attacker_id,
+                        target_id,
+                    } = &action
+                    else {
+                        continue;
+                    };
+                    let (Some(attacker), Some(target)) = (
+                        find_instance(&state, attacker_id),
+                        attack_target_of(&state, target_id),
+                    ) else {
+                        continue;
+                    };
+                    let keywords = unit_view(&state, attacker).keywords;
+                    if chance_crit_odds(&state, attacker) > 0.0
+                        || !StrikeRead::of(&state, attacker, &keywords, false).is_plain(&state, attacker)
+                    {
+                        continue;
+                    }
+                    let AttackTarget::Unit { instance } = &target else {
+                        let read = face_value(&state, attacker, seat.opponent(), false);
+                        let before = face_value_before(&state, attacker, seat.opponent());
+                        assert_eq!(read.to_bits(), before.to_bits(), "{action:?}: {read} vs {before}");
+                        faces += 1;
+                        continue;
+                    };
+                    let mut trampler = attacker.clone();
+                    trampler.granted_keywords.push(Keyword::Trample);
+                    let read = fight(&state, &trampler, instance);
+                    if !read.lands {
+                        continue;
+                    }
+                    let walked =
+                        trampled_excess(&state, &trampler, instance, &read.a.view.keywords, &read.combat);
+                    let projected = subsystems::projected_damage(&state, &trampler, &target);
+                    assert_eq!(walked, projected, "{action:?}");
+                    trades += 1;
+                }
+            }
+        }
+        assert!(
+            faces >= UNCRITTED_MIN_HITS && trades >= UNCRITTED_MIN_HITS,
+            "{faces} {trades}"
+        );
     }
 }

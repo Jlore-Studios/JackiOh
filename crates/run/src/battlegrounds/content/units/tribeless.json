@@ -1,0 +1,67 @@
+[
+  {
+    "id": "bg-chosen-by-the-sun",
+    "name": "Chosen by the Sun",
+    "def": "traininggrounds-006",
+    "tier": 2,
+    "attack": 2,
+    "health": 3
+  },
+  {
+    "id": "bg-nuestro-hogar-nuestras-tumbas",
+    "name": "Nuestro hogar, nuestras tumbas",
+    "def": "classicplus-028",
+    "tier": 3,
+    "attack": 2,
+    "health": 3,
+    "text": "Taunt, Reborn",
+    "radiantText": "Taunt, Divine Shield, Reborn"
+  },
+  {
+    "id": "bg-the-banisher",
+    "name": "The Banisher",
+    "def": "meditative-072",
+    "tier": 3,
+    "attack": 2,
+    "health": 2
+  },
+  {
+    "id": "bg-jilliax",
+    "name": "Jilliax",
+    "def": "core-056",
+    "tier": 4,
+    "attack": 3,
+    "health": 3,
+    "text": "Rush, Taunt, Lifesteal, Divine Shield",
+    "radiantText": "Rush, Taunt, Lifesteal, Divine Shield, Reborn"
+  },
+  {
+    "id": "bg-nurse-cleaver",
+    "name": "Nurse Cleaver",
+    "def": "classic-073",
+    "tier": 4,
+    "attack": 3,
+    "health": 5
+  },
+  {
+    "id": "bg-unan",
+    "name": "Unan",
+    "def": "meditative-092",
+    "tier": 5,
+    "attack": 2,
+    "health": 14,
+    "text": "Armor 1\nAura: Lethal damage your other Units would take is redirected to this."
+  },
+  {
+    "id": "bg-azoth",
+    "name": "A'Zoth",
+    "def": "stinkyscape-071",
+    "tier": 6,
+    "attack": 8,
+    "health": 6,
+    "text": "End of turn: Trigger the Cry of each adjacent Unit, with random targets.",
+    "radiantText": "End of turn: Trigger the Cry of each adjacent Unit 2 times, with random targets.",
+    "rules": [{"on": "shopEnd", "effects": [{"type": "triggerCry", "to": {"who": "adjacent"}}]}],
+    "radiantRules": [{"on": "shopEnd", "effects": [{"type": "triggerCry", "to": {"who": "adjacent"}, "times": 2}]}]
+  }
+]

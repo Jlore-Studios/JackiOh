@@ -52,6 +52,8 @@
 // part of the normal face over it, its frame and rules box translucent (cards.css); Pixel and Comic restyle the normal
 // picture (`artPictureOf`), Pixel setting the name in its pixel face (pixelName.ts, `data-pixel-name`, the words
 // kept unseen) and Comic in a burst (cards.css). R2942002: Animated, a foil, a finish and a border layer on each.
+// R9235000: a card in play (`onBoard`) wears every worn level, not full art alone (fullArt.ts `wornBoardLook`), its window
+// kept; with `defaultLooks`, the card's Default look with no foil, finish or border.
 // R4596000: an Infinite Assault face wears its set's glitch accent (`data-set-accent`, setMark.ts `setAccentOf`,
 // setmark.css) under every look but Glitch's own.
 // R2943001: Set showcase draws the card in its set's own look (`data-set-look`, pictures.ts `showcaseFamilyOf`): the
@@ -150,7 +152,8 @@ import { Icon } from "./icons.tsx";
 import { WoozyName } from "../game/woozy.tsx";
 import { isGlitch } from "./glitch.ts";
 import { GlitchBlob } from "./GlitchBlob.tsx";
-import { artMotionOf, boardLookOf, boardNameOf, showsFullArt, tierOfLook, useCardLook } from "./fullArt.ts";
+import { artMotionOf, boardLookOf, boardNameOf, showsFullArt, tierOfLook, useCardLook, wornBoardLook } from "./fullArt.ts";
+import { lookIdOf } from "./lookOf.ts";
 import { FullArtSignature } from "./FullArtSignature.tsx";
 import { foilFor, frameRarity } from "./frame.ts";
 import type { FaceModel, RichText } from "./model.ts";
@@ -210,6 +213,8 @@ export type CardFaceProps = {
    * a notice, a cosmetic's sample) prints its name as it always has.
    */
   onBoard?: boolean;
+  /** R9235000: "Default looks on the board" is on: a card in play (`onBoard`) draws its Default look with no foil, finish or border. */
+  defaultLooks?: boolean;
   /** R8394000: a phone draws the marks off the face (FieldBadges.tsx). */
   marksOffFace?: boolean;
   /**
@@ -386,14 +391,18 @@ function CardFace({
   fetchPriority,
   ascentLevel,
   worn = false,
-  ownHand = false, onBoard = false, marksOffFace = false, gemDrain = null,
+  ownHand = false, onBoard = false, defaultLooks = false, marksOffFace = false, gemDrain = null,
   tilt = "off", tiltAnchor, turn = false }: CardFaceProps): ReactElement {
   useLocale();
   const settings = useCardSettings();
   const panelHover = usePanelSetting("hoverPreviews");
   // R1313000: a full art prints on the viewer's own copy (`worn`) once they own it, where ownership decides;
   // R2725000, R3015005: the look its pick names, one level (R2655000's tiers among them).
-  const cardLook = useCardLook(face.defId, worn);
+  const full = layout === "full";
+  const board = !full && onBoard;
+  // R9235000: only a card in play is ever drawn plain.
+  const plain = board && defaultLooks;
+  const cardLook = useCardLook(face.defId, worn, plain);
   // R2715000: the Animated art prints the normal face; R2725000: only the Full art version prints full art, and
   // R2940001 Alt full art.
   const fullArtOn = isFullBleed(cardLook.version);
@@ -401,7 +410,6 @@ function CardFace({
   const textRef = useRef<HTMLSpanElement>(null);
   const faceRef = useRef<HTMLSpanElement>(null);
 
-  const full = layout === "full";
   // R1017001: a full-art card fills its full face with its art, and prints no words. R3046000: a compact face (a face-up
   // backrow card) fills itself with its art too, still, and prints its name in a band below the art.
   const fullArt = showsFullArt(face, fullArtOn);
@@ -433,10 +441,10 @@ function CardFace({
 
   const scales = { "--cf-name-scale": String(TIER_SCALE[names]), "--cf-text-scale": String(TIER_SCALE[texts]) } as CSSProperties;
   const rarity = frameRarity(face);
-  const cosmeticAppearance = useCosmeticAppearance({ ...face, rarity }, worn);
+  const cosmeticAppearance = useCosmeticAppearance({ ...face, rarity }, worn, plain);
   const stamp = useCardStamp(face, worn);
   // R3335000: the Starship look a launched Starship wears: the viewer's own picks, or its seat's below a `TheirCopy`.
-  const starshipLook = useStarshipLook(worn);
+  const starshipLook = useStarshipLook(worn, plain);
   // Glitch is a blank card (glitch.ts): no picture, set mark or tags, its words corrupted, and its
   // blob spilling out over the frame, outside the clipped `.cf-scale`.
   const glitch = isGlitch(face.defId);
@@ -444,7 +452,8 @@ function CardFace({
   const watermark = settings.setWatermarks && !glitch ? watermarkOf(face.set) : null;
   // R2715000, R2725000: any full layout keeps its look, the Default's animated level too; a compact face wears none but
   // (R3046000) the version a full-art one prints, still, and no tier.
-  const look = full ? cardLook : (boardLookOf(face, cardLook) ?? NORMAL_LOOK);
+  // R9235000: a card in play wears every worn look; any other compact face only its full-art one (R3046000).
+  const look = full ? cardLook : board ? wornBoardLook(face, cardLook) : (boardLookOf(face, cardLook) ?? NORMAL_LOOK);
   const tier = full ? tierOfLook(look) : null;
   // R2725003: an animated full art lays the band over it and drifts it. R3015002: a signed level signs the name
   // across its full art, but in the viewer's own hand.
@@ -455,12 +464,13 @@ function CardFace({
   // holding a board, which wears that board's picture.
   const starship = face.inPlay ? face.starship : null;
   const anomaly = face.inPlay ? (face.anomaly ?? null) : null;
+  // R9249053: a Battlegrounds rewrite draws its original's picture, so what the picture can do is the original's.
+  const artId = lookIdOf(face.defId);
   // R2944001: Immersive lays its subject on a near layer over its hazed backdrop where the picture has parts.
-  const immersive = look.version === VERSION_IMMERSIVE_ID && !fullArt && !glitch && hasArtParts(face.defId, starship, anomaly);
+  const immersive = full && look.version === VERSION_IMMERSIVE_ID && !fullArt && !glitch && hasArtParts(artId, starship, anomaly);
   // R2715001: an Animated look moves its art's own layers while a slot is theirs. R2944002: Immersive's depth moves in
   // the same slot, one per face, Animated or not. R3340000: a card in play moves its art for an animated or signed level and
   // for a Mythic; a hovered or focused one claims a slot to answer in, ranked first (motionSlots.ts).
-  const board = !full && onBoard;
   // #9200: the seal is for a card on the board; the hover preview and inspect sheet share its face, not its seal.
   const dormant = board ? dormantAttr(face.dormant) : undefined;
   // R3015002: one picture per variant at every level, and its own motion at every animated one.
@@ -468,12 +478,12 @@ function CardFace({
   // R3344000: an Epic or rarer face, or a full-art one, draws its picture as depth planes unless the viewer's motion
   // settings ask for the flat picture, which also holds its foil still under the fx intensity off.
   const { flat, fxOff } = useDepthMotion();
-  const wantsDepth = hasDepth({ rarity, fullArt, version: look.version, glitch, planed: hasArtPlanes(face.defId, starship, picture, face.radiant) });
+  const wantsDepth = hasDepth({ rarity, fullArt, version: look.version, glitch, planed: hasArtPlanes(artId, starship, picture, face.radiant) });
   const depth = wantsDepth && !flat;
   // R3350000: where it has depth, a Mythic's normal picture draws its diorama in place of the planes.
-  const diorama = depth && picture === "normal" && starship === null && anomaly === null ? shownDioramaOf(face.defId, face.radiant) : null;
+  const diorama = depth && picture === "normal" && starship === null && anomaly === null ? shownDioramaOf(artId, face.radiant) : null;
   // R8876000: a Mythic whose picture is delivered in layers has no diorama, so its full face moves its layers in its place.
-  const layeredMythic = depth && rarity === "Mythic" && picture === "normal" && artUrl(face.defId, face.radiant) !== null;
+  const layeredMythic = depth && rarity === "Mythic" && picture === "normal" && artUrl(artId, face.radiant) !== null;
   const artMoves = full ? look.animated || layeredMythic : board && (cardLook.animated || rarity === "Mythic");
   // R2715001, R3340000: a full art's drift, band sweep and signature move in the same one ranked slot as its art's layers.
   // R3350000: and a diorama's loops.
@@ -491,13 +501,14 @@ function CardFace({
   // R2942001: Extended art's picture runs past its window across the face; Pixel sets the name in its pixel face, when
   // the face has every character of it and it is short enough to read (`PIXEL_NAME_MAX_GLYPHS`; a small face prints
   // it in the normal face, cards.css).
-  const extended = look.version === VERSION_EXTENDED_ART_ID;
-  const pixelName = look.version === VERSION_PIXEL_ID ? pixelNameUri(face.name) : null;
+  // R9235000: a compact face keeps its window, so Extended art, Out of frame and Immersive draw only their picture there.
+  const extended = full && look.version === VERSION_EXTENDED_ART_ID;
+  const pixelName = full && look.version === VERSION_PIXEL_ID ? pixelNameUri(face.name) : null;
   // R2943001: Set showcase wears its set's look; Out of frame cuts its subject out over the frame where the picture has
   // parts (a Starship in play's and a Legacy card's have none).
   const showcase = look.version === VERSION_SET_SHOWCASE_ID ? showcaseFamilyOf(face.set) : null;
-  const outOfFrame = look.version === VERSION_OUT_OF_FRAME_ID && !fullArt && !glitch && hasArtParts(face.defId, starship, anomaly);
-  const motion = faceMotion.moving && (artMoves || engaged) ? artMotionOf(face.defId) : null;
+  const outOfFrame = full && look.version === VERSION_OUT_OF_FRAME_ID && !fullArt && !glitch && hasArtParts(artId, starship, anomaly);
+  const motion = faceMotion.moving && (artMoves || engaged) ? artMotionOf(artId) : null;
   const shape: ArtShape = fullArt || extended || artFirst ? "full" : ART_SHAPE[face.type];
   // R3350000: a diorama never breaks the frame: its subject is a stack across slices of every plane, so lifting and growing
   // the near plane alone would pull one part of the model away from the rest.

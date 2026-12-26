@@ -1,0 +1,226 @@
+//! The bridge between a lobby and one automatic combat (`combat`): the warbands it is handed, and the facts the
+//! shop reads of it afterwards.
+
+use jackioh_engine::query::is_unit_death;
+use jackioh_engine::state::GameState;
+use jackioh_engine::wire::{AttackHealth, GameEvent, PLAYER_IDS, PerPlayer, PlayerId, Row, Winner};
+use jackioh_engine::zones::{ZoneSlot, card_at};
+
+use super::combat::{CombatEnd, CombatInput, CombatResult, Warband, WarbandCard, WarbandUnit, watch_combat};
+use super::content::{BgContent, BgTrigger};
+use super::rules::{Stream, Table, backrow_radiant};
+use super::shop::gained_of;
+use super::{BgFielded, BgFight, BgPair};
+use crate::config::{
+    BG_COMBAT_SEEDS, BG_DAMAGE_CAP_LATE, BG_DAMAGE_CAPS, BG_DAMAGE_UNCAPPED_ALIVE, BG_TOKEN_TIER,
+};
+
+/// What a combat came to, and who died in it.
+struct Resolved {
+    result: CombatResult,
+    fell: [Vec<i32>; 2],
+    deaths: [i32; 2],
+}
+
+/// The one place a lobby's combat is played.
+fn resolve(input: &CombatInput) -> Result<Resolved, String> {
+    let mut lanes: Option<[Vec<(i32, String)>; 2]> = None;
+    let mut fell: [Vec<i32>; 2] = Default::default();
+    let mut deaths = [0; 2];
+    let mut watch = |state: &GameState| {
+        // The first look is the board before the combat: which Unit stood where.
+        let Some(lanes) = &lanes else {
+            lanes = Some(PLAYER_IDS.map(|player| standing(state, player, input.side(player))));
+            return;
+        };
+        let Some(step) = state.applied.last() else {
+            return;
+        };
+        for event in &step.events {
+            let GameEvent::Destroyed {
+                instance_id,
+                controller,
+                ..
+            } = event
+            else {
+                continue;
+            };
+            if !is_unit_death(state, event) {
+                continue;
+            }
+            deaths[usize::from(*controller == PlayerId::P2)] += 1;
+            for (side, units) in lanes.iter().enumerate() {
+                for (lane, id) in units {
+                    if id == instance_id && !fell[side].contains(lane) {
+                        fell[side].push(*lane);
+                    }
+                }
+            }
+        }
+    };
+    let result = watch_combat(input, &mut watch)?;
+    Ok(Resolved { result, fell, deaths })
+}
+
+/// A fight the engine would not start: a tie in which nobody died, so the round goes on.
+fn unplayed() -> Resolved {
+    Resolved {
+        result: CombatResult {
+            winner: Winner::Draw,
+            end: CombatEnd::Stuck,
+            first: PlayerId::P1,
+            attacks: 0,
+            survivors: PerPlayer::new(Vec::new(), Vec::new()),
+            hash: String::new(),
+        },
+        fell: Default::default(),
+        deaths: [0; 2],
+    }
+}
+
+fn standing(state: &GameState, player: PlayerId, warband: &Warband) -> Vec<(i32, String)> {
+    warband
+        .units
+        .iter()
+        .filter_map(|unit| {
+            let zone = ZoneSlot {
+                player,
+                row: Row::Units,
+                lane: unit.lane,
+            };
+            card_at(state, zone).map(|card| (unit.lane, card.id.clone()))
+        })
+        .collect()
+}
+
+/// Lanes are 1-based outside this crate's rows.
+fn lane_at(at: usize) -> i32 {
+    at as i32 + 1
+}
+
+impl Table<'_> {
+    /// `seat`'s warband as it fights now. The `Combat` rules and the "next combat" effects run on a copy of the
+    /// seat and the pool, so nothing of them lasts.
+    pub(super) fn field(&mut self, seat: usize) -> BgFielded {
+        let kept = self.seat(seat).clone();
+        let pool = self.state.pool.clone();
+        self.fire(seat, BgTrigger::Combat, None);
+        let effects = self.seat(seat).next_combat.clone();
+        self.run_kept(seat, &effects);
+        let own = std::mem::replace(self.seat_mut(seat), kept);
+        self.state.pool = pool;
+        let units = own.board.iter().enumerate().filter_map(|(at, card)| {
+            let card = card.as_ref().filter(|card| card.dormant == 0)?;
+            let unit = self.content.units.get(&card.id)?;
+            let (attack, health) = unit.stats(card.radiant);
+            let (more, longer) = gained_of(self.content, &own, card);
+            Some(WarbandUnit {
+                card: unit.def.clone(),
+                lane: lane_at(at),
+                radiant: card.radiant,
+                buffs: (more != 0 || longer != 0).then_some(AttackHealth {
+                    attack: more,
+                    health: longer,
+                }),
+                stats: Some(AttackHealth { attack, health }),
+                keywords: unit
+                    .extra_keywords
+                    .iter()
+                    .chain(&card.keywords)
+                    .cloned()
+                    .collect(),
+                ..WarbandUnit::default()
+            })
+        });
+        let backrow = own.backrow.iter().enumerate().filter_map(|(at, card)| {
+            let card = card.as_ref()?;
+            Some(WarbandCard {
+                card: self.content.backrow.get(&card.id)?.def.clone(),
+                lane: lane_at(at),
+                radiant: backrow_radiant(self.content, &own, card),
+            })
+        });
+        BgFielded {
+            warband: Warband {
+                units: units.collect(),
+                backrow: backrow.collect(),
+                health: Some(own.health),
+            },
+            tier: own.tier,
+        }
+    }
+
+    /// The round's fights, from what each seat fielded: a seat that left during the shop fights as its ghost.
+    /// One the engine refuses is a tie that says why.
+    pub(super) fn fight(&mut self) -> Vec<BgFight> {
+        let alive = self.state.seats.iter().filter(|seat| seat.alive()).count();
+        let mut fights = Vec::new();
+        for (index, pair) in self.state.pairs.clone().into_iter().enumerate() {
+            let BgPair {
+                mut a,
+                mut b,
+                mut ghost,
+            } = pair;
+            if !self.seat(a).alive() {
+                if ghost || !self.seat(b).alive() {
+                    continue;
+                }
+                std::mem::swap(&mut a, &mut b);
+            }
+            ghost |= !self.seat(b).alive();
+            let [ours, theirs] = [a, b].map(|seat| self.seat(seat).fielded.clone().unwrap_or_default());
+            let input = CombatInput {
+                seed: format!("bg-{}", self.rng(Stream::Fight(index)).int(BG_COMBAT_SEEDS)),
+                p1: ours.warband,
+                p2: theirs.warband,
+            };
+            let (resolved, refused) = match resolve(&input) {
+                Ok(resolved) => (resolved, None),
+                Err(error) => (unplayed(), Some(error)),
+            };
+            let Resolved { result, fell, deaths } = resolved;
+            let tier = if result.winner == Winner::P2 {
+                theirs.tier
+            } else {
+                ours.tier
+            };
+            let damage = damage_of(self.content, &result, tier, self.state.round, alive);
+            fights.push(BgFight {
+                pair: BgPair { a, b, ghost },
+                input,
+                result,
+                damage,
+                fell,
+                deaths,
+                refused,
+            });
+        }
+        fights
+    }
+}
+
+/// BG10: the winner's tavern tier and its surviving Units' tiers, capped by the round.
+fn damage_of(content: &BgContent, result: &CombatResult, tier: i32, round: i32, alive: usize) -> i32 {
+    let survivors = match result.winner {
+        Winner::P1 => &result.survivors.p1,
+        Winner::P2 => &result.survivors.p2,
+        Winner::Draw => return 0,
+    };
+    let units: i32 = survivors
+        .iter()
+        .map(|unit| {
+            content
+                .unit_of_def(&unit.card)
+                .map_or(BG_TOKEN_TIER, |unit| unit.tier)
+        })
+        .sum();
+    let damage = tier + units;
+    if alive <= BG_DAMAGE_UNCAPPED_ALIVE {
+        return damage;
+    }
+    let cap = BG_DAMAGE_CAPS
+        .iter()
+        .find(|(last, _)| round <= *last)
+        .map_or(BG_DAMAGE_CAP_LATE, |(_, cap)| *cap);
+    damage.min(cap)
+}

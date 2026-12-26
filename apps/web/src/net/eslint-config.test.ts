@@ -25,9 +25,6 @@ const GLOB_PROBES = [
   "apps/web/src/game/zz-probe.test.tsx",
   "apps/edge/src/zz-probe.ts",
   "apps/edge/src/zz-probe.tsx",
-  "apps/admin/src/zz-probe.ts",
-  "apps/admin/src/zz-probe.tsx",
-  "apps/admin/src/zz-probe.test.ts",
   "e2e/cypress/e2e/zz-probe.cy.ts",
   "e2e/cypress/component/zz-probe.cy.tsx",
 ];

@@ -3,7 +3,7 @@
 // Collection with no reload; R9100000: an answered try reads the hall again behind the board.
 
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { resetOwnedFullArtForTests, ViewerAccountCosmetics } from "../cards/ownedFullArt.ts";
 import AccountCosmeticTiles from "../collection/AccountCosmeticTiles.tsx";
@@ -16,8 +16,11 @@ import type { AttemptAnswer, PuzzleHall } from "../net/puzzles.ts";
 import { clearReadCache } from "../net/readCache.ts";
 import { pressBack } from "../test/history.ts";
 import { settle } from "../test/settle.ts";
+import { expectSkeleton } from "../test/skeleton.ts";
 import { at, meBody, refusal, signIn, stubServer, type Reply, type StubServer } from "../test/stubServer.ts";
+import { heldReply } from "./test/heldLines.ts";
 import { SUBMITTED_LOG, puzzleFixture, puzzleHost, type PuzzleHost } from "./test/host.ts";
+import { loadPuzzleBoard } from "./boardChunk.ts";
 import { puzzlesTestid } from "./testids.ts";
 
 vi.mock("../wasm/index.ts", async (importOriginal) => ({ ...(await importOriginal<Record<string, unknown>>()) }));
@@ -136,6 +139,11 @@ async function submit(): Promise<HTMLElement> {
   return result;
 }
 
+// R9337000: the board is a chunk of its own; in before a test waits for one, as it is behind the menu in a browser.
+beforeAll(async () => {
+  await loadPuzzleBoard();
+});
+
 beforeEach(() => {
   window.localStorage.clear();
   clearReadCache();
@@ -152,6 +160,19 @@ afterEach(() => {
 });
 
 describe("the Puzzle Hall of Fame", () => {
+  it("R9218000 the Hall of Fame shows a skeleton while it is read", async () => {
+    const hall = heldReply();
+    serve([hall.reply]);
+    open();
+    const page = await screen.findByTestId(puzzlesTestid.hallScreen);
+    const loading = within(page).getByTestId(puzzlesTestid.loading);
+    expectSkeleton(loading, "rows");
+    expect(loading).toHaveTextContent("Loading the hall of fame…");
+    hall.release({ status: 200, body: hallOf(3) });
+    expect(await screen.findByTestId(puzzlesTestid.hallSolved)).toHaveTextContent("Solved: 3 of 20");
+    expect(within(page).queryByTestId(puzzlesTestid.loading)).toBeNull();
+  });
+
   it("R8366000 has a tile per puzzle in order, with its title, rating and mark, every one open", async () => {
     serve([hallOf(2)]);
     open();
@@ -298,6 +319,31 @@ describe("the Puzzle Hall of Fame", () => {
     });
     expect(screen.getByTestId(puzzlesTestid.hallSolved)).toHaveTextContent("Solved: 5 of 20");
     expect(barValues()).toEqual([5, 5]);
+  });
+
+  it("R768000 leaving a Hall of Fame puzzle, by Leave or by Back, returns the list to where it was", async () => {
+    serve([hallOf(4)]);
+    open();
+    /** The list's scrolling box: a new element each time the list is drawn again. */
+    const box = (): HTMLElement => {
+      const found = screen.getByTestId(puzzlesTestid.hallScreen).querySelector<HTMLElement>(".one-screen__body");
+      if (found === null) throw new Error("the list has no scrolling box");
+      return found;
+    };
+
+    const tile = await screen.findByTestId(puzzlesTestid.hallPuzzle("hof-20"));
+    box().scrollTop = 400;
+    fireEvent.click(tile);
+    fireEvent.click(await screen.findByTestId(puzzlesTestid.leave));
+    expect(await screen.findByTestId(puzzlesTestid.hallPuzzle("hof-20"))).toBeInTheDocument();
+    expect(box().scrollTop).toBe(400);
+
+    box().scrollTop = 250;
+    fireEvent.click(screen.getByTestId(puzzlesTestid.hallPuzzle("hof-20")));
+    await screen.findByTestId(puzzlesTestid.leave);
+    await pressBack();
+    expect(await screen.findByTestId(puzzlesTestid.hallPuzzle("hof-20"))).toBeInTheDocument();
+    expect(box().scrollTop).toBe(250);
   });
 
   it("R9100000 the board and its result stay while the hall is read again", async () => {

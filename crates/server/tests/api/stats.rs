@@ -5757,7 +5757,7 @@ mod r4965000_bounded_snapshot {
 
     const MODES: [&str; 3] = ["bo1", "bo3", "random"];
 
-    fn game_on(n: usize, patch: &str, p1: &[&str], p2: &[&str]) -> GameRecord {
+    pub(super) fn game_on(n: usize, patch: &str, p1: &[&str], p2: &[&str]) -> GameRecord {
         let (source, pilots): (&'static str, [&'static str; 2]) = match n % 3 {
             0 => ("dev", ["ai", "ai"]),
             1 => ("live", ["human", "human"]),
@@ -5939,7 +5939,7 @@ mod r4965000_bounded_snapshot {
 
 mod r7748000_snapshot_by_windows {
     use super::r2491000_kept_card_history::{Loads, count_loads, game};
-    use super::r4965000_bounded_snapshot::{every_version_totals, same_play_versions, same_windows};
+    use super::r4965000_bounded_snapshot::{every_version_totals, game_on, same_play_versions, same_windows};
     use super::*;
     use std::sync::atomic::Ordering;
 
@@ -5947,8 +5947,9 @@ mod r7748000_snapshot_by_windows {
     use jackioh_cards::{deck_play_versions, patch_history};
     use jackioh_engine::wire::stats::{
         GameMode, GameSource, ModeFilter, PatchStep, PatchTier, PatchWindow, Pilot, PilotFilter, PlayVersion,
-        RecordsKey, StatsTotals, WindowQuery, WindowRequest, card_family, major_line_versions, patch_windows,
-        play_version_id, windowed_card_stats, windowed_game_figures, windowed_swing_rows,
+        RecordsKey, StatsTotals, WindowQuery, WindowRequest, WindowSource, card_family, card_window,
+        collapse_gameless, major_line_versions, patch_windows, play_version_id, windowed_card_stats,
+        windowed_game_figures, windowed_swing_rows,
     };
     use jackioh_server::api::catalog::load_patch_versions;
     use jackioh_server::api::stats::window_folds;
@@ -5987,15 +5988,47 @@ mod r7748000_snapshot_by_windows {
         }
     }
 
-    /// The most patches one card's totals are held under in one source, mode and pilot.
-    fn most_held(totals: &StatsTotals) -> usize {
+    /// R9292000: the windows `card` can show at `at`, by the engine's `card_window`: its own and the one before,
+    /// and while neither clears R654's gate each earlier one, back to the start of the window every card
+    /// shared before the current one.
+    fn windows_in_reach(history: &[PatchStep], games: &StatsTotals, at: &str, card: &str) -> usize {
+        let played = collapse_gameless(history, |version| games.games(version));
+        let place = |version: &str| {
+            played.iter().position(|step| step.version == version).expect("a version of the line")
+        };
+        let start = |to: usize, family: Option<&str>| {
+            let window = card_window(&played, &played[to].version, family, WindowRequest::Live, |_| 0);
+            place(&window.versions[0])
+        };
+        let to = place(at);
+        let oldest = start(to, None).checked_sub(1).map_or(0, |last| start(last, None));
+        let family = Some(card_family(card));
+        let gated =
+            card_window(&played, at, family, WindowRequest::Gated, |version| games.live_games(version));
+        let searched = gated.source == WindowSource::Provisional;
+        let mut first = start(to, family);
+        let mut windows = 1;
+        while first > oldest && (searched || windows < 2) {
+            first = start(first - 1, family);
+            windows += 1;
+        }
+        windows
+    }
+
+    /// No card's totals are held under more patches, in one source, mode and pilot, than it has windows to
+    /// show at `at`.
+    fn held_by_window(filed: &StatsTotals, history: &[PatchStep], at: &str) {
         let mut held: IndexMap<(GameSource, GameMode, Pilot, &str), usize> = IndexMap::new();
-        for (key, cards) in &totals.cards {
+        for (key, cards) in &filed.cards {
             for card in cards.keys() {
                 *held.entry((key.source, key.mode, key.pilot, card.as_str())).or_default() += 1;
             }
         }
-        held.into_values().max().unwrap_or(0)
+        assert!(!held.is_empty(), "{at}: no card held");
+        for ((.., card), patches) in held {
+            let windows = windows_in_reach(history, filed, at, card);
+            assert!(patches <= windows, "{at}: {card} is held under {patches} patches, {windows} windows");
+        }
     }
 
     #[test]
@@ -6016,7 +6049,7 @@ mod r7748000_snapshot_by_windows {
         assert!(!rows.reads_rollups(None));
         let filed = file_card_totals(whole.clone(), &rows);
         assert_eq!(filed.records, whole.records);
-        assert!(most_held(&filed) <= 2, "a card is held under {} patches in one key", most_held(&filed));
+        held_by_window(&filed, &history, &at);
         let rows_of = |totals: &StatsTotals| totals.cards.values().map(IndexMap::len).sum::<usize>();
         assert!(
             rows_of(&filed) * 4 < rows_of(&whole),
@@ -6149,7 +6182,7 @@ mod r7748000_snapshot_by_windows {
             let at = step.version.as_str();
             let rows = CardRows::Folds(window_folds(&history, &whole, None, at));
             let filed = file_card_totals(whole.clone(), &rows);
-            assert!(most_held(&filed) <= 2, "{at}: a card is held under {} patches", most_held(&filed));
+            held_by_window(&filed, &history, at);
             same_every_window(&filed, &whole, &history, at);
 
             // R8340000: folding the play versions in, their cards alone.
@@ -6166,6 +6199,54 @@ mod r7748000_snapshot_by_windows {
         );
         same_play_versions(&folded, &whole, &history, &plays);
         same_play_versions(&folded, &whole, &history, &major_line_versions(&plays, &history));
+    }
+
+    /// SPEC §11 R9292000: a card a micro plays inside the newest patch's line has three windows in reach, and
+    /// one short of games in the later two shows the third (R9151000), so the fold keeps it.
+    #[test]
+    fn r9292000_a_card_played_twice_in_reach_keeps_every_window_it_can_show() {
+        let catalog = deck_play_versions();
+        let cards: Vec<&str> = catalog
+            .iter()
+            .map(|play| play.card.as_str())
+            .collect::<IndexSet<&str>>()
+            .into_iter()
+            .take(8)
+            .collect();
+        let history = synthetic(&cards);
+        let mut whole = every_version_totals(&history, &plays_on(&history, &cards));
+        let (card, at) = (cards[2], "v9.1.1b");
+        for n in 0..usize::try_from(CARD_STATS_MIN_SAMPLE).expect("a count") {
+            whole.fold(&game_on(n, "v9.1.0", &[card, cards[4]], &[cards[6], cards[7]]), false);
+        }
+
+        let query = WindowQuery {
+            history: &history,
+            at,
+            live_pilot: PilotFilter::Unified,
+            mode: ModeFilter::All,
+            request: WindowRequest::Gated,
+        };
+        let shown = windowed_card_stats(&whole, &query);
+        let window = &shown.card(card).expect("a card played").window;
+        assert_eq!(window.versions, ["v9.1.1a", "v9.1.1b"], "PREMISE: its own window");
+        assert_eq!(window.source, WindowSource::PreviousProvisional, "PREMISE: short of games");
+        assert_eq!(window.counted, ["v9.1.0", "v9.1.0a"], "PREMISE: past the window before its own");
+        assert_eq!(windows_in_reach(&history, &whole, at, card), 3);
+        assert_eq!(windows_in_reach(&history, &whole, at, cards[4]), 2, "no micro plays it");
+
+        let filed =
+            file_card_totals(whole.clone(), &CardRows::Folds(window_folds(&history, &whole, None, at)));
+        held_by_window(&filed, &history, at);
+        same_every_window(&filed, &whole, &history, at);
+
+        // Once the window before its own clears the gate no card is searched for further back, so two are kept.
+        gate(&mut whole, "v9.1.1");
+        let folds = window_folds(&history, &whole, None, at);
+        assert_eq!(folds.families[card_family(card)].len(), 2, "its window and the one before");
+        let filed = file_card_totals(whole.clone(), &CardRows::Folds(folds));
+        held_by_window(&filed, &history, at);
+        same_every_window(&filed, &whole, &history, at);
     }
 
     #[test]

@@ -10,14 +10,17 @@ use std::sync::{Arc, LazyLock, OnceLock};
 
 use indexmap::{IndexMap, IndexSet};
 use jackioh_engine::config::WIN_RATE_RECORD_MIN_GAMES;
-use jackioh_engine::effects::{SummonFittingArgs, cards_in_card_scope, set_cost_mod, summon_fitting};
+use jackioh_engine::effects::{
+    SummonFittingArgs, cards_in_card_scope, discover_number, set_cost_mod, set_number, summon_fitting,
+};
 use jackioh_engine::market_auras::{destroyed_a_unit, destroyer_as_it_is_now};
 use jackioh_engine::prelude::{
     CardInstance, CardScope, CardType, CardZone, ConditionHook, EffectContext, GameEvent, GameEventType,
     GameState, GrantKeywordArgs, Keyword, Row, ScopeSide, Script, SetCostModArgs, Tag, TargetDecl,
     TargetSpec, TriggerWhen, Zone, ZoneSlot, active_units_of, adjacent, aura_hook, card_at, condition_hook,
     current_stats, first_entry_zone, grant_keyword, hook, in_units_row_or_standing, is_simple,
-    is_starship_piece, opponent_of, param, row_size, slot_of, tags_of,
+    is_starship_piece, json, json_as, numbers_on, opponent_of, param, row_size, slot_of, tags_of,
+    target_check,
 };
 use jackioh_engine::wire::HELD_SINGLE_PLAYER_SETS;
 use jackioh_engine::zones::BOTH_ROWS;
@@ -3553,6 +3556,12 @@ pub static KEPT_SCRIPTS: &[KeptScript] = &[
         "fragment:astrophage-gains-only-the-stats-it-really-steals",
         crate::scripts::stinkyscape_plus::c086_astrophage::script_before_9118,
     ),
+    // R6510008: before #9117 its watch looked the dead card up, so a dead token never counted.
+    (
+        crate::scripts::felinors_vs_humans::c082_the_last_meow::ID,
+        "fragment:the-last-meow-ends-the-game-when-its-last-token-dies",
+        crate::scripts::felinors_vs_humans::c082_the_last_meow::script_before_9117,
+    ),
     // R767000, R2179002: traps on a played Unit answered one cast on draw or on discard.
     (
         crate::scripts::core::c041_sheepish::ID,
@@ -3663,7 +3672,86 @@ pub static KEPT_SCRIPTS: &[KeptScript] = &[
         "fragment:the-radiant-pass",
         diamond_hands_before_8853,
     ),
+    // R767000, R2196000, R9070000: TG #2 offered itself to a triggered Cry, PB #14 read a GIGA in one lane.
+    (
+        crate::scripts::training_grounds::c002_personal_trainer::ID,
+        "fragment:personal-trainer-and-bulwark-totem",
+        personal_trainer_before_9070,
+    ),
+    (
+        crate::scripts::puzzle_box::c014_bulwark_totem::ID,
+        "fragment:personal-trainer-and-bulwark-totem",
+        bulwark_totem_before_9070,
+    ),
+    (
+        crate::scripts::classic_plus::c041_kys_constant::ID,
+        "fragment:standard-categories-for-what-a-buff-a-nerf-and-ky-s-constant",
+        kys_constant_before_8854,
+    ),
+    // R767000: issue #9304 (R9304000).
+    (
+        crate::scripts::felinors_vs_humans::c191_everything_youve_ever_played::ID,
+        "fragment:mimicked-bloodreaver-and-everything-you-ve-ever-played-keep",
+        everything_before_9304,
+    ),
+    (
+        crate::scripts::vainglorious::c081_5_mimicked_bloodreaver::ID,
+        "fragment:mimicked-bloodreaver-and-everything-you-ve-ever-played-keep",
+        bloodreaver_before_9304,
+    ),
 ];
+
+/// R767000, R8854002: KY's Constant as before #8854, which took any number not already 3. Built here, not in
+/// the card's file, so its code lines cross no level (R5558000).
+pub(crate) fn kys_constant_before_8854() -> CardScripts {
+    let mut scripts = crate::scripts::classic_plus::c041_kys_constant::script();
+    for script in [&mut scripts.base, &mut scripts.radiant] {
+        script.target_checks.insert(
+            "number",
+            target_check(|a| {
+                a.candidate.is_some_and(|candidate| {
+                    numbers_on(a.state, candidate)
+                        .iter()
+                        .any(|entry| entry.value != 3)
+                })
+            }),
+        );
+    }
+    scripts.base.cry = Some(hook(|_ctx| {
+        vec![set_number(json_as(
+            json!({ "target": { "of": "chosen" }, "which": "random", "value": 3 }),
+        ))]
+    }));
+    scripts.radiant.cry = Some(hook(|_ctx| {
+        vec![discover_number(json_as(json!({
+            "target": { "of": "chosen" },
+            "value": 3,
+            "count": 3,
+            "step": "picked",
+        })))]
+    }));
+    scripts
+}
+
+/// R767000, R9304000: FvH #191 before #9304, a Unit drawn for a zone it cannot stand in lost.
+pub(crate) fn everything_before_9304() -> CardScripts {
+    use crate::scripts::felinors_vs_humans::c191_everything_youve_ever_played::everything;
+    CardScripts {
+        base: everything(false, true, false),
+        radiant: everything(true, true, false),
+    }
+}
+
+/// R767000, R9304000: VG #81.5 before #9304, likewise. Here, not in its file, which is on a complexity
+/// level's bound (R5558000).
+pub(crate) fn bloodreaver_before_9304() -> CardScripts {
+    use crate::scripts::vainglorious::c081_5_mimicked_bloodreaver::reaver;
+    use crate::scripts::vainglorious::c081_the_mimicked_otherworld::with_hero_armor;
+    CardScripts {
+        base: with_hero_armor(reaver(false, None)),
+        radiant: with_hero_armor(reaver(true, None)),
+    }
+}
 
 /// R767000, R8974001: VG #121 before #8974, a kill paying whoever controls the killer now, so a dead token's
 /// paid no one. This and the two below sit here so their cards' files keep their code lines (R5558000).
@@ -3864,6 +3952,23 @@ pub(crate) fn manifestor_before_8975() -> CardScripts {
 
 pub(crate) fn certified_throwcon_before_8975() -> CardScripts {
     crate::scripts::vainglorious::c196_certified_throwcon::throwcons(beside_anchor)
+}
+
+/// R767000, R2196000: TG #2 before #9070, its target not leaving the Trainer out, built here to keep its
+/// code level (R5558000).
+pub(crate) fn personal_trainer_before_9070() -> CardScripts {
+    let mut scripts = crate::scripts::training_grounds::c002_personal_trainer::script();
+    for face in [&mut scripts.base, &mut scripts.radiant] {
+        for filter in face.targets.iter_mut().filter_map(|decl| decl.filter.as_mut()) {
+            filter.exclude_self = None;
+        }
+    }
+    scripts
+}
+
+/// R767000, R9070000: PB #14 before #9070, reading a card's anchor lane alone.
+pub(crate) fn bulwark_totem_before_9070() -> CardScripts {
+    crate::scripts::puzzle_box::c014_bulwark_totem::guards(beside_anchor, anchor_lane)
 }
 
 /// R767000, R7373000: S #144 before #7373, a card made to fuse revealing it too, here to keep its file under
@@ -7062,6 +7167,43 @@ mod tests {
         }
     }
 
+    /// R9304000: the two #9304 keeps, as the test above reads its rows.
+    #[test]
+    fn r9304000_r767000_games_before_it_fold_the_two_under_their_kept_scripts() {
+        const KEY: &str = "fragment:mimicked-bloodreaver-and-everything-you-ve-ever-played-keep";
+        use crate::scripts::felinors_vs_humans::c191_everything_youve_ever_played;
+        use crate::scripts::vainglorious::c081_5_mimicked_bloodreaver;
+        let stem = KEY.strip_prefix(FRAGMENT_KEY).expect("a fragment key");
+        let order = &HISTORY.order;
+        let shipped_as = order
+            .iter()
+            .position(|version| {
+                HISTORY
+                    .fragments
+                    .get(version)
+                    .is_some_and(|shipped| shipped == stem)
+            })
+            .unwrap_or(order.len());
+        let newest_before = &order[shipped_as - 1];
+        type Kept = fn() -> CardScripts;
+        let rows: [(&str, Kept); 2] = [
+            (c191_everything_youve_ever_played::ID, everything_before_9304),
+            (c081_5_mimicked_bloodreaver::ID, bloodreaver_before_9304),
+        ];
+        for (id, kept) in rows {
+            let at = kept_row(newest_before, id).expect("a kept row covers the version before it");
+            assert_eq!((KEPT_SCRIPTS[at].0, KEPT_SCRIPTS[at].1), (id, KEY));
+            assert!(std::ptr::fn_addr_eq(KEPT_SCRIPTS[at].2, kept), "{id}");
+            for version in &order[shipped_as..] {
+                assert_ne!(
+                    kept_row(version, id),
+                    Some(at),
+                    "{id}: {version} runs the build's script"
+                );
+            }
+        }
+    }
+
     #[test]
     fn r8972000_r767000_games_before_it_fold_the_eleven_under_their_kept_scripts() {
         use crate::testing::{json, scenario};
@@ -7152,6 +7294,46 @@ mod tests {
             (
                 crate::scripts::vainglorious::c196_certified_throwcon::ID,
                 certified_throwcon_before_8975,
+            ),
+        ];
+        let stem = KEY.strip_prefix(FRAGMENT_KEY).expect("a fragment key");
+        let order = &HISTORY.order;
+        let shipped_as = order
+            .iter()
+            .position(|version| {
+                HISTORY
+                    .fragments
+                    .get(version)
+                    .is_some_and(|shipped| shipped == stem)
+            })
+            .unwrap_or(order.len());
+        let newest_before = &order[shipped_as - 1];
+        for (id, before) in kept {
+            let at = kept_row(newest_before, id).expect("a kept row covers the version before it");
+            assert_eq!((KEPT_SCRIPTS[at].0, KEPT_SCRIPTS[at].1), (id, KEY));
+            assert!(std::ptr::fn_addr_eq(KEPT_SCRIPTS[at].2, before), "{id}");
+            for version in &order[shipped_as..] {
+                assert_ne!(
+                    kept_row(version, id),
+                    Some(at),
+                    "{version} runs the build's script"
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn r9070000_r767000_games_before_it_fold_both_cards_under_their_kept_scripts() {
+        const KEY: &str = "fragment:personal-trainer-and-bulwark-totem";
+        type Builder = fn() -> CardScripts;
+        let kept: [(&str, Builder); 2] = [
+            (
+                crate::scripts::training_grounds::c002_personal_trainer::ID,
+                personal_trainer_before_9070,
+            ),
+            (
+                crate::scripts::puzzle_box::c014_bulwark_totem::ID,
+                bulwark_totem_before_9070,
             ),
         ];
         let stem = KEY.strip_prefix(FRAGMENT_KEY).expect("a fragment key");
