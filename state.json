@@ -32063,7 +32063,9 @@
     },
     "9372": {
       "action": "review",
-      "asks": [],
+      "asks": [
+        "c:8098254927"
+      ],
       "audit_tier": "",
       "ci_early": true,
       "ci_fixed_head": "316d1424fa5f717b6ada16e9f31e0baa7805e86a",
@@ -32097,8 +32099,10 @@
       "pending_request": false,
       "provider": "claude-6",
       "question": "",
-      "queued_at": "2026-12-26T04:34:07Z",
-      "requested_by": "jgoetzmann-bot",
+      "queued_at": "2026-12-26T16:52:00Z",
+      "requested_by": "jgoetzmann",
+      "review_floor": "strong",
+      "review_notes": "",
       "round_tier": "strong",
       "run_id": "51897517826",
       "runs_on": "ubuntu-latest",
