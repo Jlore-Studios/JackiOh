@@ -63220,6 +63220,10 @@
         "at": "2026-12-26T23:43:28Z",
         "why": "Confirmed by replay: of 27 card commits since 12-12 with a naming spec, 13 leave one out, 11 of those while playing folder-only specs; the new order helps 11, within budget. It names #6013's order and #9226 as what changed (shard-specs.mjs, smokeSelection). Keep budget and map as they are."
       },
+      "9462": {
+        "at": "2026-12-26T23:43:32Z",
+        "why": "Confirmed: all nine run bindings parse the whole content on each call (wasm/core/src/lib.rs:218-279), and RunHud makes two such calls a render (RunScreen.tsx:45-46), while match states are cached (:60). Time the built module first and stop if the gain is not there; the text still crosses each call."
+      },
       "9486": {
         "at": "2026-12-26T23:39:30Z",
         "why": "Confirmed: the Tower's loader drops deck looks (AssaultPage.tsx:49), its fight passes no portraits (FightScreen.tsx:108, :233), and emotes.ts:27 redraws with Math.random on reload. No ruling chose this. Keep free practice's draw as is, and make the saved field optional."
