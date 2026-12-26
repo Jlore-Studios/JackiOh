@@ -51,6 +51,13 @@ describe("R3389000 a signature's own aura", () => {
       const aura = entryAura(entry);
       if (aura === undefined || !isSignatureAuraLook(aura.look)) continue;
       expect(isSignature(entry), defId).toBe(true);
+      // R9249053: a Battlegrounds rewrite wears its original's.
+      const original = CATALOG[defId]?.lookOf;
+      if (original !== undefined) {
+        const worn = FX_CARD_TABLE.get(original);
+        expect(worn === undefined ? undefined : entryAura(worn)?.look, defId).toBe(aura.look);
+        continue;
+      }
       wearers.set(aura.look, [...(wearers.get(aura.look) ?? []), defId]);
     }
     expect([...wearers.keys()].sort()).toEqual([...AURA_SIGNATURE_LOOK_NAMES].sort());
