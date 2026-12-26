@@ -1,7 +1,7 @@
 // `/purchases`: the odds and the pity of every pack (#1665, part of #1651, SPEC §14.4, R1665000), every
-// figure in a table (#3188). Public like `/terms` (main.tsx serves it ungated); it reads the session
-// itself (`readSession`), so a visitor with none makes no request. The client computes nothing (CLAUDE.md
-// rule 7): every figure is the server's, only formatted, and a rate of 0 shows as a dash. A failed read
+// figure in a table (#3188). Public like `/terms` (main.tsx serves it ungated); a visitor with no session
+// makes no request, and each read is `withSession`'s (R194). The client computes nothing (CLAUDE.md rule
+// 7): every figure is the server's, only formatted, and a rate of 0 shows as a dash. A failed read
 // offers Try again in its place (#1774), as elsewhere (#1691). R3015003: both odds list the chance a pull
 // grants a variant's levels out of order (`levelSkip`).
 
@@ -17,7 +17,7 @@ import {
   type PacksResponse,
   type TierOdds,
 } from "../net/api.ts";
-import { readFailureOf, type ReadFailure } from "../net/gate.ts";
+import { readFailureOf, withSession, type ReadFailure } from "../net/gate.ts";
 import { paths } from "../net/navigate.ts";
 import { readSession } from "../net/session.ts";
 import { ODDS_RARITIES, PITY_RARITIES, percent } from "../packs/packs.ts";
@@ -63,14 +63,13 @@ type Read<T> =
   | { kind: "ready"; value: T }
   | ({ kind: "failed"; retry: () => void } & ReadFailure);
 
-/** `read(token)` once the page has a token, and again each time Try again asks; never, without one. */
-function useRead<T>(token: string | null, read: (token: string) => Promise<T>): Read<T> {
+/** `read` with the session as it is then (R194), at first and again each time Try again asks. */
+function useRead<T>(read: (token: string) => Promise<T>): Read<T> {
   const [state, setState] = useState<Read<T>>({ kind: "loading" });
   const [attempt, setAttempt] = useState(0);
   useEffect(() => {
-    if (token === null) return;
     let canceled = false;
-    read(token).then(
+    withSession(read).then(
       (value) => {
         if (!canceled) setState({ kind: "ready", value });
       },
@@ -89,7 +88,7 @@ function useRead<T>(token: string | null, read: (token: string) => Promise<T>): 
     return () => {
       canceled = true;
     };
-  }, [token, read, attempt]);
+  }, [read, attempt]);
   return state;
 }
 
@@ -257,9 +256,9 @@ function Pity({ info }: { info: PacksResponse }): ReactElement {
 }
 
 /** The odds and the counters, for a session. */
-function Published({ token }: { token: string }): ReactElement {
-  const packs = useRead(token, getPacks);
-  const cosmetic = useRead(token, getCosmeticPacks);
+function Published(): ReactElement {
+  const packs = useRead(getPacks);
+  const cosmetic = useRead(getCosmeticPacks);
   return (
     <>
       <section aria-labelledby="purchases-card-packs-title" data-testid={purchasesTestid.cardPacks}>
@@ -313,7 +312,7 @@ function Published({ token }: { token: string }): ReactElement {
 
 export default function PurchasesRoute(): ReactElement {
   useLocale();
-  const [token] = useState(() => readSession()?.accessToken ?? null);
+  const [signedIn] = useState(() => readSession() !== null);
   // One sentence, the link where the locale puts it.
   const [signInBefore = "", signInAfter = ""] = t("{signIn} to see the odds and your pity counters.").split("{signIn}");
   return (
@@ -325,7 +324,9 @@ export default function PurchasesRoute(): ReactElement {
         <p data-testid={purchasesTestid.disclaimer}>
           {t("You buy packs with Jlore, which you earn by playing. Jlore is never sold for real money.")}
         </p>
-        {token === null ? (
+        {signedIn ? (
+          <Published />
+        ) : (
           <p data-testid={purchasesTestid.signIn}>
             {signInBefore}
             <a href={paths.login} onClick={followInApp(paths.login)}>
@@ -333,8 +334,6 @@ export default function PurchasesRoute(): ReactElement {
             </a>
             {signInAfter}
           </p>
-        ) : (
-          <Published token={token} />
         )}
       </article>
     </div>

@@ -233,6 +233,7 @@ describe("R3331000 the five proof cards", () => {
     // R4577009: and every Infinite Assault entry (infiniteassault.test.ts); R5264000: and every Felinors vs Humans entry
     // (felinorsvshumans.test.ts); #5689: and every Stinkyscape++ entry (stinkyscapeplusplus.test.ts); R5865552: and
     // every Vainglorious entry (vainglorious.test.ts); R8363000: and every Puzzle Box entry (puzzlebox.test.ts).
+    // R9249053: and every Battlegrounds entry new to the mode (battlegrounds.test.ts).
     const core = Object.values(CATALOG).filter((card) => card.set === "Core").map((card) => card.id);
     const passes = Object.values(CATALOG).filter((card) => card.set === "Meditative+" || card.set === "Training Grounds" || card.set === "Classic").map((card) => card.id);
     const checkedElsewhere = (id: string): boolean =>
@@ -243,7 +244,8 @@ describe("R3331000 the five proof cards", () => {
       id.startsWith("felinorsvshumans-") ||
       id.startsWith("stinkyscapeplusplus-") ||
       id.startsWith("vainglorious-") ||
-      id.startsWith("puzzlebox-");
+      id.startsWith("puzzlebox-") ||
+      id.startsWith("battlegrounds-");
     expect(Object.keys(SCENE_RECIPES).filter((id) => !checkedElsewhere(id) && !Object.hasOwn(STINKYSCAPE_91_RECIPES, id)).sort()).toEqual(
       [...new Set<string>([...PROOFS, ...core, ...passes, ...Object.keys(STINKYSCAPE_RECIPES)])].sort(),
     );

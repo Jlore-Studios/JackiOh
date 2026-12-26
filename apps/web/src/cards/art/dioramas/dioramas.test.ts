@@ -58,9 +58,10 @@ const SET_DIRS: Readonly<Record<string, string>> = {
 
 const FACES = [false, true] as const;
 
+/** R9249053: a Battlegrounds rewrite shows its original's diorama, so it has none of its own. */
 function mythicIds(): string[] {
   return Object.values(CATALOG)
-    .filter((card) => card.rarity === "Mythic" || card.printedRarity === "Mythic")
+    .filter((card) => (card.rarity === "Mythic" || card.printedRarity === "Mythic") && card.lookOf === undefined)
     .map((card) => card.id)
     .sort();
 }

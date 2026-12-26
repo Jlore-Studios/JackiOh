@@ -10,6 +10,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { PacksResponse } from "../net/api.ts";
 import { documentTitleFor, screenNameFor } from "../net/head.ts";
 import { paths } from "../net/navigate.ts";
+import { SESSION_STORAGE_KEY, writeSession } from "../net/session.ts";
 import { packsInfo } from "../packs/fixtures.ts";
 import { cosmeticPacksInfo } from "../shop/fixtures.ts";
 import { arabicDigits, writeArabicDigits } from "../test/otherDigits.ts";
@@ -25,6 +26,27 @@ const { App, resetUsernamePromptForTests } = await import("../main.tsx");
 const SLOW = { timeout: 5_000 } as const;
 
 const TOKEN = "e2e-token";
+const PROVIDER = "https://project.supabase.co";
+const OLD = "access-old";
+const NEW = "access-new";
+const OLD_REFRESH = "refresh-old";
+
+/** A session a provider can renew (R194), which `signIn`'s fixture, with no refresh token, is not. */
+function storeSession(accessToken: string): void {
+  window.localStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify({ accessToken, refreshToken: OLD_REFRESH }));
+}
+
+/** The odds reads refuse the old token; the provider answers `refresh` to the renewal. */
+function serveExpired(refresh: Reply): StubServer {
+  vi.stubEnv("VITE_SUPABASE_URL", PROVIDER);
+  vi.stubEnv("VITE_SUPABASE_PUBLISHABLE_KEY", "sb_publishable_test");
+  storeSession(OLD);
+  return stubServer((call) => {
+    if (call.method === "POST" && call.path === "/auth/v1/token") return refresh;
+    if (call.headers.authorization === `Bearer ${OLD}`) return refusal(401, "unauthorized", "sign in first");
+    return answers(call);
+  });
+}
 
 /**
  * `GET /api/packs` with the answer a duplicate's global roll adds (R1661001), the numbers the fixture's own,
@@ -71,6 +93,7 @@ beforeEach(() => {
 
 afterEach(() => {
   cleanup();
+  vi.unstubAllEnvs();
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
   window.localStorage.clear();
@@ -356,6 +379,76 @@ describe("#1774 /purchases offers Try again", () => {
       expect(retry, place).toBeDisabled();
       expect(retry, place).toHaveTextContent(/Try again in \d+ s/);
     }
+  });
+});
+
+describe("R194 /purchases reads with the session", () => {
+  it("R194 an expired session is renewed once and the page shows the odds and the pity, with no failure", async () => {
+    const server = serveExpired({
+      status: 200,
+      body: { access_token: NEW, refresh_token: "refresh-new", expires_in: 3600, user: { id: "user-1" } },
+    });
+    render(<PurchasesRoute />);
+
+    const odds = await screen.findByTestId(purchasesTestid.odds, undefined, SLOW);
+    expect(within(odds).getByTestId(purchasesTestid.oddsRow("rare"))).toHaveTextContent("Rare32%82%");
+    const cosmetic = await screen.findByTestId(purchasesTestid.cosmetic, undefined, SLOW);
+    expect(within(cosmetic).getByTestId(purchasesTestid.cosmeticRow("epic"))).toHaveTextContent("Epic15%90%");
+    const pity = await screen.findByTestId(purchasesTestid.pity, undefined, SLOW);
+    expect(within(pity).getByTestId(purchasesTestid.pityRow("epic"))).toHaveTextContent("Epic10 packs7 / 10");
+    for (const place of ["card-packs", "duplicates", "cosmetic-packs", "pity"] as const) {
+      expect(screen.queryByTestId(purchasesTestid.loadError(place)), place).toBeNull();
+    }
+
+    const renewals = server.to("POST", "/auth/v1/token");
+    expect(renewals).toHaveLength(1);
+    expect(renewals[0]?.body).toEqual({ refresh_token: OLD_REFRESH });
+    for (const path of ["/api/packs", "/api/cosmetic-packs"]) {
+      expect(server.to("GET", path).at(-1)?.headers.authorization, path).toBe(`Bearer ${NEW}`);
+    }
+  });
+
+  it("R194 Try again reads with the session as it is then", async () => {
+    let refused = false;
+    const server = stubServer((call) => {
+      if (call.method === "GET" && call.path === "/api/packs" && !refused) {
+        refused = true;
+        return refusal(503, "internal", "the packs are closed");
+      }
+      return answers(call);
+    });
+    storeSession(OLD);
+    render(<PurchasesRoute />);
+
+    await screen.findByTestId(purchasesTestid.retry("card-packs"), undefined, SLOW);
+    // Renewed beside the page, as the shell may.
+    writeSession({ accessToken: NEW, refreshToken: OLD_REFRESH });
+    fireEvent.click(screen.getByTestId(purchasesTestid.retry("card-packs")));
+
+    expect(await screen.findByTestId(purchasesTestid.odds, undefined, SLOW)).toBeInTheDocument();
+    expect(server.to("GET", "/api/packs").map((call) => call.headers.authorization)).toEqual([
+      `Bearer ${OLD}`,
+      `Bearer ${NEW}`,
+    ]);
+    expect(server.to("GET", "/api/cosmetic-packs")).toHaveLength(1);
+  });
+
+  it("R194 a refused renewal leaves the failed state in place", async () => {
+    const server = serveExpired({ status: 400, body: { error: "invalid_grant" } });
+    render(<PurchasesRoute />);
+
+    const places = ["card-packs", "duplicates", "cosmetic-packs", "pity"] as const;
+    for (const place of places) {
+      expect(await screen.findByTestId(purchasesTestid.loadError(place), undefined, SLOW), place).toBeInTheDocument();
+    }
+    expect(screen.queryByTestId(purchasesTestid.signIn)).toBeNull();
+
+    const sent = server.calls.length;
+    fireEvent.click(screen.getByTestId(purchasesTestid.retry("card-packs")));
+    // With the session cleared, Try again fails again at once, having asked the server nothing.
+    expect(await screen.findByTestId(purchasesTestid.loadError("card-packs"), undefined, SLOW)).toBeInTheDocument();
+    expect(server.calls).toHaveLength(sent);
+    expect(screen.queryByTestId(purchasesTestid.signIn)).toBeNull();
   });
 });
 
