@@ -919,8 +919,9 @@ describe("R9308000 a Rush's next puzzle newer than the page", () => {
   }
 
   /**
-   * Submits the first puzzle and waits out each step to the newer one, so that no one wait holds the whole chain: the
-   * run's read, the puzzle's start, its board, the Submit's answer, then the deployed version's read.
+   * Submits the first puzzle and waits out each step to the newer one: the run's read, the puzzle's start, its board,
+   * the Submit's answer, then the deployed version's read. One default wait over the whole chain runs out on a busy
+   * machine though every step comes, so each step has its own.
    */
   async function submitToNewer(server: StubServer, host: PuzzleHost): Promise<void> {
     await waitFor(() => {
