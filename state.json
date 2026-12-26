@@ -60311,24 +60311,7 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {
-      "9419": {
-        "at": "2026-12-26T10:26:01Z",
-        "why": "Confirmed: reference links push (almanac.tsx:214) while opening and closing replace, so Back after closing reopens the first card; CardDetail has no key or scroll reset. Keep followInApp in the link's onClick (e.g. a replace option), as in-app-links.test.ts requires it."
-      },
-      "9420": {
-        "at": "2026-12-26T10:26:03Z",
-        "why": "Confirmed: PatchNotes.tsx:136 draws every changed card's face at once, unmemoized. But v0.10.0 is a major, so rollsUp (releases.ts:252) is false: it lists 245 changed cards, about 233 as faces, not 501 and 400. Correct the title's number, and measure opening and one keystroke first."
-      },
-      "9421": {
-        "at": "2026-12-26T10:26:06Z",
-        "why": "Confirmed at board.css:2179; a scratch page in headless Chrome fell from 1.35 to 0.09 ms a switch. The new selector is less specific and would tie with about 250 animation rules in fx.css, so keep its weight by doubling the mark, as animations.css:217 does, and check the effects still pause."
-      },
-      "9422": {
-        "at": "2026-12-26T10:26:08Z",
-        "why": "Confirmed: a failed older page sets the shared error (feed.ts:108), shown above the rows (RecentSection.tsx:40), and its Try again calls openFeed, not loadOlderFeed; loadingOlder is private, so the button shows no wait. Replays already does both. R4039001 leaves the retry's page open."
-      }
-    },
+    "auto": {},
     "auto_approved": [
       "2026-12-25T13:48:11Z",
       "2026-12-25T13:48:11Z",
@@ -60362,7 +60345,11 @@
       "2026-12-26T09:56:18Z",
       "2026-12-26T09:56:18Z",
       "2026-12-26T09:56:18Z",
-      "2026-12-26T09:56:18Z"
+      "2026-12-26T09:56:18Z",
+      "2026-12-26T10:26:10Z",
+      "2026-12-26T10:26:10Z",
+      "2026-12-26T10:26:10Z",
+      "2026-12-26T10:26:10Z"
     ],
     "decided": [
       {
