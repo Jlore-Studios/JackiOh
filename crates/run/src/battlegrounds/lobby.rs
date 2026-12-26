@@ -4,6 +4,7 @@ use std::collections::BTreeMap;
 
 use jackioh_engine::wire::Winner;
 
+use super::bot::is_strength;
 use super::content::{BgBackrowKind, BgContent, BgTrigger};
 use super::rules::{Stream, Table, fielded_of};
 use super::shop::passives;
@@ -12,9 +13,8 @@ use super::{
     BgPhase, BgResult, BgSeat, BgSetup, BgState, BgStep,
 };
 use crate::config::{
-    BG_ACTIONS_MAX, BG_BOT_NOISE, BG_GOLD_MAX, BG_GOLD_START, BG_GOLD_STEP, BG_HAND_MAX, BG_HERO_HEALTH,
-    BG_LANES, BG_POOL_COPIES, BG_REMATCH_ROUNDS, BG_ROUNDS_MAX, BG_SEATS_MAX, BG_SEATS_MIN,
-    BG_TIER_COST_STEP,
+    BG_ACTIONS_MAX, BG_GOLD_MAX, BG_GOLD_START, BG_GOLD_STEP, BG_HAND_MAX, BG_HERO_HEALTH, BG_LANES,
+    BG_POOL_COPIES, BG_REMATCH_ROUNDS, BG_ROUNDS_MAX, BG_SEATS_MAX, BG_SEATS_MIN, BG_TIER_COST_STEP,
 };
 
 /// A lobby at its start: every seat before the heroes it may pick.
@@ -26,7 +26,7 @@ pub fn bg_create(setup: &BgSetup, content: &BgContent) -> Result<BgState, String
         .seats
         .iter()
         .filter_map(|seat| seat.bot)
-        .find(|bot| *bot >= BG_BOT_NOISE.len())
+        .find(|bot| !is_strength(*bot))
     {
         return Err(format!("There is no bot strength {bot}."));
     }
@@ -85,7 +85,7 @@ pub fn bg_step(state: &BgState, content: &BgContent, entry: &BgEntry) -> Result<
         },
         BgStep::Seat { seat, bot } => {
             let own = table.state.seats.get_mut(*seat).ok_or(NO_SEAT)?;
-            if let Some(bot) = bot.filter(|bot| *bot >= BG_BOT_NOISE.len()) {
+            if let Some(bot) = bot.filter(|bot| !is_strength(*bot)) {
                 return Err(format!("There is no bot strength {bot}."));
             }
             own.bot = *bot;

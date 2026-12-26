@@ -2,6 +2,7 @@
 import type { AttackHealth } from "./AttackHealth";
 import type { Counters } from "./Counters";
 import type { Keyword } from "./Keyword";
+import type { Tag } from "./Tag";
 
 /**
  * One Unit as it goes into a combat, its growth from earlier rounds included.
@@ -26,7 +27,11 @@ stats?: AttackHealth,
 /**
  * Keywords it gained.
  */
-keywords?: Array<Keyword>, counters?: Counters, 
+keywords?: Array<Keyword>, 
+/**
+ * Tags its card does not print (R9251001).
+ */
+tags?: Array<Tag>, counters?: Counters, 
 /**
  * What its script remembers from earlier rounds (`CardInstance.memory`).
  */

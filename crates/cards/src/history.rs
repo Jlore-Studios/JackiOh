@@ -3820,6 +3820,23 @@ pub static KEPT_SCRIPTS: &[KeptScript] = &[
         "fragment:vainglorious-balance-changes-iv",
         crate::scripts::vainglorious::c190_deal_with_the_devil::script_before_9131,
     ),
+    // R767000, R7784010, R9305000, R9305001: Radiant Midas passed the backrow by, Radiant Scout Mine took a
+    // standing Unit, and Radiant Grumpjaw read a token's printed 0/0.
+    (
+        crate::scripts::vainglorious::c035_grumpjaw::ID,
+        "fragment:radiant-midas-s-touch-scout-mine-and-grumpjaw-do-what-their",
+        crate::scripts::vainglorious::c035_grumpjaw::script_before_9305,
+    ),
+    (
+        crate::scripts::vainglorious::c115_scout_mine::ID,
+        "fragment:radiant-midas-s-touch-scout-mine-and-grumpjaw-do-what-their",
+        scout_mine_before_9305,
+    ),
+    (
+        crate::scripts::vainglorious::c190_deal_with_the_devil::ID,
+        "fragment:radiant-midas-s-touch-scout-mine-and-grumpjaw-do-what-their",
+        crate::scripts::vainglorious::c190_deal_with_the_devil::script_before_9305,
+    ),
     (
         crate::scripts::vainglorious::c191_vain_crystal::ID,
         "fragment:vainglorious-balance-changes-iv",
@@ -4328,22 +4345,11 @@ pub static KEPT_SCRIPTS: &[KeptScript] = &[
         "fragment:a-card-that-locks-a-unit-s-zone-locks-every-zone-a-giga-or",
         crate::scripts::infinite_assault::c232_spaghettification::script_before_9386,
     ),
-    // R767000, R7784010, R9305000, R9305001: Radiant Midas passed the backrow by, Radiant Scout Mine took a
-    // standing Unit, and Radiant Grumpjaw read a token's printed 0/0.
+    // R767000, R9387000.
     (
-        crate::scripts::vainglorious::c035_grumpjaw::ID,
-        "fragment:radiant-midas-s-touch-scout-mine-and-grumpjaw-do-what-their",
-        crate::scripts::vainglorious::c035_grumpjaw::script_before_9305,
-    ),
-    (
-        crate::scripts::vainglorious::c115_scout_mine::ID,
-        "fragment:radiant-midas-s-touch-scout-mine-and-grumpjaw-do-what-their",
-        scout_mine_before_9305,
-    ),
-    (
-        crate::scripts::vainglorious::c190_deal_with_the_devil::ID,
-        "fragment:radiant-midas-s-touch-scout-mine-and-grumpjaw-do-what-their",
-        crate::scripts::vainglorious::c190_deal_with_the_devil::script_before_9305,
+        crate::scripts::felinors_vs_humans::c073_bloodforged_crusader::ID,
+        "fragment:bloodforged-crusader-spares-your-units-on-the-board-that-are",
+        bloodforged_crusader_before_9387,
     ),
 ];
 
@@ -4657,6 +4663,16 @@ pub(crate) fn alternating_current_before_8782() -> CardScripts {
     use crate::scripts::vainglorious::c062_alternating_current::alternating_current;
     let filter = serde_json::json!({ "side": "ally", "of": ["unit"] });
     alternating_current(TargetDecl::target(1, 1, filter))
+}
+
+/// R767000, R9387000: FvH #73 before #9387, its field walk exiling an immune Unit too; here to keep its
+/// file at 60 code lines (R5558000).
+pub(crate) fn bloodforged_crusader_before_9387() -> CardScripts {
+    use crate::scripts::felinors_vs_humans::c073_bloodforged_crusader::crusade;
+    CardScripts {
+        base: crusade(false, false),
+        radiant: crusade(true, false),
+    }
 }
 
 /// R767000, R8905000: M #21 before #8905, here to keep its file at 60 code lines (R5558000).
@@ -6700,11 +6716,20 @@ mod tests {
         assert_eq!(card_lists_at("no-such-version"), None);
     }
 
-    /// The cards of `defs` its version's snapshot holds, without the held single-player sets' (R8363004).
-    fn snapshots_own(defs: &CardDefs) -> CardDefs {
-        let kept = defs
-            .iter()
-            .filter(|(_, def)| !HELD_SINGLE_PLAYER_SETS.contains(&def.set));
+    /// `defs` without the held single-player sets' cards (R8363004) and those their `refs` name that `snapshot`
+    /// lacks (R5575000).
+    fn snapshots_own(defs: &CardDefs, snapshot: &CardDefs) -> CardDefs {
+        let held = CATALOG
+            .values()
+            .filter(|def| HELD_SINGLE_PLAYER_SETS.contains(&def.set));
+        let mut todo: Vec<&str> = held.map(|def| def.id.as_str()).collect();
+        let mut beside = IndexSet::new();
+        while let Some(id) = todo.pop() {
+            if !snapshot.contains_key(id) && beside.insert(id) {
+                todo.extend(CATALOG[id].refs.iter().flatten().map(String::as_str));
+            }
+        }
+        let kept = defs.iter().filter(|(id, _)| !beside.contains(id.as_str()));
         kept.map(|(id, def)| (id.clone(), def.clone())).collect()
     }
 
@@ -6731,7 +6756,7 @@ mod tests {
         )
         .expect("v0.1.0 reads as cards");
         assert_eq!(
-            serde_json::to_value(snapshots_own(oldest.defs())).expect("serializes"),
+            serde_json::to_value(snapshots_own(oldest.defs(), &snapshot)).expect("serializes"),
             serde_json::to_value(&snapshot).expect("serializes")
         );
         assert!(
@@ -7397,7 +7422,7 @@ mod tests {
         )
         .expect("v0.1.0 reads as cards");
         assert_eq!(
-            serde_json::to_value(snapshots_own(oldest)).expect("serializes"),
+            serde_json::to_value(snapshots_own(oldest, &snapshot_v0_1_0)).expect("serializes"),
             serde_json::to_value(&snapshot_v0_1_0).expect("serializes")
         );
 
@@ -7413,7 +7438,7 @@ mod tests {
         )
         .expect("v0.3.1 reads as cards");
         assert_eq!(
-            serde_json::to_value(snapshots_own(v0_3_7b)).expect("serializes"),
+            serde_json::to_value(snapshots_own(v0_3_7b, &snapshot_v0_3_7b)).expect("serializes"),
             serde_json::to_value(&snapshot_v0_3_7b).expect("serializes")
         );
 
@@ -8397,6 +8422,36 @@ mod tests {
         assert_eq!((KEPT_SCRIPTS[at].0, KEPT_SCRIPTS[at].1), (id, KEY));
         let kept: fn() -> CardScripts =
             crate::scripts::felinors_vs_humans::c027_book_of_monstruo::script_before_9242;
+        assert!(std::ptr::fn_addr_eq(KEPT_SCRIPTS[at].2, kept));
+        for version in &order[shipped_as..] {
+            assert_ne!(
+                kept_row(version, id),
+                Some(at),
+                "{version} runs the build's script"
+            );
+        }
+    }
+
+    /// R9387000, R767000, R4779000.
+    #[test]
+    fn r9387000_r767000_games_before_it_fold_bloodforged_crusader_under_the_kept_script() {
+        const KEY: &str = "fragment:bloodforged-crusader-spares-your-units-on-the-board-that-are";
+        let id = crate::scripts::felinors_vs_humans::c073_bloodforged_crusader::ID;
+        let stem = KEY.strip_prefix(FRAGMENT_KEY).expect("a fragment key");
+        let order = &HISTORY.order;
+        let shipped_as = order
+            .iter()
+            .position(|version| {
+                HISTORY
+                    .fragments
+                    .get(version)
+                    .is_some_and(|shipped| shipped == stem)
+            })
+            .unwrap_or(order.len());
+        let newest_before = &order[shipped_as - 1];
+        let at = kept_row(newest_before, id).expect("a kept row covers the version before it");
+        assert_eq!((KEPT_SCRIPTS[at].0, KEPT_SCRIPTS[at].1), (id, KEY));
+        let kept: fn() -> CardScripts = bloodforged_crusader_before_9387;
         assert!(std::ptr::fn_addr_eq(KEPT_SCRIPTS[at].2, kept));
         for version in &order[shipped_as..] {
             assert_ne!(
