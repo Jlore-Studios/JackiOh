@@ -30688,7 +30688,8 @@
       "started_at": "2026-12-25T16:13:19Z",
       "stop_requested": false,
       "suggestion": true,
-      "taken_asks": []
+      "taken_asks": [],
+      "waiting_comment": 8084218042
     },
     "9344": {
       "action": "revise",
