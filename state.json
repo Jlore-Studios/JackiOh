@@ -35687,6 +35687,24 @@
         "why": "line 1: it changes engine rules in crates/engine/src (play and death watchers, votes, Once Per Game, fuse, Resources)"
       },
       "failures": 0,
+      "file_wait": {
+        "behind": [
+          9445,
+          9293,
+          9065
+        ],
+        "building": [],
+        "ends": "2026-12-26T18:35:55Z",
+        "paths": [
+          "crates/shared/tests/face.rs",
+          "crates/engine/src/subsystems/fuse.rs",
+          "crates/cards/src/testing.rs",
+          "crates/cards/src/scripts/vainglorious/c098_ice.rs",
+          "crates/tools/tests/acceptance.rs",
+          "crates/cards/README.md"
+        ],
+        "since": "2026-12-26T16:35:55Z"
+      },
       "forced": false,
       "handoff": {
         "at": "2026-12-26T16:25:40Z",
