@@ -1457,6 +1457,8 @@ pub struct EvalWeights {
     /// R5745000, #5745: whether `can_swing` and `face_threat` read a unit its own text keeps summoning sick
     /// (`stays_sick`, R5237004) as sick on its controller's next turn too (`kept_sick_bars`).
     pub kept_sick_read: bool,
+    /// R9319000, #9319: whether `face_threat`, `stands_down` and `reveal_chance` count `animating_attackers`.
+    pub animating_attackers_read: bool,
     /// R3550001, R3560007, #3909: whether `face_threat` and `damage_past_taunts_with` read the static
     /// attack rules the engine applies outside the plain Taunt walk. A unit that can only attack the Unit
     /// directly across (S+ #37 Scorch) never may hit a hero, so `face_threat` asks `attack_restriction` of
@@ -1549,12 +1551,15 @@ pub struct EvalWeights {
     pub brittle_discount: f64,
     /// B3.1: a readable backrow card with Animated and stats (R2280000) is a Unit in waiting, worth this
     /// share of its unit face's `unitWorth` on top of its backrow value. Animated, it stands in a unit
-    /// zone and is a unit.
+    /// zone and is a unit. Its coming attack is the threat term's, as a standing Unit's is (R9319000).
     pub animated_share: f64,
     /// Own hand card: handCard + handPerCost × min(queryCost(def), handCostCap).
     pub hand_card: f64,
     pub hand_per_cost: f64,
     pub hand_cost_cap: f64,
+    /// R9124000: whether an own hand card counts one crystal less for each its cost stands past the most the
+    /// seat can have (`evaluate::crystals_past_reach`), and no discount until it is within them.
+    pub hand_cost_reach: bool,
     /// Added per own Radiant hand card.
     pub radiant_in_hand: f64,
     /// R423: per effect a Radiant Call to Chaos rolls past its base face's one, the share of the card's
@@ -1953,6 +1958,9 @@ pub const AI_EVAL: EvalWeights = EvalWeights {
     // #5745: unscreened (training/improve.md, A screen): only Old Grum is kept sick, so a deal screen would
     // decide no deals; tests/ai/kept_sick.rs settles it.
     kept_sick_read: true,
+    // #9319: 400 games on improve-dev, 199-201, edge -0.005 (-0.015 to +0.005), 1 decided (0–1), 18 diverged vs
+    // control aec28a191: inconclusive (R4319000); animating_attackers.rs's r9319000_ tests settle it.
+    animating_attackers_read: true,
     static_attack_flags_read: true,
     best_attack_order_past_taunts: true,
     exile_on_damage_read: true,
@@ -2030,6 +2038,10 @@ pub const AI_EVAL: EvalWeights = EvalWeights {
     hand_card: 1.0,
     hand_per_cost: AI_HAND_PER_COST,
     hand_cost_cap: 6.0,
+    // R9124000 (issue #9124): deal screen on improve-dev, stopped by the clock at 164 of 400 games, 82-82, edge
+    // 0.000 (-0.034 to +0.034), 2 decided (1–1), 2 diverged vs control 44063c72e: inconclusive (R4319000), so its
+    // scenes settle it.
+    hand_cost_reach: true,
     radiant_in_hand: 0.5,
     radiant_chaos_effect: 1.0,
     // #1143: an untuned start, as `animated_share` and `marked_share` are.
@@ -3039,6 +3051,7 @@ pub const GREEDY_EVAL: EvalWeights = EvalWeights {
     affliction_kills_before_swing: false,
     frozen_sick_before_swing: false,
     kept_sick_read: false,
+    animating_attackers_read: false,
     static_attack_flags_read: false,
     best_attack_order_past_taunts: false,
     exile_on_damage_read: false,
@@ -3087,6 +3100,7 @@ pub const GREEDY_EVAL: EvalWeights = EvalWeights {
     hand_card: 1.0,
     hand_per_cost: 0.3,
     hand_cost_cap: 6.0,
+    hand_cost_reach: false,
     radiant_in_hand: 0.5,
     radiant_chaos_effect: 0.0,
     radiant_face_share: 0.0,
@@ -3756,6 +3770,7 @@ mod tests {
             affliction_kills_before_swing,
             frozen_sick_before_swing,
             kept_sick_read,
+            animating_attackers_read,
             static_attack_flags_read,
             best_attack_order_past_taunts,
             exile_on_damage_read,
@@ -3777,6 +3792,7 @@ mod tests {
             hand_card,
             hand_per_cost,
             hand_cost_cap,
+            hand_cost_reach,
             radiant_in_hand,
             radiant_chaos_effect,
             radiant_face_share,
@@ -3872,6 +3888,7 @@ mod tests {
         assert!(!affliction_kills_before_swing, "affliction_kills_before_swing");
         assert!(!frozen_sick_before_swing, "frozen_sick_before_swing");
         assert!(!kept_sick_read, "kept_sick_read");
+        assert!(!animating_attackers_read, "animating_attackers_read");
         assert!(!static_attack_flags_read, "static_attack_flags_read");
         assert!(!best_attack_order_past_taunts, "best_attack_order_past_taunts");
         assert!(!exile_on_damage_read, "exile_on_damage_read");
@@ -3892,6 +3909,7 @@ mod tests {
         assert_eq!(hand_card, 1.0, "hand_card");
         assert_eq!(hand_per_cost, 0.3, "hand_per_cost");
         assert_eq!(hand_cost_cap, 6.0, "hand_cost_cap");
+        assert!(!hand_cost_reach, "hand_cost_reach");
         assert_eq!(radiant_in_hand, 0.5, "radiant_in_hand");
         assert_eq!(radiant_chaos_effect, 0.0, "radiant_chaos_effect");
         assert_eq!(radiant_face_share, 0.0, "radiant_face_share");

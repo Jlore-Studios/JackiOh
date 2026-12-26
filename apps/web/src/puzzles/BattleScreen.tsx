@@ -33,9 +33,11 @@ const UNAVAILABLE = 503;
 
 function Page({ children }: { children: ReactElement }): ReactElement {
   return (
-    <div className="app-shell tavern puzzles-screen" data-testid={puzzlesTestid.battle}>
+    <div className="app-shell tavern puzzles-screen one-screen" data-testid={puzzlesTestid.battle}>
       <BackLink to={paths.puzzles} title={t("Rush battle")} />
-      <section className="panel puzzles-panel">{children}</section>
+      <section className="panel puzzles-panel one-screen__frame">
+        <div className="one-screen__body one-screen__stack">{children}</div>
+      </section>
     </div>
   );
 }
@@ -114,9 +116,8 @@ function Queue({ onLeft }: { onLeft: () => void }): ReactElement {
   );
 }
 
-function Lobby(): ReactElement {
+function Lobby({ queued, setQueued }: { queued: boolean; setQueued: (queued: boolean) => void }): ReactElement {
   const own = useRead("own", getOwnPuzzles);
-  const [queued, setQueued] = useState(false);
   if (queued) return <Queue onLeft={() => setQueued(false)} />;
   return (
     <div className="puzzles-panel" data-testid={puzzlesTestid.battleLobby}>
@@ -203,7 +204,7 @@ function Rematch({ friendId, name }: { friendId: string; name: string }): ReactE
   );
 }
 
-function Result({ battle }: { battle: RushBattle }): ReactElement {
+function Result({ battle, onFindAnother }: { battle: RushBattle; onFindAnother: () => void }): ReactElement {
   return (
     <div className="puzzles-panel" data-testid={puzzlesTestid.battleResult} data-result={battle.result ?? undefined}>
       <h2>{battle.result === "win" ? t("You won the battle!") : battle.result === "loss" ? t("You lost the battle.") : t("The battle is a draw.")}</h2>
@@ -216,7 +217,7 @@ function Result({ battle }: { battle: RushBattle }): ReactElement {
         )
       ) : (
         <p>
-          <button type="button" className="button-primary" data-testid={puzzlesTestid.battleFind} onClick={() => navigate(paths.puzzlesBattle)}>
+          <button type="button" className="button-primary" data-testid={puzzlesTestid.battleFind} onClick={onFindAnother}>
             {t("Find another opponent")}
           </button>
         </p>
@@ -274,7 +275,7 @@ function Playing({ battle, skew, onAnswered, hostFactory }: { battle: RushBattle
   );
 }
 
-function Battle({ id, hostFactory }: { id: string; hostFactory?: () => PracticeHost }): ReactElement {
+function Battle({ id, onFindAnother, hostFactory }: { id: string; onFindAnother: () => void; hostFactory?: () => PracticeHost }): ReactElement {
   const [held, setHeld] = useState<{ battle: RushBattle; skew: number } | null>(null);
   const [failure, setFailure] = useState<ReadFailure | null>(null);
   const read = useCallback(
@@ -317,7 +318,7 @@ function Battle({ id, hostFactory }: { id: string; hostFactory?: () => PracticeH
   if (over) {
     return (
       <Page>
-        <Result battle={held.battle} />
+        <Result battle={held.battle} onFindAnother={onFindAnother} />
       </Page>
     );
   }
@@ -327,6 +328,12 @@ function Battle({ id, hostFactory }: { id: string; hostFactory?: () => PracticeH
 export function BattleScreen({ who, search, hostFactory }: { who: Puzzler; search: string; hostFactory?: () => PracticeHost }): ReactElement {
   useLocale();
   const id = new URLSearchParams(search).get("id");
-  if (who === "account" && id !== null) return <Battle key={id} id={id} hostFactory={hostFactory} />;
-  return <Page>{who === "guest" ? <SignInFirst why={t("A Rush battle keeps a rating, so it needs an account.")} /> : <Lobby />}</Page>;
+  const [queued, setQueued] = useState(false);
+  // R8361001: a search lasts until a battle is shown, so Back and Forward never join the queue again.
+  if (id !== null && queued) setQueued(false);
+  const findAnother = (): void => {
+    if (navigate(paths.puzzlesBattle)) setQueued(true);
+  };
+  if (who === "account" && id !== null) return <Battle key={id} id={id} onFindAnother={findAnother} hostFactory={hostFactory} />;
+  return <Page>{who === "guest" ? <SignInFirst why={t("A Rush battle keeps a rating, so it needs an account.")} /> : <Lobby queued={queued} setQueued={setQueued} />}</Page>;
 }

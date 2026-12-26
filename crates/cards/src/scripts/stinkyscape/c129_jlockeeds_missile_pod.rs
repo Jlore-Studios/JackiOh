@@ -32,6 +32,7 @@ fn embiggened_piece(args: HookArgs<'_>) -> Vec<Keyword> {
 /// R4285002: `multiple` x the Attack as the turn ends, each point a hit of 1 on a random enemy still
 /// standing (`damage_split`).
 fn split_barrage(ctx: &mut EffectContext<'_>, multiple: i32) -> Vec<Effect> {
+    let multiple = param_or(&*ctx, "multiple", multiple);
     let Some(attack) = ctx.live_self().map(|me| unit_view(&*ctx.state, me).attack) else {
         return Vec::new();
     };

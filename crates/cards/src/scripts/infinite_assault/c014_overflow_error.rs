@@ -16,7 +16,7 @@ fn overflow(discards: i32) -> TriggerDef {
     TriggerDef::new("overflow-error", &[GameEventType::CardPlayed], move |ctx, _event| {
         vec![
             damage(json_as(json!({ "to": { "of": "enemyHero" }, "amount": param(&*ctx, "damage") }))),
-            discard_random(json_as(json!({ "count": discards, "player": "enemy" }))),
+            discard_random(json_as(json!({ "count": param_or(&*ctx, "discards", discards), "player": "enemy" }))),
         ]
     })
     .with_when(|ctx, event| match event {
