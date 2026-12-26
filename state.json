@@ -35685,6 +35685,13 @@
     "9456": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-26T16:29:54Z",
+        "difficulty": "hard",
+        "provider": "claude-3",
+        "tier": "strong",
+        "why": "Line 1, engine rules: it changes cost reads in crates/engine/src/effects/move_.rs, play_choices.rs and mana.rs, plus replay-kept scripts for six cards"
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
