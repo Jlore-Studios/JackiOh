@@ -1,14 +1,18 @@
 //! What one seat sees of a lobby (BG5, BG10), and the numbers the screens show.
 
+use jackioh_engine::PlayerId;
 use jackioh_engine::wire::Keyword;
 use serde::{Deserialize, Serialize};
 
+use super::combat::{CombatInput, CombatResult, WarbandUnit};
 use super::content::{BgContent, BgTrigger};
 use super::rules::{Source, targets_of};
 use super::shop::{
     completes_set, power_refusal, price_of, refresh_price, sale_of, slots_at, stats_of, tier_up_price,
 };
-use super::{BgCard, BgFoe, BgPhase, BgResult, BgSeat, BgStanding, BgState, BgTribe};
+use super::{
+    BgCard, BgDamageParts, BgFielded, BgFoe, BgPair, BgPhase, BgResult, BgSeat, BgStanding, BgState, BgTribe,
+};
 use crate::config::{
     BG_AUGMENT_ROUNDS, BG_AUGMENT_SECONDS, BG_BACKROW_SLOTS, BG_BOT_NOISE, BG_COMBAT_SECONDS_MAX,
     BG_GOLD_MAX, BG_HAND_MAX, BG_HERO_HEALTH, BG_HERO_SECONDS, BG_LANES, BG_POOL_COPIES, BG_RADIANT_FACTOR,
@@ -134,7 +138,40 @@ pub struct BgOwnView {
     pub ready: bool,
 }
 
-/// What everyone sees of a seat: never its hand, its shop, its board, its Traps or the pool.
+/// A card of a final warband. Its name, art and text are its entry's, by `id`.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(
+    feature = "ts",
+    derive(ts_rs::TS),
+    ts(export, export_to = "../../../apps/web/src/wire/generated/")
+)]
+#[serde(rename_all = "camelCase")]
+pub struct BgFinishCard {
+    pub id: String,
+    pub radiant: bool,
+    /// A Unit's as it went into its last combat; 0 for a backrow card.
+    pub attack: i32,
+    pub health: i32,
+    /// The keywords it gained; its face's are its entry's.
+    pub keywords: Vec<Keyword>,
+}
+
+/// What a seat ended the game with (R9261002): the warband it last fought with and its augments, by id.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(
+    feature = "ts",
+    derive(ts_rs::TS),
+    ts(export, export_to = "../../../apps/web/src/wire/generated/")
+)]
+#[serde(rename_all = "camelCase")]
+pub struct BgFinish {
+    /// From the left.
+    pub units: Vec<BgFinishCard>,
+    pub backrow: Vec<BgFinishCard>,
+    pub augments: Vec<String>,
+}
+
+/// What everyone sees of a seat: never its hand, its shop, its board, its Traps or the pool while the game goes on.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(
     feature = "ts",
@@ -160,6 +197,79 @@ pub struct BgRivalView {
     pub tribe: Option<BgTribe>,
     /// The viewer's own are all here, another seat's only its last `BG_RIVAL_RESULTS`.
     pub results: Vec<BgResult>,
+    /// Every seat's once the game is over, and nobody's before.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub finish: Option<BgFinish>,
+}
+
+/// The fight a seat is in: both warbands, which the client plays again (R9249009).
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(
+    feature = "ts",
+    derive(ts_rs::TS),
+    ts(export, export_to = "../../../apps/web/src/wire/generated/")
+)]
+#[serde(rename_all = "camelCase")]
+pub struct BgFightView {
+    pub round: i32,
+    /// The combat's side the seat is.
+    pub side: PlayerId,
+    pub foe: BgFoe,
+    pub input: CombatInput,
+    pub result: CombatResult,
+    /// What the loser takes.
+    pub damage: i32,
+    /// What `damage` is made of; absent for a tie.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub parts: Option<BgDamageParts>,
+    /// The engine could not play it (`BgFight::refused`): a tie, with nothing to play again.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    #[cfg_attr(feature = "ts", ts(as = "Option<bool>", optional))]
+    pub unplayed: bool,
+}
+
+impl BgFightView {
+    /// None for a seat that fights nobody, one only copied as a ghost among them.
+    pub fn of(state: &BgState, seat: usize) -> Option<BgFightView> {
+        if state.phase != BgPhase::Combat {
+            return None;
+        }
+        state.fights.iter().find_map(|fight| {
+            Some(BgFightView {
+                round: state.round,
+                side: if fight.pair.a == seat {
+                    PlayerId::P1
+                } else {
+                    PlayerId::P2
+                },
+                foe: foe_in(&fight.pair, seat)?,
+                input: fight.input.clone(),
+                result: fight.result.clone(),
+                damage: fight.damage,
+                parts: fight.parts.clone(),
+                unplayed: fight.refused.is_some(),
+            })
+        })
+    }
+}
+
+/// Who `seat` meets in `pair`; none when it is not in it, or only copied there.
+fn foe_in(pair: &BgPair, seat: usize) -> Option<BgFoe> {
+    if pair.a == seat {
+        Some(BgFoe {
+            seat: pair.b,
+            ghost: pair.ghost,
+        })
+    } else if pair.b == seat && !pair.ghost {
+        Some(BgFoe {
+            seat: pair.a,
+            ghost: false,
+        })
+    } else {
+        None
+    }
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -215,6 +325,7 @@ pub fn bg_view(state: &BgState, content: &BgContent, seat: usize) -> BgView {
                 };
                 own.results[from..].to_vec()
             },
+            finish: (state.phase == BgPhase::Over).then(|| finish_of(content, own)),
         })
         .collect();
     BgView {
@@ -238,19 +349,7 @@ pub fn bg_view(state: &BgState, content: &BgContent, seat: usize) -> BgView {
 
 fn next_of(state: &BgState, seat: usize) -> Option<BgFoe> {
     state.pairs.iter().find_map(|pair| {
-        let foe = if pair.a == seat {
-            BgFoe {
-                seat: pair.b,
-                ghost: pair.ghost,
-            }
-        } else if pair.b == seat && !pair.ghost {
-            BgFoe {
-                seat: pair.a,
-                ghost: false,
-            }
-        } else {
-            return None;
-        };
+        let foe = foe_in(pair, seat)?;
         // One that left this round is fought as its ghost.
         let out = state.seats.get(foe.seat).is_some_and(|foe| !foe.alive());
         Some(BgFoe {
@@ -258,6 +357,44 @@ fn next_of(state: &BgState, seat: usize) -> Option<BgFoe> {
             ..foe
         })
     })
+}
+
+/// `own`'s last warband and its augments. The board itself is empty by now: a seat gives its cards back as it is placed.
+fn finish_of(content: &BgContent, own: &BgSeat) -> BgFinish {
+    let BgFielded { warband, .. } = own.fielded.clone().unwrap_or_default();
+    let unit = |unit: &WarbandUnit| {
+        let entry = content.unit_of_def(&unit.card)?;
+        let (stats, buffs) = (unit.stats.unwrap_or_default(), unit.buffs.unwrap_or_default());
+        Some(BgFinishCard {
+            id: entry.id.clone(),
+            radiant: unit.radiant,
+            attack: stats.attack + buffs.attack,
+            health: stats.health + buffs.health,
+            // `Table::field` puts the entry's own before those it gained.
+            keywords: unit
+                .keywords
+                .iter()
+                .skip(entry.extra_keywords.len())
+                .cloned()
+                .collect(),
+        })
+    };
+    BgFinish {
+        units: warband.units.iter().filter_map(unit).collect(),
+        backrow: warband
+            .backrow
+            .iter()
+            .filter_map(|card| {
+                let entry = content.backrow.values().find(|entry| entry.def == card.card)?;
+                Some(BgFinishCard {
+                    id: entry.id.clone(),
+                    radiant: card.radiant,
+                    ..BgFinishCard::default()
+                })
+            })
+            .collect(),
+        augments: own.augments.iter().map(|held| held.id.clone()).collect(),
+    }
 }
 
 fn own_view(state: &BgState, content: &BgContent, own: &BgSeat) -> BgOwnView {

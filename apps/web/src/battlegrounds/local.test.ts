@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { BgAction } from "@jackioh/run";
 
+import { WATCH_ROUND_MS } from "./config.ts";
 import { createLocalGame } from "./local.ts";
 import type { BgStore } from "./store.ts";
 
@@ -112,5 +113,32 @@ describe("the local game", () => {
     }
     expect(view(store).seats[0]?.place).toBeGreaterThan(1);
     expect(store.table().deadline).toBeNull();
+  });
+
+  it("plays on to the last place once the person is out, a round at a time while a screen is there", () => {
+    let salts = 0;
+    const store = createLocalGame({ seed: "local", salt: () => String((salts += 1)), names: ["You", "Two", "Three", "Four"] });
+    let leave = store.subscribe(() => undefined);
+    pickHero(store);
+    for (let steps = 0; steps < 200 && view(store).seats[0]?.place == null; steps += 1) {
+      if (view(store).phase === "combat") store.next();
+      else store.act(ready(store));
+    }
+    const { round } = view(store);
+    expect(view(store).phase).toBe("shop");
+    leave();
+    vi.advanceTimersByTime(WATCH_ROUND_MS * 10);
+    expect(view(store).round).toBe(round);
+
+    leave = store.subscribe(() => undefined);
+    vi.advanceTimersByTime(WATCH_ROUND_MS - 1);
+    expect(view(store).round).toBe(round);
+    vi.advanceTimersByTime(1);
+    expect(view(store).phase === "over" ? round + 1 : view(store).round).toBe(round + 1);
+    vi.advanceTimersByTime(WATCH_ROUND_MS * 40);
+    expect(view(store).phase).toBe("over");
+    expect(view(store).seats.map((seat) => seat.place).sort()).toEqual([1, 2, 3, 4]);
+    expect(view(store).seats.every((seat) => seat.finish !== undefined)).toBe(true);
+    leave();
   });
 });

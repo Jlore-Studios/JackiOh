@@ -3,17 +3,20 @@
 
 import { createContext, useContext, useSyncExternalStore } from "react";
 
-import type { BgAction, BgFight, BgView } from "@jackioh/run";
+import type { BgAction, BgFightView, BgView } from "@jackioh/run";
 
 /** A refused action's sentence, in the crate's English; `count` tells two of the same apart. */
 export type BgRefusal = { text: string; count: number };
 
 export type BgTable = {
   view: BgView;
-  /** When this phase's time is up, in `Date.now()`'s ms, or null while no clock runs. */
+  /**
+   * When this phase's time is up, in `Date.now()`'s ms, or null while no clock runs. In a combat that is when the
+   * damage lands whether or not it was watched, so a fight is played back within it (R9261000).
+   */
   deadline: number | null;
   /** The viewer's fight of the round, while the phase is the combat. */
-  fight: BgFight | null;
+  fight: BgFightView | null;
   refusal: BgRefusal | null;
 };
 
@@ -22,7 +25,7 @@ export type BgStore = {
   table: () => BgTable;
   /** Asks for an action. Its refusal arrives in the table, since a server's comes later. */
   act: (action: BgAction) => void;
-  /** Done watching the fight. */
+  /** The fight of this round has been seen, its damage too: the phase may end for this seat. */
   next: () => void;
 };
 

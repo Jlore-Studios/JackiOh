@@ -6,8 +6,8 @@ use serde::{Deserialize, Serialize};
 
 use super::combat::{CombatInput, CombatReplay, replay_combat};
 use super::{
-    BgConstants, BgContent, BgEntry, BgFight, BgSetup, BgState, BgStep, BgView, bg_all_ready, bg_bot_step,
-    bg_constants, bg_create, bg_step, bg_view,
+    BgConstants, BgContent, BgEntry, BgFightView, BgSetup, BgState, BgStep, BgView, bg_all_ready,
+    bg_bot_step, bg_constants, bg_create, bg_step, bg_view,
 };
 
 /// One call of the mode. A lobby's content is the caller's to keep, so it crosses once, in `Content`'s answer.
@@ -80,7 +80,7 @@ pub enum BgAnswer {
         ready: bool,
     },
     Fight {
-        fight: Option<Box<BgFight>>,
+        fight: Option<Box<BgFightView>>,
     },
     Replay {
         replay: CombatReplay,
@@ -113,11 +113,7 @@ pub fn bg_call(call: BgCall, content: &BgContent) -> BgAnswer {
             ready: bg_all_ready(&state),
         }),
         BgCall::Fight { state, seat } => Ok(BgAnswer::Fight {
-            fight: state
-                .fights
-                .into_iter()
-                .find(|fight| fight.pair.a == seat || (fight.pair.b == seat && !fight.pair.ghost))
-                .map(Box::new),
+            fight: BgFightView::of(&state, seat).map(Box::new),
         }),
         BgCall::ReplayCombat { input, seat } => {
             replay_combat(&input, seat).map(|replay| BgAnswer::Replay { replay })

@@ -305,9 +305,9 @@ impl Table<'_> {
                     BgOutcome::Tied => 0,
                 };
                 if outcome == BgOutcome::Lost {
-                    let blocked = own.armor.min(fight.damage);
-                    own.armor -= blocked;
-                    own.health -= fight.damage - blocked;
+                    let left = own.after(fight.damage);
+                    own.armor = left.armor;
+                    own.health = left.health;
                 }
                 for (at, card) in own.board.iter_mut().enumerate() {
                     if let Some(card) = card {
