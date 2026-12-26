@@ -33069,6 +33069,7 @@
     "9404": {
       "action": "review",
       "asks": [],
+      "died": 1,
       "difficulty": "hard",
       "failures": 0,
       "feedback_since": "2026-12-26T04:36:07Z",
@@ -33207,7 +33208,7 @@
       },
       "pending_request": false,
       "provider": "claude-1",
-      "queued_at": "2026-12-26T08:25:58Z",
+      "queued_at": "2026-12-26T09:04:01Z",
       "run_id": "51922070642",
       "runs_on": "ubuntu-latest",
       "session": {
