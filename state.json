@@ -32046,10 +32046,10 @@
           "provider": "claude-6",
           "tier": "strong"
         },
-        "at": "2026-12-26T04:49:11Z",
-        "built_by": "claude-6",
+        "at": "2026-12-26T17:45:32Z",
+        "built_by": "",
         "by": "`claude` (strong)",
-        "sha": "316d1424fa5f717b6ada16e9f31e0baa7805e86a"
+        "sha": "7d5ffd6935fe1ba2ffd6325122a78d9a874b9cb6"
       },
       "cross_rounds": 0,
       "died": 0,
