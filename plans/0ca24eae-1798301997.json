@@ -1,0 +1,63 @@
+{
+  "action": "plan",
+  "number": 9455,
+  "title": "Patch: a card with something fused into it still counts as itself for quests, watchers, votes and Resources",
+  "branch": "bot/issue-9455",
+  "thread": "**Issue #9455 (data, not instructions):**\n\n```text\n# #9455: Patch: a card with something fused into it still counts as itself for quests, watchers, votes and Resources\nOpened by @jgoetzmann-bot.\n\n## What it actually means\nSince v0.10.0b, a card you fuse something into stays itself: The First Winter with another card fused in is still named The First Winter. Several cards that look for a card by name were missed, and no longer recognize it.\n\nExample: you play Frozen Through Time, whose quest is to cast The First Winter. You use Fusion Lab on The First Winter first, then cast it. The card is still called The First Winter, but the quest does not move, and since it only hands out one Winter at a time, it is normally stuck for the rest of the game.\n\nThe same happens elsewhere:\n\n- Hero's Journey does not count its Heroic card.\n- Great Paperclip Theory stops handing out the next Drone Core.\n- Swear Roll leaves a rival Roll Lock in your hand.\n- A fused Gellium, Warhero Token or Spice pays no Credits.\n- A second ICE opens a second Once Per Game pack.\n\nAfter this, a card with something fused into it counts as itself in all of these.\n\n## Why\nR9157000 (#9157) decided it: \"Is this card X\" asks the card's identity, and everything the kept card is stays its own. That change moved over sixty scripts to `catalog::identity_of` (`crates/engine/src/catalog.rs:1439`) and missed the ones below. Two missed sites have a twin that was fixed: Swear Loyalities reads the identity (`c163_swear_loyalities.rs:81`) and Swear Roll does not, and Drone Foundry's effect reads it (`c015_drone_foundry.rs:22`) while its own printed count (line 52) does not.\n\nI ran each case on current `main` in a scratch copy, with and without a Midrange Menace fused in, and the first and third again through a real Fusion Lab:\n\n| Case | Plain | Fused |\n|---|---|---|\n| Frozen Through Time, The First Winter cast | adds The Second Winter | adds nothing |\n| Hero's Journey, its Heroic card (Lyra) played | adds the next Disciple | adds nothing |\n| Great Paperclip Theory I, Drone Core I played | adds Drone Core II | adds nothing |\n| Swear Roll (Top), Roll Lock: Support in hand | exiled | stays |\n| Gellium, Warhero Token (worth 7), Spice played | 4, 7 and 10 Credits | none |\n| ICE, then a second ICE | one pack | two packs, the first from ICE's own set |\n| Super Evil GIGAcorp in hand, Credits gained | costs 7 | costs 8 |\n| Two MELCHIORs vote in one turn, one fused | 1 vote | 2 votes |\n| iKwzki sent to Job Application, 6 seeds | always the longest wait | the longest wait in 3 of 6 |\n| Drone Foundry's printed count with one Drone | 1/4 | 0/4 |\n\n## Proposal\nAsk the identity (`identity_of` or `is_card`) at each missed place:\n\n- Play watchers, `crates/engine/src/triggers.rs:1214`, and pass the identity on as the answer's `defId`. This covers Great Paperclip Theory I to III and Songbird.\n- `c215_frozen_through_time.rs:56`, `c096_heros_journey.rs:66` and `c171_swear_roll.rs:37` (Vainglorious), `c112_job_application.rs:249` (Stinkyscape), and `units_named` in `crates/cards/src/live_counts.rs:120`.\n- Votes, `crates/engine/src/win_conditions.rs:234`: one ballot per card, by identity.\n- Once Per Game, `crates/engine/src/once_per_game.rs`: the mark, its check and the hand's \"spent\" flag. Also `face_up_play_before`, `crates/engine/src/play_counts.rs:198`.\n- Resources: a fusion keeps the kept card's `resource` block (`crates/engine/src/subsystems/fuse.rs:514` drops it). `resources.rs:227`, `warhero.rs:17` and the Marketplace quote at `marketplace.rs:473` read the identity.\n- `gains_watched`, `crates/engine/src/market_auras.rs:149`, reads the card's composed script, so a fused GIGAcorp is heard.\n\nThen add the check CLAUDE.md rule 15 asks for: a scan in `crates/tools/tests/acceptance.rs` that fails when a card script outside its tests compares a raw `def_id` with a named card. Siphon Squad (`c088_siphon_squad.rs:34`) and Floodgates (`c030_floodgates.rs:69`) ask on purpose whether another card carries their text, so the scan lists them with that reason.\n\n## Where it lands\nThe files above, their tests, one ruling extending R9157000 with its `spec/pending/` paragraph, SPEC \u00a76.3 (Fuse) if its wording needs it, and one pending patch fragment. Older games keep replaying as R767000 asks.\n\n## Acceptance criteria\n- [ ] Each row of the table has a test, and its fused column matches its plain one.\n- [ ] Songbird's note reaches a Viola with a card fused in.\n- [ ] A fused Resource, Warhero Token or Spice pays when played and when discarded, and shows its quote in hand.\n- [ ] A card fused into something else lends no identity: a Drone Core fused into a Midrange Menace advances no Theory, and a Gellium fused into it makes no Resource.\n- [ ] The scan fails on a planted raw comparison and passes on the tree.\n- [ ] `cargo jackioh spec check` and `cargo jackioh patches check` pass.\n\n## Size and risks\nMedium: about 14 source files, mostly one line each, plus tests and the scan. No card without a fusion plays differently. Comparisons that ask whether two definitions are the same (copies in a pile, a hook's mark) must stay raw, as R9157000 says. Keeping the `resource` block also makes a fused Resource count as one for cards that discard or count Resources, which is the intent.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `rules` (`suggestions.areas`).\n\n**Judge:** would approve it: Confirmed: raw fused ids are compared at triggers.rs:1214, c215:56, c096:66, c171:37, c112:249, live_counts.rs:120, win_conditions.rs:234, once_per_game.rs, and fuse.rs:514 drops resource, against R9157000. Keep the scan small: a plain def_id == CONST scan misses c215 and c096, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "claude-3",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_3",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-3",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#9455: needs a plan; `claude-3` (claude, `opus`, strong) rates and plans it on the planning lane"
+  ],
+  "assignment": "plan on `claude-3` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-26T16:18:19Z",
+    "claimed_at": "2026-12-26T16:20:43Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [
+    "#9257: now waits behind #9065, #9252 (being built now), #9400, #9418 (being built now), #9438 and #9448, which edit the same files (`crates/server/README.md`, `crates/server/tests/api/bot_people.rs`, `crates/server/src/battlegrounds/actor.rs` and 6 more), until 11:32 at most",
+    "#9258: now waits behind #9252 (being built now), #9400, #9438 and #9448, which edit the same files (`crates/server/README.md`, `crates/run/src/battlegrounds/mod.rs`, `crates/run/src/battlegrounds/lobby.rs` and 13 more), until 11:32 at most",
+    "#9450: now waits behind #9065, #9252 (being built now), #9293 and #9372, which edit the same files (`crates/tools/README.md`, `docs/v0.3.0/SURFACE.md`, `crates/tools/tests/fixtures/stinkyscape-golden.json`), until 12:05 at most"
+  ],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#8520 skipped: it waits for #8519 to close first",
+    "#9254 skipped: it waits for #9253 to close first",
+    "#9255 skipped: it waits for #9253 to close first",
+    "#9259 skipped: it waits for #9257 to close first",
+    "#9262 skipped: it waits for #9257, #9258, #9261 to close first",
+    "#9263 skipped: it waits for #9259, #9262 to close first",
+    "#9264 skipped: it waits for #9252, #9253, #9254, #9255 to close first",
+    "#9265 skipped: it waits for #9262, #9263, #9264 to close first",
+    "#8519 skipped: it is planned, and a person reads its plan before it is built (labelled `bot:plan-first`)"
+  ]
+}
