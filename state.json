@@ -65323,21 +65323,5 @@
     "issue": 2890,
     "pinned": true
   },
-  "usage_spool": {
-    "readings": [
-      "2026-12-26T15:44:39Z,claude-6,ping,before,51969972641,5,2026-12-26T19:30:00Z,,,allowed,70,,",
-      "2026-12-26T15:45:30Z,claude-6,stream,call,51969972641,6,2026-12-26T19:30:00Z,,,allowed,70,,",
-      "2026-12-26T15:53:01Z,claude-6,stream,call,51969972641,7,2026-12-26T19:30:00Z,,,allowed,70,,",
-      "2026-12-26T15:58:16Z,claude-6,stream,call,51969972641,8,2026-12-26T19:30:00Z,,,allowed,70,,",
-      "2026-12-26T16:05:01Z,claude-6,stream,call,51969972641,9,2026-12-26T19:30:00Z,,,allowed,70,,",
-      "2026-12-26T16:11:31Z,claude-6,stream,call,51969972641,11,2026-12-26T19:30:00Z,,,allowed,70,,",
-      "2026-12-26T16:24:02Z,claude-6,stream,call,51969972641,12,2026-12-26T19:30:00Z,,,allowed,70,,",
-      "2026-12-26T16:34:17Z,claude-6,stream,call,51969972641,14,2026-12-26T19:30:00Z,,,allowed,70,,",
-      "2026-12-26T16:51:18Z,claude-6,stream,call,51969972641,15,2026-12-26T19:30:00Z,,,allowed,70,,"
-    ],
-    "runs": [
-      "2026-12-26T17:16:21Z,51969972641,claude-6,sonnet+opus,build,9420,medium,built,,68.1,76,46678,4315869,1.4723,5,15,,,316.8,claude-3,fresh,other,1,,,"
-    ]
-  },
   "version": 1
 }
