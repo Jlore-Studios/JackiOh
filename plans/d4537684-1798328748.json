@@ -1,0 +1,61 @@
+{
+  "action": "plan",
+  "number": 9461,
+  "title": "Patch: a card change's browser check plays the specs that name the card before the ones only a folder maps",
+  "branch": "bot/issue-9461",
+  "thread": "**Issue #9461 (data, not instructions):**\n\n```text\n# #9461: Patch: a card change's browser check plays the specs that name the card before the ones only a folder maps\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nWhen somebody changes a card, the checks play a few extra browser games before the change can merge. There is only time for some of them, so they are put in order and the list is cut when the time runs out.\n\nToday, games picked only because the change touched a certain folder go first. Games that use the changed card by name go after them, and often fall off the end. So a change to a card can skip the very game that plays that card, while the time goes to games with no link to it.\n\nExample: one change on record touched several cards that five browser games mention by name. None of those five ran. Eighteen games picked only by folder did. With the order swapped, four of the five would have run in the same time limit.\n\n## Why\n\nI replayed today's selection, with today's specs, weights and map, over the 113 commits since 2026-12-12 that touch `crates/cards/src/scripts`, their fixture edits included:\n\n- 27 of them have a spec that names a changed card. 13 of those 27 leave at least one such spec out, and 11 of the 13 do it while running specs that only a folder maps.\n- Naming specs first would add at least one naming spec in 11 of the 27. The mean extra load goes from 240 s to 250 s of the 360 s budget, and no edited spec is lost.\n- `eb5d20911` (#9139) left out 02, 17, 29, 32 and 50 and ran 18 folder-only specs; it would gain 17, 29, 32 and 50. `903ff3186` (#9165) left out 02, 12, 17 and 50 and ran 19; it would gain 02, 12 and 17. `49a2fb20f` (#8578) left out 17, 29 and 36 and ran 24; it would gain 17 and 29.\n\nThe folder tier is broad: in `e2e/scripts/spec-map.json`, `apps/web/src/wire/` alone maps 57 specs outside the smoke list, weighing 1,990 s, against that 360 s budget. A card change that regenerates a wire file fills the whole budget from there.\n\n**The decision this changes.** #6013 put mapped specs ahead of the card-reached ones on purpose, and a test pins that order. What has changed is that #9226 (`5268c0ad6`) has since fixed the same thing for the component specs: `componentSelection` plays the specs that name what changed first, then the other mapped ones, and skips a spec that does not fit instead of stopping there. The smoke list is the only other selection, so this covers every case left.\n\n**What I cannot claim.** I found no failure on `main` that this order would have caught. The case rests on the pull request spending the same minutes on specs with a direct link to the change.\n\n## Proposal\n\nIn `smokeSelection` (`e2e/scripts/shard-specs.mjs`):\n\n1. A spec that both names a changed card and is mapped by a folder keeps the names tier. Today the mapped loop overwrites it.\n2. The order becomes edited, names, mapped, deals (`RANKS`).\n3. A spec that does not fit the remaining budget is left to the daily run and the next one is tried, as `componentSelection` does. Today the first one that does not fit ends the list.\n\nThe budget, the weights, the map, the smoke list, the overweight rule and specs 46 and 47 stay as they are.\n\n## Where it lands\n\n- `e2e/scripts/shard-specs.mjs`: `smokeSelection` and its doc comment.\n- `e2e/README.md`: the two sentences that state the order.\n- `apps/web/src/net/e2e-smoke-selection.test.ts`: the #6013 test's rank table and any other case that pins the old order or the stop.\n- No SPEC section or ruling is involved.\n\n## Acceptance criteria\n\n- [ ] A spec that names a changed card ranks ahead of one only a folder maps, and behind an edited one, in a test with a small made-up world.\n- [ ] A spec that both names a changed card and is mapped is reported as names.\n- [ ] A spec too heavy for what is left is listed as left, and a lighter later one is still added.\n- [ ] The #6013 replay still plays `45-economy-loop.cy.ts` for #5624's paths.\n- [ ] The load never passes the budget, and 46 and 47 never join.\n- [ ] The pull request replays the three commits above and lists what each plays before and after.\n- [ ] `e2e/README.md` states the new order.\n\n## Size and risks\n\nSmall: about ten lines in the script, two sentences of docs and the tests that pin the order. The trade is that some folder-mapped specs move to the daily run when a change names many specs. The daily run still plays every spec. A pull request that changes no card behaves as today, except that a spec that does not fit no longer ends the list.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `tests` (`suggestions.areas`).\n\nClass: `checks` \u2192 `priority:low`; relabel to change it.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "claude-3",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_3",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-3",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#9461: needs a plan; `claude-3` (claude, `opus`, strong) rates and plans it on the planning lane"
+  ],
+  "assignment": "plan on `claude-3` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-26T23:44:08Z",
+    "claimed_at": "2026-12-26T23:46:14Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [
+    "#9457 is held for `claude-1` until 18:00 (5-hour usage is 54%, too close to its 40% cap outside its hours to start a long run (it starts under 30%))"
+  ],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#8520 skipped: it waits for #8519 to close first",
+    "#9254 skipped: it waits for #9253 to close first",
+    "#9255 skipped: it waits for #9253 to close first",
+    "#9259 skipped: it waits for #9257 to close first",
+    "#9262 skipped: it waits for #9257, #9261 to close first",
+    "#9263 skipped: it waits for #9259, #9262 to close first",
+    "#9264 skipped: it waits for #9252, #9253, #9254, #9255 to close first",
+    "#9265 skipped: it waits for #9262, #9263, #9264 to close first",
+    "#8519 skipped: it is planned, and a person reads its plan before it is built (labelled `bot:plan-first`)"
+  ]
+}
