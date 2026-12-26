@@ -1,0 +1,63 @@
+{
+  "action": "plan",
+  "number": 9418,
+  "title": "Patch: the sound and effect tables are turned into plain data when the site is built, not in the player's browser",
+  "branch": "bot/issue-9418",
+  "thread": "**Issue #9418 (data, not instructions):**\n\n```text\n# #9418: Patch: the sound and effect tables are turned into plain data when the site is built, not in the player's browser\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nThe game keeps two sets of hand-written tables, saying which sounds and which visual effects each card has. They are written in a relaxed format with comments, which is nice for the people editing them and slow for a browser to read. Today every player's browser reads about 560 KB of that text, comments included, and checks it for editing mistakes each time the game loads.\n\nThose checks can only fail when someone edits the files, so they can run once, when the site is built. Players would hear and see exactly the same things. The page would do less work just as a match or the practice screen is opening, which matters most on an older phone.\n\n## Why\n\n- `apps/web/src/audio/soundTables.ts` imports `card-audio.json5?raw` (358,397 bytes). At import, on the page's main thread, `parseCardAudioText` runs `JSON5.parse`, then `duplicateKeyPath`, a character-by-character scan for a key written twice.\n- `apps/web/src/fx/cards/tables.ts` imports 15 more `.json5?raw` files (202,411 bytes) and runs `JSON5.parse` on each when it is imported.\n- `apps/web/src/routes/chunks.tsx` starts the sound tables for every screen that uses the engine.\n- Measured in Node 24 on the CI machine: the first run of `duplicateKeyPath` over the real file took 19.3, 20.0 and 22.0 ms in three fresh processes. For scale, `JSON.parse` of the 344 KB `voice-manifest.json` took about 1.5 ms. A phone will be slower than that machine.\n- Not measured: `JSON5.parse` itself, because the package was not installed where this was written. The plan has to measure it first.\n- The other sound data (`voice-text.json`, `voice-manifest.json`, the music files) is already plain JSON.\n\n## Proposal\n\n- Add a small Vite plugin beside `apps/web/patch-meta.ts`, which already does this kind of thing for the patch history. For a `.json5` table it parses the text, runs the duplicate-key scan on `card-audio.json5` as today, and hands the page plain JSON through `JSON.parse`.\n- A syntax error or a doubled key then fails the build and the tests, with the same file and path in its message.\n- Keep in the page the checks that need the live card catalog: `parseCardAudio`, `withVoiceText` and `parseEntry`.\n- Move `JSON5.parse` and `duplicateKeyPath` into a module only the plugin and tests import, so the `json5` package leaves the browser's download and becomes a development dependency.\n- Measure before and after: time to evaluate both modules in a built client, and the size of their chunks. If the saving is within noise, close it unbuilt.\n\n## Where it lands\n\n- New plugin file in `apps/web/`, listed in `apps/web/vite.config.ts`, `apps/web/vitest.config.ts` and `e2e/cypress.config.ts`, which each keep their own plugin list\n- `apps/web/src/audio/soundTables.ts`, `apps/web/src/fx/cards/tables.ts`, `apps/web/package.json`\n- Tests that parse literal text or read the raw source: `audio/voiceData.test.ts`, `fx/cards/tables.test.ts`, `fx/takeover.test.ts` and the per-set effect tests\n- `apps/web/src/net/first-load.test.ts`, whose patterns name these imports\n- SPEC \u00a710; no rule changes, and the `.json5` files stay where and as they are\n\n## Acceptance criteria\n\n- [ ] `CARD_AUDIO` and `FX_CARD_TABLE` are deeply equal to what today's parsing gives, held by a test.\n- [ ] A doubled key in `card-audio.json5` and a syntax error in any table still fail, naming the file and the path or line.\n- [ ] No chunk of the production build holds the `json5` parser, held by a check beside the first-load ones.\n- [ ] The dev server, the unit tests and the Cypress component tests load the tables through the same plugin.\n- [ ] The pull request states evaluation time and chunk size before and after.\n\n## Size and risks\n\nMedium: one plugin, two modules, three config files and several tests. The main risk is a pipeline without the plugin failing to load a table, which the component tests would show. Effect authors who edit a table in dev should still get a reload, so the plugin should transform the imported file rather than read it from disk on its own.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `client` (`suggestions.areas`).\n\nClass: `refactor` \u2192 `priority:low`; relabel to change it.\n\n**Judge:** would approve it: Confirmed: soundTables.ts parses 358 KB of JSON5 and scans it for doubled keys at load; the scan alone took 19-24 ms in Node 24. No ruling I found chose this. Measure JSON5.parse first, keep the catalog checks in the page, and close it unbuilt if the saving is noise, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "claude-3",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_3",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-3",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#9418: needs a plan; `claude-3` (claude, `opus`, strong) rates and plans it on the planning lane"
+  ],
+  "assignment": "plan on `claude-3` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-26T09:56:46Z",
+    "claimed_at": "2026-12-26T10:06:33Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#8520 skipped: it waits for #8519 to close first",
+    "#9252 skipped: it waits for #9251 to close first",
+    "#9253 skipped: it waits for #9251 to close first",
+    "#9254 skipped: it waits for #9253 to close first",
+    "#9255 skipped: it waits for #9253 to close first",
+    "#9257 skipped: it waits for #9250 to close first",
+    "#9258 skipped: it waits for #9250 to close first",
+    "#9259 skipped: it waits for #9257 to close first",
+    "#9262 skipped: it waits for #9257, #9258, #9261 to close first",
+    "#9263 skipped: it waits for #9259, #9262 to close first",
+    "#9264 skipped: it waits for #9250, #9251, #9252, #9253, #9254, #9255 to close first",
+    "#9265 skipped: it waits for #9262, #9263, #9264 to close first",
+    "#8519 skipped: it is planned, and a person reads its plan before it is built (labelled `bot:plan-first`)"
+  ]
+}
