@@ -110,7 +110,7 @@ fn amz_date(at: time::OffsetDateTime) -> String {
 
 impl TokenSource {
     pub fn new(region: &str, key: AwsKey) -> Self {
-        Self::at(format!("https://{region}.oauth.signin.aws"), region, key)
+        Self::at(["https://", region, ".oauth.signin.aws"].concat(), region, key)
     }
 
     /// `new`, asking `base`: a test's stand-in for AWS.
