@@ -33318,13 +33318,24 @@
         "c:8096659808"
       ],
       "votes": {
-        "approvals": [],
-        "builder": "claude",
-        "built_by": "claude-1",
+        "approvals": [
+          "claude"
+        ],
+        "builder": "",
+        "built_by": "",
         "rejections": [],
-        "reviews": [],
-        "sha": "c16262a5f1d24532795c7a447a781b8b4d638ae2",
-        "tiers": {}
+        "reviews": [
+          {
+            "family": "claude",
+            "provider": "claude-3",
+            "run": "51969615077",
+            "tier": "strong"
+          }
+        ],
+        "sha": "d6da6ff9205beb6efe8b518580863ff5c4dc3eec",
+        "tiers": {
+          "claude": "strong"
+        }
       },
       "waiting_comment": 8088643349
     },
