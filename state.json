@@ -32939,6 +32939,8 @@
       }
     },
     "9400": {
+      "action": "review",
+      "asks": [],
       "difficulty": "hard",
       "failures": 0,
       "feedback_since": "2026-12-26T06:04:13Z",
@@ -32952,8 +32954,11 @@
         "trail": "\": \"cd /home/runner/work/_temp/work/item-9376 && git diff apps/web/src/daily/DailyBoard.tsx apps/web/src/together/RushChallenges.tsx && python3 - <<'E'\\np=\\\"apps/web/src/puzzles/useRushRun.t\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9376 && cat >> .bot-notes.md <<'E'\\n- FIXED, each test failed first: DailyBoard.tsx (R9238000 sends during playback), RushChallenges.tsx (R8361002 li\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9376\\ngrep -rhoP '#\\\\[(?:unsafe\\\\()?no_mangle|pub (?:unsafe )?extern \\\"C\\\" fn \\\\K\\\\w+' crates/wasm | grep -v no_mangle | sort -u > /tmp/wx; grep -rhA\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9376; sed -n '/export const paths/,/^}/p' apps/web/src/net/navigate.ts | cut -c1-150; for t in ClientMessage ServerMessage; do git grep -ln \\\"enum $t\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9376; echo \\\"wasm prod=0:\\\"; for w in $(cat /tmp/wx); do [ -z \\\"$(git grep -lw -- \\\"$w\\\" apps/web/src/wasm/index.ts)\\\" ] && echo \\\"$w $(git grep -lw \u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9376; sed -n 1,60p crates/server/src/duos/actor.rs | grep -n \\\"frame\\\" ; grep -n \\\"fn parse_.*message\\\" -A40 crates/server/src/actor/protocol.rs | gr\u2026\n- Bash: {\"command\": \"git grep -n \\\"Legal {\\\" -- crates/server/src | head -5; git grep -n 'type.*\\\"legal\\\"\\\\|\\\"legal\\\":' -- crates/server/src apps docs/*.md | head -5|cut -c1-160; grep -n \\\"Legal\\\" -B4 crates\u2026\n- said: The route survey is done. One finding: no in-app link goes to `/arena`. Now I'll check the facts I need for the new state tables.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9376; ls crates/server/migrations 2>/dev/null | grep -E \\\"012[4-9]\\\"; f=$(git ls-files | grep -E \\\"0125.*sql\\\" | head -1); echo $f; grep -n \\\"daily\\\\\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9376; grep -n \\\"streak\\\" crates/server/migrations/0124_puzzles.sql; awk 'NR<17274 && /async fn |mod .*\\\\{/{l=$0; n=NR} END{print n,l}' crates/server/\u2026\n- said: Everything I need is confirmed, so I'm writing state tables 43 to 45, the PR14 row, the header line and the \"For a person\" entries.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9376; awk 'NR<17261 && /^ *(pub )?mod .*\\\\{/{l=$0; n=NR} END{print n,l}' crates/server/tests/store/contract.rs\\ncat > /tmp/states_new.md <<'E'\\n## 43\u2026\n- tool error: Exit code 2 17137 mod r8356000_puzzles { 2 605: \"@combatCopies\", 610: \"@combatCopies\", 612: \"@allyAttacked\", 657: | \"@afterAttack\" | \"@combatCopies\" | \"@afterAttacked\" | \"@allyAttacked\" | \"@allyAttac\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9376; git grep -n \\\"fn get_own\\\\|fn post_attempt\\\\b\\\\|fn post_attempt(\\\" -- crates/server/src/puzzles | head; echo \\\"- docs 43-45, header, For a pers\u2026\n- said: Clippy is clean, and eslint, typecheck and the findings tests pass. One handler name in my table was wrong, so I'm correcting that while the release tools build finishes.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9376; f=$(awk 'NR<707 && /pub async fn/{l=$0} END{print l}' crates/server/src/puzzles/mod.rs | grep -oP 'fn \\\\K\\\\w+'); echo \\\"handler $f\\\"; sed -i \\\"\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9376; for i in $(seq 1 110); do [ -n \\\"$(grep -E 'Finished|error' /tmp/rel.log)\\\" ] && grep -q \\\"^done\\\" /tmp/te.log 2>/dev/null && break; sleep 5; d\u2026\n- said: Engine tests pass (10 starscape, 15 swing) and the release tools are built. Now the repo gates, run in parallel.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9376; J=/home/runner/work/JackiOh/JackiOh/target/release/jackioh; [ -x $J ] || J=target/release/jackioh; ls -la $J; cargo fmt --check; echo \\\"fmt $?\\\u2026\n- said: All gates are clean, and `classify` says Internal, so no patch fragment is needed. Next are the full server suite and the repo-wide acceptance scans, since I touched thread-locals and server config.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9376; echo \\\"- all jackioh checks green, classify Internal; last: full server suite + tools acceptance (log /tmp/full.log), then final report\\\" >> .b\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9376; (cargo test -p jackioh-server -p jackioh-tools --no-fail-fast > /tmp/full.log 2>&1; echo \\\"full $?\\\" >> /tmp/full.log)\", \"timeout\": 3600000, \"r\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9376; sed -n 1,40p bot/web-gate.mjs; ls apps/web/src/test/*.test.ts* | wc -l; grep -c '\\\"/api' crates/server/src/app.rs; grep -n \\\"PR14\\\\|PR3 \\\\|PR13\u2026\n- tool error: Exit code 4 test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 15332 filtered out; finished in 0.03s -/// `decisiveness_rows`', and the Created rows' beside them. +/// R8230000: `decisivene\u2026\n- said: The card test passes (10). The server and tools suites are still running, so I'll wait for them.\n- Bash: {\"command\": \"for i in $(seq 195); do grep -q \\\"^full \\\" /tmp/full.log && break; sleep 3; done; date -u +%T; grep -E \\\"^test result|FAILED|^full|^error|panicked\\\" /tmp/full.log | tail -40; tail -2 /tm\u2026\n- Bash: {\"command\": \"for i in $(seq 190); do grep -q \\\"^full \\\" /tmp/full.log && break; sleep 3; done; date -u +%T; grep -E \\\"^test result|FAILED|^full|^error\\\" /tmp/full.log | tail -n +10; grep -E \\\"Running\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9376; git status --short; git diff --stat -- apps/web/src/wire; git diff origin/main --name-only | grep -E '^(\\\\.github|\\\\.harness|\\\\.squishy|bot|\\\\.\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9376; B=/home/runner/work/JackiOh/JackiOh/target/release/jackioh; $B spec check 2>&1 | tail -1; $B comments check >/dev/null 2>&1; echo comments $?; \u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: audit the codebase for dead code, duplicates and zombie routes, 2026-12-26\"} --> This audit removes seven dead items and merges four sets of duplicated code. It also fixes four places where the code broke a written rule. `docs/implicit-states.md` gains \u2026"
       },
       "issue": 9376,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-26T08:09:27Z",
         "from_run": "51906727198",
         "gates": [
           {
@@ -33080,7 +33085,11 @@
         "source": "build",
         "until": "2026-12-26T08:38:19Z"
       },
+      "pending_request": false,
+      "provider": "claude-8",
       "queued_at": "2026-12-26T08:08:19Z",
+      "run_id": "pending:819a7c92-1798272536",
+      "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
         "artifact": 17900992465,
@@ -33098,6 +33107,9 @@
         "provider": "claude-8",
         "run": "51906727198"
       },
+      "started_at": "2026-12-26T08:09:27Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -33111,9 +33123,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-26T08:01:12Z",
+    "at": "2026-12-26T08:09:27Z",
     "url": "",
-    "what": "revise #9363 on claude-4"
+    "what": "review #9400 on claude-8"
   },
   "last_sweep": {
     "at": "2026-12-26T08:01:40Z",
