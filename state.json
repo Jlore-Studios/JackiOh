@@ -34767,6 +34767,8 @@
       }
     },
     "9435": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-26T11:41:13Z",
@@ -34780,8 +34782,11 @@
         "trail": "erver/src/actor/contracts.rs; grep -n \\\"fn begin\\\\b\\\\|fn begin(\\\\|fn run_as\\\" -B12 -A30 crates/server/src/db/pg.rs | head -150\"}\n- Bash: {\"command\": \"cat > /tmp/runas.py <<'EOF'\\nimport re,glob,os\\nsrc='crates/server/src'\\nmethods={}\\nfor f in glob.glob(src+'/**/*.rs',recursive=True):\\n lines=open(f).read().split('\\\\n')\\n for i,l in e\u2026\n- Bash: {\"command\": \"cd crates/server/src; for n in bot_arena_matches_get token_glicko bot_people_seats_of_series battlegrounds_save battlegrounds_live_for battlegrounds_stale battlegrounds_get battlegrounds\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9429/crates/server/src; for f in lobby/store.rs duos/store.rs battlegrounds/store.rs; do echo \\\"=== $f\\\"; grep -nE \\\"run_as|async fn |acting|SESSION\\\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9429/crates/server/src; show(){ echo \\\"=== $1:$2\\\"; sed -n \\\"$2,$3p\\\" $1; }; show lobby/mod.rs 440 450; show lobby/mod.rs 515 530; show lobby/mod.rs \u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9429/crates/server/src; grep -rn -A4 \\\"fn bots_of\\\\b\\\\|fn standings\\\\b\\\\|fn read_seat_picks\\\\b\\\\|fn finish_match\\\\b\\\\|fn token_glicko\\\\b\\\" . | head -\u2026\n- said: The plan matches the code at all fourteen sites I've checked so far. Before editing, I'm confirming the few methods my scan couldn't resolve.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9429/crates/server/src; grep -n -A4 \\\"pub async fn profiles_get_by_id\\\\b\\\" db/pg.rs; grep -n -A3 \\\"pub async fn blocks_between\\\\b\\\" db/pg.rs; grep -n\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9429 && cat > /tmp/edit.py <<'EOF'\\nimport sys\\ndef sub(path, old, new, count=1):\\n p='crates/server/src/'+path\\n s=open(p).read()\\n n=s.count(old)\\n\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9429 && cat crates/server/tests/store/round_trips.rs; cat crates/server/tests/db/run.sh; which docker psql pg_ctl; ls /usr/lib/postgresql 2>/dev/null\u2026\n- Bash: {\"command\": \"cat crates/server/tests/db/run.sh; which docker psql pg_ctl; ls /usr/lib/postgresql 2>/dev/null; docker info 2>&1 | head -5\"}\n- Bash: {\"command\": \"f=crates/server/tests/store/round_trips.rs; grep -n \\\"ROUND_TRIPS\\\\|^async fn\\\\|^fn \\\\|#\\\\[tokio::test\\\\]\\\\|^struct\\\\|^impl\\\" $f | head -100\"}\n- said: The edits are in and `cargo fmt` is clean. Docker is available here, so I can write the round-trip pin and run it against real Postgres.\n- Bash: {\"command\": \"sed -n 181,240p crates/server/tests/store/round_trips.rs; sed -n 775,830p crates/server/tests/store/round_trips.rs; sed -n 880,905p crates/server/tests/store/round_trips.rs; grep -n \\\"ap\u2026\n- Bash: {\"command\": \"grep -n \\\"fn read_settings\\\" -A30 crates/server/src/lobby/mod.rs; grep -rn '\\\"/api/lobbies\\\",' crates/server/tests | head\"}\n- Edit: {\"replace_all\": false, \"file_path\": \"/home/runner/work/_temp/work/item-9429/crates/server/tests/store/round_trips.rs\", \"old_string\": \"/// A daily board's read in all, the mark behind its answer inclu\u2026\n- Bash: {\"command\": \"cat >> .bot-notes.md <<'EOF'\\n\\n## State (builder pass 1, sonnet)\\n- Done: all 14 sites + one_tx! second arm (verified against store run_as calls); pin `pins_the_lobbies_read` in round_t\u2026\n- Bash: {\"command\": \"cp crates/server/src/lobby/mod.rs /tmp/lobby_mod.rs.bak && python3 -I - <<'EOF'\\np='crates/server/src/lobby/mod.rs'\\ns=open(p).read()\\nold='let held = one_tx!(app.db, Some(&profile.id), \u2026\n- said: Confirmed: the pin reads 9 without the fix and 8 with it. The file is restored. Now the Amplify half of the database suite.\n- Bash: {\"command\": \"echo \\\"- supabase db suite green (349+348+348), pin=8, 9 with lobby::mine undone. Running amplify.\\\" >> .bot-notes.md; docker rm -f jackioh-pg-store-test >/dev/null; DB_KIND=amplify time\u2026\n- Bash: {\"command\": \"echo \\\"- amplify green too. Running cargo test -p jackioh-server and clippy.\\\" >> .bot-notes.md; docker ps -a --format '{{.Names}}' ; (timeout 595 cargo test -p jackioh-server > /tmp/ser\u2026\n- said: The server suite hit my 10-minute foreground limit partway through `tests/server.rs`, with no failure up to that point. I'm rerunning it in the background with a longer limit.\n- Bash: {\"command\": \"cargo test -p jackioh-server --no-fail-fast > /tmp/server-test.log 2>&1; echo exit $?; grep -nE \\\"test result|FAILED|panicked at|^error|Running|failures:\\\" /tmp/server-test.log | grep -v\u2026\n- said: While that runs, one caller my scan couldn't resolve remains: `finish_match` in the co-op actor. Checking its first statement, and any other methods that stamp no subject at all.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9429/crates/server/src && sed -n 85,120p duos/mod.rs; sed -n 796,806p duos/actor.rs; grep -n -B2 -A4 \\\"pub async fn seats_bump_epoch(t\\\\|pub async fn\u2026\n- Bash: {\"command\": \"f=/tmp/claude-1001/-home-runner-work--temp-work-item-9429/8d83ebd3-541b-4bab-9886-f604efd8a104/tasks/bd8efuaye.output; until grep -q \\\"^exit \\\" $f; do sleep 10; done; cat $f\", \"descripti\u2026\n- said: The whole server suite passes: 2676 in `server`, 1045 in `server_store`, 0 failed. Now clippy and the repository checks.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9429 && docker rm -f jackioh-pg-store-test >/dev/null 2>&1; echo \\\"- server suite green. running clippy + spec/comments/patches checks.\\\" >> .bot-not\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9429 && timeout 590 cargo jackioh comments check 2>&1 | tail -8; echo comments ${PIPESTATUS[0]}; timeout 590 cargo jackioh spec check 2>&1 | tail -5;\u2026\n- Bash: {\"command\": \"cat >> .bot-notes.md <<'EOF'\\n- clippy (workspace), fmt, comments/spec/patches checks green. DONE; only the final report left.\\nEOF\\ngit status --short | wc -l; docker ps -a --format '{{\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: follow-up to #9425 from the after-merge spot-check\"} --> `one_tx!` can now take the subject its transaction begins as. The finding holds at all eight sites it names, and I found six more with the same extra round trip, so all fourteen are fixed. The two\u2026"
       },
       "issue": 9429,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-26T12:37:15Z",
         "from_run": "51942584431",
         "gates": [
           {
@@ -34903,7 +34908,11 @@
         "source": "build",
         "until": "2026-12-26T13:06:02Z"
       },
+      "pending_request": false,
+      "provider": "claude-8",
       "queued_at": "2026-12-26T12:36:02Z",
+      "run_id": "pending:94476830-1798288602",
+      "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
         "artifact": 17911393300,
@@ -34921,6 +34930,9 @@
         "provider": "claude-8",
         "run": "51942584431"
       },
+      "started_at": "2026-12-26T12:37:15Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -34934,9 +34946,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-26T12:33:05Z",
+    "at": "2026-12-26T12:37:15Z",
     "url": "",
-    "what": "revise #9406 on claude-7"
+    "what": "review #9435 on claude-8"
   },
   "last_sweep": {
     "at": "2026-12-26T12:30:05Z",
