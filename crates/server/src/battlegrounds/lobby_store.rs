@@ -379,18 +379,22 @@ mod pg {
 
     pub async fn reopen(t: &mut PgTx<'_>, game_id: &str, expires_at: i64) -> Result<(), StoreError> {
         run_as(t, None).await?;
-        sqlx::query(
-            "with reopened as (
-               update public.battlegrounds_lobbies
-                  set game_id = null, rev = rev + 1,
-                      expires_at = to_timestamp($2::double precision / 1000.0)
-                where game_id = $1::uuid
-               returning code)
-             update public.battlegrounds_lobby_seats s set ready = false
-               from reopened where s.code = reopened.code and s.ready",
+        let codes: Vec<String> = sqlx::query_scalar(
+            "update public.battlegrounds_lobbies
+                set game_id = null, rev = rev + 1,
+                    expires_at = to_timestamp($2::double precision / 1000.0)
+              where game_id = $1::uuid
+             returning code",
         )
         .bind(game_id)
         .bind(expires_at)
+        .fetch_all(&mut **t)
+        .await?;
+        // A statement of its own, so it clears the seats a leave it waited for wrote again.
+        sqlx::query(
+            "update public.battlegrounds_lobby_seats set ready = false where code = any($1::text[]) and ready",
+        )
+        .bind(codes)
         .execute(&mut **t)
         .await?;
         Ok(())
