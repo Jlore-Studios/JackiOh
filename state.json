@@ -32496,15 +32496,20 @@
     "what": "plan #9387 on claude-3"
   },
   "last_sweep": {
-    "at": "2026-12-26T05:13:32Z",
+    "at": "2026-12-26T05:20:26Z",
     "notes": [
-      "#9384 is held for `claude-3` until 23:20 (it refused a call)",
-      "#9232 is held for `claude-3` until 23:20 (it refused a call)",
-      "#9250 is held for `claude-3` until 23:20 (it refused a call)",
-      "#9366 is held for `claude-3` until 23:20 (it refused a call)",
-      "#9376 is held for `claude-3` until 23:20 (it refused a call)",
-      "#9339 is held for `claude-3` until 23:20 (it refused a call)",
-      "nothing more to start: no subscription can take the queue now: `claude-3` it refused a call; its limit resets at 2026-12-26T05:20:00Z; `claude-7` is busy; `claude-8` is busy; `claude-1` is busy; `claude-4` is busy; `claude-6` is busy; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` it refused a call; its limit resets at 2026-12-28T00:00:00Z; `muse-2` it refused a call; its limit resets at 2026-12-28T00:00:00Z; `muse-3` it refused a call; its limit resets at 2026-12-28T00:00:00Z; `muse-4` it refused a call; its limit resets at 2026-12-28T00:00:00Z; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); waiting for their owners: #9232 held for `claude-3` until 23:20 (it refused a call); #9250 held for `claude-3` until 23:20 (it refused a call); #9339 held for `claude-3` until 23:20 (it refused a call); #9366 held for `claude-3` until 23:20 (it refused a call); #9376 held for `claude-3` until 23:20 (it refused a call); #9384 held for `claude-3` until 23:20 (it refused a call); not built yet, as work ahead of them edits the same files: #9366 behind #9381 and #9385 (`apps/web/README.md`, `spec/10-engine-guide/10.10-client-rendering.md`), until 23:21 at most"
+      "#9384: `claude-3` can start again, so its hold is lifted",
+      "#9232: `claude-3` can start again, so its hold is lifted",
+      "#9250: `claude-3` can start again, so its hold is lifted",
+      "#9366: `claude-3` can start again, so its hold is lifted",
+      "#9376: `claude-3` can start again, so its hold is lifted",
+      "#9339: `claude-3` can start again, so its hold is lifted",
+      "started review #9384 on claude-3 (run 51902357330)",
+      "started build #9250 on claude-3 (run 51902425848)",
+      "started plan #9386 on claude-3 (run 51902493414)",
+      "started plan #9387 on claude-3 (run 51902556928)",
+      "nothing more to start: no subscription can take the queue now: `claude-3` is busy; `claude-7` is busy; `claude-8` is busy; `claude-1` is busy; `claude-4` is busy; `claude-6` is busy; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` it refused a call; its limit resets at 2026-12-28T00:00:00Z; `muse-2` it refused a call; its limit resets at 2026-12-28T00:00:00Z; `muse-3` it refused a call; its limit resets at 2026-12-28T00:00:00Z; `muse-4` it refused a call; its limit resets at 2026-12-28T00:00:00Z; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json)",
+      "pruned 1 plan file(s) older than 7 days"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -33210,7 +33215,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-26T05:13:32Z",
+  "loop_tick": "2026-12-26T05:20:26Z",
   "machine_disk": {
     "issue": null,
     "reading": {
