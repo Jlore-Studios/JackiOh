@@ -40,12 +40,46 @@ import {
   fixtureSource,
   tieredSource,
 } from "./fixtures.ts";
+import { PatchFace } from "./PatchFace.tsx";
 import { PatchNotes } from "./PatchNotes.tsx";
 import { countsLine } from "./history.ts";
 import { releaseArtPath } from "./releaseArt.ts";
 import { RELEASES, cardsBasis, majors, releaseGroups, tiers, type Release } from "./releases.ts";
 import { EMPTY_PATCH_SOURCE, realPatchSource, sourceFromData, type Patch, type PatchSource, type TechnicalEntry } from "./source.ts";
 import { patchTestid } from "./testids.ts";
+import type { FaceAnswer } from "../wire/generated/FaceAnswer.ts";
+import type { FaceCall } from "../wire/generated/FaceCall.ts";
+
+/** #9420: every `face` call made, each card a change list was drawn for, and each field summed up in one line. */
+const calls = vi.hoisted(() => [] as FaceCall[]);
+const drawnLists = vi.hoisted(() => [] as string[]);
+const summed = vi.hoisted(() => [] as string[]);
+
+vi.mock("../wasm/index.ts", async (importOriginal) => {
+  const real = await importOriginal<typeof import("../wasm/index.ts")>();
+  return {
+    ...real,
+    face: (request: FaceCall): FaceAnswer => {
+      calls.push(request);
+      return real.face(request);
+    },
+  };
+});
+
+vi.mock("./ChangeList.tsx", async (importOriginal) => {
+  const real = await importOriginal<typeof import("./ChangeList.tsx")>();
+  return {
+    ...real,
+    changeSummary: (change: Parameters<typeof real.changeSummary>[0]) => {
+      summed.push(change.field);
+      return real.changeSummary(change);
+    },
+    ChangeList: (props: Parameters<typeof real.ChangeList>[0]) => {
+      drawnLists.push(props.delta.id);
+      return <real.ChangeList {...props} />;
+    },
+  };
+});
 
 /** The real history's first read runs the JSON chunks through the transform. */
 const SLOW = { timeout: 10_000 } as const;
@@ -104,6 +138,40 @@ function byCard(testId: string, id: string, inside: HTMLElement = document.body)
   const found = within(inside).getAllByTestId(testId).find((element) => element.dataset.card === id);
   if (found === undefined) throw new Error(`no ${testId} for ${id}`);
   return found;
+}
+
+/** An IntersectionObserver the test drives by hand. */
+class FakeObserver {
+  static all: FakeObserver[] = [];
+  readonly targets: Element[] = [];
+  readonly root = null;
+  readonly thresholds: readonly number[] = [];
+  constructor(
+    readonly callback: IntersectionObserverCallback,
+    readonly options: IntersectionObserverInit | undefined,
+  ) {
+    FakeObserver.all.push(this);
+  }
+  get rootMargin(): string {
+    return this.options?.rootMargin ?? "";
+  }
+  observe(target: Element): void {
+    this.targets.push(target);
+  }
+  unobserve(): void {}
+  disconnect(): void {
+    this.targets.length = 0;
+  }
+  takeRecords(): IntersectionObserverEntry[] {
+    return [];
+  }
+}
+
+const seen = (target: Element, isIntersecting: boolean): IntersectionObserverEntry => ({ target, isIntersecting }) as IntersectionObserverEntry;
+
+/** The observer the page watches its entries with: lazy art makes observers of its own (#9420). */
+function pageObserver(): FakeObserver | undefined {
+  return FakeObserver.all.findLast((observer) => observer.rootMargin === PATCH_LEGEND_BAND_MARGIN);
 }
 
 describe("R711000 a patch note's named cards", () => {
@@ -979,34 +1047,6 @@ describe("R3012000 micro patches nested under their patch", () => {
     expect(patchEntry(M1)).toHaveFocus();
   });
 
-  class FakeObserver {
-    static all: FakeObserver[] = [];
-    readonly targets: Element[] = [];
-    readonly root = null;
-    readonly thresholds: readonly number[] = [];
-    constructor(
-      readonly callback: IntersectionObserverCallback,
-      readonly options: IntersectionObserverInit | undefined,
-    ) {
-      FakeObserver.all.push(this);
-    }
-    get rootMargin(): string {
-      return this.options?.rootMargin ?? "";
-    }
-    observe(target: Element): void {
-      this.targets.push(target);
-    }
-    unobserve(): void {}
-    disconnect(): void {
-      this.targets.length = 0;
-    }
-    takeRecords(): IntersectionObserverEntry[] {
-      return [];
-    }
-  }
-
-  const seen = (target: Element, isIntersecting: boolean): IntersectionObserverEntry => ({ target, isIntersecting }) as IntersectionObserverEntry;
-
   it("R3012000 the entry in view carries aria-current in the legend, a micro winning over the patch holding it", async () => {
     FakeObserver.all = [];
     vi.stubGlobal("IntersectionObserver", FakeObserver);
@@ -1014,9 +1054,9 @@ describe("R3012000 micro patches nested under their patch", () => {
     await screen.findAllByTestId(patchTestid.patch);
     // The page watches its entries in an effect, after the paint.
     await waitFor(() => {
-      expect(FakeObserver.all.at(-1)?.targets).toHaveLength(5);
+      expect(pageObserver()?.targets).toHaveLength(5);
     });
-    const observer = FakeObserver.all.at(-1);
+    const observer = pageObserver();
     if (observer === undefined) throw new Error("the page watched nothing");
     expect(observer.rootMargin).toBe(PATCH_LEGEND_BAND_MARGIN);
     expect(observer.targets.map((target) => (target as HTMLElement).dataset.entry).sort()).toEqual([V1, V2, V3, M1, M2].sort());
@@ -1138,5 +1178,142 @@ describe("R3944001 the daily patch on the page", () => {
     expect(byCard(patchTestid.changedCard, "core-001", cards)).toBeInTheDocument();
     expect(byCard(patchTestid.changedCard, "core-002", cards)).toBeInTheDocument();
     expect(byCard(patchTestid.removed, "core-003", cards)).toBeInTheDocument();
+  });
+});
+
+describe("#9420 a changed card's face in the list", () => {
+  /** jsdom has no `content-visibility`: with this handler present, the page takes it that skips are reported. */
+  const HANDLER = "oncontentvisibilityautostatechange";
+  const BOLT = "core-002";
+  const KNIGHT = "core-001";
+
+  afterEach(() => {
+    Reflect.deleteProperty(HTMLElement.prototype, HANDLER);
+    resetLocaleForTests();
+  });
+
+  /** The calls that built `id`'s face; diffs and texts go through `face` too. */
+  const facesOf = (id: string): FaceCall[] => calls.filter((request) => request.call === "card" && request.source.defId === id);
+
+  const holderIn = (item: HTMLElement): Element => {
+    const holder = item.querySelector(".patch-face--deferred");
+    if (holder === null) throw new Error("the list's face has no holder");
+    return holder;
+  };
+
+  const report = (holder: Element, skipped: boolean): void => {
+    act(() => {
+      holder.dispatchEvent(Object.assign(new Event("contentvisibilityautostatechange"), { skipped }));
+    });
+  };
+
+  it("#9420 a changed card's face is drawn when its box nears the screen, and kept", async () => {
+    Object.defineProperty(HTMLElement.prototype, HANDLER, { configurable: true, value: null });
+    calls.length = 0;
+    renderPage(fixtureSource());
+    await screen.findByTestId(patchTestid.cards);
+    const bolt = byCard(patchTestid.changedCard, BOLT);
+    const holder = holderIn(bolt);
+    expect(holder).toBeEmptyDOMElement();
+    expect(document.querySelector(".patch-card .cf")).toBeNull();
+    expect(facesOf(BOLT)).toEqual([]);
+    expect(within(bolt).getByTestId(patchTestid.openCard)).toHaveTextContent("Test Bolt");
+    expect(within(bolt).getAllByTestId(patchTestid.change).length).toBeGreaterThan(0);
+
+    report(holder, true);
+    expect(holder).toBeEmptyDOMElement();
+    report(holder, false);
+    expect(holder.querySelector(".cf .card-name")).toHaveTextContent("Test Bolt");
+    expect(facesOf(BOLT)).toHaveLength(1);
+    report(holder, true);
+    expect(holder.querySelector(".cf .card-name")).toHaveTextContent("Test Bolt");
+    expect(facesOf(BOLT)).toHaveLength(1);
+  });
+
+  it("#9420 where the browser reports no skips every changed card's face is drawn at once", async () => {
+    renderPage(fixtureSource());
+    await screen.findByTestId(patchTestid.cards);
+    fireEvent.click(within(patchEntry(V2)).getByTestId(patchTestid.toggle));
+    await within(patchEntry(V2)).findByTestId(patchTestid.cards);
+    const items = screen.getAllByTestId(patchTestid.changedCard);
+    expect(items.map((item) => item.dataset.card)).toEqual([BOLT, KNIGHT]);
+    for (const item of items) expect(holderIn(item).querySelector(".cf")).not.toBeNull();
+  });
+
+  it("#9420 opening and closing a card, a new entry in view and a search that keeps a card make no new face call for it", async () => {
+    FakeObserver.all = [];
+    vi.stubGlobal("IntersectionObserver", FakeObserver);
+    calls.length = 0;
+    renderPage(fixtureSource());
+    await screen.findByTestId(patchTestid.cards);
+    await waitFor(() => {
+      expect(pageObserver()?.targets.length).toBeGreaterThan(0);
+    });
+    expect(facesOf(BOLT)).toHaveLength(1);
+    drawnLists.length = 0;
+    summed.length = 0;
+
+    // Another card than the listed face's: the detail view draws the card it shows.
+    fireEvent.click(within(byCard(patchTestid.dataOnly, "core-004")).getByTestId(patchTestid.openCard));
+    const detail = await screen.findByTestId(INSPECT_DETAIL);
+    await within(detail).findAllByTestId(patchTestid.historyEntry);
+    fireEvent.click(within(detail).getByTestId(INSPECT_CLOSE));
+    const observer = pageObserver();
+    if (observer === undefined) throw new Error("the page watched nothing");
+    act(() => {
+      observer.callback([seen(patchEntry(V1), true)], observer as unknown as IntersectionObserver);
+    });
+    expect(within(screen.getByTestId(patchTestid.legend)).getAllByTestId(patchTestid.legendLink).filter((link) => link.getAttribute("aria-current") !== null)).toHaveLength(1);
+    // Neither one drew the list again: not the changed card's, and not the line of the card listed by name. (The
+    // opened card's history draws change lists of its own.)
+    expect(drawnLists).not.toContain(BOLT);
+    expect(summed).toEqual([]);
+
+    fireEvent.change(within(patchEntry(V3)).getByTestId(patchTestid.filter), { target: { value: "bolt" } });
+    expect(holderIn(byCard(patchTestid.changedCard, BOLT)).querySelector(".cf")).not.toBeNull();
+    expect(facesOf(BOLT)).toHaveLength(1);
+    expect(drawnLists).not.toContain(BOLT);
+  });
+
+  it("#9420 a face is built once for its card, face and language", () => {
+    const def = FIXTURE_SNAPSHOTS[V3]?.[BOLT];
+    if (def === undefined) throw new Error("the fixture has Test Bolt");
+    calls.length = 0;
+    const { rerender } = render(<PatchFace def={def} face="base" />);
+    rerender(<PatchFace def={def} face="base" />);
+    expect(facesOf(BOLT)).toHaveLength(1);
+    rerender(<PatchFace def={def} face="radiant" />);
+    expect(facesOf(BOLT)).toHaveLength(2);
+  });
+
+  it("#9420 a language switch redraws the listed cards' names, changes and faces", async () => {
+    calls.length = 0;
+    renderPage(fixtureSource());
+    await screen.findByTestId(patchTestid.cards);
+    const bolt = byCard(patchTestid.changedCard, BOLT);
+    const read = (): readonly string[] =>
+      [
+        patchEntry(V3).querySelector(".patch-filter__label"),
+        within(bolt).getByTestId(patchTestid.openCard),
+        bolt.querySelector(".patch-change__label"),
+        holderIn(bolt).querySelector(".card-name"),
+      ].map((element) => element?.textContent ?? "");
+    const english = read();
+    expect(english).toEqual([`Find a card in ${V3}`, "Test Bolt", "Cost", "Test Bolt"]);
+
+    await act(async () => {
+      await setLocale("zh-CN");
+    });
+    const chinese = read();
+    for (const [at, words] of chinese.entries()) expect(words, english[at]).not.toBe(english[at]);
+    expect(facesOf(BOLT).map((request) => (request.call === "card" ? request.locale : ""))).toEqual(["en", "zh-CN"]);
+  });
+
+  it("#9420 the stylesheet lets the browser skip the list's faces and no other patch face", () => {
+    const css = readFileSync(resolve(dirname(fileURLToPath(import.meta.url)), "patches.css"), "utf8");
+    const rule = (selector: string): string => new RegExp(`^\\${selector} \\{([^}]*)\\}`, "m").exec(css)?.[1] ?? "";
+    expect(rule(".patch-face--deferred")).toContain("content-visibility: auto;");
+    expect(rule(".patch-face")).toContain("aspect-ratio: 5 / 7;");
+    expect(rule(".patch-face")).not.toContain("content-visibility");
   });
 });

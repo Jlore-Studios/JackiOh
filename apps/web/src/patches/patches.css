@@ -145,6 +145,13 @@
   aspect-ratio: 5 / 7;
 }
 
+/* #9420: the list's faces only. The browser skips one off screen and reports it nearing, which draws it
+   (NearFace.tsx). The margin lets what a face paints past its box show, as in the pool (deckbuilder.css). */
+.patch-face--deferred {
+  content-visibility: auto;
+  overflow-clip-margin: 24px;
+}
+
 .patch-status {
   display: flex;
   flex-direction: column;

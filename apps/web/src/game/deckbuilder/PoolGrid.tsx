@@ -36,6 +36,7 @@ import {
   useInspectTrigger,
 } from "../../cards/index.ts";
 import { faceModelIn } from "../faces.ts";
+import { NearFace } from "../../cards/NearFace.tsx";
 import { OwnershipContext, type CardOwnership } from "../../cards/cosmetics.ts";
 import { FullArtOwned, OwnCopy, useFullArt, useOwnCopy } from "../../cards/fullArt.ts";
 import { readerName, readerTerms } from "../../cards/chinese.ts";
@@ -170,36 +171,6 @@ export function poolCardLabel(
   return t("{card}. Show details", { card: parts.join(t(", ")) });
 }
 
-/** Whether the browser reports a `content-visibility: auto` holder nearing the screen. */
-const SEES_NEAR =
-  typeof HTMLElement !== "undefined" && "oncontentvisibilityautostatechange" in HTMLElement.prototype;
-
-/**
- * A pool card's face, drawn the first time the browser un-skips its holder and kept after; a skipped face
- * holds nothing, since reading its style forces a layout of the whole page. No event: every face at once.
- */
-function PoolFace({ children }: { children: ReactNode }): ReactElement {
-  const holder = useRef<HTMLSpanElement>(null);
-  const [near, setNear] = useState(!SEES_NEAR);
-  // Before the first frame, which is when the browser decides whether the holder is skipped.
-  useLayoutEffect(() => {
-    const element = holder.current;
-    if (near || element === null) return undefined;
-    const onState = (event: Event): void => {
-      if ((event as Event & { skipped?: boolean }).skipped === false) setNear(true);
-    };
-    element.addEventListener("contentvisibilityautostatechange", onState);
-    return () => {
-      element.removeEventListener("contentvisibilityautostatechange", onState);
-    };
-  }, [near]);
-  return (
-    <span ref={holder} className="db-card-face" aria-hidden="true" data-skippable="">
-      {near ? children : null}
-    </span>
-  );
-}
-
 /** R6124000: a card's win rate as the card detail reads it, or "not enough games". */
 function PoolWinRate({ cardId, rate }: { cardId: string; rate: CardWinRateInfo | undefined }): ReactElement {
   const text = rate !== undefined && rate.hasEnoughGames && rate.winRate !== null ? winRateText(rate.winRate) : null;
@@ -281,11 +252,11 @@ function PoolItem({ cardId, def, deck, fresh, area, rate, rated, onInspect }: Po
         {/* `data-skippable` (fit.ts SKIPPABLE_ATTRIBUTE): deckbuilder.css lets the browser skip the
             face's layout off screen, and the face is drawn and fitted when it is near (#263). */}
         {/* R2098000: its terms show their rule on hover and long press; they take no focus inside this button, whose face is aria-hidden. */}
-        <PoolFace>
+        <NearFace className="db-card-face" aria-hidden="true">
           <TermTips>
             <CardFace face={face} layout="full" lazyArt worn={worn} />
           </TermTips>
-        </PoolFace>
+        </NearFace>
         {fresh ? (
           <span className="db-new" data-new-set={def.set} aria-hidden="true">
             {t("New")}

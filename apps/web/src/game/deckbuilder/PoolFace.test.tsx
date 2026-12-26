@@ -1,4 +1,4 @@
-// A pool card's face is drawn the first time the browser un-skips its holder (PoolGrid's PoolFace):
+// A pool card's face is drawn the first time the browser un-skips its holder (PoolGrid's NearFace):
 // a skipped face holds nothing, since every style read inside a skipped face lays the page out.
 // jsdom has no `content-visibility`, so the event's handler is stubbed in before PoolGrid loads.
 

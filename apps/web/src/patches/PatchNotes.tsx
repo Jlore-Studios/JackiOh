@@ -5,7 +5,7 @@
 // legend jumps to any entry, opening its line and its cards (R3012000), as an address hash does. Public
 // patch data only (rule 7).
 
-import { createContext, useCallback, useContext, useEffect, useId, useMemo, useState, type ReactElement } from "react";
+import { createContext, memo, useCallback, useContext, useEffect, useId, useMemo, useState, type ReactElement } from "react";
 import { createPortal } from "react-dom";
 
 import type { CardDef, CardDefs } from "@jackioh/shared";
@@ -16,7 +16,7 @@ import { LoadFailed } from "../failed/LoadFailed.tsx";
 import { CardDetail } from "../cards/inspect/CardDetail.tsx";
 import { CardDefsProvider } from "../cards/refContext.tsx";
 import { Dialog } from "../game/Dialog.tsx";
-import { formatDay, formatNumber, t } from "../i18n/i18n.ts";
+import { formatDay, formatNumber, t, useLocale } from "../i18n/i18n.ts";
 import { patchCountWord, snapshotCountWord } from "../game/countWords.ts";
 import { Skeleton, useShownAfterDelay } from "../skeleton/Skeleton.tsx";
 import { ChangeList, changeSummary } from "./ChangeList.tsx";
@@ -77,7 +77,15 @@ function NameButton({ def, onOpen }: { def: CardDef; onOpen: OpenCard }): ReactE
   );
 }
 
-function ChangedCard({ delta, onOpen }: { delta: Extract<CardDelta, { kind: "changed" }>; onOpen: OpenCard }): ReactElement {
+/** #9420: memoized, since a release can change hundreds of cards; it follows the language itself. */
+const ChangedCard = memo(function ChangedCard({
+  delta,
+  onOpen,
+}: {
+  delta: Extract<CardDelta, { kind: "changed" }>;
+  onOpen: OpenCard;
+}): ReactElement {
+  useLocale();
   return (
     <li className="patch-card" data-testid={patchTestid.changedCard} data-card={delta.id}>
       {/* The face opens the card too, for a mouse or a finger; the keyboard has the name. */}
@@ -87,7 +95,7 @@ function ChangedCard({ delta, onOpen }: { delta: Extract<CardDelta, { kind: "cha
           onOpen(delta.id);
         }}
       >
-        <PatchFace def={delta.def} face={faceShown(delta)} />
+        <PatchFace def={delta.def} face={faceShown(delta)} deferred />
       </div>
       <div className="patch-card__body">
         <h5 className="patch-card__name">
@@ -97,7 +105,7 @@ function ChangedCard({ delta, onOpen }: { delta: Extract<CardDelta, { kind: "cha
       </div>
     </li>
   );
-}
+});
 
 function Section({ title, count, children }: { title: string; count: number; children: ReactElement }): ReactElement {
   const headingId = useId();
@@ -186,8 +194,12 @@ function CardsView({ cards: all, query, onOpen }: { cards: PatchCards; query: st
   );
 }
 
-/** R507, R3944002: a daily patch's basis is the snapshot before its first micro. */
-function PatchCardsPanel({ basis, onOpen }: { basis: CardsBasis; onOpen: OpenCard }): ReactElement {
+/**
+ * R507, R3944002: a daily patch's basis is the snapshot before its first micro. #9420: memoized, so opening a
+ * card or a new entry in view leaves its list alone.
+ */
+const PatchCardsPanel = memo(function PatchCardsPanel({ basis, onOpen }: { basis: CardsBasis; onOpen: OpenCard }): ReactElement {
+  useLocale();
   const source = usePatchSource();
   const [query, setQuery] = useState("");
   const { patch, before: beforeVersion } = basis;
@@ -234,7 +246,7 @@ function PatchCardsPanel({ basis, onOpen }: { basis: CardsBasis; onOpen: OpenCar
       <CardsView cards={read.value} query={query} onOpen={onOpen} />
     </div>
   );
-}
+});
 
 /** R724001: one heading level lower under a micro's own title (R3012000). */
 function PlayerNoteView({ note, nested = false }: { note: PlayerNote | undefined; nested?: boolean }): ReactElement | null {
