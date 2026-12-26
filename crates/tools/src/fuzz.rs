@@ -10,7 +10,8 @@
 //!      turn cap at TURN_CAP_PLAYER_TURNS player-turns) inside a bounded number of actions; hitting the
 //!      bound is a reported failure, so a loop fails loudly instead of hanging CI.
 //!   3. REPLAY EQUALITY: folding `(seed, decks, log)` in a fresh `create_game` reproduces the same
-//!      state hash, with no rejected actions (§9.3).
+//!      state hash, with no rejected actions (§9.3). A game's end is played
+//!      once, from the restored checkpoint (#9389).
 //!   4. FAILURE DETAIL: every card id in the failing seed's two decks is named in the report.
 //!
 //! At every step, INVARIANTS: every invariant `testkit::invariants` lists holds on every applicable state or action
@@ -1858,7 +1859,7 @@ impl GameSetup {
     }
 
     /// What `create_game` takes: the stream, `decks`, handicaps and the start's inputs (from
-    /// `start-inputs-`). Equal on every call, so the fold and checkpoint rebuild the game from `fold_args`.
+    /// `start-inputs-`). Equal on every call, so the fold and checkpoint rebuild the game from it.
     pub(crate) fn create_options(&self, decks: (Vec<String>, Vec<String>)) -> CreateGameOptions {
         self.create_options_from(decks, (&BOARD_POOL, &FUSABLE_UNITS))
     }
@@ -1907,6 +1908,7 @@ impl GameSetup {
 
     /// What `fold` takes to replay `log` over `decks`: `create_options`' setup (§9.3, R180, R187, R433,
     /// R417, R678, R2702000).
+    #[cfg(test)]
     fn fold_args(&self, decks: (Vec<String>, Vec<String>), log: Vec<Action>) -> FoldArgs {
         fold_args_from_options(&self.create_options(decks), log)
     }
@@ -2239,21 +2241,23 @@ fn check_termination(setup: &GameSetup, run: &GameRun) -> Result<(), FuzzFailure
 }
 
 /// Where the serialized restart starts: the drawn step, whether it holds paused work, and the state folding
-/// `log[..step]` reaches.
+/// `log[..step]` reaches, not yet held to the live game.
 pub(crate) struct CheckpointStart<S> {
     pub(crate) step: usize,
     pub(crate) paused: bool,
     pub(crate) state: S,
 }
 
-/// `fold(args)`, and the state that fold held after `step` actions, so the restart need not fold them again.
-fn fold_in_two(mut args: FoldArgs, step: usize) -> (FoldResult, GameState) {
-    let tail = args.log.split_off(step);
-    let prefix = fold(&args);
-    let mut errors = prefix.errors;
-    let mut state: Option<GameState> = None;
-    for action in &tail {
-        let result = reduce(state.as_ref().unwrap_or(&prefix.state), action);
+/// `fold` past its prefix, refusals added to `errors`.
+fn fold_tail(
+    state: &GameState,
+    tail: &[Action],
+    mut errors: Vec<FoldError>,
+    continue_with: Reducer,
+) -> FoldResult {
+    let mut reached: Option<GameState> = None;
+    for action in tail {
+        let result = continue_with(reached.as_ref().unwrap_or(state), action);
         if let Some(error) = result.error {
             errors.push(FoldError {
                 nonce: action.nonce.clone(),
@@ -2261,50 +2265,35 @@ fn fold_in_two(mut args: FoldArgs, step: usize) -> (FoldResult, GameState) {
             });
             continue;
         }
-        state = Some(result.state);
+        reached = Some(result.state);
     }
-    let state = state.unwrap_or_else(|| prefix.state.clone());
-    (FoldResult { state, errors }, prefix.state)
+    let state = reached.unwrap_or_else(|| state.clone());
+    FoldResult { state, errors }
 }
 
-/// Assertion 3: `(seed, log)` is the truth (§9.3): fold from scratch and compare the hash.
-fn check_replay(setup: &GameSetup, run: &GameRun) -> Result<CheckpointStart<GameState>, FuzzFailure> {
-    check_replayed(setup, run, setup.fold_args(run.decks.clone(), run.log.clone()))
+fn refused_nothing(errors: &[FoldError], at: At) -> Result<(), FuzzFailure> {
+    let Some(first) = errors.first() else {
+        return Ok(());
+    };
+    Err(FuzzFailure::new(
+        FailureStage::Replay,
+        format!(
+            "replaying the log rejected {} action(s); first at nonce \"{}\": {}",
+            errors.len(),
+            first.nonce,
+            first.error
+        ),
+        at,
+    ))
 }
 
-fn check_replay_with_options(
-    setup: &GameSetup,
-    options: &CreateGameOptions,
-    run: &GameRun,
-) -> Result<CheckpointStart<GameState>, FuzzFailure> {
-    check_replayed(setup, run, fold_args_from_options(options, run.log.clone()))
-}
-
-fn check_replayed(
-    setup: &GameSetup,
-    run: &GameRun,
-    fold_args: FoldArgs,
-) -> Result<CheckpointStart<GameState>, FuzzFailure> {
+/// Assertion 3: `(seed, log)` is the truth (§9.3), `replayed` being a fold of the whole log.
+fn judge_replay(run: &GameRun, replayed: &FoldResult) -> Result<(), FuzzFailure> {
     let at = At {
         turn: run.state.turn,
         actions: run.log.len(),
     };
-    register_all();
-    let (step, paused) = checkpoint_step(&setup.stream("checkpoint-"), &run.paused, run.log.len());
-    let (replayed, prefix) = fold_in_two(fold_args, step);
-
-    if let Some(first) = replayed.errors.first() {
-        return Err(FuzzFailure::new(
-            FailureStage::Replay,
-            format!(
-                "replaying the log rejected {} action(s); first at nonce \"{}\": {}",
-                replayed.errors.len(),
-                first.nonce,
-                first.error
-            ),
-            at,
-        ));
-    }
+    refused_nothing(&replayed.errors, at)?;
 
     let live = hash_state(&run.state);
     let again = hash_state(&replayed.state);
@@ -2338,10 +2327,70 @@ fn check_replayed(
             at,
         ));
     }
+    Ok(())
+}
+
+#[cfg(test)]
+fn check_replay(setup: &GameSetup, run: &GameRun) -> Result<CheckpointStart<GameState>, FuzzFailure> {
+    check_replayed(setup, run, setup.fold_args(run.decks.clone(), run.log.clone()))
+}
+
+fn check_replay_with_options(
+    setup: &GameSetup,
+    options: &CreateGameOptions,
+    run: &GameRun,
+) -> Result<CheckpointStart<GameState>, FuzzFailure> {
+    check_replayed(setup, run, fold_args_from_options(options, run.log.clone()))
+}
+
+/// Assertion 3 up to the checkpoint; the rest is `check_replay_and_restart`'s.
+fn check_replayed(
+    setup: &GameSetup,
+    run: &GameRun,
+    mut fold_args: FoldArgs,
+) -> Result<CheckpointStart<GameState>, FuzzFailure> {
+    register_all();
+    let (step, paused) = checkpoint_step(&setup.stream("checkpoint-"), &run.paused, run.log.len());
+    let tail = fold_args.log.split_off(step);
+    let prefix = fold(&fold_args);
+    if !prefix.errors.is_empty() {
+        // The report counts the whole log's refusals.
+        let whole = fold_tail(&prefix.state, &tail, prefix.errors, reduce);
+        let at = At {
+            turn: run.state.turn,
+            actions: run.log.len(),
+        };
+        refused_nothing(&whole.errors, at)?;
+    }
     Ok(CheckpointStart {
         step,
         paused,
-        state: prefix,
+        state: prefix.state,
+    })
+}
+
+/// The replay check and the restart, the tail played once (#9389). A failing restart plays it unrestored
+/// too: if that fails as well, the failure is the replay's.
+fn check_replay_and_restart(
+    setup: &GameSetup,
+    options: &CreateGameOptions,
+    run: &GameRun,
+    continue_with: Reducer,
+) -> Result<CheckpointReport, FuzzFailure> {
+    let from = check_replay_with_options(setup, options, run)?;
+    check_serial_restart_with_options(
+        setup,
+        options,
+        &run.log,
+        &run.state,
+        &run.paused,
+        Some(&from),
+        continue_with,
+    )
+    .or_else(|restart| {
+        let unrestored = fold_tail(&from.state, &run.log[from.step..], Vec::new(), continue_with);
+        judge_replay(run, &unrestored)?;
+        Err(restart)
     })
 }
 
@@ -2487,9 +2536,7 @@ struct CheckpointReport {
     ms: u128,
 }
 
-/// Assertion 4: state survives a serialized restart at the checkpoint step. Fails in the "checkpoint"
-/// stage, or when its round trip takes over `CHECKPOINT_TIME_BOUND_MS`. Without `from` it folds the prefix
-/// itself.
+#[cfg(test)]
 fn check_serial_restart(
     setup: &GameSetup,
     decks: &(Vec<String>, Vec<String>),
@@ -2501,8 +2548,7 @@ fn check_serial_restart(
     check_serial_restart_with(setup, decks, log, live, paused, from, reduce)
 }
 
-/// `check_serial_restart` with the rest of the log applied through `continue_with` (`reduce`; a test
-/// plants a slow one).
+#[cfg(test)]
 fn check_serial_restart_with(
     setup: &GameSetup,
     decks: &(Vec<String>, Vec<String>),
@@ -2518,18 +2564,21 @@ fn check_serial_restart_with(
         log,
         live,
         paused,
-        from,
+        from.as_ref(),
         continue_with,
     )
 }
 
+/// Assertion 4: state survives a serialized restart at the checkpoint step, the rest of the log applied
+/// through `continue_with` (`reduce`; a test plants a slow or broken one). Fails in the "checkpoint" stage,
+/// or when its round trip takes over `CHECKPOINT_TIME_BOUND_MS`. Without `from` it folds the prefix itself.
 fn check_serial_restart_with_options(
     setup: &GameSetup,
     options: &CreateGameOptions,
     log: &[Action],
     live: &GameState,
     paused: &[usize],
-    from: Option<CheckpointStart<GameState>>,
+    from: Option<&CheckpointStart<GameState>>,
     continue_with: Reducer,
 ) -> Result<CheckpointReport, FuzzFailure> {
     let at = At {
@@ -2537,6 +2586,7 @@ fn check_serial_restart_with_options(
         actions: log.len(),
     };
     register_all();
+    let folded;
     let from = if let Some(from) = from {
         from
     } else {
@@ -2554,17 +2604,19 @@ fn check_serial_restart_with_options(
                 at,
             ));
         }
-        CheckpointStart {
+        folded = CheckpointStart {
             step,
             paused,
             state: prefix.state,
-        }
+        };
+        &folded
     };
     let started_at = Instant::now();
     let mut state = verify_round_trip(&from.state, hash_state, round_trip)
         .map_err(|message| FuzzFailure::new(FailureStage::Checkpoint, message, at))?;
     // The restart's cost ends here; the continuation is held to the live hash and ending, untimed.
     let ms = started_at.elapsed().as_millis();
+    // From the restored state: only that shows `fused_scripts`, skipped by JSON and equality, is rebuilt (R179).
     for action in &log[from.step..] {
         let result = continue_with(&state, action);
         if let Some(error) = &result.error {
@@ -3903,21 +3955,7 @@ fn run_seed_with_options(
             actions: run.log.len(),
         });
         check_termination(setup, &run)?;
-        let checkpoint = if setup.recorded {
-            let from = Some(check_replay_with_options(setup, options, &run)?);
-            check_serial_restart_with_options(
-                setup,
-                options,
-                &run.log,
-                &run.state,
-                &run.paused,
-                from,
-                reduce,
-            )?
-        } else {
-            let from = Some(check_replay(setup, &run)?);
-            check_serial_restart(setup, &run.decks, &run.log, &run.state, &run.paused, from)?
-        };
+        let checkpoint = check_replay_and_restart(setup, options, &run, reduce)?;
         Ok(Passed {
             hash: hash_state(&run.state),
             reason: run
@@ -5298,6 +5336,15 @@ pub(crate) mod tests {
             .clone()
         }
 
+        fn replay_and_restart(
+            run: &GameRun,
+            continue_with: Reducer,
+        ) -> Result<CheckpointReport, FuzzFailure> {
+            let setup = GameSetup::gate(1);
+            let options = setup.create_options(run.decks.clone());
+            check_replay_and_restart(&setup, &options, run, continue_with)
+        }
+
         fn seed_one_checkpoint(
             run: &GameRun,
             log: &[Action],
@@ -5384,7 +5431,7 @@ pub(crate) mod tests {
                 "seed 1 must create a card, or this plants nothing"
             );
             run.state.generators.clear();
-            let Err(failure) = check_replay(&GameSetup::gate(1), &run) else {
+            let Err(failure) = replay_and_restart(&run, reduce) else {
                 panic!("a replay that loses the generators record must fail");
             };
             assert_eq!(failure.stage, FailureStage::Replay, "{}", failure.message);
@@ -5396,7 +5443,7 @@ pub(crate) mod tests {
             let _preview = preview_every_set();
             let mut run = seed_one();
             run.state.applied.clear();
-            let Err(failure) = check_replay(&GameSetup::gate(1), &run) else {
+            let Err(failure) = replay_and_restart(&run, reduce) else {
                 panic!("a replay that empties the applied record must fail");
             };
             assert_eq!(failure.stage, FailureStage::Replay, "{}", failure.message);
@@ -5549,7 +5596,11 @@ pub(crate) mod tests {
                 let args = setup.fold_args(run.decks.clone(), log.to_vec());
                 let whole = fold(&args);
                 for &step in steps {
-                    let (two, _) = fold_in_two(args.clone(), step);
+                    let prefix = fold(&FoldArgs {
+                        log: log[..step].to_vec(),
+                        ..args.clone()
+                    });
+                    let two = fold_tail(&prefix.state, &log[step..], prefix.errors, reduce);
                     assert_eq!(two.errors, whole.errors, "split at {step}");
                     assert!(two.state == whole.state, "split at {step}");
                 }
@@ -5595,6 +5646,119 @@ pub(crate) mod tests {
                 panic!("a restart from a tampered state must fail");
             };
             assert_eq!(failure.stage, FailureStage::Checkpoint, "{}", failure.message);
+        }
+
+        thread_local! {
+            static CONTINUED: Cell<usize> = const { Cell::new(0) };
+        }
+
+        fn counted_continuation(state: &GameState, action: &Action) -> ReduceResult {
+            CONTINUED.with(|count| count.set(count.get() + 1));
+            reduce(state, action)
+        }
+
+        /// Fails only the pass that runs first.
+        fn refuses_once(state: &GameState, action: &Action) -> ReduceResult {
+            if CONTINUED.with(|count| count.replace(count.get() + 1)) == 0 {
+                return ReduceResult {
+                    state: state.clone(),
+                    events: Vec::new(),
+                    error: Some("planted refusal".to_string()),
+                };
+            }
+            reduce(state, action)
+        }
+
+        #[test]
+        fn a_passing_seed_applies_each_action_after_the_checkpoint_once() {
+            let _preview = preview_every_set();
+            let run = seed_one();
+            let stream = GameSetup::gate(1).stream("checkpoint-");
+            let (step, _) = checkpoint_step(&stream, &run.paused, run.log.len());
+            CONTINUED.with(|count| count.set(0));
+            replay_and_restart(&run, counted_continuation)
+                .unwrap_or_else(|failure| panic!("{}", failure.message));
+            assert!(
+                step < run.log.len(),
+                "seed 1's checkpoint at {step} leaves no tail"
+            );
+            assert_eq!(CONTINUED.with(Cell::get), run.log.len() - step);
+        }
+
+        #[test]
+        fn the_replay_check_leaves_the_tail_to_the_restart() {
+            let _preview = preview_every_set();
+            let mut run = seed_one();
+            let mut after = run.log.last().cloned().expect("seed 1 played an action");
+            after.nonce = "planted-after-the-ending".to_string();
+            run.log.push(after);
+            let setup = GameSetup::gate(1);
+            let from = check_replay(&setup, &run).unwrap_or_else(|failure| panic!("{}", failure.message));
+            let drawn = checkpoint_step(&setup.stream("checkpoint-"), &run.paused, run.log.len());
+            assert_eq!((from.step, from.paused), drawn);
+            let Err(failure) = replay_and_restart(&run, reduce) else {
+                panic!("an action after the ending must fail the seed");
+            };
+            assert_eq!(failure.stage, FailureStage::Replay, "{}", failure.message);
+            assert!(
+                failure
+                    .message
+                    .starts_with("replaying the log rejected 1 action(s)"),
+                "{}",
+                failure.message
+            );
+        }
+
+        #[test]
+        fn a_refusal_before_the_checkpoint_counts_the_whole_logs_refusals() {
+            let _preview = preview_every_set();
+            let mut run = seed_one();
+            let mut late = run.log.last().cloned().expect("seed 1 played an action");
+            late.nonce = "planted-late".to_string();
+            let mut early = late.clone();
+            early.nonce = "planted-early".to_string();
+            early.player_id = PlayerId::P1;
+            early.body = ActionBody::Answer {
+                choice_id: "planted-no-such-prompt".to_string(),
+                selection: Vec::new(),
+            };
+            run.log.insert(0, early);
+            run.log.push(late);
+            let Err(failure) = check_replay(&GameSetup::gate(1), &run) else {
+                panic!("a refusal before the checkpoint must fail the replay check");
+            };
+            assert_eq!(failure.stage, FailureStage::Replay, "{}", failure.message);
+            assert!(
+                failure
+                    .message
+                    .starts_with("replaying the log rejected 2 action(s); first at nonce \"planted-early\""),
+                "{}",
+                failure.message
+            );
+        }
+
+        #[test]
+        fn a_mismatch_that_fails_without_the_restore_too_is_reported_in_the_replay_stage() {
+            let _preview = preview_every_set();
+            let mut run = seed_one();
+            run.state.players[PlayerId::P1].hero.health += 1;
+            let Err(failure) = replay_and_restart(&run, reduce) else {
+                panic!("a live state the log never reaches must fail the seed");
+            };
+            assert_eq!(failure.stage, FailureStage::Replay, "{}", failure.message);
+            assert!(failure.message.starts_with("replay hash"), "{}", failure.message);
+        }
+
+        #[test]
+        fn a_failure_only_the_restored_game_meets_stays_in_the_checkpoint_stage() {
+            let _preview = preview_every_set();
+            let run = seed_one();
+            CONTINUED.with(|count| count.set(0));
+            let Err(failure) = replay_and_restart(&run, refuses_once) else {
+                panic!("a refusal in the restored game must fail the seed");
+            };
+            assert_eq!(failure.stage, FailureStage::Checkpoint, "{}", failure.message);
+            assert!(failure.message.contains("planted refusal"), "{}", failure.message);
         }
 
         #[test]
@@ -9016,8 +9180,8 @@ pub(crate) mod tests {
             let seed = setup.seed;
             let run = play_game(setup, decks, reduce).unwrap_or_else(|failure| fail(seed, failure));
             check_termination(setup, &run).unwrap_or_else(|failure| fail(seed, failure));
-            let from = check_replay(setup, &run).unwrap_or_else(|failure| fail(seed, failure));
-            check_serial_restart(setup, &run.decks, &run.log, &run.state, &run.paused, Some(from))
+            let options = setup.create_options(run.decks.clone());
+            check_replay_and_restart(setup, &options, &run, reduce)
                 .unwrap_or_else(|failure| fail(seed, failure));
             run
         }
