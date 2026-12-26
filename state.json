@@ -33717,6 +33717,9 @@
       "requested_by": "jgoetzmann-bot",
       "stop_requested": false,
       "suggestion": true
+    },
+    "9413": {
+      "suggestion": true
     }
   },
   "labels_synced": "b38e7fc47aa2afbe",
@@ -60145,13 +60148,6 @@
     ],
     "decided": [
       {
-        "at": "2026-11-24T13:50:10Z",
-        "number": 4730,
-        "title": "Patch: a banned account's open queue tickets pair with no one",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-11-24T14:41:06Z",
         "number": 4693,
         "title": "Patch: a GIGA Unit with Crater locks all four of its spanned zones on arrival",
@@ -61541,6 +61537,13 @@
         "at": "2026-12-26T09:42:27Z",
         "number": 9412,
         "title": "Patch: a bot's owner keeps seeing why it was throttled or suspended, and that it has already qualified",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-26T09:42:35Z",
+        "number": 9413,
+        "title": "Patch: a bot that is matched and never shows up counts as having abandoned the game",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
