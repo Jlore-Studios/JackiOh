@@ -31819,3 +31819,4 @@ observed_at,subscription,source,during,run_id,util_5h,resets_5h,util_7d,resets_7
 2026-12-26T20:21:47Z,claude-7,stream,call,52003181900,2,2026-12-27T00:50:00Z,,,allowed,50,,
 2026-12-26T20:29:47Z,claude-7,stream,call,52003181900,3,2026-12-27T00:50:00Z,,,allowed,50,,
 2026-12-26T20:40:35Z,claude-7,stream,call,52003181900,3,2026-12-27T00:50:00Z,,,allowed,50,,
+2026-12-26T20:57:46Z,claude-1,ping,before,52007497962,54,2026-12-27T00:00:00Z,,,allowed,40,,
