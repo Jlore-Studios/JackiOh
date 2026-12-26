@@ -35063,16 +35063,17 @@
       "merge_owner": "claude-6",
       "merged": true,
       "pending_request": false,
-      "provider": "claude-6",
+      "provider": "claude-8",
       "question": "",
       "queued_at": "2026-12-26T15:15:00Z",
       "requested_by": "jgoetzmann-bot",
       "round_tier": "medium",
-      "run_id": "51966945890",
+      "run_id": "pending:6437ff2f-1798300816",
       "runs_on": "ubuntu-latest",
       "source": "",
+      "spot_check": true,
       "spot_check_n": 1595,
-      "started_at": "2026-12-26T15:17:26Z",
+      "started_at": "2026-12-26T16:00:55Z",
       "stop_requested": false,
       "taken_asks": [],
       "verdict_rounds": 1,
@@ -35622,9 +35623,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-26T15:55:30Z",
+    "at": "2026-12-26T16:00:55Z",
     "url": "",
-    "what": "suggestions (rules) on claude-4"
+    "what": "spot-check #9440 on claude-8"
   },
   "last_sweep": {
     "at": "2026-12-26T15:50:24Z",
@@ -62022,7 +62023,15 @@
         "n": 1595,
         "pr": 9440,
         "queued_at": "2026-12-26T15:59:59Z",
+        "reviewer": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-8",
+          "tier": "strong"
+        },
+        "run_id": "pending:6437ff2f-1798300816",
         "sha": "172302d4b096ef3db287580a4ed2dfa8e57afd3a",
+        "started_at": "2026-12-26T16:00:55Z",
         "status": "queued",
         "title": "Patch: a pull request that changes card faces runs their board, prompt and in-play checks, split from the whole-catalog sweep",
         "tries": 0
