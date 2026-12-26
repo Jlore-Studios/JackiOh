@@ -2131,3 +2131,6 @@ A card added after the sections above has one row here, keyed by its id. A perso
 | puzzlebox-018 | Pressure Vessel | Meets | Stats double 1/3 → 2/6, the damage doubles and it no longer hits its own side. |
 | puzzlebox-019 | Blood Idol | Meets | Stats double 3/2 → 6/4 and the price its Death asks is paid by the enemy hero. |
 | puzzlebox-020 | Short Fuse | Meets | The Death goes off twice where the base sets it off once. |
+| battlegrounds-003 | Human Harbinger | Meets | Stats double 5/6 → 10/12, the aura 2 → 4, and its Death's Prime is Radiant, itself twice the base Prime. |
+| battlegrounds-008 | Felinor Flagbearer | Meets | Stats double 3/3 → 6/6, the aura 1 → 2, and its Death's Prime is Radiant, itself twice the base Prime. |
+| battlegrounds-014 | Nine-Lives Accountant | Meets | Stats double 4/5 → 8/10 and each payment doubles +2/+2 → +4/+4; the ninth death pays on both faces. |

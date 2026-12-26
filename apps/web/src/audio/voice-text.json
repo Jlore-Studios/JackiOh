@@ -9975,6 +9975,16 @@
     },
     "puzzlebox-020": {
       "cast": "Too late to run."
+    },
+    "battlegrounds-005": {
+      "play": "Evening. We saw everything.",
+      "attack": "Not on this street!",
+      "death": "Someone... call it in."
+    },
+    "battlegrounds-014": {
+      "play": "Nine lives, itemized.",
+      "attack": "Consider this an audit.",
+      "death": "Write me off."
     }
   },
   "emotes": {

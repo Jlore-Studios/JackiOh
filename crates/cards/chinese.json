@@ -1814,5 +1814,18 @@
   "puzzlebox-018": {"name":"高压容器","base":"亡语：对双方英雄和所有单位造成{damage}点伤害。","radiant":"亡语：对所有敌人造成{damage}点伤害。"},
   "puzzlebox-019": {"name":"鲜血神像","base":"亡语：对你的英雄造成{damage}点伤害。","radiant":"亡语：对敌方英雄造成{damage}点伤害。"},
   "puzzlebox-020": {"name":"短引信","base":"触发一个单位的亡语。","radiant":"触发一个单位的亡语{repeats}次。"},
-  "battlegrounds-001": {"name":"抄袭：碰撞测试假人","base":"嘲讽\n亡语：对随机一个敌方单位造成{damage}点伤害。","radiant":"嘲讽\n亡语：对随机一个敌方单位造成{damage}点伤害。"}
+  "battlegrounds-001": {"name":"抄袭：碰撞测试假人","base":"嘲讽\n亡语：对随机一个敌方单位造成{damage}点伤害。","radiant":"嘲讽\n亡语：对随机一个敌方单位造成{damage}点伤害。"},
+  "battlegrounds-002": {"name":"掠夺者","base":"突袭\n此单位消灭一个单位后，其获得+{buff}/+{buff}。","radiant":"突袭\n此单位消灭一个单位后，其获得+{buff}/+{buff}。"},
+  "battlegrounds-003": {"name":"人类先驱","base":"嘲讽\n光环：你的其他人类拥有+{aura}/+{aura}。\n亡语：召唤一个至尊人类先驱。","radiant":"嘲讽\n光环：你的其他人类拥有+{aura}/+{aura}。\n亡语：召唤一个光辉至尊人类先驱。"},
+  "battlegrounds-004": {"name":"突袭衍生物首领","base":"战斗开始时：召唤{tokens}个突袭衍生物。每个都会攻击一个随机敌方单位。","radiant":"战斗开始时：召唤{tokens}个突袭衍生物。每个都会攻击一个随机敌方单位。"},
+  "battlegrounds-005": {"name":"邻里守望","base":"当一个友方单位失去圣盾时，使你的人类获得+{buff}攻击力。","radiant":"当一个友方单位失去圣盾时，使你的人类获得+{buff}攻击力。"},
+  "battlegrounds-006": {"name":"猫族觅食者","base":"亡语：将{grapes}张普通葡萄置入你的手牌。","radiant":"亡语：将{grapes}张普通葡萄置入你的手牌。"},
+  "battlegrounds-007": {"name":"轮回猫族","base":"当这张牌在你的墓地中时：你的一张陷阱揭示时，重新召唤此单位。","radiant":"当这张牌在你的墓地中时：你的一张陷阱揭示时，重新召唤此单位。"},
+  "battlegrounds-008": {"name":"猫族旗手","base":"光环：你的其他猫族拥有+{aura}/+{aura}。\n亡语：召唤一个至尊猫族旗手。","radiant":"光环：你的其他猫族拥有+{aura}/+{aura}。\n亡语：召唤一个光辉至尊猫族旗手。"},
+  "battlegrounds-009": {"name":"游击猫族","base":"战斗开始时：造成{damage}点伤害，随机分配到所有敌方单位身上。","radiant":"战斗开始时：造成{damage}点伤害，随机分配到所有敌方单位身上。"},
+  "battlegrounds-010": {"name":"巨型猫族","base":"顺劈","radiant":"顺劈"},
+  "battlegrounds-011": {"name":"微不足道的猫族","base":"亡语：召唤一个法力值消耗为({cost})的随机单位。","radiant":"亡语：召唤一个法力值消耗为({cost})的随机单位。"},
+  "battlegrounds-012": {"name":"猫族复苏者","base":"亡语：重新召唤本场战斗中最先死亡的{count}个猫族，猫族复苏者除外。","radiant":"亡语：重新召唤本场战斗中最先死亡的{count}个猫族，猫族复苏者除外。"},
+  "battlegrounds-013": {"name":"猫族指挥官","base":"光环：你的猫族拥有+{aura}/+{aura}。\n战斗开始时：用猫族衍生物填满你的单位区。","radiant":"光环：你的猫族拥有+{aura}/+{aura}。\n战斗开始时：用猫族衍生物填满你的单位区。"},
+  "battlegrounds-014": {"name":"九命会计","base":"每当有第{deaths}个友方单位死亡后，永久使你的猫族获得+{buff}/+{buff}。","radiant":"每当有第{deaths}个友方单位死亡后，永久使你的猫族获得+{buff}/+{buff}。"}
 }

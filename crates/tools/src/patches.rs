@@ -8037,10 +8037,10 @@ mod tests {
             // FvH #178 makes a token of Infinite Assault, a single-player set no snapshot holds (R1420).
             let snapshot = pick(&["felinorsvshumans-178"]);
             let mut beside = carried_beside(&snapshot);
-            // R8363004: a held single-player set's cards are carried whatever the snapshot's cards name.
-            let held = beside.len();
-            beside.retain(|_, def| !jackioh_engine::wire::HELD_SINGLE_PLAYER_SETS.contains(&def.set));
-            assert!(beside.len() < held, "the held sets are carried");
+            // R8363004: a held single-player set's cards, and those they name, are carried whatever the snapshot's name.
+            let held = carried_beside(&jackioh_engine::CardDefs::new());
+            assert!(!held.is_empty() && held.keys().all(|id| beside.contains_key(id)));
+            beside.retain(|id, _| !held.contains_key(id));
             assert_eq!(
                 beside.keys().collect::<Vec<_>>(),
                 ["infiniteassault-041-1"],

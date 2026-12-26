@@ -9,7 +9,7 @@ use jackioh_engine::wire::{Keyword, KeywordKind, has_keyword};
 
 use super::content::{
     BgBackrowKind, BgCondition, BgContent, BgEffect, BgFilter, BgKind, BgOnce, BgPick, BgRule, BgSelect,
-    BgTiers, BgTrigger, BgWho,
+    BgTiers, BgTribe, BgTrigger, BgWho,
 };
 use super::{BgCard, BgFind, BgLater, BgSeat, BgStanding, BgState};
 use crate::config::{BG_FIND_OPTIONS, BG_HEALTH_FLOOR, BG_NESTED_MAX, BG_TIER_MAX};
@@ -290,7 +290,7 @@ impl<'a> Table<'a> {
         };
         named
             .into_iter()
-            .filter(|card| fits(self.content, card, &select.filter))
+            .filter(|card| fits(self.content, own, card, &select.filter))
             .map(|card| card.uid)
             .collect()
     }
@@ -599,7 +599,7 @@ impl<'a> Table<'a> {
                     .content
                     .spells
                     .values()
-                    .filter(|spell| within(spell.tier, low) && !skip.contains(&spell.id))
+                    .filter(|spell| !spell.token && within(spell.tier, low) && !skip.contains(&spell.id))
                     .map(|spell| &spell.id)
                     .collect();
                 self.rng(Stream::Seat(seat)).pick(&ids).map(|id| (*id).clone())
@@ -623,7 +623,7 @@ impl<'a> Table<'a> {
                         !unit.token
                             && within(unit.tier, low)
                             && !skip.contains(&unit.id)
-                            && entry_fits(unit, &unit.keywords, &pick.filter)
+                            && entry_fits(unit, &unit.tribes, &unit.keywords, &pick.filter)
                     })
                     .filter_map(|unit| {
                         let left = self.state.pool.get(&unit.id).copied().unwrap_or(0);
@@ -698,17 +698,20 @@ fn suits(content: &BgContent, own: &BgSeat, id: &str) -> bool {
     })
 }
 
+/// The tribes of a card `own` has: every rule reads them here, so what gives a card one is written once.
+pub(super) fn tribes_of(content: &BgContent, _own: &BgSeat, card: &BgCard) -> Vec<BgTribe> {
+    content
+        .units
+        .get(&card.id)
+        .map_or_else(Vec::new, |unit| unit.tribes.clone())
+}
+
 /// The Units of `tribe` on the board.
-pub(super) fn fielded_of(content: &BgContent, own: &BgSeat, tribe: super::BgTribe) -> usize {
+pub(super) fn fielded_of(content: &BgContent, own: &BgSeat, tribe: BgTribe) -> usize {
     own.board
         .iter()
         .flatten()
-        .filter(|card| {
-            content
-                .units
-                .get(&card.id)
-                .is_some_and(|unit| unit.tribes.contains(&tribe))
-        })
+        .filter(|card| tribes_of(content, own, card).contains(&tribe))
         .count()
 }
 
@@ -727,7 +730,7 @@ pub(super) fn shows(content: &BgContent, card: &BgCard, keyword: KeywordKind) ->
         })
 }
 
-pub(super) fn fits(content: &BgContent, card: &BgCard, filter: &BgFilter) -> bool {
+pub(super) fn fits(content: &BgContent, own: &BgSeat, card: &BgCard, filter: &BgFilter) -> bool {
     let Some(unit) = content.units.get(&card.id) else {
         return false;
     };
@@ -737,11 +740,11 @@ pub(super) fn fits(content: &BgContent, card: &BgCard, filter: &BgFilter) -> boo
         &unit.keywords
     };
     let keywords: Vec<Keyword> = face.iter().chain(&card.keywords).cloned().collect();
-    entry_fits(unit, &keywords, filter) && !(filter.plain && card.radiant)
+    entry_fits(unit, &tribes_of(content, own, card), &keywords, filter) && !(filter.plain && card.radiant)
 }
 
-fn entry_fits(unit: &super::BgUnit, keywords: &[Keyword], filter: &BgFilter) -> bool {
-    filter.tribe.is_none_or(|tribe| unit.tribes.contains(&tribe))
+fn entry_fits(unit: &super::BgUnit, tribes: &[BgTribe], keywords: &[Keyword], filter: &BgFilter) -> bool {
+    filter.tribe.is_none_or(|tribe| tribes.contains(&tribe))
         && filter.keyword.is_none_or(|kind| has_keyword(keywords, kind))
         && filter.tier_max.is_none_or(|tier| unit.tier <= tier)
         && (!filter.cry || unit.has_cry())
@@ -813,7 +816,7 @@ pub(super) fn targets_of(
         own.board
             .iter()
             .flatten()
-            .filter(|card| *source != Source::Unit(card.uid) && fits(content, card, filter))
+            .filter(|card| *source != Source::Unit(card.uid) && fits(content, own, card, filter))
             .map(|card| card.uid)
             .collect(),
     )

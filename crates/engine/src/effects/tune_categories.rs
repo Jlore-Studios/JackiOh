@@ -470,6 +470,7 @@ pub const TUNE_CATEGORIES: &[TuneCategory] = &[
             "cap",
             "card",
             "combo",
+            "deaths",
             "downsides",
             "drawLimit",
             "drones",

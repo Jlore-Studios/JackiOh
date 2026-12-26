@@ -9304,6 +9304,18 @@
     "puzzlebox-020": { // Short Fuse
       cast: { voice: "robot" },
     },
+    "battlegrounds-005": { // Neighborhood Watch
+      play: { voice: "guard" },
+      attack: { voice: "guard" },
+      death: { voice: "guard" },
+      hurt: { effect: "refusal" },
+    },
+    "battlegrounds-014": { // Nine-Lives Accountant
+      play: { voice: "sapi-cat" },
+      attack: { voice: "sapi-cat" },
+      death: { voice: "sapi-cat" },
+      hurt: { effect: "hiss" },
+    },
   },
   emotes: {
     vanilla: { persona: "plain" },

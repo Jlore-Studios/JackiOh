@@ -166,7 +166,7 @@ fn sum_defined(values: impl IntoIterator<Item = Option<i32>>) -> Option<i32> {
 /// One ingredient's face as its instance wears it: a token's summoned X/X (`stats_override`,
 /// `armor_override`) is its printed face (§7, R175, §10.4's layer 1), so a Fuse sums it, the X replacing only
 /// that token's Armor.
-fn worn_face(def: &CardDef, card: Option<&CardInstance>, radiant: bool) -> CardFace {
+fn worn_face(state: &GameState, def: &CardDef, card: Option<&CardInstance>, radiant: bool) -> CardFace {
     let face = if radiant { &def.radiant } else { &def.base };
     // R349: a token with no Radiant form doubles its X/X on the Radiant face.
     let stats = card.and_then(|card| {
@@ -176,6 +176,7 @@ fn worn_face(def: &CardDef, card: Option<&CardInstance>, radiant: bool) -> CardF
         };
         crate::layers::worn_stats_override(def, &worn)
     });
+    let stats = stats.or_else(|| crate::skirmish::numbers_of(state, &def.id, radiant));
     let armor = card.and_then(|card| card.armor_override);
     let keywords = match armor {
         None => face.keywords.clone(),
@@ -201,11 +202,20 @@ fn worn_face(def: &CardDef, card: Option<&CardInstance>, radiant: bool) -> CardF
 
 /// R77: one face: summed stats, united keywords, both texts; R469: a `forced` ingredient's Radiant face goes
 /// into both forms.
-fn fused_face(ingredients: &[CardInstance], defs: &[CardDef], radiant: bool, forced: &[bool]) -> CardFace {
+fn fused_face(
+    state: &GameState,
+    ingredients: &[CardInstance],
+    defs: &[CardDef],
+    radiant: bool,
+    forced: &[bool],
+) -> CardFace {
     let faces: Vec<CardFace> = defs
         .iter()
         .enumerate()
-        .map(|(at, def)| worn_face(def, ingredients.get(at), radiant || forced.get(at) == Some(&true)))
+        .map(|(at, def)| {
+            let radiant = radiant || forced.get(at) == Some(&true);
+            worn_face(state, def, ingredients.get(at), radiant)
+        })
         .collect();
     let attack = sum_defined(faces.iter().map(|face| face.attack));
     let health = sum_defined(faces.iter().map(|face| face.health));
@@ -453,11 +463,11 @@ fn build_def(
         snapshot_of: None,
         look_of: None,
         base: kept_piece_only(
-            fused_face(ingredients, defs, false, forced),
+            fused_face(state, ingredients, defs, false, forced),
             target_def.map(|def| &def.base),
         ),
         radiant: kept_piece_only(
-            fused_face(ingredients, defs, true, forced),
+            fused_face(state, ingredients, defs, true, forced),
             target_def.map(|def| &def.radiant),
         ),
     }

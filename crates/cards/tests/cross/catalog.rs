@@ -3869,16 +3869,31 @@ const PUZZLE_BOX: &[SpecRow] = &[
 ];
 
 /// §8.18.
-const BATTLEGROUNDS: &[SpecRow] = &[row(
-    "1",
-    "Plagiarized: Crash Test Dummy",
-    c(1),
-    T::Unit,
-    &[G::Plagiarized],
-    R::Rare,
-    st(1, 3),
-    st(2, 6),
-)];
+const BATTLEGROUNDS: &[SpecRow] = &[
+    row("1", "Plagiarized: Crash Test Dummy", c(1), T::Unit, &[G::Plagiarized], R::Rare, st(1, 3), st(2, 6)),
+    row("2", "Ravager", c(4), T::Unit, &[G::Human], R::Common, st(4, 5), st(8, 10)),
+    row("3", "Human Harbinger", c(3), T::Unit, &[G::Human, G::Catalyst], R::Legendary, st(5, 6), st(10, 12)),
+    row("4", "Rush Token Boss", c(4), T::Unit, &[G::Human], R::Rare, st(4, 7), st(8, 14)),
+    row("5", "Neighborhood Watch", c(4), T::Unit, &[G::Human], R::Rare, st(3, 5), st(6, 10)),
+    row("6", "Felinor Forager", c(1), T::Unit, &[G::Felinor], R::Common, st(2, 1), st(4, 2)),
+    row("7", "Recurring Felinor", c(2), T::Unit, &[G::Felinor], R::Rare, st(3, 2), st(6, 4)),
+    row(
+        "8",
+        "Felinor Flagbearer",
+        c(2),
+        T::Unit,
+        &[G::Felinor, G::Catalyst],
+        R::Legendary,
+        st(3, 3),
+        st(6, 6),
+    ),
+    row("9", "Guerilla Felinor", c(3), T::Unit, &[G::Felinor], R::Epic, st(4, 5), st(8, 10)),
+    row("10", "GIGA Felinor", c(4), T::Unit, &[G::Felinor], R::Common, st(5, 9), st(10, 18)),
+    row("11", "Paltry Felinor", c(1), T::Unit, &[G::Felinor], R::Rare, st(2, 2), st(4, 4)),
+    row("12", "Felinor Reanimator", c(2), T::Unit, &[G::Felinor], R::Epic, st(3, 5), st(6, 10)),
+    row("13", "Felinor Commander", c(4), T::Unit, &[G::Felinor], R::Legendary, st(7, 7), st(14, 14)),
+    row("14", "Nine-Lives Accountant", c(5), T::Unit, &[G::Felinor], R::Epic, st(4, 5), st(8, 10)),
+];
 
 const FIXTURES: &[(SetName, &[SpecRow])] = &[
     (SetName::Core, CORE),
@@ -5415,6 +5430,8 @@ mod the_catalyst_prime_and_acclaimed_tags_spec_5_7_8_6_8_7_patch_v0_2_y {
         assert_eq!(
             tagged(Tag::Catalyst),
             [
+                // R9249052: the rewrites of FvH #78 and C+ #46.
+                strings(&["battlegrounds-003", "battlegrounds-008"]),
                 strings(&["classicplus-038", "classicplus-046"]),
                 // FvH's #74, #78, #98.
                 landed(&["felinorsvshumans-074", "felinorsvshumans-078", "felinorsvshumans-098"]),

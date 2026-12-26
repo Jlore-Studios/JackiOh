@@ -1,23 +1,41 @@
 //! Battlegrounds' automatic combat between two boards (R9249020), stepped by `jackioh_run::battlegrounds::combat`.
 //! It is all one turn, `SKIRMISH_TURN`, whose end never runs.
 
+use std::collections::BTreeMap;
+
 use serde::{Deserialize, Serialize};
 
 use crate::catalog::PoolHold;
 use crate::combat::{AttackTarget, attack_target_of, attack_targets, declare_attack};
 use crate::config::{SKIRMISH_HISTORY, SKIRMISH_TURN};
 use crate::loop_cap;
-use crate::position::{GamePosition, build_position};
+use crate::position::{BuildExtras, GamePosition, build_with, check_bounds};
 use crate::rng::Rng;
 use crate::script::EngineSink;
 use crate::state::{
     AppliedAction, CardInstance, EngineError, Exertion, GameState, find_instance, find_instance_mut,
 };
 use crate::triggers::{SettleOptions, settle};
-use crate::wire::{ActionType, GameEvent, PLAYER_IDS, PlayerId, Row};
+use crate::wire::{ActionType, AttackHealth, GameEvent, PLAYER_IDS, PlayerId, Row};
 use crate::zones::{active_units_of, is_carried, slot_of};
 
+/// R9251000: what a card's faces print in a skirmish.
 #[derive(Serialize, Deserialize, Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
+#[cfg_attr(
+    feature = "ts",
+    derive(ts_rs::TS),
+    ts(export, export_to = "../../../apps/web/src/wire/generated/")
+)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct FaceNumbers {
+    pub base: AttackHealth,
+    pub radiant: AttackHealth,
+}
+
+/// `FaceNumbers` by card id.
+pub type SkirmishNumbers = BTreeMap<String, FaceNumbers>;
+
+#[derive(Serialize, Deserialize, Clone, Debug, Default, PartialEq, Eq, Hash)]
 #[cfg_attr(
     feature = "ts",
     derive(ts_rs::TS),
@@ -26,20 +44,33 @@ use crate::zones::{active_units_of, is_carried, slot_of};
 #[serde(rename_all = "camelCase")]
 pub struct Skirmish {
     pub steps: u32,
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    #[cfg_attr(feature = "ts", ts(as = "Option<SkirmishNumbers>", optional))]
+    pub numbers: SkirmishNumbers,
 }
 
 pub fn is_skirmish(state: &GameState) -> bool {
     state.skirmish.is_some()
 }
 
-/// `position` as a skirmish not yet begun.
-pub fn build_skirmish(position: &GamePosition) -> Result<GameState, String> {
+/// R9251000: `def_id`'s Attack and Health on a face, where the skirmish names them.
+pub(crate) fn numbers_of(state: &GameState, def_id: &str, radiant: bool) -> Option<AttackHealth> {
+    let faces = state.skirmish.as_ref()?.numbers.get(def_id)?;
+    Some(if radiant { faces.radiant } else { faces.base })
+}
+
+/// `position` as a skirmish not yet begun, its cards at `numbers`.
+pub fn build_skirmish(position: &GamePosition, numbers: SkirmishNumbers) -> Result<GameState, String> {
     let mut position = position.clone();
     position.turn = SKIRMISH_TURN;
     position.p1.mana = Some(0);
     position.p2.mana = Some(0);
-    let mut state = build_position(&position)?;
-    state.skirmish = Some(Skirmish::default());
+    check_bounds(&position)?;
+    let extras = BuildExtras {
+        skirmish: Some(Skirmish { steps: 0, numbers }),
+        ..BuildExtras::default()
+    };
+    let mut state = build_with(&position, &extras)?;
     for player in PLAYER_IDS {
         state.players[player].turns_started = SKIRMISH_TURN;
         state.players[player].auto_end_turn = Some(false);
@@ -79,7 +110,7 @@ fn step(
     kind: ActionType,
     run: impl FnOnce(&mut EngineSink<'_>) -> Result<(), EngineError>,
 ) -> Result<(), EngineError> {
-    let Some(skirmish) = state.skirmish else {
+    let Some(steps) = state.skirmish.as_ref().map(|skirmish| skirmish.steps) else {
         return Err(EngineError::new("not a skirmish"));
     };
     if state.pending.is_some() {
@@ -101,11 +132,11 @@ fn step(
     state.rng_cursor = rng.cursor();
     // R676: a combat has no new match to deal.
     state.reset_owed = None;
-    state.skirmish = Some(Skirmish {
-        steps: skirmish.steps + 1,
-    });
+    if let Some(skirmish) = state.skirmish.as_mut() {
+        skirmish.steps = steps + 1;
+    }
     state.applied.push(AppliedAction {
-        nonce: format!("skirmish:{}", skirmish.steps),
+        nonce: format!("skirmish:{steps}"),
         events,
         causes,
     });

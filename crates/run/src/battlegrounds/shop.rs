@@ -2,7 +2,7 @@
 
 use super::content::{BgBackrowKind, BgContent, BgFilter, BgKind, BgPassive, BgPick, BgTiers, BgTrigger};
 use super::rules::{
-    Source, Stream, Table, card_of, empty_lane, fielded_of, gain_keyword, lane_of, targets_of,
+    Source, Stream, Table, card_of, empty_lane, fielded_of, gain_keyword, lane_of, targets_of, tribes_of,
 };
 use super::{BgCard, BgSeat, BgShop};
 use crate::config::{
@@ -36,7 +36,7 @@ pub(super) fn stats_of(content: &BgContent, own: &BgSeat, card: &BgCard) -> (i32
 
 /// What a Unit has over its face.
 pub(super) fn gained_of(content: &BgContent, own: &BgSeat, card: &BgCard) -> (i32, i32) {
-    let tribes = content.units.get(&card.id).map_or(&[][..], |unit| &unit.tribes);
+    let tribes = tribes_of(content, own, card);
     own.standing
         .iter()
         .filter(|standing| tribes.contains(&standing.tribe))
@@ -292,9 +292,9 @@ impl Table<'_> {
 
     /// One tribe of the leftmost Unit fielded, at random when it has more.
     fn leftmost_tribe(&mut self, seat: usize) -> Option<super::BgTribe> {
-        let unit = self.seat(seat).board.iter().flatten().next()?;
-        let tribes = &self.content.units.get(&unit.id)?.tribes;
-        self.rng(Stream::Seat(seat)).pick(tribes).copied()
+        let own = self.seat(seat);
+        let tribes = tribes_of(self.content, own, own.board.iter().flatten().next()?);
+        self.rng(Stream::Seat(seat)).pick(&tribes).copied()
     }
 
     /// BG4: every set of copies `seat` has across hand and board fuses into a Radiant one, in hand. A set whose

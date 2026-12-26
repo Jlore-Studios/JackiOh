@@ -27,6 +27,8 @@ mod combat_tests;
 #[cfg(test)]
 mod content_tests;
 #[cfg(test)]
+mod human_felinor_tests;
+#[cfg(test)]
 mod lobby_tests;
 #[cfg(test)]
 mod saved_tests;

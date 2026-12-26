@@ -1080,3 +1080,118 @@ fn bg11_a_bot_plays_on_past_a_spell_that_is_refused() {
     }
     assert!(lobby.seat(0).ready && lobby.seat(0).hand.iter().any(|card| card.uid == uid));
 }
+
+const GRAPE: &str = "bg-normal-grape";
+
+/// `seat`'s Grapes in hand.
+fn grapes(lobby: &Lobby, seat: usize) -> usize {
+    let hand = &lobby.seat(seat).hand;
+    hand.iter().filter(|card| card.id == GRAPE).count()
+}
+
+#[test]
+fn r9251005_a_forager_that_died_brings_one_grape() {
+    for (radiant, brought) in [(false, 1), (true, 2)] {
+        let mut lobby = rich("forager");
+        let forager = lobby.field(0, "bg-felinor-forager", 1);
+        let own = super::rules::card_mut(lobby.seat_mut(0), forager).expect("fielded");
+        own.radiant = radiant;
+        // Reborn: it dies twice and brings no more for it.
+        own.keywords.push(Keyword::Reborn);
+        lobby.next_shop();
+        assert_eq!(grapes(&lobby, 0), 0, "nobody killed it");
+        lobby.field_strong(1);
+        lobby.next_shop();
+        assert_eq!(grapes(&lobby, 0), brought);
+
+        let grape = lobby
+            .seat(0)
+            .hand
+            .iter()
+            .find(|card| card.id == GRAPE)
+            .expect("a Grape")
+            .uid;
+        let (gold, (attack, health)) = (lobby.seat(0).gold, lobby.stats(0, forager));
+        lobby.act(
+            0,
+            BgAction::Play {
+                uid: grape,
+                lane: None,
+                target: Some(forager),
+            },
+        );
+        assert_eq!(lobby.stats(0, forager), (attack, health + 1));
+        assert_eq!(lobby.seat(0).gold, gold);
+    }
+}
+
+#[test]
+fn r9251005_no_shop_sells_a_token_spell() {
+    let mut lobby = rich("tokens");
+    let tokens: Vec<String> = lobby
+        .content
+        .spells
+        .values()
+        .filter(|spell| spell.token)
+        .map(|spell| spell.id.clone())
+        .collect();
+    assert_eq!(tokens, [GRAPE]);
+    let pick = super::BgPick {
+        kind: super::BgKind::Spell,
+        tiers: super::BgTiers::Tavern,
+        filter: Default::default(),
+        perfect: false,
+    };
+    let spells = lobby
+        .content
+        .spells
+        .values()
+        .filter(|spell| spell.tier == 1 && !spell.token);
+    let sold: std::collections::BTreeSet<String> = spells.map(|spell| spell.id.clone()).collect();
+    let mut drawn = std::collections::BTreeSet::new();
+    lobby.with(|table| {
+        for _ in 0..500 {
+            drawn.extend(table.draw(0, &pick, &[]));
+        }
+    });
+    assert_eq!(drawn, sold);
+}
+
+#[test]
+fn bg_the_accountant_pays_every_ninth_death() {
+    for (radiant, pay) in [(false, 2), (true, 4)] {
+        let mut lobby = rich("accountant");
+        let accountant = lobby.field(0, "bg-nine-lives-accountant", 1);
+        super::rules::card_mut(lobby.seat_mut(0), accountant)
+            .expect("fielded")
+            .radiant = radiant;
+        let cat = lobby.field(0, "bg-felinorsvshumans-084", 2);
+        let human = lobby.field(0, BODY, 3);
+        lobby.field_strong(1);
+        let was = [accountant, cat, human].map(|uid| lobby.stats(0, uid));
+        let mut deaths = 0;
+        // Its count carries over the combats: fewer than nine die in each.
+        while deaths < 9 {
+            for seat in [0, 1] {
+                lobby.seat_mut(seat).health = crate::config::BG_HERO_HEALTH;
+            }
+            lobby.end();
+            let fight = &lobby.state.fights[0];
+            let fell = fight.deaths[usize::from(fight.pair.b == 0)];
+            assert!((1..9).contains(&fell), "{fell} died");
+            let before = deaths;
+            deaths += fell;
+            lobby.end();
+            let paid = if deaths / 9 > before / 9 { pay } else { 0 };
+            let gained = [paid, paid, 0];
+            for ((uid, (attack, health)), gained) in [accountant, cat, human].into_iter().zip(was).zip(gained)
+            {
+                assert_eq!(
+                    lobby.stats(0, uid),
+                    (attack + gained, health + gained),
+                    "after {deaths}"
+                );
+            }
+        }
+    }
+}

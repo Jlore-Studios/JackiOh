@@ -65,6 +65,11 @@ pub(crate) fn standing(s: &Scenario, player: PlayerId, def: &str) -> Vec<(i32, i
 }
 
 /// A seat holding Stockpile over four more: it can always play and never decks.
+/// `player`'s Units on the field, by lane.
+pub(crate) fn units_of(s: &Scenario, player: PlayerId) -> Vec<CardInstance> {
+    active_units_of(s.state(), player).into_iter().cloned().collect()
+}
+
 pub(crate) fn idle() -> Value {
     json!({ "hand": [FILLER], "library": filler(4) })
 }

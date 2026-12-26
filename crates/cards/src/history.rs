@@ -6009,11 +6009,20 @@ mod tests {
         assert_eq!(card_lists_at("no-such-version"), None);
     }
 
-    /// The cards of `defs` its version's snapshot holds, without the held single-player sets' (R8363004).
-    fn snapshots_own(defs: &CardDefs) -> CardDefs {
-        let kept = defs
-            .iter()
-            .filter(|(_, def)| !HELD_SINGLE_PLAYER_SETS.contains(&def.set));
+    /// `defs` without the held single-player sets' cards (R8363004) and those their `refs` name that `snapshot`
+    /// lacks (R5575000).
+    fn snapshots_own(defs: &CardDefs, snapshot: &CardDefs) -> CardDefs {
+        let held = CATALOG
+            .values()
+            .filter(|def| HELD_SINGLE_PLAYER_SETS.contains(&def.set));
+        let mut todo: Vec<&str> = held.map(|def| def.id.as_str()).collect();
+        let mut beside = IndexSet::new();
+        while let Some(id) = todo.pop() {
+            if !snapshot.contains_key(id) && beside.insert(id) {
+                todo.extend(CATALOG[id].refs.iter().flatten().map(String::as_str));
+            }
+        }
+        let kept = defs.iter().filter(|(id, _)| !beside.contains(id.as_str()));
         kept.map(|(id, def)| (id.clone(), def.clone())).collect()
     }
 
@@ -6040,7 +6049,7 @@ mod tests {
         )
         .expect("v0.1.0 reads as cards");
         assert_eq!(
-            serde_json::to_value(snapshots_own(oldest.defs())).expect("serializes"),
+            serde_json::to_value(snapshots_own(oldest.defs(), &snapshot)).expect("serializes"),
             serde_json::to_value(&snapshot).expect("serializes")
         );
         assert!(
@@ -6706,7 +6715,7 @@ mod tests {
         )
         .expect("v0.1.0 reads as cards");
         assert_eq!(
-            serde_json::to_value(snapshots_own(oldest)).expect("serializes"),
+            serde_json::to_value(snapshots_own(oldest, &snapshot_v0_1_0)).expect("serializes"),
             serde_json::to_value(&snapshot_v0_1_0).expect("serializes")
         );
 
@@ -6722,7 +6731,7 @@ mod tests {
         )
         .expect("v0.3.1 reads as cards");
         assert_eq!(
-            serde_json::to_value(snapshots_own(v0_3_7b)).expect("serializes"),
+            serde_json::to_value(snapshots_own(v0_3_7b, &snapshot_v0_3_7b)).expect("serializes"),
             serde_json::to_value(&snapshot_v0_3_7b).expect("serializes")
         );
 

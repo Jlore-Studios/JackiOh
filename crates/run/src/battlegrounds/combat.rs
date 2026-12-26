@@ -8,12 +8,12 @@ use jackioh_engine::position::{DefRef, FieldEntry, FieldSetup, GamePosition, Sid
 use jackioh_engine::replay::hash_state;
 use jackioh_engine::rng::Rng;
 use jackioh_engine::skirmish::{
-    attack, build_skirmish, fighters_of, refresh_attacks, start_side, thaw, unit_targets,
+    SkirmishNumbers, attack, build_skirmish, fighters_of, refresh_attacks, start_side, thaw, unit_targets,
 };
 use jackioh_engine::state::{GameState, find_instance};
 use jackioh_engine::view_for::view_for;
 use jackioh_engine::wire::{
-    AttackHealth, Counters, Keyword, PLAYER_IDS, PerPlayer, PlayerId, ReplayStep, Row, Winner, Zone,
+    AttackHealth, Counters, Keyword, PLAYER_IDS, PerPlayer, PlayerId, ReplayStep, Row, Tag, Winner, Zone,
     opponent_of,
 };
 use jackioh_engine::zones::{ZoneSlot, card_at, slot_of};
@@ -50,6 +50,10 @@ pub struct WarbandUnit {
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     #[cfg_attr(feature = "ts", ts(as = "Option<Vec<Keyword>>", optional))]
     pub keywords: Vec<Keyword>,
+    /// Tags its card does not print (R9251001).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    #[cfg_attr(feature = "ts", ts(as = "Option<Vec<Tag>>", optional))]
+    pub tags: Vec<Tag>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub counters: Option<Counters>,
@@ -106,6 +110,10 @@ pub struct CombatInput {
     pub seed: String,
     pub p1: Warband,
     pub p2: Warband,
+    /// Each entry's Attack and Health by its card, however a card of it comes to stand there (R9251000).
+    #[serde(default, skip_serializing_if = "SkirmishNumbers::is_empty")]
+    #[cfg_attr(feature = "ts", ts(as = "Option<SkirmishNumbers>", optional))]
+    pub numbers: SkirmishNumbers,
 }
 
 impl CombatInput {
@@ -223,6 +231,7 @@ fn setup_of(warband: &Warband) -> SideSetup {
             buffs: unit.buffs,
             stats_override: unit.stats,
             granted_keywords: unit.keywords.clone(),
+            granted_tags: unit.tags.clone(),
             counters: unit.counters,
             memory: (!unit.memory.is_empty()).then(|| Box::new(unit.memory.clone().into_iter().collect())),
             ..FieldEntry::default()
@@ -397,14 +406,15 @@ pub(super) fn fight_out(
     input: &CombatInput,
     watch: &mut dyn FnMut(&mut GameState),
 ) -> Result<CombatResult, String> {
-    let mut state = build_skirmish(&GamePosition {
+    let position = GamePosition {
         seed: input.seed.clone(),
         rng_cursor: None,
         turn: jackioh_engine::config::SKIRMISH_TURN,
         active: PlayerId::P1,
         p1: setup_of(&input.p1),
         p2: setup_of(&input.p2),
-    })?;
+    };
+    let mut state = build_skirmish(&position, input.numbers.clone())?;
     let ids = PLAYER_IDS.map(|player| ids_of(&state, player, input.side(player)));
     watch(&mut state);
     let first = first_side(&mut state);

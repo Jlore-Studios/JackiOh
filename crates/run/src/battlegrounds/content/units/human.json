@@ -119,6 +119,15 @@
     "radiantRules": [{"on": "shopEnd", "effects": [{"type": "buff", "to": {"who": "right"}, "attack": 4, "health": 4}]}]
   },
   {
+    "id": "bg-ravager",
+    "name": "Ravager",
+    "def": "battlegrounds-002",
+    "tier": 4,
+    "tribes": ["Human"],
+    "attack": 4,
+    "health": 5
+  },
+  {
     "id": "bg-selfless-protector",
     "name": "Selfless Protector",
     "def": "traininggrounds-032",
@@ -127,6 +136,24 @@
     "attack": 3,
     "health": 1,
     "radiantRules": [{"on": "cry", "effects": [{"type": "buff", "to": {"who": "board"}, "keywords": [{"kind": "Divine Shield"}]}]}]
+  },
+  {
+    "id": "bg-neighborhood-watch",
+    "name": "Neighborhood Watch",
+    "def": "battlegrounds-005",
+    "tier": 4,
+    "tribes": ["Human"],
+    "attack": 3,
+    "health": 5
+  },
+  {
+    "id": "bg-human-harbinger",
+    "name": "Human Harbinger",
+    "def": "battlegrounds-003",
+    "tier": 5,
+    "tribes": ["Human"],
+    "attack": 5,
+    "health": 6
   },
   {
     "id": "bg-bloodforged-crusader",
@@ -140,6 +167,15 @@
     "radiantText": "Cry: For the rest of the game, your Humans have +2/+2.",
     "rules": [{"on": "cry", "effects": [{"type": "standing", "tribe": "Human", "attack": 1, "health": 1}]}],
     "radiantRules": [{"on": "cry", "effects": [{"type": "standing", "tribe": "Human", "attack": 2, "health": 2}]}]
+  },
+  {
+    "id": "bg-rush-token-boss",
+    "name": "Rush Token Boss",
+    "def": "battlegrounds-004",
+    "tier": 5,
+    "tribes": ["Human"],
+    "attack": 4,
+    "health": 7
   },
   {
     "id": "bg-siva-2",

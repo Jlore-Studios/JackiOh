@@ -5,7 +5,7 @@
 use jackioh_engine::rng::Rng;
 
 use super::content::{BgAugmentCategory, BgContent, BgTrigger};
-use super::rules::{Source, fielded_of, targets_of};
+use super::rules::{Source, fielded_of, targets_of, tribes_of};
 use super::shop::{
     first_empty, power_refusal, price_of, refresh_price, slot_refusal, slots_at, stats_of, tier_up_price,
 };
@@ -104,7 +104,7 @@ impl Bot<'_> {
                 )
             })
             .filter(|tribe| fielded_of(self.content, self.own, *tribe) > 1);
-        let kin = most.is_some_and(|tribe| unit.tribes.contains(&tribe));
+        let kin = most.is_some_and(|tribe| tribes_of(self.content, self.own, card).contains(&tribe));
         attack + health + BG_BOT_TIER_WORTH * unit.tier + if kin { BG_BOT_TRIBE_WORTH } else { 0 }
     }
 
