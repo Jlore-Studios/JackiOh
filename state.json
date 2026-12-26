@@ -32513,6 +32513,20 @@
         "why": "no hard line holds: one client sentence, its zh-CN entry, one test and one doc line, four files, with no engine, AI, cross-crate or migration change"
       },
       "failures": 0,
+      "file_wait": {
+        "behind": [
+          9398,
+          9339
+        ],
+        "building": [
+          9339
+        ],
+        "ends": "2026-12-26T11:19:59Z",
+        "paths": [
+          "apps/web/src/i18n/zh-CN.json"
+        ],
+        "since": "2026-12-26T09:19:59Z"
+      },
       "forced": false,
       "handoff": {
         "at": "2026-12-26T05:57:36Z",
