@@ -13,7 +13,8 @@ use jackioh_engine::testkit::*;
 
 use crate::rules::fixtures::combat::plain;
 use crate::rules::fixtures::field::{eater, flush, leak, lockdown, playing, unlocker};
-use crate::rules::fixtures::harness::{Bench, act_result, events_of_type, in_hand, put_at, slot};
+use crate::rules::fixtures::giga::{GIGA_FIELD, GIGA_UNIT, register_giga_fixtures};
+use crate::rules::fixtures::harness::{Bench, act_result, events_of_type, in_hand, new_game, put_at, slot};
 
 struct Played {
     state: GameState,
@@ -188,6 +189,82 @@ mod b5_e20_lock_the_zone_a_permanent_was_just_played_into {
             None,
         );
         assert_eq!(locked_zones(&state), vec!["p2:backrow:2"]);
+    }
+}
+
+mod r9386000_the_played_zones {
+    use super::*;
+
+    /// `new_game` registers the shared catalog, so the GIGA cards go in after it.
+    fn giga_game(seed: &str) -> GameState {
+        let state = new_game(seed, None);
+        register_giga_fixtures();
+        state
+    }
+
+    /// The zones `event`'s Lock takes, checked against its `locked` events, which come in the same order.
+    fn locked_by(state: &mut GameState, event: Value) -> Vec<String> {
+        let mut sink = Bench::new(state);
+        let event: GameEvent = json_as(event);
+        apply_as_p1(
+            &mut sink,
+            state,
+            lock_played_zone(json_as(json!({ "event": event }))),
+            None,
+        );
+        let told: Vec<String> = sink
+            .events
+            .iter()
+            .map(|event| match event {
+                GameEvent::Locked { player, row, lane } => {
+                    format!("{}:{}:{lane}", player.as_str(), row.as_str())
+                }
+                other => panic!("not a locked: {other:?}"),
+            })
+            .collect();
+        assert_eq!(told, locked_zones(state));
+        told
+    }
+
+    #[test]
+    fn r9386000_the_played_zone_is_every_zone_the_card_fills() {
+        for (def_id, at, zones) in [
+            (GIGA_UNIT, slot(P2, Row::Units, 2), ["p2:units:2", "p2:units:3"]),
+            (
+                GIGA_FIELD,
+                slot(P2, Row::Backrow, 4),
+                ["p2:backrow:4", "p2:backrow:5"],
+            ),
+        ] {
+            let played = |id: &str| {
+                json!({
+                    "type": "cardPlayed", "player": "p2", "instanceId": id, "defId": def_id, "costPaid": 0,
+                })
+            };
+            let summoned = |id: &str, lane: i32| {
+                json!({
+                    "type": "summoned", "player": "p2", "instanceId": id, "defId": def_id,
+                    "row": at.row, "lane": lane,
+                })
+            };
+            for by_play in [true, false] {
+                let mut state = giga_game("lock-played-giga");
+                let id = put_at(&mut state, def_id, at).id;
+                let event = if by_play {
+                    played(&id)
+                } else {
+                    summoned(&id, at.lane)
+                };
+                assert_eq!(locked_by(&mut state, event), zones, "{def_id}, a play: {by_play}");
+            }
+            // It stands elsewhere now: the zone it was summoned into, alone.
+            let mut state = giga_game("lock-moved-giga");
+            let id = put_at(&mut state, def_id, at).id;
+            assert_eq!(
+                locked_by(&mut state, summoned(&id, 1)),
+                [format!("p2:{}:1", at.row.as_str())]
+            );
+        }
     }
 }
 
