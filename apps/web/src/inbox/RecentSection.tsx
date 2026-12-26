@@ -1,9 +1,10 @@
 // R4039001: the inbox's Recent section, under what waits on the player: the notification feed the server keeps
 // (R4039000), newest first, each row in words, how long ago, and Open, which goes where it happened. A row the
 // player had not read when the panel opened carries a dot; opening it marks them read (`feed.ts`). A row the
-// socket pushes while the panel is open reads the newest page again. "Show older" reads the page before. A failed
-// read keeps the rows shown and says so here, apart from the panel's alert for a refused answer. Rule 7: the rows
-// are the server's.
+// socket pushes while the panel is open reads the newest page again. "Show older" reads the page before, and reads
+// Loading… while that page is out. A failed read keeps the rows shown and says so here, apart from the panel's
+// alert for a refused answer: the newest page's above the rows, an older page's in the button's place, each with a
+// Try again that reads its own page. Rule 7: the rows are the server's.
 
 import { useEffect, type ReactElement } from "react";
 
@@ -86,17 +87,30 @@ export function RecentSection({ now, onClose }: RecentSectionProps): ReactElemen
           })}
         </ul>
       )}
-      {feed.nextBefore === null ? null : (
+      {feed.nextBefore === null ? null : feed.olderError === null ? (
         <button
           type="button"
           className="link-button inbox-recent__older"
           data-testid={inboxTestid.older}
+          disabled={feed.olderBusy}
           onClick={() => {
             void loadOlderFeed();
           }}
         >
-          {t("Show older")}
+          {feed.olderBusy ? t("Loading…") : t("Show older")}
         </button>
+      ) : (
+        <LoadFailed
+          compact
+          alert
+          what={t("Your recent activity didn't load.")}
+          failure={feed.olderError}
+          testId={inboxTestid.olderError}
+          retryTestId={inboxTestid.olderRetry}
+          onRetry={() => {
+            void loadOlderFeed();
+          }}
+        />
       )}
     </div>
   );
