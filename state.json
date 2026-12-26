@@ -61991,7 +61991,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "9455": {
+        "at": "2026-12-26T16:18:09Z",
+        "why": "Confirmed: raw fused ids are compared at triggers.rs:1214, c215:56, c096:66, c171:37, c112:249, live_counts.rs:120, win_conditions.rs:234, once_per_game.rs, and fuse.rs:514 drops resource, against R9157000. Keep the scan small: a plain def_id == CONST scan misses c215 and c096."
+      }
+    },
     "auto_approved": [
       "2026-12-25T13:48:11Z",
       "2026-12-25T13:48:11Z",
