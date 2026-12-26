@@ -9,6 +9,16 @@
     "rules": [{"on": "cast", "effects": [{"type": "gold", "n": 1}]}]
   },
   {
+    "id": "bg-normal-grape",
+    "name": "Normal Grape",
+    "def": "classicplus-065-2",
+    "tier": 1,
+    "price": 0,
+    "text": "Give a Unit +1 Health.",
+    "token": true,
+    "rules": [{"on": "cast", "target": {}, "effects": [{"type": "buff", "to": {"who": "target"}, "health": 1}]}]
+  },
+  {
     "id": "bg-fortify",
     "name": "Fortify",
     "def": "traininggrounds-012",

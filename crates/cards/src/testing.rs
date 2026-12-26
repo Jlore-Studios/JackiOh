@@ -83,6 +83,11 @@ pub(crate) fn braced_in_hand(s: &Scenario, player: PlayerId, def: &str) -> Strin
     braced(s, player, held.expect("the card is in hand"))
 }
 
+/// `player`'s Units on the field, by lane.
+pub(crate) fn units_of(s: &Scenario, player: PlayerId) -> Vec<CardInstance> {
+    active_units_of(s.state(), player).into_iter().cloned().collect()
+}
+
 /// A seat holding Stockpile over four more: it can always play and never decks.
 pub(crate) fn idle() -> Value {
     json!({ "hand": [FILLER], "library": filler(4) })

@@ -20,8 +20,8 @@
 //! and the enemy's; then each Commander's fights and wins; then each upgrade's effect: the fights at the
 //! levels where some day holds it, won with it and won without it at those same levels (R4583000). The
 //! AI plays better or worse than a person would, so the table is a guide to tuning the strawmen (IA2,
-//! IA3), not a target. Nothing reads a clock, and each day's results are kept in date order, so the
-//! output is the same on any thread count.
+//! IA3), not a target. Only the daily test reads a clock, for its week's days (R9227000); each day's
+//! results are kept in date order, so the output is the same on any thread count.
 //!
 //! A pull request's tests hold the difficulty to wide bands on `BAND_DAYS` days (R4583000): level 1
 //! clearly winnable, level 20 clearly hard, and each Commander harder than the level before it. A
@@ -483,6 +483,8 @@ pub fn run(args: Args) -> anyhow::Result<()> {
 mod tests {
     use super::*;
     use crate::arena::TEST_BUDGET;
+    use crate::fused_pairs::today;
+    use crate::fuzz::{DAYS_PER_WEEK, week_of};
 
     #[test]
     fn a_zero_day_count_is_refused() {
@@ -512,6 +514,47 @@ mod tests {
     const LEVEL_TWENTY_WIN_PERCENT_MAX: usize = 20;
     /// The days the daily sweep walks, at full budget.
     const DAILY_DAYS: u32 = 4;
+    const WEEK_ZERO: &str = "2026-12-21";
+
+    fn daily_dates(week: u32) -> Vec<String> {
+        let before = week * DAYS_PER_WEEK;
+        let mut all = dates(WEEK_ZERO, before + DAILY_DAYS).expect("the week's days");
+        all.split_off(before as usize)
+    }
+
+    #[test]
+    fn r9227000_the_daily_days_start_on_the_weeks_monday() {
+        assert_eq!(
+            daily_dates(0),
+            ["2026-12-21", "2026-12-22", "2026-12-23", "2026-12-24"]
+        );
+        assert_eq!(
+            daily_dates(2),
+            ["2027-01-04", "2027-01-05", "2027-01-06", "2027-01-07"]
+        );
+        let (mut date, mut day) = ("1970-01-01".to_string(), 0);
+        while date != WEEK_ZERO {
+            date = next_date(&date).expect("a date");
+            day += 1;
+        }
+        assert_eq!((week_of(day), day), (0, 20_808));
+    }
+
+    #[test]
+    fn r9227000_a_daily_fault_names_the_command_that_replays_its_day() {
+        let broken = AssaultContent {
+            commanders: Vec::new(),
+            ..content()
+        };
+        let dates = daily_dates(1);
+        let (_, faults) = sweep(&dates, &[AI_SKILL_MAX], "full", None, "", &broken);
+        assert_eq!(faults.len(), dates.len(), "{faults:?}");
+        for (fault, date) in faults.iter().zip(&dates) {
+            let again =
+                format!("(again: cargo jackioh assault-sim --from {date} --days 1 --skill 1 --budget full)");
+            assert!(fault.ends_with(&again), "{fault}");
+        }
+    }
 
     fn sums_at(rows: &[FightRow], level: u8) -> Sums {
         let mut sums = Sums::default();
@@ -795,7 +838,7 @@ mod tests {
     #[ignore = "daily: DAILY_DAYS whole days at full budget; the r4583000 band tests play the band levels at the tiny budget per pull request"]
     fn the_daily_sweep_walks_whole_days_at_full_budget_and_prints_the_report() {
         let content = content();
-        let dates = dates(DEFAULT_FROM, DAILY_DAYS).unwrap();
+        let dates = daily_dates(week_of(today()));
         let (text, faults) = sweep(&dates, &[AI_SKILL_MAX], "full", None, "", &content);
         println!("{text}");
         assert!(faults.is_empty(), "{faults:?}");

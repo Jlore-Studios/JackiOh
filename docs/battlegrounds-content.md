@@ -148,7 +148,7 @@ Tatches the Totem counts as every tribe. Felinor Containment Chamber and Felinor
 | Group leader | Human | 3/4 | Aura: Your other Units have +1 Attack. | restat | as is |
 | Arm of the Jempire | Human | 3/5 | When one of your Taunt Units is attacked, give it +2 Attack. | restat | as is |
 | Growing Felinor | Felinor | 1/1 | Death: Summon a Growing Felinor Sr. | as printed | as is |
-| Recurring Felinor | Felinor | 3/2 | The first time one of your Traps reveals after this has died, resummon this. | rewrite | NEW |
+| Recurring Felinor | Felinor | 3/2 | While this is in your graveyard: When one of your Traps reveals, resummon this. | rewrite | NEW |
 | Sentient Cat Ears | Felinor | 2/2 | Equip · The Unit you Equip this to also counts as a Felinor. | rewrite | NEW |
 | Plagiarized: Spark Plug | Plagiarized | 2/3 | Rush · The first time this attacks each combat, gain 1 gold next shop. | rewrite | NEW |
 | Plagiarized: Cluster Drone | Plagiarized | 3/2 | Death: Deal 2 damage to all enemy Units. | as printed | as is |
@@ -177,8 +177,8 @@ Tatches the Totem counts as every tribe. Felinor Containment Chamber and Felinor
 | Selfless Protector | Human | 3/1 | Death: Give your Units Divine Shield. | restat | as is |
 | Felinor Flagbearer | Felinor | 3/3 | Aura: Your other Felinors have +1/+1. · Death: Summon a Felinor Flagbearer Prime. | rewrite | NEW |
 | Guerilla Felinor | Felinor | 4/5 | Start of combat: Deal 6 damage randomly split among enemy Units. | restat | as is, new timing |
-| GIGA Felinor | Felinor | 12/12 | GIGA | restat | as is, new data |
-| Paltry Felinor | Felinor | 2/2 | Death: Summon a random Tier 3 Unit. | rewrite | NEW |
+| GIGA Felinor | Felinor | 5/9 | Cleave | rewrite | NEW |
+| Paltry Felinor | Felinor | 2/2 | Death: Summon a random (2) Cost Unit. | rewrite | NEW |
 | Plagiarized: Exponent | Plagiarized | 4/4 | Divine Shield · Start of combat: Double its Attack. | restat | as is, new timing |
 | Plagiarized: Gestalt | Plagiarized | 2/2 | Cry: Fuse another friendly Plagiarized Unit into this. | rewrite | NEW |
 | Plagiarized: Emergent Mind | Plagiarized | 3/3 | End of turn: Gain +1/+1 for each card you played this shop. | rewrite | NEW |
@@ -201,11 +201,11 @@ Tatches the Totem counts as every tribe. Felinor Containment Chamber and Felinor
 |---|---|---|---|---|---|
 | Human Harbinger | Human | 5/6 | Taunt · Aura: Your other Humans have +2/+2. · Death: Summon a Human Harbinger Prime. | rewrite | NEW |
 | Bloodforged Crusader | Human | 3/4 | Cry: For the rest of the game, your Humans have +1/+1. | rewrite | NEW |
-| Rush Token Boss | Human | 4/7 | Start of combat: Summon a Rush Token. It attacks a random enemy. | restat | as is, new timing |
+| Rush Token Boss | Human | 4/7 | Start of combat: Summon a Rush Token. Each attacks a random enemy Unit. | restat | as is, new timing |
 | Starfleet Commander | Human, Fleet | 5/6 | First Strike · Your Starship can launch as soon as 3 Starship Pieces are in it. | rewrite | NEW |
 | Shrinking Felinor | Felinor | 9/9 | Death: Summon a Shrinking Felinor with this Unit's base stats −3/−3. | as printed | as is |
 | "Miss" Mrow | Felinor | 1/1 | Can't attack · Death: Steal the Unit that destroyed this. | as printed | as is |
-| Felinor Reanimator | Felinor | 3/5 | Death: Resummon the first 2 other friendly Felinors that died this combat. | rewrite | NEW |
+| Felinor Reanimator | Felinor | 3/5 | Death: Resummon the first 2 Felinors that died this combat, except Felinor Reanimators. | rewrite | NEW |
 | Plagiarized: Loopback, Who Returns | Plagiarized | 5/5 | Reborn · When this returns by Reborn, gain +3/+3 and Reborn, up to three times a combat. | restat | as is, new data |
 | Plagiarized: Copycat Drone | Plagiarized | 4/4 | Start of combat: Transform this into a copy of the enemy's highest-Attack Unit. | rewrite | NEW |
 | Plagiarized: Assault Mainframe | Plagiarized | 4/8 | Taunt · Aura: Your Created Units have +2/+2. | restat | as is |
@@ -225,7 +225,7 @@ Tatches the Totem counts as every tribe. Felinor Containment Chamber and Felinor
 | Siva 2 | Human | 6/7 | Aura: Your Humans have Poisonous. | restat | as is |
 | Radiant Saintess | Human | 3/3 | Death: Make your other Units Radiant. | restat | as is |
 | Felinor Fiender | Human, Felinor | 5/7 | Also has the stats of all your Felinors. | as printed | as is |
-| Felinor Commander | Felinor | 7/7 | Aura: Your Felinors have +2/+2. · Start of combat: Fill your empty lanes with Felinor Tokens. | rewrite | NEW |
+| Felinor Commander | Felinor | 7/7 | Aura: Your Felinors have +2/+2. · Start of combat: Fill your board with Felinor Tokens. | rewrite | NEW |
 | Plagiarized: Phoenix Protocol | Plagiarized | 7/7 | Reborn · Start of combat: Give your other Units Reborn. | as printed | as is, new timing |
 | Plagiarized: Model Collapse | Plagiarized | 8/8 | Start of combat: Enemy Units have −3/−3 this combat, to a minimum of 1 Health. | rewrite | NEW |
 | Splicing Matrix | Fleet | 4/4 | Starship Piece · When launched, summon a copy of its Starship. | restat | as is |
@@ -398,8 +398,8 @@ Named after an existing card on purpose: Stimmycheck, Midlane Menace, Cull, Recy
 | **NEW** Keel Layer | Unit | Fleet | 5 | 3 | 4/6 | Your Starship Pieces keep their stat gains when they fuse into your Starship. | By the existing rule a piece fuses at its base stats, so shop buffs are lost. |
 | **NEW** Plagiarized: Group Project | Unit | Plagiarized | 4 | 3 | 3/4 | End of turn: Your other Plagiarized Units gain +1/+1. | Every existing Plagiarized Unit scales alone; none helps another. |
 | **NEW** Plagiarized: Version History | Unit | Plagiarized | 4 | 3 | 3/4 | Whenever a friendly Unit returns by Reborn, your Plagiarized Units gain +2/+2 this combat. | Ties the Reborn half of the tribe to the growing half. |
-| **NEW** Neighborhood Watch | Unit | Human | 4 | 3 | 3/5 | Whenever a friendly Unit loses Divine Shield, your Humans gain +2 Attack this combat. | Humans give out Divine Shield (Selfless Protector) with nothing paying for it. |
-| **NEW** Nine-Lives Accountant | Unit | Felinor | 5 | 3 | 4/5 | Each time 9 friendly Units have died this game, your Felinors gain +2/+2 for good. | Felinors die a lot but had no lasting growth. |
+| **NEW** Neighborhood Watch | Unit | Human | 4 | 3 | 3/5 | When a friendly Unit loses Divine Shield, give your Humans +2 Attack. | Humans give out Divine Shield (Selfless Protector) with nothing paying for it. |
+| **NEW** Nine-Lives Accountant | Unit | Felinor | 5 | 3 | 4/5 | After every 9th friendly Unit dies, give your Felinors +2/+2 for good. | Felinors die a lot but had no lasting growth. |
 | **NEW** Coupon Clipper | Unit | – | 3 | 3 | 2/3 | After you play a tavern spell, gain +1/+2. | Middle step between Intrepid Initiate and Mulch Muncher for spell boards. |
 | **NEW** Exchange Student | Unit | – | 5 | 3 | 4/4 | End of turn: Give a friendly Unit of each tribe +2/+2. | No payoff for mixed boards, which every other tribe card punishes. |
 | **NEW** Surprise Audit | Trap | – | 4 | 2 | – | Reveals at the start of combat: Halve the enemy's highest Attack, rounded up. | Only Crop Dusting fires at the start, and Plague Counters do nothing here. |

@@ -10,7 +10,8 @@
 //!      turn cap at TURN_CAP_PLAYER_TURNS player-turns) inside a bounded number of actions; hitting the
 //!      bound is a reported failure, so a loop fails loudly instead of hanging CI.
 //!   3. REPLAY EQUALITY: folding `(seed, decks, log)` in a fresh `create_game` reproduces the same
-//!      state hash, with no rejected actions (§9.3).
+//!      state hash, with no rejected actions (§9.3). A game's end is played
+//!      once, from the restored checkpoint (#9389).
 //!   4. FAILURE DETAIL: every card id in the failing seed's two decks is named in the report.
 //!
 //! At every step, INVARIANTS: every invariant `testkit::invariants` lists holds on every applicable state or action
@@ -60,8 +61,8 @@
 //! The probes draw from no random stream.
 //!
 //! Determinism (SPEC §9.3, §10.7, CLAUDE.md rule 4): nothing here reads OS randomness or the clock for a
-//! game (the clock only times the wave and watches for a stalled seed, `seed_watch.rs`). The deck draw,
-//! the game and the policy each come from `Rng::new` over a seed string derived from the seed number, so
+//! game (the clock only picks the daily plan's week, times the wave and watches for a stalled seed,
+//! `seed_watch.rs`). The deck draw, the game and the policy each come from `Rng::new` over a seed string derived from the seed number, so
 //! a reported seed reproduces in any process, on any thread. The policy rng is SEPARATE from the game
 //! rng (`reduce` builds its own from `(state.seed, state.rng_cursor)` as `fold` does), so the action log
 //! is all replay needs. The seeds run in parallel (rayon), each with its own state, rngs and monitor
@@ -163,8 +164,9 @@
 //! # The daily run's size (#3113, R6079000)
 //!
 //! The daily run deals each pool card `DAILY_DEALS_PER_CARD` deck slots (`daily_seeds(pool)`). super.yml
-//! asks the binary under test, `fuzz --daily k/K --minutes T`, for shard k's seeds; time is the one limit
-//! (K and T: scripts/super-limits.toml). Each wave's summary has `Coverage::deals_line`.
+//! asks the binary under test, `fuzz --daily k/K --minutes T`, for shard k's seeds, new each week past
+//! shard 1 (R9227000); time is the one limit (K and T: scripts/super-limits.toml). Each wave's summary
+//! has `Coverage::deals_line`.
 //!
 //! # Pool coverage (#2426)
 //!
@@ -256,6 +258,9 @@ pub struct Args {
     /// The `--daily` shard's job's time limit, in minutes.
     #[arg(long, requires = "daily")]
     pub minutes: Option<u32>,
+    /// The week `--daily` plans: this week by default, 0 being 2026-12-21's (R9227000).
+    #[arg(long, requires = "daily")]
+    pub week: Option<u32>,
 }
 
 /// Runs the gate, or with `--handicap` the handicapped wave, `--duos` the Duos wave or `--regress` the
@@ -267,7 +272,8 @@ pub fn run(args: Args) -> anyhow::Result<()> {
     }
     if let (Some(shard), Some(minutes)) = (&args.daily, args.minutes) {
         let (shard, shards) = daily_shard(shard)?;
-        let plan = daily_plan(FUZZ_POOL.len(), shard, shards, minutes).map_err(anyhow::Error::msg)?;
+        let week = args.week.unwrap_or_else(|| week_of(fused_pairs::today()));
+        let plan = daily_plan(FUZZ_POOL.len(), shard, shards, minutes, week).map_err(anyhow::Error::msg)?;
         print!("{}", plan.lines());
         return Ok(());
     }
@@ -597,6 +603,17 @@ pub fn daily_seeds(pool: usize) -> u32 {
         .max(DAILY_FUZZ_SEEDS_FLOOR)
 }
 
+/// Week 0's Monday, 2026-12-21, in days since the epoch (R9227000).
+const WEEK_ZERO_DAY: u64 = 20_808;
+
+pub const DAYS_PER_WEEK: u32 = 7;
+
+/// The week of `day`, a count of days since the epoch; any before week 0 is week 0.
+pub fn week_of(day: u64) -> u32 {
+    let weeks = day.saturating_sub(WEEK_ZERO_DAY) / u64::from(DAYS_PER_WEEK);
+    u32::try_from(weeks).unwrap_or(u32::MAX)
+}
+
 /// One shard of the daily run.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct DailyPlan {
@@ -629,7 +646,13 @@ const MS_PER_MINUTE: u64 = 60_000;
 
 /// Shard `shard` of `shards` (1-based) of the daily run on `pool` cards (R6079000), each the same count
 /// rounded up. Err, asking for shards, when one would pass `minutes`: the size is not for trimming.
-pub fn daily_plan(pool: usize, shard: u32, shards: u32, minutes: u32) -> Result<DailyPlan, String> {
+pub fn daily_plan(
+    pool: usize,
+    shard: u32,
+    shards: u32,
+    minutes: u32,
+    week: u32,
+) -> Result<DailyPlan, String> {
     if shards == 0 || shard == 0 || shard > shards {
         return Err(format!(
             "--daily must be \"k/K\" with 1 ≤ k ≤ K, not {shard}/{shards}"
@@ -653,11 +676,30 @@ pub fn daily_plan(pool: usize, shard: u32, shards: u32, minutes: u32) -> Result<
     let per = seeds.div_ceil(shards);
     let duos_per = DAILY_DUOS_SEEDS.div_ceil(shards);
     Ok(DailyPlan {
-        from: (shard - 1) * per + 1,
+        from: shard_start(per, shard, shards, week)?,
         seeds: per,
-        duos_from: (shard - 1) * duos_per + 1,
+        duos_from: shard_start(duos_per, shard, shards, week)?,
         duos_seeds: duos_per,
     })
+}
+
+/// A shard's first seed of a wave of `per` a shard: shard 1's never moves (R9227000).
+fn shard_start(per: u32, shard: u32, shards: u32, week: u32) -> Result<u32, String> {
+    let moved = if shard == 1 {
+        0
+    } else {
+        u64::from(week) * u64::from(shards - 1)
+    };
+    (moved + u64::from(shard - 1))
+        .checked_mul(u64::from(per))
+        .filter(|before| before.saturating_add(u64::from(per)) <= u64::from(u32::MAX))
+        .and_then(|before| u32::try_from(before + 1).ok())
+        .ok_or_else(|| {
+            format!(
+                "week {week}'s seeds for shard {shard}/{shards} pass the last one, {}",
+                u32::MAX
+            )
+        })
 }
 
 /// The most shards `daily_plan`'s message tries.
@@ -1858,7 +1900,7 @@ impl GameSetup {
     }
 
     /// What `create_game` takes: the stream, `decks`, handicaps and the start's inputs (from
-    /// `start-inputs-`). Equal on every call, so the fold and checkpoint rebuild the game from `fold_args`.
+    /// `start-inputs-`). Equal on every call, so the fold and checkpoint rebuild the game from it.
     pub(crate) fn create_options(&self, decks: (Vec<String>, Vec<String>)) -> CreateGameOptions {
         self.create_options_from(decks, (&BOARD_POOL, &FUSABLE_UNITS))
     }
@@ -1907,6 +1949,7 @@ impl GameSetup {
 
     /// What `fold` takes to replay `log` over `decks`: `create_options`' setup (§9.3, R180, R187, R433,
     /// R417, R678, R2702000).
+    #[cfg(test)]
     fn fold_args(&self, decks: (Vec<String>, Vec<String>), log: Vec<Action>) -> FoldArgs {
         fold_args_from_options(&self.create_options(decks), log)
     }
@@ -2239,21 +2282,23 @@ fn check_termination(setup: &GameSetup, run: &GameRun) -> Result<(), FuzzFailure
 }
 
 /// Where the serialized restart starts: the drawn step, whether it holds paused work, and the state folding
-/// `log[..step]` reaches.
+/// `log[..step]` reaches, not yet held to the live game.
 pub(crate) struct CheckpointStart<S> {
     pub(crate) step: usize,
     pub(crate) paused: bool,
     pub(crate) state: S,
 }
 
-/// `fold(args)`, and the state that fold held after `step` actions, so the restart need not fold them again.
-fn fold_in_two(mut args: FoldArgs, step: usize) -> (FoldResult, GameState) {
-    let tail = args.log.split_off(step);
-    let prefix = fold(&args);
-    let mut errors = prefix.errors;
-    let mut state: Option<GameState> = None;
-    for action in &tail {
-        let result = reduce(state.as_ref().unwrap_or(&prefix.state), action);
+/// `fold` past its prefix, refusals added to `errors`.
+fn fold_tail(
+    state: &GameState,
+    tail: &[Action],
+    mut errors: Vec<FoldError>,
+    continue_with: Reducer,
+) -> FoldResult {
+    let mut reached: Option<GameState> = None;
+    for action in tail {
+        let result = continue_with(reached.as_ref().unwrap_or(state), action);
         if let Some(error) = result.error {
             errors.push(FoldError {
                 nonce: action.nonce.clone(),
@@ -2261,50 +2306,35 @@ fn fold_in_two(mut args: FoldArgs, step: usize) -> (FoldResult, GameState) {
             });
             continue;
         }
-        state = Some(result.state);
+        reached = Some(result.state);
     }
-    let state = state.unwrap_or_else(|| prefix.state.clone());
-    (FoldResult { state, errors }, prefix.state)
+    let state = reached.unwrap_or_else(|| state.clone());
+    FoldResult { state, errors }
 }
 
-/// Assertion 3: `(seed, log)` is the truth (§9.3): fold from scratch and compare the hash.
-fn check_replay(setup: &GameSetup, run: &GameRun) -> Result<CheckpointStart<GameState>, FuzzFailure> {
-    check_replayed(setup, run, setup.fold_args(run.decks.clone(), run.log.clone()))
+fn refused_nothing(errors: &[FoldError], at: At) -> Result<(), FuzzFailure> {
+    let Some(first) = errors.first() else {
+        return Ok(());
+    };
+    Err(FuzzFailure::new(
+        FailureStage::Replay,
+        format!(
+            "replaying the log rejected {} action(s); first at nonce \"{}\": {}",
+            errors.len(),
+            first.nonce,
+            first.error
+        ),
+        at,
+    ))
 }
 
-fn check_replay_with_options(
-    setup: &GameSetup,
-    options: &CreateGameOptions,
-    run: &GameRun,
-) -> Result<CheckpointStart<GameState>, FuzzFailure> {
-    check_replayed(setup, run, fold_args_from_options(options, run.log.clone()))
-}
-
-fn check_replayed(
-    setup: &GameSetup,
-    run: &GameRun,
-    fold_args: FoldArgs,
-) -> Result<CheckpointStart<GameState>, FuzzFailure> {
+/// Assertion 3: `(seed, log)` is the truth (§9.3), `replayed` being a fold of the whole log.
+fn judge_replay(run: &GameRun, replayed: &FoldResult) -> Result<(), FuzzFailure> {
     let at = At {
         turn: run.state.turn,
         actions: run.log.len(),
     };
-    register_all();
-    let (step, paused) = checkpoint_step(&setup.stream("checkpoint-"), &run.paused, run.log.len());
-    let (replayed, prefix) = fold_in_two(fold_args, step);
-
-    if let Some(first) = replayed.errors.first() {
-        return Err(FuzzFailure::new(
-            FailureStage::Replay,
-            format!(
-                "replaying the log rejected {} action(s); first at nonce \"{}\": {}",
-                replayed.errors.len(),
-                first.nonce,
-                first.error
-            ),
-            at,
-        ));
-    }
+    refused_nothing(&replayed.errors, at)?;
 
     let live = hash_state(&run.state);
     let again = hash_state(&replayed.state);
@@ -2338,10 +2368,70 @@ fn check_replayed(
             at,
         ));
     }
+    Ok(())
+}
+
+#[cfg(test)]
+fn check_replay(setup: &GameSetup, run: &GameRun) -> Result<CheckpointStart<GameState>, FuzzFailure> {
+    check_replayed(setup, run, setup.fold_args(run.decks.clone(), run.log.clone()))
+}
+
+fn check_replay_with_options(
+    setup: &GameSetup,
+    options: &CreateGameOptions,
+    run: &GameRun,
+) -> Result<CheckpointStart<GameState>, FuzzFailure> {
+    check_replayed(setup, run, fold_args_from_options(options, run.log.clone()))
+}
+
+/// Assertion 3 up to the checkpoint; the rest is `check_replay_and_restart`'s.
+fn check_replayed(
+    setup: &GameSetup,
+    run: &GameRun,
+    mut fold_args: FoldArgs,
+) -> Result<CheckpointStart<GameState>, FuzzFailure> {
+    register_all();
+    let (step, paused) = checkpoint_step(&setup.stream("checkpoint-"), &run.paused, run.log.len());
+    let tail = fold_args.log.split_off(step);
+    let prefix = fold(&fold_args);
+    if !prefix.errors.is_empty() {
+        // The report counts the whole log's refusals.
+        let whole = fold_tail(&prefix.state, &tail, prefix.errors, reduce);
+        let at = At {
+            turn: run.state.turn,
+            actions: run.log.len(),
+        };
+        refused_nothing(&whole.errors, at)?;
+    }
     Ok(CheckpointStart {
         step,
         paused,
-        state: prefix,
+        state: prefix.state,
+    })
+}
+
+/// The replay check and the restart, the tail played once (#9389). A failing restart plays it unrestored
+/// too: if that fails as well, the failure is the replay's.
+fn check_replay_and_restart(
+    setup: &GameSetup,
+    options: &CreateGameOptions,
+    run: &GameRun,
+    continue_with: Reducer,
+) -> Result<CheckpointReport, FuzzFailure> {
+    let from = check_replay_with_options(setup, options, run)?;
+    check_serial_restart_with_options(
+        setup,
+        options,
+        &run.log,
+        &run.state,
+        &run.paused,
+        Some(&from),
+        continue_with,
+    )
+    .or_else(|restart| {
+        let unrestored = fold_tail(&from.state, &run.log[from.step..], Vec::new(), continue_with);
+        judge_replay(run, &unrestored)?;
+        Err(restart)
     })
 }
 
@@ -2487,9 +2577,7 @@ struct CheckpointReport {
     ms: u128,
 }
 
-/// Assertion 4: state survives a serialized restart at the checkpoint step. Fails in the "checkpoint"
-/// stage, or when its round trip takes over `CHECKPOINT_TIME_BOUND_MS`. Without `from` it folds the prefix
-/// itself.
+#[cfg(test)]
 fn check_serial_restart(
     setup: &GameSetup,
     decks: &(Vec<String>, Vec<String>),
@@ -2501,8 +2589,7 @@ fn check_serial_restart(
     check_serial_restart_with(setup, decks, log, live, paused, from, reduce)
 }
 
-/// `check_serial_restart` with the rest of the log applied through `continue_with` (`reduce`; a test
-/// plants a slow one).
+#[cfg(test)]
 fn check_serial_restart_with(
     setup: &GameSetup,
     decks: &(Vec<String>, Vec<String>),
@@ -2518,18 +2605,21 @@ fn check_serial_restart_with(
         log,
         live,
         paused,
-        from,
+        from.as_ref(),
         continue_with,
     )
 }
 
+/// Assertion 4: state survives a serialized restart at the checkpoint step, the rest of the log applied
+/// through `continue_with` (`reduce`; a test plants a slow or broken one). Fails in the "checkpoint" stage,
+/// or when its round trip takes over `CHECKPOINT_TIME_BOUND_MS`. Without `from` it folds the prefix itself.
 fn check_serial_restart_with_options(
     setup: &GameSetup,
     options: &CreateGameOptions,
     log: &[Action],
     live: &GameState,
     paused: &[usize],
-    from: Option<CheckpointStart<GameState>>,
+    from: Option<&CheckpointStart<GameState>>,
     continue_with: Reducer,
 ) -> Result<CheckpointReport, FuzzFailure> {
     let at = At {
@@ -2537,6 +2627,7 @@ fn check_serial_restart_with_options(
         actions: log.len(),
     };
     register_all();
+    let folded;
     let from = if let Some(from) = from {
         from
     } else {
@@ -2554,17 +2645,19 @@ fn check_serial_restart_with_options(
                 at,
             ));
         }
-        CheckpointStart {
+        folded = CheckpointStart {
             step,
             paused,
             state: prefix.state,
-        }
+        };
+        &folded
     };
     let started_at = Instant::now();
     let mut state = verify_round_trip(&from.state, hash_state, round_trip)
         .map_err(|message| FuzzFailure::new(FailureStage::Checkpoint, message, at))?;
     // The restart's cost ends here; the continuation is held to the live hash and ending, untimed.
     let ms = started_at.elapsed().as_millis();
+    // From the restored state: only that shows `fused_scripts`, skipped by JSON and equality, is rebuilt (R179).
     for action in &log[from.step..] {
         let result = continue_with(&state, action);
         if let Some(error) = &result.error {
@@ -3903,21 +3996,7 @@ fn run_seed_with_options(
             actions: run.log.len(),
         });
         check_termination(setup, &run)?;
-        let checkpoint = if setup.recorded {
-            let from = Some(check_replay_with_options(setup, options, &run)?);
-            check_serial_restart_with_options(
-                setup,
-                options,
-                &run.log,
-                &run.state,
-                &run.paused,
-                from,
-                reduce,
-            )?
-        } else {
-            let from = Some(check_replay(setup, &run)?);
-            check_serial_restart(setup, &run.decks, &run.log, &run.state, &run.paused, from)?
-        };
+        let checkpoint = check_replay_and_restart(setup, options, &run, reduce)?;
         Ok(Passed {
             hash: hash_state(&run.state),
             reason: run
@@ -5298,6 +5377,15 @@ pub(crate) mod tests {
             .clone()
         }
 
+        fn replay_and_restart(
+            run: &GameRun,
+            continue_with: Reducer,
+        ) -> Result<CheckpointReport, FuzzFailure> {
+            let setup = GameSetup::gate(1);
+            let options = setup.create_options(run.decks.clone());
+            check_replay_and_restart(&setup, &options, run, continue_with)
+        }
+
         fn seed_one_checkpoint(
             run: &GameRun,
             log: &[Action],
@@ -5384,7 +5472,7 @@ pub(crate) mod tests {
                 "seed 1 must create a card, or this plants nothing"
             );
             run.state.generators.clear();
-            let Err(failure) = check_replay(&GameSetup::gate(1), &run) else {
+            let Err(failure) = replay_and_restart(&run, reduce) else {
                 panic!("a replay that loses the generators record must fail");
             };
             assert_eq!(failure.stage, FailureStage::Replay, "{}", failure.message);
@@ -5396,7 +5484,7 @@ pub(crate) mod tests {
             let _preview = preview_every_set();
             let mut run = seed_one();
             run.state.applied.clear();
-            let Err(failure) = check_replay(&GameSetup::gate(1), &run) else {
+            let Err(failure) = replay_and_restart(&run, reduce) else {
                 panic!("a replay that empties the applied record must fail");
             };
             assert_eq!(failure.stage, FailureStage::Replay, "{}", failure.message);
@@ -5549,7 +5637,11 @@ pub(crate) mod tests {
                 let args = setup.fold_args(run.decks.clone(), log.to_vec());
                 let whole = fold(&args);
                 for &step in steps {
-                    let (two, _) = fold_in_two(args.clone(), step);
+                    let prefix = fold(&FoldArgs {
+                        log: log[..step].to_vec(),
+                        ..args.clone()
+                    });
+                    let two = fold_tail(&prefix.state, &log[step..], prefix.errors, reduce);
                     assert_eq!(two.errors, whole.errors, "split at {step}");
                     assert!(two.state == whole.state, "split at {step}");
                 }
@@ -5595,6 +5687,119 @@ pub(crate) mod tests {
                 panic!("a restart from a tampered state must fail");
             };
             assert_eq!(failure.stage, FailureStage::Checkpoint, "{}", failure.message);
+        }
+
+        thread_local! {
+            static CONTINUED: Cell<usize> = const { Cell::new(0) };
+        }
+
+        fn counted_continuation(state: &GameState, action: &Action) -> ReduceResult {
+            CONTINUED.with(|count| count.set(count.get() + 1));
+            reduce(state, action)
+        }
+
+        /// Fails only the pass that runs first.
+        fn refuses_once(state: &GameState, action: &Action) -> ReduceResult {
+            if CONTINUED.with(|count| count.replace(count.get() + 1)) == 0 {
+                return ReduceResult {
+                    state: state.clone(),
+                    events: Vec::new(),
+                    error: Some("planted refusal".to_string()),
+                };
+            }
+            reduce(state, action)
+        }
+
+        #[test]
+        fn a_passing_seed_applies_each_action_after_the_checkpoint_once() {
+            let _preview = preview_every_set();
+            let run = seed_one();
+            let stream = GameSetup::gate(1).stream("checkpoint-");
+            let (step, _) = checkpoint_step(&stream, &run.paused, run.log.len());
+            CONTINUED.with(|count| count.set(0));
+            replay_and_restart(&run, counted_continuation)
+                .unwrap_or_else(|failure| panic!("{}", failure.message));
+            assert!(
+                step < run.log.len(),
+                "seed 1's checkpoint at {step} leaves no tail"
+            );
+            assert_eq!(CONTINUED.with(Cell::get), run.log.len() - step);
+        }
+
+        #[test]
+        fn the_replay_check_leaves_the_tail_to_the_restart() {
+            let _preview = preview_every_set();
+            let mut run = seed_one();
+            let mut after = run.log.last().cloned().expect("seed 1 played an action");
+            after.nonce = "planted-after-the-ending".to_string();
+            run.log.push(after);
+            let setup = GameSetup::gate(1);
+            let from = check_replay(&setup, &run).unwrap_or_else(|failure| panic!("{}", failure.message));
+            let drawn = checkpoint_step(&setup.stream("checkpoint-"), &run.paused, run.log.len());
+            assert_eq!((from.step, from.paused), drawn);
+            let Err(failure) = replay_and_restart(&run, reduce) else {
+                panic!("an action after the ending must fail the seed");
+            };
+            assert_eq!(failure.stage, FailureStage::Replay, "{}", failure.message);
+            assert!(
+                failure
+                    .message
+                    .starts_with("replaying the log rejected 1 action(s)"),
+                "{}",
+                failure.message
+            );
+        }
+
+        #[test]
+        fn a_refusal_before_the_checkpoint_counts_the_whole_logs_refusals() {
+            let _preview = preview_every_set();
+            let mut run = seed_one();
+            let mut late = run.log.last().cloned().expect("seed 1 played an action");
+            late.nonce = "planted-late".to_string();
+            let mut early = late.clone();
+            early.nonce = "planted-early".to_string();
+            early.player_id = PlayerId::P1;
+            early.body = ActionBody::Answer {
+                choice_id: "planted-no-such-prompt".to_string(),
+                selection: Vec::new(),
+            };
+            run.log.insert(0, early);
+            run.log.push(late);
+            let Err(failure) = check_replay(&GameSetup::gate(1), &run) else {
+                panic!("a refusal before the checkpoint must fail the replay check");
+            };
+            assert_eq!(failure.stage, FailureStage::Replay, "{}", failure.message);
+            assert!(
+                failure
+                    .message
+                    .starts_with("replaying the log rejected 2 action(s); first at nonce \"planted-early\""),
+                "{}",
+                failure.message
+            );
+        }
+
+        #[test]
+        fn a_mismatch_that_fails_without_the_restore_too_is_reported_in_the_replay_stage() {
+            let _preview = preview_every_set();
+            let mut run = seed_one();
+            run.state.players[PlayerId::P1].hero.health += 1;
+            let Err(failure) = replay_and_restart(&run, reduce) else {
+                panic!("a live state the log never reaches must fail the seed");
+            };
+            assert_eq!(failure.stage, FailureStage::Replay, "{}", failure.message);
+            assert!(failure.message.starts_with("replay hash"), "{}", failure.message);
+        }
+
+        #[test]
+        fn a_failure_only_the_restored_game_meets_stays_in_the_checkpoint_stage() {
+            let _preview = preview_every_set();
+            let run = seed_one();
+            CONTINUED.with(|count| count.set(0));
+            let Err(failure) = replay_and_restart(&run, refuses_once) else {
+                panic!("a refusal in the restored game must fail the seed");
+            };
+            assert_eq!(failure.stage, FailureStage::Checkpoint, "{}", failure.message);
+            assert!(failure.message.contains("planted refusal"), "{}", failure.message);
         }
 
         #[test]
@@ -9016,8 +9221,8 @@ pub(crate) mod tests {
             let seed = setup.seed;
             let run = play_game(setup, decks, reduce).unwrap_or_else(|failure| fail(seed, failure));
             check_termination(setup, &run).unwrap_or_else(|failure| fail(seed, failure));
-            let from = check_replay(setup, &run).unwrap_or_else(|failure| fail(seed, failure));
-            check_serial_restart(setup, &run.decks, &run.log, &run.state, &run.paused, Some(from))
+            let options = setup.create_options(run.decks.clone());
+            check_replay_and_restart(setup, &options, &run, reduce)
                 .unwrap_or_else(|failure| fail(seed, failure));
             run
         }
@@ -9553,6 +9758,7 @@ pub(crate) mod tests {
                 json: false,
                 daily: None,
                 minutes: None,
+                week: None,
             }
         }
 
@@ -10265,7 +10471,7 @@ pub(crate) mod tests {
                 let mut next = 1;
                 let mut duos_next = 1;
                 for shard in 1..=shards {
-                    let plan = daily_plan(1_279, shard, shards, u32::MAX).expect("no time limit");
+                    let plan = daily_plan(1_279, shard, shards, u32::MAX, 0).expect("no time limit");
                     assert_eq!((plan.from, plan.duos_from), (next, duos_next), "{shard}/{shards}");
                     next += plan.seeds;
                     duos_next += plan.duos_seeds;
@@ -10280,7 +10486,7 @@ pub(crate) mod tests {
                 );
             }
             assert_eq!(
-                daily_plan(1_279, 2, 4, 122).expect("four shards fit").lines(),
+                daily_plan(1_279, 2, 4, 122, 0).expect("four shards fit").lines(),
                 "from=4990\nseeds=4989\nduos_from=501\nduos_seeds=500\n"
             );
             assert_eq!(daily_shard("2/4").expect("k/K"), (2, 4));
@@ -10288,7 +10494,10 @@ pub(crate) mod tests {
                 assert!(daily_shard(bad).is_err(), "{bad}");
             }
             for (shard, shards) in [(0, 4), (5, 4), (1, 0)] {
-                assert!(daily_plan(1_279, shard, shards, 90).is_err(), "{shard}/{shards}");
+                assert!(
+                    daily_plan(1_279, shard, shards, 90, 0).is_err(),
+                    "{shard}/{shards}"
+                );
             }
         }
 
@@ -10296,7 +10505,7 @@ pub(crate) mod tests {
         #[test]
         fn r6079000_the_days_fuzz_fits_its_shards_and_minutes_at_todays_pool() {
             let (shards, minutes) = (limit("shards", "fuzz"), limit("minutes", "fuzz"));
-            if let Err(message) = daily_plan(FUZZ_POOL.len(), 1, shards, minutes) {
+            if let Err(message) = daily_plan(FUZZ_POOL.len(), 1, shards, minutes, 0) {
                 panic!("{message}");
             }
         }
@@ -10306,8 +10515,8 @@ pub(crate) mod tests {
         fn r6079000_fifty_more_cards_change_the_size_the_tool_reports_and_fail_nothing() {
             let (shards, minutes) = (limit("shards", "fuzz"), limit("minutes", "fuzz"));
             let pool = FUZZ_POOL.len();
-            let today = daily_plan(pool, shards, shards, minutes).expect("today's pool fits");
-            let grown = daily_plan(pool + 50, shards, shards, minutes).expect("fifty more cards fit");
+            let today = daily_plan(pool, shards, shards, minutes, 0).expect("today's pool fits");
+            let grown = daily_plan(pool + 50, shards, shards, minutes, 0).expect("fifty more cards fit");
             assert_eq!(daily_seeds(pool + 50) - daily_seeds(pool), 780);
             assert!(
                 grown.seeds > today.seeds,
@@ -10338,8 +10547,8 @@ pub(crate) mod tests {
         fn r6079000_a_shard_past_its_minutes_asks_for_the_shards_that_fit() {
             // 4,989 seeds at 1,270 ms, 500 Duos seeds at 1,700 ms and the setup: 122 minutes.
             assert_eq!(daily_shard_minutes(19_953, 4), 122);
-            assert!(daily_plan(1_279, 1, 4, 122).is_ok());
-            let message = daily_plan(1_279, 1, 4, 121).expect_err("121 minutes are one short");
+            assert!(daily_plan(1_279, 1, 4, 122, 0).is_ok());
+            let message = daily_plan(1_279, 1, 4, 121, 0).expect_err("121 minutes are one short");
             for part in [
                 "1279 cards",
                 "19953 seeds",
@@ -10351,11 +10560,108 @@ pub(crate) mod tests {
             ] {
                 assert!(message.contains(part), "{part}: {message}");
             }
-            let message = daily_plan(1_279, 1, 4, 2).expect_err("two minutes fit no count");
+            let message = daily_plan(1_279, 1, 4, 2, 0).expect_err("two minutes fit no count");
             assert!(
                 message.contains("no count up to 64 fits: raise its `minutes` too"),
                 "{message}"
             );
+        }
+
+        const WEEKS: [u32; 5] = [0, 1, 2, 53, 2_609];
+
+        type Range = std::ops::Range<u32>;
+
+        fn ranges(shards: u32, week: u32) -> [Vec<Range>; 2] {
+            let plans: Vec<DailyPlan> = (1..=shards)
+                .map(|shard| daily_plan(1_279, shard, shards, u32::MAX, week).expect("the week fits"))
+                .collect();
+            [
+                plans.iter().map(|p| p.from..p.from + p.seeds).collect(),
+                plans
+                    .iter()
+                    .map(|p| p.duos_from..p.duos_from + p.duos_seeds)
+                    .collect(),
+            ]
+        }
+
+        #[test]
+        fn r9227000_shard_1_stays_and_the_others_play_one_unbroken_block() {
+            for shards in 1..=9 {
+                let still = ranges(shards, 0);
+                for week in WEEKS {
+                    for (wave, still) in ranges(shards, week).iter().zip(&still) {
+                        assert_eq!(wave[0], still[0], "shard 1/{shards}, week {week}");
+                        assert_eq!(wave[0].start, 1, "shard 1/{shards}, week {week}");
+                        for pair in wave[1..].windows(2) {
+                            assert_eq!(pair[0].end, pair[1].start, "{shards} shards, week {week}");
+                        }
+                        if let Some(second) = wave.get(1) {
+                            assert!(second.start >= wave[0].end, "{shards} shards, week {week}");
+                        }
+                    }
+                }
+            }
+        }
+
+        #[test]
+        fn r9227000_two_weeks_share_only_shard_1s_seeds() {
+            for shards in 2..=9 {
+                for (at, &early) in WEEKS.iter().enumerate() {
+                    for &late in &WEEKS[at + 1..] {
+                        for (early_wave, late_wave) in ranges(shards, early).iter().zip(ranges(shards, late))
+                        {
+                            let last = early_wave.last().expect("a shard").end;
+                            assert!(
+                                last <= late_wave[1].start,
+                                "{shards} shards, weeks {early} and {late}: {last} {:?}",
+                                late_wave[1]
+                            );
+                            if late == early + 1 {
+                                assert_eq!(
+                                    last, late_wave[1].start,
+                                    "{shards} shards, week {late} skips seeds"
+                                );
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        #[test]
+        fn r9227000_the_week_moves_no_count_and_no_time_estimate() {
+            let refusal = |week| daily_plan(1_279, 2, 4, 121, week).expect_err("121 minutes are one short");
+            for week in WEEKS {
+                let plan = daily_plan(1_279, 2, 4, 122, week).expect("four shards fit");
+                assert_eq!((plan.seeds, plan.duos_seeds), (4_989, 500), "week {week}");
+                assert_eq!(refusal(week), refusal(0), "week {week}");
+            }
+        }
+
+        #[test]
+        fn r9227000_a_week_turns_on_monday_and_starts_at_zero() {
+            let days = [0, 20_807, 20_808, 20_814, 20_815, 20_821, 20_822];
+            assert_eq!(days.map(week_of), [0, 0, 0, 0, 1, 1, 2]);
+            assert_eq!(week_of(u64::MAX), u32::MAX);
+        }
+
+        #[test]
+        fn r9227000_fifty_years_of_weeks_fit_at_twice_the_pool() {
+            let pool = 2 * FUZZ_POOL.len();
+            let last_week = 50 * 366 / DAYS_PER_WEEK + 1;
+            for shards in 1..=9 {
+                let plan = daily_plan(pool, shards, shards, u32::MAX, last_week);
+                assert!(plan.is_ok(), "{shards} shards: {plan:?}");
+            }
+            let message = daily_plan(pool, 2, 7, u32::MAX, u32::MAX).expect_err("past the last seed");
+            assert!(
+                message.contains("week 4294967295's seeds for shard 2/7"),
+                "{message}"
+            );
+            assert!(daily_plan(pool, 1, 7, u32::MAX, u32::MAX).is_ok());
+            assert_eq!(shard_start(u32::MAX, 1, 1, 0), Ok(1));
+            assert_eq!(shard_start(1 << 31, 2, 2, 0).ok(), None);
+            assert_eq!(shard_start((1 << 31) - 1, 2, 2, 0), Ok(1 << 31));
         }
     }
 
