@@ -9,6 +9,7 @@ use indexmap::{IndexMap, IndexSet};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 
+use crate::chance::{ChanceRoll, tell_own_chance};
 use crate::combat::{SwitchPositionOptions, switch_position};
 use crate::config::{
     ANOMALY_PLAIN_CHANCE, ANOMALY_PLAIN_STEP, ANOMALY_RADIANT_CHANCE, ANOMALY_RADIANT_STEP,
@@ -266,6 +267,18 @@ pub fn scan_for_anomaly(args: ScanForAnomalyArgs) -> Effect {
             |rng| anomaly_scan_of(rng.int(ANOMALY_ROLL_SIDES), misses),
             |a, b| a.max(b),
         );
+        let (radiant, plain) = anomaly_chances(misses);
+        let odds = [
+            (AnomalyScan::Miss, "Nothing", ANOMALY_ROLL_SIDES - radiant - plain),
+            (AnomalyScan::Plain, "Anomaly Found!", plain),
+            (AnomalyScan::Radiant, "Radiant Anomaly Found!", radiant),
+        ];
+        let landed = odds
+            .iter()
+            .find(|(scan, ..)| *scan == found)
+            .map_or("", |(_, words, _)| words);
+        let odds = odds.map(|(_, words, weight)| (words.to_string(), words.to_string(), f64::from(weight)));
+        tell_own_chance(ctx, ChanceRoll::new(landed, lucky, odds.to_vec()));
         if found == AnomalyScan::Miss {
             ctx.sink.state.players[player].anomaly_misses = Some(misses.saturating_add(1));
             let source = ctx.live_self().cloned();

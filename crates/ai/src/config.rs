@@ -1457,6 +1457,8 @@ pub struct EvalWeights {
     /// R5745000, #5745: whether `can_swing` and `face_threat` read a unit its own text keeps summoning sick
     /// (`stays_sick`, R5237004) as sick on its controller's next turn too (`kept_sick_bars`).
     pub kept_sick_read: bool,
+    /// R9319000, #9319: whether `face_threat`, `stands_down` and `reveal_chance` count `animating_attackers`.
+    pub animating_attackers_read: bool,
     /// R3550001, R3560007, #3909: whether `face_threat` and `damage_past_taunts_with` read the static
     /// attack rules the engine applies outside the plain Taunt walk. A unit that can only attack the Unit
     /// directly across (S+ #37 Scorch) never may hit a hero, so `face_threat` asks `attack_restriction` of
@@ -1524,6 +1526,10 @@ pub struct EvalWeights {
     /// adds the hero's own Armor the hit wears, at `hero_armor` a point (`armor_wear_value`, R5310000,
     /// #5310). Off, each hit meets the whole Armor and prices no wear.
     pub armor_wear_read: bool,
+    /// R9318000, #9318: whether the Taunt walk gives a hit lethal by itself to a face-up guard on the hero's
+    /// side (§4.4 step 4a, R1204) and an Indestructible Taunt takes nothing. Off, every hit past the Taunts
+    /// lands and such a Taunt wears down. Screen inconclusive, 2 decided (0-2), kept by its scenes.
+    pub lethal_guard_read: bool,
     /// R5229000, #5229: whether the static reads of a hit, with `pool_and_conversion_read`, follow §4.4
     /// step 7's riders (R3540002, R4783001, `riders_of`): a hit that leaves its target standing adds the
     /// Burn and the Toxic its source's riders state. `blow` reports them, `trade_value` prices them
@@ -1549,7 +1555,7 @@ pub struct EvalWeights {
     pub brittle_discount: f64,
     /// B3.1: a readable backrow card with Animated and stats (R2280000) is a Unit in waiting, worth this
     /// share of its unit face's `unitWorth` on top of its backrow value. Animated, it stands in a unit
-    /// zone and is a unit.
+    /// zone and is a unit. Its coming attack is the threat term's, as a standing Unit's is (R9319000).
     pub animated_share: f64,
     /// Own hand card: handCard + handPerCost × min(queryCost(def), handCostCap).
     pub hand_card: f64,
@@ -1956,6 +1962,9 @@ pub const AI_EVAL: EvalWeights = EvalWeights {
     // #5745: unscreened (training/improve.md, A screen): only Old Grum is kept sick, so a deal screen would
     // decide no deals; tests/ai/kept_sick.rs settles it.
     kept_sick_read: true,
+    // #9319: 400 games on improve-dev, 199-201, edge -0.005 (-0.015 to +0.005), 1 decided (0–1), 18 diverged vs
+    // control aec28a191: inconclusive (R4319000); animating_attackers.rs's r9319000_ tests settle it.
+    animating_attackers_read: true,
     static_attack_flags_read: true,
     best_attack_order_past_taunts: true,
     exile_on_damage_read: true,
@@ -1972,6 +1981,7 @@ pub const AI_EVAL: EvalWeights = EvalWeights {
     reborn_body_read: true,
     // #5228 and #5310 (R5310000, the wear in `face_value`): on; both screens inconclusive (R4319000).
     armor_wear_read: true,
+    lethal_guard_read: true,
     // #5229: on; screen inconclusive (R4319000).
     damage_rider_read: true,
     // #7998: on, by reasoning, unscreened (R7998002 to R7998004); #9091: screen inconclusive (R9091000).
@@ -3046,6 +3056,7 @@ pub const GREEDY_EVAL: EvalWeights = EvalWeights {
     affliction_kills_before_swing: false,
     frozen_sick_before_swing: false,
     kept_sick_read: false,
+    animating_attackers_read: false,
     static_attack_flags_read: false,
     best_attack_order_past_taunts: false,
     exile_on_damage_read: false,
@@ -3056,6 +3067,7 @@ pub const GREEDY_EVAL: EvalWeights = EvalWeights {
     cleave_board_read: false,
     reborn_body_read: false,
     armor_wear_read: false,
+    lethal_guard_read: false,
     damage_rider_read: false,
     lasting_player_mods_read: false,
     health: 1.0,
@@ -3764,6 +3776,7 @@ mod tests {
             affliction_kills_before_swing,
             frozen_sick_before_swing,
             kept_sick_read,
+            animating_attackers_read,
             static_attack_flags_read,
             best_attack_order_past_taunts,
             exile_on_damage_read,
@@ -3774,6 +3787,7 @@ mod tests {
             cleave_board_read,
             reborn_body_read,
             armor_wear_read,
+            lethal_guard_read,
             damage_rider_read,
             lasting_player_mods_read,
             health,
@@ -3881,6 +3895,7 @@ mod tests {
         assert!(!affliction_kills_before_swing, "affliction_kills_before_swing");
         assert!(!frozen_sick_before_swing, "frozen_sick_before_swing");
         assert!(!kept_sick_read, "kept_sick_read");
+        assert!(!animating_attackers_read, "animating_attackers_read");
         assert!(!static_attack_flags_read, "static_attack_flags_read");
         assert!(!best_attack_order_past_taunts, "best_attack_order_past_taunts");
         assert!(!exile_on_damage_read, "exile_on_damage_read");
@@ -3891,6 +3906,7 @@ mod tests {
         assert!(!cleave_board_read, "cleave_board_read");
         assert!(!reborn_body_read, "reborn_body_read");
         assert!(!armor_wear_read, "armor_wear_read");
+        assert!(!lethal_guard_read, "lethal_guard_read");
         assert!(!damage_rider_read, "damage_rider_read");
         assert!(!lasting_player_mods_read, "lasting_player_mods_read");
         assert_eq!(health, 1.0, "health");

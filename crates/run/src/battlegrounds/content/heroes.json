@@ -1,0 +1,65 @@
+[
+  {
+    "id": "bg-hero-gary",
+    "name": "Gary the Gambler",
+    "def": "core-004",
+    "armor": 4,
+    "power": {"name": "Six Flips", "text": "Flip a coin 4 times. A friendly Unit gains +1 Attack for each heads and +1 Health for each tails.", "price": 1, "rules": [{"on": "power", "target": {}, "effects": [{"type": "flips", "to": {"who": "target"}, "n": 4}]}]}
+  },
+  {
+    "id": "bg-hero-big-d-fender",
+    "name": "Big D-fender",
+    "def": "core-001",
+    "armor": 5,
+    "power": {"name": "Hold the Line", "text": "Your Taunt Units have +1 Attack and Armor 1 in combat.", "rules": [{"on": "combat", "effects": [{"type": "buff", "to": {"who": "board", "filter": {"keyword": "Taunt"}}, "attack": 1, "keywords": [{"kind": "Armor", "n": 1}]}]}]}
+  },
+  {
+    "id": "bg-hero-the-felinors",
+    "name": "Duplicating Felinors",
+    "def": "core-012",
+    "armor": 3,
+    "power": {"name": "Copy Cats", "text": "Add a plain copy of a friendly Tier 3 or lower Unit to your hand. Usable every other round.", "price": 2, "every": 2, "rules": [{"on": "power", "target": {"tierMax": 3}, "effects": [{"type": "addCopy", "to": {"who": "target"}}]}]}
+  },
+  {
+    "id": "bg-hero-ky",
+    "name": "KY",
+    "def": "core-051",
+    "armor": 6,
+    "power": {"name": "Powers of Two", "text": "On rounds 2, 4, 8 and 16, Discover a Unit one tier above your tavern.", "rules": [{"on": "roundStart", "when": [{"type": "rounds", "rounds": [2, 4, 8, 16]}], "effects": [{"type": "find", "pick": {"kind": "unit", "tiers": {"above": 1}}}]}]}
+  },
+  {
+    "id": "bg-hero-yile",
+    "name": "Yile, Acceleration Supremacist",
+    "def": "felinorsvshumans-074",
+    "armor": 8,
+    "power": {"name": "Already Moving", "text": "Raising your tavern's tier costs 2 less gold. Each time you do, lose 2 Health.", "rules": [{"on": "tieredUp", "effects": [{"type": "loseHealth", "n": 2}]}], "passives": [{"type": "tierUpLess", "n": 2}]}
+  },
+  {
+    "id": "bg-hero-jlease",
+    "name": "J-lease",
+    "def": "classicplus-075",
+    "armor": 4,
+    "power": {"name": "EX-pedition", "text": "After every 4th refresh, add a random Monster of your tavern tier or lower to your hand.", "rules": [{"on": "refreshed", "every": 4, "effects": [{"type": "addRandom", "pick": {"kind": "unit", "tiers": "tavern", "filter": {"tribe": "Monster"}}}]}]}
+  },
+  {
+    "id": "bg-hero-zoomerbin",
+    "name": "Zoomerbin Oomen",
+    "def": "core-067",
+    "armor": 5,
+    "power": {"name": "Under the Ramp", "text": "Arm a random Trap of your tavern tier or lower. It is hidden from you too.", "price": 1, "rules": [{"on": "power", "effects": [{"type": "armTrap"}]}]}
+  },
+  {
+    "id": "bg-hero-zephrys",
+    "name": "Zephrys",
+    "def": "core-097",
+    "armor": 2,
+    "power": {"name": "Three Wishes", "text": "3 times a game: Discover the perfect Unit. (One you own a copy of or that shares a tribe with your board.)", "price": 0, "uses": 3, "rules": [{"on": "power", "effects": [{"type": "find", "pick": {"kind": "unit", "tiers": "tavern", "perfect": true}}]}]}
+  },
+  {
+    "id": "bg-hero-yates",
+    "name": "Yates",
+    "def": "vainglorious-069",
+    "armor": 5,
+    "power": {"name": "M-O-U-S-E", "text": "Each card you buy gives you one letter you still need from its name: M, O, U, S or E. With all five, Discover a Unit of your tavern tier or lower and start again.", "rules": [{"on": "bought", "effects": [{"type": "letter", "word": "MOUSE", "effects": [{"type": "find", "pick": {"kind": "unit", "tiers": "tavern"}}]}]}]}
+  }
+]

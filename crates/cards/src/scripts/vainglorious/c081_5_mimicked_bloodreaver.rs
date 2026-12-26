@@ -1,5 +1,5 @@
 //! SPEC §8.16 VG #81.5 Mimicked Bloodreaver (R5865100, R1, R5865310, R384, R85).
-//! Also R767000 and R8817000 (a token's summoned X/X).
+//! Also R767000, R8817000 (a token's summoned X/X) and R9304000 (`fitting`: a zone takes only a Unit that fits).
 //! A Field Spell token of #81. Cry: `summon_from_deaths`, a Unit of its controller's that died this game per
 //! open zone, each death once, on its face (base: at random; Radiant: strongest first, +2/+2). Activate, once
 //! a turn: 3 damage (Radiant 6) to any character, its controller healed by what it dealt (R85's Lifesteal).
@@ -53,22 +53,16 @@ fn preview(strongest: bool) -> PreviewHook {
     })
 }
 
-fn reaver(radiant: bool) -> Script {
+/// `fitting`: R9304000's fill, absent before issue #9304.
+pub(crate) fn reaver(radiant: bool, fitting: Option<bool>) -> Script {
     Script {
         cry: Some(hook(move |ctx| {
-            let args = if radiant {
-                let buff = param(&*ctx, "buff");
-                SummonFromDeathsArgs {
-                    strongest: Some(true),
-                    buff: Some(AttackHealth {
-                        attack: buff,
-                        health: buff,
-                    }),
-                }
-            } else {
-                SummonFromDeathsArgs::default()
-            };
-            vec![summon_from_deaths(args)]
+            let buff = radiant.then(|| param(&*ctx, "buff"));
+            vec![summon_from_deaths(SummonFromDeathsArgs {
+                strongest: radiant.then_some(true),
+                buff: buff.map(|n| AttackHealth { attack: n, health: n }),
+                fitting,
+            })]
         })),
         activations: vec![drain()],
         preview: Some(preview(radiant)),
@@ -78,16 +72,16 @@ fn reaver(radiant: bool) -> Script {
 
 pub fn script() -> CardScripts {
     CardScripts {
-        base: with_hero_armor(reaver(false)),
-        radiant: with_hero_armor(reaver(true)),
+        base: with_hero_armor(reaver(false, Some(true))),
+        radiant: with_hero_armor(reaver(true, Some(true))),
     }
 }
 
 /// R767000, R8566003: through #8566 its Cry gave no Armor.
 pub fn script_before_balance_vg_ii() -> CardScripts {
     CardScripts {
-        base: reaver(false),
-        radiant: reaver(true),
+        base: reaver(false, None),
+        radiant: reaver(true, None),
     }
 }
 
@@ -210,7 +204,10 @@ mod tests {
                 s.play(ID, json!({}));
                 picks.insert(fills_five_distinct(&s));
             }
-            assert!(picks.len() > 1, "the base face draws its deaths at random: {picks:?}");
+            assert!(
+                picks.len() > 1,
+                "the base face draws its deaths at random: {picks:?}"
+            );
         }
 
         #[test]
@@ -229,7 +226,10 @@ mod tests {
             let back = mine(&s);
             assert_eq!(back.len(), 2);
             assert_eq!(back[0].def_id, BIG, "the strongest takes the leftmost zone");
-            assert!(back.iter().all(|card| card.buffs.attack == 2 && card.buffs.health == 2));
+            assert!(
+                back.iter()
+                    .all(|card| card.buffs.attack == 2 && card.buffs.health == 2)
+            );
         }
 
         #[test]
@@ -237,7 +237,14 @@ mod tests {
             let mut s = graveyard_of_seven(true, "vg-081-5-rstrongest");
             s.play(ID, json!({}));
             let back = fills_five_distinct(&s);
-            assert_eq!(back, DEAD[2..].iter().rev().map(|def| def.to_string()).collect::<Vec<_>>());
+            assert_eq!(
+                back,
+                DEAD[2..]
+                    .iter()
+                    .rev()
+                    .map(|def| def.to_string())
+                    .collect::<Vec<_>>()
+            );
         }
 
         #[test]
@@ -246,12 +253,54 @@ mod tests {
         }
     }
 
+    /// TmackTroggasaur (a GIGA), Krul and Taka died; the Bloodreaver is played behind lane 1.
+    fn after_a_giga_died(radiant: bool, seed: &str) -> Vec<(String, Vec<i32>)> {
+        let mut s = graveyard_of_seven(radiant, seed);
+        let log = s.state_mut().players.p1.recursion.as_mut().expect("the log");
+        log.deaths.truncate(3);
+        for (death, def_id) in log.deaths.iter_mut().zip([GIGA, KRUL, TAKA]) {
+            death.def_id = def_id.to_string();
+        }
+        s.play(ID, json!({ "zone": 1 }));
+        mine(&s)
+            .iter()
+            .map(|card| (card.def_id.clone(), jackioh_engine::giga::lanes_of(card)))
+            .collect()
+    }
+
+    const GIGA: &str = "vainglorious-086";
+    const KRUL: &str = "vainglorious-017";
+    const TAKA: &str = "vainglorious-034";
+
+    #[test]
+    fn r9304000_a_dead_giga_comes_back_where_it_fits() {
+        let back = after_a_giga_died(true, "vg-081-5-giga");
+        let want = [(KRUL, vec![1]), (GIGA, vec![2, 3]), (TAKA, vec![4])];
+        assert_eq!(back, want.map(|(def, lanes)| (def.to_string(), lanes)));
+        for seed in 0..12 {
+            let back = after_a_giga_died(false, &format!("vg-081-5-giga-{seed}"));
+            assert_eq!(back.len(), 3, "seed {seed}: {back:?}");
+        }
+    }
+
+    #[test]
+    fn r9304000_r767000_the_kept_script_still_loses_the_giga() {
+        under_kept(ID, crate::history::bloodreaver_before_9304(), || {
+            let back = after_a_giga_died(true, "vg-081-5-giga");
+            let want = [(KRUL, vec![2]), (TAKA, vec![3])];
+            assert_eq!(back, want.map(|(def, lanes)| (def.to_string(), lanes)));
+        });
+    }
+
     #[test]
     fn r8566003_its_cry_gives_your_hero_3_armor_radiant_6() {
         use crate::scripts::vainglorious::c081_the_mimicked_otherworld::armor_from_cry;
         assert_eq!(armor_from_cry(super::ID, false, None), 3);
         assert_eq!(armor_from_cry(super::ID, true, None), 6);
-        assert_eq!(armor_from_cry(super::ID, false, Some(super::script_before_balance_vg_ii())), 0);
+        assert_eq!(
+            armor_from_cry(super::ID, false, Some(super::script_before_balance_vg_ii())),
+            0
+        );
     }
 
     #[test]

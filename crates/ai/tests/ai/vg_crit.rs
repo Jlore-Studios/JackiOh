@@ -1,11 +1,11 @@
 //! The AI's Crit reads past R5865500: VG #28's unspent first-attack rider makes the next hit a sure crit
-//! (R5865608); a chance crit's attack is priced at the odds-weighted mean of its outcomes (R5865609).
+//! (R5865608); a chance crit's attack is priced at the odds-weighted mean of its outcomes (R5865609). The hit on a hero reads both as the trades do (R9321000).
 
 use jackioh_ai::*;
 use jackioh_engine::items::FIRST_ATTACK_RIDDEN_KEY;
 use jackioh_engine::testkit::*;
 
-use super::support::{AI, HUMAN, register_cards};
+use super::support::{AI, HUMAN, act, budget_counter, register_cards};
 
 const VANILLA: &str = "core-008";
 const OOMEN: &str = "core-067";
@@ -127,5 +127,51 @@ mod r5865609_a_chance_crit_at_its_mean {
     fn r5865609_with_no_crit_the_two_equal_kills_keep_the_lane_order() {
         let (state, lone, flanked) = cleave_board(0);
         assert!(attack_at(&state, &lone) < attack_at(&state, &flanked));
+    }
+}
+
+mod r9321000_a_crit_on_the_hero {
+    use super::*;
+
+    /// The AI's hero after the human's reply with an `attack`/9 that has `keyword`, the AI holding `armor`
+    /// and one `wall` across from it.
+    fn hero_after_reply(attack: i32, keyword: Keyword, armor: i32, wall: &str) -> i32 {
+        register_cards();
+        let mut s = scenario(json!({
+            "seed": "ai-vg-crit-reply",
+            "active": "p1",
+            "turn": 9,
+            "p1": { "armor": armor, "field": [{ "def": wall, "lane": 1 }], "library": LIBRARY },
+            "p2": { "field": [{ "def": VANILLA, "lane": 1,
+                "statsOverride": { "attack": attack, "health": 9 } }], "library": LIBRARY },
+        }));
+        for player in [AI, HUMAN] {
+            s.state_mut().players[player].auto_end_turn = Some(false);
+        }
+        // By id: the libraries hold Mr. Vanillas too.
+        let attacker = s.unit_at(HUMAN, 1).id;
+        s.card_mut(attacker.as_str()).granted_keywords.push(keyword);
+        let passed = act(s.state(), AI, ActionBody::EndTurn);
+        let reply = simulate_reply(
+            &passed,
+            AI,
+            &budget_counter(),
+            &hidden_card_ids(&passed, AI),
+            Prices::NONE,
+        )
+        .expect("a reply");
+        reply.players[AI].hero.health
+    }
+
+    #[test]
+    fn r9321000_the_reply_sends_a_sure_crit_at_the_hero_as_it_sends_a_pierce_hit() {
+        let mut left = Vec::new();
+        for (armor, wall) in [(0, "stand-in (1) 2/3"), (4, "stand-in (1) 1/1")] {
+            for (attack, keyword) in [(4, Keyword::Crit { n: 100 }), (8, Keyword::Pierce)] {
+                left.push(hero_after_reply(attack, keyword, armor, wall));
+            }
+        }
+        // The Crit 100 4/9, then the Pierce 8/9, on each board.
+        assert_eq!(left, [22; 4]);
     }
 }

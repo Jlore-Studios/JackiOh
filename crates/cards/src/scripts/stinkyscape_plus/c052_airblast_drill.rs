@@ -16,8 +16,10 @@ const MINERAL_CHANCE: f64 = 0.5;
 const MINERAL_COST: i32 = 0;
 
 /// R3549001: one find, a Mineral at cost (0) or a Resource.
-fn find(ctx: &mut EffectContext<'_>, radiant: bool) -> Effect {
-    if ctx.rng.chance(MINERAL_CHANCE) {
+fn find(ctx: &mut EffectContext<'_>, radiant: bool) -> [Effect; 2] {
+    let mineral = ctx.rng.chance(MINERAL_CHANCE);
+    let told = report_chance(ChanceRoll::of(mineral, MINERAL_CHANCE, 0, "A Mineral", "A Resource"));
+    let found = if mineral {
         add_random_from_catalog(json_as(json!({
             "query": crate::query::minerals(),
             "costOverride": param_or(&*ctx, "setCost", MINERAL_COST),
@@ -25,7 +27,8 @@ fn find(ctx: &mut EffectContext<'_>, radiant: bool) -> Effect {
         })))
     } else {
         gain_resources(json_as(json!({ "count": 1, "radiant": radiant })))
-    }
+    };
+    [told, found]
 }
 
 fn drill(radiant: bool) -> Script {
@@ -36,7 +39,7 @@ fn drill(radiant: bool) -> Script {
         }),
         end_of_turn: Some(hook(move |ctx| {
             let room = room_in(ctx.state, ctx.controller, OffFieldZone::Hand);
-            (0..room).map(|_| find(ctx, radiant)).collect()
+            (0..room).flat_map(|_| find(ctx, radiant)).collect()
         })),
         ..Script::default()
     }

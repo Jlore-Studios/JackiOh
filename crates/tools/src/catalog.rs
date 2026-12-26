@@ -148,6 +148,31 @@ fn printed_rarities() -> Vec<&'static str> {
     PrintedRarity::ALL.iter().map(|each| each.as_str()).collect()
 }
 
+/// R9249053: what is wrong with `card`'s `lookOf`: only a Battlegrounds card has one, and it names a card
+/// that wears its own look, of the same name, type, rarity and flavor.
+fn look_problem(catalog: &Object, card: &Object) -> Option<String> {
+    let look = card.get("lookOf")?;
+    let of = |card: &Object, field: &str| card.get(field).and_then(Json::as_str).map(str::to_string);
+    if of(card, "set").as_deref() != Some(SetName::Battlegrounds.as_str()) {
+        return Some("`lookOf` is a Battlegrounds rewrite's alone (R9249053)".to_string());
+    }
+    let original = match look.as_str().and_then(|id| catalog.get(id)) {
+        Some(Json::Object(original)) if original.get("lookOf").is_none() => original,
+        _ => {
+            return Some(format!(
+                "`lookOf` must name a catalog card that wears its own look (got {})",
+                describe(Some(look))
+            ));
+        }
+    };
+    let differs = ["name", "type", "rarity", "flavor"]
+        .into_iter()
+        .find(|field| of(original, field) != of(card, field))?;
+    Some(format!(
+        "`{differs}` must be the one of the card `lookOf` names (R9249053)"
+    ))
+}
+
 /// R1437000: the names a flavor may take.
 fn flavors() -> Vec<&'static str> {
     Flavor::ALL.iter().map(|each| each.as_str()).collect()
@@ -1091,8 +1116,11 @@ fn prints_literal_damage(text: &str) -> bool {
     })
 }
 
+/// R8855001: the words of a card whose own numbers rise with Spell Damage while it stands.
+const IMPROVED_BY_SPELL_DAMAGE: &str = "Improved by Spell Damage";
+
 /// R8393001: `spellDamage` lists the declared numbers a Spell's face shows raised by Spell Damage (R8393000):
-/// on a Spell alone, each key a declared number, none twice. Every `{key}` a Spell's
+/// on a Spell, or a card R8855001 raises, each key a declared number, none twice. Every `{key}` a Spell's
 /// text deals as damage is listed or kept printed for a reason (`SPELL_DAMAGE_PRINTED`); a damaging Spell
 /// lists one, keeps one printed or deals no declared number (`SPELL_DAMAGE_UNNUMBERED`); and only the AI
 /// generated cards print damage with digits (R482).
@@ -1107,9 +1135,18 @@ fn validate_spell_damage(failures: &mut Vec<String>, at: &str, id: &str, value: 
             .iter()
             .find(|param| param.get("key").and_then(Json::as_str) == Some(key))
     };
+    let texts: Vec<&str> = ["base", "radiant"]
+        .iter()
+        .filter_map(|face| match value.get(*face) {
+            Some(Json::Object(face)) => face.get("text").and_then(Json::as_str),
+            _ => None,
+        })
+        .collect();
+    // R8855001: it acts from the field by its raised numbers.
+    let improved = texts.iter().any(|text| text.contains(IMPROVED_BY_SPELL_DAMAGE));
     let mut listed: Vec<&str> = Vec::new();
     if let Some(marks) = value.get("spellDamage") {
-        if card_type != "Spell" {
+        if card_type != "Spell" && !improved {
             fail(
                 failures,
                 at,
@@ -1146,19 +1183,20 @@ fn validate_spell_damage(failures: &mut Vec<String>, at: &str, id: &str, value: 
         }
     }
     if card_type != "Spell" {
+        // One that declares no number has none to mark.
+        if improved && listed.is_empty() && !params.is_empty() {
+            fail(
+                failures,
+                at,
+                "a card \"Improved by Spell Damage\" lists the numbers it raises in `spellDamage` (R8855001)",
+            );
+        }
         return;
     }
     let printed: Vec<&str> = SPELL_DAMAGE_PRINTED
         .iter()
         .filter(|(card, _, _)| *card == id)
         .map(|(_, key, _)| *key)
-        .collect();
-    let texts: Vec<&str> = ["base", "radiant"]
-        .iter()
-        .filter_map(|face| match value.get(*face) {
-            Some(Json::Object(face)) => face.get("text").and_then(Json::as_str),
-            _ => None,
-        })
         .collect();
     let mut written: Vec<String> = Vec::new();
     for text in &texts {
@@ -1630,6 +1668,10 @@ fn check_catalog_against(catalog: &Object, sets: Vec<SetExpectation>) -> Catalog
             param_count += 1;
         }
 
+        if let Some(problem) = look_problem(catalog, value) {
+            fail(&mut failures, &at, &problem);
+        }
+
         // E36: lines of code (`cargo jackioh catalog loc`, SURFACE §7.5), a non-negative integer.
         if let Some(loc) = value.get("loc") {
             loc_count += 1;
@@ -1680,6 +1722,8 @@ fn check_catalog_against(catalog: &Object, sets: Vec<SetExpectation>) -> Catalog
             // R1840000: a Resource's rarity and prices (`CardDef.resource`).
             "resource",
             "loc",
+            // R9249053: the card a Battlegrounds rewrite wears the look of (`CardDef.look_of`).
+            "lookOf",
             "radiantFallback",
             "base",
             "radiant",
@@ -2205,6 +2249,24 @@ mod tests {
             Json::Object(object) => object,
             other => panic!("not an object: {}", js::stringify(&other)),
         }
+    }
+
+    #[test]
+    fn r9249053_a_look_names_a_card_of_the_same_name_type_rarity_and_flavor() {
+        let catalog = shipped_catalog();
+        let problem = |field: &str, value: &str| {
+            let Json::Object(mut card) = catalog["battlegrounds-001"].clone() else {
+                panic!("battlegrounds-001 is not an object");
+            };
+            card.insert(field.to_string(), Json::String(value.to_string()));
+            look_problem(&catalog, &card).unwrap_or_default()
+        };
+        assert_eq!(problem("lookOf", "felinorsvshumans-120"), "");
+        assert!(problem("lookOf", "nobody").contains("must name a catalog card"));
+        assert!(problem("lookOf", "battlegrounds-001").contains("wears its own look"));
+        assert!(problem("rarity", "Mythic").starts_with("`rarity`"));
+        assert!(problem("name", "Dummy").starts_with("`name`"));
+        assert!(problem("set", "Core").contains("a Battlegrounds rewrite's alone"));
     }
 
     #[test]
@@ -3166,6 +3228,24 @@ mod tests {
             failures("classicplus-012-2", Json::Array(vec![Json::from("amount")])),
             [
                 "catalog[\"classicplus-012-2\"]: `spellDamage` lists `amount`, which `SPELL_DAMAGE_PRINTED` keeps printed"
+            ]
+        );
+    }
+
+    /// R8855001: "Improved by Spell Damage" and `spellDamage` come together on a card that is no Spell.
+    #[test]
+    fn r8855001_a_card_improved_by_spell_damage_marks_its_numbers() {
+        const CRYSTAL: &str = "vainglorious-053";
+        let marked = with_field(CRYSTAL, "spellDamage", Json::Array(vec![Json::from("damage")]));
+        assert_eq!(check_catalog(&marked).failures, Vec::<String>::new());
+        let mut bare = shipped_catalog();
+        if let Some(Json::Object(entry)) = bare.get_mut(CRYSTAL) {
+            entry.shift_remove("spellDamage");
+        }
+        assert_eq!(
+            check_catalog(&bare).failures,
+            [
+                "catalog[\"vainglorious-053\"]: a card \"Improved by Spell Damage\" lists the numbers it raises in `spellDamage` (R8855001)"
             ]
         );
     }

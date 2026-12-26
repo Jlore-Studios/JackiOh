@@ -1,0 +1,116 @@
+[
+  {
+    "id": "bg-plagiarized-false-positive",
+    "name": "Plagiarized: False Positive",
+    "def": "felinorsvshumans-124",
+    "kind": "trap",
+    "tier": 1,
+    "price": 1
+  },
+  {
+    "id": "bg-plagiarized-honeypot-protocol",
+    "name": "Plagiarized: Honeypot Protocol",
+    "def": "felinorsvshumans-148",
+    "kind": "trap",
+    "tier": 2,
+    "price": 1
+  },
+  {
+    "id": "bg-pocket-peptides",
+    "name": "Pocket Peptides",
+    "def": "stinkyscape-138",
+    "kind": "trap",
+    "tier": 2,
+    "price": 1
+  },
+  {
+    "id": "bg-traitorous-blood",
+    "name": "Traitorous Blood",
+    "def": "meditative-064",
+    "kind": "trap",
+    "tier": 3,
+    "price": 2
+  },
+  {
+    "id": "bg-plagiarized-redundant-copy",
+    "name": "Plagiarized: Redundant Copy",
+    "def": "felinorsvshumans-133",
+    "kind": "trap",
+    "tier": 3,
+    "price": 2
+  },
+  {
+    "id": "bg-plagiarized-swarm-shield",
+    "name": "Plagiarized: Swarm Shield",
+    "def": "felinorsvshumans-136",
+    "kind": "trap",
+    "tier": 3,
+    "price": 2
+  },
+  {
+    "id": "bg-mana-well",
+    "name": "Mana Well",
+    "def": "core-006",
+    "kind": "fieldSpell",
+    "tier": 2,
+    "price": 4,
+    "text": "Start of turn: Gain 1 gold.",
+    "radiantText": "Start of turn: Gain 2 gold.",
+    "rules": [{"on": "roundStart", "effects": [{"type": "gold", "n": 1}]}],
+    "radiantRules": [{"on": "roundStart", "effects": [{"type": "gold", "n": 2}]}]
+  },
+  {
+    "id": "bg-suppressive-aura",
+    "name": "Suppressive Aura",
+    "def": "core-046",
+    "kind": "fieldSpell",
+    "tier": 2,
+    "price": 3,
+    "text": "Aura: All Units have −1/−1.",
+    "radiantText": "Aura: Enemy Units have −2/−2."
+  },
+  {
+    "id": "bg-force-projector",
+    "name": "Force Projector",
+    "def": "stinkyscapeplus-042",
+    "kind": "fieldSpell",
+    "tier": 2,
+    "price": 3,
+    "text": "Aura: The first 5 damage your Units would take each combat is nullified.",
+    "radiantText": "Aura: The first 10 damage your Units would take each combat is nullified."
+  },
+  {
+    "id": "bg-rush-token-farm",
+    "name": "Rush Token Farm",
+    "def": "core-058",
+    "kind": "fieldSpell",
+    "tier": 3,
+    "price": 4,
+    "text": "Start of combat: Summon a Rush Token.",
+    "radiantText": "Start of combat: Summon a Rush Token.\nAura: Your Rush Tokens have +3/+3."
+  },
+  {
+    "id": "bg-tyrants-monocle",
+    "name": "Tyrant's Monocle",
+    "def": "vainglorious-026",
+    "kind": "fieldSpell",
+    "tier": 3,
+    "price": 4
+  },
+  {
+    "id": "bg-level-up",
+    "name": "Level Up!",
+    "def": "traininggrounds-031",
+    "kind": "fieldSpell",
+    "tier": 5,
+    "price": 5
+  },
+  {
+    "id": "bg-jlockeeds-weapons",
+    "name": "Jlockeed's Weapons",
+    "def": "core-014",
+    "kind": "fieldSpell",
+    "tier": 6,
+    "price": 5
+  }
+]

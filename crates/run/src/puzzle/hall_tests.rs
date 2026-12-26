@@ -9,18 +9,23 @@ use jackioh_engine::wire::{CardDef, SetName};
 use serde_json::Value;
 
 use super::generate::submit_alone;
+use super::solve::solve_chain;
 use super::*;
-use crate::config::SOLVER_NODES_EXTREME;
+use crate::config::{PUZZLE_CHAIN_UNITS, SOLVER_NODES_EXTREME};
 
 /// §17.14: the puzzles, and the last of the first ones.
 const PUZZLES: usize = 20;
 const OPENERS: usize = 5;
+/// §17.14, R9269000: the goals no entry has, as each tells the solver what to do.
+const FORCED_GOALS: [GoalFamily; 2] = [GoalFamily::Mirror, GoalFamily::ReachHealth];
 /// §17.14: the ratings of the first ones, and of the rest.
 const OPENING_RATINGS: (i32, i32) = (1200, 1600);
 const CLIMBING_RATINGS: (i32, i32) = (1700, 3000);
-const EACH_GOAL: usize = 2;
+const EACH_GOAL: usize = 1;
 const LEAN_ON_THE_BOX: usize = 5;
-const NEED_A_NICHE_CARD: usize = 3;
+const SET_OFF_A_DEATH: usize = 10;
+/// R9269001: from this version on, two orders of one answer are one.
+const FIRST_CHAIN_VERSION: u32 = 5;
 
 fn puzzle(id: &str) -> Puzzle {
     jackioh_cards::register_all();
@@ -134,7 +139,11 @@ fn r8365002_the_ramp_the_goals_and_the_cards_are_as_the_spec_says() {
             .iter()
             .filter(|entry| GoalFamily::of(entry.puzzle.goal) == family)
             .count();
-        assert!(of >= EACH_GOAL, "{} is the goal of {of}", family.name());
+        if FORCED_GOALS.contains(&family) {
+            assert_eq!(of, 0, "{} is the goal of {of}", family.name());
+        } else {
+            assert!(of >= EACH_GOAL, "{} is the goal of {of}", family.name());
+        }
     }
     let holding = |wanted: fn(&CardDef) -> bool| {
         hall.iter()
@@ -143,8 +152,11 @@ fn r8365002_the_ramp_the_goals_and_the_cards_are_as_the_spec_says() {
     };
     let boxed = holding(|def| def.set == SetName::PuzzleBox);
     assert!(boxed >= LEAN_ON_THE_BOX, "{boxed} use a Puzzle Box card");
-    let niche = holding(|def| def.set != SetName::PuzzleBox && is_niche(def));
-    assert!(niche >= NEED_A_NICHE_CARD, "{niche} use a niche card");
+    let deadly = holding(|def| PUZZLE_CHAIN_UNITS.contains(&def.id.as_str()));
+    assert!(
+        deadly >= SET_OFF_A_DEATH,
+        "{deadly} use a card whose Death deals damage"
+    );
     for entry in &hall {
         assert_eq!(entry.puzzle.tier, Tier::HallOfFame);
         assert_eq!(entry.puzzle.policy_version, PuzzlePolicy::V1);
@@ -172,14 +184,20 @@ fn r8365002_every_puzzle_has_one_answer() {
         let id = &entry.puzzle.id;
         jackioh_cards::register_all();
         let puzzle = &entry.puzzle;
-        let report = solve_bounded(
-            &puzzle.position,
-            puzzle.goal,
-            puzzle.policy_version,
-            2,
-            SOLVER_NODES_EXTREME,
-        )
-        .expect("the position builds");
+        let report = if puzzle.generator_version >= FIRST_CHAIN_VERSION {
+            solve_chain(&puzzle.position, puzzle.goal, false, SOLVER_NODES_EXTREME)
+                .expect("the position builds")
+                .report
+        } else {
+            solve_bounded(
+                &puzzle.position,
+                puzzle.goal,
+                puzzle.policy_version,
+                2,
+                SOLVER_NODES_EXTREME,
+            )
+            .expect("the position builds")
+        };
         assert!(report.finished, "{id}: {report:?}");
         let goal = report.goal.expect("a goal report");
         assert!(

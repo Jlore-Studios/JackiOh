@@ -107,7 +107,8 @@ class Tracker:
 
 def check(tracker: Tracker) -> int:
     errors, catalog, direction = list(tracker.errors), tracker.catalog, tracker.direction
-    errors += [f"{i} ({c['name']}, {c['set']}) has no brief" for i, c in catalog.items() if i not in tracker.cards]
+    errors += [f"{i} ({c['name']}, {c['set']}) has no brief" for i, c in catalog.items() if i not in tracker.cards and "lookOf" not in c]
+    errors += [f"{i} wears {c['lookOf']}'s picture (R9249053), so it takes no brief" for i, c in catalog.items() if i in tracker.cards and "lookOf" in c]
     for card_id, card in tracker.cards.items():
         where = f"{tracker.group_of[card_id]}: {card_id}"
         if card_id not in catalog:

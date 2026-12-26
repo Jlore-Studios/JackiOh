@@ -39,11 +39,14 @@ fn pay(ctx: &EffectContext<'_>, times: i32) -> Vec<Effect> {
 }
 
 /// A luck-based roll whose better side is the win, so Lucky (R1438) and Luck (R987) each reroll it.
-fn won_on_red(ctx: &mut EffectContext<'_>) -> bool {
+fn spin(ctx: &mut EffectContext<'_>) -> ChanceRoll {
     let lucky =
         ctx.live_self().map_or(0, |me| lucky_on(&*ctx.state, me)) + luck_of(&*ctx.state, ctx.controller);
-    ctx.rng
-        .lucky(lucky, |rng| rng.int(POCKETS) < RED_POCKETS, |a, b| a || b)
+    let won = ctx
+        .rng
+        .lucky(lucky, |rng| rng.int(POCKETS) < RED_POCKETS, |a, b| a || b);
+    let odds = f64::from(RED_POCKETS) / f64::from(POCKETS);
+    ChanceRoll::of(won, odds, lucky, "Won on red", "Lost it")
 }
 
 pub fn script() -> CardScripts {
@@ -55,8 +58,10 @@ pub fn script() -> CardScripts {
         cry: Some(hook(|ctx| {
             match chosen_options(ctx).first().map(String::as_str) {
                 Some(PAYDAY) => pay(ctx, 1),
-                Some(ALL_IN) if won_on_red(ctx) => pay(ctx, ALL_IN_WIN),
-                Some(ALL_IN) => vec![note_failed_roll()],
+                Some(ALL_IN) => {
+                    let spun = spin(ctx);
+                    report_hit(spun, pay(ctx, ALL_IN_WIN))
+                }
                 _ => vec![],
             }
         })),

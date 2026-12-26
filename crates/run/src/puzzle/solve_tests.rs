@@ -1,8 +1,9 @@
 //! §17.4, R8353000–R8353003: the solver over hand-built positions on the real catalog, each with a known
 //! answer, and its keys over hand-changed states.
 
+use super::solve::solve_chain;
 use super::*;
-use crate::config::{SOLVER_NODES_EASY, SOLVER_ORDER_SAMPLES, SOLVER_SOLUTION_CAP};
+use crate::config::{SOLVER_NODES_EASY, SOLVER_NODES_EXTREME, SOLVER_ORDER_SAMPLES, SOLVER_SOLUTION_CAP};
 use jackioh_engine::catalog::catalog_version;
 use jackioh_engine::puzzle::{PuzzleStop, build_puzzle_game};
 use jackioh_engine::reduce::{legal_actions, reduce};
@@ -12,6 +13,10 @@ use serde_json::json;
 
 /// Core #8, Mr. Vanilla: a 1-cost 4/4 with no text.
 const VANILLA: &str = "core-008";
+/// PB #18, Pressure Vessel: "Death: Deal {damage} damage to both heroes and all Units."
+const PRESSURE_VESSEL: &str = "puzzlebox-018";
+/// PB #20, Short Fuse: "Trigger a Unit's Death." for 1.
+const SHORT_FUSE: &str = "puzzlebox-020";
 /// IA #145, Packet Filter: a 1-cost 1/4 with Taunt.
 const PACKET_FILTER: &str = "infiniteassault-145";
 /// Vainglorious #204, Fireball: "Deal {damage} damage." (6) for 2.
@@ -511,8 +516,8 @@ fn placements(seed: &str, field: serde_json::Value) -> u64 {
 
 #[test]
 fn r8353001_empty_board_lanes_merge() {
-    // An empty board: lanes 2 to 4 alike, each edge lane apart, so three placements, each in either
-    // position (a unit played this turn may still switch), and Submit alone.
+    // An empty board: lanes 2 to 4 alike, each edge lane apart, so three placements, each submitted as it
+    // lands (R9269002), and Submit alone.
     let report = solved(&puzzle(
         Goal::ClearBoard,
         json!({
@@ -523,9 +528,82 @@ fn r8353001_empty_board_lanes_merge() {
     ));
     assert_finished(&report);
     let goal = goal_of(&report);
-    assert_eq!(report.tree.end_states, 7, "{report:?}");
+    assert_eq!(report.tree.end_states, 4, "{report:?}");
+    assert_eq!((goal.solutions.len(), goal.more), (4, false));
+    // A spell at either hero ends it in two more ways.
+    let report = solved(&puzzle(
+        Goal::ClearBoard,
+        json!({
+            "seed": "r8353001-more", "turn": 9, "active": "p1",
+            "p1": { "hand": [VANILLA, FIREBALL], "mana": 2 },
+            "p2": {},
+        }),
+    ));
+    let goal = goal_of(&report);
     assert_eq!(goal.solutions.len(), SOLVER_SOLUTION_CAP);
-    assert!(goal.more, "seven winning ends, four kept");
+    assert!(goal.more, "six winning ends, four kept");
+}
+
+#[test]
+fn r9269002_a_line_ends_where_submit_solves() {
+    let board = json!({
+        "seed": "r9269002", "turn": 9, "active": "p1",
+        "p1": { "field": [VANILLA, VANILLA] },
+        "p2": { "field": [{ "def": VANILLA, "lane": 1, "statsOverride": { "attack": 0, "health": 1 } }] },
+    });
+    let report = solved(&puzzle(Goal::ClearBoard, board));
+    assert_finished(&report);
+    let line = line_of(&report);
+    let submit = line.last().map(|action| &action.body);
+    assert_eq!(submit, Some(&ActionBody::EndTurn), "{line:?}");
+    // Either 4/4 clears the 0/1 on its own or after the other has acted; nothing follows the attack that does.
+    let goal = goal_of(&report);
+    assert!(
+        goal.solutions
+            .iter()
+            .all(|solution| solution.values.enemy_units == 0)
+    );
+    assert!(report.tree.max_depth <= 3, "{report:?}");
+}
+
+#[test]
+fn r9269001_a_near_miss_is_one_step_short() {
+    let near = |seed: &str, p1: serde_json::Value, health: i32| {
+        let report = solved(&puzzle(
+            Goal::Lethal,
+            json!({ "seed": seed, "turn": 9, "active": "p1", "p1": p1, "p2": { "health": health } }),
+        ));
+        assert_finished(&report);
+        let goal = goal_of(&report);
+        assert!(goal.solutions.is_empty(), "{goal:?}");
+        goal.near_misses > 0
+    };
+    let ready = json!({ "field": [VANILLA] });
+    assert!(near("r9269001-two-short", ready.clone(), 6));
+    assert!(!near("r9269001-three-short", ready, 7));
+    let blast = json!({
+        "hand": [SHORT_FUSE], "mana": 1, "health": 1, "field": [{ "def": PRESSURE_VESSEL, "attacked": true }],
+    });
+    assert!(near("r9269001-both-die", blast, 1));
+}
+
+#[test]
+fn r9269000_either_of_two_copies_is_one_answer() {
+    let twins = puzzle(
+        Goal::Lethal,
+        json!({
+            "seed": "r9269000-twins", "turn": 9, "active": "p1",
+            "p1": {
+                "hand": [SHORT_FUSE, SHORT_FUSE], "mana": 1, "health": 20,
+                "field": [{ "def": PRESSURE_VESSEL, "attacked": true }],
+            },
+            "p2": { "health": 2 },
+        }),
+    );
+    let found =
+        solve_chain(&twins.position, twins.goal, false, SOLVER_NODES_EXTREME).expect("the position builds");
+    assert_finished(&found.report);
+    assert_eq!(goal_of(&found.report).solutions.len(), 1, "{:?}", found.report);
 }
 
 #[test]

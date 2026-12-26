@@ -1,8 +1,10 @@
 //! SPEC §8.17 PB #15 Copycat Construct (R8363000, R8364003).
 //! The turn's plays are read by id, newest first, so one that died is still found where it lies.
-//! R9023000: in hand, the Unit it would copy, on the face it stands with.
+//! R9023000: in hand, the Unit it would copy, on the face it would take.
 
 use jackioh_engine::prelude::*;
+
+use crate::live_counts::in_hand;
 use jackioh_engine::query::played_ids_this_turn;
 use jackioh_engine::state::find_instance;
 
@@ -22,8 +24,8 @@ fn last_unit(state: &GameState, player: PlayerId, me: &CardInstance) -> Option<(
 fn copycat(always_radiant: bool) -> Script {
     Script {
         cry: Some(hook(move |ctx| {
-            let last = ctx.self_.as_ref().and_then(|me| last_unit(ctx.state, ctx.controller, me));
-            let Some((def_id, radiant)) = last else {
+            let found = ctx.self_.as_ref().and_then(|me| last_unit(ctx.state, ctx.controller, me));
+            let Some((def_id, radiant)) = found else {
                 return vec![];
             };
             vec![transform(json_as(json!({
@@ -32,20 +34,13 @@ fn copycat(always_radiant: bool) -> Script {
                 "radiant": radiant || always_radiant,
             })))]
         })),
-        preview: Some(preview()),
+        preview: Some(in_hand(move |ctx| {
+            let last = last_unit(ctx.state, ctx.controller, ctx.self_);
+            let named = last.as_ref().map(|(def_id, radiant)| (def_id.as_str(), *radiant || always_radiant));
+            [card_preview(ctx.state, "the last Unit you played this turn", named)]
+        })),
         ..Script::default()
     }
-}
-
-fn preview() -> PreviewHook {
-    condition_hook(|ctx: ConditionContext<'_>| -> Vec<PreviewValue> {
-        if ctx.zone != ConditionZone::Hand {
-            return vec![];
-        }
-        let last = last_unit(ctx.state, ctx.controller, ctx.self_);
-        let named = last.as_ref().map(|(def_id, radiant)| (def_id.as_str(), *radiant));
-        vec![card_preview(ctx.state, "the last Unit you played this turn", named)]
-    })
 }
 
 pub fn script() -> CardScripts {
@@ -107,7 +102,7 @@ mod tests {
                 assert_eq!(braced_in_hand(&s, P1, ID), format!("{label} {{—}}"));
                 s.play(LEVER, json!({}));
                 s.play(KEY, json!({}));
-                let printed = if face { "Radiant " } else { "" };
+                let printed = if radiant || face { "Radiant " } else { "" };
                 let named = format!("{label} {{{printed}{}}}", card_def(LEVER).name);
                 assert_eq!(braced_in_hand(&s, P1, ID), named);
                 let held = s.hand(P1).into_iter().find(|card| card.def_id == ID).expect("in hand");

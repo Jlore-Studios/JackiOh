@@ -32,7 +32,8 @@ describe("Classic+'s signature sounds (R3399004)", () => {
 
     const signatures = new Set(SIGNATURE_IDS);
     const sharedWith = Object.entries(CARD_AUDIO.cards)
-      .filter(([id]) => !signatures.has(id))
+      // R9249053: a Battlegrounds rewrite sounds as its original.
+      .filter(([id]) => !signatures.has(CATALOG[id]?.lookOf ?? id))
       .flatMap(([id, entry]) =>
         Object.entries(entry)
           .filter(([, hook]) => typeof hook === "object" && hook !== null && "effect" in hook && namesOf(hook.effect).some((n) => names.includes(n)))

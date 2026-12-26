@@ -39,6 +39,8 @@ The catalog and pool counts elsewhere (the web's deck builder, Almanac and patch
 before yours, so a pending-claimed card needs no edit there (R646). What stays hand-kept is the proof: `tests/cross/catalog.rs`'s rows and
 `src/census.rs`, each set's counts, rarities, tokens and tag counts written once and never computed from `catalog.json` (#108, #2581).
 BUILD's must-pass tables take no row for a new card; its own tests are the record (CLAUDE.md rule 6).
+A card that rolls a chance or range it prints reports it with `report_chance`, `report_then` or `report_hit` (R8856000), keeping its script on the same side of the pools' code-line marks (`classify` lists the readers if it moves), and joins `CHANCE_DEF_IDS`; one that only
+draws a random card, Unit or place takes a row in `docs/stats-audit.md`. `stats_audit.rs` and `acceptance.rs` fail without (R8856001).
 A new tag needs no server migration: `seed-catalog` checks each entry's tags against the engine's `Tag::ALL`, and `public.cards` keeps no list of its own (R5435000).
 
 **A card of a set that has not shipped** (R1420: the Meditative set was one while issue #496 built it, and the Meditative+ set while issue #1173 built it, until it shipped in v0.3.15, R1178000; the Stinkyscape set while issue #1836 built it, until its release, issue #1884, R1857000; the Training Grounds set while tracker #2193 built it, until its release, issue #2204, R2194000; and the Stinkyscape+ set while tracker #3533 built it, until its release, issue #3573, R3535000; the single-player Infinite Assault set was held, while tracker #4576 built it, on a stage of its own, `HeldSinglePlayer`, R4577000, until its release, #4597; and the Felinors vs Humans set while tracker #5220 built it, until wave 1's release, issue #5222, R5222000; the Stinkyscape++ set while tracker #5676 built it, R5680000, its foundation, issue #5680, having written every entry, row and a `STUB (#5680):` script; the Vainglorious set is one while tracker #5865 builds it, R5865100, its foundation having written every entry the designer gave text, its rows and a `STUB (#5865):` script, `docs/vainglorious-set.md` VG5 the slices that replace them) differs in five places, the Training Grounds paths below standing for any held set's (the Infinite Assault's foundation, issue #4602, wrote every entry, row and a stub script for #25–#240: each card part replaced its stubs with the scripts and their tests, and corrected its own rows where its build decided otherwise, under `docs/infinite-assault.md` IA11):
@@ -94,6 +96,47 @@ reads: `SetName`, the catalog order, the sets that ship, the deck codes' set off
 
 Its cards still need their own files, row by row above: the catalog entries, the fixture rows, the FX table
 (`apps/web/src/fx/cards/<set>.json5`), the art, the sounds and the text.
+
+### A Battlegrounds card
+
+The Battlegrounds set (id segment `battlegrounds`, `BG #N`) holds the eight-player mode's own cards. It stays `HeldSinglePlayer`
+for good (R9249052), so no pool, pack, deck, Almanac list or statistic of the card game reaches one, no fragment names one
+(no row 9), and the census's totals don't move. A game pinned to an older version finds the set at the build's definition, as the
+Puzzle Box's (R8363004), so `crates/run` looks its cards up under any version. Two kinds of card differ in what they touch.
+
+**A rewrite** of a card players know carries `"lookOf": "<the original's id>"` in its catalog entry and wears that card's
+picture, sounds, effects, intro and flavour line everywhere (R9249053, `apps/web/src/cards/lookOf.ts`). Its `name`, `type`,
+`rarity` and `flavor` are its original's (`catalog check` holds them), its Chinese name too, and a test that means it uses its id,
+since a name alone means the original. Copy BG #1 (`battlegrounds-001`); the files are:
+
+| # | File | What changes |
+|---|---|---|
+| 1 | `spec/08-catalog/8.18-battlegrounds.md` | the card's row |
+| 2 | `crates/cards/catalog.json` | the entry, last in the file, with `lookOf` after `loc`; then `cargo jackioh format-json` |
+| 3 | `crates/cards/src/scripts/battlegrounds/cNNN_slug.rs` | the script and its tests |
+| 4 | `crates/cards/tests/cross/catalog.rs`, `crates/cards/src/census.rs` | its row in `BATTLEGROUNDS`; the set's `cards` and its rarity's count |
+| 5 | `crates/cards/card-text.yaml` | its entry with `zh` alone, no `flavour` and no `voice`; then `cargo test -p jackioh-tools --test export_card_text` |
+
+It has no line in `card-audio.json5`, `fx/cards/battlegrounds.json5`, `music-cards.json`, the scene recipes, the motion and
+diorama lists or `docs/art-direction/`, and `scripts/art_direction.py check` refuses one there. `docs/radiant-audit.md` takes a row
+only when the Radiant face is not plainly double: other text or keywords, or a stat or a declared number that is not exactly
+twice the base's (R9249054). Declare every number the text prints in `params`, so the same text serves both faces. As for any
+card, a text that leaves its target or its count unsaid takes an entry in `crates/shared/data/long-texts.json` (row 13), a
+prompt its Chinese in `zh-CN.json` (row 11), and a Trap its row in the bots' table (`crates/ai/src/config.rs`).
+
+**A card new to the mode** has no `lookOf`. It touches the files above and those a rewrite borrows:
+
+| # | File | What changes |
+|---|---|---|
+| 6 | `crates/cards/card-text.yaml` | its `flavour`, and its `voice` lines |
+| 7 | `apps/web/src/audio/card-audio.json5` | its voices and effects (row 6 of §1) |
+| 8 | `apps/web/src/fx/cards/battlegrounds.json5` | its line (row 12 of §1); the counts in `fx/cards/coverage.test.ts` and `routes/dev/fx.test.tsx` move |
+| 9 | `apps/web/src/cards/art/battlegroundsRecipes.ts` | its row in `BATTLEGROUNDS_SCENE_CARDS`: what stands in the tavern |
+| 10 | `docs/art-direction/groups/battlegrounds.json` | its brief; the first one creates the file. Then `python3 scripts/art_direction.py accept <id>` |
+| 11 | a Legendary or Mythic: `apps/web/src/cards/art/motion.ts` (`RARE_CARDS`, at its end), `fx/cards/signature.test.ts` (`SIGNATURE_PENDING`); a Mythic also a diorama in `cards/art/dioramas/battlegrounds/`, listed in `dioramas/index.ts`, the first with the folder's row in `dioramas.test.ts` (`SET_DIRS`) | its motion, its place in the queue for a signature animation, its diorama |
+| 12 | `crates/cards/patches/pending/<slug>.json` | a `--visual` fragment for the pull request, since row 9 is under `apps/web/src/cards/` (R2529000) |
+
+A pool of the mode's own names the set or the card (`"set": "Battlegrounds"`, or `defId`).
 
 ## 2. Templates
 

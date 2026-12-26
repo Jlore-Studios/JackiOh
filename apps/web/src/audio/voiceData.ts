@@ -3,6 +3,7 @@
 
 import { type PlayerView, type PortraitId, type VoiceEmoteId } from "@jackioh/shared";
 
+import { lookIdOf } from "../cards/lookOf.ts";
 import { CARD_HOOK_NAMES, HIDDEN_DEF_ID } from "./constants.ts";
 import type {
   CardAudioEntry,
@@ -18,8 +19,9 @@ import type {
 
 /* Lookups */
 
+/** The recording's key. R9249053: a Battlegrounds rewrite speaks its original's recordings. */
 export function voiceKey(defId: string, line: PlayableLineKind): VoiceKey {
-  return `${defId}-${line}`;
+  return `${lookIdOf(defId)}-${line}`;
 }
 
 export function voiceUrl(key: VoiceKey, hash: string): string {

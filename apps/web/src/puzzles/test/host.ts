@@ -2,7 +2,7 @@
 // turn (solved once they run out), and a rewind reopens it. It counts the accepted actions, so a snapshot says when one can
 // be taken back (R8355001). `hold` keeps one request type unanswered until released, `failNext` answers its next request
 // with a failure and `refuseNext` refuses the next action. `armed` gives the solver a unit that may attack, a move that
-// ends no puzzle. It plays no rules (rule 7).
+// ends no puzzle, and `solvedBoard` deals a board that Submit solves (R9269002). It plays no rules (rule 7).
 
 import { vi, type Mock } from "vitest";
 
@@ -70,7 +70,7 @@ export type PuzzleHost = {
 
 export const SUBMITTED_LOG: Action[] = [{ type: "endTurn", playerId: "p1", nonce: "h0" }];
 
-export function puzzleHost(verdicts: boolean[] = [], startFails = 0, armed = false): PuzzleHost {
+export function puzzleHost(verdicts: boolean[] = [], startFails = 0, armed = false, solvedBoard = false): PuzzleHost {
   const requests: PracticeRequestBody[] = [];
   let failures = startFails;
   let over = false;
@@ -95,7 +95,7 @@ export function puzzleHost(verdicts: boolean[] = [], startFails = 0, armed = fal
         }
         over = false;
         accepted = 0;
-        return { id, type: "started", snapshot: table(), defs: {}, aiSeat: "p2" };
+        return { id, type: "started", snapshot: { ...table(), ...(solvedBoard ? { submits: true as const } : {}) }, defs: {}, aiSeat: "p2" };
       case "act": {
         const error = refusing;
         refusing = null;
