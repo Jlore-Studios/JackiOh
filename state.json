@@ -34068,6 +34068,13 @@
     "9422": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-26T10:51:30Z",
+        "difficulty": "medium",
+        "provider": "claude-3",
+        "tier": "strong",
+        "why": "no hard line holds: a client-only change to the inbox's feed module, its component, testids and tests, plus a sentence in R4039001 (5 files)"
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
