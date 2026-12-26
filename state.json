@@ -27519,7 +27519,7 @@
       "verdict_rounds": 1
     },
     "9232": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
       "failures": 0,
       "file_wait": {
@@ -27556,32 +27556,24 @@
         "reason": "planned on opus",
         "trail": "\"cat src/i18n/i18n.ts src/i18n/LanguageButton.tsx\"}\n- Bash: {\"command\": \"cat public/_redirects public/robots.txt; cd ../..; cat spec/rulings/R9231000.md spec/rulings/R9230000.md spec/rulings/R9229000.md spec/pending/9231.md spec/pending/9230.md\"}\n- Bash: {\"command\": \"cat src/main.tsx | sed -n '25,900p' | cut -c1-240\"}\n- Bash: {\"command\": \"cat src/net/search-index.test.ts; cat ../edge/src/routing.ts | head -80\"}\n- Bash: {\"command\": \"sed -n 45,330p src/static-pages.test.ts\"}\n- tool error: Exit code 2 sed: can't read src/static-pages.test.ts: No such file or directory\n- Bash: {\"command\": \"sed -n 330,900p src/static-pages.test.ts\"}\n- tool error: Exit code 2 sed: can't read src/static-pages.test.ts: No such file or directory\n- Bash: {\"command\": \"grep -rnE \\\"window\\\\.location|location\\\\.(pathname|href|assign|replace)|replaceState|pushState\\\" src --include=*.ts --include=*.tsx | grep -v \\\"\\\\.test\\\\.\\\" ; echo ---; grep -rnE \\\"href=\u2026\n- Bash: {\"command\": \"python3 - <<'E'\\nimport json\\nz=json.load(open('src/i18n/zh-CN.json'));print(len(z), list(z.items())[:6])\\nc=json.load(open('../../crates/cards/chinese.json'));print(type(c),len(c)); k=l\u2026\n- tool error: Exit code 1 Traceback (most recent call last): File \"<stdin>\", line 2, in <module> FileNotFoundError: [Errno 2] No such file or directory: 'src/i18n/zh-CN.json'\n- Bash: {\"command\": \"(cd apps/web; sed -n '25,620p' src/main.tsx | cut -c1-260)\"}\n- Bash: {\"command\": \"(cd apps/web; cat src/net/search-index.test.ts; head -60 ../edge/src/routing.ts)\"}\n- Bash: {\"command\": \"(cd apps/web; sed -n 45,420p src/static-pages.test.ts | cut -c1-260)\"}\n- Bash: {\"command\": \"(cd apps/web; sed -n 420,900p src/static-pages.test.ts | cut -c1-260)\"}\n- Bash: {\"command\": \"(cd apps/web; grep -rnE \\\"location\\\\.(pathname|href|assign|replace)|replaceState|pushState\\\" src --include=*.ts --include=*.tsx | grep -v \\\"\\\\.test\\\\.\\\" ; echo ---; grep -rnE \\\"href=\\\\{?\u2026\n- Bash: {\"command\": \"(cd apps/web; python3 - <<'E'\\nimport json\\nz=json.load(open('src/i18n/zh-CN.json'));print(len(z))\\nc=json.load(open('../../crates/cards/chinese.json'));print(type(c),len(c)); k=list(c)[\u2026\n- Bash: {\"command\": \"(cd apps/web; cat index.html; cat public/_headers | head -80; cat src/net/backLayers.ts src/routes/landingAbout.ts)\"}\n- Bash: {\"command\": \"(cd apps/web; sed -n 640,960p src/main.tsx | cut -c1-240; cat src/net/clientErrors.ts | sed -n 1,400p | grep -n \\\"Path\\\\|screenOf\\\\|pathname\\\" ; sed -n 45,130p src/net/roomLink.ts; sed -\u2026\n- Bash: {\"command\": \"(cd apps/web; cat src/i18n/i18n.test.ts | cut -c1-220)\"}\n- Bash: {\"command\": \"(cd apps/web; for f in privacy terms copyright patch-notes purchases stats almanac PlayHub play practice landing; do echo \\\"$f $(grep -c '\\\\bt(' src/routes/$f.tsx)\\\"; done; for f in src/\u2026\n- Bash: {\"command\": \"(cd apps/web; sed -n 200,420p src/cards/chinese.ts; cat src/patches/loaders.ts; sed -n 1,40p src/game/deckbuilder/shelf.ts; grep -n \\\"fillParams\\\" -A25 src/wire/catalog.ts | head -60; he\u2026\n- Bash: {\"command\": \"(cd apps/web; grep -rnE \\\"navigate\\\\([^)]*replace: true\\\" src --include=*.ts --include=*.tsx | grep -v \\\"\\\\.test\\\\.\\\"; grep -rn \\\"/en/\\\\|zh-cn\\\\|hreflang\\\" --include=*.ts --include=*.tsx\u2026\n- Bash: {\"command\": \"ls spec/rulings | grep -E \\\"R9232\\\"; find apps/web/public -type f | wc -l; ls apps/web/dist 2>/dev/null | head; tail -5 /tmp/claude-1001/-home-runner-work--temp-work-item-9232/66eebf21-6\u2026\n- Bash: {\"command\": \"(cd apps/web; grep -nE \\\"^\\\\s*(it|describe)(\\\\.each)?\\\\(\\\" src/i18n/i18n.test.ts | cut -c1-230; grep -n \\\"zh-CN\\\\|static-pages\\\\|excludeTests\\\\|collect\\\" src/i18n/i18n.test.ts | cut -c1-\u2026\n- Bash: {\"command\": \"(cd apps/web; sed -n 1385,1425p src/routes/stats.tsx; echo ----; sed -n 60,250p src/routes/almanac.tsx; echo ----; sed -n 1335,1356p src/routes/practice.tsx; echo; sed -n 190,206p src/as\u2026\n- Bash: {\"command\": \"(cd apps/web; python3 - <<'E'\\nimport json,re\\nz=json.load(open('src/i18n/zh-CN.json'))\\ns=open('static-pages.ts').read()\\nbody=s[s.index('PUBLIC_PAGES: readonly'):s.index('export const \u2026\n- Bash: {\"command\": \"(cd apps/web; sed -n 1,110p ../../scripts/ci-scope.sh | cut -c1-200; grep -n \\\"chinese\\\" ../../scripts/ci-scope.sh; grep -n \\\"t(\\\\|English\\\" src/bots/ArenaPage.tsx | head; grep -n \\\"t(\\\"\u2026\n- Bash: {\"command\": \"(cd apps/web; sed -n 1755,1785p README.md | cut -c1-900; sed -n 685,700p README.md; cat ../../spec/README.md | grep -n -A25 \\\"Adding a ruling\\\" | cut -c1-600; cat src/test/shardWeights.t\u2026\n- Bash: {\"command\": \"(cd apps/web; grep -rn \\\"from \\\\\\\"\\\\.\\\\./net/navigate\\\\|static-pages\\\" ../../scripts ../../bot/*.mjs scripts/*.ts 2>/dev/null | head; grep -rnE \\\"vite/client|resolveJsonModule\\\" tsconfig\u2026\n- Bash: {\"command\": \"cd apps/web && (time timeout 110 pnpm exec vitest run src/net/cloudflare-serve.test.ts src/net/search-index.test.ts --reporter=verbose 2>&1 | tail -40)\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9232; python3 - <<'E'\\nimport json,collections\\nc=json.load(open('crates/cards/catalog.json')); ship={\\\"Core\\\",\\\"Classic\\\",\\\"Classic+\\\",\\\"Meditative\\\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9232/apps/web; sed -n 1,110p src/routes/almanac.virtual.test.tsx; grep -n \\\"R1916000\\\\|settled\\\" -r src/i18n/LanguageButton.test.tsx | head; ls src/a\u2026\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-9232/.bot-plan.md\", \"content\": \"## Decisions\\n\\nGoverning rulings: R9229000, R9230000, R9231000, R711000, R1916000, R6984000, R7681000, R1754000, R212\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9232; git status --short | head; tail -2 /tmp/claude-1001/-home-runner-work--temp-work-item-9232/66eebf21-6dcf-445f-b306-451ca243da2c/tasks/b9pdmvppz\u2026\n- said: Planned.\n- Bash: {\"command\": \"tail -2 /tmp/claude-1001/-home-runner-work--temp-work-item-9232/66eebf21-6dcf-445f-b306-451ca243da2c/tasks/b9pdmvppz.output\"}\n- Bash: {\"command\": \"tail -8 /tmp/claude-1001/-home-runner-work--temp-work-item-9232/66eebf21-6dcf-445f-b306-451ca243da2c/tasks/b9pdmvppz.output; ls spec/rulings | grep -c R9232\"}\n- said: Planned."
       },
-      "hold": {
-        "ends": "2026-12-26T06:09:55Z",
-        "lifted": "2026-12-26T05:20:50Z",
-        "owner": "claude-3",
-        "since": "2026-12-26T04:09:55Z",
-        "until": "2026-12-26T05:20:00Z",
-        "why": "it refused a call"
-      },
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
-      "owner": "claude-3",
-      "owner_since": "2026-12-26T01:57:11Z",
-      "owner_why": "it plans it",
+      "live": "building",
+      "owner": "claude-1",
+      "owner_since": "2026-12-26T05:52:42Z",
+      "owner_why": "handed off from `claude-3`: `claude-3` is busy: its lanes are all taken",
       "pending_request": false,
       "planned_at": "2026-12-26T02:08:11Z",
       "planned_by": "`claude-3` (claude, `opus`, strong)",
       "planned_by_id": "claude-3",
       "planned_model": "opus",
       "planned_tier": "strong",
-      "provider": "claude-3",
+      "provider": "claude-1",
       "queued_at": "2026-12-25T04:06:12Z",
       "requested_by": "MaxGoetzmann",
-      "run_id": "51880648503",
+      "run_id": "pending:07af8df7-1798264335",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-26T01:57:11Z",
+      "started_at": "2026-12-26T05:52:42Z",
       "stop_requested": false,
       "taken_asks": [],
       "waiting_comment": 8084211535
@@ -32619,9 +32611,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-26T05:44:41Z",
+    "at": "2026-12-26T05:52:42Z",
     "url": "",
-    "what": "plan #9391 on claude-3"
+    "what": "build #9232 on claude-1"
   },
   "last_sweep": {
     "at": "2026-12-26T05:37:15Z",
