@@ -6597,6 +6597,33 @@ mod i21 {
         );
     }
 
+    /// R9390000 (handicapped fuzz seed 23078): a Unit's text, or a bulwark no event tells of (VG #106 Lyra),
+    /// makes an immune Unit Vanilla, so a Spell then destroys it lawfully; one an aura still holds immune, not.
+    #[test]
+    fn r9390000_a_spell_s_reach_is_lawful_once_a_unit_is_vanilla_out_of_its_immunity() {
+        for card in [&run_record::vanilla_then_mark, &run_record::bulwark_then_mark] {
+            for shielded in [false, true] {
+                let (mut s, id) = reach_board(json!([card.id]));
+                if shielded {
+                    put_at(s.state_mut(), &run_record::shield.id, back_slot(P2, 5));
+                }
+                let found = i21_of(&mut s, |s| {
+                    s.play(card.id.as_str(), json!({ "zone": 1 }));
+                });
+                assert!(
+                    find_instance(s.state(), &id).is_none_or(|card| card.zone.z() != ZoneName::Field),
+                    "{}: the Spell destroyed the stand-in",
+                    card.id
+                );
+                if shielded {
+                    only(&found, &id, &["I21", "destroyed", run_record::mark.id.as_str()]);
+                } else {
+                    assert_eq!(found, Vec::<String>::new(), "{}", card.id);
+                }
+            }
+        }
+    }
+
     #[test]
     fn r5432000_a_spell_s_delayed_step_reaches_an_immune_unit() {
         let (mut s, id) = reach_board(json!([run_record::later.id]));

@@ -370,6 +370,8 @@ pub fn vanilla(args: TransformTarget) -> Effect {
             hidden_from: None,
             creator: None,
         });
+        #[cfg(feature = "testkit")]
+        crate::testkit::seams::record_vanilla(&ctx.sink, &card.id);
         // R1174000: removes Frozen, as Silence does Freeze.
         crate::freeze::unfreeze(&mut ctx.sink, &card.id);
         // R3540004: and Burn and Toxic.

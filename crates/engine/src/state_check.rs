@@ -1251,7 +1251,7 @@ fn state_check_now(sink: &mut EngineSink<'_>) {
                 continue;
             }
             // R7770011: a bulwark's Vanilla follows the zones it covers, which can change what dies.
-            if crate::effects::lanes::sync_bulwarks(sink.state) {
+            if crate::effects::lanes::sync_bulwarks(sink) {
                 continue;
             }
             // R5236002: a spent non-Unit goes to its owner's graveyard by a plain move after its activation
