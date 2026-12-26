@@ -17312,8 +17312,39 @@ mod r8356000_puzzles {
         }
     }
 
-    fn picked(row: Option<PuzzleRow>) -> Option<String> {
-        row.map(|row| row.puzzle.id)
+    fn picked(found: Option<(PuzzleRow, i64)>) -> Option<String> {
+        found.map(|(row, _)| row.puzzle.id)
+    }
+
+    fn counted(found: Option<(PuzzleRow, i64)>) -> Option<i64> {
+        found.map(|(_, left)| left)
+    }
+
+    async fn r9411000_pick_counts_what_the_account_has_left(harness: &StoreHarness) {
+        let [p1, p2] = active_profiles::<2>(harness).await;
+        for row in [
+            puzzle("c-990", Tier::Easy, 990.0),
+            puzzle("c-950", Tier::Easy, 950.0),
+            puzzle("c-900", Tier::Easy, 900.0),
+            puzzle("c-retired", Tier::Easy, 960.0),
+            puzzle("c-far", Tier::Easy, 500.0),
+            puzzle("c-medium", Tier::Medium, 990.0),
+        ] {
+            assert!(q!(harness, puzzles_insert(&row)), "{}", harness.name);
+        }
+        q!(harness, puzzles_retire("c-retired", 30, "rules_changed"));
+        q!(harness, puzzle_profiles_lock(&PuzzleProfile::start(&p1.id, 10)));
+        q!(harness, puzzle_attempts_insert(&attempt(&p1.id, "c-950", true, false)));
+        let name = &harness.name;
+        assert_eq!(counted(q!(harness, puzzles_pick(&pick(Some(&p1.id), None)))), Some(2), "{name}");
+        assert_eq!(counted(q!(harness, puzzles_pick(&pick(Some(&p2.id), None)))), Some(3), "{name}");
+        // The count is of all there is to pick from, whatever the offset.
+        assert_eq!(counted(q!(harness, puzzles_pick(&pick(None, Some(2))))), Some(3), "{name}");
+        assert_eq!(counted(q!(harness, puzzles_pick(&pick(None, Some(3))))), None, "{name}");
+        for id in ["c-990", "c-900"] {
+            q!(harness, puzzle_attempts_insert(&attempt(&p1.id, id, true, false)));
+        }
+        assert_eq!(counted(q!(harness, puzzles_pick(&pick(Some(&p1.id), None)))), None, "{name}");
     }
 
     async fn r8356000_pick_skips_attempted_and_retired(harness: &StoreHarness) {
@@ -17935,6 +17966,7 @@ mod r8356000_puzzles {
         r8358002_a_runs_counted_solves_by_tier,
         r8358002_account_deletion_drops_rush_runs,
         r8356000_pick_skips_attempted_and_retired,
+        r9411000_pick_counts_what_the_account_has_left,
         r8356003_bucket_counts,
         r8356001_one_rated_attempt_per_account_and_puzzle,
         r8356001_account_deletion_drops_puzzle_rows,
