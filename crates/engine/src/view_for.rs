@@ -3055,6 +3055,7 @@ fn redact_event(
         // R5865402, R5865403: cues public as their card is.
         | GameEventType::HeroicOption
         | GameEventType::OptionTaken
+        | GameEventType::OutcomeRolled
         | GameEventType::Unlucky => {
             if !hidden(&instance) {
                 return event.clone();
@@ -3209,6 +3210,11 @@ pub(crate) fn withheld_rolls(state: &GameState, viewer: PlayerId) -> IndexSet<us
                     hidden_from: Some(hidden),
                     ..
                 } => (source_id, hidden.contains(&viewer)),
+                // R8856000: the game record's, no seat's.
+                GameEvent::OutcomeRolled { .. } => {
+                    withheld.insert(base + at);
+                    continue;
+                }
                 _ => continue,
             };
             let fired = entry.events[at + 1..].iter().any(

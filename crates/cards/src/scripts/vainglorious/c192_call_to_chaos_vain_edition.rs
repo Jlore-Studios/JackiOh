@@ -13,10 +13,13 @@ pub const ID: &str = "vainglorious-192";
 /// `CHAOS_VAIN_DISENCHANT_CAST_PERCENT` of the time, a new chain (R28).
 fn disenchant_step() -> Hook {
     hook(|ctx| {
-        if !ctx.sink.rng.chance(f64::from(CHAOS_VAIN_DISENCHANT_CAST_PERCENT) / f64::from(PERCENT)) {
-            return vec![];
+        let chance = f64::from(CHAOS_VAIN_DISENCHANT_CAST_PERCENT) / f64::from(PERCENT);
+        let cast = ctx.sink.rng.chance(chance);
+        let mut effects = vec![report_chance(ChanceRoll::of(cast, chance, 0, "A Call to Chaos", "Nothing cast"))];
+        if cast {
+            effects.push(subsystems::cast_random_call_to_chaos());
         }
-        vec![subsystems::cast_random_call_to_chaos()]
+        effects
     })
 }
 

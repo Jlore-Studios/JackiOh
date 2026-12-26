@@ -21,15 +21,15 @@ export function tierName(tier: PuzzleTier): string {
   }
 }
 
-/** §17.2: what the player must do this turn, whole. Survive says how the enemy plays its turn (§17.3). */
+/** §17.2: what the player must do this turn, whole. Survive says how the enemy plays its turn (§17.3). A hero lost is a try lost. */
 export function goalLine(goal: PuzzleGoal): string {
   switch (goal.kind) {
     case "lethal":
-      return t("Defeat the enemy hero this turn.");
+      return `${t("Defeat the enemy hero this turn.")} ${t("If your hero dies, you lose.")}`;
     case "win":
       return t("Win the game this turn, any way you can.");
     case "clearBoard":
-      return t("Leave no enemy Unit standing when you submit.");
+      return `${t("Destroy every enemy Unit this turn.")} ${t("If your hero dies, you lose.")}`;
     case "mirror":
       return t("Submit with your Units matching the enemy's, lane by lane.");
     case "reachHealth":

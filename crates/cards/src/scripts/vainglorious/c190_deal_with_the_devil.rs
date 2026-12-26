@@ -193,6 +193,12 @@ fn deal_effects(ctx: &mut EffectContext<'_>, deal: i32, radiant: bool, since: Si
     }
 }
 
+/// R8856000: the deal chance made.
+fn deal_chance(deal: i32) -> Effect {
+    let deals = DEAL_NAMES.map(|name| (name.to_string(), name.to_string(), 1.0));
+    report_chance(ChanceRoll::new(DEAL_NAMES[deal as usize], 0, deals.to_vec()))
+}
+
 fn take_a_deal(ctx: &mut EffectContext<'_>, radiant: bool, since: Since) -> Vec<Effect> {
     let chosen = chosen_options(ctx)
         .into_iter()
@@ -203,6 +209,9 @@ fn take_a_deal(ctx: &mut EffectContext<'_>, radiant: bool, since: Since) -> Vec<
         None => (ctx.sink.rng.int(DEALS), true),
     };
     let mut effects = vec![option_taken_cue(DEAL_NAMES[deal as usize], random)];
+    if random {
+        effects.push(deal_chance(deal));
+    }
     effects.extend(deal_effects(ctx, deal, radiant, since));
     effects
 }
@@ -232,7 +241,9 @@ fn face(radiant: bool, since: Since) -> Script {
                 return take_a_deal(ctx, radiant, since);
             }
             let deal = ctx.sink.rng.int(DEALS);
-            deal_effects(ctx, deal, radiant, since)
+            let mut effects = vec![deal_chance(deal)];
+            effects.extend(deal_effects(ctx, deal, radiant, since));
+            effects
         })),
         resume: IndexMap::from([(
             MIDAS_STEP,

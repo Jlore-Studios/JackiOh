@@ -11,6 +11,7 @@ import type { Action, ActionBody } from "@jackioh/shared";
 import "../auth/tavern.css";
 import Game from "../game/Game.tsx";
 import { reducedMotionNow } from "../game/animations.ts";
+import { getAudioEngine } from "../audio/index.ts";
 import { CatalogContext, lookupFromDefs } from "../game/catalog.ts";
 import { getFxSettings } from "../fx/settings.ts";
 import { formatNumber, t, useLocale } from "../i18n/i18n.ts";
@@ -25,7 +26,7 @@ import type { PracticeSnapshot } from "../practice/protocol.ts";
 import "../practice/practice.css";
 import { PageTitle } from "../routes/PageTitle.tsx";
 import type { Puzzle } from "../wire/generated/Puzzle.ts";
-import { PUZZLE_RESULT_DELAY_MS } from "./config.ts";
+import { PUZZLE_EXECUTION_MS, PUZZLE_RESULT_DELAY_MS, PUZZLE_SUBMIT_BEAT_MS } from "./config.ts";
 import { bodyOf, carriesPuzzle, puzzleConfig, type PuzzlePlayed } from "./game.ts";
 import { PuzzleSetup, SettingUpPuzzle } from "./PuzzleSetup.tsx";
 import { puzzlesTestid } from "./testids.ts";
@@ -150,7 +151,8 @@ export function PuzzleBoard({
   const [problem, setProblem] = useState<{ over: PracticeSnapshot; message: string } | null>(null);
   const mine = over !== null && solution === null ? over : null;
   // The finished board whose report has arrived: until then the screen still holds the try before (R8360001).
-  const [reported, setReported] = useState<PracticeSnapshot | null>(null);
+  const [report, setReport] = useState<{ over: PracticeSnapshot; solved: boolean } | null>(null);
+  const reported = report !== null && report.over === mine ? report : null;
   useEffect(() => {
     if (controller === null || mine === null) return undefined;
     let live = true;
@@ -159,8 +161,10 @@ export function PuzzleBoard({
       (report) => {
         if (!live) return;
         // Both updates in one callback, so no frame has this board's report and the last try's verdict.
-        setReported(mine);
-        latest.current.onPlayed({ ...report, clientMs });
+        setReport({ over: mine, solved: report.verdict.solved });
+        // R9269003: a hero that fell sounds its own victory; a Submit's execution has none to sound it.
+        if (report.verdict.solved && mine.view.result?.reason === "puzzle-submitted") getAudioEngine().playSfx("victory");
+        latest.current.onPlayed({ ...report, clientMs, heroFell: mine.view.you.hero.health <= 0 });
       },
       (cause: unknown) => {
         if (live) setProblem({ over: mine, message: messageOf(cause) });
@@ -173,19 +177,34 @@ export function PuzzleBoard({
 
   // The result waits for the board to settle, and for Victory or Defeat when the game named a winner.
   const animating = useBoardAnimating(boardRoot);
-  const [settled, setSettled] = useState<PracticeSnapshot | null>(null);
-  const [folded, setFolded] = useState<PracticeSnapshot | null>(null);
+  // R9269002: the machine says Submit solves the board as it stands, so it submits itself once the last move has played out.
+  const submits = state.phase !== "over" && solution === null && state.snapshot?.submits === true ? state.snapshot : null;
   useEffect(() => {
-    if (mine === null || animating) return undefined;
-    const quiet = reducedMotionNow() || getFxSettings().intensity === "off" || mine.view.result?.reason === "puzzle-submitted";
+    if (submits === null || controller === null || animating) return undefined;
     const timer = setTimeout(() => {
       if (boardRoot?.querySelector("[data-animating]") != null) return;
-      setSettled(mine);
-    }, quiet ? 0 : PUZZLE_RESULT_DELAY_MS);
+      controller.act({ type: "endTurn" });
+    }, PUZZLE_SUBMIT_BEAT_MS);
     return () => {
       clearTimeout(timer);
     };
-  }, [mine, animating, boardRoot]);
+  }, [submits, controller, animating, boardRoot]);
+  const executes = reported?.solved === true && mine?.view.result?.reason === "puzzle-submitted";
+  const [settled, setSettled] = useState<PracticeSnapshot | null>(null);
+  const [folded, setFolded] = useState<PracticeSnapshot | null>(null);
+  useEffect(() => {
+    if (mine === null || animating || reported === null) return undefined;
+    const quiet = reducedMotionNow() || getFxSettings().intensity === "off";
+    const submitted = mine.view.result?.reason === "puzzle-submitted";
+    const plays = submitted ? (executes ? PUZZLE_EXECUTION_MS : 0) : PUZZLE_RESULT_DELAY_MS;
+    const timer = setTimeout(() => {
+      if (boardRoot?.querySelector("[data-animating]") != null) return;
+      setSettled(mine);
+    }, quiet ? 0 : plays);
+    return () => {
+      clearTimeout(timer);
+    };
+  }, [mine, animating, reported, executes, boardRoot]);
 
   const reset = useCallback((): void => {
     // A refusal means there is nothing to take back.
@@ -196,9 +215,9 @@ export function PuzzleBoard({
   }, [controller]);
   const onAction = useCallback(
     (body: ActionBody): void => {
-      controller?.act(body);
+      if (submits === null) controller?.act(body);
     },
-    [controller],
+    [controller, submits],
   );
   const onStep = (): void => {
     const next = showing?.line[showing.played];
@@ -313,7 +332,7 @@ export function PuzzleBoard({
       </button>
     </>
   );
-  const drawn = result !== undefined && mine !== null && settled === mine && reported === mine;
+  const drawn = result !== undefined && mine !== null && settled === mine && reported !== null;
   return (
     <div className="app-shell app-shell--wide practice practice--game" data-testid={puzzlesTestid.board} data-puzzle={frame.puzzle.id}>
       <h1 className="puzzle-heading">{heading}</h1>
@@ -322,7 +341,7 @@ export function PuzzleBoard({
           <Game
             key={frame.dealt}
             view={frame.snapshot.view}
-            legal={idle ? NO_MOVES : frame.snapshot.legal}
+            legal={idle || submits !== null ? NO_MOVES : frame.snapshot.legal}
             onAction={onAction}
             error={frame.snapshot.error}
             forecast={frame.snapshot.forecast}
@@ -341,6 +360,7 @@ export function PuzzleBoard({
             resultForm="chip"
             onOpenResult={drawn && folded === mine ? () => setFolded(null) : undefined}
             openResultTestId={puzzlesTestid.openResult}
+            execute={executes}
             concedeBody={t("This try ends here and counts as not solved.")}
           />
         </CatalogContext.Provider>

@@ -20,11 +20,15 @@ fn face(ends_turn: bool) -> Script {
             let own = ctx.self_.as_ref().map_or(0, |card| lucky_on(ctx.state, card));
             let lucky = own + if ctx.embiggened { EMBIGGENED_LUCKY } else { 0 };
             let outcome = ctx.sink.rng.lucky_outcome(&weights, lucky);
+            let names = ["Banned for the game", "Nothing", "Immune"];
+            let odds = names.iter().zip(weights).map(|(name, weight)| (name.to_string(), name.to_string(), f64::from(weight)));
+            let told = report_chance(ChanceRoll::new(names[outcome], lucky, odds.collect()));
             let mut effects = match outcome {
                 BANNED => vec![note_failed_roll(), lose_game(json_as(json!({})))],
                 IMMUNE => vec![make_hero_immune(json_as(json!({ "ownTurns": turns })))],
                 _ => vec![note_failed_roll()],
             };
+            effects.insert(0, told);
             if ends_turn {
                 effects.push(end_turn(json_as(json!({}))));
             }

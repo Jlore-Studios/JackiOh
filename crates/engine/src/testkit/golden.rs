@@ -147,7 +147,14 @@ pub fn view_texts(state: &GameState) -> [String; 2] {
 fn is_marker(event: &Value) -> bool {
     matches!(
         event["type"].as_str(),
-        Some("hookResolving" | "armorGained" | "damageNullified" | "armorWorn" | "resourceGained")
+        Some(
+            "hookResolving"
+                | "armorGained"
+                | "damageNullified"
+                | "armorWorn"
+                | "resourceGained"
+                | "outcomeRolled"
+        )
     )
 }
 

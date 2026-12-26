@@ -9956,6 +9956,24 @@
       "play": "Open me.",
       "attack": "I don't do that.",
       "death": "Solved."
+    },
+    "puzzlebox-017": {
+      "play": "Mind the sparks.",
+      "attack": "Light me up!",
+      "death": "Everybody down!"
+    },
+    "puzzlebox-018": {
+      "play": "Holding steady. Mostly.",
+      "attack": "Venting!",
+      "death": "Seal lost."
+    },
+    "puzzlebox-019": {
+      "play": "Name your price.",
+      "attack": "On your account.",
+      "death": "Payment is due."
+    },
+    "puzzlebox-020": {
+      "cast": "Too late to run."
     }
   },
   "emotes": {

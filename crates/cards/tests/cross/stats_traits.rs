@@ -2,7 +2,7 @@
 
 use jackioh_cards::CATALOG;
 use jackioh_engine::catalog::{
-    casts_call_to_chaos, is_embiggen_card, is_luck_based, is_x_cost_card, prints_crit, rolls_outcomes,
+    casts_call_to_chaos, is_embiggen_card, is_luck_based, is_x_cost_card, rolls_outcomes,
 };
 use jackioh_engine::wire::catalog_types::Tag;
 use jackioh_engine::wire::stats::{CardTrait, card_traits};
@@ -53,8 +53,8 @@ fn r5694001_multiple_outcomes_and_one_outcome_split_every_card() {
         let traits = card_traits(def);
         let multiple = traits.contains(&CardTrait::MultipleOutcomes);
         assert_ne!(multiple, traits.contains(&CardTrait::OneOutcome), "{id}");
-        // R8850000: a printed Crit has two outcomes a hit.
-        let several = several.iter().any(|held| traits.contains(held)) || prints_crit(def);
+        // R8850000: a printed Crit has two outcomes a hit; R8856001: so has a chance the record is told of.
+        let several = several.iter().any(|held| traits.contains(held)) || rolls_outcomes(def);
         assert_eq!(multiple, several, "{id}");
         assert!(!traits.contains(&CardTrait::Choices) && !traits.contains(&CardTrait::Outputs));
     }

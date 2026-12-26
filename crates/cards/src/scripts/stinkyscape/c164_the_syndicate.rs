@@ -20,6 +20,17 @@ enum Outcome {
     Radiant,
 }
 
+impl Outcome {
+    /// R8856000: what Extended stats calls it.
+    fn words(self) -> &'static str {
+        match self {
+            Outcome::Exile => "Exiled",
+            Outcome::Nothing => "Unchanged",
+            Outcome::Radiant => "Made Radiant",
+        }
+    }
+}
+
 /// R1864003: one roll on the card the Trade put into the deck, none if it left (R129).
 fn roll(ctx: &mut EffectContext<'_>, lucky: bool) -> Vec<Effect> {
     let Some(traded) = traded_card_of(ctx) else {
@@ -53,11 +64,19 @@ fn roll(ctx: &mut EffectContext<'_>, lucky: bool) -> Vec<Effect> {
         },
         Ord::max,
     );
-    match outcome {
+    let left = (PERCENT - exile_chance - radiant_chance).max(0);
+    let odds = [
+        (Outcome::Exile, exile_chance),
+        (Outcome::Nothing, left),
+        (Outcome::Radiant, radiant_chance),
+    ];
+    let odds = odds.map(|(at, percent)| (at.words().to_string(), at.words().to_string(), f64::from(percent)));
+    let effects = match outcome {
         Outcome::Exile => vec![exile(json_as(json!({ "target": { "of": "instance", "instanceId": traded } })))],
         Outcome::Radiant => vec![set_radiant(json_as(json!({ "instanceId": traded })))],
         Outcome::Nothing => vec![],
-    }
+    };
+    report_then(ChanceRoll::new(outcome.words(), luck, odds.to_vec()), effects)
 }
 
 fn syndicate(lucky: bool) -> Script {

@@ -59,9 +59,13 @@ fn discard_narcor(radiant: bool) -> ActivationDecl {
 fn mixed(ctx: &mut EffectContext<'_>, count: i32, red_chance: i32, lucky: i32) -> Vec<Effect> {
     let lucky = lucky + luck_of(&*ctx.state, ctx.controller);
     let odds = f64::from(red_chance) / f64::from(PERCENT);
-    (0..count)
-        .map(|_| gain(ctx.rng.lucky(lucky, |rng| rng.chance(odds), |a, b| a || b), 1))
-        .collect()
+    let reds: Vec<bool> = (0..count)
+        .map(|_| ctx.rng.lucky(lucky, |rng| rng.chance(odds), |a, b| a || b))
+        .collect();
+    let told = reds
+        .iter()
+        .map(|red| report_chance(ChanceRoll::of(*red, odds, lucky, "A Red Narcor", "A Narcor")));
+    told.chain(reds.iter().map(|red| gain(*red, 1))).collect()
 }
 
 /// The card's net Lucky, as it stands or as it died (R89).

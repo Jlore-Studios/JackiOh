@@ -96,7 +96,9 @@ pub(crate) fn dream(unlucky: bool, radiant_lucky: i32, net: bool) -> CardScripts
             let lucky = lucky(ctx, 0, unlucky, net) + luck_of(&*ctx.state, ctx.controller);
             let odds = odds(ctx);
             let hit = ctx.rng.lucky(lucky, |rng| rng.chance(odds), |a, b| a || b);
-            if hit { make_one_radiant() } else { vec![note_failed_roll()] }
+            let mut effects = vec![report_chance(ChanceRoll::of(hit, odds, lucky, "Made Radiant", "Unchanged"))];
+            effects.extend(if hit { make_one_radiant() } else { vec![note_failed_roll()] });
+            effects
         })),
         end_of_turn: Some(end_of_turn()),
         ..Script::default()
@@ -111,7 +113,9 @@ pub(crate) fn dream(unlucky: bool, radiant_lucky: i32, net: bool) -> CardScripts
             let lucky = lucky(ctx, radiant_lucky, unlucky, net) + luck_of(&*ctx.state, ctx.controller);
             let odds = odds(ctx);
             let hit = ctx.rng.lucky(lucky, |rng| rng.chance(odds), |a, b| a || b);
-            if hit { make_one_radiant() } else { vec![note_failed_roll()] }
+            let mut effects = vec![report_chance(ChanceRoll::of(hit, odds, lucky, "Made Radiant", "Unchanged"))];
+            effects.extend(if hit { make_one_radiant() } else { vec![note_failed_roll()] });
+            effects
         })),
         end_of_turn: Some(end_of_turn()),
         ..Script::default()
