@@ -37,6 +37,7 @@ pub fn is_marker(event: &GameEvent) -> bool {
             | GameEvent::ArmorWorn { .. }
             | GameEvent::DamageNullified { .. }
             | GameEvent::ResourceGained { .. }
+            | GameEvent::OutcomeRolled { .. }
     )
 }
 

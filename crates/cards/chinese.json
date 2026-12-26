@@ -1810,5 +1810,9 @@
   "puzzlebox-014": {"name":"壁垒图腾","base":"嘲讽\n光环：相邻的单位具有嘲讽。","radiant":"嘲讽，护甲1\n光环：相邻的单位具有嘲讽。"},
   "puzzlebox-015": {"name":"模仿构造体","base":"战吼：变成你在本回合中使用的上一个单位的复制。","radiant":"战吼：变成你在本回合中使用的上一个单位的光辉复制。","previews":{"the last Unit you played this turn":"你在本回合中使用的上一个单位"}},
   "puzzlebox-016": {"name":"谜题之盒","base":"无法攻击\n亡语：你赢得游戏。","radiant":"无法攻击，嘲讽\n亡语：你赢得游戏。"},
+  "puzzlebox-017": {"name":"火药桶","base":"亡语：对你的所有单位造成{damage}点伤害。","radiant":"亡语：对所有敌方单位造成{damage}点伤害。"},
+  "puzzlebox-018": {"name":"高压容器","base":"亡语：对双方英雄和所有单位造成{damage}点伤害。","radiant":"亡语：对所有敌人造成{damage}点伤害。"},
+  "puzzlebox-019": {"name":"鲜血神像","base":"亡语：对你的英雄造成{damage}点伤害。","radiant":"亡语：对敌方英雄造成{damage}点伤害。"},
+  "puzzlebox-020": {"name":"短引信","base":"触发一个单位的亡语。","radiant":"触发一个单位的亡语{repeats}次。"},
   "battlegrounds-001": {"name":"抄袭：碰撞测试假人","base":"嘲讽\n亡语：对随机一个敌方单位造成{damage}点伤害。","radiant":"嘲讽\n亡语：对随机一个敌方单位造成{damage}点伤害。"}
 }

@@ -348,7 +348,7 @@ An `<a>` to a screen of the app (`href={paths.…}` or an address starting with 
 shelf's cards, each a `navigate` move) and `routes/command-menu.css` (no animation). It is never
 mounted on a board route, nor over a board sharing a menu's path, which `game/boardShown.ts`
 marks; New deck goes through `newDeckPath` (`net/navigate.ts`), which the workshop makes and
-opens, and a card opens its inspect detail at `/almanac?card=<id>`. Presentation only (rule 7).
+opens, and a card opens its inspect detail at its own address, `/almanac/<id>` (`?card=` for a card with no page, R9231000). Presentation only (rule 7).
 
 **Shortcut hints** (R2126000): the shortcuts the client has, shown and never added.
 `shortcuts/shortcuts.ts` (no React) names each once in `SHORTCUTS` and writes it: `shortcutText`
@@ -477,7 +477,7 @@ each have a soft sound (`audio/sfx.ts`), and lifting a card buzzes a phone (`hap
 deal), effects off is `calm` (the sounds stay, the flourishes go), the rest `full`. `Game.tsx` writes it as
 `data-card-motion` and board.css reads it.
 
-**Back in a live online match asks first** (R2479000). While `/match/<id>` shows a view with no result on a socket neither voided nor refused, `routes/match.tsx` holds the leave guard (`useLeaveGuard`, `net/navigate.ts`): every way off opens `ConfirmLeaveMatch.tsx`'s `leave-match-dialog`, naming `DISCONNECT_GRACE_SECONDS`. `leave-match-stay` has the focus and is what Escape, Back and a click outside do; `leave-match-leave` makes the held move. A result or leaving the route releases the guard. The co-op board asks too (R2973000, §13.8): DuosRoute.tsx holds the same guard while its view is live, and its line names the teammate playing on and the AI taking the seat after DISCONNECT_GRACE_SECONDS. So do a Puzzle Rush and a Rush battle until the player's own run or the battle is over (R9110000, §17.12): `puzzles/RushScreen.tsx` and `BattleScreen.tsx` hold the guard, and `LeaveQuestion` (`puzzles/RushPlay.tsx`) draws `rush-leave-dialog`.
+**Back in a live online match asks first** (R2479000). While `/match/<id>` shows a view with no result on a socket neither voided nor refused, `routes/match.tsx` holds the leave guard (`useLeaveGuard`, `net/navigate.ts`): every way off opens `ConfirmLeaveMatch.tsx`'s `leave-match-dialog`, naming `DISCONNECT_GRACE_SECONDS`. `leave-match-stay` has the focus and is what Escape, Back and a click outside do; `leave-match-leave` makes the held move. A result or leaving the route releases the guard. The co-op board asks too (R2973000, §13.8): DuosRoute.tsx holds the same guard while its view is live, and its line names the teammate playing on and the AI taking the seat after DISCONNECT_GRACE_SECONDS. So do a Puzzle Rush and a Rush battle until the player's own run or the battle is over (R9110000, §17.12): `puzzles/RushScreen.tsx` and `BattleScreen.tsx` hold the guard, and `LeaveQuestion` (`puzzles/LeaveQuestion.tsx`) draws `rush-leave-dialog`.
 
 **A draw offer is a question with two answers** (SPEC §2.5, R36, R269). Only the active player
 offers, and `view.drawOffer = { by }` stands on both seats until the offer is answered or lapses at
@@ -1180,14 +1180,20 @@ sideline/                R2990000, R2990004: the sideline strip (SidelineStrip.t
                          bindings, with a seat switcher (development only, as /dev/hotseat)
   /puzzles, /puzzles/infinite, /puzzles/daily, /puzzles/rush, /puzzles/battle, /puzzles/leaderboards,
   /puzzles/hall-of-fame
-                         puzzles/PuzzlesPage.tsx (§17.12, #8360), one lazy chunk behind EngineGate, served while
+                         puzzles/PuzzlesPage.tsx (§17.12, #8360), one lazy chunk with no EngineGate (R9337000), served while
                          PUZZLES_OPEN (puzzles/config.ts) or outside production: Hub.tsx, InfiniteScreen.tsx and
-                         DailyScreen.tsx. The hub opens on the difficulty TierPicker.tsx last kept on the
+                         DailyScreen.tsx. No menu imports the board or the engine; `main.tsx` starts the module's
+                         download as one mounts. The hub opens on the difficulty TierPicker.tsx last kept on the
                          device (R9113000). A line waiting on the player's numbers keeps its room, unseen
                          (held.ts, R9218000). PuzzleScreen.tsx is one puzzle played, sent (useAttempt.ts) and judged;
                          PuzzleBoard.tsx is the board alone, on the practice worker's machine, for every puzzle
-                         mode, holding the finished board, which takes no move, until the next puzzle is ready; a puzzle newer than the
-                         build loads the newer one or says so (R9308000). RushScreen.tsx and BattleScreen.tsx (#8361) share RushPlay.tsx and useRushRun.ts, a
+                         mode, holding the finished board, which takes no move, until the next puzzle is ready: it
+                         submits a board that Submit solves (R9269002) and asks `Game` for the execution of a solved
+                         one (`execute`, `planExecution` in fx/cues.ts, R9269003). A puzzle newer than the build loads the
+                         newer one or says so (R9308000). It is
+                         a chunk of its own (boardChunk.ts), drawn only through LazyPuzzleBoard.tsx, which waits for
+                         it and the engine on PuzzleSetup.tsx; a Rush and the battle queue wait the same way
+                         (`useWhenPlayable`). RushScreen.tsx and BattleScreen.tsx (#8361) share RushPlay.tsx and useRushRun.ts, a
                          run on the server's clock; together/RushChallenges.tsx is the shell's half of a battle. LeaderboardsScreen.tsx (#8362) is the boards and
                          HallScreen.tsx (#8366) the Puzzle Hall of Fame. net/puzzles.ts has
                          the calls and their types
@@ -1270,7 +1276,7 @@ duos/download.ts        a finished co-op replay's "Download JSON" (R1242000): th
                          file, and `parseDuosReplayJson` opening one again from `/replays`
 ```
 
-The landing page offers three doors — Play (to the `/play` hub, R1578000), Collection and Shop (#1577) — with a quiet quests bookmark under them for an active account on a live economy (R2035000) and beside it the news' (R2875002), a red count of its unclaimed entries, none with no live entry (R2875001), and no door to Play together, which the hub links and which lives at `/together` behind the gate. Below the first screen, a visitor with no account (never a signed-in one, nor while the account loads) reads what the game is (R9230000): the home page's description, How it plays, Ways to play and links to Practice, the Tutorial, the Almanac and the patch notes. `routes/landingAbout.ts` is the one source of those words and links, for this section and for the static page `static-pages.ts` writes; it imports by relative path and calls `t()` only inside its functions. The site footer leads with Practice and Tutorial. The replays list and the replay player offer
+The landing page offers three doors — Play (to the `/play` hub, R1578000), Collection and Shop (#1577) — with a quiet quests bookmark under them for an active account on a live economy (R2035000) and beside it the news' (R2875002), a red count of its unclaimed entries, none with no live entry (R2875001), and no door to Play together, which the hub links and which lives at `/together` behind the gate. The fan's card back is the one an active account has equipped and owns, else the Standard back (R9365000). Below the first screen, a visitor with no account (never a signed-in one, nor while the account loads) reads what the game is (R9230000): the home page's description, How it plays, Ways to play and links to Practice, the Tutorial, the Almanac and the patch notes. `routes/landingAbout.ts` is the one source of those words and links, for this section and for the static page `static-pages.ts` writes; it imports by relative path and calls `t()` only inside its functions. The site footer leads with Practice and Tutorial. The replays list and the replay player offer
 "Share with a friend". The match board's rail says how many friends are watching while any are
 (`match-watchers`, from the match socket's `watchers {count}` frame, which `game/net.ts` keeps as the
 snapshot's `watchers`). While any modifier is live on either side, the rail carries `game/ModifierList.tsx`'s chip (`modifier-list`, its count in `data-count`), which opens every label in full under You and Opponent; on a phone the badges beside each hero are cut short, and each is a button (`game/ModifierBadge.tsx`) whose tap opens its own whole label beside it (`modifier-full-<id>`, #2321) and whose second tap, a tap elsewhere or focus leaving it closes it, with no key handler (R2126000). Practice and the lessons show the same chip in their HUD, under You and AI, a dungeon fight's rail shows it under You and the enemy's name (R3912000), the Duos board shows it for the seat's own duel, and the watch screen (the newest view) and the replay player (the step on the board) show it in their rail. A finished ladder match whose `view` frame says the daily Jlore cap held back the account's Jlore (`jloreCapped`, R1483000, kept by `game/net.ts` as the snapshot's `jloreCapped`, false when absent) shows "Daily Jlore reached" in its result panel (`result-daily-jlore`); the page works nothing out, and a seat is only ever told its own. The same frame carries what the result's write paid the seat (`economy`, kept by `game/net.ts`: each set track's XP before and after, each level it reached with its rewards, each quest it completed), which the result panel plays once it has come in (`economy/XpReveal.tsx` under `game/Result.tsx`'s `OnceRevealed`) and tells the Jlore pill of; the Duos result plays its own the same way. On the Duos board:
@@ -1697,7 +1703,8 @@ strings go in and out; the state is an opaque JSON object the client hands back 
   missing, and cargo rebuilds only what changed. The package's `pre` scripts run it, so `dev`,
   `build`, `build:e2e` and `test` always load a fresh module.
 - `src/wasm/index.ts` is the module's only caller. `main.tsx` starts `loadWasm()` at boot, and its
-  `EngineGate` holds every screen that calls the engine until it resolves (#778; the deck builder
+  `EngineGate` holds every screen that calls the engine until it resolves (#778; a puzzle's board waits
+  in `puzzles/LazyPuzzleBoard.tsx` instead, R9337000; the deck builder
   calls the validator synchronously), the practice worker awaits it before its first message, and
   `test/setup.ts` loads it synchronously for jsdom, on a test file's first call (#9033). A card's face is worked out by the module (#3106),
   so a screen that does not wait for it (the landing, the shop, `/replays`) draws a face only through

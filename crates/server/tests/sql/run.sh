@@ -42,6 +42,26 @@
 # at a name another tool uses.
 set -e
 
+# #9323: every check runs on both databases the server supports until production leaves Supabase, one after
+# the other: `supabase` (Postgres 16) with 00_supabase_stub.sql, and `amplify` (Postgres 17) with
+# 00_amplify_stub.sql, where the migrations run as `amplify_admin`, not as a superuser, under the names
+# `db::kind` gives them (its test holds AMPLIFY_NAMES to it). `DB_KIND=amplify sh …` runs one alone.
+if [ -z "${DB_KIND:-}" ]; then
+  for kind in supabase amplify; do
+    echo "=== $kind ==="
+    DB_KIND=$kind sh "$0" || exit 1
+  done
+  exit 0
+fi
+AMPLIFY_NAMES='s/auth\.users/app.auth_users/g; s/auth\.uid()/app.auth_uid()/g'
+# A client is signed in by Amplify's id for the account, not by our uuid (00_amplify_accounts.sql).
+AMPLIFY_CLIENT="s/set_config\\('request.jwt.claim.sub', (.*), true\\)/set_config('request.jwt.claims', stub.signed_in_as(\\1), true)/"
+case "$DB_KIND" in
+  supabase) IMAGE=postgres:16 MIGRATE_AS=postgres ;;
+  amplify) IMAGE=postgres:17 MIGRATE_AS=amplify_admin ;;
+  *) echo "FAIL: DB_KIND is supabase or amplify, not $DB_KIND" >&2; exit 1 ;;
+esac
+
 REPO=$(CDPATH='' cd -- "$(dirname -- "$0")/../../../.." && pwd)
 SQL="$REPO/crates/server/tests/sql"
 MIGRATIONS="$REPO/crates/server/migrations"
@@ -50,8 +70,10 @@ PSQL="docker exec $CONTAINER psql -U postgres -v ON_ERROR_STOP=1 -q"
 
 failed=0
 
+# CI pulls postgres:16 before this script; the other image is pulled as patiently (#6611).
+docker image inspect "$IMAGE" >/dev/null 2>&1 || sh "$REPO/scripts/pull-image.sh" "$IMAGE" >&2
 docker rm -f "$CONTAINER" >/dev/null 2>&1 || true
-docker run -d --name "$CONTAINER" -e POSTGRES_PASSWORD=postgres postgres:16 >/dev/null
+docker run -d --name "$CONTAINER" -e POSTGRES_PASSWORD=postgres "$IMAGE" >/dev/null
 # Ready means the real server. The image's entrypoint first starts a temporary one for its own
 # setup, which answers on the socket but not on TCP and then shuts down, cutting off whatever is
 # connected (#100). Asked over TCP, pg_isready hears only the real server.
@@ -72,20 +94,48 @@ fi
 
 docker exec "$CONTAINER" psql -U postgres -q -c 'create database jackioh' >/dev/null
 
-for f in "$SQL"/*.sql "$MIGRATIONS"/*.sql; do
-  docker cp "$f" "$CONTAINER":/tmp/ >/dev/null
-done
+FILES=$(mktemp -d)
+trap 'rm -rf "$FILES"' EXIT
+cp "$SQL"/*.sql "$MIGRATIONS"/*.sql "$REPO"/crates/server/amplify/*.sql "$FILES"/
+if [ "$DB_KIND" = amplify ]; then
+  for f in "$SQL"/[0-9]*.sql "$MIGRATIONS"/*.sql; do
+    case "$f" in
+      */00_*) ;;
+      "$SQL"/*) sed -E "$AMPLIFY_CLIENT" "$f" | sed "$AMPLIFY_NAMES" >"$FILES/$(basename "$f")" ;;
+      *) sed "$AMPLIFY_NAMES" "$f" >"$FILES/$(basename "$f")" ;;
+    esac
+  done
+fi
+chmod -R a+rX "$FILES"
+docker cp "$FILES"/. "$CONTAINER":/tmp/ >/dev/null
 
-$PSQL -d jackioh -f /tmp/00_supabase_stub.sql >/dev/null
+$PSQL -d jackioh -f "/tmp/00_${DB_KIND}_stub.sql" >/dev/null
+
+# The one line each of these three files prints on Amplify, whole, so any other line of theirs, and these
+# from another file, is still a PROBLEM. Nothing is lost by any of them:
+#   * 0001: `app` is there already, made by 0000_auth_users.sql, which has to come first.
+#   * 0005: `auth` belongs to Amplify, and amplify_admin may use it but not hand that on. service_role needs
+#     no use of it there: the server never becomes service_role, and every `auth.` name a migration writes is
+#     one of ours in `app` (`db::kind`'s test). The file's other grant, on our own table, does take effect.
+#   * 0112: Amplify's backend comes with an `extensions` schema, and pg_trgm still goes in it.
+expected_on_amplify() {
+  [ "$DB_KIND" = amplify ] || return 0
+  case "$1" in
+    0001_profiles_and_invites) echo 'psql:/tmp/0001_profiles_and_invites.sql:31: NOTICE:  schema "app" already exists, skipping' ;;
+    0005_service_role_reads_auth_users) echo 'psql:/tmp/0005_service_role_reads_auth_users.sql:37: WARNING:  no privileges were granted for "auth"' ;;
+    0112_players_search_trgm) echo 'psql:/tmp/0112_players_search_trgm.sql:32: NOTICE:  schema "extensions" already exists, skipping' ;;
+  esac
+}
 
 # One migration file, applied the way src/db/migrate.rs applies it: inside a
 # transaction of its own, so a file lands whole or not at all. "Clean" means
 # psql said nothing but the expected "does not exist, skipping" notices of a
-# drop-if-exists on a first run.
+# drop-if-exists on a first run, or the line `expected_on_amplify` names (none is an empty pattern, which
+# takes out empty lines alone).
 apply_migration() {
   printf '%s: ' "$1"
-  out=$($PSQL -d jackioh -1 -f "/tmp/$1.sql" 2>&1 |
-    grep -v "does not exist, skipping" | grep -v "^$" || true)
+  out=$(docker exec "$CONTAINER" psql -U "$MIGRATE_AS" -v ON_ERROR_STOP=1 -q -d jackioh -1 -f "/tmp/$1.sql" 2>&1 |
+    grep -v "does not exist, skipping" | grep -v "^$" | grep -vxF -e "$(expected_on_amplify "$1")" || true)
   if [ -z "$out" ]; then
     echo "clean"
   else
@@ -124,7 +174,14 @@ APPLIED="0001_profiles_and_invites 0002_collection 0003_loadouts 0004_matches \
   0110_drop_plain_engine_secrets 0111_admin_daily 0112_players_search_trgm 0113_formats 0114_admin_player_search \
   0115_notifications_lobby_invite_idx 0116_quest_replaces_index 0117_bot_tokens 0118_bot_conduct 0119_bot_standing 0120_bot_arena 0121_bot_people 0122_drop_dev_stats 0123_bot_arena_ticket_catalog \
   0124_puzzles 0125_daily_puzzle_replacement 0126_rush_runs 0127_rush_battles 0128_token_seats_ai 0129_puzzle_boards \
-  0130_puzzle_log_retention"
+  0130_puzzle_log_retention \
+  0131_retire_old_hard_puzzles"
+
+if [ "$DB_KIND" = amplify ]; then
+  echo "--- the stand-in for auth.users ---"
+  apply_migration 0000_auth_users
+  $PSQL -d jackioh -f /tmp/00_amplify_accounts.sql
+fi
 
 echo "--- migrations 0001-0006 ---"
 for f in $APPLIED; do
@@ -144,7 +201,7 @@ for f in $APPLIED; do
         echo "!!! 14b_profiles_before_usernames: the profiles could not be seeded"
         failed=1
       fi
-      echo "--- migrations 0028-0130 ---"
+      echo "--- migrations 0028-0131 ---"
       ;;
   esac
 done
@@ -172,7 +229,8 @@ for f in 01_schema_invariants 02_rls_as_client 03_match_lifecycle 04_decks_and_s
          52_v0_5_13_retcon 53_daily_games 54_lobbies 55_two_v_two 56_daily_email_days 57_notifications \
          58_moderation_audit 59_stats_answers 60_card_tallies 61_card_rollups 62_run_daily \
          63_admin_daily 64_formats 65_bot_tokens 66_bot_conduct 67_bot_standing 68_bot_arena 69_bot_people 70_drop_dev_stats \
-         71_bot_arena_ticket_catalog 72_puzzles 73_daily_puzzle 74_rush_runs 75_rush_battles 76_token_seats_ai; do
+         71_bot_arena_ticket_catalog 72_puzzles 73_daily_puzzle 74_rush_runs 75_rush_battles 76_token_seats_ai \
+         77_amplify_accounts; do
   echo "--- $f ---"
   status=0
   out=$(docker exec "$CONTAINER" psql -U postgres -q -v ON_ERROR_STOP=1 \

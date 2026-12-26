@@ -328,6 +328,7 @@ string_union! {
         Coin = "coin",
         Die = "die",
         Crit = "crit",
+        Chance = "chance",
     }
 }
 
@@ -376,6 +377,15 @@ pub enum RolledOutcome {
         crits: i32,
         expected: i64,
     },
+    /// R8856000: a script's own roll, its odds as rolled; `roll` names it when the card makes several.
+    Chance {
+        card: String,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        #[cfg_attr(feature = "ts", ts(optional))]
+        roll: Option<String>,
+        landed: String,
+        outcomes: Vec<super::ChanceOutcome>,
+    },
 }
 
 /// R4707001: the chance that any of 1 + `lucky` rolls at `chance` lands, best kept (§6.1 Lucky, R1440).
@@ -416,7 +426,8 @@ impl RolledOutcome {
             RolledOutcome::Effect { card, .. }
             | RolledOutcome::Coin { card, .. }
             | RolledOutcome::Die { card, .. }
-            | RolledOutcome::Crit { card, .. } => card,
+            | RolledOutcome::Crit { card, .. }
+            | RolledOutcome::Chance { card, .. } => card,
         }
     }
 
@@ -426,6 +437,7 @@ impl RolledOutcome {
             RolledOutcome::Coin { .. } => RolledKind::Coin,
             RolledOutcome::Die { .. } => RolledKind::Die,
             RolledOutcome::Crit { .. } => RolledKind::Crit,
+            RolledOutcome::Chance { .. } => RolledKind::Chance,
         }
     }
 
@@ -437,9 +449,19 @@ impl RolledOutcome {
         }
     }
 
-    /// R4707001: the group its outcomes are compared in, `<kind>:<card>` (`rolled_group`).
+    /// R4707001: the group its outcomes are compared in, `<kind>:<card>` (`rolled_group`), and `#<roll>` for one
+    /// of a card's several chances (R8856000).
     pub fn group_key(&self) -> String {
-        format!("{}{ROLLED_GROUP_JOIN}{}", self.kind().as_str(), self.card())
+        let group = format!("{}{ROLLED_GROUP_JOIN}{}", self.kind().as_str(), self.card());
+        match self {
+            RolledOutcome::Chance { roll: Some(roll), .. } => format!("{group}{ROLLED_ROLL_JOIN}{roll}"),
+            _ => group,
+        }
+    }
+
+    /// R8856000: a chance's row key, its roll's name first, so a card's several rolls share none.
+    fn chance_key(roll: Option<&String>, key: &str) -> String {
+        roll.map_or_else(|| key.to_string(), |roll| format!("{roll}-{key}"))
     }
 
     pub fn came_up(&self) -> Vec<String> {
@@ -474,6 +496,9 @@ impl RolledOutcome {
             .filter(|(_, times)| *times > 0)
             .map(|(key, times)| (key.to_string(), times))
             .collect(),
+            RolledOutcome::Chance { roll, landed, .. } => {
+                vec![once(Self::chance_key(roll.as_ref(), landed))]
+            }
         }
     }
 
@@ -571,12 +596,24 @@ impl RolledOutcome {
                     ),
                 ]
             }
+            RolledOutcome::Chance { roll, outcomes, .. } => outcomes
+                .iter()
+                .map(|outcome| {
+                    (
+                        Self::chance_key(roll.as_ref(), &outcome.key),
+                        Some(outcome.label.clone()),
+                        f64::from(outcome.odds) / ROLL_EXPECTED_SCALE as f64,
+                    )
+                })
+                .collect(),
         }
     }
 }
 
 /// R4707001: the join of a rolled group key's kind and card.
 pub const ROLLED_GROUP_JOIN: &str = ":";
+/// R8856000: the join of its card and the name of one of its several rolls.
+pub const ROLLED_ROLL_JOIN: &str = "#";
 
 /// R4707001: one coin's two outcomes' words.
 pub const ROLLED_HEADS_LABEL: &str = "Heads";
@@ -589,6 +626,7 @@ pub const ROLLED_NO_CRIT_LABEL: &str = "No crit";
 pub fn rolled_group(key: &str) -> Option<(RolledKind, &str)> {
     let (kind, card) = key.split_once(ROLLED_GROUP_JOIN)?;
     let kind = RolledKind::ALL.iter().find(|known| known.as_str() == kind)?;
+    let card = card.split_once(ROLLED_ROLL_JOIN).map_or(card, |(card, _)| card);
     Some((*kind, card))
 }
 
@@ -3378,7 +3416,7 @@ pub fn rolled_figures(
         let figures = variant_figures(seen, siblings, face, field);
         let (group, unique) = match kind {
             RolledKind::Effect => chaos_entry(table_of(table), key),
-            RolledKind::Coin | RolledKind::Die | RolledKind::Crit => (None, None),
+            RolledKind::Coin | RolledKind::Die | RolledKind::Crit | RolledKind::Chance => (None, None),
         };
         rows.push(RolledFigures {
             kind,

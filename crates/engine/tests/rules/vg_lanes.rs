@@ -34,6 +34,8 @@ const GIANT: &str = "vg-lanes-giant";
 /// VG #132's shape, and a GIGA that prints Flexible too.
 const FLEXIBLE: &str = "vg-lanes-flexible";
 const FLEXIBLE_GIANT: &str = "vg-lanes-flexible-giant";
+/// VG #71's shape: three unit zones.
+const WIDE: &str = "vg-lanes-wide";
 const BULWARK_TURNS: i32 = 3;
 const PUDDLE_BURN: i32 = 3;
 const GROUND_DAMAGE: i32 = 3;
@@ -124,6 +126,7 @@ fn register() {
             WALL_HEALTH,
             json!([{ "kind": "GIGA" }]),
         ),
+        unit(9304003, WIDE, WALL_ATTACK, WALL_HEALTH, json!([])),
         unit(
             7770914,
             FLEXIBLE,
@@ -168,6 +171,16 @@ fn register() {
             }),
         );
     }
+    scripts.insert(
+        WIDE.into(),
+        both(Script {
+            static_flags: Some(StaticFlags {
+                stands_wide: Some(true),
+                ..StaticFlags::default()
+            }),
+            ..Script::default()
+        }),
+    );
     scripts.insert(
         LYRA.into(),
         both(Script {
@@ -794,6 +807,42 @@ mod r7770008_tripwires {
         let spell = must(s.hand(P2).first().map(|card| card.id.clone()), "P2's Field Spell");
         s.play(spell.as_str(), json!({ "zone": 3 }));
         assert!(!locked(&s, P2, Row::Backrow, 3), "the backrow is not wired");
+    }
+
+    /// P2 plays `def` in `lane` with both its rows wired: the lanes Locked in each row, and the `locked` events.
+    fn locked_by(def: &str, lane: i32) -> (Vec<i32>, Vec<i32>, usize) {
+        let mut s = wired("r9304001-lanes", vec![Row::Units, Row::Backrow]);
+        s.state_mut().players[P2].units = vec![None; 5];
+        let big = put_in_hand(&mut s, def);
+        s.play(big.as_str(), json!({ "zone": lane }));
+        let events = s
+            .last_events()
+            .iter()
+            .filter(|event| matches!(event, GameEvent::Locked { .. }))
+            .count();
+        let lanes = |row: Row| (1..=5).filter(|lane| locked(&s, P2, row, *lane)).collect();
+        (lanes(Row::Units), lanes(Row::Backrow), events)
+    }
+
+    fn put_in_hand(s: &mut Scenario, def: &str) -> String {
+        let card = must(s.state_mut().players[P2].hand.first_mut(), "a card in P2's hand");
+        card.def_id = def.to_string();
+        card.id.clone()
+    }
+
+    #[test]
+    fn r9304001_a_giga_on_the_wire_locks_both_its_zones_in_that_row() {
+        assert_eq!(locked_by(GIANT, 2), (vec![2, 3], vec![], 2));
+        assert_eq!(
+            locked_by(WALL, 2),
+            (vec![2], vec![], 1),
+            "a one-zone card Locks one"
+        );
+    }
+
+    #[test]
+    fn r9304001_a_wide_unit_locks_its_three_zones() {
+        assert_eq!(locked_by(WIDE, 2), (vec![2, 3, 4], vec![], 3));
     }
 
     #[test]

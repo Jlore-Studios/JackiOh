@@ -149,10 +149,12 @@ async fn settle(pool: &PgPool) {
 
 async fn admin(url: &str) -> PgPool {
     let admin = PgPool::connect(url).await.expect("the admin connection");
-    sqlx::raw_sql("truncate public.player_settings, public.profiles, auth.users restart identity cascade")
-        .execute(&admin)
-        .await
-        .expect("truncate");
+    sqlx::raw_sql(jackioh_server::db::kind::query_text(
+        "truncate public.player_settings, public.profiles, auth.users restart identity cascade",
+    ))
+    .execute(&admin)
+    .await
+    .expect("truncate");
     super::contract::seed_cards(&admin).await;
     admin
 }
@@ -176,12 +178,13 @@ async fn app_over(pool: &PgPool) -> Arc<jackioh_server::app::App> {
 /// An active account the fixture auth signs in: its auth user, profile and bearer token.
 async fn active_user(admin: &PgPool, app: &jackioh_server::app::App) -> (String, String) {
     let email = format!("{}@example.test", uuid::Uuid::new_v4());
-    let row =
-        sqlx::query("insert into auth.users (email, email_confirmed_at) values ($1, now()) returning id")
-            .bind(&email)
-            .fetch_one(admin)
-            .await
-            .expect("insert the auth user");
+    let row = sqlx::query(jackioh_server::db::kind::query_text(
+        "insert into auth.users (email, email_confirmed_at) values ($1, now()) returning id",
+    ))
+    .bind(&email)
+    .fetch_one(admin)
+    .await
+    .expect("insert the auth user");
     let id = row.try_get::<uuid::Uuid, _>("id").expect("the auth user's id").to_string();
     sqlx::query("update public.profiles set status = 'active' where id = $1::uuid")
         .bind(&id)
@@ -397,7 +400,10 @@ async fn next_due_round_trips_are_constant_in_the_waiting_accounts() {
 /// `admin`, its puzzle tables empty: a leftover puzzle would change the counts.
 async fn puzzles_admin(url: &str) -> PgPool {
     let admin = PgPool::connect(url).await.expect("the admin connection");
-    sqlx::raw_sql(super::contract::TRUNCATE).execute(&admin).await.expect("truncate");
+    sqlx::raw_sql(jackioh_server::db::kind::query_text(super::contract::TRUNCATE))
+        .execute(&admin)
+        .await
+        .expect("truncate");
     super::contract::seed_cards(&admin).await;
     admin
 }
@@ -612,7 +618,8 @@ async fn a_ban_applies_to_the_next_request() {
 }
 
 /// A login role that is no member of `service_role`, so `pg::begin`'s session statement fails for it,
-/// and the statement that makes it once per cluster (the shards' databases share their roles).
+/// and the statement that makes it once per cluster (the shards' databases share their roles). On Amplify
+/// it switches to no role, so there it fails in a database of the case's own where nobody may set a setting.
 const OUTSIDER_ROLE: &str = "store_probe_outsider";
 const OUTSIDER_PASSWORD: &str = "outsider";
 const OUTSIDER_SETUP: &str = "do $$ begin
@@ -627,13 +634,25 @@ end $$";
 #[tokio::test]
 async fn a_begin_whose_session_statement_fails_leaves_its_connection_out_of_any_transaction() {
     let Some(url) = database_url() else { return };
-    let superuser = PgPool::connect(&url).await.expect("the superuser connection");
-    sqlx::raw_sql(OUTSIDER_SETUP).execute(&superuser).await.expect("the outsider role");
-    superuser.close().await;
-    let options = PgConnectOptions::from_str(&url)
+    super::as_superuser(&url, OUTSIDER_SETUP.to_string()).await;
+    let mut options = PgConnectOptions::from_str(&url)
         .expect("DATABASE_URL parses")
         .username(OUTSIDER_ROLE)
         .password(OUTSIDER_PASSWORD);
+    let own_database = format!("jackioh_outsider_{}", std::process::id());
+    if super::on_amplify() {
+        super::as_superuser(&url, format!("create database {own_database}")).await;
+        let superuser = PgConnectOptions::from_str(&super::superuser_url(&url))
+            .expect("DATABASE_SUPERUSER_URL parses")
+            .database(&own_database);
+        let superuser = PgPool::connect_with(superuser).await.expect("the case's own database");
+        sqlx::raw_sql("revoke execute on function pg_catalog.set_config(text, text, boolean) from public")
+            .execute(&superuser)
+            .await
+            .expect("nobody may set a setting there");
+        superuser.close().await;
+        options = options.database(&own_database);
+    }
     let pool = pg::pool_options(1, ping_after_idle()).connect_lazy_with(options);
     let backend = |row: &sqlx::postgres::PgRow| row.try_get::<i32, _>("pid").expect("pid");
     let before =
@@ -643,14 +662,14 @@ async fn a_begin_whose_session_statement_fails_leaves_its_connection_out_of_any_
 
     let subject = uuid::Uuid::new_v4().to_string();
     let Err(error) = Db::Pg(pool.clone(), super::test_only_engine_keys()).begin(Some(&subject)).await else {
-        panic!("a role that is no member of service_role cannot switch to it");
+        panic!("the outsider's session statement cannot succeed");
     };
     assert!(error.to_string().contains("permission denied"), "{error}");
     settle(&pool).await;
 
     // The same connection answers, outside any transaction (a local setting from one statement is
     // gone by the next).
-    sqlx::query("select set_config('jackioh.probe_left_open', 'open', true)")
+    sqlx::raw_sql("set local jackioh.probe_left_open = 'open'")
         .execute(&pool)
         .await
         .expect("the connection is not left in a failed transaction");
@@ -668,6 +687,9 @@ async fn a_begin_whose_session_statement_fails_leaves_its_connection_out_of_any_
         "no transaction was left open on it"
     );
     pool.close().await;
+    if super::on_amplify() {
+        super::as_superuser(&url, format!("drop database {own_database} with (force)")).await;
+    }
 }
 
 async fn post(app: &Arc<jackioh_server::app::App>, path: &str, token: &str, body: Value) -> (u16, Value) {

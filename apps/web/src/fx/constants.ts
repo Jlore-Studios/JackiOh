@@ -52,6 +52,7 @@ export const FX_TAKEOVER_TRAUMA = 0.6;
 export const TAKEOVER_ART_MAX_SHAPES = 48;
 export const FX_TRAP_TRAUMA = 0.4;
 export const FX_RESULT_TRAUMA = 0.9;
+export const FX_EXECUTION_LEAD_MS = 900;      // R9269003: the volley at the enemy hero before it shatters
 export const FX_LETHAL_LEAD_MAX_MS = 600;     // the killing blow replayed before the result plays in at most this (R200)
 export const FX_SHAKE_MAX_PX = 18;
 export const FX_SHAKE_MAX_DEG = 1.2;
@@ -575,4 +576,6 @@ export const FX_TEXT = {
   victory: "Victory",
   defeat: "Defeat",
   draw: "Draw",
+  /** R9269003: a solved puzzle's execution. */
+  solved: "Solved!",
 } as const;

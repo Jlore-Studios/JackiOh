@@ -1004,6 +1004,13 @@ export const ANIMATIONS: { [K in GameEventType]: AnimationRow<K> } = {
     testid: "hero-<side>",
     target: (e, view) => testid.hero(sideOf(view, e.player)),
   },
+  // R8856000: a card's own chance, never sent to a client.
+  outcomeRolled: {
+    animation: "jk-loss-pop",
+    durationMs: 0,
+    testid: "hero-<side>",
+    target: (e, view) => testid.hero(sideOf(view, e.player)),
+  },
   // R5865990: the moved Unit slides.
   unitMoved: {
     animation: "jk-lane-slide",

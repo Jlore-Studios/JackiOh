@@ -118,7 +118,7 @@ export function ShopScreen({ run, content, phase, send }: TileProps & { phase: S
       title: t("Make a card Radiant for {price} Tickets", { price: formatNumber(prices.radiantTickets) }),
       cards: {
         testid: dungeonMapTestid.shopRadiant,
-        disabledIndex: () => run.tickets < prices.radiantTickets,
+        disabledIndex: (card) => run.tickets < prices.radiantTickets || card.radiant,
         onPick: (index) => {
           send({ type: "makeRadiant", index });
         },
@@ -261,6 +261,7 @@ export function CampfireScreen({ run, content, send }: TileProps): ReactElement 
       title: t("Make a card Radiant"),
       cards: {
         testid: dungeonMapTestid.campfireRadiant,
+        disabledIndex: (card) => card.radiant,
         onPick: (index) => {
           send({ type: "makeRadiant", index });
         },

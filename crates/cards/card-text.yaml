@@ -18744,6 +18744,44 @@ puzzlebox-016: # The Puzzle Box
     name: 谜题之盒
     base: "无法攻击\n亡语：你赢得游戏。"
     radiant: "无法攻击，嘲讽\n亡语：你赢得游戏。"
+puzzlebox-017: # Powder Keg
+  flavour: Store in a cool, dry place, well away from everyone you like.
+  voice:
+    play: Mind the sparks.
+    attack: Light me up!
+    death: Everybody down!
+  zh:
+    name: 火药桶
+    base: 亡语：对你的所有单位造成{damage}点伤害。
+    radiant: 亡语：对所有敌方单位造成{damage}点伤害。
+puzzlebox-018: # Pressure Vessel
+  flavour: The needle has been in the red since the day it was installed.
+  voice:
+    play: Holding steady. Mostly.
+    attack: Venting!
+    death: Seal lost.
+  zh:
+    name: 高压容器
+    base: 亡语：对双方英雄和所有单位造成{damage}点伤害。
+    radiant: 亡语：对所有敌人造成{damage}点伤害。
+puzzlebox-019: # Blood Idol
+  flavour: It fights for whoever is willing to pay.
+  voice:
+    play: Name your price.
+    attack: On your account.
+    death: Payment is due.
+  zh:
+    name: 鲜血神像
+    base: 亡语：对你的英雄造成{damage}点伤害。
+    radiant: 亡语：对敌方英雄造成{damage}点伤害。
+puzzlebox-020: # Short Fuse
+  flavour: The long one was out of stock.
+  voice:
+    cast: Too late to run.
+  zh:
+    name: 短引信
+    base: 触发一个单位的亡语。
+    radiant: 触发一个单位的亡语{repeats}次。
 battlegrounds-001: # Plagiarized: Crash Test Dummy
   zh:
     name: 抄袭：碰撞测试假人
