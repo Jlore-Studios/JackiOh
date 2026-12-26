@@ -36417,7 +36417,7 @@
       "pending_request": false,
       "provider": "claude-3",
       "queued_at": "2026-12-26T17:30:24Z",
-      "run_id": "pending:f0c4cf45-1798306267",
+      "run_id": "51983051739",
       "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
@@ -37164,6 +37164,9 @@
       "status": "planned",
       "tries": 1
     }
+  },
+  "loop_runs": {
+    "51983051739": "2026-12-26T17:31:58Z"
   },
   "loop_tick": "2026-12-26T17:22:59Z",
   "machine_disk": {
