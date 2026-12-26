@@ -385,6 +385,21 @@ pub fn played_type_of(state: &GameState, event: &GameEvent) -> Option<CardType> 
     Some(crate::faces::card_type_of_face(state, def_id, radiant))
 }
 
+/// R9234000: no other `name` card died this turn before `id` (at all, if `id` has not).
+pub fn first_of_name_to_die(state: &GameState, name: &str, id: &str) -> bool {
+    let Some(record) = state.named_deaths.as_ref().and_then(|named| named.get(name)) else {
+        return true;
+    };
+    if record.turn != state.turn {
+        return true;
+    }
+    let before = match record.ids.iter().rposition(|died| died == id) {
+        Some(at) => &record.ids[..at],
+        None => &record.ids[..],
+    };
+    before.iter().all(|died| died == id)
+}
+
 /// R4423000: whether a `destroyed` is a Unit's death, by its face's type unless `diedAs` says otherwise
 /// (R3777000, R783008; an animated card in a unit zone, R383). Scripts read this, not `def_of`.
 pub fn is_unit_death(state: &GameState, event: &GameEvent) -> bool {

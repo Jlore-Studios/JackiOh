@@ -7889,10 +7889,10 @@ traininggrounds-025: # Trigor
       - Trigor returns!
   zh:
     name: 三重戈尔
-    base: "献祭3，无法守备，突袭\n亡语：召唤一个三重戈尔，其基础属性为此牌的+{grow}/+{grow}。"
-    radiant: "献祭3，无法守备，突袭\n亡语：召唤一个三重戈尔，其基础属性为此牌的+{grow}/+{grow}。"
+    base: "献祭3，无法守备，突袭\n亡语：如果这是本回合第一个死亡的三重戈尔，召唤一个三重戈尔，其基础属性为此牌的+{grow}/+{grow}。"
+    radiant: "献祭3，无法守备，突袭\n亡语：如果这是本回合第一个死亡的三重戈尔，召唤一个三重戈尔，其基础属性为此牌的+{grow}/+{grow}。"
     previews:
-      Summon a Trigor: 召唤一个三重戈尔
+      summon one: 召唤一个三重戈尔
 traininggrounds-026: # Path of Exile
   flavour: The road out of town is one way only.
   voice:

@@ -16,7 +16,7 @@ use crate::prompts::{ListStatus, ResumePlan, SELF_KEY, run_resumable_list};
 use crate::resolve::{HookOptions, make_context};
 use crate::script::{EngineSink, HookArgs};
 use crate::state::{
-    CardInstance, GameState, Resume, WorkItem, active_first, find_instance, find_instance_mut,
+    CardInstance, GameState, NamedDeaths, Resume, WorkItem, active_first, find_instance, find_instance_mut,
 };
 use crate::wire::{
     AttackHealth, CardType, GameEvent, GameOverReason, HookKind, Keyword, KeywordKind, PLAYER_IDS, PlayerId,
@@ -753,6 +753,45 @@ struct ReadCard {
     snapshot: CardInstance,
 }
 
+/// R9234000: the running text's `death_name`, or a Vanilla'd or Dormant card's printed one.
+fn death_name_of(state: &GameState, card: &CardInstance) -> Option<String> {
+    if !(card.vanilla || crate::alt_play::is_dormant(card)) {
+        return crate::scripts::flags_of(state, card).death_name.clone();
+    }
+    let faces = crate::scripts::script_of(state, card.def_id.as_str());
+    let face = if card.radiant { faces.radiant } else { faces.base };
+    face.flags().death_name.clone()
+}
+
+/// R9234000: counted before any Death runs; those with a Death first, else in R68's order.
+fn note_named_deaths(sink: &mut EngineSink<'_>, read: &[ReadCard]) {
+    let mut named: Vec<(bool, String, String)> = read
+        .iter()
+        .filter_map(|card| {
+            let name = death_name_of(sink.state, &card.snapshot)?;
+            let silent = crate::grants::death_hook_of(sink.state, &card.snapshot).is_none();
+            Some((silent, name, card.snapshot.id.clone()))
+        })
+        .collect();
+    named.sort_by_key(|(silent, ..)| *silent);
+    let turn = sink.state.turn;
+    for (_, name, id) in named {
+        let record = sink
+            .state
+            .named_deaths
+            .get_or_insert_with(IndexMap::new)
+            .entry(name)
+            .or_default();
+        if record.turn != turn {
+            *record = NamedDeaths {
+                turn,
+                ids: Vec::new(),
+            };
+        }
+        record.ids.push(id);
+    }
+}
+
 /// R4423000: the type it dies as when not its printed one (a set Cloaked card a Trap or Field Trap, R3777000;
 /// one in a unit zone a Unit, R383), read before any leaves (R89).
 fn died_as(state: &GameState, card: &CardInstance) -> Option<CardType> {
@@ -844,6 +883,8 @@ fn collect(sink: &mut EngineSink<'_>, dying: &[CardInstance], cause: DeathCause)
     for player in PLAYER_IDS {
         doubled.insert(player, crate::multipliers::reborns_doubled(sink.state, player));
     }
+
+    note_named_deaths(sink, &read);
 
     for mut card in read {
         // R2783001: the keyword its death came by; a Sacrifice has none.

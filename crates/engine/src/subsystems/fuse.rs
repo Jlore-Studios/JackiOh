@@ -1210,6 +1210,7 @@ fn combine_static_flags(records: &[Script]) -> Option<StaticFlags> {
                 stands_wide: flags(|f| f.stands_wide),
                 cant_be_frozen: flags(|f| f.cant_be_frozen),
                 cant_be_exiled: flags(|f| f.cant_be_exiled),
+                death_name: defined.iter().find_map(|f| f.death_name.clone()),
 
                 mighty: defined.iter().find_map(|f| f.mighty.clone()),
                 // R7769000: bonuses add, as heal bonuses do; R7769003: the first shape.

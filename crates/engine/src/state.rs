@@ -1464,6 +1464,18 @@ pub struct DrawOfferState {
     pub blocked_until: Option<i32>,
 }
 
+#[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq, Default)]
+#[cfg_attr(
+    feature = "ts",
+    derive(ts_rs::TS),
+    ts(export, export_to = "../../../apps/web/src/wire/generated/")
+)]
+#[serde(rename_all = "camelCase")]
+pub struct NamedDeaths {
+    pub turn: i32,
+    pub ids: Vec<String>,
+}
+
 /// `PlayerState.draws`: B5 E3, E4, R457.
 #[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Eq, Hash, Default)]
 #[cfg_attr(
@@ -2227,6 +2239,10 @@ pub struct GameState {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub format: Option<crate::wire::Format>,
+    /// R9234000: absent until a counted card dies, so other games hash as before.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub named_deaths: Option<IndexMap<String, NamedDeaths>>,
     // ---- derived, never sent, stored or hashed ----
     /// R179: `transient_defs`' fused scripts, composed once (`scripts::sync_fused_scripts`) and shared by
     /// clones; serde skips it, equality ignores it, and a state from JSON composes on lookup until its next
@@ -3457,6 +3473,7 @@ fn build_game(options: &CreateGameOptions, first_id: u32, stream: &str, kind: Se
         win_rates: None,
         // R6369000: set before anything reads a pool under the game's hold (`kept_for_game` below).
         format: options.format,
+        named_deaths: None,
         fused_scripts: crate::scripts::FusedScripts::default(),
     };
 

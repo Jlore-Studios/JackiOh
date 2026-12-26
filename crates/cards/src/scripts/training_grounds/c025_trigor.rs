@@ -1,10 +1,11 @@
 //! SPEC §8.11 TG #25 Trigor (R1420, R2194000, R2197002, R2197004; §6.3, §10.4, §10.5, R57, R64, R78, R101,
-//! R391, R1181, R1828003, R2198000, R2198001, R2206000, R2476000).
-//! Tribute 3 play cost (C #61). Death (§10.4 layer 1) summons a fresh Trigor in the leftmost zone. Chain
-//! mark (S #24) prevents a same-turn loop; TG #34. From #8341 its
-//! Cry gave it Rush (`grant_keyword`), so one its Death summoned had none; since #8566 Rush and Can't
-//! Defend are catalog keywords, so every Trigor has them and the Cry is gone. R767000 keeps the old faces
-//! (`script_before_balance_vi`, `script_before_balance_vg_ii`).
+//! R391, R767000, R1181, R1828003, R2198000, R2198001, R2206000, R2476000, R9234000).
+//! Tribute 3 play cost (C #61). Death (§10.4 layer 1) summons a fresh Trigor in the leftmost zone, only if no
+//! other Trigor has died this turn: the engine counts them by `death_name`, which also ends a chain.
+//! From #8341 its Cry gave it Rush (`grant_keyword`), so one its Death summoned had none; since #8566 Rush and
+//! Can't Defend are catalog keywords, so every Trigor has them and the Cry is gone. R767000 keeps the older
+//! faces (`script_before_first_death`, `script_before_balance_vi`, `script_before_balance_vg_ii`): their
+//! chain mark (S #24), not the count, ends their loops.
 
 use jackioh_engine::prelude::*;
 
@@ -12,7 +13,8 @@ pub const ID: &str = "traininggrounds-025";
 
 const TRIBUTE_COST: i32 = 3;
 
-/// R2206000: the memory key the Death's summon sets on the Trigor it makes, holding the turn.
+/// R2206000, R767000: in the kept faces, the memory key the Death's summon sets on the Trigor it makes,
+/// holding the turn.
 const CHAIN_MARK: &str = "trigorChain";
 
 fn next_stats(state: &GameState, this: &CardInstance, grow: i32) -> AttackHealth {
@@ -24,14 +26,16 @@ fn chained(state: &GameState, this: &CardInstance) -> bool {
     this.memory.get(CHAIN_MARK).and_then(Value::as_i64) == Some(i64::from(state.turn))
 }
 
-/// R2476000: after "Summon a Trigor", the base stats its Death would summon one with ("6/6"), its own
-/// base stats down the lineage plus `grow`; the dash while its chain mark holds this turn, as it
-/// summons nothing then. Its value is that Health, 0 for none. Base stats are public.
-fn preview() -> PreviewHook {
-    condition_hook(|ctx: ConditionContext<'_>| -> Vec<PreviewValue> {
-        if chained(ctx.state, ctx.self_) {
+/// R2476000, R9234000: after the words that name the summon, the base stats its Death would summon one with
+/// ("6/6"), its own base stats down the lineage plus `grow`. Its value is that Health. Base stats are public.
+/// A kept face (`marked`) prints its dash and 0 while its chain mark holds this turn, as it summons nothing
+/// then.
+fn preview(marked: bool) -> PreviewHook {
+    condition_hook(move |ctx: ConditionContext<'_>| -> Vec<PreviewValue> {
+        let label = if marked { "Summon a Trigor" } else { "summon one" }.to_string();
+        if marked && chained(ctx.state, ctx.self_) {
             return vec![PreviewValue {
-                label: "Summon a Trigor".to_string(),
+                label,
                 value: 0,
                 display: Some(NOTHING_REMEMBERED.to_string()),
                 ids: None,
@@ -39,7 +43,7 @@ fn preview() -> PreviewHook {
         }
         let next = next_stats(ctx.state, ctx.self_, param(&ctx, "grow"));
         vec![PreviewValue {
-            label: "Summon a Trigor".to_string(),
+            label,
             value: next.health,
             display: Some(format!("{}/{}", next.attack, next.health)),
             ids: None,
@@ -47,7 +51,8 @@ fn preview() -> PreviewHook {
     })
 }
 
-fn trigor(rushes: bool) -> Script {
+/// R9234000: the turn's first Trigor death ends a chain; in a kept face (`marked`), its chain mark does.
+fn trigor(rushes: bool, marked: bool) -> Script {
     Script {
         cry: rushes.then(|| {
             hook(|_ctx| {
@@ -58,57 +63,72 @@ fn trigor(rushes: bool) -> Script {
         }),
         static_flags: Some(StaticFlags {
             tribute: Some(TRIBUTE_COST),
+            death_name: (!marked).then(|| ID.to_string()),
             ..StaticFlags::default()
         }),
-        death: Some(hook(|ctx| {
+        death: Some(hook(move |ctx| {
             let Some(this) = ctx.self_.clone() else {
                 return vec![];
             };
-            // R2197004: a chain body summoned this turn summons nothing when it dies this turn.
-            let turn = ctx.state.turn;
-            if chained(ctx.state, &this) {
+            // R9234000: only the first Trigor to die this turn summons one. R2197004: a kept face's chain body
+            // summons nothing when it dies the turn it was summoned.
+            let stops = if marked {
+                chained(ctx.state, &this)
+            } else {
+                !first_of_name_to_die(ctx.state, ID, &this.id)
+            };
+            if stops {
                 return vec![];
             }
             // R2197002: cumulative, so each body is larger than the last.
             let next = next_stats(ctx.state, &this, param(&*ctx, "grow"));
-            vec![summon(json_as(json!({
+            let turn = ctx.state.turn;
+            let mut body = json!({
                 "defId": ID,
                 "player": "self",
                 "radiant": false,
                 "statsOverride": { "attack": next.attack, "health": next.health },
-                "memory": { CHAIN_MARK: turn },
-            })))]
+            });
+            if marked {
+                body["memory"] = json!({ CHAIN_MARK: turn });
+            }
+            vec![summon(json_as(body))]
         })),
-        preview: Some(preview()),
+        preview: Some(preview(marked)),
         ..Script::default()
     }
 }
 
 pub fn script() -> CardScripts {
     CardScripts {
-        base: trigor(false),
-        radiant: trigor(false),
+        base: trigor(false, false),
+        radiant: trigor(false, false),
+    }
+}
+
+/// R767000: before #9234 a chain mark, not the turn's first death, ended the chain; `KEPT_SCRIPTS`.
+pub fn script_before_first_death() -> CardScripts {
+    CardScripts {
+        base: trigor(false, true),
+        radiant: trigor(false, true),
     }
 }
 
 /// R767000: from #8341 through #8566 its Cry gave it Rush; `KEPT_SCRIPTS`.
 pub fn script_before_balance_vg_ii() -> CardScripts {
     CardScripts {
-        base: trigor(true),
-        radiant: trigor(true),
+        base: trigor(true, true),
+        radiant: trigor(true, true),
     }
 }
 
 pub fn script_before_balance_vi() -> CardScripts {
-    CardScripts {
-        base: trigor(false),
-        radiant: trigor(false),
-    }
+    script_before_first_death()
 }
 
 #[cfg(test)]
 mod tests {
-    use super::{ID, script_before_balance_vg_ii, script_before_balance_vi};
+    use super::{ID, script_before_balance_vg_ii, script_before_balance_vi, script_before_first_death};
     use crate::testing::*;
 
     const VANILLA: &str = "core-008";
@@ -140,6 +160,16 @@ mod tests {
             .collect()
     }
 
+    fn summoned_in_last(s: &Scenario) -> Vec<(PlayerId, i32)> {
+        s.last_events()
+            .iter()
+            .filter_map(|event| match event {
+                GameEvent::Summoned { player, def_id, lane, .. } if def_id == ID => Some((*player, *lane)),
+                _ => None,
+            })
+            .collect()
+    }
+
     fn trigor_id(s: &Scenario) -> String {
         (1..=5)
             .filter_map(|lane| s.unit(P1, lane))
@@ -148,21 +178,156 @@ mod tests {
             .unwrap_or_else(|| panic!("no Trigor on p1's side"))
     }
 
-    /// R2476000: the stats its Death would summon show to both seats (6/6 on a 3/3), the dash once it summons nothing.
+    /// R2476000, R9234000: the stats its Death would summon show to both seats (6/6 on a 3/3), the next
+    /// ones ({9/9} on a 6/6) on the turn it is summoned and later, after the words that name the summon.
     #[test]
-    fn r2476000_it_previews_the_stats_its_death_would_summon_and_the_dash_while_chained() {
+    fn r2476000_r9234000_it_previews_the_stats_of_the_next_trigor_the_turn_it_is_summoned_too() {
         let mut s = game(json!([VANILLA, VANILLA, { "def": ID, "lane": 3 }]), json!([HIT_JOB, FILLER]));
         let first = trigor_id(&s);
-        let next = vec![("Summon a Trigor".to_string(), 6, Some("6/6".to_string()))];
-        assert_eq!(crate::preview_seen(&s, P1, &first), next);
-        assert_eq!(crate::preview_seen(&s, P2, &first), next);
+        let shown = |value: i32, display: &str| {
+            vec![("summon one".to_string(), value, Some(display.to_string()))]
+        };
+        for seat in [P1, P2] {
+            assert_eq!(crate::preview_seen(&s, seat, &first), shown(6, "6/6"));
+        }
         hit(&mut s, &first);
         let second = trigor_id(&s);
         assert_ne!(second, first);
-        assert_eq!(
-            crate::preview_seen(&s, P1, &second),
-            vec![("Summon a Trigor".to_string(), 0, Some("—".to_string()))]
-        );
+        for seat in [P1, P2] {
+            assert_eq!(crate::preview_seen(&s, seat, &second), shown(9, "9/9"));
+        }
+        crate::next_turn_of(&mut s, P1);
+        for seat in [P1, P2] {
+            assert_eq!(crate::preview_seen(&s, seat, &second), shown(9, "9/9"));
+        }
+        for radiant in [false, true] {
+            let def = crate::card_def(ID);
+            let face = if radiant { FaceKind::Radiant } else { FaceKind::Base };
+            assert!(fill_params(&def, face, None).contains("summon one"), "radiant {radiant}");
+        }
+    }
+
+    /// R767000: the older faces keep the chain mark and the dash: a second played Trigor still summons.
+    #[test]
+    fn r767000_r9234000_kept_before_it_the_chain_mark_ends_the_chain_and_the_preview_dashes() {
+        crate::under_kept(ID, script_before_first_death(), || {
+            let mut s = game(json!([ID, ID]), json!([HIT_JOB, HIT_JOB, FILLER]));
+            let first = trigor_id(&s);
+            hit(&mut s, &first);
+            assert_eq!(summoned_in_last(&s).len(), 1);
+            let chain = s.unit_at(P1, 1).id;
+            assert_eq!(
+                crate::preview_seen(&s, P1, &chain),
+                vec![("Summon a Trigor".to_string(), 0, Some("—".to_string()))]
+            );
+            let second = s.unit_at(P1, 2).id;
+            hit(&mut s, &second);
+            assert_eq!(summoned_in_last(&s).len(), 1, "no count of the turn's deaths");
+            assert!(s.state().named_deaths.is_none(), "so an older game hashes as before");
+        });
+    }
+
+    /// R9234000: the Death summons only if no other Trigor has died earlier this turn.
+    mod r9234000_only_the_first_trigor_to_die_in_a_turn_summons {
+        use super::*;
+
+        /// p1 holds Trigors in lanes 1 and 2, p2 one in lane 1.
+        fn board() -> Scenario {
+            crate::scenario(json!({
+                "seed": "trigor-first",
+                "p1": {
+                    "field": [ID, ID],
+                    "hand": [HIT_JOB, HIT_JOB, HIT_JOB, FILLER],
+                    "library": crate::filler(4),
+                    "mana": 30,
+                },
+                "p2": { "field": [ID], "hand": [FILLER], "library": crate::filler(4) },
+            }))
+        }
+
+        #[test]
+        fn r9234000_the_one_its_death_summoned_dying_that_turn_summons_none() {
+            let mut s = board();
+            let first = trigor_id(&s);
+            hit(&mut s, &first);
+            assert_eq!(summoned_in_last(&s), vec![(P1, 1)]);
+            let made = s.unit_at(P1, 1).id;
+            hit(&mut s, &made);
+            assert!(summoned_in_last(&s).is_empty());
+        }
+
+        #[test]
+        fn r9234000_a_second_played_one_dying_that_turn_summons_none() {
+            let mut s = board();
+            let (first, second) = (s.unit_at(P1, 1).id, s.unit_at(P1, 2).id);
+            hit(&mut s, &first);
+            hit(&mut s, &second);
+            assert!(summoned_in_last(&s).is_empty());
+        }
+
+        #[test]
+        fn r9234000_one_on_the_other_side_dying_that_turn_summons_none() {
+            let mut s = board();
+            let (first, theirs) = (s.unit_at(P1, 1).id, s.unit_at(P2, 1).id);
+            hit(&mut s, &first);
+            hit(&mut s, &theirs);
+            assert!(summoned_in_last(&s).is_empty());
+        }
+
+        #[test]
+        fn r9234000_on_a_later_turn_the_first_to_die_summons_again() {
+            let mut s = board();
+            let (first, second) = (s.unit_at(P1, 1).id, s.unit_at(P1, 2).id);
+            hit(&mut s, &first);
+            crate::next_turn_of(&mut s, P1);
+            hit(&mut s, &second);
+            assert_eq!(summoned_in_last(&s).len(), 1);
+        }
+
+        #[test]
+        fn r9234000_two_dying_together_leave_exactly_one_new_trigor() {
+            let mut s = board();
+            let (mine, theirs) = (s.unit_at(P1, 1).id, s.unit_at(P2, 1).id);
+            s.attack(mine.as_str(), theirs.as_str());
+            s.expect_in_zone(mine.as_str(), "graveyard");
+            s.expect_in_zone(theirs.as_str(), "graveyard");
+            assert_eq!(summoned_in_last(&s), vec![(P1, 1)], "the active side's Death resolves first");
+        }
+
+        #[test]
+        fn r9234000_a_vanilla_one_counts_and_dying_with_another_leaves_that_one_to_summon() {
+            let mut s = board();
+            let (first, second) = (s.unit_at(P1, 1).id, s.unit_at(P1, 2).id);
+            s.card_mut(first.as_str()).vanilla = true;
+            hit(&mut s, &first);
+            assert!(summoned_in_last(&s).is_empty(), "no Death to resolve");
+            hit(&mut s, &second);
+            assert!(summoned_in_last(&s).is_empty(), "another Trigor died first");
+
+            let mut s = board();
+            let (mine, theirs) = (s.unit_at(P1, 1).id, s.unit_at(P2, 1).id);
+            s.card_mut(mine.as_str()).vanilla = true;
+            s.attack(mine.as_str(), theirs.as_str());
+            assert_eq!(summoned_in_last(&s), vec![(P2, 1)], "the first whose Death resolves");
+        }
+
+        #[test]
+        fn r9234000_a_reborn_one_that_dies_again_summons_again_unless_another_has_died() {
+            for other_dies_between in [false, true] {
+                let mut s = game(json!([ID]), json!([HIT_JOB, HIT_JOB, HIT_JOB, FILLER]));
+                let first = trigor_id(&s);
+                s.card_mut(first.as_str()).granted_keywords = vec![Keyword::Reborn];
+                hit(&mut s, &first);
+                assert_eq!(summoned_in_last(&s), vec![(P1, 2), (P1, 1)], "the new one, then its return");
+                assert_eq!(s.unit_at(P1, 1).id, first);
+                if other_dies_between {
+                    let made = s.unit_at(P1, 2).id;
+                    hit(&mut s, &made);
+                }
+                hit(&mut s, &first);
+                assert_eq!(summoned_in_last(&s).is_empty(), other_dies_between);
+            }
+        }
     }
 
     mod base {
@@ -399,7 +564,7 @@ mod tests {
             }));
             let first = trigor_id(&s);
             hit(&mut s, &first);
-            assert!(trigors_summoned(&s) <= 3, "each lineage adds at most one body this turn");
+            assert_eq!(trigors_summoned(&s), 1, "only the first Trigor to die adds a body");
             assert!(s.state().result.is_none());
         }
 
@@ -417,22 +582,27 @@ mod tests {
             assert_eq!(trigors(&s), vec![(1, 9, 9, false)], "set up on an earlier turn, it is no chain body");
         }
 
-        /// REVIEW B-1: a stat override is no chain mark; the successor is the chain's and carries one.
+        /// REVIEW B-1: a stat override is no chain mark; the successor is the chain's and carries one (R767000).
         #[test]
-        fn r2206000_r2197004_a_played_trigor_set_to_10_10_this_turn_still_summons_a_13_13() {
-            let mut s = game(json!([VANILLA, VANILLA, VANILLA]), json!([ID, DINO, HIT_JOB, HIT_JOB, FILLER]));
-            let three: Vec<String> = (1..=3).map(|lane| s.unit_at(P1, lane).id).collect();
-            s.play(ID, json!({ "tributes": three, "zone": 1 }));
-            let played = trigor_id(&s);
-            s.play(DINO, json!({ "targets": [{ "pick": "instance", "instanceId": played }] }));
-            assert_eq!(trigors(&s), vec![(1, 10, 10, false)]);
-            assert!(s.card(played.as_str()).stats_override.is_some());
-            hit(&mut s, &played);
-            assert_eq!(trigors(&s), vec![(1, 13, 13, false)], "a played Trigor summons its successor");
-            let successor = trigor_id(&s);
-            assert_eq!(s.card(successor.as_str()).memory.get(super::super::CHAIN_MARK), Some(&json!(s.state().turn)));
-            hit(&mut s, &successor);
-            assert!(trigors(&s).is_empty(), "the chain's body summons nothing this turn");
+        fn r2206000_r767000_kept_a_played_trigor_set_to_10_10_this_turn_still_summons_a_13_13() {
+            crate::under_kept(ID, script_before_first_death(), || {
+                let mut s = game(json!([VANILLA, VANILLA, VANILLA]), json!([ID, DINO, HIT_JOB, HIT_JOB, FILLER]));
+                let three: Vec<String> = (1..=3).map(|lane| s.unit_at(P1, lane).id).collect();
+                s.play(ID, json!({ "tributes": three, "zone": 1 }));
+                let played = trigor_id(&s);
+                s.play(DINO, json!({ "targets": [{ "pick": "instance", "instanceId": played }] }));
+                assert_eq!(trigors(&s), vec![(1, 10, 10, false)]);
+                assert!(s.card(played.as_str()).stats_override.is_some());
+                hit(&mut s, &played);
+                assert_eq!(trigors(&s), vec![(1, 13, 13, false)], "a played Trigor summons its successor");
+                let successor = trigor_id(&s);
+                assert_eq!(
+                    s.card(successor.as_str()).memory.get(super::super::CHAIN_MARK),
+                    Some(&json!(s.state().turn))
+                );
+                hit(&mut s, &successor);
+                assert!(trigors(&s).is_empty(), "the chain's body summons nothing this turn");
+            });
         }
     }
 

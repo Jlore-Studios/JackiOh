@@ -4300,6 +4300,12 @@ pub static KEPT_SCRIPTS: &[KeptScript] = &[
         "fragment:book-of-monstruo-can-add-the-two-vainglorious-chaos-golems",
         crate::scripts::felinors_vs_humans::c027_book_of_monstruo::script_before_9242,
     ),
+    // #9234 (R767000, R9234000): Trigor's chain mark, before its Death read the turn's first Trigor death.
+    (
+        crate::scripts::training_grounds::c025_trigor::ID,
+        "fragment:trigor-summons-the-next-one-only-if-it-is-the-first-trigor",
+        crate::scripts::training_grounds::c025_trigor::script_before_first_death,
+    ),
 ];
 
 /// R767000, R8854002: KY's Constant as before #8854, which took any number not already 3. Built here, not in
