@@ -32778,33 +32778,28 @@
     "9396": {
       "action": "revise",
       "asks": [],
-      "audit_tier": "strong",
+      "audit_tier": "",
       "cross_rounds": 1,
       "died": 0,
       "difficulty": "hard",
       "failures": 0,
-      "feedback_since": "2026-12-26T05:22:31Z",
+      "feedback_since": "2026-12-26T13:03:54Z",
       "forced": false,
       "interruptions": 0,
       "issue": 9250,
       "kind": "revise",
-      "last_findings": [
-        {
-          "claim": "Four web test files unrelated to Battlegrounds bots are changed, and neither the task, the pull request body, the rulings nor the handoff records why, so these hunks fail the scope rule.",
-          "evidence": "`git log 47aafe062..HEAD` traces them to the commits 'fix pass 2', 'fix pass 3' and 'fix pass 4 for #9396', whose messages have no body: writing.test.ts gains a cache and a split function, dungeon/start/StartScreen.test.tsx:327 turns one test into `it.each` (so each case gets its own timeout), routes/command-menu.test.tsx:36 mocks CardArt to null, and puzzles/PuzzlesPage.test.tsx:133 preloads the engine. None of them touches Battlegrounds. The body says the opposite: 'On the web side only four generated type files changed'. Fix: restore the four files to main's version (`git checkout origin/main -- <file>`). If the `web` check needs one of them, keep only that one and record the decision in the pull request, with the failing check it answers. From reading, no assertion is lost, so this is about scope and an unrecorded change, not a weakened check.",
-          "severity": "blocking",
-          "where": "apps/web/src/writing.test.ts:624"
-        }
-      ],
+      "last_findings": [],
       "live": "revising",
       "pending_at": "2026-12-26T07:10:24Z",
       "pending_by": "squishy-squooby",
       "pending_request": false,
       "provider": "claude-4",
+      "question": "",
       "queued_at": "2026-12-26T12:56:40Z",
       "requested_by": "squishy-squooby",
       "review_floor": "",
       "review_notes": "",
+      "round_tier": "strong",
       "run_id": "51951668225",
       "runs_on": "ubuntu-latest",
       "session": {
@@ -32824,7 +32819,7 @@
         "provider": "claude-3",
         "run": "51943358434"
       },
-      "source": "request",
+      "source": "",
       "started_at": "2026-12-26T13:03:54Z",
       "stop_requested": false,
       "stopped_at": "2026-12-26T12:07:52Z",
@@ -32832,6 +32827,7 @@
       "taken_asks": [
         "c:8093536891"
       ],
+      "verdict_rounds": 0,
       "votes": {
         "approvals": [],
         "builder": "",
