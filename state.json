@@ -35869,7 +35869,7 @@
       "queued_at": "2026-12-26T18:24:24Z",
       "review_floor": "strong",
       "review_notes": "",
-      "run_id": "51988879927",
+      "run_id": "pending:f16dd233-1798309494",
       "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
@@ -35888,7 +35888,7 @@
         "provider": "claude-7",
         "run": "51965771297"
       },
-      "started_at": "2026-12-26T18:19:56Z",
+      "started_at": "2026-12-26T18:25:31Z",
       "stop_requested": false,
       "taken_asks": [],
       "votes": {
@@ -36335,7 +36335,7 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-26T18:19:56Z",
+    "at": "2026-12-26T18:25:31Z",
     "url": "",
     "what": "review #9464 on claude-7"
   },
