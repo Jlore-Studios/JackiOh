@@ -10,7 +10,7 @@ pub const ID: &str = "vainglorious-012";
 fn armor_aura() -> AuraHook {
     aura_hook(|args: HookArgs<'_>| {
         let state = args.state;
-        let n = param_value(state, Some(args.self_), "armor", ParamValueOptions::default());
+        let n = param(&args, "armor");
         if n <= 0 {
             return vec![];
         }

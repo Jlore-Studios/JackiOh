@@ -297,7 +297,13 @@ pub static KEPT_SCRIPTS: &[KeptScript] = &[
         "v0.5.2",
         c030_felinor_fuser::script_v0_5_2,
     ),
-    // #9157 (R9157001): fused into the first card, not together.
+    // #9157 (R9157001): fused into the first card, not together. Through v0.9.5k it declared no `costLimit`,
+    // which the same script reads with its fallback.
+    (
+        c030_felinor_fuser::ID,
+        "v0.9.5k",
+        c030_felinor_fuser::script_before_9157,
+    ),
     (
         c030_felinor_fuser::ID,
         "fragment:a-fused-card-stays-itself-and-cards-fused-together-become-a",

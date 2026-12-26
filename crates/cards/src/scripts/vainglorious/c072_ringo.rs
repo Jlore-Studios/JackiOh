@@ -17,12 +17,7 @@ const DURABILITY: i32 = 1;
 const LOW: &str = "low";
 
 fn low_enough(args: TargetCheckArgs<'_>) -> bool {
-    let burn = jackioh_engine::params::param_value(
-        args.state,
-        Some(args.self_),
-        "burn",
-        jackioh_engine::params::ParamValueOptions::default(),
-    );
+    let burn = param(&args, "burn");
     let health = match (args.candidate, args.selection) {
         (Some(card), _) => unit_view(args.state, card).health,
         (None, Selection::Hero { player }) => hero_of(args.state, *player).health,
