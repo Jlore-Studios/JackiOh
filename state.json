@@ -34923,6 +34923,13 @@
         "tiers": {}
       },
       "waiting_comment": 8093584657
+    },
+    "9438": {
+      "difficulty": "hard",
+      "failures": 0,
+      "feedback_since": "2026-12-26T10:49:53Z",
+      "issue": 9261,
+      "kind": "revise"
     }
   },
   "labels_synced": "b38e7fc47aa2afbe",
