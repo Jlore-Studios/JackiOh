@@ -27509,6 +27509,7 @@
       "failures": 0,
       "file_wait": {
         "behind": [
+          9381,
           9378,
           9367,
           9368
@@ -27519,9 +27520,13 @@
         ],
         "ends": "2026-12-26T04:33:09Z",
         "paths": [
+          "apps/web/src/net/navigate.ts",
+          "apps/web/src/net/head.ts",
+          "apps/web/src/i18n/zh-CN.json",
+          "apps/web/src/main.tsx",
+          "apps/web/src/net/deploy-routes.test.ts",
           "apps/web/README.md",
           "spec/10-engine-guide/10.10-client-rendering.md",
-          "apps/web/src/i18n/zh-CN.json",
           "apps/web/static-pages.ts",
           "apps/web/src/static-pages.test.ts"
         ],
