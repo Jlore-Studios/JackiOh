@@ -1,7 +1,7 @@
 //! The pool probe (#3117) finds tests that pin where a random pool's roll lands, which one more card in the
-//! pool would move (R380). Under the `pool-probe` feature every pool `catalog::query` returns is rotated
-//! `POOL_PROBE_SHIFT` places, as if a card had joined it; `sh scripts/pool-probe.sh` runs the suites under
-//! it. The shift is thread-local and 0 without the feature, so no game, replay or hash changes. A rotation,
+//! pool would move (R380). Under the `pool-probe` feature every pool `catalog::query` returns, and each of the
+//! Marketplace's catalog-order lots (`marketplace::shifted_pool_ids`), is rotated `POOL_PROBE_SHIFT` places, as
+//! if a card had joined it; `sh scripts/pool-probe.sh` runs the suites under it. The shift is thread-local and 0 without the feature, so no game, replay or hash changes. A rotation,
 //! unlike an extra card, changes no definition, script or deck.
 //!
 //! A failed test either reads a pool's content or order under `with_pool_shift(0, …)`, or finds its roll with
