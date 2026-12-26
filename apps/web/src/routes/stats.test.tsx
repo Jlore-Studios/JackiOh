@@ -2117,16 +2117,16 @@ describe("the drill-down's card preview", () => {
     expect(screen.queryByTestId("stats-drill-down-art")).toBeNull();
   });
 
-  it("links the card to its detail in the Almanac, and follows the link in place", async () => {
+  it("R9231000 card links use the card's own address: the drill-down links the card and follows it in place", async () => {
     render(<StatsRoute />);
     await screen.findByTestId(statsTestid.cardsTable, undefined, SLOW);
     fireEvent.click(screen.getByText("Spark Pup"));
     const link = screen.getByTestId(statsTestid.drillDownAlmanac);
-    expect(link).toHaveAttribute("href", "/almanac?card=core-001");
+    expect(link).toHaveAttribute("href", "/almanac/core-001");
     expect(link).toHaveAttribute("href", paths.almanacCard("core-001"));
 
     fireEvent.click(link);
-    expect(`${window.location.pathname}${window.location.search}`).toBe("/almanac?card=core-001");
+    expect(`${window.location.pathname}${window.location.search}`).toBe("/almanac/core-001");
   });
 
   it("shows the tokens a card's text names, each a link to its detail in the Almanac, and no Tokens section for a card that names none", async () => {
@@ -3182,7 +3182,7 @@ describe("R3887000 the Statistics page's Plain text button", () => {
 
     const first = within(entries[0]!).getByRole("link");
     fireEvent.click(first);
-    expect(window.location.pathname + window.location.search).toBe(`/almanac?card=${expected[0]}`);
+    expect(window.location.pathname + window.location.search).toBe(`/almanac/${expected[0]}`);
   });
 
   it("R3887000 the card itself is left out, and a card that names only itself has no list", async () => {

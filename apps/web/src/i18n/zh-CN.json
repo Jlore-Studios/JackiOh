@@ -1234,6 +1234,7 @@
   "Your decks: {standing}": "你的卡组：{standing}",
   "Their decks: {standing}": "对手的卡组：{standing}",
   "Them": "对手",
+  "{name} · JackiOh card": "{name} · JackiOh 卡牌",
   "{name}: won": "{name}：已获胜",
   "{name}: not won yet": "{name}：尚未获胜",
   "Deck {slot}: won": "卡组 {slot}：已获胜",

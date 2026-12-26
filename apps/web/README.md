@@ -348,7 +348,7 @@ An `<a>` to a screen of the app (`href={paths.…}` or an address starting with 
 shelf's cards, each a `navigate` move) and `routes/command-menu.css` (no animation). It is never
 mounted on a board route, nor over a board sharing a menu's path, which `game/boardShown.ts`
 marks; New deck goes through `newDeckPath` (`net/navigate.ts`), which the workshop makes and
-opens, and a card opens its inspect detail at `/almanac?card=<id>`. Presentation only (rule 7).
+opens, and a card opens its inspect detail at its own address, `/almanac/<id>` (`?card=` for a card with no page, R9231000). Presentation only (rule 7).
 
 **Shortcut hints** (R2126000): the shortcuts the client has, shown and never added.
 `shortcuts/shortcuts.ts` (no React) names each once in `SHORTCUTS` and writes it: `shortcutText`

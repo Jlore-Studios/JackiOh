@@ -10,6 +10,10 @@
 # rule wins over a file, and a path with no rule gets a 307 to the slashed path. Its slashed path is
 # served by the file itself.
 #
+# #9231, R9231000: a card's address, /almanac/<id>, has no rule: the build writes almanac/<id>.html,
+# which answers it with a 200 and no redirect, and an id with no file gets the 404 page. A rule per card
+# would pass this file's 2,000 fixed rules.
+#
 # #9229, R9229000: a screen with nothing to index is rewritten to the build's `noindex` page
 # (static-pages.ts `NOINDEX_FILE`), so only `/` and the screens robots.txt blocks are served as `/`.
 
