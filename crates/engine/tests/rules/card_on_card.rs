@@ -6,8 +6,8 @@ use jackioh_engine::view_for::view_for;
 use jackioh_engine::wire::PlayerId::{P1, P2};
 
 use super::fixtures::card_on_card::{
-    BOOST, RADIANT_BOOST, bolt, boost, cheap, cheap_exiler, cheap_field, cheap_trap, crier, dear, duo, human,
-    rod, rod_field, sack, sacker, tag_exiler, ticket, token, wormhole,
+    BOOST, RADIANT_BOOST, bolt, boost, cheap, cheap_embiggen, cheap_exiler, cheap_field, cheap_trap, crier,
+    dear, duo, human, rod, rod_field, sack, sacker, tag_exiler, ticket, token, wormhole,
 };
 use super::fixtures::card_on_card::{apply, at, destroy, instance, on_field, pass, play, playing, top};
 use super::fixtures::combat::stacker;
@@ -205,6 +205,19 @@ mod r1850002_exile_auras {
         for id in [&dear.id, &trap.id, &source.id] {
             assert!(on_field(&state, id));
         }
+    }
+
+    #[test]
+    fn r9456000_an_exile_aura_reaches_an_embiggened_card_at_its_base_cost() {
+        let mut state = playing("embiggened");
+        let big = put_at(&mut state, &cheap_embiggen().id, unit_slot(P2, 1));
+        find_instance_mut(&mut state, &big.id)
+            .expect("on the field")
+            .embiggened = Some(true);
+        let dear = put_at(&mut state, &dear().id, unit_slot(P2, 2));
+        put_at(&mut state, &cheap_exiler().id, unit_slot(P1, 2));
+        assert_eq!(exiled(&check(&mut state)), vec![big.id.clone()]);
+        assert!(on_field(&state, &dear.id));
     }
 
     #[test]
