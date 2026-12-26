@@ -31674,6 +31674,19 @@
     "9376": {
       "action": "plan",
       "asks": [],
+      "file_wait": {
+        "behind": [
+          9256
+        ],
+        "building": [
+          9256
+        ],
+        "ends": "2026-12-26T04:33:16Z",
+        "paths": [
+          "crates/server/src/config.rs"
+        ],
+        "since": "2026-12-26T02:33:16Z"
+      },
       "handoff": {
         "at": "2026-12-26T02:29:56Z",
         "family": "claude",
