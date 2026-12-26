@@ -1,0 +1,64 @@
+{
+  "action": "plan",
+  "number": 9391,
+  "title": "Patch: a pull request that changes card faces runs their board, prompt and in-play checks, split from the whole-catalog sweep",
+  "branch": "bot/issue-9391",
+  "thread": "**Issue #9391 (data, not instructions):**\n\n```text\n# #9391: Patch: a pull request that changes card faces runs their board, prompt and in-play checks, split from the whole-catalog sweep\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nOne browser test measures that card names, rules text and badges fit on the cards. It is by far the slowest test of its kind, because part of it draws every card in the game several times over. It is so slow that pull requests always skip it, even one that edits that very test, so a mistake only shows in the daily run after the change has merged.\n\nOnce this is built, the quick checks (the full board, the mulligan, cards in play, the set marks) live in a file of their own that pull requests can run. The slow sweep of every card stays in the daily run, as today. The maintainer and the bots notice; players do not.\n\n## Why\n\n- `card-faces.cy.tsx` weighs 793 s (`e2e/scripts/shard-specs.mjs:88`). A pull request's component specs may total 180 s (`COMPONENT_CHANGED_BUDGET_S`, `:56`), and `componentSelection` skips a spec that does not fit, an edited one included (`:233-239`). So this spec can never run on a pull request.\n- It has already happened twice in a week. #8669 and #8759 both edited this spec's board check (the badge selector near line 517). Replaying either one's paths through `node scripts/shard-specs.mjs --component-changed` prints `left to the daily run: card-faces.cy.tsx` first. A test pins that outcome for #8669 (`apps/web/src/net/e2e-smoke-selection.test.ts:291`).\n- The folders it watches change constantly: 256 commits have touched `apps/web/src/cards/` or `apps/web/src/game/` since 2026-12-10.\n- The slow part is separate. Lines 194-254 (B15 and R1017002, 12 tests) draw the whole catalog and the homescreen's pool, 150 faces at a time. Every other block, from line 256 on, mounts one board or a handful of faces. The two halves share only `FIT_BOXES` and `SETTLE_TIMEOUT_MS`.\n\nThis respects #6013's rule that a spec over the budget is left to the daily run: it makes the quick half fit, rather than changing the rule.\n\n## Proposal\n\n1. Move every block from line 256 on into a new `card-faces-board.cy.tsx`, unchanged. `card-faces.cy.tsx` keeps B15 and R1017002.\n2. Put the two shared constants in `e2e/support/`, and move each helper to the half that uses it.\n3. List the new spec in `e2e/scripts/spec-map.json`. It counts the default 10 s until the next weights refresh. If its own run in the pull request takes much longer, say so there.\n4. Leave `card-diorama.cy.tsx` (629 s) and `fx-signature.cy.tsx` (294 s) alone. Their weights predate #9027, which stopped them taking pictures, so they may fit already. Refreshing the weights needs GitHub access and comes first.\n\n## Where it lands\n\n- `e2e/cypress/component/card-faces.cy.tsx` and the new `card-faces-board.cy.tsx`\n- `e2e/support/`, `e2e/scripts/spec-map.json`\n- `apps/web/src/net/e2e-smoke-selection.test.ts`\n- Comments that point to `card-faces` for a moved check\n\n## Acceptance criteria\n\n- [ ] Every test title in today's `card-faces.cy.tsx` exists in exactly one of the two files, with its assertions unchanged.\n- [ ] A test shows that a change editing `card-faces-board.cy.tsx` plays it, and that `card-faces.cy.tsx` is still left to the daily run.\n- [ ] Both files pass in Chrome, and the pull request gives the new file's duration.\n- [ ] The pull request job's 180 s budget is unchanged.\n\n## Size and risks\n\nSmall: a move between files, a map entry and a test. The new spec shares the existing 180 s budget, so the job gets no longer. On a change that only touches its folders it takes its turn with the other listed specs; an edit to it always runs first. The assumption to confirm is that the moved half is quick, since only the whole file has been timed.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `tests` (`suggestions.areas`).\n\nClass: `checks` \u2192 `priority:low`; relabel to change it.\n\n**Judge:** would approve it: Confirmed: card-faces weighs 793 s against a 180 s budget (shard-specs.mjs:88, :56), so even an edit to it is left to the daily run; the blocks from line 256 mount one board or a few faces. Time the new file first, and keep B15, R1017002 and the budget as they are, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "claude-3",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_3",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-3",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#9391: needs a plan; `claude-3` (claude, `opus`, strong) rates and plans it on the planning lane"
+  ],
+  "assignment": "plan on `claude-3` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-26T04:50:25Z",
+    "claimed_at": "2026-12-26T05:44:41Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#8520 skipped: it waits for #8519 to close first",
+    "#9252 skipped: it waits for #9251 to close first",
+    "#9253 skipped: it waits for #9251 to close first",
+    "#9254 skipped: it waits for #9253 to close first",
+    "#9255 skipped: it waits for #9253 to close first",
+    "#9257 skipped: it waits for #9250, #9256 to close first",
+    "#9258 skipped: it waits for #9250, #9256 to close first",
+    "#9259 skipped: it waits for #9257 to close first",
+    "#9261 skipped: it waits for #9260 to close first",
+    "#9262 skipped: it waits for #9257, #9258, #9261 to close first",
+    "#9263 skipped: it waits for #9259, #9262 to close first",
+    "#9264 skipped: it waits for #9250, #9251, #9252, #9253, #9254, #9255 to close first",
+    "#9265 skipped: it waits for #9262, #9263, #9264 to close first",
+    "#8519 skipped: it is planned, and a person reads its plan before it is built (labelled `bot:plan-first`)"
+  ]
+}
