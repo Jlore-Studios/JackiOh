@@ -57,7 +57,7 @@ mod tests {
     use crate::testing::*;
 
     const COUNT: usize = 3;
-    const EMBIGGENED_MANA: i32 = 4;
+    const EMBIGGENED_MANA: i32 = 5;
     const POOL: [&str; 5] = ["stinkyscapeplus-113", "stinkyscapeplus-118", "stinkyscapeplus-122", "stinkyscapeplus-124", "stinkyscapeplus-126"];
     /// What each asks for when nothing has set it (R101).
     const PRINTED_TRIBUTE: i32 = 1;
@@ -114,7 +114,7 @@ mod tests {
             let mut kinds: IndexSet<String> = IndexSet::new();
             for i in 0..30 {
                 let mut s = defining(false, &format!("s138-{i}"), 0);
-                s.state_mut().players.p1.mana.current = 2;
+                s.state_mut().players.p1.mana.current = 3;
                 s.play(ID, json!({}));
                 assert!(s.state().pending.is_none(), "no prompt opens");
                 let cards = added(&s);
@@ -144,7 +144,7 @@ mod tests {
         #[test]
         fn s2_4_a_full_hand_burns_the_overflow() {
             let mut s = defining(false, "s138-full", HAND_CAP as usize - 1);
-            s.state_mut().players.p1.mana.current = 2;
+            s.state_mut().players.p1.mana.current = 3;
             s.play(ID, json!({}));
             assert_eq!(added(&s).len(), 1, "one fits");
             let burned = s.last_events().iter().filter(|event| matches!(event, GameEvent::Burned { .. })).count();
@@ -159,7 +159,7 @@ mod tests {
         fn r3565001_radiant_adds_3_radiant_automa_delta_cards() {
             for i in 0..10 {
                 let mut s = defining(true, &format!("s138-r{i}"), 0);
-                s.state_mut().players.p1.mana.current = 2;
+                s.state_mut().players.p1.mana.current = 3;
                 s.play(ID, json!({}));
                 let cards = added(&s);
                 check_added(&cards, true);

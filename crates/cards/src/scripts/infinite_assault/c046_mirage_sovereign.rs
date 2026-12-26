@@ -22,7 +22,7 @@ fn figment_reveal(ctx: &mut EffectContext<'_>, event: &GameEvent) -> Option<Stri
     else {
         return None;
     };
-    if *controller != ctx.controller || *def_id != FIGMENT || *again == Some(true) {
+    if *controller != ctx.controller || identity_of(def_id) != FIGMENT || *again == Some(true) {
         return None;
     }
     attacker_id.clone()

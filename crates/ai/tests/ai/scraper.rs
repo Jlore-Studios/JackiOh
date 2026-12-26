@@ -207,7 +207,7 @@ fn r7235000_facing_a_revealed_lethal_the_ai_heals_out_of_it() {
         json!({
             "p1": {
                 "health": 4,
-                "mana": 1,
+                "mana": 2,
                 "field": [GROUND_TRUTH],
                 "hand": [STOCKPILE, VANILLA],
                 "library": LIBRARY,

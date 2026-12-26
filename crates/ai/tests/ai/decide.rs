@@ -442,7 +442,7 @@ mod the_mulligan_at_its_bounds_b20 {
     #[test]
     fn b20_r4110000_a_hand_of_four_drops_goes_back_whole_however_the_old_table_rated_them() {
         register_cards();
-        let proven = "core-054";
+        let proven = "core-094";
         let unproven = "core-034";
         assert_eq!(query_cost(def_of(None, proven)), AI_MULLIGAN.keep_max_cost + 1);
         assert_eq!(query_cost(def_of(None, unproven)), AI_MULLIGAN.keep_max_cost + 1);
@@ -480,7 +480,7 @@ mod the_mulligans_curve {
     const ONE: &str = "core-008"; // Mr. Vanilla, 1
     const TWO: &str = "core-020"; // Pointmaster, 2
     const THREE: &str = "core-019"; // Midrange Menace, 3
-    const PROVEN_FOUR: &str = "core-054"; // Straaza, 4
+    const PROVEN_FOUR: &str = "core-094"; // Genn's Greed, 4
 
     const OFF: AiMulliganCurve = AiMulliganCurve {
         on: false,
@@ -631,8 +631,8 @@ mod the_mulligans_curve {
 
     const PROVEN_THREE: &str = "core-013"; // Jlockeed Shredder-10, 3
     const FOUR: &str = "core-034"; // Collateral Damage, 4
-    const FIVE: &str = "classicplus-064"; // Mulch Muncher, 5
-    const SIX: &str = "core-029"; // GIGA Glowy Jelly Bean, 6
+    const FIVE: &str = "core-049"; // Snom Bunny Mind Control, 5
+    const SIX: &str = "classicplus-064"; // Mulch Muncher, 6
 
     /// `costs_hold`, and the dearer costs the R2977000 tests assume.
     fn dearer_costs_hold() {
@@ -975,8 +975,7 @@ mod the_mulligans_curve {
     }
 
     /// The four-drops the old exception kept on Easy, at its bound of 3.
-    const EASY_FOURS: [&str; 4] = [
-        "core-054",        // Straaza, 4
+    const EASY_FOURS: [&str; 3] = [
         "core-094",        // Genn's Greed, 4
         "classic-068",     // Small Card Lobbyist, 4
         "classicplus-019", // League of Losers, 4
@@ -1091,7 +1090,7 @@ mod the_mulligans_curve {
     const TREATLER: &str = "classicplus-018"; // Gullible Treatler, 2
     const GRUM: &str = "felinorsvshumans-037"; // Old Grum, 2
     const LAST_HURRAH: &str = "classic-037"; // Last Hurrah, 0
-    const GLIMPSE: &str = "stinkyscapeplus-079"; // A Glimpse into the Endless Sea, 4
+    const GLIMPSE: &str = "stinkyscapeplus-079"; // A Glimpse into the Endless Sea, 5
     const BOOK_OF_STATS: &str = "classicplus-057"; // gives a Unit +5/+5, 1
     const WEAPONS: &str = "core-014"; // Jlockeed's Weapons: "Your Units have +Attack", 4
     const BETTER_ONE: &str = "core-003";
@@ -1108,7 +1107,7 @@ mod the_mulligans_curve {
             (TREATLER, 2),
             (GRUM, 2),
             (LAST_HURRAH, 0),
-            (GLIMPSE, 4),
+            (GLIMPSE, 5),
             (BOOK_OF_STATS, 1),
             (WEAPONS, 4),
             (SIX, 6),
@@ -1252,10 +1251,12 @@ mod the_mulligans_curve {
     }
 
     #[test]
-    fn r8583000_a_hard_seat_sends_a_glimpse_back_within_its_raised_bound() {
+    fn r8583000_a_raised_bound_still_sends_a_glimpse_back() {
         held_costs_hold();
         let seed = "decide-r8583000-glimpse";
         let mut hard = hard_p2_mulligan_with(seed, &[GLIMPSE, FOUR, TWO, ONE, SIX]);
+        // A bonus of 2 raises the bound to the Glimpse's cost.
+        hard.players[PlayerId::P2].handicap = Some(run_enemy(2));
         plain_hand(&mut hard, PlayerId::P2);
         assert!(
             sorted(mulligan_keep_plain(

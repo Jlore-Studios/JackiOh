@@ -96,11 +96,11 @@ mod tests {
         scenario(json!({
             "active": active,
             "p1": {
-                "hand": [VANILLA, POINTMASTER, ANCHOR, FILLER],
+                "hand": [VANILLA, POINTMASTER, ANCHOR, SPELL],
                 "backrow": [{ "def": CHALICE, "radiant": radiant_face, "counters": counters }],
                 "library": lib(4)
             },
-            "p2": { "hand": [VANILLA, POINTMASTER, ANCHOR, FILLER], "library": lib(4) }
+            "p2": { "hand": [VANILLA, POINTMASTER, ANCHOR, SPELL], "library": lib(4) }
         }))
     }
 
@@ -124,7 +124,7 @@ mod tests {
                 .map(|play| play["x"].as_i64())
                 .collect();
 
-            assert_eq!(xs, BTreeSet::from([Some(1), Some(2), Some(3), Some(4)]));
+            assert_eq!(xs, (1..=i64::from(MAX_MANA)).map(Some).collect::<BTreeSet<Option<i64>>>());
             s.expect_refused_with(|s| s.play(&chalice, json!({ "x": 0 })), "at least 1");
             s.expect_refused(|s| s.play(&chalice, json!({})));
         }
@@ -147,7 +147,7 @@ mod tests {
                 json!(changes),
                 json!([{ "type": "counterChanged", "instanceId": chalice.id, "counter": "plague", "value": 3, "placed": 3 }])
             );
-            s.expect_mana(P1, 1);
+            s.expect_mana(P1, 2);
         }
 
         #[test]
@@ -174,7 +174,7 @@ mod tests {
                 |event| matches!(event, GameEvent::CardPlayed { instance_id, .. } if *instance_id == vanilla.id)
             ));
             assert_eq!(s.state().players.p1.turn_log.cards_played, played_before);
-            s.expect_mana(P1, 3);
+            s.expect_mana(P1, 4);
         }
 
         #[test]
@@ -412,7 +412,7 @@ mod tests {
         #[test]
         fn r667_the_warning_and_the_counter_agree_the_marked_card_is_countered_an_unmarked_one_resolves() {
             let mut s = standing(1, false, P1);
-            assert_eq!(warned(&s, P1), [VANILLA, FILLER]);
+            assert_eq!(warned(&s, P1), [VANILLA, SPELL]);
             let vanilla = s.card(VANILLA).clone();
             s.play(&vanilla, json!({}));
             assert_eq!(countered(s.last_events()), vec![vanilla.id.clone()]);
@@ -430,7 +430,7 @@ mod tests {
             assert_eq!(warned(&s, P1), [POINTMASTER]);
             let chalice = s.card(CHALICE).id.clone();
             must(find_instance_mut(s.state_mut(), &chalice), "the Chalice").counters.plague = Some(1);
-            assert_eq!(warned(&s, P1), [VANILLA, FILLER]);
+            assert_eq!(warned(&s, P1), [VANILLA, SPELL]);
         }
 
         #[test]

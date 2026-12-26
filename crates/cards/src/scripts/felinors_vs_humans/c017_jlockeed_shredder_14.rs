@@ -70,12 +70,12 @@ mod tests {
 
     #[test]
     fn r1563000_a_float_lowers_its_cost_in_hand_never_in_the_deck() {
-        crate::stinkyscape_family::drone_float_two_less(ID, 8);
+        crate::stinkyscape_family::drone_float_two_less(ID, 9);
     }
 
     #[test]
     fn r1563000_the_opponents_float_lowers_nothing() {
-        crate::stinkyscape_family::drone_float_opponent(ID, 8);
+        crate::stinkyscape_family::drone_float_opponent(ID, 9);
     }
 
     mod base {

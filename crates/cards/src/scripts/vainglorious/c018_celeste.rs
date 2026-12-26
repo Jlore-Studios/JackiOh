@@ -20,7 +20,7 @@ const ZONE_OR_STAR: &str = "celesteZoneOrStar";
 fn zone_or_star() -> TargetCheck {
     target_check(|args| match args.selection {
         Selection::Zone { .. } => true,
-        _ => args.candidate.is_some_and(|card| card.def_id == STAR),
+        _ => args.candidate.is_some_and(|card| identity_of(&card.def_id) == STAR),
     })
 }
 

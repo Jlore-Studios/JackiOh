@@ -111,7 +111,7 @@ pub async fn mark_subject(
     actor: Option<&str>,
 ) {
     let changed = async {
-        let mut tx = app.db.begin(Some(profile_id)).await?;
+        let mut tx = app.db.begin(None).await?;
         let changed = tx
             .notifications_mark_subject(profile_id, kinds, subject, actor, now_ms())
             .await?;
@@ -206,7 +206,7 @@ pub async fn list(app: &Arc<App>, req: Req) -> ApiResult {
     let before = notification_before(&req)?;
     let limit = notification_page_bound(&req, "limit", NOTIFICATIONS_PAGE_MAX)?.unwrap_or(NOTIFICATIONS_PAGE);
     let now = now_ms();
-    let mut tx = app.db.begin(Some(&me)).await?;
+    let mut tx = app.db.begin(None).await?;
     let mut rows = tx.notifications_page(&me, before, limit + 1).await?;
     let next_before = if rows.len() > usize::try_from(limit).unwrap_or(0) {
         rows.truncate(usize::try_from(limit).unwrap_or(0));
@@ -269,7 +269,7 @@ pub async fn mark_read(app: &Arc<App>, req: Req) -> ApiResult {
         ),
     };
     let now = now_ms();
-    let mut tx = app.db.begin(Some(&me)).await?;
+    let mut tx = app.db.begin(None).await?;
     tx.notifications_mark_read(&me, up_to, now).await?;
     let unread = tx.notifications_unread(&me, now).await?;
     tx.commit().await?;

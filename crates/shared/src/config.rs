@@ -1624,6 +1624,16 @@ pub const DUOS_MULLIGAN_CLOCK_MS: i64 = 45_000;
 /// S6, B36: how long each AI-played seat waits before each action it owes, so a person can follow.
 pub const DUOS_AI_STEP_DELAY_MS: i64 = 700;
 
+// A Battlegrounds lobby's pace (SPEC §18.1, #9256); its phases' seconds are `jackioh_run::config`'s.
+
+/// R9256000: what a combat's playback takes before its first attack, and for each attack.
+pub const BG_PLAYBACK_LEAD_MS: i64 = 2_000;
+pub const BG_PLAYBACK_ATTACK_MS: i64 = 900;
+/// R9256000: how often each bot takes one action.
+pub const BG_BOT_INTERVAL_MS: i64 = 2_000;
+/// R9256001: the strength of the bot that plays for a person who left: the middle one (R9250001).
+pub const BG_TAKEOVER_STRENGTH: usize = 3;
+
 // ---------------------------------------------------------------------------------------------
 // The collection economy's rolls (SPEC §14): drop tables, pity, token bars, cosmetic packs and the
 // set-track curve that `economy` decides with. The server re-exports every one, so `serverConfig.ts`

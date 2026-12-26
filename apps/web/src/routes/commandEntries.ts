@@ -37,7 +37,7 @@ export type CommandEntry = {
  * marks itself instead (`game/boardShown.ts`).
  */
 export function commandMenuOn(path: string): boolean {
-  if (path === paths.hotseat || path === paths.duosDev || path === paths.puzzleDev) return false;
+  if (path === paths.hotseat || path === paths.duosDev || path === paths.puzzleDev || path === paths.battlegroundsDev) return false;
   if (matchIdOf(path) !== null || seriesIdOf(path) !== null) return false;
   if (watchIdOf(path) !== null || duosIdOf(path) !== null) return false;
   if (dailyIdOf(path) !== null) return false;

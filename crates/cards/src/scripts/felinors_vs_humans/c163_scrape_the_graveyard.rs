@@ -1,6 +1,7 @@
 //! SPEC §8.14 FvH #163 Plagiarized: Scrape the Graveyard, a frozen copy of IA #174 (R2195003, R4577000, FV4;
 //! §8.13, R5235001, R7239000, R8853000).
 //! Rulings R4592000, R4592002.
+//! Its tests also cite R767000.
 
 use jackioh_engine::effects::add_to_hand;
 use jackioh_engine::prelude::*;
@@ -11,7 +12,8 @@ const CARDS: i32 = 2;
 /// R767000, R7239000.
 const RADIANT_CARDS: i32 = 3;
 
-fn scrape(radiant: bool) -> Script {
+/// `made_radiant`: the Radiant face's copies are Radiant, since #9280.
+fn scrape(radiant: bool, made_radiant: bool) -> Script {
     Script {
         cry: Some(hook(move |ctx| {
             let count =
@@ -28,7 +30,13 @@ fn scrape(radiant: bool) -> Script {
             };
             to_take
                 .into_iter()
-                .map(|id| add_to_hand(json_as(json!({ "copyOf": id }))))
+                .map(|id| {
+                    let mut args = json!({ "copyOf": id });
+                    if made_radiant && radiant {
+                        args["radiant"] = json!(true);
+                    }
+                    add_to_hand(json_as(args))
+                })
                 .collect()
         })),
         ..Script::default()
@@ -37,8 +45,15 @@ fn scrape(radiant: bool) -> Script {
 
 pub fn script() -> CardScripts {
     CardScripts {
-        base: scrape(false),
-        radiant: scrape(true),
+        base: scrape(false, true),
+        radiant: scrape(true, true),
+    }
+}
+
+pub fn script_before_9280() -> CardScripts {
+    CardScripts {
+        base: scrape(false, false),
+        radiant: scrape(true, false),
     }
 }
 
@@ -51,7 +66,6 @@ mod tests {
     const SPELL1: &str = "core-016";
     const SPELL2: &str = "core-014";
     const SPELL3: &str = "core-088";
-    const FOURTH: &str = "stand-in (1) Spell";
 
     fn board(radiant: bool, opp_graveyard: Value) -> Scenario {
         scenario(json!({
@@ -64,21 +78,22 @@ mod tests {
         use super::*;
 
         #[test]
-        fn adds_copies_of_two_cards_from_graveyard() {
-            let mut s = board(false, json!([SPELL1, SPELL2]));
+        fn adds_copies_of_three_cards_from_graveyard() {
+            let mut s = board(false, json!([SPELL1, SPELL2, SPELL3]));
             s.play(ID, json!({}));
             let hand = s.hand(P1);
-            assert!(hand.iter().any(|c| c.def_id == SPELL1));
-            assert!(hand.iter().any(|c| c.def_id == SPELL2));
-            assert_eq!(s.state().players[P2].graveyard.len(), 2);
+            for spell in [SPELL1, SPELL2, SPELL3] {
+                assert!(hand.iter().any(|c| c.def_id == spell && !c.radiant), "{spell}");
+            }
+            assert_eq!(s.state().players[P2].graveyard.len(), 3);
         }
 
         #[test]
-        fn takes_only_two_of_three() {
-            let mut s = board(false, json!([SPELL1, SPELL2, SPELL3]));
+        fn takes_only_three_of_four() {
+            let mut s = board(false, json!([SPELL1, SPELL2, SPELL3, FILLER]));
             s.play(ID, json!({}));
-            assert_eq!(s.hand(P1).len(), 3, "the filler and two copies");
-            assert_eq!(s.state().players[P2].graveyard.len(), 3);
+            assert_eq!(s.hand(P1).len(), 4, "the filler and three copies");
+            assert_eq!(s.state().players[P2].graveyard.len(), 4);
         }
 
         #[test]
@@ -93,29 +108,38 @@ mod tests {
         use super::*;
 
         #[test]
-        fn adds_copies_of_four_cards_from_graveyard() {
-            let mut s = board(true, json!([SPELL1, SPELL2, SPELL3, FOURTH]));
+        fn adds_radiant_copies_of_three_cards_from_graveyard() {
+            let mut s = board(true, json!([SPELL1, SPELL2, SPELL3]));
             s.play(ID, json!({}));
             let hand = s.hand(P1);
-            assert!(hand.iter().any(|c| c.def_id == SPELL1));
-            assert!(hand.iter().any(|c| c.def_id == SPELL2));
-            assert!(hand.iter().any(|c| c.def_id == SPELL3));
-            assert!(hand.iter().any(|c| c.def_id == FOURTH));
+            for spell in [SPELL1, SPELL2, SPELL3] {
+                assert!(hand.iter().any(|c| c.def_id == spell && c.radiant), "{spell}");
+            }
         }
 
         #[test]
-        fn takes_only_four_of_five() {
-            let mut s = board(true, json!([SPELL1, SPELL2, SPELL3, FOURTH, FILLER]));
+        fn takes_only_three_of_four() {
+            let mut s = board(true, json!([SPELL1, SPELL2, SPELL3, FILLER]));
             s.play(ID, json!({}));
-            assert_eq!(s.hand(P1).len(), 5, "the filler and four copies");
+            assert_eq!(s.hand(P1).len(), 4, "the filler and three copies");
         }
     }
 
     #[test]
-    fn r7239000_a_buffed_scrape_copies_three() {
-        let mut s = board(false, json!([SPELL1, SPELL2, SPELL3]));
+    fn r767000_the_script_kept_from_before_9280_adds_no_radiant_copies() {
+        crate::under_kept(ID, super::script_before_9280(), || {
+            let mut s = board(true, json!([SPELL1, SPELL2, SPELL3]));
+            s.play(ID, json!({}));
+            assert_eq!(s.hand(P1).len(), 4, "the filler and three copies");
+            assert!(s.hand(P1).iter().all(|card| !card.radiant));
+        });
+    }
+
+    #[test]
+    fn r7239000_a_buffed_scrape_copies_four() {
+        let mut s = board(false, json!([SPELL1, SPELL2, SPELL3, FILLER, FILLER]));
         step_param(s.card_mut(ID), "cards", 1);
         s.play(ID, json!({}));
-        assert_eq!(s.hand(P1).len(), 4, "the filler and three copies");
+        assert_eq!(s.hand(P1).len(), 5, "the filler and four copies");
     }
 }

@@ -14,7 +14,7 @@ use jackioh_engine::{
     UnitView, ZoneChoice, ZoneName, ZoneSlot, acting_with_flag, active_units_of, adjacent, attack_mod_for,
     attack_restriction, beneath_at, canonical, card_at, card_keywords, card_type_of_face, carried_at,
     cleave_struck_in, condition_active, converts_to, damage_pool_of, effective_cost, effective_life,
-    find_def, find_instance, find_instance_mut, flags_of, half_of_lane, has_keyword, is_locked,
+    find_def, find_instance, find_instance_mut, half_of_lane, has_keyword, identity_of, is_locked,
     lane_multiplier_for, legal_actions, midlane_lanes_of, occupant_at, pays_credits_like_a_resource,
     permanents_beside, position_after_switch, riders_of, row_size, slot_of, strike_back_multiplier_for,
     subsystems, unit_damage_cap, unit_view, units_on_field_of,
@@ -554,8 +554,6 @@ fn source_cost(state: &GameState, action: &ActionBody) -> i32 {
 /// R3951100: how an acting Feng Shui would judge a source's play, tier 2's first key while one acts.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
 enum Auspice {
-    /// R4154403: the seat's own Feng Shui's Activate, a free Auspicious Rock, before every play.
-    Judge,
     Rewarded,
     /// R4783041: an unjudged play that bridges to a reward (`bridges`).
     Bridge,
@@ -566,9 +564,6 @@ enum Auspice {
 /// R3951100: `action`'s `Auspice` while a Feng Shui acts (`judging`): a play's by its card's verdict now
 /// or `Bridge` (R4783041), an Activate or power plain (no Feng Shui judges them); all plain with none acting.
 fn auspice(state: &GameState, seat: PlayerId, action: &ActionBody, judging: bool) -> Auspice {
-    if judging && judges_own_rock(state, seat, action) {
-        return Auspice::Judge;
-    }
     let ActionBody::Play { instance_id, .. } = action else {
         return Auspice::Plain;
     };
@@ -587,7 +582,7 @@ fn auspice(state: &GameState, seat: PlayerId, action: &ActionBody, judging: bool
 }
 
 /// R4783041: while `seat`'s own Feng Shui acts (on either face, R984), whether playing `card` leaves an
-/// element generating another judged hand card's (R981): the free Auspicious Rock (水) before a 木 card, a 金
+/// element generating another judged hand card's (R981): an Auspicious Rock (水) before a 木 card, a 金
 /// card before the Rock; not a card a play leaves no record of (R982) or with no definition. It keeps the
 /// chain's first step past a `branching` cut.
 fn bridges(state: &GameState, seat: PlayerId, card: &CardInstance) -> bool {
@@ -607,16 +602,6 @@ fn bridges(state: &GameState, seat: PlayerId, card: &CardInstance) -> bool {
                 subsystems::feng_shui::element_of(state, &next.def_id),
             ) == Some(FengShuiOutcome::Positive)
     })
-}
-
-/// R4154403: whether `action` activates `seat`'s own Feng Shui (Meditative #40; the `feng_shui` flag),
-/// whose free abilities add an Auspicious Rock (M #39.1) for the next play to chain on (R981).
-fn judges_own_rock(state: &GameState, seat: PlayerId, action: &ActionBody) -> bool {
-    let ActionBody::Activate { instance_id, .. } = action else {
-        return false;
-    };
-    find_instance(state, instance_id)
-        .is_some_and(|card| card.controller == seat && flags_of(state, card).feng_shui == Some(true))
 }
 
 /// A source instance: variants (legal order, dealt by `enemy_first`), cost and `Auspice`.
@@ -1103,7 +1088,7 @@ pub(crate) fn sent_back_at_mulligan(
     card: &CardInstance,
     kept: &[&CardInstance],
 ) -> bool {
-    let def_id = card.def_id.as_str();
+    let def_id = identity_of(&card.def_id);
     AI_LAST_RESORT.contains(&def_id)
         || (AI_HELD_WHILE_DOOMED.contains(&def_id)
             && condition_active(state, card, seat, ConditionZone::Field))
@@ -1146,7 +1131,7 @@ fn held_play<'a>(state: &'a GameState, action: &ActionBody, held: &[&str]) -> Op
     let ActionBody::Play { instance_id, .. } = action else {
         return None;
     };
-    find_instance(state, instance_id).filter(|card| held.contains(&card.def_id.as_str()))
+    find_instance(state, instance_id).filter(|card| held.contains(&identity_of(&card.def_id)))
 }
 
 /// R4783040, R5691020, R5691021: whether `seat`'s hand or graveyard holds a card of `held` (else no walk).
@@ -1155,7 +1140,7 @@ fn holds_any(state: &GameState, seat: PlayerId, held: &[&str]) -> bool {
     side.hand
         .iter()
         .chain(&side.graveyard)
-        .any(|card| held.contains(&card.def_id.as_str()))
+        .any(|card| held.contains(&identity_of(&card.def_id)))
 }
 
 /// R4783040: `held_play` of the cards kept for a last resort (`AI_LAST_RESORT`).
@@ -1274,9 +1259,9 @@ fn supports_in_hand(state: &GameState, seat: PlayerId) -> bool {
 }
 
 fn supports_among<'a>(state: &GameState, cards: impl IntoIterator<Item = &'a CardInstance>) -> bool {
-    cards
-        .into_iter()
-        .any(|card| !AI_HELD_UNSUPPORTED.contains(&card.def_id.as_str()) && gives_taunt_or_stats(state, card))
+    cards.into_iter().any(|card| {
+        !AI_HELD_UNSUPPORTED.contains(&identity_of(&card.def_id)) && gives_taunt_or_stats(state, card)
+    })
 }
 
 /// R5691021: whether a sentence of `card`'s text names a Unit by `SUPPORT_PHRASES` and then gives it Taunt
@@ -1349,7 +1334,7 @@ fn hold_last_resorts(state: &GameState, seat: PlayerId, legal: Vec<ActionBody>) 
         .filter(|action| match last_resort_played(state, action) {
             None => true,
             Some(card) => {
-                AI_LAST_RESORT_REFILLED.contains(&card.def_id.as_str())
+                AI_LAST_RESORT_REFILLED.contains(&identity_of(&card.def_id))
                     && refills_own_deck(state, seat, &card.id)
             }
         })
@@ -2718,15 +2703,15 @@ mod tests {
         assert!(crit > at(6, Keyword::Pierce).0, "{crit}");
     }
 
-    /// S+ #37 Scorch, a 1/5 Ranged Pierce attacking only the Unit across from it: "Damage also Burns 5."
+    /// S+ #37 Scorch, a 3/5 Ranged Pierce attacking only the Unit across from it: "Damage Burns." (R9131007)
     const SCORCH: &str = "stinkyscapeplus-037";
-    /// S+ #111 Mace, a 2/2 Ranged Pierce: "Damage also Burns 1."
+    /// S+ #111 Mace, a 2/2 Ranged: "Damage Burns."
     const MACE: &str = "stinkyscapeplus-111";
-    /// S+ #114 Reign, a 12/8 Ranged Windfury Pierce Cleave with Armor 4: "Damage also Burns 4."
+    /// S+ #114 Reign, a 12/8 Ranged Windfury Cleave with Armor 5: "Damage Burns."
     const REIGN: &str = "stinkyscapeplus-114";
-    /// S+ #151 Volcanic Rounds: "Damage also Burns that much." (R4783001)
+    /// S+ #151 Volcanic Rounds: "Damage Burns." (R4783001)
     const VOLCANIC: &str = "stinkyscapeplus-151";
-    /// S+ #152 Venomous Rounds: "Damage also applies Toxic 2."
+    /// S+ #152 Venomous Rounds: "Damage applies Toxic." (R9131007)
     const VENOMOUS: &str = "stinkyscapeplus-152";
     /// An 8/8 with no text.
     const EIGHT_EIGHT: &str = "stand-in (1) 8/8";
@@ -2748,12 +2733,12 @@ mod tests {
             - unit_worth(state, &afflicted, &AI_EVAL, Prices::NONE)
     }
 
-    /// R5229000, §4.4 step 7, as in the engine: Scorch's 1 on Mr. Vanilla Burns 5, a 6/2 Volcanic Rounds' 6
-    /// on an 8/8 Burns 6, a 6/2 Venomous Rounds' applies Toxic 2, a body with no rider none.
+    /// R5229000, §4.4 step 7, as in the engine: Scorch's 3 on Mr. Vanilla Burns 3, a 6/2 Volcanic Rounds' 6
+    /// on an 8/8 Burns 6, a 6/2 Venomous Rounds' applies Toxic 6, a body with no rider none.
     #[test]
     fn r5229000_blow_reads_the_riders_a_hit_leaves_on_a_survivor() {
         let cases = [
-            ("Scorch", json!(SCORCH), json!(VANILLA), (1, false, 5, 0)),
+            ("Scorch", json!(SCORCH), json!(VANILLA), (3, false, 3, 0)),
             (
                 "Volcanic Rounds",
                 rounds_six_two(VOLCANIC),
@@ -2764,7 +2749,7 @@ mod tests {
                 "Venomous Rounds",
                 rounds_six_two(VENOMOUS),
                 json!(EIGHT_EIGHT),
-                (6, false, 0, 2),
+                (6, false, 0, 6),
             ),
             (
                 "Mr. Vanilla",
@@ -2816,7 +2801,7 @@ mod tests {
         let out = fight(s.state(), s.card(attacker.as_str()), s.card(target.as_str())).out;
         assert_eq!(
             (out.dealt, out.kills, out.rider_burn, out.rider_toxic),
-            (1, true, 0, 0)
+            (3, true, 0, 0)
         );
         s.attack(attacker.as_str(), target.as_str());
         s.expect_in_zone(target.as_str(), "graveyard");
@@ -2844,7 +2829,7 @@ mod tests {
             side_of(s.state(), s.card(attacker.as_str())),
             side_of(s.state(), s.card(target.as_str())),
         );
-        assert_eq!(from.riders.burn, 5);
+        assert!(from.riders.burn_dealt);
         let nothing = blow(&from, 0, false, &to);
         assert_eq!(
             (nothing.dealt, nothing.rider_burn, nothing.rider_toxic),
@@ -2860,9 +2845,9 @@ mod tests {
         assert_eq!((struck.damage, jackioh_engine::burn_on(struck)), (0, 0));
     }
 
-    /// R5229000: Scorch's chip on Mr. Vanilla adds its Burn 5, lethal at the end of its turn (R7203000); a
-    /// 6/2 Volcanic Rounds' 6 on an 8/8 Burn 6, a 6/2 Venomous Rounds' Toxic 2, Volcanic Rounds' kill of a 6/6
-    /// none. Mr. Vanilla's kill of a Mace costs its Burn 1.
+    /// R5229000: Scorch's chip on Mr. Vanilla adds its Burn 3, lethal at the end of its turn (R7203000); a
+    /// 6/2 Volcanic Rounds' 6 on an 8/8 Burn 6, a 6/2 Venomous Rounds' Toxic 6, Volcanic Rounds' kill of a 6/6
+    /// none. Mr. Vanilla's kill of a Mace costs its Burn 2.
     #[test]
     fn r5229000_trade_value_prices_a_rider_on_the_survivor_and_the_strike_back() {
         let chip = AI_REPLY.chip_per_damage;
@@ -2872,11 +2857,11 @@ mod tests {
 
         let (mut s, attacker, target) = armed(json!(SCORCH), &[], json!(VANILLA), &[], (false, false));
         let (state, a, t) = (s.state(), s.card(attacker.as_str()), s.card(target.as_str()));
-        let burn = rider_cost(state, t, 1, 5, 0);
+        let burn = rider_cost(state, t, 3, 3, 0);
         assert!(burn > 0.0, "{burn}");
         close(
             trade_value(state, a, &target, Prices::NONE).value,
-            chip + burn,
+            chip * 3.0 + burn,
             "Scorch",
         );
         s.attack(attacker.as_str(), target.as_str());
@@ -2885,7 +2870,7 @@ mod tests {
 
         for (name, rounds, burn, toxic) in [
             ("Volcanic Rounds", VOLCANIC, 6, 0),
-            ("Venomous Rounds", VENOMOUS, 0, 2),
+            ("Venomous Rounds", VENOMOUS, 0, 6),
         ] {
             let (s, attacker, target) = armed(
                 rounds_six_two(rounds),
@@ -2916,8 +2901,8 @@ mod tests {
         let (s, attacker, target) = armed(json!(VANILLA), &[], json!(MACE), &[], (false, false));
         let (state, a, t) = (s.state(), s.card(attacker.as_str()), s.card(target.as_str()));
         let back = fight(state, a, t).back;
-        assert_eq!((back.dealt, back.kills, back.rider_burn), (2, false, 1));
-        let burn = rider_cost(state, a, 2, 1, 0);
+        assert_eq!((back.dealt, back.kills, back.rider_burn), (2, false, 2));
+        let burn = rider_cost(state, a, 2, 2, 0);
         assert!(burn > 0.0, "{burn}");
         close(
             trade_value(state, a, &target, Prices::NONE).value,
@@ -2926,7 +2911,7 @@ mod tests {
         );
     }
 
-    /// R5229000: a Reign hit on a hero at 30 is a plain 12 plus its Burn 4's tick (`hero_ticks_added`), as
+    /// R5229000: a Reign hit on a hero at 30 is a plain 12 plus its Burn 12's ticks (`hero_ticks_added`), as
     /// the engine adds it; on a hero at 12 the win alone.
     #[test]
     fn r5229000_face_value_adds_the_ticks_of_a_riders_burn() {
@@ -2938,7 +2923,8 @@ mod tests {
         let twelve = json!({ "def": VANILLA, "statsOverride": { "attack": 12, "health": 4 } });
         let (s, reign) = at(json!(REIGN), 30);
         let (p, plain) = at(twelve, 30);
-        let ticks = crate::evaluate::hero_ticks_added(s.state(), PlayerId::P2, Affliction::Burn, 4, &AI_EVAL);
+        let ticks =
+            crate::evaluate::hero_ticks_added(s.state(), PlayerId::P2, Affliction::Burn, 12, &AI_EVAL);
         let added = AI_REPLY.face_per_damage * AI_EVAL.hero_affliction * f64::from(ticks);
         assert!(added > 0.0, "{added}");
         let read = face_value(s.state(), s.card(reign.as_str()), PlayerId::P2, false);
@@ -2959,7 +2945,7 @@ mod tests {
         let (mut s, reign) = at(json!(REIGN), 30);
         s.attack(reign.as_str(), "hero");
         assert_eq!(s.state().players[PlayerId::P2].hero.health, 18);
-        assert_eq!(jackioh_engine::hero_burn_of(s.state(), PlayerId::P2), 4);
+        assert_eq!(jackioh_engine::hero_burn_of(s.state(), PlayerId::P2), 12);
     }
 
     /// R5229000: the greedy yardstick stays frozen.

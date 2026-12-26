@@ -74,12 +74,14 @@ fn x_stats_of(state: &GameState, face: &CardFace, instance: &CardInstance) -> Op
     })
 }
 
-/// The printed face, radiant when the instance is (§5.2), plus B2.7's X stats and B3.4's `tuning`, which
+/// The printed face (a skirmish's numbers for it, R9251000), radiant when the instance is (§5.2), plus B2.7's X stats and B3.4's `tuning`, which
 /// stays in every zone (R78): a hand card enters so (B3.4 rule 6).
 pub fn face_of(state: &GameState, instance: &CardInstance) -> FaceStats {
     let def = def_of(Some(state), &instance.def_id);
     let face = if instance.radiant { &def.radiant } else { &def.base };
-    let stats = worn_stats_override(def, instance).or_else(|| x_stats_of(state, face, instance));
+    let stats = worn_stats_override(def, instance)
+        .or_else(|| crate::skirmish::numbers_of(state, &instance.def_id, instance.radiant))
+        .or_else(|| x_stats_of(state, face, instance));
     // R6554000: less what cancelled.
     let keywords = crate::luck::shown_face(tuned_face_keywords(state, instance), instance);
     let tuning_attack = instance
@@ -915,23 +917,30 @@ pub fn unit_has(state: &GameState, instance: &CardInstance, kind: KeywordKind) -
 }
 
 /// R4353000: whether `keywords` make `instance` Immutable: the keyword, or Indestructible on a Unit card
-/// (innate, as Flying is Flexible, R3543000); not on a Field Spell, whose fusing and tuning go on.
+/// (innate, as Flying is Flexible, R3543000); not on a Field Spell, whose fusing and tuning go on, but one
+/// whose text says so (`StaticFlags.indestructible_is_immutable`, R9131000).
 pub fn immutable_by(state: &GameState, instance: &CardInstance, keywords: &[Keyword]) -> bool {
     immutable_with(keywords, || {
-        crate::faces::card_type_of_face(state, &instance.def_id, instance.radiant)
+        crate::faces::card_type_of_face(state, &instance.def_id, instance.radiant) == CardType::Unit
+            || crate::scripts::flags_of(state, instance).indestructible_is_immutable == Some(true)
     })
 }
 
-/// `immutable_by`'s test; the type is read only for an Indestructible card.
-fn immutable_with(keywords: &[Keyword], card_type: impl FnOnce() -> CardType) -> bool {
+fn immutable_with(keywords: &[Keyword], innate: impl FnOnce() -> bool) -> bool {
     has_keyword(keywords, KeywordKind::Immutable)
-        || (has_keyword(keywords, KeywordKind::Indestructible) && card_type() == CardType::Unit)
+        || (has_keyword(keywords, KeywordKind::Indestructible) && innate())
 }
 
 /// R4353000 with no game: whether a card of `def` is Immutable as that face prints it.
 pub fn immutable_face(def: &CardDef, radiant: bool) -> bool {
     let face = if radiant { &def.radiant } else { &def.base };
-    immutable_with(&face.keywords, || face.type_.unwrap_or(def.type_))
+    immutable_with(&face.keywords, || {
+        face.type_.unwrap_or(def.type_) == CardType::Unit
+            || crate::scripts::registered_entry(&def.id).is_some_and(|entry| {
+                let script = if radiant { &entry.radiant } else { &entry.base };
+                script.flags().indestructible_is_immutable == Some(true)
+            })
+    })
 }
 
 /// R4353000: whether `instance`, layered where it is (§10.4), is Immutable.

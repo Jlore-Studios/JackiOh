@@ -22,7 +22,7 @@ const REBORN_ATTACKER: &str = "stand-in (1) 1/1 Reborn";
 const SCARAB: &str = "core-007";
 const GARY: &str = "core-004";
 const BIG_D: &str = "core-001";
-const STOCKPILE: &str = "core-005";
+const SPELL: &str = "stand-in (1) Spell";
 const VANILLA: &str = "core-008";
 const HIT_JOB: &str = "core-016";
 const MENACE: &str = "core-019";
@@ -70,8 +70,9 @@ mod r42_and_r89_the_unit_whose_damage_instance_was_lethal {
         let mut s = setup(json!({
             // Arbitrary seed.
             "seed": "hunt-cw-panther-stale",
-            "p1": { "field": [PANTHER], "hand": [HIT_JOB, STOCKPILE], "library": [TIMMY, TIMMY, TIMMY] },
-            "p2": { "field": [BIG_D] },
+            "p1": { "field": [PANTHER], "hand": [HIT_JOB, SPELL], "library": [TIMMY, TIMMY, TIMMY] },
+            // 1 Health left after the Panther's 7.
+            "p2": { "field": [{ "def": BIG_D, "statsOverride": { "attack": 0, "health": 8 } }] },
         }));
         let dfender = s.card(BIG_D).clone();
 
@@ -104,7 +105,7 @@ mod r176_my_pawns_projection_follows_the_combat {
      {
         let mut s = setup(json!({
             "seed": "hunt-cw-pawn-first-strike",
-            "p1": { "field": [SORCERER], "hand": [STOCKPILE], "library": [TIMMY, TIMMY] },
+            "p1": { "field": [SORCERER], "hand": [SPELL], "library": [TIMMY, TIMMY] },
             "p2": { "health": 3, "field": [POINTMASTER], "backrow": [{ "def": MY_PAWN, "faceUp": false }], "library": [GIGA, GIGA] },
         }));
         s.card_mut(SORCERER).granted_keywords = vec![Keyword::Trample];
@@ -124,12 +125,12 @@ mod r176_my_pawns_projection_follows_the_combat {
     fn r176_r63_trample_excess_from_the_attacks_cleave_hits_counts_toward_lethal_s4_4_step_10() {
         let mut s = setup(json!({
             "seed": "hunt-cw-pawn-cleave",
-            "p1": { "field": [{ "def": PANTHER, "radiant": true }], "hand": [STOCKPILE], "library": [TIMMY, TIMMY] },
+            "p1": { "field": [{ "def": PANTHER, "radiant": true }], "hand": [SPELL], "library": [TIMMY, TIMMY] },
             "p2": {
-                "health": 18,
+                "health": 26,
                 "field": [SCARAB, RIGHT_HOUSE, GARY],
                 "backrow": [{ "def": MY_PAWN, "faceUp": false }],
-                "hand": [STOCKPILE],
+                "hand": [SPELL],
                 "library": [GIGA, GIGA],
             },
         }));
@@ -151,12 +152,12 @@ mod r176_my_pawns_projection_follows_the_combat {
     fn r176_one_hit_short_of_lethal_through_cleave_is_not_lethal_so_the_attack_goes_through() {
         let mut s = setup(json!({
             "seed": "hunt-cw-pawn-cleave",
-            "p1": { "field": [{ "def": PANTHER, "radiant": true }], "hand": [STOCKPILE], "library": [TIMMY, TIMMY] },
+            "p1": { "field": [{ "def": PANTHER, "radiant": true }], "hand": [SPELL], "library": [TIMMY, TIMMY] },
             "p2": {
-                "health": 19,
+                "health": 27,
                 "field": [SCARAB, RIGHT_HOUSE, GARY],
                 "backrow": [{ "def": MY_PAWN, "faceUp": false }],
-                "hand": [STOCKPILE],
+                "hand": [SPELL],
                 "library": [GIGA, GIGA],
             },
         }));
@@ -301,7 +302,7 @@ mod s5_1_r44_r152_my_pawn_and_the_ai_turn_it_hands_over {
                 "health": 9,
                 "field": [SCARAB],
                 "backrow": [{ "def": MY_PAWN, "faceUp": false }],
-                "hand": [STOCKPILE],
+                "hand": [SPELL],
                 "library": [GIGA, GIGA],
             },
         }));
@@ -551,8 +552,8 @@ mod r220_s4_2_step_5_resolves_the_attack_only_as_it_was_declared {
      {
         let mut s = setup(json!({
             "seed": "edge-r6-vaporize-reborn",
-            "p1": { "field": [{ "def": SORCERER, "lane": 1 }], "hand": [STOCKPILE], "library": WINDOW_LIBRARY },
-            "p2": { "health": 20, "hand": [STOCKPILE], "library": WINDOW_LIBRARY },
+            "p1": { "field": [{ "def": SORCERER, "lane": 1 }], "hand": [SPELL], "library": WINDOW_LIBRARY },
+            "p2": { "health": 20, "hand": [SPELL], "library": WINDOW_LIBRARY },
         }));
         fixture(&mut s, "edge-r6-vaporize", CardType::Trap, vaporize(), None);
         set_trap(&mut s, "edge-r6-vaporize", PlayerId::P2, 1);
@@ -575,8 +576,8 @@ mod r220_s4_2_step_5_resolves_the_attack_only_as_it_was_declared {
      {
         let mut s = setup(json!({
             "seed": "edge-r6-shatter-reborn",
-            "p1": { "field": [{ "def": SORCERER, "lane": 1 }], "hand": [STOCKPILE], "library": WINDOW_LIBRARY },
-            "p2": { "field": [{ "def": RIGHT_HOUSE, "lane": 2 }], "hand": [STOCKPILE], "library": WINDOW_LIBRARY },
+            "p1": { "field": [{ "def": SORCERER, "lane": 1 }], "hand": [SPELL], "library": WINDOW_LIBRARY },
+            "p2": { "field": [{ "def": RIGHT_HOUSE, "lane": 2 }], "hand": [SPELL], "library": WINDOW_LIBRARY },
         }));
         fixture(&mut s, "edge-r6-shatter", CardType::Trap, shatter(), None);
         set_trap(&mut s, "edge-r6-shatter", PlayerId::P1, 1);
@@ -600,8 +601,8 @@ mod r220_s4_2_step_5_resolves_the_attack_only_as_it_was_declared {
      {
         let mut s = setup(json!({
             "seed": "edge-r6-turncoat",
-            "p1": { "field": [{ "def": SORCERER, "lane": 1 }], "hand": [STOCKPILE], "library": WINDOW_LIBRARY },
-            "p2": { "health": 20, "hand": [STOCKPILE], "library": WINDOW_LIBRARY },
+            "p1": { "field": [{ "def": SORCERER, "lane": 1 }], "hand": [SPELL], "library": WINDOW_LIBRARY },
+            "p2": { "health": 20, "hand": [SPELL], "library": WINDOW_LIBRARY },
         }));
         fixture(&mut s, "edge-r6-turncoat", CardType::Trap, turncoat(), None);
         set_trap(&mut s, "edge-r6-turncoat", PlayerId::P2, 1);
@@ -620,8 +621,8 @@ mod r220_s4_2_step_5_resolves_the_attack_only_as_it_was_declared {
      {
         let mut s = setup(json!({
             "seed": "edge-r6-defector",
-            "p1": { "field": [{ "def": SORCERER, "lane": 1 }], "hand": [STOCKPILE], "library": WINDOW_LIBRARY },
-            "p2": { "field": [{ "def": VANILLA, "lane": 3 }], "hand": [STOCKPILE], "library": WINDOW_LIBRARY },
+            "p1": { "field": [{ "def": SORCERER, "lane": 1 }], "hand": [SPELL], "library": WINDOW_LIBRARY },
+            "p2": { "field": [{ "def": VANILLA, "lane": 3 }], "hand": [SPELL], "library": WINDOW_LIBRARY },
         }));
         fixture(&mut s, "edge-r6-defector", CardType::Trap, defector(), None);
         set_trap(&mut s, "edge-r6-defector", PlayerId::P1, 1);
@@ -648,8 +649,8 @@ mod r220_s4_2_step_5_resolves_the_attack_only_as_it_was_declared {
      {
         let mut s = setup(json!({
             "seed": "edge-r6-swapper",
-            "p1": { "field": [{ "def": SORCERER, "lane": 1 }], "hand": [STOCKPILE], "library": WINDOW_LIBRARY },
-            "p2": { "field": [{ "def": VANILLA, "lane": 3 }], "hand": [STOCKPILE], "library": WINDOW_LIBRARY },
+            "p1": { "field": [{ "def": SORCERER, "lane": 1 }], "hand": [SPELL], "library": WINDOW_LIBRARY },
+            "p2": { "field": [{ "def": VANILLA, "lane": 3 }], "hand": [SPELL], "library": WINDOW_LIBRARY },
         }));
         fixture(&mut s, "edge-r6-swapper", CardType::Trap, swapper(), None);
         set_trap(&mut s, "edge-r6-swapper", PlayerId::P2, 5);
@@ -719,10 +720,10 @@ mod r220_s4_2_step_5_resolves_the_attack_only_as_it_was_declared {
         // (R68): no attack is left to be lethal, so My Pawn stays armed.
         let mut s = setup(json!({
             "seed": "edge-r6-vaporize-pawn",
-            "p1": { "field": [{ "def": SORCERER, "lane": 1 }], "hand": [STOCKPILE], "library": [GIGA, GIGA, GIGA] },
+            "p1": { "field": [{ "def": SORCERER, "lane": 1 }], "hand": [SPELL], "library": [GIGA, GIGA, GIGA] },
             "p2": {
                 "health": 5,
-                "hand": [STOCKPILE],
+                "hand": [SPELL],
                 "backrow": [{ "def": MY_PAWN, "lane": 2, "faceUp": false }],
                 "library": [GIGA, GIGA],
             },
@@ -753,12 +754,12 @@ mod r176_the_hero_my_pawn_projects_is_the_one_the_combat_leaves {
      {
         let mut s = setup(json!({
             "seed": "edge-r6-pawn-lifesteal",
-            "p1": { "field": [{ "def": SORCERER, "lane": 1 }], "hand": [STOCKPILE], "library": [GIGA, GIGA, GIGA] },
+            "p1": { "field": [{ "def": SORCERER, "lane": 1 }], "hand": [SPELL], "library": [GIGA, GIGA, GIGA] },
             "p2": {
                 "health": 3,
                 "field": [{ "def": JILLIAX, "lane": 1 }],
                 "backrow": [{ "def": MY_PAWN, "lane": 2, "faceUp": false }],
-                "hand": [STOCKPILE],
+                "hand": [SPELL],
                 "library": [GIGA, GIGA],
             },
         }));
@@ -830,8 +831,8 @@ mod r212_a_declaration_is_answered_as_the_board_stood_when_it_was_declared {
         // answers for the controller it had at the declaration: p2 draws (R212).
         let mut s = setup(json!({
             "seed": "edge-r7-watcher-stolen",
-            "p1": { "field": [{ "def": SORCERER, "lane": 1 }], "hand": [STOCKPILE], "library": WINDOW_LIBRARY },
-            "p2": { "hand": [STOCKPILE], "library": WINDOW_LIBRARY },
+            "p1": { "field": [{ "def": SORCERER, "lane": 1 }], "hand": [SPELL], "library": WINDOW_LIBRARY },
+            "p2": { "hand": [SPELL], "library": WINDOW_LIBRARY },
         }));
         fixture_unit(&mut s, "edge-r7-watcher", watcher(), AttackHealth { attack: 2, health: 2 });
         fixture(&mut s, "edge-r6-defector", CardType::Trap, defector(), None);
@@ -855,8 +856,8 @@ mod r212_a_declaration_is_answered_as_the_board_stood_when_it_was_declared {
      {
         let mut s = setup(json!({
             "seed": "edge-r7-watcher-arrives",
-            "p1": { "field": [{ "def": SORCERER, "lane": 1 }], "hand": [STOCKPILE], "library": WINDOW_LIBRARY },
-            "p2": { "hand": [STOCKPILE], "library": WINDOW_LIBRARY },
+            "p1": { "field": [{ "def": SORCERER, "lane": 1 }], "hand": [SPELL], "library": WINDOW_LIBRARY },
+            "p2": { "hand": [SPELL], "library": WINDOW_LIBRARY },
         }));
         fixture_unit(&mut s, "edge-r7-watcher", watcher(), AttackHealth { attack: 2, health: 2 });
         fixture(&mut s, "edge-r7-caller", CardType::Trap, caller(), None);
@@ -883,14 +884,14 @@ mod r176_a_lifesteal_strike_back_heals_all_it_deals_it_never_tramples {
             "p1": {
                 "field": [{ "def": SPECIESIST, "lane": 1, "statsOverride": { "attack": 6, "health": 1 } }],
                 "backrow": [{ "def": GOING_LONG, "lane": 1 }],
-                "hand": [STOCKPILE],
+                "hand": [SPELL],
                 "library": [GIGA, GIGA, GIGA],
             },
             "p2": {
                 "health": p2_health,
                 "field": [{ "def": JILLIAX, "lane": 1 }],
                 "backrow": [{ "def": MY_PAWN, "lane": 2, "faceUp": false }],
-                "hand": [STOCKPILE],
+                "hand": [SPELL],
                 "library": [GIGA, GIGA],
             },
         }));
@@ -1012,8 +1013,8 @@ mod r220_s10_3_a_trap_answers_what_a_trap_in_the_attacks_window_did_before_the_c
         // attacker is gone at step 5.
         let mut s = setup(json!({
             "seed": "cw8-window-chain",
-            "p1": { "field": [{ "def": SORCERER, "lane": 1 }], "hand": [STOCKPILE], "library": WINDOW_LIBRARY },
-            "p2": { "hand": [STOCKPILE], "library": WINDOW_LIBRARY },
+            "p1": { "field": [{ "def": SORCERER, "lane": 1 }], "hand": [SPELL], "library": WINDOW_LIBRARY },
+            "p2": { "hand": [SPELL], "library": WINDOW_LIBRARY },
         }));
         fixture(&mut s, "cw8-prick", CardType::Trap, prick(), None);
         fixture(&mut s, "cw8-snap", CardType::Trap, snap(), None);
@@ -1034,8 +1035,8 @@ mod r220_s10_3_a_trap_answers_what_a_trap_in_the_attacks_window_did_before_the_c
         // is owed to the answer (R113); the second trap then responds to the hit before the declared combat.
         let mut s = setup(json!({
             "seed": "cw8-window-chain-asked",
-            "p1": { "field": [{ "def": SORCERER, "lane": 1 }], "hand": [STOCKPILE], "library": WINDOW_LIBRARY },
-            "p2": { "hand": [STOCKPILE], "library": WINDOW_LIBRARY },
+            "p1": { "field": [{ "def": SORCERER, "lane": 1 }], "hand": [SPELL], "library": WINDOW_LIBRARY },
+            "p2": { "hand": [SPELL], "library": WINDOW_LIBRARY },
         }));
         fixture(&mut s, "cw8-ask-prick", CardType::Trap, ask_prick(), None);
         fixture(&mut s, "cw8-snap", CardType::Trap, snap(), None);

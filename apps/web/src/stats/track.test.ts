@@ -1060,7 +1060,7 @@ describe("R2649000 the game's own mechanics", () => {
       thawed: { "core-004": 1 },
       shattered: { "core-004": 1 },
       flashback: { "stinkyscape-021": 1 },
-      manaSaved: { "core-005": 1 },
+      manaSaved: { "core-005": 2 },
       countered: { "core-030": 1 },
       counterspells: { "core-041": 1 },
       burned: { "core-008": 1 },

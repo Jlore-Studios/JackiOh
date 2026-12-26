@@ -1,6 +1,6 @@
 //! The AI's static reads of a hit's riders through §4.4 step 7 (#5229, R5229000): a hit that leaves the
-//! hero life adds the Burn its source states (S+ #114 Reign's "Damage also Burns 4", S+ #151 Volcanic
-//! Rounds' "Damage dealt also Burns", R3540002, R4783001), which ticks at the end of the hero's own turn
+//! hero life adds as much Burn as it dealt (S+ #114 Reign's and S+ #151 Volcanic Rounds' "Damage Burns.",
+//! R4783001, R9131007), which ticks at the end of the hero's own turn
 //! (R7203000), so the face threat adds none of it (R7203005). Each board is also played through the engine.
 
 use jackioh_ai::*;
@@ -43,7 +43,7 @@ fn reign_into(seed: &str, enemy: Value) -> (Scenario, String) {
     (s, reign)
 }
 
-/// R5229000, R7203005: Reign's two swings at a hero on 30 deal 24 and leave Burn 8: `face_threat` reads 24,
+/// R5229000, R7203005: Reign's two swings at a hero on 30 deal 24 and leave Burn 24: `face_threat` reads 24,
 /// `ready_gap` no lethal. The engine's tick ends the game a turn later.
 #[test]
 fn r5229000_r7203005_reign_swinging_twice_at_a_hero_on_30_reads_24() {
@@ -56,7 +56,7 @@ fn r5229000_r7203005_reign_swinging_twice_at_a_hero_on_30_reads_24() {
     s.attack(reign.as_str(), "hero");
     s.attack(reign.as_str(), "hero");
     s.expect_health(HUMAN, 6);
-    assert_eq!(hero_burn_of(s.state(), HUMAN), 8);
+    assert_eq!(hero_burn_of(s.state(), HUMAN), 24);
     s.end_turn();
     s.expect_health(HUMAN, 6);
     assert!(s.state().result.is_none());

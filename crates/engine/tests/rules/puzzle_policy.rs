@@ -330,4 +330,4 @@ fn r8352002_an_off_turn_prompt_is_answered_from_the_seed() {
 /// The enemy answered "one" (1 to the solver), the solver "two" (2, and 1 of fatigue, to the enemy).
 const PINNED_HEALTH: (i32, i32) = (39, 27);
 /// That game's final hash.
-const PINNED_HASH: &str = "17f43d2d";
+const PINNED_HASH: &str = "36beaa41";

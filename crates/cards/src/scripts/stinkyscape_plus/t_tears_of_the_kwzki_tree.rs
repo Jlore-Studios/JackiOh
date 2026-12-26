@@ -66,7 +66,7 @@ mod tests {
                 "field": [UNIT],
                 "graveyard": [UNIT],
                 "exile": [UNIT],
-                "mana": 4,
+                "mana": 5,
             },
             "p2": {
                 "hand": [FILLER],
@@ -111,7 +111,7 @@ mod tests {
                     "hand": [ID],
                     "library": filler(6),
                     "field": [{ "def": JORO, "position": "DEF" }],
-                    "mana": 4,
+                    "mana": 5,
                 },
                 "p2": { "hand": [FILLER], "library": filler(6) },
             }));
@@ -230,7 +230,7 @@ mod tests {
         fn r3569001_radiant_tears_gains_mana() {
             let mut s = game("tears-radiant-mana", true);
             s.play(ID, json!({}));
-            // Cast for (4) from 4, then gains 4.
+            // Cast for (5) from 5, then gains 4.
             s.expect_mana(P1, 4);
             for player in [P1, P2] {
                 assert!(every_card(&s, player).iter().all(|card| card.radiant));

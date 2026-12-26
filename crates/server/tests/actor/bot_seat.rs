@@ -601,7 +601,7 @@ async fn r639000_a_bot_answers_a_draw_offer_at_its_fitted_pace() {
 #[tokio::test(start_paused = true)]
 async fn r639000_a_seeded_bot_game_draws_its_mulligan_and_idle_turn_from_the_fits() {
     let seed = (0..20_000)
-        .map(|k| format!("seed-idle-{k}"))
+        .map(|k| format!("seed-idle-b-{k}"))
         .find(|seed| idles_turn(seed, PlayerId::P2, 2, &BOT_TIMEOUT_FIT))
         .expect("a seed whose bot idles turn 2");
     let m = bot_match(&seed, PlayerId::P1, PersonaName::Silent, false).await;

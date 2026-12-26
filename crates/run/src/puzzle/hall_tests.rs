@@ -184,20 +184,24 @@ fn r8365002_every_puzzle_has_one_answer() {
         let id = &entry.puzzle.id;
         jackioh_cards::register_all();
         let puzzle = &entry.puzzle;
-        let report = if puzzle.generator_version >= FIRST_CHAIN_VERSION {
-            solve_chain(&puzzle.position, puzzle.goal, false, SOLVER_NODES_EXTREME)
-                .expect("the position builds")
-                .report
-        } else {
-            solve_bounded(
-                &puzzle.position,
-                puzzle.goal,
-                puzzle.policy_version,
-                2,
-                SOLVER_NODES_EXTREME,
-            )
-            .expect("the position builds")
+        let search = || {
+            if puzzle.generator_version >= FIRST_CHAIN_VERSION {
+                solve_chain(&puzzle.position, puzzle.goal, false, SOLVER_NODES_EXTREME)
+                    .map(|made| made.report)
+            } else {
+                solve_bounded(
+                    &puzzle.position,
+                    puzzle.goal,
+                    puzzle.policy_version,
+                    2,
+                    SOLVER_NODES_EXTREME,
+                )
+            }
         };
+        // R767000: under the catalog it was made on.
+        let report = under_version(&puzzle.catalog_version, search)
+            .unwrap_or_else(|refused| panic!("{id}: {refused}"))
+            .expect("the position builds");
         assert!(report.finished, "{id}: {report:?}");
         let goal = report.goal.expect("a goal report");
         assert!(

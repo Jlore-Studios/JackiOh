@@ -116,9 +116,9 @@ mod tests {
             let mut s = pairing(false, "s137-tribute", 0);
             s.play(ID, json!({}));
             let cards = added(&s);
-            // The Automa-δ card prints Tribute 1, the Automa-Ω card Tribute 2 (R5382004).
+            // Each prints Tribute 1 (R5382004, the Automa-Ω card since #9280).
             assert_eq!(tribute_cost_of(s.state(), &cards[0]), 1, "the Automa-δ card");
-            assert_eq!(tribute_cost_of(s.state(), &cards[1]), 2, "the Automa-Ω card");
+            assert_eq!(tribute_cost_of(s.state(), &cards[1]), 1, "the Automa-Ω card");
         }
 
         #[test]

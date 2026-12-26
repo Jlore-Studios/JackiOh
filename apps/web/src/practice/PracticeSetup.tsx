@@ -22,7 +22,7 @@ import { FormatPicker } from "../game/FormatPicker.tsx";
 import { LeanSetPicker } from "../game/LeanNewest.tsx";
 import { formatNumber, t } from "../i18n/i18n.ts";
 import { cardsWord } from "../game/countWords.ts";
-import { paths } from "../net/navigate.ts";
+import { loginPath, paths } from "../net/navigate.ts";
 import { followInApp } from "../routes/nav.tsx";
 import { useToastClearance } from "../toast/Toast.tsx";
 import { DeckPreview } from "./DeckPreview.tsx";
@@ -102,8 +102,17 @@ function savedHint(saved: SavedDecks): ReactElement | null {
         </>
       );
     }
-    case "anonymous":
-      return <>{t("Sign in and save a deck to play one of your own decks here.")}</>;
+    case "anonymous": {
+      const to = loginPath();
+      const [before = "", after = ""] = t("{signIn} and save a deck to play one of your own decks here.").split("{signIn}");
+      return (
+        <>
+          {before}
+          <a href={to} onClick={followInApp(to)}>{t("Sign in")}</a>
+          {after}
+        </>
+      );
+    }
     case "checking":
       return <>{t("Looking for your saved decks…")}</>;
     case "inactive":

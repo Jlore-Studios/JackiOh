@@ -48,7 +48,7 @@ mod tests {
             let mut s = turn_starts(false);
             s.expect_health(P1, HERO_HEALTH - 2);
             s.expect_health(P2, HERO_HEALTH);
-            s.expect_mana(P1, 5);
+            s.expect_mana(P1, 6);
         }
 
         #[test]
@@ -71,7 +71,7 @@ mod tests {
         fn at_your_start_of_turn_2_to_your_hero_and_2_mana() {
             let mut s = turn_starts(true);
             s.expect_health(P1, HERO_HEALTH - 2);
-            s.expect_mana(P1, 6);
+            s.expect_mana(P1, 7);
         }
     }
 }

@@ -20,7 +20,7 @@ const FILL: ReplayFill = ReplayFill {
     width: AI_BUDGET.branching,
 };
 
-/// The AI's turn 5 at 3 crystals, Stockpile and `extra` in hand, an enemy 4/4.
+/// The AI's turn 5 at 4 crystals, Stockpile and `extra` in hand, an enemy 4/4.
 fn draw_turn(extra: &[&str]) -> GameState {
     jackioh_cards::register_all();
     let mut hand = vec![STOCKPILE];
@@ -31,7 +31,7 @@ fn draw_turn(extra: &[&str]) -> GameState {
         "turn": 5,
         "p1": {
             "hand": hand,
-            "mana": 3,
+            "mana": 4,
             "library": ["core-011", "core-003", "core-015", "core-001", "core-008", "core-025"],
         },
         "p2": { "field": ["core-008"], "library": ["core-008", "core-011"], "health": 20 },

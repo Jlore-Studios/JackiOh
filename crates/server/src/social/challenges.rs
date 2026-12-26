@@ -254,7 +254,7 @@ async fn close(
     let me = caller_profile(&req)?.id;
     let challenge_id = param(&req, "id");
     let now = now_ms();
-    let mut tx = app.db.begin(Some(&me)).await?;
+    let mut tx = app.db.begin(None).await?;
     let challenge = match tx.challenges_get(&challenge_id).await? {
         Some(challenge) if mine(&challenge, &me) => challenge,
         _ => return Err(not_found("no such challenge")),
@@ -324,7 +324,7 @@ fn room_not_open() -> ApiError {
 /// the other, and (R9208000) while a token that made it may still play a person; anyone else gets an unknown
 /// code's answer. Reads only: the join is [`admit_join`].
 pub async fn assert_may_join(app: &App, code: &str, joiner: &str) -> Result<(), ApiError> {
-    let mut tx = app.db.begin(Some(joiner)).await?;
+    let mut tx = app.db.begin(None).await?;
     let join = join_of(app, &mut tx, code, joiner).await?;
     tx.commit().await?;
     match join {
@@ -336,7 +336,7 @@ pub async fn assert_may_join(app: &App, code: &str, joiner: &str) -> Result<(), 
 /// The join's own check: [`assert_may_join`]'s answer, and (R9208000) a challenge its token ended is closed
 /// as canceled, its room freed and both accounts told.
 pub async fn admit_join(app: &App, code: &str, joiner: &str) -> Result<(), ApiError> {
-    let mut tx = app.db.begin(Some(joiner)).await?;
+    let mut tx = app.db.begin(None).await?;
     let challenge = match join_of(app, &mut tx, code, joiner).await? {
         Join::Open => {
             tx.commit().await?;

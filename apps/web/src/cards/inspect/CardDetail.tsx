@@ -158,6 +158,7 @@ export function CardDetail({
 }: CardDetailProps): ReactElement {
   useLocale();
   const closeButton = useRef<HTMLButtonElement>(null);
+  const body = useRef<HTMLDivElement>(null);
   const modal = useModalOverlay(onClose, closeButton);
   const onCloseRef = useRef(onClose);
   // R1655000: the viewer's own card's detail view wears its cosmetics, as it prints its full art.
@@ -166,6 +167,11 @@ export function CardDetail({
   useLayoutEffect(() => {
     onCloseRef.current = onClose;
   });
+
+  // R9231000: another card opens at its top. Only then: late statistics must not move a reader.
+  useLayoutEffect(() => {
+    if (body.current !== null) body.current.scrollTop = 0;
+  }, [def.id]);
 
   // Take the inspect slot: close what is open, then let closeInspect() reach this dialog.
   useLayoutEffect(() => {
@@ -195,7 +201,7 @@ export function CardDetail({
       >
         {/* The faces and everything about them scroll; the actions row is pinned under them, so
             Add is on screen as the dialog opens, whatever the card's length. */}
-        <div className="inspect-detail-body">
+        <div ref={body} className="inspect-detail-body">
           <RefsInteractive>
             <div className="inspect-detail-faces">
               <figure className="inspect-detail-face">

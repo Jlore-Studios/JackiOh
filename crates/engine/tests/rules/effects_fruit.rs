@@ -1,4 +1,4 @@
-//! The Classic+ Fruit verbs: C+ #65 Two Grapes' and #66 Vine of Grapes' roll by `GRAPE_ODDS` with Lucky
+//! The Classic+ Fruit verbs: C+ #65 Three Grapes' and #66 Vine of Grapes' roll by `GRAPE_ODDS` with Lucky
 //! (R382, §6.1), C+ #65.2/#65.3's hit-or-heal and priced draw (§2.4, R58, R65), and C+ #65.5 Mythic Grape's
 //! hand replaced card for card (R11, R60, R129, R387). Fixtures: `fixtures/fruit.rs`.
 

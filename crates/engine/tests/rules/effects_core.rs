@@ -812,8 +812,8 @@ mod s6_3_mana_and_next_turn_mana_s2_3_m3_t1 {
         assert_eq!(state.players.p2.mana.current, 3); // this turn is untouched
         assert_eq!(events_of_type(&events, GameEventType::ModifierChanged).len(), 1);
 
-        // §2.3: the rider lowers the refresh, not max mana (min(turns, 4) plus persistent modifiers).
-        state.players.p2.turns_started = 4;
+        // §2.3: the rider lowers the refresh, not max mana (min(turns, MAX_MANA) plus persistent modifiers).
+        state.players.p2.turns_started = MAX_MANA;
         assert_eq!(max_mana_for(&state.players.p2), MAX_MANA);
         refresh_mana(&mut state.players.p2);
         assert_eq!(

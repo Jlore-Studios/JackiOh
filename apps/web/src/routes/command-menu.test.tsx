@@ -33,6 +33,12 @@ vi.mock("../wasm/useEngineReady.ts", async (importOriginal) => {
   return { ...actual, useEngineReady: () => engine.ready };
 });
 
+// The picture is not what this file tests: drawing every card's takes most of the grid's time in jsdom.
+vi.mock("../cards/art/CardArt.tsx", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../cards/art/CardArt.tsx")>()),
+  CardArt: () => null,
+}));
+
 /** A lazy route chunk, and a pool of every card, can outrun the 1 s default. */
 const SLOW = { timeout: 10_000 } as const;
 
@@ -95,7 +101,7 @@ describe("R2118000 the command menu", () => {
   });
 
   it("R2118000 is not mounted on a board route", () => {
-    for (const path of [paths.match("m1"), paths.series("s1"), paths.watch("m1"), paths.duos("m1"), paths.dailyGame("m1"), paths.hotseat, paths.duosDev, paths.puzzleDev]) {
+    for (const path of [paths.match("m1"), paths.series("s1"), paths.watch("m1"), paths.duos("m1"), paths.dailyGame("m1"), paths.hotseat, paths.duosDev, paths.puzzleDev, paths.battlegroundsDev]) {
       expect(commandMenuOn(path), path).toBe(false);
       render(<CommandMenu path={path} />);
       fireEvent.keyDown(window, { key: "k", ctrlKey: true });

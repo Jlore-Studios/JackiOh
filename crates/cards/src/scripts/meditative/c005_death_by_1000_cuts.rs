@@ -142,7 +142,7 @@ mod tests {
                 "p1": { "hand": [CUTS, FILLER], "mana": 2, "field": [MENACE] },
                 "p2": { "hand": [FILLER], "field": [MENACE, MENACE] },
             }));
-            assert_eq!(s.state().players.p1.mana.max, 4);
+            assert_eq!(s.state().players.p1.mana.max, MAX_MANA);
             let first = pick::id(&p2_units(&s)[0]);
             s.play(CUTS, json!({ "targets": first }));
 

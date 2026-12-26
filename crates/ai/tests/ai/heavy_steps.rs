@@ -252,7 +252,7 @@ fn r8127000_each_discover_of_half_true_craft_a_card_pays_about_the_steps_it_cost
         AI_BUDGET.nodes / paid
     );
     for (radiant, discovers) in [(false, 2), (true, 3)] {
-        let state = craft_on(json!({ "def": HALF_TRUE, "radiant": radiant }), 4);
+        let state = craft_on(json!({ "def": HALF_TRUE, "radiant": radiant }), MAX_MANA);
         let held = state.players[AI].hand.len();
         let mut current = state.clone();
         let mut action = play_of(&state, HALF_TRUE);
@@ -321,7 +321,7 @@ fn r8127000_a_step_that_recasts_half_true_craft_a_card_pays_for_its_discovers() 
 /// fuses its card into the host (a `fused` event), pay one node each, as before.
 #[test]
 fn r8127000_an_unlisted_discover_and_an_equip_play_pay_as_before() {
-    let state = craft_on(json!(CRAFT_A_CARD), 4);
+    let state = craft_on(json!(CRAFT_A_CARD), MAX_MANA);
     let play = play_of(&state, CRAFT_A_CARD);
     let (stepped, announced, used) = charged(&state, &play, "r8127000:craft");
     assert!(
@@ -367,7 +367,7 @@ fn r8127000_an_unlisted_discover_and_an_equip_play_pay_as_before() {
 /// Plagiarized: Rerun's recast of it.
 #[test]
 fn r8127000_the_one_ply_probe_still_steps_half_true_craft_a_card() {
-    let state = craft_on(json!(HALF_TRUE), 4);
+    let state = craft_on(json!(HALF_TRUE), MAX_MANA);
     let next = one_ply_step(&state, AI, &play_of(&state, HALF_TRUE), &create_tally_counter())
         .expect("the probe's counter gives the step a node")
         .expect("the step is accepted");
@@ -400,7 +400,7 @@ fn scorer_on(card: &str, mana: i32, slashed: bool) -> GameState {
 /// R8417000: a Play of the Zealotism pays its playable-first deal on top of its ranking, up front.
 #[test]
 fn r8417000_a_play_of_zephrys_zealotism_pays_its_playable_first_charge() {
-    let state = scorer_on(ZEALOTISM, 4, false);
+    let state = scorer_on(ZEALOTISM, MAX_MANA, false);
     let play = play_of(&state, ZEALOTISM);
     let up_front = AI_SEARCH.expensive_def_nodes as usize + AI_SEARCH.playable_first_nodes as usize;
     const { assert!(AI_SEARCH.playable_first_nodes > 0) };
@@ -427,7 +427,7 @@ fn r8417000_a_play_of_zephyrs_pays_as_before() {
     assert_eq!(announced, 0);
     assert_eq!(used, 1 + expensive + event_surcharge_nodes(&stepped));
 
-    let state = scorer_on(ZEALOTISM, 4, false);
+    let state = scorer_on(ZEALOTISM, MAX_MANA, false);
     let menace = play_of(&state, MENACE);
     assert_eq!(surcharge_nodes(&state, AI, &menace), 0);
     let (_, announced, used) = charged(&state, &menace, "r8417000:menace");
@@ -491,7 +491,7 @@ fn r8417001_a_played_zephyrs_pays_up_front_only_once() {
 /// node, as before.
 #[test]
 fn r8417001_an_answer_opening_an_unlisted_discover_pays_one_node() {
-    let state = craft_on(json!(CRAFT_A_CARD), 4);
+    let state = craft_on(json!(CRAFT_A_CARD), MAX_MANA);
     let played = act(&state, AI, play_of(&state, CRAFT_A_CARD));
     assert!(discover_open(&played), "PREMISE: Craft a Card opens a Discover");
     let answer = first_answer(&played);
@@ -635,4 +635,42 @@ fn r8000001_a_face_up_scout_charges_nothing() {
         .expect("the AI can attack");
     let (stepped, _, used) = charged(&state, &attack, "r8000001:face-up");
     assert_eq!((scouted_surcharge_nodes(&stepped), used), (0, 1));
+}
+
+/// R9185000: a wide board under a Scout Mine (VG #115), where every step pays for the enemy's four cards: at
+/// the least nodes a fat state gets, the probes leave the search enough to close a line.
+#[test]
+fn r9185000_probes_under_a_scout_leave_the_search_its_share() {
+    register_cards();
+    let mut s = scenario(json!({
+        "seed": "r9185000", "active": AI, "turn": 16,
+        "p1": {
+            "hand": ["stinkyscapeplus-106", "core-051", "classicplus-001", "classic-072", "meditative-038",
+                "stinkyscapeplusplus-019"],
+            "field": [{ "def": "vainglorious-188", "lane": 1 }, { "def": "meditative-087", "lane": 3 }],
+            "backrow": ["stinkyscape-131", "vainglorious-059", "vainglorious-115"],
+            "mana": 7,
+        },
+        "p2": {
+            "hand": ["vainglorious-114", "vainglorious-006", "traininggrounds-011", "vainglorious-023"],
+            "field": [{ "def": "traininggrounds-004", "lane": 2 }, { "def": "traininggrounds-022", "lane": 3 },
+                { "def": "stinkyscapeplus-112", "lane": 5, "radiant": true }],
+            "backrow": ["vainglorious-120", "core-014", "vainglorious-027", "traininggrounds-020"],
+        },
+    }));
+    s.state_mut().players[AI].auto_end_turn = Some(false);
+    let budget = SearchBudget {
+        nodes: AI_SEARCH.fat_min_nodes as usize,
+        lethal_nodes: AI_SEARCH.fat_min_lethal as usize,
+        determinizations: 1,
+        ..AI_BUDGET
+    };
+    let decision = decide(
+        s.state(),
+        AI,
+        &mut AiOptions::with_budget(create_rng("r9185000", 0), budget),
+    )
+    .expect("the AI acts");
+    assert_ne!(decision.reason, DecisionReason::Fallback, "{:?}", decision.stats);
+    assert!(decision.stats.lines > 0, "{:?}", decision.stats);
 }

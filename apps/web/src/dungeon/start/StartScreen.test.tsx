@@ -89,14 +89,19 @@ afterEach(() => {
 });
 
 describe("B14 the modes", () => {
-  it("B14 Sandbox and disabled Campaign", () => {
+  it("B14 Sandbox and disabled Campaign", async () => {
     show();
 
     expect(byId(dungeonTestid.modeSandbox)).toBeChecked();
     expect(byId(dungeonTestid.modeSandbox)).toBeEnabled();
     expect(byId(dungeonTestid.modeCampaign)).toBeDisabled();
     expect(byId(dungeonTestid.modeCampaign)).not.toBeChecked();
-    expect(byId(dungeonTestid.campaignNote)).toHaveTextContent("Sign in to play the Campaign: coming with accounts.");
+    expect(byId(dungeonTestid.campaignNote).textContent).toBe("Not open yet.");
+
+    await act(async () => {
+      await setLocale("zh-CN");
+    });
+    expect(byId(dungeonTestid.campaignNote).textContent).toBe("尚未开放。");
   });
 });
 
@@ -324,9 +329,7 @@ describe("B16 the starting deck", () => {
     expect(byId(dungeonTestid.startRun)).toBeDisabled();
   });
 
-  it("#9310 the deck size, slot and relic points refusals read in Chinese, and unchanged in English", async () => {
-    const real = await vi.importActual<typeof import("../../wasm/index.ts")>("../../wasm/index.ts");
-    wasmBindings.runCheckSetup.mockImplementation(real.runCheckSetup);
+  describe("#9310 the deck size, slot and relic points refusals read in Chinese, and unchanged in English", () => {
     const rares = { ...CONTENT, pool: CONTENT.pool.map((card) => ({ ...card, rarity: "Rare" as const })) };
     const cases = [
       {
@@ -356,7 +359,10 @@ describe("B16 the starting deck", () => {
         chinese: "遗物价值 9 点，超过了 8 点",
       },
     ];
-    for (const { content, make, english, chinese } of cases) {
+
+    it.each(cases)("#9310 $english", async ({ content, make, english, chinese }) => {
+      const real = await vi.importActual<typeof import("../../wasm/index.ts")>("../../wasm/index.ts");
+      wasmBindings.runCheckSetup.mockImplementation(real.runCheckSetup);
       for (const [locale, words] of [
         ["en", english],
         ["zh-CN", chinese],
@@ -367,7 +373,7 @@ describe("B16 the starting deck", () => {
         expect(byId(dungeonTestid.setupRefusal).textContent).toBe(words);
         cleanup();
       }
-    }
+    });
   });
 
   it("B16 a deck that stands starts the run, and one the run then refuses says why", () => {

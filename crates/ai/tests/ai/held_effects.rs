@@ -251,7 +251,7 @@ fn r9020000_an_effect_both_players_hold_cancels_out() {
 
 #[test]
 fn r9020000_hard_plays_the_taunt_over_consumable_subscription_facing_lethal() {
-    let state = scene(&[SUBSCRIPTION, TAUNT], 3, 5, json!([THREE, TWO]));
+    let state = scene(&[SUBSCRIPTION, TAUNT], 4, 5, json!([THREE, TWO]));
     assert_eq!(decision_prices_at(&state, AI).stay_turns, Some(1));
     assert_eq!(
         first_plays(&state),
@@ -262,9 +262,9 @@ fn r9020000_hard_plays_the_taunt_over_consumable_subscription_facing_lethal() {
 /// On `main` before issue #9020 each of these rivals was played on every cursor.
 #[test]
 fn r9020000_hard_plays_consumable_subscription_over_a_rival_on_an_early_quiet_board() {
-    for rival in ["stand-in (3) 2/4", "stand-in (3) 3/2"] {
+    for rival in ["stand-in (4) 2/4", "stand-in (4) 3/2"] {
         for enemy in [json!([]), json!([TWO])] {
-            let state = scene(&[SUBSCRIPTION, rival], 3, 30, enemy);
+            let state = scene(&[SUBSCRIPTION, rival], 4, 30, enemy);
             assert_eq!(
                 first_plays(&state),
                 vec![Some(SUBSCRIPTION.to_string()); CURSORS as usize],

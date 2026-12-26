@@ -124,13 +124,13 @@ mod tests {
         #[test]
         fn r384_r5236002_a_scout_trap_a_turn_until_its_durability_is_spent() {
             let mut s = superscout(false);
-            for _ in 0..3 {
+            for _ in 0..4 {
                 scout(&mut s, super::super::TRAP);
                 s.end_turn();
                 s.end_turn();
             }
             let set = set_scouts(&s);
-            assert_eq!(set.len(), 3);
+            assert_eq!(set.len(), 4);
             assert!(set.iter().all(|card| card.def_id == super::super::SCOUT_TRAP));
             s.expect_in_zone(super::super::ID, "graveyard");
         }

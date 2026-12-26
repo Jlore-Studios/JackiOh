@@ -52,10 +52,10 @@ const HARD_SEEDS: [(GoalFamily, &str); 2] = [(GoalFamily::Lethal, "c3"), (GoalFa
 
 /// R8354003: FNV-1a over each `EASY_SEEDS` puzzle's JSON, and over Medium's and Hard's. A change to what a seed generates bumps
 /// `PUZZLE_GENERATOR_VERSION` and re-records this together: run the test and paste the value it prints.
-const EASY_SWEEP_GOLDEN: u64 = 0x8480_5fd9_6e5a_ff50;
-const MEDIUM_SWEEP_GOLDEN: u64 = 0x1f0b_5cc9_1c1e_f26e;
+const EASY_SWEEP_GOLDEN: u64 = 0x6b00_854a_f652_fcd2;
+const MEDIUM_SWEEP_GOLDEN: u64 = 0x6598_3cac_7c72_978d;
 /// R9269000, R9269001: Hard's.
-const HARD_SWEEP_GOLDEN: u64 = 0x38ef_6825_358e_5fd8;
+const HARD_SWEEP_GOLDEN: u64 = 0x5da1_7520_17f0_f7aa;
 
 /// R767000: the catalog version the per-pull-request generation runs on, a carried version, so a card patch
 /// to the build's catalog does not move the golden. When it is no longer carried, move it to a carried one
@@ -90,6 +90,11 @@ fn search_nodes(tier: Tier) -> u64 {
     }
 }
 
+/// R767000: `run` under `version`'s catalog, whose cards and max mana a puzzle generated on it was judged by.
+fn on<T>(version: &str, run: impl FnOnce() -> T) -> T {
+    under_version(version, run).unwrap_or_else(|refused| panic!("{version}: {refused}"))
+}
+
 fn fold(mut hash: u64, text: &str) -> u64 {
     for byte in text.bytes() {
         hash = (hash ^ u64::from(byte)).wrapping_mul(0x0000_0100_0000_01b3);
@@ -114,8 +119,10 @@ fn assert_judged(generated: &Generated, family: GoalFamily, version: &str) {
     assert!(generated.report.finished, "{:?}", generated.report);
     let goal = generated.report.goal.as_ref().expect("a goal report");
     assert!(!goal.solutions.is_empty() && !goal.drew_rng, "{goal:?}");
-    let checked = check(puzzle.tier, &puzzle.position, puzzle.goal, &generated.report)
-        .unwrap_or_else(|failed| panic!("{failed:?}"));
+    let checked = on(version, || {
+        check(puzzle.tier, &puzzle.position, puzzle.goal, &generated.report)
+    })
+    .unwrap_or_else(|failed| panic!("{failed:?}"));
     assert_eq!(checked.line, solution.log);
     assert_eq!(
         checked.features.solution_actions,
@@ -201,8 +208,10 @@ fn assert_tight_sweep(tier: Tier, seeds: &[(GoalFamily, &str)], golden: u64) {
         if let Some((goal, position)) =
             past(generated.puzzle.goal, &generated.puzzle.position).filter(|_| tight)
         {
-            let report = solve_bounded(&position, goal, PuzzlePolicy::V1, 0, search_nodes(tier))
-                .expect("the position builds");
+            let report = on(PINNED, || {
+                solve_bounded(&position, goal, PuzzlePolicy::V1, 0, search_nodes(tier))
+            })
+            .expect("the position builds");
             assert!(report.finished && !report.outnumbered, "{report:?}");
             assert!(report.goal.is_some_and(|goal| goal.solutions.is_empty()));
         }
@@ -689,8 +698,10 @@ fn assert_deadly(made: &Generated) {
         let field = serde_json::to_string(&side.field).expect("serializes");
         assert!(PUZZLE_CHAIN_UNITS.iter().any(|id| field.contains(id)), "{field}");
     }
-    let found =
-        solve_chain(&puzzle.position, puzzle.goal, false, HARD_SEARCH_NODES).expect("the position builds");
+    let found = on(&puzzle.catalog_version, || {
+        solve_chain(&puzzle.position, puzzle.goal, false, HARD_SEARCH_NODES)
+    })
+    .expect("the position builds");
     assert_eq!(found.report, made.report);
     assert!(
         found.outcomes.keys().any(|values| values.hero_dead),

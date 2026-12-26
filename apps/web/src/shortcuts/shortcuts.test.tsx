@@ -239,7 +239,7 @@ const BOARD_KEY_HANDLERS: Readonly<Record<string, number>> = {
   "game/Marketplace.tsx": 1,
   "game/ModifierList.tsx": 1,
   "game/Prompt.tsx": 4,
-  "game/Zone.tsx": 1,
+  "game/ZoneFrame.tsx": 1,
   "game/cardBar.ts": 1,
   "game/craft/CraftEditor.tsx": 1,
   "game/drag/DragLayer.tsx": 1,

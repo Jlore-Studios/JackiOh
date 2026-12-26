@@ -11,4 +11,12 @@ shopUnits: Array<number>, backrowSlots: Array<number>, poolCopies: Array<number>
 /**
  * To reach tiers 2 to the top.
  */
-tierCost: Array<number>, unitPrice: number, sellPrice: number, refreshPrice: number, augmentRounds: Array<number>, roundsMax: number, };
+tierCost: Array<number>, unitPrice: number, sellPrice: number, refreshPrice: number, 
+/**
+ * What a Radiant copy multiplies its entry's stats by.
+ */
+radiantFactor: number, augmentRounds: Array<number>, roundsMax: number, 
+/**
+ * How many strengths a bot may have, from 1.
+ */
+botStrengths: number, };

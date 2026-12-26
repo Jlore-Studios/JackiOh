@@ -103,8 +103,8 @@ mod tests {
         s.play(ID, json!({}));
         let miner = s.card(ID).id.clone();
         for _ in 0..turns_ended {
-            s.end_turn();
-            s.end_turn();
+            // The opponent's turn may end itself, with nothing to play (§2.5).
+            next_turn_of(&mut s, P1);
         }
         assert_eq!(s.state().active, P1);
         s.state_mut().players[P1].mana.current = 10;

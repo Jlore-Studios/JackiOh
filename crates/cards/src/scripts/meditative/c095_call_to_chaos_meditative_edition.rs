@@ -535,7 +535,7 @@ mod tests {
             let cursor = cursor_for("eternal");
             let mut s = scenario(json!({
                 "seed": SEED,
-                "p1": { "hand": [ID, ID, ID, ID, VANILLA], "mana": 16 },
+                "p1": { "hand": [ID, ID, ID, ID, VANILLA], "mana": 20 },
                 "p2": { "hand": [VANILLA] }
             }));
             for held in 1..=CALL_TO_CHAOS_ETERNAL_CAP + 1 {

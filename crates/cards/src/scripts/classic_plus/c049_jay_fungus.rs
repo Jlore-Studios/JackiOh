@@ -125,12 +125,12 @@ mod tests {
     }
 
     #[test]
-    fn is_a_3_6_taunt_6_12_radiant_whose_two_faces_run_one_script() {
+    fn is_a_4_7_taunt_8_14_radiant_whose_two_faces_run_one_script() {
         crate::register_all();
         assert_eq!(crate::card_def(super::ID).id, FUNGUS);
         let mut s = grown(Grown::default());
         assert!(s.stats(FUNGUS).keywords.contains(&Keyword::Taunt));
-        s.expect_stats(FUNGUS, json!({ "attack": 3, "health": 6 }));
+        s.expect_stats(FUNGUS, json!({ "attack": 4, "health": 7 }));
         let scripts = script();
         assert!(Arc::ptr_eq(
             scripts.radiant.end_of_turn.as_ref().unwrap(),
@@ -322,13 +322,13 @@ mod tests {
         use super::*;
 
         #[test]
-        fn t_6_12_taunt_the_card_costs_4_less_which_takes_a_3_to_0() {
+        fn t_8_14_taunt_the_card_costs_4_less_which_takes_a_3_to_0() {
             crate::register_all();
             let mut s = grown(Grown {
                 radiant: true,
                 ..Grown::default()
             });
-            s.expect_stats(FUNGUS, json!({ "attack": 6, "health": 12 }));
+            s.expect_stats(FUNGUS, json!({ "attack": 8, "health": 14 }));
             s.end_turn();
             let three = s.card(THREE).clone();
             assert_eq!(three.cost_mod, -4);

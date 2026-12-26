@@ -62,8 +62,9 @@ impl Tx<'_> {
         puzzles_dispatch!(self, pick_count(pick))
     }
 
-    /// R8356000: the puzzle `pick` chooses.
-    pub async fn puzzles_pick(&mut self, pick: &PickQuery) -> StoreResult<Option<PuzzleRow>> {
+    /// R8356000: the puzzle `pick` chooses, and how many it chose from, that one included, whatever the
+    /// offset (R9411000): none chosen from an account is none left to it.
+    pub async fn puzzles_pick(&mut self, pick: &PickQuery) -> StoreResult<Option<(PuzzleRow, i64)>> {
         puzzles_dispatch!(self, pick(pick))
     }
 
@@ -492,12 +493,12 @@ mod pg {
         Ok(row.try_get("n")?)
     }
 
-    pub async fn pick(t: &mut PgTx<'_>, pick: &PickQuery) -> Result<Option<PuzzleRow>, StoreError> {
+    pub async fn pick(t: &mut PgTx<'_>, pick: &PickQuery) -> Result<Option<(PuzzleRow, i64)>, StoreError> {
         run_as(t, None).await?;
         let (from, to) = pick.window();
         let query = match pick.offset {
             None => sqlx::query(concat!(
-                "select p.id",
+                "select p.id, count(*) over () as n",
                 pick_where!(),
                 " order by abs(p.rating - $5), p.id collate \"C\" limit 1"
             ))
@@ -507,7 +508,7 @@ mod pg {
             .bind(&pick.profile)
             .bind(pick.target),
             Some(offset) => sqlx::query(concat!(
-                "select p.id",
+                "select p.id, count(*) over () as n",
                 pick_where!(),
                 " order by p.id collate \"C\" offset $5 limit 1"
             ))
@@ -521,7 +522,8 @@ mod pg {
             return Ok(None);
         };
         let id: String = found.try_get("id")?;
-        get(t, &id, false).await
+        let left: i64 = found.try_get("n")?;
+        Ok(get(t, &id, false).await?.map(|row| (row, left)))
     }
 
     pub async fn set_hash(t: &mut PgTx<'_>, id: &str, final_hash: &str) -> Result<(), StoreError> {
@@ -1423,9 +1425,10 @@ mod fake {
         Ok(i64::try_from(candidates(tables, pick).len()).unwrap_or(i64::MAX))
     }
 
-    pub fn pick(f: &mut FakeTx<'_>, pick: &PickQuery) -> Result<Option<PuzzleRow>, StoreError> {
+    pub fn pick(f: &mut FakeTx<'_>, pick: &PickQuery) -> Result<Option<(PuzzleRow, i64)>, StoreError> {
         let tables = call(f, "puzzles.pick")?;
         let mut found = candidates(tables, pick);
+        let left = i64::try_from(found.len()).unwrap_or(i64::MAX);
         match pick.offset {
             None => found.sort_by(|a, b| {
                 (a.glicko.rating - pick.target)
@@ -1436,7 +1439,7 @@ mod fake {
             Some(_) => found.sort_by(|a, b| a.puzzle.id.cmp(&b.puzzle.id)),
         }
         let at = usize::try_from(pick.offset.unwrap_or(0)).unwrap_or(usize::MAX);
-        Ok(found.get(at).map(|row| (*row).clone()))
+        Ok(found.get(at).map(|row| ((*row).clone(), left)))
     }
 
     fn row_mut<'t>(

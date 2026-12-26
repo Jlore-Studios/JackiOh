@@ -1,0 +1,64 @@
+// What the viewer's game stands on: the hero power's words, the augments picked, and what lasts all game.
+
+import type { ReactElement } from "react";
+
+import type { BgHero } from "@jackioh/run";
+
+import { Dialog } from "../game/Dialog.tsx";
+import { formatNumber, t, useLocale } from "../i18n/i18n.ts";
+import { augmentTierWord } from "./AugmentPick.tsx";
+import { powerPrice } from "./HeroPick.tsx";
+import { bgContent } from "./content.ts";
+import { tribeWord } from "./face.ts";
+import { useBattlegrounds } from "./store.ts";
+import { bgTestid } from "./testids.ts";
+
+export function OwnHero({ hero, name, onClose }: { hero: BgHero; name: string; onClose: () => void }): ReactElement {
+  useLocale();
+  const { view } = useBattlegrounds();
+  const { augments, standing, letters } = view.own;
+  const content = bgContent();
+  return (
+    <Dialog role="dialog" title={name} onClose={onClose} actions={[]} testid={bgTestid.heroDialog} className="bg-dialog">
+      <section className="bg-owned">
+        <h3>{t(hero.power.name)}</h3>
+        <p className="bg-owned__note">{powerPrice(hero)}</p>
+        <p>{t(hero.power.text)}</p>
+        {letters !== "" && <p>{t("Letters so far: {letters}", { letters })}</p>}
+      </section>
+      <section className="bg-owned">
+        <h3>{t("Augments")}</h3>
+        {augments.length === 0 && <p>{t("You have no augments yet.")}</p>}
+        <ul>
+          {augments.flatMap((id, index) => {
+            const augment = content.augments[id];
+            return augment === undefined
+              ? []
+              : [
+                  <li key={index}>
+                    <strong>{t(augment.name)}</strong> <span className="bg-owned__note">{augmentTierWord(augment.tier)}</span>
+                    <p>{t(augment.text)}</p>
+                  </li>,
+                ];
+          })}
+        </ul>
+      </section>
+      {standing.length > 0 && (
+        <section className="bg-owned">
+          <h3>{t("For the rest of the game")}</h3>
+          <ul>
+            {standing.map(({ tribe, attack, health }) => (
+              <li key={tribe}>
+                {t("Your {tribe} Units have +{attack}/+{health}.", {
+                  tribe: tribeWord(tribe),
+                  attack: formatNumber(attack),
+                  health: formatNumber(health),
+                })}
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+    </Dialog>
+  );
+}

@@ -11,7 +11,7 @@ use jackioh_engine::subsystems::FuseArgs;
 use jackioh_engine::testkit::*;
 
 const RIGHT_HOUSE: &str = "core-003";
-const STOCKPILE: &str = "core-005";
+const SPELL: &str = "stand-in (1) Spell";
 const MAGIC_JAMMED: &str = "core-036";
 const TRANSMOGULATE: &str = "core-083";
 const MANA_WELL: &str = "core-006";
@@ -387,10 +387,10 @@ mod r77_r175_fusing_onto_a_token_summoned_x_x {
             "p1": {
                 "field": [{ "def": BREAD, "lane": 1, "statsOverride": { "attack": 3, "health": 3 } }],
                 "backrow": [{ "def": EXPERIMENTATION, "lane": 1 }],
-                "hand": [STOCKPILE],
+                "hand": [SPELL],
                 "library": LIBRARY,
             },
-            "p2": { "hand": [SEVEN_SEVEN, STOCKPILE], "library": LIBRARY },
+            "p2": { "hand": [SEVEN_SEVEN, SPELL], "library": LIBRARY },
         }));
         let bread = g.unit_at(PlayerId::P1, 1).id;
         g.expect_stats(bread.as_str(), json!({ "attack": 3, "maxHealth": 3 }));
@@ -408,17 +408,17 @@ mod r77_r175_fusing_onto_a_token_summoned_x_x {
         jackioh_cards::register_all();
         let mut g = scenario(json!({
             "p1": {
-                "hand": [STOCKPILE],
+                "hand": [SPELL],
                 "backrow": [{ "def": BREAD_AND_BUTTER, "lane": 1 }, { "def": EXPERIMENTATION, "lane": 2 }],
                 "library": LIBRARY,
             },
-            "p2": { "hand": [SEVEN_SEVEN, STOCKPILE], "library": LIBRARY },
+            "p2": { "hand": [SEVEN_SEVEN, SPELL], "library": LIBRARY },
         }));
 
         g.end_turn();
         let bread = g.unit_at(PlayerId::P1, 1);
         assert_eq!(bread.def_id, BREAD);
-        g.expect_stats(bread.id.as_str(), json!({ "attack": 5, "maxHealth": 5 }));
+        g.expect_stats(bread.id.as_str(), json!({ "attack": 6, "maxHealth": 6 }));
         assert_eq!(g.stats(bread.id.as_str()).armor, 0);
 
         g.play(SEVEN_SEVEN, json!({ "zone": 1 }));
@@ -442,12 +442,12 @@ mod r35_3_2_a_transform_replaces_the_occupant_of_a_locked_zone {
             let g = scenario(json!({
                 "seed": seed,
                 "p1": {
-                    "hand": [MAGIC_JAMMED, TRANSMOGULATE, STOCKPILE],
+                    "hand": [MAGIC_JAMMED, TRANSMOGULATE, SPELL],
                     "backrow": [{ "def": HEROIC_POWER, "lane": 1 }],
                     "library": LIBRARY,
                     "mana": 10,
                 },
-                "p2": { "hand": [STOCKPILE], "library": LIBRARY },
+                "p2": { "hand": [SPELL], "library": LIBRARY },
             }));
             let power = g.card(HEROIC_POWER).id.clone();
             (g, power)
@@ -620,17 +620,17 @@ mod r174_a_later_part_of_one_effect_list_meets_the_stay_the_play_chose_across_a_
         jackioh_cards::register_all();
         let mut g = scenario(json!({
             "p1": {
-                "hand": [STOCKPILE],
+                "hand": [SPELL],
                 "mana": 4,
                 "field": [{ "def": TIMMY, "lane": 1 }],
             },
-            "p2": { "hand": [STOCKPILE], "field": [{ "def": RENO, "lane": 1 }] },
+            "p2": { "hand": [SPELL], "field": [{ "def": RENO, "lane": 1 }] },
         }));
         // No shield or Armor hides whether a hit lands.
         let timmy = must(g.unit(PlayerId::P1, 1).map(|card| card.id.clone()), "Tempo Timmy");
         grant(&mut g, &timmy, vec![Keyword::Reborn]);
         // Built directly: its Discovers draw from every set's Units (R380), so no seed is hunted.
-        let card = craft(&mut g, PlayerId::P1, &[CUBE, SCARAB, SORCERER]);
+        let card = crate::cross::craft_fused(&mut g, PlayerId::P1, &[CUBE, SCARAB, SORCERER]);
         let saintess = must(g.unit(PlayerId::P1, 1).map(|card| card.id.clone()), "the Reborn Timmy");
         let aim = json!({ "pick": "instance", "instanceId": saintess });
 
@@ -658,37 +658,34 @@ const GARY: &str = "core-004";
 /// TG #50 Legacy: Glowy Jelly Bean: makes a hand card Radiant and, unlike #26 since #6510, Buffs nothing.
 const GLOWY_JELLY_BEAN: &str = "traininggrounds-050";
 
-/// §8 #99 Craft a Card's result (R77): the definitions go into `subsystems.fuse` as ingredients that were
-/// never cards; the result is a fresh, non-Radiant hand card costing 0.
-fn craft(g: &mut Scenario, player: PlayerId, def_ids: &[&str]) -> CardInstance {
+/// `def_id` fused into the hand card `held`, which stays itself (R470, R9157000).
+fn fuse_into_hand_card(g: &mut Scenario, player: PlayerId, held: &str, def_id: &str) -> CardInstance {
     let mut events: Vec<GameEvent> = vec![];
     let mut rng = Rng::new(&g.state().seed, g.state().rng_cursor);
+    let into = g.card(held).clone();
     let made = {
         let state = g.state_mut();
-        let ingredients: Vec<CardInstance> = def_ids
-            .iter()
-            .map(|def_id| new_instance(&mut *state, def_id, player, Zone::Gone { player }))
-            .collect();
+        let ingredients = vec![new_instance(&mut *state, def_id, player, Zone::Gone { player })];
         let mut sink = EngineSink::new(state, &mut events, &mut rng);
-        subsystems::fuse(&mut sink, FuseArgs { ingredients, to_hand: Some(player), ..FuseArgs::default() })
+        subsystems::fuse(&mut sink, FuseArgs { ingredients, into: Some(into), ..FuseArgs::default() })
     };
     g.state_mut().rng_cursor = rng.cursor();
-    must(made, "the crafted card")
+    must(made, "the fused card")
 }
 
 mod r174_r78_a_later_part_of_a_cry_acting_on_the_card_itself_once_an_earlier_part_took_it_off_the_field {
     use super::*;
 
     #[test]
-    fn r174_a_radiant_crafted_silly_silas_gary_that_its_own_silas_part_bounces_is_not_buffed_in_hand_by_its_gary_part_r78_8_52_radiant()
+    fn r174_a_radiant_gary_silly_silas_is_fused_into_that_its_own_silas_part_bounces_is_not_buffed_in_hand_by_its_gary_part_r78_8_52_radiant()
      {
         jackioh_cards::register_all();
         let mut g = scenario(json!({
-            "p1": { "hand": [GLOWY_JELLY_BEAN, STOCKPILE], "mana": 4 },
-            "p2": { "hand": [STOCKPILE] },
+            "p1": { "hand": [GLOWY_JELLY_BEAN, GARY, SPELL], "mana": 10 },
+            "p2": { "hand": [SPELL] },
         }));
-        let card = craft(&mut g, PlayerId::P1, &[SILAS, GARY]).id;
-        // TG #50 Legacy: Glowy Jelly Bean makes the crafted card Radiant: its Silas part is radiant #52's text.
+        let card = fuse_into_hand_card(&mut g, PlayerId::P1, GARY, SILAS).id;
+        // TG #50 Legacy: Glowy Jelly Bean makes the fused card Radiant: its Silas part is radiant #52's text.
         g.play(GLOWY_JELLY_BEAN, json!({ "targets": pick::id(&card) }));
         assert!(g.card(card.as_str()).radiant);
 
@@ -804,7 +801,7 @@ mod r174_r41_a_cubes_meal_is_read_on_the_stay_the_play_chose {
                 "field": [{ "def": RIGHT_HOUSE, "lane": 1 }],
                 "library": LIBRARY,
             },
-            "p2": { "hand": [STOCKPILE], "field": [MIDRANGE_MENACE], "library": LIBRARY },
+            "p2": { "hand": [SPELL], "field": [MIDRANGE_MENACE], "library": LIBRARY },
         }));
         let cubes: Vec<CardInstance> =
             hand_of(&s, PlayerId::P1).into_iter().filter(|card| card.def_id == CUBE).collect();
@@ -856,7 +853,7 @@ mod c4_5_step_4_r89_the_reborn_bodies_of_one_check_return_together {
                 "hand": [RIGHT_HOUSE, FIENDER, RIGHT_HOUSE, MROW, NETHER, RENO],
                 "library": LIBRARY,
             },
-            "p2": { "hand": [STOCKPILE], "library": LIBRARY },
+            "p2": { "hand": [SPELL], "library": LIBRARY },
         }));
         let hand = hand_of(&s, PlayerId::P1);
         let saints: Vec<CardInstance> =
@@ -913,7 +910,7 @@ mod c3_2_r13_r174_a_card_the_plays_own_stack_buried_is_not_on_the_field_for_its_
         let mut s = scenario(json!({
             "seed": seed,
             "p1": { "mana": 10, "hand": [FIENDER, partner, RENO], "field": [{ "def": MR_VANILLA, "lane": 1 }], "library": LIBRARY },
-            "p2": { "hand": [STOCKPILE], "library": LIBRARY },
+            "p2": { "hand": [SPELL], "library": LIBRARY },
         }));
         let hand = hand_of(&s, PlayerId::P1);
         let fiender =
@@ -991,7 +988,7 @@ mod r102_r77_r41_a_card_85_keeps_reads_its_meals_with_its_own_text {
                 "backrow": [UNLICENSED],
                 "library": LIBRARY,
             },
-            "p2": { "hand": [CUBE, STOCKPILE], "field": [{ "def": P2_MEAL, "lane": 1 }], "library": LIBRARY },
+            "p2": { "hand": [CUBE, SPELL], "field": [{ "def": P2_MEAL, "lane": 1 }], "library": LIBRARY },
         }));
         let timmy = must(s.unit(PlayerId::P1, 1).map(|card| card.id.clone()), "Tempo Timmy");
         s.play(CUBE, json!({ "targets": [{ "pick": "instance", "instanceId": timmy }] }));
@@ -1023,7 +1020,7 @@ mod r102_r77_r41_a_card_85_keeps_reads_its_meals_with_its_own_text {
                 "backrow": [UNLICENSED],
                 "library": LIBRARY,
             },
-            "p2": { "hand": [CUBE, STOCKPILE], "field": [{ "def": P2_MEAL, "lane": 1 }], "library": LIBRARY },
+            "p2": { "hand": [CUBE, SPELL], "field": [{ "def": P2_MEAL, "lane": 1 }], "library": LIBRARY },
         }));
         let timmy = must(s.unit(PlayerId::P1, 1).map(|card| card.id.clone()), "Tempo Timmy");
         s.play(CUBE, json!({ "targets": [{ "pick": "instance", "instanceId": timmy }] }));
@@ -1062,7 +1059,7 @@ mod r102_r77_r41_a_card_85_keeps_reads_its_meals_with_its_own_text {
                 "backrow": [UNLICENSED],
                 "library": LIBRARY,
             },
-            "p2": { "hand": [CUBE, STOCKPILE], "field": [{ "def": P2_MEAL, "lane": 1 }], "library": LIBRARY },
+            "p2": { "hand": [CUBE, SPELL], "field": [{ "def": P2_MEAL, "lane": 1 }], "library": LIBRARY },
         }));
         let cubes: Vec<CardInstance> =
             hand_of(&s, PlayerId::P1).into_iter().filter(|card| card.def_id == CUBE).collect();

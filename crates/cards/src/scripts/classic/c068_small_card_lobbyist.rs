@@ -99,7 +99,7 @@ mod tests {
                     "p2": { "field": [VANILLA] },
                 }));
                 let vanilla = s.card(VANILLA).id.clone();
-                s.play(HIT_JOB, json!({ "targets": [{ "pick": "instance", "instanceId": vanilla }] })).expect_mana(P1, 0);
+                s.play(HIT_JOB, json!({ "targets": [{ "pick": "instance", "instanceId": vanilla }] })).expect_mana(P1, 1);
             }
 
             #[test]
@@ -140,7 +140,7 @@ mod tests {
                     &played,
                     &json!({ "instanceId": menace.id, "from": "graveyard", "costPaid": 4 }),
                 ));
-                assert_eq!(result.state.players.p1.mana.current, 0);
+                assert_eq!(result.state.players.p1.mana.current, 1);
             }
 
             #[test]
@@ -162,7 +162,7 @@ mod tests {
             #[test]
             fn r65_an_x_cost_card_is_untouched_x_of_3_costs_3() {
                 let mut s = scenario(json!({ "p1": { "hand": [DIVIDEND, FILLER], "field": [LOBBYIST] } }));
-                s.play(DIVIDEND, json!({ "x": 3, "modes": ["mana"] })).expect_mana(P1, 1);
+                s.play(DIVIDEND, json!({ "x": 3, "modes": ["mana"] })).expect_mana(P1, 2);
             }
 
             #[test]
@@ -313,7 +313,7 @@ mod tests {
                 }));
                 assert!(offered(&s, P1, HIT_JOB));
                 let vanilla = s.card(VANILLA).id.clone();
-                s.play(HIT_JOB, json!({ "targets": [{ "pick": "instance", "instanceId": vanilla }] })).expect_mana(P1, 1);
+                s.play(HIT_JOB, json!({ "targets": [{ "pick": "instance", "instanceId": vanilla }] })).expect_mana(P1, 2);
             }
 
             #[test]

@@ -74,9 +74,9 @@ mod tests {
             json!([{ "def": "stand-in (1) 1/1 Spell Damage 2", "lane": 2 }]),
             json!([{ "def": INFUSION, "faceUp": true, "lane": 1 }]),
         );
-        assert_eq!(spell_damage_of(s.state(), P1), 3, "Spell Damage 2 and the Infusion's 1");
+        assert_eq!(spell_damage_of(s.state(), P1), 4, "Spell Damage 2 and the Infusion's 2");
         let hoarder = s.unit_at(P1, 1);
-        assert_eq!(size(&s, &hoarder), (base + 3 * per, base + 3 * per));
+        assert_eq!(size(&s, &hoarder), (base + 4 * per, base + 4 * per));
     }
 
     fn cry_adds_a_crystal_item(radiant: bool) {

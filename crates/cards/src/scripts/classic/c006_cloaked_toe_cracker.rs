@@ -131,7 +131,7 @@ mod tests {
             fn issue_4440_aura_your_traps_and_field_traps_in_hand_cost_2_less_while_it_is_on_the_field() {
                 let mut s = scenario(json!({
                     "p1": { "hand": [TWO_TRAP, SHEEPISH, TESLA, THREE_TRAP], "field": [CRACKER] },
-                    "p2": { "hand": [STOCKPILE] },
+                    "p2": { "hand": [SPELL] },
                 }));
                 assert_eq!(cost_of(&s, THREE_TRAP), 1, "(3) less 2");
                 assert_eq!(cost_of(&s, TWO_TRAP), 0);
@@ -139,12 +139,12 @@ mod tests {
                 assert_eq!(cost_of(&s, TESLA), 0);
                 s.play(TWO_TRAP, json!({ "zone": 1 }));
                 s.play(TESLA, json!({ "zone": 2 }));
-                s.expect_mana(P1, 4);
+                s.expect_mana(P1, 5);
             }
 
             #[test]
             fn played_from_hand_the_trap_costs_2_less_at_once() {
-                let mut s = scenario(json!({ "p1": { "hand": [CRACKER, THREE_TRAP, STOCKPILE] }, "p2": { "hand": [STOCKPILE] } }));
+                let mut s = scenario(json!({ "p1": { "hand": [CRACKER, THREE_TRAP, SPELL] }, "p2": { "hand": [SPELL] } }));
                 assert_eq!(cost_of(&s, THREE_TRAP), 3);
                 s.play(CRACKER, json!({}));
                 assert_eq!(cost_of(&s, THREE_TRAP), 1);
@@ -153,8 +153,8 @@ mod tests {
             #[test]
             fn r386_an_upgrade_of_the_discount_takes_3() {
                 let mut s = scenario(json!({
-                    "p1": { "hand": [THREE_TRAP, STOCKPILE], "field": [CRACKER] },
-                    "p2": { "hand": [STOCKPILE] },
+                    "p1": { "hand": [THREE_TRAP, SPELL], "field": [CRACKER] },
+                    "p2": { "hand": [SPELL] },
                 }));
                 step_param(s.card_mut(CRACKER), "discount", 1);
                 assert_eq!(cost_of(&s, THREE_TRAP), 0);
@@ -163,8 +163,8 @@ mod tests {
             #[test]
             fn once_it_leaves_the_field_your_traps_return_to_their_own_cost() {
                 let mut s = scenario(json!({
-                    "p1": { "hand": [TWO_TRAP, STOCKPILE], "field": [CRACKER] },
-                    "p2": { "hand": [HIT_JOB, STOCKPILE] },
+                    "p1": { "hand": [TWO_TRAP, SPELL], "field": [CRACKER] },
+                    "p2": { "hand": [HIT_JOB, SPELL] },
                     "active": "p2",
                 }));
                 assert_eq!(cost_of(&s, TWO_TRAP), 0);
@@ -177,24 +177,24 @@ mod tests {
             #[test]
             fn the_opponent_s_traps_and_your_field_spells_and_spells_are_untouched() {
                 let s = scenario(json!({
-                    "p1": { "hand": [FIELD_SPELL, STOCKPILE], "field": [CRACKER] },
-                    "p2": { "hand": [TWO_TRAP, STOCKPILE] },
+                    "p1": { "hand": [FIELD_SPELL, SPELL], "field": [CRACKER] },
+                    "p2": { "hand": [TWO_TRAP, SPELL] },
                 }));
                 assert_eq!(cost_of(&s, FIELD_SPELL), 3);
-                assert_eq!(cost_of(&s, STOCKPILE), 1);
+                assert_eq!(cost_of(&s, SPELL), 1);
                 assert_eq!(cost_of(&s, TWO_TRAP), 2);
             }
 
             #[test]
             fn the_base_face_gains_no_mana_after_a_trap() {
-                let mut s = scenario(json!({ "p1": { "hand": [TWO_TRAP, STOCKPILE], "field": [CRACKER] }, "p2": { "hand": [STOCKPILE] } }));
+                let mut s = scenario(json!({ "p1": { "hand": [TWO_TRAP, SPELL], "field": [CRACKER] }, "p2": { "hand": [SPELL] } }));
                 s.play(TWO_TRAP, json!({ "zone": 1 }));
-                s.expect_mana(P1, 4);
+                s.expect_mana(P1, 5);
             }
 
             #[test]
             fn r177_the_opponent_reads_your_hand_as_a_count_and_no_cost_of_it() {
-                let mut s = scenario(json!({ "p1": { "hand": [CRACKER, TWO_TRAP, STOCKPILE] }, "p2": { "hand": [STOCKPILE] } }));
+                let mut s = scenario(json!({ "p1": { "hand": [CRACKER, TWO_TRAP, SPELL] }, "p2": { "hand": [SPELL] } }));
                 s.play(CRACKER, json!({}));
                 let theirs = js(&s.view(P2));
                 assert_eq!(theirs["opponent"]["hand"], json!({ "count": 2 }));
@@ -215,8 +215,8 @@ mod tests {
             #[test]
             fn r13_dormant_under_a_stack_pile_its_aura_is_off_your_traps_cost_their_own_price() {
                 let s = scenario(json!({
-                    "p1": { "hand": [TWO_TRAP, STOCKPILE], "field": [CRACKER, { "def": "core-092", "stack": true }] },
-                    "p2": { "hand": [STOCKPILE] },
+                    "p1": { "hand": [TWO_TRAP, SPELL], "field": [CRACKER, { "def": "core-092", "stack": true }] },
+                    "p2": { "hand": [SPELL] },
                 }));
                 assert_eq!(s.unit(P1, 1).map(|unit| unit.def_id), Some("core-092".to_string()));
                 assert_eq!(cost_of(&s, TWO_TRAP), 2);
@@ -263,8 +263,8 @@ mod tests {
                 for beside in [false, true] {
                     let field = if beside { json!([{ "def": CRACKER, "lane": 3 }]) } else { json!([]) };
                     let mut s = scenario(json!({
-                        "p1": { "hand": [CRACKER, STOCKPILE], "field": field },
-                        "p2": { "hand": [STOCKPILE] },
+                        "p1": { "hand": [CRACKER, SPELL], "field": field },
+                        "p2": { "hand": [SPELL] },
                     }));
                     let id = cracker_in_hand(&s);
                     assert!(
@@ -273,15 +273,15 @@ mod tests {
                         "offered Cloaked"
                     );
                     set_cracker(&mut s);
-                    s.expect_mana(P1, 2);
+                    s.expect_mana(P1, 3);
                 }
             }
 
             #[test]
             fn r783006_set_its_aura_is_dormant_revealed_it_is_a_3_6_and_the_aura_starts() {
                 let mut s = scenario(json!({
-                    "p1": { "hand": [CRACKER, TWO_TRAP, STOCKPILE] },
-                    "p2": { "hand": [STOCKPILE] },
+                    "p1": { "hand": [CRACKER, TWO_TRAP, SPELL] },
+                    "p2": { "hand": [SPELL] },
                 }));
                 let set = set_cracker(&mut s);
                 assert_eq!(cost_of(&s, TWO_TRAP), 2, "face-down, its Aura does not act");
@@ -301,7 +301,7 @@ mod tests {
             fn issue_4440_is_a_6_12_whose_traps_cost_0() {
                 let mut s = scenario(json!({
                     "p1": { "hand": [TWO_TRAP, THREE_TRAP], "field": [card_spec(CRACKER, true)] },
-                    "p2": { "hand": [STOCKPILE] },
+                    "p2": { "hand": [SPELL] },
                 }));
                 s.expect_stats(CRACKER, json!({ "attack": 6, "health": 12, "maxHealth": 12 }));
                 assert_eq!(cost_of(&s, TWO_TRAP), 0);
@@ -311,8 +311,8 @@ mod tests {
             #[test]
             fn r783006_revealed_it_is_a_6_12_its_traps_cost_0_and_a_trap_gains_no_mana() {
                 let mut s = scenario(json!({
-                    "p1": { "hand": [card_spec(CRACKER, true), TWO_TRAP, STOCKPILE] },
-                    "p2": { "hand": [STOCKPILE] },
+                    "p1": { "hand": [card_spec(CRACKER, true), TWO_TRAP, SPELL] },
+                    "p2": { "hand": [SPELL] },
                 }));
                 let set = set_cracker(&mut s);
                 reveal(&mut s, &set);
@@ -320,18 +320,18 @@ mod tests {
                 s.expect_stats(unit.as_str(), json!({ "attack": 6, "health": 12, "maxHealth": 12 }));
                 assert_eq!(cost_of(&s, TWO_TRAP), 0);
                 s.play(TWO_TRAP, json!({ "zone": 2 }));
-                s.expect_mana(P1, 2);
+                s.expect_mana(P1, 3);
             }
 
             #[test]
             fn issue_4440_a_trap_or_a_field_trap_gains_no_mana() {
                 let mut s = scenario(json!({
-                    "p1": { "hand": [TESLA, SHEEPISH, STOCKPILE], "field": [card_spec(CRACKER, true)] },
-                    "p2": { "hand": [STOCKPILE] },
+                    "p1": { "hand": [TESLA, SHEEPISH, SPELL], "field": [card_spec(CRACKER, true)] },
+                    "p2": { "hand": [SPELL] },
                 }));
                 s.play(TESLA, json!({ "zone": 1 }));
                 s.play(SHEEPISH, json!({ "zone": 2 }));
-                s.expect_mana(P1, 4);
+                s.expect_mana(P1, 5);
             }
         }
 
@@ -357,8 +357,8 @@ mod tests {
             fn r767000_through_v0_6_11c_the_base_face_s_traps_cost_0() {
                 kept(|| {
                     let s = scenario(json!({
-                        "p1": { "hand": [THREE_TRAP, STOCKPILE], "field": [CRACKER] },
-                        "p2": { "hand": [STOCKPILE] },
+                        "p1": { "hand": [THREE_TRAP, SPELL], "field": [CRACKER] },
+                        "p2": { "hand": [SPELL] },
                     }));
                     assert_eq!(cost_of(&s, THREE_TRAP), 0);
                 });
@@ -368,12 +368,12 @@ mod tests {
             fn r767000_through_v0_6_11c_a_radiant_one_gained_1_mana_after_a_trap_or_a_field_trap() {
                 kept(|| {
                     let mut s = scenario(json!({
-                        "p1": { "hand": [TESLA, SHEEPISH, STOCKPILE], "field": [card_spec(CRACKER, true)] },
-                        "p2": { "hand": [STOCKPILE] },
+                        "p1": { "hand": [TESLA, SHEEPISH, SPELL], "field": [card_spec(CRACKER, true)] },
+                        "p2": { "hand": [SPELL] },
                     }));
                     s.play(TESLA, json!({ "zone": 1 }));
                     s.play(SHEEPISH, json!({ "zone": 2 }));
-                    s.expect_mana(P1, 6);
+                    s.expect_mana(P1, 7);
                 });
             }
         }

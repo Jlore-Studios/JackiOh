@@ -3,33 +3,40 @@
 //!
 //! - [`reassess`]: after a result commits (R7860001), an hour count past a hard limit (R7860010) or a block
 //!   (R7860008), one transaction locks the token, lapses an ended suspension (clearing its hour, R7860022),
-//!   judges the games since its standing began and writes the outcome. A change of standing or a new strike
-//!   is a feed row for the owner (R7860019);
+//!   judges the games since its standing began and writes the outcome, a standing throttle's or suspension's
+//!   reasons kept (R9412000). A change of standing or a new strike is a feed row for the owner (R7860019);
 //!   `Disabled` revokes the token and raises `bot.disabled` (R7860018).
 //! - [`admission`] and [`admit`]: what a token's standing lets it play now (R7860017), for the socket's seat
 //!   check and for part 5's queues.
 //! - [`HourTally`]: a token's refused requests and queue churn, counted in memory and flushed with the token's
 //!   once-a-minute touch, so a flooding bot never turns each refusal into a write (R7860010).
 //! - [`get_standing`]: `GET /api/bot/v1/standing` (R7860020); [`moderation`]: the dashboard's list.
+//! - [`no_show`]: the row of a token's seat that never connected, which no actor counted (R9413000).
 
 use std::sync::{Arc, Mutex};
 
 use indexmap::IndexMap;
+use jackioh_engine::{GameOverReason, PlayerId};
 use jackioh_shared::bot_api::BotApiStanding;
+use jackioh_shared::bot_arena::ArenaKind;
 use jackioh_shared::bot_conduct::{
-    BotPlayMode, BotStanding, ConductReading, GameConduct, HourCounts, admits, lapse, readings, standing,
+    BotPlayMode, BotStanding, ConductReading, GameConduct, GameEnding, HourCounts, admits, lapse, readings,
+    standing,
 };
 use serde::Serialize;
 use serde_json::json;
 
-use super::store::{BotHourCountsRow, BotStandingRow, BotStandingUpdate};
-use crate::api::http::{ApiError, ApiResult, Req, lock, log_alert, now_ms, ok_of};
+use super::arena_store::ArenaMatchRow;
+use super::store::{BotConductRow, BotHourCountsRow, BotStandingRow, BotStandingUpdate};
+use crate::actor::contracts::RecordResultInput;
+use crate::actor::protocol::automated_of;
+use crate::api::http::{ApiError, ApiResult, Req, assert_active, lock, log_alert, now_ms, ok_of};
 use crate::app::App;
 use crate::config::{
     BOT_CONDUCT_HOUR_MS, BOT_CONDUCT_WINDOW_GAMES, BOT_HOUR_QUEUE_CHURN_MAX, BOT_HOUR_REFUSALS_MAX,
     BOT_OBJECTION_WINDOW_MS,
 };
-use crate::db::store::{StoreError, Tx};
+use crate::db::store::{MatchRow, Profile, ProfileKind, StoreError, Tx};
 use crate::notifications::store::NotificationKind;
 use crate::notifications::{Notice, notify};
 
@@ -135,6 +142,10 @@ async fn reassess_in_tx(app: &App, token_id: &str, now: i64) -> Result<Option<Ch
     } else {
         decision.standing
     };
+    // R9412000: while a throttle or suspension stands, the reasons that set it do too. The window after it
+    // judges nothing, or something else. `prior` is past `lapse`, so a strike in the pass that ends a
+    // suspension is a new one and writes its own.
+    let kept = next == prior && matches!(next, BotStanding::Throttled | BotStanding::Suspended);
     let update = BotStandingUpdate {
         standing: next,
         strikes: decision.strikes,
@@ -148,7 +159,11 @@ async fn reassess_in_tx(app: &App, token_id: &str, now: i64) -> Result<Option<Ch
         } else {
             since
         },
-        reasons: decision.reasons,
+        reasons: if kept {
+            row.reasons.clone()
+        } else {
+            decision.reasons
+        },
     };
     let held = BotStandingUpdate {
         standing: row.standing,
@@ -376,6 +391,100 @@ pub fn as_of(row: BotStandingRow, now: i64) -> BotStandingRow {
         },
         None => row,
     }
+}
+
+/// R9413000: the row a token's seat that never connected gets from its disconnect, for the result's write to
+/// record; `None` when there is none to add. An actor starts a seat's row as its socket attaches (R7859005),
+/// so a no-show has none in `input`. A qualifier counts none (R7861001), and neither does a seat the server
+/// would have refused the token: throttled, suspended, disabled, revoked or expired since it was paired, or an
+/// account that may not play.
+pub(crate) async fn no_show(
+    tx: &mut Tx<'_>,
+    input: &RecordResultInput,
+    match_row: &MatchRow,
+    arena: Option<&ArenaMatchRow>,
+    profiles: &IndexMap<String, Profile>,
+) -> Result<Option<BotConductRow>, StoreError> {
+    if input.outcome.reason != GameOverReason::Disconnect {
+        return Ok(None);
+    }
+    let Some(winner) = input.outcome.winner.player() else {
+        return Ok(None);
+    };
+    // R677: `input.seats` credits whoever plays each seat now, while a binding, an arena seat and a conduct row
+    // go by the seat the account began in, which `match_row` lists.
+    let (first, second) = &input.seats;
+    let loser = &if first.player == winner { second } else { first }.profile_id;
+    let (home, other) = match &match_row.players {
+        (p1, p2) if p1 == loser => (PlayerId::P1, p2),
+        (p1, p2) if p2 == loser => (PlayerId::P2, p1),
+        _ => return Ok(None),
+    };
+    let token_id = match arena {
+        Some(arena) if arena.kind == ArenaKind::Qualifier => None,
+        Some(arena) => arena.seat(home).map(|seat| seat.token_id.clone()),
+        // A Conquest game's binding is its series' (R7862009).
+        None => super::people::bindings_of(tx, &input.match_id)
+            .await?
+            .into_iter()
+            .find(|binding| &binding.profile_id == loser)
+            .map(|binding| binding.token_id),
+    };
+    let Some(token_id) = token_id else {
+        return Ok(None);
+    };
+    if input.conduct.iter().any(|row| row.token_id == token_id) {
+        return Ok(None);
+    }
+    // What the seat check would have answered (`seat_refusal`), read without locking the token's row: this
+    // transaction goes on to lock seasons, economy accounts and profiles.
+    let automated = match_row.loadouts.as_ref().map(automated_of);
+    let vs_person = !automated.is_some_and(|automated| automated[home.opponent()])
+        && profiles
+            .get(other)
+            .is_none_or(|profile| profile.kind != ProfileKind::Bot);
+    let owners = tx.bot_tokens_list_of(std::slice::from_ref(loser)).await?;
+    let standing = owners
+        .get(loser)
+        .into_iter()
+        .flatten()
+        .find(|token| token.id == token_id && token.is_live(input.at))
+        .and_then(|token| BotStanding::parse(&token.standing));
+    let Some(standing) = standing else {
+        return Ok(None);
+    };
+    let hour = tx
+        .bot_conduct_arena_since(&token_id, input.at - BOT_CONDUCT_HOUR_MS)
+        .await?;
+    let mode = if vs_person {
+        BotPlayMode::Human
+    } else {
+        BotPlayMode::Arena
+    };
+    let account_plays = profiles
+        .get(loser)
+        .is_some_and(|profile| assert_active(profile).is_ok());
+    if !account_plays || admits(standing, mode, u32::try_from(hour).unwrap_or(u32::MAX)).is_err() {
+        return Ok(None);
+    }
+    Ok(Some(BotConductRow {
+        match_id: input.match_id.clone(),
+        seat: home,
+        token_id,
+        refused: 0,
+        too_fast: 0,
+        expired: 0,
+        malformed: 0,
+        recorded_at: input.at,
+        actions_sent: 0,
+        turns: 0,
+        clock_turns: 0,
+        idle_turns: 0,
+        ending: Some(GameEnding::Abandon),
+        ended_turn: Some(input.turns.max(0)),
+        vs_person,
+        objected: false,
+    }))
 }
 
 /// R7860020: what the route answers for `row` at `now`.

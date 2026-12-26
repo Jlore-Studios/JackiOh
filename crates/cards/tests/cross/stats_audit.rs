@@ -50,7 +50,7 @@ const UNDECLARED: [(&str, Row, &str); 4] = [
     ("classicplus-042", Row::Choice, "the problem taken of the three offered"),
     ("stinkyscape-086", Row::X, "the X of its Tribute X"),
     ("stinkyscapeplus-078", Row::Choice, "Radiant: the lane the slash runs through"),
-    ("vainglorious-124", Row::Choice, "the Note it casts and Viola starts with"),
+    ("vainglorious-124", Row::Choice, "the Note it adds and Viola starts with"),
 ];
 
 const ROWS: [Row; 4] = [Row::X, Row::Embiggen, Row::Choice, Row::Outcome];

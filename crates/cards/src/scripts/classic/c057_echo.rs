@@ -121,7 +121,7 @@ mod tests {
                 s.play(ECHO, json!({}));
                 assert_no_prompt(&s);
                 s.expect_in_zone(ECHO, "graveyard");
-                s.expect_mana(PlayerId::P1, 4);
+                s.expect_mana(PlayerId::P1, 5);
                 // What it copied is the last Spell, so a second Echo copies The Coin too, never Echo.
                 assert_eq!(js(&last_spell_played(s.state())), json!({ "defId": COIN, "radiant": false }));
             }
@@ -137,7 +137,7 @@ mod tests {
                 s.play(ECHO, json!({ "targets": pick::hero("p2") }));
                 assert_eq!(hits(s.events(), "hero-p2"), vec![4, 4]);
                 // Wildfire (1) and Echo (1): no mana came from The Coin.
-                s.expect_mana(PlayerId::P1, 2);
+                s.expect_mana(PlayerId::P1, 3);
                 assert_eq!(js(&last_spell_played(s.state())), json!({ "defId": WILDFIRE, "radiant": false }));
             }
 
@@ -156,7 +156,7 @@ mod tests {
                     assert!(card.get("copies").is_none());
                     s.play(ECHO, json!({}));
                     s.expect_in_zone(ECHO, "graveyard");
-                    s.expect_mana(PlayerId::P1, 3);
+                    s.expect_mana(PlayerId::P1, 4);
                     assert!(last_spell_played(s.state()).is_none());
                 });
             }
@@ -201,11 +201,11 @@ mod tests {
             fn r399_a_countered_spell_was_never_played_and_is_never_the_last_spell() {
                 let mut s = scenario(json!({
                     "p1": { "hand": [WILDFIRE, ECHO], "backrow": [GRAND] },
-                    "p2": { "hand": [STOCKPILE, VANILLA] },
+                    "p2": { "hand": [SPELL, VANILLA] },
                 }));
                 s.play(WILDFIRE, json!({ "targets": pick::hero("p2") }));
                 s.end_turn();
-                s.play(STOCKPILE, json!({}));
+                s.play(SPELL, json!({}));
                 assert!(s.last_events().iter().map(js).any(|event| event["type"] == "countered"));
                 assert_eq!(js(&last_spell_played(s.state())), json!({ "defId": WILDFIRE, "radiant": false }));
             }
@@ -273,7 +273,7 @@ mod tests {
                 s.play(ECHO, json!({ "targets": [{ "pick": "instance", "instanceId": menace }] }));
                 s.expect_stats(MENACE, json!({ "health": 1 }));
                 s.expect_in_zone(ECHO, "graveyard");
-                s.expect_mana(PlayerId::P1, 2);
+                s.expect_mana(PlayerId::P1, 3);
             }
 
             #[test]
@@ -418,7 +418,7 @@ mod tests {
 
             #[test]
             fn r547_the_copied_faces_yellow_glow_answers_for_echo_in_hand_and_its_combo_resolves_for_echos_play() {
-                let mut s = scenario(json!({ "p1": { "hand": [RAPID, RAPID, RAPID, ECHO], "library": [MENACE, MENACE, MENACE, MENACE] } }));
+                let mut s = scenario(json!({ "p1": { "hand": [RAPID, RAPID, RAPID, RAPID, ECHO], "library": [MENACE, MENACE, MENACE, MENACE] } }));
                 let rapids: Vec<String> =
                     s.hand(PlayerId::P1).iter().filter(|held| held.def_id == RAPID).map(|held| held.id.clone()).collect();
                 for card in &rapids {
@@ -436,8 +436,8 @@ mod tests {
                     // back to the bottom of its deck by the clause Pile On had before issue #7203 (R7203031), where neither player sees it.
                     let mut s = scenario(json!({
                         "active": "p2",
-                        "p1": { "hand": [ECHO, VANILLA], "library": [STOCKPILE, MENACE, VANILLA, STOCKPILE] },
-                        "p2": { "hand": [PILE_ON], "field": [VANILLA], "library": [STOCKPILE, STOCKPILE] },
+                        "p1": { "hand": [ECHO, VANILLA], "library": [SPELL, MENACE, VANILLA, SPELL] },
+                        "p2": { "hand": [PILE_ON], "field": [VANILLA], "library": [SPELL, SPELL] },
                     }));
                     let fused = subsystems::rebuild_fused_def(s.state_mut(), FUSED_PILE_ON, PlayerId::P2)
                         .expect("Pile On and Book Worm fuse");
@@ -458,11 +458,11 @@ mod tests {
                         own_view(&s, PlayerId::P1).map(|card| card["copies"]["defId"].clone()),
                         Some(json!(FUSED_PILE_ON)),
                     );
-                    let permanents = s.pile(PlayerId::P1, "library").iter().filter(|card| card.def_id != STOCKPILE).count();
-                    assert_eq!(permanents, 2, "p1 drew its top Stockpile; a Menace and a Vanilla are left to Recruit");
+                    let permanents = s.pile(PlayerId::P1, "library").iter().filter(|card| card.def_id != SPELL).count();
+                    assert_eq!(permanents, 2, "p1 drew its top Spell; a Menace and a Vanilla are left to Recruit");
                     s.play(ECHO, json!({}));
-                    s.expect_mana(PlayerId::P1, 3);
-                    assert!(s.pile(PlayerId::P1, "library").iter().all(|card| card.def_id == STOCKPILE));
+                    s.expect_mana(PlayerId::P1, 4);
+                    assert!(s.pile(PlayerId::P1, "library").iter().all(|card| card.def_id == SPELL));
                     let units = (1..=5).filter(|lane| s.unit(PlayerId::P1, *lane).is_some()).count();
                     assert_eq!(units, permanents);
                 });
@@ -559,8 +559,8 @@ mod tests {
                 s.play(ECHO, json!({}));
                 assert_no_prompt(&s);
                 s.expect_in_zone(ECHO, "graveyard");
-                // 4 mana, Echo's (1) paid, then The Coin's base "Gain 1 mana" twice: the play and its repeat.
-                s.expect_mana(PlayerId::P1, 5);
+                // 5 mana, Echo's (1) paid, then The Coin's base "Gain 1 mana" twice: the play and its repeat.
+                s.expect_mana(PlayerId::P1, 6);
                 assert_eq!(js(&last_spell_played(s.state())), json!({ "defId": COIN, "radiant": false }));
             }
 
@@ -574,7 +574,7 @@ mod tests {
                 s.play(ECHO, json!({ "targets": pick::hero("p2") }));
                 s.answer(pick::hero("p2"));
                 assert_eq!(hits(s.events(), "hero-p2"), vec![4, 4, 4]);
-                s.expect_mana(PlayerId::P1, 2);
+                s.expect_mana(PlayerId::P1, 3);
             }
         }
     }

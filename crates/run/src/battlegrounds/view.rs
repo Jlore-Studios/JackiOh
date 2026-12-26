@@ -4,14 +4,18 @@ use jackioh_engine::wire::Keyword;
 use serde::{Deserialize, Serialize};
 
 use super::content::{BgContent, BgTrigger};
+use super::offers::augments_left;
 use super::rules::{Source, targets_of};
-use super::shop::{power_refusal, price_of, refresh_price, sale_of, slots_at, stats_of, tier_up_price};
+use super::shop::{
+    completes_set, power_refusal, price_of, refresh_price, sale_of, slots_at, stats_of, tier_up_price,
+};
 use super::{BgCard, BgFoe, BgPhase, BgResult, BgSeat, BgStanding, BgState, BgTribe};
 use crate::config::{
-    BG_AUGMENT_ROUNDS, BG_AUGMENT_SECONDS, BG_BACKROW_SLOTS, BG_COMBAT_SECONDS_MAX, BG_GOLD_MAX, BG_HAND_MAX,
-    BG_HERO_HEALTH, BG_HERO_SECONDS, BG_LANES, BG_POOL_COPIES, BG_REFRESH_PRICE, BG_RIVAL_RESULTS,
-    BG_ROUNDS_MAX, BG_SEATS_MAX, BG_SEATS_MIN, BG_SELL_PRICE, BG_SHOP_SECONDS, BG_SHOP_SECONDS_MAX,
-    BG_SHOP_SECONDS_STEP, BG_SHOP_UNITS, BG_TIER_COST, BG_TIER_MAX, BG_UNIT_PRICE,
+    BG_AUGMENT_ROUNDS, BG_AUGMENT_SECONDS, BG_BACKROW_SLOTS, BG_BOT_NOISE, BG_COMBAT_SECONDS_MAX,
+    BG_GOLD_MAX, BG_HAND_MAX, BG_HERO_HEALTH, BG_HERO_SECONDS, BG_LANES, BG_POOL_COPIES, BG_RADIANT_FACTOR,
+    BG_REFRESH_PRICE, BG_RIVAL_RESULTS, BG_ROUNDS_MAX, BG_SEATS_MAX, BG_SEATS_MIN, BG_SELL_PRICE,
+    BG_SHOP_SECONDS, BG_SHOP_SECONDS_MAX, BG_SHOP_SECONDS_STEP, BG_SHOP_UNITS, BG_TIER_COST, BG_TIER_MAX,
+    BG_UNIT_PRICE,
 };
 
 /// A card as its own player sees it. Its name, art and text are its entry's, by `id`.
@@ -38,10 +42,14 @@ pub struct BgCardView {
     pub dormant: i32,
     /// What it costs in the shop, or what selling it pays.
     pub gold: i32,
-    /// The Units it may be aimed at as it is played, absent when it is not aimed.
+    /// The Units it may be aimed at as it is played, absent when it is not aimed, and for a Unit in the shop.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub targets: Option<Vec<u32>>,
+    /// A shop's Unit that would fuse with the copies its player holds, once bought (R9260000).
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    #[cfg_attr(feature = "ts", ts(as = "Option<bool>", optional))]
+    pub completes: bool,
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
@@ -89,6 +97,8 @@ pub struct BgOfferView {
     pub options: Vec<String>,
     /// Which were swapped already.
     pub swapped: Vec<bool>,
+    /// Which can be: not swapped yet, and an augment is left to take its place.
+    pub swappable: Vec<bool>,
 }
 
 /// The viewer's own seat, whole.
@@ -124,6 +134,8 @@ pub struct BgOwnView {
     pub power_targets: Option<Vec<u32>>,
     pub power_uses: i32,
     pub letters: String,
+    /// Its accepted actions this shop, of `BG_ACTIONS_MAX`.
+    pub actions: i32,
     pub ready: bool,
 }
 
@@ -256,24 +268,30 @@ fn next_of(state: &BgState, seat: usize) -> Option<BgFoe> {
 fn own_view(state: &BgState, content: &BgContent, own: &BgSeat) -> BgOwnView {
     let held = |card: &BgCard| card_view(content, own, card, sale_of(content, own, card));
     let sold = |card: &BgCard| card_view(content, own, card, price_of(content, own, card));
-    let in_hand = |card: &BgCard| {
-        let (source, on) = if content.spells.contains_key(&card.id) {
-            (Source::Spell(card.id.clone()), BgTrigger::Cast)
+    let offered = |card: &BgCard| BgCardView {
+        completes: completes_set(content, own, card),
+        ..sold(card)
+    };
+    let spell_targets =
+        |card: &BgCard| targets_of(content, own, &Source::Spell(card.id.clone()), BgTrigger::Cast);
+    let in_hand = |card: &BgCard| BgCardView {
+        targets: if content.spells.contains_key(&card.id) {
+            spell_targets(card)
         } else {
-            (Source::Unit(card.uid), BgTrigger::Cry)
-        };
-        BgCardView {
-            targets: targets_of(content, own, &source, on),
-            ..held(card)
-        }
+            targets_of(content, own, &Source::Unit(card.uid), BgTrigger::Cry)
+        },
+        ..held(card)
     };
     let row = |row: &[Option<BgCard>]| row.iter().map(|card| card.as_ref().map(held)).collect();
     BgOwnView {
         hero_offer: own.hero_offer.clone(),
         gold: own.gold,
         shop: BgShopView {
-            units: own.shop.units.iter().map(sold).collect(),
-            spell: own.shop.spell.as_ref().map(sold),
+            units: own.shop.units.iter().map(offered).collect(),
+            spell: own.shop.spell.as_ref().map(|card| BgCardView {
+                targets: spell_targets(card),
+                ..sold(card)
+            }),
             backrow: own.shop.backrow.as_ref().map(sold),
             frozen: own.shop.frozen,
             closed: state.phase == BgPhase::Shop && own.is_closed(state.round),
@@ -294,6 +312,12 @@ fn own_view(state: &BgState, content: &BgContent, own: &BgSeat) -> BgOwnView {
         offer: own.offer.as_ref().map(|offer| BgOfferView {
             options: offer.options.clone(),
             swapped: offer.swapped.clone(),
+            swappable: (0..offer.options.len())
+                .map(|index| {
+                    offer.swapped.get(index) == Some(&false)
+                        && !augments_left(state, content, own, &offer.beside(index)).is_empty()
+                })
+                .collect(),
         }),
         augments: own.augments.iter().map(|held| held.id.clone()).collect(),
         standing: own.standing.clone(),
@@ -301,6 +325,7 @@ fn own_view(state: &BgState, content: &BgContent, own: &BgSeat) -> BgOwnView {
         power_targets: targets_of(content, own, &Source::Power, BgTrigger::Power),
         power_uses: own.power_uses,
         letters: own.letters.clone(),
+        actions: own.counts.actions,
         ready: own.ready,
     }
 }
@@ -318,6 +343,7 @@ fn card_view(content: &BgContent, own: &BgSeat, card: &BgCard, gold: i32) -> BgC
         dormant: card.dormant,
         gold,
         targets: None,
+        completes: false,
     }
 }
 
@@ -358,8 +384,12 @@ pub struct BgConstants {
     pub unit_price: i32,
     pub sell_price: i32,
     pub refresh_price: i32,
+    /// What a Radiant copy multiplies its entry's stats by.
+    pub radiant_factor: i32,
     pub augment_rounds: Vec<i32>,
     pub rounds_max: i32,
+    /// How many strengths a bot may have, from 1.
+    pub bot_strengths: usize,
 }
 
 pub fn bg_constants() -> BgConstants {
@@ -380,7 +410,9 @@ pub fn bg_constants() -> BgConstants {
         unit_price: BG_UNIT_PRICE,
         sell_price: BG_SELL_PRICE,
         refresh_price: BG_REFRESH_PRICE,
+        radiant_factor: BG_RADIANT_FACTOR,
         augment_rounds: BG_AUGMENT_ROUNDS.to_vec(),
         rounds_max: BG_ROUNDS_MAX,
+        bot_strengths: BG_BOT_NOISE.len(),
     }
 }

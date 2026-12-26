@@ -1,5 +1,5 @@
 //! #98 Heroic Power (SPEC §8.5, §6.2 "Start of Game", Quickdraw, Activate; R43, R103, R352, R752–R761,
-//! R3134002, R3551002, R4828000, R753, R380, R77, R1430, R1431, R97, R311, R386).
+//! R3134002, R3551002, R4353021, R4828000, R753, R380, R77, R1430, R1431, R97, R311, R386, R9280003).
 //! The fourteen powers live in `subsystems/hero_power.rs` (R43); `power_abilities` declares each as an
 //! Activate ability (R384, R752) present only while the card has that power. State is on the instance
 //! (`memory.power`), never a module variable (R43, §10.1). Discovers resume at `hero_power`
@@ -35,7 +35,27 @@ fn heroic_power(radiant: bool, discovers: bool, edition: subsystems::PowerEditio
     }
 }
 
+/// R9280003: "Overload ({overload}). Discover …", both its Cry's.
+fn overloading(script: Script) -> Script {
+    Script {
+        cry: Some(hook(|ctx| {
+            vec![
+                next_turn_mana(json_as(json!({ "amount": -param(&*ctx, "overload") }))),
+                subsystems::discover_power(),
+            ]
+        })),
+        ..script
+    }
+}
+
 pub fn script() -> CardScripts {
+    CardScripts {
+        base: overloading(heroic_power(false, true, subsystems::PowerEdition::EndTimes)),
+        radiant: overloading(heroic_power(true, true, subsystems::PowerEdition::EndTimes)),
+    }
+}
+
+pub fn script_before_9280() -> CardScripts {
     CardScripts {
         base: heroic_power(false, true, subsystems::PowerEdition::EndTimes),
         radiant: heroic_power(true, true, subsystems::PowerEdition::EndTimes),
@@ -258,6 +278,19 @@ mod tests {
         (s, card)
     }
 
+    #[test]
+    fn r9280003_r4353021_its_cry_overloads_1_on_both_faces_before_the_discover() {
+        for radiant in [false, true] {
+            let (s, _) = played("hp-overload", radiant);
+            assert_eq!(s.state().players.p1.mana.next_turn_mod, -1, "radiant {radiant}");
+            assert!(!s.prompt_modes().is_empty(), "the Discover is open");
+            crate::under_kept(HEROIC, script_before_9280(), || {
+                let (s, _) = played("hp-overload", radiant);
+                assert_eq!(s.state().players.p1.mana.next_turn_mod, 0, "R767000: none before #9280");
+            });
+        }
+    }
+
     fn offering_seed_with(prefix: &str, name: &str, radiant_face: bool) -> String {
         seed_where(prefix, |seed| played(seed, radiant_face).0.prompt_modes().iter().any(|offered| offered == name))
     }
@@ -311,12 +344,18 @@ mod tests {
                     .collect();
                 assert!(kinds.contains(&json!("Indestructible")));
                 let text = face["text"].as_str().unwrap_or_default();
-                assert!(text.contains("Cry: Discover one of 14 powers. Each is an Activate that spends its (X)."));
+                assert!(text.contains(
+                    "Cry: Overload ({overload}). Discover one of 14 powers. Each is an Activate that spends its (X)."
+                ));
                 assert!(!text.contains("Start of game"));
                 assert!(!text.contains("Playing it") && !text.contains("Once per turn, spend"));
             }
             assert_eq!(
                 def["params"][0],
+                json!({ "key": "overload", "base": 1, "radiant": 1, "better": "down", "step": 1, "min": 1, "read": "cry" }),
+            );
+            assert_eq!(
+                def["params"][1],
                 json!({ "key": "shot", "base": 2, "radiant": 4, "better": "up", "step": 2, "min": 1, "power": "burn" }),
             );
             let keys: Vec<Value> = def["params"]
@@ -328,9 +367,12 @@ mod tests {
                 .collect();
             assert_eq!(
                 keys,
-                ["shot", "tapDraw", "tapDamage", "ping", "stitchCost", "armor", "insect", "discount", "fruitCost", "endTimes", "endTimesCut"]
-                    .map(|key| json!(key))
-                    .to_vec(),
+                [
+                    "overload", "shot", "tapDraw", "tapDamage", "ping", "stitchCost", "armor", "insect", "discount",
+                    "fruitCost", "endTimes", "endTimesCut",
+                ]
+                .map(|key| json!(key))
+                .to_vec(),
             );
             assert_eq!(def["refs"], json!([RUSH_TOKEN, FELINOR_TOKEN, GHOUL_TOKEN]));
         }
@@ -1246,7 +1288,7 @@ mod tests {
             s.activate(&card, json!({}));
             let hand = s.hand(P1);
             let conjure = must(hand.iter().find(|entry| entry.def_id == CONJURE_KY).cloned(), "Conjure KY");
-            assert_eq!(effective(&s, &conjure), 0);
+            assert_eq!(effective(&s, &conjure), 1); // 3 − 2
             assert_eq!(effective(&s, &must(hand.iter().find(|entry| entry.def_id == SPARE).cloned(), "Reno")), 3);
         }
 
@@ -1263,7 +1305,8 @@ mod tests {
         }
     }
 
-    // R1430: each number is its power's (`Param.power`); tuning reaches only the current power's numbers.
+    // R1430: each number but the Cry's own `overload` (R9280003) is its power's (`Param.power`); tuning reaches
+    // only the current power's numbers.
     // R1431: Life Tap's damage is printed on the base face alone, so tuned there alone.
 
     mod n98_heroic_power_each_number_is_its_power_s_r1430_r1431 {
@@ -1327,7 +1370,11 @@ mod tests {
             crate::register_all();
             let def = def_json(HEROIC);
             let params = crate::card_def(HEROIC).params.unwrap_or_default();
-            for param in &params {
+            // R9280003: the Cry's Overload is the card's own, no power's.
+            let (of_the_card, of_a_power): (Vec<_>, Vec<_>) =
+                params.iter().partition(|param| param.power.is_none());
+            assert_eq!(of_the_card.iter().map(|param| param.key.as_str()).collect::<Vec<_>>(), vec!["overload"]);
+            for param in of_a_power {
                 let power = must(param.power.as_deref(), "each number names its power");
                 let owner = must(subsystems::power_by_name(power), "the power the number names");
                 let words = [owner.label, owner.radiant_label].map(written).concat();
@@ -1393,14 +1440,18 @@ mod tests {
         }
 
         #[test]
-        fn r1430_kys_constant_lists_only_the_numbers_of_the_power_the_card_has() {
+        fn r1430_kys_constant_lists_the_card_s_own_numbers_and_only_those_of_the_power_it_has() {
             crate::register_all();
             for (power, radiant_face, listed) in [
-                ("insect", false, vec!["cost", "keyword:Activate", "param:insect"]),
-                ("burn", true, vec!["cost", "keyword:Activate", "param:shot"]),
-                ("draw", false, vec!["cost", "keyword:Activate", "param:tapDraw", "param:tapDamage"]),
-                ("draw", true, vec!["cost", "keyword:Activate", "param:tapDraw"]),
-                ("recruit", false, vec!["cost", "keyword:Activate"]),
+                ("insect", false, vec!["cost", "keyword:Activate", "param:overload", "param:insect"]),
+                ("burn", true, vec!["cost", "keyword:Activate", "param:overload", "param:shot"]),
+                (
+                    "draw",
+                    false,
+                    vec!["cost", "keyword:Activate", "param:overload", "param:tapDraw", "param:tapDamage"],
+                ),
+                ("draw", true, vec!["cost", "keyword:Activate", "param:overload", "param:tapDraw"]),
+                ("recruit", false, vec!["cost", "keyword:Activate", "param:overload"]),
             ] {
                 let (s, card) = on_field(power, OnField { radiant_face, ..OnField::default() });
                 assert_eq!(listed_numbers(&s, &card), listed, "{power} radiant {radiant_face}");
@@ -1412,11 +1463,14 @@ mod tests {
             }));
             let held = s.card(HEROIC).clone();
             let held = set_power(&mut s, &held, "recruit");
-            assert_eq!(listed_numbers(&s, &held), vec!["cost", "keyword:Activate"]);
+            assert_eq!(listed_numbers(&s, &held), vec!["cost", "keyword:Activate", "param:overload"]);
             s.play(KYS_CONSTANT, json!({ "targets": pick::instance(&held) }));
-            assert!(tuned_keys(&s, &held).iter().all(|key| key == "Activate"), "{:?}", tuned_keys(&s, &held));
+            let tuned = tuned_keys(&s, &held);
+            assert!(tuned.iter().all(|key| key == "Activate" || key == "overload"), "{tuned:?}");
+            // One of the three listed was set, and only one.
             let cost_set = effective(&s, s.card(HEROIC)) == 3;
-            assert!(cost_set != tuned_keys(&s, &held).contains(&"Activate".to_string()));
+            let set = [cost_set, tuned.iter().any(|key| key == "Activate"), tuned.iter().any(|key| key == "overload")];
+            assert_eq!(set.into_iter().filter(|set| *set).count(), 1, "{tuned:?}, cost set: {cost_set}");
         }
 
         #[test]
@@ -1599,7 +1653,7 @@ mod tests {
             assert_eq!(panel_price(&s), 8);
             s.end_turn();
             assert_eq!(panel_price(&s), 8);
-            // MAX_MANA is 4 (§2.3): top p1 up so the (8) is payable.
+            // MAX_MANA is 5 (§2.3): top p1 up so the (8) is payable.
             s.state_mut().players.p1.mana.current = 10;
             s.activate(&card, json!({}));
             s.expect_mana(P1, 2);

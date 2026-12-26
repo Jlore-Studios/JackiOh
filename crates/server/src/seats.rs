@@ -25,6 +25,8 @@ pub enum Seat {
     Series { id: String, game: Option<String> },
     /// A live co-op match, by id (R1065000).
     Duos(String),
+    /// A Battlegrounds game it is not placed in yet (R9256005).
+    Battlegrounds(String),
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -103,7 +105,9 @@ fn admits(held: &Held, seat: &Seat) -> bool {
 /// A match or co-op match by id, a series by id on any game.
 fn same_game(held: &Seat, seat: &Seat) -> bool {
     match (held, seat) {
-        (Seat::Match(a), Seat::Match(b)) | (Seat::Duos(a), Seat::Duos(b)) => a == b,
+        (Seat::Match(a), Seat::Match(b))
+        | (Seat::Duos(a), Seat::Duos(b))
+        | (Seat::Battlegrounds(a), Seat::Battlegrounds(b)) => a == b,
         (Seat::Series { id: a, .. }, Seat::Series { id: b, .. }) => a == b,
         _ => false,
     }
@@ -372,6 +376,7 @@ pub fn held_seats(
     seated: &[SeatedProfile],
     series: &[SeriesSeats],
     duos: &[DuosSeats],
+    battlegrounds: &[(String, String)],
 ) -> IndexMap<String, Seat> {
     let mut record: IndexMap<String, Seat> = seated
         .iter()
@@ -400,6 +405,11 @@ pub fn held_seats(
             if !record.contains_key(person) {
                 record.insert(person.clone(), Seat::Duos(one.id.clone()));
             }
+        }
+    }
+    for (person, game) in battlegrounds {
+        if !record.contains_key(person) {
+            record.insert(person.clone(), Seat::Battlegrounds(game.clone()));
         }
     }
     record
@@ -433,8 +443,9 @@ async fn read_record(app: &App) -> Result<IndexMap<String, Seat>, StoreError> {
             DuosSeats { id: row.id, people }
         })
         .collect();
+    let battlegrounds = tx.battlegrounds_live_seats().await?;
     tx.commit().await?;
-    Ok(held_seats(&seated, &series, &duos))
+    Ok(held_seats(&seated, &series, &duos, &battlegrounds))
 }
 
 /// R1523000: before the port opens and any loop starts, the epoch moves on, fencing an older
@@ -915,6 +926,7 @@ mod tests {
                 id: "d1".to_string(),
                 people: vec!["both".to_string(), "duo".to_string()],
             }],
+            &[("lobby".to_string(), "b1".to_string())],
         );
         let expected: IndexMap<String, Seat> = [
             ("solo", game("m1")),
@@ -924,6 +936,7 @@ mod tests {
             ("picking", series("s1", None)),
             ("between", series("s2", None)),
             ("duo", Seat::Duos("d1".to_string())),
+            ("lobby", Seat::Battlegrounds("b1".to_string())),
         ]
         .into_iter()
         .map(|(profile, seat)| (profile.to_string(), seat))

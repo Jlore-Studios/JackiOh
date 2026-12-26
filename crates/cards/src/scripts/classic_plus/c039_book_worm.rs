@@ -3,6 +3,7 @@
 //! controller's turn places one; the Death reads them last-known (R78, R89) and adds that many random Books
 //! (non-token, every set, R380, R60); a full hand burns the rest. A bounced worm keeps nothing (R78). The
 //! Plague tag (#1828) puts it in a Plague pool (§5).
+//! Its tests also cite R97, R280, R386.
 
 use jackioh_engine::effects::{add_random_from_catalog, place_plague};
 use jackioh_engine::prelude::*;
@@ -275,6 +276,7 @@ mod tests {
             let mut s = on_field(true, &[FILLER, FILLER]);
             next_own_turn(&mut s);
             next_own_turn(&mut s);
+            s.card_mut(WORM).damage = 3; // of its 12 health: the Menace's 9 kills it
             let before = hand_ids(&s);
             s.attack(WORM, MENACE);
             let added: Vec<CardInstance> = s.hand(P1).into_iter().filter(|card| !before.contains(&card.id)).collect();

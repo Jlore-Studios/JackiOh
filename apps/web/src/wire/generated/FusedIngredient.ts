@@ -7,4 +7,8 @@ export type FusedIngredient = { defId: string,
 /**
  * Only ever `Some(true)`.
  */
-radiant?: true, };
+radiant?: true, 
+/**
+ * R9157000: the kept card, whose identity the fusion has. Only ever `Some(true)`.
+ */
+kept?: true, };

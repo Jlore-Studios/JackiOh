@@ -272,7 +272,7 @@ mod tests {
             s.end_turn(); // p2 ends, its mana refreshed to MAX_MANA and unspent
 
             let second = s.unit_at(PlayerId::P1, 2);
-            expect_bread(&mut s, &second, 5);
+            expect_bread(&mut s, &second, MAX_MANA + 1);
             s.expect_in_zone(&trap, "field");
             assert!(!s.pile(PlayerId::P1, "graveyard").iter().any(|card| card.id == trap.id));
         }

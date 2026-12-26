@@ -14,6 +14,8 @@ const GATLING_PEA: &str = "meditative-013";
 const ONE: &str = "stand-in (1) 1/2";
 const TWO: &str = "stand-in (2) 2/3";
 const THREE: &str = "stand-in (3) 3/4";
+/// The 2/3 a crystal cheaper than Fruit Tree.
+const DEAR_TWO_THREE: &str = "stand-in (3) 2/3";
 const TAUNT: &str = "stand-in (3) 3/4 Taunt";
 const LIB: &str = "stand-in (3) 3/3";
 const CURSORS: u32 = 4;
@@ -295,7 +297,14 @@ fn r7319000_decide_plays_cn_jade_well_over_a_2_3_on_every_cursor() {
 
 #[test]
 fn r7319000_decide_plays_fruit_tree_over_a_2_3_and_a_crystal_left_on_every_cursor() {
-    let state = scene(&[FRUIT_TREE, TWO], json!([]), json!([]), 3, 30, json!([TWO]));
+    let state = scene(
+        &[FRUIT_TREE, DEAR_TWO_THREE],
+        json!([]),
+        json!([]),
+        4,
+        30,
+        json!([TWO]),
+    );
     assert_eq!(
         first_plays(&state),
         vec![Some(FRUIT_TREE.to_string()); CURSORS as usize]

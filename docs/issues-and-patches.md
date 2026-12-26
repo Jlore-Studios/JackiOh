@@ -45,7 +45,7 @@ every push (#1370); not a promotion into production, whose commits each had thei
 | `kind:ai` | It changes the practice and ladder AI's decisions |
 | `kind:app` | It changes the client or the server, what players see and use |
 | `kind:internal` | CI, the bots, tooling, docs, tests or a refactor |
-| `tier:major` | A set ships: the next `v0.X.0` |
+| `tier:major` | A set ships, or the owner names the release a major (R9280001): the next `v0.X.0` |
 | `tier:micro` | Any other card change, whatever its size, its words alone or how cards look: the next letters, rolled up by the day's patch |
 | `tier:patch` | The day's patch (`patches cut`, R3944000). No pull request is labeled it: the cut opens its own promotion |
 
@@ -141,9 +141,9 @@ flag or label (#3944, R3944000).
 
 | Part | Name | Made when | What it is | On Patch notes |
 |---|---|---|---|---|
-| **Major** | `v0.X.0` | a set ships (`SHIPPED_SETS`, R1420): `patches ship` names it at once | a new release line | its own entry: the line's poster, summary and technical changes |
+| **Major** | `v0.X.0` | a set ships (`SHIPPED_SETS`, R1420), or the owner names the release a major (`MAJOR_RELEASES`, R9280001): `patches ship` names it at once | a new release line | its own entry: the line's poster, summary and technical changes |
 | **Patch** | `v0.X.Y` | once a day, `patches cut`, or by hand (the fast-forward) | every micro since the newest major or patch, rolled into one | its own entry: release art, the micros' notes merged, the micros under it as its snapshots |
-| **Micro** | `v0.X.Yb`, `c` … `z`, `aa` … | each merged card change that ships no set, whatever its size | one change, one snapshot | inside the patch that rolls it up; "Since the last patch" until then |
+| **Micro** | `v0.X.Yb`, `c` … `z`, `aa` … | each other merged card change, whatever its size | one change, one snapshot | inside the patch that rolls it up; "Since the last patch" until then |
 
 - **The day's patch is the release players read.** `patches-ship.yml` runs `patches cut` at 03:41 UTC,
   after the ship, so its pull request lands before the commit the daily production merge tests
@@ -152,11 +152,15 @@ flag or label (#3944, R3944000).
   has no patch. Majors and patches get GitHub releases; micros get none (R3944002).
 - **Fast-forward.** Actions -> patches ship -> Run workflow with `cut` ticked cuts the day's patch now,
   without waiting for production; `/promote` on the production issue then takes it live sooner. A major
-  needs no fast-forward: it is named the moment its set ships.
+  needs no fast-forward: it is named the moment its pull request lands.
 - **Size never makes a patch.** A balance pass over 15 families, a change 50 cards play differently by,
   a rule every game meets and a system the owner names (`SYSTEM_RELEASES`, R2529000) are each a micro,
   and go out in that day's patch. The classifier still measures size (`cargo jackioh classify`,
   R1365000), but no version follows it: a pull request's tier label is `tier:major` or `tier:micro`.
+- **A major with no set** (`MAJOR_RELEASES` in `crates/tools/src/classify.rs`, R9280001): the owner may
+  name a release a major by its tracker issue, as #9280's balance pass opened v0.10. Its fragment claims
+  it with `--major <issue>`, and `patches check` refuses one the list does not hold. Naming one is the
+  owner's call, never a builder's.
 - **A wrapped set** (`WRAPPED_SETS` in `crates/tools/src/classify.rs`, R2204000) opens no line: the
   owner may wrap a set into the current one, as Training Grounds joined Stinkyscape's v0.5, and its
   arrival is a micro. Wrapping is the owner's call, never a builder's.
@@ -326,7 +330,8 @@ through `aliases.json`'s `marked`; `versions: 4` is today's.
   changed how it plays, with no catalog change, is claimed with `--plays <ids>`, and a rule every
   game meets with `--rule`, as `cargo jackioh classify --base origin/main --parent-bin <main's
   jackioh>` names them (R1366000). A change to how cards look is claimed with `--visual`, and a
-  system the owner names with `--system <issue>` (R2529000). Cards whose statistics the owner
+  system the owner names with `--system <issue>` (R2529000), a major the owner names with
+  `--major <issue>` (R9280001). Cards whose statistics the owner
   restarts with nothing about them changed are claimed with `--restarts <ids>` (R8341012). After the branch merges `patches ship` promotes it, naming it
   the next micro (a major if it ships a set, R3944000), appending it to `patches.json` and bumping the
   catalog version everywhere it lives (`crates/cards/README.md` §6), and the next deploy reseeds the

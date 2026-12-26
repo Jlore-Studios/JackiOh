@@ -123,6 +123,8 @@ struct Written {
     /// What the reward hook paid each seat, by engine seat: `None` for an unpaid seat (a bot's side, no
     /// row, economy off) and for both on a repeat.
     economy: PerPlayer<Option<GameEconomy>>,
+    /// R9413000: the token whose seat never connected, given its row by this write.
+    no_show: Option<String>,
 }
 
 enum WriteError {
@@ -182,10 +184,11 @@ async fn write_result(
                 }
                 // R7860012: each token that drove a seat is judged on its games once they have landed.
                 let mut judged: Vec<&str> = Vec::new();
-                for row in &input.conduct {
-                    if !judged.contains(&row.token_id.as_str()) {
-                        judged.push(&row.token_id);
-                        crate::bot_api::conduct::reassess(app, &row.token_id, now_ms()).await;
+                let driven = input.conduct.iter().map(|row| row.token_id.as_str());
+                for token_id in driven.chain(written.no_show.as_deref()) {
+                    if !judged.contains(&token_id) {
+                        judged.push(token_id);
+                        crate::bot_api::conduct::reassess(app, token_id, now_ms()).await;
                     }
                 }
                 return Ok((written, finished));
@@ -216,6 +219,7 @@ async fn write_once(
             row: already,
             series: None,
             economy: PerPlayer::new(None, None),
+            no_show: None,
         });
     }
     // R7860001: each bot token's conduct lands with the result, and a repeat (above) writes none.
@@ -262,6 +266,19 @@ async fn write_once(
         .into_iter()
         .map(|profile| (profile.id.clone(), profile))
         .collect();
+    // R9413000: a token's seat that never connected has no row of its actor's, so its disconnect writes one.
+    let mut no_show = None;
+    if app.bot_api_live
+        && let Some(match_row) = &match_row
+        && let Some(row) = crate::bot_api::conduct::no_show(tx, input, match_row, arena.as_ref(), &by_id)
+            .await
+            .map_err(failed)?
+    {
+        tx.bot_conduct_record(std::slice::from_ref(&row))
+            .await
+            .map_err(failed)?;
+        no_show = Some(row.token_id);
+    }
     let rating_of = |seat: &MatchSeat| -> f64 {
         if let Some(profile) = by_id.get(&seat.profile_id) {
             return profile.glicko(ladder).rating;
@@ -549,6 +566,7 @@ async fn write_once(
         row,
         series: advanced,
         economy,
+        no_show,
     })
 }
 

@@ -568,6 +568,36 @@ pub(crate) fn stamp_wide(s: &mut jackioh_engine::testkit::Scenario, id: &str) {
     );
 }
 
+/// The `locked` events of the last action, in order, each as "p2 units 3".
+#[cfg(test)]
+pub(crate) fn lock_events(s: &jackioh_engine::testkit::Scenario) -> Vec<String> {
+    use jackioh_engine::prelude::*;
+    s.last_events()
+        .iter()
+        .filter_map(|event| match event {
+            GameEvent::Locked { player, row, lane } => Some(format!("{player} {row} {lane}")),
+            _ => None,
+        })
+        .collect()
+}
+
+/// Every Locked zone of the board, named as `lock_events` names one: p1's then p2's, units then backrow.
+#[cfg(test)]
+pub(crate) fn locked_zones(s: &jackioh_engine::testkit::Scenario) -> Vec<String> {
+    use jackioh_engine::prelude::*;
+    let mut zones = Vec::new();
+    for player in PLAYER_IDS {
+        for row in [Row::Units, Row::Backrow] {
+            for slot in jackioh_engine::zones::slots_of(player, row) {
+                if jackioh_engine::zones::is_locked(s.state(), slot) {
+                    zones.push(format!("{player} {row} {}", slot.lane));
+                }
+            }
+        }
+    }
+    zones
+}
+
 /// R3546001: stamps `giga` on the card `id` already on the field, as entering it GIGA would.
 #[cfg(test)]
 pub(crate) fn stamp_giga(s: &mut jackioh_engine::testkit::Scenario, id: &str) {

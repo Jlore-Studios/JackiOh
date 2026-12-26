@@ -7,7 +7,7 @@ use jackioh_engine::config::{
 use jackioh_engine::wire::{KeywordKind, PrintedRarity, SetName, Tag};
 
 use crate::assault::AssaultUpgradeKind;
-use crate::battlegrounds::BgAugmentTier;
+use crate::battlegrounds::{BgAugmentTier, BgTrigger};
 use crate::{RunByFight, RunNodeKind, RunTier};
 
 /// DR2: the letters of a seed.
@@ -196,38 +196,38 @@ const fn with_health(base: Handicap, hero_health: i32) -> Handicap {
 /// elite reads it (ghosts, bosses too); tiers 5, 10 and 15 are Easy's, Medium's and Hard's resources with
 /// their own health; `deck_size` is not read.
 pub const RUN_TIERS: [Handicap; RUN_ACTS * (RUN_ACT_TIERS + 1)] = [
-    tier_row(2, 0, -2, 2, 10),               // 1
-    tier_row(2, 0, -1, 2, 12),               // 2
-    tier_row(3, 0, -1, 2, 14),               // 3
-    tier_row(3, 0, -1, DRAW_EVERY_TURN, 16), // 4
+    tier_row(3, 0, -2, 2, 10),               // 1
+    tier_row(3, 0, -1, 2, 12),               // 2
+    tier_row(4, 0, -1, 2, 14),               // 3
+    tier_row(4, 0, -1, DRAW_EVERY_TURN, 16), // 4
     with_health(AI_DIFFICULTY.easy, 25),     // 5, the first mini-boss
-    tier_row(3, 0, 0, DRAW_EVERY_TURN, 18),  // 6
-    tier_row(4, 0, 0, DRAW_EVERY_TURN, 20),  // 7
-    tier_row(4, 0, 0, DRAW_EVERY_TURN, 22),  // 8
-    tier_row(4, 1, 0, DRAW_EVERY_TURN, 24),  // 9
+    tier_row(4, 0, 0, DRAW_EVERY_TURN, 18),  // 6
+    tier_row(5, 0, 0, DRAW_EVERY_TURN, 20),  // 7
+    tier_row(5, 0, 0, DRAW_EVERY_TURN, 22),  // 8
+    tier_row(5, 1, 0, DRAW_EVERY_TURN, 24),  // 9
     with_health(AI_DIFFICULTY.medium, 35),   // 10, the second mini-boss
-    tier_row(4, 1, 0, DRAW_EVERY_TURN, 26),  // 11
-    tier_row(5, 1, 0, DRAW_EVERY_TURN, 28),  // 12
-    tier_row(5, 1, 1, DRAW_EVERY_TURN, 30),  // 13
-    tier_row(6, 1, 1, DRAW_EVERY_TURN, 32),  // 14
+    tier_row(5, 1, 0, DRAW_EVERY_TURN, 26),  // 11
+    tier_row(6, 1, 0, DRAW_EVERY_TURN, 28),  // 12
+    tier_row(6, 1, 1, DRAW_EVERY_TURN, 30),  // 13
+    tier_row(7, 1, 1, DRAW_EVERY_TURN, 32),  // 14
     with_health(AI_DIFFICULTY.hard, 50),     // 15, the final boss
 ];
 /// DR5, R3586001, a strawman: an elite's own rows, `(tier, row)`, one per tier it stands on, none weaker than
 /// the one before, each stronger than that tier's `RUN_TIERS` row. Tier 1's is tier 2's (#4154); both open
-/// with a whole hand (R4159000); tiers 1 to 3 cap at 4 mana (R6828000).
+/// with a whole hand (R4159000); tiers 1 to 3 cap at 5 mana (R6828000, R9280000).
 pub const RUN_ELITE_TIERS: [(usize, Handicap); RUN_ACTS * RUN_ACT_TIERS] = [
-    (1, tier_row(4, 0, 0, DRAW_EVERY_TURN, 20)),
-    (2, tier_row(4, 0, 0, DRAW_EVERY_TURN, 20)),
-    (3, tier_row(4, 0, 0, DRAW_EVERY_TURN, 20)),
-    (4, tier_row(4, 0, 0, DRAW_EVERY_TURN, 22)),
-    (6, tier_row(4, 0, 0, DRAW_EVERY_TURN, 24)),
-    (7, tier_row(4, 1, 0, DRAW_EVERY_TURN, 26)),
-    (8, tier_row(5, 1, 0, DRAW_EVERY_TURN, 28)),
-    (9, tier_row(5, 1, 1, DRAW_EVERY_TURN, 30)),
-    (11, tier_row(5, 1, 1, DRAW_EVERY_TURN, 32)),
-    (12, tier_row(6, 1, 1, DRAW_EVERY_TURN, 34)),
-    (13, tier_row(6, 1, 1, DRAW_EVERY_TURN, 36)),
-    (14, tier_row(7, 1, 1, DRAW_EVERY_TURN, 38)),
+    (1, tier_row(5, 0, 0, DRAW_EVERY_TURN, 20)),
+    (2, tier_row(5, 0, 0, DRAW_EVERY_TURN, 20)),
+    (3, tier_row(5, 0, 0, DRAW_EVERY_TURN, 20)),
+    (4, tier_row(5, 0, 0, DRAW_EVERY_TURN, 22)),
+    (6, tier_row(5, 0, 0, DRAW_EVERY_TURN, 24)),
+    (7, tier_row(5, 1, 0, DRAW_EVERY_TURN, 26)),
+    (8, tier_row(6, 1, 0, DRAW_EVERY_TURN, 28)),
+    (9, tier_row(6, 1, 1, DRAW_EVERY_TURN, 30)),
+    (11, tier_row(6, 1, 1, DRAW_EVERY_TURN, 32)),
+    (12, tier_row(7, 1, 1, DRAW_EVERY_TURN, 34)),
+    (13, tier_row(7, 1, 1, DRAW_EVERY_TURN, 36)),
+    (14, tier_row(8, 1, 1, DRAW_EVERY_TURN, 38)),
 ];
 /// DR5: an enemy's deck: its own cards first, the rest dealt from the pool.
 pub const RUN_ENEMY_DECK_SIZE: usize = DECK_SIZE as usize;
@@ -369,9 +369,9 @@ pub const ASSAULT_COMMANDER_DECK_GROWTH: i32 = 5;
 /// IA2: the upgrades a Commander level takes after its card step; a strawman. 2 since the release
 /// (#4597, R4597002).
 pub const ASSAULT_COMMANDER_UPGRADES: usize = 2;
-/// IA6: the cards a Commander level's fight draws each turn beyond its level's handicap (R7867008): 1 since
-/// Balance V re-dealt the band's day decks, where its health no longer decided level 20.
-pub const ASSAULT_COMMANDER_EXTRA_DRAWS: i32 = 1;
+/// IA6: the cards a Commander level's fight draws each turn beyond its level's handicap (R7867008): 2 since
+/// Vainglorious IV re-dealt the band's day decks (R9131022), 1 before it.
+pub const ASSAULT_COMMANDER_EXTRA_DRAWS: i32 = 2;
 /// IA2: cards fewer in the opening draw on the first levels; a strawman.
 pub const ASSAULT_FEWER_OPENING: i32 = 1;
 /// IA2: the last level dealing fewer opening cards; a strawman.
@@ -485,7 +485,7 @@ pub const SOLVER_NEAR_MISS: i32 = 2;
 /// R9269001: the most near misses a report counts.
 pub const SOLVER_NEAR_MISS_CAP: usize = 99;
 /// R8354003: the generator's version; bumped with the sweep's golden.
-pub const PUZZLE_GENERATOR_VERSION: u32 = 6;
+pub const PUZZLE_GENERATOR_VERSION: u32 = 7;
 /// R8354000: an Easy deal's solution cards (hand and field), fewest and most.
 pub const EASY_SOLUTION_CARDS: (usize, usize) = (3, 5);
 /// R8354000: a Medium deal's solution cards.
@@ -790,24 +790,96 @@ pub const BG_NESTED_MAX: i32 = 3;
 /// A combat's own seed is a draw below this, so no player's client is sent the lobby's.
 pub const BG_COMBAT_SEEDS: i32 = 1_000_000_000;
 
-// ---- Battlegrounds: the plain bot (`battlegrounds::bot`), every number a strawman ----
+// ---- Battlegrounds: the bots (`battlegrounds::bot`), every number a strawman. A worth is in tenths of a point of
+// Attack or Health. ----
 
-/// BG11: the strengths a bot plays at, from the noisiest: a card's score moves by up to this much.
-pub const BG_BOT_NOISE: [i32; 5] = [12, 8, 5, 3, 1];
-/// Actions a bot takes in one shop before it is ready, whatever it still wants.
-pub const BG_BOT_ACTIONS_MAX: i32 = 60;
-/// The round by which a bot wants to reach tiers 2 to 6.
-pub const BG_BOT_TIER_ROUNDS: [i32; 5] = [2, 5, 7, 9, 12];
-/// A Unit's worth to a bot per tier, over its Attack and Health.
-pub const BG_BOT_TIER_WORTH: i32 = 3;
-/// What sharing the bot's most-fielded tribe is worth.
-pub const BG_BOT_TRIBE_WORTH: i32 = 3;
-/// What each copy already owned is worth.
-pub const BG_BOT_PAIR_WORTH: i32 = 5;
-/// How much better than the weakest Unit fielded a card must be to take its lane.
-pub const BG_BOT_REPLACE_MARGIN: i32 = 3;
-/// Cards in hand from which a bot sells what it cannot play.
-pub const BG_BOT_HAND_FULL: usize = 7;
+/// BG11: by strength from 1, how much a card's worth is misjudged by at most.
+pub const BG_BOT_NOISE: [i32; 5] = [115, 95, 70, 50, 0];
+/// By strength, the percent it sees of what a card does beyond its stats, tier and copies.
+pub const BG_BOT_CARE: [i32; 5] = [25, 40, 55, 70, 100];
+/// By strength, the rounds after `BG_BOT_TIER_ROUNDS` it wants each tier: a clumsy one rushes them.
+pub const BG_BOT_TIER_LAG: [i32; 5] = [-1, -1, 0, 0, 0];
+/// The weakest strength that swaps augments, and that orders its lanes.
+pub const BG_BOT_ORDERS_FROM: usize = 3;
+/// The weakest strength that freezes a shop, and refreshes with gold it cannot spend.
+pub const BG_BOT_FREEZES_FROM: usize = 4;
+/// Actions a bot takes in one shop at most.
+pub const BG_BOT_SHOP_BUDGET: i32 = 80;
+/// The last of them, kept for picks that are open.
+pub const BG_BOT_PICKS_KEPT: i32 = 20;
+/// The round from which a bot wants tiers 2 to 6.
+pub const BG_BOT_TIER_ROUNDS: [i32; 5] = [3, 5, 7, 11, 13];
+/// A point of Attack or Health.
+pub const BG_BOT_STAT: i32 = 10;
+/// A gold.
+pub const BG_BOT_GOLD: i32 = 15;
+/// A Unit's tier, over its stats.
+pub const BG_BOT_TIER_WORTH: i32 = 15;
+/// A body on an empty lane.
+pub const BG_BOT_BODY: i32 = 30;
+/// A card not known yet: a random one, and what each tier of it adds.
+pub const BG_BOT_CARD: (i32, i32) = (30, 40);
+/// The second copy of a Unit.
+pub const BG_BOT_PAIR_WORTH: i32 = 70;
+/// Each Unit fielded that shares its tribe.
+pub const BG_BOT_KIN_WORTH: i32 = 8;
+/// Words that act in a fight, by its tier: a Death, an aura.
+pub const BG_BOT_WORDS_WORTH: i32 = 12;
+/// A point of the hero's Health or Armor.
+pub const BG_BOT_HEALTH: i32 = 6;
+/// A Trap in a close fight.
+pub const BG_BOT_TRAP: i32 = 20;
+/// How far apart two seats' streaks and tiers are for their fight to be called close.
+pub const BG_BOT_CLOSE: i32 = 4;
+/// The rounds a Unit is expected to stay.
+pub const BG_BOT_STAY: i32 = 3;
+/// The round a game is expected to last to.
+pub const BG_BOT_GAME: i32 = 13;
+/// What a card must be worth over its price to be bought before the shop is refreshed.
+pub const BG_BOT_LOOK: i32 = 50;
+/// How much better than the weakest Unit a card must be to take its lane.
+pub const BG_BOT_REPLACE_MARGIN: i32 = 25;
+/// Cards in hand from which a bot sells even one of a pair it cannot play.
+pub const BG_BOT_HAND_FULL: usize = 8;
+/// Health and Armor from which a bot on a losing streak puts off its next tier.
+pub const BG_BOT_DANGER: i32 = 12;
+/// How often a trigger comes up, in tenths of a round.
+pub const BG_BOT_TRIGGERS: [(BgTrigger, i32); 12] = [
+    (BgTrigger::RoundStart, 10),
+    (BgTrigger::ShopEnd, 10),
+    (BgTrigger::Bought, 30),
+    (BgTrigger::FriendPlayed, 25),
+    (BgTrigger::SpellCast, 7),
+    (BgTrigger::Refreshed, 10),
+    (BgTrigger::TieredUp, 4),
+    (BgTrigger::Won, 5),
+    (BgTrigger::Lost, 5),
+    (BgTrigger::FriendDied, 40),
+    (BgTrigger::EnemyDied, 40),
+    (BgTrigger::Combat, 10),
+];
+/// The cards a shop is expected to see played.
+pub const BG_BOT_PLAYS: i32 = 4;
+/// A keyword's worth on a Unit: flat, and for each point of its Attack.
+pub const BG_BOT_KEYWORDS: [(KeywordKind, i32, i32); 15] = [
+    (KeywordKind::Taunt, 8, 0),
+    (KeywordKind::DivineShield, 20, 5),
+    (KeywordKind::Reborn, 12, 7),
+    (KeywordKind::Windfury, 0, 7),
+    (KeywordKind::Cleave, 0, 9),
+    (KeywordKind::Poisonous, 60, 0),
+    (KeywordKind::FirstStrike, 0, 4),
+    (KeywordKind::Ranged, 15, 0),
+    (KeywordKind::Flying, 25, 0),
+    (KeywordKind::Evasive, 25, 0),
+    (KeywordKind::Lifesteal, 10, 2),
+    (KeywordKind::Frenzy, 0, 4),
+    (KeywordKind::Indestructible, 120, 0),
+    (KeywordKind::Armor, 15, 0),
+    (KeywordKind::CantAttack, 0, -9),
+];
+/// Each lane further right is worth this percent less to a Unit's first attack.
+pub const BG_BOT_LANE_STEP: i32 = 4;
 
 /// Tests only (here and below): the whole-run walks' tuning (`walk_tests`). Each is `#[cfg(test)]`, so the
 /// shipped crate and the spec's constants table (B33's check reads only the lines before the first

@@ -19,7 +19,7 @@ const USES: i32 = 1;
 const DRILL_ABILITY: &str = "drill";
 
 /// R3549001: one find, a Mineral at cost (0) or a Resource.
-fn find(ctx: &mut EffectContext<'_>, radiant: bool) -> [Effect; 2] {
+pub(crate) fn find(ctx: &mut EffectContext<'_>, radiant: bool) -> [Effect; 2] {
     let mineral = ctx.rng.chance(MINERAL_CHANCE);
     let told = report_chance(ChanceRoll::of(mineral, MINERAL_CHANCE, 0, "A Mineral", "A Resource"));
     let found = if mineral {

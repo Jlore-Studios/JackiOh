@@ -815,7 +815,7 @@ mod delayed_effects_10_1_r62_r68 {
         assert!(due_delayed(&state, Phase::End, P1).is_empty());
         assert!(state.players.p1.mods.is_empty());
 
-        // §2.3: the refresh reads it once into current mana (max stays min(turns, 4)) and clears it.
+        // §2.3: the refresh reads it once into current mana (max stays min(turns, MAX_MANA)) and clears it.
         state = end_turns(&state, 2);
         assert_eq!(state.players.p1.turns_started, 2);
         assert!(matches_object(

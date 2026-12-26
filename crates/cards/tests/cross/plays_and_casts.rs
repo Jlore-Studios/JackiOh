@@ -356,7 +356,7 @@ mod r17_unstable_clone_machine_copies_the_card_after_it_resolves {
         let library: Vec<String> = g.pile(P1, "library").iter().map(|card| card.def_id.clone()).collect();
         assert_eq!(library, vec![STOCKPILE, STOCKPILE, STOCKPILE]);
         assert_eq!(g.state().players.p1.fatigue_count, 2);
-        g.expect_health(P1, 30 - 1 - 2 + 2);
+        g.expect_health(P1, 30 - 1 - 2 + 5);
     }
 
     #[test]

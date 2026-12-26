@@ -28,10 +28,10 @@ fn r5482008_ripple_costs_4() {
 }
 
 #[test]
-fn r5482008_the_cat_glyph_is_3_1_and_its_radiant_face_6_2() {
+fn r5482008_the_cat_glyph_is_4_3_and_its_radiant_face_8_6() {
     jackioh_cards::register_all();
-    // Issue #8566 made it 3/3, its Radiant face 6/6, from this patch's 3/1 and 6/2.
-    assert_eq!(stats("felinorsvshumans-084"), [Some(3), Some(3), Some(6), Some(6)]);
+    // Issue #8566 made it 3/3, its Radiant face 6/6, from this patch's 3/1 and 6/2; issue #9131 made it 4/3 and 8/6.
+    assert_eq!(stats("felinorsvshumans-084"), [Some(4), Some(3), Some(8), Some(6)]);
 }
 
 #[test]
@@ -42,10 +42,10 @@ fn r5482008_tommy_tempo_is_2_2_and_gains_3_3_a_mana_lost_its_radiant_face_4_4_an
 }
 
 #[test]
-fn r5482008_animosity_waits_for_7_exiled_cards_and_small_time_recruits_draws_2() {
+fn r5482008_animosity_waits_for_7_exiled_cards_and_small_time_recruits_draws_3() {
     jackioh_cards::register_all();
     assert_eq!(number("stinkyscapeplus-089", "card"), (7, 7));
-    assert_eq!(number("meditative-062", "cards"), (2, 2));
+    assert_eq!(number("meditative-062", "cards"), (3, 3));
 }
 
 #[test]
@@ -53,5 +53,5 @@ fn r5482008_repeater_v4_deals_1_its_radiant_face_2_and_the_last_meow_costs_1_mor
     jackioh_cards::register_all();
     assert_eq!(number("stinkyscape-055", "damage"), (1, 2));
     assert_eq!(number("felinorsvshumans-082", "surcharge"), (1, 1));
-    assert_eq!(card_def("felinorsvshumans-082").cost, CardCost::Fixed(4), "The Last Meow's printed (4)");
+    assert_eq!(card_def("felinorsvshumans-082").cost, CardCost::Fixed(5), "The Last Meow's printed (5)");
 }

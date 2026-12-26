@@ -105,29 +105,29 @@ mod tests {
 
         #[test]
         fn draws_3_they_cost_1_less_those_that_still_cost_1_or_more_are_exiled() {
-            let mut s = scenario(json!({ "p1": { "hand": [RISKY, VANILLA], "library": [FILLER, STOCKPILE, MENACE, VANILLA] } }));
+            let mut s = scenario(json!({ "p1": { "hand": [RISKY, VANILLA], "library": [FILLER, SPELL, MENACE, VANILLA] } }));
             s.play(RISKY, json!({}));
             assert_eq!(drawn_ids(s.last_events(), P1).len(), 3);
             s.expect_in_zone(FILLER, "hand")
-                .expect_in_zone(STOCKPILE, "hand")
+                .expect_in_zone(SPELL, "hand")
                 .expect_in_zone(MENACE, "exile");
-            assert_eq!(s.card(STOCKPILE).cost_mod, -1);
+            assert_eq!(s.card(SPELL).cost_mod, -1);
             assert_eq!(s.card(FILLER).cost_mod, -1);
-            assert_eq!(hand_costs(&s).get(STOCKPILE).copied(), Some(0));
+            assert_eq!(hand_costs(&s).get(SPELL).copied(), Some(0));
         }
 
         #[test]
         fn r78_the_discount_persists_a_kept_card_costs_1_less_in_later_turns() {
-            let mut s = scenario(json!({ "p1": { "hand": [RISKY, VANILLA], "library": [STOCKPILE, FILLER, FILLER, VANILLA] } }));
+            let mut s = scenario(json!({ "p1": { "hand": [RISKY, VANILLA], "library": [SPELL, FILLER, FILLER, VANILLA] } }));
             s.play(RISKY, json!({})).end_turn().end_turn();
-            assert_eq!(s.card(STOCKPILE).cost_mod, -1);
-            assert_eq!(hand_costs(&s).get(STOCKPILE).copied(), Some(0));
+            assert_eq!(s.card(SPELL).cost_mod, -1);
+            assert_eq!(hand_costs(&s).get(SPELL).copied(), Some(0));
         }
 
         #[test]
         fn cards_already_in_your_hand_are_untouched() {
-            let mut s = scenario(json!({ "p1": { "hand": [RISKY, STOCKPILE], "library": [FILLER, FILLER, FILLER] } }));
-            let held = s.card(STOCKPILE).clone();
+            let mut s = scenario(json!({ "p1": { "hand": [RISKY, SPELL], "library": [FILLER, FILLER, FILLER] } }));
+            let held = s.card(SPELL).clone();
             s.play(RISKY, json!({}));
             s.expect_in_zone(&held, "hand");
             assert_eq!(s.card(&held).cost_mod, 0);
@@ -142,11 +142,11 @@ mod tests {
 
         #[test]
         fn r58_a_card_cast_on_draw_never_reaches_your_hand_it_is_not_one_of_them_and_the_draw_repeats() {
-            let mut s = scenario(json!({ "p1": { "hand": [RISKY, VANILLA], "library": [SUPER_VIRUS, MENACE, STOCKPILE, FILLER] } }));
+            let mut s = scenario(json!({ "p1": { "hand": [RISKY, VANILLA], "library": [SUPER_VIRUS, MENACE, SPELL, FILLER] } }));
             s.play(RISKY, json!({}));
             s.expect_in_zone(SUPER_VIRUS, "graveyard");
             s.expect_in_zone(MENACE, "exile")
-                .expect_in_zone(STOCKPILE, "hand")
+                .expect_in_zone(SPELL, "hand")
                 .expect_in_zone(FILLER, "hand");
             assert_eq!(s.card(SUPER_VIRUS).cost_mod, 0);
         }
@@ -156,11 +156,11 @@ mod tests {
         fn s2_4_a_burned_card_is_not_one_of_them_it_stays_in_your_graveyard_at_its_own_cost() {
             let mut hand = vec![RISKY];
             hand.extend(vec![VANILLA; 9]);
-            let mut s = scenario(json!({ "p1": { "hand": hand, "library": [FILLER, MENACE, STOCKPILE] } }));
+            let mut s = scenario(json!({ "p1": { "hand": hand, "library": [FILLER, MENACE, SPELL] } }));
             s.play(RISKY, json!({}));
             s.expect_in_zone(FILLER, "hand")
                 .expect_in_zone(MENACE, "graveyard")
-                .expect_in_zone(STOCKPILE, "graveyard");
+                .expect_in_zone(SPELL, "graveyard");
             assert_eq!(s.card(MENACE).cost_mod, 0);
         }
 
@@ -178,19 +178,19 @@ mod tests {
 
         #[test]
         fn a_draw_a_limit_stopped_draws_nothing_under_anti_greed_machine_only_the_first_card_is_one_of_them() {
-            let mut s = scenario(json!({ "p1": { "hand": [RISKY, VANILLA], "field": [MACHINE], "library": [MENACE, STOCKPILE, FILLER] } }));
+            let mut s = scenario(json!({ "p1": { "hand": [RISKY, VANILLA], "field": [MACHINE], "library": [MENACE, SPELL, FILLER] } }));
             s.play(RISKY, json!({}));
             assert_eq!(drawn_ids(s.last_events(), P1).len(), 1);
             s.expect_in_zone(MENACE, "exile");
             let library = def_ids(&s.pile(P1, "library"));
-            assert_eq!(library, [STOCKPILE, FILLER]);
+            assert_eq!(library, [SPELL, FILLER]);
         }
 
         /// §9.3 a cast on draw resolves inside the draws (R682: no prompt); after a JSON round trip only the drawn cards are judged
         #[test]
         fn s9_3_a_cast_on_draw_resolves_inside_the_draws_r682_no_prompt_after_a_json_round_trip_they_finish_and_only_the_drawn_cards_are_judged()
          {
-            let mut s = scenario(json!({ "p1": { "hand": [RISKY, VANILLA], "library": [HINDER, MENACE, STOCKPILE, FILLER] } }));
+            let mut s = scenario(json!({ "p1": { "hand": [RISKY, VANILLA], "library": [HINDER, MENACE, SPELL, FILLER] } }));
             s.play(RISKY, json!({}));
             // Hinder is cast on the first draw; its random discard (R682) takes the lone Vanilla, no prompt.
             assert_no_prompt(&s);
@@ -209,7 +209,7 @@ mod tests {
                     .map(|card| card.zone.z())
             };
             assert_eq!(where_(MENACE), Some(ZoneName::Exile));
-            assert_eq!(where_(STOCKPILE), Some(ZoneName::Hand));
+            assert_eq!(where_(SPELL), Some(ZoneName::Hand));
             assert_eq!(where_(FILLER), Some(ZoneName::Hand));
             assert_eq!(where_(VANILLA), Some(ZoneName::Graveyard));
             assert!(after.pending.is_none());
@@ -217,10 +217,10 @@ mod tests {
 
         #[test]
         fn r97_kept_cards_are_never_named_in_the_opponent_s_view_exiled_ones_are_public() {
-            let mut s = scenario(json!({ "p1": { "hand": [RISKY, VANILLA], "library": [FILLER, STOCKPILE, MENACE] } }));
+            let mut s = scenario(json!({ "p1": { "hand": [RISKY, VANILLA], "library": [FILLER, SPELL, MENACE] } }));
             s.play(RISKY, json!({}));
             let theirs = js(&s.view(P2));
-            let kept = [s.card(FILLER).id.clone(), s.card(STOCKPILE).id.clone()];
+            let kept = [s.card(FILLER).id.clone(), s.card(SPELL).id.clone()];
             let text = serde_json::to_string(&theirs["events"]).expect("serializable");
             for id in &kept {
                 assert!(!text.contains(id.as_str()));
@@ -270,10 +270,10 @@ mod tests {
 
         #[test]
         fn only_those_that_still_cost_2_or_more_are_exiled_a_2_card_kept_at_1_a_3_card_exiled() {
-            let mut s = scenario(json!({ "p1": { "hand": [card_spec(RISKY, true), VANILLA], "library": [ARMOR, MENACE, STOCKPILE] } }));
+            let mut s = scenario(json!({ "p1": { "hand": [card_spec(RISKY, true), VANILLA], "library": [ARMOR, MENACE, SPELL] } }));
             s.play(RISKY, json!({}));
             s.expect_in_zone(ARMOR, "hand")
-                .expect_in_zone(STOCKPILE, "hand")
+                .expect_in_zone(SPELL, "hand")
                 .expect_in_zone(MENACE, "exile");
             assert_eq!(hand_costs(&s).get(ARMOR).copied(), Some(1));
         }

@@ -82,12 +82,12 @@ mod tests {
             use super::*;
 
             #[test]
-            fn adds_three_spells_never_field_spells_or_itself() {
+            fn adds_two_spells_never_field_spells_or_itself() {
                 for n in 0..8 {
                     let mut s = holding(&format!("spell-basket-{n}"), false, 1);
                     s.play(ID, json!({}));
                     let added = added(&s, 1);
-                    assert_eq!(added.len(), 3);
+                    assert_eq!(added.len(), 2);
                     for card in &added {
                         let def = crate::card_def(&card.def_id);
                         assert_eq!(def.type_, CardType::Spell, "{}", card.def_id);
@@ -105,7 +105,7 @@ mod tests {
                 s.play(ID, json!({}));
                 let added: Vec<String> = added(&s, 1).into_iter().map(|card| card.id).collect();
                 let theirs = s.view(P2);
-                assert_eq!(theirs.opponent.hand, HandView::Count { count: 4 });
+                assert_eq!(theirs.opponent.hand, HandView::Count { count: 3 });
                 for event in theirs.events.iter().filter(|event| event.event_type() == GameEventType::AddedToHand) {
                     let event = crate::js(event);
                     assert!(!added.iter().any(|id| event["instanceId"] == json!(id)));
@@ -118,14 +118,14 @@ mod tests {
                 s.play(ID, json!({}));
                 assert_eq!(s.hand(P1).len() as i32, HAND_CAP);
                 let burned = s.events().iter().filter(|event| event.event_type() == GameEventType::Burned).count();
-                assert_eq!(burned, 2);
+                assert_eq!(burned, 1);
             }
 
             #[test]
             fn r2179001_each_added_spell_is_temporary_2_and_leaves_after_two_of_your_ends_of_turn() {
                 let mut s = holding("spell-basket-temporary", false, 1);
                 s.play(ID, json!({}));
-                assert_eq!(temporaries(&s, 1), vec![Some(2); 3]);
+                assert_eq!(temporaries(&s, 1), vec![Some(2); 2]);
                 let ids: Vec<String> = added(&s, 1).into_iter().map(|card| card.id).collect();
                 s.end_turn();
                 s.end_turn();
@@ -139,7 +139,7 @@ mod tests {
                 let mut s = holding("spell-basket-temporary-param", false, 1);
                 set_param(s.card_mut(ID), "temporary", 4);
                 s.play(ID, json!({}));
-                assert_eq!(temporaries(&s, 1), vec![Some(4); 3]);
+                assert_eq!(temporaries(&s, 1), vec![Some(4); 2]);
             }
 
             #[test]
@@ -147,7 +147,7 @@ mod tests {
                 crate::under_kept(ID, super::super::super::script_v0_5_9f(), || {
                     let mut s = holding("spell-basket-kept", false, 1);
                     s.play(ID, json!({}));
-                    assert_eq!(temporaries(&s, 1), vec![None; 3]);
+                    assert_eq!(temporaries(&s, 1), vec![None; 2]);
                 });
             }
 
@@ -168,7 +168,7 @@ mod tests {
                 let mut s = holding("spell-basket-radiant", true, 1);
                 s.play(ID, json!({}));
                 let added = added(&s, 1);
-                assert_eq!(added.len(), 3);
+                assert_eq!(added.len(), 2);
                 for card in &added {
                     assert!(card.radiant);
                     assert_eq!(crate::card_def(&card.def_id).type_, CardType::Spell);

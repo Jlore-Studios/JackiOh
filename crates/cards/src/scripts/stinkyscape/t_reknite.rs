@@ -78,7 +78,7 @@ mod tests {
     #[test]
     fn r5183002_its_armor_is_the_heros_to_keep() {
         let mut s = played(false);
-        s.expect_mana(P1, 4);
+        s.expect_mana(P1, 5);
         assert_eq!(armor(&s), 1, "+1 Armor at once, for (0)");
         assert_eq!(s.state().players.p1.hero.armor, 1, "the hero's own Armor, no modifier");
         s.end_turn();

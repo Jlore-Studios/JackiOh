@@ -33,6 +33,18 @@ pub fn lanes_of(card: &CardInstance) -> Vec<i32> {
     }
 }
 
+/// R9386000: the zones this card fills in the row it stands in, left to right: a GIGA's two, a wide Unit's
+/// three, any other card's one, none off the field.
+pub fn filled_slots(state: &GameState, card: &CardInstance) -> Vec<ZoneSlot> {
+    let Some(anchor) = slot_of(state, card) else {
+        return Vec::new();
+    };
+    lanes_of(card)
+        .into_iter()
+        .map(|lane| ZoneSlot { lane, ..anchor })
+        .collect()
+}
+
 pub(crate) fn other_row(row: Row) -> Row {
     if row == Row::Units {
         Row::Backrow

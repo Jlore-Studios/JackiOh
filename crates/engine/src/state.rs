@@ -15,6 +15,7 @@ use indexmap::IndexMap;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
+use crate::catalog::standard_mana_cap;
 use crate::config::{
     BACKROW_ZONES, DECK_SIZE, DRAW_EVERY_TURN, EARLIER_DECK_SIZE, HERO_HEALTH, HUMAN_HANDICAP, Handicap,
     LIBRARY_CAP, MAX_COPIES, SETUP_TURN, UNIT_ZONES,
@@ -2039,6 +2040,11 @@ pub struct GameState {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub cast_chain: Option<i32>,
+    /// R9131024: Cries triggered since the last action that found nothing waiting, held to
+    /// `CRY_TRIGGER_ACTION_CAP`; kept only while a prompt or owed work waits.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub cry_triggers: Option<i32>,
     /// R174: the field's departures, counted, and each card's latest (`stays.rs`): a split sequence resumes
     /// without its earlier events, so "has this card left the field since" reads this record.
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -2822,9 +2828,17 @@ fn handicap_field(handicap: &Handicap, field: &str) -> i32 {
     }
 }
 
+/// R180, R9280000: this spec's own resources, at the mana cap of the version the game folds under.
+fn human_handicap() -> Handicap {
+    Handicap {
+        mana_cap: standard_mana_cap(),
+        ..HUMAN_HANDICAP
+    }
+}
+
 /// R180: the handicap a seat plays with. A seat that stores none has this spec's resources.
 pub fn handicap_of(side: &PlayerState) -> Handicap {
-    side.handicap.unwrap_or(HUMAN_HANDICAP)
+    side.handicap.unwrap_or_else(human_handicap)
 }
 
 /// R290: the health a seat's hero starts with — its handicap's `heroHealth`, else §2's HERO_HEALTH.
@@ -2836,7 +2850,7 @@ pub fn starting_hero_health(handicap: Option<&Handicap>) -> i32 {
 fn is_human_handicap(handicap: &Handicap, standard: i32) -> bool {
     let human = Handicap {
         deck_size: standard,
-        ..HUMAN_HANDICAP
+        ..human_handicap()
     };
     HANDICAP_FIELDS
         .iter()
@@ -3403,6 +3417,7 @@ fn build_game(options: &CreateGameOptions, first_id: u32, stream: &str, kind: Se
         next_seq: 1,
         applied: Vec::new(),
         cast_chain: None,
+        cry_triggers: None,
         field_exits: None,
         kill_snapshots: None,
         homes: None,

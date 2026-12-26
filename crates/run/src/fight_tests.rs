@@ -451,15 +451,15 @@ fn scripted_game() -> ReplayInput {
 
 #[test]
 fn b10_a_finished_game_reports_the_winner_health_damage_healing_draws_and_turns() {
-    // B10. P1 ends at 19: 20, less 1 and 2 of fatigue, plus Stockpile's 2. It dealt 5: True Strike's 4 and
-    // P2's 1 of fatigue (its own fatigue is none). It drew 2: turn 1's and Stockpile's first; the second
-    // is a fatigue draw, no card.
+    // B10. P1 ends at 21: 20, less 1 of fatigue, plus Legacy: Stockpile's 2. It dealt 5: True Strike's 4 and
+    // P2's 1 of fatigue (its own fatigue is none). It drew 2: turn 1's and Stockpile's; its next turn's is a
+    // fatigue draw, no card.
     let game = scripted_game();
     assert_eq!(
         run_fight_report(&game, PlayerId::P1),
         Ok(RunAction::FightOver {
             won: true,
-            hp: 19,
+            hp: 21,
             damage_dealt: 5,
             healing_done: 2,
             cards_drawn: 2,
@@ -471,7 +471,7 @@ fn b10_a_finished_game_reports_the_winner_health_damage_healing_draws_and_turns(
         Ok(RunAction::FightOver {
             won: false,
             hp: 5,
-            damage_dealt: 3,
+            damage_dealt: 1,
             healing_done: 0,
             cards_drawn: 1,
             turns: 4,

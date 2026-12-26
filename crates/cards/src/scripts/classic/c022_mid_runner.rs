@@ -171,7 +171,7 @@ mod tests {
             #[test]
             fn with_4_mana_before_paying_it_bounces_two_different_random_enemy_permanents_to_their_controller_s_hand() {
                 let mut s = scenario(json!({
-                    "p1": { "hand": [RUNNER, ANCHOR] },
+                    "p1": { "hand": [RUNNER, ANCHOR], "mana": 4 },
                     "p2": { "hand": [ANCHOR], "field": [VANILLA, MENACE, TEMPO], "backrow": [FIELD_SPELL] },
                 }));
                 let before = enemy_board_ids(&s);
@@ -204,7 +204,7 @@ mod tests {
             #[test]
             fn s10_5_step_1_it_reads_the_mana_before_paying_the_price_this_play_paid_a_runner_made_to_cost_2_still_had_4() {
                 let mut s = scenario(json!({
-                    "p1": { "hand": [{ "def": RUNNER, "costMod": 1 }, ANCHOR] },
+                    "p1": { "hand": [{ "def": RUNNER, "costMod": 1 }, ANCHOR], "mana": 4 },
                     "p2": { "hand": [ANCHOR], "field": [VANILLA, MENACE] },
                 }));
 
@@ -278,7 +278,7 @@ mod tests {
             #[test]
             fn both_checks_may_pass_in_one_cry_in_lane_3_with_4_mana_it_dies_and_bounces_two() {
                 let mut s = scenario(json!({
-                    "p1": { "hand": [RUNNER, ANCHOR] },
+                    "p1": { "hand": [RUNNER, ANCHOR], "mana": 4 },
                     "p2": { "hand": [ANCHOR], "field": [VANILLA, MENACE, TEMPO] },
                 }));
 
@@ -305,7 +305,7 @@ mod tests {
             #[test]
             fn r386_a_degrade_of_the_threshold_to_5_stops_4_mana_bouncing_an_upgrade_to_3_lets_3_mana_bounce() {
                 let mut harder = scenario(json!({
-                    "p1": { "hand": [RUNNER, ANCHOR] },
+                    "p1": { "hand": [RUNNER, ANCHOR], "mana": 4 },
                     "p2": { "hand": [ANCHOR], "field": [VANILLA, MENACE] },
                 }));
                 step_param(harder.card_mut(RUNNER), "threshold", 1);
@@ -349,7 +349,7 @@ mod tests {
             #[test]
             fn in_lane_3_it_tributes_itself_and_with_4_mana_it_bounces_three() {
                 let mut s = scenario(json!({
-                    "p1": { "hand": [card_spec(RUNNER, true), ANCHOR] },
+                    "p1": { "hand": [card_spec(RUNNER, true), ANCHOR], "mana": 4 },
                     "p2": { "hand": [ANCHOR], "field": [VANILLA, MENACE, TEMPO] },
                 }));
 

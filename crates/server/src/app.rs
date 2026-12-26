@@ -882,6 +882,12 @@ pub static ROUTES: &[Route] = &[
         h!(crate::battlegrounds::get_constants),
     ),
     (
+        "POST",
+        "/api/battlegrounds/dev/games",
+        AuthLevel::Active,
+        h!(crate::battlegrounds::post_dev_game),
+    ),
+    (
         "GET",
         "/api/puzzles/next",
         AuthLevel::ActiveOrGuest,
@@ -1732,11 +1738,12 @@ async fn serve_api(app: Arc<App>, cors: Arc<CorsOptions>, request: Request) -> R
 /// R6003000: the WebSocket paths `router` serves, in the order it routes them. With `ROUTES`, they are
 /// every path the server answers, which `tests/export_routes.rs` writes to apps/edge/src/serverRoutes.ts
 /// so the site Worker starts the container for no other path.
-pub const SOCKET_PATHS: [&str; 4] = [
+pub const SOCKET_PATHS: [&str; 5] = [
     actor::ws_server::WS_PATH,
     actor::ws_server::WATCH_PATH,
     actor::ws_server::SOCIAL_PATH,
     actor::ws_server::WS_DUOS_PATH,
+    actor::ws_server::WS_BATTLEGROUNDS_PATH,
 ];
 
 /// SURFACE §11.2: `/ws/match` (SPEC §9.2: one WebSocket per player, on the API's listener) and a
@@ -1806,6 +1813,21 @@ pub fn router(app: Arc<App>) -> Router {
         }
     };
 
+    // R9249050: closed, an upgrade is answered as a path nothing serves.
+    let bg_app = app.clone();
+    let bg_cors = cors.clone();
+    let bg_socket = move |request: Request| {
+        let app = bg_app.clone();
+        let cors = bg_cors.clone();
+        async move {
+            if is_websocket_upgrade(&request) && crate::battlegrounds::is_open(&app) {
+                actor::ws_server::handle_battlegrounds(app, request).await
+            } else {
+                serve_api(app, cors, request).await
+            }
+        }
+    };
+
     let fallback = move |request: Request| {
         let app = app.clone();
         let cors = cors.clone();
@@ -1813,12 +1835,13 @@ pub fn router(app: Arc<App>) -> Router {
     };
 
     // R6003000: every socket route is one of `SOCKET_PATHS`, which the site Worker's list is written from.
-    let [ws_path, watch_path, social_path, duos_path] = SOCKET_PATHS;
+    let [ws_path, watch_path, social_path, duos_path, bg_path] = SOCKET_PATHS;
     Router::new()
         .route(ws_path, axum::routing::any(socket))
         .route(watch_path, axum::routing::any(watch))
         .route(social_path, axum::routing::any(social_socket))
         .route(duos_path, axum::routing::any(duos_socket))
+        .route(bg_path, axum::routing::any(bg_socket))
         .fallback(fallback)
         .layer(axum::middleware::map_response(with_security_headers))
 }
@@ -1890,6 +1913,15 @@ fn spawn_loops(app: &Arc<App>) -> Vec<(&'static str, JoinHandle<()>)> {
         (
             "duos.sweeper",
             loops::spawn_supervised("duos.sweeper", app.clone(), crate::duos::run_sweeper),
+        ),
+        // R9256002: finished lobbies leave memory, and one a restart left with no actor plays on.
+        (
+            "battlegrounds.sweeper",
+            loops::spawn_supervised(
+                "battlegrounds.sweeper",
+                app.clone(),
+                crate::battlegrounds::run_sweeper,
+            ),
         ),
         // §9.13: the daily sweep while awake; asleep, the Worker's hourly cron runs it via
         // `POST /daily-sweep` once due (R4691000).
@@ -2028,6 +2060,7 @@ where
         let matches = app.matches.drain().await;
         // The co-op actors too, checkpointed then stopped, so none writes after the store closes.
         crate::duos::registry::registry(&app).drain().await;
+        crate::battlegrounds::registry::registry(&app).drain().await;
         actor::ws_server::close_all(&app);
         actor::ws_server::all_closed(&app).await;
         // R2422000: a claim's check and pay outlive its request, so they are waited for apart.

@@ -16,7 +16,7 @@ import { describe, expect, it } from "vitest";
 
 import { NOINDEX_FILE, PUBLIC_PAGES, listedPages, sitemapXml } from "../../static-pages.ts";
 import { canonicalUrlFor } from "./head.ts";
-import { paths } from "./navigate.ts";
+import { CHINESE_TWINS, chinesePathOf, hasChineseTwin, paths, plainPathOf } from "./navigate.ts";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const PUBLIC = join(HERE, "../../public");
@@ -69,11 +69,9 @@ describe("the indexed pages (#3485)", () => {
     const origin = "https://jackioh.com";
     const sitemap = sitemapXml(PUBLIC_PAGES, origin);
     const locs = locsOf(sitemap);
-    expect(locs).toEqual(
-      listedPages(PUBLIC_PAGES)
-        .filter((page) => page.path !== paths.login)
-        .map((page) => `${origin}${page.path}`),
-    );
+    const english = listedPages(PUBLIC_PAGES).filter((page) => page.path !== paths.login);
+    const twins = english.filter((page) => hasChineseTwin(page.path)).map((page) => chinesePathOf(page.path));
+    expect(locs).toEqual([...english.map((page) => page.path), ...twins].map((path) => `${origin}${path}`));
     for (const page of PUBLIC_PAGES) {
       expect(canonicalUrlFor(page.path, origin), page.path).toBe(`${origin}${page.path}`);
     }
@@ -87,6 +85,26 @@ describe("the indexed pages (#3485)", () => {
       if (path === paths.landing) continue;
       expect(rows.has(`${path} ${path}/ 200`), path).toBe(true);
     }
+  });
+
+  it("R9232000 holds the Chinese pages to the English ones' rules", () => {
+    const origin = "https://jackioh.com";
+    const chinese = locsOf(sitemapXml(PUBLIC_PAGES, origin)).filter((loc) => new URL(loc).pathname.startsWith("/zh-cn"));
+    expect(chinese.length).toBeGreaterThan(0);
+    const rows = new Set(rules.map(([from = "", to = "", status = ""]) => `${from} ${to} ${status}`));
+    for (const loc of chinese) {
+      const pathname = new URL(loc).pathname;
+      expect(loc.startsWith("https://"), loc).toBe(true);
+      expect(canonicalUrlFor(pathname, origin), loc).toBe(loc);
+      expect(rows.has(`${pathname} ${pathname}/ 200`), pathname).toBe(true);
+      expect(disallowed(pathname), `${pathname} is disallowed`).toBe(false);
+      for (const fixed of GATED_FIXED) expect(plainPathOf(pathname), loc).not.toBe(fixed);
+    }
+    for (const twin of CHINESE_TWINS) {
+      expect(PUBLIC_PAGES.map((page) => page.path), twin).toContain(twin);
+      for (const fixed of GATED_FIXED) expect(twin, fixed).not.toBe(fixed);
+    }
+    expect(canonicalUrlFor("/zh-cn/decks", origin)).toBeNull();
   });
 
   it("no gated route is in the sitemap (gated-routes-not-in-sitemap)", () => {

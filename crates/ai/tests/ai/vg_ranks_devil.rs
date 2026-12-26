@@ -12,7 +12,7 @@ const STACK: &str = "vainglorious-211";
 const VANILLA: &str = "core-008";
 const LIBRARY: &[&str] = &[VANILLA, VANILLA, VANILLA, VANILLA, VANILLA, VANILLA];
 /// With both boards empty, `expected_turns_left` is what the turn cap (`TURN_CAP_PLAYER_TURNS`, 60) leaves:
-/// 21 turns at turn 17, 4 at turn 51. The AI has started 9 and 26 turns, its count at `MAX_MANA` (4) both.
+/// 21 turns at turn 17, 4 at turn 51. The AI has started 9 and 26 turns, its count at `MAX_MANA` both.
 const LONG_GAME_TURN: i32 = 17;
 const CLOSING_TURN: i32 = 51;
 
@@ -83,17 +83,17 @@ mod r7999000_payday_loan_upkeep_counts_against_a_late_max {
         s.state().clone()
     }
 
-    /// The upkeep is paid once by the first refresh ahead, as it is the AI's turn, and the count stays at 4.
-    /// Four refreshes ahead: after the base set to 8 the maximum is 7, 6, 5, 4 (+6), after the Radiant set to
-    /// 10 it is 9, 8, 7, 6 (+14). Twenty-one ahead: the base's 7 down to 0 by the eighth, then 0 (−56), the
-    /// Radiant's 9 down to 0 by the tenth (−39).
+    /// The upkeep is paid once by the first refresh ahead, as it is the AI's turn, and the count stays at 5.
+    /// Four refreshes ahead: after the base set to 8 the maximum is 7, 6, 5, 4 (+2), after the Radiant set to
+    /// 10 it is 9, 8, 7, 6 (+10). Twenty-one ahead: the base's 7 down to 0 by the eighth, then 0 (−77), the
+    /// Radiant's 9 down to 0 by the tenth (−60).
     #[test]
     fn r7999000_the_held_upkeep_is_its_maxima_against_the_count_alone() {
         for (turn, radiant, turns, crystals) in [
-            (CLOSING_TURN, false, 4, 6.0),
-            (CLOSING_TURN, true, 4, 14.0),
-            (LONG_GAME_TURN, false, 21, -56.0),
-            (LONG_GAME_TURN, true, 21, -39.0),
+            (CLOSING_TURN, false, 4, 2.0),
+            (CLOSING_TURN, true, 4, 10.0),
+            (LONG_GAME_TURN, false, 21, -77.0),
+            (LONG_GAME_TURN, true, 21, -60.0),
         ] {
             let state = loaned("r7999000-read", turn, radiant);
             assert_eq!(expected_turns_left(&state), turns, "turn {turn}");
@@ -111,22 +111,22 @@ mod r7999000_payday_loan_upkeep_counts_against_a_late_max {
         }
     }
 
-    /// Once the upkeep has drained the base loan's holder to the floor (count 4, `perm_mod` at −4 or
+    /// Once the upkeep has drained the base loan's holder to the floor (count 5, `perm_mod` at −5 or
     /// below), the engine's maximum is 0 now and at every refresh ahead, whatever `perm_mod` holds or a
-    /// later `changeMaxMana` +1 moves it to: 4 crystals a turn below the count alone over 21 turns (−84).
+    /// later `changeMaxMana` +1 moves it to: 5 crystals a turn below the count alone over 21 turns (−105).
     /// The maximum less `perm_mod` would read the count as 6 at −6 and 10 at −10, and price the gap. With 7
-    /// crystals moved away (count 2) the count alone gives 3, then 4 for the other 20 refreshes (−83), where
+    /// crystals moved away (count 2) the count alone gives 3, 4, then 5 for the other 19 refreshes (−102), where
     /// the maximum less `perm_mod` would read a count of 4 or more from the first.
     #[test]
     fn r7999000_a_drained_holder_reads_its_floor_not_its_offset() {
         let state = loaned("r7999000-drained", LONG_GAME_TURN, false);
         for (moved, perm_mod, crystals) in [
-            (None, -4, -84.0),
-            (None, -5, -84.0),
-            (None, -6, -84.0),
-            (None, -10, -84.0),
-            (Some(-7), -4, -83.0),
-            (Some(-7), -6, -83.0),
+            (None, -5, -105.0),
+            (None, -6, -105.0),
+            (None, -7, -105.0),
+            (None, -10, -105.0),
+            (Some(-7), -5, -102.0),
+            (Some(-7), -7, -102.0),
         ] {
             let mut drained = state.clone();
             let side = &mut drained.players[AI];
@@ -163,8 +163,8 @@ mod r7999000_payday_loan_upkeep_counts_against_a_late_max {
         );
     }
 
-    /// In a long game the loan's drain outweighs its burst (−56 and −39 above), so the AI declares another
-    /// deal. As a game closes the read prices the loan above nothing (+6 and +14 above), but a Blob or a
+    /// In a long game the loan's drain outweighs its burst (−77 and −60 above), so the AI declares another
+    /// deal. As a game closes the read prices the loan above nothing (+2 and +10 above), but a Blob or a
     /// board made Radiant still outscores it there, so no scene pins the AI declaring it.
     #[test]
     fn r7999000_the_ai_never_takes_the_loan_in_a_long_game() {

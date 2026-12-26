@@ -1,0 +1,5 @@
+{
+  "set": {
+    "classicplus-030": {"id":"classicplus-030","index":"30","name":"Felinor Fuser","set":"Classic+","type":"Unit","tags":["Felinor"],"rarity":"Epic","token":false,"cost":4,"params":[{"key":"costLimit","base":2,"radiant":3,"better":"up","step":1,"min":1,"max":4,"read":"cry"}],"loc":33,"base":{"attack":3,"health":3,"keywords":[],"text":"Cry: Discover a ({costLimit}) Cost or less Felinor Unit, then another. Fuse both with this into a Fused Felinor."},"radiant":{"attack":6,"health":6,"keywords":[],"text":"Cry: Discover a Radiant ({costLimit}) Cost or less Felinor Unit, then another. Fuse both with this into a Fused Felinor."}}
+  }
+}

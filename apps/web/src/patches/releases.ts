@@ -13,6 +13,8 @@ export type Release = {
   readonly summary: string;
   /** What players noticed in the line's major version that shipped no card data, one line each. */
   readonly technical: readonly string[];
+  /** R9280001: a major the owner named, which ships no set: its first patch's title is the line's `name`. */
+  readonly named?: true;
 };
 
 export type ReleaseGroup = { readonly release: Release; readonly patches: readonly Patch[] };
@@ -33,7 +35,7 @@ export const EARLIER_RELEASE: Release = { id: "earlier", name: "Earlier patches"
 
 /**
  * R724000, R1369000: the release lines, oldest first, the n-th opened by the n-th major. A major
- * version that brings a set adds its line here; a set the owner wraps into a line (R2204000) renames
+ * version that brings a set adds its line here, as one the owner names does (R9280001); a set the owner wraps into a line (R2204000) renames
  * the line it joins instead.
  */
 export const RELEASES: readonly Release[] = [
@@ -151,6 +153,14 @@ export const RELEASES: readonly Release[] = [
     summary:
       "The Vainglorious set, 219 cards and 47 tokens, shipped in v0.9.0, with Items to equip, Heroic and Disciple cards, Traces and Roll-Locks among them.",
     technical: ["Every Legendary and Mythic of the set opens its play with a few bars of its own."],
+  },
+  {
+    id: "manaandvalue",
+    name: "Mana and Value Rebalance",
+    named: true,
+    summary:
+      "The Mana and Value Rebalance, shipped in v0.10.0: turns go up to 5 mana crystals, from 4, and about 200 cards of every set are repriced around it.",
+    technical: ["An X of up to five values is picked from cards; the stepper is for six or more."],
   },
 ];
 

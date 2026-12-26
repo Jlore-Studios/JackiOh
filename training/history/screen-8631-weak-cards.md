@@ -84,6 +84,11 @@ The tests (`cargo test -p jackioh-ai --test ai competence_plays`):
 `doomsayer_is_played_on_an_empty_board_and_held_over_a_unit_it_would_exile` and
 `last_hurrah_is_played_on_either_tier`.
 
+Issue #9280 took Airblast Drill's Tribute and made it cost (5), so nothing is left to hold it for: the first
+three are now `airblast_drill_is_played_on_a_thin_hand_and_on_a_full_one_on_either_tier`,
+`airblast_drill_is_played_on_hard_with_or_without_the_extra_draw_a_full_hand_burns` and
+`a_hard_seat_attacks_with_the_rocks_tribute_before_it_plays_the_rock`.
+
 ## What was not looked at
 
 The plan's other names in that list (Strip Miner mk5, Miner mk5, Thieves Gloves, Comet Crash, Pocket Chaos,

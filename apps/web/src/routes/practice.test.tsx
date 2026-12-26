@@ -61,7 +61,8 @@ import { baseView, emptySide } from "../test/fixtures.ts";
 import { pressBack } from "../test/history.ts";
 import { stubPhoneBar } from "../test/phoneBar.ts";
 import { settle } from "../test/settle.ts";
-import { setReducedMotion } from "../test/setup.ts";
+import { parseSheet } from "../test/cssSheet.ts";
+import { readSheet, setReducedMotion } from "../test/setup.ts";
 import type { TutorialAccountApi } from "../tutorial/accountSync.ts";
 import { TUTORIAL_LESSONS } from "../tutorial/lessons.ts";
 import { __resetTutorialProgressForTests, markLessonComplete, readTutorialProgress } from "../tutorial/progress.ts";
@@ -733,7 +734,12 @@ describe("the deck hint says why no saved deck is offered, and never tells a sig
   it("an anonymous visitor is told to sign in", async () => {
     renderRoute(routeHost());
     await settle({ ticks: 10 });
-    expect(hint()).toMatch(/sign in/i);
+    expect(hint()).toBe("Sign in and save a deck to play one of your own decks here.");
+    // #9339: in place, without a page load.
+    const link = within(screen.getByTestId(T.deckHint)).getByRole("link", { name: "Sign in" });
+    expect(link).toHaveAttribute("href", "/login");
+    expect(fireEvent.click(link, { button: 0 })).toBe(false);
+    expect(window.location.pathname).toBe("/login");
   });
 
   it("an active account that never saved a deck is sent to Decks, not to sign in", async () => {
@@ -839,6 +845,40 @@ describe("the deck hint says why no saved deck is offered, and never tells a sig
 });
 
 // Deck preview.
+
+describe("a link in a tight column's prose (#9428)", () => {
+  /** What the one rule for `selector` outside any `@media` that declares `prop` gives it. */
+  function declared(sheet: string, selector: string, prop: string): string {
+    const values = parseSheet(readSheet(sheet)).rules.flatMap((rule) =>
+      rule.media === null && rule.selectors.includes(selector) && rule.decls.has(prop) ? [must(rule.decls.get(prop), prop)] : [],
+    );
+    expect(values, `${selector}'s ${prop}`).toHaveLength(1);
+    return must(values[0], prop);
+  }
+
+  /** `6px`, `var(--space-4)` or `calc(<either> / 2)`, in px. */
+  function px(value: string): number {
+    const plain = value.replace(/var\((--space-\d+)\)/, (_, token: string) => declared("src/spacing.css", ":root", token));
+    const parts = /^(?:calc\()?(\d+)px(?: \/ (\d+)\))?$/.exec(plain);
+    expect(parts, value).not.toBeNull();
+    return Number(parts?.[1]) / Number(parts?.[2] ?? 1);
+  }
+
+  it("R2122000 a tight column's prose links reach at most half its gap", () => {
+    const bands = parseSheet(readSheet("src/auth/tavern.css")).rules.filter((rule) =>
+      rule.selectors.some((selector) => selector.startsWith(".tavern.app-shell p a:") && selector.endsWith("::before")),
+    );
+    expect(bands.map((rule) => rule.decls.get("inset"))).toEqual(["calc(-1 * var(--prose-reach, 14px)) -6px"]);
+    for (const [sheet, column] of [
+      ["src/practice/practice.css", ".practice-setup__deck"],
+      ["src/puzzles/puzzles.css", ".puzzles-panel"],
+    ] as const) {
+      const reach = px(declared(sheet, column, "--prose-reach"));
+      expect(reach, column).toBeGreaterThan(0);
+      expect(reach, column).toBeLessThanOrEqual(px(declared(sheet, column, "gap")) / 2);
+    }
+  });
+});
 
 describe("the setup previews the chosen deck", () => {
   function preview(): HTMLElement {

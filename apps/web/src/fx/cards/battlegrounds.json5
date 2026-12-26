@@ -1,4 +1,6 @@
 // The Battlegrounds set's effects (R2784000, tables.ts): an entry for each card new to the mode. A rewrite (`lookOf`)
 // has none: it wears its original's (R9249053).
 {
+  "battlegrounds-005": { trigger: { motif: "radiance" } }, // Neighborhood Watch
+  "battlegrounds-014": "none: it acts between combats, where no card effect plays", // Nine-Lives Accountant
 }

@@ -708,7 +708,7 @@ fn r4024000_each_side_s_floodgates_reads_the_price_of_its_own_board() {
 
 #[test]
 fn r2687000_decide_plays_comet_crash_and_bauble_bubble_when_nothing_else_is_worth_doing() {
-    for (card, mana) in [(COMET_CRASH, 2), (BAUBLE_BUBBLE, 1)] {
+    for (card, mana) in [(COMET_CRASH, 2), (BAUBLE_BUBBLE, 2)] {
         let seed = format!("ai-death-play-{card}");
         let state = sides(
             &seed,
@@ -891,7 +891,7 @@ fn r5460000_a_board_with_no_castable_spell_that_makes_a_piece_gets_no_probe() {
 
     let state = sides(
         "ai-piece-grant-stockpile",
-        json!({ "hand": [STOCKPILE], "field": [VANILLA], "mana": 1 }),
+        json!({ "hand": [STOCKPILE], "field": [VANILLA], "mana": 2 }),
         json!({ "hand": [VANILLA] }),
     );
     let (prices, used) = priced(&state);

@@ -68,6 +68,12 @@ pub enum TimerKey {
     DuosAi { seat: DuosSeat },
     /// Duos': the wait before an AI seat whose action could not be written decides again.
     DuosAiRetry,
+    /// Battlegrounds' (`host::battlegrounds`): the end of the phase.
+    BgPhase,
+    /// Battlegrounds': a person's disconnect grace (R9256001).
+    BgGrace { seat: usize },
+    /// Battlegrounds': the bots' next action.
+    BgBots,
 }
 
 /// One instruction about a timer, in the order given.

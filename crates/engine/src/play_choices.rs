@@ -1038,6 +1038,31 @@ pub fn tribute_value_of(state: &GameState, unit: &CardInstance) -> i32 {
     }
 }
 
+/// R9280004: `side`'s permanents Tributed like a Unit; never Dormant (R1839000) nor Untributable (R1220).
+pub fn tributed_like_units(state: &GameState, side: PlayerId) -> Vec<&CardInstance> {
+    crate::zones::slots_of(side, Row::Backrow)
+        .into_iter()
+        .filter_map(|slot| crate::zones::card_at(state, slot))
+        .filter(|&card| {
+            crate::scripts::script_of(state, card)
+                .flags()
+                .tributed_like_a_unit
+                == Some(true)
+                && !crate::preview::lasting_text_dormant(state, card)
+                && !crate::slumber::is_slumbering(card)
+                && !crate::query::is_untributable(state, card)
+        })
+        .collect()
+}
+
+fn sides_paid(state: &GameState, player: PlayerId, card: &CardInstance) -> Vec<PlayerId> {
+    if may_tribute_enemy_units(state, card) {
+        vec![player, opponent_of(player)]
+    } else {
+        vec![player]
+    }
+}
+
 /// §6.3, R1282: own units, the enemy's if the card says so (#55), cheap permanents anywhere for a wide
 /// Tribute (#97.4, R1282: up to 20); never under a pile (R13) or Dormant (R1839000, R4555000).
 pub fn legal_tribute_units<'a>(
@@ -1045,19 +1070,21 @@ pub fn legal_tribute_units<'a>(
     player: PlayerId,
     card: &CardInstance,
 ) -> Vec<&'a CardInstance> {
-    let sides: Vec<PlayerId> = if may_tribute_enemy_units(state, card) {
-        vec![player, opponent_of(player)]
-    } else {
-        vec![player]
-    };
     let mut out: Vec<&'a CardInstance> = Vec::new();
-    for side in sides {
+    for side in sides_paid(state, player, card) {
         for unit in crate::zones::active_units_of(state, side) {
             // R1220: never an Untributable card.
             if unit.id != card.id && !crate::query::is_untributable(state, unit) {
                 out.push(unit);
             }
         }
+    }
+    for side in sides_paid(state, player, card) {
+        out.extend(
+            tributed_like_units(state, side)
+                .into_iter()
+                .filter(|c| c.id != card.id),
+        );
     }
     // R1282's wide Tribute; R1220 again.
     if let Some(printed) = crate::scripts::script_of(state, card).flags().tribute_cheap {

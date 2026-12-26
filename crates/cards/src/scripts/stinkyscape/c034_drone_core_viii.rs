@@ -1,7 +1,7 @@
 //! S #34 Drone Core VIII (SPEC §8.10 row 34; §6.2, R1563000, R2248000, R2657002, R767000, R6299000).
 //! "Float reduces cost" (R1563000) is the engine's `float_reduces_cost`, a hand trigger (R464), a deck
 //! trigger too through v0.5.9f (R2657002): each Float lowers its cost by that much, a `costMod` kept until
-//! a graveyard or exile (R766), so at (6), past `MAX_MANA`, it is played only so or with mana gained. The
+//! a graveyard or exile (R766), so at (7), past `MAX_MANA`, it is played only so or with mana gained. The
 //! fill is §7's `fill_board`: one Interceptor into each empty unit zone (R64), then, as it flies, each
 //! empty backrow zone (R2248000); each draws its own combat keyword as it arrives (R781004).
 
@@ -62,12 +62,12 @@ mod tests {
 
     #[test]
     fn r1563000_r2657002_a_float_of_2_makes_it_cost_two_less_in_hand_never_in_the_deck() {
-        fam::drone_float_two_less(CORE, 6);
+        fam::drone_float_two_less(CORE, 7);
     }
 
     #[test]
     fn r1563000_the_opponents_float_lowers_nothing() {
-        fam::drone_float_opponent(CORE, 6);
+        fam::drone_float_opponent(CORE, 7);
     }
 
     #[test]
@@ -101,11 +101,11 @@ mod tests {
         );
     }
 
-    /// S+ #77 Black Hole (4) then this (6), on 10 mana; `hole` false plays this alone.
+    /// S+ #77 Black Hole (5) then this (7), on 12 mana; `hole` false plays this alone.
     fn under_the_hole(hole: bool) -> Scenario {
         const HOLE: &str = "stinkyscapeplus-077";
         let mut s = scenario(json!({
-            "p1": { "hand": [HOLE, CORE, FILLER], "library": filler(4), "mana": 10 },
+            "p1": { "hand": [HOLE, CORE, FILLER], "library": filler(4), "mana": 12 },
             "p2": idle(),
         }));
         if hole {

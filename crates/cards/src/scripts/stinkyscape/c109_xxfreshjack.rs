@@ -1,7 +1,7 @@
 //! Stinkyscape #109 xxFreshJack (SPEC §8.10 row 109; §6.3, §10.6, E12, R1, R70, R101, R366, R387, R452, R453,
 //! R767000, R1841003, R2657002, R3538001, R3538005, R5558000, R5559000, R1846000, R1846001, R5691002).
-//! Tribute is the play validator's, read off `staticFlags.tribute`, lowered 1 per Float of its owner while it
-//! waits in hand, never in the deck, never below 0 (`float_lowers_tribute`, as S+ #21's). Cry: the pool is
+//! Tribute is the play validator's, read off `staticFlags.tribute`; until #9280 it was lowered 1 per Float of
+//! its owner while it waited in hand, never in the deck, never below 0 (`float_lowers_tribute`). Cry: the pool is
 //! every card of the shipped and single-player sets, current or past, that is S tier of record and Busted,
 //! each judged by its own version's record and kept lists. Base casts one at random (`cast_random`): free, a
 //! play for every rule, every choice random. Radiant Discovers one of three and casts it Radiant with its
@@ -25,10 +25,9 @@ fn busted_anywhere_tier_only() -> CatalogQueryArgs {
     json_as(json!({ "tier": "S", "everySet": true, "past": "also" }))
 }
 
-/// "Tribute 3" (R101, R366: printed, declared nowhere), since issue #5691 (R5691002).
-const TRIBUTE: i32 = 3;
-/// "Tribute 2", before issue #5691.
-const TRIBUTE_BEFORE_5691: i32 = 2;
+/// "Tribute 2" (R101, R366: printed, declared nowhere), as before issue #5691.
+const TRIBUTE: i32 = 2;
+const TRIBUTE_BEFORE_9280: i32 = 3;
 const TRIBUTE_V0_6_9G: i32 = 1;
 
 /// `base`'s faces played for `tribute` Units; `float`: whether the Float line is printed (R1841003).
@@ -46,18 +45,22 @@ fn tributed_on(mut scripts: CardScripts, tribute: i32, float: bool) -> CardScrip
 }
 
 pub fn script() -> CardScripts {
-    tributed_on(script_now(), TRIBUTE, true)
+    tributed_on(script_now(), TRIBUTE, false)
+}
+
+pub fn script_before_9280() -> CardScripts {
+    tributed_on(script_now(), TRIBUTE_BEFORE_9280, true)
 }
 
 /// R767000: before #5691.
 pub fn script_before_5691() -> CardScripts {
-    tributed_on(script_now(), TRIBUTE_BEFORE_5691, true)
+    tributed_on(script_now(), TRIBUTE, true)
 }
 
 /// R767000, R5559000: v0.6.9o through v0.7.2c, before #5559, Tribute 2 with the Float line on the
 /// tier-only pool.
 pub fn script_before_5559() -> CardScripts {
-    tributed_on(script_v0_6_6h(), TRIBUTE_BEFORE_5691, true)
+    tributed_on(script_v0_6_6h(), TRIBUTE, true)
 }
 
 /// R767000: v0.6.6h-v0.6.9n had Tribute 1 and no Float line.
@@ -188,18 +191,15 @@ mod tests {
 
     const BODY: &str = "stand-in (1) 1/1";
     const SECOND: &str = "stand-in (1) 2/2";
-    const THIRD: &str = "stand-in (1) 3/3";
-    /// R5691002: the Tribute 3.
-    const BODIES: [&str; 3] = [BODY, SECOND, THIRD];
+    const BODIES: [&str; 2] = [BODY, SECOND];
 
     fn board(radiant: bool, seed: &str) -> Scenario {
         let mut s = scenario(json!({
             "seed": seed,
             "p1": {
                 "hand": [card_spec(ID, radiant), FILLER],
-                "field": [{ "def": BODY, "lane": 2 }, { "def": SECOND, "lane": 3 }, { "def": THIRD, "lane": 4 }],
+                "field": [{ "def": BODY, "lane": 2 }, { "def": SECOND, "lane": 3 }],
                 "library": filler(8),
-                "mana": 4,
             },
             "p2": { "hand": [FILLER], "library": filler(8) },
         }));
@@ -304,18 +304,18 @@ mod tests {
     }
 
     #[test]
-    fn r5691002_both_faces_need_tribute_3() {
+    fn r101_both_faces_need_tribute_2() {
         crate::register_all();
         for radiant in [false, true] {
             let mut s = scenario(json!({
-                "p1": { "hand": [card_spec(ID, radiant), FILLER], "library": filler(8), "mana": 4 },
+                "p1": { "hand": [card_spec(ID, radiant), FILLER], "library": filler(8) },
                 "p2": { "hand": [FILLER], "library": filler(8) },
             }));
             s.expect_refused_with(|s| s.play(ID, json!({ "zone": 1 })), "Tribute");
             let mut s = board(radiant, "xxfreshjack-tribute");
             assert_eq!(tribute_cost_of(s.state(), s.card(ID)), TRIBUTE);
-            s.expect_refused(|s| s.play(ID, json!({ "zone": 1, "tributes": [BODY, SECOND] })));
-            let bodies = [2, 3, 4].map(|lane| s.unit(P1, lane).expect("a body").id);
+            s.expect_refused(|s| s.play(ID, json!({ "zone": 1, "tributes": [BODY] })));
+            let bodies = [2, 3].map(|lane| s.unit(P1, lane).expect("a body").id);
             let from = s.events().len();
             s.play(ID, json!({ "zone": 1, "tributes": BODIES }));
             let events = &s.events()[from..];
@@ -332,47 +332,69 @@ mod tests {
         }
     }
 
-    /// R1841003, R2657002: each Float of its owner lowers its Tribute by 1 in hand, never in the deck,
+    /// One copy in hand and one in the deck, two bodies on the field, and the ids of the copies.
+    fn floating(radiant: bool) -> (Scenario, String, String) {
+        let s = scenario(json!({
+            "p1": {
+                "hand": [card_spec(ID, radiant), FILLER],
+                "field": [{ "def": BODY, "lane": 2 }, { "def": SECOND, "lane": 3 }],
+                "library": [FILLER, FILLER, FILLER, FILLER, card_spec(ID, radiant)],
+                "mana": 2,
+            },
+            "p2": { "hand": [FILLER], "library": [FILLER, FILLER, FILLER, FILLER] },
+        }));
+        let in_hand = s.hand(P1).into_iter().find(|card| card.def_id == ID).expect("in hand").id;
+        let in_deck = s
+            .pile(P1, "library")
+            .into_iter()
+            .find(|card| card.def_id == ID)
+            .expect("in the deck")
+            .id;
+        (s, in_hand, in_deck)
+    }
+
+    fn tribute_of(s: &Scenario, id: &str) -> i32 {
+        tribute_cost_of(s.state(), s.card(id))
+    }
+
+    /// R1841003, R2657002: before #9280 each Float of its owner lowered its Tribute by 1 in hand, never in the
+    /// deck.
     #[test]
-    fn r1841003_each_float_lowers_its_tribute_by_1_in_hand_never_in_the_deck() {
+    fn r1841003_in_the_kept_script_each_float_lowers_its_tribute_by_1_in_hand_never_in_the_deck() {
+        crate::under_kept(ID, script_before_9280(), || {
+            for radiant in [false, true] {
+                let (mut s, in_hand, in_deck) = floating(radiant);
+                s.end_turn();
+                assert_eq!(
+                    (tribute_of(&s, &in_hand), tribute_of(&s, &in_deck)),
+                    (TRIBUTE_BEFORE_9280 - 1, TRIBUTE_BEFORE_9280),
+                    "radiant {radiant}"
+                );
+                next_turn_of(&mut s, P1);
+                assert_eq!(tribute_of(&s, &in_hand), TRIBUTE_BEFORE_9280 - 1, "radiant {radiant}");
+                let bodies = [2, 3].map(|lane| s.unit(P1, lane).expect("a body").id);
+                let from = s.events().len();
+                s.play(&in_hand, json!({ "zone": 1, "tributes": bodies.clone() }));
+                for body in &bodies {
+                    assert!(
+                        s.events()[from..].iter().any(
+                            |event| matches!(event, GameEvent::Destroyed { instance_id, .. } if instance_id == body)
+                        ),
+                        "radiant {radiant}: two units paid the lowered Tribute"
+                    );
+                }
+            }
+        });
+    }
+
+    /// R1841003: since #9280 it prints no Float line, so a Float lowers nothing.
+    #[test]
+    fn r1841003_no_float_lowers_its_tribute() {
         crate::register_all();
         for radiant in [false, true] {
-            let mut s = scenario(json!({
-                "p1": {
-                    "hand": [card_spec(ID, radiant), FILLER],
-                    "field": [{ "def": BODY, "lane": 2 }, { "def": SECOND, "lane": 3 }],
-                    "library": [FILLER, FILLER, FILLER, FILLER, card_spec(ID, radiant)],
-                    "mana": 2,
-                },
-                "p2": { "hand": [FILLER], "library": [FILLER, FILLER, FILLER, FILLER] },
-            }));
-            let in_hand = s.hand(P1).into_iter().find(|card| card.def_id == ID).expect("in hand").id;
-            let in_deck = s
-                .pile(P1, "library")
-                .into_iter()
-                .find(|card| card.def_id == ID)
-                .expect("in the deck")
-                .id;
-            let tribute = |s: &Scenario, id: &str| tribute_cost_of(s.state(), s.card(id));
+            let (mut s, in_hand, _) = floating(radiant);
             s.end_turn();
-            assert_eq!(
-                (tribute(&s, &in_hand), tribute(&s, &in_deck)),
-                (TRIBUTE - 1, TRIBUTE),
-                "radiant {radiant}"
-            );
-            next_turn_of(&mut s, P1);
-            assert_eq!(tribute(&s, &in_hand), TRIBUTE - 1, "radiant {radiant}");
-            let bodies = [2, 3].map(|lane| s.unit(P1, lane).expect("a body").id);
-            let from = s.events().len();
-            s.play(&in_hand, json!({ "zone": 1, "tributes": bodies.clone() }));
-            for body in &bodies {
-                assert!(
-                    s.events()[from..]
-                        .iter()
-                        .any(|event| matches!(event, GameEvent::Destroyed { instance_id, .. } if instance_id == body)),
-                    "radiant {radiant}: two units paid the lowered Tribute"
-                );
-            }
+            assert_eq!(tribute_of(&s, &in_hand), TRIBUTE, "radiant {radiant}");
         }
     }
 
@@ -380,7 +402,7 @@ mod tests {
     fn r5691002_the_script_kept_before_issue_5691_needs_tribute_2() {
         crate::under_kept(ID, script_before_5691(), || {
             let s = board(false, "xxfreshjack-fold-5691");
-            assert_eq!(tribute_cost_of(s.state(), s.card(ID)), TRIBUTE_BEFORE_5691);
+            assert_eq!(tribute_cost_of(s.state(), s.card(ID)), TRIBUTE);
         });
     }
 
@@ -393,13 +415,13 @@ mod tests {
             let kept = crate::history::past_scripts(&format!("{ID}@{version}")).expect("a kept script");
             for face in [&kept.base, &kept.radiant] {
                 let tribute = face.static_flags.as_ref().and_then(|flags| flags.tribute);
-                assert_eq!(tribute, Some(TRIBUTE_BEFORE_5691), "{version}");
+                assert_eq!(tribute, Some(TRIBUTE), "{version}");
                 assert!(!face.hand_triggers.is_empty(), "{version}: the Float line");
             }
         }
         crate::under_kept(ID, script_before_5559(), || {
             let s = board(false, "xxfreshjack-fold-5559");
-            assert_eq!(tribute_cost_of(s.state(), s.card(ID)), TRIBUTE_BEFORE_5691);
+            assert_eq!(tribute_cost_of(s.state(), s.card(ID)), TRIBUTE);
         });
     }
 

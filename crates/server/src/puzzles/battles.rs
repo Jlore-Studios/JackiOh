@@ -672,7 +672,7 @@ pub async fn get_battle(app: &Arc<App>, req: Req) -> ApiResult {
         settle(app, &id, false).await?;
         (battle, runs) = read_battle(app, &id, &me).await?;
     }
-    let mut tx = app.db.begin(Some(&me)).await?;
+    let mut tx = app.db.begin(None).await?;
     let ids: Vec<String> = battle.players().into_iter().cloned().collect();
     let profiles = profiles_by_id(&mut tx, &ids).await?;
     tx.commit().await?;
@@ -740,7 +740,7 @@ pub async fn get_battle(app: &Arc<App>, req: Req) -> ApiResult {
 
 /// The battle and its runs, for a player in it; another's is no battle.
 async fn read_battle(app: &App, id: &str, me: &str) -> Result<(Battle, Vec<RushRun>), ApiError> {
-    let mut tx = app.db.begin(Some(me)).await?;
+    let mut tx = app.db.begin(None).await?;
     let battle = tx.battles_get(id, false).await?;
     let runs = tx.battles_runs(id, false).await?;
     tx.commit().await?;
@@ -879,7 +879,7 @@ async fn open_challenge(
     mine: fn(&BattleChallenge) -> &String,
 ) -> Result<BattleChallenge, ApiError> {
     let id = uuid_param(req).ok_or_else(no_challenge)?;
-    let mut tx = app.db.begin(Some(me)).await?;
+    let mut tx = app.db.begin(None).await?;
     let challenge = tx.battle_challenges_get(&id).await?;
     tx.commit().await?;
     challenge
@@ -934,7 +934,7 @@ async fn close(app: &App, req: &Req, mine: fn(&BattleChallenge) -> &String) -> A
     ensure_open(app)?;
     let me = caller_of(req)?.profile.id.clone();
     let challenge = open_challenge(app, req, &me, mine).await?;
-    let mut tx = app.db.begin(Some(&me)).await?;
+    let mut tx = app.db.begin(None).await?;
     let closed = tx.battle_challenges_close(&challenge.id).await?;
     tx.commit().await?;
     if closed {
@@ -1079,7 +1079,7 @@ impl QueueAnswer {
 pub async fn post_queue(app: &Arc<App>, req: Req) -> ApiResult {
     ensure_open(app)?;
     let me = caller_of(&req)?.profile.id.clone();
-    let mut tx = app.db.begin(Some(&me)).await?;
+    let mut tx = app.db.begin(None).await?;
     let playing = battle_of(&mut tx, &me, now_ms()).await?;
     let rating = tx
         .puzzle_profiles_get(&me)

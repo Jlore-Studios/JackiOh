@@ -1,5 +1,6 @@
 // `@jackioh/run` for the web client: the dungeon run's types (`crates/run`, docs/dungeon-run.md DR14)
-// and the Infinite Assault's (`crates/run/src/assault`, docs/infinite-assault.md IA9), as ts-rs writes
+// the Infinite Assault's (`crates/run/src/assault`, docs/infinite-assault.md IA9) and Battlegrounds'
+// (`crates/run/src/battlegrounds`, docs/battlegrounds.md), as ts-rs writes
 // them from the Rust into `generated/`. The run's and the Assault's rules stay the Rust crate's, which
 // the browser reaches through `../wasm` (DR14 part C); this module names their shapes and nothing else.
 //
@@ -24,6 +25,32 @@ export type { AssaultSetup } from "./generated/AssaultSetup.ts";
 export type { AssaultState } from "./generated/AssaultState.ts";
 export type { AssaultUpgrade } from "./generated/AssaultUpgrade.ts";
 export type { AssaultUpgradeKind } from "./generated/AssaultUpgradeKind.ts";
+export type { BgAction } from "./generated/BgAction.ts";
+export type { BgAnswer } from "./generated/BgAnswer.ts";
+export type { BgAugment } from "./generated/BgAugment.ts";
+export type { BgAugmentTier } from "./generated/BgAugmentTier.ts";
+export type { BgBackrow } from "./generated/BgBackrow.ts";
+export type { BgCall } from "./generated/BgCall.ts";
+export type { BgCardView } from "./generated/BgCardView.ts";
+export type { BgConstants } from "./generated/BgConstants.ts";
+export type { BgContent } from "./generated/BgContent.ts";
+export type { BgEntry } from "./generated/BgEntry.ts";
+export type { BgFight } from "./generated/BgFight.ts";
+export type { BgFindView } from "./generated/BgFindView.ts";
+export type { BgHero } from "./generated/BgHero.ts";
+export type { BgOfferView } from "./generated/BgOfferView.ts";
+export type { BgPhase } from "./generated/BgPhase.ts";
+export type { BgResult } from "./generated/BgResult.ts";
+export type { BgRivalView } from "./generated/BgRivalView.ts";
+export type { BgSetup } from "./generated/BgSetup.ts";
+export type { BgSpell } from "./generated/BgSpell.ts";
+export type { BgState } from "./generated/BgState.ts";
+export type { BgStep } from "./generated/BgStep.ts";
+export type { BgTribe } from "./generated/BgTribe.ts";
+export type { BgUnit } from "./generated/BgUnit.ts";
+export type { BgView } from "./generated/BgView.ts";
+export type { CombatInput } from "./generated/CombatInput.ts";
+export type { CombatReplay } from "./generated/CombatReplay.ts";
 export type { RunAction } from "./generated/RunAction.ts";
 export type { RunArtifact } from "./generated/RunArtifact.ts";
 export type { RunCard } from "./generated/RunCard.ts";

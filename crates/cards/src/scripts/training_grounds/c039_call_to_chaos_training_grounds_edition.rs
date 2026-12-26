@@ -78,7 +78,7 @@ mod tests {
     const BEAR: &str = "core-060"; // Bear Honeypot: a Trap
 
     /// What every Call to Chaos prints (R3135000): entry 9's adds cost it, no override.
-    const CALL_PRICE: i32 = 4;
+    const CALL_PRICE: i32 = 5;
     /// The price of the cards entries 3 and 6 add, and the mana they gain (R3135000).
     const CARD_PRICE: i32 = 1;
 
@@ -394,9 +394,9 @@ mod tests {
         fn r2200001_entry_designs_replenish_gives_nothing_at_or_above_max() {
             let s = chaos("designs", side(false, json!([])), json!({ "hand": [VANILLA] }));
             let mana = &s.state().players.p1.mana;
-            // 10 less this card's 4 is still above max: Replenish is no gain (R364).
+            // 10 less this card's 5 is still at max: Replenish is no gain (R364).
             assert!(mana.current >= mana.max);
-            assert_eq!(mana.current, 10 - 4);
+            assert_eq!(mana.current, 10 - CALL_PRICE);
         }
 
         #[test]
@@ -412,7 +412,7 @@ mod tests {
                     assert_eq!(card.cost_override, Some(CARD_PRICE));
                     assert_eq!(cost_of(&s, card), CARD_PRICE);
                 }
-                // 10 mana less this card's 4, then the 2 gained once the cards are in the hand.
+                // 10 mana less this card's 5, then the 2 gained once the cards are in the hand.
                 assert_eq!(s.state().players.p1.mana.current, 10 - CALL_PRICE + 2);
             }
         }
@@ -587,7 +587,7 @@ mod tests {
             s.end_turn();
             let added = added_calls(&s);
             assert_eq!(added.len(), 1);
-            // No `costOverride`: the printed (4), which every edition prints.
+            // No `costOverride`: the printed (5), which every edition prints.
             assert_eq!(added[0].cost_override, None);
             assert_eq!(cost_of(&s, &added[0]), CALL_PRICE);
             assert_eq!(js(&crate::card_def(&added[0].def_id).cost), json!(CALL_PRICE));
@@ -637,7 +637,7 @@ mod tests {
                 (0..=CHAOS_TG_ALTERNATE_CAP).map(|_| json!(ID)).chain([json!(VANILLA)]).collect();
             let mut s = scenario(json!({
                 "seed": SEED,
-                "p1": { "hand": hand, "library": filler(6), "mana": 20 },
+                "p1": { "hand": hand, "library": filler(6), "mana": 25 },
                 "p2": { "hand": [VANILLA], "library": filler(6) }
             }));
             assert_eq!(CHAOS_TG_ALTERNATE_CAP, 3);
@@ -751,7 +751,7 @@ mod tests {
                 s.unit(P1, CHAOS_TG_RUSH_TOKENS + 1).map(|unit| unit.def_id),
                 Some(GOLEM.to_string())
             );
-            assert_eq!(s.state().players.p1.mana.current, 10 - 4 + CHAOS_TG_MANA);
+            assert_eq!(s.state().players.p1.mana.current, 10 - CALL_PRICE + CHAOS_TG_MANA);
             let order: Vec<&str> = subsystems::CHAOS_TG_EFFECTS.iter().map(|entry| entry.name).collect();
             for at in 0..SWEEP {
                 let names = rolled_names(SEED, at, true);
@@ -778,7 +778,7 @@ mod tests {
             assert_eq!(added.len(), 3 + 2);
             assert!(added.iter().all(|card| cost_of(&s, card) == CARD_PRICE));
             assert_eq!(added.iter().filter(|card| card.radiant).count(), 2);
-            // 10 less this card's 4, then +2, +4 (R5347013) and +1 in list order.
+            // 10 less this card's 5, then +2, +4 (R5347013) and +1 in list order.
             assert_eq!(s.state().players.p1.mana.current, 10 - CALL_PRICE + 2 + 4 + 1);
             assert_eq!(s.state().players.p1.library.len(), 6 - 2);
         }

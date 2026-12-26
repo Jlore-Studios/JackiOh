@@ -392,7 +392,15 @@ function Lobby({ token, view, removed, reload }: { token: string; view: LobbyVie
             run(() => setLobbySettings(view.code, change));
           }} />
           {member ? <YourDeck token={token} view={view} busy={busy || started} run={run} readySlot={readySlot} /> : null}
-          {member && !full && !started ? <InviteList code={view.code} heading={inviteHeading} run={run} /> : null}
+          {member && !full && !started ? (
+            <InviteList
+              code={view.code}
+              seated={view.seats.flatMap((seat) => (seat.player === null ? [] : [seat.player.profileId]))}
+              busy={busy}
+              heading={inviteHeading}
+              run={run}
+            />
+          ) : null}
         </div>
       </div>
 
@@ -905,19 +913,26 @@ function DecksFailed({ failure, retry }: { failure: ReadFailure; retry: () => vo
  * R3730005: the member's friends, online first, each one Invite away from the empty seat. R8891000: read
  * again every `FRIENDS_POLL_MS`, no status being pushed. R5801000: a list already shown survives a failed
  * re-read. No kept answer starts it (`cachedFriends`): its statuses would be old.
+ * R9417000: "Invited" lasts until the friend is seen in a seat, and no invite goes while a request is out.
  */
 function InviteList({
   code,
+  seated,
+  busy,
   heading,
   run,
 }: {
   code: string;
+  seated: readonly string[];
+  busy: boolean;
   heading: RefObject<HTMLHeadingElement | null>;
   run: (work: () => Promise<unknown>) => void;
 }): ReactElement {
   const [read, reload] = usePolled(getFriends, FRIENDS_POLL_MS);
   const [sent, setSent] = useState<ReadonlySet<string>>(() => new Set());
   useEffect(() => onFriendsPush(reload), [reload]);
+  // Whoever is in both, not whoever has just sat: a friend can sit before their invite's answer arrives.
+  if (seated.some((id) => sent.has(id))) setSent((before) => new Set([...before].filter((id) => !seated.includes(id))));
   const order = { online: 0, inMatch: 1, offline: 2 } as const;
   const listed = [...(read.kind === "ready" ? read.value.friends : [])].sort((a, b) => order[a.status] - order[b.status]);
   return (
@@ -941,12 +956,12 @@ function InviteList({
             <li key={friend.profileId} className="lobby__friend" data-status={friend.status}>
               <span className="lobby__friend-name">{friend.username}</span>
               <span className="lobby__friend-status">{t(STATUS_WORDS[friend.status])}</span>
-              {friend.status === "offline" ? null : (
+              {friend.status === "offline" || seated.includes(friend.profileId) ? null : (
                 <button
                   type="button"
                   className="button-secondary"
                   data-testid={lobbyTestid.inviteFriend}
-                  disabled={sent.has(friend.profileId)}
+                  disabled={busy || sent.has(friend.profileId)}
                   onClick={() => {
                     run(async () => {
                       await inviteToLobby(code, friend.profileId);

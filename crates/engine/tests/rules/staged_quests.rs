@@ -700,6 +700,9 @@ mod r1854002_goals {
 mod r1854003_steal_mana_crystals {
     use super::*;
 
+    /// p2 on p1's turn 9: its fifth turn to come.
+    const HELD: i32 = MAX_MANA - 1;
+
     fn mana(s: &Scenario, player: PlayerId) -> (i32, i32) {
         let side = &s.state().players[player];
         (side.mana.current, side.mana.max)
@@ -724,17 +727,17 @@ mod r1854003_steal_mana_crystals {
         assert_eq!(mana(&s, P2), (0, 0));
         assert_eq!(
             mana(&s, P1),
-            (2 * MAX_MANA, 2 * MAX_MANA),
-            "at the cap, and its 4 on top"
+            (MAX_MANA + HELD, MAX_MANA + HELD),
+            "at the cap, and theirs on top"
         );
         assert_eq!(
             mana_events(s.last_events()),
-            vec![(P2, 0, 0), (P1, 2 * MAX_MANA, 2 * MAX_MANA)],
+            vec![(P2, 0, 0), (P1, MAX_MANA + HELD, MAX_MANA + HELD)],
             "the victim's first"
         );
         let view = s.view(P2);
         assert_eq!((view.you.mana.current, view.you.mana.max), (0, 0));
-        assert_eq!(view.opponent.mana.max, 2 * MAX_MANA, "both seats see it");
+        assert_eq!(view.opponent.mana.max, MAX_MANA + HELD, "both seats see it");
     }
 
     #[test]
@@ -769,11 +772,11 @@ mod r1854003_steal_mana_crystals {
         assert_eq!(mana_events(s.last_events()), vec![(P2, 0, 0), (P1, 3, 3)]);
         // p1's crystals grow with its turns to the cap, the stolen one on top.
         let mut maxes = Vec::new();
-        for _ in 0..3 {
+        for _ in 0..4 {
             s.end_turn().end_turn();
             maxes.push(mana(&s, P1).1);
         }
-        assert_eq!(maxes, vec![MAX_MANA, MAX_MANA + 1, MAX_MANA + 1]);
+        assert_eq!(maxes, vec![MAX_MANA - 1, MAX_MANA, MAX_MANA + 1, MAX_MANA + 1]);
     }
 
     #[test]
@@ -787,12 +790,12 @@ mod r1854003_steal_mana_crystals {
             json!([]),
         );
         s.play(heist_spell.id.as_str(), json!({}));
-        assert_eq!(mana(&s, P1).1, 2 * MAX_MANA);
+        assert_eq!(mana(&s, P1).1, MAX_MANA + HELD);
         s.end_turn();
         assert_eq!(mana(&s, P2), (1, 1), "p2's first crystal back");
         s.play(heist_spell.id.as_str(), json!({}));
-        assert_eq!(mana(&s, P1), (0, 0), "its own 4 and the 4 it stole");
-        assert_eq!(mana(&s, P2), (1 + 2 * MAX_MANA, 1 + 2 * MAX_MANA));
+        assert_eq!(mana(&s, P1), (0, 0), "its own and those it stole");
+        assert_eq!(mana(&s, P2), (1 + MAX_MANA + HELD, 1 + MAX_MANA + HELD));
         s.end_turn();
         assert_eq!(
             mana(&s, P1).1,
@@ -806,12 +809,12 @@ mod r1854003_steal_mana_crystals {
         let mut s = mine("r1854003-regrow", json!([heist_spell.id]), json!([]));
         s.play(heist_spell.id.as_str(), json!({}));
         let mut maxes = Vec::new();
-        for _ in 0..5 {
+        for _ in 0..6 {
             s.end_turn();
             maxes.push(mana(&s, P2).1);
             s.end_turn();
         }
-        assert_eq!(maxes, vec![1, 2, 3, MAX_MANA, MAX_MANA]);
+        assert_eq!(maxes, vec![1, 2, 3, 4, MAX_MANA, MAX_MANA]);
     }
 
     #[test]

@@ -295,17 +295,17 @@ fn steal_some(state: &mut GameState, count: i32) {
 }
 
 #[test]
-fn r4590002_one_crystal_from_turn_six_leaves_three_and_returns_next_turn() {
+fn r4590002_one_crystal_from_turn_six_leaves_four_and_returns_next_turn() {
     let mut state = crystal_setup("jb-mana-one", 6, 2);
     assert_eq!(mana::mana_crystal_count(&state.players[P2]), 6);
     steal_some(&mut state, 1);
     assert_eq!(
         mana::mana_crystal_count(&state.players[P2]),
-        3,
-        "held four, less the one taken"
+        4,
+        "held five, less the one taken"
     );
-    assert_eq!(state.players[P2].mana.max, 3);
-    assert_eq!(state.players[P2].mana.current, 3);
+    assert_eq!(state.players[P2].mana.max, 4);
+    assert_eq!(state.players[P2].mana.current, 4);
     assert_eq!(
         mana::stolen_mana_crystals_of(&state.players[P1]),
         1,
@@ -313,19 +313,19 @@ fn r4590002_one_crystal_from_turn_six_leaves_three_and_returns_next_turn() {
     );
     // The victim's crystals come back one a turn.
     state.players[P2].turns_started = 7;
-    assert_eq!(mana::mana_crystal_count(&state.players[P2]), 4);
+    assert_eq!(mana::mana_crystal_count(&state.players[P2]), 5);
 }
 
 #[test]
 fn r4590002_the_thief_holds_it_past_the_cap() {
-    let mut state = crystal_setup("jb-mana-cap", 1, 4);
-    assert_eq!(state.players[P1].mana.max, 4, "the thief starts at the cap");
+    let mut state = crystal_setup("jb-mana-cap", 1, 5);
+    assert_eq!(state.players[P1].mana.max, 5, "the thief starts at the cap");
     steal_some(&mut state, 1);
     assert_eq!(state.players[P2].mana.max, 0, "the victim lost their crystal");
     assert_eq!(state.players[P2].mana.current, 0);
     assert_eq!(mana::stolen_mana_crystals_of(&state.players[P1]), 1);
-    assert_eq!(state.players[P1].mana.max, 5, "past the cap");
-    assert_eq!(state.players[P1].mana.current, 5);
+    assert_eq!(state.players[P1].mana.max, 6, "past the cap");
+    assert_eq!(state.players[P1].mana.current, 6);
 }
 
 fn swap_setup(seed: &str) -> (GameState, Vec<String>, Vec<String>) {

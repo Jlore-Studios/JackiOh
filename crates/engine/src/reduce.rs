@@ -432,7 +432,7 @@ pub(crate) fn answer_off_turn(sink: &mut EngineSink<'_>) {
         // R3925000: each answer is an interaction of its own.
         loop_cap::begin_interaction(sink, Some((holder, ActionType::Answer)));
         // R9249020: a skirmish is all one turn.
-        let nonce = match sink.state.skirmish {
+        let nonce = match &sink.state.skirmish {
             Some(skirmish) => format!("off-turn:{holder}:s{}:a{step}", skirmish.steps),
             None => format!("off-turn:{holder}:t{}:a{step}", sink.state.turn),
         };
@@ -870,6 +870,10 @@ fn reduce_held(state: &GameState, action: &Action, drive_autopilot: bool) -> Red
         loop_cap::end_interaction(&sink);
         // R8517000
         causes = crate::causes::take(&mut sink);
+    }
+    // R9131024: nothing waits, so the next action counts its own.
+    if next.pending.is_none() && next.work.is_empty() {
+        next.cry_triggers = None;
     }
     // R7774010: a Scout's reveal, once the action has settled.
     crate::subsystems::pareto::reveal_scouted(&mut next);

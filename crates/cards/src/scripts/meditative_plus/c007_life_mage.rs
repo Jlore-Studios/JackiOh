@@ -201,7 +201,7 @@ mod tests {
             json!({}),
         );
         s.play(STOCKPILE, json!({}));
-        assert_eq!(health(&s, P1), 22);
+        assert_eq!(health(&s, P1), 25);
     }
 
     #[test]
@@ -247,11 +247,11 @@ mod tests {
     fn r1180003_radiant_doubles_a_heal_of_your_hero() {
         let mut s = game(
             "m+007-radiant-hero",
-            json!({ "field": [card_spec(ID, true)], "hand": [STOCKPILE], "health": 20 }),
+            json!({ "field": [card_spec(ID, true)], "hand": [STOCKPILE], "health": 15 }),
             json!({}),
         );
         s.play(STOCKPILE, json!({}));
-        assert_eq!(health(&s, P1), 24);
+        assert_eq!(health(&s, P1), 25);
     }
 
     #[test]
@@ -287,12 +287,12 @@ mod tests {
             json!({
                 "field": [card_spec(ID, true), card_spec(ID, true)],
                 "hand": [STOCKPILE],
-                "health": 20,
+                "health": 5,
             }),
             json!({}),
         );
         s.play(STOCKPILE, json!({}));
-        assert_eq!(health(&s, P1), 28);
+        assert_eq!(health(&s, P1), 25);
     }
 
     #[test]
@@ -304,7 +304,7 @@ mod tests {
         );
         s.end_turn();
         s.play(STOCKPILE, json!({}));
-        assert_eq!(health(&s, P2), 22);
+        assert_eq!(health(&s, P2), 25);
     }
     }
 }

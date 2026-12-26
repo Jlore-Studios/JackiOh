@@ -2396,7 +2396,9 @@ mod r8716000_one_wording_for_each_clause {
         ("unit of yours", "\"friendly Unit\""),
         ("units of yours", "\"your Units\""),
         ("one of your units", "\"a friendly Unit\""),
-        ("damage dealt also", "\"Damage also Burns that much.\""),
+        ("damage dealt also", "\"Damage Burns.\""),
+        ("damage also burns", "\"Damage Burns.\""),
+        ("damage also applies", "\"Damage applies Toxic.\""),
         ("split randomly", "\"randomly split among\""),
         (", two times", "\", twice\""),
     ];
@@ -2582,35 +2584,28 @@ mod r8716000_one_wording_for_each_clause {
         }
     }
 
-    /// The four rider lines a face may print, each with whether `script` runs that rider: a rider as large as
-    /// the damage (R4783001, R5239007), or a fixed one.
-    fn riders(script: &Script) -> [(&'static str, bool); 4] {
+    /// The two rider lines a face may print, each with whether `script` runs that rider, as large as the
+    /// damage (R4783001, R5239007, R9131007).
+    fn riders(script: &Script) -> [(&'static str, bool); 2] {
         let flags = script.flags();
         [
-            ("Damage also Burns that much.", flags.damage_also_burns == Some(true)),
-            ("Damage also applies that much Toxic.", flags.damage_also_toxic == Some(true)),
-            ("Damage also Burns N.", flags.burns_on_damage.is_some()),
-            ("Damage also applies Toxic N.", flags.toxic_on_damage.is_some()),
+            ("Damage Burns.", flags.damage_also_burns == Some(true)),
+            ("Damage applies Toxic.", flags.damage_also_toxic == Some(true)),
         ]
     }
 
-    fn prints_rider(text: &str, rider: &str) -> bool {
-        let Some(head) = rider.strip_suffix("N.") else {
-            return text.contains(rider);
-        };
-        every_start(text, head)
-            .into_iter()
-            .any(|at| text.as_bytes().get(at + head.len()).is_some_and(u8::is_ascii_digit))
-    }
-
     #[test]
-    fn r8716000_a_damage_sized_rider_never_reads_as_a_fixed_one() {
+    fn r8716000_r9131007_a_rider_prints_the_one_line_of_the_rider_its_script_runs() {
         let mut wrong = Vec::new();
-        let mut seen = [0; 4];
+        let mut seen = [0; 2];
         for (face, script) in script_faces() {
+            let flags = script.flags();
+            if flags.burns_on_damage.is_some() || flags.toxic_on_damage.is_some() {
+                wrong.push(format!("{} {}: no wording stands for a fixed rider", face.card.id, face.face));
+            }
             for (n, (rider, runs)) in riders(&script).into_iter().enumerate() {
                 seen[n] += usize::from(runs);
-                if prints_rider(&face.text, rider) != runs {
+                if face.text.contains(rider) != runs {
                     let id = &face.card.id;
                     wrong.push(format!(
                         "{id} {}: its script runs \"{rider}\" ({runs}): {}",
@@ -2621,8 +2616,6 @@ mod r8716000_one_wording_for_each_clause {
         }
         assert_eq!(wrong, Vec::<String>::new());
         assert!(seen.iter().all(|n| *n > 0), "PREMISE: a card runs each rider: {seen:?}");
-        assert!(prints_rider("Damage also Burns 2.", "Damage also Burns N."));
-        assert!(!prints_rider("Damage also Burns that much.", "Damage also Burns N."));
     }
 }
 
@@ -2666,7 +2659,7 @@ mod r8716001_a_rewording_moves_no_card_out_of_a_text_pool {
         "stinkyscape-026",
         "stinkyscape-079",
         "stinkyscape-112-1",
-        "stinkyscape-116",
+        // Not "stinkyscape-116": Megabase's Activate has no choice since issue #9131 (R9131015).
         "stinkyscape-157",
         "stinkyscapeplus-007",
         "stinkyscapeplus-132",
@@ -2756,5 +2749,107 @@ mod r8716001_a_rewording_moves_no_card_out_of_a_text_pool {
         );
         // A card that lost the words is named.
         assert_eq!(left(&["core-008"], |text| text.contains(COIN_FLIP_WORDS)), vec!["core-008"]);
+    }
+}
+
+/// R9388000: a death trigger that skips Tokens prints "non-Token", and one that counts them does not. What a
+/// script does is read by playing a card's death and a Token's, never from its words.
+mod r9388000_a_death_trigger_that_skips_tokens_says_non_token {
+    use super::*;
+    use jackioh_engine::PlayerId::P1;
+    use jackioh_engine::testkit::{GameEvent, pick};
+
+    const EATER: &str = "core-089";
+    const LEGACY_EATER: &str = "traininggrounds-056";
+    const RECYCLER: &str = "traininggrounds-035";
+    const VANILLA: &str = "core-008";
+    const HIT_JOB: &str = "core-016";
+    const FELINOR_TOKEN: &str = "core-t-felinor";
+    const RUSH_TOKEN: &str = "core-t-rush";
+
+    /// Whether the death of `dead` sets `card`'s trigger off: an Eater in hand grows, the Recycler summons.
+    fn answers(card: &str, face: FaceKind, dead: &str) -> bool {
+        let radiant = face == FaceKind::Radiant;
+        let mut p1 = json!({ "hand": [VANILLA], "field": [{ "def": dead, "lane": 1 }] });
+        if card == RECYCLER {
+            p1["backrow"] = json!([{ "def": card, "radiant": radiant, "faceUp": true, "lane": 1 }]);
+        } else {
+            p1["hand"] = json!([{ "def": card, "radiant": radiant }]);
+        }
+        let mut g = super::super::scenario(json!({
+            "seed": "r9388000",
+            "active": "p2",
+            "p1": p1,
+            "p2": { "hand": [HIT_JOB, VANILLA], "mana": 10 },
+        }));
+        let unit = g.unit_at(P1, 1);
+        let held = (card != RECYCLER).then(|| {
+            let id = g.card(card).id.clone();
+            let attack = g.stats(&id).attack;
+            (id, attack)
+        });
+
+        g.play(HIT_JOB, json!({ "targets": pick::instance(&unit) }));
+
+        assert!(
+            g.events().iter().any(
+                |event| matches!(event, GameEvent::Destroyed { instance_id, .. } if *instance_id == unit.id)
+            ),
+            "PREMISE: {dead} dies"
+        );
+        match held {
+            Some((id, attack)) => g.stats(&id).attack > attack,
+            None => g
+                .events()
+                .iter()
+                .any(|event| matches!(event, GameEvent::Summoned { def_id, .. } if def_id == RUSH_TOKEN)),
+        }
+    }
+
+    /// The languages whose face does not say what the script does.
+    fn wording_failures(english: &str, chinese: &str, skips_tokens: bool) -> Vec<&'static str> {
+        let mut out = Vec::new();
+        if english.contains("non-Token Unit dies") != skips_tokens {
+            out.push("English");
+        }
+        if chinese.contains("非衍生物单位死亡") != skips_tokens {
+            out.push("Chinese");
+        }
+        out
+    }
+
+    #[test]
+    fn r9388000_a_death_trigger_that_skips_tokens_says_non_token() {
+        let table: Value = serde_json::from_str(chinese_json()).expect("crates/cards/chinese.json is JSON");
+        let cards: Vec<&'static CardDef> = entries()
+            .into_iter()
+            .filter(|card| [EATER, LEGACY_EATER, RECYCLER].contains(&card.id.as_str()))
+            .collect();
+        let faces = faces_of(&cards);
+        assert_eq!(faces.len(), 6, "PREMISE: three cards, two faces each");
+
+        for face in faces {
+            let id = face.card.id.as_str();
+            assert!(answers(id, face.face, VANILLA), "PREMISE: {id} {} answers a card's death", face.face);
+            let skips_tokens = !answers(id, face.face, FELINOR_TOKEN);
+            let chinese = table[id][face.face.as_str()].as_str().expect("a Chinese face");
+            assert_eq!(
+                wording_failures(&face.text, chinese, skips_tokens),
+                Vec::<&str>::new(),
+                "{id} {} skips Tokens: {skips_tokens}\n{}\n{chinese}",
+                face.face,
+                face.text
+            );
+        }
+
+        // The sentence both Eaters printed before issue #9388 fails in both languages.
+        assert_eq!(
+            wording_failures(
+                "While this is in your hand: When a Unit dies, gain its Attack and Health.",
+                "当这张牌在你的手牌中时：当一个单位死亡时，这张牌获得其攻击力和生命值。",
+                true,
+            ),
+            vec!["English", "Chinese"]
+        );
     }
 }

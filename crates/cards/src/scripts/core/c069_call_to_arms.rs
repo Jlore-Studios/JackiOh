@@ -4,6 +4,7 @@
 //! no named zone takes the leftmost empty, unlocked, unreserved zone. R1: Recruit never fires a Cry (#12
 //! cannot fill a board for 2 mana). R65: the filter reads each def's cost out of play; `type: "Unit"` keeps
 //! out other permanents. `script_v0_4_4b` keeps the count printed, not declared (R1748003, R767000).
+//! Its tests also cite R11, R81, R218, R386.
 
 use jackioh_engine::effects::{RecruitFilter, recruit};
 use jackioh_engine::prelude::*;
@@ -162,7 +163,7 @@ mod tests {
             assert_eq!(unit_ids(&s), row([None, None, None, None, None]));
             assert_eq!(def_ids(&s.pile(P1, "library")), [SPELL, TRAP, SPELL, TRAP]);
             // §8 Conventions: it still counts as played and goes to the graveyard (§10.5).
-            s.expect_in_zone(CALL, "graveyard").expect_mana(P1, 2);
+            s.expect_in_zone(CALL, "graveyard").expect_mana(P1, 3);
         }
 
         #[test]

@@ -5,7 +5,7 @@
 use serde::{Deserialize, Serialize};
 
 use crate::effects::targets::{PlayerSpec, player_of};
-use crate::script::Effect;
+use crate::script::{Effect, EngineSink};
 use crate::state::{CardInstance, find_instance};
 use crate::wire::{PLAYER_IDS, Selection};
 use crate::zones::{OffFieldZone, exile_to_pile, move_to_zone, report_graveyard_landing};
@@ -122,10 +122,15 @@ pub fn discard_library(args: DiscardLibraryArgs) -> Effect {
         if let Some(ids) = &args.instance_ids {
             pile.retain(|card| ids.contains(&card.id));
         }
-        for mut card in pile {
-            let moved = move_to_zone(ctx.state, &mut card, OffFieldZone::Graveyard, Default::default());
-            let landed = find_instance(ctx.state, &card.id).cloned().unwrap_or(card);
-            report_graveyard_landing(ctx, &landed, moved);
-        }
+        discard_from_library(ctx, pile);
     })
+}
+
+/// R3951001: `pile`'s cards from their library to the graveyard, in order, each reported as it lands.
+pub(crate) fn discard_from_library(ctx: &mut EngineSink<'_>, pile: Vec<CardInstance>) {
+    for mut card in pile {
+        let moved = move_to_zone(ctx.state, &mut card, OffFieldZone::Graveyard, Default::default());
+        let landed = find_instance(ctx.state, &card.id).cloned().unwrap_or(card);
+        report_graveyard_landing(ctx, &landed, moved);
+    }
 }

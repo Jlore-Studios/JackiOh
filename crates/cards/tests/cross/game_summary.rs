@@ -545,7 +545,7 @@ mod summarize_game_over_real_cards_s9_11 {
 mod r831001_a_stolen_cast_is_no_play {
     use super::*;
 
-    const SPELL: &str = "core-005"; // Stockpile: the Spell Palantir answers (R7203003)
+    const SPELL: &str = "traininggrounds-042"; // Legacy: Stockpile: a Spell Palantir answers (R7203003)
     const PALANTIR: &str = "classic-004"; // Palantir: steals the opponent's Spell and casts it (R3139000).
 
     fn act(state: &GameState, log: &mut Vec<Action>, body: Value) -> GameState {
@@ -624,7 +624,7 @@ mod r831001_a_stolen_cast_is_no_play {
             game(&seed, &decks).map(|(log, _)| (seed, log))
         });
         let Some((seed, log)) = found else {
-            panic!("a seed below 300 deals the Stockpile and Palantir in time");
+            panic!("a seed below 300 deals the Legacy: Stockpile and Palantir in time");
         };
 
         let Some(summary) = summarize_game(&FoldArgs { seed, decks, log, ..FoldArgs::default() }) else {

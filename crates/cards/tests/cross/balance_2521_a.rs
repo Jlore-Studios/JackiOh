@@ -580,11 +580,11 @@ fn b5_red_narcor_s_mana_is_this_turn_s_and_leaves_the_max_where_it_was_even_past
 
 // B6–B8: the Factions and Swear Loyalities
 
-/// Every Faction costs (2): ETHICS cost (1) from #3142 until #5888.
-const FACTION_COST: i32 = 2;
+/// Every Faction costs (3): (2) until issue #9280, and ETHICS cost (1) from #3142 until #5888.
+const FACTION_COST: i32 = 3;
 
 #[test]
-fn b6_r8851000_the_five_faction_cards_are_named_faction_colon_untagged_and_cost_2() {
+fn b6_r8851000_the_five_faction_cards_are_named_faction_colon_untagged_and_cost_3() {
     for (id, name, _) in FACTIONS {
         let def = card_def(id);
         assert_eq!(def.name, name, "{id}");
@@ -600,7 +600,7 @@ fn b6_each_faction_card_still_adds_its_cards_on_the_face_it_was_cast_on() {
             let mut s = game(json!({
                 "p1": {
                     "hand": [{ "def": id, "radiant": radiant }, ANCHOR],
-                    "mana": 2,
+                    "mana": FACTION_COST,
                     "library": filler(3),
                 },
                 "p2": { "hand": [ANCHOR], "library": filler(3) },

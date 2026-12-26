@@ -201,9 +201,9 @@ fn r8352001_no_extra_turn_no_turn_cap_no_auto_end() {
 
 #[test]
 fn r8352001_a_game_without_puzzle_hashes_as_before() {
-    // This game's hash at a6bbce006, before puzzles.
+    // Recorded again for R9280000.
     let game = play_random_game("r8352001-golden", None);
     assert_eq!(game.state.puzzle, None);
     assert_eq!(game.log.len(), 224);
-    assert_eq!(hash_state(&game.state), "6cc30e16");
+    assert_eq!(hash_state(&game.state), "bb80f93d");
 }
