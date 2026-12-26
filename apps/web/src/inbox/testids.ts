@@ -41,6 +41,9 @@ export const inboxTestid = {
   recentError: "inbox-recent-error",
   recentRetry: "inbox-recent-retry",
   older: "inbox-older",
+  /** R4039001: an older page that would not read: the notice in Show older's place, and its Try again. */
+  olderError: "inbox-older-error",
+  olderRetry: "inbox-older-retry",
   toast: "notification-toast",
   toastOpen: "notification-toast-open",
   toastDismiss: "notification-toast-dismiss",
