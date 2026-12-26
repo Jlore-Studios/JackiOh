@@ -33806,6 +33806,13 @@
     "9417": {
       "action": "build",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-26T10:27:19Z",
+        "difficulty": "medium",
+        "provider": "claude-3",
+        "tier": "strong",
+        "why": "none of the hard lines holds: one client component and its tests, plus a short ruling and spec clauses, about 8 files, with no engine, AI, cross-crate or migration work"
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
