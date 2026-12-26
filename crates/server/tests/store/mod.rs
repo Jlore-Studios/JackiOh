@@ -4,6 +4,7 @@
 pub mod admin_daily;
 pub mod admin_daily_plans;
 pub mod admin_plans;
+pub mod amplify_accounts;
 pub mod balance_watch;
 pub mod card_stats;
 pub mod contract;
@@ -28,6 +29,44 @@ pub mod seed_catalog;
 pub mod stats_files;
 pub mod stats_plans;
 pub mod timing_fit;
+
+/// #9323: tests/db/run.sh runs the suite on both databases.
+pub fn on_amplify() -> bool {
+    jackioh_server::db::kind::current() == jackioh_server::db::kind::DatabaseKind::Amplify
+}
+
+/// #9323: a superuser's address, for what Amplify's login may not do: load rows with the triggers off, make a
+/// database or a role.
+pub fn superuser_url(database_url: &str) -> String {
+    match std::env::var("DATABASE_SUPERUSER_URL").ok().filter(|url| !url.is_empty()) {
+        Some(url) => url,
+        None if on_amplify() => {
+            panic!("DATABASE_SUPERUSER_URL is not set: DATABASE_URL's login is no superuser on Amplify")
+        }
+        None => database_url.to_string(),
+    }
+}
+
+pub async fn as_superuser(database_url: &str, sql: String) {
+    use sqlx::Connection;
+    let mut superuser = sqlx::postgres::PgConnection::connect(&superuser_url(database_url))
+        .await
+        .expect("the superuser's connection");
+    sqlx::raw_sql(sqlx::AssertSqlSafe(sql))
+        .execute(&mut superuser)
+        .await
+        .expect("the superuser's statements");
+    superuser.close().await.expect("the superuser's connection closes");
+}
+
+/// What the managed service provides before the migrations run, for a database a case makes itself.
+pub fn managed_pieces() -> &'static str {
+    if on_amplify() {
+        include_str!("../sql/00_amplify_stub.sql")
+    } else {
+        include_str!("../db/bootstrap.sql")
+    }
+}
 
 /// #5717: a test-only key, made fresh for each store, never a deployment's (`ENGINE_SECRET_KEY`).
 pub fn test_only_engine_key() -> jackioh_server::seal::EngineKey {

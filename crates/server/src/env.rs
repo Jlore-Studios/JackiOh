@@ -15,6 +15,7 @@ use crate::config::{
     BUG_REPORT_REPO_DEFAULT, DEFAULT_TRUSTED_PROXY_HOPS, DEV_PROFILE_IDS, DEV_STRICT, ENGINE_KEY_BYTES,
     MAX_TRUSTED_PROXY_HOPS,
 };
+use crate::db::kind::{DATABASE_KIND, DatabaseKind};
 use crate::seal::{EngineKey, EngineKeys};
 
 /// The deployment environment.
@@ -234,6 +235,7 @@ pub const SERVER_ONLY_ENV_VARS: &[&str] = &[
     "SUPABASE_URL",
     "SUPABASE_SECRET_KEY",
     "DATABASE_URL",
+    DATABASE_KIND,
     "SUPABASE_JWKS_URL",
     "SUPABASE_JWT_SECRET",
     "CODE_PEPPER",
@@ -656,6 +658,11 @@ pub fn load_env(source: &IndexMap<String, String>) -> Result<Env, EnvError> {
         problems.push(format!(
             "DATABASE_URL: a direct Postgres connection string, used for the transactional work the Data API cannot express — invite redemption (§9.4), saveLoadout's all-or-nothing write (§9.4) and the atomic matchmaking ticket claim (§9.5). Find it {SUPABASE_DASHBOARD_HINT}, under Project Settings > Database > Connection string (use the pooled/transaction connection string for a serverless deployment)."
         ));
+    }
+
+    // #9323: read by `db::kind::current`, and refused here before anything runs on a guess.
+    if let Err(problem) = DatabaseKind::parse(read(DATABASE_KIND)) {
+        problems.push(problem);
     }
 
     let jwks_url_raw = read("SUPABASE_JWKS_URL");

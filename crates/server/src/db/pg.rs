@@ -45,6 +45,7 @@ use crate::config::{
     RATING_VOLATILITY_START, USERNAME_DEFAULT_BASE,
 };
 use crate::db::fake::to_public_player_summary;
+use crate::db::kind::{self, DatabaseKind, query_text};
 use crate::db::store::{
     ActionTimingRow, BatchFolded, BotDeck, BotRating, BotRow, BotState, CardFiling, CardRows, CodeAttempt,
     CollectionEntry, CollectionGrant, ConsentRow, DailyGameRow, DailyInviteKind, DailyInviteRow,
@@ -116,8 +117,11 @@ fn loser_draws_reasons() -> Vec<String> {
 }
 
 /// Migration 0001 §8's `service_role`, the only role granted EXECUTE on `app.*`: a call this file gets
-/// wrong fails with `insufficient_privilege` instead of succeeding as the table's owner.
-const ACTING_ROLE: &str = "service_role";
+/// wrong fails with `insufficient_privilege` instead of succeeding as the table's owner. On Amplify a
+/// call runs as that owner (`DatabaseKind::acting_role`), so only the store suite's Supabase half catches it.
+fn acting_role() -> Option<&'static str> {
+    kind::current().acting_role()
+}
 
 const UNIQUE_VIOLATION: &str = "23505";
 
@@ -139,6 +143,7 @@ fn is_results_key_conflict(error: &sqlx::Error) -> bool {
 /// sees the call's profile.
 const SESSION_SQL: &str =
     "select set_config('role', $1, true), set_config('request.jwt.claim.sub', $2, true)";
+const AMPLIFY_SESSION_SQL: &str = "select set_config('app.profile_id', $1, true)";
 
 fn db_error(error: sqlx::Error) -> StoreError {
     StoreError::Db(error)
@@ -452,7 +457,7 @@ pub async fn begin(
     claim_sub: Option<&str>,
 ) -> Result<PgTx<'static>, StoreError> {
     let subject = claim_sub.unwrap_or("");
-    if let Some(statement) = begin_statement(subject) {
+    if let Some(statement) = begin_statement(kind::current(), subject) {
         let tx = pool
             .begin_with(AssertSqlSafe(statement))
             .await
@@ -481,13 +486,17 @@ pub async fn begin(
 /// which the `BEGIN` turns into the block, settings included ("Multiple Statements in a Simple Query"); on
 /// failure that rolls back and `BEGIN` never runs. The other order would leave a failed block open, which
 /// sqlx would not roll back and would hand to the next request.
-fn begin_statement(subject: &str) -> Option<String> {
+fn begin_statement(kind: DatabaseKind, subject: &str) -> Option<String> {
     if !(subject.is_empty() || is_uuid(subject)) {
         return None;
     }
+    let role = kind
+        .acting_role()
+        .map(|role| format!("set_config('role', '{role}', true), "))
+        .unwrap_or_default();
     Some(format!(
-        "select set_config('role', '{ACTING_ROLE}', true), \
-         set_config('request.jwt.claim.sub', '{subject}', true); begin"
+        "select {role}set_config('{}', '{subject}', true); begin",
+        kind.subject_setting()
     ))
 }
 
@@ -504,12 +513,11 @@ pub(crate) async fn run_as(t: &mut PgTx<'_>, subject: Option<&str>) -> Result<()
     if t.stamped.as_deref() == Some(subject) {
         return Ok(());
     }
-    sqlx::query(SESSION_SQL)
-        .bind(ACTING_ROLE)
-        .bind(subject)
-        .execute(&mut **t)
-        .await
-        .map_err(db_error)?;
+    let stamp = match acting_role() {
+        Some(role) => sqlx::query(SESSION_SQL).bind(role),
+        None => sqlx::query(AMPLIFY_SESSION_SQL),
+    };
+    stamp.bind(subject).execute(&mut **t).await.map_err(db_error)?;
     t.stamped = Some(subject.to_string());
     Ok(())
 }
@@ -1886,13 +1894,13 @@ pub async fn purge_expired(
 
 pub async fn profiles_get_by_id(t: &mut PgTx<'_>, profile_id: &str) -> Result<Option<Profile>, StoreError> {
     run_as(t, Some(profile_id)).await?;
-    let row = sqlx::query(concat!(
+    let row = sqlx::query(query_text(concat!(
         "select ",
         profile_columns!(),
         " ",
         profile_from!(),
         " where p.id = $1::uuid"
-    ))
+    )))
     .bind(profile_id)
     .fetch_optional(&mut **t)
     .await
@@ -1904,13 +1912,13 @@ pub async fn profiles_get_by_id(t: &mut PgTx<'_>, profile_id: &str) -> Result<Op
 /// As `profiles_get_by_id`: the user id is the profile id (`to_profile`).
 pub async fn profiles_get_by_user_id(t: &mut PgTx<'_>, user_id: &str) -> Result<Option<Profile>, StoreError> {
     run_as(t, Some(user_id)).await?;
-    let row = sqlx::query(concat!(
+    let row = sqlx::query(query_text(concat!(
         "select ",
         profile_columns!(),
         " ",
         profile_from!(),
         " where p.id = $1::uuid"
-    ))
+    )))
     .bind(user_id)
     .fetch_optional(&mut **t)
     .await
@@ -1926,13 +1934,13 @@ pub async fn profiles_get_many(t: &mut PgTx<'_>, profile_ids: &[String]) -> Resu
         return Ok(Vec::new());
     }
     run_as(t, None).await?;
-    let rows = sqlx::query(concat!(
+    let rows = sqlx::query(query_text(concat!(
         "select ",
         profile_columns!(),
         " ",
         profile_from!(),
         " where p.id = any($1::uuid[])"
-    ))
+    )))
     .bind(ids)
     .fetch_all(&mut **t)
     .await
@@ -1953,13 +1961,13 @@ pub async fn profiles_get_by_username(
         return Ok(None);
     };
     run_as(t, None).await?;
-    let row = sqlx::query(concat!(
+    let row = sqlx::query(query_text(concat!(
         "select ",
         profile_columns!(),
         " ",
         profile_from!(),
         " where p.username_key = $1::text and coalesce(p.username_tag, 0) = $2::int"
-    ))
+    )))
     .bind(key)
     .bind(tag)
     .fetch_optional(&mut **t)
@@ -1990,7 +1998,7 @@ pub async fn profiles_search_username(
     limit: i64,
 ) -> Result<Vec<Profile>, StoreError> {
     run_as(t, None).await?;
-    let rows = sqlx::query(PROFILES_SEARCH_USERNAME_SQL)
+    let rows = sqlx::query(query_text(PROFILES_SEARCH_USERNAME_SQL))
         .bind(prefix_key)
         .bind(format!("{prefix_key}{USERNAME_PREFIX_END}"))
         .bind(limit)
@@ -2023,13 +2031,13 @@ pub async fn profiles_create(t: &mut PgTx<'_>, input: &ProfileCreateInput) -> Re
     .execute(&mut **t)
     .await
     .map_err(db_error)?;
-    let row = sqlx::query(concat!(
+    let row = sqlx::query(query_text(concat!(
         "select ",
         profile_columns!(),
         " ",
         profile_from!(),
         " where p.id = $1::uuid"
-    ))
+    )))
     .bind(user_id)
     .fetch_optional(&mut **t)
     .await
@@ -10802,7 +10810,7 @@ mod tests {
     #[test]
     fn the_begin_statement_writes_a_uuid_subject_into_its_text() {
         assert_eq!(
-            begin_statement("67e55044-10b1-426f-9247-bb680e5fe0c8").as_deref(),
+            begin_statement(DatabaseKind::Supabase, "67e55044-10b1-426f-9247-bb680e5fe0c8").as_deref(),
             Some(
                 "select set_config('role', 'service_role', true), \
                  set_config('request.jwt.claim.sub', '67e55044-10b1-426f-9247-bb680e5fe0c8', true); begin"
@@ -10811,9 +10819,17 @@ mod tests {
     }
 
     #[test]
+    fn the_begin_statement_switches_to_no_role_on_amplify() {
+        assert_eq!(
+            begin_statement(DatabaseKind::Amplify, "").as_deref(),
+            Some("select set_config('app.profile_id', '', true); begin")
+        );
+    }
+
+    #[test]
     fn the_begin_statement_writes_nobody_as_the_empty_subject() {
         assert_eq!(
-            begin_statement("").as_deref(),
+            begin_statement(DatabaseKind::Supabase, "").as_deref(),
             Some(
                 "select set_config('role', 'service_role', true), \
                  set_config('request.jwt.claim.sub', '', true); begin"
@@ -10830,7 +10846,9 @@ mod tests {
             " ",
             "67e55044-10b1-426f-9247-bb680e5fe0c8\\",
         ] {
-            assert_eq!(begin_statement(subject), None, "{subject:?}");
+            for kind in [DatabaseKind::Supabase, DatabaseKind::Amplify] {
+                assert_eq!(begin_statement(kind, subject), None, "{subject:?}");
+            }
         }
     }
 

@@ -461,7 +461,9 @@ for file in $files; do
   esac
 
   case "$file" in
-    crates/server/migrations/*) on db_sql db_store db_deploy ;;
+    crates/server/migrations/* | crates/server/amplify/*) on db_sql db_store db_deploy ;;
+    # The store suite's Amplify half is made with these two (#9323, tests/db/run.sh).
+    crates/server/tests/sql/00_amplify_*.sql) on db_sql db_store ;;
     crates/server/tests/sql/*) on db_sql ;;
     crates/server/tests/db/bootstrap.sql | crates/server/src/db/* | crates/server/Cargo.toml | Cargo.lock | \
       crates/shared/src/* | crates/shared/Cargo.toml) on db_store db_deploy ;;
