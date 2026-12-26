@@ -41,7 +41,7 @@ tables list each one, and `crates/tools/tests/acceptance.rs` holds the two in st
 | `puzzle::rate(&RatingFeatures, Tier) -> i32`, `puzzle::band(Tier)` (R8354002) | the rating: weighted features of the solve report, clamped into the tier's band |
 | `puzzle::revalidate(&Puzzle, oldest_browser_version, release_order) -> ServeCheck` (R8354003) | the serve check (§17.6): the stored solution judged under the puzzle's catalog version; `Ok { final_hash }` (store it when it moved) or `Retired { reason, detail }`, `earlier_patch` for a version the server or the browser's module does not carry, `rules_changed` for a solution that no longer solves |
 | `puzzle::puzzle_day_seed(date, Tier)`, `puzzle::puzzle_rush_seed(run, k)` (R8354004) | the day's puzzle seed of a tier (`puzzle-YYYY-MM-DD-<tier>`, a bad date refused as the Assault's) and a Puzzle Rush run's k-th seed |
-| `battlegrounds::combat::run_combat(&CombatInput) -> Result<CombatResult, String>` | one Battlegrounds combat fought from two warbands and a seed: who won, the survivors with their wounds, the attacks made and the last board's `hash_state`. The input is never written; `Err` names a warband the board cannot hold. The same input gives the same result wherever the same build runs it |
+| `battlegrounds::combat::run_combat(&CombatInput) -> Result<CombatResult, String>` | one Battlegrounds combat fought from two warbands and a seed: who won, the survivors with their wounds, the attacks made and the last board's `hash_state`. A card in `numbers` has those numbers in place of its printed ones all combat, a Reborn or a resummon included (R9251000), and a Unit's `tags` add to its card's. The input is never written; `Err` names a warband the board cannot hold. The same input gives the same result wherever the same build runs it |
 | `battlegrounds::combat::replay_combat(&CombatInput, PlayerId) -> Result<CombatReplay, String>`, `watch_combat(&CombatInput, &mut dyn FnMut(&GameState))` | the same combat with one seat's `ReplayStep` a step (what the client's replay player steps through), or with each step's state |
 
 ## What the caller does
@@ -173,13 +173,13 @@ and rules.
 | Function | Answers |
 | --- | --- |
 | `bg_content() -> BgContent` | the content the mode deals from, parsed from the files above on each call: keep it |
-| `bg_create(&BgSetup, &BgContent) -> Result<BgState, _>` | a lobby before its heroes: the seed, 2 to 8 seats, a bot's strength (1 to 5) in a seat a bot plays (BG7, BG13) |
+| `bg_create(&BgSetup, &BgContent) -> Result<BgState, _>` | a lobby before its heroes: the seed, 2 to 8 seats, a bot's strength (1 to 5) in a seat a bot plays (BG7, BG13), whether that bot is marked as one (`says_bot`, R9258002), and the lobby's `pace` (R9258001) |
 | `bg_step(&BgState, &BgContent, &BgEntry) -> Result<BgState, _>` | the lobby after a seat's action, the end of a phase or a seat that changes hands, or a sentence its player can read on why not, the state unchanged. An action names what it acts on (a card, an option, the round), so one that comes late or twice is refused; the end of a phase never is |
 | `bg_fold(&BgFile, &BgContent)` | a lobby replayed from its setup and steps, the error naming the first step refused |
 | `bg_knows(&BgState, &BgContent) -> bool` | whether this build still has every card, hero, augment, counted rule and bot strength a saved lobby holds: void the lobby on `false` |
 | `bg_content_version(&BgContent)`, `bg_resumes(&BgState, saved, &BgContent) -> bool` | the content's fingerprint, saved with a lobby, and whether a lobby saved under `saved` may play on (R9256003): this build knows it all, and the content is the same or the lobby counts nothing |
 | `bg_all_ready(&BgState)` | whether everyone still playing is ready, so the host may end the phase early |
-| `bg_shop_seconds(round)` | how long the round's shop lasts, an augment round's extra time in it (BG2) |
+| `bg_shop_seconds(round, pace)` | how long the round's shop lasts at the lobby's `BgPace`, an augment round's extra time in it (BG2, R9258001) |
 | `bg_view(&BgState, &BgContent, seat) -> BgView` | what one seat may see: its own whole, with prices, texts and legal targets, and of the others only what BG10 shows |
 | `bg_fights(&BgState) -> &[BgFight]` | in `Combat`, the round's fights: each pair's `CombatInput`, its result and its damage, for the server to send to the two who are in it. One with `refused` was not playable and counts as a tie: log it, it is a fault of the content |
 | `bg_bot_action(&BgState, &BgContent, seat, strength) -> Option<BgAction>` | the next action of a bot of that strength (1 to 5) in a seat, always one `bg_step` takes, chosen from the seat's `bg_view` alone; `None` when it has nothing to do (BG11) |

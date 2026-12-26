@@ -640,6 +640,29 @@ func (x *Pool) SelfApproves(providerID string) bool {
 	return p == nil || p.SelfApproval
 }
 
+// StrongElsewhere is whether a set-up subscription other than `providerID` can give a strong review: switched
+// on, a reviewer, with its secret set or a machine login, and a strong seat. One its usage or its hours hold
+// counts, since it comes back. While one can, `providerID`'s own approval is no final audit of a risky change
+// it built (`deliver.audited`), and the planner sends it none (`queue.Candidate.AuditElsewhere`).
+func (x *Pool) StrongElsewhere(providerID string, secrets *Secrets) bool {
+	for _, provider := range x.Ordered() {
+		if provider.ID == providerID || !provider.Enabled || !slices.Contains(provider.Roles, "review") {
+			continue
+		}
+		if provider.Login != "machine" {
+			if has := secrets.Has(provider.Secret); has != nil && !*has {
+				continue
+			}
+		}
+		for _, seat := range x.Seats(provider) {
+			if seat.Tier == "strong" {
+				return true
+			}
+		}
+	}
+	return false
+}
+
 func (x *Pool) FamilyTier(family string) string {
 	best := ""
 	for _, p := range x.Ordered() {

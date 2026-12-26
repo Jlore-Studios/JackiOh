@@ -198,8 +198,8 @@ fn kept_family(pool: MarketPool) -> Option<&'static [&'static CardDef]> {
         .map(|(_, family)| family.as_slice())
 }
 
-/// #6646 (R380): rotate catalog-order pools under the probe; no rng draw.
-#[cfg(feature = "pool-probe")]
+/// #6646, #9450 (R380): rotate catalog-order pools by the thread's pool shift, as `catalog::query` does; no rng draw.
+#[cfg(feature = "testkit")]
 fn shifted_pool_ids<T>(pool: MarketPool, mut ids: Vec<T>) -> Vec<T> {
     if matches!(
         pool,
@@ -211,7 +211,7 @@ fn shifted_pool_ids<T>(pool: MarketPool, mut ids: Vec<T>) -> Vec<T> {
     ids
 }
 
-#[cfg(not(feature = "pool-probe"))]
+#[cfg(not(feature = "testkit"))]
 fn shifted_pool_ids<T>(_pool: MarketPool, ids: Vec<T>) -> Vec<T> {
     ids
 }

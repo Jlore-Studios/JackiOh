@@ -101,9 +101,9 @@ concurrency:
 
 jobs:
   # The run's one build, optimized with a profile of the lane's own games (scripts/build-gather.sh,
-  # training/README.md): about 13% faster than the plain release build, every game the same. The five
-  # parts each spent six minutes on a build of their own until this job. A runner holds it for minutes,
-  # and the parts start once it is done.
+  # training/README.md): about 20% faster than the plain release build, every game the same. The five
+  # parts each spent six minutes on a build of their own until this job, which holds one runner for about
+  # twenty-five; the parts start once it is done.
   build:
     # As `gather`'s.
     if: ${{ (github.event_name == 'workflow_dispatch' || vars.RELEASE_LINE_OWNER != 'false') && (github.event_name == 'workflow_dispatch' || vars.GATHER_ON_PATCH == 'true') }}
@@ -118,11 +118,12 @@ jobs:
       - uses: ./.github/actions/setup
         with:
           node: "false"
-      # A profiled build that fails (a toolchain component that would not download) costs the lane its
-      # speed, not its games: the plain build plays the same ones.
+      # A profiled build that fails (a toolchain component that would not download, or records that are
+      # not the plain build's) costs the lane its speed, not its games: the plain build plays them.
       - name: build
         run: |
           set -euo pipefail
+          sudo apt-get install -y -q bolt-19 || echo "::warning::BOLT did not install, so the build goes without its layout"
           if ! sh scripts/build-gather.sh; then
             echo "::warning::the profiled build failed, so this run plays on the plain release build"
             cargo build --release -q -p jackioh-tools

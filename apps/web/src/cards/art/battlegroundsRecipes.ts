@@ -6,7 +6,25 @@ import { hashId, round2, seededRandom } from "./hash.ts";
 import type { SceneLayer, ScenePlacement, SceneRecipe } from "./scene.ts";
 
 /** Every brand-new Battlegrounds card with what it draws in the tavern, in card order. */
-export const BATTLEGROUNDS_SCENE_CARDS: readonly (readonly [string, readonly ScenePlacement[]])[] = [];
+export const BATTLEGROUNDS_SCENE_CARDS: readonly (readonly [string, readonly ScenePlacement[]])[] = [
+  // Neighborhood Watch: two neighbors on a bench behind one shield, a lantern between them.
+  ["battlegrounds-005", [
+    { part: "fence", x: 50, y: 78, scale: 1.3 },
+    { part: "ink-person", x: 36, y: 66, scale: 1.3 },
+    { part: "ink-person", x: 64, y: 66, scale: 1.3, flip: -1 },
+    { part: "hex-shield", x: 50, y: 64, scale: 1.1 },
+    { part: "lantern", x: 50, y: 40, scale: 1 },
+  ]],
+  // Nine-Lives Accountant: a cat at a desk, its ledger open, nine lives in coins.
+  ["battlegrounds-014", [
+    { part: "desk", x: 50, y: 78, scale: 1.4 },
+    { part: "house-cat", x: 50, y: 54, scale: 1.5 },
+    { part: "tome", x: 40, y: 70, scale: 0.9 },
+    { part: "coin-stack", x: 68, y: 68, scale: 0.9 },
+    { part: "coin-stack", x: 76, y: 70, scale: 0.8 },
+    { part: "candle", x: 26, y: 62, scale: 0.9 },
+  ]],
+];
 
 /** Salts the stream that varies a tavern, so it shares no draw with the scene's own (scene.ts `SCENE_SALT`). */
 const TAVERN_SALT = 0x92490001;

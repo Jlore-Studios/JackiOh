@@ -112,6 +112,23 @@ func SelfApproval(builder, family, tier string) bool {
 	return tier == "medium" && builder != "" && family == builder
 }
 
+// StrongFrom is the subscription of each strong review that approved the head, one per review ("" when the
+// review names none).
+func StrongFrom(votes *pyjson.Object, familyTier func(string) string) []string {
+	found := []string{}
+	reviews, _ := votes.Get("reviews").([]any)
+	for _, r := range pyjson.Objs(reviews) {
+		tier := py.OrStr(r.Get("tier"), "")
+		if tier == "" {
+			tier = familyTier(py.OrStr(r.Get("family"), ""))
+		}
+		if tier == "strong" {
+			found = append(found, py.OrStr(r.Get("provider"), ""))
+		}
+	}
+	return found
+}
+
 // Approvals is each approval of the head as (family, tier), one per review. A record kept before
 // reviews were counted one by one holds one per approving family (`family_tier`).
 func Approvals(votes *pyjson.Object, familyTier func(string) string) [][2]string {

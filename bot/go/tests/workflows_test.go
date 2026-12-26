@@ -375,6 +375,8 @@ func TestWorkflows_OnlyARunOnTheSharedSubscriptionLooksLikeSpendingIt(t *testing
 	assertEqual(t, other[2], "env.PLAN_SHARED != 'true'")
 	assertTrue(t, !strings.HasPrefix(other[1], "Build, check and review"))
 	assertEqual(t, strings.Count(work, "harness work --plan"), 2)
+	// Neither may outgrow the runner's memory beside its agent (tests/own_cgroup_test.go).
+	assertEqual(t, strings.Count(work, "sh own-cgroup.sh harness work --plan"), 2)
 }
 
 // #1455: bot-status's loop plans, and starts a run with `plan_ref`. The run skips its gate (and

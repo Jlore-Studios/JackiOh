@@ -15,7 +15,7 @@ use crate::state::{
 };
 use crate::wire::{
     AttackHealth, CardDef, CardType, Counters, GameEvent, Keyword, PLAYER_IDS, Phase, PlayerId, Position,
-    Row, Zone, opponent_of,
+    Row, Tag, Zone, opponent_of,
 };
 use crate::zones::{
     BOTH_ROWS, LibraryPosition, MoveResult, MoveToZoneOptions, OffFieldZone, PlaceOnFieldOptions, ZoneSlot,
@@ -164,6 +164,10 @@ pub struct FieldEntry {
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     #[cfg_attr(feature = "ts", ts(as = "Option<Vec<Keyword>>", optional))]
     pub granted_keywords: Vec<Keyword>,
+    /// `CardInstance.granted_tags`.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    #[cfg_attr(feature = "ts", ts(as = "Option<Vec<Tag>>", optional))]
+    pub granted_tags: Vec<Tag>,
     /// `CardInstance.memory`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional, type = "Record<string, unknown>"))]
@@ -259,6 +263,8 @@ pub(crate) struct BuildExtras {
     pub last_boards: Option<LastBoardInput>,
     pub glitch_boards: Option<LastBoardInput>,
     pub win_rates: Option<crate::win_rates::WinRateTable>,
+    /// R9251000: set before the first card is placed, so the board settles by it.
+    pub skirmish: Option<crate::skirmish::Skirmish>,
 }
 
 /// R8352000: `position` built, or why it is refused.
@@ -615,6 +621,9 @@ fn place_one(sink: &mut EngineSink<'_>, player: PlayerId, entry: &Placement) -> 
         card.buffs = buffs;
     }
     card.granted_keywords.clone_from(&entry.entry.granted_keywords);
+    if !entry.entry.granted_tags.is_empty() {
+        card.granted_tags = Some(entry.entry.granted_tags.clone());
+    }
     if let Some(memory) = &entry.entry.memory {
         card.memory.clone_from(memory.as_ref());
     }
@@ -837,6 +846,7 @@ pub(crate) fn build_with(position: &GamePosition, extras: &BuildExtras) -> Resul
         }
     }
     state.next_id = 1;
+    state.skirmish = extras.skirmish.clone();
 
     let (active, turn) = (position.active, position.turn);
     state.active = active;

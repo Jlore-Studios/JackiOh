@@ -1263,12 +1263,20 @@ pub const PING_SHOW_MS: i64 = 2_500;
 
 /// R9256001: also what the dev route's bots play at.
 pub use jackioh_shared::config::BG_TAKEOVER_STRENGTH;
-/// R9256002: how long a live game goes unsaved before the sweep resumes it: longer than any phase, at whose end
-/// the server playing it saves, by one more pass of the sweep.
-pub const BG_RESUME_AFTER_MS: i64 = (jackioh_run::config::BG_SHOP_SECONDS_MAX as i64
-    + jackioh_run::config::BG_AUGMENT_SECONDS as i64
+/// R9256002: how long a live game goes unsaved before the sweep resumes it: longer than any phase, a slow lobby's
+/// shop too (R9258001), at whose end the server playing it saves, by one more pass of the sweep.
+pub const BG_RESUME_AFTER_MS: i64 = ((jackioh_run::config::BG_SHOP_SECONDS_MAX
+    + jackioh_run::config::BG_AUGMENT_SECONDS) as i64
+    * jackioh_run::config::BG_SHOP_SLOW_PERCENT as i64
+    / jackioh_engine::config::PERCENT as i64
     + MATCH_REAPER_INTERVAL_SECONDS)
     * MS_PER_SECOND;
+/// R9258000: how long a custom lobby stays open after its last change, a room code's time.
+pub const BG_LOBBY_TTL_MS: i64 = ROOM_CODE_TTL_SECONDS * MS_PER_SECOND;
+/// R9258000: a custom lobby's link, before its code.
+pub const BG_LOBBY_PATH: &str = "/battlegrounds/lobby/";
+/// R9258005, a strawman: the live Battlegrounds games there may be at once, of every kind.
+pub const BG_LIVE_GAMES_MAX: i64 = 50;
 /// How many of a seat's latest accepted nonces its actor knows again: over ten seconds of the fastest seat's.
 pub const BG_NONCES_KEPT: usize = 64;
 
@@ -1364,7 +1372,7 @@ pub const ECONOMY_LIVE: bool = true;
 // ---- News (SPEC §14.13) ----
 
 /// §14.13, R2875001: how many days a news entry lives after its `postedAt`: past them it leaves
-/// `GET /api/news` and its reward can no longer be claimed. Exported.
+/// `GET /api/news` and its reward can no longer be claimed.
 pub const NEWS_TTL_DAYS: i64 = 14;
 /// §14.13: the most sentences a news entry's summary holds (`economy::news::parse` refuses more).
 pub const NEWS_SUMMARY_MAX_SENTENCES: usize = 2;
@@ -1443,8 +1451,6 @@ pub const ADMIN_DAILY_BACKFILL_MAX: usize = 7;
 /// R6026000: the most days `GET /api/admin/stats/daily` answers (its default), and how far back a rebuild
 /// reaches, today included.
 pub const ADMIN_DAILY_DAYS_MAX: i64 = 90;
-/// R6026000: the ranges the Statistics tab offers, in days, the last `ADMIN_DAILY_DAYS_MAX`. Exported.
-pub const ADMIN_DAILY_RANGES_DAYS: [i64; 3] = [7, 30, ADMIN_DAILY_DAYS_MAX];
 /// R6026000: each cohort a day follows: the accounts created this many days before it, and how many played.
 pub const ADMIN_DAILY_COHORT_DAYS: [i64; 3] = [1, 7, 30];
 /// R6026000: the percentile each time figure's middle is, by nearest rank.
@@ -1636,11 +1642,11 @@ pub const PUZZLE_GENERATE_CONCURRENCY: usize = 1;
 pub const PUZZLE_GENERATE_PER_PASS: usize = 6;
 /// R8356003: the loop's sleep between passes.
 pub const PUZZLE_POOL_PASS_MS: u64 = 60_000;
-/// R8367001: how far from the starting rating `/api/puzzles/next` looks first for a guest. PUBLIC.
+/// R8367001: how far from the starting rating `/api/puzzles/next` looks first for a guest.
 pub const PUZZLE_PICK_SPREAD: i32 = 150;
 /// R8356000: the candidates one `/api/puzzles/next` puts through the serve check before it answers 503.
 pub const PUZZLE_SERVE_TRIES: usize = 5;
-/// R8356004: puzzles a guest may ask for in an hour per address hash, and attempts likewise. PUBLIC.
+/// R8356004: puzzles a guest may ask for in an hour per address hash, and attempts likewise.
 pub const PUZZLE_GUEST_PER_HOUR: usize = 30;
 /// R8356004: attempts one account may submit in an hour, each a fold off the runtime.
 pub const PUZZLE_ATTEMPTS_PER_HOUR: usize = 240;

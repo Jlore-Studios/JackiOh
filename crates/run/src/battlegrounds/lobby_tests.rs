@@ -8,11 +8,12 @@ use super::combat::{CombatInput, Warband, WarbandUnit};
 use super::rules::{Stream, Table};
 use super::testing::{Lobby, SALT, STRONG, botted, entry, setup};
 use super::{
-    BgAction, BgEntry, BgFile, BgFoe, BgOutcome, BgPair, BgPhase, BgStep, bg_all_ready, bg_content,
-    bg_create, bg_fold, bg_shop_seconds, bg_step, bg_view,
+    BgAction, BgEntry, BgFile, BgFoe, BgOutcome, BgPace, BgPair, BgPhase, BgSetup, BgStep, bg_all_ready,
+    bg_content, bg_create, bg_fold, bg_shop_seconds, bg_step, bg_view,
 };
 use crate::config::{
-    BG_ACTIONS_MAX, BG_GOLD_MAX, BG_HERO_HEALTH, BG_HERO_OPTIONS, BG_RIVAL_RESULTS, BG_ROUNDS_MAX,
+    BG_ACTIONS_MAX, BG_GOLD_MAX, BG_HERO_HEALTH, BG_HERO_OPTIONS, BG_HERO_SECONDS, BG_RIVAL_RESULTS,
+    BG_ROUNDS_MAX,
 };
 
 /// Health enough to outlast a test's rounds, and the most a fight takes.
@@ -76,8 +77,53 @@ fn bg2_gold_grows_a_round_and_is_not_kept() {
 
 #[test]
 fn bg2_the_shops_clock_by_round() {
-    let seconds: Vec<i32> = (1..=10).map(bg_shop_seconds).collect();
+    let seconds: Vec<i32> = (1..=10)
+        .map(|round| bg_shop_seconds(round, BgPace::Normal))
+        .collect();
     assert_eq!(seconds, [35, 40, 60, 50, 55, 75, 65, 70, 90, 75]);
+}
+
+#[test]
+fn r9258001_pace_scales_the_shop_alone() {
+    let at = |pace| -> Vec<i32> { [1, 3, 10].map(|round| bg_shop_seconds(round, pace)).into() };
+    assert_eq!(at(BgPace::Slow), [52, 90, 112]);
+    assert_eq!(at(BgPace::Fast), [21, 36, 45]);
+
+    let content = botted("pace", 2).content;
+    let mut lobby = setup("pace", 2);
+    lobby.pace = BgPace::Slow;
+    let heroes = bg_create(&lobby, &content).expect("a lobby");
+    assert_eq!(bg_view(&heroes, &content, 0).seconds, BG_HERO_SECONDS);
+    let shop = bg_step(&heroes, &content, &entry(1, BgStep::EndPhase)).expect("the first shop");
+    assert_eq!(bg_view(&shop, &content, 0).seconds, 52);
+
+    // The setup the browser's own lobby sends names no pace.
+    let plain: BgSetup =
+        serde_json::from_str(r#"{"seed":"s","seats":[{"name":"A"},{"name":"B"}]}"#).expect("a setup");
+    assert_eq!(bg_create(&plain, &content).expect("a lobby").pace, BgPace::Normal);
+}
+
+#[test]
+fn r9258002_only_a_bot_dealt_as_one_that_says_so_is_marked() {
+    let content = botted("marks", 2).content;
+    let mut lobby = setup("marks", 4);
+    lobby.seats[1].bot = Some(2);
+    lobby.seats[2].bot = Some(2);
+    lobby.seats[2].says_bot = true;
+    lobby.seats[3].says_bot = true;
+    let dealt = bg_create(&lobby, &content).expect("a lobby");
+    let taken = BgStep::Seat {
+        seat: 0,
+        bot: Some(3),
+    };
+    let state = bg_step(&dealt, &content, &entry(1, taken)).expect("a bot takes the person's seat");
+    let view = bg_view(&state, &content, 0);
+    let marks: Vec<bool> = view.seats.iter().map(|seat| seat.bot).collect();
+    assert_eq!(marks, [false, false, true, false]);
+    let sent = serde_json::to_value(&view).expect("json");
+    for seat in [0, 1, 3] {
+        assert!(sent["seats"][seat].get("bot").is_none(), "{sent}");
+    }
 }
 
 #[test]

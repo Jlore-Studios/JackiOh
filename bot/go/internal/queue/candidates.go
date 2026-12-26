@@ -2,6 +2,7 @@ package queue
 
 import (
 	"fmt"
+	"slices"
 	"sort"
 	"strings"
 	"unicode"
@@ -61,9 +62,12 @@ type Candidate struct {
 	Difficulty string
 	Builder    string
 	// For a review: the subscription whose run built the change (not recorded before #2748). A final
-	// audit goes to it only when no other subscription of the tier is free; an after-merge spot-check
-	// never does (`plan.ReviewSeat`).
+	// audit goes to it only when no other subscription of the tier is free, or never (`BarsBuilder`;
+	// `plan.ReviewSeat`).
 	BuiltBy string
+	// For a review: a risky change's final audit (`AuditKey`), which another set-up subscription can give
+	// (`providers.Pool.StrongElsewhere`), so the builder's own approval would not count (`deliver.audited`).
+	AuditElsewhere bool
 	// Its pickup tier (GatePriority for a GateTitles build), which comes before everything but `forced`.
 	Priority int
 	Planned  bool
@@ -125,6 +129,32 @@ type Candidate struct {
 // (`work.Worker.readFirst`).
 func ReadsFirst(names map[string]bool, planned bool) bool {
 	return names[config.LabelPlanFirst] && planned
+}
+
+// AuditKey is the head at which a bot pull request waits for a strong model's final audit
+// (`deliver.auditFirst`).
+const AuditKey = "audit_waits"
+
+// auditWaits is whether a bot pull request waits for a strong model's final audit from outside its builder's
+// subscription: held for one at this very head (`AuditKey`), or waiting for a strong review of a head its
+// builder's own strong model has approved, which another approval from there would not move. No longer once
+// another subscription's strong model approved it.
+func auditWaits(record, votes *pyjson.Object, familyTier func(string) string) bool {
+	sha, builtBy := py.OrStr(votes.Get("sha"), ""), py.OrStr(votes.Get("built_by"), "")
+	if sha == "" || builtBy == "" {
+		return false
+	}
+	strong := reviewrule.StrongFrom(votes, familyTier)
+	if slices.ContainsFunc(strong, func(by string) bool { return by != builtBy }) {
+		return false
+	}
+	return record.Get(AuditKey) == sha || (record.Get("review_floor") == "strong" && len(strong) > 0)
+}
+
+// BarsBuilder is whether the review run `c` waits for may not go to subscription `id`, whose run built the
+// change: an after-merge spot-check, or an audit another subscription can give.
+func (c *Candidate) BarsBuilder(id string) bool {
+	return (c.SpotCheck || c.AuditElsewhere) && c.BuiltBy != "" && id == c.BuiltBy
 }
 
 func NewCandidate(number int, kind string, title string, forced bool, queuedAt string) *Candidate {
@@ -626,6 +656,8 @@ func Candidates(ctx *hctx.Context, s *pyjson.Object, skipped *[]string /* = None
 			c.Conflict = kind == "revise" && record.Get("source") == "conflict"
 			if kind == "review" {
 				c.ReviewFloor = py.OrStr(record.Get("review_floor"), "")
+				c.AuditElsewhere = auditWaits(record, votes, ctx.Cfg.Pool.FamilyTier) &&
+					ctx.Cfg.Pool.StrongElsewhere(c.BuiltBy, ctx.Cfg.Secrets)
 			}
 			c.Mode = mode
 			if kind == "revise" {
