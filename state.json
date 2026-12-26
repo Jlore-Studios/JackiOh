@@ -35941,13 +35941,10 @@
     "what": "build #9459 on claude-8"
   },
   "last_sweep": {
-    "at": "2026-12-26T16:51:19Z",
+    "at": "2026-12-26T16:59:18Z",
     "notes": [
       "#9252 is held for `claude-4` until 12:00 (5-hour usage is 70%, too close to its 70% cap to start a long run (it starts under 60%))",
-      "#9451 is held for `claude-4` until 12:00 (5-hour usage is 70%, too close to its 70% cap to start a long run (it starts under 60%))",
-      "#9462: typed it Task",
-      "#9461: typed it Task",
-      "#9460: typed it Task"
+      "#9451 is held for `claude-4` until 12:00 (5-hour usage is 70%, too close to its 70% cap to start a long run (it starts under 60%))"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -36653,7 +36650,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-26T16:51:19Z",
+  "loop_tick": "2026-12-26T16:59:18Z",
   "machine_disk": {
     "issue": null,
     "reading": {
