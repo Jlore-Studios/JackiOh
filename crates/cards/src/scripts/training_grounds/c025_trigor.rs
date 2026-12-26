@@ -17,13 +17,6 @@ const TRIBUTE_COST: i32 = 3;
 /// holding the turn.
 const CHAIN_MARK: &str = "trigorChain";
 
-/// What ends a chain: R9234000's first death this turn, or a kept face's chain mark (R2197004).
-#[derive(Clone, Copy, PartialEq, Eq)]
-enum Ends {
-    FirstDeath,
-    ChainMark,
-}
-
 fn next_stats(state: &GameState, this: &CardInstance, grow: i32) -> AttackHealth {
     let base = base_stats_of(state, this);
     AttackHealth { attack: base.attack + grow, health: base.health + grow }
@@ -35,15 +28,12 @@ fn chained(state: &GameState, this: &CardInstance) -> bool {
 
 /// R2476000, R9234000: after the words that name the summon, the base stats its Death would summon one with
 /// ("6/6"), its own base stats down the lineage plus `grow`. Its value is that Health. Base stats are public.
-/// A kept face prints its dash and 0 while its chain mark holds this turn, as it summons nothing then.
-fn preview(ends: Ends) -> PreviewHook {
+/// A kept face (`marked`) prints its dash and 0 while its chain mark holds this turn, as it summons nothing
+/// then.
+fn preview(marked: bool) -> PreviewHook {
     condition_hook(move |ctx: ConditionContext<'_>| -> Vec<PreviewValue> {
-        let label = match ends {
-            Ends::FirstDeath => "summon one",
-            Ends::ChainMark => "Summon a Trigor",
-        }
-        .to_string();
-        if ends == Ends::ChainMark && chained(ctx.state, ctx.self_) {
+        let label = if marked { "Summon a Trigor" } else { "summon one" }.to_string();
+        if marked && chained(ctx.state, ctx.self_) {
             return vec![PreviewValue {
                 label,
                 value: 0,
@@ -61,7 +51,8 @@ fn preview(ends: Ends) -> PreviewHook {
     })
 }
 
-fn trigor(rushes: bool, ends: Ends) -> Script {
+/// R9234000: the turn's first Trigor death ends a chain; in a kept face (`marked`), its chain mark does.
+fn trigor(rushes: bool, marked: bool) -> Script {
     Script {
         cry: rushes.then(|| {
             hook(|_ctx| {
@@ -72,18 +63,19 @@ fn trigor(rushes: bool, ends: Ends) -> Script {
         }),
         static_flags: Some(StaticFlags {
             tribute: Some(TRIBUTE_COST),
-            death_name: (ends == Ends::FirstDeath).then(|| ID.to_string()),
+            death_name: (!marked).then(|| ID.to_string()),
             ..StaticFlags::default()
         }),
         death: Some(hook(move |ctx| {
             let Some(this) = ctx.self_.clone() else {
                 return vec![];
             };
-            let stops = match ends {
-                // R9234000: only the first Trigor to die this turn summons one.
-                Ends::FirstDeath => !first_of_name_to_die(ctx.state, ID, &this.id),
-                // R2197004: a kept face's chain body summons nothing when it dies the turn it was summoned.
-                Ends::ChainMark => chained(ctx.state, &this),
+            // R9234000: only the first Trigor to die this turn summons one. R2197004: a kept face's chain body
+            // summons nothing when it dies the turn it was summoned.
+            let stops = if marked {
+                chained(ctx.state, &this)
+            } else {
+                !first_of_name_to_die(ctx.state, ID, &this.id)
             };
             if stops {
                 return vec![];
@@ -97,36 +89,36 @@ fn trigor(rushes: bool, ends: Ends) -> Script {
                 "radiant": false,
                 "statsOverride": { "attack": next.attack, "health": next.health },
             });
-            if ends == Ends::ChainMark {
+            if marked {
                 body["memory"] = json!({ CHAIN_MARK: turn });
             }
             vec![summon(json_as(body))]
         })),
-        preview: Some(preview(ends)),
+        preview: Some(preview(marked)),
         ..Script::default()
     }
 }
 
 pub fn script() -> CardScripts {
     CardScripts {
-        base: trigor(false, Ends::FirstDeath),
-        radiant: trigor(false, Ends::FirstDeath),
+        base: trigor(false, false),
+        radiant: trigor(false, false),
     }
 }
 
 /// R767000: before #9234 a chain mark, not the turn's first death, ended the chain; `KEPT_SCRIPTS`.
 pub fn script_before_first_death() -> CardScripts {
     CardScripts {
-        base: trigor(false, Ends::ChainMark),
-        radiant: trigor(false, Ends::ChainMark),
+        base: trigor(false, true),
+        radiant: trigor(false, true),
     }
 }
 
 /// R767000: from #8341 through #8566 its Cry gave it Rush; `KEPT_SCRIPTS`.
 pub fn script_before_balance_vg_ii() -> CardScripts {
     CardScripts {
-        base: trigor(true, Ends::ChainMark),
-        radiant: trigor(true, Ends::ChainMark),
+        base: trigor(true, true),
+        radiant: trigor(true, true),
     }
 }
 
