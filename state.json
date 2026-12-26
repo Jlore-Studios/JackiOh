@@ -33483,6 +33483,7 @@
         "by": "`claude` (strong)",
         "sha": "284c78f745aa125589c0b03428a20bb7beceb647"
       },
+      "closed_at": "2026-12-26T17:21:57Z",
       "died": 0,
       "difficulty": "hard",
       "failures": 0,
@@ -33494,6 +33495,7 @@
       "last_findings": [],
       "live": "reviewing",
       "merge_owner": "claude-7",
+      "merged": true,
       "pending_request": false,
       "provider": "claude-7",
       "question": "",
