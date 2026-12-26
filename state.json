@@ -33742,6 +33742,20 @@
         "why": "No hard line holds: two web components, one shared piece, tests and a small ruling-note edit in about 6 files, with no engine, AI, cross-crate design or migration work"
       },
       "failures": 0,
+      "file_wait": {
+        "behind": [
+          9405,
+          9261
+        ],
+        "building": [
+          9261
+        ],
+        "ends": "2026-12-26T12:12:26Z",
+        "paths": [
+          "apps/web/README.md"
+        ],
+        "since": "2026-12-26T10:12:26Z"
+      },
       "forced": false,
       "handoff": {
         "at": "2026-12-26T10:02:12Z",
