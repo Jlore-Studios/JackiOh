@@ -28089,6 +28089,7 @@
       "failures": 0,
       "file_wait": {
         "behind": [
+          9381,
           9356,
           9293,
           9065,
@@ -28101,16 +28102,17 @@
         ],
         "ends": "2026-12-26T04:32:17Z",
         "paths": [
-          "crates/cards/catalog.json",
-          "crates/cards/card-text.yaml",
-          "crates/cards/chinese.json",
-          "crates/engine/src/subsystems/fuse.rs",
-          "crates/run/src/battlegrounds/bot.rs",
+          "crates/run/src/battlegrounds/shop.rs",
           "crates/run/src/battlegrounds/view.rs",
           "crates/run/src/battlegrounds/mod.rs",
           "crates/run/src/battlegrounds/shop_tests.rs",
           "crates/run/README.md",
-          "spec/18-battlegrounds.md"
+          "spec/18-battlegrounds.md",
+          "crates/cards/catalog.json",
+          "crates/cards/card-text.yaml",
+          "crates/cards/chinese.json",
+          "crates/engine/src/subsystems/fuse.rs",
+          "crates/run/src/battlegrounds/bot.rs"
         ],
         "since": "2026-12-26T02:32:17Z"
       },
