@@ -32134,16 +32134,17 @@
       "merge_owner": "claude-4",
       "merged": true,
       "pending_request": false,
-      "provider": "claude-4",
+      "provider": "claude-7",
       "question": "",
       "queued_at": "2026-12-26T08:35:01Z",
       "requested_by": "jgoetzmann-bot",
       "round_tier": "medium",
-      "run_id": "51922687299",
+      "run_id": "pending:f0c7065f-1798276538",
       "runs_on": "ubuntu-latest",
       "source": "",
+      "spot_check": true,
       "spot_check_n": 1580,
-      "started_at": "2026-12-26T08:36:09Z",
+      "started_at": "2026-12-26T09:16:09Z",
       "stop_requested": false,
       "taken_asks": [],
       "verdict_rounds": 1,
@@ -33484,9 +33485,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-26T09:15:25Z",
+    "at": "2026-12-26T09:16:09Z",
     "url": "",
-    "what": "review #9384 on claude-8"
+    "what": "spot-check #9385 on claude-7"
   },
   "last_sweep": {
     "at": "2026-12-26T09:05:35Z",
@@ -59907,7 +59908,15 @@
         "n": 1580,
         "pr": 9385,
         "queued_at": "2026-12-26T09:07:05Z",
+        "reviewer": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-7",
+          "tier": "strong"
+        },
+        "run_id": "pending:f0c7065f-1798276538",
         "sha": "904b2f64d1e5213da26921976ae7fd5b79fa26b4",
+        "started_at": "2026-12-26T09:16:09Z",
         "status": "queued",
         "title": "Patch: the settings menu shows only each option's name and control, and its explanation when you press or hold it",
         "tries": 0
