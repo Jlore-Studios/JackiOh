@@ -2871,5 +2871,22 @@
   {"version":"v0.9.5","commit":"4689543347cbd2f4146175ef2f73e0888947b57b","pr":9343,"title":"the server's migrations and store run on Amplify's Postgres, off by default","kind":"app"},
   {"version":"v0.9.5","commit":"ee36134b0bddb814f48c3d628661c0f76f096828","pr":9348,"title":"the Puzzles menus open at once, instead of waiting for the game engine and the board to download","kind":"app"},
   {"version":"v0.9.5","commit":"a5d021f07c4d02761b2571092835752368bb82d6","pr":9357,"title":"bot: build pass 1 for #9321","kind":"ai"},
-  {"version":"v0.9.5","commit":"ed4e56851031c4282e53a5e794064ef172d31869","pr":9360,"title":"bot: build pass 1 for #9310","kind":"app"}
+  {"version":"v0.9.5","commit":"ed4e56851031c4282e53a5e794064ef172d31869","pr":9360,"title":"bot: build pass 1 for #9310","kind":"app"},
+  {"version":"v0.10.0","commit":"9fa8e5ea62c71f64e1d7436996d9afdc3a626e56","pr":9396,"title":"Battlegrounds, the bots that play it","kind":"app"},
+  {"version":"v0.10.0","commit":"1c000f5ae2fa3f57f93b9d526a2b32230332ed6d","pr":9442,"title":"bot: build pass 1 for #9389","kind":"internal"},
+  {"version":"v0.10.0","commit":"3c4154ed5ab308423731649ab495c7eac618bd04","pr":9444,"title":"patches ship: v0.10.0e","kind":"app"},
+  {"version":"v0.10.0","commit":"172302d4b096ef3db287580a4ed2dfa8e57afd3a","pr":9440,"title":"bot: build pass 1 for #9391","kind":"internal"},
+  {"version":"v0.10.0","commit":"e1e3cac1e66abf621e335b4eeb99f27d5d662480","pr":9446,"title":"bot: build pass 1 for #9392","kind":"app"},
+  {"version":"v0.10.0","commit":"651be9eb86bdbf259d018ccb5f6ba5a373f35234","pr":9448,"title":"bot: build pass 1 for #9413","kind":"app"},
+  {"version":"v0.10.0","commit":"008132c361042a66c6c799b842f4d332e5be1fd1","pr":9454,"title":"fold the pending §11 paragraphs, the rulings index and the card index into the spec","kind":"internal"},
+  {"version":"v0.10.0","commit":"0173e2c5b9ca912681dae8d466c078b556afd64e","pr":9449,"title":"bot: build pass 1 for #9416","kind":"app"},
+  {"version":"v0.10.0","commit":"9029408eb2b14327299479d940b47029768c43a4","pr":9453,"title":"patches ship: v0.10.0f","kind":"app"},
+  {"version":"v0.10.0","commit":"4f07c0b0fda38b2ddc3eb97be85cb774425fc14d","pr":9406,"title":"the Duos fuzz builds each seat's view once a state, not three times","kind":"app"},
+  {"version":"v0.10.0","commit":"1f9907b7436c67ddab25a2e652c70073c8a7dedb","pr":9463,"title":"patches ship: v0.10.0g, v0.10.0h","kind":"app"},
+  {"version":"v0.10.0","commit":"59f02141d46431a81414d91dfa132c24235b5df5","pr":9372,"title":"bot: build pass 1 for #9227","kind":"internal"},
+  {"version":"v0.10.0","commit":"801af64116f76c8f0d40c1ec300758e86baacf0e","pr":9467,"title":"bot: build pass 1 for #9459","kind":"ai"},
+  {"version":"v0.10.0","commit":"5f918fcd3cd1ed1b6c485c4a3a6774b25f97a6f4","pr":9447,"title":"the server gets its Amplify database password as a token, and moves by one setting (#9323)","kind":"app"},
+  {"version":"v0.10.0","commit":"3086f9a56c87ed58a4640f863e3e1be08951615b","pr":9451,"title":"a new deck made right after deleting one at the limit saves, even when the connection drops for a moment","kind":"app"},
+  {"version":"v0.10.0","commit":"a9e1e9db1ad27456f0d07331c8210a978c38c7b9","pr":9464,"title":"bot: build pass 1 for #9418","kind":"app"},
+  {"version":"v0.10.0","commit":"83efc56214b5156a9c54ef6cc009643b924e5b79","pr":9472,"title":"bot: build pass 1 for #9450","kind":"internal"}
 ]
