@@ -33,16 +33,20 @@ fn peptides() -> Script {
                     if friendly { a || b } else { a && b }
                 },
             );
-            if heads {
-                vec![upgrade(json_as(json!({
-                    "target": { "of": "instance", "instanceId": id },
-                    "times": param(&*ctx, "times"),
-                })))]
-            } else {
-                vec![destroy(json_as(json!({
-                    "target": { "of": "instance", "instanceId": id },
-                })))]
-            }
+            // Worst first for whichever side's Unit it is.
+            let sides = if friendly { ["Destroyed", "Buffed"] } else { ["Buffed", "Destroyed"] };
+            let landed = if heads { "Buffed" } else { "Destroyed" };
+            let sides = sides.map(|side| (side.to_string(), side.to_string(), 1.0));
+            let told = ChanceRoll::new(landed, lucky, sides.to_vec());
+            let target = json!({ "of": "instance", "instanceId": id });
+            vec![
+                report_chance(told),
+                if heads {
+                    upgrade(json_as(json!({ "target": target, "times": param(&*ctx, "times") })))
+                } else {
+                    destroy(json_as(json!({ "target": target })))
+                },
+            ]
         })),
         ..Script::default()
     }

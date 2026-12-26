@@ -1,9 +1,10 @@
 //! S #164 The Syndicate (SPEC §8.10 row 164; R1838000, R1838001, R1864002, R1864003, R129, R97, R987, R1040,
-//! R1194000, R4821001). Tradable is catalog data read in hand (R1838000); the aura is `tradable_hand_aura`
+//! R1194000, R4821001, R767000, R9131014). Tradable is catalog data read in hand (R1838000); the aura is `tradable_hand_aura`
 //! (R1864002). The `traded` trigger (R1864003) gets the card the Trade put in the deck and rolls once out of
-//! `PERCENT`: below `exileChance` exile, below the sum make it Radiant in place, else nothing (Radiant 30/70
-//! always changes it). A card no longer in the deck rolls nothing (R129); the draw stands. A Radiant card in
-//! a deck stays hidden (R97, R1838001). Luck does not touch the roll (R987).
+//! `PERCENT`: below `exileChance` exile, below the sum make it Radiant in place, else nothing (50/50 since
+//! #9131, so one or the other). Its net Lucky (Radiant prints 2) and its controller's Luck keep the best of
+//! the rolls, Radiant over nothing over exile (R9131014, R987); `script_before_9131` rolls once. A card no longer in the deck rolls nothing (R129); the draw stands. A Radiant card in
+//! a deck stays hidden (R97, R1838001).
 
 use jackioh_engine::prelude::*;
 
@@ -11,8 +12,27 @@ pub const ID: &str = "stinkyscape-164";
 
 const ROLL: &str = "syndicateRoll";
 
+/// What the roll does, worst to best for the player who Traded (R9131014).
+#[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+enum Outcome {
+    Exile,
+    Nothing,
+    Radiant,
+}
+
+impl Outcome {
+    /// R8856000: what Extended stats calls it.
+    fn words(self) -> &'static str {
+        match self {
+            Outcome::Exile => "Exiled",
+            Outcome::Nothing => "Unchanged",
+            Outcome::Radiant => "Made Radiant",
+        }
+    }
+}
+
 /// R1864003: one roll on the card the Trade put into the deck, none if it left (R129).
-fn roll(ctx: &mut EffectContext<'_>) -> Vec<Effect> {
+fn roll(ctx: &mut EffectContext<'_>, lucky: bool) -> Vec<Effect> {
     let Some(traded) = traded_card_of(ctx) else {
         return vec![];
     };
@@ -24,32 +44,66 @@ fn roll(ctx: &mut EffectContext<'_>) -> Vec<Effect> {
     }
     let exile_chance = param(&*ctx, "exileChance");
     let radiant_chance = param(&*ctx, "radiantChance");
-    let roll = ctx.rng.int(PERCENT);
-    if roll < exile_chance {
-        vec![exile(json_as(json!({ "target": { "of": "instance", "instanceId": traded } })))]
-    } else if roll < exile_chance + radiant_chance {
-        vec![set_radiant(json_as(json!({ "instanceId": traded })))]
+    let luck = if lucky {
+        ctx.live_self().map_or(0, |me| lucky_on(ctx.state, me)) + luck_of(ctx.state, controller)
     } else {
-        vec![]
-    }
+        0
+    };
+    // Worst to best, so the better of two rolls is the greater.
+    let outcome = ctx.rng.lucky(
+        luck,
+        |rng| {
+            let roll = rng.int(PERCENT);
+            if roll < exile_chance {
+                Outcome::Exile
+            } else if roll < exile_chance + radiant_chance {
+                Outcome::Radiant
+            } else {
+                Outcome::Nothing
+            }
+        },
+        Ord::max,
+    );
+    let left = (PERCENT - exile_chance - radiant_chance).max(0);
+    let odds = [
+        (Outcome::Exile, exile_chance),
+        (Outcome::Nothing, left),
+        (Outcome::Radiant, radiant_chance),
+    ];
+    let odds = odds.map(|(at, percent)| (at.words().to_string(), at.words().to_string(), f64::from(percent)));
+    let effects = match outcome {
+        Outcome::Exile => vec![exile(json_as(json!({ "target": { "of": "instance", "instanceId": traded } })))],
+        Outcome::Radiant => vec![set_radiant(json_as(json!({ "instanceId": traded })))],
+        Outcome::Nothing => vec![],
+    };
+    report_then(ChanceRoll::new(outcome.words(), luck, odds.to_vec()), effects)
 }
 
-fn syndicate() -> Script {
+fn syndicate(lucky: bool) -> Script {
     Script {
         aura: Some(tradable_hand_aura()),
         triggers: vec![
-            TriggerDef::new(ROLL, &[GameEventType::Traded], |ctx, _event| roll(ctx))
+            TriggerDef::new(ROLL, &[GameEventType::Traded], move |ctx, _event| roll(ctx, lucky))
                 .with_when(|ctx, event| matches!(event, GameEvent::Traded { player } if *player == ctx.controller)),
         ],
         ..Script::default()
     }
 }
 
-pub fn script() -> CardScripts {
-    let base = syndicate();
+fn faces(lucky: bool) -> CardScripts {
+    let base = syndicate(lucky);
     // Same script: the faces differ only in declared numbers `param()` reads.
     let radiant = base.clone();
     CardScripts { base, radiant }
+}
+
+pub fn script() -> CardScripts {
+    faces(true)
+}
+
+/// R767000: before #9131 no luck touched the roll.
+pub fn script_before_9131() -> CardScripts {
+    faces(false)
 }
 
 #[cfg(test)]
@@ -163,11 +217,23 @@ mod tests {
         s.expect_in_zone(&token, "hand");
     }
 
+    /// A base Syndicate whose two chances are `chance` percent.
+    fn syndicate_at(seed: &str, chance: i32) -> Scenario {
+        let mut s = syndicate(seed, false);
+        let id = s.backrow(P1, 1).expect("The Syndicate").id;
+        for key in ["exileChance", "radiantChance"] {
+            set_param(s.card_mut(&id), key, chance);
+        }
+        s
+    }
+
     #[test]
     fn r1864003_one_roll_exiles_makes_radiant_or_leaves_the_card() {
         for wanted in [Outcome::Exiled, Outcome::Radiant, Outcome::Left] {
-            let seed = seed_where(&format!("syndicate-{wanted:?}"), |seed| outcome_on(seed, false) == wanted);
-            let mut s = syndicate(&seed, false);
+            let seed = seed_where(&format!("syndicate-{wanted:?}"), |seed| {
+                traded(&mut syndicate_at(seed, 30)).1 == wanted
+            });
+            let mut s = syndicate_at(&seed, 30);
             let hand = s.hand(P1).len();
             let (id, became) = traded(&mut s);
             assert_eq!(became, wanted);
@@ -193,24 +259,36 @@ mod tests {
         }
     }
 
-    #[test]
-    fn r1864003_over_200_seeds_about_30_percent_each() {
-        let mut counts: IndexMap<&str, usize> = IndexMap::new();
+    fn radiant_share(radiant: bool) -> f64 {
+        let mut made = 0_u32;
+        let mut rolled = 0_u32;
         for i in 0..200 {
-            let key = match outcome_on(&format!("syndicate-odds-{i}"), false) {
-                Outcome::Exiled => "exiled",
-                Outcome::Radiant => "radiant",
-                Outcome::Left => "left",
+            match outcome_on(&format!("syndicate-odds-{i}"), radiant) {
+                Outcome::Radiant => made += 1,
+                Outcome::Exiled => {}
+                Outcome::Left => panic!("seed {i}: 50% and 50% leave nothing over"),
                 Outcome::DrawnBack => continue,
-            };
-            *counts.entry(key).or_default() += 1;
+            }
+            rolled += 1;
         }
-        let rolled: usize = counts.values().sum();
-        for key in ["exiled", "radiant"] {
-            let share = counts.get(key).copied().unwrap_or(0) as f64 / rolled as f64;
-            assert!((0.15..=0.45).contains(&share), "{key}: {share} of {rolled} ({counts:?})");
-        }
-        assert!(counts.get("left").copied().unwrap_or(0) > 0, "{counts:?}");
+        f64::from(made) / f64::from(rolled)
+    }
+
+    #[test]
+    fn r9131014_r1864003_half_are_exiled_and_half_made_radiant_and_lucky_2_keeps_the_better() {
+        let base = radiant_share(false);
+        assert!((0.38..=0.62).contains(&base), "{base}");
+        // Three rolls, Radiant kept: 1 - 0.5^3.
+        let lucky = radiant_share(true);
+        assert!((0.79..=0.96).contains(&lucky), "{lucky}");
+    }
+
+    #[test]
+    fn r767000_the_kept_script_rolls_once_whatever_its_lucky() {
+        crate::under_kept(ID, script_before_9131(), || {
+            let share = radiant_share(true);
+            assert!((0.38..=0.62).contains(&share), "{share}");
+        });
     }
 
     #[test]
@@ -218,7 +296,7 @@ mod tests {
         let mut seen: Vec<Outcome> = Vec::new();
         for i in 0..40 {
             let became = outcome_on(&format!("syndicate-radiant-{i}"), true);
-            assert_ne!(became, Outcome::Left, "seed {i}: 30% exiled, else 70% Radiant");
+            assert_ne!(became, Outcome::Left, "seed {i}: exiled, else Radiant");
             if !seen.contains(&became) {
                 seen.push(became);
             }
@@ -260,8 +338,7 @@ mod tests {
     }
 
     #[test]
-    fn r1864003_r987_lucky_rolls_it_no_more_times() {
-        // The roll is a pick from a table, not a best-of (R32): Lucky X given to it (R1438) adds no roll (R3140000).
+    fn r9131014_r987_each_lucky_given_to_it_rolls_it_once_more() {
         let kept = seed_where("syndicate-luck", |seed| {
             let mut s = with(seed, ID, false, &[]);
             crate::give_lucky(&mut s, ID, 3);
@@ -269,8 +346,8 @@ mod tests {
         });
         assert_eq!(
             cursor_after_lucky(&kept, ID),
-            cursor_after_lucky(&kept, TRADE_UNION) + 1,
-            "one roll, Lucky or not"
+            cursor_after_lucky(&kept, TRADE_UNION) + 1 + 3,
+            "Lucky 3: three rolls more"
         );
     }
 

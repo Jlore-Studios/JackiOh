@@ -88,7 +88,7 @@ fn r7986002_hard_plays_baptiste_from_its_hand() {
     let seed = "ai-vg-baptiste-hand";
     let state = board(
         seed,
-        json!({ "hand": [BAPTISTE], "mana": 2 }),
+        json!({ "hand": [BAPTISTE], "mana": 3 }),
         json!({ "hand": [VANILLA], "field": [{ "def": "stand-in (2) 2/4", "lane": 3 }] }),
     );
     let baptiste = id_in_hand(&state, BAPTISTE);
@@ -130,7 +130,7 @@ fn r7986003_easy_plays_a_radiant_arch_astrologist_on_an_open_board() {
     let seed = "ai-vg-arch-astrologist";
     let state = board(
         seed,
-        json!({ "hand": [{ "def": ARCH_ASTROLOGIST, "radiant": true }, VANILLA], "mana": 1 }),
+        json!({ "hand": [{ "def": ARCH_ASTROLOGIST, "radiant": true }, "stand-in (1) 2/2"], "mana": 1 }),
         json!({ "hand": [VANILLA] }),
     );
     let astrologist = id_in_hand(&state, ARCH_ASTROLOGIST);

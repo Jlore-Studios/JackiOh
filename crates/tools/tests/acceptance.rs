@@ -71,6 +71,8 @@
 //!    `SPEC §7` (#7550).
 //!  - Script tests (#6797): every card script holds `#[cfg(test)] mod tests` or names, in a `No mod tests`
 //!    comment, the script file whose tests prove it.
+//!  - Silent draws (R8856001): every card script that draws from the match rng and reports no roll has a row
+//!    in `docs/stats-audit.md` saying why, and no other card has one.
 //!  - Shell (#6298): the shell scripts pass `shellcheck --severity=warning`, and the fuzz slice
 //!    refuses an empty seed count for either wave.
 //!  - Ranges (#6524, #7244): no tracked file past `scripts/ci-scope.sh`'s skip list, `BUILD.md`
@@ -817,25 +819,6 @@ fn row_audited_scripts_cite_their_rows_rulings_and_name_no_test_for_a_build_item
 /// The cards with a declared number that neither their script nor a module it uses names, by the engine module
 /// that reads it: a list the engine casts from (Heroic Power, a Call to Chaos), or a flag on the script.
 const PARAMS_READ_BY_THE_ENGINE: &[(&str, &[&str])] = &[
-    (
-        "afflictions.rs",
-        &[
-            "stinkyscapeplus-037",
-            "stinkyscapeplus-111",
-            "stinkyscapeplus-112",
-            "stinkyscapeplus-113",
-            "stinkyscapeplus-114",
-            "stinkyscapeplus-117",
-            "stinkyscapeplus-118",
-            "stinkyscapeplus-119",
-            "stinkyscapeplus-133-2",
-            "stinkyscapeplus-133-3",
-            "stinkyscapeplus-133-4",
-            "stinkyscapeplus-133-5",
-            "stinkyscapeplus-149",
-            "stinkyscapeplus-150",
-        ],
-    ),
     ("attack_summon.rs", &["meditative-091-1"]),
     ("card_on_card.rs", &["stinkyscape-016"]),
     (
@@ -858,7 +841,6 @@ const PARAMS_READ_BY_THE_ENGINE: &[(&str, &[&str])] = &[
     ),
     ("damage_rules.rs", &["vainglorious-162", "vainglorious-194"]),
     ("echo.rs", &["stinkyscapeplus-062", "stinkyscapeplus-063"]),
-    ("effects/burn_toxic.rs", &["stinkyscapeplus-152"]),
     (
         "effects/firewall.rs",
         &["felinorsvshumans-160", "infiniteassault-152"],
@@ -3961,6 +3943,83 @@ fn scripts_every_card_file_holds_its_tests_or_names_its_prover() {
         "card scripts with no `#[cfg(test)] mod tests` and no `// No mod tests: … (<file>.rs)` waiver \
          (docs/ADDING_CARDS.md row 3):\n{}",
         bare.join("\n")
+    );
+}
+
+const STATS_AUDIT: &str = "docs/stats-audit.md";
+const SILENT_DRAWS: &str = "## Scripts that draw and report no roll";
+
+/// Whether a script's own code, outside comments and tests, draws from the match rng and reports no roll.
+fn draws_unreported(text: &str) -> bool {
+    let code: String = text
+        .split("#[cfg(test)]")
+        .next()
+        .unwrap_or("")
+        .lines()
+        .map(|line| line.split("//").next().unwrap_or(""))
+        .collect::<String>()
+        .split_whitespace()
+        .collect();
+    let draws = [
+        "int(",
+        "chance(",
+        "coin(",
+        "rare(",
+        "pick(",
+        "shuffle(",
+        "lucky(",
+        "lucky_coin(",
+        "lucky_outcome(",
+    ];
+    let reports = [
+        "report_chance(",
+        "report_then(",
+        "report_hit(",
+        "report_rolls(",
+        "report_die_hits(",
+    ];
+    draws.iter().any(|draw| code.contains(&format!("rng.{draw}")))
+        && !reports.iter().any(|report| code.contains(report))
+}
+
+/// R8856001: `docs/stats-audit.md` lists exactly the scripts whose draws Extended stats is not told of.
+#[test]
+fn scripts_each_draw_is_reported_or_listed_in_the_stats_audit() {
+    assert!(draws_unreported("let at = ctx\n    .rng\n    .pick(&pool);\n"));
+    assert!(!draws_unreported(
+        "let hit = ctx.rng.chance(odds);\nvec![report_chance(told)]\n"
+    ));
+    assert!(!draws_unreported(
+        "// ctx.rng.int(2)\n#[cfg(test)]\nmod tests { rng.int(2) }\n"
+    ));
+    let root = repo();
+    let mut files = Vec::new();
+    rust_sources(&root.join(CARD_SCRIPTS), &mut files);
+    let silent: BTreeSet<String> = files
+        .iter()
+        .map(|file| fs::read_to_string(file).unwrap_or_default())
+        .filter(|text| draws_unreported(text))
+        .filter_map(|text| {
+            let id = text.split("pub const ID: &str = \"").nth(1)?;
+            Some(id.split('"').next()?.to_string())
+        })
+        .collect();
+    let audit = fs::read_to_string(root.join(STATS_AUDIT)).unwrap_or_default();
+    let listed: BTreeSet<String> = audit
+        .split(SILENT_DRAWS)
+        .nth(1)
+        .unwrap_or("")
+        .lines()
+        .filter_map(|line| line.strip_prefix("| ")?.split(" | ").next())
+        .filter(|id| *id != "id")
+        .map(str::to_string)
+        .collect();
+    let missing: Vec<&String> = silent.difference(&listed).collect();
+    let stale: Vec<&String> = listed.difference(&silent).collect();
+    assert!(
+        missing.is_empty() && stale.is_empty(),
+        "report the roll (`report_chance`) or give the card a row in {STATS_AUDIT}: {missing:?}; \
+         rows whose script draws nothing unreported: {stale:?}"
     );
 }
 

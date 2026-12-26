@@ -43,7 +43,8 @@ fn r5888009_the_new_costs() {
 fn r5888009_the_new_stats() {
     jackioh_cards::register_all();
     for (id, want) in [
-        ("stinkyscapeplus-072", [30, 30, 60, 60]),
+        // Foreshadow was 30/30 (60/60) until Vainglorious Balance Changes IV (issue #9131).
+        ("stinkyscapeplus-072", [10, 10, 20, 20]),
         ("stinkyscape-067", [0, 1, 0, 2]),
         ("stinkyscapeplus-113", [7, 3, 14, 6]),
         ("felinorsvshumans-014", [6, 2, 12, 4]),
@@ -73,8 +74,8 @@ fn r5888009_the_new_keywords() {
     assert!(neither_prints("stinkyscapeplus-107", KeywordKind::Cleave));
     // Right-house defender can't attack.
     assert!(both_print("core-003", KeywordKind::CantAttack));
-    // Old Grum was Tradable until Stinkyscape++ Balance Changes V took it off for Brittle 4 (R7867003).
-    assert!(neither_prints("felinorsvshumans-037", KeywordKind::Tradable));
+    // Old Grum is Tradable again since issue #9131; Stinkyscape++ Balance Changes V had taken it off (R7867003).
+    assert!(both_print("felinorsvshumans-037", KeywordKind::Tradable));
     // Animosity is Quickdraw.
     assert!(card_def("stinkyscapeplus-089").tags.contains(&Tag::Quickdraw));
 }

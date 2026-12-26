@@ -338,12 +338,23 @@ mod b3_4_params_the_numbers_a_card_declares {
 mod r1430_r1431_the_numbers_a_change_reaches {
     use super::*;
     use jackioh_engine::effects::TuneDirection;
+    use jackioh_engine::script::CardScripts;
     use jackioh_engine::testkit::{numbers_on, param_value, step_param, steppable_params};
-    use jackioh_engine::{KeywordKind, ParamTunedOn, PlayerId, has_keyword};
+    use jackioh_engine::{CardType, KeywordKind, ParamTunedOn, PlayerId, has_keyword};
+    use std::sync::LazyLock;
 
-    /// B3.4 rule 2: an Immutable card shows no number on either face, though its declared numbers still read.
+    /// B3.4 rule 2: an Immutable card shows no number on either face, though its declared numbers still read:
+    /// one that prints the word, an Indestructible Unit (R4353000), or a Field Spell Immutable with its
+    /// Indestructible (R9131000).
     fn immutable(card: &jackioh_engine::CardDef) -> bool {
-        [&card.base, &card.radiant].iter().any(|face| has_keyword(&face.keywords, KeywordKind::Immutable))
+        static SCRIPTS: LazyLock<IndexMap<String, CardScripts>> = LazyLock::new(jackioh_cards::scripts_of);
+        let scripts = &SCRIPTS[card.id.as_str()];
+        [(&card.base, &scripts.base), (&card.radiant, &scripts.radiant)].into_iter().any(|(face, script)| {
+            has_keyword(&face.keywords, KeywordKind::Immutable)
+                || has_keyword(&face.keywords, KeywordKind::Indestructible)
+                    && (card.type_ == CardType::Unit
+                        || script.flags().indestructible_is_immutable == Some(true))
+        })
     }
 
     #[test]
@@ -487,7 +498,8 @@ mod r1430_r1431_the_numbers_a_change_reaches {
         // nineteen (R4154207), less M #1's draw (both faces), with M #37's and M #38's `setCost` (R1748003).
         let meditative = radiant_only.iter().filter(|entry| entry.starts_with("meditative-")).count();
         // The held sets (Meditative+, R1178000; Stinkyscape, R1857000; Training Grounds, R2194000;
-        // Infinite Assault, R4577000) join the count batch by batch; the pinned counts are the shipped.
+        // Infinite Assault, R4577000; Puzzle Box, R9269004) join the count batch by batch; the pinned counts
+        // are the shipped.
         let held = radiant_only
             .iter()
             .filter(|entry| {
@@ -499,12 +511,13 @@ mod r1430_r1431_the_numbers_a_change_reaches {
                     || entry.starts_with("felinorsvshumans-")
                     || entry.starts_with("stinkyscapeplusplus-")
                     || entry.starts_with("vainglorious-")
+                    || entry.starts_with("puzzlebox-")
             })
             .count();
         // #2657's Anti-oneshot Armor `armor`; less M #49.1's `radiants` and C #6's `mana`; M #48's
         // `refresh` joins the Meditative set's (R4665007); less Core #24's `damage` (R5691009) and
-        // M #49.1's `viruses` (R5700014). R8854001 adds five.
-        assert_eq!((radiant_only.len() - meditative - held, meditative), (45, 19), "{radiant_only:#?}");
+        // M #49.1's `viruses` (R5700014). R8854001 adds four.
+        assert_eq!((radiant_only.len() - meditative - held, meditative), (44, 19), "{radiant_only:#?}");
     }
 
     #[test]

@@ -11,6 +11,7 @@ use indexmap::IndexMap;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
+use crate::chance::ChanceRoll;
 use crate::config::PERCENT;
 use crate::script::{EngineSink, TriggerDef};
 use crate::state::{
@@ -111,7 +112,7 @@ fn acts_as_trap(state: &GameState, instance: &CardInstance) -> bool {
 
 /// Every trap on the field in R68 order (active side first; unit lanes 1–5, then backrow). An animated Field
 /// Trap fires from its unit zone (R383, B3.1 rule 3). Only the card acting in a zone is one (§3.2): a trap
-/// under a backrow pile never fires (R447).
+/// under a backrow pile never fires (R447), nor a Frozen one until it thaws (R9131001).
 pub fn traps_in_order(state: &GameState) -> Vec<CardInstance> {
     let sides = active_first(state);
     let mut out: Vec<CardInstance> = Vec::new();
@@ -132,6 +133,7 @@ pub fn traps_in_order(state: &GameState) -> Vec<CardInstance> {
             }
         }
     }
+    out.retain(|trap| trap.frozen.is_none() || !crate::freeze::acts_in_backrow(state, trap));
     out
 }
 
@@ -372,11 +374,10 @@ fn chance_admits(sink: &mut EngineSink<'_>, trap: &CardInstance, controller: Pla
     let chance = f64::from(percent) / f64::from(PERCENT);
     // R5236020: net luck, which an Unlucky may take below 0 (the worst roll kept).
     let lucky = crate::query::lucky_on(sink.state, trap) + crate::query::luck_of(sink.state, controller);
-    if lucky == 0 {
-        sink.rng.chance(chance)
-    } else {
-        sink.rng.lucky(lucky, |rng| rng.chance(chance), |a, b| a || b)
-    }
+    let reveals = sink.rng.lucky(lucky, |rng| rng.chance(chance), |a, b| a || b);
+    let told = ChanceRoll::of(reveals, chance, lucky, "Revealed", "Stayed hidden");
+    crate::chance::tell_chance(sink, controller, trap, told);
+    reveals
 }
 
 /// The rest of one trap's firing (§10.3), parked on `state.work` (`TRAP_FIRING_WORK`, R113).

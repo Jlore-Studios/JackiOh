@@ -7,7 +7,7 @@ fn middling() -> RatingFeatures {
         solution_actions: 6,
         tree_states: 2_000,
         distractors: 2,
-        niche_cards: 0,
+        chain_links: 0,
         order_share_percent: 50,
         solutions: 1,
     }
@@ -22,7 +22,7 @@ fn steps() -> Vec<Step> {
         ("solution actions", |f| f.solution_actions += 1, true),
         ("tree states", |f| f.tree_states *= 2, true),
         ("distractors", |f| f.distractors += 1, true),
-        ("niche cards", |f| f.niche_cards += 1, true),
+        ("chain links", |f| f.chain_links += 1, true),
         ("order share", |f| f.order_share_percent += 10, false),
         ("solutions", |f| f.solutions += 1, false),
     ]
@@ -71,7 +71,7 @@ fn r8354002_rating_is_clamped_to_its_band() {
         solution_actions: 0,
         tree_states: 0,
         distractors: 0,
-        niche_cards: 0,
+        chain_links: 0,
         order_share_percent: 100,
         solutions: 5,
     };
@@ -79,7 +79,7 @@ fn r8354002_rating_is_clamped_to_its_band() {
         solution_actions: 200,
         tree_states: u64::MAX,
         distractors: 50,
-        niche_cards: 10,
+        chain_links: 10,
         order_share_percent: 0,
         solutions: 1,
     };
