@@ -32749,7 +32749,6 @@
       "kind": "review",
       "live": "reviewing",
       "own_review": {
-        "claimed": true,
         "claimed_at": "2026-12-26T06:33:27Z",
         "from_run": "51902425848",
         "gates": [
@@ -32873,7 +32872,7 @@
         "rounds_used": 0,
         "since": "2026-12-26T06:32:21Z",
         "source": "build",
-        "until": "2026-12-26T07:02:21Z"
+        "until": "2026-12-26T11:47:53Z"
       },
       "pending_at": "2026-12-26T07:10:24Z",
       "pending_by": "squishy-squooby",
