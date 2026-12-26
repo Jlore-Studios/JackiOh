@@ -34743,12 +34743,13 @@
       "merge_owner": "claude-6",
       "merged": true,
       "pending_request": false,
-      "provider": "claude-6",
+      "provider": "claude-8",
       "queued_at": "2026-12-26T12:04:06Z",
-      "run_id": "51945193818",
+      "run_id": "pending:68f9e673-1798294420",
       "runs_on": "ubuntu-latest",
+      "spot_check": true,
       "spot_check_n": 1590,
-      "started_at": "2026-12-26T12:05:30Z",
+      "started_at": "2026-12-26T14:14:08Z",
       "stop_requested": false,
       "taken_asks": [],
       "votes": {
@@ -35662,9 +35663,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-26T14:11:12Z",
+    "at": "2026-12-26T14:14:08Z",
     "url": "",
-    "what": "review #9396 on claude-4"
+    "what": "spot-check #9431 on claude-8"
   },
   "last_sweep": {
     "at": "2026-12-26T14:03:20Z",
@@ -62061,7 +62062,15 @@
         "n": 1590,
         "pr": 9431,
         "queued_at": "2026-12-26T13:54:23Z",
+        "reviewer": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-8",
+          "tier": "strong"
+        },
+        "run_id": "pending:68f9e673-1798294420",
         "sha": "dca00e4ccea03a9e969ece8f21f5758029deb633",
+        "started_at": "2026-12-26T14:14:08Z",
         "status": "queued",
         "title": "Patch: a card you reach from another card's references in the Almanac opens at its top, and Back no longer reopens cards you closed",
         "tries": 0
