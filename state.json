@@ -34659,7 +34659,16 @@
       "failures": 0,
       "feedback_since": "2026-12-26T09:24:54Z",
       "issue": 9386,
-      "kind": "revise"
+      "kind": "revise",
+      "votes": {
+        "approvals": [],
+        "builder": "claude",
+        "built_by": "claude-7",
+        "rejections": [],
+        "reviews": [],
+        "sha": "d3b01349371cbd8f02996223a2474847c1ebecea",
+        "tiers": {}
+      }
     }
   },
   "labels_synced": "b38e7fc47aa2afbe",
