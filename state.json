@@ -62658,7 +62658,8 @@
   },
   "usage_spool": {
     "runs": [
-      "2026-12-26T09:04:16Z,51922070642,claude-1,opus,review,9404,hard,infra,infra,,,,,,,,,,4.5,,none,,,,,"
+      "2026-12-26T09:04:16Z,51922070642,claude-1,opus,review,9404,hard,infra,infra,,,,,,,,,,4.5,,none,,,,,",
+      "2026-12-26T09:05:00Z,51918956994,claude-4,sonnet+opus,revise,9363,medium,infra,infra,,,,,,,,,,13.3,claude-6,none,other,,,,"
     ]
   },
   "version": 1
