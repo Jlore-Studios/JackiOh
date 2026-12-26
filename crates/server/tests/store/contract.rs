@@ -9864,6 +9864,7 @@ mod duos {
 
 mod battlegrounds {
     use super::*;
+    use jackioh_server::battlegrounds::ranked_store::{BgBoardCursor, BgBoardRule, BgRatingRow, BgTicketRow};
     use jackioh_server::battlegrounds::store::{BgGameRow, BgSave, BgSeatRow};
 
     fn person(id: &str) -> BgSeatRow {
@@ -9882,6 +9883,7 @@ mod battlegrounds {
             saved_at: at,
             ended_at: None,
             voided: false,
+            ranked: false,
             seats,
         }
     }
@@ -9970,7 +9972,116 @@ mod battlegrounds {
         assert!(called_off.voided && called_off.seats[0].place.is_none(), "{called_off:?}");
     }
 
+    async fn r9257000_a_ticket_is_one_an_account_and_is_taken_once(harness: &StoreHarness) {
+        let [a, b] = active_profiles(harness).await;
+        let now = harness.now();
+        let ticket = |who: &Profile, at: i64| BgTicketRow {
+            id: id(),
+            profile_id: who.id.clone(),
+            rating: 1_012.5,
+            enqueued_at: at,
+        };
+        let (first, second) = (ticket(&a, now), ticket(&b, now - 5));
+        assert!(q!(harness, battlegrounds_ticket_insert(&first)));
+        assert!(q!(harness, battlegrounds_ticket_insert(&second)));
+        assert!(!q!(harness, battlegrounds_ticket_insert(&ticket(&a, now))), "one an account");
+        assert_eq!(q!(harness, battlegrounds_ticket_of(&a.id)), Some(first.clone()));
+        assert!(q!(harness, me_reads(&a.id)).battlegrounds_queued);
+        let mine: Vec<_> = q!(harness, battlegrounds_tickets())
+            .into_iter()
+            .filter(|row| [&a.id, &b.id].contains(&&row.profile_id))
+            .collect();
+        assert_eq!(mine, vec![second.clone(), first.clone()], "the oldest first");
+        let both = [first.id.clone(), second.id.clone()];
+        assert_eq!(q!(harness, battlegrounds_tickets_take(&both[..1])), 1);
+        assert_eq!(q!(harness, battlegrounds_tickets_take(&both)), 1, "the first is gone");
+        assert!(!q!(harness, me_reads(&a.id)).battlegrounds_queued);
+        assert!(q!(harness, battlegrounds_ticket_insert(&first)));
+        assert_eq!(q!(harness, battlegrounds_tickets_drop(&[a.id.clone(), b.id.clone()])), 1);
+        assert!(q!(harness, battlegrounds_ticket_insert(&first)));
+        assert!(q!(harness, profiles_remove(&a.id)));
+        assert_eq!(q!(harness, battlegrounds_ticket_of(&a.id)), None, "it goes with the account");
+    }
+
+    async fn r9257000_a_ladder_bot_holds_its_live_seat_as_a_person_does(harness: &StoreHarness) {
+        let [a, bot] = active_profiles(harness).await;
+        let now = harness.now();
+        let mut row = game(&[&a], now);
+        row.ranked = true;
+        row.seats[1].bot_profile_id = Some(bot.id.clone());
+        q!(harness, battlegrounds_create(&row));
+        assert_eq!(q!(harness, battlegrounds_get(&row.id)), Some(row.clone()));
+        let mut both = vec![a.id.clone(), bot.id.clone()];
+        both.sort();
+        assert_eq!(q!(harness, battlegrounds_playing(&both)), both);
+        let live = q!(harness, battlegrounds_live_seats());
+        assert!(both.iter().all(|id| live.contains(&(id.clone(), row.id.clone()))));
+        assert_eq!(q!(harness, battlegrounds_live_for(&bot.id)), None, "no player's game");
+        let mut next = game(&[], now);
+        next.seats[0].bot_profile_id = Some(bot.id.clone());
+        assert!(call!(harness, battlegrounds_create(&next)).is_err(), "a second live seat");
+
+        for (seat, place) in row.seats.iter_mut().zip([2, 1]) {
+            (seat.place, seat.over) = (Some(place), true);
+        }
+        assert!(q!(harness, battlegrounds_save(&save(&row, None, now))));
+        q!(harness, battlegrounds_seats_rated(&row.id, &[(1, 1000.0, 1012.25)]));
+        let kept = must(q!(harness, battlegrounds_get(&row.id)), "the game");
+        assert_eq!((kept.seats[0].rated, kept.seats[1].rated), (None, Some((1000.0, 1012.25))));
+        assert_eq!(q!(harness, battlegrounds_playing(&both)), Vec::<String>::new());
+        q!(harness, battlegrounds_create(&next));
+    }
+
+    async fn r9257001_ratings_are_locked_written_and_listed(harness: &StoreHarness) {
+        let people: [Profile; 4] = active_profiles(harness).await;
+        let mut ids: Vec<String> = people.iter().map(|who| who.id.clone()).collect();
+        ids.sort();
+        assert_eq!(q!(harness, battlegrounds_ratings_of(&ids)), Vec::new());
+        let mut asked = ids.clone();
+        asked.push(id());
+        let mut rows = q!(harness, battlegrounds_ratings_lock(&asked));
+        let fresh: Vec<BgRatingRow> = ids.iter().map(|id| BgRatingRow::start(id)).collect();
+        assert_eq!(rows, fresh, "a row for each account there is, in order");
+        // Far above any other test's: two tied to the last digit, one a hair below them, and one hand-set.
+        let top = 90_000.0 + 1.0 / 3.0;
+        for (row, rating) in rows.iter_mut().zip([top, top, top - 1e-9, top + 1.0]) {
+            row.glicko.rating = rating;
+            (row.games, row.top_places, row.last_game_at) = (5, 2, Some(harness.now()));
+        }
+        rows[3].hand_set = true;
+        q!(harness, battlegrounds_ratings_put(&rows));
+        assert_eq!(q!(harness, battlegrounds_ratings_of(&ids)), rows);
+        let all = q!(harness, battlegrounds_ratings_lock_all());
+        assert!(rows.iter().all(|row| all.contains(row)));
+
+        let strict = BgBoardRule { min_games: 5, strict: true };
+        let loose = BgBoardRule { min_games: 5, strict: false };
+        let edge = |row: &BgRatingRow| BgBoardCursor {
+            rating: row.glicko.rating,
+            profile_id: row.profile_id.clone(),
+        };
+        let page = q!(harness, battlegrounds_board(strict, None, 2));
+        assert_eq!(page.iter().map(|one| one.row.clone()).collect::<Vec<_>>(), rows[..2]);
+        let name = must(people.iter().find(|who| who.id == ids[0]), "the first").username();
+        assert_eq!(page[0].username, name);
+        for (at, row) in rows[..3].iter().enumerate() {
+            assert_eq!(q!(harness, battlegrounds_board_ahead(strict, &edge(row))), at as i64);
+            assert_eq!(q!(harness, battlegrounds_board_ahead(loose, &edge(row))), at as i64 + 1);
+            let next = q!(harness, battlegrounds_board(strict, Some(&edge(row)), 1));
+            let expected = rows[..3].get(at + 1);
+            assert_eq!(next.first().map(|one| &one.row).filter(|row| row.glicko.rating > 80_000.0), expected);
+        }
+        let more = BgBoardRule { min_games: 6, strict: false };
+        let listed = q!(harness, battlegrounds_board(more, None, 1));
+        assert!(listed.iter().all(|one| !ids.contains(&one.row.profile_id)), "too few games");
+        assert!(q!(harness, profiles_remove(&ids[0])));
+        assert_eq!(q!(harness, battlegrounds_ratings_of(&ids)), rows[1..], "it goes with the account");
+    }
+
     both_stores!(
+        r9257000_a_ticket_is_one_an_account_and_is_taken_once,
+        r9257000_a_ladder_bot_holds_its_live_seat_as_a_person_does,
+        r9257001_ratings_are_locked_written_and_listed,
         r9256002_a_game_is_saved_only_by_the_server_that_last_held_it,
         r9256005_a_person_has_one_live_seat_until_they_are_placed,
     );

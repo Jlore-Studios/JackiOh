@@ -385,6 +385,8 @@ export type MeResponse = {
    * page asks `GET /api/battlegrounds/constants`, a 404 while closed.
    */
   battlegroundsOpen?: boolean;
+  /** R9257000: whether this profile waits in Battlegrounds' ranked queue. Missing never ends a wait. */
+  battlegroundsQueued?: boolean;
 };
 
 /** The caller's own username, as `/api/auth/me` and every username route answer with it (R1435). */

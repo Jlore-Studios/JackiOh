@@ -29,6 +29,7 @@ use crate::actor::ws_server::{CLOSE_GOING_AWAY, Socket};
 use crate::api::crypto::system_ids;
 use crate::app::{App, now_ms};
 use crate::battlegrounds::protocol::{encode, error_message, parse_message};
+use crate::battlegrounds::ratings::rate_game;
 use crate::battlegrounds::registry::registry;
 use crate::battlegrounds::store::{BgSave, BgSeatRow};
 use crate::battlegrounds::{content, release};
@@ -40,6 +41,7 @@ use crate::config::{
 pub(crate) struct BgActorInput {
     pub id: String,
     pub version: i64,
+    pub ranked: bool,
     pub seats: Vec<BgSeatRow>,
     pub state: BgState,
 }
@@ -110,6 +112,8 @@ struct Core {
 struct Shared {
     app: Arc<App>,
     id: String,
+    /// R9257001
+    ranked: bool,
     seats: Vec<BgSeatRow>,
     inbox: mpsc::UnboundedSender<Task>,
     core: Mutex<Core>,
@@ -142,7 +146,7 @@ fn stepped(state: &BgState, step: BgStep) -> Result<BgState, Refused> {
 }
 
 /// The phase's end, after what its bots had left to do, or every phase's to the end of the game.
-fn advanced(state: &BgState, to_the_end: bool) -> Result<BgState, String> {
+pub(super) fn advanced(state: &BgState, to_the_end: bool) -> Result<BgState, String> {
     let step = |state: &BgState, step: BgStep| {
         let entry = BgEntry {
             salt: system_ids.seed(),
@@ -186,6 +190,7 @@ pub(crate) fn create_actor(app: Arc<App>, input: BgActorInput) -> BgActor {
     let BgActorInput {
         id,
         version,
+        ranked,
         seats,
         state,
     } = input;
@@ -205,6 +210,7 @@ pub(crate) fn create_actor(app: Arc<App>, input: BgActorInput) -> BgActor {
         shared: Arc::new(Shared {
             app,
             id,
+            ranked,
             seats,
             inbox,
             core: Mutex::new(core),
@@ -543,7 +549,15 @@ impl BgActor {
         };
         let mut wait_ms = MATCH_RECORD_RESULT_BACKOFF_MS;
         for attempt in 1..=attempts {
-            match one_tx!(self.shared.app.db, |t| t.battlegrounds_save(save).await?) {
+            let written = one_tx!(self.shared.app.db, |t| {
+                let written = t.battlegrounds_save(save).await?;
+                // R9257001: a game ends in one write that lands, so it is rated once.
+                if written && self.shared.ranked && save.state.is_none() && !save.voided {
+                    rate_game(&mut t, &self.shared.seats, save).await?;
+                }
+                written
+            });
+            match written {
                 Ok(true) => {
                     self.lock().version = save.held + 1;
                     release(&self.shared.app, &self.shared.id, &self.shared.seats, |seat| {

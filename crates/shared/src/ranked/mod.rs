@@ -1,7 +1,8 @@
 //! The ranked ladder's rules (SPEC §9.12, R603–R612), pure: the hidden rating ([`glicko2`]), the visible
 //! ladder ([`ladder`]: Grape tiers, pips, placements, Jlorious), the seasons ([`season`]: which season a
 //! build plays in, the soft reset that opens one), one rated game decided as data ([`game`]) and the
-//! integer a leaderboard sorts a rating record by ([`board`]).
+//! integer a leaderboard sorts a rating record by ([`board`]). [`battlegrounds`] is the ranked rules of another
+//! mode, on a rating of its own (SPEC §18.13).
 //!
 //! The server reads its store, calls these natively and writes what they return (`crates/server`'s
 //! `api/ranked.rs` and `db/`; the leaderboards' queries and timers stay there). A Roblox host (#2898) keeps
@@ -10,6 +11,7 @@
 //! season's dates are arguments (README.md, the host contract). There is no decay apart from the two
 //! widenings R609 and R1560000 state: a soft reset and an AI promotion each add to a deviation, once.
 
+pub mod battlegrounds;
 pub mod board;
 pub mod game;
 pub mod glicko2;

@@ -7688,6 +7688,62 @@ fn r8359003_the_terms_name_rush_battles_before_puzzles_open() {
     ));
 }
 
+/// R9257005: production's part of `wrangler.jsonc`, whose `BATTLEGROUNDS` this returns, with the comment lines out.
+/// Everything from `"env"` on is staging's, where the mode is open to the people who test it.
+fn production_battlegrounds(wrangler: &str) -> Option<&str> {
+    let (production, _) = wrangler.split_once("\n  \"env\": {")?;
+    production
+        .lines()
+        .map(str::trim)
+        .filter(|line| !line.starts_with("//"))
+        .find_map(|line| line.strip_prefix("\"BATTLEGROUNDS\": \""))
+        .and_then(|value| value.split_once('"'))
+        .map(|(value, _)| value)
+}
+
+/// R9257005: whether production opens Battlegrounds to players whose Terms do not say a seat may be an AI's.
+/// `terms` is `terms.tsx`; only its "AI opponents" section counts.
+fn battlegrounds_undisclosed(wrangler: &str, terms: &str) -> bool {
+    let open = production_battlegrounds(wrangler) != Some("off");
+    let disclosed = terms
+        .split_once("id=\"terms-ai\"")
+        .and_then(|(_, rest)| rest.split_once("</section>"))
+        .is_some_and(|(section, _)| section.contains("Battlegrounds"));
+    open && !disclosed
+}
+
+#[test]
+fn r9257005_the_terms_name_battlegrounds_before_it_opens() {
+    let root = repo();
+    let wrangler = fs::read_to_string(root.join("wrangler.jsonc")).expect("wrangler.jsonc");
+    let terms = fs::read_to_string(root.join("apps/web/src/routes/terms.tsx")).expect("terms.tsx");
+    assert!(
+        matches!(production_battlegrounds(&wrangler), Some("on" | "off")),
+        "the scan reads production's BATTLEGROUNDS"
+    );
+    assert!(
+        terms.contains("id=\"terms-ai\""),
+        "the scan reads the Terms' AI section"
+    );
+    assert!(
+        !battlegrounds_undisclosed(&wrangler, &terms),
+        "production's BATTLEGROUNDS is on in wrangler.jsonc and apps/web/src/routes/terms.tsx's AI opponents section does not name Battlegrounds: say that a seat in a ranked lobby may be an AI's, and move the Terms' version (docs/battlegrounds.md BG17, R9257005)"
+    );
+
+    // The same file with production's line, the first, turned on: the case the scan is for.
+    let opened = wrangler.replacen("\"BATTLEGROUNDS\": \"off\"", "\"BATTLEGROUNDS\": \"on\"", 1);
+    let silent = "<h2 id=\"terms-ai\">AI opponents</h2><p>Ranked.</p></section><p>Battlegrounds</p>";
+    let told = "<h2 id=\"terms-ai\">AI opponents</h2><p>Ranked or Battlegrounds.</p></section>";
+    assert_eq!(production_battlegrounds(&opened), Some("on"));
+    assert!(battlegrounds_undisclosed(&opened, silent));
+    assert!(!battlegrounds_undisclosed(&opened, told));
+
+    // Staging's own line opens nothing here, and a file the scan cannot read counts as open.
+    let staging = "{\n  \"vars\": {\n    \"BATTLEGROUNDS\": \"off\"\n  },\n  \"env\": {\n    \"BATTLEGROUNDS\": \"on\"\n";
+    assert!(!battlegrounds_undisclosed(staging, silent));
+    assert!(battlegrounds_undisclosed("", silent));
+}
+
 #[test]
 fn dungeon_the_table_scan_reads_each_rows_first_cell() {
     let section = "| Constant | What | Where |\n| --- | --- | --- |\n| `RUN_A` | One | [[§15.1]] |\n| `RUN_B` | Two, see `RUN_A` | [[§15.2]] |\nProse naming `RUN_C`.\n";

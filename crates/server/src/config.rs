@@ -1271,6 +1271,8 @@ pub const BG_RESUME_AFTER_MS: i64 = (jackioh_run::config::BG_SHOP_SECONDS_MAX as
     * MS_PER_SECOND;
 /// How many of a seat's latest accepted nonces its actor knows again: over ten seconds of the fastest seat's.
 pub const BG_NONCES_KEPT: usize = 64;
+/// R9257003: the rows a page of the leaderboard holds.
+pub const BG_BOARD_PAGE: usize = 50;
 
 // ---- The collection economy (SPEC §14) ----
 // PUBLIC: the client reads prices, pity counters, bars, tracks and quests from these, so every one is

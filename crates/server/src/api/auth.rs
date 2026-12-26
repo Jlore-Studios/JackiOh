@@ -332,6 +332,7 @@ pub async fn get_me(app: &Arc<App>, req: Req) -> ApiResult {
         queued,
         duos_match_id: duos,
         battlegrounds_game_id,
+        battlegrounds_queued,
         bot,
     } = tx.me_reads(&profile.id).await?;
     tx.commit().await?;
@@ -375,6 +376,8 @@ pub async fn get_me(app: &Arc<App>, req: Req) -> ApiResult {
         // R9256005
         "currentBattlegroundsGameId":
             battlegrounds_game_id.filter(|_| crate::battlegrounds::is_open(app)),
+        // R9257000
+        "battlegroundsQueued": battlegrounds_queued && crate::battlegrounds::is_open(app),
     });
     if let Some(name) = bot {
         body["botGame"] = json!({ "name": name });

@@ -887,6 +887,26 @@ pub static ROUTES: &[Route] = &[
         AuthLevel::Active,
         h!(crate::battlegrounds::post_dev_game),
     ),
+    // R9257000
+    (
+        "POST",
+        "/api/battlegrounds/queue",
+        AuthLevel::Active,
+        h!(crate::battlegrounds::queue::post_queue),
+    ),
+    (
+        "DELETE",
+        "/api/battlegrounds/queue",
+        AuthLevel::Active,
+        h!(crate::battlegrounds::queue::delete_queue),
+    ),
+    // R9257003
+    (
+        "GET",
+        "/api/battlegrounds/leaderboard",
+        AuthLevel::Active,
+        h!(crate::battlegrounds::board::get_leaderboard),
+    ),
     (
         "GET",
         "/api/puzzles/next",

@@ -209,9 +209,11 @@ The real engine plays it (`crates/engine`), so keywords, Death effects, auras an
   with bots near it, as the ladder fills a duel (R1453).
 - **The rating is Glicko-2**, the ladder's own (`crates/shared/src/ranked/glicko2.rs`), read pairwise: a game is a win over
   everyone below you and a loss to everyone above, in one rating period. It starts at 1000 and is the mode's own: the card game's is untouched.
+  Its volatility is held at the value it starts at: the seven results of one lobby go together, which Glicko-2 reads as surprises, and left to grow it ends in ratings that mean nothing (R9257001).
 - The number is shown. The **leaderboard** lists people and bots alike, by rating, unmarked. It never shows a hand-set rating on a strict server, as the ladder's.
-- Bots play each other too, on a schedule, or their ratings would only move when someone meets them; a bots-only lobby is simulated in one step and costs the server one fold.
-- Seasons are the ladder's, with its soft reset.
+  A player is on it from their `RANK_PLACEMENT_GAMES`th game of the season, and always sees their own row (R9257003).
+- Bots play each other too, on a schedule, or their ratings would only move when someone meets them; a bots-only lobby is simulated in one step and costs the server one fold. A bot rests between them (`BG_BOT_REST_SECONDS`, R9257002).
+- Seasons are the ladder's, with its soft reset. Bots are reset too, unlike on the ladder: they share the board (R9257004).
 
 ## BG13. Custom lobbies
 
@@ -250,7 +252,9 @@ deploy resumes it from there; if the new build no longer has a card it holds, th
 
 `BATTLEGROUNDS` is an environment variable of the server, `on` in staging's vars and `off` in production's (`wrangler.jsonc`), as
 `LADDER_BOTS` is. Off, every route and the socket answer 404, and the client, which asks the server, shows no door. Dev and e2e builds have it on.
-Opening production is one line, a part of its own, and it waits for the owner's word.
+Opening production is a part of its own, and it waits for the owner's word. It is two things in one change: that line, and the Terms'
+"AI opponents" section (`apps/web/src/routes/terms.tsx`) saying that a seat in a ranked lobby may be an AI's, with the Terms' version moved. A
+scan fails the line without the words (R9257005).
 
 ## BG18. The parts
 

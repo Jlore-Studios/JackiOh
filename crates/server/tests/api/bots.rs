@@ -869,6 +869,27 @@ async fn r1453_recent_retired_off_schedule_and_busy_bots_are_skipped() {
     );
 }
 
+/// The nearest bot sits in a Battlegrounds lobby: a duel takes the next, rather than ask for that one every sweep.
+#[tokio::test(start_paused = true)]
+async fn r9257000_a_duel_passes_over_a_bot_in_a_lobby() {
+    use jackioh_server::battlegrounds::{Player, start_game};
+    let app = app_with_bots(true).await;
+    let (near, next) = (grinder(&app, 1000.0).await, new_bot(&app, BotSpec::rated(1100.0)).await);
+    let (lobbied, _) = new_person(&app, 1000.0).await;
+    let seats = vec![
+        Player::Person { profile_id: lobbied, name: "A".to_string() },
+        Player::Bot { profile_id: Some(near.clone()), name: "B".to_string(), strength: 1 },
+    ];
+    start_game(&app, seats, |taken| panic!("free: {taken:?}")).await.expect("a lobby");
+    // No match between two bots seats it either.
+    assert_eq!(kick_off_bot_match(&app, now_ms()).await.expect("a kickoff"), None);
+
+    let (person, _) = new_person(&app, 1000.0).await;
+    ticket(&app, &person, 1000.0, past_any_fallback(), "bo1").await;
+    assert_eq!(try_pair(&app).await.expect("a sweep").made, 1);
+    assert_eq!(seated(&app, &[&near, &next]).await, [next]);
+}
+
 #[tokio::test(start_paused = true)]
 async fn r1453_a_start_that_fails_lets_the_bot_go() {
     let (app, person, _, bot) = even_pair().await;

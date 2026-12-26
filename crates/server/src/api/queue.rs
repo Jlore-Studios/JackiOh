@@ -339,14 +339,16 @@ pub(crate) async fn enqueue_ticket(
     // §9.5's "not in a match or a series": a 1v1 match, a series not over (R264) or a live co-op match
     // (R1065000). `AuthLevel::Active` did the account half (§9.4's gate).
     assert_free_to_play(app, &profile.id).await?;
-    let open = one_tx!(app.db, Some(&profile.id), |t| t
-        .tickets_open_for_profile(&profile.id)
-        .await?)?;
-    if let Some(open) = open {
+    let (open, elsewhere) = one_tx!(app.db, Some(&profile.id), |t| {
+        let open = t.tickets_open_for_profile(&profile.id).await?;
+        // R9257000: one ticket across both queues.
+        (open, t.battlegrounds_ticket_of(&profile.id).await?)
+    })?;
+    if let Some(ticket_id) = open.map(|open| open.id).or(elsewhere.map(|held| held.id)) {
         return Err(ApiError::with_details(
             ApiErrorCode::AlreadyQueued,
             "you're already in the queue",
-            json!({ "ticketId": open.id }),
+            json!({ "ticketId": ticket_id }),
         ));
     }
 
@@ -1079,7 +1081,9 @@ async fn pair_with_bots(
     let (bots, bot_busy): (Vec<BotRow>, Vec<String>) = one_tx!(app.db, |t| {
         let bots = t.bots_list().await?;
         let ids: Vec<String> = bots.iter().map(|bot| bot.profile_id.clone()).collect();
-        let busy = t.presence_in_series(&ids).await?;
+        let mut busy = t.presence_in_series(&ids).await?;
+        // R9257000: a bot in a lobby would be chosen again every sweep, and its seat refused every time.
+        busy.extend(t.battlegrounds_playing(&ids).await?);
         (bots, busy)
     })?;
     let hour = hour_of(now);
@@ -1425,7 +1429,9 @@ pub async fn kick_off_bot_match(app: &Arc<App>, now: i64) -> Result<Option<Strin
         let bots = tx.bots_list().await?;
         // R641000, scoped to the roster.
         let ids: Vec<String> = bots.iter().map(|bot| bot.profile_id.clone()).collect();
-        let busy: IndexSet<String> = tx.presence_in_series(&ids).await?.into_iter().collect();
+        let mut busy: IndexSet<String> = tx.presence_in_series(&ids).await?.into_iter().collect();
+        // R9257000, as `pair_with_bots`.
+        busy.extend(tx.battlegrounds_playing(&ids).await?);
         tx.commit().await?;
         (bots, busy)
     };
@@ -1550,6 +1556,11 @@ pub async fn run_matchmaker(app: Arc<App>) {
         {
             tracing::warn!(event = "arena.sweep_failed", message = %error.message);
         }
+        // R9257000: Battlegrounds' queue, while the mode is open, and then its bots' own games (R9257002).
+        if let Err(error) = Box::pin(crate::battlegrounds::queue::sweep(&app)).await {
+            tracing::warn!(event = "battlegrounds.queue_failed", message = %error.message);
+        }
+        crate::battlegrounds::careers::kick_off(&app);
         // R1555000: after the sweep, so a ticket it could pair is never left for a bot match, and only
         // with the queue empty.
         if app.env.ladder_bots

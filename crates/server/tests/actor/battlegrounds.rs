@@ -12,19 +12,21 @@ use jackioh_run::config::{BG_HERO_SECONDS, BG_SEATS_MAX, BG_SHOP_SECONDS_MAX};
 use jackioh_server::api::http::ApiError;
 use jackioh_server::app::{App, now_ms};
 use jackioh_server::battlegrounds::actor::BgActor;
+use jackioh_server::battlegrounds::queue;
+use jackioh_server::battlegrounds::ranked_store::{BgRatingRow, BgTicketRow};
 use jackioh_server::battlegrounds::registry::registry;
 use jackioh_server::battlegrounds::store::BgGameRow;
 use jackioh_server::battlegrounds::{Player, content, start_game, sweep};
 use jackioh_server::config::{
-    BG_RESUME_AFTER_MS, BG_TAKEOVER_STRENGTH, DISCONNECT_GRACE_MS, MATCH_OVER_CLOSE_CODE,
-    REMATCH_OFFER_TTL_MS, SEAT_TAKEN_CLOSE_CODE,
+    BG_RESUME_AFTER_MS, BG_TAKEOVER_STRENGTH, BOT_FALLBACK_MAX_SECONDS, DISCONNECT_GRACE_MS,
+    MATCH_OVER_CLOSE_CODE, RATING_START, REMATCH_OFFER_TTL_MS, SEAT_TAKEN_CLOSE_CODE,
 };
 use jackioh_server::seats::Seat;
 use jackioh_shared::host::battlegrounds::{BgFightView, BgServerMessage};
 
 use super::duos::{PROMPTLY, Served, WsClient, ms, serve, settle};
 use crate::support::deps::{TestAppOptions, empty_test_app, record_logs, test_app_with};
-use crate::support::store::{Account, account, fail_on, fake_lock, q, stop_failing};
+use crate::support::store::{Account, account, fail_on, fake_lock, from, q, stop_failing, uuid};
 
 const PATH: &str = "/ws/battlegrounds";
 /// Under `MATCH_ACTIONS_PER_SECOND`.
@@ -47,7 +49,7 @@ fn seats_of(people: &[Account]) -> Vec<Player> {
         .collect();
     while seats.len() < BG_SEATS_MAX {
         let name = format!("Rival {}", seats.len());
-        seats.push(Player::Bot { name, strength: BG_TAKEOVER_STRENGTH });
+        seats.push(Player::Bot { profile_id: None, name, strength: BG_TAKEOVER_STRENGTH });
     }
     seats
 }
@@ -312,6 +314,173 @@ async fn r9256002_a_restart_in_the_shop_and_in_combat_resumes_the_same_state() {
         settle().await;
         assert_placed(&h.state(), &h.row().await);
     }
+}
+
+/// `count` people the ranked queue seats with the ladder's bots, wherever it seats them, over an open app.
+async fn ranked_lobby(count: u32) -> Lobby {
+    let env = ["BATTLEGROUNDS", "LADDER_BOTS"].map(|name| (name.to_string(), "on".to_string())).to_vec();
+    let app = test_app_with(TestAppOptions { env, skip_fixtures: true, ..TestAppOptions::default() }).await;
+    let mut people = Vec::new();
+    for n in 1..=count {
+        people.push(account(&app, n, "Player").await);
+    }
+    for n in 0..8 {
+        let new = from(json!({
+            "profileId": uuid(1_000 + n), "strength": n % 5, "speed": 1.0, "persona": "balanced",
+            "activeFromHour": 0, "activeHours": 24, "decks": [], "decksCatalogVersion": null,
+            "createdAt": now_ms(), "seedRating": 1000.0,
+        }));
+        q!(app, bots_create(&new));
+    }
+    for who in &people {
+        app.queue_presence.touch(&who.id, now_ms());
+        let ticket = BgTicketRow {
+            id: format!("ticket-{}", who.id),
+            profile_id: who.id.clone(),
+            rating: 1000.0,
+            enqueued_at: now_ms() - BOT_FALLBACK_MAX_SECONDS * 1_000,
+        };
+        assert!(q!(app, battlegrounds_ticket_insert(&ticket)));
+    }
+    queue::sweep(&app).await.expect("a sweep");
+    let id = fake_lock(&app).await.tables.battlegrounds.games.first().expect("a game").id.clone();
+    Lobby { served: serve(&app), app, people, id }
+}
+
+/// Every rating there is, by account.
+async fn ratings(app: &App) -> Vec<BgRatingRow> {
+    fake_lock(app).await.tables.battlegrounds.ratings.clone()
+}
+
+/// The row's seats rated once, each owner by the seat's place.
+async fn assert_rated(h: &Lobby) {
+    let row = h.row().await;
+    assert_placed(&h.state(), &row);
+    let ratings = ratings(&h.app).await;
+    assert_eq!(ratings.len(), BG_SEATS_MAX);
+    let mut moves: Vec<(i32, f64)> = Vec::new();
+    for seat in &row.seats {
+        let (before, after) = seat.rated.expect("a rated seat");
+        let own = ratings.iter().find(|own| Some(own.profile_id.as_str()) == seat.owner()).expect("a rating");
+        let place = seat.place.expect("a place");
+        assert_eq!((before, after), (RATING_START, own.glicko.rating));
+        assert_eq!((own.games, own.top_places, own.last_game_at), (1, i32::from(place <= 4), row.ended_at));
+        moves.push((place, after - before));
+    }
+    moves.sort_by_key(|(place, _)| *place);
+    assert!(moves.windows(2).all(|pair| pair[0].1 > pair[1].1), "{moves:?}");
+    assert!(moves[3].1 > 0.0 && moves[4].1 < 0.0, "{moves:?}");
+}
+
+#[tokio::test(start_paused = true)]
+async fn r9257001_a_ranked_game_rates_every_seat_once() {
+    let mut h = ranked_lobby(1).await;
+    let seat = h.row().await.seat_of(&h.people[0].id).expect("their seat");
+    let me = h.seat(0).await;
+    h.play(&me, seat, in_phase(1, BgPhase::Combat)).await;
+    let bots: Vec<String> =
+        h.row().await.seats.iter().filter_map(|seat| seat.bot_profile_id.clone()).collect();
+    assert_eq!(bots.len(), 7);
+
+    // A restart takes the bots' seats and the game's rank with it, and still rates once.
+    registry(&h.app).drain().await;
+    let app = test_app_with(TestAppOptions { db: Some(h.app.db.clone()), ..TestAppOptions::default() }).await;
+    jackioh_server::seats::boot(&app).await.expect("the seat ledger boots");
+    for bot in &bots {
+        assert_eq!(app.seats.of(bot), Some(Seat::Battlegrounds(h.id.clone())), "a bot's seat is held");
+    }
+    signed_in_again(&app, &h.people[0]);
+    h = Lobby { served: serve(&app), app, ..h };
+    let me = h.seat(0).await;
+    assert!(ratings(&h.app).await.is_empty(), "nothing before its end");
+    // The store is away as the game ends, for less than the first wait; the write is tried again whole.
+    let logs = record_logs();
+    fail_on(&h.app, "battlegrounds.seatsRated", "the store is away").await;
+    let to_the_end = async {
+        h.play(&me, seat, over).await;
+        h.wait_until(over).await;
+    };
+    let back = async {
+        while !over(&h.state()) {
+            tokio::time::sleep(Duration::from_millis(50)).await;
+        }
+        assert!(h.row().await.ended_at.is_none() && ratings(&h.app).await.is_empty(), "neither half landed");
+        stop_failing(&h.app).await;
+    };
+    tokio::join!(to_the_end, back);
+    h.actor().idle().await;
+    assert_eq!(logs.named("battlegrounds.save.failed").len(), 1);
+    assert_rated(&h).await;
+    assert!(bots.iter().all(|bot| h.app.seats.of(bot).is_none()), "and the bots are free");
+    for frame in me.frames() {
+        let mut names = BTreeSet::new();
+        keys(&frame, &mut names);
+        for mark in ["bot", "bots", "strength", "ranked", "botProfileId", "profileId"] {
+            assert!(!names.contains(mark), "{mark}: {frame}");
+        }
+        assert!(bots.iter().all(|bot| !frame.to_string().contains(bot.as_str())), "a bot's id: {frame}");
+    }
+}
+
+#[tokio::test(start_paused = true)]
+async fn r9257001_an_unranked_game_rates_nobody() {
+    let h = lobby(2).await;
+    h.wait_until(over).await;
+    settle().await;
+    assert_placed(&h.state(), &h.row().await);
+    assert!(ratings(&h.app).await.is_empty());
+    assert!(h.row().await.seats.iter().all(|seat| seat.rated.is_none()));
+}
+
+#[tokio::test(start_paused = true)]
+async fn r9257001_a_voided_game_rates_nobody() {
+    let h = ranked_lobby(1).await;
+    h.wait_until(in_phase(1, BgPhase::Shop)).await;
+    registry(&h.app).stop_all().await;
+    fake_lock(&h.app).await.tables.battlegrounds.games[0].state = Some("not a lobby".to_string());
+    assert!(registry(&h.app).actor_for(&h.app, &h.id).await.is_err());
+    let row = h.row().await;
+    assert!(row.voided && row.ranked && row.ended_at.is_some(), "{row:?}");
+    assert!(ratings(&h.app).await.is_empty() && row.seats.iter().all(|seat| seat.rated.is_none()));
+    for seat in &row.seats {
+        assert_eq!(h.app.seats.of(seat.owner().expect("an owner")), None, "everyone is free");
+    }
+}
+
+#[tokio::test(start_paused = true)]
+async fn r9257001_a_leavers_place_is_rated_as_theirs() {
+    let h = ranked_lobby(2).await;
+    let row = h.row().await;
+    let seats: Vec<usize> = h.people.iter().map(|who| row.seat_of(&who.id).expect("a seat")).collect();
+    let me = h.seat(0).await;
+    // The other never comes: a bot has their seat from the first shop, and one concedes.
+    h.play(&me, seats[0], |state| state.seats[seats[1]].bot.is_some()).await;
+    assert_eq!(answer_to(&me, act("leave", BgAction::Concede)).await["type"], "ack");
+    h.wait_until(over).await;
+    settle().await;
+    assert_rated(&h).await;
+    let ratings = ratings(&h.app).await;
+    for who in &h.people {
+        assert!(ratings.iter().any(|own| own.profile_id == who.id), "rated as their own");
+    }
+}
+
+#[tokio::test(start_paused = true)]
+async fn r9257001_a_deleted_accounts_seat_is_left_out() {
+    let h = ranked_lobby(2).await;
+    let row = h.row().await;
+    let gone = row.seat_of(&h.people[1].id).expect("a seat");
+    let leaver = h.seat(1).await;
+    h.play(&leaver, gone, in_phase(1, BgPhase::Shop)).await;
+    assert_eq!(answer_to(&leaver, act("leave", BgAction::Concede)).await["type"], "ack");
+    h.actor().idle().await;
+    assert!(q!(h.app, profiles_remove(&h.people[1].id)));
+    h.wait_until(over).await;
+    settle().await;
+    let row = h.row().await;
+    assert_eq!((row.seats[gone].profile_id.as_deref(), row.seats[gone].rated), (None, None));
+    assert_eq!(row.seats.iter().filter(|seat| seat.rated.is_some()).count(), BG_SEATS_MAX - 1);
+    assert_eq!(ratings(&h.app).await.len(), BG_SEATS_MAX - 1);
 }
 
 /// The account's sign-in on another app over the same store.

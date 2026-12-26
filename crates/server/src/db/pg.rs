@@ -8346,7 +8346,9 @@ pub async fn me_reads(t: &mut PgTx<'_>, profile_id: &str) -> Result<MeReads, Sto
              order by created_at desc, id
              limit 1) as me_duos_match_id,
            (select game_id from public.battlegrounds_seats
-             where profile_id = $1::uuid and not over) as me_battlegrounds_game_id
+             where profile_id = $1::uuid and not over) as me_battlegrounds_game_id,
+           exists(select 1 from public.battlegrounds_tickets
+                   where profile_id = $1::uuid) as me_battlegrounds_queued
          from (select 1) as one
          left join lateral (select ",
         series_columns!(),
@@ -8388,6 +8390,7 @@ pub async fn me_reads(t: &mut PgTx<'_>, profile_id: &str) -> Result<MeReads, Sto
         queued: get(&row, "me_queued")?,
         duos_match_id: uuid_text_or_null(&row, "me_duos_match_id")?,
         battlegrounds_game_id: uuid_text_or_null(&row, "me_battlegrounds_game_id")?,
+        battlegrounds_queued: get(&row, "me_battlegrounds_queued")?,
         bot: get(&row, "me_bot")?,
     })
 }

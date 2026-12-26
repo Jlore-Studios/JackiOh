@@ -10,6 +10,7 @@ Every number is a constant of `crates/run/src/config.rs`. Those that set the gam
 | `BG_HERO_HEALTH` | The hero health a combat's board shows when its warband names none: HERO_HEALTH | [[§18.6]] |
 | `BG_SEATS_MIN` | Fewest seats of a lobby: 2 | [[§18.1]] |
 | `BG_SEATS_MAX` | Most seats of a lobby: 8 | [[§18.1]] |
+| `BG_TOP_PLACES` | The places that count as a top one, in the top 4 rate: 4 | [[§18.13]] |
 | `BG_LANES` | Unit lanes, and backrow lanes behind them: 5 | [[§18.3]] |
 | `BG_HERO_SECONDS` | Seconds to pick a hero: 30 | [[§18.1]] |
 | `BG_SHOP_SECONDS` | Seconds of round 1's shop: 35 | [[§18.1]] |
@@ -166,6 +167,16 @@ A player sees all of their own seat, but for a Trap an effect armed in secret. O
 - The rules, the combat, a first pool of cards, a plain bot and `cargo jackioh battlegrounds sim` (issue #9249).
 - The Humans and Felinors (issue #9251), but for Sentient Cat Ears (issue #9252) and Starfleet Commander (issue #9253).
 - The bots of [[§18.11]] (issue #9250).
-- The live lobby on the server (issue #9256): its clocks ([[R9256000]]), its socket ([[R9256004]]), its restarts ([[R9256002]], [[R9256003]]) and a person's one game ([[R9256005]]). Only a developer can start one, with seven bots.
+- The live lobby on the server (issue #9256): its clocks ([[R9256000]]), its socket ([[R9256004]]), its restarts ([[R9256002]], [[R9256003]]) and a person's one game ([[R9256005]]). A developer can start an unranked one, with seven bots.
+- Ranked, on the server ([[§18.13]], issue #9257). It has no screens yet.
 - The hero pick, the shop, the augment pick and the find in the browser, against bots with no server, at `/dev/battlegrounds` in the dev and e2e builds (issue #9260). The combat's playback is not drawn yet.
 - The switch `BATTLEGROUNDS` ([[R9249050]]), off in production. The rest of the mode is issue #9248's parts.
+
+### 18.13 Ranked
+
+- **The queue** ([[R9257000]]): one, for people on their own. Eight whose ratings are near each other start at once, and how near widens as they wait, as the ladder's does. A ticket that has waited its fallback time starts with ladder bots in the seats left. Nothing says which seats are bots.
+- **The rating** ([[R9257001]]) is the mode's own, by Glicko-2: a game is a win over every seat placed below and a loss to every seat above. The number is shown. A voided game and an unranked one move none.
+- **The ladder bots** also play each other, off screen, so their ratings move with nobody online ([[R9257002]]).
+- **The leaderboard** ([[R9257003]]) lists people and bots alike by rating, once they have played `RANK_PLACEMENT_GAMES` this season, and always shows your own row.
+- **Seasons** are the ladder's, with its soft reset, for bots too ([[R9257004]]).
+- It opens in production only with Terms that name it ([[R9257005]]).

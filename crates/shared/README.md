@@ -87,7 +87,8 @@ and `STAKE_DOUBLE` (R672); and the ranked ladder's (#3105): the hidden
 rating's (`RATING_START`, `RATING_DEVIATION_START`, `RATING_VOLATILITY_START`, `GLICKO_TAU`, `GLICKO_SCALE`,
 `GLICKO_CONVERGENCE`, `GLICKO_MAX_ITERATIONS`; R603), the visible ladder's (`RANK_TIER_PERCENTS` and the
 `RANK_*` pips, divisions and placements, `JLORIOUS_SIZE`; R605 to R608), the seasons' (`SEASON_RESET_STRENGTH`,
-`SEASON_RESET_DEVIATION_BOOST`; R609), `BOT_PROMOTION_DEVIATION_BOOST` (R1560000) and the leaderboard key's
+`SEASON_RESET_DEVIATION_BOOST`; R609), `BOT_PROMOTION_DEVIATION_BOOST` (R1560000), ranked Battlegrounds' (`BG_RATING_VOLATILITY_MAX`, `BG_BOT_DRAW_FACTOR`,
+`BG_BOT_REST_SECONDS`; R9257000 to R9257002) and the leaderboard key's
 (`SORT_KEY_GRAPE_BASE`, `SORT_KEY_JLORIOUS_BASE`, `SORT_KEY_RATING_BITS`; `RANK_STREAK_FLAME_LENGTH` is only the
 client's and stays in the server), and the ladder bots': their strengths and seed
 ratings (`BOT_STRENGTHS`, `SKILL_ELO_TABLE`, R747000, R748000), think times and habits (`THINK_TIME_FITS`,
@@ -592,6 +593,7 @@ OrderedDataStore and a MemoryStore and calls the same code through `ranked::appl
 | `season` | `season_id_of`, `plan_season` (which season a build plays in, from the seasons that exist and the time), `soft_reset` | R609 |
 | `game` | `decide(&RateGameInput) -> RatedDecision`: one rated game, as data | R603 to R611, R640000, R672, R1560000, R1843004, R3074001 |
 | `board` | `SeasonStanding`, `RatingRecord`, `sort_key`: the leaderboard's integer | R608, R612, R1436, R3074001 |
+| `battlegrounds` | ranked Battlegrounds, on ratings of its own: `rate_lobby` (what each place does), `form_lobby` and `company` (who starts together), `choose_bots` (who fills the seats left), `choose_career` (which bots play a game of their own) | R9257000 to R9257002 |
 
 - **`decide`** takes `ratings, result, season, now_ms` as one `RateGameInput`: the ladder's standings (every
   season row with its rating), the two sides (their rating going in, a bot's last-rated AI generation), the winner and the
@@ -929,7 +931,8 @@ jackioh-shared --features jackioh-engine/testkit --test shared host_soak::repro`
 modules of the one binary `tests/shared.rs`; a new file is declared there, which `crates/tools/tests/acceptance.rs`
 checks (#4610). The practice session's, `tests/practice.rs` (played on the real catalog with a `Session`
 standing in for a host). The ranked ladder's: `tests/glicko2.rs`, `tests/ladder.rs` and `tests/season.rs` (moved from the server's API tests
-with the maths), `tests/board.rs` (the sort key) and `tests/ranked_game.rs` (`decide` and its JSON calls). The `ts` feature writes the types that cross to
+with the maths), `tests/board.rs` (the sort key), `tests/ranked_game.rs` (`decide` and its JSON calls) and `tests/battlegrounds_ranked.rs`
+(the lobbies, and whether ratings come out in order of strength over simulated seasons). The `ts` feature writes the types that cross to
 `apps/web/src/wire/generated/`; commit any diff. `cargo test --workspace` writes them too (`jackioh-wasm-core`'s
 dev-dependencies turn the feature on, #4426), so `ci.yml`'s V20 step fails a pull request that leaves one stale.
 
