@@ -1464,7 +1464,6 @@ pub struct DrawOfferState {
     pub blocked_until: Option<i32>,
 }
 
-/// R9234000: the cards counted under one name that died on player-turn `turn`, in death order.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq, Default)]
 #[cfg_attr(
     feature = "ts",
@@ -2240,8 +2239,7 @@ pub struct GameState {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub format: Option<crate::wire::Format>,
-    /// R9234000: each counted name's deaths (`StaticFlags.death_name`) on the latest turn one died, written
-    /// by `state_check::collect`; absent until such a card dies, so a game without one hashes as before.
+    /// R9234000: absent until a counted card dies, so other games hash as before.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub named_deaths: Option<IndexMap<String, NamedDeaths>>,

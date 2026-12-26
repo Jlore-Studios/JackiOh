@@ -385,9 +385,7 @@ pub fn played_type_of(state: &GameState, event: &GameEvent) -> Option<CardType> 
     Some(crate::faces::card_type_of_face(state, def_id, radiant))
 }
 
-/// R9234000: whether no other card counted under `name` (`StaticFlags.death_name`) died this turn before
-/// `id` did, or at all if `id` has not died (a Death run without one). Read by a Death as it resolves, so of
-/// two dying together the first in the record answers yes.
+/// R9234000: no other `name` card died this turn before `id` (at all, if `id` has not).
 pub fn first_of_name_to_die(state: &GameState, name: &str, id: &str) -> bool {
     let Some(record) = state.named_deaths.as_ref().and_then(|named| named.get(name)) else {
         return true;

@@ -753,8 +753,7 @@ struct ReadCard {
     snapshot: CardInstance,
 }
 
-/// R9234000: the name `card`'s death is counted under (`StaticFlags.death_name`): its running text's, or
-/// else, for a Vanilla'd or Dormant card, its printed definition's.
+/// R9234000: the running text's `death_name`, or a Vanilla'd or Dormant card's printed one.
 fn death_name_of(state: &GameState, card: &CardInstance) -> Option<String> {
     if !(card.vanilla || crate::alt_play::is_dormant(card)) {
         return crate::scripts::flags_of(state, card).death_name.clone();
@@ -764,8 +763,7 @@ fn death_name_of(state: &GameState, card: &CardInstance) -> Option<String> {
     face.flags().death_name.clone()
 }
 
-/// R9234000: counts the pass's named dead before any Death runs. Of those dying together, the ones with a
-/// Death go first, in R68's order, so the first whose Death resolves is the first to die.
+/// R9234000: counted before any Death runs; those with a Death first, else in R68's order.
 fn note_named_deaths(sink: &mut EngineSink<'_>, read: &[ReadCard]) {
     let mut named: Vec<(bool, String, String)> = read
         .iter()

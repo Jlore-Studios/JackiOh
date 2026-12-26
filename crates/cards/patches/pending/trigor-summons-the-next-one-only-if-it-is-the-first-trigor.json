@@ -1,7 +1,7 @@
 {
   "title": "Trigor summons the next one only if it is the first Trigor to die this turn",
   "sources": "#9234",
-  "notes": "TG #25 Trigor's Death summons only if no other Trigor has died earlier this turn (R9234000), and its braces always show the next Trigor's stats. The five cards under plays are those classify --claims finds playing differently against the base build (R1370000).",
+  "notes": "TG #25 Trigor's Death summons only if no other Trigor has died earlier this turn (R9234000), and its braces always show the next Trigor's stats. The four cards under plays are those classify --claims finds playing differently against the base build (R1370000).",
   "player": {
     "title": "Only the first Trigor to die each turn comes back",
     "new": [],
@@ -18,9 +18,8 @@
   ],
   "plays": [
     "felinorsvshumans-113",
-    "stinkyscape-004",
-    "stinkyscape-t-dormant-starship",
-    "stinkyscapeplus-016",
+    "stinkyscape-149",
+    "stinkyscapeplus-124",
     "traininggrounds-038"
   ]
 }

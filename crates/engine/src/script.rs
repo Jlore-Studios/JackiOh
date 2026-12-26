@@ -940,8 +940,7 @@ pub struct StaticFlags {
     /// R7781010: "Can't be Exiled".
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub cant_be_exiled: Option<bool>,
-    /// R9234000: the name this card's death is counted under each turn (TG #25, "the first Trigor that died
-    /// this turn"), read by `query::first_of_name_to_die`; scripts kept for older versions set none (R767000).
+    /// R9234000: see `query::first_of_name_to_die`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub death_name: Option<String>,
 }
