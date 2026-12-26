@@ -64656,7 +64656,7 @@
         "why": "closed unbuilt by a person (completed)"
       }
     ],
-    "idle_since": null,
+    "idle_since": "2026-12-26T16:06:06Z",
     "last_area": "rules",
     "last_run": "2026-12-26T15:55:30Z",
     "provider": null,
