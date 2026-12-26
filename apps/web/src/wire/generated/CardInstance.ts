@@ -158,6 +158,11 @@ berserk?: true,
  */
 frozen?: number, 
 /**
+ * R9243000: how many of its controller's turns the freeze in `frozen` lasts, when over one ("Freeze for
+ * two turns", R8341003), so a change of control stamps it again at full length; goes with `frozen` (D14).
+ */
+frozenTurns?: number, 
+/**
  * R1839000: Dormant (`slumber.rs`, `StaticFlags.slumber`), not yet awakened; R78's reset or an awakening
  * clears it (D14).
  */

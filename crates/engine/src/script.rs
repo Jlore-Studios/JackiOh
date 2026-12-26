@@ -2,7 +2,7 @@
 //! state (rule 5). Hooks take `&mut EffectContext` as some draw from `ctx.rng`; read-only ones `Copy` refs.
 
 use std::ops::{Deref, DerefMut};
-use std::sync::Arc;
+use std::sync::{Arc, OnceLock};
 
 use indexmap::IndexMap;
 use serde::{Deserialize, Serialize};
@@ -1653,8 +1653,11 @@ impl Script {
     }
 
     /// The static flags, all unset when the script declares none.
-    pub fn flags(&self) -> StaticFlags {
-        self.static_flags.clone().unwrap_or_default()
+    pub fn flags(&self) -> &StaticFlags {
+        static UNSET: OnceLock<StaticFlags> = OnceLock::new();
+        self.static_flags
+            .as_ref()
+            .unwrap_or_else(|| UNSET.get_or_init(StaticFlags::default))
     }
 }
 

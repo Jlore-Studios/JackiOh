@@ -153,8 +153,8 @@ pub(crate) const CLASSIC_HASH: &str = "3ea2e4f4";
 /// The state hash `MEDITATIVE_FIXTURE` ends on.
 pub(crate) const MEDITATIVE_HASH: &str = "a0e27efa";
 
-/// The state hash `STINKYSCAPE_FIXTURE` ends on, re-recorded with #8851.
-pub(crate) const STINKYSCAPE_HASH: &str = "60e8343d";
+/// The state hash `STINKYSCAPE_FIXTURE` ends on, re-recorded with #8854.
+pub(crate) const STINKYSCAPE_HASH: &str = "f52df541";
 
 /// The pinned played co-op record: `golden record --duos-seed DUOS_PLAYED_SEED` (#8559).
 const DUOS_PLAYED_FIXTURE: &str = include_str!("../tests/fixtures/duos-played-golden.json");
@@ -2276,15 +2276,14 @@ mod tests {
 
         jackioh_cards::register_all();
         let out = std::env::temp_dir().join(format!("jackioh-radiant-test-{}.jsonl", std::process::id()));
-        let seeds: Vec<u32> = (1..=40).collect();
-        record_seeds(&seeds, &ids(&["core-002"]), &[], true, &out).expect("recorded");
-        let text = fs::read_to_string(&out).expect("the traces");
-        let _ = fs::remove_file(&out);
-        let lines: Vec<&str> = text.lines().collect();
-        assert_eq!(lines.len(), 40);
         let (mut resolved, mut resolved_radiant) = (0usize, 0usize);
-        for line in lines {
-            let game: Value = serde_json::from_str(line).expect("a game");
+        // To the first game that resolves the card Radiant.
+        for k in 1..=40 {
+            record_seeds(&[k], &ids(&["core-002"]), &[], true, &out).expect("recorded");
+            let text = fs::read_to_string(&out).expect("the traces");
+            let _ = fs::remove_file(&out);
+            assert_eq!(text.lines().count(), 1, "seed {k}");
+            let game: Value = serde_json::from_str(&text).expect("a game");
             let args: CreateGameArgs = serde_json::from_value(game["args"].clone()).expect("its args");
             let marks = args
                 .deck_marks
@@ -2320,6 +2319,7 @@ mod tests {
             }
             if radiant_here {
                 resolved_radiant += 1;
+                break;
             }
         }
         assert!(resolved > 0, "the control: the forced games play the card");

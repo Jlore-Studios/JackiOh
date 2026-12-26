@@ -43,20 +43,20 @@ use jackioh_engine::{
     DUOS_HUMAN_TEAM, DUOS_NONCE_PREFIX, DUOS_REASON_CEILING, DUOS_REASON_CONCEDE, DUOS_REASON_DUEL_RESULT,
     DUOS_REASON_POOL_EMPTIED, DUOS_REASON_TURN_CAP, DUOS_REASON_VOIDED, DUOS_SEATS, Difficulty, DuosAction,
     DuosActionBody, DuosCreateOptions, DuosDecks, DuosEvent, DuosHandicaps, DuosReduceResult,
-    DuosReplayInput, DuosSeat, DuosState, GameEvent, HUMAN_HANDICAP, PerTeam, Rng, TURN_CAP_PLAYER_TURNS,
-    duos_ai_team, duos_begin, duos_create, duos_fold, duos_hash, duos_legal_actions, duos_reduce,
-    duos_seats_to_act,
+    DuosReplayInput, DuosReplayResult, DuosSeat, DuosState, GameEvent, HUMAN_HANDICAP, PerTeam, Rng,
+    TURN_CAP_PLAYER_TURNS, duos_ai_team, duos_begin, duos_create, duos_fold, duos_fold_from, duos_hash,
+    duos_legal_actions, duos_reduce, duos_seats_to_act,
 };
 
 use crate::agent::panic_message;
 use crate::fuzz::StepTrace;
 use crate::fuzz::{
-    CHECKPOINT_TIME_BOUND_MS, COVERAGE_SHOWN, DUOS_GROWTH_EVENTS_BOUND, DUOS_GROWTH_INSTANCES_BOUND,
-    DUOS_GROWTH_NUMBER_BOUND, ENDINGS_ACT_CHANCE, ENDINGS_ANSWER_CHANCE, ENDINGS_SHARE, FUZZ_POOL, Forcing,
-    Heaviest, Heavy, MALFORMED_ACTION_PROBE, MALFORMED_ANSWER_PROBE, MEASURES, PROMPT_OPEN_PROBE,
-    REUSED_NONCE_PROBE, WRONG_SEAT_PROBE, blank_message, checkpoint_step, duos_acting_card,
-    duos_growth_breach, duos_heaviest_lines, join_state_diff, listed_stride, probe_stride, round_trip,
-    state_paused, unlisted_stride, verify_round_trip, weigh_duos,
+    CHECKPOINT_TIME_BOUND_MS, COVERAGE_SHOWN, CheckpointStart, DUOS_GROWTH_EVENTS_BOUND,
+    DUOS_GROWTH_INSTANCES_BOUND, DUOS_GROWTH_NUMBER_BOUND, ENDINGS_ACT_CHANCE, ENDINGS_ANSWER_CHANCE,
+    ENDINGS_SHARE, FUZZ_POOL, Forcing, Heaviest, Heavy, MALFORMED_ACTION_PROBE, MALFORMED_ANSWER_PROBE,
+    MEASURES, PROMPT_OPEN_PROBE, REUSED_NONCE_PROBE, WRONG_SEAT_PROBE, blank_message, checkpoint_step,
+    duos_acting_card, duos_growth_breach, duos_heaviest_lines, join_state_diff, listed_stride, probe_stride,
+    round_trip, state_paused, unlisted_stride, verify_round_trip, weigh_duos,
 };
 
 /// B25: the seeds `cargo jackioh fuzz --duos` plays when `--seeds` is not given.
@@ -408,6 +408,7 @@ impl std::fmt::Display for DuosFailure {
     }
 }
 
+#[derive(Clone)]
 struct DuosRun {
     options: DuosCreateOptions,
     log: Vec<DuosAction>,
@@ -984,8 +985,32 @@ where
     })
 }
 
-/// Assertions 2 and 3: a real ending, and a fold that refuses nothing and reaches the live hash.
-fn check_duos_run(run: &DuosRun) -> Result<String, DuosFailure> {
+/// `duos_fold` of the log, and the state it held after `step` actions. A refusal in that prefix is the whole
+/// fold's answer, at its own index.
+fn duos_fold_in_two(
+    options: &DuosCreateOptions,
+    log: &[DuosAction],
+    step: usize,
+) -> (DuosReplayResult, DuosState) {
+    let prefix = duos_fold(&DuosReplayInput {
+        options: options.clone(),
+        log: log[..step].to_vec(),
+    });
+    let whole = if prefix.refused_at.is_some() {
+        prefix.clone()
+    } else {
+        duos_fold_from(prefix.state.clone(), &log[step..], step)
+    };
+    (whole, prefix.state)
+}
+
+fn duos_checkpoint_stream(seed: u32) -> String {
+    format!("jackioh-duos-fuzz-checkpoint-{seed}")
+}
+
+/// Assertions 2 and 3: a real ending, and a fold that refuses nothing and reaches the live hash. Returns the
+/// ending and where the restart starts.
+fn check_duos_run(seed: u32, run: &DuosRun) -> Result<(String, CheckpointStart<DuosState>), DuosFailure> {
     let fail = |message: String| {
         DuosFailure::new(
             message,
@@ -1017,10 +1042,8 @@ fn check_duos_run(run: &DuosRun) -> Result<String, DuosFailure> {
             game.turn
         )));
     }
-    let replayed = duos_fold(&DuosReplayInput {
-        options: run.options.clone(),
-        log: run.log.clone(),
-    });
+    let (step, paused) = checkpoint_step(&duos_checkpoint_stream(seed), &run.paused, run.log.len());
+    let (replayed, prefix) = duos_fold_in_two(&run.options, &run.log, step);
     if let Some(at) = replayed.refused_at {
         return Err(fail(format!(
             "the fold refused action {at} of {} ({:?})",
@@ -1046,7 +1069,12 @@ fn check_duos_run(run: &DuosRun) -> Result<String, DuosFailure> {
             join_state_diff(&run.state, &replayed.state)
         )));
     }
-    Ok(result.reason.clone())
+    let start = CheckpointStart {
+        step,
+        paused,
+        state: prefix,
+    };
+    Ok((result.reason.clone(), start))
 }
 
 // The serialization checkpoint (#1387)
@@ -1054,15 +1082,16 @@ fn check_duos_run(run: &DuosRun) -> Result<String, DuosFailure> {
 /// The Duos game survives a serialized restart: fold to the seed-drawn checkpoint step (paused work
 /// preferred), round-trip that state through JSON for the identical hash, apply the rest of the log and
 /// require the live hash and ending. Failures carry the `checkpoint:` prefix. Returns the step, whether it
-/// held paused work, and the round trip's cost in ms (#3712).
+/// held paused work, and the round trip's cost in ms (#3712). Without `from` it folds the prefix itself.
 fn check_duos_serial_restart(
     options: &DuosCreateOptions,
     log: &[DuosAction],
     live: &DuosState,
     stream: &str,
     paused: &[usize],
+    from: Option<CheckpointStart<DuosState>>,
 ) -> Result<(usize, bool, u128), String> {
-    check_duos_serial_restart_with(options, log, live, stream, paused, duos_reduce)
+    check_duos_serial_restart_with(options, log, live, stream, paused, from, duos_reduce)
 }
 
 /// `check_duos_serial_restart`, the rest of the log applied through `continue_with` (a test's slow one,
@@ -1073,26 +1102,36 @@ fn check_duos_serial_restart_with(
     live: &DuosState,
     stream: &str,
     paused: &[usize],
+    from: Option<CheckpointStart<DuosState>>,
     continue_with: DuosReducer,
 ) -> Result<(usize, bool, u128), String> {
-    let (step, was_paused) = checkpoint_step(stream, paused, log.len());
-    let prefix = duos_fold(&DuosReplayInput {
-        options: options.clone(),
-        log: log[..step].to_vec(),
-    });
-    if let Some(at) = prefix.refused_at {
-        return Err(format!(
-            "checkpoint: the prefix fold refused action {at} of {} ({:?})",
-            log.len(),
-            log.get(at).map(|action| &action.body)
-        ));
-    }
+    let from = if let Some(from) = from {
+        from
+    } else {
+        let (step, paused) = checkpoint_step(stream, paused, log.len());
+        let prefix = duos_fold(&DuosReplayInput {
+            options: options.clone(),
+            log: log[..step].to_vec(),
+        });
+        if let Some(at) = prefix.refused_at {
+            return Err(format!(
+                "checkpoint: the prefix fold refused action {at} of {} ({:?})",
+                log.len(),
+                log.get(at).map(|action| &action.body)
+            ));
+        }
+        CheckpointStart {
+            step,
+            paused,
+            state: prefix.state,
+        }
+    };
     let started_at = Instant::now();
-    let mut state = verify_round_trip(&prefix.state, duos_hash, round_trip)
+    let mut state = verify_round_trip(&from.state, duos_hash, round_trip)
         .map_err(|error| format!("checkpoint: {error}"))?;
     // #3712: the restart's cost ends here; the continuation is checked but not timed.
     let ms = started_at.elapsed().as_millis();
-    for action in &log[step..] {
+    for action in &log[from.step..] {
         let result = continue_with(&state, action);
         if let Some(error) = result.error {
             return Err(format!(
@@ -1126,7 +1165,7 @@ fn check_duos_serial_restart_with(
             "checkpoint: the restart's round trip took {ms}ms, past CHECKPOINT_TIME_BOUND_MS ({CHECKPOINT_TIME_BOUND_MS}ms)"
         ));
     }
-    Ok((step, was_paused, ms))
+    Ok((from.step, from.paused, ms))
 }
 
 #[derive(Clone, Debug)]
@@ -1195,13 +1234,18 @@ fn outcome_of(
 }
 
 /// The checkpoint a seed crossed, after its run passed: whether it held paused work and its cost.
-fn check_seed_checkpoint(seed: u32, run: &DuosRun) -> Result<(bool, u128), DuosFailure> {
+fn check_seed_checkpoint(
+    seed: u32,
+    run: &DuosRun,
+    from: Option<CheckpointStart<DuosState>>,
+) -> Result<(bool, u128), DuosFailure> {
     check_duos_serial_restart(
         &run.options,
         &run.log,
         &run.state,
-        &format!("jackioh-duos-fuzz-checkpoint-{seed}"),
+        &duos_checkpoint_stream(seed),
         &run.paused,
+        from,
     )
     .map(|(_, paused, ms)| (paused, ms))
     .map_err(|message| {
@@ -1221,14 +1265,19 @@ fn fuzz_duos_seed(seed: u32) -> DuosSeedOutcome {
 
 /// `fuzz_duos_seed` with `forcing`'s cards for the seed in all four seats' decks (#4369).
 fn fuzz_duos_seed_forced(seed: u32, forcing: &Forcing) -> DuosSeedOutcome {
+    outcome_of_game(seed, || play_duos_game_forced(seed, forcing))
+}
+
+/// The game `play` makes, held to the run's checks and then the serialized restart.
+fn outcome_of_game(seed: u32, play: impl FnOnce() -> Result<DuosRun, DuosFailure>) -> DuosSeedOutcome {
     // R1420: the pool is the whole catalog, so this thread previews every set.
     let _preview = preview_every_set();
     outcome_of(
         seed,
         panic::catch_unwind(AssertUnwindSafe(|| -> Result<DuosPassed, DuosFailure> {
-            let run = play_duos_game_forced(seed, forcing)?;
-            let reason = check_duos_run(&run)?;
-            let (paused, ms) = check_seed_checkpoint(seed, &run)?;
+            let run = play()?;
+            let (reason, from) = check_duos_run(seed, &run)?;
+            let (paused, ms) = check_seed_checkpoint(seed, &run, Some(from))?;
             Ok(DuosPassed {
                 reason,
                 heaviest: run.heaviest,
@@ -1259,27 +1308,14 @@ fn fuzz_duos_seed_with_forced<F>(
 where
     F: FnMut(usize, &mut DuosState, &mut DuosAction, &mut DuosInvariantMonitor),
 {
-    let _preview = preview_every_set();
-    outcome_of(
-        seed,
-        panic::catch_unwind(AssertUnwindSafe(|| -> Result<DuosPassed, DuosFailure> {
-            let run = play_duos_game_from(
-                seed,
-                duos_options_for_seed_forced(seed, forcing),
-                probe,
-                &mut tamper,
-            )?;
-            let reason = check_duos_run(&run)?;
-            let (paused, ms) = check_seed_checkpoint(seed, &run)?;
-            Ok(DuosPassed {
-                reason,
-                heaviest: run.heaviest,
-                checkpoint_paused: paused,
-                checkpoint_ms: ms,
-                played: run.played,
-            })
-        })),
-    )
+    outcome_of_game(seed, || {
+        play_duos_game_from(
+            seed,
+            duos_options_for_seed_forced(seed, forcing),
+            probe,
+            &mut tamper,
+        )
+    })
 }
 
 pub(crate) fn play_duos_wave(from: u32, ran: u32, forcing: &Forcing) -> Vec<DuosSeedOutcome> {
@@ -1559,8 +1595,47 @@ fn wave_json(from: u32, ran: u32, outcomes: &[DuosSeedOutcome], forcing: &Forcin
 
 #[cfg(test)]
 mod tests {
+    use std::collections::BTreeMap;
+    use std::sync::{Arc, Mutex, OnceLock, PoisonError};
+
     use super::*;
     use crate::fuzz::{TRACE_EARLIER_ACTIONS, TRACE_EVENTS_SHOWN};
+
+    /// A seed's honest game: its run, `None` when it did not play out, and the wave's outcome.
+    #[derive(Clone)]
+    struct HonestGame {
+        run: Option<DuosRun>,
+        outcome: DuosSeedOutcome,
+    }
+
+    /// Seed `seed`'s honest game, played once under its own preview; each caller gets a copy (#9026).
+    fn honest_game(seed: u32) -> HonestGame {
+        static GAMES: Mutex<BTreeMap<u32, Arc<OnceLock<HonestGame>>>> = Mutex::new(BTreeMap::new());
+        // The map's lock ends here, so two seeds play at once.
+        let cell = Arc::clone(
+            GAMES
+                .lock()
+                .unwrap_or_else(PoisonError::into_inner)
+                .entry(seed)
+                .or_default(),
+        );
+        cell.get_or_init(|| {
+            let mut kept = None;
+            let outcome = outcome_of_game(seed, || {
+                let run = play_duos_game(seed)?;
+                kept = Some(run.clone());
+                Ok(run)
+            });
+            HonestGame { run: kept, outcome }
+        })
+        .clone()
+    }
+
+    fn honest_run(seed: u32) -> DuosRun {
+        let game = honest_game(seed);
+        game.run
+            .unwrap_or_else(|| panic!("seed {seed}: {:?}", game.outcome.error))
+    }
 
     /// `scripts/failures.py` reads the co-op wave's failures by `DUOS_SEED`: a report's first line leads with the
     /// seed and the error after it. The pattern is read live out of that file and matched against the lines
@@ -1967,17 +2042,19 @@ mod tests {
     fn a_failing_run_check_or_checkpoint_traces_the_last_step() {
         register_all();
         let _preview = preview_every_set();
-        let mut run = play_duos_game(3).unwrap_or_else(|failure| panic!("seed 3: {failure}"));
+        let mut run = honest_run(3);
         let steps = run.log.len();
         run.state.duels[0].turn = TURN_CAP_PLAYER_TURNS + 1;
-        let failure = check_duos_run(&run).expect_err("a duel past the turn cap fails");
+        let Err(failure) = check_duos_run(3, &run) else {
+            panic!("a duel past the turn cap fails");
+        };
         assert!(failure.message.contains("past the R2 cap"), "{failure}");
         assert_eq!(failure.at.step, steps);
         assert_eq!(failure.at.round, run.state.round);
         assert_eq!(failure.at.trace.label, format!("run check after step {steps}"));
         assert_eq!(failure.at.trace.events_of, format!("step {steps}"));
         assert_eq!(failure.at.trace.total, run.last_events.len());
-        let failure = check_seed_checkpoint(3, &run).expect_err("a state the log does not reach fails");
+        let failure = check_seed_checkpoint(3, &run, None).expect_err("a state the log does not reach fails");
         assert!(failure.message.starts_with("checkpoint: "), "{failure}");
         assert_eq!(failure.at.trace.label, format!("checkpoint after step {steps}"));
     }
@@ -2145,8 +2222,7 @@ mod tests {
                 .all(|seed| { matches!(duos_setup_for_seed(seed).team_b, DuosTeamBSetup::Ai(_)) })
         );
         // A people seed's game plays to an end the fold reaches again.
-        let _preview = preview_every_set();
-        let run = play_duos_game(3).unwrap_or_else(|failure| panic!("seed 3: {failure}"));
+        let run = honest_run(3);
         assert!(run.state.result.is_some(), "seed 3 ended with no result");
     }
 
@@ -2367,11 +2443,14 @@ mod tests {
     /// #4369: a one-seed forced wave passes, and its summary names the forced card and its coverage.
     #[test]
     fn a_one_seed_forced_wave_passes_and_names_its_forced_card() {
+        /// Picked for a short game.
+        const SEED: u32 = 4;
         register_all();
+        assert!(!duos_takes_endings(SEED), "seed {SEED} takes the endings channel");
         let forcing = Forcing::from_cards(&["core-090".to_string()]).expect("--cards core-090 forces");
-        let outcomes = play_duos_wave(1, 1, &forcing);
+        let outcomes = play_duos_wave(SEED, 1, &forcing);
         assert_eq!(failure_lines(&outcomes, &forcing), Vec::<String>::new());
-        let text = summary(1, 1, &outcomes, &forcing);
+        let text = summary(SEED, 1, &outcomes, &forcing);
         assert!(
             text.contains("  forced (--cards core-090): core-090 into all four seats' decks of every seed\n"),
             "{text}"
@@ -2420,7 +2499,7 @@ mod tests {
         let seed = (1..=200)
             .find(|seed| duos_takes_endings(*seed))
             .expect("some seed of 1..=200 takes the channel");
-        let outcomes = [fuzz_duos_seed(seed)];
+        let outcomes = [honest_game(seed).outcome];
         assert_eq!(
             failure_lines(&outcomes, &Forcing::default()),
             Vec::<String>::new()
@@ -2505,7 +2584,7 @@ mod tests {
 
         #[test]
         fn the_same_seed_passes_once_the_growth_is_removed() {
-            let outcome = fuzz_duos_seed_with(1, duos_reduce, |_, _, _, _| {});
+            let outcome = honest_game(1).outcome;
             assert_eq!(outcome.error, None);
         }
 
@@ -2582,18 +2661,114 @@ mod tests {
             Ok(restored)
         }
 
+        fn seed_one() -> DuosRun {
+            honest_run(1)
+        }
+
+        fn checked(run: &DuosRun) -> CheckpointStart<DuosState> {
+            let Ok((_, from)) = check_duos_run(1, run) else {
+                panic!("seed 1's run passes its checks");
+            };
+            from
+        }
+
+        #[test]
+        fn the_duos_run_check_hands_over_the_state_a_fresh_fold_of_the_prefix_reaches() {
+            let _preview = preview_every_set();
+            let run = seed_one();
+            let from = checked(&run);
+            assert_eq!(
+                (from.step, from.paused),
+                checkpoint_step(STREAM, &run.paused, run.log.len())
+            );
+            let fresh = duos_fold(&DuosReplayInput {
+                options: run.options.clone(),
+                log: run.log[..from.step].to_vec(),
+            });
+            assert!(
+                from.state == fresh.state,
+                "{}",
+                join_state_diff(&fresh.state, &from.state)
+            );
+        }
+
+        /// A refusal ends the Duos fold where it happens, so each is reported at its own index.
+        #[test]
+        fn a_duos_refusal_is_reported_at_its_own_index_on_either_side_of_the_checkpoint() {
+            let _preview = preview_every_set();
+            let run = seed_one();
+            let step = checked(&run).step;
+            assert!(step > 0 && step < run.log.len(), "seed 1's checkpoint at {step}");
+            let mut late = run.log.last().cloned().expect("seed 1 played an action");
+            late.nonce = "planted-late".to_string();
+            let early = DuosAction {
+                seat: DuosSeat::A1,
+                nonce: "planted-early".to_string(),
+                body: DuosActionBody::Duel {
+                    body: ActionBody::Answer {
+                        choice_id: "planted-no-such-prompt".to_string(),
+                        selection: Vec::new(),
+                    },
+                },
+            };
+            let planted = |first: bool, last: bool| {
+                let mut run = seed_one();
+                if first {
+                    run.log.insert(0, early.clone());
+                }
+                if last {
+                    run.log.push(late.clone());
+                }
+                let at = duos_fold(&DuosReplayInput {
+                    options: run.options.clone(),
+                    log: run.log.clone(),
+                })
+                .refused_at
+                .expect("the planted action is refused");
+                let Err(failure) = check_duos_run(1, &run) else {
+                    panic!("a refused action fails the run check");
+                };
+                assert_eq!(
+                    failure.message,
+                    format!(
+                        "the fold refused action {at} of {} ({:?})",
+                        run.log.len(),
+                        run.log.get(at).map(|action| &action.body)
+                    )
+                );
+                at
+            };
+            assert_eq!(planted(true, false), 0);
+            assert_eq!(planted(false, true), run.log.len());
+            assert_eq!(planted(true, true), 0);
+        }
+
+        /// The handed state is used as it is: the prefix is not folded a second time.
+        #[test]
+        fn the_duos_restart_check_starts_from_the_state_it_is_handed() {
+            let _preview = preview_every_set();
+            let run = seed_one();
+            let restart = |from: CheckpointStart<DuosState>| check_seed_checkpoint(1, &run, Some(from));
+            restart(checked(&run)).unwrap_or_else(|failure| panic!("{failure}"));
+            let mut tampered = checked(&run);
+            // Play never rewrites the seed; a health point it can erase (#9332).
+            tampered.state.seed.push_str("-tampered");
+            let failure = restart(tampered).expect_err("a restart from a tampered state must fail");
+            assert!(failure.message.starts_with("checkpoint: "), "{failure}");
+        }
+
         #[test]
         fn a_mid_game_state_survives_a_serialized_restart() {
             let _preview = preview_every_set();
-            let run = play_duos_game_inner(1, duos_reduce, |_, _, _, _| {}).expect("seed 1 plays out");
+            let run = seed_one();
             let (step, paused, ms) =
-                check_duos_serial_restart(&run.options, &run.log, &run.state, STREAM, &run.paused)
+                check_duos_serial_restart(&run.options, &run.log, &run.state, STREAM, &run.paused, None)
                     .expect("seed 1 crosses its checkpoint");
             assert!(step <= run.log.len(), "step {step}");
             assert_eq!(paused, !run.paused.is_empty());
             assert!(ms <= CHECKPOINT_TIME_BOUND_MS);
             // The wave records the same checkpoint.
-            let outcome = fuzz_duos_seed(1);
+            let outcome = honest_game(1).outcome;
             assert_eq!(outcome.error, None);
             assert_eq!(outcome.checkpoint_paused, paused);
             assert!(outcome.checkpoint_ms <= CHECKPOINT_TIME_BOUND_MS);
@@ -2604,7 +2779,7 @@ mod tests {
         #[test]
         fn the_checkpoint_clock_times_the_round_trip_and_not_the_continuation() {
             let _preview = preview_every_set();
-            let run = play_duos_game_inner(1, duos_reduce, |_, _, _, _| {}).expect("seed 1 plays out");
+            let run = seed_one();
             PLANTED_SLEPT.with(|slept| slept.set(false));
             let (step, _, ms) = check_duos_serial_restart_with(
                 &run.options,
@@ -2612,6 +2787,7 @@ mod tests {
                 &run.state,
                 STREAM,
                 &run.paused,
+                None,
                 slow_continuation,
             )
             .expect("seed 1 crosses its checkpoint through the planted continuation");
@@ -2633,7 +2809,7 @@ mod tests {
         #[test]
         fn a_planted_lossy_round_trip_fails_its_verification() {
             let _preview = preview_every_set();
-            let run = play_duos_game_inner(1, duos_reduce, |_, _, _, _| {}).expect("seed 1 plays out");
+            let run = seed_one();
             let restored =
                 verify_round_trip(&run.state, duos_hash, round_trip).expect("the honest round trip passes");
             assert_eq!(duos_hash(&restored), duos_hash(&run.state));
@@ -2645,10 +2821,10 @@ mod tests {
         #[test]
         fn a_restored_game_that_misses_the_live_hash_fails_with_a_checkpoint_error() {
             let _preview = preview_every_set();
-            let run = play_duos_game_inner(1, duos_reduce, |_, _, _, _| {}).expect("seed 1 plays out");
+            let run = seed_one();
             let mut live = run.state.clone();
             live.duels[0].players[PlayerId::P1].hero.health += 1;
-            let error = check_duos_serial_restart(&run.options, &run.log, &live, STREAM, &run.paused)
+            let error = check_duos_serial_restart(&run.options, &run.log, &live, STREAM, &run.paused, None)
                 .expect_err("a live state the restored game never reaches must fail the checkpoint");
             assert!(error.starts_with("checkpoint: fold hash"), "{error}");
         }
@@ -2656,13 +2832,13 @@ mod tests {
         #[test]
         fn a_continuation_the_restored_game_refuses_fails_with_a_checkpoint_error() {
             let _preview = preview_every_set();
-            let run = play_duos_game_inner(1, duos_reduce, |_, _, _, _| {}).expect("seed 1 plays out");
+            let run = seed_one();
             let mut log = run.log.clone();
             // A fresh nonce: a repeated one is answered as before, never refused (§9.3).
             let mut after = log.last().cloned().expect("seed 1 played an action");
             after.nonce = "planted-after-the-ending".to_string();
             log.push(after);
-            let error = check_duos_serial_restart(&run.options, &log, &run.state, STREAM, &run.paused)
+            let error = check_duos_serial_restart(&run.options, &log, &run.state, STREAM, &run.paused, None)
                 .expect_err("an action after the ending must fail the checkpoint");
             assert!(
                 error.starts_with("checkpoint: the continuation refused"),
@@ -2914,10 +3090,7 @@ mod tests {
         #[test]
         fn a_healthy_duos_duel_passes_both_new_probes() {
             for seed in 7..=9 {
-                let lines = failure_lines(
-                    &[fuzz_duos_seed_with(seed, duos_reduce, |_, _, _, _| {})],
-                    &Forcing::default(),
-                );
+                let lines = failure_lines(&[honest_game(seed).outcome], &Forcing::default());
                 assert_eq!(lines, Vec::<String>::new(), "seed {seed}");
             }
         }
@@ -3005,7 +3178,7 @@ mod tests {
 
         #[test]
         fn r7358000_a_duos_seed_played_through_duos_reduce_passes_the_listed_check() {
-            let outcome = fuzz_duos_seed_with(7, duos_reduce, |_, _, _, _| {});
+            let outcome = honest_game(7).outcome;
             assert_eq!(
                 failure_lines(&[outcome], &Forcing::default()),
                 Vec::<String>::new()
@@ -3062,7 +3235,7 @@ mod tests {
 
         #[test]
         fn i8_a_duos_seed_played_through_duos_reduce_passes_the_unlisted_check() {
-            let outcome = fuzz_duos_seed_with(7, duos_reduce, |_, _, _, _| {});
+            let outcome = honest_game(7).outcome;
             assert_eq!(
                 failure_lines(&[outcome], &Forcing::default()),
                 Vec::<String>::new()
@@ -3101,8 +3274,9 @@ mod tests {
                     }
                     let run = play_duos_game_from(seed, options, duos_reduce, |_, _, _, _| {})
                         .unwrap_or_else(|e| panic!("seed {seed}: {e}"));
-                    check_duos_run(&run).unwrap_or_else(|e| panic!("seed {seed}: {e}"));
-                    check_seed_checkpoint(seed, &run).unwrap_or_else(|e| panic!("seed {seed}: {e}"));
+                    let (_, from) = check_duos_run(seed, &run).unwrap_or_else(|e| panic!("seed {seed}: {e}"));
+                    check_seed_checkpoint(seed, &run, Some(from))
+                        .unwrap_or_else(|e| panic!("seed {seed}: {e}"));
                     let Some(at) = run.log.iter().position(|action| {
                         matches!(
                             action.body,

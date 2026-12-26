@@ -1,0 +1,105 @@
+[
+  {
+    "id": "bg-jewelosco-scarab",
+    "name": "Jewelosco Scarab",
+    "def": "core-007",
+    "tier": 1,
+    "tribes": ["Monster"],
+    "attack": 1,
+    "health": 1,
+    "text": "Cry: Discover a Tier 1 tavern spell.",
+    "radiantText": "Cry: Discover a Tier 1 tavern spell, 2 times.",
+    "rules": [{"on": "cry", "effects": [{"type": "find", "pick": {"kind": "spell", "tiers": {"exactly": 1}}}]}],
+    "radiantRules": [{"on": "cry", "effects": [{"type": "find", "pick": {"kind": "spell", "tiers": {"exactly": 1}}, "times": 2}]}]
+  },
+  {
+    "id": "bg-sheeople",
+    "name": "Sheeople",
+    "def": "classic-082",
+    "tier": 1,
+    "tribes": ["Monster"],
+    "attack": 1,
+    "health": 2,
+    "text": "When you sell this, get a Sheep Token.",
+    "radiantText": "When you sell this, get 2 Sheep Tokens.",
+    "rules": [{"on": "sold", "effects": [{"type": "add", "card": "bg-sheep-token"}]}],
+    "radiantRules": [{"on": "sold", "effects": [{"type": "add", "card": "bg-sheep-token", "n": 2}]}]
+  },
+  {
+    "id": "bg-boulder-fist-ogre",
+    "name": "Boulder Fist Ogre",
+    "def": "traininggrounds-004",
+    "tier": 2,
+    "tribes": ["Monster"],
+    "attack": 4,
+    "health": 4
+  },
+  {
+    "id": "bg-direwolf",
+    "name": "Direwolf",
+    "def": "felinorsvshumans-014",
+    "tier": 3,
+    "tribes": ["Monster"],
+    "attack": 4,
+    "health": 2
+  },
+  {
+    "id": "bg-the-propagations-wasp",
+    "name": "The Propagation's Wasp",
+    "def": "stinkyscape-091",
+    "tier": 4,
+    "tribes": ["Monster"],
+    "attack": 2,
+    "health": 3
+  },
+  {
+    "id": "bg-rampaging-rhino",
+    "name": "Rampaging Rhino",
+    "def": "meditative-002",
+    "tier": 4,
+    "tribes": ["Monster"],
+    "attack": 4,
+    "health": 7,
+    "text": "Rush, Windfury",
+    "radiantText": "Rush, Windfury, First Strike"
+  },
+  {
+    "id": "bg-recessive-replicators",
+    "name": "Recessive Replicators",
+    "def": "stinkyscapeplus-093",
+    "tier": 4,
+    "tribes": ["Monster"],
+    "attack": 4,
+    "health": 4
+  },
+  {
+    "id": "bg-gargantuar",
+    "name": "Gargantuar",
+    "def": "stinkyscapeplus-027",
+    "tier": 4,
+    "tribes": ["Monster"],
+    "attack": 8,
+    "health": 9
+  },
+  {
+    "id": "bg-krul",
+    "name": "Krul",
+    "def": "vainglorious-017",
+    "tier": 5,
+    "tribes": ["Monster"],
+    "attack": 2,
+    "health": 10
+  },
+  {
+    "id": "bg-sheep-token",
+    "name": "Sheep Token",
+    "def": "core-t-sheep",
+    "tier": 1,
+    "tribes": ["Monster"],
+    "attack": 1,
+    "health": 1,
+    "text": "",
+    "radiantText": "",
+    "token": true
+  }
+]

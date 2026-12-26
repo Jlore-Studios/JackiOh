@@ -4,8 +4,9 @@
 // adds or code-changes (#5562), those quoting or path-naming a fixture deck it touches, directly or through a support
 // helper (#5924, #6151), and those SPEC_MAP lists for a folder it changes (#6013). Each job boots its own client and
 // server, so R144's reseed at boot still gives every shard a fresh server.
-// `--component-changed` prints the component specs `e2e component (changed)` plays: those edited and those SPEC_MAP
-// lists, within COMPONENT_CHANGED_BUDGET_S (#6013). `--new` and `--component-new` print the specs a pull request adds,
+// `--component-changed` prints the component specs `e2e component (changed)` plays, within COMPONENT_CHANGED_BUDGET_S
+// (#6013): those edited, then those SPEC_MAP lists that name a changed apps/web/src file, then the other listed ones
+// (#9226, `componentSelection`). `--new` and `--component-new` print the specs a pull request adds,
 // which `e2e smoke (new specs, run k/3)` plays three times (#6014); the paths come from JACKIOH_ADDED_PATHS, or with
 // JACKIOH_SMOKE_DIFF=1 from the diff.
 //
@@ -20,6 +21,7 @@
 // first parent, as `jackioh changed-cards` reads it.
 
 import { execFileSync } from "node:child_process";
+import { createHash } from "node:crypto";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -49,7 +51,7 @@ const NEVER_ADDED = ["46", "47"];
 
 /**
  * Seconds of COMPONENT_WEIGHTS `e2e component (changed)` may play (#6013), so the job stays well inside ci.yml's
- * eight minutes. A spec heavier than the budget, and the first past it with all after it, are left to the daily run.
+ * eight minutes. A spec that does not fit in what is left of it is skipped, and left to the daily run.
  */
 export const COMPONENT_CHANGED_BUDGET_S = 180;
 
@@ -67,7 +69,7 @@ const WEIGHTS = {
   "12": 44, "13": 37, "14": 31, "15": 15, "16": 29, "17": 54, "18": 31, "19": 29, "20": 33, "21": 21, "22": 28,
   "23": 14, "24": 11, "25": 37, "26": 8, "27": 6, "28": 27, "29": 35, "30": 18, "31": 19, "32": 15, "33": 15, "34": 4,
   "35": 8, "36": 214, "37": 28, "38": 92, "39": 12, "41": 12, "42": 22, "43": 7, "44": 14, "45": 30, "46": 210,
-  "47": 199, "48": 83, "49": 3, "50": 134, "51": 52, "52": 5, "53": 5, "54": 6, "55": 6, "56": 35, "57": 18, "58": 1,
+  "47": 199, "48": 83, "50": 134, "51": 52, "52": 5, "53": 5, "54": 6, "55": 6, "56": 35, "57": 18, "58": 1,
   "59": 4, "60": 12, "61": 10, "62": 22, "64": 110,
 };
 const DEFAULT_WEIGHT = 30;
@@ -200,19 +202,36 @@ export function readSpecMap(root) {
   return JSON.parse(readFileSync(join(root, SPEC_MAP), "utf8"));
 }
 
-/** The component specs `--component-changed` plays: those among `every` that `paths` edits, then those `mapped` lists, each lightest first (ties by file name), while their weights total at most COMPONENT_CHANGED_BUDGET_S; the rest are `left` to the daily run. */
-export function componentSelection(every, paths, mapped) {
+/** True when a word of a spec's `source` names one of `changed`: the whole path, or its end from a `/`, leading `./` and `../` dropped. So `Board.tsx` in a comment counts, and `../../support/testids.ts` does not name `stats/testids.ts` (#9226). */
+function namesChanged(source, changed) {
+  return (source.match(/[\w./-]*[A-Za-z0-9]/g) ?? []).some((word) => {
+    const tail = word.replace(/^(?:\.{1,2}\/)+/, "");
+    return changed.some((path) => path === tail || path.endsWith(`/${tail}`));
+  });
+}
+
+/**
+ * The component specs `--component-changed` plays: those among `every` that `paths` edits, then those `mapped` lists
+ * whose source in `sources` (by file name) names a changed apps/web/src file, then the other mapped ones (#9226). Each
+ * group goes lightest first; an edited tie goes by file name, a mapped one by a hash of the changed paths and the name,
+ * so one change always picks the same specs and different changes spread over all of them. A spec that would take the
+ * total weight past COMPONENT_CHANGED_BUDGET_S is skipped, `left` to the daily run, and the next one is tried.
+ */
+export function componentSelection(every, paths, mapped, sources = {}) {
   const edited = every.filter((spec) => paths.includes(`e2e/${COMPONENT_DIR}/${spec}`));
-  const byWeight = (a, b) => componentWeight(a) - componentWeight(b) || (a < b ? -1 : 1);
-  const order = [
-    ...edited.sort(byWeight),
-    ...[...mapped.keys()].filter((spec) => every.includes(spec) && !edited.includes(spec)).sort(byWeight),
-  ];
+  const changed = paths.filter((path) => path.startsWith("apps/web/src/"));
+  const seed = [...paths].sort().join("\n");
+  const hash = (spec) => createHash("sha256").update(`${seed}\n${spec}`).digest("hex");
+  const lightest = (tie) => (a, b) => componentWeight(a) - componentWeight(b) || (tie(a) < tie(b) ? -1 : 1);
+  const listed = [...mapped.keys()].filter((spec) => every.includes(spec) && !edited.includes(spec));
+  const naming = listed.filter((spec) => namesChanged(sources[spec] ?? "", changed));
+  const others = listed.filter((spec) => !naming.includes(spec));
+  const order = [...edited.sort(lightest((spec) => spec)), ...naming.sort(lightest(hash)), ...others.sort(lightest(hash))];
   const specs = [];
   const left = [];
   let load = 0;
   for (const spec of order) {
-    if (left.length === 0 && load + componentWeight(spec) <= COMPONENT_CHANGED_BUDGET_S) {
+    if (load + componentWeight(spec) <= COMPONENT_CHANGED_BUDGET_S) {
       specs.push(spec);
       load += componentWeight(spec);
     } else {
@@ -384,7 +403,8 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
       process.exit(1);
     }
     const paths = read ?? [];
-    const { specs, left, load, budget } = componentSelection(every, paths, mappedSpecs(readSpecMap(root).component, paths));
+    const sources = Object.fromEntries(every.map((spec) => [spec, readFileSync(join(root, COMPONENT_DIR, spec), "utf8")]));
+    const { specs, left, load, budget } = componentSelection(every, paths, mappedSpecs(readSpecMap(root).component, paths), sources);
     log(`component specs the change edits or SPEC_MAP lists for it: ${specs.join(", ") || "none"} (${load} of ${budget} s)`);
     if (left.length > 0) log(`left to the daily run: ${left.join(", ")}`);
     process.stdout.write(specs.map((spec) => `${COMPONENT_DIR}/${spec}`).join(","));

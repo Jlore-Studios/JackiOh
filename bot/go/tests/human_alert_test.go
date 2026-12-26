@@ -124,6 +124,7 @@ func TestHumanAlert_AnAlertWithNoAssigneeFails(t *testing.T) {
 // the command that opens the issue reads them from the variable. A new such script fails here until
 // it is listed with that command.
 var humanAlertPython = map[string]*regexp.Regexp{
+	".github/ci/codeql_report.py": regexp.MustCompile(`python3 \.github/ci/codeql_report\.py --repo`),
 	".github/ci/owner_check.py":   regexp.MustCompile(`python3 \.github/ci/owner_check\.py --repo`),
 	".github/hygiene/audit.py":    regexp.MustCompile(`python3 \.github/hygiene/audit\.py issue `),
 	".github/hygiene/branches.py": regexp.MustCompile(`python3 \.github/hygiene/branches\.py issue skills `),

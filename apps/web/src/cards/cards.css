@@ -1140,9 +1140,10 @@
    sides and 10% from the top and foot, as R2720000's finish band does; it is the panel itself, so R2942002 a finish's
    panel shows through it as the type's does. A base face's rules box is its parchment at EXTENDED_ART_BOX_PCT over
    the picture; a Radiant face keeps its gold box, gilded panel and gold-foil edge, the rim round the picture.
-   Selectors carry the face's type where the ordinary rule does, so they outrank it whatever the order. */
-.cf[data-version="version-extended-art"] .cf-art-frame,
-.cf[data-version="version-extended-art"][data-card-type] .cf-art-frame {
+   Selectors carry the face's type where the ordinary rule does, so they outrank it whatever the order. R9235000: a
+   face-up backrow card keeps its own window, so the geometry here and Out of frame's stops short of it. */
+.cf:where(:not([data-layout="compact"]))[data-version="version-extended-art"] .cf-art-frame,
+.cf:where(:not([data-layout="compact"]))[data-version="version-extended-art"][data-card-type] .cf-art-frame {
   inset: 0;
   z-index: 0;
   height: auto;
@@ -1151,14 +1152,14 @@
 }
 
 /* A Trap's notched plate behind its window has no window to frame. */
-.cf[data-version="version-extended-art"][data-card-type] .cf-art-frame::before {
+.cf:where(:not([data-layout="compact"]))[data-version="version-extended-art"][data-card-type] .cf-art-frame::before {
   content: none;
 }
 
 /* The picture is a square EXTENDED_ART_PICTURE_PCT of the face's height standing on its foot, so its middle, where
    a painter puts its subject, sits where the normal window's does, clear of the name banner, and the rest runs past
    it to every edge. */
-.cf[data-version="version-extended-art"] .cf-art-frame > .cf-art {
+.cf:where(:not([data-layout="compact"]))[data-version="version-extended-art"] .cf-art-frame > .cf-art {
   position: absolute;
   bottom: 0;
   left: 50%;
@@ -1169,7 +1170,7 @@
   box-shadow: none;
 }
 
-.cf[data-version="version-extended-art"] .cf-art-frame::after {
+.cf:where(:not([data-layout="compact"]))[data-version="version-extended-art"] .cf-art-frame::after {
   content: "";
   position: absolute;
   inset: 0;
@@ -1433,7 +1434,7 @@
    Radiant face's gold edge, and the crest, name and type line (2), the gems and stats (3) and the rules box after it
    lie over it. The cutout takes no foil over its empty corners (cosmetics.css's `.cf-art::after`); the window keeps it,
    and a Radiant face its gold bezel. */
-.cf[data-version="version-out-of-frame"] .cf-art-frame > .cf-art:not(.cf-art--cutout) {
+.cf:where(:not([data-layout="compact"]))[data-version="version-out-of-frame"] .cf-art-frame > .cf-art:not(.cf-art--cutout) {
   position: absolute;
   inset: 30% 18% 0;
   width: auto;
@@ -1800,7 +1801,7 @@
   }
 
   /* R2942001: so does an Extended art face. */
-  .cf[data-version="version-extended-art"]:not([data-layout="minion"])[data-card-type] .cf-art-frame {
+  .cf:where(:not([data-layout="compact"]))[data-version="version-extended-art"]:not([data-layout="minion"])[data-card-type] .cf-art-frame {
     inset: 0;
     height: auto;
   }
@@ -2273,6 +2274,18 @@
   backdrop-filter: blur(4px);
   opacity: 1;
   transition: opacity var(--motion-fast) var(--ease-standard);
+}
+
+/* R9235000: a look's lettering may dress a board face's name, its ink may not: a Unit's plate is dark and translucent,
+   so under any look it keeps the normal name's ink and outline (the Infinite Assault its split, setmark.css), and the
+   hover plate, dark too, drops the look's shadow. A face wearing no version is left as it was. */
+.cf[data-layout="minion"][data-version] .card-name.card-name-compact-translucent {
+  color: var(--pal-white);
+  text-shadow: var(--cf-name-split, var(--cf-outline));
+}
+
+.cf[data-layout][data-card-type][data-version] .card-name.card-name-hover {
+  text-shadow: var(--cf-name-split, var(--cf-outline));
 }
 
 /* R243's Vanilla marker: a plain paper stamp at the portrait's top right, clear of the cost gem and

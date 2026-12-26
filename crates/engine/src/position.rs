@@ -2,7 +2,9 @@
 //! through `build_position`, which refuses a bad one with a reason; the testkit's scenarios through
 //! `build_with`, without the puzzle's bounds.
 
+use indexmap::IndexMap;
 use serde::{Deserialize, Serialize};
+use serde_json::Value;
 
 use crate::config::{DECK_SIZE, HAND_CAP, PUZZLE_HEALTH_MAX, PUZZLE_MANA_MAX, TURN_CAP_PLAYER_TURNS};
 use crate::own_library::show_to_owner;
@@ -12,8 +14,8 @@ use crate::state::{
     CardInstance, CreateGameOptions, GameState, LastBoardInput, create_game, find_instance_mut, new_instance,
 };
 use crate::wire::{
-    AttackHealth, CardDef, CardType, Counters, GameEvent, PLAYER_IDS, Phase, PlayerId, Position, Row, Zone,
-    opponent_of,
+    AttackHealth, CardDef, CardType, Counters, GameEvent, Keyword, PLAYER_IDS, Phase, PlayerId, Position,
+    Row, Zone, opponent_of,
 };
 use crate::zones::{
     BOTH_ROWS, LibraryPosition, MoveResult, MoveToZoneOptions, OffFieldZone, PlaceOnFieldOptions, ZoneSlot,
@@ -154,6 +156,18 @@ pub struct FieldEntry {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub attacked: Option<bool>,
+    /// `CardInstance.buffs`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub buffs: Option<AttackHealth>,
+    /// `CardInstance.granted_keywords`.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    #[cfg_attr(feature = "ts", ts(as = "Option<Vec<Keyword>>", optional))]
+    pub granted_keywords: Vec<Keyword>,
+    /// `CardInstance.memory`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional, type = "Record<string, unknown>"))]
+    pub memory: Option<Box<IndexMap<String, Value>>>,
 }
 
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
@@ -318,7 +332,8 @@ fn stand_in_ids(_state: &GameState, _text: &str) -> Option<Vec<String>> {
     None
 }
 
-/// The defIds matching at the first resolution step that matches (`testkit::scenario`'s header).
+/// The defIds matching at the first resolution step that matches (`testkit::scenario`'s header). R9249053: a
+/// name means the card itself, never the Battlegrounds rewrite that shares it; its id names that one.
 pub(crate) fn def_ids_for(state: &GameState, text: &str) -> Vec<String> {
     if let Some(ids) = stand_in_ids(state, text) {
         return ids;
@@ -328,8 +343,8 @@ pub(crate) fn def_ids_for(state: &GameState, text: &str) -> Vec<String> {
     let steps: [&dyn Fn(&CardDef) -> bool; 4] = [
         &|def: &CardDef| def.id == text,
         &|def: &CardDef| def.index == text,
-        &|def: &CardDef| def.name == text,
-        &|def: &CardDef| def.name.to_lowercase() == lower,
+        &|def: &CardDef| def.look_of.is_none() && def.name == text,
+        &|def: &CardDef| def.look_of.is_none() && def.name.to_lowercase() == lower,
     ];
     for step in steps {
         let hit: Vec<String> = defs
@@ -595,6 +610,13 @@ fn place_one(sink: &mut EngineSink<'_>, player: PlayerId, entry: &Placement) -> 
     }
     if let Some(counters) = entry.entry.counters {
         card.counters = counters;
+    }
+    if let Some(buffs) = entry.entry.buffs {
+        card.buffs = buffs;
+    }
+    card.granted_keywords.clone_from(&entry.entry.granted_keywords);
+    if let Some(memory) = &entry.entry.memory {
+        card.memory.clone_from(memory.as_ref());
     }
     apply_cost_setup(&mut card, Some(&entry.entry.cost));
     // R3546000: a GIGA card is placed at its size, as `place_with` does.

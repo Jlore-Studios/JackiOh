@@ -68,7 +68,7 @@
   "variables": {
     "CI_GATE_ENVIRONMENT": {
       "value": "ci-runners",
-      "why": "ci.yml's `gate` job and super.yml's first jobs name the runner gate's environment through it; unset, nothing waits."
+      "why": "ci.yml's `gate` job, super.yml's first jobs and each scan's `gate` job (cigate.Scans) name the runner gate's environment through it; unset, nothing waits."
     },
     "PIPELINE_OWNER": {
       "value": "true",

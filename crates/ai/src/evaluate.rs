@@ -19,6 +19,7 @@ use jackioh_engine::config::{
     TUNE_STAT_TOTAL, TURN_CAP_PLAYER_TURNS,
 };
 use jackioh_engine::discard_cast::casts_on_discard;
+use jackioh_engine::effects::NO_HERO_ATTACK_TURN_KEY;
 use jackioh_engine::effects::turn_buff::{timed_buffs_of, turn_buff_of};
 use jackioh_engine::effects::{DELAYED_DESTROY_HOOK, DELAYED_DISCARD_HAND_HOOK};
 use jackioh_engine::evolution::{can_evolve, evolve_now};
@@ -34,20 +35,21 @@ use jackioh_engine::{
     KeywordKind, ModifierExpiry, ModifierKind, NumberedKey, PERCENT, PLAYER_IDS, ParamBetter,
     ParamValueOptions, Phase, PlayerId, PlayerModifier, PlayerState, Position, Resume, ResumeOptions, Rng,
     Row, SandboxOp, SeatOutcome, SettleOptions, Slumber, SpawnZone, Tag, TriggerHolder, TriggerZone, Tuning,
-    TurnLog, UnitView, Zone, ZoneName, acting_with_flag, active_brittle_count, active_units_of,
+    TurnLog, UnitView, Zone, ZoneName, ZoneSlot, acting_with_flag, active_brittle_count, active_units_of,
     acts_to_awaken, animated_with_stats, apply_sandbox, armor_of, attack_restriction_in, attack_targets,
     attacks_per_turn_in, awaken_card, backrow_is_public, board_totals, brittle_due_by, burn_on, can_attack,
-    cannot_attack, card_at, card_keywords, card_type_of_face, cast_card, converts_to, credit_lapsing,
-    damage_pool_of, deal_damage, death_hook_of, declare_attack, declared_or, effective_cost, effective_life,
-    exit_mark, face_of, find_def, find_instance, find_instance_mut, first_entry_zone, flags_of,
-    freed_by_tribute, frozen_next_turn, gauntlet_acts, giga, has_keyword, heal_multiplier_of, hero_armor_of,
-    hero_burn_of, hero_toxic_of, hull_def_of, immutable_by, in_hole, is_asleep, is_dormant_starship,
-    is_extra_turn_card, is_giga, is_locked, is_open, is_sick, is_slumbering, is_standing_unit,
-    is_starship_piece, is_temporary_card, is_tradable, is_trap_type, lasting_text_dormant, lasting_text_off,
-    left_field_after, legal_actions, lost_refreshes_left, luck_of, lucky_on, modifier_is_live, never_played,
-    new_instance, outcome_for, override_of, owed_mana_of, own_cost, param_value, params_of,
-    pays_credits_like_a_resource, pile_at, plague_on, playable_in_graveyard, printed_cost, query_cost,
-    queue_hook, reborn_body_of, reset_instance, run_resume, script_of, scripts_for, settle, slots_of,
+    cannot_attack, card_at, card_keywords, card_type_of_face, carried_out_of_combat, cast_card, converts_to,
+    credit_lapsing, damage_pool_of, deal_damage, death_hook_of, declare_attack, declared_or, effective_cost,
+    effective_life, exit_mark, face_of, find_def, find_instance, find_instance_mut, first_entry_zone,
+    first_entry_zone_where, flags_of, freed_by_tribute, frozen_next_turn, gauntlet_acts, giga, has_keyword,
+    has_stat_line, heal_multiplier_of, hero_armor_of, hero_burn_of, hero_toxic_of, hull_def_of,
+    ignores_taunt, immutable_by, in_hole, is_asleep, is_dormant_starship, is_extra_turn_card, is_face_down,
+    is_giga, is_locked, is_open, is_sick, is_slumbering, is_standing_unit, is_starship_piece,
+    is_temporary_card, is_tradable, is_trap_type, lasting_text_dormant, lasting_text_off, left_field_after,
+    legal_actions, lost_refreshes_left, luck_of, lucky_on, modifier_is_live, never_played, new_instance,
+    outcome_for, override_of, owed_mana_of, own_cost, param_value, params_of, pays_credits_like_a_resource,
+    pile_at, plague_on, playable_in_graveyard, printed_cost, query_cost, queue_hook, reborn_body_of,
+    reset_instance, run_resume, script_of, scripts_for, settle, slots_of, slumber_turns_of,
     starship_pieces_of, start_slumber_on_field, stats_with_buffs, stays_sick, stolen_mana_crystals_of,
     subsystems, sums_across_sources, sync_fused_scripts, tags_of, takes_move, takes_strike_back_in, toxic_on,
     tribute_cost_of, trigger_holders_with_hook, unit_damage_cap, unit_has, unit_view, units_on_field_of,
@@ -75,6 +77,7 @@ use crate::config::{
 };
 use crate::crits::{crit_expected_share, crit_odds_in, crit_strike_in, printed_crit_odds, strike_pierces_in};
 use crate::observe::{HIDDEN_DEF_ID, INSTANCE_ID_PREFIX, number_after};
+use crate::price_auras::price_rules_worth;
 use crate::reply::{Known, answered_activation, hidden_card_ids};
 use crate::simulate::{
     AnswersTried, best_auto_answer, create_sub_counter, events_surcharge, note_sim_panic, probe_fires_start,
@@ -1680,12 +1683,20 @@ fn landing_share(state: &GameState, card: &CardInstance, w: &EvalWeights) -> f64
 /// An own hand card: a Temporary one (R637) at `temporary_discount` off, a Radiant one plus
 /// `radiant_in_hand`, a two-Unit-faced one plus `radiant_face_share` of `face_uplift`.
 pub(crate) fn hand_card_value(state: &GameState, card: &CardInstance, w: &EvalWeights) -> f64 {
-    doomed_hand_card_value(state, card, false, w)
+    doomed_hand_card_value(state, card, false, 0, w)
 }
 
 /// `hand_card_value`; while a delayed discard of the hand waits (`doomed`), the card keeps the smaller
 /// of Temporary's share and `doomed_hand_discount`'s. R5865502: a Cast on Discard card keeps its whole worth.
-fn doomed_hand_card_value(state: &GameState, card: &CardInstance, doomed: bool, w: &EvalWeights) -> f64 {
+/// R9124000: each crystal `past_reach` takes one off the cost it counts, never below 0, and while any is owed
+/// a cheaper price earns nothing.
+fn doomed_hand_card_value(
+    state: &GameState,
+    card: &CardInstance,
+    doomed: bool,
+    past_reach: i32,
+    w: &EvalWeights,
+) -> f64 {
     let def = find_def(Some(state), &card.def_id);
     let trace = def.and_then(|def| held_trace_cost(state, card, def, w));
     let cost = match def {
@@ -1709,6 +1720,8 @@ fn doomed_hand_card_value(state: &GameState, card: &CardInstance, doomed: bool, 
         (Some(_), Some(price)) => w.hand_cost_delta * trace_price_shift(card, price, w.hand_cost_cap),
         (Some(_), None) => w.hand_cost_delta * price_shift(state, card, w.hand_cost_cap),
     };
+    let counted = (cost.min(w.hand_cost_cap) - f64::from(past_reach)).max(0.0);
+    let shift = if past_reach > 0 { shift.max(0.0) } else { shift };
     // No reading at a zero share.
     let uplift = match def {
         Some(def) if w.radiant_face_share != 0.0 => w.radiant_face_share * face_uplift(state, card, def, w),
@@ -1735,7 +1748,7 @@ fn doomed_hand_card_value(state: &GameState, card: &CardInstance, doomed: bool, 
     } else {
         0.0
     };
-    (w.hand_card + w.hand_per_cost * cost.min(w.hand_cost_cap) + radiant + uplift + turn - shift)
+    (w.hand_card + w.hand_per_cost * counted + radiant + uplift + turn - shift)
         * brittle_share(card, w)
         * kept
 }
@@ -1749,7 +1762,7 @@ const CRYSTALS_PER_TURN: i32 = 1;
 /// less `mana.perm_mod` and crystals stolen past the cap, R4331001) is below `MAX_MANA` plus the seat's cap
 /// raise (`mana_cap_bonus`, FvH #18, R5223000), moved by `rider_crystals`. Temporary mana and §2.3's floor at
 /// 0 are not counted.
-fn next_turn_crystals(side: &PlayerState) -> i32 {
+pub(crate) fn next_turn_crystals(side: &PlayerState) -> i32 {
     let max = side.mana.max;
     let capped = max - side.mana.perm_mod - stolen_mana_crystals_of(side);
     let cap = MAX_MANA + side.mana_cap_bonus.unwrap_or(0);
@@ -1769,7 +1782,49 @@ pub fn dead_in_hand(state: &GameState, seat: PlayerId, card: &CardInstance) -> b
         && is_tradable(state, card)
 }
 
-/// An own hand card in `material`: `doomed_hand_card_value`, a dead Tradable card at `dead_tradable_discount`
+/// R9124000: the most crystals `side` can count on, from public counts, never the handicap (R180): this turn's
+/// maximum, the cap its count grows to (`MAX_MANA` plus its raise, `mana.perm_mod` and the crystals stolen past
+/// it) or its next refresh's (`next_turn_crystals`, which a rider may lift past both), whichever is most.
+fn crystal_reach(side: &PlayerState) -> i32 {
+    let cap =
+        MAX_MANA + side.mana_cap_bonus.unwrap_or(0) + side.mana.perm_mod + stolen_mana_crystals_of(side);
+    side.mana.max.max(cap).max(next_turn_crystals(side))
+}
+
+/// R9124000: the crystals `card` in `seat`'s hand costs past `crystal_reach`, by its own cost or its printed
+/// one, the lower, since `price_shift` charges a hike. 0 for a card whose own cost, or price now, is within
+/// reach; a price rule that leaves it past the reach brings it no nearer (R9125000). 0 too for one priced
+/// another way: an X cost, a "Float reduces cost" card (`float_credit`, R3695000), a Cast on Discard
+/// card (R5865502) and a dead Tradable one (R4154400).
+fn crystals_past_reach(state: &GameState, seat: PlayerId, card: &CardInstance, w: &EvalWeights) -> i32 {
+    if !w.hand_cost_reach || find_def(Some(state), &card.def_id).is_none() {
+        return 0;
+    }
+    let reach = crystal_reach(&state.players[seat]);
+    let Some(own) = own_cost(state, card).filter(|own| *own > reach) else {
+        return 0;
+    };
+    if effective_cost(state, card, CostOptions::default()) <= reach {
+        return 0;
+    }
+    let past = own.min(printed_cost(state, card)) - reach;
+    let priced_another_way = || {
+        casts_on_discard(state, card)
+            || dead_in_hand(state, seat, card)
+            || script_of(state, card)
+                .hand_triggers
+                .iter()
+                .any(|trigger| trigger.lowers_cost_on_float)
+    };
+    if past <= 0 || priced_another_way() {
+        0
+    } else {
+        past
+    }
+}
+
+/// An own hand card in `material`: `doomed_hand_card_value` less what it costs past the seat's reach
+/// (`crystals_past_reach`), a dead Tradable card at `dead_tradable_discount`
 /// off (R4154400). R4410001: Stinkyscape #89 Spice's Credits count once its play or discard gains them;
 /// R4440002: at `credits_card_discount` off, as any card paying Credits as a Resource does. No reading at a
 /// zero share.
@@ -1780,7 +1835,8 @@ fn own_hand_card_value(
     doomed: bool,
     w: &EvalWeights,
 ) -> f64 {
-    let value = doomed_hand_card_value(state, card, doomed, w);
+    let past_reach = crystals_past_reach(state, seat, card, w);
+    let value = doomed_hand_card_value(state, card, doomed, past_reach, w);
     let value = if w.dead_tradable_discount != 0.0 && dead_in_hand(state, seat, card) {
         value * (1.0 - w.dead_tradable_discount)
     } else {
@@ -2048,7 +2104,7 @@ fn marked_enemy_worth(auras: &AuraTable<'_>, player: PlayerId, w: &EvalWeights, 
 
 /// B5 E27 (Classic #37 Last Hurrah): whether a delayed discard of `player`'s hand waits
 /// (`DELAYED_DISCARD_HAND_HOOK`, run as its owner). Every delayed entry `redact` keeps is public (R185).
-fn discards_hand(state: &GameState, player: PlayerId) -> bool {
+pub(crate) fn discards_hand(state: &GameState, player: PlayerId) -> bool {
     state
         .delayed
         .iter()
@@ -2915,7 +2971,7 @@ fn material(
                 hidden += 1;
                 continue;
             }
-            seen_value += doomed_hand_card_value(state, card, doomed, w);
+            seen_value += doomed_hand_card_value(state, card, doomed, 0, w);
             // Its face already prices a dearer crystal (`hand_cost_delta`), so that Nerf counts once.
             if w.enemy_hand_nerf != 0.0 {
                 nerfs -= cost_shift(state, card).max(0);
@@ -3047,9 +3103,25 @@ pub fn face_threat(state: &GameState, attacker: PlayerId) -> i32 {
 /// `w.strike_back_survival_read` (R4402000): an attacker a Taunt's strike back destroys swings no more.
 /// `w.splash_trample_read` (R4805000): a Cleave splash lands on each unit it strikes, a Trample excess on the
 /// hero. `w.kept_sick_read`: a unit its own text keeps summoning sick lands nothing on a hero without Charge
-/// (R5745000).
+/// (R5745000). `w.animating_attackers_read`: `animating_attackers` count too (R9319000). A Flail unit lands
+/// one swing on a hero (`hero_swings`, R8389002), by any weights.
 pub fn face_threat_with(state: &GameState, attacker: PlayerId, w: &EvalWeights) -> i32 {
     face_threat_from(&AuraTable::with_units(state), attacker, w, false)
+}
+
+/// R8389002: how many of `unit`'s `swings` may reach a hero: one where an attack on a hero ends its attacks
+/// (VG #69's Devastation Flail), else all.
+pub(crate) fn hero_swings(unit: &CardInstance, swings: i32) -> i32 {
+    if unit.attack_ramp.and_then(|ramp| ramp.ends_on_hero) == Some(true) {
+        swings.min(1)
+    } else {
+        swings
+    }
+}
+
+/// R8389001: whether `unit` may attack no hero this turn (VG #69's Iron Mandate rotation).
+pub(crate) fn barred_from_hero(state: &GameState, unit: &CardInstance) -> bool {
+    unit.memory.get(NO_HERO_ATTACK_TURN_KEY) == Some(&serde_json::Value::from(state.turn))
 }
 
 /// `face_threat_with`, `on_turn_swings` saying whether the player on turn still has this turn's attacks to
@@ -3068,7 +3140,8 @@ fn face_threat_from(auras: &AuraTable<'_>, attacker: PlayerId, w: &EvalWeights, 
     let swings_now = state.active == attacker && on_turn_swings;
     // R4170000: and then the engine's refusals of this turn apply to them.
     let refused_now = w.frozen_sick_before_swing && swings_now;
-    for unit in active_units_of(state, attacker) {
+    let animating = animating_attackers(auras, attacker, w);
+    for unit in active_units_of(state, attacker).into_iter().chain(&animating) {
         let view = auras.read(unit);
         let ready = view.position == Position::Atk || (w.deft_defense_attacks && deft_in_defense(&view));
         // R5865500: a sure crit's double; a chance crit counts none.
@@ -3097,6 +3170,8 @@ fn face_threat_from(auras: &AuraTable<'_>, attacker: PlayerId, w: &EvalWeights, 
         }
         let sick_off_hero =
             refused_now && is_sick(state, unit) && !has_keyword(&view.keywords, KeywordKind::Charge);
+        // R8389001: nor does one an Iron Mandate rotation barred this turn hit a hero.
+        let barred_off_hero = refused_now && barred_from_hero(state, unit);
         let kept_sick_off_hero = kept_sick_bars(state, unit, &view, w, true);
         // R636: the next turn resets its exertion, so a Windfury unit swings twice; at the turn's end it is
         // sick only by its own text (R5745000), so only that and `may_hit_hero` keep a swing off the hero.
@@ -3104,13 +3179,80 @@ fn face_threat_from(auras: &AuraTable<'_>, attacker: PlayerId, w: &EvalWeights, 
         let across_only =
             w.static_attack_flags_read && flags_of(state, unit).attacks_only_across == Some(true);
         let may_hit_hero = !sick_off_hero
+            && !barred_off_hero
             && !kept_sick_off_hero
             && (!(gauntlet || across_only) || attack_restriction_in(auras, unit, &hero).is_ok());
-        for _ in 0..attacks_per_turn_in(auras, unit) {
-            attacks.push((unit, attack, may_hit_hero));
-        }
+        // R8389002: a Flail unit's swings go at Units but for one.
+        let swings = attacks_per_turn_in(auras, unit);
+        let at_hero = hero_swings(unit, swings);
+        attacks.extend((0..swings).map(|n| (unit, attack, may_hit_hero && n < at_hero)));
     }
     damage_past_taunts_from(auras, attacker.opponent(), &attacks, w, swings_now)
+}
+
+/// R1839001: whether a Dormant card is still asleep once its controller's next turn start counts it down.
+fn sleeps_on(card: &CardInstance) -> bool {
+    is_slumbering(card) && slumber_turns_of(card).is_none_or(|turns| turns > 1)
+}
+
+/// R9319000: the backrow cards `player`'s next turn start animates (R383), each a copy in Attack Position in
+/// the unit zone it will enter, since the attack rules read a Unit's zone: its own lane's if open, else the
+/// first free one, a Locked one last (R688). No aura reaches the copy. None while `player` is on turn.
+pub(crate) fn animating_attackers(
+    auras: &AuraTable<'_>,
+    player: PlayerId,
+    w: &EvalWeights,
+) -> Vec<CardInstance> {
+    let state = auras.state();
+    let mut attackers: Vec<CardInstance> = Vec::new();
+    if !w.animating_attackers_read || state.active == player {
+        return attackers;
+    }
+    let mut taken: Vec<i32> = Vec::new();
+    for slot in slots_of(player, Row::Backrow) {
+        let Some(card) = card_at(state, slot) else {
+            continue;
+        };
+        // `find_def` first: `redact`'s placeholder has none. `active_units_of` has a standing Unit already
+        // (R1081000), and a GIGA never steps rows (R3546003).
+        if find_def(Some(state), &card.def_id).is_none()
+            || is_face_down(state, card)
+            || is_standing_unit(state, card)
+            || is_giga(card)
+            || sleeps_on(card)
+            || !has_stat_line(state, card)
+            || !auras.unit_has(card, KeywordKind::AnimatedOnYourTurn)
+        {
+            continue;
+        }
+        let own = ZoneSlot {
+            player,
+            row: Row::Units,
+            lane: slot.lane,
+        };
+        let to = if is_open(state, own) && !taken.contains(&own.lane) {
+            Some(own)
+        } else {
+            first_entry_zone_where(state, player, Row::Units, |lane| !taken.contains(&lane))
+        };
+        let Some(to) = to else {
+            continue;
+        };
+        taken.push(to.lane);
+        // One that wakes as the turn starts takes its zone, summoning sick (R1839002).
+        if is_slumbering(card) {
+            continue;
+        }
+        let mut unit = card.clone();
+        unit.zone = Zone::Field {
+            player,
+            row: Row::Units,
+            lane: to.lane,
+        };
+        unit.position = Some(Position::Atk);
+        attackers.push(unit);
+    }
+    attackers
 }
 
 /// R7203001, R7203005: the Attack `unit` swings with next, its Burn's given back if it ticks first.
@@ -3189,7 +3331,8 @@ pub fn damage_past_taunts(
 /// guard (R2179005), a destroyed Reborn Taunt returning; lane strike (R94) and combat-only bonuses (R1120)
 /// stay out. A hit barred from the hero (R1849005) lands nothing past the Taunts. The attacks are this
 /// turn's: pools are read as they stand. Each read below needs its flag:
-/// `w.static_attack_flags_read`: an attacker that Ignores Taunt is bound by none (R3560007).
+/// `w.static_attack_flags_read`: an attacker that Ignores Taunt, printed (R3560007) or given (R5865963), is
+/// bound by none, and a carried Taunt binds none (R446).
 /// `w.best_attack_order_past_taunts` (R3937000): the larger of the walk's two orders counts; with
 /// `w.giga_cleave_read` (R4257000) the Cleave splash is the engine's and a third order counts when larger.
 /// `w.pool_and_conversion_read`: a Burn or Toxic hit deals nothing (§4.4 step 3a, R4064001) and the
@@ -3333,8 +3476,10 @@ fn soak_past_taunts(
     let mut cleave_behind = false;
     let mut free: Vec<(&CardInstance, i32, bool)> = attacks.to_vec();
     free.sort_by_key(|(_, attack, may_hit_hero)| (*may_hit_hero, *attack));
+    // R446: a carried Taunt binds no attacker, and no attack may name it.
     let mut stands: Vec<TauntStand> = active_units_of(state, defender)
         .into_iter()
+        .filter(|unit| !(w.static_attack_flags_read && carried_out_of_combat(state, unit)))
         .map(|unit| (unit, auras.read(unit)))
         .filter(|(_, view)| has_keyword(&view.keywords, KeywordKind::Taunt))
         .map(|(unit, view)| TauntStand::of(unit.clone(), view.into_owned()))
@@ -3358,9 +3503,10 @@ fn soak_past_taunts(
         let target = AttackTarget::Unit {
             instance: stands[i].unit.clone(),
         };
-        // R3560007: an attacker that Ignores Taunt is bound by no Taunt (§4.2 step 3 skips it).
+        // R3560007, R5865963: an attacker that Ignores Taunt, printed or given, is bound by no Taunt (§4.2
+        // step 3 skips it).
         let (mut bound, mut unbound): (Vec<_>, Vec<_>) = free.into_iter().partition(|(attacker, _, _)| {
-            !(w.static_attack_flags_read && flags_of(state, attacker).ignores_taunt == Some(true))
+            !(w.static_attack_flags_read && ignores_taunt(state, attacker))
                 && attack_restriction_in(auras, attacker, &target).is_ok()
         });
         // R3937000: the smallest attacker that destroys this Taunt alone, when a smaller one comes first.
@@ -3567,13 +3713,16 @@ fn soak_past_taunts(
         }
         // R4402000, R3543003: Frenzy's fresh exertion brings its attacker's swings back to
         // `attacks_per_turn`, each with the hit's own hero permission, before any Reborn body returns.
-        if let Some(entry) = frenzied {
+        // R8389002: a Flail unit whose hero swing made the kill gets one back, the rest for Units.
+        if let Some((attacker, attack, may_hit_hero)) = frenzied {
             let left = unbound
                 .iter()
-                .filter(|(attacker, _, _)| attacker.id == entry.0.id)
+                .filter(|(waiting, _, _)| waiting.id == attacker.id)
                 .count();
-            let fresh = usize::try_from(attacks_per_turn_in(auras, entry.0)).unwrap_or(0);
-            unbound.extend(std::iter::repeat_n(entry, fresh.saturating_sub(left)));
+            let left = i32::try_from(left).unwrap_or(i32::MAX);
+            let fresh = attacks_per_turn_in(auras, attacker).saturating_sub(left);
+            let at_hero = hero_swings(attacker, fresh);
+            unbound.extend((0..fresh).map(|n| (attacker, attack, may_hit_hero && n < at_hero)));
         }
         unbound.sort_by_key(|(_, attack, may_hit_hero)| (*may_hit_hero, *attack));
         free = unbound;
@@ -6518,10 +6667,12 @@ pub fn reveal_chance(state: &GameState, trap: &CardInstance) -> f64 {
     1.0 - (1.0 - hit).powi(coming_attackers(state, trap.controller.opponent()).max(1))
 }
 
-/// R7322000: `player`'s Units that could declare an attack on its coming turn.
+/// R7322000: `player`'s Units that could declare an attack on its coming turn, `animating_attackers` included.
 fn coming_attackers(state: &GameState, player: PlayerId) -> i32 {
+    let animating = animating_attackers(&AuraTable::per_read(state), player, &AI_EVAL);
     let count = active_units_of(state, player)
         .into_iter()
+        .chain(&animating)
         .filter(|unit| unit_view(state, unit).attack > 0 && !cannot_attack(state, unit))
         .count();
     i32::try_from(count).unwrap_or(i32::MAX)
@@ -7406,6 +7557,7 @@ fn score_board(
         + pressure
         + closing
         - race
+        + price_rules_worth(state, seat, w)
 }
 
 #[cfg(test)]
@@ -7415,6 +7567,7 @@ pub(crate) mod tests {
     use jackioh_engine::testkit::{Value, json, scenario};
 
     use super::*;
+    use crate::config::GREEDY_EVAL;
 
     /// The pinned positions that hold a plain 1v1 state.
     const PINNED: [&str; 10] = [
@@ -7612,5 +7765,68 @@ pub(crate) mod tests {
             state.players[PlayerId::P1].graveyard[0].flashback_spent = Some(true);
             assert_eq!(playable_ids(&state, PlayerId::P1).len(), admitted[1]);
         }
+    }
+
+    /// p1's ready 5/5 against `theirs`, `change` made to it; p1 on turn.
+    fn five_five(theirs: Value, change: impl Fn(&mut CardInstance, i32)) -> GameState {
+        jackioh_cards::register_all();
+        let s = scenario(json!({
+            "active": "p1", "turn": 9,
+            "p1": { "field": ["stand-in (1) 5/5"] },
+            "p2": { "field": theirs, "health": 30 },
+        }));
+        let id = s.unit_at(PlayerId::P1, 1).id;
+        let mut state = s.state().clone();
+        let turn = state.turn;
+        change(find_instance_mut(&mut state, &id).expect("the 5/5"), turn);
+        state
+    }
+
+    fn flail(unit: &mut CardInstance) {
+        unit.attack_ramp = Some(jackioh_engine::state::AttackRamp {
+            attacks: 3,
+            percent: 15,
+            ends_on_hero: Some(true),
+        });
+    }
+
+    #[test]
+    fn r8389002_a_flail_unit_threatens_one_hit_on_the_hero() {
+        let flailed = five_five(json!([]), |unit, _| flail(unit));
+        let mut off_turn = flailed.clone();
+        off_turn.active = PlayerId::P2;
+        let windfury = five_five(json!([]), |unit, _| unit.granted_keywords.push(Keyword::Windfury));
+        for w in [&AI_EVAL, &GREEDY_EVAL] {
+            assert_eq!(face_threat_with(&flailed, PlayerId::P1, w), 5);
+            assert_eq!(face_threat_with(&off_turn, PlayerId::P1, w), 5);
+            assert_eq!(face_threat_with(&windfury, PlayerId::P1, w), 10);
+        }
+    }
+
+    /// The Taunt takes all three swings, so the one that may hit the hero makes the kill.
+    #[test]
+    fn r8389002_frenzy_gives_a_flail_unit_one_hero_hit_back() {
+        let state = five_five(json!(["stand-in (1) 0/15 Taunt"]), |unit, _| {
+            flail(unit);
+            unit.granted_keywords.push(Keyword::Frenzy);
+        });
+        assert_eq!(face_threat(&state, PlayerId::P1), 5);
+    }
+
+    #[test]
+    fn r8389001_the_bar_holds_only_for_this_turns_swings() {
+        let state = five_five(json!([]), |unit, turn| {
+            unit.memory
+                .insert(NO_HERO_ATTACK_TURN_KEY.to_string(), json!(turn));
+        });
+        let threat = |on_turn_swings| {
+            face_threat_from(
+                &AuraTable::with_units(&state),
+                PlayerId::P1,
+                &AI_EVAL,
+                on_turn_swings,
+            )
+        };
+        assert_eq!((threat(true), threat(false)), (0, 5));
     }
 }

@@ -9,16 +9,18 @@
 # A page the build writes (apps/web/static-pages.ts) is rewritten to its own folder, not to `/`: a
 # rule wins over a file, and a path with no rule gets a 307 to the slashed path. Its slashed path is
 # served by the file itself.
+#
+# #9229, R9229000: a screen with nothing to index is rewritten to the build's `noindex` page
+# (static-pages.ts `NOINDEX_FILE`), so only `/` and the screens robots.txt blocks are served as `/`.
 
 /login /login/ 200
-/reset-password / 200
-/reset-password/ / 200
+/reset-password /noindex/ 200
+/reset-password/ /noindex/ 200
 /invite / 200
 /invite/ / 200
 /decks / 200
 /decks/ / 200
-/play / 200
-/play/ / 200
+/play /play/ 200
 /account / 200
 /account/ / 200
 /account/bots / 200
@@ -26,8 +28,7 @@
 /arena /arena/ 200
 /developers /developers/ 200
 /practice /practice/ 200
-/tutorial / 200
-/tutorial/ / 200
+/tutorial /tutorial/ 200
 /privacy /privacy/ 200
 /terms /terms/ 200
 /copyright /copyright/ 200
@@ -35,40 +36,31 @@
 /almanac /almanac/ 200
 /leaderboard / 200
 /leaderboard/ / 200
-/replays / 200
-/replays/ / 200
+/replays /noindex/ 200
+/replays/ /noindex/ 200
 /together / 200
 /together/ / 200
 /collection / 200
 /collection/ / 200
 /shop / 200
 /shop/ / 200
-/purchases / 200
-/purchases/ / 200
-/dungeon / 200
-/dungeon/ / 200
-/dungeon/stats / 200
-/dungeon/stats/ / 200
-/assault / 200
-/assault/ / 200
-/tower / 200
-/tower/ / 200
-/tower/infinite-assault / 200
-/tower/infinite-assault/ / 200
-/puzzles / 200
-/puzzles/ / 200
-/puzzles/infinite / 200
-/puzzles/infinite/ / 200
-/puzzles/daily / 200
-/puzzles/daily/ / 200
-/puzzles/rush / 200
-/puzzles/rush/ / 200
-/puzzles/battle / 200
-/puzzles/battle/ / 200
-/puzzles/leaderboards / 200
-/puzzles/leaderboards/ / 200
-/puzzles/hall-of-fame / 200
-/puzzles/hall-of-fame/ / 200
+/purchases /purchases/ 200
+/dungeon /dungeon/ 200
+/dungeon/stats /noindex/ 200
+/dungeon/stats/ /noindex/ 200
+/assault /noindex/ 200
+/assault/ /noindex/ 200
+/tower /tower/ 200
+/tower/infinite-assault /tower/infinite-assault/ 200
+/puzzles /puzzles/ 200
+/puzzles/infinite /puzzles/infinite/ 200
+/puzzles/daily /puzzles/daily/ 200
+/puzzles/rush /noindex/ 200
+/puzzles/rush/ /noindex/ 200
+/puzzles/battle /noindex/ 200
+/puzzles/battle/ /noindex/ 200
+/puzzles/leaderboards /puzzles/leaderboards/ 200
+/puzzles/hall-of-fame /puzzles/hall-of-fame/ 200
 /stats /stats/ 200
 /match/:id / 200
 /match/:id/ / 200

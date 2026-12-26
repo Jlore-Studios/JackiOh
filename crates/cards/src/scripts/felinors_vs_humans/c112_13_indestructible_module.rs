@@ -1,4 +1,4 @@
-//! FvH #112.13 Indestructible Module (SPEC §8.14 row 112.13; R69, §6.1).
+//! FvH #112.13 Indestructible Module (SPEC §8.14 row 112.13; R69, §6.1, R8853000).
 
 use jackioh_engine::prelude::*;
 
@@ -27,6 +27,15 @@ mod tests {
         let crusher = s.unit_at(P2, 1);
         s.attack(&module, &crusher);
         s.expect_in_zone(module.id.as_str(), "field");
+    }
+
+    #[test]
+    fn r8853000_the_radiant_face_is_6_6_three_times_the_base() {
+        for (radiant, size) in [(false, 2), (true, 6)] {
+            let mut s = scenario(json!({ "p1": { "field": [card_spec(ID, radiant)] }, "p2": {} }));
+            let module = s.unit_at(P1, 1);
+            s.expect_stats(&module, json!({ "attack": size, "health": size }));
+        }
     }
 
     #[test]

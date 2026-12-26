@@ -1,4 +1,4 @@
-//! SPEC §8.11 TG #11 Thwomp (R1420, R2194000; §4.4, R81, R90, R4353001).
+//! SPEC §8.11 TG #11 Thwomp (R1420, R2194000; §4.4, R81, R90, R4353001, R8853000).
 //! Target unit, not hero (R90; an Immutable one too, R4353001). Spell Damage adds (§4.4 step 0).
 
 use jackioh_engine::prelude::*;
@@ -109,11 +109,11 @@ mod tests {
         use super::*;
 
         #[test]
-        fn one_hit_of_one_hundred() {
+        fn r8853000_one_hit_of_twenty_five() {
             let mut s = board(true, json!([]), json!([BIG]));
             let big = s.unit_at(P2, 1);
             s.play(THWOMP, pick::targets(pick::instance(&big)));
-            assert_eq!(dealt(&s, &big), vec![100]);
+            assert_eq!(dealt(&s, &big), vec![25]);
         }
     }
 }

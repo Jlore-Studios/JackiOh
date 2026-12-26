@@ -9,7 +9,7 @@ use crate::damage::DamageTarget;
 use crate::resolve::lazy_part;
 use crate::script::{Effect, EffectPart};
 use crate::state::{CardInstance, GameState};
-use crate::wire::{PlayerId, Row, ZoneName, ZoneRef, opponent_of};
+use crate::wire::{CardType, KeywordKind, PlayerId, Row, ZoneName, ZoneRef, opponent_of};
 use crate::zones::ZoneSlot;
 
 /// What "Attack down this lane" meets first (R7770000).
@@ -118,33 +118,53 @@ pub struct SummonFittingArgs {
     /// Every card Radiant.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub radiant: Option<bool>,
+    /// Kept scripts' order before R8974000 (R767000): all but lane-bound cards in turn.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub flexible_in_turn: Option<bool>,
 }
 
-/// R7770006 (VG #187, #219): summon lane-bound cards (R7770005) first, each in its first open lane, then the
-/// rest (§6.3, R64); no Cry (R1).
+/// R8974000: a Flexible Unit (R3543000), no GIGA (R3546000), by its printed face: an aura arriving midway must
+/// not reorder a list `lazy_part` rebuilds.
+fn fits_either_row(state: &GameState, card: &CardInstance) -> bool {
+    let prints = |test: fn(KeywordKind) -> bool| {
+        crate::faces::running_face(state, card)
+            .keywords
+            .iter()
+            .any(|keyword| test(keyword.kind()))
+    };
+    crate::faces::card_type_of(state, card) == CardType::Unit
+        && prints(crate::layers::grants_flexible)
+        && !prints(|kind| kind == KeywordKind::Giga)
+}
+
+/// R7770006, R8974000 (VG #187, #219): summon lane-bound cards (R7770005) first, each in its first open lane,
+/// then the cards one row takes, then the Flexible ones (§6.3, R64); no Cry (R1).
 pub fn summon_fitting(args: SummonFittingArgs) -> Effect {
     lazy_part("summonFitting", move |ctx, _memo| {
         let player = player_of(ctx, args.player.unwrap_or(PlayerSpec::SelfSide));
         let radiant = args.radiant == Some(true);
         let source_id = ctx.self_.as_ref().map(|me| me.id.clone());
-        let bound: Vec<(String, Option<Vec<i32>>)> = args
+        let in_turn = args.flexible_in_turn == Some(true);
+        let mut ordered: Vec<(u8, String, Option<Vec<i32>>)> = args
             .def_ids
             .iter()
             .map(|def_id| {
                 let probe = face_probe(def_id, player, radiant);
-                (
-                    def_id.clone(),
-                    crate::play_choices::bound_lanes(ctx.state, &probe),
-                )
+                let lanes = crate::play_choices::bound_lanes(ctx.state, &probe);
+                let group = if lanes.is_some() {
+                    0
+                } else if in_turn || !fits_either_row(ctx.state, &probe) {
+                    1
+                } else {
+                    2
+                };
+                (group, def_id.clone(), lanes)
             })
             .collect();
-        let ordered = bound
-            .iter()
-            .filter(|(_, lanes)| lanes.is_some())
-            .chain(bound.iter().filter(|(_, lanes)| lanes.is_none()));
+        ordered.sort_by_key(|(group, ..)| *group);
         let effects: Vec<Effect> = ordered
-            .cloned()
-            .map(|(def_id, lanes)| {
+            .into_iter()
+            .map(|(_, def_id, lanes)| {
                 let at = SummonPlacement {
                     radiant: args.radiant,
                     source_id: source_id.clone(),
@@ -285,7 +305,8 @@ pub fn tripwired(state: &GameState, side: PlayerId, row: Row) -> bool {
         .is_some_and(|wires| wires.contains(&row))
 }
 
-/// R7770008: a card played (§10.5 step 4) into its own side's tripwired zone Locks it, before its Cry.
+/// R7770008: a card played (§10.5 step 4) into its own side's tripwired zone Locks it, before its Cry;
+/// R9304001: each zone of that row it fills, a GIGA's two and a wide Unit's three.
 pub(crate) fn trip_on_play(sink: &mut crate::script::EngineSink<'_>, player: PlayerId, card_id: &str) {
     let Some(card) = crate::state::find_instance(sink.state, card_id) else {
         return;
@@ -296,15 +317,18 @@ pub(crate) fn trip_on_play(sink: &mut crate::script::EngineSink<'_>, player: Pla
     if slot.player != player || !tripwired(sink.state, slot.player, slot.row) {
         return;
     }
-    if crate::zones::is_locked(sink.state, slot) {
-        return;
+    for lane in crate::giga::lanes_of(card) {
+        let filled = ZoneSlot { lane, ..slot };
+        if crate::zones::is_locked(sink.state, filled) {
+            continue;
+        }
+        crate::zones::lock_zone(sink.state, filled);
+        sink.events.push(crate::wire::GameEvent::Locked {
+            player: filled.player,
+            row: filled.row,
+            lane: filled.lane,
+        });
     }
-    crate::zones::lock_zone(sink.state, slot);
-    sink.events.push(crate::wire::GameEvent::Locked {
-        player: slot.player,
-        row: slot.row,
-        lane: slot.lane,
-    });
 }
 
 // R7770009 to R7770011 (VG #106 Lyra): a move to any open unit zone, a lane sigil and a bulwark.

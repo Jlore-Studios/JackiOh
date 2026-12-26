@@ -1,5 +1,5 @@
 //! SPEC §8.16 VG #120 Rivershop (R5865100, R7769000, R7769001, R7769002, R7769003, R7775005, R8566012).
-//! Also R767000.
+//! Also R767000, R8974001.
 //! Its standing shape (`market_shape`, R7769003): one Item offer first, 25% cheaper, the other offers Vainglorious
 //! cards at equal odds with the table's Stinkyscape ones, both players' (Radiant: its controller's); its Cry
 //! rerolls the open offers under it (R7775005). Either player's turn start gives that player Credits
@@ -206,6 +206,28 @@ mod tests {
     fn r7769002_the_script_kept_from_before_balance_vg_ii_pays_only_a_kill() {
         crate::under_kept(ID, script_before_balance_vg_ii(), || {
             assert_eq!(own_unit_destroyed(), [0, 0]);
+        });
+    }
+
+    /// R767000: that script reads the killer as it did, so a dead token's kill still pays no one.
+    #[test]
+    fn r8974001_r767000_the_kept_rivershop_still_pays_nothing_for_a_tokens_trade() {
+        crate::under_kept(ID, script_before_balance_vg_ii(), || {
+            let mut s = scenario(json!({
+                "seed": "rivershop-token-trade",
+                "p1": {
+                    "hand": [ID, FILLER],
+                    "field": ["core-t-felinor"],
+                    "library": crate::filler(6),
+                    "mana": 10,
+                },
+                "p2": { "hand": [FILLER], "field": ["core-t-felinor"], "library": crate::filler(6) },
+            }));
+            s.play(ID, json!({}));
+            let mine = s.unit_at(P1, 1).id;
+            s.attack(&mine, s.unit_at(P2, 1));
+            assert!([P1, P2].iter().all(|seat| s.unit(*seat, 1).is_none()), "PREMISE: both die");
+            assert_eq!([P1, P2].map(|seat| market_credits_of(s.state(), seat)), [0, 0]);
         });
     }
 }

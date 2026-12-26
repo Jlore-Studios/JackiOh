@@ -1,0 +1,505 @@
+//! The content is sound data over the real catalog, and the cards it ships fight as their texts say.
+
+use std::collections::{BTreeMap, BTreeSet};
+
+use jackioh_engine::catalog::registered_catalog;
+use jackioh_engine::state::GameState;
+use jackioh_engine::wire::{
+    AttackHealth, CardType, FaceKind, Keyword, PLAYER_IDS, Winner, fill_params, has_keyword,
+};
+
+use super::combat::{CombatInput, Warband, WarbandCard, WarbandUnit, run_combat, watch_combat};
+use super::content::{
+    BACKROW_FILE, BgAugmentTier, BgBackrowKind, BgContent, BgEffect, BgPassive, BgRule, BgTrigger, BgUnit,
+    IDLE_KEYWORDS, UNIT_FILES, bg_content, written,
+};
+use crate::config::{BG_ACTIONS_MAX, BG_AUGMENT_ROUNDS, BG_HERO_OPTIONS, BG_POOL_COPIES, BG_TIER_MAX};
+
+fn content() -> BgContent {
+    jackioh_cards::register_all();
+    bg_content()
+}
+
+fn effects_of(rules: &[BgRule]) -> Vec<&BgEffect> {
+    fn inner(effect: &BgEffect) -> Vec<&BgEffect> {
+        let mut out = vec![effect];
+        if let BgEffect::Later { effects, .. }
+        | BgEffect::NextCombat { effects }
+        | BgEffect::Letter { effects, .. } = effect
+        {
+            out.extend(effects.iter().flat_map(inner));
+        }
+        out
+    }
+    rules
+        .iter()
+        .flat_map(|rule| &rule.effects)
+        .flat_map(inner)
+        .collect()
+}
+
+fn every_rule(content: &BgContent) -> Vec<(&str, &BgRule)> {
+    let mut out: Vec<(&str, &BgRule)> = Vec::new();
+    for unit in content.units.values() {
+        out.extend(
+            unit.rules
+                .iter()
+                .chain(unit.radiant_rules.iter().flatten())
+                .map(|rule| (unit.id.as_str(), rule)),
+        );
+    }
+    for card in content.backrow.values() {
+        out.extend(
+            card.rules
+                .iter()
+                .chain(card.radiant_rules.iter().flatten())
+                .map(|rule| (card.id.as_str(), rule)),
+        );
+    }
+    for spell in content.spells.values() {
+        out.extend(spell.rules.iter().map(|rule| (spell.id.as_str(), rule)));
+    }
+    for hero in content.heroes.values() {
+        out.extend(hero.power.rules.iter().map(|rule| (hero.id.as_str(), rule)));
+    }
+    for augment in content.augments.values() {
+        out.extend(augment.rules.iter().map(|rule| (augment.id.as_str(), rule)));
+    }
+    out
+}
+
+/// R1320: "upgrade" and "degrade" are the old words for Buff and Nerf, so a tavern goes up a tier instead.
+#[test]
+fn r1320_no_text_of_the_mode_says_upgrade_or_degrade() {
+    fn strings<'a>(value: &'a serde_json::Value, out: &mut Vec<&'a str>) {
+        match value {
+            serde_json::Value::String(text) => out.push(text),
+            serde_json::Value::Array(items) => items.iter().for_each(|item| strings(item, out)),
+            serde_json::Value::Object(fields) => fields.values().for_each(|field| strings(field, out)),
+            _ => {}
+        }
+    }
+    let value = serde_json::to_value(content()).expect("the content is JSON");
+    let mut texts = Vec::new();
+    strings(&value, &mut texts);
+    assert!(texts.iter().any(|text| text.contains("tavern")));
+    let old: Vec<&&str> = texts
+        .iter()
+        .filter(|text| {
+            let text = text.to_lowercase();
+            text.contains("upgrad") || text.contains("degrad")
+        })
+        .collect();
+    assert_eq!(old, Vec::<&&str>::new());
+}
+
+#[test]
+fn bg4_every_unit_is_a_unit_of_the_catalog_with_a_tier_and_sound_text() {
+    let content = content();
+    let catalog = registered_catalog();
+    let mut defs = BTreeSet::new();
+    for unit in content.units.values() {
+        let id = &unit.id;
+        let def = catalog
+            .get(&unit.def)
+            .unwrap_or_else(|| panic!("{id}: no card {}", unit.def));
+        assert_eq!(def.type_, CardType::Unit, "{id}");
+        assert_eq!(def.name, unit.name, "{id}: the name is the card's");
+        assert!(
+            defs.insert(&unit.def),
+            "{id}: a card is one Unit's, since a survivor's tier is read by it"
+        );
+        // `stats` would be doubled again by the engine on such a card's Radiant face (R349).
+        assert_ne!(def.radiant_fallback, Some(true), "{id}");
+        assert!((1..=BG_TIER_MAX).contains(&unit.tier), "{id}");
+        assert!(unit.attack >= 0 && unit.health > 0, "{id}");
+        assert_eq!(unit.stats(true), (2 * unit.attack, 2 * unit.health), "{id}");
+        assert!(
+            unit.rules.is_empty() || (!unit.text.is_empty() && !unit.radiant_text.is_empty()),
+            "{id}: a rule its text does not say"
+        );
+        if unit.radiant_rules.is_none() && !unit.rules.is_empty() {
+            assert_eq!(unit.text, unit.radiant_text, "{id}: one set of rules, two texts");
+        }
+        for (face, keywords, text) in [
+            (&def.base, &unit.keywords, &unit.text),
+            (&def.radiant, &unit.radiant_keywords, &unit.radiant_text),
+        ] {
+            for keyword in keywords {
+                assert!(
+                    face.keywords.contains(keyword) || unit.extra_keywords.contains(keyword),
+                    "{id}: {keyword:?} is neither printed nor in extraKeywords"
+                );
+                let kind = keyword.kind();
+                assert!(
+                    text.contains(kind.as_str()),
+                    "{id}: its text does not say {}",
+                    kind.as_str()
+                );
+            }
+            for keyword in &face.keywords {
+                assert!(
+                    has_keyword(keywords, keyword.kind()) || IDLE_KEYWORDS.contains(&keyword.kind().as_str()),
+                    "{id}: the card's {keyword:?} would work in combat and its text does not say so"
+                );
+            }
+        }
+    }
+    for tier in 1..=BG_TIER_MAX {
+        let units = content
+            .units
+            .values()
+            .filter(|unit| unit.tier == tier && !unit.token)
+            .count();
+        assert!(units >= 3, "tier {tier} has {units} Units to find among");
+        assert!(BG_POOL_COPIES[tier as usize - 1] >= 3);
+    }
+}
+
+/// The card game rewords and rebalances a card on its own, and here its script plays with it. So an entry that copies
+/// its card's words or keywords is refused: left out of the file, they are read from the card and cannot fall behind.
+#[test]
+fn bg4_an_entry_copies_no_words_or_keywords_of_its_card() {
+    let content = content();
+    let catalog = registered_catalog();
+    let units = content.units.values();
+    let backrow = content.backrow.values();
+    let says: BTreeMap<_, _> = units
+        .map(|unit| (&unit.id, [&unit.text, &unit.radiant_text]))
+        .chain(backrow.map(|card| (&card.id, [&card.text, &card.radiant_text])))
+        .collect();
+    let mut read = 0;
+    for entry in written(&UNIT_FILES).into_iter().chain(written(&[BACKROW_FILE])) {
+        let (id, def) = (entry["id"].as_str().unwrap(), entry["def"].as_str().unwrap());
+        assert!(
+            !entry.contains_key("keywords") && !entry.contains_key("radiantKeywords"),
+            "{id}: its keywords are its card's; write another in extraKeywords"
+        );
+        let faces = [("text", FaceKind::Base), ("radiantText", FaceKind::Radiant)];
+        for ((key, face), said) in faces.into_iter().zip(says[&id.to_string()]) {
+            let card = fill_params(&catalog[def], face, None);
+            match entry.get(key) {
+                Some(own) => assert_ne!(*own, card, "{id}: {key} is its card's own, so leave it out"),
+                None => {
+                    assert_eq!(*said, card, "{id}: {key}");
+                    read += 1;
+                }
+            }
+        }
+    }
+    assert!(read > 40, "{read} faces read from their cards");
+}
+
+#[test]
+fn bg5_bg6_every_backrow_card_and_spell_is_the_catalogs() {
+    let content = content();
+    let catalog = registered_catalog();
+    for card in content.backrow.values() {
+        let kind = match catalog[&card.def].type_ {
+            CardType::Trap => BgBackrowKind::Trap,
+            CardType::FieldTrap => BgBackrowKind::FieldTrap,
+            CardType::FieldSpell => BgBackrowKind::FieldSpell,
+            other => panic!("{}: {other:?}", card.id),
+        };
+        assert_eq!(
+            (card.kind, &card.name),
+            (kind, &catalog[&card.def].name),
+            "{}",
+            card.id
+        );
+        assert!((1..=BG_TIER_MAX).contains(&card.tier) && card.price > 0 && !card.text.is_empty());
+    }
+    for spell in content.spells.values() {
+        assert_eq!(catalog[&spell.def].type_, CardType::Spell, "{}", spell.id);
+        assert_eq!(catalog[&spell.def].name, spell.name);
+        assert!((1..=BG_TIER_MAX).contains(&spell.tier) && spell.price >= 0 && !spell.text.is_empty());
+        assert!(
+            spell.rules.iter().all(|rule| rule.on == BgTrigger::Cast),
+            "{}",
+            spell.id
+        );
+    }
+    // A tier 1 shop has one of each to show.
+    assert!(content.backrow.values().any(|card| card.tier == 1));
+    assert!(content.spells.values().any(|card| card.tier == 1));
+}
+
+#[test]
+fn bg7_bg8_heroes_and_augments_are_enough_to_offer() {
+    let content = content();
+    let catalog = registered_catalog();
+    assert!(content.heroes.len() >= BG_HERO_OPTIONS);
+    for hero in content.heroes.values() {
+        assert!(catalog.contains_key(&hero.def), "{}", hero.id);
+        assert!(
+            (0..=10).contains(&hero.armor) && !hero.power.text.is_empty(),
+            "{}",
+            hero.id
+        );
+        let active = hero.power.rules.iter().any(|rule| rule.on == BgTrigger::Power);
+        assert_eq!(
+            active,
+            hero.power.price.is_some(),
+            "{}: only a power with a price is used",
+            hero.id
+        );
+        assert!(hero.power.price.is_none_or(|price| (0..=3).contains(&price)));
+    }
+    for tier in [
+        BgAugmentTier::Silver,
+        BgAugmentTier::Gold,
+        BgAugmentTier::Prismatic,
+    ] {
+        assert!(
+            content
+                .augments
+                .values()
+                .filter(|augment| augment.tier == tier)
+                .count()
+                >= 6
+        );
+    }
+    for augment in content.augments.values() {
+        let id = &augment.id;
+        assert!(!augment.text.is_empty() && !augment.rounds.is_empty(), "{id}");
+        assert!(
+            augment
+                .rounds
+                .iter()
+                .all(|round| BG_AUGMENT_ROUNDS.contains(round)),
+            "{id}"
+        );
+        assert!(
+            !augment.rules.is_empty() || !augment.passives.is_empty(),
+            "{id} does nothing"
+        );
+        assert!(
+            augment.rules.iter().all(|rule| rule.target.is_none()),
+            "{id}: picking an augment aims at nothing"
+        );
+    }
+}
+
+#[test]
+fn every_rule_names_cards_there_are_and_ids_are_one_cards() {
+    let content = content();
+    let mut ids = BTreeSet::new();
+    for id in content
+        .units
+        .keys()
+        .chain(content.spells.keys())
+        .chain(content.backrow.keys())
+        .chain(content.heroes.keys())
+        .chain(content.augments.keys())
+    {
+        assert!(ids.insert(id), "two entries are {id}");
+    }
+    for (id, rule) in every_rule(&content) {
+        assert!(!rule.effects.is_empty(), "{id}");
+        assert!(rule.every.is_none_or(|every| every > 0), "{id}");
+        for effect in effects_of(std::slice::from_ref(rule)) {
+            if let BgEffect::Add { card, .. } = effect {
+                assert!(
+                    content.units.contains_key(card) || content.spells.contains_key(card),
+                    "{id}: {card}"
+                );
+            }
+            if let BgEffect::NextCombat { effects } = effect {
+                changes_only_units(id, &effects.iter().collect::<Vec<_>>());
+            }
+        }
+        if rule.on == BgTrigger::Combat {
+            changes_only_units(id, &rule.effects.iter().collect::<Vec<_>>());
+        }
+    }
+}
+
+/// A warband is only a copy, so what is made for one combat may only change its Units.
+fn changes_only_units(id: &str, effects: &[&BgEffect]) {
+    for effect in effects {
+        assert!(
+            matches!(effect, BgEffect::Buff { .. } | BgEffect::RandomKeyword { .. }),
+            "{id}: {effect:?} outlives its combat"
+        );
+    }
+}
+
+/// The start of a round sets the gold and the free refreshes: `goldNext` is what a fight's end may pay.
+#[test]
+fn no_rule_of_a_fights_end_pays_what_the_round_then_wipes() {
+    let content = content();
+    let after = [
+        BgTrigger::Won,
+        BgTrigger::Lost,
+        BgTrigger::FriendDied,
+        BgTrigger::EnemyDied,
+    ];
+    for (id, rule) in every_rule(&content) {
+        for effect in rule.effects.iter().filter(|_| after.contains(&rule.on)) {
+            assert!(
+                !matches!(effect, BgEffect::Gold { .. } | BgEffect::FreeRefreshes { .. }),
+                "{id}: {effect:?} is gone before its player sees it"
+            );
+        }
+    }
+}
+
+/// A refresh that costs nothing, or pays for itself, is gold without end: each is counted.
+#[test]
+fn no_refresh_is_free_without_a_bound() {
+    let content = content();
+    for augment in content.augments.values() {
+        for passive in &augment.passives {
+            if let BgPassive::WinningStreak {
+                refresh_less,
+                refreshes,
+                ..
+            } = passive
+            {
+                assert!(
+                    *refresh_less == 0 || (1..BG_ACTIONS_MAX).contains(refreshes),
+                    "{}",
+                    augment.id
+                );
+                assert!(
+                    augment.text.contains(&format!("first {refreshes} refreshes")),
+                    "{}: its text does not say so",
+                    augment.id
+                );
+            }
+        }
+    }
+    for (id, rule) in every_rule(&content) {
+        if rule.on == BgTrigger::Refreshed {
+            for effect in effects_of(std::slice::from_ref(rule)) {
+                assert!(
+                    !matches!(effect, BgEffect::Gold { .. } | BgEffect::FreeRefreshes { .. }),
+                    "{id}: {effect:?} pays for the next refresh"
+                );
+            }
+        }
+    }
+}
+
+/// Units whose own text adds to their stats by who else is on the field.
+const SIZED_BY_THE_FIELD: [&str; 2] = ["bg-cosplayer", "bg-felinor-fiender"];
+
+fn wearing(unit: &BgUnit, lane: i32, radiant: bool) -> WarbandUnit {
+    let (attack, health) = unit.stats(radiant);
+    WarbandUnit {
+        card: unit.def.clone(),
+        lane,
+        radiant,
+        stats: Some(AttackHealth { attack, health }),
+        ..WarbandUnit::default()
+    }
+}
+
+fn dummy(lane: i32, attack: i32, health: i32) -> WarbandUnit {
+    WarbandUnit {
+        card: "traininggrounds-001".into(),
+        lane,
+        stats: Some(AttackHealth { attack, health }),
+        ..WarbandUnit::default()
+    }
+}
+
+#[test]
+fn every_unit_fights_at_its_entrys_stats_on_both_faces() {
+    let content = content();
+    for unit in content.units.values() {
+        for radiant in [false, true] {
+            let input = CombatInput {
+                seed: format!("{}-{radiant}", unit.id),
+                p1: Warband {
+                    units: vec![wearing(unit, 2, radiant)],
+                    ..Warband::default()
+                },
+                p2: Warband {
+                    units: vec![dummy(1, 1, 1), dummy(2, 1, 1)],
+                    ..Warband::default()
+                },
+            };
+            let mut first = None;
+            watch_combat(&input, &mut |state: &GameState| {
+                first.get_or_insert_with(|| {
+                    let units = jackioh_engine::skirmish::fighters_of(state, PLAYER_IDS[0]);
+                    assert_eq!(units.len(), 1, "{} is on the field and awake", unit.id);
+                    let view = jackioh_engine::layers::unit_view(state, units[0]);
+                    (view.attack, view.health)
+                });
+            })
+            .unwrap_or_else(|error| panic!("{}: {error}", unit.id));
+            let first = first.expect("a first look");
+            let own = unit.stats(radiant);
+            if SIZED_BY_THE_FIELD.contains(&unit.id.as_str()) {
+                assert!(
+                    first.0 >= own.0 && first.1 >= own.1,
+                    "{} radiant {radiant}",
+                    unit.id
+                );
+            } else {
+                assert_eq!(first, own, "{} radiant {radiant}", unit.id);
+            }
+        }
+    }
+}
+
+/// The backrow cards still set after a fight in which both sides trade blows and lose Units.
+fn left_after(card: &str) -> usize {
+    let warband = |backrow: Vec<WarbandCard>| Warband {
+        units: (1..=3).map(|lane| dummy(lane, 2, 3)).collect(),
+        backrow,
+        ..Warband::default()
+    };
+    let set = WarbandCard {
+        card: card.into(),
+        lane: 1,
+        radiant: false,
+    };
+    let input = CombatInput {
+        seed: "trap".into(),
+        p1: warband(vec![set]),
+        p2: warband(Vec::new()),
+    };
+    let mut left = 0;
+    watch_combat(&input, &mut |state: &GameState| {
+        left = state.players[PLAYER_IDS[0]].backrow.iter().flatten().count();
+    })
+    .expect("a fight");
+    left
+}
+
+/// BG5: combat plays no cards, so a Trap that waits for one would never spring.
+#[test]
+fn bg5_every_trap_springs_in_a_plain_fight() {
+    let content = content();
+    for card in content.backrow.values() {
+        if card.kind == BgBackrowKind::Trap {
+            assert_eq!(left_after(&card.def), 0, "{} never sprang", card.id);
+        }
+    }
+}
+
+#[test]
+fn a_buff_and_a_keyword_the_shop_gave_reach_the_fight() {
+    jackioh_cards::register_all();
+    let input = CombatInput {
+        seed: "carried".into(),
+        p1: Warband {
+            units: vec![WarbandUnit {
+                buffs: Some(AttackHealth { attack: 5, health: 5 }),
+                keywords: vec![Keyword::Armor { n: 1 }],
+                ..dummy(1, 1, 1)
+            }],
+            ..Warband::default()
+        },
+        p2: Warband {
+            units: vec![dummy(1, 1, 6), dummy(2, 1, 6)],
+            ..Warband::default()
+        },
+    };
+    let result = run_combat(&input).expect("a fight");
+    assert_eq!(result.winner, Winner::P1);
+    assert_eq!(result.survivors.p1[0].health, 6, "Armor 1 stops every 1");
+}

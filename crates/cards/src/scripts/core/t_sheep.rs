@@ -1,28 +1,25 @@
-//! T-sheep Sheep Token (SPEC §7). §7's row names the cards that make it.
-//! Static flag tributeValue (§6.3, R101, R360; CLAUDE.md rule 9, R102, #55, #66, #85). Printed stats (§10.4 layer 1; R115); Token tag keeps out of random pools (§5.1, R11).
+//! T-sheep Sheep Token (SPEC §7, R74, R386, R767000, R8853000).
+//! Static flag tributeValue (§6.3, R101, R360, R102, #55, #66, #85). Printed stats (§10.4 layer 1; R115); Token tag keeps out of random pools (§5.1, R11).
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "core-t-sheep";
 
+pub(crate) fn sheep(worth: i32) -> Script {
+    Script {
+        static_flags: Some(StaticFlags {
+            tribute_worth: Some(worth),
+            ..StaticFlags::default()
+        }),
+        ..Script::default()
+    }
+}
+
 pub fn script() -> CardScripts {
-    let base = Script {
-        static_flags: Some(StaticFlags {
-            tribute_worth: Some(SHEEP_TRIBUTE_VALUE),
-            ..StaticFlags::default()
-        }),
-        ..Script::default()
-    };
-
-    let radiant = Script {
-        static_flags: Some(StaticFlags {
-            tribute_worth: Some(RADIANT_SHEEP_TRIBUTE_VALUE),
-            ..StaticFlags::default()
-        }),
-        ..Script::default()
-    };
-
-    CardScripts { base, radiant }
+    CardScripts {
+        base: sheep(SHEEP_TRIBUTE_VALUE),
+        radiant: sheep(RADIANT_SHEEP_TRIBUTE_VALUE),
+    }
 }
 
 // T-sheep (SPEC §7; §3.2, §6.3, R11, R41, R74). A tribute a card's script writes is an ordinary
@@ -97,6 +94,13 @@ mod tests {
                 assert!(is_only_tribute_worth(&scripts.base, SHEEP_TRIBUTE_VALUE));
                 assert!(is_only_tribute_worth(&scripts.radiant, RADIANT_SHEEP_TRIBUTE_VALUE));
             }
+        }
+
+        #[test]
+        fn r767000_the_kept_script_is_worth_3_on_its_radiant_face() {
+            let kept = crate::history::sheep_before_8853();
+            assert!(is_only_tribute_worth(&kept.base, SHEEP_TRIBUTE_VALUE));
+            assert!(is_only_tribute_worth(&kept.radiant, 3));
         }
 
         mod base {
@@ -204,8 +208,8 @@ mod tests {
             }
         }
 
-        // §7's radiant face: R74 sets the flag, which selects the 2/2 face and its Script (worth 3).
-        mod radiant_s7_2_2_worth_3_tributes {
+        // §7's radiant face: R74 sets the flag, which selects the 2/2 face and its Script (worth 4).
+        mod radiant_s7_2_2_worth_4_tributes {
             use super::*;
 
             #[test]
@@ -219,7 +223,7 @@ mod tests {
             }
 
             #[test]
-            fn s3_2_s7_a_radiant_sheep_token_is_worth_3_tributes_where_the_base_one_is_worth_2() {
+            fn s3_2_s7_a_radiant_sheep_token_is_worth_4_tributes_where_the_base_one_is_worth_2() {
                 let s = scenario(json!({
                     "seed": SEED,
                     "p1": { "field": [{ "def": "core-t-sheep", "radiant": true }, { "def": "core-t-felinor", "radiant": true }] },
@@ -227,7 +231,7 @@ mod tests {
 
                 let first = s.unit(P1, 1).expect("a radiant Sheep Token in p1's lane 1");
                 let second = s.unit(P1, 2).expect("a radiant Felinor Token in p1's lane 2");
-                assert_eq!(tribute_value_of(s.state(), &first), 3);
+                assert_eq!(tribute_value_of(s.state(), &first), 4);
                 assert_eq!(tribute_value_of(s.state(), &second), 1);
 
                 let base = scenario(json!({ "seed": SEED, "p1": { "field": [{ "def": "core-t-sheep" }] } }));

@@ -1,4 +1,4 @@
-//! SPEC §8.16 VG #194 Diamond Hands (R5865100, R7772000, R1840005).
+//! SPEC §8.16 VG #194 Diamond Hands (R8853000, R5865100, R7772000, R1840005, R767000).
 //! `StaticFlags.holds_at_half` (R7772000): the first hit that would take each of its controller's Units below
 //! half its max Health leaves it at half, once a Unit, and gains its declared `credits`. The Radiant face's
 //! Cry draws a card.
@@ -7,17 +7,16 @@ use jackioh_engine::prelude::*;
 
 pub const ID: &str = "vainglorious-194";
 
-/// The declared `credits` each face prints (R386).
-/// By face: base, Radiant.
-const CREDITS: [i32; 2] = [1, 10];
+/// The declared `credits` each face prints (R386): base, Radiant.
+pub(crate) const CREDITS: [i32; 2] = [1, 3];
 
-fn hands(radiant: bool) -> Script {
+pub(crate) fn hands(credits: i32, draws: bool) -> Script {
     Script {
         static_flags: Some(StaticFlags {
-            holds_at_half: Some(CREDITS[usize::from(radiant)]),
+            holds_at_half: Some(credits),
             ..StaticFlags::default()
         }),
-        cry: radiant.then(|| hook(|_ctx| vec![draw(json_as(json!({ "count": 1 })))])),
+        cry: draws.then(|| hook(|ctx| vec![draw(json_as(json!({ "count": param_or(&*ctx, "draw", 1) })))])),
         tallies: Some(crate::live_counts::holds_spent()),
         ..Script::default()
     }
@@ -25,8 +24,8 @@ fn hands(radiant: bool) -> Script {
 
 pub fn script() -> CardScripts {
     CardScripts {
-        base: hands(false),
-        radiant: hands(true),
+        base: hands(CREDITS[0], false),
+        radiant: hands(CREDITS[1], true),
     }
 }
 
@@ -66,7 +65,12 @@ mod tests {
     }
 
     #[test]
-    fn r7772000_radiant_the_first_hit_below_half_stops_at_half_gains_10_credits_and_its_cry_draws() {
-        held(true, 10);
+    fn r7772000_radiant_the_first_hit_below_half_stops_at_half_gains_3_credits_and_its_cry_draws() {
+        held(true, 3);
+    }
+
+    #[test]
+    fn r767000_the_script_before_8853_gains_10_on_its_radiant_face() {
+        crate::under_kept(ID, crate::history::diamond_hands_before_8853(), || held(true, 10));
     }
 }

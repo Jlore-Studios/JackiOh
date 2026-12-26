@@ -1,5 +1,5 @@
-// A Dormant card's binding seal (#2435, R1839000), drawn on a minion the view says is Dormant
-// (`FaceModel.dormant`, faces.ts). MinionFace mounts this right before the state rail, so the veil's
+// A Dormant card's binding seal (#2435, R1839000), drawn on a minion or a backrow card (#9200) the view says
+// is Dormant (`FaceModel.dormant`, faces.ts). Each face mounts it right before the state rail, so the veil's
 // `backdrop-filter` greys only what is painted before it and the rail stays in color on top.
 // Each part is an aria-hidden SVG with no <text> or <title> (https://github.com/Jlore-Studios/JackiOh/blob/6d2a8ce687c8b72771ce77d1dd2c4516ea3f955f/docs/polish/6-cards.md B12); a looping
 // part carries `cf-dormant-anim`, which dormant.css never runs under reduced motion. A card beneath
@@ -21,7 +21,7 @@ export const DORMANT_STYLE = {
   "--cf-dormant-pulse": `${String(DORMANT_PULSE_MS)}ms`,
 } as CSSProperties;
 
-/** A minion's `data-dormant`: "true" when no countdown wakes it, else the turns left; undefined while awake. */
+/** A face's `data-dormant`: "true" when no countdown wakes it, else the turns left; undefined while awake. */
 export function dormantAttr(dormant: FaceModel["dormant"]): string | undefined {
   // `dormant` is DormantFace | null, never left out (#7162).
   if (dormant === null) return undefined;

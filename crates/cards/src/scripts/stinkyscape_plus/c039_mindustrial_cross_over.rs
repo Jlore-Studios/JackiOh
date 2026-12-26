@@ -71,7 +71,7 @@ fn cross_over(radiant: bool, with_equip: bool) -> Script {
                 };
                 if radiant {
                     args.radiant = Some(true);
-                    args.cost_mod = Some(-DISCOUNT);
+                    args.cost_mod = Some(-param_or(&*ctx, "discount", DISCOUNT));
                 }
                 vec![add_random_from_catalog(args)]
             }),

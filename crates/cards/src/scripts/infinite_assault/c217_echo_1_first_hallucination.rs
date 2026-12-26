@@ -1,4 +1,4 @@
-//! IA #217 Echo-1, First Hallucination (SPEC §8.13 row 217, R4577000, R4586000, R2657001, R4586007, R4594000, R57, §10.3).
+//! IA #217 Echo-1, First Hallucination (R8853001; SPEC §8.13 row 217, R4577000, R4586000, R2657001, R4586007, R4594000, R57, §10.3).
 //! A Figment of its own revealing is an ordinary trigger that runs after the combat (§10.3): this
 //! answers its `trapFired` (one of mine, the Figment's, no refire via `again`, R2657001), and the
 //! firing names the attack it answered (`attackerId`, R4586007). The hit lands only on an
@@ -32,7 +32,7 @@ fn figment_reveal(ctx: &mut EffectContext<'_>, event: &GameEvent) -> Option<Stri
 
 fn echo(radiant: bool) -> Script {
     Script {
-        start_of_turn: Some(hook(move |_ctx| set_figments(if radiant { 2 } else { 1 }, radiant))),
+        start_of_turn: Some(hook(move |ctx| set_figments(param_or(&*ctx, "figments", if radiant { 2 } else { 1 }), radiant))),
         triggers: vec![TriggerDef::new(
             "echo-1",
             &[GameEventType::TrapFired],
@@ -164,7 +164,7 @@ mod tests {
         use super::*;
 
         #[test]
-        fn r4594000_a_figments_reveal_hits_the_attacker_for_6() {
+        fn r4594000_a_figments_reveal_hits_the_attacker_for_4() {
             let mut s = standing(true, "echo-radiant-hit");
             s.attack(ATTACKER, "hero");
             s.expect_in_zone(ATTACKER, "graveyard");

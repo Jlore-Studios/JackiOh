@@ -69,9 +69,13 @@ fn face_of(state: &GameState, def_id: &str, key: &str, radiant: bool) -> bool {
 }
 
 pub fn param_decl_of(state: &GameState, def_id: &str, key: &str) -> Option<Param> {
-    let own = params_of(state, def_id)
-        .into_iter()
-        .find(|param| param.key == key);
+    // A catalog card's own list first, no copy of it made (`params_on_face`).
+    let own = match def_of(Some(state), def_id).params.as_ref() {
+        Some(params) => params.iter().find(|param| param.key == key).cloned(),
+        None => params_of(state, def_id)
+            .into_iter()
+            .find(|param| param.key == key),
+    };
     if own.is_some() {
         return own;
     }
@@ -99,6 +103,11 @@ pub fn param_step(param: &Param, printed: i32) -> i32 {
     if let Some(step) = param.step {
         return step.max(1);
     }
+    default_param_step(printed)
+}
+
+/// B3.4 rule 5: `PARAM_DEFAULT_STEP` for a number printed `printed`.
+pub fn default_param_step(printed: i32) -> i32 {
     let size = printed.abs();
     if size <= PARAM_DEFAULT_STEP.small.up_to {
         return PARAM_DEFAULT_STEP.small.step;

@@ -1,6 +1,8 @@
-// What a challenge is made or accepted with (#1831, R1831000): the picks the challenge dialog and the toast's
-// Accept share, the last remembered for the browser, beside the settings and not in them, which sync to the
-// account (R634). Rule 7: whether a deck may be played is the server's, at the room.
+// What a challenge is made or accepted with (#1831, R1831000): the last picks remembered for the browser, beside
+// the settings and not in them, which sync to the account (R634). Rule 7: whether a deck may be played is the
+// server's, at the room. R9176000: the challenge dialog and the toast's Accept share them with daily games (New
+// daily game, a daily challenge, a rematch and an Accept), 1v1 private lobbies and a classic 1v1 room's join
+// card. Co-op and 2v2 keep their own (`lobby/coopDeck.ts`).
 //
 // R2031000: All random's "More cards from" pick is kept in the device's online pick (`readPlayLean`), not here.
 
@@ -65,8 +67,8 @@ export function readChallengeChoice(): StoredChallengeChoice {
 }
 
 /**
- * The mode is kept only when `setsMode`: a challenge sent sets the dialog's next mode, while an
- * accepted one says nothing of the mode the player would challenge in.
+ * The mode is kept only when `setsMode`: a game or challenge the player starts sets the next dialog's mode,
+ * while an accept, a rematch or a lobby plays a mode someone else chose (R9176000).
  */
 export function rememberChallengeChoice(choice: ModeChoice, setsMode: boolean): void {
   const before = readChallengeChoice();

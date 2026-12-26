@@ -13,7 +13,7 @@ const FUSED_COST: i32 = 3;
 
 fn breeder(radiant: bool) -> Script {
     Script {
-        start_of_turn: Some(hook(move |_ctx| {
+        start_of_turn: Some(hook(move |ctx| {
             vec![fuse_generated(json_as(json!({
                 "count": PICKS,
                 "query": { "defId": DRAKES, "set": "Vainglorious" },
@@ -21,7 +21,7 @@ fn breeder(radiant: bool) -> Script {
                 // R5560000: the pool is the four Drakes the text names, so none is narrowed away.
                 "simplest": false,
                 "radiant": radiant,
-                "costOverride": FUSED_COST,
+                "costOverride": param_or(&*ctx, "setCost", FUSED_COST),
             })))]
         })),
         ..Script::default()

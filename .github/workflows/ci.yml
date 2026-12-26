@@ -171,6 +171,11 @@ env:
   # nothing here runs a debugger, a panic still names its file and line, and the debuginfo was a
   # large share of compiling and linking the test binaries. Cargo.toml's own profiles are untouched.
   CARGO_PROFILE_TEST_DEBUG: "0"
+  # A checkout's `git fetch` now and then hangs with no byte sent until the job's time limit cancels it,
+  # and the run with it. git drops a transfer under 1000 bytes a second for 60 seconds, and
+  # actions/checkout fetches again (three tries).
+  GIT_HTTP_LOW_SPEED_LIMIT: "1000"
+  GIT_HTTP_LOW_SPEED_TIME: "60"
 
 jobs:
   # `full` is `false` only for a pull request whose every changed file is on scripts/ci-scope.sh's
@@ -422,7 +427,8 @@ jobs:
   # which never wait, then a promotion's pull request into `_production` with super.yml's runs, then
   # the push to `main`, then pull requests'). Its name carries the run's size, `changes`' `jobs`,
   # which the gate reads from the run's jobs (`cigate.GateJob`). Every job that does the run's heavy
-  # work needs this one, so the run waits past `changes` alone. It is skipped where those jobs are,
+  # work needs this one, and bot selftest too (#9282), so the run waits past `changes` alone. It is
+  # skipped where the heavy jobs are,
   # on `full == 'false'`, so a run with only bot selftest to do never waits. A merge-queue build never
   # waits (the queue builds three at once already), nor a dispatch (a person's): the job runs
   # without an environment. Nor does a push to `main` whose merge-queue build passed (`changes`'
@@ -1443,12 +1449,8 @@ jobs:
         run: tar -xzf "$RUNNER_TEMP/web-wasm.tgz"
       - name: the e2e client
         run: pnpm --dir apps/web exec vite build --mode development
-      # R3074000: the dev dashboard's own client, its development bundle (the one that reads the e2e
-      # session key), which spec 49 drives on :5174; its production and staging builds are web-check's.
-      - name: the dev dashboard's e2e client
-        run: pnpm --dir apps/admin build:e2e
       - name: pack them
-        run: tar -czf "$RUNNER_TEMP/web-build.tgz" apps/web/src/wasm/pkg apps/web/dist apps/admin/dist
+        run: tar -czf "$RUNNER_TEMP/web-build.tgz" apps/web/src/wasm/pkg apps/web/dist
       - uses: actions/upload-artifact@v7
         with:
           name: web-build
@@ -1472,7 +1474,7 @@ jobs:
           rust: "false"
       # Before the module is unpacked, so its generated JavaScript is never linted.
       - name: eslint
-        run: pnpm exec eslint apps/web apps/edge apps/admin e2e
+        run: pnpm exec eslint apps/web apps/edge e2e
       - uses: actions/download-artifact@v8
         with:
           name: web-build
@@ -1484,13 +1486,6 @@ jobs:
       # On Cloudflare's runtime types, not the DOM's (apps/edge/tsconfig.json).
       - name: typecheck the Worker
         run: pnpm --dir apps/edge typecheck
-      # R3074000: the dev dashboard, its page and its Worker, and both its deployed bundles, so a
-      # deploy never meets a build that fails (the production one's CSP names production's Supabase).
-      - name: typecheck and build the dev dashboard
-        run: |
-          pnpm --dir apps/admin typecheck
-          pnpm --dir apps/admin build
-          pnpm --dir apps/admin build:staging
       - name: typecheck the e2e specs and the component specs
         run: pnpm --dir e2e typecheck && pnpm --dir e2e typecheck:component
 
@@ -1534,7 +1529,7 @@ jobs:
         run: |
           set -o pipefail
           mkdir -p "$RUNNER_TEMP/failures"
-          pnpm exec vitest run --project web --project edge --project admin --shard="$SHARD/$SHARDS" \
+          pnpm exec vitest run --project web --project edge --shard="$SHARD/$SHARDS" \
             --exclude '**/src/audio/**' --exclude '**/src/fx/**' --exclude '**/src/cards/art/convention.test.ts' \
             --exclude '**/src/net/promote-production.test.ts' --exclude '**/src/net/promote-staging.test.ts' 2>&1 \
             | tee -a "$RUNNER_TEMP/failures/vitest-unit.log"
@@ -1654,10 +1649,12 @@ jobs:
   # every workflow (the bot's, this one, the pull request title check, which runs the bot's title
   # rule `harness pr-title`, the daily super run and the deploys). One job, so
   # its name is the required check's. It runs when the `changes` job says `bot`, and also whenever
-  # that job did not succeed, so an empty output never skips the check into a pass.
+  # that job did not succeed, so an empty output never skips the check into a pass. It needs the runner
+  # gate, so it waits with the rest of its run (#9282); a run with nothing else to do skips the gate, and
+  # `!cancelled()` starts this one at once.
   bot-selftest:
     name: bot selftest
-    needs: changes
+    needs: [changes, gate]
     if: ${{ !cancelled() && (needs.changes.result != 'success' || needs.changes.outputs.bot != 'false') }}
     runs-on: ubuntu-latest
     timeout-minutes: 10

@@ -114,10 +114,14 @@ this build's deal pool, and the number grows with the catalog: 29000 at 633 card
 today (1641 entries in `crates/cards/catalog.json`).
 `--explain` shows the working, `--sigma` and `--rho` set its two guesses, and
 `crates/tools/README.md` has the formula. The new cards' double share (R9133000) leaves the rest about
-four fifths of an equal one (`--rho 0.8`) and gives the new ones about 1.7 of it. The lane playing without a pause reaches it for a version
-that stays the newest about 20 hours (49,000 games at five runners and about 500 games an hour, 2,500 an
-hour, #5103). A change to `gather.yml` is a person's, since the bots never edit `.github/`;
-so is growing `GATHER_STRIDE` (100,000), which a run's games pass only past 20,000 a part.
+four fifths of an equal one (`--rho 0.8`) and gives the new ones about 1.7 of it. How long a
+version must stay the newest to reach it depends on the games a part plays an hour, which fall as the catalog
+and its rules grow: about 500 in November 2026 (#5103) and 230 to 420 in December (the gather ledger), so 23
+to 43 hours over five parts. #9284 then cut a game's CPU time by about 30%, every game the same; the
+ledger's `played` over `seconds` says what a part gets now. More games in a day are no more batches: a day's
+games of a version are filed as one, into the statistics files (R5363000, R8150005). A change to
+`gather.yml` is a person's, since the bots never edit `.github/`; so is growing `GATHER_STRIDE` (100,000),
+which a run's games pass only past 20,000 a part.
 
 The numbers of `gather.yml` that set how many games a version gets (R6019000, R6019001):
 

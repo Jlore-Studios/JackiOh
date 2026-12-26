@@ -37,6 +37,7 @@ import type { PuzzleGame } from "./PuzzleGame";
 import type { QueuedTrigger } from "./QueuedTrigger";
 import type { RadianceLend } from "./RadianceLend";
 import type { SecretRecord } from "./SecretRecord";
+import type { Skirmish } from "./Skirmish";
 import type { WinRateTable } from "./WinRateTable";
 import type { WorkItem } from "./WorkItem";
 import type { ZoneRef } from "./ZoneRef";
@@ -194,6 +195,10 @@ sandbox?: true,
  * hashes as before.
  */
 puzzle?: PuzzleGame, 
+/**
+ * `skirmish.rs`; absent in every other game.
+ */
+skirmish?: Skirmish, 
 /**
  * R1850003: permanents held beneath a card until it leaves the field (`effects::hold`), in order (D14);
  * views see `held` events instead.

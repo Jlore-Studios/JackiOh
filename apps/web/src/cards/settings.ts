@@ -33,6 +33,8 @@ export type CardSettings = {
   rarityFoil: boolean;
   deviceTilt: boolean;
   boardNames: BoardNamesOption;
+  /** R9235000: every card in play draws its Default look, with no foil, finish or border. */
+  boardDefaultLooks: boolean;
 };
 
 export const CARD_SETTINGS_KEY = "jackioh.cards.settings.v1";
@@ -46,6 +48,7 @@ export const CARD_SETTINGS_DEFAULTS: Readonly<CardSettings> = Object.freeze({
   rarityFoil: false,
   deviceTilt: false,
   boardNames: BOARD_NAMES_DEFAULT,
+  boardDefaultLooks: false,
 });
 
 type CardSettingsField = {
@@ -100,6 +103,12 @@ export const CARD_SETTINGS_FIELDS: readonly CardSettingsField[] = [
     description: "Full-art and Legendary/Mythic cards hide their name and words in play; hover or press to read. Always shows every name; Never hides all names.",
   },
   {
+    key: "boardDefaultLooks",
+    section: "visuals",
+    label: "Default looks on the board",
+    description: "Every card in play shows its Default look, with no foil, finish or border. Your hand, previews and Collection keep the looks.",
+  },
+  {
     key: "deviceTilt",
     section: "visuals",
     label: "Tilt with my phone",
@@ -118,6 +127,7 @@ const SETTING_KEYS: readonly (keyof CardSettings)[] = [
   "setWatermarks",
   "rarityFoil",
   "boardNames",
+  "boardDefaultLooks",
   "deviceTilt",
 ];
 

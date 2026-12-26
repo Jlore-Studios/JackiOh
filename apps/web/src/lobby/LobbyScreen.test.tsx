@@ -4,6 +4,7 @@ import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testi
 import type { ReactElement } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { DECK_SIZE } from "@jackioh/engine/config";
 import { GATE_SLOW_NOTICE_SECONDS } from "@jackioh/server-config";
 import { shellTestid } from "../auth/testids.ts";
 import { loadFailedTestid } from "../failed/LoadFailed.tsx";
@@ -19,6 +20,7 @@ import { resetVisibility, setVisibility } from "../test/setup.ts";
 import { SKELETON_DELAY_MS } from "../skeleton/Skeleton.tsx";
 import { expectSkeleton } from "../test/skeleton.ts";
 import { at, must, refusal, signIn, stubServer, type Call, type Handler, type Reply, type StubServer } from "../test/stubServer.ts";
+import { CHALLENGE_CHOICE_KEY, readChallengeChoice } from "../together/challengeChoice.ts";
 import { FRIENDS_POLL_MS } from "../together/config.ts";
 import { setSocialSocketFactory } from "../together/socialSocket.ts";
 import type { LobbyRead, LobbySeat, LobbyView } from "./api.ts";
@@ -109,6 +111,7 @@ afterEach(() => {
   vi.unstubAllGlobals();
   window.sessionStorage.clear();
   window.localStorage.removeItem(COOP_DECK_KEY);
+  window.localStorage.removeItem(CHALLENGE_CHOICE_KEY);
 });
 
 describe("the lobby screen", () => {
@@ -1545,5 +1548,232 @@ describe("R6371000 an All random lobby's Format pick", () => {
     expect(server.to("POST", `/api/lobbies/${CODE}/pick`)[0]?.body).toEqual({ mode: "random" });
     // The lean the device kept is still there for All sets.
     expect(window.localStorage.getItem("jackioh.play.leanSet")).toBe("Stinkyscape");
+  });
+});
+
+describe("R9176000 a 1v1 lobby opens on the deck used last", () => {
+  const complete = (id: string) => ({
+    id,
+    name: `Deck ${id}`,
+    cards: Array.from({ length: DECK_SIZE }, (_, index) => `card-${String(index)}`),
+    catalogVersion: "v1",
+    portrait: null,
+    createdAt: 0,
+    updatedAt: 0,
+  });
+  const trioOf = (id: string) => ({ id, name: `Trio ${id}`, deckIds: ["d-one", "d-two", "d-three"], createdAt: 0, updatedAt: 0 });
+  const THREE = { ...DECKS, decks: [complete("d-one"), complete("d-two"), complete("d-three")], trios: [trioOf("t-one"), trioOf("t-two")] };
+  const PICK = `/api/lobbies/${CODE}/pick`;
+  const READY = `/api/lobbies/${CODE}/ready`;
+  const duel = (mode: "bo1" | "bo3", over: Partial<LobbyView> = {}): LobbyView => lobby({ settings: { format: "duel", mode }, ...over });
+
+  function remembered(deckId: string | null, trioId: string | null = null, mode: "bo1" | "bo3" | "random" = "random"): void {
+    window.localStorage.setItem(CHALLENGE_CHOICE_KEY, JSON.stringify({ mode, deckId, trioId }));
+  }
+
+  function serveThree(reads: readonly LobbyRead[], special?: Handler, decks: object = THREE): StubServer {
+    return serve(reads, (call) => {
+      const answer = special?.(call);
+      if (answer !== undefined) return answer;
+      return call.method === "GET" && call.path === "/api/decks" ? { status: 200, body: decks } : undefined;
+    });
+  }
+
+  /** The picker once the decks are read and it shows `value`. */
+  async function picker(testid: string, value: string): Promise<HTMLSelectElement> {
+    const select = await screen.findByTestId<HTMLSelectElement>(testid, undefined, SLOW);
+    await waitFor(() => {
+      expect(select).toBeEnabled();
+      expect(select.value).toBe(value);
+    }, SLOW);
+    return select;
+  }
+
+  async function pressReady(server: StubServer): Promise<void> {
+    fireEvent.click(screen.getByTestId(lobbyTestid.ready));
+    await waitFor(() => {
+      expect(server.to("POST", READY)).toHaveLength(1);
+    }, SLOW);
+  }
+
+  it("R9176000 a 1v1 lobby with no pick sent starts on the remembered deck, and in Conquest on the remembered trio", async () => {
+    remembered("d-three", "t-two");
+    serveThree([duel("bo1")]);
+    show();
+    await picker(lobbyTestid.deckSelect, "d-three");
+    cleanup();
+
+    serveThree([duel("bo3")]);
+    show();
+    await picker(lobbyTestid.trioSelect, "t-two");
+  });
+
+  it("R9176000 a pick the server holds wins over the remembered one", async () => {
+    remembered("d-three", "t-two");
+    serveThree([duel("bo1", { yourPick: { mode: "bo1", deckId: "d-two" } })]);
+    show();
+    await picker(lobbyTestid.deckSelect, "d-two");
+    cleanup();
+
+    serveThree([duel("bo3", { yourPick: { mode: "bo3", trioId: "t-one" } })]);
+    show();
+    await picker(lobbyTestid.trioSelect, "t-one");
+  });
+
+  it("R9176000 a deleted remembered deck falls back to the first complete deck", async () => {
+    remembered("d-gone", "t-gone");
+    const unfinished = { ...complete("d-unfinished"), cards: [] };
+    const openTrio = { ...trioOf("t-open"), deckIds: [null, null, null] };
+    const decks = { ...THREE, decks: [unfinished, ...THREE.decks], trios: [openTrio, ...THREE.trios] };
+    serveThree([duel("bo1")], undefined, decks);
+    show();
+    await picker(lobbyTestid.deckSelect, "d-one");
+    cleanup();
+
+    serveThree([duel("bo3")], undefined, decks);
+    show();
+    await picker(lobbyTestid.trioSelect, "t-one");
+  });
+
+  it("R9176000 a pick the server takes, from the picker or from Ready, is remembered without its mode", async () => {
+    // The picker, deck and trio.
+    remembered("d-one", "t-one");
+    const deckServer = serveThree([duel("bo1")]);
+    show();
+    fireEvent.change(await picker(lobbyTestid.deckSelect, "d-one"), { target: { value: "d-three" } });
+    await waitFor(() => {
+      expect(readChallengeChoice()).toEqual({ mode: "random", deckId: "d-three", trioId: "t-one" });
+    }, SLOW);
+    expect(deckServer.to("POST", PICK)).toHaveLength(1);
+    cleanup();
+
+    serveThree([duel("bo3")]);
+    show();
+    fireEvent.change(await picker(lobbyTestid.trioSelect, "t-one"), { target: { value: "t-two" } });
+    await waitFor(() => {
+      expect(readChallengeChoice()).toEqual({ mode: "random", deckId: "d-three", trioId: "t-two" });
+    }, SLOW);
+    cleanup();
+
+    // Ready, sending the default it shows.
+    remembered("d-gone");
+    const sending = serveThree([duel("bo1")]);
+    show();
+    await picker(lobbyTestid.deckSelect, "d-one");
+    await pressReady(sending);
+    expect(sending.to("POST", PICK)[0]?.body).toEqual({ mode: "bo1", deckId: "d-one" });
+    expect(readChallengeChoice()).toEqual({ mode: "random", deckId: "d-one", trioId: null });
+    cleanup();
+
+    // Ready on a pick the server already holds sends none, and keeps it all the same.
+    remembered("d-gone", null, "bo3");
+    const holding = serveThree([duel("bo1", { yourPick: { mode: "bo1", deckId: "d-two" } })]);
+    show();
+    await picker(lobbyTestid.deckSelect, "d-two");
+    await pressReady(holding);
+    expect(holding.to("POST", PICK)).toHaveLength(0);
+    expect(readChallengeChoice()).toEqual({ mode: "bo3", deckId: "d-two", trioId: null });
+  });
+
+  it("R9176000 Ready can be pressed from the moment the picker shows the default deck", async () => {
+    remembered("d-gone");
+    serveThree([duel("bo1")]);
+    // Told right after each commit, before React runs passive effects.
+    const readyWithDeck: boolean[] = [];
+    const watch = new MutationObserver(() => {
+      const select = screen.queryByTestId<HTMLSelectElement>(lobbyTestid.deckSelect);
+      const ready = screen.queryByTestId<HTMLButtonElement>(lobbyTestid.ready);
+      if (select !== null && ready !== null && !select.disabled && select.value === "d-one") readyWithDeck.push(!ready.disabled);
+    });
+    watch.observe(document.body, { subtree: true, childList: true, attributes: true });
+    show();
+    await picker(lobbyTestid.deckSelect, "d-one");
+    await waitFor(() => {
+      expect(readyWithDeck).not.toHaveLength(0);
+    }, SLOW);
+    watch.disconnect();
+    expect(readyWithDeck[0]).toBe(true);
+  });
+
+  it("R9176000 R5801001 a refused pick with none held is not remembered, and the picker goes back to the default", async () => {
+    remembered("d-two");
+    const server = serveThree([duel("bo1")], (call) =>
+      call.method === "POST" && call.path === PICK ? refusal(422, "loadout_invalid", "That deck does not pass the deck rules.") : undefined,
+    );
+    show();
+    const select = await picker(lobbyTestid.deckSelect, "d-two");
+    fireEvent.change(select, { target: { value: "d-three" } });
+    expect(await screen.findByTestId(lobbyTestid.error, undefined, SLOW)).toHaveTextContent("That deck does not pass the deck rules.");
+    await picker(lobbyTestid.deckSelect, "d-two");
+    expect(readChallengeChoice().deckId).toBe("d-two");
+
+    // Ready's own pick, refused, is not kept either.
+    remembered("d-gone");
+    fireEvent.click(screen.getByTestId(lobbyTestid.ready));
+    await waitFor(() => {
+      expect(server.to("POST", PICK)).toHaveLength(2);
+      expect(screen.getByTestId(lobbyTestid.ready)).toBeEnabled();
+    }, SLOW);
+    expect(readChallengeChoice().deckId).toBe("d-gone");
+    expect(server.to("POST", READY)).toHaveLength(0);
+  });
+
+  it("R9176000 a classic 1v1 room's join card starts on the remembered deck and remembers the one it joins with; a refused join remembers nothing", async () => {
+    const roomJoin = `/api/rooms/${CODE}/join`;
+    const room = (mode: "bo1" | "bo3"): LobbyRead => ({ kind: "room", code: CODE, mode, host: { profileId: "p-ana", username: "Ana#1" } });
+    const joined = { status: 200, body: { matchId: "m-8", seriesId: null, code: CODE, seat: "p2", mode: "bo1" } };
+    remembered("d-two", "t-two");
+    let joins = 0;
+    const server = serveThree([room("bo1")], (call) => {
+      if (call.method !== "POST" || call.path !== roomJoin) return undefined;
+      joins += 1;
+      return joins > 1 ? joined : refusal(409, "full", "This room is full.");
+    });
+    show();
+    const card = await screen.findByTestId(lobbyTestid.joinCard, undefined, SLOW);
+    const select = await picker(lobbyTestid.deckSelect, "d-two");
+    fireEvent.change(select, { target: { value: "d-three" } });
+    fireEvent.click(within(card).getByTestId(lobbyTestid.joinRoom));
+    expect(await within(card).findByTestId(lobbyTestid.error, undefined, SLOW)).toHaveTextContent("This room is full.");
+    expect(readChallengeChoice()).toEqual({ mode: "random", deckId: "d-two", trioId: "t-two" });
+    fireEvent.click(within(card).getByTestId(lobbyTestid.joinRoom));
+    await waitFor(() => {
+      expect(window.location.pathname).toBe("/match/m-8");
+    }, SLOW);
+    expect(server.to("POST", roomJoin)[1]?.body).toEqual({ mode: "bo1", deckId: "d-three" });
+    expect(readChallengeChoice()).toEqual({ mode: "random", deckId: "d-three", trioId: "t-two" });
+    cleanup();
+
+    at(`/lobby/${CODE}`);
+    serveThree([room("bo3")]);
+    show();
+    await picker(lobbyTestid.trioSelect, "t-two");
+  });
+
+  it("R9176000 a duel's pick leaves the co-op memory alone, and a co-op or 2v2 pick leaves the challenge memory alone", async () => {
+    window.localStorage.setItem(COOP_DECK_KEY, "random");
+    remembered("d-one");
+    const duelServer = serveThree([duel("bo1")]);
+    show();
+    fireEvent.change(await picker(lobbyTestid.deckSelect, "d-one"), { target: { value: "d-two" } });
+    await waitFor(() => {
+      expect(readChallengeChoice().deckId).toBe("d-two");
+    }, SLOW);
+    expect(duelServer.to("POST", PICK)).toHaveLength(1);
+    expect(window.localStorage.getItem(COOP_DECK_KEY)).toBe("random");
+    cleanup();
+
+    for (const settings of [{ format: "coop", difficulty: "easy" }, { format: "2v2" }] as const) {
+      window.localStorage.setItem(COOP_DECK_KEY, "random");
+      const server = serveThree([lobby({ settings })]);
+      show();
+      fireEvent.change(await picker(lobbyTestid.deckSelect, "random"), { target: { value: "d-three" } });
+      await waitFor(() => {
+        expect(server.to("POST", PICK)).toHaveLength(1);
+      }, SLOW);
+      expect(window.localStorage.getItem(COOP_DECK_KEY)).toBe("d-three");
+      expect(readChallengeChoice()).toEqual({ mode: "random", deckId: "d-two", trioId: null });
+      cleanup();
+    }
   });
 });

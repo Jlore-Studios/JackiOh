@@ -1,4 +1,4 @@
-//! SPEC §8.16 VG #150 Munion Seed (R7767009, R7778006, R8906000, R767000). Its silent growth in hand is its
+//! SPEC §8.16 VG #150 Munion Seed (R7767009, R7778006, R8906000, R767000, R8853000). Its silent growth in hand is its
 //! own run's to the fuzz's I23 (R7767009).
 //! Engine C's hand growth (E12): `handGrowth` grows it at its holder's turn start while in hand, for good; on
 //! the field its own start-of-turn hook gives the same. The flag holds the printed `growth`, which the engine
@@ -8,15 +8,16 @@ use jackioh_engine::prelude::*;
 
 pub const ID: &str = "vainglorious-150";
 
-/// The printed `growth` of both faces, which the static flag holds.
-const GROWTH: i32 = 2;
+/// Each face's printed `growth`, its static flag's.
+pub(crate) const GROWTH: i32 = 2;
+const RADIANT_GROWTH: i32 = 4;
 
-fn seed() -> Script {
+pub(crate) fn seed(growth: i32) -> Script {
     Script {
         static_flags: Some(StaticFlags {
             hand_growth: Some(AttackHealth {
-                attack: GROWTH,
-                health: GROWTH,
+                attack: growth,
+                health: growth,
             }),
             ..StaticFlags::default()
         }),
@@ -30,14 +31,14 @@ fn seed() -> Script {
 
 pub fn script() -> CardScripts {
     CardScripts {
-        base: seed(),
-        radiant: seed(),
+        base: seed(GROWTH),
+        radiant: seed(RADIANT_GROWTH),
     }
 }
 
 /// R767000: before #8906 no tune moved its growth in hand.
 pub fn script_before_8906() -> CardScripts {
-    let mut face = seed();
+    let mut face = seed(GROWTH);
     if let Some(flags) = face.static_flags.as_mut() {
         flags.hand_growth_printed = Some(true);
     }
@@ -49,8 +50,12 @@ pub fn script_before_8906() -> CardScripts {
 
 #[cfg(test)]
 mod tests {
-    use super::{GROWTH, ID, script_before_8906};
+    use super::{GROWTH, ID, RADIANT_GROWTH, script_before_8906};
     use crate::testing::*;
+
+    fn growth_of(radiant: bool) -> i32 {
+        if radiant { RADIANT_GROWTH } else { GROWTH }
+    }
 
     fn seeded(radiant: bool, in_hand: bool) -> Scenario {
         let seed = card_spec(ID, radiant);
@@ -78,12 +83,12 @@ mod tests {
         for radiant in [false, true] {
             let s = seeded(radiant, true);
             let seed = seed_of(&s, true);
-            assert_eq!(param_value(s.state(), Some(&seed), "growth", Default::default()), GROWTH);
+            assert_eq!(param_value(s.state(), Some(&seed), "growth", Default::default()), growth_of(radiant));
         }
     }
 
     #[test]
-    fn r7767009_it_grows_2_2_at_each_of_its_holders_turn_starts_in_hand_and_on_the_field() {
+    fn r7767009_r8853000_it_grows_2_2_radiant_4_4_at_each_of_its_holders_turn_starts_in_hand_and_on_the_field() {
         for (radiant, start) in [(false, 1), (true, 2)] {
             for in_hand in [true, false] {
                 let mut s = seeded(radiant, in_hand);
@@ -91,43 +96,61 @@ mod tests {
                 s.end_turn();
                 s.expect_stats(seed.as_str(), json!({ "attack": start, "health": start }));
                 s.end_turn();
-                let grown = start + GROWTH;
+                let grown = start + growth_of(radiant);
                 s.expect_stats(seed.as_str(), json!({ "attack": grown, "health": grown }));
             }
         }
     }
 
-    fn grows_by(in_hand: bool, tune: fn(&mut Scenario, &str, &str) -> i32, tuned: i32, gained: i32) {
-        for (radiant, start) in [(false, 1), (true, 2)] {
-            let mut s = seeded(radiant, in_hand);
-            let seed = seed_of(&s, in_hand).id;
-            assert_eq!(tune(&mut s, &seed, "growth"), tuned);
-            s.end_turn().end_turn();
-            let grown = start + gained;
-            s.expect_stats(seed.as_str(), json!({ "attack": grown, "health": grown }));
+    /// A seed of the `radiant` face whose growth `tune` moves by `step`, grown once by `gained`.
+    fn grows_by(
+        radiant: bool,
+        in_hand: bool,
+        tune: fn(&mut Scenario, &str, &str) -> i32,
+        step: i32,
+        gained: i32,
+    ) {
+        let mut s = seeded(radiant, in_hand);
+        let seed = seed_of(&s, in_hand).id;
+        assert_eq!(tune(&mut s, &seed, "growth"), growth_of(radiant) + step);
+        s.end_turn().end_turn();
+        let grown = if radiant { 2 } else { 1 } + gained;
+        s.expect_stats(seed.as_str(), json!({ "attack": grown, "health": grown }));
+    }
+
+    #[test]
+    fn r8906000_a_buffed_seed_grows_1_1_more_in_hand_and_on_the_field() {
+        for in_hand in [true, false] {
+            for radiant in [false, true] {
+                grows_by(radiant, in_hand, crate::upgrade_number, 1, growth_of(radiant) + 1);
+            }
         }
     }
 
     #[test]
-    fn r8906000_a_buffed_seed_grows_3_3_in_hand_and_on_the_field() {
+    fn r8906000_a_nerfed_seed_grows_1_1_less_in_hand_and_on_the_field() {
         for in_hand in [true, false] {
-            grows_by(in_hand, crate::upgrade_number, 3, 3);
-        }
-    }
-
-    #[test]
-    fn r8906000_a_nerfed_seed_grows_1_1_in_hand_and_on_the_field() {
-        for in_hand in [true, false] {
-            grows_by(in_hand, crate::degrade_number, 1, 1);
+            for radiant in [false, true] {
+                grows_by(radiant, in_hand, crate::degrade_number, -1, growth_of(radiant) - 1);
+            }
         }
     }
 
     #[test]
     fn r8906000_r767000_the_kept_script_grows_a_buffed_seed_2_2_in_hand() {
         crate::under_kept(ID, script_before_8906(), || {
-            grows_by(true, crate::upgrade_number, 3, GROWTH);
-            grows_by(false, crate::upgrade_number, 3, 3);
+            grows_by(false, true, crate::upgrade_number, 1, GROWTH);
+            grows_by(false, false, crate::upgrade_number, 1, GROWTH + 1);
         });
+    }
+
+    /// R767000: an older catalog declares 2 on both faces, and its kept script's flag is 2 as well.
+    #[test]
+    fn r767000_the_kept_scripts_flag_a_radiant_seed_at_the_base_growth() {
+        for kept in [crate::history::munion_seed_before_8853(), script_before_8906()] {
+            let flags = kept.radiant.static_flags.expect("the flags");
+            assert_eq!(flags.hand_growth, Some(AttackHealth { attack: GROWTH, health: GROWTH }));
+        }
     }
 
     /// On the field each text runs.

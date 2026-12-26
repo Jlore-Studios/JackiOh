@@ -570,6 +570,10 @@ with the card's identity, and the golden texts leave it out (R4423000). Since #8
 optional `tokenFace: TokenFace` (`{ statsOverride?, armorOverride? }`), what a dead unit token was summoned
 as, and so does the recursion log's `DeathRecord`; the rules read it (`effects::DeadCopy`), `view_for`
 removes it with the card's identity, and `hash_state` and the golden texts leave it out (R8817000).
+Since #8974 it also carries an optional `killerController: PlayerId`, who controlled the killer as it died,
+set only when the killer died in the same check as a unit token or as a stolen card a destroy-to-exile aura
+exiled; the rules read it (`market_auras::destroyer_of`), `view_for` removes it for both seats, and
+`hash_state` and the golden texts leave it out (R8974001).
 
 ### 6.5 Mutation convention and the per-call sink
 
@@ -826,7 +830,8 @@ pub fn build_ai_deck(rng: &mut Rng, size: i32, options: &AiDeckOptions) -> Vec<S
     // `leanSet`, R1370: at least ceil(size × AI_DECK.lean_min_share) of the deck from that set; absent, the
     // pre-R1370 draw, a pick that would cost the theme's and the units' floors drawn again from the same
     // roll, R4784000; `format: Option<Format>`, R6368000: only that format's sets dealt, as gating every set
-    // outside it would; absent, every set; `even: bool`, R9133000: every card about as likely, the gather lane's)
+    // outside it would; absent, every set; `even: bool`, R9133000: every card about as likely, the gather lane's;
+    // `primed: bool`, R9288000: a player's random deck, `AiDeckOptions::player()`, primed by its first cards)
 pub fn build_ai_deck_traced(rng: &mut Rng, size: i32, options: &AiDeckOptions) -> TracedAiDeck;  // { deck, lean_forced }
 pub fn redact(state: &GameState, seat: PlayerId) -> GameState;
 pub fn ai_to_act(state: &GameState, seat: PlayerId) -> bool;
@@ -1187,8 +1192,8 @@ mpsc channel. Time: `tokio::time::pause()` and `advance()` replace the TS manual
   `serverConfig.ts`), and the client reads only a frame of the version it knows, keeps the newest in its
   match snapshot and polls neither GET while its open socket has sent one.
 - **The dev dashboard's player lookups** (#6080, R6080000): two more `Active` routes in `api/admin.rs`,
-  behind `admin_caller` as every `/api/admin/*` route is, which only `apps/admin` sends (its Worker
-  forwards all of `/api/admin/`). `GET /api/admin/players?name=` → `{ players, more }`, each player
+  behind `admin_caller` as every `/api/admin/*` route is, which nothing sends since
+  the dashboard's app went (R9312000). `GET /api/admin/players?name=` → `{ players, more }`, each player
   `{ profileId, username, createdAt, lastSeenAt, rating: { constructed, random }, banned }` (each rating
   `{ rating, deviation, volatility }`, `lastSeenAt` `null` when never seen), at most `ADMIN_PLAYERS_PAGE`;
   a name under `ADMIN_PLAYERS_NAME_MIN_LENGTH` is 400. `GET /api/admin/players/:profileId/matches?before=`
@@ -1455,6 +1460,7 @@ Holes the Wave 2 reconcilers found, each settled once and applied to the code (`
 - **§14.2, the arena's records:** `pilots` are both `"ai"` (R376's `Pilot` allows only `human`/`ai`); the two agents are named in the record's `id`, `dev:<patch>:arena:<a>-vs-<b>:<seed>`.
 - **§11.3, the Docker build stage** (part 35): `rust:1.97-slim-bookworm`, not `rust:1.97-slim` (that tag is Debian trixie, whose glibc 2.38 the bookworm runtime lacks; the binary would not start).
 - **§6.1 / §13.2, the unit view (#849, R849000):** `UnitView` carries `sick` (`combat::is_asleep`) and `attackReason` (`combat::why_cannot_declare`, now `pub`); a view field moves only the golden `v` hashes, so `golden bless` (retired in #2578) rewrote those alone.
+- **§6.3 / §9, price Auras over a player (issue #9125, R9125000):** `cost_rules` gains `cost_auras_over(state: &GameState, player: PlayerId) -> impl Iterator<Item = CostAura>`, the field's price Auras and bans reaching what `player` would play, whatever the card; `cost_auras_for` filters it for one card. The AI prices a hidden hand by it.
 - **§6.1 / §10.8, the Death icon (issue #8394, R8394000):** `UnitView` gains `hasDeath?: true` (`grants::has_death_ability`: the unit's current script has a Death hook, or it holds a granted Death, a script whose hook is always there reading `Script.death_when` for the condition; a Vanilla or Dormant card has none). `golden::view_texts` strips it, so no golden hash moves. Nothing else on the wire changes: the Durability icon reads the `Durability n` keyword the view already carries (R5236031).
 - **§6.1 / §6.6, counts kept on a unit (#2321, R2321000):** `Script` gains `tallies: Option<TallyHook>`, a pure read of `ConditionContext` returning `Vec<UnitTally>` (`{ instance_id, value, goal }`), combined across a Fuse's ingredients in order as `preview` is; `UnitView` carries `tallies: Option<Vec<TallyView>>` (`{ defId, value, goal }`, `preview::tallies_on`), absent when no card counts the unit, so no golden hash moves for a game without one.
 - **§6.1 / §6.6, where an ability comes from (#3291, R3291000):** `Script` gains `activation_sources: Vec<ActivationSource>`, one per `activations` entry on a fused script (`fuse.rs` `script_record`, concatenated in ingredient order as `activations` is), empty on a card's own; `ActivationView` carries `printedOn: Option<ActivationSource>` (`{ defId, radiant? }`, `activate::activation_views_for`), absent on a card's own ability and the engine's. It dresses the view and plays no part in the game, so `testkit::golden::view_texts` leaves it out as it does `sourceDefId`, and a trace recorded on either side of it replays on the other.
@@ -1516,5 +1522,6 @@ Holes the Wave 2 reconcilers found, each settled once and applied to the code (`
 - **§9.9 / §10.1, one quest priced by the AI (issue #9126, R9126000):** `subsystems::shown_progress_of(&GameState, &CardInstance, &QuestDef) -> (i32, i32)`, the progress and goal a card shows (R9022000), is public, and `subsystems::complete_quest(&mut EngineSink, card_id, quest_id)` marks one open quest of a card met. The AI's root probe alone calls it. No state, view or wire shape changes, and every game plays and hashes as before.
 
 **§9.11, the gather lane's even deal (issue #9133, R9133000):** `AiDeckOptions` gains `even` (absent, `false`). The AI crate gains `EvenDeal { new_cards }`, `DEV_NEW_CARD_WEIGHT` and `even_dev_game_config`, and `DevRunOptions` gains `even: Option<EvenDeal>`, which `cargo jackioh stats --even` fills. No state, view or wire shape changes, and every other deal is what it was.
+- **§9.9, a player's random deck is primed (issue #9288, R9288000):** `AiDeckOptions` gains `primed` (absent, `false`) and the constructor `player()`, which every player's deal uses; `AI_DECK` gains `primers`, `primersLeaning`, `primedCards` and `primedBoost`, which the client reads from the module. No state, view or wire shape changes, and every unprimed deal is what it was.
 
 **§6.3 / §10.1, a Unit's death counted by name (issue #9234, R9234000):** `GameState` gains `namedDeaths: Option<IndexMap<String, NamedDeaths>>` (`{ turn, ids }`, generated `NamedDeaths.ts`, absent until a counted card dies) and `StaticFlags` gains `death_name: Option<String>` (kept by a Fuse); `state_check::collect` records them before any Death runs, and `query::first_of_name_to_die` reads them. No view carries it, and a game without such a card hashes as before.

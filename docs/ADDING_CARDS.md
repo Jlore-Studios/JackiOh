@@ -23,7 +23,7 @@ index in three digits after a `c`, then its slug with every `-` and `.` an `_` (
 | 2 | `crates/cards/catalog.json` | the entry, after the set's highest card index and before its shared tokens (`T-AI-…`); a token follows its card; it carries a `flavor`, chosen by [https://github.com/Jlore-Studios/JackiOh/blob/9c9bcbd99ad3e395f5e98cd62309f5993e6f438a/docs/polish/8-flavor.md](https://github.com/Jlore-Studios/JackiOh/blob/9c9bcbd99ad3e395f5e98cd62309f5993e6f438a/docs/polish/8-flavor.md) (a change to a flavor alone needs no fragment, R1437000). The file holds a card a line (R5289000): write the entry, then run `cargo jackioh format-json`, which lays it out | `catalog check`, `tests/cross/catalog.rs`, `format-json --check` |
 | 3 | `crates/cards/src/scripts/classic_plus/cNNN_slug.rs` | the script and its tests in one file ([§2](#2-templates)) | the build: `build.rs` refuses a catalog id with no file; `acceptance.rs` (`scripts_every_card_file_holds_its_tests_or_names_its_prover`) refuses a script with no `mod tests` and no `// No mod tests: … (<file>.rs)` waiver. A card of a series calls its body in `src/scripts/series/` (R8784000, [cards README §1](../crates/cards/README.md#1-the-card-file)), which also says how one card leaves it |
 | 4 | `crates/cards/tests/cross/catalog.rs` and `crates/cards/src/census.rs` | the card's fixture row in `CLASSIC_PLUS`; in `CENSUS` its set's `cards` (a token: its index in `card_defined_tokens` or `shared_tokens`) and its rarity's count, and in `tag_count` each tag it carries but Token. Every total and each set's fixture-row count is the census's sum | `tests/cross/catalog.rs`, `catalog check`, `cargo test -p jackioh-tools` |
-| 5 | `docs/radiant-audit.md` | one row `\| <id> \| <name> \| <verdict> \| <reasoning> \|` in the last section: the verdict against R275 (the Radiant face must be about twice the base face; doubling stats alone is not enough for a unit with text) and its reasoning are yours, and the name is `cargo jackioh names`'s | `tests/cross/radiant_standard.rs` |
+| 5 | `docs/radiant-audit.md` | one row `\| <id> \| <name> \| <verdict> \| <reasoning> \|` in the last section: the verdict against R275 and R8853000 (the Radiant face aims at 2.5 times the base effect and no number is over 3 times it; doubling stats alone is not enough for a unit with text) and its reasoning are yours, and the name is `cargo jackioh names`'s | `tests/cross/radiant_standard.rs` |
 | 6 | `apps/web/src/audio/card-audio.json5` | the card's entry in catalog order, its name comment written by `cargo jackioh names`: the voice of a Unit's play, attack and death lines (R1448), of anything else's cast line, and any effects (R655; the file's header says how). A card may also carry the recurring hooks, `startOfTurn`, `endOfTurn`, `whenever` (only when every trigger of its script declares its condition in `when`, R5194002), `activate`, `hit` and a Unit's `hurt`, each a voice, an effect or both (R5188000), and those of the hooks R5189000 marks, `onPlayHook`, `allyAttacked`, `allyAttack`, `startOfGame`, `entersHand`, `delayed` and a Unit's `whenAttacks`, `afterAttack` and `afterAttacked` (R5189001), and any hook's effect may be a list played in order (a wind-up, the release, a tail). The lines' words are row 7's. A card in a range the census lists (`sound-space.test.ts` `CENSUS_RANGES`, read from its set's file, `apps/web/src/audio/census/<set>.json5`, which a new set adds: #6050) meets its rarity's floor of sounds added (each effect of a list counted, R5192000) and stays under its ceiling of lines (R5188001), each new line in words no other line has (R5194001) | `voice-lines.test.ts`, `voiceData.test.ts`, `sound-space.test.ts`, the tools' `export_card_text.rs` |
 | 7 | `crates/cards/card-text.yaml` | the card's entry in catalog order, its name comment written by `cargo jackioh names` (#2498; the file's header says how): its `flavour`, one short line in the source notes' voice, no rules words, at most 120 characters (R660); its `voice` lines, one for each hook row 6 gives a voice, under the hook's name, any of them a list, a pool the client picks one of each time (R5188000), and every line added since R5188001 four words at most; and its `zh` (row 11). Then run `cargo test -p jackioh-tools --test export_card_text`, which writes `crates/cards/flavour.json`, `crates/cards/chinese.json` and `apps/web/src/audio/voice-text.json` from it, and commit them. It is not card data, so no fragment claims it | `crates/tools/tests/export_card_text.rs`, `tests/cross/flavour.rs`, `apps/web/src/cards/flavour.test.tsx`, `voice-lines.test.ts` |
 | 8 | a pinned pool, when the card joins one | `tests/cross/query.rs` names the pools the spec pins down card by card (the KY pool, the (1) Cost Traps, R35's Legendaries, …). No spec row or keyword list needs the card: `spec/CARDS.md`, the cards by keyword, tag and pool, is written from the catalog (#3804) | `tests/cross/query.rs` |
@@ -94,6 +94,47 @@ reads: `SetName`, the catalog order, the sets that ship, the deck codes' set off
 
 Its cards still need their own files, row by row above: the catalog entries, the fixture rows, the FX table
 (`apps/web/src/fx/cards/<set>.json5`), the art, the sounds and the text.
+
+### A Battlegrounds card
+
+The Battlegrounds set (id segment `battlegrounds`, `BG #N`) holds the eight-player mode's own cards. It stays `HeldSinglePlayer`
+for good (R9249052), so no pool, pack, deck, Almanac list or statistic of the card game reaches one, no fragment names one
+(no row 9), and the census's totals don't move. A game pinned to an older version finds the set at the build's definition, as the
+Puzzle Box's (R8363004), so `crates/run` looks its cards up under any version. Two kinds of card differ in what they touch.
+
+**A rewrite** of a card players know carries `"lookOf": "<the original's id>"` in its catalog entry and wears that card's
+picture, sounds, effects, intro and flavour line everywhere (R9249053, `apps/web/src/cards/lookOf.ts`). Its `name`, `type`,
+`rarity` and `flavor` are its original's (`catalog check` holds them), its Chinese name too, and a test that means it uses its id,
+since a name alone means the original. Copy BG #1 (`battlegrounds-001`); the files are:
+
+| # | File | What changes |
+|---|---|---|
+| 1 | `spec/08-catalog/8.18-battlegrounds.md` | the card's row |
+| 2 | `crates/cards/catalog.json` | the entry, last in the file, with `lookOf` after `loc`; then `cargo jackioh format-json` |
+| 3 | `crates/cards/src/scripts/battlegrounds/cNNN_slug.rs` | the script and its tests |
+| 4 | `crates/cards/tests/cross/catalog.rs`, `crates/cards/src/census.rs` | its row in `BATTLEGROUNDS`; the set's `cards` and its rarity's count |
+| 5 | `crates/cards/card-text.yaml` | its entry with `zh` alone, no `flavour` and no `voice`; then `cargo test -p jackioh-tools --test export_card_text` |
+
+It has no line in `card-audio.json5`, `fx/cards/battlegrounds.json5`, `music-cards.json`, the scene recipes, the motion and
+diorama lists or `docs/art-direction/`, and `scripts/art_direction.py check` refuses one there. `docs/radiant-audit.md` takes a row
+only when the Radiant face is not plainly double: other text or keywords, or a stat or a declared number that is not exactly
+twice the base's (R9249054). Declare every number the text prints in `params`, so the same text serves both faces. As for any
+card, a text that leaves its target or its count unsaid takes an entry in `crates/shared/data/long-texts.json` (row 13), a
+prompt its Chinese in `zh-CN.json` (row 11), and a Trap its row in the bots' table (`crates/ai/src/config.rs`).
+
+**A card new to the mode** has no `lookOf`. It touches the files above and those a rewrite borrows:
+
+| # | File | What changes |
+|---|---|---|
+| 6 | `crates/cards/card-text.yaml` | its `flavour`, and its `voice` lines |
+| 7 | `apps/web/src/audio/card-audio.json5` | its voices and effects (row 6 of §1) |
+| 8 | `apps/web/src/fx/cards/battlegrounds.json5` | its line (row 12 of §1); the counts in `fx/cards/coverage.test.ts` and `routes/dev/fx.test.tsx` move |
+| 9 | `apps/web/src/cards/art/battlegroundsRecipes.ts` | its row in `BATTLEGROUNDS_SCENE_CARDS`: what stands in the tavern |
+| 10 | `docs/art-direction/groups/battlegrounds.json` | its brief; the first one creates the file. Then `python3 scripts/art_direction.py accept <id>` |
+| 11 | a Legendary or Mythic: `apps/web/src/cards/art/motion.ts` (`RARE_CARDS`, at its end), `fx/cards/signature.test.ts` (`SIGNATURE_PENDING`); a Mythic also a diorama in `cards/art/dioramas/battlegrounds/`, listed in `dioramas/index.ts`, the first with the folder's row in `dioramas.test.ts` (`SET_DIRS`) | its motion, its place in the queue for a signature animation, its diorama |
+| 12 | `crates/cards/patches/pending/<slug>.json` | a `--visual` fragment for the pull request, since row 9 is under `apps/web/src/cards/` (R2529000) |
+
+A pool of the mode's own names the set or the card (`"set": "Battlegrounds"`, or `defId`).
 
 ## 2. Templates
 

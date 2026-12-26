@@ -10,6 +10,8 @@
 //! - A challenge lapses `CHALLENGE_TTL_MS` after it was made, its room with it; the sweeper
 //!   (`CHALLENGE_SWEEP_INTERVAL_SECONDS`) then deletes its row.
 //! - R3214000: each change, a lapse among them, is pushed to both accounts' `/ws/social` sockets.
+//! - R9208000: a bot token's challenge ends once its token can no longer play a person: it is left out of
+//!   its friend's list, and its friend's join closes it ([`admit_join`]).
 
 use std::sync::Arc;
 use std::time::Duration;
@@ -26,6 +28,7 @@ use crate::api::http::{
 };
 use crate::api::queue::new_uuid;
 use crate::app::App;
+use crate::bot_api::people::plays_people;
 use crate::bot_api::people_store::BotChallengeRow;
 use crate::config::{CHALLENGE_SWEEP_INTERVAL_SECONDS, CHALLENGE_TTL_MS};
 use crate::db::store::{ChallengeRow, ChallengeState, QueueMode, StoreError, Tx};
@@ -151,11 +154,13 @@ pub async fn create_as(app: &Arc<App>, req: Req, token_id: Option<String>) -> Ap
     ))
 }
 
-/// The challenges `GET /api/social` answers (B48, B57, R3210000).
+/// The challenges `GET /api/social` answers (B48, B57, R3210000). R9208000: a token's challenge is received
+/// only while its token may play a person, so never while the Bot API is off (`bot_api_live`).
 pub(crate) async fn open_challenges(
     tx: &mut Tx<'_>,
     me: &str,
     now: i64,
+    bot_api_live: bool,
 ) -> Result<(Vec<Challenge>, Vec<Challenge>), StoreError> {
     let open = tx.challenges_open_of(me, now).await?;
     let named: Vec<String> = open
@@ -181,14 +186,19 @@ pub(crate) async fn open_challenges(
     }
     let tokens_of = tx.bot_tokens_list_of(&owners).await?;
     let mut badges: IndexMap<String, BotBadge> = IndexMap::new();
+    // R9208000: the challenges whose own token can no longer play them.
+    let mut ended: Vec<&str> = Vec::new();
     for row in &by_token {
         let Some(owner) = owner_of(&row.challenge_id) else {
             continue;
         };
-        let Some(token) = tokens_of
+        let token = tokens_of
             .get(&owner.id)
-            .and_then(|tokens| tokens.iter().find(|token| token.id == row.token_id))
-        else {
+            .and_then(|tokens| tokens.iter().find(|token| token.id == row.token_id));
+        if !bot_api_live || !token.is_some_and(|token| plays_people(token, now)) {
+            ended.push(&row.challenge_id);
+        }
+        let Some(token) = token else {
             continue;
         };
         badges.insert(
@@ -213,7 +223,7 @@ pub(crate) async fn open_challenges(
     };
     let incoming: Vec<Challenge> = open
         .iter()
-        .filter(|row| row.to_profile == me)
+        .filter(|row| row.to_profile == me && !ended.contains(&row.id.as_str()))
         .filter_map(&challenge_of)
         .collect();
     let outgoing: Vec<Challenge> = open
@@ -264,23 +274,97 @@ async fn close(
     Ok(no_content())
 }
 
+/// What a join of a room code meets.
+enum Join {
+    /// No challenge's room, or one the joiner may join.
+    Open,
+    /// B49, R1689000: a challenge's room that is not the joiner's to join.
+    Refused,
+    /// R9208000: the joiner's own challenge, made by a bot token that can no longer play it.
+    Ended(ChallengeRow),
+}
+
+/// The joiner is judged before the token, so nobody but the challenged friend ever meets [`Join::Ended`].
+async fn join_of(app: &App, tx: &mut Tx<'_>, code: &str, joiner: &str) -> Result<Join, StoreError> {
+    let now = now_ms();
+    let Some(challenge) = tx.challenges_open_for_room(code, now).await? else {
+        return Ok(Join::Open);
+    };
+    if challenge.to_profile != joiner || !are_friends(tx, joiner, &challenge.from_profile).await? {
+        return Ok(Join::Refused);
+    }
+    // No row: a person's challenge. Read with the Bot API off too, which joins no token's challenge.
+    let by_token = tx.bot_challenges_of(std::slice::from_ref(&challenge.id)).await?;
+    let Some(by_token) = by_token.first() else {
+        return Ok(Join::Open);
+    };
+    if app.bot_api_live {
+        let tokens_of = tx
+            .bot_tokens_list_of(std::slice::from_ref(&challenge.from_profile))
+            .await?;
+        // The challenge's own token, never another of its account's.
+        let plays = tokens_of
+            .get(&challenge.from_profile)
+            .into_iter()
+            .flatten()
+            .any(|token| token.id == by_token.token_id && plays_people(token, now));
+        if plays {
+            return Ok(Join::Open);
+        }
+    }
+    Ok(Join::Ended(challenge))
+}
+
+/// The one answer every refused join of a challenge's room gets: an unknown code's (R1689000).
+fn room_not_open() -> ApiError {
+    not_found("that lobby code isn't open")
+}
+
 /// B49, R1689000: a challenge's room is its friend's to join while the two are friends and neither blocks
-/// the other; anyone else gets an unknown code's answer.
+/// the other, and (R9208000) while a token that made it may still play a person; anyone else gets an unknown
+/// code's answer. Reads only: the join is [`admit_join`].
 pub async fn assert_may_join(app: &App, code: &str, joiner: &str) -> Result<(), ApiError> {
     let mut tx = app.db.begin(Some(joiner)).await?;
-    let challenge = tx.challenges_open_for_room(code, now_ms()).await?;
-    let may_join = match &challenge {
-        Some(challenge) => {
-            challenge.to_profile == joiner && are_friends(&mut tx, joiner, &challenge.from_profile).await?
-        }
-        None => true,
-    };
+    let join = join_of(app, &mut tx, code, joiner).await?;
     tx.commit().await?;
-    if may_join {
-        Ok(())
-    } else {
-        Err(not_found("that lobby code isn't open"))
+    match join {
+        Join::Open => Ok(()),
+        Join::Refused | Join::Ended(_) => Err(room_not_open()),
     }
+}
+
+/// The join's own check: [`assert_may_join`]'s answer, and (R9208000) a challenge its token ended is closed
+/// as canceled, its room freed and both accounts told.
+pub async fn admit_join(app: &App, code: &str, joiner: &str) -> Result<(), ApiError> {
+    let mut tx = app.db.begin(Some(joiner)).await?;
+    let challenge = match join_of(app, &mut tx, code, joiner).await? {
+        Join::Open => {
+            tx.commit().await?;
+            return Ok(());
+        }
+        Join::Refused => {
+            tx.commit().await?;
+            return Err(room_not_open());
+        }
+        Join::Ended(challenge) => challenge,
+    };
+    // `None`: its challenger closed it meanwhile, and freed its room.
+    let closed = tx
+        .challenges_close(&challenge.id, ChallengeState::Canceled)
+        .await?;
+    if closed.is_some() {
+        release_room(&mut tx, &challenge.room_code).await?;
+    }
+    // Committed before the refusal is answered, and before the push opens a transaction of its own.
+    tx.commit().await?;
+    if closed.is_some() {
+        push_social(app, &[&challenge.from_profile, &challenge.to_profile]).await;
+        log_info(
+            "challenge.closed",
+            json!({ "challengeId": challenge.id, "profileId": joiner, "state": ChallengeState::Canceled }),
+        );
+    }
+    Err(room_not_open())
 }
 
 pub async fn sweep(app: &App) -> Result<i64, ApiError> {

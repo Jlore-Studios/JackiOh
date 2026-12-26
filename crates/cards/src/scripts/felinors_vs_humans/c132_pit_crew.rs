@@ -1,4 +1,4 @@
-//! SPEC §8.14 FvH #132 Plagiarized: Pit Crew (R2195003, R4577000, §2.2, R5235001).
+//! SPEC §8.14 FvH #132 Plagiarized: Pit Crew (R2195003, R4577000, §2.2, R5235001, R8853000).
 //! A copy of IA #60 as of the set's founding (FV4), not a re-export; no change. Core #35 Lunar Eclipse's
 //! `costDiscount` narrowed to Units (`onlyType`): the next Unit played this turn costs `discount` less, spent on
 //! that play (`oncePerTurn`, `thisTurn`, §2.2); a Spell neither uses nor spends it.
@@ -23,7 +23,6 @@ pub fn script() -> CardScripts {
         })),
         ..Script::default()
     };
-    // Same script: the Radiant face's 3 is its declared `discount`.
     let radiant = base.clone();
     CardScripts { base, radiant }
 }
@@ -35,6 +34,7 @@ mod tests {
     use crate::testing::*;
 
     const TWO: &str = "stand-in (2) 2/2";
+    const FIVE: &str = "stand-in (5) 2/2";
     const SPELL: &str = "stand-in (1) Spell";
 
     fn board(hand: Value) -> Scenario {
@@ -80,14 +80,14 @@ mod tests {
         use super::*;
 
         #[test]
-        fn the_next_unit_costs_3_less_and_the_one_after_full_price() {
-            let mut s = board(hand(true));
+        fn the_next_unit_costs_4_less_and_the_one_after_full_price() {
+            let mut s = board(json!([card_spec(ID, true), FIVE, TWO, SPELL]));
             s.play(ID, json!({ "zone": 1 }));
-            s.play(TWO, json!({ "zone": 2 }));
-            s.expect_mana(P1, 9);
+            s.play(FIVE, json!({ "zone": 2 }));
+            s.expect_mana(P1, 8);
 
             s.play(TWO, json!({ "zone": 3 }));
-            s.expect_mana(P1, 7);
+            s.expect_mana(P1, 6);
         }
 
         #[test]

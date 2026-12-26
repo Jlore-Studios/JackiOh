@@ -235,9 +235,17 @@ fn sort_in_creation_order(cards: &mut Vec<&CardInstance>) {
     });
 }
 
-/// The cards of `player`'s library, oldest first.
-pub(crate) fn library_in_creation_order(state: &GameState, player: PlayerId) -> Vec<&CardInstance> {
-    let mut cards: Vec<&CardInstance> = state.players[player].library.iter().collect();
+/// The cards of `player`'s library that `keep` takes, oldest first.
+pub(crate) fn library_in_creation_order(
+    state: &GameState,
+    player: PlayerId,
+    keep: impl Fn(&CardInstance) -> bool,
+) -> Vec<&CardInstance> {
+    let mut cards: Vec<&CardInstance> = state.players[player]
+        .library
+        .iter()
+        .filter(|card| keep(card))
+        .collect();
     sort_in_creation_order(&mut cards);
     cards
 }
@@ -1272,6 +1280,10 @@ fn offer_to_death_watches(sink: &mut EngineSink<'_>, event: &GameEvent) -> Vec<Q
             "watcher".to_string(),
             Value::String(controller.as_str().to_string()),
         );
+        // R5238009: only where asked, as the queue is hashed (R767000).
+        if let Some(asked) = data.get_mut(crate::effects::delay::DEATH_WATCH_DEF_KEY) {
+            *asked = Value::String(def_id.clone());
+        }
         let entry = QueuedTrigger {
             id: entry_id,
             seq,

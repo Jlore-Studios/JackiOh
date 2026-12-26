@@ -90,6 +90,16 @@ export function unreadExports(support: ReadonlyMap<string, string>, all: Readonl
   return unread;
 }
 
+/** #9246: what puts a fixture account in a game, a lobby or the queue: the two POSTs, `enqueue` and a seat's socket. */
+const TAKES_A_SEAT = /apiUrl\("\/api\/(?:rooms|queue)"\)|\benqueue\(|\bwsPlayer\(\{\s*action: "connect"/;
+/** What frees it first: `cy.freeAccount`, or R144's reseed, which wipes every row. */
+const FREES_ACCOUNTS = /\bcy\.freeAccount\(|apiUrl\(E2E_RESEED_PATH\)/;
+
+/** #9246: the specs that take a seat and never free one, so they meet whatever game the specs before them left. */
+export function unfreedSpecs(specs: ReadonlyMap<string, string>): string[] {
+  return [...specs].filter(([, text]) => TAKES_A_SEAT.test(text) && !FREES_ACCOUNTS.test(text)).map(([file]) => file);
+}
+
 describe("#5269 e2e/support holds no copy of a web test id", () => {
   it("#5269 the scan finds a constant whose value the web exports, and only that one", () => {
     const text = 'export const LOBBY_LEAVE = "lobby-leave";\nexport const LOSS_POP = ".loss-pop";\n';
@@ -109,6 +119,27 @@ describe("#5269 e2e/support holds no copy of a web test id", () => {
       copiedTestids(text, exported).map((copy) => `${file}: ${copy}`),
     );
     expect(copies, "import these from the web's own testids.ts (or contract.ts's testid) instead").toEqual([]);
+  });
+});
+
+describe("#9246 a networked spec starts from accounts in no game", () => {
+  it("#9246 the scan finds a networked spec that frees no account", () => {
+    const room = 'cy.request({ method: "POST", url: apiUrl("/api/rooms") });\n';
+    const specs = new Map([
+      ["room.cy.ts", room],
+      ["queue.cy.ts", "enqueue(accounts.p1(), {});\n"],
+      ["socket.cy.ts", 'cy.wsPlayer({\n  action: "connect",\n});\n'],
+      ["freed.cy.ts", `cy.freeAccount(accounts.p1());\n${room}`],
+      ["reseeded.cy.ts", `cy.request({ method: "POST", url: apiUrl(E2E_RESEED_PATH) });\n${room}`],
+      ["hotseat.cy.ts", "cy.endTurn();\n"],
+    ]);
+    expect(unfreedSpecs(specs)).toEqual(["room.cy.ts", "queue.cy.ts", "socket.cy.ts"]);
+  });
+
+  it("#9246 every spec that opens a lobby, queues or connects a seat frees its accounts or reseeds first", () => {
+    const specs = tracked("e2e/cypress/e2e", /\.cy\.ts$/);
+    expect([...specs.values()].filter((text) => TAKES_A_SEAT.test(text)).length).toBeGreaterThan(10);
+    expect(unfreedSpecs(specs), "call cy.freeAccount for each account in a beforeEach").toEqual([]);
   });
 });
 

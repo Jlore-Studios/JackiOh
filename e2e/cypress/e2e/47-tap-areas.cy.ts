@@ -22,7 +22,7 @@ import { patchTestid } from "../../../apps/web/src/patches/testids.ts";
 import { practiceTestid } from "../../../apps/web/src/practice/testids.ts";
 import { allCardIds } from "../../support/cards.ts";
 import { MENU_SIZES, accounts, constants, routes, seedFor, timeouts, viewports, type MenuSize } from "../../support/config.ts";
-import { HIT_MIN_PX, PX_DIGITS, emulateTouch, expectHitAreas, hitAreaProblems } from "../../support/hitAreas.ts";
+import { HIT_MIN_PX, PX_DIGITS, emulateTouch, expectHitAreas, hitAreaProblems, measuredControls } from "../../support/hitAreas.ts";
 import { expectNoRefusal, watchRefusals } from "../../support/refusals.ts";
 import { visitStatsFigures } from "../../support/stats.ts";
 import {
@@ -39,6 +39,7 @@ import {
   SHOP_CATEGORY_PACKS,
   SHOP_PANEL,
   SHOP_STOREFRONT,
+  SITE_FOOTER,
   deckRowId,
   promptOf,
   ts,
@@ -175,6 +176,16 @@ function expectMenuHitAreas(size: MenuSize): void {
   expectNoRefusal();
 }
 
+/** Every element `selector` finds is among the controls measured where the window now is. */
+function expectMeasured(selector: string): void {
+  cy.window().should((win) => {
+    const measured = measuredControls(win);
+    const wanted = Array.from(win.document.querySelectorAll(selector));
+    expect(wanted.length, `${selector} is drawn`).to.be.greaterThan(0);
+    expect(wanted.filter((el) => !measured.includes(el)).map((el) => el.textContent), `unmeasured ${selector}`).to.deep.eq([]);
+  });
+}
+
 describe(`47 — every control under a finger takes a tap across ${String(HIT_MIN_PX)}x${String(HIT_MIN_PX)} px (issue #2122)`, () => {
   after(() => {
     emulateTouch(false);
@@ -247,6 +258,13 @@ describe(`47 — every control under a finger takes a tap across ${String(HIT_MI
             for (const card of $cards.toArray()) expect(getComputedStyle(card).opacity, "a dealt card").to.eq("1");
           });
           expectMenuHitAreas(size);
+          // R9230000: the measure sees the window alone, so the About section's links and the footer's are measured scrolled to.
+          cy.get(ts(landingTestid.about), { timeout: timeouts.view }).scrollIntoView().should("be.visible");
+          expectHitAreas(size);
+          expectMeasured(`${ts(landingTestid.about)} a`);
+          cy.scrollTo("bottom");
+          expectMenuHitAreas(size);
+          expectMeasured(`${ts(SITE_FOOTER)} a`);
         });
 
         it("R2122000 /, the settings open", () => {

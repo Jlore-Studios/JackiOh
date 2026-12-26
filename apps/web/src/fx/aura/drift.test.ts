@@ -4,8 +4,12 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  AURA_BOUNDARY_ARC_WIDTH_PX,
+  AURA_BOUNDARY_ARCS,
+  AURA_BOUNDARY_LINE_PX,
   AURA_BURST_MOTES,
   AURA_EDGE_REST_OPACITY,
+  AURA_FADE_IN_MS,
   AURA_FADE_OUT_MS,
   AURA_MOTE_DENSITY_PER_KPX2,
   AURA_MOTE_MIN_SPACING_PX,
@@ -291,10 +295,10 @@ describe("R7602000 sparse motes, pulses and bursts", () => {
       expect(gap, `pulse ${String(i)}`).toBeLessThanOrEqual(AURA_PULSE_MAX_MS + FX_MAX_DT_MS);
     }
     for (const look of ALL_LOOKS) {
-      expect(auraEdgeOpacity(look, false), look).toBe(AURA_EDGE_REST_OPACITY);
-      expect(auraEdgeOpacity(look, false), look).toBeLessThanOrEqual(AURA_EDGE_REST_OPACITY);
-      expect(auraEdgeOpacity(look, true), look).toBe(auraLookSpec(look).edge);
-      expect(auraEdgeOpacity(look, true), look).toBeGreaterThan(AURA_EDGE_REST_OPACITY);
+      expect(auraEdgeOpacity(look, false, "side"), look).toBe(AURA_EDGE_REST_OPACITY);
+      expect(auraEdgeOpacity(look, false, "side"), look).toBeLessThanOrEqual(AURA_EDGE_REST_OPACITY);
+      expect(auraEdgeOpacity(look, true, "side"), look).toBe(auraLookSpec(look).edge);
+      expect(auraEdgeOpacity(look, true, "side"), look).toBeGreaterThan(AURA_EDGE_REST_OPACITY);
     }
   });
 
@@ -321,5 +325,86 @@ describe("R7602000 sparse motes, pulses and bursts", () => {
     expect(AURA_PULSE_MIN_MS).toBeLessThan(AURA_PULSE_MAX_MS);
     expect(AURA_TRICKLE_MIN_MS).toBeLessThan(AURA_TRICKLE_MAX_MS);
     expect(AURA_EDGE_REST_OPACITY).toBeGreaterThanOrEqual(0);
+  });
+});
+
+/** A 2D context that records every path stroked, point by point. */
+function pathContext() {
+  const paths: { x: number; y: number }[][] = [];
+  let path: { x: number; y: number }[] = [];
+  const add = (x: number, y: number): void => {
+    path.push({ x, y });
+  };
+  const ctx = {
+    globalAlpha: 1,
+    globalCompositeOperation: "source-over",
+    fillStyle: "#000000",
+    strokeStyle: "#000000",
+    lineWidth: 1,
+    lineJoin: "miter",
+    beginPath: (): void => {
+      path = [];
+    },
+    moveTo: add,
+    lineTo: add,
+    stroke: (): void => {
+      paths.push(path);
+    },
+    arc: (): void => undefined,
+    fill: (): void => undefined,
+  };
+  return { ctx: ctx as unknown as CanvasRenderingContext2D, paths };
+}
+
+describe("R9199000 a boundary's energy", () => {
+  const boundary = (phase: AuraPhase): AuraDriftItem => ({ key: "arena", box: BOX, look: "storm", colors: FLAVOR_LOOKS.Nerd.colors, budget: 8, phase, boundary: true });
+  /** How far outside `BOX` a point lies; negative inside it. */
+  const outside = (p: { x: number; y: number }): number => Math.max(BOX.x - p.x, p.x - (BOX.x + BOX.width), BOX.y - p.y, p.y - (BOX.y + BOX.height));
+
+  /** Every path drawn over `ms`, one draw a frame. */
+  function run(seed: number, phase: AuraPhase, ms: number): { x: number; y: number }[][] {
+    const drift = createAuraDrift({ rng: createRng(seed) });
+    const { ctx, paths } = pathContext();
+    drift.sync([boundary(phase)]);
+    for (let t = 0; t < ms; t += FX_MAX_DT_MS) {
+      drift.step(FX_MAX_DT_MS);
+      drift.draw(ctx);
+    }
+    return paths;
+  }
+
+  it("R9199000 the boundary's energy stays within its gap of the box's edge, and one seed draws it the same", () => {
+    const paths = run(7, "begin", 6_000);
+    expect(paths.length).toBeGreaterThan(AURA_BOUNDARY_ARCS);
+    const half = AURA_BOUNDARY_ARC_WIDTH_PX / 2;
+    for (const path of paths) {
+      for (const [i, point] of path.entries()) {
+        // The stroke's own width stays in the band, its points and the steps between them: no corner is cut.
+        const next = path[i + 1] ?? point;
+        for (const at of [point, { x: (point.x + next.x) / 2, y: (point.y + next.y) / 2 }]) {
+          expect(outside(at)).toBeGreaterThanOrEqual(half - 1e-9);
+          expect(outside(at)).toBeLessThanOrEqual(AURA_BOUNDARY_LINE_PX - half + 1e-9);
+        }
+      }
+    }
+    expect(run(7, "begin", 6_000)).toEqual(paths);
+    expect(run(8, "begin", 6_000)).not.toEqual(paths);
+  });
+
+  it("R9199000 a begun boundary closes in from the top's middle to the bottom's, and a standing one runs all round at once", () => {
+    const early = run(7, "begin", AURA_FADE_IN_MS / 10);
+    expect(early.every((path) => path.every((p) => p.y < BOX.y))).toBe(true);
+    const late = run(7, "begin", AURA_FADE_IN_MS - FX_MAX_DT_MS).slice(-2);
+    expect(late.flat().some((p) => p.y > BOX.y + BOX.height)).toBe(true);
+    const standing = run(7, "standing", FX_MAX_DT_MS);
+    expect(standing).toHaveLength(AURA_BOUNDARY_ARCS);
+  });
+
+  it("R9199000 a begun boundary's motes start on its edges, not in the burst from its centre", () => {
+    const drift = createAuraDrift({ rng: createRng(7) });
+    drift.sync([boundary("begin")]);
+    const motes = drift.motes("arena");
+    expect(motes.length).toBeGreaterThan(0);
+    for (const mote of motes) expect(Math.abs(outside(mote))).toBeLessThan(1e-9);
   });
 });

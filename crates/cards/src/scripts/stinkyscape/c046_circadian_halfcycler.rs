@@ -1,11 +1,12 @@
 //! S #46 Circadian Halfcycler (SPEC §8.10 row 46; R60, R62, R64, R456, R767000, R1183002, R1844000, R3951002,
-//! R1748003). The autopilot as an aura (R1844000), `pilotsActions: 3`: each of its controller's turns while
-//! it stands engages R1183002's autopilot as the turn begins, which plays its first 3 actions (R456's plays
-//! and attacks, never an answer) and hands the turn back for good; one arriving mid-turn waits for the next
-//! turn. End of turn (R62): one draw of the match rng (R60) picks 1 Interceptor two times in three and 2 one
-//! time in three (R3951002), each into their leftmost open unit zone (R64), or, the
-//! unit row full, the leftmost open backrow zone, since it flies (R2248000); with neither, nothing.
-//! Through v0.6.4c it summoned one (`script_v0_6_4c`, kept, R767000).
+//! R1748003, R9180000). The autopilot as an aura (R1844000), `pilotsActions: 3`: each of its controller's
+//! turns while it stands engages R1183002's autopilot as the turn begins, which plays its first 3 actions
+//! (R456's plays and attacks, never an answer) and hands the turn back for good; one arriving mid-turn waits
+//! for the next turn. End of turn (R62): one draw of the match rng (R60) picks 1 Interceptor two times in
+//! three and 2 one time in three (R3951002), each into their leftmost open unit zone (R64), or, the unit row
+//! full, the leftmost open backrow zone, since it flies (R2248000); with neither, nothing. R9180000: that
+//! draw rolls at the card's net luck (`lucky_on` plus `luck_of`), 2 kept over 1. Through v0.6.4c it
+//! summoned one (kept in `history.rs`, R767000).
 
 use jackioh_engine::prelude::*;
 
@@ -23,19 +24,23 @@ const INTERCEPTOR_ODDS: i32 = 3;
 const FEWEST_INTERCEPTORS: i32 = 1;
 const MOST_INTERCEPTORS: i32 = 2;
 
-/// `rolls`: whether the end of turn rolls 1 to 2 Interceptors or summons one.
-fn face(radiant: bool, rolls: bool) -> Script {
+/// `rolls`: whether the end of turn rolls 1 to 2 Interceptors or summons one. `net_luck` off is the plain
+/// roll the kept scripts run.
+pub(crate) fn face(radiant: bool, rolls: bool, net_luck: bool) -> Script {
     Script {
         static_flags: Some(StaticFlags {
             pilots_actions: Some(PILOTED_ACTIONS),
             ..StaticFlags::default()
         }),
         end_of_turn: Some(hook(move |ctx| {
-            let count = if rolls && ctx.rng.int(INTERCEPTOR_ODDS) == 0 {
-                MOST_INTERCEPTORS
-            } else {
-                FEWEST_INTERCEPTORS
+            let lucky = ctx.live_self().map_or(0, |me| lucky_on(&*ctx.state, me)) + luck_of(&*ctx.state, ctx.controller);
+            let lucky = if net_luck { lucky } else { 0 };
+            let most = param_or(&*ctx, "most", MOST_INTERCEPTORS);
+            let drawn = |rng: &mut Rng| match rng.int(INTERCEPTOR_ODDS) {
+                0 => most,
+                _ => FEWEST_INTERCEPTORS,
             };
+            let count = if rolls { ctx.rng.lucky(lucky, drawn, i32::max) } else { FEWEST_INTERCEPTORS };
             (0..count)
                 .map(|_| summon(json_as(json!({ "defId": INTERCEPTOR, "radiant": radiant }))))
                 .collect()
@@ -47,16 +52,8 @@ fn face(radiant: bool, rolls: bool) -> Script {
 
 pub fn script() -> CardScripts {
     CardScripts {
-        base: face(false, true),
-        radiant: face(true, true),
-    }
-}
-
-/// R767000: the scripts through v0.6.4c, which summoned one Interceptor.
-pub fn script_v0_6_4c() -> CardScripts {
-    CardScripts {
-        base: face(false, false),
-        radiant: face(true, false),
+        base: face(false, true, true),
+        radiant: face(true, true, true),
     }
 }
 
@@ -184,7 +181,7 @@ mod tests {
 
     #[test]
     fn r767000_the_script_kept_for_v0_6_4c_summons_one() {
-        crate::under_kept(HALFCYCLER, super::script_v0_6_4c(), || {
+        crate::under_kept(HALFCYCLER, crate::history::circadian_halfcycler_v0_6_4c(), || {
             for n in 0..12 {
                 assert_eq!(summoned_on(&format!("halfcycler-kept-{n}"), false).len(), 1, "seed {n}");
             }
@@ -214,5 +211,101 @@ mod tests {
         assert!(engaged(events, P1));
         assert_eq!(actions(events), 3);
         assert_eq!(s.state().players[P1].autopilot, None);
+    }
+
+    mod r9180000_net_luck {
+        use super::*;
+
+        const INITIATE: &str = "vainglorious-105";
+        const MECHANIC_BREAK: &str = "vainglorious-080-5";
+        const SEED: &str = "stinkyscape-046-net-luck";
+
+        fn board(radiant: bool, hand: Value) -> Scenario {
+            seeded(SEED, radiant, "p1", hand, json!([]))
+        }
+
+        /// The Interceptors summoned at p1's end of turn and the rng draws of the roll: all of them, less the
+        /// draws each summon takes, one for a base Interceptor and two for a Radiant one.
+        fn end_from(s: &mut Scenario, cursor: u32) -> (usize, u32) {
+            s.state_mut().rng_cursor = cursor;
+            s.end_turn();
+            let made: Vec<u32> = units(s, P1)
+                .iter()
+                .filter(|(def_id, _)| def_id == INTERCEPTOR)
+                .map(|(_, radiant)| if *radiant { 2 } else { 1 })
+                .collect();
+            (made.len(), s.state().rng_cursor - cursor - made.iter().sum::<u32>())
+        }
+
+        /// The first cursor whose one-in-three draws come up two as `twos` says.
+        fn cursor_rolling(twos: &[bool]) -> u32 {
+            cursor_where(SEED, |cursor| {
+                let mut rng = Rng::new(SEED, cursor);
+                twos.iter().all(|two| (rng.int(3) == 0) == *two)
+            })
+        }
+
+        /// Three draws, only the last a two.
+        fn check_last_kept(board: impl Fn(bool) -> Scenario) {
+            let last = cursor_rolling(&[false, false, true]);
+            for radiant in [false, true] {
+                assert_eq!(end_from(&mut board(radiant), last), (2, 3), "radiant {radiant}");
+            }
+        }
+
+        #[test]
+        fn r9180000_given_lucky_keeps_the_better_roll() {
+            check_last_kept(|radiant| {
+                let mut s = board(radiant, json!([FILLER]));
+                crate::give_lucky(&mut s, HALFCYCLER, 2);
+                s
+            });
+        }
+
+        #[test]
+        fn r9180000_high_rolling_initiates_lucky_2_rolls_twice_more() {
+            check_last_kept(|radiant| {
+                let mut s = board(radiant, json!([INITIATE, FILLER]));
+                s.play(INITIATE, json!({}));
+                s
+            });
+        }
+
+        #[test]
+        fn r9180000_unlucky_1_keeps_the_worse_roll() {
+            let cursor = cursor_rolling(&[true, false]);
+            for radiant in [false, true] {
+                let mut s = board(radiant, json!([FILLER]));
+                s.card_mut(HALFCYCLER).granted_keywords.push(Keyword::Unlucky { n: 1 });
+                assert_eq!(end_from(&mut s, cursor), (1, 2), "radiant {radiant}");
+            }
+        }
+
+        #[test]
+        fn r9180000_infinite_luck_rolls_120_more() {
+            for radiant in [false, true] {
+                let mut s = board(radiant, json!([card_spec(MECHANIC_BREAK, true), FILLER]));
+                s.play(MECHANIC_BREAK, json!({ "modes": ["Infinite luck"] }));
+                assert_eq!(end_from(&mut s, 0), (2, 121), "radiant {radiant}");
+            }
+        }
+
+        #[test]
+        fn r9180000_r767000_with_no_luck_it_plays_as_the_kept_script() {
+            crate::register_all();
+            let kept = crate::history::circadian_halfcycler_before_9180;
+            for n in 0..24 {
+                for radiant in [false, true] {
+                    let run = |lucky: i32| {
+                        let mut s = board(radiant, json!([FILLER]));
+                        crate::give_lucky(&mut s, HALFCYCLER, lucky);
+                        (end_from(&mut s, n * 7), s.state().rng_cursor)
+                    };
+                    let live = run(0);
+                    assert_eq!(crate::under_kept(HALFCYCLER, kept(), || run(0)), live, "{n} {radiant}");
+                    assert_eq!(crate::under_kept(HALFCYCLER, kept(), || run(2)), live, "{n} {radiant} Lucky");
+                }
+            }
+        }
     }
 }

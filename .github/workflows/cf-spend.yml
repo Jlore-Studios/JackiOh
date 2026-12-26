@@ -20,7 +20,7 @@
 # One issue of each kind at a time: while it is open, a run that finds the same thing adds nothing.
 # Each run also writes its figures to the data branch (.github/ci/pipeline_data.py, hosts/usage.json):
 # a row a day for each site's awake hours and one for the account's dollars, so the history is
-# readable without the Actions API and the dev dashboard can chart it (#6028).
+# readable without the Actions API (#6028).
 #
 # What it costs: two or three GET or read-only GraphQL requests to Cloudflare's API a day, which are
 # not billed, and one small commit a day to the data branch. It starts no container and reads no

@@ -1,6 +1,6 @@
-//! SPEC §8.16 VG #170 Gachaholics Anonymous (R5865100, R7758000, R7783004, R7768001, R384, R1438, R1440).
+//! SPEC §8.16 VG #170 Gachaholics Anonymous (R8853000, R5865100, R7758000, R7783004, R7768001, R384, R1438, R1440).
 //! Activate, once a turn (R384): a luck-based card (R7768001) with Disenchant; on a luck-based coin's heads
-//! (R1440) it also gets Lucky (R1438), Radiant 1 to 5 (R7783004).
+//! (R1440) it also gets Lucky (R1438), Radiant 1 to 4 (R7783004).
 
 use jackioh_engine::effects::{AddRandomFromCatalogArgs, add_random_from_catalog};
 use jackioh_engine::prelude::*;
@@ -9,19 +9,20 @@ pub const ID: &str = "vainglorious-170";
 
 /// The base face's "Lucky +1".
 const LUCKY: i32 = 1;
-/// The Radiant face's "Lucky +1-5": its most.
-const RADIANT_LUCKY_MOST: i32 = 5;
+/// The Radiant face's "Lucky +1 to +4": its most.
+const RADIANT_LUCKY_MOST: i32 = 4;
+pub(crate) const RADIANT_LUCKY_MOST_BEFORE_8853: i32 = 5;
 
-fn pull(radiant: bool, pool: fn() -> CatalogQueryArgs) -> Hook {
+fn pull(radiant_most: Option<i32>, pool: fn() -> CatalogQueryArgs) -> Hook {
     hook(move |ctx| {
         let lucky = ctx.live_self().map_or(0, |me| lucky_on(&*ctx.state, me)) + luck_of(&*ctx.state, ctx.controller);
         let coin = flip_coin(ctx, lucky);
-        let given = coin.heads().then(|| {
-            if radiant {
-                LUCKY + ctx.rng.int(RADIANT_LUCKY_MOST)
-            } else {
-                LUCKY
+        let given = coin.heads().then(|| match radiant_most {
+            Some(most) => {
+                let most = param_or(&*ctx, "mostLucky", most);
+                LUCKY + ctx.rng.int(most)
             }
+            None => param_or(&*ctx, "lucky", LUCKY),
         });
         vec![
             report_rolls(RollKind::Coin, ROLL_COIN_SIDES, vec![coin]),
@@ -35,7 +36,7 @@ fn pull(radiant: bool, pool: fn() -> CatalogQueryArgs) -> Hook {
     })
 }
 
-pub(crate) fn face(radiant: bool, pool: fn() -> CatalogQueryArgs) -> Script {
+pub(crate) fn face(radiant_most: Option<i32>, pool: fn() -> CatalogQueryArgs) -> Script {
     Script {
         activations: vec![ActivationDecl {
             id: "pull".to_string(),
@@ -46,7 +47,7 @@ pub(crate) fn face(radiant: bool, pool: fn() -> CatalogQueryArgs) -> Script {
             modes: Vec::new(),
             can_activate: None,
             has: None,
-            run: pull(radiant, pool),
+            run: pull(radiant_most, pool),
         }],
         ..Script::default()
     }
@@ -59,8 +60,16 @@ fn luck_pool() -> CatalogQueryArgs {
 
 pub fn script() -> CardScripts {
     CardScripts {
-        base: face(false, luck_pool),
-        radiant: face(true, luck_pool),
+        base: face(None, luck_pool),
+        radiant: face(Some(RADIANT_LUCKY_MOST), luck_pool),
+    }
+}
+
+/// R767000 (#8853).
+pub fn script_before_8853() -> CardScripts {
+    CardScripts {
+        base: face(None, luck_pool),
+        radiant: face(Some(RADIANT_LUCKY_MOST_BEFORE_8853), luck_pool),
     }
 }
 

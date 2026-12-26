@@ -188,8 +188,11 @@ fn r1846001_every_set_adds_the_single_player_sets() {
 #[test]
 fn r4577000_r8363000_a_released_single_player_set_joins_every_set_pool_and_the_puzzle_box_none() {
     setup();
-    // R8363000: the Puzzle Box alone stays held, for good.
-    assert_eq!(HELD_SINGLE_PLAYER_SETS, [SetName::PuzzleBox]);
+    // R8363000, R9249052: the Puzzle Box and Battlegrounds stay held, for good.
+    assert_eq!(
+        HELD_SINGLE_PLAYER_SETS,
+        [SetName::PuzzleBox, SetName::Battlegrounds]
+    );
     assert!(!pool(json!({})).contains(&"infiniteassault-001".to_string()));
     assert!(pool(json!({ "everySet": true })).contains(&"infiniteassault-001".to_string()));
     assert_eq!(

@@ -1,4 +1,4 @@
-//! M #60 Eschews (SPEC §8.8 row 60, R1082, R70, R452, R2476000, R380).
+//! M #60 Eschews (R8853000; SPEC §8.8 row 60, R1082, R70, R452, R2476000, R380).
 //! `cast_random` over `{ anyTags: [Human, Book, CN, AI] }` (R1422, R1421), each definition once, never
 //! Eschews (R387); a `destroyed` trigger counts your Units' deaths in `memory.deaths` since entry (R78);
 //! `tribute_when` Tributes it at the next state check (C #88, R403). R4423000: a death is read by what the
@@ -205,13 +205,18 @@ mod tests {
             use super::*;
 
             #[test]
-            fn fifty_deaths_before_the_tribute() {
+            fn twelve_deaths_before_the_tribute() {
                 let mut s = boarded("eschews-radiant-count", true);
                 s.play(ESCHEWS, json!({}));
-                for lane in 1..=5 {
+                for lane in 1..=4 {
                     kill_timmy(&mut s, lane);
                 }
+                // Four counted by play; the rest are set, one short of the declared 12.
+                let eschews = s.card(ESCHEWS).id.clone();
+                s.card_mut(&eschews).memory.insert(DEATHS.to_string(), json!(11));
                 assert!(eschews_on_field(&s));
+                kill_timmy(&mut s, 5);
+                assert!(!eschews_on_field(&s), "the twelfth");
             }
 
             #[test]

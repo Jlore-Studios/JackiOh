@@ -261,7 +261,8 @@ pub fn healed_units_gain(keywords: Vec<Keyword>) -> TriggerDef {
 
 /// R5865207: whether `defender` bars `attacker` by catalog rarity.
 pub fn rarity_bars_attack(state: &GameState, attacker: &CardInstance, defender: &CardInstance) -> bool {
-    let Some(allowed) = crate::scripts::flags_of(state, defender).attackable_only_by else {
+    let flags = crate::scripts::flags_of(state, defender);
+    let Some(allowed) = flags.attackable_only_by.as_ref() else {
         return false;
     };
     let rarity = crate::catalog::find_def(Some(state), &attacker.def_id).map(|def| def.rarity);
@@ -609,6 +610,7 @@ fn pending_riders(
         .filter_map(|card| {
             crate::scripts::flags_of(state, card)
                 .first_attack_rider
+                .clone()
                 .map(|mut rider| {
                     // R5865850: a tuned `bonus` moves its damage.
                     rider.damage = rider

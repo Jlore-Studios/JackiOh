@@ -102,6 +102,7 @@ pub fn hashed_state_text(state: &GameState) -> String {
     }
     crate::replay::strip_dispatched_won_by(&mut value);
     crate::replay::strip_token_faces(&mut value);
+    crate::replay::strip_killer_controllers(&mut value);
     canonical(&value)
 }
 
@@ -189,7 +190,8 @@ fn strip_key(value: &mut Value, key: &str) {
 }
 
 /// A step's events' canonical text, without `creator` (R2089000) or what `view_texts` leaves out (R2783000,
-/// R3857000, R5045000, R5183000, R2783001, R4395001; R1956001's way; R4423000; R7053001; R7600000; R8817000).
+/// R3857000, R5045000, R5183000, R2783001, R4395001; R1956001's way; R4423000; R7053001; R7600000; R8817000;
+/// R8974001).
 pub fn events_text(events: &[GameEvent]) -> String {
     let mut value = serde_json::to_value(events).expect("GameEvents serialize");
     if let Value::Array(items) = &mut value {
@@ -209,6 +211,7 @@ pub fn events_text(events: &[GameEvent]) -> String {
                 event.remove("via");
                 event.remove("diedAs");
                 event.remove("tokenFace");
+                event.remove("killerController");
                 event.remove("wonBy");
                 event.remove("runs");
                 strip_destroyed_animated(item);

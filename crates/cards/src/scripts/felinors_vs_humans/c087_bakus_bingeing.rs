@@ -1,4 +1,4 @@
-//! SPEC §8.14 FvH #87 Baku's Bingeing (R4, R65, R66, R135, R1748003, §2.3, R767000).
+//! SPEC §8.14 FvH #87 Baku's Bingeing (R4, R65, R66, R135, R1748003, §2.3, R767000, R8853000).
 //! Core #94 Genn's Greed's shape, in the text's order: every (1) Cost card of the deck drawn, top down, X Cost
 //! never (costs read now, R65, R66; the hand cap burns the rest, R4); then every even Cost card of deck, hand
 //! and graveyard exiled, X Cost excepted ("X or adaptive" read as X Cost), a (0) being even, in R135's order,
@@ -43,6 +43,7 @@ fn bingeing(discounts_odd: bool) -> Script {
     Script {
         cry: Some(hook(move |ctx| {
             let mana = param(&*ctx, "mana");
+            let discount = param_or(&*ctx, "discount", ODD_DISCOUNT);
             let mut effects = vec![
                 // One draw per card, read once as the clause begins (R66, R113).
                 for_each_card(ForEachCardArgs {
@@ -57,10 +58,10 @@ fn bingeing(discounts_odd: bool) -> Script {
             if discounts_odd {
                 effects.push(for_each_card(ForEachCardArgs {
                     cards: Arc::new(odd_cards),
-                    each: Arc::new(|instance_id: &str| {
+                    each: Arc::new(move |instance_id: &str| {
                         set_cost_mod(json_as(json!({
                             "target": { "of": "instance", "instanceId": instance_id },
-                            "amount": -ODD_DISCOUNT,
+                            "amount": -discount,
                         })))
                     }),
                 }));
@@ -109,7 +110,7 @@ mod tests {
     const MANA: i32 = 10;
     const COST: i32 = 3;
     const GAIN: i32 = 1;
-    const RADIANT_GAIN: i32 = 5;
+    const RADIANT_GAIN: i32 = 3;
 
     struct Piles {
         hand: Vec<String>,

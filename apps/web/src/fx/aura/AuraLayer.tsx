@@ -9,6 +9,9 @@
 // and flares to the look's own only while the drift's pulse fires (`data-aura-pulse`), which the loop
 // writes onto each aura's div every frame; at rest the divs carry the rest opacity, pulseless.
 //
+// R9199000: an `arena` aura is a marked line, not a glow: its edge rests at AURA_BOUNDARY_REST_OPACITY, its
+// drift runs energy along it, and it draws at most AURA_BOUNDARY_SPARKS motes.
+//
 // R3337003: an Anomaly's backdrop is a side aura that also carries its board's code (`data-anomaly`) and
 // its faint picture, the card art's own (cards/art `CardArt`, never an image of this layer's, B27), both
 // public (R202); reduced motion plans none.
@@ -24,7 +27,7 @@ import { newEventsSince, reducedMotionNow } from "../../game/animations.ts";
 import { byTestid } from "../../game/contract.ts";
 import { useSetting } from "../../settings/store.ts";
 import { FX_CARD_TABLE, type FxCardEntry } from "../cards/tables.ts";
-import { AURA_EDGE_REST_OPACITY, AURA_FADE_IN_MS, AURA_FADE_OUT_MS, FX_DEFAULT_SEED, FX_INTENSITY_SCALE } from "../constants.ts";
+import { AURA_BOUNDARY_LINE_PX, AURA_BOUNDARY_SPARKS, AURA_FADE_IN_MS, AURA_FADE_OUT_MS, FX_DEFAULT_SEED, FX_INTENSITY_SCALE } from "../constants.ts";
 import { BOARD_MOVED_EVENT } from "../anchors.ts";
 import { capacityFor } from "../director.ts";
 import { shedAuraScale, shedLevel, shedPointer, subscribeShed } from "../shed.ts";
@@ -35,7 +38,7 @@ import { createRng } from "../rng.ts";
 import { useFxSettings } from "../settings.ts";
 import { createSurface, type FxSurface } from "../surface.ts";
 import type { FxBox, FxFrameSource, FxMemory, FxVisibility } from "../types.ts";
-import { auraEdgeOpacity, createAuraDrift, type AuraDrift } from "./drift.ts";
+import { auraEdgeOpacity, auraRestOpacity, createAuraDrift, type AuraDrift } from "./drift.ts";
 import { auraLookSpec } from "./looks.ts";
 import {
   attributeModifiers,
@@ -293,7 +296,7 @@ export function AuraLayer({ view, latest, seams }: AuraLayerProps): ReactElement
           if (el === null || el === undefined) continue;
           const pulsing = drift.pulseActive(aura.spec.key);
           el.dataset.auraPulse = pulsing ? "on" : "off";
-          el.style.setProperty("--aura-edge", String(auraEdgeOpacity(aura.spec.look, pulsing)));
+          el.style.setProperty("--aura-edge", String(auraEdgeOpacity(aura.spec.look, pulsing, aura.spec.scope)));
         }
         const settled = settleAuras(current, t);
         if (settled !== current) {
@@ -322,12 +325,15 @@ export function AuraLayer({ view, latest, seams }: AuraLayerProps): ReactElement
   // R3351000: each aura's mote budget. At shed stage 2 the auras far from the pointer halve
   // theirs; the one under it keeps its whole budget, and with no pointer known every aura counts
   // as far. A box not measured yet keeps its whole budget until the measure lands.
-  const budgetFor = (key: string): number => {
-    if (auraScale === 1) return whole;
-    if (underPointer !== null && (!boxes.has(key) || underPointer.has(key))) return whole;
-    return Math.floor(whole * auraScale);
+  const budgetFor = ({ spec }: TrackedAura): number => {
+    const { key, scope } = spec;
+    // R9199000: a boundary's sparks are few, however much of the board its box spans.
+    const most = scope === "arena" ? Math.min(whole, AURA_BOUNDARY_SPARKS) : whole;
+    if (auraScale === 1) return most;
+    if (underPointer !== null && (!boxes.has(key) || underPointer.has(key))) return most;
+    return Math.floor(most * auraScale);
   };
-  const motes = shown.reduce((sum, aura) => sum + budgetFor(aura.spec.key), 0);
+  const motes = shown.reduce((sum, aura) => sum + budgetFor(aura), 0);
 
   // What the motes cover follows every render: the auras that show, their boxes, budget and phase.
   useLayoutEffect(() => {
@@ -336,7 +342,8 @@ export function AuraLayer({ view, latest, seams }: AuraLayerProps): ReactElement
     current.drift.sync(
       shown.flatMap((aura) => {
         const box = boxes.get(aura.spec.key);
-        return box === undefined ? [] : [{ key: aura.spec.key, box, look: aura.spec.look, colors: aura.spec.colors, budget: budgetFor(aura.spec.key), phase: aura.phase }];
+        if (box === undefined) return [];
+        return [{ key: aura.spec.key, box, look: aura.spec.look, colors: aura.spec.colors, budget: budgetFor(aura), phase: aura.phase, boundary: aura.spec.scope === "arena" }];
       }),
     );
     current.wake();
@@ -360,8 +367,9 @@ export function AuraLayer({ view, latest, seams }: AuraLayerProps): ReactElement
           height: box.height,
           // R7602000: no tint layer; the edge rests at the rest opacity until the loop flares a pulse.
           "--aura-glow": glow ?? body,
-          "--aura-edge": String(AURA_EDGE_REST_OPACITY),
+          "--aura-edge": String(auraRestOpacity(aura.spec.scope)),
           "--aura-glow-px": `${String(look.glow)}px`,
+          "--aura-line-px": `${String(AURA_BOUNDARY_LINE_PX)}px`,
           "--aura-in-ms": `${String(AURA_FADE_IN_MS)}ms`,
           "--aura-out-ms": `${String(AURA_FADE_OUT_MS)}ms`,
         } as CSSProperties;

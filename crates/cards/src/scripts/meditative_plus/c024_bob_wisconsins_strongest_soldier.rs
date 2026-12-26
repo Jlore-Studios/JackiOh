@@ -5,7 +5,8 @@
 //! R387). 4. Draw and fillWithCopies (R596, R1242).
 //! R1: a Cry. R747: the declared enemy Unit goes to your hand as yours. R11: a token taken ceases to exist.
 //! Since #8341 the Freeze lasts `FREEZE_TURNS` of each Unit's controller's turns (R8341003) and the drawn
-//! card is Buffed before its copies are made (R8341004); R767000 keeps the old faces.
+//! card is Buffed before its copies are made (R8341004); R767000 keeps the old faces. A Unit it Froze that
+//! changes sides stays Frozen for two of its new controller's turns (R9243000).
 
 use jackioh_engine::prelude::*;
 
@@ -35,11 +36,11 @@ fn an_enemy_unit() -> TargetDecl {
     TargetDecl::target(1, 1, json!({ "side": "enemy", "of": ["unit"] }))
 }
 
-fn freeze_enemies(vi: bool) -> Vec<Effect> {
+fn freeze_enemies(ctx: &EffectContext<'_>, vi: bool) -> Vec<Effect> {
     if !vi {
         return vec![freeze_all(json_as(json!({ "side": "enemy" })))];
     }
-    vec![freeze_all_for(json_as(json!({ "side": "enemy", "turns": FREEZE_TURNS })))]
+    vec![freeze_all_for(json_as(json!({ "side": "enemy", "turns": param_or(ctx, "turns", FREEZE_TURNS) })))]
 }
 
 fn take_and_pay(ctx: &EffectContext<'_>) -> Vec<Effect> {
@@ -97,7 +98,7 @@ fn bob(vi: bool) -> CardScripts {
             ..an_enemy_unit()
         }],
         cry: Some(hook(move |ctx| match chosen_options(ctx).into_iter().next().as_deref() {
-            Some(FREEZE) => freeze_enemies(vi),
+            Some(FREEZE) => freeze_enemies(ctx, vi),
             Some(TAKE) => take_and_pay(ctx),
             Some(DISCOVER) => discover_a_unit(),
             Some(COPIES) => draw_and_copy(vi),
@@ -109,7 +110,7 @@ fn bob(vi: bool) -> CardScripts {
     let radiant = Script {
         targets: vec![an_enemy_unit()],
         cry: Some(hook(move |ctx| {
-            let mut out = freeze_enemies(vi);
+            let mut out = freeze_enemies(ctx, vi);
             out.extend(take_and_pay(ctx));
             out.extend(discover_a_unit());
             out.extend(draw_and_copy(vi));
@@ -267,6 +268,29 @@ mod tests {
             assert!(enemy_frozen(&s), "still Frozen after the first of its controller's turns");
             s.end_turn().end_turn();
             assert!(!enemy_frozen(&s), "thawed at the second one's cleanup");
+        }
+
+        /// C #40 MC Tech: steals one of five enemy permanents at random.
+        const MC_TECH: &str = "classic-040";
+
+        #[test]
+        fn r9243000_a_unit_bob_froze_then_stolen_stays_frozen_two_of_your_turns() {
+            let field: Vec<Value> = (1..=5).map(|lane| json!({ "def": VANILLA, "lane": lane })).collect();
+            let mut s = scenario(json!({
+                "seed": "bob-freeze-stolen",
+                "p1": { "hand": [ID, MC_TECH, FILLER], "library": [FILLER, FILLER, FILLER, FILLER], "mana": 10 },
+                "p2": { "hand": [FILLER], "field": field, "library": [FILLER, FILLER, FILLER, FILLER] },
+            }));
+            s.play(ID, json!({ "zone": 1, "modes": [FREEZE] }));
+            s.play(MC_TECH, json!({ "zone": 2 }));
+            let stolen = (1..=5)
+                .filter_map(|lane| s.unit(P1, lane))
+                .find(|unit| unit.def_id == VANILLA)
+                .expect("MC Tech stole a Unit");
+            s.end_turn();
+            assert!(s.card(&stolen).frozen.is_some(), "still Frozen after the first of your turns");
+            s.end_turn().end_turn();
+            assert!(s.card(&stolen).frozen.is_none(), "thawed at the second one's cleanup");
         }
 
         #[test]

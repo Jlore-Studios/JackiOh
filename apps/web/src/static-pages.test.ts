@@ -7,7 +7,7 @@ import { dirname, join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 import { createElement } from "react";
 
-import { render } from "@testing-library/react";
+import { render, screen } from "@testing-library/react";
 import { CATALOG } from "@jackioh/cards";
 import { DECK_SIZE, GLITCH_DEF_ID, HERO_HEALTH, MAX_MANA } from "@jackioh/engine/config";
 import type { CardDefs } from "@jackioh/shared";
@@ -18,6 +18,7 @@ import {
   ADDRESSED_PUBLIC_FILES,
   CONNECT_SRC_PLACEHOLDER,
   HEADERS_FILE,
+  NOINDEX_FILE,
   NOT_FOUND_FILE,
   NOT_FOUND_HAND,
   PAGE_TEXT,
@@ -25,12 +26,14 @@ import {
   listedPages,
   VERSION_FILE,
   connectSources,
+  noindexHtml,
   notFoundHtml,
   sitemapXml,
   staticPages,
   versionEntryOf,
   writeStaticPages,
 } from "../static-pages.ts";
+import { landingTestid } from "./auth/testids.ts";
 import DevelopersPage from "./bots/DevelopersPage.tsx";
 import { CardFace } from "./cards/CardFace.tsx";
 import { faceModel } from "./cards/model.ts";
@@ -45,10 +48,11 @@ import { FIXTURE_PATCHES, FIXTURE_SNAPSHOTS, M1, M2, TIERED_PATCHES, TIERED_SNAP
 import type { Patch, Snapshot } from "./patches/source.ts";
 import CopyrightRoute from "./routes/copyright.tsx";
 import PrivacyRoute from "./routes/privacy.tsx";
+import LandingRoute from "./routes/landing.tsx";
 import TermsRoute from "./routes/terms.tsx";
 import { SHIPPED_SETS } from "./wire/catalog.ts";
 import { BOT_API_LIVE } from "./wire/serverConfig.ts";
-import { cssFiles } from "./test/sourceFiles.ts";
+import { cssFiles, files } from "./test/sourceFiles.ts";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const TEMPLATE = readFileSync(join(HERE, "../index.html"), "utf8");
@@ -135,6 +139,20 @@ function fixtureCatalog(): CardDefs {
   };
 }
 
+type JsonLd = {
+  "@type": string;
+  url?: string;
+  image?: string;
+  inLanguage?: string[];
+  genre?: string;
+  offers?: { price: number };
+  itemListElement?: { position: number; name: string; item: string }[];
+};
+
+/** Every structured data block of a page, parsed. */
+const jsonLd = (doc: Document): JsonLd[] =>
+  [...doc.querySelectorAll('script[type="application/ld+json"]')].map((script) => JSON.parse(script.textContent ?? "") as JsonLd);
+
 const attr = (doc: Document, selector: string, name: string): string | null | undefined =>
   doc.head.querySelector(selector)?.getAttribute(name);
 
@@ -169,7 +187,8 @@ describe("the static pages", () => {
       expect(doc.querySelectorAll('link[rel="canonical"]'), path).toHaveLength(1);
       expect(attr(doc, 'link[rel="canonical"]', "href"), path).toBe(canonical);
       expect(attr(doc, 'meta[property="og:url"]', "content"), path).toBe(canonical);
-      expect(attr(doc, 'meta[property="og:title"]', "content"), path).toBe(documentTitleFor(path));
+      // R9229000: `/`'s title is for search engines alone, so a shared link reads the game's name.
+      expect(attr(doc, 'meta[property="og:title"]', "content"), path).toBe(path === paths.landing ? "JackiOh" : documentTitleFor(path));
       expect(attr(doc, 'meta[name="description"]', "content"), path).toBe(description);
       expect(attr(doc, 'meta[property="og:description"]', "content"), path).toBe(description);
       expect(doc.querySelectorAll("h1"), path).toHaveLength(1);
@@ -274,12 +293,16 @@ describe("the static pages", () => {
     expect(nav).toEqual(expect.arrayContaining([paths.arena, paths.developers]));
   });
 
-  it("write the sitemap from the page table and SITE_ORIGIN: addresses only", () => {
+  it("write the sitemap from the page table and SITE_ORIGIN: addresses, and no date the build does not know", () => {
     const outDir = writeAll({}, []);
     const sitemap = readFileSync(join(outDir, "sitemap.xml"), "utf8");
-    expect(sitemap).toBe(sitemapXml(listedPages(PUBLIC_PAGES)));
+    expect(sitemap).toBe(sitemapXml(PUBLIC_PAGES));
     const locs = [...sitemap.matchAll(/<loc>([^<]*)<\/loc>/gu)].map((match) => match[1]);
-    expect(locs).toEqual(listedPages(PUBLIC_PAGES).map((page) => `${SITE_ORIGIN}${page.path}`));
+    expect(locs).toEqual(
+      listedPages(PUBLIC_PAGES)
+        .filter((page) => page.path !== paths.login)
+        .map((page) => `${SITE_ORIGIN}${page.path}`),
+    );
     expect(sitemap).not.toMatch(/lastmod|changefreq|priority/u);
   });
 
@@ -316,16 +339,19 @@ describe("the static pages", () => {
         expect(attr(doc, 'link[rel="canonical"]', "href"), `${origin} ${path}`).toBe(`${origin}${path}`);
         expect(attr(doc, 'meta[property="og:url"]', "content"), `${origin} ${path}`).toBe(`${origin}${path}`);
         expect(attr(doc, 'meta[property="og:image"]', "content"), `${origin} ${path}`).toBe(`${origin}/og.png`);
-        const jsonLd = JSON.parse(
-          doc.querySelector('script[type="application/ld+json"]')?.textContent ?? "null",
-        ) as { url: string };
-        expect(jsonLd.url, `${origin} ${path}`).toBe(`${origin}/`);
+        for (const block of jsonLd(doc)) {
+          if (block["@type"] !== "BreadcrumbList") expect(block.url, `${origin} ${path}`).toBe(`${origin}/`);
+        }
         expect(html, `${origin} ${path} names no other host`).not.toContain(other);
       }
       const locs = [...readFileSync(join(outDir, "sitemap.xml"), "utf8").matchAll(/<loc>([^<]*)<\/loc>/gu)].map(
         (match) => match[1],
       );
-      expect(locs, `${origin} sitemap`).toEqual(listedPages(PUBLIC_PAGES).map((page) => `${origin}${page.path}`));
+      expect(locs, `${origin} sitemap`).toEqual(
+        listedPages(PUBLIC_PAGES)
+          .filter((page) => page.path !== paths.login)
+          .map((page) => `${origin}${page.path}`),
+      );
       const robots = readFileSync(join(outDir, "robots.txt"), "utf8");
       expect(robots, `${origin} robots.txt`).toContain(`Sitemap: ${origin}/sitemap.xml`);
       expect(robots, `${origin} robots.txt names no other host`).not.toContain(other);
@@ -397,6 +423,34 @@ describe("the static pages", () => {
     }
   });
 
+  it("R9230000 the client's About section and the static home page say the same words", async () => {
+    // No stored session, so the client is a signed-out visitor's and draws the section without a request.
+    window.localStorage.clear();
+    const { unmount } = render(createElement(LandingRoute));
+    const about = await screen.findByTestId(landingTestid.about);
+    const words = (root: ParentNode, selector: string): string[] =>
+      [...root.querySelectorAll(selector)].map((el) => norm(el.textContent));
+    const hrefs = (root: ParentNode, selector: string): (string | null)[] =>
+      [...root.querySelectorAll(selector)].map((el) => el.getAttribute("href"));
+    const client = {
+      headings: words(about, "h2"),
+      paragraphs: words(about, "p"),
+      links: words(about, ".landing-about-links a"),
+      hrefs: hrefs(about, ".landing-about-links a"),
+    };
+    unmount();
+
+    const body = real()(paths.landing).doc.querySelector("#root .static-body");
+    if (body === null) throw new Error("the home page has static text");
+    expect({
+      headings: words(body, "section h2"),
+      // The description, then each section's paragraphs; the last `<p>` is the links.
+      paragraphs: words(body, "p:not(:last-of-type), section p"),
+      links: words(body, ":scope > p:last-of-type a"),
+      hrefs: hrefs(body, ":scope > p:last-of-type a"),
+    }).toEqual(client);
+  });
+
   it("give every public page text of its own beyond its title and description", () => {
     const page = real();
     for (const { path, description } of PUBLIC_PAGES) {
@@ -442,6 +496,129 @@ describe("the static pages", () => {
         );
       }
     }
+  });
+});
+
+describe("R9229000 what each page tells a search engine", () => {
+  const TITLE = "JackiOh: 1v1 card game in your browser";
+  const PHRASE = "1v1 card game in your browser";
+  /** The public screens #9229 gave a page, by name: not read from the table they are checked against. */
+  const SCREENS = [
+    "/play",
+    "/tutorial",
+    "/dungeon",
+    "/tower",
+    "/tower/infinite-assault",
+    "/purchases",
+    "/puzzles",
+    "/puzzles/infinite",
+    "/puzzles/daily",
+    "/puzzles/hall-of-fame",
+    "/puzzles/leaderboards",
+  ];
+  const parse = (html: string): Document => new DOMParser().parseFromString(html, "text/html");
+
+  it("R9229000 titles / for search engines alone", () => {
+    const { doc } = real()(paths.landing);
+    expect(doc.title).toBe(TITLE);
+    expect(documentTitleFor(paths.landing)).toBe(TITLE);
+    expect(attr(doc, 'meta[property="og:title"]', "content")).toBe("JackiOh");
+    expect(parse(TEMPLATE).title).toBe(TITLE);
+
+    const others = PUBLIC_PAGES.filter((page) => page.path !== paths.landing).map((page) => real()(page.path).doc.title);
+    others.push(parse(notFoundHtml(TEMPLATE, SITE_ORIGIN)).title, parse(noindexHtml(TEMPLATE, SITE_ORIGIN)).title);
+    for (const title of others) expect(title).not.toContain(PHRASE);
+
+    expect(parse(TEMPLATE).body.textContent).not.toContain(PHRASE);
+    expect(readFileSync(join(HERE, "../public/manifest.webmanifest"), "utf8")).not.toContain(PHRASE);
+    // No string the client draws holds it: only the tab title and its translation.
+    const holders = [".ts", ".tsx", ".json"]
+      .flatMap((ending) => files(HERE, ending, { excludeTests: true }))
+      .filter((path) => readFileSync(path, "utf8").includes(PHRASE))
+      .map((path) => relative(HERE, path).replaceAll("\\", "/"));
+    expect(holders.sort()).toEqual(["i18n/zh-CN.json", "net/head.ts"]);
+  });
+
+  it("R9229000 writes a page for each public screen: its own title, description, canonical, one heading and text", () => {
+    const seen = { title: new Set<string>(), description: new Set<string>(), text: new Set<string>() };
+    for (const { path } of PUBLIC_PAGES) {
+      if (SCREENS.includes(path)) continue;
+      const { doc } = real()(path);
+      seen.title.add(doc.title);
+      seen.description.add(attr(doc, 'meta[name="description"]', "content") ?? "");
+    }
+    for (const path of SCREENS) {
+      const { doc } = real()(path);
+      const description = attr(doc, 'meta[name="description"]', "content") ?? "";
+      const text = norm([...doc.querySelectorAll("#root .static-body section")].map((el) => el.textContent).join(" "));
+      for (const [kind, value] of [["title", doc.title], ["description", description], ["text", text]] as const) {
+        expect(value, `${path} ${kind}`).not.toBe("");
+        expect(seen[kind].has(value), `${path} repeats another page's ${kind}`).toBe(false);
+        seen[kind].add(value);
+      }
+      expect(attr(doc, 'link[rel="canonical"]', "href"), path).toBe(`${SITE_ORIGIN}${path}`);
+      expect(doc.querySelectorAll("h1"), path).toHaveLength(1);
+      expect(doc.querySelector('meta[name="robots"]'), path).toBeNull();
+    }
+  });
+
+  it("R9229000 writes the noindex page: the client's entry, noindex, and no address of its own", () => {
+    const html = readFileSync(join(writeAll({}, []), NOINDEX_FILE), "utf8");
+    expect(NOINDEX_FILE).toBe("noindex/index.html");
+    const doc = parse(html);
+    expect(attr(doc, 'meta[name="robots"]', "content")).toBe("noindex");
+    expect(doc.title).toBe("JackiOh");
+    expect(doc.querySelector('script[type="module"]')?.getAttribute("src")).toBe(versionEntryOf(TEMPLATE));
+    expect(doc.querySelector('link[rel="canonical"]')).toBeNull();
+    expect(doc.querySelector('meta[property="og:url"]')).toBeNull();
+    expect(jsonLd(doc)).toEqual([]);
+    expect(doc.querySelectorAll("h1")).toHaveLength(1);
+    expect(doc.querySelector("#root .static-body a")?.getAttribute("href")).toBe("/");
+    expect(doc.querySelector(".landing")).toBeNull();
+  });
+
+  it("R9229000 parses every JSON-LD block: VideoGame and WebSite on / alone, and each breadcrumb names its page's canonical", () => {
+    for (const { path } of PUBLIC_PAGES) {
+      const { doc } = real()(path);
+      const blocks = jsonLd(doc);
+      if (path === paths.landing) {
+        expect(blocks.map((block) => block["@type"])).toEqual(["VideoGame", "WebSite"]);
+        const [game] = blocks;
+        expect(game?.image).toBe(`${SITE_ORIGIN}/og.png`);
+        expect(game?.inLanguage).toEqual(["en", "zh-CN"]);
+        expect(game?.genre).toBe("Card game");
+        expect(game?.offers?.price).toBe(0);
+        continue;
+      }
+      expect(blocks.map((block) => block["@type"]), path).toEqual(["BreadcrumbList"]);
+      const crumbs = blocks[0]?.itemListElement ?? [];
+      expect(crumbs.map((crumb) => [crumb.position, crumb.item]), path).toEqual([
+        [1, `${SITE_ORIGIN}/`],
+        [2, attr(doc, 'link[rel="canonical"]', "href")],
+      ]);
+      expect(crumbs[0]?.name, path).toBe("Home");
+      expect(crumbs[1]?.name, path).toBe(doc.querySelector("h1")?.textContent);
+    }
+    expect(jsonLd(parse(notFoundHtml(TEMPLATE, SITE_ORIGIN)))).toEqual([]);
+  });
+
+  it("R9229000 leaves /login indexed and in the nav, and out of the sitemap", () => {
+    const { doc } = real()(paths.login);
+    expect(doc.querySelector('meta[name="robots"]')).toBeNull();
+    const nav = [...real()(paths.terms).doc.querySelectorAll("#root .static-body nav a")].map((a) => a.getAttribute("href"));
+    expect(nav).toContain(paths.login);
+    expect(readFileSync(join(realDir ?? "", "sitemap.xml"), "utf8")).not.toContain(`${SITE_ORIGIN}${paths.login}<`);
+  });
+
+  it("R9229000 dates /patch-notes and /almanac by the newest patch, and no other page", () => {
+    const sitemap = readFileSync(join(realDir ?? "", "sitemap.xml"), "utf8");
+    const dated = [...sitemap.matchAll(/<loc>([^<]*)<\/loc><lastmod>([^<]*)<\/lastmod>/gu)].map((match) => [match[1], match[2]]);
+    const newest = REAL_PATCHES.map((patch) => patch.date).sort().at(-1);
+    expect(dated).toEqual([
+      [`${SITE_ORIGIN}${paths.patchNotes}`, newest],
+      [`${SITE_ORIGIN}${paths.almanac}`, newest],
+    ]);
+    expect(sitemap.match(/<lastmod>/gu)).toHaveLength(2);
   });
 });
 

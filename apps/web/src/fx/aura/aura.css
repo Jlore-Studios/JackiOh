@@ -12,6 +12,10 @@
  * reduced motion, the media query or the settings panel's `data-reduce-motion`, nothing moves and the
  * edge stands at rest, pulseless.
  *
+ * R9199000: an `arena` aura (`.aura[data-aura-scope="arena"]`) is a boundary: in place of the glow, which
+ * would reach over the Units inside it and the zones outside it, one crisp line `--aura-line-px` wide in
+ * the gap just outside its box, resting at AURA_BOUNDARY_REST_OPACITY. No inset shadow and no fill.
+ *
  * R3337003: an Anomaly's backdrop (`.aura[data-anomaly]`) wears the board's faint picture (`.aura-picture`,
  * the card art's own, a `.cf-art--full` of cards/art) under the motes; reduced motion shows none (the
  * layer plans none then, too).
@@ -68,6 +72,16 @@
     0 0 var(--aura-glow-px) var(--aura-glow);
   opacity: var(--aura-edge);
   transition: opacity var(--motion-slow) var(--ease-standard);
+}
+
+/* R9199000: the line lies in the gap between zones, its corners the zones' own. */
+.aura[data-aura-scope="arena"] {
+  border-radius: var(--radius-md);
+}
+
+.aura[data-aura-scope="arena"]::after {
+  box-shadow: none;
+  outline: var(--aura-line-px) solid var(--aura-glow);
 }
 
 .aura[data-aura-phase="begin"] {

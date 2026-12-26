@@ -1980,11 +1980,10 @@ mod r817000_a_random_deck_holds_at_most_two_quickdraw_cards {
     }
 
     /// R5235002: Plagiarized marks the Felinors vs Humans set's frozen copies of Infinite Assault cards, a
-    /// provenance tag like Legacy; the held set is previewed.
+    /// provenance tag like Legacy.
     #[test]
     fn r5235002_plagiarized_is_never_a_theme_so_a_pool_whose_one_theme_sized_tag_it_is_rolls_none() {
         register_cards();
-        let _preview = jackioh_engine::testkit::preview_every_set();
         let plagiarized: Vec<String> = query(&CatalogQueryArgs::default())
             .into_iter()
             .filter(|def| def.tags.contains(&Tag::Plagiarized))
@@ -2248,8 +2247,7 @@ mod r6368000_a_deck_dealt_in_a_format {
     #[test]
     fn r6368000_with_no_format_these_seeds_deal_the_decks_they_dealt_before() {
         register_cards();
-        // Dealt by the builder before R6368000 gave it a format, at the cursor the rng stopped at. A patch
-        // that moves the builder's curve or picks re-deals them at the same cursors.
+        // Dealt before R6368000, at the cursor the rng stopped at.
         let pins: [(&str, i32, Value, u32, &[&str]); 4] = [
             (
                 "r6368000-pin:player",
@@ -2389,8 +2387,6 @@ mod r6368000_a_deck_dealt_in_a_format {
                 ],
             ),
         ];
-        // Re-pinned when Pile On went to (6) (R7203031); the lean deck when `leanBoost` went to 72 (R1370); the
-        // ai and themed decks when #8341 moved costs and a rarity.
         with_pool_shift(0, || {
             let mut dealt = Vec::new();
             let mut pinned = Vec::new();
@@ -2602,5 +2598,225 @@ mod r6368000_a_deck_dealt_in_a_format {
             json!({ "banned": [], "gatedSets": [], "leanSet": "Felinors vs Humans", "include": ["classic-001"] }),
         );
         assert!(unformatted.is_ok());
+    }
+}
+
+mod r9288000_a_primed_deck {
+    use super::*;
+    use jackioh_engine::testkit::{Format, SHIPPED_SETS, SetName};
+
+    /// The decks each case deals.
+    const DEALS: usize = 300;
+
+    fn player(lean: Option<SetName>, theme: Option<Option<String>>) -> AiDeckOptions {
+        AiDeckOptions {
+            lean_set: lean,
+            theme,
+            ..AiDeckOptions::player()
+        }
+    }
+
+    fn deals(options: &AiDeckOptions, seeds: usize) -> Vec<Vec<CardDef>> {
+        register_cards();
+        (1..=seeds)
+            .map(|n| {
+                let deck = build_ai_deck(&mut create_rng(&format!("r9288000:{n}"), 0), DECK_SIZE, options);
+                assert_eq!(
+                    deck.iter().collect::<IndexSet<_>>().len(),
+                    DECK_SIZE as usize,
+                    "{n}"
+                );
+                defs_of(&deck)
+            })
+            .collect()
+    }
+
+    fn family(set: SetName) -> &'static str {
+        match set.as_str() {
+            "Classic+" => "Classic",
+            "Meditative+" => "Meditative",
+            "Stinkyscape+" | "Stinkyscape++" => "Stinkyscape",
+            other => other,
+        }
+    }
+
+    fn of_family(deck: &[CardDef], name: &str) -> i32 {
+        deck.iter().filter(|def| family(def.set) == name).count() as i32
+    }
+
+    fn of_set(deck: &[CardDef], set: SetName) -> usize {
+        deck.iter().filter(|def| def.set == set).count()
+    }
+
+    /// The families of a deck's first `count` cards, each asserted to be a family of its own.
+    fn primed(deck: &[CardDef], count: usize) -> Vec<&'static str> {
+        let families: IndexSet<&str> = deck[..count].iter().map(|def| family(def.set)).collect();
+        assert_eq!(families.len(), count, "{families:?}");
+        families.into_iter().collect()
+    }
+
+    /// The sets of no primed family but `lean` come out alike: each set's mean count over the decks that
+    /// primed it not is within a third of the mean over those sets.
+    fn rest_is_even(decks: &[Vec<CardDef>], primers: usize, lean: Option<SetName>) {
+        let means: Vec<(SetName, f64)> = SHIPPED_SETS
+            .into_iter()
+            .filter(|set| Some(*set) != lean)
+            .map(|set| {
+                let counts: Vec<usize> = decks
+                    .iter()
+                    .filter(|deck| !primed(deck, primers).contains(&family(set)))
+                    .map(|deck| of_set(deck, set))
+                    .collect();
+                (set, counts.iter().sum::<usize>() as f64 / counts.len() as f64)
+            })
+            .collect();
+        let mean = means.iter().map(|(_, share)| share).sum::<f64>() / means.len() as f64;
+        for (set, share) in &means {
+            assert!(
+                (share / mean - 1.0).abs() < 1.0 / 3.0,
+                "{set}: {share} of {mean}: {means:?}"
+            );
+        }
+    }
+
+    /// At least 19 in 20 primed families hold 4 cards or more: the owner's "4~5 cards from one set family".
+    fn families_fill(decks: &[Vec<CardDef>], primers: usize) {
+        let held: Vec<i32> = decks
+            .iter()
+            .flat_map(|deck| {
+                primed(deck, primers)
+                    .into_iter()
+                    .map(|name| of_family(deck, name))
+            })
+            .collect();
+        let filled = held
+            .iter()
+            .filter(|held| **held >= AI_DECK.primed_cards - 1)
+            .count();
+        assert!(
+            filled * 20 >= held.len() * 19,
+            "{filled} of {}: {held:?}",
+            held.len()
+        );
+    }
+
+    #[test]
+    fn r9288000_with_no_lean_three_families_are_primed_and_the_rest_is_spread_evenly() {
+        assert_eq!((AI_DECK.primers, AI_DECK.primed_cards), (3, 5));
+        let decks = deals(&player(None, Some(None)), DEALS);
+        families_fill(&decks, 3);
+        rest_is_even(&decks, 3, None);
+        // Each family primes about as often as the next: 3 decks in 7, whatever its size.
+        let families: IndexSet<&str> = SHIPPED_SETS.into_iter().map(family).collect();
+        for name in &families {
+            let share =
+                decks.iter().filter(|deck| primed(deck, 3).contains(name)).count() as f64 / DEALS as f64;
+            assert!(
+                (share - 3.0 / families.len() as f64).abs() < 0.1,
+                "{name}: {share}"
+            );
+        }
+    }
+
+    #[test]
+    fn r9288000_a_lean_holds_thirteen_of_its_set_and_one_other_family_is_primed() {
+        assert_eq!(AI_DECK.primers_leaning, 1);
+        for lean in [
+            SetName::Core,
+            SetName::ClassicPlus,
+            SetName::MeditativePlus,
+            SetName::Vainglorious,
+        ] {
+            let decks = deals(&player(Some(lean), Some(None)), DEALS);
+            for deck in &decks {
+                assert_eq!(of_set(deck, lean), 13, "{lean}");
+                assert_ne!(primed(deck, 1), [family(lean)], "{lean}");
+            }
+            families_fill(&decks, 1);
+        }
+        rest_is_even(
+            &deals(&player(Some(SetName::Core), Some(None)), 2 * DEALS),
+            1,
+            Some(SetName::Core),
+        );
+    }
+
+    #[test]
+    fn r9288000_the_floors_hold_beside_the_primers_with_a_theme() {
+        let units = (f64::from(DECK_SIZE) * AI_DECK.min_unit_share).ceil() as usize;
+        let themed = (f64::from(DECK_SIZE) * AI_DECK.theme_min_share).ceil() as usize;
+        for lean in [None, Some(SetName::Core), Some(SetName::Vainglorious)] {
+            for theme in ["Human", "Book"] {
+                for deck in deals(&player(lean, Some(Some(theme.to_string()))), 100) {
+                    primed(&deck, if lean.is_some() { 1 } else { 3 });
+                    let count = |test: &dyn Fn(&CardDef) -> bool| deck.iter().filter(|def| test(def)).count();
+                    assert!(
+                        count(&|def| def.type_ == CardType::Unit) >= units,
+                        "{lean:?} {theme}"
+                    );
+                    assert!(
+                        count(&|def| def.tags.iter().any(|tag| tag.as_str() == theme)) >= themed,
+                        "{lean:?} {theme}"
+                    );
+                    assert!(
+                        count(&|def| def.tags.contains(&Tag::Quickdraw)) <= AI_DECK.max_quickdraw as usize
+                    );
+                    assert!(
+                        lean.is_none_or(|lean| of_set(&deck, lean) >= 13),
+                        "{lean:?} {theme}"
+                    );
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn r9288000_a_format_primes_the_families_it_holds() {
+        for (format, families) in [
+            (Format::Core, 1),
+            (Format::Classic, 2),
+            (Format::Meditative, 2),
+            (Format::Stinkyscape, 1),
+        ] {
+            for lean in [None, format.newest_set()] {
+                let options = AiDeckOptions {
+                    format: Some(format),
+                    ..player(lean, Some(None))
+                };
+                let primers = if lean.is_some() { families - 1 } else { families };
+                for deck in deals(&options, 100) {
+                    assert!(deck.iter().all(|def| format.holds(def.set)), "{format}");
+                    for name in primed(&deck, primers) {
+                        assert!(
+                            of_family(&deck, name) >= AI_DECK.primed_cards - 1,
+                            "{format} {name}"
+                        );
+                        assert!(lean.is_none_or(|lean| family(lean) != name), "{format} {name}");
+                    }
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn r9288000_priming_draws_the_rng_no_more_and_an_unprimed_deal_carries_no_key() {
+        register_cards();
+        let cursor = |options: &AiDeckOptions| {
+            let mut rng = create_rng("r9288000:cursor", 0);
+            build_ai_deck(&mut rng, DECK_SIZE, options);
+            rng.cursor()
+        };
+        let mut unprimed = AiDeckOptions::player();
+        unprimed.primed = false;
+        assert_eq!(cursor(&AiDeckOptions::player()), cursor(&unprimed));
+        assert_eq!(
+            serde_json::to_value(&unprimed).unwrap(),
+            json!({ "banned": [], "gatedSets": [] })
+        );
+        assert_eq!(
+            options(json!({ "banned": [], "gatedSets": [], "primed": true })),
+            AiDeckOptions::player()
+        );
+        assert!(!AiDeckOptions::default().primed);
     }
 }

@@ -19,7 +19,7 @@ pub(crate) fn cannon(attack: i32) -> Script {
             if embiggened(a.self_) { vec![Keyword::StarshipPiece] } else { Vec::new() }
         })),
         set_stat: Some(read_hook(move |a| SetStat {
-            attack: (embiggened(a.self_) && a.self_.stats_override.is_none() && attack > 0).then_some(attack),
+            attack: (embiggened(a.self_) && a.self_.stats_override.is_none() && attack > 0).then(|| param_or(&a, "embiggenedAttack", attack)),
             max_health: None,
         })),
         ..Script::default()

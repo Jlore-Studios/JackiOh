@@ -13,7 +13,7 @@ import { setReducedMotion } from "../../test/setup.ts";
 import { __resetSettingsForTests, writeSettings } from "../../settings/store.ts";
 import { entryAura, FX_CARD_TABLE, parseFxCardTable } from "../cards/tables.ts";
 import { AURA_LOOK_NAMES, AURA_SIGNATURE_LOOK_NAMES, auraLookSpec } from "./looks.ts";
-import { AURA_EDGE_REST_OPACITY, AURA_FADE_IN_MS, AURA_FADE_OUT_MS, AURA_PARTICLE_SHARE, AURA_PULSE_ACTIVE_MS, AURA_PULSE_MAX_MS, AURA_PULSE_MIN_MS, FX_PARTICLE_CAP_MOBILE } from "../constants.ts";
+import { AURA_BOUNDARY_REST_OPACITY, AURA_BOUNDARY_SPARKS, AURA_EDGE_REST_OPACITY, AURA_FADE_IN_MS, AURA_FADE_OUT_MS, AURA_PARTICLE_SHARE, AURA_PULSE_ACTIVE_MS, AURA_PULSE_MAX_MS, AURA_PULSE_MIN_MS, FX_PARTICLE_CAP_MOBILE } from "../constants.ts";
 import { resetFxSettingsForTests, setFxSettings } from "../settings.ts";
 import { resetShedForTests, setShedLevel, setShedPointer, SHED_AURAS, SHED_FULL } from "../shed.ts";
 import type { FxSurface } from "../surface.ts";
@@ -790,5 +790,101 @@ describe("R3351000 the living game's shared shed order", () => {
       setShedPointer({ x: 300, y: 300 });
     });
     expect(m.layer()).toHaveAttribute("data-aura-motes", "24");
+  });
+});
+
+describe("R9199000 The Gauntlet's boundary on the layer", () => {
+  const boundaryFx = (width = 1280): Fx => {
+    const fx = fakeSeams(width);
+    fx.seams.table = FX_CARD_TABLE;
+    return fx;
+  };
+  const gauntlet = (owner: PlayerId) => field(owner, "stinkyscape-157");
+  const edgeOf = (el: HTMLElement | null): number => Number(el?.style.getPropertyValue("--aura-edge"));
+
+  it("R9199000 the boundary begins, stands and ends with the shown view, and stands on a first view", () => {
+    resetIds();
+    const fx = boundaryFx();
+    const empty = board([], []);
+    const m = mount(empty, fx);
+    const out = board([], [gauntlet("p2")]);
+    m.show(out);
+    expect(m.aura("arena")).toHaveAttribute("data-aura-phase", "begin");
+    expect(m.aura("arena")).toHaveAttribute("data-aura-scope", "arena");
+    expect(m.aura("arena")).toHaveAttribute("data-aura-look", "storm");
+    fx.pump(AURA_FADE_IN_MS);
+    expect(m.aura("arena")).toHaveAttribute("data-aura-phase", "standing");
+    expect(m.layer()?.innerHTML ?? "").not.toMatch(/stinkyscape|Gauntlet/i);
+    m.show(empty);
+    expect(m.aura("arena")).toHaveAttribute("data-aura-phase", "end");
+    fx.pump(AURA_FADE_OUT_MS);
+    expect(m.layer()).toBeNull();
+
+    cleanup();
+    const loaded = mount(out, boundaryFx());
+    expect(loaded.aura("arena")).toHaveAttribute("data-aura-phase", "standing");
+  });
+
+  it("R9199000 its line rests at AURA_BOUNDARY_REST_OPACITY after a frame and between pulses, and other auras still rest at AURA_EDGE_REST_OPACITY", () => {
+    resetIds();
+    const fx = boundaryFx();
+    const suppressive = field("p1", "core-046");
+    const m = mount(board([suppressive], [gauntlet("p2")]), fx);
+    const peak = auraLookSpec("storm").edge;
+    expect(AURA_BOUNDARY_REST_OPACITY).toBeLessThan(peak);
+    expect(edgeOf(m.aura("arena"))).toBe(AURA_BOUNDARY_REST_OPACITY);
+    expect(edgeOf(m.aura(fieldKey(suppressive)))).toBe(AURA_EDGE_REST_OPACITY);
+    fx.pump(10);
+    expect(edgeOf(m.aura("arena"))).toBe(AURA_BOUNDARY_REST_OPACITY);
+    expect(edgeOf(m.aura(fieldKey(suppressive)))).toBe(AURA_EDGE_REST_OPACITY);
+    // Until a pulse flares it, then once that pulse is over.
+    let waited = 0;
+    while (m.aura("arena")?.getAttribute("data-aura-pulse") !== "on" && waited <= AURA_PULSE_MAX_MS) {
+      fx.pump(50);
+      waited += 50;
+    }
+    expect(m.aura("arena")).toHaveAttribute("data-aura-pulse", "on");
+    expect(edgeOf(m.aura("arena"))).toBe(peak);
+    fx.pump(AURA_PULSE_ACTIVE_MS + 50);
+    expect(m.aura("arena")).toHaveAttribute("data-aura-pulse", "off");
+    expect(edgeOf(m.aura("arena"))).toBe(AURA_BOUNDARY_REST_OPACITY);
+  });
+
+  it("R9199000 reduced motion draws the line still with no canvas, and intensity off or Low graphics draws nothing", () => {
+    resetIds();
+    const view = board([gauntlet("p1")], []);
+    setReducedMotion(true);
+    const still = boundaryFx();
+    const m = mount(view, still);
+    expect(m.layer()).toHaveAttribute("data-aura", "still");
+    expect(m.canvas()).toBeNull();
+    expect(still.requested).toHaveLength(0);
+    expect(edgeOf(m.aura("arena"))).toBe(AURA_BOUNDARY_REST_OPACITY);
+    cleanup();
+    setReducedMotion(false);
+
+    setFxSettings({ intensity: "off" });
+    expect(mount(view, boundaryFx()).layer()).toBeNull();
+    cleanup();
+    resetFxSettingsForTests();
+
+    act(() => {
+      writeSettings({ lowGraphics: true });
+    });
+    expect(mount(view, boundaryFx()).layer()).toBeNull();
+  });
+
+  it("R9199000 its sparks keep within their cap and the auras' particle share", () => {
+    resetIds();
+    const alone = mount(board([gauntlet("p1")], []), boundaryFx());
+    expect(alone.layer()).toHaveAttribute("data-aura-motes", String(AURA_BOUNDARY_SPARKS));
+    cleanup();
+    // Both seats' Gauntlets and seven other auras on a phone.
+    const others = ["core-014", "core-046", "classic-042", "classic-075"];
+    const crowded = mount(board([gauntlet("p1"), ...others.map((id) => field("p1", id))], [gauntlet("p2"), ...others.slice(1).map((id) => field("p2", id))]), boundaryFx(390));
+    expect(crowded.aura("arena")).not.toBeNull();
+    const motes = Number(crowded.layer()?.getAttribute("data-aura-motes"));
+    expect(motes).toBeGreaterThan(0);
+    expect(motes).toBeLessThanOrEqual(Math.floor(AURA_PARTICLE_SHARE * FX_PARTICLE_CAP_MOBILE));
   });
 });

@@ -1,6 +1,6 @@
 # `e2e/` — the Cypress suite
 
-The end-to-end specs are the files of `cypress/e2e/*.cy.ts`, numbered by the work that added them: BUILD M8's `01`–`17`, `18`–`28`, patch v0.2.0's `29`–`32`, the Card Almanac's `33`, the public Statistics page's `34`, the settings dialog's `35`, the Meditative play-through's `36`, the rematch offers' `37`, the accessibility check's `38`, the replays' `39`, Duos co-op's `41`, Play together's `42`, the preview rings' `43`, watching a friend's `44`, the economy loop's `45`, every menu on one screen's `46`, the tap areas' `47`, the tutorial's final exam's `48`, the dev dashboard's `49`, the busy board's frame probe `50` (below), the menus' shell's `51`, daily games' `52` and `53`, the private lobby's `54`, the 2v2 lobby's `55`, the Play hub's `56-play-hub` and the board notices' overlay's `56-board-notices-overlay` (two files share the number `56`; neither was renumbered), the inbox's `57`, the notification feed's `58`, the Infinite Assault's `59`, the dungeon run's `60-dungeon-run`, the Format picker's `61-formats`, every screen by keyboard and screen reader's `62-keyboard-and-landmarks`, the in-game chrome's overlays' `63-board-chrome-overlay`, the legibility benchmark's `64-legibility` (below) and the Puzzles' `65-puzzles`. The component specs are the files of `cypress/component/*.cy.tsx`. `ls` them for the list: this file states no count of either.
+The end-to-end specs are the files of `cypress/e2e/*.cy.ts`, numbered by the work that added them: BUILD M8's `01`–`17`, `18`–`28`, patch v0.2.0's `29`–`32`, the Card Almanac's `33`, the public Statistics page's `34`, the settings dialog's `35`, the Meditative play-through's `36`, the rematch offers' `37`, the accessibility check's `38`, the replays' `39`, Duos co-op's `41`, Play together's `42`, the preview rings' `43`, watching a friend's `44`, the economy loop's `45`, every menu on one screen's `46`, the tap areas' `47`, the tutorial's final exam's `48`, the busy board's frame probe `50` (below), the menus' shell's `51`, daily games' `52` and `53`, the private lobby's `54`, the 2v2 lobby's `55`, the Play hub's `56-play-hub` and the board notices' overlay's `56-board-notices-overlay` (two files share the number `56`; neither was renumbered), the inbox's `57`, the notification feed's `58`, the Infinite Assault's `59`, the dungeon run's `60-dungeon-run`, the Format picker's `61-formats`, every screen by keyboard and screen reader's `62-keyboard-and-landmarks`, the in-game chrome's overlays' `63-board-chrome-overlay`, the legibility benchmark's `64-legibility` (below) and the Puzzles' `65-puzzles`. The component specs are the files of `cypress/component/*.cy.tsx`. `ls` them for the list: this file states no count of either.
 
 Cypress runs against `apps/web` in `E2E=1` mode: the `/dev/hotseat` route for the local specs and
 a test server with fixture accounts for the networked ones, the Rust `jackioh-server` started with
@@ -38,11 +38,8 @@ pnpm check:fixtures                       # every deck fixture obeys L2/L3/L6 an
 # 1. the client, in E2E mode
 E2E=1 pnpm --dir apps/web dev                  # must serve http://localhost:5173
 
-# 2. the server, in E2E mode, for the networked specs 05, 06, 09, 10, 18, 19, 20, 26, 27, 35, 37, 38, 39, 41, 42, 44, 45, 46, 47, 49, 51, 52, 53, 54, 55, 56, 57, 58
+# 2. the server, in E2E mode, for the networked specs 05, 06, 09, 10, 18, 19, 20, 26, 27, 35, 37, 38, 39, 41, 42, 44, 45, 46, 47, 51, 52, 53, 54, 55, 56, 57, 58
 E2E=1 cargo run --release -p jackioh-server    # http://localhost:8787 and ws://…/ws/match (WS_PATH)
-
-# 2b. spec 49 only: the dev dashboard's own client (apps/admin/README.md), proxying /api to the server
-pnpm --dir apps/admin build:e2e && pnpm --dir apps/admin exec vite preview   # http://localhost:5174 (E2E_ADMIN_URL)
 
 # 3. the suite
 cd e2e
@@ -92,9 +89,13 @@ path one file. A spec's list holds at least the folders of the `apps/web/src` fi
 fails `apps/web/src/net/e2e-smoke-selection.test.ts` until its list says so. `--smoke` adds the e2e
 specs the map lists for a changed path ahead of the card-reached ones (edits and fixture decks, then
 mapped, then names, then deals) under the same budget, and `--component-changed` prints the component
-specs the change edits and then those the map lists, lightest first within `COMPONENT_CHANGED_BUDGET_S`
-(180 s), for `ci.yml`'s `e2e component (changed)`. The changed paths come from `JACKIOH_CHANGED_PATHS`
-(one a line), or with `JACKIOH_SMOKE_DIFF=1`, as CI sets it, from the pull request's merge commit
+specs `ci.yml`'s `e2e component (changed)` plays within `COMPONENT_CHANGED_BUDGET_S` (180 s): those the
+change edits, then those the map lists that name a changed `apps/web/src` file (its path, the path's end
+or its file name, in an import or a comment), then the other listed ones (#9226). Each group goes
+lightest first; the listed ones break ties by a hash of the changed paths and the spec's name, so a
+change always picks the same specs and different changes spread over all of them; a spec that does not
+fit is skipped and left to the daily run, and the next one is tried. The changed paths come from
+`JACKIOH_CHANGED_PATHS` (one a line), or with `JACKIOH_SMOKE_DIFF=1`, as CI sets it, from the pull request's merge commit
 against its first parent; with neither, as locally, the map adds nothing.
 A spec a pull request adds, e2e or component, also runs three times in `ci.yml`'s `e2e smoke (new
 specs, run k/3)`, each run on a fresh server, and must pass all three before it merges (#6014): `--new` and

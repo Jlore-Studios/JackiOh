@@ -1,7 +1,6 @@
 // `/patch-notes` (R388, R724000): a public route, served by public/_redirects (net/deploy-routes.test.ts reads `paths`).
 
-import { cleanup, render, screen, within } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { PUBLIC_PAGES, sitemapXml } from "../../static-pages.ts";
@@ -110,8 +109,15 @@ describe("R388 the /patch-notes route", () => {
     cleanup();
 
     at(paths.landing);
-    render(<App />);
-    await userEvent.click(screen.getByTestId(siteFooterTestid.patchNotes));
+    // The link is what's under test: the real history (read above) would render its whole newest entry here.
+    render(
+      <PatchSourceProvider source={fixtureSource()}>
+        <App />
+      </PatchSourceProvider>,
+    );
+    // A plain click event: user-event's hover and pointer checks read computed styles across the landing page, which took
+    // most of this test's time and, on a loaded runner, part of its 5 s.
+    fireEvent.click(screen.getByTestId(siteFooterTestid.patchNotes));
     expect(window.location.pathname).toBe(paths.patchNotes);
     expect(await screen.findByTestId(patchTestid.screen, undefined, SLOW)).toBeInTheDocument();
   });

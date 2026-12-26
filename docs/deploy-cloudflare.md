@@ -15,7 +15,6 @@ something goes wrong. The database and sign-in are on Supabase.
 | Game server | one `jackioh-staging-server` container | one `jackioh-server` container |
 | Database and sign-in | Supabase JackiOh-Staging, `exmjdaswedxhnzmpzqrq` (the original project) | Supabase JackiOh-Production, `fuzpvmjdejvbjcarypyi` (section 8) |
 | Routing and headers | `apps/web/public/_redirects` and `_headers`, `wrangler.jsonc` | the same |
-| Dev dashboard (R3074000) | https://admin-staging.jackioh.com, Worker `jackioh-admin-staging`, behind Access for the devs; `DEV_STRICT` off | https://admin.jackioh.com, Worker `jackioh-admin`, behind Access for the devs; `DEV_STRICT` on, so its routes need the two-step code |
 
 Each site is one Worker at one origin (`apps/edge/README.md`). Every path but `/api/*` and `/ws/*` is
 a static file from the web build, served without running any Worker code, but one: the engine's
@@ -222,7 +221,6 @@ staging -> Run workflow moves it now (to its `sha`, or main's newest green commi
 | GitHub secret | `BOT_GITHUB_TOKEN` (already set) | moving `_production` |
 | GitHub secret | `CODE_PEPPER`: both Workers' pepper, the one copy that can be read back (a Worker's secret cannot) | a person setting it on a new Worker, or `mint-code` |
 | Cloudflare Zero Trust | who Access lets into staging: the policy `JackiOh staging: the team` (`infra/cloudflare.json` records the policy, not the addresses) | Access |
-| Cloudflare Zero Trust | who Access lets into the dev dashboard, the dev accounts' addresses (R3074000, `apps/admin/README.md`): the policy `JackiOh dev dashboard: the devs` | Access |
 
 Everything else is in the repo: the Workers, their settings that are not secrets (`vars`), the
 container's size and placement in `wrangler.jsonc`; the custom domains, Access and Supabase's
@@ -276,7 +274,7 @@ setting one, run **deploy staging** by hand, or **promote production** with **re
 
 ### Staging's Access
 
-Staging is behind Cloudflare Access: Zero Trust team `jackioh` (`jackioh.cloudflareaccess.com`), the
+Staging is behind Cloudflare Access: Zero Trust team `jlorestudios` (`jlorestudios.cloudflareaccess.com`), the
 Free plan (up to 50 users), with One-time PIN as the sign-in. `infra/cloudflare.json` records the
 Access application `JackiOh staging` on `staging.jackioh.com`, its two policies and the custom domain.
 The dashboard holds the service token `JackiOh staging deploy check` (made on 2026-11-02 for a year), whose pair is

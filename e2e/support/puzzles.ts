@@ -93,8 +93,7 @@ export function expectOwnRow(account: E2EAccount, board: string, tab: string, va
   visitPuzzles(account, `/puzzles/leaderboards?board=${board}&tab=${tab}`);
   cy.get(`${ts(puzzlesTestid.boardRow)}[data-you="you"]`, { timeout: timeouts.view })
     .should("have.length", 1)
-    .find("td")
-    .last()
+    .find(".ladder-row__figure")
     .invoke("text")
     .should("match", value === undefined ? /^[\d,]+$/ : new RegExp(`^${String(value)}$`));
 }

@@ -532,11 +532,15 @@
       "e2e/support/ux.ts"
     ],
     "46-menus-fit-one-screen.cy.ts": [
+      "apps/web/src/assault/",
       "apps/web/src/auth/",
+      "apps/web/src/daily/",
+      "apps/web/src/dungeon/",
       "apps/web/src/game/",
       "apps/web/src/game/deckbuilder/",
       "apps/web/src/patches/",
       "apps/web/src/practice/",
+      "apps/web/src/puzzles/",
       "apps/web/src/shell/",
       "apps/web/src/stats/",
       "apps/web/src/together/",
@@ -589,20 +593,6 @@
       "e2e/support/tasks/lessons.ts",
       "e2e/support/testids.ts",
       "e2e/support/tutorial.ts",
-      "e2e/support/types.ts",
-      "e2e/support/ux.ts"
-    ],
-    "49-dev-dashboard.cy.ts": [
-      "apps/web/src/game/",
-      "apps/web/src/game/deckbuilder/",
-      "apps/web/src/wire/",
-      "e2e/support/cards.ts",
-      "e2e/support/commands.ts",
-      "e2e/support/config.ts",
-      "e2e/support/deckable.ts",
-      "e2e/support/online.ts",
-      "e2e/support/tasks/awaitServer.ts",
-      "e2e/support/testids.ts",
       "e2e/support/types.ts",
       "e2e/support/ux.ts"
     ],
@@ -866,7 +856,10 @@
       "apps/web/src/fx/",
       "apps/web/src/fx/aura/",
       "apps/web/src/game/",
-      "apps/web/src/test/"
+      "apps/web/src/test/",
+      "apps/web/src/wire/",
+      "e2e/support/evidence.ts",
+      "e2e/support/layout.ts"
     ],
     "battleship.cy.tsx": [
       "apps/web/src/game/",
@@ -1081,6 +1074,20 @@
       "e2e/support/testids.ts",
       "e2e/support/types.ts"
     ],
+    "dungeon-tiles.cy.tsx": [
+      "apps/web/src/",
+      "apps/web/src/auth/tavern.css",
+      "apps/web/src/cards/",
+      "apps/web/src/dungeon/",
+      "apps/web/src/dungeon/map/",
+      "apps/web/src/game/deckbuilder/",
+      "apps/web/src/i18n/",
+      "apps/web/src/wire/",
+      "e2e/support/config.ts",
+      "e2e/support/hitAreas.ts",
+      "e2e/support/testids.ts",
+      "e2e/support/types.ts"
+    ],
     "emotes-layout.cy.tsx": [
       "apps/web/src/emotes/",
       "apps/web/src/game/",
@@ -1120,7 +1127,9 @@
       "apps/web/src/game/",
       "apps/web/src/settings/",
       "apps/web/src/test/",
+      "apps/web/src/wire/generated/",
       "e2e/support/artPages.tsx",
+      "e2e/support/evidence.ts",
       "e2e/support/pixels.ts"
     ],
     "full-art-finishes.cy.tsx": [

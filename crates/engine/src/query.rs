@@ -502,6 +502,18 @@ pub fn tags_of(state: &GameState, card: &CardInstance) -> Vec<Tag> {
     tags
 }
 
+/// Whether `tags_of` holds `tag`, with no list built.
+pub fn has_tag(state: &GameState, card: &CardInstance, tag: Tag) -> bool {
+    crate::catalog::def_of(Some(state), &card.def_id)
+        .tags
+        .contains(&tag)
+        || card
+            .granted_tags
+            .as_deref()
+            .is_some_and(|granted| granted.contains(&tag))
+        || (card.chinese == Some(true) && tag == CHINESE_TAG)
+}
+
 /// §6.1, R1438: a card's Lucky X: its face's print (B3.4) plus every Lucky given (B5 E38). R5236020: less
 /// every Unlucky, so below 0 rolls as the worst of the extra rolls. R6554000: the two cancel.
 pub fn lucky_on(state: &GameState, card: &CardInstance) -> i32 {

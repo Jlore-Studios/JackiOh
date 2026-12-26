@@ -467,6 +467,11 @@ pub struct CardInstance {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub frozen: Option<i32>,
+    /// R9243000: how many of its controller's turns the freeze in `frozen` lasts, when over one ("Freeze for
+    /// two turns", R8341003), so a change of control stamps it again at full length; goes with `frozen` (D14).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub frozen_turns: Option<i32>,
     /// R1839000: Dormant (`slumber.rs`, `StaticFlags.slumber`), not yet awakened; R78's reset or an awakening
     /// clears it (D14).
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -2139,6 +2144,10 @@ pub struct GameState {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub puzzle: Option<crate::puzzle::PuzzleGame>,
+    /// `skirmish.rs`; absent in every other game.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub skirmish: Option<crate::skirmish::Skirmish>,
     /// R1850003: permanents held beneath a card until it leaves the field (`effects::hold`), in order (D14);
     /// views see `held` events instead.
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -2860,8 +2869,11 @@ fn is_human_handicap(handicap: &Handicap, standard: i32) -> bool {
         && handicap.draw_every.is_none_or(|every| every == DRAW_EVERY_TURN)
 }
 
-/// R2201000: the least health `player`'s hero can fall to, when its handicap sets a floor.
+/// R2201000: the least health `player`'s hero can fall to, when its handicap or a skirmish sets a floor.
 pub fn hero_floor_of(state: &GameState, player: PlayerId) -> Option<i32> {
+    if state.skirmish.is_some() {
+        return Some(crate::config::SKIRMISH_HERO_FLOOR);
+    }
     state.players[player].handicap.and_then(|h| h.hero_floor)
 }
 
@@ -3277,6 +3289,7 @@ pub fn new_instance(state: &mut impl NextId, def_id: &str, owner: PlayerId, zone
         enchantments: None,
         berserk: None,
         frozen: None,
+        frozen_turns: None,
         slumber: None,
         awakened: None,
         starship: None,
@@ -3427,6 +3440,7 @@ fn build_game(options: &CreateGameOptions, first_id: u32, stream: &str, kind: Se
         secrets: None,
         sandbox: options.sandbox.filter(|sandbox| *sandbox),
         puzzle: None,
+        skirmish: None,
         held: None,
         marketplace: None,
         warhero_worth: None,

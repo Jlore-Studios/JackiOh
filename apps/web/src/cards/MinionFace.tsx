@@ -19,6 +19,8 @@
 // until the board catches up (game/awakening.ts's `data-awakening`). R2647000: a token unit wears no
 // mark and no Created badge (CardStates.tsx); its hover preview says "Token Unit" (R1177001).
 // R1295000: the viewer's own unit in a game (`worn`) wears the device's card cosmetics (CardFace.tsx, cosmetics.ts).
+// R9235000: it draws every worn look, not full art alone: the look's picture, `data-version`, `data-set-look` and its
+// set's accent (`data-set-accent`); `defaultLooks` draws the Default look with no foil, finish or border.
 // R3046000: a full-art unit (fullArt.ts `boardLookOf`: the card, its owner's pick and the setting say so, as they do for
 // a full face) lays its art across the face, `data-full-art`, still, with the name plate a band below the art, the
 // attack and health gems on the art's lower corners and the cost gem, chips, marks and states over it (cards.css).
@@ -49,7 +51,11 @@ import { useArtLive } from "./artLive.ts";
 import { cosmeticAttributes, useArtMotion, useCosmeticAppearance, useStarshipLook } from "./cosmetics.ts";
 import { slotRarityOf } from "./motionSlots.ts";
 import { useFitText } from "./fit.ts";
-import { artMotionOf, boardLookOf, boardNameOf, useCardLook } from "./fullArt.ts";
+import { artMotionOf, boardLookOf, boardNameOf, useCardLook, wornBoardLook } from "./fullArt.ts";
+import { isGlitch } from "./glitch.ts";
+import { lookIdOf } from "./lookOf.ts";
+import { setAccentOf } from "./setMark.ts";
+import { showcaseFamilyOf } from "./art/pictures.ts";
 import { KEYWORD_MARK } from "./keywordMarks.ts";
 import { Icon } from "./icons.tsx";
 import FoldedKeywords from "../game/FoldedKeywords.tsx";
@@ -64,10 +70,11 @@ import type { FaceModel, StateBadgeKind } from "./model.ts";
 import { ProficiencyStamp } from "./ProficiencyStamp.tsx";
 import { useCardSettings } from "./settings.ts";
 import { ShipyardIdle } from "./ShipyardIdle.tsx";
-import { artPictureOf } from "./versions.ts";
+import { VERSION_SET_SHOWCASE_ID, artPictureOf } from "./versions.ts";
 import { useCardStamp } from "./stamps.ts";
 
 import "./cards.css";
+import "./setmark.css";
 import "./keywords.css";
 import "./cosmetics.css";
 
@@ -77,6 +84,8 @@ export type MinionFaceProps = {
   className?: string;
   /** R1295000: the viewer's own unit in a game wears the device's cosmetics (cosmetics.ts). */
   worn?: boolean;
+  /** R9235000: "Default looks on the board" is on: draw the card's Default look with no foil, finish or border. */
+  defaultLooks?: boolean;
   /**
    * #2932: the keyword marks are drawn elsewhere (`game/FieldBadges.tsx`, hanging off a phone's field
    * card), so the face keeps its whole width for the name, art, cost, attack and health.
@@ -176,16 +185,19 @@ function fxAttributesOf(plan: readonly KeywordFxPlan[], kind: Keyword["kind"]): 
   return entry === undefined ? {} : keywordFxAttributes(entry);
 }
 
-function MinionFace({ face, unit, className, worn = false, keywordsOffFace = false, foldOpens = false, attacking = false, eagerArt = false, fetchPriority }: MinionFaceProps): ReactElement {
+function MinionFace({ face, unit, className, worn = false, defaultLooks = false, keywordsOffFace = false, foldOpens = false, attacking = false, eagerArt = false, fetchPriority }: MinionFaceProps): ReactElement {
   useLocale();
   const settings = useCardSettings();
   const stamp = useCardStamp(face, worn);
   // R3335000: a launched Starship wears the viewer's own Starship picks, or its seat's below a `TheirCopy`.
-  const starshipLook = useStarshipLook(worn);
+  const starshipLook = useStarshipLook(worn, defaultLooks);
   const rawPlan = keywordFxPlan(unit);
   // R3046000, R3339000: the look a full-art unit wears, still (null: the art up to the frame).
-  const cardLook = useCardLook(face.defId, worn);
+  const cardLook = useCardLook(face.defId, worn, defaultLooks);
   const look = boardLookOf(face, cardLook);
+  // R9235000: the version it draws, full art or not.
+  const { version } = wornBoardLook(face, cardLook);
+  const showcase = version === VERSION_SET_SHOWCASE_ID ? showcaseFamilyOf(face.set) : null;
   const { artFirst, staticName } = boardNameOf(face, cardLook, settings.boardNames);
   const dormant = dormantAttr(face.dormant);
   const nameRef = useRef<HTMLSpanElement>(null);
@@ -199,7 +211,7 @@ function MinionFace({ face, unit, className, worn = false, keywordsOffFace = fal
   // attack in flight first, then its rarity (motionSlots.ts); a hovered or attacking unit claims one to answer in.
   const faceRef = useRef<HTMLSpanElement>(null);
   const rarity = frameRarity(face);
-  const cosmeticAppearance = useCosmeticAppearance(face, worn);
+  const cosmeticAppearance = useCosmeticAppearance(face, worn, defaultLooks);
   const artMoves = cardLook.animated || rarity === "Mythic";
   const live = useArtLive(faceRef, true);
   const engaged = live.hovered || attacking;
@@ -221,12 +233,12 @@ function MinionFace({ face, unit, className, worn = false, keywordsOffFace = fal
   // `animatedFoil` gate), while the keyword plan above moves on the shared `faceMotion.moving` alone.
   const artActive = faceMotion.moving && artWanted;
   const artEnabled = faceMotion.enabled && artWanted;
-  const motion = artActive && (artMoves || engaged) ? artMotionOf(face.defId) : null;
-  const picture = look !== null ? artPictureOf(look.version, face.set) : artFirst ? artPictureOf(cardLook.version, face.set) : "normal";
+  const motion = artActive && (artMoves || engaged) ? artMotionOf(lookIdOf(face.defId)) : null;
+  const picture = artPictureOf(version, face.set);
   const ship = shipArtOf(face.defId, unit);
   // R3350000: a moving Mythic with a diorama draws its slices, each on its own loop (and its art's motion where it has one, a
   // token printed Mythic having none), in place of its live layers.
-  const diorama = artActive && (artMoves || engaged) && picture === "normal" && ship === null && shownDioramaOf(face.defId, face.radiant) !== null;
+  const diorama = artActive && (artMoves || engaged) && picture === "normal" && ship === null && shownDioramaOf(lookIdOf(face.defId), face.radiant) !== null;
   const cosmetics = cosmeticAttributes(cosmeticAppearance, artActive);
   // R3340000, R3776000: what its art wears: a glow when buffed, frost when frozen (the view's own); missing health leaves no mark.
   const buffed = attackTone === "buffed" || healthTone === "buffed";
@@ -244,7 +256,9 @@ function MinionFace({ face, unit, className, worn = false, keywordsOffFace = fal
       data-radiant-face={face.radiant ? "true" : undefined}
       data-full-art={look === null ? undefined : "true"}
       data-art-first={artFirst ? "true" : undefined}
-      data-version={look?.version ?? undefined}
+      data-version={version ?? undefined}
+      data-set-look={showcase ?? undefined}
+      data-set-accent={isGlitch(face.defId) ? undefined : setAccentOf(face.set)}
       data-art-motion={artMoves || engaged ? (artActive ? "animated" : "static") : undefined}
       data-art-hover={live.hovered ? "true" : "false"}
       data-art-response={artEnabled ? "true" : undefined}

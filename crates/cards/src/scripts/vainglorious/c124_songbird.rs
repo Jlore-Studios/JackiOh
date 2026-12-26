@@ -33,11 +33,12 @@ fn note_of(option: &str) -> &'static str {
 fn cry(ctx: &mut EffectContext<'_>, radiant: bool) -> Vec<Effect> {
     if heroic_mighty(ctx.state, ctx.controller, VIOLA) {
         let count = param_or(&*ctx, "notes", if radiant { RADIANT_NOTES } else { NOTES });
+        let cost = param_or(&*ctx, "setCost", 0);
         return [HARMONY_NOTE, DISCORD_NOTE]
             .into_iter()
             .flat_map(move |note| (0..count).map(move |i| (note, radiant && i == count - 1)))
             .map(|(note, radiant_note)| {
-                add_to_hand(json_as(json!({ "defId": note, "radiant": radiant_note, "costOverride": 0 })))
+                add_to_hand(json_as(json!({ "defId": note, "radiant": radiant_note, "costOverride": cost })))
             })
             .collect();
     }

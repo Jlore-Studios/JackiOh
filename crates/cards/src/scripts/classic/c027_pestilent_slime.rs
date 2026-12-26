@@ -1,4 +1,4 @@
-//! C #27 Pestilent Slime (SPEC §8.6 row 27; R471, R2521005; Plague Counters §6.3).
+//! C #27 Pestilent Slime (R8853000; SPEC §8.6 row 27; R471, R689, R2521005; Plague Counters §6.3).
 //! R471: `plague.placePlagueOn` multiplies every placement onto it by `plagueMultiplier` (read through
 //! `param`, R386), each split placement too, and each stays ONE placement. R78 clears its tokens.
 //! The Death (R2521005): each counter it held, read off the Death's snapshot (before R78's reset, R89),
@@ -389,7 +389,7 @@ mod tests {
             }
 
             #[test]
-            fn r2521005_onto_a_radiant_slime_each_placement_triples() {
+            fn r2521005_onto_a_radiant_slime_each_placement_quadruples() {
                 let mut s = dying(
                     "slime-radiant-onto",
                     true,
@@ -400,8 +400,8 @@ mod tests {
                 let other = s.unit_at(P1, 2);
                 let placements = kill_slime(&mut s);
                 assert_eq!(placements.len(), 3);
-                assert!(placements.iter().all(|(on, placed)| *on == other.id && *placed == 3));
-                assert_eq!(s.card(&other).counters.plague, Some(9));
+                assert!(placements.iter().all(|(on, placed)| *on == other.id && *placed == 4));
+                assert_eq!(s.card(&other).counters.plague, Some(12));
             }
 
             #[test]
@@ -412,7 +412,7 @@ mod tests {
             }
 
             #[test]
-            fn is_a_2_2_and_a_placement_of_1_on_it_puts_3() {
+            fn is_a_2_2_and_a_placement_of_1_on_it_puts_4() {
                 let mut s = scenario(json!({
                     "p1": { "hand": [OUTBREAK, ANCHOR], "field": [{ "def": SLIME, "radiant": true }], "library": [X, X, X, X] },
                     "p2": { "hand": [ANCHOR] },
@@ -422,13 +422,13 @@ mod tests {
 
                 outbreak_on(&mut s, &slime.id);
 
-                assert_eq!(plague_of(&s, &slime.id), Some(3));
+                assert_eq!(plague_of(&s, &slime.id), Some(4));
                 let placed: Vec<Option<i32>> = placements(&s, &slime.id).iter().map(placed_of).collect();
-                assert_eq!(placed, vec![Some(3)]);
+                assert_eq!(placed, vec![Some(4)]);
             }
 
             #[test]
-            fn r386_an_upgrade_on_the_radiant_face_steps_3_to_4() {
+            fn r386_an_upgrade_on_the_radiant_face_steps_4_to_5() {
                 let mut s = scenario(json!({
                     "p1": { "hand": [OUTBREAK, ANCHOR], "field": [{ "def": SLIME, "radiant": true }], "library": [X, X, X, X, X] },
                     "p2": { "hand": [ANCHOR] },
@@ -438,7 +438,7 @@ mod tests {
                 let slime = s.card(SLIME).id.clone();
                 outbreak_on(&mut s, &slime);
 
-                assert_eq!(plague_of(&s, SLIME), Some(4));
+                assert_eq!(plague_of(&s, SLIME), Some(5));
             }
         }
     }

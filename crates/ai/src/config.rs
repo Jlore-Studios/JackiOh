@@ -114,6 +114,12 @@ pub const AI_WON_SCORE_SHARE: f64 = 0.5;
 /// 3a4f8344a: inconclusive (R4319000), so it stays 2.
 pub const AI_FINALIST_RESERVE_DIVISOR: usize = 2;
 
+/// R9185000: `decide` runs its pricing probes on at most `nodes / AI_PRICING_SHARE_DIVISOR` of the decision's
+/// scaled nodes, so the lethal solver and the beam always keep a share. The probes' own caps (`AI_*_NODES`)
+/// add up to more than `AiSearch::fat_min_nodes`. Idle at `AI_BUDGET` and at `DUOS_AI_BUDGET`, whose halves
+/// (600 and 300) are past those caps. A plain const since `AiSearch` derives `Eq`.
+pub const AI_PRICING_SHARE_DIVISOR: usize = 2;
+
 /// R7066000: the most extra worlds `decide` samples, past `determinizations`, for the finalists whose lines
 /// roll or move the seat's library once every finalist loses on every world it was scored on; each is paid
 /// from the nodes left, so the decision's budget binds first (at `AI_BUDGET`, 12 worlds in all). Without a
@@ -377,13 +383,14 @@ pub struct AiSearch {
     pub probe_seed: &'static str,
     /// R90, R1282: the most sets a shipped card lists, #55's 3 of ten units.
     pub tribute_sets: i32,
-    /// A decision's width (decide.rs `fat_width`) at or under which the searched part of its budget is
-    /// spent in full; above it the budget shrinks in inverse proportion, so the slow states of a long
-    /// hand and a full board (R186's sweep flags a decision over 2 s) cost about an ordinary one.
+    /// A decision's width (decide.rs `fat_width`, a card's Tribute sets and an X play's X, modes and
+    /// targets counted once in each placement: R7318001, R9185000) at or under which the searched part of
+    /// its budget is spent in full; above it the budget shrinks in inverse proportion, so the slow states of
+    /// a long hand and a full board (R186's sweep flags a decision over 2 s) cost about an ordinary one.
     pub fat_reference: i32,
     /// The least the scaled budget ever holds (the lethal walk still gets its depth-first pass and
-    /// the beam a few expansions at the widest states), unless the budget's own `nodes` is less
-    /// (R4802000).
+    /// the beam a few expansions at the widest states, the pricing probes being held to their share,
+    /// R9185000), unless the budget's own `nodes` is less (R4802000).
     pub fat_min_nodes: i32,
     /// The least of the scaled budget the lethal solver's allowance shrinks to, unless the budget's own
     /// `lethal_nodes` is less (R4802000). A state that is not fat keeps the budget's own allowance.
@@ -1450,11 +1457,15 @@ pub struct EvalWeights {
     /// R5745000, #5745: whether `can_swing` and `face_threat` read a unit its own text keeps summoning sick
     /// (`stays_sick`, R5237004) as sick on its controller's next turn too (`kept_sick_bars`).
     pub kept_sick_read: bool,
-    /// R3550001, R3560007, #3909: whether `face_threat` and `damage_past_taunts_with` read the two static
-    /// attack flags the engine applies outside the plain Taunt walk. A unit that can only attack the Unit
+    /// R9319000, #9319: whether `face_threat`, `stands_down` and `reveal_chance` count `animating_attackers`.
+    pub animating_attackers_read: bool,
+    /// R3550001, R3560007, #3909: whether `face_threat` and `damage_past_taunts_with` read the static
+    /// attack rules the engine applies outside the plain Taunt walk. A unit that can only attack the Unit
     /// directly across (S+ #37 Scorch) never may hit a hero, so `face_threat` asks `attack_restriction` of
     /// it as of a Unit in The Gauntlet's lanes, landing nothing past the Taunts. An attacker that Ignores
-    /// Taunt (S+ #121 Toxopid) is bound by no Taunt, Defense Position's included. Off, neither is read.
+    /// Taunt, printed (S+ #121 Toxopid) or given (R5865963: VG #23 Bonesaw, #80.3 Mechanic Break), is bound
+    /// by no Taunt, Defense Position's included, and a carried Taunt (R446, C+ #33 Ivory Tower) binds no
+    /// attacker (#9241). Off, none is read.
     pub static_attack_flags_read: bool,
     /// R3937000, #3937: whether `damage_past_taunts_with` (so `face_threat`, the threat and pressure terms,
     /// `wall_switches`, `ready_gap` and the learned features) walks the Taunts as the opponent would: an
@@ -1540,12 +1551,15 @@ pub struct EvalWeights {
     pub brittle_discount: f64,
     /// B3.1: a readable backrow card with Animated and stats (R2280000) is a Unit in waiting, worth this
     /// share of its unit face's `unitWorth` on top of its backrow value. Animated, it stands in a unit
-    /// zone and is a unit.
+    /// zone and is a unit. Its coming attack is the threat term's, as a standing Unit's is (R9319000).
     pub animated_share: f64,
     /// Own hand card: handCard + handPerCost × min(queryCost(def), handCostCap).
     pub hand_card: f64,
     pub hand_per_cost: f64,
     pub hand_cost_cap: f64,
+    /// R9124000: whether an own hand card counts one crystal less for each its cost stands past the most the
+    /// seat can have (`evaluate::crystals_past_reach`), and no discount until it is within them.
+    pub hand_cost_reach: bool,
     /// Added per own Radiant hand card.
     pub radiant_in_hand: f64,
     /// R423: per effect a Radiant Call to Chaos rolls past its base face's one, the share of the card's
@@ -1758,6 +1772,12 @@ pub struct EvalWeights {
     /// R5122000: per crystal of unconditional price hike on the coming turn (`evaluate::coming_cost_hike`),
     /// scaled by `next_turn_mana` and `AI_TAXED_PLAYS`.
     pub cost_hike: f64,
+    /// R9125000: per crystal the price Auras take off a side's next plays, signed (`price_auras`), scaled by
+    /// `next_turn_mana`.
+    pub price_aura: f64,
+    /// R9125000: per crystal a side's "until used" price rules still waiting take off its next plays
+    /// (`price_auras`), scaled by `next_turn_mana`.
+    pub waiting_discount: f64,
     /// R5246000: per open Nerf on an enemy hand card (`evaluate::hand_nerfs`): a crystal its `costMod` made it
     /// dearer, a `TUNE_STAT_TOTAL` of stats below its face, a keyword lost or a harmful one gained, a step a
     /// number moved the worse way. A secret Nerf (R1845000) and an Upgrade count none.
@@ -1938,6 +1958,9 @@ pub const AI_EVAL: EvalWeights = EvalWeights {
     // #5745: unscreened (training/improve.md, A screen): only Old Grum is kept sick, so a deal screen would
     // decide no deals; tests/ai/kept_sick.rs settles it.
     kept_sick_read: true,
+    // #9319: 400 games on improve-dev, 199-201, edge -0.005 (-0.015 to +0.005), 1 decided (0–1), 18 diverged vs
+    // control aec28a191: inconclusive (R4319000); animating_attackers.rs's r9319000_ tests settle it.
+    animating_attackers_read: true,
     static_attack_flags_read: true,
     best_attack_order_past_taunts: true,
     exile_on_damage_read: true,
@@ -2015,6 +2038,10 @@ pub const AI_EVAL: EvalWeights = EvalWeights {
     hand_card: 1.0,
     hand_per_cost: AI_HAND_PER_COST,
     hand_cost_cap: 6.0,
+    // R9124000 (issue #9124): deal screen on improve-dev, stopped by the clock at 164 of 400 games, 82-82, edge
+    // 0.000 (-0.034 to +0.034), 2 decided (1–1), 2 diverged vs control 44063c72e: inconclusive (R4319000), so its
+    // scenes settle it.
+    hand_cost_reach: true,
     radiant_in_hand: 0.5,
     radiant_chaos_effect: 1.0,
     // #1143: an untuned start, as `animated_share` and `marked_share` are.
@@ -2170,6 +2197,13 @@ pub const AI_EVAL: EvalWeights = EvalWeights {
     // Compromise, Root Kit, Alignment Tax) counts against its next-turn crystals in coming_refreshes.
     // Screen inconclusive (R4319000). 0 turns it off (GREEDY_EVAL).
     cost_hike: 1.0,
+    // R9125000 (issue #9125): 0.5 each, untuned: at 0 the AI spares Signal Jammer for its blank twin, at 1.0 a
+    // banned card is worth less than none (price_auras.rs). Forced pairs, games 1-40, vs control c8c2d5496: FvH
+    // #153's holder 57.5% -> 55.0%, paired -0.025 (-0.111 to +0.061), 3 decided (1–2), 16 diverged; C #77's
+    // 52.5% -> 52.5%, 0 decided, 17 diverged: inconclusive (R4319000), so the scenes settle it. 0 turns it off
+    // (GREEDY_EVAL).
+    price_aura: 0.5,
+    waiting_discount: 0.5,
     // R5246000 (issue #5246): 0.5, a crystal's `hand_cost_delta`, the price of the same dearer card in the
     // seat's own hand (IA #137 Patch Tuesday Exploit, IA #233 Model Collapse). Its screen, with
     // `random_targets` at 0, was inconclusive (R4319000). 0 turns it off (GREEDY_EVAL).
@@ -2212,6 +2246,16 @@ pub const AI_EVAL: EvalWeights = EvalWeights {
 pub const AI_TAXED_PLAYS: i32 = 1;
 const _: () = assert!(AI_TAXED_PLAYS >= 1);
 
+/// R9125000 (issue #9125): the most plays of a side's next turn that price Auras are read to move
+/// (`price_auras::price_rules_worth`), as `AI_LOCKED_PLAYS` reads for Locks.
+pub const AI_AURA_PLAYS: usize = 2;
+const _: () = assert!(AI_AURA_PLAYS >= 1);
+
+/// R9125000: the share of an unseen hand a price rule limited by type, cost or origin is read to reach.
+pub const AI_LIMITED_PRICE_SHARE: f64 = 0.5;
+const _: () = assert!(AI_LIMITED_PRICE_SHARE >= 0.0 && AI_LIMITED_PRICE_SHARE <= 1.0);
+const _: () = assert!(AI_EVAL.price_aura >= 0.0 && AI_EVAL.waiting_discount >= 0.0);
+
 /// R5353000 (issue #5353): the most plays a coming turn is read to make, which Locks on its empty unit
 /// zones can cost it (`evaluate::locked_unit_plays`). Start at 2.
 pub const AI_LOCKED_PLAYS: i32 = 2;
@@ -2235,7 +2279,7 @@ const _: () = assert!(AI_EVAL.library_created >= 0.0 && AI_EVAL.library_created 
 pub const AI_HARMFUL_DRAWS: &[&str] = &["core-090-1", "meditative-028-1", "classicplus-026"];
 
 /// R7980000: the most hits a Unit counts surviving under its side's hit cap (`defense_items::capped_hits`):
-/// the Radiant Husk's 40% gives a full Unit two, and a lower cap, or a cap of 0, counts at most one more.
+/// the Radiant Husk's 25% gives a full Unit three, and a lower cap, or a cap of 0, counts no more.
 pub const AI_HIT_CAP_HITS_MAX: i32 = 3;
 const _: () = assert!(AI_HIT_CAP_HITS_MAX > 0);
 const _: () = assert!(AI_EVAL.hit_cap_hit >= 0.0);
@@ -3007,6 +3051,7 @@ pub const GREEDY_EVAL: EvalWeights = EvalWeights {
     affliction_kills_before_swing: false,
     frozen_sick_before_swing: false,
     kept_sick_read: false,
+    animating_attackers_read: false,
     static_attack_flags_read: false,
     best_attack_order_past_taunts: false,
     exile_on_damage_read: false,
@@ -3055,6 +3100,7 @@ pub const GREEDY_EVAL: EvalWeights = EvalWeights {
     hand_card: 1.0,
     hand_per_cost: 0.3,
     hand_cost_cap: 6.0,
+    hand_cost_reach: false,
     radiant_in_hand: 0.5,
     radiant_chaos_effect: 0.0,
     radiant_face_share: 0.0,
@@ -3117,6 +3163,8 @@ pub const GREEDY_EVAL: EvalWeights = EvalWeights {
     lost_refresh: 0.0,
     next_turn_mana: 0.0,
     cost_hike: 0.0,
+    price_aura: 0.0,
+    waiting_discount: 0.0,
     enemy_hand_nerf: 0.0,
     random_targets: 0.0,
     enemy_zone_lock: 0.0,
@@ -3722,6 +3770,7 @@ mod tests {
             affliction_kills_before_swing,
             frozen_sick_before_swing,
             kept_sick_read,
+            animating_attackers_read,
             static_attack_flags_read,
             best_attack_order_past_taunts,
             exile_on_damage_read,
@@ -3743,6 +3792,7 @@ mod tests {
             hand_card,
             hand_per_cost,
             hand_cost_cap,
+            hand_cost_reach,
             radiant_in_hand,
             radiant_chaos_effect,
             radiant_face_share,
@@ -3805,6 +3855,8 @@ mod tests {
             lost_refresh,
             next_turn_mana,
             cost_hike,
+            price_aura,
+            waiting_discount,
             enemy_hand_nerf,
             random_targets,
             enemy_zone_lock,
@@ -3836,6 +3888,7 @@ mod tests {
         assert!(!affliction_kills_before_swing, "affliction_kills_before_swing");
         assert!(!frozen_sick_before_swing, "frozen_sick_before_swing");
         assert!(!kept_sick_read, "kept_sick_read");
+        assert!(!animating_attackers_read, "animating_attackers_read");
         assert!(!static_attack_flags_read, "static_attack_flags_read");
         assert!(!best_attack_order_past_taunts, "best_attack_order_past_taunts");
         assert!(!exile_on_damage_read, "exile_on_damage_read");
@@ -3856,6 +3909,7 @@ mod tests {
         assert_eq!(hand_card, 1.0, "hand_card");
         assert_eq!(hand_per_cost, 0.3, "hand_per_cost");
         assert_eq!(hand_cost_cap, 6.0, "hand_cost_cap");
+        assert!(!hand_cost_reach, "hand_cost_reach");
         assert_eq!(radiant_in_hand, 0.5, "radiant_in_hand");
         assert_eq!(radiant_chaos_effect, 0.0, "radiant_chaos_effect");
         assert_eq!(radiant_face_share, 0.0, "radiant_face_share");
@@ -3918,6 +3972,8 @@ mod tests {
         assert_eq!(lost_refresh, 0.0, "lost_refresh");
         assert_eq!(next_turn_mana, 0.0, "next_turn_mana");
         assert_eq!(cost_hike, 0.0, "cost_hike");
+        assert_eq!(price_aura, 0.0, "price_aura");
+        assert_eq!(waiting_discount, 0.0, "waiting_discount");
         assert_eq!(enemy_hand_nerf, 0.0, "enemy_hand_nerf");
         assert_eq!(random_targets, 0.0, "random_targets");
         assert_eq!(enemy_zone_lock, 0.0, "enemy_zone_lock");

@@ -1,6 +1,8 @@
 // A puzzle on the board (#8360, §17.7), for every puzzle mode: the goal's banner, End turn as Submit, Undo and Reset,
 // the judge's verdict handed up once a Submit, and a known solution played move by move (R8360003). The worker holds
-// the game and judges it (rule 7); the screen around it says what a try is worth.
+// the game and judges it (rule 7); the screen around it says what a try is worth. Between two puzzles the last board
+// drawn stays up, taking no move (§17.12). A puzzle newer than the page is never started: the page loads the newer
+// build, or says it needs one (R9308000). A chunk of its own, drawn through `LazyPuzzleBoard` (R9337000).
 
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactElement, type ReactNode } from "react";
 
@@ -13,6 +15,7 @@ import { CatalogContext, lookupFromDefs } from "../game/catalog.ts";
 import { getFxSettings } from "../fx/settings.ts";
 import { formatNumber, t, useLocale } from "../i18n/i18n.ts";
 import { messageOf } from "../net/errors.ts";
+import { claimUpdateReload, reloadPage } from "../net/update.ts";
 import { useBoardAnimating, useControllerState, usePacedTable } from "../practice/aiTable.ts";
 import { PRACTICE_PACING, PRACTICE_PACING_REDUCED } from "../practice/config.ts";
 import { createPracticeController, type PracticeController } from "../practice/controller.ts";
@@ -23,7 +26,8 @@ import "../practice/practice.css";
 import { PageTitle } from "../routes/PageTitle.tsx";
 import type { Puzzle } from "../wire/generated/Puzzle.ts";
 import { PUZZLE_RESULT_DELAY_MS } from "./config.ts";
-import { bodyOf, puzzleConfig, type PuzzlePlayed } from "./game.ts";
+import { bodyOf, carriesPuzzle, puzzleConfig, type PuzzlePlayed } from "./game.ts";
+import { PuzzleSetup, SettingUpPuzzle } from "./PuzzleSetup.tsx";
 import { puzzlesTestid } from "./testids.ts";
 import { goalLine } from "./words.ts";
 import "./puzzles.css";
@@ -49,6 +53,15 @@ export type PuzzleBoardProps = {
 };
 
 const NO_MOVES: readonly ActionBody[] = [];
+
+/** What the board was last drawn from, kept while `machine` starts the next puzzle. */
+type Frame = {
+  machine: PracticeController;
+  dealt: string;
+  puzzle: Puzzle;
+  snapshot: PracticeSnapshot;
+  lookup: ReturnType<typeof lookupFromDefs>;
+};
 
 export function PuzzleBoard({
   puzzle,
@@ -87,15 +100,25 @@ export function PuzzleBoard({
     };
   }, [restart]);
   const [held, setHeld] = useState<{ controller: PracticeController; dealt: string } | null>(null);
+  // R9308000: a puzzle this build does not carry, once the deployed version has been read.
+  const [newer, setNewer] = useState<{ dealt: string; reloading: boolean } | null>(null);
   useEffect(() => {
     if (machine === null) return undefined;
     let live = true;
-    // Answered whether it started or failed, so the failure is drawn too.
-    void machine.start(puzzleConfig(latest.current.puzzle)).then(() => {
-      if (!live) return;
-      startedAt.current = Date.now();
-      setHeld({ controller: machine, dealt });
-    });
+    if (carriesPuzzle(latest.current.puzzle)) {
+      // Answered whether it started or failed, so the failure is drawn too.
+      void machine.start(puzzleConfig(latest.current.puzzle)).then(() => {
+        if (!live) return;
+        startedAt.current = Date.now();
+        setHeld({ controller: machine, dealt });
+      });
+    } else {
+      void claimUpdateReload(() => live).then((reloading) => {
+        if (!live) return;
+        setNewer({ dealt, reloading });
+        if (reloading) reloadPage();
+      });
+    }
     return () => {
       live = false;
     };
@@ -189,6 +212,40 @@ export function PuzzleBoard({
   };
 
   const snapshot = state.snapshot;
+  const live: Frame | null =
+    controller === null || snapshot === null || lookup === null ? null : { machine: controller, dealt, puzzle, snapshot, lookup };
+  // Kept while rendering (React's "adjust state while rendering" pattern), so no frame between two puzzles is without it.
+  const [last, setLast] = useState<Frame | null>(null);
+  if (live !== null && (last === null || last.snapshot !== live.snapshot || last.dealt !== live.dealt)) setLast(live);
+  // A worker that was replaced (Try again) has no board to keep.
+  const frame = live ?? (last !== null && last.machine === machine ? last : null);
+  // Before the held board, which would hide it.
+  if (newer !== null && newer.dealt === dealt) {
+    return (
+      <div className="app-shell tavern one-screen practice practice--lobby">
+        <div className="practice-stage">
+          {newer.reloading ? (
+            <p className="notice" role="alert" data-testid={puzzlesTestid.updating}>
+              {t("JackiOh was just updated. Loading the new version…")}
+            </p>
+          ) : (
+            <>
+              <PageTitle>{heading}</PageTitle>
+              <p className="notice" role="alert" data-testid={puzzlesTestid.outdated}>
+                {t("This puzzle needs a newer version of the game. Reload the page in a moment to get it.")}
+              </p>
+              <button type="button" className="practice-play button-primary" data-testid={puzzlesTestid.outdatedReload} onClick={() => reloadPage()}>
+                {t("Reload")}
+              </button>
+              <button type="button" className="button-secondary" data-testid={puzzlesTestid.leave} onClick={onLeave}>
+                {t("Leave")}
+              </button>
+            </>
+          )}
+        </div>
+      </div>
+    );
+  }
   if (state.phase === "failed") {
     return (
       <div className="app-shell tavern one-screen practice practice--lobby">
@@ -207,17 +264,11 @@ export function PuzzleBoard({
       </div>
     );
   }
-  if (controller === null || snapshot === null || lookup === null) {
+  if (frame === null) {
     return (
-      <div className="app-shell tavern one-screen practice practice--lobby">
-        <div className="practice-stage">
-          <p className="practice-stage__status" role="status" data-testid={puzzlesTestid.loading}>
-            {t("Setting up the puzzle…")}
-          </p>
-          {matchStatus}
-          {turnClock}
-        </div>
-      </div>
+      <PuzzleSetup matchStatus={matchStatus} turnClock={turnClock}>
+        <SettingUpPuzzle />
+      </PuzzleSetup>
     );
   }
 
@@ -225,7 +276,7 @@ export function PuzzleBoard({
   const banner = (
     <div className="puzzle-banner" data-testid={puzzlesTestid.goal}>
       <p className="puzzle-banner__goal">
-        <strong>{t("Goal")}</strong> {goalLine(puzzle.goal)}
+        <strong>{t("Goal")}</strong> {goalLine(frame.puzzle.goal)}
       </p>
       {showing === null ? null : (
         <div className="puzzle-banner__solution" data-testid={puzzlesTestid.solution}>
@@ -245,12 +296,16 @@ export function PuzzleBoard({
       )}
     </div>
   );
+  // A held board's buttons and moves go nowhere: with no `controller`, nothing above sends.
+  const idle = live === null || solution !== null;
+  // R8355001: with no accepted action there is nothing to take back, and the solution's moves are not the player's.
+  const nothingToRewind = idle || frame.snapshot.canRewind !== true;
   const controls = (
     <>
-      <button type="button" className="control" data-testid={puzzlesTestid.undo} disabled={solution !== null} onClick={undo}>
+      <button type="button" className="control" data-testid={puzzlesTestid.undo} disabled={nothingToRewind} onClick={undo}>
         {t("Undo")}
       </button>
-      <button type="button" className="control" data-testid={puzzlesTestid.reset} disabled={solution !== null} onClick={reset}>
+      <button type="button" className="control" data-testid={puzzlesTestid.reset} disabled={nothingToRewind} onClick={reset}>
         {t("Reset")}
       </button>
       <button type="button" className="control" data-testid={puzzlesTestid.leave} onClick={onLeave}>
@@ -260,17 +315,17 @@ export function PuzzleBoard({
   );
   const drawn = result !== undefined && mine !== null && settled === mine && reported === mine;
   return (
-    <div className="app-shell app-shell--wide practice practice--game" data-testid={puzzlesTestid.board} data-puzzle={puzzle.id}>
+    <div className="app-shell app-shell--wide practice practice--game" data-testid={puzzlesTestid.board} data-puzzle={frame.puzzle.id}>
       <h1 className="puzzle-heading">{heading}</h1>
       <div className="practice-board practice-table" ref={setBoardRoot}>
-        <CatalogContext.Provider value={lookup}>
+        <CatalogContext.Provider value={frame.lookup}>
           <Game
-            key={dealt}
-            view={snapshot.view}
-            legal={solution === null ? snapshot.legal : NO_MOVES}
+            key={frame.dealt}
+            view={frame.snapshot.view}
+            legal={idle ? NO_MOVES : frame.snapshot.legal}
             onAction={onAction}
-            error={snapshot.error}
-            forecast={snapshot.forecast}
+            error={frame.snapshot.error}
+            forecast={frame.snapshot.forecast}
             endTurnLabel={t("Submit")}
             showOfferDraw={false}
             // R8352001: a puzzle game refuses setAutoEndTurn, so the player's setting must not ask it to.
@@ -294,3 +349,6 @@ export function PuzzleBoard({
     </div>
   );
 }
+
+/** The chunk `boardChunk.ts` asks for. */
+export default PuzzleBoard;

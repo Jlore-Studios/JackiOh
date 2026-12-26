@@ -6,12 +6,15 @@
 // routes. It loads the client, which draws its own `NotFound`; its body is a script-free fallback in the app's look, visible from the first byte
 // (no `.static-body`) and replaced when the client starts. Every address names the build's own host (`StaticPagesInput.origin`, #696), and so
 // does the CSP in `_headers` (`connectSources`).
+// #9229, R9229000: every public screen is a page here; the screens with nothing to index are served `NOINDEX_FILE` (`public/_redirects`), so only
+// `/` and the screens `robots.txt` blocks answer with the home page's HTML.
 
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 
 import type { Plugin } from "vite";
 
+import { ASSAULT_OPEN } from "./src/assault/config.ts";
 import { shellTestid } from "./src/auth/testids.ts";
 import { developersSections, OPENAPI_PATH, REFERENCE_BOT_URL, type DevelopersBlock } from "./src/bots/developers.ts";
 import { motifFor } from "./src/cards/art/motifs.ts";
@@ -26,8 +29,9 @@ import { snapshotReader } from "./src/patches/deltas.ts";
 import { RELEASE_ART_DIR, releaseArtAsset, releaseArtAssets } from "./src/patches/releaseArt.ts";
 import { NOTE_SECTIONS, RELEASES, playerTitle, releaseGroups, technicalLines } from "./src/patches/releases.ts";
 import type { Patch, Snapshot, TechnicalEntry } from "./src/patches/source.ts";
-import { SHIPPED_SETS, fillParams } from "./src/wire/catalog.ts";
-import { DECK_SIZE, HERO_HEALTH, MAX_MANA } from "./src/wire/engineConfig.ts";
+import { PUZZLES_OPEN } from "./src/puzzles/config.ts";
+import { landingAbout, landingDescription } from "./src/routes/landingAbout.ts";
+import { fillParams } from "./src/wire/catalog.ts";
 import { BOT_API_LIVE, MIN_ACCOUNT_AGE_YEARS } from "./src/wire/serverConfig.ts";
 import type { CardCost, CardDefs } from "./src/wire/index.ts";
 
@@ -40,17 +44,16 @@ export type PublicPage = {
   readonly description: string;
   /** R7864002: false writes the page but keeps it out of `sitemap.xml` and every page's nav, and asks not to be indexed. */
   readonly listed?: boolean;
+  /** R9229000: false leaves the page out of `sitemap.xml` alone: it stays indexed and in every page's nav. */
+  readonly inSitemap?: false;
 };
 
 /** R7864002: the pages a crawler is pointed at, the sitemap's and the nav's. */
 export const listedPages = (pages: readonly PublicPage[]): readonly PublicPage[] => pages.filter((page) => page.listed !== false);
 
 export const PUBLIC_PAGES: readonly PublicPage[] = [
-  {
-    path: paths.landing,
-    description:
-      "JackiOh is a 1v1 card game where you summon Units into lanes and set Traps face down. Play the AI in your browser with no account, or play friends online with an invite code.",
-  },
+  // Build-time only, so `t()` answers English here (#9230).
+  { path: paths.landing, description: landingDescription() },
   {
     path: paths.practice,
     description:
@@ -60,6 +63,8 @@ export const PUBLIC_PAGES: readonly PublicPage[] = [
     path: paths.login,
     description:
       "Sign in to JackiOh, or create an account to build decks and play friends online with an invite code.",
+    // R9229000: a sign-in form is nothing to be found by.
+    inSitemap: false,
   },
   {
     path: paths.privacy,
@@ -98,7 +103,72 @@ export const PUBLIC_PAGES: readonly PublicPage[] = [
     // R7865000: a public page of its own while the Bot API is live (#7865).
     listed: BOT_API_LIVE,
   },
+  // R9229000: each description says what a signed-out visitor meets there.
+  {
+    path: paths.play,
+    description:
+      "Choose how to play JackiOh. Solo play, such as Practice against the AI, the Tutorial and the Dungeon run, needs no account; online play needs an invite code.",
+  },
+  {
+    path: paths.tutorial,
+    description:
+      "Learn JackiOh in short lessons, each a game against the AI with a coach beside the board. It runs in your browser with no account.",
+  },
+  {
+    path: paths.dungeon,
+    description:
+      "The JackiOh Dungeon run's Sandbox: pick a starting deck and take on a run against the AI, offline on this device, with no account.",
+  },
+  {
+    path: paths.tower,
+    description:
+      "The Tower is a single-player JackiOh mode against the AI, with no account needed. Choose its version, such as the Infinite Assault.",
+    listed: ASSAULT_OPEN,
+  },
+  {
+    path: paths.towerInfiniteAssault,
+    description:
+      "The Infinite Assault is JackiOh's daily gauntlet against the AI, a new one every day, each level stronger than the last. No account needed.",
+    listed: ASSAULT_OPEN,
+  },
+  {
+    path: paths.purchases,
+    description:
+      "JackiOh's card packs are bought with Jlore, which you earn by playing and which is never sold for real money. Sign in to see the odds.",
+  },
+  {
+    path: paths.puzzles,
+    description:
+      "JackiOh puzzles: you get one turn to meet the goal. Play Infinite puzzles, the Daily puzzle and the hall of fame with no account.",
+    listed: PUZZLES_OPEN,
+  },
+  {
+    path: paths.puzzlesInfinite,
+    description:
+      "Infinite JackiOh puzzles: one after another at the difficulty you choose, each solved in a single turn, with no account.",
+    listed: PUZZLES_OPEN,
+  },
+  {
+    path: paths.puzzlesDaily,
+    description:
+      "JackiOh's Daily puzzle: new puzzles every day, the same for everyone, and past days stay open to play. No account needed.",
+    listed: PUZZLES_OPEN,
+  },
+  {
+    path: paths.puzzlesHall,
+    description:
+      "The JackiOh puzzle hall of fame: chosen puzzles, each with one answer, to play in any order with no account.",
+    listed: PUZZLES_OPEN,
+  },
+  {
+    path: paths.puzzlesLeaderboards,
+    description:
+      "JackiOh's puzzle leaderboards: the best solvers by puzzle rating, puzzles solved, Daily puzzles, Puzzle Rush and Rush battles.",
+    listed: PUZZLES_OPEN,
+  },
 ];
+
+const escapeHtml = (text: string): string => text.replace(/[&<>"]/gu, (c) => `&#${String(c.charCodeAt(0))};`);
 
 const section = (heading: string, body: string): string => `<section><h2>${heading}</h2>${body}</section>`;
 
@@ -126,23 +196,23 @@ function developersText(): string {
   );
 }
 
+/** #9230, R9230000: `/`'s text, from `landingAbout.ts` as the client draws it, and its four links. */
+function landingText(): string {
+  const { sections, links } = landingAbout();
+  return (
+    sections
+      .map(({ heading, paragraphs }) =>
+        section(escapeHtml(heading), paragraphs.map((paragraph) => `<p>${escapeHtml(paragraph)}</p>`).join("")),
+      )
+      .join("") +
+    `<p>${links.map(({ path, label }) => `<a href="${path}">${escapeHtml(label)}</a>`).join(" ")}</p>`
+  );
+}
+
 /** Each page's own text, after its description, for a reader that runs no script. /privacy, /terms and /copyright quote their routes word for word (static-pages.test.ts checks). */
 export const PAGE_TEXT: Readonly<Partial<Record<string, string>>> = {
-  [paths.landing]:
-    section(
-      "How it plays",
-      `<p>Each player brings a ${String(DECK_SIZE)}-card deck and a hero with ${String(HERO_HEALTH)} Health. ` +
-        `Mana grows each turn, up to ${String(MAX_MANA)}, and pays for Units that fight in shared lanes, ` +
-        `Spells, and Traps set face down in the backrow, hidden from the opponent until they spring. ` +
-        `Every card also has a Radiant face.</p>` +
-        `<p>The cards come in ${String(SHIPPED_SETS.length)} sets: ${SHIPPED_SETS.join(", ")}.</p>`,
-    ) +
-    section(
-      "Ways to play",
-      "<p>Play the AI in your browser with no account, at the difficulty you choose, or learn the game " +
-        "in the tutorial. Create an account and redeem an invite code to build decks and play friends online. " +
-        "Look up any card in the almanac, and read what each patch changed in the patch notes.</p>",
-    ),
+  // #9230, R9230000: the words a signed-out visitor's home page draws, from the client's own module.
+  [paths.landing]: landingText(),
   [paths.practice]:
     section(
       "A game against the AI",
@@ -227,6 +297,64 @@ export const PAGE_TEXT: Readonly<Partial<Record<string, string>>> = {
         "learn belongs to someone younger.</p>",
     ) +
     section("Changes", "<p>When this policy changes, we&rsquo;ll update the date and ask you to agree again.</p>"),
+  [paths.play]:
+    section(
+      "Solo",
+      "<p>Practice against the AI, learn the game in the tutorial or take on a Dungeon run. These run in " +
+        "your browser and need no account.</p>",
+    ) +
+    section(
+      "Online",
+      "<p>Online play is invite-only for now: you&rsquo;ll need an invite code after signing up.</p>",
+    ),
+  [paths.tutorial]: section(
+    "The lessons",
+    "<p>New to JackiOh? The lessons teach the game one step at a time. Each is played on a real board " +
+      "against the AI, and this browser remembers the ones you finish.</p>",
+  ),
+  [paths.dungeon]: section(
+    "A run of your own",
+    "<p>A run is a map of fights against the AI. Start from a preset deck or build your own, take relics " +
+      "or curses with you, and choose the seed. The Sandbox keeps your run on this device.</p>",
+  ),
+  [paths.tower]: section(
+    "Versions of The Tower",
+    "<p>The Tower is played in your browser against the AI. Its first version is the Infinite Assault, " +
+      "a daily gauntlet, on a page of its own.</p>",
+  ),
+  [paths.towerInfiniteAssault]: section(
+    "The daily gauntlet",
+    "<p>Choose a deck and climb the levels against the AI, whose side grows stronger at each one. The " +
+      "day&rsquo;s gauntlet is replaced by a new one the next day, and your record is kept on this device.</p>",
+  ),
+  [paths.purchases]: section(
+    "Packs and Jlore",
+    "<p>You buy packs with Jlore, which you earn by playing. Jlore is never sold for real money.</p>" +
+      "<p>Signed in, this page shows the odds of each pack and your pity counters.</p>",
+  ),
+  [paths.puzzles]: section(
+    "One turn to solve",
+    "<p>Each puzzle lays out a board and gives you a goal to reach in one turn. Without an account " +
+      "your solves are not kept; sign in to keep a puzzle rating.</p>",
+  ),
+  [paths.puzzlesInfinite]: section(
+    "Pick a difficulty",
+    "<p>Choose easy, medium or hard, and solve puzzles one after another. A new one follows each that " +
+      "you finish.</p>",
+  ),
+  [paths.puzzlesDaily]: section(
+    "Today and before",
+    "<p>The day&rsquo;s puzzles come in several difficulties. Past puzzles stay open to play, but move " +
+      "no rating and no streak.</p>",
+  ),
+  [paths.puzzlesHall]: section(
+    "Chosen puzzles",
+    "<p>These puzzles move no rating. Once you have an account, your solves are kept and earn card backs.</p>",
+  ),
+  [paths.puzzlesLeaderboards]: section(
+    "The boards",
+    "<p>Anyone can read the leaderboards, which load when the page opens. Sign in to see your own place.</p>",
+  ),
   [paths.terms]:
     "<p>By creating an account, you agree to these Terms and the Privacy Policy. You must be " +
     `${String(MIN_ACCOUNT_AGE_YEARS)} or older.</p>` +
@@ -307,8 +435,6 @@ const STATIC_HEAD =
   "<style>.static-body{display:none}</style><noscript><style>.static-body{display:block}</style></noscript>";
 const ROOT_OPEN = '<div id="root">';
 
-const escapeHtml = (text: string): string => text.replace(/[&<>"]/gu, (c) => `&#${String(c.charCodeAt(0))};`);
-
 function nameOf(path: string): string {
   const name = screenNameFor(path);
   if (name === null) throw new Error(`static-pages.ts: ${path} is not a screen the client serves`);
@@ -332,6 +458,22 @@ function strip(html: string, pattern: RegExp): string {
 }
 
 export const NOT_FOUND_FILE = "404.html";
+
+/** R9229000: the one page served for every screen with nothing to index (`public/_redirects`). */
+export const NOINDEX_FILE = "noindex/index.html";
+
+const NOINDEX = '<meta name="robots" content="noindex" />';
+
+/** Every structured data block of the template; they describe the landing page. */
+const JSON_LD = /<script type="application\/ld\+json">[\s\S]*?<\/script>\s*/gu;
+
+/** `html` with what is inside `#root` replaced by `body` of it. */
+function swapRoot(html: string, body: (inside: string) => string): string {
+  const open = html.indexOf(ROOT_OPEN) + ROOT_OPEN.length;
+  const close = html.lastIndexOf("</div>");
+  if (open < ROOT_OPEN.length || close < open) throw new Error("static-pages.ts: index.html has no #root");
+  return html.slice(0, open) + body(html.slice(open, close)) + html.slice(close);
+}
 
 /** R4605000: the file beside `404.html` naming the build's entry script, so a stale tab sees the next build. */
 export const VERSION_FILE = "version.json";
@@ -419,13 +561,32 @@ export function notFoundHtml(template: string, origin: string): string {
   html = swap(html, /(<meta property="og:title" content=")[^"]*/u, title);
   html = swap(html, /(<meta property="og:description" content=")[^"]*/u, description);
   html = strip(html, /<meta property="og:url"[^>]*>\s*/u);
-  html = strip(html, /<script type="application\/ld\+json">[\s\S]*?<\/script>\s*/u);
-  html = swap(html, /()<\/head>/u, '<meta name="robots" content="noindex" /></head>');
+  html = strip(html, JSON_LD);
+  html = swap(html, /()<\/head>/u, `${NOINDEX}</head>`);
+  return swapRoot(html, notFoundBody);
+}
 
-  const open = html.indexOf(ROOT_OPEN) + ROOT_OPEN.length;
-  const close = html.lastIndexOf("</div>");
-  if (open < ROOT_OPEN.length || close < open) throw new Error("static-pages.ts: index.html has no #root");
-  return html.slice(0, open) + notFoundBody() + html.slice(close);
+/** R9229000: what a screen with nothing to index is served: the client's page, asking not to be indexed, naming no address of its own. */
+export function noindexHtml(template: string, origin: string): string {
+  let html = swap(template.replaceAll(SITE_ORIGIN, origin), /(<title>)[^<]*/u, SITE_NAME);
+  html = strip(html, /<meta property="og:url"[^>]*>\s*/u);
+  html = strip(html, JSON_LD);
+  html = swap(html, /()<\/head>/u, `${NOINDEX}${STATIC_HEAD}</head>`);
+  return swapRoot(html, () => `<div class="static-body"><h1>${SITE_NAME}</h1><p><a href="/">Back to the start</a></p></div>`);
+}
+
+/** R9229000: where a page other than `/` sits: Home, then the page. */
+function breadcrumbs(path: string, origin: string): string {
+  const crumbs = [
+    { name: "Home", item: canonicalOf(paths.landing, origin) },
+    { name: nameOf(path), item: canonicalOf(path, origin) },
+  ];
+  const data = {
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
+    itemListElement: crumbs.map((crumb, at) => ({ "@type": "ListItem", position: at + 1, ...crumb })),
+  };
+  return `<script type="application/ld+json">${JSON.stringify(data).replaceAll("<", "\\u003c")}</script>`;
 }
 
 /** A price in R432's words, as the patch diff writes it (patches/diff.ts): "(2) Cost, Embiggened (+2)" for a 2 embiggen 4 card (R1175000, R5109001). */
@@ -495,14 +656,19 @@ function pageHtml(
   const title = escapeHtml(documentTitleFor(page.path));
   const description = escapeHtml(page.description);
   const url = canonicalOf(page.path, origin);
+  const landing = page.path === paths.landing;
   let html = swap(template.replaceAll(SITE_ORIGIN, origin), /(<title>)[^<]*/u, title);
   html = swap(html, /(<meta name="description" content=")[^"]*/u, description);
-  html = swap(html, /(<meta property="og:title" content=")[^"]*/u, title);
+  // R9229000: the home page's title is for search engines alone; a shared link reads the game's name.
+  html = swap(html, /(<meta property="og:title" content=")[^"]*/u, landing ? SITE_NAME : title);
   html = swap(html, /(<meta property="og:description" content=")[^"]*/u, description);
   html = swap(html, /(<meta property="og:url" content=")[^"]*/u, url);
   // R7864002: an unlisted page asks not to be indexed.
-  const robots = page.listed === false ? '<meta name="robots" content="noindex" />' : "";
-  html = swap(html, /()<\/head>/u, `<link rel="canonical" href="${url}" />${robots}${STATIC_HEAD}</head>`);
+  const robots = page.listed === false ? NOINDEX : "";
+  // R9229000: the template's structured data is the landing page's; any other page says where it sits.
+  if (!landing) html = strip(html, JSON_LD);
+  const crumbs = landing ? "" : breadcrumbs(page.path, origin);
+  html = swap(html, /()<\/head>/u, `<link rel="canonical" href="${url}" />${robots}${crumbs}${STATIC_HEAD}</head>`);
 
   const links = listedPages(pages)
     .filter((other) => other.path !== page.path)
@@ -510,18 +676,26 @@ function pageHtml(
     .join(" ");
   const nav = `<nav aria-label="${SITE_NAME}">${links}</nav>`;
 
-  const open = html.indexOf(ROOT_OPEN) + ROOT_OPEN.length;
-  const close = html.lastIndexOf("</div>");
-  if (open < ROOT_OPEN.length || close < open) throw new Error("static-pages.ts: index.html has no #root");
-  const body =
-    page.path === paths.landing
-      ? `${html.slice(open, close)}<div class="static-body"><p>${description}</p>${nav}\n${extra}</div>`
-      : `<div class="static-body"><h1>${escapeHtml(nameOf(page.path))}</h1><p>${description}</p>${nav}\n${extra}</div>`;
-  return html.slice(0, open) + body + html.slice(close);
+  return swapRoot(html, (inside) =>
+    landing
+      ? `${inside}<div class="static-body"><p>${description}</p>${nav}\n${extra}</div>`
+      : `<div class="static-body"><h1>${escapeHtml(nameOf(page.path))}</h1><p>${description}</p>${nav}\n${extra}</div>`,
+  );
 }
 
-export function sitemapXml(pages: readonly PublicPage[], origin: string = SITE_ORIGIN): string {
-  const urls = pages.map((page) => `  <url><loc>${canonicalOf(page.path, origin)}</loc></url>\n`).join("");
+/** R9229000: the pages whose newest change the build knows: the newest patch's date. */
+const DATED_BY_PATCH: readonly string[] = [paths.patchNotes, paths.almanac];
+
+/** `patches` is `patches.json`'s list, oldest first; without it no page is dated. */
+export function sitemapXml(pages: readonly PublicPage[], origin: string = SITE_ORIGIN, patches: readonly Patch[] = []): string {
+  const newest = patches.at(-1)?.date;
+  const urls = listedPages(pages)
+    .filter((page) => page.inSitemap !== false)
+    .map((page) => {
+      const lastmod = newest !== undefined && DATED_BY_PATCH.includes(page.path) ? `<lastmod>${newest}</lastmod>` : "";
+      return `  <url><loc>${canonicalOf(page.path, origin)}</loc>${lastmod}</url>\n`;
+    })
+    .join("");
   return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls}</urlset>\n`;
 }
 
@@ -565,8 +739,10 @@ export function writeStaticPages({
     writeFileSync(file, pageHtml(template, page, pages, extra, origin));
   }
   writeFileSync(join(outDir, NOT_FOUND_FILE), notFoundHtml(template, origin));
+  mkdirSync(dirname(join(outDir, NOINDEX_FILE)), { recursive: true });
+  writeFileSync(join(outDir, NOINDEX_FILE), noindexHtml(template, origin));
   writeFileSync(join(outDir, VERSION_FILE), `${JSON.stringify({ entry: versionEntryOf(template) })}\n`);
-  writeFileSync(join(outDir, "sitemap.xml"), sitemapXml(listedPages(pages), origin));
+  writeFileSync(join(outDir, "sitemap.xml"), sitemapXml(pages, origin, patches));
   if (snapshot !== undefined) {
     mkdirSync(join(outDir, RELEASE_ART_FOLDER), { recursive: true });
     for (const { path, svg } of releaseArtAssets(patches, snapshot)) writeFileSync(join(outDir, decodeURIComponent(path)), svg);

@@ -94,12 +94,12 @@ const SIGNATURE_PENDING: readonly string[] = [
   "puzzlebox-016",
 ];
 
-/** Every Legendary and Mythic of the catalog, tokens by the rarity they print, in catalog order. */
+/** Every Legendary and Mythic of the catalog, tokens by the rarity they print, in catalog order, less the Battlegrounds rewrites (R9249053). */
 function legendsAndMythics(): string[] {
   return Object.keys(CATALOG).filter((id) => {
     const def = CATALOG[id];
     const rarity = def?.printedRarity ?? def?.rarity;
-    return rarity === "Legendary" || rarity === "Mythic";
+    return (rarity === "Legendary" || rarity === "Mythic") && def?.lookOf === undefined;
   });
 }
 

@@ -7,6 +7,8 @@
 import type { BackrowView, GameEvent, PlayerId, PlayerView, Row } from "@jackioh/shared";
 import { describe, expect, it } from "vitest";
 
+import { GAUNTLET_LANES } from "@jackioh/engine/config";
+
 import { laneZoneTestids } from "../../game/actions.ts";
 import { testid, type Side } from "../../game/contract.ts";
 import { baseView, emptySide, faceDownBackrow, faceUpBackrow, resetIds, unit } from "../../test/fixtures.ts";
@@ -71,6 +73,7 @@ const TABLE = parseFxCardTable(
     "meditative-047": { aura: { look: "steam", palette: "Toxic", scope: "tile" } },
     "meditative-049-2": { aura: { look: "glitch", palette: "Tech/glitch", scope: "tile" } },
     "meditative-051": { aura: { look: "incense", palette: "Tech/hologram", scope: "tile" } },
+    "stinkyscape-157": { aura: { look: "storm", palette: "Nerd", scope: "arena" } },
   }`,
 );
 
@@ -110,10 +113,10 @@ function tracked(key: string, scope: AuraScope, seen: number, phase: AuraPhase =
 const keys = (auras: readonly { spec: AuraSpec }[]): string[] => auras.map((aura) => aura.spec.key);
 
 describe("R2787000 what wears an aura", () => {
-  it("R2787000 R3400000 R3405000 every face-up Field Spell, Field Trap and tile-aura Unit with an aura wears it, in all seventeen looks and all five scopes, in its own or its entry's palette", () => {
+  it("R2787000 R3400000 R3405000 every face-up Field Spell, Field Trap and tile-aura Unit with an aura wears it, in all seventeen looks and all six scopes, in its own or its entry's palette", () => {
     resetIds();
     const you = ["core-014", "core-046", "classic-042", "classic-075", "meditative-040"].map((defId) => field("p1", defId));
-    const opponent = [field("p2", "meditativeplus-009"), field("p2", "core-018"), field("p2", "core-020"), field("p2", "stinkyscape-155"), field("p2", "meditative-007")];
+    const opponent = [field("p2", "meditativeplus-009"), field("p2", "core-018"), field("p2", "stinkyscape-157"), field("p2", "stinkyscape-155"), field("p2", "meditative-007")];
     const memory = createFxMemory();
     const sources: AuraSources = new Map();
     attributeModifiers([played("p1", "c9", "core-035"), modifier("p1", "m5"), resolved("p1", "c9", "core-035")], memory, sources);
@@ -133,6 +136,7 @@ describe("R2787000 what wears an aura", () => {
       ["core-035", "you", null, "side", "ember"],
       ["meditativeplus-009", "opponent", 1, "side", "arcane"],
       ["core-018", "opponent", 2, "zone", "frost"],
+      ["stinkyscape-157", "opponent", 3, "arena", "storm"],
       ["stinkyscape-155", "opponent", 4, "side", "drift"],
       ["meditative-007", "opponent", 5, "zone", "ripple"],
       ["meditative-065", "opponent", 1, "tile", "orbit"],
@@ -153,6 +157,8 @@ describe("R2787000 what wears an aura", () => {
     expect(planned[7]?.colors).toEqual(FLAVOR_LOOKS.Fire.colors);
     // R3400000: Bob's bespoke entry names Physical's wind.
     expect(planned[5]?.colors).toEqual(FLAVOR_SUB_LOOKS.Physical?.wind?.colors);
+    // A card with no entry (Pointmaster) wears none.
+    expect(planAuras(board([field("p1", "core-020")], []), new Map(), TABLE)).toEqual([]);
   });
 
   it("R3395001 a bespoke Field Spell's own look stands in its zone: The Greatest Heist's laserGrid, Rod of Ages' silverRise and The Narcor Project's labHaze", () => {
@@ -527,7 +533,7 @@ describe("R2787000 the motes' budget", () => {
 
   it("R2787000 every look's ranges run low to high and every opacity is in (0, 1]", () => {
     expect(Object.keys(AURA_LOOKS)).toEqual([...AURA_LOOK_NAMES]);
-    expect(AURA_SCOPES).toEqual(["tile", "zone", "lane", "side", "board"]);
+    expect(AURA_SCOPES).toEqual(["tile", "zone", "lane", "arena", "side", "board"]);
     for (const name of AURA_LOOK_NAMES) {
       const look = AURA_LOOKS[name];
       for (const range of [look.vx, look.vy, look.size, look.life]) expect(range[0], name).toBeLessThanOrEqual(range[1]);
@@ -539,5 +545,84 @@ describe("R2787000 the motes' budget", () => {
         expect(opacity, name).toBeLessThanOrEqual(1);
       }
     }
+  });
+});
+
+describe("R9199000 the arena aura", () => {
+  const arena = { scope: "arena", side: "you", lane: 1 } as const;
+  const gauntlet = (owner: PlayerId): BackrowView => field(owner, "stinkyscape-157");
+
+  it("R9199000 an arena aura covers the unit zones of GAUNTLET_LANES on both sides and no other zone", () => {
+    const zones = auraZones(arena);
+    const expected = (["you", "opponent"] as const).flatMap((side) => GAUNTLET_LANES.map((lane) => testid.zone(side, "units", lane)));
+    expect(zones).toEqual(expected);
+    expect(zones).toHaveLength(6);
+    // Whichever seat and lane its card stands in.
+    expect(auraZones({ scope: "arena", side: "opponent", lane: 5 })).toEqual(expected);
+    for (const side of ["you", "opponent"] as const) {
+      for (const lane of [1, 5]) expect(zones).not.toContain(testid.zone(side, "units", lane));
+      for (const lane of [1, 2, 3, 4, 5]) expect(zones).not.toContain(testid.zone(side, "backrow", lane));
+    }
+  });
+
+  it("R9199000 The Gauntlet's real entry wears it from either seat, and a face-down or hidden one wears none", () => {
+    resetIds();
+    for (const [you, opponent, side] of [
+      [[gauntlet("p1")], [], "you"],
+      [[], [null, null, null, null, gauntlet("p2")], "opponent"],
+    ] as const) {
+      const planned = planAuras(board(you, opponent), new Map(), FX_CARD_TABLE);
+      expect(planned.map((aura) => [aura.key, aura.side, aura.scope, aura.look])).toEqual([["arena", side, "arena", "storm"]]);
+      expect(planned[0]?.colors).toEqual(paletteLook("Nerd")?.colors);
+      expect(auraTestid(planned[0]?.key ?? "")).toBe("aura-arena");
+    }
+    const hidden: BackrowView[] = [faceDownBackrow, field("p1", "stinkyscape-157", { unrevealed: true }), field("p1", "stinkyscape-157", { unit: unit("p1") }), field("p1", "hidden")];
+    for (const viewer of ["p1", "p2"] as const) {
+      expect(planAuras(board(hidden, [faceDownBackrow], viewer), new Map(), FX_CARD_TABLE)).toEqual([]);
+    }
+  });
+
+  it("R9199000 two Gauntlets plan one boundary, which holds until the last leaves", () => {
+    resetIds();
+    const mine = gauntlet("p1");
+    const theirs = gauntlet("p2");
+    const plan = (you: readonly Slot[], opponent: readonly Slot[]): AuraSpec[] => planAuras(board(you, opponent), new Map(), FX_CARD_TABLE);
+    expect(plan([mine, gauntlet("p1")], [])).toHaveLength(1);
+    let track = reconcileAuras(NO_AURAS, plan([], []), 0, true);
+    track = reconcileAuras(track, plan([mine], []), 10, true);
+    expect(track.auras.map((aura) => [aura.spec.key, aura.phase])).toEqual([["arena", "begin"]]);
+    track = settleAuras(track, 10 + AURA_FADE_IN_MS);
+    const { seen } = track;
+    // The second lands: the same one stands. Then the first leaves, from the other seat: still the same one.
+    for (const planned of [plan([mine], [theirs]), plan([], [theirs])]) {
+      track = reconcileAuras(track, planned, 2_000, true);
+      expect(track.auras.map((aura) => [aura.spec.key, aura.phase])).toEqual([["arena", "standing"]]);
+      expect(track.seen, "no second begin").toBe(seen);
+    }
+    expect(track.auras[0]?.spec.side).toBe("opponent");
+    track = reconcileAuras(track, plan([], []), 3_000, true);
+    expect(track.auras.map((aura) => aura.phase)).toEqual(["end"]);
+    expect(settleAuras(track, 3_000 + AURA_FADE_OUT_MS).auras).toEqual([]);
+  });
+
+  it("R9199000 a full middle lane drops no boundary, and the boundary drops no other aura", () => {
+    // Lane 3's unit zone already holds AURA_MAX_PER_ZONE nearer auras, and more that would not fit.
+    const others = [
+      tracked("tile", "tile", 9, "standing", "you", 3),
+      tracked("side", "side", 8),
+      tracked("board", "board", 7),
+      tracked("lane", "lane", 6, "standing", "you", 2),
+      tracked("theirs", "side", 5, "standing", "opponent"),
+      tracked("theirLane", "lane", 4, "standing", "you", 4),
+    ];
+    const boundary = tracked("arena", "arena", 1);
+    const without = keys(stackAuras(others));
+    expect(without).not.toContain("board");
+    const withIt = keys(stackAuras([...others, boundary]));
+    expect(withIt).toContain("arena");
+    expect(withIt.filter((key) => key !== "arena")).toEqual(without);
+    // It counts toward no zone, even at one a zone, and whether it holds or fades.
+    expect(keys(stackAuras([boundary, tracked("tile", "tile", 9, "standing", "you", 3)], 1))).toEqual(["tile", "arena"]);
+    expect(keys(stackAuras([tracked("arena", "arena", 1, "end"), ...others]))).toContain("arena");
   });
 });

@@ -132,6 +132,9 @@ function rushOf(value: unknown): SocialRush {
 
 function applySocial(answer: SocialRead): void {
   refusedToken = null;
+  const dailyWaiting = dailyWaitingOf(answer.dailyWaiting);
+  // R9213000: a changed count says the daily games changed, so a read already out may predate it (R6015000).
+  if (reads.challengeReads > 0 && dailyWaiting !== reads.dailyWaiting) noteWrite();
   // Checked as lists whatever answered: the toast sits over every screen.
   publish({
     ...reads,
@@ -140,7 +143,7 @@ function applySocial(answer: SocialRead): void {
     challengeReads: reads.challengeReads + 1,
     unread: unreadCountsOf(answer),
     refused: false,
-    dailyWaiting: dailyWaitingOf(answer.dailyWaiting),
+    dailyWaiting,
     notificationsUnread: dailyWaitingOf(answer.notificationsUnread),
     rush: rushOf(answer.rush),
   });
@@ -281,6 +284,11 @@ export function socialSocketLive(): boolean {
   return reads.live;
 }
 
+/** R9213000 */
+export function socialDailyWaiting(): number {
+  return reads.dailyWaiting;
+}
+
 /** What the tab last read, with no reading of its own. */
 export function useSocialReads(): SocialReads {
   return useSyncExternalStore(subscribe, snapshot, snapshot);
@@ -370,6 +378,14 @@ export function notificationAnswered(kind: NotificationAnsweredKind, id: string)
 export function noteFriends(answer: { incoming?: unknown }): void {
   const requests = Array.isArray(answer.incoming) ? answer.incoming.length : 0;
   if (requests !== reads.requests) publish({ ...reads, requests });
+}
+
+/**
+ * R8361002: a battle screen read that the player's part in `battleId` is done, so the notice goes at once. The
+ * server pushes its own read then (R8359002); this also serves a tab that polls.
+ */
+export function noteRushOver(battleId: string): void {
+  if (reads.rush.battle === battleId) publish({ ...reads, rush: { ...reads.rush, battle: null } });
 }
 
 export function friendsBadgeCount(shown: SocialReads): number {

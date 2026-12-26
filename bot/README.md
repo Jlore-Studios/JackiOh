@@ -878,8 +878,9 @@ when all its jobs end. The harness takes a failed build out sooner
   build that never started.
 - **The current build.** Each build is on `gh-readonly-queue/main/pr-<n>-<sha>`, `<sha>` being the
   head of the build ahead, or `main`'s for the first. A pull request's current build is its newest
-  on that; others are never read, and one not yet started ends the look (unless GitHub never started it,
-  below).
+  on that whose commit is still the head of a queue ref, since a pull request built again on the same
+  commit gets the same ref name; others are never read, and one not yet started ends the look (unless
+  GitHub never started it, below).
 - **Whose failure it is.** Its own only when every build ahead has passed that job (or skipped it,
   or passed whole). The look stops at the first build with a required job red: it goes out when
   the failure is its own, and otherwise waits for the builds ahead.
@@ -943,7 +944,7 @@ alone counted 51.
   Version one of this change kept 100% of a queue build's and 50% of the rest: it read 70 runners
   with 36 busy.
 - **What the other workflows hold** (`cigate.Others`): the status loop, gather, the bots' runs,
-  triage and the rest never wait, but share the runners. Of the repository's `OtherRuns` (100)
+  triage and the rest never wait, but share the runners; so do the scans once they start. Of the repository's `OtherRuns` (100)
   newest runs of each status, a run going holds its jobs on GitHub's runners (not those on the bot's
   own machines); a queued one asks for one, and one unchanged for `DeadAfter` holds only the jobs it
   has queued. Other repositories of the organization share the 60 too, and are not seen.
@@ -958,11 +959,15 @@ alone counted 51.
   - **staging's and production's checks**: super.yml's and CI on a promotion's pull request into
     `_production`, within `ReleaseJobs` (two super runs', 40) at once;
   - **`main`'s CI**;
-  - **pull requests'**: ready before draft, oldest first.
-  Past the target, each rung still starts one run when none of its own holds more than `SmallJobs`,
+  - **pull requests'**: ready before draft, oldest first;
+  - **the scans** (`Scans`, #9282: `codeql.yml`, `mutants.yml`, `dependency-audit.yml`, `sweep.yml`),
+    tests of `main` no pull request waits for. One starts, whatever its size, only when no run above it
+    is left waiting and all of its jobs fit, or once it has waited `MaxWaitScan` (2 hours). A person's
+    dispatch of one never waits.
+  Past the target, each rung but the scans' still starts one run when none of its own holds more than `SmallJobs`,
   so `main`'s and the pull requests' CI never stop. A run of `SmallJobs` (6) jobs or fewer never
   waits, one that fits goes past a larger one that does not, and a run with only bot selftest to do
-  skips the `gate` job. A person's dispatch of ci.yml never waits. A run waiting `MaxWaitRelease` (15
+  skips the `gate` job (in any other run bot selftest waits with the rest, #9282). A person's dispatch of ci.yml never waits. A run waiting `MaxWaitRelease` (15
   minutes) or `MaxWaitPull` (30) goes first of its rung, and one that still does not fit then holds
   its rung's later runs (but small ones) back until it does.
 - **Why 95% and not 100%.** GitHub serves queued jobs first come first served, so a merge-queue
@@ -974,7 +979,7 @@ alone counted 51.
   ([`infra/github.json`](../infra/github.json)), whose one required reviewer is the night bot's account,
   for pull requests and pushes to `main` (`changes` runs first, ungated, so the gate knows the run's
   size, #6038); so do super.yml's first jobs, except its schedule's
-  `daily`. With the variable unset nothing waits.
+  `daily`, and each scan's `gate` job. With the variable unset nothing waits.
 - **Who starts it.** The status loop, as that reviewer, every 30 seconds (`--gate-every`), and every
   sweep (bot-commands' scheduled one among them): it approves waiting runs in order while the target
   has room, each with a comment why. GitHub lists some runs whose job waits in `ci-runners` as `pending`,

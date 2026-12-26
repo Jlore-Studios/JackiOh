@@ -7,6 +7,7 @@
 use serde::{Deserialize, Serialize};
 
 use crate::brittle_count::active_brittle_count;
+use crate::effects::tune_live::{is_live, numbered_acts, param_acts, tune_zone_of};
 use crate::layers::{card_keywords, has_stat_line, printed_keywords_of, stats_with_buffs, unit_view};
 use crate::script::{ActivationUses, Log2Utility, Script};
 use crate::state::{CardInstance, GameState};
@@ -401,6 +402,29 @@ pub fn numbers_on(state: &GameState, card: &CardInstance) -> Vec<NumberOnCard> {
         add(&mut out, NumberRef::Plague, "Plague Counters".to_string(), plague);
     }
     out
+}
+
+/// R8854002: `numbers_on` a set to `value` would change: live where the card is (R3888000), and not already
+/// what the set comes to within the number's bounds.
+pub fn settable_numbers(state: &GameState, card: &CardInstance, value: i32) -> Vec<NumberOnCard> {
+    let Some(zone) = tune_zone_of(state, card) else {
+        return Vec::new();
+    };
+    let lands = |entry: &NumberOnCard| match &entry.ref_ {
+        NumberRef::Param { key } => crate::params::param_decl_of(state, &card.def_id, key)
+            .filter(|param| is_live(state, card, zone, param_acts(state, card, param)))
+            .map(|_| {
+                let mut after = card.clone();
+                crate::params::set_param(&mut after, key, value);
+                crate::params::param_value(state, Some(&after), key, Default::default())
+            }),
+        NumberRef::Keyword { key } => is_live(state, card, zone, numbered_acts(*key)).then_some(value),
+        _ => Some(value),
+    };
+    numbers_on(state, card)
+        .into_iter()
+        .filter(|entry| lands(entry).is_some_and(|after| after != entry.value))
+        .collect()
 }
 
 /// `ref_`'s number now, if any.

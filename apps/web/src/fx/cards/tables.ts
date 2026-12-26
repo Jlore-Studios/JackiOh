@@ -38,6 +38,8 @@ import { isSetPieceKey, type SetPieceKey } from "../setPieceKeys.ts";
 import type { TakeoverLook } from "../types.ts";
 import { isCardRecipeKey, isEntranceKey, type CardRecipeKey } from "./bespoke.ts";
 import type { EntranceKey } from "./recipe.ts";
+import { lookEntries } from "../../cards/lookOf.ts";
+import rawBattlegrounds from "./battlegrounds.json5?raw";
 import rawClassic from "./classic.json5?raw";
 import rawClassicPlus from "./classicplus.json5?raw";
 import rawCore from "./core.json5?raw";
@@ -74,8 +76,10 @@ export const FX_CARD_FILES: readonly FxCardFile[] = [
   // R5865100: the held Vainglorious set's.
   { file: "vainglorious.json5", set: "Vainglorious", source: rawVainglorious },
   { file: "infiniteassault.json5", set: "Infinite Assault", source: rawInfiniteAssault },
-  // R8363000: the held Puzzle Box set's, last in the catalog.
+  // R8363000: the held Puzzle Box set's.
   { file: "puzzlebox.json5", set: "Puzzle Box", source: rawPuzzleBox },
+  // R9249052: the held Battlegrounds set's, last in the catalog. A rewrite (`lookOf`) has no entry (R9249053).
+  { file: "battlegrounds.json5", set: "Battlegrounds", source: rawBattlegrounds },
 ];
 
 /** The first card of Stinkyscape's second file. */
@@ -182,7 +186,7 @@ function parseHook(value: unknown, hook: FxCardHook, fail: (problem: string) => 
 }
 
 /**
- * R2787000: an aura's look, palette and scope; a `zone` or `lane` one stands in a Field card's zone, a
+ * R2787000: an aura's look, palette and scope; a `zone`, `lane` or (R9199000) `arena` one is a Field card's, a
  * `tile` one on a Unit's own unit zone (R3400000). R3389000: a signature look is a signature's alone.
  */
 function parseAura(value: unknown, type: string, signature: boolean, fail: (problem: string) => never): FxAuraSpec {
@@ -197,6 +201,8 @@ function parseAura(value: unknown, type: string, signature: boolean, fail: (prob
   if ((scope === "zone" || scope === "lane") && !isAuraFieldType(type)) {
     fail(`a ${scope} aura stands in a zone; this card is a ${type}, whose aura is side or board`);
   }
+  // R9199000: a boundary marks a standing card's rule, and every wearer shares it.
+  if (scope === "arena" && !isAuraFieldType(type)) fail(`an arena aura is a Field card's; this card is a ${type}`);
   // R3400000: a tile is a Unit's own unit zone.
   if (scope === "tile" && type !== "Unit") fail(`a tile aura stands on a Unit's own tile; this card is a ${type}`);
   const spec: FxAuraSpec = { look, scope };
@@ -337,5 +343,7 @@ export function isSignature(entry: FxCardEntry | undefined): boolean {
   return entry !== undefined && entry.kind !== "none" && entry.signature === true;
 }
 
-/** Every card's entry, all nine files merged. */
-export const FX_CARD_TABLE: ReadonlyMap<string, FxCardEntry> = new Map(FX_CARD_FILES.flatMap(({ file, source }) => [...parseFxCardTable(file, source)]));
+const WRITTEN_ENTRIES: ReadonlyMap<string, FxCardEntry> = new Map(FX_CARD_FILES.flatMap(({ file, source }) => [...parseFxCardTable(file, source)]));
+
+/** Every card's entry, in catalog order, the files merged. R9249053: a Battlegrounds rewrite wears its original's. */
+export const FX_CARD_TABLE: ReadonlyMap<string, FxCardEntry> = new Map(lookEntries(CATALOG, (id) => WRITTEN_ENTRIES.get(id)));

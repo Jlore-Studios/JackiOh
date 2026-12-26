@@ -148,7 +148,7 @@ mod tests {
         use super::*;
 
         #[test]
-        fn is_6_10_and_its_sheep_are_radiant_worth_3() {
+        fn is_6_10_and_its_sheep_are_radiant_worth_4() {
             let mut s = board(true, around_lane_2());
             s.play(ID, json!({ "zone": 2 }));
             s.expect_stats(ID, json!({ "attack": 6, "health": 10, "maxHealth": 10 }));
@@ -156,7 +156,7 @@ mod tests {
                 let sheep = sheep_in(&s, P1, lane);
                 assert!(sheep.radiant);
                 s.expect_stats(&sheep, json!({ "attack": 2, "health": 2, "maxHealth": 2 }));
-                assert_eq!(jackioh_engine::play_choices::tribute_value_of(s.state(), &sheep), 3);
+                assert_eq!(jackioh_engine::play_choices::tribute_value_of(s.state(), &sheep), 4);
             }
         }
     }

@@ -1190,6 +1190,7 @@ fn backrow_view(
         brittle: view.brittle,
         element: view.element,
         params: view.params,
+        spell_damage: crate::preview::spell_damage_on_field(state, card, viewer),
         tuning: view.tuning,
         enchantments: view.enchantments,
         // R5236031: Durability shows what is left.
@@ -2533,6 +2534,8 @@ fn redact_event(
 
         // R97, R177: `killerId`, a card too, may since have gone unreadable.
         GameEventType::Destroyed => {
+            // R8974001: it would tell a hidden killer's side.
+            shown.remove("killerController");
             let killer_hidden = nullable_at(&shown, "killerId").is_some_and(|killer| hidden(&killer));
             if hidden(&instance) {
                 shown.remove("radiant");

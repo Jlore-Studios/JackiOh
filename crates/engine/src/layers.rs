@@ -144,19 +144,16 @@ pub fn printed_keywords_of(state: &GameState, instance: &CardInstance) -> Vec<Ke
 
 /// B3.4: the running face's keywords as tuning leaves them, before Lucky and Unlucky cancel (R6554000).
 pub fn tuned_face_keywords(state: &GameState, instance: &CardInstance) -> Vec<Keyword> {
-    tuned_keywords(&printed_keywords_of(state, instance), instance)
+    tuned_keywords(printed_keywords_of(state, instance), instance)
 }
 
 /// B3.3 rule 5, R385: a Brittle count in force replaces the Brittle entries with one `Brittle n`.
-fn with_brittle_count(keywords: &[Keyword], instance: &CardInstance) -> Vec<Keyword> {
+fn with_brittle_count(keywords: Vec<Keyword>, instance: &CardInstance) -> Vec<Keyword> {
     let Some(count) = active_brittle_count(instance) else {
-        return keywords.to_vec();
+        return keywords;
     };
-    let mut out: Vec<Keyword> = keywords
-        .iter()
-        .filter(|keyword| keyword.kind() != KeywordKind::Brittle)
-        .cloned()
-        .collect();
+    let mut out = keywords;
+    out.retain(|keyword| keyword.kind() != KeywordKind::Brittle);
     out.push(Keyword::Brittle { n: count });
     out
 }
@@ -173,7 +170,7 @@ pub fn card_keywords(state: &GameState, instance: &CardInstance) -> Vec<Keyword>
     all.extend(lasting_giga(state, instance));
     // R2179001: one Temporary, written as the count it has left.
     let all = crate::temporary::with_temporary_count(&all, instance);
-    as_set(&with_brittle_count(&all, instance))
+    as_set(with_brittle_count(all, instance))
 }
 
 /// R5700060.
@@ -369,7 +366,8 @@ fn lent_to_cards(state: &GameState, instance: &CardInstance, immune: bool) -> Ve
 pub(crate) fn aura_sources(state: &GameState) -> Vec<&CardInstance> {
     // Every unit read walks this, hence plain loops (#188), in `zones::active_units_of`'s order, carriers too
     // (R446).
-    let mut sources: Vec<&CardInstance> = Vec::new();
+    let mut sources: Vec<&CardInstance> =
+        Vec::with_capacity(PLAYER_IDS.len() * (UNIT_ZONES + BACKROW_ZONES) as usize);
     for player in PLAYER_IDS {
         let side = &state.players[player];
         // R1839000: a Dormant card's aura is off until it awakens.
@@ -630,24 +628,21 @@ pub(crate) fn player_may_grant(auras: &AuraTable<'_>, player: PlayerId, kind: Ke
 
 /// §6.1: keywords are "computed as a set per unit", viewed once (§10.8); Armor (§10.4), Lucky X and
 /// Durability (R5359004) sum, so keep every entry.
-fn as_set(keywords: &[Keyword]) -> Vec<Keyword> {
-    let mut seen: Vec<KeywordKind> = Vec::new();
+fn as_set(mut keywords: Vec<Keyword>) -> Vec<Keyword> {
+    let mut seen: Vec<KeywordKind> = Vec::with_capacity(keywords.len());
+    keywords.retain(|keyword| {
+        let kind = keyword.kind();
+        // B5 E6: Spell Damage sums like Armor; R5236020: Unlucky; R5359004: Durability.
+        if crate::tuning::sums_across_sources(kind) || kind == KeywordKind::SpellDamage {
+            return true;
+        }
+        if seen.contains(&kind) {
+            return false;
+        }
+        seen.push(kind);
+        true
+    });
     keywords
-        .iter()
-        .filter(|keyword| {
-            let kind = keyword.kind();
-            // B5 E6: Spell Damage sums like Armor; R5236020: Unlucky; R5359004: Durability.
-            if crate::tuning::sums_across_sources(kind) || kind == KeywordKind::SpellDamage {
-                return true;
-            }
-            if seen.contains(&kind) {
-                return false;
-            }
-            seen.push(kind);
-            true
-        })
-        .cloned()
-        .collect()
 }
 
 /// B5 E35: a keyword held while a condition is, read as printed (a Vanilla takes it), from instance data
@@ -815,7 +810,7 @@ fn compute_layers_on(
         // R5237008: and "your cards have <keyword>".
         listed.extend(lent_to_cards(state, instance, immune));
     }
-    let mut keywords: Vec<Keyword> = with_brittle_count(&listed, instance);
+    let mut keywords: Vec<Keyword> = with_brittle_count(listed, instance);
 
     // Position grants: Defense adds Taunt and Armor +1 (§4.1).
     if position == Position::Def {
@@ -824,7 +819,7 @@ fn compute_layers_on(
     }
 
     // R3038000: a Starship has Flying and Ranged, read through the layers, so `view_for` lists them.
-    if crate::query::tags_of(state, instance).contains(&Tag::Starship) {
+    if crate::query::has_tag(state, instance, Tag::Starship) {
         keywords.push(Keyword::Flying);
         keywords.push(Keyword::Ranged);
     }
@@ -840,17 +835,14 @@ fn compute_layers_on(
     let reborn_spent = instance.reborn_spent == Some(true);
     // R783013: a used Flashback is gone for good.
     let flashback_spent = instance.flashback_spent == Some(true);
-    let kept: Vec<Keyword> = keywords
-        .into_iter()
-        .filter(|keyword| {
-            let kind = keyword.kind();
-            !(taunt_suppressed && kind == KeywordKind::Taunt)
-                && !(shield_spent && kind == KeywordKind::DivineShield)
-                && !(reborn_spent && kind == KeywordKind::Reborn)
-                && !(flashback_spent && kind == KeywordKind::Flashback)
-        })
-        .collect();
-    let final_keywords = as_set(&kept);
+    keywords.retain(|keyword| {
+        let kind = keyword.kind();
+        !(taunt_suppressed && kind == KeywordKind::Taunt)
+            && !(shield_spent && kind == KeywordKind::DivineShield)
+            && !(reborn_spent && kind == KeywordKind::Reborn)
+            && !(flashback_spent && kind == KeywordKind::Flashback)
+    });
+    let final_keywords = as_set(keywords);
 
     // R7203001: a Unit's Burn lowers its Attack by the count until the Burn ticks.
     attack -= crate::afflictions::burn_on(instance);

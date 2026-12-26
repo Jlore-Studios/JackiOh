@@ -363,6 +363,7 @@ pub(crate) fn swap_back(ctx: &mut EffectContext<'_>, effect: &crate::state::Dela
         crate::ownership::change_owner(&mut ctx.sink, &card, origin);
         let mut card = card;
         crate::zones::remove_from_any_zone(ctx.state, &mut card);
+        crate::zones::end_play_choices(&mut card);
         card.zone = Zone::Hand { player: origin };
         if origin != swapper
             && let Some(discount) = discount
@@ -391,6 +392,8 @@ pub fn swap_hands(args: SwapHandsArgs) -> Effect {
         // other steal's does (`take_into_hand` clears it through `remove_from_any_zone`).
         for card in mine_hand.iter_mut().chain(theirs_hand.iter_mut()) {
             crate::heroic::end_hand_stay(card);
+            // R226: nor is one swapped away mid-play still played.
+            crate::zones::end_play_choices(card);
         }
         std::mem::swap(&mut mine_hand, &mut theirs_hand);
         ctx.state.players[mine].hand = mine_hand;

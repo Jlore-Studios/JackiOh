@@ -179,8 +179,9 @@ fn opted_in(settings: Option<&crate::db::store::PlayerSettingsRow>) -> bool {
         .is_some_and(|value| matches!(value, PlayerSettingValue::Bool(true)))
 }
 
-/// R8774000: whether the seat check would let `token` play a person at `now`.
-fn plays_people(token: &BotToken, now: i64) -> bool {
+/// R8774000, R9208000: whether the seat check would let `token` play a person at `now`: what pairing asks of a
+/// queued ticket's token and a join of a challenge's.
+pub(crate) fn plays_people(token: &BotToken, now: i64) -> bool {
     token.is_live(now)
         && BotStanding::parse(&token.standing)
             .is_some_and(|standing| admits(standing, BotPlayMode::Human, 0).is_ok())

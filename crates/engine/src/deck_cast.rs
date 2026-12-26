@@ -27,10 +27,8 @@ fn deck_cast_ready(state: &crate::state::GameState, card: &CardInstance) -> bool
 pub fn queue_deck_casts(sink: &mut EngineSink<'_>) {
     let mut ready: Vec<CardInstance> = Vec::new();
     for player in active_first(sink.state) {
-        for card in crate::triggers::library_in_creation_order(sink.state, player) {
-            if !deck_cast_ready(sink.state, card) {
-                continue;
-            }
+        let ready_now = |card: &CardInstance| deck_cast_ready(sink.state, card);
+        for card in crate::triggers::library_in_creation_order(sink.state, player, ready_now) {
             if sink
                 .state
                 .trigger_queue

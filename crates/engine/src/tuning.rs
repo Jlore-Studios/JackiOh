@@ -101,16 +101,13 @@ pub fn x_of(instance: &CardInstance) -> i32 {
 
 /// §10.4 layer 1 with B3.4 on top: a face's printed keywords as tuned; one kind's entries (a fused Armor 7
 /// and 3) tune as their sum, printing as one.
-pub fn tuned_keywords(keywords: &[Keyword], instance: &CardInstance) -> Vec<Keyword> {
+pub fn tuned_keywords(keywords: Vec<Keyword>, instance: &CardInstance) -> Vec<Keyword> {
     let Some(tuning) = instance.tuning.as_ref() else {
-        return keywords.to_vec();
+        return keywords;
     };
     let removed: &[KeywordKind] = tuning.remove_keywords.as_deref().unwrap_or(&[]);
-    let mut out: Vec<Keyword> = keywords
-        .iter()
-        .filter(|keyword| !removed.contains(&keyword.kind()))
-        .cloned()
-        .collect();
+    let mut out = keywords;
+    out.retain(|keyword| !removed.contains(&keyword.kind()));
 
     for &kind in LAYERED_NUMBERED_KEYWORDS {
         let key = kind.as_str();

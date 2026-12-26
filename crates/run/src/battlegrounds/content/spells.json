@@ -1,0 +1,164 @@
+[
+  {
+    "id": "bg-the-coin",
+    "name": "The Coin",
+    "def": "core-t-coin",
+    "tier": 1,
+    "price": 0,
+    "text": "Gain 1 gold.",
+    "rules": [{"on": "cast", "effects": [{"type": "gold", "n": 1}]}]
+  },
+  {
+    "id": "bg-fortify",
+    "name": "Fortify",
+    "def": "traininggrounds-012",
+    "tier": 1,
+    "price": 1,
+    "text": "Give a Unit +3 Health and Taunt.",
+    "rules": [{"on": "cast", "target": {}, "effects": [{"type": "buff", "to": {"who": "target"}, "health": 3, "keywords": [{"kind": "Taunt"}]}]}]
+  },
+  {
+    "id": "bg-adorable-infestation",
+    "name": "Adorable Infestation",
+    "def": "felinorsvshumans-055",
+    "tier": 1,
+    "price": 1,
+    "text": "Give a Unit +1/+1. Add a Felinor Token to your hand.",
+    "rules": [{"on": "cast", "target": {}, "effects": [{"type": "buff", "to": {"who": "target"}, "attack": 1, "health": 1}, {"type": "add", "card": "bg-felinor-token"}]}]
+  },
+  {
+    "id": "bg-rapid-replenish",
+    "name": "Rapid Replenish",
+    "def": "core-010",
+    "tier": 1,
+    "price": 2,
+    "text": "Your next 3 refreshes this shop cost (0).",
+    "rules": [{"on": "cast", "effects": [{"type": "freeRefreshes", "n": 3}]}]
+  },
+  {
+    "id": "bg-rewind",
+    "name": "Rewind",
+    "def": "classic-054",
+    "tier": 2,
+    "price": 2,
+    "text": "Trigger the Cry of one of your Units, with a random target.",
+    "rules": [{"on": "cast", "target": {"cry": true}, "effects": [{"type": "triggerCry", "to": {"who": "target"}}]}]
+  },
+  {
+    "id": "bg-plastic-surgery",
+    "name": "Plastic Surgery",
+    "def": "core-063",
+    "tier": 3,
+    "price": 3,
+    "text": "Give a Unit +2/+2 and 1 random combat keyword.",
+    "rules": [{"on": "cast", "target": {}, "effects": [{"type": "buff", "to": {"who": "target"}, "attack": 2, "health": 2}, {"type": "randomKeyword", "to": {"who": "target"}}]}]
+  },
+  {
+    "id": "bg-new-wraps",
+    "name": "New Wraps",
+    "def": "classicplus-010",
+    "tier": 3,
+    "price": 2,
+    "text": "Give a Unit Reborn.",
+    "rules": [{"on": "cast", "target": {}, "effects": [{"type": "buff", "to": {"who": "target"}, "keywords": [{"kind": "Reborn"}]}]}]
+  },
+  {
+    "id": "bg-jelly-bean-crumb",
+    "name": "Jelly Bean Crumb",
+    "def": "stinkyscapeplusplus-025",
+    "tier": 3,
+    "price": 3,
+    "text": "Make a friendly Tier 1 Unit Radiant.",
+    "rules": [{"on": "cast", "target": {"tierMax": 1, "plain": true}, "effects": [{"type": "makeRadiant", "to": {"who": "target"}}]}]
+  },
+  {
+    "id": "bg-short-term-loan",
+    "name": "Short Term Loan",
+    "def": "felinorsvshumans-038",
+    "tier": 3,
+    "price": 0,
+    "text": "Gain 3 gold. Next round, you start with 4 less.",
+    "rules": [{"on": "cast", "effects": [{"type": "gold", "n": 3}, {"type": "goldNext", "n": -4}]}]
+  },
+  {
+    "id": "bg-jlockeeds-shipbuilding-grant",
+    "name": "Jlockeed's Shipbuilding Grant",
+    "def": "stinkyscape-124",
+    "tier": 3,
+    "price": 4,
+    "text": "Add 2 random Starship Pieces of your tavern tier or lower to your hand.",
+    "rules": [{"on": "cast", "effects": [{"type": "addRandom", "pick": {"kind": "unit", "tiers": "tavern", "filter": {"keyword": "Starship Piece"}}, "n": 2}]}]
+  },
+  {
+    "id": "bg-tireless-cultivation",
+    "name": "Tireless Cultivation",
+    "def": "stinkyscapeplus-104",
+    "tier": 3,
+    "price": 2,
+    "text": "Transform a friendly Unit into a random Unit one tier higher. It keeps its stat gains.",
+    "rules": [{"on": "cast", "target": {}, "effects": [{"type": "transform", "to": {"who": "target"}, "up": 1}]}]
+  },
+  {
+    "id": "bg-book-of-stats",
+    "name": "Book of Stats",
+    "def": "classicplus-057",
+    "tier": 4,
+    "price": 3,
+    "text": "Give a Unit +4/+4.",
+    "rules": [{"on": "cast", "target": {}, "effects": [{"type": "buff", "to": {"who": "target"}, "attack": 4, "health": 4}]}]
+  },
+  {
+    "id": "bg-zephrys",
+    "name": "Zephrys",
+    "def": "core-097",
+    "tier": 4,
+    "price": 3,
+    "text": "Discover the perfect Unit. (One you own a copy of or that shares a tribe with your board.)",
+    "rules": [{"on": "cast", "effects": [{"type": "find", "pick": {"kind": "unit", "tiers": "tavern", "perfect": true}}]}]
+  },
+  {
+    "id": "bg-grubby-gloves",
+    "name": "Grubby Gloves",
+    "def": "meditativeplus-019",
+    "tier": 4,
+    "price": 3,
+    "text": "Add a plain copy of a random Unit from your last opponent's board to your hand.",
+    "rules": [{"on": "cast", "effects": [{"type": "addFoeUnit"}]}]
+  },
+  {
+    "id": "bg-fortify-flesh",
+    "name": "Fortify Flesh",
+    "def": "stinkyscape-145",
+    "tier": 4,
+    "price": 3,
+    "text": "Your hero gains a random 3 to 6 Armor.",
+    "rules": [{"on": "cast", "effects": [{"type": "armor", "min": 3, "max": 6}]}]
+  },
+  {
+    "id": "bg-adaptive-growth",
+    "name": "Adaptive Growth",
+    "def": "classicplus-050",
+    "tier": 5,
+    "price": 4,
+    "text": "Give all your Units +2/+2.",
+    "rules": [{"on": "cast", "effects": [{"type": "buff", "to": {"who": "board"}, "attack": 2, "health": 2}]}]
+  },
+  {
+    "id": "bg-joggs-box",
+    "name": "Jogg's Box",
+    "def": "classicplus-047",
+    "tier": 5,
+    "price": 5,
+    "text": "Cast 4 random tavern spells, on random friendly targets.",
+    "rules": [{"on": "cast", "effects": [{"type": "castRandom", "n": 4}]}]
+  },
+  {
+    "id": "bg-glowy-jelly-bean",
+    "name": "Glowy Jelly Bean",
+    "def": "core-026",
+    "tier": 6,
+    "price": 7,
+    "text": "Make a friendly Tier 4 or lower Unit Radiant.",
+    "rules": [{"on": "cast", "target": {"tierMax": 4, "plain": true}, "effects": [{"type": "makeRadiant", "to": {"who": "target"}}]}]
+  }
+]

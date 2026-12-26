@@ -1,4 +1,4 @@
-//! C+ #49 Jay Fungus (SPEC §8.7 row 49, §6.2, §2.3, R60, R177, R386, R3551000, R7619000).
+//! C+ #49 Jay Fungus (R8853000; SPEC §8.7 row 49, §6.2, §2.3, R60, R177, R386, R3551000, R7619000).
 //! `costMod` −discount on a random hand card it can make cheaper: cost above 0 and not X (R65); none,
 //! nothing; floors at 0 (§2.3). "End of turn" is its controller's (§6.2). The pick and R129's empty-choice
 //! rule are `discount_random_in_hand`'s. Issue #7619 took its Poisonous clause off (R3551000 withdrawn);
@@ -17,7 +17,6 @@ pub fn script() -> CardScripts {
         ..Script::default()
     };
 
-    // Same script: the Radiant face's 20 is its declared `discount`.
     let radiant = base.clone();
 
     CardScripts { base, radiant }
@@ -323,7 +322,7 @@ mod tests {
         use super::*;
 
         #[test]
-        fn t_6_12_taunt_the_card_costs_20_less_which_takes_any_such_card_to_0() {
+        fn t_6_12_taunt_the_card_costs_4_less_which_takes_a_3_to_0() {
             crate::register_all();
             let mut s = grown(Grown {
                 radiant: true,
@@ -332,7 +331,7 @@ mod tests {
             s.expect_stats(FUNGUS, json!({ "attack": 6, "health": 12 }));
             s.end_turn();
             let three = s.card(THREE).clone();
-            assert_eq!(three.cost_mod, -20);
+            assert_eq!(three.cost_mod, -4);
             assert_eq!(effective_cost(s.state(), &three, Default::default()), 0);
             assert_eq!(s.card(X_SPELL).cost_mod, 0);
         }

@@ -5,6 +5,8 @@
 //! the unit's worth (`KeywordWeights::crit`). The lethal solver proves a line only when it wins with chance
 //! crits rolled afresh (`lethal::wins_on`, `AI_CRIT_LETHAL_RESEEDS`). The static trader reads an unspent
 //! first-attack crit rider as a sure crit (R5865608) and a chance crit at its mean, killing as plain (R5865609).
+//! `StrikeRead` is the one read of what a rider and a crit make of a declared strike, on a Unit and on the
+//! hero alike (R9321000).
 
 use jackioh_engine::config::{CRIT_MULTIPLIER, CRIT_SURE_AT};
 use jackioh_engine::crit::{crit_amount, crit_chance, crit_chance_in, crit_on};
@@ -30,7 +32,7 @@ pub fn pending_rider(state: &GameState, attacker: &CardInstance) -> (bool, i32) 
         if card.memory.get(FIRST_ATTACK_RIDDEN_KEY) == Some(&given) {
             continue;
         }
-        if let Some(rider) = flags_of(state, card).first_attack_rider {
+        if let Some(rider) = flags_of(state, card).first_attack_rider.as_ref() {
             crit |= rider.crit == Some(true);
             damage += rider.damage.map_or(0, |n| declared_or(state, card, "bonus", n));
         }
@@ -50,15 +52,76 @@ pub fn pending_rider_keywords(state: &GameState, attacker: &CardInstance) -> Vec
         if card.memory.get(FIRST_ATTACK_RIDDEN_KEY) == Some(&given) {
             continue;
         }
-        if let Some(rider) = flags_of(state, card).first_attack_rider {
-            for keyword in rider.keywords {
+        if let Some(rider) = flags_of(state, card).first_attack_rider.as_ref() {
+            for keyword in &rider.keywords {
                 if !keywords.iter().any(|held| held.kind() == keyword.kind()) {
-                    keywords.push(keyword);
+                    keywords.push(keyword.clone());
                 }
             }
         }
     }
     keywords
+}
+
+/// R9321000: what `attacker`'s pending rider (R5865608) and its crit make of its next declared strike. A
+/// rider's damage and crit are the main hit's alone; a sure or `critted` crit is every hit's (R5865609).
+#[derive(Clone, Copy, Debug)]
+pub(crate) struct StrikeRead {
+    /// Every hit crits: a sure crit, or the outcome where a chance crit lands.
+    crits: bool,
+    rider_crit: bool,
+    rider_damage: i32,
+}
+
+impl StrikeRead {
+    /// Of `attacker` with its layered `keywords`; `critted` prices the outcome where its chance crit lands.
+    pub(crate) fn of(
+        state: &GameState,
+        attacker: &CardInstance,
+        keywords: &[Keyword],
+        critted: bool,
+    ) -> StrikeRead {
+        let (rider_crit, rider_damage) = pending_rider(state, attacker);
+        StrikeRead {
+            crits: critted || crit_chance_in(state, attacker, keywords) >= 1.0,
+            rider_crit,
+            rider_damage,
+        }
+    }
+
+    /// The main hit of `base`: the rider's damage first, then doubled once on a crit (R5865000, R5865217).
+    pub(crate) fn main(&self, base: i32) -> i32 {
+        doubled(base + self.rider_damage, self.main_crits())
+    }
+
+    /// Any other hit of `base` (a Cleave splash, a sweep's), which no rider reaches.
+    pub(crate) fn other(&self, base: i32) -> i32 {
+        doubled(base, self.crits)
+    }
+
+    /// Whether the main hit crits, and so has Pierce (R5865000).
+    pub(crate) fn main_crits(&self) -> bool {
+        self.crits || self.rider_crit
+    }
+
+    /// Whether the other hits do.
+    pub(crate) fn other_crits(&self) -> bool {
+        self.crits
+    }
+
+    /// Whether neither a crit nor a rider, its keywords included, changes `attacker`'s strike.
+    pub(crate) fn is_plain(&self, state: &GameState, attacker: &CardInstance) -> bool {
+        !self.main_crits() && self.rider_damage == 0 && pending_rider_keywords(state, attacker).is_empty()
+    }
+}
+
+/// `amount`, doubled when it `crits`; a hit of 0 or less is none.
+pub(crate) fn doubled(amount: i32, crits: bool) -> i32 {
+    if crits && amount > 0 {
+        crit_amount(amount)
+    } else {
+        amount
+    }
 }
 
 /// R5865609: the odds a chance crit lands on `attacker`'s next strike; 0 when sure (R5865608) or absent.
@@ -107,11 +170,7 @@ pub fn crit_strike(state: &GameState, card: &CardInstance, amount: i32) -> i32 {
 }
 
 pub fn crit_strike_in(state: &GameState, card: &CardInstance, keywords: &[Keyword], amount: i32) -> i32 {
-    if amount > 0 && crit_chance_in(state, card, keywords) >= 1.0 {
-        crit_amount(amount)
-    } else {
-        amount
-    }
+    doubled(amount, crit_chance_in(state, card, keywords) >= 1.0)
 }
 
 /// R5865500: whether `card`'s next hit, by its layered `keywords`, skips Armor: Pierce, or a sure crit's

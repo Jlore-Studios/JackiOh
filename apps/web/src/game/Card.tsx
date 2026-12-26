@@ -430,7 +430,8 @@ function Card(props: CardProps): ReactElement {
 
   const marks = card === null ? [] : marksOf(unit ?? card);
   // #2270: the view's Brittle count, never the keyword's printed number (CLAUDE.md rule 7), on the field only.
-  const brittleLast = card !== null && (form === "minion" || form === "compact") && (unit?.brittle ?? card.brittle) === BRITTLE_LAST_COUNT;
+  const onField = form === "minion" || form === "compact";
+  const brittleLast = card !== null && onField && (unit?.brittle ?? card.brittle) === BRITTLE_LAST_COUNT;
   // #2437: the face's Temporary count, which only a hand card's carries, at its last.
   const temporaryLast = card !== null && face.temporary === TEMPORARY_LAST_COUNT;
   const spent = unit !== undefined && unit !== null && isSpent(unit, acting);
@@ -449,7 +450,7 @@ function Card(props: CardProps): ReactElement {
     mythicInHand: card !== null && props.className?.split(" ").includes("card-hand") === true && frameRarity(face) === "Mythic",
     faceDown: card === null ? (faceDown === undefined ? null : "back") : props.unrevealed === true ? "unrevealed" : null,
     countered: card?.counteredOnPlay === true,
-    dormant: unit !== undefined && unit !== null && face.dormant !== null,
+    dormant: onField && face.dormant !== null,
   });
   const rootRef = useRef<HTMLDivElement>(null);
   const engaged = useHostEngaged(rootRef, loops.cost > 0, `${form}:${faceDown === undefined ? "" : "facedown"}`);
@@ -589,7 +590,7 @@ function Card(props: CardProps): ReactElement {
     >
       <WoozyBlurProvider blur={blur}>
         {unit !== undefined && unit !== null ? (
-          <MinionFace face={face} unit={unit} worn={worn} keywordsOffFace={offFace} foldOpens attacking={animatingEvent === "attackDeclared"} eagerArt />
+          <MinionFace face={face} unit={unit} worn={worn} defaultLooks={settings.boardDefaultLooks} keywordsOffFace={offFace} foldOpens attacking={animatingEvent === "attackDeclared"} eagerArt />
         ) : (
           // Issue #814: a Summit in play shortens to its header and next Ascent line; the overlays keep it all.
           // R2098000: its terms show their rule on hover and on a long press (cards/TermTip.tsx); a tap on one still reaches this root.
@@ -602,6 +603,7 @@ function Card(props: CardProps): ReactElement {
               worn={worn}
               ownHand={worn && props.inOwnHand === true}
               onBoard={form === "compact"}
+              defaultLooks={settings.boardDefaultLooks}
               marksOffFace={offFace}
               gemDrain={gemDrain}
               tilt="host"

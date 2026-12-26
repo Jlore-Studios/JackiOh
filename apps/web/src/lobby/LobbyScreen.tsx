@@ -9,6 +9,7 @@ import {
   useCallback,
   useEffect,
   useId,
+  useLayoutEffect,
   useRef,
   useState,
   type DragEvent,
@@ -45,7 +46,7 @@ import { PAGE_TITLE_ID } from "../routes/PageTitle.tsx";
 import { onFriendsPush, onLobbyPush, useSocialPoll } from "../together/socialPoll.ts";
 import { STATUS_WORDS } from "../together/words.tsx";
 import { useToastClearance } from "../toast/Toast.tsx";
-import { choiceOf, firstDeck, firstTrio } from "../together/challengeChoice.ts";
+import { choiceOf, pickDeck, pickTrio, readChallengeChoice, rememberChallengeChoice } from "../together/challengeChoice.ts";
 import { FRIENDS_POLL_MS } from "../together/config.ts";
 import { usePolled } from "../together/session.ts";
 import {
@@ -703,15 +704,17 @@ type LocalPick = { deckId: string | null; trioId: string | null; random: boolean
 
 /**
  * The server's pick when the member made one, else the defaults: in co-op and a 2v2 the device's last
- * co-op pick (R2094000 as R3730006 amends it; R3731000).
+ * co-op pick (R2094000 as R3730006 amends it; R3731000), in a 1v1 its last deck or trio (R9176000), read
+ * each time, so a host's mode change lands on the deck just used.
  */
 function startingPick(view: LobbyView, data: LobbyData | null): LocalPick {
   const sent = view.yourPick;
   const decks = data?.decks ?? [];
   const lean = sent?.mode === "random" ? (sent.leanSet ?? null) : readPlayLean();
-  const fallback = view.settings.format !== "duel" && sent === null ? coopStartingDeck(decks) : firstDeck(decks);
+  const remembered = readChallengeChoice();
+  const fallback = view.settings.format !== "duel" && sent === null ? coopStartingDeck(decks) : pickDeck(decks, remembered.deckId);
   const deckId = sent?.mode === "bo1" ? sent.deckId : (fallback?.id ?? null);
-  const trioId = sent?.mode === "bo3" ? sent.trioId : (firstTrio(data?.trios ?? [])?.id ?? null);
+  const trioId = sent?.mode === "bo3" ? sent.trioId : (pickTrio(data?.trios ?? [], remembered.trioId)?.id ?? null);
   const random = view.settings.format === "duel" ? view.settings.mode === "random" : sent?.mode === "random" || (sent === null && deckId === null);
   return { deckId, trioId, random, lean };
 }
@@ -728,9 +731,17 @@ function pickBody(view: LobbyView, pick: LocalPick, data: LobbyData | null): Mod
   return choiceOf(view.settings.mode, deck?.id ?? null, trio?.id ?? null, leanInFormat(pick.lean, cardFormatOf(view)));
 }
 
-/** A co-op pick, a 2v2's among them, is remembered on the device (R2094000); a duel's is not. */
-function remember(body: ModeChoice | CoopPick): void {
+/** A co-op pick, a 2v2's among them, is remembered on the device as it is sent (R2094000). */
+function rememberCoop(body: ModeChoice | CoopPick): void {
   if (!("mode" in body)) rememberCoopPick(body);
+}
+
+/**
+ * R9176000: a 1v1's deck or trio is remembered once the server holds it, so a refused one never comes back as
+ * the picker's default (R5801001); the mode is the host's setting, so it is not kept.
+ */
+function rememberDuel(body: ModeChoice | CoopPick): void {
+  if ("mode" in body) rememberChallengeChoice(body, false);
 }
 
 function samePick(view: LobbyView, body: ModeChoice | CoopPick): boolean {
@@ -762,7 +773,8 @@ function YourDeck({
   // The defaults settle once the decks arrive, and again when the host's change takes the pick off.
   const settled = useRef<string | null>(null);
   const settleKey = `${data === null ? "-" : "data"}:${JSON.stringify(view.settings)}:${view.yourPick === null ? "none" : "sent"}`;
-  useEffect(() => {
+  // Before the frame is drawn, or the picker shows a deck while Ready is still off.
+  useLayoutEffect(() => {
     if (settled.current === settleKey) return;
     settled.current = settleKey;
     setPick(startingPick(view, data));
@@ -781,9 +793,12 @@ function YourDeck({
     setPick(next);
     const nextBody = pickBody(view, next, data);
     if (nextBody === null) return;
-    remember(nextBody);
+    rememberCoop(nextBody);
     run(
-      () => pickLobby(view.code, nextBody),
+      async () => {
+        await pickLobby(view.code, nextBody);
+        rememberDuel(nextBody);
+      },
       () => {
         // R5801001: a refused pick is not the one the server holds; the next view settles the picker again.
         settled.current = null;
@@ -806,9 +821,10 @@ function YourDeck({
             return;
           }
           if (body === null) return;
-          remember(body);
+          rememberCoop(body);
           // A pick shown here that the server does not hold yet is sent first (R3730001).
           if (!samePick(view, body)) await pickLobby(view.code, body);
+          rememberDuel(body);
           await readyLobby(view.code, true);
         });
       }}
@@ -983,7 +999,10 @@ function Countdown({ view }: { view: LobbyView }): ReactElement {
   );
 }
 
-/** R3730006: the classic room under the code, joined at once with a pick for its mode. */
+/**
+ * R3730006: the classic room under the code, joined at once with a pick for its mode. R9176000: a 1v1 room's
+ * card starts on the device's last deck or trio, read once, and a join the server takes is remembered.
+ */
 function RoomJoinCard({ token, room }: { token: string; room: RoomView | CoopRoomView }): ReactElement {
   const id = useId();
   const [load, retryLoad] = useLobbyData(token);
@@ -991,14 +1010,17 @@ function RoomJoinCard({ token, room }: { token: string; room: RoomView | CoopRoo
   const [deckId, setDeckId] = useState<string | null>(null);
   const [trioId, setTrioId] = useState<string | null>(null);
   const [lean, setLean] = useState<LeanPick | null>(readPlayLean);
+  const [remembered] = useState(readChallengeChoice);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const mode: QueueMode = room.kind === "room" ? room.mode : "bo1";
   // `deckId` is the select's value once touched (RANDOM for a random deal); untouched, the default.
   const decks = data?.decks ?? [];
   const deck =
-    deckId === RANDOM ? null : (decks.find((each) => each.id === deckId) ?? (room.kind === "room" ? firstDeck(decks) : coopStartingDeck(decks)));
-  const trio = data?.trios.find((each) => each.id === trioId) ?? firstTrio(data?.trios ?? []);
+    deckId === RANDOM
+      ? null
+      : (decks.find((each) => each.id === deckId) ?? (room.kind === "room" ? pickDeck(decks, remembered.deckId) : coopStartingDeck(decks)));
+  const trio = data?.trios.find((each) => each.id === trioId) ?? pickTrio(data?.trios ?? [], remembered.trioId);
   const random = room.kind === "coopRoom" ? deck === null : mode === "random";
   // R6371000: the room plays its host's format; a lean outside it is left out, and the join sends no format of its own.
   const roomFormat = room.kind === "room" ? (room.format ?? FORMAT_ALL) : FORMAT_ALL;
@@ -1019,6 +1041,7 @@ function RoomJoinCard({ token, room }: { token: string; room: RoomView | CoopRoo
       // The English sentence is kept and worded when drawn, so a later language switch rewords it.
       if (choice === null) throw new Error("Pick a deck first.");
       const joined = await joinRoom(token, room.code, choice);
+      rememberChallengeChoice(choice, false);
       const board = joined.seriesId !== null ? paths.series(joined.seriesId) : joined.matchId !== null ? paths.match(joined.matchId) : paths.play;
       navigate(board, { force: true });
     }).then(

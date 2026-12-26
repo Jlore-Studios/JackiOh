@@ -1,4 +1,4 @@
-//! C+ #65.1 Rotten Grape (SPEC §8.7 row 65.1, R18, R275, §6.3, §4.5, R3548000, R386).
+//! C+ #65.1 Rotten Grape (R8853000; SPEC §8.7 row 65.1, R18, R275, §6.3, §4.5, R3548000, R386).
 //! R18: `loseHealth` takes it straight off the hero, past Armor, under no per-hit cap and no replacement
 //! window; a hero at 0 loses at the state check after the list (§4.5). The Radiant's smaller loss is its
 //! upgrade (R275).
@@ -8,7 +8,7 @@ use jackioh_engine::prelude::*;
 
 pub const ID: &str = "classicplus-065-1";
 
-/// The health each face costs its hero; the Radiant's smaller 1 is its upgrade (R275), the declared `loss` (R386).
+/// The health each face costs its hero; the Radiant's smaller 2 is its upgrade (R275), the declared `loss` (R386).
 fn rotten() -> Hook {
     hook(|ctx| vec![lose_health(json_as(json!({ "player": "self", "amount": param(&*ctx, "loss") })))])
 }
@@ -87,7 +87,7 @@ mod tests {
     }
 
     #[test]
-    fn r386_an_upgrade_loses_4_and_a_degrade_6_and_the_radiant_1_is_at_its_floor() {
+    fn r386_an_upgrade_loses_4_and_a_degrade_6_and_the_radiant_2_falls_to_its_floor_of_1() {
         crate::register_all();
         for (upgrade, loss) in [(true, 4), (false, 6)] {
             let mut s = scenario(json!({ "p1": { "hand": [ROTTEN, FILLER] }, "p2": { "hand": [FILLER] } }));
@@ -100,7 +100,8 @@ mod tests {
             s.play(ROTTEN, json!({}));
             s.expect_health(PlayerId::P1, 30 - loss);
         }
-        let s = scenario(json!({ "p1": { "hand": [card_spec(ROTTEN, true), FILLER] } }));
+        let mut s = scenario(json!({ "p1": { "hand": [card_spec(ROTTEN, true), FILLER] } }));
+        assert_eq!(crate::upgrade_number(&mut s, ROTTEN, "loss"), 1);
         assert!(!crate::can_upgrade_number(&s, ROTTEN, "loss"));
     }
 
@@ -194,14 +195,14 @@ mod tests {
         use super::*;
 
         #[test]
-        fn r275_its_upgrade_is_the_smaller_loss_your_hero_loses_1() {
+        fn r275_its_upgrade_is_the_smaller_loss_your_hero_loses_2() {
             let mut s = scenario(json!({
                 "p1": { "hand": [card_spec(ROTTEN, true), FILLER] },
                 "p2": { "hand": [FILLER] },
             }));
             s.play(ROTTEN, json!({}));
-            s.expect_health(PlayerId::P1, 29);
-            assert_eq!(health_lost(&s), vec![GameEvent::HealthLost { player: PlayerId::P1, amount: 1 }]);
+            s.expect_health(PlayerId::P1, 28);
+            assert_eq!(health_lost(&s), vec![GameEvent::HealthLost { player: PlayerId::P1, amount: 2 }]);
         }
 
         #[test]
@@ -214,13 +215,13 @@ mod tests {
                 "p2": { "hand": [FILLER] },
             }));
             s.play(ROTTEN, json!({}));
-            s.expect_health(PlayerId::P1, 29);
+            s.expect_health(PlayerId::P1, 28);
         }
 
         #[test]
-        fn s4_5_at_1_health_the_radiant_face_still_loses_you_the_game() {
+        fn s4_5_at_2_health_the_radiant_face_still_loses_you_the_game() {
             let mut s = scenario(json!({
-                "p1": { "hand": [card_spec(ROTTEN, true), FILLER], "health": 1 },
+                "p1": { "hand": [card_spec(ROTTEN, true), FILLER], "health": 2 },
                 "p2": { "hand": [FILLER] },
             }));
             s.play(ROTTEN, json!({}));

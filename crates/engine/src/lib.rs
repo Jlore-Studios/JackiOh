@@ -5,6 +5,7 @@
 //! item (a clash errs only where named); not `effects`, `subsystems`, `validator`. Three clashes resolve at
 //! the root: `UnitView` is `layers`' (§10.4), `HeroView` `query`'s, `PlayAction` `play_choices`'.
 
+mod id_table;
 pub mod wire;
 
 // The engine, alphabetical.
@@ -110,6 +111,7 @@ pub mod script;
 pub mod scripts;
 pub mod secrets;
 pub mod setup;
+pub mod skirmish;
 pub mod slumber;
 pub mod starship;
 pub mod state;
@@ -214,6 +216,7 @@ pub use script::*;
 pub use scripts::*;
 pub use secrets::*;
 pub use setup::*;
+pub use skirmish::{Skirmish, build_skirmish, is_skirmish};
 pub use slumber::*;
 pub use starship::*;
 pub use state::*;

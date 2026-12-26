@@ -12,7 +12,7 @@ host's API, then reads it back.
 | Host | Record | Holds | Left to |
 | --- | --- | --- | --- |
 | GitHub (`Jlore-Studios/JackiOh`) | `github.json` | `main`'s branch protection with its five required checks, `main`'s merge queue (the `main-merge-queue` ruleset), the `production` and `staging` rulesets, the runner gate (the `ci-runners` environment and the `CI_GATE_ENVIRONMENT` variable), the two owners (the `PIPELINE_OWNER` and `RELEASE_LINE_OWNER` variables), `HUMAN_ALERT_ASSIGNEES`, and the repository's Actions settings (every action allowed; the workflow token reads by default and may approve pull requests, which the daily promotion needs) | `bot/go/internal/config` `Labels` (the labels, which the sweep restores); the Actions secrets; the organization's own settings; the Actions event policy that allows `pull_request_target` (pull_request_target, below) |
-| Cloudflare (the jackioh.com zone) | `cloudflare.json` | Always Use HTTPS (#3485) and minimum TLS 1.2, DNSSEC, the WAF's managed rules and the `/api/` flood guard (#2629), the redirect of `www.jackioh.com` to `jackioh.com` (#9233), every DNS record but the custom domains' own (the CAA records among them), the four Workers' custom domains (`jackioh.com`, `staging.jackioh.com`, and the dev dashboard's `admin.jackioh.com` and `admin-staging.jackioh.com`, R3074000), and the Access applications and policies that keep staging to the team (all but its statistics files at `/stats/dev/`, which its server fetches with no sign-in, R8150006) and the dev dashboard to the devs | `wrangler.jsonc` and `apps/admin/wrangler.jsonc` (the Workers, their assets, containers, settings and workers.dev routes), deployed by `promote-production.yml` and `deploy-staging.yml`; the Workers' secrets (`apps/edge/README.md`); the Access service token's secret; Bot Fight Mode, off until an owner's call (#2629) |
+| Cloudflare (the jackioh.com zone) | `cloudflare.json` | Always Use HTTPS (#3485) and minimum TLS 1.2, DNSSEC, the WAF's managed rules and the `/api/` flood guard (#2629), the redirect of `www.jackioh.com` to `jackioh.com` (#9233), every DNS record but the custom domains' own (the CAA records among them), the two Workers' custom domains (`jackioh.com` and `staging.jackioh.com`), and the Access applications and policies that keep staging to the team (all but its statistics files at `/stats/dev/`, which its server fetches with no sign-in, R8150006) | `wrangler.jsonc` (the Workers, their assets, containers, settings and workers.dev routes), deployed by `promote-production.yml` and `deploy-staging.yml`; the Workers' secrets (`apps/edge/README.md`); the Access service token's secret; Bot Fight Mode, off until an owner's call (#2629) |
 | Supabase (production's `fuzpvmjdejvbjcarypyi`, staging's `exmjdaswedxhnzmpzqrq`) | `supabase.json` | Each project's Authentication Site URL, Redirect URLs, leaked-password protection, manual identity linking (R3025000), minimum password length, secure email change and refresh-token rotation, and the rest of Auth's security settings: sign-up and email confirmation, the providers on (Google's client id, never its secret), authenticator-app codes, CAPTCHA, Auth's rate limits, token and session lifetimes, and SMTP but its password (#2629) | the migrations, which `jackioh-server release` applies; the keys, which are secrets |
 
 Each entry carries the host's own id where the host gives one, and a `why` where the setting has a
@@ -87,7 +87,9 @@ target has room: it fills GitHub's 60 hosted runners to 57 (95%), counting every
 them and a share of what CI's runs going have yet to ask for, the merge queue's builds and the deploys
 first, which never wait (bot/README.md "The runner gate", bot/go/internal/cigate). The
 `CI_GATE_ENVIRONMENT` variable is what turns it on: ci.yml's `gate` job and super.yml's first
-jobs name the environment through it, so with the variable unset nothing waits. Both are in
+jobs name the environment through it, as does the `gate` job of each scan (`cigate.Scans`: CodeQL, the
+mutants, the dependency audit and the shadow-ban sweep, which go behind all CI), so with the variable
+unset nothing waits. Both are in
 `github.json`. While it is on, a pull request's run shows "Waiting" on `what the change touches` and
 starts within 30 seconds while runners are free; the loop's log says `runner gate: started …`. To
 undo it, delete the variable (Settings -> Secrets and variables -> Actions) and its entry in
@@ -167,7 +169,7 @@ other variable or loose though the job can write. Exempt are `ci.yml`, `pr-title
 | `ci-duration.yml` | `RELEASE_LINE_OWNER` | CI's budget alert |
 | `lock-conversations.yml` | `RELEASE_LINE_OWNER` | locks threads |
 | `dependency-audit.yml` | `RELEASE_LINE_OWNER` | the weekly vulnerable-dependency issue; its scans are loose |
-| `codeql.yml` | `RELEASE_LINE_OWNER` | CodeQL's scans; off here too until `CODEQL_WORKFLOW` is `true` |
+| `codeql.yml` | `RELEASE_LINE_OWNER` | CodeQL's daily scan of `main`, and an issue for each new critical or high alert |
 | `dequeued.yml` | `RELEASE_LINE_OWNER` | labels pull requests the merge queue dropped |
 
 **Set `false` in every copy.** `github.json` has both `true` here (Settings -> Secrets and variables

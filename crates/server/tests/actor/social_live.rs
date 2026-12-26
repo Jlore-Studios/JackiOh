@@ -8,22 +8,27 @@ use std::time::Duration;
 
 use serde_json::{Value, json};
 
+use jackioh_run::puzzle::Tier;
 use jackioh_server::actor::ws_server::{SOCIAL_PATH, WATCH_PATH, WS_CLOSE, WS_SUBPROTOCOL, bearer_protocol};
 use jackioh_server::api::http::account_key;
 use jackioh_server::app::{App, now_ms};
+use jackioh_server::bot_api::people_store::BotChallengeRow;
 use jackioh_server::config::{
     API_REQUESTS_PER_MINUTE, AUTH_SESSION_LIVE_CACHE_SECONDS, CHALLENGE_TTL_MS, MALFORMED_FRAMES_PER_WINDOW,
+    RUSH_BATTLE_COUNTDOWN_MS, RUSH_BATTLE_POLL_MS, RUSH_BATTLE_WAIT_MS, RUSH_GRACE_MS, RUSH_STRIKES,
     SOCIAL_SESSION_CHECK_SECONDS, SOCIAL_SOCKETS_PER_ACCOUNT, WS_MAX_CONNECTIONS_PER_ADDRESS,
 };
 use jackioh_server::db::store::ProfileStatus;
+use jackioh_server::puzzles::rush::RushKind;
 use jackioh_server::social::live::TOO_MANY_TABS;
 
 use super::duos::{
     PROMPTLY, Served, WsClient, assert_refused_for_its_sign_in, ms, offers_without_a_credential, serve,
     settle,
 };
-use crate::support::common::{api, api_expect, app_with_accounts};
+use crate::support::common::{api, api_expect, app_with_accounts, mint_bot};
 use crate::support::deps::{add_user, empty_test_app, fake_auth};
+use crate::support::puzzles::seed;
 use crate::support::store::{Account, account, befriend, fake, q, store, uuid};
 
 /// RFC 6455 policy violation: past the malformed budget (R835002).
@@ -218,6 +223,31 @@ mod r3214000_what_is_pushed {
     }
 
     #[tokio::test(start_paused = true)]
+    async fn r9208000_a_refused_join_reaches_both_accounts() {
+        let app = empty_test_app().await;
+        let (ana, bob, _cy) = three_friends(&app).await;
+        let served = serve(&app);
+        let (ana_ws, bob_ws) = (connected(&served, &ana).await, connected(&served, &bob).await);
+        let from_bob = bob_ws.received();
+        let (challenge_id, code) = challenge(&app, &ana, &bob).await;
+        assert_eq!(len(&next_social(&bob_ws, from_bob).await["incoming"]), 1);
+        // A token of Ana's, on probation as every new one is, is recorded as the challenge's maker.
+        mint_bot(&app, &ana, &["play:casual"]).await;
+        let token_id = q!(app, bot_tokens_list(&ana.id))[0].id.clone();
+        q!(app, bot_challenges_insert(&BotChallengeRow { challenge_id, token_id, created_at: now_ms() }));
+        settle().await;
+        let (from_ana, from_bob) = (ana_ws.received(), bob_ws.received());
+
+        let path = format!("/api/rooms/{code}/join");
+        let (status, body) = api(&app, "POST", &path, &bob.token, json!({ "mode": "random" })).await;
+        assert_eq!(status, 404, "{body}");
+        for (client, from, who) in [(&ana_ws, from_ana, "Ana"), (&bob_ws, from_bob, "Bob")] {
+            let read = next_social(client, from).await;
+            assert_eq!((len(&read["incoming"]), len(&read["outgoing"])), (0, 0), "{who}: {read}");
+        }
+    }
+
+    #[tokio::test(start_paused = true)]
     async fn r8359002_a_rush_challenge_reaches_its_two_accounts_alone() {
         let app = empty_test_app().await;
         let (ana, bob, cy) = three_friends(&app).await;
@@ -241,6 +271,118 @@ mod r3214000_what_is_pushed {
             assert_eq!(read["rush"], json!({ "incoming": [], "outgoing": [], "battle": null }), "it lapsed");
         }
         assert_told_nothing(&cy_ws, from_cy, "Cy").await;
+    }
+
+    /// More puzzles than the strikes that end a run.
+    async fn seed_rush(app: &App) {
+        for k in 0..=usize::try_from(RUSH_STRIKES).expect("a count") {
+            seed(app, &format!("puzzle-{k}"), Tier::Easy, f64::from(RushKind::Mixed.aim(k))).await;
+        }
+    }
+
+    /// Asks the rated queue once.
+    async fn queue(app: &Arc<App>, who: &Account) -> Value {
+        api_expect(200, app, "POST", "/api/puzzles/battles/queue", &who.token, Value::Null).await
+    }
+
+    /// Crosses the whole of `battle`, asking the server nothing: `clients` are told nothing up to its deadline's
+    /// grace, and just past it each is sent a frame naming no battle. Answers those frames.
+    async fn told_once_time_is_up(app: &Arc<App>, battle: &str, clients: &[&WsClient]) -> Vec<Value> {
+        let deadline = q!(app, battles_get(battle, false)).expect("the battle").deadline;
+        tokio::time::sleep(ms(deadline - now_ms())).await;
+        settle().await;
+        let from: Vec<usize> = clients.iter().map(|client| client.received()).collect();
+        tokio::time::sleep(ms(deadline + RUSH_GRACE_MS - now_ms())).await;
+        settle().await;
+        for (client, from) in clients.iter().zip(&from) {
+            assert_eq!(client.received(), *from, "told before the time was up: {:?}", client.frames());
+        }
+        let mut frames = Vec::new();
+        for (client, from) in clients.iter().zip(from) {
+            let read = next_social(client, from).await;
+            assert_eq!(read["rush"]["battle"], Value::Null, "{read}");
+            frames.push(read);
+        }
+        frames
+    }
+
+    /// Ana's challenge accepted by Bob: the battle.
+    async fn friends_battle(app: &Arc<App>, ana: &Account, bob: &Account) -> String {
+        let path = "/api/puzzles/battles/challenges";
+        let challenge = api_expect(201, app, "POST", path, &ana.token, json!({ "friendId": bob.id })).await;
+        let id = challenge["challengeId"].as_str().expect("a challenge id");
+        let path = format!("{path}/{id}/accept");
+        let made = api_expect(200, app, "POST", &path, &bob.token, Value::Null).await;
+        made["battleId"].as_str().expect("a battle id").to_string()
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn r8359002_a_player_who_strikes_out_is_told_their_battle_is_over() {
+        let app = empty_test_app().await;
+        let (ana, bob, cy) = three_friends(&app).await;
+        seed_rush(&app).await;
+        let served = serve(&app);
+        let (ana_ws, bob_ws, cy_ws) =
+            (connected(&served, &ana).await, connected(&served, &bob).await, connected(&served, &cy).await);
+        let battle = friends_battle(&app, &ana, &bob).await;
+        let path = format!("/api/puzzles/battles/{battle}");
+        let read = api_expect(200, &app, "GET", &path, &ana.token, Value::Null).await;
+        let run = format!("/api/puzzles/rush/{}", read["you"]["runId"].as_str().expect("a run"));
+        tokio::time::sleep(ms(RUSH_BATTLE_COUNTDOWN_MS)).await;
+        settle().await;
+        let (from_ana, from_bob, from_cy) = (ana_ws.received(), bob_ws.received(), cy_ws.received());
+
+        for strike in 1..=RUSH_STRIKES {
+            let state = api_expect(200, &app, "GET", &run, &ana.token, Value::Null).await;
+            let miss = json!({ "k": state["k"], "log": [] });
+            api_expect(200, &app, "POST", &format!("{run}/submit"), &ana.token, miss).await;
+            if strike < RUSH_STRIKES {
+                assert_told_nothing(&ana_ws, from_ana, "Ana").await;
+            }
+        }
+        let read = next_social(&ana_ws, from_ana).await;
+        assert_eq!(read["rush"]["battle"], Value::Null, "{read}");
+        assert_told_nothing(&bob_ws, from_bob, "Bob").await;
+        assert_told_nothing(&cy_ws, from_cy, "Cy").await;
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn r8359002_an_abandoned_battle_leaves_both_players_sockets_once_its_time_is_up() {
+        let app = empty_test_app().await;
+        let (ana, bob, cy) = three_friends(&app).await;
+        seed_rush(&app).await;
+        let served = serve(&app);
+        let (ana_ws, bob_ws, cy_ws) =
+            (connected(&served, &ana).await, connected(&served, &bob).await, connected(&served, &cy).await);
+        let from_cy = cy_ws.received();
+        let battle = friends_battle(&app, &ana, &bob).await;
+        told_once_time_is_up(&app, &battle, &[&ana_ws, &bob_ws]).await;
+        assert_told_nothing(&cy_ws, from_cy, "Cy").await;
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn r8359003_a_battle_with_a_simulated_opponent_ends_with_the_same_frame() {
+        jackioh_cards::register_all();
+        let (app, [ana, bob, dee]) = app_with_accounts(["Ana", "Bob", "Dee"]).await;
+        seed_rush(&app).await;
+        let served = serve(&app);
+        let (ana_ws, dee_ws) = (connected(&served, &ana).await, connected(&served, &dee).await);
+
+        assert_eq!(queue(&app, &ana).await["state"], "waiting");
+        let battle = queue(&app, &bob).await["battleId"].as_str().expect("two pair").to_string();
+        let person = told_once_time_is_up(&app, &battle, &[&ana_ws]).await;
+
+        let asked = now_ms();
+        let ghost = loop {
+            let waited = now_ms() - asked;
+            assert!(waited <= RUSH_BATTLE_WAIT_MS + RUSH_BATTLE_POLL_MS, "no opponent after {waited} ms");
+            let answer = queue(&app, &dee).await;
+            if let Some(battle) = answer["battleId"].as_str() {
+                break battle.to_string();
+            }
+            tokio::time::sleep(ms(RUSH_BATTLE_POLL_MS)).await;
+        };
+        assert_eq!(told_once_time_is_up(&app, &ghost, &[&dee_ws]).await, person);
     }
 
     #[tokio::test(start_paused = true)]

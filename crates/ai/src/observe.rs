@@ -1107,7 +1107,7 @@ mod tests {
     /// Every key the scrub leaves as it was, with the reason it may stay (R185, SPEC §9.9). The two lists
     /// together are every key a `CardInstance` writes, so a new field fails
     /// `r185_every_card_instance_key_is_scrubbed_or_kept_for_a_reason` until it joins one of them.
-    const KEPT_KEYS: [(&str, &str); 43] = [
+    const KEPT_KEYS: [(&str, &str); 44] = [
         ("id", IDENTITY),
         ("owner", IDENTITY),
         ("controller", IDENTITY),
@@ -1133,6 +1133,7 @@ mod tests {
         ("critSpent", FIELD_STAY),
         ("berserk", FIELD_STAY),
         ("frozen", FIELD_STAY),
+        ("frozenTurns", FIELD_STAY),
         ("slumber", FIELD_STAY),
         ("starship", FIELD_STAY),
         ("grants", FIELD_STAY),
@@ -1245,6 +1246,7 @@ mod tests {
             ("critSpent", json!(1)),
             ("berserk", json!(true)),
             ("frozen", json!(3)),
+            ("frozenTurns", json!(2)),
             ("slumber", json!({ "turns": 2 })),
             ("starship", json!({ "pieces": [] })),
             ("grants", json!([{ "grant": "core-001#death", "radiant": false }])),
@@ -1294,7 +1296,7 @@ mod tests {
             return_to_hand_at_end_of_turn, taunt_suppressed_turn, turn_buff, timed_buffs, face_up, revealed,
             last_damaged_by, divine_shield_spent, marked_destroyed, marked_exiled, unpreventable_destroy,
             reborn_spent, known_as, tuning, brittle, durability_spent, crit_spent, temporary, enchantments,
-            berserk, frozen, slumber, awakened, starship, times_played, flashback_spent, chinese, created,
+            berserk, frozen, frozen_turns, slumber, awakened, starship, times_played, flashback_spent, chinese, created,
             set_as, granted_tags, grants, fixed_x, hidden_nerfs, shown_to_opponent, evolved, enters_evolved,
             giga, woozy, half, shared_chain, split_chain, started_in, attack_this_turn, contained,
             heroic, damaged_on_turn, attack_ramp, attack_rider, became, stamped, tracked_plays, wide, given_luck_cancelled,

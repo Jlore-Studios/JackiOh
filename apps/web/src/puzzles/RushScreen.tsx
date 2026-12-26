@@ -14,13 +14,17 @@ import { navigate, paths, useLeaveGuard } from "../net/navigate.ts";
 import { getOwnPuzzles, startRush, type OwnPuzzles, type Puzzler, type RushKind, type RushRun } from "../net/puzzles.ts";
 import type { PracticeHost } from "../practice/host.ts";
 import { BackLink } from "../routes/nav.tsx";
+import { useWhenPlayable } from "./boardChunk.ts";
 import { RUSH_KINDS } from "./config.ts";
-import { LeaveQuestion, RushPlay, strikesText } from "./RushPlay.tsx";
+import { LeaveQuestion } from "./LeaveQuestion.tsx";
+import { heldLine, OWN_STAND_IN } from "./held.ts";
+import { RushPlay } from "./RushPlay.tsx";
+import { SettingUpPuzzle } from "./PuzzleSetup.tsx";
 import { SignInFirst } from "./SignInFirst.tsx";
 import { puzzlesTestid } from "./testids.ts";
 import { useRead } from "./useRead.ts";
 import { useRushRun } from "./useRushRun.ts";
-import { rushName } from "./words.ts";
+import { rushName, strikesText } from "./words.ts";
 
 const NONE_READY = 503;
 
@@ -32,29 +36,45 @@ function toPicker(): void {
   navigate(paths.puzzlesRush);
 }
 
+type Start = {
+  start: (rush: RushKind) => void;
+  starting: RushKind | null;
+  /** The puzzle's engine and board are still on their way. */
+  waiting: boolean;
+  failure: ReadFailure | null;
+};
+
 /** Starts a Rush and goes to it; `started` keeps the answer, so its first puzzle is not asked for twice. */
-function useStart(started: (run: RushRun) => void): { start: (rush: RushKind) => void; starting: RushKind | null; failure: ReadFailure | null } {
+function useStart(started: (run: RushRun) => void): Start {
   const [starting, setStarting] = useState<RushKind | null>(null);
   const [failure, setFailure] = useState<ReadFailure | null>(null);
+  const { whenPlayable, waiting } = useWhenPlayable();
   const start = (rush: RushKind): void => {
     if (starting !== null) return;
     setStarting(rush);
     setFailure(null);
-    startRush(rush)
-      .then(
-        (run) => {
-          started(run);
-          navigate(runPath(run.id));
-        },
-        (cause: unknown) => {
-          setFailure(readFailureOf(cause));
-        },
-      )
-      .finally(() => {
-        setStarting(null);
-      });
+    const failed = (why: ReadFailure): void => {
+      setStarting(null);
+      setFailure(why);
+    };
+    // R9337000: the server's clock runs from its answer, so it is asked only once the Rush can be played.
+    whenPlayable(() => {
+      startRush(rush)
+        .then(
+          (run) => {
+            started(run);
+            navigate(runPath(run.id));
+          },
+          (cause: unknown) => {
+            setFailure(readFailureOf(cause));
+          },
+        )
+        .finally(() => {
+          setStarting(null);
+        });
+    }, failed);
   };
-  return { start, starting, failure };
+  return { start, starting, waiting, failure };
 }
 
 function StartFailed({ failure }: { failure: ReadFailure }): ReactElement {
@@ -67,7 +87,8 @@ function StartFailed({ failure }: { failure: ReadFailure }): ReactElement {
 
 function Picker({ onStarted }: { onStarted: (run: RushRun) => void }): ReactElement {
   const own = useRead("own", getOwnPuzzles);
-  const { start, starting, failure } = useStart(onStarted);
+  const { start, starting, waiting, failure } = useStart(onStarted);
+  const numbers = own.kind === "ready" ? own.value : OWN_STAND_IN;
   return (
     <>
       <p>
@@ -77,6 +98,7 @@ function Picker({ onStarted }: { onStarted: (run: RushRun) => void }): ReactElem
         })}
       </p>
       {failure === null ? null : <StartFailed failure={failure} />}
+      {waiting ? <SettingUpPuzzle /> : null}
       <ul className="puzzles-cards" data-testid={puzzlesTestid.rushPicker}>
         {RUSH_KINDS.map((rush) => (
           <li key={rush}>
@@ -92,7 +114,7 @@ function Picker({ onStarted }: { onStarted: (run: RushRun) => void }): ReactElem
             >
               <span className="puzzles-card__name">{rushName(rush)}</span>
               {rush === "mixed" ? <span className="puzzles-card__line">{t("Starts easy and gets harder.")}</span> : null}
-              {own.kind === "ready" ? <span className="puzzles-card__note">{t("Your best: {score}", { score: formatNumber(own.value.rushBest[rush]) })}</span> : null}
+              <span {...heldLine(own.kind !== "ready", "puzzles-card__note")}>{t("Your best: {score}", { score: formatNumber(numbers.rushBest[rush]) })}</span>
             </button>
           </li>
         ))}
@@ -112,8 +134,8 @@ function Picker({ onStarted }: { onStarted: (run: RushRun) => void }): ReactElem
 
 function End({ run, onStarted }: { run: RushRun; onStarted: (run: RushRun) => void }): ReactElement {
   const own = useRead<OwnPuzzles>(`own ${run.id}`, getOwnPuzzles);
-  const { start, starting, failure } = useStart(onStarted);
-  const best = own.kind === "ready" ? own.value.rushBest[run.rush] : null;
+  const { start, starting, waiting, failure } = useStart(onStarted);
+  const best = (own.kind === "ready" ? own.value : OWN_STAND_IN).rushBest[run.rush];
   return (
     <section className="panel puzzles-panel" data-testid={puzzlesTestid.rushEnd}>
       <h2>{t("Rush over: {rush}", { rush: rushName(run.rush) })}</h2>
@@ -122,18 +144,18 @@ function End({ run, onStarted }: { run: RushRun; onStarted: (run: RushRun) => vo
         <span>{t("Answered: {count}", { count: formatNumber(run.k) })}</span>
         <span data-testid={puzzlesTestid.rushStrikes}>{strikesText(run.strikes)}</span>
       </p>
-      {best === null ? null : (
-        <p data-testid={puzzlesTestid.rushBest}>
-          {run.score > 0 && run.score >= best ? t("That's your best so far.") : t("Your best: {score}", { score: formatNumber(best) })}
-        </p>
-      )}
+      <p data-testid={own.kind === "ready" ? puzzlesTestid.rushBest : undefined} {...heldLine(own.kind !== "ready")}>
+        {run.score > 0 && run.score >= best ? t("That's your best so far.") : t("Your best: {score}", { score: formatNumber(best) })}
+      </p>
       {failure === null ? null : <StartFailed failure={failure} />}
+      {waiting ? <SettingUpPuzzle /> : null}
       <p className="puzzles-own">
         <button
           type="button"
           className="button-primary"
           data-testid={puzzlesTestid.rushAgain}
           disabled={starting !== null}
+          aria-busy={starting !== null}
           onClick={() => {
             start(run.rush);
           }}
@@ -203,9 +225,9 @@ function Run({
 
 function Page({ children }: { children: ReactElement }): ReactElement {
   return (
-    <div className="app-shell tavern puzzles-screen">
+    <div className="app-shell tavern puzzles-screen one-screen">
       <BackLink to={paths.puzzles} title={t("Puzzle Rush")} />
-      {children}
+      <div className="one-screen__body one-screen__stack">{children}</div>
     </div>
   );
 }

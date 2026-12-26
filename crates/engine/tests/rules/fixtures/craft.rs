@@ -118,7 +118,7 @@ pub fn quickdraw_crafter() -> CardDef {
 /// The crafter's script, `quickdraw` on both faces.
 fn quickdraw_crafter_script(radiant: bool) -> Script {
     let script = crafter_script(radiant);
-    let mut flags = script.flags();
+    let mut flags = script.flags().clone();
     flags.quickdraw = Some(true);
     Script {
         static_flags: Some(flags),

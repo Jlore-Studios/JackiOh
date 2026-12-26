@@ -1,0 +1,132 @@
+[
+  {
+    "id": "bg-more-padding",
+    "name": "More Padding",
+    "def": "stinkyscapeplusplus-028",
+    "tier": 1,
+    "tribes": ["Fleet"],
+    "attack": 3,
+    "health": 3
+  },
+  {
+    "id": "bg-ultralight-chassis",
+    "name": "Ultralight Chassis",
+    "def": "stinkyscape-048",
+    "tier": 1,
+    "tribes": ["Fleet"],
+    "attack": 3,
+    "health": 1
+  },
+  {
+    "id": "bg-shield-booster",
+    "name": "Shield Booster",
+    "def": "stinkyscapeplus-012",
+    "tier": 1,
+    "tribes": ["Fleet"],
+    "attack": 1,
+    "health": 1
+  },
+  {
+    "id": "bg-spacemine",
+    "name": "Spacemine",
+    "def": "stinkyscape-049",
+    "tier": 2,
+    "tribes": ["Fleet"],
+    "attack": 4,
+    "health": 1
+  },
+  {
+    "id": "bg-flaming-rounds",
+    "name": "Flaming Rounds",
+    "def": "stinkyscapeplus-149",
+    "tier": 2,
+    "tribes": ["Fleet"],
+    "attack": 3,
+    "health": 2
+  },
+  {
+    "id": "bg-shield-amplifier",
+    "name": "Shield Amplifier",
+    "def": "stinkyscape-038",
+    "tier": 2,
+    "tribes": ["Fleet"],
+    "attack": 1,
+    "health": 2
+  },
+  {
+    "id": "bg-stratos",
+    "name": "Stratos",
+    "def": "stinkyscape-068",
+    "tier": 2,
+    "tribes": ["Fleet"],
+    "attack": 2,
+    "health": 1
+  },
+  {
+    "id": "bg-servo-surge",
+    "name": "Servo Surge",
+    "def": "stinkyscapeplus-016",
+    "tier": 3,
+    "tribes": ["Fleet"],
+    "attack": 3,
+    "health": 3
+  },
+  {
+    "id": "bg-hull-booster",
+    "name": "Hull Booster",
+    "def": "stinkyscape-098",
+    "tier": 3,
+    "tribes": ["Fleet"],
+    "attack": 2,
+    "health": 4
+  },
+  {
+    "id": "bg-reality-stabilizer",
+    "name": "Reality Stabilizer",
+    "def": "stinkyscapeplusplus-032",
+    "tier": 4,
+    "tribes": ["Fleet"],
+    "attack": 3,
+    "health": 8
+  },
+  {
+    "id": "bg-overdrive-module",
+    "name": "Overdrive Module",
+    "def": "stinkyscape-101",
+    "tier": 4,
+    "tribes": ["Fleet"],
+    "attack": 4,
+    "health": 4,
+    "text": "Starship Piece, Reborn",
+    "radiantText": "Starship Piece, Reborn"
+  },
+  {
+    "id": "bg-trila-3",
+    "name": "Trila 3",
+    "def": "stinkyscape-108",
+    "tier": 5,
+    "tribes": ["Fleet"],
+    "attack": 6,
+    "health": 5
+  },
+  {
+    "id": "bg-paragon-mk2",
+    "name": "Paragon mk2",
+    "def": "stinkyscape-073",
+    "tier": 5,
+    "tribes": ["Fleet"],
+    "attack": 7,
+    "health": 2
+  },
+  {
+    "id": "bg-splicing-matrix",
+    "name": "Splicing Matrix",
+    "def": "stinkyscapeplusplus-037",
+    "tier": 6,
+    "tribes": ["Fleet"],
+    "attack": 4,
+    "health": 4,
+    "text": "Starship Piece\nWhen launched, summon a copy of its Starship.",
+    "radiantText": "Starship Piece\nWhen launched, summon 2 copies of its Starship."
+  }
+]

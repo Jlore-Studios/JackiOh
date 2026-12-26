@@ -1,5 +1,5 @@
 //! Vainglorious wave 1's lanes and stacks (#7770) on `vg-lanes-` fixtures: lane attacks (R7770000, R7770001),
-//! backrow stack bases (R7770002 to R7770004), lane-bound and fitting summons (R7770005, R7770006), linked
+//! backrow stack bases (R7770002 to R7770004), lane-bound and fitting summons (R7770005, R7770006, R8974000), linked
 //! pairs (R7770007), tripwires (R7770008) and Lyra's lanes (R7770009 to R7770011).
 
 use jackioh_engine::effects;
@@ -31,6 +31,11 @@ const LYRA: &str = "vg-lanes-lyra";
 /// The same over the Units in the eight zones around it (R8846000), entering either row.
 const SQUARE: &str = "vg-lanes-square";
 const GIANT: &str = "vg-lanes-giant";
+/// VG #132's shape, and a GIGA that prints Flexible too.
+const FLEXIBLE: &str = "vg-lanes-flexible";
+const FLEXIBLE_GIANT: &str = "vg-lanes-flexible-giant";
+/// VG #71's shape: three unit zones.
+const WIDE: &str = "vg-lanes-wide";
 const BULWARK_TURNS: i32 = 3;
 const PUDDLE_BURN: i32 = 3;
 const GROUND_DAMAGE: i32 = 3;
@@ -121,6 +126,21 @@ fn register() {
             WALL_HEALTH,
             json!([{ "kind": "GIGA" }]),
         ),
+        unit(9304003, WIDE, WALL_ATTACK, WALL_HEALTH, json!([])),
+        unit(
+            7770914,
+            FLEXIBLE,
+            WALL_ATTACK,
+            WALL_HEALTH,
+            json!([{ "kind": "Flexible" }]),
+        ),
+        unit(
+            7770915,
+            FLEXIBLE_GIANT,
+            WALL_ATTACK,
+            WALL_HEALTH,
+            json!([{ "kind": "GIGA" }, { "kind": "Flexible" }]),
+        ),
     ] {
         catalog.insert(card.id.clone(), card);
     }
@@ -151,6 +171,16 @@ fn register() {
             }),
         );
     }
+    scripts.insert(
+        WIDE.into(),
+        both(Script {
+            static_flags: Some(StaticFlags {
+                stands_wide: Some(true),
+                ..StaticFlags::default()
+            }),
+            ..Script::default()
+        }),
+    );
     scripts.insert(
         LYRA.into(),
         both(Script {
@@ -557,6 +587,108 @@ mod r7770006_summoned_where_each_fits {
     }
 }
 
+mod r8974000_the_flexible_cards_come_last {
+    use super::*;
+
+    /// Summons `def_ids` for P1 and returns them as `(def, row, lane)` in the order they arrived.
+    fn summoned(
+        s: &mut Scenario,
+        def_ids: &[&str],
+        flexible_in_turn: Option<bool>,
+    ) -> Vec<(String, Row, i32)> {
+        let effect = effects::summon_fitting(effects::SummonFittingArgs {
+            def_ids: def_ids.iter().map(|id| id.to_string()).collect(),
+            flexible_in_turn,
+            ..Default::default()
+        });
+        run_effect(s.state_mut(), effect, P1)
+            .into_iter()
+            .filter_map(|event| match event {
+                GameEvent::Summoned {
+                    def_id, row, lane, ..
+                } => Some((def_id, row, lane)),
+                _ => None,
+            })
+            .collect()
+    }
+
+    fn placed(list: &[(&str, Row, i32)]) -> Vec<(String, Row, i32)> {
+        list.iter()
+            .map(|(def_id, row, lane)| (def_id.to_string(), *row, *lane))
+            .collect()
+    }
+
+    #[test]
+    fn r8974000_lane_bound_then_one_row_then_flexible_in_printed_order() {
+        let mut s = stack_board("r8974000-order", &[], &[], &[(WALL, "units", 1)]);
+        let list = [FLEXIBLE, WALL, FLIER, FIELD_SPELL, MID_LANE, TAUNT];
+        assert_eq!(
+            summoned(&mut s, &list, None),
+            placed(&[
+                (MID_LANE, Row::Units, 3),
+                (WALL, Row::Units, 1),
+                (FIELD_SPELL, Row::Backrow, 1),
+                (TAUNT, Row::Units, 2),
+                (FLEXIBLE, Row::Units, 4),
+                (FLIER, Row::Units, 5),
+            ])
+        );
+    }
+
+    #[test]
+    fn r8974000_a_giga_card_goes_with_the_one_row_cards_though_it_prints_flexible() {
+        let mut s = stack_board("r8974000-giga", &[], &[], &[(WALL, "units", 1)]);
+        assert_eq!(
+            summoned(&mut s, &[FLEXIBLE, FLEXIBLE_GIANT], None),
+            placed(&[(FLEXIBLE_GIANT, Row::Units, 1), (FLEXIBLE, Row::Units, 3)])
+        );
+    }
+
+    #[test]
+    fn r8974000_a_flexible_card_stands_in_the_backrow_once_the_unit_row_is_full() {
+        let mut s = stack_board(
+            "r8974000-backrow",
+            &[],
+            &[(WALL, "units", 1), (WALL, "units", 2), (WALL, "units", 3)],
+            &[(WALL, "units", 1)],
+        );
+        assert_eq!(
+            summoned(&mut s, &[FLEXIBLE, FLEXIBLE, WALL, TAUNT], None),
+            placed(&[
+                (WALL, Row::Units, 4),
+                (TAUNT, Row::Units, 5),
+                (FLEXIBLE, Row::Backrow, 1),
+                (FLEXIBLE, Row::Backrow, 2),
+            ])
+        );
+        let standing = must(s.backrow(P1, 1), "the first Flexible Unit");
+        assert!(standing.position.is_some(), "it stands, a Unit");
+    }
+
+    #[test]
+    fn r8974000_a_card_with_no_zone_is_skipped_and_the_rest_arrive() {
+        let full: Vec<(&str, &str, i32)> = (1..=5).map(|lane| (WALL, "units", lane)).collect();
+        let mut s = stack_board("r8974000-skip", &[], &full, &[(WALL, "units", 1)]);
+        assert_eq!(
+            summoned(&mut s, &[MID_LANE, FLEXIBLE, WALL, FIELD_SPELL], None),
+            placed(&[(FIELD_SPELL, Row::Backrow, 1), (FLEXIBLE, Row::Backrow, 2)])
+        );
+    }
+
+    #[test]
+    fn r8974000_r767000_a_kept_script_still_summons_them_in_turn() {
+        let mut s = stack_board("r8974000-kept", &[], &[], &[(WALL, "units", 1)]);
+        assert_eq!(
+            summoned(&mut s, &[FLEXIBLE, WALL, MID_LANE], Some(true)),
+            placed(&[
+                (MID_LANE, Row::Units, 3),
+                (FLEXIBLE, Row::Units, 1),
+                (WALL, Row::Units, 2),
+            ])
+        );
+    }
+}
+
 mod r7770007_a_linked_pair {
     use super::*;
 
@@ -675,6 +807,42 @@ mod r7770008_tripwires {
         let spell = must(s.hand(P2).first().map(|card| card.id.clone()), "P2's Field Spell");
         s.play(spell.as_str(), json!({ "zone": 3 }));
         assert!(!locked(&s, P2, Row::Backrow, 3), "the backrow is not wired");
+    }
+
+    /// P2 plays `def` in `lane` with both its rows wired: the lanes Locked in each row, and the `locked` events.
+    fn locked_by(def: &str, lane: i32) -> (Vec<i32>, Vec<i32>, usize) {
+        let mut s = wired("r9304001-lanes", vec![Row::Units, Row::Backrow]);
+        s.state_mut().players[P2].units = vec![None; 5];
+        let big = put_in_hand(&mut s, def);
+        s.play(big.as_str(), json!({ "zone": lane }));
+        let events = s
+            .last_events()
+            .iter()
+            .filter(|event| matches!(event, GameEvent::Locked { .. }))
+            .count();
+        let lanes = |row: Row| (1..=5).filter(|lane| locked(&s, P2, row, *lane)).collect();
+        (lanes(Row::Units), lanes(Row::Backrow), events)
+    }
+
+    fn put_in_hand(s: &mut Scenario, def: &str) -> String {
+        let card = must(s.state_mut().players[P2].hand.first_mut(), "a card in P2's hand");
+        card.def_id = def.to_string();
+        card.id.clone()
+    }
+
+    #[test]
+    fn r9304001_a_giga_on_the_wire_locks_both_its_zones_in_that_row() {
+        assert_eq!(locked_by(GIANT, 2), (vec![2, 3], vec![], 2));
+        assert_eq!(
+            locked_by(WALL, 2),
+            (vec![2], vec![], 1),
+            "a one-zone card Locks one"
+        );
+    }
+
+    #[test]
+    fn r9304001_a_wide_unit_locks_its_three_zones() {
+        assert_eq!(locked_by(WIDE, 2), (vec![2, 3, 4], vec![], 3));
     }
 
     #[test]

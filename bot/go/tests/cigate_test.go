@@ -11,6 +11,7 @@ import (
 	"fmt"
 	"net/http"
 	"regexp"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -155,7 +156,7 @@ func TestCigate_TheGateFillsTheHostedRunnersToItsTarget(t *testing.T) {
 	assertIn(t, "started 0 of 1 waiting run(s); 1 wait for room (53 of 57 runner(s) held or promised)", cigate.Tick(w.ctx))
 	going, read := cigate.Read(w.ctx)
 	assertEqual(t, []any{read, going.Jobs, going.Others, going.Held()}, []any{true, 17 + 17 + 2 + 5 + 10, 2, 53})
-	assertEqual(t, going.Rung, [3]int{0, 0, 10})
+	assertEqual(t, going.Rung, [4]int{0, 0, 10, 0})
 	w.gh.Runs.Obj("1").Set("status", "completed") // a build ends: 36 held, room for it
 	cigate.Tick(w.ctx)
 	assertEqual(t, w.approved(), []string{"10"})
@@ -506,7 +507,7 @@ func TestCigate_ADeadQueuedRunHoldsNoSlot(t *testing.T) {
 	assertEqual(t, len(going.Dead), 0)
 	// A pull request's run whose gate waits holds half its 8; one whose `changes` has not ended
 	// (no gate job yet) one, for `changes` itself; one whose jobs cannot be read its whole size.
-	assertEqual(t, going.Rung, [3]int{0, cigate.FullJobs, 4 + 1})
+	assertEqual(t, going.Rung, [4]int{0, cigate.FullJobs, 4 + 1, 0})
 }
 
 // A gate that cannot see starts nothing (#6037): when a list of the runs going fails, or GitHub
@@ -699,10 +700,13 @@ func TestWorkflows_CIAndTheSuperRunWaitForTheRunnerGate(t *testing.T) {
 		assertIn(t, "    needs: [changes, gate, rust-test-build"+pair+"]\n", rustTest)
 		assertIn(t, "needs.gate.result == 'success'", rustTest)
 	}
-	// Every other job needs one of those, or is a summary, bot selftest, or the queue's own.
+	// bot selftest waits too (#9282), and starts at once where the gate is skipped (`!cancelled()`).
+	selftest := workflowsJob(t, text, "bot-selftest")
+	assertIn(t, "    needs: [changes, gate]\n    if: ${{ !cancelled() && ", selftest)
+	// Every other job needs one of those, or is a summary, or the queue's own.
 	for _, m := range regexp.MustCompile(`(?m)^  ([a-z0-9-]+):\n`).FindAllStringSubmatch(text[strings.Index(text, "\njobs:\n"):], -1) {
 		if job := workflowsJob(t, text, m[1]); strings.Contains(job, "    needs: changes\n") {
-			assertIn(t, m[1], []string{"gate", "bot-selftest"})
+			assertEqual(t, m[1], "gate")
 		}
 	}
 	assertEqual(t, cigate.Gated["ci.yml"], []string{"pull_request", "push"})
@@ -732,6 +736,84 @@ func TestWorkflows_CIAndTheSuperRunWaitForTheRunnerGate(t *testing.T) {
 	status := workflowsRead(t, "bot-status.yml")
 	assertIn(t, `GATE_EVERY_SECONDS: "30"`, status)
 	assertIn(t, `--gate-every "${GATE_EVERY_SECONDS}"`, status)
+}
+
+// Each of cigate.Scans waits (#9282): its `gate` job names the environment but for a person's dispatch,
+// carries the run's size as cigate.GateJob reads it, and every job that needs no other (or only the
+// one that plans the run) comes after it. The events its workflow has are those cigate.Gated names, so
+// none waits for an approval the gate never gives. CodeQL runs on no pull request and no push.
+func TestWorkflows_EveryScanWaitsForTheRunnerGate(t *testing.T) {
+	planner := map[string]string{"mutants.yml": "plan", "sweep.yml": "due"} // sizes the run, before the gate
+	for _, name := range cigate.Scans {
+		text := workflowsRead(t, name)
+		gate := workflowsJob(t, text, "gate")
+		assertIn(t, "    environment: ${{ github.event_name != 'workflow_dispatch' && vars.CI_GATE_ENVIRONMENT || '' }}\n", gate)
+		assertTrue(t, regexp.MustCompile(`(?m)^    name: runner gate \((\d+|\$\{\{ .+ \}\}) jobs\)$`).MatchString(gate), name+": the gate's name")
+		assertEqual(t, strings.Count(text, "    environment:"), 1, name+": only `gate` names an environment")
+		on := text[strings.Index(text, "\non:\n"):strings.Index(text, "\njobs:\n")]
+		for _, event := range []string{"push", "pull_request", "schedule", "merge_group", "workflow_run"} {
+			has := strings.Contains(on, "\n  "+event+":")
+			assertEqual(t, has, slices.Contains(cigate.Gated[name], event), name+": "+event)
+		}
+		for _, m := range regexp.MustCompile(`(?m)^  ([a-z0-9-]+):\n`).FindAllStringSubmatch(text[strings.Index(text, "\njobs:\n"):], -1) {
+			job := workflowsJob(t, text, m[1])
+			first := !strings.Contains(job, "    needs:") || strings.Contains(job, "    needs: "+planner[name]+"\n")
+			if first && m[1] != "gate" {
+				assertEqual(t, m[1], planner[name], name+": this job waits for nothing")
+			}
+		}
+	}
+	assertEqual(t, cigate.Gated["codeql.yml"], []string{"schedule"})
+}
+
+// A scan (#9282) goes behind every other run: with room for all of it it starts, small as it is it waits
+// while the runners are full or a pull request's run is still left waiting, and once it has waited
+// `MaxWaitScan` it starts whatever they hold.
+func TestCigate_AScanGoesBehindEveryOtherRun(t *testing.T) {
+	scan := func(w *cigateWorld, minutes int) {
+		w.waitingIn(9, "codeql.yml", "schedule", minutes)
+		w.sized(9, 5)
+	}
+	full := func(w *cigateWorld, busy int) {
+		w.running("bot-night.yml", "workflow_dispatch", 1)
+		for range busy {
+			w.onRunner(1, "work")
+		}
+	}
+	w := newLiveCigateWorld(t)
+	scan(w, 0)
+	full(w, 52) // all five of its jobs fit under 57
+	assertIn(t, "started 1 of 1 waiting run(s) (codeql run 9 on branch-9, 5 job(s))", cigate.Tick(w.ctx))
+	assertEqual(t, w.approved(), []string{"9"})
+
+	w = newLiveCigateWorld(t)
+	scan(w, 119)
+	full(w, 53)
+	assertIn(t, "started 0 of 1 waiting run(s); 1 wait for room", cigate.Tick(w.ctx))
+
+	w = newLiveCigateWorld(t)
+	scan(w, 120)
+	full(w, 60)
+	assertIn(t, "started 1 of 1 waiting run(s)", cigate.Tick(w.ctx))
+
+	// A pull request's large run goes first, and while another is left waiting the scan does too.
+	w = newLiveCigateWorld(t)
+	scan(w, 100)
+	full(w, 45)
+	for i := range 2 {
+		w.waiting(2+i, "pull_request", 5-i)
+		w.sized(2+i, 45)
+	}
+	cigate.Tick(w.ctx) // 45, then 12 asked for by the first: 57, and no room for the second
+	assertEqual(t, w.approved(), []string{"2"})
+
+	// The pull request's done with, the scan starts behind it.
+	w = newLiveCigateWorld(t)
+	scan(w, 0)
+	w.waiting(2, "pull_request", 0)
+	w.sized(2, 45)
+	cigate.Tick(w.ctx)
+	assertEqual(t, w.approved(), []string{"2", "9"})
 }
 
 // A run going holds what it has on GitHub's runners and a share of what it has yet to ask for
@@ -783,7 +865,7 @@ func TestCigate_ARunGoingHoldsWhatItHasOnRunnersAndAShareOfWhatItHasYetToAskFor(
 	}
 	w.gh.Jobs["3"] = done
 	going, read := cigate.Read(w.ctx)
-	assertEqual(t, []any{read, going.Jobs, going.Rung}, []any{true, 4, [3]int{0, 0, 4}})
+	assertEqual(t, []any{read, going.Jobs, going.Rung}, []any{true, 4, [4]int{0, 0, 4, 0}})
 }
 
 // The other workflows' runs hold the hosted runners their jobs are on or queued for: the status loop,

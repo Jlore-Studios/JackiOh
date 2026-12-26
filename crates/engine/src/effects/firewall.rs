@@ -126,7 +126,10 @@ pub fn attack_limit_against(state: &GameState, player: PlayerId) -> Option<i32> 
     acting_on(state, enemy, StandingAt::AmongUnits)
         .into_iter()
         .filter(|card| !crate::preview::lasting_text_off(state, card))
-        .filter_map(|card| crate::scripts::flags_of(state, card).opponent_attack_limit)
+        .filter_map(|card| {
+            let limit = crate::scripts::flags_of(state, card).opponent_attack_limit?;
+            Some(crate::params::declared_or(state, card, "attackers", limit))
+        })
         .min()
 }
 

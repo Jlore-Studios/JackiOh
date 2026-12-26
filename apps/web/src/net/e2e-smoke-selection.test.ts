@@ -28,6 +28,14 @@ interface Selection {
   reached: Map<string, ReachedInfo>;
 }
 
+interface ComponentSelection {
+  specs: string[];
+  edited: string[];
+  left: string[];
+  load: number;
+  budget: number;
+}
+
 interface World {
   sources: Record<string, string>;
   decks: Record<string, string[]>;
@@ -60,7 +68,8 @@ interface Script {
     every: string[],
     paths: string[],
     mapped: Map<string, string[]>,
-  ) => { specs: string[]; edited: string[]; left: string[]; load: number; budget: number };
+    sources?: Record<string, string>,
+  ) => ComponentSelection;
   reachedSpecs: (ids: string[], specs: string[], world: World) => Map<string, ReachedInfo>;
   readWorld: (root: string, ids: string[]) => World;
 }
@@ -107,6 +116,36 @@ const P5624 = [
   "spec/pending/5571.md",
   "spec/rulings/R5571000.md",
 ];
+
+// #9226 replays: what #8265 (the stats page's tabs) and #8669 (a marked card's cost) changed. #8265's SPEC note,
+// rulings and docs page are left out: no spec is mapped to them or names them, and a docs path spelled here has
+// ci-scope.test.ts ask CI to run web for it.
+const P8265 = [
+  "apps/web/src/i18n/zh-CN.json",
+  "apps/web/src/routes/stats.css",
+  "apps/web/src/routes/stats.test.tsx",
+  "apps/web/src/routes/stats.tsx",
+  "apps/web/src/spacing.test.ts",
+  "apps/web/src/stats/CreatedPanel.test.tsx",
+  "apps/web/src/stats/CreatedPanel.tsx",
+  "apps/web/src/stats/testids.ts",
+  "apps/web/src/stats/traits.ts",
+  "apps/web/src/test/touchTitles.registry.ts",
+  "spec/pending/8229.md",
+];
+const P8669 = [
+  "apps/web/src/cards/KeywordOrder.test.tsx",
+  "apps/web/src/cards/cards.css",
+  "apps/web/src/game/Card.tsx",
+  "apps/web/src/game/FieldBadges.tsx",
+  "apps/web/src/game/board.css",
+  "apps/web/src/game/field-badges.test.tsx",
+  "apps/web/src/game/position-switch.test.tsx",
+  "crates/cards/patches/pending/a-marked-field-card-on-a-phone-keeps-showing-its-cost-in-its.json",
+  "e2e/cypress/component/board-layout.cy.tsx",
+  "e2e/cypress/component/card-faces.cy.tsx",
+];
+const BOARD = ["apps/web/src/game/Board.tsx"];
 
 describe("e2e-smoke-selection", () => {
   let script: Script;
@@ -227,6 +266,82 @@ describe("e2e-smoke-selection", () => {
     expect(printed).toContain("cypress/component/pack-opening.cy.tsx");
     expect(printed).toContain("cypress/component/audio-recipes.cy.tsx");
     expect(run({}).stdout).toBe("");
+  });
+
+  /** The component specs `--component-changed` picks for `paths`, from the real tree, map and spec sources. */
+  function components(paths: string[]) {
+    const dir = join(E2E, "cypress/component");
+    const all = readdirSync(dir).filter((name) => name.endsWith(".cy.tsx"));
+    const mapped = script.mappedSpecs(script.readSpecMap(E2E).component, paths);
+    const sources = Object.fromEntries(all.map((name) => [name, readFileSync(join(dir, name), "utf8")]));
+    return { mapped, res: script.componentSelection(all, paths, mapped, sources) };
+  }
+
+  /** A `mapped` list holding each of `specs`. */
+  const listing = (specs: string[]) => new Map(specs.map((spec) => [spec, ["apps/web/src/game/"]]));
+
+  it("#9226 replaying #8265 plays stats-header", () => {
+    expect(components(P8265).res.specs).toContain("stats-header.cy.tsx");
+  });
+
+  it("#9226 a change to Board.tsx alone plays board-layout", () => {
+    expect(components(BOARD).res.specs).toContain("board-layout.cy.tsx");
+  });
+
+  it("#9226 replaying #8669 leaves card-faces and plays the specs after it", () => {
+    const { res } = components(P8669);
+    expect(res.left).toContain("card-faces.cy.tsx");
+    expect(res.specs[0]).toBe("board-layout.cy.tsx");
+    expect(res.specs.length).toBeGreaterThan(1);
+  });
+
+  it("#9226 a spec names a changed file by its path or bare name, not by another file of the same name", () => {
+    // The two listed weights, 30 s or more, sort after the unlisted specs' within a group.
+    const named = "board-layout.cy.tsx";
+    const lure = "mobile-ux.cy.tsx";
+    const light = ["a.cy.tsx", "b.cy.tsx"];
+    const all = [lure, ...light, named];
+    const cases = [
+      { path: "apps/web/src/stats/testids.ts", name: `import { ts } from "../../../apps/web/src/stats/testids.ts";`, other: `import { ts } from "../../support/testids.ts";` },
+      { path: "apps/web/src/game/Board.tsx", name: "// Measured against `Board.tsx`.", other: "// Measured against LeaderBoard.tsx." },
+    ];
+    for (const { path, name, other } of cases) {
+      const res = script.componentSelection(all, [path], listing(all), { [named]: name, [lure]: other });
+      expect(res.specs[0], path).toBe(named);
+      expect(res.specs.slice(1, 3).sort(), path).toEqual(light);
+      expect(res.specs[3], path).toBe(lure);
+    }
+  });
+
+  it("#9226 the same paths in any order pick the same specs, and another change picks others", () => {
+    const all = Array.from({ length: 40 }, (_, i) => `made-up-${i}.cy.tsx`);
+    const paths = ["apps/web/src/game/a.ts", "apps/web/src/game/b.ts"];
+    const picked = (changed: string[]) => script.componentSelection(all, changed, listing(all)).specs;
+    expect(picked(paths).length).toBeLessThan(all.length);
+    expect(picked([...paths].reverse())).toEqual(picked(paths));
+    expect(picked(["apps/web/src/game/c.ts"]).sort()).not.toEqual(picked(paths).sort());
+  });
+
+  it("#9226 the load stays within the budget and edited specs come first", () => {
+    for (const paths of [P5624, P8265, P8669, BOARD]) {
+      const { mapped, res } = components(paths);
+      expect(res.load).toBeLessThanOrEqual(script.COMPONENT_CHANGED_BUDGET_S);
+      expect(res.load).toBe(res.specs.reduce((sum, spec) => sum + script.componentWeight(spec), 0));
+      const order = [...res.specs, ...res.left];
+      expect([...order].sort()).toEqual([...new Set([...res.edited, ...mapped.keys()])].sort());
+      const editedPlayed = res.specs.filter((spec) => res.edited.includes(spec));
+      expect(res.specs.slice(0, editedPlayed.length)).toEqual(editedPlayed);
+    }
+  });
+
+  it("#9226 CLI --component-changed reads the specs' sources", () => {
+    const res = spawnSync(process.execPath, [SCRIPT, "--component-changed"], {
+      cwd: E2E,
+      env: { ...process.env, JACKIOH_CHANGED_PATHS: BOARD.join("\n"), JACKIOH_SMOKE_DIFF: "" },
+      encoding: "utf8",
+    });
+    expect(res.status, res.stderr).toBe(0);
+    expect(res.stdout.split(",")).toContain("cypress/component/board-layout.cy.tsx");
   });
 
   const ADDED = [

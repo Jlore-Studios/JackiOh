@@ -1,4 +1,4 @@
-//! SPEC §8.11 TG #10 Fan of Knives (R1420, R2194000; §4.4, §6.1, §6.2, R51, R59, R346).
+//! SPEC §8.11 TG #10 Fan of Knives (R8853001, R1420, R2194000; §4.4, §6.1, §6.2, R51, R59, R346).
 //! `damage_all` before one state check (R51, R59), then `draw`. Pierce stated by effect (R346); Spell Damage
 //! raises hit (§4.4 step 0). Radiant prints Echo 1 (`StaticFlags.echo`), so it resolves twice.
 
@@ -147,24 +147,25 @@ mod tests {
         use super::*;
 
         #[test]
-        fn two_damage_to_each_enemy_and_the_enemy_hero_piercing() {
+        fn echo_one_deals_one_damage_twice_to_each_enemy_and_the_enemy_hero_piercing() {
             let mut s = fan_board(true, json!([]), json!([ARMORED]));
             let armored = s.unit_at(P2, 1);
             s.play(FAN, json!({}));
-            // Echo 1: the whole resolves twice, 2 each time.
-            assert_eq!(s.card(&armored).damage, 4);
-            assert_eq!(hero_health(&s, P2), HERO_HEALTH - 4);
+            // Echo 1: the whole resolves twice, 1 each time.
+            assert_eq!(s.card(&armored).damage, 2);
+            assert_eq!(hero_health(&s, P2), HERO_HEALTH - 2);
         }
 
         #[test]
-        fn echo_one_resolves_it_twice_four_damage_and_two_cards() {
+        fn echo_one_resolves_it_twice_two_damage_and_two_cards() {
             let mut s = fan_board(true, json!([]), json!([VANILLA]));
             let theirs = s.unit_at(P2, 1);
+            s.card_mut(theirs.id.as_str()).damage = 2;
             let held = s.hand(P1).len();
             s.state_mut().players[P2].hero.armor = 5;
             s.play(FAN, json!({}));
             s.expect_in_zone(&theirs, "graveyard");
-            assert_eq!(hero_health(&s, P2), HERO_HEALTH - 4, "the repeat pierces the hero's Armor too");
+            assert_eq!(hero_health(&s, P2), HERO_HEALTH - 2, "the repeat pierces the hero's Armor too");
             assert_eq!(s.hand(P1).len(), held + 1, "one draw per resolution, the Fan gone");
         }
 

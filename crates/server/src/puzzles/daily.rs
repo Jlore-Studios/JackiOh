@@ -161,7 +161,7 @@ pub(super) fn live_of(rows: &[PuzzleRow], tier: Tier) -> Option<&PuzzleRow> {
 }
 
 /// `GET /api/puzzles/daily?day=` (`active or guest`), R8357000, R8357002: the day's three puzzles, each
-/// after the serve check, without its solution, and the caller's state on each.
+/// after the serve check (R9315000), without its solution, and the caller's state on each.
 pub async fn get_daily(app: &Arc<App>, req: Req) -> ApiResult {
     ensure_open(app)?;
     let today = day_of(now_ms());
@@ -242,7 +242,7 @@ pub(super) async fn make_today(app: &Arc<App>) {
     let day = day_of(now_ms());
     match rows_of(app, &day).await {
         Ok(rows) => {
-            // No serve check: each request runs it.
+            // No serve check: each request runs it before it serves one (R9315000).
             let missing = DAILY_TIERS
                 .into_iter()
                 .filter(|tier| live_of(&rows, *tier).is_none())

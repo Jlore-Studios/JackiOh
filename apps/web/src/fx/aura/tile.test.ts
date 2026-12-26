@@ -345,6 +345,17 @@ describe("R3342000 tile aura planner", () => {
       }),
     });
     expect(planTileAura(backrowVanilla, "you", "backrow", 1)?.dim).toBe(true);
+
+    // #9200: a backrow card's own slumber, a Legendary Field Spell's.
+    const makeBackrowView = (statuses: Parameters<typeof faceUpBackrow>[1]): PlayerView =>
+      baseView({
+        you: emptySide("p1", {
+          backrow: [faceUpBackrow("p1", { defId: "stinkyscapeplus-056", instanceId: "b1", ...statuses })],
+        }),
+      });
+    expect(planTileAura(makeBackrowView({ slumber: {} }), "you", "backrow", 1, none)?.dim).toBe(true);
+    expect(planTileAura(makeBackrowView({ slumber: { turns: 2 } }), "you", "backrow", 1, none)?.dim).toBe(true);
+    expect(planTileAura(makeBackrowView({}), "you", "backrow", 1, none)?.dim).toBe(false);
   });
 
   it("R3342000 tileResponse covers hit, fading and lit; fade-out matches destroyed/exiled durations", () => {

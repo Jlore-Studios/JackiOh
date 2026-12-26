@@ -25,4 +25,8 @@ lethal?: true,
 /**
  * R3100000, R3477000: what each legal attack would do, in every snapshot.
  */
-forecast?: CombatForecast, };
+forecast?: CombatForecast, 
+/**
+ * R8355001: a puzzle's log holds an accepted action, so there is one for Undo or Reset to take back.
+ */
+canRewind?: true, };

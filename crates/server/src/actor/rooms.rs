@@ -476,8 +476,8 @@ pub async fn join(app: &Arc<App>, req: Req) -> ApiResult {
             "you made that lobby; wait for someone to join",
         ));
     }
-    // B49: a challenge's room is the challenged friend's to join.
-    crate::social::challenges::assert_may_join(app, &room.code, &profile_id).await?;
+    // B49: a challenge's room is the challenged friend's to join. R9208000: one its bot token ended closes here.
+    crate::social::challenges::admit_join(app, &room.code, &profile_id).await?;
     // R264: mode checked before the deck, so the refusal is the useful one.
     if choice.mode() != room.mode {
         return Err(ApiError::with_details(

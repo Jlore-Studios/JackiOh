@@ -11,6 +11,8 @@ use jackioh_server::db::pg::{
     RESULTS_RECORD_SQL,
 };
 
+use jackioh_server::db::kind::query_text;
+
 use super::contract::{PG_SERIAL, TRUNCATE, admin_client, database_url};
 
 /// Matches among few accounts, so a seat's ordered index walk beats sorting.
@@ -151,10 +153,13 @@ fn nodes<'a>(node: &'a Value, into: &mut Vec<&'a Value>) {
 }
 
 async fn plan_failures(admin: &PgPool, read: &Read) -> Vec<String> {
-    let rows = sqlx::raw_sql(AssertSqlSafe(format!("explain (generic_plan, format json) {}", read.sql)))
-        .fetch_all(admin)
-        .await
-        .unwrap_or_else(|error| panic!("{}: explain: {error}\n{}", read.name, read.sql));
+    let rows = sqlx::raw_sql(AssertSqlSafe(format!(
+        "explain (generic_plan, format json) {}",
+        jackioh_server::db::kind::current().sql(read.sql)
+    )))
+    .fetch_all(admin)
+    .await
+    .unwrap_or_else(|error| panic!("{}: explain: {error}\n{}", read.name, read.sql));
     let plan: Value = rows[0].try_get(0).expect("the plan's JSON");
     let mut all = Vec::new();
     nodes(&plan[0]["Plan"], &mut all);
@@ -208,8 +213,8 @@ async fn plans_hold(reads: &[Read]) {
         return;
     };
     let admin = admin_client(&url).await;
-    sqlx::raw_sql(TRUNCATE).execute(&admin).await.expect("truncate every table");
-    sqlx::raw_sql(SEED).execute(&admin).await.expect("seed the accounts and their matches");
+    sqlx::raw_sql(query_text(TRUNCATE)).execute(&admin).await.expect("truncate every table");
+    sqlx::raw_sql(query_text(SEED)).execute(&admin).await.expect("seed the accounts and their matches");
     let counted: (i64, i64, i64) = sqlx::query_as(
         "select (select count(*) from public.profiles where username_key like 'name%'),
                 (select count(*) from public.matches),
@@ -224,7 +229,7 @@ async fn plans_hold(reads: &[Read]) {
     for read in reads {
         failures.extend(plan_failures(&admin, read).await);
     }
-    sqlx::raw_sql(TRUNCATE).execute(&admin).await.expect("truncate every table");
+    sqlx::raw_sql(query_text(TRUNCATE)).execute(&admin).await.expect("truncate every table");
     admin.close().await;
     assert!(failures.is_empty(), "{}", failures.join("\n\n"));
 }

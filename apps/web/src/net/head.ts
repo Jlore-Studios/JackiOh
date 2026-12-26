@@ -108,7 +108,8 @@ export function screenNameFor(path: string): string | null {
 export function documentTitleFor(path: string): string {
   const name = screenNameFor(path);
   if (name === null) return `${t("Page not found")} · ${SITE_NAME}`;
-  return name === "" ? SITE_NAME : `${t(name)} · ${SITE_NAME}`;
+  // R9229000: the home page's title says what the site is, for search engines alone.
+  return name === "" ? t("JackiOh: 1v1 card game in your browser") : `${t(name)} · ${SITE_NAME}`;
 }
 
 let titleOverride: (() => string) | null = null;

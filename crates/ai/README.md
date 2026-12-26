@@ -25,7 +25,7 @@ module, the `jackioh` tools, and this crate's tests (dev-dependency).
 
 Every AI number is a named constant (CLAUDE.md rule 9): `AI_BUDGET`, `AI_GATE_BUDGET`, `AI_SEARCH`,
 `AI_DETERMINIZE`, `AI_MULLIGAN`, `AI_MULLIGAN_CURVE`, `AI_MULLIGAN_TRIBUTE_ALLOWANCE`, `AI_DEATH_PROBE_NODES`, `AI_TURN_HOOK_PROBE_NODES`
-and `AI_ACTIVATION_PROBE_NODES`, `AI_WRAP_UP_SHARE`, `AI_WON_SCORE_SHARE`, `AI_FINALIST_RESERVE_DIVISOR` and `AI_LOST_EXTRA_WORLDS` in `src/config.rs`, and
+and `AI_ACTIVATION_PROBE_NODES`, `AI_WRAP_UP_SHARE`, `AI_WON_SCORE_SHARE`, `AI_FINALIST_RESERVE_DIVISOR`, `AI_PRICING_SHARE_DIVISOR` and `AI_LOST_EXTRA_WORLDS` in `src/config.rs`, and
 the deck, gate, sweep and development-run numbers in their modules (`AI_DECK` in `deck.rs`, `AI_GATE` in `gate.rs`,
 `AI_SWEEP` in `sweep.rs`, `AI_DEV_RUN` in `dev_run.rs`), with the Duos gate's `DUOS_GATE_GAMES_SMOKE`,
 `DUOS_GATE_WIN_FLOOR` and `DUOS_GATE_GREEDY_WIN_FLOOR` in `src/config.rs`, beside the Duos AI seats' `DUOS_AI_BUDGET`
@@ -134,9 +134,10 @@ keeper's card on the side it died on and a unit token at its summoned X/X, `rebo
 #4798, off in `GREEDY_EVAL`, and less what its Death leaves behind, R2424000; plus a Trample
 attacker's excess on the hero and a Lifesteal attacker's heal, #1820, which its hit on the hero counts
 too, #3858; an attacker a First Strike defender destroys first earning no chip and no shield pop, since
-`fight` reads a blow that never lands as none, R4171000), and once none is worth making, or facing lethal
-against its best attack (R4187000), the switches to Defense Position its own evaluation prefers, and
-in the first case its switches back to Attack Position of units without Deft too, up to
+`fight` reads a blow that never lands as none, R4171000; its blows and `splashes`' Cleave hits meet
+near-attack Armor and Immunity and are raised by Spell Damage as the combat forecast's are, R9320000), and
+once none is worth making, or facing lethal against its best attack (R4187000), the switches to Defense
+Position its own evaluation prefers, and in the first case its switches back to Attack Position of units without Deft too, up to
 `AI_REPLY.attack_switches`, R4433000; known plays and Activates together take at most
 `AI_REPLY.play_steps` of its `AI_REPLY.max_steps` steps, so its attacks keep the rest, and a reply
 whose steps run out still ends its turn, in up to `AI_REPLY.close_steps` more, R4810000) on every
@@ -177,7 +178,12 @@ Rush alone; `face_threat`'s end-of-turn read, `can_swing` and `unit_worth` are u
 sick (the engine's `stays_sick`, R5237004: FvH #37 Old Grum until it is Reborn) is read as sick on its
 controller's next turn too: `can_swing` (so `unit_worth`, its attack hooks and `could_attack_next_turn`) lets
 it through only with Rush or Charge, and `face_threat` and `could_attack_next_turn` land none of its attacks
-on a hero without Charge (`kept_sick_bars`, `kept_sick_read`, R5745000, #5745; off in `GREEDY_EVAL`). A
+on a hero without Charge (`kept_sick_bars`, `kept_sick_read`, R5745000, #5745; off in `GREEDY_EVAL`). An
+"Animated on your turn" card in the backrow of the player not on turn (VG #22 Sorrow Blade) attacks from its
+next turn's start (R383, R1062), so `face_threat`, `stands_down` and `reveal_chance` count it as the Unit it
+becomes: `animating_attackers` copies each into the unit zone the engine would move it to, a Locked one last
+(R688) and none when the row is full, by its own stats with no aura (`animating_attackers_read`, R9319000,
+#9319; off in `GREEDY_EVAL`). A
 hit from a source that exiles what it damages (M #72 The Banisher) reads as a Poisonous one in `blow`,
 `kills_and_survives`, the Taunt walk and its Cleave splash, `breaks_alone` and `falls_to_first_strike`
 (`exiles_what_it_damages`), and `trade_value` prices what it exiles at its whole `unit_worth`, with no Death
@@ -193,9 +199,11 @@ holds past its first, since those soak nothing, and none on an Indestructible un
 `keyword.unlucky` (−0.2), Lucky's worth negated, once for each entry as Lucky does, so Lucky 1 and Unlucky 1
 count as no luck (R5236020). `GREEDY_EVAL` gives both nothing. A unit that can only
 attack the Unit directly across from it (S+ #37 Scorch) threatens no face either, and an attacker that Ignores Taunt
-(S+ #121 Toxopid) is bound by no Taunt, Defense Position's included: `face_threat` asks
+(printed, S+ #121 Toxopid, or given, VG #23 Bonesaw and #80.3 Mechanic Break, R5865963) is bound by no
+Taunt, Defense Position's included, nor does a carried Taunt (C+ #33 Ivory Tower, R446) bind any: `face_threat` asks
 `attack_restriction` of the first, as of a Unit in The Gauntlet's lanes, and `damage_past_taunts_with`
-leaves the second unbound (`static_attack_flags_read`, R3550001, R3560007, #3909; off in `GREEDY_EVAL`).
+leaves the second unbound and the carried Taunt out, by the engine's own `ignores_taunt` and
+`carried_out_of_combat` (`static_attack_flags_read`, R3550001, R3560007, #3909, #9241; off in `GREEDY_EVAL`).
 `damage_past_taunts`, which the lethal solver's `ready_gap` reads, takes `AI_EVAL`'s flag. Each Taunt is
 walked as the opponent would attack it: the larger of two orders counts, smallest first and the smallest
 attacker that destroys it alone first, and an attacker its Armor or First Strike would stop whole waits
@@ -222,6 +230,10 @@ swing; a Ranged attacker takes none from a non-Ranged Taunt (R783000). A Frenzy 
 the Taunt it attacked, and that survives, has its swings back to `attacks_per_turn`, each with the hit's own
 hero permission; an exiled Taunt and one a Cleave splash destroys free none (R3543003)
 (`strike_back_survival_read`, R4402000, #4402; off in `GREEDY_EVAL`).
+An attack on a hero ends a Devastation Flail unit's attacks (R8389002), so `face_threat`, `ready_gap` and the
+walk's Frenzy swings let one of its swings at the hero (`hero_swings`) and send the rest at Units; a unit an Iron
+Mandate rotation barred from heroes this turn (R8389001) lands none there in this turn's reads
+(`barred_from_hero`). Neither has a flag: they are the engine's rules, so `GREEDY_EVAL` reads them too.
 A Cleave splash in the walk lands on every unit it strikes. A unit without Taunt, or a Taunt the walk has
 passed, is met as its earlier hits and splashes left it: gone once destroyed, or back as its Reborn body. Each
 splash spends the pools in the engine's order, and a Trample attacker's sends what it deals beyond the unit's
@@ -230,7 +242,11 @@ Each hit on the defending hero in the walk meets the Armor its earlier hits have
 Pierce hit, an aura's Armor and a hero immune to damage wear nothing (`armor_wear_read`, R5228000, #5228; off
 in `GREEDY_EVAL`). The reply's and the move order's price of a hit on that hero (`face_value`) adds `hero_armor`
 at `face_per_damage` for the point of Armor the hit wears, a hit the Armor takes whole included, when the hit
-leaves the hero life (`armor_wear_value`, R5310000, #5310).
+leaves the hero life (`armor_wear_value`, R5310000, #5310). It counts a crit and a pending first-attack rider as
+`trade_value` does, through one read (`crits::StrikeRead`): a sure crit or a rider's doubles the hit with Pierce,
+the rider's damage added first, and a chance crit is the mean of its two outcomes, each through the hero's Armor,
+caps and pools; one lethal only by the roll counts its points, never the win. The Trample excess a trade sends the
+hero reads them too (`trampled_excess`, R9321000, #9321).
 A hit on a Taunt, its Cleave splash and a First Strike Taunt's strike back are
 each capped after Armor by the struck unit's own guard (C+ #11 Anime Armor, R2179005), as `blow` caps the
 static trader's. Past the caps, every static read of a hit takes §4.4 steps 3a and 3b
@@ -444,6 +460,7 @@ A passed line's Float counts toward the seat's own "Float reduces cost" cards (R
 `AI_EVAL.float_discount` for each crystal that went toward one still above the seat's crystals (its
 `mana.max`, never the handicap's), in `passed_score` and `replied_score` alike; `GREEDY_EVAL` keeps 0.
 An unconditional price hike on the coming turn (IA #123 Cost Injection, IA #144 Total Compromise, IA #225 Root Kit, C+ T-AI-7 Alignment Tax) counts in `coming_refreshes` as harm against that player's next-turn crystals (`coming_cost_hike`, R5122000): each crystal of the hike is priced at `next_turn_mana` times `AI_TAXED_PLAYS` (1), weighted by `cost_hike` in `AI_EVAL` (1.0), and preserved across reply scoring in `replied_score`; `GREEDY_EVAL` keeps 0.
+An acting price Aura (`Script.cost_aura`: IA #58 Overclocked Core, IA #129 Signal Jammer, C #68 Small Card Lobbyist) and an "until used" price rule still waiting (C #2 The Trickster, Core #77 Professor Curvature) count at the end of `score_board`, the seat's side less its opponent's (`price_auras::price_rules_worth`, R9125000): the crystals they take off each side's next plays, at `next_turn_mana` times `price_aura` or `waiting_discount` (0.5 each in `AI_EVAL`, 0 in `GREEDY_EVAL`). The seat's hand is read card by card, over the `AI_AURA_PLAYS` (2) cards the Auras move most; the opponent's by its size alone, a rule that reaches only some cards at `AI_LIMITED_PRICE_SHARE` (0.5). It is no part of `coming_mana`, so a source the reply kills keeps no credit.
 A Lock on the opponent's empty unit zones (Meditative #98 Showdown, IA #125 Zone Lock, S #3 Meteor) counts in `coming_refreshes` for the seat's opponent only, before its turn starts (`locked_unit_plays`, R5353000): of the `min(hand, AI_LOCKED_PLAYS)` (2) plays its coming turn is expected to make, those beyond its open unit zones are lost, each priced at `next_turn_mana` times `enemy_zone_lock` in `AI_EVAL` (2.0), and preserved across reply scoring in `replied_score`; the seat's own Locks are never read, and `GREEDY_EVAL` keeps 0.
 A Nerf on a card in the enemy's hand counts against that player in `material` at `enemy_hand_nerf` (0.5) a step
 (`hand_nerfs`, R5246000): a crystal its `costMod` made it dearer, a `TUNE_STAT_TOTAL` of stats below its face, a
@@ -462,6 +479,14 @@ hand earns nothing; outside a decision the term reads the state it scores. `GREE
 An own hand card under a `costOverride` (R65) reads `hand_cost_delta` a crystal its own price (`own_cost`) stands
 from its printed one, each within `hand_cost_cap` (`price_shift`, R7320001), as a `costMod` does; with none, the
 `costMod` alone (`cost_shift`).
+An own hand card in `material` counts one crystal of its cost less, never below 0, for each its own cost (or its
+printed one, if lower) stands past the most crystals the seat can count on (`crystals_past_reach`, R9124000), 0 when
+its price now is within them; a price Aura that leaves it past them moves nothing here or in `price_auras`: the
+largest of this turn's `mana.max`, its cap (`MAX_MANA` with its raise, `perm_mod` and the crystals stolen past it) and
+`next_turn_crystals`, never the handicap. While any is owed a discount on the card earns nothing. A "Float reduces
+cost" card (`float_credit`), a Cast on Discard card, an X cost and a dead Tradable card keep their price, and no
+other reader of `hand_card_value` (the mulligan, a library mark, a seen enemy card) reads the reach. The switch is
+`hand_cost_reach`; `GREEDY_EVAL` keeps it off.
 A Radiant mark, a `costMod` or a `costOverride` a line writes on a card of the seat's own library (core #42
 Selective Breeding's rolls, core #28's picks, FvH #114 Kethspiracy's Radiant discount, FvH #3 KY's Pocket Galaxy's
 "now costs (2)", R7320001) counts for it in `material` (`library_marks_worth`, R5455000): each library card that
@@ -541,7 +566,7 @@ could otherwise open the same lethal at every decision. Each line tries its move
 (its target, or with Cleave a neighbour, #1821) at an even trade or better by the opponent model's own
 read (`reply.rs`'s `trade_value`, #1779), these three ranked together by that model's values, best
 first, ties in that order (#2825): a kill by `trade_value`, a hit on the hero by `face_value`
-(`reply_face_value` of what it deals through the hero's Armor, plus the Armor of its own it wears, R5310000, plus a Lifesteal attacker's heal of it
+(`reply_face_value` of what it deals through the hero's Armor, plus the Armor of its own it wears, R5310000, its crit and first-attack rider counted, R9321000, plus a Lifesteal attacker's heal of it
 unless the hit is lethal, #3858), and every hit on the hero first while
 the seat's ready attacks reach the face together (`ready_gap`); then the Trades of dead Tradable cards (R4154400), the plays round-robin, answers,
 then a held card's Trade (any other Tradable card is kept for its play, R7403000), each Disenchant (R7760022), the
@@ -769,8 +794,15 @@ the replies. A beam its slice never refused decides node for node as before (`AI
 clock, or a wrap-up that never fires, a decision is node for node what it was.
 
 R7318001: the width that scales a decision's budget down (`fat_width`, R2575000) counts a Play's Tribute
-sets as one candidate in each placement (`tribute_free_width`): which Units a play sacrifices makes no
-step dearer.
+sets as one candidate in each placement (`counted_width`): which Units a play sacrifices makes no
+step dearer. R9185000: a Play that carries an X counts once in each placement too, whatever its X, modes and
+targets; a Play without one still counts each of its modes and targets.
+
+R9185000: `plan` runs `decision_prices` on a slice of at most `1 / AI_PRICING_SHARE_DIVISOR` (2) of the
+scaled nodes, since the probes' own caps add up to more than the 150 of `AI_SEARCH.fat_min_nodes` and could
+leave the solver and the beam none. What the probes do not spend of it goes to the search, and a probe group
+the slice cuts keeps the prices it has. At `AI_BUDGET` and `DUOS_AI_BUDGET` the slice (600 and 300) is past
+those caps, so a decision of ordinary width is node for node what it was.
 
 R4788000: on a decision whose budget was scaled down (a width past `AI_SEARCH.fat_reference`, R2575000),
 the lethal solver has a reach, the caller's own `lethal_nodes` (at most its `nodes`, R4802000): its walks
@@ -809,7 +841,7 @@ slice included), capped at `1 / AI_FINALIST_RESERVE_DIVISOR` of the nodes left (
 need 240 of 1,200 nodes, under the cap, so the cap is idle; it binds on a budget scaled down for a wide
 state (R2575000), where it decides how many nodes the beam gets and how many the replies get.
 
-## Decks and the shadow ban (R184, R186, R390, R1370, R4784000, R1390, R817000, R976000, R6368000, R8416000)
+## Decks and the shadow ban (R184, R186, R390, R1370, R4784000, R1390, R817000, R976000, R6368000, R8416000, R9288000)
 
 `build_ai_deck(rng, size, &AiDeckOptions)` deals `size` distinct non-token ids from every set by
 weighted sampling without replacement (`AI_DECK`), leaving out `SHADOW_BAN_IDS` unless `banned` says
@@ -846,6 +878,11 @@ when no play was unlikely at the rate its other face was played at that tier, `(
 `AI_SWEEP.never_played_odds` (0.05), and is watched otherwise, its reason giving the odds; with no such
 rate (the other face never played, or on fewer than 6 turns) it is banned as before (R8416000). Pass 2's
 filler deals only base faces, so a Radiant face has only its own 24 games to speak for it.
+A player's random deck is `AiDeckOptions::player()`: nothing banned, no gate, and `primed` (R9288000). Its
+first `AI_DECK.primers` cards (`primers_leaning` beside a `lean_set`) are each of another set family, and
+each pick after them draws a set evenly, a primed family weighing `primed_boost` sets until the deck holds
+`primed_cards` of it, then a card of it by the weights above; a leaned set stops at its floor. It adds no
+rng draw, and an unprimed deal, every one of the AI's own, is what it was.
 `src/shadow_ban.rs` holds `SHADOW_BAN` (each card with the sweep flags that banned it) and
 `SHADOW_WATCH` (cards found at risk and cleared). Both are decided by the sweep, never by hand, and
 never copied in by hand either: `cargo jackioh sweep --write <report>…` rewrites the file's header block
@@ -898,9 +935,9 @@ needs `gate_needed(matchup, n)` wins, which `AI_GATE.measured` alone sets (SPEC 
 
 The perf gate times every decision of one ai-vs-greedy game in a smoke run and six in a full run;
 both also time two hand-built wide boards. It holds them within the node budget and under
-`AI_GATE.max_decision_ms`, and all three pinned fixtures (`tests/fixtures/pinned-*.json`, #1240)
-under `AI_GATE.pinned_decision_ms`. Tuning changes the weights in `src/config.rs`, never the floors,
-the seed counts or the brief's rates. The gates see only a broken AI; whether a change made it
+`AI_GATE.max_decision_ms`, and its four pinned fixtures (`tests/fixtures/pinned-*.json`, #1240; `x-cost-width`
+with every set previewed, as the sweep that found it plays, R9185000) under `AI_GATE.pinned_decision_ms`.
+Tuning changes the weights in `src/config.rs`, never the floors, the seed counts or the brief's rates. The gates see only a broken AI; whether a change made it
 stronger is a screen's question (`training/improve.md`, How you measure).
 
 Every gate game is clean (B31): nothing refused or thrown, no fallback, a result, a log that folds to
@@ -1144,7 +1181,7 @@ its text needs nothing; a card's own AI reading goes in one of these, each with 
   `doomed_hand_card_value`, R5865502; a held Trace's, priced at its rarity's `trace_cost`, the mean cost of the
   cards it may become, behind `EvalWeights::trace_cost_read`, R7993000), or in a module beside it with one call site there (a hit cap's,
   `defense_items.rs`: the hits of the enemy's hardest hitter a side's Units survive under their cap, priced by
-  `EvalWeights::hit_cap_hit`, R7980000).
+  `EvalWeights::hit_cap_hit`, R7980000; the price Auras', `price_auras.rs`, R9125000).
 - A player modifier's reading in `evaluate.rs`'s `lasting_mods_worth` (`AI_EVAL.lasting_player_mods_read`,
   off in `GREEDY_EVAL`): a rest-of-game Spell Damage at `spell_damage` a point (R7998002), a `PlayerLucky`
   at `keyword.lucky` a point (R7998003), the seat's own Disenchant watch at one Disenchant's mean Credits

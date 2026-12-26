@@ -151,7 +151,7 @@ describe("R2943001 the cut-out subject's place", () => {
     expect(zIndexOf(".cf .card-text")).toBe(frameZ);
     expect(bodyOf(cardsCss, ".cf-scale")).toContain("overflow: hidden;");
     // The window and the cutout as constants.ts has them.
-    const opening = bodyOf(cardsCss, '.cf[data-version="version-out-of-frame"] .cf-art-frame > .cf-art:not(.cf-art--cutout)');
+    const opening = bodyOf(cardsCss, '.cf:where(:not([data-layout="compact"]))[data-version="version-out-of-frame"] .cf-art-frame > .cf-art:not(.cf-art--cutout)');
     expect(opening).toContain(`inset: ${String(OUT_OF_FRAME_WINDOW_TOP_PCT)}% ${String(OUT_OF_FRAME_WINDOW_SIDE_PCT)}% 0;`);
     const square = bodyOf(cardsCss, '.cf[data-version="version-out-of-frame"] .cf-art-frame > .cf-art.cf-art--cutout');
     for (const declaration of [

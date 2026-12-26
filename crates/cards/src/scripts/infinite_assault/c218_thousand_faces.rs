@@ -63,7 +63,7 @@ fn faces(cap: i32) -> Script {
                         "key": DRAWN,
                         "value": { "turn": turn, "count": used + 1 },
                     }))),
-                    draw(json_as(json!({ "count": 1 }))),
+                    draw(json_as(json!({ "count": param_or(&*ctx, "draw", 1) }))),
                 ]
             },
         )

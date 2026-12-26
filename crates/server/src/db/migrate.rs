@@ -3,9 +3,12 @@
 //! only `supabase/migrations/`. The files are compiled in (`include_str!`, SURFACE §11.3), and
 //! `tests/store/migrations_pinned.rs` proves each is in [`MIGRATIONS`] and unchanged.
 
+use std::borrow::Cow;
+
 use anyhow::{anyhow, bail};
 use sqlx::{AssertSqlSafe, Connection, PgConnection, Postgres, Transaction};
 
+use crate::db::kind::{self, AMPLIFY_FIRST, AMPLIFY_FIRST_NAME, DATABASE_KIND, DatabaseKind};
 use crate::seal::{self, EngineKeys, KeyId, sealed_key_id};
 
 /// Every migration, `(filename, contents)`, sorted. A new one also adds its checksum to
@@ -578,21 +581,24 @@ pub fn checksum(text: &str) -> String {
     jackioh_engine::replay::fnv1a32_utf16(text)
 }
 
-/// The `.sql` files, sorted by name.
-fn list_migrations() -> Vec<(&'static str, &'static str)> {
+/// The `.sql` files `kind` gets, sorted by name: on Amplify, `AMPLIFY_FIRST` before the rest (#9323).
+fn list_migrations(kind: DatabaseKind) -> Vec<(&'static str, &'static str)> {
     let mut entries: Vec<(&'static str, &'static str)> = MIGRATIONS
         .iter()
         .copied()
         .filter(|(name, _)| name.ends_with(".sql"))
         .collect();
+    if kind == DatabaseKind::Amplify {
+        entries.push((AMPLIFY_FIRST_NAME, AMPLIFY_FIRST));
+    }
     entries.sort_by(|a, b| a.0.cmp(b.0));
     entries
 }
 
 /// Whether `ledger` holds every listed migration with an `accepted` sum; rows for unlisted files are
 /// ignored, as the loop ignores them.
-pub fn fully_applied(ledger: &[(String, String)]) -> bool {
-    list_migrations().into_iter().all(|(filename, sql)| {
+pub fn fully_applied(kind: DatabaseKind, ledger: &[(String, String)]) -> bool {
+    list_migrations(kind).into_iter().all(|(filename, sql)| {
         ledger
             .iter()
             .find(|(name, _)| name == filename)
@@ -780,12 +786,13 @@ pub async fn check_sealing_keys(tx: &mut Transaction<'_, Postgres>, keys: &Engin
 
 /// Applies every pending migration, then `check_sealing_keys`; answers the files applied, in order.
 pub async fn migrate(connection_string: &str, keys: &EngineKeys) -> anyhow::Result<Vec<String>> {
+    let kind = kind::current();
     let mut client = PgConnection::connect(connection_string)
         .await
         .map_err(|e| anyhow!(error_message(&e)))?;
     let mut applied: Vec<String> = Vec::new();
 
-    let result = run_migrations(&mut client, keys, &mut applied).await;
+    let result = run_migrations(&mut client, kind, keys, &mut applied).await;
     // Closes whether or not a file failed.
     let _ = client.close().await;
     result?;
@@ -796,6 +803,7 @@ pub async fn migrate(connection_string: &str, keys: &EngineKeys) -> anyhow::Resu
 /// The ledger read in one locked transaction, then one per pending or edited file.
 async fn run_migrations(
     client: &mut PgConnection,
+    kind: DatabaseKind,
     keys: &EngineKeys,
     applied: &mut Vec<String>,
 ) -> anyhow::Result<()> {
@@ -813,7 +821,7 @@ async fn run_migrations(
             .fetch_all(&mut *tx)
             .await
             .map_err(|e| anyhow!(error_message(&e)))?;
-        if fully_applied(&ledger) {
+        if fully_applied(kind, &ledger) {
             check_sealing_keys(&mut tx, keys).await?;
             tx.commit().await.map_err(|e| anyhow!(error_message(&e)))?;
             return Ok(());
@@ -821,7 +829,8 @@ async fn run_migrations(
         tx.commit().await.map_err(|e| anyhow!(error_message(&e)))?;
     }
 
-    for (filename, sql) in list_migrations() {
+    for (filename, sql) in list_migrations(kind) {
+        // Of the file as written, so the ledger reads the same on both kinds.
         let sum = checksum(sql);
 
         // One transaction per file, so it lands whole or not at all. Reading the ledger under the lock
@@ -846,7 +855,13 @@ async fn run_migrations(
         if filename == SEAL_BEFORE {
             seal_plain_rows(&mut tx, keys).await?;
         }
-        if let Err(error) = sqlx::raw_sql(sql).execute(&mut *tx).await {
+        // Amplify's own first file means Amplify's `auth`; every other means Supabase's.
+        let text = if filename == AMPLIFY_FIRST_NAME {
+            Cow::Borrowed(sql)
+        } else {
+            kind.sql(sql)
+        };
+        if let Err(error) = sqlx::raw_sql(AssertSqlSafe(text)).execute(&mut *tx).await {
             bail!("{filename} failed: {}", error_message(&error));
         }
         sqlx::query("insert into app.migrations (filename, checksum) values ($1, $2)")
@@ -875,6 +890,8 @@ pub async fn run(_args: Vec<String>) -> anyhow::Result<()> {
              Connection string -> URI (or the local value printed by `supabase start`)."
         );
     }
+
+    DatabaseKind::parse(std::env::var(DATABASE_KIND).ok().as_deref()).map_err(|e| anyhow!(e))?;
 
     let applied = migrate(&connection_string, &*crate::cli::engine_keys()?).await?;
     if applied.is_empty() {

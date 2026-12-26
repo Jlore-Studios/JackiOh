@@ -1295,7 +1295,11 @@ fn given_signature(state: &GameState, unit: &CardInstance) -> String {
 fn unit_play_signature(auras: &AuraTable<'_>, unit: &CardInstance) -> String {
     let state = auras.state();
     let view = auras.read(unit);
-    let frozen = unit.frozen.map(|thaw| format!(":f{thaw}")).unwrap_or_default();
+    let mut frozen = unit.frozen.map(|thaw| format!(":f{thaw}")).unwrap_or_default();
+    // R9243000: what a steal stamps again.
+    if let Some(turns) = unit.frozen_turns {
+        frozen.push_str(&format!("x{turns}"));
+    }
     // R4808000: the damage chain a Blood Bonder put the unit in (R3554007).
     let shared = unit
         .shared_chain
@@ -1944,6 +1948,7 @@ mod tests {
             enchantments: Signed,
             berserk: LeftOut(PROBED),
             frozen: Signed,
+            frozen_turns: Signed,
             slumber: Signed,
             awakened: LeftOut(PROBED),
             starship: Signed,

@@ -267,6 +267,7 @@ pub fn tagged_play_radiant(state: &GameState, player: PlayerId, card: &CardInsta
         match crate::scripts::script_of(state, held)
             .flags()
             .radiant_plays_tagged
+            .as_ref()
         {
             None => false,
             Some(wanted) => wanted.iter().any(|tag| tags.contains(tag)),
@@ -555,6 +556,7 @@ pub fn legal_equip_zones_for(
 pub fn bound_lanes(state: &GameState, card: &CardInstance) -> Option<Vec<i32>> {
     crate::scripts::flags_of(state, card)
         .plays_in_lanes
+        .clone()
         .filter(|lanes| !lanes.is_empty())
 }
 
@@ -990,7 +992,7 @@ pub fn tribute_cost_of(state: &GameState, card: &CardInstance) -> i32 {
         .into_iter()
         .find(|decl| decl.kind == PromptKind::Tribute)
         .and_then(|decl| decl.amount);
-    let flagged = crate::scripts::script_of(state, card).flags();
+    let flagged = crate::scripts::flags_of(state, card);
     // R7203032: the chosen X, else its least.
     if flagged.tribute_x == Some(true) {
         return card.x.unwrap_or(MIN_CHOSEN_X).max(0);

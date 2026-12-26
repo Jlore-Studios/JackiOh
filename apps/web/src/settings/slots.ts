@@ -12,6 +12,7 @@ import { resetLocale } from "../i18n/i18n.ts";
 import {
   AnimatedFoilSwitch,
   DeviceTiltSwitch,
+  BoardDefaultLooksSwitch,
   BoardNamesSelect,
   FullArtSwitch,
   FxControls,
@@ -96,6 +97,14 @@ export const SETTINGS_SLOTS: readonly SettingsSlot[] = [
     render: () => createElement(BoardNamesSelect),
     reset: () => {
       writeCardSettings({ boardNames: CARD_SETTINGS_DEFAULTS.boardNames });
+    },
+  },
+  {
+    section: "visuals",
+    id: "card-board-default-looks",
+    render: () => createElement(BoardDefaultLooksSwitch),
+    reset: () => {
+      writeCardSettings({ boardDefaultLooks: CARD_SETTINGS_DEFAULTS.boardDefaultLooks });
     },
   },
   {

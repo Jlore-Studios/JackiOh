@@ -17,7 +17,6 @@ type Client = {
   messages: WsMessage[];
   lastView: Record<string, unknown> | null;
   waiters: Waiter[];
-  nonce: number;
   matchId: string | null;
 };
 
@@ -63,6 +62,16 @@ export type WsPlayerResult = {
 
 const TIMEOUT_MS = 15_000;
 const clients = new Map<string, Client>();
+let nonces = 0;
+
+/**
+ * #9246: never one this process sent before, whatever the connection. The host answers a seat's repeated nonce with its
+ * first ack and applies nothing (§9.3, R4013000), so a count per connection loses the action of a seat that reconnected.
+ */
+function nextNonce(name: string): string {
+  nonces += 1;
+  return `${name}-${Date.now().toString(36)}-${String(nonces)}`;
+}
 
 function deliver(client: Client, message: WsMessage): void {
   client.messages.push(message);
@@ -134,7 +143,6 @@ async function connect(command: Extract<WsPlayerCommand, { action: "connect" }>)
     messages: [],
     lastView: null,
     waiters: [],
-    nonce: 0,
     matchId: command.matchId ?? null,
   };
   clients.set(command.name, record);
@@ -200,8 +208,7 @@ function errorOf(message: WsMessage): { error: string; code?: string } {
 
 async function send(command: Extract<WsPlayerCommand, { action: "send" }>): Promise<WsPlayerResult> {
   const record = client(command.name);
-  record.nonce += 1;
-  const nonce = `${command.name}-${record.nonce}`;
+  const nonce = nextNonce(command.name);
   // The actor stamps the authenticated seat; frozen specs still put `playerId` on the body.
   const action = { playerId: record.seat, ...command.body, nonce };
   record.socket.send(JSON.stringify({ type: "action", action }));
