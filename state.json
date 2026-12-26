@@ -31597,24 +31597,13 @@
       "taken_asks": [],
       "verdict_rounds": 0,
       "votes": {
-        "approvals": [
-          "claude"
-        ],
+        "approvals": [],
         "builder": "claude",
-        "built_by": "claude-3",
+        "built_by": "claude-8",
         "rejections": [],
-        "reviews": [
-          {
-            "family": "claude",
-            "provider": "claude-3",
-            "run": "51859635368",
-            "tier": "strong"
-          }
-        ],
-        "sha": "f080de18f87a5495d6de1dd295c2808da6cfe897",
-        "tiers": {
-          "claude": "strong"
-        }
+        "reviews": [],
+        "sha": "48cb43a1329486105c5c39f357f8b5fe23e1d383",
+        "tiers": {}
       }
     },
     "9372": {
