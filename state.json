@@ -35236,6 +35236,11 @@
     "9440": {
       "action": "review",
       "asks": [],
+      "ci_early": true,
+      "ci_fixes": 1,
+      "ci_on_head": false,
+      "ci_run_id": 51959507020,
+      "ci_sha": "4dc9b1e527d44226350b9122b910e652ec6ab319",
       "cleared": {
         "approver": {
           "family": "claude",
@@ -35255,12 +35260,13 @@
       "forced": false,
       "interruptions": 0,
       "issue": 9391,
-      "kind": "review",
+      "kind": "revise",
       "live": "reviewing",
       "merge_owner": "claude-8",
       "pending_request": false,
       "provider": "claude-8",
-      "queued_at": "2026-12-26T13:46:19Z",
+      "queued_at": "2026-12-26T14:30:49Z",
+      "requested_by": "jgoetzmann-bot",
       "run_id": "51956576294",
       "runs_on": "ubuntu-latest",
       "session": {
@@ -35280,6 +35286,7 @@
         "provider": "claude-8",
         "run": "51950411199"
       },
+      "source": "ci",
       "started_at": "2026-12-26T13:47:31Z",
       "stop_requested": false,
       "taken_asks": [],
