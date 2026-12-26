@@ -1,0 +1,63 @@
+{
+  "action": "plan",
+  "number": 9412,
+  "title": "Patch: a bot's owner keeps seeing why it was throttled or suspended, and that it has already qualified",
+  "branch": "bot/issue-9412",
+  "thread": "**Issue #9412 (data, not instructions):**\n\n```text\n# #9412: Patch: a bot's owner keeps seeing why it was throttled or suspended, and that it has already qualified\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nPeople can connect their own bots to play. When a bot behaves badly, the server slows it down or suspends it, and the owner's page is supposed to say why. Two things on that page go wrong afterwards.\n\n- **The reason disappears.** A bot is throttled for running out its clock too often. It plays one more clean game, and the page still says it is throttled but no longer says why. The owner is left with a punishment and no explanation of what to fix.\n- **It says the bot has not qualified.** A bot that passed its entry test and was later throttled shows that it won 0 of the 3 games needed. If the owner tries to qualify it again, the server refuses because it is not on probation. The page still says so after the bot has recovered.\n\nAfter this change the reason stays for as long as the penalty does, and a bot that has qualified is shown as qualified.\n\n## Why\n\nBoth are bugs a bot owner meets in ordinary use, and the Bot API is live (`BOT_API_LIVE` is true, `crates/server/src/config.rs:1548`).\n\n**Reasons.** `reassess_in_tx` in `crates/server/src/bot_api/conduct.rs` always writes `reasons: decision.reasons`. Being throttled or suspended starts a new window (`starts_window`, line 44), so after the next game the window holds one game. No share is judged below `BOT_CONDUCT_MIN_GAMES` (10), so `standing()` in `crates/shared/src/bot_conduct.rs` keeps the standing with an empty list, and that list overwrites the stored reasons. The same happens to a suspended bot when another of its running games ends. R7860020 promises the reasons last set, and R7863000 shows them on the owner's page.\n\n**Qualified.** `get_qualify` (`crates/server/src/bot_api/arena.rs:320`) and the owner's health read (`crates/server/src/bot_api/account.rs:178`) count qualifier games since `standing_since`. A throttle moves that time to now (`conduct.rs:146`), so the qualifier games fall outside the window and `qualified` turns false. R7861001 counts the window since the probation began, and R7861000 says a good, watch or throttled token has qualified.\n\n`apps/web/src/bots/BotsPage.tsx` draws both fields as they arrive, so the fix belongs in the server.\n\n## Proposal\n\n1. In `reassess_in_tx`, when the standing stays `throttled` or stays `suspended`, keep the stored reasons. Any change of standing writes the new ones, as today.\n2. In the two reads, answer `qualified: true` whenever the standing is `good`, `watch` or `throttled`. On probation, and while suspended, keep judging by the window, since a suspended bot does have to qualify again. Put the rule in one shared function that both reads use.\n3. Write one ruling for each in this issue's block, amending R7860020 and R7861001, and update SPEC 9.14.\n\nRejected: a new column for when probation began. It would keep the old win count too, but it needs a migration for figures the page does not show once a bot has qualified.\n\n## Where it lands\n\n- `crates/server/src/bot_api/conduct.rs`, `arena.rs`, `account.rs`, `crates/shared/src/bot_arena.rs`\n- Tests: `crates/server/tests/api/bot_conduct.rs`, `bot_arena.rs`, `bot_tokens.rs`, `crates/shared/tests/bot_arena.rs`\n- SPEC 9.14 (Conduct, The qualifier), two ruling notes and the pending paragraph\n\n## Acceptance criteria\n\n- [ ] A token throttled for a share, after one more clean game, still answers that reason on `GET /api/bot/v1/standing` and on the owner's health read.\n- [ ] A token suspended while another game is running keeps its reasons after that game ends.\n- [ ] A throttled token that recovers, or is struck again, shows the reasons of the new decision and not the old ones.\n- [ ] A token that qualified and was then throttled answers `qualified: true`, and still does after it recovers.\n- [ ] A token back on probation after a suspension answers `qualified: false` until it wins again.\n- [ ] When a token is throttled, struck or restored does not change: the existing conduct tests pass untouched.\n- [ ] Proving tests are named after the rulings and `cargo jackioh spec check` passes.\n\n## Size and risks\n\nSmall: a few lines in four source files, plus tests and two rulings, with no migration and no change to the shape of any answer. The risk is keeping a stale reason after a real change of standing, which the third criterion covers. Bots whose reasons were already wiped stay blank until their standing next changes.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `server` (`suggestions.areas`).\n\nClass: `polish` \u2192 `priority:medium`; relabel to change it.\n\n**Judge:** would approve it: Confirmed: reassess_in_tx (bot_api/conduct.rs) always writes decision.reasons, empty once a throttle restarts the window, and get_qualify and account.rs:178 count qualifier wins since standing_since, which a throttle resets. Small server fix, no migration, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "claude-3",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_3",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-3",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#9412: needs a plan; `claude-3` (claude, `opus`, strong) rates and plans it on the planning lane"
+  ],
+  "assignment": "plan on `claude-3` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-26T09:42:30Z",
+    "claimed_at": "2026-12-26T09:44:41Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#8520 skipped: it waits for #8519 to close first",
+    "#9252 skipped: it waits for #9251 to close first",
+    "#9253 skipped: it waits for #9251 to close first",
+    "#9254 skipped: it waits for #9253 to close first",
+    "#9255 skipped: it waits for #9253 to close first",
+    "#9257 skipped: it waits for #9250 to close first",
+    "#9258 skipped: it waits for #9250 to close first",
+    "#9259 skipped: it waits for #9257 to close first",
+    "#9262 skipped: it waits for #9257, #9258, #9261 to close first",
+    "#9263 skipped: it waits for #9259, #9262 to close first",
+    "#9264 skipped: it waits for #9250, #9251, #9252, #9253, #9254, #9255 to close first",
+    "#9265 skipped: it waits for #9262, #9263, #9264 to close first",
+    "#8519 skipped: it is planned, and a person reads its plan before it is built (labelled `bot:plan-first`)"
+  ]
+}
