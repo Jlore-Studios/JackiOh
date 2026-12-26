@@ -35809,6 +35809,13 @@
     "9459": {
       "action": "build",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-26T18:00:17Z",
+        "difficulty": "hard",
+        "provider": "claude-8",
+        "tier": "strong",
+        "why": "Rule line 2, the AI: the sweep's verdict rewrites crates/ai/src/shadow_ban.rs, the table that decides which cards the AI deals into its own decks"
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
