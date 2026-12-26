@@ -1,0 +1,63 @@
+{
+  "action": "plan",
+  "number": 9420,
+  "title": "Patch: the Patch notes page draws a card's face when you scroll near it, instead of about 400 faces at once on opening",
+  "branch": "bot/issue-9420",
+  "thread": "**Issue #9420 (data, not instructions):**\n\n```text\n# #9420: Patch: the Patch notes page draws a card's face when you scroll near it, instead of about 400 faces at once on opening\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nThe Patch notes page opens with its newest patch's cards showing. The newest patch is the big mana rebalance, which changed several hundred cards, and the page draws a full picture card for every one of them as it opens, though a phone shows two or three. It then works them all out again each time you type a letter in the card search or open a card. Once this is built, a card's face is drawn as you scroll near it and kept after that, so the page should open, scroll and search more smoothly. It looks the same, and every change is still listed.\n\n## Why\n\n- `PATCHES_OPEN_ON_LOAD = 1` (`apps/web/src/patches/constants.ts:15`, R507) opens the newest patch's cards on arrival. A daily patch lists every card its snapshots changed (`cardsBasis` in `patches/releases.ts`, R3944002).\n- For `v0.10.0` that is 501 changed cards, counted by folding `crates/cards/patches/deltas/`. Comparing the fields a face prints (name, cost, type, rarity, tags, text, stats, keywords), 408 of them changed, and those are the ones drawn as faces. The rest are listed by name only.\n- `PatchNotes.tsx:136` maps all of them to `PatchFace`, which draws a full `CardFace` without `lazyArt` (`patches/PatchFace.tsx:15`). The page has no windowing and no `content-visibility`.\n- `PatchFace` calls `faceModel`, a call into the engine module, on every render with no memo. The search text (line 192), the opened card (584) and the entry in view (635) are state above the list, and the page's context value is a new object each render (705), so each of those changes builds every face again. The client has no React Compiler that would memoize it.\n- The other large card lists already avoid this. The Almanac and deck builder draw a face when it nears the screen (`PoolFace` in `game/deckbuilder/PoolGrid.tsx`, `deckbuilder.css:409`, #263, #2334), and the Collection mounts only nearby rows so that about 480 faces never draw at once (`collection/CardGrid.tsx`). Large patches recur: `v0.7.0` changed 243 cards and `v0.9.0` 279.\n\nThe counts are measured; the time is not. The plan should measure the page's opening and one search keystroke before and after, at `v0.10.0`.\n\n## Proposal\n\n- Draw a changed card's face the first time its box nears the screen and keep it, reusing the pool's approach rather than writing a second one. The box already keeps its size (`.patch-face` has `aspect-ratio: 5 / 7`), so nothing shifts.\n- Pass `lazyArt` for these faces.\n- Memoize the face by card definition, face and language, and keep the list from rendering again when only the opened card or the entry in view changes.\n- Leave each card's name and list of changes in the page from the start, so find-in-page, the search and address links work as now.\n\n## Where it lands\n\n- `apps/web/src/patches/PatchNotes.tsx`, `PatchFace.tsx`, `patches.css`\n- Possibly `PoolFace` moved out of `game/deckbuilder/PoolGrid.tsx` so both use it\n- `apps/web/src/patches/PatchNotes.test.tsx`\n- No spec change: R507 still opens the newest patch\n\n## Acceptance criteria\n\n- [ ] Where the browser reports what is near the screen, faces off screen are not mounted on arrival, and scrolling to one mounts it.\n- [ ] Where it does not (jsdom), every face is drawn as today, and the existing R388, R507 and R3012000 tests pass.\n- [ ] Opening and closing a card from the list makes no new face call for the cards already drawn, shown by a test that counts calls.\n- [ ] An address naming a version still scrolls to that entry.\n- [ ] The pull request gives the page's opening time and one keystroke's time before and after.\n\n## Size and risks\n\nMedium: three or four files. `PatchFace` is also used on the statistics pages, two faces at a time, and should behave there as it does now. `patches/` must not import the `cards/` barrel, which would make an import loop (noted at the top of `PatchFace.tsx`).\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `ui` (`suggestions.areas`).\n\nClass: `polish` \u2192 `priority:medium`; relabel to change it.\n\n**Judge:** would approve it: Confirmed: PatchNotes.tsx:136 draws every changed card's face at once, unmemoized. But v0.10.0 is a major, so rollsUp (releases.ts:252) is false: it lists 245 changed cards, about 233 as faces, not 501 and 400. Correct the title's number, and measure opening and one keystroke first, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "claude-3",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_3",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-3",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#9420: needs a plan; `claude-3` (claude, `opus`, strong) rates and plans it on the planning lane"
+  ],
+  "assignment": "plan on `claude-3` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-26T10:26:25Z",
+    "claimed_at": "2026-12-26T10:31:51Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#8520 skipped: it waits for #8519 to close first",
+    "#9252 skipped: it waits for #9251 to close first",
+    "#9253 skipped: it waits for #9251 to close first",
+    "#9254 skipped: it waits for #9253 to close first",
+    "#9255 skipped: it waits for #9253 to close first",
+    "#9257 skipped: it waits for #9250 to close first",
+    "#9258 skipped: it waits for #9250 to close first",
+    "#9259 skipped: it waits for #9257 to close first",
+    "#9262 skipped: it waits for #9257, #9258, #9261 to close first",
+    "#9263 skipped: it waits for #9259, #9262 to close first",
+    "#9264 skipped: it waits for #9250, #9251, #9252, #9253, #9254, #9255 to close first",
+    "#9265 skipped: it waits for #9262, #9263, #9264 to close first",
+    "#8519 skipped: it is planned, and a person reads its plan before it is built (labelled `bot:plan-first`)"
+  ]
+}
