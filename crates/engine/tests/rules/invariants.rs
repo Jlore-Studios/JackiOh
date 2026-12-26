@@ -705,6 +705,42 @@ fn i12_a_nested_attack_is_judged_by_the_deft_it_was_declared_with() {
     }
 }
 
+/// R9131026 (fuzz seeds 11454, 15029): a Unit that arrived with a drawn Frenzy, killed and died in one action
+/// is judged by the Frenzy it declared with; one that declared with none made an extra attack.
+#[test]
+fn r9131026_i2_reads_a_gone_attackers_frenzy_off_its_declaration() {
+    use jackioh_engine::testkit::seams::{AttackAllowance, RunStream, push_stream, start_run_record};
+    for (seed, frenzy) in [("i2-drawn-frenzy", true), ("i2-no-frenzy", false)] {
+        let (mut state, attacker_id, defender_id) = exertion_state(seed, "fx-1");
+        let mut monitor = create_invariant_monitor(&state);
+        let mut gone = live_mut(&mut state, &attacker_id).clone();
+        jackioh_engine::zones::cease_to_exist(&mut state, &mut gone);
+        let declared = |target_id: &str| GameEvent::AttackDeclared {
+            attacker_id: attacker_id.clone(),
+            target_id: target_id.to_string(),
+            forced: false,
+            instead_of: None,
+        };
+        let events = [
+            declared(&defender_id),
+            destroyed_by(&defender_id, &attacker_id),
+            declared("hero-p2"),
+        ];
+        start_run_record();
+        push_stream(RunStream::new(&state.seed, &events).with_allowances(&[
+            AttackAllowance::new(&attacker_id, 0, 1).with_frenzy(frenzy),
+            AttackAllowance::new(&attacker_id, 2, 1).with_frenzy(frenzy),
+        ]));
+        let found = invariant("I2", monitor.after(&events, &state));
+        if frenzy {
+            assert_eq!(found, Vec::<String>::new());
+        } else {
+            assert_eq!(found.len(), 1, "{found:?}");
+            assert!(found[0].starts_with("I2 extra attack"), "{}", found[0]);
+        }
+    }
+}
+
 #[test]
 fn i12_a_confirmed_refresh_used_by_an_r1202_substitute_is_clean() {
     let (mut state, declarer_id, defender_id) = exertion_state("i12-r1202-refresh", "fx-1");
@@ -8152,6 +8188,71 @@ mod i23 {
             transformed(&held, INDESTRUCTIBLE, PLAIN, "i23-replaced", None),
         ];
         only(&i23(&before, &events, &after), &held, &["I23", "transformed"]);
+    }
+
+    /// R9131026: a card bounced (fuzz seed 20568), or exiled or discarded and given back to its hand (16567),
+    /// is reset (R78): its grants go, and a later Nerf reaches it unless it prints Immutable.
+    #[test]
+    fn r9131026_a_card_bounced_or_given_back_to_its_hand_is_reset() {
+        let mut state = playing("r9131026-hand");
+        let lent = put_at(&mut state, PLAIN, unit_slot(P2, 1)).id;
+        let printed = put_at(&mut state, KEYWORD, unit_slot(P2, 2)).id;
+        let before = granted(&state, &lent, Keyword::Immutable);
+        let bounced = |id: &str, def_id: &str| -> GameEvent {
+            json_as(json!({ "type": "bounced", "instanceId": id, "defId": def_id, "owner": "p2" }))
+        };
+        for (id, def_id, judged) in [(&lent, PLAIN, false), (&printed, KEYWORD, true)] {
+            let mut after = before.clone();
+            let mut card = find_instance(&after, id).expect("the Unit").clone();
+            jackioh_engine::zones::move_to_zone(
+                &mut after,
+                &mut card,
+                jackioh_engine::zones::OffFieldZone::Hand,
+                jackioh_engine::zones::MoveToZoneOptions::default(),
+            );
+            let after = edited(&after, id, nerfed);
+            let events = [bounced(id, def_id), degraded(id, def_id)];
+            let found = i23(&before, &events, &after);
+            if judged {
+                only(&found, id, &["I23", "degraded"]);
+            } else {
+                assert_eq!(found, Vec::<String>::new());
+            }
+            // Nerfed before it left, it was still Immutable.
+            let [bounce, nerf] = events;
+            only(&i23(&before, &[nerf, bounce], &after), id, &["I23", "degraded"]);
+        }
+
+        let held = in_hand(&mut state, INDESTRUCTIBLE, P2);
+        let before = granted(&state, &held, Keyword::Rush);
+        let after = edited(&before, &held, |card| card.granted_keywords.clear());
+        let moved = |kind: &str, more: Value| -> GameEvent {
+            let mut event = json!({ "type": kind, "instanceId": held, "defId": INDESTRUCTIBLE });
+            for (key, value) in more.as_object().expect("an object") {
+                event[key] = value.clone();
+            }
+            json_as(event)
+        };
+        let back = || moved("addedToHand", json!({ "player": "p2" }));
+        for zone in ["exiled", "enteredGraveyard"] {
+            let away = moved(zone, json!({ "owner": "p2" }));
+            assert_eq!(
+                i23(&before, &[away.clone(), back()], &after),
+                Vec::<String>::new()
+            );
+            // Its text is still held: the printed keyword outlives the reset.
+            let events = [
+                away,
+                back(),
+                transformed(&held, INDESTRUCTIBLE, PLAIN, "i23-replaced", None),
+            ];
+            only(&i23(&before, &events, &after), &held, &["I23", "transformed"]);
+        }
+        only(
+            &i23(&before, &[back()], &after),
+            &held,
+            &["I23", "grantedKeywords"],
+        );
     }
 
     /// R5166001 (handicapped fuzz seed 5834): a card Immutable only by a grant (Stinkyscape+ #165) that an

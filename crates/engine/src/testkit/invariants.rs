@@ -280,6 +280,8 @@ struct Lineage {
     in_hand: IndexMap<String, PlayerId>,
     /// R1853003, R1861000: each id a `marketSold` names: a public sale, read by both seats.
     sold: IndexSet<String>,
+    /// R9131026: each id that last acted face-up on the field, not in a hand or library since.
+    acted: IndexSet<String>,
 }
 
 /// The card an event's id field names; R127: a graveyard Cry's `chaosRolled` has an empty `instanceId`
@@ -297,6 +299,7 @@ fn lineage_of(state: &GameState, viewer: PlayerId) -> Lineage {
     let mut in_hand: IndexMap<String, PlayerId> = IndexMap::new();
     let mut ceased: IndexSet<String> = IndexSet::new();
     let mut sold: IndexSet<String> = IndexSet::new();
+    let mut acted: IndexSet<String> = IndexSet::new();
     let tie =
         |ties: &mut IndexMap<String, IndexSet<String>>, id: Option<&Value>, values: &[Option<&Value>]| {
             let Some(id) = card_id(id) else {
@@ -376,6 +379,19 @@ fn lineage_of(state: &GameState, viewer: PlayerId) -> Lineage {
                 }
             }
         });
+        match event {
+            GameEvent::Activated { instance_id, .. } | GameEvent::TrapFired { instance_id, .. } => {
+                acted.insert(instance_id.clone());
+            }
+            GameEvent::Bounced { instance_id, .. }
+            | GameEvent::AddedToHand { instance_id, .. }
+            | GameEvent::Drawn { instance_id, .. }
+            | GameEvent::Stolen { instance_id, .. }
+            | GameEvent::ShuffledIn { instance_id, .. } => {
+                acted.shift_remove(instance_id);
+            }
+            _ => {}
+        }
         match event {
             // R11: a unit token bounced or stolen off the field or resolving ceased to exist, in no later
             // hand.
@@ -494,6 +510,7 @@ fn lineage_of(state: &GameState, viewer: PlayerId) -> Lineage {
         gone_as,
         in_hand,
         sold,
+        acted,
     }
 }
 
@@ -2613,10 +2630,17 @@ fn immutable_text_findings(
                 unjudged.swap_remove(instance_id.as_str());
                 continue;
             }
-            // R9131023, R215: a countered play lands reset, in a hand too.
-            GameEvent::Countered { instance_id, .. } => {
+            // R9131023, R215: a countered play lands reset, in a hand too; R9131026: so does a bounced card.
+            GameEvent::Countered { instance_id, .. } | GameEvent::Bounced { instance_id, .. } => {
                 wiped.insert(instance_id);
                 reset.insert(instance_id);
+                continue;
+            }
+            // R9131026: and one an exile or graveyard gave back to a hand or library.
+            GameEvent::AddedToHand { instance_id, .. } | GameEvent::ShuffledIn { instance_id, .. } => {
+                if unjudged.swap_remove(instance_id.as_str()) {
+                    reset.insert(instance_id);
+                }
                 continue;
             }
             GameEvent::RolledBack { sides, .. } => {
@@ -3054,6 +3078,13 @@ fn standing_of(
                 return Some(Standing {
                     reads: true,
                     where_: "no pile (it was sold, publicly)".to_string(),
+                });
+            }
+            // R9131026: a Glitch took it off the field, face-up, as a delayed effect of its may still say.
+            if lineage.acted.contains(id) {
+                return Some(Standing {
+                    reads: true,
+                    where_: "no pile (it was face-up on the field)".to_string(),
                 });
             }
             let defs = lineage.ties.get(id)?;
@@ -7410,6 +7441,8 @@ impl InvariantMonitor {
                         let began_frenzied =
                             self.frenzy.get(&attacker_id) == Some(&self.stint_of(&attacker_id));
                         let answers = began_frenzied
+                            // R9131026: or the Frenzy it declared with, drawn and gone within the action.
+                            || log.frenzy_for(&attacker_id, index) == Some(true)
                             || find_instance(state, &attacker_id).is_some_and(|attacker| {
                                 crate::scripts::script_of(state, attacker).after_attack.is_some()
                                     || crate::layers::unit_has(state, attacker, KeywordKind::Frenzy)
