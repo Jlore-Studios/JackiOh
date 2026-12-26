@@ -69,7 +69,8 @@ describe("B30 the audio panel's frame", () => {
   it("R631 the background switch, and no other, is described by its hint", () => {
     const { container } = render(<AudioControls />);
     expect(description(screen.getByTestId("audio-music-background"))).toBe(BACKGROUND_HINT);
-    expect(container.querySelectorAll(".audio-controls__hint")).toHaveLength(1);
+    // R9368000: its explanation is the one that folds under its row.
+    expect(container.querySelectorAll(".settings-explanation")).toHaveLength(1);
     for (const id of ["audio-dynamic-music", "audio-duck-music"]) expect(screen.getByTestId(id).hasAttribute("aria-describedby"), id).toBe(false);
   });
 });
