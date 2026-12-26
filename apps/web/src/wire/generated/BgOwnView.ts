@@ -24,4 +24,8 @@ powerRefusal?: string,
 /**
  * The Units the hero power may be aimed at, absent when it is not aimed.
  */
-powerTargets?: Array<number>, powerUses: number, letters: string, ready: boolean, };
+powerTargets?: Array<number>, powerUses: number, letters: string, 
+/**
+ * Its accepted actions this shop, of `BG_ACTIONS_MAX`.
+ */
+actions: number, ready: boolean, };

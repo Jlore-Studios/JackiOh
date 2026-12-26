@@ -479,7 +479,7 @@ describe("the picks over the shop", () => {
 
   it("R9260001 an augment is picked or swapped before anything else, and nothing closes the pick", () => {
     const found = card(STEVEN);
-    const store = show(shopView({ offer: { options: names, swapped: [false, true, false] }, finds: [{ options: [found] }] }));
+    const store = show(shopView({ offer: { options: names, swapped: [false, true, false], swappable: [true, false, true] }, finds: [{ options: [found] }] }));
     const pick = at(bgTestid.augments);
     expect(screen.queryByTestId(bgTestid.find)).toBeNull();
     for (const id of names) {

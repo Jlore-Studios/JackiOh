@@ -12,7 +12,8 @@ import { GAUNTLET_LANES } from "@jackioh/engine/config";
 import { laneZoneTestids } from "../../game/actions.ts";
 import { testid, type Side } from "../../game/contract.ts";
 import { baseView, emptySide, faceDownBackrow, faceUpBackrow, resetIds, unit } from "../../test/fixtures.ts";
-import { FX_CARD_TABLE, parseFxCardTable } from "../cards/tables.ts";
+import { FX_CARD_TABLE } from "../cards/tables.ts";
+import { parseFxCardText } from "../cards/test/tableText.ts";
 import {
   AURA_FADE_IN_MS,
   AURA_FADE_OUT_MS,
@@ -53,7 +54,7 @@ import { played, resolved } from "../../test/fxPlan.ts";
  * three Units on their tiles, one of them a bespoke entry's; R3405000 Meditative's five new looks, a Field Spell's
  * ripple and four Units' orbit, steam, glitch and incense.
  */
-const TABLE = parseFxCardTable(
+const TABLE = parseFxCardText(
   "aura.json5",
   `{
     "core-014": { aura: { look: "storm", scope: "side" } },
@@ -163,7 +164,7 @@ describe("R2787000 what wears an aura", () => {
 
   it("R3395001 a bespoke Field Spell's own look stands in its zone: The Greatest Heist's laserGrid, Rod of Ages' silverRise and The Narcor Project's labHaze", () => {
     resetIds();
-    const table = parseFxCardTable(
+    const table = parseFxCardText(
       "aura.json5",
       `{
         "stinkyscape-007": { bespoke: "heistLocks", aura: { look: "laserGrid", palette: "Hustle/cash", scope: "zone" }, signature: true },
@@ -188,7 +189,7 @@ describe("R2787000 what wears an aura", () => {
 
   it("R2787000 an entry's palette may name a sub-look (#2792), whose colors the aura wears", () => {
     resetIds();
-    const table = parseFxCardTable("aura.json5", `{ "core-014": { aura: { look: "storm", palette: "Tech/rocket", scope: "side" } } }`);
+    const table = parseFxCardText("aura.json5", `{ "core-014": { aura: { look: "storm", palette: "Tech/rocket", scope: "side" } } }`);
     const planned = planAuras(board([field("p1", "core-014")], []), new Map(), table);
     const rocket = FLAVOR_SUB_LOOKS.Tech?.rocket?.colors;
     expect(rocket).toBeDefined();
@@ -211,7 +212,7 @@ describe("R2787000 what wears an aura", () => {
     const memory = createFxMemory();
     const sources: AuraSources = new Map();
     attributeModifiers([played("p1", "c9", "core-035"), modifier("p1", "m5"), resolved("p1", "c9", "core-035")], memory, sources);
-    const zoned = parseFxCardTable("aura.json5", `{ "core-035": { aura: { look: "ember", scope: "side" } } }`);
+    const zoned = parseFxCardText("aura.json5", `{ "core-035": { aura: { look: "ember", scope: "side" } } }`);
     const view = board([], []);
     view.you.modifiers = [{ id: "m5", label: "" }];
     expect(planAuras(view, sources, zoned)[0]?.scope).toBe("side");
@@ -307,7 +308,7 @@ describe("R2787000 what wears an aura", () => {
 describe("R3399001 a Classic+ signature Unit's own look on its tile", () => {
   it("R3399001 a face-up Unit wears its own look on its own tile; a hidden one, a Field Spell on the unit row and a modifier from its Cry none", () => {
     resetIds();
-    const table = parseFxCardTable(
+    const table = parseFxCardText(
       "aura.json5",
       `{
         "classicplus-012": { entrance: "pancakeStack", aura: { look: "syrup", scope: "tile" }, signature: true },

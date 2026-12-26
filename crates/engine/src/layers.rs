@@ -74,12 +74,14 @@ fn x_stats_of(state: &GameState, face: &CardFace, instance: &CardInstance) -> Op
     })
 }
 
-/// The printed face, radiant when the instance is (§5.2), plus B2.7's X stats and B3.4's `tuning`, which
+/// The printed face (a skirmish's numbers for it, R9251000), radiant when the instance is (§5.2), plus B2.7's X stats and B3.4's `tuning`, which
 /// stays in every zone (R78): a hand card enters so (B3.4 rule 6).
 pub fn face_of(state: &GameState, instance: &CardInstance) -> FaceStats {
     let def = def_of(Some(state), &instance.def_id);
     let face = if instance.radiant { &def.radiant } else { &def.base };
-    let stats = worn_stats_override(def, instance).or_else(|| x_stats_of(state, face, instance));
+    let stats = worn_stats_override(def, instance)
+        .or_else(|| crate::skirmish::numbers_of(state, &instance.def_id, instance.radiant))
+        .or_else(|| x_stats_of(state, face, instance));
     // R6554000: less what cancelled.
     let keywords = crate::luck::shown_face(tuned_face_keywords(state, instance), instance);
     let tuning_attack = instance

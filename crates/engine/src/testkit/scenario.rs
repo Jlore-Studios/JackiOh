@@ -526,6 +526,7 @@ fn build_state(opts: &ScenarioOptions) -> Result<GameState, String> {
         last_boards: opts.last_boards.clone(),
         glitch_boards: opts.glitch_boards.clone(),
         win_rates: opts.win_rates.clone(),
+        skirmish: None,
     };
     crate::position::build_with(&position_of(opts)?, &extras)
 }

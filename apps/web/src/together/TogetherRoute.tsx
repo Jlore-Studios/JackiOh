@@ -14,7 +14,6 @@
 import { useEffect, useRef, useState, type ReactElement } from "react";
 
 import { CatalogContext } from "../game/catalog.ts";
-import { LoadFailed } from "../failed/LoadFailed.tsx";
 import { t, useLocale } from "../i18n/i18n.ts";
 import { BackLayer } from "../net/backLayers.ts";
 import { withSession } from "../net/gate.ts";
@@ -24,7 +23,6 @@ import OpenedReplay from "../replay/OpenedReplay.tsx";
 import { openOnlineMatchReplay } from "../replay/sources.ts";
 import { BackLink } from "../routes/nav.tsx";
 import { useKeptScroll } from "../shell/useKeptScroll.ts";
-import { Skeleton } from "../skeleton/Skeleton.tsx";
 import { Tabs } from "../tabs/Tabs.tsx";
 import type { UndoTimer } from "../undo/hold.ts";
 import { UndoToast } from "../undo/UndoToast.tsx";
@@ -37,7 +35,7 @@ import { FriendList } from "./FriendList.tsx";
 import { AddFriend, type Challenging } from "./FriendRows.tsx";
 import { usePolled } from "./session.ts";
 import { noteFriends, notificationAnswered, onFriendsPush, reloadSocial, useSocialPoll } from "./socialPoll.ts";
-import { BlockedTab, RecentTab, RequestsTab, SharedTab } from "./TogetherPanels.tsx";
+import { BlockedTab, FriendsReadState, RecentTab, RequestsTab, SharedTab } from "./TogetherPanels.tsx";
 import { togetherTabTestid, togetherTestid } from "./testids.ts";
 import { useFriendActions } from "./useFriendActions.ts";
 
@@ -129,16 +127,7 @@ export function TogetherRoute({ undoTimer }: { undoTimer?: UndoTimer } = {}): Re
         return (
           <section className="lobby-card together-panel" aria-label={t("Friends")}>
             <AddFriend onAdded={reloadFriends} />
-            {friends.kind === "loading" ? <Skeleton variant="rows" label={t("Loading your friends…")} /> : null}
-            {friends.kind === "failed" ? (
-              <LoadFailed
-                what={t("Your friends didn't load.")}
-                failure={friends}
-                onRetry={reloadFriends}
-                testId={togetherTestid.friendsError}
-                retryTestId={togetherTestid.friendsRetry}
-              />
-            ) : null}
+            <FriendsReadState friends={friends} onRetry={reloadFriends} />
             <FriendList
               friends={actions.shown}
               requests={Array.isArray(list?.incoming) ? list.incoming : []}
@@ -161,11 +150,13 @@ export function TogetherRoute({ undoTimer }: { undoTimer?: UndoTimer } = {}): Re
           </section>
         );
       case "requests":
-        return <RequestsTab list={list} challenges={social.outgoing} rush={social.rush.outgoing} actions={actions} />;
+        return (
+          <RequestsTab friends={friends} reloadFriends={reloadFriends} challenges={social.outgoing} rush={social.rush.outgoing} actions={actions} />
+        );
       case "recent":
         return <RecentTab onAdded={reloadFriends} />;
       case "blocked":
-        return <BlockedTab list={list} actions={actions} />;
+        return <BlockedTab friends={friends} reloadFriends={reloadFriends} actions={actions} />;
       case "shared":
         return (
           <SharedTab

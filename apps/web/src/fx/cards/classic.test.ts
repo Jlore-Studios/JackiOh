@@ -37,7 +37,7 @@ const CLASSIC_CARDS = 90;
 function classicCards(): [string, FxCardEntry][] {
   const file = FX_CARD_FILES.find((candidate) => candidate.file === "classic.json5");
   if (file === undefined) throw new Error("fx/cards/classic.json5 is missing");
-  return [...parseFxCardTable(file.file, file.source)].filter(([defId]) => CATALOG[defId]?.token !== true);
+  return [...parseFxCardTable(file.file, file.raw)].filter(([defId]) => CATALOG[defId]?.token !== true);
 }
 
 function entryOf(id: string): FxCardEntry {

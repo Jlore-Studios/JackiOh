@@ -4,6 +4,7 @@ use std::collections::BTreeMap;
 
 use jackioh_engine::replay::fnv1a32_utf16;
 
+use super::bot::is_strength;
 use super::combat::Warband;
 use super::content::{BgContent, BgEffect, BgRule};
 use super::{BgCard, BgSeat, BgState};
@@ -28,7 +29,7 @@ fn counts_nothing(own: &BgSeat) -> bool {
         && own.cards().all(|card| card.counts.is_empty())
 }
 
-/// Whether `content` has every card, hero, augment and counted rule `state` holds. A host asks it of a lobby saved
+/// Whether this build has every card, hero, augment, counted rule and bot strength `state` holds. A host asks it of a lobby saved
 /// by an earlier build and voids the lobby on `false`: rules read an entry that is gone as one that does nothing.
 pub fn bg_knows(state: &BgState, content: &BgContent) -> bool {
     state.pool.keys().all(|id| content.units.contains_key(id))
@@ -47,7 +48,8 @@ fn knows_seat(own: &BgSeat, content: &BgContent) -> bool {
             .is_some_and(|hero| counted(&own.power_counts, &hero.power.rules)),
         None => own.hero_offer.iter().all(|id| content.heroes.contains_key(id)),
     };
-    hero && own.cards().all(|card| knows_card(card, content))
+    hero && own.bot.is_none_or(is_strength)
+        && own.cards().all(|card| knows_card(card, content))
         && own.augments.iter().all(|held| {
             content
                 .augments
