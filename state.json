@@ -36016,7 +36016,7 @@
       "pending_request": false,
       "provider": "claude-7",
       "queued_at": "2026-12-26T19:02:56Z",
-      "review_floor": "strong",
+      "review_floor": "",
       "review_notes": "",
       "run_id": "51994211673",
       "runs_on": "ubuntu-latest",
