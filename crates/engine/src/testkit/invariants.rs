@@ -141,7 +141,7 @@ use crate::wire::{
     PlayerId, PlayerView, Position, PromptKind, RedirectWhat, RevealAt, Row, Selection, SwapWhat, Team,
     Tuning, TuningChange, Zone, ZoneChoice, ZoneName, has_keyword, opponent_of,
 };
-use crate::zones::BOTH_ROWS;
+use crate::zones::{BOTH_ROWS, ZoneSlot};
 
 /// I6 in the 1,000-seed gate: every this-many-th state plus setup's and the last (a 25% time budget); the
 /// 100-seed waves check every state. The AI's concealed copy (R222) rides it (#7583): seeds 1–200, 4 cores,
@@ -1624,6 +1624,8 @@ struct ImmuneMark {
     lapses: Vec<Lapse>,
     /// R5560001: the aura cards giving it the immunity.
     auras: Vec<String>,
+    /// R9157006: where it stands as the step begins.
+    slot: Option<ZoneSlot>,
 }
 
 /// I21, R5575004: the turn start ending one grant of Immune to Spells.
@@ -1720,6 +1722,7 @@ fn immune_step(state: &GameState) -> ImmuneStep {
                 },
                 lapses: immunity_lapses(state, unit),
                 auras,
+                slot: crate::zones::slot_of(state, unit),
             };
             (unit.id.clone(), mark)
         })
@@ -1895,6 +1898,17 @@ fn immune_reach_findings(
     let mut released: IndexSet<&str> = IndexSet::new();
     let mut started: Vec<(PlayerId, i32)> = PLAYER_IDS.into_iter().map(|player| (player, 0)).collect();
     let mut left: IndexSet<&str> = IndexSet::new();
+    // R9157006: the zones each bulwark standing at the end makes Vanilla, by its anchor.
+    let walls: Vec<(&str, Vec<ZoneSlot>)> = PLAYER_IDS
+        .into_iter()
+        .flat_map(|player| after.players[player].bulwarks.iter().flatten())
+        .map(|wall| {
+            (
+                wall.anchor_id.as_str(),
+                crate::effects::lanes::bulwark_zones(after, wall),
+            )
+        })
+        .collect();
     // R5865909: each aura card's zone, followed through the step's moves on the field.
     let mut slots: IndexMap<&str, (PlayerId, Row, i32)> = step
         .aura_slots
@@ -1923,6 +1937,17 @@ fn immune_reach_findings(
             && let Some(at) = slots.get_mut(moved)
         {
             *at = slot;
+        }
+        if let GameEvent::HookResolving { source_id, .. } = event {
+            for (_, zones) in walls.iter().filter(|(anchor, _)| anchor == source_id) {
+                let walled = |mark: &ImmuneMark| mark.slot.is_some_and(|slot| zones.contains(&slot));
+                released.extend(
+                    step.marks
+                        .iter()
+                        .filter(|(_, mark)| walled(mark))
+                        .map(|(id, _)| id.as_str()),
+                );
+            }
         }
         // R5575004: a Unit is released once every grant holding it has lapsed.
         if let GameEvent::TurnStarted { player, .. } = event {

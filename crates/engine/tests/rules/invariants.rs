@@ -6590,6 +6590,35 @@ mod i21 {
         );
     }
 
+    /// R9157006 (handicapped fuzz seed 23078): Lyra's Bright Bulwark made an immune Unit beside her Vanilla,
+    /// so a later Spell destroyed it. Before her Cry, or outside her zones, the reach is still a finding.
+    #[test]
+    fn r9157006_once_a_bulwark_makes_an_immune_unit_vanilla_a_spell_s_later_reach_is_lawful() {
+        let (state, id) = immune_board("r9157006");
+        let walled = |lane: i32| {
+            let mut after = moved(&state, &id, OffFieldZone::Exile);
+            let anchor = put_at(&mut after, PLAIN, unit_slot(P1, lane)).id;
+            after.players[P1].bulwarks = Some(vec![json_as(json!({
+                "anchorId": anchor, "turnsLeft": 3, "square": true,
+            }))]);
+            (after, marker_of(&anchor, PLAIN))
+        };
+        let lanes: Vec<bool> = (1..=5)
+            .map(|lane| {
+                let (after, cry) = walled(lane);
+                i21(&state, &[cry, marker(SPELL), exiled(&id)], &after).is_empty()
+            })
+            .collect();
+        assert!(lanes.contains(&true) && lanes.contains(&false), "{lanes:?}");
+        let beside = 1 + lanes.iter().position(|lawful| *lawful).expect("a lane beside it") as i32;
+        let (after, cry) = walled(beside);
+        only(
+            &i21(&state, &[marker(SPELL), exiled(&id), cry], &after),
+            &id,
+            &["I21", "exiled"],
+        );
+    }
+
     /// R5575004 (handicapped fuzz seed 2603): a Spell after the turn start ending a timed grant of Immune to
     /// Spells (FvH #7 Whimsy!) is no reach; before it, or on a Unit immune by its own keyword, it is.
     #[test]
