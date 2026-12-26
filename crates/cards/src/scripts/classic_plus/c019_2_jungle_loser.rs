@@ -24,7 +24,7 @@ fn across_from_bot_losers(state: &GameState, controller: PlayerId, across: Acros
     let enemies = active_units_of(state, opponent_of(controller));
     active_units_of(state, controller)
         .into_iter()
-        .filter(|bot| bot.def_id == BOT_LOSER)
+        .filter(|bot| identity_of(&bot.def_id) == BOT_LOSER)
         .flat_map(|bot| {
             enemies
                 .iter()

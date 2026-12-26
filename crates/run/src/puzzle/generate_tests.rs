@@ -52,10 +52,10 @@ const HARD_SEEDS: [(GoalFamily, &str); 2] = [(GoalFamily::Lethal, "c3"), (GoalFa
 
 /// R8354003: FNV-1a over each `EASY_SEEDS` puzzle's JSON, and over Medium's and Hard's. A change to what a seed generates bumps
 /// `PUZZLE_GENERATOR_VERSION` and re-records this together: run the test and paste the value it prints.
-const EASY_SWEEP_GOLDEN: u64 = 0x8480_5fd9_6e5a_ff50;
-const MEDIUM_SWEEP_GOLDEN: u64 = 0x1f0b_5cc9_1c1e_f26e;
+const EASY_SWEEP_GOLDEN: u64 = 0x6b00_854a_f652_fcd2;
+const MEDIUM_SWEEP_GOLDEN: u64 = 0x6598_3cac_7c72_978d;
 /// R9269000, R9269001: Hard's.
-const HARD_SWEEP_GOLDEN: u64 = 0x38ef_6825_358e_5fd8;
+const HARD_SWEEP_GOLDEN: u64 = 0x5da1_7520_17f0_f7aa;
 
 /// R767000: the catalog version the per-pull-request generation runs on, a carried version, so a card patch
 /// to the build's catalog does not move the golden. When it is no longer carried, move it to a carried one

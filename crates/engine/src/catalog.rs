@@ -1113,11 +1113,14 @@ pub fn made_by_a_rule(def: &CardDef) -> bool {
     RULE_MADE_DEF_IDS.contains(&def.id.as_str())
 }
 
-/// R3538002: whether a query's `entry` names `def_id`: the id itself, or the card a past id belongs to.
+/// R3538002, R9157000: whether a query's `entry` names `def_id`: the id itself, or the card it is
+/// (`identity_of`), a past id's included.
 fn names_card(entry: &str, def_id: &str) -> bool {
-    // The prefix first: a query asks this of every card.
-    def_id.starts_with(entry)
-        && (entry == def_id || (split_past_id(entry).is_none() && past_card_of(def_id) == entry))
+    let own = identity_of(def_id);
+    entry == def_id
+        // The prefix first: a query asks this of every card.
+        || (own.starts_with(entry)
+            && (entry == own || (split_past_id(entry).is_none() && past_card_of(own) == entry)))
 }
 
 fn matches_query(def: &CardDef, args: &CatalogQueryArgs, tokens_allowed: bool) -> bool {
@@ -1157,7 +1160,7 @@ fn matches_query(def: &CardDef, args: &CatalogQueryArgs, tokens_allowed: bool) -
         return false;
     }
 
-    // R3538002: a card id in `defId` names its past ids too.
+    // R3538002: a card id in `defId` names its past ids too, and R9157000 the card with others fused in.
     let def_ids = as_list(&args.def_id);
     if !def_ids.is_empty() && !def_ids.iter().any(|entry| names_card(entry, &def.id)) {
         return false;
@@ -1334,6 +1337,9 @@ pub fn fused_head_len(def_id: &str) -> Option<usize> {
     Some("t-".len() + digits + 1)
 }
 
+/// R9157000: marks a readable fused id's kept ingredient, and precedes a digest id's identity.
+pub const KEPT_INGREDIENT_MARK: &str = "!";
+
 /// R468: whether a fused id is a digest.
 pub fn is_digest_id(def_id: &str) -> bool {
     match fused_head_len(def_id) {
@@ -1343,26 +1349,31 @@ pub fn is_digest_id(def_id: &str) -> bool {
 }
 
 pub(crate) fn copy_spec(entry: &FusedIngredient) -> FusedIngredient {
+    let mark = |flag: Option<bool>| flag.filter(|set| *set);
     FusedIngredient {
         def_id: entry.def_id.clone(),
-        radiant: if entry.radiant == Some(true) {
-            Some(true)
-        } else {
-            None
-        },
+        radiant: mark(entry.radiant),
+        kept: mark(entry.kept),
     }
 }
 
-/// R179, R468, R469: a fused id's ingredients in order, Radiant marks kept; a digest reads its definition's
-/// `ingredients` (`None` without one).
-pub fn fused_id_specs(state: Option<&GameState>, def_id: &str) -> Option<Vec<FusedIngredient>> {
+/// One part of a readable fused id, bare of parentheses and marks.
+#[derive(Clone, Copy)]
+struct SpelledIngredient<'a> {
+    def_id: &'a str,
+    radiant: bool,
+    kept: bool,
+}
+
+/// R179, R469, R9157000: a readable fused id's parts, split at top-level `+`; `None` for a digest, an
+/// empty part or an id no Fuse minted.
+fn spelled_ingredients(def_id: &str) -> Option<Vec<SpelledIngredient<'_>>> {
     let head = fused_head_len(def_id)?;
     if is_digest_id(def_id) {
-        let known = find_def(state, def_id)?.ingredients.as_ref()?;
-        return Some(known.iter().map(copy_spec).collect());
+        return None;
     }
     let bytes = def_id.as_bytes();
-    let mut specs: Vec<FusedIngredient> = Vec::new();
+    let mut parts = Vec::new();
     let mut depth: i32 = 0;
     let mut start = head;
     for at in head..=bytes.len() {
@@ -1372,28 +1383,83 @@ pub fn fused_id_specs(state: Option<&GameState>, def_id: &str) -> Option<Vec<Fus
         } else if ch == Some(b')') {
             depth -= 1;
         } else if (ch == Some(b'+') && depth == 0) || at == bytes.len() {
-            let mut part = &def_id[start..at];
-            let radiant = part.ends_with(RADIANT_INGREDIENT_MARK);
-            if radiant {
-                part = &part[..part.len() - RADIANT_INGREDIENT_MARK.len()];
-            }
-            let name = if part.len() >= 2 && part.starts_with('(') && part.ends_with(')') {
-                &part[1..part.len() - 1]
-            } else {
-                part
+            let part = &def_id[start..at];
+            let (part, kept) = match part.strip_suffix(KEPT_INGREDIENT_MARK) {
+                Some(rest) => (rest, true),
+                None => (part, false),
             };
-            specs.push(FusedIngredient {
-                def_id: name.to_string(),
-                radiant: if radiant { Some(true) } else { None },
+            let (part, radiant) = match part.strip_suffix(RADIANT_INGREDIENT_MARK) {
+                Some(rest) => (rest, true),
+                None => (part, false),
+            };
+            let name = part
+                .strip_prefix('(')
+                .and_then(|inner| inner.strip_suffix(')'))
+                .unwrap_or(part);
+            if name.is_empty() {
+                return None;
+            }
+            parts.push(SpelledIngredient {
+                def_id: name,
+                radiant,
+                kept,
             });
             start = at + 1;
         }
     }
-    if specs.iter().all(|spec| !spec.def_id.is_empty()) {
-        Some(specs)
-    } else {
-        None
+    Some(parts)
+}
+
+/// R179, R468, R469: a fused id's ingredients in order, marks kept; a digest reads its definition's
+/// `ingredients` (`None` without one).
+pub fn fused_id_specs(state: Option<&GameState>, def_id: &str) -> Option<Vec<FusedIngredient>> {
+    if is_digest_id(def_id) {
+        let known = find_def(state, def_id)?.ingredients.as_ref()?;
+        return Some(known.iter().map(copy_spec).collect());
     }
+    let parts = spelled_ingredients(def_id)?;
+    Some(
+        parts
+            .into_iter()
+            .map(|part| FusedIngredient {
+                def_id: part.def_id.to_string(),
+                radiant: part.radiant.then_some(true),
+                kept: part.kept.then_some(true),
+            })
+            .collect(),
+    )
+}
+
+pub(crate) fn spelled_ingredient_count(def_id: &str) -> Option<usize> {
+    spelled_ingredients(def_id).map(|parts| parts.len())
+}
+
+/// R9157000: the card `def_id` is: a fusion's kept ingredient, walked down, else itself (R9157001's Fused
+/// tokens too). "Is this card X" compares this, never `def_id`.
+pub fn identity_of(def_id: &str) -> &str {
+    let mut id = def_id;
+    loop {
+        let Some(head) = fused_head_len(id) else {
+            return id;
+        };
+        let kept = if is_digest_id(id) {
+            id[head..]
+                .split_once(KEPT_INGREDIENT_MARK)
+                .map(|(_, identity)| identity)
+        } else {
+            spelled_ingredients(id)
+                .and_then(|parts| parts.iter().find(|part| part.kept).map(|part| part.def_id))
+        };
+        match kept {
+            Some(kept) => id = kept,
+            None => return id,
+        }
+    }
+}
+
+/// R9157000: whether `def_id` is card `wanted`, fused into or not. A fused `wanted` names itself alone.
+pub fn is_card(def_id: &str, wanted: &str) -> bool {
+    def_id == wanted || identity_of(def_id) == wanted
 }
 
 /// §5.1, R387: a pool never offers the generating card; `self_def_ids` are ADDED to the caller's exclusions,

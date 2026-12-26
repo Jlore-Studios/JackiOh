@@ -5,20 +5,21 @@
 
 use std::sync::Arc;
 
-use serde_json::json;
+use serde_json::{Value, json};
 
 use jackioh_engine::PlayerId;
 use jackioh_server::actor::clock::initial_clocks;
 use jackioh_server::app::{App, now_ms};
-use jackioh_server::bot_api::conduct::{admit, hour_start, reassess};
-use jackioh_server::bot_api::store::{BotConductRow, BotHourCountsRow, BotStandingUpdate};
+use jackioh_server::bot_api::conduct::{Change, admit, hour_start, reassess};
+use jackioh_server::bot_api::store::{BotConductRow, BotHourCountsRow, BotStandingRow, BotStandingUpdate};
 use jackioh_server::config::{
-    BOT_CLOCK_TURNS_BREACH_PERMILLE, BOT_CONDUCT_HOUR_MS, BOT_CONDUCT_MIN_GAMES, BOT_GAME_REFUSED_MAX,
-    BOT_HOUR_REFUSALS_MAX, BOT_STRIKES_TO_REVIEW, BOT_SUSPENSION_BASE_MS, BOT_THROTTLED_GAMES_PER_HOUR,
+    BOT_CLOCK_TURNS_BREACH_PERMILLE, BOT_CONDUCT_HOUR_MS, BOT_CONDUCT_MIN_GAMES, BOT_GAME_MALFORMED_MAX,
+    BOT_GAME_REFUSED_MAX, BOT_HOUR_REFUSALS_MAX, BOT_STRIKES_TO_REVIEW, BOT_SUSPENSION_BASE_MS,
+    BOT_THROTTLE_CLEAN_GAMES, BOT_THROTTLED_GAMES_PER_HOUR,
 };
 use jackioh_server::db::store::MatchRow;
 use jackioh_server::notifications::store::NotificationKind;
-use jackioh_shared::bot_conduct::{BotPlayMode, BotStanding, ConductSignal, GameEnding};
+use jackioh_shared::bot_conduct::{BotPlayMode, BotStanding, ConductReading, ConductSignal, GameEnding};
 
 use crate::support::common::{api_expect, bot_app, bot_call, mint_bot};
 use crate::support::deps::{TEST_CATALOG_VERSION, record_logs};
@@ -416,4 +417,111 @@ async fn r7860012_the_owners_list_reads_an_ended_suspension_as_probation() {
     let path = format!("/api/account/bots/{}", b.token_id);
     api_expect(200, &b.app, "DELETE", &path, &b.owner.token, json!({})).await;
     assert_eq!(listed().await, json!("probation"));
+}
+
+/// A standing token's reasons, as its own route and its owner's health read both answer them.
+async fn reasons_of(b: &Bench) -> Value {
+    let (status, _, own) = bot_call(&b.app, "GET", "/api/bot/v1/standing", &b.token, json!(null), None).await;
+    assert_eq!(status, 200, "{own}");
+    let path = format!("/api/account/bots/{}/standing", b.token_id);
+    let health = api_expect(200, &b.app, "GET", &path, &b.owner.token, json!(null)).await;
+    assert_eq!(health["standing"]["reasons"], own["reasons"], "one standing, two reads");
+    own["reasons"].clone()
+}
+
+fn signals(reasons: &[ConductReading]) -> Vec<ConductSignal> {
+    reasons.iter().map(|reading| reading.signal).collect()
+}
+
+/// The stored standing row.
+async fn row_of(b: &Bench) -> BotStandingRow {
+    q!(b.app, bot_standing_get(&b.token_id)).expect("the token's standing")
+}
+
+/// `b`'s token, qualified, throttled for running out its clock at `at + 1_000`.
+async fn throttle(b: &Bench, at: i64) -> Change {
+    set(b, BotStanding::Good, 0, None).await;
+    played(b, BOT_CONDUCT_MIN_GAMES, at, stalling).await;
+    let change = reassess(&b.app, &b.token_id, at + 1_000).await.expect("a change");
+    assert_eq!(change.to, BotStanding::Throttled);
+    assert_eq!(signals(&change.reasons), vec![ConductSignal::ClockTurns]);
+    change
+}
+
+#[tokio::test]
+async fn r9412000_a_throttled_token_keeps_its_reasons_after_a_clean_game() {
+    let b = bench().await;
+    let start = now_ms();
+    let change = throttle(&b, start).await;
+    let told = reasons_of(&b).await;
+    assert_eq!(told, json!(change.reasons), "figures included");
+    played(&b, 1, start + 2_000, |_, _| {}).await;
+    assert_eq!(reassess(&b.app, &b.token_id, start + 3_000).await, None, "no change of standing");
+    assert_eq!(standing_of(&b).await, BotStanding::Throttled);
+    assert_eq!(reasons_of(&b).await, told);
+}
+
+#[tokio::test]
+async fn r9412000_a_suspended_token_keeps_its_reasons_when_another_game_ends() {
+    let b = bench().await;
+    let start = now_ms();
+    played(&b, 1, start, |_, game| {
+        game.refused = i32::try_from(BOT_GAME_REFUSED_MAX).expect("a max") + 1;
+    })
+    .await;
+    let change = reassess(&b.app, &b.token_id, start + 1_000).await.expect("a change");
+    assert_eq!(change.to, BotStanding::Suspended);
+    assert_eq!(signals(&change.reasons), vec![ConductSignal::GameRefused]);
+    let held = row_of(&b).await;
+    // A clean game that was still running, then one past a different hard limit.
+    played(&b, 1, start + 2_000, |_, _| {}).await;
+    assert_eq!(reassess(&b.app, &b.token_id, start + 3_000).await, None);
+    assert_eq!(row_of(&b).await, held);
+    played(&b, 1, start + 4_000, |_, game| {
+        game.malformed = i32::try_from(BOT_GAME_MALFORMED_MAX).expect("a max") + 1;
+    })
+    .await;
+    assert_eq!(reassess(&b.app, &b.token_id, start + 5_000).await, None);
+    assert_eq!(row_of(&b).await, held, "its reasons, strikes and end");
+}
+
+#[tokio::test]
+async fn r9412000_a_new_decision_replaces_the_reasons() {
+    // Recovered: clean games lift the throttle, and its reasons go with it.
+    let b = bench().await;
+    let start = now_ms();
+    throttle(&b, start).await;
+    played(&b, BOT_THROTTLE_CLEAN_GAMES, start + 2_000, |_, _| {}).await;
+    let change = reassess(&b.app, &b.token_id, start + 3_000).await.expect("lifted");
+    assert_eq!((change.to, change.reasons), (BotStanding::Good, Vec::new()));
+    assert_eq!(reasons_of(&b).await, json!([]));
+
+    // Struck: the suspension says why it, not the throttle, began.
+    let b = bench().await;
+    let start = now_ms();
+    throttle(&b, start).await;
+    played(&b, 1, start + 2_000, flooding).await;
+    let change = reassess(&b.app, &b.token_id, start + 3_000).await.expect("struck");
+    assert_eq!(change.to, BotStanding::Suspended);
+    assert_eq!(signals(&change.reasons), vec![ConductSignal::GameRefused]);
+    assert_eq!(reasons_of(&b).await, json!(change.reasons));
+}
+
+#[tokio::test]
+async fn r9412000_a_strike_in_the_pass_that_lapses_a_suspension_writes_its_own_reasons() {
+    let b = bench().await;
+    let start = now_ms();
+    played(&b, 1, start, flooding).await;
+    let first = reassess(&b.app, &b.token_id, start + 1_000).await.expect("suspended");
+    assert_eq!(signals(&first.reasons), vec![ConductSignal::GameRefused]);
+    let ends = first.suspended_until.expect("an end");
+    played(&b, 1, ends, |_, game| {
+        game.malformed = i32::try_from(BOT_GAME_MALFORMED_MAX).expect("a max") + 1;
+    })
+    .await;
+    // Suspended before and after, but a new suspension.
+    let again = reassess(&b.app, &b.token_id, ends).await.expect("struck again");
+    assert_eq!((again.from, again.to, again.strikes), (BotStanding::Suspended, BotStanding::Suspended, 2));
+    assert_eq!(signals(&again.reasons), vec![ConductSignal::GameMalformed]);
+    assert_eq!(row_of(&b).await.reasons, again.reasons);
 }

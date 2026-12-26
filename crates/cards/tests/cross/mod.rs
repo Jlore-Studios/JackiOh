@@ -40,7 +40,7 @@ pub fn ids(cards: &[CardInstance]) -> Vec<String> {
 
 /// §8 #99 Craft a Card's result, made the way the card makes it (R77) without its two Discovers: the
 /// definitions go into `subsystems.fuse` as never-cards, and the result is a fresh non-Radiant hand
-/// card costing 0, so a card joining the pools (R380) moves nothing. `re_entry.rs`'s `craft` is the same.
+/// card costing 0, so a card joining the pools (R380) moves nothing.
 pub fn craft_fused(
     g: &mut jackioh_engine::testkit::Scenario,
     player: jackioh_engine::PlayerId,

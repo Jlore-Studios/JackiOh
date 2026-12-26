@@ -95,6 +95,18 @@ mod tests {
         (format!("{OFFER_OPTION_PREFIX}{at}"), cards[at].clone())
     }
 
+    /// Played on a seed whose first `past` (or current) option acts nothing from a hand: an old Tatches the
+    /// Totem (M #87) summons itself out of it after a tribal play like this one.
+    fn played_for_a_pick(radiant: bool, prefix: &str, past: bool) -> Scenario {
+        let seed = seed_where(prefix, |seed| {
+            let s = played(radiant, seed);
+            let def = def_of(Some(s.state()), &place_of(&s, past).1);
+            let face = if radiant { &def.radiant } else { &def.base };
+            !face.text.contains("in your hand")
+        });
+        played(radiant, &seed)
+    }
+
     fn added(s: &Scenario) -> Vec<CardInstance> {
         s.hand(P1).into_iter().filter(|card| card.def_id != KEEPER).collect()
     }
@@ -129,7 +141,7 @@ mod tests {
 
         #[test]
         fn r5261004_picking_the_past_one_adds_it_and_this_gains_3_3() {
-            let mut s = played(false, "ball-knower-past");
+            let mut s = played_for_a_pick(false, "ball-knower-past", true);
             let (place, card) = place_of(&s, true);
             s.answer(pick::mode(&place));
             let got = added(&s);
@@ -141,7 +153,7 @@ mod tests {
 
         #[test]
         fn r5261004_picking_a_current_one_adds_it_and_this_gains_nothing() {
-            let mut s = played(false, "ball-knower-now");
+            let mut s = played_for_a_pick(false, "ball-knower-now", false);
             let (place, card) = place_of(&s, false);
             s.answer(pick::mode(&place));
             assert_eq!(crate::def_ids(&added(&s)), vec![card]);
@@ -168,7 +180,7 @@ mod tests {
 
         #[test]
         fn r5261004_picking_the_past_one_adds_it_radiant_and_this_gains_6_6() {
-            let mut s = played(true, "ball-knower-radiant-past");
+            let mut s = played_for_a_pick(true, "ball-knower-radiant-past", true);
             let (place, card) = place_of(&s, true);
             s.answer(pick::mode(&place));
             let got = added(&s);
@@ -180,7 +192,7 @@ mod tests {
 
         #[test]
         fn r5261004_picking_a_current_one_adds_it_radiant_and_this_gains_nothing() {
-            let mut s = played(true, "ball-knower-radiant-now");
+            let mut s = played_for_a_pick(true, "ball-knower-radiant-now", false);
             let (place, card) = place_of(&s, false);
             s.answer(pick::mode(&place));
             let got = added(&s);

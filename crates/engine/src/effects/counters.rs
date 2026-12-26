@@ -158,7 +158,7 @@ fn owned_copies(state: &GameState, player: PlayerId, def_id: &str) -> Vec<CardIn
             .chain(field)
             .chain(cards.resolving.iter());
         out.extend(
-            all.filter(|card| card.owner == player && card.def_id == def_id)
+            all.filter(|card| card.owner == player && crate::catalog::is_card(&card.def_id, def_id))
                 .cloned(),
         );
     }

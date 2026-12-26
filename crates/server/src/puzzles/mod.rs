@@ -525,7 +525,7 @@ pub async fn get_next(app: &Arc<App>, req: Req) -> ApiResult {
     let rating = match &req.caller {
         Some(caller) => {
             let profile_id = caller.profile.id.clone();
-            let mut tx = app.db.begin(Some(&profile_id)).await?;
+            let mut tx = app.db.begin(None).await?;
             let rating = tx
                 .puzzle_profiles_get(&profile_id)
                 .await?
@@ -690,7 +690,7 @@ pub async fn get_me(app: &Arc<App>, req: Req) -> ApiResult {
     ensure_open(app)?;
     let caller = caller_of(&req)?;
     let now = now_ms();
-    let mut tx = app.db.begin(Some(&caller.profile.id)).await?;
+    let mut tx = app.db.begin(None).await?;
     let player = tx
         .puzzle_profiles_get(&caller.profile.id)
         .await?
@@ -920,7 +920,7 @@ async fn settle(
     too_fast: bool,
 ) -> Result<Option<Settled>, ApiError> {
     let now = attempt.at;
-    let mut tx = app.db.begin(Some(&attempt.profile_id)).await?;
+    let mut tx = app.db.begin(None).await?;
     let mut player = tx
         .puzzle_profiles_lock(&PuzzleProfile::start(&attempt.profile_id, now))
         .await?;
@@ -1009,7 +1009,7 @@ pub async fn get_solution(app: &Arc<App>, req: Req) -> ApiResult {
     let caller = caller_of(&req)?;
     let puzzle_id = req.params.get("id").cloned().unwrap_or_default();
     let not_found = || ApiError::new(ApiErrorCode::NotFound, "attempt that puzzle first");
-    let mut tx = app.db.begin(Some(&caller.profile.id)).await?;
+    let mut tx = app.db.begin(None).await?;
     let Some(row) = tx.puzzles_get(&puzzle_id).await? else {
         return Err(not_found());
     };

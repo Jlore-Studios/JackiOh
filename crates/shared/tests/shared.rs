@@ -4,6 +4,8 @@
 
 #[path = "again.rs"]
 mod again;
+#[path = "battlegrounds.rs"]
+mod battlegrounds;
 #[path = "board.rs"]
 mod board;
 #[path = "bot_arena.rs"]

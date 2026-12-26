@@ -1,8 +1,8 @@
-//! C+ #30 Felinor Fuser (SPEC §8.7 row 30, §6.3, R77, R102, R179, R352, R380, R387, R405, R65, R177, R767000, R1080, R113).
+//! C+ #30 Felinor Fuser (SPEC §8.7 row 30, §6.3, R77, R102, R179, R9157001, R352, R380, R387, R405, R65, R177, R767000, R1080, R113).
 //! Two chained Discovers, the shape #98 Heroic Power's Stitching makes them (R352). Each offers three
 //! different non-token Felinor-tagged Units of every set (R380, R405) at or under the face's printed
-//! cost (R65), never Felinor Fuser itself (R387). The Fuse target is this unit on the field (R77, R102,
-//! R179); fused Cries never run. Radiant ingredients lend their Radiant face to both forms (§6.3, R77).
+//! cost (R65), never Felinor Fuser itself (R387). They are fused together with this unit on the
+//! field (R77, R102, R179, R9157001); fused Cries never run. Radiant ingredients lend their Radiant face to both forms (§6.3, R77).
 
 use jackioh_engine::effects::{chosen_options, discover_from_catalog, fuse_cards};
 use jackioh_engine::prelude::*;
@@ -52,7 +52,7 @@ fn discover(ctx: &EffectContext<'_>, offer: Offer, picks: &[String]) -> Effect {
     discover_from_catalog(json_as(args))
 }
 
-fn felinor_fuser(radiant: bool, offer: Offer) -> Script {
+fn felinor_fuser(radiant: bool, offer: Offer, together: bool) -> Script {
     Script {
         cry: Some(hook(move |ctx| vec![discover(ctx, offer, &[])])),
         resume: IndexMap::from([(
@@ -68,11 +68,14 @@ fn felinor_fuser(radiant: bool, offer: Offer) -> Script {
                 if picks.len() < PICKS {
                     return vec![discover(ctx, offer, &picks)];
                 }
-                // The unit fused onto is this one, while it still stands on the field (R77).
+                // R9157001: fused together with this one, while it still stands on the field (R77).
                 let Some(self_) = ctx.self_.as_ref() else {
                     return vec![];
                 };
                 let mut args = json!({ "defIds": picks, "targetInstanceId": self_.id });
+                if together {
+                    args["together"] = json!(true);
+                }
                 if radiant {
                     args["radiantIngredients"] = json!(true);
                 }
@@ -83,43 +86,36 @@ fn felinor_fuser(radiant: bool, offer: Offer) -> Script {
     }
 }
 
-pub fn script() -> CardScripts {
+/// Both faces' limits and prompts, and whether the picks are fused together with this (R9157001).
+fn fuser_scripts([base, radiant]: [(Option<i32>, &'static str); 2], together: bool) -> CardScripts {
+    let face = |radiant, (max_cost, prompt)| felinor_fuser(radiant, Offer { max_cost, prompt }, together);
     CardScripts {
-        base: felinor_fuser(
-            false,
-            Offer {
-                max_cost: Some(MAX_COST),
-                prompt: "Discover a cheap Felinor Unit",
-            },
-        ),
-        radiant: felinor_fuser(
-            true,
-            Offer {
-                max_cost: Some(MAX_COST_RADIANT),
-                prompt: "Discover a cheap Radiant Felinor Unit",
-            },
-        ),
+        base: face(false, base),
+        radiant: face(true, radiant),
     }
+}
+
+const OFFERS: [(Option<i32>, &str); 2] = [
+    (Some(MAX_COST), "Discover a cheap Felinor Unit"),
+    (Some(MAX_COST_RADIANT), "Discover a cheap Radiant Felinor Unit"),
+];
+
+pub fn script() -> CardScripts {
+    fuser_scripts(OFFERS, true)
+}
+
+/// R767000: before issue #9157 the picks were fused into it (R9157001); `KEPT_SCRIPTS` keeps it.
+pub fn script_before_9157() -> CardScripts {
+    fuser_scripts(OFFERS, false)
 }
 
 /// R767000: kept for replays through v0.5.2, whose Discovers offered a Felinor Unit of any cost.
 pub fn script_v0_5_2() -> CardScripts {
-    CardScripts {
-        base: felinor_fuser(
-            false,
-            Offer {
-                max_cost: None,
-                prompt: "Discover a Felinor Unit",
-            },
-        ),
-        radiant: felinor_fuser(
-            true,
-            Offer {
-                max_cost: None,
-                prompt: "Discover a Radiant Felinor Unit",
-            },
-        ),
-    }
+    let any = [
+        (None, "Discover a Felinor Unit"),
+        (None, "Discover a Radiant Felinor Unit"),
+    ];
+    fuser_scripts(any, false)
 }
 
 #[cfg(test)]
@@ -334,6 +330,18 @@ mod tests {
                 }
                 // R77: min(sum of printed costs, 4) — the Fuser's 3 alone with any Felinor reaches the cap.
                 assert_eq!(js(&fused_def.cost), json!(4));
+            }
+
+            #[test]
+            fn r9157001_it_and_both_picks_become_one_fused_felinor_token() {
+                crate::register_all();
+                let (s, _) = fused(false, None);
+                let fuser = s.unit(P1, 2).expect("the Fuser left its zone");
+                let def = def_of(Some(s.state()), &fuser.def_id);
+                assert_eq!(def.name, "Fused Felinor");
+                assert!(def.token && def.is_token());
+                assert!(def.tags.contains(&Tag::Felinor));
+                assert_eq!(identity_of(&fuser.def_id), fuser.def_id);
             }
 
             #[test]
