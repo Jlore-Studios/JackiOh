@@ -35720,6 +35720,13 @@
     "9462": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-26T23:58:07Z",
+        "difficulty": "medium",
+        "provider": "claude-3",
+        "tier": "strong",
+        "why": "No line of the rule holds: no engine rules, AI, migration or cross-crate contract; a cache in crates/wasm/core and kept text in the web wrapper, four files, every binding's signature and answer unchanged."
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
