@@ -34381,10 +34381,13 @@
         ],
         "building": [],
         "ends": "2026-12-26T13:38:25Z",
+        "lifted": true,
+        "lifted_at": "2026-12-26T12:16:23Z",
         "paths": [
           "e2e/scripts/spec-map.json"
         ],
-        "since": "2026-12-26T11:38:25Z"
+        "since": "2026-12-26T11:38:25Z",
+        "why": "#9405, which it waited behind, no longer shares a file with it, so it may be built"
       },
       "handoff": {
         "at": "2026-12-26T11:23:04Z",
