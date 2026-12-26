@@ -28499,6 +28499,8 @@
         ],
         "building": [],
         "ends": "2026-12-26T17:32:26Z",
+        "lifted": true,
+        "lifted_at": "2026-12-26T17:32:30Z",
         "paths": [
           "scripts/ci-scope.sh",
           "crates/server/src/battlegrounds/actor.rs",
@@ -28508,7 +28510,8 @@
           "apps/web/src/wire/serverConfig.ts",
           "crates/tools/tests/acceptance.rs"
         ],
-        "since": "2026-12-26T15:32:26Z"
+        "since": "2026-12-26T15:32:26Z",
+        "why": "it waited 120 minutes behind #9065, #9400, #9438 and #9464, the most an item waits for files it shares (`hold_minutes`), so it is built anyway"
       },
       "handoff": {
         "at": "2026-12-26T15:11:09Z",
