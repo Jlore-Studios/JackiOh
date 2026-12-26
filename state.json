@@ -36462,10 +36462,8 @@
     "what": "build #9258 on claude-4"
   },
   "last_sweep": {
-    "at": "2026-12-26T17:57:36Z",
-    "notes": [
-      "#9451 is held for `claude-4` until 12:00 (5-hour usage is 70%, too close to its 70% cap to start a long run (it starts under 60%))"
-    ],
+    "at": "2026-12-26T18:05:43Z",
+    "notes": [],
     "since": "2026-09-30T11:21:05Z"
   },
   "loop_deliveries": {
@@ -37178,7 +37176,7 @@
     "51986846417": "2026-12-26T18:03:32Z",
     "51986947009": "2026-12-26T18:04:23Z"
   },
-  "loop_tick": "2026-12-26T17:57:36Z",
+  "loop_tick": "2026-12-26T18:05:43Z",
   "machine_disk": {
     "issue": null,
     "reading": {
