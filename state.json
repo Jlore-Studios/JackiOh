@@ -60076,7 +60076,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "9411": {
+        "at": "2026-12-26T09:42:06Z",
+        "why": "Confirmed: pool.rs stops a tier at 480 or stocked buckets, and pick_where (puzzles/store.rs:457) leaves out every tried puzzle, so 'try again' never helps. R8356003's ceiling only ends passes for unreachable buckets. Keep small: no table; time rush_candidates on a bigger pool."
+      }
+    },
     "auto_approved": [
       "2026-12-25T13:48:11Z",
       "2026-12-25T13:48:11Z",
