@@ -45,5 +45,6 @@
 {"day":"2026-12-24","site":"staging","database_mb":95},
 {"day":"2026-12-25","site":"account","usage_dollars":14.97},
 {"day":"2026-12-25","site":"production","database_mb":70},
-{"day":"2026-12-25","site":"staging","database_mb":98}
+{"day":"2026-12-25","site":"staging","database_mb":98},
+{"day":"2026-12-26","site":"production","database_mb":71}
 ]
