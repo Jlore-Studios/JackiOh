@@ -347,6 +347,37 @@ fn r1853001_the_same_seed_rolls_the_same_offering() {
     assert_eq!(market(&one), market(&two));
 }
 
+/// #9450: a held pool shift moves a set lot without the `pool-probe` feature, so a pull request's tests see
+/// what the daily probe does.
+#[test]
+fn a_held_pool_shift_rotates_the_marketplaces_set_lots() {
+    const SET_TABLE: &[MarketLot] = &[MarketLot {
+        pool: MarketPool::Set(SetName::BossX),
+        count: 1,
+    }];
+    let state = board("held-pool-shift", "p1", json!({}), json!({}));
+    let cards: Vec<String> = registered_catalog()
+        .values()
+        .filter(|def| MARKET_CARDS.contains(&def.id.as_str()))
+        .map(|def| def.id.clone())
+        .collect();
+    assert_eq!(cards.len(), MARKET_CARDS.len());
+    for seed in ["held-pool-shift-0", "held-pool-shift-1", "held-pool-shift-2"] {
+        let first_place = |shift: usize| {
+            let first = with_pool_shift(shift, || {
+                roll_offers(&state, &mut Rng::new(seed, 0), SET_TABLE, P1)[0]
+                    .def_id
+                    .clone()
+            });
+            cards
+                .iter()
+                .position(|id| *id == first)
+                .expect("a card of the set")
+        };
+        assert_eq!(first_place(1), (first_place(0) + 1) % cards.len(), "{seed}");
+    }
+}
+
 #[test]
 fn r1853002_the_price_rule_and_an_offer_moves_within_a_tenth_as_it_is_rolled() {
     register();

@@ -133,6 +133,32 @@ async fn r4008000_a_wrong_code_sent_again_counts_once_and_a_malformed_one_never(
     assert_eq!(duos_get(&app, &who, IP, &unheld_code(2)).await.0, 404);
 }
 
+#[tokio::test(start_paused = true)]
+async fn r4008000_battlegrounds_lobby_codes_share_the_allowance() {
+    let (app, [host, who]) = app_with_accounts(["Host", "Pal"]).await;
+    let path = |code: &str| format!("/api/battlegrounds/lobbies/{code}");
+    let (status, made) =
+        from_ip(&app, "POST", "/api/battlegrounds/lobbies", &host.token, OTHER_IP, json!({})).await;
+    assert_eq!(status, 201, "{made}");
+    let real = path(made["code"].as_str().expect("a code"));
+    for n in 0..CODE_TRIES_PER_ACCOUNT_PER_HOUR {
+        let code = unheld_code(n);
+        let (status, body) = match n % 3 {
+            0 => from_ip(&app, "GET", &path(&code), &who.token, IP, Value::Null).await,
+            1 => from_ip(&app, "POST", &format!("{}/join", path(&code)), &who.token, IP, Value::Null).await,
+            _ => duos_get(&app, &who, IP, &code).await,
+        };
+        assert_eq!(status, 404, "{body}");
+        // A member's own is no guess.
+        assert_eq!(from_ip(&app, "GET", &real, &host.token, OTHER_IP, Value::Null).await.0, 200);
+    }
+    for (method, path) in [("GET", real.clone()), ("POST", format!("{real}/join"))] {
+        let (status, body) = from_ip(&app, method, &path, &who.token, IP, Value::Null).await;
+        assert_eq!((status, error_code(&body)), (429, "rate_limited"), "{method}: {body}");
+    }
+    assert_eq!(duos_get(&app, &host, OTHER_IP, &unheld_code(500)).await.0, 404, "the host spent none");
+}
+
 /// Every future started before any is awaited; the answers in order. `release` runs once each has been
 /// polled once, so a future held up by what `release` frees is held up with the others, not run alone.
 async fn join_all<F: Future>(futures: Vec<F>, release: impl FnOnce()) -> Vec<F::Output> {

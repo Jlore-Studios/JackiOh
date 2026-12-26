@@ -35,6 +35,7 @@ import (
 	"github.com/Jlore-Studios/JackiOh/bot/go/internal/identity"
 	"github.com/Jlore-Studios/JackiOh/bot/go/internal/journal"
 	"github.com/Jlore-Studios/JackiOh/bot/go/internal/logins"
+	"github.com/Jlore-Studios/JackiOh/bot/go/internal/memory"
 	"github.com/Jlore-Studios/JackiOh/bot/go/internal/plan"
 	"github.com/Jlore-Studios/JackiOh/bot/go/internal/providers"
 	"github.com/Jlore-Studios/JackiOh/bot/go/internal/py"
@@ -78,6 +79,9 @@ var StartNow = sweep.StartNow
 var GithubEnv = config.GithubEnv
 
 var saying sync.Mutex
+
+// MemoryEvery is how often a run reads the memory while it works.
+var MemoryEvery = 5 * time.Second
 
 func say(line string) {
 	saying.Lock()
@@ -621,10 +625,15 @@ func CmdWork(cfg *config.Config, args *Args) int {
 			worker.StartUsage = poller.ReadUsage(provider.Model)
 		}
 	}
+	unwatch := worker.WatchMemory(MemoryEvery, func(line string) { say("work: " + line) })
 	result := worker.Run()
+	unwatch()
 	keepLogin()
 	Summary(fmt.Sprintf("### Work: %s\n\n%s\n", py.Str(result.Get("status")), py.Str(result.GetOr("reason", ""))))
 	say(fmt.Sprintf("work: %s: %s", py.Str(result.Get("status")), py.Str(result.GetOr("reason", ""))))
+	if worker.Memory.Len() > 0 {
+		say("work: " + memory.Said(worker.Memory))
+	}
 	if session := result.Obj("session"); session != nil {
 		say("work: " + journal.SessionLine(session))
 	}

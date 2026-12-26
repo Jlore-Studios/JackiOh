@@ -3820,6 +3820,23 @@ pub static KEPT_SCRIPTS: &[KeptScript] = &[
         "fragment:vainglorious-balance-changes-iv",
         crate::scripts::vainglorious::c190_deal_with_the_devil::script_before_9131,
     ),
+    // R767000, R7784010, R9305000, R9305001: Radiant Midas passed the backrow by, Radiant Scout Mine took a
+    // standing Unit, and Radiant Grumpjaw read a token's printed 0/0.
+    (
+        crate::scripts::vainglorious::c035_grumpjaw::ID,
+        "fragment:radiant-midas-s-touch-scout-mine-and-grumpjaw-do-what-their",
+        crate::scripts::vainglorious::c035_grumpjaw::script_before_9305,
+    ),
+    (
+        crate::scripts::vainglorious::c115_scout_mine::ID,
+        "fragment:radiant-midas-s-touch-scout-mine-and-grumpjaw-do-what-their",
+        scout_mine_before_9305,
+    ),
+    (
+        crate::scripts::vainglorious::c190_deal_with_the_devil::ID,
+        "fragment:radiant-midas-s-touch-scout-mine-and-grumpjaw-do-what-their",
+        crate::scripts::vainglorious::c190_deal_with_the_devil::script_before_9305,
+    ),
     (
         crate::scripts::vainglorious::c191_vain_crystal::ID,
         "fragment:vainglorious-balance-changes-iv",
@@ -4371,6 +4388,12 @@ pub static KEPT_SCRIPTS: &[KeptScript] = &[
         COST_READ_KEY,
         snom_bunny_before_9456,
     ),
+    // #9234 (R767000, R9234000): Trigor's chain mark, before its Death read the turn's first Trigor death.
+    (
+        crate::scripts::training_grounds::c025_trigor::ID,
+        "fragment:trigor-summons-the-next-one-only-if-it-is-the-first-trigor",
+        crate::scripts::training_grounds::c025_trigor::script_before_first_death,
+    ),
 ];
 
 /// R9456000, R767000: the fragment since which six cards read a permanent's cost, not the price paid.
@@ -4425,6 +4448,16 @@ pub(crate) fn total_compromise_before_9456() -> CardScripts {
 /// R767000, R9456000.
 pub(crate) fn snom_bunny_before_9456() -> CardScripts {
     crate::scripts::stinkyscape_plus::c025_snom_bunny::script_before_balance_v()
+}
+
+/// R767000, R9305000: Scout Mine as before #9305, which took a Unit standing in the backrow. Built here, not in the
+/// card's file, so its code lines cross no level (R5558000).
+pub(crate) fn scout_mine_before_9305() -> CardScripts {
+    let face = |every| crate::scripts::vainglorious::c115_scout_mine::scout_mine(every, true, true);
+    CardScripts {
+        base: face(false),
+        radiant: face(true),
+    }
 }
 
 /// R767000, R8854002: KY's Constant as before #8854, which took any number not already 3. Built here, not in
@@ -8396,6 +8429,50 @@ mod tests {
                 });
             }
         }
+        let stem = KEY.strip_prefix(FRAGMENT_KEY).expect("a fragment key");
+        let order = &HISTORY.order;
+        let shipped_as = order
+            .iter()
+            .position(|version| {
+                HISTORY
+                    .fragments
+                    .get(version)
+                    .is_some_and(|shipped| shipped == stem)
+            })
+            .unwrap_or(order.len());
+        let newest_before = &order[shipped_as - 1];
+        for (id, before) in kept {
+            let at = kept_row(newest_before, id).expect("a kept row covers the version before it");
+            assert_eq!((KEPT_SCRIPTS[at].0, KEPT_SCRIPTS[at].1), (id, KEY));
+            assert!(std::ptr::fn_addr_eq(KEPT_SCRIPTS[at].2, before), "{id}");
+            for version in &order[shipped_as..] {
+                assert_ne!(
+                    kept_row(version, id),
+                    Some(at),
+                    "{version} runs the build's script"
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn r9305000_r767000_games_before_it_fold_the_three_under_their_kept_scripts() {
+        const KEY: &str = "fragment:radiant-midas-s-touch-scout-mine-and-grumpjaw-do-what-their";
+        type Builder = fn() -> CardScripts;
+        let kept: [(&str, Builder); 3] = [
+            (
+                crate::scripts::vainglorious::c035_grumpjaw::ID,
+                crate::scripts::vainglorious::c035_grumpjaw::script_before_9305,
+            ),
+            (
+                crate::scripts::vainglorious::c115_scout_mine::ID,
+                scout_mine_before_9305,
+            ),
+            (
+                crate::scripts::vainglorious::c190_deal_with_the_devil::ID,
+                crate::scripts::vainglorious::c190_deal_with_the_devil::script_before_9305,
+            ),
+        ];
         let stem = KEY.strip_prefix(FRAGMENT_KEY).expect("a fragment key");
         let order = &HISTORY.order;
         let shipped_as = order

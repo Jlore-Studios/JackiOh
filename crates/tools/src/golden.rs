@@ -131,10 +131,10 @@ const STINKYSCAPE_FIXTURE: &str = include_str!("../tests/fixtures/stinkyscape-go
 #[cfg(test)]
 const START_FIXTURE_SEED: u32 = 58;
 
-/// The golden seed `STINKYSCAPE_FIXTURE` records: 27, found by #7130's method. Of seeds 1..=120, only 9, 27, 94, 109
-/// and 115 replay identically with every pool rotated since #9280; 27's game has 41 steps.
+/// The golden seed `STINKYSCAPE_FIXTURE` records: 94, found by #7130's method. Of seeds 1..=120, only 9 (11 steps)
+/// and 94 (50) replay identically with every pool rotated, the Marketplace's lots included (#9450).
 #[cfg(test)]
-const STINKYSCAPE_FIXTURE_SEED: u32 = 27;
+const STINKYSCAPE_FIXTURE_SEED: u32 = 94;
 
 /// The state hash `DEALT_FIXTURE` ends on. Refresh it with the record, on a deliberate change to the fold.
 pub(crate) const DEALT_HASH: &str = "928fe3bd";
@@ -154,8 +154,8 @@ pub(crate) const CLASSIC_HASH: &str = "78106798";
 /// The state hash `MEDITATIVE_FIXTURE` ends on.
 pub(crate) const MEDITATIVE_HASH: &str = "48ae00fe";
 
-/// The state hash `STINKYSCAPE_FIXTURE` ends on, re-recorded with #9157.
-pub(crate) const STINKYSCAPE_HASH: &str = "135959c0";
+/// The state hash `STINKYSCAPE_FIXTURE` ends on, re-recorded with #9450.
+pub(crate) const STINKYSCAPE_HASH: &str = "697dc721";
 
 /// The pinned played co-op record: `golden record --duos-seed DUOS_PLAYED_SEED` (#8559).
 const DUOS_PLAYED_FIXTURE: &str = include_str!("../tests/fixtures/duos-played-golden.json");

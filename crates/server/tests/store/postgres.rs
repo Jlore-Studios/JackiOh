@@ -43,7 +43,7 @@ const TRUNCATE: &str = "truncate
   public.trios, public.decks,
   public.loadout_deck_cards, public.loadout_decks, public.loadouts,
   public.collection_grants, public.collection,
-  public.battlegrounds_games,
+  public.battlegrounds_lobbies, public.battlegrounds_games,
   public.code_attempts, public.invite_codes, public.profiles, auth.users
   restart identity cascade";
 
@@ -1353,6 +1353,89 @@ mod concurrency {
         assert_eq!(took, Some(seeks[0].clone()));
         assert!(refused.is_none(), "the second claim of one seek is refused");
         assert_eq!(next, Some(seeks[1].clone()));
+        ctx.finish().await;
+    }
+
+    /// How long a leave holds its lobby while the game's end waits for it.
+    const LEAVE_HOLD: std::time::Duration = std::time::Duration::from_millis(300);
+
+    /// R9258003: a leave writes every seat again, and the game's end that waited for it still leaves nobody Ready.
+    #[tokio::test]
+    async fn r9258003_a_game_that_ends_during_a_leave_reopens_its_lobby_with_nobody_ready() {
+        use jackioh_run::battlegrounds::BgPace;
+        use jackioh_server::battlegrounds::lobby_store::{BgLobby, BgLobbySeat, BgLobbyWrite};
+        use jackioh_server::battlegrounds::store::{BgGameRow, BgSave, BgSeatRow};
+        use jackioh_server::config::BG_LOBBY_TTL_MS;
+
+        let Some(ctx) = setup().await else { return };
+        let now = now_ms();
+        let people = [ctx.active_profile().await, ctx.active_profile().await, ctx.active_profile().await];
+        let mut game = BgGameRow {
+            id: uuid(),
+            version: 1,
+            content_version: "v".to_string(),
+            state: Some("{}".to_string()),
+            created_at: now,
+            saved_at: now,
+            ended_at: None,
+            voided: false,
+            seats: people
+                .iter()
+                .map(|id| BgSeatRow { profile_id: Some(id.clone()), ..BgSeatRow::default() })
+                .collect(),
+        };
+        once!(ctx.db, None, |tx| tx.battlegrounds_create(&game)).expect("the game");
+        let made = BgLobby {
+            code: "BGLEAVE".to_string(),
+            seats: (0..)
+                .zip(&people)
+                .map(|(joined, id)| Some(BgLobbySeat::Person { profile_id: id.clone(), ready: true, joined }))
+                .collect(),
+            pace: BgPace::Normal,
+            rev: 0,
+            created_at: now,
+            expires_at: now + BG_LOBBY_TTL_MS,
+            game_id: None,
+        };
+        let created = once!(ctx.db, None, |tx| tx.bg_lobbies_create(&made)).expect("the lobby");
+        assert_eq!(created, BgLobbyWrite::Done);
+        let mut started = made.stamped(now);
+        started.game_id = Some(game.id.clone());
+        let written = once!(ctx.db, None, |tx| tx.bg_lobbies_write(&started)).expect("the start");
+        assert_eq!(written, BgLobbyWrite::Done);
+
+        let racing_pool = ctx.racing(2).await;
+        let racing = Db::Pg(racing_pool.clone(), super::super::test_only_engine_keys());
+        let mut leave = racing.begin(None).await.expect("the leave's transaction");
+        let held = must(leave.bg_lobbies_lock_of(&people[0]).await.expect("the lock"), "the lobby");
+        let mut left = held.stamped(now + 1);
+        left.free(&people[0]);
+        assert_eq!(leave.bg_lobbies_write(&left).await.expect("the leave"), BgLobbyWrite::Done);
+
+        game.seats.iter_mut().for_each(|seat| seat.over = true);
+        let end = BgSave {
+            id: game.id.clone(),
+            held: game.version,
+            content_version: game.content_version.clone(),
+            state: None,
+            at: now + 2,
+            voided: false,
+            seats: game.seats.clone(),
+        };
+        let mut ending = Box::pin(async { once!(racing, None, |tx| tx.battlegrounds_save(&end)) });
+        assert!(
+            tokio::time::timeout(LEAVE_HOLD, &mut ending).await.is_err(),
+            "the game's end waits for the leave"
+        );
+        leave.commit().await.expect("the leave commits");
+        assert!(ending.await.expect("the game's end"));
+
+        let mut open = left.stamped(now + 2);
+        open.game_id = None;
+        open.unready_all();
+        let read = once!(ctx.db, None, |tx| tx.bg_lobbies_get(&open.code)).expect("the read");
+        assert_eq!(read, Some(open));
+        racing_pool.close().await;
         ctx.finish().await;
     }
 }

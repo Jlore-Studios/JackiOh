@@ -794,7 +794,7 @@ func (x *Worker) checks() []*gates.GateResult {
 		x.ScopedGates = gates.ForChange(x.Gates, gates.ReadChange(x.Wt.Cwd, x.BaseSHA, x.Env))
 	}
 	results = append(results, gates.RunAll(x.ScopedGates, x.Wt.Cwd, x.Env, x.SecondsLeft)...)
-	x.readMemory() // the install and the typecheck are what a machine job's memory goes on
+	x.readMemory()
 	x.MarkPreExisting(results)
 	x.checksStep(results)
 	return results

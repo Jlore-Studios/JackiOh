@@ -14,6 +14,7 @@ import (
 	"github.com/Jlore-Studios/JackiOh/bot/go/internal/py"
 	"github.com/Jlore-Studios/JackiOh/bot/go/internal/pyjson"
 	"github.com/Jlore-Studios/JackiOh/bot/go/internal/queue"
+	"github.com/Jlore-Studios/JackiOh/bot/go/internal/reviewrule"
 	statemod "github.com/Jlore-Studios/JackiOh/bot/go/internal/state"
 )
 
@@ -158,14 +159,15 @@ func (x *Deliverer) forgetRetry(number int) {
 }
 
 // auditFirst holds pull request `number` for a strong model's final audit (#8695) unless one already approved
-// its head: `review_floor` strong, so the review run takes an Opus seat, another subscription's first
-// (`plan.ReviewSeat`). Returns the comment's line, or "" when the audit has approved it.
+// its head: `review_floor` strong, so the review run takes an Opus seat, and the head it waits at
+// (`queue.AuditKey`), so that seat is another subscription's while one can give it (`plan.ReviewSeat`). Returns
+// the comment's line, or "" when the audit has approved it.
 func (x *Deliverer) auditFirst(number int, why string) string {
 	votes := pyjson.Obj(x.Record(number).Get("votes"))
 	if x.audited(votes) {
 		return ""
 	}
-	x.remember(number, pyjson.New("review_floor", "strong"))
+	x.remember(number, pyjson.New("review_floor", "strong", queue.AuditKey, py.OrStr(votes.Get("sha"), "")))
 	return fmt.Sprintf("No person merges it, but %s, so a strong model audits it first. ", why) +
 		x.waitForReview(number, votes, x.Labels(number), "hard")
 }
@@ -178,38 +180,10 @@ func (x *Deliverer) audited(votes *pyjson.Object) bool {
 		return false
 	}
 	builtBy := py.OrStr(votes.Get("built_by"), "")
-	other := builtBy != "" && x.strongElsewhere(builtBy)
-	reviews, _ := votes.Get("reviews").([]any)
-	for _, r := range pyjson.Objs(reviews) {
-		tier := py.OrStr(r.Get("tier"), "")
-		if tier == "" {
-			tier = x.Cfg.Pool.FamilyTier(py.OrStr(r.Get("family"), ""))
-		}
-		if tier == "strong" && (!other || py.OrStr(r.Get("provider"), "") != builtBy) {
-			return true
-		}
-	}
-	return false
-}
-
-// strongElsewhere is whether a set-up subscription other than `builtBy` can give a strong review.
-func (x *Deliverer) strongElsewhere(builtBy string) bool {
-	for _, provider := range x.Cfg.Pool.Ordered() {
-		if provider.ID == builtBy || !provider.Enabled || !slices.Contains(provider.Roles, "review") {
-			continue
-		}
-		if provider.Login != "machine" {
-			if has := x.Cfg.Secrets.Has(provider.Secret); has != nil && !*has {
-				continue
-			}
-		}
-		for _, seat := range x.Cfg.Pool.Seats(provider) {
-			if seat.Tier == "strong" {
-				return true
-			}
-		}
-	}
-	return false
+	other := builtBy != "" && x.Cfg.Pool.StrongElsewhere(builtBy, x.Cfg.Secrets)
+	return slices.ContainsFunc(reviewrule.StrongFrom(votes, x.Cfg.Pool.FamilyTier), func(by string) bool {
+		return !other || by != builtBy
+	})
 }
 
 // loosened is why the branch's change weakens a check that judges it (`mergegate.Loosens`), or "".
