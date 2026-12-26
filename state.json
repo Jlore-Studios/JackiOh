@@ -32435,6 +32435,13 @@
     "9387": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-26T05:37:43Z",
+        "difficulty": "medium",
+        "provider": "claude-3",
+        "tier": "strong",
+        "why": "no hard line holds: one filter in one card script in crates/cards plus its kept script, ruling and fragment, about 6 files, nothing in crates/engine/src or crates/ai/src and no migration"
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
