@@ -34329,7 +34329,7 @@
       "started_at": "2026-12-26T11:41:13Z",
       "stop_requested": false,
       "taken_asks": [],
-      "verdict_rounds": 0
+      "verdict_rounds": 1
     },
     "9430": {
       "action": "review",
