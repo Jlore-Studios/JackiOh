@@ -425,8 +425,13 @@ pub fn meaning(event: &str) -> &'static str {
         "loop.crashed" => {
             "A background loop (the matchmaker, the series sweeper, the match reaper, the retention purge, \
              the challenge sweeper, the co-op sweeper, the Battlegrounds sweeper, the daily-games sweeper, the dashboard's daily \
-             figures, the store's heartbeat, the bot pool, the puzzle pool or the Puzzle Rush sweeper) panicked. The email's `loop` field names it. It restarts by itself, but the \
+             figures, the store's heartbeat, the database token's renewal, the bot pool, the puzzle pool or the Puzzle Rush sweeper) panicked. The email's `loop` field names it. It restarts by itself, but the \
              panic is a bug."
+        }
+        "db.token.refused" => {
+            "AWS gave the server no new database token. It asks again every few seconds, but once the token \
+             it holds runs out, an hour after it was given at most, no new database connection opens. Check \
+             the site's AWS key and the rule it holds."
         }
         "loop.returned" => "A background loop returned, which none should. It restarts by itself.",
         "api.rejections.unusual" => {
