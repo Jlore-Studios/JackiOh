@@ -35902,7 +35902,7 @@
       "pending_request": false,
       "provider": "claude-7",
       "queued_at": "2026-12-26T19:20:35Z",
-      "review_floor": "strong",
+      "review_floor": "",
       "review_notes": "",
       "run_id": "51996341358",
       "runs_on": "ubuntu-latest",
