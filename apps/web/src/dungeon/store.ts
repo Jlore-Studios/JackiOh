@@ -48,6 +48,7 @@ import {
   DUNGEON_STORAGE_VERSION,
 } from "./config.ts";
 import { EMPTY_RUN_STATS } from "./emptyStats.ts";
+import { namedRefusal } from "./map/RunDisplay.tsx";
 import { todayDate } from "./seed.ts";
 
 export type DungeonMode = "sandbox" | "campaign";
@@ -672,7 +673,8 @@ function step(from: Core, live: Live, action: RunAction): Core | StatusLine {
     const refusal = messageOf(cause);
     return { say: () => t(refusal) };
   }
-  if ("error" in reduced) return { say: () => t(reduced.error) };
+  // #9310: named when drawn too (R711000), from the content the run is played on.
+  if ("error" in reduced) return { say: () => t(namedRefusal(live.content, reduced.error)) };
   const next: Live = { ...live, run: reduced.state, file: { ...live.file, log: [...live.file.log, action] } };
   if (!runFinished(next.run)) {
     // R3502000: every save banks the session.
