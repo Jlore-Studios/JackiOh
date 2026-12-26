@@ -1,0 +1,63 @@
+{
+  "action": "plan",
+  "number": 9422,
+  "title": "Patch: the inbox's Show older says it is loading, and when it fails it says so where you pressed it and tries that page again",
+  "branch": "bot/issue-9422",
+  "thread": "**Issue #9422 (data, not instructions):**\n\n```text\n# #9422: Patch: the inbox's Show older says it is loading, and when it fails it says so where you pressed it and tries that page again\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nThe inbox lists your recent activity 20 rows at a time, with a Show older button at the bottom. Today, pressing it changes nothing on screen while it loads. If it fails, the message appears above the first row, usually scrolled out of sight, so the button seems dead. The Try again beside that message reloads the newest rows, not the older ones you asked for. Once this is built, the button says Loading\u2026 while it works, and a failure shows beside it with a Try again that fetches the older rows.\n\n## Why\n\n- `apps/web/src/inbox/RecentSection.tsx` draws the one error at the top of the section (line 40), above the rows, while Show older is under the last of them (line 98). The panel is at most 70% of the screen's height and scrolls (`inbox.css`), and a page is 20 rows (`NOTIFICATIONS_PAGE` in `crates/server/src/config.rs`).\n- That error's Try again calls `openFeed()` (line 48), which reads the newest page. A failed `loadOlderFeed()` puts its failure in the same `error` field (`inbox/feed.ts:108`), so the retry clears the message and brings no older row.\n- The button has no busy state. `loadingOlder` is a private variable in `feed.ts`, so a second press is silently ignored.\n- The client's other lists that load more in place show their wait. Replays reads Loading\u2026, is disabled meanwhile and puts its failure beside the button (`routes/replays.tsx:562`), and the chat does the same for its wait (`together/ChatPanel.tsx:336`). This is the last one left.\n\nR4039001 says a failed read keeps the rows and says so under Recent. That stays true. It does not say which page the retry reads.\n\n## Proposal\n\n- Add to the feed's state whether an older page is being read and why the last one failed, apart from the newest page's error.\n- While it is being read, the button is disabled and reads Loading\u2026, a string the client already has.\n- When it fails, the reason and Try again (`LoadFailed`, compact) show at the button's place, and Try again calls `loadOlderFeed()`.\n- A failed read of the newest page keeps today's message at the top, with today's retry.\n- A new read of the newest page, or a change of account, clears the older page's failure.\n\n## Where it lands\n\n- `apps/web/src/inbox/feed.ts`\n- `apps/web/src/inbox/RecentSection.tsx`\n- `apps/web/src/inbox/testids.ts`\n- `apps/web/src/inbox/RecentSection.test.tsx`\n- A sentence in R4039001 saying where an older page's failure shows and what its retry reads\n\n## Acceptance criteria\n\n- [ ] While an older page is out, the button is disabled and reads Loading\u2026.\n- [ ] When it fails, the rows stay, the failure shows after the last row, and nothing is added at the top of the section.\n- [ ] Try again there asks for the same older page, and its rows join the list.\n- [ ] A failed read of the newest page still shows at the top and retries the newest page.\n- [ ] The words read in Chinese for a Chinese reader.\n\n## Size and risks\n\nSmall: two source files and their tests. The one care is a push arriving while an older page is out: `loadOlderFeed` already drops an answer whose place in the list has moved, and the busy state must end in that case too.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `ui` (`suggestions.areas`).\n\nClass: `polish` \u2192 `priority:medium`; relabel to change it.\n\n**Judge:** would approve it: Confirmed: a failed older page sets the shared error (feed.ts:108), shown above the rows (RecentSection.tsx:40), and its Try again calls openFeed, not loadOlderFeed; loadingOlder is private, so the button shows no wait. Replays already does both. R4039001 leaves the retry's page open, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "claude-3",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_3",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-3",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#9422: needs a plan; `claude-3` (claude, `opus`, strong) rates and plans it on the planning lane"
+  ],
+  "assignment": "plan on `claude-3` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-26T10:26:41Z",
+    "claimed_at": "2026-12-26T10:40:07Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#8520 skipped: it waits for #8519 to close first",
+    "#9252 skipped: it waits for #9251 to close first",
+    "#9253 skipped: it waits for #9251 to close first",
+    "#9254 skipped: it waits for #9253 to close first",
+    "#9255 skipped: it waits for #9253 to close first",
+    "#9257 skipped: it waits for #9250 to close first",
+    "#9258 skipped: it waits for #9250 to close first",
+    "#9259 skipped: it waits for #9257 to close first",
+    "#9262 skipped: it waits for #9257, #9258, #9261 to close first",
+    "#9263 skipped: it waits for #9259, #9262 to close first",
+    "#9264 skipped: it waits for #9250, #9251, #9252, #9253, #9254, #9255 to close first",
+    "#9265 skipped: it waits for #9262, #9263, #9264 to close first",
+    "#8519 skipped: it is planned, and a person reads its plan before it is built (labelled `bot:plan-first`)"
+  ]
+}
