@@ -64,11 +64,15 @@ pub struct VoidMatchInput {
 pub type ActorDeps = Arc<crate::app::App>;
 
 /// `one_tx!(db, |t| expr)`: a single store call (SURFACE §11.2) with `begin` … `commit`; `expr` returns
-/// `Result<_, StoreError>`. An error rolls back.
+/// `Result<_, StoreError>`. An error rolls back. It begins as nobody; `one_tx!(db, subject, |t| expr)` begins
+/// as `subject` (`Option<&str>`): the one `expr`'s first statement runs as, whoever asked (`pg::begin`, #9429).
 macro_rules! one_tx {
     ($db:expr, |$t:ident| $body:expr) => {
+        $crate::actor::contracts::one_tx!($db, None, |$t| $body)
+    };
+    ($db:expr, $subject:expr, |$t:ident| $body:expr) => {
         async {
-            let mut $t = $db.begin(None).await?;
+            let mut $t = $db.begin($subject).await?;
             let _ = &mut $t;
             let out = $body;
             $t.commit().await?;
