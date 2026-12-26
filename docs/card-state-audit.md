@@ -58,7 +58,7 @@ Before this issue none of these said its state anywhere. Both faces show it unle
 | VG #123 Commander of the Guard | Whether it gained its line | Both | After "this attacks her attacker too" |
 | VG #178 Manor Attendant | Whether it gained its Death | Both | After "gain" |
 | S #26 ZolarKeth | Whether it gained its end of turn | Both | After "End of turn" |
-| VG #191 Vain Crystal | The share of Health it was infused with | Both | After "the share of its Health this was infused with" |
+| VG #191 Vain Crystal | The share of Health it was infused with | Both | After "that much Health" |
 | C+ #26 Tommy Tempo | The mana you would lose | Holder | After "per mana lost" |
 | IA #61 Meltdown Charge | The mana you would have left | Holder | After "for each mana you have left" |
 | M #5 Death by 1000 cuts | X | Holder | After "Echo X" |

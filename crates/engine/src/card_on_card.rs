@@ -158,7 +158,10 @@ fn exile_by_auras(sink: &mut EngineSink<'_>, sources: &[String]) -> bool {
             let Some(live) = find_instance(sink.state, &card.id).cloned() else {
                 continue;
             };
-            if !crate::zones::acts_on_field(sink.state, &live) {
+            // R9131021: else the check starts over for ever on a card that stays.
+            if !crate::zones::acts_on_field(sink.state, &live)
+                || crate::zones::cant_be_exiled(sink.state, &live)
+            {
                 continue;
             }
             crate::zones::exile_to_pile(sink, live);

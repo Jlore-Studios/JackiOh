@@ -97,8 +97,8 @@ The same pool holds back two more plays (`hold_back` runs the holds in this orde
 other play for the next). Classic+ #18 Gullible Treatler (`AI_HELD_WHILE_DOOMED`, R5691020) is played only
 while its field glow, read as if it stood on the seat's field now (`condition_active`), is off: its own
 script's reading of "control a Field Spell or Trap", either player's on its Radiant face. Its Trade stays.
-Felinors vs Humans #37 Old Grum (`AI_HELD_UNSUPPORTED`, R5691021) is not Tradable (R7867003), so the AI keeps
-it until it may play it: only while a card of the seat's hand or field frees it, by vanillaing a Unit or
+Felinors vs Humans #37 Old Grum (`AI_HELD_UNSUPPORTED`, R5691021) may be traded while it is held (R7403000)
+and is played only while a card of the seat's hand or field frees it, by vanillaing a Unit or
 making one attack by its running face's text (`FREEING_PHRASES`, `frees_held`, R5888008), a card of the
 seat's hand gives a Unit Taunt or more stats by its running face's text (`SUPPORT_PHRASES`,
 `supports_in_hand`) or no other card can be played, at any point of the turn.
@@ -238,6 +238,17 @@ A Cleave splash in the walk lands on every unit it strikes. A unit without Taunt
 passed, is met as its earlier hits and splashes left it: gone once destroyed, or back as its Reborn body. Each
 splash spends the pools in the engine's order, and a Trample attacker's sends what it deals beyond the unit's
 health to the hero (§4.4 step 9) (`splash_trample_read`, R4805000, #4805; off in `GREEDY_EVAL`).
+A hit in the walk that would kill the hero by itself goes to a guard on its side (§4.4 step 4a, R1204):
+a face-up Unit atop its pile whose first `LethalHit` replacement redirects to itself (`guards_lethal_hits`:
+Unan, the Drone Battleship's Shield Layer, and any Unit that copies or fuses that text), through that guard's
+own Armor, wearing none of the hero's and spending the pools at the guard. A guard the hit would destroy
+passes it to the next one, and a Trample excess past the guard comes back to the hero. Smaller hits land, and so
+does every hit once the guards are gone. A guard makes the order matter, so where one catches a hit the
+attacks left after the Taunts are read in five orders and the largest counts: smallest first, largest first,
+and each guard attacked first by the smallest attackers, by the smallest that breaks it alone, or by all but
+the smallest killing blow (`FreeOrder`). A backrow card is never read, so a face-down Final Gambit changes
+nothing. An Indestructible Taunt (Mechanic Break mk3's walls, R5865966) is walked last, takes no damage and
+gives no Trample excess (`lethal_guard_read`, R9318000, #9318; off in `GREEDY_EVAL`).
 Each hit on the defending hero in the walk meets the Armor its earlier hits have worn off it (R5183000); a
 Pierce hit, an aura's Armor and a hero immune to damage wear nothing (`armor_wear_read`, R5228000, #5228; off
 in `GREEDY_EVAL`). The reply's and the move order's price of a hit on that hero (`face_value`) adds `hero_armor`

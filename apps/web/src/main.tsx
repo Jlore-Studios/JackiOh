@@ -118,6 +118,7 @@ const HotseatRoute = routeChunks.hotseat?.Screen ?? null;
 const DevDuosRoute = routeChunks.duosDev?.Screen ?? null;
 const FxGalleryRoute = routeChunks.fxGallery?.Screen ?? null;
 const PuzzleDevRoute = routeChunks.puzzleDev?.Screen ?? null;
+const BattlegroundsDevRoute = routeChunks.battlegroundsDev?.Screen ?? null;
 const DuosRoute = routeChunks.duos.Screen;
 const LobbyScreen = routeChunks.lobby.Screen;
 const ReplaysRoute = routeChunks.replays.Screen;
@@ -806,6 +807,14 @@ export function App(): ReactElement {
       return (
         <EngineGate>
           <PuzzleDevRoute />
+        </EngineGate>
+      );
+    }
+    if (path === paths.battlegroundsDev) {
+      if (BattlegroundsDevRoute === null) return <NotFound path={path} />;
+      return (
+        <EngineGate>
+          <BattlegroundsDevRoute />
         </EngineGate>
       );
     }
