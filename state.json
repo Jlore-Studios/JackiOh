@@ -22433,6 +22433,12 @@
         "tiers": {
           "claude": "strong"
         }
+      },
+      "wip": {
+        "at": "2026-12-26T04:17:05Z",
+        "provider": "claude-7",
+        "sha": "3f05b31497061c85eb5430ac6c3f2fb2100c9415",
+        "start": "be9b0517e225ecbf71844bcb13818d6ad6a9b4ec"
       }
     },
     "9066": {
