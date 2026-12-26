@@ -3,6 +3,9 @@
 //! generates `PUZZLE_GENERATE_PER_PASS` seeds off the runtime, `PUZZLE_GENERATE_CONCURRENCY` at once, under
 //! the server's catalog, and stores what they make; then the loop sleeps `PUZZLE_POOL_PASS_MS`. Closed, or in
 //! end-to-end mode, where the specs share its cores and stock their own (`e2e`), it generates nothing.
+//!
+//! R9411000: a tier marked since its last turn, an account having few of its puzzles left, generates its seeds
+//! however many it holds.
 
 use std::sync::Arc;
 use std::time::Duration;
@@ -52,12 +55,12 @@ pub struct PassReport {
     pub refused: usize,
 }
 
-/// The goal families a tier generates: Hard makes no Win puzzle (§17.5, R8364006).
+/// The goal families a tier generates (§17.5): Hard's are a chain deal's alone (R9269000).
 pub(super) fn families(tier: Tier) -> Vec<GoalFamily> {
-    GoalFamily::ALL
-        .into_iter()
-        .filter(|family| tier != Tier::Hard || *family != GoalFamily::Win)
-        .collect()
+    match tier {
+        Tier::Easy | Tier::Medium => GoalFamily::ALL.to_vec(),
+        Tier::Hard | Tier::HallOfFame => GoalFamily::CHAIN.to_vec(),
+    }
 }
 
 /// One pass over the tiers.
@@ -71,12 +74,22 @@ pub async fn pass(app: &Arc<App>, generator: Generator) -> StoreResult<PassRepor
             .await?;
         tx.commit().await?;
         let room = usize::try_from(PUZZLE_POOL_TIER_MAX - counts.iter().sum::<i64>()).unwrap_or(0);
-        if room == 0 || counts.iter().all(|count| *count >= PUZZLE_POOL_LOW_WATER) {
+        let short = room > 0 && counts.iter().any(|count| *count < PUZZLE_POOL_LOW_WATER);
+        // R9411000: taken once the tier's read has succeeded and before its seeds run, so a failed read
+        // keeps the mark and one set while they run is the next pass's. Taken of a short tier too, so it
+        // starts no second pass.
+        let wanted = app.puzzles.take_wanted(tier);
+        if !short && !wanted {
             continue;
         }
+        let run = if wanted {
+            PUZZLE_GENERATE_PER_PASS
+        } else {
+            PUZZLE_GENERATE_PER_PASS.min(room)
+        };
         let kinds = families(tier);
         let first = usize::try_from(super::random_below(kinds.len() as i64)).unwrap_or(0);
-        let seeds: Vec<(String, GoalFamily)> = (0..PUZZLE_GENERATE_PER_PASS.min(room))
+        let seeds: Vec<(String, GoalFamily)> = (0..run)
             .map(|k| (uuid::Uuid::new_v4().to_string(), kinds[(first + k) % kinds.len()]))
             .collect();
         for batch in seeds.chunks(PUZZLE_GENERATE_CONCURRENCY.max(1)) {

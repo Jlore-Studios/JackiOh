@@ -146,7 +146,7 @@ pub async fn get_hall(app: &Arc<App>, req: Req) -> ApiResult {
     if let Some(caller) = &req.caller {
         let profile_id = &caller.profile.id;
         let now = now_ms();
-        let mut tx = app.db.begin(Some(profile_id)).await?;
+        let mut tx = app.db.begin(None).await?;
         solved = tx
             .puzzle_profiles_get(profile_id)
             .await?

@@ -62,12 +62,12 @@ mod tests {
         s.hand(P1).into_iter().filter(|card| card.def_id != FILLER).collect()
     }
 
-    /// #5888: it costs (2) on both faces (#3142's (1) before).
+    /// #9280: it costs (3) on both faces (#5888's (2) before).
     #[test]
-    fn it_costs_2_on_both_faces() {
+    fn it_costs_3_on_both_faces() {
         for radiant in [false, true] {
             let s = board(radiant, json!([]));
-            assert_eq!(effective_cost(s.state(), s.card(ETHICS), Default::default()), 2, "radiant {radiant}");
+            assert_eq!(effective_cost(s.state(), s.card(ETHICS), Default::default()), 3, "radiant {radiant}");
         }
     }
 

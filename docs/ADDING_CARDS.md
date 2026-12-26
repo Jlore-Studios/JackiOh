@@ -39,6 +39,8 @@ The catalog and pool counts elsewhere (the web's deck builder, Almanac and patch
 before yours, so a pending-claimed card needs no edit there (R646). What stays hand-kept is the proof: `tests/cross/catalog.rs`'s rows and
 `src/census.rs`, each set's counts, rarities, tokens and tag counts written once and never computed from `catalog.json` (#108, #2581).
 BUILD's must-pass tables take no row for a new card; its own tests are the record (CLAUDE.md rule 6).
+A card that rolls a chance or range it prints reports it with `report_chance`, `report_then` or `report_hit` (R8856000), keeping its script on the same side of the pools' code-line marks (`classify` lists the readers if it moves), and joins `CHANCE_DEF_IDS`; one that only
+draws a random card, Unit or place takes a row in `docs/stats-audit.md`. `stats_audit.rs` and `acceptance.rs` fail without (R8856001).
 A new tag needs no server migration: `seed-catalog` checks each entry's tags against the engine's `Tag::ALL`, and `public.cards` keeps no list of its own (R5435000).
 
 **A card of a set that has not shipped** (R1420: the Meditative set was one while issue #496 built it, and the Meditative+ set while issue #1173 built it, until it shipped in v0.3.15, R1178000; the Stinkyscape set while issue #1836 built it, until its release, issue #1884, R1857000; the Training Grounds set while tracker #2193 built it, until its release, issue #2204, R2194000; and the Stinkyscape+ set while tracker #3533 built it, until its release, issue #3573, R3535000; the single-player Infinite Assault set was held, while tracker #4576 built it, on a stage of its own, `HeldSinglePlayer`, R4577000, until its release, #4597; and the Felinors vs Humans set while tracker #5220 built it, until wave 1's release, issue #5222, R5222000; the Stinkyscape++ set while tracker #5676 built it, R5680000, its foundation, issue #5680, having written every entry, row and a `STUB (#5680):` script; the Vainglorious set is one while tracker #5865 builds it, R5865100, its foundation having written every entry the designer gave text, its rows and a `STUB (#5865):` script, `docs/vainglorious-set.md` VG5 the slices that replace them) differs in five places, the Training Grounds paths below standing for any held set's (the Infinite Assault's foundation, issue #4602, wrote every entry, row and a stub script for #25–#240: each card part replaced its stubs with the scripts and their tests, and corrected its own rows where its build decided otherwise, under `docs/infinite-assault.md` IA11):
@@ -251,7 +253,8 @@ runs over the card tests, refuses one.
 ## 3. The patch, and its order
 
 A change to a card is a patch (R388, R646). No one names its version: `patches ship` names it when it
-ships (R1366000, R3944000): a major when a set ships, and otherwise a micro (the next letters), however
+ships (R1366000, R3944000): a major when a set ships or the owner names the release one
+(`--major <issue>`, R9280001), and otherwise a micro (the next letters), however
 many cards it reprints or plays, for wording alone and for a change to how cards look
 (`apps/web/src/cards/`, claimed with `--visual`, R2529000); never reopen a shipped one. Once a day
 `patches cut` rolls the micros since the newest major or patch into the day's patch, `v0.X.Y`, the

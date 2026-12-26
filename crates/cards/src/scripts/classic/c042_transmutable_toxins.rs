@@ -42,10 +42,11 @@ fn aura<'a>(a: HookArgs<'a>) -> Vec<AuraEntry<'a>> {
 }
 
 /// R8341001: how many Units this Activate reaches.
-fn tokens_rolled(ctx: &mut EffectContext<'_>) -> i32 {
+fn tokens_rolled(ctx: &mut EffectContext<'_>) -> (i32, Effect) {
     let most = param(&*ctx, "tokens");
     let fewest = param(&*ctx, "fewestTokens").min(most);
-    if fewest == most { most } else { fewest + ctx.sink.rng.int(most - fewest + 1) }
+    let count = if fewest == most { most } else { fewest + ctx.sink.rng.int(most - fewest + 1) };
+    (count, report_chance(ChanceRoll::range(count, 0, fewest, most, |count| format!("Reach {count}"))))
 }
 
 /// `rolls`: R8341001's draw of the count, the base face's alone.
@@ -62,12 +63,18 @@ fn face(rolls: bool) -> Script {
             can_activate: None,
             has: None,
             run: hook(move |ctx| {
-                let count = if rolls { tokens_rolled(ctx) } else { param(&*ctx, "tokens") };
-                vec![place_plague_random(json_as(json!({
+                let (count, told) = if rolls {
+                    let (count, told) = tokens_rolled(ctx);
+                    (count, Some(told))
+                } else {
+                    (param(&*ctx, "tokens"), None)
+                };
+                let plague = place_plague_random(json_as(json!({
                     "count": count,
                     "amount": 1,
                     "scope": { "side": "any", "rows": ["units"] },
-                })))]
+                })));
+                told.into_iter().chain([plague]).collect()
             }),
         }],
         ..Script::default()
@@ -102,7 +109,6 @@ mod tests {
     const ECLIPSE: &str = "core-035";
     const STATE_OF_GAME: &str = "classic-041";
     const TIMMY: &str = "stand-in (1) 3/3 Rush, First Strike R6/6 Charge, First Strike";
-    const STOCKPILE: &str = "core-005"; // Stockpile: a spare card (§2.5)
 
     fn tokens_on(s: &Scenario, player: PlayerId, lane: i32) -> i32 {
         s.unit(player, lane).and_then(|unit| unit.counters.plague).unwrap_or(0)
@@ -111,12 +117,12 @@ mod tests {
     fn with_toxins(radiant_face: bool, mine: Value, theirs: Value) -> Scenario {
         scenario(json!({
             "p1": {
-                "hand": [ECLIPSE, STOCKPILE],
+                "hand": [ECLIPSE, SPELL],
                 "backrow": [{ "def": TOXINS, "radiant": radiant_face }],
                 "field": mine,
-                "library": [STOCKPILE],
+                "library": [SPELL],
             },
-            "p2": { "hand": [COLLATERAL, STOCKPILE], "field": theirs, "library": [STOCKPILE, STOCKPILE] },
+            "p2": { "hand": [COLLATERAL, SPELL], "field": theirs, "library": [SPELL, SPELL] },
         }))
     }
 
@@ -164,8 +170,8 @@ mod tests {
             #[test]
             fn recomputed_on_every_change_a_token_placed_later_applies_at_once() {
                 let mut s = scenario(json!({
-                    "p1": { "hand": [ECLIPSE, ECLIPSE, STOCKPILE], "backrow": [TOXINS], "field": [FAUCI] },
-                    "p2": { "hand": [STOCKPILE], "field": [FAUCI] },
+                    "p1": { "hand": [ECLIPSE, ECLIPSE, SPELL], "backrow": [TOXINS], "field": [FAUCI] },
+                    "p2": { "hand": [SPELL], "field": [FAUCI] },
                 }));
                 let theirs = s.unit(PlayerId::P2, 1).map(|unit| unit.id.clone());
                 let mine = s.unit(PlayerId::P1, 1).map(|unit| unit.id.clone());
@@ -175,19 +181,19 @@ mod tests {
                 let first = s.hand(PlayerId::P1).first().map(|card| card.id.clone()).unwrap_or_else(|| ECLIPSE.to_string());
                 s.play(&first, json!({ "targets": [{ "pick": "instance", "instanceId": theirs }] }));
                 assert_eq!(tokens_on(&s, PlayerId::P2, 1), 1);
-                s.expect_stats(&theirs, json!({ "attack": 0, "maxHealth": 6, "health": 3 }));
+                s.expect_stats(&theirs, json!({ "attack": 0, "maxHealth": 7, "health": 4 }));
                 let first = s.hand(PlayerId::P1).first().map(|card| card.id.clone()).unwrap_or_else(|| ECLIPSE.to_string());
                 s.play(&first, json!({ "targets": [{ "pick": "instance", "instanceId": mine }] }));
                 assert_eq!(tokens_on(&s, PlayerId::P1, 1), 1);
-                s.expect_stats(&mine, json!({ "attack": 2, "maxHealth": 8, "health": 5 }));
+                s.expect_stats(&mine, json!({ "attack": 2, "maxHealth": 9, "health": 6 }));
             }
 
             #[test]
             fn s4_5_the_1_1_lowers_max_health_an_enemy_it_brings_to_0_dies_at_the_state_check() {
                 let mut s = scenario(json!({
-                    "p1": { "hand": [TOXINS, STOCKPILE] },
+                    "p1": { "hand": [TOXINS, SPELL] },
                     "p2": {
-                        "hand": [STOCKPILE],
+                        "hand": [SPELL],
                         "field": [{ "def": TIMMY, "counters": { "plague": 3 } }, { "def": VANILLA, "counters": { "plague": 1 } }],
                     },
                 }));
@@ -201,8 +207,8 @@ mod tests {
             #[test]
             fn r5113000_an_indestructible_enemy_takes_none_of_it_and_stands() {
                 let mut s = scenario(json!({
-                    "p1": { "hand": [TOXINS, STOCKPILE] },
-                    "p2": { "hand": [STOCKPILE], "field": [{ "def": STATE_OF_GAME, "counters": { "plague": 3 } }] },
+                    "p1": { "hand": [TOXINS, SPELL] },
+                    "p2": { "hand": [SPELL], "field": [{ "def": STATE_OF_GAME, "counters": { "plague": 3 } }] },
                 }));
                 let state = s.card(STATE_OF_GAME).id.clone();
                 let before = s.stats(&state).max_health;
@@ -359,8 +365,8 @@ mod tests {
             #[test]
             fn an_enemy_it_brings_to_0_max_health_dies() {
                 let mut s = scenario(json!({
-                    "p1": { "hand": [card_spec(TOXINS, true), STOCKPILE] },
-                    "p2": { "hand": [STOCKPILE], "field": [{ "def": VANILLA, "counters": { "plague": 2 } }] },
+                    "p1": { "hand": [card_spec(TOXINS, true), SPELL] },
+                    "p2": { "hand": [SPELL], "field": [{ "def": VANILLA, "counters": { "plague": 2 } }] },
                 }));
                 let vanilla = s.card(VANILLA).id.clone();
                 s.play(TOXINS, json!({ "zone": 1 }));

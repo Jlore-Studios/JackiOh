@@ -182,23 +182,23 @@ mod tests {
             }
 
             #[test]
-            fn r831010_r4440054_cast_on_draw_at_your_start_of_turn_it_loses_the_4_refreshed_mana_and_is_a_14_14() {
+            fn r831010_r4440054_cast_on_draw_at_your_start_of_turn_it_loses_the_5_refreshed_mana_and_is_a_17_17() {
                 let mut s = drawn_at_start(false, json!({}));
                 s.end_turn();
                 let tommy = tommy_on_field(&s).map(|unit| unit.id).unwrap_or_default();
-                s.expect_stats(&tommy, json!({ "attack": 14, "health": 14, "maxHealth": 14 }));
+                s.expect_stats(&tommy, json!({ "attack": 17, "health": 17, "maxHealth": 17 }));
                 assert_eq!(s.state().players[P1].mana.current, 0);
             }
 
             #[test]
-            fn r831010_r4440054_played_from_a_hand_it_loses_what_its_price_left_1_and_is_a_5_5() {
+            fn r831010_r4440054_played_from_a_hand_it_loses_the_2_its_price_left_and_is_an_8_8() {
                 let mut s = scenario(json!({
                     "p1": { "hand": [TOMMY, FILLER], "library": DECK },
                     "p2": { "hand": [FILLER], "library": DECK },
                 }));
                 s.play(TOMMY, json!({}));
                 s.expect_mana(P1, 0);
-                s.expect_stats(TOMMY, json!({ "attack": 5, "health": 5 }));
+                s.expect_stats(TOMMY, json!({ "attack": 8, "health": 8 }));
             }
 
             #[test]
@@ -220,7 +220,7 @@ mod tests {
                 }));
                 step_param(s.card_mut(TOMMY), "per", 1);
                 s.play(TOMMY, json!({}));
-                s.expect_stats(TOMMY, json!({ "attack": 6, "health": 6 }));
+                s.expect_stats(TOMMY, json!({ "attack": 10, "health": 10 }));
             }
 
             #[test]
@@ -259,7 +259,7 @@ mod tests {
                 // Every end-of-turn step ran: the Menace healed to full at the end of p1's turn.
                 assert_eq!(s.card(&menace).damage, 0);
                 assert_eq!(s.state().active, P2);
-                s.expect_health(P1, 22);
+                s.expect_health(P1, 25);
                 // R831010, R4440054: the 3 mana Stockpile left are lost and grow it to 11/11.
                 let tommy = tommy_on_field(&s).map(|unit| unit.id).unwrap_or_default();
                 s.expect_stats(&tommy, json!({ "attack": 11, "health": 11 }));
@@ -305,7 +305,7 @@ mod tests {
                 assert_eq!(s.state().active, P1);
                 assert_eq!(s.state().phase, Phase::Main);
                 // No Cry, so no mana lost.
-                s.expect_mana(P1, 4);
+                s.expect_mana(P1, 5);
             }
 
             #[test]
@@ -321,7 +321,7 @@ mod tests {
                 assert_eq!(s.state().active, P1);
                 assert_eq!(s.state().phase, Phase::Main);
                 // No Cry, so no mana lost.
-                s.expect_mana(P1, 4);
+                s.expect_mana(P1, 5);
             }
 
             #[test]
@@ -384,7 +384,7 @@ mod tests {
                 s.end_turn();
                 assert_eq!(s.state().active, P1);
                 let tommy = tommy_on_field(&s).map(|unit| unit.id).unwrap_or_default();
-                s.expect_stats(&tommy, json!({ "attack": 28, "health": 28 }));
+                s.expect_stats(&tommy, json!({ "attack": 34, "health": 34 }));
                 s.expect_mana(P1, 0);
                 s.play(FREE, json!({}));
                 assert!(cut_short(&s));
@@ -402,7 +402,7 @@ mod tests {
                 }));
                 s.end_turn();
                 let tommy = tommy_on_field(&s).map(|unit| unit.id).unwrap_or_default();
-                s.expect_stats(&tommy, json!({ "attack": 28, "health": 28 }));
+                s.expect_stats(&tommy, json!({ "attack": 34, "health": 34 }));
                 assert!(!has_turn_ends(&s, P1));
                 assert!(!has_turn_ends(&s, P2));
                 let card = first_in_hand(&s, P2);
@@ -498,7 +498,7 @@ mod tests {
                 }));
                 s.play(TOMMY, json!({}));
                 s.expect_mana(P1, 0);
-                s.expect_stats(TOMMY, json!({ "attack": 10, "health": 10, "maxHealth": 10 }));
+                s.expect_stats(TOMMY, json!({ "attack": 16, "health": 16, "maxHealth": 16 }));
             }
 
             #[test]
@@ -518,7 +518,7 @@ mod tests {
         #[test]
         fn r3996202_r767000_the_script_kept_for_v0_6_9n_gains_health_alone_for_each_mana_lost() {
             crate::under_kept(TOMMY, script_v0_6_9n(), || {
-                for (radiant, attack, health) in [(false, 2, 5), (true, 4, 10)] {
+                for (radiant, attack, health) in [(false, 2, 8), (true, 4, 16)] {
                     let mut s = scenario(json!({
                         "p1": { "hand": [card_spec(TOMMY, radiant), FILLER], "library": DECK },
                         "p2": { "hand": [FILLER], "library": DECK },
@@ -534,7 +534,7 @@ mod tests {
         #[test]
         fn r767000_r3996202_the_script_kept_for_v0_6_5b_gains_attack_and_health_for_each_mana_lost() {
             crate::under_kept(TOMMY, script_v0_6_5b(), || {
-                for (radiant, grown) in [(false, 5), (true, 10)] {
+                for (radiant, grown) in [(false, 8), (true, 16)] {
                     let mut s = scenario(json!({
                         "p1": { "hand": [card_spec(TOMMY, radiant), FILLER], "library": DECK },
                         "p2": { "hand": [FILLER], "library": DECK },

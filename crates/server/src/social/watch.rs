@@ -171,7 +171,9 @@ pub async fn send_spectator_emote(
     frame: String,
 ) {
     let ids: Vec<String> = recipients.iter().map(|(id, _)| id.clone()).collect();
-    let blocked = one_tx!(app.db, |t| t.blocks_with(&sender_id, &ids).await?);
+    let blocked = one_tx!(app.db, Some(&sender_id), |t| t
+        .blocks_with(&sender_id, &ids)
+        .await?);
     match blocked {
         Ok(blocked) => {
             for (recipient_id, socket) in &recipients {
@@ -315,7 +317,7 @@ pub async fn may_watch(
     watcher_id: &str,
     hello: &WatchHello,
 ) -> Result<Option<Watched>, StoreError> {
-    let mut tx = app.db.begin(None).await?;
+    let mut tx = app.db.begin(Some(watcher_id)).await?;
     let allowed = watchable_in(&mut tx, watcher_id, &hello.friend_id, &hello.match_id).await?;
     tx.commit().await?;
     Ok(allowed)

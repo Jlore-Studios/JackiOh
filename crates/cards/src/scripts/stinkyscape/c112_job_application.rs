@@ -133,7 +133,7 @@ fn merit_of(state: &GameState, resume: &CardInstance) -> i32 {
         .position(|rung| *rung == rarity)
         .map_or(0, |at| at as i32);
     let radiant = if resume.radiant { RADIANT_MERIT } else { 0 };
-    rank + cost_now(state, resume).clamp(0, MAX_MANA) + radiant
+    rank + cost_now(state, resume).clamp(0, standard_mana_cap()) + radiant
 }
 
 fn waits_for(merit: i32, waits: Waits) -> &'static [i32] {
@@ -159,10 +159,13 @@ fn draw_wait(rng: &mut Rng, weights: &[i32], waits: Waits) -> i32 {
 
 /// R1865001, §6.1: the wait, a luck-based roll whose better side is the shorter wait, so Lucky
 /// (R1438) and Luck (R987) each reroll it.
-fn roll_wait(ctx: &mut EffectContext<'_>, weights: &[i32], waits: Waits) -> i32 {
+fn roll_wait(ctx: &mut EffectContext<'_>, weights: &[i32], waits: Waits) -> (i32, Effect) {
     let lucky =
         ctx.live_self().map_or(0, |me| lucky_on(&*ctx.state, me)) + luck_of(&*ctx.state, ctx.controller);
-    ctx.rng.lucky(lucky, |rng| draw_wait(rng, weights, waits), i32::min)
+    let turns = ctx.rng.lucky(lucky, |rng| draw_wait(rng, weights, waits), i32::min);
+    let odds = (waits.shortest..).zip(weights).map(|(turns, weight)| (turns, f64::from(*weight)));
+    let odds: Vec<(i32, f64)> = odds.collect::<Vec<_>>().into_iter().rev().collect();
+    (turns, report_chance(ChanceRoll::number(turns, lucky, odds, |turns| format!("{turns} turns"))))
 }
 
 fn factor_of(ctx: &EffectContext<'_>) -> i32 {
@@ -243,18 +246,21 @@ fn send(ctx: &mut EffectContext<'_>, waits: Waits) -> Vec<Effect> {
     let Some(resume) = instance_of(ctx, &TargetSpec::Chosen { index: None }) else {
         return vec![];
     };
-    let turns = if resume.def_id == IKWZKI {
-        waits.longest
+    let (turns, told) = if resume.def_id == IKWZKI {
+        (waits.longest, None)
     } else {
         let merit = merit_of(&*ctx.state, &resume);
-        roll_wait(ctx, waits_for(merit, waits), waits)
+        let (turns, told) = roll_wait(ctx, waits_for(merit, waits), waits);
+        (turns, Some(told))
     };
-    vec![
+    let mut effects: Vec<Effect> = told.into_iter().collect();
+    effects.extend([
         note(RESUME_COST_KEY, json!(cost_now(&*ctx.state, &resume))),
         note(RESUME_WAIT_KEY, json!(turns)),
         set_aside_from_hand(SetAsideArgs::default()),
         complete_this_quest(),
-    ]
+    ]);
+    effects
 }
 
 fn answer(ctx: &mut EffectContext<'_>) -> Vec<Effect> {
@@ -276,14 +282,19 @@ fn stage_completed(waits: Waits) -> TriggerDef {
             Some(UPLOAD_STAGE) => {
                 // R1865001: with no resume sent (R1854001), the weak table.
                 let noted = recalled(ctx, RESUME_WAIT_KEY).and_then(|value| value.as_i64());
-                let turns = match noted {
-                    Some(turns) => turns as i32,
-                    None => roll_wait(ctx, waits.weak, waits),
+                let (turns, told) = match noted {
+                    Some(turns) => (turns as i32, None),
+                    None => {
+                        let (turns, told) = roll_wait(ctx, waits.weak, waits);
+                        (turns, Some(told))
+                    }
                 };
-                vec![
+                let mut effects: Vec<Effect> = told.into_iter().collect();
+                effects.extend([
                     hear_back(HearBackArgs { turns, stage: None }),
                     note(RESUME_WAIT_KEY, Value::Null),
-                ]
+                ]);
+                effects
             }
             Some(INTERVIEW_STAGE) => vec![
                 return_held_to_hand(ReturnHeldArgs {
@@ -411,6 +422,7 @@ mod tests {
     const RUSHER: &str = "core-011";
     const POINTMASTER: &str = "core-020";
     const SILAS: &str = "core-052";
+    const GIGACORP: &str = "vainglorious-109";
     const BIG: &str = "core-025";
     const BIG_LANE: i32 = 5;
     const LAG: &str = "classic-025";
@@ -713,12 +725,13 @@ mod tests {
 
     #[test]
     fn r1865001_merit_is_rarity_cost_and_radiance() {
-        let s = setup("ja-merit", false, &[SILAS, MENACE]);
+        let s = setup("ja-merit", false, &[SILAS, MENACE, GIGACORP]);
         let merit = |def_id: &str| merit_of(s.state(), &in_hand(&s, def_id));
         assert_eq!(merit(SLIME), 0);
         assert_eq!(merit(VANILLA), 1);
         assert_eq!(merit(MENACE), 3);
-        assert_eq!(merit(SILAS), 7, "Legendary is 3, and its cost (6) counts as MAX_MANA, 4");
+        assert_eq!(merit(SILAS), 7, "Legendary is 3, and it costs (4)");
+        assert_eq!(merit(GIGACORP), 3 + MAX_MANA, "Legendary is 3, and its cost (8) counts as MAX_MANA");
         let mut radiant = in_hand(&s, VANILLA);
         radiant.radiant = true;
         assert_eq!(merit_of(s.state(), &radiant), 1 + RADIANT_MERIT);
@@ -1145,6 +1158,6 @@ mod tests {
         .expect("the fused card");
         s.state_mut().rng_cursor = rng.cursor();
         s.play(&fused.id, json!({ "zone": 1 }));
-        s.expect_in_zone(&fused, "graveyard");
+        s.expect_in_zone(&fused, "gone"); // a Fused token's end (R11, R9157001)
     }
 }

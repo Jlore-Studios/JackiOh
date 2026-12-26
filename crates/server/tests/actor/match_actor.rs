@@ -1695,10 +1695,13 @@ mod r454_plague_paid_plays_and_every_listed_action_over_the_socket {
         send(&h, &h.p1, "p1-end", json!({ "type": "endTurn" })).await;
         send(&h, &h.p2, "p2-vanilla", listed_on(&h.p2, "play", &theirs)).await;
         send(&h, &h.p2, "p2-end", json!({ "type": "endTurn" })).await;
-        // R137: p1's window holds MATCH_ACTIONS_PER_SECOND a second; turn 2 sends four more.
+        // The Plantation costs (3) since #9280, so both seats end their turn 2 on the board they have.
+        send(&h, &h.p1, "p1-end-2", json!({ "type": "endTurn" })).await;
+        send(&h, &h.p2, "p2-end-2", json!({ "type": "endTurn" })).await;
+        // R137: p1's window holds MATCH_ACTIONS_PER_SECOND a second; turn 3 sends four more.
         sleep_settled(SECOND).await;
 
-        // p1's turn 2: the 4/4s trade; the Plantation (2) places 2 Plague Counters and its Activate arms one
+        // p1's turn 3: the 4/4s trade; the Plantation places 2 Plague Counters and its Activate arms one
         // graveyard play (v0.3.10, R831015).
         let trade = legal_of(&h.p1)
             .into_iter()

@@ -2,7 +2,7 @@
 
 use serde::{Deserialize, Serialize};
 
-use crate::bot_conduct::{GameConduct, GameEnding, at_share};
+use crate::bot_conduct::{BotStanding, GameConduct, GameEnding, at_share};
 use crate::config::{
     BOT_ARENA_CONCURRENT_MAX, BOT_ARENA_DAY_MS, BOT_ARENA_GAMES_PER_DAY, BOT_ARENA_HOUSE_DEVIATION,
     BOT_ARENA_PAIR_GAP, BOT_ARENA_WAIT_MS, BOT_CLOCK_TURNS_BREACH_PERMILLE, BOT_EARLY_CONCEDE_TURN,
@@ -67,7 +67,8 @@ pub struct QualifierProgress {
     pub wins_needed: u32,
     /// `BOT_QUALIFY_GAMES`.
     pub window: u32,
-    /// At the bar with no breach among them: the token moves to `good`.
+    /// At the bar with no breach among them, which moves a token on probation to `good`; a `good`, `watch` or
+    /// `throttled` token has qualified, whatever its window holds.
     pub qualified: bool,
 }
 
@@ -92,6 +93,21 @@ pub fn qualifier_progress(games: &[GameConduct]) -> QualifierProgress {
         wins_needed: BOT_QUALIFY_MIN_WINS,
         window: count(BOT_QUALIFY_GAMES),
         qualified: wins >= BOT_QUALIFY_MIN_WINS && breached == 0,
+    }
+}
+
+/// R9412001: the progress a token at `standing` reads, over `games` (as [`qualifier_progress`] takes them).
+/// Past probation it has qualified, though a new window may hold none of the games that did it; the counts
+/// are the window's all the same.
+pub fn progress_at(standing: BotStanding, games: &[GameConduct]) -> QualifierProgress {
+    let progress = qualifier_progress(games);
+    let qualified = match standing {
+        BotStanding::Good | BotStanding::Watch | BotStanding::Throttled => true,
+        BotStanding::Probation | BotStanding::Suspended | BotStanding::Disabled => progress.qualified,
+    };
+    QualifierProgress {
+        qualified,
+        ..progress
     }
 }
 

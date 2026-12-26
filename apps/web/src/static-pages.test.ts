@@ -7,7 +7,7 @@ import { dirname, join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 import { createElement } from "react";
 
-import { render, screen } from "@testing-library/react";
+import { render } from "@testing-library/react";
 import { CATALOG } from "@jackioh/cards";
 import { DECK_SIZE, GLITCH_DEF_ID, HERO_HEALTH, MAX_MANA } from "@jackioh/engine/config";
 import type { CardDefs } from "@jackioh/shared";
@@ -16,6 +16,7 @@ import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest
 
 import {
   ADDRESSED_PUBLIC_FILES,
+  CARD_DESCRIPTION_CHARS,
   CONNECT_SRC_PLACEHOLDER,
   HEADERS_FILE,
   NOINDEX_FILE,
@@ -28,19 +29,22 @@ import {
   connectSources,
   noindexHtml,
   notFoundHtml,
+  readChinese,
   sitemapXml,
   staticPages,
   versionEntryOf,
   writeStaticPages,
+  type ChineseSource,
 } from "../static-pages.ts";
-import { landingTestid } from "./auth/testids.ts";
 import DevelopersPage from "./bots/DevelopersPage.tsx";
 import { CardFace } from "./cards/CardFace.tsx";
 import { faceModel } from "./cards/model.ts";
 import { DEFAULT_FILTER, DEFAULT_SORT, almanacPool } from "./game/deckbuilder/filters.ts";
-import { almanacShelf } from "./game/deckbuilder/shelf.ts";
-import { SITE_ORIGIN, originOf, paths, siteOrigin } from "./net/navigate.ts";
-import { canonicalUrlFor, documentTitleFor } from "./net/head.ts";
+import { ASSAULT_SET, almanacShelf, hasCardPage, referencesOf } from "./game/deckbuilder/shelf.ts";
+import { ASSAULT_OPEN, setAssaultOpenForTests } from "./assault/config.ts";
+import { inLanguage } from "./i18n/i18n.ts";
+import { CHINESE_TWINS, SITE_ORIGIN, chinesePathOf, hasChineseTwin, originOf, paths, siteOrigin } from "./net/navigate.ts";
+import { alternatesFor, canonicalUrlFor, cardTitle, documentTitleFor } from "./net/head.ts";
 import { newestFirst } from "./patches/history.ts";
 import { releaseArtAssets, releaseArtPath } from "./patches/releaseArt.ts";
 import { NOTE_SECTIONS, RELEASES, playerTitle, releaseGroups } from "./patches/releases.ts";
@@ -48,7 +52,6 @@ import { FIXTURE_PATCHES, FIXTURE_SNAPSHOTS, M1, M2, TIERED_PATCHES, TIERED_SNAP
 import type { Patch, Snapshot } from "./patches/source.ts";
 import CopyrightRoute from "./routes/copyright.tsx";
 import PrivacyRoute from "./routes/privacy.tsx";
-import LandingRoute from "./routes/landing.tsx";
 import TermsRoute from "./routes/terms.tsx";
 import { SHIPPED_SETS } from "./wire/catalog.ts";
 import { BOT_API_LIVE } from "./wire/serverConfig.ts";
@@ -68,6 +71,16 @@ const ADDED_PATCH: Patch = {
   notes: "A patch added to the list alone.",
   changes: [],
 };
+
+const CHINESE = readChinese(join(HERE, ".."));
+
+/** The real Chinese tables, and an entry made from the English for each card a fixture catalog makes up. */
+function chineseFor(cards: CardDefs): ChineseSource {
+  const madeUp = Object.fromEntries(
+    Object.values(cards).map((def) => [def.id, { name: def.name, base: def.base.text, radiant: def.radiant.text }]),
+  );
+  return { ...CHINESE, cards: { ...madeUp, ...CHINESE.cards } };
+}
 
 const dirs: string[] = [];
 afterEach(() => {
@@ -105,6 +118,7 @@ function writeAll(
     outDir,
     origin,
     supabaseUrl,
+    chinese: chineseFor(cards),
   });
   return outDir;
 }
@@ -268,7 +282,7 @@ describe("the static pages", () => {
     for (const live of [false, true]) {
       const pages = PUBLIC_PAGES.map((page) => (page.path === paths.developers ? { ...page, listed: live } : page));
       const outDir = publicFiles();
-      writeStaticPages({ template: TEMPLATE, pages, cards: {}, patches: [], outDir, origin: SITE_ORIGIN });
+      writeStaticPages({ template: TEMPLATE, pages, cards: {}, patches: [], outDir, origin: SITE_ORIGIN, chinese: CHINESE });
       const { doc } = read(outDir, paths.developers);
       expect(doc.querySelector('meta[name="robots"]')?.getAttribute("content") ?? null, `live ${String(live)}`).toBe(
         live ? null : "noindex",
@@ -298,11 +312,10 @@ describe("the static pages", () => {
     const sitemap = readFileSync(join(outDir, "sitemap.xml"), "utf8");
     expect(sitemap).toBe(sitemapXml(PUBLIC_PAGES));
     const locs = [...sitemap.matchAll(/<loc>([^<]*)<\/loc>/gu)].map((match) => match[1]);
-    expect(locs).toEqual(
-      listedPages(PUBLIC_PAGES)
-        .filter((page) => page.path !== paths.login)
-        .map((page) => `${SITE_ORIGIN}${page.path}`),
-    );
+    const english = listedPages(PUBLIC_PAGES).filter((page) => page.path !== paths.login);
+    // R9232000: each page with a Chinese twin lists the twin after them all.
+    const twins = english.filter((page) => hasChineseTwin(page.path)).map((page) => chinesePathOf(page.path));
+    expect(locs).toEqual([...english.map((page) => page.path), ...twins].map((path) => `${SITE_ORIGIN}${path}`));
     expect(sitemap).not.toMatch(/lastmod|changefreq|priority/u);
   });
 
@@ -347,11 +360,19 @@ describe("the static pages", () => {
       const locs = [...readFileSync(join(outDir, "sitemap.xml"), "utf8").matchAll(/<loc>([^<]*)<\/loc>/gu)].map(
         (match) => match[1],
       );
-      expect(locs, `${origin} sitemap`).toEqual(
-        listedPages(PUBLIC_PAGES)
+      const english = [
+        ...listedPages(PUBLIC_PAGES)
           .filter((page) => page.path !== paths.login)
-          .map((page) => `${origin}${page.path}`),
-      );
+          .map((page) => page.path),
+        // R9231000: then every card's page.
+        ...almanacShelf(CATALOG, false).map((id) => paths.almanacCard(id)),
+      ];
+      // R9232000: then each Chinese twin.
+      const twins = english.filter(hasChineseTwin).map(chinesePathOf);
+      expect(locs, `${origin} sitemap`).toEqual([...english, ...twins].map((path) => `${origin}${path}`));
+      const card = readFileSync(join(outDir, "almanac/core-001.html"), "utf8");
+      expect(card, `${origin} card page`).toContain(`<link rel="canonical" href="${origin}${paths.almanacCard("core-001")}" />`);
+      expect(card, `${origin} card page names no other host`).not.toContain(other);
       const robots = readFileSync(join(outDir, "robots.txt"), "utf8");
       expect(robots, `${origin} robots.txt`).toContain(`Sitemap: ${origin}/sitemap.xml`);
       expect(robots, `${origin} robots.txt names no other host`).not.toContain(other);
@@ -374,7 +395,7 @@ describe("the static pages", () => {
     const write = (headers: string): void => {
       const outDir = publicFiles();
       writeFileSync(join(outDir, HEADERS_FILE), headers);
-      writeStaticPages({ template: TEMPLATE, pages: PUBLIC_PAGES, cards: {}, patches: [], outDir, origin: SITE_ORIGIN });
+      writeStaticPages({ template: TEMPLATE, pages: PUBLIC_PAGES, cards: {}, patches: [], outDir, origin: SITE_ORIGIN, chinese: CHINESE });
     };
     const source = readFileSync(join(HERE, "../public", HEADERS_FILE), "utf8");
     expect(source).toContain(CONNECT_SRC_PLACEHOLDER);
@@ -423,32 +444,20 @@ describe("the static pages", () => {
     }
   });
 
-  it("R9230000 the client's About section and the static home page say the same words", async () => {
-    // No stored session, so the client is a signed-out visitor's and draws the section without a request.
-    window.localStorage.clear();
-    const { unmount } = render(createElement(LandingRoute));
-    const about = await screen.findByTestId(landingTestid.about);
-    const words = (root: ParentNode, selector: string): string[] =>
-      [...root.querySelectorAll(selector)].map((el) => norm(el.textContent));
-    const hrefs = (root: ParentNode, selector: string): (string | null)[] =>
-      [...root.querySelectorAll(selector)].map((el) => el.getAttribute("href"));
-    const client = {
-      headings: words(about, "h2"),
-      paragraphs: words(about, "p"),
-      links: words(about, ".landing-about-links a"),
-      hrefs: hrefs(about, ".landing-about-links a"),
-    };
-    unmount();
-
+  it("R9230000 the static home page holds the description, both sections and the four links inside .static-body", () => {
     const body = real()(paths.landing).doc.querySelector("#root .static-body");
     if (body === null) throw new Error("the home page has static text");
-    expect({
-      headings: words(body, "section h2"),
-      // The description, then each section's paragraphs; the last `<p>` is the links.
-      paragraphs: words(body, "p:not(:last-of-type), section p"),
-      links: words(body, ":scope > p:last-of-type a"),
-      hrefs: hrefs(body, ":scope > p:last-of-type a"),
-    }).toEqual(client);
+    expect(norm(body.querySelector("p")?.textContent)).toContain("JackiOh is a 1v1 card game where you summon Units into lanes");
+    expect([...body.querySelectorAll("section h2")].map((el) => norm(el.textContent))).toEqual(["How it plays", "Ways to play"]);
+    for (const element of body.querySelectorAll("section")) expect(norm(element.querySelector("p")?.textContent)).not.toBe("");
+    expect(
+      [...body.querySelectorAll(":scope > p:last-of-type a")].map((el) => [norm(el.textContent), el.getAttribute("href")]),
+    ).toEqual([
+      ["Practice", "/practice"],
+      ["Tutorial", "/tutorial"],
+      ["Almanac", "/almanac"],
+      ["Patch notes", "/patch-notes"],
+    ]);
   });
 
   it("give every public page text of its own beyond its title and description", () => {
@@ -610,15 +619,160 @@ describe("R9229000 what each page tells a search engine", () => {
     expect(readFileSync(join(realDir ?? "", "sitemap.xml"), "utf8")).not.toContain(`${SITE_ORIGIN}${paths.login}<`);
   });
 
-  it("R9229000 dates /patch-notes and /almanac by the newest patch, and no other page", () => {
+  it("R9229000 dates /patch-notes and /almanac by the newest patch, and no other screen", () => {
     const sitemap = readFileSync(join(realDir ?? "", "sitemap.xml"), "utf8");
-    const dated = [...sitemap.matchAll(/<loc>([^<]*)<\/loc><lastmod>([^<]*)<\/lastmod>/gu)].map((match) => [match[1], match[2]]);
+    // R9231000: a card's page is dated on its own, by the patches that changed it.
+    const dated = [...sitemap.matchAll(/<loc>([^<]*)<\/loc><lastmod>([^<]*)<\/lastmod>/gu)]
+      .filter((match) => !/\/almanac\/[^/]+$/u.test(match[1] ?? ""))
+      .map((match) => [match[1], match[2]]);
     const newest = REAL_PATCHES.map((patch) => patch.date).sort().at(-1);
     expect(dated).toEqual([
       [`${SITE_ORIGIN}${paths.patchNotes}`, newest],
       [`${SITE_ORIGIN}${paths.almanac}`, newest],
+      [`${SITE_ORIGIN}${chinesePathOf(paths.almanac)}`, newest],
     ]);
-    expect(sitemap.match(/<lastmod>/gu)).toHaveLength(2);
+  });
+});
+
+describe("R9231000 each card's own page", () => {
+  const SHELF = almanacShelf(CATALOG, false);
+  const cardOf = (id: string) => {
+    const def = CATALOG[id];
+    if (def === undefined) throw new Error(`the catalog has no ${id}`);
+    return def;
+  };
+  const cardHtml = (id: string): string => readFileSync(join(realDir ?? "", `almanac/${id}.html`), "utf8");
+  const cardDoc = (id: string): Document => new DOMParser().parseFromString(cardHtml(id), "text/html");
+
+  it("R9231000 writes one page per card of the shelf, each with its own title, canonical, heading, base and Radiant text", () => {
+    const written = readdirSync(join(realDir ?? "", "almanac")).filter((name) => name !== "index.html");
+    expect(written.sort()).toEqual(SHELF.map((id) => `${id}.html`).sort());
+    expect(SHELF.length).toBeGreaterThan(1500);
+    const titles = new Set<string>();
+    const canonicals = new Set<string>();
+    // Read as text: a DOM for each of ~1,500 pages would take the test seconds.
+    for (const id of SHELF) {
+      const html = cardHtml(id);
+      const title = /<title>([^<]*)<\/title>/u.exec(html)?.[1] ?? "";
+      const canonical = /<link rel="canonical" href="([^"]*)"/u.exec(html)?.[1] ?? "";
+      titles.add(title);
+      canonicals.add(canonical);
+      expect(canonical, id).toBe(`${SITE_ORIGIN}${paths.almanacCard(id)}`);
+      expect(html.match(/<link rel="canonical"/gu), id).toHaveLength(1);
+      expect(html.match(/<h1>/gu), id).toHaveLength(1);
+      expect(html, id).not.toContain("\uE000");
+      // No inline art: a page stays small.
+      expect(html.length, id).toBeLessThan(TEMPLATE.length + 4_000);
+    }
+    expect(titles.size).toBe(SHELF.length);
+    expect(canonicals.size).toBe(SHELF.length);
+
+    const sample = ["core-001", "core-002", "core-t-rush"].map((id) => [id, cardOf(id)] as const);
+    for (const [id, def] of sample) {
+      const doc = cardDoc(id);
+      const url = `${SITE_ORIGIN}${paths.almanacCard(id)}`;
+      expect(doc.title, id).toBe(`${def.name} · JackiOh card`);
+      expect(doc.title, id).toBe(cardTitle(def.name));
+      expect(doc.querySelector("h1")?.textContent, id).toBe(def.name);
+      expect(attr(doc, 'meta[property="og:title"]', "content"), id).toBe(doc.title);
+      expect(attr(doc, 'meta[property="og:url"]', "content"), id).toBe(url);
+      const description = attr(doc, 'meta[name="description"]', "content") ?? "";
+      expect(description, id).toContain(def.name);
+      expect(attr(doc, 'meta[property="og:description"]', "content"), id).toBe(description);
+      expect(Array.from(description).length, id).toBeLessThanOrEqual(CARD_DESCRIPTION_CHARS + 1);
+      const body = norm(doc.querySelector("#root .static-body")?.textContent);
+      expect(body, id).toContain(norm(fillParams(def, "base")));
+      expect(body, id).toContain(norm(fillParams(def, "radiant")));
+      for (const fact of [def.set, def.type, def.rarity]) expect(body, id).toContain(fact);
+      expect(doc.querySelector('meta[name="robots"]'), id).toBeNull();
+      expect(doc.querySelector('script[type="module"]')?.getAttribute("src"), id).toBe(versionEntryOf(TEMPLATE));
+      expect([...doc.querySelectorAll("#root .static-body a")].map((a) => a.getAttribute("href")), id).toContain(paths.almanac);
+      const blocks = jsonLd(doc);
+      expect(blocks.map((block) => block["@type"]), id).toEqual(["BreadcrumbList"]);
+      expect(blocks[0]?.itemListElement?.map((crumb) => [crumb.position, crumb.name, crumb.item]), id).toEqual([
+        [1, "Home", `${SITE_ORIGIN}/`],
+        [2, "Almanac", `${SITE_ORIGIN}${paths.almanac}`],
+        [3, def.name, url],
+      ]);
+    }
+    const unit = cardOf("core-001");
+    const facts = norm(cardDoc("core-001").querySelector("#root .static-body p")?.textContent);
+    expect(facts).toContain(`${String(unit.base.attack)} Attack`);
+    expect(facts).toContain(`${String(unit.base.health)} Health`);
+    for (const tag of unit.tags) expect(facts).toContain(tag);
+
+    // Each card and token its text names is a link to that card's page, and only one with a page is linked.
+    for (const id of SHELF) {
+      const def = cardOf(id);
+      const named = referencesOf(CATALOG, def);
+      const linked = [...cardHtml(id).matchAll(/<a href="\/almanac\/([^"]+)"/gu)].map((match) => match[1]);
+      expect(linked, id).toEqual(named.filter(hasCardPage).map((card) => card.id));
+    }
+    expect(SHELF.some((id) => referencesOf(CATALOG, cardOf(id)).some(hasCardPage))).toBe(true);
+  });
+
+  it("R9231000 writes no page for Glitch or an Infinite Assault card", () => {
+    const hidden = Object.keys(CATALOG).filter((id) => id === GLITCH_DEF_ID || cardOf(id).set === ASSAULT_SET);
+    expect(hidden.length).toBeGreaterThan(1);
+    for (const id of hidden) {
+      expect(existsSync(join(realDir ?? "", `almanac/${id}.html`)), id).toBe(false);
+    }
+  });
+
+  it("R9231000 escapes names outside ASCII and HTML's own characters", () => {
+    for (const name of ["Spiritually 中国", '"Miss" Mrow', "Forever&"]) {
+      const id = SHELF.find((candidate) => cardOf(candidate).name === name);
+      if (id === undefined) throw new Error(`the catalog has no card named ${name}`);
+      const html = cardHtml(id);
+      const doc = cardDoc(id);
+      expect(doc.title, name).toBe(cardTitle(name));
+      expect(doc.querySelector("h1")?.textContent, name).toBe(name);
+      expect(attr(doc, 'meta[property="og:title"]', "content"), name).toBe(cardTitle(name));
+      expect(attr(doc, 'meta[name="description"]', "content"), name).toContain(name);
+      expect(jsonLd(doc)[0]?.itemListElement?.at(-1)?.name, name).toBe(name);
+      if (name.includes('"')) expect(html).toContain("<h1>&#34;Miss&#34; Mrow</h1>");
+      if (name.includes("&")) expect(html).toContain("<h1>Forever&#38;</h1>");
+    }
+    // A name that would close the structured data's script stays inside it.
+    const cards: CardDefs = { "core-001": { ...cardOf("core-001"), name: "</script><b>" } };
+    const outDir = writeAll(cards, []);
+    const doc = new DOMParser().parseFromString(readFileSync(join(outDir, "almanac/core-001.html"), "utf8"), "text/html");
+    expect(doc.querySelector("h1")?.textContent).toBe("</script><b>");
+    expect(jsonLd(doc)[0]?.itemListElement?.at(-1)?.name).toBe("</script><b>");
+    expect(doc.querySelector("#root b")).toBeNull();
+  });
+
+  it("R9231000 lists every card's page in the sitemap, dated by the newest patch that changed it", () => {
+    const sitemap = readFileSync(join(realDir ?? "", "sitemap.xml"), "utf8");
+    const entries = new Map(
+      [...sitemap.matchAll(/<url><loc>([^<]*)<\/loc>(?:<lastmod>([^<]*)<\/lastmod>)?<\/url>/gu)].map((match) => [match[1], match[2]]),
+    );
+    for (const id of SHELF) {
+      const newest = REAL_PATCHES.filter((patch) => patch.changes.some((change) => change.id === id)).at(-1)?.date;
+      const url = `${SITE_ORIGIN}${paths.almanacCard(id)}`;
+      expect(entries.has(url), id).toBe(true);
+      expect(entries.get(url), id).toBe(newest);
+    }
+
+    const patch = (version: string, date: string, id: string): Patch => ({
+      ...ADDED_PATCH,
+      version,
+      date,
+      changes: [{ id, name: id, kind: "changed" }],
+    });
+    const cards: CardDefs = { "core-001": cardOf("core-001"), "core-002": cardOf("core-002") };
+    const outDir = writeAll(cards, [patch("v1", "2026-01-01", "core-001"), patch("v2", "2026-02-02", "core-001")]);
+    const dated = readFileSync(join(outDir, "sitemap.xml"), "utf8");
+    expect(dated).toContain(`<loc>${SITE_ORIGIN}${paths.almanacCard("core-001")}</loc><lastmod>2026-02-02</lastmod>`);
+    expect(dated).toContain(`<loc>${SITE_ORIGIN}${paths.almanacCard("core-002")}</loc></url>`);
+  });
+
+  it("R9231000 links each card's page from /almanac", () => {
+    const { doc } = real()(paths.almanac);
+    for (const article of doc.querySelectorAll("article")) {
+      expect(article.querySelector("h2 a")?.getAttribute("href"), article.id).toBe(paths.almanacCard(article.id));
+    }
+    expect(doc.querySelectorAll("article h2 a")).toHaveLength(SHELF.length);
   });
 });
 
@@ -879,5 +1033,202 @@ describe("R3127000 the 404 page", () => {
 
   it("R3127000 no public/404.html ships beside the generated one", () => {
     expect(existsSync(join(HERE, "../public/404.html"))).toBe(false);
+  });
+});
+
+describe("R9232000 the Chinese pages", () => {
+  const SHELF = almanacShelf(CATALOG, false);
+  const TWINNED = PUBLIC_PAGES.filter((page) => hasChineseTwin(page.path));
+  const HAN = /\p{Script=Han}/u;
+  /** Words that read the same in both languages: the game's name, and the cards Chinese keeps the English name of. */
+  const SAME_IN_BOTH = new Set([
+    "JackiOh",
+    ...Object.values(CHINESE.cards)
+      .map((card) => card.name)
+      .filter((name) => !HAN.test(name)),
+  ]);
+
+  /** The file Cloudflare serves at a Chinese address. */
+  const fileOf = (path: string): string =>
+    /\/almanac\/[^/]+$/u.test(path) ? `${path.slice(1)}.html` : join(path.slice(1), "index.html");
+  const zhHtml = (path: string): string => readFileSync(join(realDir ?? "", fileOf(chinesePathOf(path))), "utf8");
+  const enHtml = (path: string): string => readFileSync(join(realDir ?? "", fileOf(path)), "utf8");
+  const parse = (html: string): Document => new DOMParser().parseFromString(html, "text/html");
+
+  /** Each `<link rel="alternate">` of a page, as `hreflang href`. */
+  const alternatesIn = (html: string): string[] =>
+    [...html.matchAll(/<link rel="alternate" hreflang="([^"]*)" href="([^"]*)" \/>/gu)].map((m) => `${m[1] ?? ""} ${m[2] ?? ""}`);
+
+  /** Every sentence a reader of the page meets that holds no Chinese character. */
+  function untranslatedIn(doc: Document): string[] {
+    const met = [
+      doc.title,
+      doc.querySelector('meta[name="description"]')?.getAttribute("content") ?? "",
+      doc.querySelector('meta[property="og:description"]')?.getAttribute("content") ?? "",
+      doc.querySelector('meta[property="og:image:alt"]')?.getAttribute("content") ?? "",
+      ...[...doc.querySelectorAll("#root h1, #root h2, #root p, #root a")].map((el) => norm(el.textContent)),
+      ...[...doc.querySelectorAll("#root [aria-label]")].map((el) => el.getAttribute("aria-label") ?? ""),
+    ];
+    return met.filter((text) => text !== "" && !HAN.test(text) && !SAME_IN_BOTH.has(text));
+  }
+
+  /** The screens and then the shelf's cards, a few hundred pages to a test, so none nears the per-test limit. */
+  const PAGES_PER_TEST = 400;
+  const PAIRED = [...PUBLIC_PAGES.filter((page) => hasChineseTwin(page.path)).map((page) => page.path), ...SHELF.map((id) => paths.almanacCard(id))];
+  const BATCHES = Array.from({ length: Math.ceil(PAIRED.length / PAGES_PER_TEST) }, (_, at) => [
+    at + 1,
+    PAIRED.slice(at * PAGES_PER_TEST, (at + 1) * PAGES_PER_TEST),
+  ] as const);
+
+  it.each(BATCHES)("R9232000 writes each Chinese page with lang zh-CN, a Chinese title, description and heading, and its own canonical (%i)", (_batch, batch) => {
+    expect(TWINNED.map((page) => page.path).sort()).toEqual([...CHINESE_TWINS].sort());
+    for (const path of batch) {
+      const doc = parse(zhHtml(path));
+      const url = `${SITE_ORIGIN}${chinesePathOf(path)}`;
+      expect(doc.documentElement.lang, path).toBe("zh-CN");
+      expect(doc.querySelectorAll('link[rel="canonical"]'), path).toHaveLength(1);
+      expect(attr(doc, 'link[rel="canonical"]', "href"), path).toBe(url);
+      expect(attr(doc, 'meta[property="og:url"]', "content"), path).toBe(url);
+      expect(doc.querySelectorAll("h1"), path).toHaveLength(1);
+      expect(doc.querySelectorAll("title"), path).toHaveLength(1);
+      expect(untranslatedIn(doc), path).toEqual([]);
+    }
+  });
+
+  it("R9232000 gives the home page its Chinese title and hero, no VideoGame or WebSite data, and links to the other Chinese pages", () => {
+    const doc = parse(zhHtml(paths.landing));
+    expect(doc.title).toBe("JackiOh：浏览器里的 1v1 卡牌对战游戏");
+    expect(doc.querySelector("#root .landing-cta--primary")?.getAttribute("href")).toBe("/zh-cn/practice");
+    expect(jsonLd(doc)).toEqual([]);
+    const links = [...doc.querySelectorAll("#root .static-body nav a")].map((a) => a.getAttribute("href"));
+    expect(links).toEqual(
+      listedPages(PUBLIC_PAGES)
+        .filter((page) => page.path !== paths.landing)
+        .map((page) => (hasChineseTwin(page.path) ? chinesePathOf(page.path) : page.path)),
+    );
+    expect(links).toContain(paths.patchNotes);
+    expect(links).toContain("/zh-cn/almanac");
+    const crumbs = jsonLd(parse(zhHtml(paths.practice)))[0]?.itemListElement;
+    expect(crumbs?.map((crumb) => [crumb.name, crumb.item])).toEqual([
+      ["首页", `${SITE_ORIGIN}/zh-cn`],
+      ["练习模式", `${SITE_ORIGIN}/zh-cn/practice`],
+    ]);
+  });
+
+  it("R9232000 every hreflang pair names each other and x-default, and a page with no twin names none", () => {
+    const paired = [...TWINNED.map((page) => page.path), ...SHELF.map((id) => paths.almanacCard(id))];
+    for (const path of paired) {
+      const english = enHtml(path);
+      const chinese = zhHtml(path);
+      const canonicalOf = (html: string): string => /<link rel="canonical" href="([^"]*)"/u.exec(html)?.[1] ?? "";
+      const expected = [`en ${canonicalOf(english)}`, `zh-CN ${canonicalOf(chinese)}`, `x-default ${canonicalOf(english)}`];
+      expect(alternatesIn(english), path).toEqual(expected);
+      expect(alternatesIn(chinese), path).toEqual(expected);
+    }
+    const unpaired = PUBLIC_PAGES.filter((page) => !hasChineseTwin(page.path)).map((page) => page.path);
+    expect(unpaired).toEqual([paths.login, paths.privacy, paths.terms, paths.copyright, paths.patchNotes, paths.developers]);
+    for (const path of unpaired) expect(alternatesIn(enHtml(path)), path).toEqual([]);
+    for (const file of [NOT_FOUND_FILE, NOINDEX_FILE]) {
+      expect(alternatesIn(readFileSync(join(realDir ?? "", file), "utf8")), file).toEqual([]);
+    }
+  });
+
+  it("R9232000 an unlisted screen names no alternates", () => {
+    const open = ASSAULT_OPEN;
+    try {
+      setAssaultOpenForTests(false);
+      expect(alternatesFor(paths.tower)).toEqual([]);
+      setAssaultOpenForTests(true);
+      expect(alternatesFor(paths.tower).map((alternate) => alternate.hreflang)).toEqual(["en", "zh-CN", "x-default"]);
+    } finally {
+      setAssaultOpenForTests(open);
+    }
+  });
+
+  it("R9232000 writes no Chinese page for a page left out", () => {
+    const tree = (dir: string): string[] =>
+      readdirSync(dir, { recursive: true, withFileTypes: true })
+        .filter((entry) => entry.isFile())
+        .map((entry) => relative(dir, join(entry.parentPath, entry.name)).replaceAll("\\", "/"));
+    const expected = [
+      ...CHINESE_TWINS.map((path) => fileOf(chinesePathOf(path))),
+      ...SHELF.map((id) => fileOf(chinesePathOf(paths.almanacCard(id)))),
+    ].map((file) => file.slice("zh-cn/".length));
+    expect(tree(join(realDir ?? "", "zh-cn")).sort()).toEqual(expected.sort());
+  });
+
+  it("R9232000 a Chinese card page prints chinese.json's name and texts and links the cards its English text names", () => {
+    const cardOf = (id: string) => {
+      const def = CATALOG[id];
+      if (def === undefined) throw new Error(`the catalog has no ${id}`);
+      return def;
+    };
+    const id = SHELF.find(
+      (candidate) =>
+        referencesOf(CATALOG, cardOf(candidate)).filter(hasCardPage).length > 0 && cardOf(candidate).radiant.text !== "",
+    );
+    if (id === undefined) throw new Error("no card names another");
+    const def = cardOf(id);
+    const entry = CHINESE.cards[id];
+    if (entry === undefined) throw new Error(`chinese.json has no ${id}`);
+    const worded = { ...def, base: { ...def.base, text: entry.base }, radiant: { ...def.radiant, text: entry.radiant } };
+    const doc = parse(zhHtml(paths.almanacCard(id)));
+    expect(doc.title).toBe(inLanguage("zh-CN", CHINESE.dictionary, () => cardTitle(entry.name)));
+    expect(doc.querySelector("h1")?.textContent).toBe(entry.name);
+    const text = norm(doc.querySelector("#root .static-body")?.textContent);
+    expect(text).toContain(norm(fillParams(worded, "base")));
+    expect(text).toContain(norm(`光辉：${fillParams(worded, "radiant")}`));
+    expect(text).toContain(CHINESE.terms.types[def.type]);
+    expect(text).toContain(CHINESE.terms.rarities[def.rarity]);
+    const named = referencesOf(CATALOG, def).filter(hasCardPage);
+    const links = [...doc.querySelectorAll("#root .static-body p a")].map((a) => [a.getAttribute("href"), a.textContent]);
+    expect(links).toEqual([
+      ...named.map((card) => [`/zh-cn/almanac/${card.id}`, CHINESE.cards[card.id]?.name]),
+      ["/zh-cn/almanac", "卡牌图鉴"],
+    ]);
+  });
+
+  it("R9232000 lists each card of /zh-cn/almanac with its Chinese name and link", () => {
+    const doc = parse(zhHtml(paths.almanac));
+    const articles = [...doc.querySelectorAll("article")];
+    expect(articles.map((article) => article.id)).toEqual(SHELF);
+    for (const article of articles) {
+      expect(article.querySelector("h2 a")?.getAttribute("href"), article.id).toBe(chinesePathOf(paths.almanacCard(article.id)));
+      expect(article.querySelector("h2")?.textContent, article.id).toBe(CHINESE.cards[article.id]?.name);
+      expect(article.textContent, article.id).not.toContain("{");
+    }
+  });
+
+  it("R9232000 the sitemap lists every Chinese page with its English page's date", () => {
+    const sitemap = readFileSync(join(realDir ?? "", "sitemap.xml"), "utf8");
+    const entries = new Map(
+      [...sitemap.matchAll(/<url><loc>([^<]*)<\/loc>(?:<lastmod>([^<]*)<\/lastmod>)?<\/url>/gu)].map((match) => [match[1], match[2]]),
+    );
+    const paired = [
+      ...TWINNED.filter((page) => page.listed !== false).map((page) => page.path),
+      ...SHELF.map((id) => paths.almanacCard(id)),
+    ];
+    for (const path of paired) {
+      const chinese = `${SITE_ORIGIN}${chinesePathOf(path)}`;
+      expect(entries.has(chinese), path).toBe(true);
+      expect(entries.get(chinese), path).toBe(entries.get(`${SITE_ORIGIN}${path}`));
+    }
+    expect([...entries.keys()].filter((url) => url?.includes("/zh-cn")).sort()).toEqual(
+      paired.map((path) => `${SITE_ORIGIN}${chinesePathOf(path)}`).sort(),
+    );
+  });
+
+  it("R9232000 fails the build rather than write English under /zh-cn", () => {
+    const write = (chinese: ChineseSource): void => {
+      writeStaticPages({ template: TEMPLATE, pages: PUBLIC_PAGES, cards: CATALOG, patches: [], outDir: publicFiles(), origin: SITE_ORIGIN, chinese });
+    };
+    const { "Play against the AI": _hero, ...dictionary } = CHINESE.dictionary;
+    expect(() => {
+      write({ ...CHINESE, dictionary });
+    }).toThrow(/zh-CN\.json has no entry for "Play against the AI"/u);
+    const { "core-001": _card, ...cards } = CHINESE.cards;
+    expect(() => {
+      write({ ...CHINESE, cards });
+    }).toThrow(/chinese\.json has no entry for core-001/u);
   });
 });

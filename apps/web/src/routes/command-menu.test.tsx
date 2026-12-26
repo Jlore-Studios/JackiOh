@@ -95,7 +95,7 @@ describe("R2118000 the command menu", () => {
   });
 
   it("R2118000 is not mounted on a board route", () => {
-    for (const path of [paths.match("m1"), paths.series("s1"), paths.watch("m1"), paths.duos("m1"), paths.dailyGame("m1"), paths.hotseat, paths.duosDev, paths.puzzleDev]) {
+    for (const path of [paths.match("m1"), paths.series("s1"), paths.watch("m1"), paths.duos("m1"), paths.dailyGame("m1"), paths.hotseat, paths.duosDev, paths.puzzleDev, paths.battlegroundsDev]) {
       expect(commandMenuOn(path), path).toBe(false);
       render(<CommandMenu path={path} />);
       fireEvent.keyDown(window, { key: "k", ctrlKey: true });
@@ -291,6 +291,15 @@ describe("R2118000 the command menu", () => {
     const searched = (cards: CardDefs) => commandEntries(building.name, cards).map((entry) => entry.id);
     expect(searched(withUnshipped)).not.toContain(`card-${building.id}`);
     expect(searched({ ...CATALOG, [building.id]: { ...building, set: "Core" } })).toContain(`card-${building.id}`);
+  });
+
+  it("R9231000 card links use the card's own address: a page for a card that has one, else ?card=", () => {
+    const entries = commandCards(CATALOG);
+    const linkOf = (id: string): string | undefined => entries.find((entry) => entry.id === `card-${id}`)?.path;
+    expect(linkOf("core-001")).toBe("/almanac/core-001");
+    const assault = Object.values(CATALOG).find((def) => def.set === "Infinite Assault");
+    if (assault === undefined) throw new Error("the catalog has no Infinite Assault card");
+    expect(linkOf(assault.id)).toBe(`/almanac?card=${assault.id}`);
   });
 
   it("R2118000 a card's result opens its inspect detail", SLOW_GRID, async () => {

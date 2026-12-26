@@ -46,8 +46,8 @@ use crate::app::{App, now_ms};
 use crate::config::{
     MS_PER_HOUR, PUZZLE_ATTEMPTS_PER_HOUR, PUZZLE_CHECKED_MEMORY_MAX, PUZZLE_GUEST_PER_HOUR,
     PUZZLE_LOG_MAX_BYTES, PUZZLE_MIN_MS_PER_ACTION, PUZZLE_PICK_SPREAD, PUZZLE_PLAYER_START_RATING,
-    PUZZLE_SERVE_TRIES, PUZZLE_SERVED_MEMORY_MAX, PUZZLE_START_DEVIATION, PUZZLE_VERIFY_CONCURRENCY,
-    RUSH_DURATION_MS, RUSH_STARTS_PER_HOUR, RUSH_SUBMITS_PER_HOUR,
+    PUZZLE_POOL_ACCOUNT_LOW_WATER, PUZZLE_SERVE_TRIES, PUZZLE_SERVED_MEMORY_MAX, PUZZLE_START_DEVIATION,
+    PUZZLE_VERIFY_CONCURRENCY, RUSH_DURATION_MS, RUSH_STARTS_PER_HOUR, RUSH_SUBMITS_PER_HOUR,
 };
 
 /// Migration 0124's `puzzles.kind`.
@@ -318,7 +318,7 @@ impl PickQuery {
 }
 
 /// The puzzles' memory: the flag, the judge's permits, the limiters, the serves this server remembers, the
-/// puzzles it has checked and the Daily puzzles it is making.
+/// puzzles it has checked, the tiers an account is running out of and the Daily puzzles it is making.
 pub struct PuzzleState {
     open: AtomicBool,
     /// What `puzzles.pool` makes puzzles with (R8356003).
@@ -332,6 +332,8 @@ pub struct PuzzleState {
     served: Mutex<IndexMap<(String, String), i64>>,
     /// R9315000: the stored puzzles that passed the serve check, by `checked_key`, and the hash each reached.
     checked: Mutex<IndexMap<[u8; 32], String>>,
+    /// R9411000: the tiers marked for the pool's next pass, in `pool::POOL_TIERS`' order.
+    wanted: [AtomicBool; pool::POOL_TIERS.len()],
     pub daily: daily::DailyMaker,
     /// R8359003: the players waiting for a rated Rush battle.
     pub battle_queue: battles::BattleQueue,
@@ -378,6 +380,7 @@ impl PuzzleState {
             rush_submits: create_rate_limiter(RUSH_SUBMITS_PER_HOUR, MS_PER_HOUR),
             served: Mutex::new(IndexMap::new()),
             checked: Mutex::new(IndexMap::new()),
+            wanted: Default::default(),
             daily: daily::DailyMaker::new(),
             battle_queue: battles::BattleQueue::default(),
             boards: boards::KeptBoards::default(),
@@ -413,6 +416,24 @@ impl PuzzleState {
 
     pub fn set_open(&self, open: bool) {
         self.open.store(open, Ordering::Relaxed);
+    }
+
+    fn wanted_mark(&self, tier: Tier) -> Option<&AtomicBool> {
+        let at = pool::POOL_TIERS.iter().position(|pooled| *pooled == tier)?;
+        self.wanted.get(at)
+    }
+
+    /// R9411000: marks `tier` for the pool's next pass, an account having few of its puzzles left.
+    fn want_tier(&self, tier: Tier) {
+        if let Some(mark) = self.wanted_mark(tier) {
+            mark.store(true, Ordering::Relaxed);
+        }
+    }
+
+    /// R9411000: whether `tier` was marked, the mark cleared.
+    fn take_wanted(&self, tier: Tier) -> bool {
+        self.wanted_mark(tier)
+            .is_some_and(|mark| mark.swap(false, Ordering::Relaxed))
     }
 
     /// R8356001: the first serve is the one remembered, so asking again never restarts the clock.
@@ -525,7 +546,7 @@ pub async fn get_next(app: &Arc<App>, req: Req) -> ApiResult {
     let rating = match &req.caller {
         Some(caller) => {
             let profile_id = caller.profile.id.clone();
-            let mut tx = app.db.begin(Some(&profile_id)).await?;
+            let mut tx = app.db.begin(None).await?;
             let rating = tx
                 .puzzle_profiles_get(&profile_id)
                 .await?
@@ -552,7 +573,8 @@ pub async fn get_next(app: &Arc<App>, req: Req) -> ApiResult {
 }
 
 /// R8356000: the pick put through the serve check (§17.6): a retired puzzle, or one whose check panics, is
-/// marked and the next tried, a changed hash stored, up to `PUZZLE_SERVE_TRIES`; then 503.
+/// marked and the next tried, a changed hash stored, up to `PUZZLE_SERVE_TRIES`; then 503. An account's pick
+/// with few puzzles left, or none, marks the tier for the pool (R9411000).
 async fn serve(app: &Arc<App>, pick: &mut PickQuery) -> Result<PuzzleRow, ApiError> {
     let unavailable = || {
         ApiError::new(
@@ -577,7 +599,13 @@ async fn serve(app: &Arc<App>, pick: &mut PickQuery) -> Result<PuzzleRow, ApiErr
         }
         let picked = tx.puzzles_pick(pick).await?;
         tx.commit().await?;
-        let Some(row) = picked else {
+        // A guest's count is over the window they draw from, and they never run out.
+        if pick.profile.is_some()
+            && picked.as_ref().map_or(0, |(_, left)| *left) < PUZZLE_POOL_ACCOUNT_LOW_WATER
+        {
+            app.puzzles.want_tier(pick.tier);
+        }
+        let Some((row, _)) = picked else {
             return Err(unavailable());
         };
         if let Some(row) = check_stored(app, row).await? {
@@ -690,7 +718,7 @@ pub async fn get_me(app: &Arc<App>, req: Req) -> ApiResult {
     ensure_open(app)?;
     let caller = caller_of(&req)?;
     let now = now_ms();
-    let mut tx = app.db.begin(Some(&caller.profile.id)).await?;
+    let mut tx = app.db.begin(None).await?;
     let player = tx
         .puzzle_profiles_get(&caller.profile.id)
         .await?
@@ -920,7 +948,7 @@ async fn settle(
     too_fast: bool,
 ) -> Result<Option<Settled>, ApiError> {
     let now = attempt.at;
-    let mut tx = app.db.begin(Some(&attempt.profile_id)).await?;
+    let mut tx = app.db.begin(None).await?;
     let mut player = tx
         .puzzle_profiles_lock(&PuzzleProfile::start(&attempt.profile_id, now))
         .await?;
@@ -1009,7 +1037,7 @@ pub async fn get_solution(app: &Arc<App>, req: Req) -> ApiResult {
     let caller = caller_of(&req)?;
     let puzzle_id = req.params.get("id").cloned().unwrap_or_default();
     let not_found = || ApiError::new(ApiErrorCode::NotFound, "attempt that puzzle first");
-    let mut tx = app.db.begin(Some(&caller.profile.id)).await?;
+    let mut tx = app.db.begin(None).await?;
     let Some(row) = tx.puzzles_get(&puzzle_id).await? else {
         return Err(not_found());
     };

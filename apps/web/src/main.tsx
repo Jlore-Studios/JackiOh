@@ -61,14 +61,16 @@ import { useProficiencyAccountSync } from "./cards/proficiencySync.ts";
 import { ViewerAccountCosmetics, ViewerFullArt } from "./cards/ownedFullArt.ts";
 import { FullScreenArtHost } from "./cards/index.ts";
 import { pageWake } from "./game/net.ts";
-import { countLocaleVisit, initLocale, t, useLocale } from "./i18n/i18n.ts";
+import { t, useLocale } from "./i18n/i18n.ts";
+import { bootLocale } from "./net/addressLanguage.ts";
 import { installClientErrorReports, isChunkLoadFailure, reportClientError } from "./net/clientErrors.ts";
 import { useAccount, type Account } from "./net/gate.ts";
-import { canonicalUrlFor, currentTitleFor } from "./net/head.ts";
 import { useQueueFollow } from "./net/liveGame.ts";
 import { adoptCoopLink, adoptRoomLink, readRoomLink, useKeptLinkOpensLobby } from "./net/roomLink.ts";
+import { writeHead } from "./net/writeHead.ts";
 import { recordSettingsChanges, useSettingsAccountSync } from "./settings/accountSync.ts";
 import {
+  almanacCardIdOf,
   currentPath,
   dailyIdOf,
   duosIdOf,
@@ -78,6 +80,7 @@ import {
   navigate,
   paths,
   seriesIdOf,
+  screenOf,
   usePathname,
   watchIdOf,
   isPuzzlesPath,
@@ -116,6 +119,7 @@ const HotseatRoute = routeChunks.hotseat?.Screen ?? null;
 const DevDuosRoute = routeChunks.duosDev?.Screen ?? null;
 const FxGalleryRoute = routeChunks.fxGallery?.Screen ?? null;
 const PuzzleDevRoute = routeChunks.puzzleDev?.Screen ?? null;
+const BattlegroundsDevRoute = routeChunks.battlegroundsDev?.Screen ?? null;
 const DuosRoute = routeChunks.duos.Screen;
 const LobbyScreen = routeChunks.lobby.Screen;
 const ReplaysRoute = routeChunks.replays.Screen;
@@ -477,23 +481,11 @@ export function Gated({ allowPending = false, consentExempt = false, engine = fa
 }
 
 
-/** Every route is served from one index.html, so a static canonical link would point every route at `/`: the one `<link rel="canonical">` follows the path, and is removed on a missing page. */
+/** `writeHead` on every move and language switch. */
 function useDocumentHead(path: string): void {
   const locale = useLocale();
   useEffect(() => {
-    document.title = currentTitleFor(path);
-    const href = canonicalUrlFor(path);
-    let link = document.head.querySelector<HTMLLinkElement>('link[rel="canonical"]');
-    if (href === null) {
-      link?.remove();
-      return;
-    }
-    if (link === null) {
-      link = document.createElement("link");
-      link.rel = "canonical";
-      document.head.append(link);
-    }
-    link.href = href;
+    writeHead(path);
   }, [path, locale]);
 }
 
@@ -673,11 +665,11 @@ export function App(): ReactElement {
         </EngineGate>
       );
     }
-    // R630: the Card Almanac is public, like the catalog it shows.
-    if (path === paths.almanac) {
+    // R630: the Card Almanac is public, like the catalog it shows. R9231000: and each card's own address.
+    if (path === paths.almanac || almanacCardIdOf(path) !== null) {
       return (
         <EngineGate>
-          <AlmanacRoute />
+          <AlmanacRoute notFound={(missing) => <NotFound path={missing} />} />
         </EngineGate>
       );
     }
@@ -819,6 +811,14 @@ export function App(): ReactElement {
         </EngineGate>
       );
     }
+    if (path === paths.battlegroundsDev) {
+      if (BattlegroundsDevRoute === null) return <NotFound path={path} />;
+      return (
+        <EngineGate>
+          <BattlegroundsDevRoute />
+        </EngineGate>
+      );
+    }
     if (path === paths.duosDev) {
       if (DevDuosRoute === null) return <NotFound path={path} />;
       return (
@@ -835,9 +835,9 @@ export function App(): ReactElement {
     return <NotFound path={path} />;
   })();
 
-  // Keyed by the path, so moving to another screen clears a failed load's panel.
+  // Keyed by the screen, so moving to another one clears a failed load's panel (R9231000: a card's address keeps the Almanac).
   const boundary = (
-    <RouteErrorBoundary key={path}>
+    <RouteErrorBoundary key={screenOf(path)}>
       <Suspense fallback={<Loading what="Loading…" slow skeleton="panel" />}>{route}</Suspense>
     </RouteErrorBoundary>
   );
@@ -881,9 +881,8 @@ if (import.meta.env.MODE !== "test") {
   // R757000: a sign-up's held birth answer past its time leaves this browser.
   dropStaleSignUpConsent();
   // The language's dictionary is in before the first paint, so a Chinese reader never sees English flash by (#711).
-  // R1916000: one more boot on this device's language.
-  countLocaleVisit();
-  const localeReady = initLocale();
+  // R1916000: one more boot on this device's language, unless a Chinese twin's address chose it (R9232000).
+  const localeReady = bootLocale();
   // #778: see THE ENGINE LOADS ALONGSIDE above. #4222: the scene tables start beside it, so the first cards wait on both in `EngineGate` and
   // `useEngineReady`, never on the entry chunk's bytes. #4435: the flavour sidecar starts once it is in (#6128), best-effort, as the Chinese card
   // tables do (#4180): no screen waits on it, and a failed load shows no flavour. #4714: the module's download asks for a low priority, and the

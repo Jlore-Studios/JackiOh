@@ -87,7 +87,7 @@ mod tests {
             assert_eq!(pricey.def_id, PRICEY, "too dear to steal");
             s.end_turn();
             let filler = s.card(FILLER).clone();
-            assert_eq!(cost_of(&s, &filler), 2, "the hike holds on their turn");
+            assert_eq!(cost_of(&s, &filler), 2 + 1, "the hike holds on their turn");
         }
     }
 
@@ -103,7 +103,7 @@ mod tests {
             assert!(units.iter().all(|unit| unit.controller == P1));
             s.end_turn();
             let filler = s.card(FILLER).clone();
-            assert_eq!(cost_of(&s, &filler), 2, "the hike holds on their turn");
+            assert_eq!(cost_of(&s, &filler), 2 + 1, "the hike holds on their turn");
         }
     }
 }

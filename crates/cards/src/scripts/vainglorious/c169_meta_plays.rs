@@ -16,7 +16,7 @@ const SUPPORT: &str = "vainglorious-166"; // Roll Lock: Support
 fn summoned_of(ctx: &mut EffectContext<'_>, lock: &RollLock) -> Option<String> {
     summoned_so_far(ctx).into_iter().find(|id| {
         find_instance(ctx.state, id)
-            .is_some_and(|card| card.controller == ctx.controller && lock.units.contains(&card.def_id.as_str()))
+            .is_some_and(|card| card.controller == ctx.controller && lock.units.contains(&identity_of(&card.def_id)))
     })
 }
 

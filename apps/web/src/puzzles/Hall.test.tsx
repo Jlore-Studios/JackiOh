@@ -16,6 +16,7 @@ import type { AttemptAnswer, PuzzleHall } from "../net/puzzles.ts";
 import { clearReadCache } from "../net/readCache.ts";
 import { pressBack } from "../test/history.ts";
 import { settle } from "../test/settle.ts";
+import { setReducedMotion } from "../test/setup.ts";
 import { expectSkeleton } from "../test/skeleton.ts";
 import { at, meBody, refusal, signIn, stubServer, type Reply, type StubServer } from "../test/stubServer.ts";
 import { heldReply } from "./test/heldLines.ts";
@@ -145,6 +146,8 @@ beforeAll(async () => {
 });
 
 beforeEach(() => {
+  // No execution (R9269003) holds a solved try's dialog back.
+  setReducedMotion(true);
   window.localStorage.clear();
   clearReadCache();
   resetOwnedFullArtForTests();
@@ -154,6 +157,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  setReducedMotion(false);
   cleanup();
   vi.unstubAllGlobals();
   at("/");
@@ -303,9 +307,14 @@ describe("the Puzzle Hall of Fame", () => {
     expect(screen.queryByTestId(puzzlesTestid.hallSolved)).toBeNull();
     fireEvent.click(screen.getByTestId(puzzlesTestid.hallPuzzle("hof-01")));
     await submit();
-    expect(screen.getByTestId(puzzlesTestid.resultNote)).toHaveTextContent("Sign in to keep your solves");
+    expect(screen.getByTestId(puzzlesTestid.resultNote)).toHaveTextContent("Sign in to keep your solves.");
     expect(screen.queryByTestId(puzzlesTestid.solution)).toBeNull();
     expect(server.calls.every((call) => call.headers.authorization === undefined)).toBe(true);
+    // #9339: the note's link leaves for sign-in without a page load.
+    const link = within(screen.getByTestId(puzzlesTestid.resultNote)).getByRole("link", { name: "Sign in" });
+    expect(link).toHaveAttribute("href", "/login");
+    expect(fireEvent.click(link, { button: 0 })).toBe(false);
+    expect(window.location.pathname).toBe("/login");
   });
 
   it("R9100000 after a Hall of Fame puzzle is solved, Back shows its mark, the count and the bars", async () => {

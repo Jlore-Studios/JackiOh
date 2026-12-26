@@ -14,6 +14,9 @@ const P2: PlayerId = PlayerId::P2;
 
 const HEROIC_POWER: &str = "core-098";
 const TWINSPELL: &str = "core-079";
+/// Core #5 Stockpile and its Legacy printing, a (2) Spell drawing 2 and a (1) Spell drawing 1.
+const STOCKPILE: &str = "core-005";
+const LEGACY_STOCKPILE: &str = "traininggrounds-042";
 const INFINISCEPTER: &str = "classic-007";
 const NOSE_HUNTER: &str = "classic-015";
 const POWER_TO_PUNISH: &str = "classic-020";
@@ -37,7 +40,6 @@ const SCHOOL: &str = "meditative-097-3";
 const MEGA_CHURCH: &str = "meditative-097-4";
 const UNIVERSITY: &str = "meditative-097-6";
 const HEADQUARTERS: &str = "meditative-097-9";
-const FENG_SHUI: &str = "meditative-040";
 const CN_JADE_WELL: &str = "meditative-044";
 const DISRUPTIVE_DISRUPTOR: &str = "meditative-001";
 const DOUBLE_COUNTING: &str = "meditative-010";
@@ -57,7 +59,7 @@ const CLONE_MACHINE: &str = "core-033";
 const LIVING_ARMOR_POTION: &str = "meditativeplus-012";
 const LIVING_HEALTH_POTION: &str = "meditativeplus-013";
 
-const ACTIVATE_CARDS: [&str; 193] = [
+const ACTIVATE_CARDS: [&str; 190] = [
     HEROIC_POWER,
     TWINSPELL,
     UNBIASED_IMMIGRATION,
@@ -86,7 +88,6 @@ const ACTIVATE_CARDS: [&str; 193] = [
     MEGA_CHURCH,
     UNIVERSITY,
     HEADQUARTERS,
-    FENG_SHUI,
     CN_JADE_WELL,
     DISRUPTIVE_DISRUPTOR,
     DOUBLE_COUNTING,
@@ -104,7 +105,6 @@ const ACTIVATE_CARDS: [&str; 193] = [
     "stinkyscape-018-1",
     "stinkyscape-018-2",
     "stinkyscape-018-3",
-    "stinkyscape-039",
     "stinkyscape-050",
     "stinkyscape-051",
     "stinkyscape-052",
@@ -124,7 +124,6 @@ const ACTIVATE_CARDS: [&str; 193] = [
     "stinkyscape-066",
     "stinkyscape-112",
     "stinkyscape-116",
-    "stinkyscape-125",
     "stinkyscape-140",
     "stinkyscape-141",
     "stinkyscape-142",
@@ -255,13 +254,12 @@ const ACTIVATE_CARDS: [&str; 193] = [
     "vainglorious-216",
 ];
 
-const STOCKPILE: &str = "core-005"; // Stockpile: a spare that keeps R82's auto-end away
+const SPELL: &str = "stand-in (1) Spell"; // a spare that keeps R82's auto-end away
 const MANA_WELL: &str = "core-006";
 const VANILLA: &str = "core-008";
 const FILLER: &str = "core-010";
 const MENACE: &str = "core-019";
 const X: &str = "core-020";
-const CONJURE_KY: &str = "core-057";
 const APPLE: &str = "classicplus-059";
 const THE_COIN: &str = "core-t-coin";
 const AUSPICIOUS_ROCK: &str = "meditative-039-1";
@@ -405,7 +403,7 @@ mod c_n33_unstable_clone_machine {
 
     fn draws_one(radiant: bool) {
         let mut s = scenario(json!({
-            "p1": { "backrow": [on(CLONE_MACHINE, radiant)], "hand": [STOCKPILE], "library": [X, X] },
+            "p1": { "backrow": [on(CLONE_MACHINE, radiant)], "hand": [SPELL], "library": [X, X] },
             "p2": { "hand": [FILLER], "library": [X, X] },
         }));
         let id = s.card(CLONE_MACHINE).id.clone();
@@ -438,7 +436,7 @@ mod c_n59_unbiased_immigration {
 
     fn standing(radiant: bool) -> Scenario {
         scenario(json!({
-            "p1": { "backrow": [on(UNBIASED_IMMIGRATION, radiant)], "hand": [STOCKPILE], "library": [X, X] },
+            "p1": { "backrow": [on(UNBIASED_IMMIGRATION, radiant)], "hand": [SPELL], "library": [X, X] },
             "p2": { "hand": [FILLER], "library": [X, X] },
         }))
     }
@@ -476,7 +474,7 @@ mod c_n62_living_bomb {
 
     fn standing(radiant: bool) -> Scenario {
         scenario(json!({
-            "p1": { "backrow": [on(LIVING_BOMB, radiant)], "field": [VANILLA], "hand": [STOCKPILE], "library": [X, X] },
+            "p1": { "backrow": [on(LIVING_BOMB, radiant)], "field": [VANILLA], "hand": [SPELL], "library": [X, X] },
             "p2": { "field": [MENACE], "hand": [FILLER], "library": [X, X] },
         }))
     }
@@ -507,7 +505,7 @@ mod c_n98_heroic_power {
     /// A Heroic Power on p1's backrow with the named power (R103's stored name, as `ensure_power`
     fn with_power(radiant: bool, power: &str) -> Scenario {
         let mut s = scenario(json!({
-            "p1": { "backrow": [on(HEROIC_POWER, radiant)], "hand": [STOCKPILE], "library": [X, X, X], "mana": 3 },
+            "p1": { "backrow": [on(HEROIC_POWER, radiant)], "hand": [SPELL], "library": [X, X, X], "mana": 3 },
             "p2": { "field": [VANILLA], "hand": [FILLER], "library": [X, X, X] },
         }));
         let id = s.card(HEROIC_POWER).id.clone();
@@ -573,10 +571,10 @@ mod c_n7_infiniscepter {
 
     #[test]
     fn r384_base_casts_a_copy_of_the_1_cost_spell_it_exiled() {
-        let mut s = scepter_holding(false, STOCKPILE);
+        let mut s = scepter_holding(false, LEGACY_STOCKPILE);
         let hand = s.hand(P1).len();
         activate_listed(&mut s, INFINISCEPTER, any);
-        assert_eq!(s.hand(P1).len(), hand + 2);
+        assert_eq!(s.hand(P1).len(), hand + 1, "its copy draws 1");
         s.expect_health(P1, 22);
         let id = s.card(INFINISCEPTER).id.clone();
         assert!(listed(&s, &id).is_empty(), "once per turn");
@@ -584,10 +582,10 @@ mod c_n7_infiniscepter {
 
     #[test]
     fn r384_radiant_casts_a_copy_of_the_2_cost_spell_it_exiled() {
-        let mut s = scepter_holding(true, CONJURE_KY);
+        let mut s = scepter_holding(true, STOCKPILE);
         let hand = s.hand(P1).len();
         activate_listed(&mut s, INFINISCEPTER, any);
-        assert_eq!(s.hand(P1).len(), hand + 3, "Conjure KY's copy adds 3 KY cards");
+        assert_eq!(s.hand(P1).len(), hand + 2, "its copy draws 2");
     }
 }
 
@@ -596,7 +594,7 @@ mod c_n15_nose_hunter {
 
     fn hunter(radiant: bool) -> Scenario {
         scenario(json!({
-            "p1": { "field": [on(NOSE_HUNTER, radiant)], "hand": [STOCKPILE, STOCKPILE, STOCKPILE] },
+            "p1": { "field": [on(NOSE_HUNTER, radiant)], "hand": [SPELL, SPELL, SPELL] },
             "p2": { "hand": [FILLER, FILLER], "library": [X, X, X] },
         }))
     }
@@ -629,7 +627,7 @@ mod c_n20_the_power_to_punish {
 
     fn punish(radiant: bool) -> Scenario {
         scenario(json!({
-            "p1": { "backrow": [on(POWER_TO_PUNISH, radiant)], "hand": [STOCKPILE] },
+            "p1": { "backrow": [on(POWER_TO_PUNISH, radiant)], "hand": [SPELL] },
             "p2": { "field": [VANILLA], "hand": [FILLER, FILLER] },
         }))
     }
@@ -693,7 +691,7 @@ mod c_n21_turtinator {
 
     fn turtle(radiant: bool) -> Scenario {
         scenario(json!({
-            "p1": { "field": [on(TURTINATOR, radiant), VANILLA], "hand": [STOCKPILE] },
+            "p1": { "field": [on(TURTINATOR, radiant), VANILLA], "hand": [SPELL] },
             "p2": { "hand": [FILLER] },
         }))
     }
@@ -734,7 +732,7 @@ mod c_n23_devils_pact {
 
     fn pact(radiant: bool) -> Scenario {
         scenario(json!({
-            "p1": { "backrow": [{ "def": DEVILS_PACT, "radiant": radiant, "lane": 1 }], "hand": [VANILLA, STOCKPILE, FILLER], "library": [X, X] },
+            "p1": { "backrow": [{ "def": DEVILS_PACT, "radiant": radiant, "lane": 1 }], "hand": [VANILLA, SPELL, FILLER], "library": [X, X] },
             "p2": { "hand": [FILLER], "library": [X, X] },
         }))
     }
@@ -768,7 +766,7 @@ mod c_n42_transmutable_toxins {
 
     fn toxins(radiant: bool) -> Scenario {
         scenario(json!({
-            "p1": { "backrow": [on(TRANSMUTABLE_TOXINS, radiant)], "field": [VANILLA], "hand": [STOCKPILE] },
+            "p1": { "backrow": [on(TRANSMUTABLE_TOXINS, radiant)], "field": [VANILLA], "hand": [SPELL] },
             "p2": { "hand": [FILLER] },
         }))
     }
@@ -799,7 +797,7 @@ mod c_n64_malzahars_recycler {
 
     fn recycler(radiant: bool) -> Scenario {
         scenario(json!({
-            "p1": { "backrow": [on(MALZAHARS_RECYCLER, radiant)], "hand": [STOCKPILE, STOCKPILE, STOCKPILE], "library": [X, X, X, X] },
+            "p1": { "backrow": [on(MALZAHARS_RECYCLER, radiant)], "hand": [SPELL, SPELL, SPELL], "library": [X, X, X, X] },
             "p2": { "hand": [FILLER], "library": [X, X, X] },
         }))
     }
@@ -832,7 +830,7 @@ mod c_n74_corpse_plantation {
 
     fn arms(radiant: bool) {
         let mut s = scenario(json!({
-            "p1": { "backrow": [on(CORPSE_PLANTATION, radiant)], "hand": [STOCKPILE] },
+            "p1": { "backrow": [on(CORPSE_PLANTATION, radiant)], "hand": [SPELL] },
             "p2": { "hand": [FILLER] },
         }));
         activate_listed(&mut s, CORPSE_PLANTATION, any);
@@ -860,7 +858,7 @@ mod c_n78_mutate_spell {
         scenario(json!({
             "p1": {
                 "backrow": [on(MUTATE_SPELL, radiant), { "def": MANA_WELL, "counters": { "plague": 1 } }],
-                "hand": [STOCKPILE],
+                "hand": [SPELL],
                 "library": [X, X, X, X, X, X],
             },
             "p2": { "field": [{ "def": VANILLA, "counters": { "plague": 1 } }], "hand": [FILLER] },
@@ -908,11 +906,11 @@ mod c_n81_the_power_to_thrive {
 
     fn reduces(radiant: bool, discount: i32) {
         let mut s = scenario(json!({
-            "p1": { "backrow": [on(POWER_TO_THRIVE, radiant)], "hand": [STOCKPILE], "mana": 3 },
+            "p1": { "backrow": [on(POWER_TO_THRIVE, radiant)], "hand": [SPELL], "mana": 3 },
             "p2": { "hand": [FILLER] },
         }));
         activate_listed(&mut s, POWER_TO_THRIVE, |action| modes_of(action) == vec!["reduce".to_string()]);
-        let stockpile = s.card(STOCKPILE).id.clone();
+        let stockpile = s.card(SPELL).id.clone();
         s.answer(json!(stockpile));
         assert_eq!(s.card(&stockpile).cost_mod, -discount);
         s.expect_mana(P1, 3);
@@ -936,7 +934,7 @@ mod c_n84_lockdown {
 
     fn tributes_itself(radiant: bool) {
         let mut s = scenario(json!({
-            "p1": { "backrow": [on(LOCKDOWN, radiant)], "hand": [STOCKPILE] },
+            "p1": { "backrow": [on(LOCKDOWN, radiant)], "hand": [SPELL] },
             "p2": { "hand": [FILLER] },
         }));
         activate_listed(&mut s, LOCKDOWN, any);
@@ -962,7 +960,7 @@ mod c_plus_n7_the_house {
         scenario(json!({
             "p1": {
                 "backrow": [{ "def": THE_HOUSE, "radiant": radiant, "counters": { "plague": counters } }],
-                "hand": [STOCKPILE],
+                "hand": [SPELL],
             },
             "p2": { "hand": [FILLER] },
         }))
@@ -1010,7 +1008,7 @@ mod c_plus_n78_claudes_datacenter {
 
     fn adds_an_ai_card(radiant: bool) {
         let mut s = scenario(json!({
-            "p1": { "backrow": [on(CLAUDES_DATACENTER, radiant)], "hand": [STOCKPILE], "library": [X, X] },
+            "p1": { "backrow": [on(CLAUDES_DATACENTER, radiant)], "hand": [SPELL], "library": [X, X] },
             "p2": { "hand": [FILLER] },
         }));
         let mana = s.state().players.p1.mana.current;
@@ -1045,11 +1043,11 @@ mod c_n31_fusion_lab {
 
     fn fuses_into_menace(radiant: bool) -> Vec<FusedIngredient> {
         let mut s = scenario(json!({
-            "p1": { "backrow": [on(FUSION_LAB, radiant)], "hand": [MENACE, STOCKPILE] },
+            "p1": { "backrow": [on(FUSION_LAB, radiant)], "hand": [MENACE, SPELL] },
             "p2": { "hand": [FILLER] },
         }));
         let menace = s.card(MENACE).id.clone();
-        let stockpile = s.card(STOCKPILE).id.clone();
+        let stockpile = s.card(SPELL).id.clone();
         let lab = s.card(FUSION_LAB).id.clone();
         let offered: Vec<Vec<Selection>> = listed(&s, &lab).iter().map(targets_of).collect();
         assert!(offered.contains(&vec![instance(&menace)]));
@@ -1057,7 +1055,7 @@ mod c_n31_fusion_lab {
         activate_listed(&mut s, FUSION_LAB, |action| targets_of(action) == vec![instance(&menace)]);
         let kept = s.card(&menace).clone();
         assert_eq!(kept.zone, Zone::Hand { player: P1 });
-        assert_eq!(s.card(&stockpile).def_id, STOCKPILE);
+        assert_eq!(s.card(&stockpile).def_id, SPELL);
         let specs = fused_id_specs(Some(s.state()), &kept.def_id).expect("the Menace was fused");
         assert_eq!(specs.get(1).map(|spec| spec.def_id.clone()), Some(MENACE.to_string()));
         specs
@@ -1091,7 +1089,7 @@ mod c_plus_n34_memory_leak {
     #[test]
     fn r384_radiant_locks_the_enemy_zone_picked() {
         let mut s = scenario(json!({
-            "p1": { "backrow": [on(MEMORY_LEAK, true)], "hand": [STOCKPILE] },
+            "p1": { "backrow": [on(MEMORY_LEAK, true)], "hand": [SPELL] },
             "p2": { "hand": [FILLER] },
         }));
         locks_the_zone_picked(&mut s);
@@ -1100,7 +1098,7 @@ mod c_plus_n34_memory_leak {
     #[test]
     fn r384_base_locks_it_in_its_first_mode() {
         let mut s = scenario(
-            json!({ "p1": { "hand": [MEMORY_LEAK, STOCKPILE], "mana": 4 }, "p2": { "hand": [FILLER] } }),
+            json!({ "p1": { "hand": [MEMORY_LEAK, SPELL], "mana": 4 }, "p2": { "hand": [FILLER] } }),
         );
         s.play(MEMORY_LEAK, json!({ "modes": ["endOfTurn"] }));
         locks_the_zone_picked(&mut s);
@@ -1112,7 +1110,7 @@ mod c_n60_doctors_orders {
 
     fn adds_an_apple(radiant: bool) {
         let mut s = scenario(json!({
-            "p1": { "backrow": [on(DOCTORS_ORDERS, radiant)], "hand": [STOCKPILE] },
+            "p1": { "backrow": [on(DOCTORS_ORDERS, radiant)], "hand": [SPELL] },
             "p2": { "hand": [FILLER] },
         }));
         activate_listed(&mut s, DOCTORS_ORDERS, any);
@@ -1137,7 +1135,7 @@ mod c_n42_1_kys_gift {
 
     fn opens(radiant: bool) {
         let mut s = scenario(json!({
-            "p1": { "backrow": [on(KYS_GIFT, radiant)], "hand": [STOCKPILE], "library": [X, X] },
+            "p1": { "backrow": [on(KYS_GIFT, radiant)], "hand": [SPELL], "library": [X, X] },
             "p2": { "hand": [MENACE, FILLER], "library": [X, X] },
         }));
         let before = s.state().players.p1.mana.current;
@@ -1166,7 +1164,7 @@ mod c_n76_1_brother_ping {
 
     fn ping(radiant: bool) -> Scenario {
         scenario(json!({
-            "p1": { "field": [on(BROTHER_PING, radiant)], "hand": [STOCKPILE] },
+            "p1": { "field": [on(BROTHER_PING, radiant)], "hand": [SPELL] },
             "p2": { "field": [MENACE], "hand": [FILLER] },
         }))
     }
@@ -1360,60 +1358,13 @@ mod m_n97_9_jlockeeds_headquarters {
     }
 }
 
-mod m_n40_feng_shui {
-    use super::*;
-
-    /// R384, R3140000: adds an Auspicious Rock, once a turn.
-    fn adds_a_rock(radiant: bool) {
-        let mut s = scenario(json!({
-            "p1": { "backrow": [on(FENG_SHUI, radiant)], "hand": [STOCKPILE], "library": [X, X] },
-            "p2": { "hand": [FILLER] },
-        }));
-        let mana = s.state().players.p1.mana.current;
-        activate_listed(&mut s, FENG_SHUI, any);
-        let rocks: Vec<CardInstance> =
-            s.hand(P1).into_iter().filter(|card| card.def_id == AUSPICIOUS_ROCK).collect();
-        assert_eq!(rocks.len(), 1);
-        assert_eq!(rocks[0].radiant, radiant);
-        assert_eq!(s.state().players.p1.mana.current, mana);
-        s.expect_in_zone(FENG_SHUI, "field");
-        let id = s.card(FENG_SHUI).id.clone();
-        assert!(listed(&s, &id).is_empty(), "Activate is once per turn");
-    }
-
-    #[test]
-    fn r384_r3140000_base_adds_an_auspicious_rock_to_your_hand_once_a_turn() {
-        adds_a_rock(false);
-    }
-
-    #[test]
-    fn r384_r3140000_radiant_adds_a_radiant_auspicious_rock_to_your_hand_once_a_turn() {
-        adds_a_rock(true);
-    }
-
-    #[test]
-    fn r384_the_opponent_is_not_listed_it_on_their_own_turn() {
-        let s = scenario(json!({
-            "active": "p2",
-            "p1": { "backrow": [FENG_SHUI], "hand": [STOCKPILE] },
-            "p2": { "hand": [FILLER] },
-        }));
-        let id = s.card(FENG_SHUI).id.clone();
-        assert!(
-            !legal_actions(s.state(), P2).into_iter().any(
-                |action| matches!(action, ActionBody::Activate { instance_id, .. } if instance_id == id)
-            )
-        );
-    }
-}
-
 /// CN Jade Well (R3837005).
 mod m_n44_cn_jade_well {
     use super::*;
 
     fn adds_a_rock(radiant: bool) {
         let mut s = scenario(json!({
-            "p1": { "backrow": [on(CN_JADE_WELL, radiant)], "hand": [STOCKPILE], "library": [X, X] },
+            "p1": { "backrow": [on(CN_JADE_WELL, radiant)], "hand": [SPELL], "library": [X, X] },
             "p2": { "hand": [FILLER] },
         }));
         let mana = s.state().players.p1.mana.current;
@@ -1442,7 +1393,7 @@ mod m_n44_cn_jade_well {
     fn r384_r3837005_the_opponent_is_not_listed_it_on_their_own_turn() {
         let s = scenario(json!({
             "active": "p2",
-            "p1": { "backrow": [CN_JADE_WELL], "hand": [STOCKPILE] },
+            "p1": { "backrow": [CN_JADE_WELL], "hand": [SPELL] },
             "p2": { "hand": [FILLER] },
         }));
         let id = s.card(CN_JADE_WELL).id.clone();
@@ -1460,7 +1411,7 @@ mod m_n1_disruptive_disruptor {
 
     fn discards_one(radiant: bool) {
         let mut s = scenario(json!({
-            "p1": { "backrow": [on(DISRUPTIVE_DISRUPTOR, radiant)], "hand": [STOCKPILE], "library": [X, X] },
+            "p1": { "backrow": [on(DISRUPTIVE_DISRUPTOR, radiant)], "hand": [SPELL], "library": [X, X] },
             "p2": { "hand": [FILLER, VANILLA], "library": [X, X] },
         }));
         let mana = s.state().players.p1.mana.current;
@@ -1489,7 +1440,7 @@ mod m_n10_double_counting {
 
     fn discovers(radiant: bool, price: i32) {
         let mut s = scenario(json!({
-            "p1": { "backrow": [on(DOUBLE_COUNTING, radiant)], "hand": [STOCKPILE], "library": [X, X], "mana": 4 },
+            "p1": { "backrow": [on(DOUBLE_COUNTING, radiant)], "hand": [SPELL], "library": [X, X], "mana": 4 },
             "p2": { "hand": [FILLER] },
         }));
         activate_listed(&mut s, DOUBLE_COUNTING, any);
@@ -1520,7 +1471,7 @@ mod m_n9_joint_filing {
     fn r4440055_both_faces_discover_for_free_once_a_turn() {
         for radiant in [false, true] {
             let mut s = scenario(json!({
-                "p1": { "backrow": [on(JOINT_FILING, radiant)], "hand": [STOCKPILE], "library": [X, X], "mana": 4 },
+                "p1": { "backrow": [on(JOINT_FILING, radiant)], "hand": [SPELL], "library": [X, X], "mana": 4 },
                 "p2": { "hand": [FILLER] },
             }));
             activate_listed(&mut s, JOINT_FILING, any);
@@ -1558,7 +1509,7 @@ mod m_n54_money_machine {
     fn shuffles_a_coin_in(radiant: bool) {
         under_kept(|| {
             let mut s = scenario(json!({
-                "p1": { "backrow": [on(MONEY_MACHINE, radiant)], "hand": [STOCKPILE], "library": [X, X] },
+                "p1": { "backrow": [on(MONEY_MACHINE, radiant)], "hand": [SPELL], "library": [X, X] },
                 "p2": { "hand": [FILLER] },
             }));
             let mana = s.state().players.p1.mana.current;
@@ -1588,7 +1539,7 @@ mod m_n54_money_machine {
     fn r1105_the_opponent_is_not_listed_it_on_their_own_turn() {
         let s = scenario(json!({
             "active": "p2",
-            "p1": { "backrow": [MONEY_MACHINE], "hand": [STOCKPILE] },
+            "p1": { "backrow": [MONEY_MACHINE], "hand": [SPELL] },
             "p2": { "hand": [FILLER] },
         }));
         let id = s.card(MONEY_MACHINE).id.clone();
@@ -1605,7 +1556,7 @@ mod m_n101_gachaholic {
 
     fn gachaholic(radiant: bool) -> Scenario {
         scenario(json!({
-            "p1": { "field": [on(GACHAHOLIC, radiant)], "hand": [STOCKPILE] },
+            "p1": { "field": [on(GACHAHOLIC, radiant)], "hand": [SPELL] },
             "p2": { "hand": [FILLER] },
         }))
     }
@@ -1621,8 +1572,7 @@ mod m_n101_gachaholic {
     fn r384_r1438_radiant_adds_a_luck_based_card_given_lucky_1_once_a_turn() {
         let mut s = gachaholic(true);
         activate_listed(&mut s, GACHAHOLIC, any);
-        let pulled: Vec<CardInstance> =
-            s.hand(P1).into_iter().filter(|card| card.def_id != STOCKPILE).collect();
+        let pulled: Vec<CardInstance> = s.hand(P1).into_iter().filter(|card| card.def_id != SPELL).collect();
         assert_eq!(pulled.len(), 1);
         assert!(is_luck_based(&jackioh_cards::card_def(&pulled[0].def_id)));
         assert_eq!(pulled[0].granted_keywords, vec![Keyword::Lucky { n: 1 }]);
@@ -1638,7 +1588,7 @@ mod m83_medina_enforcer {
     fn r384_its_activate_buffs_every_card_in_the_hand_once_a_turn() {
         for (radiant, times) in [(false, 1), (true, 3)] {
             let mut s = scenario(json!({
-                "p1": { "field": [on(MEDINA_ENFORCER, radiant)], "hand": [STOCKPILE, VANILLA] },
+                "p1": { "field": [on(MEDINA_ENFORCER, radiant)], "hand": [SPELL, VANILLA] },
                 "p2": { "hand": [FILLER] },
             }));
             let held: Vec<String> = s.hand(P1).into_iter().map(|card| card.id).collect();
@@ -1663,7 +1613,7 @@ mod m80_aluneth {
 
     fn fielded(radiant: bool) -> Scenario {
         scenario(json!({
-            "p1": { "backrow": [on(ALUNETH, radiant)], "hand": [STOCKPILE] },
+            "p1": { "backrow": [on(ALUNETH, radiant)], "hand": [SPELL] },
             "p2": { "hand": [FILLER] },
         }))
     }
@@ -1691,7 +1641,7 @@ mod m_n47_taotie {
 
     fn devours(radiant: bool) {
         let mut s = scenario(json!({
-            "p1": { "field": [on(TAOTIE, radiant)], "hand": [STOCKPILE], "library": [X, X] },
+            "p1": { "field": [on(TAOTIE, radiant)], "hand": [SPELL], "library": [X, X] },
             "p2": { "field": [VANILLA], "hand": [FILLER], "library": [X, X] },
         }));
         let id = s.card(TAOTIE).id.clone();
@@ -1720,7 +1670,7 @@ mod m_n49_2_yiles_virus {
     /// p1's Virus on its field with three spares in hand, so a discard leaves R82's auto-end away.
     fn infected(radiant: bool) -> Scenario {
         scenario(json!({
-            "p1": { "field": [on(YILES_VIRUS, radiant)], "hand": [STOCKPILE, FILLER, FILLER, FILLER, FILLER], "library": [X, X] },
+            "p1": { "field": [on(YILES_VIRUS, radiant)], "hand": [SPELL, FILLER, FILLER, FILLER, FILLER], "library": [X, X] },
             "p2": { "hand": [FILLER], "library": [X, X] },
         }))
     }
@@ -1755,7 +1705,7 @@ mod m_n69_the_maestro {
         scenario(json!({
             "p1": {
                 "field": [{ "def": MAESTRO, "radiant": radiant, "counters": { "plague": counters } }],
-                "hand": [STOCKPILE],
+                "hand": [SPELL],
                 "library": [X, X],
             },
             "p2": {
@@ -1809,7 +1759,7 @@ mod m_n75_ever_growing_tree {
     /// p1's Tree in its backrow with a spare in hand; fused, its def id is the fusion's (R102), so the id follows.
     fn planted(radiant: bool) -> (Scenario, String) {
         let s = scenario(json!({
-            "p1": { "backrow": [on(EVER_GROWING_TREE, radiant)], "hand": [STOCKPILE], "library": [X, X] },
+            "p1": { "backrow": [on(EVER_GROWING_TREE, radiant)], "hand": [SPELL], "library": [X, X] },
             "p2": { "hand": [FILLER], "library": [X, X] },
         }));
         let id = s.card(EVER_GROWING_TREE).id.clone();
@@ -1865,7 +1815,7 @@ mod m_plus_n11_living_mana_potion {
     /// R1180001: Spell Damage +5; base Tributes the potion, Radiant keeps it.
     fn activates(radiant: bool) {
         let mut s = scenario(json!({
-            "p1": { "field": [on(LIVING_MANA_POTION, radiant)], "hand": [STOCKPILE] },
+            "p1": { "field": [on(LIVING_MANA_POTION, radiant)], "hand": [SPELL] },
             "p2": { "hand": [FILLER] },
         }));
         let id = s.card(LIVING_MANA_POTION).id.clone();
@@ -1896,7 +1846,7 @@ mod m_plus_n12_living_armor_potion {
     /// R757: 5 Armor; base Tributes the potion, Radiant keeps it.
     fn activates(radiant: bool) {
         let mut s = scenario(json!({
-            "p1": { "field": [on(LIVING_ARMOR_POTION, radiant)], "hand": [STOCKPILE] },
+            "p1": { "field": [on(LIVING_ARMOR_POTION, radiant)], "hand": [SPELL] },
             "p2": { "hand": [FILLER] },
         }));
         let id = s.card(LIVING_ARMOR_POTION).id.clone();
@@ -1927,7 +1877,7 @@ mod m_plus_n13_living_health_potion {
     /// R1179002: heals 5; base Tributes the potion, Radiant keeps it.
     fn activates(radiant: bool) {
         let mut s = scenario(json!({
-            "p1": { "health": 20, "field": [on(LIVING_HEALTH_POTION, radiant)], "hand": [STOCKPILE] },
+            "p1": { "health": 20, "field": [on(LIVING_HEALTH_POTION, radiant)], "hand": [SPELL] },
             "p2": { "hand": [FILLER] },
         }));
         let id = s.card(LIVING_HEALTH_POTION).id.clone();
@@ -1977,7 +1927,7 @@ mod stinkyscape {
 
     fn armed(def: &str, radiant: bool) -> Scenario {
         scenario(json!({
-            "p1": { "field": [on(def, radiant)], "hand": [STOCKPILE], "library": [X, X] },
+            "p1": { "field": [on(def, radiant)], "hand": [SPELL], "library": [X, X] },
             "p2": { "field": [MENACE], "hand": [FILLER], "library": [X, X] },
         }))
     }
@@ -2101,27 +2051,9 @@ mod stinkyscape {
         assert!(s.card(MENACE).frozen.is_some(), "the Menace is Frozen");
     });
 
-    both_faces!(s_n125_jlockeeds_spacerace_propaganda, |radiant: bool| {
-        let mut s = scenario(json!({
-            "p1": { "backrow": [on("stinkyscape-125", radiant)], "hand": [STOCKPILE], "library": [X, X] },
-            "p2": { "hand": [FILLER], "library": [X, X] },
-        }));
-        activate_listed(&mut s, "stinkyscape-125", any);
-        let added: Vec<CardInstance> =
-            s.hand(P1).into_iter().filter(|card| card.def_id != STOCKPILE).collect();
-        assert_eq!(added.len(), 1);
-        let piece = &jackioh_cards::CATALOG[&added[0].def_id];
-        assert!(
-            piece.base.keywords.iter().any(|keyword| keyword.kind() == KeywordKind::StarshipPiece),
-            "{} is a Starship Piece",
-            piece.id
-        );
-        assert_eq!(added[0].radiant, radiant);
-    });
-
     both_faces!(s_t_propagation_layer, |radiant: bool| {
         let mut s = scenario(json!({
-            "p1": { "field": [on("stinkyscape-t-propagation-layer", radiant)], "hand": [STOCKPILE], "library": [X, X] },
+            "p1": { "field": [on("stinkyscape-t-propagation-layer", radiant)], "hand": [SPELL], "library": [X, X] },
             "p2": { "hand": [FILLER], "library": [X, X] },
         }));
         let events = activate_listed(&mut s, "stinkyscape-t-propagation-layer", |action| {
@@ -2132,7 +2064,7 @@ mod stinkyscape {
 
     both_faces!(s_n18_1_melchior, |radiant: bool| {
         let mut s = scenario(json!({
-            "p1": { "backrow": [on("stinkyscape-018-1", radiant)], "field": [VANILLA], "hand": [STOCKPILE], "library": [X, X] },
+            "p1": { "backrow": [on("stinkyscape-018-1", radiant)], "field": [VANILLA], "hand": [SPELL], "library": [X, X] },
             "p2": { "hand": [FILLER], "library": [X, X] },
         }));
         let vanilla = s.card(VANILLA).id.clone();
@@ -2144,21 +2076,21 @@ mod stinkyscape {
 
     both_faces!(s_n18_2_balthasar, |radiant: bool| {
         let mut s = scenario(json!({
-            "p1": { "backrow": [on("stinkyscape-018-2", radiant)], "hand": [STOCKPILE, STOCKPILE], "library": [X, X, X] },
+            "p1": { "backrow": [on("stinkyscape-018-2", radiant)], "hand": [SPELL, SPELL], "library": [X, X, X] },
             "p2": { "hand": [FILLER], "library": [X, X] },
         }));
-        s.play(STOCKPILE, json!({}));
+        s.play(SPELL, json!({}));
         let hand = s.hand(P1).len();
         activate_listed(&mut s, "stinkyscape-018-2", any);
         assert_eq!(s.hand(P1).len(), hand + 1, "a copy of the last card played");
         let copy = s.hand(P1).into_iter().last().expect("the copy");
-        assert_eq!(copy.def_id, STOCKPILE);
+        assert_eq!(copy.def_id, SPELL);
         assert_eq!(copy.radiant, radiant);
     });
 
     both_faces!(s_n18_3_casper, |radiant: bool| {
         let mut s = scenario(json!({
-            "p1": { "backrow": [on("stinkyscape-018-3", radiant)], "hand": [STOCKPILE], "library": [X, X] },
+            "p1": { "backrow": [on("stinkyscape-018-3", radiant)], "hand": [SPELL], "library": [X, X] },
             "p2": { "field": [VANILLA], "hand": [VANILLA], "library": [X, X] },
         }));
         activate_listed(&mut s, "stinkyscape-018-3", any);
@@ -2174,7 +2106,7 @@ mod stinkyscape {
         #[test]
         fn r384_radiant_through_the_listed_activate() {
             let mut s = scenario(json!({
-                "p1": { "backrow": [on("stinkyscape-157", true)], "hand": [STOCKPILE], "library": [X, X] },
+                "p1": { "backrow": [on("stinkyscape-157", true)], "hand": [SPELL], "library": [X, X] },
                 "p2": { "hand": [FILLER], "library": [X, X] },
             }));
             let id = s.card("stinkyscape-157").id.clone();
@@ -2187,7 +2119,7 @@ mod stinkyscape {
         #[test]
         fn r384_base_offers_no_activate() {
             let s = scenario(json!({
-                "p1": { "backrow": [on("stinkyscape-157", false)], "hand": [STOCKPILE], "library": [X, X] },
+                "p1": { "backrow": [on("stinkyscape-157", false)], "hand": [SPELL], "library": [X, X] },
                 "p2": { "hand": [FILLER], "library": [X, X] },
             }));
             assert!(listed(&s, &s.card("stinkyscape-157").id).is_empty());
@@ -2196,7 +2128,7 @@ mod stinkyscape {
 
     both_faces!(s_n112_job_application, |radiant: bool| {
         let mut s = scenario(json!({
-            "p1": { "backrow": [on("stinkyscape-112", radiant)], "hand": [STOCKPILE, FILLER], "library": [X, X] },
+            "p1": { "backrow": [on("stinkyscape-112", radiant)], "hand": [SPELL, FILLER], "library": [X, X] },
             "p2": { "hand": [FILLER], "library": [X, X] },
         }));
         let hand = s.hand(P1).len();
@@ -2208,7 +2140,7 @@ mod stinkyscape {
     // R3044000: Twinspell grants the next Spell this turn Echo +1; base goes to the graveyard, Radiant stays.
     both_faces!(c079_twinspell, |radiant: bool| {
         let mut s = scenario(json!({
-            "p1": { "backrow": [on(TWINSPELL, radiant)], "hand": [STOCKPILE], "library": [X, X] },
+            "p1": { "backrow": [on(TWINSPELL, radiant)], "hand": [SPELL], "library": [X, X] },
             "p2": { "hand": [FILLER], "library": [X, X] },
         }));
         let twin = s.card(TWINSPELL).id.clone();
@@ -2232,7 +2164,7 @@ mod stinkyscape {
 
     both_faces!(s_n168_drone_hanger, |radiant: bool| {
         let mut s = scenario(json!({
-            "p1": { "backrow": [on("stinkyscape-168", radiant)], "hand": [STOCKPILE], "library": [X, X] },
+            "p1": { "backrow": [on("stinkyscape-168", radiant)], "hand": [SPELL], "library": [X, X] },
             "p2": { "hand": [FILLER], "library": [X, X] },
         }));
         let events = activate_listed(&mut s, "stinkyscape-168", any);
@@ -2243,7 +2175,7 @@ mod stinkyscape {
 
     both_faces!(s_n148_alteran_reach, |radiant: bool| {
         let mut s = scenario(json!({
-            "p1": { "backrow": [on("stinkyscape-148", radiant)], "hand": [STOCKPILE], "library": [X, X], "mana": 4 },
+            "p1": { "backrow": [on("stinkyscape-148", radiant)], "hand": [SPELL], "library": [X, X], "mana": 4 },
             "p2": { "hand": [FILLER], "library": [X, X] },
         }));
         let mana = s.state().players.p1.mana.current;
@@ -2262,7 +2194,7 @@ mod stinkyscape {
             const HIT_JOB: &str = "core-016";
             const AP_ROUNDS: &str = "stinkyscape-100"; // AP Rounds: Starship Piece, Pierce
             let mut s = scenario(json!({
-                "p1": { "field": [{ "def": AP_ROUNDS, "lane": 2 }], "hand": [HIT_JOB, STOCKPILE], "library": [X, X], "mana": 10 },
+                "p1": { "field": [{ "def": AP_ROUNDS, "lane": 2 }], "hand": [HIT_JOB, SPELL], "library": [X, X], "mana": 10 },
                 "p2": { "hand": [FILLER], "library": [X, X] },
             }));
             let targets = pick::unit_at(&s, P1, 2);
@@ -2283,7 +2215,7 @@ mod stinkyscape {
     /// R1840006: a mining node Tributes itself through its Activate, and its Death pays.
     fn mined(def: &str, radiant: bool) -> Scenario {
         let mut s = scenario(json!({
-            "p1": { "field": [on(def, radiant)], "hand": [STOCKPILE], "library": [X, X] },
+            "p1": { "field": [on(def, radiant)], "hand": [SPELL], "library": [X, X] },
             "p2": { "hand": [FILLER], "library": [X, X] },
         }));
         let id = s.card(def).id.clone();
@@ -2316,7 +2248,7 @@ mod stinkyscape {
     both_faces!(sp_n61_1_shawarma_law, |radiant: bool| {
         const LAW: &str = "stinkyscapeplus-061-1";
         let mut s = scenario(json!({
-            "p1": { "backrow": [on(LAW, radiant)], "hand": [STOCKPILE], "library": [X, X] },
+            "p1": { "backrow": [on(LAW, radiant)], "hand": [SPELL], "library": [X, X] },
             "p2": { "hand": [FILLER], "library": [X, X] },
         }));
         let id = s.card(LAW).id.clone();
@@ -2336,26 +2268,13 @@ mod stinkyscape {
 
     both_faces!(s_n116_megabase, |radiant: bool| {
         let mut s = scenario(json!({
-            "p1": { "field": [on("stinkyscape-116", radiant)], "hand": [STOCKPILE], "library": [X, X] },
+            "p1": { "field": [on("stinkyscape-116", radiant)], "hand": [SPELL], "library": [X, X] },
             "p2": { "hand": [FILLER], "library": [X, X] },
         }));
         activate_listed(&mut s, "stinkyscape-116", any);
         let credits = |player: PlayerId| s.state().players[player].market_credits.unwrap_or(0);
-        assert!(credits(P1) > 0, "its controller gains Credits");
-        assert_eq!(credits(P2), if radiant { credits(P1) - 5 } else { credits(P1) });
-    });
-
-    both_faces!(s_n39_the_narcor_project, |radiant: bool| {
-        let mut s = scenario(json!({
-            "p1": { "backrow": [on("stinkyscape-039", radiant)], "hand": [STOCKPILE], "library": [X, X, X, X] },
-            "p2": { "hand": [FILLER], "library": [X, X, X, X] },
-        }));
-        assert!(listed(&s, &s.card("stinkyscape-039").id).is_empty());
-        s.end_turn().end_turn();
-        let held = tray_len(&s);
-        assert!(held >= 1, "its end of turn gained a Narcor");
-        activate_listed(&mut s, "stinkyscape-039", any);
-        assert_eq!(tray_len(&s), held - 1, "a Narcor discarded");
+        // R9131015: the opponent's, then its controller's.
+        assert_eq!((credits(P2), credits(P1)), (10, if radiant { 30 } else { 15 }));
     });
 
     mod plus {
@@ -2414,7 +2333,7 @@ mod stinkyscape {
 
         fn facing(own: Value, enemy: Value) -> Scenario {
             open(scenario(json!({
-                "p1": { "field": own, "hand": [STOCKPILE], "library": [X, X] },
+                "p1": { "field": own, "hand": [SPELL], "library": [X, X] },
                 "p2": { "field": enemy, "hand": [FILLER], "library": [X, X] },
             })))
         }
@@ -2497,7 +2416,7 @@ mod stinkyscape {
         // R3553001: the Felinor to discard is the controller's pick; each Warhero Token wears the card's face.
         both_faces!(sp_n29_grinder_veteran, |radiant: bool| {
             let mut s = open(scenario(json!({
-                "p1": { "field": [on(VETERAN, radiant)], "hand": [FELINOR, KITTEN, STOCKPILE], "library": [X, X] },
+                "p1": { "field": [on(VETERAN, radiant)], "hand": [FELINOR, KITTEN, SPELL], "library": [X, X] },
                 "p2": { "hand": [FILLER], "library": [X, X] },
             })));
             let (id, discarded) = (s.card(VETERAN).id.clone(), s.card(KITTEN).id.clone());
@@ -2552,7 +2471,7 @@ mod stinkyscape {
         // R5888007: three finds into the hand, Minerals or Resources, once a turn.
         both_faces!(sp_n53_laser_drill, |radiant: bool| {
             let mut s = open(scenario(json!({
-                "p1": { "backrow": [on(LASER_DRILL, radiant)], "hand": [STOCKPILE], "library": [X, X] },
+                "p1": { "backrow": [on(LASER_DRILL, radiant)], "hand": [SPELL], "library": [X, X] },
                 "p2": { "hand": [FILLER], "library": [X, X] },
             })));
             let id = s.card(LASER_DRILL).id.clone();
@@ -2570,9 +2489,9 @@ mod stinkyscape {
                     "p2": { "hand": [FILLER], "library": [X, X] },
                 })))
             };
-            let bare = reactor(json!([STOCKPILE]));
+            let bare = reactor(json!([SPELL]));
             assert!(listed(&bare, &bare.card(REACTOR).id).is_empty(), "no Thorium, no Activate");
-            let mut s = reactor(json!([THORIUM, STOCKPILE]));
+            let mut s = reactor(json!([THORIUM, SPELL]));
             let (id, thorium) = (s.card(REACTOR).id.clone(), s.card(THORIUM).id.clone());
             activate_listed(&mut s, REACTOR, any);
             if s.state().pending.is_some() {
@@ -2590,7 +2509,7 @@ mod stinkyscape {
         fn r5382007_sp_n57_phase_weaver() {
             let weaver = |radiant: bool| {
                 open(scenario(json!({
-                    "p1": { "backrow": [on(PHASE_WEAVER, radiant)], "hand": [STOCKPILE], "library": [X, X] },
+                    "p1": { "backrow": [on(PHASE_WEAVER, radiant)], "hand": [SPELL], "library": [X, X] },
                     "p2": { "hand": [FILLER], "library": [X, X] },
                 })))
             };
@@ -2617,11 +2536,11 @@ mod stinkyscape {
             uses_left(&s, &id, 1);
         }
 
-        // R3556007: queues a delivery at the start of its controller's `count`th own turn: two Minerals (and a
-        // Resource).
+        // R3556007: queues a delivery at the start of its controller's `count`th own turn: three finds, each a
+        // Mineral at (0) or a Resource (R9280005).
         both_faces!(sp_n59_mass_driver, |radiant: bool| {
             let mut s = open(scenario(json!({
-                "p1": { "backrow": [on(MASS_DRIVER, radiant)], "hand": [STOCKPILE], "library": [X, X, X] },
+                "p1": { "backrow": [on(MASS_DRIVER, radiant)], "hand": [SPELL], "library": [X, X, X] },
                 "p2": { "hand": [FILLER], "library": [X, X, X] },
             })));
             let id = s.card(MASS_DRIVER).id.clone();
@@ -2630,15 +2549,21 @@ mod stinkyscape {
             for _ in 0..printed(MASS_DRIVER, "count", radiant) {
                 s.end_turn().end_turn();
             }
-            let minerals: Vec<CardInstance> = s
+            let library = [X.to_string(), X.to_string(), X.to_string()];
+            let found: Vec<CardInstance> = s
                 .hand(P1)
                 .into_iter()
-                .filter(|card| jackioh_cards::CATALOG[card.def_id.as_str()].tags.contains(&Tag::Mineral))
+                .filter(|card| card.def_id != SPELL && !library.contains(&card.def_id))
                 .collect();
-            assert_eq!(minerals.len(), 2, "two Minerals delivered");
-            for mineral in &minerals {
-                assert_eq!(mineral.radiant, radiant, "of the Driver's face");
-                assert_eq!(effective_cost(s.state(), mineral, Default::default()), 0, "at (0)");
+            assert_eq!(found.len(), 3, "three Minerals or Resources delivered");
+            for card in &found {
+                assert_eq!(card.radiant, radiant, "{} of the Driver's face", card.def_id);
+                let mineral = jackioh_cards::CATALOG
+                    .get(&card.def_id)
+                    .is_some_and(|def| def.tags.contains(&Tag::Mineral));
+                if mineral {
+                    assert_eq!(effective_cost(s.state(), card, Default::default()), 0, "at (0)");
+                }
             }
         });
 
@@ -2719,7 +2644,7 @@ mod stinkyscape {
         // R3560000: the Assembly Line, a Field Spell, summons a Crawler of its face into the leftmost zone.
         both_faces!(sp_n136_crawler_assembly_line, |radiant: bool| {
             let mut s = open(scenario(json!({
-                "p1": { "backrow": [on(ASSEMBLY_LINE, radiant)], "hand": [STOCKPILE], "library": [X, X] },
+                "p1": { "backrow": [on(ASSEMBLY_LINE, radiant)], "hand": [SPELL], "library": [X, X] },
                 "p2": { "hand": [FILLER], "library": [X, X] },
             })));
             let id = s.card(ASSEMBLY_LINE).id.clone();
@@ -2876,7 +2801,7 @@ mod fvh_activates {
     /// `def` on p1's side (a Unit on the field, anything else in the backrow), p2 holding the Menace.
     fn armed(def: &str, radiant: bool) -> Scenario {
         let zone = if jackioh_cards::CATALOG[def].type_ == CardType::Unit { "field" } else { "backrow" };
-        let mut p1 = json!({ "hand": [STOCKPILE, FILLER], "library": [X, X, X, X], "mana": 5 });
+        let mut p1 = json!({ "hand": [SPELL, FILLER], "library": [X, X, X, X], "mana": 5 });
         p1[zone] = json!([on(def, radiant)]);
         scenario(json!({
             "p1": p1,

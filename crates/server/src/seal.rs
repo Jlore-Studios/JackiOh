@@ -12,6 +12,7 @@ pub const MATCH_SEED: &str = "matches.seed";
 pub const DUOS_MATCH_SEED: &str = "duos_matches.seed";
 pub const MATCH_CHECKPOINT: &str = "match_checkpoints.body";
 pub const DUOS_MATCH_CHECKPOINT: &str = "duos_match_checkpoints.body";
+pub const BATTLEGROUNDS_STATE: &str = "battlegrounds_games.state";
 
 const KEY_ID_CONTEXT: &[u8] = b"jackioh engine key id v1\0";
 

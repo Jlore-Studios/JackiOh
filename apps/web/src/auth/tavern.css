@@ -388,7 +388,9 @@
    390 px wide and on a phone on its side (integration QA), so on a touch screen, or one sized like a
    phone either way up, each gets a finger's height with its words on the center line. An anchor in
    running prose ("play vs AI") keeps its line and grows a hit area round it instead, as the deck
-   builder's "+" does. Here rather than in auth.css because every tavern screen loads this file and
+   builder's "+" does. The area reaches 14px up and down unless the link's column is tighter: such a
+   column sets `--prose-reach` to at most half its gap, so the area stops short of the controls above
+   and below (R2122000). Here rather than in auth.css because every tavern screen loads this file and
    the invite and account screens do not load that one. */
 @media (pointer: coarse), (max-width: 600px), (max-height: 500px) {
   .tavern.app-shell .link-button {
@@ -410,7 +412,7 @@
   .tavern.app-shell p a:not(.link-button):not(.button-primary):not(.button-secondary)::before {
     content: "";
     position: absolute;
-    inset: -14px -6px;
+    inset: calc(-1 * var(--prose-reach, 14px)) -6px;
   }
 }
 

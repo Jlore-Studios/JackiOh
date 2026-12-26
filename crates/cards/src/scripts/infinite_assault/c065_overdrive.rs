@@ -52,7 +52,6 @@ mod tests {
     use crate::testing::*;
 
     const TWO: &str = "stand-in (2) Spell";
-    const ONE: &str = "stand-in (1) Spell";
 
     fn board(hand: Value) -> Scenario {
         scenario(json!({
@@ -70,22 +69,22 @@ mod tests {
 
         #[test]
         fn r4587002_two_damage_for_each_mana_left_at_your_end_of_turn() {
-            // 4 paid 3, then the gain: 1 + 4 = 5; one (2) Spell spent: 3 left, 6 to the hero.
+            // 5 paid 3, then the gain: 2 + 4 = 6; one (2) Spell spent: 4 left, 8 to the hero.
             let mut s = board(json!([overdrive(false), TWO]));
             s.play(ID, json!({}));
             s.play(TWO, json!({}));
             s.end_turn();
-            s.expect_health(P1, HERO_HEALTH - 6);
+            s.expect_health(P1, HERO_HEALTH - 8);
             s.expect_health(P2, HERO_HEALTH);
         }
 
         #[test]
         fn spending_it_all_costs_nothing() {
-            let mut s = board(json!([overdrive(false), TWO, TWO, ONE]));
+            let mut s = board(json!([overdrive(false), TWO, TWO, TWO]));
             s.play(ID, json!({}));
             s.play(TWO, json!({}));
             s.play(TWO, json!({}));
-            s.play(ONE, json!({}));
+            s.play(TWO, json!({}));
             s.end_turn();
             s.expect_health(P1, HERO_HEALTH);
         }
@@ -96,12 +95,12 @@ mod tests {
 
         #[test]
         fn r4587002_the_radiant_face_gains_6() {
-            // 4 paid 3, then the gain: 1 + 6 = 7; one (2) Spell spent: 5 left, 10 to the hero.
+            // 5 paid 3, then the gain: 2 + 6 = 8; one (2) Spell spent: 6 left, 12 to the hero.
             let mut s = board(json!([overdrive(true), TWO]));
             s.play(ID, json!({}));
             s.play(TWO, json!({}));
             s.end_turn();
-            s.expect_health(P1, HERO_HEALTH - 10);
+            s.expect_health(P1, HERO_HEALTH - 12);
         }
     }
 }

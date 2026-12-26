@@ -1,5 +1,5 @@
 //! SPEC §8.16 VG #192 Call to Chaos (Vain Edition) (R28, R64, R87, R423, R436, R1080, R1143, R7784002, R7784003,
-//! R7784004, R7784005, R7784007, R7784008, R7783003, R4453000). Core #95's
+//! R7784004, R7784005, R7784007, R7784008, R7783003, R4453000, R9131011, R767000). Core #95's
 //! subsystem (`subsystems::call_to_chaos`) with this edition's table (`CHAOS_VAIN_EFFECTS`,
 //! `subsystems/call_to_chaos_vain.rs`): the roll, the announcement both players read (R436), the chain cap
 //! counting casts of every edition (R28) and the Radiant's three in list order (R423) are shared by every
@@ -13,14 +13,17 @@ pub const ID: &str = "vainglorious-192";
 /// `CHAOS_VAIN_DISENCHANT_CAST_PERCENT` of the time, a new chain (R28).
 fn disenchant_step() -> Hook {
     hook(|ctx| {
-        if !ctx.sink.rng.chance(f64::from(CHAOS_VAIN_DISENCHANT_CAST_PERCENT) / f64::from(PERCENT)) {
-            return vec![];
+        let chance = f64::from(CHAOS_VAIN_DISENCHANT_CAST_PERCENT) / f64::from(PERCENT);
+        let cast = ctx.sink.rng.chance(chance);
+        let mut effects = vec![report_chance(ChanceRoll::of(cast, chance, 0, "A Call to Chaos", "Nothing cast"))];
+        if cast {
+            effects.push(subsystems::cast_random_call_to_chaos());
         }
-        vec![subsystems::cast_random_call_to_chaos()]
+        effects
     })
 }
 
-fn face(radiant: bool) -> Script {
+fn face(radiant: bool, table: &'static [subsystems::ChaosEffectDef]) -> Script {
     let mut resume: IndexMap<&'static str, Hook> = IndexMap::new();
     resume.insert(subsystems::CHAOS_VAIN_DISENCHANT_STEP, disenchant_step());
     Script {
@@ -28,18 +31,26 @@ fn face(radiant: bool) -> Script {
         cry: Some(hook(move |_ctx| {
             vec![subsystems::call_to_chaos(subsystems::CallToChaosArgs {
                 radiant: Some(radiant),
-                table: Some(subsystems::CHAOS_VAIN_EFFECTS),
+                table: Some(table),
             })]
         })),
-        chaos_table: Some(subsystems::CHAOS_VAIN_EFFECTS),
+        chaos_table: Some(table),
         ..Script::default()
     }
 }
 
 pub fn script() -> CardScripts {
     CardScripts {
-        base: face(false),
-        radiant: face(true),
+        base: face(false, subsystems::CHAOS_VAIN_EFFECTS),
+        radiant: face(true, subsystems::CHAOS_VAIN_EFFECTS),
+    }
+}
+
+/// R767000: before #9131 (R9131011).
+pub fn script_before_9131() -> CardScripts {
+    CardScripts {
+        base: face(false, subsystems::CHAOS_VAIN_EFFECTS_BEFORE_9131),
+        radiant: face(true, subsystems::CHAOS_VAIN_EFFECTS_BEFORE_9131),
     }
 }
 
@@ -122,10 +133,31 @@ mod tests {
     }
 
     #[test]
-    fn r1143_the_hand_size_set_to_15_lands_on_the_largest_then_one_of_each_drake() {
+    fn r1143_the_printed_hand_size_is_the_one_the_player_gets_then_one_of_each_drake() {
         let s = chaos("drakes", json!({}));
-        const { assert!(CHAOS_VAIN_HAND_CAP > HAND_CAP_MAX) };
-        assert_eq!(jackioh_engine::query::hand_cap_of(s.state(), P1), HAND_CAP_MAX, "R1143: past 14, 14");
+        let cap = jackioh_engine::query::hand_cap_of(s.state(), P1);
+        assert_eq!(cap, HAND_CAP_MAX, "R1143: the largest hand size");
+        assert_eq!(CHAOS_VAIN_HAND_CAP, cap, "the effect sets what the player gets, unclamped");
+
+        let def = crate::card_def(ID);
+        let entry = must(
+            subsystems::CHAOS_VAIN_EFFECTS.iter().find(|entry| entry.name == "drakes"),
+            "the Drakes entry",
+        );
+        let chinese: Value = serde_json::from_str(crate::chinese_json()).expect("chinese.json is JSON");
+        let zh = |face: &str| must(chinese[ID][face].as_str(), "a Chinese face");
+        let english = format!("hand size to {cap},");
+        let translated = format!("手牌上限设为{cap}，");
+        for (place, text, printed) in [
+            ("base", def.base.text.as_str(), &english),
+            ("Radiant", def.radiant.text.as_str(), &english),
+            ("label", entry.label, &english),
+            ("Chinese base", zh("base"), &translated),
+            ("Chinese Radiant", zh("radiant"), &translated),
+        ] {
+            assert!(text.contains(printed.as_str()), "{place} prints {printed:?}: {text}");
+        }
+
         let hand: Vec<String> = s.hand(P1).into_iter().map(|card| card.def_id).collect();
         for drake in DRAKES {
             assert_eq!(hand.iter().filter(|id| id.as_str() == drake).count(), 1, "{drake}");
@@ -182,14 +214,27 @@ mod tests {
     }
 
     #[test]
-    fn r7784008_a_vain_crystal_at_its_40_percent_level_and_no_health_lost() {
+    fn r7784008_r9131011_a_vain_crystal_at_its_50_percent_level_and_no_health_lost() {
         assert_eq!(CHAOS_VAIN_INFUSION_KEY, crate::infusion::INFUSION, "VG #191's key");
-        assert_eq!(usize::try_from(CHAOS_VAIN_INFUSION_LEVEL).ok(), Some(crate::infusion::FORTY));
+        assert_eq!(usize::try_from(CHAOS_VAIN_INFUSION_LEVEL).ok(), Some(crate::infusion::HALF));
         let health = scenario(json!({})).state().players[P1].hero.health;
         let s = chaos("crystal", json!({}));
         let crystal = must(units(&s).into_iter().find(|card| card.def_id == "vainglorious-191"), "the Crystal");
         assert_eq!(crystal.memory.get(CHAOS_VAIN_INFUSION_KEY), Some(&json!(CHAOS_VAIN_INFUSION_LEVEL)));
         assert_eq!(s.state().players[P1].hero.health, health, "without its Cry");
+        assert!(rolled_clause(&s).contains("infused with 50% of your life"));
+        crate::under_kept(ID, script_before_9131(), || {
+            let s = chaos("crystal", json!({}));
+            assert!(rolled_clause(&s).contains("infused with 40% of your life"), "R767000");
+        });
+    }
+
+    fn rolled_clause(s: &Scenario) -> String {
+        let rolled = s.events().iter().find_map(|event| match event {
+            GameEvent::ChaosRolled { effects, .. } => effects.first().cloned(),
+            _ => None,
+        });
+        must(rolled, "a roll announced")
     }
 
     #[test]

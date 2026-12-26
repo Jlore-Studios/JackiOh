@@ -71,6 +71,8 @@
 //!    `SPEC §7` (#7550).
 //!  - Script tests (#6797): every card script holds `#[cfg(test)] mod tests` or names, in a `No mod tests`
 //!    comment, the script file whose tests prove it.
+//!  - Silent draws (R8856001): every card script that draws from the match rng and reports no roll has a row
+//!    in `docs/stats-audit.md` saying why, and no other card has one.
 //!  - Shell (#6298): the shell scripts pass `shellcheck --severity=warning`, and the fuzz slice
 //!    refuses an empty seed count for either wave.
 //!  - Ranges (#6524, #7244): no tracked file past `scripts/ci-scope.sh`'s skip list, `BUILD.md`
@@ -616,6 +618,117 @@ const ROW_AUDITED_SETS: &[(&str, &[&str])] = &[
     ("vainglorious", &["spec/08-catalog/8.16-vainglorious.md"]),
 ];
 
+/// Each set and the §8 subsections that hold its rows (`spec/08-catalog/8.<n>-*.md`).
+const SECTION_8_SETS: &[(&str, &[u32])] = &[
+    ("Core", &[1, 2, 3, 4, 5]),
+    ("Classic", &[6]),
+    ("Classic+", &[7]),
+    ("Meditative", &[8]),
+    ("Meditative+", &[9]),
+    ("Stinkyscape", &[10]),
+    ("Training Grounds", &[11]),
+    ("Stinkyscape+", &[12]),
+    ("Infinite Assault", &[13]),
+    ("Felinors vs Humans", &[14]),
+    ("Stinkyscape++", &[15]),
+    ("Vainglorious", &[16]),
+    ("Puzzle Box", &[17]),
+];
+
+/// A §8 row's Cost cell as `catalog.json`'s `cost` prints it: `2`, `X`, `2 embiggen 5`.
+fn printed_cost(cost: &Value) -> String {
+    match cost {
+        Value::String(text) => text.clone(),
+        Value::Object(both) => format!("{} embiggen {}", both["base"], both["embiggen"]),
+        number => number.to_string(),
+    }
+}
+
+/// The rows of a set's §8 `notes` whose Cost cell is not its card's, and how many rows were read.
+fn row_cost_gaps(set: &str, notes: &str, catalog: &Value) -> (usize, Vec<String>) {
+    let cards: Vec<&Value> = catalog
+        .as_object()
+        .expect("catalog.json maps ids to cards")
+        .values()
+        .filter(|card| card["set"] == *set)
+        .collect();
+    let mut read = 0;
+    let mut gaps = Vec::new();
+    for line in notes.lines() {
+        let cells: Vec<&str> = line.split('|').map(str::trim).collect();
+        let [_, index, name, _, cost, ..] = cells.as_slice() else {
+            continue;
+        };
+        let plain = |text: &str| text.replace('\u{2019}', "'");
+        let Some(card) = cards.iter().find(|card| {
+            card["index"].as_str() == Some(*index)
+                && plain(card["name"].as_str().unwrap_or_default()) == plain(name)
+        }) else {
+            continue;
+        };
+        read += 1;
+        let printed = printed_cost(&card["cost"]);
+        if *cost != printed {
+            gaps.push(format!(
+                "{set} #{index} {name}: its row says {cost}, its card costs {printed}"
+            ));
+        }
+    }
+    (read, gaps)
+}
+
+#[test]
+fn every_section_8_row_gives_its_cards_cost() {
+    let root = repo();
+    let catalog = fs::read_to_string(root.join("crates/cards/catalog.json")).expect("catalog.json");
+    let catalog: Value = serde_json::from_str(&catalog).expect("catalog.json");
+    let files: Vec<(String, String)> = fs::read_dir(root.join("spec/08-catalog"))
+        .expect("spec/08-catalog")
+        .flatten()
+        .map(|entry| {
+            let text = fs::read_to_string(entry.path()).unwrap_or_default();
+            (entry.file_name().to_string_lossy().to_string(), text)
+        })
+        .collect();
+    let mut read_rows = 0;
+    let mut gaps = Vec::new();
+    for (set, sections) in SECTION_8_SETS {
+        let notes: Vec<&str> = files
+            .iter()
+            .filter(|(name, _)| {
+                sections
+                    .iter()
+                    .any(|section| name.starts_with(&format!("8.{section}-")))
+            })
+            .map(|(_, text)| text.as_str())
+            .collect();
+        assert_eq!(notes.len(), sections.len(), "{set}'s §8 notes");
+        let notes = notes.join("\n");
+        let (read, found) = row_cost_gaps(set, &notes, &catalog);
+        assert!(read > 0, "no §8 row of {set} was read");
+        read_rows += read;
+        gaps.extend(found);
+    }
+    assert!(read_rows > 1700, "only {read_rows} rows were read");
+    assert!(
+        gaps.is_empty(),
+        "§8 rows whose cost is not their card's (#9280):\n{}",
+        gaps.join("\n")
+    );
+}
+
+#[test]
+fn the_row_cost_scan_finds_a_stale_cost() {
+    let catalog = serde_json::json!({
+        "core-001": { "set": "Core", "index": "1", "name": "One", "cost": 5 },
+        "core-002": { "set": "Core", "index": "2", "name": "Two", "cost": { "base": 2, "embiggen": 4 } },
+    });
+    let notes = "| 1 | One | Token | 4 | Unit |\n| 2 | Two | Rare | 2 embiggen 4 | Spell |";
+    let (read, gaps) = row_cost_gaps("Core", notes, &catalog);
+    assert_eq!(read, 2);
+    assert_eq!(gaps, ["Core #1 One: its row says 4, its card costs 5"]);
+}
+
 /// Every token's index in `catalog.json`, §7's keys: R1177001 pairs each with a §7 row. A test reading
 /// §7 itself would need a `ci-scope.sh` map change that `bot selftest` pins against.
 fn token_keys(catalog: &str) -> Vec<String> {
@@ -817,25 +930,6 @@ fn row_audited_scripts_cite_their_rows_rulings_and_name_no_test_for_a_build_item
 /// The cards with a declared number that neither their script nor a module it uses names, by the engine module
 /// that reads it: a list the engine casts from (Heroic Power, a Call to Chaos), or a flag on the script.
 const PARAMS_READ_BY_THE_ENGINE: &[(&str, &[&str])] = &[
-    (
-        "afflictions.rs",
-        &[
-            "stinkyscapeplus-037",
-            "stinkyscapeplus-111",
-            "stinkyscapeplus-112",
-            "stinkyscapeplus-113",
-            "stinkyscapeplus-114",
-            "stinkyscapeplus-117",
-            "stinkyscapeplus-118",
-            "stinkyscapeplus-119",
-            "stinkyscapeplus-133-2",
-            "stinkyscapeplus-133-3",
-            "stinkyscapeplus-133-4",
-            "stinkyscapeplus-133-5",
-            "stinkyscapeplus-149",
-            "stinkyscapeplus-150",
-        ],
-    ),
     ("attack_summon.rs", &["meditative-091-1"]),
     ("card_on_card.rs", &["stinkyscape-016"]),
     (
@@ -858,7 +952,6 @@ const PARAMS_READ_BY_THE_ENGINE: &[(&str, &[&str])] = &[
     ),
     ("damage_rules.rs", &["vainglorious-162", "vainglorious-194"]),
     ("echo.rs", &["stinkyscapeplus-062", "stinkyscapeplus-063"]),
-    ("effects/burn_toxic.rs", &["stinkyscapeplus-152"]),
     (
         "effects/firewall.rs",
         &["felinorsvshumans-160", "infiniteassault-152"],
@@ -3961,6 +4054,83 @@ fn scripts_every_card_file_holds_its_tests_or_names_its_prover() {
         "card scripts with no `#[cfg(test)] mod tests` and no `// No mod tests: … (<file>.rs)` waiver \
          (docs/ADDING_CARDS.md row 3):\n{}",
         bare.join("\n")
+    );
+}
+
+const STATS_AUDIT: &str = "docs/stats-audit.md";
+const SILENT_DRAWS: &str = "## Scripts that draw and report no roll";
+
+/// Whether a script's own code, outside comments and tests, draws from the match rng and reports no roll.
+fn draws_unreported(text: &str) -> bool {
+    let code: String = text
+        .split("#[cfg(test)]")
+        .next()
+        .unwrap_or("")
+        .lines()
+        .map(|line| line.split("//").next().unwrap_or(""))
+        .collect::<String>()
+        .split_whitespace()
+        .collect();
+    let draws = [
+        "int(",
+        "chance(",
+        "coin(",
+        "rare(",
+        "pick(",
+        "shuffle(",
+        "lucky(",
+        "lucky_coin(",
+        "lucky_outcome(",
+    ];
+    let reports = [
+        "report_chance(",
+        "report_then(",
+        "report_hit(",
+        "report_rolls(",
+        "report_die_hits(",
+    ];
+    draws.iter().any(|draw| code.contains(&format!("rng.{draw}")))
+        && !reports.iter().any(|report| code.contains(report))
+}
+
+/// R8856001: `docs/stats-audit.md` lists exactly the scripts whose draws Extended stats is not told of.
+#[test]
+fn scripts_each_draw_is_reported_or_listed_in_the_stats_audit() {
+    assert!(draws_unreported("let at = ctx\n    .rng\n    .pick(&pool);\n"));
+    assert!(!draws_unreported(
+        "let hit = ctx.rng.chance(odds);\nvec![report_chance(told)]\n"
+    ));
+    assert!(!draws_unreported(
+        "// ctx.rng.int(2)\n#[cfg(test)]\nmod tests { rng.int(2) }\n"
+    ));
+    let root = repo();
+    let mut files = Vec::new();
+    rust_sources(&root.join(CARD_SCRIPTS), &mut files);
+    let silent: BTreeSet<String> = files
+        .iter()
+        .map(|file| fs::read_to_string(file).unwrap_or_default())
+        .filter(|text| draws_unreported(text))
+        .filter_map(|text| {
+            let id = text.split("pub const ID: &str = \"").nth(1)?;
+            Some(id.split('"').next()?.to_string())
+        })
+        .collect();
+    let audit = fs::read_to_string(root.join(STATS_AUDIT)).unwrap_or_default();
+    let listed: BTreeSet<String> = audit
+        .split(SILENT_DRAWS)
+        .nth(1)
+        .unwrap_or("")
+        .lines()
+        .filter_map(|line| line.strip_prefix("| ")?.split(" | ").next())
+        .filter(|id| *id != "id")
+        .map(str::to_string)
+        .collect();
+    let missing: Vec<&String> = silent.difference(&listed).collect();
+    let stale: Vec<&String> = listed.difference(&silent).collect();
+    assert!(
+        missing.is_empty() && stale.is_empty(),
+        "report the roll (`report_chance`) or give the card a row in {STATS_AUDIT}: {missing:?}; \
+         rows whose script draws nothing unreported: {stale:?}"
     );
 }
 
@@ -11860,4 +12030,61 @@ fn r8855000_the_scan_finds_a_keeper_that_shows_nothing() {
         let aside = format!("// {write}\n#[cfg(test)]\nmod tests {{\n    fn t() {{ {write}(key); }}\n}}\n");
         assert_eq!(unshown_memory(&aside), None, "a comment and a test keep nothing");
     }
+}
+
+/// R1850000: each live `param_value` of a card script that names no definition, as `path:line`. It reads the
+/// number off the card, which a copier of the text (S #20) does not declare, and panics.
+fn undefined_param_reads(path: &str, text: &str) -> Vec<String> {
+    let live = without_test_items(text);
+    live.match_indices("param_value(")
+        .filter(|(at, _)| {
+            let call = live[*at..].split_once(';').map_or(&live[*at..], |(call, _)| call);
+            call.contains("Options::default()")
+                || call.contains("Default::default()")
+                || call.contains("def_id: None")
+        })
+        .map(|(at, _)| format!("{path}:{}", live[..at].lines().count()))
+        .collect()
+}
+
+#[test]
+fn r1850000_no_card_script_reads_a_number_off_the_card_instead_of_its_text() {
+    let root = repo();
+    let mut files = Vec::new();
+    rust_sources(&root.join(CARD_SCRIPTS), &mut files);
+    assert!(
+        files.len() > CARD_SCRIPT_FILES,
+        "only {} files found under {CARD_SCRIPTS}",
+        files.len()
+    );
+    let mut found = Vec::new();
+    for file in &files {
+        let text = fs::read_to_string(file).unwrap_or_default();
+        let path = file.strip_prefix(&root).unwrap_or(file).display().to_string();
+        found.extend(undefined_param_reads(&path, &text));
+    }
+    assert!(
+        found.is_empty(),
+        "a card script reads its number with `param_value` and no definition, which panics on a card that copied its text (R1850000): read it with `param(&args, key)`: {found:?}"
+    );
+}
+
+#[test]
+fn r1850000_the_scan_finds_a_read_off_the_card() {
+    let read = |options: &str| {
+        format!(
+            "fn n(args: HookArgs<'_>) -> i32 {{\n    param_value(args.state, Some(args.self_), \"n\", {options});\n}}\n"
+        )
+    };
+    for options in ["ParamValueOptions::default()", "Default::default()"] {
+        assert_eq!(
+            undefined_param_reads("c.rs", &read(options)),
+            ["c.rs:2"],
+            "{options}"
+        );
+        let tested = format!("#[cfg(test)]\nmod tests {{\n{}}}\n", read(options));
+        assert!(undefined_param_reads("c.rs", &tested).is_empty(), "a test may");
+    }
+    assert!(undefined_param_reads("c.rs", &read("options")).is_empty());
+    assert!(undefined_param_reads("c.rs", "fn n() -> i32 { param(&args, \"n\") }\n").is_empty());
 }

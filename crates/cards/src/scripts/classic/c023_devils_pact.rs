@@ -6,6 +6,7 @@
 //! each card played, a cast included (R70), is replaced by a new C #16 that counts as that play and asks
 //! its target then. The old card ceases to exist (R35), unread by the opponent (R177); the price paid
 //! was its; a replaced Unit or trap takes no zone.
+//! Its tests also cite R386, R454.
 
 use jackioh_engine::effects::{add_player_modifier, discard_hand, discard_random};
 use jackioh_engine::prelude::*;
@@ -88,7 +89,7 @@ mod tests {
     const FILLER: &str = "core-010";
     const WIND: &str = "classic-028";
 
-    const EIGHT: [&str; 8] = [VANILLA, VANILLA, TIMMY, TIMMY, STOCKPILE, STOCKPILE, FILLER, BEAR];
+    const EIGHT: [&str; 8] = [VANILLA, VANILLA, TIMMY, TIMMY, SPELL, SPELL, FILLER, BEAR];
 
     /// R1838000: Tradable on both faces: Traded into the deck at no mana; a Trade is no play (R1838002),
     /// so its Cry discards nothing.
@@ -96,7 +97,7 @@ mod tests {
     fn r1838000_both_faces_trade_into_the_deck_for_a_draw_at_no_mana_and_discard_nothing() {
         for radiant in [false, true] {
             let mut s = scenario(json!({
-                "p1": { "hand": [{ "def": PACT, "radiant": radiant }, VANILLA, STOCKPILE], "library": [FILLER, FILLER] },
+                "p1": { "hand": [{ "def": PACT, "radiant": radiant }, VANILLA, SPELL], "library": [FILLER, FILLER] },
                 "p2": { "hand": [FILLER], "library": [FILLER] },
             }));
             let pact = s.card(PACT).clone();
@@ -114,7 +115,7 @@ mod tests {
         scenario(json!({
             "p1": merged(
                 json!({
-                    "hand": [VANILLA, STOCKPILE, FILLER],
+                    "hand": [VANILLA, SPELL, FILLER],
                     "backrow": [{ "def": PACT, "radiant": radiant_face, "lane": 1 }],
                     "library": [TIMMY, TIMMY, TIMMY],
                 }),
@@ -176,7 +177,7 @@ mod tests {
             #[test]
             fn cry_discard_666_cards_the_whole_hand_with_no_prompt() {
                 let mut s = scenario(json!({
-                    "p1": { "hand": [PACT, VANILLA, TIMMY, STOCKPILE], "library": [TIMMY] },
+                    "p1": { "hand": [PACT, VANILLA, TIMMY, SPELL], "library": [TIMMY] },
                     "p2": { "hand": [FILLER] },
                 }));
 
@@ -248,7 +249,7 @@ mod tests {
                     }
                     other => panic!("no cardPlayed: {other:?}"),
                 }
-                s.expect_mana(P1, 1);
+                s.expect_mana(P1, 2);
                 s.expect_health(P2, 25);
             }
 
@@ -274,7 +275,7 @@ mod tests {
                     other => panic!("not a cardPlayed: {other:?}"),
                 }
                 assert_eq!(s.state().players[P1].turn_log.cards_played, 1);
-                s.expect_mana(P1, 3);
+                s.expect_mana(P1, 4);
                 let graveyard = def_ids(&s.pile(P1, "graveyard"));
                 assert!(graveyard.contains(&BOOK.to_string()));
             }

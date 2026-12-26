@@ -251,6 +251,134 @@ fn i6_a_hook_marker_naming_a_readable_card_s_former_definition_hides_nothing() {
     );
 }
 
+/// R9157001: Units fused together are a token, so S #135 taking it beneath a Sack ends it (R11), in sight of
+/// both seats. It is judged by what it left as, not by the card it was before the Fuse.
+#[test]
+fn r9157001_a_fused_token_taken_beneath_a_card_was_public_as_it_went() {
+    let mut state = playing("i6-held-token");
+    let mut defs = catalog_override().expect("the fixture catalog").clone();
+    let mut fused = defs["fx-30"].clone();
+    fused.id = "fx-998".to_string();
+    fused.token = true;
+    defs.insert(fused.id.clone(), fused);
+    register_catalog(defs);
+    let mut found = |left_as: &str| {
+        state.applied.push(AppliedAction {
+            nonce: format!("i6-held-{left_as}"),
+            events: vec![
+                GameEvent::HookResolving {
+                    source_id: "gone".to_string(),
+                    def_id: "fx-30".to_string(),
+                    controller: P1,
+                    hook: HookKind::Cry,
+                    hidden_from: None,
+                },
+                GameEvent::Held {
+                    player: P1,
+                    instance_id: "gone".to_string(),
+                    def_id: left_as.to_string(),
+                    holder_id: "holder".to_string(),
+                },
+            ],
+            causes: Vec::new(),
+        });
+        let view = view_for(&state, P2);
+        let legal = legal_actions(&state, P2);
+        invariant("I6", hidden_information_violations(&state, P2, &view, &legal))
+    };
+    assert_eq!(found("fx-998"), Vec::<String>::new());
+    // A card that is no token waits in `held`; one in no pile went unseen, and stays hidden.
+    let hidden = found("fx-30");
+    assert!(
+        hidden.iter().any(|finding| finding.contains("\"gone\"")),
+        "{hidden:?}"
+    );
+}
+
+/// R1852005, R11: a Starship token a full library turned away was public as it went, whatever pieces its
+/// `starshipFused` events name beside its id.
+#[test]
+fn i6_a_starship_that_ceased_at_a_full_library_is_judged_by_itself_not_by_its_pieces() {
+    let mut state = playing("i6-overflowed-starship");
+    let mut defs = catalog_override().expect("the fixture catalog").clone();
+    let mut ship = defs["fx-30"].clone();
+    ship.id = "fx-998".to_string();
+    ship.token = true;
+    defs.insert(ship.id.clone(), ship);
+    register_catalog(defs);
+    state.applied.push(AppliedAction {
+        nonce: "i6-overflowed-starship".to_string(),
+        events: vec![
+            GameEvent::StarshipFused {
+                player: P1,
+                instance_id: "gone".to_string(),
+                piece_id: "piece".to_string(),
+                def_id: "fx-30".to_string(),
+                pieces: 1,
+                fresh: Some(true),
+            },
+            GameEvent::LibraryOverflow {
+                player: P1,
+                instance_id: "gone".to_string(),
+                def_id: "fx-998".to_string(),
+                outcome: LibraryOverflowOutcome::Ceased,
+                radiant: None,
+                copy_of: None,
+            },
+        ],
+        causes: Vec::new(),
+    });
+    let view = view_for(&state, P2);
+    let legal = legal_actions(&state, P2);
+    let found = invariant("I6", hidden_information_violations(&state, P2, &view, &legal));
+    assert!(
+        !found.iter().any(|finding| finding.contains("\"gone\"")),
+        "{found:?}"
+    );
+}
+
+/// R9157001, R11: a Fused token that vanishes with no event of its own, as one crushed beneath a Stack card
+/// does (R5238003), is judged by what its last Fuse made it, as the view judges it (R97).
+#[test]
+fn r9157001_a_fused_token_that_vanished_unreported_is_judged_by_what_its_fuse_made_it() {
+    let mut state = playing("i6-vanished-fused");
+    let mut defs = catalog_override().expect("the fixture catalog").clone();
+    let mut fused = defs["fx-30"].clone();
+    fused.id = "fx-998".to_string();
+    fused.token = true;
+    defs.insert(fused.id.clone(), fused);
+    register_catalog(defs);
+    let mut found = |made: &str| {
+        state.applied.push(AppliedAction {
+            nonce: format!("i6-vanished-{made}"),
+            events: vec![
+                GameEvent::HookResolving {
+                    source_id: "gone".to_string(),
+                    def_id: "fx-30".to_string(),
+                    controller: P1,
+                    hook: HookKind::Cry,
+                    hidden_from: None,
+                },
+                GameEvent::Fused {
+                    instance_ids: vec!["part".to_string(), "gone".to_string()],
+                    result_instance_id: "gone".to_string(),
+                    def_id: made.to_string(),
+                },
+            ],
+            causes: Vec::new(),
+        });
+        let view = view_for(&state, P2);
+        let legal = legal_actions(&state, P2);
+        invariant("I6", hidden_information_violations(&state, P2, &view, &legal))
+    };
+    assert_eq!(found("fx-998"), Vec::<String>::new());
+    let hidden = found("fx-30");
+    assert!(
+        hidden.iter().any(|finding| finding.contains("\"gone\"")),
+        "{hidden:?}"
+    );
+}
+
 // I12: a switch and an attack share exertion unless the Unit has Deft (§4.1, R49, R636)
 
 fn exertion_state(seed: &str, attacker_def: &str) -> (GameState, String, String) {
@@ -551,6 +679,51 @@ fn r7619007_i2_a_forced_kills_refresh_spent_again_by_a_later_forced_attack_still
     }
 }
 
+/// Handicapped fuzz seed 17644 (#9157): a Frenzy unit with one attack a turn made four forced ones, its first
+/// and third kills refreshing it, and later gained Windfury, which leaves it one more attack, no second.
+#[test]
+fn r9157003_i2_forced_attacks_under_a_credit_taken_back_leave_a_later_windfurys_attack() {
+    let (mut state, attacker_id, defender_id) = exertion_state("i2-credit-back", "fx-1");
+    let other = put_at(&mut state, "fx-21", unit_slot(P2, 2)).id;
+    live_mut(&mut state, attacker_id.as_str())
+        .granted_keywords
+        .push(Keyword::Frenzy);
+    let mut monitor = create_invariant_monitor(&state);
+    let _ = monitor.before(&state, P1, &ActionBody::EndTurn);
+    live_mut(&mut state, attacker_id.as_str()).exertion.attacked = true;
+    let found = monitor.after(
+        &[
+            forced_attack(&attacker_id, &defender_id),
+            destroyed_by(&defender_id, &attacker_id),
+            forced_attack(&attacker_id, "hero-p2"),
+            forced_attack(&attacker_id, &other),
+            destroyed_by(&other, &attacker_id),
+            forced_attack(&attacker_id, "hero-p2"),
+        ],
+        &state,
+    );
+    assert_eq!(invariant("I2", found), Vec::<String>::new());
+
+    live_mut(&mut state, attacker_id.as_str())
+        .granted_keywords
+        .push(Keyword::Windfury);
+    let declared = GameEvent::AttackDeclared {
+        attacker_id: attacker_id.clone(),
+        target_id: "hero-p2".to_string(),
+        forced: false,
+        instead_of: None,
+    };
+    let attack = ActionBody::Attack {
+        attacker_id,
+        target_id: "hero-p2".to_string(),
+    };
+    for extra in [0, 1] {
+        let _ = monitor.before(&state, P1, &attack);
+        let found = invariant("I2", monitor.after(std::slice::from_ref(&declared), &state));
+        assert_eq!(found.len(), extra, "{found:?}");
+    }
+}
+
 #[test]
 fn r7167000_i12_a_forced_kill_that_refreshes_nothing_does_not_forget_a_spent_switch() {
     let (mut state, attacker_id, defender_id) = exertion_state("i12-forced-no-refresh", "fx-1");
@@ -701,6 +874,42 @@ fn i12_a_nested_attack_is_judged_by_the_deft_it_was_declared_with() {
         } else {
             assert_eq!(found.len(), 1, "{found:?}");
             assert!(found[0].starts_with("I12 attack after switch"), "{}", found[0]);
+        }
+    }
+}
+
+/// R9131026 (fuzz seeds 11454, 15029): a Unit that arrived with a drawn Frenzy, killed and died in one action
+/// is judged by the Frenzy it declared with; one that declared with none made an extra attack.
+#[test]
+fn r9131026_i2_reads_a_gone_attackers_frenzy_off_its_declaration() {
+    use jackioh_engine::testkit::seams::{AttackAllowance, RunStream, push_stream, start_run_record};
+    for (seed, frenzy) in [("i2-drawn-frenzy", true), ("i2-no-frenzy", false)] {
+        let (mut state, attacker_id, defender_id) = exertion_state(seed, "fx-1");
+        let mut monitor = create_invariant_monitor(&state);
+        let mut gone = live_mut(&mut state, &attacker_id).clone();
+        jackioh_engine::zones::cease_to_exist(&mut state, &mut gone);
+        let declared = |target_id: &str| GameEvent::AttackDeclared {
+            attacker_id: attacker_id.clone(),
+            target_id: target_id.to_string(),
+            forced: false,
+            instead_of: None,
+        };
+        let events = [
+            declared(&defender_id),
+            destroyed_by(&defender_id, &attacker_id),
+            declared("hero-p2"),
+        ];
+        start_run_record();
+        push_stream(RunStream::new(&state.seed, &events).with_allowances(&[
+            AttackAllowance::new(&attacker_id, 0, 1).with_frenzy(frenzy),
+            AttackAllowance::new(&attacker_id, 2, 1).with_frenzy(frenzy),
+        ]));
+        let found = invariant("I2", monitor.after(&events, &state));
+        if frenzy {
+            assert_eq!(found, Vec::<String>::new());
+        } else {
+            assert_eq!(found.len(), 1, "{found:?}");
+            assert!(found[0].starts_with("I2 extra attack"), "{}", found[0]);
         }
     }
 }
@@ -1299,6 +1508,7 @@ fn i16(state: &GameState) -> Vec<String> {
     invariant("I16", create_invariant_monitor(state).after(&[], state))
 }
 
+#[track_caller]
 fn only(found: &[String], id: &str, cites: &[&str]) {
     assert_eq!(found.len(), 1, "{found:?}");
     for want in std::iter::once(id).chain(cites.iter().copied()) {
@@ -1384,6 +1594,24 @@ fn i16_a_hand_or_library_copy_may_carry_stats_and_armor_overrides_but_a_graveyar
     let id = dead.id.clone();
     state.players[P1].graveyard.push(dead);
     only(&i16(&state), &id, &["R78", "statsOverride"]);
+}
+
+/// R9157007 (handicapped fuzz seed 19895): a Tribute's Death ended the game while the card it paid for was
+/// still in hand, holding the Embiggen chosen for it. In a game still on, that is a leftover.
+#[test]
+fn r9157007_i16_a_play_the_games_end_cut_off_leaves_its_choices_on_its_card() {
+    let mut state = playing("i16-over");
+    state.players[P1].hand[0].embiggened = Some(true);
+    let id = state.players[P1].hand[0].id.clone();
+    only(&i16(&state), &id, &["R78", "embiggened"]);
+    state.result = Some(GameResult {
+        winner: Winner::P1,
+        reason: GameOverReason::HeroDeath,
+    });
+    assert_eq!(i16(&state), Vec::<String>::new());
+    // Nothing else is let pass there.
+    state.players[P1].hand[0].damage = 2;
+    only(&i16(&state), &id, &["R78", "damage"]);
 }
 
 /// R3566004: a card evolved in its graveyard keeps its Evolve's buff, keywords and stats there for Flashback;
@@ -6334,6 +6562,63 @@ mod i21 {
         );
     }
 
+    /// R9157004 (handicapped fuzz seed 18430): Catherine (VG #44) Vanilla'd an immune Unit, in place, so a
+    /// Spell's exile after is no reach. A Spell's own Vanilla of it is.
+    #[test]
+    fn r9157004_once_an_immune_unit_is_vanilla_d_a_spell_s_later_reach_is_lawful() {
+        let (state, id) = immune_board("r9157004");
+        let gone = moved(&state, &id, OffFieldZone::Exile);
+        let vanilla: GameEvent = json_as(json!({
+            "type": "transformed",
+            "instanceId": id,
+            "fromDefId": IMMUNE,
+            "toDefId": IMMUNE,
+            "newInstanceId": id,
+        }));
+        assert_eq!(
+            i21(
+                &state,
+                &[marker(PLAIN), vanilla.clone(), marker(SPELL), exiled(&id)],
+                &gone
+            ),
+            Vec::<String>::new()
+        );
+        only(
+            &i21(&state, &[marker(SPELL), vanilla], &gone),
+            &id,
+            &["I21", "transformed"],
+        );
+    }
+
+    /// R9157006 (handicapped fuzz seed 23078): Lyra's Bright Bulwark made an immune Unit beside her Vanilla,
+    /// so a later Spell destroyed it. Before her Cry, or outside her zones, the reach is still a finding.
+    #[test]
+    fn r9157006_once_a_bulwark_makes_an_immune_unit_vanilla_a_spell_s_later_reach_is_lawful() {
+        let (state, id) = immune_board("r9157006");
+        let walled = |lane: i32| {
+            let mut after = moved(&state, &id, OffFieldZone::Exile);
+            let anchor = put_at(&mut after, PLAIN, unit_slot(P1, lane)).id;
+            after.players[P1].bulwarks = Some(vec![json_as(json!({
+                "anchorId": anchor, "turnsLeft": 3, "square": true,
+            }))]);
+            (after, marker_of(&anchor, PLAIN))
+        };
+        let lanes: Vec<bool> = (1..=5)
+            .map(|lane| {
+                let (after, cry) = walled(lane);
+                i21(&state, &[cry, marker(SPELL), exiled(&id)], &after).is_empty()
+            })
+            .collect();
+        assert!(lanes.contains(&true) && lanes.contains(&false), "{lanes:?}");
+        let beside = 1 + lanes.iter().position(|lawful| *lawful).expect("a lane beside it") as i32;
+        let (after, cry) = walled(beside);
+        only(
+            &i21(&state, &[marker(SPELL), exiled(&id), cry], &after),
+            &id,
+            &["I21", "exiled"],
+        );
+    }
+
     /// R5575004 (handicapped fuzz seed 2603): a Spell after the turn start ending a timed grant of Immune to
     /// Spells (FvH #7 Whimsy!) is no reach; before it, or on a Unit immune by its own keyword, it is.
     #[test]
@@ -8003,6 +8288,226 @@ mod i23 {
                 assert_eq!(found, Vec::<String>::new());
             }
         }
+    }
+
+    /// R9131023 (fuzz seed 14395): VG #185 Armory, Immutable while a friendly Unit shares its lane, may be
+    /// Degraded and replaced once that Unit left, though another stands there as the step ends; not before.
+    #[test]
+    fn r9131023_a_while_immutable_unit_whose_neighbor_left_in_the_step_may_change() {
+        use jackioh_engine::damage_rules::shares_lane_with_ally;
+        use jackioh_engine::zones::remove_from_any_zone;
+        const WHILE: &str = "stand-in (2) 3/3";
+        const FLEXIBLE: &str = "stand-in (1) 4/4 Flexible";
+        let mut state = playing("r9131023");
+        let mut scripts = registered_scripts().clone();
+        scripts.insert(
+            WHILE.to_string(),
+            both(Script {
+                conditional_keywords: Some(read_hook(|args| {
+                    if shares_lane_with_ally(args.state, args.self_) {
+                        vec![Keyword::Indestructible]
+                    } else {
+                        Vec::new()
+                    }
+                })),
+                ..Script::default()
+            }),
+        );
+        register_scripts(scripts);
+        let held = put_at(&mut state, WHILE, unit_slot(P2, 2)).id;
+        let neighbor = put_at(&mut state, FLEXIBLE, back_slot(P2, 2)).id;
+        let far = put_at(&mut state, PLAIN, unit_slot(P2, 4)).id;
+        let swapped = |old: &str| {
+            let mut after = state.clone();
+            let mut card = find_instance(&after, old).expect("the Unit").clone();
+            let slot = if old == neighbor {
+                back_slot(P2, 2)
+            } else {
+                unit_slot(P2, 4)
+            };
+            remove_from_any_zone(&mut after, &mut card);
+            put_at(&mut after, FLEXIBLE, slot);
+            after
+        };
+        for (left, judged) in [(&neighbor, false), (&far, true)] {
+            let after = edited(&swapped(left), &held, nerfed);
+            let events = [moved_off("enteredGraveyard", left), degraded(&held, WHILE)];
+            let found = i23(&state, &events, &after);
+            if judged {
+                only(&found, &held, &["I23", "degraded"]);
+            } else {
+                assert_eq!(found, Vec::<String>::new());
+            }
+            let [gone, change] = events;
+            only(&i23(&state, &[change, gone], &after), &held, &["I23", "degraded"]);
+        }
+    }
+
+    /// R9131023 (fuzz seed 10239): two S++ #40 Mencion Strongholds. The first turns off Indestructible, IA #203
+    /// raises the Unit, and the second turns Indestructible on: lawful only once the first has turned.
+    #[test]
+    fn r9131023_a_unit_whose_indestructible_aura_turned_in_the_step_may_change() {
+        const STANCED: &str = "stand-in (2) 3/3";
+        const STANCE: &str = "stance";
+        let mut state = playing("r9131023-aura");
+        let mut scripts = registered_scripts().clone();
+        scripts.insert(
+            STANCED.to_string(),
+            both(Script {
+                aura: Some(aura_hook(|args| {
+                    if args.self_.memory.get(STANCE) != Some(&json!(true)) {
+                        return Vec::new();
+                    }
+                    let source = args.self_.id.clone();
+                    vec![AuraEntry {
+                        applies: Box::new(move |unit: &CardInstance| unit.id != source),
+                        mod_: StatMod {
+                            keywords: Some(vec![Keyword::Indestructible]),
+                            ..StatMod::default()
+                        },
+                    }]
+                })),
+                ..Script::default()
+            }),
+        );
+        register_scripts(scripts);
+        let held = put_at(&mut state, PLAIN, unit_slot(P2, 1)).id;
+        let first = put_at(&mut state, STANCED, unit_slot(P2, 3)).id;
+        let second = put_at(&mut state, STANCED, unit_slot(P2, 5)).id;
+        let stance = |state: &GameState, id: &str, on: bool| {
+            edited(state, id, |card| {
+                card.memory.insert(STANCE.to_string(), json!(on));
+            })
+        };
+        let before = stance(&state, &first, true);
+        let ran = |id: &str| -> GameEvent {
+            json_as(json!({
+                "type": "hookResolving",
+                "sourceId": id,
+                "defId": STANCED,
+                "controller": "p2",
+                "hook": "startOfTurn",
+            }))
+        };
+        let after = edited(
+            &stance(&stance(&before, &first, false), &second, true),
+            &held,
+            raised,
+        );
+        let turned = [ran(&first), buffed(&held, 1, 1), ran(&second)];
+        assert_eq!(i23(&before, &turned, &after), Vec::<String>::new());
+        // Raised before the aura turned, or by a step in which it never did: a finding.
+        let early = [buffed(&held, 1, 1), ran(&first), ran(&second)];
+        only(&i23(&before, &early, &after), &held, &["I23", "buffs"]);
+        let kept = edited(&stance(&before, &second, true), &held, raised);
+        only(&i23(&before, &turned, &kept), &held, &["I23", "buffs"]);
+        // Its own Indestructible outlasts the aura's.
+        let own = |state: &GameState| granted(state, &held, Keyword::Indestructible);
+        only(
+            &i23(&own(&before), &turned, &own(&after)),
+            &held,
+            &["I23", "buffs"],
+        );
+    }
+
+    /// R9131023, R215 (fuzz seed 16539): a card Immutable by its printed keyword that a Counter sends back to a
+    /// hand is reset there, so its grants go; a hand card that lost them with no Counter is a finding.
+    #[test]
+    fn r9131023_a_countered_play_is_reset_in_the_hand_it_lands_in() {
+        let mut state = playing("r9131023-countered");
+        let held = in_hand(&mut state, INDESTRUCTIBLE, P2);
+        let before = granted(&state, &held, Keyword::Rush);
+        let after = edited(&before, &held, |card| card.granted_keywords.clear());
+        let countered: GameEvent = json_as(json!({
+            "type": "countered",
+            "player": "p2",
+            "instanceId": held,
+            "defId": INDESTRUCTIBLE,
+            "byInstanceId": null,
+            "to": "hand",
+        }));
+        assert_eq!(
+            i23(&before, std::slice::from_ref(&countered), &after),
+            Vec::<String>::new()
+        );
+        only(&i23(&before, &[], &after), &held, &["I23", "grantedKeywords"]);
+        // Its text is still held: the printed keyword outlives the reset.
+        let events = [
+            countered,
+            transformed(&held, INDESTRUCTIBLE, PLAIN, "i23-replaced", None),
+        ];
+        only(&i23(&before, &events, &after), &held, &["I23", "transformed"]);
+    }
+
+    /// R9131026: a card bounced (fuzz seed 20568), or exiled or discarded and given back to its hand (16567),
+    /// is reset (R78): its grants go, and a later Nerf reaches it unless it prints Immutable.
+    #[test]
+    fn r9131026_a_card_bounced_or_given_back_to_its_hand_is_reset() {
+        let mut state = playing("r9131026-hand");
+        let lent = put_at(&mut state, PLAIN, unit_slot(P2, 1)).id;
+        let printed = put_at(&mut state, KEYWORD, unit_slot(P2, 2)).id;
+        // The text of an Immutable card it copied, which the reset takes away (R78).
+        let before = edited(&state, &lent, |card| {
+            card.memory.insert(
+                UNIT_TEXT_KEY.to_string(),
+                json!({ "defId": KEYWORD, "radiant": false }),
+            );
+        });
+        let bounced = |id: &str, def_id: &str| -> GameEvent {
+            json_as(json!({ "type": "bounced", "instanceId": id, "defId": def_id, "owner": "p2" }))
+        };
+        for (id, def_id, judged) in [(&lent, PLAIN, false), (&printed, KEYWORD, true)] {
+            let mut after = before.clone();
+            let mut card = find_instance(&after, id).expect("the Unit").clone();
+            jackioh_engine::zones::move_to_zone(
+                &mut after,
+                &mut card,
+                jackioh_engine::zones::OffFieldZone::Hand,
+                jackioh_engine::zones::MoveToZoneOptions::default(),
+            );
+            let after = edited(&after, id, nerfed);
+            let events = [bounced(id, def_id), degraded(id, def_id)];
+            let found = i23(&before, &events, &after);
+            if judged {
+                only(&found, id, &["I23", "degraded"]);
+            } else {
+                assert_eq!(found, Vec::<String>::new());
+            }
+            // Nerfed before it left, it was still Immutable.
+            let [bounce, nerf] = events;
+            only(&i23(&before, &[nerf, bounce], &after), id, &["I23", "degraded"]);
+        }
+
+        let held = in_hand(&mut state, INDESTRUCTIBLE, P2);
+        let before = granted(&state, &held, Keyword::Rush);
+        let after = edited(&before, &held, |card| card.granted_keywords.clear());
+        let moved = |kind: &str, more: Value| -> GameEvent {
+            let mut event = json!({ "type": kind, "instanceId": held, "defId": INDESTRUCTIBLE });
+            for (key, value) in more.as_object().expect("an object") {
+                event[key] = value.clone();
+            }
+            json_as(event)
+        };
+        let back = || moved("addedToHand", json!({ "player": "p2" }));
+        for zone in ["exiled", "enteredGraveyard"] {
+            let away = moved(zone, json!({ "owner": "p2" }));
+            assert_eq!(
+                i23(&before, &[away.clone(), back()], &after),
+                Vec::<String>::new()
+            );
+            // Its text is still held: the printed keyword outlives the reset.
+            let events = [
+                away,
+                back(),
+                transformed(&held, INDESTRUCTIBLE, PLAIN, "i23-replaced", None),
+            ];
+            only(&i23(&before, &events, &after), &held, &["I23", "transformed"]);
+        }
+        only(
+            &i23(&before, &[back()], &after),
+            &held,
+            &["I23", "grantedKeywords"],
+        );
     }
 
     /// R5166001 (handicapped fuzz seed 5834): a card Immutable only by a grant (Stinkyscape+ #165) that an

@@ -15,12 +15,22 @@ import { clearReadCache } from "../net/readCache.ts";
 import { UPDATE_RELOAD_KEY, reloadPage } from "../net/update.ts";
 import { HISTORY_TURNS, pressBack } from "../test/history.ts";
 import { settle } from "../test/settle.ts";
+import { setReducedMotion } from "../test/setup.ts";
 import { expectSkeleton } from "../test/skeleton.ts";
 import type { AttemptAnswer, OwnPuzzles } from "../net/puzzles.ts";
 import { at, meBody, refusal, signIn, stubServer, type Call, type Reply, type StubServer } from "../test/stubServer.ts";
 import { carriedVersions, catalogVersion } from "../wasm/index.ts";
 import type { PuzzleGoal } from "../wire/generated/PuzzleGoal.ts";
-import { PICKED_TIERS, PUZZLE_ARCHIVE_DAYS, PUZZLE_DAILY_REREADS, PUZZLE_DAILY_REREAD_MS, PUZZLE_TIER_KEY, type PickedTier } from "./config.ts";
+import {
+  PICKED_TIERS,
+  PUZZLE_ARCHIVE_DAYS,
+  PUZZLE_DAILY_REREADS,
+  PUZZLE_DAILY_REREAD_MS,
+  PUZZLE_EXECUTION_MS,
+  PUZZLE_SUBMIT_BEAT_MS,
+  PUZZLE_TIER_KEY,
+  type PickedTier,
+} from "./config.ts";
 import { daysBefore } from "./DailyScreen.tsx";
 import { expectHeld, expectShown, heldReply, lineIn } from "./test/heldLines.ts";
 import { SUBMITTED_LOG, puzzleFixture, puzzleHost, type PuzzleHost } from "./test/host.ts";
@@ -125,6 +135,8 @@ beforeAll(async () => {
 });
 
 beforeEach(() => {
+  // No execution (R9269003) holds a solved try's dialog back.
+  setReducedMotion(true);
   window.localStorage.clear();
   clearReadCache();
   resetLocaleForTests();
@@ -133,6 +145,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  setReducedMotion(false);
   cleanup();
   vi.restoreAllMocks();
   vi.useRealTimers();
@@ -153,6 +166,33 @@ describe("the hub", () => {
     fireEvent.click(screen.getByTestId(puzzlesTestid.tier("hard")));
     fireEvent.click(screen.getByTestId(puzzlesTestid.infinite));
     expect(window.location.pathname + window.location.search).toBe("/puzzles/infinite?tier=hard");
+  });
+
+  it("#9339 a guest's hub line links Sign in to the sign-in page", async () => {
+    window.localStorage.clear();
+    announceAccountChange();
+    serve();
+    open("/puzzles");
+    const link = await screen.findByRole("link", { name: "Sign in" });
+    expect(link.closest("p")).toHaveTextContent("Sign in to keep a puzzle rating.");
+    expect(link).toHaveAttribute("href", "/login");
+    // In place, without a page load.
+    expect(fireEvent.click(link, { button: 0 })).toBe(false);
+    expect(window.location.pathname).toBe("/login");
+  });
+
+  it("#9339 a signed-in player's hub and result hold no sign-in link", async () => {
+    serve();
+    open("/puzzles");
+    await screen.findByTestId(puzzlesTestid.rating);
+    expect(screen.queryByTestId(puzzlesTestid.signIn)).toBeNull();
+    cleanup();
+    open("/puzzles/infinite");
+    const result = await submit();
+    await waitFor(() => {
+      expect(result).toHaveAttribute("data-sent", "answered");
+    });
+    expect(screen.queryByTestId(puzzlesTestid.signIn)).toBeNull();
   });
 });
 
@@ -350,7 +390,7 @@ describe("the puzzle on the board", () => {
   it.each<[PuzzleGoal, RegExp]>([
     [{ kind: "lethal" }, /Defeat the enemy hero/u],
     [{ kind: "win" }, /Win the game/u],
-    [{ kind: "clearBoard" }, /no enemy Unit standing/u],
+    [{ kind: "clearBoard" }, /Destroy every enemy Unit.*If your hero dies, you lose/u],
     [{ kind: "mirror" }, /matching the enemy's/u],
     [{ kind: "reachHealth", n: 27 }, /27 Health or more/u],
     [{ kind: "survive" }, /Survive the enemy's next turn.*plays no cards/u],
@@ -406,6 +446,38 @@ describe("the puzzle on the board", () => {
     expect(host.count("reset")).toBe(1);
     await submit();
     expect(await screen.findByTestId(puzzlesTestid.resultNote)).toHaveTextContent("Only your first try");
+  });
+
+  it("R9269002 a board that Submit solves submits itself, once, and takes no other move meanwhile", async () => {
+    const server = serve();
+    const host = open("/puzzles/infinite", puzzleHost([], 0, false, true));
+    fireEvent.click(await screen.findByTestId(testid.endTurn));
+    expect(host.acts(), "a press while it submits itself is dropped").toEqual([]);
+    expect(await screen.findByTestId(puzzlesTestid.result, {}, { timeout: PUZZLE_SUBMIT_BEAT_MS * 5 })).toHaveAttribute("data-solved", "true");
+    expect(host.acts()).toEqual([{ type: "endTurn" }]);
+    expect(server.to("POST", "/api/puzzles/attempts")).toHaveLength(1);
+  });
+
+  it("R9269003 a solved Submit plays its execution before its result, and an unsolved one waits for nothing", async () => {
+    setReducedMotion(false);
+    const verdicts = [false, true];
+    serve({
+      "POST /api/puzzles/attempts": () => ({ status: 200, body: answered({ verdict: { solved: verdicts.shift() ?? true, reason: "judged" } }) }),
+    });
+    open("/puzzles/infinite", puzzleHost([...verdicts]));
+    expect(await submit()).toHaveAttribute("data-solved", "false");
+    expect(document.querySelector('[data-fx="result"]')).toBeNull();
+    fireEvent.click(screen.getByTestId(puzzlesTestid.again));
+    await waitFor(() => {
+      expect(screen.queryByTestId(puzzlesTestid.result)).toBeNull();
+    });
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    fireEvent.click(screen.getByTestId(testid.endTurn));
+    await act(() => vi.advanceTimersByTimeAsync(PUZZLE_EXECUTION_MS - 1));
+    expect(screen.queryByTestId(puzzlesTestid.result)).toBeNull();
+    // The execution starts once the board has settled after the press, so the wait ends a little later than it lasts.
+    await act(() => vi.advanceTimersByTimeAsync(PUZZLE_EXECUTION_MS));
+    expect(screen.getByTestId(puzzlesTestid.result)).toHaveAttribute("data-solved", "true");
   });
 
   it("Undo and Reset go to the machine", async () => {
@@ -472,14 +544,22 @@ describe("the puzzle on the board", () => {
       "POST /api/puzzles/attempts": () => ({ status: 200, body: answered({ verdict: { solved: false, reason: "judged" }, rated: false, counted: false, rating: null, puzzleRating: null, solved: null }) }),
     });
     open("/puzzles/infinite", puzzleHost([false]));
+    await screen.findByTestId(testid.endTurn);
+    // #9339: nothing to leave by while the try is in play.
+    expect(screen.queryByTestId(puzzlesTestid.signIn)).toBeNull();
     const result = await submit();
     expect(result).toHaveAttribute("data-solved", "false");
-    expect(screen.getByTestId(puzzlesTestid.resultNote)).toHaveTextContent("Sign in to keep a puzzle rating");
+    expect(screen.getByTestId(puzzlesTestid.resultNote)).toHaveTextContent("Sign in to keep a puzzle rating.");
     await waitFor(() => {
       expect(result).toHaveAttribute("data-sent", "answered");
     });
     expect(screen.queryByTestId(puzzlesTestid.solution)).toBeNull();
     expect(server.calls.every((call) => call.headers.authorization === undefined)).toBe(true);
+    // #9339: the note's link leaves for sign-in without a page load.
+    const link = within(screen.getByTestId(puzzlesTestid.resultNote)).getByRole("link", { name: "Sign in" });
+    expect(link).toHaveAttribute("href", "/login");
+    expect(fireEvent.click(link, { button: 0 })).toBe(false);
+    expect(window.location.pathname).toBe("/login");
   });
 
   it("R8360003 the solution is played from the opening a move at a time, and is no try", async () => {

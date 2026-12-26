@@ -63,7 +63,7 @@ mod tests {
             assert_eq!(cost_now(s.state(), &stolen_card), 2); // Midrange Menace's (3), less 1
 
             let normal_card = s.hand(P1).into_iter().find(|c| c.def_id == NORMAL).unwrap();
-            assert_eq!(cost_now(s.state(), &normal_card), 1);
+            assert_eq!(cost_now(s.state(), &normal_card), 2);
         }
     }
 

@@ -189,7 +189,7 @@ fn crawler_died(id: &str) -> TriggerDef {
         else {
             return vec![];
         };
-        if *def_id != CRAWLER || *controller != ctx.controller {
+        if identity_of(def_id) != CRAWLER || *controller != ctx.controller {
             return vec![];
         }
         vec![set_cost_mod(json_as(json!({

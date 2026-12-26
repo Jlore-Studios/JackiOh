@@ -133,7 +133,7 @@ mod tests {
             };
             assert_eq!(moved, refresh);
             s.play(FULLSEND, json!({}));
-            s.expect_mana(P1, refresh);
+            s.expect_mana(P1, MAX_MANA - 4 + refresh);
         }
     }
 
@@ -154,28 +154,28 @@ mod tests {
         use super::*;
 
         #[test]
-        fn r364_replenishes_3_mana_paying_4_of_4_leaves_0_and_3_come_back() {
+        fn r364_replenishes_3_mana_paying_4_of_5_leaves_1_and_3_come_back() {
             crate::register_all();
             let mut s = board(false);
 
-            s.expect_mana(P1, 4);
+            s.expect_mana(P1, 5);
             s.play(FULLSEND, json!({}));
 
-            s.expect_mana(P1, 3);
+            s.expect_mana(P1, 4);
             s.expect_events(json!(["cardPlayed", "manaChanged"]));
         }
 
         #[test]
         fn r364_a_replenish_never_goes_past_max_temporary_mana_above_it_is_not_topped_up() {
             let mut s = scenario(json!({
-                "p1": { "hand": [FULLSEND, COST_0], "library": LIBRARY, "mana": 6 },
+                "p1": { "hand": [FULLSEND, COST_0], "library": LIBRARY, "mana": 7 },
                 "p2": { "hand": ["core-005"], "field": ["core-019"], "library": LIBRARY }
             }));
 
-            // 6 of max 4, pay 4: 2 left; the Refresh stops at max 4 (a gain of 3 would make 5).
+            // 7 of max 5, pay 4: 3 left; the Refresh stops at max 5 (a gain of 3 would make 6).
             s.play(FULLSEND, json!({}));
 
-            s.expect_mana(P1, 4);
+            s.expect_mana(P1, 5);
         }
 
         #[test]
@@ -208,11 +208,11 @@ mod tests {
             crate::register_all();
             let mut s = board(false);
             s.play(FULLSEND, json!({}));
-            s.expect_mana(P1, 3);
+            s.expect_mana(P1, 4);
 
             s.play(COST_4, json!({}));
 
-            s.expect_mana(P1, 0);
+            s.expect_mana(P1, 1);
         }
 
         #[test]
@@ -220,11 +220,11 @@ mod tests {
             crate::register_all();
             let mut s = board(false);
             s.play(FULLSEND, json!({}));
-            s.expect_mana(P1, 3);
+            s.expect_mana(P1, 4);
 
             s.play(X_CARD, json!({ "x": 2, "targets": pick::hero("p2") }));
 
-            s.expect_mana(P1, 1);
+            s.expect_mana(P1, 2);
         }
 
         #[test]
@@ -349,7 +349,7 @@ mod tests {
 
             s.play(FULLSEND, json!({}));
 
-            s.expect_mana(P1, 3);
+            s.expect_mana(P1, 4);
             assert_eq!(hand_cost(&s, COST_4), 3);
             assert_eq!(hand_cost(&s, COST_3), 2);
             assert_eq!(hand_cost(&s, COST_0), 0);
@@ -400,7 +400,7 @@ mod tests {
 
             s.play(X_CARD, json!({ "x": 2, "targets": pick::hero("p2") }));
 
-            s.expect_mana(P1, 1);
+            s.expect_mana(P1, 2);
         }
 
         #[test]

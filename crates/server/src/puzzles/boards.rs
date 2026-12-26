@@ -440,7 +440,7 @@ pub async fn get_boards(app: &Arc<App>, req: Req) -> ApiResult {
     let you = match me {
         None => None,
         Some(profile) => {
-            let mut tx = app.db.begin(Some(&profile.id)).await?;
+            let mut tx = app.db.begin(None).await?;
             let row = tx
                 .puzzle_profiles_get(&profile.id)
                 .await?

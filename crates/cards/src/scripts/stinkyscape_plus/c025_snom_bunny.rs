@@ -2,9 +2,9 @@
 //! The Death takes a random enemy permanent (E6's take control, R3550009) through the match rng. On
 //! the Radiant face the draw is luck-based (R3567005): it draws again for its Lucky plus its
 //! controller's Luck (R1438) and keeps the dearer permanent (`effective_cost`), the earlier draw on a
-//! tie. Can't Defend and Lucky 1 are catalog data (R2657000). R7867004: its Overload (1) is its Cry's, a mana
+//! tie. Can't Defend and Lucky 1 are catalog data (R2657000). R7867004: its Overload (1) was its Cry's, a mana
 //! less next turn (`next_turn_mana`), as VG #137 Small Shopper's; kept for replays (R767000):
-//! `script_before_balance_v`.
+//! `script_before_9280`.
 
 use jackioh_engine::prelude::*;
 
@@ -63,6 +63,13 @@ fn snom_bunny(slash_aware: bool) -> Script {
 }
 
 pub fn script() -> CardScripts {
+    CardScripts {
+        base: snom_bunny(true),
+        radiant: snom_bunny(true),
+    }
+}
+
+pub fn script_before_9280() -> CardScripts {
     CardScripts {
         base: overloaded(),
         radiant: overloaded(),
@@ -308,27 +315,45 @@ mod tests {
         -s.state().players[P1].mana.next_turn_mod
     }
 
-    #[test]
-    fn r7867004_its_cry_overloads_1_on_both_faces() {
-        for radiant in [false, true] {
-            let mut s = scenario(json!({
-                "p1": { "mana": 10, "hand": [card_spec(ID, radiant), FILLER], "library": filler(4) },
-                "p2": { "hand": [FILLER], "library": filler(4) },
-            }));
-            assert_eq!(overload(&s), 0);
-            s.play(ID, json!({ "zone": 1 }));
-            assert_eq!(overload(&s), OVERLOAD, "radiant {radiant}");
-        }
+    /// What p1 is Overloaded by once it plays the Bunny.
+    fn overload_after_play(radiant: bool) -> i32 {
+        let mut s = scenario(json!({
+            "p1": { "mana": 10, "hand": [card_spec(ID, radiant), FILLER], "library": filler(4) },
+            "p2": { "hand": [FILLER], "library": filler(4) },
+        }));
+        assert_eq!(overload(&s), 0);
+        s.play(ID, json!({ "zone": 1 }));
+        s.expect_in_zone(ID, "field");
+        overload(&s)
     }
 
     #[test]
-    fn r7867004_summoned_without_its_cry_it_overloads_nothing() {
-        let mut s = scenario(json!({
-            "p1": { "mana": 10, "hand": [FILLER], "field": [card_spec(ID, false)], "library": filler(4) },
-            "p2": { "hand": [FILLER], "library": filler(4) },
-        }));
-        s.end_turn();
-        assert_eq!(overload(&s), 0);
+    fn r7867004_played_it_overloads_nothing_on_either_face() {
+        for radiant in [false, true] {
+            assert_eq!(overload_after_play(radiant), 0, "radiant {radiant}");
+        }
+    }
+
+    /// R7867004, R767000: until #9280 its Cry Overloaded (1).
+    #[test]
+    fn r7867004_r767000_the_script_kept_before_9280_overloads_1_on_both_faces() {
+        crate::under_kept(ID, script_before_9280(), || {
+            for radiant in [false, true] {
+                assert_eq!(overload_after_play(radiant), OVERLOAD, "radiant {radiant}");
+            }
+        });
+    }
+
+    #[test]
+    fn r7867004_under_the_kept_script_summoned_without_its_cry_it_overloads_nothing() {
+        crate::under_kept(ID, script_before_9280(), || {
+            let mut s = scenario(json!({
+                "p1": { "mana": 10, "hand": [FILLER], "field": [card_spec(ID, false)], "library": filler(4) },
+                "p2": { "hand": [FILLER], "library": filler(4) },
+            }));
+            s.end_turn();
+            assert_eq!(overload(&s), 0);
+        });
     }
 
     #[test]

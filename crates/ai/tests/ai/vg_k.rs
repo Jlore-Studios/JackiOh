@@ -75,7 +75,7 @@ fn r7988000_a_beam_one_line_wide_plays_a_free_item_after_ultimate_bravery() {
             json!([{ "def": BRAVERY, "radiant": radiant }, VANILLA]),
             json!([]),
             json!(["stand-in (3) 4/4"]),
-            4,
+            5,
             30,
             30,
         );
@@ -117,14 +117,14 @@ fn r7988000_hard_casts_ultimate_bravery_with_the_mana_for_it() {
             json!([{ "def": BRAVERY, "radiant": radiant }]),
             json!([]),
             json!(["stand-in (3) 4/4"]),
-            4,
+            5,
             30,
             30,
         );
         let line = line(&state, &seed);
         assert!(
             plays(&line, &state, BRAVERY),
-            "Radiant {radiant}: five (0) Items for 4 mana: {line:?}"
+            "Radiant {radiant}: five (0) Items for 5 mana: {line:?}"
         );
     }
 }
@@ -240,7 +240,7 @@ fn r7988001_hard_casts_jamazon_jrime_on_an_open_turn() {
             json!([{ "def": JAMAZON, "radiant": radiant }]),
             json!([]),
             json!([]),
-            4,
+            5,
             30,
             30,
         );
@@ -261,7 +261,7 @@ fn r7988001_hard_casts_consumable_subscription_on_an_open_turn() {
             json!([{ "def": SUBSCRIPTION, "radiant": radiant }]),
             json!([]),
             json!([]),
-            3,
+            4,
             30,
             30,
         );

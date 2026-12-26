@@ -88,8 +88,10 @@ fn discover() -> Effect {
 /// R1873002: Stage 2's finds, each rolled as it is found.
 fn finds(ctx: &mut EffectContext<'_>, radiant: bool) -> Vec<Effect> {
     (0..param(&*ctx, "finds"))
-        .map(|_| {
-            if ctx.rng.chance(ANOMALY_CHANCE) {
+        .flat_map(|_| {
+            let anomaly = ctx.rng.chance(ANOMALY_CHANCE);
+            let told = ChanceRoll::of(anomaly, ANOMALY_CHANCE, 0, "Anomaly Found!", "A Resource");
+            let find = if anomaly {
                 add_to_hand(AddToHandArgs {
                     def_id: Some(ANOMALY_FOUND.to_string()),
                     radiant: radiant.then_some(true),
@@ -101,7 +103,8 @@ fn finds(ctx: &mut EffectContext<'_>, radiant: bool) -> Vec<Effect> {
                     radiant: radiant.then_some(true),
                     ..GainResourcesArgs::default()
                 })
-            }
+            };
+            [report_chance(told), find]
         })
         .collect()
 }
@@ -256,10 +259,10 @@ mod tests {
     }
 
     #[test]
-    fn it_costs_1_on_both_faces() {
+    fn it_costs_2_on_both_faces() {
         for radiant in [false, true] {
             let s = holding(radiant, "heist-cost", &[]);
-            assert_eq!(effective_cost(s.state(), s.card(ID), Default::default()), 1, "radiant {radiant}");
+            assert_eq!(effective_cost(s.state(), s.card(ID), Default::default()), 2, "radiant {radiant}");
         }
     }
 
@@ -532,7 +535,7 @@ mod tests {
     fn r4331001_stage_3s_reward_prints_that_the_steal_goes_past_the_cap_on_both_faces() {
         for radiant in [false, true] {
             let shown = vaults_shown(radiant);
-            assert_eq!(shown, "Steal your opponent's mana crystals, even past 4", "radiant {radiant}");
+            assert_eq!(shown, "Steal your opponent's mana crystals, even past 5", "radiant {radiant}");
             let def = crate::card_def(ID);
             let text = if radiant { def.radiant.text } else { def.base.text };
             assert!(text.ends_with(&format!("Reward: {shown}.")), "radiant {radiant}: {text}");

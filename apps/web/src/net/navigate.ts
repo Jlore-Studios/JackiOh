@@ -17,9 +17,40 @@ const NAVIGATED = "jackioh:navigated";
 // re-exported here so the site's client keeps its import path.
 export { stripTrailingSlashes };
 
+/** The path the screens are told of: the address's, without a Chinese twin's prefix (R9232000). */
 export function currentPath(): string {
   if (typeof window === "undefined") return "/";
+  return plainPathOf(addressPath());
+}
+
+/** The address's own path, prefix and all. */
+function addressPath(): string {
   return stripTrailingSlashes(window.location.pathname) || "/";
+}
+
+/** R9232000: what every Chinese twin's address starts with. No other first segment is a prefix. */
+export const CHINESE_PREFIX = "/zh-cn";
+
+/** R9232000: the path under `/zh-cn` a prefixed one names (`/` for `/zh-cn` itself), or null without the prefix. */
+function underPrefix(path: string): string | null {
+  if (path === CHINESE_PREFIX) return "/";
+  return path.startsWith(`${CHINESE_PREFIX}/`) ? path.slice(CHINESE_PREFIX.length) : null;
+}
+
+/** R9232000: `path` without its prefix where the rest has a Chinese twin, else as it is (so it stays a 404). */
+export function plainPathOf(path: string): string {
+  const rest = underPrefix(path);
+  return rest !== null && hasChineseTwin(rest) ? rest : path;
+}
+
+/** R9232000: the Chinese twin's path of a plain path that has one. */
+export function chinesePathOf(path: string): string {
+  return path === "/" ? CHINESE_PREFIX : `${CHINESE_PREFIX}${path}`;
+}
+
+/** R9232000: whether the current address is a Chinese twin's, so its screen reads in Chinese. */
+export function isChineseAddress(): boolean {
+  return typeof window !== "undefined" && currentPath() !== addressPath();
 }
 
 function splitTarget(path: string): { pathname: string; search: string; hash: string } {
@@ -34,6 +65,12 @@ function splitTarget(path: string): { pathname: string; search: string; hash: st
     search: query.length === 0 ? "" : `?${query}`,
     hash: fragment.length === 0 ? "" : `#${fragment}`,
   };
+}
+
+/** An address (a path with any query or fragment) with a twin's prefix taken off. */
+function plainAddress(address: string): string {
+  const { pathname, search, hash } = splitTarget(address);
+  return `${plainPathOf(pathname)}${search}${hash}`;
 }
 
 /** R1754000: the one guarded page, and its address, which a held Back puts back. */
@@ -80,9 +117,9 @@ let shown = "/";
 /** R2117000: so one `popstate` tells every reader in one transition. */
 const readers = new Set<() => void>();
 
-/** R2117000: only between two menu screens (a query or fragment alone is the same screen). */
+/** R2117000: only between two menu screens (a query, a fragment or a card's address is the same screen). */
 function crossFades(from: string, to: string): boolean {
-  if (from === to || isBoardPath(from) || isBoardPath(to)) return false;
+  if (screenOf(from) === screenOf(to) || isBoardPath(from) || isBoardPath(to)) return false;
   if (document.querySelector(BOARD_ON_SCREEN) !== null) return false;
   return !reducedMotionNow() && typeof document.startViewTransition === "function";
 }
@@ -111,6 +148,35 @@ function showMove(from: string, update: () => void): void {
   transition.ready.catch(() => undefined);
 }
 
+/** R9232000: whether the language in force may stand under a prefixed address (`addressLanguage.ts` says). */
+let prefixAllowed: () => boolean = () => true;
+
+/** R9232000: a move or Back onto a prefixed address while `allowed` says no drops the prefix. Returns the release. */
+export function holdPrefixTo(allowed: () => boolean): () => void {
+  prefixAllowed = allowed;
+  return () => {
+    if (prefixAllowed === allowed) prefixAllowed = () => true;
+  };
+}
+
+/**
+ * R9232000: replaces a Chinese twin's address with its plain one, in place, keeping the query and fragment. The
+ * path the screens read does not change, so none is told of a move, and no leave guard holds it.
+ */
+export function dropChinesePrefix(): void {
+  if (!isChineseAddress()) return;
+  const before = here();
+  const target = plainAddress(`${window.location.pathname}${window.location.search}${window.location.hash}`);
+  // R2127000: an open overlay's entry is taken over, so the next Back still closes it.
+  if (!moveOverBackEntry(target, true)) window.history.replaceState(null, "", target);
+  // R1754000: a held Back puts this address back, not the prefixed one.
+  if (leaveGuard !== null && leaveGuard.here === before) leaveGuard.here = here();
+}
+
+function dropDisallowedPrefix(): void {
+  if (!prefixAllowed()) dropChinesePrefix();
+}
+
 function go(path: string, replace: boolean): void {
   // R4605000: with an update waiting, a full page load to the target; over a board the load waits.
   if (updateWaiting() && !boardShownNow()) {
@@ -122,7 +188,8 @@ function go(path: string, replace: boolean): void {
     if (replace) window.history.replaceState(null, "", path);
     else window.history.pushState(null, "", path);
   }
-  const moved = currentPath() !== from;
+  dropDisallowedPrefix();
+  const moved = screenOf(currentPath()) !== screenOf(from);
   showMove(from, () => {
     if (moved) window.scrollTo(0, 0);
     window.dispatchEvent(new Event(NAVIGATED));
@@ -130,8 +197,8 @@ function go(path: string, replace: boolean): void {
 }
 
 /**
- * No stacking on the current address. A new pathname opens at the top (#1756), scrolled after the push
- * so Back keeps its position. R1754000: false when a leave guard held the move.
+ * No stacking on the current address. A new screen (`screenOf`) opens at the top (#1756), scrolled after
+ * the push so Back keeps its position. R1754000: false when a leave guard held the move.
  */
 export function navigate(path: string, options: { replace?: boolean; force?: boolean } = {}): boolean {
   if (typeof window === "undefined") return true;
@@ -188,7 +255,8 @@ function heldPop(): boolean {
     window.addEventListener(
       "popstate",
       () => {
-        if (here() !== popped) go(popped, false);
+        // R9232000: compared without the prefix, which the Back may already have dropped.
+        if (plainAddress(here()) !== plainAddress(popped)) go(popped, false);
       },
       { once: true },
     );
@@ -204,7 +272,9 @@ function tellReaders(): void {
 /** One listener: an overlay's or held Back tells no reader (R2127000, R1754000); others are one move (R2117000). */
 function onPop(event: PopStateEvent): void {
   if (popBackLayer(event)) return;
-  if (!heldPop()) showMove(shown, tellReaders);
+  if (heldPop()) return;
+  dropDisallowedPrefix();
+  showMove(shown, tellReaders);
 }
 
 function subscribe(onChange: () => void): () => void {
@@ -276,7 +346,8 @@ export const paths = {
   patchNotes: "/patch-notes",
   /** R630 */
   almanac: "/almanac",
-  almanacCard: (cardId: string): string => `/almanac?card=${encodeURIComponent(cardId)}`,
+  /** R9231000: a card's own address. A card with no page keeps `?card=` (`shelf.ts`'s `almanacCardPath`). */
+  almanacCard: (cardId: string): string => `/almanac/${encodeURIComponent(cardId)}`,
   /** R608, R612 */
   leaderboard: "/leaderboard",
   /** R654 */
@@ -339,7 +410,39 @@ export const paths = {
   fxGallery: "/dev/fx",
   /** R8355000; a 404 in production. */
   puzzleDev: "/dev/puzzle",
+  /** #9260; a 404 in production. */
+  battlegroundsDev: "/dev/battlegrounds",
 } as const;
+
+/**
+ * R9232000: the public screens whose static page has a Chinese twin under `/zh-cn`, a card's page too
+ * (`hasChineseTwin`): each draws in Chinese. A page whose text is English (the legal pages, `/developers`,
+ * the patch notes) and `/login` have none. The one list the static pages, the sitemap, `hreflang` and the
+ * client read.
+ */
+export const CHINESE_TWINS: readonly string[] = [
+  paths.landing,
+  paths.practice,
+  paths.almanac,
+  paths.stats,
+  paths.arena,
+  paths.play,
+  paths.tutorial,
+  paths.dungeon,
+  paths.tower,
+  paths.towerInfiniteAssault,
+  paths.purchases,
+  paths.puzzles,
+  paths.puzzlesInfinite,
+  paths.puzzlesDaily,
+  paths.puzzlesHall,
+  paths.puzzlesLeaderboards,
+];
+
+/** R9232000: whether a plain path has a Chinese twin. */
+export function hasChineseTwin(path: string): boolean {
+  return CHINESE_TWINS.includes(path) || almanacCardIdOf(path) !== null;
+}
 
 function idUnder(path: string, first: string): string | null {
   const parts = path.split("/").filter((part) => part.length > 0);
@@ -372,6 +475,16 @@ export function dailyIdOf(path: string): string | null {
   return idUnder(path, "daily");
 }
 
+/** R9231000: the card an `/almanac/<id>` address names, known to the catalog or not. */
+export function almanacCardIdOf(path: string): string | null {
+  return idUnder(path, "almanac");
+}
+
+/** R9231000: the screen a path shows. A card's address is the Almanac with its detail open, not a new screen. */
+export function screenOf(path: string): string {
+  return almanacCardIdOf(path) === null ? path : paths.almanac;
+}
+
 /** R2117000: the board routes, whose moves the animation queue owns. */
 export function isBoardPath(path: string): boolean {
   return (
@@ -383,7 +496,8 @@ export function isBoardPath(path: string): boolean {
     path === paths.tutorial ||
     path === paths.hotseat ||
     path === paths.duosDev ||
-    path === paths.puzzleDev
+    path === paths.puzzleDev ||
+    path === paths.battlegroundsDev
   );
 }
 

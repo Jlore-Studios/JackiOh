@@ -1,8 +1,9 @@
 //! S #102 Book of No-No Words (SPEC §8.10 row S 102; §2.4, R65, R766, R1748003, R1848003, R7867002, R767000).
-//! `COPIES` `add_to_hand` of S #99 in order, each with its `fixedX`, rolled uniformly from `LEAST_X` to `MOST_X`
-//! by the match rng as the Cry resolves, one roll a copy, repeats allowed (R7867002): played for that X at
-//! exactly that price, which no modifier reaches (R65); a full hand burns the rest; a Bounce keeps the X, a
-//! graveyard drops it. Kept for replays: `script_before_balance_v`, four copies set at 1, 2, 3 and 4.
+//! The declared `cards` (R2657006), one `add_to_hand` of S #99 each in order, each with its `fixedX`, rolled
+//! uniformly from `LEAST_X` to the declared `most` by the match rng as the Cry resolves, one roll a copy, repeats allowed
+//! (R7867002): played for that X at exactly that price, which no modifier reaches (R65); a full hand burns the
+//! rest; a Bounce keeps the X, a graveyard drops it. Kept for replays: `script_before_balance_v`, four copies
+//! set at 1, 2, 3 and 4.
 
 use jackioh_engine::prelude::*;
 
@@ -14,7 +15,7 @@ const NO_NO_WORDS: &str = "stinkyscape-099";
 /// R1748003: through Stinkyscape++ Balance Changes V, the four set Xs, in the order the copies are added.
 const SET_XS: [i32; 4] = [1, 2, 3, 4];
 
-/// R7867002: the copies added, and the least and most X each may roll.
+/// R7867002: the copies added before #9280 (R2657006), and the least and most X each may roll.
 const COPIES: i32 = 3;
 const LEAST_X: i32 = 1;
 const MOST_X: i32 = 4;
@@ -33,7 +34,11 @@ fn book(radiant: bool) -> Script {
         cry: Some(hook(move |ctx| {
             let most = param_or(&*ctx, "most", MOST_X);
             (0..param_or(&*ctx, "cards", COPIES))
-                .map(|_| copy_at(LEAST_X + ctx.sink.rng.int(most - LEAST_X + 1), radiant))
+                .flat_map(|_| {
+                    let x = LEAST_X + ctx.sink.rng.int(most - LEAST_X + 1);
+                    let told = ChanceRoll::range(x, 0, LEAST_X, most, |x| format!("X is {x}"));
+                    [report_chance(told), copy_at(x, radiant)]
+                })
                 .collect()
         })),
         ..Script::default()
@@ -101,13 +106,13 @@ mod tests {
         use super::*;
 
         #[test]
-        fn r7867002_three_copies_each_set_at_random_from_1_to_4() {
+        fn r7867002_two_copies_each_set_at_random_from_1_to_4() {
             let mut s = book_board(false, json!([FILLER]));
 
             s.play(BOOK, json!({}));
 
             let made = nonos(&s.hand(P1));
-            assert_eq!(rolled(&made).len(), 3);
+            assert_eq!(rolled(&made).len(), 2);
             assert!(made.iter().all(|card| !card.radiant));
         }
 
@@ -127,9 +132,10 @@ mod tests {
                         seen.push(*x);
                     }
                 }
+                let copies = xs.len();
                 xs.sort();
                 xs.dedup();
-                repeated |= xs.len() < 3;
+                repeated |= xs.len() < copies;
             }
             seen.sort();
             assert_eq!(seen, vec![1, 2, 3, 4]);
@@ -160,14 +166,14 @@ mod tests {
         }
 
         #[test]
-        fn a_hand_with_room_for_two_keeps_two() {
-            let mut s = book_board(false, filler(HAND_CAP as usize - 2));
+        fn a_hand_with_room_for_one_keeps_one() {
+            let mut s = book_board(false, filler(HAND_CAP as usize - 1));
 
             s.play(BOOK, json!({}));
 
             assert_eq!(s.hand(P1).len(), HAND_CAP as usize);
-            assert_eq!(rolled(&nonos(&s.hand(P1))).len(), 2);
-            // The third burned, and the graveyard takes its set X off (R766).
+            assert_eq!(rolled(&nonos(&s.hand(P1))).len(), 1);
+            // The second burned, and the graveyard takes its set X off (R766).
             let burned = nonos(&s.state().players[P1].graveyard);
             assert_eq!(set_xs(&burned), vec![None]);
         }
@@ -218,13 +224,13 @@ mod tests {
         use super::*;
 
         #[test]
-        fn r7867002_the_three_are_radiant_each_set_at_random_from_1_to_4() {
+        fn r7867002_the_two_are_radiant_each_set_at_random_from_1_to_4() {
             let mut s = book_board(true, json!([FILLER]));
 
             s.play(BOOK, json!({}));
 
             let made = nonos(&s.hand(P1));
-            assert_eq!(rolled(&made).len(), 3);
+            assert_eq!(rolled(&made).len(), 2);
             assert!(made.iter().all(|card| card.radiant));
         }
     }

@@ -9,6 +9,7 @@
 
 mod balance;
 mod bound;
+mod chain;
 mod generate;
 mod hall;
 mod hits;
@@ -37,7 +38,7 @@ mod solve_tests;
 #[cfg(test)]
 mod tests;
 
-pub use generate::{Generated, GoalFamily, Refused, generate, is_niche, puzzle_pool};
+pub use generate::{Generated, GoalFamily, Refused, generate, puzzle_pool};
 pub use hall::{HallPuzzle, hall_of_fame};
 pub use judge::judge;
 pub use rate::{RatingFeatures, band, rate};

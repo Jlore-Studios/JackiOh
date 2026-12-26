@@ -77,6 +77,8 @@ const ALLOW: readonly Allowed[] = [
   { file: "puzzles/words.ts", text: "Defeat the enemy hero this turn.", why: "a puzzle's goal, said whole once and never picked on the board" },
   { file: "puzzles/words.ts", text: "Submit with your Units matching the enemy's, lane by lane.", why: "a puzzle's goal, said whole once and never picked on the board" },
   { file: "puzzles/words.ts", text: "Submit with your hero at {health} Health or more.", why: "a puzzle's goal, said whole once and never picked on the board" },
+  { file: "puzzles/words.ts", text: "If your hero dies, you lose.", why: "a puzzle's rule, said whole beside its goal and never picked on the board" },
+  { file: "puzzles/PuzzleResult.tsx", text: "Your hero died, so the try ended there. Try another line of play.", why: "the result dialog's line, not a place label" },
   { file: "puzzles/words.ts", text: "It plays no cards: its Units attack in turn, from lane 1 to lane 5, at your hero unless Taunt stops them.", why: "a puzzle's goal, said whole once and never picked on the board" },
   { file: "game/StarscapeMap.tsx", text: "Asteroids: add {amount} random Stinkyscape Resource to your hand", why: "a starscape node's reward words, the card's own text (R8566017)" },
   { file: "game/StarscapeMap.tsx", text: "Jade Comet: add an Auspicious Rock to your hand", why: "a starscape node's reward words, the card's own text (R8566017)" },
@@ -97,6 +99,14 @@ const ALLOW: readonly Allowed[] = [
   { file: "game/Board.tsx", text: "Exile", why: "the pile's short name printed beside its count; its title reads the helper's words" },
   { file: "game/Hand.tsx", text: "Hand", why: "the pile's short name printed beside its count; its label reads the helper's words" },
   { file: "game/Hand.tsx", text: "Hand size {cap} for the rest of the game", why: "the hand-size cap's words, not a place label" },
+  { file: "battlegrounds/FindPick.tsx", text: "Pick a card for your hand", why: "the find's title: what the pick does, not a place the player picks" },
+  { file: "battlegrounds/HeroPick.tsx", text: "Pick your hero", why: "the hero pick's title: a hero to play, not the board's" },
+  { file: "battlegrounds/OwnHero.tsx", text: "Your {tribe} Units have +{attack}/+{health}.", why: "what lasts all game: Units is the card type, not the row" },
+  { file: "battlegrounds/ShopScreen.tsx", text: "{name}: tap another lane to move it.", why: "the shop hint's verb, with no lane number in it" },
+  { file: "battlegrounds/ShopScreen.tsx", text: "{name}: tap a lane to play it.", why: "the shop hint's verb, with no lane number in it" },
+  { file: "battlegrounds/ShopScreen.tsx", text: "{name}: tap a backrow lane to set it.", why: "the shop hint's verb, with no lane number in it" },
+  { file: "battlegrounds/ShopScreen.tsx", text: "Your hero", why: "the button that opens the hero's power and augments, not a place the player picks" },
+  { file: "battlegrounds/ShopScreen.tsx", text: "Your hand is empty.", why: "the empty hand's words, not a place label" },
   { file: "game/Hand.tsx", text: "{count} marked: at the start of the caster's next turn, steal each marked card still in the hand", why: "the marked-count's words, not a place label" },
   { file: "game/MarketPrompt.tsx", text: "Barter from your hand", why: "the barter section's heading, not a place the player picks" },
   { file: "game/OverflowNotices.tsx", text: "Hand full", why: "the burn tag's words, not a place label" },
@@ -122,8 +132,6 @@ const ALLOW: readonly Allowed[] = [
   { file: "stats/showcase.ts", text: "burned from a full hand {n}×", why: "a tally's line in the stats showcase, not a place the player picks" },
   { file: "stats/showcase.ts", text: "bounced back to hand {n}×", why: "a tally's line in the stats showcase, not a place the player picks" },
   { file: "tutorial/TutorialResult.tsx", text: "Your hero has fallen this time.", why: "the result screen's line, not a place label" },
-  { file: "routes/landingAbout.ts", text: "JackiOh is a 1v1 card game where you summon Units into lanes and set Traps face down. Play the AI in your browser with no account, or play friends online with an invite code.", why: "the home page's description of the game: Units is the card type, not a place the player picks (R9230000)" },
-  { file: "routes/landingAbout.ts", text: "Each player brings a {deck}-card deck and a hero with {health} Health. Mana grows each turn, up to {mana}, and pays for Units that fight in shared lanes, Spells, and Traps set face down in the backrow, hidden from the opponent until they spring. Every card also has a Radiant face.", why: "the home page's account of the rules, not a place the player picks (R9230000)" },
 ];
 
 /** Every whole word that only a place label, or an entry above, may use inside a `t()` literal. */

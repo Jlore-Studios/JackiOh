@@ -816,6 +816,7 @@ export const SOUND_CUES: { readonly [K in GameEventType]: CueRow<K> } = {
   optionTaken: silent("a reveal: the option's own effects sound"),
   unlucky: silent("a marker: the roll that missed already sounded"),
   critRolled: silent("a marker: the hit sounds its crit"),
+  outcomeRolled: silent("a marker for the game record: no client is sent one"),
   // R5865990: a moved pile whooshes.
   unitMoved: { sfx: "whoosh", cues: () => [sfx("whoosh")] },
   // R7769005: a marker; the count's own event already sounds.

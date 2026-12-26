@@ -14,10 +14,10 @@ fn giga() -> Script {
             let empty = (hand_cap_of(&*ctx.state, ctx.controller) - held).max(0);
             let lucky = ctx.live_self().map_or(0, |me| lucky_on(&*ctx.state, me)) + luck_of(&*ctx.state, ctx.controller);
             // `true` counts the cards held, `false` the empty spaces; luck keeps the larger.
-            let count_of = |per_card: bool| if per_card { held } else { empty };
-            let per_card = ctx.rng.lucky(lucky, |rng| rng.coin(), |a, b| if count_of(b) > count_of(a) { b } else { a });
-            let gain = count_of(per_card) * param(&*ctx, "gain");
-            vec![buff(json_as(json!({ "target": { "of": "self" }, "attack": gain, "health": gain })))]
+            let sides = [(held, "Per card in your hand"), (empty, "Per empty space in it")];
+            let (count, rolled) = flip_counts(ctx, lucky, sides);
+            let gain = count * param(&*ctx, "gain");
+            report_then(rolled, vec![buff(json_as(json!({ "target": { "of": "self" }, "attack": gain, "health": gain })))])
         })),
         preview: Some(crate::live_counts::cards_or_spaces()),
         ..Script::default()

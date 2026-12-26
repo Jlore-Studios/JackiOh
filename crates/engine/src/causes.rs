@@ -37,6 +37,7 @@ pub fn is_marker(event: &GameEvent) -> bool {
             | GameEvent::ArmorWorn { .. }
             | GameEvent::DamageNullified { .. }
             | GameEvent::ResourceGained { .. }
+            | GameEvent::OutcomeRolled { .. }
     )
 }
 
@@ -178,6 +179,14 @@ pub fn name_source(sink: &mut EngineSink<'_>, frame: Option<usize>, source: Opti
     if let Some(open) = causes(sink).frames.get_mut(frame) {
         open.source = source;
     }
+}
+
+/// R9131025: the card `frame` names.
+pub fn source_named(sink: &mut EngineSink<'_>, frame: Option<usize>) -> Option<String> {
+    causes(sink)
+        .frames
+        .get(frame?)
+        .and_then(|open| open.source.clone())
 }
 
 /// The event just pushed answers `anchor`, else its frame's parent.

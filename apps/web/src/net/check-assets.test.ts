@@ -79,6 +79,19 @@ describe("#3183 check-assets.mjs", () => {
     expect(output).toContain("uncompressed WebAssembly module");
   });
 
+  it("R9231000 refuses a build over the file ceiling", () => {
+    const empty = check(site());
+    const ceiling = Number(/fewer than (\d+) of them/u.exec(empty.output)?.[1]);
+    expect(ceiling, empty.output).toBeGreaterThan(0);
+    const built = dist;
+    for (let at = 0; at < ceiling - 1; at += 1) writeFileSync(join(built, "assets", `f${String(at)}`), "");
+    expect(check(built).status).toBe(0);
+    writeFileSync(join(built, "assets", "one-too-many"), "");
+    const { status, output } = check(built);
+    expect(status).toBe(1);
+    expect(output).toContain(`${String(ceiling)} files`);
+  });
+
   // Where a client is built (CI's unit tests, or a local `vite build`), it is held to the same rule.
   it.skipIf(!existsSync(BUILT))("holds the client this checkout built: under the limit, its engine compressed", () => {
     const { status, output } = check(BUILT);

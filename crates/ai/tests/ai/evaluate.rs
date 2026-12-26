@@ -1005,7 +1005,7 @@ mod banked_state_1086 {
         let extra = AI_EVAL.radiant_chaos_effect
             * f64::from(CALL_TO_CHAOS_RADIANT_EFFECTS - 1)
             * AI_EVAL.hand_per_cost
-            * 4.0;
+            * 5.0;
         assert!(
             extra > AI_EVAL.radiant_in_hand,
             "setup: the reading should beat the flat price"
@@ -1790,7 +1790,10 @@ mod r7054000_alt_win_reach {
         out
     }
 
-    fn capped(state: GameState) -> GameState {
+    /// `board` on p1's turn by which both seats have started `MAX_MANA` turns.
+    fn capped(mut sides: Value) -> GameState {
+        sides["turn"] = json!(2 * MAX_MANA + 1);
+        let state = board(sides);
         for player in [AI, HUMAN] {
             assert_eq!(
                 state.players[player].mana.max, MAX_MANA,
@@ -1814,10 +1817,10 @@ mod r7054000_alt_win_reach {
 
     fn board_edge_drop(next: NextSwing) -> f64 {
         // R849: 8 attack, 6 health.
-        let state = capped(board(json!({
+        let state = capped(json!({
             "p1": { "field": [VANILLA] },
             "p2": { "field": [VANILLA, { "def": VANILLA, "damage": 2 }] },
-        })));
+        }));
         let at = 6 + edge(AI_EVAL.alt_win_reach_board * crystals());
         let within = holding(&state, HUMAN, AltWinCondition::Board, at);
         let past = holding(&state, HUMAN, AltWinCondition::Board, at + 1);
@@ -1836,9 +1839,7 @@ mod r7054000_alt_win_reach {
 
     #[test]
     fn r7054000_a_health_win_at_its_reach_reads_as_lethal_and_one_point_past_it_does_not() {
-        let state = capped(board(
-            json!({ "p1": { "field": [VANILLA] }, "p2": { "field": [VANILLA] } }),
-        ));
+        let state = capped(json!({ "p1": { "field": [VANILLA] }, "p2": { "field": [VANILLA] } }));
         let at = HERO_HEALTH + edge(AI_EVAL.alt_win_reach_health * crystals());
         let within = holding(&state, HUMAN, AltWinCondition::Health, at);
         let past = holding(&state, HUMAN, AltWinCondition::Health, at + 1);
@@ -1860,10 +1861,10 @@ mod r7054000_alt_win_reach {
 
     #[test]
     fn r7054000_a_graveyard_win_reaches_no_further_than_the_enemy_hand() {
-        let full_hand = capped(board(json!({
+        let full_hand = capped(json!({
             "p1": { "field": [VANILLA] },
             "p2": { "field": [VANILLA], "graveyard": [FILLER, FILLER, FILLER], "hand": [FILLER, FILLER, FILLER, FILLER, FILLER, FILLER] },
-        })));
+        }));
         let at = 3 + edge(AI_EVAL.alt_win_reach_cards * crystals());
         assert!(
             f64::from(at - 3) < 6.0,
@@ -1878,10 +1879,10 @@ mod r7054000_alt_win_reach {
             9,
         );
         // With one card in hand, two short is out of reach whatever the crystals bring; one short is in it.
-        let one_card = capped(board(json!({
+        let one_card = capped(json!({
             "p1": { "field": [VANILLA] },
             "p2": { "field": [VANILLA], "graveyard": [FILLER, FILLER, FILLER], "hand": [FILLER] },
-        })));
+        }));
         let lavish = EvalWeights {
             alt_win_reach_cards: 100.0,
             ..AI_EVAL
@@ -1912,10 +1913,10 @@ mod r7054000_alt_win_reach {
 
     #[test]
     fn r7054000_the_reach_reads_only_what_redact_keeps() {
-        let state = capped(board(json!({
+        let state = capped(json!({
             "p1": { "field": [VANILLA], "hand": [FILLER] },
             "p2": { "field": [VANILLA], "graveyard": [FILLER, FILLER], "hand": [VANILLA, FILLER, FILLER] },
-        })));
+        }));
         let held = holding(&state, HUMAN, AltWinCondition::Graveyard, 4);
         assert_close(cliff(&held, AI, NextSwing::Enemy), AI_EVAL.alt_win_in_reach, 9);
         let seen = redact(&held, AI);
@@ -1938,9 +1939,7 @@ mod r7054000_alt_win_reach {
 
     #[test]
     fn r7054000_an_own_alternative_win_sets_no_cliff_for_its_holder() {
-        let state = capped(board(
-            json!({ "p1": { "field": [VANILLA] }, "p2": { "field": [VANILLA] } }),
-        ));
+        let state = capped(json!({ "p1": { "field": [VANILLA] }, "p2": { "field": [VANILLA] } }));
         let own = holding(&state, AI, AltWinCondition::Health, HERO_HEALTH + 2);
         for next in [NextSwing::Enemy, NextSwing::Seat] {
             assert_close(cliff(&own, AI, next), 0.0, 9);
@@ -1950,9 +1949,7 @@ mod r7054000_alt_win_reach {
 
     #[test]
     fn r7054000_several_wins_in_reach_count_one_cliff() {
-        let state = capped(board(
-            json!({ "p1": { "field": [VANILLA] }, "p2": { "field": [VANILLA] } }),
-        ));
+        let state = capped(json!({ "p1": { "field": [VANILLA] }, "p2": { "field": [VANILLA] } }));
         let health = holding(&state, HUMAN, AltWinCondition::Health, HERO_HEALTH + 2);
         let both = holding(&health, HUMAN, AltWinCondition::Board, 6);
         assert_close(cliff(&health, AI, NextSwing::Enemy), AI_EVAL.alt_win_in_reach, 9);
@@ -2148,7 +2145,7 @@ mod r2490000_backrow_unit_priced_once {
         assert_close(
             scored(&full, &AI_EVAL) - scored(&without_backrow(&full, AI, 2), &AI_EVAL),
             AI_EVAL.backrow_base
-                + AI_EVAL.backrow_per_cost * 3.0
+                + AI_EVAL.backrow_per_cost * 4.0
                 + AI_EVAL.grade_counter * f64::from(3 - FIRST_GRADE),
             9,
         );

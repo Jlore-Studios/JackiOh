@@ -2,6 +2,8 @@
 //! the triggering controller, who chooses (R70). Its declared choices (R81) are prompts, no play carrying
 //! them; a Cry that asks parks its tail ahead of what the triggering list owes (R113).
 
+use indexmap::IndexMap;
+use jackioh_engine::config::CRY_TRIGGER_ACTION_CAP;
 use jackioh_engine::effects::{has_triggerable_cry, trigger_cry};
 use jackioh_engine::testkit::*;
 use jackioh_engine::{
@@ -18,7 +20,7 @@ use super::fixtures::prompt_harness::{
 use super::fixtures::prompts::{
     aimer, asker, crier, field_crier, grave_rewind, moder, quickdraw_of, rewind, spark, tribute_crier,
 };
-use crate::rules::fixtures::harness::{act_logged, json_of, live};
+use crate::rules::fixtures::harness::{act, act_logged, json_of, live};
 
 /// Rewind resolving with its declared target (R81), as the play pipeline hands it.
 fn rewind_on(state: &mut GameState, target: &CardInstance, player: PlayerId, radiant: bool) -> Vec<String> {
@@ -156,6 +158,63 @@ mod e13_trigger_a_cry {
         assert_eq!(live(&state, &other).zone.z(), ZoneName::Graveyard);
         assert_eq!(state.players.p2.hero.health, HERO_HEALTH - 3);
         assert_eq!(state.players.p1.hero.health, HERO_HEALTH + 1);
+    }
+
+    /// R9131024 (fuzz seed 2604, handicapped): two Units fused with Radiant Classic #54 trigger each other's Cry
+    /// for as long as their controller picks one of them. The sixty-first trigger does nothing, so it ends.
+    #[test]
+    fn r9131024_units_that_trigger_each_others_cry_stop_at_the_cap_and_the_next_action_counts_anew() {
+        const ECHOING: &str = "stand-in (3) 5/5";
+        let mut state = board("cry-cap");
+        let echoing = Script {
+            targets: vec![TargetDecl::target(
+                1,
+                1,
+                json!({ "side": "ally", "of": ["unit"], "check": "hasCry" }),
+            )],
+            target_checks: IndexMap::from([(
+                "hasCry",
+                target_check(|args| {
+                    args.candidate
+                        .is_some_and(|card| has_triggerable_cry(args.state, card))
+                }),
+            )]),
+            cry: Some(hook(|_| {
+                vec![trigger_cry(Default::default()), trigger_cry(Default::default())]
+            })),
+            ..Script::default()
+        };
+        let mut scripts = registered_scripts().clone();
+        scripts.insert(
+            ECHOING.to_string(),
+            CardScripts {
+                base: echoing.clone(),
+                radiant: echoing,
+            },
+        );
+        register_scripts(scripts);
+        let first = put_at(&mut state, ECHOING, slot(P1, Units, 1));
+        put_at(&mut state, ECHOING, slot(P1, Units, 2));
+        let cap = usize::try_from(CRY_TRIGGER_ACTION_CAP).expect("a cap that fits");
+        for _ in 0..2 {
+            rewind_on(&mut state, &first, P1, false);
+            let mut asked = 0;
+            while let Some(pending) = &state.pending {
+                assert!(asked < cap, "the chain outran its cap");
+                asked += 1;
+                let answer = json!({
+                    "type": "answer",
+                    "playerId": "p1",
+                    "choiceId": pending.id,
+                    "selection": [{ "pick": "instance", "instanceId": first.id }],
+                });
+                state = act(&state, answer);
+            }
+            // Each trigger asks once.
+            assert_eq!(asked, cap);
+            assert!(state.work.is_empty());
+            assert_eq!(state.cry_triggers, None);
+        }
     }
 
     #[test]

@@ -254,7 +254,7 @@ mod tests {
                 assert_eq!(s.backrow(P1, 2).map(|card| card.id), Some(tower.clone()));
                 let fused = def_of(Some(s.state()), &s.card(&tower).def_id).clone();
                 assert_eq!(fused.type_, CardType::FieldSpell);
-                assert_eq!(fused.name, "Me and Mr Token + Ivory Tower");
+                assert_eq!(fused.name, "Ivory Tower");
                 assert!(carried_at(s.state(), tower_zone()).is_none());
                 s.expect_in_zone(&rider, "gone");
                 assert!(index_of(&s, GameEventType::CardResolved) < index_of(&s, GameEventType::Fused));
@@ -343,7 +343,8 @@ mod tests {
                     TowerOptions { p2_backrow: Some(json!([{ "def": SHEEPISH, "faceUp": false }])), ..TowerOptions::default() },
                 );
                 assert!(any_event(&s, GameEventType::TrapFired));
-                assert_eq!(def_of(Some(s.state()), &s.card(&tower).def_id).name, "Sheep Token + Ivory Tower");
+                let parts = fused_id_parts(Some(s.state()), &s.card(&tower).def_id).unwrap_or_default();
+                assert_eq!(parts, [SHEEP, TOWER]);
                 assert!(carried_at(s.state(), tower_zone()).is_none());
                 assert!(s.unit(P1, 2).is_none());
                 assert!(

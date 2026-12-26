@@ -48,7 +48,7 @@ fn attacker_struck(ctx: &EffectContext<'_>, event: &GameEvent) -> Option<String>
         .live_self()
         .is_some_and(|card| card.memory.get(GUARD_KEY) == Some(&Value::Bool(true)) && card.zone.z() == ZoneName::Field);
     let catherine = find_instance(ctx.state, source)
-        .is_some_and(|card| card.def_id == CATHERINE && card.controller == ctx.controller);
+        .is_some_and(|card| identity_of(&card.def_id) == CATHERINE && card.controller == ctx.controller);
     let attacker = find_instance(ctx.state, target_id).is_some_and(|card| {
         card.controller != ctx.controller && ctx.state.active == card.controller && card.zone.z() == ZoneName::Field
     });

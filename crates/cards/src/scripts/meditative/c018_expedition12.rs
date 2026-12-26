@@ -137,7 +137,7 @@ mod tests {
     const COIN: &str = "core-t-coin";
 
     /// A board where p1 can play the expedition and neither side auto-ends its turn, on p1's turn 9,
-    /// so its next turn's max mana is 4.
+    /// so its next turn's max mana is 5.
     fn board(hand: Value) -> Scenario {
         scenario(json!({
             "seed": "expedition12",

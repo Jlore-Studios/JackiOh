@@ -3,6 +3,7 @@
 //! handicapped seat's `manaCap`, R181); `gainMana` defaults `player` to "self" (§6.3). Token-ness is
 //! data (§7): it keeps the card out of every deck (§2.6, §9.4 L3, R184), pool and Discover (§5.1);
 //! `isUnitToken` is false for a Spell, so it goes to the graveyard (R11).
+//! Its tests also cite R2, R4, R55, R70, R97, R180, R182, R187, R213, R386.
 
 use jackioh_engine::prelude::*;
 
@@ -179,12 +180,12 @@ mod tests {
         fn r245_gains_1_temporary_mana_above_the_cap_and_max_mana_does_not_move_s2_3() {
             let mut s = scenario(json!({ "seed": SEED, "p1": { "hand": ["core-t-coin", "core-010"] } }));
             let mana = s.state().players.p1.mana;
-            assert_eq!((mana.current, mana.max), (4, 4));
+            assert_eq!((mana.current, mana.max), (5, 5));
 
             s.play("core-t-coin", json!({}));
 
-            s.expect_mana(P1, 5);
-            assert_eq!(s.state().players.p1.mana.max, 4);
+            s.expect_mana(P1, 6);
+            assert_eq!(s.state().players.p1.mana.max, 5);
             s.expect_events(json!(["cardPlayed", "manaChanged"]));
         }
 
@@ -202,18 +203,18 @@ mod tests {
                 };
                 assert_eq!(moved, gain);
                 s.play("core-t-coin", json!({}));
-                s.expect_mana(P1, 4 + gain);
+                s.expect_mana(P1, 5 + gain);
             }
         }
 
         #[test]
         fn r245_the_mana_lasts_this_turn_only_the_next_refresh_sets_current_back_to_max_s2_3() {
             let mut s = scenario(json!({ "seed": SEED, "p1": { "hand": ["core-t-coin", "core-010"] } }));
-            s.play("core-t-coin", json!({})).expect_mana(P1, 5);
+            s.play("core-t-coin", json!({})).expect_mana(P1, 6);
 
             s.start_turn();
 
-            s.expect_mana(P1, 4);
+            s.expect_mana(P1, 5);
         }
 
         #[test]
@@ -237,7 +238,7 @@ mod tests {
 
             s.play("core-t-coin", json!({}));
 
-            s.expect_mana(P1, 6);
+            s.expect_mana(P1, 7);
             assert!(s.card("core-t-coin").radiant);
         }
     }
@@ -254,8 +255,8 @@ mod tests {
 
             s.play("core-t-coin", json!({}));
 
-            s.expect_mana(P1, 6);
-            assert_eq!(s.state().players.p1.mana.max, 4);
+            s.expect_mana(P1, 7);
+            assert_eq!(s.state().players.p1.mana.max, 5);
             s.expect_in_zone("core-t-coin", "graveyard");
         }
 
@@ -265,11 +266,11 @@ mod tests {
                 "seed": SEED,
                 "p1": { "hand": [{ "def": "core-t-coin", "radiant": true }, "core-010"] },
             }));
-            s.play("core-t-coin", json!({})).expect_mana(P1, 6);
+            s.play("core-t-coin", json!({})).expect_mana(P1, 7);
 
             s.start_turn();
 
-            s.expect_mana(P1, 4);
+            s.expect_mana(P1, 5);
         }
     }
 

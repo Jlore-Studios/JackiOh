@@ -19,8 +19,10 @@ const USES: i32 = 1;
 const DRILL_ABILITY: &str = "drill";
 
 /// R3549001: one find, a Mineral at cost (0) or a Resource.
-fn find(ctx: &mut EffectContext<'_>, radiant: bool) -> Effect {
-    if ctx.rng.chance(MINERAL_CHANCE) {
+pub(crate) fn find(ctx: &mut EffectContext<'_>, radiant: bool) -> [Effect; 2] {
+    let mineral = ctx.rng.chance(MINERAL_CHANCE);
+    let told = report_chance(ChanceRoll::of(mineral, MINERAL_CHANCE, 0, "A Mineral", "A Resource"));
+    let found = if mineral {
         add_random_from_catalog(json_as(json!({
             "query": crate::query::minerals(),
             "costOverride": param_or(&*ctx, "setCost", MINERAL_COST),
@@ -28,11 +30,12 @@ fn find(ctx: &mut EffectContext<'_>, radiant: bool) -> Effect {
         })))
     } else {
         gain_resources(json_as(json!({ "count": 1, "radiant": radiant })))
-    }
+    };
+    [told, found]
 }
 
 fn finds(radiant: bool) -> Hook {
-    hook(move |ctx| (0..param_or(&*ctx, "finds", DRILL_FINDS)).map(|_| find(ctx, radiant)).collect())
+    hook(move |ctx| (0..param_or(&*ctx, "finds", DRILL_FINDS)).flat_map(|_| find(ctx, radiant)).collect())
 }
 
 /// R5888007: "Activate: Add three …".

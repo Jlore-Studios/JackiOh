@@ -18,7 +18,7 @@ const THORIUM_ACTIVATE: &str = "thorium";
 const PERCENT: f64 = 100.0;
 
 fn is_thorium(ctx: &EffectContext<'_>, card: &CardInstance) -> bool {
-    card.def_id == THORIUM && card.zone.z() == ZoneName::Hand && card.controller == ctx.controller
+    identity_of(&card.def_id) == THORIUM && card.zone.z() == ZoneName::Hand && card.controller == ctx.controller
 }
 
 fn skipped_this_turn(ctx: &EffectContext<'_>) -> bool {
@@ -43,10 +43,13 @@ fn reactor() -> Script {
                 lucky_on(ctx.sink.state, own) + luck_of(ctx.sink.state, ctx.controller)
             });
             let chance = f64::from(param(&*ctx, "chance")) / PERCENT;
-            if !ctx.rng.lucky(lucky, |rng| rng.chance(chance), |a, b| a && b) {
-                return vec![];
+            let blew = ctx.rng.lucky(lucky, |rng| rng.chance(chance), |a, b| a && b);
+            let told = report_chance(ChanceRoll::of(!blew, 1.0 - chance, lucky, "Holds", "Blows up"));
+            if !blew {
+                return vec![told];
             }
             vec![
+                told,
                 note_failed_roll(),
                 damage(json_as(
                     json!({ "to": { "of": "selfHero" }, "amount": param(&*ctx, "damage") }),

@@ -209,7 +209,7 @@ mod tests {
 
         #[test]
         fn r119_r1837000_it_never_catches_its_own_play_and_a_second_organic_produce_is_no_fruit_its_base_cry_adds_1() {
-            let mut s = scenario(json!({ "p1": { "hand": [PRODUCE, PRODUCE, FILLER], "mana": 8 }, "p2": { "hand": [FILLER] } }));
+            let mut s = scenario(json!({ "p1": { "hand": [PRODUCE, PRODUCE, FILLER], "mana": 10 }, "p2": { "hand": [FILLER] } }));
             let hand = s.hand(P1);
             let (first, second) = (hand[0].id.clone(), hand[1].id.clone());
             s.play(&first, json!({ "zone": 1 }));
@@ -269,7 +269,7 @@ mod tests {
                 "p1": { "hand": [TRAP, FIG, FILLER], "backrow": [PRODUCE], "mana": 10 },
                 "p2": { "hand": [FILLER] }
             }));
-            // A Trap that carries the Fruit tag: Sheepish with a Fig of Life fused into it, kept in hand (R470).
+            // A Trap that carries the Fruit tag: Sheepish and a Fig of Life fused together where Sheepish is (R470).
             let fig = s.card(FIG).clone();
             let trap = s.card(TRAP).clone();
             let fused = {
@@ -280,7 +280,7 @@ mod tests {
                     let mut sink = EngineSink::new(&mut *state, &mut events, &mut rng);
                     subsystems::fuse(
                         &mut sink,
-                        json_as(json!({ "ingredients": [fig], "into": trap, "handPrice": "fused" })),
+                        json_as(json!({ "ingredients": [fig], "into": trap, "handPrice": "fused", "together": true })),
                     )
                 };
                 state.rng_cursor = rng.cursor();

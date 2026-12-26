@@ -3,12 +3,14 @@
 
 use serde::{Deserialize, Serialize};
 
+use super::locks::{lock_slots, unlock_slots};
 use super::targets::{PlayerSpec, TargetSpec, instance_of, player_of};
+use crate::giga::filled_slots;
 use crate::plague::{place_plague_on, remove_plague};
 use crate::script::{Effect, EffectContext};
 use crate::state::{CardInstance, GameState, find_instance_mut};
 use crate::wire::{GameEvent, PLAYER_IDS, PlayerId, Row};
-use crate::zones::{ZoneSlot, is_locked, lock_zone, row_size, slot_of, unlock_zone};
+use crate::zones::{ZoneSlot, row_size};
 
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
@@ -35,7 +37,8 @@ pub fn plague(args: PlagueArgs) -> Effect {
     })
 }
 
-/// Which zone a Lock names: this card's, a named card's (#36 locks before its destroy), or a lane (§3.1).
+/// Which zones a Lock names: every one this card or a named card fills in its row (R9386000; #36 locks before
+/// its destroy), or the one zone of a lane (§3.1), whatever stands there.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(tag = "of", rename_all = "camelCase", rename_all_fields = "camelCase")]
@@ -54,23 +57,25 @@ pub enum ZoneSpec {
     },
 }
 
-fn zone_for(ctx: &EffectContext<'_>, spec: &ZoneSpec) -> Option<ZoneSlot> {
+fn zones_for(ctx: &EffectContext<'_>, spec: &ZoneSpec) -> Vec<ZoneSlot> {
     match spec {
         ZoneSpec::Lane { row, lane, player } => {
             if *lane < 1 || *lane > row_size(*row) {
-                return None;
+                return Vec::new();
             }
-            Some(ZoneSlot {
+            vec![ZoneSlot {
                 player: player_of(ctx, player.unwrap_or(PlayerSpec::SelfSide)),
                 row: *row,
                 lane: *lane,
-            })
+            }]
         }
-        ZoneSpec::SelfCard => ctx.live_self().and_then(|card| slot_of(ctx.state, card)),
-        ZoneSpec::Chosen { index } => {
-            let card = instance_of(ctx, &TargetSpec::Chosen { index: *index })?;
-            slot_of(ctx.state, &card)
-        }
+        ZoneSpec::SelfCard => ctx
+            .live_self()
+            .map(|card| filled_slots(ctx.state, card))
+            .unwrap_or_default(),
+        ZoneSpec::Chosen { index } => instance_of(ctx, &TargetSpec::Chosen { index: *index })
+            .map(|card| filled_slots(ctx.state, &card))
+            .unwrap_or_default(),
     }
 }
 
@@ -81,22 +86,12 @@ pub struct LockArgs {
     pub zone: ZoneSpec,
 }
 
-/// §3.2: the zone takes no plays until `unlock` (B5 E20), though a summon, move or return enters (R688,
+/// §3.2: each zone named takes no plays until `unlock` (B5 E20), though a summon, move or return enters (R688,
 /// R5380000).
 pub fn lock(args: LockArgs) -> Effect {
     Effect::new("lock", move |ctx| {
-        let Some(slot) = zone_for(ctx, &args.zone) else {
-            return;
-        };
-        if is_locked(ctx.state, slot) {
-            return;
-        }
-        lock_zone(&mut *ctx.state, slot);
-        ctx.events.push(GameEvent::Locked {
-            player: slot.player,
-            row: slot.row,
-            lane: slot.lane,
-        });
+        let zones = zones_for(ctx, &args.zone);
+        lock_slots(ctx, &zones);
     })
 }
 
@@ -107,21 +102,11 @@ pub struct UnlockArgs {
     pub zone: ZoneSpec,
 }
 
-/// B5 E20: a Locked zone accepts plays again (R688).
+/// B5 E20: each Locked zone named accepts plays again (R688).
 pub fn unlock(args: UnlockArgs) -> Effect {
     Effect::new("unlock", move |ctx| {
-        let Some(slot) = zone_for(ctx, &args.zone) else {
-            return;
-        };
-        if !is_locked(ctx.state, slot) {
-            return;
-        }
-        unlock_zone(&mut *ctx.state, slot);
-        ctx.events.push(GameEvent::Unlocked {
-            player: slot.player,
-            row: slot.row,
-            lane: slot.lane,
-        });
+        let zones = zones_for(ctx, &args.zone);
+        unlock_slots(ctx, &zones);
     })
 }
 
@@ -158,7 +143,7 @@ fn owned_copies(state: &GameState, player: PlayerId, def_id: &str) -> Vec<CardIn
             .chain(field)
             .chain(cards.resolving.iter());
         out.extend(
-            all.filter(|card| card.owner == player && card.def_id == def_id)
+            all.filter(|card| card.owner == player && crate::catalog::is_card(&card.def_id, def_id))
                 .cloned(),
         );
     }

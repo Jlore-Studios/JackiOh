@@ -74,6 +74,8 @@ The surfaces are one token scale (#2109, #5015): `src/surfaces.css`, imported by
 
 The motion is one vocabulary (#2110): `src/motion.css`, imported by `index.css` after the surfaces, names four durations (`--motion-instant` 80ms, `--motion-fast` 150ms, `--motion-base` 250ms, `--motion-slow` 400ms) and five curves (`--ease-standard`, `--ease-out`, `--ease-in`, `--ease-in-out`, `--ease-overshoot`). A board stylesheet gives every transition and animation a curve (or `linear`, or `steps()`; a `@keyframes` stop spells a curve's value out) and every duration a token, keeping its `* var(--anim-scale)`. These keep their own times: BUILD's (the event table in `game/animations.css`, the `activated` and `turnEnded` rows), R701's wobbles, the table's tap marks, loops, staggers, holds, the clock's 200ms repaint, and any time a `var()` feeds in. `src/motion.test.ts` checks this and lists each sheet's own times in `KEEP`. Every other stylesheet, the menus' among them, is held to its count of raw durations and curves in `UNTOKENED_MOTION` on the same terms.
 
+A settings option is drawn through `settings/SettingRow.tsx` (R9368000): its name is a button and its explanation folds under the row, so a new one passes its `explanation` there rather than writing a line of its own.
+
 Low graphics (#5128, R5128000) is the settings panel's switch for a slow device, `lowGraphics` in `settings/store.ts`, which puts `data-low-graphics` on `<html>`. The effects run on `fx/settings.ts`'s `getFxSettings()`, which under it holds the intensity and Big moments at `off` (`LOW_GRAPHICS_FX`), so every reader of either (the effects layer, the auras, the arena, the showcase, `useArtMotion`, `useDepthMotion`, `cardMotion.ts`'s calm level) follows it with no check of its own; `getChosenFxSettings()` is what the player chose, which the panel's controls show (disabled while it holds them) and the account sync carries, and `useFxSettings` watches both stores. `game/Backdrop.tsx` draws no particles under it, `table.css` stills the chase tables' pads, `emotes/portrait.css` the portrait's idle, and `index.css` drops every `backdrop-filter`. Reduce motion stops all motion; Low graphics keeps the card motion that reads the game.
 
 The spacing is one scale (#3225): `src/spacing.css`, imported by `index.css` after the motion, names eleven lengths, `--space-1` (2px) to `--space-11` (40px): 2px apart to 12px, where the board's own lengths sit, then 16, 20, 24, 32 and 40px. A board stylesheet gives every `gap`, `padding` and `margin` (and the `--gap` they read) a step, `0`, `auto`, or a `calc()`, `clamp()` or `max()` holding one, and may keep an `em` or `%` term (it scales with its box), a viewport or container term and `env()`, never a px or rem length of its own. A length that is no step is composed of steps (`calc(var(--space-9) + var(--space-2))`), and a negative one is a step times -1. `src/spacing.test.ts` checks this and holds every other stylesheet to its count of px and rem lengths in `UNMIGRATED`; a sheet that loses some lowers its number.
@@ -184,6 +186,9 @@ the scrim close it (not one whose press began in the panel, a selection dragged 
 stays inside. `ConfirmConcede`, `ConfirmLeaveMatch`, `PracticeLeave`,
 `ConfirmLeaveFight` and `PracticeResult` draw through it; `PracticeResult` keeps its look through
 `practice-result`, and its ✕, Escape, Back and a click outside view the board.
+
+A `dialog` given `owed` is a pick that has to be made (R9260001, Battlegrounds' augment offer): it draws no ✕, and
+Escape, Back and the scrim leave it open.
 
 Since #3221 (R3221000) the menus' dialogs draw through it too: `SettingsPanel`, the friends panel
 (`FriendsButton`), `ChatPanel`, `ChallengeDialog`, `TokenOffer`'s and the shop's chase question, the
@@ -348,7 +353,7 @@ An `<a>` to a screen of the app (`href={paths.…}` or an address starting with 
 shelf's cards, each a `navigate` move) and `routes/command-menu.css` (no animation). It is never
 mounted on a board route, nor over a board sharing a menu's path, which `game/boardShown.ts`
 marks; New deck goes through `newDeckPath` (`net/navigate.ts`), which the workshop makes and
-opens, and a card opens its inspect detail at `/almanac?card=<id>`. Presentation only (rule 7).
+opens, and a card opens its inspect detail at its own address, `/almanac/<id>` (`?card=` for a card with no page, R9231000). Presentation only (rule 7).
 
 **Shortcut hints** (R2126000): the shortcuts the client has, shown and never added.
 `shortcuts/shortcuts.ts` (no React) names each once in `SHORTCUTS` and writes it: `shortcutText`
@@ -691,7 +696,10 @@ puts `.env.staging` in the build's environment (`node --env-file`), where Vite n
 variable. Cloudflare serves `dist/` (wrangler.jsonc): `public/_redirects` routes the screens,
 each public one to a page of its own that `static-pages.ts` writes (`PUBLIC_PAGES`), one with
 nothing to index to the build's `noindex` page (`NOINDEX_FILE`), and only `/` and the screens
-`robots.txt` blocks to `/` (R9229000). `public/_headers` sends the security headers, and the build
+`robots.txt` blocks to `/` (R9229000). Each public page whose screen reads in Chinese has a twin
+under `/zh-cn` (`net/navigate.ts` `CHINESE_TWINS`, R9232000), written by the same `static-pages.ts`
+from `zh-CN.json` and the Chinese card tables; a twin needs a rule in `_redirects`, and every sentence
+its page prints needs a dictionary entry, or the build stops. `public/_headers` sends the security headers, and the build
 fills its CSP's `connect-src` with its
 own hosts (`static-pages.ts` `connectSources`): `'self'`, its `VITE_SUPABASE_URL` and `wss://` on
 its own host, since the server shares the site's origin. Beyond those the CSP lets in only Google
@@ -1187,8 +1195,10 @@ sideline/                R2990000, R2990004: the sideline strip (SidelineStrip.t
                          device (R9113000). A line waiting on the player's numbers keeps its room, unseen
                          (held.ts, R9218000). PuzzleScreen.tsx is one puzzle played, sent (useAttempt.ts) and judged;
                          PuzzleBoard.tsx is the board alone, on the practice worker's machine, for every puzzle
-                         mode, holding the finished board, which takes no move, until the next puzzle is ready; a puzzle newer than the
-                         build loads the newer one or says so (R9308000). It is
+                         mode, holding the finished board, which takes no move, until the next puzzle is ready: it
+                         submits a board that Submit solves (R9269002) and asks `Game` for the execution of a solved
+                         one (`execute`, `planExecution` in fx/cues.ts, R9269003). A puzzle newer than the build loads the
+                         newer one or says so (R9308000). It is
                          a chunk of its own (boardChunk.ts), drawn only through LazyPuzzleBoard.tsx, which waits for
                          it and the engine on PuzzleSetup.tsx; a Rush and the battle queue wait the same way
                          (`useWhenPlayable`). RushScreen.tsx and BattleScreen.tsx (#8361) share RushPlay.tsx and useRushRun.ts, a
@@ -1252,7 +1262,8 @@ lobby/LobbyScreen.tsx    /lobby/:code (R3730000 to R3730006, R3731000): a privat
                          and dragging a seat onto another), the host's settings, the member's own deck with the validator's verdict and Ready
                          (a 1v1's picker, and a classic 1v1 room's join card, start on the deck or trio used last,
                          kept once the server takes it, R9176000; co-op and 2v2 keep their own), the
-                         friends to invite (read every FRIENDS_POLL_MS while shown, R8891000), Leave, the host's Remove and Start, and the countdown to the
+                         friends to invite (read every FRIENDS_POLL_MS while shown, R8891000; one invited can be again once
+                         they have sat and left, R9417000), Leave, the host's Remove and Start, and the countdown to the
                          board; read again on every `lobby` push and every LOBBY_POLL_MS while the social
                          socket is down; with no lobby under the code, the classic room's join card
 lobby/LobbyPanel.tsx     Create a lobby, Join by code and the player's own lobbies: "Play a friend" on /play,
@@ -1274,7 +1285,7 @@ duos/download.ts        a finished co-op replay's "Download JSON" (R1242000): th
                          file, and `parseDuosReplayJson` opening one again from `/replays`
 ```
 
-The landing page offers three doors — Play (to the `/play` hub, R1578000), Collection and Shop (#1577) — with a quiet quests bookmark under them for an active account on a live economy (R2035000) and beside it the news' (R2875002), a red count of its unclaimed entries, none with no live entry (R2875001), and no door to Play together, which the hub links and which lives at `/together` behind the gate. Below the first screen, a visitor with no account (never a signed-in one, nor while the account loads) reads what the game is (R9230000): the home page's description, How it plays, Ways to play and links to Practice, the Tutorial, the Almanac and the patch notes. `routes/landingAbout.ts` is the one source of those words and links, for this section and for the static page `static-pages.ts` writes; it imports by relative path and calls `t()` only inside its functions. The site footer leads with Practice and Tutorial. The replays list and the replay player offer
+The landing page offers three doors — Play (to the `/play` hub, R1578000), Collection and Shop (#1577) — with a quiet quests bookmark under them for an active account on a live economy (R2035000) and beside it the news' (R2875002), a red count of its unclaimed entries, none with no live entry (R2875001), and no door to Play together, which the hub links and which lives at `/together` behind the gate. The fan's card back is the one an active account has equipped and owns, else the Standard back (R9365000). A fan card that account has something equipped on wears it as its own copy does, on its preview, detail view and outgoing card too; every other card draws as for a visitor, and the deal holds a full-art card that will print its words to its text (R9366000, `routes/landingFanCopy.tsx`). Below the hero are the stats, when there are any, and the site footer, with no text about the game for anyone (R9367000): the home page's description, How it plays, Ways to play and links to Practice, the Tutorial, the Almanac and the patch notes are in the static page `static-pages.ts` writes alone, for a reader that runs no script (R9230000), and the client draws no hidden copy. `routes/landingAbout.ts` is the one source of those words and links; it is plain English and imports by relative path. The site footer starts with the privacy policy and links neither Practice nor the Tutorial, which the Play hub holds. The replays list and the replay player offer
 "Share with a friend". The match board's rail says how many friends are watching while any are
 (`match-watchers`, from the match socket's `watchers {count}` frame, which `game/net.ts` keeps as the
 snapshot's `watchers`). While any modifier is live on either side, the rail carries `game/ModifierList.tsx`'s chip (`modifier-list`, its count in `data-count`), which opens every label in full under You and Opponent; on a phone the badges beside each hero are cut short, and each is a button (`game/ModifierBadge.tsx`) whose tap opens its own whole label beside it (`modifier-full-<id>`, #2321) and whose second tap, a tap elsewhere or focus leaving it closes it, with no key handler (R2126000). Practice and the lessons show the same chip in their HUD, under You and AI, a dungeon fight's rail shows it under You and the enemy's name (R3912000), the Duos board shows it for the seat's own duel, and the watch screen (the newest view) and the replay player (the step on the board) show it in their rail. A finished ladder match whose `view` frame says the daily Jlore cap held back the account's Jlore (`jloreCapped`, R1483000, kept by `game/net.ts` as the snapshot's `jloreCapped`, false when absent) shows "Daily Jlore reached" in its result panel (`result-daily-jlore`); the page works nothing out, and a seat is only ever told its own. The same frame carries what the result's write paid the seat (`economy`, kept by `game/net.ts`: each set track's XP before and after, each level it reached with its rewards, each quest it completed), which the result panel plays once it has come in (`economy/XpReveal.tsx` under `game/Result.tsx`'s `OnceRevealed`) and tells the Jlore pill of; the Duos result plays its own the same way. On the Duos board:
@@ -1519,6 +1530,21 @@ routes/practice.tsx   the route: the tutorial path, setup, HUD, and Game.tsx unc
 - A lesson in progress asks before a reload or a closed tab ends it (`beforeunload`), and the HUD's
   Menu leaves for the Play hub's Solo group (`/play#solo`, R4742000), asking first (Save and leave, or Leave
   without saving) while the game is on.
+
+## Battlegrounds
+
+`src/battlegrounds/` draws the hero pick, the shop, the augment pick, the find and the result between shops (#9260;
+SPEC §18). It is closed to players: its one door is `/dev/battlegrounds`, a game against seven bots with no server, in
+the dev and e2e builds only. `?seed=` makes the game the same each time and `?skip=9` starts at round 9's shop.
+
+- `store.ts` is what the screens read (`useBattlegrounds()`: the `BgView`, the clock's end, the round's fight, the last
+  refusal) and call (`act`, `next`). It says nothing of who holds the lobby: `local.ts` does today, and is the only
+  file that sees a `BgState`.
+- `moves.ts` turns a card and a place into an action, for a drag (`BgDrag.tsx`) and a tap alike. It pre-judges nothing: a
+  move the rules refuse is sent, and the crate's sentence is shown. A target is any card the view's `targets` names, on the
+  board, in the hand or in the shop, and a hand card pressed or let go on an occupied lane of its row asks for that lane.
+- `face.ts` makes a card's face from its entry (R9260002), and `content.ts` reads the content and the constants once.
+- The content reaches `t()` through variables, so `i18n.test.ts` walks it: a new unit, hero or augment needs its Chinese.
 
 ## The tutorial
 
@@ -1775,5 +1801,7 @@ game in your browser`, which the owner allows for search engines only: it is in 
 The client supports multiple reader languages (`src/i18n/`). Adding another language means adding one dictionary file (`src/i18n/<tag>.json`), its card table pair beside the catalog (`crates/cards/`), and one line in `LOCALES` (`src/i18n/i18n.ts`). What a card face prints is `jackioh-shared`'s (#3106), in the reader's words: its face and glossary strings are a dictionary there (`crates/shared/data/<tag>.json`, read through `Locale` in `crates/shared/src/face/`), so a language adds that file and its `Locale` variant too, and `cards/model.ts` passes the reader's tag with every call. The client draws the spans the face model returns (`cards/RulesText.tsx`) and words none of them. The game log's lines are `jackioh-shared`'s too (#3108, `crates/shared/src/log/`, with its sentences in the same dictionary file): `game/logLines.ts` asks the module for a line for each event of a view, and `game/Log.tsx` draws them and keeps the history of the lines it was shown (R745). The English strings remain inline wrapped in `t()`, and missing translations fall back cleanly to English. That fallback is for the engine's and the server's sentences: every literal sentence the client wraps in `t()` (a string, a template with no substitutions, either branch of `t(cond ? "a" : "b")`, or either operand of `??`/`||`) has an entry in `src/i18n/zh-CN.json`, an identity entry when it reads as written, and `src/i18n/i18n.test.ts` (R711000) fails on one that has none, naming its file and line. Words that reach `t()` through a variable instead — the option labels and details in `game/modeText.ts` on both faces, the `ANOMALIES` names, the mark words, `DrawOffer`'s texts, the card settings' fields and the board-names options, `CardList`'s default order — are walked the same way by a second R711000 test that fails naming the table and the value; a new table feeding `t()` joins that walk in `i18n.test.ts`.
 
 The language button (`src/i18n/LanguageButton.tsx`) stays only until the device has settled on its language (R1916000): `localStorage["jackioh.locale.settledVisits"]` counts the boots, every language change and the settings' reset set it back to 0, and from the third unchanged boot the button leaves the top bar while settings' Language row stays. The board draws none at all (R7329000): its language is the settings' Language row.
+
+A language can also come with the address (R9232000): `/zh-cn/…` opens in Chinese whatever the device chose and saves nothing. `net/navigate.ts` reads the path without the prefix, so no screen learns of it (`currentPath`, `plainPathOf`), and `net/addressLanguage.ts`, which `main.tsx` calls at boot, drops the prefix in place when the language becomes another one. `net/head.ts` `alternatesFor` names each pair in `hreflang`, for `static-pages.ts` and for `writeHead`.
 
 A language's card tables load with its language: `LOCALES["zh-CN"].load` awaits `loadCardTables()` (`src/cards/chinese.ts`) beside the dictionary, and `EngineGate` and `useEngineReady` load them best-effort beside the module, so a Chinese reader's first paint and a flagged view's first face are already Chinese (R711000, R1301, #4180). Until they arrive every lookup falls back to English, as `t()` does for a missing entry, and a tables-chunk failure never bricks a gated screen: readiness is the module alone. `src/net/first-load.test.ts` holds the entry chunk to it: no Chinese card name inside, and a gzip budget the tables never enter.

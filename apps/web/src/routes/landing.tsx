@@ -1,7 +1,9 @@
 // Landing's front door (B37-B39): a fan of real cards and one call to action; CSS stays scoped to
 // `.landing` so it cannot affect the board layout. R765 shows an active online game: inside the menus'
 // shell, Home, it draws the shell's status row under its corner (R3728002), and Friends is the shell's
-// navigation's (R3728000). Below the first screen a visitor with no account reads what the game is (#9230, R9230000).
+// navigation's (R3728000).
+// R9365000: the fan's card back is the one an active account has equipped and owns.
+// R9366000: a fan card an active account has something equipped on wears it (landingFanCopy.tsx).
 
 import { Suspense, useCallback, useEffect, useId, useRef, useState, type CSSProperties, type ReactElement, type RefObject } from "react";
 
@@ -13,7 +15,12 @@ import { landingFanCardTestid, landingTestid } from "../auth/testids.ts";
 import { CardBack } from "../cards/CardBack.tsx";
 import { cardDetailChunk, prefetchCardDetail } from "../cards/inspect/cardDetailChunk.ts";
 import { CardFace } from "../cards/CardFace.tsx";
+import { useCardPicksAccountSync } from "../cards/cardPicksSync.ts";
+import { resolveDeckCosmetic, useCosmetics, useOwnsAccountCosmetic, type CardOwnership } from "../cards/cosmetics.ts";
+import { FULL_ART_GATED, useOwnCopy } from "../cards/fullArt.ts";
+import { ViewerAccountCosmetics } from "../cards/ownedFullArt.ts";
 import { useInspectTrigger } from "../cards/inspect/useInspectTrigger.tsx";
+import { useProficiencyAccountSync } from "../cards/proficiencySync.ts";
 import { readerName } from "../cards/chinese.ts";
 import { useFaceModel } from "../game/faces.ts";
 import { useOsReducedMotion } from "../game/useOsReducedMotion.ts";
@@ -22,7 +29,7 @@ import JlorePill from "../economy/JlorePill.tsx";
 import LanguageButton from "../i18n/LanguageButton.tsx";
 import { InboxBell } from "../inbox/InboxBell.tsx";
 import { Icon } from "../icons/Icon.tsx";
-import { formatNumber, t, useLocale } from "../i18n/i18n.ts";
+import { formatNumber, t } from "../i18n/i18n.ts";
 import { useAccount, type Account } from "../net/gate.ts";
 import { BackLayer } from "../net/backLayers.ts";
 import { useSettingsAccountSync } from "../settings/accountSync.ts";
@@ -49,7 +56,7 @@ import {
   type FanFace,
   type RandomSource,
 } from "./landingFan.ts";
-import { landingAbout } from "./landingAbout.ts";
+import { FanCopy, fanPrintsWords, useFanOwnership } from "./landingFanCopy.tsx";
 import { NewsList, useNews } from "./NewsPanel.tsx";
 import { QuestsView, useQuests } from "./QuestsPanel.tsx";
 import { followInApp } from "./nav.tsx";
@@ -85,15 +92,33 @@ function accountState(account: Account): LandingAccountState {
 
 // The hand of cards
 
+/**
+ * R9365000: the account's equipped card back where it is `active` and owns it (R1833000), else the Standard
+ * back. The fan has no deck, so no deck's own back counts.
+ */
+function EquippedCardBack({ active }: { active: boolean }): ReactElement {
+  const picks = useCosmetics();
+  const owns = useOwnsAccountCosmetic();
+  return <CardBack back={active ? resolveDeckCosmetic("cardBack", null, picks, owns) : undefined} />;
+}
+
 /** R374 deals four real faces and a back; R639 makes each face a readable control and holds the fan while it is read. R704 owns its animation. */
 function CardFan({
   hand,
   onOpen,
   onHold,
+  backToken,
+  cosmeticsGated,
+  owned,
 }: {
   hand: readonly FanFace[];
   onOpen: (def: CardDef) => void;
   onHold: (held: boolean) => void;
+  /** R9365000: the active account's token; null while there is none, which draws the Standard back. */
+  backToken: string | null;
+  cosmeticsGated: boolean;
+  /** R9366000: what the equipped faces are worn behind; null draws every face as a visitor's. */
+  owned: CardOwnership | null;
 }): ReactElement {
   return (
     <div
@@ -115,7 +140,7 @@ function CardFan({
     >
       {/* R704: a slot is keyed by its place, not its card, so it stays mounted through a swap and the card going out can fizzle away in it while the new one fades in. */}
       {hand.map((face, index) => (
-        <LandingFanSlot key={index} face={face} index={index} onOpen={onOpen} onHold={onHold} />
+        <LandingFanSlot key={index} face={face} index={index} owned={owned} onOpen={onOpen} onHold={onHold} />
       ))}
       <div className="landing-fan-slot" aria-hidden="true">
         <div
@@ -123,7 +148,11 @@ function CardFan({
           data-testid={landingFanCardTestid(hand.length)}
           data-face="down"
         >
-          <CardBack />
+          {/* R9365000: this page stands outside `Gated`, so the back mounts its own ownership, around
+              itself alone: the slot stays mounted (no new deal) and the page never waits for the read. */}
+          <ViewerAccountCosmetics token={backToken} gated={cosmeticsGated}>
+            <EquippedCardBack active={backToken !== null} />
+          </ViewerAccountCosmetics>
         </div>
       </div>
     </div>
@@ -131,9 +160,10 @@ function CardFan({
 }
 
 /** R704 keeps the outgoing card as a decorative, inert ghost for `ROTATION_SWAP_MS`. */
-function LandingFanSlot({ face, index, onOpen, onHold }: {
+function LandingFanSlot({ face, index, owned, onOpen, onHold }: {
   face: FanFace;
   index: number;
+  owned: CardOwnership | null;
   onOpen: (def: CardDef) => void;
   onHold: (held: boolean) => void;
 }): ReactElement {
@@ -155,8 +185,15 @@ function LandingFanSlot({ face, index, onOpen, onHold }: {
   }, [leaving]);
   return (
     <div className="landing-fan-slot">
-      <LandingFanCard key={face.def.id} def={face.def} radiant={face.radiant} index={index} swapped={leaving !== null} onOpen={onOpen} onHold={onHold} />
-      {leaving === null ? null : <LeavingGhost key={leaving.def.id} face={leaving} />}
+      {/* R9366000: each card's copy wraps it from above, the preview `LandingFanCard` renders included. */}
+      <FanCopy key={face.def.id} defId={face.def.id} owned={owned}>
+        <LandingFanCard def={face.def} radiant={face.radiant} index={index} swapped={leaving !== null} onOpen={onOpen} onHold={onHold} />
+      </FanCopy>
+      {leaving === null ? null : (
+        <FanCopy key={`leaving-${leaving.def.id}`} defId={leaving.def.id} owned={owned}>
+          <LeavingGhost face={leaving} />
+        </FanCopy>
+      )}
     </div>
   );
 }
@@ -164,6 +201,7 @@ function LandingFanSlot({ face, index, onOpen, onHold }: {
 /** R704's outgoing card as a decorative, inert ghost; its face is built once, as the fan card's is. */
 function LeavingGhost({ face }: { face: FanFace }): ReactElement {
   const model = useFaceModel({ defId: face.def.id, def: face.def, radiant: face.radiant });
+  const own = useOwnCopy();
   return (
     <div
       className="landing-fan-card landing-fan-card--leaving"
@@ -172,7 +210,7 @@ function LeavingGhost({ face }: { face: FanFace }): ReactElement {
       data-radiant={face.radiant ? "true" : undefined}
       aria-hidden="true"
     >
-      <CardFace face={model} />
+      <CardFace face={model} worn={own} />
     </div>
   );
 }
@@ -195,6 +233,7 @@ function LandingFanCard({
 }): ReactElement {
   // #4511: built once per card, so hovering or swapping elsewhere never rebuilds it.
   const face = useFaceModel({ defId: def.id, def, radiant });
+  const own = useOwnCopy();
   const inspect = useInspectTrigger(
     { key: `landing-fan-${def.id}`, face },
     { hover: false, prefer: "above" },
@@ -241,7 +280,7 @@ function LandingFanCard({
           onOpen(def);
         }}
       >
-        <CardFace face={face} />
+        <CardFace face={face} worn={own} />
       </div>
       {inspect.overlay}
     </>
@@ -571,37 +610,6 @@ function Actions({ economyToken, motion }: { economyToken: string | null; motion
   );
 }
 
-// What the game is
-
-/** #9230, R9230000: below the first screen, for a visitor with no account: the words and links the static page has. */
-function About(): ReactElement {
-  useLocale();
-  const { description, sections, links } = landingAbout();
-  return (
-    <section className="landing-about" data-testid={landingTestid.about} aria-label={t("About JackiOh")}>
-      <p className="landing-about-lead">{description}</p>
-      <div className="landing-about-sections">
-        {sections.map(({ heading, paragraphs }) => (
-          <section key={heading}>
-            <h2>{heading}</h2>
-            {paragraphs.map((paragraph) => (
-              <p key={paragraph}>{paragraph}</p>
-            ))}
-          </section>
-        ))}
-      </div>
-      {/* A row of controls, not a sentence: a link in a <p> is exempt from R2122000's 44 px. */}
-      <div className="landing-about-links">
-        {links.map(({ path, label }) => (
-          <a key={path} href={path} onClick={followInApp(path)}>
-            {label}
-          </a>
-        ))}
-      </div>
-    </section>
-  );
-}
-
 // The page
 
 export type LandingRouteProps = {
@@ -609,21 +617,34 @@ export type LandingRouteProps = {
   random?: RandomSource;
   /** R2035000: whether the economy is live, for the quests bookmark and the news' (R2875002). */
   economyLive?: boolean;
+  /** R9365000: whether ownership decides which card back the fan wears (`FULL_ART_GATED`, R1310004). */
+  cosmeticsGated?: boolean;
 };
 
 const NO_FAN: readonly FanFace[] = [];
 
-export default function LandingRoute({ random = Math.random, economyLive = ECONOMY_LIVE }: LandingRouteProps = {}): ReactElement {
+export default function LandingRoute({
+  random = Math.random,
+  economyLive = ECONOMY_LIVE,
+  cosmeticsGated = FULL_ART_GATED,
+}: LandingRouteProps = {}): ReactElement {
   const account = useAccount();
   // R634: the first screen most visits see keeps an active account's settings level with this device's.
   useSettingsAccountSync(account);
+  // R9366000: the fan wears the account's card picks and stamps, which live on the account.
+  useCardPicksAccountSync(account);
+  useProficiencyAccountSync(account);
   // R767, R3730006: a sign-in lands here, so a link kept through it opens its lobby once the account is active.
   useKeptLinkOpensLobby(account);
   const shell = useMenuShell();
   const motion = useMotion();
+  const activeToken = account.kind === "ready" && account.me.profile.status === "active" ? account.token : null;
   // R2035000, R2875002: GET /api/quests and GET /api/news answer an active account alone.
-  const economyToken =
-    economyLive && account.kind === "ready" && account.me.profile.status === "active" ? account.token : null;
+  const economyToken = economyLive ? activeToken : null;
+  // R9366000: never waited for: unread draws the fan as a visitor's and holds an equipped full-art card to its text.
+  const owned = useFanOwnership(activeToken, cosmeticsGated);
+  const holdsAccount =
+    activeToken !== null || ((account.kind === "loading" || account.kind === "error") && readSession() !== null);
   // R374 deals once per mount; R639 uses all shipped cards after enough games; R704 rotates that pool.
   // R1017002: from the cards that print whole on a fan card, a hero's full-art card favored.
   const fullPool = usePlayerStats().games >= ROTATION_MIN_GAMES;
@@ -633,10 +654,12 @@ export default function LandingRoute({ random = Math.random, economyLive = ECONO
   const engine = useEngineLoad();
   const engineReady = engine.ready;
   // #4511: the deal samples the raw pool, checking only the cards it draws, not every card's faces.
-  const deal = (): readonly FanFace[] =>
-    readPlayerStats().games >= ROTATION_MIN_GAMES
-      ? dealLandingFan(random, shippedPool(), favoringFullArt(featureWeight, fullArt), fullArt)
-      : dealLandingFan(random, corePool(), favoringFullArt(EVEN, fullArt), fullArt);
+  const deal = (): readonly FanFace[] => {
+    const printsWords = fanPrintsWords(owned, holdsAccount, fullArt);
+    return readPlayerStats().games >= ROTATION_MIN_GAMES
+      ? dealLandingFan(random, shippedPool(), favoringFullArt(featureWeight, fullArt), fullArt, printsWords)
+      : dealLandingFan(random, corePool(), favoringFullArt(EVEN, fullArt), fullArt, printsWords);
+  };
   const [dealt, setHand] = useState<readonly FanFace[] | null>(() => (engineReady ? deal() : null));
   if (dealt === null && engineReady) setHand(deal());
   const hand = dealt ?? NO_FAN;
@@ -652,18 +675,19 @@ export default function LandingRoute({ random = Math.random, economyLive = ECONO
       if (document.visibilityState === "hidden") return;
       const at = nextSlot.current;
       nextSlot.current += 1;
+      const printsWords = fanPrintsWords(owned, holdsAccount, fullArt);
       setHand((current) =>
         current === null
           ? current
           : fullPool
-          ? rotateFan(current, at, random, shippedPool(), favoringFullArt(featureWeight, fullArt), fullArt)
-          : rotateFan(current, at, random, corePool(), favoringFullArt(EVEN, fullArt), fullArt),
+          ? rotateFan(current, at, random, shippedPool(), favoringFullArt(featureWeight, fullArt), fullArt, printsWords)
+          : rotateFan(current, at, random, corePool(), favoringFullArt(EVEN, fullArt), fullArt, printsWords),
       );
     }, ROTATION_INTERVAL_MS);
     return () => {
       window.clearInterval(timer);
     };
-  }, [fullPool, fullArt, motion, open, held, random, fanDealt]);
+  }, [fullPool, fullArt, motion, open, held, random, fanDealt, owned, holdsAccount]);
 
   return (
     <div
@@ -704,29 +728,36 @@ export default function LandingRoute({ random = Math.random, economyLive = ECONO
           {engine.failed ? (
             <EngineFailedNotice retry={engine.retry} />
           ) : (
-            <CardFan hand={hand} onOpen={setOpen} onHold={setHeld} />
+            <CardFan
+              hand={hand}
+              onOpen={setOpen}
+              onHold={setHeld}
+              backToken={activeToken}
+              cosmeticsGated={cosmeticsGated}
+              owned={owned}
+            />
           )}
 
           <Actions economyToken={economyToken} motion={motion} />
         </div>
       </section>
 
-      {/* R9230000: drawn once the account is known to be nobody's, so a signed-in player never sees it flash. */}
-      {accountState(account) === "anonymous" ? <About /> : null}
-
       {/* R1584000: the stats and the footer are one screen below the hero, when there are stats. */}
       <div className="landing-floor">
         <PlayerStatsCard reduced={motion === "reduced"} random={random} />
 
+        {/* R9366000: the detail view wears what its fan card wears. */}
         {open === null ? null : (
-          <Suspense fallback={null}>
-            <CardDetailDialog
-              def={open}
-              onClose={() => {
-                setOpen(null);
-              }}
-            />
-          </Suspense>
+          <FanCopy key={open.id} defId={open.id} owned={owned}>
+            <Suspense fallback={null}>
+              <CardDetailDialog
+                def={open}
+                onClose={() => {
+                  setOpen(null);
+                }}
+              />
+            </Suspense>
+          </FanCopy>
         )}
 
         <SiteFooter />

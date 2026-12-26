@@ -241,7 +241,9 @@ async fn create_again(
         .map_err(|_| already_in_match())?;
 
     // §13.9: to a pair with a block either way the game is over, as a room answers an unknown code.
-    let blocked = one_tx!(app.db, |t| t.blocks_between(&finished.a1, &finished.a2).await?)?;
+    let blocked = one_tx!(app.db, Some(&finished.a1), |t| t
+        .blocks_between(&finished.a1, &finished.a2)
+        .await?)?;
     if blocked {
         return Err(not_open());
     }

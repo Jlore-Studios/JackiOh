@@ -5,6 +5,7 @@ import type { ReactElement } from "react";
 import { Dialog, type DialogAction } from "../game/Dialog.tsx";
 import { formatNumber, t } from "../i18n/i18n.ts";
 import type { AttemptAnswer, AttemptMode, Puzzler, RatingMove } from "../net/puzzles.ts";
+import { SignInFirst } from "./SignInFirst.tsx";
 import { puzzlesTestid } from "./testids.ts";
 import type { Tried } from "./useAttempt.ts";
 
@@ -63,7 +64,13 @@ export function PuzzleResult({ tried, who, mode, ratedMode, onResend, onAgain, n
       className="puzzle-result"
       data={{ "data-solved": solved ? "true" : "false", "data-sent": tried.sent.kind }}
       title={solved ? t("Solved!") : t("Not solved")}
-      description={solved ? t("You met the goal.") : t("The goal wasn't met. Try another line of play.")}
+      description={
+        solved
+          ? t("You met the goal.")
+          : tried.played.heroFell === true
+            ? t("Your hero died, so the try ended there. Try another line of play.")
+            : t("The goal wasn't met. Try another line of play.")
+      }
       onClose={onView}
       actions={solved ? [onward, again] : [again, onward]}
       footer={
@@ -94,7 +101,7 @@ export function PuzzleResult({ tried, who, mode, ratedMode, onResend, onAgain, n
       }
     >
       {who === "guest" ? (
-        <p data-testid={puzzlesTestid.resultNote}>{mode === "hall" ? t("Sign in to keep your solves.") : t("Sign in to keep a puzzle rating.")}</p>
+        <SignInFirst testId={puzzlesTestid.resultNote} why={mode === "hall" ? t("{signIn} to keep your solves.") : t("{signIn} to keep a puzzle rating.")} />
       ) : tried.sent.kind === "sending" ? (
         <p role="status">{t("Checking your solve…")}</p>
       ) : tried.sent.kind === "failed" ? (

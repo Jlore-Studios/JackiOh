@@ -1,6 +1,17 @@
 // #2116, R2116000: every lazy screen's `import()` in one map, so a prefetch and the route make one request.
 
-import { dailyIdOf, duosIdOf, isPuzzlesPath, lobbyCodeOf, matchIdOf, paths, seriesIdOf, stripTrailingSlashes, watchIdOf } from "../net/navigate.ts";
+import {
+  almanacCardIdOf,
+  dailyIdOf,
+  duosIdOf,
+  isPuzzlesPath,
+  lobbyCodeOf,
+  matchIdOf,
+  paths,
+  seriesIdOf,
+  stripTrailingSlashes,
+  watchIdOf,
+} from "../net/navigate.ts";
 import type { DecksRouteProps } from "./decks.tsx";
 import type { InviteRouteProps } from "./invite.tsx";
 import { loadSoundTables } from "../audio/soundTablesLoader.ts";
@@ -22,6 +33,8 @@ export const routeChunks = {
   fxGallery: DEV_ONLY ? routeChunk(() => import("./dev/fx.tsx")) : null,
   // R8355000: a puzzle on the practice machine, for later parts and the e2e spec.
   puzzleDev: DEV_ONLY ? routeChunk(() => import("./dev/puzzle.tsx")) : null,
+  // #9260: a whole Battlegrounds game against bots, with no server.
+  battlegroundsDev: DEV_ONLY ? routeChunk(() => import("./dev/battlegrounds.tsx")) : null,
   // #936 B61–B64: the networked co-op board.
   duos: routeChunk(() => import("../duos/DuosRoute.tsx")),
   /** R3730000: a private lobby. */
@@ -110,6 +123,8 @@ export function chunkAt(path: string): RouteChunkName | null {
   if (duosIdOf(pathname) !== null) return "duos";
   if (lobbyCodeOf(pathname) !== null) return "lobby";
   if (dailyIdOf(pathname) !== null) return "dailyGame";
+  // R9231000
+  if (almanacCardIdOf(pathname) !== null) return "almanac";
   // #8350: The Tower, its Infinite Assault version and the kept `/assault` are one chunk.
   if (pathname === paths.tower || pathname === paths.towerInfiniteAssault) return "assault";
   if (isPuzzlesPath(pathname)) return "puzzles";

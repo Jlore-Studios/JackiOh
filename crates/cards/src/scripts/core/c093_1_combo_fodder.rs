@@ -3,6 +3,7 @@
 //! reaches the graveyard after §10.5 step 7 (R11), where R50 lets #72 Reminisce Discover it. The
 //! target is a DECLARED play-time choice (R81, §10.6). Lifesteal is also a flag, as §8 states it in
 //! the EFFECT (R85, §4.4 step 8); the sources are ORed, so it heals once (R63).
+//! Its tests also cite R386.
 
 use jackioh_engine::prelude::*;
 
@@ -69,7 +70,7 @@ mod tests {
 
             s.play(FODDER, pick::targets(pick::instance(&postdoc)));
 
-            s.expect_mana(P1, 4);
+            s.expect_mana(P1, 5);
             assert_eq!(damage_on(&s, &postdoc.id), vec![2]);
             s.expect_stats(&postdoc, json!({ "health": 2, "maxHealth": 4 }));
             // R85: the effect's Lifesteal and the printed keyword are one Lifesteal, so it heals once.
@@ -106,7 +107,7 @@ mod tests {
 
             s.play(FODDER, pick::targets(pick::instance(&postdoc)));
 
-            s.expect_mana(P1, 4);
+            s.expect_mana(P1, 5);
             assert_eq!(damage_on(&s, &postdoc.id), vec![4]);
             s.expect_in_zone(&postdoc, "graveyard");
             assert_eq!(healed_on(&s, "hero-p1"), vec![4]);

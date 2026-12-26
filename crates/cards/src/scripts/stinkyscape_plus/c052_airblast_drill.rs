@@ -1,6 +1,5 @@
-//! SPEC §8.12 S+ #52 Airblast Drill (§2.4, §5.1, §6.1, §6.3; R62, R101, R1420, R1840002, R3535000, R3546000,
-//! R3549001, R1748003, R391). Tribute 1 is the play validator's (§6.3, R101, `staticFlags.tribute`); the
-//! zones it frees count for the GIGA anchor (R3546000). At its controller's end of turn (R62) it fills the
+//! SPEC §8.12 S+ #52 Airblast Drill (§2.4, §5.1, §6.1, §6.3; R62, R1420, R1840002, R3535000, R3546000, R101,
+//! R3549001, R1748003, R391, R767000). At its controller's end of turn (R62) it fills the
 //! room in their hand (`room_in`) with finds (R3549001), each a flip (`MINERAL_CHANCE`) between a Mineral (a
 //! random Stinkyscape+ Mineral, #44 to #50, the pool naming its set so it reaches them while held, R1420;
 //! `costOverride` 0) and a Resource (`gainResources`, R1840002). Radiant fills with Radiant cards. A
@@ -10,14 +9,16 @@ use jackioh_engine::prelude::*;
 
 pub const ID: &str = "stinkyscapeplus-052";
 
-const TRIBUTE: i32 = 1;
+const TRIBUTE_BEFORE_9280: i32 = 1;
 /// R3549001: the chance a find is a Mineral rather than a Resource.
 const MINERAL_CHANCE: f64 = 0.5;
 const MINERAL_COST: i32 = 0;
 
 /// R3549001: one find, a Mineral at cost (0) or a Resource.
-fn find(ctx: &mut EffectContext<'_>, radiant: bool) -> Effect {
-    if ctx.rng.chance(MINERAL_CHANCE) {
+fn find(ctx: &mut EffectContext<'_>, radiant: bool) -> [Effect; 2] {
+    let mineral = ctx.rng.chance(MINERAL_CHANCE);
+    let told = report_chance(ChanceRoll::of(mineral, MINERAL_CHANCE, 0, "A Mineral", "A Resource"));
+    let found = if mineral {
         add_random_from_catalog(json_as(json!({
             "query": crate::query::minerals(),
             "costOverride": param_or(&*ctx, "setCost", MINERAL_COST),
@@ -25,18 +26,19 @@ fn find(ctx: &mut EffectContext<'_>, radiant: bool) -> Effect {
         })))
     } else {
         gain_resources(json_as(json!({ "count": 1, "radiant": radiant })))
-    }
+    };
+    [told, found]
 }
 
-fn drill(radiant: bool) -> Script {
+fn drill(radiant: bool, tribute: Option<i32>) -> Script {
     Script {
-        static_flags: Some(StaticFlags {
-            tribute: Some(TRIBUTE),
+        static_flags: tribute.map(|count| StaticFlags {
+            tribute: Some(count),
             ..StaticFlags::default()
         }),
         end_of_turn: Some(hook(move |ctx| {
             let room = room_in(ctx.state, ctx.controller, OffFieldZone::Hand);
-            (0..room).map(|_| find(ctx, radiant)).collect()
+            (0..room).flat_map(|_| find(ctx, radiant)).collect()
         })),
         ..Script::default()
     }
@@ -44,8 +46,15 @@ fn drill(radiant: bool) -> Script {
 
 pub fn script() -> CardScripts {
     CardScripts {
-        base: drill(false),
-        radiant: drill(true),
+        base: drill(false, None),
+        radiant: drill(true, None),
+    }
+}
+
+pub fn script_before_9280() -> CardScripts {
+    CardScripts {
+        base: drill(false, Some(TRIBUTE_BEFORE_9280)),
+        radiant: drill(true, Some(TRIBUTE_BEFORE_9280)),
     }
 }
 
@@ -117,29 +126,36 @@ mod tests {
     }
 
     #[test]
-    fn r101_tribute_1_is_required() {
-        let mut s = to_play(false, "s52-tribute");
-        assert_eq!(tribute_cost_of(s.state(), s.card(ID)), TRIBUTE);
-        s.expect_refused(|s| s.play(ID, json!({ "zone": 1 })));
-        let unit = s.unit_at(P1, 1).id;
-        s.play(ID, json!({ "zone": 1, "tributes": [unit.as_str()] }));
-        s.expect_in_zone(ID, "field");
-        s.expect_in_zone(unit.as_str(), "graveyard");
+    fn r3546000_giga_fills_four_zones_and_it_asks_no_tribute() {
+        for radiant in [false, true] {
+            let mut s = to_play(radiant, "s52-giga");
+            assert_eq!(tribute_cost_of(s.state(), s.card(ID)), 0);
+            s.play(ID, json!({ "zone": 2 }));
+            assert_eq!(s.card(ID).giga, Some(true));
+            for (row, lane) in [(Row::Units, 2), (Row::Units, 3), (Row::Backrow, 2), (Row::Backrow, 3)] {
+                assert!(
+                    !is_empty(s.state(), ZoneSlot { player: P1, row, lane }),
+                    "{row} {lane} is filled by the drill"
+                );
+            }
+            assert!(is_empty(s.state(), ZoneSlot { player: P1, row: Row::Units, lane: 4 }));
+        }
     }
 
+    /// R767000, R101, R3546000: before #9280 one Unit paid it, and its zone was the drill's to fill.
     #[test]
-    fn r3546000_giga_fills_four_zones_the_tribute_frees_one_of_them() {
-        let mut s = to_play(false, "s52-giga");
-        let unit = s.unit_at(P1, 1).id;
-        s.play(ID, json!({ "zone": 1, "tributes": [unit.as_str()] }));
-        assert_eq!(s.card(ID).giga, Some(true));
-        for (row, lane) in [(Row::Units, 1), (Row::Units, 2), (Row::Backrow, 1), (Row::Backrow, 2)] {
-            assert!(
-                !is_empty(s.state(), ZoneSlot { player: P1, row, lane }),
-                "{row} {lane} is filled by the drill"
-            );
+    fn r767000_the_script_kept_before_9280_needs_tribute_1_and_the_tribute_frees_a_zone() {
+        for radiant in [false, true] {
+            crate::under_kept(ID, script_before_9280(), || {
+                let mut s = to_play(radiant, "s52-tribute");
+                assert_eq!(tribute_cost_of(s.state(), s.card(ID)), TRIBUTE_BEFORE_9280);
+                s.expect_refused(|s| s.play(ID, json!({ "zone": 1 })));
+                let unit = s.unit_at(P1, 1).id;
+                s.play(ID, json!({ "zone": 1, "tributes": [unit.as_str()] }));
+                s.expect_in_zone(ID, "field");
+                s.expect_in_zone(unit.as_str(), "graveyard");
+            });
         }
-        assert!(is_empty(s.state(), ZoneSlot { player: P1, row: Row::Units, lane: 3 }));
     }
 
     const SPECTRE: &str = "stinkyscapeplus-106";
@@ -148,35 +164,38 @@ mod tests {
     /// lane 1 or 2 over them.
     #[test]
     fn r391_r3546000_tributing_spectre_frees_all_four_zones_it_covers_for_the_drill() {
-        let mut s = weapon_board(
-            "s52-tribute-a-giga",
-            json!({
-                "hand": [ID],
-                "library": filler(6),
-                "field": [{ "def": SPECTRE, "lane": 1 }, { "def": "core-008", "lane": 4 }],
-                "mana": 10,
-            }),
-            json!({ "hand": [FILLER], "library": filler(6) }),
-        );
-        let spectre = s.unit_at(P1, 1).id;
-        let drill = s.card(ID).id.clone();
-        let lanes: Vec<i32> = s
-            .plays_of(&drill)
-            .into_iter()
-            .filter_map(|play| match play {
-                ActionBody::Play { zone: Some(zone), tributes: Some(tributes), .. }
-                    if tributes == [spectre.clone()] =>
-                {
-                    Some(zone.lane)
-                }
-                _ => None,
-            })
-            .collect();
-        assert_eq!(lanes, vec![1, 2], "tributing Spectre offers the lanes it covered");
-        s.play(ID, json!({ "zone": 1, "tributes": [spectre.as_str()] }));
-        s.expect_in_zone(ID, "field");
-        s.expect_in_zone(spectre.as_str(), "graveyard");
-        assert_eq!(s.card(ID).giga, Some(true));
+        // The Tribute it asked before #9280 (R767000).
+        crate::under_kept(ID, script_before_9280(), || {
+            let mut s = weapon_board(
+                "s52-tribute-a-giga",
+                json!({
+                    "hand": [ID],
+                    "library": filler(6),
+                    "field": [{ "def": SPECTRE, "lane": 1 }, { "def": "core-008", "lane": 4 }],
+                    "mana": 10,
+                }),
+                json!({ "hand": [FILLER], "library": filler(6) }),
+            );
+            let spectre = s.unit_at(P1, 1).id;
+            let drill = s.card(ID).id.clone();
+            let lanes: Vec<i32> = s
+                .plays_of(&drill)
+                .into_iter()
+                .filter_map(|play| match play {
+                    ActionBody::Play { zone: Some(zone), tributes: Some(tributes), .. }
+                        if tributes == [spectre.clone()] =>
+                    {
+                        Some(zone.lane)
+                    }
+                    _ => None,
+                })
+                .collect();
+            assert_eq!(lanes, vec![1, 2], "tributing Spectre offers the lanes it covered");
+            s.play(ID, json!({ "zone": 1, "tributes": [spectre.as_str()] }));
+            s.expect_in_zone(ID, "field");
+            s.expect_in_zone(spectre.as_str(), "graveyard");
+            assert_eq!(s.card(ID).giga, Some(true));
+        });
     }
 
     mod base {
@@ -241,13 +260,6 @@ mod tests {
                 resources += r;
             }
             assert!(minerals > 30 && resources > 30, "{minerals} Minerals, {resources} Resources");
-        }
-
-        #[test]
-        fn r101_it_needs_tribute_1_too() {
-            let mut s = to_play(true, "s52-rtribute");
-            assert_eq!(tribute_cost_of(s.state(), s.card(ID)), TRIBUTE);
-            s.expect_refused(|s| s.play(ID, json!({ "zone": 1 })));
         }
     }
 }

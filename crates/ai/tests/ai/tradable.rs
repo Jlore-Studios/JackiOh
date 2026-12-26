@@ -122,7 +122,7 @@ fn r4154400_a_tradable_card_no_coming_crystals_pay_for_counts_at_a_discount() {
         "{lost} vs {}",
         AI_EVAL.dead_tradable_discount * price
     );
-    let live = dead_board("ai-trade-dead-eval", 3);
+    let live = dead_board("ai-trade-dead-eval", 4);
     assert!(!dead_in_hand(&live, AI, &double_header_of(&live)));
     assert_eq!(score(&live, &blind), score(&live, &AI_EVAL));
 }
@@ -146,7 +146,7 @@ fn r4154400_r7403000_a_dead_cards_trade_is_tried_before_the_plays_and_a_live_one
         trade.expect("the Trade is a candidate") < play,
         "the dead card's Trade first"
     );
-    let (trade, _) = position_of(&dead_board("ai-trade-dead-order", 3));
+    let (trade, _) = position_of(&dead_board("ai-trade-dead-order", 4));
     assert_eq!(trade, None, "a card the next refresh pays for is kept");
 }
 
@@ -207,32 +207,32 @@ fn next_refresh(state: &GameState) -> i32 {
 #[test]
 fn r4812000_a_maximum_lowered_for_the_rest_of_the_game_at_the_cap_never_pays_for_a_dead_card() {
     // "Lose 1 mana for the rest of the game" (S+ #95 JC Backed, S+ #82 Endless Expedition) at the cap.
-    let state = lowered(&dead_board("ai-trade-lowered", 1), 5, -1, 0, 0);
+    let state = lowered(&dead_board("ai-trade-lowered", 1), 6, -1, 0, 0);
     let header = double_header_of(&state);
-    assert_eq!(state.players[AI].mana.max, 3);
+    assert_eq!(state.players[AI].mana.max, 4);
     assert_eq!(
         next_refresh(&state),
-        3,
-        "the maximum stays at 3 for the rest of the game"
+        4,
+        "the maximum stays at 4 for the rest of the game"
     );
-    assert_eq!(jackioh_engine::own_cost(&state, &header), Some(4));
+    assert_eq!(jackioh_engine::own_cost(&state, &header), Some(5));
     assert!(jackioh_engine::is_tradable(&state, &header));
     assert!(
         dead_in_hand(&state, AI, &header),
-        "R4812000: its (4) is above the 3 its next refresh brings"
+        "R4812000: its (5) is above the 4 its next refresh brings"
     );
 }
 
 #[test]
 fn r4812000_crystals_stolen_past_the_cap_leave_the_next_refresh_growing() {
-    let state = lowered(&dead_board("ai-trade-stolen", 1), 2, 0, 2, 1);
+    let state = lowered(&dead_board("ai-trade-stolen", 1), 3, 0, 2, 1);
     let header = double_header_of(&state);
-    assert_eq!(state.players[AI].mana.max, 4);
-    assert_eq!(next_refresh(&state), 5);
-    assert_eq!(jackioh_engine::own_cost(&state, &header), Some(5));
+    assert_eq!(state.players[AI].mana.max, 5);
+    assert_eq!(next_refresh(&state), 6);
+    assert_eq!(jackioh_engine::own_cost(&state, &header), Some(6));
     assert!(
         !dead_in_hand(&state, AI, &header),
-        "R4812000: the 5 its next refresh brings pays for its (5)"
+        "R4812000: the 6 its next refresh brings pays for its (6)"
     );
 }
 
@@ -264,20 +264,20 @@ fn r4812000_the_dead_reading_agrees_with_the_engines_next_refresh() {
     }
 }
 
-/// R5223000: FvH #18 raised the AI's cap by 2, so 5 crystals of its own stand under the raised cap of 6 and
-/// the next refresh brings 6, which pays for a (6) Double Header (unraised, the card was dead).
+/// R5223000: FvH #18 raised the AI's cap by 2, so 6 crystals of its own stand under the raised cap of 7 and
+/// the next refresh brings 7, which pays for a (7) Double Header (unraised, the card was dead).
 #[test]
 fn r5223000_a_cap_raised_for_the_rest_of_the_game_keeps_the_next_refresh_growing() {
-    let state = raised(&dead_board("ai-trade-raised", 1), 5, 0, 0, 2, 2);
+    let state = raised(&dead_board("ai-trade-raised", 1), 6, 0, 0, 2, 2);
     let header = double_header_of(&state);
-    assert_eq!(state.players[AI].mana.max, 5);
-    assert_eq!(jackioh_engine::mana_cap_of(&state.players[AI]), 6);
-    assert_eq!(next_refresh(&state), 6);
-    assert_eq!(jackioh_engine::own_cost(&state, &header), Some(6));
+    assert_eq!(state.players[AI].mana.max, 6);
+    assert_eq!(jackioh_engine::mana_cap_of(&state.players[AI]), 7);
+    assert_eq!(next_refresh(&state), 7);
+    assert_eq!(jackioh_engine::own_cost(&state, &header), Some(7));
     assert!(jackioh_engine::is_tradable(&state, &header));
     assert!(
         !dead_in_hand(&state, AI, &header),
-        "R5223000: the 6 its next refresh brings pays for its (6)"
+        "R5223000: the 7 its next refresh brings pays for its (7)"
     );
 }
 

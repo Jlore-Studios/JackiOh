@@ -1,5 +1,5 @@
 //! SPEC §8.16 VG #96.1 The Last Hero (R5865020, R5865403, R7760030, R7781010, R7781012, R7781013, R1842000,
-//! R1873003, R8486000, R8513000). The exiles come before `heroic_option_effects`; Mighty by `emptyDeck`, Radiant `always`.
+//! R1873003, R8486000, R8513000, R4353000). The exiles come before `heroic_option_effects`; Mighty by `emptyDeck`, Radiant `always`.
 //! Both faces summon and add base cards: the Radiant text names no Radiant card (R8486000). Through the version
 //! before #8486 the Radiant face made Radiant ones; `script_before_8486` keeps that for those versions' replays
 //! (R767000).
@@ -24,7 +24,7 @@ const LULLABY_CARDS: i32 = 3;
 fn toxopid_of(ctx: &EffectContext<'_>) -> Vec<String> {
     summoned_so_far(ctx)
         .into_iter()
-        .filter(|id| find_instance(&*ctx.state, id).is_some_and(|card| card.def_id == TOXOPID))
+        .filter(|id| find_instance(&*ctx.state, id).is_some_and(|card| identity_of(&card.def_id) == TOXOPID))
         .take(1)
         .collect()
 }

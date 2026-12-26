@@ -75,7 +75,7 @@ struct Sent {
 async fn notify_one(app: &Arc<App>, profile_id: &str, now: i64) -> Result<Sent, ApiError> {
     let guard = app.daily.notify_lock(profile_id);
     let _held = guard.lock().await;
-    let mut tx = app.db.begin(None).await?;
+    let mut tx = app.db.begin(Some(profile_id)).await?;
     let rows = tx.daily_games_of(profile_id, 0).await?;
     let waiting = waiting_at(&rows, profile_id, now);
     if waiting.is_empty() {
@@ -170,7 +170,7 @@ async fn notify_one(app: &Arc<App>, profile_id: &str, now: i64) -> Result<Sent, 
             && let Some((old, claimed)) = push_claim
         {
             let released = async {
-                let mut tx = app.db.begin(None).await?;
+                let mut tx = app.db.begin(Some(profile_id)).await?;
                 let released = tx.daily_notify_push_release(profile_id, claimed, old).await?;
                 tx.commit().await?;
                 Ok::<bool, ApiError>(released)
@@ -183,7 +183,7 @@ async fn notify_one(app: &Arc<App>, profile_id: &str, now: i64) -> Result<Sent, 
     }
     if sent.emailed {
         let covered = covered.expect("an email plan lists its games");
-        let mut tx = app.db.begin(None).await?;
+        let mut tx = app.db.begin(Some(profile_id)).await?;
         tx.daily_notify_sent(profile_id, Some(covered), None).await?;
         tx.commit().await?;
     }
@@ -744,7 +744,7 @@ pub async fn run_sweeper(app: Arc<App>) {
 }
 
 async fn settings_json(app: &App, profile_id: &str, email: &str) -> Result<Value, ApiError> {
-    let mut tx = app.db.begin(None).await?;
+    let mut tx = app.db.begin(Some(profile_id)).await?;
     let settings = tx.daily_notify_get(profile_id).await?;
     let devices = tx.push_subs_count(profile_id).await?;
     tx.commit().await?;
@@ -766,7 +766,7 @@ pub async fn get_settings(app: &Arc<App>, req: Req) -> ApiResult {
 pub async fn put_settings(app: &Arc<App>, req: Req) -> ApiResult {
     let profile = caller_profile(&req)?;
     let email_on = body_bool(&req.body, "emailOn")?;
-    let mut tx = app.db.begin(None).await?;
+    let mut tx = app.db.begin(Some(&profile.id)).await?;
     tx.daily_notify_put(&profile.id, email_on).await?;
     tx.commit().await?;
     Ok(ok(settings_json(app, &profile.id, &profile.email).await?))
@@ -806,7 +806,7 @@ pub async fn add_push(app: &Arc<App>, req: Req) -> ApiResult {
         auth,
         created_at: app.daily.now(),
     };
-    let mut tx = app.db.begin(None).await?;
+    let mut tx = app.db.begin(Some(&me)).await?;
     tx.push_subs_add(&row).await?;
     let held = tx.push_subs_of(&me).await?;
     for old in held.iter().take(held.len().saturating_sub(PUSH_MAX_DEVICES)) {
@@ -819,7 +819,7 @@ pub async fn add_push(app: &Arc<App>, req: Req) -> ApiResult {
 pub async fn remove_push(app: &Arc<App>, req: Req) -> ApiResult {
     let me = caller_profile(&req)?.id;
     let endpoint = field(req.body.get("endpoint"), "endpoint")?;
-    let mut tx = app.db.begin(None).await?;
+    let mut tx = app.db.begin(Some(&me)).await?;
     tx.push_subs_delete(&endpoint, Some(&me)).await?;
     tx.commit().await?;
     Ok(no_content())

@@ -159,7 +159,8 @@ describe("#6162 R724000 every shipped set's release line is written before its m
   const lineOf = (set: string): string => JOINED[set] ?? set.toLowerCase().replaceAll("+", "plus").replaceAll(/[^a-z0-9]/gu, "");
 
   it("names a line for each set in SHIPPED_SETS, and no line for a set that never shipped", () => {
-    const ids = RELEASES.map((release) => release.id);
+    // R9280001: a major the owner named ships no set.
+    const ids = RELEASES.filter((release) => release.named === undefined).map((release) => release.id);
     for (const set of SHIPPED_SETS) expect(ids, set).toContain(lineOf(set));
     expect([...new Set(SHIPPED_SETS.map(lineOf))]).toEqual(ids);
   });

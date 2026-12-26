@@ -13,7 +13,7 @@ import JSON5 from "json5";
 import { describe, expect, it } from "vitest";
 
 import { PUBLIC_PAGES } from "../../static-pages.ts";
-import { dailyIdOf, matchIdOf, paths, seriesIdOf } from "./navigate.ts";
+import { CHINESE_TWINS, chinesePathOf, dailyIdOf, matchIdOf, paths, seriesIdOf } from "./navigate.ts";
 import { coopLinkPath, roomLinkPath } from "./roomLink.ts";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
@@ -34,8 +34,8 @@ function sourceRegex(from: string): RegExp {
 
 const matchers = rules.map(([from = ""]) => ({ from, regex: sourceRegex(from) }));
 
-/** The pages the build writes as `<path>/index.html`. */
-const EMITTED = new Set(PUBLIC_PAGES.map((page) => page.path));
+/** The pages the build writes as `<path>/index.html`, R9232000's Chinese twins included. */
+const EMITTED = new Set([...PUBLIC_PAGES.map((page) => page.path), ...CHINESE_TWINS.map(chinesePathOf)]);
 
 function servedByApp(path: string): boolean {
   if (path === "/") return true;
@@ -55,8 +55,8 @@ describe("public/_redirects", () => {
 
   it("routes every screen in the route table, with or without a trailing slash", () => {
     const fixed = Object.entries(paths)
-      // Production serves a genuine 404 at /dev/hotseat, /dev/duos, /dev/fx and /dev/puzzle (and /dev/replays).
-      .filter(([name]) => name !== "hotseat" && name !== "duosDev" && name !== "fxGallery" && name !== "puzzleDev")
+      // Production serves a genuine 404 at /dev/hotseat, /dev/duos, /dev/fx, /dev/puzzle and /dev/battlegrounds (and /dev/replays).
+      .filter(([name]) => name !== "hotseat" && name !== "duosDev" && name !== "fxGallery" && name !== "puzzleDev" && name !== "battlegroundsDev")
       .flatMap(([, path]) => (typeof path === "string" ? [path] : []));
     expect(fixed).toContain(paths.privacy);
     // R630: the Card Almanac is public.
@@ -72,14 +72,15 @@ describe("public/_redirects", () => {
 
   it("rewrites nothing but the route table's screens, in either spelling", () => {
     const screens = Object.entries(paths)
-      .filter(([name]) => name !== "hotseat" && name !== "duosDev" && name !== "fxGallery" && name !== "puzzleDev")
+      .filter(([name]) => name !== "hotseat" && name !== "duosDev" && name !== "fxGallery" && name !== "puzzleDev" && name !== "battlegroundsDev")
       .flatMap(([, path]) => {
         if (typeof path === "string") return [path];
         // A screen by id, in `_redirects`' spelling; the others are a screen with a query.
         const byId = (path as (id: string) => string)(":id");
         return byId.includes("?") ? [] : [byId];
       });
-    const spellings = new Set(screens.flatMap((path) => [path, `${path}/`]));
+    // R9232000: and the Chinese twins, which are screens of their own addresses.
+    const spellings = new Set([...screens, ...CHINESE_TWINS.map(chinesePathOf)].flatMap((path) => [path, `${path}/`]));
     expect(spellings).toContain("/match/:id");
     for (const { from } of matchers) expect(spellings.has(from), from).toBe(true);
   });
@@ -112,6 +113,18 @@ describe("public/_redirects", () => {
       expect(EMITTED.has(path), path).toBe(true);
       expect(rules.find(([from]) => from === path), path).toEqual([path, `${path}/`, "200"]);
       expect(servedByApp(`${path}/`), `${path}/`).toBe(true);
+    }
+  });
+
+  it("R9232000 routes every twin at either spelling and no other prefixed path", () => {
+    for (const twin of CHINESE_TWINS.map(chinesePathOf)) {
+      expect(rules.find(([from]) => from === twin), twin).toEqual([twin, `${twin}/`, "200"]);
+      expect(servedByApp(`${twin}/`), `${twin}/`).toBe(true);
+    }
+    const prefixed = matchers.map(({ from }) => from).filter((from) => from.startsWith("/zh-cn"));
+    expect(prefixed.sort()).toEqual(CHINESE_TWINS.map(chinesePathOf).sort());
+    for (const path of ["/zh-cn/decks", "/zh-cn/privacy", "/zh-cn/terms", "/zh-cn/login", "/zh-cn/no-such-page", "/zh-CN", "/fr/practice", "/zh-cn/match/abc"]) {
+      expect(servedByApp(path), path).toBe(false);
     }
   });
 
@@ -150,7 +163,8 @@ describe("public/_redirects", () => {
     }
     const id = "core-001";
     for (const link of [
-      paths.almanacCard(id),
+      // R9231000: a card with no page keeps `?card=`.
+      `${paths.almanac}?card=${id}`,
       paths.collectionSection("cards"),
       roomLinkPath("QRSTUV", "bo1"),
       coopLinkPath("QRSTUV"),
@@ -158,6 +172,13 @@ describe("public/_redirects", () => {
       const url = new URL(link, "https://jackioh.com");
       expect(url.search, link).not.toBe("");
       expect(servedByApp(url.pathname), link).toBe(true);
+    }
+  });
+
+  it("R9231000 no rule matches a card's address", () => {
+    // The build writes almanac/<id>.html, so a card's address is a file and an unknown id is the 404's.
+    for (const path of [paths.almanacCard("core-001"), paths.almanacCard("no-such-card"), `${paths.almanacCard("core-001")}/`]) {
+      expect(matchers.filter(({ regex }) => regex.test(path)), path).toEqual([]);
     }
   });
 

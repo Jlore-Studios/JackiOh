@@ -451,6 +451,9 @@ fn json_col<T: DeserializeOwned>(row: &PgRow, column: &str) -> Result<T, StoreEr
 /// `Db::begin`'s Postgres half. Every statement until `commit` lands on the transaction's one connection,
 /// so SPEC §9.4's redemption and R263's result, series record and rating move are each one transaction. A
 /// failed statement aborts it, so a caller that catches a store error and goes on begins a fresh `Tx`.
+///
+/// `claim_sub` is the first statement's subject (`None` for nobody), whoever asked: this message carries it
+/// free, while `run_as` sends one more for each change (#9414).
 pub async fn begin(
     pool: &PgPool,
     keys: &Arc<EngineKeys>,
@@ -8341,7 +8344,9 @@ pub async fn me_reads(t: &mut PgTx<'_>, profile_id: &str) -> Result<MeReads, Sto
              where (a1 = $1::uuid or a2 = $1::uuid or b1 = $1::uuid or b2 = $1::uuid)
                and ended_at is null
              order by created_at desc, id
-             limit 1) as me_duos_match_id
+             limit 1) as me_duos_match_id,
+           (select game_id from public.battlegrounds_seats
+             where profile_id = $1::uuid and not over) as me_battlegrounds_game_id
          from (select 1) as one
          left join lateral (select ",
         series_columns!(),
@@ -8382,6 +8387,7 @@ pub async fn me_reads(t: &mut PgTx<'_>, profile_id: &str) -> Result<MeReads, Sto
         },
         queued: get(&row, "me_queued")?,
         duos_match_id: uuid_text_or_null(&row, "me_duos_match_id")?,
+        battlegrounds_game_id: uuid_text_or_null(&row, "me_battlegrounds_game_id")?,
         bot: get(&row, "me_bot")?,
     })
 }

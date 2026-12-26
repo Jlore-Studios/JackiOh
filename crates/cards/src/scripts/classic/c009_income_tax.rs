@@ -257,7 +257,7 @@ mod tests {
         #[test]
         fn r33_it_sits_face_down_the_opponent_reads_a_face_down_card_and_nothing_more() {
             let s = tax_board(json!({}));
-            assert_eq!(js(&s.view(P1))["opponent"]["backrow"][0], json!({ "faceDown": true, "cost": 2 }));
+            assert_eq!(js(&s.view(P1))["opponent"]["backrow"][0], json!({ "faceDown": true, "cost": 3 }));
         }
 
         #[test]
@@ -334,7 +334,7 @@ mod tests {
 
         #[test]
         fn r1279000_firing_on_your_turn_defers_the_keep_to_their_next_turn_start() {
-            // p1's Palantir casts p2's Stockpile, a (1) Cost Spell (R831001, R7203003),
+            // p1's Palantir casts p2's Stockpile, made a (1) Cost Spell (R831001, R7203003),
             // so p1 draws 2 on p2's turn.
             let mut s = scenario(json!({
                 "active": "p2",
@@ -344,7 +344,7 @@ mod tests {
                     "library": [FELINORS, SEVEN, TIMMY],
                 },
                 "p2": {
-                    "hand": [STOCKPILE, VANILLA],
+                    "hand": [{ "def": STOCKPILE, "costMod": -1 }, VANILLA],
                     "backrow": [{ "def": TAX, "faceUp": false, "radiant": true }],
                     "library": [VANILLA, VANILLA],
                 },
@@ -495,13 +495,12 @@ mod tests {
             let cast_at = must(cast_at, "cast of the Jelly Bean");
             let trap_at = must(trap_at, "trapFired");
             assert!(cast_at < trap_at);
-            s.expect_health(P1, 25); // 30 − 7 + 2
+            s.expect_health(P1, 28); // 30 − 7 + 5
         }
 
         #[test]
         fn sec2_4_a_draw_a_limit_stops_does_not_happen_and_does_not_count_under_palantir_s_limit_of_1_it_never_fires() {
-            let dearer = json!({ "def": STOCKPILE, "costMod": 1 });
-            let mut s = tax_board(json!({ "p2Backrow": [PALANTIR], "p1Hand": [dearer, MENACE] }));
+            let mut s = tax_board(json!({ "p2Backrow": [PALANTIR], "p1Hand": [STOCKPILE, MENACE] }));
             s.start_turn(); // the one draw p1 may make this turn
             s.play(STOCKPILE, json!({})); // both draws stopped
             assert!(!fired(&s));

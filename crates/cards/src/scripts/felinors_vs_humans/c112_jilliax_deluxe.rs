@@ -10,8 +10,8 @@
 //! check runs while a prompt is open on a play, and its 1 Health lives through the one a trigger resolving
 //! in §10.5's step-4 window, before the Cry, runs. After the fusion, from the picks alone: Starpiece's
 //! Starship Piece is granted to the fused card (which R1852001 keeps), and Twin summons copies of the whole
-//! fused card, one (Radiant two), no Cry (R1). R5262002: the fused card costs R77's min(X + the modules'
-//! costs, 4) and is no X card, so a Radiant Recursion Module's Flashback replay runs this Cry with X 0.
+//! fused card, one (Radiant two), no Cry (R1). R5262002: the fused card costs the X it paid (R9157000)
+//! and is no X card, so a Radiant Recursion Module's Flashback replay runs this Cry with X 0.
 //! R5482005: `StaticFlags.x_can_be_zero` lowers its least X to 0 from R348's 1; R5482006: the face prints
 //! the fused card as a unit holding gear does, its Modules listed under Equipped (`equipped_of`).
 //! `script_before_5482` is kept (R767000): its X was at least 1.
@@ -423,7 +423,7 @@ pub(crate) mod tests {
         }
 
         #[test]
-        fn r5262002_the_fused_card_costs_r77_s_sum_capped_at_4_and_is_no_x_card() {
+        fn r5262002_the_fused_card_costs_the_x_it_paid_and_is_no_x_card() {
             fused_costs(false);
         }
 
@@ -444,15 +444,14 @@ pub(crate) mod tests {
         sorted(fused_modules(s.state(), &card.def_id))
     }
 
-    /// R5262002: fused, it costs R77's min(X paid + the modules' printed costs, 4), and no X.
+    /// R5262002, R9157000: fused, it costs the X paid, whatever the modules cost, and no X.
     fn fused_costs(radiant: bool) {
-        // X 1 + Starpiece (1) + Haywire (1); X 4 + Twin (4) + Heavy (3), capped.
-        for (x, first, second, cost) in [(1, STARPIECE, HAYWIRE, 3), (4, TWIN, HEAVY, 4)] {
+        for (x, first, second) in [(1, STARPIECE, HAYWIRE), (4, TWIN, HEAVY)] {
             let s = fused_with(&format!("jilliax-cost-{radiant}-{x}"), radiant, x, first, second);
             let fused = s.unit_at(P1, 1);
             let def = def_of(Some(s.state()), &fused.def_id);
             assert!(
-                matches!(def.cost, CardCost::Fixed(printed) if printed == cost),
+                matches!(def.cost, CardCost::Fixed(printed) if printed == x),
                 "X {x}: {:?}",
                 def.cost
             );
@@ -514,7 +513,7 @@ pub(crate) mod tests {
         }
 
         #[test]
-        fn r5262002_the_fused_card_costs_r77_s_sum_capped_at_4_and_is_no_x_card() {
+        fn r5262002_the_fused_card_costs_the_x_it_paid_and_is_no_x_card() {
             fused_costs(true);
         }
 

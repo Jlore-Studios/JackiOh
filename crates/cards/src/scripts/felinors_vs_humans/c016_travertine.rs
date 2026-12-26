@@ -86,7 +86,7 @@ mod tests {
         fn r5256002_r5238000_embiggened_adds_6_stacks_with_temporary_1_to_6() {
             let mut s = holding("fvh016-embiggened", false);
             s.play(ID, json!({ "embiggen": true }));
-            // Of p1's 4, Embiggened costs (3) (issue #8341).
+            // Of p1's 4, Embiggened costs all (4) (issue #9131).
             s.expect_mana(P1, 1);
             assert_eq!(counts(&s, false), vec![1, 2, 3, 4, 5, 6]);
         }

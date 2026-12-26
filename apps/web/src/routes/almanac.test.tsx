@@ -8,7 +8,7 @@
 // stubbed (#6162): no test here reads it, and painting ~1,000 ran R660 past its timeout.
 
 import type { CardDef, Tag } from "@jackioh/shared";
-import { SHIPPED_SETS, setShips } from "@jackioh/shared";
+import { SHIPPED_SETS, fillParams, setShips } from "@jackioh/shared";
 import { act, cleanup, fireEvent, render, renderHook, screen, waitFor, within } from "@testing-library/react";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -21,7 +21,7 @@ import { INSPECT_CLOSE, INSPECT_DETAIL, closeInspect } from "../cards/index.ts";
 import { flavourNow, loadFlavour } from "../cards/flavour.ts";
 import { INSPECT_FLAVOUR, INSPECT_STATS } from "../cards/inspect/testids.ts";
 import { ALMANAC_CHIP_TAGS, ALMANAC_SHIPPED_CHIP_TAGS, DEFAULT_FILTER, DEFAULT_SORT, almanacPool, costBucket } from "../game/deckbuilder/filters.ts";
-import { ASSAULT_SET } from "../game/deckbuilder/shelf.ts";
+import { ASSAULT_SET, almanacCardPath, hasCardPage, referencesOf } from "../game/deckbuilder/shelf.ts";
 import { poolCardLabel } from "../game/deckbuilder/PoolGrid.tsx";
 import { resetLocaleForTests, setLocale, t } from "../i18n/i18n.ts";
 import {
@@ -48,6 +48,7 @@ import {
 import { navigate, SITE_ORIGIN, paths } from "../net/navigate.ts";
 import { NEW_RIBBON_SET } from "../patches/ribbon.ts";
 import { collectionOwning } from "../collection/fixtures.ts";
+import { pressBack } from "../test/history.ts";
 import { screenful, wholeGrid } from "../test/poolLayout.ts";
 import { at, meBody, signIn, stubServer } from "../test/stubServer.ts";
 import { expectOnePageTitle } from "../test/pageTitle.ts";
@@ -94,6 +95,9 @@ function shownIds(): string[] {
   expect(String(ids.length), "only part of the list is mounted: call wholeGrid()").toBe(kept);
   return ids;
 }
+
+/** The one canonical link's address. */
+const canonical = (): string | null => document.head.querySelector('link[rel="canonical"]')?.getAttribute("href") ?? null;
 
 function search(text: string): void {
   fireEvent.change(screen.getByTestId(DB_SEARCH), { target: { value: text } });
@@ -298,7 +302,7 @@ describe("R630 the almanac's browse pane", SLOW_GRID, () => {
     expect(screen.getByTestId(INSPECT_DETAIL)).toHaveAttribute("data-card", unit.id);
   });
 
-  it("opens the detail a ?card= link names, a token's too, and the URL follows the detail opened and closed", () => {
+  it("opens the detail a card's address names, a token's too, and the URL follows the detail opened and closed", () => {
     at(paths.almanacCard("core-t-rush"));
     render(<AlmanacRoute />);
     expect(screen.getByTestId(INSPECT_DETAIL)).toHaveAttribute("data-card", "core-t-rush");
@@ -310,8 +314,159 @@ describe("R630 the almanac's browse pane", SLOW_GRID, () => {
     expect(`${window.location.pathname}${window.location.search}`).toBe(paths.almanacCard("core-001"));
   });
 
+  it("R9231000 /almanac/core-001 opens the card's detail with its text, title and canonical, and closing it returns to /almanac", () => {
+    const def = cardOf("core-001");
+    at(paths.almanacCard(def.id));
+    render(<AlmanacRoute />);
+    const detail = screen.getByTestId(INSPECT_DETAIL);
+    expect(detail).toHaveAttribute("data-card", def.id);
+    expect(detail.textContent).toContain(fillParams(def, "base"));
+    expect(document.title).toBe(`${def.name} · JackiOh card`);
+    expect(canonical()).toBe(`${SITE_ORIGIN}/almanac/core-001`);
+    fireEvent.click(within(detail).getByTestId(INSPECT_CLOSE));
+    expect(window.location.pathname).toBe(paths.almanac);
+    expect(window.location.search).toBe("");
+    expect(document.title).toBe("Almanac · JackiOh");
+    expect(canonical()).toBe(`${SITE_ORIGIN}/almanac`);
+  });
+
+  it("R9231000 ?card=core-001 moves to the new address in place", () => {
+    // What opening a card adds to the history (the open detail's Back layer, R2127000), from its own address.
+    at(paths.almanacCard("core-001"));
+    const before = window.history.length;
+    render(<AlmanacRoute />);
+    const opened = window.history.length - before;
+    closeInspect();
+    cleanup();
+
+    at(`${paths.almanac}?card=core-001`);
+    const entries = window.history.length;
+    render(<AlmanacRoute />);
+    expect(window.location.pathname).toBe("/almanac/core-001");
+    expect(window.location.search).toBe("");
+    // The move itself adds nothing: it replaced, so Back never returns to the old address.
+    expect(window.history.length - entries).toBe(opened);
+    expect(screen.getByTestId(INSPECT_DETAIL)).toHaveAttribute("data-card", "core-001");
+    expect(document.title).toBe(`${cardOf("core-001").name} · JackiOh card`);
+  });
+
+  it("R9231000 an Infinite Assault card opens by ?card=, with no page of its own", () => {
+    const assault = ASSAULT[0];
+    if (assault === undefined) throw new Error("the catalog has no Infinite Assault card");
+    at(`${paths.almanac}?card=${assault.id}`);
+    render(<AlmanacRoute />);
+    expect(window.location.pathname).toBe(paths.almanac);
+    expect(window.location.search).toBe(`?card=${assault.id}`);
+    expect(screen.getByTestId(INSPECT_DETAIL)).toHaveAttribute("data-card", assault.id);
+
+    // Its path spelling is no page either: it moves to `?card=`.
+    cleanup();
+    at(paths.almanacCard(assault.id));
+    render(<AlmanacRoute />);
+    expect(`${window.location.pathname}${window.location.search}`).toBe(`${paths.almanac}?card=${assault.id}`);
+  });
+
+  it("R9231000 the detail links the cards it names", () => {
+    const def = CARDS.find((card) => referencesOf(currentCatalog().cards, card).some(hasCardPage));
+    if (def === undefined) throw new Error("no card of the shelf names another with a page");
+    const named = referencesOf(currentCatalog().cards, def);
+    at(paths.almanacCard(def.id));
+    render(<AlmanacRoute />);
+    const detail = screen.getByTestId(INSPECT_DETAIL);
+    const links = [...detail.querySelectorAll(".almanac-refs a")];
+    expect(links.map((link) => link.getAttribute("href"))).toEqual(named.map(almanacCardPath));
+    expect(links.map((link) => link.textContent)).toEqual(named.map((card) => card.name));
+
+    const first = named.find(hasCardPage);
+    if (first === undefined) throw new Error("no named card has a page");
+    fireEvent.click(within(detail).getByRole("link", { name: first.name }));
+    expect(window.location.pathname).toBe(paths.almanacCard(first.id));
+    expect(screen.getByTestId(INSPECT_DETAIL)).toHaveAttribute("data-card", first.id);
+    expect(document.title).toBe(`${first.name} · JackiOh card`);
+  });
+
+  /** A card of the shelf whose text names one with a page, and that one. */
+  function referring(): { def: CardDef; other: CardDef } {
+    for (const def of CARDS) {
+      const other = referencesOf(currentCatalog().cards, def).find(hasCardPage);
+      if (other !== undefined) return { def, other };
+    }
+    throw new Error("no card of the shelf names another with a page");
+  }
+
+  const detailBody = (): HTMLElement => {
+    const body = screen.getByTestId(INSPECT_DETAIL).querySelector<HTMLElement>(".inspect-detail-body");
+    if (body === null) throw new Error("the detail has no body");
+    return body;
+  };
+
+  const refLink = (name: string): HTMLElement => within(screen.getByTestId(INSPECT_DETAIL)).getByRole("link", { name });
+
+  /** From `/` onto the Almanac, with a page behind it, then into a card from the grid. */
+  function openFromGrid(): { def: CardDef; other: CardDef } {
+    const cards = referring();
+    act(() => {
+      navigate(paths.almanac);
+    });
+    render(<AlmanacRoute />);
+    fireEvent.click(findCell(cards.def.id));
+    expect(window.location.pathname).toBe(paths.almanacCard(cards.def.id));
+    return cards;
+  }
+
+  it("R9231000 a reference link opens its card at the top and, once closed, Back leaves the Almanac", async () => {
+    const { other } = openFromGrid();
+    const body = detailBody();
+    body.scrollTop = 500;
+    expect(body.scrollTop).toBe(500);
+
+    fireEvent.click(refLink(other.name));
+    expect(screen.getByTestId(INSPECT_DETAIL)).toHaveAttribute("data-card", other.id);
+    expect(detailBody(), "the same element, not a new detail").toBe(body);
+    expect(body.scrollTop).toBe(0);
+
+    fireEvent.click(within(screen.getByTestId(INSPECT_DETAIL)).getByTestId(INSPECT_CLOSE));
+    expect(window.location.pathname).toBe(paths.almanac);
+    await act(pressBack);
+    expect(window.location.pathname).toBe(paths.landing);
+    expect(screen.queryByTestId(INSPECT_DETAIL)).toBeNull();
+  });
+
+  it("R9231000 with a reference's card open, Back closes it and stays on the Almanac", async () => {
+    const { other } = openFromGrid();
+    fireEvent.click(refLink(other.name));
+    expect(window.location.pathname).toBe(paths.almanacCard(other.id));
+    await act(pressBack);
+    expect(window.location.pathname).toBe(paths.almanac);
+    expect(screen.queryByTestId(INSPECT_DETAIL)).toBeNull();
+  });
+
+  it("R9231000 a reference link adds no history entry where the browser has CloseWatcher, and a ctrl or meta click is the browser's", () => {
+    // Without `CloseWatcher` the open detail's own Back entry would hide a push.
+    vi.stubGlobal(
+      "CloseWatcher",
+      class {
+        onclose: (() => void) | null = null;
+        destroy(): void {}
+      },
+    );
+    const { def, other } = openFromGrid();
+    const entries = window.history.length;
+
+    for (const held of [{ ctrlKey: true }, { metaKey: true }]) {
+      expect(fireEvent.click(refLink(other.name), held), "not default-prevented").toBe(true);
+      expect(window.location.pathname).toBe(paths.almanacCard(def.id));
+      expect(screen.getByTestId(INSPECT_DETAIL)).toHaveAttribute("data-card", def.id);
+    }
+
+    expect(fireEvent.click(refLink(other.name)), "default-prevented").toBe(false);
+    expect(window.location.pathname).toBe(paths.almanacCard(other.id));
+    expect(screen.getByTestId(INSPECT_DETAIL)).toHaveAttribute("data-card", other.id);
+    expect(window.history.length).toBe(entries);
+  });
+
   it("opens no detail for a ?card= link that names no card", () => {
-    at(paths.almanacCard("no-such-card"));
+    at(`${paths.almanac}?card=no-such-card`);
     render(<AlmanacRoute />);
     expect(screen.queryByTestId(INSPECT_DETAIL)).toBeNull();
   });

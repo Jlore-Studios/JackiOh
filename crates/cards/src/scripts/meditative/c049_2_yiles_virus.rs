@@ -44,7 +44,7 @@ pub fn script() -> CardScripts {
                     cards: Arc::new(|each: &mut EffectContext<'_>| {
                         adjacent_to(each, &json_as(json!({ "of": "self" })), &BoardScope::default())
                             .into_iter()
-                            .filter(|card| card.def_id != ID)
+                            .filter(|card| identity_of(&card.def_id) != ID)
                             .map(|card| card.id)
                             .collect()
                     }),

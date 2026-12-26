@@ -196,38 +196,38 @@ const fn with_health(base: Handicap, hero_health: i32) -> Handicap {
 /// elite reads it (ghosts, bosses too); tiers 5, 10 and 15 are Easy's, Medium's and Hard's resources with
 /// their own health; `deck_size` is not read.
 pub const RUN_TIERS: [Handicap; RUN_ACTS * (RUN_ACT_TIERS + 1)] = [
-    tier_row(2, 0, -2, 2, 10),               // 1
-    tier_row(2, 0, -1, 2, 12),               // 2
-    tier_row(3, 0, -1, 2, 14),               // 3
-    tier_row(3, 0, -1, DRAW_EVERY_TURN, 16), // 4
+    tier_row(3, 0, -2, 2, 10),               // 1
+    tier_row(3, 0, -1, 2, 12),               // 2
+    tier_row(4, 0, -1, 2, 14),               // 3
+    tier_row(4, 0, -1, DRAW_EVERY_TURN, 16), // 4
     with_health(AI_DIFFICULTY.easy, 25),     // 5, the first mini-boss
-    tier_row(3, 0, 0, DRAW_EVERY_TURN, 18),  // 6
-    tier_row(4, 0, 0, DRAW_EVERY_TURN, 20),  // 7
-    tier_row(4, 0, 0, DRAW_EVERY_TURN, 22),  // 8
-    tier_row(4, 1, 0, DRAW_EVERY_TURN, 24),  // 9
+    tier_row(4, 0, 0, DRAW_EVERY_TURN, 18),  // 6
+    tier_row(5, 0, 0, DRAW_EVERY_TURN, 20),  // 7
+    tier_row(5, 0, 0, DRAW_EVERY_TURN, 22),  // 8
+    tier_row(5, 1, 0, DRAW_EVERY_TURN, 24),  // 9
     with_health(AI_DIFFICULTY.medium, 35),   // 10, the second mini-boss
-    tier_row(4, 1, 0, DRAW_EVERY_TURN, 26),  // 11
-    tier_row(5, 1, 0, DRAW_EVERY_TURN, 28),  // 12
-    tier_row(5, 1, 1, DRAW_EVERY_TURN, 30),  // 13
-    tier_row(6, 1, 1, DRAW_EVERY_TURN, 32),  // 14
+    tier_row(5, 1, 0, DRAW_EVERY_TURN, 26),  // 11
+    tier_row(6, 1, 0, DRAW_EVERY_TURN, 28),  // 12
+    tier_row(6, 1, 1, DRAW_EVERY_TURN, 30),  // 13
+    tier_row(7, 1, 1, DRAW_EVERY_TURN, 32),  // 14
     with_health(AI_DIFFICULTY.hard, 50),     // 15, the final boss
 ];
 /// DR5, R3586001, a strawman: an elite's own rows, `(tier, row)`, one per tier it stands on, none weaker than
 /// the one before, each stronger than that tier's `RUN_TIERS` row. Tier 1's is tier 2's (#4154); both open
-/// with a whole hand (R4159000); tiers 1 to 3 cap at 4 mana (R6828000).
+/// with a whole hand (R4159000); tiers 1 to 3 cap at 5 mana (R6828000, R9280000).
 pub const RUN_ELITE_TIERS: [(usize, Handicap); RUN_ACTS * RUN_ACT_TIERS] = [
-    (1, tier_row(4, 0, 0, DRAW_EVERY_TURN, 20)),
-    (2, tier_row(4, 0, 0, DRAW_EVERY_TURN, 20)),
-    (3, tier_row(4, 0, 0, DRAW_EVERY_TURN, 20)),
-    (4, tier_row(4, 0, 0, DRAW_EVERY_TURN, 22)),
-    (6, tier_row(4, 0, 0, DRAW_EVERY_TURN, 24)),
-    (7, tier_row(4, 1, 0, DRAW_EVERY_TURN, 26)),
-    (8, tier_row(5, 1, 0, DRAW_EVERY_TURN, 28)),
-    (9, tier_row(5, 1, 1, DRAW_EVERY_TURN, 30)),
-    (11, tier_row(5, 1, 1, DRAW_EVERY_TURN, 32)),
-    (12, tier_row(6, 1, 1, DRAW_EVERY_TURN, 34)),
-    (13, tier_row(6, 1, 1, DRAW_EVERY_TURN, 36)),
-    (14, tier_row(7, 1, 1, DRAW_EVERY_TURN, 38)),
+    (1, tier_row(5, 0, 0, DRAW_EVERY_TURN, 20)),
+    (2, tier_row(5, 0, 0, DRAW_EVERY_TURN, 20)),
+    (3, tier_row(5, 0, 0, DRAW_EVERY_TURN, 20)),
+    (4, tier_row(5, 0, 0, DRAW_EVERY_TURN, 22)),
+    (6, tier_row(5, 0, 0, DRAW_EVERY_TURN, 24)),
+    (7, tier_row(5, 1, 0, DRAW_EVERY_TURN, 26)),
+    (8, tier_row(6, 1, 0, DRAW_EVERY_TURN, 28)),
+    (9, tier_row(6, 1, 1, DRAW_EVERY_TURN, 30)),
+    (11, tier_row(6, 1, 1, DRAW_EVERY_TURN, 32)),
+    (12, tier_row(7, 1, 1, DRAW_EVERY_TURN, 34)),
+    (13, tier_row(7, 1, 1, DRAW_EVERY_TURN, 36)),
+    (14, tier_row(8, 1, 1, DRAW_EVERY_TURN, 38)),
 ];
 /// DR5: an enemy's deck: its own cards first, the rest dealt from the pool.
 pub const RUN_ENEMY_DECK_SIZE: usize = DECK_SIZE as usize;
@@ -369,9 +369,9 @@ pub const ASSAULT_COMMANDER_DECK_GROWTH: i32 = 5;
 /// IA2: the upgrades a Commander level takes after its card step; a strawman. 2 since the release
 /// (#4597, R4597002).
 pub const ASSAULT_COMMANDER_UPGRADES: usize = 2;
-/// IA6: the cards a Commander level's fight draws each turn beyond its level's handicap (R7867008): 1 since
-/// Balance V re-dealt the band's day decks, where its health no longer decided level 20.
-pub const ASSAULT_COMMANDER_EXTRA_DRAWS: i32 = 1;
+/// IA6: the cards a Commander level's fight draws each turn beyond its level's handicap (R7867008): 2 since
+/// Vainglorious IV re-dealt the band's day decks (R9131022), 1 before it.
+pub const ASSAULT_COMMANDER_EXTRA_DRAWS: i32 = 2;
 /// IA2: cards fewer in the opening draw on the first levels; a strawman.
 pub const ASSAULT_FEWER_OPENING: i32 = 1;
 /// IA2: the last level dealing fewer opening cards; a strawman.
@@ -480,45 +480,92 @@ pub const SOLVER_PLAIN_SPELL_KEYWORDS: [KeywordKind; 2] = [KeywordKind::Pierce, 
 
 // ---- Puzzle generator and ratings (§17.5, §17.6, #8354) ----
 
+/// R9269001: how far short of its goal an end state may fall, in health, and still be a near miss.
+pub const SOLVER_NEAR_MISS: i32 = 2;
+/// R9269001: the most near misses a report counts.
+pub const SOLVER_NEAR_MISS_CAP: usize = 99;
 /// R8354003: the generator's version; bumped with the sweep's golden.
-pub const PUZZLE_GENERATOR_VERSION: u32 = 4;
+pub const PUZZLE_GENERATOR_VERSION: u32 = 7;
 /// R8354000: an Easy deal's solution cards (hand and field), fewest and most.
 pub const EASY_SOLUTION_CARDS: (usize, usize) = (3, 5);
 /// R8354000: a Medium deal's solution cards.
 pub const MEDIUM_SOLUTION_CARDS: (usize, usize) = (7, 9);
-/// R8354000, a strawman: a Hard deal's solution cards.
-pub const HARD_SOLUTION_CARDS: (usize, usize) = (7, 9);
-/// R8354000: a Hard line's fewest actions before Submit.
-pub const HARD_SOLUTION_ACTIONS: usize = 9;
 /// R8354000: an Easy deal's distractors.
 pub const EASY_DISTRACTORS: (usize, usize) = (0, 1);
 /// R8354000: a Medium deal's distractors.
 pub const MEDIUM_DISTRACTORS: (usize, usize) = (2, 3);
-/// R8354000: a Hard deal's distractors (the most a strawman).
-pub const HARD_DISTRACTORS: (usize, usize) = (2, 4);
 /// R8354000, a strawman: a Medium line's most `orderShare` percent.
 pub const MEDIUM_ORDER_SHARE_MAX: u32 = 90;
 /// R8354000, a strawman: a Hard line's most `orderShare` percent.
-pub const HARD_ORDER_SHARE_MAX: u32 = 75;
+pub const HARD_ORDER_SHARE_MAX: u32 = 30;
 /// R8354001, a strawman: how far short of the optimum an Easy number may be.
 pub const EASY_GOAL_SLACK: i32 = 2;
 /// R8354000, a strawman: the most solution cards a Medium deal puts in the hand; the rest stand ready on the
 /// field, whose attacks in any order reach one state.
 pub const MEDIUM_HAND_CARDS: usize = 3;
-/// R8354000, a strawman: the most solution cards a Hard deal puts in the hand.
-pub const HARD_HAND_CARDS: usize = 4;
-/// R8365000: the Extreme profile, which deals the Hall of Fame's candidates: the solution's cards.
-pub const EXTREME_SOLUTION_CARDS: (usize, usize) = (10, 11);
+/// R9269000: Lever, Domino, Fuse Box, Powder Keg, Pressure Vessel and Blood Idol.
+pub const PUZZLE_CHAIN_UNITS: [&str; 6] = [
+    "puzzlebox-005",
+    "puzzlebox-006",
+    "puzzlebox-009",
+    "puzzlebox-017",
+    "puzzlebox-018",
+    "puzzlebox-019",
+];
+/// R9269000: Short Fuse.
+pub const PUZZLE_CHAIN_FUSE: &str = "puzzlebox-020";
+/// R9269000, a strawman: the percent of a chain deal's Units that are one of those, past each row's first.
+pub const PUZZLE_CHAIN_UNIT_PERCENT: i32 = 45;
+/// R9269000, a strawman: the percent of its hand that is Short Fuse.
+pub const PUZZLE_CHAIN_FUSE_PERCENT: i32 = 30;
+/// R9269000, a strawman: its plain Units' most Attack.
+pub const PUZZLE_CHAIN_ATTACK_MAX: i32 = 4;
+/// R9269000, a strawman: its Units' most health.
+pub const PUZZLE_CHAIN_HEALTH_MAX: i32 = 6;
+/// R9269000, a strawman: the lines a walk keeps for each value.
+pub const PUZZLE_CHAIN_PATHS: usize = 6;
+/// R9269000, a strawman: the lines of a board looked at, and the ones made into a puzzle.
+pub const PUZZLE_CHAIN_LOOKS: usize = 800;
+pub const PUZZLE_CHAIN_TRIES: usize = 20;
+/// R9269000, a strawman: the most health an enemy Unit gains past its printed.
+pub const PUZZLE_CHAIN_GROWTH: i32 = 6;
+/// R9269000: a chain deal's cards, each the fewest and the most.
+#[derive(Clone, Copy, Debug)]
+pub struct ChainSize {
+    pub own: (usize, usize),
+    pub enemy: (usize, usize),
+    pub moves: (usize, usize),
+}
+/// R9269000, a strawman: Hard's.
+pub const HARD_CHAIN_SIZE: ChainSize = ChainSize {
+    own: (4, 4),
+    enemy: (3, 3),
+    moves: (6, 6),
+};
+/// R9269000: a Hard line's fewest actions before Submit.
+pub const HARD_SOLUTION_ACTIONS: usize = 5;
+/// R9269000: its fewest links.
+pub const HARD_CHAIN_LINKS: u32 = 2;
+/// R9269001, a strawman: its fewest near misses.
+pub const HARD_NEAR_MISSES: u32 = 5;
+/// R9269000: one Hard search's nodes.
+pub const HARD_SEARCH_NODES: u64 = 15_000;
+/// R9269000: one Hard seed's nodes; a puzzle takes about 50,000.
+pub const HARD_MAX_NODES: u64 = 300_000;
+/// R8365000: the Extreme profile, which deals the Hall of Fame's candidates: its cards.
+pub const EXTREME_CHAIN_SIZE: ChainSize = ChainSize {
+    own: (4, 5),
+    enemy: (3, 4),
+    moves: (7, 7),
+};
 /// R8365000: Extreme's fewest actions.
-pub const EXTREME_SOLUTION_ACTIONS: usize = 10;
-/// R8365000: Extreme's distractors.
-pub const EXTREME_DISTRACTORS: (usize, usize) = (3, 4);
-/// R8365000: Extreme's cards in hand.
-pub const EXTREME_HAND_CARDS: usize = 6;
-/// R8365000: Extreme's fewest niche cards.
-pub const EXTREME_NICHE_CARDS: usize = 2;
+pub const EXTREME_SOLUTION_ACTIONS: usize = 6;
+/// R8365000: its fewest links.
+pub const EXTREME_CHAIN_LINKS: u32 = 3;
+/// R8365000: its fewest near misses.
+pub const EXTREME_NEAR_MISSES: u32 = 10;
 /// R8365000: the nodes one Extreme search walks before its candidate is dropped.
-pub const EXTREME_SEARCH_NODES: u64 = 100_000;
+pub const EXTREME_SEARCH_NODES: u64 = 80_000;
 /// R8365000: the Extreme profile's name, in a seed and on the command line.
 pub const EXTREME_TIER_WORD: &str = "extreme";
 /// R8354000: text that heals, one card of which a Reach health deal deals first.
@@ -529,12 +576,8 @@ pub const PUZZLE_WIN_ON_DEATH_WORD: &str = "death:";
 pub const PUZZLE_WIN_SPELL_WORD: &str = "damage";
 /// R8354000: words that keep a spell out of a Win deal: it would fill the board or the deck back up.
 pub const PUZZLE_WIN_SPELL_EXCLUDED_WORDS: [&str; 3] = ["draw", "summon", "shuffle"];
-/// R8354000: Hard's niche cards by id: M #40 Feng Shui, VG #169 Meta Plays (a Linked pair).
-pub const PUZZLE_NICHE_CARDS: [&str; 2] = ["meditative-040", "vainglorious-169"];
-/// R8354000: niche by tag.
-pub const PUZZLE_NICHE_TAGS: [Tag; 1] = [Tag::Wincon];
-/// R8354000: niche by keyword.
-pub const PUZZLE_NICHE_KEYWORDS: [KeywordKind; 1] = [KeywordKind::Stack];
+/// R8354000: the tag of a card that wins another way.
+pub const PUZZLE_WIN_TAGS: [Tag; 1] = [Tag::Wincon];
 /// R8354000: text that wins another way.
 pub const PUZZLE_WIN_WORDS: [&str; 2] = ["win the game", "you also win"];
 /// R8354000: text that opens a prompt the solver cannot list.
@@ -580,10 +623,6 @@ pub const PUZZLE_DRAW_WORD: &str = "draw";
 pub const PUZZLE_LIBRARY_CARDS: usize = 3;
 /// R8363005, a strawman: how many of a hundred Medium deals use a Puzzle Box card.
 pub const PUZZLE_BOX_PERCENT_MEDIUM: i32 = 10;
-/// R8363005, a strawman: how many of a hundred Hard deals do.
-pub const PUZZLE_BOX_PERCENT_HARD: i32 = 25;
-/// R8365000: the percent of Extreme deals with a Puzzle Box card.
-pub const PUZZLE_BOX_PERCENT_EXTREME: i32 = 60;
 
 /// R8445002: a tight deal's groups of hits, each one Unit's whole health or the enemy hero's.
 pub const PUZZLE_TIGHT_GROUPS: (usize, usize) = (3, 4);
@@ -625,7 +664,7 @@ pub const PUZZLE_RATING_PER_TREE_DOUBLING: i32 = 25;
 /// R8354002, a strawman.
 pub const PUZZLE_RATING_PER_DISTRACTOR: i32 = 40;
 /// R8354002, a strawman.
-pub const PUZZLE_RATING_PER_NICHE: i32 = 60;
+pub const PUZZLE_RATING_PER_LINK: i32 = 40;
 /// R8354002, a strawman.
 pub const PUZZLE_RATING_PER_ORDER_PERCENT: i32 = 2;
 /// R8354002, a strawman.

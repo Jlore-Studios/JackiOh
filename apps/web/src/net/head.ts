@@ -2,8 +2,24 @@
 // so the build's static pages (`apps/web/static-pages.ts`) name a page as the app does. `main.tsx`
 // re-exports them and writes them into the document (`useDocumentHead`).
 
+import { ASSAULT_OPEN } from "../assault/config.ts";
 import { t } from "../i18n/i18n.ts";
-import { dailyIdOf, duosIdOf, lobbyCodeOf, matchIdOf, paths, seriesIdOf, siteOrigin, watchIdOf } from "./navigate.ts";
+import { PUZZLES_OPEN } from "../puzzles/config.ts";
+import { BOT_API_LIVE } from "../wire/serverConfig.ts";
+import {
+  almanacCardIdOf,
+  chinesePathOf,
+  dailyIdOf,
+  duosIdOf,
+  hasChineseTwin,
+  lobbyCodeOf,
+  matchIdOf,
+  paths,
+  plainPathOf,
+  seriesIdOf,
+  siteOrigin,
+  watchIdOf,
+} from "./navigate.ts";
 
 export const SITE_NAME = "JackiOh";
 
@@ -87,9 +103,13 @@ export function screenNameFor(path: string): string | null {
       return import.meta.env.MODE !== "production" ? "Hotseat" : null;
     case paths.duosDev:
       return import.meta.env.MODE !== "production" ? "Duos hotseat" : null;
+    case paths.battlegroundsDev:
+      return import.meta.env.MODE !== "production" ? "Battlegrounds" : null;
     case paths.fxGallery:
       return import.meta.env.MODE !== "production" ? "Effects gallery" : null;
   }
+  // R9231000: the card's own title and a 404 for an unknown id are the route's, which has the catalog.
+  if (almanacCardIdOf(path) !== null) return "Almanac";
   if (matchIdOf(path) !== null) return "Match";
   if (seriesIdOf(path) !== null) return "Conquest";
   if (watchIdOf(path) !== null) return "Watching";
@@ -97,6 +117,15 @@ export function screenNameFor(path: string): string | null {
   if (lobbyCodeOf(path) !== null) return "Private lobby";
   if (dailyIdOf(path) !== null) return "Daily game";
   return null;
+}
+
+export function notFoundTitle(): string {
+  return `${t("Page not found")} · ${SITE_NAME}`;
+}
+
+/** R9231000: a card's page title, the static page's and the client's. */
+export function cardTitle(name: string): string {
+  return t("{name} · JackiOh card", { name });
 }
 
 /**
@@ -107,7 +136,7 @@ export function screenNameFor(path: string): string | null {
  */
 export function documentTitleFor(path: string): string {
   const name = screenNameFor(path);
-  if (name === null) return `${t("Page not found")} · ${SITE_NAME}`;
+  if (name === null) return notFoundTitle();
   // R9229000: the home page's title says what the site is, for search engines alone.
   return name === "" ? t("JackiOh: 1v1 card game in your browser") : `${t(name)} · ${SITE_NAME}`;
 }
@@ -132,7 +161,68 @@ export function currentTitleFor(path: string): string {
   return titleOverride === null ? documentTitleFor(path) : titleOverride();
 }
 
-/** The canonical address of a path the client serves on `origin`, or null for one it does not (a 404). */
+/**
+ * The canonical address of a path the client serves on `origin`, or null for one it does not (a 404). A Chinese
+ * twin's address keeps its prefix (R9232000).
+ */
 export function canonicalUrlFor(path: string, origin: string = siteOrigin()): string | null {
-  return screenNameFor(path) === null ? null : `${origin}${path}`;
+  return screenNameFor(plainPathOf(path)) === null ? null : `${origin}${path}`;
+}
+
+/** R7864002: false for a screen production does not serve yet, which is in no sitemap and names no alternates. */
+export function isListedScreen(path: string): boolean {
+  switch (path) {
+    case paths.developers:
+    case paths.arena:
+      // R7864002, R7865000: listed while the Bot API is live (#7865).
+      return BOT_API_LIVE;
+    case paths.tower:
+    case paths.towerInfiniteAssault:
+      return ASSAULT_OPEN;
+    case paths.puzzles:
+    case paths.puzzlesInfinite:
+    case paths.puzzlesDaily:
+    case paths.puzzlesHall:
+    case paths.puzzlesLeaderboards:
+      return PUZZLES_OPEN;
+    default:
+      return true;
+  }
+}
+
+export type Alternate = { readonly hreflang: "en" | "zh-CN" | "x-default"; readonly href: string };
+
+/**
+ * R9232000: the `<link rel="alternate">`s of a plain path and of its Chinese twin, the same on both, so each names
+ * the other; `x-default` is the English one. A path with no twin, or one not listed, has none.
+ */
+export function alternatesFor(path: string, origin: string = siteOrigin()): readonly Alternate[] {
+  if (!hasChineseTwin(path) || !isListedScreen(path)) return [];
+  const english = `${origin}${path}`;
+  return [
+    { hreflang: "en", href: english },
+    { hreflang: "zh-CN", href: `${origin}${chinesePathOf(path)}` },
+    { hreflang: "x-default", href: english },
+  ];
+}
+
+let missingPath: string | null = null;
+
+/**
+ * R9231000: an address the client reads as a screen but finds nothing at (`/almanac/<id>` naming no card), so it has
+ * no canonical until the returned release is called.
+ */
+export function registerMissingPath(path: string): () => void {
+  missingPath = path;
+  return () => {
+    if (missingPath === path) missingPath = null;
+  };
+}
+
+/**
+ * What the canonical link names on `path`, at `address` (the path's own, or its Chinese twin's): none for a path
+ * registered missing, else `canonicalUrlFor`'s.
+ */
+export function currentCanonicalFor(path: string, address: string = path): string | null {
+  return path === missingPath ? null : canonicalUrlFor(address);
 }
