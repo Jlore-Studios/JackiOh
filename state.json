@@ -35648,6 +35648,14 @@
       "verdict_rounds": 1
     },
     "9460": {
+      "failures": 0,
+      "forced": false,
+      "interruptions": 0,
+      "kind": "build",
+      "pending_request": false,
+      "queued_at": "2026-12-26T23:44:00Z",
+      "requested_by": "jgoetzmann-bot",
+      "stop_requested": false,
       "suggestion": true
     },
     "9464": {
