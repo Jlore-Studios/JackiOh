@@ -34410,6 +34410,7 @@
     "9428": {
       "action": "build",
       "asks": [],
+      "died": 0,
       "failures": 0,
       "file_wait": {
         "behind": [
@@ -34425,6 +34426,7 @@
         "since": "2026-12-26T11:38:25Z",
         "why": "#9405, which it waited behind, no longer shares a file with it, so it may be built"
       },
+      "forced": false,
       "handoff": {
         "at": "2026-12-26T13:01:59Z",
         "family": "claude",
