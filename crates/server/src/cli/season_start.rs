@@ -68,7 +68,7 @@ async fn connect(connection_string: &str, keys: crate::seal::EngineKeys) -> anyh
         .max_connections(10)
         .idle_timeout(Duration::from_secs(10))
         .acquire_timeout(Duration::from_secs(10))
-        .connect(connection_string)
+        .connect_with(crate::db::token::connect_options(connection_string).await?)
         .await?;
     Ok(Db::Pg(pool, std::sync::Arc::new(keys)))
 }

@@ -9,5 +9,6 @@ pub mod migrate;
 pub mod pg;
 pub mod stats_files;
 pub mod store;
+pub mod token;
 
 pub use store::*;
