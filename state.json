@@ -63231,6 +63231,10 @@
       "9487": {
         "at": "2026-12-26T23:43:37Z",
         "why": "Confirmed: delete_queue (battles.rs:1119) asks only cancel, which answers true once open_battle has taken both players out (battles.rs:463), so Leave gets 204 with a rated battle on, and RushChallenges.tsx:71 hides the notice there. Keep the fix to the one read after cancel."
+      },
+      "9488": {
+        "at": "2026-12-26T23:43:40Z",
+        "why": "Confirmed: standings (presence.rs:179-186) never reads battlegrounds_playing, though R9256005 says a live seat is in a game to every other door and queue.rs:925 obeys it. One fix there covers friends, both challenges and lobbies. Keep it to one read, skipped while the mode is closed."
       }
     },
     "auto_approved": [
