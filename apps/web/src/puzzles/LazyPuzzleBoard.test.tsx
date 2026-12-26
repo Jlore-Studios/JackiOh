@@ -274,6 +274,10 @@ describe("R9337000 a picked puzzle waits for the engine and the board", () => {
     expect(await screen.findByTestId(puzzlesTestid.rushScore)).toHaveTextContent("3");
     expect(settingUp()).not.toBeNull();
     expect(screen.getByTestId(puzzlesTestid.rushClock)).toBeInTheDocument();
+    // The screen can be drawn a moment before its effect asks for the download that fails.
+    await waitFor(() => {
+      expect(engine.asked).toBeGreaterThan(0);
+    });
 
     await engineFails();
     expect(notice()).not.toBeNull();
