@@ -32239,6 +32239,19 @@
         "why": "no hard line holds: one filter in one card script in crates/cards plus its kept script, ruling and fragment, about 6 files, nothing in crates/engine/src or crates/ai/src and no migration"
       },
       "failures": 0,
+      "file_wait": {
+        "behind": [
+          9404,
+          9363,
+          9293
+        ],
+        "building": [],
+        "ends": "2026-12-26T11:19:42Z",
+        "paths": [
+          "crates/cards/src/history.rs"
+        ],
+        "since": "2026-12-26T09:19:42Z"
+      },
       "forced": false,
       "handoff": {
         "at": "2026-12-26T05:34:20Z",
