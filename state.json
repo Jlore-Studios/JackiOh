@@ -35941,9 +35941,13 @@
     "what": "build #9459 on claude-8"
   },
   "last_sweep": {
-    "at": "2026-12-26T16:43:29Z",
+    "at": "2026-12-26T16:51:19Z",
     "notes": [
-      "runner gate: started 1 of 1 waiting run(s) (run 51974991636 on claude/9323-database-token, 33 job(s)); run 47900712412 on claude/issue-2629-security-code-items is dead (queued with no job since 2026-12-07T19:28:41Z), not counted, and could not be cancelled (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.), nor by force (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/force-cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.)"
+      "#9252 is held for `claude-4` until 12:00 (5-hour usage is 70%, too close to its 70% cap to start a long run (it starts under 60%))",
+      "#9451 is held for `claude-4` until 12:00 (5-hour usage is 70%, too close to its 70% cap to start a long run (it starts under 60%))",
+      "#9462: typed it Task",
+      "#9461: typed it Task",
+      "#9460: typed it Task"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -36649,7 +36653,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-26T16:43:29Z",
+  "loop_tick": "2026-12-26T16:51:19Z",
   "machine_disk": {
     "issue": null,
     "reading": {
