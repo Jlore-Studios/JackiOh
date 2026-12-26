@@ -35508,6 +35508,23 @@
     "9450": {
       "action": "plan",
       "asks": [],
+      "file_wait": {
+        "behind": [
+          9404,
+          9372,
+          9293,
+          9065
+        ],
+        "building": [],
+        "ends": "2026-12-26T18:05:49Z",
+        "paths": [
+          "crates/tools/src/golden.rs",
+          "crates/tools/README.md",
+          "docs/v0.3.0/SURFACE.md",
+          "crates/tools/tests/fixtures/stinkyscape-golden.json"
+        ],
+        "since": "2026-12-26T16:05:49Z"
+      },
       "handoff": {
         "at": "2026-12-26T15:55:39Z",
         "family": "claude",
