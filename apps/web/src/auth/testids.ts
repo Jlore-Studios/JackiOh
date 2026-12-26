@@ -31,8 +31,6 @@ export const landingTestid = {
   showcaseLine: "landing-showcase-line",
   showcaseStage: "landing-showcase-stage",
   showcaseFx: "landing-showcase-fx",
-  /** R9230000: what the game is, below the first screen of a signed-out visitor's home page. */
-  about: "landing-about",
 } as const;
 
 export function landingFanCardTestid(index: number): string {

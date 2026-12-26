@@ -16,7 +16,7 @@ import { cardDetailChunk, resetCardDetailPrefetchForTests } from "../cards/inspe
 import { LONG_PRESS_MS } from "../cards/inspect/constants.ts";
 import { CARD_SETTINGS_DEFAULTS, writeCardSettings } from "../cards/settings.ts";
 import { INSPECT_DETAIL, INSPECT_HOVER } from "../cards/inspect/testids.ts";
-import { formatNumber, resetLocaleForTests, setLocale } from "../i18n/i18n.ts";
+import { formatNumber } from "../i18n/i18n.ts";
 import { paths } from "../net/navigate.ts";
 import { __resetSettingsForTests, writeSettings } from "../settings/store.ts";
 import { REDUCED_MOTION_QUERY } from "../settings/motion.ts";
@@ -939,46 +939,31 @@ describe("R765 the main menu's live-game banner", () => {
   });
 });
 
-// #9230: what the game is, below the first screen, for a visitor with no account.
+// R9367000: the home page draws none of the static page's words about the game, to anyone.
 
-const ABOUT_LINKS = [
-  ["Practice", paths.practice],
-  ["Tutorial", paths.tutorial],
-  ["Almanac", paths.almanac],
-  ["Patch notes", paths.patchNotes],
-] as const;
+/** Fragments of the static page's text (`landingAbout.ts`); `textContent` holds a hidden copy's too. */
+const STATIC_WORDS = ["is a 1v1 card game", "How it plays", "Ways to play", "-card deck", "The cards come in", "Play the AI in your browser"] as const;
 
-describe("R9230000 the home page says what the game is", () => {
-  it("R9230000 signed out, the home page describes the game and links Practice, the Tutorial, the Almanac and the patch notes", async () => {
-    render(<LandingRoute />);
-    const about = await screen.findByTestId(landingTestid.about, undefined, SLOW);
-    expect(landing()).toHaveAttribute("data-account", "anonymous");
-    expect(about).toHaveAccessibleName("About JackiOh");
-    expect(about.firstElementChild).toHaveTextContent("JackiOh is a 1v1 card game where you summon Units into lanes");
-    expect(within(about).getAllByRole("heading", { level: 2 }).map((heading) => heading.textContent)).toEqual([
-      "How it plays",
-      "Ways to play",
-    ]);
-    const links = within(about).getAllByRole("link");
-    expect(links.map((link) => [link.textContent, link.getAttribute("href")])).toEqual(ABOUT_LINKS);
-    // R2122000: a row of controls, not running text, so each takes 44 px under a finger (spec 47 measures it).
-    for (const link of links) expect(link.closest("p, label"), link.textContent).toBeNull();
-    // Below the first screen: the hero is unchanged and the floor follows.
-    expect(about.previousElementSibling).toHaveClass("landing-hero");
-    expect(about.nextElementSibling).toHaveClass("landing-floor");
-
-    for (const [name, path] of ABOUT_LINKS) {
-      at("/");
-      const notPrevented = fireEvent.click(within(about).getByRole("link", { name }), { button: 0 });
-      expect(window.location.pathname, name).toBe(path);
-      expect(notPrevented, name).toBe(false);
-    }
-  });
-
-  it("R9230000 signed in, and while the account loads, the home page draws no About section", async () => {
-    const none = (): void => {
-      expect(screen.queryByTestId(landingTestid.about)).toBeNull();
+describe("R9367000 the home page draws no text about the game", () => {
+  it("R9367000 the home page draws no text about the game: signed out, signed in, while the account loads", async () => {
+    const none = (state: string): void => {
+      const page = landing();
+      for (const words of STATIC_WORDS) expect(page.textContent, `${state}: ${words}`).not.toContain(words);
+      expect(page.querySelector(`a[href="${paths.practice}"]`), `${state}: Practice`).toBeNull();
+      expect(page.querySelector(`a[href="${paths.tutorial}"]`), `${state}: Tutorial`).toBeNull();
+      // The footer's own, and no second one in a link row.
+      expect(page.querySelectorAll(`a[href="${paths.almanac}"]`), `${state}: Almanac`).toHaveLength(1);
+      expect(page.querySelectorAll(`a[href="${paths.patchNotes}"]`), `${state}: Patch notes`).toHaveLength(1);
+      expect(page.querySelector(".landing-hero")?.nextElementSibling, `${state}: below the hero`).toHaveClass("landing-floor");
     };
+
+    // Signed out, once the account is known to be nobody's.
+    render(<LandingRoute />);
+    await waitFor(() => {
+      expect(landing()).toHaveAttribute("data-account", "anonymous");
+    }, SLOW);
+    none("signed out");
+    cleanup();
 
     // Loading, past the slow notice that offers Account.
     vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
@@ -986,12 +971,12 @@ describe("R9230000 the home page says what the game is", () => {
     serve("hang");
     render(<LandingRoute />);
     expect(landing()).toHaveAttribute("data-account", "loading");
-    none();
+    none("loading");
     await act(async () => {
       await vi.advanceTimersByTimeAsync(GATE_SLOW_NOTICE_SECONDS * 1000);
     });
     expect(screen.getByTestId(landingTestid.account)).toBeInTheDocument();
-    none();
+    none("loading, slow");
     cleanup();
     vi.useRealTimers();
 
@@ -1003,7 +988,7 @@ describe("R9230000 the home page says what the game is", () => {
     await waitFor(() => {
       expect(landing()).toHaveAttribute("data-account", "signed-in");
     }, SLOW);
-    none();
+    none("signed in");
     cleanup();
 
     // A failed read with a stored session counts as signed in.
@@ -1014,23 +999,6 @@ describe("R9230000 the home page says what the game is", () => {
     await waitFor(() => {
       expect(landing()).toHaveAttribute("data-account", "signed-in");
     }, SLOW);
-    none();
-  });
-
-  it("R9230000 the About section follows a language switch", async () => {
-    render(<LandingRoute />);
-    const about = await screen.findByTestId(landingTestid.about, undefined, SLOW);
-    try {
-      await act(async () => {
-        await setLocale("zh-CN");
-      });
-      expect(within(about).getByRole("heading", { name: "玩法规则" })).toBeInTheDocument();
-      expect(within(about).getByRole("link", { name: "练习模式" })).toHaveAttribute("href", paths.practice);
-      expect(about).not.toHaveTextContent("How it plays");
-    } finally {
-      act(() => {
-        resetLocaleForTests();
-      });
-    }
+    none("failed read");
   });
 });

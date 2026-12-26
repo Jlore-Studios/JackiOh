@@ -7,7 +7,7 @@ import { dirname, join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 import { createElement } from "react";
 
-import { render, screen } from "@testing-library/react";
+import { render } from "@testing-library/react";
 import { CATALOG } from "@jackioh/cards";
 import { DECK_SIZE, GLITCH_DEF_ID, HERO_HEALTH, MAX_MANA } from "@jackioh/engine/config";
 import type { CardDefs } from "@jackioh/shared";
@@ -33,7 +33,6 @@ import {
   versionEntryOf,
   writeStaticPages,
 } from "../static-pages.ts";
-import { landingTestid } from "./auth/testids.ts";
 import DevelopersPage from "./bots/DevelopersPage.tsx";
 import { CardFace } from "./cards/CardFace.tsx";
 import { faceModel } from "./cards/model.ts";
@@ -48,7 +47,6 @@ import { FIXTURE_PATCHES, FIXTURE_SNAPSHOTS, M1, M2, TIERED_PATCHES, TIERED_SNAP
 import type { Patch, Snapshot } from "./patches/source.ts";
 import CopyrightRoute from "./routes/copyright.tsx";
 import PrivacyRoute from "./routes/privacy.tsx";
-import LandingRoute from "./routes/landing.tsx";
 import TermsRoute from "./routes/terms.tsx";
 import { SHIPPED_SETS } from "./wire/catalog.ts";
 import { BOT_API_LIVE } from "./wire/serverConfig.ts";
@@ -423,32 +421,20 @@ describe("the static pages", () => {
     }
   });
 
-  it("R9230000 the client's About section and the static home page say the same words", async () => {
-    // No stored session, so the client is a signed-out visitor's and draws the section without a request.
-    window.localStorage.clear();
-    const { unmount } = render(createElement(LandingRoute));
-    const about = await screen.findByTestId(landingTestid.about);
-    const words = (root: ParentNode, selector: string): string[] =>
-      [...root.querySelectorAll(selector)].map((el) => norm(el.textContent));
-    const hrefs = (root: ParentNode, selector: string): (string | null)[] =>
-      [...root.querySelectorAll(selector)].map((el) => el.getAttribute("href"));
-    const client = {
-      headings: words(about, "h2"),
-      paragraphs: words(about, "p"),
-      links: words(about, ".landing-about-links a"),
-      hrefs: hrefs(about, ".landing-about-links a"),
-    };
-    unmount();
-
+  it("R9230000 the static home page holds the description, both sections and the four links inside .static-body", () => {
     const body = real()(paths.landing).doc.querySelector("#root .static-body");
     if (body === null) throw new Error("the home page has static text");
-    expect({
-      headings: words(body, "section h2"),
-      // The description, then each section's paragraphs; the last `<p>` is the links.
-      paragraphs: words(body, "p:not(:last-of-type), section p"),
-      links: words(body, ":scope > p:last-of-type a"),
-      hrefs: hrefs(body, ":scope > p:last-of-type a"),
-    }).toEqual(client);
+    expect(norm(body.querySelector("p")?.textContent)).toContain("JackiOh is a 1v1 card game where you summon Units into lanes");
+    expect([...body.querySelectorAll("section h2")].map((el) => norm(el.textContent))).toEqual(["How it plays", "Ways to play"]);
+    for (const element of body.querySelectorAll("section")) expect(norm(element.querySelector("p")?.textContent)).not.toBe("");
+    expect(
+      [...body.querySelectorAll(":scope > p:last-of-type a")].map((el) => [norm(el.textContent), el.getAttribute("href")]),
+    ).toEqual([
+      ["Practice", "/practice"],
+      ["Tutorial", "/tutorial"],
+      ["Almanac", "/almanac"],
+      ["Patch notes", "/patch-notes"],
+    ]);
   });
 
   it("give every public page text of its own beyond its title and description", () => {

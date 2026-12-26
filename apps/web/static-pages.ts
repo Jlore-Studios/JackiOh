@@ -52,7 +52,7 @@ export type PublicPage = {
 export const listedPages = (pages: readonly PublicPage[]): readonly PublicPage[] => pages.filter((page) => page.listed !== false);
 
 export const PUBLIC_PAGES: readonly PublicPage[] = [
-  // Build-time only, so `t()` answers English here (#9230).
+  // #9230, R9230000: from `landingAbout.ts`, which the build alone reads (R9367000).
   { path: paths.landing, description: landingDescription() },
   {
     path: paths.practice,
@@ -196,7 +196,7 @@ function developersText(): string {
   );
 }
 
-/** #9230, R9230000: `/`'s text, from `landingAbout.ts` as the client draws it, and its four links. */
+/** #9230, R9230000: `/`'s text, from `landingAbout.ts`, and its four links. */
 function landingText(): string {
   const { sections, links } = landingAbout();
   return (
@@ -211,7 +211,7 @@ function landingText(): string {
 
 /** Each page's own text, after its description, for a reader that runs no script. /privacy, /terms and /copyright quote their routes word for word (static-pages.test.ts checks). */
 export const PAGE_TEXT: Readonly<Partial<Record<string, string>>> = {
-  // #9230, R9230000: the words a signed-out visitor's home page draws, from the client's own module.
+  // #9230, R9230000: for a reader that runs no script alone; the client draws none of it (R9367000).
   [paths.landing]: landingText(),
   [paths.practice]:
     section(
