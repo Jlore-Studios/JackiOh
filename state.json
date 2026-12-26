@@ -33563,6 +33563,13 @@
     "9416": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-26T10:04:23Z",
+        "difficulty": "medium",
+        "provider": "claude-3",
+        "tier": "strong",
+        "why": "No hard line holds: two web components, one shared piece, tests and a small ruling-note edit in about 6 files, with no engine, AI, cross-crate design or migration work"
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
