@@ -1287,6 +1287,9 @@
     ],
     "hit-areas.cy.tsx": [
       "apps/web/src/",
+      "apps/web/src/auth/",
+      "apps/web/src/practice/",
+      "apps/web/src/puzzles/",
       "apps/web/src/wire/",
       "e2e/support/config.ts",
       "e2e/support/hitAreas.ts"
