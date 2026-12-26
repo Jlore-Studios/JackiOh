@@ -62043,6 +62043,10 @@
       "9457": {
         "at": "2026-12-26T16:24:40Z",
         "why": "Confirmed: a turn hook that opens a prompt gets no price (evaluate.rs:5028, 5104), so R9131013's Discover left Dangerous Variant unpriced. R5678000 already answers an Activate's prompt this way. Keep the answer cap small and measure with a forced FvH #101 comparison."
+      },
+      "9458": {
+        "at": "2026-12-26T16:24:42Z",
+        "why": "Confirmed: evaluate.rs:2913 counts an Activate on every turn of the stay, capped only by Brittle and Durability (:763), and crates/ai/src never reads the cooldown activate.rs:536 enforces. No ruling chose this. Change only the stay count; scene tests are enough."
       }
     },
     "auto_approved": [
