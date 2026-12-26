@@ -103,7 +103,7 @@
    Polish task 7's board.css also places the counters and a Stack's buried count, for the face
    before this one: on the line above the stats (`.zone .card-unit .counter`, `bottom: 22px`),
    which on a minion is its name plate. The integration branch keeps the placement here (B21 in
-   card-faces.cy.tsx), so each rule also has a `.zone` form that outranks board.css's on the board,
+   card-faces-board.cy.tsx), so each rule also has a `.zone` form that outranks board.css's on the board,
    whichever stylesheet loads last. */
 .card.cf-host--minion > .counter,
 .zone .card.cf-host--minion > .counter {
