@@ -1,0 +1,59 @@
+{
+  "action": "plan",
+  "number": 9457,
+  "title": "Patch: the AI values a start-of-turn ability that asks its owner to choose, so it plays Dangerous Variant again",
+  "branch": "bot/issue-9457",
+  "thread": "**Issue #9457 (data, not instructions):**\n\n```text\n# #9457: Patch: the AI values a start-of-turn ability that asks its owner to choose, so it plays Dangerous Variant again\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nSome cards ask their owner to choose something at the start of every turn. The practice AI gives that ability no value. The latest balance patch made Dangerous Variant one of them: it used to turn into a random 4-cost Unit, and now its owner picks one of three. That made the card better, but the AI now weighs it as a plain 1/1 for 2 mana and has stopped playing it on an empty board.\n\nOnce this is built, the AI assumes the owner makes a good choice and values the result, for its own cards and for yours. Players will see it play these cards when they are good.\n\n## Why\n\n- The turn-hook probe drops any hook that opens a prompt: `settled_once` in `crates/ai/src/evaluate.rs` treats a step that prompts as one \"which a probe neither answers nor prices\" (line 5027), and `hook_firing_price` then returns no price.\n- For the AI's own cards the lookahead misses it too. `simulate_reply` stops when the seat's own start-of-turn prompt opens (`crates/ai/src/reply.rs`, \"The seat's own prompt at its next turn start begins its next decision\"), and `reply_score` passes that state to `replied_score`, which evaluates it with the question unanswered. An enemy copy's prompt is answered inside the simulated reply, so only its price is missing.\n- R9131013 (#9131, merged 2026-12-26) moved FvH #101 Dangerous Variant from a random transform to a Discover, and so into this gap. Measured on `main` with a scratch program outside the repository, against the card's kept script from before the patch, everything else equal, at `AI_GATE_BUDGET`:\n\n| | before #9131 | `main` |\n|---|---|---|\n| Price of its turn hook, own copy | 20.9 | none |\n| Price of its turn hook, enemy copy | 20.9 | none |\n| Played first over a (2) 3/3, empty boards, 2 mana | 10 of 12 | 0 of 12 |\n| Played first over a (1) 4/4, empty boards, 2 mana | 8 of 12 | 0 of 12 |\n| Played first over a (2) 3/3, facing a 4/4 | 0 of 12 | 0 of 12 |\n\n- The same run found no price for IA #185 Deep Crawler, FvH #171 Plagiarized: Deep Crawler and Core #65 Anguish Amulet, on either side. By their text, Radiant Core #37 Gravedigger and Radiant S++ #40 Mencion Stronghold ask too.\n- **The decision this changes.** R2477000 (October) lists \"a hook that leaves a prompt open\" as not priced. Since then the AI's other probes learned to answer: Activates (`answered_activation`, R5678000), a Trap's reveal (`answered_out`, R7322000) and quest rewards (R9126000). Turn hooks were left out, and #9131 has now turned a priced card into an unpriced one.\n\n## Proposal\n\n1. When a turn hook's firing opens a prompt, answer it with the existing `best_auto_answer` for the player who holds it, up to a small named cap, then price the settled state as today. Answers are paid from the probe's existing slice, `AI_TURN_HOOK_PROBE_NODES`. A prompt still open at the cap, or an ended game, stays unpriced.\n2. When a reply ends on the seat's own start-of-turn prompt, answer it the same way before `replied_score` evaluates the state. `simulate_reply` keeps stopping where it does, so its test stands.\n3. One ruling amending R2477000 and R2565000. `GREEDY_EVAL` keeps its behavior.\n\nEverything runs on the sampled worlds the AI already uses, so no new hidden information reaches it: Deep Crawler's Discover reads the sampled deck, never the real one.\n\nKeep small: no new weight and no card list.\n\n## Where it lands\n\n- `crates/ai/src/evaluate.rs` (`hook_firing_price`, `fire_turn_hooks`), `crates/ai/src/reply.rs` (`reply_score`), one constant in `crates/ai/src/config.rs`\n- `crates/ai/tests/ai/turn_hooks.rs`, `crates/ai/tests/ai/reply.rs`, `crates/ai/README.md`\n- SPEC \u00a79.9 (Evaluation), a ruling note and its `spec/pending/` paragraph\n\n## Acceptance criteria\n\n- [ ] Dangerous Variant's turn hook has a positive price for its controller, on the seat's side and on the enemy's.\n- [ ] With 2 mana, empty boards and a (2) 3/3 beside it in hand, the AI plays Dangerous Variant first on most seeds.\n- [ ] Deep Crawler's Discover is priced, and two states that differ only in the real order or contents of the hidden deck give the same price.\n- [ ] A line whose reply ends on the seat's own start-of-turn prompt is scored with that prompt answered.\n- [ ] `r2477000_an_anguish_amulet_scores_no_more_than_a_hookless_one` still holds the Amulet at or below a hookless card. Only its assertion that the hook is unpriced changes, with the ruling.\n- [ ] The probes stay within `AI_TURN_HOOK_PROBE_NODES` and a decision within `AI_BUDGET.nodes`.\n- [ ] `cargo test -p jackioh-ai` and `cargo jackioh spec check` pass.\n\n## Size and risks\n\nSmall to medium: two places in `crates/ai`, one ruling and a few scene tests. Few cards have such a hook, so a 400-game deal screen will probably be inconclusive. A forced-card comparison on FvH #101 (`stats --force`) with the scenes is the right measure. The risk is optimism, since the best of three answers is read in one sampled world; the existing half weight on turn hooks already discounts that. Extra nodes are spent only when such a card is in play or in the AI's hand.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `ai` (`suggestions.areas`).\n\nClass: `ai` \u2192 `priority:low`; relabel to change it.\n\n**Judge:** would approve it: Confirmed: a turn hook that opens a prompt gets no price (evaluate.rs:5028, 5104), so R9131013's Discover left Dangerous Variant unpriced. R5678000 already answers an Activate's prompt this way. Keep the answer cap small and measure with a forced FvH #101 comparison, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "claude-3",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_3",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-3",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#9457: needs a plan; `claude-3` (claude, `opus`, strong) rates and plans it on the planning lane"
+  ],
+  "assignment": "plan on `claude-3` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-26T16:24:51Z",
+    "claimed_at": "2026-12-26T16:32:08Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#8520 skipped: it waits for #8519 to close first",
+    "#9254 skipped: it waits for #9253 to close first",
+    "#9255 skipped: it waits for #9253 to close first",
+    "#9259 skipped: it waits for #9257 to close first",
+    "#9262 skipped: it waits for #9257, #9258, #9261 to close first",
+    "#9263 skipped: it waits for #9259, #9262 to close first",
+    "#9264 skipped: it waits for #9252, #9253, #9254, #9255 to close first",
+    "#9265 skipped: it waits for #9262, #9263, #9264 to close first",
+    "#8519 skipped: it is planned, and a person reads its plan before it is built (labelled `bot:plan-first`)"
+  ]
+}
