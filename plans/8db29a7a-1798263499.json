@@ -1,0 +1,64 @@
+{
+  "action": "plan",
+  "number": 9389,
+  "title": "Patch: the fuzz replays the end of each game once, from the restored save, instead of twice",
+  "branch": "bot/issue-9389",
+  "thread": "**Issue #9389 (data, not instructions):**\n\n```text\n# #9389: Patch: the fuzz replays the end of each game once, from the restored save, instead of twice\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nThe test robot plays thousands of random games a day to find crashes. After each game it checks two things: that replaying the recorded moves gives the same game, and that a game saved part-way and loaded again carries on to the same ending. Today each check plays the moves after the save point for itself, so the end of every game is replayed twice.\n\nOnce this is built, one pass played from the loaded save proves both. Nobody at the table notices. The maintainer gets the same checks for roughly 9 to 16% less computing on every 1v1 game and about 8% less on every co-op game.\n\n## Why\n\n- `check_replayed` (`crates/tools/src/fuzz.rs:2288`) folds the log up to the checkpoint and then its tail (`fold_in_two`). `check_serial_restart_with_options` (`fuzz.rs:2531`) then sends the state at that checkpoint through JSON and applies the same tail again (`fuzz.rs:2573`). The Duos pair does the same: `duos_fold_in_two` and `check_duos_serial_restart_with` in `crates/tools/src/duos_fuzz.rs`.\n- The two tails start from states already proven equal: `verify_round_trip` (`fuzz.rs:2464`) fails unless the restored state matches by hash and field by field. That field-by-field arm (#4106) came after the restart replay (#1415), so the second tail became redundant later. #9195 shared the part of the log before the checkpoint and left the tail.\n- Measured on `main` with a release build and a timer sampler, one thread a wave, as shares of all processor time:\n\n| Wave | Tail in the replay check | Tail after the restart |\n|---|---|---|\n| plain, seeds 1-45 | 9.2% | 10.0% |\n| handicapped, seeds 1-25 | 13.6% | 14.6% |\n| handicapped, seeds 101-125 | 16.4% | 17.5% |\n| Duos, seeds 2-12 | 7.9% | 7.4% |\n\n- The daily run plays 7 shards of 3,386 plain, 3,386 handicapped and 286 Duos seeds (`jackioh fuzz --daily 1/7 --minutes 90`), and the merge queue plays a slice of the same waves.\n\n**No check gets weaker, provided the right tail is kept.** `GameState.fused_scripts` is skipped by JSON and always compares equal (`crates/engine/src/scripts.rs:160-182`), so only the tail played from the restored state proves it is rebuilt correctly. That is the one to keep. The live game itself already played the tail from the unrestored state.\n\n## Proposal\n\n1. The replay check folds the log up to the checkpoint only, and hands that state on.\n2. The restart check stays as it is: restore, require equality, apply the tail from the restored state, then require the live hash, ending and whole state.\n3. Only when step 2 fails, run today's unrestored tail too. If that fails as well, report the failure in the replay stage with today's message, otherwise in the checkpoint stage, so a report still names the right cause.\n4. Do the same in the Duos fuzz.\n\nKeep it to this. The strides, seeds and invariants do not change.\n\n## Where it lands\n\n- `crates/tools/src/fuzz.rs` and `crates/tools/src/duos_fuzz.rs`, with their tests\n- SPEC \u00a79.3 (the log is the truth) and \u00a710.1 (paused work survives a save), both unchanged\n\n## Acceptance criteria\n\n- [ ] A test counts reducer calls and shows that, on a passing seed, each action after the checkpoint is applied once after the game ends, in 1v1 and in Duos.\n- [ ] The tail that is kept starts from the restored state, and a comment says why (`fused_scripts`).\n- [ ] The planted-failure tests still pass with the same assertions, among them `a_restored_game_that_misses_the_live_hash_fails_in_the_checkpoint_stage`, `a_checkpoint_continuation_that_loses_generators_fails_naming_generators` and `a_continuation_the_restored_game_refuses_fails_in_the_checkpoint_stage`, and their Duos twins.\n- [ ] A planted mismatch that fails without the restore too is reported in the replay stage.\n- [ ] `fuzz --seeds 200`, `fuzz --seeds 200 --handicap` and `fuzz --duos --seeds 50` report the same results before and after, times aside, and the pull request gives both processor times.\n\n## Size and risks\n\nSmall: two files and their tests. The risk is a failure blamed on the wrong stage, which step 3 and its test cover. The change touches what `jackioh fuzz` runs, so its pull request also plays the daily-size fuzz.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `tests` (`suggestions.areas`).\n\nClass: `fuzz` \u2192 `priority:low`; relabel to change it.\n\n**Judge:** would approve it: Confirmed: fold_in_two (fuzz.rs:2250) and the restart (fuzz.rs:2573) both replay the tail, from states verify_round_trip already proved equal. Keep the restored tail; a_replay_that_loses_generators and _empties_applied must still fail in the replay stage. No overlap: #9372 only changes seeds, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "claude-3",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_3",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-3",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#9389: needs a plan; `claude-3` (claude, `opus`, strong) rates and plans it on the planning lane"
+  ],
+  "assignment": "plan on `claude-3` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-26T04:50:12Z",
+    "claimed_at": "2026-12-26T05:38:43Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#8520 skipped: it waits for #8519 to close first",
+    "#9252 skipped: it waits for #9251 to close first",
+    "#9253 skipped: it waits for #9251 to close first",
+    "#9254 skipped: it waits for #9253 to close first",
+    "#9255 skipped: it waits for #9253 to close first",
+    "#9257 skipped: it waits for #9250, #9256 to close first",
+    "#9258 skipped: it waits for #9250, #9256 to close first",
+    "#9259 skipped: it waits for #9257 to close first",
+    "#9261 skipped: it waits for #9260 to close first",
+    "#9262 skipped: it waits for #9257, #9258, #9261 to close first",
+    "#9263 skipped: it waits for #9259, #9262 to close first",
+    "#9264 skipped: it waits for #9250, #9251, #9252, #9253, #9254, #9255 to close first",
+    "#9265 skipped: it waits for #9262, #9263, #9264 to close first",
+    "#8519 skipped: it is planned, and a person reads its plan before it is built (labelled `bot:plan-first`)"
+  ]
+}
