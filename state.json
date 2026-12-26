@@ -28087,9 +28087,11 @@
           9356,
           9293,
           9065,
+          9250,
           9256
         ],
         "building": [
+          9250,
           9256
         ],
         "ends": "2026-12-26T04:32:17Z",
@@ -28098,7 +28100,10 @@
           "crates/cards/card-text.yaml",
           "crates/cards/chinese.json",
           "crates/engine/src/subsystems/fuse.rs",
+          "crates/run/src/battlegrounds/bot.rs",
+          "crates/run/src/battlegrounds/view.rs",
           "crates/run/src/battlegrounds/mod.rs",
+          "crates/run/src/battlegrounds/shop_tests.rs",
           "crates/run/README.md",
           "spec/18-battlegrounds.md"
         ],
