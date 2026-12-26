@@ -32314,9 +32314,12 @@
         "behind": [
           9404,
           9293,
-          9065
+          9065,
+          9386
         ],
-        "building": [],
+        "building": [
+          9386
+        ],
         "ends": "2026-12-26T11:19:49Z",
         "paths": [
           "crates/cards/catalog.json",
