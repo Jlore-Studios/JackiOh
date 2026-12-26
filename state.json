@@ -36856,6 +36856,9 @@
       "requested_by": "jgoetzmann-bot",
       "stop_requested": false,
       "suggestion": true
+    },
+    "9488": {
+      "suggestion": true
     }
   },
   "labels_synced": "b38e7fc47aa2afbe",
@@ -63313,13 +63316,6 @@
     ],
     "decided": [
       {
-        "at": "2026-11-24T09:30:59Z",
-        "number": 4685,
-        "title": "Patch: 2v2 spectator authorization and live revocation check both teams' players against blocks",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-11-23T23:07:37Z",
         "number": 4646,
         "title": "Patch: run-sim writes its per-run rows as machine-readable JSONL",
@@ -64709,6 +64705,13 @@
         "at": "2026-12-26T23:44:31Z",
         "number": 9487,
         "title": "Patch: pressing Leave just after the Rush battle queue pairs you takes you to the battle, instead of losing it for you unseen",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-26T23:44:38Z",
+        "number": 9488,
+        "title": "Patch: a friend playing Battlegrounds shows as in a game, and challenges to them are refused as busy",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
