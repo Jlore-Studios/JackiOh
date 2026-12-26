@@ -28556,6 +28556,8 @@
         ],
         "building": [],
         "ends": "2026-12-26T17:32:36Z",
+        "lifted": true,
+        "lifted_at": "2026-12-26T17:41:35Z",
         "paths": [
           "crates/run/src/battlegrounds/mod.rs",
           "crates/run/src/battlegrounds/lobby.rs",
@@ -28571,7 +28573,8 @@
           "spec/18-battlegrounds.md",
           "crates/server/src/config.rs"
         ],
-        "since": "2026-12-26T15:32:36Z"
+        "since": "2026-12-26T15:32:36Z",
+        "why": "it waited 120 minutes behind #9400 and #9438, the most an item waits for files it shares (`hold_minutes`), so it is built anyway"
       },
       "forced": false,
       "handoff": {
