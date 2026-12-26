@@ -58863,6 +58863,10 @@
       "9391": {
         "at": "2026-12-26T04:50:03Z",
         "why": "Confirmed: card-faces weighs 793 s against a 180 s budget (shard-specs.mjs:88, :56), so even an edit to it is left to the daily run; the blocks from line 256 mount one board or a few faces. Time the new file first, and keep B15, R1017002 and the budget as they are."
+      },
+      "9392": {
+        "at": "2026-12-26T04:50:06Z",
+        "why": "Confirmed: StartScreen.tsx:219 tells everyone to sign in, but SPEC \u00a715.1 says the Campaign is not built. This is the part #9340's judge kept. Change only the note, its zh-CN line (3773) and the B14 test, and match docs/dungeon-run.md B14 (line 397), which still says 'coming with accounts'."
       }
     },
     "auto_approved": [
