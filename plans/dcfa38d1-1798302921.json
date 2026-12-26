@@ -1,0 +1,73 @@
+{
+  "action": "build",
+  "number": 9459,
+  "title": "Patch: Airblast Drill and Laser Drill are tested again for the AI's decks, now the rebalance has changed them",
+  "branch": "bot/issue-9459",
+  "thread": "**Issue #9459 (data, not instructions):**\n\n```text\n# #9459: Patch: Airblast Drill and Laser Drill are tested again for the AI's decks, now the rebalance has changed them\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nThe practice AI keeps a short list of cards it never puts in its own decks, because in test games it held them and never played them. Two of the six, Airblast Drill and Laser Drill, were changed by the mana rebalance after they were tested. Airblast Drill no longer needs a Unit sacrificed to play it, which had left it stuck in hand on some turns.\n\nOnce this is built, both cards have been tested again as they are now. If the AI plays them, it can be dealt them again and you will meet them in practice games. If it still doesn't, they stay off with an up-to-date reason. The cards stay legal for players either way.\n\n## Why\n\n- `SHADOW_BAN` (`crates/ai/src/shadow_ban.rs`) bans both on `neverPlayed`, from the report `training/history/sweep-2026-12-24-2.md`. A shadow ban is a measurement (R186), and these two measured cards that have since changed:\n\n| Card | When swept | Now (#9280) |\n|---|---|---|\n| S+ #52 Airblast Drill | (4), \"Tribute 1, GIGA\" | (5), \"GIGA\", no Tribute |\n| S+ #53 Laser Drill | (4), at a max mana of 4 | (5), at a max mana of 5 |\n\n- Airblast Drill's own row fits the Tribute getting in the way: on Hard it was affordable on 33 turns and playable on only 25.\n- The rebalance also rewrote the scene test. The AI used to hold the Drill on a full hand, and `airblast_drill_is_played_on_a_thin_hand_and_on_a_full_one_on_either_tier` (`crates/ai/tests/ai/competence_plays.rs`) now has it played on both. `training/history/screen-8631-weak-cards.md` says \"nothing is left to hold it for\".\n- A quick look on `main` (a scratch program outside the repository, 12 small scenes per face, `AI_GATE_BUDGET`) had Hard play Airblast Drill in 9 of 12 on both faces, and Laser Drill in 9 of 12 on the base face and 12 of 12 Radiant. This is a hint and no verdict: banned Exotic Jelly Bean is played in 12 of 12 of the same scenes, so only the sweep can decide.\n- Nothing will do this by itself. `sweep.yml` starts when the AI's generation moves or a set ships, and a card change does neither.\n- **The decision this respects.** R9186000 refuses to sweep a card again because its result was close, since that would be picking a result. The rule here is different and fixed in advance: every banned card whose printed cost or text changed after its sweep. That is these two. The other four are unchanged and stay out.\n\n## Proposal\n\n1. Run a sweep of record over exactly `stinkyscapeplus-052` and `stinkyscapeplus-053`, both passes, both faces and both tiers, the way `sweep-2026-12-25.md` says it ran: one card per process, with no build or test beside it.\n2. Write the report to `training/history/`, then rebuild both tables with `cargo jackioh sweep --write`. Never edit them by hand.\n3. Take the verdict as it comes, including a second ban, and record it in one ruling.\n4. If `SHADOW_BAN` changes, update `shadowBan` in `crates/ai/generation.json` and record the practice-claim fixture again, as `training/README.md` describes.\n\n## Where it lands\n\n- `training/history/sweep-<date>.md`, `crates/ai/src/shadow_ban.rs` (generated)\n- `crates/ai/tests/ai/shadow_ban.rs`, `crates/ai/generation.json` and the practice-claim fixture, if the table changes\n- A ruling note and its `spec/pending/` paragraph (SPEC \u00a79.9)\n\n## Acceptance criteria\n\n- [ ] The new report covers the two ids and no others, and says what tree and machine it ran on.\n- [ ] `cargo jackioh sweep --check` passes with the new report listed last.\n- [ ] Each card's row, or its absence, is the one the report gives, and the ruling states both verdicts with their play counts.\n- [ ] No other card's ban or watch row changes.\n- [ ] `cargo test -p jackioh-ai shadow_ban` and `cargo jackioh spec check` pass.\n\n## Size and risks\n\nSmall in code, mostly machine time. The last two sweeps took 92 minutes for nine cards and 128 minutes for seven, three at a time, so two cards side by side should take roughly 30 to 60 minutes plus a release build. If the run is cut short, keep the old rows and say so. The result may be that both stay banned, which is still worth having, since the current reasons describe cards that have changed.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `ai` (`suggestions.areas`).\n\nClass: `ai` \u2192 `priority:low`; relabel to change it.\n\n**Judge:** would approve it: Both Drills changed in #9280 after the sweep that banned them. But its own rule names four cards, not two: S+ #69 (cost 2 to 1) and M #26 (3 to 2) also changed since that sweep. Sweep all four, fixed before the first game, and correct the ids in the acceptance criteria, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "claude-8",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_8",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-8",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    },
+    "build": {
+      "provider": "claude-8",
+      "model": "sonnet",
+      "effort": "high",
+      "tier": "medium"
+    },
+    "review": {
+      "provider": "claude-8",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    }
+  },
+  "routing": [
+    "#9459: needs a plan; `claude-8` (claude, `opus`, strong) rates and plans it in a lane of `claude-8` and, unless the plan stops it, `claude-8` (claude, `sonnet`, medium) builds it in the same run, in a fresh session: one lane"
+  ],
+  "assignment": "plan on `claude-8` (claude, `opus`, strong); build on `claude-8` (claude, `sonnet`, medium); review on `claude-8` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "own_review_next": true,
+  "usage_facts": {
+    "queued_at": "2026-12-26T16:25:06Z",
+    "claimed_at": "2026-12-26T16:36:11Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [
+    "#9455: not built yet, waits behind #9065, #9293 and #9445, which edit the same files (`crates/shared/tests/face.rs`, `crates/engine/src/subsystems/fuse.rs`, `crates/cards/src/testing.rs` and 3 more), until 12:35 at most",
+    "#9456: not built yet, waits behind #9065, #9252 (being built now), #9293, #9363 and #9445, which edit the same files (`crates/cards/catalog.json`, `crates/cards/src/history.rs`), until 12:36 at most"
+  ],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#8520 skipped: it waits for #8519 to close first",
+    "#9254 skipped: it waits for #9253 to close first",
+    "#9255 skipped: it waits for #9253 to close first",
+    "#9259 skipped: it waits for #9257 to close first",
+    "#9262 skipped: it waits for #9257, #9258, #9261 to close first",
+    "#9263 skipped: it waits for #9259, #9262 to close first",
+    "#9264 skipped: it waits for #9252, #9253, #9254, #9255 to close first",
+    "#9265 skipped: it waits for #9262, #9263, #9264 to close first",
+    "#8519 skipped: it is planned, and a person reads its plan before it is built (labelled `bot:plan-first`)"
+  ]
+}
