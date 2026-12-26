@@ -34993,6 +34993,8 @@
       }
     },
     "9440": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-26T12:52:27Z",
@@ -35006,8 +35008,11 @@
         "trail": "- Bash: {\"command\": \"cat .bot-notes.md; echo ------; cat .bot-journal.md; echo -----; git status; git log --oneline -3\"}\n- Bash: {\"command\": \"cat e2e/cypress/component/card-faces.cy.tsx\"}\n- Bash: {\"command\": \"cat e2e/support/layout.ts; cat e2e/scripts/spec-map.json | head -80; grep -n \\\"card-faces\\\" -r e2e apps/web/src scripts crates docs .github 2>/dev/null | grep -v node_modules | grep -v \\\u2026\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-9391/e2e/cypress/component/card-faces.cy.tsx\"}\n- Bash: {\"command\": \"sed -n 920,1010p e2e/scripts/spec-map.json; sed -n 130,320p apps/web/src/net/e2e-smoke-selection.test.ts; sed -n 95,115p apps/web/src/cards/cards.css; sed -n 40,100p e2e/scripts/shard-sp\u2026\n- Bash: {\"command\": \"grep -rn \\\"card-faces\\\" spec docs/*.md e2e/README.md apps/web/README.md 2>/dev/null | grep -v \\\"^spec/history\\\" | head -20; cat > .bot-notes.md.state <<'EOF'\\n## State (builder, sonnet)\\\u2026\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='e2e/cypress/component/card-faces.cy.tsx'\\nlines=open(p).read().split('\\\\n')\\nassert lines[252]=='/* Radiant frames, B13/B14 */', lines[252]\\nmoved='\\\\n'.join(lines[\u2026\n- Bash: {\"command\": \"diff <(git show HEAD:e2e/cypress/component/card-faces.cy.tsx | sed -n '253,$p') <(sed -n '/^\\\\/\\\\* Radiant frames/,$p' e2e/cypress/component/card-faces-board.cy.tsx); echo ---; diff <(gi\u2026\n- said: The move is clean: the moved blocks differ from the original only in the timeout's name, and every test title is still there. Next I'll build the WebAssembly and run the static checks.\n- Bash: {\"command\": \"printf -- '- split written and verified by diff; building wasm, then tests/typecheck/lint.\\\\n' >> .bot-notes.md && sh scripts/build-wasm.sh > /tmp/wasm-9391.log 2>&1; echo wasm $?; tail \u2026\n- Bash: {\"command\": \"pnpm --dir apps/web exec vitest run src/net/e2e-smoke-selection.test.ts src/net/e2e-flake-scripts.test.ts 2>&1 | tail -30; echo \\\"== typecheck\\\"; pnpm --dir e2e typecheck:component 2>&1 \u2026\n- Bash: {\"command\": \"(cargo test -p jackioh-tools --test acceptance helpers_ 2>&1 | tail -15); cargo jackioh spec check 2>&1 | tail -5; cargo jackioh comments check 2>&1 | tail -5; cargo jackioh patches chec\u2026\n- said: Selection and flake-script tests pass (74/74), and typecheck, eslint, `spec check`, `comments check`, `patches check` and the shared-helper scan are clean. Now the new file in Chrome.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9391/e2e && pnpm typecheck 2>&1 | tail -3; printf -- '- static checks green; running card-faces-board in pinned Chrome.\\\\n' >> ../.bot-notes.md; E2E_\u2026\n- said: The new file passes: 20 of 20, with a Cypress duration of 3 seconds, far under the 180 s budget. Now the slow sweep, `card-faces.cy.tsx`, in the background (the plan expects 9 to 15 minutes).\n- Bash: {\"command\": \"printf -- '- card-faces-board: 20/20, 3 s. Running card-faces.cy.tsx in background, log /tmp/cy-faces.log.\\\\n' >> ../.bot-notes.md; E2E_CHROME_PIN=1 pnpm exec cypress run --component --b\u2026\n- said: While that runs, one check on my earlier results: the new file is still untracked, so I want to know whether `comments check` and `spec check` actually read it.\n- Grep: {\"pattern\": \"ls-files|read_dir|walk\", \"path\": \"/home/runner/work/_temp/work/item-9391/crates/tools/src\", \"glob\": \"*{comment,spec,helpers}*.rs\", \"output_mode\": \"content\"}\n- said: `comments check` includes untracked files and `spec check` walks the filesystem, so both results cover the new file. Waiting on the sweep now.\n- Bash: {\"command\": \"until grep -qE \\\"Run Finished|Cypress could not|Error:.*browser\\\" /tmp/cy-faces.log; do sleep 20; done; grep -E \\\"\\u2713|\\u2716|passing|failing|Duration:|Tests:|Passing:|Failing:\\\" /tmp/\u2026\n- Bash: {\"command\": \"grep -E \\\"\\u2713|\\u2716|\\u2718|passing|failing|pending|[0-9]+\\\\) \\\" /tmp/cy-faces.log | head -40; ls -la /tmp/cy-faces.log; date\", \"description\": \"Check the whole-catalog spec's progress\u2026\n- said: The sweep has passed 4 of its 12 tests after about 8.5 minutes. The other eight draw smaller sets, so I'll keep waiting.\n- Bash: {\"command\": \"timeout 590 sh -c 'until grep -qE \\\"Run Finished\\\" /tmp/cy-faces.log; do sleep 20; done'; echo $?; grep -E \\\"\\u2713|\\u2716|passing|failing|Duration:|Tests:|Passing:|Failing:\\\" /tmp/cy-fa\u2026\n- said: Both files pass in Chrome. One last thing to check for the description: whether a change that only touches card faces, without editing the spec, actually picks up the new file.\n- Bash: {\"command\": \"for p in \\\"apps/web/src/cards/cards.css\\\" \\\"apps/web/src/cards/CardFace.tsx\\\" \\\"apps/web/src/game/Card.tsx\\\" \\\"$(cd .. && { git diff --name-only HEAD; git ls-files --others --exclude-sta\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9391/e2e && for p in apps/web/src/cards/cards.css apps/web/src/cards/CardFace.tsx apps/web/src/game/Card.tsx; do echo \\\"== $p\\\"; JACKIOH_CHANGED_PATH\u2026\n- tool error: Exit code 1 == apps/web/src/cards/cards.css smoke: left to the daily run: classic-scenes.cy.tsx, board-marks.cy.tsx, hand-fan-resize.cy.tsx, core-scenes.cy.tsx, card-depth.cy.tsx, starship-cosmetics.\u2026\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='.bot-notes.md'\\ns=open(p).read()\\ns=s.replace('''- Done: -\\n- Next: split spec, layout.ts exports, spec-map, selection test, cards.css comment, run checks + both sp\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: a pull request that changes card faces runs their board, prompt and in-play checks, split from the whole-catalog sweep\"} --> The board, set-mark, prompt and in-play card face checks now live in `e2e/cypress/component/card-faces-board.cy.tsx`, which fits\u2026"
       },
       "issue": 9391,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-26T13:47:31Z",
         "from_run": "51950411199",
         "gates": [
           {
@@ -35129,7 +35134,11 @@
         "source": "build",
         "until": "2026-12-26T14:16:19Z"
       },
+      "pending_request": false,
+      "provider": "claude-8",
       "queued_at": "2026-12-26T13:46:19Z",
+      "run_id": "pending:0dc2f913-1798292817",
+      "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
         "artifact": 17914888955,
@@ -35147,6 +35156,9 @@
         "provider": "claude-8",
         "run": "51950411199"
       },
+      "started_at": "2026-12-26T13:47:31Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -35160,9 +35172,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-26T13:21:22Z",
+    "at": "2026-12-26T13:47:31Z",
     "url": "",
-    "what": "build #9428 on claude-6"
+    "what": "review #9440 on claude-8"
   },
   "last_sweep": {
     "at": "2026-12-26T13:42:10Z",
