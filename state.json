@@ -37920,7 +37920,9 @@
     },
     "9325": {
       "action": "revise",
-      "asks": [],
+      "asks": [
+        "c:8079754863"
+      ],
       "audit_tier": "",
       "cleared": {
         "approver": {
@@ -37950,7 +37952,10 @@
       "pending_request": false,
       "provider": "claude-8",
       "question": "",
-      "queued_at": "2026-12-25T21:08:12Z",
+      "queued_at": "2026-12-26T00:08:41Z",
+      "requested_by": "jgoetzmann",
+      "review_floor": "strong",
+      "review_notes": "",
       "round_tier": "strong",
       "run_id": "51840614020",
       "runs_on": "ubuntu-latest",
