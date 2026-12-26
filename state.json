@@ -35518,7 +35518,9 @@
     "9451": {
       "action": "revise",
       "asks": [],
+      "audit_tier": "",
       "ci_early": true,
+      "ci_fixed_head": "0b155b6cfcd70685ecbd889d097e96e382d05ba9",
       "ci_fixes": 1,
       "ci_on_head": true,
       "ci_reruns": {
@@ -35541,7 +35543,7 @@
       "died": 0,
       "difficulty": "medium",
       "failures": 0,
-      "feedback_since": "2026-12-26T16:26:41Z",
+      "feedback_since": "2026-12-26T18:03:23Z",
       "forced": false,
       "handoff": {
         "at": "2026-12-26T16:33:32Z",
@@ -35583,7 +35585,7 @@
         "provider": "claude-8",
         "run": "51975197833"
       },
-      "source": "ci",
+      "source": "",
       "started_at": "2026-12-26T18:03:23Z",
       "stop_requested": false,
       "taken_asks": [],
