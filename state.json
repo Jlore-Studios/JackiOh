@@ -31729,9 +31729,11 @@
         "by": "`claude` (strong)",
         "sha": "1d12f4bdbfe55b20bc365e7b7fc51f708ea3bc73"
       },
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-26T01:11:03Z",
+      "forced": false,
       "handoff": {
         "at": "2026-12-26T02:23:41Z",
         "family": "claude",
@@ -31741,6 +31743,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9365; cat .bot-notes.md 2>/dev/null; echo ---; git log --oneline -3; git status; git diff a5d021f07c4d02761b2571092835752368bb82d6...HEAD\"}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/.logins/claude-3/claude/projects/-home-runner-work--temp-work-item-9365/0a778e7b-f63d-49f6-a637-5523ef05825d/tool-results/beud4vjry.txt\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9365; cat >> .bot-notes.md <<'EOF'\\n\\n## Pass 2 (sonnet, 2026-12-26)\\nFinding: web-gate red = 2 timeouts (i18n R711000 5 s; deploy-rollback). Neither\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9365; ps -eo pid,ppid,etime,pcpu,cmd --sort=-pcpu | head -20 | cut -c1-200\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9365; git rev-parse origin/main; node bot/web-gate.mjs origin/main > /tmp/web-gate-9365.log 2>&1; echo exit $?; grep -nE \\\"Failed Tests|FAIL|Test Fil\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9365; echo \\\"- log: full web-gate rerun exit 0 (104 files, 3096 tests, 190 s). Now timing the two tests and re-running spec/comments/typecheck/eslint\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9365; cat >> .bot-notes.md <<'EOF'\\n- log: all green. Alone the two tests take 71 ms and 1.4 s (limit 5 s). No code change in pass 2; next is the rep\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the home screen fan's card back is the one you have equipped\"} --> The card back on the home screen's fan is now the one you have equipped, not always the Standard back. Closes #9365. **The acceptance pictures are not attached.** The issue asks for the \u2026"
       },
+      "interruptions": 0,
       "issue": 9365,
       "kind": "review",
       "live": "reviewing",
