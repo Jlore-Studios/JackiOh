@@ -32478,6 +32478,13 @@
     "9388": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-26T05:39:53Z",
+        "difficulty": "medium",
+        "provider": "claude-3",
+        "tier": "strong",
+        "why": "No line of the hard rule holds: card text in English and Chinese, one short form, spec rows, a ruling and tests, about 12 files, with no engine, AI, migration or cross-crate design change"
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
