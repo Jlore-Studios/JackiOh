@@ -1631,8 +1631,8 @@ pub const BG_PLAYBACK_LEAD_MS: i64 = 2_000;
 pub const BG_PLAYBACK_ATTACK_MS: i64 = 900;
 /// R9256000: how often each bot takes one action.
 pub const BG_BOT_INTERVAL_MS: i64 = 2_000;
-/// R9256001: the bot that plays for a person who left, an index into `BG_BOT_NOISE`: the middle one.
-pub const BG_TAKEOVER_STRENGTH: usize = 2;
+/// R9256001: the strength of the bot that plays for a person who left: the middle one (R9250001).
+pub const BG_TAKEOVER_STRENGTH: usize = 3;
 
 // ---------------------------------------------------------------------------------------------
 // The collection economy's rolls (SPEC §14): drop tables, pity, token bars, cosmetic packs and the

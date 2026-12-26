@@ -350,6 +350,8 @@
   flex: 1 1 300px;
   flex-direction: column;
   gap: 6px;
+  /* Half the gap: the hint's link takes no tap meant for the pickers round it (R2122000, tavern.css). */
+  --prose-reach: 3px;
   min-width: 0;
   max-width: 620px;
 }

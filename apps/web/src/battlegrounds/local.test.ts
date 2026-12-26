@@ -4,6 +4,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { BgAction } from "@jackioh/run";
 
+import { battlegrounds } from "../wasm/index.ts";
+import { LOCAL_BOT_STRENGTHS } from "./config.ts";
+import { bgConstants } from "./content.ts";
 import { createLocalGame } from "./local.ts";
 import type { BgStore } from "./store.ts";
 
@@ -36,6 +39,13 @@ afterEach(() => {
 });
 
 describe("the local game", () => {
+  it("R9250001 names its bots' strengths as the rules do, from 1 to the strongest", () => {
+    const answer = (bot: number): string => battlegrounds({ create: { setup: { seed: "local", seats: [{ name: "You" }, { name: "Two", bot }] } } }).answer;
+    const strongest = bgConstants().botStrengths;
+    expect([...LOCAL_BOT_STRENGTHS, 1, strongest].map(answer)).not.toContain("refused");
+    expect([0, strongest + 1].map(answer)).toEqual(["refused", "refused"]);
+  });
+
   it("opens on four heroes, and the first shop follows the pick", () => {
     const store = game();
     expect(view(store)).toMatchObject({ phase: "hero", round: 0 });

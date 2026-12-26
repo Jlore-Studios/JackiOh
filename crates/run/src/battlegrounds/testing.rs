@@ -46,7 +46,7 @@ pub(super) fn botted(seed: &str, seats: usize) -> Lobby {
     let content = bg_content();
     let mut setup = setup(seed, seats);
     for (index, seat) in setup.seats.iter_mut().enumerate() {
-        seat.bot = Some(index % BG_BOT_NOISE.len());
+        seat.bot = Some(index % BG_BOT_NOISE.len() + 1);
     }
     let state = bg_create(&setup, &content).expect("a lobby");
     Lobby { state, content }

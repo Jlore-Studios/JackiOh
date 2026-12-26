@@ -5,6 +5,6 @@
  */
 export type BgSeatSetup = { name: string, 
 /**
- * A bot's strength, an index into `BG_BOT_NOISE`; absent for a person.
+ * A bot's strength, 1 to `BG_BOT_NOISE`'s length; absent for a person.
  */
 bot?: number, };

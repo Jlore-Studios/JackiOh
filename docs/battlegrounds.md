@@ -198,9 +198,10 @@ The real engine plays it (`crates/engine`), so keywords, Death effects, auras an
 - A bot is a policy over the same actions a person has, in the pure crate: it scores the shop, the tier, its tribe,
   its pairs and its backrow with rules of thumb. **It never runs the card game's search AI**: that costs up to 4 seconds a decision, and
   a lobby can hold seven bots.
-- Five strengths, as the ladder's bots have, from more noise to less. `cargo jackioh battlegrounds sim` plays lobbies of bots and
+- It reads what `bg_view` gives its seat and nothing more, so it knows what a person there would.
+- Five strengths, 1 to 5: one policy with less noise and more care as it rises, never other rules. `cargo jackioh battlegrounds sim` plays lobbies of bots and
   reports places by strength, hero, augment and Unit, which is how the numbers are tuned.
-- A person who leaves is played by a bot of middle strength from the next shop on; their place still counts as theirs.
+- A person who leaves is played by a bot of middle strength (3) from the next shop on; their place still counts as theirs.
 
 ## BG12. Ranked, the rating and the leaderboard
 

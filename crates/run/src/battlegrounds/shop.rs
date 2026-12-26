@@ -2,7 +2,7 @@
 
 use super::content::{BgBackrowKind, BgContent, BgFilter, BgKind, BgPassive, BgPick, BgTiers, BgTrigger};
 use super::rules::{
-    Source, Stream, Table, card_of, empty_lane, fielded_of, gain_keyword, lane_of, targets_of, tribes_of,
+    Source, Stream, Table, card_of, fielded_of, gain_keyword, lane_of, targets_of, tribes_of,
 };
 use super::{BgCard, BgSeat, BgShop};
 use crate::config::{
@@ -762,9 +762,4 @@ pub(super) fn power_refusal(content: &BgContent, own: &BgSeat, round: i32) -> Op
         });
     }
     (own.gold < price).then(|| poor(price))
-}
-
-/// The lane a summon or a bot's play takes.
-pub(super) fn first_empty(own: &BgSeat) -> Option<usize> {
-    empty_lane(&own.board)
 }

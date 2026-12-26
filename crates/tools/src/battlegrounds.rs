@@ -1,22 +1,26 @@
-//! `cargo jackioh battlegrounds sim --games N --seats S --seed X [--strength K] [--json]` (docs/battlegrounds.md
-//! BG11): whole lobbies of the plain bot (`bg_bot_step`), and how each strength, hero, augment and Unit places.
+//! `cargo jackioh battlegrounds sim --games N --seats S --seed X [--strength K | --strengths K,K,…] [--time] [--json]`
+//! (docs/battlegrounds.md BG11): whole lobbies of bots (`bg_bot_step`), and how each strength, hero, augment and Unit
+//! places.
 //!
-//! Game `n` folds from the seed `X-n`, its salts a count of its steps, its seats at strengths 0 to 4 in turn or
-//! all at `--strength`. A step a bot was refused, a fight the engine refused, a game that runs past `STEPS_MAX`
+//! Game `n` folds from the seed `X-n`, its salts a count of its steps, its seats at strengths 1 to 5 in turn, all at
+//! `--strength`, or at `--strengths`, one a seat, moved on by a seat each game so that no strength keeps one. A step a bot was refused, a fight the engine refused, a game that runs past `STEPS_MAX`
 //! and a log that does not fold back to its state are faults: each names its game, and any exits 1. A Unit or an
-//! augment counts for the seats that ended with it. The output is the same on any thread count.
+//! augment counts for the seats that ended with it. The output is the same on any thread count, but for `--time`, which plays the
+//! games one after another and says what a bot's shop costs.
 //!
 //! ```text
 //! cargo jackioh battlegrounds sim --games 200
+//! cargo jackioh battlegrounds sim --games 400 --strengths 1,1,2,2,3,3,4,5
 //! cargo jackioh battlegrounds sim --games 50 --seats 2 --seed tune --json
 //! ```
 
 use std::collections::BTreeMap;
+use std::time::Instant;
 
 use anyhow::bail;
 use jackioh_run::battlegrounds::{
-    BgContent, BgEntry, BgFile, BgSeatSetup, BgSetup, BgStep, bg_bot_step, bg_content, bg_create, bg_fold,
-    bg_step,
+    BgContent, BgEntry, BgFile, BgPhase, BgSeatSetup, BgSetup, BgState, BgStep, bg_bot_action, bg_bot_step,
+    bg_content, bg_create, bg_fold, bg_step,
 };
 use jackioh_run::config::{BG_BOT_NOISE, BG_SEATS_MAX, BG_SEATS_MIN};
 use rayon::prelude::*;
@@ -49,9 +53,15 @@ struct SimArgs {
     /// What the games' seeds start with.
     #[arg(long, default_value = "sim")]
     seed: String,
-    /// Every bot at this strength, 0 to 4, instead of the five in turn.
-    #[arg(long)]
+    /// Every bot at this strength, 1 to 5, instead of the five in turn.
+    #[arg(long, conflicts_with = "strengths")]
     strength: Option<usize>,
+    /// A strength for each seat, dealt on by a seat each game.
+    #[arg(long, value_delimiter = ',')]
+    strengths: Option<Vec<usize>>,
+    /// What a bot's shop costs too, in microseconds.
+    #[arg(long)]
+    time: bool,
     /// The report as JSON.
     #[arg(long)]
     json: bool,
@@ -73,6 +83,8 @@ struct Game {
     ties: usize,
     longest: usize,
     steps: usize,
+    /// Each seat's shops, in nanoseconds; empty without `--time`.
+    shops: Vec<u64>,
 }
 
 /// How often something was there and how it placed.
@@ -95,6 +107,15 @@ struct Row {
     first: f64,
 }
 
+/// What a bot's shop takes to think through, from its first action to its Ready.
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct Timing {
+    shops: usize,
+    mean_micros: f64,
+    worst_micros: f64,
+}
+
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
 struct Report {
@@ -111,6 +132,8 @@ struct Report {
     heroes: Vec<Row>,
     augments: Vec<Row>,
     units: Vec<Row>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    shop: Option<Timing>,
 }
 
 pub fn run(args: Args) -> anyhow::Result<()> {
@@ -121,15 +144,7 @@ pub fn run(args: Args) -> anyhow::Result<()> {
     if !(BG_SEATS_MIN..=BG_SEATS_MAX).contains(&args.seats) {
         bail!("battlegrounds sim: --seats is between {BG_SEATS_MIN} and {BG_SEATS_MAX}");
     }
-    if args
-        .strength
-        .is_some_and(|strength| strength >= BG_BOT_NOISE.len())
-    {
-        bail!(
-            "battlegrounds sim: --strength is between 0 and {}",
-            BG_BOT_NOISE.len() - 1
-        );
-    }
+    check_strengths(&args)?;
     jackioh_cards::register_all();
     let report = sim(&args, &bg_content());
     if args.json {
@@ -143,6 +158,52 @@ pub fn run(args: Args) -> anyhow::Result<()> {
     Ok(())
 }
 
+fn check_strengths(args: &SimArgs) -> anyhow::Result<()> {
+    let known = 1..=BG_BOT_NOISE.len();
+    let named = args.strengths.iter().flatten().chain(&args.strength);
+    if let Some(strength) = named.copied().find(|strength| !known.contains(strength)) {
+        bail!(
+            "battlegrounds sim: a strength is between 1 and {}, not {strength}",
+            known.end()
+        );
+    }
+    if let Some(strengths) = args.strengths.as_ref().filter(|list| list.len() != args.seats) {
+        bail!(
+            "battlegrounds sim: --strengths names {} for {} seats",
+            strengths.len(),
+            args.seats
+        );
+    }
+    Ok(())
+}
+
+/// The strength `seat` plays game `index` at.
+fn strength_of(args: &SimArgs, seat: usize, index: u32) -> usize {
+    let at = seat + index as usize;
+    match (&args.strengths, args.strength) {
+        (Some(strengths), _) => strengths[at % strengths.len()],
+        (None, Some(strength)) => strength,
+        (None, None) => at % BG_BOT_NOISE.len() + 1,
+    }
+}
+
+/// `bg_bot_step`, the time each shop's seat takes to answer added to its own in `open`.
+fn timed_step(state: &BgState, content: &BgContent, open: &mut [u64]) -> Option<BgStep> {
+    if state.phase != BgPhase::Shop {
+        return bg_bot_step(state, content);
+    }
+    for (seat, own) in state.seats.iter().enumerate() {
+        let Some(strength) = own.bot else { continue };
+        let start = Instant::now();
+        let action = bg_bot_action(state, content, seat, strength);
+        if let Some(action) = action {
+            open[seat] += start.elapsed().as_nanos() as u64;
+            return Some(BgStep::Act { seat, action });
+        }
+    }
+    bg_bot_step(state, content)
+}
+
 /// One lobby from its seed to its end.
 fn play(args: &SimArgs, content: &BgContent, index: u32) -> Result<Game, String> {
     let setup = BgSetup {
@@ -150,10 +211,7 @@ fn play(args: &SimArgs, content: &BgContent, index: u32) -> Result<Game, String>
         seats: (0..args.seats)
             .map(|seat| BgSeatSetup {
                 name: format!("Seat {}", seat + 1),
-                bot: Some(
-                    args.strength
-                        .unwrap_or((seat + index as usize) % BG_BOT_NOISE.len()),
-                ),
+                bot: Some(strength_of(args, seat, index)),
             })
             .collect(),
     };
@@ -161,7 +219,13 @@ fn play(args: &SimArgs, content: &BgContent, index: u32) -> Result<Game, String>
     let mut state = bg_create(&setup, content).map_err(named)?;
     let mut steps = Vec::new();
     let (mut fights, mut ties, mut longest) = (0, 0, 0);
-    while let Some(step) = bg_bot_step(&state, content) {
+    let mut shops = Vec::new();
+    let mut open = vec![0; args.seats];
+    while let Some(step) = if args.time {
+        timed_step(&state, content, &mut open)
+    } else {
+        bg_bot_step(&state, content)
+    } {
         let entry = BgEntry {
             salt: steps.len().to_string(),
             step: step.clone(),
@@ -169,6 +233,7 @@ fn play(args: &SimArgs, content: &BgContent, index: u32) -> Result<Game, String>
         state = bg_step(&state, content, &entry)
             .map_err(|error| named(format!("round {}, {step:?} refused: {error}", state.round)))?;
         if step == BgStep::EndPhase {
+            shops.extend(open.iter_mut().map(std::mem::take).filter(|nanos| *nanos > 0));
             fights += state.fights.len();
             for fight in &state.fights {
                 if let Some(error) = &fight.refused {
@@ -229,14 +294,19 @@ fn play(args: &SimArgs, content: &BgContent, index: u32) -> Result<Game, String>
         ties,
         longest,
         steps: count,
+        shops,
     })
 }
 
 fn sim(args: &SimArgs, content: &BgContent) -> Report {
-    let played: Vec<Result<Game, String>> = (0..args.games)
-        .into_par_iter()
-        .map(|index| play(args, content, index))
-        .collect();
+    let played: Vec<Result<Game, String>> = if args.time {
+        (0..args.games).map(|index| play(args, content, index)).collect()
+    } else {
+        (0..args.games)
+            .into_par_iter()
+            .map(|index| play(args, content, index))
+            .collect()
+    };
     let faults: Vec<String> = played
         .iter()
         .filter_map(|game| game.as_ref().err().cloned())
@@ -246,6 +316,12 @@ fn sim(args: &SimArgs, content: &BgContent) -> Report {
     let mean = |total: usize| total as f64 / games.len().max(1) as f64;
     let fights: usize = games.iter().map(|game| game.fights).sum();
     let ties: usize = games.iter().map(|game| game.ties).sum();
+    let shops: Vec<u64> = games.iter().flat_map(|game| &game.shops).copied().collect();
+    let shop = args.time.then(|| Timing {
+        shops: shops.len(),
+        mean_micros: shops.iter().sum::<u64>() as f64 / shops.len().max(1) as f64 / 1000.0,
+        worst_micros: shops.iter().max().copied().unwrap_or(0) as f64 / 1000.0,
+    });
     Report {
         games: games.len(),
         seats: args.seats,
@@ -265,6 +341,7 @@ fn sim(args: &SimArgs, content: &BgContent) -> Report {
             units.dedup();
             units
         }),
+        shop,
     }
 }
 
@@ -309,6 +386,12 @@ fn print(report: &Report) {
         100.0 * report.ties,
         report.longest_fight
     );
+    if let Some(shop) = &report.shop {
+        println!(
+            "{} shops of a bot, {:.1} µs each, the worst {:.1} µs",
+            shop.shops, shop.mean_micros, shop.worst_micros
+        );
+    }
     for (title, rows) in [
         ("Strength", &report.strengths),
         ("Hero", &report.heroes),
@@ -345,6 +428,8 @@ mod tests {
             seats,
             seed: "tools-test".into(),
             strength: None,
+            strengths: None,
+            time: false,
             json: false,
         }
     }
@@ -360,6 +445,72 @@ mod tests {
             let counted: u32 = report.heroes.iter().map(|row| row.seats).sum();
             assert_eq!(counted as usize, 2 * seats);
             assert!(report.fights > 0 && report.longest_fight > 0);
+        }
+    }
+
+    fn place(report: &Report, strength: usize) -> f64 {
+        let name = format!("strength {strength}");
+        let row = report.strengths.iter().find(|row| row.name == name);
+        row.expect("it played").average_place
+    }
+
+    /// Its games are what makes each gap over four standard errors wide.
+    #[test]
+    fn r9250001_strengths_1_3_and_5_finish_in_that_order() {
+        jackioh_cards::register_all();
+        let report = sim(
+            &SimArgs {
+                games: 80,
+                strengths: Some(vec![1, 3, 5, 1, 3, 5, 1, 5]),
+                ..args(8)
+            },
+            &bg_content(),
+        );
+        assert_eq!(report.faults, Vec::<String>::new());
+        let [weak, middle, strong] = [1, 3, 5].map(|strength| place(&report, strength));
+        assert!(weak > middle && middle > strong, "{weak} {middle} {strong}");
+    }
+
+    #[test]
+    #[ignore = "daily: 500 whole lobbies; r9250001_strengths_1_3_and_5_finish_in_that_order keeps the order per pull request"]
+    fn every_strength_places_better_than_the_last() {
+        jackioh_cards::register_all();
+        let report = sim(
+            &SimArgs {
+                games: 500,
+                ..args(8)
+            },
+            &bg_content(),
+        );
+        assert_eq!(report.faults, Vec::<String>::new());
+        let places: Vec<f64> = (1..=BG_BOT_NOISE.len())
+            .map(|strength| place(&report, strength))
+            .collect();
+        assert!(places.windows(2).all(|pair| pair[1] < pair[0]), "{places:?}");
+        assert!(places[0] - places[places.len() - 1] >= 2.0, "{places:?}");
+    }
+
+    #[test]
+    fn strengths_are_dealt_in_turn_over_the_seats() {
+        let named = |strengths: Vec<usize>| SimArgs {
+            strengths: Some(strengths),
+            ..args(3)
+        };
+        let dealt = |args: &SimArgs, index| [0, 1, 2].map(|seat| strength_of(args, seat, index));
+        let mixed = named(vec![1, 4, 5]);
+        assert_eq!(dealt(&mixed, 0), [1, 4, 5]);
+        assert_eq!(dealt(&mixed, 1), [4, 5, 1]);
+        assert_eq!(dealt(&args(3), 4), [5, 1, 2]);
+        assert!(check_strengths(&mixed).is_ok() && check_strengths(&args(3)).is_ok());
+        for wrong in [vec![1, 2], vec![1, 0, 2], vec![1, 6, 2]] {
+            assert!(check_strengths(&named(wrong)).is_err());
+        }
+        for wrong in [0, 6] {
+            let every = SimArgs {
+                strength: Some(wrong),
+                ..args(3)
+            };
+            assert!(check_strengths(&every).is_err());
         }
     }
 

@@ -4,6 +4,7 @@ use jackioh_engine::wire::Keyword;
 use serde::{Deserialize, Serialize};
 
 use super::content::{BgContent, BgTrigger};
+use super::offers::augments_left;
 use super::rules::{Source, targets_of};
 use super::shop::{
     completes_set, power_refusal, price_of, refresh_price, sale_of, slots_at, stats_of, tier_up_price,
@@ -41,7 +42,7 @@ pub struct BgCardView {
     pub dormant: i32,
     /// What it costs in the shop, or what selling it pays.
     pub gold: i32,
-    /// The Units it may be aimed at as it is played, absent when it is not aimed.
+    /// The Units it may be aimed at as it is played, absent when it is not aimed, and for a Unit in the shop.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub targets: Option<Vec<u32>>,
@@ -96,6 +97,8 @@ pub struct BgOfferView {
     pub options: Vec<String>,
     /// Which were swapped already.
     pub swapped: Vec<bool>,
+    /// Which can be: not swapped yet, and an augment is left to take its place.
+    pub swappable: Vec<bool>,
 }
 
 /// The viewer's own seat, whole.
@@ -131,6 +134,8 @@ pub struct BgOwnView {
     pub power_targets: Option<Vec<u32>>,
     pub power_uses: i32,
     pub letters: String,
+    /// Its accepted actions this shop, of `BG_ACTIONS_MAX`.
+    pub actions: i32,
     pub ready: bool,
 }
 
@@ -267,16 +272,15 @@ fn own_view(state: &BgState, content: &BgContent, own: &BgSeat) -> BgOwnView {
         completes: completes_set(content, own, card),
         ..sold(card)
     };
-    let in_hand = |card: &BgCard| {
-        let (source, on) = if content.spells.contains_key(&card.id) {
-            (Source::Spell(card.id.clone()), BgTrigger::Cast)
+    let spell_targets =
+        |card: &BgCard| targets_of(content, own, &Source::Spell(card.id.clone()), BgTrigger::Cast);
+    let in_hand = |card: &BgCard| BgCardView {
+        targets: if content.spells.contains_key(&card.id) {
+            spell_targets(card)
         } else {
-            (Source::Unit(card.uid), BgTrigger::Cry)
-        };
-        BgCardView {
-            targets: targets_of(content, own, &source, on),
-            ..held(card)
-        }
+            targets_of(content, own, &Source::Unit(card.uid), BgTrigger::Cry)
+        },
+        ..held(card)
     };
     let row = |row: &[Option<BgCard>]| row.iter().map(|card| card.as_ref().map(held)).collect();
     BgOwnView {
@@ -284,7 +288,10 @@ fn own_view(state: &BgState, content: &BgContent, own: &BgSeat) -> BgOwnView {
         gold: own.gold,
         shop: BgShopView {
             units: own.shop.units.iter().map(offered).collect(),
-            spell: own.shop.spell.as_ref().map(sold),
+            spell: own.shop.spell.as_ref().map(|card| BgCardView {
+                targets: spell_targets(card),
+                ..sold(card)
+            }),
             backrow: own.shop.backrow.as_ref().map(sold),
             frozen: own.shop.frozen,
             closed: state.phase == BgPhase::Shop && own.is_closed(state.round),
@@ -305,6 +312,12 @@ fn own_view(state: &BgState, content: &BgContent, own: &BgSeat) -> BgOwnView {
         offer: own.offer.as_ref().map(|offer| BgOfferView {
             options: offer.options.clone(),
             swapped: offer.swapped.clone(),
+            swappable: (0..offer.options.len())
+                .map(|index| {
+                    offer.swapped.get(index) == Some(&false)
+                        && !augments_left(state, content, own, &offer.beside(index)).is_empty()
+                })
+                .collect(),
         }),
         augments: own.augments.iter().map(|held| held.id.clone()).collect(),
         standing: own.standing.clone(),
@@ -312,6 +325,7 @@ fn own_view(state: &BgState, content: &BgContent, own: &BgSeat) -> BgOwnView {
         power_targets: targets_of(content, own, &Source::Power, BgTrigger::Power),
         power_uses: own.power_uses,
         letters: own.letters.clone(),
+        actions: own.counts.actions,
         ready: own.ready,
     }
 }
@@ -374,7 +388,7 @@ pub struct BgConstants {
     pub radiant_factor: i32,
     pub augment_rounds: Vec<i32>,
     pub rounds_max: i32,
-    /// How many strengths a bot may have, from 0.
+    /// How many strengths a bot may have, from 1.
     pub bot_strengths: usize,
 }
 

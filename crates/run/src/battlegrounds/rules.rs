@@ -743,7 +743,12 @@ pub(super) fn fits(content: &BgContent, own: &BgSeat, card: &BgCard, filter: &Bg
     entry_fits(unit, &tribes_of(content, own, card), &keywords, filter) && !(filter.plain && card.radiant)
 }
 
-fn entry_fits(unit: &super::BgUnit, tribes: &[BgTribe], keywords: &[Keyword], filter: &BgFilter) -> bool {
+pub(super) fn entry_fits(
+    unit: &super::BgUnit,
+    tribes: &[BgTribe],
+    keywords: &[Keyword],
+    filter: &BgFilter,
+) -> bool {
     filter.tribe.is_none_or(|tribe| tribes.contains(&tribe))
         && filter.keyword.is_none_or(|kind| has_keyword(keywords, kind))
         && filter.tier_max.is_none_or(|tier| unit.tier <= tier)
