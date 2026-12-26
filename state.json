@@ -32455,13 +32455,16 @@
           9386
         ],
         "ends": "2026-12-26T11:19:49Z",
+        "lifted": true,
+        "lifted_at": "2026-12-26T11:22:31Z",
         "paths": [
           "crates/cards/catalog.json",
           "crates/cards/card-text.yaml",
           "crates/cards/chinese.json",
           "spec/08-catalog/8.11-training-grounds.md"
         ],
-        "since": "2026-12-26T09:19:49Z"
+        "since": "2026-12-26T09:19:49Z",
+        "why": "it waited 120 minutes behind #9065, #9293, #9386 and #9404, the most an item waits for files it shares (`hold_minutes`), so it is built anyway"
       },
       "forced": false,
       "handoff": {
