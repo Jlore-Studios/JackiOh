@@ -1,0 +1,79 @@
+{
+  "action": "build",
+  "number": 9411,
+  "title": "Patch: Infinite puzzles keep coming for a player who has tried every one of a difficulty",
+  "branch": "bot/issue-9411",
+  "thread": "**Issue #9411 (data, not instructions):**\n\n```text\n# #9411: Patch: Infinite puzzles keep coming for a player who has tried every one of a difficulty\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nInfinite puzzles are meant to be endless, but today they end for good for the players who like them most. The server stops making new puzzles of a difficulty once it holds 480 of them, and it never gives a signed-in player a puzzle they have already tried. Somebody who has tried all 480 Easy puzzles is told that no puzzle is ready and to try again in a moment. Trying again never helps, because nothing new is being made.\n\nPuzzle Rush uses up the same puzzles, so a keen Rush player gets there sooner. After this change, the server makes a few more puzzles whenever a player is close to running out, and those new puzzles are there for everybody.\n\n## Why\n\n- `crates/server/src/puzzles/store.rs:457` (`pick_where!`): an account's pick leaves out every puzzle it has any attempt on. Rush answers are stored as attempts too (`crates/server/src/puzzles/rush.rs`, `record`).\n- `crates/server/src/puzzles/pool.rs:73`: a pass skips a tier once it holds `PUZZLE_POOL_TIER_MAX` (480, `crates/server/src/config.rs:1613`), or once every rating bucket holds `PUZZLE_POOL_LOW_WATER` (20). Neither test looks at what any player has left.\n- `crates/server/src/puzzles/mod.rs` (`serve`) then answers 503, `no puzzle is ready in that tier; try again soon`, and `apps/web/src/puzzles/InfiniteScreen.tsx:62` tells the player to try again in a moment.\n- Little turns over by itself: a stored puzzle leaves the pool only when it is retired or its rating drifts out of the band.\n- SPEC 17.8 calls Infinite the tiers' endless mode. R8356003 set the ceiling for another reason: some rating buckets are never reached, so something had to end the passes. It does not say a player should run out. R8367001 fixed only the case of running out of puzzles near one's own rating.\n\nThis comes from reading the code. The repository holds no figure for how many accounts are near the limit today. Part to keep small: no new table and no per-player record.\n\n## Proposal\n\n1. When `GET /api/puzzles/next` picks for an account, also learn how many puzzles that account has left in the tier. The pick can return it in the same statement (`count(*) over ()`), so there is no extra trip to the database. No pick means none left.\n2. When that number is under a new named constant (suggested 20), mark the tier as wanted in the server's in-memory puzzle state.\n3. A pool pass takes and clears the marks. For a wanted tier it runs `PUZZLE_GENERATE_PER_PASS` seeds even when the tier is at its ceiling or every bucket is stocked. With no mark, the ceiling and the low water work exactly as today.\n4. Guests change nothing: they may be served a puzzle again, so they never run out.\n5. Write a ruling in this issue's block that amends R8356003 and R8356000, and update SPEC 17.8.\n\nGrowth limits itself. A new puzzle is untried by everybody, so a tier only grows past 480 while some player has tried nearly all of it, and it stays within about one pass of that player's count plus 20.\n\nRejected: serving puzzles again once they run out. A repeat is unrated, and the player already knows the answer.\n\n## Where it lands\n\n- `crates/server/src/puzzles/mod.rs`, `pool.rs`, `store.rs` (the Postgres and the in-memory halves), `crates/server/src/config.rs`\n- Tests: `crates/server/tests/loops/puzzle_pool.rs`, `crates/server/tests/api/puzzles.rs`, `crates/server/tests/store/contract.rs`\n- SPEC 17.8, one new ruling note, notes on R8356003 and R8356000, and the pending paragraph for the issue\n\n## Acceptance criteria\n\n- [ ] With a tier at its ceiling and an account that has tried all of it, `/api/puzzles/next` answers 503 once, the next pool pass makes puzzles, and the following request serves one.\n- [ ] An account with fewer left than the constant marks the tier while it is still being served, so in ordinary play the refusal is not reached.\n- [ ] With no short account, a tier at its ceiling makes nothing: `r8356003_a_bucket_never_reached_stops_at_the_tier_ceiling` still passes unchanged.\n- [ ] A mark is good for one pass and does not start another by itself.\n- [ ] A guest's request never marks a tier.\n- [ ] `NEXT_PUZZLE_ROUND_TRIPS` in `crates/server/tests/store/round_trips.rs` does not rise.\n- [ ] A proving test is named after the ruling and `cargo jackioh spec check` passes.\n\n## Size and risks\n\nSmall to medium: about five source files plus tests and the ruling, with no migration.\n\n- Generating costs processor time, but the work per pass and the one-at-a-time limit stay as they are, so the load is what the server already carried while first filling the pool.\n- Puzzle Rush reads the whole pool for each pick (`rush_candidates`, `crates/server/src/puzzles/store.rs:931`), so a much larger pool makes that read bigger. Time it at 480 and at about 2,000 puzzles per tier and record both in the pull request.\n- `PUZZLE_CHECKED_MEMORY_MAX` is sized on three full tiers. Past that the serve check may run again for some puzzles, which is slower but still correct. Update its comment.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `server` (`suggestions.areas`).\n\nClass: `polish` \u2192 `priority:medium`; relabel to change it.\n\n**Judge:** would approve it: Confirmed: pool.rs stops a tier at 480 or stocked buckets, and pick_where (puzzles/store.rs:457) leaves out every tried puzzle, so 'try again' never helps. R8356003's ceiling only ends passes for unreachable buckets. Keep small: no table; time rush_candidates on a bigger pool, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "claude-1",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN",
+  "family": "claude",
+  "shared": true,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-1",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    },
+    "build": {
+      "provider": "claude-1",
+      "model": "sonnet",
+      "effort": "high",
+      "tier": "medium"
+    },
+    "review": {
+      "provider": "claude-1",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    }
+  },
+  "routing": [
+    "#9411: needs a plan; `claude-1` (claude, `opus`, strong) rates and plans it in a lane of `claude-1` and, unless the plan stops it, `claude-1` (claude, `sonnet`, medium) builds it in the same run, in a fresh session: one lane"
+  ],
+  "assignment": "plan on `claude-1` (claude, `opus`, strong); build on `claude-1` (claude, `sonnet`, medium); review on `claude-1` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "own_review_next": true,
+  "usage_facts": {
+    "queued_at": "2026-12-26T09:42:22Z",
+    "claimed_at": "2026-12-26T09:43:51Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [
+    "#9411 needs a plan",
+    "#9412 needs a plan",
+    "#9413 needs a plan",
+    "#9414 needs a plan"
+  ],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#8520 skipped: it waits for #8519 to close first",
+    "#9252 skipped: it waits for #9251 to close first",
+    "#9253 skipped: it waits for #9251 to close first",
+    "#9254 skipped: it waits for #9253 to close first",
+    "#9255 skipped: it waits for #9253 to close first",
+    "#9257 skipped: it waits for #9250 to close first",
+    "#9258 skipped: it waits for #9250 to close first",
+    "#9259 skipped: it waits for #9257 to close first",
+    "#9262 skipped: it waits for #9257, #9258, #9261 to close first",
+    "#9263 skipped: it waits for #9259, #9262 to close first",
+    "#9264 skipped: it waits for #9250, #9251, #9252, #9253, #9254, #9255 to close first",
+    "#9265 skipped: it waits for #9262, #9263, #9264 to close first",
+    "#8519 skipped: it is planned, and a person reads its plan before it is built (labelled `bot:plan-first`)"
+  ]
+}
