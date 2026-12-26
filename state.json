@@ -28064,6 +28064,23 @@
       "action": "plan",
       "asks": [],
       "failures": 0,
+      "file_wait": {
+        "behind": [
+          9372,
+          9356,
+          9293,
+          9065
+        ],
+        "building": [],
+        "ends": "2026-12-26T02:38:05Z",
+        "paths": [
+          "crates/tools/README.md",
+          "crates/cards/catalog.json",
+          "crates/cards/card-text.yaml",
+          "crates/cards/chinese.json"
+        ],
+        "since": "2026-12-26T00:38:05Z"
+      },
       "forced": false,
       "handoff": {
         "at": "2026-12-26T00:23:21Z",
