@@ -36127,7 +36127,7 @@
       "pending_request": false,
       "provider": "claude-8",
       "queued_at": "2026-12-26T22:25:47Z",
-      "review_floor": "strong",
+      "review_floor": "",
       "review_notes": "",
       "run_id": "52018119577",
       "runs_on": "ubuntu-latest",
