@@ -1,0 +1,64 @@
+{
+  "action": "plan",
+  "number": 9387,
+  "title": "Patch: Bloodforged Crusader spares your Units on the board that are immune to tribal hate",
+  "branch": "bot/issue-9387",
+  "thread": "**Issue #9387 (data, not instructions):**\n\n```text\n# #9387: Patch: Bloodforged Crusader spares your Units on the board that are immune to tribal hate\nOpened by @jgoetzmann-bot.\n\n## What it actually means\nCattail and Blue-Eyes White Felinor say \"Immune to tribal tag based hate\": an effect that hurts cards for being, or not being, a Human, a Felinor and so on should pass them by. Bloodforged Crusader says \"Exile all non-Human Units on your board and in your hand, deck and graveyard.\" If you have Cattail on your board and play the Crusader, Cattail is exiled anyway. After this change it stays on the board. Your other non-Human Units there still go, and so does a Cattail in your hand, deck or graveyard, because its protection only works on the board.\n\n## Why\n- **It breaks printed text in shipped cards.** The Crusader collects its victims with its own loop and exiles them one by one (`crates/cards/src/scripts/felinors_vs_humans/c073_bloodforged_crusader.rs:17-48`). It never asks `tribal_hate_cannot_reach` (`crates/engine/src/restrictions.rs:161`), and a single `exile` cannot tell that a tribe chose the card.\n- **The ruling is explicit.** R5382008 says that while Cattail is on the field, \"a Felinor\" harm and \"a non-Human\" harm \"alike pass it by\". R940 says the same of Blue-Eyes White Felinor. Neither the Crusader's spec row nor its ruling (R5237007) makes an exception.\n- **It is the odd one out.** I read the other cards that destroy, exile or Nerf by tribe: both Speciesists, S-Tier Speciesist, both Big Felinors, Gaokao, Occidentless Mandate, both Knowledge Breakers and Scornboi. Each goes through an effect that checks the immunity, and Ace Hunter Jay's bonus asks it directly.\n\nHow often it comes up is limited: you need one of the two immune Units on your own board when you play the Crusader. I read this in the code and did not run it.\n\n## Proposal\nHave the Crusader's filter skip a Unit that `tribal_hate_cannot_reach` reports for \"not Human\". That check already answers only for a card acting on the field, so the hand, deck and graveyard behave as they do now. Keep the old script for replays (R767000).\n\n**Left alone:** the lasting stats, the shuffled Humans, and Profe Yates Prime, which picks by the letters in a card's name and text (R4154100) and only spares CN cards.\n\n## Where it lands\n- `crates/cards/src/scripts/felinors_vs_humans/c073_bloodforged_crusader.rs` and its tests\n- `crates/cards/src/history.rs` (the kept script)\n- SPEC \u00a78.14 row 73, with a short ruling that applies R940 and R5382008 to the Crusader\n- One pending patch fragment in `crates/cards/patches/pending/`\n\n## Acceptance criteria\n- [ ] With Cattail and a plain non-Human Unit on your board, playing the Crusader leaves Cattail on the field and exiles the other, on both faces.\n- [ ] The same holds for Blue-Eyes White Felinor.\n- [ ] A Cattail in your hand, deck or graveyard is still exiled.\n- [ ] A Cattail that has lost its text (Vanilla) is exiled.\n- [ ] A replay from before the change folds under the kept script.\n- [ ] `cargo jackioh spec check` passes with the new ruling and its proving test.\n\n## Size and risks\nVery small: one condition in one card script, its tests, a kept script and a ruling. No engine change. The Crusader exiles one card fewer in this one case, which a player might occasionally not want, but it is what the immune card prints.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `rules` (`suggestions.areas`).\n\n**Judge:** would approve it: Confirmed: Bloodforged Crusader exiles by its own non-Human loop (c073_bloodforged_crusader.rs:17-48) and never asks `tribal_hate_cannot_reach` (restrictions.rs:161), against R5382008 and R940. Keep it to the one filter on the field, the kept script and the ruling, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "claude-3",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_3",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-3",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#9387: needs a plan; `claude-3` (claude, `opus`, strong) rates and plans it on the planning lane"
+  ],
+  "assignment": "plan on `claude-3` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-26T04:42:03Z",
+    "claimed_at": "2026-12-26T05:23:46Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#8520 skipped: it waits for #8519 to close first",
+    "#9252 skipped: it waits for #9251 to close first",
+    "#9253 skipped: it waits for #9251 to close first",
+    "#9254 skipped: it waits for #9253 to close first",
+    "#9255 skipped: it waits for #9253 to close first",
+    "#9257 skipped: it waits for #9250, #9256 to close first",
+    "#9258 skipped: it waits for #9250, #9256 to close first",
+    "#9259 skipped: it waits for #9257 to close first",
+    "#9261 skipped: it waits for #9260 to close first",
+    "#9262 skipped: it waits for #9257, #9258, #9261 to close first",
+    "#9263 skipped: it waits for #9259, #9262 to close first",
+    "#9264 skipped: it waits for #9250, #9251, #9252, #9253, #9254, #9255 to close first",
+    "#9265 skipped: it waits for #9262, #9263, #9264 to close first",
+    "#8519 skipped: it is planned, and a person reads its plan before it is built (labelled `bot:plan-first`)"
+  ]
+}
