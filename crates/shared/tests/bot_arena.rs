@@ -1,8 +1,8 @@
 //! `src/bot_arena.rs` (SPEC §9.14, #7861).
 
 use jackioh_shared::bot_arena::{
-    ARENA_START, ArenaTicket, HouseBot, cap_refusal, choose_house, day_start, game_breached, house_glicko,
-    linked, plan_arena, qualifier_progress, rate_arena_game, shown,
+    ARENA_START, ArenaTicket, HouseBot, QualifierProgress, cap_refusal, choose_house, day_start,
+    game_breached, house_glicko, linked, plan_arena, progress_at, qualifier_progress, rate_arena_game, shown,
 };
 use jackioh_shared::bot_conduct::{
     BotPlayMode, BotStanding, GameConduct, GameEnding, HourCounts, admits, standing,
@@ -57,6 +57,19 @@ fn r7861001_qualifying_at_exactly_the_bar_and_not_one_under() {
     let stale = qualifier_progress(&old_wins);
     assert_eq!((stale.wins, stale.games, stale.qualified), (0, BOT_QUALIFY_GAMES as u32, false));
     assert_eq!(qualifier_progress(&[]).games, 0);
+}
+
+#[test]
+fn r9412001_a_standing_past_probation_reads_as_qualified() {
+    for window in [Vec::new(), record(BOT_QUALIFY_MIN_WINS, BOT_QUALIFY_GAMES)] {
+        let read = qualifier_progress(&window);
+        for standing in BotStanding::ALL {
+            let past = matches!(standing, BotStanding::Good | BotStanding::Watch | BotStanding::Throttled);
+            let at = progress_at(standing, &window);
+            assert_eq!(at.qualified, past || read.qualified, "{standing:?} over {} games", window.len());
+            assert_eq!(QualifierProgress { qualified: read.qualified, ..at }, read, "{standing:?}");
+        }
+    }
 }
 
 #[test]

@@ -332,6 +332,7 @@
   "{card} is no longer Radiant": "{card}不再是光辉",
   "A hidden card was transformed": "一张隐藏的牌被变形了",
   "{from} became {to}": "{from}变成了{to}",
+  "{count} card fused into {card}": "{count}张牌融合进了{card}",
   "{count} cards fused into {card}": "{count}张牌融合成了{card}",
   "{target} switched to {position}": "{target}切换为{position}",
   "{target} moved to {whose} {zone}": "{target}移到了{whose}{zone}",

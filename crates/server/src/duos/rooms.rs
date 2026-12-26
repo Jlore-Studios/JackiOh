@@ -208,7 +208,7 @@ pub async fn create(app: &Arc<App>, req: Req) -> ApiResult {
     let expires_at = now + DUOS_ROOM_TTL_MS;
 
     // R890000, R1047002: one host holds at most `MAX_OPEN_ROOMS_PER_HOST` unjoined co-op rooms.
-    let open = one_tx!(app.db, |t| t
+    let open = one_tx!(app.db, Some(&profile.id), |t| t
         .duos_rooms_count_open_by_host(&profile.id, now)
         .await?)?;
     if open >= MAX_OPEN_ROOMS_PER_HOST {
@@ -583,7 +583,9 @@ pub async fn cancel(app: &Arc<App>, req: Req) -> ApiResult {
     if room.guest.is_some() {
         return refused(409, "full", "someone already joined that lobby");
     }
-    let deleted = one_tx!(app.db, |t| t.duos_rooms_delete(&code, &profile.id).await?)?;
+    let deleted = one_tx!(app.db, Some(&profile.id), |t| t
+        .duos_rooms_delete(&code, &profile.id)
+        .await?)?;
     if !deleted {
         // A guest's claim landed between the read and the delete.
         return refused(409, "full", "someone already joined that lobby");

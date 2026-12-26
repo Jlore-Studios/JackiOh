@@ -1,6 +1,7 @@
-//! SPEC §8.1 #5 Stockpile.
-//! "Heal 4" is still the hero (§8). The hand cap (§2.4, R4) is the draw pipeline's job; a hero has no
+//! SPEC §8.1 #5 Stockpile (R767000).
+//! "Heal 10" is still the hero (§8). The hand cap (§2.4, R4) is the draw pipeline's job; a hero has no
 //! maximum health (§3), so the heal may pass 30. A Spell's on-resolve script hangs off `cry` (§10.5 step 5).
+//! Its tests also cite R386.
 
 use jackioh_engine::effects::{draw, heal};
 use jackioh_engine::prelude::*;
@@ -36,13 +37,13 @@ mod tests {
         use super::*;
 
         #[test]
-        fn draws_2_and_heals_the_hero_2() {
+        fn draws_2_and_heals_the_hero_5() {
             let mut s = scenario(json!({
                 "p1": { "hand": ["core-005"], "health": 20, "library": ["core-025", "core-007", "core-012"] }
             }));
             s.play("core-005", json!({}));
 
-            s.expect_health(PlayerId::P1, 22);
+            s.expect_health(PlayerId::P1, 25);
             s.expect_in_zone("core-025", "hand");
             s.expect_in_zone("core-007", "hand");
             s.expect_in_zone("core-012", "library");
@@ -56,7 +57,7 @@ mod tests {
                 "p1": { "hand": ["core-005"], "health": 30, "library": ["core-025", "core-007"] }
             }));
             s.play("core-005", json!({}));
-            s.expect_health(PlayerId::P1, 32);
+            s.expect_health(PlayerId::P1, 35);
         }
 
         #[test]
@@ -73,12 +74,12 @@ mod tests {
             assert_eq!(s.hand(PlayerId::P1).len(), 10);
             s.expect_in_zone("core-025", "hand");
             s.expect_in_zone("core-007", "graveyard");
-            s.expect_health(PlayerId::P1, 22);
+            s.expect_health(PlayerId::P1, 25);
             s.expect_events(json!(["cardPlayed", "burned"]));
         }
 
         #[test]
-        fn radiant_draws_4_and_heals_4() {
+        fn radiant_draws_4_and_heals_10() {
             let mut s = scenario(json!({
                 "p1": {
                     "hand": [{ "def": "core-005", "radiant": true }],
@@ -88,17 +89,20 @@ mod tests {
             }));
             s.play("core-005", json!({}));
 
-            s.expect_health(PlayerId::P1, 24);
+            s.expect_health(PlayerId::P1, 30);
             assert_eq!(s.hand(PlayerId::P1).len(), 4);
             s.expect_in_zone("core-011", "hand");
             s.expect_in_zone("core-020", "library");
         }
 
         #[test]
-        fn r386_an_upgrade_draws_3_or_heals_3_and_a_degrade_draws_1_or_heals_1() {
-            for (upgrade, key, cards, health) in
-                [(true, "draw", 3, 22), (true, "heal", 2, 23), (false, "draw", 1, 22), (false, "heal", 2, 21)]
-            {
+        fn r386_an_upgrade_draws_3_or_heals_6_and_a_degrade_draws_1_or_heals_4() {
+            for (upgrade, key, number, cards, health) in [
+                (true, "draw", 3, 3, 25),
+                (true, "heal", 6, 2, 26),
+                (false, "draw", 1, 1, 25),
+                (false, "heal", 4, 2, 24),
+            ] {
                 let mut s = scenario(json!({
                     // #10, a (0) Spell, keeps the turn from auto-ending (R82).
                     "p1": { "hand": ["core-005", "core-010"], "health": 20, "library": ["core-025", "core-007", "core-012", "core-011"] }
@@ -108,7 +112,7 @@ mod tests {
                 } else {
                     crate::degrade_number(&mut s, "core-005", key)
                 };
-                assert_eq!(moved, if upgrade { 3 } else { 1 });
+                assert_eq!(moved, number);
                 s.play("core-005", json!({}));
                 assert_eq!(s.hand(PlayerId::P1).len(), cards + 1);
                 s.expect_health(PlayerId::P1, health);

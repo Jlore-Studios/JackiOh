@@ -1,7 +1,7 @@
 //! Stinkyscape #86 Prototype-X2 (SPEC §8.10 row 86, §6.3, R101, R366, R2657002, R1841003, R1862002, R1841002,
 //! R1420, R1857000, R1751000, R77, R1852001, R1852000, R767000, R1878000, R1, R2657006, R129, R7203032).
 //! R7203032: since issue #7203 its Tribute is X, picked on the play from 1 up to what its player can pay
-//! (`staticFlags.tributeX`); its Cry Discovers X-1 Weapons of the rarity in turn (`equip_picks`), each a
+//! (`staticFlags.tributeX`); its Cry Discovers X Weapons of the rarity in turn (`equip_picks`), each a
 //! fresh copy fused in with its Activate, a Radiant face wielding Radiant ones (R77). Its death fuses
 //! nothing. `arm` keeps Tribute 6 (5 before #5691, R5691002), lowered by Floats, and the declared `weapons`.
 
@@ -18,18 +18,18 @@ pub(crate) const TRIBUTE_BEFORE_5691: i32 = 5;
 /// "Discover 3": the declared `weapons` (R2657006); `param_or` serves replays of older versions.
 const PICKS: i32 = 3;
 
-/// R7203032: "Discover X-1": one Discover fewer than the Tribute X.
+/// R7203032: "Discover X-1", one Discover fewer than the Tribute X, before #9280.
 const PICKS_SHORT_OF_X: i32 = 1;
 
-/// R7203032: Tribute X; the Cry Discovers X-1 `rarity` Weapons and equips them into this.
-fn arm_x(rarity: Rarity) -> Script {
+/// R7203032: Tribute X; the Cry Discovers X `rarity` Weapons, less `short_of_x`, and equips them into this.
+fn arm_x(rarity: Rarity, short_of_x: i32) -> Script {
     Script {
         static_flags: Some(StaticFlags {
             tribute_x: Some(true),
             ..StaticFlags::default()
         }),
         cry: Some(hook(move |ctx| {
-            let picks = ctx.x - PICKS_SHORT_OF_X;
+            let picks = ctx.x - short_of_x;
             if picks < 1 {
                 return Vec::new();
             }
@@ -69,8 +69,15 @@ pub(crate) fn arm(rarity: Rarity, deck: bool, tribute: i32) -> Script {
 
 pub fn script() -> CardScripts {
     CardScripts {
-        base: arm_x(Rarity::Epic),
-        radiant: arm_x(Rarity::Legendary),
+        base: arm_x(Rarity::Epic, 0),
+        radiant: arm_x(Rarity::Legendary, 0),
+    }
+}
+
+pub fn script_before_9280() -> CardScripts {
+    CardScripts {
+        base: arm_x(Rarity::Epic, PICKS_SHORT_OF_X),
+        radiant: arm_x(Rarity::Legendary, PICKS_SHORT_OF_X),
     }
 }
 
@@ -139,7 +146,7 @@ mod tests {
         let host = s.unit_at(P1, 2).id;
         let mut held: Vec<String> = Vec::new();
         // R129: a pool its picks empty offers no more.
-        for _ in 0..((x - 1) as usize).min(pool.len()) {
+        for _ in 0..(x as usize).min(pool.len()) {
             let pending = s.state().pending.clone().expect("a Discover is open");
             assert_eq!((pending.kind, pending.player_id), (PromptKind::Discover, P1));
             assert_eq!(pending.resume.step, EQUIP_PICK_STEP);
@@ -169,7 +176,7 @@ mod tests {
             held.push(offered[0].clone());
         }
         assert_no_prompt(&s);
-        assert_eq!(held.len(), ((x - 1) as usize).min(pool.len()));
+        assert_eq!(held.len(), (x as usize).min(pool.len()));
         (s, host)
     }
 
@@ -184,15 +191,15 @@ mod tests {
         use super::*;
 
         #[test]
-        fn r7203032_r1862002_at_x_3_the_cry_discovers_2_epic_weapons_in_turn_and_equips_each() {
+        fn r7203032_r1862002_at_x_3_the_cry_discovers_3_epic_weapons_in_turn_and_equips_each() {
             let (s, host) = arms(false, &EPIC, 3);
             armed(&s, &host);
         }
 
         #[test]
-        fn r7203032_at_x_1_it_tributes_one_unit_and_discovers_nothing() {
+        fn r7203032_at_x_1_it_tributes_one_unit_and_discovers_one_weapon() {
             let (s, host) = arms(false, &EPIC, 1);
-            assert!(activate_actions_for(s.state(), P1, s.card(host.as_str())).is_empty());
+            armed(&s, &host);
             assert_eq!(
                 (1..=5).filter(|lane| s.unit(P1, *lane).is_some()).count(),
                 5,
@@ -365,7 +372,7 @@ mod tests {
         use super::*;
 
         #[test]
-        fn r7203032_r1862002_at_x_2_the_cry_discovers_1_legendary_weapon_and_equips_it() {
+        fn r7203032_r1862002_at_x_2_the_cry_discovers_2_legendary_weapons_and_equips_each() {
             let (s, host) = arms(true, &LEGENDARY, 2);
             armed(&s, &host);
         }

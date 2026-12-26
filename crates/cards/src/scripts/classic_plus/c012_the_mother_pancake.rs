@@ -1,6 +1,7 @@
 //! C+ #12 The Mother Pancake (SPEC §8.7 row 12, R4, R60, R97, R3563000, §5.1, §2.4).
 //! The pool is the eight Pancake tokens, C+ #12.1–#12.8, on their base faces, no repeat until the pool runs out (R3563000); a
 //! full hand burns what doesn't fit.
+//! Its tests also cite R386.
 
 use jackioh_engine::effects::add_random_from_catalog;
 use jackioh_engine::prelude::*;
@@ -63,14 +64,14 @@ mod tests {
     }
 
     #[test]
-    fn issue_3138_it_enters_as_a_5_5_radiant_a_10_10_for_3_mana() {
-        for (radiant, attack, health) in [(false, 5, 5), (true, 10, 10)] {
+    fn issue_9280_it_enters_as_a_7_7_radiant_a_14_14_for_4_mana() {
+        for (radiant, attack, health) in [(false, 7, 7), (true, 14, 14)] {
             let mut s = scenario(json!({
                 "p1": { "hand": [{ "def": MOTHER, "radiant": radiant }, FILLER], "library": [FILLER, FILLER] },
                 "p2": { "hand": [FILLER], "library": [FILLER, FILLER] },
             }));
-            crate::expect_costs(&mut s, MOTHER, 3, json!({}));
-            s.state_mut().players.p1.mana.current = 3;
+            crate::expect_costs(&mut s, MOTHER, 4, json!({}));
+            s.state_mut().players.p1.mana.current = 4;
             s.play(MOTHER, json!({}));
             s.expect_stats(MOTHER, json!({ "attack": attack, "health": health, "maxHealth": health }));
             assert!(s.stats(MOTHER).keywords.contains(&Keyword::Taunt));
@@ -170,9 +171,9 @@ mod tests {
         use super::*;
 
         #[test]
-        fn ten_10_taunt_adding_2_pancake_tokens() {
+        fn is_a_14_14_taunt_adding_2_pancake_tokens() {
             let (mut s, added) = at_end_of_turn(true, None, None);
-            s.expect_stats(MOTHER, json!({ "attack": 10, "health": 10 }));
+            s.expect_stats(MOTHER, json!({ "attack": 14, "health": 14 }));
             assert_eq!(added.len(), 2);
             let tokens = pancake_tokens();
             for id in &added {

@@ -1,11 +1,12 @@
 //! C #13 Boots on the Ground (SPEC §8.6 row 13; R1431, R767000).
-//! Charge is printed on both faces (§10.4 layer 1). "When this attacks" is `whenAttacks` (R2285000,
-//! R2396000): it runs before any damage of each attack, a declared one's once its trap window closes, a
-//! forced one's before its combat (R53, #9 Moths to the Flame), so it acts though it dies there; an
-//! attack called off in its trap window runs nothing (R44), and defending is not attacking. The Radiant
+//! Charge is printed on both faces (§10.4 layer 1). "After this attacks" is `afterAttack` (R2285001,
+//! R2396000): it runs after the combat of each attack, a forced one's too (R53, #9 Moths to the Flame), and
+//! only for one still on the field, so it does nothing when it dies there; an attack called off in its trap
+//! window runs nothing (R44), and defending is not attacking. The Radiant
 //! Recruit (§6.3) takes the first permanent from your deck's top that can be summoned, into its row per
 //! R64, no Cry (R1), a Trap face-down (R33): a match no zone takes is passed over (R4238000). The
-//! numbers are `draw` and `recruits` (R386).
+//! numbers are `draw` and `recruits` (R386). `script_before_9280` ("When this attacks", before the damage)
+//! and `script_v0_5_11` are for replays (R767000).
 
 use jackioh_engine::prelude::*;
 
@@ -26,6 +27,18 @@ fn recruits() -> Hook {
 
 pub fn script() -> CardScripts {
     let base = Script {
+        after_attack: Some(draws()),
+        ..Script::default()
+    };
+    let radiant = Script {
+        after_attack: Some(recruits()),
+        ..Script::default()
+    };
+    CardScripts { base, radiant }
+}
+
+pub fn script_before_9280() -> CardScripts {
+    let base = Script {
         when_attacks: Some(draws()),
         ..Script::default()
     };
@@ -36,17 +49,9 @@ pub fn script() -> CardScripts {
     CardScripts { base, radiant }
 }
 
-/// R767000: v0.5.11's and earlier replays, "After this attacks", a survivor's only (R2285001).
+/// R767000: v0.5.11's and earlier replays, a survivor's only (R2285001), as now.
 pub fn script_v0_5_11() -> CardScripts {
-    let base = Script {
-        after_attack: Some(draws()),
-        ..Script::default()
-    };
-    let radiant = Script {
-        after_attack: Some(recruits()),
-        ..Script::default()
-    };
-    CardScripts { base, radiant }
+    script()
 }
 
 #[cfg(test)]
@@ -89,6 +94,14 @@ mod tests {
         matches!((first, damage), (Some(first), Some(damage)) if first < damage)
     }
 
+    /// R2285001, R2396000: the first `hit` event comes after the last damage, in the last action's events.
+    fn after_the_damage(s: &Scenario, hit: impl Fn(&GameEvent) -> bool) -> bool {
+        let events = s.events();
+        let first = events.iter().position(hit);
+        let damage = events.iter().rposition(|event| matches!(event, GameEvent::Damage { .. }));
+        matches!((first, damage), (Some(first), Some(damage)) if damage < first)
+    }
+
     /// R44: p2 at 2 health with My Pawn face-down, so an attack on its hero is lethal and called off.
     fn pawned(boots: Value) -> Scenario {
         scenario(json!({
@@ -106,7 +119,7 @@ mod tests {
         use super::*;
 
         #[test]
-        fn is_a_2_1_with_charge_played_this_turn_it_draws_1_as_it_attacks_and_then_hits_the_hero() {
+        fn is_a_2_1_with_charge_played_this_turn_it_hits_the_hero_and_then_draws_1() {
             let mut s = scenario(json!({ "p1": { "hand": [BOOTS, ANCHOR], "library": [A, B] }, "p2": { "hand": [ANCHOR] } }));
 
             s.play(BOOTS, json!({}));
@@ -115,7 +128,7 @@ mod tests {
 
             s.expect_health(P2, 28);
             assert_eq!(def_ids(&s.hand(P1)), [ANCHOR, A]);
-            s.expect_events(json!(["attackDeclared", "drawn", "damage"]));
+            s.expect_events(json!(["attackDeclared", "damage", "drawn"]));
         }
 
         #[test]
@@ -139,19 +152,20 @@ mod tests {
         }
 
         #[test]
-        fn r2396000_draws_before_the_damage() {
+        fn r2396000_draws_after_the_damage() {
             let mut s = scenario(json!({
                 "p1": { "hand": [ANCHOR], "field": [BOOTS], "library": [A, B] },
-                "p2": { "hand": [ANCHOR], "field": [MENACE] },
+                "p2": { "hand": [ANCHOR] },
             }));
 
-            s.attack(BOOTS, MENACE);
+            s.attack(BOOTS, "hero");
 
-            assert!(before_the_damage(&s, |event| matches!(event, GameEvent::Drawn { player: P1, .. })));
+            s.expect_in_zone(BOOTS, "field");
+            assert!(after_the_damage(&s, |event| matches!(event, GameEvent::Drawn { player: P1, .. })));
         }
 
         #[test]
-        fn r2396000_draws_though_it_dies_in_that_combat() {
+        fn r2396000_draws_nothing_when_it_dies_in_that_combat() {
             let mut s = scenario(json!({
                 "p1": { "hand": [ANCHOR], "field": [BOOTS], "library": [A, B] },
                 "p2": { "hand": [ANCHOR], "field": [MENACE] },
@@ -160,12 +174,12 @@ mod tests {
             s.attack(BOOTS, MENACE);
 
             s.expect_in_zone(BOOTS, "graveyard");
-            assert_eq!(def_ids(&s.hand(P1)), [ANCHOR, A]);
-            assert_eq!(draws_by(&s, P1), 1);
+            assert_eq!(def_ids(&s.hand(P1)), [ANCHOR]);
+            assert_eq!(draws_by(&s, P1), 0);
         }
 
         #[test]
-        fn r2396000_r53_a_forced_attack_into_moths_draws_though_it_dies() {
+        fn r2396000_r53_a_forced_attack_into_moths_that_kills_it_draws_nothing() {
             let mut s = scenario(json!({
                 "p1": { "hand": [ANCHOR], "field": [BOOTS], "library": [A, B] },
                 "p2": { "hand": [ANCHOR], "field": [MOTHS], "library": [VANILLA] },
@@ -175,8 +189,8 @@ mod tests {
 
             assert!(s.events().iter().any(|event| matches!(event, GameEvent::AttackDeclared { forced: true, .. })));
             s.expect_in_zone(BOOTS, "graveyard");
-            assert_eq!(def_ids(&s.hand(P1)), [ANCHOR, A]);
-            assert!(before_the_damage(&s, |event| matches!(event, GameEvent::Drawn { player: P1, .. })));
+            assert_eq!(def_ids(&s.hand(P1)), [ANCHOR]);
+            assert_eq!(draws_by(&s, P1), 0);
         }
 
         #[test]
@@ -213,14 +227,14 @@ mod tests {
                 "p2": { "hand": [ANCHOR], "field": [MENACE] },
             }));
 
-            // It draws as it attacks, though it dies there (R2396000).
+            // It dies there, so it draws nothing for its own attack either (R2396000).
             s.attack(BOOTS, MENACE);
-            assert_eq!(draws_by(&s, P1), 1);
+            assert_eq!(draws_by(&s, P1), 0);
             s.expect_in_zone(BOOTS, "graveyard");
             s.attack(VANILLA, MENACE);
 
-            assert_eq!(draws_by(&s, P1), 1);
-            assert_eq!(def_ids(&s.hand(P1)), [ANCHOR, A]);
+            assert_eq!(draws_by(&s, P1), 0);
+            assert_eq!(def_ids(&s.hand(P1)), [ANCHOR]);
         }
 
         #[test]
@@ -238,9 +252,9 @@ mod tests {
         use super::*;
 
         #[test]
-        fn is_a_4_2_with_charge_that_when_it_attacks_recruits_the_first_permanent_from_the_top_of_your_deck_instead_of_drawing() {
+        fn is_a_4_2_with_charge_that_after_it_attacks_recruits_the_first_permanent_from_the_top_of_your_deck_instead_of_drawing() {
             let mut s = scenario(json!({
-                "p1": { "hand": [card_spec(BOOTS, true), ANCHOR], "library": [STOCKPILE, TEMPO, VANILLA] },
+                "p1": { "hand": [card_spec(BOOTS, true), ANCHOR], "library": [SPELL, TEMPO, VANILLA] },
                 "p2": { "hand": [ANCHOR] },
             }));
 
@@ -250,14 +264,14 @@ mod tests {
 
             s.expect_health(P2, 26);
             assert_eq!(unit_defs(&s, P1), lanes([Some(BOOTS), Some(TEMPO), None, None, None]));
-            assert_eq!(def_ids(&s.pile(P1, "library")), [STOCKPILE, VANILLA]);
+            assert_eq!(def_ids(&s.pile(P1, "library")), [SPELL, VANILLA]);
             assert_eq!(draws_by(&s, P1), 0);
         }
 
         #[test]
         fn sec6_1_is_a_4_2_with_charge_the_turn_it_is_played_it_may_attack_the_hero() {
             let mut s = scenario(json!({
-                "p1": { "hand": [card_spec(BOOTS, true), ANCHOR], "library": [STOCKPILE] },
+                "p1": { "hand": [card_spec(BOOTS, true), ANCHOR], "library": [SPELL] },
                 "p2": { "hand": [ANCHOR] },
             }));
 
@@ -289,14 +303,14 @@ mod tests {
         #[test]
         fn with_no_permanent_in_the_deck_nothing_happens() {
             let mut s = scenario(json!({
-                "p1": { "hand": [ANCHOR], "field": [card_spec(BOOTS, true)], "library": [STOCKPILE] },
+                "p1": { "hand": [ANCHOR], "field": [card_spec(BOOTS, true)], "library": [SPELL] },
                 "p2": { "hand": [ANCHOR] },
             }));
 
             s.attack(BOOTS, "hero");
 
             assert_eq!(unit_defs(&s, P1), lanes([Some(BOOTS), None, None, None, None]));
-            assert_eq!(def_ids(&s.pile(P1, "library")), [STOCKPILE]);
+            assert_eq!(def_ids(&s.pile(P1, "library")), [SPELL]);
         }
 
         #[test]
@@ -332,7 +346,7 @@ mod tests {
         }
 
         #[test]
-        fn r2396000_recruits_though_it_dies() {
+        fn r2396000_recruits_nothing_when_it_dies() {
             let mut s = scenario(json!({
                 "p1": { "hand": [ANCHOR], "field": [card_spec(BOOTS, true)], "library": [TEMPO] },
                 "p2": { "hand": [ANCHOR], "field": [MENACE] },
@@ -341,25 +355,26 @@ mod tests {
             s.attack(BOOTS, MENACE);
 
             s.expect_in_zone(BOOTS, "graveyard");
-            assert_eq!(unit_defs(&s, P1), lanes([None, Some(TEMPO), None, None, None]));
+            assert_eq!(unit_defs(&s, P1), lanes([None, None, None, None, None]));
+            assert_eq!(def_ids(&s.pile(P1, "library")), [TEMPO]);
         }
 
         #[test]
-        fn r2396000_r33_a_recruited_trap_lands_face_down_before_the_damage() {
+        fn r2396000_r33_a_recruited_trap_lands_face_down_after_the_damage() {
             let mut s = scenario(json!({
                 "p1": { "hand": [ANCHOR], "field": [card_spec(BOOTS, true)], "library": [SHEEPISH] },
-                "p2": { "hand": [ANCHOR], "field": [MENACE] },
+                "p2": { "hand": [ANCHOR] },
             }));
 
-            s.attack(BOOTS, MENACE);
+            s.attack(BOOTS, "hero");
 
-            s.expect_in_zone(BOOTS, "graveyard");
+            s.expect_in_zone(BOOTS, "field");
             let trap = s.backrow(P1, 1).expect("the recruited trap");
             assert_eq!(trap.def_id, SHEEPISH);
             assert_ne!(trap.face_up, Some(true));
-            // It landed before any damage of the attack: the first event that names it comes first.
+            // It landed after the damage of the attack: the first event that names it comes last.
             let named = format!("\"{}\"", trap.id);
-            assert!(before_the_damage(&s, |event| {
+            assert!(after_the_damage(&s, |event| {
                 serde_json::to_string(event).is_ok_and(|text| text.contains(&named))
             }));
         }
@@ -380,7 +395,7 @@ mod tests {
         #[test]
         fn r386_an_upgrade_of_recruits_makes_two_scans() {
             let mut s = scenario(json!({
-                "p1": { "hand": [ANCHOR], "field": [card_spec(BOOTS, true)], "library": [TEMPO, STOCKPILE, VANILLA] },
+                "p1": { "hand": [ANCHOR], "field": [card_spec(BOOTS, true)], "library": [TEMPO, SPELL, VANILLA] },
                 "p2": { "hand": [ANCHOR] },
             }));
             step_param(s.card_mut(BOOTS), "recruits", 1);
@@ -388,6 +403,35 @@ mod tests {
             s.attack(BOOTS, "hero");
 
             assert_eq!(unit_defs(&s, P1), lanes([Some(BOOTS), Some(TEMPO), Some(VANILLA), None, None]));
+        }
+    }
+
+    // R767000: the replays of the versions between v0.5.11 and #9280.
+    mod before_9280 {
+        use super::*;
+
+        #[test]
+        fn r767000_a_game_from_before_9280_acts_before_the_damage_though_it_dies() {
+            for radiant in [false, true] {
+                crate::under_kept(BOOTS, super::super::script_before_9280(), || {
+                    let mut s = scenario(json!({
+                        "p1": { "hand": [ANCHOR], "field": [card_spec(BOOTS, radiant)], "library": [TEMPO] },
+                        "p2": { "hand": [ANCHOR], "field": [MENACE] },
+                    }));
+                    let named = format!("\"{}\"", s.card(TEMPO).id);
+
+                    s.attack(BOOTS, MENACE);
+
+                    s.expect_in_zone(BOOTS, "graveyard");
+                    s.expect_in_zone(TEMPO, if radiant { "field" } else { "hand" });
+                    assert!(
+                        before_the_damage(&s, |event| {
+                            serde_json::to_string(event).is_ok_and(|text| text.contains(&named))
+                        }),
+                        "radiant: {radiant}"
+                    );
+                });
+            }
         }
     }
 

@@ -79,6 +79,8 @@ const ELSEWHERE: &str = "works off the field: a Spell's, a hand's or a deck's";
 
 const NOT_AURA_FLAGS: &[(&str, &str)] = &[
     ("castOnDraw", KEYWORD),
+    // R9280004: VG #70 Windmill's "Can be Tributed like a Unit".
+    ("tributedLikeAUnit", KEYWORD),
     ("castOnDiscard", KEYWORD),
     ("quickdraw", KEYWORD),
     ("tribute", KEYWORD),

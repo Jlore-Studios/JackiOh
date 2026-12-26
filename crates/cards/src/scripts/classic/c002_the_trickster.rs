@@ -81,17 +81,17 @@ mod tests {
 
             #[test]
             fn cry_your_next_trap_costs_2_less() {
-                let mut s = scenario(json!({ "p1": { "hand": [TRICKSTER, TWO_TRAP, STOCKPILE] }, "p2": { "hand": [STOCKPILE] } }));
+                let mut s = scenario(json!({ "p1": { "hand": [TRICKSTER, TWO_TRAP, SPELL] }, "p2": { "hand": [SPELL] } }));
                 assert_eq!(cost_of(&s, TWO_TRAP), 2);
                 s.play(TRICKSTER, json!({}));
                 assert_eq!(cost_of(&s, TWO_TRAP), 0);
                 s.play(TWO_TRAP, json!({ "zone": 1 }));
-                s.expect_mana(P1, 3);
+                s.expect_mana(P1, 4);
             }
 
             #[test]
             fn a_field_trap_counts_as_a_trap_and_a_field_spell_is_reached_too() {
-                let mut s = scenario(json!({ "p1": { "hand": [TRICKSTER, TESLA, FIELD_SPELL, STOCKPILE] }, "p2": { "hand": [STOCKPILE] } }));
+                let mut s = scenario(json!({ "p1": { "hand": [TRICKSTER, TESLA, FIELD_SPELL, SPELL] }, "p2": { "hand": [SPELL] } }));
                 s.play(TRICKSTER, json!({}));
                 assert_eq!(cost_of(&s, TESLA), 0);
                 assert_eq!(cost_of(&s, FIELD_SPELL), 1);
@@ -99,10 +99,10 @@ mod tests {
 
             #[test]
             fn the_first_such_play_consumes_it_the_next_one_pays_full_price() {
-                let mut s = scenario(json!({ "p1": { "hand": [TRICKSTER, FIELD_SPELL, SHEEPISH, STOCKPILE] }, "p2": { "hand": [STOCKPILE] } }));
+                let mut s = scenario(json!({ "p1": { "hand": [TRICKSTER, FIELD_SPELL, SHEEPISH, SPELL] }, "p2": { "hand": [SPELL] } }));
                 s.play(TRICKSTER, json!({}));
                 s.play(FIELD_SPELL, json!({ "zone": 1 }));
-                s.expect_mana(P1, 2); // 4 − 1 − 1
+                s.expect_mana(P1, 3); // 4 − 1 − 1
                 assert_eq!(cost_of(&s, SHEEPISH), 1);
                 assert_eq!(modifier_labels(&s, P1, "you"), Vec::<String>::new());
             }
@@ -110,8 +110,8 @@ mod tests {
             #[test]
             fn the_first_such_play_consumes_it_even_when_that_card_already_costs_0_under_cloaked_toe_cracker() {
                 let mut s = scenario(json!({
-                    "p1": { "hand": [TRICKSTER, TWO_TRAP, FIELD_SPELL, STOCKPILE], "field": ["classic-006"] },
-                    "p2": { "hand": [STOCKPILE] },
+                    "p1": { "hand": [TRICKSTER, TWO_TRAP, FIELD_SPELL, SPELL], "field": ["classic-006"] },
+                    "p2": { "hand": [SPELL] },
                 }));
                 s.play(TRICKSTER, json!({}));
                 assert_eq!(cost_of(&s, TWO_TRAP), 0);
@@ -122,23 +122,23 @@ mod tests {
 
             #[test]
             fn r65_the_price_floors_at_0_a_1_cost_trap_costs_0_not_less() {
-                let mut s = scenario(json!({ "p1": { "hand": [TRICKSTER, SHEEPISH, STOCKPILE] }, "p2": { "hand": [STOCKPILE] } }));
+                let mut s = scenario(json!({ "p1": { "hand": [TRICKSTER, SHEEPISH, SPELL] }, "p2": { "hand": [SPELL] } }));
                 s.play(TRICKSTER, json!({}));
                 assert_eq!(cost_of(&s, SHEEPISH), 0);
                 s.play(SHEEPISH, json!({ "zone": 1 }));
-                s.expect_mana(P1, 3);
+                s.expect_mana(P1, 4);
             }
 
             #[test]
             fn spells_and_units_neither_use_nor_consume_it() {
                 let mut s = scenario(json!({
-                    "p1": { "hand": [TRICKSTER, STOCKPILE, VANILLA, TWO_TRAP], "library": [STOCKPILE, STOCKPILE] },
-                    "p2": { "hand": [STOCKPILE] },
+                    "p1": { "hand": [TRICKSTER, SPELL, VANILLA, TWO_TRAP], "library": [SPELL, SPELL] },
+                    "p2": { "hand": [SPELL] },
                 }));
                 s.play(TRICKSTER, json!({}));
-                assert_eq!(cost_of(&s, STOCKPILE), 1);
+                assert_eq!(cost_of(&s, SPELL), 1);
                 assert_eq!(cost_of(&s, VANILLA), 1);
-                s.play(STOCKPILE, json!({}));
+                s.play(SPELL, json!({}));
                 s.play(VANILLA, json!({}));
                 assert_eq!(cost_of(&s, TWO_TRAP), 0);
                 assert_eq!(modifier_labels(&s, P1, "you"), vec!["Your next Trap or Field Spell costs (2) less"]);
@@ -147,8 +147,8 @@ mod tests {
             #[test]
             fn no_this_turn_it_waits_across_turns_until_used() {
                 let mut s = scenario(json!({
-                    "p1": { "hand": [TRICKSTER, FIELD_SPELL, STOCKPILE], "library": [STOCKPILE, STOCKPILE] },
-                    "p2": { "hand": [STOCKPILE, STOCKPILE], "library": [STOCKPILE, STOCKPILE] },
+                    "p1": { "hand": [TRICKSTER, FIELD_SPELL, SPELL], "library": [SPELL, SPELL] },
+                    "p2": { "hand": [SPELL, SPELL], "library": [SPELL, SPELL] },
                 }));
                 s.play(TRICKSTER, json!({}));
                 s.end_turn();
@@ -162,14 +162,14 @@ mod tests {
 
             #[test]
             fn it_is_yours_the_opponent_s_traps_are_untouched() {
-                let mut s = scenario(json!({ "p1": { "hand": [TRICKSTER, STOCKPILE] }, "p2": { "hand": [TWO_TRAP, STOCKPILE] } }));
+                let mut s = scenario(json!({ "p1": { "hand": [TRICKSTER, SPELL] }, "p2": { "hand": [TWO_TRAP, SPELL] } }));
                 s.play(TRICKSTER, json!({}));
                 assert_eq!(cost_of(&s, TWO_TRAP), 2);
             }
 
             #[test]
             fn r177_the_opponent_reads_your_hand_as_a_count_and_no_cost_of_it_only_the_public_badge() {
-                let mut s = scenario(json!({ "p1": { "hand": [TRICKSTER, TWO_TRAP, STOCKPILE] }, "p2": { "hand": [STOCKPILE] } }));
+                let mut s = scenario(json!({ "p1": { "hand": [TRICKSTER, TWO_TRAP, SPELL] }, "p2": { "hand": [SPELL] } }));
                 s.play(TRICKSTER, json!({}));
                 let theirs = js(&s.view(P2));
                 assert_eq!(theirs["opponent"]["hand"], json!({ "count": 2 }));
@@ -191,8 +191,8 @@ mod tests {
             #[test]
             fn r70_a_cast_never_uses_it_a_trap_wardrum_casts_leaves_the_discount_waiting() {
                 let mut s = scenario(json!({
-                    "p1": { "hand": [SHEEPISH, TRICKSTER, FIELD_SPELL, STOCKPILE], "field": [WARDRUM], "library": [STOCKPILE, STOCKPILE] },
-                    "p2": { "hand": [STOCKPILE, STOCKPILE], "library": [STOCKPILE, STOCKPILE] },
+                    "p1": { "hand": [SHEEPISH, TRICKSTER, FIELD_SPELL, SPELL], "field": [WARDRUM], "library": [SPELL, SPELL] },
+                    "p2": { "hand": [SPELL, SPELL], "library": [SPELL, SPELL] },
                 }));
                 s.play(SHEEPISH, json!({ "zone": 1 })); // before the Trickster: full price
                 s.play(TRICKSTER, json!({}));
@@ -209,7 +209,7 @@ mod tests {
 
             #[test]
             fn r386_an_upgrade_of_discount_makes_it_3_less() {
-                let mut s = scenario(json!({ "p1": { "hand": [TRICKSTER, FIELD_SPELL, STOCKPILE] }, "p2": { "hand": [STOCKPILE] } }));
+                let mut s = scenario(json!({ "p1": { "hand": [TRICKSTER, FIELD_SPELL, SPELL] }, "p2": { "hand": [SPELL] } }));
                 step_param(s.card_mut(TRICKSTER), "discount", 1);
                 s.play(TRICKSTER, json!({}));
                 assert_eq!(cost_of(&s, FIELD_SPELL), 0);
@@ -218,7 +218,7 @@ mod tests {
 
             #[test]
             fn r386_a_degrade_of_discount_makes_it_1_less() {
-                let mut s = scenario(json!({ "p1": { "hand": [TRICKSTER, FIELD_SPELL, STOCKPILE] }, "p2": { "hand": [STOCKPILE] } }));
+                let mut s = scenario(json!({ "p1": { "hand": [TRICKSTER, FIELD_SPELL, SPELL] }, "p2": { "hand": [SPELL] } }));
                 step_param(s.card_mut(TRICKSTER), "discount", -1);
                 s.play(TRICKSTER, json!({}));
                 assert_eq!(cost_of(&s, FIELD_SPELL), 2);
@@ -231,8 +231,8 @@ mod tests {
             #[test]
             fn cry_your_next_trap_field_trap_or_field_spell_costs_0() {
                 let mut s = scenario(json!({
-                    "p1": { "hand": [card_spec(TRICKSTER, true), FIELD_SPELL, TESLA, TWO_TRAP, STOCKPILE] },
-                    "p2": { "hand": [STOCKPILE] },
+                    "p1": { "hand": [card_spec(TRICKSTER, true), FIELD_SPELL, TESLA, TWO_TRAP, SPELL] },
+                    "p2": { "hand": [SPELL] },
                 }));
                 s.play(TRICKSTER, json!({}));
                 assert_eq!(cost_of(&s, FIELD_SPELL), 0);
@@ -240,15 +240,15 @@ mod tests {
                 assert_eq!(cost_of(&s, TWO_TRAP), 0);
                 assert_eq!(modifier_labels(&s, P1, "you"), vec!["Your next Trap or Field Spell costs (0)"]);
                 s.play(FIELD_SPELL, json!({ "zone": 1 }));
-                s.expect_mana(P1, 3);
+                s.expect_mana(P1, 4);
                 assert_eq!(cost_of(&s, TWO_TRAP), 2);
             }
 
             #[test]
             fn r386_a_degrade_makes_the_next_one_cost_1_and_an_upgrade_finds_the_cost_at_its_floor_of_0() {
                 let mut s = scenario(json!({
-                    "p1": { "hand": [card_spec(TRICKSTER, true), FIELD_SPELL, STOCKPILE] },
-                    "p2": { "hand": [STOCKPILE] },
+                    "p1": { "hand": [card_spec(TRICKSTER, true), FIELD_SPELL, SPELL] },
+                    "p2": { "hand": [SPELL] },
                 }));
                 assert!(!crate::can_upgrade_number(&s, TRICKSTER, "setCost"));
                 assert_eq!(crate::degrade_number(&mut s, TRICKSTER, "setCost"), 1);
@@ -259,12 +259,12 @@ mod tests {
             #[test]
             fn spells_and_units_neither_use_nor_consume_it_and_it_waits_across_turns() {
                 let mut s = scenario(json!({
-                    "p1": { "hand": [card_spec(TRICKSTER, true), STOCKPILE, FIELD_SPELL], "library": [STOCKPILE, STOCKPILE] },
-                    "p2": { "hand": [STOCKPILE, STOCKPILE], "library": [STOCKPILE, STOCKPILE] },
+                    "p1": { "hand": [card_spec(TRICKSTER, true), SPELL, FIELD_SPELL], "library": [SPELL, SPELL] },
+                    "p2": { "hand": [SPELL, SPELL], "library": [SPELL, SPELL] },
                 }));
                 s.play(TRICKSTER, json!({}));
-                assert_eq!(cost_of(&s, STOCKPILE), 1);
-                s.play(STOCKPILE, json!({}));
+                assert_eq!(cost_of(&s, SPELL), 1);
+                s.play(SPELL, json!({}));
                 s.end_turn();
                 s.end_turn();
                 assert_eq!(cost_of(&s, FIELD_SPELL), 0);

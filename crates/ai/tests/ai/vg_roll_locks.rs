@@ -71,7 +71,7 @@ fn r7994000_hard_casts_roll_lock_top_over_a_vanilla_of_its_cost() {
     let seed = "vg-roll-lock-top";
     let state = board(
         seed,
-        json!({ "hand": [ROLL_LOCK_TOP, LIB], "mana": 3 }),
+        json!({ "hand": [ROLL_LOCK_TOP, "stand-in (4) 4/4"], "mana": 4 }),
         json!({ "hand": [LIB] }),
     );
     let lock = instance_of(&state, ROLL_LOCK_TOP);
@@ -152,7 +152,7 @@ fn r7994003_roll_lock_bot_and_its_six_raise_no_hidden_card_panic() {
     let seed = "vg-roll-lock-bot";
     let state = board(
         seed,
-        json!({ "hand": [{ "def": ROLL_LOCK_BOT, "radiant": true }], "mana": 3, "backrow": [SHEEPISH] }),
+        json!({ "hand": [{ "def": ROLL_LOCK_BOT, "radiant": true }], "mana": 4, "backrow": [SHEEPISH] }),
         json!({ "hand": [LIB], "field": [{ "def": CRYSTAL_HOARDER, "lane": 3 }], "backrow": [SHEEPISH] }),
     );
     let lock = instance_of(&state, ROLL_LOCK_BOT);

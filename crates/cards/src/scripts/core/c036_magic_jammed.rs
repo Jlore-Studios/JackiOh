@@ -1,7 +1,7 @@
-//! #36 Magic Jammed (SPEC §8.2), R3777000, R3777001, R1081000; §8 Conventions: the radiant cell restates both clauses.
+//! #36 Magic Jammed (SPEC §8.2), R3777000, R3777001, R1081000, R9386000; §8 Conventions: the radiant cell restates both clauses.
 //! The target is declared in the `play` action; resolution never pauses (R81).
 //! Unnarrowed: an ALLY backrow card is legal (unlike #49); `steal` refuses it (R76), the Lock lands (§3.2).
-//! The lock runs FIRST: `lock` reads the zone the card sits in now and `steal` MOVES it (R15). `destroy`
+//! The lock runs FIRST: `lock` reads the zones the card fills now and `steal` MOVES it (R15). `destroy`
 //! only marks (§4.5), so the base order is not load-bearing. R33 needs no line: `viewFor` keys on `controller`.
 
 use jackioh_engine::effects::{destroy, lock, steal};
@@ -294,6 +294,29 @@ mod tests {
             assert!(s.state().players.p2.locks.backrow[1]);
             assert!(!s.state().players.p1.locks.backrow[1]);
             s.expect_in_zone(&target.id, "field");
+        }
+
+        /// The Lock comes first on both faces, so a stolen GIGA leaves its two zones Locked and takes none.
+        #[test]
+        fn r9386000_a_giga_field_spell_locks_both_original_zones() {
+            for radiant in [false, true] {
+                let mut s = scn(json!({
+                    "p1": { "hand": [card_spec(MAGIC_JAMMED, radiant), SPARE], "library": [SPARE] },
+                    "p2": { "backrow": [{ "def": MANA_WELL, "lane": 2 }], "hand": [SPARE], "library": [SPARE] },
+                }));
+                let target = s.backrow("p2", 2).expect("Mana Well in p2's backrow lane 2");
+                crate::stamp_giga(&mut s, &target.id);
+
+                s.play(MAGIC_JAMMED, json!({ "targets": pick::id(&target.id) }));
+
+                assert_eq!(crate::lock_events(&s), ["p2 backrow 2", "p2 backrow 3"], "radiant {radiant}");
+                assert_eq!(crate::locked_zones(&s), ["p2 backrow 2", "p2 backrow 3"], "radiant {radiant}");
+                if radiant {
+                    assert_eq!(s.card(&target.id).controller, PlayerId::P1);
+                } else {
+                    s.expect_in_zone(&target, "graveyard");
+                }
+            }
         }
 
         #[test]

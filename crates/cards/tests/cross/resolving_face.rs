@@ -9,7 +9,8 @@ use jackioh_engine::testkit::*;
 use super::craft_fused;
 
 const SPECIESIST: &str = "core-002";
-const STOCKPILE: &str = "core-005";
+const SPELL: &str = "stand-in (1) Spell";
+const LEGACY_STOCKPILE: &str = "traininggrounds-042"; // Legacy: Stockpile: the Spell played
 const VANILLA: &str = "core-008";
 const MOTHS: &str = "core-009";
 const TIMMY: &str = "core-011";
@@ -63,7 +64,7 @@ mod r213_gifted_programs_first_cheap_card_is_its_controllers_first_of_the_turn {
         jackioh_cards::register_all();
         let mut g = scenario(json!({
             "p1": {
-                "hand": [STOCKPILE],
+                "hand": [LEGACY_STOCKPILE],
                 "field": [{ "def": MOTHS, "lane": 1, "damage": 10 }, { "def": CHURCH, "lane": 2 }],
                 "library": LIBRARY,
             },
@@ -97,11 +98,11 @@ mod r213_gifted_programs_first_cheap_card_is_its_controllers_first_of_the_turn {
         g.state_mut().players.p1.mana.current = 1;
         g.activate(CHURCH, json!({ "targets": pick::id(&gifted) }));
         assert_eq!(g.card(gifted.as_str()).controller, PlayerId::P1);
-        let stockpile = g.card(STOCKPILE).id.clone();
+        let stockpile = g.card(LEGACY_STOCKPILE).id.clone();
         let hand_before = g.hand(PlayerId::P1).len();
-        g.play(STOCKPILE, json!({}));
+        g.play(LEGACY_STOCKPILE, json!({}));
         assert!(g.card(stockpile.as_str()).radiant);
-        assert_eq!(g.hand(PlayerId::P1).len(), hand_before - 1 + 4);
+        assert_eq!(g.hand(PlayerId::P1).len(), hand_before - 1 + 2, "the Radiant face draws 2");
     }
 
     #[test]
@@ -110,7 +111,7 @@ mod r213_gifted_programs_first_cheap_card_is_its_controllers_first_of_the_turn {
         jackioh_cards::register_all();
         let mut g = scenario(json!({
             "p1": {
-                "hand": [VANILLA, { "def": SILAS, "radiant": true }, STOCKPILE],
+                "hand": [VANILLA, { "def": SILAS, "radiant": true }, SPELL],
                 "backrow": [{ "def": GIFTED, "lane": 5 }],
                 "mana": 10,
                 "library": LIBRARY,
@@ -122,7 +123,7 @@ mod r213_gifted_programs_first_cheap_card_is_its_controllers_first_of_the_turn {
             g.hand(PlayerId::P1).iter().find(|c| c.def_id == VANILLA).map(|c| c.id.clone()),
             "setup: hand",
         );
-        let second = g.card(STOCKPILE).id.clone();
+        let second = g.card(SPELL).id.clone();
 
         g.play(first.as_str(), json!({ "zone": 1 }));
         assert!(g.card(first.as_str()).radiant);
@@ -141,12 +142,12 @@ mod r213_gifted_programs_first_cheap_card_is_its_controllers_first_of_the_turn {
     fn r213_a_card_costing_1_or_less_played_before_gifted_program_arrived_was_already_the_turns_first() {
         jackioh_cards::register_all();
         let mut g = scenario(json!({
-            "p1": { "hand": [STOCKPILE, GIFTED, FRIEND, RENO], "field": [TIMMY], "mana": 10, "library": LIBRARY },
+            "p1": { "hand": [SPELL, GIFTED, FRIEND, RENO], "field": [TIMMY], "mana": 10, "library": LIBRARY },
             "p2": { "hand": [VANILLA], "library": LIBRARY },
         }));
         let friend = g.card(FRIEND).id.clone();
 
-        g.play(STOCKPILE, json!({}));
+        g.play(SPELL, json!({}));
         g.play(GIFTED, json!({}));
         g.play(friend.as_str(), json!({}));
 
@@ -165,12 +166,12 @@ mod r214_a_plays_choices_are_the_choices_of_the_face_it_resolves_with {
         jackioh_cards::register_all();
         let mut g = scenario(json!({
             "p1": {
-                "hand": [{ "def": POCKET_CHAOS, "costMod": -2 }, STOCKPILE],
-                "library": [STOCKPILE],
+                "hand": [{ "def": POCKET_CHAOS, "costMod": -2 }, SPELL],
+                "library": [SPELL],
                 "backrow": [{ "def": GIFTED, "radiant": true }],
                 "health": 20,
             },
-            "p2": { "hand": [STOCKPILE] },
+            "p2": { "hand": [SPELL] },
         }));
         let chaos = g.card(POCKET_CHAOS).id.clone();
 
@@ -182,10 +183,10 @@ mod r214_a_plays_choices_are_the_choices_of_the_face_it_resolves_with {
         assert_eq!(resolved_face(&g, &chaos), Some(true));
         g.expect_health(PlayerId::P1, 30);
         assert_eq!(g.hand(PlayerId::P2).iter().filter(|card| card.def_id == POCKET_CHAOS).count(), 0);
-        assert_eq!(g.hand(PlayerId::P1).iter().filter(|card| card.def_id == STOCKPILE).count(), 1);
+        assert_eq!(g.hand(PlayerId::P1).iter().filter(|card| card.def_id == SPELL).count(), 1);
         let library: Vec<String> =
             g.pile(PlayerId::P1, "library").iter().map(|card| card.def_id.clone()).collect();
-        assert_eq!(library, vec![STOCKPILE.to_string()]);
+        assert_eq!(library, vec![SPELL.to_string()]);
     }
 
     #[test]
@@ -193,8 +194,8 @@ mod r214_a_plays_choices_are_the_choices_of_the_face_it_resolves_with {
      {
         jackioh_cards::register_all();
         let mut g = scenario(json!({
-            "p1": { "hand": [PEK_CONTROLLER, STOCKPILE], "field": [{ "def": RENO, "lane": 1 }], "backrow": [GIFTED] },
-            "p2": { "hand": [STOCKPILE], "field": [{ "def": RENO, "lane": 1 }] },
+            "p1": { "hand": [PEK_CONTROLLER, SPELL], "field": [{ "def": RENO, "lane": 1 }], "backrow": [GIFTED] },
+            "p2": { "hand": [SPELL], "field": [{ "def": RENO, "lane": 1 }] },
         }));
         let pek = g.card(PEK_CONTROLLER).id.clone();
         assert_eq!(offered_modes(&g, &pek), vec![modes(&["enemy"]), modes(&["all"])]);

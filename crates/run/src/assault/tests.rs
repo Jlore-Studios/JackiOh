@@ -180,7 +180,7 @@ fn fold(mut hash: u64, text: &str) -> u64 {
 /// and each Commander level added five Common slots (R7203034).
 #[test]
 fn the_days_dealt_by_the_sweep_are_pinned() {
-    const GOLDEN: u64 = 0x31b0_9e1b_533e_4fad;
+    const GOLDEN: u64 = 0x349a_073b_2ca0_6fa3;
     let content = set_content();
     let walked = year();
     let mut hash = 0xcbf2_9ce4_8422_2325_u64;

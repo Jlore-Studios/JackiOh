@@ -111,7 +111,7 @@ mod tests {
 
             g.expect_stats(&mine, json!({ "attack": 6, "maxHealth": 6, "health": 6 }));
             g.expect_stats(&theirs, json!({ "attack": 6, "maxHealth": 6, "health": 6 }));
-            g.expect_mana(PlayerId::P1, 3);
+            g.expect_mana(PlayerId::P1, 4);
         }
 
         #[test]
@@ -165,7 +165,7 @@ mod tests {
             // The price travels in the play action, never as a prompt (§10.6: no Core card asks).
             g.play(AURA, json!({ "embiggen": true }));
 
-            g.expect_mana(PlayerId::P1, 1);
+            g.expect_mana(PlayerId::P1, 2);
             g.expect_stats(&mine, json!({ "attack": 4, "maxHealth": 4 }));
             g.expect_in_zone(&doomed, "graveyard");
             g.expect_stats(&survivor, json!({ "attack": 4, "maxHealth": 4 }));
@@ -204,7 +204,7 @@ mod tests {
 
             g.play(AURA, json!({ "embiggen": true }));
 
-            g.expect_mana(PlayerId::P1, 1);
+            g.expect_mana(PlayerId::P1, 2);
             g.expect_stats(&theirs, json!({ "attack": 1, "maxHealth": 1, "health": 1 }));
             g.expect_stats(SEVEN_SEVEN, json!({ "attack": 7, "maxHealth": 7 }));
         }

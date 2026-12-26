@@ -30,6 +30,10 @@ describe("R1437000 which flavor a definition draws", () => {
     expect(flavorOf(fused())).toBe("Physical");
   });
 
+  it("R9157000 a card something was fused into draws its own flavor", () => {
+    expect(flavorOf({ id: "t-1:core-019+core-022!", ...fused("core-019", "core-022") })).toBe("Toxic");
+  });
+
   it("R1437000 a def's own flavor wins over its ingredients", () => {
     expect(flavorOf({ flavor: "Holy", ...fused("core-019") })).toBe("Holy");
   });

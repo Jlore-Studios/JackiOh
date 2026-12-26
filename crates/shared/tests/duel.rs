@@ -938,7 +938,7 @@ mod bots {
     }
 
     fn match_on(seed: &str, hidden: bool, ranked: bool) -> Table {
-        let mut setup = setup(opening("bot-1"));
+        let mut setup = setup(opening("bot-3"));
         setup.seed = seed.to_string();
         setup.ranked = ranked;
         setup.bots = PerPlayer::new(None, Some(bot_seat(hidden)));
@@ -1122,7 +1122,7 @@ mod bots {
     }
 
     fn seated(seed: &str, hidden: bool, bot_first: bool) -> (Table, PlayerId) {
-        let game = opening("bot-1");
+        let game = opening("bot-3");
         let probe = Table::past_the_mulligans(setup(game.clone()));
         let first = probe.active();
         let bot = if bot_first { first } else { first.opponent() };

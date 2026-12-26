@@ -12,7 +12,7 @@ pub const ID: &str = "infiniteassault-107";
 fn calls_played(state: &GameState, player: PlayerId) -> usize {
     played_this_game(state, player)
         .iter()
-        .filter(|record| record.def_id == ID)
+        .filter(|record| identity_of(&record.def_id) == ID)
         .count()
 }
 

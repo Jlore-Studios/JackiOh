@@ -193,7 +193,8 @@ mod tests {
         fn s8_the_cry_writes_the_grade_at_e_as_the_card_arrives() {
             let mut s = scenario(json!({
                 "seed": "core-093-start-grade",
-                "p1": { "hand": [COMBO_INDEX, "core-005"] },
+                // R82: the (1) Spell is playable on the 1 mana left, so the turn stays open.
+                "p1": { "hand": [COMBO_INDEX, SPELL] },
                 "p2": { "hand": ["core-005"] },
             }));
 
@@ -1023,7 +1024,7 @@ mod tests {
 
             s.play(COMBO_FODDER, json!({ "targets": [{ "pick": "instance", "instanceId": menace_id }] }));
 
-            s.expect_mana(P1, 4);
+            s.expect_mana(P1, 5);
             assert_eq!(damage_to(&s, &menace_id), vec![2]);
             s.expect_health(P1, 22);
         }
@@ -1139,7 +1140,7 @@ mod tests {
             assert_eq!(healed_on(&s, "hero-p1"), vec![4]);
             s.expect_health(P2, 26);
             s.expect_health(P1, 24);
-            s.expect_mana(P1, 4);
+            s.expect_mana(P1, 5);
         }
 
         #[test]

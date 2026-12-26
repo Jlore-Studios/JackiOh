@@ -250,7 +250,7 @@ pub fn why_play_banned(
     price: i32,
 ) -> Result<(), crate::state::EngineError> {
     // R675: no rule forbids a play of Glitch.
-    if card.def_id == GLITCH_DEF_ID {
+    if crate::catalog::identity_of(&card.def_id) == GLITCH_DEF_ID {
         return Ok(());
     }
     // R7767000: a Trace's X is paid only as the card it becomes.

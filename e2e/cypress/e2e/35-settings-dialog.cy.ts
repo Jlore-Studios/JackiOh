@@ -93,6 +93,30 @@ function openTab(tab: SettingsSection): void {
   expectOpenTab(tab);
 }
 
+/** R9368000: the button an option's name is, on the open tab. */
+function optionName(name: string): Cypress.Chainable<JQuery<HTMLElement>> {
+  return cy.contains("button[aria-controls]:visible", name);
+}
+
+/** The explanation the name opens. */
+function explanationOf(name: string): Cypress.Chainable<JQuery<HTMLElement>> {
+  return optionName(name)
+    .invoke("attr", "aria-controls")
+    .then((id) => cy.get(`[id="${String(id)}"]`));
+}
+
+/** A touch held on `selector` until `name`'s row answers, then lifted, with the lift's click. */
+function holdOn(selector: string, name: string, expanded: "true" | "false"): void {
+  const touch = { pointerType: "touch", pointerId: 1, button: 0, eventConstructor: "PointerEvent" };
+  cy.get(selector).trigger("pointerdown", touch);
+  // The row answers at LONG_PRESS_MS: the assertion retries until it has.
+  optionName(name).should("have.attr", "aria-expanded", expanded);
+  cy.get(selector).trigger("pointerup", touch);
+  cy.get(selector).then(($element) => {
+    $element[0]?.click();
+  });
+}
+
 function storedBackground(): Cypress.Chainable<unknown> {
   return cy.window().then((win) => {
     const raw = win.localStorage.getItem(AUDIO_SETTINGS_KEY);
@@ -153,6 +177,60 @@ describe("35 — the settings dialog (#128, #129, R633, R634)", () => {
       cy.get(ts(SETTINGS_RESET)).click();
       openTab("gameplay");
       cy.get(ts(settingId("dragToPlay"))).should("be.checked");
+    });
+
+    it("R9368000 an option's explanation is hidden until its name is pressed or its row held, and leaves the setting alone", () => {
+      const drag = `[data-testid="${settingId("dragToPlay")}"]`;
+      openSettings();
+      openTab("gameplay");
+      explanationOf("Drag to play").should("not.be.visible");
+      optionName("Drag to play").should("have.attr", "aria-expanded", "false").click();
+      explanationOf("Drag to play").should("be.visible");
+      optionName("Drag to play").click();
+      explanationOf("Drag to play").should("not.be.visible");
+      // A button's own key, sent to the browser. Enter is SettingRow.test.tsx's: `cy.press` sends it without its
+      // text, so Chrome makes no click of it.
+      optionName("Drag to play").focus();
+      cy.press(Cypress.Keyboard.Keys.SPACE);
+      explanationOf("Drag to play").should("be.visible");
+      cy.press(Cypress.Keyboard.Keys.SPACE);
+      explanationOf("Drag to play").should("not.be.visible");
+      cy.get(drag).should("be.checked");
+
+      holdOn(drag, "Drag to play", "true");
+      explanationOf("Drag to play").should("be.visible");
+      cy.get(drag).should("be.checked");
+
+      openTab("visuals");
+      cy.get(ts(settingsSectionId("visuals"))).find('[aria-expanded="true"]').should("not.exist");
+      cy.get(ts("setting-lowGraphics")).check({ force: true });
+      // A held picker takes no press: what is under the finger is its row, which opens and says why.
+      cy.get(ts("setting-fxIntensity"))
+        .should("be.disabled")
+        .scrollIntoView()
+        .then(($select) => {
+          const box = $select[0]?.getBoundingClientRect();
+          if (box === undefined) throw new Error("no picker");
+          const under = $select[0]?.ownerDocument.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2);
+          expect(under?.classList.contains("settings-control"), "a press on the held picker reaches its row").to.eq(true);
+          under?.setAttribute("data-e2e-under", "");
+        });
+      holdOn("[data-e2e-under]", "Effects intensity", "true");
+      explanationOf("Effects intensity").should("be.visible").and("contain", "Off while Low graphics is on.");
+
+      // The last option, opened at the bottom of the list, is scrolled into the body.
+      optionName("Tilt with my phone").click();
+      explanationOf("Effects intensity").should("not.be.visible");
+      explanationOf("Tilt with my phone")
+        .should("be.visible")
+        .should(($text) => {
+          const text = $text[0]?.getBoundingClientRect();
+          const body = $text[0]?.closest(".settings-body")?.getBoundingClientRect();
+          if (text === undefined || body === undefined) throw new Error("no body");
+          expect(text.height, "unfolded").to.be.greaterThan(0);
+          expect(text.bottom, "inside the scrolled body").to.be.at.most(body.bottom + 1);
+          expect(text.top, "inside the scrolled body").to.be.at.least(body.top - 1);
+        });
     });
 
     it("keeps the background-music switch, off by default, across a reload; Reset this tab turns it off", () => {

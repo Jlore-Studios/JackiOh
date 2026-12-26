@@ -107,11 +107,11 @@ mod tests {
                 "field": [TIMMY, MENACE],
                 "backrow": [{ "def": SHEEPISH, "faceUp": false }, MANA_WELL],
                 "library": [REPLENISH, SEVEN],
-                "graveyard": [STOCKPILE],
+                "graveyard": [SPELL],
                 "exile": [TIMMY],
             },
             "p2": {
-                "hand": [FELINORS, STOCKPILE],
+                "hand": [FELINORS, SPELL],
                 "field": [VANILLA, SEVEN],
                 "backrow": [{ "def": BREAD, "faceUp": false }, TWO_TRAP],
                 "library": [INFINITE, MENACE, SHEEPISH],
@@ -165,7 +165,7 @@ mod tests {
                 assert_eq!(def_id_of(s.backrow(P2, 2)), Some(TWO_TRAP.to_string()));
                 assert_eq!(def_ids(&s.hand(P1)), vec![FELINORS, VANILLA]);
                 assert_eq!(def_ids(&s.pile(P1, "library")), vec![REPLENISH, SEVEN]);
-                assert_eq!(def_ids(&s.hand(P2)), vec![FELINORS, STOCKPILE]);
+                assert_eq!(def_ids(&s.hand(P2)), vec![FELINORS, SPELL]);
                 assert_eq!(def_ids(&s.pile(P2, "library")), vec![INFINITE, MENACE, SHEEPISH]);
             }
 
@@ -179,7 +179,7 @@ mod tests {
                 for id in &graves {
                     s.expect_in_zone(id.as_str(), "graveyard");
                 }
-                assert_eq!(def_ids(&s.pile(P1, "graveyard")), vec![STOCKPILE, LAG]);
+                assert_eq!(def_ids(&s.pile(P1, "graveyard")), vec![SPELL, LAG]);
                 assert_eq!(def_ids(&s.pile(P2, "graveyard")), vec![VANILLA]);
             }
 
@@ -200,7 +200,7 @@ mod tests {
             fn face_down_and_indestructible_cards_are_included() {
                 let mut s = scenario(json!({
                     "p1": { "hand": [LAG, FELINORS], "field": [STATE_OF_GAME], "backrow": [IN_TOO_DEEP] },
-                    "p2": { "hand": [STOCKPILE, FELINORS], "backrow": [{ "def": SHEEPISH, "faceUp": false }] },
+                    "p2": { "hand": [SPELL, FELINORS], "backrow": [{ "def": SHEEPISH, "faceUp": false }] },
                 }));
                 let state = s.card(STATE_OF_GAME).clone();
                 let deep = s.card(IN_TOO_DEEP).clone();
@@ -215,7 +215,7 @@ mod tests {
             fn r65_a_set_card_is_read_at_its_own_cost_a_2_trap_under_toe_cracker_costs_2_and_stays() {
                 let mut s = scenario(json!({
                     "p1": { "hand": [LAG, FELINORS], "field": [TOE_CRACKER], "backrow": [{ "def": TWO_TRAP, "faceUp": false }] },
-                    "p2": { "hand": [STOCKPILE] },
+                    "p2": { "hand": [SPELL] },
                 }));
                 let trap = s.card(TWO_TRAP).clone();
                 s.play(LAG, json!({}));
@@ -227,7 +227,7 @@ mod tests {
             fn r396_an_x_card_on_the_field_costs_the_x_it_was_played_for_played_for_3_it_stays() {
                 let mut s = scenario(json!({
                     "p1": { "hand": [LAG, FELINORS] },
-                    "p2": { "hand": [STOCKPILE], "field": [{ "def": BILLY, "statsOverride": { "attack": 9, "health": 9 } }] },
+                    "p2": { "hand": [SPELL], "field": [{ "def": BILLY, "statsOverride": { "attack": 9, "health": 9 } }] },
                 }));
                 let billy = s.card(BILLY).id.clone();
                 find_instance_mut(s.state_mut(), &billy).unwrap().x = Some(3);
@@ -239,7 +239,7 @@ mod tests {
             fn r396_an_x_card_on_the_field_with_no_x_chosen_a_summon_costs_0_and_goes() {
                 let mut s = scenario(json!({
                     "p1": { "hand": [LAG, FELINORS] },
-                    "p2": { "hand": [STOCKPILE], "field": [{ "def": BILLY, "statsOverride": { "attack": 3, "health": 3 } }] },
+                    "p2": { "hand": [SPELL], "field": [{ "def": BILLY, "statsOverride": { "attack": 3, "health": 3 } }] },
                 }));
                 let billy = s.card(BILLY).clone();
                 s.play(LAG, json!({}));
@@ -248,7 +248,7 @@ mod tests {
 
             #[test]
             fn r11_a_unit_token_exiled_from_the_field_ceases_to_exist() {
-                let mut s = scenario(json!({ "p1": { "hand": [LAG, FELINORS] }, "p2": { "hand": [STOCKPILE], "field": [RUSH_TOKEN] } }));
+                let mut s = scenario(json!({ "p1": { "hand": [LAG, FELINORS] }, "p2": { "hand": [SPELL], "field": [RUSH_TOKEN] } }));
                 let token = s.card(RUSH_TOKEN).clone();
                 s.play(LAG, json!({}));
                 s.expect_in_zone(&token, "gone");
@@ -315,7 +315,7 @@ mod tests {
                 assert!(s.backrow(P2, 2).is_none());
                 assert_eq!(def_id_of(s.unit(P1, 2)), Some(MENACE.to_string()));
                 assert_eq!(def_ids(&s.hand(P1)), vec![FELINORS, VANILLA]);
-                assert_eq!(def_ids(&s.hand(P2)), vec![FELINORS, STOCKPILE]);
+                assert_eq!(def_ids(&s.hand(P2)), vec![FELINORS, SPELL]);
             }
         }
 
@@ -360,7 +360,7 @@ mod tests {
                 assert_eq!(def_ids(&s.pile(P2, "graveyard")), vec![VANILLA]);
                 assert_eq!(
                     def_ids(&s.pile(P2, "exile")),
-                    vec![REPLENISH, VANILLA, BREAD, STOCKPILE, INFINITE, SHEEPISH]
+                    vec![REPLENISH, VANILLA, BREAD, SPELL, INFINITE, SHEEPISH]
                 );
                 s.expect_in_zone(LAG, "graveyard");
             }
@@ -380,11 +380,11 @@ mod tests {
             fn r65_their_hand_card_is_read_at_its_hand_cost_a_2_trap_under_their_toe_cracker_costs_0_and_goes() {
                 let mut s = scenario(json!({
                     "p1": { "hand": [card_spec(LAG, true), FELINORS] },
-                    "p2": { "hand": [TWO_TRAP, STOCKPILE], "field": [TOE_CRACKER], "library": [FELINORS] },
+                    "p2": { "hand": [TWO_TRAP, SPELL], "field": [TOE_CRACKER], "library": [FELINORS] },
                 }));
                 s.play(LAG, json!({}));
                 s.expect_in_zone(TWO_TRAP, "exile");
-                s.expect_in_zone(STOCKPILE, "exile");
+                s.expect_in_zone(SPELL, "exile");
                 s.expect_in_zone(TOE_CRACKER, "field");
             }
 

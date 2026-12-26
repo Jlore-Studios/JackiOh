@@ -8,6 +8,8 @@ use super::support::{AI, register_cards, trace};
 
 const AIRBLAST_DRILL: &str = "stinkyscapeplus-052";
 const LASER_DRILL: &str = "stinkyscapeplus-053";
+/// A 10/10 with Tribute 1, Indestructible.
+const THE_ROCK: &str = "core-066";
 const DOOMSAYER: &str = "stinkyscapeplus-081";
 const LAST_HURRAH: &str = "classic-037";
 const VANILLA: &str = "core-008";
@@ -15,16 +17,15 @@ const TIMMY: &str = "core-011";
 const DECK: [&str; 3] = ["core-008", "core-011", "core-020"];
 /// FvH #13 Mr. Small at (9): a hand card with nothing to play.
 const SMALL: &str = "felinorsvshumans-013";
-const PRICED_OUT: i32 = 4;
-const EASY_CRYSTALS: i32 = 4;
-const HARD_CRYSTALS: [i32; 2] = [5, AI_DIFFICULTY.hard.mana_cap];
+const PRICED_OUT: i32 = 3;
+const EASY_CRYSTALS: i32 = MAX_MANA;
+const HARD_CRYSTALS: [i32; 2] = [MAX_MANA + 1, AI_DIFFICULTY.hard.mana_cap];
 const CURSORS: u32 = 4;
 const PLAYED: &str = "P P P P";
 const HELD: &str = "- - - -";
-/// The smallest hand, the Drill counted, each tier holds Airblast Drill on.
-const EASY_HOLDS_FROM: usize = 7;
-const HARD_HOLDS_FROM: usize = 6;
-const LARGEST_HAND: usize = 8;
+/// Hands, the Drill counted, from the Drill alone to a full one; Hard held it from 6 and Easy from 7 while
+/// it asked a Tribute.
+const HANDS: [usize; 4] = [1, 4, 7, HAND_CAP as usize];
 
 /// The sweep's two tiers, Hard at both its crystals.
 fn tiers() -> Vec<(bool, i32)> {
@@ -86,32 +87,31 @@ fn ai_plays(s: &Scenario, card: &str) -> String {
         .join(" ")
 }
 
-/// Airblast Drill's fill shrinks as the hand grows: played while it is large, held near a full hand.
+/// Airblast Drill has no Tribute since #9280, so even the one card it fills a full hand with is worth its
+/// play.
 #[test]
-fn airblast_drill_is_played_on_a_thin_hand_and_held_on_a_full_one_on_either_tier() {
+fn airblast_drill_is_played_on_a_thin_hand_and_on_a_full_one_on_either_tier() {
     for tier in tiers() {
-        let holds_from = if tier.0 { HARD_HOLDS_FROM } else { EASY_HOLDS_FROM };
-        for hand in 1..=LARGEST_HAND {
+        for hand in HANDS {
             let s = scene(AIRBLAST_DRILL, tier, json!([VANILLA]), &[], hand - 1, json!(DECK));
-            let kept = if hand < holds_from { PLAYED } else { HELD };
-            assert_eq!(ai_plays(&s, AIRBLAST_DRILL), kept, "{tier:?}, hand {hand}");
+            assert_eq!(ai_plays(&s, AIRBLAST_DRILL), PLAYED, "{tier:?}, hand {hand}");
         }
     }
 }
 
-/// Hard holds a card sooner for its extra draw, which the full hand burns.
+/// Hard plays it with its extra draw, which the full hand burns, and without.
 #[test]
-fn airblast_drill_is_held_one_card_sooner_on_hard_for_the_extra_draw_a_full_hand_burns() {
+fn airblast_drill_is_played_on_hard_with_or_without_the_extra_draw_a_full_hand_burns() {
     for crystals in HARD_CRYSTALS {
         let mut s = scene(
             AIRBLAST_DRILL,
             (true, crystals),
             json!([VANILLA]),
             &[],
-            HARD_HOLDS_FROM - 1,
+            HAND_CAP as usize - 1,
             json!(DECK),
         );
-        assert_eq!(ai_plays(&s, AIRBLAST_DRILL), HELD, "crystals {crystals}");
+        assert_eq!(ai_plays(&s, AIRBLAST_DRILL), PLAYED, "crystals {crystals}");
         let handicap = s.state_mut().players[AI]
             .handicap
             .as_mut()
@@ -125,11 +125,11 @@ fn airblast_drill_is_held_one_card_sooner_on_hard_for_the_extra_draw_a_full_hand
     }
 }
 
-/// On a Hard seat, the Vanilla attacks before the Drill tributes it.
+/// On a Hard seat, the Vanilla attacks before The Rock tributes it.
 #[test]
-fn a_hard_seat_attacks_with_airblast_drills_tribute_before_it_plays_the_drill() {
+fn a_hard_seat_attacks_with_the_rocks_tribute_before_it_plays_the_rock() {
     let s = scene(
-        AIRBLAST_DRILL,
+        THE_ROCK,
         (true, HARD_CRYSTALS[1]),
         json!([VANILLA]),
         &[],
@@ -137,7 +137,7 @@ fn a_hard_seat_attacks_with_airblast_drills_tribute_before_it_plays_the_drill() 
         json!(DECK),
     );
     let vanilla = s.card(VANILLA).id.clone();
-    let drill = s.card(AIRBLAST_DRILL).id.clone();
+    let rock = s.card(THE_ROCK).id.clone();
     for cursor in 0..CURSORS {
         let turn = ai_turn(&s, cursor);
         let attacked = turn.decisions.iter().position(
@@ -145,7 +145,7 @@ fn a_hard_seat_attacks_with_airblast_drills_tribute_before_it_plays_the_drill() 
         );
         let played = turn.decisions.iter().position(|decision| {
             matches!(&decision.action, ActionBody::Play { instance_id, tributes, .. }
-                if *instance_id == drill && tributes.as_ref().is_some_and(|ids| ids.contains(&vanilla)))
+                if *instance_id == rock && tributes.as_ref().is_some_and(|ids| ids.contains(&vanilla)))
         });
         assert!(
             attacked.zip(played).is_some_and(|(attack, play)| attack < play),

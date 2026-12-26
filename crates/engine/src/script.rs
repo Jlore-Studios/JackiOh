@@ -508,6 +508,9 @@ pub struct StaticFlags {
     /// §3.2, §7: its worth toward a Tribute (Sheep Token: 2), absent 1; a fusion takes the most (R102).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub tribute_worth: Option<i32>,
+    /// R9280004: a permanent that is no Unit, yet pays a Tribute as one (VG #70).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub tributed_like_a_unit: Option<bool>,
     /// R101: only a card that says so may pay its Tribute with the opponent's units (§8 #55).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub tribute_enemies: Option<bool>,

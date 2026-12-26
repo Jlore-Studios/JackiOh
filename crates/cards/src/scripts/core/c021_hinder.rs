@@ -59,7 +59,7 @@ pub fn script_v0_4_4b() -> CardScripts {
 }
 
 // R635 keeps it out of the deal and the mulligan, as the "real game" below proves. Turn 9 refreshes to
-// 4: 4 − 1 = 3 base, 4 − 2 = 2 radiant; the floor fixture starts at turn 1, so 1 − 2 floors at 0 (§2.3).
+// 5: 5 − 1 = 4 base, 5 − 2 = 3 radiant; the floor fixture starts at turn 1, so 1 − 2 floors at 0 (§2.3).
 // Each side keeps a unit and a hand card, or the turns would auto-end.
 #[cfg(test)]
 mod tests {
@@ -194,8 +194,8 @@ mod tests {
                 s.end_turn(); // p2's turn: the lowered refresh.
 
                 assert_eq!(s.state().active, P2);
-                s.expect_mana(P2, 3);
-                assert_eq!(s.view(P2).you.mana, ManaView { current: 3, max: 4 });
+                s.expect_mana(P2, 4);
+                assert_eq!(s.view(P2).you.mana, ManaView { current: 4, max: 5 });
             }
         }
 
@@ -208,8 +208,8 @@ mod tests {
                 let mut s = draw_hinder(hinder_on_top("hinder-radiant", true, None, &[P1_FILLER]));
                 s.end_turn();
 
-                s.expect_mana(P2, 2);
-                assert_eq!(s.view(P2).you.mana, ManaView { current: 2, max: 4 });
+                s.expect_mana(P2, 3);
+                assert_eq!(s.view(P2).you.mana, ManaView { current: 3, max: 5 });
             }
 
             #[test]
@@ -253,7 +253,7 @@ mod tests {
                 assert_eq!(moved, mana);
                 let mut s = draw_hinder(s);
                 s.end_turn();
-                s.expect_mana(P2, 4 - mana);
+                s.expect_mana(P2, 5 - mana);
             }
         }
 

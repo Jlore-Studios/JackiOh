@@ -2673,6 +2673,7 @@ mod r1279000_opponent_held_prompt_off_turn {
 
     const CURSE: &str = "classic-001";
     const STOCKPILE: &str = "core-005";
+    const BOOK_OF_KNOWLEDGE: &str = "classic-024";
     const TIMMY: &str = "core-011";
     const FELINORS: &str = "core-012";
     const MENACE: &str = "core-019";
@@ -2948,18 +2949,18 @@ mod r1279000_opponent_held_prompt_off_turn {
             assert!(w.is_clean(), "{drawer}: {:?}", w.found);
         }
 
-        // p1's Palantir has p1 draw on p2's turn: the keep waits for p1's turn. Stockpile is a (1) Spell (R7203003).
+        // p1's Palantir has p1 draw on p2's turn: the keep waits for p1's turn. Book of Knowledge is a (1) Spell (R7203003).
         let mut w = Watched::new(palantir_board(
             json!({ "hand": [VANILLA, MENACE], "library": [FELINORS, SEVEN, TIMMY] }),
             json!({
-                "hand": [STOCKPILE, VANILLA],
+                "hand": [BOOK_OF_KNOWLEDGE, VANILLA],
                 "backrow": [{ "def": INCOME_TAX, "faceUp": false, "radiant": true }],
                 "library": [VANILLA, VANILLA],
             }),
         ));
         assert_eq!(w.g.state().active, PlayerId::P2);
         w.act(|g| {
-            g.play(STOCKPILE, json!({}));
+            g.play(BOOK_OF_KNOWLEDGE, json!({}));
         });
         assert_eq!(w.holder(), None, "the keep waits while p1 is not active");
         w.act(|g| {
@@ -3196,21 +3197,21 @@ mod i19_the_board_sweeps_of_s_plus_78_to_81 {
     #[test]
     fn i19_the_board_sweeps_of_s_plus_78_to_81_exile_dormant_cards_lawfully() {
         let voyage = scenario(json!({
-            "p1": { "hand": [VOYAGE], "mana": 4, "field": [dormant(1)], "library": library() },
+            "p1": { "hand": [VOYAGE], "mana": 5, "field": [dormant(1)], "library": library() },
             "p2": { "library": library() },
         }));
         swept(voyage, PlayerId::P1, 1, |s| {
             s.play(VOYAGE, json!({}));
         });
         let glimpse = scenario(json!({
-            "p1": { "hand": [GLIMPSE], "mana": 4, "library": library() },
+            "p1": { "hand": [GLIMPSE], "mana": 5, "library": library() },
             "p2": { "field": [dormant(1)], "library": library() },
         }));
         swept(glimpse, PlayerId::P2, 1, |s| {
             s.play(GLIMPSE, json!({}));
         });
         let mut slash = scenario(json!({
-            "p1": { "hand": [SLASH], "mana": 4, "library": library() },
+            "p1": { "hand": [SLASH], "mana": 5, "library": library() },
             "p2": { "field": [dormant(3)], "library": library() },
         }));
         slash.play(SLASH, json!({}));
@@ -3227,7 +3228,7 @@ mod i19_the_board_sweeps_of_s_plus_78_to_81 {
         });
         // C #57 Echo running The Last Voyage (R399, R546).
         let mut echo = scenario(json!({
-            "p1": { "hand": [ECHO], "mana": 4, "field": [dormant(1)], "library": library() },
+            "p1": { "hand": [ECHO], "mana": 5, "field": [dormant(1)], "library": library() },
             "p2": { "library": library() },
         }));
         echo.state_mut().last_spell =

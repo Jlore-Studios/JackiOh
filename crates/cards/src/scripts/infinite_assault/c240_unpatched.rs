@@ -90,17 +90,17 @@ mod tests {
 
         #[test]
         fn r4594015_an_enemy_stockpile_draws_for_p1() {
-            let mut s = trapped(false, "unpatched-stockpile", json!([STOCKPILE]), json!([STOCKPILE]));
+            let mut s = trapped(false, "unpatched-stockpile", json!([SPELL]), json!([STOCKPILE]));
             let hand = s.hand(P1).len();
             s.play(STOCKPILE, json!({}));
             assert_eq!(s.hand(P1).len(), hand + 2, "the cast draws for the thief");
-            s.expect_health(P1, 20 + 2);
+            s.expect_health(P1, 20 + 5);
         }
 
         #[test]
         /// R5710000, R656: the recast's aim is drawn in p1's favor: a helping buff lands on p1's Unit.
         fn r4594015_r5710000_the_recast_aims_freely_for_p1_drawn_at_random_in_its_favor() {
-            let mut s = trapped(false, "unpatched-stats", json!([STOCKPILE]), json!([STATS]));
+            let mut s = trapped(false, "unpatched-stats", json!([SPELL]), json!([STATS]));
             let theirs = s.unit_at(P2, 1);
             s.play(STATS, json!({ "targets": pick::instance(&theirs) }));
             assert!(s.state().pending.is_none(), "p1 is not asked on p2's turn");
@@ -111,17 +111,17 @@ mod tests {
 
         #[test]
         fn r4594015_a_full_hand_still_casts() {
-            let mut hand = vec![json!(STOCKPILE)];
-            hand.extend((0..9).map(|_| json!(STOCKPILE)));
+            let mut hand = vec![json!(SPELL)];
+            hand.extend((0..9).map(|_| json!(SPELL)));
             let mut s = trapped(false, "unpatched-full", json!(hand), json!([STOCKPILE]));
             assert_eq!(s.hand(P1).len(), 10);
             s.play(STOCKPILE, json!({}));
-            s.expect_health(P1, 20 + 2);
+            s.expect_health(P1, 20 + 5);
         }
 
         #[test]
         fn r4594015_own_spells_do_nothing() {
-            let mut s = trapped(false, "unpatched-own", json!([STOCKPILE]), json!([STOCKPILE]));
+            let mut s = trapped(false, "unpatched-own", json!([STOCKPILE]), json!([SPELL]));
             s.end_turn();
             let hand = s.hand(P1).len();
             s.play(STOCKPILE, json!({}));
@@ -138,7 +138,7 @@ mod tests {
             let mut s = trapped(
                 true,
                 "unpatched-radiant",
-                json!([STOCKPILE]),
+                json!([SPELL]),
                 json!([card_spec(STOCKPILE, true)]),
             );
             s.play(STOCKPILE, json!({}));
@@ -153,7 +153,7 @@ mod tests {
 
     #[test]
     fn r8973000_the_radiant_copy_keeps_the_numbers() {
-        let mut s = trapped(true, "unpatched-numbers", json!([]), json!([crate::JOLT, STOCKPILE]));
+        let mut s = trapped(true, "unpatched-numbers", json!([]), json!([crate::JOLT, SPELL]));
         s.state_mut().players[P2].mana.current = 10;
         let jolt = crate::numbered_jolt(&mut s, crate::JOLT);
         s.play(&jolt, pick::targets(pick::hero(P1)));

@@ -1,7 +1,7 @@
 //! What a host may do with a state it saved: read it back, and ask whether this build still knows it all.
 
 use super::testing::{Lobby, botted};
-use super::{BgHeld, BgState, bg_knows};
+use super::{BgCard, BgHeld, BgLater, BgState, bg_content_version, bg_knows, bg_resumes};
 
 /// A lobby some rounds in, its bots' boards, hands and augments in it.
 fn grown() -> Lobby {
@@ -87,4 +87,81 @@ fn a_host_asks_whether_this_build_still_has_what_a_lobby_holds() {
             n: 1,
         });
     });
+}
+
+#[test]
+fn r9256003_a_changed_content_resumes_only_a_lobby_that_counts_nothing() {
+    let lobby = grown();
+    let content = &lobby.content;
+    let version = bg_content_version(content);
+    assert_eq!(
+        version,
+        bg_content_version(&super::bg_content()),
+        "one content, one name"
+    );
+    let mut changed = content.clone();
+    changed
+        .spells
+        .values_mut()
+        .next()
+        .expect("a spell")
+        .text
+        .push('!');
+    assert_ne!(version, bg_content_version(&changed));
+
+    let mut plain = lobby.state.clone();
+    for seat in &mut plain.seats {
+        seat.power_counts.clear();
+        seat.later.clear();
+        seat.next_combat.clear();
+        for held in &mut seat.augments {
+            held.counts.clear();
+        }
+        for card in seat
+            .hand
+            .iter_mut()
+            .chain(seat.board.iter_mut().flatten())
+            .chain(seat.backrow.iter_mut().flatten())
+            .chain(&mut seat.shop.units)
+        {
+            card.counts.clear();
+        }
+    }
+    assert!(bg_resumes(&plain, &version, content));
+    assert!(bg_resumes(&plain, "another", content), "nothing held by place");
+
+    let counted = content
+        .units
+        .values()
+        .find_map(|unit| {
+            let at = unit
+                .rules
+                .iter()
+                .position(|rule| rule.every.is_some() || rule.once.is_some())?;
+            Some(BgCard {
+                uid: 999,
+                id: unit.id.clone(),
+                counts: [(at, 1)].into(),
+                ..BgCard::default()
+            })
+        })
+        .expect("a Unit that counts");
+    let holds = |change: &dyn Fn(&mut BgState)| {
+        let mut state = plain.clone();
+        change(&mut state);
+        assert!(bg_resumes(&state, &version, content), "the same content");
+        assert!(!bg_resumes(&state, "another", content), "another content");
+    };
+    holds(&|state| state.seats[1].hand.push(counted.clone()));
+    holds(&|state| state.seats[2].later.push(BgLater::default()));
+    holds(&|state| {
+        state.seats[3]
+            .next_combat
+            .push(super::BgEffect::NextCombat { effects: Vec::new() });
+    });
+
+    // What this build lacks voids it whatever the version says.
+    let mut gone = plain.clone();
+    gone.seats[0].hero = Some("bg-gone".into());
+    assert!(!bg_resumes(&gone, &version, content));
 }

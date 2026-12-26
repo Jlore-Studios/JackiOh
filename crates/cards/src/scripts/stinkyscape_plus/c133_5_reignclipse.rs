@@ -1,9 +1,10 @@
 //! SPEC §8.12 S+ #133.5 Reignclipse (R101, R1420, R3535000, R3540002, R3565003, R4293000, R5382004,
 //! R767000, R4292000, R63, R102, R783010, R386). The fusion of Reign and Eclipse (S+ #114, #119), with art and a
-//! name of its own (R3565003). Tribute 2 is the one the two share (R101), through `crate::automa`; keywords
+//! name of its own (R3565003). Tribute 1 is the one the two share (R101), through `crate::automa`; keywords
 //! are their union, with one Armor, Reign's, as Eclipse prints none (R4293000); its damage Burns, once
 //! (R9131007, R4293000), before #9131 Reign's 4 (8) and Eclipse's 7 (14) summed (R3540002, R7368000).
-//! `script_before_5382` replays Tribute 3 and `script_before_7368` Burns 9 (18) (R767000).
+//! `script_before_9280` replays Tribute 2, `script_before_5382` Tribute 3 and `script_before_7368` Burns 9
+//! (18) (R767000).
 
 use jackioh_engine::prelude::*;
 
@@ -11,8 +12,9 @@ use crate::automa::{automa, before_5382, burning};
 
 pub const ID: &str = "stinkyscapeplus-133-5";
 
-/// "Tribute 2" (R101; R3565003: the one the two fused cards share).
-const TRIBUTE: i32 = 2;
+/// "Tribute 1" (R101; R3565003: the one the two fused cards share).
+const TRIBUTE: i32 = 1;
+const TRIBUTE_BEFORE_9280: i32 = 2;
 const TRIBUTE_BEFORE_5382: i32 = 3;
 
 /// R3565003, R7368000: each fused card's Burns, Reign's 4 (8) and Eclipse's 7 (14), which one rider sums as a Fuse does (R102).
@@ -25,10 +27,14 @@ pub fn script() -> CardScripts {
     burning(Some(TRIBUTE), false)
 }
 
+pub fn script_before_9280() -> CardScripts {
+    burning(Some(TRIBUTE_BEFORE_9280), false)
+}
+
 pub fn script_before_9131() -> CardScripts {
     CardScripts {
-        base: automa(Some(TRIBUTE), Some(REIGN_BURNS[0] + ECLIPSE_BURNS[0]), false),
-        radiant: automa(Some(TRIBUTE), Some(REIGN_BURNS[1] + ECLIPSE_BURNS[1]), false),
+        base: automa(Some(TRIBUTE_BEFORE_9280), Some(REIGN_BURNS[0] + ECLIPSE_BURNS[0]), false),
+        radiant: automa(Some(TRIBUTE_BEFORE_9280), Some(REIGN_BURNS[1] + ECLIPSE_BURNS[1]), false),
     }
 }
 
@@ -40,8 +46,8 @@ pub fn script_before_5382() -> CardScripts {
 /// R767000: from v0.7.1 until issue #7368, Burns 9 (18).
 pub fn script_before_7368() -> CardScripts {
     CardScripts {
-        base: automa(Some(TRIBUTE), Some(BURNS_BEFORE_7368[0]), false),
-        radiant: automa(Some(TRIBUTE), Some(BURNS_BEFORE_7368[1]), false),
+        base: automa(Some(TRIBUTE_BEFORE_9280), Some(BURNS_BEFORE_7368[0]), false),
+        radiant: automa(Some(TRIBUTE_BEFORE_9280), Some(BURNS_BEFORE_7368[1]), false),
     }
 }
 
@@ -116,15 +122,13 @@ mod tests {
     }
 
     #[test]
-    fn r3565003_r5382004_tribute_2_is_required() {
+    fn r3565003_r5382004_tribute_1_is_required() {
         for radiant in [false, true] {
-            let mut s = in_hand(radiant, TRIBUTE as usize);
+            let mut s = in_hand(radiant, TRIBUTE as usize + 1);
             assert_eq!(tribute_cost_of(s.state(), s.card(ID)), TRIBUTE, "radiant {radiant}");
             s.expect_refused(|s| s.play(ID, json!({ "zone": 5 })));
-            if TRIBUTE > 1 {
-                let one_short: Vec<String> = (1..TRIBUTE).map(|lane| s.unit_at(P1, lane).id).collect();
-                s.expect_refused(|s| s.play(ID, json!({ "zone": 5, "tributes": one_short })));
-            }
+            let one_over: Vec<String> = (1..=TRIBUTE + 1).map(|lane| s.unit_at(P1, lane).id).collect();
+            s.expect_refused(|s| s.play(ID, json!({ "zone": 5, "tributes": one_over })));
             let fodder: Vec<String> = (1..=TRIBUTE).map(|lane| s.unit_at(P1, lane).id).collect();
             play(&mut s, TRIBUTE);
             for id in &fodder {
@@ -192,13 +196,13 @@ mod tests {
                 false,
                 &def.base,
                 5,
-                "Tribute 2, Rush, Windfury, Flying, Ranged, Cleave, Armor 5\nDamage Burns.",
+                "Tribute 1, Rush, Windfury, Flying, Ranged, Cleave, Armor 5\nDamage Burns.",
             ),
             (
                 true,
                 &def.radiant,
                 10,
-                "Tribute 2, Rush, Windfury, Flying, Ranged, Pierce, Cleave, Armor 10\nDamage Burns.",
+                "Tribute 1, Rush, Windfury, Flying, Ranged, Pierce, Cleave, Armor 10\nDamage Burns.",
             ),
         ] {
             let armors: Vec<_> = face

@@ -241,6 +241,45 @@ mod delete_api_account {
     }
 
     #[tokio::test]
+    async fn r9256005_refuses_a_player_in_a_live_battlegrounds_game_until_they_are_placed() {
+        use jackioh_server::battlegrounds::store::{BgGameRow, BgSave, BgSeatRow};
+        let setup = setup().await;
+        let app = &setup.app;
+        let seat = |id: &str| BgSeatRow { profile_id: Some(id.to_string()), ..BgSeatRow::default() };
+        let mut game = BgGameRow {
+            id: "bg-live".to_string(),
+            version: 1,
+            content_version: "v".to_string(),
+            state: Some("{}".to_string()),
+            created_at: 0,
+            saved_at: 0,
+            ended_at: None,
+            voided: false,
+            seats: vec![seat(PROFILE), seat(OTHER)],
+        };
+        q!(app, battlegrounds_create(&game));
+        let (status, body) = remove(app, Some(&setup.token)).await;
+        assert_eq!(status, 409, "{body}");
+        assert_eq!(error_of(&body)["code"], json!("already_in_match"));
+        assert!(profile_exists(app, PROFILE).await);
+
+        (game.seats[0].place, game.seats[0].over) = (Some(2), true);
+        let placed = BgSave {
+            id: game.id.clone(),
+            held: 1,
+            content_version: "v".to_string(),
+            state: Some("{}".to_string()),
+            at: 1,
+            voided: false,
+            seats: game.seats.clone(),
+        };
+        assert!(q!(app, battlegrounds_save(&placed)));
+        assert_eq!(remove(app, Some(&setup.token)).await.0, 204);
+        let kept = q!(app, battlegrounds_get("bg-live")).expect("the others' game stays");
+        assert_eq!((kept.seats[0].profile_id.as_deref(), kept.seats[0].place), (None, Some(2)));
+    }
+
+    #[tokio::test]
     async fn refuses_a_player_in_a_conquest_series_that_is_not_over_with_409_and_deletes_nothing() {
         let setup = setup().await;
         let app = &setup.app;

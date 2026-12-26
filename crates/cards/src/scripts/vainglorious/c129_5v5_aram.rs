@@ -60,7 +60,7 @@ mod tests {
     use super::ID;
     use crate::testing::*;
 
-    const PRICE: i32 = 6;
+    const PRICE: i32 = 7;
     const FLOATED: i32 = 2;
     const UNITS: usize = 5;
 

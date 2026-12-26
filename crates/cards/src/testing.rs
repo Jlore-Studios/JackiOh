@@ -16,6 +16,8 @@ pub(crate) use jackioh_engine::testkit::*;
 pub(crate) const FILLER: &str = "core-005";
 /// A 1-mana 4/4 (12/12 Radiant) with no text.
 pub(crate) const VANILLA: &str = "stand-in (1) 4/4 R12/12";
+/// A 1-mana Spell with no text.
+pub(crate) const SPELL: &str = "stand-in (1) Spell";
 /// The shipped cards the card tests deal most, by catalog id.
 pub(crate) const HIT_JOB: &str = "core-016";
 pub(crate) const MENACE: &str = "core-019";

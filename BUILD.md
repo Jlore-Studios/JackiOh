@@ -122,7 +122,7 @@ Every number below is a named constant, under the name it had in TypeScript (`pu
 | `EARLIER_DECK_SIZE` | 20: the deck size before #1705, which a recorded game made then is held to | §2.6, R1705003 |
 | `MEDIUM_EXTRA_DECK_CARDS` / `HARD_EXTRA_DECK_CARDS` | 5 / 10: the cards a Medium and a Hard AI seat's deck holds past `DECK_SIZE` | §9.9, R1705000 |
 | `MAX_COPIES` | 1 | §2.6, §9.4 |
-| `MAX_MANA` | 4 | §2.3 |
+| `MAX_MANA` | 5 | §2.3 |
 | `X_CEILING` | 10: the most X an X-cost card chooses or counts; costs and the mana held are not capped | §2.3, R7372001 |
 | `MANA_OVERFLOW_GUARD` | 1,000,000,000: no game number, only the bound that keeps mana sums from overflowing an `i32` | R7372001 |
 | `HERO_HEALTH` | 30 | §2 |
@@ -155,7 +155,7 @@ Every number below is a named constant, under the name it had in TypeScript (`pu
 | `AI_END_TURN_PROBABILITY` | 0.1 | §10.7 |
 | `DRAWS_PER_TURN` | 1 | §2.4, R183 |
 | `HUMAN_HANDICAP` | `{ deckSize: DECK_SIZE, manaBonus: 0, manaCap: MAX_MANA, extraOpeningCards: 0, extraDrawsPerTurn: 0 }` | §9.9, R180 |
-| `AI_DIFFICULTY` | easy = `HUMAN_HANDICAP`; medium `{ DECK_SIZE + MEDIUM_EXTRA_DECK_CARDS (30), +1, cap 5, +1 opening, +0 draws }`; hard `{ DECK_SIZE + HARD_EXTRA_DECK_CARDS (35), +1, cap 7, +1 opening, +1 draw }` (fields in `Handicap` order) | §9.9, R180–R184, R1705000 |
+| `AI_DIFFICULTY` | easy = `HUMAN_HANDICAP`; medium `{ DECK_SIZE + MEDIUM_EXTRA_DECK_CARDS (30), +1, cap 6, +1 opening, +0 draws }`; hard `{ DECK_SIZE + HARD_EXTRA_DECK_CARDS (35), +1, cap 8, +1 opening, +1 draw }` (fields in `Handicap` order) | §9.9, R180–R184, R1705000 |
 | `TUTORIAL_HUMAN` | `{ ...HUMAN_HANDICAP, deckSize: EARLIER_DECK_SIZE, heroFloor: TUTORIAL_HERO_FLOOR }`: a lesson's human seat, whose fixed deck holds 20 and whose hero cannot fall | §9.10, R1705005, R2201000 |
 | `TUTORIAL_HERO_FLOOR` | 1: the least health a lesson's human hero can fall to | §9.10, R2201000 |
 | `AI_TUTORIAL` | `{ deckSize: 12, manaBonus: 0, manaCap: 3, extraOpeningCards: 0, extraDrawsPerTurn: 0, heroHealth: 20 }`: the tutorial opponent's handicap, below Easy (lessons 1–4 set `poolHold` on the human seat, R2201001) | §9.10, R290, R291 |

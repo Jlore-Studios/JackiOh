@@ -81,7 +81,7 @@ mod tests {
         fn build_row_66_refuses_the_play_with_no_unit_on_the_board_to_tribute_s6_3() {
             let mut s = board(json!({ "p1": { "hand": [ROCK] } }));
             s.expect_refused_with(|s| s.play(ROCK, json!({})), TRIBUTE_TEXT);
-            s.expect_in_zone(ROCK, "hand").expect_mana(PlayerId::P1, 4);
+            s.expect_in_zone(ROCK, "hand").expect_mana(PlayerId::P1, 5);
         }
 
         #[test]
@@ -98,7 +98,7 @@ mod tests {
             s.expect_in_zone(ROCK, "field")
                 .expect_stats(ROCK, json!({ "attack": 10, "health": 10, "maxHealth": 10 }))
                 .expect_in_zone(TIMMY, "graveyard")
-                .expect_mana(PlayerId::P1, 0)
+                .expect_mana(PlayerId::P1, 1)
                 .expect_events(json!(["destroyed", "cardPlayed"]));
         }
 
@@ -107,7 +107,7 @@ mod tests {
             let mut s = board(json!({ "p1": { "hand": [ROCK], "field": [SHEEP] } }));
             let sheep = s.card(SHEEP).clone();
             s.play(ROCK, json!({ "tributes": [SHEEP] }));
-            s.expect_in_zone(ROCK, "field").expect_mana(PlayerId::P1, 0);
+            s.expect_in_zone(ROCK, "field").expect_mana(PlayerId::P1, 1);
             // R11: a unit token that leaves the field ceases to exist rather than entering a graveyard.
             s.expect_in_zone(&sheep, "gone");
             assert!(!s.pile(PlayerId::P1, "graveyard").iter().any(|card| card.def_id == SHEEP));

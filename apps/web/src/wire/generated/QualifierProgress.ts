@@ -22,6 +22,7 @@ winsNeeded: number,
  */
 window: number, 
 /**
- * At the bar with no breach among them: the token moves to `good`.
+ * At the bar with no breach among them, which moves a token on probation to `good`; a `good`, `watch` or
+ * `throttled` token has qualified, whatever its window holds.
  */
 qualified: boolean, };

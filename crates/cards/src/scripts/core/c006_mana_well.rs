@@ -21,7 +21,7 @@ pub fn script() -> CardScripts {
     CardScripts { base, radiant }
 }
 
-// Turn 9 makes each side a turn-4 player (§2.3); a small library makes `start_turn()` draw, not
+// Turn 9 makes p1 a turn-5 player, at the cap (§2.3); a small library makes `start_turn()` draw, not
 // fatigue (§2.4, R3).
 #[cfg(test)]
 mod tests {
@@ -33,7 +33,7 @@ mod tests {
         use super::*;
 
         #[test]
-        fn a_turn_4_player_has_5_mana_at_the_start_of_the_turn_above_a_max_of_4() {
+        fn a_turn_5_player_has_6_mana_at_the_start_of_the_turn_above_a_max_of_5() {
             let mut s = scenario(json!({
                 "seed": "core-006-base",
                 "p1": { "backrow": ["core-006"], "hand": ["core-011"], "library": LIBRARY },
@@ -41,18 +41,17 @@ mod tests {
             }));
 
             // §2.3: the refresh at setup is the cap alone.
-            s.expect_mana(PlayerId::P1, 4);
-            assert_eq!(s.view(PlayerId::P1).you.mana.max, 4);
+            s.expect_mana(PlayerId::P1, 5);
+            assert_eq!(s.view(PlayerId::P1).you.mana.max, 5);
 
             s.start_turn();
 
-            // 4 refreshed + 1; the max is untouched.
-            s.expect_mana(PlayerId::P1, 5);
-            assert_eq!(s.view(PlayerId::P1).you.mana.max, 4);
+            s.expect_mana(PlayerId::P1, 6);
+            assert_eq!(s.view(PlayerId::P1).you.mana.max, 5);
         }
 
         #[test]
-        fn the_gain_is_temporary_not_cumulative_the_next_start_of_turn_is_5_again() {
+        fn the_gain_is_temporary_not_cumulative_the_next_start_of_turn_is_6_again() {
             let mut s = scenario(json!({
                 "seed": "core-006-temporary",
                 "p1": { "backrow": ["core-006"], "hand": ["core-011"], "library": LIBRARY },
@@ -60,12 +59,12 @@ mod tests {
             }));
 
             s.start_turn();
-            s.expect_mana(PlayerId::P1, 5);
+            s.expect_mana(PlayerId::P1, 6);
             s.start_turn();
 
-            // `refresh_mana` set current back to 4 before the Well's 1 again.
-            s.expect_mana(PlayerId::P1, 5);
-            assert_eq!(s.view(PlayerId::P1).you.mana.max, 4);
+            // `refresh_mana` set current back to 5 before the Well's 1 again.
+            s.expect_mana(PlayerId::P1, 6);
+            assert_eq!(s.view(PlayerId::P1).you.mana.max, 5);
         }
 
         #[test]
@@ -79,12 +78,12 @@ mod tests {
 
             // p2's start of turn: a Field Spell fires for its controller alone.
             s.start_turn();
-            s.expect_mana(PlayerId::P2, 4);
+            s.expect_mana(PlayerId::P2, 5);
             s.expect_mana(PlayerId::P1, 4);
         }
 
         #[test]
-        fn the_field_spell_leaves_back_to_4() {
+        fn the_field_spell_leaves_back_to_5() {
             let mut s = scenario(json!({
                 "seed": "core-006-leaves",
                 // #34 exiles a chosen permanent on either side (§8.2 row 34).
@@ -94,17 +93,17 @@ mod tests {
             let well = s.card("core-006").clone();
 
             s.start_turn();
-            s.expect_mana(PlayerId::P1, 5);
+            s.expect_mana(PlayerId::P1, 6);
 
             s.play("core-034", json!({ "targets": [{ "pick": "instance", "instanceId": well.id }] }));
             s.expect_in_zone(&well, "exile");
 
             s.start_turn();
-            s.expect_mana(PlayerId::P1, 4);
+            s.expect_mana(PlayerId::P1, 5);
         }
 
         #[test]
-        fn radiant_gains_2_a_turn_4_player_has_6() {
+        fn radiant_gains_2_a_turn_5_player_has_7() {
             let mut s = scenario(json!({
                 "seed": "core-006-radiant",
                 "p1": {
@@ -117,13 +116,13 @@ mod tests {
 
             s.start_turn();
 
-            s.expect_mana(PlayerId::P1, 6);
-            assert_eq!(s.view(PlayerId::P1).you.mana.max, 4);
+            s.expect_mana(PlayerId::P1, 7);
+            assert_eq!(s.view(PlayerId::P1).you.mana.max, 5);
         }
 
         #[test]
         fn r386_an_upgrade_gains_2_a_turn_and_a_radiant_degrade_1() {
-            for (radiant, upgrade, mana) in [(false, true, 6), (true, false, 5)] {
+            for (radiant, upgrade, mana) in [(false, true, 7), (true, false, 6)] {
                 let mut s = scenario(json!({
                     "seed": "core-006-tuned",
                     "p1": {
@@ -138,7 +137,7 @@ mod tests {
                 } else {
                     crate::degrade_number(&mut s, "core-006", "mana")
                 };
-                assert_eq!(moved, mana - 4);
+                assert_eq!(moved, mana - 5);
                 s.start_turn();
                 s.expect_mana(PlayerId::P1, mana);
             }

@@ -31,9 +31,9 @@ afterEach(() => {
 });
 
 const ECHO = "classic-057";
-/** (1) Spell: "Draw {least} to {most}." — 2-3 on its base face, 4-6 on its Radiant face (#2657). */
+/** (1) Spell: "Draw {draw}." — 2 on its base face, 4 on its Radiant face (#9280). */
 const KNOWLEDGE = "classic-024";
-/** (1) Spell, no declared numbers: "Draw 2. Heal your hero 2." */
+/** (2) Spell, no declared numbers: its Radiant face draws 4 and heals 10. */
 const STOCKPILE = "core-005";
 const ECHO_SENTENCE = "This has the text of the last Spell either player played, or of The Coin if none has been.";
 
@@ -68,9 +68,9 @@ describe("R399 R511 Echo prints the text it copies", () => {
   });
 
   it("R511 in hand it prints the copied face's text with the numbers it reads, under its own name, cost and type", () => {
-    renderHand([echo({ copies: { defId: KNOWLEDGE, radiant: false, params: { least: 2, most: 3 } } })]);
+    renderHand([echo({ copies: { defId: KNOWLEDGE, radiant: false, params: { draw: 2 } } })]);
     const root = screen.getByTestId(testid.handCard("e1"));
-    expect(rulesText(root)).toBe("Draw 2 to 3.");
+    expect(rulesText(root)).toBe("Draw 2.");
     expect(root.querySelector(".card-name")?.textContent).toBe("Echo");
     expect(root.querySelector(".cost-gem")?.getAttribute("data-cost")).toBe("1");
     expect(face(root).getAttribute("data-card-type")).toBe("Spell");
@@ -78,9 +78,9 @@ describe("R399 R511 Echo prints the text it copies", () => {
   });
 
   it("R511 a number the copy reads off its printed value is drawn as it reads, marked as moved", () => {
-    renderHand([echo({ copies: { defId: KNOWLEDGE, radiant: false, params: { least: 2, most: 5 } } })]);
+    renderHand([echo({ copies: { defId: KNOWLEDGE, radiant: false, params: { draw: 5 } } })]);
     const root = screen.getByTestId(testid.handCard("e1"));
-    expect(rulesText(root)).toBe("Draw 2 to 5.");
+    expect(rulesText(root)).toBe("Draw 5.");
     const moved = must(root.querySelector<HTMLElement>(".cf-tuned"), "the moved number");
     expect(moved.textContent).toBe("5");
     expect(moved.getAttribute("data-way")).toBe("better");
@@ -88,18 +88,17 @@ describe("R399 R511 Echo prints the text it copies", () => {
 
   it("R511 a copy of a Spell with no declared numbers is its text as printed, on the face it was played on", () => {
     renderHand([echo({ copies: { defId: STOCKPILE, radiant: true } })]);
-    expect(rulesText(screen.getByTestId(testid.handCard("e1")))).toBe("Draw 4. Heal your hero 4.");
+    expect(rulesText(screen.getByTestId(testid.handCard("e1")))).toBe("Draw 4. Heal your hero 10.");
   });
 
   it("R511 a Radiant Echo keeps its own Echo 1, marked as its Radiant face marks it, over the text it copies", () => {
-    renderHand([echo({ radiant: true, copies: { defId: KNOWLEDGE, radiant: true, params: { least: 4, most: 6 } } })]);
+    renderHand([echo({ radiant: true, copies: { defId: KNOWLEDGE, radiant: true, params: { draw: 4 } } })]);
     const root = screen.getByTestId(testid.handCard("e1"));
-    expect(rulesText(root)).toBe("Echo 1\nDraw 4 to 6.");
+    expect(rulesText(root)).toBe("Echo 1\nDraw 4.");
     const marks = Array.from(root.querySelectorAll(".cf-text-base .cf-mark")).map((mark) => mark.textContent ?? "");
     expect(marks.join(" ")).toContain("Echo 1");
-    // Book of Knowledge's Radiant face draws 4-6 where its base face draws 2-3: the copy marks it too.
+    // Book of Knowledge's Radiant face draws 4 where its base face draws 2: the copy marks it too.
     expect(marks.join(" ")).toContain("4");
-    expect(marks.join(" ")).toContain("6");
   });
 
   it("R399 an Echo that copies nothing prints its own text and has no note", () => {
@@ -114,7 +113,7 @@ describe("R399 R511 Echo prints the text it copies", () => {
 
   it("R511 the hover preview and the sheet say what it copies, and give Echo's own printed text beside the copy", () => {
     vi.useFakeTimers();
-    renderHand([echo({ copies: { defId: KNOWLEDGE, radiant: false, params: { least: 2, most: 3 } } })]);
+    renderHand([echo({ copies: { defId: KNOWLEDGE, radiant: false, params: { draw: 2 } } })]);
     const root = screen.getByTestId(testid.handCard("e1"));
     const preview = hover(root);
     const note = must(within(preview).getByTestId(INSPECT_STATES).querySelector<HTMLElement>('[data-state="copies"]'), "the note");
@@ -128,15 +127,15 @@ describe("R399 R511 Echo prints the text it copies", () => {
   });
 
   it("R399 while it resolves both players' boards draw the copy in the resolving strip, and the play reveal's face does too", () => {
-    const resolving = echo({ instanceId: "r1", copies: { defId: KNOWLEDGE, radiant: false, params: { least: 2, most: 3 } } });
+    const resolving = echo({ instanceId: "r1", copies: { defId: KNOWLEDGE, radiant: false, params: { draw: 2 } } });
     const view = baseView({ opponent: emptySide("p2", { resolving: [resolving], hand: { count: 3 } }) });
     render(withCatalog(<Board view={view} />));
     const root = within(screen.getByTestId("resolving-opponent")).getByTestId(testid.card("r1"));
-    expect(rulesText(root)).toBe("Draw 2 to 3.");
+    expect(rulesText(root)).toBe("Draw 2.");
     expect(root.querySelector(".card-name")?.textContent).toBe("Echo");
     // The showcase and the log draw a card the view lists through listedFace.
     const listed = must(listedFace(lookup, view, resolving), "the listed face");
-    expect(listed.text.full).toBe("Draw 2 to 3.");
+    expect(listed.text.full).toBe("Draw 2.");
     expect(listed.copying).toEqual({ defId: KNOWLEDGE, name: "Book of Knowledge", radiant: false });
   });
 });
@@ -157,13 +156,13 @@ describe("R399 R511 Echo through the real engine", () => {
 
     game.act("p1", must(playOf(game, "p1", knowledge.instanceId), "a legal play of Book of Knowledge"));
     const copied = must(hand().find((entry) => entry.instanceId === echoCard.instanceId), "Echo still in hand");
-    expect(copied.copies).toEqual({ defId: KNOWLEDGE, radiant: false, params: { least: 2, most: 3 } });
+    expect(copied.copies).toEqual({ defId: KNOWLEDGE, radiant: false, params: { draw: 2 } });
     expect(Array.isArray(game.view("p2").opponent.hand)).toBe(false);
 
     vi.useFakeTimers();
     render(withCatalog(<Board view={game.view("p1")} />, catalog));
     const root = screen.getByTestId(testid.handCard(echoCard.instanceId));
-    expect(rulesText(root)).toBe("Draw 2 to 3.");
+    expect(rulesText(root)).toBe("Draw 2.");
     expect(root.querySelector(".card-name")?.textContent).toBe("Echo");
     const preview = hover(root);
     expect(within(preview).getByTestId(INSPECT_STATES).textContent).toContain("Copying: Book of Knowledge");

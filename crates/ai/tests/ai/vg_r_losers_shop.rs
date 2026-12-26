@@ -140,12 +140,12 @@ fn r7995001_hard_casts_ice_with_mana_to_spare() {
             json!([{ "def": ICE, "radiant": radiant }]),
             json!([]),
             json!(["stand-in (3) 3/3"]),
-            5,
+            6,
         );
         let line = line(&state, &seed);
         assert!(
             plays_in_line(&line, &state, ICE),
-            "Radiant {radiant}: a pack summoned for 5 mana: {line:?}"
+            "Radiant {radiant}: a pack summoned for 6 mana: {line:?}"
         );
     }
 }
@@ -154,7 +154,7 @@ fn r7995001_hard_casts_ice_with_mana_to_spare() {
 fn r7995001_hard_holds_a_second_ice_once_spent() {
     let seed = "vg-r-ice-spent";
     let threat = "stand-in (5) 6/6";
-    let mut s = scenario_at(seed, json!([ICE, ICE, HIT_JOB]), json!([]), json!([threat]), 10);
+    let mut s = scenario_at(seed, json!([ICE, ICE, HIT_JOB]), json!([]), json!([threat]), 12);
     let first = held(s.state(), ICE).remove(0);
     s.play(first.as_str(), json!({}));
     let state = s.state().clone();
@@ -162,11 +162,11 @@ fn r7995001_hard_holds_a_second_ice_once_spent() {
         jackioh_engine::prelude::once_per_game_spent(&state, AI, ICE),
         "the first ICE spent its Once Per Game"
     );
-    assert_eq!(state.players.p1.mana.current, 5, "mana for one of the two");
+    assert_eq!(state.players.p1.mana.current, 6, "mana for one of the two");
     let line = line(&state, seed);
     assert!(
         !plays_in_line(&line, &state, ICE) && plays_in_line(&line, &state, HIT_JOB),
-        "a second ICE still plays but does nothing (R7760000), so the 5 mana goes to Hit Job on the 6/6: {line:?}"
+        "a second ICE still plays but does nothing (R7760000), so the 6 mana goes to Hit Job on the 6/6: {line:?}"
     );
 }
 
@@ -179,12 +179,12 @@ fn r7995002_hard_casts_glory() {
             json!([{ "def": GLORY, "radiant": radiant }]),
             json!([]),
             json!(["stand-in (3) 3/3"]),
-            2,
+            3,
         );
         let line = line(&state, &seed);
         assert!(
             plays_in_line(&line, &state, GLORY),
-            "Radiant {radiant}: three Items for 2 mana: {line:?}"
+            "Radiant {radiant}: three Items for 3 mana: {line:?}"
         );
     }
 }

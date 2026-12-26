@@ -1,6 +1,6 @@
 //! S #148 Alteran Reach (SPEC §8.10 row S 148; §6.1 Indestructible, §6.2 Quickdraw, §6.3, R46, R640,
 //! Also R8566018, R8566009.
-//! R1847000–R1847002, R4154203, R2521008).
+//! R1847000–R1847002, R4154203, R2521008; its Cry Overloads, R4353021, R9280003).
 //! Indestructible is a keyword (R46), Quickdraw the static flag `setup.rs` reads, dealing it in the opening
 //! hand (R640). The travel is `subsystems::starscape_abilities`: an Activate for `STARSCAPE_TRAVEL_MANA`
 //! (R1847002) that moves its controller one node along their map, the player's and not the card's, charted
@@ -33,17 +33,33 @@ fn alteran_reach(activations: Vec<ActivationDecl>) -> Script {
     }
 }
 
+/// R9280003: Overload, its Cry's.
+fn overloading(script: Script) -> Script {
+    Script {
+        cry: Some(hook(|ctx| vec![next_turn_mana(json_as(json!({ "amount": -param(&*ctx, "mana") })))])),
+        ..script
+    }
+}
+
 /// R8566017: "Activate 4": travels a turn, free and paid together.
 const TRAVELS_A_TURN: i32 = 4;
 
+fn dealt(free: i32) -> Script {
+    alteran_reach(subsystems::starscape_abilities_dealt(
+        free,
+        TRAVELS_A_TURN,
+        EDGE_OF_THE_UNIVERSE,
+    ))
+}
+
 pub fn script() -> CardScripts {
-    let dealt = |free: i32| {
-        alteran_reach(subsystems::starscape_abilities_dealt(
-            free,
-            TRAVELS_A_TURN,
-            EDGE_OF_THE_UNIVERSE,
-        ))
-    };
+    CardScripts {
+        base: overloading(dealt(FREE_TRAVELS)),
+        radiant: overloading(dealt(RADIANT_FREE_TRAVELS)),
+    }
+}
+
+pub fn script_before_9280() -> CardScripts {
     CardScripts {
         base: dealt(FREE_TRAVELS),
         radiant: dealt(RADIANT_FREE_TRAVELS),
@@ -83,7 +99,11 @@ pub fn script_v0_6_6h() -> CardScripts {
 
 #[cfg(test)]
 mod tests {
-    use super::{EDGE_OF_THE_UNIVERSE, ID, TRAVELS_A_TURN, script, script_before_balance_vg_ii, script_v0_6_6h};
+    use super::{
+        EDGE_OF_THE_UNIVERSE, ID, TRAVELS_A_TURN, script, script_before_9280, script_before_balance_vg_ii,
+        script_v0_6_6h,
+    };
+    use jackioh_engine::effects::summon;
     use jackioh_engine::subsystems::starscape::{
         STARSCAPE_FREE_TRAVEL_ABILITY, STARSCAPE_TRAVEL_ABILITY, starscape_amount,
     };
@@ -223,6 +243,27 @@ mod tests {
                 let state = begin_game(&created).state;
                 assert!(state.players.p1.hand.iter().any(|card| card.def_id == ID));
                 assert!(state.players.p1.library.iter().all(|card| card.def_id != ID));
+            }
+
+            #[test]
+            fn r9280003_r4353021_its_cry_overloads_1_on_both_faces_and_a_summon_pays_none() {
+                for radiant in [false, true] {
+                    let mut s = crate::scenario(json!({
+                        "p1": { "hand": [card_spec(ID, radiant)], "library": crate::filler(4) },
+                        "p2": { "library": crate::filler(4) },
+                    }));
+                    s.state_mut().players.p1.auto_end_turn = Some(false);
+                    s.play(ID, json!({ "zone": 1 }));
+                    assert_eq!(s.state().players.p1.mana.next_turn_mod, -1, "radiant {radiant}");
+                    let mut summoned = board("s148-summoned", radiant);
+                    crate::run_as(&mut summoned, summon(json_as(json!({ "defId": ID, "radiant": radiant }))), P1);
+                    assert_eq!(summoned.state().players.p1.mana.next_turn_mod, 0);
+                }
+            }
+
+            #[test]
+            fn r767000_the_script_kept_before_9280_overloads_nothing() {
+                assert!(script_before_9280().base.cry.is_none() && script_before_9280().radiant.cry.is_none());
             }
 
             #[test]
@@ -585,8 +626,9 @@ mod tests {
             }
 
             #[test]
-            fn declares_no_numbers() {
-                assert!(crate::card_def(ID).params.is_none());
+            fn declares_its_overload_alone() {
+                let params = crate::card_def(ID).params.unwrap_or_default();
+                assert_eq!(params.iter().map(|param| param.key.as_str()).collect::<Vec<_>>(), ["mana"]);
             }
         }
 

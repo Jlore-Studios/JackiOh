@@ -91,7 +91,7 @@ fn r7991000_hard_plays_minion_miner_and_activates_it_the_turn_it_lands() {
             "seed": seed,
             "p1": {
                 "hand": [{ "def": MINER, "radiant": radiant }],
-                "mana": 4,
+                "mana": 5,
                 "library": LIBRARY,
             },
             "p2": { "library": LIBRARY },
@@ -153,7 +153,7 @@ fn r7991000_hard_plays_minion_cave_and_activates_it_the_turn_it_lands() {
             "seed": seed,
             "p1": {
                 "hand": [{ "def": CAVE, "radiant": radiant }],
-                "mana": 3,
+                "mana": 4,
                 "library": LIBRARY,
             },
             "p2": { "library": LIBRARY },

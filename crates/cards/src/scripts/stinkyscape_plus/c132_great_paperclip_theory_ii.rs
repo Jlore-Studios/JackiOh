@@ -17,7 +17,7 @@ pub const ID: &str = "stinkyscapeplus-132";
 const ALPHA_MODE: &str = "α";
 const BETA_MODE: &str = "β";
 
-/// Dagger to Reign, by cost (0) to (4).
+/// Dagger to Reign, by cost (0) to (5).
 const ALPHA: [&str; 5] = [
     "stinkyscapeplus-110",
     "stinkyscapeplus-111",
@@ -25,7 +25,7 @@ const ALPHA: [&str; 5] = [
     "stinkyscapeplus-113",
     "stinkyscapeplus-114",
 ];
-/// Flare to Eclipse, by cost (0) to (4).
+/// Flare to Eclipse, by cost (0) to (5).
 const BETA: [&str; 5] = [
     "stinkyscapeplus-115",
     "stinkyscapeplus-116",
@@ -49,7 +49,7 @@ fn mode_of(ctx: &EffectContext<'_>) -> &'static str {
     }
 }
 
-/// R1863000: the rung after the one the watcher answered (`defId`), Radiant on `radiant`; none after (4).
+/// R1863000: the rung after the one the watcher answered (`defId`), Radiant on `radiant`; none after (5).
 fn next_rung(ctx: &EffectContext<'_>, radiant: bool) -> Vec<Effect> {
     let Some(played) = ctx.data.get("defId").and_then(Value::as_str) else {
         return vec![];
@@ -222,9 +222,9 @@ mod tests {
     fn r3565002_the_ladders_are_the_cost_ordered_alpha_and_beta_cards() {
         crate::register_all();
         for ladder in [ALPHA, BETA] {
-            for (cost, id) in ladder.iter().enumerate() {
+            for (cost, id) in [0, 1, 2, 3, 5].into_iter().zip(ladder.iter()) {
                 let def = crate::card_def(id);
-                assert_eq!(def.cost, CardCost::Fixed(cost as i32), "{id}");
+                assert_eq!(def.cost, CardCost::Fixed(cost), "{id}");
             }
         }
     }

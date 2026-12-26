@@ -52,7 +52,7 @@ mod half_true_craft_a_card_is_a_discount_r5224002 {
         register_cards();
         scenario(json!({
             "seed": "r5224002", "active": AI, "turn": 9,
-            "p1": { "hand": [HALF_TRUE, MENACE, VANILLA], "mana": 4, "library": DECK },
+            "p1": { "hand": [HALF_TRUE, MENACE, VANILLA], "mana": MAX_MANA, "library": DECK },
             "p2": { "hand": ["core-011"], "library": DECK },
         }))
     }
@@ -94,7 +94,7 @@ mod each_pick_of_half_true_craft_a_card_is_searched_r5419001 {
         register_cards();
         scenario(json!({
             "seed": seed, "active": AI, "turn": 9,
-            "p1": { "hand": [HALF_TRUE, MENACE, VANILLA], "mana": 4, "library": DECK },
+            "p1": { "hand": [HALF_TRUE, MENACE, VANILLA], "mana": MAX_MANA, "library": DECK },
             "p2": { "hand": ["core-011"], "library": DECK },
         }))
     }
@@ -163,7 +163,7 @@ mod each_pick_of_half_true_craft_a_card_is_searched_r5419001 {
         register_cards();
         let s = scenario(json!({
             "seed": "r5224002", "active": AI, "turn": 9,
-            "p1": { "hand": [{ "def": HALF_TRUE, "radiant": true }, MENACE, VANILLA], "mana": 4, "library": DECK },
+            "p1": { "hand": [{ "def": HALF_TRUE, "radiant": true }, MENACE, VANILLA], "mana": MAX_MANA, "library": DECK },
             "p2": { "hand": ["core-011"], "library": DECK },
         }));
         let state = s.state();
@@ -611,19 +611,19 @@ mod a_starpiece_assembler_is_kept_for_its_use_r6420000 {
 mod a_laser_drill_and_an_above_sky_hangar_are_kept_for_their_use_r6495000 {
     use super::*;
 
-    /// (4) GIGA Field Spell: "Activate: Add three random Minerals (that cost (0)) or Resources to your hand".
+    /// (5) GIGA Field Spell: "Activate: Add three random Minerals (that cost (0)) or Resources to your hand".
     const LASER_DRILL: &str = "stinkyscapeplus-053";
-    /// (4) 1/6 Overload (4): "Activate: summon a Radi and trigger its Cry".
+    /// (5) 1/6: "Activate: summon a Radi and trigger its Cry".
     const HANGAR: &str = "stinkyscapeplusplus-036";
 
-    /// A one-line beam's lines at 4 crystals, and whether one plays `def` on the face `radiant` and then uses
+    /// A one-line beam's lines at 5 crystals, and whether one plays `def` on the face `radiant` and then uses
     /// it. The seat's rows are empty: a Unit of its own could block every four-zone fit of the GIGA Drill,
     /// and the Hangar's use needs an open unit zone for the Radi (R5966000).
     fn plays_and_uses(def: &str, radiant: bool) -> (bool, Vec<Vec<String>>) {
         register_cards();
         let s = scenario(json!({
             "seed": "r6495000", "active": AI, "turn": 9,
-            "p1": { "hand": [{ "def": def, "radiant": radiant }, MENACE, VANILLA], "mana": 4, "library": DECK },
+            "p1": { "hand": [{ "def": def, "radiant": radiant }, MENACE, VANILLA], "mana": MAX_MANA, "library": DECK },
             "p2": { "hand": ["core-011"], "library": DECK },
         }));
         let played = s.card(def).id.clone();

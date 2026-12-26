@@ -199,7 +199,7 @@ mod tests {
         let def = jackioh_cards::CATALOG.get("core-005").expect("core-005");
         let base: Vec<(String, i32)> = printed_values(def, false).into_iter().collect();
         let radiant: Vec<(String, i32)> = printed_values(def, true).into_iter().collect();
-        assert_eq!(base, vec![("draw".to_string(), 2), ("heal".to_string(), 2)]);
-        assert_eq!(radiant, vec![("draw".to_string(), 4), ("heal".to_string(), 4)]);
+        assert_eq!(base, vec![("draw".to_string(), 2), ("heal".to_string(), 5)]);
+        assert_eq!(radiant, vec![("draw".to_string(), 4), ("heal".to_string(), 10)]);
     }
 }

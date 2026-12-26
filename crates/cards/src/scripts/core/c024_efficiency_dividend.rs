@@ -79,8 +79,8 @@ pub fn script() -> CardScripts {
 }
 
 // R275. X = 0 is refused (R348). Nothing prompts (R81). Each side keeps a unit and a hand card so no
-// turn auto-ends. Turn 9 refreshes to MAX_MANA 4, so a positive `mana.nextTurnMod` shows as current
-// mana above 4 while max stays 4 (§2.3).
+// turn auto-ends. Turn 9 refreshes to MAX_MANA 5, so a positive `mana.nextTurnMod` shows as current
+// mana above 5 while max stays 5 (§2.3).
 #[cfg(test)]
 mod tests {
     use super::script;
@@ -175,16 +175,16 @@ mod tests {
             fn r65_r81_x_travels_with_the_play_bounded_by_current_mana_and_costs_exactly_x() {
                 crate::register_all();
                 let mut s = dividend_in("dividend-x", false, None);
-                // §2.3: 0 ≤ X ≤ current mana, so X = 5 on 4 mana is refused.
+                // §2.3: 0 ≤ X ≤ current mana, so X = 6 on 5 mana is refused.
                 let wall = pick::instance(s.card(WALL));
                 s.expect_refused_with(
-                    |s| s.play(DIVIDEND, json!({ "x": 5, "modes": ["damage"], "targets": wall.clone() })),
+                    |s| s.play(DIVIDEND, json!({ "x": 6, "modes": ["damage"], "targets": wall.clone() })),
                     "mana",
                 );
 
                 s.play(DIVIDEND, json!({ "x": 3, "modes": ["damage"], "targets": pick::instance(s.card(WALL)) }));
 
-                s.expect_mana(P1, 1);
+                s.expect_mana(P1, 2);
                 assert_no_prompt(&s);
             }
 
@@ -267,7 +267,7 @@ mod tests {
 
                 // R65: X = 2 is what it cost; 8 is what it dealt.
                 assert_eq!(wall_health(&s), WALL_HEALTH - 8);
-                s.expect_mana(P1, 2);
+                s.expect_mana(P1, 3);
             }
 
             #[test]
@@ -277,7 +277,7 @@ mod tests {
                 s.play(DIVIDEND, json!({ "x": 3, "modes": ["damage"], "targets": pick::instance(s.card(WALL)) }));
 
                 assert_eq!(wall_health(&s), WALL_HEALTH - 12);
-                s.expect_mana(P1, 1);
+                s.expect_mana(P1, 2);
             }
 
             #[test]
@@ -291,7 +291,7 @@ mod tests {
                 );
 
                 assert_eq!(wall_health(&s), WALL_HEALTH);
-                s.expect_mana(P1, 4);
+                s.expect_mana(P1, 5);
                 s.expect_in_zone(DIVIDEND, "hand");
             }
 

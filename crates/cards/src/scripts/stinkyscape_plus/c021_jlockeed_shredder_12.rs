@@ -1,9 +1,9 @@
 //! SPEC §8.12 S+ #21 Jlockeed Shredder-12 (R1420, R3535000, R62, R42).
 //! Pierce is catalog data (the Radiant face keeps it), so the script is the same for both faces; the
 //! shipped catalogs keep the base face's Pierce through v0.6.8b (R767000).
-//! Tribute 4 is the play validator's (§6.3, R101), read off `staticFlags.tribute` (R366), lowered 1 by
-//! each of its owner's Floats while it waits in hand, never in the deck (R2657002), never below 0
-//! (`float_lowers_tribute`, R1841003, as S #86 Prototype-X2's). The end of turn is #13's shape: one
+//! Tribute 3 is the play validator's (§6.3, R101), read off `staticFlags.tribute` (R366). Until #9280 it was
+//! 4, lowered 1 by each of its owner's Floats while it waited in hand, never in the deck (R2657002), never
+//! below 0 (`float_lowers_tribute`, R1841003). The end of turn is #13's shape: one
 //! `damage_all` per pass (R51, R59), and "twice" is two passes, so every enemy takes two damage
 //! instances, the hero last in each (R3553000). Kept for replays (R767000): `script_v0_6_13h` Tribute
 //! 3 with the Float line, `script_v0_6_6h` Tribute 2 with no Float, `script_v0_6_5b` Tribute 1.
@@ -13,9 +13,9 @@ use jackioh_engine::prelude::*;
 
 pub const ID: &str = "stinkyscapeplus-021";
 
-/// "Tribute 4" (R101, R366: printed, declared nowhere).
-const TRIBUTE: i32 = 4;
-const TRIBUTE_V0_6_13C: i32 = 3;
+/// "Tribute 3" (R101, R366: printed, declared nowhere).
+const TRIBUTE: i32 = 3;
+const TRIBUTE_BEFORE_9280: i32 = 4;
 const TRIBUTE_V0_6_6H: i32 = 2;
 const TRIBUTE_V0_6_5B: i32 = 1;
 /// "twice": two end-of-turn passes over every enemy (R3553000, R1748003).
@@ -45,14 +45,20 @@ fn shredder(tribute: i32, float: bool) -> Script {
 }
 
 pub fn script() -> CardScripts {
-    let base = shredder(TRIBUTE, true);
+    let base = shredder(TRIBUTE, false);
+    let radiant = base.clone();
+    CardScripts { base, radiant }
+}
+
+pub fn script_before_9280() -> CardScripts {
+    let base = shredder(TRIBUTE_BEFORE_9280, true);
     let radiant = base.clone();
     CardScripts { base, radiant }
 }
 
 /// R767000: v0.6.6h to v0.6.13h, Tribute 3, each Float lowering it by 1.
 pub fn script_v0_6_13h() -> CardScripts {
-    let base = shredder(TRIBUTE_V0_6_13C, true);
+    let base = shredder(TRIBUTE, true);
     let radiant = base.clone();
     CardScripts { base, radiant }
 }
@@ -109,7 +115,7 @@ mod tests {
             assert!(def.base.keywords.iter().all(|keyword| keyword.kind() != KeywordKind::Pierce));
             assert!(!def.base.text.contains("Pierce"), "{}", def.base.text);
             assert!(def.radiant.keywords.iter().any(|keyword| keyword.kind() == KeywordKind::Pierce));
-            assert!(def.radiant.text.starts_with("Tribute 4, Pierce\n"), "{}", def.radiant.text);
+            assert!(def.radiant.text.starts_with("Tribute 3, Pierce\n"), "{}", def.radiant.text);
         }
 
         #[test]
@@ -181,60 +187,72 @@ mod tests {
         }
 
         #[test]
-        fn r101_it_needs_tribute_4_on_both_faces() {
+        fn r101_it_needs_tribute_3_on_both_faces() {
             for radiant in [false, true] {
                 let mut s = to_play(radiant);
                 assert_eq!(tribute_cost_of(s.state(), s.card(ID)), TRIBUTE);
+                let two = [1, 2].map(|lane| s.unit_at(PlayerId::P1, lane).id);
                 let three = [1, 2, 3].map(|lane| s.unit_at(PlayerId::P1, lane).id);
-                let four = [1, 2, 3, 4].map(|lane| s.unit_at(PlayerId::P1, lane).id);
                 s.expect_refused(|s| s.play(ID, json!({ "zone": 5 })));
-                s.expect_refused(|s| s.play(ID, json!({ "zone": 5, "tributes": three })));
-                s.play(ID, json!({ "zone": 5, "tributes": four }));
+                s.expect_refused(|s| s.play(ID, json!({ "zone": 5, "tributes": two })));
+                s.play(ID, json!({ "zone": 5, "tributes": three }));
                 s.expect_in_zone(ID, "field");
-                for id in &four {
+                for id in &three {
                     s.expect_in_zone(id.as_str(), "graveyard");
                 }
+                assert!(s.unit(PlayerId::P1, 4).is_some(), "the fourth Unit stays");
             }
         }
 
-        /// R1841003, R2657002: each of its owner's Floats lowers its Tribute by 1 while it waits in hand,
-        /// never in the deck, never below 0; a lowered Tribute 3 is paid by three Units.
+        /// One Shredder in hand and one in the deck, beside three Units, after p1's turn ended on a Float.
+        fn floated(radiant: bool) -> (Scenario, [String; 2]) {
+            let mut s = scenario(json!({
+                "p1": {
+                    "hand": [card_spec(ID, radiant), FILLER],
+                    "field": [VANILLA, VANILLA, VANILLA],
+                    "library": [FILLER, FILLER, FILLER, FILLER, card_spec(ID, radiant)],
+                    "mana": 2,
+                },
+                "p2": { "hand": [FILLER], "library": [FILLER, FILLER, FILLER, FILLER] },
+            }));
+            let of = |pile: Vec<CardInstance>| -> String {
+                pile.into_iter().find(|card| card.def_id == ID).expect("a Shredder").id
+            };
+            let cards = [of(s.hand(PlayerId::P1)), of(s.pile(PlayerId::P1, "library"))];
+            s.end_turn();
+            (s, cards)
+        }
+
+        /// R1841003, R2657002, R767000: until #9280 each of its owner's Floats lowered its Tribute 4 by 1 while
+        /// it waited in hand, never in the deck, never below 0; a lowered Tribute 3 is paid by three Units.
         #[test]
-        fn r1841003_each_float_lowers_its_tribute_by_1_in_hand_never_in_the_deck() {
+        fn r1841003_in_the_kept_script_each_float_lowers_its_tribute_by_1_in_hand_never_in_the_deck() {
+            crate::under_kept(ID, script_before_9280(), || {
+                for radiant in [false, true] {
+                    let (mut s, [in_hand, in_deck]) = floated(radiant);
+                    let tribute = |s: &Scenario, id: &str| tribute_cost_of(s.state(), s.card(id));
+                    assert_eq!(
+                        (tribute(&s, &in_hand), tribute(&s, &in_deck)),
+                        (TRIBUTE_BEFORE_9280 - 1, TRIBUTE_BEFORE_9280),
+                        "radiant {radiant}"
+                    );
+                    next_turn_of(&mut s, PlayerId::P1);
+                    assert_eq!(tribute(&s, &in_hand), TRIBUTE_BEFORE_9280 - 1, "radiant {radiant}");
+                    let three = [1, 2, 3].map(|lane| s.unit_at(PlayerId::P1, lane).id);
+                    s.play(&in_hand, json!({ "zone": 4, "tributes": three }));
+                    s.expect_in_zone(&in_hand, "field");
+                }
+            });
+        }
+
+        /// R1841003: since #9280 it has no Float line, so its Tribute stays 3.
+        #[test]
+        fn r1841003_no_float_lowers_its_tribute() {
             for radiant in [false, true] {
-                let mut s = scenario(json!({
-                    "p1": {
-                        "hand": [card_spec(ID, radiant), FILLER],
-                        "field": [VANILLA, VANILLA, VANILLA],
-                        "library": [FILLER, FILLER, FILLER, FILLER, card_spec(ID, radiant)],
-                        "mana": 2,
-                    },
-                    "p2": { "hand": [FILLER], "library": [FILLER, FILLER, FILLER, FILLER] },
-                }));
-                let in_hand = s
-                    .hand(PlayerId::P1)
-                    .into_iter()
-                    .find(|card| card.def_id == ID)
-                    .expect("the Shredder in hand")
-                    .id;
-                let in_deck = s
-                    .pile(PlayerId::P1, "library")
-                    .into_iter()
-                    .find(|card| card.def_id == ID)
-                    .expect("the Shredder in the deck")
-                    .id;
-                let tribute = |s: &Scenario, id: &str| tribute_cost_of(s.state(), s.card(id));
-                s.end_turn();
-                assert_eq!(
-                    (tribute(&s, &in_hand), tribute(&s, &in_deck)),
-                    (TRIBUTE - 1, TRIBUTE),
-                    "radiant {radiant}"
-                );
-                next_turn_of(&mut s, PlayerId::P1);
-                assert_eq!(tribute(&s, &in_hand), TRIBUTE - 1, "radiant {radiant}");
-                let three = [1, 2, 3].map(|lane| s.unit_at(PlayerId::P1, lane).id);
-                s.play(&in_hand, json!({ "zone": 4, "tributes": three }));
-                s.expect_in_zone(&in_hand, "field");
+                let (s, cards) = floated(radiant);
+                for id in &cards {
+                    assert_eq!(tribute_cost_of(s.state(), s.card(id)), TRIBUTE, "radiant {radiant}");
+                }
             }
         }
 
@@ -242,7 +260,7 @@ mod tests {
         fn r767000_the_script_kept_for_v0_6_13h_needs_tribute_3_and_a_float_lowers_it() {
             crate::under_kept(ID, script_v0_6_13h(), || {
                 let mut s = to_play(false);
-                assert_eq!(tribute_cost_of(s.state(), s.card(ID)), TRIBUTE_V0_6_13C);
+                assert_eq!(tribute_cost_of(s.state(), s.card(ID)), TRIBUTE);
                 assert!(!script_v0_6_13h().base.hand_triggers.is_empty(), "its Float");
                 let two = [1, 2].map(|lane| s.unit_at(PlayerId::P1, lane).id);
                 let three = [1, 2, 3].map(|lane| s.unit_at(PlayerId::P1, lane).id);

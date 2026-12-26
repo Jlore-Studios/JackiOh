@@ -96,7 +96,7 @@ mod tests {
         fn build_row_66_refuses_the_play_with_no_unit_on_the_board_to_tribute_s6_3() {
             let mut s = board(json!({ "p1": { "hand": [ROCK] } }));
             s.expect_refused_with(|s| s.play(ROCK, json!({})), TRIBUTE_TEXT);
-            s.expect_in_zone(ROCK, "hand").expect_mana(PlayerId::P1, 4);
+            s.expect_in_zone(ROCK, "hand").expect_mana(PlayerId::P1, 5);
         }
 
         #[test]
@@ -113,7 +113,7 @@ mod tests {
             s.expect_in_zone(ROCK, "field")
                 .expect_stats(ROCK, json!({ "attack": 10, "health": 10, "maxHealth": 10 }))
                 .expect_in_zone(TIMMY, "graveyard")
-                .expect_mana(PlayerId::P1, 0)
+                .expect_mana(PlayerId::P1, 1)
                 .expect_events(json!(["destroyed", "cardPlayed"]));
         }
 

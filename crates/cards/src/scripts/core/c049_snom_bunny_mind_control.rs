@@ -5,8 +5,8 @@
 //! Stack pile's top on offer (R13), a face-down Trap by its id alone (R177). No enemy permanent fizzles and
 //! the spell still counts as played. `script_v0_3_7b` (R767000) keeps the older
 //! steal of any enemy permanent and `script_v0_5_11o` that of an enemy Unit only, both with no Float, for replays.
-//! "Float reduces cost" (§6.2, R1563000) is the engine's `float_reduces_cost`, a hand trigger (R464), never
-//! in the deck (R2657002); at (5) it needs a Float or extra mana (§2.3).
+//! `script_before_9280` keeps "Float reduces cost" (§6.2, R1563000), the engine's `float_reduces_cost`, a
+//! hand trigger (R464), never in the deck (R2657002).
 //! Placement is §6.3 Steal and R15; no room destroys the card, past Indestructible (R4205000). Control is
 //! field-only (R12): only `controller` moves; the rest stays (R78 is about leaving). `set_radiant` is the
 //! flag alone (R74): no Cry re-fires (R22); it resolves by instance id, so the zone move cannot make it miss.
@@ -25,6 +25,10 @@ fn enemy_permanent() -> Vec<TargetDecl> {
 }
 
 pub fn script() -> CardScripts {
+    scripts_with(enemy_permanent, false)
+}
+
+pub fn script_before_9280() -> CardScripts {
     scripts_with(enemy_permanent, true)
 }
 
@@ -62,7 +66,7 @@ fn scripts_with(targets: fn() -> Vec<TargetDecl>, float: bool) -> CardScripts {
 // #49 Snom Bunny Mind Control (R15, R3139002).
 #[cfg(test)]
 mod tests {
-    use super::{script_v0_3_7b, script_v0_5_11o};
+    use super::{script_before_9280, script_v0_3_7b, script_v0_5_11o};
     use crate::testing::*;
 
     const MIND_CONTROL: &str = "core-049";
@@ -72,7 +76,6 @@ mod tests {
     const TOKEN_MAKER: &str = "core-015";
     const WEAPONS: &str = "core-014";
 
-    /// Costs (5), past the harness's 4 mana: a game gives p1 the mana.
     const COST: i32 = 5;
 
     fn offered(state: &GameState, card: &CardInstance) -> Vec<Vec<String>> {
@@ -278,7 +281,7 @@ mod tests {
                     json!([{ "kind": "target", "min": 1, "max": 1, "filter": { "side": "enemy", "of": ["unit", "backrow"] } }])
                 );
                 assert!(face.modes.is_empty());
-                assert_eq!(face.hand_triggers.len(), 1);
+                assert!(face.hand_triggers.is_empty(), "#9280 took its Float");
             }
         }
     }
@@ -304,31 +307,35 @@ mod tests {
             (s, hand, deck)
         }
 
-        /// R1563000, R2657002, R3139002: "Float reduces cost" works in the hand, not the deck.
+        /// R1563000, R2657002, R3139002, R767000: "Float reduces cost" works in the hand, not the deck, before #9280.
         #[test]
         fn r3139002_r1563000_a_float_lowers_its_cost_in_hand_never_in_the_deck() {
-            for radiant in [false, true] {
-                let (mut s, hand, deck) = floating(3, radiant);
-                s.end_turn();
-                assert_eq!(s.card(hand.as_str()).cost_mod, -3, "radiant {radiant}");
-                assert_eq!(s.card(deck.as_str()).cost_mod, 0, "radiant {radiant}");
-                assert_eq!(price_of(&s, &hand), COST - 3, "radiant {radiant}");
-                assert_eq!(price_of(&s, &deck), COST, "radiant {radiant}");
-            }
+            crate::under_kept(MIND_CONTROL, script_before_9280(), || {
+                for radiant in [false, true] {
+                    let (mut s, hand, deck) = floating(3, radiant);
+                    s.end_turn();
+                    assert_eq!(s.card(hand.as_str()).cost_mod, -3, "radiant {radiant}");
+                    assert_eq!(s.card(deck.as_str()).cost_mod, 0, "radiant {radiant}");
+                    assert_eq!(price_of(&s, &hand), COST - 3, "radiant {radiant}");
+                    assert_eq!(price_of(&s, &deck), COST, "radiant {radiant}");
+                }
+            });
         }
 
         #[test]
         fn r1563000_no_float_and_the_opponents_float_lower_nothing() {
-            let (mut s, hand, _) = floating(0, false);
-            s.end_turn();
-            assert_eq!(s.card(hand.as_str()).cost_mod, 0);
-            s.state_mut().players.p2.mana.current = 4;
-            s.end_turn();
-            assert_eq!(s.card(hand.as_str()).cost_mod, 0);
+            crate::under_kept(MIND_CONTROL, script_before_9280(), || {
+                let (mut s, hand, _) = floating(0, false);
+                s.end_turn();
+                assert_eq!(s.card(hand.as_str()).cost_mod, 0);
+                s.state_mut().players.p2.mana.current = 4;
+                s.end_turn();
+                assert_eq!(s.card(hand.as_str()).cost_mod, 0);
+            });
         }
 
         #[test]
-        fn r3139002_r7203003_at_5_it_cannot_be_played_on_4_mana_until_a_float_has_lowered_it() {
+        fn r3139002_r7203003_at_5_it_cannot_be_played_on_4_mana_until_its_cost_is_lowered() {
             let mut s = scenario(json!({
                 "p1": { "hand": [MIND_CONTROL, FILLER], "mana": 4 },
                 "p2": { "field": [SEVEN_SEVEN] },

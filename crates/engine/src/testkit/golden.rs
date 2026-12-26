@@ -22,9 +22,9 @@ pub const HOTSEAT: &str = include_str!("../../tests/golden/01-hotseat-full-game.
 /// makes the check a rubber stamp. Without Cypress, run spec 01's policy on the engine.
 ///
 /// Moved alone by what the state records: R42, R174, R177, R213, R223, R265, R311, R419, R426, R448, R451,
-/// R457 (§6.2; B5 E4), R943, R982 (R1420), R1837000. Re-recorded for game changes: R244, R275, R276,
+/// R457 (§6.2; B5 E4), R943, R982 (R1420), R1837000, R9280000. Re-recorded for game changes: R244, R275, R276,
 /// R360–R366, R2368000, R5888009.
-pub const HOTSEAT_HASH: &str = "ceea0935";
+pub const HOTSEAT_HASH: &str = "a05ca2c7";
 
 /// The pinned co-op record's final state hash (`duos_hash`, §13), which the tools' `golden check` and
 /// `replay` tests both fold to. Refresh it only on a deliberate change to the co-op fold or its hash, with

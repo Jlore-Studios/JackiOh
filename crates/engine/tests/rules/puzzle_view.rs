@@ -94,10 +94,10 @@ fn r8352003_a_normal_game_reveals_nothing_new() {
         Some(BackrowView::FaceDown(_))
     ));
     assert!(enemy.library.is_none() && side(&view, P1).library.is_none());
-    // Each view as it was at a6bbce006, before puzzles.
+    // Recorded again for R9280000.
     for (seat, hash, len) in [
-        (P1, 0xf42a_f796_53d0_a219_u64, 1686),
-        (P2, 0xad17_8e72_f202_6aa3, 1898),
+        (P1, 0x2df5_54aa_1ac4_d521_u64, 1686),
+        (P2, 0x4044_fe95_0c35_9d6b, 1898),
     ] {
         let text = serde_json::to_string(&s.view(seat)).expect("serializes");
         assert_eq!((fnv(&text), text.len()), (hash, len), "{seat:?}");

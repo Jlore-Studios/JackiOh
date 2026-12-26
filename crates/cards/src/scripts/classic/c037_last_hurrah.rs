@@ -143,7 +143,7 @@ mod tests {
 
     const DECK: [&str; 5] = [VANILLA, TIMMY, MENACE, POINTMASTER, FELINORS];
     /// The base face's declared `flashback`.
-    const FLASHBACK: usize = 4;
+    const FLASHBACK: usize = 2;
 
     fn setup(p1: Value, p2: Value, radiant_face: bool) -> Scenario {
         scenario(json!({
@@ -218,12 +218,12 @@ mod tests {
         use super::*;
 
         #[test]
-        fn r4154201_declares_flashback_4_tuned_on_the_base_face_and_no_discard() {
+        fn r4154201_declares_flashback_2_tuned_on_the_base_face_and_no_discard() {
             crate::register_all();
             let def = js(&crate::card_def(HURRAH));
             assert_eq!(
                 def["params"],
-                json!([{ "key": "flashback", "base": 4, "radiant": 4, "better": "up", "step": 1, "min": 1, "tunedOn": "base" }]),
+                json!([{ "key": "flashback", "base": 2, "radiant": 2, "better": "up", "step": 1, "min": 1, "tunedOn": "base" }]),
             );
             assert_eq!(
                 def["base"]["text"],
@@ -349,7 +349,7 @@ mod tests {
                 s.play(HURRAH, json!({}));
                 let held = s.hand(PlayerId::P1).len();
                 assert_eq!(held, 8);
-                assert_eq!(with_flashback(&s).len(), FLASHBACK, "the base face gives 4 Flashback (issue #4440)");
+                assert_eq!(with_flashback(&s).len(), FLASHBACK, "the base face gives 2 Flashback (issue #9280)");
 
                 s.end_turn();
                 s.end_turn();
@@ -361,7 +361,7 @@ mod tests {
             }
 
             #[test]
-            fn r4154202_four_random_cards_of_the_hand_gain_flashback_and_the_rest_do_not() {
+            fn r4154202_two_random_cards_of_the_hand_gain_flashback_and_the_rest_do_not() {
                 let mut s = setup(json!({}), json!({}), false);
                 s.play(HURRAH, json!({}));
                 let hand = hand_ids(&s);
@@ -388,7 +388,7 @@ mod tests {
             }
 
             #[test]
-            fn r4154202_a_hand_of_four_or_fewer_all_gain_it_and_keep_it_into_the_graveyard() {
+            fn r4154202_a_hand_of_two_or_fewer_all_gain_it_and_keep_it_into_the_graveyard() {
                 let mut s = setup(
                     json!({ "hand": [HURRAH, FILLER, VANILLA], "library": [], "mana": 10 }),
                     json!({}),
@@ -439,16 +439,16 @@ mod tests {
             #[test]
             fn r386_flashback_reads_through_param() {
                 let mut s = setup(json!({}), json!({}), false);
-                assert_eq!(crate::degrade_number(&mut s, HURRAH, "flashback"), 3);
+                assert_eq!(crate::degrade_number(&mut s, HURRAH, "flashback"), 1);
                 s.play(HURRAH, json!({}));
-                assert_eq!(with_flashback(&s).len(), 3);
+                assert_eq!(with_flashback(&s).len(), 1);
             }
 
-            /// R5226000: the other four are no more than `flashback`, so all gain it with no draw (R129).
+            /// R5226000: the other two are no more than `flashback`, so all gain it with no draw (R129).
             #[test]
-            fn r5226000_an_immutable_hand_card_is_passed_over_and_the_other_four_gain_it_with_no_draw() {
+            fn r5226000_an_immutable_hand_card_is_passed_over_and_the_other_two_gain_it_with_no_draw() {
                 let mut s = setup(
-                    json!({ "hand": [HURRAH, FILLER, VANILLA, TIMMY, MENACE, ROCK], "library": [] }),
+                    json!({ "hand": [HURRAH, FILLER, VANILLA, ROCK], "library": [] }),
                     json!({}),
                     false,
                 );
@@ -612,8 +612,13 @@ mod tests {
 
             #[test]
             fn r767000_the_kept_base_face_gives_none_and_the_kept_radiant_face_4_random() {
-                for (radiant, given) in [(false, 0), (true, FLASHBACK)] {
-                    crate::under_kept(HURRAH, script_v0_6_9n(), || {
+                let old = |def: &mut CardDef| {
+                    def.params = Some(vec![json_as(json!({
+                        "key": "flashback", "base": 4, "radiant": 4, "better": "up", "step": 1, "min": 1,
+                    }))]);
+                };
+                for (radiant, given) in [(false, 0), (true, 4)] {
+                    crate::under_kept_as(HURRAH, script_v0_6_9n(), old, || {
                         let mut s = setup(json!({}), json!({}), radiant);
                         s.play(HURRAH, json!({}));
                         assert_eq!(s.hand(PlayerId::P1).len(), DECK.len() + 1);

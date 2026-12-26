@@ -52,9 +52,9 @@ export const MIGHTY_OPTION = "mighty";
 
 /**
  * #492: a play's X offered as this many values or fewer is picked from cards in the middle of the
- * screen, as a short "Choose one" is; more values keep the X stepper.
+ * screen, as a short "Choose one" is; more values keep the X stepper. R9280002: one per mana of the turn.
  */
-export const X_CARD_LIMIT = 4;
+export const X_CARD_LIMIT = 5;
 
 /**
  * Lanes are 1-based, because the engine's are: `crates/engine/src/zones.rs` numbers a row's slots

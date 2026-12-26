@@ -1,5 +1,6 @@
-// BUILD M9-T12: P2's C #17 Counterspell counters P1's #5 Stockpile (§10.5, R17, R448), which then reaches no
-// other trap: #60 Bear Honeypot stays armed. Reads player 1's DOM and unrendered play counts (CLAUDE.md rule 7).
+// BUILD M9-T12: P2's C #17 Counterspell counters P1's TG #42 Legacy: Stockpile (§10.5, R17, R448), which then
+// reaches no other trap: #60 Bear Honeypot stays armed. Reads player 1's DOM and unrendered play counts
+// (CLAUDE.md rule 7).
 
 import { seedFor } from "../../support/config.ts";
 import {
@@ -31,7 +32,7 @@ const HAND_CARDS = '[data-testid^="hand-card-"]';
 
 describe("BUILD M9 31: a Counter answers the opponent's Spell on their turn", () => {
   it("§10.5 / R17: Counterspell counters Stockpile on player 1's turn, and the Honeypot beside it never sees it", () => {
-    cy.seedGame({ seed: SEED, a: "03-plays-a", b: "31-counter-b" });
+    cy.seedGame({ seed: SEED, a: "31-counter-a", b: "31-counter-b" });
 
     cy.advanceToTurn(2);
     ensureSeat("p2");
@@ -58,7 +59,7 @@ describe("BUILD M9 31: a Counter answers the opponent's Spell on their turn", ()
             cy.get(ts(manaId("you"))).should("have.attr", "data-current", "3");
             cy.get(ts(graveyardCountId("you"))).should("have.text", "0");
 
-            cy.handCardByName("Stockpile").then((stockpile) => {
+            cy.handCardByName("Legacy: Stockpile").then((stockpile) => {
               cy.get(ts(handCardId(stockpile))).click();
               // §10.5: announce before the trap responds.
               cy.expectAnimating("cardAnnounced");

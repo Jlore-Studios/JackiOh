@@ -1,4 +1,4 @@
-//! SPEC §8.12 S+ #71 Mindustrial Contract (§5.1, §6.3; R65, R386, R387, R1420, R3535000, R3549003).
+//! SPEC §8.12 S+ #71 Mindustrial Contract (§5.1, §6.3; R65, R386, R387, R1420, R3535000, R3549003, R767000).
 //! One `add_random_from_catalog` (R57, R60) of `card` picks from the set's Mindustrial cards, tokens out
 //! (§5.1); unique until the pool runs out (R3563000), a full hand burns the rest (§2.4). The pool names its set, so it reaches the
 //! cards while the set is held (R1420); it never offers this card (R387). Radiant adds Radiant cards at
@@ -59,11 +59,11 @@ mod tests {
         use super::*;
 
         #[test]
-        fn adds_3_random_mindustrial_cards() {
+        fn adds_2_random_mindustrial_cards() {
             let mut s = signed(false, "s71-add", 0);
             s.play(ID, json!({}));
             let cards = added(&s);
-            assert_eq!(cards.len(), 3);
+            assert_eq!(cards.len(), 2);
             for card in &cards {
                 assert_eq!(card.zone.z(), ZoneName::Hand);
                 assert!(!card.radiant);
@@ -93,7 +93,7 @@ mod tests {
                 }
             }
             assert!(!seen.contains(ID));
-            assert!(seen.len() > 20, "180 draws cover most of a pool of {}: {}", expected.len(), seen.len());
+            assert!(seen.len() > 20, "120 draws cover most of a pool of {}: {}", expected.len(), seen.len());
         }
 
         #[test]
@@ -116,24 +116,24 @@ mod tests {
 
         #[test]
         fn s2_4_a_full_hand_burns_what_does_not_fit() {
-            let mut s = signed(false, "s71-full", 8);
+            let mut s = signed(false, "s71-full", 9);
             s.play(ID, json!({}));
-            assert_eq!(added(&s).len(), 2);
+            assert_eq!(added(&s).len(), 1);
             let burned = s.last_events().iter().filter(|event| matches!(event, GameEvent::Burned { .. })).count();
             assert_eq!(burned, 1);
         }
 
         #[test]
-        fn r386_an_upgrade_adds_4_a_degrade_2() {
+        fn r386_an_upgrade_adds_3_a_degrade_1() {
             let mut up = signed(false, "s71-up", 0);
             step_param(up.card_mut(ID), "card", 1);
             up.play(ID, json!({}));
-            assert_eq!(added(&up).len(), 4);
+            assert_eq!(added(&up).len(), 3);
 
             let mut down = signed(false, "s71-down", 0);
             step_param(down.card_mut(ID), "card", -1);
             down.play(ID, json!({}));
-            assert_eq!(added(&down).len(), 2);
+            assert_eq!(added(&down).len(), 1);
         }
     }
 
@@ -145,7 +145,7 @@ mod tests {
             let mut s = signed(true, "s71-radiant", 0);
             s.play(ID, json!({}));
             let cards = added(&s);
-            assert_eq!(cards.len(), 3);
+            assert_eq!(cards.len(), 2);
             for card in &cards {
                 assert!(card.radiant, "{}", card.def_id);
                 assert_eq!(card.cost_mod, 0, "the text prints no discount");

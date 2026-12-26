@@ -137,7 +137,7 @@ mod tests {
         assert!(SHIPPED_EDITIONS.contains(&mine[0].def_id.as_str()));
         assert!(mine[0].radiant);
         assert_eq!(mine[0].cost_override, None);
-        assert_eq!(cost_of(&s, &mine[0]), 4);
+        assert_eq!(cost_of(&s, &mine[0]), 5);
         s.expect_in_zone(ID, "graveyard");
     }
 
@@ -215,7 +215,7 @@ mod tests {
                 let s = wildar_at(0, radiant);
                 assert_eq!(cost_of(&s, &gained(&s, P2)[0]), COST_V0_6_7K, "radiant {radiant}");
                 let mine = gained(&s, P1);
-                assert_eq!(cost_of(&s, &mine[0]), if radiant { COST_V0_6_7K } else { 4 });
+                assert_eq!(cost_of(&s, &mine[0]), if radiant { COST_V0_6_7K } else { 5 });
             }
         });
     }
@@ -228,7 +228,7 @@ mod tests {
             let mine = gained(&s, P1);
             assert_eq!(mine.len(), 1);
             assert!(mine[0].radiant);
-            assert_eq!(cost_of(&s, &mine[0]), 4);
+            assert_eq!(cost_of(&s, &mine[0]), 5);
         });
     }
 }

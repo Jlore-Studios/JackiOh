@@ -6,7 +6,22 @@ import { act, render, renderHook } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { useMarkBoardShown } from "../game/boardShown.ts";
-import { guardLeaving, loginPath, navigate, paths, playSoloPath, replayPath, usePathname, wantedReplay } from "./navigate.ts";
+import {
+  chinesePathOf,
+  currentPath,
+  dropChinesePrefix,
+  guardLeaving,
+  holdPrefixTo,
+  isChineseAddress,
+  loginPath,
+  navigate,
+  paths,
+  playSoloPath,
+  replayPath,
+  usePathname,
+  wantedReplay,
+} from "./navigate.ts";
+import { BackLayer } from "./backLayers.ts";
 import { UPDATE_CHECK_MIN_MS, checkForUpdate, fullLoadPage, resetUpdateForTests } from "./update.ts";
 import { traverse } from "../test/flush.ts";
 
@@ -223,5 +238,86 @@ describe("R9056000 the link to one replay", () => {
     expect(wantedReplay("")).toBeNull();
     expect(wantedReplay("?match=")).toBeNull();
     expect(wantedReplay("?other=m-1")).toBeNull();
+  });
+});
+
+describe("R9232000 the Chinese prefix", () => {
+  it("R9232000 reads a prefixed address as its plain path only where a twin exists", () => {
+    for (const [address, path, chinese] of [
+      ["/zh-cn", "/", true],
+      ["/zh-cn/", "/", true],
+      ["/zh-cn/practice", "/practice", true],
+      ["/zh-cn/almanac/core-001", "/almanac/core-001", true],
+      ["/zh-cn/decks", "/zh-cn/decks", false],
+      ["/zh-cn/privacy", "/zh-cn/privacy", false],
+      ["/zh-CN/practice", "/zh-CN/practice", false],
+      ["/fr/practice", "/fr/practice", false],
+      ["/zh-cnx/practice", "/zh-cnx/practice", false],
+      ["/practice", "/practice", false],
+    ] as const) {
+      window.history.replaceState(null, "", address);
+      expect(currentPath(), address).toBe(path);
+      expect(isChineseAddress(), address).toBe(chinese);
+    }
+    expect(chinesePathOf("/")).toBe("/zh-cn");
+    expect(chinesePathOf("/practice")).toBe("/zh-cn/practice");
+  });
+
+  it("R9232000 dropping the prefix keeps the query and fragment, and tells no screen of a move", () => {
+    window.history.replaceState(null, "", "/zh-cn/practice?deck=saved:1#solo");
+    const { result, unmount } = renderHook(() => usePathname());
+    const length = window.history.length;
+    act(() => {
+      dropChinesePrefix();
+    });
+    expect(`${window.location.pathname}${window.location.search}${window.location.hash}`).toBe("/practice?deck=saved:1#solo");
+    expect(window.history.length).toBe(length);
+    expect(result.current).toBe(paths.practice);
+    unmount();
+  });
+
+  it("R9232000 dropping the prefix moves a held leave guard's address, so a held Back keeps the plain one", async () => {
+    window.history.replaceState(null, "", "/zh-cn/practice");
+    window.history.pushState(null, "", "/zh-cn/tutorial");
+    const release = holdPrefixTo(() => false);
+    const { unmount } = renderHook(() => usePathname());
+    const held: (() => void)[] = [];
+    const stop = guardLeaving((leave) => {
+      held.push(leave);
+    });
+    try {
+      dropChinesePrefix();
+      expect(window.location.pathname).toBe(paths.tutorial);
+      await traverse(() => {
+        window.history.back();
+      });
+      expect(held).toHaveLength(1);
+      expect(window.location.pathname).toBe(paths.tutorial);
+      const length = window.history.length;
+      await traverse(() => {
+        held[0]?.();
+      });
+      // The held move goes through, onto the earlier entry, which loses its prefix too, and is not pushed again.
+      expect(window.location.pathname).toBe(paths.practice);
+      expect(window.history.length).toBe(length);
+    } finally {
+      stop();
+      release();
+      unmount();
+    }
+  });
+
+  it("R9232000 dropping the prefix leaves an open overlay's Back closing it", async () => {
+    window.history.replaceState(null, "", "/zh-cn/practice");
+    const close = vi.fn();
+    const { unmount } = render(createElement(BackLayer, { onClose: close }));
+    dropChinesePrefix();
+    expect(window.location.pathname).toBe(paths.practice);
+    await traverse(() => {
+      window.history.back();
+    });
+    expect(close).toHaveBeenCalledTimes(1);
+    expect(window.location.pathname).toBe(paths.practice);
+    unmount();
   });
 });

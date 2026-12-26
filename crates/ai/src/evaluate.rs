@@ -13,6 +13,7 @@ use std::panic::{AssertUnwindSafe, catch_unwind};
 use indexmap::{IndexMap, IndexSet};
 use jackioh_engine::afflictions::{Affliction, Riders};
 use jackioh_engine::casts_on_draw;
+use jackioh_engine::catalog::identity_of;
 use jackioh_engine::config::{
     BRITTLE_TICK, CALL_TO_CHAOS_RADIANT_EFFECTS, DUOS_OWN_HEALTH, DURABILITY_SPENT_OUT, FIRST_GRADE,
     HAND_CAP_MAX, HERO_HEALTH, JADE_ASCEND_AT, JADE_BEAUTY_AT, MAX_MANA, TUNE_HARMFUL_KEYWORDS,
@@ -65,7 +66,7 @@ use crate::config::{
     AI_ACTIVATION_PROBE_NODES, AI_AFFLICTION_TICKS, AI_ALTERNATE_EFFECT, AI_ALTERNATE_EFFECT_START,
     AI_ATTACK_HOOK_PROBE_NODES, AI_AWAKEN_PROBE_NODES, AI_CHAIN_LAST_CARDS, AI_CLEAVE_BASE_SHARE,
     AI_CLEAVE_NEIGHBOUR_SHARE, AI_DEAL_CARD, AI_DEATH_PROBE_NODES, AI_DISENCHANT_WATCH_CREDIT_KEYS,
-    AI_DISENCHANT_WATCH_DISENCHANTS, AI_EVAL, AI_EVOLVE_PROBE_NODES, AI_FENG_SHUI_ROCK, AI_FLAT_HELD_EFFECTS,
+    AI_DISENCHANT_WATCH_DISENCHANTS, AI_EVAL, AI_EVOLVE_PROBE_NODES, AI_FLAT_HELD_EFFECTS,
     AI_FRAGILE_KEPT_HEALTH, AI_HAND_ACTIVATION_PROBE_NODES, AI_HARMFUL_DRAWS, AI_HELD_EFFECT_CARDS,
     AI_HELD_EFFECT_FLAT_FIRINGS, AI_HELD_EFFECT_PROBE_NODES, AI_HELD_EFFECT_SAMPLES, AI_INFINITE_LUCK_POINTS,
     AI_INFINITE_MANA_MIN_FREED, AI_LANE_HOOK_PROBE_NODES, AI_LANE_HOOKS, AI_LOCKED_PLAYS,
@@ -190,7 +191,7 @@ pub(crate) fn plague_bomb_on_field(state: &GameState) -> bool {
             .backrow
             .iter()
             .flatten()
-            .any(|card| AI_PLAGUE_BOMBS.contains(&card.def_id.as_str()))
+            .any(|card| AI_PLAGUE_BOMBS.contains(&identity_of(&card.def_id)))
     })
 }
 
@@ -210,7 +211,7 @@ pub fn plague_doomed(state: &GameState, card: &CardInstance) -> bool {
             .into_iter()
             .any(|holder| {
                 matches!(holder.zone, TriggerZone::Backrow | TriggerZone::Field)
-                    && AI_PLAGUE_BOMBS.contains(&holder.card.def_id.as_str())
+                    && AI_PLAGUE_BOMBS.contains(&identity_of(&holder.card.def_id))
             })
     };
     bomb_holds(HookName::StartOfTurn, card.controller)
@@ -473,7 +474,7 @@ impl HullKeyed for TurnHookPrice {
 
 /// R7981005: whether `def_id` is a card whose turn hook reads the backrow zones beside it (`AI_LANE_HOOKS`).
 fn is_lane_hook(def_id: &str) -> bool {
-    AI_LANE_HOOKS.contains(&def_id)
+    AI_LANE_HOOKS.contains(&identity_of(def_id))
 }
 
 /// R7981005: the backrow lane `card` stands in when it is a lane-reading hook card (`AI_LANE_HOOKS`) in a
@@ -1814,7 +1815,8 @@ fn crystal_reach(side: &PlayerState) -> i32 {
 /// one, the lower, since `price_shift` charges a hike. 0 for a card whose own cost, or price now, is within
 /// reach; a price rule that leaves it past the reach brings it no nearer (R9125000). 0 too for one priced
 /// another way: an X cost, a "Float reduces cost" card (`float_credit`, R3695000), a Cast on Discard
-/// card (R5865502) and a dead Tradable one (R4154400).
+/// card (R5865502) and a dead Tradable one (R4154400). R9280009: counted down from the reach, not from
+/// `hand_cost_cap` past it.
 fn crystals_past_reach(state: &GameState, seat: PlayerId, card: &CardInstance, w: &EvalWeights) -> i32 {
     if !w.hand_cost_reach || find_def(Some(state), &card.def_id).is_none() {
         return 0;
@@ -1838,7 +1840,7 @@ fn crystals_past_reach(state: &GameState, seat: PlayerId, card: &CardInstance, w
     if past <= 0 || priced_another_way() {
         0
     } else {
-        past
+        past + (printed_cost(state, card).min(w.hand_cost_cap as i32) - reach).max(0)
     }
 }
 
@@ -1892,20 +1894,16 @@ pub(crate) fn feng_shui_verdict(
 /// R3951100: what `seat`'s next face-up play is worth while a Feng Shui acts: the best verdict its last
 /// element gives a card of its own hand (the enemy's is hidden; R981): a reward what the card would gain as
 /// Radiant (R983), a punishment its hits on `hero_value`'s curve, never below 1 life (R985), a neutral one
-/// nothing. The best alone, as the seat picks its first card. With its own Feng Shui acting, the Auspicious
-/// Rock its next Activate adds (`coming_rock`, R4783041) is one more first play: a punished hand costs
-/// nothing while the Rock is unpunished, and the Rock's reward counts.
+/// nothing. The best alone, as the seat picks its first card, and no Rock to come (R9280007).
 fn feng_shui_outlook(state: &GameState, seat: PlayerId, w: &EvalWeights) -> f64 {
     if !feng_shui_acts(state) {
         return 0.0;
     }
     let life = effective_life(state, seat);
     let start = starting_life(state, seat);
-    let rock = coming_rock(state, seat);
     state.players[seat]
         .hand
         .iter()
-        .chain(rock.as_ref())
         .filter(|card| {
             find_def(Some(state), &card.def_id).is_some() && subsystems::feng_shui::judged(state, card)
         })
@@ -1923,27 +1921,6 @@ fn feng_shui_outlook(state: &GameState, seat: PlayerId, w: &EvalWeights) -> f64 
         })
         .reduce(f64::max)
         .unwrap_or(0.0)
-}
-
-/// R4783041: the id of the Rock `coming_rock` makes, which no card of a game takes (theirs are `c<n>`).
-const COMING_ROCK_ID: &str = "ai-coming-rock";
-
-/// R4783041: the Auspicious Rock (`AI_FENG_SHUI_ROCK`) an own Feng Shui's Activate adds to `seat`'s hand next
-/// turn (once a turn, free, R384), Radiant if one runs its Radiant face; `None` while none of its own acts or
-/// with no Rock in the catalog. One leaving first is unmodelled (R3951100).
-fn coming_rock(state: &GameState, seat: PlayerId) -> Option<CardInstance> {
-    if !acting_with_flag(state, seat, |flags| flags.feng_shui) {
-        return None;
-    }
-    find_def(Some(state), AI_FENG_SHUI_ROCK)?;
-    let mut rock = new_instance(&mut 0u32, AI_FENG_SHUI_ROCK, seat, Zone::Hand { player: seat });
-    rock.id = COMING_ROCK_ID.to_string();
-    rock.radiant = state.players[seat]
-        .backrow
-        .iter()
-        .flatten()
-        .any(|card| card.radiant && flags_of(state, card).feng_shui == Some(true));
-    Some(rock)
 }
 
 /// R962: the steps a Jade Counter at `jade` has climbed toward its next uncrossed threshold; it only rises
@@ -2197,7 +2174,7 @@ fn chain_worth(
     w: &EvalWeights,
     turns: impl FnOnce() -> i32,
 ) -> f64 {
-    let held = |def_id: &str| side.hand.iter().any(|card| card.def_id == def_id);
+    let held = |def_id: &str| side.hand.iter().any(|card| identity_of(&card.def_id) == def_id);
     let Some(first) = def_ids.iter().position(|def_id| held(def_id)) else {
         return 0.0;
     };
@@ -4596,7 +4573,9 @@ fn death_probe(
 
 /// R5678001: whether `card` is a `launch_death_def_ids` piece with a "When launched" (R1852003).
 fn answers_launch(state: &GameState, card: &CardInstance) -> bool {
-    AI_SEARCH.launch_death_def_ids.contains(&card.def_id.as_str())
+    AI_SEARCH
+        .launch_death_def_ids
+        .contains(&identity_of(&card.def_id))
         && script_of(state, card)
             .triggers
             .iter()
@@ -5627,7 +5606,7 @@ pub fn held_effect_prices(
     let mut starters: Vec<&CardInstance> = Vec::new();
     for card in &world.players[seat].hand {
         let same_face = |def_id: &str, radiant: bool| card.def_id == def_id && card.radiant == radiant;
-        if AI_HELD_EFFECT_CARDS.contains(&card.def_id.as_str())
+        if AI_HELD_EFFECT_CARDS.contains(&identity_of(&card.def_id))
             && !starters.iter().any(|kept| same_face(&kept.def_id, kept.radiant))
             && !held
                 .iter()

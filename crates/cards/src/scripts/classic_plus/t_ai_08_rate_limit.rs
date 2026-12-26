@@ -4,6 +4,7 @@
 //! count being exactly N, on their own turn. Graveyard after (§3.2). The play resolves first (§10.5 step 7);
 //! then E10's `end_turn` (§6.3) puts R456's rider on their turn: it ends as if they pressed End turn, once
 //! everything their action set off has resolved.
+//! Its tests also cite R62, R158, R448, R2476000.
 
 use jackioh_engine::effects::end_turn;
 use jackioh_engine::prelude::*;
@@ -124,7 +125,7 @@ mod tests {
                 s.play(VANILLA, json!({ "zone": 1 })).play(REPLENISH, json!({})).play(STOCKPILE, json!({}));
 
                 s.expect_in_zone(RATE_LIMIT, "graveyard");
-                s.expect_health(P2, 32);
+                s.expect_health(P2, 35);
                 s.expect_events(json!(["cardPlayed", "trapFired", "cardResolved", "turnCutShort", "turnEnded", "turnStarted"]));
                 assert_eq!(s.state().active, P1);
             }
@@ -164,7 +165,7 @@ mod tests {
                 s.expect_in_zone(RATE_LIMIT, "field");
                 assert_eq!(s.state().active, P2);
                 // Stockpile's whole list resolved: both draws (the cast one and its replacement) and the heal.
-                s.expect_health(P2, 32);
+                s.expect_health(P2, 35);
                 s.play(VANILLA, json!({ "zone": 2 }));
                 s.expect_in_zone(RATE_LIMIT, "graveyard");
                 assert_eq!(s.state().active, P1);
@@ -265,7 +266,7 @@ mod tests {
                 assert_eq!(s.card(RATE_LIMIT).face_up, Some(false));
                 s.play(STOCKPILE, json!({}));
                 s.expect_in_zone(RATE_LIMIT, "graveyard");
-                s.expect_health(P2, 32);
+                s.expect_health(P2, 35);
                 assert_eq!(s.state().active, P1);
             }
         }

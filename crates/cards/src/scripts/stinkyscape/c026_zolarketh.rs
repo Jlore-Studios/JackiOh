@@ -1,13 +1,14 @@
 //! S #26 ZolarKeth (SPEC §8.10 row 26; §6.3, R1, R62, R64, R78, R81, R101, R366, R380, R384, R767000,
 //! R1876000, R1876001, R1878000, R2521003, R5700004, R275).
-//! Tribute 2 (R101), read off `staticFlags.tribute` (R366). The Cry's two modes are declared at play (R81,
+//! Tribute 1 (R101), read off `staticFlags.tribute` (R366). The Cry's two modes are declared at play (R81,
 //! R1): `university` summons an M #97.6 University (R64), Radiant on Radiant; `piece` has ZolarKeth remember
 //! its new ability (`memory`), so its End of turn (R62) summons 2 random non-token Starship Piece Units
 //! (`query::starship_pieces()`, R1878000, R380) while it stays on the field (R78 resets the memory).
-//! Kept scripts replay: #5700's one piece (`script_before_5700`), v0.6.5b none/Tribute 1 (`script_v0_6_5b`, `script_v0_6_9n`); through v0.5.11r
-//! the memory gave an Activate once a turn (R384); through v0.5.9f the Cry's University couldn't use its
-//! Activate (R1876000) and ZolarKeth's ran its Universities as its own (`run_activation`, R1876001;
-//! `spendUse`, R2521003); through v0.5.11 a Radiant University, runs spending no use.
+//! Kept scripts replay: Tribute 2 (`script_before_9280`), #5700's one piece (`script_before_5700`), v0.6.5b
+//! none/Tribute 1 (`script_v0_6_5b`, `script_v0_6_9n`); through v0.5.11r the memory gave an Activate once a
+//! turn (R384); through v0.5.9f the Cry's University couldn't use its Activate (R1876000) and ZolarKeth's ran
+//! its Universities as its own (`run_activation`, R1876001; `spendUse`, R2521003); through v0.5.11 a Radiant
+//! University, runs spending no use.
 
 use jackioh_engine::prelude::*;
 
@@ -22,8 +23,8 @@ const UNIVERSITIES: &str = "universities";
 const CRY_UNIVERSITY: &str = "university";
 const CRY_PIECE: &str = "piece";
 const GAINED_KEY: &str = "gainedPieceActivate";
-const TRIBUTE: i32 = 2;
-const TRIBUTE_V0_6_9G: i32 = 1;
+const TRIBUTE: i32 = 1;
+const TRIBUTE_BEFORE_9280: i32 = 2;
 const PIECES: i32 = 2;
 const PIECES_BEFORE_5700: i32 = 1;
 
@@ -31,7 +32,7 @@ fn summoned_universities(ctx: &mut EffectContext<'_>) -> Vec<String> {
     let state: &GameState = &*ctx.state;
     summoned_so_far(ctx)
         .into_iter()
-        .filter(|id| find_instance(state, id).is_some_and(|card| card.def_id == UNIVERSITY))
+        .filter(|id| find_instance(state, id).is_some_and(|card| identity_of(&card.def_id) == UNIVERSITY))
         .collect()
 }
 
@@ -45,7 +46,7 @@ fn your_universities(ctx: &mut EffectContext<'_>) -> Vec<String> {
     units.extend(standing_units_of(state, ctx.controller));
     units
         .into_iter()
-        .filter(|card| card.def_id == UNIVERSITY)
+        .filter(|card| identity_of(&card.def_id) == UNIVERSITY)
         .map(|card| card.id.clone())
         .collect()
 }
@@ -197,18 +198,25 @@ pub fn script() -> CardScripts {
     }
 }
 
+pub fn script_before_9280() -> CardScripts {
+    CardScripts {
+        base: chooses(false, Some(PIECES), Some(TRIBUTE_BEFORE_9280)),
+        radiant: chooses(true, Some(PIECES), Some(TRIBUTE_BEFORE_9280)),
+    }
+}
+
 pub fn script_before_5700() -> CardScripts {
     CardScripts {
-        base: chooses(false, Some(PIECES_BEFORE_5700), Some(TRIBUTE)),
-        radiant: chooses(true, Some(PIECES_BEFORE_5700), Some(TRIBUTE)),
+        base: chooses(false, Some(PIECES_BEFORE_5700), Some(TRIBUTE_BEFORE_9280)),
+        radiant: chooses(true, Some(PIECES_BEFORE_5700), Some(TRIBUTE_BEFORE_9280)),
     }
 }
 
 /// R767000: after v0.6.5b through v0.6.9n it was Tribute 1.
 pub fn script_v0_6_9n() -> CardScripts {
     CardScripts {
-        base: chooses(false, Some(PIECES_BEFORE_5700), Some(TRIBUTE_V0_6_9G)),
-        radiant: chooses(true, Some(PIECES_BEFORE_5700), Some(TRIBUTE_V0_6_9G)),
+        base: chooses(false, Some(PIECES_BEFORE_5700), Some(TRIBUTE)),
+        radiant: chooses(true, Some(PIECES_BEFORE_5700), Some(TRIBUTE)),
     }
 }
 
@@ -254,7 +262,7 @@ mod tests {
     use jackioh_engine::play_choices::tribute_cost_of;
 
     use super::{
-        CRY_PIECE, CRY_UNIVERSITY, ID, PIECE, TRIBUTE, TRIBUTE_V0_6_9G, UNIVERSITIES, UNIVERSITY, script_before_5700,
+        CRY_PIECE, CRY_UNIVERSITY, ID, PIECE, TRIBUTE, UNIVERSITIES, UNIVERSITY, script_before_5700,
         script_v0_5_11, script_v0_5_11o, script_v0_5_9f, script_v0_6_5b, script_v0_6_9n,
     };
 
@@ -308,8 +316,10 @@ mod tests {
         board(radiant, json!(field))
     }
 
+    /// Pays the Tribute the script in force asks: 1, or a kept script's 2.
     fn cry(s: &mut Scenario, mode: &str) {
-        let tributes = TRIBUTE_LANES.map(|lane| s.unit_at(P1, lane).id);
+        let paid = tribute_cost_of(s.state(), s.card(ID)) as usize;
+        let tributes: Vec<String> = TRIBUTE_LANES[..paid].iter().map(|lane| s.unit_at(P1, *lane).id).collect();
         s.play(ID, json!({ "zone": 1, "modes": [mode], "tributes": tributes }));
         for tribute in &tributes {
             s.expect_in_zone(tribute.as_str(), "graveyard");
@@ -317,17 +327,16 @@ mod tests {
     }
 
     #[test]
-    fn r101_it_needs_tribute_2_on_both_faces() {
+    fn r101_it_needs_tribute_1_on_both_faces() {
         for radiant in [false, true] {
             let mut s = paying(radiant, json!([]));
             assert_eq!(tribute_cost_of(s.state(), s.card(ID)), TRIBUTE);
-            let first = s.unit_at(P1, TRIBUTE_LANES[0]).id;
+            let both = TRIBUTE_LANES.map(|lane| s.unit_at(P1, lane).id);
             s.expect_refused(|s| s.play(ID, json!({ "zone": 1, "modes": [CRY_UNIVERSITY] })));
-            s.expect_refused(|s| {
-                s.play(ID, json!({ "zone": 1, "modes": [CRY_UNIVERSITY], "tributes": [first.as_str()] }))
-            });
+            s.expect_refused(|s| s.play(ID, json!({ "zone": 1, "modes": [CRY_UNIVERSITY], "tributes": both })));
             cry(&mut s, CRY_UNIVERSITY);
             s.expect_in_zone(ID, "field");
+            assert!(s.unit(P1, TRIBUTE_LANES[1]).is_some(), "the second Unit stays");
         }
     }
 
@@ -336,7 +345,7 @@ mod tests {
     fn r767000_the_script_kept_for_v0_6_9n_takes_tribute_1() {
         crate::under_kept(ID, script_v0_6_9n(), || {
             let mut s = paying(false, json!([]));
-            assert_eq!(tribute_cost_of(s.state(), s.card(ID)), TRIBUTE_V0_6_9G);
+            assert_eq!(tribute_cost_of(s.state(), s.card(ID)), TRIBUTE);
             let first = s.unit_at(P1, TRIBUTE_LANES[0]).id;
             s.play(ID, json!({ "zone": 1, "modes": [CRY_UNIVERSITY], "tributes": [first.as_str()] }));
             s.expect_in_zone(first.as_str(), "graveyard");
@@ -369,7 +378,8 @@ mod tests {
 
     #[test]
     fn r62_r5700004_its_cry_may_give_it_an_end_of_turn_that_summons_2_random_starship_pieces_at_its_controllers_end_of_turn() {
-        let mut s = paying(false, json!([]));
+        // One Unit, the one Tributed, so the row has room for four pieces.
+        let mut s = board(false, json!([{ "def": VANILLA, "lane": TRIBUTE_LANES[0] }]));
         cry(&mut s, CRY_PIECE);
         assert!((1..=5).filter_map(|lane| s.unit(P1, lane)).all(|unit| unit.def_id != UNIVERSITY));
         assert!(pieces(&s).is_empty(), "nothing as it is played");

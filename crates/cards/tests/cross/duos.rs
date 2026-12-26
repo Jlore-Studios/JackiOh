@@ -16,7 +16,8 @@ use jackioh_engine::testkit::*;
 use jackioh_engine::wire::DuosSeat::{A1, A2, B1, B2};
 
 const VANILLA: &str = "core-008";
-const FILLER: &str = "core-005"; // Stockpile: draw 1, heal your hero 3
+const FILLER: &str = "core-005"; // Stockpile
+const LEGACY_STOCKPILE: &str = "traininggrounds-042"; // Legacy: Stockpile: draws and heals
 const COIN: &str = "core-t-coin";
 const TEMPO: &str = "classicplus-026"; // Tommy Tempo: cast on draw, ends its caster's turn (R456).
 
@@ -431,13 +432,13 @@ mod round_turns {
         assert_eq!(state.duels[0].turn, state.duels[1].turn, "the duels are in step again");
     }
 
-    /// Round 1: A1's Stockpile and B1's turn each draw a Tommy Tempo and end: duel 0 is on turn 3 before round 1 closes, so round 2 is B1's beside B2's and round 3 is team A's.
+    /// Round 1: A1's Legacy: Stockpile and B1's turn each draw a Tommy Tempo and end: duel 0 is on turn 3 before round 1 closes, so round 2 is B1's beside B2's and round 3 is team A's.
     #[test]
     fn r1168001_two_turns_ended_in_one_round_each_take_a_round() {
         let mut state = quiet("cross-duos-tempo-twice", &[VANILLA]);
-        rig(&mut state, A1, &[FILLER], &[TEMPO, VANILLA, VANILLA, VANILLA]);
+        rig(&mut state, A1, &[LEGACY_STOCKPILE], &[TEMPO, VANILLA, VANILLA, VANILLA]);
         rig(&mut state, B1, &[VANILLA], &[TEMPO, VANILLA, VANILLA, VANILLA]);
-        let state = play_def(&state, A1, FILLER);
+        let state = play_def(&state, A1, LEGACY_STOCKPILE);
         assert_eq!(state.duels[0].turn, 3, "A1's and B1's turns both ended by themselves");
         let state = close_round(state);
         assert_eq!(state.round_seats, [B1, B2]);

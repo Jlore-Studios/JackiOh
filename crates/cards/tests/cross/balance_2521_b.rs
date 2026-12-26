@@ -506,8 +506,8 @@ fn b25_aluneth_is_not_dealt_into_the_opening_hand() {
 
 /// Each card, the face its play is tested on (Memory Leak's Radiant face asks no "Choose one."), and its cost.
 const COSTS: [(&str, bool, i32); 5] = [
-    (OTHERWORLDLY_MAGIC, false, 2),
-    (THE_NARCOR_PROJECT, false, 3),
+    (OTHERWORLDLY_MAGIC, false, 3),
+    (THE_NARCOR_PROJECT, false, 4),
     // The Syndicate: (0).
     (THE_SYNDICATE, false, 0),
     (SWEAR_LOYALITIES, false, 0),

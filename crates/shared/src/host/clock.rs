@@ -559,7 +559,10 @@ impl MatchClock {
             | TimerKey::DuosGrace { .. }
             | TimerKey::DuosCeiling
             | TimerKey::DuosAi { .. }
-            | TimerKey::DuosAiRetry => return None,
+            | TimerKey::DuosAiRetry
+            | TimerKey::BgPhase
+            | TimerKey::BgGrace { .. }
+            | TimerKey::BgBots => return None,
         };
         (!self.stopped).then_some(expiry)
     }

@@ -208,14 +208,14 @@ never state, so a hidden card cannot be named by it.
   catalog text only (`face/long.rs`, which says how to write one). `long_text_problems` is its check: an unknown
   id, a `{key}` the card does not declare, a number its face prints left out, differing faces without Radiant words;
   `repeated_keys` fails on a card or face written twice.
-- **A Starship's name** is the hull's (R3045000): the engine joins a fused card's names ("Dormant Starship +
-  Miner mk1"), and the face prints the name the Starship launched under, else the Dormant Starship's, in Chinese
-  on a Chinese face, whenever the view says the unit is a Starship or the definition holds the hull among its
-  ingredients (`fused.rs` walks them, a fusion of fusions to its leaves, from the definition or the id it
-  spells). The web's art code reads the same ids in `apps/web/src/cards/fused.ts`.
-- **A unit holding gear** (Miners or Weapons equipped into it) is printed as its host (R5050000): the host's name
-  and text, the gear in `equipped`, oldest first (`fused.rs` `equipped_of`, `tuning.rs` `as_host`); the log names
-  it for its host too.
+- **A Starship's name** is the one it launched under, else the hull's (R3045000), in Chinese on a Chinese face,
+  whenever the view says the unit is a Starship or the definition is a Dormant Starship with cards fused into it.
+- **A card others were fused into** is printed as itself (R9157000), the card the engine's `identity_of` reads
+  off its id: its name and text, and the cards it took in listed in `equipped`, oldest first (`fused.rs`
+  `equipped_of`, `tuning.rs` `as_host`), headed Equipped when every one is gear (a Miner, a Weapon, a Jilliax
+  Module; R5050000), else Fused. The web's art, flavor and picks read the same id
+  (`apps/web/src/cards/fused.ts`). Cards fused together are a Fused token, printing their composed text
+  (R9157001).
 - **A fused text's numbers** are each leaf's own (R5049000, `tuning.rs` `with_part_numbers`): the first leaf to
   declare a key prints the view's number, a later one its own declaration as the card's tuning moves it.
 - **Locale and catalog come in as arguments.** The catalog is the engine's registered one, with the
@@ -258,7 +258,7 @@ with its tooltip (R2783001); a `summoned` by Reborn reads "came back"; the view 
   client's: it keeps the `LogLine`s it was handed, and the face of the definition without the instance (R745).
 - **Final words.** Every sentence is an English key `data/zh-CN.json` translates, beside the face model's;
   a card is named in the reader's language (R711000) or in Chinese where the view flags it (R1301), a fusion
-  holding the Dormant Starship by the hull's name in either (R3045000: `face/fused.rs`, as its face is); a list is
+  by the card it is still (R9157000: `face/fused.rs`, as its face is); a list is
   joined as the reader's language joins one; the engine's own sentences a line quotes (a modifier's label, a
   quest's words, a Call to Chaos effect) are translated by the same dictionary, which holds the matching keys
   of the web's, since a finished sentence from the engine matches the key its values were filled into. The web's
@@ -413,6 +413,17 @@ email only with the setting on, an address, and `DAILY_EMAIL_MIN_GAP_HOURS` sinc
 account with a device; nothing when no game waits. Its `games` are every game waiting, the least time left
 first, which one email lists. Only the server calls either today (a client reads the holds from
 `GET /api/daily/games/:matchId`), so no `jackioh-wasm-core` body binds them yet.
+
+### Battlegrounds (`src/host/battlegrounds.rs`)
+
+The live lobby's host (`crates/server/src/battlegrounds/actor.rs`, R9256000, R9256001): `BgHost::step(event, now)
+-> outputs`. It holds no `BgState`: the server steps the lobby and feeds it `BgFacts` (round, phase, each seat's
+alive, bot and ready, the longest fight's attacks) in `stepped`, and it decides when a phase ends, when the bots
+act, whose grace ran out and who plays a seat. Its timers are `bgPhase`, `bgGrace` and `bgBots`, and its numbers
+`BG_PLAYBACK_LEAD_MS`, `BG_PLAYBACK_ATTACK_MS`, `BG_BOT_INTERVAL_MS` and `BG_TAKEOVER_STRENGTH`; the phases'
+lengths are the run crate's. After every output but `timer` and `clock` the server answers `stepped`. The same file holds
+the socket's frames (`BgClientMessage`, `BgServerMessage`, R9256004), which are generated for the client; the
+machine is not, since no browser runs a lobby.
 
 ### Duos co-op (`src/host/duos.rs`, `src/host/again.rs`)
 
@@ -846,7 +857,8 @@ synthetic bots among them (R7860021). Probation holds until the token qualifies 
 
 The pure rules of the qualifier and the arena, which the server feeds its rows and applies
 (`crates/server/src/bot_api/arena.rs`). `game_breached` and `qualifier_progress` judge a token's qualifier
-window, newest first, against `BOT_QUALIFY_MIN_WINS` and `BOT_QUALIFY_GAMES` (R7861001, R7861002);
+window, newest first, against `BOT_QUALIFY_MIN_WINS` and `BOT_QUALIFY_GAMES` (R7861001, R7861002), and
+`progress_at` is what a token at a standing reads of it, qualified once past probation (R9412001);
 `cap_refusal` and `day_start` the account's caps (`BOT_ARENA_CONCURRENT_MAX`, `BOT_ARENA_GAMES_PER_DAY`,
 R7861006); `linked` and `plan_arena` the pairing of open tickets and the house bot after `BOT_ARENA_WAIT_MS`
 within `BOT_ARENA_PAIR_GAP` (R7861004, R7861005); `house_glicko`, `choose_house` and `rate_arena_game` the
@@ -904,7 +916,7 @@ The economy's rolls carry their tests in their modules
 (moved from `crates/server/src/economy/` and `crates/server/src/cosmetics.rs`), and `tests/economy.rs` holds the
 decisions over records and their boundary. The host machine's: `tests/clock.rs` (the clock's
 tests, moved from the server's actor tests on a simulated host), `tests/duel.rs` (the machine played on
-the real catalog), `tests/rematch.rs` (the book), `tests/duos.rs` and `tests/again.rs` (the co-op machine and its Play again
+the real catalog), `tests/rematch.rs` (the book), `tests/battlegrounds.rs` (the Battlegrounds host), `tests/duos.rs` and `tests/again.rs` (the co-op machine and its Play again
 book) and `tests/host_boundary.rs`; `tests/host_fuzz.rs` plays both host machines on seeded random events (#4392: a clock
 running out, a socket dropping and returning, a refused or taken log write, a resent or copied nonce, a restart rebuilt
 from the written rows) and checks after every step that the log rebuilds the game, that it is well formed, that a stale

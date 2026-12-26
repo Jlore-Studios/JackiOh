@@ -95,7 +95,7 @@ mod tests {
             assert_eq!(position_at(&g, PlayerId::P2, 1), Some(Position::Def));
             assert_eq!(position_at(&g, PlayerId::P2, 2), Some(Position::Atk));
             g.expect_events(json!(["cardPlayed", "positionSwitched"]));
-            g.expect_mana(PlayerId::P1, 4);
+            g.expect_mana(PlayerId::P1, 5);
         }
 
         /// "R4453000: a Spell's every-Unit switch passes a Unit Immune to Spells by (§6.1)"

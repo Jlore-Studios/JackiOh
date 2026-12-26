@@ -86,7 +86,7 @@ mod tests {
 
             s.attack(&golem, &fauci);
 
-            s.expect_stats(&fauci, json!({ "health": 6 })); // 14 − 8
+            s.expect_stats(&fauci, json!({ "health": 8 })); // 16 − 8
             s.expect_stats(&golem, json!({ "health": 8 })); // the 2 back, negated whole
             assert_eq!(s.card(&golem).divine_shield_spent, Some(true));
             s.expect_health(P1, 23); // 15 + the 8 dealt

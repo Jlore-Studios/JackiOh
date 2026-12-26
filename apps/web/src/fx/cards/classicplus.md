@@ -35,7 +35,7 @@ window (#2783); the `/dev/fx` gallery plays every entry.
 | `classicplus-009` | Silence | Spell | cast transmute | 1.00 | none: no motif reads transformed | the census predates the motifs of #2786 and #2793; transmute reads the hook's commonest own event |
 | `classicplus-010` | New Wraps | Spell | cast bless | 1.00 | none: no motif reads keywordGranted | the census predates the motifs of #2786 and #2793; bless reads the hook's commonest own event |
 | `classicplus-011` | Anime Armor | Unit | none: no hook (its Aura is static; the damage rows show the cap) | — | bolt | no hook: its Aura is static, and a Unit wears no aura on the board |
-| `classicplus-012` | The Mother Pancake | Unit | signature; entrance pancakeStack; bespoke pancakeFlip; aura syrup tile | 1.74 | bolt | R3399000: its signature (#3399), its beats and verdict in the Signatures table below |
+| `classicplus-012` | The Mother Pancake | Unit | signature; entrance pancakeStack; bespoke pancakeFlip; aura syrup tile | 1.85 | bolt | R3399000: its signature (#3399), its beats and verdict in the Signatures table below |
 | `classicplus-012-1` | Devour | Spell | signature; bespoke pancakeMouth | 0.90 | lance | R3399000: its signature (#3399), its beats and verdict in the Signatures table below |
 | `classicplus-012-2` | Death Boil | Spell | signature; bespoke batterBubble | 0.97 | bolt | R3399000: its signature (#3399), its beats and verdict in the Signatures table below |
 | `classicplus-012-3` | Fluffy Grip | Spell | signature; bespoke doughArm | 0.97 | none: no motif reads addedToHand | R3399000: its signature (#3399), its beats and verdict in the Signatures table below |
@@ -68,7 +68,7 @@ window (#2783); the `/dev/fx` gallery plays every entry.
 | `classicplus-029` | Portal to the Past | Spell | signature; bespoke sepiaPortal; takeover portal | 1.98 | none: vanilla | R3399000: its signature (#3399), its beats and verdict in the Signatures table below |
 | `classicplus-030` | Felinor Fuser | Unit | cry transmute Beast/felinor | 1.65 | none: no motif reads promptAnswered | cry: no census family reads fused, which transmute reads (#2802) |
 | `classicplus-031` | Fusion Lab | Field Spell | cast transmute; activate transmute; aura arcane zone | 1.45 | none: vanilla | cast and activate: no census family reads fused, which transmute reads (#2802); its activate plans nothing on the board until the marker of #2783 reaches it, so the gallery plays it |
-| `classicplus-032` | Otherworldly Removal | Spell | cast send | 1.55 | none: no motif reads addedToHand | no census family reads addedToHand and shuffledIn, which send (#2793) reads |
+| `classicplus-032` | Otherworldly Removal | Spell | cast send | 1.65 | none: no motif reads addedToHand | no census family reads addedToHand and shuffledIn, which send (#2793) reads |
 | `classicplus-032-1` | Execute | Spell | cast bolt | 0.97 | bolt | the census agrees |
 | `classicplus-032-2` | Brawl | Spell | cast wipe | 1.12 | bolt | kept from #2800: a clear of one side takes wipe |
 | `classicplus-032-3` | Blade Storm | Spell | none: token (each Whirlwind it casts draws its nova) | — | none: vanilla | each Whirlwind it casts draws its own nova |
@@ -80,7 +80,7 @@ window (#2783); the `/dev/fx` gallery plays every entry.
 | `classicplus-037` | Wardrum | Unit | signature; entrance drumLeap; bespoke drumBeat; aura warHeartbeat tile Fire | 1.62 | bolt | R3399000: its signature (#3399), its beats and verdict in the Signatures table below |
 | `classicplus-038` | Solarius | Unit | death send | 1.45 | none: no motif reads damageAbsorbed | death: no census family reads addedToHand and shuffledIn, which send (#2793) reads; its death plans nothing on the board until the marker of #2783 reaches it, so the gallery plays it |
 | `classicplus-038-1` | Solarius Prime | Unit | none: token (each Spell it casts draws its own) | — | bolt | each Spell it casts draws its own |
-| `classicplus-039` | Book Worm | Unit | death send; trigger tally | 1.08 | bolt | death: no census family reads addedToHand and shuffledIn, which send (#2793) reads; trigger: its start-of-turn Plague Counter is a counterChanged, which tally reads; its death and trigger plan nothing on the board until the marker of #2783 reaches them, so the gallery plays them |
+| `classicplus-039` | Book Worm | Unit | death send; trigger tally | 1.16 | bolt | death: no census family reads addedToHand and shuffledIn, which send (#2793) reads; trigger: its start-of-turn Plague Counter is a counterChanged, which tally reads; its death and trigger plan nothing on the board until the marker of #2783 reaches them, so the gallery plays them |
 | `classicplus-040` | Appropriations | Spell | cast bless Hustle/cash | 1.55 | none: no motif reads buffed | the census predates the motifs of #2786 and #2793; bless reads the hook's commonest own event |
 | `classicplus-041` | KY's Constant | Spell | bespoke constantStamp | 1.19 | none: no motif reads numberChanged | Flourish: no motif reads its one event, numberChanged |
 | `classicplus-042` | KY's Test | Spell | signature; bespoke slateTest | 1.51 | none: no motif reads promptAnswered | R3399000: its signature (#3399), its beats and verdict in the Signatures table below |
@@ -90,12 +90,12 @@ window (#2783); the `/dev/fx` gallery plays every entry.
 | `classicplus-045` | Complexity Audit | Spell | cast vanish Tech/glitch | 1.28 | vanish | the census agrees |
 | `classicplus-046` | Felinor Flagbearer | Unit | signature; entrance bannerPlant; bespoke bannerFold; aura bannerBreeze tile Beast/felinor | 1.62 | vanish | R3399000: its signature (#3399), its beats and verdict in the Signatures table below |
 | `classicplus-046-1` | Felinor Flagbearer Prime | Unit | signature; entrance greatBanner; aura greatBannerShade tile Beast/felinor | 1.04 | none: no motif reads summoned | R3399000: its signature (#3399), its beats and verdict in the Signatures table below |
-| `classicplus-047` | Jogg's Box | Spell | signature; bespoke puzzleBox | 1.85 | none: vanilla | R3399000: its signature (#3399), its beats and verdict in the Signatures table below |
+| `classicplus-047` | Jogg's Box | Spell | signature; bespoke puzzleBox | 1.96 | none: vanilla | R3399000: its signature (#3399), its beats and verdict in the Signatures table below |
 | `classicplus-048` | Jlockeed's Lobbyist | Unit | signature; entrance briefcaseStride; bespoke sealedEnvelope; aura laserDot tile Tech/laser | 1.51 | none: vanilla | R3399000: its signature (#3399), its beats and verdict in the Signatures table below |
-| `classicplus-049` | Jay Fungus | Unit | trigger tithe | 1.28 | bolt | the census's pick is its window's turn, draw or stray events; the hook's own event decides, which tithe reads; its trigger plans nothing on the board until the marker of #2783 reaches it, so the gallery plays it |
+| `classicplus-049` | Jay Fungus | Unit | trigger tithe | 1.36 | bolt | the census's pick is its window's turn, draw or stray events; the hook's own event decides, which tithe reads; its trigger plans nothing on the board until the marker of #2783 reaches it, so the gallery plays it |
 | `classicplus-050` | Adaptive Growth | Spell | cast bless | 1.35 | wipe | the census predates the motifs of #2786 and #2793; bless reads the hook's commonest own event |
 | `classicplus-051` | Jlockeed's J15 Fighter | Unit | none: vanilla | — | none: vanilla | the census agrees |
-| `classicplus-052` | Jlockeed's Permanent Defense Contract | Spell | cast seal Tech/laser | 1.45 | none: no motif reads modifierChanged | its play lays a player modifier (modifierChanged), which seal (#2796) reads |
+| `classicplus-052` | Jlockeed's Permanent Defense Contract | Spell | cast seal Tech/laser | 1.55 | none: no motif reads modifierChanged | its play lays a player modifier (modifierChanged), which seal (#2796) reads |
 | `classicplus-053` | Book of Tokens | Spell | cast conjure Nerd/ink | 1.35 | none: no motif reads summoned | the census predates the motifs of #2786 and #2793; conjure reads the hook's commonest own event |
 | `classicplus-054` | Book of Books | Spell | cast send Nerd/ink | 1.35 | bolt | no census family reads addedToHand and shuffledIn, which send (#2793) reads |
 | `classicplus-055` | Book of Greed | Spell | cast send Nerd/ink | 1.35 | none: no motif reads addedToHand | no census family reads addedToHand and shuffledIn, which send (#2793) reads |
@@ -103,33 +103,33 @@ window (#2783); the `/dev/fx` gallery plays every entry.
 | `classicplus-057` | Book of Stats | Spell | cast bless Nerd/ink | 1.35 | none: no motif reads buffed | the census predates the motifs of #2786 and #2793; bless reads the hook's commonest own event |
 | `classicplus-058` | Fruit Basket | Spell | cast send | 1.19 | none: no motif reads addedToHand | no census family reads addedToHand and shuffledIn, which send (#2793) reads |
 | `classicplus-059` | All Purpose Apple | Spell | cast lance | 1.19 | lance | the census agrees |
-| `classicplus-060` | Doctors Orders | Field Spell | cast send; activate send; aura bloom zone | 1.28 | bolt | cast and activate: no census family reads addedToHand and shuffledIn, which send (#2793) reads; its activate plans nothing on the board until the marker of #2783 reaches it, so the gallery plays it |
-| `classicplus-061` | Bauble Bubble | Field Spell | cast send; death send; aura frost zone | 1.19 | bolt | cast and death: no census family reads addedToHand and shuffledIn, which send (#2793) reads; its death plans nothing on the board until the marker of #2783 reaches it, so the gallery plays it |
+| `classicplus-060` | Doctors Orders | Field Spell | cast send; activate send; aura bloom zone | 1.36 | bolt | cast and activate: no census family reads addedToHand and shuffledIn, which send (#2793) reads; its activate plans nothing on the board until the marker of #2783 reaches it, so the gallery plays it |
+| `classicplus-061` | Bauble Bubble | Field Spell | cast send; death send; aura frost zone | 1.28 | bolt | cast and death: no census family reads addedToHand and shuffledIn, which send (#2793) reads; its death plans nothing on the board until the marker of #2783 reaches it, so the gallery plays it |
 | `classicplus-062` | KY's Papaya | Spell | cast wipe Nerd/chalk | 1.45 | wipe | the census agrees |
-| `classicplus-063` | Fruit Tree | Field Spell | cast send; trigger send; aura bloom zone | 1.36 | bolt | cast and trigger: no census family reads addedToHand and shuffledIn, which send (#2793) reads; its trigger plans nothing on the board until the marker of #2783 reaches it, so the gallery plays it |
+| `classicplus-063` | Fruit Tree | Field Spell | cast send; trigger send; aura bloom zone | 1.45 | bolt | cast and trigger: no census family reads addedToHand and shuffledIn, which send (#2793) reads; its trigger plans nothing on the board until the marker of #2783 reaches it, so the gallery plays it |
 | `classicplus-064` | Mulch Muncher | Unit | none: vanilla | — | none: vanilla | the census agrees |
-| `classicplus-065` | Two Grapes | Spell | cast send | 1.19 | bolt | no census family reads addedToHand and shuffledIn, which send (#2793) reads |
+| `classicplus-065` | Three Grapes | Spell | cast send | 1.28 | bolt | no census family reads addedToHand and shuffledIn, which send (#2793) reads |
 | `classicplus-065-1` | Rotten Grape | Spell | cast drain | 0.97 | none: no motif reads healthLost | the census predates the motifs of #2786 and #2793; drain reads the hook's commonest own event |
 | `classicplus-065-2` | Normal Grape | Spell | cast bolt | 0.97 | bolt | the census agrees |
 | `classicplus-065-3` | Large Grape | Spell | cast bolt | 1.12 | bolt | the census agrees |
 | `classicplus-065-4` | Golden Grape | Spell | signature; bespoke grapeBounce | 0.97 | bolt | R3399000: its signature (#3399), its beats and verdict in the Signatures table below |
 | `classicplus-065-5` | Mythic Grape | Spell | signature; bespoke vineRipen; takeover vineyard | 0.90 | none: no motif reads addedToHand | R3399000: its signature (#3399), its beats and verdict in the Signatures table below |
-| `classicplus-066` | Vine of Grapes | Spell | cast send | 1.36 | none: no motif reads addedToHand | no census family reads addedToHand and shuffledIn, which send (#2793) reads |
+| `classicplus-066` | Vine of Grapes | Spell | cast send | 1.45 | none: no motif reads addedToHand | no census family reads addedToHand and shuffledIn, which send (#2793) reads |
 | `classicplus-067` | Pear | Spell | cast conjure | 1.28 | none: no motif reads summoned | the census predates the motifs of #2786 and #2793; conjure reads the hook's commonest own event |
-| `classicplus-068` | Organic Produce | Field Spell | cast send; aura holy side | 1.65 | none: no motif reads addedToHand | no census family reads addedToHand and shuffledIn, which send (#2793) reads |
+| `classicplus-068` | Organic Produce | Field Spell | cast send; aura holy side | 1.75 | none: no motif reads addedToHand | no census family reads addedToHand and shuffledIn, which send (#2793) reads |
 | `classicplus-069` | Buff Billy | Unit | cry bless | 1.36 | none: vanilla | the census's pick is its window's turn, draw or stray events; the hook's own event decides, which bless reads |
 | `classicplus-070` | Chaos Machine | Field Spell | cast bless; trigger bless; aura storm board | 1.36 | bolt | the census's pick is its window's turn, draw or stray events; the hook's own event decides, which bless reads; its trigger plans nothing on the board until the marker of #2783 reaches it, so the gallery plays it |
 | `classicplus-071` | Book of Buff | Spell | cast bless Nerd/ink | 1.35 | none: no motif reads upgraded | the census predates the motifs of #2786 and #2793; bless reads the hook's commonest own event |
 | `classicplus-072` | Book of Nerf | Spell | cast curse Nerd/ink | 1.35 | bolt | the census predates the motifs of #2786 and #2793; curse reads the hook's commonest own event |
-| `classicplus-073` | Call to Chaos (Classic Edition) | Spell | signature; bespoke chaosLever | 1.85 | bolt | R3399000: its signature (#3399), its beats and verdict in the Signatures table below |
-| `classicplus-073-1` | Classic Golem | Unit | signature; entrance templeStack; aura stoneFaces tile | 1.19 | not in census | R3399000: its signature (#3399), its beats and verdict in the Signatures table below |
+| `classicplus-073` | Call to Chaos (Classic Edition) | Spell | signature; bespoke chaosLever | 1.96 | bolt | R3399000: its signature (#3399), its beats and verdict in the Signatures table below |
+| `classicplus-073-1` | Classic Golem | Unit | signature; entrance templeStack; aura stoneFaces tile | 1.26 | not in census | R3399000: its signature (#3399), its beats and verdict in the Signatures table below |
 | `classicplus-074` | Twice Forward One Step Backwards | Field Trap | signature; bespoke stairGlue; aura stairCracks zone; takeover stair | 1.86 | none: vanilla | R3399000: its signature (#3399), its beats and verdict in the Signatures table below |
 | `classicplus-075` | J-lease J-Jungle EX-plorer | Unit | signature; entrance vineSwing; bespoke packLob; aura jungleLeaves tile Nature | 1.74 | none: no motif reads shuffledIn | R3399000: its signature (#3399), its beats and verdict in the Signatures table below |
 | `classicplus-075-1` | J-lease J-Jungle EX-plorer Pack | Spell | signature; bespoke relicSpill | 1.04 | none: no motif reads addedToHand | R3399000: its signature (#3399), its beats and verdict in the Signatures table below |
 | `classicplus-076` | Brother Lar | Unit | death conjure | 1.19 | none: vanilla | the census predates the motifs of #2786 and #2793; conjure reads the hook's commonest own event; its death plans nothing on the board until the marker of #2783 reaches it, so the gallery plays it |
 | `classicplus-076-1` | Brother Ping | Unit | activate bolt | 1.04 | bolt | the census agrees; its activate plans nothing on the board until the marker of #2783 reaches it, so the gallery plays it |
 | `classicplus-077` | Anti-Softlock | Spell | cast bless Nerd/pixel | 1.45 | none: no motif reads keywordGranted | the census predates the motifs of #2786 and #2793; bless reads the hook's commonest own event |
-| `classicplus-078` | Claude's Datacenter | Field Spell | signature; entrance obeliskRise; bespoke printSlot; aura serverLights zone Tech/hologram | 1.74 | none: vanilla | R3399000: its signature (#3399), its beats and verdict in the Signatures table below |
+| `classicplus-078` | Claude's Datacenter | Field Spell | signature; entrance obeliskRise; bespoke printSlot; aura serverLights zone Tech/hologram | 1.96 | none: vanilla | R3399000: its signature (#3399), its beats and verdict in the Signatures table below |
 | `classicplus-t-ai-01` | Helpful Assistant | Unit | none: token (not in the census) | — | not in census | not in the census |
 | `classicplus-t-ai-02` | Scaling Law | Unit | none: token (no hook) | — | not in census | no hook |
 | `classicplus-t-ai-03` | Hallucination | Spell | none: token (one census play) | — | none: no motif reads addedToHand | one census play, too few to earn a token an entry |

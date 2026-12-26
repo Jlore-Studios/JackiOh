@@ -33,6 +33,7 @@ import {
   ownsCosmetic,
   useCardPicks,
   type CardOwnership,
+  type CardPicks,
   type Cosmetic,
   type OwnedByCard,
 } from "./cosmetics.ts";
@@ -287,11 +288,23 @@ export function useCardLook(defId: string, worn: boolean = false, plain: boolean
     const entry = theirs.cards[source];
     return lookOn(source, wornLevel(levelOfPick(source, entry?.fullArt, entry?.augments), (id) => offeredOn(id, source)), fullArt);
   }
-  const showing = shown?.defId === source;
-  const pick = own ? (showing ? shown.pick : stored.fullArt) : undefined;
-  const augments = own ? ((showing ? shown.augments : stored.augments) ?? []) : [];
-  const wears = (id: string): boolean => offeredOn(id, source) && (owned === "every" || (own && ownsCosmetic(owned, source, id)));
-  return lookOn(source, wornLevel(levelOfPick(source, pick ?? fullArt, augments), wears), fullArt);
+  if (own) return ownCopyLook(source, shown?.defId === source ? { fullArt: shown.pick, augments: shown.augments } : stored, owned, fullArt);
+  return lookOn(source, wornLevel(levelOfPick(source, fullArt, []), (id) => offeredOn(id, source) && owned === "every"), fullArt);
+}
+
+/**
+ * R2725000, R3015005: what the viewer's own copy of `source` (`fullArtSource`) wears given its `picks`, the
+ * cosmetics it `owned` and the Full-art cards setting `fullArtOn`: what `useCardLook` answers for one, and
+ * what the homescreen's deal asks before a face is drawn (R9366000).
+ */
+export function ownCopyLook(
+  source: string,
+  picks: Pick<CardPicks, "fullArt" | "augments">,
+  owned: CardOwnership,
+  fullArtOn: boolean,
+): CardLook {
+  const wears = (id: string): boolean => offeredOn(id, source) && ownsCosmetic(owned, source, id);
+  return lookOn(source, wornLevel(levelOfPick(source, picks.fullArt ?? fullArtOn, picks.augments ?? []), wears), fullArtOn);
 }
 
 /**

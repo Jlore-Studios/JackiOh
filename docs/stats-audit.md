@@ -19,11 +19,11 @@ A new card that rolls a chance it prints reports it (`report_chance`, `report_th
 
 | id | card | what |
 |---|---|---|
-| classic-024 | Book of Knowledge | A printed chance or range that no event told of, so Outcomes stayed empty. |
+| classic-024 | Book of Knowledge | A printed chance or range that no event told of, so Outcomes stayed empty. A fixed count since #9280, so it declares no chance now. |
 | classic-042 | Transmutable Toxins | A printed chance or range that no event told of, so Outcomes stayed empty. |
 | classicplus-040 | Appropriations | A printed chance or range that no event told of, so Outcomes stayed empty. |
 | classicplus-053 | Book of Tokens | A printed chance or range that no event told of, so Outcomes stayed empty. |
-| classicplus-054 | Book of Books | A printed chance or range that no event told of, so Outcomes stayed empty. |
+| classicplus-054 | Book of Books | A printed chance or range that no event told of, so Outcomes stayed empty. A fixed count since #9280, so it declares no chance now. |
 | core-023 | Reoccurring Dream | A printed chance or range that no event told of, so Outcomes stayed empty. |
 | core-042 | Selective Breeding | A printed chance or range that no event told of, so Outcomes stayed empty. |
 | felinorsvshumans-025 | Book of Jade | A printed chance or range that no event told of, so Outcomes stayed empty. |
@@ -58,6 +58,7 @@ A new card that rolls a chance it prints reports it (`report_chance`, `report_th
 | stinkyscapeplus-053 | Laser Drill | A printed chance or range that no event told of, so Outcomes stayed empty. |
 | stinkyscapeplus-054 | Pneumatic Drill | A printed chance or range that no event told of, so Outcomes stayed empty. |
 | stinkyscapeplus-055 | Thorium Reactor | A printed chance or range that no event told of, so Outcomes stayed empty. |
+| stinkyscapeplus-059 | Mass Driver | Its Minerals or Resources are drawn at a chance since #9280, told as the Laser Drill's are (S+ #53). |
 | stinkyscapeplus-132 | Great Paperclip Theory II | A printed chance or range that no event told of, so Outcomes stayed empty. |
 | traininggrounds-049 | Legacy: Reoccurring Dream | A printed chance or range that no event told of, so Outcomes stayed empty. |
 | vainglorious-051 | GIGA Drake | A printed chance or range that no event told of, so Outcomes stayed empty. |

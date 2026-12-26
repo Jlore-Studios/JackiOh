@@ -17,7 +17,7 @@ const RADIANT_COUNT: i32 = 4;
 fn last_spells(state: &GameState, player: PlayerId, count: i32) -> Vec<FaceUpPlay> {
     let mut spells: Vec<_> = played_this_game(state, player)
         .into_iter()
-        .filter(|record| record.type_ == CardType::Spell && record.def_id != ID)
+        .filter(|record| record.type_ == CardType::Spell && identity_of(&record.def_id) != ID)
         .collect();
     let count = usize::try_from(count).unwrap_or(0);
     spells.drain(..spells.len().saturating_sub(count));

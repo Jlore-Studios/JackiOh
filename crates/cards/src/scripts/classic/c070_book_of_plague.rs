@@ -53,7 +53,7 @@ pub fn script_v0_5_11o() -> CardScripts {
     }
 }
 
-// Five placements of one Plague Token on a prompt's permanent (R689, R177), or three random Plague cards (R380, R387).
+// Five placements of one Plague Token on a prompt's permanent (R689, R177), or two random Plague cards (R380, R387).
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -156,7 +156,7 @@ mod tests {
         }
 
         #[test]
-        fn a_param_declares_the_cards_it_adds_3_on_both_faces() {
+        fn a_param_declares_the_cards_it_adds_2_on_both_faces() {
             crate::register_all();
             let declared: Vec<(String, i64, i64)> = crate::card_def(ID)
                 .params
@@ -166,13 +166,13 @@ mod tests {
                 .collect();
             assert_eq!(
                 declared,
-                vec![("tokens".to_string(), 5, 10), ("cards".to_string(), 3, 3)]
+                vec![("tokens".to_string(), 5, 10), ("cards".to_string(), 2, 2)]
             );
         }
 
-        /// The cards mode asks nothing and places nothing: three Plague cards land in the hand.
+        /// The cards mode asks nothing and places nothing: two Plague cards land in the hand.
         #[test]
-        fn the_cards_mode_adds_3_random_plague_cards_to_your_hand_and_opens_no_prompt() {
+        fn the_cards_mode_adds_2_random_plague_cards_to_your_hand_and_opens_no_prompt() {
             let mut s = adding("book-cards", false);
             s.play(BOOK, json!({ "modes": [CARDS] }));
 
@@ -180,7 +180,7 @@ mod tests {
             assert!(placements(&s).is_empty());
             assert_eq!(s.card(MENACE).counters.plague.unwrap_or(0), 0);
             let added = added_to_hand(&s);
-            assert_eq!(added.len(), 3);
+            assert_eq!(added.len(), 2);
             s.expect_in_zone(BOOK, "graveyard");
             let pool = plague_pool();
             for card in &added {
@@ -190,7 +190,7 @@ mod tests {
         }
 
         /// R380, R387, R3563000: over many seeds every non-token Plague card but this one is offered,
-        /// never a token, and the three picks are distinct (the pool holds many more than three).
+        /// never a token, and the two picks are distinct (the pool holds many more than two).
         #[test]
         fn r380_r387_r3563000_the_pool_is_the_other_non_token_plague_cards_and_the_picks_are_distinct() {
             let pool = plague_pool();
@@ -202,15 +202,15 @@ mod tests {
                 assert!(def.tags.contains(&Tag::Plague), "{id}");
             }
             let mut seen: IndexSet<String> = IndexSet::new();
-            assert!(pool.len() > 3, "the pool outlasts the three picks");
+            assert!(pool.len() > 2, "the pool outlasts the two picks");
             for n in 0..150 {
                 for radiant in [false, true] {
                     let mut s = adding(&format!("book-pool-{n}"), radiant);
                     s.play(BOOK, json!({ "modes": [CARDS] }));
                     let added = added_to_hand(&s);
-                    assert_eq!(added.len(), 3);
+                    assert_eq!(added.len(), 2);
                     let defs: IndexSet<&str> = added.iter().map(|card| card.def_id.as_str()).collect();
-                    assert_eq!(defs.len(), 3, "a pick never repeats a card while the pool lasts (seed {n}, radiant {radiant})");
+                    assert_eq!(defs.len(), 2, "a pick never repeats a card while the pool lasts (seed {n}, radiant {radiant})");
                     seen.extend(added.iter().map(|card| card.def_id.clone()));
                 }
             }
@@ -218,12 +218,12 @@ mod tests {
         }
 
         #[test]
-        fn r74_the_radiant_face_adds_3_radiant_plague_cards() {
+        fn r74_the_radiant_face_adds_2_radiant_plague_cards() {
             let mut s = adding("book-cards-radiant", true);
             s.play(BOOK, json!({ "modes": [CARDS] }));
 
             let added = added_to_hand(&s);
-            assert_eq!(added.len(), 3);
+            assert_eq!(added.len(), 2);
             let pool = plague_pool();
             for card in &added {
                 assert!(card.radiant, "{}", card.def_id);
@@ -233,11 +233,11 @@ mod tests {
         }
 
         #[test]
-        fn r386_an_upgrade_of_the_cards_adds_4() {
+        fn r386_an_upgrade_of_the_cards_adds_3() {
             let mut s = adding("book-cards-up", false);
             step_param(s.card_mut(BOOK), "cards", 1);
             s.play(BOOK, json!({ "modes": [CARDS] }));
-            assert_eq!(added_to_hand(&s).len(), 4);
+            assert_eq!(added_to_hand(&s).len(), 3);
         }
 
         #[test]
@@ -427,7 +427,7 @@ mod tests {
                     assert_eq!(added, 0, "n {n}");
                 } else {
                     cards = true;
-                    assert_eq!(added, 3, "n {n}");
+                    assert_eq!(added, 2, "n {n}");
                     assert_eq!(s.card(VANILLA).counters.plague.unwrap_or(0), 0, "n {n}");
                 }
             }

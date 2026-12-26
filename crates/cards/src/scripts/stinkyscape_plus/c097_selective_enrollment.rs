@@ -1,7 +1,7 @@
 //! S+ #97 Selective Enrollment (SPEC §8.12 row 97; R1, R766, R767000, R1563000, R1748003, R2657002, R3538001,
 //! R7203010, R4353021). Cry (R1): add Radiant S-tier cards (Radiant A-tier when no S card exists, R3538001)
-//! until the hand is full; the Radiant face's cards cost (2) less (`costMod`, R1748003). It Overloads
-//! (`mana`, R7203010, R4353021); `script_before_7203` keeps "Float reduces cost" (R1563000, R2657002, R766).
+//! until the hand is full; the Radiant face's cards cost (2) less (`costMod`, R1748003). Before #9280 it
+//! Overloaded (`mana`, R7203010, R4353021); `script_before_7203` keeps "Float reduces cost" (R1563000, R2657002, R766).
 
 use jackioh_engine::prelude::*;
 
@@ -51,6 +51,13 @@ fn face(radiant: bool, float: bool, overload: bool) -> Script {
 
 pub fn script() -> CardScripts {
     CardScripts {
+        base: face(false, false, false),
+        radiant: face(true, false, false),
+    }
+}
+
+pub fn script_before_9280() -> CardScripts {
+    CardScripts {
         base: face(false, false, true),
         radiant: face(true, false, true),
     }
@@ -78,8 +85,8 @@ mod tests {
 
     use crate::stinkyscape_family as fam;
 
-    /// (4) since #8341, (3) before.
-    const PRINTED: i32 = 4;
+    /// (5) since #9280, (4) before.
+    const PRINTED: i32 = 5;
     const OVERLOAD: i32 = 2;
     const SPARE_MANA: i32 = 10;
 
@@ -165,20 +172,43 @@ mod tests {
         clear_overrides();
     }
 
-    #[test]
-    fn r7203010_both_faces_overload_2_and_have_no_float() {
+    /// The two players' riders on their next refresh once p1 plays it.
+    fn riders_after_play(radiant: bool) -> [i32; 2] {
         crate::register_all();
+        register_win_rates(table(vec![(FILLER, 800, 1000), ("core-008", 550, 1000)]));
+        let mut s = board(radiant, "selective-enrollment-overload");
+        s.state_mut().players.p1.mana.current = SPARE_MANA;
+        s.play(ID, json!({}));
+        clear_overrides();
+        [P1, P2].map(|player| s.state().players[player].mana.next_turn_mod)
+    }
+
+    #[test]
+    fn r7203010_neither_face_overloads_or_has_a_float() {
         for radiant in [false, true] {
-            register_win_rates(table(vec![(FILLER, 800, 1000), ("core-008", 550, 1000)]));
-            let mut s = board(radiant, "selective-enrollment-overload");
-            s.state_mut().players.p1.mana.current = SPARE_MANA;
-            s.play(ID, json!({}));
-            assert_eq!(s.state().players.p1.mana.next_turn_mod, -OVERLOAD, "radiant {radiant}");
-            assert_eq!(s.state().players.p2.mana.next_turn_mod, 0, "radiant {radiant}: its own side");
-            clear_overrides();
+            assert_eq!(riders_after_play(radiant), [0, 0], "radiant {radiant}");
         }
         let current = script();
         assert!(current.base.hand_triggers.is_empty() && current.radiant.hand_triggers.is_empty());
+    }
+
+    /// R7203010, R767000: until #9280 it Overloaded (2), its own side alone.
+    #[test]
+    fn r7203010_r767000_the_script_kept_before_9280_overloads_2_on_both_faces() {
+        crate::under_kept_as(
+            ID,
+            script_before_9280(),
+            |def| {
+                def.params = json_as(json!([
+                    { "key": "mana", "base": 2, "radiant": 2, "better": "down", "step": 1, "min": 1 }
+                ]));
+            },
+            || {
+                for radiant in [false, true] {
+                    assert_eq!(riders_after_play(radiant), [-OVERLOAD, 0], "radiant {radiant}");
+                }
+            },
+        );
     }
 
     #[test]

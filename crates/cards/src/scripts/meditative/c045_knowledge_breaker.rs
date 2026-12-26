@@ -647,9 +647,9 @@ mod tests {
                 .filter(|id| !decks.contains(id))
                 .collect();
             assert_eq!(reached.len(), 4);
-            // Each Printer from (3) to (2): a Nerf that lifts the cost has two steps left under the cap of (4).
+            // Each Printer from (5) to (2): a Nerf that lifts the cost has two steps left under the cap of (4).
             for id in &reached {
-                s.card_mut(id.as_str()).cost_mod = -1;
+                s.card_mut(id.as_str()).cost_mod = -3;
             }
             s.play(&breaker.id, json!({ "zone": 2 }));
             assert!(s.card(&breaker.id).radiant);

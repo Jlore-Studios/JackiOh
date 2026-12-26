@@ -60,7 +60,7 @@ mod tests {
     const GOING_LONG: &str = "core-084"; // Going Long: a Field Spell, embiggen 4, no Quickdraw (#2521)
     const SPECIESIST: &str = "core-002"; // Speciesist: set by `six_one()` (it prints differently since patch v0.3.10)
     const MAGIC_JAMMED: &str = "core-036"; // Magic Jammed: a Spell, "Destroy target backrow card; Lock its zone"
-    const STOCKPILE: &str = "core-005"; // Stockpile: the spare card that keeps a turn meaningful (§2.5)
+    const SPELL: &str = "stand-in (1) Spell"; // the spare card that keeps a turn meaningful (§2.5)
     const TIMMY: &str = "core-011";
     const SCARAB: &str = "core-007"; // Jewelosco Scarab: no Taunt — a body of p1's so §2.5 never auto-ends the turn
 
@@ -71,7 +71,7 @@ mod tests {
     fn spare(extra: Value) -> Value {
         let mut side = extra;
         if let Some(fields) = side.as_object_mut() {
-            fields.insert("hand".into(), json!([STOCKPILE, TIMMY]));
+            fields.insert("hand".into(), json!([SPELL, TIMMY]));
             fields.insert("library".into(), json!([MENACE, TIMMY]));
         }
         side
@@ -96,7 +96,7 @@ mod tests {
     fn r386_an_upgrade_gives_armor_3_or_paid_6_and_a_degrade_armor_1_or_paid_4() {
         for (upgrade, embiggen, armor) in [(true, false, 3), (false, false, 1), (true, true, 6), (false, true, 4)] {
             let mut s = scenario(json!({
-                "p1": { "hand": [GOING_LONG, STOCKPILE], "field": [SCARAB], "library": [MENACE, TIMMY] },
+                "p1": { "hand": [GOING_LONG, SPELL], "field": [SCARAB], "library": [MENACE, TIMMY] },
                 "p2": spare(json!({ "field": [six_one()] })),
             }));
             let key = if embiggen { "paidArmor" } else { "armor" };
@@ -172,8 +172,8 @@ mod tests {
         fn s4_4_step_2_paid_2_gives_your_hero_armor_2_so_a_6_attack_hit_lands_for_4() {
             let mut s = scenario(json!({
                 "active": "p2",
-                "p1": { "backrow": [GOING_LONG], "hand": [STOCKPILE] },
-                "p2": { "field": [six_one()], "hand": [STOCKPILE] },
+                "p1": { "backrow": [GOING_LONG], "hand": [SPELL] },
+                "p2": { "field": [six_one()], "hand": [SPELL] },
             }));
 
             s.attack(SPECIESIST, "hero");
@@ -187,8 +187,8 @@ mod tests {
         fn r5183000_its_armor_never_wears_and_the_heros_own_does() {
             let mut s = scenario(json!({
                 "active": "p2",
-                "p1": { "backrow": [GOING_LONG], "hand": [STOCKPILE], "armor": 1 },
-                "p2": { "field": [six_one()], "hand": [STOCKPILE] },
+                "p1": { "backrow": [GOING_LONG], "hand": [SPELL], "armor": 1 },
+                "p2": { "field": [six_one()], "hand": [SPELL] },
             }));
             assert_eq!(shown_armor(&s, P1), 3, "Going Long's 2 and the hero's own 1");
 
@@ -207,25 +207,25 @@ mod tests {
                 scenario(json!({
                     "active": "p2",
                     "p1": p1,
-                    "p2": { "field": [three.clone(), three.clone(), three.clone()], "hand": [STOCKPILE] },
+                    "p2": { "field": [three.clone(), three.clone(), three.clone()], "hand": [SPELL] },
                 }))
             };
 
             // Armor 3, 1 of it the hero's own: 3 − 3, then 3 − 2 twice.
-            let s = board(json!({ "backrow": [GOING_LONG], "hand": [STOCKPILE], "armor": 1 }));
+            let s = board(json!({ "backrow": [GOING_LONG], "hand": [SPELL], "armor": 1 }));
             assert_eq!(shown_armor(&s, P1), 3);
             assert_eq!(jackioh_engine::subsystems::projected_board_damage(s.state(), P2), 2);
 
             // Going Long's 2 alone: 3 − 2 three times.
-            let s = board(json!({ "backrow": [GOING_LONG], "hand": [STOCKPILE] }));
+            let s = board(json!({ "backrow": [GOING_LONG], "hand": [SPELL] }));
             assert_eq!(jackioh_engine::subsystems::projected_board_damage(s.state(), P2), 3);
         }
 
         #[test]
         fn your_hero_the_armor_protects_its_controller_only() {
             let mut s = scenario(json!({
-                "p1": { "backrow": [GOING_LONG], "field": [six_one()], "hand": [STOCKPILE] },
-                "p2": { "hand": [STOCKPILE] },
+                "p1": { "backrow": [GOING_LONG], "field": [six_one()], "hand": [SPELL] },
+                "p2": { "hand": [SPELL] },
             }));
 
             s.attack(SPECIESIST, "hero");
@@ -237,12 +237,12 @@ mod tests {
         #[test]
         fn embiggen_4_costs_4_mana_and_gives_armor_5_so_the_same_6_attack_hit_lands_for_1() {
             let mut s = scenario(json!({
-                "p1": { "hand": [GOING_LONG, STOCKPILE], "field": [SCARAB], "library": [MENACE, TIMMY] },
+                "p1": { "hand": [GOING_LONG, SPELL], "field": [SCARAB], "library": [MENACE, TIMMY] },
                 "p2": spare(json!({ "field": [six_one()] })),
             }));
 
             s.play(GOING_LONG, json!({ "zone": 1, "embiggen": true }));
-            s.expect_mana(P1, 0); // MAX_MANA 4 − the embiggen price 4
+            s.expect_mana(P1, 1); // MAX_MANA less the embiggen price, 4
 
             s.end_turn(); // p2's turn
             s.attack(SPECIESIST, "hero");
@@ -254,12 +254,12 @@ mod tests {
         #[test]
         fn the_base_price_is_still_2_and_paying_it_gives_armor_2_rather_than_5() {
             let mut s = scenario(json!({
-                "p1": { "hand": [GOING_LONG, STOCKPILE], "field": [SCARAB], "library": [MENACE, TIMMY] },
+                "p1": { "hand": [GOING_LONG, SPELL], "field": [SCARAB], "library": [MENACE, TIMMY] },
                 "p2": spare(json!({ "field": [six_one()] })),
             }));
 
             s.play(GOING_LONG, json!({ "zone": 1 }));
-            s.expect_mana(P1, 2);
+            s.expect_mana(P1, 3);
 
             s.end_turn();
             s.attack(SPECIESIST, "hero");
@@ -272,8 +272,8 @@ mod tests {
         fn the_armor_stops_the_moment_the_field_spell_leaves_the_backrow() {
             let mut s = scenario(json!({
                 "active": "p2",
-                "p1": { "backrow": [GOING_LONG], "hand": [STOCKPILE] },
-                "p2": { "field": [six_one(), six_one()], "hand": [MAGIC_JAMMED, STOCKPILE] },
+                "p1": { "backrow": [GOING_LONG], "hand": [SPELL] },
+                "p2": { "field": [six_one(), six_one()], "hand": [MAGIC_JAMMED, SPELL] },
             }));
             let going_long = s.backrow(P1, 1).expect("Going Long in the backrow");
             let first = s.unit(P2, 1).expect("the first Speciesist");
@@ -297,8 +297,8 @@ mod tests {
         fn armor_4_paid_2_on_the_radiant_face_so_a_6_attack_hit_lands_for_2() {
             let mut s = scenario(json!({
                 "active": "p2",
-                "p1": { "backrow": [card_spec(GOING_LONG, true)], "hand": [STOCKPILE] },
-                "p2": { "field": [six_one()], "hand": [STOCKPILE] },
+                "p1": { "backrow": [card_spec(GOING_LONG, true)], "hand": [SPELL] },
+                "p2": { "field": [six_one()], "hand": [SPELL] },
             }));
 
             assert_eq!(shown_armor(&s, P1), 4);
@@ -313,7 +313,7 @@ mod tests {
         fn paid_4_armor_10_the_radiant_embiggen_price_gives_armor_10_so_a_6_attack_hit_is_nothing_r63() {
             let mut s = scenario(json!({
                 "p1": {
-                    "hand": [card_spec(GOING_LONG, true), STOCKPILE],
+                    "hand": [card_spec(GOING_LONG, true), SPELL],
                     "field": [SCARAB],
                     "library": [MENACE, TIMMY],
                 },
@@ -321,7 +321,7 @@ mod tests {
             }));
 
             s.play(GOING_LONG, json!({ "zone": 1, "embiggen": true }));
-            s.expect_mana(P1, 0);
+            s.expect_mana(P1, 1);
             assert_eq!(shown_armor(&s, P1), 10);
 
             s.end_turn();
@@ -336,7 +336,7 @@ mod tests {
         fn the_radiant_face_is_still_a_field_spell_in_the_backrow_and_has_no_quickdraw() {
             let mut s = scenario(json!({
                 "p1": {
-                    "hand": [card_spec(GOING_LONG, true), STOCKPILE],
+                    "hand": [card_spec(GOING_LONG, true), SPELL],
                     "field": [SCARAB],
                     "library": [MENACE, TIMMY],
                 },
@@ -350,7 +350,7 @@ mod tests {
             let placed = placed.unwrap();
             assert!(placed.radiant);
             assert_ne!(flags_of(s.state(), &placed).quickdraw, Some(true));
-            s.expect_mana(P1, 2);
+            s.expect_mana(P1, 3);
         }
     }
 }

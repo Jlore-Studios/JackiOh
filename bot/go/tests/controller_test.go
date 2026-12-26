@@ -167,6 +167,7 @@ func TestController_ARunNotListedYetKeepsItsClaimPendingUntilFound(t *testing.T)
 	assertEqual(t, plan.RunStatus(ctx, runID), "alive")
 	assertEqual(t, controller.Resolve(ctx), []string{"found the run of #3: 6001"})
 	assertEqual(t, ctx.Store.Load().Obj("items").Obj("3").Get("run_id"), "6001")
+	assertEqual(t, controllerLoopRuns(ctx), []string{"6001"})
 }
 
 func TestController_ADispatchGithubRefusesLeavesTheClaimDeadForHousekeeping(t *testing.T) {
@@ -594,6 +595,141 @@ func TestController_ARunTheLoopNeverDeliveredIsHousekeepingsAfterTheWindow(t *te
 	c.Runs.Set("5003", pyjson.New("id", 5003, "status", "completed", "updated_at", clock.ISO(testsupport.Day),
 		"display_title", "bot-night"))
 	assertEqual(t, plan.RunStatus(ctx, "5003"), "dead")
+}
+
+// controllerCalls is what the deliveries read of GitHub.
+type controllerCalls struct {
+	listed, state int
+	byID          []string
+}
+
+// controllerCounting lists the night runs as GitHub does, newest first, and counts the reads.
+func controllerCounting(c *fakes.FakeGitHub) *controllerCalls {
+	calls := &controllerCalls{}
+	c.Patch.ListRuns = func(workflow string, status string, limit int, cached bool) []*pyjson.Object {
+		calls.listed += (limit + 99) / 100 // a page is 100 runs at most
+		runs := c.Own().ListRuns(workflow, status, c.Runs.Len(), cached)
+		slices.SortStableFunc(runs, func(a, b *pyjson.Object) int { return b.Int("id") - a.Int("id") })
+		return runs[:min(limit, len(runs))]
+	}
+	c.Patch.GetRun = func(runID any) *pyjson.Object {
+		calls.byID = append(calls.byID, pyjson.Str(runID))
+		return c.Own().GetRun(runID)
+	}
+	c.Patch.GetFile = func(path string, ref string) (string, string) {
+		if path == config.StateFile {
+			calls.state++
+		}
+		return c.Own().GetFile(path, ref)
+	}
+	return calls
+}
+
+// controllerNewer has `count` night runs the loop did not start, all ended, created after the rest.
+func controllerNewer(c *fakes.FakeGitHub, count int) {
+	for id := 9001; id <= 9000+count; id++ {
+		c.Runs.Set(strconv.Itoa(id), pyjson.New("id", id, "status", "completed",
+			"updated_at", clock.ISO(testsupport.Night), "display_title", "bot-night"))
+	}
+}
+
+// controllerOpen is a context whose loop has yet to see run 5002 of #3 through, behind 130 newer
+// runs: the newest page GitHub lists leaves it out.
+func controllerOpen(status string) (*fakes.FakeGitHub, *hctx.Context, *controllerCalls) {
+	c, ctx := controllerFailing()
+	c.Runs.Obj("5002").Set("status", status)
+	ctx.Store.Update(func(s *pyjson.Object) any {
+		s.Set(plan.LoopRuns, pyjson.New("5002", clock.ISO(testsupport.Day)))
+		return nil
+	}, "state")
+	controllerNewer(c, 130)
+	return c, ctx, controllerCounting(c)
+}
+
+func controllerLoopRuns(ctx *hctx.Context) []string {
+	return ctx.Store.Load().Obj(plan.LoopRuns).Keys()
+}
+
+func TestController_ARunThatEndedBehindManyNewerRunsIsDelivered(t *testing.T) {
+	h, ctx, runID := controllerStartedBuild(t)
+	assertEqual(t, controllerLoopRuns(ctx), []string{runID})
+	controllerNewer(h.gh, 130)
+	calls := controllerCounting(h.gh)
+	assertNotIn(t, "requeued #12 from a dead run", plan.Housekeeping(ctx, ctx.Store.Load()))
+	calls.byID = nil
+	notes := controller.Deliver(ctx, filepath.Join(h.root, "scratch"))
+	assertEqual(t, notes, []string{fmt.Sprintf("delivered build #12 on claude-1 (run %s): approved", runID)})
+	assertEqual(t, calls.byID, []string{runID})
+	assertEqual(t, len(controllerLoopRuns(ctx)), 0)
+	// Delivered, it is never read again, though the item keeps its id.
+	assertEqual(t, ctx.Store.Load().Obj("items").Obj("12").Get("run_id"), runID)
+	assertEqual(t, controller.Deliver(ctx, ""), []string{})
+	assertEqual(t, calls.byID, []string{runID})
+}
+
+func TestController_AnOrdinaryTickListsOnePageAndReadsNoRunByItsID(t *testing.T) {
+	c := fakes.NewFakeGitHub()
+	for _, n := range []int{3, 4} {
+		c.AddIssue(n, fakes.Issue{Labels: []string{config.LabelBuild}})
+	}
+	controllerListing(c)
+	ctx := controllerLoopCtx(c, true)
+	assertEqual(t, len(controllerStarted(controller.Start(ctx, noSleep))), 2)
+	assertEqual(t, len(controllerLoopRuns(ctx)), 2)
+	ctx.Store.Update(func(s *pyjson.Object) any {
+		for n := 100; n < 200; n++ { // items whose runs ended long ago keep the runs' ids
+			state.Item(s, n).Set("run_id", strconv.Itoa(n))
+		}
+		return nil
+	}, "state")
+	calls := controllerCounting(c)
+	assertEqual(t, controller.Deliver(ctx, ""), []string{})
+	assertEqual(t, []int{calls.listed, calls.state, len(calls.byID)}, []int{1, 1, 0})
+}
+
+func TestController_AnOlderRunStillGoingIsReadOnceATickAndKept(t *testing.T) {
+	_, ctx, calls := controllerOpen("in_progress")
+	assertEqual(t, controller.Deliver(ctx, ""), []string{})
+	assertEqual(t, calls.byID, []string{"5002"})
+	assertEqual(t, controllerLoopRuns(ctx), []string{"5002"})
+	assertEqual(t, plan.RunStatus(ctx, "5002"), "alive")
+}
+
+func TestController_AnOlderRunGithubCannotReadIsReadAgainNextTick(t *testing.T) {
+	c, ctx, _ := controllerOpen("completed")
+	reads := c.Patch.GetRun
+	c.Patch.GetRun = func(any) *pyjson.Object {
+		controllerRefuse()
+		return nil
+	}
+	assertEqual(t, controller.Deliver(ctx, ""), []string{"could not tell whether run 5002 waits for delivery: no"})
+	assertEqual(t, controllerLoopRuns(ctx), []string{"5002"})
+	assertNotIn(t, "requeued #3 from a dead run", plan.Housekeeping(ctx, ctx.Store.Load()))
+	c.Patch.GetRun = reads
+	notes := controller.Deliver(ctx, "")
+	assertTrue(t, controllerAny(notes, "could not deliver run 5002, try 1 of 3"), notes)
+	assertEqual(t, controllerLoopRuns(ctx), []string{"5002"})
+}
+
+func TestController_ARunWithNothingLeftToDeliverIsDropped(t *testing.T) {
+	_, ctx, _ := controllerOpen("completed")
+	for range plan.DeliverTries {
+		controller.Deliver(ctx, "")
+	}
+	assertEqual(t, controller.Deliver(ctx, ""), []string{}) // given up on
+	assertEqual(t, len(controllerLoopRuns(ctx)), 0)
+
+	c, ctx, calls := controllerOpen("completed")
+	c.Runs.Delete("5002") // GitHub no longer has it
+	assertEqual(t, controller.Deliver(ctx, ""), []string{})
+	assertEqual(t, len(controllerLoopRuns(ctx)), 0)
+	assertEqual(t, controller.Deliver(ctx, ""), []string{})
+	assertEqual(t, len(calls.byID), 1)
+
+	c, ctx, _ = controllerOpen("completed")
+	later := testsupport.MakeCtx(c, testsupport.Ctx{At: testsupport.Day.Add(plan.DeliverWithin), Cfg: ctx.Cfg})
+	assertEqual(t, controller.Deliver(later, ""), []string{}) // it ended too long ago
+	assertEqual(t, len(controllerLoopRuns(ctx)), 0)
 }
 
 func TestController_NothingInADeliveryEndsTheTick(t *testing.T) {

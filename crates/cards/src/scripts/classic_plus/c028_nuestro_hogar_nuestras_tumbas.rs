@@ -115,8 +115,9 @@ mod tests {
 
             #[test]
             fn s4_5_a_bounce_is_no_death_flood_returns_it_and_nothing_is_healed() {
+                // Two mana left for the Stockpile, so the turn does not end itself (§2.5).
                 let mut s = scenario(json!({
-                    "p1": { "hand": [FLOOD, FILLER], "mana": 5 },
+                    "p1": { "hand": [FLOOD, FILLER], "mana": 6 },
                     "p2": { "hand": [FILLER], "field": [HOGAR], "health": 20 },
                 }));
                 s.play(FLOOD, json!({}));

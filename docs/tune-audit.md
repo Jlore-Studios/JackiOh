@@ -99,7 +99,7 @@ someone, so more is not better and less is not either.
 | meditative-051 | Devin Bot | 1 |
 | meditative-062 | Small Time Recruits | 1 |
 | stinkyscapeplus-005 | Dingleberry Droat | 5 |
-| felinorsvshumans-018 | Villa-D Moneybags | 5 |
+| felinorsvshumans-018 | Villa-D Moneybags | 6 |
 | felinorsvshumans-050 | Field Kit | 1, 2 |
 | felinorsvshumans-064 | Fiender Artist | 3 |
 | felinorsvshumans-087 | Baku's Bingeing | 1 |
@@ -142,9 +142,6 @@ number.
 | classicplus-069 | Buff Billy | 2, 4 |
 | meditativeplus-020 | KY's Competition | three, 60, two, 2 |
 | meditativeplus-020-1 | Lil' Kenny | 4, 8, 12, 16, 20, 30 |
-| stinkyscape-086 | Prototype-X2 | 1 |
-| stinkyscape-109 | xxFreshJack | 1 |
-| stinkyscapeplus-021 | Jlockeed Shredder-12 | 1 |
 | stinkyscapeplus-072 | Foreshadow | 1 |
 | stinkyscapeplus-087 | Frontier Flora | 3 |
 | stinkyscapeplus-t-warhero-token | Warhero Token | twice |
@@ -197,7 +194,6 @@ around the number, and moving it would break the card.
 | classicplus-024 | Crushing Walls | 1, 5 |
 | classicplus-035 | Rollback | 1, 2, 3 |
 | classicplus-053 | Book of Tokens | 1 |
-| classicplus-054 | Book of Books | 1 |
 | classicplus-062 | KY's Papaya | 4, 2, 3 |
 | meditative-022-1 | Fortify Mind | three |
 | meditative-102 | Catboy Maid SSR+ | 1 |
@@ -269,7 +265,7 @@ place in the turn.
 | id | card | numbers |
 |---|---|---|
 | meditative-039-5 | Jade Beauty | 5, 10 |
-| stinkyscape-007 | The Greatest Heist | 1, 2, 3, 4 |
+| stinkyscape-007 | The Greatest Heist | 1, 2, 3, 5 |
 | stinkyscape-112 | Job Application | 1, 2, three, 8, 0, 3 |
 | felinorsvshumans-129 | Plagiarized: Overflow Error | third |
 | vainglorious-200 | In Pursuit of Arcane Dust | 5, 12, 8 |
@@ -390,7 +386,6 @@ for the reason its row gives.
 | stinkyscape-174 | Aerelret | `chance` | The designer named its step in the card's own balance issue. |
 | traininggrounds-028 | Occidental | `lanes` | It summons into zones, or picks from the board, and there are five. |
 | stinkyscapeplus-035 | Scatter | `least` | 0 is the least a random hit can deal or a drawback can take. |
-| stinkyscapeplus-139 | Operation Omega | `tributeCut` | The Tribute it lowers is 2. |
 | felinorsvshumans-046 | Manifestor | `cost` | No card the pool can give costs more. |
 | felinorsvshumans-057-2 | Tackling | `look` | One card looked at is no choice. |
 | felinorsvshumans-066 | Fuzzyfruit | `cost` | No card the pool can give costs more. |
@@ -425,7 +420,7 @@ The numbers it made targets. Each keeps its printed value; `↑` and `↓` give 
 | classicplus-042-1 | KY's Gift | `cost` ↑ |
 | classicplus-043 | AI Slop | `setCost` ↓ |
 | classicplus-053 | Book of Tokens | `most` ↑ |
-| classicplus-054 | Book of Books | `most` ↑, `temporary` ↑ |
+| classicplus-054 | Book of Books | `temporary` ↑ |
 | classicplus-067 | Pear | `cost` ↑ |
 | meditative-058 | Permanent Underclassman | `cost` ↑ |
 | meditative-059 | Permanent Upperclassman | `cost` ↑ |
@@ -468,7 +463,7 @@ The numbers it made targets. Each keeps its printed value; `↑` and `↓` give 
 | stinkyscapeplus-052 | Airblast Drill | `setCost` ↓ |
 | stinkyscapeplus-053 | Laser Drill | `setCost` ↓, `finds` ↑ |
 | stinkyscapeplus-057 | Phase Weaver | `setCost` ↓ |
-| stinkyscapeplus-059 | Mass Driver | `setCost` ↓, `minerals` ↑ |
+| stinkyscapeplus-059 | Mass Driver | `setCost` ↓ |
 | stinkyscapeplus-068 | Shadiris Visions | `discount` ↑ |
 | stinkyscapeplus-069-1 | Sweet Essence | `neighborDiscount` ↑ |
 | stinkyscapeplus-075-1 | J-lease S-Space EX-plorer Pack | `setCost` ↓ |
@@ -479,7 +474,6 @@ The numbers it made targets. Each keeps its printed value; `↑` and `↓` give 
 | stinkyscapeplus-104 | Tireless Cultivation | `step` ↑ |
 | stinkyscapeplus-105 | Spacersi | `step` ↑ |
 | stinkyscapeplus-125 | Omura | `cooldown` ↓ |
-| stinkyscapeplus-139 | Operation Omega | `tributeCut` ↑ |
 | stinkyscapeplus-155 | The Far Vagabond | `setCost` ↓ |
 | stinkyscapeplus-162 | Edwin Van’Spacechief | `comboTimes` ↑ |
 | stinkyscapeplus-165 | Shadiris | `casts` ↑, `resources` ↑ |
@@ -686,7 +680,7 @@ percentage had no cap.
 | vainglorious-080-4 | Mechanic Break mk2 | `credits` 1 → 50 |
 | vainglorious-082 | DC Glitch | `ban` 1 → 2, at most 100; `nothing` 1 → 10, at most 100; `immune` 1 → 10, at most 100 |
 | vainglorious-092 | Weapon Infusion | `crit` 1 → 6, at most 100 |
-| vainglorious-101 | VG Item Shop | `gold` 1 → 13 |
+| vainglorious-101 | VG Item Shop | `gold` 1 → 9 |
 | vainglorious-110 | Baron's Power Play | `damage` 1 → 2 |
 | vainglorious-114 | Scout Trap | `damage` 1 → 2 |
 | vainglorious-118 | Eve of Harvest | `heal` 1 → 4 |

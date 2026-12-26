@@ -733,7 +733,12 @@ describe("the deck hint says why no saved deck is offered, and never tells a sig
   it("an anonymous visitor is told to sign in", async () => {
     renderRoute(routeHost());
     await settle({ ticks: 10 });
-    expect(hint()).toMatch(/sign in/i);
+    expect(hint()).toBe("Sign in and save a deck to play one of your own decks here.");
+    // #9339: in place, without a page load.
+    const link = within(screen.getByTestId(T.deckHint)).getByRole("link", { name: "Sign in" });
+    expect(link).toHaveAttribute("href", "/login");
+    expect(fireEvent.click(link, { button: 0 })).toBe(false);
+    expect(window.location.pathname).toBe("/login");
   });
 
   it("an active account that never saved a deck is sent to Decks, not to sign in", async () => {

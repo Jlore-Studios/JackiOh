@@ -9,7 +9,8 @@ use jackioh_engine::prelude::*;
 
 pub const ID: &str = "stinkyscapeplus-125";
 
-const TRIBUTE: i32 = 2;
+const TRIBUTE: i32 = 1;
+const TRIBUTE_BEFORE_9280: i32 = 2;
 /// "Tribute 3", through v0.7.0.
 const TRIBUTE_BEFORE_5382: i32 = 3;
 
@@ -61,6 +62,13 @@ pub fn script() -> CardScripts {
     CardScripts {
         base: omura(TRIBUTE),
         radiant: omura(TRIBUTE),
+    }
+}
+
+pub fn script_before_9280() -> CardScripts {
+    CardScripts {
+        base: omura(TRIBUTE_BEFORE_9280),
+        radiant: omura(TRIBUTE_BEFORE_9280),
     }
 }
 

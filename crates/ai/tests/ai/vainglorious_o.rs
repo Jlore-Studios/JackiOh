@@ -179,10 +179,10 @@ fn r7992001_hard_casts_halcyon_fold_once_the_turns_have_cheapened_it() {
     assert_plays(
         "vg-o-halcyon-fold",
         HALCYON_FOLD,
-        3,
+        4,
         json!([]),
         json!(["stand-in (3) 3/3"]),
-        "four Units for 3 crystals on turn 9",
+        "four Units for 4 crystals on turn 9",
     );
 }
 
@@ -191,10 +191,10 @@ fn r7992001_hard_casts_sovereigns_rise_once_the_turns_have_cheapened_it() {
     assert_plays(
         "vg-o-sovereigns-rise",
         SOVEREIGNS_RISE,
-        7,
+        8,
         json!([]),
         json!(["stand-in (3) 3/3"]),
-        "nine summons for 7 crystals on turn 9",
+        "nine summons for 8 crystals on turn 9",
     );
 }
 

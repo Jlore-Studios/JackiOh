@@ -9,7 +9,7 @@ use jackioh_engine::effects::{damage, destroy, draw, exile_matching};
 use jackioh_engine::testkit::*;
 
 const BIG_D: &str = "core-001";
-const STOCKPILE: &str = "core-005";
+const SPELL: &str = "stand-in (1) Spell";
 const VANILLA: &str = "core-008";
 const MOTHS: &str = "core-009";
 const TIMMY: &str = "core-011";
@@ -114,8 +114,9 @@ mod r42_the_killer_is_the_hit_that_took_the_unit_to_0 {
         let mut s = scenario(json!({
             // Arbitrary seed: nothing random decides this test (#848).
             "seed": "hunt-cw2-panther-aura",
-            "p1": { "field": [PANTHER], "hand": [{ "def": SUPPRESSIVE, "radiant": true }, STOCKPILE], "library": [TIMMY, TIMMY, TIMMY] },
-            "p2": { "field": [BIG_D], "hand": [STOCKPILE] },
+            "p1": { "field": [PANTHER], "hand": [{ "def": SUPPRESSIVE, "radiant": true }, SPELL], "library": [TIMMY, TIMMY, TIMMY] },
+            // 1 Health left after the Panther's 7.
+            "p2": { "field": [{ "def": BIG_D, "statsOverride": { "attack": 0, "health": 8 } }], "hand": [SPELL] },
         }));
         let dfender = s.card(BIG_D).clone();
 
@@ -147,8 +148,8 @@ mod r174_what_was_queued_for_a_cards_old_stay_does_not_act_on_its_reborn_body {
                 "seed": seed,
                 "p1": {
                     "hand": [SURGERY, TRUE_STRIKE, VANILLA],
-                    // 1 Health left of 7.
-                    "field": [{ "def": FAUCI, "lane": 1, "damage": 6 }],
+                    // 1 Health left of 8.
+                    "field": [{ "def": FAUCI, "lane": 1, "damage": 7 }],
                     "library": LIBRARY,
                 },
                 "p2": { "hand": [VANILLA], "library": LIBRARY },
@@ -185,7 +186,12 @@ mod r174_what_was_queued_for_a_cards_old_stay_does_not_act_on_its_reborn_body {
                     "graveyard": [VANILLA],
                     "library": LIBRARY,
                 },
-                "p2": { "hand": [VANILLA], "field": [{ "def": PANTHER, "radiant": true, "lane": 1 }], "library": LIBRARY },
+                // At 10/8 the Moths outlive its strike back.
+                "p2": {
+                    "hand": [VANILLA],
+                    "field": [{ "def": PANTHER, "radiant": true, "lane": 1, "statsOverride": { "attack": 10, "health": 8 } }],
+                    "library": LIBRARY,
+                },
             }));
             let digger = g.card(GRAVEDIGGER).clone();
             (g, digger)
@@ -308,8 +314,8 @@ mod section_4_5_step_4_10_1_reborn_never_leaves_one_card_in_two_zones {
     fn r78_r127_4_5_a_reborn_unit_a_death_hook_exiled_out_of_the_graveyard_is_not_also_put_back_on_the_field()
     {
         let mut g = scenario(json!({
-            "p1": { "hand": [TWISTING_NETHER, STOCKPILE], "field": [{ "def": RADIANT_SAINTESS, "lane": 1 }] },
-            "p2": { "hand": [STOCKPILE], "field": [{ "def": RENO, "lane": 1 }] },
+            "p1": { "hand": [TWISTING_NETHER, SPELL], "field": [{ "def": RADIANT_SAINTESS, "lane": 1 }] },
+            "p2": { "hand": [SPELL], "field": [{ "def": RENO, "lane": 1 }] },
         }));
         fixture(
             &mut g,
@@ -555,7 +561,7 @@ mod r3039000_an_awakened_dormant_starship_that_returns_is_not_dormant {
                 "field": [{ "def": AP_ROUNDS, "lane": 1 }, { "def": AP_ROUNDS, "lane": 2 }],
                 "library": LIBRARY,
             },
-            "p2": { "hand": [STOCKPILE], "library": LIBRARY },
+            "p2": { "hand": [SPELL], "library": LIBRARY },
         }));
         g.state_mut().players.p1.auto_end_turn = Some(false);
         // A dying piece summons p1 a Dormant Starship holding its copy (R1852000), which launches.
@@ -629,8 +635,8 @@ mod r4285001_starship_pieces_without_equip {
             );
             let mut g = scenario(json!({
                 "active": "p1",
-                "p1": { "hand": [NETHER, STOCKPILE], "field": [{ "def": id, "lane": 1 }], "library": LIBRARY, "mana": 10 },
-                "p2": { "hand": [STOCKPILE], "library": LIBRARY },
+                "p1": { "hand": [NETHER, SPELL], "field": [{ "def": id, "lane": 1 }], "library": LIBRARY, "mana": 10 },
+                "p2": { "hand": [SPELL], "library": LIBRARY },
             }));
             g.state_mut().players.p1.auto_end_turn = Some(false);
             g.play(NETHER, json!({}));

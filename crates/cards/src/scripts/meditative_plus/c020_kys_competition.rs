@@ -319,8 +319,11 @@ mod tests {
                     .collect();
                 state = act(&state, ActionBody::Mulligan { keep }, player, &mut log);
             }
-            state = act(&state, ActionBody::EndTurn, P1, &mut log);
-            state = act(&state, ActionBody::EndTurn, P2, &mut log);
+            // To p1's second turn, which has the Competition's mana; a turn with nothing to play ends itself (§2.5).
+            while state.turn < 3 {
+                let active = state.active;
+                state = act(&state, ActionBody::EndTurn, active, &mut log);
+            }
             let card = state
                 .players
                 .p1

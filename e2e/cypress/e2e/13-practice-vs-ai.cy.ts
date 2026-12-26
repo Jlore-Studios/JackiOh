@@ -434,7 +434,7 @@ describe("13 — practice against the AI, with no account and no server (§9.9, 
         (sample) => sample.turn === "1" && sample.active === "opponent" && sample.phase === "main",
       );
       expect(firstAiTurn, "the board showed the AI's first turn").to.not.eq(undefined);
-      expect(firstAiTurn?.opponentMax, "Hard refreshes to min(turns + 1, 7) = 2 on its first turn (R181)").to.eq("2");
+      expect(firstAiTurn?.opponentMax, "Hard refreshes to min(turns + 1, 8) = 2 on its first turn (R181)").to.eq("2");
     });
 
     // R180 / R187: this Hard game carries its handicap through replay.
@@ -446,7 +446,7 @@ describe("13 — practice against the AI, with no account and no server (§9.9, 
         expect(debug.handicaps.p1, "Hard's handicap (R180)").to.deep.include({
           deckSize: AI_DIFFICULTY.hard.deckSize,
           manaBonus: 1,
-          manaCap: 7,
+          manaCap: 8,
           extraOpeningCards: 1,
           extraDrawsPerTurn: 1,
         });

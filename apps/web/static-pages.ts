@@ -9,13 +9,14 @@
 // #9229, R9229000: every public screen is a page here; the screens with nothing to index are served `NOINDEX_FILE` (`public/_redirects`), so only
 // `/` and the screens `robots.txt` blocks answer with the home page's HTML.
 // #9231, R9231000: and each card of `/almanac`'s list is a page of its own, `almanac/<id>.html`, which Cloudflare serves at `/almanac/<id>` with no rule.
+// #9232, R9232000: every public page whose screen reads in Chinese, and each card's, has a twin written from `zh-CN.json` and the Chinese card tables
+// under `zh-cn/` (`CHINESE_TWINS`), and each pair names both in `hreflang`. One writer, worded by a `Tongue`, writes both.
 
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 
 import type { Plugin } from "vite";
 
-import { ASSAULT_OPEN } from "./src/assault/config.ts";
 import { shellTestid } from "./src/auth/testids.ts";
 import { developersSections, OPENAPI_PATH, REFERENCE_BOT_URL, type DevelopersBlock } from "./src/bots/developers.ts";
 import { motifFor } from "./src/cards/art/motifs.ts";
@@ -23,18 +24,20 @@ import { installSceneData } from "./src/cards/art/scene.ts";
 import { SCENE_TABLES } from "./src/cards/art/sceneData.ts";
 import { proceduralArtUri } from "./src/cards/art/svg.ts";
 import { compositionFor, themeFor } from "./src/cards/art/themes.ts";
+import type { ChineseEntry, ChineseTerms } from "./src/cards/chinese.ts";
 import { almanacSets, almanacShelf, hasCardPage, referencesOf } from "./src/game/deckbuilder/shelf.ts";
-import { SITE_NAME, canonicalUrlFor, cardTitle, documentTitleFor, screenNameFor } from "./src/net/head.ts";
-import { SITE_ORIGIN, originOf, paths } from "./src/net/navigate.ts";
+import { inLanguage, t, type Dictionary } from "./src/i18n/i18n.ts";
+import { SITE_NAME, alternatesFor, canonicalUrlFor, cardTitle, documentTitleFor, isListedScreen, screenNameFor } from "./src/net/head.ts";
+import { SITE_ORIGIN, chinesePathOf, hasChineseTwin, originOf, paths } from "./src/net/navigate.ts";
 import { snapshotReader } from "./src/patches/deltas.ts";
 import { RELEASE_ART_DIR, releaseArtAsset, releaseArtAssets } from "./src/patches/releaseArt.ts";
 import { NOTE_SECTIONS, RELEASES, playerTitle, releaseGroups, technicalLines } from "./src/patches/releases.ts";
 import type { Patch, Snapshot, TechnicalEntry } from "./src/patches/source.ts";
-import { PUZZLES_OPEN } from "./src/puzzles/config.ts";
 import { landingAbout, landingDescription } from "./src/routes/landingAbout.ts";
+import { fillWords, type Say } from "./src/routes/say.ts";
 import { fillParams } from "./src/wire/catalog.ts";
-import { BOT_API_LIVE, MIN_ACCOUNT_AGE_YEARS } from "./src/wire/serverConfig.ts";
-import type { CardCost, CardDefs } from "./src/wire/index.ts";
+import { MIN_ACCOUNT_AGE_YEARS } from "./src/wire/serverConfig.ts";
+import type { CardCost, CardDef, CardDefs, CardType, Rarity, Tag } from "./src/wire/index.ts";
 
 // #4222: the static pages render outside every gate, so the scene tables their faces draw through are installed here, as `src/test/setup.ts`
 // does for jsdom. Build-time only: this module never ships to the client.
@@ -51,6 +54,9 @@ export type PublicPage = {
 
 /** R7864002: the pages a crawler is pointed at, the sitemap's and the nav's. */
 export const listedPages = (pages: readonly PublicPage[]): readonly PublicPage[] => pages.filter((page) => page.listed !== false);
+
+/** R8851002: `/almanac`'s description, its `{sets}` those the Almanac opens on. */
+const ALMANAC_DESCRIPTION = "Every JackiOh card of {sets}, tokens included, with its base and Radiant text.";
 
 export const PUBLIC_PAGES: readonly PublicPage[] = [
   // #9230, R9230000: from `landingAbout.ts`, which the build alone reads (R9367000).
@@ -84,7 +90,7 @@ export const PUBLIC_PAGES: readonly PublicPage[] = [
   {
     path: paths.almanac,
     // R8851002: the sets the Almanac opens on, its Infinite Assault switch off.
-    description: `Every JackiOh card of ${almanacSets(false).join(", ")}, tokens included, with its base and Radiant text.`,
+    description: fillWords(ALMANAC_DESCRIPTION, { sets: almanacSets(false).join(", ") }),
   },
   {
     path: paths.stats,
@@ -95,14 +101,14 @@ export const PUBLIC_PAGES: readonly PublicPage[] = [
     description:
       "The JackiOh Bot API: let a program of your own play and manage your account. Its quickstart, scopes, limits, conduct rules and versions.",
     // R7864002: listed while the Bot API is live (#7865).
-    listed: BOT_API_LIVE,
+    listed: isListedScreen(paths.developers),
   },
   {
     path: paths.arena,
     description:
       "The JackiOh Bot Arena: players' own bots play each other on a ladder of their own. Its public leaderboard shows each bot's name, the player who runs it and its rating.",
     // R7865000: a public page of its own while the Bot API is live (#7865).
-    listed: BOT_API_LIVE,
+    listed: isListedScreen(paths.arena),
   },
   // R9229000: each description says what a signed-out visitor meets there.
   {
@@ -124,13 +130,13 @@ export const PUBLIC_PAGES: readonly PublicPage[] = [
     path: paths.tower,
     description:
       "The Tower is a single-player JackiOh mode against the AI, with no account needed. Choose its version, such as the Infinite Assault.",
-    listed: ASSAULT_OPEN,
+    listed: isListedScreen(paths.tower),
   },
   {
     path: paths.towerInfiniteAssault,
     description:
       "The Infinite Assault is JackiOh's daily gauntlet against the AI, a new one every day, each level stronger than the last. No account needed.",
-    listed: ASSAULT_OPEN,
+    listed: isListedScreen(paths.towerInfiniteAssault),
   },
   {
     path: paths.purchases,
@@ -141,31 +147,31 @@ export const PUBLIC_PAGES: readonly PublicPage[] = [
     path: paths.puzzles,
     description:
       "JackiOh puzzles: you get one turn to meet the goal. Play Infinite puzzles, the Daily puzzle and the hall of fame with no account.",
-    listed: PUZZLES_OPEN,
+    listed: isListedScreen(paths.puzzles),
   },
   {
     path: paths.puzzlesInfinite,
     description:
       "Infinite JackiOh puzzles: one after another at the difficulty you choose, each solved in a single turn, with no account.",
-    listed: PUZZLES_OPEN,
+    listed: isListedScreen(paths.puzzlesInfinite),
   },
   {
     path: paths.puzzlesDaily,
     description:
       "JackiOh's Daily puzzle: new puzzles every day, the same for everyone, and past days stay open to play. No account needed.",
-    listed: PUZZLES_OPEN,
+    listed: isListedScreen(paths.puzzlesDaily),
   },
   {
     path: paths.puzzlesHall,
     description:
       "The JackiOh puzzle hall of fame: chosen puzzles, each with one answer, to play in any order with no account.",
-    listed: PUZZLES_OPEN,
+    listed: isListedScreen(paths.puzzlesHall),
   },
   {
     path: paths.puzzlesLeaderboards,
     description:
       "JackiOh's puzzle leaderboards: the best solvers by puzzle rating, puzzles solved, Daily puzzles, Puzzle Rush and Rush battles.",
-    listed: PUZZLES_OPEN,
+    listed: isListedScreen(paths.puzzlesLeaderboards),
   },
 ];
 
@@ -198,34 +204,232 @@ function developersText(): string {
 }
 
 /** #9230, R9230000: `/`'s text, from `landingAbout.ts`, and its four links. */
-function landingText(): string {
-  const { sections, links } = landingAbout();
+function landingText(tongue: Tongue): string {
+  const { sections, links } = landingAbout(tongue.say);
   return (
     sections
       .map(({ heading, paragraphs }) =>
         section(escapeHtml(heading), paragraphs.map((paragraph) => `<p>${escapeHtml(paragraph)}</p>`).join("")),
       )
       .join("") +
-    `<p>${links.map(({ path, label }) => `<a href="${path}">${escapeHtml(label)}</a>`).join(" ")}</p>`
+    `<p>${links.map(({ path, label }) => `<a href="${tongue.href(path)}">${escapeHtml(label)}</a>`).join(" ")}</p>`
   );
+}
+
+type TextSection = { readonly heading: string; readonly paragraphs: readonly string[] };
+
+/**
+ * The sections of each screen with a Chinese twin, but `/`'s and `/almanac`'s, which have their own: plain sentences,
+ * so each is one `zh-CN.json` entry (R9232000).
+ */
+const SCREEN_TEXT: Readonly<Partial<Record<string, readonly TextSection[]>>> = {
+  [paths.practice]: [
+    {
+      heading: "A game against the AI",
+      paragraphs: [
+        "A practice game runs in your browser, and its moves are never sent to a server, so no account is needed. Pick a difficulty and a deck, a random one or a preset deck, or one of your saved decks once your account is active, and play.",
+      ],
+    },
+    {
+      heading: "The tutorial",
+      paragraphs: [
+        "New to JackiOh? The tutorial, on a page of its own, teaches the game in short lessons, each a game against the AI with a coach beside the board, and this browser remembers the lessons you finish.",
+      ],
+    },
+  ],
+  [paths.arena]: [
+    {
+      heading: "The leaderboard",
+      paragraphs: [
+        "Players' own programs play each other here, through the Bot API, on a ladder of their own, and the leaderboard lists the best of them: each bot's name, the player who runs it and its rating. Every bot is marked as one wherever it plays.",
+        "The leaderboard loads when the page opens. To build a bot, read the Developers page.",
+      ],
+    },
+  ],
+  [paths.stats]: [
+    {
+      heading: "Cards and players",
+      paragraphs: [
+        "The Cards view lists every card's win rate and play rate in a table you can sort, and filter by set, rarity and cost. Any card opens its own figures: its win rate by patch and by the turn it was played, and the cards most often played beside it. The Players view shows the players' public records.",
+        "The figures load when the page opens.",
+      ],
+    },
+  ],
+  [paths.play]: [
+    {
+      heading: "Solo",
+      paragraphs: [
+        "Practice against the AI, learn the game in the tutorial or take on a Dungeon run. These run in your browser and need no account.",
+      ],
+    },
+    { heading: "Online", paragraphs: ["Online play is invite-only for now: you'll need an invite code after signing up."] },
+  ],
+  [paths.tutorial]: [
+    {
+      heading: "The lessons",
+      paragraphs: [
+        "New to JackiOh? The lessons teach the game one step at a time. Each is played on a real board against the AI, and this browser remembers the ones you finish.",
+      ],
+    },
+  ],
+  [paths.dungeon]: [
+    {
+      heading: "A run of your own",
+      paragraphs: [
+        "A run is a map of fights against the AI. Start from a preset deck or build your own, take relics or curses with you, and choose the seed. The Sandbox keeps your run on this device.",
+      ],
+    },
+  ],
+  [paths.tower]: [
+    {
+      heading: "Versions of The Tower",
+      paragraphs: [
+        "The Tower is played in your browser against the AI. Its first version is the Infinite Assault, a daily gauntlet, on a page of its own.",
+      ],
+    },
+  ],
+  [paths.towerInfiniteAssault]: [
+    {
+      heading: "The daily gauntlet",
+      paragraphs: [
+        "Choose a deck and climb the levels against the AI, whose side grows stronger at each one. The day's gauntlet is replaced by a new one the next day, and your record is kept on this device.",
+      ],
+    },
+  ],
+  [paths.purchases]: [
+    {
+      heading: "Packs and Jlore",
+      paragraphs: [
+        "You buy packs with Jlore, which you earn by playing. Jlore is never sold for real money.",
+        "Signed in, this page shows the odds of each pack and your pity counters.",
+      ],
+    },
+  ],
+  [paths.puzzles]: [
+    {
+      heading: "One turn to solve",
+      paragraphs: [
+        "Each puzzle lays out a board and gives you a goal to reach in one turn. Without an account your solves are not kept; sign in to keep a puzzle rating.",
+      ],
+    },
+  ],
+  [paths.puzzlesInfinite]: [
+    {
+      heading: "Pick a difficulty",
+      paragraphs: ["Choose easy, medium or hard, and solve puzzles one after another. A new one follows each that you finish."],
+    },
+  ],
+  [paths.puzzlesDaily]: [
+    {
+      heading: "Today and before",
+      paragraphs: ["The day's puzzles come in several difficulties. Past puzzles stay open to play, but move no rating and no streak."],
+    },
+  ],
+  [paths.puzzlesHall]: [
+    {
+      heading: "Chosen puzzles",
+      paragraphs: ["These puzzles move no rating. Once you have an account, your solves are kept and earn card backs."],
+    },
+  ],
+  [paths.puzzlesLeaderboards]: [
+    {
+      heading: "The boards",
+      paragraphs: ["Anyone can read the leaderboards, which load when the page opens. Sign in to see your own place."],
+    },
+  ],
+};
+
+/** One screen's sections, worded by `say`. */
+const screenText = (path: string, say: Say): string =>
+  (SCREEN_TEXT[path] ?? [])
+    .map(({ heading, paragraphs }) =>
+      section(escapeHtml(say(heading)), paragraphs.map((paragraph) => `<p>${escapeHtml(say(paragraph))}</p>`).join("")),
+    )
+    .join("");
+
+/**
+ * The words one language's pages are written in (R9232000): English as it stands, or `zh-CN.json` and the Chinese card
+ * tables.
+ */
+type Tongue = {
+  readonly chinese: boolean;
+  readonly say: Say;
+  /** A plain path's address in this language: its Chinese twin's where it has one. */
+  readonly href: (path: string) => string;
+  /** A card's name and both faces' texts, their numbers filled in. */
+  readonly card: (def: CardDef) => { readonly name: string; readonly base: string; readonly radiant: string };
+  readonly type: (type: CardType) => string;
+  readonly rarity: (rarity: Rarity) => string;
+  readonly tag: (tag: Tag) => string;
+  readonly radiant: string;
+  /** What follows a label, joins a card's facts and ends them. */
+  readonly colon: string;
+  readonly comma: string;
+  readonly stop: string;
+};
+
+const ENGLISH: Tongue = {
+  chinese: false,
+  say: fillWords,
+  href: (path) => path,
+  card: (def) => ({ name: def.name, base: fillParams(def, "base"), radiant: fillParams(def, "radiant") }),
+  type: (type) => type,
+  rarity: (rarity) => rarity,
+  tag: (tag) => tag,
+  radiant: "Radiant",
+  colon: ": ",
+  comma: ", ",
+  stop: ". ",
+};
+
+/** The words the Chinese twins are written from. */
+export type ChineseSource = {
+  readonly dictionary: Dictionary;
+  readonly cards: Readonly<Record<string, ChineseEntry>>;
+  readonly terms: ChineseTerms;
+};
+
+/** `apps/web`'s Chinese dictionary and `crates/cards`' two sidecars, the generated one's `"//"` note dropped. */
+export function readChinese(webRoot: string): ChineseSource {
+  const json = (file: string): unknown => JSON.parse(readFileSync(resolve(webRoot, file), "utf8"));
+  const { "//": _generated, ...cards } = json("../../crates/cards/chinese.json") as Record<string, ChineseEntry>;
+  return {
+    dictionary: json("src/i18n/zh-CN.json") as Dictionary,
+    cards,
+    terms: json("../../crates/cards/chinese-terms.json") as ChineseTerms,
+  };
+}
+
+/** Chinese, for use inside `inLanguage`. A sentence or a card with no translation fails the build: no English under `/zh-cn`. */
+function chineseTongue(source: ChineseSource): Tongue {
+  return {
+    chinese: true,
+    say: (english, params) => {
+      if (!Object.hasOwn(source.dictionary, english)) throw new Error(`static-pages.ts: zh-CN.json has no entry for ${JSON.stringify(english)}`);
+      return t(english, params);
+    },
+    href: (path) => (hasChineseTwin(path) ? chinesePathOf(path) : path),
+    card: (def) => {
+      const entry = source.cards[def.id];
+      if (entry === undefined) throw new Error(`static-pages.ts: chinese.json has no entry for ${def.id}`);
+      const worded = { ...def, base: { ...def.base, text: entry.base }, radiant: { ...def.radiant, text: entry.radiant } };
+      return { name: entry.name, base: fillParams(worded, "base"), radiant: fillParams(worded, "radiant") };
+    },
+    type: (type) => source.terms.types[type],
+    rarity: (rarity) => source.terms.rarities[rarity],
+    tag: (tag) => source.terms.tags[tag],
+    radiant: source.terms.radiant,
+    colon: "：",
+    comma: "，",
+    stop: "。",
+  };
 }
 
 /** Each page's own text, after its description, for a reader that runs no script. /privacy, /terms and /copyright quote their routes word for word (static-pages.test.ts checks). */
 export const PAGE_TEXT: Readonly<Partial<Record<string, string>>> = {
   // #9230, R9230000: for a reader that runs no script alone; the client draws none of it (R9367000).
-  [paths.landing]: landingText(),
-  [paths.practice]:
-    section(
-      "A game against the AI",
-      "<p>A practice game runs in your browser, and its moves are never sent to a server, so no account " +
-        "is needed. Pick a difficulty and a deck, a random one or a preset deck, or one of your saved " +
-        "decks once your account is active, and play.</p>",
-    ) +
-    section(
-      "The tutorial",
-      "<p>New to JackiOh? The tutorial, on a page of its own, teaches the game in short lessons, each a " +
-        "game against the AI with a coach beside the board, and this browser remembers the lessons you finish.</p>",
-    ),
+  [paths.landing]: landingText(ENGLISH),
+  ...Object.fromEntries(Object.keys(SCREEN_TEXT).map((path) => [path, screenText(path, fillWords)])),
   [paths.login]: section(
     "Your account",
     "<p>Sign in with the email address and password of your JackiOh account, or create an account here. " +
@@ -233,20 +437,6 @@ export const PAGE_TEXT: Readonly<Partial<Record<string, string>>> = {
       "an invite code after you sign up.</p>" +
       "<p>Forgot your password? This page can email you a link to set a new one. " +
       "Playing the AI needs no account at all.</p>",
-  ),
-  [paths.arena]: section(
-    "The leaderboard",
-    "<p>Players' own programs play each other here, through the Bot API, on a ladder of their own, and the " +
-      "leaderboard lists the best of them: each bot's name, the player who runs it and its rating. Every bot " +
-      "is marked as one wherever it plays.</p><p>The leaderboard loads when the page opens. To build a bot, " +
-      "read the Developers page.</p>",
-  ),
-  [paths.stats]: section(
-    "Cards and players",
-    "<p>The Cards view lists every card's win rate and play rate in a table you can sort, and filter by " +
-      "set, rarity and cost. Any card opens its own figures: its win rate by patch and by the turn it " +
-      "was played, and the cards most often played beside it. The Players view shows the players' " +
-      "public records.</p><p>The figures load when the page opens.</p>",
   ),
   [paths.privacy]:
     section(
@@ -298,64 +488,6 @@ export const PAGE_TEXT: Readonly<Partial<Record<string, string>>> = {
         "learn belongs to someone younger.</p>",
     ) +
     section("Changes", "<p>When this policy changes, we&rsquo;ll update the date and ask you to agree again.</p>"),
-  [paths.play]:
-    section(
-      "Solo",
-      "<p>Practice against the AI, learn the game in the tutorial or take on a Dungeon run. These run in " +
-        "your browser and need no account.</p>",
-    ) +
-    section(
-      "Online",
-      "<p>Online play is invite-only for now: you&rsquo;ll need an invite code after signing up.</p>",
-    ),
-  [paths.tutorial]: section(
-    "The lessons",
-    "<p>New to JackiOh? The lessons teach the game one step at a time. Each is played on a real board " +
-      "against the AI, and this browser remembers the ones you finish.</p>",
-  ),
-  [paths.dungeon]: section(
-    "A run of your own",
-    "<p>A run is a map of fights against the AI. Start from a preset deck or build your own, take relics " +
-      "or curses with you, and choose the seed. The Sandbox keeps your run on this device.</p>",
-  ),
-  [paths.tower]: section(
-    "Versions of The Tower",
-    "<p>The Tower is played in your browser against the AI. Its first version is the Infinite Assault, " +
-      "a daily gauntlet, on a page of its own.</p>",
-  ),
-  [paths.towerInfiniteAssault]: section(
-    "The daily gauntlet",
-    "<p>Choose a deck and climb the levels against the AI, whose side grows stronger at each one. The " +
-      "day&rsquo;s gauntlet is replaced by a new one the next day, and your record is kept on this device.</p>",
-  ),
-  [paths.purchases]: section(
-    "Packs and Jlore",
-    "<p>You buy packs with Jlore, which you earn by playing. Jlore is never sold for real money.</p>" +
-      "<p>Signed in, this page shows the odds of each pack and your pity counters.</p>",
-  ),
-  [paths.puzzles]: section(
-    "One turn to solve",
-    "<p>Each puzzle lays out a board and gives you a goal to reach in one turn. Without an account " +
-      "your solves are not kept; sign in to keep a puzzle rating.</p>",
-  ),
-  [paths.puzzlesInfinite]: section(
-    "Pick a difficulty",
-    "<p>Choose easy, medium or hard, and solve puzzles one after another. A new one follows each that " +
-      "you finish.</p>",
-  ),
-  [paths.puzzlesDaily]: section(
-    "Today and before",
-    "<p>The day&rsquo;s puzzles come in several difficulties. Past puzzles stay open to play, but move " +
-      "no rating and no streak.</p>",
-  ),
-  [paths.puzzlesHall]: section(
-    "Chosen puzzles",
-    "<p>These puzzles move no rating. Once you have an account, your solves are kept and earn card backs.</p>",
-  ),
-  [paths.puzzlesLeaderboards]: section(
-    "The boards",
-    "<p>Anyone can read the leaderboards, which load when the page opens. Sign in to see your own place.</p>",
-  ),
   [paths.terms]:
     "<p>By creating an account, you agree to these Terms and the Privacy Policy. You must be " +
     `${String(MIN_ACCOUNT_AGE_YEARS)} or older.</p>` +
@@ -440,6 +572,12 @@ function nameOf(path: string): string {
   const name = screenNameFor(path);
   if (name === null) throw new Error(`static-pages.ts: ${path} is not a screen the client serves`);
   return name === "" ? SITE_NAME : name;
+}
+
+/** A page's name in `tongue`; the site's own name is the same in both. */
+function namedIn(path: string, tongue: Tongue): string {
+  const name = nameOf(path);
+  return name === SITE_NAME ? name : tongue.say(name);
 }
 
 function canonicalOf(path: string, origin: string): string {
@@ -588,29 +726,69 @@ function breadcrumbList(crumbs: readonly Crumb[]): string {
   return `<script type="application/ld+json">${JSON.stringify(data).replaceAll("<", "\\u003c")}</script>`;
 }
 
-const homeCrumb = (origin: string): Crumb => ({ name: "Home", item: canonicalOf(paths.landing, origin) });
+const crumbOf = (path: string, name: string, origin: string, tongue: Tongue): Crumb => ({
+  name,
+  item: canonicalOf(tongue.href(path), origin),
+});
+
+const homeCrumb = (origin: string, tongue: Tongue): Crumb => crumbOf(paths.landing, tongue.say("Home"), origin, tongue);
 
 /** R9229000: where a page other than `/` sits: Home, then the page. */
-function breadcrumbs(path: string, origin: string): string {
-  return breadcrumbList([homeCrumb(origin), { name: nameOf(path), item: canonicalOf(path, origin) }]);
+function breadcrumbs(path: string, origin: string, tongue: Tongue): string {
+  return breadcrumbList([homeCrumb(origin, tongue), crumbOf(path, namedIn(path, tongue), origin, tongue)]);
+}
+
+/** R9232000: a pair's `hreflang` links, the same on the English page and its Chinese twin; none for a page without a twin. */
+const alternateLinks = (path: string, origin: string): string =>
+  alternatesFor(path, origin)
+    .map(({ hreflang, href }) => `<link rel="alternate" hreflang="${hreflang}" href="${href}" />`)
+    .join("");
+
+/** What `index.html` says in `#root` that a Chinese page says in Chinese. */
+const HERO_SENTENCES = [
+  "Play against the AI",
+  "No account needed. Pick a difficulty and play.",
+  "JackiOh runs in your browser and needs JavaScript turned on.",
+] as const;
+
+function replaceOnce(html: string, english: string, chinese: string): string {
+  if (!html.includes(english)) throw new Error(`static-pages.ts: index.html has no ${english}`);
+  return html.replace(english, () => chinese);
+}
+
+/** R9232000: the template in Chinese: its language, its image's words and the hero; structured data goes as it does on any other page. */
+function chineseTemplate(template: string, tongue: Tongue): string {
+  let html = swap(template, /(<html lang=")[^"]*/u, "zh-CN");
+  html = swap(
+    html,
+    /(<meta property="og:image:alt" content=")[^"]*/u,
+    escapeHtml(tongue.say("The JackiOh wordmark beside a fanned hand of card backs in a tavern.")),
+  );
+  return swapRoot(html, (inside) => {
+    let hero = inside;
+    for (const sentence of HERO_SENTENCES) hero = replaceOnce(hero, `>${sentence}<`, `>${escapeHtml(tongue.say(sentence))}<`);
+    hero = replaceOnce(hero, 'aria-label="Play"', `aria-label="${escapeHtml(tongue.say("Play"))}"`);
+    return replaceOnce(hero, `href="${paths.practice}"`, `href="${tongue.href(paths.practice)}"`);
+  });
 }
 
 /** A price in R432's words, as the patch diff writes it (patches/diff.ts): "(2) Cost, Embiggened (+2)" for a 2 embiggen 4 card (R1175000, R5109001). */
-const costText = (cost: CardCost): string =>
-  typeof cost === "object" ? `(${String(cost.base)}) Cost, Embiggened (+${String(cost.embiggen - cost.base)})` : `(${String(cost)}) Cost`;
+const costText = (cost: CardCost, say: Say): string =>
+  typeof cost === "object"
+    ? say("({base}) Cost, Embiggened (+{premium})", { base: cost.base, premium: cost.embiggen - cost.base })
+    : say("({cost}) Cost", { cost });
 
-function almanacList(cards: CardDefs): string {
+function almanacList(cards: CardDefs, tongue: Tongue): string {
   const entries: string[] = [];
   for (const id of almanacShelf(cards, false)) {
     const def = cards[id];
     if (def === undefined) continue;
-    const facts = `${def.set} · ${def.type} · ${def.rarity} · ${costText(def.cost)}`;
-    const base = fillParams(def, "base");
-    const radiant = fillParams(def, "radiant");
+    const facts = `${tongue.say(def.set)} · ${tongue.type(def.type)} · ${tongue.rarity(def.rarity)} · ${costText(def.cost, tongue.say)}`;
+    const { name, base, radiant } = tongue.card(def);
     entries.push(
-      `<article id="${escapeHtml(id)}"><h2><a href="${paths.almanacCard(id)}">${escapeHtml(def.name)}</a></h2><p>${escapeHtml(facts)}</p>` +
+      `<article id="${escapeHtml(id)}"><h2><a href="${tongue.href(paths.almanacCard(id))}">${escapeHtml(name)}</a></h2><p>${escapeHtml(facts)}</p>` +
         (base === "" ? "" : `<p>${escapeHtml(base)}</p>`) +
-        (radiant === "" ? "" : `<p>Radiant: ${escapeHtml(radiant)}</p>`) +
+        (radiant === "" ? "" : `<p>${escapeHtml(`${tongue.radiant}${tongue.colon}${radiant}`)}</p>`) +
         "</article>",
     );
   }
@@ -630,16 +808,17 @@ function cutAtWord(text: string, max: number): string {
 }
 
 /** R9231000: a card page's facts, its base attack and health and its tags only where it has them. */
-function cardPageFacts(def: CardDefs[string]): string[] {
+function cardPageFacts(def: CardDef, tongue: Tongue): string[] {
+  const { say } = tongue;
   const { attack, health } = def.base;
   return [
-    def.set,
-    def.type,
-    def.rarity,
-    costText(def.cost),
-    ...(attack === undefined ? [] : [`${String(attack)} Attack`]),
-    ...(health === undefined ? [] : [`${String(health)} Health`]),
-    ...(def.tags.length === 0 ? [] : [`Tags: ${def.tags.join(", ")}`]),
+    say(def.set),
+    tongue.type(def.type),
+    tongue.rarity(def.rarity),
+    costText(def.cost, say),
+    ...(attack === undefined ? [] : [say("{attack} Attack", { attack })]),
+    ...(health === undefined ? [] : [say("{health} Health", { health })]),
+    ...(def.tags.length === 0 ? [] : [say("Tags: {tags}", { tags: def.tags.map(tongue.tag).join(say(", ")) })]),
   ];
 }
 
@@ -667,35 +846,45 @@ function cardShell(template: string, origin: string): (words: Readonly<Record<Ca
 }
 
 /** R9231000: one card's page: its facts, base and Radiant text, and links to the cards its text names and to `/almanac`. */
-function writeCardPages(template: string, cards: CardDefs, outDir: string, origin: string): void {
+function writeCardPages(template: string, cards: CardDefs, outDir: string, origin: string, tongue: Tongue): void {
   const shell = cardShell(template, origin);
-  const almanac = canonicalOf(paths.almanac, origin);
-  mkdirSync(join(outDir, paths.almanac), { recursive: true });
+  const almanacHref = tongue.href(paths.almanac);
+  mkdirSync(join(outDir, almanacHref), { recursive: true });
   for (const id of almanacShelf(cards, false)) {
     const def = cards[id];
     if (def === undefined) continue;
     const path = paths.almanacCard(id);
-    const url = canonicalOf(path, origin);
-    const facts = cardPageFacts(def);
-    const base = fillParams(def, "base");
-    const radiant = fillParams(def, "radiant");
-    const description = cutAtWord(`${def.name}: ${facts.join(", ")}. ${base}`.replace(/\s+/gu, " ").trim(), CARD_DESCRIPTION_CHARS);
+    const address = tongue.href(path);
+    const url = canonicalOf(address, origin);
+    const facts = cardPageFacts(def, tongue);
+    const { name, base, radiant } = tongue.card(def);
+    const description = cutAtWord(
+      `${name}${tongue.colon}${facts.join(tongue.comma)}${tongue.stop}${base}`.replace(/\s+/gu, " ").trim(),
+      CARD_DESCRIPTION_CHARS,
+    );
+    // The cards a card names are read off its English definition, then named in this language.
     const named = referencesOf(cards, def)
       .filter(hasCardPage)
-      .map((card) => `<a href="${paths.almanacCard(card.id)}">${escapeHtml(card.name)}</a>`);
+      .map((card) => `<a href="${tongue.href(paths.almanacCard(card.id))}">${escapeHtml(tongue.card(card).name)}</a>`);
     const body =
-      `<div class="static-body"><h1>${escapeHtml(def.name)}</h1><p>${escapeHtml(facts.join(" · "))}</p>` +
+      `<div class="static-body"><h1>${escapeHtml(name)}</h1><p>${escapeHtml(facts.join(" · "))}</p>` +
       (base === "" ? "" : `<p>${escapeHtml(base)}</p>`) +
-      (radiant === "" ? "" : `<p>Radiant: ${escapeHtml(radiant)}</p>`) +
-      (named.length === 0 ? "" : `<p>Reference cards: ${named.join(" ")}</p>`) +
-      `<p><a href="${paths.almanac}">Almanac</a></p></div>`;
+      (radiant === "" ? "" : `<p>${escapeHtml(`${tongue.radiant}${tongue.colon}${radiant}`)}</p>`) +
+      (named.length === 0 ? "" : `<p>${escapeHtml(`${tongue.say("Reference cards")}${tongue.colon}`)}${named.join(" ")}</p>`) +
+      `<p><a href="${almanacHref}">${escapeHtml(tongue.say("Almanac"))}</a></p></div>`;
     writeFileSync(
-      join(outDir, `${path}.html`),
+      join(outDir, `${address}.html`),
       shell({
-        T: escapeHtml(cardTitle(def.name)),
+        T: escapeHtml(cardTitle(name)),
         D: escapeHtml(description),
         U: url,
-        L: breadcrumbList([homeCrumb(origin), { name: nameOf(paths.almanac), item: almanac }, { name: def.name, item: url }]),
+        L:
+          alternateLinks(path, origin) +
+          breadcrumbList([
+            homeCrumb(origin, tongue),
+            crumbOf(paths.almanac, namedIn(paths.almanac, tongue), origin, tongue),
+            { name, item: url },
+          ]),
         B: body,
       }),
     );
@@ -742,16 +931,24 @@ function patchList(patches: readonly Patch[], log: readonly TechnicalEntry[]): s
     .join("\n");
 }
 
+/** `/almanac`'s description names its sets in the page's language; every other is one sentence. */
+function descriptionOf(page: PublicPage, say: Say): string {
+  return page.path === paths.almanac
+    ? say(ALMANAC_DESCRIPTION, { sets: almanacSets(false).map((set) => say(set)).join(say(", ")) })
+    : say(page.description);
+}
+
 function pageHtml(
   template: string,
   page: PublicPage,
   pages: readonly PublicPage[],
   extra: string,
   origin: string,
+  tongue: Tongue,
 ): string {
   const title = escapeHtml(documentTitleFor(page.path));
-  const description = escapeHtml(page.description);
-  const url = canonicalOf(page.path, origin);
+  const description = escapeHtml(descriptionOf(page, tongue.say));
+  const url = canonicalOf(tongue.href(page.path), origin);
   const landing = page.path === paths.landing;
   let html = swap(template.replaceAll(SITE_ORIGIN, origin), /(<title>)[^<]*/u, title);
   html = swap(html, /(<meta name="description" content=")[^"]*/u, description);
@@ -761,21 +958,25 @@ function pageHtml(
   html = swap(html, /(<meta property="og:url" content=")[^"]*/u, url);
   // R7864002: an unlisted page asks not to be indexed.
   const robots = page.listed === false ? NOINDEX : "";
-  // R9229000: the template's structured data is the landing page's; any other page says where it sits.
-  if (!landing) html = strip(html, JSON_LD);
-  const crumbs = landing ? "" : breadcrumbs(page.path, origin);
-  html = swap(html, /()<\/head>/u, `<link rel="canonical" href="${url}" />${robots}${crumbs}${STATIC_HEAD}</head>`);
+  // R9229000: the template's structured data is the English landing page's; any other page says where it sits.
+  if (!landing || tongue.chinese) html = strip(html, JSON_LD);
+  const crumbs = landing ? "" : breadcrumbs(page.path, origin, tongue);
+  html = swap(
+    html,
+    /()<\/head>/u,
+    `<link rel="canonical" href="${url}" />${alternateLinks(page.path, origin)}${robots}${crumbs}${STATIC_HEAD}</head>`,
+  );
 
   const links = listedPages(pages)
     .filter((other) => other.path !== page.path)
-    .map((other) => `<a href="${other.path}">${escapeHtml(nameOf(other.path))}</a>`)
+    .map((other) => `<a href="${tongue.href(other.path)}">${escapeHtml(namedIn(other.path, tongue))}</a>`)
     .join(" ");
   const nav = `<nav aria-label="${SITE_NAME}">${links}</nav>`;
 
   return swapRoot(html, (inside) =>
     landing
       ? `${inside}<div class="static-body"><p>${description}</p>${nav}\n${extra}</div>`
-      : `<div class="static-body"><h1>${escapeHtml(nameOf(page.path))}</h1><p>${description}</p>${nav}\n${extra}</div>`,
+      : `<div class="static-body"><h1>${escapeHtml(namedIn(page.path, tongue))}</h1><p>${description}</p>${nav}\n${extra}</div>`,
   );
 }
 
@@ -797,12 +998,15 @@ export function sitemapXml(
 ): string {
   const newest = patches.at(-1)?.date;
   const dates = cardDates(patches);
-  const urls = [
+  const entries: (readonly [path: string, date: string | undefined])[] = [
     ...listedPages(pages)
       .filter((page) => page.inSitemap !== false)
-      .map((page) => sitemapUrl(page.path, origin, DATED_BY_PATCH.includes(page.path) ? newest : undefined)),
-    ...cardIds.map((id) => sitemapUrl(paths.almanacCard(id), origin, dates.get(id))),
-  ].join("");
+      .map((page) => [page.path, DATED_BY_PATCH.includes(page.path) ? newest : undefined] as const),
+    ...cardIds.map((id) => [paths.almanacCard(id), dates.get(id)] as const),
+  ];
+  // R9232000: each page's Chinese twin after them all, with its English page's date.
+  const twins = entries.filter(([path]) => hasChineseTwin(path)).map(([path, date]) => [chinesePathOf(path), date] as const);
+  const urls = [...entries, ...twins].map(([path, date]) => sitemapUrl(path, origin, date)).join("");
   return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls}</urlset>\n`;
 }
 
@@ -817,6 +1021,8 @@ export type StaticPagesInput = {
   outDir: string;
   origin: string;
   supabaseUrl?: string | undefined;
+  /** R9232000: what the Chinese twins under `zh-cn/` are written from. */
+  chinese: ChineseSource;
 };
 
 const RELEASE_ART_FOLDER = "release-art";
@@ -831,21 +1037,33 @@ export function writeStaticPages({
   outDir,
   origin,
   supabaseUrl,
+  chinese,
 }: StaticPagesInput): void {
-  for (const page of pages) {
-    const extra =
-      page.path === paths.almanac
-        ? almanacList(cards)
-        : page.path === paths.patchNotes
-          ? patchList(patches, technical)
-          : page.path === paths.developers
-            ? developersText()
-            : (PAGE_TEXT[page.path] ?? "");
-    const file = join(outDir, page.path, "index.html");
-    mkdirSync(dirname(file), { recursive: true });
-    writeFileSync(file, pageHtml(template, page, pages, extra, origin));
-  }
-  writeCardPages(template, cards, outDir, origin);
+  const extraOf = (page: PublicPage, tongue: Tongue): string => {
+    if (page.path === paths.almanac) return almanacList(cards, tongue);
+    if (tongue.chinese) return page.path === paths.landing ? landingText(tongue) : screenText(page.path, tongue.say);
+    if (page.path === paths.patchNotes) return patchList(patches, technical);
+    if (page.path === paths.developers) return developersText();
+    return PAGE_TEXT[page.path] ?? "";
+  };
+  /** Every page and card page `tongue` has, its template's head and hero already in that language. */
+  const writeIn = (tongue: Tongue, base: string, written: readonly PublicPage[]): void => {
+    for (const page of written) {
+      const file = join(outDir, tongue.href(page.path), "index.html");
+      mkdirSync(dirname(file), { recursive: true });
+      writeFileSync(file, pageHtml(base, page, pages, extraOf(page, tongue), origin, tongue));
+    }
+    writeCardPages(base, cards, outDir, origin, tongue);
+  };
+  writeIn(ENGLISH, template, pages);
+  inLanguage("zh-CN", chinese.dictionary, () => {
+    const tongue = chineseTongue(chinese);
+    writeIn(
+      tongue,
+      chineseTemplate(template, tongue),
+      pages.filter((page) => hasChineseTwin(page.path)),
+    );
+  });
   writeFileSync(join(outDir, NOT_FOUND_FILE), notFoundHtml(template, origin));
   mkdirSync(dirname(join(outDir, NOINDEX_FILE)), { recursive: true });
   writeFileSync(join(outDir, NOINDEX_FILE), noindexHtml(template, origin));
@@ -926,6 +1144,7 @@ export function staticPages(): Plugin {
         outDir,
         origin,
         supabaseUrl,
+        chinese: readChinese(root),
       });
     },
   };

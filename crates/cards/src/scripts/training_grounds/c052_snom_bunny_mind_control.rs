@@ -169,7 +169,7 @@ mod tests {
             assert_eq!(g.card(&prey).owner, PlayerId::P2);
             g.expect_events(json!(["cardPlayed", "controlChanged", "enteredGraveyard"]));
             // Costs (3) out of the harness's 4.
-            g.expect_mana(PlayerId::P1, 1);
+            g.expect_mana(PlayerId::P1, 2);
         }
 
         /// The stolen Unit keeps its stats, damage included, on both faces.

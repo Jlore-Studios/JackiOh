@@ -360,7 +360,7 @@ mod the_curve_and_the_theme_b23 {
     fn b23_curve_targets_are_whole_numbers_summing_to_the_deck_size_each_within_one_card_of_its_share() {
         let curve = per_bucket(serde_json::to_value(AI_DECK.curve).expect("AI_DECK.curve serializes"));
         for size in SIZES {
-            for mana_cap in [MAX_MANA, 5, 7] {
+            for mana_cap in [MAX_MANA, MAX_MANA + 1, MAX_MANA + 3] {
                 let targets = targets_of(size, mana_cap);
                 let shift = AI_DECK.curve_shift_per_mana * f64::from((mana_cap - MAX_MANA).max(0));
                 let shares: IndexMap<&str, f64> = [
@@ -391,7 +391,7 @@ mod the_curve_and_the_theme_b23 {
     #[test]
     fn b23_a_higher_mana_cap_moves_share_from_the_cheap_bucket_to_the_expensive_one() {
         let low = per_bucket(targets_of(30, MAX_MANA));
-        let high = per_bucket(targets_of(30, 7));
+        let high = per_bucket(targets_of(30, MAX_MANA + 3));
         assert!(high["0-1"] < low["0-1"]);
         assert!(high["4+"] > low["4+"]);
     }
@@ -416,48 +416,48 @@ mod the_curve_and_the_theme_b23 {
     }
 
     #[test]
-    fn b23_size_20_mana_cap_4_each_buckets_mean_share_is_within_curve_tolerance_of_its_target() {
+    fn b23_size_20_mana_cap_5_each_buckets_mean_share_is_within_curve_tolerance_of_its_target() {
         curve_within_tolerance(20, MAX_MANA);
     }
 
     #[test]
-    fn b23_size_20_mana_cap_5_each_buckets_mean_share_is_within_curve_tolerance_of_its_target() {
-        curve_within_tolerance(20, 5);
+    fn b23_size_20_mana_cap_6_each_buckets_mean_share_is_within_curve_tolerance_of_its_target() {
+        curve_within_tolerance(20, MAX_MANA + 1);
     }
 
     #[test]
-    fn b23_size_20_mana_cap_7_each_buckets_mean_share_is_within_curve_tolerance_of_its_target() {
-        curve_within_tolerance(20, 7);
-    }
-
-    #[test]
-    fn b23_size_25_mana_cap_4_each_buckets_mean_share_is_within_curve_tolerance_of_its_target() {
-        curve_within_tolerance(25, MAX_MANA);
+    fn b23_size_20_mana_cap_8_each_buckets_mean_share_is_within_curve_tolerance_of_its_target() {
+        curve_within_tolerance(20, MAX_MANA + 3);
     }
 
     #[test]
     fn b23_size_25_mana_cap_5_each_buckets_mean_share_is_within_curve_tolerance_of_its_target() {
-        curve_within_tolerance(25, 5);
+        curve_within_tolerance(25, MAX_MANA);
     }
 
     #[test]
-    fn b23_size_25_mana_cap_7_each_buckets_mean_share_is_within_curve_tolerance_of_its_target() {
-        curve_within_tolerance(25, 7);
+    fn b23_size_25_mana_cap_6_each_buckets_mean_share_is_within_curve_tolerance_of_its_target() {
+        curve_within_tolerance(25, MAX_MANA + 1);
     }
 
     #[test]
-    fn b23_size_30_mana_cap_4_each_buckets_mean_share_is_within_curve_tolerance_of_its_target() {
-        curve_within_tolerance(30, MAX_MANA);
+    fn b23_size_25_mana_cap_8_each_buckets_mean_share_is_within_curve_tolerance_of_its_target() {
+        curve_within_tolerance(25, MAX_MANA + 3);
     }
 
     #[test]
     fn b23_size_30_mana_cap_5_each_buckets_mean_share_is_within_curve_tolerance_of_its_target() {
-        curve_within_tolerance(30, 5);
+        curve_within_tolerance(30, MAX_MANA);
     }
 
     #[test]
-    fn b23_size_30_mana_cap_7_each_buckets_mean_share_is_within_curve_tolerance_of_its_target() {
-        curve_within_tolerance(30, 7);
+    fn b23_size_30_mana_cap_6_each_buckets_mean_share_is_within_curve_tolerance_of_its_target() {
+        curve_within_tolerance(30, MAX_MANA + 1);
+    }
+
+    #[test]
+    fn b23_size_30_mana_cap_8_each_buckets_mean_share_is_within_curve_tolerance_of_its_target() {
+        curve_within_tolerance(30, MAX_MANA + 3);
     }
 
     fn units_hold_their_share(size: i32) {
@@ -736,10 +736,10 @@ mod r1370_a_deck_that_leans_on_a_set {
                     "core-014",
                     "core-007",
                     "core-045",
-                    "classicplus-007",
+                    "classicplus-003",
                     "classicplus-036",
-                    "core-085",
-                    "classicplus-034",
+                    "core-060",
+                    "classicplus-026",
                 ],
             ),
             (
@@ -750,24 +750,24 @@ mod r1370_a_deck_that_leans_on_a_set {
                 &[
                     "core-089",
                     "classicplus-020",
-                    "classic-021",
-                    "classic-070",
-                    "core-097",
+                    "classic-020",
+                    "classic-069",
+                    "core-096",
                     "core-068",
-                    "classic-013",
+                    "classic-012",
                     "core-015",
                     "core-004",
-                    "core-052",
-                    "core-092",
-                    "classicplus-001",
-                    "classicplus-045",
-                    "core-030",
-                    "classic-052",
-                    "classicplus-067",
-                    "classic-032",
-                    "classicplus-070",
-                    "core-043",
                     "core-053",
+                    "classic-001",
+                    "classic-086",
+                    "classicplus-039",
+                    "core-030",
+                    "classic-048",
+                    "classicplus-067",
+                    "classic-009",
+                    "classicplus-068",
+                    "core-038",
+                    "core-055",
                 ],
             ),
             (
@@ -792,20 +792,20 @@ mod r1370_a_deck_that_leans_on_a_set {
                     "classicplus-001",
                     "core-005",
                     "classic-040",
-                    "core-020",
-                    "classic-066",
+                    "core-019",
+                    "classic-058",
                     "classicplus-012",
-                    "classic-077",
-                    "classic-021",
-                    "classicplus-003",
-                    "classic-062",
-                    "classicplus-018",
-                    "classicplus-047",
-                    "core-026",
-                    "classic-017",
-                    "classic-030",
+                    "classic-075",
+                    "classic-023",
+                    "classic-090",
+                    "classic-066",
+                    "classicplus-011",
+                    "classicplus-043",
+                    "core-022",
                     "classic-018",
-                    "classic-081",
+                    "classic-010",
+                    "classic-009",
+                    "classic-080",
                 ],
             ),
             (
@@ -826,14 +826,14 @@ mod r1370_a_deck_that_leans_on_a_set {
                     "classic-077",
                     "classic-066",
                     "classicplus-037",
-                    "core-003",
+                    "core-001",
+                    "core-078",
+                    "core-071",
                     "core-066",
-                    "core-054",
-                    "core-063",
-                    "classicplus-064",
+                    "classicplus-060",
                     "core-093",
-                    "classic-088",
-                    "classicplus-026",
+                    "classic-061",
+                    "classicplus-024",
                 ],
             ),
             (
@@ -860,7 +860,7 @@ mod r1370_a_deck_that_leans_on_a_set {
                     "classicplus-037",
                     "classicplus-048",
                     "classicplus-053",
-                    "classic-021",
+                    "classic-033",
                     "classic-003",
                     "classicplus-056",
                     "classicplus-057",
@@ -873,7 +873,7 @@ mod r1370_a_deck_that_leans_on_a_set {
         // Recorded deals read the pools as they are, not as the pool probe (#3117) rotates them: `gatedSets`
         // (R1390) and R1420 keep a later set out, and a set's release re-pins them by design. Every pin is
         // dealt before any is compared, so one failure shows every new deck and cursor. Re-pinned when Pile On
-        // went to (6) (R7203031), the easy deck when #8341 moved costs, and #8566.
+        // went to (6) (R7203031), the easy deck when #8341 moved costs, #8566 and #9280.
         with_pool_shift(0, || {
             let mut dealt = Vec::new();
             let mut pinned = Vec::new();
@@ -2270,16 +2270,16 @@ mod r6368000_a_deck_dealt_in_a_format {
                     "core-022",
                     "classicplus-067",
                     "core-066",
-                    "core-012",
-                    "classic-068",
-                    "classic-027",
-                    "classic-015",
                     "core-015",
+                    "classic-061",
+                    "classic-022",
+                    "classic-013",
+                    "core-012",
                     "classicplus-018",
                     "classicplus-062",
                     "classicplus-058",
                     "classicplus-065",
-                    "classicplus-006",
+                    "classicplus-004",
                 ],
             ),
             (
@@ -2301,18 +2301,18 @@ mod r6368000_a_deck_dealt_in_a_format {
                     "classic-059",
                     "classic-043",
                     "classic-002",
-                    "classic-021",
+                    "classic-022",
                     "classicplus-007",
                     "core-030",
                     "classicplus-064",
                     "core-091",
-                    "classic-039",
+                    "classic-034",
                     "classic-076",
-                    "classicplus-036",
-                    "classicplus-012",
+                    "classicplus-032",
+                    "classicplus-011",
+                    "core-032",
                     "core-033",
-                    "core-026",
-                    "core-055",
+                    "classic-042",
                 ],
             ),
             (
@@ -2340,12 +2340,12 @@ mod r6368000_a_deck_dealt_in_a_format {
                     "classicplus-018",
                     "classicplus-035",
                     "classic-050",
-                    "classicplus-064",
-                    "classic-023",
-                    "classic-035",
+                    "classicplus-066",
+                    "classic-028",
+                    "classic-041",
                     "core-050",
-                    "core-043",
-                    "core-054",
+                    "core-037",
+                    "core-053",
                 ],
             ),
             (
@@ -2369,21 +2369,21 @@ mod r6368000_a_deck_dealt_in_a_format {
                     "classicplus-003",
                     "core-003",
                     "core-022",
-                    "classic-029",
-                    "core-078",
-                    "core-011",
-                    "core-072",
-                    "classicplus-076",
-                    "core-014",
-                    "classic-071",
+                    "classic-030",
+                    "core-075",
+                    "core-008",
+                    "core-067",
+                    "classicplus-070",
+                    "core-002",
+                    "classic-074",
                     "classicplus-073",
-                    "classic-062",
-                    "core-050",
-                    "classicplus-007",
+                    "classic-058",
+                    "core-052",
+                    "classicplus-001",
                     "classicplus-032",
-                    "core-076",
-                    "core-095",
-                    "classic-060",
+                    "core-088",
+                    "classic-038",
+                    "classic-083",
                 ],
             ),
         ];

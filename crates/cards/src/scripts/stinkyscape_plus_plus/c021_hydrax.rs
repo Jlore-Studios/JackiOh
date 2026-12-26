@@ -1,6 +1,7 @@
 //! SPEC §8.15 S++ #21 Hydrax (R62, R65, §2.4, R783002, R767000, R6510000): start of turn, `spices` Spices
-//! (S #89) at (0). R6510000: since issue #6510 it costs Tribute 1 to play (§6.3, the tributes in the play
-//! action, R81, R90), a 2/14 and 4/28; `script_before_6510` keeps it with no Tribute (R767000).
+//! (S #89) at (0), a 2/14 and 4/28. R6510000: from issue #6510 until #9280 it cost Tribute 1 to play (§6.3, the
+//! tributes in the play action, R81, R90), which `script_before_9280` keeps; `script_before_6510` keeps the
+//! replays before that, with no Tribute (R767000).
 
 use jackioh_engine::prelude::*;
 
@@ -8,7 +9,7 @@ pub const ID: &str = "stinkyscapeplusplus-021";
 
 const SPICE: &str = "stinkyscape-089";
 const SPICE_COST: i32 = 0;
-/// R6510000: the Units it Tributes to be played.
+/// R6510000: the Units it Tributed to be played, until #9280.
 const TRIBUTE: i32 = 1;
 
 fn spice(ctx: &EffectContext<'_>, radiant: bool) -> Effect {
@@ -33,6 +34,13 @@ fn hydrax(radiant: bool, tribute: Option<i32>) -> Script {
 
 pub fn script() -> CardScripts {
     CardScripts {
+        base: hydrax(false, None),
+        radiant: hydrax(true, None),
+    }
+}
+
+pub fn script_before_9280() -> CardScripts {
+    CardScripts {
         base: hydrax(false, Some(TRIBUTE)),
         radiant: hydrax(true, Some(TRIBUTE)),
     }
@@ -50,7 +58,7 @@ pub fn script_before_6510() -> CardScripts {
 mod tests {
     use crate::testing::*;
 
-    use super::{ID, script_before_6510};
+    use super::{ID, script_before_6510, script_before_9280};
 
     const SPICE: &str = "stinkyscape-089";
     const GROUND: &str = "stand-in (1) 3/3";
@@ -96,21 +104,37 @@ mod tests {
     }
 
     #[test]
-    fn r6510000_it_is_played_by_tributing_one_of_your_units() {
+    fn r6510000_it_is_played_with_no_tribute() {
         for radiant in [false, true] {
             let mut s = in_hand(radiant, json!([GROUND]));
             let ground = s.unit_at(P1, 1).id;
-            s.play(ID, json!({ "tributes": [GROUND] }));
-            s.expect_in_zone(ground.as_str(), "graveyard");
+            s.expect_refused(|s| s.play(ID, json!({ "tributes": [GROUND] })));
+            s.play(ID, json!({}));
+            s.expect_in_zone(ground.as_str(), "field");
             s.expect_in_zone(ID, "field");
         }
     }
 
     #[test]
-    fn r6510000_with_no_unit_to_tribute_it_cannot_be_played() {
-        let mut s = in_hand(false, json!([]));
-        assert!(!s.can_play(ID));
-        s.expect_refused(|s| s.play(ID, json!({})));
+    fn r6510000_r767000_the_script_kept_before_9280_is_played_by_tributing_one_of_your_units() {
+        crate::under_kept(ID, script_before_9280(), || {
+            for radiant in [false, true] {
+                let mut s = in_hand(radiant, json!([GROUND]));
+                let ground = s.unit_at(P1, 1).id;
+                s.play(ID, json!({ "tributes": [GROUND] }));
+                s.expect_in_zone(ground.as_str(), "graveyard");
+                s.expect_in_zone(ID, "field");
+            }
+        });
+    }
+
+    #[test]
+    fn r6510000_r767000_under_the_script_kept_before_9280_with_no_unit_to_tribute_it_cannot_be_played() {
+        crate::under_kept(ID, script_before_9280(), || {
+            let mut s = in_hand(false, json!([]));
+            assert!(!s.can_play(ID));
+            s.expect_refused(|s| s.play(ID, json!({})));
+        });
     }
 
     #[test]

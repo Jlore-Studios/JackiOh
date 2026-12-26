@@ -294,9 +294,9 @@ mod tests {
     /// §2.5/R82 TURN ANCHOR: a 0-cost Spell in hand keeps p1's turn from auto-ending.
     const ANCHOR: &str = "core-010";
 
-    const SPELL_0A: &str = "core-039";
+    const SPELL_0A: &str = "stand-in (0) Spell";
     const SPELL_0B: &str = "core-048";
-    const SPELL_1A: &str = "core-005";
+    const SPELL_1A: &str = SPELL;
     const SPELL_1B: &str = "core-035";
     const SPELL_2: &str = "core-069";
     const UNIT_1: &str = "core-008";
@@ -590,8 +590,8 @@ mod tests {
 
             let mut embiggen = tutor_with(&["core-059"]);
             embiggen.play(TUTOR, json!({})).answer(json!("Field Spell"));
-            // Unbiased Immigration's base (1) since issue #8341, (2) before.
-            assert_eq!(embiggen.prompt_modes(), vec!["0-1"]);
+            // Unbiased Immigration's base (3), never its embiggened (5).
+            assert_eq!(embiggen.prompt_modes(), vec!["3"]);
         }
 
         #[test]

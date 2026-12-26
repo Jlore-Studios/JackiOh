@@ -443,7 +443,9 @@ async fn write(app: &App, read: &Lobby, next: Lobby, also: &[&str]) -> Result<Lo
         expires_at: now_ms() + ttl_of(&next.settings),
         ..next
     };
-    let written = one_tx!(app.db, |t| t.lobbies_update(&next, read.rev).await?)?;
+    let written = one_tx!(app.db, Some(&next.host), |t| t
+        .lobbies_update(&next, read.rev)
+        .await?)?;
     if !written {
         return Err(conflict("changed", "The lobby changed; try again."));
     }
@@ -600,7 +602,7 @@ async fn classic_room(app: &App, code: &str, caller: &str) -> Result<Value, ApiE
 
 /// A room host as `caller` is shown them, or none when a block stands between them.
 async fn host_ref(app: &App, host: &str, caller: &str) -> Result<Option<PlayerRef>, ApiError> {
-    Ok(one_tx!(app.db, |t| {
+    Ok(one_tx!(app.db, Some(host), |t| {
         if host != caller && t.blocks_between(host, caller).await? {
             None
         } else {
@@ -674,7 +676,9 @@ pub async fn create(app: &Arc<App>, req: Req) -> ApiResult {
 /// `GET /api/lobbies` (R3730004): the caller's unstarted lobbies, newest first (R1075000).
 pub async fn mine(app: &Arc<App>, req: Req) -> ApiResult {
     let profile = caller_profile(&req)?;
-    let held = one_tx!(app.db, |t| t.lobbies_of_member(&profile.id, now_ms()).await?)?;
+    let held = one_tx!(app.db, Some(&profile.id), |t| t
+        .lobbies_of_member(&profile.id, now_ms())
+        .await?)?;
     let lobbies: Vec<Value> = held
         .iter()
         .filter(|lobby| lobby.started_at.is_none())
@@ -1012,7 +1016,7 @@ pub async fn invite(app: &Arc<App>, req: Req) -> ApiResult {
     } else {
         vec![lobby.host.as_str()]
     };
-    let friends = one_tx!(app.db, |t| {
+    let friends = one_tx!(app.db, Some(&profile.id), |t| {
         let mut unblocked = are_friends(&mut t, &profile.id, &friend_id).await?;
         // One read for every pair the loop below judges: each guarded member but the inviter
         // against the friend.

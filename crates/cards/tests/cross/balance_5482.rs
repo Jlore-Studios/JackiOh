@@ -42,10 +42,10 @@ fn r5482008_tommy_tempo_is_2_2_and_gains_3_3_a_mana_lost_its_radiant_face_4_4_an
 }
 
 #[test]
-fn r5482008_animosity_waits_for_7_exiled_cards_and_small_time_recruits_draws_2() {
+fn r5482008_animosity_waits_for_7_exiled_cards_and_small_time_recruits_draws_3() {
     jackioh_cards::register_all();
     assert_eq!(number("stinkyscapeplus-089", "card"), (7, 7));
-    assert_eq!(number("meditative-062", "cards"), (2, 2));
+    assert_eq!(number("meditative-062", "cards"), (3, 3));
 }
 
 #[test]
@@ -53,5 +53,5 @@ fn r5482008_repeater_v4_deals_1_its_radiant_face_2_and_the_last_meow_costs_1_mor
     jackioh_cards::register_all();
     assert_eq!(number("stinkyscape-055", "damage"), (1, 2));
     assert_eq!(number("felinorsvshumans-082", "surcharge"), (1, 1));
-    assert_eq!(card_def("felinorsvshumans-082").cost, CardCost::Fixed(4), "The Last Meow's printed (4)");
+    assert_eq!(card_def("felinorsvshumans-082").cost, CardCost::Fixed(5), "The Last Meow's printed (5)");
 }

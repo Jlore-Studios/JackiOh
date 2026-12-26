@@ -33,7 +33,7 @@ mod tests {
     const VANILLA: &str = "stand-in (1) 4/4";
     const SMALL: &str = "stand-in (1) 1/1";
 
-    const PRINTED: i32 = 10;
+    const PRINTED: i32 = 11;
 
     /// The Force and a Vanilla on p1's side; p2 holds a Hit Job on its turn.
     fn facing_a_hit_job(radiant: bool) -> Scenario {
