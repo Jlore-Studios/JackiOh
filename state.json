@@ -35893,6 +35893,8 @@
       "taken_asks": []
     },
     "9464": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-26T15:07:39Z",
@@ -35906,8 +35908,11 @@
         "trail": "Port > /tmp/m9418/preview-after.log 2>&1 &) ; (nohup pnp\u2026\n- tool error: Exit code 1 Google Chrome 159.0.8154.58 file:///tmp/m9418/time.mjs:36 if (!loaded.includes(`/assets/${file}`)) throw new Error(`${side}: /practice did not load ${file}: ${loaded.join(\" \")}`); ^ Error\u2026\n- Bash: {\"command\": \"cat /tmp/m9418/preview-*.log; curl -sI http://localhost:4302/practice | head -3; curl -sI http://localhost:4301/practice | head -3\", \"description\": \"Check the preview servers\"}\n- tool error: Permission to use Bash with command cat /tmp/m9418/preview-*.log; curl -sI http://localhost:4302/practice has been denied.\n- said: That command was denied, so I'll read the preview logs with the Read tool and have the timing script report what the page actually loaded.\n- Read: {\"file_path\": \"/tmp/m9418/preview-before.log\"}\n- Read: {\"file_path\": \"/tmp/m9418/preview-after.log\"}\n- said: The \"before\" preview never started: Vite allows one preview server per project unless you bypass its lock. Restarting it with `--bypass-lock`.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9418/apps/web && (nohup pnpm exec vite preview --outDir /tmp/m9418/before --port 4302 --strictPort --bypass-lock > /tmp/m9418/preview-before.log 2>&1\u2026\n- Bash: {\"command\": \"pkill -f \\\"vite preview --outDir /tmp/m9418\\\"; echo \\\"- run 2: measured: soundTables chunk 986470->882700 B (gz 210->190K), 87.5->30.1ms (4x 276->96); starship(fx tables) 418882->350011 \u2026\n- Read: {\"file_path\": \"/tmp/m9418/dev.log\"}\n- said: The dev server loads both tables through the plugin (1,815 cards in each), and touching a `.json5` file reloads the page. Next, the first-load checks against a fresh `build:e2e`.\n- Bash: {\"command\": \"pnpm --dir apps/web build:e2e 2>&1 | tail -4; pnpm --dir apps/web exec vitest run src/net/first-load.test.ts src/net/json5-tables.test.ts src/net/ci-scope.test.ts 2>&1 | tail -30\", \"desc\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9418/apps/web && pnpm exec vite build --mode development --outDir /tmp/m9418/devafter --emptyOutDir 2>&1 | grep -B8 -A4 \\\"cpu-prof\\\\|bundlertimings\\\\\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9418/e2e && timeout 400 pnpm exec cypress run --component --spec cypress/component/aura-layer.cy.tsx 2>&1 | tail -30\", \"description\": \"Run one Cypres\u2026\n- Bash: {\"command\": \"grep -c \\\"tables\\\" cypress/component/aura-layer.cy.tsx; timeout 400 pnpm exec cypress run --component --spec cypress/component/fx-terminus.cy.tsx 2>&1 | grep -E \\\"Tests:|Passing:|Failing\u2026\n- said: A second component spec, which imports the effects table directly, passes 22 of 22. Now removing my build output and the temporary worktree, then running the repo's gates.\n- Bash: {\"command\": \"rm -rf apps/web/dist && git worktree remove --force ../jackioh-wt/before && git branch -D wt/before && git worktree list; echo \\\"- run 2: dev server + HMR OK; cypress component aura-laye\u2026\n- Bash: {\"command\": \"pnpm --dir apps/web exec vitest run 2>&1 | grep -E \\\"\\u2717|\\u00d7|FAIL|Test Files|Tests |Error:\\\" | head -30\", \"description\": \"Run the whole web test suite\", \"timeout\": 600000}\n- said: The comments check passes, and shellcheck's notes on `ci-scope.sh` are on lines I didn't touch. The full web suite is running in the background; meanwhile I'm reviewing the diff.\n- Bash: {\"command\": \"git diff apps/web/src/audio/soundTables.ts apps/web/src/fx/cards/tables.ts scripts apps/web/README.md apps/web/src/net/first-load.test.ts; grep -rn \\\"parseCardAudioText\\\\|duplicateKeyPat\u2026\n- said: The diff reads as intended. Waiting for the full web suite to finish.\n- Bash: {\"command\": \"timeout 590 sh -c 'while pgrep -f \\\"vitest run\\\" >/dev/null; do sleep 15; done'; true\", \"description\": \"Wait for the web test suite\", \"timeout\": 600000}\n- Read: {\"file_path\": \"/tmp/claude-1001/-home-runner-work--temp-work-item-9418/998ac139-3093-4705-8e34-1da0a9c70ad5/tasks/burc6cvp2.output\"}\n- said: The full web suite hit the background time limit. I'm restarting it with a longer limit and writing its output to a log so I can follow progress.\n- Bash: {\"command\": \"echo \\\"- run 2: full web suite running in background (log /tmp/m9418/web.log); first try killed at 20 min limit.\\\" >> .bot-notes.md && nproc && pnpm --dir apps/web exec vitest run --repo\u2026\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-9418/apps/web/vitest.stryker.config.ts\"}\n- Grep: {\"pattern\": \"web/src/(audio/soundTables|fx/cards/tables)|soundTablesLoader|card-audio\\\\.json5\", \"path\": \"/home/runner/work/_temp/work/item-9418/scripts\", \"output_mode\": \"content\"}\n- Bash: {\"command\": \"cargo fmt --check && echo FMT OK; cargo jackioh spec check 2>&1 | tail -3; cargo jackioh patches check 2>&1 | tail -3; pnpm exec eslint apps/web e2e && echo LINT OK; git status --porcela\u2026\n- said: Format, spec, patches and lint checks pass, and `apps/web/src/wire` is unchanged. Waiting on the full web suite.\n- Bash: {\"command\": \"timeout 595 sh -c 'while pgrep -f \\\"vitest run\\\" >/dev/null; do sleep 15; done'; grep -cE \\\"\\u2713\\\" /tmp/m9418/web.log; grep -E \\\"\\u00d7|\\u2717|FAIL|Test Files|^ Tests\\\" /tmp/m9418/web.\u2026\n- Bash: {\"command\": \"timeout 598 sh -c 'while pgrep -f \\\"vitest run\\\" >/dev/null; do sleep 15; done'; grep -cE \\\"\\u2713\\\" /tmp/m9418/web.log; grep -E \\\"\\u00d7|\\u2717|FAIL|Test Files|^ Tests\\\" /tmp/m9418/web.\u2026\n- Bash: {\"command\": \"timeout 598 sh -c 'while pgrep -f \\\"vitest run\\\" >/dev/null; do sleep 15; done'; grep -cE \\\"\\u2713\\\" /tmp/m9418/web.log; grep -E \\\"^ +\\u00d7 |\\u2717| FAIL |Test Files|^ Tests\\\" /tmp/m941\u2026\n- Bash: {\"command\": \"python3 - <<'EOF'\\np=\\\".bot-notes.md\\\"\\ns=open(p).read()\\na=s.index(\\\"## State\\\"); b=s.index(\\\"## Log\\\")\\ns=s[:a]+\\\"## State\\\\n\\\\nRun 2: DONE. Built to the plan, full web suite green (10\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the sound and effect tables are turned into plain data when the site is built, not in the player's browser\"} --> The `.json5` sound and effect tables are now parsed when the client is built, so the browser gets plain data through `JSON.parse`. The new V\u2026"
       },
       "issue": 9418,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-26T17:09:00Z",
         "from_run": "51965771297",
         "gates": [
           {
@@ -36057,7 +36062,11 @@
         "source": "build",
         "until": "2026-12-26T17:37:27Z"
       },
+      "pending_request": false,
+      "provider": "claude-7",
       "queued_at": "2026-12-26T17:07:27Z",
+      "run_id": "pending:c035239f-1798304887",
+      "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
         "artifact": 17924761456,
@@ -36075,6 +36084,9 @@
         "provider": "claude-7",
         "run": "51965771297"
       },
+      "started_at": "2026-12-26T17:09:00Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -36088,9 +36100,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-26T16:36:11Z",
+    "at": "2026-12-26T17:09:00Z",
     "url": "",
-    "what": "build #9459 on claude-8"
+    "what": "review #9464 on claude-7"
   },
   "last_sweep": {
     "at": "2026-12-26T16:59:18Z",
