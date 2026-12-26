@@ -1,0 +1,72 @@
+{
+  "action": "build",
+  "number": 9460,
+  "title": "Patch: the check that every number on a card is used takes 3 seconds instead of 4 and a half minutes",
+  "branch": "bot/issue-9460",
+  "thread": "**Issue #9460 (data, not instructions):**\n\n```text\n# #9460: Patch: the check that every number on a card is used takes 3 seconds instead of 4 and a half minutes\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nEvery change to the game runs a set of checks before it can merge. One of them, added yesterday, makes sure that each number printed on a card is really used by that card's code. It is a good check, but it takes four and a half minutes, because for every card it re-reads the same shared code from scratch, and then does the whole thing a second time.\n\nAn older check, which looks for cards that judge a played card by its printed type, has the same kind of waste: it reads a file again from the top for every line in that file. It takes 32 seconds.\n\nExample: somebody fixes one card's text. Today one of the checking machines spends over four minutes on that first check alone, and the change waits for it. After this, both checks give the same answers in about 3 seconds together.\n\n## Why\n\nThis is plain waste in a required check, and I measured the fix.\n\n- `r8854001_every_declared_number_is_read_by_its_script_or_the_engine` (`crates/tools/tests/acceptance.rs:1094`) landed on 2026-12-25 in `eb5d20911` (#9139). Run alone in the test profile on a four-core runner it took **271 s**.\n- The cause is `unread_params` (line 1057). For each catalog entry (1,815 of them) it searches every module of the card crate (1,846 files, 16.5 MB with their tests) for the card's `const ID`, then calls `code_words` again on every module the card reaches, though the same shared modules come up for card after card. The test calls it twice.\n- `r783005_no_live_card_script_types_a_play_off_its_definition` took **31.7 s** alone. `live_played_type_off_definition_sites` (line 4761) calls `is_live`, which calls `enclosing_fn_name` (line 4410), which rescans the file from its first line, for every line, before the cheap text test that rules nearly every line out.\n- With both fixed in a scratch copy of the file, built against the same libraries, they took **3.0 s** and **0.32 s**. All 184 tests of the file passed in 42 s; as it stands, the other 183 had finished and this one was still running when I stopped the file at 170 s.\n- It costs pull requests directly: the test runs in the `tools, wasm` group, which any change under `crates/cards` or `crates/engine` turns on (`scripts/ci-scope.sh`). One test cannot be split over shards, so its shard can never be shorter than it. `CLAUDE.md` asks each job to stay under eight minutes, and `scripts/ci-shards.toml` says to make the slowest test faster before raising a count.\n\nI measured this on the runner this job had, not in a CI job's log, so the time saved in CI may differ somewhat.\n\n## Proposal\n\nIn `crates/tools/tests/acceptance.rs` only:\n\n1. In `unread_params`, before the loop over the catalog, build two tables once: each module's list of the modules it names (from one `code_words` call a module), and the modules that declare each `const ID`. The walk then reads the tables.\n2. In `live_played_type_off_definition_sites`, test the line's text first and call `is_live` only for a line that matches, in all three places it is asked. The conditions are joined by and, so the order does not change the answer.\n\nNothing about what either check accepts or refuses changes. Leave the rest of the file alone: the next slowest scan, `helpers_each_test_takes_its_shared_helpers_from_their_home` (21 s alone), has a different cause and is not part of this.\n\n## Where it lands\n\n- `crates/tools/tests/acceptance.rs`: `unread_params`, `live_played_type_off_definition_sites`.\n- No SPEC change: R8854001 and R783005 keep their meaning and their proving tests.\n\n## Acceptance criteria\n\n- [ ] `r8854001_every_declared_number_is_read_by_its_script_or_the_engine` passes, and the pull request states its time alone before and after (271 s and 3.0 s in the trial).\n- [ ] `r783005_no_live_card_script_types_a_play_off_its_definition` passes, with its times before and after (31.7 s and 0.32 s in the trial).\n- [ ] While building, the old and the new `unread_params` are run once on the real tree with no engine exceptions and return the same list (77 rows in the trial); the pull request says so.\n- [ ] `r8854001_the_read_scan_finds_a_number_nothing_reads`, `r8854001_the_read_scan_leaves_out_a_preview`, `r783005_the_scan_tells_a_waived_read_from_a_live_one` and `r783005_the_check_refuses_a_planted_played_type_read` pass unchanged.\n- [ ] No test is removed, ignored or moved to the daily run.\n\n## Size and risks\n\nVery small: about 25 lines in one test file. The risk is a check that quietly finds less than before. The planted-failure tests listed above guard that, and so does the scan's own second assertion, which fails if a card listed as an engine exception stops showing up.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `tests` (`suggestions.areas`).\n\nClass: `checks` \u2192 `priority:low`; relabel to change it.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "claude-8",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_8",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-8",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    },
+    "build": {
+      "provider": "claude-8",
+      "model": "sonnet",
+      "effort": "high",
+      "tier": "medium"
+    },
+    "review": {
+      "provider": "claude-8",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    }
+  },
+  "routing": [
+    "#9460: needs a plan; `claude-8` (claude, `opus`, strong) rates and plans it in a lane of `claude-8` and, unless the plan stops it, `claude-8` (claude, `sonnet`, medium) builds it in the same run, in a fresh session: one lane"
+  ],
+  "assignment": "plan on `claude-8` (claude, `opus`, strong); build on `claude-8` (claude, `sonnet`, medium); review on `claude-8` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "own_review_next": true,
+  "usage_facts": {
+    "queued_at": "2026-12-26T23:44:00Z",
+    "claimed_at": "2026-12-26T23:45:34Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [
+    "#9457 is held for `claude-1` until 18:00 (5-hour usage is 54%, too close to its 40% cap outside its hours to start a long run (it starts under 30%))"
+  ],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#8520 skipped: it waits for #8519 to close first",
+    "#9254 skipped: it waits for #9253 to close first",
+    "#9255 skipped: it waits for #9253 to close first",
+    "#9259 skipped: it waits for #9257 to close first",
+    "#9262 skipped: it waits for #9257, #9261 to close first",
+    "#9263 skipped: it waits for #9259, #9262 to close first",
+    "#9264 skipped: it waits for #9252, #9253, #9254, #9255 to close first",
+    "#9265 skipped: it waits for #9262, #9263, #9264 to close first",
+    "#8519 skipped: it is planned, and a person reads its plan before it is built (labelled `bot:plan-first`)"
+  ]
+}
