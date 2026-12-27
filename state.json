@@ -37045,10 +37045,13 @@
           9558
         ],
         "ends": "2026-12-27T12:05:33Z",
+        "lifted": true,
+        "lifted_at": "2026-12-27T10:40:53Z",
         "paths": [
           "crates/tools/README.md"
         ],
-        "since": "2026-12-27T10:05:33Z"
+        "since": "2026-12-27T10:05:33Z",
+        "why": "#9558, which it waited behind, no longer shares a file with it, so it may be built"
       },
       "forced": false,
       "handoff": {
