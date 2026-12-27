@@ -263,6 +263,7 @@ impl Table<'_> {
             own.fielded = Some(fielded);
             own.next_combat.clear();
             own.tribe = tribe;
+            own.rounds += i32::from(own.bot.is_none());
         }
         self.state.fights = self.fight();
         self.state.phase = BgPhase::Combat;
@@ -354,8 +355,7 @@ impl Table<'_> {
         if self.state.round >= BG_ROUNDS_MAX {
             let ranked = self.ranked(self.living());
             for (place, seat) in ranked.into_iter().enumerate() {
-                self.clear(seat);
-                self.seat_mut(seat).place = Some(place as i32 + 1);
+                self.place(seat, place as i32 + 1);
             }
             self.state.phase = BgPhase::Over;
             return;
@@ -405,9 +405,13 @@ impl Table<'_> {
         }
         let first = living.len() - dead.len() + 1;
         for (index, seat) in self.ranked(dead).into_iter().enumerate() {
-            self.clear(seat);
-            self.seat_mut(seat).place = Some((first + index) as i32);
+            self.place(seat, (first + index) as i32);
         }
+    }
+
+    fn place(&mut self, seat: usize, place: i32) {
+        self.clear(seat);
+        self.seat_mut(seat).place = Some(place);
     }
 
     /// One left, or none: the game is over and the last has the 1st place.
@@ -417,8 +421,7 @@ impl Table<'_> {
             return false;
         }
         for seat in living {
-            self.clear(seat);
-            self.seat_mut(seat).place = Some(1);
+            self.place(seat, 1);
         }
         self.state.phase = BgPhase::Over;
         true
@@ -428,7 +431,9 @@ impl Table<'_> {
     fn concede(&mut self, seat: usize) {
         if self.state.phase == BgPhase::Shop {
             let fielded = self.field(seat);
-            self.seat_mut(seat).fielded = Some(fielded);
+            let tribe = most_fielded(self.content, self.seat(seat));
+            let own = self.seat_mut(seat);
+            (own.fielded, own.tribe) = (Some(fielded), tribe);
         } else if self.seat(seat).fielded.is_none() {
             self.seat_mut(seat).fielded = Some(BgFielded {
                 tier: 1,
@@ -436,8 +441,7 @@ impl Table<'_> {
             });
         }
         let place = self.living().len() as i32;
-        self.clear(seat);
-        self.seat_mut(seat).place = Some(place);
+        self.place(seat, place);
         if self.finish_if_decided() {
             self.state.fights.clear();
         }

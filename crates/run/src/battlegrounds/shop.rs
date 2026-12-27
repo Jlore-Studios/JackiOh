@@ -7,7 +7,7 @@ use super::rules::{
     Source, Stream, Table, card_mut, card_of, fielded_of, gain_keyword, keywords_of, lane_of, shows,
     targets_of, tribes_of,
 };
-use super::{BgCard, BgSeat, BgShop, BgWorn};
+use super::{BgCard, BgSeat, BgSeen, BgShop, BgWorn};
 use crate::config::{
     BG_BACKROW_SLOTS, BG_FUSE_COPIES, BG_HAND_MAX, BG_LANES, BG_RADIANT_FACTOR, BG_REFRESH_PRICE,
     BG_SELL_PRICE, BG_SHOP_UNITS, BG_TIER_COST, BG_TIER_MAX,
@@ -266,6 +266,16 @@ impl Table<'_> {
         )
     }
 
+    /// `take` for the shop, which counts it as offered.
+    fn offer(&mut self, seat: usize, id: &str) -> BgCard {
+        self.seen(seat, id).offers += 1;
+        self.take(seat, id)
+    }
+
+    fn seen(&mut self, seat: usize, id: &str) -> &mut BgSeen {
+        self.seat_mut(seat).seen.entry(id.to_string()).or_default()
+    }
+
     /// A card leaving the game gives its copies back.
     pub(super) fn give_back(&mut self, card: &BgCard) {
         let worn = card.worn.iter().map(|worn| (&worn.id, worn.copies));
@@ -348,7 +358,7 @@ impl Table<'_> {
             let Some(id) = id else {
                 break;
             };
-            let mut unit = self.take(seat, &id);
+            let mut unit = self.offer(seat, &id);
             unit.attack = attack;
             unit.health = health;
             shop.units.push(unit);
@@ -364,7 +374,7 @@ impl Table<'_> {
                     filter: BgFilter::default(),
                     perfect: false,
                 };
-                *place = self.draw(seat, &pick, &[]).map(|id| self.take(seat, &id));
+                *place = self.draw(seat, &pick, &[]).map(|id| self.offer(seat, &id));
             }
         }
         self.seat_mut(seat).shop = shop;
@@ -552,7 +562,9 @@ impl Table<'_> {
             own.backrow_less = 0;
             own.counts.traps_bought += i32::from(kind == BgBackrowKind::Trap);
         }
+        let id = card.id.clone();
         own.hand.push(card);
+        self.seen(seat, &id).picks += 1;
         self.fire(seat, BgTrigger::Bought, Some(uid));
         Ok(())
     }
@@ -598,6 +610,7 @@ impl Table<'_> {
             let own = self.seat_mut(seat);
             own.counts.played += 1;
             own.spells_cast += 1;
+            self.seen(seat, &card.id).played = true;
             self.run(seat, &source, BgTrigger::Cast, target, None)?;
             self.fire(seat, BgTrigger::SpellCast, None);
             return Ok(());
@@ -612,6 +625,7 @@ impl Table<'_> {
                 return Err(refusal);
             }
             self.remove(seat, uid);
+            self.seen(seat, &card.id).played = true;
             let own = self.seat_mut(seat);
             own.backrow[at] = Some(card);
             own.counts.played += 1;
