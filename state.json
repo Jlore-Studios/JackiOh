@@ -38663,7 +38663,7 @@
       "stop_requested": false
     },
     "9619": {
-      "action": "revise",
+      "action": "review",
       "asks": [],
       "audit_tier": "",
       "cleared": {
@@ -38688,21 +38688,22 @@
       "forced": false,
       "interruptions": 0,
       "issue": 9561,
-      "kind": "revise",
+      "kind": "review",
       "last_findings": [],
-      "live": "resolving",
+      "live": "reviewing",
       "merge_owner": "claude-1",
       "merged": true,
       "pending_request": false,
-      "provider": "claude-1",
+      "provider": "claude-6",
       "question": "",
       "queued_at": "2026-12-27T11:20:36Z",
       "round_tier": "medium",
-      "run_id": "52103091677",
+      "run_id": "pending:70516550-1798377468",
       "runs_on": "ubuntu-latest",
       "source": "",
+      "spot_check": true,
       "spot_check_n": 1650,
-      "started_at": "2026-12-27T11:40:54Z",
+      "started_at": "2026-12-27T13:18:22Z",
       "stop_requested": false,
       "taken_asks": [],
       "verdict_rounds": 1,
@@ -39721,9 +39722,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-27T13:13:14Z",
+    "at": "2026-12-27T13:18:22Z",
     "url": "",
-    "what": "plan #9592 on claude-3"
+    "what": "spot-check #9619 on claude-6"
   },
   "last_sweep": {
     "at": "2026-12-27T13:04:49Z",
@@ -66127,7 +66128,15 @@
         "n": 1650,
         "pr": 9619,
         "queued_at": "2026-12-27T12:51:48Z",
+        "reviewer": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-6",
+          "tier": "strong"
+        },
+        "run_id": "pending:70516550-1798377468",
         "sha": "9765aa36f207fd75349dcbab73dc1b7ddb1eb746",
+        "started_at": "2026-12-27T13:18:22Z",
         "status": "queued",
         "title": "Patch: a move sent on a connection that has silently died reconnects within seconds, instead of leaving the player to lose on the disconnect clock",
         "tries": 0
