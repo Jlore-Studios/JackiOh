@@ -35544,6 +35544,13 @@
     "9526": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-27T06:44:16Z",
+        "difficulty": "medium",
+        "provider": "claude-3",
+        "tier": "strong",
+        "why": "No hard line holds: one CSS rule, a small shared row component and its tests in apps/web and e2e, about nine files, with no engine, AI, cross-crate or migration work"
+      },
       "failures": 0,
       "forced": false,
       "handoff": {
