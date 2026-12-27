@@ -34498,6 +34498,13 @@
     "9506": {
       "action": "build",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-27T04:12:43Z",
+        "difficulty": "medium",
+        "provider": "claude-3",
+        "tier": "strong",
+        "why": "no line of the rule holds: one HTML template, its page writer, the rewrite list, tests and rulings, about 16 files in the web app, e2e and spec, with no engine, AI, cross-crate design or migration"
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
