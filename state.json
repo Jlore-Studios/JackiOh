@@ -36456,6 +36456,15 @@
       "failures": 0,
       "feedback_since": "2026-12-27T11:06:54Z",
       "forced": false,
+      "handoff": {
+        "at": "2026-12-27T11:19:24Z",
+        "family": "claude",
+        "kind": "work",
+        "notes": "## State (revision pass for CI, sonnet)\nCI run 52084594631: `web (unit 3/6)` ran out of its 10 min. Branch now has main merged (67f8a9a87).\nNext: rebuild wasm, run shard 3/6 as CI does (--maxWorkers=2); if green and no branch change needed, report with \"ci_local\":\"passed\".\n## Log\n- rebuilding wasm after the merge\n- shard 3/6 passed on 67f8a9a87: 141 files, 3396 passed, 2 skipped, 249 s; saveStore.test.ts in it and green. No change needed; reporting with ci_local passed.\n",
+        "provider": "claude-6",
+        "reason": "the failing CI check passed locally and nothing needed changing, so CI runs again on the same head, with no commit",
+        "trail": "- said: The new CI data names the cancelled job: `web (unit 3/6)`, which ran out of time. The branch now has `main` merged in, so I'll rebuild and run that shard the way CI does.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9552; git log --oneline -6; git status --porcelain; cat .bot-notes.md | head -20; git diff --stat 6b70bc217..HEAD | tail -5; git diff --stat 6b70bc21\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9552\\ncat > .bot-notes.md <<'EOF'\\n## State (revision pass for CI, sonnet)\\nCI run 52084594631: `web (unit 3/6)` ran out of its 10 min. Branch now ha\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9552\\nOUT=/home/runner/work/_temp/web9552b; mkdir -p \\\"$OUT\\\"\\ns=$(date +%s)\\nCI=true timeout 900 pnpm exec vitest run --project web --project edge -\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9552; python3 -I - <<'EOF'\\nimport json\\nd=json.load(open(\\\"/home/runner/work/_temp/web9552b/shard-3.json\\\"))\\nrs=d['testResults']\\nt0=min(r['startTi\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9552; python3 -I - <<'EOF'\\nimport json\\nd=json.load(open(\\\"/home/runner/work/_temp/web9552b/shard-3.json\\\"))\\nt0=min(r['startTime'] for r in d['test\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: a practice, Dungeon or Tower fight keeps saving after the browser drops its storage connection\", \"ci_local\": \"passed\"} --> Closes #9522 **CI's `web` failure: the cancelled shard, `web (unit 3/6)`, passes locally on `67f8a9a87` (`main` merged in), so I c\u2026"
+      },
       "interruptions": 0,
       "issue": 9522,
       "kind": "revise",
