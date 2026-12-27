@@ -197,6 +197,21 @@ describe("the playback of a fight", () => {
     expect(JSON.stringify(views[sprung])).toContain(FALSE_POSITIVE);
   });
 
+  it("R9254000 the Spells a warband opens with are steps of their own, the side that attacks first going first", () => {
+    const unit = (lane: number) => ({ card: VANILLA, lane, stats: { attack: 1, health: 20 } });
+    const views = viewsOf(
+      fightFrom({
+        seed: "opening",
+        p1: { units: [unit(1)], opening: [{ card: "battlegrounds-059" }] },
+        p2: { units: [unit(1), unit(2)], opening: [{ card: "battlegrounds-060" }] },
+      }),
+    );
+    const cast = handed(views).map((events) => events.flatMap((event) => (event.type === "cardPlayed" ? [event.defId] : [])));
+    expect(cast.slice(0, 2)).toEqual([["battlegrounds-060"], ["battlegrounds-059"]]);
+    expect(cast.flat()).toHaveLength(2);
+    expect(JSON.stringify(views[0])).not.toMatch(/battlegrounds-0(?:59|60)/u);
+  });
+
   it("R9261000 no turn is announced, and every cause still points at its event", () => {
     let turns = 0;
     let parents = 0;

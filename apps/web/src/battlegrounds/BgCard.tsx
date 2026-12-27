@@ -51,10 +51,12 @@ export function BgCard({ card, sold = false, selected = false, legal = false, fu
   const key = `bg-${testId ?? bgTestid.card(card.uid)}`;
   const inspect = useInspectTrigger(face === null ? null : { key, face }, { touchSheet: true });
   const completes = card.completes === true;
+  const kept = sold && card.kept === true;
   const words = [
     face === null ? t("A Trap hidden from you") : faceWords(face),
     sold ? t("{amount} gold", { amount: formatNumber(card.gold) }) : "",
     completes ? t("Makes a Radiant copy") : "",
+    kept ? t("In your next shop too") : "",
   ].filter((word) => word !== "");
   return (
     <>
@@ -86,6 +88,11 @@ export function BgCard({ card, sold = false, selected = false, legal = false, fu
         {sold && (
           <span className="bg-price" aria-hidden="true">
             {formatNumber(card.gold)}
+          </span>
+        )}
+        {kept && (
+          <span className="bg-kept" aria-hidden="true">
+            {t("Kept")}
           </span>
         )}
         {/* Over the face, not around it: a name that differs from the text a button holds fails WCAG 2.5.3. */}

@@ -5,10 +5,11 @@ import { useEffect, useState, type ReactElement } from "react";
 
 import type { BgAction, BgCardView, BgView } from "@jackioh/run";
 
+import { CHINESE_COMMA } from "../cards/chinese.ts";
 import LockIcon from "../game/LockIcon.tsx";
 import { ZoneFrame } from "../game/ZoneFrame.tsx";
 import { handPlace, zonePlace } from "../game/placeWords.ts";
-import { formatNumber, t, useLocale } from "../i18n/i18n.ts";
+import { formatNumber, isZhCn, t, useLocale } from "../i18n/i18n.ts";
 import { PageTitle } from "../routes/PageTitle.tsx";
 import { AugmentPick } from "./AugmentPick.tsx";
 import { BgCard, InspectCardButton } from "./BgCard.tsx";
@@ -86,10 +87,23 @@ function cardName(card: BgCardView): string {
   return bgFace(card)?.name ?? t("Trap");
 }
 
+/** What opens the next combat (R9254000), by its entry ids. */
+export function spellNames(ids: readonly string[]): string {
+  const entries = ids.map((id) => bgEntry(id)?.entry).filter((entry) => entry !== undefined);
+  return entries.map(entryName).join(isZhCn() ? CHINESE_COMMA : ", ");
+}
+
 /** The one line that says what a press does now. */
-function hintOf(source: BgSource | null, aim: BgAim | null, closed: boolean): string {
-  if (aim !== null) return t("Choose a Unit.");
-  if (source === null || source.on === "power") return closed ? t("The tavern is closed this round.") : t("Drag a card, or tap it to see what you can do.");
+function hintOf(view: BgView, source: BgSource | null, aim: BgAim | null): string {
+  const { shop, opening } = view.own;
+  if (aim !== null) {
+    const inShop = targetsOf(view, aim).some((uid) => shop.units.some((card) => card.uid === uid));
+    return inShop ? t("Choose a Unit in the shop.") : t("Choose a Unit.");
+  }
+  if (source === null || source.on === "power") {
+    if (opening !== undefined) return t("Your next combat starts with {names}.", { names: spellNames(opening) });
+    return shop.closed ? t("The tavern is closed this round.") : t("Drag a card, or tap it to see what you can do.");
+  }
   const name = cardName(source.card);
   if (source.on === "shop") return name;
   if (source.on !== "hand") return t("{name}: tap another lane to move it.", { name });
@@ -241,7 +255,7 @@ export function ShopScreen(): ReactElement {
       ? t(refused.text)
       : justFused !== undefined && aim === null
         ? t("Your copies became a Radiant {name}.", { name: cardName(justFused) })
-        : hintOf(source, aim, own.shop.closed);
+        : hintOf(view, source, aim);
   const carried = source === null || source.on === "power" ? null : source;
 
   return (

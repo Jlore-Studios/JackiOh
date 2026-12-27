@@ -271,6 +271,20 @@
   }
 }
 
+/* R9254004: a Unit the next shop has too. */
+.bg-kept {
+  position: absolute;
+  z-index: var(--z-content);
+  inset-block-end: 0;
+  inset-inline: 0;
+  border-radius: 0 0 var(--radius-sm) var(--radius-sm);
+  background: var(--pal-gold-300);
+  color: var(--pal-brass-950);
+  font-size: var(--type-xs);
+  text-align: center;
+  pointer-events: none;
+}
+
 .bg-price {
   position: absolute;
   z-index: var(--z-content);
