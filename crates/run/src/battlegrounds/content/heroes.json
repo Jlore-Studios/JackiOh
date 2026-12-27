@@ -38,14 +38,14 @@
     "id": "bg-hero-jlease",
     "name": "J-lease",
     "def": "classicplus-075",
-    "armor": 4,
+    "armor": 6,
     "power": {"name": "EX-pedition", "text": "After every 4th refresh, add a random Beast of your tavern tier or lower to your hand.", "rules": [{"on": "refreshed", "every": 4, "effects": [{"type": "addRandom", "pick": {"kind": "unit", "tiers": "tavern", "filter": {"tribe": "Beast"}}}]}]}
   },
   {
     "id": "bg-hero-zoomerbin",
     "name": "Zoomerbin Oomen",
     "def": "core-067",
-    "armor": 5,
+    "armor": 7,
     "power": {"name": "Under the Ramp", "text": "Arm a random Trap of your tavern tier or lower. It is hidden from you too.", "price": 1, "rules": [{"on": "power", "effects": [{"type": "armTrap"}]}]}
   },
   {
@@ -108,7 +108,7 @@
     "id": "bg-hero-drake-breeder",
     "name": "Drake Breeder",
     "def": "vainglorious-049",
-    "armor": 3,
+    "armor": 7,
     "power": {"name": "Crossbreed", "text": "Choose a friendly Beast: the Beast to its right fuses into it. Usable every third round.", "price": 2, "every": 3, "rules": [{"on": "power", "target": {"tribe": "Beast", "right": "Beast"}, "effects": [{"type": "fuse", "to": {"who": "targetRight"}}]}]}
   }
 ]

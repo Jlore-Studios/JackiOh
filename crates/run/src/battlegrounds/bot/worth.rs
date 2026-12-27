@@ -469,12 +469,13 @@ impl Bot<'_> {
             BgPassive::Perk { perk } => self.perk(perk),
             BgPassive::StartDamage { n, from, later } => {
                 let n = if self.view.round < *from { n } else { later };
-                n * BG_LANES as i32 * BG_BOT_STAT
+                self.perk(&WarbandPerk::StartDamage { n: *n })
             }
             BgPassive::Starship { .. } => {
-                percent(2 * self.seat.tier * BG_BOT_STAT, BG_BOT_PIECE.0) + BG_BOT_BODY
+                percent(2 * self.seat.tier * BG_BOT_STAT, BG_BOT_PIECE.0) + BG_BOT_BODY / 2
             }
-            BgPassive::Bunk => typical(self.seat.tier),
+            // One that fights late, as `WarbandPerk::SummonAgain`'s does: half of one that fights from the start.
+            BgPassive::Bunk => typical(self.seat.tier) / 2,
             BgPassive::EveryTribe { leftmost: true } => 2 * BG_BOT_KIN_WORTH,
             BgPassive::EveryTribe { leftmost: false } => BG_LANES as i32 * BG_BOT_KIN_WORTH,
             BgPassive::SharedTribes => 3 * BG_BOT_KIN_WORTH,
@@ -485,12 +486,12 @@ impl Bot<'_> {
         let attack = (self.seat.tier + 1) * BG_BOT_STAT;
         match perk {
             WarbandPerk::AttackFirst => attack / 2,
-            WarbandPerk::StartDamage { n } => n * BG_LANES as i32 * BG_BOT_STAT,
+            WarbandPerk::StartDamage { n } => n * BG_LANES as i32 * BG_BOT_STAT / 2,
             WarbandPerk::StartSummon { .. } => BG_BOT_BODY,
             WarbandPerk::FirstStrikes => 2 * keyword_worth(&Keyword::FirstStrike, self.seat.tier + 1),
             WarbandPerk::AttackAgain => attack,
             WarbandPerk::ResetTrap => BG_BOT_TRAP,
-            WarbandPerk::SummonAgain => typical(self.seat.tier),
+            WarbandPerk::SummonAgain => typical(self.seat.tier) / 2,
             WarbandPerk::DeathAgain { times } => *times as i32 * self.seat.tier * BG_BOT_WORDS_WORTH,
         }
     }

@@ -322,18 +322,19 @@ The first six are the existing hero portraits; the rest are recurring characters
 | KY | 6 | Powers of Two | passive | On rounds 2, 4, 8 and 16, Discover a Unit one tier above your tavern. | planning / high tiers |
 | Yile, Acceleration Supremacist | 8 | Already Moving | passive | Raising your tavern's tier costs 2 less gold. Each time you do, lose 2 Health. | fast tiers |
 | Silly Silas | 4 | Change Places | 1 | Put a friendly Unit in your shop, then Discover a Unit of its tier or lower that was there. | flexible / Cries |
-| J-lease | 4 | EX-pedition | passive | After every 4th refresh, add a random Beast of your tavern tier or lower to your hand. | refreshing / Beasts |
+| J-lease | 6 | EX-pedition | passive | After every 4th refresh, add a random Beast of your tavern tier or lower to your hand. | refreshing / Beasts |
 | Jazakus | 4 | Custom Potion | 1 | Discover 1 of 3 Potions for your next combat: your Units have +2 Attack, +3 Health, or Pierce. | combat planning |
-| Zoomerbin Oomen | 5 | Under the Ramp | 1 | Arm a random Trap of your tavern tier or lower. It is hidden from you too. | backrow |
+| Zoomerbin Oomen | 7 | Under the Ramp | 1 | Arm a random Trap of your tavern tier or lower. It is hidden from you too. | backrow |
 | Zephrys | 2 | Three Wishes | 0 | 3 times per game: Discover the perfect Unit. (Each option completes a pair or shares a tribe with your board.) | triples / any tribe |
 | xxFreshJack | 3 | Own Ship | passive | You start every combat with a Starship holding an X/X More Padding. X is your tavern's tier. | Fleet / last stand |
-| Drake Breeder | 3 | Crossbreed | 2 | Choose a friendly Beast: the Beast to its right fuses into it. Usable every third round. | Beasts / fusion |
+| Drake Breeder | 7 | Crossbreed | 2 | Choose a friendly Beast: the Beast to its right fuses into it. Usable every third round. | Beasts / fusion |
 | Yates | 5 | M-O-U-S-E | passive | Each card you buy gives you one letter you still need from its name: M, O, U, S or E. With all five, Discover a Unit of your tavern tier and start again. | buying many cards |
 
 Changed from the first brief as they were built (#9255):
 
 - **Silly Silas** and **Drake Breeder**: a power aims at one Unit, so the second one comes from a find, or from the lane beside it.
 - **Tempo Timmy**, **xxFreshJack**: the same effect in the words of the other texts.
+- **J-lease**, **Zoomerbin Oomen**, **Drake Breeder**: more Armor (4, 5 and 3 before), since they placed past 5.5 in 2,000 lobbies of bots.
 
 ## Augments
 

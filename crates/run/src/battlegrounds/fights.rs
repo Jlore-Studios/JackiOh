@@ -231,7 +231,6 @@ impl Table<'_> {
                 health: Some(own.health),
                 starship,
                 perks,
-                ..Warband::default()
             },
             tier: own.tier,
         }
