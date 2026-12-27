@@ -41825,6 +41825,13 @@
     "9722": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-27T21:47:22Z",
+        "difficulty": "hard",
+        "provider": "claude-3",
+        "tier": "strong",
+        "why": "Rule line 1: it changes the Discover builders in crates/engine/src/effects/ and subsystems/hero_power.rs; it also touches about 39 files, near line 5's limit"
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
