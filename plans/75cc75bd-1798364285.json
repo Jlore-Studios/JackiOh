@@ -1,0 +1,59 @@
+{
+  "action": "plan",
+  "number": 9556,
+  "title": "Patch: Cost Injection and The Prime Generator say what they do",
+  "branch": "bot/issue-9556",
+  "thread": "**Issue #9556 (data, not instructions):**\n\n```text\n# #9556: Patch: Cost Injection and The Prime Generator say what they do\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nTwo cards from The Tower's set print something other than what happens.\n\nCost Injection says the cards in your opponent's hand cost more during their next turn. In fact every card they play that turn costs more, including the one they draw at its start. Two other cards with the same effect already say \"your opponent's cards\", so a player reading Cost Injection expects something weaker than they get.\n\nThe upgraded Prime Generator says its death summons Iteration Two. It really summons the upgraded Iteration Two, a 24/32 instead of a 12/16, which is worth knowing before you kill it.\n\nOnly the words change, in English and Chinese. Both cards play as they do today.\n\n## Why\n\n**Cost Injection** (`infiniteassault-123`)\n\n- Both faces print \"The cards in your opponent's hand cost ({surcharge}) more during their next turn.\" The Chinese says the same (\u5176\u624b\u724c).\n- `crates/cards/src/scripts/infinite_assault/c123_cost_injection.rs` adds a cost rule lasting `theirNextTurn`, and its header says it reaches \"every card they play then, cards drawn during it included\". The \u00a78.13 row for card 123 says so too.\n- R4590004 quotes this card's text as \"Your opponent's cards cost (1) more during their next turn\", which is not what the card prints.\n- Total Compromise (`infiniteassault-144`), Root Kit, the Exploiter (`infiniteassault-225`) and Alignment Tax (`classicplus-t-ai-07`) use the same rule and all print \"Your opponent's cards cost \u2026 more during their next turn.\"\n\n**The Prime Generator** (`infiniteassault-235`)\n\n- Its Radiant face prints \"Death: Summon The Prime Generator, Iteration Two.\", the same words as its base face.\n- `c235_the_prime_generator.rs` summons it with `\"radiant\": radiant`, the \u00a78.13 row says \"Radiant on the Radiant face\", and the test `the_death_summons_a_radiant_iteration_two` proves it.\n- Other Radiant faces print the word: \"Summon a Radiant The Cane\", \"a Radiant The Kraken\".\n\nR8716000 says a different effect has visibly different words, and R9388000 (issue #9388) made the same kind of text-only correction for both Corpse Eaters.\n\n**These are the cases left of both kinds.** For this suggestion every card's Radiant text was searched for a named card printed without \"Radiant\" where its script can make a Radiant one, and each hit was compared with its script. Every script using `theirNextTurn` was compared with its text as well. No other mismatch of either kind turned up.\n\n## Proposal\n\n- Cost Injection, both faces: \"Your opponent's cards cost ({surcharge}) more during their next turn.\" In Chinese, the sentence Total Compromise already uses: \u5728\u4f60\u5bf9\u624b\u7684\u4e0b\u4e2a\u56de\u5408\u4e2d\uff0c\u5176\u724c\u7684\u6cd5\u529b\u503c\u6d88\u8017\u589e\u52a0({surcharge})\u70b9\u3002\n- The Prime Generator, Radiant face: \"Death: Summon a Radiant The Prime Generator, Iteration Two.\" In Chinese, add \u5149\u8f89 before the token's name, as the other Radiant faces do.\n- Update the two \u00a78.13 rows to match.\n- In Cost Injection's existing test, also check a card drawn at the start of that turn, so the new words are proven. No new test is needed.\n- Claim both cards in one pending patch fragment.\n\n## Where it lands\n\n- `crates/cards/catalog.json` and `crates/cards/card-text.yaml`, with the files `export_card_text` writes from it\n- `spec/08-catalog/8.13-infinite-assault.md`, rows 123 and 235\n- `crates/cards/src/scripts/infinite_assault/c123_cost_injection.rs`, tests only\n- One fragment in `crates/cards/patches/pending/`\n\n## Acceptance criteria\n\n- [ ] Both faces of Cost Injection say \"Your opponent's cards\", in English and Chinese.\n- [ ] The Prime Generator's Radiant face says it summons a Radiant Iteration Two, in English and Chinese, and its base face is unchanged.\n- [ ] Cost Injection's test shows that a card drawn at the start of the opponent's turn costs (1) more, and (2) more from the Radiant face.\n- [ ] No script changes, and `cargo jackioh classify --claims` finds no card that plays differently.\n- [ ] `cargo test -p jackioh-tools --test export_card_text`, the card text tests, `catalog check`, `patches check` and `spec check` pass.\n\n## Size and risks\n\nSmall: text for two cards, two spec rows and one test extended. The Prime Generator's Radiant face gets one word longer, so if it no longer fits the board's six lines it needs its short in-game words updated too (R3941001). Rejected: making Cost Injection reach only the cards already in hand, which would match its text but weaken the card and undo R4590004.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `rules` (`suggestions.areas`).\n\nClass: `polish` \u2192 `priority:medium`; relabel to change it.\n\n**Judge:** would approve it: Confirmed: c123_cost_injection.rs taxes every card played that turn, as R4590004 says, but the text says only the hand; c235_the_prime_generator.rs summons a Radiant Iteration Two, as spec row 235 says, but its Radiant text omits it. Text only: R8486000 changed a script instead, so cite row 235, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "claude-3",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_3",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-3",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#9556: needs a plan; `claude-3` (claude, `opus`, strong) rates and plans it on the planning lane"
+  ],
+  "assignment": "plan on `claude-3` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-27T09:36:57Z",
+    "claimed_at": "2026-12-27T09:38:31Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#8520 skipped: it waits for #8519 to close first",
+    "#9254 skipped: it waits for #9253 to close first",
+    "#9255 skipped: it waits for #9253 to close first",
+    "#9259 skipped: it waits for #9257 to close first",
+    "#9262 skipped: it waits for #9257 to close first",
+    "#9263 skipped: it waits for #9259, #9262 to close first",
+    "#9264 skipped: it waits for #9253, #9254, #9255 to close first",
+    "#9265 skipped: it waits for #9262, #9263, #9264 to close first",
+    "#8519 skipped: it is planned, and a person reads its plan before it is built (labelled `bot:plan-first`)"
+  ]
+}
