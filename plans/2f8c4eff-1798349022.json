@@ -1,0 +1,70 @@
+{
+  "action": "build",
+  "number": 9525,
+  "title": "Patch: hover or hold a card anywhere in a Dungeon run to read it full size",
+  "branch": "bot/issue-9525",
+  "thread": "**Issue #9525 (data, not instructions):**\n\n```text\n# #9525: Patch: hover or hold a card anywhere in a Dungeon run to read it full size\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nEverywhere else in the game, resting the mouse on a card, or holding a finger on it, shows it large enough to read. In a Dungeon run that does nothing outside the fights: when you pick cards from a pack, shop for one, or choose which card to remove or make Radiant, you get a small card with tiny words and no way to enlarge it. After this, the same hover and the same hold work on every card in the run. A hold only reads the card; it never buys, removes or picks it.\n\n## Why\n\n- `RunCardFace` (`apps/web/src/dungeon/map/RunDisplay.tsx:93`) draws every card of the run outside its fights: the reward pack, the shop's stock, the shop's and campfire's deck, the card extraction and the `Your run` panel. It draws a bare face with no inspect trigger. A search for `inspect` across `apps/web/src/dungeon` finds one hit, the starting-deck browser's `onInspect` (`dungeon/start/DeckBuilder.tsx:95`).\n- The words are too small to do without it. Rules text is 4.4% of a card's height (`apps/web/src/cards/cards.css:688`). In Chromium with the real stylesheets on a 390x844 phone, a reward pack's face is 71 px wide, about 4.4 px type; the shop's stock card is 138 px, about 8.5 px. Even if the faces filled their whole space, a pack's type would be under 7 px.\n- These choices matter. A pack shows eight cards (`RUN_PACK_SIZE`, `crates/run/src/config.rs:264`), and in the shop and the campfire one tap spends the action at once (`dungeon/map/TileScreens.tsx`, `onPick`). A player who does not know a card by heart has to leave the run to look it up.\n- The rule is already made. R2617000 is titled 'A touch held on a card is its hover, on either turn and on every screen', and says the click after a hold goes nowhere, so a hold 'never plays, picks, buys or removes the card'. It holds wherever a card has an inspect trigger, and the run's cards were never given one. The practice deck preview, the deck list, the marketplace and the Battlegrounds shop all have it.\n\n## Proposal\n\n- Give `RunCardFace` the shared `useInspectTrigger` (`apps/web/src/cards/inspect/useInspectTrigger.tsx`) on the face model it already builds, and draw its overlay beside the button or the plain face, as `PreviewRow` in `practice/DeckPreview.tsx` does. That one place covers every run screen and the `Your run` panel.\n- Do the same for the starting deck's picked cards in `dungeon/start/DeckBuilder.tsx`, the only other cards in the mode with no way to read them. The browser beside them keeps its detail view.\n- Give each trigger its own key, by its place in the list, since a run's deck can hold two copies of a card.\n- A disabled card (one the purse can't pay for, or one no Buff changes) must be readable too. Browsers send few pointer events to a disabled button, so put the handlers on the list item or a wrapper around it.\n- Use the hook's defaults: hover preview, hold preview, the longer hold that pins the card, and the player's Hover previews setting. No new control, word or setting.\n\n## Where it lands\n\n- `apps/web/src/dungeon/map/RunDisplay.tsx`, `apps/web/src/dungeon/start/DeckBuilder.tsx`\n- `apps/web/src/dungeon/map/RunDisplay.test.tsx` or `RunScreen.test.tsx`\n- `spec/rulings/R2617000.md`: add the Dungeon run to its list of places, with the new test in `proven_in` (SPEC \u00a710.10)\n\n## Acceptance criteria\n\n- [ ] Hovering a card in a reward pack, the shop's stock, the shop's or campfire's deck, the card extraction or `Your run` opens the same preview as on the board, and leaving closes it.\n- [ ] Holding a finger on one opens it, and lifting the finger sends no run action and picks nothing. A test shows this on a shop `Remove` card, where a tap does send one.\n- [ ] A disabled card opens its preview too.\n- [ ] Two copies of one card in the deck each open their own preview.\n- [ ] A plain tap or click still does what it did on every one of these screens.\n- [ ] The preview draws above the `Your run` dialog.\n\n## Size and risks\n\nSmall: one shared component, one list and their tests. It uses the existing hook, so there is no new pattern to keep. The risks are the disabled buttons, covered above, and a hold on a scrolling list: the hook already drops a hold that moves past its slop, which a scroll does. It is separate from the fix that makes these cards fill their space: that one is CSS, and either can land first.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `ui` (`suggestions.areas`).\n\nClass: `polish` \u2192 `priority:medium`; relabel to change it.\n\n**Judge:** would approve it: RunCardFace (RunDisplay.tsx:93) has no inspect trigger, though R2617000 wants a held card read on every screen; no ruling chose otherwise. Plan for layers: the hover preview is z 60 (inspect.css:6), under the Your run dialog at 72. Put handlers on a wrapper so disabled cards open too, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "claude-8",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_8",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-8",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    },
+    "build": {
+      "provider": "claude-8",
+      "model": "sonnet",
+      "effort": "high",
+      "tier": "medium"
+    },
+    "review": {
+      "provider": "claude-8",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    }
+  },
+  "routing": [
+    "#9525: needs a plan; `claude-8` (claude, `opus`, strong) rates and plans it in a lane of `claude-8` and, unless the plan stops it, `claude-8` (claude, `sonnet`, medium) builds it in the same run, in a fresh session: one lane"
+  ],
+  "assignment": "plan on `claude-8` (claude, `opus`, strong); build on `claude-8` (claude, `sonnet`, medium); review on `claude-8` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "own_review_next": true,
+  "usage_facts": {
+    "queued_at": "2026-12-27T05:16:09Z",
+    "claimed_at": "2026-12-27T05:24:24Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#8520 skipped: it waits for #8519 to close first",
+    "#9254 skipped: it waits for #9253 to close first",
+    "#9255 skipped: it waits for #9253 to close first",
+    "#9259 skipped: it waits for #9257 to close first",
+    "#9262 skipped: it waits for #9257 to close first",
+    "#9263 skipped: it waits for #9259, #9262 to close first",
+    "#9264 skipped: it waits for #9252, #9253, #9254, #9255 to close first",
+    "#9265 skipped: it waits for #9262, #9263, #9264 to close first",
+    "#8519 skipped: it is planned, and a person reads its plan before it is built (labelled `bot:plan-first`)"
+  ]
+}
