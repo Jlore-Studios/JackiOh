@@ -1,0 +1,70 @@
+{
+  "action": "build",
+  "number": 9530,
+  "title": "Patch: a chat message, challenge or friend change is answered as soon as it is saved, without waiting for the other player's screen to be updated",
+  "branch": "bot/issue-9530",
+  "thread": "**Issue #9530 (data, not instructions):**\n\n```text\n# #9530: Patch: a chat message, challenge or friend change is answered as soon as it is saved, without waiting for the other player's screen to be updated\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nWhen you send a friend a message while they are online, the server saves it, then works out everything their friends panel shows (unread messages, challenges, waiting daily games, notifications), sends that to them, and only then tells you the message went through. Until then your message is drawn as still sending. Challenges, accepting or declining, removing a friend and reading a chat all wait the same way.\n\nAfter this change you get your answer as soon as your message or challenge is saved, and the other player's panel updates right behind it. They see the same things as today.\n\n## Why\n\n- `push_social` (`crates/server/src/social/live.rs`) reads a whole `social_snapshot` for each named account that has a tab open, one after another, and its callers await it before they return.\n- Chat send is the clearest case: `crates/server/src/social/chat.rs:169` awaits the friend's snapshot between the commit and the `created` answer, and `apps/web/src/together/ChatPanel.tsx` shows the message as sending until that answer lands. Nothing in the answer depends on the snapshot.\n- About 25 call sites wait like this, among them `social/challenges.rs` (136, 268, 361), `social/friends.rs` (408, 445, 510), `social/shares.rs:134`, `daily/invites.rs` (233, 314, 356, 447, 490), `notifications/mod.rs` (76, 124, 249, 276), `puzzles/battles.rs` (470, 866, 941) and `actor/rooms.rs` (692, 813). Several name two accounts, so they wait for two snapshots.\n- By my reading, one snapshot for a quiet account is about 12 round trips to the database. That is a count from the code, not a measurement, and the time saved is unmeasured. The nearest pinned number is `SOCIAL_ROUND_TRIPS = 17` in `crates/server/tests/store/round_trips.rs`, for the whole `GET /api/social` request with one open challenge.\n- The project already made this choice for daily moves: R8852000 answers once the move is stored and tells both players behind the answer. This is the same rule for the rest of the social features, applied once where the push lives.\n\n## Proposal\n\nChange `push_social` itself rather than each caller. It notes which accounts need a new frame and returns at once, and a background task reads and sends them.\n\n- An account already waiting is not queued twice. One marked again while it is being read is read once more, so the last frame sent always holds the newest state.\n- Frames sent directly (`chat`, `friends`, `notification`, `notificationGone`) stay where they are, before the queued `social` frame, so their order is unchanged.\n- Only the frame moves behind the answer. Feed rows and read marks are still written where they are today.\n- A server that is stopping may drop a queued frame, because a tab that reconnects is sent a fresh one on connect.\n- Reads for different accounts must not all wait on one slow one, so the task handles a small, named number at a time.\n- One ruling amends R3214000 and cites R8852000 as the precedent.\n\nRejected: a bare spawn at every call site, because it repeats the change about 25 times and lets an older frame land after a newer one.\n\n## Where it lands\n\n- `crates/server/src/social/live.rs` (the queue and `push_social`) and `crates/server/src/config.rs` (its limits); call sites change only in dropping the await\n- `crates/server/src/daily/told.rs`, so its `idle` still means that everything was told\n- `crates/server/README.md` (the social socket), a ruling note, its `spec/pending/` paragraph, and SPEC \u00a79.4 and \u00a79.5\n- Tests: `crates/server/tests/actor/social_live.rs`, `crates/server/tests/store/round_trips.rs`\n\n## Acceptance criteria\n\n- [ ] Before the change, a round-trip test records what sending a chat message costs up to its answer when the friend has a tab open; after it, the test pins a lower number, and both are in the pull request\n- [ ] The answer to a chat message costs the same whether or not the friend is online\n- [ ] The friend still receives the `chat` frame and then a `social` frame with the new unread count\n- [ ] A canceled request still sends `notificationGone` before the `social` frame\n- [ ] Several changes to one account in a row end with a frame holding the final state\n- [ ] A failed read is logged and does not stop later frames\n- [ ] If the measurement shows no saving before the answer, the change is not made\n\n## Size and risks\n\nMedium: one module and its tests, with mechanical edits at the call sites. The part to watch is tests that assume a frame has already been sent when the answer returns; they should wait for the frame or for the queue to be idle, never for a fixed time. The new upkeep is one background queue, shaped like the one daily games already have.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `server` (`suggestions.areas`).\n\nClass: `polish` \u2192 `priority:medium`; relabel to change it.\n\n**Judge:** would approve it: Confirmed: chat send awaits the friend's whole snapshot after its commit (social/chat.rs:169), though the answer uses none of it; R8852000 already chose the reverse for daily moves. The saving is unmeasured, so measure first, and keep it to one small queue in social/live.rs, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "claude-7",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_7",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-7",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    },
+    "build": {
+      "provider": "claude-7",
+      "model": "sonnet",
+      "effort": "high",
+      "tier": "medium"
+    },
+    "review": {
+      "provider": "claude-7",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    }
+  },
+  "routing": [
+    "#9530: needs a plan; `claude-7` (claude, `opus`, strong) rates and plans it in a lane of `claude-7` and, unless the plan stops it, `claude-7` (claude, `sonnet`, medium) builds it in the same run, in a fresh session: one lane"
+  ],
+  "assignment": "plan on `claude-7` (claude, `opus`, strong); build on `claude-7` (claude, `sonnet`, medium); review on `claude-7` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "own_review_next": true,
+  "usage_facts": {
+    "queued_at": "2026-12-27T05:22:06Z",
+    "claimed_at": "2026-12-27T05:36:09Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#8520 skipped: it waits for #8519 to close first",
+    "#9254 skipped: it waits for #9253 to close first",
+    "#9255 skipped: it waits for #9253 to close first",
+    "#9259 skipped: it waits for #9257 to close first",
+    "#9262 skipped: it waits for #9257 to close first",
+    "#9263 skipped: it waits for #9259, #9262 to close first",
+    "#9264 skipped: it waits for #9252, #9253, #9254, #9255 to close first",
+    "#9265 skipped: it waits for #9262, #9263, #9264 to close first",
+    "#8519 skipped: it is planned, and a person reads its plan before it is built (labelled `bot:plan-first`)"
+  ]
+}
