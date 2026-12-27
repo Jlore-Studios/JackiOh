@@ -34350,6 +34350,8 @@
       }
     },
     "9502": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-27T01:13:52Z",
@@ -34363,8 +34365,11 @@
         "trail": "- Bash: {\"command\": \"cat .bot-notes.md; echo ------; cat .bot-journal.md; echo -----; git status --short; git log --oneline -3\"}\n- Bash: {\"command\": \"cat crates/server/src/economy/packs.rs | sed -n 180,340p; grep -n \\\"fn inventory_grant\\\\|economy_inventory_grant_all\\\\|fn inventory_get\\\\|economy_inventory_get\\\\|economy_jlore_grant\\\\|ch\u2026\n- Bash: {\"command\": \"cat crates/server/tests/store/round_trips.rs; ls crates/server/tests/store crates/server/tests/db; cat crates/server/tests/db/run.sh\"}\n- Bash: {\"command\": \"which docker psql pg_ctl; docker ps 2>&1 | head -5; ls /usr/lib/postgresql 2>&1\"}\n- Bash: {\"command\": \"sed -n 40,520p crates/server/tests/store/round_trips.rs\"}\n- Bash: {\"command\": \"sed -n 520,900p crates/server/tests/store/round_trips.rs; cat crates/server/tests/db/run.sh\"}\n- Bash: {\"command\": \"cat crates/server/tests/api/packs.rs | sed -n 1,200p; grep -n \\\"fn r5817000\\\\|fn r2124000\\\\|fn r7052000\\\\|fn everything\\\\|fn keys_held\\\\|^async fn\\\\|^fn \\\" crates/server/tests/api/packs.\u2026\n- Bash: {\"command\": \"sed -n 670,760p crates/server/src/economy/store.rs; sed -n 1399,1520p crates/server/src/economy/store.rs; grep -n \\\"fn records_of\\\" -A40 crates/server/src/economy/packs.rs\"}\n- Bash: {\"command\": \"sed -n 200,400p crates/server/tests/api/packs.rs; sed -n 1205,1310p crates/server/tests/api/packs.rs; grep -n \\\"fn price\\\\|fn to\\\\b\\\\|fn everything\\\\|fn held\\\\|fn full\\\" -A8 crates/serve\u2026\n- Bash: {\"command\": \"sed -n 1,120p crates/server/src/economy/packs.rs; grep -rn \\\"packs/buy\\\\|buy_pack_once\\\\|ECONOMY_SPENDS\\\\|rate_limit\\\\|RATE_LIMIT\\\" crates/server/src/api/collection.rs crates/server/src/\u2026\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='crates/server/tests/store/round_trips.rs'\\ns=open(p).read()\\ns+='''\\n/// #9489: `POST /api/packs/buy` costs the same round trips however many packs it buys: they go\u2026\n- Bash: {\"command\": \"grep -n \\\"FAIL\\\\|panicked\\\\|test result\\\\|error\\\\|left:\\\\|right:\\\" /tmp/db9489.log | head -60\"}\n- Bash: {\"command\": \"cp crates/server/tests/store/round_trips.rs /tmp/round_trips.keep.rs\\ncat >> crates/server/tests/store/round_trips.rs <<'EOF'\\n\\n#[tokio::test]\\nasync fn zz_time_pack_buys() {\\n let Some\u2026\n- said: The old code takes a median of about 3.0 ms for 1 pack and 55.7 ms for 100 (two runs of 21 warm samples each). Now the change itself.\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='crates/server/src/economy/packs.rs'\\ns=open(p).read()\\nold=s[s.index(\\\" let mut unopened = 0;\\\\n for _ in 0..count {\\\"):s.index(\\\" let bought = BoughtPack {\\\\n pack\u2026\n- Bash: {\"command\": \"cp /tmp/round_trips.keep.rs crates/server/tests/store/round_trips.rs\\npython3 - <<'EOF'\\np='crates/server/tests/store/round_trips.rs'\\ns=open(p).read()\\ns=s.replace(''' // Two priming bu\u2026\n- Bash: {\"command\": \"sh crates/server/tests/db/run.sh > /tmp/db9489.log 2>&1; echo EXIT $?; grep -n \\\"test result\\\\|panicked\\\\|FAILED\\\\|^===\\\\|pins_a_pack\\\\|left:\\\\|right:\\\" /tmp/db9489.log | head -30\", \"tim\u2026\n- Bash: {\"command\": \"cargo clippy --workspace --all-targets -- -D warnings 2>&1 | tail -5; cargo jackioh comments check 2>&1 | tail -5; cargo jackioh spec check 2>&1 | tail -3; cargo jackioh patches check 2>\u2026\n- said: The store suite passes on both Postgres 16 and 17, with the new pin among them, and clippy is clean. The `comments`, `spec` and `patches` checks are still building.\n- Bash: {\"command\": \"f=/tmp/claude-1001/-home-runner-work--temp-work-item-9489/6d6a40db-ad54-4b88-9b04-cb3bd5ad55ff/tasks/bn9f0p7ai.output; until grep -q \\\"patches\\\\|^ M\\\\| M crates\\\" $f 2>/dev/null; do slee\u2026\n- Bash: {\"command\": \"cat >> .bot-notes.md <<'EOF'\\n\\n## State (final)\\n- DONE: packs.rs batched grant + one read; round-trip pin and api test added. Before 13/16/310 (1/2/100), after 12/12/12; medians 3.0ms/\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: buying many card packs at once writes them together, instead of three database statements for every pack\"} --> Buying packs now writes them all in one statement and reads the new count once, instead of making three database trips for each pack. The pric\u2026"
       },
       "issue": 9489,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-27T02:06:05Z",
         "from_run": "52036556629",
         "gates": [
           {
@@ -34486,7 +34491,11 @@
         "source": "build",
         "until": "2026-12-27T02:35:00Z"
       },
+      "pending_request": false,
+      "provider": "claude-8",
       "queued_at": "2026-12-27T02:05:00Z",
+      "run_id": "pending:1458a5b5-1798337136",
+      "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
         "artifact": 17948027910,
@@ -34504,6 +34513,9 @@
         "provider": "claude-8",
         "run": "52036556629"
       },
+      "started_at": "2026-12-27T02:06:05Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -34517,9 +34529,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-27T01:27:05Z",
+    "at": "2026-12-27T02:06:05Z",
     "url": "",
-    "what": "review #9501 on claude-4"
+    "what": "review #9502 on claude-8"
   },
   "last_sweep": {
     "at": "2026-12-27T02:00:58Z",
