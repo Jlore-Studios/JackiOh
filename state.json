@@ -33889,7 +33889,8 @@
       "started_at": "2026-12-27T04:31:43Z",
       "stop_requested": false,
       "taken_asks": [],
-      "verdict_rounds": 0
+      "verdict_rounds": 0,
+      "waiting_comment": 8113226656
     },
     "9499": {
       "action": "build",
