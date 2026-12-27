@@ -34949,6 +34949,8 @@
       }
     },
     "9514": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-27T03:17:40Z",
@@ -34962,8 +34964,11 @@
         "trail": " \\\"scrollIntoView\\\\|scrollTop\\\\|useEffect\\\\|useLayoutEffect\\\\|scroll\\\" apps/web/src/dungeon/map/MapGraph.tsx; ls apps/web/src/dungeon/m\u2026\n- Bash: {\"command\": \"sed -n 95,200p apps/web/src/dungeon/map/MapGraph.tsx; cat apps/web/src/shell/menu-shell.css | head -80; cat e2e/package.json; ls e2e/cypress/component/; cat e2e/cypress.config.ts 2>/dev/\u2026\n- Bash: {\"command\": \"sed -n 150,330p apps/web/src/dungeon/map/RunScreen.test.tsx; grep -n \\\"scrollTo\\\\|scrollIntoView\\\\|function mount\\\\|function dungeonAt\\\\|function fake\\\\|function makeRun\\\\|rerender\\\" app\u2026\n- Bash: {\"command\": \"sed -n 490,525p apps/web/src/dungeon/map/RunScreen.test.tsx; cat e2e/cypress/component/dungeon-map.cy.tsx; grep -rn \\\"extractCard\\\\|reward\\\" apps/web/src/dungeon/map/RunScreen.test.tsx |\u2026\n- Bash: {\"command\": \"cat apps/web/src/dungeon/map/TileScreens.tsx | sed -n 1,200p; grep -n \\\"export function\\\\|<section\\\\|dungeon-run\\\" apps/web/src/dungeon/map/RewardScreens.tsx apps/web/src/dungeon/map/Run\u2026\n- Bash: {\"command\": \"sed -n 1,200p apps/web/src/spacing.test.ts; cat apps/web/src/shell/viewportTwins.test.tsx | sed -n 1,80p; grep -n \\\"scrollTo\\\\|console\\\" apps/web/src/test/setup.ts\"}\n- Bash: {\"command\": \"ls apps/web/src/dungeon/; grep -rn \\\"scrollTo\\\" apps/web/src/dungeon/ apps/web/src/test/; grep -rn \\\"Phase::Pack\\\\|phase = RunPhase::Pack\\\\|RunPhase::Pack\\\" crates/run/src/lib.rs | head \u2026\n- said: The plan from the earlier run is in place and nothing has been built yet. I've read the screen, its sheet and the tests, and I'm now implementing the plan.\n- Bash: {\"command\": \"sed -n 1900,2000p crates/run/src/lib.rs; cat >> .bot-notes.md <<'EOF'\\n\\n## State\\nBuild pass 1 (claude sonnet) started 2026-12-27: implementing the Plan above as written. Done: read cod\u2026\n- Bash: {\"command\": \"python3 - <<'EOF'\\nfrom pathlib import Path\\ndef sub(path, old, new, count=1):\\n p=Path(path); s=p.read_text(); assert s.count(old)==count, (path,old,s.count(old)); p.write_text(s.replac\u2026\n- Bash: {\"command\": \"sed -i 's/relics (the rest scroll). A new phase opens at its region.s top, and the map opens where it did$/relics (the rest scroll). A new phase opens at its region'\\\"'\\\"'s top, and the \u2026\n- Bash: {\"command\": \"cat e2e/support/component.tsx | head -60; grep -rn \\\"fight\\\\b\\\\|cy.viewport\\\" e2e/cypress/component/lobby-screen.cy.tsx | head; grep -rn \\\"one-screen\\\\|index.css\\\\|menu-shell\\\\|MenuShell\u2026\n- said: Writing the tests next: the unit tests for the reset, then the browser layout tests.\n- Bash: {\"command\": \"cat apps/web/src/wire/generated/RunPhase.ts apps/web/src/wire/generated/RunPackKind.ts 2>/dev/null; ls apps/web/src/wire/generated | grep -i run; grep -n \\\"DEFAULT_PACKS\\\" -A6 apps/web/s\u2026\n- Bash: {\"command\": \"python3 - <<'EOF'\\nfrom pathlib import Path\\ndef sub(path, old, new, count=1):\\n p=Path(path); s=p.read_text(); assert s.count(old)==count, (path,old,s.count(old)); p.write_text(s.replac\u2026\n- said: The wasm package isn't built in this worktree yet. I'll build it, and add the unit tests while it compiles.\n- Bash: {\"command\": \"sh scripts/build-wasm.sh > /tmp/wasm-build.log 2>&1; echo $?; tail -5 /tmp/wasm-build.log; git status --short\", \"timeout\": 600000}\n- Bash: {\"command\": \"python3 - <<'EOF'\\nfrom pathlib import Path\\nT='apps/web/src/dungeon/map/RunScreen.test.tsx'\\np=Path(T); s=p.read_text()\\nmarker='describe(\\\"B27 the map shows the whole map and only the \u2026\n- said: Unit tests pass. Next I'll confirm the order test really fails when the reset is a plain `useEffect`, then run the browser specs.\n- Bash: {\"command\": \"f=apps/web/src/dungeon/map/RunScreen.tsx; cp $f /tmp/RunScreen.bak && sed -i 's/ useLayoutEffect(() => {/ useEffect(() => {/; s/^import { useLayoutEffect, /import { useEffect, useLayoutE\u2026\n- Bash: {\"command\": \"mkdir -p /tmp/keep9508 && cp apps/web/src/dungeon/map/{RunScreen.tsx,run.css} /tmp/keep9508/\\nrun() { (cd e2e && timeout 580 pnpm exec cypress run --component --browser chrome --spec cyp\u2026\n- Bash: {\"command\": \"python3 - <<'EOF'\\nfrom pathlib import Path\\ndef sub(path, old, new, count=1):\\n p=Path(path); s=p.read_text(); assert s.count(old)==count, (path,old,s.count(old)); p.write_text(s.replac\u2026\n- Read: {\"file_path\": \"/tmp/keep9508/art/component/screenshots/zz-tmp-shots.cy.tsx/shop-390x844-12.png\"}\n- Read: {\"file_path\": \"/tmp/keep9508/art/component/screenshots/zz-tmp-shots.cy.tsx/map-390x844-12.png\"}\n- Read: {\"file_path\": \"/tmp/keep9508/art/component/screenshots/zz-tmp-shots.cy.tsx/shop-1280x720-12.png\"}\n- Read: {\"file_path\": \"/tmp/keep9508/art/component/screenshots/zz-tmp-shots.cy.tsx/shop-375x667-12.png\"}\n- Bash: {\"command\": \"rm e2e/cypress/component/zz-tmp-shots.cy.tsx && rm -rf /tmp/keep9508 /tmp/RunScreen.bak && git status --short\\necho \\\"=== component\\\"; (cd e2e && timeout 580 pnpm exec cypress run --comp\u2026\n- Bash: {\"command\": \"cargo run --release -q -p jackioh-tools -- spec check 2>&1 | tail -8; cargo run --release -q -p jackioh-tools -- comments check 2>&1 | tail -8; node bot/web-gate.mjs origin/main 2>&1 | t\u2026\n- said: Everything passed except the web typecheck, where Node crashed (exit 134) before reporting any type errors. Rerunning it on its own to find out why.\n- Bash: {\"command\": \"free -g; pnpm --dir apps/web typecheck 2>&1 | grep -iE \\\"heap|memory|error|\\\\$ \\\" | head -10; echo \\\"--- with 8 GB heap\\\"; NODE_OPTIONS=--max-old-space-size=8192 pnpm --dir apps/web type\u2026\n- said: The crash was Node running out of its default heap; with an 8 GB heap the typecheck passes (exit 0). One last read of the diff for the source files.\n- Bash: {\"command\": \"git diff apps/web/src/dungeon/map/RunScreen.tsx apps/web/src/dungeon/map/run.css spec/ && cargo fmt --check && echo fmt ok\\ncat > /tmp/state.py <<'EOF'\\nfrom pathlib import Path\\np=Path(\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the Dungeon run keeps your Coins, Health and any refusal in view while the shop or your deck scrolls\"} --> Between fights, the run screen now uses the shared one-screen layout. Health, Coins, Tickets and any refusal stay in view, and only the list benea\u2026"
       },
       "issue": 9508,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-27T03:51:37Z",
         "from_run": "52049583986",
         "gates": [
           {
@@ -35085,7 +35090,11 @@
         "source": "build",
         "until": "2026-12-27T04:20:29Z"
       },
+      "pending_request": false,
+      "provider": "claude-1",
       "queued_at": "2026-12-27T03:50:29Z",
+      "run_id": "pending:b3b68c9c-1798343466",
+      "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
         "artifact": 17952902773,
@@ -35103,6 +35112,9 @@
         "provider": "claude-1",
         "run": "52049583986"
       },
+      "started_at": "2026-12-27T03:51:37Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -35116,9 +35128,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-27T03:43:15Z",
+    "at": "2026-12-27T03:51:37Z",
     "url": "",
-    "what": "build #9510 on claude-7"
+    "what": "review #9514 on claude-1"
   },
   "last_sweep": {
     "at": "2026-12-27T03:45:11Z",
