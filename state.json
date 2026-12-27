@@ -34169,7 +34169,16 @@
       "failures": 0,
       "feedback_since": "2026-12-26T22:28:27Z",
       "issue": 9455,
-      "kind": "revise"
+      "kind": "revise",
+      "votes": {
+        "approvals": [],
+        "builder": "claude",
+        "built_by": "claude-4",
+        "rejections": [],
+        "reviews": [],
+        "sha": "70a967c05e43071c30f1302dc5382a5cd1a90886",
+        "tiers": {}
+      }
     }
   },
   "labels_synced": "b38e7fc47aa2afbe",
