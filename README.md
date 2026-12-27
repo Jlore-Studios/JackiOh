@@ -78,7 +78,7 @@ flowchart LR
 | The night bot | GitHub Actions | `bot-commands.yml` answers comments and labels within seconds; each `bot-night.yml` run is four jobs: gate, plan, work and deliver. Only the work job runs a model, and it holds no GitHub write token | [`bot/README.md`](bot/README.md) |
 | The Claude accounts' and Muse's work | GitHub's runners | the work jobs of `claude-1` to `claude-8` and of Muse's `muse-1` to `muse-4`, each logged in from a secret of its own | [`bot/README.md`](bot/README.md), Subscriptions |
 | Squishy | GitHub Actions and GitHub's runners | `@squishy-squooby`, the same harness on its own Claude account | [`bot/README.md`](bot/README.md#squishy) |
-| The gather lane | GitHub's runners | `gather.yml`'s development games for the card statistics, five of the organization's 60 hosted jobs (two from #3740 to 2026-11-26); the other training lanes are retired (#4701) | [`training/README.md`](training/README.md) |
+| The gather lane | GitHub's runners | `gather.yml`'s development games for the card statistics, seven of the organization's 60 hosted jobs (two from #3740, five from 2026-11-26 to 2026-12-27); the other training lanes are retired (#4701) | [`training/README.md`](training/README.md) |
 
 Nothing runs on AWS any more: the bot's two boxes there (Codex, agy and Muse) closed with the AWS
 project's Free plan credits, and Muse moved to GitHub's runners (#5779).

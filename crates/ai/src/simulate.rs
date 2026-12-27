@@ -4,6 +4,7 @@
 
 use std::cell::{Cell, OnceCell};
 use std::panic::{AssertUnwindSafe, catch_unwind};
+use std::rc::Rc;
 
 use jackioh_engine::effects::is_contained;
 use jackioh_engine::subsystems::ky_competition::worked_answer;
@@ -12,7 +13,7 @@ use jackioh_engine::{
     GameState, HookName, KY_COMPETITION_MAX, KeywordKind, NONCE_HISTORY, OffFieldZone, PLAYER_IDS, Phase,
     PlayerId, PromptKind, RESOLUTION_EVENT_CAP, ReduceResult, Rng, Row, Selection, TurnLog, ZoneSlot,
     active_units_of, attack_target_of, card_at, enters_giga, find_instance, home_of, is_open, is_sick,
-    legal_actions, max_mana_for, opponent_of, owed_mana_of, play_cost, printed_cost, reduce_unpiloted,
+    legal_actions, max_mana_for, opponent_of, owed_mana_of, play_cost, printed_cost, reduce_searching,
     row_size, self_def_ids, slot_of, stop_answer, subsystems, trigger_holders_with_hook, units_on_field_of,
     zone_cards,
 };
@@ -257,6 +258,65 @@ pub struct SimMemo {
     /// R8417002: the `turn_scorer_def_ids` cards, by controller and definition, whose Start of turn a probe of
     /// this decision has fired.
     probe_scorers: Cell<Vec<(PlayerId, String)>>,
+    walked: Cell<Option<Box<Walked>>>,
+}
+
+/// The steps the lethal walks took from one root, in the order taken, so the next walk and the beam take a
+/// line they walked without the engine. A step is a function of its root and line (CLAUDE.md rule 4) but
+/// for its nonces, which no other step of the decision holds: each names the node it was taken on.
+struct Walked {
+    root: GameState,
+    seat: PlayerId,
+    /// The steps from the root.
+    first: Vec<usize>,
+    steps: Vec<WalkedStep>,
+}
+
+struct WalkedStep {
+    action: ActionBody,
+    /// `None` once the beam has taken it.
+    state: Option<Rc<GameState>>,
+    /// What the step costs, its surcharges with it.
+    nodes: usize,
+    next: Vec<usize>,
+}
+
+impl Walked {
+    fn after(&self, from: &[usize], action: &ActionBody) -> Option<usize> {
+        from.iter()
+            .copied()
+            .find(|at| self.steps.get(*at).is_some_and(|step| step.action == *action))
+    }
+
+    /// The steps that follow `line`, or `None` when a step of it is not kept.
+    fn from(&self, line: &[ActionBody]) -> Option<&[usize]> {
+        line.iter().try_fold(self.first.as_slice(), |from, action| {
+            let at = self.after(from, action)?;
+            Some(self.steps.get(at)?.next.as_slice())
+        })
+    }
+
+    fn step(&mut self, line: &[ActionBody], action: &ActionBody) -> Option<&mut WalkedStep> {
+        let at = self.after(self.from(line)?, action)?;
+        self.steps.get_mut(at)
+    }
+
+    /// The quick walk's steps are kept, and past their count the root's own alone: one state is about 144 KB
+    /// in 471 allocations, and a longer walk's took more from the caches than they gave back.
+    fn keep(&mut self, line: &[ActionBody], step: WalkedStep) {
+        let at = self.steps.len();
+        if !line.is_empty() && at >= AI_SEARCH.lethal_quick_nodes.max(0) as usize {
+            return;
+        }
+        match line.split_last() {
+            None => self.first.push(at),
+            Some((last, before)) => match self.step(before, last) {
+                Some(parent) => parent.next.push(at),
+                None => return,
+            },
+        }
+        self.steps.push(step);
+    }
 }
 
 /// Whether `a` and `b` are the same state but for their nonce records (`GameState.applied`).
@@ -279,6 +339,31 @@ impl SimMemo {
 
     pub fn is_empty(&self) -> bool {
         self.len() == 0
+    }
+
+    /// Reads and keeps `seat`'s lines from `root` from here on, dropping those of any other root.
+    pub(crate) fn walk_from(&self, root: &GameState, seat: PlayerId) {
+        let walked = self.walked.take();
+        self.walked.set(match walked {
+            Some(kept) if kept.seat == seat && kept.root == *root => Some(kept),
+            _ => Some(Box::new(Walked {
+                root: root.clone(),
+                seat,
+                first: Vec::new(),
+                steps: Vec::new(),
+            })),
+        });
+    }
+
+    pub(crate) fn forget_walk(&self) {
+        self.walked.set(None);
+    }
+
+    fn with_walk<T>(&self, read: impl FnOnce(&mut Walked) -> Option<T>) -> Option<T> {
+        let mut walked = self.walked.take()?;
+        let out = read(&mut walked);
+        self.walked.set(Some(walked));
+        out
     }
 
     fn find(
@@ -940,7 +1025,7 @@ fn step_answer(
         return None;
     }
     let action = Action::new(answer, seat, format!("{prefix}:{}", counter.used()));
-    let next = reduce_unpiloted(state, &action);
+    let next = reduce_searching(state, &action);
     if let Some(error) = next.error {
         counter.note_sim_error();
         return Some(Err(error));
@@ -1061,6 +1146,80 @@ pub fn create_tally_counter() -> CountingNodeCounter<'static> {
     create_node_counter(TALLY_NODES, None)
 }
 
+/// `simulate` of `action` at the end of `line` from the lethal walks' root (`SimMemo::walk_from`), read from
+/// the walk that took it before, or kept for the next.
+pub(crate) fn simulate_walk(
+    line: &[ActionBody],
+    state: &GameState,
+    seat: PlayerId,
+    action: &ActionBody,
+    counter: &dyn NodeCounter,
+    prices: &Prices,
+) -> Option<Result<Rc<GameState>, String>> {
+    let Some(memo) = counter.sim_memo() else {
+        return Some(simulate(state, seat, action, counter, prices)?.map(Rc::new));
+    };
+    let kept = memo.with_walk(|walked| {
+        let step = walked.step(line, action)?;
+        Some((step.state.clone()?, step.nodes))
+    });
+    if let Some((next, nodes)) = kept
+        && counter.used() + nodes <= counter.limit()
+    {
+        return take_all(counter, nodes).then_some(Ok(next));
+    }
+    let (used, errors) = (counter.used(), counter.sim_errors());
+    let next = match simulate(state, seat, action, counter, prices)? {
+        Ok(next) => Rc::new(next),
+        Err(error) => return Some(Err(error)),
+    };
+    // One action and no answer after it: a prompt's answer reads the prices and the nodes left.
+    if next.applied.len() == state.applied.len() + 1
+        && counter.sim_errors() == errors
+        && counter.stopped_by() == StoppedBy::Exhausted
+    {
+        memo.with_walk(|walked| {
+            walked.keep(
+                line,
+                WalkedStep {
+                    action: action.clone(),
+                    state: Some(Rc::clone(&next)),
+                    nodes: counter.used() - used,
+                    next: Vec::new(),
+                },
+            );
+            Some(())
+        });
+    }
+    Some(Ok(next))
+}
+
+/// `simulate_walk` for the beam, the last to walk that root: it takes a kept step out, and keeps none.
+pub(crate) fn simulate_walked(
+    line: &[ActionBody],
+    state: &GameState,
+    seat: PlayerId,
+    action: &ActionBody,
+    counter: &dyn NodeCounter,
+    prices: &Prices,
+) -> Option<SimStep> {
+    let kept = counter.sim_memo().and_then(|memo| {
+        memo.with_walk(|walked| {
+            let step = walked.step(line, action)?;
+            let fits = counter.used() + step.nodes <= counter.limit();
+            Some((fits.then(|| step.state.take())??, step.nodes))
+        })
+    });
+    match kept {
+        Some((next, nodes)) => take_all(counter, nodes).then(|| Ok(Rc::unwrap_or_clone(next))),
+        None => simulate(state, seat, action, counter, prices),
+    }
+}
+
+fn take_all(counter: &dyn NodeCounter, nodes: usize) -> bool {
+    (0..nodes).all(|_| counter.take())
+}
+
 fn simulate_answering(
     state: &GameState,
     seat: PlayerId,
@@ -1092,7 +1251,7 @@ fn simulate_answering(
         let first = match memo.and_then(|memo| memo.find(state, seat, action, &nonce)) {
             Some(stepped) => stepped,
             None => {
-                let stepped = reduce_unpiloted(state, &Action::new(action.clone(), seat, nonce));
+                let stepped = reduce_searching(state, &Action::new(action.clone(), seat, nonce));
                 // R3575603: only a step dearer than its node is kept.
                 if let Some(memo) = memo
                     && stepped.error.is_none()
@@ -1198,135 +1357,166 @@ fn sorted(items: impl Iterator<Item = String>) -> String {
     items.join(",")
 }
 
+/// Writes one piece onto a signature: a position signs dozens of cards, so none is a `String` of its own.
+fn sign(signature: &mut String, piece: std::fmt::Arguments<'_>) {
+    // Writing to a `String` cannot fail.
+    let _ = std::fmt::Write::write_fmt(signature, piece);
+}
+
 /// What rides a card through its zones and changes its later play: its memory, keys sorted, and its
 /// tuning (B3.4, R386), each only when held.
-fn rides_signature(card: &CardInstance) -> String {
-    let mut signature = String::new();
+fn sign_rides(signature: &mut String, card: &CardInstance) {
     if !card.memory.is_empty() {
         let memory = sorted(card.memory.iter().map(|(key, value)| format!("{key}={value}")));
-        signature.push_str(&format!(";m{memory}"));
+        signature.push_str(";m");
+        signature.push_str(&memory);
     }
     if let Some(tuning) = &card.tuning {
-        signature.push_str(&format!(";t{tuning:?}"));
+        sign(signature, format_args!(";t{tuning:?}"));
     }
-    signature
 }
 
 /// R4793000: a card's buffs and granted keywords off the field, which ride it onto the field (R1878003),
 /// sorted, only with `AI_SEARCH.hand_grants_signed`.
-fn grants_signature(card: &CardInstance) -> String {
-    let mut signature = String::new();
+fn sign_grants(signature: &mut String, card: &CardInstance) {
     if !AI_SEARCH.hand_grants_signed {
-        return signature;
+        return;
     }
     if card.buffs.attack != 0 || card.buffs.health != 0 {
-        signature.push_str(&format!(";b{}/{}", card.buffs.attack, card.buffs.health));
+        sign(
+            signature,
+            format_args!(";b{}/{}", card.buffs.attack, card.buffs.health),
+        );
     }
     if !card.granted_keywords.is_empty() {
         let keywords = sorted(card.granted_keywords.iter().map(|keyword| format!("{keyword:?}")));
-        signature.push_str(&format!(";k{keywords}"));
+        signature.push_str(";k");
+        signature.push_str(&keywords);
     }
-    signature
 }
 
 /// R8786000: a card's Vanilla mark and Brittle count, each only while held; a Unit signs both itself
-/// (`unit_play_signature`). The raw count: one a Vanilla switches off comes back with the card's text.
-fn marks_signature(card: &CardInstance) -> String {
-    let mut signature = String::new();
+/// (`sign_unit`). The raw count: one a Vanilla switches off comes back with the card's text.
+fn sign_marks(signature: &mut String, card: &CardInstance) {
     if card.vanilla {
         signature.push_str(";v");
     }
     if let Some(brittle) = card.brittle {
-        signature.push_str(&format!(";n{}", brittle.count));
+        sign(signature, format_args!(";n{}", brittle.count));
     }
-    signature
 }
 
 /// What a card off the unit zones is, for `search_signature` (B5 E39; its grants, R4793000; its marks,
 /// R8786000).
 fn card_signature(card: &CardInstance) -> String {
-    let enchantments = match &card.enchantments {
-        Some(enchantments) if !enchantments.is_empty() => format!(";e{enchantments:?}"),
-        _ => String::new(),
-    };
-    format!(
-        "{}={}{}{}/{:?}{}{enchantments}{}{}",
-        card.id,
-        card.def_id,
-        if card.radiant { "*" } else { "" },
-        card.cost_mod,
-        card.cost_override,
-        rides_signature(card),
-        grants_signature(card),
-        marks_signature(card),
-    )
+    let mut signature = String::with_capacity(CARD_SIGNATURE_BYTES);
+    sign_card(&mut signature, card);
+    signature
+}
+
+/// Room for a plain card's signature, so that signing one takes one allocation.
+const CARD_SIGNATURE_BYTES: usize = 64;
+
+/// `card_signature`, onto one that is being written.
+fn sign_card(signature: &mut String, card: &CardInstance) {
+    signature.push_str(&card.id);
+    signature.push('=');
+    signature.push_str(&card.def_id);
+    if card.radiant {
+        signature.push('*');
+    }
+    match (card.cost_mod, card.cost_override) {
+        (0, None) => signature.push_str("0/None"),
+        (cost_mod, cost_override) => sign(signature, format_args!("{cost_mod}/{cost_override:?}")),
+    }
+    sign_rides(signature, card);
+    if let Some(enchantments) = card.enchantments.as_ref().filter(|held| !held.is_empty()) {
+        sign(signature, format_args!(";e{enchantments:?}"));
+    }
+    sign_grants(signature, card);
+    sign_marks(signature, card);
+}
+
+/// `cards` signed in order, joined by commas.
+fn sign_cards<'a>(signature: &mut String, cards: impl IntoIterator<Item = &'a CardInstance>) {
+    for (place, card) in cards.into_iter().enumerate() {
+        if place > 0 {
+            signature.push(',');
+        }
+        sign_card(signature, card);
+    }
 }
 
 /// R8786000: what a Unit was given that its view does not show, each only while held and sorted: a containment
 /// still running, its granted abilities and tags, the Heroic options it resolved with (in printed order), its
 /// attack ramp, and the first-attack rider of its declared attack while that waits on a prompt (R113).
-fn given_signature(state: &GameState, unit: &CardInstance) -> String {
-    let mut signature = String::new();
+fn sign_given(signature: &mut String, state: &GameState, unit: &CardInstance) {
     if let Some(held) = unit.contained.filter(|_| is_contained(state, unit)) {
-        signature.push_str(&format!(";u{}", held.until_turn));
+        sign(signature, format_args!(";u{}", held.until_turn));
     }
     if let Some(grants) = unit.grants.as_ref().filter(|grants| !grants.is_empty()) {
         let grants = sorted(grants.iter().map(|grant| format!("{grant:?}")));
-        signature.push_str(&format!(";g{grants}"));
+        sign(signature, format_args!(";g{grants}"));
     }
     if let Some(tags) = unit.granted_tags.as_ref().filter(|tags| !tags.is_empty()) {
         let tags = sorted(tags.iter().map(|tag| format!("{tag:?}")));
-        signature.push_str(&format!(";a{tags}"));
+        sign(signature, format_args!(";a{tags}"));
     }
     let options = unit.heroic.as_ref().and_then(|heroic| heroic.options.as_ref());
     if let Some(options) = options.filter(|options| !options.is_empty()) {
-        signature.push_str(&format!(";o{}", options.join(",")));
+        sign(signature, format_args!(";o{}", options.join(",")));
     }
     if let Some(ramp) = unit.attack_ramp {
-        signature.push_str(&format!(";r{ramp:?}"));
+        sign(signature, format_args!(";r{ramp:?}"));
     }
     if let Some(rider) = &unit.attack_rider {
-        signature.push_str(&format!(";d{rider:?}"));
+        sign(signature, format_args!(";d{rider:?}"));
     }
-    signature
 }
 
 /// A unit's part of `search_signature`: its layered view (§10.4) and freeze thaw (R1174000).
-fn unit_play_signature(auras: &AuraTable<'_>, unit: &CardInstance) -> String {
+fn sign_unit(signature: &mut String, auras: &AuraTable<'_>, unit: &CardInstance) {
     let state = auras.state();
     let view = auras.read(unit);
-    let mut frozen = unit.frozen.map(|thaw| format!(":f{thaw}")).unwrap_or_default();
+    signature.push_str(&unit.def_id);
+    if unit.radiant {
+        signature.push('*');
+    }
+    if unit.vanilla {
+        signature.push('~');
+    }
+    sign(
+        signature,
+        format_args!(
+            ":{}/{}/{}/{}:{:?}:{:?}/{:?}:{}:{:?}:{:?}",
+            view.attack,
+            view.max_health,
+            view.health,
+            view.armor,
+            view.keywords,
+            unit.stats_override,
+            unit.armor_override,
+            u8::from(unit.divine_shield_spent == Some(true)),
+            unit.counters,
+            unit.enchantments,
+        ),
+    );
+    sign_rides(signature, unit);
+    if let Some(thaw) = unit.frozen {
+        sign(signature, format_args!(":f{thaw}"));
+    }
     // R9243000: what a steal stamps again.
     if let Some(turns) = unit.frozen_turns {
-        frozen.push_str(&format!("x{turns}"));
+        sign(signature, format_args!("x{turns}"));
     }
     // R4808000: the damage chain a Blood Bonder put the unit in (R3554007).
-    let shared = unit
-        .shared_chain
-        .map(|chain| format!(":c{chain}"))
-        .unwrap_or_default();
-    let split = unit
-        .split_chain
-        .map(|chain| format!(":x{chain}"))
-        .unwrap_or_default();
-    format!(
-        "{}{}{}:{}/{}/{}/{}:{:?}:{:?}/{:?}:{}:{:?}:{:?}{}{frozen}{shared}{split}{}",
-        unit.def_id,
-        if unit.radiant { "*" } else { "" },
-        if unit.vanilla { "~" } else { "" },
-        view.attack,
-        view.max_health,
-        view.health,
-        view.armor,
-        view.keywords,
-        unit.stats_override,
-        unit.armor_override,
-        u8::from(unit.divine_shield_spent == Some(true)),
-        unit.counters,
-        unit.enchantments,
-        rides_signature(unit),
-        given_signature(state, unit),
-    )
+    if let Some(chain) = unit.shared_chain {
+        sign(signature, format_args!(":c{chain}"));
+    }
+    if let Some(chain) = unit.split_chain {
+        sign(signature, format_args!(":x{chain}"));
+    }
+    sign_given(signature, state, unit);
 }
 
 /// A side's non-default `search_signature` parts (mana, riders R844, locks, fatigue, graveyard; R1854003,
@@ -1430,7 +1620,11 @@ fn push_side_parts(state: &GameState, player: PlayerId, parts: &mut Vec<String>)
     {
         let piles = piles
             .iter()
-            .map(|pile| pile.iter().map(card_signature).collect::<Vec<_>>().join(","))
+            .map(|pile| {
+                let mut signature = String::new();
+                sign_cards(&mut signature, pile);
+                signature
+            })
             .collect::<Vec<_>>()
             .join("/");
         parts.push(format!("P{player}{piles}"));
@@ -1622,6 +1816,9 @@ fn head_parts(state: &GameState, seat: PlayerId) -> Vec<String> {
     ]
 }
 
+/// Room for a plain Unit's part, its view and its counters included.
+const UNIT_SIGNATURE_BYTES: usize = 256;
+
 impl SidePieces {
     fn of(auras: &AuraTable<'_>, player: PlayerId) -> Self {
         let state = auras.state();
@@ -1634,22 +1831,23 @@ impl SidePieces {
                     .unwrap_or(if unit.exertion.attacked { 1 } else { 0 });
                 // R1829000: a card a Stack pile uncovers keeps its id but is sick again, so its sickness is
                 // signed, lest two children differing only in it merge.
-                let exerted = format!(
-                    "{}{}{}",
-                    attacks,
-                    if unit.exertion.switched { 1 } else { 0 },
-                    if is_sick(state, unit) { "z" } else { "" }
+                let mut signature = String::with_capacity(UNIT_SIGNATURE_BYTES);
+                sign(
+                    &mut signature,
+                    format_args!(
+                        "{}:{}:{}/{}:{}{}{}:{}:",
+                        unit.id,
+                        unit.damage,
+                        unit.buffs.attack,
+                        unit.buffs.health,
+                        attacks,
+                        if unit.exertion.switched { 1 } else { 0 },
+                        if is_sick(state, unit) { "z" } else { "" },
+                        unit.position.map_or("ATK", |position| position.as_str()),
+                    ),
                 );
-                format!(
-                    "{}:{}:{}/{}:{}:{}:{}",
-                    unit.id,
-                    unit.damage,
-                    unit.buffs.attack,
-                    unit.buffs.health,
-                    exerted,
-                    unit.position.map_or("ATK", |position| position.as_str()),
-                    unit_play_signature(auras, unit),
-                )
+                sign_unit(&mut signature, auras, unit);
+                signature
             })
             .collect();
         let beside = fields_a_cleave(auras, opponent_of(player))
@@ -1675,7 +1873,9 @@ impl SidePieces {
                 } else {
                     ""
                 };
-                format!("{}{face}:{:?}", card_signature(card), card.counters)
+                let mut signature = card_signature(card);
+                sign(&mut signature, format_args!("{face}:{:?}", card.counters));
+                signature
             })
         });
         let mut rest: Vec<String> = Vec::new();
@@ -1693,15 +1893,11 @@ impl SidePieces {
 /// The parts after the sides': the seat's hand, its debt and what the whole game holds.
 fn tail_parts(state: &GameState, seat: PlayerId) -> Vec<String> {
     let mut parts: Vec<String> = Vec::new();
-    parts.push(format!(
-        "H{}",
-        state.players[seat]
-            .hand
-            .iter()
-            .map(card_signature)
-            .collect::<Vec<_>>()
-            .join(",")
-    ));
+    let hand = &state.players[seat].hand;
+    let mut held = String::with_capacity(1 + hand.len() * CARD_SIGNATURE_BYTES);
+    held.push('H');
+    sign_cards(&mut held, hand);
+    parts.push(held);
     // R5344001: holding a card that enters GIGA (four zones, two lanes wide, R3546000), the seat's zones
     // decide where it fits.
     if state.players[seat]

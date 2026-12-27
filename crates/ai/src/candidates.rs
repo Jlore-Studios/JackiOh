@@ -3,6 +3,7 @@
 //! (R4783040, R5691020, R5691021).
 
 use indexmap::{IndexMap, IndexSet};
+use jackioh_engine::Feature;
 use jackioh_engine::afflictions::{Affliction, Riders};
 use jackioh_engine::config::RANDOM_ATTACK_TARGET;
 use jackioh_engine::damage::strike_raise;
@@ -586,8 +587,8 @@ fn auspice(state: &GameState, seat: PlayerId, action: &ActionBody, judging: bool
 /// card before the Rock; not a card a play leaves no record of (R982) or with no definition. It keeps the
 /// chain's first step past a `branching` cut.
 fn bridges(state: &GameState, seat: PlayerId, card: &CardInstance) -> bool {
-    if !acting_with_flag(state, seat, |flags| flags.feng_shui)
-        || find_def(Some(state), &card.def_id).is_none()
+    if !acting_with_flag(state, seat, Feature::feng_shui, |flags| flags.feng_shui)
+        || jackioh_engine::find_def(Some(state), &card.def_id).is_none()
         || !subsystems::feng_shui::judged(state, card)
     {
         return false;
@@ -1582,7 +1583,7 @@ pub fn stands_down(state: &GameState, action: &ActionBody) -> bool {
         instance: unit.clone(),
     };
     let enemy = unit.controller.opponent();
-    let animating = animating_attackers(&AuraTable::per_read(state), enemy, &AI_EVAL);
+    let animating = animating_attackers(&AuraTable::lazy(state), enemy, &AI_EVAL);
     active_units_of(state, enemy)
         .into_iter()
         .chain(&animating)
@@ -1651,7 +1652,7 @@ fn could_attack_next_turn(state: &GameState, enemy: &CardInstance, target: &Atta
         && !(AI_EVAL.brittle_crumbles_before_swing && crumbles_before_swing(state, enemy, &view, false))
         && !(AI_EVAL.affliction_kills_before_swing
             && afflicted_before_swing(
-                &AuraTable::per_read(state),
+                &AuraTable::lazy(state),
                 enemy,
                 &view,
                 false,
