@@ -7,7 +7,7 @@ import "@testing-library/jest-dom/vitest";
 import { existsSync, readFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { beforeEach } from "vitest";
+import { afterAll, beforeEach } from "vitest";
 
 import { clearReadCache } from "../net/readCache.ts";
 import { loadWasmOnDemandForTests, loadWasmSync } from "../wasm/index.ts";
@@ -27,6 +27,29 @@ loadWasmOnDemandForTests(() => {
 export function setupLoadedEngine(): boolean {
   return engineLoaded;
 }
+
+const timers = new Set<ReturnType<typeof setTimeout>>();
+
+/** Node's own `start`, which also notes each timer it starts. */
+function noted<T extends typeof setTimeout | typeof setInterval>(start: T): T {
+  const wrapped = (...args: Parameters<typeof setTimeout>): ReturnType<typeof setTimeout> => {
+    const timer = start(...args);
+    timers.add(timer);
+    return timer;
+  };
+  // `util.promisify(setTimeout)` reads a symbol off it.
+  return Object.defineProperties(wrapped, Object.getOwnPropertyDescriptors(start)) as unknown as T;
+}
+
+/** Stops every timer the file has started. One left running (a sync's grace period, `cards/proficiencySync.ts`) fires once Vitest has taken `window` away, and fails the run with every test passing (#9544). */
+export function stopTimers(): void {
+  for (const timer of timers) clearTimeout(timer);
+  timers.clear();
+}
+
+globalThis.setTimeout = noted(globalThis.setTimeout);
+globalThis.setInterval = noted(globalThis.setInterval);
+afterAll(stopTimers);
 
 let reducedMotion = false;
 
