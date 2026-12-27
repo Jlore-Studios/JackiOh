@@ -4,9 +4,9 @@
 // account-gated screens (main.tsx's `Gated` screens with no public content) stay out of the sitemap
 // and are disallowed in `public/robots.txt` on purpose: a signed-out crawler gets sent to /login in
 // JS, which Search Console records as "Page with redirect". `/creator` is no route and falls through
-// to the 404 page (no rule, no canonical, R3127000's noindex page). R9229000: no screen but `/` and
-// the ones robots.txt blocks is served `/`'s HTML; a screen with nothing to index is served the
-// build's `noindex` page.
+// to the 404 page (no rule, no canonical, R3127000's noindex page). R9229000: a screen with nothing to
+// index is served the build's `noindex` page. R9506000: no rule serves `/`'s HTML, and the screens
+// robots.txt blocks are served the build's `signed-in` page.
 
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -14,7 +14,7 @@ import { fileURLToPath } from "node:url";
 
 import { describe, expect, it } from "vitest";
 
-import { NOINDEX_FILE, PUBLIC_PAGES, listedPages, sitemapXml } from "../../static-pages.ts";
+import { NOINDEX_FILE, PUBLIC_PAGES, SIGNED_IN_FILE, listedPages, sitemapXml } from "../../static-pages.ts";
 import { canonicalUrlFor } from "./head.ts";
 import { CHINESE_TWINS, chinesePathOf, hasChineseTwin, paths, plainPathOf } from "./navigate.ts";
 
@@ -139,10 +139,12 @@ describe("the indexed pages (#3485)", () => {
     }
   });
 
-  it("R9229000 serves /'s HTML only at / and where robots.txt blocks", () => {
-    const home = rules.filter(([, to]) => to === "/").map(([from = ""]) => from);
-    expect(home.length).toBeGreaterThan(0);
-    for (const from of home) expect(disallowed(from), `${from} is served as / and crawled`).toBe(true);
+  it("R9506000 serves /'s HTML only at /, and the signed-in page only where robots.txt blocks", () => {
+    expect(rules.filter(([, to]) => to === "/")).toEqual([]);
+    const target = `/${SIGNED_IN_FILE.replace(/index\.html$/u, "")}`;
+    const sent = rules.filter(([, to]) => to === target).map(([from = ""]) => from);
+    expect(sent.length).toBeGreaterThan(0);
+    for (const from of sent) expect(disallowed(from), `${from} is served the home page's head and crawled`).toBe(true);
   });
 
   it("R9229000 sends each screen with nothing to index to the noindex page, and lets a crawler read it", () => {

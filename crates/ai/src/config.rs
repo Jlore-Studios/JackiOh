@@ -2938,10 +2938,15 @@ pub const AI_DEATH_PROBE_NODES: usize = 24;
 pub const AI_PIECE_GRANT_PROBE_NODES: usize = 24;
 
 /// R2477000, R2565000: the most nodes a decision's turn-hook probes (`evaluate::turn_hook_prices`)
-/// spend: one per turn hook of each card on either board the seat can read with one, and a spawn
-/// (three nodes on a full unit row) more per own hand Unit or Field Spell with one. 24, as the Death
-/// probes', for a board with a few engines on both sides and the hand's.
+/// spend: one per turn hook of each card on either board the seat can read with one, one more per answer
+/// tried to a prompt it opens (R9457000), and a spawn (three nodes on a full unit row) more per own hand Unit
+/// or Field Spell with one. 24, as the Death probes', for a board with a few engines on both sides and the
+/// hand's.
 pub const AI_TURN_HOOK_PROBE_NODES: usize = 24;
+
+/// R9457000: the most prompts one probed turn-hook firing answers, each at its best; one still open past them
+/// leaves the hook unpriced. FvH #171 Plagiarized: Deep Crawler's Radiant asks three times.
+pub const AI_TURN_HOOK_PROBE_ANSWERS: usize = 4;
 
 /// R7981005: the Field Spells whose turn hook reads the backrow zones beside them, so a hand copy is priced
 /// in each open backrow zone of its controller's beside a taken one, each price keyed by that lane

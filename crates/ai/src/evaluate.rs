@@ -75,8 +75,8 @@ use crate::config::{
     AI_STAY_FIRING_PROBE_NODES, AI_STAY_FIRING_PROBES, AI_STAY_FIRING_REPEAT, AI_SUMMON_WATCH_STATS_KEY,
     AI_TAXED_PLAYS, AI_TRADED_BY_FIELD_CARDS, AI_TRAP_PROBE_ANSWERS, AI_TRAP_PROBE_ENEMY_UNIT_PLAYS,
     AI_TRAP_PROBE_NODES, AI_TRIGGER_PROBE_DAMAGE, AI_TRIGGER_PROBE_NODES, AI_TRIGGER_PROBE_SPELL,
-    AI_TRIGGER_PROBE_UNIT, AI_TURN_HOOK_PROBE_NODES, AI_UNPRICED_HELD_EFFECTS, AI_YARD_LAUNCH_PROBE_NODES,
-    AI_YARD_PROBES, EvalWeights, trace_cost,
+    AI_TRIGGER_PROBE_UNIT, AI_TURN_HOOK_PROBE_ANSWERS, AI_TURN_HOOK_PROBE_NODES, AI_UNPRICED_HELD_EFFECTS,
+    AI_YARD_LAUNCH_PROBE_NODES, AI_YARD_PROBES, EvalWeights, trace_cost,
 };
 use crate::crits::{crit_expected_share, crit_odds_in, crit_strike_in, printed_crit_odds, strike_pierces_in};
 use crate::observe::{HIDDEN_DEF_ID, INSTANCE_ID_PREFIX, number_after};
@@ -5030,7 +5030,7 @@ fn settled_after(before: &GameState, step: impl FnOnce(&mut EngineSink<'_>)) -> 
 }
 
 /// `settled_after` for one node: `None`: counter refused; `Some(None)`: the step panics (`note_sim_panic`),
-/// prompts or ends the game, which a probe neither answers nor prices.
+/// prompts or ends the game, which its callers neither answer nor price (R9457000: `hook_firing_price` does).
 fn settled_once(
     before: &GameState,
     counter: &dyn NodeCounter,
@@ -5107,6 +5107,8 @@ fn gain_since(after: &GameState, before: &GameState, owner: PlayerId, since: &Pr
 
 /// R2477000: one firing of `holder`'s `hook` on `before` (`gain_since`), queued as its controller's turn
 /// queues it (`queue_hook`, R68); one node, as in `settled_once`. R7388000: a chance card's at its odds.
+/// R9457000: a prompt it opens is answered at its best, a node an answer tried, and a staying card's answered
+/// firing never prices above 0: its answer is not a gain each turn repeats.
 fn hook_firing_price(
     before: &GameState,
     holder: &TriggerHolder,
@@ -5127,13 +5129,22 @@ fn hook_firing_price(
         };
         return Some(Some((1.0 - odds) * miss + odds * hit));
     }
-    let Some(after) = settled_once(before, counter, |sink| {
+    let Some(fired) = settled_raw(before, counter, false, |sink| {
         queue_hook(sink, holder, hook);
     })?
     else {
         return Some(None);
     };
-    Some(Some(gain_since(&after, before, holder.controller, since)))
+    let asked = fired.pending.is_some();
+    let Some(after) = answered_out(fired, AnswersTried::Drawn, AI_TURN_HOOK_PROBE_ANSWERS, counter)? else {
+        return Some(None);
+    };
+    let gain = gain_since(&after, before, holder.controller, since);
+    Some(Some(if asked && stays_on_field(before, &holder.card) {
+        gain.min(0.0)
+    } else {
+        gain
+    }))
 }
 
 /// R7388000: `card`'s `chance` as it reads now, in [0, 1]; `None` when it prints none.
@@ -7154,14 +7165,15 @@ fn armed(state: &GameState, trap_id: &str) -> bool {
         .is_some_and(|card| card.zone.z() == ZoneName::Field && card.face_up != Some(true))
 }
 
-/// R7322000: `state` with its open prompts answered as `tried` says, at most `AI_TRAP_PROBE_ANSWERS`.
+/// R7322000: `state` with its open prompts answered as `tried` says, at most `most` of them.
 /// `None`: counter spent; `Some(None)`: a prompt left or refused, or the game over.
 fn answered_out(
     mut state: GameState,
     tried: AnswersTried,
+    most: usize,
     counter: &dyn NodeCounter,
 ) -> Option<Option<GameState>> {
-    for _ in 0..AI_TRAP_PROBE_ANSWERS {
+    for _ in 0..most {
         if state.result.is_some() {
             return Some(None);
         }
@@ -7235,7 +7247,7 @@ fn stage_trap_event(
         }
     };
     match staged {
-        Some(after) => answered_out(after, AnswersTried::First, counter),
+        Some(after) => answered_out(after, AnswersTried::First, AI_TRAP_PROBE_ANSWERS, counter),
         None => Some(None),
     }
 }
@@ -7824,7 +7836,7 @@ fn quest_probe(
     else {
         return Some(None);
     };
-    let Some(after) = answered_out(after, AnswersTried::Drawn, counter)? else {
+    let Some(after) = answered_out(after, AnswersTried::Drawn, AI_TRAP_PROBE_ANSWERS, counter)? else {
         return Some(None);
     };
     let owner = card.controller;

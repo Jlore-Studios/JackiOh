@@ -6,6 +6,7 @@ import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
+import type { RunContent } from "@jackioh/run";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { DECK_SIZE } from "../wire/engineConfig.ts";
@@ -579,6 +580,53 @@ describe("what crosses", () => {
     const wasm = await loaded({ preview_sets: previewSets });
     wasm.previewSets(["Meditative"]);
     expect(previewSets).toHaveBeenCalledWith(JSON.stringify(["Meditative"]));
+  });
+});
+
+describe("#9462 the run's content", () => {
+  /** Each run binding that takes a content: its name, where the content's text lands, and a call of its wrapper. */
+  const RUN_CALLS: readonly (readonly [string, number, (wasm: Wasm, content: RunContent) => unknown])[] = [
+    ["run_check_setup", 2, (w, content) => w.runCheckSetup(ANY, ANY, content)],
+    ["run_slot_fill", 2, (w, content) => w.runSlotFill(ANY, ANY, content)],
+    ["run_create", 2, (w, content) => w.runCreate(ANY, ANY, content)],
+    ["run_reduce", 1, (w, content) => w.runReduce(ANY, content, ANY)],
+    ["run_fold", 1, (w, content) => w.runFold(ANY, content)],
+    ["run_fight_setup", 1, (w, content) => w.runFightSetup(ANY, content)],
+    ["run_score", 1, (w, content) => w.runScore(ANY, content)],
+    ["run_max_hp", 1, (w, content) => w.runMaxHp(ANY, content)],
+    ["run_shop_prices", 1, (w, content) => w.runShopPrices(ANY, content)],
+  ];
+
+  /** A content that counts how often it is written out. */
+  function counted(name: string) {
+    const written = vi.fn(() => ({ name }));
+    return { content: { toJSON: written } as unknown as RunContent, written, text: JSON.stringify({ name }) };
+  }
+
+  it("#9462 one content object is written out once across the nine run bindings", async () => {
+    const bindings = Object.fromEntries(RUN_CALLS.map(([name]) => [name, vi.fn((..._args: string[]) => "null")]));
+    const wasm = await loaded(bindings);
+    const { content, written, text } = counted("first");
+
+    for (const [, , invoke] of RUN_CALLS) invoke(wasm, content);
+
+    expect(written).toHaveBeenCalledTimes(1);
+    for (const [name, at] of RUN_CALLS) {
+      expect(bindings[name]?.mock.calls.map((args) => args[at]), name).toEqual([text]);
+    }
+  });
+
+  it("#9462 a different content object is written out afresh", async () => {
+    const runScore = vi.fn((_state: string, _content: string) => "0");
+    const wasm = await loaded({ run_score: runScore });
+    const first = counted("first");
+    const second = counted("second");
+
+    for (const { content } of [first, second, second, first]) wasm.runScore(ANY, content);
+
+    expect(first.written).toHaveBeenCalledTimes(1);
+    expect(second.written).toHaveBeenCalledTimes(1);
+    expect(runScore.mock.calls.map((args) => args[1])).toEqual([first.text, second.text, second.text, first.text]);
   });
 });
 

@@ -615,6 +615,7 @@ const DOOMSDAY_CLOCK: &str = "felinorsvshumans-144";
 /// FvH #196: its controller wins the game when its countdown ends.
 const SINGULARITY: &str = "felinorsvshumans-196";
 /// S++ #42: five countdowns, one at the start of each of the caster's next five turns.
+const DANGEROUS_VARIANT: &str = "felinorsvshumans-101";
 const FIVE_YEAR_PLAN: &str = "stinkyscapeplusplus-042";
 
 /// `reply_score` of `end`, a line of the AI's that passed the turn just before this one.
@@ -841,4 +842,34 @@ fn r8980000_a_cut_among_the_extra_replies_cuts_the_score() {
         let cut = passed_score(&ended, &create_node_counter(nodes, None));
         assert_eq!(cut, None, "{nodes} nodes");
     }
+}
+
+/// R9457000: each reply a countdown adds stops at the AI's own start-of-turn prompt too, and is read with it
+/// answered: no countdown's gain is then the gap between an answered state and an unanswered one.
+#[test]
+fn r9457000_each_countdowns_reply_is_scored_with_the_seats_prompt_answered() {
+    register_cards();
+    let mut s = scenario(json!({
+        "seed": "ai-r9457000-plan",
+        "p1": { "hand": [FIVE_YEAR_PLAN], "field": [DANGEROUS_VARIANT], "mana": 1, "library": library() },
+        "p2": { "library": library() },
+    }));
+    s.play(FIVE_YEAR_PLAN, json!({}));
+    if s.state().active == AI {
+        s.end_turn();
+    }
+    let ended = s.state().clone();
+    let counter = budget_counter();
+    passed_score(&ended, &counter).expect("a score");
+    let replies = 1 + AI_REPLY.countdown_groups;
+    let mut plain = ended.clone();
+    plain.delayed.clear();
+    let one = budget_counter();
+    passed_score(&plain, &one).expect("a score");
+    assert!(one.used() > 1, "PREMISE: its one reply answers the prompt");
+    assert_eq!(
+        counter.used(),
+        replies * one.used(),
+        "every reply answers the prompt"
+    );
 }
