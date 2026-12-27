@@ -36923,9 +36923,9 @@
       "kind": "build",
       "last_findings": [],
       "live": "building",
-      "owner": "claude-1",
-      "owner_since": "2026-12-27T11:40:23Z",
-      "owner_why": "its approval shipped `b66be863b71b`, and the last approver owns the merge, so it resolves the conflict",
+      "owner": "claude-8",
+      "owner_since": "2026-12-27T20:21:39Z",
+      "owner_why": "handed off from `claude-1`: `claude-1` is busy: its lanes are all taken",
       "pending_request": false,
       "planned_at": "2026-12-27T11:12:22Z",
       "planned_by": "`claude-1` (claude, `opus`, strong)",
@@ -39146,14 +39146,6 @@
         "reason": "`claude-1` stops mid-call: 5-hour usage is 40%, at or over its 40% cap outside its hours; it resets at 2026-12-27T20:00:00Z",
         "trail": "- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9627; cat .bot-notes.md | head -40; echo ----; git status; git log --oneline -4; git log --format='%h %p %s' -1; echo ----; grep -rn \\\"^<<<<<<<\\\\|^>>\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9627\\nprintf '## State\\\\nRevision for conflict on #9627: harness already committed merge 7c92b9a36 (main 7f803c9c2). acceptance.rs moved to crates/sc\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9627\\necho \\\"- diff verified same as reviewed; running scans (timed vs main's file), tools tests, fmt, clippy\\\" >> .bot-notes.md\\nF=crates/scans/test\u2026\n- said: Same times as before: 20.6 to 20.8 s with `main`'s file and 5.6 s merged, and all 182 scan tests pass. Now the tools crate, fmt, clippy and the repository checks.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9627\\ncargo fmt --check && echo FMT-OK\\ncargo clippy -p jackioh-tools -p jackioh-scans --all-targets -- -D warnings 2>&1 | grep -E \\\"^(error|warning)\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9627; echo \\\"- merged tree green: scans 182, golden:: 45, steered tests, fmt, clippy (tools+scans). Nothing to change. Done.\\\" >> .bot-notes.md; git \u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: two slow repository tests do the same work in a quarter of the time\"} --> Both tests check what they checked before, with much less waiting. - **Helper scan (`crates/scans/tests/acceptance.rs`):** each scanner returns at once when a row has no names of \u2026"
       },
-      "hold": {
-        "ends": "2026-12-27T21:09:47Z",
-        "lifted": "2026-12-27T20:01:44Z",
-        "owner": "claude-1",
-        "since": "2026-12-27T19:09:47Z",
-        "until": "2026-12-27T20:00:00Z",
-        "why": "5-hour usage is 53%, too close to its 40% cap outside its hours to start a long run (it starts under 30%)"
-      },
       "interruptions": 1,
       "issue": 9560,
       "kind": "revise",
@@ -39166,10 +39158,10 @@
         "provider": "claude-1"
       },
       "pending_request": false,
-      "provider": "claude-1",
+      "provider": "claude-8",
       "queued_at": "2026-12-27T11:40:23Z",
       "round_tier": "",
-      "run_id": "52156415570",
+      "run_id": "pending:689d3a80-1798402858",
       "runs_on": "ubuntu-latest",
       "session": {
         "action": "revise",
@@ -39189,7 +39181,7 @@
         "run": "52127076937"
       },
       "source": "conflict",
-      "started_at": "2026-12-27T19:00:53Z",
+      "started_at": "2026-12-27T20:21:39Z",
       "stop_requested": false,
       "taken_asks": [],
       "verdict_rounds": 0,
@@ -41770,9 +41762,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-27T20:20:45Z",
+    "at": "2026-12-27T20:21:39Z",
     "url": "",
-    "what": "spot-check #9696 on claude-7"
+    "what": "revise #9627 on claude-8"
   },
   "last_sweep": {
     "at": "2026-12-27T20:11:32Z",
