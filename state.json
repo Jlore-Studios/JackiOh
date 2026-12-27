@@ -38547,6 +38547,7 @@
       "run_id": "52103091677",
       "runs_on": "ubuntu-latest",
       "source": "",
+      "spot_check_n": 1650,
       "started_at": "2026-12-27T11:40:54Z",
       "stop_requested": false,
       "taken_asks": [],
@@ -65634,9 +65635,33 @@
         "title": "Patch: a phone's screen stays on during a live match, a queue wait and a Puzzle Rush, so it no longer locks and drops the player",
         "tries": 0,
         "verdict": "clean"
+      },
+      {
+        "approver": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-1",
+          "tier": "strong"
+        },
+        "builder": {
+          "family": "claude",
+          "provider": "claude-1"
+        },
+        "difficulty": "medium",
+        "every": 5,
+        "head": "659312b2725be9610702a66be421860ce61cc377",
+        "issue": 9561,
+        "merged_at": "2026-12-27T12:51:48Z",
+        "n": 1650,
+        "pr": 9619,
+        "queued_at": "2026-12-27T12:51:48Z",
+        "sha": "9765aa36f207fd75349dcbab73dc1b7ddb1eb746",
+        "status": "queued",
+        "title": "Patch: a move sent on a connection that has silently died reconnects within seconds, instead of leaving the player to lose on the disconnect clock",
+        "tries": 0
       }
     ],
-    "count": 1649
+    "count": 1650
   },
   "statistics": {
     "at": "2026-12-27T12:51:25Z"
