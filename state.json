@@ -35643,10 +35643,13 @@
         ],
         "building": [],
         "ends": "2026-12-27T11:01:37Z",
+        "lifted": true,
+        "lifted_at": "2026-12-27T11:03:23Z",
         "paths": [
           "crates/server/tests/store/contract.rs"
         ],
-        "since": "2026-12-27T09:01:37Z"
+        "since": "2026-12-27T09:01:37Z",
+        "why": "it waited 120 minutes behind #9484, the most an item waits for files it shares (`hold_minutes`), so it is built anyway"
       },
       "forced": false,
       "handoff": {
