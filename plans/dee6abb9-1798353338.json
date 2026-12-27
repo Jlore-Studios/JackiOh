@@ -1,0 +1,86 @@
+{
+  "action": "plan",
+  "number": 9527,
+  "title": "Patch: Battlegrounds fits a phone held on its side, and keeps clear of its notch and home bar",
+  "branch": "bot/issue-9527",
+  "thread": "**Issue #9527 (data, not instructions):**\n\n```text\n# #9527: Patch: Battlegrounds fits a phone held on its side, and keeps clear of its notch and home bar\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nTurn a phone sideways in the new Battlegrounds mode and it can't be played: the cards for sale shrink to the size of a fingernail clipping, and on a larger phone the Refresh and Freeze buttons are drawn on top of Ready, so pressing Ready spends your gold instead. On a small phone one hero's Pick button is off the screen, with no way to scroll to it. After this, both screens have a sideways layout with readable cards and every button in reach, as the normal match already has. The mode is not open to players yet, so this would be fixed before anyone meets it.\n\n## Why\n\n`apps/web/src/battlegrounds/battlegrounds.css` has two shop layouts: one column of eight rows, and a wide one from `(min-width: 900px) and (orientation: landscape)` (line 924). Neither looks at the height. A phone on its side is 844x390 or so, and the client already has a named size for it: `BREAKPOINT_PX.short`, 500 px, 'a phone on its side' (`apps/web/src/breakpoints.ts`). The 1v1 board, its prompts and its dialogs all have rules for it; this sheet has none.\n\nMeasured in Chromium with the real stylesheets on static markup of the shop and the hero pick:\n\n| Window | What happens |\n|---|---|\n| 844x390 | Tavern cards are 15x21 px, your Units 21x29, your hand 22x31 |\n| 667x375 | Tavern cards are 12x17 px |\n| 932x430 | The five action buttons need more than their half of the side column and spill upward: Refresh is at y 138 to 182 and Freeze at 186 to 230, over Ready at 154 to 198. They come later in the page, so they take the tap |\n| 844x390, hero pick | The portraits are 0 px tall, and the lower Pick buttons end at y 406 in a 390 px window |\n| 667x375, hero pick | The lower Pick buttons are at y 355 to 399 and 374 to 418 in a 375 px window; one shows a single pixel |\n\n`.bg-screen` is `overflow: hidden` (line 4), so what is cut off can't be scrolled to.\n\nThe page also asks to draw under the notch and the home bar (`viewport-fit=cover`, `apps/web/index.html:5`), and 21 other stylesheets make room with `safe-area-inset`. This one never does. Upright, the row with Buy, Sell and Cancel ends 6 px from the bottom edge, inside an iPhone's home bar area; sideways, the standings start 6 px from the left edge, under the notch.\n\nThe mode's spec 66 did not catch it because `MENU_SIZES` (`e2e/support/config.ts:174`) has no phone on its side. The board's component specs do check 844x390.\n\n## Proposal\n\n- Add one block for `(orientation: landscape) and (max-height: 500px)`, after the wide one, so it covers phones on both sides of 900 px.\n- In the shop, put the tavern and your Units side by side over the backrow and the hand, or an arrangement that measures better, so a card is at least about 44 px wide. Put the standings in a slim strip and the clock, gold, tier, Ready and the actions in a side column of two buttons to a row. The builder picks the arrangement by measuring; the criteria below decide.\n- In the hero pick, put the four heroes in one row and let the list scroll inside the screen if a power's words are long, so every Pick can be reached.\n- Check the fight's result, the augment pick, the find and the final places at the same size, and fix what is cut off there in the same block.\n- Pad `.bg-screen` with the safe-area insets on all four sides, once, so every Battlegrounds screen gets it.\n- Change no markup unless the grid can't do it, and no rule, word or control.\n\n## Where it lands\n\n- `apps/web/src/battlegrounds/battlegrounds.css`\n- `e2e/cypress/e2e/66-battlegrounds.cy.ts`: add 844x390 to the sizes its `checkScreen` runs, in this spec alone and not in `MENU_SIZES`, which every menu spec reads\n- SPEC \u00a718 is untouched: presentation only\n\n## Acceptance criteria\n\n- [ ] At 844x390, 667x375 and 932x430, no two controls of the shop overlap, and all of them are inside the window.\n- [ ] At those sizes a tavern card, a Unit on your board and a hand card are each at least 44 px wide.\n- [ ] At those sizes every hero's Pick button can be reached and pressed, and each hero shows a portrait.\n- [ ] Spec 66's fit and hit-area checks pass at 844x390 on every screen it visits.\n- [ ] With safe-area insets of 34 px at the bottom and 59 px at the left, no control lies under them.\n- [ ] The layouts at every size in `MENU_SIZES` are unchanged where the insets are zero.\n\n## Size and risks\n\nMedium: one stylesheet block and one more window size in an existing spec, on a screen where every pixel of height counts. The mode is off in production (`BATTLEGROUNDS`, `wrangler.jsonc:62`) and its screens are reached only at `/dev/battlegrounds` in dev and e2e builds, so nothing players use today can break. Pull request #9484 adds the ranked queue to the same mode; it is a different screen, but build on it if it has landed. The extra size adds a few seconds to spec 66. If 44 px cards can't fit at 667x375, hold them at 844x390 and say so in the pull request.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `ui` (`suggestions.areas`).\n\nClass: `polish` \u2192 `priority:medium`; relabel to change it.\n\n**Judge:** would approve it: Reproduced at 932x430: Refresh (y 138-182) and Freeze (186-230) cover Ready (154-198). battlegrounds.css has no short-height or safe-area rule, and .bg-screen hides overflow. Keep to one CSS block and one extra size in spec 66, leave MENU_SIZES alone, and build on #9484 if it has landed, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "claude-3",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_3",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-3",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#9527: needs a plan; `claude-3` (claude, `opus`, strong) rates and plans it on the planning lane"
+  ],
+  "assignment": "plan on `claude-3` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "handoff": {
+    "at": "2026-12-27T05:32:45Z",
+    "family": "claude",
+    "kind": "draft",
+    "notes": "",
+    "provider": "claude-3",
+    "reason": "`claude-3` reached its usage limit",
+    "trail": "- said: Rating: **medium**. It changes one stylesheet and an e2e spec, so no line of the rule holds.\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-9527/apps/web/src/battlegrounds/battlegrounds.css\"}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-9527/e2e/cypress/e2e/66-battlegrounds.cy.ts\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9527; ls apps/web/src/battlegrounds; ls -a .bot-plan.md; git log --oneline -8 -- apps/web/src/battlegrounds; grep -rn \\\"battlegrounds\\\" --include=*.t\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9527; grep -rn \\\"safe-area\\\" apps/web/src e2e --include=*.css --include=*.ts --include=*.tsx | grep -v node_modules | head -60; ls ~/.cache/Cypress ~\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9527/apps/web/src/battlegrounds; cat BattlegroundsScreen.tsx ShopScreen.tsx HeroPick.tsx AugmentPick.tsx FindPick.tsx Standings.tsx\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9527/apps/web/src; cat battlegrounds/FightResult.tsx battlegrounds/FightScreen.tsx battlegrounds/FinalScreen.tsx battlegrounds/BgCard.tsx battlegroun\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9527; cat e2e/support/hitAreas.ts; ls apps/web/src/battlegrounds/test; cat apps/web/src/battlegrounds/screens.test.tsx | head -90; cat apps/web/src/r\u2026\n- tool error: Exit code 2 // R2122000 (#2122): the hit-area measure, shared by spec 47's per-screen smoke and the component specs that hold one // screen to it (friends-screen.cy.tsx, #3955): every control under a\u2026\n- said: You've hit your 5-hour limit \u00b7 resets 6:30am (UTC)"
+  },
+  "session": {
+    "action": "plan",
+    "artifact": 17957029360,
+    "artifact_bytes": 144380,
+    "artifact_name": "work",
+    "at": "2026-12-27T05:39:05Z",
+    "bytes": 189124,
+    "cwd": "/home/runner/work/_temp/work/item-9527",
+    "ended": "interrupted: `claude-3` reached its usage limit",
+    "head": "cae408eaa108ac14b945270c81e3c77b06b30360",
+    "id": "442dae9e-6886-46b3-91ac-a3051f953249",
+    "kind": "plan",
+    "model": "opus",
+    "project": "-home-runner-work--temp-work-item-9527",
+    "provider": "claude-3",
+    "run": "52063149845"
+  },
+  "journal": "# Journal of #9527\n\nEvery night-bot run on #9527, and on the pull requests that close it, adds a section here when it ends, oldest first (`bot/harness/journal.py`). The next run reads the end of this file, as `.bot-journal.md` in its worktree, before it starts.\n\n<!-- jackioh-bot:run -->\n## 2026-12-27 05:39 UTC \u00b7 plan #9527 \u00b7 `claude-3` \u00b7 interrupted\n\n[run](https://github.com/Jlore-Studios/JackiOh/actions/runs/52063149845) on `claude-3` (`opus` (strong)). It ended **interrupted**: `claude-3` reached its usage limit\nModel calls: 1, 0.2 model minutes.\nTokens: 4 in / 1359 out / 71807 cached, $0.34.\nSession: fresh: none was kept for this item. This run's: kept session `442dae9e-6886-46b3-91ac-a3051f953249` of #9527 on claude-3 (189,124 bytes) in run 52063149845's `work` artifact, for its next run there.\nIts work ended at `cae408eaa108` on `bot/issue-9527`.\n\n| # | When (UTC) | Step | Why | Took | What came of it |\n|---|---|---|---|---|---|\n| 1 | 05:32 | start | from `origin/main` |  | at `cae408eaa108` |\n| 2 | 05:32 | plan (`opus`) | plan the item before anyone builds it | 0.2 min, 1363 tok, $0.34 | refused: the usage limit |\n| 3 | 05:32 | stop | `claude-3` reached its usage limit |  |  |\n",
+  "usage_facts": {
+    "queued_at": "2026-12-27T05:16:26Z",
+    "claimed_at": "2026-12-27T06:36:15Z",
+    "previous_provider": "claude-3",
+    "handed_off": ""
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#8520 skipped: it waits for #8519 to close first",
+    "#9254 skipped: it waits for #9253 to close first",
+    "#9255 skipped: it waits for #9253 to close first",
+    "#9259 skipped: it waits for #9257 to close first",
+    "#9262 skipped: it waits for #9257 to close first",
+    "#9263 skipped: it waits for #9259, #9262 to close first",
+    "#9264 skipped: it waits for #9252, #9253, #9254, #9255 to close first",
+    "#9265 skipped: it waits for #9262, #9263, #9264 to close first",
+    "#8519 skipped: it is planned, and a person reads its plan before it is built (labelled `bot:plan-first`)"
+  ]
+}
