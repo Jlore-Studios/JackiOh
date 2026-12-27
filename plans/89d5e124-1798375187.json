@@ -1,0 +1,83 @@
+{
+  "action": "plan",
+  "number": 9570,
+  "title": "Patch: the AI stops spending removal on a Unit Frozen forever, and Tributes its own first",
+  "branch": "bot/issue-9570",
+  "thread": "**Issue #9570 (data, not instructions):**\n\n```text\n# #9570: Patch: the AI stops spending removal on a Unit Frozen forever, and Tributes its own first\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nSome cards Freeze a Unit forever: it stays on the board but can never attack, switch position or use its Activate again. The practice AI still counts all of that Unit's Health as worth something. So it will destroy a huge enemy Unit that is already out of the game and leave a live one standing next to it.\n\nFor example, you have a 12/12 Frozen forever and a healthy 4/4. Hard draws Hit Job (Destroy a Unit) and destroys the 12/12. The same mistake happens on its own side: asked to Tribute one Unit, it gives up a live 4/4 and keeps a 14/14 that can never act again.\n\nOnce this is built, the AI treats a Unit Frozen forever as nearly spent. Its removal goes to Units that can still hurt it, and its own Frozen Units are the first it Tributes.\n\n## Why\n\n- `unit_worth_in` (`crates/ai/src/evaluate.rs:1375`) starts from `w.health * view.health` for every Unit. A Frozen Unit loses only its Attack, through `can_swing` (`evaluate.rs:238`). Nothing in `crates/ai/src` reads `freeze::frozen_forever` or `FROZEN_FOREVER`.\n- `activation_price` (`evaluate.rs:891`) checks that the card has an ability and Durability left, never whether it is Frozen. R2246000 says a Unit Frozen forever never activates again while it stays on the field.\n- Measured on `main` at 8660fd066 with throwaway scenes at `AI_GATE_BUDGET`, AI to move with 5 mana and Hit Job (core-016) in hand:\n  - A 12/12, a 14/14 or a 25/25 Frozen forever beside a live 4/4: the Frozen one was destroyed on every seed (2 of 2, 2 of 2 and 3 of 3).\n  - A Frozen 7/7 or 8/9 beside the 4/4, or any of the four up to 14/14 beside a live 7/7: the live one was destroyed. The mistake starts once the dead Unit's Health outweighs the live Unit.\n  - Own side, The Rock (core-066, Tribute 1) in hand with an own 14/14 Frozen forever and an own 4/4: the 4/4 was Tributed on 2 of 2 seeds.\n- `unit_worth` with the decision's own prices, before and after the Unit is Frozen forever: Genn 30.80 to 14.00, Tubbs 26.40 to 12.00, Miner mk5 6.00 to 6.00. Freezing Miner mk5 forever reads as no gain at all, though it ends its Activate for the game.\n- Players meet this in ordinary games. Absolute Zero (S #2, cost 2) is in the AI's decks: Hard cast it 164 times in the sweep reports under `training/history/`. Radiant Shiversteel (VG #43), Radiant Unstable and Stable Potion (VG #74, #75) and the Permafrost token also Freeze forever.\n\nPart to keep small: this is one new weight in the evaluation. No later card has to satisfy anything new.\n\n## Proposal\n\n1. Add a weight to `EvalWeights`, for example `frozen_forever_share`, for the share of its Health and Armor a Unit Frozen forever still counts. Start low, since the body is still Tribute fodder and could be bounced or made Vanilla. Keep the full value in `GREEDY_EVAL`, the frozen yardstick.\n2. Apply it in `unit_worth_in` only when `freeze::frozen_forever(unit)` holds and the Unit's view has no Taunt. A Taunt Unit still blocks, so it keeps its full Health.\n3. Make `activation_price` 0 for a card Frozen forever, a Field Spell included (R9131001).\n4. Leave what still works while Frozen as it is: Auras, turn hooks, triggers and Deaths are priced apart.\n5. Leave an ordinary Freeze and a Freeze for several turns exactly as they are, since those Units thaw (R1174000, R4170000).\n\n## Where it lands\n\n- `crates/ai/src/evaluate.rs` (`unit_worth_in`, `activation_price`) and `crates/ai/src/config.rs` (the weight, its `GREEDY_EVAL` value and pin)\n- `crates/ai/tests/ai/freeze.rs` for the scenes\n- `crates/ai/README.md`, where it describes `can_swing` and Frozen Units\n- One ruling in the issue's block and its paragraph in `spec/pending/`; SPEC \u00a79.9, \u00a76.1 Frozen, R1848000, R2246000\n\n## Acceptance criteria\n\n- [ ] With Hit Job in hand, an enemy 12/12, 14/14 or 25/25 Frozen forever and a live enemy 4/4, the AI destroys the 4/4 on every seed tried.\n- [ ] With The Rock in hand, an own 14/14 Frozen forever and an own live 4/4, the AI Tributes the 14/14.\n- [ ] A Unit Frozen forever that has Taunt keeps its full Health in `unit_worth`.\n- [ ] `unit_worth` of Miner mk5 falls when it is Frozen forever.\n- [ ] A Unit Frozen for one turn, or for several, scores to the bit as before.\n- [ ] `GREEDY_EVAL` scores every position as before.\n- [ ] One screen by `training/improve.md` (forced pairs on `stinkyscape-002` fit), recorded in the weight's comment. If it is inconclusive, the scenes settle it.\n\n## Size and risks\n\nSmall: one weight, two reads and about six scene tests. The main risk is pricing the body too low, so that the AI ignores a Frozen Unit about to be freed by a bounce or a Vanilla; a share above 0 covers that. Seeded AI fixtures that hold a forever Freeze may move and need recording again.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `ai` (`suggestions.areas`).\n\nClass: `ai` \u2192 `priority:low`; relabel to change it.\n\n**Judge:** would approve it: Confirmed: unit_worth_in (evaluate.rs:1379) counts full Health for a Unit Frozen forever, and activation_price (:891) never reads Frozen, though R2246000 bars its Activate for good; no ruling chose this. Keep it to one weight; leave Taunt and ordinary Freezes as they are, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "claude-3",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_3",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-3",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#9570: needs a plan; `claude-3` (claude, `opus`, strong) rates and plans it on the planning lane"
+  ],
+  "assignment": "plan on `claude-3` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-27T10:10:52Z",
+    "claimed_at": "2026-12-27T12:40:32Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [
+    "#9581: now waits behind #9484, #9634, #9636 and #9637, which edit the same files (`crates/server/src/config.rs`, `crates/server/README.md`, `crates/server/src/api/ranked.rs` and 1 more), until 08:26 at most",
+    "#9583: now waits behind #9484, #9634, #9636 and #9637, which edit the same files (`crates/server/src/api/http.rs`, `crates/server/src/config.rs`, `crates/server/README.md` and 3 more), until 08:26 at most",
+    "#9584: now waits behind #9484, #9619 and #9634, which edit the same files (`spec/09-architecture/9.5-matchmaking-lifecycle.md`, `docs/implicit-states.md`, `docs/architecture.md` and 1 more), until 08:26 at most",
+    "#9588: now waits behind #9484, #9634, #9636 and #9637, which edit the same files (`crates/server/README.md`, `crates/server/src/db/migrate.rs`, `crates/server/src/db/pg.rs` and 5 more), until 08:25 at most"
+  ],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#8520 skipped: it waits for #8519 to close first",
+    "#9254 skipped: it waits for #9253 to close first",
+    "#9255 skipped: it waits for #9253 to close first",
+    "#9259 skipped: it waits for #9257 to close first",
+    "#9262 skipped: it waits for #9257 to close first",
+    "#9263 skipped: it waits for #9259, #9262 to close first",
+    "#9264 skipped: it waits for #9253, #9254, #9255 to close first",
+    "#9265 skipped: it waits for #9262, #9263, #9264 to close first",
+    "#9598 skipped: it waits for #9596 to close first",
+    "#9599 skipped: it waits for #9596 to close first",
+    "#9600 skipped: it waits for #9596 to close first",
+    "#9601 skipped: it waits for #9596, #9597, #9598, #9599 to close first",
+    "#9602 skipped: it waits for #9601 to close first",
+    "#9603 skipped: it waits for #9602 to close first",
+    "#9604 skipped: it waits for #9603 to close first",
+    "#9605 skipped: it waits for #9602 to close first",
+    "#9606 skipped: it waits for #9605 to close first",
+    "#9607 skipped: it waits for #9602 to close first",
+    "#9608 skipped: it waits for #9607 to close first",
+    "#9609 skipped: it waits for #9602 to close first",
+    "#9610 skipped: it waits for #9609 to close first",
+    "#9611 skipped: it waits for #9602 to close first",
+    "#9612 skipped: it waits for #9611 to close first",
+    "#9613 skipped: it waits for #9602 to close first",
+    "#9614 skipped: it waits for #9613 to close first",
+    "#9615 skipped: it waits for #9602 to close first",
+    "#9616 skipped: it waits for #9615 to close first",
+    "#8519 skipped: it is planned, and a person reads its plan before it is built (labelled `bot:plan-first`)"
+  ]
+}
