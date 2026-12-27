@@ -41150,10 +41150,12 @@
           "provider": "claude-4",
           "tier": "strong"
         },
-        "at": "2026-12-27T20:31:24Z",
+        "at": "2026-12-27T21:07:46Z",
         "built_by": "claude-4",
         "by": "`claude` (strong)",
-        "sha": "e77a3adde0ec5517ccae7467409f05ba731bcb37"
+        "carried_from": "e77a3adde0ec5517ccae7467409f05ba731bcb37",
+        "resolved_by": "`claude` (strong)",
+        "sha": "7d866e7dc1e6fc3b5de0f2b48bd8e4039cd6ca0a"
       },
       "died": 0,
       "difficulty": "hard",
