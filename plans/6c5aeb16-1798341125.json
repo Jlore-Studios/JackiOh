@@ -1,0 +1,72 @@
+{
+  "action": "build",
+  "number": 9509,
+  "title": "Patch: Unit name plates stop blurring the art behind them, so a full board costs a phone less to draw",
+  "branch": "bot/issue-9509",
+  "thread": "**Issue #9509 (data, not instructions):**\n\n```text\n# #9509: Patch: Unit name plates stop blurring the art behind them, so a full board costs a phone less to draw\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nMost Units on the board show their name on a small dark strip across the bottom of the art. The strip also blurs the picture behind it, all the time and on every such Unit, and the browser has to redo that blur whenever the board moves. On a phone with a full board that is steady work for an effect about ten pixels tall under a dark tint, where it can hardly be seen.\n\nOnce this is built, the strip is plain and slightly darker. Names read the same, and a busy board takes less work to draw.\n\n## Why\n\n**Part to keep small and measure first: the look of the plate, and the saving on a real board.**\n\n- `apps/web/src/cards/cards.css:2197-2205` gives `.card-name-compact-translucent` a `backdrop-filter: blur(4px)` under a 55% black fill. `MinionFace.tsx:327` puts that class on every Unit that shows its name and wears no full-art look. With default settings that is every Common, Rare, Epic and Token Unit: 743 of the catalog's 897.\n- The repository already treats this as expensive. `apps/web/src/index.css` (R5128000) turns every backdrop blur off under Low graphics, calling it \"the costliest thing a compositor draws each frame\".\n- #6128 removed the same blur from the hover plate while it is hidden (`cards.css:2225-2227`), \"so the browser composites none on every card nobody sees\". The plate that is always visible kept its own.\n- **Measured** in headless Chrome (software drawing) at 390x844 and 3x pixels, with ten tiles over a moving layer, three runs each of 6 s:\n\n| | GPU process, ms a frame | All processes, ms a frame |\n|---|---|---|\n| Plain plate | 1.5 to 1.6 | 1.9 to 2.6 |\n| Blurred plate | 3.7 to 4.1 | 4.1 to 5.7 |\n\n  This is a synthetic page, not the game, so it shows the direction and not the size of the gain on a phone.\n- The rule has no `-webkit-` form, so a Safari that needs the prefix already draws the plate without the blur.\n- R3339000 asks for a plate that is \"smaller and translucent\". It does not ask for a blur.\n- One more is always on: the lesson bar has `backdrop-filter: blur(8px)` behind a fill that is 90 to 94% opaque (`apps/web/src/practice/practice.css:576-584`), so almost nothing of it shows.\n\n## Proposal\n\n- Remove the blur from `.card-name-compact-translucent` and raise its fill a little (about 0.62 instead of 0.55), so a name over bright art reads at least as well as today.\n- Remove the blur from the lesson bar.\n- Leave alone the hover plate, which blurs one card at a time while it shows, and the Dormant veil, whose filter is what greys the card.\n\n## Where it lands\n\n- `apps/web/src/cards/cards.css`, `apps/web/src/practice/practice.css`\n- `apps/web/src/cards/fullArtBoard.test.tsx` (it holds the plate's fill at 0.55)\n\n## Acceptance criteria\n\n- [ ] At rest, a board of ten Common to Epic Units has no element with a computed `backdrop-filter`.\n- [ ] The plate is still translucent, the same size and in the same place (R3339000).\n- [ ] The hover plate and a Dormant card look as they do today.\n- [ ] The pull request gives the busy board's frame figures before and after, from the existing busy-board spec (`e2e/cypress/e2e/50-busy-board-frames.cy.ts`), and before and after pictures of a name over a bright and a dark picture.\n\n## Size and risks\n\nVery small: two CSS rules and one test value. The only visible change is a slightly darker, unblurred strip. If the real board shows no gain, the change is still harmless, and the pull request should say so.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `ui` (`suggestions.areas`).\n\nClass: `polish` \u2192 `priority:medium`; relabel to change it.\n\n**Judge:** would approve it: Confirmed: cards.css:2201 blurs behind every static Unit name plate; R3339000 asks only for smaller and translucent, and index.css (R5128000) calls such blur the costliest thing drawn each frame. Keep it to the two CSS rules and the test value, and measure the busy board before and after, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "claude-1",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN",
+  "family": "claude",
+  "shared": true,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-1",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    },
+    "build": {
+      "provider": "claude-1",
+      "model": "sonnet",
+      "effort": "high",
+      "tier": "medium"
+    },
+    "review": {
+      "provider": "claude-1",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    }
+  },
+  "routing": [
+    "#9509: needs a plan; `claude-1` (claude, `opus`, strong) rates and plans it in a lane of `claude-1` and, unless the plan stops it, `claude-1` (claude, `sonnet`, medium) builds it in the same run, in a fresh session: one lane"
+  ],
+  "assignment": "plan on `claude-1` (claude, `opus`, strong); build on `claude-1` (claude, `sonnet`, medium); review on `claude-1` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "own_review_next": true,
+  "usage_facts": {
+    "queued_at": "2026-12-27T03:04:32Z",
+    "claimed_at": "2026-12-27T03:12:33Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [
+    "#9510 needs a plan"
+  ],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#8520 skipped: it waits for #8519 to close first",
+    "#9254 skipped: it waits for #9253 to close first",
+    "#9255 skipped: it waits for #9253 to close first",
+    "#9259 skipped: it waits for #9257 to close first",
+    "#9262 skipped: it waits for #9257 to close first",
+    "#9263 skipped: it waits for #9259, #9262 to close first",
+    "#9264 skipped: it waits for #9252, #9253, #9254, #9255 to close first",
+    "#9265 skipped: it waits for #9262, #9263, #9264 to close first",
+    "#8519 skipped: it is planned, and a person reads its plan before it is built (labelled `bot:plan-first`)"
+  ]
+}
