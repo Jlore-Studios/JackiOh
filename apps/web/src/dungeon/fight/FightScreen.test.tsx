@@ -876,3 +876,32 @@ describe("#2925 a fight paces the AI as practice does", () => {
     expect(screen.queryByTestId("offer-draw")).toBeNull();
   });
 });
+
+describe("R9486000 a dungeon fight's faces come from its seed", () => {
+  it("R9486000 a remount resumes with the same two faces", async () => {
+    const heroPortraits = (): (string | null)[] =>
+      ["hero-you", "hero-opponent"].map(
+        (id) => screen.getByTestId(id).querySelector(".hero-portrait")?.getAttribute("data-portrait") ?? null,
+      );
+    const faces = async (): Promise<(string | null)[]> => {
+      await screen.findByTestId(fightTestid.screen);
+      await waitFor(() => {
+        expect(heroPortraits()).not.toContain(null);
+      });
+      return heroPortraits();
+    };
+    const random = vi.spyOn(Math, "random").mockReturnValue(0);
+    renderFight(fightHost([], false, "failed"), fakeDungeon(vi.fn(() => null)));
+    const before = await faces();
+    cleanup();
+
+    // A reload: a fresh page, whose `Math.random` answers otherwise.
+    random.mockReturnValue(0.999);
+    const again = fightHost([], false, "started");
+    renderFight(again, fakeDungeon(vi.fn(() => null)));
+
+    expect(await faces()).toEqual(before);
+    expect(again.starts()).toHaveLength(0);
+    random.mockRestore();
+  });
+});

@@ -1061,6 +1061,19 @@ fn unread_params(
     cards: &BTreeMap<String, String>,
     by_engine: &dyn Fn(&str, &str) -> bool,
 ) -> Vec<String> {
+    // Built once: the modules that declare each `const ID`, and the modules each module names.
+    let mut declares: BTreeMap<&str, Vec<&String>> = BTreeMap::new();
+    let mut names: BTreeMap<&String, Vec<&String>> = BTreeMap::new();
+    for (name, code) in cards {
+        for after in code.split("const ID: &str = \"").skip(1) {
+            if let Some((id, _)) = after.split_once('"') {
+                declares.entry(id).or_default().push(name);
+            }
+        }
+        let words = code_words(code).into_iter();
+        let named = words.filter_map(|word| Some(cards.get_key_value(word)?.0));
+        names.insert(name, named.collect());
+    }
     let mut unread = Vec::new();
     for (id, card) in catalog.as_object().expect("the catalog is an object") {
         let keys = card["params"]
@@ -1068,17 +1081,11 @@ fn unread_params(
             .into_iter()
             .flatten()
             .filter_map(|param| param["key"].as_str());
-        let own = format!("const ID: &str = \"{id}\"");
-        let mut open: Vec<&String> = cards
-            .iter()
-            .filter(|(_, code)| code.contains(&own))
-            .map(|(name, _)| name)
-            .collect();
+        let mut open = declares.get(id.as_str()).cloned().unwrap_or_default();
         let mut reached: BTreeSet<&String> = BTreeSet::new();
         while let Some(name) = open.pop() {
             if reached.insert(name) {
-                let words = code_words(&cards[name]);
-                open.extend(cards.keys().filter(|other| words.contains(other.as_str())));
+                open.extend(&names[name]);
             }
         }
         for key in keys {
@@ -4768,28 +4775,25 @@ fn live_played_type_off_definition_sites(path: &str, text: &str) -> Vec<String> 
         !func.starts_with("script_kept_") && !func.starts_with("script_v")
     };
     if !lines.iter().enumerate().any(|(index, line)| {
-        is_live(index)
-            && (line.contains("GameEventType::CardPlayed") || line.contains("GameEventType::CardResolved"))
+        (line.contains("GameEventType::CardPlayed") || line.contains("GameEventType::CardResolved"))
+            && is_live(index)
     }) {
         return Vec::new();
     }
     let mut bound: Vec<String> = Vec::new();
     for (index, line) in lines.iter().enumerate() {
-        if is_live(index)
-            && let Some(name) = def_of_binding(line)
+        if let Some(name) = def_of_binding(line)
+            && is_live(index)
         {
             bound.push(name);
         }
     }
     let mut sites = Vec::new();
     for (index, line) in lines.iter().enumerate() {
-        if !is_live(index) {
-            continue;
-        }
         let reads = line.contains("card_type_of_face(")
             || line.contains("def_of(") && line.contains(".type_")
             || bound.iter().any(|name| bound_type_read(line, name));
-        if !reads || played_type_read_waived(&lines, index) {
+        if !reads || played_type_read_waived(&lines, index) || !is_live(index) {
             continue;
         }
         sites.push(format!("{path}:{}", index + 1));

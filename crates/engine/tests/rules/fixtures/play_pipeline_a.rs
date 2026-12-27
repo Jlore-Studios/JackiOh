@@ -116,6 +116,8 @@ pub struct Pa {
     /// Quickdraw copies (§6.2) for log-folded games.
     pub q_bolt: CardDef,
     pub q_palantir: CardDef,
+    /// R9456000: a (1) Unit, (3) Embiggened.
+    pub swell: CardDef,
 }
 
 pub static PA: LazyLock<Pa> = LazyLock::new(|| Pa {
@@ -170,6 +172,12 @@ pub static PA: LazyLock<Pa> = LazyLock::new(|| Pa {
     watcher: def(5034, "watcher", "Field Spell", json!({})),
     q_bolt: def(5035, "q-bolt", "Spell", json!({ "cost": 1 })),
     q_palantir: def(5036, "q-palantir", "Field Spell", json!({})),
+    swell: def(
+        5037,
+        "swell",
+        "Unit",
+        json!({ "cost": { "base": 1, "embiggen": 3 } }),
+    ),
 });
 
 /// The defs in `Pa`'s field order.
@@ -212,6 +220,7 @@ pub static PA_DEFS: LazyLock<Vec<CardDef>> = LazyLock::new(|| {
         pa.watcher.clone(),
         pa.q_bolt.clone(),
         pa.q_palantir.clone(),
+        pa.swell.clone(),
     ]
 });
 

@@ -24,7 +24,7 @@ Any call outside a decision passes
 module, the `jackioh` tools, and this crate's tests (dev-dependency).
 
 Every AI number is a named constant (CLAUDE.md rule 9): `AI_BUDGET`, `AI_GATE_BUDGET`, `AI_SEARCH`,
-`AI_DETERMINIZE`, `AI_MULLIGAN`, `AI_MULLIGAN_CURVE`, `AI_MULLIGAN_TRIBUTE_ALLOWANCE`, `AI_DEATH_PROBE_NODES`, `AI_TURN_HOOK_PROBE_NODES`
+`AI_DETERMINIZE`, `AI_MULLIGAN`, `AI_MULLIGAN_CURVE`, `AI_MULLIGAN_TRIBUTE_ALLOWANCE`, `AI_DEATH_PROBE_NODES`, `AI_TURN_HOOK_PROBE_NODES`, `AI_TURN_HOOK_PROBE_ANSWERS`
 and `AI_ACTIVATION_PROBE_NODES`, `AI_WRAP_UP_SHARE`, `AI_WON_SCORE_SHARE`, `AI_FINALIST_RESERVE_DIVISOR`, `AI_PRICING_SHARE_DIVISOR` and `AI_LOST_EXTRA_WORLDS` in `src/config.rs`, and
 the deck, gate, sweep and development-run numbers in their modules (`AI_DECK` in `deck.rs`, `AI_GATE` in `gate.rs`,
 `AI_SWEEP` in `sweep.rs`, `AI_DEV_RUN` in `dev_run.rs`), with the Duos gate's `DUOS_GATE_GAMES_SMOKE`,
@@ -155,7 +155,9 @@ leaving a countdown waiting (an effect "in N turns" with its public badge, R1181
 on copies whose countdowns come due at the seat's next turn start, the soonest first (#1995, R8980000):
 each group of one wait adds what its firing changes, at `AI_REPLY.countdown_share` per turn it still waits
 past its owner's next turn start, and past `AI_REPLY.countdown_groups` groups the later ones count with the
-last, at the farthest wait. With none waiting, or the game over in the reply, nothing changes. A Dormant card (R1839000) acts in no line and threatens no face until
+last, at the farthest wait. With none waiting, or the game over in the reply, nothing changes. A reply that ends on
+the seat's own start-of-turn prompt, a countdown's copy included, is scored with it answered (`at_next_decision`,
+R9457000). A Dormant card (R1839000) acts in no line and threatens no face until
 it wakes, but the evaluation counts it as the unit it wakes as, `slumber_turn_share` of it per turn left
 on its countdown, or `slumber_waiting_share` with none (R2380000), and a hand card's face uplift (#1143)
 counts at the share of the countdown it would enter with (`landing_share`, R5224003). A Unit standing in the backrow
@@ -306,6 +308,9 @@ for each controller (R4024000); the first two count once for each
 time its controller's turn runs them (`multipliers::extra_runs`, Joint Filing's extra runs, R821), read on
 the state evaluated, and the third once; `material` adds `AI_EVAL.turn_hook` of it for a readable
 backrow card, and `unit_worth` for a unit, so an enemy engine is worth more to answer and an own one more to keep.
+A prompt a firing opens is answered at its best for its holder (`answered_out`, at most
+`AI_TURN_HOOK_PROBE_ANSWERS`, each answer tried a node of the same slice), and a staying card's answered
+firing never prices above 0 (R9457000); a prompt left open leaves the hook unpriced.
 A hook of a card that prints a `chance` (`rolled_odds`) fires twice instead, a node each, its `chance` tuned
 to its floor and to certain (`odds_firing_price`), and prices `(1 − p)·miss + p·hit` at the chance as it
 reads now, a hit that ends the game in its controller's loss at `-AI_EVAL.lethal_threat` (R7388000): one
@@ -338,7 +343,9 @@ Activate's use once for each turn its decision's root expects the game to run on
 reads `expected_turns_left` once on its probe world into `Prices::stay_turns` (the fewer of the turns each hero
 lasts at the other board's `face_threat` and of the turns each player has before the turn cap), and
 `stay_firings` counts each turn past the next at `AI_EVAL.stay_turn_share` of the one before, never past its
-Brittle count or its Durability left; a unit, a Trap and any call outside a decision count one.
+Brittle count; a unit, a Trap and any call outside a decision count one. An Activate counts by `stay_uses`:
+only the turns its cooldown lets it be used, each at that turn's own share, and never more uses than its
+Durability left (R9458000).
 A rest-of-game effect either side holds (`ModifierKind::StartOfTurnEffect`, R458) counts over the same turns
 at the same share (R9020000): `held_effects_worth` prices one firing at `AI_EVAL.start_of_turn_effect` over
 `AI_HELD_EFFECT_FLAT_FIRINGS` (1.5), leaves out the first turn once the effect has run, since the reply played

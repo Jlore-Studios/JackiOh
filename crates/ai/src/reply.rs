@@ -36,9 +36,9 @@ use crate::evaluate::{
 use crate::lethal::{deft_ready_switch, ready_gap};
 use crate::simulate::{
     AnswersTried, LineStatus, SimStep, best_auto_answer, charge_announced, line_status, note_sim_panic,
-    ranks_every_card, simulate, surcharge_nodes,
+    own_prompt_answered, ranks_every_card, simulate, surcharge_nodes,
 };
-use crate::types::NodeCounter;
+use crate::types::{NodeCounter, StoppedBy};
 use jackioh_engine::combat::sweep_weight;
 use jackioh_engine::damage::{ProjectedPools, project_hit, project_strike, strike_raise};
 use jackioh_engine::damage_rules::near_attack_armor;
@@ -1388,8 +1388,33 @@ pub fn simulate_reply(
     Some(current)
 }
 
-/// Scores a closed line after opponent's reply, evaluated at next decision (`coming_mana`).
-/// `None` when the counter ran out.
+/// R9457000: where the reply `after` leaves `seat`, a prompt of its own turn start answered at its best
+/// (`own_prompt_answered`), so the turn start it holds up runs on to the seat's main phase. One it cannot
+/// answer stays open; `None` once the counter is spent on it.
+fn at_next_decision(
+    after: GameState,
+    seat: PlayerId,
+    counter: &dyn NodeCounter,
+    prices: &Prices,
+) -> Option<GameState> {
+    let asked = after.result.is_none()
+        && after.active == seat
+        && after
+            .pending
+            .as_ref()
+            .is_some_and(|pending| pending.player_id == seat);
+    if !asked {
+        return Some(after);
+    }
+    match own_prompt_answered(&after, seat, counter, prices) {
+        Some((answered, _)) => Some(answered),
+        None if counter.stopped_by() == StoppedBy::Exhausted => Some(after),
+        None => None,
+    }
+}
+
+/// Scores a closed line after opponent's reply, evaluated at next decision (`coming_mana`), the seat's own
+/// start-of-turn prompt answered (R9457000). `None` when the counter ran out.
 pub fn reply_score(
     end: &GameState,
     seat: PlayerId,
@@ -1409,6 +1434,7 @@ pub fn reply_score(
         0
     };
     let after = simulate_reply(end, seat, counter, hidden, prices)?;
+    let after = at_next_decision(after, seat, counter, prices)?;
     let mut last = replied_score(end, &after, seat, unspent, prices);
     let mut score = last;
     // R8980000: the countdowns still waiting at the next decision are scored again, fired, the soonest
@@ -1421,6 +1447,7 @@ pub fn reply_score(
         }
         let fired = with_countdowns_due(end, seat, &waiting[..count]);
         let refired = simulate_reply(&fired, seat, counter, hidden, prices)?;
+        let refired = at_next_decision(refired, seat, counter, prices)?;
         let next = replied_score(end, &refired, seat, unspent, prices);
         let share = (0..wait).fold(1.0, |share, _| share * AI_REPLY.countdown_share);
         score += share * (next - last);

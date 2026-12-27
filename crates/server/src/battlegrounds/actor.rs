@@ -12,11 +12,11 @@ use indexmap::IndexMap;
 use tokio::sync::{mpsc, oneshot};
 
 use jackioh_run::battlegrounds::{
-    BgAction, BgEntry, BgPhase, BgState, BgStep, BgView, bg_bot_action, bg_bot_step, bg_content_version,
-    bg_step, bg_view,
+    BgAction, BgEntry, BgFightView, BgPhase, BgState, BgStep, BgView, bg_bot_action, bg_bot_step,
+    bg_content_version, bg_step, bg_view,
 };
 use jackioh_shared::host::battlegrounds::{
-    BgClientMessage, BgErrorCode, BgFacts, BgFightView, BgHost, BgHostEvent, BgHostOutput, BgServerMessage,
+    BgClientMessage, BgErrorCode, BgFacts, BgHost, BgHostEvent, BgHostOutput, BgServerMessage,
 };
 use jackioh_shared::host::timer::{TimerCommand, TimerKey};
 

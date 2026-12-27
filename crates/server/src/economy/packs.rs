@@ -232,7 +232,8 @@ fn records_after(records: &mut PackRecords, pack: PackKind, opening: &PackOpenin
 /// wallet that cannot cover the whole spend is 409, writing nothing (§14.1). A keyed buy (R2124000)
 /// takes the account's lock first, so a retry racing its first try waits for it (after its turn,
 /// R2378000), then answers a committed key as it did then and keeps a new buy's answer in its
-/// transaction. A buy with no key takes no lock and keeps nothing.
+/// transaction. A buy with no key takes no lock and keeps nothing. The packs are written in one
+/// batched grant, so the statements do not grow with `count`.
 pub async fn buy_pack_once(
     app: &App,
     profile_id: &str,
@@ -262,22 +263,25 @@ pub async fn buy_pack_once(
         })
         .await?
         .ok_or_else(|| ApiError::new(ApiErrorCode::Conflict, "not enough Jlore for a card pack"))?;
-    let mut unopened = 0;
-    for _ in 0..count {
-        unopened = tx
-            .economy_inventory_grant(&InventoryGrant {
-                profile_id: profile_id.to_string(),
-                item,
-                key: key.clone(),
-                delta: 1,
-                reason: EconomyReason::PackPurchase,
-                reference: reference.clone(),
-                dev: false,
-                at,
-            })
-            .await?
-            .ok_or_else(|| ApiError::internal("the inventory refused a bought pack"))?;
-    }
+    let grant = InventoryGrant {
+        profile_id: profile_id.to_string(),
+        item,
+        key: key.clone(),
+        delta: 1,
+        reason: EconomyReason::PackPurchase,
+        reference,
+        dev: false,
+        at,
+    };
+    tx.economy_inventory_grant_all(&vec![grant; count]).await?;
+    // Read after the write, which holds the row: a buy with no key takes no account lock.
+    let unopened = tx
+        .economy_inventory_get(profile_id)
+        .await?
+        .into_iter()
+        .find(|entry| entry.item == item && entry.key == key)
+        .ok_or_else(|| ApiError::internal("the inventory refused a bought pack"))?
+        .count;
     let bought = BoughtPack {
         pack: pack.name().to_string(),
         jlore,

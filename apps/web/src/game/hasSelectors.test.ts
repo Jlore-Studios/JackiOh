@@ -5,6 +5,9 @@
 // and the living game's phone budget (R3351000) broke by hundreds of milliseconds a frame. A compound
 // with a class, an id, an attribute or a type keeps Blink's invalidation to the elements it names.
 // jsdom matches no selector the way Blink invalidates it, so this reads every stylesheet as text.
+//
+// #9421: nor does a mark on `.game` end in a universal compound. `.game[data-hit-stop="true"]
+// .fx-layer *` made Chromium restyle everything under the game root each time the mark changed.
 
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { dirname, join, relative } from "node:path";
@@ -163,6 +166,23 @@ function gameAnchored(css: string): string[] {
   return selectorsOf(css).filter((selector) => compoundsOf(selector).slice(0, -1).some((compound) => /\.game(?![\w-])/.test(compound) && compound.includes(":has(")));
 }
 
+/**
+ * Selectors where a mark on the game root (an attribute on a `.game` compound, one inside `:not()`
+ * included) has a combinator after it and the last compound is universal (#9421). A `.game` named only
+ * inside a later functional pseudo-class (`:not(…, .game[x] .y)`) is not where the selector starts.
+ */
+function markAnchored(css: string): string[] {
+  return selectorsOf(css).filter((selector) => {
+    const compounds = compoundsOf(selector);
+    const last = compounds[compounds.length - 1];
+    return (
+      last !== undefined &&
+      universal(last) &&
+      compounds.slice(0, -1).some((compound) => /\.game(?![\w-])/.test(functionalsOf(compound).rest) && compound.includes("["))
+    );
+  });
+}
+
 describe("#3633 the stylesheets' :has() selectors", () => {
   it("#3633 the reader flags a :has() followed by a universal compound and nothing else", () => {
     const sheet = `
@@ -210,5 +230,42 @@ describe("#3633 the stylesheets' :has() selectors", () => {
   it("#3633 no :has() on the game root has a combinator after it", () => {
     const found = cssFiles(SRC).flatMap((path) => gameAnchored(readFileSync(path, "utf8")).map((selector) => `${relative(SRC, path)}: ${selector}`));
     expect(found).toEqual([]);
+  });
+});
+
+describe("#9421 the stylesheets' marks on the game root", () => {
+  it("#9421 the reader flags a mark on the game root followed by a universal compound, and nothing else", () => {
+    const sheet = `
+      .game[data-hit-stop="true"] .fx-layer * { animation-play-state: paused; }
+      .table > .game[data-x] > * { margin: 0; }
+      .game[data-x] .zone ::before { content: ""; }
+      .game:not([data-reduced-motion="true"]) > :not(.zone) { margin: 0; }
+      @media (max-width: 600px) { .game[data-x] * { margin: 0; } }
+      .game[data-x] .zone, .game[data-x]::after, .game .zone > *, .games[data-x] * { margin: 0; }
+      .app-shell--wide[data-game-host] > *, :root[data-dragging] * { margin: 0; }
+      .fx-layer[data-paused][data-paused="true"] * { animation-play-state: paused; }
+      .board .rail:not(.game[data-replay="true"] .rail) > :not(.x) { margin: 0; }
+    `;
+    expect(markAnchored(sheet)).toEqual([
+      '.game[data-hit-stop="true"] .fx-layer *',
+      ".table > .game[data-x] > *",
+      ".game[data-x] .zone ::before",
+      '.game:not([data-reduced-motion="true"]) > :not(.zone)',
+      ".game[data-x] *",
+    ]);
+  });
+
+  it("#9421 no mark on the game root is followed by a universal compound", () => {
+    const found = cssFiles(SRC).flatMap((path) => markAnchored(readFileSync(path, "utf8")).map((selector) => `${relative(SRC, path)}: ${selector}`));
+    expect(found).toEqual([]);
+  });
+
+  it("#9421 the hit-stop pauses the effects layer by its own mark, at the weight it had", () => {
+    const css = readFileSync(join(SRC, "game", "board.css"), "utf8").replace(/\/\*[\s\S]*?\*\//g, " ");
+    const pausing = [...css.matchAll(/\{[^{}]*animation-play-state:\s*paused[^{}]*\}/g)].flatMap((block) => {
+      const before = css.slice(0, block.index);
+      return selectorsOf(`${before.slice(Math.max(before.lastIndexOf("}"), before.lastIndexOf("{")) + 1)}{}`);
+    });
+    expect(pausing).toContain('.fx-layer[data-paused][data-paused="true"] *');
   });
 });

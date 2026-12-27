@@ -8,7 +8,7 @@ use serde_json::{Value, json};
 use tokio::time::Duration;
 
 use jackioh_run::battlegrounds::{
-    BgAction, BgPace, BgPhase, BgState, bg_bot_action, bg_shop_seconds, bg_view,
+    BgAction, BgFightView, BgPace, BgPhase, BgState, bg_bot_action, bg_shop_seconds, bg_view,
 };
 use jackioh_run::config::{BG_AUGMENT_ROUNDS, BG_HERO_SECONDS, BG_SEATS_MAX, BG_SHOP_SECONDS_MAX};
 use jackioh_server::api::http::ApiError;
@@ -24,7 +24,7 @@ use jackioh_server::config::{
     MATCH_OVER_CLOSE_CODE, RATING_START, REMATCH_OFFER_TTL_MS, SEAT_TAKEN_CLOSE_CODE,
 };
 use jackioh_server::seats::Seat;
-use jackioh_shared::host::battlegrounds::{BgFightView, BgServerMessage};
+use jackioh_shared::host::battlegrounds::BgServerMessage;
 
 use jackioh_server::actor::ws_server::SOCIAL_PATH;
 use jackioh_server::db::fake::FakeTables;

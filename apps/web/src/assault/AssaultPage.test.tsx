@@ -25,8 +25,9 @@ vi.mock("./store.ts", async (importOriginal) => ({
 }));
 
 vi.mock("./fight/FightScreen.tsx", () => ({
-  AssaultFightScreen: ({ onAction, onLeave }: AssaultFightScreenProps) => (
+  AssaultFightScreen: ({ looks, onAction, onLeave }: AssaultFightScreenProps) => (
     <div>
+      <output data-testid="stand-in-looks">{JSON.stringify(looks)}</output>
       <button type="button" onClick={() => { onAction({ kind: "fightOver", won: true, turns: 4 }); }}>Stand-in win</button>
       <button type="button" onClick={onLeave}>Stand-in menu</button>
     </div>
@@ -43,6 +44,7 @@ function fakeAssault(over: Partial<Assault> = {}): Assault {
     state: null,
     record: RECORD,
     records: { [DAY.date]: RECORD },
+    looks: null,
     unkept: false,
     start: vi.fn(() => null),
     act: vi.fn(() => null),
@@ -218,4 +220,12 @@ describe("#8948 the Tower's screens and the page's scroll", () => {
     expect(tryAgain).toHaveBeenCalledTimes(1);
     expect(atLost.scrollTo).not.toHaveBeenCalled();
   });
+});
+
+it("R9486000 the fight is given the attempt's looks", () => {
+  const looks = { portrait: "gary", cosmetics: null };
+  const state: AssaultState = { setup: setupOf({ source: "saved" }), level: 1, phase: "fight", beaten: [], turns: 0 };
+  mockedAssault.mockReturnValue(fakeAssault({ state, looks }));
+  render(<AssaultPage />);
+  expect(screen.getByTestId("stand-in-looks")).toHaveTextContent(JSON.stringify(looks));
 });
