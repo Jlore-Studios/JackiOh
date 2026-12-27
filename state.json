@@ -38018,6 +38018,8 @@
       "stop_requested": false
     },
     "9619": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-27T10:06:21Z",
@@ -38031,8 +38033,11 @@
         "trail": "ngs/R1441.md\"}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-9561/apps/web/src/game/net.test.ts\", \"limit\": 260}\n- Grep: {\"pattern\": \"R1441|R6914000|R8942000|^describe\\\\(|runTimers|delays\\\\(\\\\)|pending\\\\(\\\\)\", \"path\": \"/home/runner/work/_temp/work/item-9561/apps/web/src/game/net.test.ts\", \"output_mode\": \"content\"}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-9561/apps/web/src/duos/socket.test.ts\"}\n- Bash: {\"command\": \"cat spec/rulings/R2686000.md spec/rulings/R6914000.md spec/rulings/R8942000.md; ls spec/pending | head; sed -n 1,200p docs/implicit-states.md | grep -n -i -E \\\"match socket|^\\\\| N|^## |N\u2026\n- Bash: {\"command\": \"grep -n -i -E \\\"unanswered|goes quiet|no ack|may not have gone|R1441|R6914000\\\" spec/09-architecture/9.3-engine-requirements.md spec/09-architecture/9.5-matchmaking-lifecycle.md\"}\n- Bash: {\"command\": \"grep -n -i -E \\\"socket|^\\\\| N|8942\\\" docs/implicit-states.md | head -90; cat spec/pending/9413.md; cat spec/rulings/R9*.md 2>/dev/null | head -5; ls spec/rulings | tail -5; grep -rn \\\"cr\u2026\n- Bash: {\"command\": \"grep -n -E \\\"^## |^### |^\\\\| N[0-9]+ |8942|match socket machine|client's|net\\\\.ts|What moves\\\" docs/implicit-states.md | cut -c1-400\"}\n- Bash: {\"command\": \"ls spec/rulings | sort -V | tail -3; grep -rn \\\"createWakeProbe\\\\|WAKE_PROBE_MS\\\\|WakeProbe\\\\b\\\" apps/web/src --include=*.ts --include=*.tsx | grep -v \\\"\\\\.test\\\\.\\\"; cat spec/pending/94\u2026\n- Bash: {\"command\": \"cat apps/web/src/net/abandon.ts; grep -n -E \\\"pending\\\\(\\\\)|delays|runTimers|scheduled|setTimeout|concede|ABANDON_TIMEOUT|it\\\\(\\\" apps/web/src/net/abandon.test.ts | head -90\"}\n- Bash: {\"command\": \"grep -rn \\\"createMatchClient\\\\|createDuosClient\\\\|useMatch(\\\\|useDuosMatch(\\\" apps/web/src --include=*.ts --include=*.tsx | grep -v \\\"\\\\.test\\\\.\\\\|^apps/web/src/game/net.ts\\\\|^apps/web/s\u2026\n- said: The planner's approach matches the code. `createWakeProbe` has a single timer slot, and every ending already calls `cancel()` or `dispose()`. I'm implementing it now as ruling R9561000.\n- Bash: {\"command\": \"python3 - <<'EOF'\\nimport pathlib\\np = pathlib.Path(\\\"apps/web/src/game/net.ts\\\")\\ns = p.read_text()\\n\\ndef sub(old, new, count=1):\\n global s\\n assert s.count(old) == count, (old, s.cou\u2026\n- Bash: {\"command\": \"python3 - <<'EOF'\\nimport pathlib\\np = pathlib.Path(\\\"apps/web/src/duos/socket.test.ts\\\")\\ns = p.read_text()\\nfor old, new in [\\n ('a move (co-op)', 'a co-op move'),\\n ('an ack (co-op), \u2026\n- Bash: {\"command\": \"python3 - <<'EOF'\\nimport pathlib\\nfor f in [\\\"apps/web/src/game/net.test.ts\\\",\\\"apps/web/src/duos/socket.test.ts\\\"]:\\n p = pathlib.Path(f); s = p.read_text()\\n s = s.replace('(): unknow\u2026\n- said: All 223 tests in the three files pass, including the untouched `abandon.test.ts`. Next are the spec and docs edits.\n- Bash: {\"command\": \"cat spec/rulings/R9520000.md | head -20; cat spec/README.md | sed -n '/Adding a ruling/,+40p'; cat spec/09-architecture/9.3-engine-requirements.md | sed -n 1,12p; sed -n 321,348p docs/im\u2026\n- Bash: {\"command\": \"grep -rn \\\"implicit-states\\\" crates/tools/tests crates/tools/src scripts/ci-scope.sh | head; sed -n 1,27p docs/implicit-states.md | cut -c1-600\"}\n- Bash: {\"command\": \"grep -nE \\\"^R?0*(1441|2686000|6914000)\\\\b|R1441|R2686000\\\" crates/tools/ruling-notes-unrewritten.txt | head; wc -c spec/rulings/R1441.md spec/rulings/R2686000.md\\npython3 - <<'EOF'\\nimpo\u2026\n- Bash: {\"command\": \"grep -n -i -E \\\"probe|R1441|R6914000|wake\\\" apps/web/README.md | cut -c1-500 | head; grep -rn \\\"probes only\\\\|only a page wake\\\\|page wake\\\" spec/09-architecture docs/architecture.md | c\u2026\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-9561/apps/web/README.md\", \"offset\": 1246, \"limit\": 6}\n- said: Spec, rulings and comment checks pass. Now the neighbouring web tests, typecheck and lint.\n- Bash: {\"command\": \"pnpm --dir apps/web test src/game/net.test.ts src/duos/socket.test.ts src/net/abandon.test.ts src/routes/match.test.tsx src/duos/DuosRoute.test.tsx src/together/WatchRoute.test.tsx src/t\u2026\n- Bash: {\"command\": \"cp apps/web/src/game/net.ts /tmp/net.ts.keep && sed -i 's/(probe !== null \\\\&\\\\& !awaiting)) return;/probe !== null) return;/' apps/web/src/game/net.ts && pnpm --dir apps/web test src/ga\u2026\n- said: Removing the new call, or the wake takeover rule, makes the new tests fail, so they test the change. Something in the typecheck or lint step ran out of memory, so I'm rerunning the two separately.\n- Bash: {\"command\": \"git diff apps/web/src/game/net.ts apps/web/src/duos/socket.ts docs/implicit-states.md | cut -c1-260; free -g\"}\n- Bash: {\"command\": \"(pnpm --dir apps/web typecheck > /tmp/tc.log 2>&1; echo \\\"typecheck exit $?\\\"; tail -15 /tmp/tc.log); (NODE_OPTIONS=--max-old-space-size=8192 pnpm exec eslint apps/web/src/game/net.ts ap\u2026\n- Bash: {\"command\": \"python3 - <<'EOF'\\nimport pathlib\\np = pathlib.Path(\\\"docs/implicit-states.md\\\"); s = p.read_text()\\nold = '\\u203a \\\"R9561000 a socket already closing when the wait ends is replaced at o\u2026\n- said: Typecheck passes with a larger Node heap (at the default 2 GB it ran out of memory before reporting anything). Last, CI's classify gate:\n- Bash: {\"command\": \"git add -N spec/pending/9561.md spec/rulings/R9561000.md && cargo jackioh classify --base origin/main --claims 2>&1 | tail -15; git reset -q; git status --short | tail -3\", \"timeout\": 60\u2026\n- Bash: {\"command\": \"git show --stat --format=%s 27ed0ead3 | head -20; ls patches/pending 2>/dev/null | head; grep -n -i -E \\\"fragment|^Patch|\\\\`Patch:\\\" docs/issues-and-patches.md | head -20\"}\n- Bash: {\"command\": \"cat >> .bot-notes.md <<'EOF'\\n\\n## State\\nDone, nothing left to build. The plan was followed as written (createWakeProbe.expectAnswer, both clients, tests in both\\nfiles, R9561000 + pend\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: a move sent on a connection that has silently died reconnects within seconds, instead of leaving the player to lose on the disconnect clock\"} --> In 1v1 and co-op, a move that hears nothing back for 5 s now makes the client check the socket. It sends a \u2026"
       },
       "issue": 9561,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-27T10:47:15Z",
         "from_run": "52092429915",
         "gates": [
           {
@@ -38154,7 +38159,11 @@
         "source": "build",
         "until": "2026-12-27T11:16:09Z"
       },
+      "pending_request": false,
+      "provider": "claude-1",
       "queued_at": "2026-12-27T10:46:09Z",
+      "run_id": "pending:a2db60f2-1798368402",
+      "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
         "artifact": 17970323503,
@@ -38172,6 +38181,9 @@
         "provider": "claude-1",
         "run": "52092429915"
       },
+      "started_at": "2026-12-27T10:47:15Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -38185,9 +38197,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-27T10:44:26Z",
+    "at": "2026-12-27T10:47:15Z",
     "url": "",
-    "what": "review #9552 on claude-6"
+    "what": "review #9619 on claude-1"
   },
   "last_sweep": {
     "at": "2026-12-27T10:37:56Z",
