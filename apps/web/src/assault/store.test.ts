@@ -260,9 +260,9 @@ it("R4733000 Continue clears the hold, so a reload after it applies nothing more
 
 // A kept attempt from before the hold key: the R4581001 reload tests above still pass without it.
 
-it("R4581001 the records keep the last history_days days", () => {
+it("R4581001 the records keep the last history_weeks dates", () => {
   const days: Record<string, AssaultRecord> = {};
-  for (let day = 1; day <= CONSTANTS.historyDays + 3; day += 1) {
+  for (let day = 1; day <= CONSTANTS.historyWeeks + 3; day += 1) {
     const date = `2026-11-${String(day).padStart(2, "0")}`;
     days[date] = { ...RECORD, date };
   }
@@ -271,7 +271,7 @@ it("R4581001 the records keep the last history_days days", () => {
   const assault = mount();
   const kept = Object.keys(assault.current.records);
 
-  expect(kept).toHaveLength(CONSTANTS.historyDays);
+  expect(kept).toHaveLength(CONSTANTS.historyWeeks);
   expect(kept[0]).toBe("2026-11-04");
   expect(Object.keys((JSON.parse(window.localStorage.getItem(ASSAULT_RECORDS_KEY) ?? "null") as { days: object }).days)).toEqual(kept);
 });
@@ -387,23 +387,131 @@ describe("reopening the Assault page", () => {
 
 // #5005: the Assault's attempt as docs/implicit-states.md §16 maps it.
 
-it("R4581000 a start sent from a day screen left open past UTC midnight is refused and shows the new day", () => {
-  vi.setSystemTime(new Date("2026-11-23T23:59:00Z"));
+// R9498000: the week, Monday to Sunday, is what the store deals. 2026-11-23 is a Monday.
+
+const WEDNESDAY = "2026-11-25";
+const SUNDAY_NOON = "2026-11-29T12:00:00Z";
+const NEXT_MONDAY = "2026-11-30";
+
+function beginOn(assault: { current: Assault }, date: string, startLevel = 1): void {
+  expect(press(() => assault.current.start({ date, deck: ["core-001"], source: "dayDeck", startLevel }))).toBeNull();
+}
+
+function winFight(assault: { current: Assault }): void {
+  expect(press(() => assault.current.act({ kind: "fight" }))).toBeNull();
+  expect(press(() => assault.current.act({ kind: "fightOver", won: true, turns: 3 }))).toBeNull();
+}
+
+it("R9498000 two days of one week share the tower, the deck's date and the record, and the next Monday starts empty", () => {
   const assault = mount();
-  expect(assault.current.day.date).toBe("2026-11-23");
+  beginOn(assault, DAY.date);
+  expect(press(() => assault.current.act({ kind: "abandon" }))).toBeNull();
 
-  // The open screen's Start still names yesterday.
-  vi.setSystemTime(new Date("2026-11-24T00:01:00Z"));
-  const refused = press(() => assault.current.start({ date: "2026-11-23", deck: ["core-001"], source: "dayDeck", startLevel: 1 }));
+  vi.setSystemTime(new Date("2026-11-26T12:00:00Z"));
+  const thursday = reload();
+  expect(thursday.current.day.date).toBe(DAY.date);
+  expect(thursday.current.record).toEqual({ date: DAY.date, best: 0, checkpoints: [], attempts: 1, repelledOn: null });
+  beginOn(thursday, DAY.date);
+  expect(thursday.current.record.attempts).toBe(2);
+  expect(press(() => thursday.current.act({ kind: "abandon" }))).toBeNull();
+  expect(press(() => thursday.current.tryAgain())).toBeNull();
+  expect(bindingFixtures.assaultDayDeck).toHaveBeenLastCalledWith(DAY.date);
+  expect(thursday.current.state?.setup).toMatchObject({ date: DAY.date, attempt: 3 });
+  expect(press(() => thursday.current.act({ kind: "abandon" }))).toBeNull();
 
-  expect(refused?.say()).toBe("A new day's Assault has begun. Look it over and start again.");
-  expect(assault.current.day.date).toBe("2026-11-24");
+  vi.setSystemTime(new Date(`${NEXT_MONDAY}T00:00:00Z`));
+  const next = reload();
+  expect(next.current.day.date).toBe(NEXT_MONDAY);
+  expect(next.current.record).toEqual({ date: NEXT_MONDAY, best: 0, checkpoints: [], attempts: 0, repelledOn: null });
+  expect(next.current.records[DAY.date]?.attempts).toBe(3);
+});
+
+it("R9498000 a checkpoint reached on Monday starts an attempt on Sunday, and not in the next week", () => {
+  const assault = mount();
+  beginOn(assault, DAY.date);
+  winFight(assault);
+  winFight(assault);
+  expect(assault.current.record.checkpoints).toEqual([2]);
+
+  vi.setSystemTime(new Date(SUNDAY_NOON));
+  const sunday = reload();
+  expect(sunday.current.record.checkpoints).toEqual([2]);
+  beginOn(sunday, DAY.date, 2);
+  expect(bindingFixtures.assaultCreate).toHaveBeenLastCalledWith(
+    expect.objectContaining({ date: DAY.date, startLevel: 2 }),
+    expect.objectContaining({ date: DAY.date, checkpoints: [2] }),
+    expect.objectContaining({ date: DAY.date }),
+  );
+  expect(press(() => sunday.current.act({ kind: "abandon" }))).toBeNull();
+
+  vi.setSystemTime(new Date(`${NEXT_MONDAY}T12:00:00Z`));
+  const next = reload();
+  expect(next.current.record.checkpoints).toEqual([]);
+  expect(press(() => next.current.start({ date: NEXT_MONDAY, deck: ["core-001"], source: "dayDeck", startLevel: 1 }))).toBeNull();
+  expect(bindingFixtures.assaultCreate).toHaveBeenLastCalledWith(
+    expect.objectContaining({ date: NEXT_MONDAY, startLevel: 1, attempt: 1 }),
+    expect.objectContaining({ date: NEXT_MONDAY, checkpoints: [] }),
+    expect.objectContaining({ date: NEXT_MONDAY }),
+  );
+});
+
+it("R9498000 an attempt and records the daily version kept on a Wednesday load, finish and stay in the history", () => {
+  const setup = setupOf({ date: WEDNESDAY, attempt: 3 });
+  const kept = { ...RECORD, date: WEDNESDAY };
+  const file: AssaultFile = { version: "test-catalog", setup, record: kept, actions: [] };
+  const earlier = { ...RECORD, date: "2026-11-24" };
+  window.localStorage.setItem(ASSAULT_ATTEMPT_KEY, JSON.stringify({ v: 1, file }));
+  window.localStorage.setItem(ASSAULT_RECORDS_KEY, JSON.stringify({ v: 1, days: { [earlier.date]: earlier, [WEDNESDAY]: kept } }));
+  vi.setSystemTime(new Date("2026-11-26T12:00:00Z"));
+
+  const assault = mount();
+  expect(assault.current.day.date).toBe(WEDNESDAY);
+  expect(assault.current.state?.phase).toBe("briefing");
+  winFight(assault);
+  expect(press(() => assault.current.act({ kind: "abandon" }))).toBeNull();
+  expect(assault.current.record).toMatchObject({ date: WEDNESDAY, attempts: 3 });
+
+  press(() => assault.current.dismiss());
+  expect(assault.current.day.date).toBe(DAY.date);
+  expect(assault.current.record.attempts).toBe(0);
+  expect(Object.keys(assault.current.records).sort()).toEqual([earlier.date, WEDNESDAY]);
+});
+
+it("R4581000 a start sent from a screen left open past the week's turn is refused and shows the new week", () => {
+  vi.setSystemTime(new Date("2026-11-29T23:59:00Z"));
+  const assault = mount();
+  expect(assault.current.day.date).toBe(DAY.date);
+
+  // The open screen's Start still names last week.
+  vi.setSystemTime(new Date(`${NEXT_MONDAY}T00:01:00Z`));
+  const refused = press(() => assault.current.start({ date: DAY.date, deck: ["core-001"], source: "dayDeck", startLevel: 1 }));
+
+  expect(refused?.say()).toBe("A new week's Assault has begun. Look it over and start again.");
+  expect(assault.current.day.date).toBe(NEXT_MONDAY);
   expect(assault.current.state).toBeNull();
   expect(window.localStorage.getItem(ASSAULT_ATTEMPT_KEY)).toBeNull();
   expect(bindingFixtures.assaultCreate).not.toHaveBeenCalled();
 
-  expect(press(() => assault.current.start({ date: "2026-11-24", deck: ["core-001"], source: "dayDeck", startLevel: 1 }))).toBeNull();
-  expect(assault.current.state?.setup.date).toBe("2026-11-24");
+  beginOn(assault, NEXT_MONDAY);
+  expect(assault.current.state?.setup.date).toBe(NEXT_MONDAY);
+});
+
+it("R4581000 an attempt left open over Sunday midnight plays on its own week and counts in its record", () => {
+  vi.setSystemTime(new Date("2026-11-29T23:59:00Z"));
+  const assault = mount();
+  beginOn(assault, DAY.date);
+
+  vi.setSystemTime(new Date(`${NEXT_MONDAY}T00:01:00Z`));
+  const after = reload();
+  expect(after.current.day.date).toBe(DAY.date);
+  winFight(after);
+  expect(press(() => after.current.act({ kind: "abandon" }))).toBeNull();
+  expect(after.current.records[DAY.date]).toMatchObject({ attempts: 1, best: 1 });
+  expect(after.current.records[NEXT_MONDAY]).toBeUndefined();
+
+  press(() => after.current.dismiss());
+  expect(after.current.day.date).toBe(NEXT_MONDAY);
+  expect(after.current.record).toEqual({ date: NEXT_MONDAY, best: 0, checkpoints: [], attempts: 0, repelledOn: null });
 });
 
 it("R4581001 a record no attempt could make, a best past the last level or a checkpoint that is none, reads as absent", () => {

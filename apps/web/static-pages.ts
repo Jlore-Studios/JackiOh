@@ -137,7 +137,7 @@ export const PUBLIC_PAGES: readonly PublicPage[] = [
   {
     path: paths.towerInfiniteAssault,
     description:
-      "The Infinite Assault is JackiOh's daily gauntlet against the AI, a new one every day, each level stronger than the last. No account needed.",
+      "The Infinite Assault is JackiOh's weekly gauntlet against the AI, a new one every week, each level stronger than the last. No account needed.",
     listed: isListedScreen(paths.towerInfiniteAssault),
   },
   {
@@ -287,15 +287,15 @@ const SCREEN_TEXT: Readonly<Partial<Record<string, readonly TextSection[]>>> = {
     {
       heading: "Versions of The Tower",
       paragraphs: [
-        "The Tower is played in your browser against the AI. Its first version is the Infinite Assault, a daily gauntlet, on a page of its own.",
+        "The Tower is played in your browser against the AI. Its first version is the Infinite Assault, a weekly gauntlet, on a page of its own.",
       ],
     },
   ],
   [paths.towerInfiniteAssault]: [
     {
-      heading: "The daily gauntlet",
+      heading: "The weekly gauntlet",
       paragraphs: [
-        "Choose a deck and climb the levels against the AI, whose side grows stronger at each one. The day's gauntlet is replaced by a new one the next day, and your record is kept on this device.",
+        "Choose a deck and climb the levels against the AI, whose side grows stronger at each one. The week's gauntlet is replaced by a new one the next week, and your record is kept on this device.",
       ],
     },
   ],

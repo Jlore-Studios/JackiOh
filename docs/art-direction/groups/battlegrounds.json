@@ -5,6 +5,10 @@
   "avoid": "A second fighter on equal footing; the brawl itself.",
   "cards": {
     "battlegrounds-005": {"name": "Neighborhood Watch", "status": "todo", "brief": "Neighborhood Watch: two neighbors in coats over nightshirts on the tavern porch, one lantern and one dented shield between them, both already looking at you."},
-    "battlegrounds-014": {"name": "Nine-Lives Accountant", "status": "todo", "brief": "Nine-Lives Accountant: a gray cat in sleeve garters at a corner table, a ledger with nine columns under its paw, eight of them struck through."}
+    "battlegrounds-014": {"name": "Nine-Lives Accountant", "status": "todo", "brief": "Nine-Lives Accountant: a gray cat in sleeve garters at a corner table, a ledger with nine columns under its paw, eight of them struck through."},
+    "battlegrounds-025": {"name": "Plagiarized: Group Project", "status": "todo", "brief": "Plagiarized: Group Project: four small robots around one tavern table, three of them asleep, the fourth writing on a single long sheet."},
+    "battlegrounds-026": {"name": "Plagiarized: Version History", "status": "todo", "brief": "Plagiarized: Version History: one robot at a tavern mirror, five older models of itself receding in the glass, each a little more dented."},
+    "battlegrounds-027": {"name": "Coupon Clipper", "status": "todo", "brief": "Coupon Clipper: a shopper at the bar in a coat lined with clipped coupons, scissors in one hand, sliding a stack of them across to nobody."},
+    "battlegrounds-028": {"name": "Exchange Student", "status": "todo", "brief": "Exchange Student: a teenager with an overfull backpack in the tavern doorway, a map held upside down, small flags of five peoples pinned to the straps."}
   }
 }

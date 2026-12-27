@@ -8,7 +8,7 @@ use crate::config::{
     ASSAULT_BASE_HANDICAP, ASSAULT_CARD_STEP, ASSAULT_CARD_STEP_PERCENT, ASSAULT_COMMANDER_DECK_GROWTH,
     ASSAULT_COMMANDER_EXTRA_DRAWS, ASSAULT_COMMANDER_HEALTH, ASSAULT_COMMANDER_LEVELS,
     ASSAULT_COMMANDER_UPGRADES, ASSAULT_DECK_SIZE, ASSAULT_DOCTRINE_SHARE, ASSAULT_FEWER_OPENING,
-    ASSAULT_FEWER_OPENING_LEVELS, ASSAULT_HERO_HEALTH, ASSAULT_HISTORY_DAYS, ASSAULT_LEVELS, ASSAULT_SET,
+    ASSAULT_FEWER_OPENING_LEVELS, ASSAULT_HERO_HEALTH, ASSAULT_HISTORY_WEEKS, ASSAULT_LEVELS, ASSAULT_SET,
     ASSAULT_START_SLOTS, ASSAULT_UPGRADES, ASSAULT_WALK_DAYS,
 };
 use jackioh_engine::catalog::{deckable_pool, registered_catalog};
@@ -143,6 +143,74 @@ fn day_seed_is_the_prefixed_date_and_refuses_anything_else() {
         assert!(assault_day_seed(date).is_err(), "{date} is refused");
         assert!(assault_day(date, &set_content()).is_err(), "{date} deals nothing");
     }
+}
+
+/// [[R9498000]]: a week runs Monday to Sunday and every day of it gives its Monday, across a month's end,
+/// a year's end and a leap day.
+#[test]
+fn r9498000_every_day_of_a_week_gives_its_monday() {
+    let weeks: [([&str; 7], &str); 3] = [
+        (
+            [
+                "2026-11-30",
+                "2026-12-01",
+                "2026-12-02",
+                "2026-12-03",
+                "2026-12-04",
+                "2026-12-05",
+                "2026-12-06",
+            ],
+            "2026-12-07",
+        ),
+        (
+            [
+                "2026-12-28",
+                "2026-12-29",
+                "2026-12-30",
+                "2026-12-31",
+                "2027-01-01",
+                "2027-01-02",
+                "2027-01-03",
+            ],
+            "2027-01-04",
+        ),
+        (
+            [
+                "2028-02-28",
+                "2028-02-29",
+                "2028-03-01",
+                "2028-03-02",
+                "2028-03-03",
+                "2028-03-04",
+                "2028-03-05",
+            ],
+            "2028-03-06",
+        ),
+    ];
+    for (week, next) in weeks {
+        for date in week {
+            assert_eq!(assault_week_start(date), Ok(week[0].to_string()), "{date}");
+        }
+        assert_eq!(assault_week_start(next), Ok(next.to_string()), "{next}");
+    }
+    // Year 0000 opens on a Saturday, so its first two days' Monday cannot be written.
+    for date in [
+        "2026-02-29",
+        "1900-02-29",
+        "2026-13-01",
+        "2026-11-31",
+        "2026-11-00",
+        "26-11-23",
+        "2026/11/23",
+        "2026-11-23T00",
+        "",
+        "0000-01-01",
+        "0000-01-02",
+    ] {
+        assert!(assault_week_start(date).is_err(), "{date} is refused");
+    }
+    assert_eq!(assault_week_start("0000-01-03"), Ok("0000-01-03".to_string()));
+    assert_eq!(assault_week_start("9999-12-31"), Ok("9999-12-27".to_string()));
 }
 
 #[test]
@@ -890,7 +958,7 @@ fn r4579002_a_start_at_a_checkpoint_the_record_lacks_or_a_wrong_attempt_number_i
     );
     assert!(
         assault_create(&setup_for(date, 1, 6), &record_for(date, 0), &day).is_err(),
-        "level 6 is no checkpoint reached today"
+        "level 6 is no checkpoint reached this week"
     );
     let mut record = record_for(date, 0);
     record.checkpoints = vec![6];
@@ -1161,7 +1229,7 @@ fn the_constants_are_the_configs() {
             levels: ASSAULT_LEVELS,
             commander_levels: ASSAULT_COMMANDER_LEVELS.to_vec(),
             checkpoints: checkpoints(),
-            history_days: ASSAULT_HISTORY_DAYS,
+            history_weeks: ASSAULT_HISTORY_WEEKS,
         }
     );
     assert_eq!(checkpoints(), vec![6, 11, 16]);
@@ -1234,7 +1302,7 @@ fn a_loss_ends_the_attempt_on_its_level_unbeaten_with_the_losing_fights_turns_co
     assert!(checkpoints().contains(&(commander + 1)));
     assert!(
         assault_create(&setup_for(date, 2, commander + 1), &folded, &day).is_err(),
-        "level {} is no checkpoint reached today",
+        "level {} is no checkpoint reached this week",
         commander + 1
     );
     let restart = assault_create(&setup_for(date, 2, 1), &folded, &day).unwrap();

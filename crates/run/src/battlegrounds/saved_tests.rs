@@ -96,6 +96,12 @@ fn a_host_asks_whether_this_build_still_has_what_a_lobby_holds() {
         state.seats[1].hero_offer = vec![unknown()];
     });
     gone(&|state| state.seats[1].shop.units[0].id = unknown());
+    gone(&|state| {
+        state.seats[1].shop.units[0].worn.push(super::BgWorn {
+            id: unknown(),
+            ..super::BgWorn::default()
+        });
+    });
     gone(&|state| state.seats[1].foe_units.push(unknown()));
     gone(&|state| {
         state.seats[0].augments.push(BgHeld {
@@ -197,4 +203,18 @@ fn r9256003_a_changed_content_resumes_only_a_lobby_that_counts_nothing() {
     let mut gone = plain.clone();
     gone.seats[0].hero = Some("bg-gone".into());
     assert!(!bg_resumes(&gone, &version, content));
+}
+
+#[test]
+fn r9249005_a_fight_saved_without_who_attacked_reads_as_nobody() {
+    let mut fought = grown();
+    while fought.state.fights.is_empty() {
+        assert!(fought.bot_step());
+    }
+    let mut older = serde_json::to_value(&fought.state).expect("json");
+    for fight in older["fights"].as_array_mut().expect("fights") {
+        fight.as_object_mut().expect("a fight").remove("attacked");
+    }
+    let read = serde_json::from_value::<BgState>(older).expect("a state");
+    assert_eq!(read.fights[0].attacked, <[Vec<i32>; 2]>::default());
 }

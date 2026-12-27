@@ -42,7 +42,7 @@ import tomllib
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-#: What marks a daily test (crates/tools/tests/acceptance.rs holds every `#[ignore]` to it).
+#: What marks a daily test (crates/scans/tests/acceptance.rs holds every `#[ignore]` to it).
 MARK = '#[ignore = "daily:'
 #: The mark as an attribute, at the start of a line: a comment or a string that quotes it (as
 #: acceptance.rs's header does) holds no daily test.

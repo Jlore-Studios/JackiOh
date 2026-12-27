@@ -332,6 +332,12 @@ pub fn assault_day_seed(date_json: &str) -> Result<String, String> {
     to_json(&jackioh_run::assault_day_seed(&date)?)
 }
 
+/// R9498000: the Monday of the week the date is in, the date the mode deals.
+pub fn assault_week_start(date_json: &str) -> Result<String, String> {
+    let date: String = parse("assaultWeekStart: the date", date_json)?;
+    to_json(&jackioh_run::assault_week_start(&date)?)
+}
+
 pub fn assault_catalog_content(catalog_json: &str) -> Result<String, String> {
     let catalog: CardDefs = parse("assaultCatalogContent: the catalog", catalog_json)?;
     to_json(&jackioh_run::assault_catalog_content(&catalog))
@@ -1637,6 +1643,14 @@ mod assault_body_tests {
             "assault-2026-11-23"
         );
         assert!(assault_day_seed("\"not-a-date\"").is_err());
+    }
+
+    #[test]
+    fn assault_week_start_answers_the_monday() {
+        let text = assault_week_start("\"2027-01-03\"").unwrap();
+        assert_eq!(serde_json::from_str::<String>(&text).unwrap(), "2026-12-28");
+        assert!(assault_week_start("\"not-a-date\"").is_err());
+        assert!(assault_week_start("not json").is_err());
     }
 
     #[test]

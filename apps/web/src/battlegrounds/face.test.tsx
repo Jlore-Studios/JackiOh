@@ -54,6 +54,23 @@ describe("R9260002 a Battlegrounds face", () => {
     expect(made.gained).toContainEqual({ kind: "Taunt" });
   });
 
+  it("R9252000 a Unit prints what it was Equipped with, and the tribes that gave it", async () => {
+    const host = { tribes: ["Human", "Felinor"] as const, worn: ["bg-sentient-cat-ears", "bg-keymaster-keenus"] };
+    const made = face(PLAIN, { ...host, tribes: [...host.tribes] });
+    expect(made.tagChips.map((chip) => chip.full)).toEqual(["Human", "Felinor"]);
+    expect(made.text.full).toBe("Equipped with Sentient Cat Ears, Keymaster Keenus.");
+    await setLocale("zh-CN");
+    expect(face(PLAIN, { ...host, tribes: [...host.tribes] }).text.full).toBe("已装备通灵猫耳，钥匙大师。");
+  });
+
+  it("R9252001 a number the shop has raised is printed as it stands", () => {
+    const words = (radiant: boolean, grown?: number): string =>
+      face("bg-gatling-pea", { radiant, ...(grown === undefined ? {} : { grown: { damage: grown } }) }).text.full;
+    expect(words(false)).not.toContain("now");
+    expect(words(false, 3)).toMatch(/\nIts damage is now 4\.$/u);
+    expect(words(true, 4)).toMatch(/\nIts damage is now 6\.$/u);
+  });
+
   it("R9260002 a tribe the card game has no tag for is a chip like any other", () => {
     const [fleet] = Object.values(bgContent().units).filter((unit) => unit.tribes?.includes("Fleet"));
     expect(face(fleet?.id ?? "").tagChips.map((chip) => chip.full)).toEqual(fleet?.tribes);

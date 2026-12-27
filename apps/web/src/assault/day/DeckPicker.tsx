@@ -1,4 +1,4 @@
-// The deck one Assault attempt carries: a saved deck, a practice preset or the day deck. The validator
+// The deck one Assault attempt carries: a saved deck, a practice preset or the week's Assault deck (`dayDeck`). The validator
 // supplies every refusal.
 
 import { useMemo, type ReactElement } from "react";
@@ -41,7 +41,7 @@ const SAVED_KEY_PREFIX = "saved:";
 /** Worked out when drawn, never stored, so a language switch never leaves it stale (R711000, #6312). A saved
  *  deck's name is the owner's own words and never passes through `t()`. */
 function deckChoiceName(choice: AssaultDeckChoice, saved: SavedDecks): string {
-  if (choice.source === "dayDeck") return t("Today's Assault deck");
+  if (choice.source === "dayDeck") return t("This week's Assault deck");
   if (choice.source === "preset") {
     const preset = presetById(choice.key.slice(PRESET_KEY_PREFIX.length));
     return preset === undefined ? choice.key : t(preset.name);
@@ -160,9 +160,9 @@ function SavedChoices({ saved, choice, onChange }: Omit<DeckPickerProps, "date">
   );
 }
 
-/** What the deck is, in a line: the day's deck, a preset's own words, or a saved deck. */
+/** What the deck is, in a line: the week's deck, a preset's own words, or a saved deck. */
 function deckChoiceIdentity(choice: AssaultDeckChoice): string {
-  if (choice.source === "dayDeck") return t("The same deck for everyone today.");
+  if (choice.source === "dayDeck") return t("The same deck for everyone this week.");
   if (choice.source === "preset") {
     const preset = presetById(choice.key.slice(PRESET_KEY_PREFIX.length));
     return preset === undefined ? "" : t(preset.identity);
@@ -204,7 +204,7 @@ export function DeckPicker({ date, saved, choice, onChange }: DeckPickerProps): 
         </div>
       </fieldset>
       <fieldset className="assault-block" data-testid={assaultTestid.deckDay}>
-        <legend>{t("Daily deck")}</legend>
+        <legend>{t("Weekly deck")}</legend>
         <label className="assault-deck-option">
           <input
             type="radio"
@@ -217,7 +217,7 @@ export function DeckPicker({ date, saved, choice, onChange }: DeckPickerProps): 
           />
           <span>
             <span>{deckChoiceName(day, saved)}</span>
-            <span className="assault-deck-reason">{t("The same deck for everyone today.")}</span>
+            <span className="assault-deck-reason">{t("The same deck for everyone this week.")}</span>
           </span>
         </label>
       </fieldset>

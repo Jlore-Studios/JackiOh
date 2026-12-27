@@ -1,10 +1,11 @@
-//! The Infinite Assault (`docs/infinite-assault.md` IA0 to IA6): a daily 20-level gauntlet beside the
+//! The Infinite Assault (`docs/infinite-assault.md` IA0 to IA6): a weekly 20-level gauntlet beside the
 //! dungeon run, sharing its seeds, `Rng` use and fight report (CLAUDE.md rule 4). Its numbers are in
 //! `crate::config` (rule 9), its content file is `src/assault.json`, and this file is the contract other
 //! code relies on (`crates/run/README.md`).
 //!
 //! Every rule is the plan's (its IA sections); each decision it leaves open is a ruling note in issue
-//! #4579's block ([[R4579000]], [[R4579001]], [[R4579002]]).
+//! #4579's block ([[R4579000]], [[R4579001]], [[R4579002]]). The mode deals the week's Monday
+//! ([[R9498000]]); a day below is the date a deal is dealt for.
 
 mod attempt;
 mod content;
@@ -24,14 +25,14 @@ pub use attempt::{
 };
 pub use content::{assault_catalog_content, assault_placeholder_content};
 pub(crate) use day::check_day;
-pub use day::{assault_day, assault_day_seed};
+pub use day::{assault_day, assault_day_seed, assault_week_start};
 
 use jackioh_engine::config::Handicap;
 use jackioh_engine::wire::{DeckMark, Rarity, SetName};
 use serde::{Deserialize, Serialize};
 
 use crate::config::{
-    ASSAULT_COMMANDER_LEVELS, ASSAULT_HISTORY_DAYS, ASSAULT_LEVELS, ASSAULT_RARITIES, ASSAULT_RARITY_CEILING,
+    ASSAULT_COMMANDER_LEVELS, ASSAULT_HISTORY_WEEKS, ASSAULT_LEVELS, ASSAULT_RARITIES, ASSAULT_RARITY_CEILING,
 };
 
 /// What a day deals from: the set's cards by tag, and `assault.json`'s doctrines and Commanders.
@@ -267,7 +268,7 @@ pub struct AssaultFightSetup {
     pub level: AssaultLevel,
 }
 
-/// IA6: the day's record: highest level beaten, checkpoints reached, attempts started and the attempt that
+/// IA6: the record of one deal's date, the week's Monday ([[R9498000]]): highest level beaten, checkpoints reached, attempts started and the attempt that
 /// first repelled the Assault, if any ([[R4579002]]).
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(
@@ -311,7 +312,7 @@ pub struct AssaultConstants {
     pub levels: u8,
     pub commander_levels: Vec<u8>,
     pub checkpoints: Vec<u8>,
-    pub history_days: u32,
+    pub history_weeks: u32,
 }
 
 pub fn assault_constants() -> AssaultConstants {
@@ -319,7 +320,7 @@ pub fn assault_constants() -> AssaultConstants {
         levels: ASSAULT_LEVELS,
         commander_levels: ASSAULT_COMMANDER_LEVELS.to_vec(),
         checkpoints: checkpoints(),
-        history_days: ASSAULT_HISTORY_DAYS,
+        history_weeks: ASSAULT_HISTORY_WEEKS,
     }
 }
 

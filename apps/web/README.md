@@ -484,6 +484,13 @@ deal), effects off is `calm` (the sounds stay, the flourishes go), the rest `ful
 
 **Back in a live online match asks first** (R2479000). While `/match/<id>` shows a view with no result on a socket neither voided nor refused, `routes/match.tsx` holds the leave guard (`useLeaveGuard`, `net/navigate.ts`): every way off opens `ConfirmLeaveMatch.tsx`'s `leave-match-dialog`, naming `DISCONNECT_GRACE_SECONDS`. `leave-match-stay` has the focus and is what Escape, Back and a click outside do; `leave-match-leave` makes the held move. A result or leaving the route releases the guard. The co-op board asks too (R2973000, §13.8): DuosRoute.tsx holds the same guard while its view is live, and its line names the teammate playing on and the AI taking the seat after DISCONNECT_GRACE_SECONDS. So do a Puzzle Rush and a Rush battle until the player's own run or the battle is over (R9110000, §17.12): `puzzles/RushScreen.tsx` and `BattleScreen.tsx` hold the guard, and `LeaveQuestion` (`puzzles/LeaveQuestion.tsx`) draws `rush-leave-dialog`.
 
+**A phone's screen stays on while there is something to lose** (R9562000). `useScreenAwake(on)` (`game/screenAwake.ts`)
+holds one screen wake lock while `on` and the page is visible, asks again when the page shows, and says nothing where the
+browser has no lock or refuses one. It is called by a live 1v1 or co-op board on the tab that holds the seat
+(`routes/match.tsx`, `duos/DuosRoute.tsx`), by `App` (`main.tsx`) while the tab remembers a queue, on every screen, by
+`/play` for a queue blocked storage kept it from remembering, and by a Puzzle Rush, a Rush battle and its queue
+(`puzzles/`). `screenAwake.test.tsx` holds the list, so practice, daily games, replays and watching never ask.
+
 **A draw offer is a question with two answers** (SPEC §2.5, R36, R269). Only the active player
 offers, and `view.drawOffer = { by }` stands on both seats until the offer is answered or lapses at
 the end of the offerer's turn. `DrawOffer.tsx` draws one element, `draw-toast` (the element the
