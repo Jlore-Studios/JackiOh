@@ -687,8 +687,8 @@ fn bg7_each_power_does_what_its_text_says() {
         lobby.act(0, lobby.refresh());
         assert_eq!(lobby.seat(0).hand.len(), refresh / 4);
     }
-    let monster = &lobby.content.units[&lobby.seat(0).hand[0].id];
-    assert!(monster.tribes.contains(&BgTribe::Monster));
+    let beast = &lobby.content.units[&lobby.seat(0).hand[0].id];
+    assert!(beast.tribes.contains(&BgTribe::Beast));
 
     // Zephrys: three times a game, not once a round.
     let mut lobby = with_hero("wishes", "bg-hero-zephrys");
@@ -1645,7 +1645,7 @@ fn r9253005_mulch_muncher_counts_every_spell_of_the_game() {
 }
 
 #[test]
-fn alphas_understudy_grows_only_with_a_monster() {
+fn alphas_understudy_grows_only_with_a_beast() {
     for (radiant, gain) in [(false, 1), (true, 2)] {
         let mut lobby = rich("understudy");
         let understudy = lobby.field(0, "bg-alphas-understudy", 1);

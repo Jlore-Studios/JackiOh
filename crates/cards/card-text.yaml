@@ -19055,8 +19055,8 @@ battlegrounds-032: # A Wee Whelp
 battlegrounds-033: # Corpse Eater
   zh:
     name: "噬尸者"
-    base: "当另一个友方怪兽死亡时，获得+{buff}/+{buff}。"
-    radiant: "当另一个友方怪兽死亡时，获得+{buff}/+{buff}。"
+    base: "当另一个友方野兽死亡时，获得+{buff}/+{buff}。"
+    radiant: "当另一个友方野兽死亡时，获得+{buff}/+{buff}。"
 battlegrounds-034: # Vicious Fledgeling
   zh:
     name: "凶猛雏鸟"
@@ -19077,8 +19077,8 @@ battlegrounds-037: # High Evolutionary
     previews:
       Start of combat: 战斗开始时
     name: "至高进化者"
-    base: "战斗开始时：使你的怪兽已获得的攻击力和生命值翻倍。"
-    radiant: "战斗开始时：使你的怪兽已获得的攻击力和生命值变为三倍。"
+    base: "战斗开始时：使你的野兽已获得的攻击力和生命值翻倍。"
+    radiant: "战斗开始时：使你的野兽已获得的攻击力和生命值变为三倍。"
 battlegrounds-038: # Blackclaw
   zh:
     name: "黑爪"
@@ -19112,8 +19112,8 @@ battlegrounds-040: # Alpha's Understudy
     death: "Tell Alpha... I practiced."
   zh:
     name: "头狼替补"
-    base: "你打出另一个怪兽后，使其和此单位获得+1/+1。"
-    radiant: "你打出另一个怪兽后，使其和此单位获得+2/+2。"
+    base: "你打出另一个野兽后，使其和此单位获得+1/+1。"
+    radiant: "你打出另一个野兽后，使其和此单位获得+2/+2。"
 battlegrounds-041: # Apex Committee
   flavour: "They vote on every kill. It has always been unanimous."
   voice:
@@ -19122,8 +19122,8 @@ battlegrounds-041: # Apex Committee
     death: "Meeting... adjourned."
   zh:
     name: "顶级委员会"
-    base: "一个友方怪兽消灭一个单位后，使你的怪兽获得+{attack}/+{health}。"
-    radiant: "一个友方怪兽消灭一个单位后，使你的怪兽获得+{attack}/+{health}。"
+    base: "一个友方野兽消灭一个单位后，使你的野兽获得+{attack}/+{health}。"
+    radiant: "一个友方野兽消灭一个单位后，使你的野兽获得+{attack}/+{health}。"
 battlegrounds-042: # Salvage Tug
   flavour: "One ship's wreckage is another ship's hull."
   voice:

@@ -1,4 +1,4 @@
-//! Issue #9253: the Fleet and the Monsters in real combats, each fielded from the shop as a player's is.
+//! Issue #9253: the Fleet and the Beasts in real combats, each fielded from the shop as a player's is.
 
 use jackioh_engine::afflictions::burn_on;
 use jackioh_engine::layers::unit_view;
@@ -249,7 +249,7 @@ fn corpse_eater_base_and_radiant() {
         .into_iter()
         .zip([[(2, 3), (4, 5)], [(4, 6), (8, 10)]])
     {
-        // A Monster behind a Taunt falls first, then a Human; the foe's own Monsters are not its.
+        // A Beast behind a Taunt falls first, then a Human; the foe's own Beasts are not its.
         let mut warband = taunting(&["bg-direwolf", STEVEN, &name], 0);
         warband.units[1].keywords.push(Keyword::Taunt);
         warband.units[2].keywords.push(Keyword::CantAttack);
@@ -413,12 +413,12 @@ fn against_wall(warband: Warband) -> Fought {
 }
 
 #[test]
-fn no_fleet_or_monster_unit_reaches_the_attack_cap() {
+fn no_fleet_or_beast_unit_reaches_the_attack_cap() {
     let content = bg_content();
     let ours = content
         .units
         .values()
-        .filter(|unit| unit.tribes.contains(&BgTribe::Fleet) || unit.tribes.contains(&BgTribe::Monster));
+        .filter(|unit| unit.tribes.contains(&BgTribe::Fleet) || unit.tribes.contains(&BgTribe::Beast));
     let mut read = 0;
     for unit in ours {
         read += 1;

@@ -1,10 +1,10 @@
-//! R9253003: who is a Monster in a Battlegrounds combat. The engine has no such tag, so the scripts that name
-//! Monsters read this list; `crates/run` holds it equal to its content's.
+//! R9253003: who is a Beast in a Battlegrounds combat. The engine has no such tag, so the scripts that name
+//! Beasts read this list; `crates/run` holds it equal to its content's.
 
 use jackioh_engine::prelude::*;
 
-/// The card of every Monster entry of `crates/run/src/battlegrounds/content/`, sorted.
-pub const MONSTERS: &[&str] = &[
+/// The card of every Beast entry of `crates/run/src/battlegrounds/content/`, sorted.
+pub const BEASTS: &[&str] = &[
     "battlegrounds-032",
     "battlegrounds-033",
     "battlegrounds-034",
@@ -32,14 +32,14 @@ pub const MONSTERS: &[&str] = &[
     "vainglorious-017",
 ];
 
-pub(crate) fn is_monster(def_id: &str) -> bool {
-    MONSTERS.contains(&identity_of(def_id))
+pub(crate) fn is_beast(def_id: &str) -> bool {
+    BEASTS.contains(&identity_of(def_id))
 }
 
-/// The Monsters `player` has on the field, by lane.
-pub(crate) fn monsters_of(state: &GameState, player: PlayerId) -> Vec<&CardInstance> {
+/// The Beasts `player` has on the field, by lane.
+pub(crate) fn beasts_of(state: &GameState, player: PlayerId) -> Vec<&CardInstance> {
     active_units_of(state, player)
         .into_iter()
-        .filter(|unit| is_monster(&unit.def_id))
+        .filter(|unit| is_beast(&unit.def_id))
         .collect()
 }
