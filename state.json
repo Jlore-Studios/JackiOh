@@ -63440,7 +63440,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "9561": {
+        "at": "2026-12-27T09:56:05Z",
+        "why": "Confirmed: only a page wake runs the R1441 probe (game/net.ts:335), and an unanswered move triggers nothing while the socket still reads open. The server answers a hello with a full view. Keep it to one timer in createWakeProbe, covering 1v1 and co-op, and never resend the move."
+      }
+    },
     "auto_approved": [
       "2026-12-26T09:56:18Z",
       "2026-12-26T09:56:18Z",
