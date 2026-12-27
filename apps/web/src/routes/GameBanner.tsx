@@ -54,7 +54,14 @@ export const gameBannerTestid = {
   queueFoundFormat: "queue-found-format",
 } as const;
 
-type BannerAction = { label: string; testId: string } & ({ href: string } | { onPress: () => void });
+type BannerAction = { label: string; testId: string } & (
+  | { href: string }
+  | {
+      onPress: () => void;
+      /** As `BannerSecondary`'s. */
+      busy?: boolean;
+    }
+);
 
 /** R5381000: a quieter answer before the way back (Abandon). */
 type BannerSecondary = {
@@ -109,7 +116,14 @@ export function GameBanner({ testId, title, children, action, secondary, data = 
           {t(action.label)}
         </a>
       ) : (
-        <button type="button" className="game-banner__action button-primary" data-testid={action.testId} onClick={action.onPress}>
+        <button
+          type="button"
+          className="game-banner__action button-primary"
+          data-testid={action.testId}
+          disabled={action.busy === true}
+          aria-busy={action.busy === true ? true : undefined}
+          onClick={action.onPress}
+        >
           {t(action.label)}
         </button>
       )}

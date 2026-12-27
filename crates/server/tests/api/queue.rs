@@ -1251,6 +1251,35 @@ mod r167_r108_r143_how_a_player_leaves_the_queue {
     }
 
     #[tokio::test(start_paused = true)]
+    async fn r9565000_a_ticket_claimed_between_the_read_and_the_cancel_is_answered_not_canceled() {
+        let app = test_app().await;
+        let token = active_profile(&app, "raced", 1000.0).await;
+        let [deck, ..] = decks_from();
+        let deck_id = save_deck_for(&app, "raced", &deck, "raced's deck").await;
+        let ticket_id =
+            enqueue(&app, &token, &deck_id).await.1["ticketId"].as_str().unwrap_or("").to_string();
+        fake_lock(&app).await.before_call = Some(Arc::new(|method: &str, tables: &mut FakeTables| {
+            if method == "tickets.cancel" {
+                for ticket in &mut tables.tickets {
+                    ticket.status = jackioh_server::db::store::TicketStatus::Matched;
+                    ticket.match_id = Some("m-raced".to_string());
+                }
+            }
+            CallOutcome::Proceed
+        }));
+
+        let (status, body) = cancel(&app, &token).await;
+        fake_lock(&app).await.before_call = None;
+
+        assert_eq!(status, 200);
+        assert_eq!(body, json!({ "cancelled": false }));
+        let stands = ticket(&app, &ticket_id).await;
+        assert_eq!(stands["status"], "matched");
+        assert_eq!(stands["matchId"], "m-raced");
+        assert!(app.queue_presence.last_heard("raced").is_some(), "the presence entry stays");
+    }
+
+    #[tokio::test(start_paused = true)]
     async fn r167_answers_a_player_who_was_never_queued_the_same_way_with_no_error_to_act_on() {
         let app = test_app().await;
         let token = active_profile(&app, "never-queued", 1000.0).await;

@@ -4540,14 +4540,16 @@ pub async fn tickets_claim_pair(
     Ok(true)
 }
 
-pub async fn tickets_cancel(t: &mut PgTx<'_>, ticket_id: &str, _at: i64) -> Result<(), StoreError> {
+pub async fn tickets_cancel(t: &mut PgTx<'_>, ticket_id: &str, _at: i64) -> Result<bool, StoreError> {
     run_as(t, None).await?;
-    sqlx::query("update public.tickets set status = 'cancelled' where id = $1::uuid and status = 'queued'")
-        .bind(ticket_id)
-        .execute(&mut **t)
-        .await
-        .map_err(db_error)?;
-    Ok(())
+    let done = sqlx::query(
+        "update public.tickets set status = 'cancelled' where id = $1::uuid and status = 'queued'",
+    )
+    .bind(ticket_id)
+    .execute(&mut **t)
+    .await
+    .map_err(db_error)?;
+    Ok(done.rows_affected() == 1)
 }
 
 /// R4446000: no index or migration: `tickets_pairing_scan_idx` leads with `status`, and after the first

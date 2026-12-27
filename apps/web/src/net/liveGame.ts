@@ -185,6 +185,36 @@ export function readQueuedSince(): number | null {
   return Number.isSafeInteger(since) ? since : null;
 }
 
+/**
+ * R9565000: the pressed-Leave mark, set while a Leave answered `cancelled: false` waits to learn what became of
+ * its ticket. Null when unset; each mark is its own number, so a read knows whether it began after this one. In
+ * memory, not storage: the banner remounts on every screen, and a reload loses only the wording.
+ */
+let leaveMark: number | null = null;
+let leaveMarks = 0;
+
+export function readLeaveMark(): number | null {
+  return leaveMark;
+}
+
+/** R9565000: the server canceled nothing, so the wait goes on until it finds the game or ends as left. */
+export function markLeaveTooLate(): void {
+  leaveMarks += 1;
+  leaveMark = leaveMarks;
+  changed();
+}
+
+/**
+ * R9565000: an account read that still names an open ticket, so this account queued again (another tab or
+ * device) and Leave is pressable again. `markAtStart` is `readLeaveMark()` from before the read went out: one
+ * already in flight when the mark was set may carry the older answer, and clears nothing.
+ */
+export function settleLeaveMark(markAtStart: number | null, queued: boolean | undefined): void {
+  if (queued !== true || markAtStart === null || markAtStart !== leaveMark) return;
+  leaveMark = null;
+  changed();
+}
+
 /** R765, R3729001 */
 export function rememberQueued(mode: QueueMode, now: number = Date.now(), format: FormatPick = FORMAT_ALL): void {
   // Blocked storage: only `/play` follows the queue (R765).
@@ -192,6 +222,7 @@ export function rememberQueued(mode: QueueMode, now: number = Date.now(), format
   setStored(QUEUE_STORAGE_KEY, mode, store);
   setStored(QUEUE_FORMAT_KEY, format, store);
   setStored(QUEUE_SINCE_KEY, String(Math.trunc(now)), store);
+  leaveMark = null;
   changed();
 }
 
@@ -200,6 +231,7 @@ export function forgetQueued(): void {
   removeStored(QUEUE_STORAGE_KEY, store);
   removeStored(QUEUE_SINCE_KEY, store);
   removeStored(QUEUE_FORMAT_KEY, store);
+  leaveMark = null;
   changed();
 }
 
@@ -212,6 +244,11 @@ function subscribeQueued(onChange: () => void): () => void {
 
 export function useQueued(): QueueMode | null {
   return useSyncExternalStore(subscribeQueued, readQueued, readQueued);
+}
+
+/** R9565000: whether a pressed Leave is waiting on its ticket's fate; Leave is disabled while it is. */
+export function useLeaveTooLate(): boolean {
+  return useSyncExternalStore(subscribeQueued, readLeaveMark, readLeaveMark) !== null;
 }
 
 /**
@@ -318,6 +355,7 @@ export function useQueueFollow(path: string, read: (token: string) => Promise<Me
         forgetQueued();
         return Promise.resolve<QueueTicketRead>("ignore");
       }
+      const mark = readLeaveMark();
       return attempt(() => callWithRenewal(session.accessToken, (token) => reader.current(token))).then(
         (answer) => {
           if (!isCurrent()) return "ignore" as QueueTicketRead;
@@ -335,6 +373,7 @@ export function useQueueFollow(path: string, read: (token: string) => Promise<Me
             setFound(format === FORMAT_ALL ? game : { ...game, format });
             return "live" as QueueTicketRead;
           }
+          settleLeaveMark(mark, answer.value.queued);
           // `undefined` (an older server) never ends a wait.
           return (answer.value.queued === false ? "gone" : "live") as QueueTicketRead;
         },

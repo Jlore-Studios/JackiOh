@@ -10,7 +10,7 @@ import { FormatBadge } from "../game/FormatPicker.tsx";
 import { useVisibleNow } from "../game/visibleNow.ts";
 import { dequeue, type QueueMode } from "../net/api.ts";
 import { attempt, messageOf } from "../net/errors.ts";
-import { MODE_LABEL, forgetQueued, readQueuedFormat, readQueuedSince } from "../net/liveGame.ts";
+import { MODE_LABEL, forgetQueued, markLeaveTooLate, readQueuedFormat, readQueuedSince, useLeaveTooLate } from "../net/liveGame.ts";
 import { useQueueReadout, waitWords } from "../net/queueReadout.ts";
 import { t } from "../i18n/i18n.ts";
 import { GameBanner } from "../routes/GameBanner.tsx";
@@ -38,6 +38,7 @@ export function QueueBanner({ mode, token }: { mode: QueueMode; token: string })
   const format = mode === "random" ? readQueuedFormat() : undefined;
   const readout = useQueueReadout(token, true);
   const expected = readout?.expectedWaitSeconds?.[mode] ?? null;
+  const tooLate = useLeaveTooLate();
 
   const onPress = (): void => {
     if (leaving) return;
@@ -45,9 +46,16 @@ export function QueueBanner({ mode, token }: { mode: QueueMode; token: string })
     setFailure(null);
     // A refusal keeps the search on screen and says why here, as `/play` words it (`messageOf`).
     attempt(() => dequeue(token))
-      .then(forgetQueued, (cause: unknown) => {
-        setFailure(messageOf(cause));
-      })
+      .then(
+        // R9565000: nothing canceled keeps the search, and the queue follow takes the player to their game.
+        (answer) => {
+          if (answer.cancelled) forgetQueued();
+          else markLeaveTooLate();
+        },
+        (cause: unknown) => {
+          setFailure(messageOf(cause));
+        },
+      )
       .finally(() => {
         setLeaving(false);
       });
@@ -56,7 +64,7 @@ export function QueueBanner({ mode, token }: { mode: QueueMode; token: string })
     <GameBanner
       testId={menuShellTestid.queue}
       title="You're in the queue"
-      action={{ label: "Cancel", testId: menuShellTestid.queueLeave, onPress }}
+      action={{ label: "Cancel", testId: menuShellTestid.queueLeave, onPress, busy: tooLate }}
       data={{ mode, ...(format === undefined ? {} : { format }) }}
     >
       {t("Looking for a {mode} opponent…", { mode: t(MODE_LABEL[mode]) })}{" "}

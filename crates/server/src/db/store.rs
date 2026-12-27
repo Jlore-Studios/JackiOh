@@ -2418,7 +2418,9 @@ impl Tx<'_> {
         dispatch!(self, tickets_claim_pair(a_id, b_id, match_id, at))
     }
 
-    pub async fn tickets_cancel(&mut self, ticket_id: &str, at: i64) -> StoreResult<()> {
+    /// Cancels the ticket if it is still open. R9565000: false when it was not (claimed, canceled or
+    /// missing), so a caller learns that nothing was canceled.
+    pub async fn tickets_cancel(&mut self, ticket_id: &str, at: i64) -> StoreResult<bool> {
         dispatch!(self, tickets_cancel(ticket_id, at))
     }
 
