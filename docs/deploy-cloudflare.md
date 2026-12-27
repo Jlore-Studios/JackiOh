@@ -524,18 +524,18 @@ Each site has a Supabase project of its own, both in the jlore-studios organizat
 | Project | JackiOh-Staging, `exmjdaswedxhnzmpzqrq`: the original project, which production used until the move | JackiOh-Production, `fuzpvmjdejvbjcarypyi`, made on 2026-11-01 |
 | Named in | `apps/web/.env.staging`, `wrangler.jsonc` `env.staging`, `infra/supabase.json` | `apps/web/.env.production`, `wrangler.jsonc`'s top level, `infra/supabase.json` |
 | Card statistics | the development lane's (`gather-production.yml`, each finished day as it closes through `STATS_IMPORT_DATABASE_URL`, R5363000, R5664000) and staging's own games | the same development lane's, filed the same way through `PRODUCTION_STATS_IMPORT_DATABASE_URL`, and players' games (R1933001) |
-| Read by | `db-size.yml` through `STATS_IMPORT_DATABASE_URL` | `winrates-refresh.yml` and `db-size.yml` through `STATS_DATABASE_URL`, the read-only login `stats_reader` |
+| Read by | no job since #8149 moved it to AWS Amplify | no job since #8149 moved it to AWS Amplify; `winrates-refresh.yml` reads the development games' files it serves |
 
 `apps/web/src/net/env-production.test.ts` fails when the two builds name one project, or when a
 build's project is not its own server's `SUPABASE_URL`.
 
-A job that reads a site's database runs that site's own build (#6017), since `main`'s asks for
+A job that reads a site's database or its statistics files runs that site's own build (#6017), since `main`'s asks for
 whatever `main`'s newest migration made and a database has it only once its site is deployed:
 `winrates-refresh.yml` builds `jackioh-server stats-cards` from `_production` (the refresh itself
 reads only that step's JSON, so it stays `main`'s), and `gather-production.yml` files each database
 with the server and the `training/file-*.sh` scripts of `_staging` or `_production`. A scheduled day
 on which the win rates were not refreshed counts however its run ended, failed or stopped early
-(no `STATS_DATABASE_URL`, a refresh pull request still open): two in a row open "Win rates: the
+(a refresh pull request still open): two in a row open "Win rates: the
 refresh has stalled" for a person (`human`, assigned to `HUMAN_ALERT_ASSIGNEES`), once.
 `bot/go/tests/sitebuild_test.go` holds both.
 
