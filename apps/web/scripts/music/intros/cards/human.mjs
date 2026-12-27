@@ -81,4 +81,20 @@ export const CARDS = [
   // #8015
   // Tagged Human: peasant sub-style.
   { card: "vainglorious-133", family: "human", sub: "peasant", name: "Disenchant Button", set: "Vainglorious", type: "Spell", tags: ["Human"], rarity: "Legendary" },
+  // ---- Vainglorious+ (#9663) ----
+  {
+    // A racer who waves before he goes: a rogue, quick and pleased with himself.
+    card: "vaingloriousplus-005", family: "human", sub: "rogue", name: "Mr. Vamos", set: "Vainglorious+", type: "Unit", tags: ["Human"], rarity: "Legendary",
+    tune: { tonic: "E", mode: "mixolydian", bpm: 126 },
+  },
+  {
+    // A calm hunter of slow poisons: a scholar, unhurried and in the minor.
+    card: "vaingloriousplus-011", family: "human", sub: "scholar", name: "Jafka", set: "Vainglorious+", type: "Unit", tags: ["Human", "Heroic"], rarity: "Legendary",
+    tune: { tonic: "Ab", mode: "minor", bpm: 98 },
+  },
+  {
+    // An explorer back on old ground: a scholar with a map, setting out.
+    card: "vaingloriousplus-014", family: "human", sub: "scholar", name: "J-lease V-Vain EX-plorer", set: "Vainglorious+", type: "Unit", tags: ["Human"], rarity: "Legendary",
+    tune: { tonic: "F", mode: "dorian", bpm: 108 },
+  },
 ];

@@ -96,7 +96,10 @@ const SELFPLAY_SEED: &str = "classify";
 /// R2204000: the sets the owner wraps into an earlier set's release line, each with the set whose
 /// line it joins. Such a set's arrival is no major: it earns the tier its cards do, so `patches ship`
 /// names it within the line (issue #2204).
-pub(crate) const WRAPPED_SETS: &[(SetName, SetName)] = &[(SetName::TrainingGrounds, SetName::Stinkyscape)];
+pub(crate) const WRAPPED_SETS: &[(SetName, SetName)] = &[
+    (SetName::TrainingGrounds, SetName::Stinkyscape),
+    (SetName::VaingloriousPlus, SetName::Vainglorious),
+];
 
 pub(crate) fn wrapped(set: &str) -> bool {
     WRAPPED_SETS.iter().any(|(wrapped, _)| wrapped.as_str() == set)

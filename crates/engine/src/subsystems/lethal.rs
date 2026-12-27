@@ -48,16 +48,18 @@ fn hit_and_excess(
         instance: unit.clone(),
     };
     // R7772002: an attacker's hit and Cleave, as combat deals them.
-    let after = crate::damage::project_strike(state, source, &target, amount, pools);
+    let after = crate::damage::project_strike_uncovered(state, source, &target, amount, pools);
+    // R9663010: a friendly taker prevents the Unit's part alone.
+    let landing = |dealt: i32| crate::damage::covered(state, &target, dealt);
     if after <= 0 || !has_keyword(&unit_view(state, source).keywords, KeywordKind::Trample) {
-        return (after, 0);
+        return (landing(after), 0);
     }
     let health = unit_view(state, unit).health.max(0);
     if after <= health {
-        return (after, 0);
+        return (landing(after), 0);
     }
     // Step 5: the excess goes on (step 9, R63).
-    (health, after - health)
+    (landing(health), after - health)
 }
 
 /// One struck unit: its hit and Trample excess (§4.4 step 9).

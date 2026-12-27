@@ -1,4 +1,4 @@
-//! SPEC §8.16 VG #173 One Trick (R5865100, R7779000, R7779004; §6.3, §2.4, R60).
+//! SPEC §8.16 VG #173 One Trick (R5865100, R7779000, R7779004, R9663013; §6.3, §2.4, R60).
 //! One draw from every Roll Lock's six (`query::every_roll_lock_unit`), added Radiant; the Radiant face's
 //! card costs (0) in hand (`costOverride`, kept until it leaves the hand or deck, R766).
 
@@ -35,7 +35,7 @@ pub fn script() -> CardScripts {
 /// R7779004: the tricks' shared proof.
 #[cfg(test)]
 pub(crate) mod proof {
-    use crate::query::ROLL_LOCKS;
+    use crate::query::every_roll_lock;
     use crate::testing::*;
 
     pub(crate) fn tricked(id: &str, radiant: bool) -> (Scenario, Vec<CardInstance>) {
@@ -52,7 +52,7 @@ pub(crate) mod proof {
         let (s, added) = tricked(id, radiant);
         assert_eq!(added.len(), count);
         for card in &added {
-            let of_a_lock = ROLL_LOCKS.iter().any(|lock| lock.units.contains(&card.def_id.as_str()));
+            let of_a_lock = every_roll_lock().any(|lock| lock.units.contains(&card.def_id.as_str()));
             assert!(of_a_lock, "{} is no Roll Lock Unit", card.def_id);
             assert!(card.radiant, "{} made Radiant", card.def_id);
             let price = effective_cost(s.state(), card, CostOptions::default());
@@ -76,13 +76,13 @@ pub(crate) mod proof {
             }));
             s.play(id, json!({}));
             for card in &s.hand(P1)[1..] {
-                if let Some(lock) = ROLL_LOCKS.iter().find(|lock| lock.units.contains(&card.def_id.as_str()))
+                if let Some(lock) = every_roll_lock().find(|lock| lock.units.contains(&card.def_id.as_str()))
                     && !lanes.contains(&lock.lane)
                 {
                     lanes.push(lock.lane);
                 }
             }
-            if lanes.len() == ROLL_LOCKS.len() {
+            if lanes.len() == every_roll_lock().count() {
                 return;
             }
         }
@@ -94,6 +94,7 @@ pub(crate) mod proof {
 mod tests {
     use super::ID;
     use super::proof::*;
+    use crate::testing::*;
 
     mod base {
         use super::*;
@@ -116,5 +117,24 @@ mod tests {
         fn r7779004_adds_a_radiant_roll_lock_unit_costing_0() {
             adds_radiant_roll_lock_units(ID, true, 1);
         }
+    }
+
+    #[test]
+    fn r9663013_it_can_add_each_of_rivers_six() {
+        const TRIES: usize = 400;
+        let mut left = crate::query::RIVER.units.to_vec();
+        for n in 0..TRIES {
+            let mut s = scenario(json!({
+                "seed": format!("river-trick-{n}"),
+                "p1": { "hand": [ID, FILLER], "library": filler(4), "mana": 10 },
+                "p2": idle(),
+            }));
+            s.play(ID, json!({}));
+            left.retain(|unit| *unit != s.hand(P1)[1].def_id);
+            if left.is_empty() {
+                return;
+            }
+        }
+        panic!("never drawn: {left:?}");
     }
 }

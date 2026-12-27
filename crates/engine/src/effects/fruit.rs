@@ -373,32 +373,48 @@ pub struct ReplaceHandWithRandomArgs {
     pub exclude_replaced: Option<bool>,
 }
 
+/// R416: `player`'s hand to the graveyard as a replace, not a discard (a unit token ceases, R11), and what it
+/// held.
+fn replace_hand(ctx: &mut EffectContext<'_>, player: PlayerId) -> Vec<CardInstance> {
+    // A snapshot: each move splices the hand.
+    let replaced: Vec<CardInstance> = ctx.sink.state.players[player].hand.clone();
+    for card in &replaced {
+        let Some(mut card) = find_instance(ctx.sink.state, &card.id).cloned() else {
+            continue;
+        };
+        if card.zone.z() != ZoneName::Hand {
+            continue;
+        }
+        let moved = move_to_zone(
+            ctx.sink.state,
+            &mut card,
+            OffFieldZone::Graveyard,
+            Default::default(),
+        );
+        let landed = find_instance(ctx.sink.state, &card.id).cloned().unwrap_or(card);
+        report_graveyard_landing(ctx, &landed, moved);
+    }
+    replaced
+}
+
+/// R9663162 (S #154 Dice of Doom): "Replace your hand with …", its first half: the controller's hand to the
+/// graveyard (R416), for a card that adds a list of its own after it.
+pub fn clear_hand_to_replace() -> Effect {
+    Effect::new("clearHandToReplace", |ctx| {
+        let player = ctx.controller;
+        let _ = replace_hand(ctx, player);
+    })
+}
+
 /// C+ #65.5: each hand card is moved, not discarded, to the graveyard (tokens cease, R11), and as many random
 /// `query` cards arrive (repeats allowed, R60, unless `UNIQUE_RANDOM_DRAWS`, R3563000) by §6.3's Add to hand,
 /// never the running card's own (R387). An empty hand draws no rng (R129).
 pub fn replace_hand_with_random(args: ReplaceHandWithRandomArgs) -> Effect {
     Effect::new("replaceHandWithRandom", move |ctx| {
         let player = player_of(ctx, args.player.unwrap_or(PlayerSpec::SelfSide));
-        // A snapshot: each move splices the hand.
-        let replaced: Vec<CardInstance> = ctx.sink.state.players[player].hand.clone();
+        let replaced = replace_hand(ctx, player);
         if replaced.is_empty() {
             return;
-        }
-        for card in &replaced {
-            let Some(mut card) = find_instance(ctx.sink.state, &card.id).cloned() else {
-                continue;
-            };
-            if card.zone.z() != ZoneName::Hand {
-                continue;
-            }
-            let moved = move_to_zone(
-                ctx.sink.state,
-                &mut card,
-                OffFieldZone::Graveyard,
-                Default::default(),
-            );
-            let landed = find_instance(ctx.sink.state, &card.id).cloned().unwrap_or(card);
-            report_graveyard_landing(ctx, &landed, moved);
         }
         let own = ctx
             .self_

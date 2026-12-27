@@ -1,16 +1,17 @@
 //! S #154 Dice of Doom (SPEC §8.10 row S 154; §2.4, §6.1 Lucky, §6.3 Embiggen, R62, R153, R155, R386,
-//! R640, R1178001, R1438, R1440, R1857002, R1870007, R3869000, R1748003).
+//! R640, R1178001, R1438, R1440, R1857002, R1870007, R3869000, R1748003, R9663162, R416, R11).
 //! A luck-based roll (§6.1) of 1 to `SIDES`, a hit on `HIT`; the card's Lucky (`lucky_on`) and its
 //! player's Luck roll it again, any `HIT` a hit (R1440). Radiant rolls `RADIANT_ROLLS` dice of
 //! `RADIANT_SIDES`, either a hit. Every roll is made, hit or not, so the draws never hang on the faces.
 //! Embiggened, the instance first gains Lucky +1 for good (`gain_keyword_for_good`, R386, kept in every
-//! zone, R1438), counting toward this roll. A hit adds one of each Terminus card
-//! (`query::terminus_cards`, R3869000) at `costOverride` 0, a full hand burning the rest (§2.4);
-//! `script_v0_6_3b` keeps the seven S #4 named by id (R1857002, R767000). The dice are reported to both
+//! zone, R1438), counting toward this roll. A hit puts the rest of the hand in the
+//! graveyard, no discard (R416, R9663162), then adds one of each Terminus card (`query::terminus_cards`,
+//! R3869000) at `costOverride` 0, a full hand burning the rest (§2.4). `script_before_9663` keeps the hand;
+//! `script_v0_6_3b` adds the seven S #4 named by id too (R1857002, R767000). The dice are reported to both
 //! players as one batch before the Lucky gain and the Terminus cards, every roll of each die with the one
 //! it kept (R2652001).
 
-use jackioh_engine::effects::{add_to_hand, gain_keyword_for_good};
+use jackioh_engine::effects::{add_to_hand, clear_hand_to_replace, gain_keyword_for_good};
 use jackioh_engine::prelude::*;
 
 use crate::scripts::stinkyscape::c004_olivian_expanse::TERMINUS_CARDS_V0_6_3B;
@@ -23,7 +24,18 @@ const RADIANT_ROLLS: i32 = 2;
 const HIT: i32 = 67;
 const LUCKY_GAIN: i32 = 1;
 
-fn roll(ctx: &mut EffectContext<'_>, kept: bool) -> Vec<Effect> {
+/// What a hit does: `script()`'s, or one of the kept scripts'.
+#[derive(Clone, Copy, PartialEq)]
+enum Hit {
+    /// R9663162.
+    ReplacesHand,
+    /// R767000: through v0.10.1c, the pool on top of the hand.
+    AddsPool,
+    /// R767000: through v0.6.3b, the seven by id.
+    AddsSeven,
+}
+
+fn roll(ctx: &mut EffectContext<'_>, on_hit: Hit) -> Vec<Effect> {
     let gain = if ctx.embiggened { LUCKY_GAIN } else { 0 };
     let lucky = ctx.live_self().map_or(0, |me| lucky_on(&*ctx.state, me)) + luck_of(&*ctx.state, ctx.controller) + gain;
     let (rolls, sides) = if ctx.radiant {
@@ -44,8 +56,15 @@ fn roll(ctx: &mut EffectContext<'_>, kept: bool) -> Vec<Effect> {
         )));
     }
     if hit {
-        // R3869000: the Terminus pool, one of each; R767000: through v0.6.3b, the seven by id.
-        let cards = if kept { TERMINUS_CARDS_V0_6_3B.map(str::to_string).to_vec() } else { crate::query::pool_ids(&crate::query::terminus_cards()) };
+        if on_hit == Hit::ReplacesHand {
+            effects.push(clear_hand_to_replace());
+        }
+        // R3869000: the Terminus pool, one of each.
+        let cards = if on_hit == Hit::AddsSeven {
+            TERMINUS_CARDS_V0_6_3B.map(str::to_string).to_vec()
+        } else {
+            crate::query::pool_ids(&crate::query::terminus_cards())
+        };
         effects.extend(cards.iter().map(|def_id| add_to_hand(json_as(json!({ "defId": def_id, "costOverride": 0 })))));
     }
     effects
@@ -63,13 +82,13 @@ fn return_to_hand(ctx: &mut EffectContext<'_>) -> Vec<Effect> {
     vec![bounce(json_as(json!({ "target": { "of": "self" } })))]
 }
 
-fn faces(kept: bool) -> CardScripts {
+fn faces(on_hit: Hit) -> CardScripts {
     let base = Script {
         static_flags: Some(StaticFlags {
             quickdraw: Some(true),
             ..StaticFlags::default()
         }),
-        cry: Some(hook(move |ctx| roll(ctx, kept))),
+        cry: Some(hook(move |ctx| roll(ctx, on_hit))),
         end_of_turn: Some(hook(return_to_hand)),
         ..Script::default()
     };
@@ -77,14 +96,17 @@ fn faces(kept: bool) -> CardScripts {
     CardScripts { base, radiant }
 }
 
-pub fn script() -> CardScripts { faces(false) }
+pub fn script() -> CardScripts { faces(Hit::ReplacesHand) }
+
+/// R767000, R9663162: through v0.10.1c a hit left the hand as it was; `KEPT_SCRIPTS`.
+pub fn script_before_9663() -> CardScripts { faces(Hit::AddsPool) }
 
 /// R767000: through v0.6.3b, the seven S #4 cards by id; `KEPT_SCRIPTS`.
-pub fn script_v0_6_3b() -> CardScripts { faces(true) }
+pub fn script_v0_6_3b() -> CardScripts { faces(Hit::AddsSeven) }
 
 #[cfg(test)]
 mod tests {
-    use super::{HIT, ID, RADIANT_SIDES, script_v0_6_3b};
+    use super::{HIT, ID, RADIANT_SIDES, script_before_9663, script_v0_6_3b};
     use crate::scripts::stinkyscape::c004_olivian_expanse::TERMINUS_CARDS_V0_6_3B;
     use jackioh_engine::rng::Rng;
     use crate::testing::*;
@@ -143,16 +165,17 @@ mod tests {
         use super::*;
 
         #[test]
-        fn r1870007_r3869000_rolls_once_and_a_67_adds_the_terminus_pool_at_zero_till_the_hand_is_full() {
+        fn r1870007_r3869000_r9663162_rolls_once_and_a_67_makes_the_hand_the_terminus_pool_at_zero() {
             let seed = seed_where("dice-of-doom-hit", |seed| hits(seed, false));
             let mut s = board(&seed, false);
             let cursor = s.state().rng_cursor;
             s.play(ID, json!({}));
             assert_eq!(s.state().rng_cursor, cursor + 1, "one roll, one draw");
             let defs: Vec<String> = added(&s).into_iter().map(|card| card.def_id).collect();
-            let room = HAND_CAP as usize - 1;
-            assert!(terminus().len() > room, "the pool outgrows a hand holding one filler");
+            let room = HAND_CAP as usize;
+            assert!(terminus().len() > room, "the pool outgrows a hand");
             assert_eq!(defs, terminus()[..room].to_vec(), "one of each, in pool order, till the hand is full");
+            assert_eq!(s.hand(P1).len(), room, "nothing else is left in it");
             for card in added(&s) {
                 assert_eq!(card.cost_override, Some(0), "{} costs (0)", card.def_id);
                 assert!(!card.radiant);
@@ -168,36 +191,71 @@ mod tests {
             assert_eq!(s.hand(P1).len(), 1, "the filler alone");
         }
 
-        #[test]
-        fn r1870007_a_full_hand_burns_the_rest() {
-            let fillers = 5;
-            let seed = seed_where("dice-of-doom-full", |seed| {
-                let mut s = board_with(seed, false, fillers);
-                s.play(ID, json!({}));
-                !added(&s).is_empty()
-            });
-            let mut s = board_with(&seed, false, fillers);
-            s.play(ID, json!({}));
-            assert_eq!(s.hand(P1).len(), HAND_CAP as usize);
-            let defs: Vec<String> = added(&s).into_iter().map(|card| card.def_id).collect();
-            let pool = terminus();
-            assert_eq!(defs, pool[..HAND_CAP as usize - fillers].to_vec());
-            let burned: Vec<String> = s
-                .pile(P1, "graveyard")
-                .into_iter()
-                .map(|card| card.def_id)
-                .filter(|def_id| pool.contains(def_id))
-                .collect();
-            // R11: a burned Unit token ceases to exist, so only the rest reach the graveyard.
-            let rest: Vec<String> = pool[HAND_CAP as usize - fillers..]
+        /// The Terminus cards past `room` that a full hand burns; R11: a burned Unit token ceases to exist.
+        fn burned_past(room: usize) -> Vec<String> {
+            terminus()[room..]
                 .iter()
                 .filter(|id| {
                     let def = crate::card_def(id);
                     !(def.is_token() && def.type_ == CardType::Unit)
                 })
                 .cloned()
-                .collect();
-            assert_eq!(burned, rest, "the rest burn");
+                .collect()
+        }
+
+        fn in_graveyard(s: &Scenario) -> Vec<String> {
+            let pool = terminus();
+            let graveyard = s.pile(P1, "graveyard");
+            graveyard.into_iter().map(|card| card.def_id).filter(|def_id| pool.contains(def_id)).collect()
+        }
+
+        /// R9663162, R416, R11: the hand goes to the graveyard, no discard, a Unit token of it ceasing to exist;
+        /// then the pool comes, the cards past a full hand burned.
+        #[test]
+        fn r9663162_a_hit_moves_the_hand_to_the_graveyard_undiscarded_and_burns_past_ten() {
+            const SHEEP: &str = "core-t-sheep";
+            for radiant in [false, true] {
+                let holding = |seed: &str| {
+                    let mut s = board_with(seed, radiant, 5);
+                    s.state_mut().players.p1.hand[1].def_id = SHEEP.to_string();
+                    s
+                };
+                let hit = |s: &mut Scenario| {
+                    s.play(ID, json!({}));
+                    !added(s).is_empty()
+                };
+                let seed = seed_where("dice-of-doom-replaces", |seed| hit(&mut holding(seed)));
+                let mut s = holding(&seed);
+                assert!(hit(&mut s));
+                let defs: Vec<String> = s.hand(P1).into_iter().map(|card| card.def_id).collect();
+                assert_eq!(defs, terminus()[..HAND_CAP as usize].to_vec(), "radiant {radiant}");
+                let graveyard = s.pile(P1, "graveyard");
+                assert_eq!(graveyard.iter().filter(|card| card.def_id == FILLER).count(), 4);
+                assert!(graveyard.iter().all(|card| card.def_id != SHEEP), "a Unit token ceases");
+                assert_eq!(in_graveyard(&s), burned_past(HAND_CAP as usize), "the rest burn");
+                let discards = s.events().iter().filter(|event| event.event_type() == GameEventType::Discarded);
+                assert_eq!(discards.count(), 0, "a replace is no discard");
+            }
+        }
+
+        /// R767000, R9663162: through v0.10.1c the hand stayed and the pool filled the room left.
+        #[test]
+        fn r767000_r9663162_through_v0_10_1c_a_hit_adds_to_the_hand_and_burns_the_rest() {
+            crate::under_kept(ID, script_before_9663(), || {
+                let fillers = 5;
+                let seed = seed_where("dice-of-doom-full", |seed| {
+                    let mut s = board_with(seed, false, fillers);
+                    s.play(ID, json!({}));
+                    !added(&s).is_empty()
+                });
+                let mut s = board_with(&seed, false, fillers);
+                s.play(ID, json!({}));
+                assert_eq!(s.hand(P1).len(), HAND_CAP as usize);
+                let room = HAND_CAP as usize - fillers;
+                let defs: Vec<String> = added(&s).into_iter().map(|card| card.def_id).collect();
+                assert_eq!(defs, terminus()[..room].to_vec());
+                assert_eq!(in_graveyard(&s), burned_past(room), "the rest burn");
+            });
         }
 
         #[test]
@@ -292,7 +350,7 @@ mod tests {
             let (sides, rolls) = report(&s);
             assert_eq!(sides, 100);
             assert_eq!(rolls, vec![RollResult { faces: vec![HIT], kept: 0 }]);
-            assert_eq!(added(&s).len(), HAND_CAP as usize - 1, "the hand fills");
+            assert_eq!(added(&s).len(), HAND_CAP as usize, "the hand fills");
 
             let seed = seed_where("dice-of-doom-reported-miss", |seed| !hits(seed, false));
             let cursor = board(&seed, false).state().rng_cursor;
@@ -353,7 +411,7 @@ mod tests {
             let cursor = s.state().rng_cursor;
             s.play(ID, json!({}));
             assert_eq!(s.state().rng_cursor, cursor + 2, "two dice");
-            assert_eq!(added(&s).len(), HAND_CAP as usize - 1, "the second die's 67 hits");
+            assert_eq!(added(&s).len(), HAND_CAP as usize, "the second die's 67 hits");
             let seed = seed_where("dice-of-doom-radiant-miss", |seed| !hits(seed, true));
             assert!(added(&rolled(&seed, true, json!({}))).is_empty());
         }

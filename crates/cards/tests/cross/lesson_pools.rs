@@ -39,6 +39,7 @@ const NAMES_A_HELD_CARD: &[&str] = &[
     "vainglorious-167",
     "vainglorious-178",
     "vainglorious-219",
+    "vaingloriousplus-012", // Midnight Tumulation: adds Jafka
 ];
 /// A held card another card's text names, so it reaches a game wherever that card stands: Toxopid
 /// with each Crawler (S+ #120); Jogg's Box (C+ #47) with The Enigmata, a Terminus token that casts it

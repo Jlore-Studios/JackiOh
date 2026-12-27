@@ -611,6 +611,10 @@ const ROW_AUDITED_SETS: &[(&str, &[&str])] = &[
     ("stinkyscape_plus", &["spec/08-catalog/8.12-stinkyscape-plus.md"]),
     ("classic_plus", &["spec/08-catalog/8.7-classic-plus.md"]),
     ("vainglorious", &["spec/08-catalog/8.16-vainglorious.md"]),
+    (
+        "vainglorious_plus",
+        &["spec/08-catalog/8.19-vainglorious-plus.md"],
+    ),
 ];
 
 /// Each set and the §8 subsections that hold its rows (`spec/08-catalog/8.<n>-*.md`).
@@ -628,6 +632,7 @@ const SECTION_8_SETS: &[(&str, &[u32])] = &[
     ("Stinkyscape++", &[15]),
     ("Vainglorious", &[16]),
     ("Puzzle Box", &[17]),
+    ("Vainglorious+", &[19]),
 ];
 
 /// A §8 row's Cost cell as `catalog.json`'s `cost` prints it: `2`, `X`, `2 embiggen 5`.
@@ -7030,7 +7035,7 @@ const SET_BRIEFS: &[(&str, &[&str])] = &[
     ("felinors-vs-humans-set.md", &["FelinorsVsHumans"]),
     ("stinkyscape-plus-plus-set.md", &["StinkyscapePlusPlus"]),
     ("vainglorious-set.md", &["Vainglorious"]),
-    ("vainglorious-plus-set.md", &[]),
+    ("vainglorious-plus-set.md", &["VaingloriousPlus"]),
 ];
 
 /// #6054: how a brief's file name ends (`docs/*-set.md`, `docs/*-sets.md`).
@@ -11201,6 +11206,7 @@ const RECORD_READS: &[&str] = &[
     "last_spell_played",
     "last_played_rank",
     "mana_discounted_this_game",
+    "different_costs_played",
     "books_played",
     "subdued_count",
     "launch_count",

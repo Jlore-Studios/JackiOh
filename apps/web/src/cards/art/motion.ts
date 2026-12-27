@@ -596,6 +596,21 @@ const RARE_CARDS: readonly (readonly [string, Archetype, ParticleKind])[] = [
   ["vainglorious-215-7", "field", "ember"], // Fimbulwinter
   // R8363000: the Puzzle Box set's Mythic, last so none of theirs moves.
   ["puzzlebox-016", "unit", "ember"], // The Puzzle Box
+  // R3340000: the Vainglorious+ set's, and its tokens printed Legendary, last so none of theirs moves: a person's notes,
+  // the river's drops, a beast's leaves, a brawler's embers.
+  ["vaingloriousplus-001", "unit", "ember"], // Ozo
+  ["vaingloriousplus-002", "unit", "note"], // Bo Knows Vainglorious
+  ["vaingloriousplus-004-1", "unit", "drop"], // River Loser
+  ["vaingloriousplus-004-2", "unit", "drop"], // River Mobile Loser
+  ["vaingloriousplus-005", "unit", "note"], // Mr. Vamos
+  ["vaingloriousplus-011", "unit", "leaf"], // Jafka
+  ["vaingloriousplus-014", "unit", "leaf"], // J-lease V-Vain EX-plorer
+  ["vaingloriousplus-016", "unit", "ember"], // Wastes Titan
+  ["vaingloriousplus-021", "spell", "bubble"], // Go Big or Go Home
+  ["vaingloriousplus-022", "spell", "bubble"], // The Otherworld's Champions
+  ["vaingloriousplus-022-1", "unit", "leaf"], // Worldspine Wurm
+  ["vaingloriousplus-022-3", "unit", "leaf"], // Vigor
+  ["vaingloriousplus-022-4", "unit", "ember"], // It That Betrays
 ];
 
 const RARE_ART_MOTION: Readonly<Record<string, ArtMotion>> = Object.fromEntries(

@@ -1102,6 +1102,7 @@ fn combine_static_flags(records: &[Script]) -> Option<StaticFlags> {
                 tribute_worth: numbers(|f| f.tribute_worth),
                 tributed_like_a_unit: flags(|f| f.tributed_like_a_unit),
                 tribute_enemies: flags(|f| f.tribute_enemies),
+                tribute_backrow: flags(|f| f.tribute_backrow),
                 enemy_tribute_hands_over: flags(|f| f.enemy_tribute_hands_over),
                 summon_for_opponent: flags(|f| f.summon_for_opponent),
                 // R5238002.
@@ -1110,6 +1111,7 @@ fn combine_static_flags(records: &[Script]) -> Option<StaticFlags> {
                 hero_armor: summed_count(defined.iter().map(|f| f.hero_armor)),
                 counts_plays: flags(|f| f.counts_plays),
                 reads_play_discounts: flags(|f| f.reads_play_discounts),
+                reads_played_costs: flags(|f| f.reads_played_costs),
                 reads_play_before: flags(|f| f.reads_play_before),
                 return_keeps_price: flags(|f| f.return_keeps_price),
                 carrier: flags(|f| f.carrier),
@@ -1231,6 +1233,8 @@ fn combine_static_flags(records: &[Script]) -> Option<StaticFlags> {
                 // R7759003.
                 counts_subdued: flags(|f| f.counts_subdued),
                 counts_launches: flags(|f| f.counts_launches),
+                // R9663050.
+                counts_hits: flags(|f| f.counts_hits),
                 damage_pool: sum_defined(defined.iter().map(|f| f.damage_pool)),
                 counters_ranged: numbers(|f| f.counters_ranged),
                 counters_ranged_all: flags(|f| f.counters_ranged_all),
@@ -1279,6 +1283,8 @@ fn combine_static_flags(records: &[Script]) -> Option<StaticFlags> {
                 lane_ward: flags(|f| f.lane_ward),
                 indestructible_is_immutable: flags(|f| f.indestructible_is_immutable),
                 near_attack_armor: sum_defined(defined.iter().map(|f| f.near_attack_armor)),
+                // R9663010.
+                takes_friendly_damage: numbers(|f| f.takes_friendly_damage),
                 // R7772005.
                 replaces_plays: defined.iter().find_map(|f| f.replaces_plays.clone()),
             })

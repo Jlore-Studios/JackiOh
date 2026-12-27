@@ -328,3 +328,29 @@ fn steal_mana_crystals_with(gain: crate::mana::CrystalGain) -> Effect {
         }
     })
 }
+
+/// `spendExtraMana`'s arguments.
+#[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Eq)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
+#[serde(rename_all = "camelCase")]
+pub struct SpendExtraManaArgs {
+    pub amount: i32,
+}
+
+/// R9663053 (VG+ #12): the controller spends `amount` more mana on the card being played, as its price was paid
+/// (`credit::pay_mana`: credit reached last, R1223; infinite mana pays none, R3548004). A script offers no more
+/// than `credit::spendable_mana`.
+pub fn spend_extra_mana(args: SpendExtraManaArgs) -> Effect {
+    Effect::new("spendExtraMana", move |ctx| {
+        if args.amount <= 0 {
+            return;
+        }
+        let player = ctx.controller;
+        let before = ctx.sink.state.players[player].mana.current;
+        let borrowed = crate::credit::pay_mana(ctx.sink.state, player, args.amount);
+        let taken = before - ctx.sink.state.players[player].mana.current + borrowed;
+        let changed = crate::mana::mana_event(player, &ctx.sink.state.players[player]);
+        ctx.sink.events.push(changed);
+        crate::mana::push_mana_spent(&mut ctx.sink, player, taken, crate::wire::ManaSpentFor::Play);
+    })
+}

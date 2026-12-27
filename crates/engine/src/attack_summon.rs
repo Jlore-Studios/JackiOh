@@ -27,6 +27,9 @@ const OWED_KEY: &str = "attackSummon";
 /// The bounce a question stopped (`bounce_after`).
 const BOUNCE_STEP: &str = "bounce";
 
+/// R9663030: the resummon of a Unit that attacked from its hand, which a question stopped.
+const RESUMMON_STEP: &str = "resummon";
+
 /// The combat the joiners stopped (`prime_combat`).
 const COMBAT_STEP: &str = "combat";
 
@@ -236,6 +239,32 @@ pub fn bounce_after(sink: &mut EngineSink<'_>, id: &str, since: u32) {
     crate::effects::move_::bounce_card(sink, &card);
 }
 
+/// R9663030: a Unit that attacked from its hand is summoned once its combat closed; an open prompt owes it
+/// behind.
+pub(crate) fn resummon_after(sink: &mut EngineSink<'_>, id: &str) {
+    if sink.state.result.is_some() || !crate::hand_attack::owes_resummon(sink.state, id) {
+        return;
+    }
+    if sink.state.pending.is_none() {
+        crate::hand_attack::resummon(sink, id);
+        return;
+    }
+    let since = crate::stays::exit_mark(sink.state);
+    owe_record(
+        sink,
+        RESUMMON_STEP,
+        &OwedAttackSummon {
+            attacker_id: id.to_string(),
+            target_id: String::new(),
+            forced: false,
+            bounce: false,
+            declared: None,
+            instead_of: None,
+            since,
+        },
+    );
+}
+
 /// Owe the Prime's combat behind the joiners' run (R113's order).
 pub fn owe_combat(sink: &mut EngineSink<'_>, owed: &OwedAttackSummon) {
     owe_record(sink, COMBAT_STEP, owed);
@@ -248,6 +277,10 @@ pub fn run_owed(sink: &mut EngineSink<'_>, item: &crate::state::WorkItem) {
     };
     if item.resume.step == BOUNCE_STEP {
         bounce_after(sink, &owed.attacker_id, owed.since);
+        return;
+    }
+    if item.resume.step == RESUMMON_STEP {
+        crate::hand_attack::resummon(sink, &owed.attacker_id);
         return;
     }
     if item.resume.step == COMBAT_STEP {

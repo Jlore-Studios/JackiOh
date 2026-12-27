@@ -279,4 +279,9 @@ subdued?: number,
 /**
  * R9652003: Starships launched, in a game that counts them.
  */
-launches?: number, };
+launches?: number, 
+/**
+ * R9663050: the hits of 1 or more damage this player's cards have dealt this game, kept only in a game
+ * that counts them.
+ */
+hitsDealt?: number, };

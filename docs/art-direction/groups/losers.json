@@ -25,6 +25,9 @@
     "vainglorious-169": {"name": "Meta Plays", "status": "todo", "brief": "A caster and a guardian stand back to back, bound at the wrist by one glowing cord, copying the exact pose of a giant statue pair behind them; both statues share the same crack."},
     "vainglorious-171": {"name": "Swear Roll", "status": "todo", "brief": "A player with a hand on a role emblem swears an oath before a brazier while the four other emblems burn. Chapel-like locker room, firelight."},
     "vainglorious-173": {"name": "One Trick", "status": "todo", "brief": "A veteran polishes the one worn weapon she has ever used; ten thousand tally marks cover the wall and a single unopened patch scroll lies on her knee. One window of light."},
-    "vainglorious-174": {"name": "Two Trick", "status": "todo", "brief": "The same veteran's room, now with two worn weapons crossed on the wall and two worn chairs; she sits in one and her shadow sits in the other."}
+    "vainglorious-174": {"name": "Two Trick", "status": "todo", "brief": "The same veteran's room, now with two worn weapons crossed on the wall and two worn chairs; she sits in one and her shadow sits in the other."},
+    "vaingloriousplus-004": {"name": "Roll Lock: River", "status": "todo", "brief": "Two carved dice the size of carts tumble down the teal river between the lanes, their pips glowing, as a pair of players on the bank throw their hands up. Banners, spray, torch smoke."},
+    "vaingloriousplus-004-1": {"name": "River Loser", "status": "todo", "brief": "River Loser, a player in a soaked red hoodie, sits on the riverbank with bare feet in the water and flips a cool steel coin, allies charging past the wrong way behind. Dusk."},
+    "vaingloriousplus-004-2": {"name": "River Mobile Loser", "status": "todo", "brief": "River Mobile Loser, a player lit by a phone, fishes one-handed from a rock midstream while three small miners of rising size work the bank behind them. Teal glow, calm water."}
   }
 }

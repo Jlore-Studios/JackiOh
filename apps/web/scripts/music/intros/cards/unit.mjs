@@ -243,4 +243,35 @@ export const CARDS = [
   // ---- Vainglorious (#8017): derived ----
   // A frost giant, tribeless: the monster family (R5825000).
   { card: "vainglorious-215-6", family: "monster", name: "Hrimthurr", set: "Vainglorious", type: "Unit", tags: ["Token"], rarity: "Legendary" },
+  // ---- Vainglorious+ (#9663) ----
+  {
+    // No tags: monster, a brawler all shoulders and momentum.
+    card: "vaingloriousplus-001", family: "monster", name: "Ozo", set: "Vainglorious+", type: "Unit", tags: [], rarity: "Legendary",
+    tune: { tonic: "F", mode: "minor", bpm: 124, prog: ["i", ["IV", "i"]] },
+  },
+  {
+    // Token names no family: the anthem of the League's lineup (Classic+ #19), its sixth lane.
+    card: "vaingloriousplus-004-1", family: "anthem", name: "River Loser", set: "Vainglorious+", type: "Unit", tags: ["Token"], rarity: "Legendary",
+    tune: { tonic: "A", mode: "dorian", bpm: 110, prog: LOSER_PROG },
+  },
+  {
+    // No tags: robot, a walking hulk of scrap and relics.
+    card: "vaingloriousplus-016", family: "robot", name: "Wastes Titan", set: "Vainglorious+", type: "Unit", tags: [], rarity: "Legendary",
+    tune: { tonic: "B", mode: "phrygian", bpm: 97 },
+  },
+  {
+    // A wurm as long as a wall: the low lurch at its slowest.
+    card: "vaingloriousplus-022-1", family: "monster", name: "Worldspine Wurm", set: "Vainglorious+", type: "Unit", tags: ["Other-Origins", "Token"], rarity: "Legendary",
+    tune: { tonic: "D", mode: "harmonic", bpm: 96, prog: ["i", ["V", "i"]] },
+  },
+  {
+    // Growth itself, sheltering its herd: the hymn family's choir, as Nature Titan's.
+    card: "vaingloriousplus-022-3", family: "hymn", name: "Vigor", set: "Vainglorious+", type: "Unit", tags: ["Other-Origins", "Token"], rarity: "Legendary",
+    tune: { tonic: "G", mode: "lydian", bpm: 98, melody: [[0, 1], [2, 1], [4, 1.5], [5, 0.5], [4, 1], [1, 1], [0, 2]] },
+  },
+  {
+    // A thing that takes what is yours: the lurch, one step off where it should be.
+    card: "vaingloriousplus-022-4", family: "monster", name: "It That Betrays", set: "Vainglorious+", type: "Unit", tags: ["Other-Origins", "Token"], rarity: "Legendary",
+    tune: { tonic: "Gb", mode: "phrygian", bpm: 102, prog: ["i", ["II", "i"]] },
+  },
 ];

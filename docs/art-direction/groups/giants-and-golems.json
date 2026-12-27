@@ -39,6 +39,7 @@
     "vainglorious-143": {"name": "Crystal Treant", "status": "todo", "brief": "A walking birch with teal crystal growing through every ring and joint, light refracting down its bark as it steps over a stream."},
     "vainglorious-144": {"name": "Weapon Treant", "status": "todo", "brief": "A walking ironwood that has grown around a dozen old swords, blades for thorns, creaks toward the viewer. Stormy, steel-gray."},
     "vainglorious-146": {"name": "Living Forest", "status": "todo", "brief": "Four kinds of walking tree wade a river together at dawn, copper, willow, crystal and sword-thorned, coming toward the wrong bank bearing gifts. Fog, amazement."},
-    "vainglorious-147": {"name": "Treant Summoning", "status": "todo", "brief": "A druid's ring of planting holes at sunset: four walking trees are shouldering out of the soil at once, roots shaking off earth like dogs."}
+    "vainglorious-147": {"name": "Treant Summoning", "status": "todo", "brief": "A druid's ring of planting holes at sunset: four walking trees are shouldering out of the soil at once, roots shaking off earth like dogs."},
+    "vaingloriousplus-016": {"name": "Wastes Titan", "status": "todo", "brief": "A titan of rusted shields and broken statues wades out of a dust storm, hauling a net of lost relics behind it; a lone rider and horse stand no higher than its toe. Copper haze."}
   }
 }

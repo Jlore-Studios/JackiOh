@@ -39,6 +39,7 @@
     "vainglorious-128": {"name": "Ultimate Bravery", "status": "todo", "brief": "A blindfolded hero spins at the shop counter and is dressed by five hands at once: a frying-pan shield, one boot, a monocle, a crystal, an open potion."},
     "vainglorious-138": {"name": "Big Haul", "status": "todo", "brief": "A shopper sprints home hugging a mountain of bottles and bombs, all of them already fizzing at the corks. Market street, countdown urgency."},
     "vainglorious-139": {"name": "Consumable Subscription", "status": "todo", "brief": "A monthly crate with a bow sits on the doorstep; the previous eleven are visible through the window, and the family is boarding up the mail slot."},
-    "vainglorious-200": {"name": "In Pursuit of Arcane Dust", "status": "todo", "brief": "A grinder of brass and velvet turns shining cards into drifts of silver dust; each kind of dust puffs up as something different, a spark, a runner, a snare. Attic at night."}
+    "vainglorious-200": {"name": "In Pursuit of Arcane Dust", "status": "todo", "brief": "A grinder of brass and velvet turns shining cards into drifts of silver dust; each kind of dust puffs up as something different, a spark, a runner, a snare. Attic at night."},
+    "vaingloriousplus-021": {"name": "Go Big or Go Home", "status": "todo", "brief": "A gambler leans over a carved wheel of prizes in a torchlit den, a cool silver coin spinning at eye height: on one side a glowing crate of rewards, on the other an open trapdoor. Everyone holds their breath."}
   }
 }

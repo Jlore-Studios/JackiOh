@@ -88,9 +88,9 @@ mod tests {
     use crate::testing::*;
 
     const TRIAL: &str = "core-082";
-    /// The eleven sets that ship, which the first Discover draws from (R831004); Stinkyscape++ since its
-    /// release (R5677000), Vainglorious since its own (R8144000).
-    const SETS: [&str; 11] = [
+    /// The twelve sets that ship, which the first Discover draws from (R831004); Stinkyscape++ since its
+    /// release (R5677000), Vainglorious since its own (R8144000), Vainglorious+ since R9663000.
+    const SETS: [&str; 12] = [
         "Core",
         "Classic",
         "Classic+",
@@ -102,6 +102,7 @@ mod tests {
         "Felinors vs Humans",
         "Stinkyscape++",
         "Vainglorious",
+        "Vainglorious+",
     ];
 
     /// The catalog card a number names in a set (§5: its index).

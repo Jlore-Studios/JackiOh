@@ -226,7 +226,8 @@ mod tests {
                     "Stinkyscape+",
                     "Stinkyscape++",
                     "Training Grounds",
-                    "Vainglorious"
+                    "Vainglorious",
+                    "Vainglorious+"
                 ]
             );
         }

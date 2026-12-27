@@ -87,6 +87,7 @@ pub fn record_play(state: &mut GameState, player: PlayerId, card: &CardInstance)
                 .and_then(|log| log.last_face_up_play.clone()),
             last_element: side.game_log.as_ref().and_then(|log| log.last_element),
             mana_discounted: side.game_log.as_ref().and_then(|log| log.mana_discounted),
+            played_costs: side.game_log.as_ref().and_then(|log| log.played_costs.clone()),
             play_before_last: side
                 .game_log
                 .as_ref()
@@ -189,6 +190,43 @@ pub fn mana_discounted_this_game(state: &GameState, player: PlayerId) -> i32 {
         .as_ref()
         .and_then(|log| log.mana_discounted)
         .unwrap_or(0)
+}
+
+/// R9663070: once logged, or while a `reads_played_costs` card is anywhere (R767000).
+fn costs_kept(state: &GameState) -> bool {
+    let logged = |player: PlayerId| {
+        state.players[player]
+            .game_log
+            .as_ref()
+            .is_some_and(|log| log.played_costs.is_some())
+    };
+    logged(PlayerId::P1)
+        || logged(PlayerId::P2)
+        || crate::state::every_instance(state)
+            .any(|card| crate::scripts::flags_of(state, card).reads_played_costs == Some(true))
+}
+
+/// R9663070: log the Cost a play paid (R213's: a cast's is 0, R70), once a Cost.
+pub fn record_played_cost(state: &mut GameState, player: PlayerId, cost_paid: i32) {
+    if !costs_kept(state) {
+        return;
+    }
+    let costs = state.players[player]
+        .game_log
+        .get_or_insert_with(GameLog::default)
+        .played_costs
+        .get_or_insert_with(Vec::new);
+    if !costs.contains(&cost_paid) {
+        costs.push(cost_paid);
+    }
+}
+
+pub fn different_costs_played(state: &GameState, player: PlayerId) -> &[i32] {
+    state.players[player]
+        .game_log
+        .as_ref()
+        .and_then(|log| log.played_costs.as_deref())
+        .unwrap_or_default()
 }
 
 /// R7780006; R9455000: `def_id` fused into is its own play still.

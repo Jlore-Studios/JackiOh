@@ -229,6 +229,11 @@ pub(crate) fn ride_damage(
 /// piercing §4.4 hit, and it stays (Burn: R4154000). No state check inside (R59): the stage's settle collects
 /// the dead.
 pub fn tick_at_turn_start(sink: &mut EngineSink<'_>, player: PlayerId) {
+    tick_toxic(sink, player);
+}
+
+/// R3540001's tick, at `player`'s turn start or by an effect (R9663051).
+pub(crate) fn tick_toxic(sink: &mut EngineSink<'_>, player: PlayerId) {
     if sink.state.result.is_some() {
         return;
     }

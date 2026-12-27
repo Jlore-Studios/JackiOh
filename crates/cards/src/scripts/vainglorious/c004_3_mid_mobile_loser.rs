@@ -1,5 +1,6 @@
-//! SPEC §8.16 VG #4.3 Mid Mobile Loser (R5865100, R7780001, R1440, R987, R2652001).
-//! A luck-based coin, shown first (R2652001): heads #98 ICE, tails #99 Glory, on its face (R7780001).
+//! SPEC §8.16 VG #4.3 Mid Mobile Loser (R5865100, R7780001, R1440, R987, R2652001, R9663160).
+//! A luck-based coin, shown first (R2652001): heads #98 ICE, tails #99 Glory, on its face (R7780001). The Radiant
+//! face prints Lucky 1, so it flips twice and keeps a heads (R9663160).
 
 use jackioh_engine::prelude::*;
 
@@ -48,7 +49,10 @@ mod tests {
     fn landing(heads: bool, radiant_face: bool) -> Scenario {
         let seed = seed_where("mid-mobile-loser", |seed| {
             let s = seated(radiant_face, seed);
-            Rng::new(&s.state().seed, s.state().rng_cursor).coin() == heads
+            let mut rng = Rng::new(&s.state().seed, s.state().rng_cursor);
+            // R9663160: Radiant's Lucky 1 flips once more, either heads winning.
+            let flips = [rng.coin(), radiant_face && rng.coin()];
+            flips.contains(&true) == heads
         });
         seated(radiant_face, &seed)
     }
@@ -70,6 +74,26 @@ mod tests {
                 assert_eq!(gained(&s), vec![(card.to_string(), radiant_face)], "heads {heads}");
             }
         }
+    }
+
+    /// R9663160: Radiant's Lucky 1 is two flips, a heads on either giving Radiant ICE; the base face flips once.
+    #[test]
+    fn r9663160_the_radiant_face_flips_twice_and_keeps_a_heads() {
+        let seed = seed_where("mid-mobile-loser-lucky", |seed| {
+            let s = seated(true, seed);
+            let mut rng = Rng::new(&s.state().seed, s.state().rng_cursor);
+            !rng.coin() && rng.coin()
+        });
+        for (radiant_face, card, flips) in [(false, GLORY, 1), (true, ICE, 2)] {
+            let mut s = seated(radiant_face, &seed);
+            let cursor = s.state().rng_cursor;
+            s.play(ID, json!({ "zone": 1 }));
+            assert_eq!(gained(&s), vec![(card.to_string(), radiant_face)]);
+            assert_eq!(s.state().rng_cursor - cursor, flips);
+        }
+        crate::register_all();
+        assert_eq!(crate::card_def(ID).radiant.keywords, [Keyword::Lucky { n: 1 }]);
+        assert!(crate::card_def(ID).base.keywords.is_empty());
     }
 
     #[test]

@@ -33,6 +33,15 @@ fn target_end(state: &GameState, selection: &Selection) -> Option<Option<AimEnd>
     }
 }
 
+/// A card in `seat`'s hand, by its place there.
+fn hand_end(state: &GameState, seat: PlayerId, instance_id: &str) -> Option<AimEnd> {
+    let index = state.players[seat]
+        .hand
+        .iter()
+        .position(|card| card.id == instance_id)?;
+    Some(AimEnd::Hand { player: seat, index })
+}
+
 fn declared(state: &GameState, source: AimEnd, targets: Option<&Vec<Selection>>) -> Option<Aim> {
     let target = targets?
         .iter()
@@ -53,7 +62,8 @@ pub fn bot_aim(state: &GameState, seat: PlayerId, body: &ActionBody) -> Option<A
             if target_id == RANDOM_ATTACK_TARGET {
                 return None;
             }
-            let source = field_end(state, attacker_id)?;
+            // R9663030: or a Unit attacking from the hand.
+            let source = field_end(state, attacker_id).or_else(|| hand_end(state, seat, attacker_id))?;
             let target = match attack_target_of(state, target_id)? {
                 DamageTarget::Hero { player } => AimEnd::Hero { player },
                 DamageTarget::Unit { instance } => field_end(state, &instance.id)?,
@@ -65,13 +75,7 @@ pub fn bot_aim(state: &GameState, seat: PlayerId, body: &ActionBody) -> Option<A
         }
         ActionBody::Play {
             instance_id, targets, ..
-        } => {
-            let index = state.players[seat]
-                .hand
-                .iter()
-                .position(|card| card.id == *instance_id)?;
-            declared(state, AimEnd::Hand { player: seat, index }, targets.as_ref())
-        }
+        } => declared(state, hand_end(state, seat, instance_id)?, targets.as_ref()),
         ActionBody::Activate {
             instance_id, targets, ..
         } => declared(state, field_end(state, instance_id)?, targets.as_ref()),

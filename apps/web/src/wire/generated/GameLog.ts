@@ -23,6 +23,11 @@ lastElement?: CardElement,
  */
 manaDiscounted?: number, 
 /**
+ * R9663070 (VG+ #14): the different Costs this player has paid for the cards they played this game (R213's
+ * `costsPaid`), as first paid, logged only once a `reads_played_costs` card is anywhere (hash kept, R767000).
+ */
+playedCosts?: Array<number>, 
+/**
  * R7780006: kept by a `reads_play_before` play alone.
  */
 playBeforeLast?: FaceUpRecord, };

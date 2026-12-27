@@ -80,7 +80,7 @@ describe("R631 the rendered music", () => {
     expect(onDisk).toEqual(entries.map(([id]) => id).sort());
   });
 
-  it("R631 R5677002 R8012000 R8017000 R8011000 R8015000 R8014000 R8016000 stays under its size cap, counted in whole disk blocks", () => {
+  it("R631 R5677002 R8012000 R8017000 R8011000 R8015000 R8014000 R8016000 R9663172 stays under its size cap, counted in whole disk blocks", () => {
     const total = entries.reduce((sum, [, t]) => sum + Math.ceil(t.bytes / BLOCK) * BLOCK, 0);
     expect(total).toBeLessThanOrEqual(MUSIC_BUDGET_BYTES);
   });
@@ -176,6 +176,13 @@ describe("R631 the cards that play music", () => {
       expect(MUSIC_CARDS[id]?.intro, id).toBe(`intro-${id}`);
       expect(MUSIC_MANIFEST.files[`intro-${id}`], id).toBeDefined();
     }
+  });
+
+  it("R1352 R9663172 gives every Legendary and Mythic of the Vainglorious+ set, tokens printed so included, an intro of its own as it ships (#9663)", () => {
+    const cards = introCards(["Vainglorious+"]);
+    expect(cards).toHaveLength(13);
+    for (const id of cards) expect(MUSIC_CARDS[id]?.intro, id).toBe(`intro-${id}`);
+    for (const id of cards) expect(MUSIC_MANIFEST.files[`intro-${id}`], id).toBeDefined();
   });
 
   it("R1352 gives an intro to no card that is not printed Legendary or Mythic", () => {

@@ -32,6 +32,9 @@ pub struct MightyTerms {
     /// R7760030: Books its controller played this game.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub books: Option<i32>,
+    /// R9663050: hits of 1 or more damage its controller's cards have dealt this game.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub hits: Option<i32>,
     /// R7760030: played by Flashback, from its graveyard.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub flashback: Option<bool>,
@@ -56,6 +59,7 @@ impl MightyTerms {
         self.unlucky.is_some()
             || self.letters.is_some()
             || self.books.is_some()
+            || self.hits.is_some()
             || self.empty_deck.is_some()
             || self.always.is_some()
     }
@@ -253,6 +257,7 @@ pub fn has_mighty_terms(state: &GameState, card: &CardInstance) -> bool {
 
 const MIGHTY_UNLUCKY_KEY: &str = "unlucky";
 const MIGHTY_BOOKS_KEY: &str = "books";
+const MIGHTY_HITS_KEY: &str = "instances";
 const MIGHTY_TRIBUTE_KEY: &str = "tribute";
 
 /// R5865754: the Unlucky count its terms ask, moved as tunes moved its `unlucky`.
@@ -279,6 +284,7 @@ pub fn mighty_open(state: &GameState, card: &CardInstance) -> bool {
     mighty_unlucky_needed(state, card).is_none_or(|need| seen >= need)
         && (terms.letters.is_none() || spelled)
         && mighty_books_needed(state, card).is_none_or(|need| books_played(state, card.controller) >= need)
+        && mighty_hits_needed(state, card).is_none_or(|need| hits_dealt(state, card.controller) >= need)
         && (terms.empty_deck != Some(true) || state.players[card.controller].library.is_empty())
         && (terms.flashback != Some(true) || matches!(card.zone, crate::wire::Zone::Graveyard { .. }))
 }
@@ -349,6 +355,36 @@ pub fn books_played(state: &GameState, player: PlayerId) -> i32 {
         .as_ref()
         .and_then(|log| log.played_by_tag.get(&crate::wire::Tag::Book).copied())
         .unwrap_or(0)
+}
+
+pub fn mighty_hits_needed(state: &GameState, card: &CardInstance) -> Option<i32> {
+    mighty_terms(state, card)?
+        .hits
+        .map(|flag| declared_or(state, card, MIGHTY_HITS_KEY, flag))
+}
+
+pub fn hits_dealt(state: &GameState, player: PlayerId) -> i32 {
+    state.players[player].hits_dealt.unwrap_or(0)
+}
+
+/// R9663050: once a hit is counted, or while a card in the game has `StaticFlags.counts_hits` on either face.
+fn counts_hits(state: &GameState) -> bool {
+    state.players.p1.hits_dealt.is_some()
+        || state.players.p2.hits_dealt.is_some()
+        || (state.may_have(crate::texts::Feature::counts_hits)
+            && crate::state::every_instance(state).any(|card| {
+                let scripts = crate::scripts::scripts_ref(state, &card.def_id);
+                [&scripts.base, &scripts.radiant]
+                    .into_iter()
+                    .any(|script| script.flags().counts_hits == Some(true))
+            }))
+}
+
+pub(crate) fn note_hit(state: &mut GameState, source: &CardInstance) {
+    if counts_hits(state) {
+        let player = source.controller;
+        state.players[player].hits_dealt = Some(hits_dealt(state, player) + 1);
+    }
 }
 
 /// R5865400: the Tribute a Mighty-stamped card adds, else 0; R5865754: tuned `tribute`.

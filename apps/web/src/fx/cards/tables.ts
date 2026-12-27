@@ -51,6 +51,7 @@ import dataStinkyscapePlusPlus from "./stinkyscapeplusplus.json5";
 import dataPuzzleBox from "./puzzlebox.json5";
 import dataTrainingGrounds from "./traininggrounds.json5";
 import dataVainglorious from "./vainglorious.json5";
+import dataVaingloriousPlus from "./vaingloriousplus.json5";
 
 /** One table file: its name in `fx/cards/`, the set it holds and its data, as the file writes it. */
 export type FxCardFile = { file: string; set: SetName; raw: unknown };
@@ -75,8 +76,10 @@ export const FX_CARD_FILES: readonly FxCardFile[] = [
   { file: "infiniteassault.json5", set: "Infinite Assault", raw: dataInfiniteAssault },
   // R8363000: the held Puzzle Box set's.
   { file: "puzzlebox.json5", set: "Puzzle Box", raw: dataPuzzleBox },
-  // R9249052: the held Battlegrounds set's, last in the catalog. A rewrite (`lookOf`) has no entry (R9249053).
+  // R9249052: the held Battlegrounds set's. A rewrite (`lookOf`) has no entry (R9249053).
   { file: "battlegrounds.json5", set: "Battlegrounds", raw: dataBattlegrounds },
+  // #9663: the Vainglorious+ set's, last in the catalog.
+  { file: "vaingloriousplus.json5", set: "Vainglorious+", raw: dataVaingloriousPlus },
 ];
 
 /** The first card of Stinkyscape's second file. */

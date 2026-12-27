@@ -124,7 +124,8 @@ mod tests {
                 .collect();
             sets.sort();
             // Meditative+ (#1187) by M+ #1, #24, #26; Stinkyscape (#1884); Training Grounds (#2204) by
-            // #37, #38, #39, #40; Stinkyscape+ (#3573); Felinors vs Humans (#5222); Stinkyscape++ (#5677); Vainglorious (#8144, R8144000).
+            // #37, #38, #39, #40; Stinkyscape+ (#3573); Felinors vs Humans (#5222); Stinkyscape++ (#5677); Vainglorious (#8144, R8144000)
+            // and Vainglorious+ (#9663, R9663000).
             assert_eq!(
                 sets,
                 vec![
@@ -139,6 +140,7 @@ mod tests {
                     "Stinkyscape++".to_string(),
                     "Training Grounds".to_string(),
                     "Vainglorious".to_string(),
+                    "Vainglorious+".to_string(),
                 ]
             );
         }

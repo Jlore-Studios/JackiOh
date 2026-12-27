@@ -1,9 +1,9 @@
 //! M #21 API Key Fishing (SPEC §8.8 row 21, §2.3, §5.2, R12, R97, R153, R155, R386, R805, R1828000, R5700006,
-//! R1175000, R767000, R387, R129, R8905000). A success gives the opponent's whole hand: the cards become their taker's
+//! R1175000, R767000, R387, R129, R8905000, R9663161). A success gives the opponent's whole hand: the cards become their taker's
 //! (E2/E16), the hand cap burns the overflow into the taker's graveyard, and `stolen` is hidden per zone. The
-//! `end_of_turn` hook works from the graveyard on the turn the card was played (the return flag) and adds a
-//! fresh copy while this one stays: base from the base face (a generated card isn't Radiant unless said,
-//! R805), Radiant from the Radiant face (R1828000). `chance` is rolled at the card's net luck (`lucky_on`,
+//! `end_of_turn` hook works from the graveyard on the turn the card was played (the return flag) and returns this
+//! card itself, as Core #23 does (R9663161); the kept scripts add a fresh copy while this one stays (R805,
+//! R1828000). `chance` is rolled at the card's net luck (`lucky_on`,
 //! R8905000), Embiggened with Lucky 2 more. Read through `param`.
 //! A failed roll is an Unlucky outcome (R8907000).
 
@@ -16,7 +16,7 @@ const PERCENT: i32 = 100;
 const EMBIGGENED_LUCKY: i32 = 2;
 
 /// §5.1 and R68, as Core #23 Reoccurring Dream reads them: at the end of the turn it was played on,
-/// the spell adds its copy from the graveyard.
+/// the spell returns from the graveyard.
 fn returns_this_turn(ctx: &EffectContext<'_>) -> bool {
     let Some(self_) = ctx.live_self() else {
         return false;
@@ -27,8 +27,9 @@ fn returns_this_turn(ctx: &EffectContext<'_>) -> bool {
     was_played_this_turn(&*ctx.state, self_.controller, self_)
 }
 
-/// `paid_chance` and `net_luck` off are the replaced rolls the kept scripts run.
-pub(crate) fn fishing(adds_radiant: bool, paid_chance: bool, net_luck: bool) -> Script {
+/// `adds` is the kept scripts' copy, Radiant or not, `None` returning this card; `paid_chance` and `net_luck`
+/// off are the replaced rolls they run.
+pub(crate) fn fishing(adds: Option<bool>, paid_chance: bool, net_luck: bool) -> Script {
     Script {
         cry: Some(hook(move |ctx| {
             // R129: with no hand to steal, there is nothing to roll for.
@@ -46,10 +47,10 @@ pub(crate) fn fishing(adds_radiant: bool, paid_chance: bool, net_luck: bool) -> 
             report_hit(rolled, vec![give_from_hand(json_as(json!({ "from": "enemy", "cards": "all" })))])
         })),
         end_of_turn: Some(hook(move |ctx| {
-            if returns_this_turn(ctx) {
-                vec![add_to_hand(json_as(json!({ "defId": ID, "radiant": adds_radiant })))]
-            } else {
-                vec![]
+            match adds {
+                _ if !returns_this_turn(ctx) => vec![],
+                Some(radiant) => vec![add_to_hand(json_as(json!({ "defId": ID, "radiant": radiant })))],
+                None => vec![bounce(json_as(json!({ "target": { "of": "self" } })))],
             }
         })),
         ..Script::default()
@@ -58,23 +59,23 @@ pub(crate) fn fishing(adds_radiant: bool, paid_chance: bool, net_luck: bool) -> 
 
 pub fn script() -> CardScripts {
     CardScripts {
-        base: fishing(false, false, true),
-        radiant: fishing(true, false, true),
+        base: fishing(None, false, true),
+        radiant: fishing(None, false, true),
     }
 }
 
 pub fn script_before_5700() -> CardScripts {
     CardScripts {
-        base: fishing(false, true, false),
-        radiant: fishing(true, true, false),
+        base: fishing(Some(false), true, false),
+        radiant: fishing(Some(true), true, false),
     }
 }
 
 /// R767000: through v0.4.9 the Radiant face added a base copy; `KEPT_SCRIPTS` keeps it.
 pub fn script_v0_4_9() -> CardScripts {
     CardScripts {
-        base: fishing(false, true, false),
-        radiant: fishing(false, true, false),
+        base: fishing(Some(false), true, false),
+        radiant: fishing(Some(false), true, false),
     }
 }
 
@@ -211,51 +212,90 @@ mod tests {
         }
 
         #[test]
-        fn r805_at_end_of_turn_adds_a_base_copy_and_stays_in_the_graveyard() {
+        fn r9663161_at_end_of_turn_the_played_card_itself_returns_on_each_face() {
+            for radiant in [false, true] {
+                let mut s = scenario(json!({
+                    "seed": "meditative-021-return",
+                    "p1": { "hand": [card_spec(FISHING, radiant), TIMMY], "field": [TIMMY] },
+                    "p2": { "hand": [FILLER], "field": [TIMMY] },
+                }));
+                let played = s.card(FISHING).id.clone();
+                s.play(FISHING, json!({}));
+                s.expect_in_zone(&played, "graveyard");
+
+                s.end_turn();
+
+                s.expect_in_zone(&played, "hand");
+                assert_eq!(hand_copies(&s, FISHING), vec![radiant], "no second one");
+            }
+        }
+
+        /// R9663161: a Lucky it gained for good (tuning) comes back with it; its price is the printed one again (R766).
+        #[test]
+        fn r9663161_it_returns_with_its_lucky_for_good_at_its_printed_price() {
             let mut s = scenario(json!({
-                "seed": "meditative-021-return",
-                "p1": { "hand": [FISHING, TIMMY], "field": [TIMMY] },
+                "seed": "meditative-021-kept",
+                "p1": { "hand": [FISHING, TIMMY], "mana": 9, "field": [TIMMY] },
                 "p2": { "hand": [FILLER], "field": [TIMMY] },
             }));
             let played = s.card(FISHING).id.clone();
+            let card = s.card_mut(FISHING);
+            card.cost_mod = 2;
+            card.tuning.get_or_insert_with(Tuning::default).add_keywords = Some(vec![Keyword::Lucky { n: 1 }]);
             s.play(FISHING, json!({}));
-            s.expect_in_zone(&played, "graveyard");
-
+            s.expect_mana(P1, 7);
             s.end_turn();
-
-            // The played card, named by its id, stays in the graveyard; the new one is in hand.
-            assert_eq!(hand_copies(&s, FISHING), vec![false]);
-            assert!(s.hand(P1).iter().all(|card| card.id != played));
-            s.expect_in_zone(&played, "graveyard");
+            s.expect_in_zone(&played, "hand");
+            let back = s.card(FISHING).clone();
+            assert_eq!(lucky_on(s.state(), &back), 1);
+            assert_eq!(effective_cost(s.state(), &back, CostOptions::default()), 0);
         }
 
         #[test]
-        fn r805_not_on_later_turns() {
+        fn r9663161_not_on_later_turns() {
             let mut s = scenario(json!({
                 "seed": "meditative-021-once",
                 "p1": { "hand": [FISHING, TIMMY], "field": [TIMMY] },
                 "p2": { "hand": [FILLER], "field": [TIMMY] },
             }));
             s.play(FISHING, json!({}));
+            let played = s.card(FISHING).clone();
             s.end_turn();
-            assert_eq!(hand_copies(&s, FISHING).len(), 1);
+            // Discarded later, it stays where it is.
+            let mut held = played.clone();
+            let _ = jackioh_engine::zones::move_to_zone(
+                s.state_mut(),
+                &mut held,
+                OffFieldZone::Graveyard,
+                Default::default(),
+            );
 
             s.end_turn();
             s.end_turn();
 
-            assert_eq!(hand_copies(&s, FISHING).len(), 1);
+            s.expect_in_zone(&played.id, "graveyard");
         }
 
+        /// R767000, R9663161: through v0.10.1c a fresh copy joined the hand, Radiant from the Radiant face, and the
+        /// played card stayed in the graveyard (R805, R1828000).
         #[test]
-        fn r1828000_the_radiant_face_adds_a_radiant_copy_and_stays_in_the_graveyard() {
-            let mut s = radiant_return();
-            let played = s.card(FISHING).id.clone();
-            s.play(FISHING, json!({}));
-            s.end_turn();
-
-            assert_eq!(hand_copies(&s, FISHING), vec![true]);
-            assert!(s.hand(P1).iter().all(|card| card.id != played));
-            s.expect_in_zone(&played, "graveyard");
+        fn r805_r1828000_r767000_through_v0_10_1c_it_adds_a_copy_of_its_face_and_stays() {
+            crate::register_all();
+            jackioh_engine::with_shipped(crate::catalog_at("v0.10.1c"), || {
+                for radiant in [false, true] {
+                    let mut s = scenario(json!({
+                        "seed": "meditative-021-return",
+                        "p1": { "hand": [card_spec(FISHING, radiant), TIMMY], "field": [TIMMY] },
+                        "p2": { "hand": [FILLER], "field": [TIMMY] },
+                    }));
+                    let played = s.card(FISHING).id.clone();
+                    s.play(FISHING, json!({}));
+                    s.end_turn();
+                    assert_eq!(hand_copies(&s, FISHING), vec![radiant]);
+                    assert!(s.hand(P1).iter().all(|card| card.id != played));
+                    s.expect_in_zone(&played, "graveyard");
+                }
+            });
         }
 
         /// R1828000: Radiant rolls 4% (5% through v0.4.9); the kept script (R5700006) rolls 10% Embiggened (12%

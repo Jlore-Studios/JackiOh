@@ -4,12 +4,14 @@
 
 use serde::{Deserialize, Serialize};
 
+use crate::draw::shuffle_into_library;
 use crate::effects::choose::{LibraryFilter, matches_library_filter};
 use crate::effects::targets::{PlayerSpec, TargetSpec, instance_of, player_of};
-use crate::ownership::{LibraryEnd, TakenTo, draw_from_library_of, take_into_hand};
+use crate::ownership::{LibraryEnd, TakenTo, change_owner, draw_from_library_of, take_into_hand};
 use crate::script::{Effect, EffectContext};
 use crate::state::{CardInstance, find_instance_mut};
 use crate::wire::{PlayerId, Selection, Zone, ZoneName, opponent_of};
+use crate::zones::{OffFieldZone, live_or, move_to_zone, report_graveyard_landing};
 
 /// A taken card's riders (`costOverride`, `costMod`, Radiant face). As with `addToHand`, the face goes first
 /// (R74: Radiant wherever it ends), the price only in hand, a burned card being plain (R4).
@@ -193,6 +195,51 @@ pub fn take_from_library(args: TakeFromLibraryArgs) -> Effect {
         };
         for card in &taken {
             take_with(ctx, card, opponent_of(from), &args.riders);
+        }
+    })
+}
+
+/// `stealToPiles`' argument.
+#[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Eq, Default)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
+#[serde(rename_all = "camelCase")]
+pub struct StealToPilesArgs {
+    /// How many from each pile.
+    pub count: i32,
+}
+
+/// R9663075 (VG+ #14 Mysterious Portal): `count` random cards (R60) of the opponent's deck shuffled into the
+/// controller's (R80's cap), then as many of their graveyard into the controller's graveyard, theirs for good
+/// (E2). A deck card is hidden from the player who lost it (R466).
+pub fn steal_to_piles(args: StealToPilesArgs) -> Effect {
+    Effect::new("stealToPiles", move |ctx| {
+        let thief = ctx.controller;
+        let from = opponent_of(thief);
+        let count = args.count.max(0) as usize;
+        let library: Vec<CardInstance> = ctx.sink.state.players[from].library.clone();
+        let decked: Vec<CardInstance> = ctx.sink.rng.shuffle(&library).into_iter().take(count).collect();
+        for card in &decked {
+            if !change_owner(&mut ctx.sink, card, thief) {
+                continue;
+            }
+            let mut card = live_or(ctx.sink.state, card);
+            let _ = shuffle_into_library(&mut ctx.sink, &mut card, true, None);
+        }
+        let graveyard: Vec<CardInstance> = ctx.sink.state.players[from].graveyard.clone();
+        let buried: Vec<CardInstance> = ctx.sink.rng.shuffle(&graveyard).into_iter().take(count).collect();
+        for card in &buried {
+            if !change_owner(&mut ctx.sink, card, thief) {
+                continue;
+            }
+            let mut card = live_or(ctx.sink.state, card);
+            let moved = move_to_zone(
+                ctx.sink.state,
+                &mut card,
+                OffFieldZone::Graveyard,
+                Default::default(),
+            );
+            let landed = live_or(ctx.sink.state, &card);
+            report_graveyard_landing(&mut ctx.sink, &landed, moved);
         }
     })
 }

@@ -512,6 +512,7 @@ mod r1430_r1431_the_numbers_a_change_reaches {
                     || entry.starts_with("felinorsvshumans-")
                     || entry.starts_with("stinkyscapeplusplus-")
                     || entry.starts_with("vainglorious-")
+                    || entry.starts_with("vaingloriousplus-")
                     || entry.starts_with("puzzlebox-")
                     || entry.starts_with("battlegrounds-")
             })

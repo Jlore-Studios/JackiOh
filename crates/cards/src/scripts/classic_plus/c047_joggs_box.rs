@@ -8,12 +8,16 @@
 //! the casts and what they set off resolve first, then the turn ends as if End turn were pressed, every
 //! end-of-turn step running (R62); on the opponent's turn it does nothing. Radiant differs only in its
 //! declared `casts`; `script_v0_5_11o` keeps the Box that ended no turn, with Echo 1 on Radiant (R767000).
+//! R9663095: a Box cast by VG+ #21 is marked (`KEEPS_TURN`) and ends no turn.
 //! Its tests also prove R113, R386, R453, R471, R656.
 
 use jackioh_engine::effects::{CastRandomArgs, CastRandomCount, CastRandomQuery, cast_random};
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "classicplus-047";
+
+/// R9663095 (VG+ #21): the memory key of a Box cast to end no turn.
+pub(crate) const KEEPS_TURN: &str = "keepsTurn";
 
 fn cast_spells(count: i32) -> Effect {
     cast_random(CastRandomArgs {
@@ -27,7 +31,13 @@ fn cast_spells(count: i32) -> Effect {
 
 pub fn script() -> CardScripts {
     let base = Script {
-        cry: Some(hook(|ctx| vec![cast_spells(param(&*ctx, "casts")), end_turn(json_as(json!({})))])),
+        cry: Some(hook(|ctx| {
+            let mut effects = vec![cast_spells(param(&*ctx, "casts"))];
+            if !ctx.live_self().is_some_and(|me| me.memory.contains_key(KEEPS_TURN)) {
+                effects.push(end_turn(json_as(json!({}))));
+            }
+            effects
+        })),
         ..Script::default()
     };
 
@@ -319,6 +329,7 @@ mod tests {
                     SetName::FelinorsVsHumans,
                     SetName::StinkyscapePlusPlus,
                     SetName::Vainglorious,
+                    SetName::VaingloriousPlus,
                 ])
             );
         }

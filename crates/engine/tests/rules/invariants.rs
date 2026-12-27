@@ -6668,6 +6668,7 @@ mod i21 {
             until_turns_started: state.players[P1].turns_started + turns,
             attack: 0,
             keywords: immune(),
+            through: None,
         };
         let turn_started = |player: &str| -> GameEvent {
             json_as(json!({ "type": "turnStarted", "player": player, "turn": 2 }))
@@ -7921,6 +7922,7 @@ mod i23 {
                 until_turns_started: turns + 1,
                 attack: 0,
                 keywords: vec![Keyword::Indestructible],
+                through: None,
             }]);
         });
         let hit = [degraded(&id, PLAIN)];

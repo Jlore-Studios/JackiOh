@@ -188,14 +188,14 @@ mod r5235000_r5222000_the_set_held_then_shipped {
     /// It was the newest set (R1371) until Stinkyscape++ (#5677, R5677000) and Vainglorious (#8144, R8144000)
     /// shipped after it.
     #[test]
-    fn r5222000_it_ships_open_two_before_the_newest_set() {
+    fn r5222000_it_ships_open_three_before_the_newest_set() {
         assert!(set_ships(FVH));
-        assert_eq!(SHIPPED_SETS.iter().rev().nth(2), Some(&FVH));
+        assert_eq!(SHIPPED_SETS.iter().rev().nth(3), Some(&FVH));
         assert!(set_is_open(FVH));
-        assert_eq!(newest_shipped_set(), SetName::Vainglorious);
+        assert_eq!(newest_shipped_set(), SetName::VaingloriousPlus);
         assert_eq!(LeanPick::parse(FVH_NAME), Some(LeanPick::Set(FVH)));
         assert!(LeanPick::choices().contains(&LeanPick::Set(FVH)));
-        assert_eq!(LeanPick::Newest.resolve(), SetName::Vainglorious);
+        assert_eq!(LeanPick::Newest.resolve(), SetName::VaingloriousPlus);
     }
 
     #[test]
@@ -270,7 +270,7 @@ mod r5235000_r5222000_the_set_held_then_shipped {
         {
             let _preview = preview_sets(&[FVH, SetName::Boss]);
             assert!(set_is_open(FVH));
-            assert_eq!(newest_shipped_set(), SetName::Vainglorious);
+            assert_eq!(newest_shipped_set(), SetName::VaingloriousPlus);
             assert_eq!(of_the_set(&pool_ids(json!({}))), vec![FVH_CARD.to_string()]);
         }
         assert!(set_is_open(FVH));

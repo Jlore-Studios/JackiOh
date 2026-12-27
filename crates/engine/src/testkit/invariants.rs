@@ -5695,7 +5695,8 @@ fn foreseeable_attack(state: &GameState, attacker_id: &str, target_id: &str) -> 
         }))
 }
 
-/// R5865854: a crit roll (R5865530), a first-attack rider, a delayed or chained hit or a chained side.
+/// R5865854: a crit roll (R5865530), a first-attack rider, a delayed or chained hit, a chained side, or a
+/// taker of friendly damage (R9663010), whose stats a Cleave's first hit moves before its next.
 fn vg_unforeseen(
     state: &GameState,
     attacker: &CardInstance,
@@ -5712,6 +5713,7 @@ fn vg_unforeseen(
             flags.chains_enemies.is_some()
                 || flags.spreads_enemies.is_some()
                 || flags.chains_allies.is_some()
+                || flags.takes_friendly_damage.is_some()
                 || flags.first_attack_rider.is_some()
         })
     };

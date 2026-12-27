@@ -2243,6 +2243,7 @@ mod tests {
             unlucky: LeftOut(PROBED),
             subdued: LeftOut(PROBED),
             launches: LeftOut(PROBED),
+            hits_dealt: LeftOut(PROBED),
         );
         for (field, mark) in card.iter().chain(&side) {
             if let LeftOut(reason) = mark {

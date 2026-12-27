@@ -2,9 +2,8 @@
 
 2026-12-27 · written from the designer's list of the same day (`JackiOh_VaingloriousPlus_Cards.md`), tracker #9662
 
-> **Not built yet.** This records the set's ids, the designer's calls on the list, and the readings the build
-> starts from. It does not yet freeze an engine surface or split the work into parts. Once the set is built,
-> `spec/` is the source of its rules, and where this brief and the spec disagree, the spec wins.
+> **Built in wave 1 (#9663).** `spec/` (§8.19 and the R9663000 block of rulings) is the source of its rules, and
+> where this brief and the spec disagree, the spec wins.
 
 ## VP1. The set in numbers, and its ids
 
@@ -83,7 +82,7 @@ The list and the calls leave these open. The build takes them unless the designe
   it. Its prizes replace each other, and 8 pays out at once, there being no ninth flip.
 - Swear Roll treats the six cards of Roll Lock: River as a Roll Lock of their own, and One Trick can add one.
   Roll Queue Enabled still summons Top to Bot, for it has five lanes to fill.
-- API Key Fishing returns itself, so a Lucky or a cost change on it is kept, where today's adds a fresh copy.
+- API Key Fishing returns itself from the graveyard, as Reoccurring Dream does, so only a Lucky it gained for good is kept (R9663161).
 - Dice of Doom's hit replaces the hand. The Terminus cards past a full hand burn, as they do today.
 - Worldspine Wurm, Vigor and It That Betrays are tokens, as every Other-Origins card in the game is. They lose (1)
   of cost at the end of each of your turns while they are in your hand.
@@ -91,3 +90,32 @@ The list and the calls leave these open. The build takes them unless the designe
 - F2Per is 1/1, Radiant 2/2: the list prints no stats.
 - It That Betrays picks its 2 permanents at random, on both faces: the list gives its Radiant face only Rush and
   its stats.
+
+## VP4. How the build reads the rest
+
+Written with the foundation. A slice that finds a reading unbuildable changes it here and in the spec.
+
+- **Ozo's line.** Rows count from your backrow (0), your Units (1) to the enemy Units (2). The line runs from Ozo's zone
+  to the target's, and it hits the enemy Units whose lane it crosses in their row: from the Unit row, from halfway
+  between the two lanes to the target's; from the backrow, from three quarters of the way. The target is always hit.
+  The zone Ozo moves to is an open one of your Unit zones across from the target or one lane beside it, across first,
+  then the nearer to Ozo; with none open the target can't be chosen. "Adjacent" for his other Activate is an enemy Unit
+  across from him or one lane beside that, from the Unit row alone.
+- **Smokes** are placed by their player on any backrow zone of either side, one at a time. Each has Stack, so an occupied
+  zone takes one, which covers what it holds. A Smoke on the enemy side is the enemy's card. Brim Stoner counts a Smoke
+  anywhere in a pile, or moving one to the bottom would waste it. While a Smoke is under another card, that card holds
+  the Activate that brings it back to the top.
+- **Brim Stoner's Burn** comes at the end of its controller's turn: each Smoke on the enemy side Burns 3 the enemy Unit in
+  its lane, or the enemy hero when that lane has none.
+- **Vamos Machine** replaces the death: the Unit goes from the field to the hand, healed, and may attack once from the
+  hand on its owner's turn as if it stood in the open, Ranged, whatever its summoning sickness. After that attack it is
+  summoned to an open zone; with none it stays in the hand, its attack spent. It can still be played as a card.
+- **Jafka's instances of damage** are the hits your cards have dealt this game, each target of each hit one. Her
+  "attacks its target" follows another friendly Unit's attack, never her own, on a target still standing.
+- **Fufuka** once: the Unit that comes back holds no Death from it. The Radiant's Cleave gives it to the Units beside the
+  target too.
+- **Go Big or Go Home** counts heads in a row; a prize is only the last one reached. Cashing out at 0 is not offered.
+- **Counter Spell+** casts its copy with random targets of its own, harm at the enemy side and help at its caster's:
+  the Spell's own target is mostly the caster's card, and a copy that kept it would hit that.
+- **False Vacuum** has no card of the set that makes it: it is met wherever a random Terminus card is.
+- **It That Betrays** steals before its hit lands, from the field.

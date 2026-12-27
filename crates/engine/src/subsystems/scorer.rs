@@ -282,16 +282,16 @@ fn dry_running(state: &GameState) -> bool {
     state.transient_defs.contains_key(HIDDEN_CARD_DEF_ID)
 }
 
-struct PlayFields<'a> {
+pub(crate) struct PlayFields<'a> {
     x: i32,
     embiggen: bool,
     equip: bool,
     tributes: &'a [String],
     zone: Option<&'a ZoneChoice>,
-    first_target: Option<&'a Selection>,
+    pub(crate) first_target: Option<&'a Selection>,
 }
 
-fn play_fields(action: &PlayAction) -> PlayFields<'_> {
+pub(crate) fn play_fields(action: &PlayAction) -> PlayFields<'_> {
     PlayFields {
         x: action.x.unwrap_or(0),
         embiggen: action.embiggen == Some(true),
@@ -881,11 +881,16 @@ pub fn compare_scored(a: &Scored, b: &Scored) -> Ordering {
 
 /// R29, R1446: `candidate_defs`, best first.
 pub fn rank(state: &GameState, viewer: PlayerId, options: &ScorerOptions) -> Vec<Scored> {
+    rank_of(state, viewer, options, &candidate_defs())
+}
+
+/// `rank` of the cards of `pool` alone.
+fn rank_of(state: &GameState, viewer: PlayerId, options: &ScorerOptions, pool: &[&CardDef]) -> Vec<Scored> {
     // One copy for every dry run, each put back.
     let mut base = dry_run_base(state, viewer);
     // #892.
     let auras = AuraTable::lazy(state);
-    let mut scored: Vec<Scored> = candidate_defs()
+    let mut scored: Vec<Scored> = pool
         .iter()
         .map(|def| score_def_in(&auras, viewer, def, options, base.as_mut()))
         .collect();
@@ -896,8 +901,26 @@ pub fn rank(state: &GameState, viewer: PlayerId, options: &ScorerOptions) -> Vec
 /// R29, §8 #97: the top `DISCOVER_OPTIONS`. R2204001, R2511001: a card whose `catalog::pair_key` a better
 /// card holds is skipped (only carried v0.5.5–v0.5.7 catalogs pair cards).
 pub fn top_three(state: &GameState, viewer: PlayerId, options: &ScorerOptions) -> Vec<Scored> {
+    first_three(rank(state, viewer, options))
+}
+
+/// R9663090 (VG+ #2): `top_three` of the cards of `set` alone.
+pub fn top_three_of(
+    state: &GameState,
+    viewer: PlayerId,
+    options: &ScorerOptions,
+    set: SetName,
+) -> Vec<Scored> {
+    let pool: Vec<&CardDef> = candidate_defs()
+        .into_iter()
+        .filter(|def| def.set == set)
+        .collect();
+    first_three(rank_of(state, viewer, options, &pool))
+}
+
+fn first_three(ranked: Vec<Scored>) -> Vec<Scored> {
     let mut pairs: Vec<String> = Vec::new();
-    rank(state, viewer, options)
+    ranked
         .into_iter()
         .filter(|scored| {
             let key = crate::catalog::pair_key(&scored.def).to_string();

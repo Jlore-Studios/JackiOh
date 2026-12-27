@@ -40,7 +40,7 @@ use crate::simulate::{
 };
 use crate::types::{NodeCounter, StoppedBy};
 use jackioh_engine::combat::sweep_weight;
-use jackioh_engine::damage::{ProjectedPools, project_hit, project_strike, strike_raise};
+use jackioh_engine::damage::{ProjectedPools, covered, project_hit, project_strike_uncovered, strike_raise};
 use jackioh_engine::damage_rules::near_attack_armor;
 use jackioh_engine::items::next_ramp_bonus;
 use jackioh_engine::query::cleave_struck_in;
@@ -445,16 +445,16 @@ fn hit_and_excess(
     let on_unit = AttackTarget::Unit {
         instance: unit.clone(),
     };
-    let after = project_strike(state, source, &on_unit, amount, pools);
+    let after = project_strike_uncovered(state, source, &on_unit, amount, pools);
     let health = unit_view(state, unit).health.max(0);
     if after <= health {
-        return (after, 0);
+        return (covered(state, &on_unit, after), 0);
     }
     let on_hero = AttackTarget::Hero {
         player: unit.controller,
     };
     let onto_hero = project_hit(state, Some(source), &on_hero, after - health, pools);
-    (health, onto_hero)
+    (covered(state, &on_unit, health), onto_hero)
 }
 
 /// R9321000: the excess a Trample strike that crits or rides sends the hero, hit by hit in the engine's order

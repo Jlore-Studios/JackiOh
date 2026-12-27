@@ -137,6 +137,16 @@
   --pack-crimp-b: var(--pal-brass-800);
 }
 
+/* Vainglorious+ (#9663): Vainglorious's crimson shield sunk in the River's deep blue, its plus and its crystal for
+   the accent, the crown's gold on the crimp. */
+.pack-object[data-pack="Vainglorious+"] {
+  --pack-foil-a: var(--pal-blue-800);
+  --pack-foil-b: var(--pal-red-600);
+  --pack-accent: var(--pal-jade-400);
+  --pack-crimp-a: var(--pal-gold-300);
+  --pack-crimp-b: var(--pal-lacquer-900);
+}
+
 .pack-object[data-pack="global"] {
   --pack-foil-a: #5b3fa0;
   --pack-foil-b: var(--pal-slate-900);

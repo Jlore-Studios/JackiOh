@@ -48,6 +48,7 @@ import { packLobFixture } from "../cards/classicplus/jlease.ts";
 import { relicSpillFixture } from "../cards/classicplus/jleasePack.ts";
 import { puzzleBoxFixture } from "../cards/classicplus/joggsBox.ts";
 import { dustRouletteFixture } from "../cards/vainglorious/arcaneDust.ts";
+import { jackpotFlipsFixture } from "../cards/vaingloriousplus/goBig.ts";
 import { giftBoxesFixture } from "../cards/classicplus/kysGift.ts";
 import { slateTestFixture } from "../cards/classicplus/kysTest.ts";
 import { lineupFixture } from "../cards/classicplus/league.ts";
@@ -741,6 +742,7 @@ export const RECIPE_FIXTURES: { readonly [K in CardRecipeKey]: (view: PlayerView
   bannerFold: bannerFoldFixture,
   puzzleBox: puzzleBoxFixture,
   dustRoulette: dustRouletteFixture,
+  jackpotFlips: jackpotFlipsFixture,
   sealedEnvelope: sealedEnvelopeFixture,
   grapeBounce: grapeBounceFixture,
   vineRipen: vineRipenFixture,

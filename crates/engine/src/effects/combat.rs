@@ -504,6 +504,57 @@ pub fn forced_attack(args: ForcedAttackArgs) -> Effect {
     })
 }
 
+/// `follow_attacks`'s arguments.
+#[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
+#[serde(rename_all = "camelCase")]
+pub struct FollowAttacksArgs {
+    /// The attack followed: its attacker's target (`AllyAttackFacts::target_id`).
+    pub target_id: String,
+    pub times: i32,
+}
+
+/// R9663052 (VG+ #11): "After another friendly Unit attacks, this attacks its target N times": forced attacks (R53)
+/// by the running card, each on the target while both are on the field. Until the last is over the card is
+/// marked, so `AllyAttackFacts::following` says each is this line's and no such line answers it.
+pub fn follow_attacks(args: FollowAttacksArgs) -> Vec<Effect> {
+    let target = match crate::combat::hero_seat_of(&args.target_id) {
+        Some(_) => TargetSpec::EnemyHero,
+        None => TargetSpec::Instance {
+            instance_id: args.target_id,
+        },
+    };
+    let attack = forced_attack(ForcedAttackArgs {
+        attacker: TargetSpec::SelfCard,
+        target,
+        allies: None,
+    });
+    let mut effects = vec![mark_following(true)];
+    effects.extend((0..args.times).map(|_| attack.clone()));
+    effects.push(mark_following(false));
+    effects
+}
+
+/// R9663052: put on, or take off, the running card's mark (`combat::FOLLOWING_KEY`).
+fn mark_following(on: bool) -> Effect {
+    Effect::new("markFollowing", move |ctx| {
+        let Some(id) = ctx.self_.as_ref().map(|this| this.id.clone()) else {
+            return;
+        };
+        let Some(card) = crate::state::find_instance_mut(ctx.sink.state, &id) else {
+            return;
+        };
+        if on {
+            card.memory.insert(
+                crate::combat::FOLLOWING_KEY.to_string(),
+                serde_json::Value::Bool(true),
+            );
+        } else {
+            card.memory.shift_remove(crate::combat::FOLLOWING_KEY);
+        }
+    })
+}
+
 /// `forced_attack_best`'s arguments.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]

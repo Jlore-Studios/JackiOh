@@ -9,7 +9,7 @@
 
 import type { AttackForecast, CombatForecast, PlayerView, SplashHit, TrampleOverflow } from "@jackioh/shared";
 
-import { attackTargetTestid, heroPlayerOfTargetId, type Interaction } from "./actions.ts";
+import { attackTargetTestid, attackerTestid, heroPlayerOfTargetId, type Interaction } from "./actions.ts";
 import { testid, type Highlight } from "./contract.ts";
 
 /**
@@ -62,7 +62,7 @@ export function hoveredAttack(
   if (candidate === undefined || candidate.type !== "attack") return undefined;
   const overflow = outcomes.get(hovered)?.overflow;
   return {
-    attacker: testid.card(interaction.attackerId),
+    attacker: attackerTestid(view, interaction.attackerId),
     target: hovered,
     strikesBack: heroPlayerOfTargetId(view, candidate.targetId) === null,
     ...(overflow === undefined ? {} : { overflowOnto: attackTargetTestid(view, overflow.heroId) }),

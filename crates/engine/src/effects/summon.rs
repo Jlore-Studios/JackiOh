@@ -599,7 +599,7 @@ fn summon_fresh_in_backrow(
 }
 
 /// A fresh card in `slot`, standing if `stands` (R1081000), set by its Cloaked if `set` (R4327000).
-fn summon_fresh_into(
+pub(super) fn summon_fresh_into(
     ctx: &mut EffectContext<'_>,
     def_id: &str,
     player: PlayerId,
@@ -1053,6 +1053,31 @@ pub fn clone_of(
 /// §6.3 Summon with §10.7's copy semantics (#12, #61), via `summon`'s path (R64), no Cry (§6.2, R1), so #12
 /// does not fill the board for 2 mana.
 pub fn summon_copy(args: SummonCopyArgs) -> Effect {
+    summon_copy_with(SummonCopyWithArgs {
+        copy: args,
+        radiant: None,
+        stats: None,
+    })
+}
+
+/// `SummonCopyArgs` plus riders, apart so cards spelling `SummonCopyArgs` out compile (CLAUDE.md rule 6).
+#[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
+#[serde(rename_all = "camelCase")]
+pub struct SummonCopyWithArgs {
+    #[serde(flatten)]
+    pub copy: SummonCopyArgs,
+    /// R9663073 (VG+ #14 Radiant Crystals): "a Radiant copy", whichever face the original wears.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub radiant: Option<bool>,
+    /// R9663073: "a 1/1 copy": the copy's stats set (R1185002) as it is made, so it arrives at them.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub stats: Option<AttackHealth>,
+}
+
+/// `summon_copy` with riders (R9663073).
+pub fn summon_copy_with(with: SummonCopyWithArgs) -> Effect {
+    let args = with.copy;
     Effect::new("summonCopy", move |ctx| {
         // R57: "a unit on the field": one gone earlier in the list (#22's sacrifice) is not copied (R174),
         // nor a graveyard card.
@@ -1077,6 +1102,59 @@ pub fn summon_copy(args: SummonCopyArgs) -> Effect {
             return;
         };
         let mut copy = clone_of(ctx, &source, player, &args);
+        copy.radiant |= with.radiant == Some(true);
+        if let Some(stats) = with.stats {
+            super::health::write_set_stats(ctx.state, &mut copy, stats);
+        }
+        summon_onto(ctx, &mut copy, &slot, &at, None, stands);
+    })
+}
+
+/// `summon_mirror`'s arguments.
+#[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
+#[serde(rename_all = "camelCase")]
+pub struct SummonMirrorArgs {
+    pub of: TargetSpec,
+    /// The copy lands Radiant; else on its original's face.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub radiant: Option<bool>,
+}
+
+/// R9663142: the memory key naming the Unit a `summon_mirror` copied.
+pub const MIRROR_OF_KEY: &str = "mirrorOf";
+
+/// R9663142 (VG+ #13 Soul Mirror): `summon_copy` for the controller, the copy remembering its original, so the
+/// list can send each at its own.
+pub fn summon_mirror(args: SummonMirrorArgs) -> Effect {
+    Effect::new("summonMirror", move |ctx| {
+        let Some(source) = instance_of(ctx, &args.of).filter(|card| card.zone.z() == ZoneName::Field) else {
+            return;
+        };
+        let Some(row) = row_of(card_type_of(ctx.state, &source)) else {
+            return;
+        };
+        let player = ctx.controller;
+        let at = SummonPlacement::default();
+        let flies = summon_flies(ctx.state, &source);
+        let giga = crate::giga::enters_giga(ctx.state, &source);
+        let Some((slot, stands)) = zone_and_stance_for(ctx, player, row, &at, flies, giga) else {
+            return;
+        };
+        let copying = SummonCopyArgs {
+            of: args.of.clone(),
+            player: None,
+            lane: None,
+            stack: None,
+            vanilla: None,
+            granted_keywords: None,
+        };
+        let mut copy = clone_of(ctx, &source, player, &copying);
+        if args.radiant == Some(true) {
+            copy.radiant = true;
+        }
+        copy.memory
+            .insert(MIRROR_OF_KEY.to_string(), Value::String(source.id.clone()));
         summon_onto(ctx, &mut copy, &slot, &at, None, stands);
     })
 }
@@ -1375,6 +1453,10 @@ pub struct RecruitArgs {
     pub whose: Option<PlayerSpec>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub count: Option<i32>,
+    /// R9663074 (VG+ #14 Unending Stampede): "your most expensive": each scan takes the match of the highest cost
+    /// (R65), the first of a tie in scan order.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub dearest: Option<bool>,
 }
 
 /// §6.3 Recruit: the pile's first matching permanent that lands, top down, per R64 (R4238000). B5 E25: `from:
@@ -1405,6 +1487,7 @@ struct RecruitScan {
     from: RecruitSource,
     filter: RecruitFilter,
     at: SummonPlacement,
+    dearest: bool,
 }
 
 impl RecruitScan {
@@ -1424,13 +1507,19 @@ impl RecruitScan {
                 radiant: args.radiant,
                 ..SummonPlacement::default()
             },
+            dearest: args.dearest == Some(true),
         }
     }
 
-    /// The first valid target (R4238000) in R690's order.
+    /// The first valid target (R4238000) in R690's order; R9663074: the dearest of them, first of a tie.
     fn target(&self, ctx: &EffectContext<'_>) -> Option<CardInstance> {
         let valid = valid_in_pile(ctx, self.from, self.whose, &self.filter, self.player, &self.at);
-        skip_x_cost(ctx, valid).into_iter().next()
+        let valid = skip_x_cost(ctx, valid);
+        if !self.dearest {
+            return valid.into_iter().next();
+        }
+        let cost = |card: &CardInstance| effective_cost(ctx.state, card, Default::default());
+        valid.into_iter().rev().max_by_key(|card| cost(card))
     }
 }
 

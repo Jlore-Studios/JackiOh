@@ -50,6 +50,7 @@ import {
   STINKYSCAPE_PLUS_PLUS_TERMINUS_IDS,
   STINKYSCAPE_PLUS_TERMINUS_IDS,
   TERMINUS_IDS,
+  VAINGLORIOUS_PLUS_TERMINUS_IDS,
   VAINGLORIOUS_TERMINUS_IDS,
 } from "./ids.ts";
 import { TERMINUS_PLANNERS, planTerminus, planTerminusStill } from "./index.ts";
@@ -343,7 +344,7 @@ describe("R3338000 the Terminus set pieces", () => {
     expect(pieceOf(last?.cues ?? [])).toBeUndefined();
   });
 
-  it("R3338000 TERMINUS_IDS, then Stinkyscape+'s, Felinors vs Humans', Stinkyscape++'s and Vainglorious', are the catalog's Terminus cards, in its order", () => {
+  it("R3338000 TERMINUS_IDS, then Stinkyscape+'s, Felinors vs Humans', Stinkyscape++'s, Vainglorious' and Vainglorious+'s, are the catalog's Terminus cards, in its order", () => {
     // R9249053: a Battlegrounds rewrite plays its original's set piece.
     const tagged = Object.keys(CATALOG).filter((id) => CATALOG[id]?.tags.includes("Terminus") === true && CATALOG[id].lookOf === undefined);
     expect(tagged).toEqual([
@@ -352,6 +353,7 @@ describe("R3338000 the Terminus set pieces", () => {
       ...FELINORS_VS_HUMANS_TERMINUS_IDS,
       ...STINKYSCAPE_PLUS_PLUS_TERMINUS_IDS,
       ...VAINGLORIOUS_TERMINUS_IDS,
+      ...VAINGLORIOUS_PLUS_TERMINUS_IDS,
     ]);
     expect(SET_PIECE_KEYS).toEqual(expect.arrayContaining([...TERMINUS_KEYS]));
   });

@@ -20,10 +20,10 @@ const LEAD_RANGE = [36, 108] as const;
 
 /** Each family's card count, Units filed by R5834000 included. */
 const FAMILIES = {
-  heist: 15,
-  hymn: 17,
+  heist: 16,
+  hymn: 18,
   workshop: 18,
-  cosmos: 15,
+  cosmos: 16,
   sanctum: 12,
   racket: 24,
   snare: 6,

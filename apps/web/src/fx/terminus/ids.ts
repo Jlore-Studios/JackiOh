@@ -50,5 +50,8 @@ export const STINKYSCAPE_PLUS_PLUS_TERMINUS_IDS: readonly string[] = ["stinkysca
 /** R7758000: the held Vainglorious set's Terminus token, #96.2 Heir of the Last Light, with no set piece of its own yet. */
 export const VAINGLORIOUS_TERMINUS_IDS: readonly string[] = ["vainglorious-096-2"];
 
+/** #9663: the Vainglorious+ set's Terminus token, False Vacuum, with no set piece of its own yet. */
+export const VAINGLORIOUS_PLUS_TERMINUS_IDS: readonly string[] = ["vaingloriousplus-t-false-vacuum"];
+
 /** The cards that owe their caster a turn, whose opening plays their follow-up (Event Horizon's, Last Word's). */
 export const TURN_FOLLOWS: ReadonlySet<string> = new Set([EVENT_HORIZON, LAST_WORD]);

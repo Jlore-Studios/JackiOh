@@ -7,6 +7,7 @@
 
 use std::sync::Arc;
 
+use indexmap::IndexMap;
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 
@@ -58,6 +59,9 @@ pub struct CastHow {
     /// R7782007: a new card's X, asked of no one.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub x: Option<i32>,
+    /// R9663095: a new card's starting memory.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub memory: Option<IndexMap<String, Value>>,
 }
 
 /// Piles an existing card casts from: never the field.
@@ -315,6 +319,9 @@ pub fn cast_new(args: CastNewArgs) -> Effect {
             card.x = Some(x);
             card.fixed_x = None;
         }
+        if let Some(memory) = &args.how.memory {
+            card.memory.extend(memory.clone());
+        }
         // R1180005, R1875006: an illegal aim casts nothing (Stinkyscape #138).
         if args.how.aim_only == Some(true)
             && !aim_is_legal(ctx.sink.state, controller, &card, args.how.aim_at.as_deref())
@@ -555,6 +562,7 @@ fn cast_random_with(args: CastRandomArgs, aim_at: Option<String>) -> Effect {
             caster: None,
             modes: None,
             x: None,
+            memory: None,
         };
         let radiant = args.radiant == Some(true);
         EffectPart {

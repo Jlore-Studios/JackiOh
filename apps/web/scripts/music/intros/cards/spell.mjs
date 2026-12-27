@@ -379,4 +379,15 @@ export const CARDS = [
     // Missiles striking random enemies: the void firing first.
     tune: { tonic: "A", mode: "harmonic", bpm: 118, prog: PROG.harmonic, melody: [...VOID.fire, ...VOID_AFTER.f] },
   },
+  // ---- Vainglorious+ (#9663) ----
+  {
+    card: "vaingloriousplus-021", family: "heist", name: "Go Big or Go Home", set: "Vainglorious+", type: "Spell", tags: [], rarity: "Mythic",
+    // A gambler at the wheel: the heist crew, each phrase betting a step higher.
+    tune: { tonic: "Db", mode: "mixolydian", bpm: 126, melody: [[0, 0.5], [1, 0.5], [2, 1], [2, 0.5], [3, 0.5], [4, 1], [5, 0.5], [6, 0.5], [7, 1], [-1, 0.5], [0, 1.5]] },
+  },
+  {
+    card: "vaingloriousplus-022", family: "cosmos", name: "The Otherworld's Champions", set: "Vainglorious+", type: "Spell", tags: ["Otherworldly"], rarity: "Legendary",
+    // Three shapes stepping out of another sky.
+    tune: { tonic: "E", mode: "lydian", bpm: 106, melody: [[0, 1], [4, 0.5], [3, 0.5], [6, 1], [4, 0.5], [7, 0.5], [6, 0.5], [2, 0.5], [1, 0.5], [-1, 0.5], [0, 2]] },
+  },
 ];

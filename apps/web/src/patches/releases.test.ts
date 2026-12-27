@@ -155,7 +155,7 @@ describe("R3944002 a daily patch's cards", () => {
 // request that adds a set to SHIPPED_SETS runs web: it must write the line.
 describe("#6162 R724000 every shipped set's release line is written before its major ships", () => {
   /** R2204000 */
-  const JOINED: Readonly<Record<string, string>> = { "Classic+": "classic", "Training Grounds": "stinkyscape" };
+  const JOINED: Readonly<Record<string, string>> = { "Classic+": "classic", "Training Grounds": "stinkyscape", "Vainglorious+": "vainglorious" };
   const lineOf = (set: string): string => JOINED[set] ?? set.toLowerCase().replaceAll("+", "plus").replaceAll(/[^a-z0-9]/gu, "");
 
   it("names a line for each set in SHIPPED_SETS, and no line for a set that never shipped", () => {

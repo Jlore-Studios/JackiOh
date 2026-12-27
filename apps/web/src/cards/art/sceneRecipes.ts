@@ -71,6 +71,7 @@ import { STINKYSCAPE_PLUS_PLUS_RECIPES } from "./stinkyscapePlusPlusRecipes.ts";
 import { TRAINING_GROUNDS_ALT_RECIPES } from "./trainingGroundsAltRecipes.ts";
 import { BATTLEGROUNDS_RECIPES } from "./battlegroundsRecipes.ts";
 import { PUZZLE_BOX_RECIPES } from "./puzzleBoxRecipes.ts";
+import { VAINGLORIOUS_PLUS_RECIPES } from "./vaingloriousPlusRecipes.ts";
 import { VAINGLORIOUS_RECIPES } from "./vaingloriousRecipes.ts";
 
 /** Corpse Plantation (Classic #74, Epic): a moonlit graveyard farm under its bone scarecrow. */
@@ -204,6 +205,7 @@ export const SCENE_RECIPES: Readonly<Record<string, SceneRecipe>> = {
   ...FELINORS_VS_HUMANS_RECIPES,
   ...STINKYSCAPE_PLUS_PLUS_RECIPES,
   ...VAINGLORIOUS_RECIPES,
+  ...VAINGLORIOUS_PLUS_RECIPES,
   ...PUZZLE_BOX_RECIPES,
   ...BATTLEGROUNDS_RECIPES,
   ...MEDITATIVE_RECIPES_1,

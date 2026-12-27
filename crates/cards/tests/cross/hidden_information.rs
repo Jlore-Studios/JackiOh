@@ -169,7 +169,7 @@ mod r177_a_card_replaced_where_the_viewer_cannot_see_it {
     fn r177_r35_transmogulates_transformed_events_name_no_replaced_library_card_or_face_down_trap() {
         jackioh_cards::register_all();
         let mut s = scenario(json!({
-            "seed": "hunt-l10-transmogulate",
+            "seed": "hunt-l10-transmogulate:2",
             "p1": {
                 "hand": [TRANSMOGULATE, STOCKPILE],
                 "backrow": [{ "def": SHEEPISH, "lane": 1 }],

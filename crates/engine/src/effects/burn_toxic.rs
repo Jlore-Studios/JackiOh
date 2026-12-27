@@ -3,9 +3,11 @@
 
 use serde::{Deserialize, Serialize};
 
-use crate::afflictions::{Affliction, afflict};
+use crate::afflictions::{Affliction, afflict, tick_toxic};
 use crate::damage::DamageTarget;
-use crate::effects::targets::{BoardScope, TargetSpec, cards_in_scope_aimed, resolve_target, sides_of};
+use crate::effects::targets::{
+    BoardScope, PlayerSpec, TargetSpec, cards_in_scope_aimed, player_of, resolve_target, sides_of,
+};
 use crate::script::Effect;
 use crate::wire::TargetAim;
 
@@ -74,4 +76,24 @@ pub fn burn_all(args: AfflictAllArgs) -> Effect {
 /// Toxic each Unit in a scope, and with `heroes` each side's hero (R3540000).
 pub fn toxic_all(args: AfflictAllArgs) -> Effect {
     afflict_all(args, Affliction::Toxic, "toxicAll")
+}
+
+/// `triggerToxic`'s argument.
+#[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Eq)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
+#[serde(rename_all = "camelCase")]
+pub struct TriggerToxicArgs {
+    pub player: PlayerSpec,
+    pub times: i32,
+}
+
+/// R9663051 (VG+ #11): "Trigger your opponent's Toxic N times": the start-of-turn tick (R3540001) on `player`'s
+/// side, now, `times` times; the Toxic stays, and the dead are collected after the last tick (R59).
+pub fn trigger_toxic(args: TriggerToxicArgs) -> Effect {
+    Effect::new("triggerToxic", move |ctx| {
+        let player = player_of(ctx, args.player);
+        for _ in 0..args.times {
+            tick_toxic(ctx, player);
+        }
+    })
 }

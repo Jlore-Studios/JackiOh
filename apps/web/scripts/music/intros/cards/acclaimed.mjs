@@ -17,4 +17,10 @@ export const CARDS = [
   { card: "vainglorious-179", family: "acclaimed", name: "Miho Main", set: "Vainglorious", type: "Unit", tags: ["Human", "Acclaimed", "Disciple"], rarity: "Legendary" },
   // Tagged Acclaimed; Heroic names no family: the acclaimed family's red carpet.
   { card: "vainglorious-038", family: "acclaimed", name: "Miho", set: "Vainglorious", type: "Unit", tags: ["Heroic", "Acclaimed"], rarity: "Mythic" },
+  // ---- Vainglorious+ (#9663) ----
+  {
+    // A coach who has already read the game: the tune climbs to the answer and lands on it.
+    card: "vaingloriousplus-002", family: "acclaimed", name: "Bo Knows Vainglorious", set: "Vainglorious+", type: "Unit", tags: ["Human", "Acclaimed"], rarity: "Mythic",
+    tune: { tonic: "D", mode: "major", bpm: 104 },
+  },
 ];

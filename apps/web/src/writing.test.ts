@@ -482,6 +482,10 @@ const PROPER_NAMES = [
   "Shadow Tendrils",
   "Royal Amnesty",
   "Wicked Escapade",
+  "Mercy Is Not Forgiveness",
+  "Caressing Moonlight",
+  "Twilight Trill",
+  "Gentle but Cruel",
   // The Puzzle Hall of Fame's first card back (R8366003).
   "Proof by Construction",
   // The Vainglorious Quests' stages that no card is named after (VG #96, VG #200), as the inspect panel names them (R9022000).

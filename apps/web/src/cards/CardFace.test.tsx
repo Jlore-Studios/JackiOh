@@ -984,6 +984,18 @@ describe("R503: the set mark and a token's printed rarity", () => {
     expect(watermarkOf("Vainglorious")?.kind).toBe("vainglorious");
   });
 
+  it("R2718000 R5865552 Vainglorious+'s mark is Vainglorious's shield with a plus, and its watermark (#9663)", () => {
+    const mark = setMarkOf("Vainglorious+");
+    expect(mark.kind).toBe("vainglorious-plus");
+    expect(mark.label).toBe("Vainglorious+ set");
+    expect(["Vainglorious", "Classic+", "Meditative+", "Stinkyscape+"].map((set) => setMarkOf(set).src)).not.toContain(mark.src);
+    const svg = decodeURIComponent(mark.src);
+    expect(svg).toContain("fill='#b3263a'");
+    expect(svg).toContain("M17.6 0.8H21.2");
+    expect(svg).toContain("scale(0.8)");
+    expect(watermarkOf("Vainglorious+")?.kind).toBe("vainglorious-plus");
+  });
+
   it("R5865552 each Item kind and Heroic wears a tag chip of its own tint, distinct from the others", () => {
     const tags = ["Item", "Defense-Item", "Power-Item", "Crystal-Item", "Utility-Item", "Consumable-Item", "Heroic"];
     const tints = tags.map((tag) => {
