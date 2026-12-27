@@ -34003,7 +34003,6 @@
       "failures": 0,
       "file_wait": {
         "behind": [
-          9504,
           9490,
           9484,
           9475
@@ -34011,7 +34010,6 @@
         "building": [],
         "ends": "2026-12-27T04:14:21Z",
         "paths": [
-          "e2e/README.md",
           "crates/run/README.md",
           "apps/web/src/i18n/zh-CN.json",
           "crates/run/src/config.rs"
