@@ -6,8 +6,12 @@
 //!
 //! R9411000: a tier marked since its last turn, an account having few of its puzzles left, generates its seeds
 //! however many it holds.
+//!
+//! R9576000: live play comes first. The pass ends, before its next seed, while a match is being played or more
+//! than a few requests have just arrived, and it rests after each seed for a multiple of the time it took.
 
-use std::sync::Arc;
+use std::collections::VecDeque;
+use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
 use jackioh_run::puzzle::{Generated, GoalFamily, Refused, Tier, band};
@@ -15,11 +19,14 @@ use serde_json::json;
 
 use super::{PuzzleRow, daily};
 use crate::actor::engine;
-use crate::api::http::log_info;
+use crate::admin::peaks::games_in_memory;
+use crate::api::http::{lock, log_info};
 use crate::app::{App, now_ms};
+use crate::battlegrounds;
 use crate::config::{
-    PUZZLE_GENERATE_CONCURRENCY, PUZZLE_GENERATE_PER_PASS, PUZZLE_POOL_BUCKET_WIDTH, PUZZLE_POOL_LOW_WATER,
-    PUZZLE_POOL_PASS_MS, PUZZLE_POOL_TIER_MAX,
+    PUZZLE_GENERATE_CONCURRENCY, PUZZLE_GENERATE_PER_PASS, PUZZLE_GENERATE_REST_TIMES,
+    PUZZLE_POOL_BUCKET_WIDTH, PUZZLE_POOL_LOW_WATER, PUZZLE_POOL_PASS_MS, PUZZLE_POOL_QUIET_MS,
+    PUZZLE_POOL_QUIET_REQUESTS_MAX, PUZZLE_POOL_TIER_MAX,
 };
 use crate::db::store::StoreResult;
 use crate::loops::FailingStreak;
@@ -48,6 +55,34 @@ pub async fn run_pool_with(app: Arc<App>, generator: Generator) {
     }
 }
 
+/// R9576000: when the newest API requests arrived, one more of them kept than a quiet server answers in
+/// `PUZZLE_POOL_QUIET_MS`, so the oldest one kept tells.
+#[derive(Default)]
+pub(crate) struct RecentRequests(Mutex<VecDeque<i64>>);
+
+impl RecentRequests {
+    pub(crate) fn note(&self, at: i64) {
+        let mut times = lock(&self.0);
+        times.push_back(at);
+        if times.len() > PUZZLE_POOL_QUIET_REQUESTS_MAX + 1 {
+            times.pop_front();
+        }
+    }
+
+    fn too_many(&self, now: i64) -> bool {
+        let times = lock(&self.0);
+        times.len() > PUZZLE_POOL_QUIET_REQUESTS_MAX
+            && times.front().is_some_and(|at| now - at < PUZZLE_POOL_QUIET_MS)
+    }
+}
+
+/// R9576000: whether live play wants the machine. A finished game stays in memory until it is reaped.
+fn busy(app: &Arc<App>) -> bool {
+    app.puzzles.requests.too_many(now_ms())
+        || games_in_memory(app).iter().any(|game| !game.finished)
+        || battlegrounds::registry::registry(app).any_live()
+}
+
 /// What one pass did.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct PassReport {
@@ -63,7 +98,7 @@ pub(super) fn families(tier: Tier) -> Vec<GoalFamily> {
     }
 }
 
-/// One pass over the tiers.
+/// One pass over the tiers, cut short while the server is busy (R9576000).
 pub async fn pass(app: &Arc<App>, generator: Generator) -> StoreResult<PassReport> {
     let mut report = PassReport::default();
     for tier in POOL_TIERS {
@@ -93,6 +128,15 @@ pub async fn pass(app: &Arc<App>, generator: Generator) -> StoreResult<PassRepor
             .map(|k| (uuid::Uuid::new_v4().to_string(), kinds[(first + k) % kinds.len()]))
             .collect();
         for batch in seeds.chunks(PUZZLE_GENERATE_CONCURRENCY.max(1)) {
+            // R9576000: asked before every batch, the last one's rest over. A marked tier cut short keeps
+            // its mark (R9411000).
+            if busy(app) {
+                if wanted {
+                    app.puzzles.want_tier(tier);
+                }
+                return Ok(report);
+            }
+            let started = tokio::time::Instant::now();
             let jobs = batch.iter().cloned().map(|(seed, family)| {
                 let version = app.catalog.version.clone();
                 async move {
@@ -104,7 +148,9 @@ pub async fn pass(app: &Arc<App>, generator: Generator) -> StoreResult<PassRepor
                     (seed, family, made)
                 }
             });
-            for (seed, family, made) in futures_util::future::join_all(jobs).await {
+            let done = futures_util::future::join_all(jobs).await;
+            let took = started.elapsed();
+            for (seed, family, made) in done {
                 match made {
                     Ok(Ok(generated)) => {
                         let row = PuzzleRow::generated(generated.puzzle, &seed, now_ms());
@@ -129,7 +175,17 @@ pub async fn pass(app: &Arc<App>, generator: Generator) -> StoreResult<PassRepor
                     }
                 }
             }
+            rest(took).await;
         }
     }
     Ok(report)
+}
+
+/// R9576000: the pause that follows a batch of seeds which took `took` to generate.
+async fn rest(took: Duration) {
+    let rest = took * PUZZLE_GENERATE_REST_TIMES;
+    // A sleep of no time still waits out the clock's tick.
+    if !rest.is_zero() {
+        tokio::time::sleep(rest).await;
+    }
 }
