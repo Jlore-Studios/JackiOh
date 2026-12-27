@@ -1,5 +1,5 @@
 // Client view of §9.4's server gate (rule 7): pending accounts to `/invite`, anonymous to `/login`.
-// R194 renews near expiry or after a 401; R632 re-reads after storage or bfcache changes; R2630000
+// R194 renews near expiry or after a 401, trying a failed renewal again; R632 re-reads after storage or bfcache changes; R2630000
 // opens on the last answer and reads again, R3206000 not at all inside `READ_CACHE_FRESH_MS`.
 
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
@@ -353,7 +353,14 @@ export function settleAccount(previous: Account, next: Account, now: number): Ac
 /** `setTimeout`'s own ceiling (a signed 32-bit millisecond count); a longer wait fires at once. */
 const LONGEST_TIMER_MS = 2_147_483_647;
 
-/** R194: re-read near expiry and on wake, no more often than the floor, so short tokens cannot loop. */
+/** R194: the longest wait between the tries of a renewal that keeps failing, once the token has expired. */
+const LONGEST_RENEWAL_RETRY_MS = 60_000;
+
+/**
+ * R194: re-read near expiry and on wake, no more often than the floor, so short tokens cannot loop. A renewal
+ * that fails leaves `renewAt` as it was, so the timer is set again: at the floor until the token expires, then
+ * at doubling waits. A new expiry, or a refusal, runs the effect's cleanup and ends the tries.
+ */
 function useRenewalBeforeExpiry(account: Account, reread: () => void): void {
   const renewAt =
     account.kind === "ready" && account.renewable === true && typeof account.expiresAt === "number"
@@ -363,35 +370,45 @@ function useRenewalBeforeExpiry(account: Account, reread: () => void): void {
 
   useEffect(() => {
     if (renewAt === null) return;
-    const earliest = (): number =>
-      Math.max(renewAt, lastRenewal.current === null ? 0 : lastRenewal.current + AUTH_SESSION_RENEWAL_FLOOR_SECONDS * 1000);
-    // No once-only guard: a failed renewal may retry on wake, never sooner than the floor.
+    const floor = AUTH_SESSION_RENEWAL_FLOOR_SECONDS * 1000;
+    const expiresAt = renewAt + AUTH_SESSION_REFRESH_MARGIN_SECONDS * 1000;
+    let wait = floor;
+    const dueAt = (gap: number): number =>
+      Math.max(renewAt, lastRenewal.current === null ? 0 : lastRenewal.current + gap);
     let timer: number | undefined;
     const schedule = (): void => {
       window.clearTimeout(timer);
-      timer = window.setTimeout(fire, Math.min(Math.max(0, earliest() - Date.now()), LONGEST_TIMER_MS));
+      timer = window.setTimeout(fire, Math.min(Math.max(0, dueAt(wait) - Date.now()), LONGEST_TIMER_MS));
     };
     // A timer can fire before `Date.now()` says it is due (a long task lags its clock): wait out the rest.
     function fire(): void {
-      if (Date.now() < earliest()) {
+      const now = Date.now();
+      if (now < dueAt(wait)) {
         schedule();
         return;
       }
-      lastRenewal.current = Date.now();
+      lastRenewal.current = now;
+      wait = now < expiresAt ? floor : Math.min(wait * 2, LONGEST_RENEWAL_RETRY_MS);
+      schedule();
       reread();
     }
+    // A wake, or the network's return, is held to the floor alone, and the waits grow from there again.
     const onWake = (): void => {
-      if (document.visibilityState !== "hidden") fire();
+      if (document.visibilityState === "hidden") return;
+      wait = floor;
+      fire();
     };
     schedule();
     document.addEventListener("visibilitychange", onWake);
     window.addEventListener("focus", onWake);
     window.addEventListener("pageshow", onWake);
+    window.addEventListener("online", onWake);
     return () => {
       window.clearTimeout(timer);
       document.removeEventListener("visibilitychange", onWake);
       window.removeEventListener("focus", onWake);
       window.removeEventListener("pageshow", onWake);
+      window.removeEventListener("online", onWake);
     };
   }, [renewAt, reread]);
 }
