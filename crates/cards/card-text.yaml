@@ -18884,7 +18884,7 @@ puzzlebox-024: # Live Wire
   flavour: Perfectly safe, as long as nobody lets go.
   voice:
     play: Don't touch that end.
-    attack: Shocking, isn't it?
+    attack: Feel that hum?
     death: Pass it on.
   zh:
     name: 带电导线

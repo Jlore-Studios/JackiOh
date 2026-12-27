@@ -130,12 +130,8 @@
   padding: var(--space-3);
   border: 2px solid var(--goal-tint);
   border-radius: var(--radius-lg);
-  background:
-    linear-gradient(180deg, color-mix(in srgb, var(--goal-tint) 24%, transparent), transparent 60%),
-    var(--pal-brass-950);
-  box-shadow:
-    0 0 14px color-mix(in srgb, var(--goal-tint) 30%, transparent),
-    0 4px 12px rgb(0 0 0 / 50%);
+  background: color-mix(in srgb, var(--goal-tint) 16%, var(--pal-brass-950));
+  box-shadow: var(--shadow-2);
   color: var(--text);
 }
 
@@ -154,7 +150,7 @@
   place-items: center;
   width: 40px;
   height: 40px;
-  border-radius: 50%;
+  border-radius: var(--radius-round);
   background: var(--goal-tint);
   color: var(--pal-brass-950);
 }
@@ -169,9 +165,7 @@
   color: var(--goal-tint);
   font-size: var(--type-xs);
   font-weight: var(--weight-bold);
-  letter-spacing: 0.12em;
   line-height: 1.2;
-  text-transform: uppercase;
 }
 
 .goal-placard .goal-placard__title {
@@ -226,7 +220,7 @@
 }
 
 /* Small print where the room is short: a phone's either way up, and an upright tablet's column under the hand. */
-@media (max-width: 1100px) and (orientation: portrait), (max-height: 500px) and (orientation: landscape) {
+@media (max-width: 1024px) and (orientation: portrait), (max-height: 500px) and (orientation: landscape) {
   .goal-placard {
     gap: 0 var(--space-2);
     padding: var(--space-1) var(--space-2);
@@ -261,7 +255,7 @@
 }
 
 /* Upright, the count stands at the plate's end rather than under it. */
-@media (max-width: 1100px) and (orientation: portrait) {
+@media (max-width: 1024px) and (orientation: portrait) {
   .goal-placard {
     grid-template:
       "seal head tally" auto
@@ -282,7 +276,7 @@
 }
 
 /* An upright tablet's column is short too, so the turn is one line: it is always the player's. */
-@media (min-width: 601px) and (max-width: 1100px) and (orientation: portrait) {
+@media (min-width: 601px) and (max-width: 1024px) and (orientation: portrait) {
   .board:has(.puzzle-side) .turn-plate {
     flex-direction: row;
     justify-content: center;
