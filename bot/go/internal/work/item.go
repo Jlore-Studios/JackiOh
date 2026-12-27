@@ -728,14 +728,54 @@ func (x *Worker) unresolvedMarkers() []string {
 	return found
 }
 
-func (x *Worker) anchors() []string {
-	var out []string
-	for _, s := range []string{x.StartSHA, x.BaseSHA} {
-		if s != "" {
-			out = append(out, s)
+// takeBase makes `main` the base, and drops what was learned on the old one: which checks are red there.
+func (x *Worker) takeBase(main string) {
+	x.BaseSHA = main
+	x.BaseWt = nil
+	x.BaseGateCache = pyjson.New()
+}
+
+// mergedMain is the `main` HEAD holds. When a builder merged a newer one than the base, that is the base from
+// here on: its changes are other people's, not this run's (#9490). `main` is what origin has now, since a
+// session can write the local ref; when origin cannot be read, the base stays.
+func (x *Worker) mergedMain() string {
+	main := x.BaseSHA
+	if fetchRef(x.Repo, x.Cfg.DefaultBranch, false) == 0 {
+		main = or(x.Repo.Rev("refs/remotes/"+x.BaseRef), main)
+	}
+	merged := x.Repo.MergeBase(main, x.Wt.Head())
+	if merged == x.BaseSHA {
+		return merged
+	}
+	if code, _ := run(x.Repo, false, "merge-base", "--is-ancestor", x.BaseSHA, merged); code == 0 {
+		x.takeBase(merged)
+		x.Step("merge", "the builder merged a newer `main`", pyjson.New(
+			"outcome", "the base is now `"+first12(merged)+"`"))
+	}
+	return merged
+}
+
+// putBack puts back the paths the bot may not change that this run changed, and returns them. A path the
+// branch had changed before the run goes back to the branch's copy, any other to that of the `main` HEAD holds.
+func (x *Worker) putBack() []string {
+	main := x.mergedMain()
+	own := x.Wt.ChangedPaths(main, x.StartSHA)
+	touched := []string{}
+	from := map[string][]string{}
+	for _, p := range x.Wt.Unsanctioned("HEAD", []string{main}, x.Cfg.ForbiddenPaths) {
+		source := main
+		if contains(own, p) {
+			source = x.StartSHA
+		}
+		if x.Wt.Blob("HEAD", p) != x.Wt.Blob(source, p) {
+			touched = append(touched, p)
+			from[source] = append(from[source], p)
 		}
 	}
-	return out
+	for source, paths := range from {
+		x.Wt.RestoreFrom([]string{source}, paths)
+	}
+	return touched
 }
 
 // Guard is Worker._guard as the run calls it; a variable so the tests can replace it.
@@ -743,10 +783,9 @@ var Guard = (*Worker).guard
 
 func (x *Worker) guard() []*verdicts.Finding {
 	found := []*verdicts.Finding{}
-	touched := x.Wt.Unsanctioned("HEAD", x.anchors(), x.Cfg.ForbiddenPaths)
+	touched := x.putBack()
 	x.PutBack = touched
 	if len(touched) > 0 {
-		x.Wt.RestoreFrom(x.anchors(), touched)
 		x.commit(config.CommitPrefix + ": put back paths the bot may not change")
 		found = append(found, newFinding(
 			"blocking", touched[0],
