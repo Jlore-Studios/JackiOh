@@ -61468,7 +61468,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "9524": {
+        "at": "2026-12-27T05:15:45Z",
+        "why": "Confirmed in Chromium: tavern.css:355 outranks run.css:384 and dungeon.css:110, so run cards keep 8px 18px padding, and run.css:405 rings a pick in 30% brass. Keep small: leaving that rule also drops its font and 44 px floor, so check the two pack buttons keep theirs."
+      }
+    },
     "auto_approved": [
       "2026-12-26T09:42:16Z",
       "2026-12-26T09:42:16Z",
