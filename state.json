@@ -37718,6 +37718,20 @@
       "action": "plan",
       "asks": [],
       "failures": 0,
+      "file_wait": {
+        "behind": [
+          9634,
+          9557,
+          9490
+        ],
+        "building": [],
+        "ends": "2026-12-27T14:26:03Z",
+        "paths": [
+          "apps/web/README.md",
+          "apps/web/src/i18n/zh-CN.json"
+        ],
+        "since": "2026-12-27T12:26:03Z"
+      },
       "forced": false,
       "handoff": {
         "at": "2026-12-27T11:55:32Z",
