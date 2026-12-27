@@ -32975,7 +32975,9 @@
     },
     "9484": {
       "action": "revise",
-      "asks": [],
+      "asks": [
+        "c:8124955059"
+      ],
       "audit_tier": "",
       "audit_waits": "1f23f04fe257a88c48f953d3ebcae27a041d2425",
       "ci_early": true,
@@ -33011,8 +33013,8 @@
       "pending_request": false,
       "provider": "claude-7",
       "question": "",
-      "queued_at": "2026-12-27T16:12:52Z",
-      "requested_by": "jgoetzmann-bot",
+      "queued_at": "2026-12-27T16:26:02Z",
+      "requested_by": "squishy-squooby",
       "review_floor": "strong",
       "review_notes": "",
       "round_tier": "strong",
@@ -33037,7 +33039,7 @@
       },
       "source": "conflict",
       "started_at": "2026-12-27T16:13:26Z",
-      "stop_requested": true,
+      "stop_requested": false,
       "stopped_at": "2026-12-27T16:14:05Z",
       "stopped_by": "squishy-squooby",
       "taken_asks": [],
