@@ -33031,7 +33031,9 @@
       },
       "source": "conflict",
       "started_at": "2026-12-27T16:13:26Z",
-      "stop_requested": false,
+      "stop_requested": true,
+      "stopped_at": "2026-12-27T16:14:05Z",
+      "stopped_by": "squishy-squooby",
       "taken_asks": [],
       "verdict_rounds": 4,
       "votes": {
