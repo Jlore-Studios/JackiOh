@@ -37952,14 +37952,12 @@
       "file_wait": {
         "behind": [
           9634,
-          9619,
           9484
         ],
         "building": [],
         "ends": "2026-12-27T14:26:09Z",
         "paths": [
           "spec/09-architecture/9.5-matchmaking-lifecycle.md",
-          "docs/implicit-states.md",
           "docs/architecture.md",
           "crates/shared/README.md"
         ],
