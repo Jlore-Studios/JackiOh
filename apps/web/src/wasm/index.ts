@@ -437,6 +437,22 @@ export function carriedVersions(): readonly string[] {
 /** The run or its refusal, never thrown (only malformed JSON throws). */
 export type RunResult = { state: RunState } | { error: string };
 
+/**
+ * #9462: each content's text, written once: it is about 216 KB, and the store hands the same object to every run
+ * call (`contentOf`, `dungeon/store.ts`). No caller may edit a content in place, since it would go on crossing as
+ * it was first written: a changed content is a new object.
+ */
+const contentTexts = new WeakMap<RunContent, string>();
+
+function contentJson(content: RunContent): string {
+  let text = contentTexts.get(content);
+  if (text === undefined) {
+    text = json(content);
+    contentTexts.set(content, text);
+  }
+  return text;
+}
+
 /** `RunContent`: `run_catalog_content` over the compiled-in catalog. */
 export function runContent(): RunContent {
   return call("runContent", () => parsed<RunContent>(normal.run_content()));
@@ -450,43 +466,43 @@ export function runContentAt(version: string): RunContent | null {
 /** Whether the setup may start a run: null, or the reason. */
 export function runCheckSetup(setup: RunSetup, unlocks: RunUnlocks, content: RunContent): string | null {
   return call("runCheckSetup", () =>
-    parsed<string | null>(normal.run_check_setup(json(setup), json(unlocks), json(content))),
+    parsed<string | null>(normal.run_check_setup(json(setup), json(unlocks), contentJson(content))),
   );
 }
 
 /** R5737000: how the starting deck fills the level's slots, each slot's count from the lowest. */
 export function runSlotFill(starter: readonly string[], level: number, content: RunContent): number[] {
   return call("runSlotFill", () =>
-    parsed<number[]>(normal.run_slot_fill(json(starter), json(level), json(content))),
+    parsed<number[]>(normal.run_slot_fill(json(starter), json(level), contentJson(content))),
   );
 }
 
 export function runCreate(setup: RunSetup, unlocks: RunUnlocks, content: RunContent): RunResult {
   return call("runCreate", () =>
-    parsed<RunResult>(normal.run_create(json(setup), json(unlocks), json(content))),
+    parsed<RunResult>(normal.run_create(json(setup), json(unlocks), contentJson(content))),
   );
 }
 
 export function runReduce(state: RunState, content: RunContent, action: RunAction): RunResult {
   return call("runReduce", () =>
-    parsed<RunResult>(normal.run_reduce(json(state), json(content), json(action))),
+    parsed<RunResult>(normal.run_reduce(json(state), contentJson(content), json(action))),
   );
 }
 
 /** A run file folded from its start, or the first refused step. */
 export function runFold(file: RunFile, content: RunContent): RunResult {
-  return call("runFold", () => parsed<RunResult>(normal.run_fold(json(file), json(content))));
+  return call("runFold", () => parsed<RunResult>(normal.run_fold(json(file), contentJson(content))));
 }
 
 /** The fight being played, or null outside one. */
 export function runFightSetup(state: RunState, content: RunContent): RunFightSetup | null {
   return call("runFightSetup", () =>
-    parsed<RunFightSetup | null>(normal.run_fight_setup(json(state), json(content))),
+    parsed<RunFightSetup | null>(normal.run_fight_setup(json(state), contentJson(content))),
   );
 }
 
 export function runScore(state: RunState, content: RunContent): number {
-  return call("runScore", () => parsed<number>(normal.run_score(json(state), json(content))));
+  return call("runScore", () => parsed<number>(normal.run_score(json(state), contentJson(content))));
 }
 
 /** The Embers a score pays. */
@@ -496,7 +512,7 @@ export function runEmbers(score: number): number {
 
 /** The run's max HP, before no fight and after every artifact and blessing. */
 export function runMaxHp(state: RunState, content: RunContent): number {
-  return call("runMaxHp", () => parsed<number>(normal.run_max_hp(json(state), json(content))));
+  return call("runMaxHp", () => parsed<number>(normal.run_max_hp(json(state), contentJson(content))));
 }
 
 /**
@@ -504,7 +520,7 @@ export function runMaxHp(state: RunState, content: RunContent): number {
  * Tickets, each held relic's next level (null at its top) and each stock item's Coins after the discount.
  */
 export function runShopPrices(state: RunState, content: RunContent): RunShopPrices {
-  return call("runShopPrices", () => parsed<RunShopPrices>(normal.run_shop_prices(json(state), json(content))));
+  return call("runShopPrices", () => parsed<RunShopPrices>(normal.run_shop_prices(json(state), contentJson(content))));
 }
 
 /** The Embers that raise the starting deck from `level` to the next, or null at the ladder's top. */
