@@ -108,7 +108,7 @@ describe("a live game", () => {
     expect(screen.getByTestId(bgTestid.shop)).toBeTruthy();
   });
 
-  it("the way out asks first: stay, leave, or give up at once", () => {
+  it("R9262004 the way out asks first: stay, leave, or give up at once", () => {
     play(shopView());
     fireEvent.click(screen.getByTestId(bgTestid.wayOut));
     expect(screen.getByTestId(bgTestid.leaveDialog)).toHaveTextContent("a bot plays your seat until you come back");
@@ -132,7 +132,7 @@ describe("a live game", () => {
 describe("the end", () => {
   const over = (): BgView => seenBy(playedLobby().over, 0);
 
-  it("a ranked game ends with the rating and its change, and Play again queues", async () => {
+  it("R9262001 a ranked game ends with the rating and its change, and Play again queues", async () => {
     const server = serve(RATED);
     play(over());
     const change = await screen.findByTestId(bgTestid.ratingChange, undefined, SLOW);
@@ -157,7 +157,7 @@ describe("the end", () => {
     expect(window.location.pathname).toBe(paths.battlegroundsLobby("K7Q2XM"));
   });
 
-  it("a player who is out may stay or leave with no question, their rating still to come", async () => {
+  it("R9262004 a player who is out may stay or leave with no question, their rating still to come", async () => {
     serve({ ranked: true, over: false, place: 7, seats: 8, rating: null });
     const view = shopView();
     play({ ...view, seats: view.seats.map((seat) => (seat.seat === view.seat ? { ...seat, health: 0, place: 7 } : seat)) });
@@ -167,7 +167,7 @@ describe("the end", () => {
     expect(window.location.pathname).toBe(paths.battlegrounds);
   });
 
-  it("a game over before the page came back tells its place and rating, and one that is not yours says so", async () => {
+  it("R9262001 a game over before the page came back tells its place and rating, and one that is not yours says so", async () => {
     serve(RATED);
     show();
     act(() => socket().drop(MATCH_OVER_CLOSE_CODE));
@@ -179,6 +179,12 @@ describe("the end", () => {
     show();
     act(() => socket().drop(4404));
     expect(screen.getByTestId(bgTestid.gone)).toHaveTextContent("This game isn't available.");
+    cleanup();
+
+    serve({ ranked: true, over: true, place: null, seats: 8, rating: null });
+    show();
+    act(() => socket().drop(MATCH_OVER_CLOSE_CODE));
+    expect(await screen.findByText("This game was called off. It doesn't count.", undefined, SLOW)).toBeTruthy();
   });
 });
 

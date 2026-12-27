@@ -54,6 +54,22 @@ afterEach(() => {
 });
 
 describe("the fight on screen", () => {
+  it("R9262004 draws each side's Battlegrounds hero, a ghost's too, and no default portrait", () => {
+    const heroes = ({ view, fight }: Watched): (string | undefined)[] => [view.seats[view.seat]?.hero, view.seats[fight.foe.seat]?.hero];
+    for (const ghost of [false, true]) {
+      const watched = everyFight().find((one) => new Set(heroes(one)).size === 2);
+      if (watched === undefined) throw new Error("no such fight");
+      show({ ...watched, fight: { ...watched.fight, foe: { ...watched.fight.foe, ghost } } });
+      const drawn = [...at(bgTestid.battle).querySelectorAll<HTMLElement>(".hero-portrait")];
+      expect(drawn).toHaveLength(2);
+      for (const portrait of drawn) expect(portrait.dataset["portrait"]).toBeUndefined();
+      const [one, other] = drawn.map((portrait) => portrait.querySelector(".hero-portrait-art")?.innerHTML);
+      expect(one).toBeTruthy();
+      expect(one).not.toBe(other);
+      cleanup();
+    }
+  });
+
   it("R9261000 plays every step in the time it has, then shows the damage and waits", () => {
     const store = show(fightWhere((fight) => fight.parts !== undefined && fight.result.attacks === 4));
     const steps = Number(at(bgTestid.battle).dataset["steps"]);

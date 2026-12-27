@@ -89,26 +89,24 @@ function Ranked(): ReactElement {
   const waiting = useWaiting();
   const [busy, setBusy] = useState(false);
   const [refused, setRefused] = useState<Refused | null>(null);
-  /** Said once a wait this screen saw is over. A game found is announced by the app. */
-  const [ended, setEnded] = useState<"left" | "expired" | null>(null);
+  /** The wait this screen saw ran out. One left or answered by a game is the shell's to say. */
+  const [expired, setExpired] = useState(false);
   const saw = useRef(waiting);
   useEffect(() => {
-    if (saw.current === "battlegrounds" && waiting === null) setEnded(queueEnded() ? "expired" : "left");
+    if (saw.current === "battlegrounds" && waiting === null) setExpired(queueEnded());
     saw.current = waiting;
   }, [waiting]);
   const queued = waiting === "battlegrounds";
   const status = queued
     ? t("In the queue. You'll be taken to the game as soon as it starts. You can leave this screen while you wait.")
-    : ended === "expired"
+    : expired
       ? t("Your queue expired. Find a match to queue again.")
-      : ended === "left"
-        ? t("Left the queue.")
-        : null;
+      : null;
 
   function find(): void {
     setBusy(true);
     setRefused(null);
-    setEnded(null);
+    setExpired(false);
     attempt(enterRanked)
       .catch((cause: unknown) => {
         setRefused(refusedBy(cause));

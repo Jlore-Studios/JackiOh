@@ -142,7 +142,7 @@ describe("the ranked queue", () => {
     return server;
   }
 
-  it("queues, says so on every menu screen, and cancels", async () => {
+  it("R9262002 queues, says so on every menu screen, and cancels", async () => {
     let queued = false;
     const server = await door(
       serve(true, {}, ({ method, path }) => {
@@ -163,13 +163,13 @@ describe("the ranked queue", () => {
     fireEvent.click(await found(menuShellTestid.queueLeave));
     await waitFor(() => {
       expect(server.to("DELETE", "/api/battlegrounds/queue")).toHaveLength(1);
-      expect(screen.getByTestId(bgTestid.queueStatus)).toHaveTextContent("Left the queue.");
+      expect(screen.getByTestId(bgTestid.queueStatus)).toHaveTextContent("");
     }, SLOW);
     expect(readWaiting()).toBeNull();
     expect(screen.getByTestId(bgTestid.queue)).toBeEnabled();
   });
 
-  it("a ticket the account holds already is taken up again, and any other refusal is shown in its words", async () => {
+  it("R9262002 a ticket the account holds already is taken up again, and any other refusal is shown in its words", async () => {
     let answer = refusal(409, "already_queued", "You are already in a queue.");
     let me: Partial<MeResponse> = { battlegroundsOpen: true, battlegroundsQueued: true };
     await door(

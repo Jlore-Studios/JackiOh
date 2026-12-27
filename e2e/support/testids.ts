@@ -303,8 +303,6 @@ export const PLAY_HUB = "play-hub";
 export const PLAY_QUEUE_PANEL = "play-queue-panel";
 /** #8367: the Puzzles card. */
 export const PLAY_PUZZLES = "play-puzzles";
-/** #9262: Battlegrounds' card, where the server has the mode on. Its own screens' ids are `apps/web/src/battlegrounds/testids.ts`. */
-export const PLAY_BATTLEGROUNDS = "play-battlegrounds";
 export const PLAY_LOBBY = "play-lobby";
 export const PLAY_LOBBY_DIALOG = "play-lobby-dialog";
 /** R3729000: a group's section, `online`, `daily`, `friends` or `solo`. */
