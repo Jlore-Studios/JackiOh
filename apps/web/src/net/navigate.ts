@@ -539,6 +539,7 @@ export function isLivePath(path: string): boolean {
     isBoardPath(path) ||
     seriesIdOf(path) !== null ||
     lobbyCodeOf(path) !== null ||
+    battlegroundsLobbyCodeOf(path) !== null ||
     (isPuzzlesPath(path) && path !== paths.puzzlesLeaderboards) ||
     path === paths.dungeon ||
     path === paths.assault ||

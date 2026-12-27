@@ -106,6 +106,8 @@ const UNTRANSLATED: readonly string[] = [
   "duosDev",
   "fxGallery",
   "puzzleDev",
+  "battlegroundsLobby",
+  "battlegroundsGame",
   "battlegroundsDev",
 ];
 
