@@ -38010,7 +38010,16 @@
       "failures": 0,
       "feedback_since": "2026-12-27T10:06:21Z",
       "issue": 9561,
-      "kind": "revise"
+      "kind": "revise",
+      "votes": {
+        "approvals": [],
+        "builder": "claude",
+        "built_by": "claude-1",
+        "rejections": [],
+        "reviews": [],
+        "sha": "343480a52f4df2edfc292c2c269e244a722baf0a",
+        "tiers": {}
+      }
     }
   },
   "labels_synced": "b38e7fc47aa2afbe",
