@@ -33479,7 +33479,9 @@
     },
     "9490": {
       "action": "review",
-      "asks": [],
+      "asks": [
+        "c:8111148423"
+      ],
       "cleared": {
         "approver": {
           "family": "claude",
@@ -33499,12 +33501,13 @@
       "forced": false,
       "interruptions": 0,
       "issue": 9253,
-      "kind": "review",
+      "kind": "revise",
       "live": "reviewing",
       "merge_owner": "claude-7",
       "pending_request": false,
       "provider": "claude-7",
-      "queued_at": "2026-12-26T23:52:49Z",
+      "queued_at": "2026-12-27T03:47:14Z",
+      "requested_by": "squishy-squooby",
       "run_id": "52027804627",
       "runs_on": "ubuntu-latest",
       "session": {
@@ -33524,6 +33527,7 @@
         "provider": "claude-7",
         "run": "52027804627"
       },
+      "source": "request",
       "started_at": "2026-12-26T23:53:53Z",
       "stop_requested": false,
       "taken_asks": [],
