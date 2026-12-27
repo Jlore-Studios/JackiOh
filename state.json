@@ -39557,6 +39557,7 @@
       "run_id": "52121136106",
       "runs_on": "ubuntu-latest",
       "source": "",
+      "spot_check_n": 1660,
       "started_at": "2026-12-27T14:14:24Z",
       "stop_requested": false,
       "taken_asks": [],
@@ -67030,9 +67031,33 @@
         "title": "Patch: in a Dungeon run, Leave and the other buttons under your deck stay in view",
         "tries": 0,
         "verdict": "clean"
+      },
+      {
+        "approver": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-8",
+          "tier": "strong"
+        },
+        "builder": {
+          "family": "claude",
+          "provider": "claude-8"
+        },
+        "difficulty": "hard",
+        "every": 5,
+        "head": "d62f4ed4b0d4d335d528a0bd7b5328099342ed41",
+        "issue": 9579,
+        "merged_at": "2026-12-27T15:58:48Z",
+        "n": 1660,
+        "pr": 9642,
+        "queued_at": "2026-12-27T15:58:48Z",
+        "sha": "f55a2acb22710db203424e56ded454e1a6255790",
+        "status": "queued",
+        "title": "Patch: ranked games finish side by side, instead of one at a time across the whole site",
+        "tries": 0
       }
     ],
-    "count": 1659
+    "count": 1660
   },
   "statistics": {
     "at": "2026-12-27T15:57:25Z"
