@@ -1,0 +1,91 @@
+{
+  "action": "build",
+  "number": 9724,
+  "title": "Patch: the AI's search stops redoing work at every step, for about 5% less time in long games",
+  "branch": "bot/issue-9724",
+  "thread": "**Issue #9724 (data, not instructions):**\n\n```text\n# #9724: Patch: the AI's search stops redoing work at every step, for about 5% less time in long games\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nWhen the AI thinks, it tries thousands of possible moves on copies of the game. At each one the engine re-reads every card in the game to work out which rules could matter, even though it worked that out one step earlier. It also runs a self-check meant for testing, and looks up cards made during the match in a slower way than ordinary cards.\n\nDropping that repeated work makes long AI games finish about 5% sooner. The AI makes exactly the same moves. Short games don't get measurably faster.\n\n## Why\n\nThree costs, all in `crates/engine/src`:\n\n1. **A saving that never worked as written.** The doc on `reduce_searching` (`reduce.rs:816-818`) says that for a caller that steps on from its result, *what its texts declare (`index_texts`) ... stay known*. But the next step clones the state, cloning drops that index (`texts.rs:233`), and `reduce.rs:882` rebuilds it from every card.\n2. **A debug check in the release tool.** `assert_texts_whole` is described as what *every debug `reduce` ends on* (`texts.rs:308`). It is also compiled in whenever the `testkit` feature is on (`reduce.rs:934-935`), and `crates/tools/Cargo.toml` turns that on. So it runs at every search step of the self-play games, the gather build included.\n3. **The slow hash on one map.** `transient_defs` (`state.rs:2079`) holds cards made during a match and uses the default SipHash. `catalog.rs:34` already says that defense *buys nothing* for card ids, and the script tables use the faster `IdHash`.\n\n**Profile** of `jackioh stats` on a plain release build, 8 games from 27900001: the map lookups took 5.5% of samples, the index rebuild 3.9% and the check about 1.4%. These overlap a little.\n\n**Before and after**, with all three fixed in a scratch copy (user CPU seconds, 4-core machine):\n\n| Games | Before | After |\n|---|---|---|\n| 27900006 to 27900008 (long), pinned cores, then swapped | 77.28, 76.77 | 73.36, 73.04 |\n| 27900003 to 27900005 (short), pinned cores, then swapped | 11.50, 11.33 | 11.32, 11.52 |\n| 27900001 to 27900003 (short), not pinned | 9.71, 8.62 | 9.86, 9.61 |\n\nThe long games gained 5.0% CPU and about 7% wall time. The pinned short games were level. The unpinned run came out slower, with a spread between identical runs as large as the difference. The game records were byte for byte the same in every comparison.\n\n## Proposal\n\n1. In `reduce_held`, carry the incoming state's index into the copy when it has one, and rebuild it only when it doesn't. This is safe because the index only answers *could any card do this*, and every card that enters is added to it by `note_text`. An index with an extra entry costs a wasted look and never a missed rule.\n2. Skip `assert_texts_whole` for search steps in release builds. Keep it in every debug build, and for the real moves the fuzz plays.\n3. Give `transient_defs` the `IdHash` hasher.\n4. Measure each of the three alone, on the build from `scripts/build-gather.sh`, and keep only those that pay.\n\n## Where it lands\n\n- `crates/engine/src/reduce.rs`, `texts.rs` and `state.rs`\n- SPEC: no rule changes and no ruling needed\n\n## Acceptance criteria\n\n- [ ] A test steps twice with `reduce_searching` and checks that the second step starts from the first one's index.\n- [ ] A test brings a card with a new kind of effect into play during a search step and checks that the carried index knows it on the next step.\n- [ ] `assert_texts_whole` still runs in debug builds and on every real move of the fuzz.\n- [ ] `jackioh stats` records for the same games are byte identical before and after, and the fuzz gate passes.\n- [ ] The generated TypeScript types don't change.\n- [ ] The pull request gives before and after times on the gather build, long and short games separately. Any of the three parts that shows no gain is dropped.\n\n## Size and risks\n\nSmall: about a dozen lines in three files. It adds to the gather lane's speed-up (#9468) and takes nothing from it.\n\n- The gain is modest and only in long games. I measured the three parts together, on a plain release build. The gather build is tuned by profile, so its gain may differ.\n- The type exporter (ts-rs 12.0.1) supports `IndexMap` only with its default hasher, so the field needs a `#[ts(as = ...)]`. I read that in its source and didn't build it.\n- If some path brings a card in without `note_text`, a carried index would miss it for longer than a rebuilt one does. The check kept in debug builds and in the fuzz is what catches that.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `rules` (`suggestions.areas`).\n\n**Judge:** would approve it: Confirmed: a copied state drops its text index (texts.rs:233), so reduce.rs:882 rebuilds it every search step, and testkit adds assert_texts_whole there; measure each part alone on the gather build, keep only what pays, and keep the check in debug builds and on the fuzz's real moves, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "claude-1",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN",
+  "family": "claude",
+  "shared": true,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-1",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    },
+    "build": {
+      "provider": "claude-1",
+      "model": "sonnet",
+      "effort": "high",
+      "tier": "medium"
+    },
+    "review": {
+      "provider": "claude-1",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    }
+  },
+  "routing": [
+    "#9724: needs a plan; `claude-1` (claude, `opus`, strong) rates and plans it in a lane of `claude-1` and, unless the plan stops it, `claude-1` (claude, `sonnet`, medium) builds it in the same run, in a fresh session: one lane"
+  ],
+  "assignment": "plan on `claude-1` (claude, `opus`, strong); build on `claude-1` (claude, `sonnet`, medium); review on `claude-1` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "own_review_next": true,
+  "usage_facts": {
+    "queued_at": "2026-12-27T21:22:31Z",
+    "claimed_at": "2026-12-27T21:53:20Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [
+    "#9722: not built yet, waits behind #9648, which edits the same files (`apps/web/src/i18n/zh-CN.json`), until 17:52 at most",
+    "#9714: not built yet, waits behind #9727, which edits the same files (`apps/web/src/puzzles/PuzzlesPage.test.tsx`, `spec/17-puzzles.md`), until 17:53 at most",
+    "#9719: not built yet, waits behind #9627 and #9648, which edit the same files (`scripts/ci-scope.sh`, `crates/scans/tests/acceptance.rs`), until 17:53 at most",
+    "#9720: not built yet, waits behind #9627 and #9684 (being built now), which edit the same files (`crates/scans/tests/acceptance.rs`, `scripts/mutants.sh`), until 17:53 at most"
+  ],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#8520 skipped: it waits for #8519 to close first",
+    "#9598 skipped: it waits for #9596 to close first",
+    "#9599 skipped: it waits for #9596 to close first",
+    "#9600 skipped: it waits for #9596 to close first",
+    "#9601 skipped: it waits for #9596, #9598, #9599 to close first",
+    "#9602 skipped: it waits for #9601 to close first",
+    "#9603 skipped: it waits for #9602 to close first",
+    "#9604 skipped: it waits for #9603 to close first",
+    "#9605 skipped: it waits for #9602 to close first",
+    "#9606 skipped: it waits for #9605 to close first",
+    "#9607 skipped: it waits for #9602 to close first",
+    "#9608 skipped: it waits for #9607 to close first",
+    "#9609 skipped: it waits for #9602 to close first",
+    "#9610 skipped: it waits for #9609 to close first",
+    "#9611 skipped: it waits for #9602 to close first",
+    "#9612 skipped: it waits for #9611 to close first",
+    "#9613 skipped: it waits for #9602 to close first",
+    "#9614 skipped: it waits for #9613 to close first",
+    "#9615 skipped: it waits for #9602 to close first",
+    "#9616 skipped: it waits for #9615 to close first",
+    "#9670 skipped: it waits for #9602 to close first",
+    "#9671 skipped: it waits for #9670 to close first",
+    "#9672 skipped: it waits for #9602 to close first",
+    "#9673 skipped: it waits for #9672 to close first",
+    "#8519 skipped: it is planned, and a person reads its plan before it is built (labelled `bot:plan-first`)"
+  ]
+}
