@@ -61167,16 +61167,7 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {
-      "9511": {
-        "at": "2026-12-27T03:16:19Z",
-        "why": "Confirmed: all seven scripts reach only Units (c215_5_permafrost.rs targets \"unit\"; freezable, statuses.rs:108) but print \"permanent\", which \u00a75.1 defines as any card on the field. Text only, as #9388 did. Keep the RETIRED phrases narrow and state the Yates side effect in the patch note."
-      },
-      "9512": {
-        "at": "2026-12-27T03:16:22Z",
-        "why": "Confirmed: VG #16, #36, #38, #74, #75 print \u8bf1\u60d1, the glossary \u8ff7\u60d1, the mark \u9b45\u60d1 (zh-CN.json:2143). Also fix S+ #7's \u9009\u62e9\u4e00\u9879. In SET_WORDS, leave out lower-case \"redirected\" (M #92, Shield Layer reword it) and \"steal\" (Astrophage), or exempt those cards."
-      }
-    },
+    "auto": {},
     "auto_approved": [
       "2026-12-26T04:41:50Z",
       "2026-12-26T04:41:50Z",
@@ -61214,7 +61205,9 @@
       "2026-12-27T03:04:05Z",
       "2026-12-27T03:04:05Z",
       "2026-12-27T03:04:05Z",
-      "2026-12-27T03:11:36Z"
+      "2026-12-27T03:11:36Z",
+      "2026-12-27T03:16:24Z",
+      "2026-12-27T03:16:24Z"
     ],
     "decided": [
       {
