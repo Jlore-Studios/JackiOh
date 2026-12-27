@@ -39195,7 +39195,7 @@
       }
     },
     "9634": {
-      "action": "review",
+      "action": "revise",
       "asks": [],
       "cleared": {
         "approver": {
@@ -39217,12 +39217,12 @@
       "interruptions": 0,
       "issue": 9566,
       "kind": "revise",
-      "live": "reviewing",
+      "live": "resolving",
       "merge_owner": "claude-8",
       "pending_request": false,
       "provider": "claude-8",
       "queued_at": "2026-12-27T15:21:00Z",
-      "run_id": "52104653004",
+      "run_id": "pending:76883598-1798385110",
       "runs_on": "ubuntu-latest",
       "session": {
         "action": "review",
@@ -39242,7 +39242,7 @@
         "run": "52104653004"
       },
       "source": "conflict",
-      "started_at": "2026-12-27T11:54:44Z",
+      "started_at": "2026-12-27T15:25:50Z",
       "stop_requested": false,
       "taken_asks": [],
       "votes": {
@@ -40307,9 +40307,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-27T15:12:53Z",
+    "at": "2026-12-27T15:25:50Z",
     "url": "",
-    "what": "plan #9657 on claude-3"
+    "what": "revise #9634 on claude-8"
   },
   "last_sweep": {
     "at": "2026-12-27T15:20:05Z",
