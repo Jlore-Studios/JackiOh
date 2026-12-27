@@ -4,7 +4,8 @@
 // Vanilla stamp, the keyword chips, the name plate, the stats, the crest and the cost gem, on a unit that wears all of
 // them, and on a face-up backrow card's compact face, where it stands with or without a Death icon beside it.
 // R9491000: the Death icon is a skull on the card's bottom edge that hangs past it, over the Armor plate, covering no
-// number and no name (nor does the plate, raised for the skull, cover the name), and painted past the face on a whole board (read off a screenshot: boxes cannot show clipping).
+// number and no name (nor does the plate, raised for the skull, cover the name), and painted past the face on a whole board (read off a screenshot: boxes cannot show clipping),
+// over the next row's cards, and with nothing of a Flying face beside it.
 
 import { CATALOG } from "@jackioh/cards";
 import type { Keyword, UnitView } from "@jackioh/shared";
@@ -12,9 +13,9 @@ import { CardFace, MinionFace, faceModel } from "../../../apps/web/src/cards/ind
 import { writeCardSettings } from "../../../apps/web/src/cards/settings.ts";
 import Game from "../../../apps/web/src/game/Game.tsx";
 import { __resetSettingsForTests } from "../../../apps/web/src/settings/index.ts";
-import { fullBoardView, unit } from "../../../apps/web/src/test/fixtures.ts";
+import { faceUpBackrow, fullBoardView, unit } from "../../../apps/web/src/test/fixtures.ts";
 import { boxes, must, overlaps, rectOf } from "../../support/layout.ts";
-import { PIXEL_DELTA_MIN, pixelAt, screenshot, type Point, type Shot } from "../../support/pixels.ts";
+import { CHANNEL_SLACK, PIXEL_DELTA_MIN, pixelAt, screenshot, type Point, type Shot } from "../../support/pixels.ts";
 
 /** Unit boxes on the board (keyword-visuals.cy.tsx's). */
 const SIZES = [
@@ -221,11 +222,45 @@ const BOARDS = [
 const PAINTED_SHARE_MIN = 0.6;
 
 /** Both seats' units, every one in `position`, with a Death ability or without: your second is Radiant, so foiled. */
-function boardView(position: "ATK" | "DEF", withDeath: boolean) {
+function boardView(position: "ATK" | "DEF", withDeath: boolean, over: Partial<UnitView> = {}) {
   const base = fullBoardView();
-  const dressed = (units: typeof base.you.units): typeof base.you.units => units.map((each) => (each === null ? each : { ...each, position, hasDeath: withDeath ? (true as const) : undefined }));
+  const dressed = (units: typeof base.you.units): typeof base.you.units => units.map((each) => (each === null ? each : { ...each, position, hasDeath: withDeath ? (true as const) : undefined, ...over }));
   return { ...base, you: { ...base.you, units: dressed(base.you.units) }, opponent: { ...base.opponent, units: dressed(base.opponent.units) } };
 }
+
+/** Every zone of the board a Unit with a Death ability can stand in, a Flying one's backrow (R1081000) included, with one in each. */
+function crowdedView() {
+  const base = boardView("ATK", true);
+  const flyers = (owner: "p1" | "p2") =>
+    base.you.units.map((_, i) => {
+      const bird = unit(owner, { instanceId: `bird-${owner}-${String(i)}`, defId: "core-004", keywords: [{ kind: "Flying" }], hasDeath: true });
+      return faceUpBackrow(owner, { instanceId: bird.instanceId, defId: bird.defId, type: "Unit", unit: bird });
+    });
+  const locked = [true, false, false, false, false];
+  return {
+    ...base,
+    you: { ...base.you, backrow: flyers("p1"), locks: { units: locked, backrow: locked } },
+    opponent: { ...base.opponent, backrow: flyers("p2"), locks: { units: locked, backrow: locked } },
+  };
+}
+
+/** The rows of a lane from the top of the screen down, as `data-side` and `data-row` name them. */
+const ROWS = [
+  ["opponent", "backrow"],
+  ["opponent", "units"],
+  ["you", "units"],
+  ["you", "backrow"],
+] as const;
+
+/** How far onto the next row's card the order test hangs a skull: the hang itself fits the gap in a small window. */
+const REACH_PX = 4;
+
+/** The card-width shares beside the skull, clear of it on both sides, and how far past the card's edges they are read: short of the next row's card. */
+const BESIDE = [
+  [0.27, 0.36],
+  [0.64, 0.73],
+] as const;
+const BESIDE_PX = 5;
 
 /** The grid, a pixel apart, over the part of `skull` past the card's own bottom edge: the screen's left in DEF. */
 function hanging(position: "ATK" | "DEF", face: DOMRect, skull: DOMRect): Point[] {
@@ -295,4 +330,114 @@ describe("R9491000 the Death icon past the card's edge, on a whole board", () =>
       });
     }
   }
+
+  for (const board of BOARDS) {
+    it(`R9491000 no card of the next row covers a skull, a facing Death unit's and a Flying one's in the backrow included, and a padlock stays on top, at ${String(board.width)}x${String(board.height)}`, () => {
+      cy.viewport(board.width, board.height);
+      cy.mount(
+        <div className="app-shell app-shell--wide">
+          <Game view={crowdedView()} legal={[]} onAction={() => undefined} />
+        </div>,
+      );
+      cy.get('[data-testid="board"] .zone > .card[data-death-mark]').should("have.length", 20);
+      cy.document().then((doc) => {
+        const problems: string[] = [];
+        for (let lane = 1; lane <= 5; lane += 1) {
+          const zones = ROWS.map(([side, row]) => must(doc.querySelector<HTMLElement>(`[data-testid="board"] .zone[data-side="${side}"][data-row="${row}"][data-lane="${String(lane)}"]`), `${side} ${row} ${String(lane)}`));
+          for (const [i, zone] of zones.entries()) {
+            const who = `${ROWS[i]?.join(" ") ?? "?"} lane ${String(lane)}`;
+            if (lane === 1) {
+              const lock = must(zone.querySelector<SVGElement>(":scope > .zone-lock"), `a padlock, ${who}`);
+              const at = lock.getBoundingClientRect();
+              // Hit testing follows paint order, so the padlock takes the point for the check only.
+              lock.style.pointerEvents = "all";
+              const standing = must(zone.querySelector(":scope > .card"), `a card, ${who}`);
+              const pile = doc.elementsFromPoint(at.left + at.width / 2, at.top + at.height * 0.7);
+              const lockAt = pile.findIndex((element) => lock.contains(element));
+              const cardAt = pile.findIndex((element) => standing.contains(element));
+              if (lockAt === -1 || (cardAt !== -1 && cardAt < lockAt)) problems.push(`${who}: the card covers the padlock`);
+              lock.style.pointerEvents = "";
+            }
+            const below = zones[i + 1]?.querySelector<HTMLElement>(":scope > .card");
+            if (below === undefined || below === null) continue;
+            const skull = must(zone.querySelector<HTMLElement>(':scope > .card [data-mark="death"]'), `a skull, ${who}`);
+            const edge = below.getBoundingClientRect().top + REACH_PX;
+            skull.style.pointerEvents = "auto";
+            skull.style.marginBottom = `${String(skull.getBoundingClientRect().bottom - edge - REACH_PX)}px`;
+            const box = skull.getBoundingClientRect();
+            const stack = doc.elementsFromPoint(box.left + box.width / 2, edge);
+            const above = stack.findIndex((element) => skull.contains(element));
+            const under = stack.findIndex((element) => below.contains(element));
+            if (under === -1) problems.push(`${who}: the point is not on the next row's card`);
+            if (above === -1 || above > under) problems.push(`${who}: the next row's card covers the skull`);
+            skull.style.pointerEvents = "";
+            skull.style.marginBottom = "";
+          }
+        }
+        expect(problems).to.deep.equal([]);
+      });
+    });
+  }
+
+  it("R9491000 a Flying unit's face paints nothing past its card but the skull, which stays on the card's edge", () => {
+    cy.viewport(1280, 620);
+    // Only with motion on does a Flying face hover and cast a shadow.
+    cy.document().then((doc) => doc.documentElement.removeAttribute("data-reduce-motion"));
+    const shots: Shot[] = [];
+    const probes: { who: string; points: Point[] }[] = [];
+    const greyed: string[] = [];
+    for (const hasDeath of [true, false]) {
+      cy.mount(
+        <div className="app-shell app-shell--wide">
+          <Game view={boardView("ATK", hasDeath, { keywords: [{ kind: "Flying" }], radiant: false })} legal={[]} onAction={() => undefined} />
+        </div>,
+      );
+      cy.get('[data-testid="board"] .field .card[data-death-mark]').should("have.length", hasDeath ? 10 : 0);
+      cy.document().should((doc) => {
+        expect([...doc.images].every((image) => image.complete), "the art has loaded").to.eq(true);
+      });
+      cy.window().then((win) => new Cypress.Promise<void>((done) => win.requestAnimationFrame(() => win.requestAnimationFrame(() => done()))));
+      // Lane 5 of the fixture holds a unit that cannot act, whose grey is a filter too.
+      cy.get('[data-testid="board"] .zone[data-side="you"][data-row="units"][data-lane="5"] > .card .cf').then(([cf]) => {
+        greyed.push(getComputedStyle(must(cf, "the spent unit's face")).filter);
+      });
+      screenshot(`death-mark-flying-${hasDeath ? "with" : "without"}`, { freeze: true }).then((shot) => {
+        shots.push(shot);
+      });
+      if (hasDeath) {
+        cy.document().then((doc) => {
+          for (const zone of doc.querySelectorAll<HTMLElement>('[data-testid="board"] .zone[data-row="units"]')) {
+            const who = `${zone.getAttribute("data-side") ?? "?"} lane ${zone.getAttribute("data-lane") ?? "?"}`;
+            const card = rectOf(must(zone.querySelector(":scope > .card"), `a card, ${who}`));
+            const face = rectOf(must(zone.querySelector(":scope > .card .cf"), `a face, ${who}`));
+            const skull = rectOf(must(zone.querySelector(':scope > .card [data-mark="death"]'), `a skull, ${who}`));
+            expect(face.top, `the face hovers, ${who}`).to.be.lessThan(card.top - 1);
+            expect(skull.bottom - card.bottom, `the hang below the card, ${who}`).to.be.within(1, skull.height / 2);
+            const points: Point[] = [];
+            for (const [from, to] of BESIDE) {
+              for (let x = card.left + card.width * from; x <= card.left + card.width * to; x += 1) {
+                for (let d = 1; d <= BESIDE_PX; d += 1) points.push({ x, y: card.top - 1 - d }, { x, y: card.bottom + d });
+              }
+            }
+            probes.push({ who, points });
+          }
+        });
+      }
+    }
+    cy.then(() => {
+      const [withIcon, without] = shots as [Shot, Shot];
+      expect(probes, "ten units").to.have.length(10);
+      expect(greyed[0], "a spent unit's grey, with the Death icon").to.eq(greyed[1]).and.to.contain("saturate");
+      const problems: string[] = [];
+      for (const { who, points } of probes) {
+        const changed = points.filter((point) => {
+          const two = pixelAt(without, point);
+          // More than the faint edge of a raised card's own shadow on the next zone's border.
+          return pixelAt(withIcon, point).some((channel, i) => Math.abs(channel - (two[i] ?? -1)) > CHANNEL_SLACK);
+        });
+        for (const point of changed) problems.push(`${who}: ${point.x.toFixed(1)},${point.y.toFixed(1)} is ${pixelAt(withIcon, point).join(" ")}, not ${pixelAt(without, point).join(" ")}`);
+      }
+      expect(problems, "points painted past the card beside the skull").to.deep.equal([]);
+    });
+  });
 });

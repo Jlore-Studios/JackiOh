@@ -1714,21 +1714,32 @@ button.modifier-badge[data-open="true"] {
 }
 
 /* R9491000: a Death unit's skull hangs past its card's bottom edge (the screen's left in Defense Position, the card
-   being turned), so the card clips only its sides there, and stands above the zone that follows it in the next row,
-   which would paint over the hang. A destroyed card keeps its whole clip, which the burn front's band needs. `:where`
-   gives the raise no weight, so every animation's own `z-index` still wins. The mark badge that pokes past the card's
+   being turned), so the card clips only its sides there. A destroyed card keeps its whole clip, which the burn front's
+   band needs. The mark badge that pokes past the card's
    corner is clipped as the card clipped it. */
 .card[data-death-mark]:not([data-animating="destroyed"]) {
   overflow-x: clip;
   overflow-y: visible;
 }
 
-:where(.card[data-death-mark]) {
+.card[data-death-mark] > .card-marks {
+  clip-path: inset(0 round var(--radius-sm));
+}
+
+/* R9491000: the zone of the next row down follows in the lane and would paint over the hang, so a Death unit's card
+   stands above that row's, and a row's Death units above the next row's: a Flying Unit stands in the backrow too
+   (R1081000), and your own backrow has no row below it. `:where` gives the raise no weight, so every animation's own
+   `z-index` still wins. A Locked zone's padlock stands above them all (lock.css). */
+:where(.zone[data-side="you"][data-row="units"] > .card[data-death-mark]) {
+  z-index: var(--z-content);
+}
+
+:where(.zone[data-side="opponent"][data-row="units"] > .card[data-death-mark]) {
   z-index: var(--z-raised);
 }
 
-.card[data-death-mark] > .card-marks {
-  clip-path: inset(0 round var(--radius-sm));
+:where(.zone[data-side="opponent"][data-row="backrow"] > .card[data-death-mark]) {
+  z-index: var(--z-overlay);
 }
 
 /* Radiant is foil inside the frame: a pale gold border and an inner sheen, and no outer halo. An

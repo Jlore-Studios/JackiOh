@@ -2576,6 +2576,9 @@
   inset: 0;
   display: block;
   container-type: size;
+
+  /* A Flying face hovers off its card's bottom edge; the skull stays on that edge. */
+  translate: 0 var(--flying-lift, 0%);
 }
 
 .cf .board-marks--death > .board-mark {
@@ -2644,13 +2647,17 @@
    bottom edge, instead of by `overflow`: the foil's sheen and a finish's gloss stay inside the card's corners and sides
    (one axis of `overflow` would leave the corners square). The points trace `--radius-card-minion`, 12% by 9%. The
    face's outer shadow goes: its card clipped it away (the face fills it), and the room under the bottom edge would
-   show a band of it. */
+   show a band of it. So does a Flying face's drop shadow (keywords.css), which the clip would cut to a hard-edged column
+   below the card. The card, open above too, no longer cuts the lifted face at its own top edge: the outline starts lower by
+   the lift. */
 .cf[data-layout="minion"][data-death-mark] {
+  --clip-top: var(--flying-lift, 0%);
+
   overflow: visible;
   box-shadow: none;
   clip-path: polygon(
-    0% 9%, 0.9% 5.6%, 3.5% 2.6%, 7.4% 0.7%, 12% 0%,
-    88% 0%, 92.6% 0.7%, 96.5% 2.6%, 99.1% 5.6%, 100% 9%,
+    0% calc(9% + var(--clip-top)), 0.9% calc(5.6% + var(--clip-top)), 3.5% calc(2.6% + var(--clip-top)), 7.4% calc(0.7% + var(--clip-top)), 12% var(--clip-top),
+    88% var(--clip-top), 92.6% calc(0.7% + var(--clip-top)), 96.5% calc(2.6% + var(--clip-top)), 99.1% calc(5.6% + var(--clip-top)), 100% calc(9% + var(--clip-top)),
     100% 91%, 99.1% 94.4%, 96.5% 97.4%, 92.6% 99.3%, 88% 100%,
     75% 100%, 75% 140%, 25% 140%, 25% 100%,
     12% 100%, 7.4% 99.3%, 3.5% 97.4%, 0.9% 94.4%, 0% 91%
