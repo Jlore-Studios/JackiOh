@@ -2,15 +2,13 @@
 // the screen the Assault state selects, and `/assault`, the kept old address that goes there (R8350001). Its fight's Menu comes back to the day screen, the
 // attempt still on its fight (IA7, R4582001), until Resume.
 
-import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactElement } from "react";
+import { useEffect, useRef, useState, type ReactElement } from "react";
 
 import { t, useLocale } from "../i18n/i18n.ts";
 import { navigate, paths, usePathname } from "../net/navigate.ts";
-import { getDecks, type DecksResponse } from "../net/api.ts";
 import type { StatusLine } from "../statusLine.ts";
-import { readFailureOf, useAccount, type Account } from "../net/gate.ts";
-import type { SavedDecks } from "../practice/PracticeSetup.tsx";
-import { savedDecksFor } from "../practice/savedDecks.ts";
+import { useAccount } from "../net/gate.ts";
+import { useSavedDecks } from "../practice/savedDecks.ts";
 import { Briefing } from "./day/Briefing.tsx";
 import { DayScreen } from "./day/DayScreen.tsx";
 import {
@@ -24,56 +22,6 @@ import { useAssault } from "./store.ts";
 import { TowerPicker } from "./TowerPicker.tsx";
 import { assaultTestid } from "./testids.ts";
 import "./assault.css";
-
-function useSavedDecks(account: Account, loadDecks: (token: string) => Promise<DecksResponse> = getDecks): SavedDecks {
-  const [loaded, setLoaded] = useState<{ token: string; saved: SavedDecks } | null>(null);
-  const [attempt, setAttempt] = useState(0);
-  const load = useRef(loadDecks);
-  useLayoutEffect(() => {
-    load.current = loadDecks;
-  });
-  const token = account.kind === "ready" && account.me.profile.status === "active" ? account.token : null;
-
-  useEffect(() => {
-    if (token === null) return;
-    let canceled = false;
-    load.current(token).then(
-      (answer) => {
-        if (canceled) return;
-        setLoaded({
-          token,
-          saved: answer.decks.length === 0
-            ? { kind: "none" }
-            : {
-                kind: "ready",
-                decks: answer.decks.map((deck) => ({
-                  id: deck.id,
-                  name: deck.name,
-                  cards: [...deck.cards],
-                  portrait: deck.portrait ?? null,
-                })),
-              },
-        });
-      },
-      (cause: unknown) => {
-        if (canceled) return;
-        const { retryAfterMs } = readFailureOf(cause);
-        setLoaded({
-          token,
-          saved: retryAfterMs === undefined ? { kind: "unavailable" } : { kind: "unavailable", retryAfterMs },
-        });
-      },
-    );
-    return () => { canceled = true; };
-  }, [token, attempt]);
-
-  const retry = useCallback((): void => {
-    setLoaded(null);
-    setAttempt((before) => before + 1);
-  }, []);
-
-  return savedDecksFor(account, token, loaded, retry);
-}
 
 /** Which of the version's screens is up. */
 type ScreenKind = "day" | "briefing" | "fight" | "afterLevel" | "lost" | "repelled" | "abandoned";
@@ -113,6 +61,7 @@ function InfiniteAssault(): ReactElement {
         key={fight}
         state={state}
         day={assault.day}
+        looks={assault.looks}
         onAction={(action) => {
           const result = assault.act(action);
           setRefusal(result);

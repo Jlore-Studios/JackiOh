@@ -937,7 +937,7 @@ describe("#990 an online match's rail on a phone", () => {
     // the rank line's direct child now, not the bdi: the shrink rule names the wrapper and the
     // flex:none rule lets it back out, so a long name still gives way at its own ellipsis.
     expect(portrait).toMatch(/\.match-ranks__short > \[data-tap-note\]:has\(> \.username\)\s*\{[^}]*flex:\s*0 1 auto;[^}]*min-width:\s*0;/);
-    expect(portrait).toMatch(/\.match-ranks__short > :not\(\.username\):not\(\[data-tap-note\]:has\(> \.username\)\)\s*\{\s*flex:\s*none;/);
+    expect(portrait).toMatch(/\.match-ranks__short > span:not\(\.username\):not\(\[data-tap-note\]:has\(> \.username\)\)\s*\{\s*flex:\s*none;/);
   });
 
   it("#990 board.css makes room for the rail under the opponent's hand on a phone held landscape", () => {

@@ -887,6 +887,79 @@ pub static ROUTES: &[Route] = &[
         AuthLevel::Active,
         h!(crate::battlegrounds::post_dev_game),
     ),
+    // R9258000
+    (
+        "POST",
+        "/api/battlegrounds/lobbies",
+        AuthLevel::Active,
+        h!(crate::battlegrounds::lobby::create),
+    ),
+    (
+        "GET",
+        "/api/battlegrounds/lobbies",
+        AuthLevel::Active,
+        h!(crate::battlegrounds::lobby::mine),
+    ),
+    (
+        "GET",
+        "/api/battlegrounds/lobbies/:code",
+        AuthLevel::Active,
+        h!(crate::battlegrounds::lobby::get_lobby),
+    ),
+    (
+        "POST",
+        "/api/battlegrounds/lobbies/:code/join",
+        AuthLevel::Active,
+        h!(crate::battlegrounds::lobby::join),
+    ),
+    (
+        "POST",
+        "/api/battlegrounds/lobbies/:code/leave",
+        AuthLevel::Active,
+        h!(crate::battlegrounds::lobby::leave),
+    ),
+    (
+        "POST",
+        "/api/battlegrounds/lobbies/:code/remove",
+        AuthLevel::Active,
+        h!(crate::battlegrounds::lobby::remove),
+    ),
+    (
+        "POST",
+        "/api/battlegrounds/lobbies/:code/move",
+        AuthLevel::Active,
+        h!(crate::battlegrounds::lobby::move_member),
+    ),
+    (
+        "POST",
+        "/api/battlegrounds/lobbies/:code/settings",
+        AuthLevel::Active,
+        h!(crate::battlegrounds::lobby::settings),
+    ),
+    (
+        "POST",
+        "/api/battlegrounds/lobbies/:code/bot",
+        AuthLevel::Active,
+        h!(crate::battlegrounds::lobby::bot),
+    ),
+    (
+        "POST",
+        "/api/battlegrounds/lobbies/:code/ready",
+        AuthLevel::Active,
+        h!(crate::battlegrounds::lobby::ready),
+    ),
+    (
+        "POST",
+        "/api/battlegrounds/lobbies/:code/invite",
+        AuthLevel::Active,
+        h!(crate::battlegrounds::lobby::invite),
+    ),
+    (
+        "POST",
+        "/api/battlegrounds/lobbies/:code/start",
+        AuthLevel::Active,
+        h!(crate::battlegrounds::lobby::start),
+    ),
     (
         "GET",
         "/api/puzzles/next",
@@ -1628,10 +1701,19 @@ pub async fn build(env: Env) -> anyhow::Result<Arc<App>> {
     } else {
         // Lazy: an unreachable store fails its first request, not the boot. The idle timeout beats
         // Supavisor's drop; `db.heartbeat` keeps the warm few alive.
-        let pool = db::pg::create_postgres_store(&db::pg::PostgresStoreOptions {
-            connection_string: env.database_url.to_string(),
-            max: None,
-        })?;
+        let pool = match db::kind::current() {
+            db::kind::DatabaseKind::Supabase => {
+                db::pg::create_postgres_store(&db::pg::PostgresStoreOptions {
+                    connection_string: env.database_url.to_string(),
+                    max: None,
+                })?
+            }
+            db::kind::DatabaseKind::Amplify => {
+                let source = db::token::TokenSource::from_env(|name| std::env::var(name).ok())
+                    .map_err(|missing| anyhow!(missing.join("\n")))?;
+                db::token::open_pool(&env.database_url, db::pg::POOL_MAX_DEFAULT, source).await?
+            }
+        };
         let auth = Auth::Supabase(SupabaseAuth::new(SupabaseAuthInput {
             url: env.supabase_url.to_string(),
             secret_key: env.supabase_secret_key.to_string(),

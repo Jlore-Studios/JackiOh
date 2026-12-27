@@ -7,6 +7,7 @@
 //! face, a token at its summoned X/X (R8817000), most expensive first, Rush on the Radiant face (`summon`,
 //! R4594005). `script_before_printed_face` replays the games from before the Radiant face stopped
 //! summoning Radiant copies (R767000).
+//! R9023000: how many deaths it chooses among shows in hand.
 
 use jackioh_engine::prelude::*;
 
@@ -14,20 +15,34 @@ pub const ID: &str = "felinorsvshumans-180";
 
 const COPIES: i32 = 3;
 
+/// The controller's dead by printed cost, passing by defs the catalog has lost.
+fn dead(state: &GameState, player: PlayerId, keeps_face: bool) -> Vec<(i32, DeadCopy)> {
+    deaths_this_game(state, player)
+        .iter()
+        .filter_map(|death| {
+            find_def(Some(state), &death.def_id)
+                .map(|def| (query_cost(def), DeadCopy::from(death).keeping_face(keeps_face)))
+        })
+        .collect()
+}
+
+fn preview() -> PreviewHook {
+    condition_hook(|ctx: ConditionContext<'_>| -> Vec<PreviewValue> {
+        if ctx.zone != ConditionZone::Hand {
+            return vec![];
+        }
+        let pool = dead(ctx.state, ctx.controller, true);
+        vec![count_preview("that died this game", count_of(pool.len()))]
+    })
+}
+
 /// `copies_radiant`: whether each copy is on the Radiant face; `keeps_face`: a token's X/X (R8817000).
 /// Only the replay scripts set the first or clear the second.
 fn rollback(radiant: bool, copies_radiant: bool, keeps_face: bool) -> Script {
     Script {
         cry: Some(hook(move |ctx| {
-            // The controller's dead, highest printed cost first (a stable sort keeps the oldest of
-            // equals first); defs the catalog has lost are passed by.
-            let mut scored: Vec<(i32, DeadCopy)> = deaths_this_game(&*ctx.state, ctx.controller)
-                .iter()
-                .filter_map(|death| {
-                    find_def(Some(&*ctx.state), &death.def_id)
-                        .map(|def| (query_cost(def), DeadCopy::from(death).keeping_face(keeps_face)))
-                })
-                .collect();
+            let mut scored = dead(ctx.state, ctx.controller, keeps_face);
+            // A stable sort: the oldest of equals first.
             scored.sort_by_key(|scored| std::cmp::Reverse(scored.0));
             if scored.is_empty() {
                 return vec![];
@@ -58,6 +73,7 @@ fn rollback(radiant: bool, copies_radiant: bool, keeps_face: bool) -> Script {
                 })
                 .collect()
         })),
+        preview: Some(preview()),
         ..Script::default()
     }
 }
@@ -277,6 +293,24 @@ mod tests {
     fn r8817000_the_kept_scripts_still_make_the_printed_0_0() {
         for kept in [super::script_before_printed_face(), super::script_before_8817()] {
             crate::under_kept(ID, kept, || assert!(token_rolled_back(false).is_empty()));
+        }
+    }
+
+    #[test]
+    fn r9023000_in_hand_it_counts_the_deaths_it_then_summons_from() {
+        for radiant in [false, true] {
+            let mut s = scenario(json!({
+                "p1": { "hand": [card_spec(ID, radiant), HIT_JOB, HIT_JOB, STOCKPILE], "field": [MID, CHEAP], "mana": 10 },
+                "p2": idle(),
+            }));
+            assert_eq!(braced_in_hand(&s, P1, ID), "that died this game {0}");
+            for lane in [1, 2] {
+                let unit = s.unit_at(P1, lane);
+                s.play(HIT_JOB, pick::targets(pick::instance(&unit)));
+            }
+            assert_eq!(braced_in_hand(&s, P1, ID), "that died this game {2}");
+            s.play(ID, json!({}));
+            assert_eq!(field_ids(&s).len(), 2);
         }
     }
 }

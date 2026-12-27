@@ -20,12 +20,15 @@ import { DeckPreview } from "../../practice/DeckPreview.tsx";
 import type { SavedDecks } from "../../practice/PracticeSetup.tsx";
 import { followInApp } from "../../routes/nav.tsx";
 import { assaultDayDeck, registeredCatalog } from "../../wasm/index.ts";
+import type { AssaultLooks } from "../store.ts";
 import { assaultTestid } from "../testids.ts";
 
 export type AssaultDeckChoice = {
   key: string;
   cards: readonly string[];
   source: AssaultDeckSource;
+  /** R9486000: a saved deck's own portrait, playmat, backdrop and card back. */
+  looks?: AssaultLooks;
 };
 
 export function dayDeckChoice(date: string): AssaultDeckChoice {
@@ -80,6 +83,7 @@ function SavedChoices({ saved, choice, onChange }: Omit<DeckPickerProps, "date">
               key: `saved:${String(index)}`,
               cards: deck.cards,
               source: "saved",
+              looks: { portrait: deck.portrait ?? null, cosmetics: deck.cosmetics ?? null },
             };
             return (
               <label key={option.key} className="assault-deck-option" data-disabled={reason === null ? undefined : "true"}>

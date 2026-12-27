@@ -6,6 +6,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react
 import type { ActionBody, EmoteId, GameEvent, PlayerId, PlayerView, PortraitId } from "@jackioh/shared";
 import { opponentOf, pickPortrait, portraitOrDefault } from "@jackioh/shared";
 
+import { hashId, seededRandom } from "../cards/art/hash.ts";
 import { newEventsSince } from "../game/animations.ts";
 import { dealEmoteHands } from "../emotes/deal.ts";
 import { useEmotes, type EmotesApi } from "../emotes/useEmotes.ts";
@@ -20,19 +21,32 @@ import type { PracticeSnapshot, PracticeStartConfig } from "./protocol.ts";
 function dealPortraits(config: PracticeStartConfig): { human: PortraitId; ai: PortraitId } {
   // The tutorial's rule is both `vanilla` (issue §1).
   if (config.lesson !== undefined) return { human: "vanilla", ai: "vanilla" };
+  // R9486000: a Tower or Dungeon fight draws from its own seed, so a reload deals the same faces.
+  const fight = config.run !== undefined || config.assault !== undefined;
+  const draw = fight ? seededRandom(hashId(`portraits:${config.seed}`)) : Math.random;
+  // The human's face is drawn first, so the enemy's is the same whatever replaces it.
   const human =
     config.deck.kind === "saved"
       ? portraitOrDefault(config.deck.portrait)
       : config.deck.kind === "random"
-        ? pickPortrait(Math.random)
+        ? pickPortrait(draw)
         : "vanilla";
-  return { human, ai: pickPortrait(Math.random) };
+  return { human, ai: pickPortrait(draw) };
 }
 
-/** R642, R3976000: the portraits `config` was dealt with (kept for its replay), else a fresh deal. */
-export function practicePortraits(config: PracticeStartConfig): { p1: PortraitId; p2: PortraitId } {
+/**
+ * R642, R3976000: the portraits `config` was dealt with (kept for its replay), else a fresh deal. R9486000:
+ * `saved` is the portrait of the saved deck a Tower attempt carries (null where it picked none, which is
+ * `vanilla`), and undefined for any other deck.
+ */
+export function practicePortraits(
+  config: PracticeStartConfig,
+  saved?: string | null,
+): { p1: PortraitId; p2: PortraitId } {
   if (config.portraits !== undefined) return config.portraits;
-  const { human, ai } = dealPortraits(config);
+  const dealt = dealPortraits(config);
+  const human = saved === undefined ? dealt.human : portraitOrDefault(saved);
+  const { ai } = dealt;
   return config.humanSeat === "p1" ? { p1: human, p2: ai } : { p1: ai, p2: human };
 }
 

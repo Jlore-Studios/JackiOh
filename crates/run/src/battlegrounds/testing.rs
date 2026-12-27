@@ -34,9 +34,10 @@ pub(super) fn setup(seed: &str, seats: usize) -> BgSetup {
         seats: (0..seats)
             .map(|seat| BgSeatSetup {
                 name: format!("P{seat}"),
-                bot: None,
+                ..BgSeatSetup::default()
             })
             .collect(),
+        ..BgSetup::default()
     }
 }
 

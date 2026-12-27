@@ -66,6 +66,23 @@ pub(crate) fn standing(s: &Scenario, player: PlayerId, def: &str) -> Vec<(i32, i
         .collect()
 }
 
+/// R9023000: each preview `viewer` reads on `card`, as the face prints it: "label {value}"; "" for none.
+pub(crate) fn braced(s: &Scenario, viewer: PlayerId, card: impl Into<CardRef>) -> String {
+    let id = s.card(card).id.clone();
+    let values = preview_seen(s, viewer, &id).into_iter();
+    let printed = values.map(|(label, value, display)| match display {
+        Some(display) => format!("{label} {{{display}}}"),
+        None => format!("{label} {{{value}}}"),
+    });
+    printed.collect::<Vec<_>>().join("; ")
+}
+
+/// `player`'s first `def` in hand, as they read it (`braced`).
+pub(crate) fn braced_in_hand(s: &Scenario, player: PlayerId, def: &str) -> String {
+    let held = s.hand(player).into_iter().find(|card| card.def_id == def);
+    braced(s, player, held.expect("the card is in hand"))
+}
+
 /// `player`'s Units on the field, by lane.
 pub(crate) fn units_of(s: &Scenario, player: PlayerId) -> Vec<CardInstance> {
     active_units_of(s.state(), player).into_iter().cloned().collect()
@@ -74,6 +91,43 @@ pub(crate) fn units_of(s: &Scenario, player: PlayerId) -> Vec<CardInstance> {
 /// A seat holding Stockpile over four more: it can always play and never decks.
 pub(crate) fn idle() -> Value {
     json!({ "hand": [FILLER], "library": filler(4) })
+}
+
+/// R9456000: the Walls and Field Spells its tests play Embiggened, and the X Unit beside them.
+pub(crate) const THORIUM_WALL: &str = "stinkyscapeplus-065";
+pub(crate) const SUPPRESSIVE_AURA: &str = "core-046";
+pub(crate) const UNBIASED_IMMIGRATION: &str = "core-059";
+pub(crate) const BUFF_BILLY: &str = "classicplus-069";
+
+/// p2's `plays` made for real, each its card and its options (`"free": true` plays it at an override of 0),
+/// then p1's turn on p1's `side`.
+pub(crate) fn against_played(side: Value, plays: &[(&str, Value)]) -> Scenario {
+    let mut hand: Vec<&str> = plays.iter().map(|(id, _)| *id).collect();
+    hand.push(FILLER);
+    let mut s = scenario(json!({
+        "p1": merged(json!({ "library": filler(12), "mana": 10 }), side),
+        "p2": { "hand": hand, "library": filler(4), "mana": 10 },
+        "active": "p2",
+    }));
+    for player in jackioh_engine::PLAYER_IDS {
+        s.state_mut().players[player].auto_end_turn = Some(false);
+    }
+    for (id, options) in plays {
+        let mut options = options.clone();
+        let free = options.as_object_mut().and_then(|given| given.remove("free"));
+        let held = s
+            .hand(P2)
+            .into_iter()
+            .find(|card| card.def_id == *id)
+            .expect("the card to play");
+        if free.is_some() {
+            s.card_mut(&held).cost_override = Some(0);
+        }
+        s.state_mut().players[P2].mana.current = 10;
+        s.play(&held, options);
+    }
+    s.end_turn();
+    s
 }
 
 #[track_caller]

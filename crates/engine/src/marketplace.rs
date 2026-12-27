@@ -167,8 +167,8 @@ fn pool_ids(state: &GameState, pool: MarketPool) -> Vec<String> {
     shifted_pool_ids(pool, ids)
 }
 
-/// #6646 (R380): rotate catalog-order pools under the probe; no rng draw.
-#[cfg(feature = "pool-probe")]
+/// #6646, #9450 (R380): rotate catalog-order pools by the thread's pool shift, as `catalog::query` does; no rng draw.
+#[cfg(feature = "testkit")]
 fn shifted_pool_ids(pool: MarketPool, mut ids: Vec<String>) -> Vec<String> {
     if matches!(
         pool,
@@ -180,7 +180,7 @@ fn shifted_pool_ids(pool: MarketPool, mut ids: Vec<String>) -> Vec<String> {
     ids
 }
 
-#[cfg(not(feature = "pool-probe"))]
+#[cfg(not(feature = "testkit"))]
 fn shifted_pool_ids(_pool: MarketPool, ids: Vec<String>) -> Vec<String> {
     ids
 }

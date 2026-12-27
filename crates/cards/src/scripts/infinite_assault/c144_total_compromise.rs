@@ -1,4 +1,4 @@
-//! SPEC §8.13 IA #144 Total Compromise (R4577000).
+//! SPEC §8.13 IA #144 Total Compromise (R4577000, R9456000).
 //! Every enemy Unit under the cost cap, read as it resolves (R65), stolen in R68 order, one with no
 //! room destroyed (R15, R4205000); then #123 Cost Injection's price rule (R4590004). The caps are
 //! fixed prices (`tests/cross/params.rs`, R1748003); text reworded to "(N) Cost or less" (R432, IA11
@@ -10,13 +10,13 @@ use jackioh_engine::prelude::*;
 
 pub const ID: &str = "infiniteassault-144";
 
-/// R65's cost where each Unit stands as this resolves.
-const CAP: i32 = 2;
-const RADIANT_CAP: i32 = 3;
+/// By each Unit's cost as this resolves (R9456000: R396's, never the price paid).
+pub(crate) const CAP: i32 = 2;
+pub(crate) const RADIANT_CAP: i32 = 3;
 
 const HIKE: i32 = 1;
 
-fn compromise(cap: i32) -> Script {
+pub(crate) fn compromise(cap: i32, cost: CostReader) -> Script {
     Script {
         cry: Some(hook(move |ctx| {
             let cap = param_or(&*ctx, "costLimit", cap);
@@ -25,7 +25,7 @@ fn compromise(cap: i32) -> Script {
             let victims: Vec<CardInstance> =
                 cards_in_scope_aimed(&*ctx, &scope, TargetAim::Harm)
                     .into_iter()
-                    .filter(|card| effective_cost(&*ctx.state, card, Default::default()) <= cap)
+                    .filter(|card| cost(&*ctx.state, card) <= cap)
                     .collect();
             let mut effects: Vec<Effect> = victims
                 .into_iter()
@@ -48,8 +48,8 @@ fn compromise(cap: i32) -> Script {
 
 pub fn script() -> CardScripts {
     CardScripts {
-        base: compromise(CAP),
-        radiant: compromise(RADIANT_CAP),
+        base: compromise(CAP, cost_now),
+        radiant: compromise(RADIANT_CAP, cost_now),
     }
 }
 
@@ -104,6 +104,28 @@ mod tests {
             s.end_turn();
             let filler = s.card(FILLER).clone();
             assert_eq!(cost_of(&s, &filler), 2 + 1, "the hike holds on their turn");
+        }
+    }
+
+    #[test]
+    fn r9456000_it_steals_an_embiggened_thorium_wall() {
+        for radiant in [false, true] {
+            let mut s = against_played(
+                json!({ "hand": [card_spec(ID, radiant)] }),
+                &[
+                    (THORIUM_WALL, json!({ "embiggen": true, "zone": 1 })),
+                    (BUFF_BILLY, json!({ "x": 4, "zone": 4 })),
+                    (BUFF_BILLY, json!({ "x": 4, "zone": 5, "free": true })),
+                ],
+            );
+            let wall = s.unit_at(P2, 1);
+            assert_eq!(wall.embiggened, Some(true));
+            s.play(ID, json!({}));
+            assert_eq!(s.card(&wall).controller, P1, "radiant {radiant}");
+            s.expect_in_zone(&wall, "field");
+            for lane in [4, 5] {
+                assert_eq!(s.unit_at(P2, lane).def_id, BUFF_BILLY, "radiant {radiant}: an X of 4 stays");
+            }
         }
     }
 }

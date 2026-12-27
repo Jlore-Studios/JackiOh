@@ -5,6 +5,7 @@
 //! open zone, each death once, on its face (base: at random; Radiant: strongest first, +2/+2). Activate, once
 //! a turn: 3 damage (Radiant 6) to any character, its controller healed by what it dealt (R85's Lifesteal).
 //! Since #8566 its Cry also gives your hero `armor` Armor (3, Radiant 6; `with_hero_armor`, R8566003).
+//! R9023000: how many deaths its Cry takes from shows in hand.
 
 use jackioh_engine::effects::{SummonFromDeathsArgs, summon_from_deaths};
 use jackioh_engine::prelude::*;
@@ -38,6 +39,21 @@ fn drain() -> ActivationDecl {
     }
 }
 
+fn preview(strongest: bool) -> PreviewHook {
+    condition_hook(move |ctx: ConditionContext<'_>| -> Vec<PreviewValue> {
+        if ctx.zone != ConditionZone::Hand {
+            return vec![];
+        }
+        let label = if strongest {
+            "the strongest friendly Units that died this game"
+        } else {
+            "random friendly Units that died this game"
+        };
+        let pool = dead_unit_pool(ctx.state, ctx.controller);
+        vec![count_preview(label, count_of(pool.len()))]
+    })
+}
+
 /// `fitting`: R9304000's fill, absent before issue #9304.
 pub(crate) fn reaver(radiant: bool, fitting: Option<bool>) -> Script {
     Script {
@@ -49,14 +65,12 @@ pub(crate) fn reaver(radiant: bool, fitting: Option<bool>) -> Script {
             let buff = radiant.then(|| param(&*ctx, "buff"));
             vec![summon_from_deaths(SummonFromDeathsArgs {
                 strongest: radiant.then_some(true),
-                buff: buff.map(|n| AttackHealth {
-                    attack: n,
-                    health: n,
-                }),
+                buff: buff.map(|n| AttackHealth { attack: n, health: n }),
                 fitting,
             })]
         })),
         activations: vec![drain()],
+        preview: Some(preview(radiant)),
         ..Script::default()
     }
 }
@@ -196,7 +210,10 @@ mod tests {
                 s.play(ID, json!({}));
                 picks.insert(fills_five_distinct(&s));
             }
-            assert!(picks.len() > 1, "the base face draws its deaths at random: {picks:?}");
+            assert!(
+                picks.len() > 1,
+                "the base face draws its deaths at random: {picks:?}"
+            );
         }
 
         #[test]
@@ -215,7 +232,10 @@ mod tests {
             let back = mine(&s);
             assert_eq!(back.len(), 2);
             assert_eq!(back[0].def_id, BIG, "the strongest takes the leftmost zone");
-            assert!(back.iter().all(|card| card.buffs.attack == 2 && card.buffs.health == 2));
+            assert!(
+                back.iter()
+                    .all(|card| card.buffs.attack == 2 && card.buffs.health == 2)
+            );
         }
 
         #[test]
@@ -223,7 +243,14 @@ mod tests {
             let mut s = graveyard_of_seven(true, "vg-081-5-rstrongest");
             s.play(ID, json!({}));
             let back = fills_five_distinct(&s);
-            assert_eq!(back, DEAD[2..].iter().rev().map(|def| def.to_string()).collect::<Vec<_>>());
+            assert_eq!(
+                back,
+                DEAD[2..]
+                    .iter()
+                    .rev()
+                    .map(|def| def.to_string())
+                    .collect::<Vec<_>>()
+            );
         }
 
         #[test]
@@ -276,7 +303,10 @@ mod tests {
         use crate::scripts::vainglorious::c081_the_mimicked_otherworld::armor_from_cry;
         assert_eq!(armor_from_cry(super::ID, false, None), 3);
         assert_eq!(armor_from_cry(super::ID, true, None), 6);
-        assert_eq!(armor_from_cry(super::ID, false, Some(super::script_before_balance_vg_ii())), 0);
+        assert_eq!(
+            armor_from_cry(super::ID, false, Some(super::script_before_balance_vg_ii())),
+            0
+        );
     }
 
     #[test]
@@ -300,6 +330,20 @@ mod tests {
             if radiant {
                 assert_eq!(mine(&s)[0].def_id, BREAD, "a 6/6 is stronger than a 5/5");
             }
+        }
+    }
+
+    #[test]
+    fn r9023000_in_hand_it_counts_the_deaths_its_cry_then_takes_from() {
+        for (radiant, which) in [(false, "random"), (true, "the strongest")] {
+            let shown = |n: usize| format!("{which} friendly Units that died this game {{{n}}}");
+            let none = scenario(json!({ "p1": { "hand": [card_spec(ID, radiant)] }, "p2": idle() }));
+            assert_eq!(braced_in_hand(&none, P1, ID), shown(0));
+            let mut s = board(radiant, "vg-081-5-brace");
+            assert_eq!(braced_in_hand(&s, P1, ID), shown(2));
+            s.play(ID, json!({}));
+            assert_eq!(mine(&s).len(), 2);
+            assert_eq!(braced(&s, P1, ID), "", "its Cry has run");
         }
     }
 }

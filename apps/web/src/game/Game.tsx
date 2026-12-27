@@ -304,6 +304,11 @@ export type GameProps = {
   concedeBody?: string;
   /** R9269003: plays a solved puzzle's execution as it turns true. */
   execute?: boolean;
+  /**
+   * R9261000: the most a view's animations may take, for a fight played back against a clock: the queue squeezes them
+   * into it, and a view that arrives while the last one's still play ends those first. Absent, views queue.
+   */
+  maxViewMs?: number;
 };
 
 /** What Game needs of a route that shows aims both ways (R738). */
@@ -384,6 +389,7 @@ export default function Game({
   setPieceOf,
   concedeBody,
   execute = false,
+  maxViewMs,
 }: GameProps): ReactElement {
   useLocale();
   const shortcutHints = useShortcutHints();
@@ -627,8 +633,14 @@ export default function Game({
   // readable Legendary's or Mythic's entrance, and a Mythic's takeover, too. Set before the layout effects below
   // enqueue or settle, so the queue reads this render's.
   const catalog = useContext(CatalogContext);
+  const seen = useRef<PlayerView | null>(null);
+  // R9261000: before `configure`, so ending the last view's animations shows that view, and the new one's play over it.
+  useLayoutEffect(() => {
+    if (maxViewMs !== undefined && seen.current !== view && !runner.idle()) runner.drain();
+  }, [runner, view, maxViewMs]);
   useLayoutEffect(() => {
     runner.configure({
+      maxBatchMs: maxViewMs,
       slamOf: createSlamResolver(() => view, () => catalog),
       entranceOf: createEntranceResolver(() => catalog),
       // Issue #8515: a Unit summoned and sent to attack in the same batch is drawn from its
@@ -641,7 +653,7 @@ export default function Game({
         setShown(view);
       },
     });
-  }, [runner, view, catalog, setPieceOf]);
+  }, [runner, view, catalog, setPieceOf, maxViewMs]);
   // R3497000: the page-visibility source; the page's own unless a test injects one.
   const fallbackVisibility = useMemo(() => defaultVisibility(), []);
   const source = visibility ?? fallbackVisibility;
@@ -778,7 +790,6 @@ export default function Game({
 
   // A LAYOUT effect: `data-animating` has to be on the DOM by the time the click that caused the
   // action has returned, or `cy.settled()` reads a stale view as up to date.
-  const seen = useRef<PlayerView | null>(null);
   useLayoutEffect(() => {
     if (seen.current === view) return;
     const previous = seen.current;

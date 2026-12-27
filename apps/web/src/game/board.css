@@ -2171,12 +2171,16 @@ button.modifier-badge[data-open="true"] {
 }
 
 /* Hit-stop pauses only compositor animations already on the board. The runner, timers and input
-   remain live, and a big hit's optional shake/wobble is absent when Reduce motion is on. */
+   remain live, and a big hit's optional shake/wobble is absent when Reduce motion is on. #9421: the
+   effects layer is named by its own mark. After a mark on `.game`, a bare `*` made Chromium restyle
+   the whole game each time the mark changed. `data-paused` is doubled to keep the (0,3,0) weight:
+   lighter, it ties with fx.css's `animation:` shorthands, which set the play state back to running,
+   or loses to them. */
 .game[data-hit-stop="true"] .board [data-animating],
 .game[data-hit-stop="true"] .board .damage-pop,
 .game[data-hit-stop="true"] .board,
 .game[data-hit-stop="true"] .board [data-testid^="card-"],
-.game[data-hit-stop="true"] .fx-layer *,
+.fx-layer[data-paused][data-paused="true"] *,
 .game[data-hit-stop="true"]::after {
   animation-play-state: paused;
 }
@@ -4362,7 +4366,9 @@ button.modifier-badge[data-open="true"] {
     min-width: 0;
   }
 
-  .game[data-rail-top="true"] .match-ranks__short > :not(.username):not([data-tap-note]:has(> .username)) {
+  /* #9421: `span` names the line's other children, as no rule from a mark on `.game` ends in a
+     universal compound (hasSelectors.test.ts). */
+  .game[data-rail-top="true"] .match-ranks__short > span:not(.username):not([data-tap-note]:has(> .username)) {
     flex: none;
   }
 

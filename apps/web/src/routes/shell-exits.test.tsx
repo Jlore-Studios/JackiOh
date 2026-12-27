@@ -12,6 +12,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { notFoundHtml } from "../../static-pages.ts";
 import { inviteTestid, landingTestid, shellTestid } from "../auth/testids.ts";
+import { resetProficiencySyncForTests } from "../cards/proficiencySync.ts";
 import { SITE_ORIGIN, paths } from "../net/navigate.ts";
 import { E2E_SESSION_STORAGE_KEY, SESSION_STORAGE_KEY } from "../net/session.ts";
 import { at, jsonResponse, meBody, signIn } from "../test/stubServer.ts";
@@ -113,6 +114,9 @@ beforeEach(() => {
 
 afterEach(() => {
   cleanup();
+  // #1969: the unmount leaves the proficiency sync's release on a timer, which can fire after this file's jsdom
+  // is gone and throw `window is not defined`.
+  resetProficiencySyncForTests();
   vi.unstubAllEnvs();
   vi.unstubAllGlobals();
   vi.restoreAllMocks();

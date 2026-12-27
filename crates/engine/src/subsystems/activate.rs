@@ -532,8 +532,8 @@ fn has_cooldown(state: &GameState, card: &CardInstance, decl: &ActivationDecl) -
 }
 
 /// R3550003: the user's turns it sits out after a use: a designer's cooldown N sits out N-1 (extra-turn is
-/// 2). Refresh leaves it (R3548003).
-fn cooldown_sits_out(state: &GameState, card: &CardInstance, decl: &ActivationDecl) -> i32 {
+/// 2). Refresh leaves it (R3548003). The AI spaces a staying card's uses by it (R9458000).
+pub fn cooldown_sits_out(state: &GameState, card: &CardInstance, decl: &ActivationDecl) -> i32 {
     if let Some(n) = decl.cost.and_then(|cost| cost.cooldown_turns) {
         (declared_or(state, card, "cooldown", n) - ACTIVATE_BASE_COOLDOWN).max(0)
     } else if decl

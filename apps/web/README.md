@@ -801,7 +801,8 @@ A loaded co-op replay offers "Download JSON" too (R1242000, `duos/download.ts`):
 src/replay/
   source.ts       ReplaySource (a total and pages of steps), `memoryReplaySource` over verified steps, ReplayFailure
                   and the sentence each reason shows
-  sources.ts      the two sources: the practice worker's `replay` requests, the server's replay routes
+  sources.ts      the two sources: the practice worker's `replay` requests, the server's replay routes (each page
+                  through `withSession`, so a replay left open outlives its token, R194)
   steps.ts        the pages fetched so far, by step; load, prefetch, and the turn moves' search; a clip's ends
   ReplayPlayer.tsx  Game on a step's view with no legal action (`replay`), the seat's own open prompt read-only and folded (`replayPrompt`, R2211000), the controls in its rail slot;
                   `start` and `shareOnOpen` for a result screen's two buttons (R768000)
@@ -840,7 +841,9 @@ game/deckbuilder/       the deck workshop: up to ten named decks and five trios 
                         new deck with its cards, portrait and picks, named "<name> (copy)", #2096), and
                         autosave with a local mirror of unsaved edits (sync.ts, R256): one POST
                         /api/decks/sync a pass of at most `DECK_SYNC_ITEMS_MAX` items, decks, then trios,
-                        then trio and deck deletions, each item judged alone (R3212001), and every pass
+                        then trio and deck deletions, each item judged alone (R3212001), a deck or trio
+                        new at its limit waiting for the pass after the deletion that makes its room, since
+                        the server saves before it deletes (R9415000), and every pass
                         with `keepalive`, as every settings save, so one out as the page closes gets
                         through (R9031000, `net/api.ts`'s `KEEPALIVE_BODY_MAX_BYTES`); a trio import is
                         one POST /api/trios/import, never the autosave (R341); the open deck's History
@@ -1417,7 +1420,8 @@ src/practice/
                       showcase holds), shared by the route, a dungeon fight's screen and an Infinite Assault fight's screen
   FightStages.tsx     the screens around a dungeon fight's and an Infinite Assault fight's board: the shell, the
                       no-setup, stopped and shuffling stages and the board's Menu, each screen passing its test ids
-  savedDecks.ts       `savedDecksFor`: the saved decks the route's and the Assault's deck pickers offer
+  savedDecks.ts       `useSavedDecks`: the one loader of the saved decks the route's and the Assault's deck pickers
+                      offer, each with its portrait and board cosmetics (R9486000)
                       (a puzzle config, R8355000, rides the same driver: built from its position, no save,
                       no AI, `undo`, `reset` and `puzzleReport`)
   config.ts testids.ts PracticeSetup.tsx ThinkIndicator.tsx PracticeLeave.tsx PracticeResult.tsx practice.css
@@ -1534,8 +1538,8 @@ routes/practice.tsx   the route: the tutorial path, setup, HUD, and Game.tsx unc
 
 ## Battlegrounds
 
-`src/battlegrounds/` draws the hero pick, the shop, the augment pick, the find and the result between shops (#9260;
-SPEC §18). It is closed to players: its one door is `/dev/battlegrounds`, a game against seven bots with no server, in
+`src/battlegrounds/` draws the hero pick, the shop, the augment pick, the find (#9260), the fight, its damage and the final
+places (#9261; SPEC §18). It is closed to players: its one door is `/dev/battlegrounds`, a game against seven bots with no server, in
 the dev and e2e builds only. `?seed=` makes the game the same each time and `?skip=9` starts at round 9's shop.
 
 - `store.ts` is what the screens read (`useBattlegrounds()`: the `BgView`, the clock's end, the round's fight, the last
@@ -1545,6 +1549,12 @@ the dev and e2e builds only. `?seed=` makes the game the same each time and `?sk
   move the rules refuse is sent, and the crate's sentence is shown. A target is any card the view's `targets` names, on the
   board, in the hand or in the shop, and a hand card pressed or let go on an occupied lane of its row asks for that lane.
 - `face.ts` makes a card's face from its entry (R9260002), and `content.ts` reads the content and the constants once.
+- `playback.ts` plays a fight again from its input (R9261000) and `FightScreen.tsx` steps `Game` through the views, each in its
+  share of the time left (`Game`'s `maxViewMs`). The input names the enemy's Traps, so nothing but those views may reach the
+  screen. A fight that comes to another end than the host's is reported once and only its result is shown.
+- `FightResult.tsx` adds nothing up: the damage's parts are the crate's (R9261001). `next()` says the fight was seen, once.
+- `FinalScreen.tsx` is the viewer's place, and everyone's once the game is over (R9261002). `local.ts` plays the bots on a
+  round at a time after the person is out, while a screen listens.
 - The content reaches `t()` through variables, so `i18n.test.ts` walks it: a new unit, hero or augment needs its Chinese.
 
 ## The tutorial
@@ -1679,8 +1689,10 @@ caused, any other hook's line may be a pool, a list one line of which plays each
 `<id>-<hook>`, `<id>-<hook>2` and on), and an `emotes` section gives each portrait's voice (R644). The words the
 lines speak are not in it: they are each card's `voice` and the portraits' `emotes` in
 `crates/cards/card-text.yaml` (#2498), which `cargo test -p jackioh-tools --test export_card_text`
-writes into `src/audio/voice-text.json`. `voiceData.ts` joins the two (`withVoiceText`), checks them
-at load and names the path of any mistake. The voice files are generated from its lines and
+writes into `src/audio/voice-text.json`. The build turns the file into plain data (#9418,
+`json5-tables.ts`, the effects tables' too), so a syntax error or a key written twice fails the build,
+the dev server and the tests; `soundTables.ts` joins the two (`withVoiceText`) and checks them against
+the catalog at load, naming the path of any mistake. The voice files are generated from its lines and
 committed, so CI never runs a synthesizer. Each voice names its backend (R501, R5526000). Every
 voice in the bank is `backend: "kokoro"`: Kokoro-82M (Apache-2.0, `assets/voice/SOURCES.md`), a
 `blend` of at least two of its English voice packs by whole weights summing to 100 (never one pack

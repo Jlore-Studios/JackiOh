@@ -45,6 +45,7 @@ import { dropPlayerStatsCache, readPlayerStats } from "../stats/store.ts";
 import { sidelineTestid } from "../sideline/testids.ts";
 import { pressBack } from "../test/history.ts";
 import { foldedReplaySteps } from "../test/replay.ts";
+import { signIn } from "../test/stubServer.ts";
 import { settle } from "../test/settle.ts";
 import { readSheet } from "../test/setup.ts";
 import { expectSkeleton } from "../test/skeleton.ts";
@@ -108,6 +109,14 @@ function attach(extra: Record<string, unknown> = {}): void {
     live().onmessage?.({
       data: JSON.stringify({ type: "view", view: baseView({ viewer: "p1", active: "p1" }), ...extra }),
     });
+  });
+}
+
+/** A replay's pages are asked as the stored session (R194), not the route's `token`; cleared as the test ends. */
+function signInForReplay(): void {
+  signIn("tok");
+  onTestFinished(() => {
+    window.localStorage.clear();
   });
 }
 
@@ -1896,6 +1905,7 @@ describe("the death screen's rematch offers (R672)", () => {
 
   /** The test above's held rematch answers, plus `stubReplayFetch`'s replay pages and this `/series`. */
   function stubHeldRematchFetch(series: Record<string, unknown> | null): Array<(body: string) => void> {
+    signInForReplay();
     const steps = foldedReplaySteps();
     const releaseRematch: Array<(body: string) => void> = [];
     vi.stubGlobal(
@@ -2634,6 +2644,7 @@ describe("R768000 a finished match's replay from its result panel", () => {
    * else the catalog.
    */
   function stubReplayFetch(ranks?: unknown, pages: "served" | "pending" = "served", opponentHere = false): string[] {
+    signInForReplay();
     const asked: string[] = [];
     vi.stubGlobal(
       "fetch",
@@ -2796,6 +2807,7 @@ describe("#8768 a reported bot stays reported for its match", () => {
    * catalog. Returns the report requests alone: the route sends others.
    */
   function stubReportFetch(answer: Promise<void> = Promise.resolve()): string[] {
+    signInForReplay();
     const steps = foldedReplaySteps();
     const reports: string[] = [];
     vi.stubGlobal(
@@ -2890,6 +2902,7 @@ describe("R8804000 a finished game with a player's bot offers no rematch", () =>
 
   /** Everything the route asks for, answered; returns the paths of the rematch requests alone. */
   function stubFetch(): string[] {
+    signInForReplay();
     const steps = foldedReplaySteps();
     const asked: string[] = [];
     vi.stubGlobal(
