@@ -39141,7 +39141,7 @@
       "failures": 0,
       "feedback_since": "2026-12-27T10:05:41Z",
       "forced": false,
-      "interruptions": 0,
+      "interruptions": 1,
       "issue": 9560,
       "kind": "revise",
       "live": "resolving",
