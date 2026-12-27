@@ -329,18 +329,18 @@ piece, the opening deal); a prompt opening or answered; a setting changed. A dai
 `elsewhere`); the `socket` the client holds (none, or one connecting or open); `stopped` (a deliberate
 `close()`); the backoff's `pending` step and its `retry` count; `awaitingFirstView` (a new socket's first
 view clears an older error); `refusedToken` (the token a 4401 refused, R1115000); the wake probe's
-timer (R1441); and `unanswered` (R6914000: the nonce of the last action sent that no ack or error frame has
-answered).
+timer (R1441); `unanswered` (R6914000: the nonce of the last action sent that no ack or error frame has
+answered); and the snapshot's `full` (R9577001: whose sockets are too many for the server to take this one).
 
 **What moves it:** `connect()` (the page's mount and its Reconnect and Play here buttons: `stopped`
 cleared, a waiting step cut short, a socket opened); `close()` (the page's unmount); `setToken` (the gate's
 renewal, R194); a socket's `onopen` (the steps start over); its `onclose`, by code: 1006, 1000 or 1001
-reconnect on the backoff, 4401, 4403 and 4404 refuse, 4410 (R679) and 4411 (R3694000) close, 4412
+reconnect on the backoff, 4413 and 4414 (R9577001) too with `full` set, 4401, 4403 and 4404 refuse, 4410 (R679) and 4411 (R3694000) close, 4412
 (R3767000) goes `elsewhere`; a socket factory that throws; the backoff's timer; and a page wake (the tab
 shown, the network back), whose probe replaces a socket silent past `WS_PING_INTERVAL_SECONDS` that does
 not answer; and the network back (`online`) alone, which drops a waiting step, starts the steps over and
 opens a socket (R8942000). The client is a closure, never serialized; a reload starts it from nothing. Its rows are N1 to
-N22 (N for the network), never `R<n>`. The co-op client runs the same machine, and
+N24 (N for the network), never `R<n>`. The co-op client runs the same machine, and
 `apps/web/src/duos/socket.test.ts` holds its tests, the new 1001 one (N3) and N15's among them, each named
 as here with "co-op".
 
@@ -369,6 +369,7 @@ as here with "co-op".
 | N23 | two sends, the second unanswered, then an ack or an error frame naming the first, then a drop | Reachable: two moves sent quickly, the first's answer arriving before the drop (#7521, #7561) | The line is set: only an answer to the pending send clears it, and the first's answer is not one (R6914000: "until an `ack` or an `error` frame answers it") | › "R6914000 an ack for the first of two rapid sends leaves the second pending, so a drop warns", › "R6914000 an error naming the first of two rapid sends leaves the second pending, so a drop warns" (both files) |
 | N21 | the line up, then the reconnect's first view, a live send, an ack or an offline tap | Reachable | The first view keeps it; a live send or an ack clears it; an offline tap keeps it and the pending send (R6914000, #7013) | › "R6914000 the error survives the reconnect's first view and clears on the next send or ack", › "R6914000 an offline tap after a drop keeps the may-not-have-gone-through warning through the reconnect", › "R6914000 an ack after an offline tap that kept the warning clears it", › "R6914000 an offline tap while the socket is closing but not yet reported keeps the pending send", › "R6914000 a later error replacing it is wiped by the next socket's first view as any other is" (both files) |
 | N22 | unanswered, then a close that ends the connection (a deliberate close, a refusal, 4410, 4411, 4412), or a send that threw or went offline | Reachable | No such line, and nothing pending carried into a later connection (R6914000: "a close that ends the connection for good leaves no action pending") | › "R6914000 a drop with nothing pending, a deliberate close and a refusal set no such error", › "R6914000 a send that threw, or one made offline, is not reported again by the drop" (both files), `net.test.ts` › "R6914000 R679 R3767000 a voided match's or a taken seat's close leaves no such error" (new); and a 4401 answered with a renewed token, which opens again: **#8870: was a mismatch, fixed**: both clients opened before they forgot the action, so a later unrelated drop warned of it. › "R6914000 a 4401 answered with a renewed token forgets the pending send, so a later drop sets no error" (`net.test.ts`), › "R6914000 a co-op 4401 answered with a renewed token forgets the pending send, so a later drop sets no error" (`socket.test.ts`) (new; both failed before the fix) |
+| N24 | `full` set, reconnecting or a socket open with no view yet | Reachable: the account or the address holds as many sockets as it may, so each upgrade is closed with 4413 or 4414 | The screen says which in place of Reconnecting…, through each try, until a view or a close for any other reason clears it; the backoff climbs (R9577001) | › "R9577001 a socket the account has no room for says so, keeps trying and forgets it at the first view", › "R9577001 a drop for any other reason after a full refusal is an ordinary reconnect again" (both files, the second's named with "co-op") |
 
 ## 8. A match's registry entry
 

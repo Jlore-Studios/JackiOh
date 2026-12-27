@@ -12,7 +12,7 @@ import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-libra
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { registeredCatalog } from "@jackioh/engine";
-import { SEAT_TAKEN_CLOSE_CODE, SPECTATE_DELAY_MS, WS_CLOSE_FORBIDDEN } from "@jackioh/server-config";
+import { SEAT_TAKEN_CLOSE_CODE, SPECTATE_DELAY_MS, WS_CLOSE_ACCOUNT_FULL, WS_CLOSE_ADDRESS_FULL, WS_CLOSE_FORBIDDEN } from "@jackioh/server-config";
 
 import { setAudioEngineForTests } from "../audio/engine.ts";
 import { fakeAudioEngine, type FakeAudioEngine } from "../audio/test/fakeAudio.ts";
@@ -319,6 +319,8 @@ describe("B50 the watch screen", () => {
   it.each([
     ["1011", FAULT_CLOSE_CODE],
     ["4429", BUDGET_CLOSE_CODE],
+    ["4413 (R9577001)", WS_CLOSE_ACCOUNT_FULL],
+    ["4414 (R9577001)", WS_CLOSE_ADDRESS_FULL],
   ])("R8491000 a forbidden frame then %s reads as connecting and reopens after WATCH_RECONNECT_MS, within WATCH_RECONNECT_ATTEMPTS", async (_name, code) => {
     vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
     watch();

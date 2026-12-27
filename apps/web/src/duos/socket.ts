@@ -37,9 +37,11 @@ import {
   parseAckErrorFrame,
   parseLegalList,
   socketUrlFor,
+  socketsFull,
   unconfirmedPatch,
   type SocketFactory,
   type SocketLike,
+  type SocketsFull,
   type Timers,
 } from "../game/net.ts";
 import { matchSocketUrl, serverSocketUrl } from "../net/api.ts";
@@ -162,6 +164,8 @@ export type DuosConnection = "connecting" | "open" | "reconnecting" | "refused" 
 
 export type DuosSnapshot = {
   connection: DuosConnection;
+  /** R9577001: as `MatchSnapshot`'s. */
+  full: SocketsFull | null;
   view: DuosView | null;
   /** The seat's legal actions as the server last listed them; never computed here (rule 7). */
   legal: readonly DuosActionBody[];
@@ -215,6 +219,7 @@ export type DuosClientOptions = {
 
 const INITIAL: DuosSnapshot = {
   connection: "connecting",
+  full: null,
   view: null,
   legal: [],
   jloreCapped: false,
@@ -299,6 +304,7 @@ export function createDuosClient(options: DuosClientOptions): DuosClient {
         if (fresh) backoff.reset();
         patch({
           view: frame.view,
+          full: null,
           // A view without `legal` does not blank an earlier legal-action list.
           ...(frame.legal === null ? {} : { legal: frame.legal }),
           jloreCapped: frame.jloreCapped,
@@ -397,6 +403,8 @@ export function createDuosClient(options: DuosClientOptions): DuosClient {
       if (socket !== created) return;
       socket = null;
       wakeProbe.cancel();
+      const full = socketsFull(event.code);
+      if (full !== snapshot.full) patch({ full });
       // R3694000: a finished game past its window is closed for good, as a voided one is (R679).
       if (stopped || event.code === VOIDED_CLOSE_CODE || event.code === MATCH_OVER_CLOSE_CODE) {
         pending.unanswered = null;

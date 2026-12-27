@@ -6,7 +6,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { duosTestid } from "../duos/testids.ts";
 import { matchTestid } from "../routes/match.tsx";
 import ConnectionLine, { type ConnectionLineTestids } from "./ConnectionLine.tsx";
-import { connectionWords } from "./connectionWords.ts";
+import { connectionWords, fullWords } from "./connectionWords.ts";
 import type { ConnectionState } from "./net.ts";
 
 const STATES: ConnectionState[] = ["connecting", "open", "reconnecting", "refused", "closed", "elsewhere"];
@@ -38,6 +38,18 @@ describe.each([
   it.each(STATES)("%s: only reconnecting and elsewhere carry a button", (state) => {
     render(<ConnectionLine state={state} onReconnect={() => {}} testids={ids} />);
     expect(screen.queryAllByRole("button")).toHaveLength(state === "reconnecting" || state === "elsewhere" ? 1 : 0);
+  });
+
+  it.each([
+    ["account", /tabs or devices.*account.*Close one/u],
+    ["address", /players.*your network.*another network/u],
+  ] as const)("R9577001 a full %s says so in place of Reconnecting, and still offers Reconnect now", (full, words) => {
+    render(<ConnectionLine state="reconnecting" full={full} onReconnect={() => {}} testids={ids} />);
+    const status = screen.getByTestId(ids.status);
+    expect(status.textContent).toBe(fullWords(full));
+    expect(status.textContent).toMatch(words);
+    expect(status.textContent).not.toContain(connectionWords("reconnecting"));
+    expect(screen.getByTestId(ids.reconnect)).toBeInTheDocument();
   });
 
   it("reconnecting: Reconnect now calls onReconnect once", () => {
