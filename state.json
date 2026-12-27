@@ -34854,8 +34854,12 @@
     "what": "review #9505 on claude-3"
   },
   "last_sweep": {
-    "at": "2026-12-27T02:30:07Z",
-    "notes": [],
+    "at": "2026-12-27T02:38:59Z",
+    "notes": [
+      "delivered build #9491 on claude-3 (run 52036366928): built",
+      "started review #9505 on claude-3 (run 52045951594)",
+      "nothing more to start: no subscription can take the queue now: `claude-3` is busy; `claude-7` is busy; `claude-8` is busy; `claude-1` is busy; `claude-4` is busy; `claude-6` is busy; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` it refused a call; its limit resets at 2026-12-28T00:00:00Z; `muse-2` it refused a call; its limit resets at 2026-12-28T00:00:00Z; `muse-3` it refused a call; its limit resets at 2026-12-28T00:00:00Z; `muse-4` it refused a call; its limit resets at 2026-12-28T00:00:00Z; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); not built yet, as work ahead of them edits the same files: #9498 behind #9475, #9484, #9490, #9503 and #9504 (`e2e/README.md`, `crates/wasm/core/src/lib.rs`, `crates/wasm/README.md` and 4 more), until 22:14 at most; #9499 behind #9505 (`e2e/scripts/spec-map.json`), until 22:14 at most"
+    ],
     "since": "2026-09-30T11:21:05Z"
   },
   "loop_deliveries": {
@@ -35570,7 +35574,7 @@
     "52045659211": "2026-12-27T02:39:49Z",
     "52045951594": "2026-12-27T02:42:35Z"
   },
-  "loop_tick": "2026-12-27T02:30:07Z",
+  "loop_tick": "2026-12-27T02:38:59Z",
   "machine_disk": {
     "issue": null,
     "reading": {
