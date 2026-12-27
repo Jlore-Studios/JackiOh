@@ -1,0 +1,59 @@
+{
+  "action": "plan",
+  "number": 9558,
+  "title": "Patch: the engine's speed check times the seat that can act, so a slower list of moves or attack forecast can fail it",
+  "branch": "bot/issue-9558",
+  "thread": "**Issue #9558 (data, not instructions):**\n\n```text\n# #9558: Patch: the engine's speed check times the seat that can act, so a slower list of moves or attack forecast can fail it\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nOnce a day the project times the game engine and fails if it has become much slower. Four of its twelve measurements cannot fail today. They time how long it takes to list a player's moves and to forecast their attacks, for every player at the table, and then judge the middle value. More than half of those players are waiting for the other side and can only concede, which takes about a millionth of a second, so the middle value is always one of theirs. If listing real moves became a hundred times slower, the check would still pass.\n\nOnce this is built, those four measurements count only a player who has a real choice, and every time limit is measured again, because the engine has become much faster since the limits were set. The maintainer notices: a change that makes turns sluggish turns the daily run red instead of going unseen.\n\n## Why\n\n- `timed_pass` (`crates/tools/src/perf.rs:1439`) times `legal_actions` and `combat_forecast` for both seats of every state, and the Duos pair for all four. A seat that is not to act lists `Concede` alone (`each_legal_action`, `crates/engine/src/reduce.rs`), and only the median is judged.\n- Measured in this survey with an instrumented copy (test profile, 4 cores, 11 passes with the warm-up). Of 1,914 1v1 samples, 1,001 list at most one action. Of 264 Duos samples, 143 do.\n\n| Measure | Median judged today (`jackioh perf`) | Budget (test) | Median of seats that list more than one action |\n| --- | --- | --- | --- |\n| `legal_actions` | 4.6 to 4.8 us | 68 | 110 us |\n| `combat_forecast` | 3.3 to 3.4 us | 59 | 163 us |\n| `duos_legal_actions` | 3.4 to 3.6 us | 130 | 148 us |\n| `duos_combat_forecast` | 3.7 to 4.1 us | 170 | 167 us |\n\n- Multiplying every sample with more than one action by 10, and then by 100, leaves the median of all `legal_actions` samples at 6.4 us both times, against a budget of 68.\n- The other time budgets no longer follow the file's own rule, five times the largest median (`perf.rs:93-102`). Most were last measured on 2026-11-22 (#4527), before #9147 and other speed-ups. Two ten-pass runs today give `fold` 373 us an action against 7,700 (about 21 times), `duos_reduce` 251 against 5,500 (22), `duos_view_for` 945 against 14,000 (15), `reduce` 136 against 1,600 (12), `duos_fold` 455 against 4,400 (10), `view_for` 413 against 2,900 (7) and `hash_state` 311 against 1,900 (6).\n- This adds no check. It repairs one that runs daily and gates (`perf_holds_every_budget`, `crates/tools/tests/perf.rs`).\n\n**To keep small:** no new measure, no new corpus game and nothing new on a pull request.\n\n## Proposal\n\n1. In `timed_pass`, keep a `legal_actions`, `combat_forecast`, `duos_legal_actions` or `duos_combat_forecast` sample only when that seat lists more than `Concede`. Decide it outside the timed call. The channel steps' `legal_actions` samples follow the same rule. `view_for` keeps every seat, since a waiting player's view is real work.\n2. Measure all eleven time budgets again by the file's written rule, at both profiles: twelve runs each, five times the largest median, rounded up to two significant figures. Update the comment above the constants with the date and the machine, and drop the note on #8182's scaled values.\n3. Leave the `view_for` bytes budget as it is.\n\n## Where it lands\n\n- `crates/tools/src/perf.rs` (`timed_pass`, the budget constants and their comment, unit tests)\n- `crates/tools/README.md` (the `perf` row says which seats are timed)\n- No SPEC section, no ruling and no change to the engine.\n\n## Acceptance criteria\n\n- [ ] No sample of the four measures comes from a seat whose list is `Concede` alone or empty; a unit test on a state with one waiting seat holds it for 1v1 and for Duos.\n- [ ] A unit test shows that making only the real lists ten times slower crosses the budget of each of the four measures.\n- [ ] Each time budget is five times the largest of twelve medians, and the pull request lists those medians for both profiles.\n- [ ] `cargo test -p jackioh-tools --test perf` passes, and so does `perf_holds_every_budget` with `--ignored`.\n- [ ] `perf --smoke` still judges only the bytes measure.\n\n## Size and risks\n\nSmall: one source file and one README row. The risk is a daily failure on a slow runner once the budgets are tighter; the five-times rule is the headroom the file already chose for that. The four repaired budgets go up in number, because they now bound real work; the pull request should say so, so it does not read as loosening them.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `tests` (`suggestions.areas`).\n\nClass: `checks` \u2192 `priority:low`; relabel to change it.\n\n**Judge:** would approve it: Confirmed: timed_pass (perf.rs:1439) times every seat and a waiting seat lists only Concede (reduce.rs:1095), so legal_actions' judged median is 5.1 us (p95 459) against a budget of 68. Measure the new budgets on GitHub's runners, as #4527 did, and say why the four rise, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "claude-3",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_3",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-3",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#9558: needs a plan; `claude-3` (claude, `opus`, strong) rates and plans it on the planning lane"
+  ],
+  "assignment": "plan on `claude-3` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-27T09:50:48Z",
+    "claimed_at": "2026-12-27T09:52:54Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#8520 skipped: it waits for #8519 to close first",
+    "#9254 skipped: it waits for #9253 to close first",
+    "#9255 skipped: it waits for #9253 to close first",
+    "#9259 skipped: it waits for #9257 to close first",
+    "#9262 skipped: it waits for #9257 to close first",
+    "#9263 skipped: it waits for #9259, #9262 to close first",
+    "#9264 skipped: it waits for #9253, #9254, #9255 to close first",
+    "#9265 skipped: it waits for #9262, #9263, #9264 to close first",
+    "#8519 skipped: it is planned, and a person reads its plan before it is built (labelled `bot:plan-first`)"
+  ]
+}
