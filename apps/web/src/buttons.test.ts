@@ -223,6 +223,72 @@ describe("#3219 the button roles", () => {
   });
 });
 
+describe("#9524 the dungeon's art buttons", () => {
+  const styles: HTMLStyleElement[] = [];
+  beforeAll(() => {
+    // The page's order, as below: the components' sheets first, then index.css's imports and itself.
+    const sheets = ["dungeon/dungeon.css", "dungeon/map/run.css", "palette.css", "buttons.css", "index.css", "auth/tavern.css"];
+    for (const sheet of sheets) {
+      const style = document.createElement("style");
+      style.textContent = readSheet(`src/${sheet}`).replace(/^@import [^;]+;$/gm, "");
+      document.head.append(style);
+      styles.push(style);
+    }
+  });
+  afterAll(() => {
+    for (const style of styles) style.remove();
+  });
+
+  /** `properties` of a button with `className` on a tavern screen. */
+  function boxOf(className: string, properties: readonly string[]): string {
+    const host = document.createElement("div");
+    host.className = "app-shell tavern";
+    const control = document.createElement("button");
+    control.type = "button";
+    control.className = className;
+    host.append(control);
+    document.body.append(host);
+    const style = getComputedStyle(control);
+    const box = properties.map((property) => style.getPropertyValue(property)).join(" / ");
+    host.remove();
+    return box;
+  }
+
+  /** What `value` resolves to, since a computed style resolves each var(). */
+  function resolved(property: string, value: string): string {
+    const probe = document.createElement("span");
+    probe.style.setProperty(property, value);
+    document.body.append(probe);
+    const computed = getComputedStyle(probe).getPropertyValue(property);
+    probe.remove();
+    return computed;
+  }
+
+  it("#9524 the dungeon's art buttons keep their own padding in the tavern", () => {
+    const own = {
+      "dungeon-card": "0",
+      "dungeon-run-card": "0",
+      "dungeon-run-pack-pick": "var(--space-5) var(--space-6)",
+      "dungeon-run-pack-tear": "var(--space-4) var(--space-7)",
+    };
+    for (const [className, padding] of Object.entries(own)) {
+      expect(boxOf(className, ["padding"]), className).toBe(resolved("padding", padding));
+    }
+    // Every other button keeps the tavern's size.
+    expect(boxOf("", ["padding", "min-height"])).toBe(`${resolved("padding", "8px 18px")} / 44px`);
+  });
+
+  it("#9524 the pack buttons keep the tavern's type", () => {
+    const type = { "font-family": "var(--font-display)", "font-size": "var(--type-lg)", "font-weight": "var(--weight-bold)" };
+    const expected = Object.entries(type)
+      .map(([property, value]) => resolved(property, value))
+      .join(" / ");
+    for (const className of ["dungeon-run-pack-pick", "dungeon-run-pack-tear"]) {
+      expect(boxOf(className, Object.keys(type)), className).toBe(expected);
+    }
+  });
+});
+
 describe("#8771 hover leaves a picked control alone", () => {
   // jsdom never matches :hover, but it does apply selector weight: each :hover becomes a class of
   // the same weight, so putting the class on a control draws it as the pointer resting on it would.

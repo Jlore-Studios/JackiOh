@@ -228,7 +228,7 @@ pub fn aura_echo(state: &GameState, player: PlayerId, card: &CardInstance) -> i3
     }
     let mut total = 0;
     for side in crate::wire::PLAYER_IDS {
-        for acting in crate::damage::acting_texts_of(state, side) {
+        for acting in crate::damage::acting_texts_with(state, side, crate::texts::Feature::spell_echo_aura) {
             for text in crate::scripts::texts_of(state, acting) {
                 let Some(aura) = text.flags.spell_echo_aura else {
                     continue;

@@ -8,6 +8,7 @@
 use crate::ownership::readers_where_it_lies;
 use crate::script::{ConditionContext, ConditionZone};
 use crate::state::{CardInstance, GameState, find_instance};
+use crate::texts::Feature;
 use crate::wire::{ModePreview, PlayerId, PreviewValue, Row, TallyView, Zone};
 
 /// §10.8 ("traps show as unknown, Field Spells are public"), R33: a backrow Trap or Field Trap only its
@@ -37,7 +38,7 @@ pub fn lasting_text_dormant(state: &GameState, card: &CardInstance) -> bool {
             // `is_face_down`, by the definition in hand.
             crate::catalog::TRAP_TYPES.contains(&crate::faces::card_type_with(state, card, || def))
         })
-        && !crate::scripts::script_of(state, card).live_face_down
+        && !crate::scripts::declares(state, card, Feature::live_face_down)
 }
 
 /// R1487000, R1839000: lasting text off, face-down or Dormant (`slumber.rs`), as each board walk asks.

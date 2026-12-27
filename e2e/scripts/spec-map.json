@@ -889,9 +889,11 @@
     ],
     "board-marks.cy.tsx": [
       "apps/web/src/cards/",
+      "apps/web/src/game/",
       "apps/web/src/settings/",
       "apps/web/src/test/",
-      "e2e/support/layout.ts"
+      "e2e/support/layout.ts",
+      "e2e/support/pixels.ts"
     ],
     "board-scroll-lock.cy.tsx": [
       "apps/web/src/game/",
@@ -1100,6 +1102,7 @@
       "apps/web/src/",
       "apps/web/src/auth/tavern.css",
       "apps/web/src/cards/",
+      "apps/web/src/cards/inspect/",
       "apps/web/src/dungeon/",
       "apps/web/src/dungeon/map/",
       "apps/web/src/game/deckbuilder/",
@@ -1335,11 +1338,13 @@
       "e2e/support/types.ts"
     ],
     "landing-and-code-field.cy.tsx": [
+      "apps/web/index.html",
       "apps/web/src/auth/",
       "apps/web/src/cards/",
       "apps/web/src/game/deckbuilder/",
       "apps/web/src/net/",
       "apps/web/src/routes/",
+      "apps/web/src/shell/",
       "apps/web/src/stats/",
       "apps/web/src/test/",
       "e2e/support/evidence.ts",
@@ -1440,10 +1445,14 @@
       "e2e/support/types.ts"
     ],
     "play-screen.cy.tsx": [
+      "apps/web/src/daily/",
+      "apps/web/src/game/",
       "apps/web/src/game/deckbuilder/",
       "apps/web/src/net/",
       "apps/web/src/routes/",
+      "apps/web/src/together/",
       "apps/web/src/wasm/",
+      "e2e/support/evidence.ts",
       "e2e/support/testids.ts",
       "e2e/support/types.ts"
     ],

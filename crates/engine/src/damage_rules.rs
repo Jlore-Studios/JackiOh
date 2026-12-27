@@ -3,7 +3,7 @@
 use serde_json::Value;
 
 use crate::config::{HALF_HOLD_DIVISOR, NEAR_ATTACK_LANES};
-use crate::damage::{DamageFlags, acting_texts_of};
+use crate::damage::{DamageFlags, acting_texts_of, acting_texts_with};
 use crate::script::EngineSink;
 use crate::state::{CardInstance, GameState, find_instance, find_instance_mut};
 use crate::wire::{KeywordKind, PlayerId, Zone, opponent_of};
@@ -17,7 +17,7 @@ const NEAR_ARMOR_PARAM: &str = "nearArmor";
 
 /// R7772000: each acting hold's Credits.
 fn half_holders(state: &GameState, player: PlayerId) -> Vec<i32> {
-    acting_texts_of(state, player)
+    acting_texts_with(state, player, crate::texts::Feature::holds_at_half)
         .into_iter()
         .filter_map(|card| {
             let credits = crate::scripts::flags_of(state, card).holds_at_half?;
@@ -72,11 +72,13 @@ pub fn shares_lane_with_ally(state: &GameState, ward: &CardInstance) -> bool {
 
 /// R7772001: Immune under another card's held lane ward.
 pub fn lane_ward_immune(state: &GameState, unit: &CardInstance) -> bool {
-    acting_texts_of(state, unit.controller).iter().any(|ward| {
-        ward.id != unit.id
-            && crate::scripts::flags_of(state, ward).lane_ward == Some(true)
-            && shares_lane_with_ally(state, ward)
-    })
+    acting_texts_with(state, unit.controller, crate::texts::Feature::lane_ward)
+        .iter()
+        .any(|ward| {
+            ward.id != unit.id
+                && crate::scripts::flags_of(state, ward).lane_ward == Some(true)
+                && shares_lane_with_ally(state, ward)
+        })
 }
 
 /// R7772002, §4.4 step 2: `nearArmor` against an attacker's own strike from a near lane.

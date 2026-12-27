@@ -486,6 +486,12 @@ keyword lost or a harmful one gained, a step a number moved the worse way, never
 an Upgrade wrote. Each live `RandomTargetsNextSpell` on a side (IA #130 Prompt Injection) counts against it at
 `random_targets` (1.0) (`coming_random_targets`), beside `coming_refreshes` rather than in it, so a reply that
 spends one keeps no credit. `GREEDY_EVAL` keeps both at 0.
+An enemy Unit a side's own delayed effect marks (R437) banks a share of its `unit_worth` for that side in `material`
+(`marked_enemy_worth`), once however many marks it wears: `marked_share` (0.5) for a pending destroy,
+`allured_share` (1.5, of the 2.0 a steal swings) for an Allure with room to land (R9517000). Room is the
+engine's rule for a steal (`steal_lands`): an open zone of the Unit's row, else an empty Locked one, a GIGA's or
+wide Unit's whole span, spent in the order the steals resolve; one with none is a destroy (R4205000).
+`GREEDY_EVAL` keeps both at 0.
 A card on a side's field whose flags hold `infinite_mana` (S+ #56 Impact Reactor, R3548004) counts for that side in
 `material` (`infinite_mana_worth`, R5413000): the crystals it frees (`infinite_mana_freed`: the hand's cost above the
 side's `mana.max`, the seat's own card by card without the infinite-mana cards in it, an enemy's by its size at
@@ -604,7 +610,7 @@ with, its attack ramp, the first-attack rider of an attack that waits on a promp
 sigils and bulwarks, and the slashed lane, so containing one enemy Unit and
 another are two positions; `simulate.rs`'s tests list every card and side field as signed or left out with a
 reason, so a new one does not build until it is judged (R8786000). A card off the field signs its buffs and granted
-keywords, each only when it holds some and the keywords sorted (`grants_signature`,
+keywords, each only when it holds some and the keywords sorted (`sign_grants`,
 `AI_SEARCH.hand_grants_signed`), so which hand card an S+ #100 Plesiosize or an S+ #23 GIGA-ify went on is
 part of the position, for the beam, the lethal solver and the concession check's walk (R4793000). It signs its
 Vanilla mark and its Brittle count too, each only while held, so a Radiant C+ #9 Silence on one backrow card and on
@@ -764,6 +770,11 @@ Such a step, once run, is kept for the rest of its decision (`SimMemo` on the ro
 `AI_SEARCH.memo_steps`), and the same step from the same state, nonce records aside, is answered from
 it without the engine, its nonce record rebuilt as the engine builds it and its nodes charged as before,
 so the search and its decision are unchanged and only the time it takes falls (R3575603).
+The steps the lethal solver's walks take from a world are kept too (`SimMemo::walk_from`): its best-first walk and the
+beam, which start from the same world, read a line already walked instead of stepping it again, their nodes charged
+as before. All of the quick walk's are kept and then the root's own alone, since a state is about 144 KB: keeping
+every step made a game 2% slower than that, not faster. The beam takes a kept step out, and `forget_walk`
+drops the rest.
 A prompt answered ahead inside a simulation (`best_auto_answer`: the other seat's in a step, the
 reply's, and the beam's look past the seat's own; #891, #1112), but the seat's own question it works
 out (`worked_step`, #2929), tries at most

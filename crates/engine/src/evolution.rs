@@ -5,13 +5,14 @@
 use crate::multipliers::{Multiplied, extra_runs};
 use crate::script::{EngineSink, HookArgs};
 use crate::state::{CardInstance, find_instance_mut};
+use crate::texts::Feature;
 use crate::wire::{GameEvent, PlayerId};
 
 /// R3536000: unevolved, with an Evolve hook (Vanilla never). R5236030: Endless Evolve
 /// (`StaticFlags.endless_evolve`) evolves repeatedly.
 pub fn can_evolve(state: &crate::state::GameState, card: &CardInstance) -> bool {
-    let script = crate::scripts::script_of(state, card);
-    script.evolve.is_some() && (card.evolved != Some(true) || evolves_endlessly(state, card))
+    crate::scripts::declares(state, card, Feature::evolve)
+        && (card.evolved != Some(true) || evolves_endlessly(state, card))
 }
 
 /// R5236030: whether the text has Endless Evolve.

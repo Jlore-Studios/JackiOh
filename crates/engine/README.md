@@ -127,6 +127,24 @@ every pool a step or the hint builds reads its own game's hold without the state
 is a `PoolHold`, which also carries the game's format (`GameState.format`), so `query` and the other
 random pools prefer the format's sets and fall back to every set when none fits (R6369000).
 
+## What a state keeps for itself
+
+Two fields of `GameState` are worked out from the rest of it, so they are never serialized, compared or copied (a
+copy starts without them), and no rule may read a thing from them that it could not read from the cards:
+
+- `texts` (`texts.rs`): a bit for each hook and flag the scripts of the game's cards declare and each event their
+  triggers answer. `state.may_have(Feature::…)` is false only when no card of the game has that text, so a walk of
+  the board for one is skipped. `features!` lists them by field name, so a hook or flag added to `Script` or
+  `StaticFlags` fails the build until it is listed there too. `reduce` indexes a state on entry (`index_texts`) and
+  every write that brings in a card notes it (`note_card_text`, `note_text`); a state without an index answers
+  true. A debug or testkit build checks the index against the cards after every step (`assert_texts_whole`).
+- `views` (`views.rs`): the unit views (§10.4) of a state that stands still. `hold_still` turns them on for a state
+  nobody will write to, as `reduce_searching` does for the AI, and `stir` drops them. A view is lent only for the
+  very card the state holds, and a debug build works each out again and compares.
+
+`AuraTable::new` asks every aura hook as it is built, `AuraTable::lazy` at the first read that needs it. The lists the
+catalog's queries walk (`catalog.rs`'s `Lists`) are built once from the registered catalog and hold no game's data.
+
 ## Effects, reads and scripts
 
 - `effects` is the whole vocabulary a card writes with (§10.9): one module per verb family, every

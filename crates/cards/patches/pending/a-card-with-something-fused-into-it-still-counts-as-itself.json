@@ -1,0 +1,23 @@
+{
+  "title": "A card with something fused into it still counts as itself",
+  "sources": "#9455",
+  "notes": "R9455000: every place that asks for a card by name asks the card a fusion is (R9157000). Only a game in which a card is fused into another plays differently. Fusion Lab is claimed: classify's games reach one where it fuses a card into a Gellium, which keeps its prices now. They reach no fusion the other cards read. Frozen Through Time and Hero's Journey keep their old scripts, keyed by this fragment (R4844000); any other recorded game this changes is refused as rules_changed (R767000).",
+  "player": {
+    "title": "Fused cards still count as themselves",
+    "new": [],
+    "balance": [],
+    "changes": [],
+    "text": [],
+    "fixes": [
+      "A card with something fused into it now counts for the quests and effects that look for it by name, like Frozen Through Time, Hero's Journey, Great Paperclip Theory, Songbird and Swear Roll.",
+      "A Resource, Warhero Token or Spice with something fused into it pays its Credits and shows them in your hand.",
+      "ICE opens one pack a game and each Brain votes once a turn, even when one of the copies has a card fused into it.",
+      "Super Evil GIGAcorp gets cheaper in your hand as you gain Resources, even with a card fused into it.",
+      "The Last Meow makes you lose when your last Shrinking Felinor dies, even with a card fused into it."
+    ]
+  },
+  "cards": [],
+  "plays": [
+    "classicplus-031"
+  ]
+}

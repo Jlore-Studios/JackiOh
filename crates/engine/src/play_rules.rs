@@ -31,7 +31,7 @@ pub fn play_replacements_for(
         return Vec::new();
     }
     let type_ = crate::faces::card_type_of(state, card);
-    crate::damage::acting_texts_of(state, player)
+    crate::damage::acting_texts_with(state, player, crate::texts::Feature::replaces_plays)
         .iter()
         .filter_map(|holder| crate::scripts::flags_of(state, holder).replaces_plays.clone())
         .filter(|replacement| {

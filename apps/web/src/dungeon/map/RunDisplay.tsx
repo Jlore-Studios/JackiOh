@@ -2,13 +2,14 @@
 // "relic"; the code keeps the run's word, artifact. Presentation only (rule 7): every word goes through `t()` at
 // render.
 
-import type { ReactElement, ReactNode } from "react";
+import { useId, type ReactElement, type ReactNode } from "react";
 
 import type { CardDef } from "@jackioh/shared";
 import type { RunAction, RunCard, RunContent, RunCurseDef, RunPassiveDef, RunState } from "@jackioh/run";
 
-import { CardFace, faceModel } from "../../cards/index.ts";
+import { CardDefsProvider, CardFace, faceModel } from "../../cards/index.ts";
 import { readerName } from "../../cards/chinese.ts";
+import { useInspectTrigger } from "../../cards/inspect/useInspectTrigger.tsx";
 import { currentCatalog } from "../../game/currentCatalog.ts";
 import { formatNumber, t } from "../../i18n/i18n.ts";
 import { TIER_LABEL } from "../fight/ArtifactTray.tsx";
@@ -79,7 +80,7 @@ type RunCardFaceProps = {
   radiant: boolean;
   buffs?: number;
   content: RunContent;
-  /** Carried by the wrapping button when `onSelect` is set, else the plain face's. */
+  /** Carried by the button when `onSelect` is set, else the plain face's. */
   testid?: string;
   /** The face inside stays decoration, as in the deck builder. */
   label?: string;
@@ -89,7 +90,12 @@ type RunCardFaceProps = {
   onSelect?: () => void;
 };
 
-/** The deck builder's full face, in a real button only when it does something; a card the catalog lacks still draws. */
+/**
+ * The deck builder's full face, in a real button only when it does something; a card the catalog lacks still draws.
+ * R2617000: a hover or a held touch previews it. The overlay sits beside the element with the handlers, whose click
+ * capture would otherwise hear the overlay's own clicks. A button's handlers are on a wrapper, since a disabled
+ * button takes no pointer (run.css).
+ */
 export function RunCardFace({
   id,
   radiant,
@@ -101,8 +107,17 @@ export function RunCardFace({
   disabled = false,
   onSelect,
 }: RunCardFaceProps): ReactElement {
-  const face = faceModel({ defId: id, def: catalogDef(id), radiant });
+  const def = catalogDef(id);
+  const face = faceModel({ defId: id, def, radiant });
   const name = cardName(content, id);
+  // One key per place drawn: a deck holds copies, and Your run draws the deck over the screen's own list.
+  const place = useId();
+  const inspect = useInspectTrigger(def === undefined ? null : { key: `${place}-${id}`, face });
+  // The preview shows the cards the text names, which it looks up in the catalog.
+  const overlay =
+    inspect.overlay === null ? null : (
+      <CardDefsProvider defs={currentCatalog().cards}>{inspect.overlay}</CardDefsProvider>
+    );
   const inner = (
     <>
       <span className="dungeon-run-card__face" aria-hidden={onSelect === undefined ? undefined : true}>
@@ -115,25 +130,33 @@ export function RunCardFace({
   );
   if (onSelect === undefined) {
     return (
-      <span className="dungeon-run-card" data-testid={testid} data-card={id} title={name}>
-        {inner}
-      </span>
+      <>
+        <span className="dungeon-run-card" data-testid={testid} data-card={id} {...inspect.handlers}>
+          {inner}
+        </span>
+        {overlay}
+      </>
     );
   }
   return (
-    <button
-      type="button"
-      className="dungeon-run-card"
-      data-testid={testid}
-      data-card={id}
-      data-selected={selected ? "true" : undefined}
-      aria-label={label ?? name}
-      aria-pressed={selected}
-      disabled={disabled}
-      onClick={onSelect}
-    >
-      {inner}
-    </button>
+    <>
+      <div className="dungeon-run-card__inspect" {...inspect.handlers}>
+        <button
+          type="button"
+          className="dungeon-run-card"
+          data-testid={testid}
+          data-card={id}
+          data-selected={selected ? "true" : undefined}
+          aria-label={label ?? name}
+          aria-pressed={selected}
+          disabled={disabled}
+          onClick={onSelect}
+        >
+          {inner}
+        </button>
+      </div>
+      {overlay}
+    </>
   );
 }
 

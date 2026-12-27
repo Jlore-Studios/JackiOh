@@ -627,7 +627,7 @@ describe("R3339000 art-first cards in play", () => {
     // The plate is smaller than the full-width band it replaces; the art (#3341) already runs up to the frame under it.
     const plate = declsOf(cards, '.cf[data-layout="minion"] .card-name.card-name-compact-translucent');
     expect(plate.get("height")).toBe("calc(var(--mf-plate) * 0.82)");
-    expect(plate.get("background")).toContain("rgb(0 0 0 / 0.55)");
+    expect(plate.get("background")).toContain("rgb(0 0 0 / 0.62)");
   });
 
   it("R3339000 keyword chips render as icon marks with accessible names", () => {
@@ -781,6 +781,22 @@ describe("R3339000 art-first cards in play", () => {
       .filter(([selector = "", body = ""]) => selector.includes("card-name-hover") && body.includes("backdrop-filter: blur"))
       .map(([selector = ""]) => selector.trim());
     expect(plateBlurs).toEqual([SHOWN.join(",\n")]);
+  });
+
+  it("#9509 the name plate that always shows and the lesson bar blur nothing behind them", () => {
+    /** The declarations of every rule, `@media`'s included, whose selector matches `subject`. */
+    const bodiesOf = (sheet: string, subject: RegExp): string[] =>
+      sheet
+        .split("}")
+        // The last selector and its body: an `@media`'s own opening brace comes before them.
+        .map((chunk) => chunk.split("{").slice(-2))
+        .filter(([selector = ""]) => subject.test(selector.trim()))
+        .map(([, body = ""]) => body);
+    const plate = bodiesOf(cards, /\.card-name-compact-translucent/);
+    const bar = bodiesOf(sheetText("src/practice/practice.css"), /\.practice-hud(\[[^\]]*\])*\s*(,|$)/);
+    expect(plate.length).toBeGreaterThan(0);
+    expect(bar.length).toBeGreaterThan(0);
+    for (const body of [...plate, ...bar]) expect(body).not.toContain("backdrop-filter");
   });
 
   it("R3339000 an art-first card keeps its name for a screen reader: the hover plate is in the accessibility tree, not hidden", () => {

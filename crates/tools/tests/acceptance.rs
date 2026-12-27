@@ -100,6 +100,8 @@
 //!    or turns declares a `preview`, or is in `RECORDS_WITH_NO_PREVIEW` with its reason.
 //!  - Kept state (#8855, R8855000): every card script that writes its own memory declares a `preview` or
 //!    `tallies`, or is in `MEMORY_WITH_NO_PREVIEW` with its reason.
+//!  - Card asks (R9455000): no card script's live code compares a raw `def_id` with a card, which a fused card
+//!    fails, but the files `RAW_CARD_ASKS` names with their reasons.
 //!  - Held effects (R9127000): every card script whose live code calls `for_rest_of_game`, and each Call to
 //!    Chaos whose engine entry does, is in exactly one of the AI's `AI_HELD_EFFECT_CARDS` and
 //!    `HELD_EFFECT_WAIVED` (`crates/ai/src/config.rs`), and neither list names any other card.
@@ -12290,4 +12292,167 @@ fn r1850000_the_scan_finds_a_read_off_the_card() {
     }
     assert!(undefined_param_reads("c.rs", &read("options")).is_empty());
     assert!(undefined_param_reads("c.rs", "fn n() -> i32 { param(&args, \"n\") }\n").is_empty());
+}
+
+/// R9455000: what a card script that asks a raw `def_id` of a named card on purpose is asking.
+const RAW_CARD_ASKS: &[(&str, &str)] = &[
+    (
+        "classic/c088_siphon_squad.rs",
+        "whether another card carries its text (R2500000), which a card fused into is",
+    ),
+    (
+        "training_grounds/c030_floodgates.rs",
+        "whether another card carries its text (R2197005), which a card fused into is",
+    ),
+    (
+        "meditative_plus/c001_bobs_plan.rs",
+        "a card picked from the catalog, which is never a fusion",
+    ),
+];
+
+/// Whether `operand` is a `def_id` as it stands: a binding or a field, borrowed, unwrapped or in a `Some`, and
+/// not the answer of a call (`identity_of(&card.def_id)`).
+fn is_raw_def_id(operand: &str) -> bool {
+    let mut left = operand.trim();
+    while let Some(inner) = left
+        .strip_prefix(['&', '*'])
+        .or_else(|| {
+            left.strip_prefix("Some(")
+                .and_then(|inner| inner.strip_suffix(')'))
+        })
+        .or_else(|| {
+            [".as_str()", ".as_ref()", ".clone()", ".to_string()"]
+                .iter()
+                .find_map(|call| left.strip_suffix(call))
+        })
+    {
+        left = inner.trim();
+    }
+    left.rsplit('.').next().map(str::trim) == Some("def_id")
+}
+
+/// The operand `code` starts with (`forward`) or ends with, up to what closes or separates it.
+fn operand_of(code: &str, forward: bool) -> &str {
+    let mut depth = 0;
+    let ends = |c: char| {
+        let (opens, closes) = if forward { ("([", ")]") } else { (")]", "([") };
+        if opens.contains(c) {
+            depth += 1;
+        } else if closes.contains(c) {
+            depth -= 1;
+        }
+        depth < 0 || (depth == 0 && "{};,|=!".contains(c)) || (depth == 0 && c == '&' && !forward)
+    };
+    if forward {
+        let code = code.trim_start();
+        let borrows = code.len() - code.trim_start_matches(['&', '*']).len();
+        let rest = &code[borrows..];
+        let end = rest.find(ends).unwrap_or(rest.len());
+        rest[..end].split("&&").next().unwrap_or("")
+    } else {
+        let start = code.rfind(ends).map_or(0, |at| at + 1);
+        code[start..].trim().rsplit("if ").next().unwrap_or("")
+    }
+}
+
+/// R9455000: the 1-based lines of a card script's live code that compare a raw `def_id` with a card: by `==` or
+/// `!=` with anything but another `def_id` (which asks whether two definitions are the same), or by `contains`.
+fn raw_card_asks(text: &str) -> Vec<usize> {
+    let live = without_line_comments(&without_test_items(text));
+    let mut found = BTreeSet::new();
+    for operator in ["==", "!="] {
+        for (at, _) in live.match_indices(operator) {
+            let left = operand_of(&live[..at], false);
+            let right = operand_of(&live[at + operator.len()..], true);
+            if (is_raw_def_id(left) && !right.contains("def_id"))
+                || (is_raw_def_id(right) && !left.contains("def_id"))
+            {
+                found.insert(live[..at].matches('\n').count() + 1);
+            }
+        }
+    }
+    for (at, call) in live.match_indices("contains(") {
+        if is_raw_def_id(operand_of(&live[at + call.len()..], true)) {
+            found.insert(live[..at].matches('\n').count() + 1);
+        }
+    }
+    found.into_iter().collect()
+}
+
+#[test]
+fn r9455000_no_card_script_compares_a_raw_def_id_with_a_named_card() {
+    let scripts = repo().join(CARD_SCRIPTS);
+    let mut files = Vec::new();
+    rust_sources(&scripts, &mut files);
+    assert!(
+        files.len() > CARD_SCRIPT_FILES,
+        "only {} files found",
+        files.len()
+    );
+    files.push(repo().join("crates/cards/src/live_counts.rs"));
+    let mut found = Vec::new();
+    let mut asked = BTreeSet::new();
+    for file in &files {
+        let path = file.strip_prefix(&scripts).unwrap_or(file).display().to_string();
+        let lines = raw_card_asks(&fs::read_to_string(file).expect("a card script"));
+        if lines.is_empty() {
+            continue;
+        }
+        match RAW_CARD_ASKS.iter().find(|(exempt, _)| *exempt == path) {
+            Some((exempt, _)) => {
+                asked.insert(*exempt);
+            }
+            None => found.push(format!("{path}:{lines:?}")),
+        }
+    }
+    assert!(
+        found.is_empty(),
+        "a card with something fused into it has an id of its own: compare `identity_of(&card.def_id)` (R9455000), or give the file its reason in RAW_CARD_ASKS: {found:?}"
+    );
+    let stale: Vec<&str> = RAW_CARD_ASKS
+        .iter()
+        .map(|(path, _)| *path)
+        .filter(|path| !asked.contains(path))
+        .collect();
+    assert!(stale.is_empty(), "these no longer ask it: {stale:?}");
+}
+
+#[test]
+fn r9455000_the_scan_finds_each_raw_comparison() {
+    for ask in [
+        "card.def_id != ID",
+        "ID == card.def_id",
+        "a && read.self_.def_id == ID && b",
+        "zone_cards(state, player)[0].def_id == ID",
+        "mine && heroic == Some(def_id.as_str())",
+        "awaited(me) == Some(&card.def_id)",
+        "lock.id == def_id || other",
+        "*def_id == FIGMENT",
+        "LIST.contains(&def_id)",
+        "LIST.contains(&card.def_id.as_str())",
+        "card\n        .def_id\n        == ID",
+    ] {
+        let script = format!("fn f() -> bool {{\n    {ask}\n}}\n");
+        assert_eq!(raw_card_asks(&script).len(), 1, "{ask}");
+        assert_eq!(
+            raw_card_asks(&format!("fn f() {{\n    if {ask} {{}}\n}}\n")).len(),
+            1,
+            "if {ask}"
+        );
+        let tested = format!("#[cfg(test)]\nmod tests {{\n{script}}}\n");
+        assert!(raw_card_asks(&tested).is_empty(), "a test may: {ask}");
+    }
+    for ask in [
+        "identity_of(&card.def_id) == ID",
+        "heroic == Some(identity_of(def_id))",
+        "LIST.contains(&identity_of(&card.def_id))",
+        "past_card_of(&def_id) == ID",
+        "complexity_of(&card.def_id) == Some(Complexity::Simple)",
+        "def_of(Some(state), &card.def_id).type_ == CardType::Unit",
+        "one.def_id == other.def_id",
+        "true // card.def_id == ID",
+    ] {
+        let script = format!("fn f() -> bool {{\n    {ask}\n}}\n");
+        assert!(raw_card_asks(&script).is_empty(), "{ask}");
+    }
 }
