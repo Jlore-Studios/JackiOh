@@ -3,6 +3,7 @@
 pub mod account;
 pub mod admin;
 pub mod admin_daily;
+pub mod amplify_auth;
 pub mod auth;
 pub mod battlegrounds;
 pub mod battlegrounds_lobbies;

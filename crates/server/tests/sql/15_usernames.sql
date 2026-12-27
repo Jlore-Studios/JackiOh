@@ -213,13 +213,15 @@ begin
 end $$;
 rollback;
 
-\echo '=== CHECK 4 (R1434): a new account starts as the lowest free Player#n under the lock a claim of Player takes, and a freed tag goes to the next one ==='
+\echo '=== CHECK 4 (R1434): a new account starts as the lowest free Player#n under a lock on that number alone, and a freed tag goes to the next one ==='
 begin;
 do $$
 declare
   fresh    constant uuid := 'c1500000-0000-4000-8000-000000000041';
-  -- The server's lock on the key player (USERNAME_LOCK_SQL in src/db/pg.rs, bound with 'player').
-  k        constant bigint := hashtextextended('jackioh.username:' || 'player', 0);
+  -- The server's lock on the key player (USERNAME_LOCK_SQL in src/db/pg.rs, bound with 'player'),
+  -- which every sign-up waited for before 0136, and its lock on the number, bound with 'player#<n>'.
+  key_lock constant bigint := hashtextextended('jackioh.username:' || 'player', 0);
+  k        bigint;
   expected int;
   r        record;
 begin
@@ -242,17 +244,25 @@ begin
   end if;
 
   -- pg_locks shows a bigint advisory key as its high half (classid) and low half (objid), with
-  -- objsubid 1. The trigger took the server's lock and holds it until this transaction ends.
+  -- objsubid 1. The trigger took the number's lock and holds it until this transaction ends.
+  k := hashtextextended('jackioh.username:' || 'player#' || expected, 0);
   if not exists (select 1 from pg_locks
                   where locktype = 'advisory' and pid = pg_backend_pid() and granted
                     and mode = 'ExclusiveLock'
                     and classid = ((k >> 32) & 4294967295)::oid
                     and objid = (k & 4294967295)::oid
                     and objsubid = 1) then
-    raise exception 'FAIL (CHECK 4): the signup did not hold the advisory lock on jackioh.username:player, the one a claim of Player takes';
+    raise exception 'FAIL (CHECK 4): the signup did not hold the advisory lock on jackioh.username:player#%, the one a claim of that number takes', expected;
+  end if;
+  if exists (select 1 from pg_locks
+              where locktype = 'advisory' and pid = pg_backend_pid()
+                and classid = ((key_lock >> 32) & 4294967295)::oid
+                and objid = (key_lock & 4294967295)::oid
+                and objsubid = 1) then
+    raise exception 'FAIL (CHECK 4): the signup holds the advisory lock on jackioh.username:player, so every other one waits for it';
   end if;
 
-  raise notice 'OK (CHECK 4): a new account is Player#%, the lowest free, under the server''s lock on player', expected;
+  raise notice 'OK (CHECK 4): a new account is Player#%, the lowest free, under the lock on that number and not the one on player', expected;
 end $$;
 rollback;
 
@@ -456,7 +466,8 @@ begin
       r.username_base, r.username_key, r.username_tag, r.username_prompted, expected;
   end if;
 
-  -- profiles.claimUsername: the lock on the key, the row locked, then the five columns.
+  -- profiles.claimUsername: the lock on the key, the row locked, the lock on a tag it expects, then
+  -- the five columns.
   perform pg_advisory_xact_lock(hashtextextended('jackioh.username:' || 'zoe', 0));
   perform username_changed_at from public.profiles where id = made for update;
   update public.profiles
@@ -466,6 +477,7 @@ begin
   perform set_config('request.jwt.claim.sub', claimer::text, true);
   perform pg_advisory_xact_lock(hashtextextended('jackioh.username:' || 'zoe', 0));
   perform username_changed_at from public.profiles where id = claimer for update;
+  perform pg_advisory_xact_lock(hashtextextended('jackioh.username:' || 'zoe#1', 0));
   update public.profiles
      set username_base = 'ZOE', username_key = 'zoe', username_tag = 1,
          username_changed_at = to_timestamp(1767225600000::double precision / 1000.0), username_prompted = true
@@ -627,6 +639,62 @@ begin
     raise exception 'FAIL (CHECK 9): the trigger is the one from before, so 0028 did not run again';
   end if;
   raise notice 'OK (CHECK 9): a second run of 0028 left every username, and every updated_at, as it was';
+end $$;
+rollback;
+
+\echo '=== CHECK 10 (R1434): with one sign-up left open, another commits with a different number; a rolled-back number is free again ==='
+-- Two more connections, through dblink: the extension goes with this transaction's rollback, but what they
+-- commit does not, so this check deletes its accounts itself.
+begin;
+create extension dblink with schema public;
+do $$
+declare
+  open_id constant uuid := 'c1500000-0000-4000-8000-000000000101';
+  beside  constant uuid := 'c1500000-0000-4000-8000-000000000102';
+  later   constant uuid := 'c1500000-0000-4000-8000-000000000103';
+  signup  constant text := 'insert into auth.users (id, email, email_confirmed_at) values (%L, %L, now())';
+  tag_of  constant text := 'select username_tag from public.profiles where id = %L';
+  open_n   int;
+  beside_n int;
+  later_n  int;
+begin
+  perform public.dblink_connect('check10_open', format('dbname=%L', current_database()));
+  perform public.dblink_connect('check10_beside', format('dbname=%L', current_database()));
+  -- Milliseconds.
+  perform public.dblink_exec('check10_beside', 'set lock_timeout = 2000');
+
+  perform public.dblink_exec('check10_open', 'begin');
+  perform public.dblink_exec('check10_open', format(signup, open_id, 'open-0136@example.test'));
+  select n into open_n from public.dblink('check10_open', format(tag_of, open_id)) as t(n int);
+
+  -- Its own transaction, committed when the call returns; a wait ends in lock_not_available.
+  begin
+    perform public.dblink_exec('check10_beside', format(signup, beside, 'beside-0136@example.test'));
+  exception when lock_not_available then
+    raise exception 'FAIL (CHECK 10): a sign-up waited for the one left open';
+  end;
+  select username_tag into beside_n from public.profiles where id = beside;
+  if open_n is null or beside_n is null or beside_n <= open_n then
+    raise exception 'FAIL (CHECK 10): the open sign-up holds Player#% and the one beside it Player#%, expected a higher number', open_n, beside_n;
+  end if;
+  if exists (select 1 from public.profiles where id = open_id) then
+    raise exception 'FAIL (CHECK 10): the first sign-up was not open, so the second proves nothing';
+  end if;
+
+  perform public.dblink_exec('check10_open', 'rollback');
+  perform public.dblink_exec('check10_beside', format(signup, later, 'later-0136@example.test'));
+  select username_tag into later_n from public.profiles where id = later;
+  if later_n is distinct from open_n then
+    raise exception 'FAIL (CHECK 10): after Player#% rolled back the next sign-up is Player#%', open_n, later_n;
+  end if;
+
+  perform public.dblink_exec('check10_beside', format('delete from auth.users where id in (%L, %L)', beside, later));
+  perform public.dblink_disconnect('check10_open');
+  perform public.dblink_disconnect('check10_beside');
+  if exists (select 1 from public.profiles where id in (open_id, beside, later)) then
+    raise exception 'FAIL (CHECK 10): this check left an account behind';
+  end if;
+  raise notice 'OK (CHECK 10): beside an open Player#% a sign-up committed as Player#%; rolled back, #% went to the next', open_n, beside_n, later_n;
 end $$;
 rollback;
 

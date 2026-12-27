@@ -373,6 +373,22 @@ describe("R8394000 a phone's field badges draw the Death and Durability icons ap
   });
 });
 
+describe("R9659001 a phone's attacks left", () => {
+  it("R9659001 the count stands in the stack, not on the face, for a unit with no other mark", () => {
+    restore = stubPhonePortrait(true);
+    stubLayout("60px");
+    const units = [unit("p1", { instanceId: "b1", defId: "classicplus-076-1", keywords: [], attacks: { left: 4, of: 6 } }), null, null, null, null];
+    render(
+      <CatalogContext.Provider value={lookup}>
+        <Game view={baseView({ you: emptySide("p1", { units }), opponent: emptySide("p2", { hand: { count: 0 } }) })} legal={[]} onAction={() => undefined} />
+      </CatalogContext.Provider>,
+    );
+    const mark = el("card-b1").parentElement?.querySelector(':scope > .field-badges [data-mark="attacks"]');
+    expect(mark?.getAttribute("aria-label")).toBe("Attacks left: 4 of 6");
+    expect(el("card-b1").querySelector('[data-mark="attacks"]')).toBeNull();
+  });
+});
+
 describe("R9491000 a phone's Death icon", () => {
   const stackOf = (): string => el("card-b1").parentElement?.querySelector(":scope > .field-badges")?.outerHTML ?? "";
 

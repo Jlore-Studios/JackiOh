@@ -30,6 +30,7 @@ pub mod rematch;
 pub mod replays;
 pub mod results;
 pub mod retention;
+pub mod second_factor;
 pub mod series;
 pub mod settings;
 pub mod sign_in_limits;

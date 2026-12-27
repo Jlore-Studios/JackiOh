@@ -41,7 +41,7 @@ const staging = args.includes("--staging");
 const dist = args.find((arg) => !arg.startsWith("--")) ?? join(WEB, "dist");
 const file = staging ? ".env.staging" : ".env.production";
 
-const REQUIRED = ["VITE_SUPABASE_URL", "VITE_SUPABASE_PUBLISHABLE_KEY", "VITE_SERVER_HTTP_URL", "VITE_SERVER_WS_URL"];
+const AMPLIFY = ["VITE_AMPLIFY_BACKEND_URL", "VITE_AMPLIFY_BACKEND_PUBLISHABLE_KEY"];
 const SERVED = ["index.html", "404.html", "_redirects", "_headers", "sitemap.xml", "almanac/index.html"];
 /** The module script Vite's build puts in index.html: the client's entry. */
 const ENTRY = /<script\b[^>]*\btype="module"[^>]*\bsrc="([^"]+)"/u;
@@ -59,6 +59,9 @@ const env = {
   ...preset,
 };
 const problems = [];
+/** R9324005: the sign-in service the build uses: Amplify's once either of its settings is there, which then needs both. */
+const SIGN_IN = AMPLIFY.some((name) => (env[name] ?? "") !== "") ? AMPLIFY : ["VITE_SUPABASE_URL", "VITE_SUPABASE_PUBLISHABLE_KEY"];
+const REQUIRED = [...SIGN_IN, "VITE_SERVER_HTTP_URL", "VITE_SERVER_WS_URL"];
 
 // The committed file's own values, which an override in the build's environment must not contradict.
 const committed = parseEnv(readFileSync(join(WEB, file), "utf8"));
@@ -111,10 +114,10 @@ for (const marker of DEV_ONLY) {
 }
 
 // static-pages.ts fills the CSP's connect-src in for the build; a page it does not allow to reach
-// Supabase or the sockets cannot sign in or play.
+// its sign-in service or the sockets cannot sign in or play.
 const headers = existsSync(join(dist, "_headers")) ? readFileSync(join(dist, "_headers"), "utf8") : "";
 const connect = (/connect-src ([^;]+)/u.exec(headers)?.[1] ?? "").split(" ");
-for (const name of ["VITE_SUPABASE_URL", "VITE_SERVER_WS_URL"]) {
+for (const name of [SIGN_IN[0], "VITE_SERVER_WS_URL"]) {
   const value = env[name];
   if (headers === "" || value === undefined || value.length === 0) continue;
   const origin = new URL(value).origin;

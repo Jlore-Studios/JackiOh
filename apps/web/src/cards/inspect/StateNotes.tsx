@@ -1,6 +1,6 @@
 // A face in play's states in words beside an inspect overlay's face (SPEC §10.8), where no badge
 // tooltip can be hovered: the tuned ribbon (R386, R1320), badges (R385, E39, R383), quests (B5 E33,
-// R404; stages R1854000), copies (B5 E14, R511), why it cannot attack (R849000), switch (R3821000)
+// R404; stages R1854000), copies (B5 E14, R511), the attacks left (R9659001), why it cannot attack (R849000), switch (R3821000)
 // or be played (R979000) now, and field counts (R2321000). `LocLine` is E36's meta line.
 
 import type { ReactElement } from "react";
@@ -9,6 +9,7 @@ import type { CardMark } from "@jackioh/shared";
 import { Icon } from "../../icons/Icon.tsx";
 import { t, useLocale } from "../../i18n/i18n.ts";
 import { listSeparator } from "../chinese.ts";
+import { attacksLeftWords } from "../BoardMarks.tsx";
 import { isGlitch } from "../glitch.ts";
 import { markWords } from "../marks.ts";
 import { setMarkOf } from "../setMark.ts";
@@ -51,6 +52,7 @@ export function hasStateNotes(face: FaceModel): boolean {
     (face.marks ?? []).length > 0 ||
     (face.quest?.auras ?? []).length > 0 ||
     (face.copying ?? null) !== null ||
+    face.attacks !== undefined ||
     face.attackReason !== undefined ||
     face.switchReason !== undefined ||
     face.playReason !== undefined ||
@@ -170,6 +172,7 @@ export function StateNotes({ face, sheet = false }: { face: FaceModel; sheet?: b
     (stages.length === 0 ? 0 : 1) +
     auras.length +
     (copying === null ? 0 : 1) +
+    (face.attacks === undefined ? 0 : 1) +
     (face.attackReason === undefined ? 0 : 1) +
     (face.switchReason === undefined ? 0 : 1) +
     (face.playReason === undefined ? 0 : 1) +
@@ -183,6 +186,14 @@ export function StateNotes({ face, sheet = false }: { face: FaceModel; sheet?: b
         <ul className="inspect-states" data-testid={INSPECT_STATES}>
           {showSet ? <SetWords face={face} /> : null}
           {showTags ? <TagWords face={face} /> : null}
+          {face.attacks === undefined ? null : (
+            <li className="inspect-state" data-state="attacks" data-left={face.attacks.left} data-of={face.attacks.of}>
+              <span className="inspect-state-glyph" aria-hidden="true">
+                <Icon name="swords" />
+              </span>
+              <span className="inspect-state-words">{attacksLeftWords(face.attacks)}</span>
+            </li>
+          )}
           {face.attackReason === undefined ? null : (
             <li className="inspect-state" data-state="attackReason">
               <span className="inspect-state-glyph" aria-hidden="true">

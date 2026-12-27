@@ -1,5 +1,5 @@
-//! The `Auth` enum: Supabase Auth or the `E2E=1` fixture provider. No trait: `app.rs` chooses on
-//! `env.e2e`, so a real token cannot reach the fixture provider nor a fixture token the real one.
+//! The `Auth` enum: Supabase Auth, Amplify's (`amplify`, #9324) or the `E2E=1` fixture provider. No trait:
+//! `app.rs` chooses on `env.e2e` and `DATABASE_KIND`, so no provider is ever handed another's token.
 //! Surface contract: docs/v0.3.0/SURFACE.md §11.2, §11.3.
 //!
 //! Managed auth (SPEC §9.4). Per §9.2 the browser signs in against Supabase; this server verifies the
@@ -17,6 +17,9 @@
 //!    `session_id`, one call per session of one user, and remembers a silence (R3209000).
 //!  - TWO-STEP SIGN-IN (R665): an account with a verified TOTP factor needs an `aal2` token. The factor
 //!    comes from the provider's user, never the token, and is remembered so an outage cannot lower the bar.
+
+pub mod amplify;
+pub mod second_factor;
 
 use std::hash::Hash;
 use std::net::IpAddr;
@@ -112,6 +115,10 @@ pub const PASSWORD_PATH_DISABLED_MESSAGE: &str =
 pub const ACCOUNT_DELETION_UNAVAILABLE_MESSAGE: &str = "Account deletion isn't available on this server.";
 pub const ACCOUNT_DELETION_RETRY_MESSAGE: &str =
     "Your account couldn't be deleted just now. Try again in a minute.";
+
+/// R9324000: the provider that must be asked about a session did not answer.
+pub const SESSION_CHECK_UNAVAILABLE_MESSAGE: &str =
+    "Sign-in isn't answering right now. Try again in a minute.";
 
 /// The level a token claims to be (`aal`): `aal2` once a second factor was proved (R665).
 const SECOND_FACTOR_LEVEL: &str = "aal2";
@@ -1464,29 +1471,29 @@ impl E2eAuth {
 
 /// The auth provider: Supabase in production, the fixtures under `E2E=1` and in the tests.
 #[derive(Debug)]
-#[expect(
-    clippy::large_enum_variant,
-    reason = "SURFACE §11.2 freezes the variants unboxed, and there is one `Auth` per `App`"
-)]
 pub enum Auth {
     Supabase(SupabaseAuth),
+    Amplify(amplify::AmplifyAuth),
     E2e(E2eAuth),
 }
 
 impl Auth {
-    /// The user a bearer token names, or `AuthError::Invalid` for anything not currently valid.
+    /// The user a bearer token names, or `AuthError::Invalid` for anything not currently valid. Amplify's
+    /// is `AuthError::Unavailable` when it cannot be asked (R9324000).
     pub async fn verify(&self, token: &str) -> Result<AuthUser, AuthError> {
         let user = match self {
             Auth::Supabase(auth) => auth.verify_access_token(token).await,
+            Auth::Amplify(auth) => return auth.verify(token).await,
             Auth::E2e(auth) => auth.verify_access_token(token),
         };
         user.ok_or(AuthError::Invalid)
     }
 
-    /// The fixture accounts under `E2E=1`; Supabase answers unavailable.
+    /// The fixture accounts under `E2E=1`; a real provider answers unavailable.
     pub async fn sign_in(&self, email: &str, password: &str) -> Result<Session, AuthError> {
         match self {
             Auth::Supabase(auth) => auth.sign_in_with_password(email, password).await,
+            Auth::Amplify(_) => Err(AuthError::Unavailable(PASSWORD_PATH_DISABLED_MESSAGE.to_string())),
             Auth::E2e(auth) => auth.sign_in_with_password(email, password),
         }
     }
@@ -1501,6 +1508,7 @@ impl Auth {
     ) -> PasswordGrantOutcome {
         match self {
             Auth::Supabase(auth) => auth.password_grant(email, password, network).await,
+            Auth::Amplify(auth) => auth.password_grant(email, password).await,
             Auth::E2e(auth) => auth.password_grant(email, password),
         }
     }
@@ -1510,6 +1518,7 @@ impl Auth {
     pub async fn delete_user(&self, user_id: &str) -> Result<(), AuthError> {
         match self {
             Auth::Supabase(auth) => auth.delete_user(user_id).await,
+            Auth::Amplify(auth) => auth.delete_user(user_id).await,
             Auth::E2e(auth) => auth.delete_user(user_id),
         }
     }
@@ -1517,7 +1526,7 @@ impl Auth {
     /// Whether this provider can delete users, which `DELETE /api/account` asks before touching anything.
     pub fn can_delete_users(&self) -> bool {
         match self {
-            Auth::Supabase(_) => true,
+            Auth::Supabase(_) | Auth::Amplify(_) => true,
             Auth::E2e(auth) => auth.can_delete_users(),
         }
     }
