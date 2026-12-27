@@ -117,6 +117,7 @@ cargo fmt --check
 cargo clippy --workspace --all-targets -- -D warnings      # includes rule 4's purity lint
 cargo test --workspace --features jackioh-engine/testkit,jackioh-engine/ts   # every crate's tests, the hotseat fixture's fold included; rewrites the generated types in apps/web/src/wire/generated/ and the constants in apps/web/src/wire/engineConfig.ts and serverConfig.ts (commit any diff: CI's V20 step fails on one)
 cargo test --workspace --tests --features jackioh-engine/testkit,jackioh-engine/ts -- --ignored   # the daily tests: the many-game sweeps marked #[ignore = "daily: …"]
+cargo test -p jackioh-scans        # the repository's text scans, in under a minute: no build of the game (crates/scans)
 cargo jackioh catalog check        # catalog.json's shape and its census of cards and tokens by set
 cargo jackioh patches check        # every catalog change claimed by exactly one pending fragment
 cargo jackioh spec check           # rule 3: ruling notes vs proving tests vs R-ids cited in code
@@ -171,7 +172,7 @@ built client while you edit; a plain `build` strips `window.__jackioh` and every
   (`infra/github.json`). Pull requests land through its merge queue: merge `main` into one only when GitHub
   shows a conflict or the queue took it out, and turn auto-merge on once it is ready. A run that shows
   "Waiting" is held by the runner gate (`bot/README.md`, The runner gate).
-- A pull request runs only the jobs that read what it changes (`scripts/ci-scope.sh`'s header): a file a test
+- A pull request runs only the jobs that read what it changes (`scripts/ci-scope.sh`'s map): a file a test
   newly reads from outside its crate goes in the script's map in the same pull request, and a path joins its
   skip list only with proof that nothing in `crates/`, `apps/`, `e2e/` or `spec/` reads it.
 - Slow or statistical tests run daily in `super.yml`; one moves there (`#[ignore = "daily: <why>"]` in Rust,

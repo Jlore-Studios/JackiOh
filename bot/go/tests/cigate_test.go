@@ -689,7 +689,7 @@ func TestWorkflows_CIAndTheSuperRunWaitForTheRunnerGate(t *testing.T) {
 	assertEqual(t, strings.Count(text, "environment:"), 1, "only `gate` names an environment")
 	assertIn(t, "      jobs: ${{ steps.jobs.outputs.jobs }}\n", workflowsJob(t, text, "changes"))
 	for _, job := range []string{"rust-lint", "rust-test-build", "rust-test-build-engine-rules",
-		"rust-test-build-cards-ai", "rust-test-build-server", "rust-test-build-tools", "rust-build", "rust-base-build", "wasm",
+		"rust-test-build-cards-ai", "rust-test-build-server", "rust-test-build-tools", "rust-build", "rust-scans", "rust-base-build", "wasm",
 		"db-suite", "db-deploy-deps"} {
 		assertIn(t, "    needs: [changes, gate]\n", workflowsJob(t, text, job))
 	}

@@ -927,7 +927,7 @@ alone counted 51.
   `gate` job after it carries it in its name, `runner gate (N jobs)` (`cigate.GateJob`,
   `cigate.Sizes`). The count takes the sharded jobs' matrices from the same files the `matrix` step
   reads, whatever lines it is handed. A run whose `gate` job was skipped has only bot selftest to do
-  (`SelftestJobs`, 1). A run with no such job yet counts by its kind: CI's `FullJobs` (47, a pull
+  (`SelftestJobs`, 1). A run with no such job yet counts by its kind: CI's `FullJobs` (45, a pull
   request's full run, which `bot/tests/test_ci_matrix.py` holds to the count), a merge-queue
   build's `QueueJobs` (17), a super run's `SuperJobs` (20), a deploy's `DeployJobs` (2).
 - **What a CI or CD run going holds** (`cigate.Holds`): its jobs on a hosted runner or queued for
@@ -1993,7 +1993,7 @@ harness --help                                   # every command
 
 `bot selftest` (`ci.yml`) runs those in `bot/go`, starts the binary under both configs, runs the
 Python suites in `tests/` (the AWS machine's Lambdas and their tests are archived, untested, in
-`archive/aws-machine/`, #5848) on Python 3.12 and 3.13, and actionlint; it runs when a pull request touches what it reads, on every push to `main`, and when
+`archive/aws-machine/`, #5848), and actionlint; it runs when a pull request touches what it reads, on every push to `main`, and when
 the deciding job fails (#1455). The prompts in `bot/prompts/`: `system` (pointing at CLAUDE.md),
 `plan`, `build`, `fix`, `revise`, `review`, `spotcheck`, `suggest` and its `judge` (both take
 `rubric.md` as `$rubric`), and `split`. The bots cannot edit `bot/`,

@@ -32,8 +32,10 @@ const NAMES = [
   "rust_ai_slow",
   "rust_tools_wasm",
   "rust_sims",
+  "scans",
   "jackioh_build",
   "jackioh_checks",
+  "server_build",
   "daily_tests",
   "daily_tests_ai",
   "daily_tests_tools",
@@ -63,8 +65,8 @@ const RUST = [
   "rust_sims",
 ] as const satisfies readonly Name[];
 
-/** The release build of `jackioh` and the checks on it (#6039): on whenever `full` is, whatever changed, so `onFor` leaves them out and their own case holds them. */
-const ALWAYS = ["jackioh_build", "jackioh_checks"] as const satisfies readonly Name[];
+/** The repository's scans (#9544), the release build of `jackioh` and the checks on it (#6039): on whenever `full` is, whatever changed, so `onFor` leaves them out and their own case holds them. */
+const ALWAYS = ["scans", "jackioh_build", "jackioh_checks"] as const satisfies readonly Name[];
 
 /** The daily tests' parts (#6182): `rust (daily tests, <part>)`, one job each, by the folders of .github/ci/daily_tests.py's PARTS. */
 const DAILY_PARTS = ["daily_tests_ai", "daily_tests_tools", "daily_tests_others"] as const satisfies readonly Name[];
@@ -220,10 +222,11 @@ describe("scripts/ci-scope.sh", () => {
     expect(onFor("bot/harness/state.py", ".cargo/mutants.toml")).toEqual([]);
   });
 
-  it("#7244 runs the tools group, and only it, for a mutant script, which the shellcheck tests read", () => {
+  it("#7244 runs the scans, and no Rust group, for a mutant script, which their shellcheck reads", () => {
     for (const file of ["scripts/mutants.sh", "scripts/mutants-runner.sh"]) {
-      expect(onFor(file), file).toEqual(["full", "rust_tools_wasm"]);
-      expect(onFor("bot/harness/state.py", file), `bot + ${file}`).toEqual(["full", "rust_tools_wasm"]);
+      expect(onFor(file), file).toEqual(["full"]);
+      expect(onFor("bot/harness/state.py", file), `bot + ${file}`).toEqual(["full"]);
+      expect(answerFor(file).scans, file).toBe(true);
     }
   });
 
@@ -239,7 +242,7 @@ describe("scripts/ci-scope.sh", () => {
   });
 
   it("scopes a run-crate change beside scripts/mutants.sh as the run crate alone", () => {
-    expect(onFor("scripts/mutants.sh")).toEqual(["full", "rust_tools_wasm"]);
+    expect(onFor("scripts/mutants.sh")).toEqual(["full"]);
     expect(answerFor("crates/run/src/lib.rs", "scripts/mutants.sh")).toEqual(answerFor("crates/run/src/lib.rs"));
   });
 
@@ -398,10 +401,10 @@ describe("scripts/ci-scope.sh", () => {
 
   it("runs every job but the db suites for the workspace's manifests, toolchain, cargo settings, workflows and this script", () => {
     for (const file of ["Cargo.toml", "rust-toolchain.toml", ".cargo/config.toml", ".github/workflows/ci.yml", ".github/actions/setup/action.yml", "scripts/ci-scope.sh"]) {
-      expect(onFor(file), file).toEqual(["full", "clippy", ...RUST, "web", "web_promote", "web_audio", "web_fx", "e2e"]);
+      expect(onFor(file), file).toEqual(["full", "clippy", ...RUST, "server_build", "web", "web_promote", "web_audio", "web_fx", "e2e"]);
     }
     // The lockfile also picks the store's sqlx, so it runs two db suites.
-    expect(onFor("Cargo.lock")).toEqual(["full", "db", "db_store", "db_deploy", "clippy", ...RUST, "web", "web_promote", "web_audio", "web_fx", "e2e"]);
+    expect(onFor("Cargo.lock")).toEqual(["full", "db", "db_store", "db_deploy", "clippy", ...RUST, "server_build", "web", "web_promote", "web_audio", "web_fx", "e2e"]);
   });
 
   // [db_sql, db_store, db_deploy], one path for each pattern the script's db block names.
@@ -596,22 +599,23 @@ describe("scripts/ci-scope.sh", () => {
     expect(answerFor("crates/tools/src/fuzz.rs", file).e2e, file).toBe(true);
   });
 
-  it("#4219 changes only the e2e line for the tools' sources", () => {
+  it("#4219 changes only the e2e line, and the server build it needs, for the tools' sources", () => {
     expect(onFor("crates/tools/src/fuzz.rs")).toEqual(["full", "clippy", "rust_tools_wasm", "rust_sims"]);
     expect(onFor("crates/tools/fuzz-corpus/seed-8-v0.4.12d.json")).toEqual(["full", "rust_tools_wasm", "rust_sims"]);
     expect(onFor("crates/tools/perf-corpus/plain-1-v0.6.14c.json")).toEqual(["full", "rust_tools_wasm", "rust_sims"]);
-    expect(onFor("crates/tools/src/replay.rs")).toEqual(["full", "clippy", "rust_tools_wasm", "rust_sims", "e2e"]);
-    expect(onFor("crates/tools/Cargo.toml")).toEqual(["full", "clippy", "rust_tools_wasm", "rust_sims", "web", "e2e"]);
+    expect(onFor("crates/tools/src/replay.rs")).toEqual(["full", "clippy", "rust_tools_wasm", "rust_sims", "server_build", "e2e"]);
+    expect(onFor("crates/tools/Cargo.toml")).toEqual(["full", "clippy", "rust_tools_wasm", "rust_sims", "server_build", "web", "e2e"]);
   });
 
-  it("#6298 runs the tools' shellcheck lint for a shell script, and keeps the script's other lines", () => {
-    expect(onFor("scripts/worktree.sh")).toEqual(["full", "rust_tools_wasm", "web"]);
-    expect(onFor("crates/server/tests/sql/run.sh")).toEqual(["full", "db", "db_sql", "rust_server", "rust_tools_wasm"]);
-    expect(onFor("bot/selftest.sh")).not.toContain("rust_tools_wasm");
+  it("#6298 compiles no Rust group for a shell script the scans lint, and keeps the script's other lines", () => {
+    expect(onFor("scripts/worktree.sh")).toEqual(["full", "web"]);
+    expect(onFor("crates/server/tests/sql/run.sh")).toEqual(["full", "db", "db_sql", "rust_server"]);
+    expect(answerFor("scripts/worktree.sh").scans).toBe(true);
+    expect(answerFor("bot/selftest.sh").scans).toBe(false);
   });
 
   it("runs the merge queue's fuzz slice, and only it, for its script", () => {
-    expect(onFor("scripts/fuzz-slice.sh")).toEqual(["full", "rust_tools_wasm", "rust_sims"]);
+    expect(onFor("scripts/fuzz-slice.sh")).toEqual(["full", "rust_sims"]);
     expect(onFor("scripts/ci-shards.toml")).toContain("rust_tools_wasm");
   });
 
@@ -713,14 +717,14 @@ describe("scripts/ci-scope.sh", () => {
   it.each(["infra/github.json", "infra/README.md", "infra/email-templates/recovery.html"])("runs nothing but the checks on every diff for %s", (file) => {
     expect(onFor(file), file).toEqual(["full"]);
   });
-  it("#6039 runs the jackioh build and the checks on it whenever anything past the skip list changed", () => {
+  it("#6039 runs the scans, the jackioh build and the checks on it whenever anything past the skip list changed", () => {
     for (const file of [ENGINE, "apps/web/src/App.tsx", "docs/architecture.md", "infra/cloudflare.json", ".github/workflows/triage.yml", "scripts/mutants.sh", "scripts/mutants-runner.sh"]) {
       const answer = answerFor(file);
-      expect([file, answer.full, ...ALWAYS.map((name) => answer[name])]).toEqual([file, true, true, true]);
+      expect([file, answer.full, ...ALWAYS.map((name) => answer[name])]).toEqual([file, true, true, true, true]);
     }
     for (const file of ["bot/README.md", ".cargo/mutants.toml"]) {
       const answer = answerFor(file);
-      expect([file, answer.full, ...ALWAYS.map((name) => answer[name])]).toEqual([file, false, false, false]);
+      expect([file, answer.full, ...ALWAYS.map((name) => answer[name])]).toEqual([file, false, false, false, false]);
     }
   });
 
@@ -779,7 +783,13 @@ describe("scripts/ci-scope.sh", () => {
     ]) {
       expect(answerFor(file).pool_probe, file).toBe(true);
     }
-    for (const file of ["crates/cards/README.md", "crates/engine/src/combat.rs", "crates/ai/src/lib.rs", "apps/web/src/main.tsx"]) {
+    for (const file of [
+      "crates/cards/README.md",
+      "crates/cards/patches/pending/a-card-costs-less.json",
+      "crates/engine/src/combat.rs",
+      "crates/ai/src/lib.rs",
+      "apps/web/src/main.tsx",
+    ]) {
       expect(answerFor(file).pool_probe, file).toBe(false);
     }
     expect(onFor("scripts/pool-probe.sh")).toEqual(["full", "rust_tools_wasm", "pool_probe"]);
@@ -918,37 +928,22 @@ describe("scripts/ci-scope.sh", () => {
     // Export tests write it; jackioh-wasm-core's constants test reads engineConfig.ts (#3093).
     ["apps/web/src/wire/generated/Action.ts", ["rust_engine", "rust_server", "rust_tools_wasm"]],
     ["docs/radiant-audit.md", ["rust_cards"]],
-    // The tools' acceptance test reads each set brief's banner (#6054).
-    ["docs/meditative-set.md", ["rust_tools_wasm"]],
-    ["docs/classic-sets.md", ["rust_tools_wasm"]],
     ["spec/07-tokens.md", ["rust_cards"]],
     ["spec/01-overview.md", ["rust_cards"]],
-    // §8: radiant_stats.rs reads each note; acceptance holds the list to the folder.
-    ["spec/08-catalog/8.10-stinkyscape.md", ["rust_cards", "rust_tools_wasm"]],
+    // §8: radiant_stats.rs reads each note.
+    ["spec/08-catalog/8.10-stinkyscape.md", ["rust_cards"]],
     ["e2e/support/config.ts", ["rust_server"]],
-    // The tools' README check reads the cited e2e specs, so their files run its group (#4449).
-    ["e2e/cypress/e2e/01-hotseat-full-game.cy.ts", ["rust_tools_wasm"]],
-    ["e2e/cypress/e2e/13-practice-vs-ai.cy.ts", ["rust_tools_wasm"]],
     ["apps/web/.env.production", ["rust_tools_wasm"]],
-    ["packages/engine/src/x.ts", ["rust_tools_wasm"]],
-    ["apps/server/src/x.ts", ["rust_tools_wasm"]],
-    ["ladder/x.ts", ["rust_tools_wasm"]],
     ["training/history/sweep-2026-10-12.md", ["rust_tools_wasm"]],
     // R1994000: `stats report --games`'s test reads the notebooks' records.
     ["analysis/fixtures/games.report.json", ["rust_tools_wasm"]],
     ["analysis/fixtures/dev-40.jsonl", ["rust_tools_wasm"]],
-    // R5289000: acceptance.rs's `format-json --check` reads these.
-    ["analysis/fixtures/dev-40.report.json", ["rust_tools_wasm"]],
-    ["apps/web/src/audio/voice-manifest.json", ["rust_tools_wasm"]],
     // The tools' export_card_text.rs writes it from crates/cards/card-text.yaml (#2498).
     ["apps/web/src/audio/voice-text.json", ["rust_tools_wasm"]],
     // R5194002: the same test holds its whenever sounds to the scripts' trigger conditions.
     ["apps/web/src/audio/card-audio.json5", ["rust_tools_wasm"]],
     // The tools' export_card_modes.rs writes it from the card scripts (#2646).
     ["apps/web/src/game/cardModes.json", ["rust_tools_wasm"]],
-    // acceptance.rs holds §15's constants to the run's config.rs (B33).
-    ["spec/15-dungeon-run.md", ["rust_tools_wasm"]],
-    ["spec/README.md", ["rust_tools_wasm"]],
     // The shard counts of ci.yml's sharded jobs (#3072): a count it changes runs its group.
     ["scripts/ci-shards.toml", [...RUST]],
     // The super run's limits (#6079): the tools' fuzz tests hold the day's seeds to them (R6079000).
@@ -956,7 +951,9 @@ describe("scripts/ci-scope.sh", () => {
     // acceptance holds the map to `cargo metadata`.
     ["crates/server/Cargo.toml", ["rust_server", "rust_tools_wasm"]],
     ["crates/ai/Cargo.toml", ["rust_server", "rust_ai", "rust_ai_slow", "rust_tools_wasm", "rust_sims"]],
-    ["scripts/build-wasm.sh", ["rust_tools_wasm"]], // #6298's shellcheck lint
+    // The tools' tests build on the scans' library; the scans themselves are their own job's (#9544).
+    ["crates/scans/src/lib.rs", ["rust_tools_wasm", "rust_sims"]],
+    ["crates/tools/README.md", ["rust_tools_wasm"]],
   ];
   const groups = (...files: string[]): Name[] => onFor(...files).filter((name) => (RUST as readonly Name[]).includes(name));
   for (const [file, expected] of GROUPS) {
@@ -973,115 +970,48 @@ describe("scripts/ci-scope.sh", () => {
     "wrangler.jsonc",
     "apps/edge/src/index.ts",
     "infra/github.json",
+    // What only the scans or `rust (checks)` read (#9544).
+    "crates/scans/tests/acceptance.rs",
+    "crates/tools/comment-density.json",
+    "crates/cards/patches/pending/a-card-costs-less.json",
+    "crates/cards/patches/technical.json",
+    "docs/meditative-set.md",
+    "docs/stats-audit.md",
+    "e2e/README.md",
+    "e2e/cypress/e2e/01-hotseat-full-game.cy.ts",
+    "packages/engine/src/x.ts",
+    "ladder/x.ts",
+    "analysis/fixtures/dev-40.report.json",
+    "apps/web/src/audio/voice-manifest.json",
+    "apps/web/src/fx/wins/winCards.json",
+    "apps/web/src/routes/terms.tsx",
+    "spec/15-dungeon-run.md",
+    "spec/README.md",
+    "scripts/build-wasm.sh",
   ])("runs no Rust test group for %s, which no Rust test reads, unless something else turns them on", (file) => {
     expect(groups(file), file).toEqual([]);
     expect(groups(ENGINE, file), `engine + ${file}`).toEqual([...RUST]);
   });
 
-  it("#9215 plays no simulated game for what only acceptance.rs reads", () => {
-    const sims = (contents: Record<string, string>): boolean => {
+  it("#9544 compiles no tools' test and plays no simulated game for a line only the scans read, and runs the scans", () => {
+    for (const contents of [
+      { "crates/server/src/x.rs": '// a note\nlet p = req.Password;\nsqlx::query("delete from t");\n#[derive(Debug)]\n' },
+      { "crates/server/tests/api/x.rs": '#[test]\n#[ignore = "daily: a sweep"]\nfn x() { std::fs::read_to_string(path); }\n' },
+      { "apps/web/src/x.test.ts": '// a note\nconst t = readFileSync(join(ROOT, "x.json"), "utf8");\n' },
+      { "docs/architecture.md": "The I1\u2013I29 invariants hold.\n", "docs/stats-audit.md": "x\n" },
+    ] as Record<string, string>[]) {
       const { base, head } = changeFiles(contents);
-      return lines(base, head).rust_sims;
-    };
-    expect(sims({ "crates/server/src/x.rs": "// a note\ntracing::info!(%password);\n" })).toBe(false);
-    expect(sims({ "apps/web/src/x.ts": "// a note\n", "crates/tools/comment-density.json": "{}\n", "crates/tools/README.md": "x\n" })).toBe(false);
-    expect(sims({ "crates/scans/tests/acceptance.rs": "// a note\n" })).toBe(true);
-    expect(answerFor("crates/tools/README.md").rust_tools_wasm).toBe(true);
-    expect(answerFor("crates/tools/comment-density.json").rust_tools_wasm).toBe(true);
+      const { rust_tools_wasm, rust_sims, scans } = lines(base, head);
+      expect({ rust_tools_wasm, rust_sims, scans }, Object.keys(contents).join(" + ")).toEqual({ rust_tools_wasm: false, rust_sims: false, scans: true });
+    }
+    expect(answerFor("crates/tools/README.md").rust_sims).toBe(false);
     expect(answerFor("scripts/failures.py").rust_sims).toBe(true);
   });
 
-  it("runs the tools group when a diff adds a line acceptance.rs's scans read", () => {
-    const tools = (contents: Record<string, string>): boolean => {
-      const { base, head } = changeFiles(contents);
-      return lines(base, head).rust_tools_wasm;
-    };
-    expect(tools({ "crates/server/src/x.rs": 'const X: &str = include_str!("x.json");\n' })).toBe(true);
-    expect(tools({ "crates/server/src/x.rs": 'const X: &[u8] = include_bytes!("x.bin");\n' })).toBe(true);
-    expect(tools({ "crates/server/tests/api/x.rs": "let s = std::fs::read_to_string(path);\n" })).toBe(true);
-    expect(tools({ "crates/server/src/x.rs": 'const X: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/x.json");\n' })).toBe(true);
-    expect(tools({ "apps/web/src/x.test.ts": 'const t = readFileSync(join(ROOT, "x.json"), "utf8");\n' })).toBe(true);
-    // acceptance.rs holds every ignore to the daily form (super.yml's daily tests).
-    expect(tools({ "crates/server/src/x.rs": '#[test]\n#[ignore = "daily: a sweep"]\nfn x() {}\n' })).toBe(true);
-    // acceptance.rs holds every `preview_sets(&[…])` to a set that has not shipped (R1420, #2257).
-    expect(tools({ "crates/server/tests/x.rs": "let _preview = preview_sets(&[SetName::Boss]);\n" })).toBe(true);
-    // acceptance.rs holds comment density to its ceiling (#5312).
-    expect(tools({ "apps/web/src/x.ts": "// a note\n" })).toBe(true);
-    expect(tools({ "crates/server/src/x.rs": "/* a note */\n" })).toBe(true);
-    // A line added to a block or JSDoc comment starts with `*` and holds no marker.
-    expect(tools({ "apps/web/src/x.ts": " * more words of a doc comment\n" })).toBe(true);
-    expect(tools({ "apps/web/src/x.test.ts": "export const x = 1;\n" })).toBe(false);
-    expect(tools({ "crates/server/src/x.rs": "pub const X: u32 = 1;\n" })).toBe(false);
-    expect(tools({ "docs/x.json": "readFileSync(\n" })).toBe(false);
-  });
-
-  it("runs the tools group when a diff adds a line under crates/server/src that R5715000's password scan reads (#5863)", () => {
-    const tools = (contents: Record<string, string>): boolean => {
-      const { base, head } = changeFiles(contents);
-      return lines(base, head).rust_tools_wasm;
-    };
-    expect(tools({ "crates/server/src/x.rs": "tracing::info!(%password);\n" })).toBe(true);
-    expect(tools({ "crates/server/src/x.rs": "let p = req.Password;\n" })).toBe(true);
-    expect(tools({ "crates/server/src/x.rs": "#[derive(Debug)]\n" })).toBe(true);
-    expect(tools({ "apps/web/src/x.ts": "console.log(password);\n" })).toBe(false);
-    expect(tools({ "crates/server/tests/x.rs": "let password = 1;\n" })).toBe(false);
-    expect(tools({ "crates/server/src/x.rs": "pub const X: u32 = 1;\n" })).toBe(false);
-  });
-
-  it("runs the tools group when a diff adds a line under crates/server/src that runs SQL, which acceptance.rs holds to db_store (#8554)", () => {
-    const tools = (contents: Record<string, string>): boolean => {
-      const { base, head } = changeFiles(contents);
-      return lines(base, head).rust_tools_wasm;
-    };
-    expect(tools({ "crates/server/src/x.rs": 'sqlx::query("delete from t")\n' })).toBe(true);
-    expect(tools({ "crates/server/src/x.rs": "let n = sqlx::query_scalar::<_, i64>(SQL);\n" })).toBe(true);
-    expect(tools({ "crates/server/src/x.rs": "sqlx::raw_sql(SQL)\n" })).toBe(true);
-    expect(tools({ "crates/server/src/x.rs": "use sqlx::Executor;\n" })).toBe(true);
-    expect(tools({ "crates/server/src/x.rs": "    use sqlx::{\n" })).toBe(true);
-    expect(tools({ "crates/server/tests/x.rs": 'sqlx::query("delete from t")\n' })).toBe(false);
-    expect(tools({ "crates/server/src/x.rs": "let pool = sqlx::postgres::PgPoolOptions::new();\n" })).toBe(false);
-  });
-
-  it("#7244 runs the tools group when a diff adds a line naming an invariant range, which its scan reads", () => {
-    const tools = (contents: Record<string, string>): boolean => {
-      const { base, head } = changeFiles(contents);
-      return lines(base, head).rust_tools_wasm;
-    };
-    // The en dash is an escape and the hyphen range is concatenated, so this file holds no
-    // literal range for acceptance.rs's own scan.
-    const enDash = "The I1\u2013I29 invariants hold.\n";
-    const hyphen = `The I1-${"I29"} invariants hold.\n`;
-    expect(tools({ "docs/architecture.md": enDash })).toBe(true);
-    expect(tools({ "spec/02-core-systems.md": hyphen })).toBe(true);
-    expect(tools({ "docs/architecture.md": "Some words about the design.\n" })).toBe(false);
-  });
-
-  it("runs the tools group when a diff removes code from a source the comment-density ratchet counts (#5312)", () => {
-    // Shortening code alone raises density.
-    const SRC = ["apps/web/src/x.ts", "crates/server/src/x.rs", "apps/web/src/x.test.ts"];
-    const original = "// a note\nexport const a = 1;\nexport const b = 2;\n";
-    const edit = (file: string, text: string): boolean => {
-      git("checkout", "-q", "-b", "scope-density", "base");
-      try {
-        mkdirSync(dirname(join(repo, file)), { recursive: true });
-        writeFileSync(join(repo, file), original);
-        git("add", "-A");
-        git("commit", "-q", "-m", "source");
-        const before = git("rev-parse", "HEAD");
-        writeFileSync(join(repo, file), text);
-        git("add", "-A");
-        git("commit", "-q", "-m", "edit");
-        return lines(before, git("rev-parse", "HEAD")).rust_tools_wasm;
-      } finally {
-        git("checkout", "-q", "-f", "main");
-        git("branch", "-q", "-D", "scope-density");
-      }
-    };
-    for (const file of SRC) {
-      expect(edit(file, "// a note\nexport const a = 1;\n"), `${file} drops a line of code`).toBe(true);
-      expect(edit(file, "// a note\nexport const a = 1;\nexport const b = 22;\n"), `${file} changes a line of code`).toBe(true);
-      expect(edit(file, "export const a = 1;\nexport const b = 2;\n"), `${file} drops a comment`).toBe(false);
-      expect(edit(file, `${original}export const c = 3;\n`), `${file} adds code`).toBe(false);
+  it("#9544 builds the server wherever e2e smoke boots it, and nowhere else", () => {
+    for (const file of [ENGINE, "apps/web/src/main.tsx", "crates/server/src/api/queue.rs", "docs/architecture.md", "crates/cards/patches/technical.json"]) {
+      const { e2e, server_build } = answerFor(file);
+      expect(server_build, file).toBe(e2e);
     }
   });
 
@@ -1095,7 +1025,7 @@ describe("scripts/ci-scope.sh", () => {
     "crates/cards/patches/order.json",
     "crates/server/.env.example",
   ];
-  const SHIP_ON: Name[] = ["full", "rust_cards_lib", "rust_cards", "rust_server", "rust_tools_wasm", "rust_sims"];
+  const SHIP_ON: Name[] = ["full", "rust_cards_lib", "rust_cards", "rust_server", "rust_tools_wasm"];
 
   it("#4094 runs only the cards, server and tools groups for a patches ship diff", () => {
     expect(onFor(...SHIP)).toEqual(SHIP_ON);

@@ -153,9 +153,8 @@ class Timing(unittest.TestCase):
         self.assertFalse(duration.ended(job("j", conclusion="cancelled")))
         self.assertFalse(duration.ended(job("e2e all (1/8)")))
         self.assertFalse(duration.ended(job("e2e component (chrome, 1/3)")))
-        # A pull request's daily-size checks (#6014): slow by design, as the daily run's are.
-        self.assertFalse(duration.ended(job("rust (fuzz, daily size 1/4)")))
-        # The changed daily tests, in a job per part (#6182).
+        # A pull request's run of the daily tests it changes, in a job per part (#6182): slow by design, as
+        # the daily run's are.
         for part in ("ai", "tools", "others"):
             self.assertFalse(duration.ended(job(f"rust (daily tests, {part})")), part)
         self.assertTrue(duration.ended(job("rust (fuzz slice 1/4)")))

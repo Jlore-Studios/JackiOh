@@ -53,10 +53,11 @@ The two, like the bots' state branches (`_bot-state`, `_bot-journal`, `_bot-usag
 
 1. A pull request merges into `main` through the merge queue (branch protection requires the five
    CI checks).
-2. CI runs again on the push to main, for every piece the queue's build of that same commit skipped:
-   a piece it already passed there is not run twice (#3564, `.github/ci/main_scope.py`), and
-   anything it cannot tell runs everything. The deploy rehearsal always runs again, since the
-   `deploy-image` artifact a deploy loads comes from this run alone. Every six hours `promote-staging.yml`
+2. CI runs again on the push to main, for what only this run leaves behind (`.github/ci/main_scope.py`): the
+   release binaries' cache entries and, when the commit changes what the server's image is built from, the
+   deploy rehearsal, whose `deploy-image` artifact a deploy loads. A piece the queue's build of that same
+   commit passed is not run twice (#3564); one it skipped runs once every `BACKSTOP_HOURS` (#9544); and
+   anything it cannot tell runs everything. Every six hours `promote-staging.yml`
    (`scripts/promote-staging.sh`) fast-forwards `_staging` to main's newest commit whose CI passed: its
    merge-queue build, which ends before `main` moves, or its push-to-main run (#6039); it never moves
    it backwards. GitHub fires this repository's schedules late, so each push to `main` and each green

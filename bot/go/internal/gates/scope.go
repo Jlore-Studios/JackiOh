@@ -55,10 +55,10 @@ const Everything = Workspace + " --features jackioh-engine/testkit,jackioh-engin
 const EverythingName = "every crate"
 
 // OneBuild are the crates whose groups all build here at Cargo.toml's opt-levels. CI compiles the
-// server's groups in two builds on two runners (rust-test.toml's `server` and `server practice`), which
-// differ only in how the engine and the cards are optimized; one runner would compile the engine, the
-// cards, the AI and the server's tests twice. At the opt-level kept, a compile takes 14 s longer than at
-// the other and the tests run no faster (rust-test.toml), so one build costs less than the two.
+// server's groups on a runner of their own, on an engine and cards optimized less than Cargo.toml says
+// (rust-test.toml); one runner that also compiles the cards', the AI's or the tools' groups would compile the
+// engine, the cards and the AI twice. At the opt-level kept, a compile takes 14 s longer than at the other and
+// the tests run no faster, so one build costs less than the two.
 var OneBuild = []string{"jackioh-server"}
 
 // ScopeSeconds bounds each command the scope reads (ci-scope.sh, matrix.py, `cargo metadata`).

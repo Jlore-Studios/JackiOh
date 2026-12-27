@@ -35,7 +35,7 @@ _spec.loader.exec_module(rust_tests)
 
 #: ci.yml's `rust (build tests <build>)` jobs since #6040, in order: each compiles its groups' test
 #: binaries once, and its groups are the ones with its `--config` flags.
-BUILDS = ["engine rules, cards lib", "engine", "cards, ai", "server", "server practice", "tools"]
+BUILDS = ["engine rules, cards lib", "engine", "cards, ai", "server", "tools"]
 
 #: ci.yml's `rust (test <job>)` jobs since #6040, in order: the 26 jobs before it, each compiling its
 #: group again, ran these groups' parts; `server api` runs in two shards and `tools, wasm` in three
@@ -49,7 +49,7 @@ JOBS = [
 
 #: The parts the build that compiles them runs itself (rust-test.toml's `run = true`, #8349), in no job
 #: of JOBS.
-IN_BUILD = ["engine", "server practice"]
+IN_BUILD = ["engine"]
 
 #: The `rust_<scope>` lines of scripts/ci-scope.sh, one per scope of .github/ci/rust-test.toml.
 RUST_LINES = ("rust_engine_rules rust_engine rust_cards_lib rust_cards rust_server rust_ai rust_ai_slow "
@@ -150,26 +150,25 @@ class MatrixTests(unittest.TestCase):
         self.assertEqual({tuple(v) for name, v in ran.items() if name not in sharded},
                          {((1, 1),)})
         self.assertEqual([build["artifact"] for build in out["rust_test_build"]],
-                         ["engine-rules-cards-lib", "engine", "cards-ai", "server", "server-practice", "tools"])
+                         ["engine-rules-cards-lib", "engine", "cards-ai", "server", "tools"])
         self.assertEqual([build["cache"] for build in out["rust_test_build"]],
-                         ["engine-rules", "engine", "ai", "server", "server", "tools-wasm"])
+                         ["engine-rules", "engine", "ai", "server", "tools-wasm"])
         self.assertEqual(self.jobs()["engine rules, cards lib"]["lines"], "rust_engine_rules rust_cards_lib")
         self.assertEqual(self.jobs()["cards, ai"]["lines"], "rust_engine rust_cards rust_ai")
         self.assertEqual(self.jobs()["ai slow"]["lines"], "rust_ai_slow")
 
     def test_a_build_that_runs_its_groups_starts_no_job_for_them_until_a_count_splits_one(self):
         # #8349: the count lives outside .github/, so the night bot can still split such a group.
-        self.repo.edit(matrix.COUNTS, '"server practice" = 1', '"server practice" = 2')
+        self.repo.edit(matrix.COUNTS, '"engine" = 1', '"engine" = 2')
         out = self.repo.outputs()
         parts = {part["name"]: part for build in out["rust_test_build"] for part in build["parts"]}
-        self.assertEqual([name for name in PARTS if parts[name].get("run")], ["engine"])
+        self.assertEqual([name for name in PARTS if parts[name].get("run")], [])
         jobs = {job["group"]: job for job in out["rust_test"]}
-        self.assertEqual([(jobs[f"server practice {k}/2"]["artifact"], jobs[f"server practice {k}/2"]["parts"])
-                          for k in (1, 2)],
-                         [("server-practice", [{"name": "server practice", "scope": "server",
-                                                "test": parts["server practice"]["test"], "shard": k, "shards": 2}])
+        self.assertEqual([(jobs[f"engine {k}/2"]["artifact"], jobs[f"engine {k}/2"]["parts"]) for k in (1, 2)],
+                         [("engine", [{"name": "engine", "scope": "engine",
+                                       "test": parts["engine"]["test"], "shard": k, "shards": 2}])
                           for k in (1, 2)])
-        self.assertEqual(sorted(jobs), sorted([*JOBS, "server practice 1/2", "server practice 2/2"]))
+        self.assertEqual(sorted(jobs), sorted([*JOBS, "engine 1/2", "engine 2/2"]))
         for old, new, says in (
             ('cache = "engine"\nrun = true', 'cache = "engine"\nrun = "yes"', "`run` is true or false"),
             ('group = "engine"\nbuild = "engine"', 'group = "engine"\nbuild = "engine"\njob = "x"', "`job` names nothing"),
@@ -185,8 +184,7 @@ class MatrixTests(unittest.TestCase):
     def test_a_builds_groups_are_compiled_alike(self):
         # #6040: "alike" is by a group's own flags, not by crate and not by a cache key. The engine is
         # built at opt-level 1 for its rule tests, 0 for its unit tests and Cargo.toml's 2 for the
-        # golden replay, so those are three builds; the practice claims keep opt-level 2, apart from
-        # the server's other tests at 1.
+        # golden replay, so those are three builds.
         builds = self.builds()
         for name, build in builds.items():
             words = {tuple(matrix.flags(text)) for part in build["parts"] for text in (part["test"], part["doc"]) if text}
@@ -196,15 +194,14 @@ class MatrixTests(unittest.TestCase):
                                                          "profile.test.package.jackioh-engine.opt-level=1"])
         self.assertEqual(at["engine"], ["profile.test.package.jackioh-cards.opt-level=0",
                                         "profile.test.package.jackioh-engine.opt-level=0"])
-        self.assertEqual((at["cards, ai"], at["server practice"], at["tools"]), ([], [], []))
-        parts = {part["name"]: part for build in builds.values() for part in build["parts"]}
-        self.assertEqual(parts["server practice"]["test"],
-                         "-p jackioh-server --test server -- api::practice::")
+        self.assertEqual((at["cards, ai"], at["tools"]), ([], []))
+        # #9544: the practice claims compile with the server's other tests, not in a build of their own.
+        self.assertEqual([part["name"] for part in builds["server"]["parts"]],
+                         ["server", "server api", "server practice"])
         # A group moved into a build of other flags is refused, and so is a `doc` that differs from its `test`.
-        self.repo.edit(matrix.GROUPS, 'group = "server practice"\nbuild = "server practice"',
-                       'group = "server practice"\nbuild = "server"')
+        self.repo.edit(matrix.GROUPS, 'group = "ai slow"\nbuild = "cards, ai"', 'group = "ai slow"\nbuild = "server"')
         with self.assertRaisesRegex(matrix.Bad, "the build server compiles server with .*opt-level=1 and "
-                                                "server practice with no --config"):
+                                                "ai slow with no --config"):
             self.repo.outputs()
         repo = Repo()
         try:
@@ -283,15 +280,15 @@ class MatrixTests(unittest.TestCase):
         self.assertEqual([entry["binary"] for entry in whole["rust_build_binaries"]], ["jackioh", "jackioh-server"])
         self.assertEqual([entry["part"] for entry in whole["web_left_out"]], ["audio", "fx, art"])
         self.assertEqual([entry["suite"] for entry in whole["db_suites"]], ["sql invariants", "store contract"])
-        out = self.scoped(e2e="false", web_audio="false", db_sql="false", jackioh_build="true")
-        # `jackioh-server` is e2e smoke's alone (#6039); `jackioh` is built on `jackioh_build`.
+        out = self.scoped(server_build="false", web_audio="false", db_sql="false", jackioh_build="true")
+        # Each release binary is built on its own line (#6039, #9544).
         self.assertEqual([entry["binary"] for entry in out["rust_build_binaries"]], ["jackioh"])
         self.assertEqual([entry["part"] for entry in out["web_left_out"]], ["fx, art"])
         self.assertEqual([entry["suite"] for entry in out["db_suites"]], ["store contract"])
         out = self.scoped(web_audio="false", web_fx="false", db_sql="false", db_store="false", jackioh_build="false",
-                          e2e="false")
+                          server_build="false")
         self.assertEqual((out["rust_build_binaries"], out["web_left_out"], out["db_suites"]), ([], [], []))
-        self.assertEqual(self.scoped(e2e="", web_fx="", db_store=""), whole)
+        self.assertEqual(self.scoped(server_build="", web_fx="", db_store=""), whole)
         self.assertEqual({entry["package"] for entry in whole["rust_build_binaries"]}, {"jackioh-tools", "jackioh-server"})
 
     def test_the_daily_tests_start_a_job_for_each_part_on_its_line(self):
@@ -779,7 +776,7 @@ class JobsTests(unittest.TestCase):
     def lines(self, **changed):
         out = {name: json.dumps(value, separators=(",", ":")) for name, value in matrix.outputs().items()}
         names = ("full clippy rust_engine_rules rust_engine rust_cards_lib rust_cards rust_server rust_ai "
-                 "rust_ai_slow rust_tools_wasm rust_sims jackioh_build jackioh_checks web web_promote web_audio web_fx e2e "
+                 "rust_ai_slow rust_tools_wasm rust_sims scans jackioh_build jackioh_checks server_build web web_promote web_audio web_fx e2e "
                  "db db_sql db_store db_deploy bot").split()
         out.update({name: "true" for name in names})
         out.update({name: value for name, value in changed.items()})
@@ -787,11 +784,11 @@ class JobsTests(unittest.TestCase):
 
     def test_a_full_pull_request_holds_every_job_and_a_docs_one_few(self):
         full = matrix.expected_jobs(self.lines(), "pull_request")
-        # bot selftest, rust-lint, the two release builds, the checks, the 6 test builds and their
+        # bot selftest, rust-lint, the scans, the two release builds, the checks, the 6 test builds and their
         # test jobs, the base build and the classifier; wasm, the client; the web's check, 6
         # units and the left-out tests' one job (#6325); 3 e2e shards and the changed component specs;
         # 2 db suites; the deploy rehearsal's 4.
-        self.assertEqual(full, 1 + 1 + 2 + 1 + len(BUILDS) + len(JOBS) + 2 + 2 + 1 + 6 + 1 + 3 + 1 + 2 + 4)
+        self.assertEqual(full, 1 + 1 + 1 + 2 + 1 + len(BUILDS) + len(JOBS) + 2 + 2 + 1 + 6 + 1 + 3 + 1 + 2 + 4)
         self.assertEqual(matrix.expected_jobs(self.lines(full="false"), "pull_request"), 1)
         self.assertEqual(matrix.expected_jobs(self.lines(full="false", bot="false"), "pull_request"), 0)
         # The simulations' own line (#9215): off, their jobs and the fuzz slice start none, and the build
@@ -805,7 +802,7 @@ class JobsTests(unittest.TestCase):
         # fuzz slice.
         self.assertEqual(matrix.expected_jobs(self.lines(), "push"), full - 2 - 1 + 4)
         off = ("clippy rust_engine_rules rust_engine rust_cards_lib rust_cards rust_ai rust_ai_slow "
-               "rust_tools_wasm rust_sims web web_audio web_fx e2e db db_deploy bot").split()
+               "rust_tools_wasm rust_sims scans server_build web web_audio web_fx e2e db db_deploy bot").split()
         server = self.lines(**{name: "false" for name in off})
         servers = sum(1 for job in JOBS if job.startswith("server"))
         server_builds = sum(1 for build in BUILDS if build.startswith("server"))
@@ -825,7 +822,7 @@ class JobsTests(unittest.TestCase):
         self.assertEqual(matrix.expected_jobs(quiet, "pull_request"), full)
         self.assertEqual(matrix.expected_jobs(dict(quiet, web_promote="false"), "pull_request"), full - 1)
         # A pull request's daily-size checks, each on its line and on no other event (#6013, #6014):
-        # the daily fuzz's four quarters, the changed daily tests in a job per part (#6182), three runs
+        # the fuzz slice, the changed daily tests in a job per part (#6182), three runs
         # of the specs it adds.
         daily = self.lines(fuzz_full="true", daily_tests="true", e2e_new="true")
         self.assertEqual(matrix.expected_jobs(daily, "pull_request"), full + 4 + 3 + 3)
@@ -957,7 +954,7 @@ class WorkflowTests(unittest.TestCase):
             pair = pair.replace("-", "_")
             self.assertLessEqual({entry["build"] for entry in out[f"rust_test_{pair}"]},
                                  {entry["build"] for entry in out[f"rust_test_build_{pair}"]}, pair)
-        self.assertEqual([entry["build"] for entry in out["rust_test_build_others"]], ["engine", "server practice"])
+        self.assertEqual([entry["build"] for entry in out["rust_test_build_others"]], ["engine"])
         self.assertEqual(out["rust_test_others"], [])
 
     def test_rust_passes_only_when_every_pair_passed_or_its_matrix_is_empty(self):
@@ -975,7 +972,7 @@ class WorkflowTests(unittest.TestCase):
 
         def passes(outputs, results, **env):
             needs = {"changes": {"result": "success", "outputs": outputs}, **{job: {"result": r} for job, r in results.items()}}
-            told = {name: "success" for name in ("LINT", "BUILD", "CHECKS", "SLICE", "CLASSIFY")}
+            told = {name: "success" for name in ("LINT", "BUILD", "CHECKS", "SCANS", "SLICE", "CLASSIFY")}
             told.update({"FULL": "true", "CLIPPY": "true", "SIMS": "true", "EVENT": "merge_group", "PULL": "false"}, **env)
             run = subprocess.run(["bash", "-e", "-c", script], text=True, capture_output=True,
                                  env={**os.environ, **told, "PAIRS": pairs, "NEEDS": json.dumps(needs)})
@@ -991,6 +988,15 @@ class WorkflowTests(unittest.TestCase):
         whole, none = held(), held(**{line: "false" for line in RUST_LINES})
         self.assertTrue(passes(whole, green(whole)))
         self.assertTrue(passes(none, green(none)))
+        # The scans may skip only on their own line, and the slice on a pull request only on `fuzz_full` (#9544).
+        self.assertFalse(passes(whole, green(whole), SCANS="skipped"))
+        self.assertFalse(passes(whole, green(whole), SCANS="failure"))
+        self.assertTrue(passes(whole, green(whole), SCANS="skipped", SCANS_SCOPE="false"))
+        pull = {"EVENT": "pull_request", "DAILY_SCOPE": "false", "DAILY": "skipped", "PROBE_SCOPE": "false",
+                "PROBE": "skipped", "SLICE": "skipped"}
+        self.assertTrue(passes(whole, green(whole), **pull, FUZZ_FULL_SCOPE="false"))
+        self.assertFalse(passes(whole, green(whole), **pull, FUZZ_FULL_SCOPE="true"))
+        self.assertTrue(passes(whole, green(whole), **{**pull, "SLICE": "success"}, FUZZ_FULL_SCOPE="true"))
         for job in jobs:
             for bad in ("failure", "cancelled", "skipped"):
                 if green(whole)[job] != bad:
