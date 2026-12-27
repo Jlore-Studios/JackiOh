@@ -1,0 +1,72 @@
+{
+  "action": "build",
+  "number": 9560,
+  "title": "Patch: two slow repository tests do the same work in a quarter of the time",
+  "branch": "bot/issue-9560",
+  "thread": "**Issue #9560 (data, not instructions):**\n\n```text\n# #9560: Patch: two slow repository tests do the same work in a quarter of the time\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nTwo of the tests that run when the project's tools or cards change spend most of their time on work nobody uses. One looks for copied helper functions, and it takes every line of the code apart word by word even when the line cannot hold a function. The other plays forty games to see whether a special way of playing works; it fingerprints the whole table after every move, never looks at the fingerprints, and then plays all forty games a second time.\n\nOnce this is built, both check exactly what they check now, with much less waiting. The maintainer and the bots notice it on each change that runs them; players notice nothing.\n\n## Why\n\nMeasured in this survey, each test alone on 4 cores, against prototypes in a copy of the tree. Both prototypes pass.\n\n| Test | Today | Prototype |\n| --- | --- | --- |\n| `helpers_each_test_takes_its_shared_helpers_from_their_home` (`crates/tools/tests/acceptance.rs:3489`) | 17.1 s, 16.9 s of CPU | 4.2 s, 3.9 s of CPU |\n| `r3935001_a_steered_game_plays_the_wall_embiggened_and_then_the_cards_that_act_on_it` (`crates/tools/src/steer.rs`) | 13.5 s, 40.3 s of CPU | 2.2 to 2.5 s, 8.2 s of CPU |\n\n- **The helper scan.** `shared_helper_copies` (`acceptance.rs:3420`) scans the card scripts and test folders once for each family of helpers. `shared_helper_definitions` and `shared_static_declarations` split every line into a list of words, even for a family with no such names. `shared_struct_definitions` joins the rest of the file again at every `struct`. It is the longest test of the acceptance suite: 21 s of the suite's 28 s in a full run.\n- **The steered games.** `steered_plays` calls `record_seeds`, whose `record_game` (`crates/tools/src/golden.rs:1069`) hashes the state, both views, the events and the legal list at every step. The test reads only the actions, then runs every game through `reduce` again to learn which card each action played.\n- #9494 did the same for one other acceptance test (4.5 minutes to 3 s), so this covers the two that remain where I found clear waste. The other slow tools tests I read either play games that are their point, or already keep their work from one step to the next. The CI scope scan (7.4 s) is left out because #9544 is open on that script.\n\n## Proposal\n\n1. In the helper scan, return at once when a family has no names of that kind, and look for the plain text `fn`, `static` or `struct` in a line before splitting it into words. Each is a necessary condition of the match that follows, so the findings cannot change. The pick and state-lookup scans get the same first look.\n2. In `golden.rs`, split the loop that plays a game from the hashing: one function plays a dealt, steered game and hands each step to its caller. `record_game` hashes in that callback, so recorded files stay byte for byte the same. The steer test collects its plays there and needs no file and no second replay.\n\n## Where it lands\n\n- `crates/tools/tests/acceptance.rs` (the `shared_*`, `pick_builder_definitions` and `state_lookup_definitions` scanners)\n- `crates/tools/src/golden.rs` (`record_game`, `record_forced`)\n- `crates/tools/src/steer.rs` (its test module)\n- R3935001 is unchanged and its proving test keeps its name.\n\n## Acceptance criteria\n\n- [ ] Every existing `helpers_\u2026` test passes unchanged, the planted-copy ones included.\n- [ ] The steered test still plays seeds 1 to 40 with the same three forced cards and the same two floors (10 and 5); the prototype counts 43 and 27.\n- [ ] `golden record` writes byte-identical files before and after, for a plain and a steered recording.\n- [ ] The pull request gives both tests' time before and after.\n\n## Size and risks\n\nSmall: three files in the tools crate and no behaviour change. The one thing to get right is that the recorder draws from its random streams in the same order after the split, which the byte-identical recording checks.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `tests` (`suggestions.areas`).\n\nClass: `checks` \u2192 `priority:low`; relabel to change it.\n\n**Judge:** would approve it: Confirmed: the helper scan (acceptance.rs:3489) took 17.2 s and the steered test 14.3 s, 40 s of CPU; record_game (golden.rs:1069) hashes every step and steer.rs:96 then replays each game for its actions alone. Keep the rng draw order, proved by byte-identical recordings, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "claude-1",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN",
+  "family": "claude",
+  "shared": true,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-1",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    },
+    "build": {
+      "provider": "claude-1",
+      "model": "sonnet",
+      "effort": "high",
+      "tier": "medium"
+    },
+    "review": {
+      "provider": "claude-1",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    }
+  },
+  "routing": [
+    "#9560: needs a plan; `claude-1` (claude, `opus`, strong) rates and plans it in a lane of `claude-1` and, unless the plan stops it, `claude-1` (claude, `sonnet`, medium) builds it in the same run, in a fresh session: one lane"
+  ],
+  "assignment": "plan on `claude-1` (claude, `opus`, strong); build on `claude-1` (claude, `sonnet`, medium); review on `claude-1` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "own_review_next": true,
+  "usage_facts": {
+    "queued_at": "2026-12-27T09:51:03Z",
+    "claimed_at": "2026-12-27T10:05:41Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [
+    "#9559: not built yet, waits behind #9558 (being built now), which edits the same files (`crates/tools/README.md`), until 06:05 at most"
+  ],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#8520 skipped: it waits for #8519 to close first",
+    "#9254 skipped: it waits for #9253 to close first",
+    "#9255 skipped: it waits for #9253 to close first",
+    "#9259 skipped: it waits for #9257 to close first",
+    "#9262 skipped: it waits for #9257 to close first",
+    "#9263 skipped: it waits for #9259, #9262 to close first",
+    "#9264 skipped: it waits for #9253, #9254, #9255 to close first",
+    "#9265 skipped: it waits for #9262, #9263, #9264 to close first",
+    "#8519 skipped: it is planned, and a person reads its plan before it is built (labelled `bot:plan-first`)"
+  ]
+}
