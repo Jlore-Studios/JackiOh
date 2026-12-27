@@ -41652,6 +41652,19 @@
         "why": "no line of the rule holds: three files (a shell CI map, one text scan and web test rows), with no engine, AI, migration or cross-crate design work"
       },
       "failures": 0,
+      "file_wait": {
+        "behind": [
+          9648,
+          9627
+        ],
+        "building": [],
+        "ends": "2026-12-27T23:53:06Z",
+        "paths": [
+          "scripts/ci-scope.sh",
+          "crates/scans/tests/acceptance.rs"
+        ],
+        "since": "2026-12-27T21:53:06Z"
+      },
       "forced": false,
       "handoff": {
         "at": "2026-12-27T21:21:47Z",
