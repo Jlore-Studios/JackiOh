@@ -579,6 +579,7 @@ whole of what it can reach. Legacy `anon` JWT keys still work and are compatibil
 | `SUPABASE_URL` | yes | project URL for admin auth calls and the JWKS default | Dashboard → Project Settings → Data API |
 | `SUPABASE_SECRET_KEY` | yes | `sb_secret_…`; maps to `service_role` and **bypasses every RLS policy** | Dashboard → Project Settings → API Keys → Secret key |
 | `DATABASE_URL` | yes | direct Postgres; the transactions the Data API cannot express (§9.4 redemption, `saveLoadout`, §9.5 ticket claim) | Dashboard → Project Settings → Database → Connection string → URI |
+| `DATABASE_POOL_MAX` | no (`10`) | #9580: the most connections the server's Postgres pool holds, 5 to 100; anything else refuses the boot | `docs/deploy-cloudflare.md` section 5, A busy day |
 | `SUPABASE_JWKS_URL` | no | defaults to `${SUPABASE_URL}/auth/v1/.well-known/jwks.json`; verifies browser JWTs (RS256/ES256) | derived |
 | `SUPABASE_JWT_SECRET` | no | legacy HS256 fallback; discouraged | Dashboard → Project Settings → JWT Keys |
 | `CODE_PEPPER` | yes, ≥32 chars | HMAC pepper for `invite_codes.code_hash` and `code_attempts.ip_hash` | `openssl rand -base64 48`; rotating it invalidates unredeemed codes |

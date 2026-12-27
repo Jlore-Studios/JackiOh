@@ -198,7 +198,7 @@ never state, so a hidden card cannot be named by it.
   `data/zh-CN.json` (English sentence to words; a key with `{name}` tokens also matches a finished sentence,
   as the engine's quest texts arrive); the web's UI strings stay in `apps/web/src/i18n/`.
 - **What the rules box prints** is decided here too: `text` (the whole), `short` (a card's short form, issues
-  #814 and #1017: `data/short-forms.json`), `summit` (the Summit's header and the next Ascent line), `questBox`
+  #814 and #1017: `data/short-forms.json`, whose `names` say which card each shortened name links, R9650000), `summit` (the Summit's header and the next Ascent line), `questBox`
   (a Quest's one stage, R2450000) and `clamp`. Whether the text fits its box is the client's layout.
 - **A Heroic face** (R8395000) prints its `Heroic:` line and not its options' lines, except the lines of the
   options a card on the field kept (`InPlay.heroic`, R5865403). The words of the others are `heroicOptions` (a
@@ -591,7 +591,7 @@ OrderedDataStore and a MemoryStore and calls the same code through `ranked::appl
 | `glicko2` | the hidden rating: `glicko2_period`, `rate_game_scored`, `widen_for_promotions`, Glickman's steps in his order | R603, R1843004, R1560000 |
 | `ladder` | the visible ladder: `place_of`, `percentile_of`, `target_ladder`, `pip_delta`, `apply_ranked_game`, `jlorious_order`, `visible_rank`, `peak_badge` and the shapes `SeasonRank`, `Standing`, `VisibleRank`, `PeakBadge`, `Ladder` | R605 to R608, R2778000 |
 | `season` | `season_id_of`, `plan_season` (which season a build plays in, from the seasons that exist and the time), `soft_reset` | R609 |
-| `game` | `decide(&RateGameInput) -> RatedDecision`: one rated game, as data | R603 to R611, R640000, R672, R1560000, R1843004, R3074001 |
+| `game` | `decide(&RateGameInput) -> RatedDecision`: one rated game, as data; `rated_sides` and `decide_among`, for a ladder read in part | R603 to R611, R640000, R672, R1560000, R1843004, R3074001 |
 | `board` | `SeasonStanding`, `RatingRecord`, `sort_key`: the leaderboard's integer | R608, R612, R1436, R3074001 |
 | `battlegrounds` | ranked Battlegrounds, on ratings of its own: `rate_lobby` (what each place does), `form_lobby` and `company` (who starts together), `choose_bots` (who fills the seats left), `choose_career` (which bots play a game of their own) | R9257000 to R9257002 |
 
@@ -602,6 +602,9 @@ OrderedDataStore and a MemoryStore and calls the same code through `ranked::appl
   bystanders' Jlorious peaks, the people who may be owed the Jlorious card back, and the rating records. It reads no
   store, clock or environment, and its floating point is the server's own to the bit (same functions, same order of
   operations): ratings are stored.
+- **`decide_among`** is `decide` for a host that does not read the whole ladder (#9579): `standings` holds both sides'
+  rows and every row from `jlorious_floor()` up, and a `PlacedCounts` per side says how that side's new rating
+  (`rated_sides`) compares to the placed rows left out. It answers as `decide` does over the whole ladder.
 - **The season's dates come in.** `plan_season(seasons, patch_version, now_ms)` names the season and when it starts;
   the first season of all resets nothing, every later one soft-resets each ladder's rated players (`soft_reset`) in
   the transaction that creates it. Seasons are the only thing that ages a rating: there is no separate decay, only

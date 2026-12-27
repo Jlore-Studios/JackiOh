@@ -1139,6 +1139,7 @@ describe("R9562000 a Rush keeps the phone's screen on", () => {
     expect(lock.live()).toBe(1);
     fireEvent.click(screen.getByTestId(puzzlesTestid.battleQueueLeave));
     expect(await screen.findByTestId(puzzlesTestid.battleLobby)).toBeInTheDocument();
+    await settle();
     expect(lock.live()).toBe(0);
 
     reply = () => refusal(409, "conflict", "you are in a match");

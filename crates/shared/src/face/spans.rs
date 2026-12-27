@@ -16,7 +16,7 @@ use jackioh_engine::wire::{CardDef, PreviewValue};
 use super::chinese::{chinese_def, radiant_word};
 use super::diff::TextRange;
 use super::glossary::{Token, entry, tokenize};
-use super::refs::{RADIANT_WORD, RefMatch, find_refs};
+use super::refs::{RADIANT_WORD, RefMatch, Shortened, find_named};
 use super::text::{Text, find_from};
 use super::tuning::number_title;
 use super::types::{RichText, Span};
@@ -26,6 +26,8 @@ use super::words::Words;
 pub struct Dressing<'a> {
     /// R279: the definitions `CardDef.refs` lists.
     pub refs: &'a [CardDef],
+    /// R9650000: what a written short form says of the cards it names; `None` for every other text.
+    pub shortened: Option<&'a Shortened>,
     /// R1301: a Chinese face's text names its references by their Chinese names.
     pub chinese: bool,
     pub values: &'a [PreviewValue],
@@ -351,17 +353,24 @@ fn merged(spans: Vec<Span>) -> Vec<Span> {
     out
 }
 
+/// R279, R1301: the names in `chars` that point at one of the dressing's cards.
+pub fn refs_in(chars: &[char], dressing: &Dressing<'_>) -> Vec<RefMatch> {
+    if dressing.refs.is_empty() {
+        return Vec::new();
+    }
+    let whole = Shortened::default();
+    let shortened = dressing.shortened.unwrap_or(&whole);
+    if dressing.chinese {
+        let converted: Vec<CardDef> = dressing.refs.iter().map(chinese_def).collect();
+        find_named(chars, &converted, shortened, radiant_word())
+    } else {
+        find_named(chars, dressing.refs, shortened, RADIANT_WORD)
+    }
+}
+
 pub fn spans_of(text: &Text, dressing: &Dressing<'_>, terms: bool, words: Words) -> Vec<Span> {
     let chars = &text.full;
-    // R279, R1301
-    let ref_matches: Vec<RefMatch> = if dressing.refs.is_empty() {
-        Vec::new()
-    } else if dressing.chinese {
-        let converted: Vec<CardDef> = dressing.refs.iter().map(chinese_def).collect();
-        find_refs(chars, &converted, radiant_word())
-    } else {
-        find_refs(chars, dressing.refs, RADIANT_WORD)
-    };
+    let ref_matches = refs_in(chars, dressing);
     let ref_spans: Vec<(usize, usize)> = ref_matches.iter().map(|found| (found.start, found.end)).collect();
     let mut wraps: Vec<Wrap> = ref_matches
         .into_iter()

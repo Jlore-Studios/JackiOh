@@ -105,13 +105,13 @@ declare
   -- Rush battles' rush_battles and rush_battle_challenges (0127, R8359001, R8359002), and a Battlegrounds game's
   -- battlegrounds_games and battlegrounds_seats (0132, R9256002, R9256005), its custom lobbies'
   -- battlegrounds_lobbies and battlegrounds_lobby_seats (0133, R9258000), and its ranked
-  -- battlegrounds_ratings and battlegrounds_tickets (0134, R9257000, R9257001).
+  -- battlegrounds_ratings and battlegrounds_tickets (0135, R9257000, R9257001).
   -- 0005, 0006, 0008, 0010, 0012, 0013, 0015, 0016, 0019, 0020, 0023, 0024, 0025, 0026, 0027, 0028,
   -- 0030, 0031, 0033, 0035, 0036, 0040, 0043, 0044, 0046, 0048, 0049, 0050, 0051, 0052, 0053, 0054,
   -- 0055, 0056, 0057, 0058, 0059, 0062, 0064, 0065, 0068, 0069, 0070, 0071, 0072, 0073, 0074, 0075,
   -- 0076 and 0079 add no table, 0082 drops custom_cards, which 0037 had added, and 0083, 0084, 0085, 0087, 0088 and
   -- 0091 add none, nor do 0094, 0095, 0096, 0098, 0099, 0100, 0101, 0102, 0103, 0104, 0109, 0110, 0112,
-  -- 0113, 0114, 0115 and 0116.
+  -- 0113, 0114, 0115, 0116 and 0134.
   -- The three loadout tables stay after 0007, unread and unwritten (R254), so they are still expected
   -- here.
   expected constant text[] := array[

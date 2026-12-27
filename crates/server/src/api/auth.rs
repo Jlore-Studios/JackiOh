@@ -316,6 +316,9 @@ pub(crate) async fn remove_account(app: &Arc<App>, caller: &Caller) -> Result<()
     }
 }
 
+/// `get_me`'s route, which `http::resolve_caller` matches to read what it answers with (#9580).
+pub const ME_PATH: &str = "/api/auth/me";
+
 /// `GET /api/auth/me` (`AuthLevel::User`): §9.4's code screen's read, so a pending account can see
 /// it needs a code. Every other authenticated endpoint is `active` and 403s it (BUILD M6-T1).
 pub async fn get_me(app: &Arc<App>, req: Req) -> ApiResult {
@@ -326,8 +329,13 @@ pub async fn get_me(app: &Arc<App>, req: Req) -> ApiResult {
     // a deck to pick.
     // SPEC §11 R897000: its own open queue ticket, so a client whose ticket expired stops waiting with
     // a rejoin message. R1566000: its own live co-op match (as `GET /api/duos/live`), which sets no
-    // in-match flag, so the menus' banner offers the way back (§13.8). #6128: all in one statement.
-    let mut tx = app.db.begin(Some(&profile.id)).await?;
+    // in-match flag, so the menus' banner offers the way back (§13.8). #6128: all in one statement,
+    // which #9580 runs in the caller lookup's transaction (`http::resolve_caller`).
+    let Some(reads) = caller.me.as_deref().cloned() else {
+        return Err(ApiError::internal(
+            "the caller lookup read nothing for this route",
+        ));
+    };
     let MeReads {
         match_id,
         series,
@@ -337,8 +345,7 @@ pub async fn get_me(app: &Arc<App>, req: Req) -> ApiResult {
         battlegrounds_game_id,
         battlegrounds_queued,
         bot,
-    } = tx.me_reads(&profile.id).await?;
-    tx.commit().await?;
+    } = reads;
     let needs_invite_code = matches!(profile.status, crate::db::store::ProfileStatus::Pending);
     // R8982000: a game the caller's bot token plays is not one they can join (R7859004), so it is told by
     // the bot's name alone.
