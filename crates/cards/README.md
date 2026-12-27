@@ -26,6 +26,8 @@ crates/cards
 ├── flavour.json        flavour lines and artist credits (R660), generated from card-text.yaml
 ├── chinese.json        Simplified Chinese names and faces (R1303), generated from card-text.yaml
 ├── chinese-terms.json  the frame's Chinese words: types, tags, rarities, keywords, labels (R1303)
+├── top_win_rates.json  the ten cards xxFreshJack casts from, a table a major (R9533000), written by
+│                       `cargo jackioh winrates --top`
 ├── patches/            the catalog's history (R388, R646, R5268000):
 │   ├── patches.json    every shipped patch, in ship order
 │   ├── order.json      the cards' order every delta is folded in
