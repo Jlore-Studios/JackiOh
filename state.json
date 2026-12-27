@@ -37136,6 +37136,13 @@
     "9562": {
       "action": "build",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-27T10:39:34Z",
+        "difficulty": "medium",
+        "provider": "claude-7",
+        "tier": "strong",
+        "why": "no line of the rule holds: one client-only hook and its call sites in apps/web, about 18 files with tests and spec, and no engine, AI, cross-crate or migration work"
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
