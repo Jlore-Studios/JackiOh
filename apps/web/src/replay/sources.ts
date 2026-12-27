@@ -1,5 +1,6 @@
 // The replay player's two sources (#511): a practice game via the worker (#509) and an online match via
-// `GET /api/replays/:id` (#510). Only steps cross: no log, seed or state (rule 7).
+// `GET /api/replays/:id` (#510). Only steps cross: no log, seed or state (rule 7). Each online page is asked
+// through `withSession` (R194): a replay outlives its token, so no source holds one.
 
 import type { PracticeHost } from "../practice/host.ts";
 import type { PracticeReplaySummary } from "../practice/protocol.ts";
@@ -8,6 +9,7 @@ import { REPLAY_PAGE_STEPS } from "@jackioh/engine/config";
 import { createLoadoutsHolder, type LoadoutsHolder } from "../cards/loadouts.ts";
 import type { SeatPortraits } from "../game/contract.ts";
 import { ApiRequestError, getReplaySteps } from "../net/api.ts";
+import { withSession } from "../net/gate.ts";
 import { parseAutomated, type AutomatedSeats } from "../bots/automated.ts";
 import type { OnlineReplayListing } from "../net/api.ts";
 import { REPLAY_OPEN_ATTEMPTS, REPLAY_OPEN_RETRY_MS } from "./config.ts";
@@ -53,9 +55,9 @@ export function onlineFailure(cause: unknown): ReplayFailure {
   return replayFailureOf(cause);
 }
 
-/** An online match by its listing, fetched with the account's token. */
-export function onlineReplaySource(token: string, listing: Pick<OnlineReplayListing, "matchId" | "steps">): ReplaySource {
-  return onlinePages(token, listing, createLoadoutsHolder(), { current: null }, { current: null });
+/** An online match by its listing, each page fetched as the account signed in at the time. */
+export function onlineReplaySource(listing: Pick<OnlineReplayListing, "matchId" | "steps">): ReplaySource {
+  return onlinePages(listing, createLoadoutsHolder(), { current: null }, { current: null });
 }
 
 /**
@@ -63,7 +65,6 @@ export function onlineReplaySource(token: string, listing: Pick<OnlineReplayList
  * (R3976000): every page carries the same pair, and R7859002's `automated` mark the same way.
  */
 function onlinePages(
-  token: string,
   listing: Pick<OnlineReplayListing, "matchId" | "steps">,
   held: LoadoutsHolder,
   portraits: { current: SeatPortraits | null },
@@ -74,7 +75,7 @@ function onlinePages(
     async page(from, count) {
       let answer: Awaited<ReturnType<typeof getReplaySteps>>;
       try {
-        answer = await getReplaySteps(token, listing.matchId, from, count);
+        answer = await withSession((token) => getReplaySteps(token, listing.matchId, from, count));
       } catch (cause) {
         throw onlineFailure(cause);
       }
@@ -95,14 +96,13 @@ function onlinePages(
  * with the first page's failure.
  */
 export async function openOnlineMatchReplay(
-  token: string,
   matchId: string,
   wait: (ms: number) => Promise<void> = (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
 ): Promise<ReplaySource> {
   let first: Awaited<ReturnType<typeof getReplaySteps>> | null = null;
   for (let attempt = 1; first === null; attempt += 1) {
     try {
-      first = await getReplaySteps(token, matchId, 0, REPLAY_PAGE_STEPS);
+      first = await withSession((token) => getReplaySteps(token, matchId, 0, REPLAY_PAGE_STEPS));
     } catch (cause) {
       const finishing = cause instanceof ApiRequestError && cause.status === 409;
       if (!finishing || attempt >= REPLAY_OPEN_ATTEMPTS) throw onlineFailure(cause);
@@ -114,7 +114,7 @@ export async function openOnlineMatchReplay(
   // R3976000: the first page's portraits, so the board draws them from step 0.
   const portraits = { current: seatPortraitsOf(first.portraits) };
   const marks = { current: parseAutomated(first.automated) };
-  const later = onlinePages(token, { matchId, steps: first.total }, held, portraits, marks);
+  const later = onlinePages({ matchId, steps: first.total }, held, portraits, marks);
   return {
     total: first.total,
     page: (from, count) => (from === 0 ? Promise.resolve(first.steps.slice(0, count)) : later.page(from, count)),

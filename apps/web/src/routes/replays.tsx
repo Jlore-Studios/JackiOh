@@ -319,7 +319,7 @@ export function ReplaysRoute({ hostFactory = createPracticeHost }: { hostFactory
     if (host.current !== null) show({ key: `practice-${String(row.game)}`, source: practiceReplaySource(host.current, row), practice: true, opponentLabel });
   };
   const openOnline = (row: OnlineReplayListing): void => {
-    if (token !== null) show({ key: `online-${row.matchId}`, source: onlineReplaySource(token, row), matchId: row.matchId, opponentLabel: opponentName(row) });
+    if (token !== null) show({ key: `online-${row.matchId}`, source: onlineReplaySource(row), matchId: row.matchId, opponentLabel: opponentName(row) });
   };
   const leave = (): void => {
     setOpen(null);
@@ -545,7 +545,7 @@ export function ReplaysRoute({ hostFactory = createPracticeHost }: { hostFactory
                           <DownloadJson
                             testKey={`online-${row.matchId}`}
                             game={onlineGame(row)}
-                            open={() => (token === null ? null : onlineReplaySource(token, row))}
+                            open={() => (token === null ? null : onlineReplaySource(row))}
                           />
                         ) : null}
                         <button type="button" onClick={() => openOnline(row)} disabled={why !== null}>

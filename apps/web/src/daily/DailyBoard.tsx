@@ -49,7 +49,7 @@ import { ApiRequestError } from "../net/api.ts";
 import { BackLayer } from "../net/backLayers.ts";
 import { getDailyGame, sendDailyAction, type DailyExpiredGame, type DailyGame } from "../net/daily.ts";
 import { attempt, messageOf } from "../net/errors.ts";
-import { readFailureOf, withSession, type ReadFailure } from "../net/gate.ts";
+import { readFailureOf, type ReadFailure } from "../net/gate.ts";
 import { registerTitleOverride } from "../net/head.ts";
 import { navigate, paths } from "../net/navigate.ts";
 import OpenedReplay from "../replay/OpenedReplay.tsx";
@@ -383,7 +383,7 @@ export default function DailyBoard({ matchId }: { matchId: string }): ReactEleme
           }}
         />
         <OpenedReplay
-          load={() => withSession((token) => openOnlineMatchReplay(token, game.matchId))}
+          load={() => openOnlineMatchReplay(game.matchId)}
           opponentLabel={opponent}
           onLeave={() => {
             setWatching(false);

@@ -801,7 +801,8 @@ A loaded co-op replay offers "Download JSON" too (R1242000, `duos/download.ts`):
 src/replay/
   source.ts       ReplaySource (a total and pages of steps), `memoryReplaySource` over verified steps, ReplayFailure
                   and the sentence each reason shows
-  sources.ts      the two sources: the practice worker's `replay` requests, the server's replay routes
+  sources.ts      the two sources: the practice worker's `replay` requests, the server's replay routes (each page
+                  through `withSession`, so a replay left open outlives its token, R194)
   steps.ts        the pages fetched so far, by step; load, prefetch, and the turn moves' search; a clip's ends
   ReplayPlayer.tsx  Game on a step's view with no legal action (`replay`), the seat's own open prompt read-only and folded (`replayPrompt`, R2211000), the controls in its rail slot;
                   `start` and `shareOnOpen` for a result screen's two buttons (R768000)
