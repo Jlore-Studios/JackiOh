@@ -500,6 +500,32 @@ describe("Rush battles", () => {
     expect(server.to("DELETE", "/api/puzzles/battles/queue").length).toBeGreaterThan(0);
   });
 
+  it("R9487000 a refused Leave keeps the queue up, and the next answer opens the battle", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    let paired = false;
+    const server = serve({
+      [`POST ${QUEUE}`]: () => (paired ? { status: 200, body: { state: "matched", battleId: "b-1" } } : waiting()),
+      [`DELETE ${QUEUE}`]: () => {
+        paired = true;
+        return refusal(409, "conflict", "your Rush battle is starting");
+      },
+      "GET /api/puzzles/battles/b-1": () => ({ status: 200, body: battle({ startsAt: serverNow() + 4_000 }) }),
+      "GET /api/puzzles/rush/run-1": () => ({ status: 200, body: run({ startedAt: serverNow() + 4_000, puzzle: null }) }),
+    });
+    open("/puzzles/battle");
+    fireEvent.click(await screen.findByTestId(puzzlesTestid.battleFind));
+    fireEvent.click(await screen.findByTestId(puzzlesTestid.battleQueueLeave));
+    await waitFor(() => {
+      expect(screen.getByTestId(puzzlesTestid.battleQueueLeave)).toBeEnabled();
+    });
+    expect(server.to("DELETE", QUEUE)).toHaveLength(1);
+    expect(screen.getByTestId(puzzlesTestid.battleQueue)).toBeInTheDocument();
+    expect(screen.queryByTestId(puzzlesTestid.battleLobby)).toBeNull();
+    await vi.advanceTimersByTimeAsync(RUSH_BATTLE_POLL_MS + 50);
+    expect(await screen.findByTestId(puzzlesTestid.battleCountdown)).toHaveTextContent("Ann#2");
+    expect(address()).toBe("/puzzles/battle?id=b-1");
+  });
+
   it("both scores follow the polls, and the end says who won and moves the battle rating", async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     let now = battle();
