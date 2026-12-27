@@ -40377,6 +40377,13 @@
         "reason": "`claude-3` reached its usage limit",
         "trail": ""
       },
+      "hold": {
+        "ends": "2026-12-27T18:03:00Z",
+        "owner": "claude-3",
+        "since": "2026-12-27T16:03:00Z",
+        "until": "2026-12-27T16:30:00Z",
+        "why": "it refused a call"
+      },
       "issue": 9558,
       "kind": "review",
       "live": "reviewing",
