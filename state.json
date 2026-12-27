@@ -37895,6 +37895,28 @@
       "action": "plan",
       "asks": [],
       "failures": 0,
+      "file_wait": {
+        "behind": [
+          9637,
+          9636,
+          9634,
+          9633,
+          9484
+        ],
+        "building": [],
+        "ends": "2026-12-27T14:25:58Z",
+        "paths": [
+          "crates/server/README.md",
+          "crates/server/src/db/migrate.rs",
+          "crates/server/src/db/pg.rs",
+          "crates/server/tests/store/migrations_pinned.rs",
+          "crates/server/tests/sql/run.sh",
+          "crates/server/tests/sql/01_schema_invariants.sql",
+          "crates/server/tests/store/postgres.rs",
+          "docs/architecture.md"
+        ],
+        "since": "2026-12-27T12:25:58Z"
+      },
       "forced": false,
       "handoff": {
         "at": "2026-12-27T11:42:14Z",
