@@ -36436,6 +36436,8 @@
     "9551": {
       "action": "review",
       "asks": [],
+      "ci_fixed_head": "f6fe777f220c585c31010db019950af23c54fb38",
+      "ci_fixes": 1,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-27T07:00:47Z",
