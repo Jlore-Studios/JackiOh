@@ -3,8 +3,9 @@
 use jackioh_engine::combat::why_cannot_attack;
 use jackioh_engine::effects::{destroy, grant_keyword, launch_waiting_starship, set_stats, summon};
 use jackioh_engine::position::{GamePosition, build_position};
+use jackioh_engine::replay::hash_state;
 use jackioh_engine::skirmish::{
-    FaceNumbers, Skirmish, attack, build_skirmish, burn_side, launch_waiting, unit_targets,
+    FaceNumbers, Skirmish, attack, build_skirmish, burn_side, cast, launch_waiting, unit_targets,
 };
 use jackioh_engine::starship::{dormant_starship_of, launched_starship_of};
 use jackioh_engine::subsystems::fuse::{FuseArgs, fuse};
@@ -13,6 +14,7 @@ use jackioh_engine::testkit::*;
 
 use super::fixtures::harness::{live, live_mut, new_game, put_at, run_as_p1, run_on_sink, unit_slot};
 use super::fixtures::keywords_783::{flyer, flying_taunter, grunt, ranged, register_keywords_783};
+use super::fixtures::spell_verbs::{ping, register_spell_verb_fixtures};
 use super::fixtures::starship::register_starship_fixtures;
 
 /// What a grunt, a printed 3/3, is in these skirmishes.
@@ -286,4 +288,44 @@ fn r9253001_burn_ticks_for_the_side_named_and_no_other() {
     let damage = |state: &GameState, id: &str| live(state, id).damage;
     assert_eq!((damage(&state, &ours), damage(&state, &theirs)), (2, 0));
     assert!(!burn_side(&mut state, P1), "it is gone");
+}
+
+#[test]
+fn r9254000_a_skirmish_casts_a_spell_for_a_side() {
+    let mut state = board("r9254000");
+    register_spell_verb_fixtures();
+    let unit = put_at(&mut state, &grunt().id, unit_slot(P1, 3));
+    let before = hash_state(&state);
+    assert!(cast(&mut state, P2, &ping.id, false).is_err(), "not a skirmish");
+    assert_eq!(hash_state(&state), before);
+
+    state.skirmish = Some(Skirmish::default());
+    let before = hash_state(&state);
+    for wrong in [&grunt().id, "no-such-card"] {
+        assert!(cast(&mut state, P2, wrong, false).is_err(), "{wrong} is no Spell");
+    }
+    assert_eq!(hash_state(&state), before, "a refused cast changes nothing");
+
+    let mana = state.players.p2.mana.current;
+    cast(&mut state, P2, &ping.id, true).expect("a cast");
+    assert!(state.pending.is_none(), "it asks for no target");
+    assert_eq!(live(&state, &unit.id).damage, 1);
+    assert_eq!(state.players.p2.mana.current, mana, "it is free");
+    let step = &state.applied.last().expect("a step").events;
+    let played = step.iter().find_map(|event| match event {
+        GameEvent::CardPlayed {
+            player,
+            def_id,
+            cost_paid,
+            ..
+        } => Some((*player, def_id.as_str(), *cost_paid)),
+        _ => None,
+    });
+    assert_eq!(played, Some((P2, ping.id.as_str(), 0)));
+    let spent = &state.players.p2.graveyard;
+    assert!(
+        spent
+            .last()
+            .is_some_and(|card| card.def_id == ping.id && card.radiant)
+    );
 }

@@ -1225,6 +1225,7 @@ fn resolve_declared_attack(sink: &mut EngineSink<'_>, id: &str) {
         .exits_from
         .unwrap_or_else(|| crate::stays::exit_mark(sink.state));
     if open.cancelled {
+        attacker_becomes(sink, &open);
         if bounce {
             crate::attack_summon::bounce_after(sink, &open.attacker_id, since);
         }
@@ -1295,6 +1296,7 @@ fn fight_declared(sink: &mut EngineSink<'_>, open: DeclaredAttack, since: u32, b
                 by_instance_id: open.attacker_id.clone(),
             });
         }
+        attacker_becomes(sink, &open);
         if bounce {
             crate::attack_summon::bounce_after(sink, &open.attacker_id, since);
         }
@@ -1311,6 +1313,7 @@ fn fight_declared(sink: &mut EngineSink<'_>, open: DeclaredAttack, since: u32, b
     // R1203: the Prime's joiners attack first; anything else fights at once, a substitute's bounce after.
     if crate::scripts::flags_of(sink.state, &attacker).attack_joiners != Some(true) {
         fight(sink, &attacker, &target, false, open.copies_for);
+        attacker_becomes(sink, &open);
         if bounce {
             crate::attack_summon::bounce_after(sink, &attacker.id, since);
         }
@@ -1366,6 +1369,7 @@ pub(crate) fn prime_combat(sink: &mut EngineSink<'_>, owed: &crate::attack_summo
                 by_instance_id: open.attacker_id.clone(),
             });
         }
+        attacker_becomes(sink, open);
     } else {
         let attacker = find_instance(sink.state, &owed.attacker_id).cloned();
         let target = attack_target_of(sink.state, &owed.target_id);
@@ -1383,6 +1387,52 @@ pub(crate) fn prime_combat(sink: &mut EngineSink<'_>, owed: &crate::attack_summo
     }
     if owed.bounce {
         crate::attack_summon::bounce_after(sink, &owed.attacker_id, owed.since);
+    }
+}
+
+/// R113: the `resume.hook` of an attacker's Transform (R9254007) that a question in its attack stopped.
+pub const ATTACKER_BECOMES_WORK: &str = "@attackerBecomes";
+
+const ATTACKER_BECOMES_KEY: &str = "declared";
+
+/// R9254007: `open.becomes`, for an attacker on its declaring stay (R174); behind an open question, owed.
+fn attacker_becomes(sink: &mut EngineSink<'_>, open: &DeclaredAttack) {
+    let Some(def_id) = open.becomes.as_ref().filter(|_| sink.state.result.is_none()) else {
+        return;
+    };
+    if is_paused(sink) {
+        let data = IndexMap::from([(ATTACKER_BECOMES_KEY.to_string(), to_json(open))]);
+        owe(sink, engine_resume(ATTACKER_BECOMES_WORK, "becomes", data));
+        return;
+    }
+    let since = open
+        .exits_from
+        .unwrap_or_else(|| crate::stays::exit_mark(sink.state));
+    let stands = find_instance(sink.state, &open.attacker_id)
+        .is_some_and(|attacker| is_active_on_field(sink.state, attacker))
+        && !crate::stays::left_field_after(sink.state, since, &open.attacker_id);
+    if !stands {
+        return;
+    }
+    let mut ctx = crate::resolve::make_context(sink, None, crate::resolve::HookOptions::default());
+    let effect = crate::effects::transform(crate::effects::TransformArgs {
+        target: crate::effects::TransformTarget {
+            instance_id: Some(open.attacker_id.clone()),
+            target: None,
+        },
+        def_id: def_id.clone(),
+        radiant: None,
+        cost_override: None,
+        chinese: None,
+    });
+    (effect.apply)(&mut ctx);
+}
+
+/// `work.rs`'s handler for an owed `attacker_becomes`.
+pub fn run_owed_attacker_becomes(sink: &mut EngineSink<'_>, item: &WorkItem) {
+    let raw = item.resume.data.get(ATTACKER_BECOMES_KEY);
+    if let Some(Ok(open)) = raw.map(|raw| serde_json::from_value::<DeclaredAttack>(raw.clone())) {
+        attacker_becomes(sink, &open);
     }
 }
 
@@ -1555,6 +1605,7 @@ pub(crate) fn declare_instead(
         bounce_after: if bounce { Some(true) } else { None },
         redirected: None,
         copies_for: None,
+        becomes: None,
     };
     sink.state.next_seq += 1;
     let declared_id = declared.id.clone();

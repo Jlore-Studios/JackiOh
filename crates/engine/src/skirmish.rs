@@ -5,19 +5,22 @@ use std::collections::BTreeMap;
 
 use serde::{Deserialize, Serialize};
 
-use crate::catalog::PoolHold;
+use crate::catalog::{PoolHold, find_def};
 use crate::combat::{AttackTarget, attack_target_of, attack_targets, declare_attack};
 use crate::config::{SKIRMISH_HISTORY, SKIRMISH_TURN};
 use crate::loop_cap;
 use crate::position::{BuildExtras, GamePosition, build_with, check_bounds};
+use crate::resolve::{CastOptions, cast_card};
 use crate::rng::Rng;
 use crate::script::EngineSink;
 use crate::state::{
     AppliedAction, CardInstance, EngineError, Exertion, GameState, StarshipPieceRecord, find_instance,
-    find_instance_mut,
+    find_instance_mut, new_instance,
 };
 use crate::triggers::{SettleOptions, settle};
-use crate::wire::{ActionType, AttackHealth, GameEvent, PLAYER_IDS, PerPlayer, PlayerId, Row};
+use crate::wire::{
+    ActionType, AttackHealth, CardType, GameEvent, PLAYER_IDS, PerPlayer, PlayerId, Row, Zone,
+};
 use crate::zones::{active_units_of, is_carried, slot_of};
 
 /// R9251000: what a card's faces print in a skirmish.
@@ -245,6 +248,14 @@ fn launch_is_due(state: &GameState, player: PlayerId) -> bool {
         && crate::starship::open_starship_zone(state, player).is_some()
 }
 
+/// R9253000: whether `player` has a Starship to launch: a piece waits, and none has launched.
+pub fn starship_waits(state: &GameState, player: PlayerId) -> bool {
+    state.skirmish.as_ref().is_some_and(|skirmish| {
+        let waiting = &skirmish.starships[player];
+        !waiting.launched && !waiting.pieces.is_empty()
+    })
+}
+
 /// The declared number of `StaticFlags.launches_starship_at`.
 const LAUNCH_PARAM: &str = "threshold";
 
@@ -256,6 +267,23 @@ pub fn launch_waiting(state: &mut GameState, player: PlayerId) -> bool {
             Ok(())
         })
         .is_ok()
+}
+
+/// R9254000: `player` casts a new Spell, free, every choice of it made by the seed (R452).
+pub fn cast(state: &mut GameState, player: PlayerId, def_id: &str, radiant: bool) -> Result<(), EngineError> {
+    if !find_def(Some(&*state), def_id).is_some_and(|def| def.type_ == CardType::Spell) {
+        return Err(EngineError::new(format!("no Spell {def_id}")));
+    }
+    step(state, player, ActionType::Play, |sink| {
+        let mut spell = new_instance(sink.state, def_id, player, Zone::Resolving { player });
+        spell.radiant = radiant;
+        let random = CastOptions {
+            random: Some(true),
+            ..CastOptions::default()
+        };
+        cast_card(sink, &spell, random);
+        Ok(())
+    })
 }
 
 /// R9253001: `player`'s burning Units take their Burn. Whether any burned.
