@@ -33099,15 +33099,6 @@
       "failures": 0,
       "feedback_since": "2026-12-27T13:07:41Z",
       "forced": false,
-      "handoff": {
-        "at": "2026-12-27T18:22:48Z",
-        "family": "claude",
-        "kind": "work",
-        "notes": "## State\nRevising for one audit finding: stale pin of 0135 in migrations_pinned.rs (978e9a71 -> value the test computes, audit says 64d82187). Migration file stays as is.\nThen: run migrations_pinned, tests/sql/run.sh, tests/db/run.sh.\n\n## Log\n- running migrations_pinned before the fix\n- pin set to 64d82187 (python FNV agrees); pin tests live in --test server_store, not --test server. SQL suite passed. Next: pin test, then db suite\n- db suite run on both kinds; results in the report. Nothing left but the report.\n",
-        "provider": "claude-8",
-        "reason": "stopped by @squishy-squooby",
-        "trail": ""
-      },
       "interruptions": 0,
       "issue": 9257,
       "kind": "revise",
