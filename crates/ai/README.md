@@ -486,6 +486,12 @@ keyword lost or a harmful one gained, a step a number moved the worse way, never
 an Upgrade wrote. Each live `RandomTargetsNextSpell` on a side (IA #130 Prompt Injection) counts against it at
 `random_targets` (1.0) (`coming_random_targets`), beside `coming_refreshes` rather than in it, so a reply that
 spends one keeps no credit. `GREEDY_EVAL` keeps both at 0.
+An enemy Unit a side's own delayed effect marks (R437) banks a share of its `unit_worth` for that side in `material`
+(`marked_enemy_worth`), once however many marks it wears: `marked_share` (0.5) for a pending destroy,
+`allured_share` (1.5, of the 2.0 a steal swings) for an Allure with room to land (R9517000). Room is the
+engine's rule for a steal (`steal_lands`): an open zone of the Unit's row, else an empty Locked one, a GIGA's or
+wide Unit's whole span, spent in the order the steals resolve; one with none is a destroy (R4205000).
+`GREEDY_EVAL` keeps both at 0.
 A card on a side's field whose flags hold `infinite_mana` (S+ #56 Impact Reactor, R3548004) counts for that side in
 `material` (`infinite_mana_worth`, R5413000): the crystals it frees (`infinite_mana_freed`: the hand's cost above the
 side's `mana.max`, the seat's own card by card without the infinite-mana cards in it, an enemy's by its size at

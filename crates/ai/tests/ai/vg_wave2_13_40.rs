@@ -6,6 +6,9 @@
 //! cost and size (R437's mark banks a share of its Frozen Grumpjaw, which `can_swing` reads as no threat
 //! before the steal), Joracle on an open turn its mana pays for, and Radiant Taka over a vanilla of its
 //! cost.
+//!
+//! R9517000 (#9517): on a busy turn too, Hard plays base Tanyay and K-Pop Fanatic, whose pending steal the
+//! evaluation counts at `allured_share`. Both scenes fail at `marked_share`'s half.
 
 use jackioh_ai::*;
 use jackioh_engine::testkit::*;
@@ -110,4 +113,59 @@ fn hard_plays_radiant_taka_over_a_vanilla_of_its_cost() {
     let taka = instance_of(&state, TAKA);
     let turn = hard_turn(&state, seed);
     assert!(played(&turn, &taka), "{:?}", turn.actions);
+}
+
+/// Core #50 K-Pop Fanatic (3) 1/1, "Cry: Allure an enemy permanent".
+const KPOP: &str = "core-050";
+/// The rng seeds each busy scene is played on.
+const BUSY_SEEDS: [&str; 4] = ["busy-1", "busy-2", "busy-3", "busy-4"];
+
+/// Hard's turn on `state` plays `def_id` and leaves the Allure's mark on p2's `prey`.
+fn assert_allures(state: &GameState, def_id: &str, prey: &str) {
+    let card = instance_of(state, def_id);
+    for seed in BUSY_SEEDS {
+        let turn = hard_turn(state, seed);
+        assert!(played(&turn, &card), "{seed}: {:?}", turn.actions);
+        let target = units_on_field_of(&turn.state, HUMAN)
+            .into_iter()
+            .find(|unit| unit.def_id == prey)
+            .unwrap_or_else(|| panic!("{seed}: {prey} is on p2's side"));
+        assert!(
+            turn.state
+                .marks
+                .as_ref()
+                .is_some_and(|marks| marks.iter().any(|mark| mark.instance_id == target.id)),
+            "{seed}: the Allure marks {prey} (R437)"
+        );
+    }
+}
+
+#[test]
+fn r9517000_hard_plays_base_tanyay_on_a_busy_turn() {
+    for mana in [4, 5] {
+        let state = board(
+            "vg-busy",
+            json!({
+                "hand": [TANYAY, "stand-in (1) 2/2", "stand-in (1) 1/3", "stand-in (2) 3/3", "stand-in (2) 2/4"],
+                "mana": mana,
+            }),
+            json!({ "hand": [LIB, LIB, LIB], "field": [{ "def": "stand-in (5) 5/5", "lane": 3 }] }),
+        );
+        assert_allures(&state, TANYAY, GRUMPJAW);
+    }
+}
+
+#[test]
+fn r9517000_hard_allures_an_enemy_5_5_with_k_pop_fanatic_on_a_busy_turn() {
+    let prey = "stand-in (5) 5/5";
+    let state = board(
+        "vg-busy",
+        json!({
+            "hand": [KPOP, "stand-in (2) 3/3", "stand-in (2) 4/2", "stand-in (3) 4/4", "stand-in (1) 2/2"],
+            "field": [{ "def": "stand-in (0) 3/3", "lane": 2 }, { "def": "stand-in (0) 4/3", "lane": 4 }],
+            "mana": 5,
+        }),
+        json!({ "hand": [LIB, LIB, LIB], "field": [{ "def": prey, "lane": 3 }] }),
+    );
+    assert_allures(&state, KPOP, prey);
 }
