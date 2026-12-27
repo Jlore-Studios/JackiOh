@@ -7,6 +7,7 @@ import type { BgHeld } from "./BgHeld";
 import type { BgLater } from "./BgLater";
 import type { BgOffer } from "./BgOffer";
 import type { BgResult } from "./BgResult";
+import type { BgSeen } from "./BgSeen";
 import type { BgShop } from "./BgShop";
 import type { BgShopCounts } from "./BgShopCounts";
 import type { BgStanding } from "./BgStanding";
@@ -68,4 +69,12 @@ fielded: BgFielded | null,
 /**
  * Set as it goes out, or wins.
  */
-place: number | null, };
+place: number | null, 
+/**
+ * The rounds it fought with its own person playing it, no bot (R9259002).
+ */
+rounds: number, 
+/**
+ * Its shops' cards while no bot played it, by entry id.
+ */
+seen: { [key in string]: BgSeen }, };

@@ -100,10 +100,18 @@ fn counts_of(content: &BgContent, own: &BgSeat, finish: &BgFinish) -> Vec<BgCard
     let mut found: BTreeMap<(BgStatKind, &str), (bool, BgSeen)> = BTreeMap::new();
     let mut offer = |kind, id, offers| found.entry((kind, id)).or_default().1.offers += offers;
     // What this build has no more, in a game an older one began, is left out.
-    for id in own.hero_offer.iter().filter(|id| content.heroes.contains_key(*id)) {
+    for id in own
+        .hero_offer
+        .iter()
+        .filter(|id| content.heroes.contains_key(*id))
+    {
         offer(BgStatKind::Hero, id, 1);
     }
-    for id in own.seen_augments.iter().filter(|id| content.augments.contains_key(*id)) {
+    for id in own
+        .seen_augments
+        .iter()
+        .filter(|id| content.augments.contains_key(*id))
+    {
         offer(BgStatKind::Augment, id, 1);
     }
     for (kind, id) in own

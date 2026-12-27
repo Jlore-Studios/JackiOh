@@ -4,8 +4,8 @@ use std::collections::BTreeSet;
 
 use super::testing::{Lobby, QUIET_HERO, STRONG};
 use super::{
-    BG_TRIBES, BgAction, BgCardCount, BgPhase, BgSeatRecord, BgSeen, BgStatKind, BgStep, BgTribe, bg_bot_action,
-    bg_record,
+    BG_TRIBES, BgAction, BgCardCount, BgPhase, BgSeatRecord, BgSeen, BgStatKind, BgStep, BgTribe,
+    bg_bot_action, bg_record,
 };
 
 const OTHER_HERO: &str = "bg-hero-ky";
@@ -72,7 +72,11 @@ fn r9259001_nothing_counts_while_a_bot_has_the_seat() {
 fn r9259001_a_seat_leaves_its_place_its_warband_and_a_count_a_card() {
     let mut lobby = Lobby::new("record", 8);
     lobby.seat_mut(0).hero_offer = vec![QUIET_HERO.into(), OTHER_HERO.into(), "bg-gone".into()];
-    lobby.seat_mut(0).seen_augments = vec!["bg-aug-extra-shelf".into(), OTHER_AUGMENT.into(), "bg-gone".into()];
+    lobby.seat_mut(0).seen_augments = vec![
+        "bg-aug-extra-shelf".into(),
+        OTHER_AUGMENT.into(),
+        "bg-gone".into(),
+    ];
     lobby.seat_mut(0).augments = vec![super::BgHeld {
         id: "bg-aug-extra-shelf".into(),
         ..super::BgHeld::default()
@@ -107,7 +111,10 @@ fn r9259001_a_seat_leaves_its_place_its_warband_and_a_count_a_card() {
             played: false,
         },
     );
-    let gone = BgSeen { offers: 1, ..BgSeen::default() };
+    let gone = BgSeen {
+        offers: 1,
+        ..BgSeen::default()
+    };
     lobby.seat_mut(0).seen.insert("bg-gone".into(), gone);
     assert_eq!(bg_record(&lobby.state, &lobby.content, 0), None, "it still plays");
     lobby.end();
@@ -123,10 +130,7 @@ fn r9259001_a_seat_leaves_its_place_its_warband_and_a_count_a_card() {
     assert_eq!(fielded, [STRONG[0], STRONG[1], &token, STRONG[0]]);
 
     assert_eq!(count(&left, BgStatKind::Hero, QUIET_HERO), Some((true, 1, 1)));
-    assert_eq!(
-        count(&left, BgStatKind::Hero, OTHER_HERO),
-        Some((false, 1, 0))
-    );
+    assert_eq!(count(&left, BgStatKind::Hero, OTHER_HERO), Some((false, 1, 0)));
     assert_eq!(
         count(&left, BgStatKind::Augment, "bg-aug-extra-shelf"),
         Some((true, 1, 1))
@@ -148,7 +152,10 @@ fn r9259001_a_seat_leaves_its_place_its_warband_and_a_count_a_card() {
     );
     assert!(count(&left, BgStatKind::Backrow, &backrow).expect("set").0);
     assert!(count(&left, BgStatKind::Spell, &spell).expect("cast").0);
-    assert!(left.counts.iter().all(|count| count.id != "bg-gone"), "no entry of this build's");
+    assert!(
+        left.counts.iter().all(|count| count.id != "bg-gone"),
+        "no entry of this build's"
+    );
     let tribes: Vec<&BgCardCount> = left
         .counts
         .iter()
