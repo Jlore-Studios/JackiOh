@@ -37160,19 +37160,13 @@
           9710,
           9709,
           9688,
-          9648,
-          9484
+          9648
         ],
         "building": [],
         "ends": "2026-12-27T22:26:55Z",
         "paths": [
           "apps/web/README.md",
-          "crates/server/README.md",
-          "crates/server/src/db/store.rs",
-          "crates/server/src/db/pg.rs",
-          "crates/server/src/api/queue.rs",
-          "crates/server/src/bot_api/people.rs",
-          "crates/server/tests/store/contract.rs"
+          "crates/server/README.md"
         ],
         "since": "2026-12-27T20:26:55Z"
       },
