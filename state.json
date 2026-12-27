@@ -57287,41 +57287,6 @@
     "checks": [
       {
         "approver": {
-          "family": "claude",
-          "model": "opus",
-          "provider": "claude-7",
-          "tier": "strong"
-        },
-        "builder": {
-          "family": "claude",
-          "provider": "claude-7"
-        },
-        "difficulty": "medium",
-        "done_at": "2026-12-17T03:24:37Z",
-        "every": 5,
-        "findings": 0,
-        "head": "5ab0cebc0486268f0f19eb2965632830cd7aa802",
-        "issue": 7840,
-        "merged_at": "2026-12-17T03:18:47Z",
-        "n": 1120,
-        "pr": 7873,
-        "queued_at": "2026-12-17T03:18:47Z",
-        "reviewer": {
-          "family": "claude",
-          "model": "opus",
-          "provider": "claude-1",
-          "tier": "strong"
-        },
-        "run": "https://github.com/Jlore-Studios/JackiOh/actions/runs/49967021828",
-        "sha": "75cbea440f21315d4da2bfd794d91afdbda870d9",
-        "started_at": "2026-12-17T03:21:58Z",
-        "status": "done",
-        "title": "Patch: the /stats table headers explain themselves on touch",
-        "tries": 0,
-        "verdict": "clean"
-      },
-      {
-        "approver": {
           "family": "muse",
           "model": "muse-spark-1.3-contributor",
           "provider": "muse-3",
@@ -60806,7 +60771,9 @@
           "provider": "claude-3"
         },
         "difficulty": "medium",
+        "done_at": "2026-12-27T02:13:33Z",
         "every": 5,
+        "findings": 0,
         "head": "f81a5e5f5d2aaaaf7f80e12c19335540736f73f8",
         "issue": 9486,
         "merged_at": "2026-12-27T01:25:41Z",
@@ -60819,12 +60786,13 @@
           "provider": "claude-1",
           "tier": "strong"
         },
-        "run_id": "pending:2ed75558-1798337358",
+        "run": "https://github.com/Jlore-Studios/JackiOh/actions/runs/52042465921",
         "sha": "680b1eb0f0ec9fd73deb91c2c87d93f7ed774faa",
         "started_at": "2026-12-27T02:09:43Z",
-        "status": "queued",
+        "status": "done",
         "title": "Patch: a saved deck you bring to the Tower keeps its own portrait and look, and a fight's heroes stay the same after a reload and in its replay",
-        "tries": 0
+        "tries": 0,
+        "verdict": "clean"
       }
     ],
     "count": 1621
