@@ -13,13 +13,13 @@ use std::ops::ControlFlow;
 use serde::{Deserialize, Serialize};
 
 use crate::combat::{
-    AttackTarget, attack_targets_in, declare_attack, position_after_switch, switch_position,
-    why_cannot_switch_in,
+    AttackTarget, aims_of, declare_attack, position_after_switch, switch_position, why_cannot_switch_in,
 };
 use crate::config::{
     AUTOPILOT_MAX_ACTIONS, MAX_MULLIGAN_SUBSETS, NONCE_HISTORY, OFF_TURN_ANSWER_CAP,
     PUZZLE_POLICY_MAX_ACTIONS, TIMEOUT_ANSWER_CAP, TURN_CAP_PLAYER_TURNS,
 };
+use crate::damage::StrikeAim;
 use crate::game_over::end_game;
 use crate::layers::AuraTable;
 use crate::loop_cap;
@@ -87,9 +87,13 @@ pub fn seat_to_act(state: &GameState) -> Option<PlayerId> {
 
 /// §4.2: an enemy unit's instance id, or `hero-<player>`.
 pub fn attack_target_id(target: &AttackTarget) -> String {
-    match target {
-        AttackTarget::Unit { instance, .. } => instance.id.clone(),
-        AttackTarget::Hero { player, .. } => format!("{}{player}", crate::combat::HERO_TARGET_PREFIX),
+    aim_id(StrikeAim::from(target))
+}
+
+fn aim_id(aim: StrikeAim<'_>) -> String {
+    match aim {
+        StrikeAim::Unit(unit) => unit.id.clone(),
+        StrikeAim::Hero(player) => format!("{}{player}", crate::combat::HERO_TARGET_PREFIX),
     }
 }
 
@@ -556,7 +560,10 @@ fn frozen_turn_due(state: &GameState) -> Option<Option<String>> {
 /// looping since one may start another. R1844000: first an aura's spent count hands the turn back; R1183002:
 /// then an owed autopilot turn plays unless `drive_autopilot` is off (a search's world, the autopilot's own
 /// steps).
-fn end_due_turns(sink: &mut EngineSink<'_>, drive_autopilot: bool) {
+///
+/// Gives back the unit views its last look at what is left to do worked out, for a caller changing nothing they
+/// read.
+fn end_due_turns(sink: &mut EngineSink<'_>, drive_autopilot: bool) -> crate::views::StillViews {
     for _guard in 0..=TURN_CAP_PLAYER_TURNS {
         answer_off_turn(sink);
         crate::subsystems::autopilot::release_spent_aura(sink.state);
@@ -595,8 +602,11 @@ fn end_due_turns(sink: &mut EngineSink<'_>, drive_autopilot: bool) {
             settle(sink, SettleOptions::default());
             continue;
         }
-        if !auto_end_due(sink.state) {
-            return;
+        crate::views::hold_still(sink.state);
+        let due = auto_end_due(sink.state);
+        let views = crate::views::stir(sink.state);
+        if !due {
+            return views;
         }
         let (player, turn) = (sink.state.active, sink.state.turn);
         loop_cap::begin_interaction(sink, Some((player, ActionType::EndTurn)));
@@ -604,6 +614,7 @@ fn end_due_turns(sink: &mut EngineSink<'_>, drive_autopilot: bool) {
         end_turn(sink);
         settle(sink, SettleOptions::default());
     }
+    crate::views::StillViews::default()
 }
 
 /// R8352002: the policy owes the enemy an action, unless R456's rider or R7767007's frozen hero ends its
@@ -740,7 +751,7 @@ fn autopilot_step_now(sink: &mut EngineSink<'_>, action: &Action) -> Result<(), 
     settle(sink, SettleOptions::default());
     answer_off_turn(sink);
     answer_for_locked_out(sink);
-    end_due_turns(sink, false);
+    let _ = end_due_turns(sink, false);
     Ok(())
 }
 
@@ -754,6 +765,10 @@ fn auto_end_due(state: &GameState) -> bool {
     if state.players[player].auto_end_turn == Some(false) {
         return false;
     }
+    // The first move the board shows settles it; the hand's plays, walked first, take longest to list.
+    if state.mulligan.is_none() && a_unit_may_act(state, player) {
+        return false;
+    }
     let walk = each_legal_action(state, player, &mut |action| match action.action_type() {
         ActionType::EndTurn | ActionType::Concede | ActionType::OfferDraw | ActionType::Emote => {
             ControlFlow::Continue(())
@@ -761,6 +776,14 @@ fn auto_end_due(state: &GameState) -> bool {
         _ => ControlFlow::Break(()),
     });
     walk.is_continue()
+}
+
+/// Whether `each_legal_action` lists an attack or a switch for `player`, whose Main phase it is.
+fn a_unit_may_act(state: &GameState, player: PlayerId) -> bool {
+    let auras = AuraTable::lazy(state);
+    active_units_of(state, player)
+        .into_iter()
+        .any(|unit| can_switch(&auras, unit) || !aims_of(&auras, unit).is_empty())
 }
 
 fn remember_nonce(state: &mut GameState, nonce: &str, events: &[GameEvent], causes: Vec<EventCause>) {
@@ -777,13 +800,33 @@ fn remember_nonce(state: &mut GameState, nonce: &str, events: &[GameEvent], caus
 
 /// §9.3, §10.2: apply one action; a refusal returns the input unchanged, a replayed nonce its first events.
 pub fn reduce(state: &GameState, action: &Action) -> ReduceResult {
-    reduce_driving(state, action, true)
+    let mut stepped = reduce_driving(state, action, true);
+    release(&mut stepped.state);
+    stepped
 }
 
 /// `reduce` for a search's world (§9): an owed autopilot turn (R1183002) stays owed, so one End turn cannot
 /// play a turn by §10.7's scorer inside a node. Games and replays use `reduce`.
 pub fn reduce_unpiloted(state: &GameState, action: &Action) -> ReduceResult {
-    reduce_driving(state, action, false)
+    let mut stepped = reduce_searching(state, action);
+    release(&mut stepped.state);
+    stepped
+}
+
+/// `reduce_unpiloted` for a caller that only reads the state it gets, or steps on from it: what its texts
+/// declare (`index_texts`) and its unit views (`hold_still`) stay known. To change that state, copy it first.
+pub fn reduce_searching(state: &GameState, action: &Action) -> ReduceResult {
+    let mut stepped = reduce_driving(state, action, false);
+    if stepped.error.is_none() && stepped.state.views.kept().is_none() {
+        crate::views::hold_still(&mut stepped.state);
+    }
+    stepped
+}
+
+/// Forgets what `reduce_held` knew of a state others may now change.
+fn release(state: &mut GameState) {
+    crate::texts::forget_texts(state);
+    let _ = crate::views::stir(state);
 }
 
 /// `drive_autopilot`: whether an owed autopilot turn is played. R2201001: under the game's pool hold.
@@ -836,12 +879,14 @@ fn reduce_held(state: &GameState, action: &Action, drive_autopilot: bool) -> Red
     let mut next = state.clone();
     // R179: composed on entry if none (it came through JSON); a Fuse composes its own.
     crate::scripts::sync_fused_scripts(&mut next);
+    crate::texts::index_texts(&mut next);
     let mut events: Vec<GameEvent> = Vec::new();
     // R5432000: the fuzz monitor's run record.
     #[cfg(feature = "testkit")]
     let stream = crate::testkit::seams::open_stream(&next.seed, &events);
     let mut rng = Rng::new(&next.seed, next.rng_cursor);
     let causes;
+    let mut views;
     {
         let mut sink = EngineSink::new(&mut next, &mut events, &mut rng);
         // R3925000: an interaction, counted against the loop cap.
@@ -861,10 +906,11 @@ fn reduce_held(state: &GameState, action: &Action, drive_autopilot: bool) -> Red
         settle(&mut sink, SettleOptions::default());
         answer_off_turn(&mut sink);
         answer_for_locked_out(&mut sink);
-        end_due_turns(&mut sink, drive_autopilot);
+        views = end_due_turns(&mut sink, drive_autopilot);
         // R676: a Glitch's reset goes once its action has settled.
         if sink.state.reset_owed == Some(true) {
             loop_cap::begin_interaction(&mut sink, None);
+            views = crate::views::StillViews::default();
             reset_match(&mut sink);
         }
         loop_cap::end_interaction(&sink);
@@ -876,12 +922,19 @@ fn reduce_held(state: &GameState, action: &Action, drive_autopilot: bool) -> Red
         next.cry_triggers = None;
     }
     // R7774010: a Scout's reveal, once the action has settled.
-    crate::subsystems::pareto::reveal_scouted(&mut next);
+    if next.may_have(crate::texts::Feature::scouts_plays) {
+        views = crate::views::StillViews::default();
+        crate::subsystems::pareto::reveal_scouted(&mut next);
+    }
 
     next.rng_cursor = rng.cursor();
     #[cfg(feature = "testkit")]
     crate::testkit::seams::close_stream(stream, &events, true);
     remember_nonce(&mut next, &action.nonce, &events, causes);
+    #[cfg(any(debug_assertions, feature = "testkit"))]
+    crate::texts::assert_texts_whole(&next);
+    // Nothing since that look changed what a view reads.
+    next.views = views;
     ReduceResult {
         state: next,
         events,
@@ -1059,20 +1112,20 @@ pub(crate) fn each_legal_action(
     // R1200: under a Mayor each attacker is listed once, untargeted; the reducer draws.
     let random = crate::random_targets::targets_random(state);
     // #892: one aura table for every attacker's targets and switch.
-    let auras = AuraTable::new(state);
+    let auras = AuraTable::lazy(state);
     for unit in active_units_of(state, player) {
         if random {
-            if !attack_targets_in(&auras, unit).is_empty() {
+            if !aims_of(&auras, unit).is_empty() {
                 visit(ActionBody::Attack {
                     attacker_id: unit.id.clone(),
                     target_id: crate::config::RANDOM_ATTACK_TARGET.to_string(),
                 })?;
             }
         } else {
-            for target in attack_targets_in(&auras, unit) {
+            for aim in aims_of(&auras, unit) {
                 visit(ActionBody::Attack {
                     attacker_id: unit.id.clone(),
-                    target_id: attack_target_id(&target),
+                    target_id: aim_id(aim),
                 })?;
             }
         }

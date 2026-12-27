@@ -25,10 +25,11 @@ import {
   readerTerms,
   resetCardTablesForTests,
 } from "./chinese.ts";
-import { LOCALE_STORAGE_KEY, getLocale, initLocale, resetLocaleForTests, setLocale } from "../i18n/i18n.ts";
+import { LOCALE_STORAGE_KEY, getLocale, initLocale, resetLocaleForTests, setLocale, t } from "../i18n/i18n.ts";
 import { resetCosmeticsForTests, writeCardLevel } from "./cosmetics.ts";
 import { DORMANT_STARSHIP_ID } from "./fused.ts";
 import { Glossary } from "./inspect/Glossary.tsx";
+import { MARK_WORDS } from "./marks.ts";
 import { MinionFace } from "./MinionFace.tsx";
 import { faceModel, type FaceModel } from "./model.ts";
 import { CardDefsProvider } from "./refContext.tsx";
@@ -92,6 +93,17 @@ describe("R1303 the frame's words", () => {
     for (const [id, entry] of Object.entries(CHINESE_TERMS.glossary)) {
       expect(entry.label.trim(), id).not.toBe("");
       expect(entry.rule.trim(), id).not.toBe("");
+    }
+  });
+
+  it("R1303 a mark named after a glossary term has that term's Chinese label", async () => {
+    await setLocale("zh-CN");
+    const terms = Object.values(MARK_WORDS)
+      .map((words) => words.name)
+      .filter((name) => Object.hasOwn(CHINESE_TERMS.glossary, name));
+    expect(terms).toEqual(expect.arrayContaining(["Allure", "Steal", "Frozen", "Berserk"]));
+    for (const name of terms) {
+      expect(t(name), name).toBe(must(CHINESE_TERMS.glossary[name], name).label);
     }
   });
 });

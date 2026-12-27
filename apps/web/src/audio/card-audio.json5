@@ -9315,37 +9315,61 @@
       death: { voice: "sapi-cat" },
       hurt: { effect: "hiss" },
     },
-    "battlegrounds-025": { // Litter Runt
+    "battlegrounds-025": { // Plagiarized: Group Project
+      play: { voice: "robot" },
+      attack: { voice: "robot" },
+      death: { voice: "robot" },
+      hurt: { effect: "metalClank" },
+    },
+    "battlegrounds-026": { // Plagiarized: Version History
+      play: { voice: "robot" },
+      attack: { voice: "robot" },
+      death: { voice: "robot" },
+      hurt: { effect: "metalClank" },
+    },
+    "battlegrounds-027": { // Coupon Clipper
+      play: { voice: "hustler" },
+      attack: { voice: "hustler" },
+      death: { voice: "hustler" },
+      hurt: { effect: "refusal" },
+    },
+    "battlegrounds-028": { // Exchange Student
+      play: { voice: "kid" },
+      attack: { voice: "kid" },
+      death: { voice: "kid" },
+      hurt: { effect: "refusal" },
+    },
+    "battlegrounds-039": { // Litter Runt
       play: { voice: "sapi-critter" },
       attack: { voice: "sapi-critter" },
       death: { voice: "sapi-critter" },
       hurt: { effect: "squelch" },
     },
-    "battlegrounds-025-1": { // Runt
+    "battlegrounds-039-1": { // Runt
       play: { voice: "kid" },
       attack: { voice: "kid" },
       death: { voice: "kid" },
       hurt: { effect: "pop" },
     },
-    "battlegrounds-026": { // Alpha's Understudy
+    "battlegrounds-040": { // Alpha's Understudy
       play: { voice: "zoomer" },
       attack: { voice: "zoomer" },
       death: { voice: "zoomer" },
       hurt: { effect: "hiss" },
     },
-    "battlegrounds-027": { // Apex Committee
+    "battlegrounds-041": { // Apex Committee
       play: { voice: "sapi-giant" },
       attack: { voice: "sapi-giant" },
       death: { voice: "sapi-giant" },
       hurt: { effect: "rumble" },
     },
-    "battlegrounds-028": { // Salvage Tug
+    "battlegrounds-042": { // Salvage Tug
       play: { voice: "digger" },
       attack: { voice: "digger" },
       death: { voice: "digger" },
       hurt: { effect: "crumble" },
     },
-    "battlegrounds-029": { // Keel Layer
+    "battlegrounds-043": { // Keel Layer
       play: { voice: "sapi-rasp" },
       attack: { voice: "sapi-rasp" },
       death: { voice: "sapi-rasp" },

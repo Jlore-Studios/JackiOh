@@ -11,7 +11,10 @@ use jackioh_server::db::store::ChallengeState;
 
 use jackioh_server::social::challenges::sweep;
 
-use crate::support::common::{api, api_expect, app_with_accounts, code_is, millis, start_live_match};
+use crate::support::common::{
+    api, api_expect, app_with_accounts, battlegrounds_game, battlegrounds_place, code_is, millis,
+    start_live_match,
+};
 use crate::support::store::{Account, account, advance, befriend, fake, q, uuid};
 
 const HOUR_MS: u64 = 3_600_000;
@@ -181,6 +184,23 @@ mod b48_a_challenge_to_an_online_idle_friend {
         assert_eq!(status, 409, "{body}");
         assert!(code_is(&body, "busy"), "{body}");
         assert!(p.none_listed().await);
+    }
+
+    #[tokio::test]
+    async fn r9256005_a_challenge_to_a_friend_in_battlegrounds_is_409_busy_and_makes_no_room() {
+        let p = pair().await;
+        let mut game = battlegrounds_game(&p.app, &[&p.friend]).await;
+
+        let (status, body) = challenge(&p.app, &p.challenger, with_friend(random_room(), &p.friend)).await;
+
+        assert_eq!(status, 409, "{body}");
+        assert!(code_is(&body, "busy"), "{body}");
+        assert_eq!(body["error"]["message"], "They're playing a game right now.", "{body}");
+        assert!(p.none_listed().await);
+        assert!(fake(&p.app).lock().await.tables.rooms.is_empty());
+
+        battlegrounds_place(&p.app, &mut game, &p.friend).await;
+        p.challenged().await;
     }
 
     #[tokio::test]

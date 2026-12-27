@@ -144,3 +144,30 @@ fn r1863000_the_watch_is_badged_in_both_views() {
     assert_eq!(labels(&s.view(P1).you.modifiers), vec![LABEL.to_string()]);
     assert_eq!(labels(&s.view(P2).opponent.modifiers), vec![LABEL.to_string()]);
 }
+
+/// R9455000: the answer adds the card its `defId` names.
+#[test]
+fn r9455000_a_watched_card_with_a_card_fused_in_answers_as_itself() {
+    let mut s = board(
+        "r9455000-watch",
+        json!({ "hand": [WATCH.id, ALPHA.id] }),
+        json!({}),
+    );
+    s.play(WATCH.id.as_str(), json!({}));
+    let fused = s.fuse_in(ALPHA.id.as_str(), &GAMMA.id);
+    assert_ne!(fused.def_id, ALPHA.id);
+    s.play(fused.id.as_str(), json!({}));
+    assert_eq!(watched(&s, P1), vec![vec![BETA.id.clone()]]);
+    assert_eq!(held(&s, P1, &ALPHA.id), vec![false], "the answer names alpha");
+
+    // A card alpha is fused into is not alpha.
+    let mut s = board(
+        "r9455000-host",
+        json!({ "hand": [WATCH.id, GAMMA.id] }),
+        json!({}),
+    );
+    s.play(WATCH.id.as_str(), json!({}));
+    let host = s.fuse_in(GAMMA.id.as_str(), &ALPHA.id);
+    s.play(host.id.as_str(), json!({}));
+    assert_eq!(watched(&s, P1), vec![vec![ALPHA.id.clone(), BETA.id.clone()]]);
+}

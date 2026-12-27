@@ -214,6 +214,9 @@ impl Bot<'_> {
                 .map_or(first, |(_, card)| card);
             return Some(self.play_on_best_lane(next));
         }
+        if let Some(join) = self.equip() {
+            return Some(join);
+        }
         let (kept, weakest) = self.weakest()?;
         if worth >= kept + BG_BOT_REPLACE_MARGIN {
             return Some(BgAction::Sell { uid: weakest.uid });
@@ -222,6 +225,26 @@ impl Bot<'_> {
         let (_, least) = best(hand().map(|card| (-self.played(card) - self.matched(card), card)))?;
         (self.matched(least) == 0 || self.own.hand.len() >= BG_BOT_HAND_FULL)
             .then_some(BgAction::Sell { uid: least.uid })
+    }
+
+    /// The best card with Equip in hand onto the best Unit it may join, a half of a pair apart.
+    fn equip(&self) -> Option<BgAction> {
+        let spare = |card: &&BgCardView| self.matched(card) == 0 || self.own.hand.len() >= BG_BOT_HAND_FULL;
+        let held = self.own.hand.iter().filter(spare);
+        let (_, (uid, hosts)) = best(held.filter_map(|card| {
+            let hosts = card.hosts.as_ref().filter(|hosts| !hosts.is_empty())?;
+            Some((self.played(card), (card.uid, hosts)))
+        }))?;
+        let lanes = (1..).zip(&self.own.board);
+        let (_, lane) = best(lanes.filter_map(|(lane, host)| {
+            let host = host.as_ref().filter(|host| hosts.contains(&host.uid))?;
+            Some((self.kept(host), lane))
+        }))?;
+        Some(BgAction::Play {
+            uid,
+            lane: Some(lane),
+            target: None,
+        })
     }
 
     fn play_on_best_lane(&self, card: &BgCardView) -> BgAction {

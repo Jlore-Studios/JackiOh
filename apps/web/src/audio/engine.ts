@@ -45,7 +45,7 @@ import {
 import { buildMix, mixLevels, type Mix } from "./mix.ts";
 import { readAudioSettings, subscribeAudioSettings } from "./settings.ts";
 import { loadSfx, onSfxLoaded, sfxNow, type SfxRecipes } from "./sfxLoader.ts";
-import { fetchWithTimeout } from "../net/fetchWithTimeout.ts";
+import { fetchWithTimeout, readArriving } from "../net/fetchWithTimeout.ts";
 import type {
   AudioEngine,
   AudioScope,
@@ -162,9 +162,8 @@ function defaultContextFactory(): (() => AudioContext) | null {
 }
 
 /**
- * A sound file's bytes; a refusal throws naming `what` ("audio" or "music"). #7680: one wait covers
- * headers and body together (`fetch` settles on headers, so timing only it still hangs on a
- * mid-body stall): a download that answers nothing in `timeoutMs` aborts and rejects, and the
+ * A sound file's bytes; a refusal throws naming `what` ("audio" or "music"). #7680, R9520000: a
+ * download silent for `timeoutMs`, before its headers or between chunks, aborts and rejects, and the
  * callers' `catch` drops it, so the next play or prefetch fetches again and the prefetch slot frees.
  */
 export async function fetchAudioBytes(
@@ -172,7 +171,7 @@ export async function fetchAudioBytes(
   what: string = "audio",
   timeoutMs: number = AUDIO_FETCH_TIMEOUT_MS,
 ): Promise<ArrayBuffer> {
-  const { response, body } = await fetchWithTimeout(url, {}, timeoutMs, (answer) => answer.arrayBuffer());
+  const { response, body } = await fetchWithTimeout(url, {}, timeoutMs, readArriving);
   if (!response.ok) throw new Error(`${what}: GET ${url} answered ${response.status}`);
   return body;
 }

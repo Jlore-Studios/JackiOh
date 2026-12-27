@@ -804,7 +804,7 @@ mod banked_state_1086 {
         let live = s.unit(HUMAN, 2).expect("the 4/4 is still p2's until the steal");
         assert_close(
             eval(&armed, AI) - eval(&bare, AI),
-            AI_EVAL.marked_share * unit_worth(&armed, &live, &AI_EVAL, Prices::NONE),
+            AI_EVAL.allured_share * unit_worth(&armed, &live, &AI_EVAL, Prices::NONE),
             9,
         );
         assert!(eval(&armed, HUMAN) < eval(&bare, HUMAN));
@@ -2589,5 +2589,236 @@ mod r3822000_burn_and_toxic {
             assert!(true_gain != 0.0);
             assert_close(seen, true_gain, 9);
         }
+    }
+}
+
+/// R9517000: a pending steal (an Allure) banks `allured_share` of its Unit when the stealing side has room for
+/// it, and `marked_share`, a destroy's, when it has none (R4205000).
+mod pending_steals_9517 {
+    use super::*;
+
+    use jackioh_engine::testkit::{PlaceOnFieldOptions, Row, Scenario, ZoneSlot, find_instance, lock_zone};
+    use jackioh_engine::{
+        find_instance_mut, is_standing_unit, place_standing_on_field, remove_from_any_zone,
+    };
+
+    const KPOP: &str = "core-050"; // Unit 1/1, Cry: Allure an enemy permanent
+    const PUNISH: &str = "classic-020"; // Field Spell: Activate, a Unit is destroyed at your next turn's start
+    const DOOM: &str = "destroy a Unit at the start of your next turn";
+    const VANILLA: &str = "core-008"; // 4/4
+    const ROCK: &str = "core-066"; // 10/10 Indestructible
+    const FIELD_SPELL: &str = "stand-in (2) Field Spell";
+    const BIG: &str = "stand-in (0) 7/7";
+
+    /// p1 with K-Pop Fanatics in hand, `field` and `backrow` on its side, against `theirs` in lanes 1 up.
+    fn setup(field: Value, backrow: Value, theirs: &[&str]) -> Scenario {
+        register_cards();
+        let theirs: Vec<Value> = theirs
+            .iter()
+            .enumerate()
+            .map(|(index, def)| json!({ "def": def, "lane": index + 1 }))
+            .collect();
+        scenario(json!({
+            "seed": "pending-steals",
+            "p1": { "hand": [KPOP, KPOP, VANILLA], "field": field, "backrow": backrow, "mana": 10 },
+            "p2": { "hand": [VANILLA], "field": theirs },
+        }))
+    }
+
+    fn vanillas(lanes: &[i32]) -> Value {
+        lanes
+            .iter()
+            .map(|lane| json!({ "def": VANILLA, "lane": lane }))
+            .collect()
+    }
+
+    fn allure(s: &mut Scenario, zone: i32, target: &str) {
+        s.play(
+            KPOP,
+            json!({ "zone": zone, "targets": [{ "pick": "instance", "instanceId": target }] }),
+        );
+    }
+
+    fn doom(s: &mut Scenario, target: &str) {
+        s.activate(
+            PUNISH,
+            json!({ "modes": [DOOM], "targets": [{ "pick": "instance", "instanceId": target }] }),
+        );
+    }
+
+    fn theirs(s: &Scenario, lane: i32) -> String {
+        s.unit(HUMAN, lane).expect("setup: p2's Unit").id
+    }
+
+    fn without_marks(state: &GameState) -> GameState {
+        let mut bare = clone(state);
+        bare.delayed.clear();
+        bare.marks = None;
+        bare
+    }
+
+    /// What the marks on `state` add to the AI's score.
+    fn banked(state: &GameState) -> f64 {
+        eval(state, AI) - eval(&without_marks(state), AI)
+    }
+
+    fn worth(state: &GameState, id: &str) -> f64 {
+        let unit = find_instance(state, id).expect("the marked Unit is on the field");
+        unit_worth(state, unit, &AI_EVAL, Prices::NONE)
+    }
+
+    fn assert_banks(state: &GameState, share: f64, id: &str) {
+        assert_close(banked(state), share * worth(state, id), 9);
+    }
+
+    #[test]
+    fn r9517000_an_allure_on_the_seats_own_unit_costs_it_the_same_share() {
+        register_cards();
+        let mut s = scenario(json!({
+            "seed": "pending-steals",
+            "active": "p2",
+            "p1": { "hand": [VANILLA], "field": [VANILLA] },
+            "p2": { "hand": [KPOP, VANILLA], "mana": 10 },
+        }));
+        let own = s.unit_at(AI, 1).id;
+        allure(&mut s, 1, &own);
+        assert_banks(s.state(), -AI_EVAL.allured_share, &own);
+    }
+
+    #[test]
+    fn r9517000_an_allure_with_no_room_counts_as_a_destroy() {
+        for def in [VANILLA, ROCK] {
+            let mut s = setup(vanillas(&[2, 3, 4, 5]), json!([]), &[def]);
+            let prey = theirs(&s, 1);
+            allure(&mut s, 1, &prey);
+            assert_banks(s.state(), AI_EVAL.marked_share, &prey);
+        }
+    }
+
+    #[test]
+    fn r9517000_an_empty_locked_zone_is_room_for_a_steal() {
+        let mut s = setup(vanillas(&[2, 3, 4]), json!([]), &[VANILLA]);
+        let prey = theirs(&s, 1);
+        allure(&mut s, 1, &prey);
+        let mut state = s.state().clone();
+        lock_zone(
+            &mut state,
+            ZoneSlot {
+                player: AI,
+                row: Row::Units,
+                lane: 5,
+            },
+        );
+        assert_banks(&state, AI_EVAL.allured_share, &prey);
+    }
+
+    #[test]
+    fn r9517000_steals_past_the_open_zones_count_as_destroys() {
+        for first in [1, 2] {
+            let mut s = setup(vanillas(&[3, 4]), json!([]), &[VANILLA, BIG]);
+            let (taken, killed) = (theirs(&s, first), theirs(&s, 3 - first));
+            allure(&mut s, 1, &taken);
+            allure(&mut s, 2, &killed);
+            let state = s.state();
+            assert_close(
+                banked(state),
+                AI_EVAL.allured_share * worth(state, &taken) + AI_EVAL.marked_share * worth(state, &killed),
+                9,
+            );
+        }
+    }
+
+    #[test]
+    fn r9517000_a_giga_or_wide_unit_needs_its_whole_span() {
+        // The free lanes beside K-Pop Fanatic in lane 1, and whether a GIGA (2 lanes) and a wide Unit (3) fit.
+        for (held, giga_fits, wide_fits) in [
+            (vec![3, 5], false, false),
+            (vec![4, 5], true, false),
+            (vec![5], true, true),
+        ] {
+            for (wide, fits) in [(false, giga_fits), (true, wide_fits)] {
+                let mut s = setup(vanillas(&held), json!([]), &[VANILLA]);
+                let prey = theirs(&s, 1);
+                allure(&mut s, 1, &prey);
+                let mut state = s.state().clone();
+                let unit = find_instance_mut(&mut state, &prey).expect("the marked Unit");
+                if wide {
+                    unit.wide = Some(true);
+                } else {
+                    unit.giga = Some(true);
+                }
+                let share = if fits {
+                    AI_EVAL.allured_share
+                } else {
+                    AI_EVAL.marked_share
+                };
+                assert_banks(&state, share, &prey);
+            }
+        }
+    }
+
+    #[test]
+    fn r9517000_a_unit_standing_in_the_backrow_needs_a_backrow_zone() {
+        let full_backrow: Value = (1..=5)
+            .map(|lane| json!({ "def": FIELD_SPELL, "lane": lane }))
+            .collect();
+        for (field, backrow, share) in [
+            (vanillas(&[2, 3, 4, 5]), json!([]), AI_EVAL.allured_share),
+            (vanillas(&[]), full_backrow, AI_EVAL.marked_share),
+        ] {
+            let mut s = setup(field, backrow, &[VANILLA]);
+            let prey = theirs(&s, 1);
+            allure(&mut s, 1, &prey);
+            let mut state = s.state().clone();
+            let mut unit = find_instance(&state, &prey).expect("the marked Unit").clone();
+            remove_from_any_zone(&mut state, &mut unit);
+            let slot = ZoneSlot {
+                player: HUMAN,
+                row: Row::Backrow,
+                lane: 1,
+            };
+            assert!(place_standing_on_field(
+                &mut state,
+                &mut unit,
+                slot,
+                PlaceOnFieldOptions { stack: None }
+            ));
+            let stood = find_instance(&state, &prey).expect("the Unit after the move");
+            assert!(is_standing_unit(&state, stood), "setup: it stands in the backrow");
+            assert_banks(&state, share, &prey);
+        }
+    }
+
+    #[test]
+    fn r9517000_a_unit_also_marked_for_a_destroy_counts_once_as_a_destroy() {
+        // An Indestructible one ignores the destroy (R46), so its Allure counts.
+        for (def, share) in [(VANILLA, AI_EVAL.marked_share), (ROCK, AI_EVAL.allured_share)] {
+            for doomed_first in [true, false] {
+                let mut s = setup(json!([]), json!([PUNISH]), &[def]);
+                let prey = theirs(&s, 1);
+                if doomed_first {
+                    doom(&mut s, &prey);
+                    allure(&mut s, 1, &prey);
+                } else {
+                    allure(&mut s, 1, &prey);
+                    doom(&mut s, &prey);
+                }
+                assert_eq!(
+                    s.state().marks.as_ref().map(Vec::len),
+                    Some(2),
+                    "setup: both marks wait"
+                );
+                assert_banks(s.state(), share, &prey);
+            }
+        }
+    }
+
+    #[test]
+    fn r9517000_the_greedy_eval_reads_no_mark() {
+        let mut s = setup(json!([]), json!([]), &[VANILLA]);
+        let prey = theirs(&s, 1);
+        allure(&mut s, 1, &prey);
+        let greedy = |state: &GameState| evaluate(state, AI, NextSwing::Enemy, &GREEDY_EVAL);
+        assert_eq!(greedy(s.state()), greedy(&without_marks(s.state())));
     }
 }

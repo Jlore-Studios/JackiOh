@@ -25,6 +25,7 @@ use crate::state::{
     CardInstance, GameState, ModifierExpiry, ModifierKind, Resume, active_first, find_instance,
     find_instance_mut,
 };
+use crate::texts::Feature;
 use crate::wire::{CardType, GameEvent, PlayerId, RedirectWhat, Row, ZoneName, opponent_of};
 use crate::zones::{GraveyardRedirect, live_or};
 
@@ -112,6 +113,12 @@ fn add_candidate<'a>(
 fn candidates(state: &GameState, about: Option<&CardInstance>, moment: ReplacementMoment) -> Vec<Candidate> {
     // Most cards replace nothing, so only one whose text might is copied (#9284).
     let may_answer = |card: &CardInstance| {
+        if !crate::scripts::read_text(state, card, |text| {
+            text.has(Feature::replacements)
+                || (moment == ReplacementMoment::Healed && text.has(Feature::heal_to_damage))
+        }) {
+            return false;
+        }
         let script = crate::scripts::script_of(state, card);
         script.replacements.iter().any(|def| def.on == moment)
             || (moment == ReplacementMoment::Healed && script.flags().heal_to_damage == Some(true))
@@ -748,6 +755,11 @@ pub fn would_die_window(
 /// a card acting on either side or, Radiant, its opponent's. Read before any card moves: a dying aura card
 /// exiles itself too.
 pub fn destroy_exiles(state: &GameState, card: &CardInstance) -> bool {
+    if !state.may_have(crate::texts::Feature::destroyed_exiled)
+        && !state.may_have(crate::texts::Feature::enemy_destroyed_exiled)
+    {
+        return false;
+    }
     crate::wire::PLAYER_IDS.into_iter().any(|side| {
         crate::damage::acting_texts_of(state, side).iter().any(|source| {
             let flags = crate::scripts::flags_of(state, source);

@@ -8,6 +8,7 @@ use crate::damage::DamageTarget;
 use crate::faces::card_type_of;
 use crate::rng::Rng;
 use crate::state::{CardInstance, GameState, ModifierKind};
+use crate::texts::Feature;
 use crate::wire::{CardType, KeywordKind, PLAYER_IDS, PlayerId, Selection, TargetAim, opponent_of};
 
 /// R4590001 (IA #130, IA #142): under a Mayor (`targets_random`), or for a face-up Spell play (not a cast,
@@ -32,11 +33,12 @@ pub fn play_targets_random(state: &GameState, player: PlayerId, card: &CardInsta
 
 /// R1200: an active unit of either side runs `random_targets`.
 pub fn targets_random(state: &GameState) -> bool {
-    PLAYER_IDS.into_iter().any(|player| {
-        crate::zones::active_units_of(state, player)
-            .into_iter()
-            .any(|card| crate::scripts::flags_of(state, card).random_targets == Some(true))
-    })
+    state.may_have(Feature::random_targets)
+        && PLAYER_IDS.into_iter().any(|player| {
+            crate::zones::active_units_of(state, player)
+                .into_iter()
+                .any(|card| crate::scripts::flags_of(state, card).random_targets == Some(true))
+        })
 }
 
 /// R1201, R5414000: the summed Lucky less Unlucky of `chooser`'s acting Mayors, its random targets' extra

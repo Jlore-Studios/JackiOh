@@ -25,7 +25,6 @@ const EXCEPTIONS: Readonly<Record<string, string>> = {
   "routes/reset-password.tsx": "sized by auth/tavern.css's auth screens",
   "routes/invite.tsx": "sized by auth/code-field.css",
   "routes/play.tsx": "sized by routes/lobby.css; the private lobby's page scrolls under its sticky answers",
-  "dungeon/map/RunScreen.tsx": "a run's screen, which fills the window by dungeon/map/run.css",
   "routes/privacy.tsx": "a legal page",
   "routes/terms.tsx": "a legal page",
   "routes/copyright.tsx": "a legal page",

@@ -16,8 +16,8 @@ const ROCK = "core-066";
 const VANILLA = "core-008";
 /** Core #9, Moths to the Flame: at the start of combat every enemy Unit attacks it. */
 const MOTHS = "core-009";
-/** Battlegrounds #28, Salvage Tug: a Starship Piece. */
-const TUG = "battlegrounds-028";
+/** Battlegrounds #42, Salvage Tug: a Starship Piece. */
+const TUG = "battlegrounds-042";
 /** Felinors vs Humans #124, which answers an attack, and Training Grounds #13, which waits for one on a hero. */
 const FALSE_POSITIVE = "felinorsvshumans-124";
 const EXPLOSIVE_TRAP = "traininggrounds-013";

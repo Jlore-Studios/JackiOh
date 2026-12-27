@@ -721,6 +721,24 @@ mod r7769005_a_gain_of_a_resource_other_than_mana_is_reported {
     }
 
     #[test]
+    fn r9455000_a_fused_watcher_of_gains_is_heard() {
+        // GIGA with a card fused in, and GIGA's text in another card: each runs the trigger.
+        for (kept, food) in [(GIGA, WEAK), (WEAK, GIGA)] {
+            let mut s = board(
+                "r9455000-heard",
+                json!([]),
+                json!([]),
+                json!([]),
+                json!([GAIN, kept]),
+            );
+            let fused = s.fuse_in(kept, food);
+            assert!(gains_watched(s.state()), "{kept}");
+            s.play(GAIN, json!({}));
+            assert_eq!(s.card(fused.id.as_str()).cost_mod, -2, "{kept}: one step a gain");
+        }
+    }
+
+    #[test]
     fn r7769005_the_marker_takes_no_room_in_the_views_window() {
         let gain = GameEvent::ResourceGained {
             player: P1,

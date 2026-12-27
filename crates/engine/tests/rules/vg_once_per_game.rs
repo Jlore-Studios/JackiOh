@@ -49,7 +49,7 @@ fn register() {
         WISH.to_string(),
         both(Script {
             cry: Some(hook(|ctx| {
-                let mut effects = once_per_game(ctx, vec![hit_enemy_hero(WISH_HIT)]);
+                let mut effects = once_per_game(ctx, WISH, vec![hit_enemy_hero(WISH_HIT)]);
                 effects.push(hit_enemy_hero(TAIL_HIT));
                 effects
             })),
@@ -151,4 +151,39 @@ fn r7760000_the_view_shows_an_own_spent_copy() {
             .iter()
             .all(|card| card.once_per_game_spent.is_none())
     );
+}
+
+#[test]
+fn r9455000_a_fused_copy_shares_the_mark_and_shows_it_spent() {
+    for fuse_the_first in [true, false] {
+        let mut s = board(json!([WISH, WISH]), json!([]));
+        let health = hero_health(&s, P2);
+        let [first, second] = [0, 1].map(|at| s.hand(P1)[at].id.clone());
+        let copy = if fuse_the_first { &first } else { &second };
+        s.fuse_in(copy.as_str(), PLAIN);
+        s.play(first.as_str(), json!({}));
+        assert!(once_per_game_spent(s.state(), P1, WISH));
+        assert_eq!(own_hand_views(&s, P1)[0].once_per_game_spent, Some(true));
+        s.play(second.as_str(), json!({}));
+        assert_eq!(hero_health(&s, P2), health - WISH_HIT - 2 * TAIL_HIT);
+    }
+}
+
+#[test]
+fn r9455000_the_text_fused_into_another_card_marks_its_own_card_not_the_host() {
+    let mut s = board(json!([PLAIN, PLAIN, WISH]), json!([]));
+    let health = hero_health(&s, P2);
+    let host = s.hand(P1)[0].id.clone();
+    s.fuse_in(host.as_str(), WISH);
+    s.play(host.as_str(), json!({}));
+    assert_eq!(hero_health(&s, P2), health - WISH_HIT - TAIL_HIT);
+    assert!(once_per_game_spent(s.state(), P1, WISH));
+    assert!(!once_per_game_spent(s.state(), P1, PLAIN));
+    let shown: Vec<Option<bool>> = own_hand_views(&s, P1)
+        .iter()
+        .map(|card| card.once_per_game_spent)
+        .collect();
+    assert_eq!(shown, vec![None, Some(true)], "the plain copy, then the wish");
+    play_first(&mut s, P1, WISH);
+    assert_eq!(hero_health(&s, P2), health - WISH_HIT - 2 * TAIL_HIT);
 }

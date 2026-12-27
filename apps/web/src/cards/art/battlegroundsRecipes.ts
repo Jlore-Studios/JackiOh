@@ -24,8 +24,38 @@ export const BATTLEGROUNDS_SCENE_CARDS: readonly (readonly [string, readonly Sce
     { part: "coin-stack", x: 76, y: 70, scale: 0.8 },
     { part: "candle", x: 26, y: 62, scale: 0.9 },
   ]],
-  // Litter Runt: the smallest hatchling at the edge of the nest, two smaller behind it.
+  // Group Project: four drones round one table, a single tome between them.
   ["battlegrounds-025", [
+    { part: "table", x: 50, y: 78, scale: 1.4 },
+    { part: "drone", x: 26, y: 54, scale: 1 },
+    { part: "drone", x: 42, y: 46, scale: 0.9 },
+    { part: "drone", x: 60, y: 46, scale: 0.9, flip: -1 },
+    { part: "drone", x: 76, y: 54, scale: 1, flip: -1 },
+    { part: "tome", x: 50, y: 68, scale: 1 },
+  ]],
+  // Version History: a robot before its own earlier selves, each fainter than the last.
+  ["battlegrounds-026", [
+    { part: "robot", x: 26, y: 58, scale: 0.8, fade: 0.35 },
+    { part: "robot", x: 40, y: 60, scale: 1, fade: 0.6 },
+    { part: "robot", x: 60, y: 62, scale: 1.4 },
+    { part: "hourglass", x: 82, y: 70, scale: 0.8 },
+  ]],
+  // Coupon Clipper: someone at the counter, coupons fanned out beside the coins they saved.
+  ["battlegrounds-027", [
+    { part: "counter", x: 50, y: 80, scale: 1.3 },
+    { part: "ink-person", x: 50, y: 54, scale: 1.5 },
+    { part: "card-fan", x: 32, y: 66, scale: 0.9 },
+    { part: "coin-stack", x: 70, y: 70, scale: 0.9 },
+  ]],
+  // Exchange Student: a traveler with a duffel under a line of flags.
+  ["battlegrounds-028", [
+    { part: "bunting", x: 50, y: 24, scale: 1.4 },
+    { part: "ink-person", x: 48, y: 60, scale: 1.6 },
+    { part: "duffel", x: 70, y: 76, scale: 1 },
+    { part: "banner", x: 24, y: 56, scale: 1 },
+  ]],
+  // Litter Runt: the smallest hatchling at the edge of the nest, two smaller behind it.
+  ["battlegrounds-039", [
     { part: "nest", x: 50, y: 76, scale: 1.4 },
     { part: "hatchling", x: 40, y: 60, scale: 1.4 },
     { part: "hatchling", x: 62, y: 66, scale: 0.8 },
@@ -33,20 +63,20 @@ export const BATTLEGROUNDS_SCENE_CARDS: readonly (readonly [string, readonly Sce
     { part: "lantern", x: 22, y: 42, scale: 0.9 },
   ]],
   // Runt: one hatchling alone with a bowl.
-  ["battlegrounds-025-1", [
+  ["battlegrounds-039-1", [
     { part: "pan", x: 66, y: 78, scale: 0.9 },
     { part: "hatchling", x: 46, y: 62, scale: 1.5 },
     { part: "bone-hand", x: 78, y: 74, scale: 0.6 },
   ]],
   // Alpha's Understudy: a panther at a blackboard, a pup in front of it.
-  ["battlegrounds-026", [
+  ["battlegrounds-040", [
     { part: "blackboard", x: 62, y: 46, scale: 1.2 },
     { part: "panther", x: 42, y: 62, scale: 1.4 },
     { part: "hatchling", x: 74, y: 74, scale: 0.8, flip: -1 },
     { part: "stump", x: 26, y: 80, scale: 0.9 },
   ]],
   // Apex Committee: three beasts around one table, the minutes open between them.
-  ["battlegrounds-027", [
+  ["battlegrounds-041", [
     { part: "bear", x: 26, y: 56, scale: 1.2 },
     { part: "panther", x: 74, y: 56, scale: 1.2, flip: -1 },
     { part: "dragon", x: 50, y: 44, scale: 1.1 },
@@ -55,7 +85,7 @@ export const BATTLEGROUNDS_SCENE_CARDS: readonly (readonly [string, readonly Sce
     { part: "candle", x: 34, y: 68, scale: 0.7 },
   ]],
   // Salvage Tug: a small ship at the dock, a wreck on its chain.
-  ["battlegrounds-028", [
+  ["battlegrounds-042", [
     { part: "dock-gantry", x: 30, y: 52, scale: 1.2 },
     { part: "wedge-fighter", x: 40, y: 60, scale: 1.3 },
     { part: "chain-length", x: 58, y: 62, scale: 1 },
@@ -63,7 +93,7 @@ export const BATTLEGROUNDS_SCENE_CARDS: readonly (readonly [string, readonly Sce
     { part: "crate", x: 20, y: 80, scale: 0.8 },
   ]],
   // Keel Layer: a frame ship on the stocks, an anvil and a hammer under it.
-  ["battlegrounds-029", [
+  ["battlegrounds-043", [
     { part: "frame-ship", x: 52, y: 50, scale: 1.5 },
     { part: "welding-arm", x: 76, y: 54, scale: 1.1, flip: -1 },
     { part: "anvil", x: 34, y: 78, scale: 1 },

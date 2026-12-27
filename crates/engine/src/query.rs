@@ -21,6 +21,7 @@ use crate::state::{
 use crate::subsystems::lethal::{
     StruckUnit, falls_to_first_strike, is_lethal, projected_damage, projected_damage_with, swept_units,
 };
+use crate::texts::Feature;
 use crate::wire::{
     ActionBody, AttackHealth, CardType, GameEvent, Keyword, KeywordKind, PLAYER_IDS, PlayerId, Row, Tag,
     Zone, ZoneName, has_keyword, opponent_of,
@@ -646,7 +647,7 @@ fn damage_pool_cap(state: &GameState, card: &CardInstance) -> Option<i32> {
 /// R4064000: what `player`'s damage pools (R3550004) may soak between them (§4.4 step 3b), or `refilled`
 /// whole.
 pub fn damage_pool_of(state: &GameState, player: PlayerId, refilled: bool) -> i32 {
-    crate::damage::acting_texts_of(state, player)
+    crate::damage::acting_texts_with(state, player, crate::texts::Feature::damage_pool)
         .iter()
         .filter_map(|card| {
             if refilled {
@@ -909,7 +910,7 @@ pub fn luck_of(state: &GameState, player: PlayerId) -> i32 {
         return crate::config::INFINITE_LUCK_ROLLS;
     }
     let mut sum = 0;
-    for card in crate::damage::acting_texts_of(state, player) {
+    for card in crate::damage::acting_texts_with(state, player, crate::texts::Feature::luck) {
         for text in crate::scripts::texts_of(state, card) {
             let Some(printed) = text.flags.luck else {
                 continue;
@@ -924,7 +925,7 @@ pub fn luck_of(state: &GameState, player: PlayerId) -> i32 {
 /// multiplied; 1 with none (D9).
 pub fn heal_multiplier_of(state: &GameState, player: PlayerId) -> i32 {
     let mut multiple: i32 = 1;
-    for card in crate::damage::acting_texts_of(state, player) {
+    for card in crate::damage::acting_texts_with(state, player, crate::texts::Feature::doubles_healing) {
         for text in crate::scripts::texts_of(state, card) {
             if text.flags.doubles_healing == Some(true) {
                 multiple = multiple.saturating_mul(crate::config::HEAL_MULTIPLIER);
@@ -945,15 +946,22 @@ pub fn fusable_permanents_of(state: &GameState, player: PlayerId, except: Option
 
 /// Whether a card acting for this player carries the picked static flag (face-down texts sleep, R33,
 /// R1487000), for MD-D28, MD-D29, R1125, R1127.
-pub fn acting_with_flag(state: &GameState, player: PlayerId, pick: fn(&StaticFlags) -> Option<bool>) -> bool {
-    crate::damage::acting_texts_of(state, player)
+pub fn acting_with_flag(
+    state: &GameState,
+    player: PlayerId,
+    feature: Feature,
+    pick: fn(&StaticFlags) -> Option<bool>,
+) -> bool {
+    crate::damage::acting_texts_with(state, player, feature)
         .iter()
         .any(|card| pick(&crate::scripts::flags_of(state, card)) == Some(true))
 }
 
 /// MD-D29, R1127: whether an acting card of the opponent hears emotes, so an `Emote` action is legal.
 pub fn emotes_heard(state: &GameState, player: PlayerId) -> bool {
-    acting_with_flag(state, opponent_of(player), |flags| flags.hears_emotes)
+    acting_with_flag(state, opponent_of(player), Feature::hears_emotes, |flags| {
+        flags.hears_emotes
+    })
 }
 
 /// MD-D19, R1122: the Units beside the attacker a redirect may re-aim it at: §4.2 step 2 applies, not step 3.
@@ -1076,7 +1084,7 @@ pub fn base_stats_of(state: &GameState, card: &CardInstance) -> AttackHealth {
 
 /// R1220: whether this card carries Untributable, through the layers as the sacrifice sites read it.
 pub fn is_untributable(state: &GameState, card: &CardInstance) -> bool {
-    is_untributable_in(&AuraTable::per_read(state), card)
+    is_untributable_in(&AuraTable::lazy(state), card)
 }
 
 /// `is_untributable` read through a sweep's `AuraTable` (#892).
@@ -1548,7 +1556,7 @@ fn units_in_check_order(state: &GameState) -> Vec<CardInstance> {
 /// R4379000: whether a unit leaving can change §4.5 step 1's reading of another: an aura (§10.4 layer 5) or a
 /// board-set stat (layer 2, R39).
 fn layers_read_the_board(state: &GameState) -> bool {
-    crate::layers::aura_sources(state)
+    crate::layers::aura_sources_with(state, crate::texts::Feature::aura)
         .into_iter()
         .any(|source| !source.vanilla && crate::scripts::script_of(state, source).aura.is_some())
         || PLAYER_IDS.into_iter().any(|player| {
@@ -1575,7 +1583,7 @@ fn take_off(after: &mut GameState, unit: &CardInstance) {
 /// other resets (R78) change nothing a later pass reads.
 fn settle_pass(after: &mut GameState, dying: &[CardInstance]) {
     let reborn: Vec<bool> = {
-        let auras = AuraTable::new(&*after);
+        let auras = AuraTable::lazy(&*after);
         dying
             .iter()
             .map(|unit| auras.unit_has(unit, KeywordKind::Reborn))
@@ -1668,7 +1676,7 @@ fn settle_deaths(state: &GameState, reached: &[Reached]) -> AttackDeaths {
             take_off(&mut after, unit);
         }
         let dying: Vec<CardInstance> = {
-            let auras = AuraTable::new(&after);
+            let auras = AuraTable::lazy(&after);
             let mut met: IndexSet<String> = IndexSet::new();
             units_in_check_order(&after)
                 .into_iter()

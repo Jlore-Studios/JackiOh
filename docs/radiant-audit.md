@@ -814,7 +814,7 @@ The Stinkyscape set's 175 cards, its Dormant Starship and its 52 tokens (SPEC §
 | 106 | Warpfield Amplifier | Unit | 2/3 · Starship Piece / When launched, switch each of your Units to Attack Position and give it +2 Attack. | 4/6 · Starship Piece / When launched, switch each of your Units to Attack Position and give it +4 Attack. | Meets | Stats doubled; +2 Attack → +4 (2×). |
 | 107 | RR-5000 | Unit | 4/4 · Starship Piece, Ranged / Start of turn: Gain +4 Attack. | 8/8 · Starship Piece, Ranged / Start of turn: Gain +8 Attack. | Meets | Stats doubled; +4 Attack a turn → +8 (2×). |
 | 108 | Trila 3 | Unit | 7/4 · Starship Piece, Ranged, Windfury | 14/8 · Starship Piece, Ranged, Rush, Windfury | Meets | Stats doubled and Rush added. |
-| 109 | xxFreshJack | Unit | 6/11 · Tribute 2 / Float reduces Tribute requirement by 1. / Cry: Cast a random BUSTED card from anywhere in the game's code. | 12/22 · Tribute 2 / Float reduces Tribute requirement by 1. / Cry: Discover a Radiant BUSTED card from anywhere in the game's code and cast it. | Meets | Stats doubled; a chosen Radiant BUSTED card instead of a random one. Both faces print the same Tribute and, since issue #4440, Tribute 2 with the Float line (Tribute 1 from issue #4154), so they move neither side. |
+| 109 | xxFreshJack | Unit | 6/11 · Tribute 2 / Cry: Cast one of the 10 cards with the highest win rates in the last two major versions. | 12/22 · Tribute 2 / Cry: Discover a Radiant card from the 10 with the highest win rates in the last two major versions and cast it. | Meets | Stats doubled; a chosen Radiant card of the ten instead of a random one. Both faces print the same Tribute, so it moves neither side. |
 | 110 | iKwzki | Unit | 6/6 · Cry: Duo with a permanent you control and make it Radiant next turn. | 12/12 · Cry: Squad with all your permanents and make them Radiant next turn. | Meets | Stats doubled; every permanent of yours instead of one. |
 | 111 | Shockwave447 | Unit | 4/7 · Aura: Has {keywords|random combat keyword|random combat keywords}. / Cry: Replace both players' hands with random complicated cards. | 8/14 · Aura: Has {keywords|random combat keyword|random combat keywords}. / Cry: Replace both players' hands with random complicated cards. Make yours Radiant. | Meets | Stats doubled; your new hand Radiant. |
 | 112 | Job Application | Field Spell | Death: Resummon this at Stage 1. / Quest: Stage 1, Upload Resume. Activate this to send a card from your hand in as your resume. Reward: Hear back in 1 to 2 turns. / Quest: Stage 2, The Interview. One of three, drawn at random: play a card that costs the same as your resume; play 2 cards of different costs in one turn; or take or deal 8 or more damage in one hit. Reward: Add your resume to your hand and Buff it {buffs|time|times}. It costs (0). / Quest: Stage 3, The Offer. Activate this to accept the offer, or to send in another application, back to Stage 1, with every reward tripled. Reward: From your next turn on, add a Paycheck to your hand at the start of each of your turns. | Lucky 1 / Death: Resummon this at Stage 1. / Quest: Stage 1, Upload Resume. Activate this to send a card from your hand in as your resume. Reward: Hear back in 1 to 2 turns. / Quest: Stage 2, The Interview. One of three, drawn at random: play a card that costs the same as your resume; play 2 cards of different costs in one turn; or take or deal 8 or more damage in one hit. Reward: Add your resume to your hand and Buff it {buffs|time|times}. It costs (0). / Quest: Stage 3, The Offer. Activate this to accept the offer, or to send in another application, back to Stage 1, with every reward tripled. Reward: From your next turn on, add a Paycheck to your hand at the start of each of your turns. | Meets | Lucky 1 on the wait and twice the Buffs on the resume. Issue #4154 eased both faces alike (R4154204). |
@@ -2136,13 +2136,24 @@ A card added after the sections above has one row here, keyed by its id. A perso
 | battlegrounds-003 | Human Harbinger | Meets | Stats double 5/6 → 10/12, the aura 2 → 4, and its Death's Prime is Radiant, itself twice the base Prime. |
 | battlegrounds-008 | Felinor Flagbearer | Meets | Stats double 3/3 → 6/6, the aura 1 → 2, and its Death's Prime is Radiant, itself twice the base Prime. |
 | battlegrounds-014 | Nine-Lives Accountant | Meets | Stats double 4/5 → 8/10 and each payment doubles +2/+2 → +4/+4; the ninth death pays on both faces. |
-| battlegrounds-016 | RR-5000 | Meets | Stats double 2/4 → 4/8 and each shop's Attack doubles +2 → +4. |
-| battlegrounds-017 | Starfleet Commander | Meets | Stats double 5/6 → 10/12, and the Starship launches at 2 pieces where the base waits for 3. |
-| battlegrounds-021 | Twin Tyrant | Meets | Stats double 5/9 → 10/18 and the damage doubles 4 → 8, on the same two Units. |
-| battlegrounds-022 | Mulch Muncher | Meets | Stats double 4/4 → 8/8 and each spell counts double, +1/+1 → +2/+2. |
-| battlegrounds-023 | High Evolutionary | Meets | Stats double 7/7 → 14/14, and what a Monster has gained is tripled where the base doubles it: twice as much is added. |
-| battlegrounds-024 | Blackclaw | Meets | Stats double 6/16 → 12/32 and Armor 3 → 6; twice the damage Burns for twice as much. |
-| battlegrounds-025 | Litter Runt | Meets | Stats double 1/2 → 2/4 and its two Runts are Radiant, twice the base ones. |
-| battlegrounds-026 | Alpha's Understudy | Meets | Stats double 2/3 → 4/6 and the Buff doubles +1/+1 → +2/+2. |
-| battlegrounds-028 | Salvage Tug | Meets | Stats double 2/3 → 4/6 and the find comes twice. |
-| battlegrounds-029 | Keel Layer | Meets | Stats double 4/6 → 8/12, and a piece keeps twice what it gained where the base keeps it once. |
+| battlegrounds-015 | Plagiarized: Spark Plug | Meets | Stats double 2/3 → 4/6 and the gold it pays doubles, 1 → 2. |
+| battlegrounds-016 | Plagiarized: Copycat Drone | Meets | Stats double 4/4 → 8/8, and the copy it becomes is Radiant, itself twice the plain one. |
+| battlegrounds-018 | I'M WILL BE YOUR DOOM | Meets | Stats double 4/7 → 8/14, and a Radiant Ready… I'm for its own side answers the one it gives away. |
+| battlegrounds-019 | Midrange Menace | Meets | Stats double 4/5 → 8/10 and it heals to full twice where the base heals once. |
+| battlegrounds-020 | Gatling Pea | Meets | Stats double 2/4 → 4/8, as do its Armor, its damage and what each round adds to it. |
+| battlegrounds-021 | 4-mana 7/7 | Meets | Stats double 7/7 → 14/14 and Reborn is added. |
+| battlegrounds-022 | Keymaster Keenus | Meets | Stats double 2/2 → 4/4 and it gains 6 keywords where the base gains 3. |
+| battlegrounds-024 | Z'Zoth | Meets | Stats double 6/8 → 12/16 and it triggers each Death twice. |
+| battlegrounds-025 | Plagiarized: Group Project | Meets | Stats double 3/4 → 6/8 and each end of turn gives +2/+2 where the base gives +1/+1. |
+| battlegrounds-027 | Coupon Clipper | Meets | Stats double 2/3 → 4/6 and each tavern spell gives +2/+4 where the base gives +1/+2. |
+| battlegrounds-028 | Exchange Student | Meets | Stats double 4/4 → 8/8 and each tribe's Unit gains +4/+4 where the base gives +2/+2. |
+| battlegrounds-030 | RR-5000 | Meets | Stats double 2/4 → 4/8 and each shop's Attack doubles +2 → +4. |
+| battlegrounds-031 | Starfleet Commander | Meets | Stats double 5/6 → 10/12, and the Starship launches at 2 pieces where the base waits for 3. |
+| battlegrounds-035 | Twin Tyrant | Meets | Stats double 5/9 → 10/18 and the damage doubles 4 → 8, on the same two Units. |
+| battlegrounds-036 | Mulch Muncher | Meets | Stats double 4/4 → 8/8 and each spell counts double, +1/+1 → +2/+2. |
+| battlegrounds-037 | High Evolutionary | Meets | Stats double 7/7 → 14/14, and what a Monster has gained is tripled where the base doubles it: twice as much is added. |
+| battlegrounds-038 | Blackclaw | Meets | Stats double 6/16 → 12/32 and Armor 3 → 6; twice the damage Burns for twice as much. |
+| battlegrounds-039 | Litter Runt | Meets | Stats double 1/2 → 2/4 and its two Runts are Radiant, twice the base ones. |
+| battlegrounds-040 | Alpha's Understudy | Meets | Stats double 2/3 → 4/6 and the Buff doubles +1/+1 → +2/+2. |
+| battlegrounds-042 | Salvage Tug | Meets | Stats double 2/3 → 4/6 and the find comes twice. |
+| battlegrounds-043 | Keel Layer | Meets | Stats double 4/6 → 8/12, and a piece keeps twice what it gained where the base keeps it once. |

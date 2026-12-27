@@ -6,11 +6,15 @@ use crate::config::DECK_CAST_ACTION_CAP;
 use crate::script::{EngineSink, HookArgs};
 use crate::state::QueuedTrigger;
 use crate::state::{CardInstance, active_first, find_instance, find_instance_mut};
+use crate::texts::Feature;
 use crate::triggers::{DECK_CAST, queue_deck_cast};
 use crate::wire::ZoneName;
 
 /// R3558007: whether `card` may be deck-cast now (R452's random-cast chain included). R6630000: and room.
 fn deck_cast_ready(state: &crate::state::GameState, card: &CardInstance) -> bool {
+    if !crate::scripts::declares(state, card, Feature::cast_from_deck_when) {
+        return false;
+    }
     let script = crate::scripts::script_of(state, card);
     let Some(when) = script.cast_from_deck_when.as_ref() else {
         return false;
@@ -25,6 +29,9 @@ fn deck_cast_ready(state: &crate::state::GameState, card: &CardInstance) -> bool
 
 /// R3558007: queue ready deck casts, active side first, at most `DECK_CAST_ACTION_CAP` an action.
 pub fn queue_deck_casts(sink: &mut EngineSink<'_>) {
+    if !sink.state.may_have(Feature::cast_from_deck_when) {
+        return;
+    }
     let mut ready: Vec<CardInstance> = Vec::new();
     for player in active_first(sink.state) {
         let ready_now = |card: &CardInstance| deck_cast_ready(sink.state, card);

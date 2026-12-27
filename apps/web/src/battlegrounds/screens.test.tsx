@@ -141,6 +141,21 @@ describe("the shop, by drag and by tap", () => {
     expect(store.acted).toEqual([{ type: "play", uid: held.uid, lane: 1 }]);
   });
 
+  it.each(paths)("R9252000 Equips a Unit by playing onto its lane: %s", (path) => {
+    const [asleep, own] = [card(STEVEN), card(STEVEN)];
+    const held = card("bg-sentient-cat-ears", { hosts: [own.uid] });
+    const store = show(shopView({ hand: [held], board: lanes(asleep, own) }));
+    if (path === "tap") {
+      tap(bgTestid.card(held.uid));
+      expect(at(bgTestid.hint).textContent).toBe("Sentient Cat Ears: tap a lane to play it, or a Unit to Equip it to.");
+      expect(at(bgTestid.card(own.uid)).dataset["legal"]).toBe("true");
+      expect(at(bgTestid.card(asleep.uid)).dataset["legal"]).toBeUndefined();
+      expect(at(bgTestid.zone("units", 3)).dataset["legal"]).toBe("true");
+      tap(bgTestid.card(own.uid));
+    } else drag(bgTestid.card(held.uid), "units-2");
+    expect(store.acted).toEqual([{ type: "play", uid: held.uid, lane: 2 }]);
+  });
+
   it.each(paths)("joins a Unit the card lists, in the lane it holds: %s", (path) => {
     const own = card(STEVEN);
     const held = card(TRAINER, { targets: [own.uid] });

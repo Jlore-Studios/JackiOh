@@ -59,10 +59,11 @@ impl IdKey {
     }
 }
 
-#[derive(Clone, Copy)]
+/// Some of the hash, and the entry's place plus one (0 when empty).
+#[derive(Clone, Copy, Default)]
 struct Slot {
-    key: IdKey,
-    at: u32,
+    tag: u32,
+    next_at: u32,
 }
 
 /// What a table says of an id.
@@ -78,36 +79,51 @@ pub(crate) enum Place {
 
 /// Open addressing, at most half full, so a probe ends soon.
 pub(crate) struct IdTable {
-    slots: Vec<Option<Slot>>,
+    slots: Vec<Slot>,
+    /// Each entry's key by its place; `None` for an id the table leaves to the registry's map.
+    keys: Vec<Option<IdKey>>,
 }
 
 impl IdTable {
     /// Each id's place in `ids`, those `IdKey` holds, never one with a past id's mark (R3538002).
     pub(crate) fn new<'a>(ids: impl ExactSizeIterator<Item = &'a str>) -> IdTable {
-        let mut slots: Vec<Option<Slot>> = vec![None; (ids.len().max(1) * 2).next_power_of_two()];
+        let mut slots: Vec<Slot> = vec![Slot::default(); (ids.len().max(1) * 2).next_power_of_two()];
         let mask = slots.len() - 1;
-        for (at, id) in ids.enumerate() {
-            let Some(key) = IdKey::of(id).filter(|_| !id.contains(PAST_ID_MARK)) else {
+        let keys: Vec<Option<IdKey>> = ids
+            .map(|id| IdKey::of(id).filter(|_| !id.contains(PAST_ID_MARK)))
+            .collect();
+        for (at, key) in keys.iter().enumerate() {
+            let Some(key) = key else {
                 continue;
             };
-            let mut probe = key.hash() as usize & mask;
-            while slots[probe].is_some() {
+            let hash = key.hash();
+            let mut probe = hash as usize & mask;
+            while slots[probe].next_at != 0 {
                 probe = (probe + 1) & mask;
             }
-            slots[probe] = Some(Slot { key, at: at as u32 });
+            slots[probe] = Slot {
+                tag: (hash >> 32) as u32,
+                next_at: at as u32 + 1,
+            };
         }
-        IdTable { slots }
+        IdTable { slots, keys }
     }
 
     pub(crate) fn place_of(&self, id: &str) -> Place {
         let Some(key) = IdKey::of(id) else {
             return Place::Unread;
         };
+        let hash = key.hash();
         let mask = self.slots.len() - 1;
-        let mut probe = key.hash() as usize & mask;
-        while let Some(slot) = self.slots[probe].as_ref() {
-            if slot.key == key {
-                return Place::At(slot.at as usize);
+        let mut probe = hash as usize & mask;
+        loop {
+            let slot = self.slots[probe];
+            if slot.next_at == 0 {
+                break;
+            }
+            let at = slot.next_at as usize - 1;
+            if slot.tag == (hash >> 32) as u32 && self.keys[at] == Some(key) {
+                return Place::At(at);
             }
             probe = (probe + 1) & mask;
         }

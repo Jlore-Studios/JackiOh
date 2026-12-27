@@ -2,12 +2,15 @@
 //! (`super::duos::serve`). It signs in as `/ws/match` does, sends the account's social read first, then a
 //! `social`, `chat` or `friends` frame to each account a change concerns, rechecks its session every
 //! `SOCIAL_SESSION_CHECK_SECONDS`, and is capped per account and per address apart from the other sockets.
+//! R9530000: a `social` frame follows its change's answer, so a test counting frames from here on waits
+//! for the ones owed first (`frames_sent`).
 
 use std::sync::Arc;
 use std::time::Duration;
 
 use serde_json::{Value, json};
 
+use jackioh_engine::testkit::clear_overrides;
 use jackioh_run::puzzle::Tier;
 use jackioh_server::actor::ws_server::{SOCIAL_PATH, WATCH_PATH, WS_CLOSE, WS_SUBPROTOCOL, bearer_protocol};
 use jackioh_server::api::http::account_key;
@@ -20,16 +23,22 @@ use jackioh_server::config::{
 };
 use jackioh_server::db::store::ProfileStatus;
 use jackioh_server::puzzles::rush::RushKind;
-use jackioh_server::social::live::TOO_MANY_TABS;
+use jackioh_server::social::live::{TOO_MANY_TABS, push_social};
+use jackioh_shared::config::MS_PER_DAY;
 
 use super::duos::{
     PROMPTLY, Served, WsClient, assert_refused_for_its_sign_in, ms, offers_without_a_credential, serve,
     settle,
 };
 use crate::support::common::{api, api_expect, app_with_accounts, mint_bot};
-use crate::support::deps::{add_user, empty_test_app, fake_auth};
+use crate::support::deps::{add_user, empty_test_app, fake_auth, record_logs};
+use crate::support::engine::{
+    TEST_GLITCH_SWAP, TEST_GLITCH_VOID, TEST_LETHAL, fake_deck, install_test_cards,
+};
 use crate::support::puzzles::seed;
-use crate::support::store::{Account, account, befriend, fake, q, store, uuid};
+use crate::support::store::{
+    Account, account, befriend, fail_on, fake, q, record_calls, stop_failing, store, uuid,
+};
 
 /// RFC 6455 policy violation: past the malformed budget (R835002).
 const CLOSE_POLICY_VIOLATED: u16 = 1008;
@@ -53,6 +62,12 @@ async fn next_social(client: &WsClient, from: usize) -> Value {
         .await
         .unwrap_or_else(|| panic!("no social frame from {from}: {:?}", client.frames()))
         .2
+}
+
+/// R9530000: every `social` frame owed is sent and has reached its client.
+async fn frames_sent(app: &App) {
+    app.social.live.idle().await;
+    settle().await;
 }
 
 async fn assert_told_nothing(client: &WsClient, from: usize, who: &str) {
@@ -235,7 +250,7 @@ mod r3214000_what_is_pushed {
         mint_bot(&app, &ana, &["play:casual"]).await;
         let token_id = q!(app, bot_tokens_list(&ana.id))[0].id.clone();
         q!(app, bot_challenges_insert(&BotChallengeRow { challenge_id, token_id, created_at: now_ms() }));
-        settle().await;
+        frames_sent(&app).await;
         let (from_ana, from_bob) = (ana_ws.received(), bob_ws.received());
 
         let path = format!("/api/rooms/{code}/join");
@@ -263,7 +278,7 @@ mod r3214000_what_is_pushed {
         assert_eq!(bob_read["rush"]["incoming"][0]["challengeId"], challenge["challengeId"], "{bob_read}");
         assert_eq!(len(&bob_read["incoming"]), 0, "no room to join: {bob_read}");
 
-        settle().await;
+        frames_sent(&app).await;
         let (from_ana, from_bob) = (ana_ws.received(), bob_ws.received());
         tokio::time::sleep(ms(CHALLENGE_TTL_MS)).await;
         for (client, from) in [(&ana_ws, from_ana), (&bob_ws, from_bob)] {
@@ -392,7 +407,7 @@ mod r3214000_what_is_pushed {
         let served = serve(&app);
         let (ana_ws, bob_ws) = (connected(&served, &ana).await, connected(&served, &bob).await);
         challenge(&app, &ana, &bob).await;
-        settle().await;
+        frames_sent(&app).await;
         let (from_ana, from_bob) = (ana_ws.received(), bob_ws.received());
 
         tokio::time::sleep(ms(CHALLENGE_TTL_MS)).await;
@@ -470,7 +485,7 @@ mod r3214000_what_is_pushed {
         let (ana_ws, bob_ws) = (connected(&served, &ana).await, connected(&served, &bob).await);
         api_expect(201, &app, "POST", &format!("/api/chat/{}", bob.id), &ana.token, json!({ "body": "hi" }))
             .await;
-        settle().await;
+        frames_sent(&app).await;
         let (from_ana, from_bob) = (ana_ws.received(), bob_ws.received());
 
         let conversation = format!("/api/chat/{}", ana.id);
@@ -967,6 +982,7 @@ mod r5476000_invite_gone {
                 "from": { "profileId": ana.id, "username": ana.name },
             })
         );
+        frames_sent(&app).await;
         let (from_ana, from_cy) = (ana_ws.received(), cy_ws.received());
 
         // The guest seat is empty, so the Start is refused and the lobby given back: nothing new
@@ -1271,6 +1287,7 @@ mod r4233000_push {
                 .await
                 .unwrap_or_else(|| panic!("a tab of Bob's: no notification frame: {:?}", tab.frames()));
         }
+        frames_sent(&app).await;
 
         let from: Vec<usize> = tabs.iter().map(WsClient::received).collect();
         let (status, body) =
@@ -1414,6 +1431,7 @@ mod r5535000_gone {
             .unwrap_or_else(|| panic!("Bob: no notification frame: {:?}", bob_ws.frames()));
         assert_eq!(next_social(&bob_ws, at).await["notificationsUnread"], 1);
 
+        frames_sent(&app).await;
         let (from_ana, from_bob) = (ana_ws.received(), bob_ws.received());
         let (status, body) =
             api(&app, "DELETE", &format!("/api/friends/requests/{request_id}"), &ana.token, Value::Null)
@@ -1460,6 +1478,7 @@ mod r5535000_gone {
             .unwrap_or_else(|| panic!("Bob: no notification frame: {:?}", bob_ws.frames()));
         assert_eq!(next_social(&bob_ws, at).await["notificationsUnread"], 1);
 
+        frames_sent(&app).await;
         let (from_ana, from_bob) = (ana_ws.received(), bob_ws.received());
         let (status, body) =
             api(&app, "DELETE", &format!("/api/daily/challenges/{challenge_id}"), &ana.token, Value::Null)
@@ -1554,6 +1573,7 @@ mod r5604000_gone {
             .unwrap_or_else(|| panic!("Cy: no notification frame: {:?}", cy_ws.frames()));
         assert_eq!(next_social(&cy_ws, at).await["notificationsUnread"], 1);
 
+        frames_sent(&app).await;
         let (from_ana, from_cy) = (ana_ws.received(), cy_ws.received());
         api_expect(
             204,
@@ -1579,6 +1599,7 @@ mod r5604000_gone {
             ana_ws.frames()
         );
 
+        frames_sent(&app).await;
         let (from_ana, from_cy) = (ana_ws.received(), cy_ws.received());
         api_expect(
             204,
@@ -1602,5 +1623,368 @@ mod r5604000_gone {
                 client.frames()
             );
         }
+    }
+}
+
+mod r9530000_behind_the_answer {
+    //! R9530000: a change is answered once it is saved, and the `social` frames it owes are read and sent
+    //! behind the answer.
+    use super::*;
+
+    /// A store call only the `social` read makes.
+    const SNAPSHOT_CALL: &str = "chat.unread";
+
+    async fn say(app: &Arc<App>, from: &Account, to: &Account) {
+        let path = format!("/api/chat/{}", to.id);
+        api_expect(201, app, "POST", &path, &from.token, json!({ "body": "hi" })).await;
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn r9530000_a_message_is_answered_before_the_friends_panel_is_read() {
+        let app = empty_test_app().await;
+        let (ana, bob, _cy) = three_friends(&app).await;
+        let served = serve(&app);
+        let bob_ws = connected(&served, &bob).await;
+        let from = bob_ws.received();
+        let calls = record_calls(&app).await;
+
+        say(&app, &ana, &bob).await;
+        let at_the_answer = calls.lock().expect("the call log").clone();
+        assert!(!at_the_answer.iter().any(|call| call == SNAPSHOT_CALL), "{at_the_answer:?}");
+
+        let (at, _, _) = bob_ws
+            .wait_for(from, PROMPTLY, |frame| frame["type"] == "chat")
+            .await
+            .unwrap_or_else(|| panic!("Bob: no chat frame: {:?}", bob_ws.frames()));
+        let read = next_social(&bob_ws, from).await;
+        assert_eq!(read["unread"], json!({ ana.id.clone(): 1 }), "{read}");
+        frames_sent(&app).await;
+        assert_eq!(bob_ws.of_type_since(from, "social").len(), 1, "{:?}", bob_ws.frames());
+        assert!(
+            bob_ws.frames()[from..=at].iter().all(|frame| frame["type"] != "social"),
+            "the count came first: {:?}",
+            bob_ws.frames()
+        );
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn r9530000_changes_in_a_row_end_with_the_final_state() {
+        let app = empty_test_app().await;
+        let (ana, bob, cy) = three_friends(&app).await;
+        let served = serve(&app);
+        let bob_ws = connected(&served, &bob).await;
+        let from = bob_ws.received();
+
+        say(&app, &ana, &bob).await;
+        say(&app, &cy, &bob).await;
+        say(&app, &ana, &bob).await;
+        frames_sent(&app).await;
+
+        let reads = bob_ws.of_type_since(from, "social");
+        let last = reads.last().unwrap_or_else(|| panic!("no social frame: {:?}", bob_ws.frames()));
+        assert_eq!(last["unread"], json!({ ana.id.clone(): 2, cy.id.clone(): 1 }), "{reads:?}");
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn r9530000_a_change_during_a_read_sends_one_frame_read_after_it() {
+        let app = empty_test_app().await;
+        let (ana, bob, _cy) = three_friends(&app).await;
+        let served = serve(&app);
+        let bob_ws = connected(&served, &bob).await;
+        let from = bob_ws.received();
+        // Bob is noted again from inside his first read.
+        let reads = Arc::new(std::sync::atomic::AtomicUsize::new(0));
+        let (seen, noted, bob_id) = (reads.clone(), Arc::downgrade(&app), bob.id.clone());
+        fake(&app).lock().await.on_call = Some(Arc::new(move |called: &str| {
+            if called == SNAPSHOT_CALL && seen.fetch_add(1, std::sync::atomic::Ordering::SeqCst) == 0 {
+                push_social(&noted.upgrade().expect("the app"), &[&bob_id]);
+            }
+            Ok(())
+        }));
+
+        say(&app, &ana, &bob).await;
+        frames_sent(&app).await;
+
+        assert_eq!(reads.load(std::sync::atomic::Ordering::SeqCst), 2, "read once more");
+        assert_eq!(bob_ws.of_type_since(from, "social").len(), 1, "{:?}", bob_ws.frames());
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn r9530000_a_read_that_fails_or_panics_holds_back_no_later_frame() {
+        let logs = record_logs();
+        let app = empty_test_app().await;
+        let (ana, bob, cy) = three_friends(&app).await;
+        let served = serve(&app);
+        let (bob_ws, cy_ws) = (connected(&served, &bob).await, connected(&served, &cy).await);
+        let (from_bob, from_cy) = (bob_ws.received(), cy_ws.received());
+        let all_read = || async {
+            tokio::time::timeout(PROMPTLY, app.social.live.idle()).await.expect("no account is left owed");
+            settle().await;
+        };
+
+        fail_on(&app, SNAPSHOT_CALL, "the store is away").await;
+        say(&app, &ana, &bob).await;
+        all_read().await;
+        assert_eq!(logs.named("social.live.read_failed").len(), 1, "{:?}", logs.entries());
+
+        fake(&app).lock().await.on_call = Some(Arc::new(|called: &str| {
+            assert!(called != SNAPSHOT_CALL, "the read panics");
+            Ok(())
+        }));
+        say(&app, &ana, &bob).await;
+        all_read().await;
+        assert_eq!(logs.named("social.live.read_failed").len(), 2, "{:?}", logs.entries());
+        assert!(bob_ws.of_type_since(from_bob, "social").is_empty(), "{:?}", bob_ws.frames());
+
+        stop_failing(&app).await;
+        say(&app, &ana, &bob).await;
+        say(&app, &ana, &cy).await;
+        assert_eq!(next_social(&bob_ws, from_bob).await["unread"], json!({ ana.id.clone(): 3 }));
+        assert_eq!(next_social(&cy_ws, from_cy).await["unread"], json!({ ana.id.clone(): 1 }));
+    }
+}
+
+mod r9531000_who_a_daily_move_tells {
+    //! R9531000: an action's `social` frames go to the accounts it changed the move for, and to both players
+    //! when it ends the game.
+    use super::*;
+
+    /// Ana and Bob, a tab of each open, in the daily games they start.
+    struct Table {
+        app: Arc<App>,
+        players: [Account; 2],
+        tabs: [WsClient; 2],
+        _served: Served,
+    }
+
+    async fn both_tabs_open() -> Table {
+        install_test_cards();
+        let (app, players) = app_with_accounts(["Ana", "Bob"]).await;
+        befriend(&app, &players[0], &players[1]).await;
+        let served = serve(&app);
+        let tabs = [connected(&served, &players[0]).await, connected(&served, &players[1]).await];
+        Table { app, players, tabs, _served: served }
+    }
+
+    impl Table {
+        /// A game at its mulligan, both decks `extra` first and fillers; each of them has Quickdraw, so
+        /// the opening hand holds `extra`.
+        async fn game(&self, extra: &[&str]) -> String {
+            let [ana, bob] = &self.players;
+            let body = api_expect(
+                201,
+                &self.app,
+                "POST",
+                "/api/daily/challenges",
+                &ana.token,
+                json!({ "friendId": bob.id, "mode": "random", "perMoveDays": 3 }),
+            )
+            .await;
+            let challenge = body["id"].as_str().expect("a challenge id");
+            let accept = format!("/api/daily/challenges/{challenge}/accept");
+            let body =
+                api_expect(201, &self.app, "POST", &accept, &bob.token, json!({ "mode": "random" })).await;
+            let id = body["matchId"].as_str().expect("a match id").to_string();
+            let store = fake(&self.app);
+            let mut data = store.lock().await;
+            let row = data.tables.matches.iter_mut().find(|row| row.id == id).expect("the match row");
+            row.decks = (fake_deck(extra), fake_deck(extra));
+            drop(data);
+            id
+        }
+
+        async fn started(&self, extra: &[&str]) -> String {
+            let id = self.game(extra).await;
+            for player in 0..2 {
+                self.mulligan(player, &id).await;
+            }
+            id
+        }
+
+        async fn read(&self, player: usize, id: &str) -> Value {
+            let path = format!("/api/daily/games/{id}");
+            let body =
+                api_expect(200, &self.app, "GET", &path, &self.players[player].token, Value::Null).await;
+            self.app.daily.told.idle().await;
+            body
+        }
+
+        /// The player, 0 or 1, the game waits on.
+        async fn holder(&self, id: &str) -> usize {
+            usize::from(self.read(0, id).await["hasMove"] != true)
+        }
+
+        async fn act(&self, player: usize, id: &str, action: Value) -> Value {
+            let seq = self.read(player, id).await["seq"].as_i64().expect("a seq");
+            let path = format!("/api/daily/games/{id}/actions");
+            let body = json!({ "after": seq, "nonce": uuid::Uuid::new_v4().to_string(), "action": action });
+            api_expect(200, &self.app, "POST", &path, &self.players[player].token, body).await
+        }
+
+        async fn mulligan(&self, player: usize, id: &str) {
+            let game = self.read(player, id).await;
+            let hand = game["view"]["you"]["hand"].as_array().expect("a hand");
+            let keep: Vec<Value> = hand.iter().map(|card| card["instanceId"].clone()).collect();
+            self.act(player, id, json!({ "type": "mulligan", "keep": keep })).await;
+        }
+
+        /// Plays `def_id` from `player`'s hand.
+        async fn play(&self, player: usize, id: &str, def_id: &str) -> Value {
+            let game = self.read(player, id).await;
+            let card = game["view"]["you"]["hand"]
+                .as_array()
+                .and_then(|hand| hand.iter().find(|card| card["defId"] == def_id))
+                .unwrap_or_else(|| panic!("no {def_id} in hand: {game}"));
+            self.act(player, id, json!({ "type": "play", "instanceId": card["instanceId"] })).await
+        }
+
+        /// Both boards read, so nothing is left to mark (R4233000), and everything sent has arrived;
+        /// answers where each tab's frames stand.
+        async fn quiet(&self, id: &str) -> [usize; 2] {
+            for player in 0..2 {
+                self.read(player, id).await;
+            }
+            self.arrived().await;
+            [self.tabs[0].received(), self.tabs[1].received()]
+        }
+
+        async fn arrived(&self) {
+            self.app.daily.told.idle().await;
+            tokio::time::sleep(PROMPTLY).await;
+        }
+
+        /// The `dailyWaiting` of each `social` frame each tab was sent since `from`.
+        async fn counts(&self, from: [usize; 2]) -> [Vec<i64>; 2] {
+            self.arrived().await;
+            [0, 1].map(|player| {
+                self.tabs[player]
+                    .of_type_since(from[player], "social")
+                    .iter()
+                    .map(|frame| frame["dailyWaiting"].as_i64().expect("a count"))
+                    .collect()
+            })
+        }
+
+        /// Each tab was sent a frame since `from`, and every one of them counts no game waiting.
+        async fn both_told_none_waits(&self, from: [usize; 2], what: &str) {
+            for (player, counts) in self.counts(from).await.into_iter().enumerate() {
+                assert!(!counts.is_empty(), "{what}: player {player} was told nothing");
+                assert!(counts.iter().all(|count| *count == 0), "{what}: player {player}: {counts:?}");
+            }
+        }
+    }
+
+    /// `[mine, theirs]` by player, `player`'s first.
+    fn by_player<T>(player: usize, mine: T, theirs: T) -> [T; 2] {
+        if player == 0 { [mine, theirs] } else { [theirs, mine] }
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn r9531000_a_mid_turn_play_sends_neither_player_a_frame() {
+        let table = both_tabs_open().await;
+        let id = table.started(&[]).await;
+        let holder = table.holder(&id).await;
+        let game = table.read(holder, &id).await;
+        let held = game["view"]["you"]["hand"].as_array().expect("a hand");
+        let card = fake_deck(&[])
+            .into_iter()
+            .find(|def| held.iter().any(|card| card["defId"] == def.as_str()))
+            .expect("a filler in hand");
+        let from = table.quiet(&id).await;
+
+        let played = table.play(holder, &id, &card).await;
+        assert_eq!(played["holds"], game["holds"], "the play passed nothing: {played}");
+        table.arrived().await;
+        for ((tab, from), who) in table.tabs.iter().zip(from).zip(&table.players) {
+            assert_told_nothing(tab, from, &who.name).await;
+        }
+        clear_overrides();
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn r9531000_an_ended_turn_sends_both_players_their_count() {
+        let table = both_tabs_open().await;
+        let id = table.started(&[]).await;
+        let holder = table.holder(&id).await;
+        let from = table.quiet(&id).await;
+
+        table.act(holder, &id, json!({ "type": "endTurn" })).await;
+        assert_eq!(table.counts(from).await, by_player(holder, vec![0], vec![1]));
+        let next = 1 - holder;
+        let told = table.tabs[next].of_type_since(from[next], "notification");
+        assert_eq!(told.len(), 1, "{told:?}");
+        assert_eq!(told[0]["notification"]["kind"], "dailyMove", "{told:?}");
+        clear_overrides();
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn r9531000_a_first_mulligan_tells_its_player_alone() {
+        let table = both_tabs_open().await;
+        let id = table.game(&[]).await;
+        let from = table.quiet(&id).await;
+
+        table.mulligan(0, &id).await;
+        assert_eq!(table.counts(from).await, [vec![0], vec![]]);
+        clear_overrides();
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn r9531000_a_draw_offer_and_a_seat_swap_tell_both_accounts() {
+        let table = both_tabs_open().await;
+        let id = table.started(&[TEST_GLITCH_SWAP]).await;
+        let holder = table.holder(&id).await;
+        let other = 1 - holder;
+
+        let from = table.quiet(&id).await;
+        table.act(holder, &id, json!({ "type": "offerDraw" })).await;
+        assert_eq!(table.counts(from).await, by_player(holder, vec![0], vec![1]), "the offer");
+
+        let from = table.quiet(&id).await;
+        table.act(other, &id, json!({ "type": "answerDraw", "accept": false })).await;
+        assert_eq!(table.counts(from).await, by_player(holder, vec![1], vec![0]), "its refusal");
+
+        // R677: the seats trade, so the same seat is still to move and the other account holds it.
+        let from = table.quiet(&id).await;
+        table.play(holder, &id, TEST_GLITCH_SWAP).await;
+        assert_eq!(table.counts(from).await, by_player(holder, vec![0], vec![1]), "the swap");
+        // Read after the count: opening a board marks its row and sends a frame of its own (R4233000).
+        assert_eq!(table.holder(&id).await, other, "the swap handed the move over");
+        clear_overrides();
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn r9531000_a_concession_a_win_a_loss_on_time_and_a_void_tell_both() {
+        let table = both_tabs_open().await;
+
+        // Conceded by the player who does not hold the move.
+        let id = table.started(&[]).await;
+        let other = 1 - table.holder(&id).await;
+        let from = table.quiet(&id).await;
+        table.act(other, &id, json!({ "type": "concede" })).await;
+        table.both_told_none_waits(from, "a concession").await;
+
+        let id = table.started(&[TEST_LETHAL]).await;
+        let holder = table.holder(&id).await;
+        let from = table.quiet(&id).await;
+        let won = table.play(holder, &id, TEST_LETHAL).await;
+        assert_eq!(won["over"], true, "{won}");
+        table.both_told_none_waits(from, "a win").await;
+
+        // R679: a voided game writes no notice, so only its own end tells the player who was waiting.
+        let id = table.started(&[TEST_GLITCH_VOID]).await;
+        let holder = table.holder(&id).await;
+        let from = table.quiet(&id).await;
+        let voided = table.play(holder, &id, TEST_GLITCH_VOID).await;
+        assert_eq!(voided["over"], true, "{voided}");
+        table.both_told_none_waits(from, "a void").await;
+
+        let id = table.started(&[]).await;
+        let from = table.quiet(&id).await;
+        table.app.daily.set_offset(3 * MS_PER_DAY);
+        let swept =
+            jackioh_server::daily::notify::sweep(&table.app, table.app.daily.now()).await.expect("a sweep");
+        assert_eq!(swept.settled, 1);
+        table.both_told_none_waits(from, "a loss on time").await;
+        clear_overrides();
     }
 }

@@ -1,6 +1,6 @@
 # Card state audit (issue #8855)
 
-A record of one pass over every catalog entry, both faces: what a card keeps while a game runs, or works out from the board, and whether the player holding it can see it. Later cards owe this page nothing: §10.8 and R8855000 hold the rule, and `crates/tools/tests/acceptance.rs` holds a new card to it.
+A record of one pass over every catalog entry, both faces: what a card keeps while a game runs, or works out from the board, and whether the player holding it can see it. Later cards owe this page nothing: §10.8 and R8855000 hold the rule, and `crates/scans/tests/acceptance.rs` holds a new card to it.
 
 How a card's state reads, by what it is:
 

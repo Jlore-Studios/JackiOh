@@ -53,7 +53,7 @@ const FELINORS_VS_HUMANS_R280: [&str; 1] = [KYS_FFT];
 
 /// R9249053: the Battlegrounds rewrites of S #133 and S+ #101, on their originals' scripts, and of S+ #3, which acts
 /// once a stay.
-const BATTLEGROUNDS_PREVIEWED: [&str; 3] = ["battlegrounds-015", "battlegrounds-018", "battlegrounds-023"];
+const BATTLEGROUNDS_PREVIEWED: [&str; 3] = ["battlegrounds-029", "battlegrounds-032", "battlegrounds-037"];
 
 /// Meditative previewing cards: #8 and #40 Feng Shui (R280, R982).
 const MEDITATIVE_PREVIEWED: [&str; 2] = ["meditative-008", "meditative-040"];
@@ -170,7 +170,7 @@ const REMEMBERED: [&str; 100] = [
     "stinkyscapeplus-084",
 ];
 /// R8855000: the cards whose counts and once-a-turn offers `live_counts.rs` shows.
-const LIVE_COUNTS: [&str; 72] = [
+const LIVE_COUNTS: [&str; 73] = [
     "classic-049",
     "classicplus-026",
     "core-064",
@@ -243,6 +243,7 @@ const LIVE_COUNTS: [&str; 72] = [
     "vainglorious-185",
     "vainglorious-191",
     "vainglorious-195",
+    "battlegrounds-019",
 ];
 /// R8855000: of `LIVE_COUNTS`, those whose Radiant face has nothing to count.
 const LIVE_ON_BASE_ONLY: [&str; 4] =

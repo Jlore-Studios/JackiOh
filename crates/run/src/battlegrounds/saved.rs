@@ -76,6 +76,9 @@ fn knows_seat(own: &BgSeat, content: &BgContent) -> bool {
 }
 
 fn knows_card(card: &BgCard, content: &BgContent) -> bool {
+    if !card.worn.iter().all(|worn| content.units.contains_key(&worn.id)) {
+        return false;
+    }
     if card
         .eaten
         .iter()

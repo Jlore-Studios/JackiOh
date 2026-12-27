@@ -18,7 +18,12 @@ pub struct CreditTerms {
 pub fn credit_terms(state: &GameState, player: PlayerId) -> Option<CreditTerms> {
     let mut limit: Option<i32> = None;
     let mut instalments: Option<i32> = None;
-    for card in crate::zones::acting_on(state, player, crate::zones::StandingAt::ItsLane) {
+    for card in crate::zones::acting_with(
+        state,
+        player,
+        crate::zones::StandingAt::ItsLane,
+        crate::texts::Feature::credit_line,
+    ) {
         if !crate::subsystems::activate::is_acting_on_field(state, card) {
             continue;
         }
@@ -178,7 +183,12 @@ pub fn credit_lapsing(state: &GameState, player: PlayerId) -> Vec<String> {
 /// lapses nothing.
 fn lapsing_faces(state: &GameState, player: PlayerId) -> Vec<String> {
     let mut out = Vec::new();
-    for card in crate::zones::acting_on(state, player, crate::zones::StandingAt::ItsLane) {
+    for card in crate::zones::acting_with(
+        state,
+        player,
+        crate::zones::StandingAt::ItsLane,
+        crate::texts::Feature::credit_lapses,
+    ) {
         if crate::catalog::find_def(Some(state), &card.def_id).is_none()
             || !crate::subsystems::activate::is_acting_on_field(state, card)
         {

@@ -298,7 +298,7 @@ describe("WRITING.md the client's words for players", () => {
       .filter((node) => node.nodeType === Node.TEXT_NODE)
       .flatMap((node) => (node.textContent ?? "").trim() || []);
     const described = [...page.querySelectorAll("meta[content]")].map((meta) => meta.getAttribute("content") ?? "").filter((text) => text.includes(". "));
-    expect(texts).toContain("Play against the AI");
+    expect(texts).toContain("Play");
     expect(described.length).toBeGreaterThan(0);
     expect([...texts, ...described].filter((text) => saidWrong(text).length + oldNamesIn(text).length > 0)).toEqual([]);
   });

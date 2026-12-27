@@ -55,8 +55,9 @@ pub fn prints_cloaked(def: &crate::wire::CardDef) -> bool {
 /// R783007, R783009: every definition an aura lends Cloaked to in this player's hand now, in catalog order;
 /// skipped unless some aura carries Cloaked, so a board with none costs one walk.
 pub fn lent_cloaked_def_ids(state: &GameState, player: PlayerId) -> Vec<String> {
-    let lends =
-        crate::layers::aura_sources(state).into_iter().any(|source| {
+    let lends = crate::layers::aura_sources_with(state, crate::texts::Feature::aura)
+        .into_iter()
+        .any(|source| {
             !source.vanilla
                 && crate::scripts::script_of(state, source)
                     .aura
@@ -132,7 +133,12 @@ pub fn cloak_hand_aura(type_: CardType) -> AuraHook {
 /// (R446, R1824000).
 pub fn reveal_echo_bonus(state: &GameState, player: PlayerId) -> i32 {
     let mut out = 0;
-    for source in crate::zones::acting_on(state, player, crate::zones::StandingAt::ItsLane) {
+    for source in crate::zones::acting_with(
+        state,
+        player,
+        crate::zones::StandingAt::ItsLane,
+        crate::texts::Feature::reveal_echo,
+    ) {
         // R1487000: a face-down card's text sleeps until revealed or face-up.
         if source.controller != player || crate::preview::lasting_text_off(state, source) {
             continue;
@@ -244,16 +250,21 @@ pub fn spell_text_can_resolve(state: &GameState, player: PlayerId, card: &CardIn
 /// (§10.5 step 5).
 pub fn resolves_as_set(state: &GameState, player: PlayerId, card: &CardInstance) -> bool {
     crate::faces::card_type_of_face(state, &card.def_id, card.radiant) == CardType::Spell
-        && crate::zones::acting_on(state, player, crate::zones::StandingAt::ItsLane)
-            .into_iter()
-            .any(|source| {
-                // R1487000: a face-down card's text sleeps until it is revealed or face-up.
-                source.controller == player
-                    && !source.vanilla
-                    && !is_dormant(source)
-                    && !crate::preview::lasting_text_off(state, source)
-                    && crate::scripts::script_of(state, source).resolves_set_spells
-            })
+        && crate::zones::acting_with(
+            state,
+            player,
+            crate::zones::StandingAt::ItsLane,
+            crate::texts::Feature::resolves_set_spells,
+        )
+        .into_iter()
+        .any(|source| {
+            // R1487000: a face-down card's text sleeps until it is revealed or face-up.
+            source.controller == player
+                && !source.vanilla
+                && !is_dormant(source)
+                && !crate::preview::lasting_text_off(state, source)
+                && crate::scripts::script_of(state, source).resolves_set_spells
+        })
 }
 
 /// R3806000: a set Spell resolving as set, awake while face-down (a Reveal turns face-up first).

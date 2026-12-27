@@ -1,4 +1,4 @@
-//! S #44 Great Paperclip Theory I (SPEC §8.10 row 44; §2.4, §10.1, R70, R127, R169, R640, R767000, R1863000).
+//! S #44 Great Paperclip Theory I (SPEC §8.10 row 44; §2.4, §10.1, R70, R127, R169, R640, R767000, R1863000, R9455000).
 //! Quickdraw deals in opening hand (R640). Adds Drone Core I (S #27). Sets watch_first_plays on caster
 //! (R1863000, S #28-#36): next tier added on first play of each tier.
 //! R8566019: the first play of Drone Core X adds a Drone Core XXX (Radiant on the Radiant face) once in
@@ -322,5 +322,33 @@ mod tests {
     fn r8566019_kept_replays_add_nothing_after_x() {
         let rolls = crate::under_kept(ID, script_before_balance_vg_ii(), || xxx_after_x(4 * XXX_ODDS as usize, false));
         assert!(rolls.iter().all(Vec::is_empty));
+    }
+
+    #[test]
+    fn r9455000_a_fused_drone_core_adds_the_next_tier() {
+        const LAB: &str = "classicplus-031"; // Fusion Lab
+        for fused in [false, true] {
+            let mut s = setup(json!([THEORY, LAB]), json!({}));
+            s.play(THEORY, json!({}));
+            let core = s.card(TIERS[0]).id.clone();
+            s.play(LAB, json!({}));
+            if fused {
+                s.activate(LAB, json!({ "targets": pick::id(&core) }));
+                assert_ne!(s.card(core.as_str()).def_id, TIERS[0]);
+            }
+            s.play(core.as_str(), json!({}));
+            assert_eq!(held(&s, P1, CORE_II), vec![false], "fused: {fused}");
+        }
+    }
+
+    #[test]
+    fn r9455000_a_drone_core_fused_into_another_card_advances_nothing() {
+        let mut s = setup(json!([THEORY, MENACE]), json!({}));
+        s.play(THEORY, json!({}));
+        let host = s.card(MENACE).id.clone();
+        s.fuse_in(host.as_str(), TIERS[0]);
+        s.play(host.as_str(), json!({}));
+        assert!(held(&s, P1, CORE_II).is_empty());
+        assert!(watched(&s)[0].contains(&TIERS[0].to_string()), "its tier stays watched");
     }
 }

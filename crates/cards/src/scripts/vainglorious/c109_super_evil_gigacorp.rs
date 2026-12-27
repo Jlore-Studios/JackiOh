@@ -1,4 +1,4 @@
-//! SPEC §8.16 VG #109 Super Evil GIGAcorp (R5865100, R7775004, R7775007, R7769005, R387, R129).
+//! SPEC §8.16 VG #109 Super Evil GIGAcorp (R5865100, R7775004, R7775007, R7769005, R387, R129, R9455000).
 //! In hand, each `resourceGained` of its holder's (R7769005) lowers its cost by 1 for good (R7775007).
 //! Activate, once a turn: three `summon_random` draws from the Vainglorious Units (`query::vainglorious_units`,
 //! R7775004), itself left out (R387), each into R64's leftmost free zone (R129: none fits, none is summoned);
@@ -147,5 +147,27 @@ mod tests {
     #[test]
     fn r7775004_radiant_activate_summons_3_random_radiant_vainglorious_units() {
         summons_three_vainglorious_units(true);
+    }
+
+    #[test]
+    fn r9455000_a_fused_gigacorp_in_hand_hears_credits_gained() {
+        for fused in [false, true] {
+            let mut s = scenario(json!({
+                "p1": {
+                    "hand": [ID, HIT_JOB, FILLER], "field": [{ "def": GOLD_TREANT, "radiant": true }],
+                    "library": crate::filler(3), "mana": 10,
+                },
+                "p2": { "hand": [FILLER], "library": crate::filler(3) },
+            }));
+            let gigacorp = s.card(ID).id.clone();
+            if fused {
+                s.fuse_in(gigacorp.as_str(), MENACE);
+            }
+            let cost = |s: &Scenario| effective_cost(s.state(), s.card(gigacorp.as_str()), Default::default());
+            assert_eq!(cost(&s), 8);
+            let treant = s.unit_at(P1, 1).id;
+            s.play(HIT_JOB, pick::targets(pick::id(&treant)));
+            assert_eq!(cost(&s), 7, "fused: {fused}");
+        }
     }
 }

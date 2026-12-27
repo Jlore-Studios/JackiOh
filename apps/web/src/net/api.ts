@@ -106,7 +106,7 @@ export type RequestOptions = {
   token?: string | null;
   body?: unknown;
   signal?: AbortSignal;
-  /** A spend's `Idempotency-Key` (R2124000): `spendRequest` below sets it, and nothing else does. */
+  /** An `Idempotency-Key`: a spend's (R2124000, `spendRequest` below) or a puzzle try's (R9529000). */
   idempotencyKey?: string;
   /**
    * The request outlives the page (`fetch`'s `keepalive`): a held deletion sent as the page goes away
@@ -262,9 +262,9 @@ async function sharedGet<T>(path: string, token: string | null | undefined, oute
 /**
  * One request: the parsed body on 2xx, else `ApiRequestError`, so no caller checks `response.ok`. A `GET`
  * shares a read of the same path and token that is already out (R3206000); anything else is sent as it
- * is and never shared. A spend (the one request that sends an `Idempotency-Key`, R2124000) counts as a
- * write once it settles, answer or refusal: one that failed may still have run, so a read out beside it
- * is not kept. Any other write counts only when its caller folds, remembers or drops a kept read.
+ * is and never shared. A request with an `Idempotency-Key` (a spend, R2124000, or a puzzle try, R9529000)
+ * counts as a write once it settles, answer or refusal: one that failed may still have run, so a read out
+ * beside it is not kept. Any other write counts only when its caller folds, remembers or drops a kept read.
  */
 export function apiRequest<T>(path: string, options: RequestOptions = {}): Promise<T> {
   const isRead =

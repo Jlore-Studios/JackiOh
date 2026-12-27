@@ -6,13 +6,15 @@
 //! (R113, R117), by ids only, as the window can replace every instance (R44). `work.rs` and `traps.rs` call
 //! in directly (SURFACE §6.6).
 
+use std::cell::OnceCell;
+
 use indexmap::IndexMap;
 use serde::de::DeserializeOwned;
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 
 use crate::config::{LANE_RESTRICTED_ATTACKS, WINDFURY_ATTACKS};
-use crate::damage::{DamageArgs, DamageFlags, DamageTarget, deal_damage};
+use crate::damage::{DamageArgs, DamageFlags, DamageTarget, StrikeAim, deal_damage};
 use crate::effects::dead_copy::DeadCopy;
 use crate::layers::AuraTable;
 use crate::script::{AttackMod, AttackModArgs, EngineSink, Hook, TargetedWhat};
@@ -209,7 +211,7 @@ fn has_two_exertions(auras: &AuraTable<'_>, unit: &CardInstance) -> bool {
 
 /// R636: attacks a turn, two with Windfury, a mid-turn grant included (§10.4).
 pub fn attacks_per_turn(state: &GameState, unit: &CardInstance) -> i32 {
-    attacks_per_turn_in(&AuraTable::per_read(state), unit)
+    attacks_per_turn_in(&AuraTable::lazy(state), unit)
 }
 
 /// `attacks_per_turn` through a sweep's `AuraTable`.
@@ -248,7 +250,7 @@ pub fn stands_across(state: &GameState, a: &CardInstance, b: &CardInstance) -> b
 /// §4.1: one exertion a turn, attack or switch (R6); Deft has both (R49); Windfury, `attacks_per_turn`
 /// (R636).
 pub fn has_exertion(state: &GameState, unit: &CardInstance, kind: ExertionKind) -> bool {
-    has_exertion_in(&AuraTable::per_read(state), unit, kind)
+    has_exertion_in(&AuraTable::lazy(state), unit, kind)
 }
 
 /// `has_exertion` through an `AuraTable`. Frozen (R1174000) or Dormant (R1839000), a card has neither half.
@@ -258,7 +260,7 @@ pub fn has_exertion_in(auras: &AuraTable<'_>, unit: &CardInstance, kind: Exertio
 
 /// R1174000: whether the half is unspent, Frozen or not, for a freeze landing to take.
 pub fn exertion_unspent(state: &GameState, unit: &CardInstance, kind: ExertionKind) -> bool {
-    exertion_unspent_in(&AuraTable::per_read(state), unit, kind)
+    exertion_unspent_in(&AuraTable::lazy(state), unit, kind)
 }
 
 /// R636: the attacks a Unit has left this turn, `attacks_per_turn_in` less those made, never below 0 (a
@@ -369,7 +371,7 @@ pub fn why_cannot_switch(
     to: Position,
     spend_exertion: bool,
 ) -> CombatResult {
-    why_cannot_switch_in(&AuraTable::per_read(state), unit, to, spend_exertion)
+    why_cannot_switch_in(&AuraTable::lazy(state), unit, to, spend_exertion)
 }
 
 pub fn why_cannot_switch_in(
@@ -465,7 +467,7 @@ pub fn ignores_taunt(state: &GameState, attacker: &CardInstance) -> bool {
 /// §4.2 step 1 in order, after §3.2's "on the field": the order picks which reason a unit failing several
 /// reports (R6).
 pub fn why_cannot_declare(state: &GameState, attacker: &CardInstance) -> Result<(), EngineError> {
-    why_cannot_declare_in(&AuraTable::per_read(state), attacker)
+    why_cannot_declare_in(&AuraTable::lazy(state), attacker)
 }
 
 pub fn why_cannot_declare_in(auras: &AuraTable<'_>, attacker: &CardInstance) -> Result<(), EngineError> {
@@ -509,30 +511,22 @@ pub fn why_cannot_declare_in(auras: &AuraTable<'_>, attacker: &CardInstance) -> 
 
 /// Enemy units whose Taunt forces the target (§4.2 step 3, B5 E35); lane-bound (Classic+ #19.1) or carried
 /// (R446) ones may not.
-fn taunt_wall(auras: &AuraTable<'_>, attacker: &CardInstance, enemy: PlayerId) -> Vec<CardInstance> {
+fn taunt_wall<'a>(auras: &AuraTable<'a>, attacker: &CardInstance, enemy: PlayerId) -> Vec<&'a CardInstance> {
     let state = auras.state();
     crate::zones::active_units_of(state, enemy)
         .into_iter()
         .filter(|unit| {
             !carried_out_of_combat(state, unit)
-                && has_keyword(&auras.unit_view(unit).keywords, KeywordKind::Taunt)
-                && crate::restrictions::attack_restriction_in(
-                    auras,
-                    attacker,
-                    &DamageTarget::Unit {
-                        instance: (*unit).clone(),
-                    },
-                )
-                .is_ok()
+                && auras.unit_has(unit, KeywordKind::Taunt)
+                && crate::restrictions::aim_restriction_in(auras, attacker, StrikeAim::Unit(unit)).is_ok()
         })
-        .cloned()
         .collect()
 }
 
 /// R5888001: whether attacking `target` obeys `enemy`'s Taunt (§4.2 step 3), read with no attacker: a Taunt
 /// no attack may name (Can't be attacked, Evasive) binds nobody (R3551003, R3543002), as in `taunt_wall`.
 pub fn obeys_taunt_wall(state: &GameState, enemy: PlayerId, target: &CardInstance) -> bool {
-    let auras = AuraTable::per_read(state);
+    let auras = AuraTable::lazy(state);
     let wall: Vec<&CardInstance> = crate::zones::active_units_of(state, enemy)
         .into_iter()
         .filter(|unit| walls_any_attacker(&auras, unit))
@@ -554,7 +548,7 @@ pub fn why_cannot_attack(
     attacker: &CardInstance,
     target: &AttackTarget,
 ) -> Result<(), EngineError> {
-    why_cannot_attack_in(&AuraTable::per_read(state), attacker, target)
+    why_cannot_attack_in(&AuraTable::lazy(state), attacker, target)
 }
 
 pub fn why_cannot_attack_in(
@@ -562,18 +556,29 @@ pub fn why_cannot_attack_in(
     attacker: &CardInstance,
     target: &AttackTarget,
 ) -> Result<(), EngineError> {
-    let state = auras.state();
     why_cannot_declare_in(auras, attacker)?;
+    let wall = OnceCell::new();
+    why_cannot_aim(auras, attacker, StrikeAim::from(target), &wall)
+}
 
+/// `why_cannot_attack_in` past step 1, for an attacker that may declare; `wall` keeps step 3's Taunts, which
+/// one attacker's every target shares.
+fn why_cannot_aim<'a>(
+    auras: &AuraTable<'a>,
+    attacker: &CardInstance,
+    target: StrikeAim<'_>,
+    wall: &OnceCell<Vec<&'a CardInstance>>,
+) -> Result<(), EngineError> {
+    let state = auras.state();
     // Step 2: an enemy unit, or the enemy hero.
     let enemy = opponent_of(attacker.controller);
     match target {
-        DamageTarget::Hero { player } => {
-            if *player != enemy {
+        StrikeAim::Hero(player) => {
+            if player != enemy {
                 return Err(EngineError::new("that target is not an enemy"));
             }
         }
-        DamageTarget::Unit { instance } => {
+        StrikeAim::Unit(instance) => {
             if instance.controller != enemy {
                 return Err(EngineError::new("that target is not an enemy"));
             }
@@ -600,30 +605,32 @@ pub fn why_cannot_attack_in(
         }
     }
     // B5 E35: the unit restrictions, which a forced attack obeys as well (`force_attack`).
-    crate::restrictions::attack_restriction_in(auras, attacker, target)?;
+    crate::restrictions::aim_restriction_in(auras, attacker, target)?;
 
     // §6.1: Rush lifts sickness for units only, Charge for the hero too; step 1 ensured one.
-    if matches!(target, DamageTarget::Hero { .. })
+    if matches!(target, StrikeAim::Hero(_))
         && is_sick(state, attacker)
         && !auras.unit_has(attacker, KeywordKind::Charge)
     {
         return Err(EngineError::new("Rush cannot hit the hero on its summon turn"));
     }
-    if matches!(target, DamageTarget::Hero { .. })
+    if matches!(target, StrikeAim::Hero(_))
         && attacker.memory.get(crate::effects::NO_HERO_ATTACK_TURN_KEY) == Some(&Value::from(state.turn))
     {
         return Err(EngineError::new("it cannot attack a hero this turn"));
     }
 
     // Step 3: an attackable Taunt must be the target, unless it Ignores Taunt (R3560007; given, R5865963).
-    let wall = if ignores_taunt(state, attacker) {
-        Vec::new()
-    } else {
-        taunt_wall(auras, attacker, enemy)
-    };
+    let wall = wall.get_or_init(|| {
+        if ignores_taunt(state, attacker) {
+            Vec::new()
+        } else {
+            taunt_wall(auras, attacker, enemy)
+        }
+    });
     let in_wall = match target {
-        DamageTarget::Unit { instance } => wall.iter().any(|unit| unit.id == instance.id),
-        DamageTarget::Hero { .. } => false,
+        StrikeAim::Unit(instance) => wall.iter().any(|unit| unit.id == instance.id),
+        StrikeAim::Hero(_) => false,
     };
     if !wall.is_empty() && !in_wall {
         return Err(EngineError::new("a Taunt unit must be attacked first"));
@@ -633,7 +640,7 @@ pub fn why_cannot_attack_in(
 }
 
 pub fn can_attack(state: &GameState, attacker: &CardInstance, target: &AttackTarget) -> bool {
-    can_attack_in(&AuraTable::per_read(state), attacker, target)
+    can_attack_in(&AuraTable::lazy(state), attacker, target)
 }
 
 pub fn can_attack_in(auras: &AuraTable<'_>, attacker: &CardInstance, target: &AttackTarget) -> bool {
@@ -642,20 +649,33 @@ pub fn can_attack_in(auras: &AuraTable<'_>, attacker: &CardInstance, target: &At
 
 /// Every legal target (§4.2), enemy units in lane order then the hero.
 pub fn attack_targets(state: &GameState, attacker: &CardInstance) -> Vec<AttackTarget> {
-    attack_targets_in(&AuraTable::per_read(state), attacker)
+    attack_targets_in(&AuraTable::lazy(state), attacker)
 }
 
 pub fn attack_targets_in(auras: &AuraTable<'_>, attacker: &CardInstance) -> Vec<AttackTarget> {
+    aims_of(auras, attacker)
+        .into_iter()
+        .map(|aim| match aim {
+            StrikeAim::Unit(unit) => DamageTarget::Unit {
+                instance: unit.clone(),
+            },
+            StrikeAim::Hero(player) => DamageTarget::Hero { player },
+        })
+        .collect()
+}
+
+/// `attack_targets_in`, each read where it stands.
+pub(crate) fn aims_of<'a>(auras: &AuraTable<'a>, attacker: &CardInstance) -> Vec<StrikeAim<'a>> {
+    if why_cannot_declare_in(auras, attacker).is_err() {
+        return Vec::new();
+    }
     let enemy = opponent_of(attacker.controller);
-    let mut candidates: Vec<AttackTarget> = crate::zones::active_units_of(auras.state(), enemy)
+    let wall = OnceCell::new();
+    crate::zones::active_units_of(auras.state(), enemy)
         .into_iter()
-        .cloned()
-        .map(|instance| DamageTarget::Unit { instance })
-        .collect();
-    candidates.push(DamageTarget::Hero { player: enemy });
-    candidates
-        .into_iter()
-        .filter(|target| can_attack_in(auras, attacker, target))
+        .map(StrikeAim::Unit)
+        .chain([StrikeAim::Hero(enemy)])
+        .filter(|aim| why_cannot_aim(auras, attacker, *aim, &wall).is_ok())
         .collect()
 }
 
@@ -706,7 +726,7 @@ fn has_fallen_now(state: &GameState, id: &str) -> bool {
 /// takes only its own.
 pub fn attack_mod_for(state: &GameState, attacker: &CardInstance, defender: &CardInstance) -> AttackMod {
     let mut out = AttackMod::default();
-    for source in crate::layers::aura_sources(state) {
+    for source in crate::layers::aura_sources_with(state, crate::texts::Feature::attack_mods) {
         if source.vanilla {
             continue;
         }
@@ -2953,15 +2973,19 @@ fn run_ally_attacks(sink: &mut EngineSink<'_>, attacker_id: &str, target_id: &st
     let Some(attacker) = find_instance(sink.state, attacker_id).cloned() else {
         return;
     };
-    let holders: Vec<CardInstance> = crate::damage::acting_texts_of(sink.state, attacker.controller)
-        .into_iter()
-        .filter(|card| {
-            crate::scripts::script_of(sink.state, *card)
-                .ally_attacks
-                .is_some()
-        })
-        .cloned()
-        .collect();
+    let holders: Vec<CardInstance> = crate::damage::acting_texts_with(
+        sink.state,
+        attacker.controller,
+        crate::texts::Feature::ally_attacks,
+    )
+    .into_iter()
+    .filter(|card| {
+        crate::scripts::script_of(sink.state, *card)
+            .ally_attacks
+            .is_some()
+    })
+    .cloned()
+    .collect();
     for holder in holders {
         if sink.state.result.is_some()
             || !find_instance(sink.state, attacker_id)
@@ -3010,7 +3034,7 @@ fn ally_attacked_holders(state: &GameState, open: &DeclaredAttack) -> Vec<String
     let Some(DamageTarget::Unit { instance }) = attack_target_of(state, &open.target_id) else {
         return Vec::new();
     };
-    crate::damage::acting_texts_of(state, instance.controller)
+    crate::damage::acting_texts_with(state, instance.controller, crate::texts::Feature::ally_attacked)
         .into_iter()
         .filter(|card| crate::scripts::script_of(state, *card).ally_attacked.is_some())
         .map(|card| card.id.clone())
@@ -3173,7 +3197,7 @@ impl OwedHook for OwedAllyAttack {
 
 /// R2199000: cards acting on `player`'s side with an `allyAttack` hook, the attacker too, in R68's order.
 fn ally_attack_holders(state: &GameState, player: PlayerId) -> Vec<String> {
-    crate::damage::acting_texts_of(state, player)
+    crate::damage::acting_texts_with(state, player, crate::texts::Feature::ally_attack)
         .into_iter()
         .filter(|card| crate::scripts::script_of(state, *card).ally_attack.is_some())
         .map(|card| card.id.clone())

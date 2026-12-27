@@ -581,7 +581,6 @@
     0 10px 22px -14px color-mix(in srgb, var(--pal-black) 90%, transparent),
     var(--hud-band);
   color: var(--text-dim);
-  backdrop-filter: blur(8px);
   transition:
     border-color calc(200ms * var(--anim-scale, 1)),
     box-shadow calc(200ms * var(--anim-scale, 1));

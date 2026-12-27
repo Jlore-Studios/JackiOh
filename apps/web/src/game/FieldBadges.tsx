@@ -16,8 +16,9 @@
 // never vanish with no sign. A named mark is drawn only where it fits. It draws view data only
 // (CLAUDE.md rule 7): the control is `ActivateControls`, which decides nothing, and the marks are the
 // face's own (`KeywordIcons`' markup, which cards.css styles by class). Card.tsx renders it only for a
-// field card on the phone layout (`usePhonePortrait`); every other card keeps both on its face. R8394000: `BoardMarks` ride beside
-// them, outside the measure and the fold.
+// field card on the phone layout (`usePhonePortrait`); every other card keeps both on its face. R8394000: the Durability mark
+// (`BoardMarks`) rides beside them, outside the measure and the fold. R9491000: the Death icon is not here: every layout
+// draws it on the face, on the card's bottom edge (MinionFace.tsx).
 
 import { useLayoutEffect, useRef, useState, type ReactElement } from "react";
 
@@ -72,12 +73,14 @@ export default function FieldBadges(props: FieldBadgesProps): ReactElement | nul
   const { shown, folded } = keywordChips(keywords, unit?.armor ?? 0);
   const activations = (card.activations ?? []).length;
   // R8394000: no chips.
-  const marks = boardMarksOf(keywords, props.words, unit?.hasDeath);
-  const hasMarks = marks.hasDeath || marks.durability !== null;
+  const marks = boardMarksOf(keywords, props.words);
+  const hasMarks = marks.durability !== null;
   if (activations === 0 && shown.length === 0 && folded.length === 0 && !hasMarks) return null;
   const chips = [...shown, ...folded];
-  // Keyed by what it draws and by the card's position (a DEF card's room is shorter, board.css), so a change of either starts a fresh measure.
-  return <Stack key={`${unit?.position}:${activations > 0}:${chips.map(keywordKey).join("|")}`} {...props} chips={chips} drawn={shown.length} marks={marks} />;
+  // Keyed by what it draws, by the card's position (a DEF card's room is shorter, board.css) and by R9491000's raised name plate (a
+  // Death unit with Armor, whose room is shorter too), so a change of any starts a fresh measure.
+  const raised = unit?.hasDeath === true && unit.armor > 0;
+  return <Stack key={`${unit?.position}:${raised}:${activations > 0}:${chips.map(keywordKey).join("|")}`} {...props} chips={chips} drawn={shown.length} marks={marks} />;
 }
 
 function Stack({

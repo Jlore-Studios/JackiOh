@@ -46,6 +46,8 @@ pub struct Friend {
     pub watchable: bool,
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     pub duos: bool,
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub battlegrounds: bool,
     pub since: String,
     /// R3732001: when an offline friend's last heartbeat was, ISO-8601; left off while they are online or
     /// in a match, and when none is known.
@@ -75,6 +77,7 @@ impl Friend {
             match_id: standing.match_id,
             watchable: standing.watchable,
             duos: standing.duos,
+            battlegrounds: standing.battlegrounds,
             since: iso(since),
             last_seen_at: standing.last_seen.map(iso),
             turn: standing.turn,
@@ -405,7 +408,7 @@ async fn remove_request(app: &App, req: Req, mine: fn(&FriendRequestRow, &str) -
             NotificationKind::FriendRequest,
             &request.id,
         );
-        push_social(app, &[&request.to_profile]).await;
+        push_social(app, &[&request.to_profile]);
     }
     Ok(no_content())
 }
@@ -442,7 +445,7 @@ pub async fn remove_friend(app: &Arc<App>, req: Req) -> ApiResult {
     if removed {
         // R3214000: both lists lose the other, and both see the challenges and unread counts gone.
         nudge_friends(app, &[&me, &friend_id]);
-        push_social(app, &[&me, &friend_id]).await;
+        push_social(app, &[&me, &friend_id]);
         log_info(
             "friends.removed",
             json!({
@@ -507,7 +510,7 @@ pub async fn post_block(app: &Arc<App>, req: Req) -> ApiResult {
     let changed = !closed.is_empty() || !daily_closed.is_empty() || rush_closed > 0;
     if unfriended || requests > 0 || changed || notifications > 0 {
         nudge_friends(app, &[&target]);
-        push_social(app, &[&me, &target]).await;
+        push_social(app, &[&me, &target]);
     }
     log_info(
         "blocks.added",

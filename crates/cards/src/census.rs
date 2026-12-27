@@ -376,17 +376,17 @@ pub const CENSUS: &[SetCensus] = &[
     SetCensus {
         set: "Battlegrounds",
         segment: "battlegrounds",
-        cards: 29,
+        cards: 43,
         unused: &[],
         shared_cards: &[],
-        card_defined_tokens: &["25.1"],
+        card_defined_tokens: &["39.1"],
         shared_tokens: &[],
         rarities: &[
-            ("Common", 7),
-            ("Rare", 10),
+            ("Common", 13),
+            ("Rare", 11),
             ("Epic", 7),
             ("Legendary", 5),
-            ("Mythic", 0),
+            ("Mythic", 1),
         ],
     },
 ];

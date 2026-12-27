@@ -1,8 +1,8 @@
 //! Challenges (SPEC S7, B48, B49): a challenge to a friend is a room code sent to them.
 //!
 //! Only a friend neither side blocked may be challenged (else 404, read again as the challenge is
-//! written, R1689000); one in a match, series or co-op game is 409 `busy`, one not online 409 `offline`
-//! (B47); a second open challenge to the same friend is 409 `already_challenged`.
+//! written, R1689000); one in a match, series, co-op or Battlegrounds game is 409 `busy`, one not online
+//! 409 `offline` (B47); a second open challenge to the same friend is 409 `already_challenged`.
 //!
 //! - `GET /api/social` lists the caller's open, unlapsed challenges, received and sent (R3210000).
 //! - `POST /api/challenges/:id/decline` (its friend) and `DELETE /api/challenges/:id` (its challenger)
@@ -133,7 +133,7 @@ pub async fn create_as(app: &Arc<App>, req: Req, token_id: Option<String>) -> Ap
         .await?;
     }
     tx.commit().await?;
-    push_social(app, &[&me, &friend.id]).await;
+    push_social(app, &[&me, &friend.id]);
     push_social_after(
         app,
         vec![me.clone(), friend.id.clone()],
@@ -265,7 +265,7 @@ async fn close(
     }
     tx.commit().await?;
     if closed.is_some() {
-        push_social(app, &[&challenge.from_profile, &challenge.to_profile]).await;
+        push_social(app, &[&challenge.from_profile, &challenge.to_profile]);
         log_info(
             "challenge.closed",
             json!({ "challengeId": challenge.id, "profileId": me, "state": state }),
@@ -355,10 +355,10 @@ pub async fn admit_join(app: &App, code: &str, joiner: &str) -> Result<(), ApiEr
     if closed.is_some() {
         release_room(&mut tx, &challenge.room_code).await?;
     }
-    // Committed before the refusal is answered, and before the push opens a transaction of its own.
+    // Committed before the refusal is answered, and before the push reads.
     tx.commit().await?;
     if closed.is_some() {
-        push_social(app, &[&challenge.from_profile, &challenge.to_profile]).await;
+        push_social(app, &[&challenge.from_profile, &challenge.to_profile]);
         log_info(
             "challenge.closed",
             json!({ "challengeId": challenge.id, "profileId": joiner, "state": ChallengeState::Canceled }),

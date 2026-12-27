@@ -15,7 +15,7 @@
 //! (SURFACE §6.6).
 
 use crate::config::GAUNTLET_LANES;
-use crate::damage::DamageTarget;
+use crate::damage::{DamageTarget, StrikeAim};
 use crate::faces::card_type_of_face;
 use crate::layers::{AuraTable, unit_has};
 use crate::script::{EffectContext, StaticFlags};
@@ -188,11 +188,14 @@ fn harm_ignores_tag_in(state: &GameState, card: &CardInstance, tags: Option<&[cr
 }
 
 /// A card acting on either side (§3.2; asleep face-down, R1487000, or Dormant, R1839000) has the flag.
-fn any_acting_flag(state: &GameState, has: impl Fn(&StaticFlags) -> bool) -> bool {
+fn any_acting_flag(
+    state: &GameState,
+    feature: crate::texts::Feature,
+    has: impl Fn(&StaticFlags) -> bool,
+) -> bool {
     PLAYER_IDS.into_iter().any(|side| {
-        crate::zones::acting_on(state, side, crate::zones::StandingAt::AmongUnits)
+        crate::damage::acting_texts_with(state, side, feature)
             .into_iter()
-            .filter(|card| !crate::preview::lasting_text_off(state, card))
             .any(|card| has(&crate::scripts::flags_of(state, card)))
     })
 }
@@ -213,7 +216,9 @@ pub fn spell_damage_cannot_reach(
 
 /// R1849005: a Gauntlet acts on the field (Stinkyscape #157).
 pub fn gauntlet_acts(state: &GameState) -> bool {
-    any_acting_flag(state, |flags| flags.gauntlet == Some(true))
+    any_acting_flag(state, crate::texts::Feature::gauntlet, |flags| {
+        flags.gauntlet == Some(true)
+    })
 }
 
 /// R1849005: in a unit zone of `GAUNTLET_LANES`, either side.
@@ -227,7 +232,9 @@ pub fn in_gauntlet(state: &GameState, unit: &CardInstance) -> bool {
 
 /// R1849006: an aura bars Defense Position for both sides (Stinkyscape #23).
 pub fn defense_barred(state: &GameState) -> bool {
-    any_acting_flag(state, |flags| flags.units_never_defense == Some(true))
+    any_acting_flag(state, crate::texts::Feature::units_never_defense, |flags| {
+        flags.units_never_defense == Some(true)
+    })
 }
 
 // The attack restrictions
@@ -274,7 +281,7 @@ pub fn attack_restriction(
     attacker: &CardInstance,
     target: &DamageTarget,
 ) -> Result<(), EngineError> {
-    attack_restriction_in(&AuraTable::per_read(state), attacker, target)
+    attack_restriction_in(&AuraTable::lazy(state), attacker, target)
 }
 
 /// `attack_restriction` through a sweep's `AuraTable`.
@@ -282,6 +289,15 @@ pub fn attack_restriction_in(
     auras: &AuraTable<'_>,
     attacker: &CardInstance,
     target: &DamageTarget,
+) -> Result<(), EngineError> {
+    aim_restriction_in(auras, attacker, StrikeAim::from(target))
+}
+
+/// `attack_restriction_in` of a target read where it stands.
+pub fn aim_restriction_in(
+    auras: &AuraTable<'_>,
+    attacker: &CardInstance,
+    target: StrikeAim<'_>,
 ) -> Result<(), EngineError> {
     let refused = restriction_within(auras, attacker, target, Reach::Kept);
     if refused.is_err() && nothing_in_reach(auras, attacker, target) {
@@ -298,25 +314,20 @@ enum Reach {
 }
 
 /// R9249022: in a skirmish those three give way while they leave `attacker` no enemy Unit to attack.
-fn nothing_in_reach(auras: &AuraTable<'_>, attacker: &CardInstance, target: &DamageTarget) -> bool {
+fn nothing_in_reach(auras: &AuraTable<'_>, attacker: &CardInstance, target: StrikeAim<'_>) -> bool {
     let state = auras.state();
     let enemy = crate::wire::opponent_of(attacker.controller);
     crate::skirmish::is_skirmish(state)
-        && matches!(target, DamageTarget::Unit { instance } if instance.controller == enemy)
+        && matches!(target, StrikeAim::Unit(instance) if instance.controller == enemy)
         && !crate::skirmish::fighters_of(state, enemy)
             .into_iter()
-            .any(|unit| {
-                let unit = DamageTarget::Unit {
-                    instance: unit.clone(),
-                };
-                restriction_within(auras, attacker, &unit, Reach::Kept).is_ok()
-            })
+            .any(|unit| restriction_within(auras, attacker, StrikeAim::Unit(unit), Reach::Kept).is_ok())
 }
 
 fn restriction_within(
     auras: &AuraTable<'_>,
     attacker: &CardInstance,
-    target: &DamageTarget,
+    target: StrikeAim<'_>,
     reach: Reach,
 ) -> Result<(), EngineError> {
     let state = auras.state();
@@ -326,7 +337,7 @@ fn restriction_within(
     }
     // R4665000: nor does a card lying on a unit zone, which is no Unit, by a forced attack (R53) either.
     if crate::zones::lies_on_unit_zone(state, attacker)
-        || matches!(target, DamageTarget::Unit { instance } if crate::zones::lies_on_unit_zone(state, instance))
+        || matches!(target, StrikeAim::Unit(instance) if crate::zones::lies_on_unit_zone(state, instance))
     {
         return Err(EngineError::new(NOT_A_UNIT_REFUSAL));
     }
@@ -336,13 +347,13 @@ fn restriction_within(
     // R1849005: inside the Gauntlet a Unit attacks only a Unit inside, and none from outside one inside.
     // Board walk only when they differ.
     let inside = in_gauntlet(state, attacker);
-    let target_inside = matches!(target, DamageTarget::Unit { instance } if in_gauntlet(state, instance));
+    let target_inside = matches!(target, StrikeAim::Unit(instance) if in_gauntlet(state, instance));
     if inside != target_inside && gauntlet_acts(state) {
         return Err(EngineError::new("the Gauntlet's Units fight only each other"));
     }
     // R3554003: a Unit attacks only Units on its half of a slashed board (a Taunt across walls nothing here);
     // shared heroes from either.
-    if let DamageTarget::Unit { instance } = target
+    if let StrikeAim::Unit(instance) = target
         && !crate::geometry::reaches(state, Some(attacker), instance)
     {
         return Err(EngineError::new(SLASH_REFUSAL));
@@ -350,8 +361,8 @@ fn restriction_within(
     // R3550001: only the enemy Unit directly across, never a hero.
     if crate::scripts::flags_of(state, attacker).attacks_only_across == Some(true) {
         let across = match target {
-            DamageTarget::Hero { .. } => false,
-            DamageTarget::Unit { instance } => crate::combat::stands_across(state, attacker, instance),
+            StrikeAim::Hero(_) => false,
+            StrikeAim::Unit(instance) => crate::combat::stands_across(state, attacker, instance),
         };
         if !across {
             return Err(EngineError::new(
@@ -360,8 +371,8 @@ fn restriction_within(
         }
     }
     let defender = match target {
-        DamageTarget::Hero { .. } => return Ok(()),
-        DamageTarget::Unit { instance } => instance,
+        StrikeAim::Hero(_) => return Ok(()),
+        StrikeAim::Unit(instance) => instance,
     };
     if crate::slumber::is_slumbering(defender) {
         return Err(EngineError::new(SLUMBER_REFUSAL));

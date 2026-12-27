@@ -116,6 +116,10 @@
   border: 2px solid transparent;
   border-radius: var(--radius-sm);
   background: transparent;
+  /* A held card is read (R2617000): the hold selects none of its words and raises no callout. */
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
 }
 
 .app-shell .dungeon-card[aria-pressed="true"] {

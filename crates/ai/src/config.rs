@@ -590,8 +590,13 @@ pub const TURN_SCORER_WAIVED: &[(&str, &str)] = &[
     ("battlegrounds-004", NO_RANKING),
     ("battlegrounds-009", NO_RANKING),
     ("battlegrounds-013", NO_RANKING),
-    ("battlegrounds-021", NO_RANKING),
-    ("battlegrounds-023", NO_RANKING),
+    ("battlegrounds-016", NO_RANKING),
+    ("battlegrounds-017", NO_RANKING),
+    ("battlegrounds-018", NO_RANKING),
+    ("battlegrounds-020", NO_RANKING),
+    ("battlegrounds-024", NO_RANKING),
+    ("battlegrounds-035", NO_RANKING),
+    ("battlegrounds-037", NO_RANKING),
     ("classic-058", NO_RANKING),
     ("classic-088", NO_RANKING),
     ("classicplus-018", NO_RANKING),
@@ -1254,7 +1259,7 @@ pub const ACTIVATION_LINE_WAIVED: &[(&str, &str)] = &[
 /// Test-pinned: sorted, reasoned, unlisted, a launch trigger on each face; every such card is listed or here.
 pub const LAUNCH_DEATH_WAIVED: &[(&str, &str)] = &[
     (
-        "battlegrounds-015",
+        "battlegrounds-029",
         "a Battlegrounds card: the AI plays no game that holds one (R9249052)",
     ),
     ("stinkyscape-090", CLEARED_2026_10_28),
@@ -1604,10 +1609,14 @@ pub struct EvalWeights {
     /// R961, R962: per step a Jade Counter has climbed toward the next threshold it has not crossed. A
     /// crossing's worth is the Jade Beauty it summons or ascends, which `unit_worth` prices.
     pub jade_step: f64,
-    /// R437: the share of an enemy unit's `unit_worth` a side banks while its own delayed effect marks
-    /// it. Every shipped mark is a pending steal or destroy its controller still has a turn to answer;
-    /// a destroy's mark on an Indestructible unit, which it spares (R46), banks nothing.
+    /// R437: the share of an enemy unit's `unit_worth` a side banks while its own delayed effect marks it for
+    /// anything but a steal with room to land (`allured_share`): a pending destroy, which its controller still
+    /// has a turn to answer. A destroy's mark on an Indestructible unit, which it spares (R46), banks nothing.
     pub marked_share: f64,
+    /// R9517000: that share for a unit the side has Allured (R963) and has room to take. The steal moves the
+    /// unit's worth from one side to the other, so 2.0 is the whole swing; it stays below, as the unit's
+    /// controller has a turn to use, trade or Sacrifice it first.
+    pub allured_share: f64,
     /// R846: per extra turn owed.
     pub extra_turn: f64,
     /// R846: the share of `extra_turn` an own hand card whose script owes an extra turn adds to its hand
@@ -1895,7 +1904,7 @@ pub const AI_HELD_EFFECT_SAMPLES: usize = 5;
 pub const AI_HELD_EFFECT_PROBE_NODES: usize = 24;
 
 /// R9127000: the hand cards whose play starts a rest-of-game effect, cast at the root to price it.
-/// Test-pinned (`crates/tools/tests/acceptance.rs`): each card that starts one is here or in
+/// Test-pinned (`crates/tools/tests/tree.rs`): each card that starts one is here or in
 /// `HELD_EFFECT_WAIVED`.
 pub const AI_HELD_EFFECT_CARDS: &[&str] = &[
     "classicplus-052",
@@ -2079,6 +2088,11 @@ pub const AI_EVAL: EvalWeights = EvalWeights {
     credits_card_discount: 0.5,
     jade_step: 1.5,
     marked_share: 0.5,
+    // R9517000: three quarters of the 2.0 a steal swings, as `slumber_turn_share` for a turn's wait. Forced pairs on
+    // VG #36, the 1.5 arm against a 1.0 arm (not against `main`), both on 006dcf9d3: 80 games, edge +0.012 (-0.030
+    // to +0.055), 3 decided (2-1): inconclusive (R4319000). So it stays 1.5, held by the r9517000_ scene tests,
+    // which fail at `marked_share`'s 0.5.
+    allured_share: 1.5,
     extra_turn: 5.0,
     // #1886: untuned starts. An extra-turn card in hand at half the turn it owes once cast; a banked miss
     // at about the 5 points of find chance it adds to each later scan (ANOMALY_RADIANT_STEP +
@@ -3148,6 +3162,7 @@ pub const GREEDY_EVAL: EvalWeights = EvalWeights {
     credits_card_discount: 0.0,
     jade_step: 0.0,
     marked_share: 0.0,
+    allured_share: 0.0,
     extra_turn: 0.0,
     extra_turn_in_hand: 0.0,
     anomaly_miss: 0.0,
@@ -3842,6 +3857,7 @@ mod tests {
             credits_card_discount,
             jade_step,
             marked_share,
+            allured_share,
             extra_turn,
             extra_turn_in_hand,
             anomaly_miss,
@@ -3961,6 +3977,7 @@ mod tests {
         assert_eq!(credits_card_discount, 0.0, "credits_card_discount");
         assert_eq!(jade_step, 0.0, "jade_step");
         assert_eq!(marked_share, 0.0, "marked_share");
+        assert_eq!(allured_share, 0.0, "allured_share");
         assert_eq!(extra_turn, 0.0, "extra_turn");
         assert_eq!(extra_turn_in_hand, 0.0, "extra_turn_in_hand");
         assert_eq!(anomaly_miss, 0.0, "anomaly_miss");

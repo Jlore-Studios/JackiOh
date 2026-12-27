@@ -77,6 +77,11 @@ function targetsOf(view: BgView, aim: BgAim): readonly number[] {
   return view.own.hand.find((card) => card.uid === aim.uid)?.targets ?? [];
 }
 
+/** The Units a card chosen in hand goes onto: a spell's targets, or those an Equip card may join (R9252000). */
+function joinedBy(card: BgCardView): readonly number[] {
+  return (bgEntry(card.id ?? "")?.kind === "spell" ? card.targets : card.hosts) ?? [];
+}
+
 function cardName(card: BgCardView): string {
   return bgFace(card)?.name ?? t("Trap");
 }
@@ -90,6 +95,7 @@ function hintOf(source: BgSource | null, aim: BgAim | null, closed: boolean): st
   if (source.on !== "hand") return t("{name}: tap another lane to move it.", { name });
   const kind = source.card.id === undefined ? undefined : bgEntry(source.card.id)?.kind;
   if (kind === "spell") return name;
+  if ((source.card.hosts?.length ?? 0) > 0) return t("{name}: tap a lane to play it, or a Unit to Equip it to.", { name });
   return kind === "unit" ? t("{name}: tap a lane to play it.", { name }) : t("{name}: tap a backrow lane to set it.", { name });
 }
 
@@ -126,7 +132,7 @@ export function ShopScreen(): ReactElement {
   const aim = stillAims(view, aiming);
   const found = chosen === null || aim !== null ? null : sourceOf(view, chosen.uid);
   const source = found !== null && found.on === chosen?.on ? found : null;
-  const targets = aim !== null ? targetsOf(view, aim) : source?.on === "hand" && bgEntry(source.card.id ?? "")?.kind === "spell" ? (source.card.targets ?? []) : [];
+  const targets = aim !== null ? targetsOf(view, aim) : source?.on === "hand" ? joinedBy(source.card) : [];
   const me = view.seats[view.seat];
   const hero = me?.hero === undefined ? undefined : bgContent().heroes[me.hero];
   const [find] = own.finds;

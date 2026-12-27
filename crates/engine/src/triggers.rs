@@ -24,6 +24,7 @@ use crate::state::{
     CardInstance, DispatchItem, GameState, QueuedTrigger, Resume, active_first, find_instance,
 };
 use crate::stays::LaterMoves;
+use crate::texts::Feature;
 use crate::traps::{
     ImmediateDispatch, arrived_during_play, is_trap_type, is_trap_window_event, offer_event_to_traps,
     resume_event_to_traps, trap_controllers_of,
@@ -253,10 +254,13 @@ pub(crate) fn library_in_creation_order(
 /// B5 E26, R464: a library's `deckTriggers` holders, in creation order, never the library's order, hidden
 /// from both players (§9.1, R223).
 fn library_holders(state: &GameState, player: PlayerId) -> Vec<&CardInstance> {
+    if !state.may_have(Feature::deck_triggers) {
+        return Vec::new();
+    }
     let mut cards: Vec<&CardInstance> = state.players[player]
         .library
         .iter()
-        .filter(|card| !crate::scripts::script_of(state, *card).deck_triggers.is_empty())
+        .filter(|card| crate::scripts::declares(state, card, Feature::deck_triggers))
         .collect();
     sort_in_creation_order(&mut cards);
     cards
@@ -265,6 +269,21 @@ fn library_holders(state: &GameState, player: PlayerId) -> Vec<&CardInstance> {
 /// One side's trigger holders and zones, in R68's within-a-side order.
 fn holder_sites(state: &GameState, player: PlayerId) -> Vec<(&CardInstance, TriggerZone)> {
     let side = &state.players[player];
+    let mut out = field_sites(state, player);
+    for card in &side.hand {
+        out.push((card, TriggerZone::Hand));
+    }
+    for card in library_holders(state, player) {
+        out.push((card, TriggerZone::Library));
+    }
+    for card in &side.graveyard {
+        out.push((card, TriggerZone::Graveyard));
+    }
+    out
+}
+
+/// `holder_sites`' first part: the units, then the backrow.
+fn field_sites(state: &GameState, player: PlayerId) -> Vec<(&CardInstance, TriggerZone)> {
     let mut out: Vec<(&CardInstance, TriggerZone)> = Vec::new();
     for card in crate::zones::active_units_of(state, player) {
         out.push((card, TriggerZone::Field));
@@ -278,15 +297,6 @@ fn holder_sites(state: &GameState, player: PlayerId) -> Vec<(&CardInstance, Trig
         {
             out.push((card, TriggerZone::Backrow));
         }
-    }
-    for card in &side.hand {
-        out.push((card, TriggerZone::Hand));
-    }
-    for card in library_holders(state, player) {
-        out.push((card, TriggerZone::Library));
-    }
-    for card in &side.graveyard {
-        out.push((card, TriggerZone::Graveyard));
     }
     out
 }
@@ -304,6 +314,13 @@ fn holders_where(state: &GameState, keep: impl Fn(&CardInstance, TriggerZone) ->
     out
 }
 
+/// Whether a hand card may answer by more than its text prints.
+fn granted_in_hand(state: &GameState, card: &CardInstance) -> bool {
+    crate::effects::transform::book_swap_source_of(card).is_some()
+        || crate::trace::grants_trace(card)
+        || crate::scripts::declares(state, card, Feature::hand_growth)
+}
+
 /// Whether `triggers_on_event` finds any, without building the holder.
 fn registers_trigger_on(
     state: &GameState,
@@ -311,6 +328,11 @@ fn registers_trigger_on(
     zone: TriggerZone,
     event_type: GameEventType,
 ) -> bool {
+    if !crate::scripts::prints_answer(state, card, zone, event_type)
+        && !(zone == TriggerZone::Hand && granted_in_hand(state, card))
+    {
+        return false;
+    }
     let script = crate::scripts::script_of(state, card);
     let printed = registered_triggers(&script, zone);
     let wakes = |def: &TriggerDef| {
@@ -331,9 +353,37 @@ fn registers_trigger_on(
 
 /// Every holder with a trigger on `event_type`, traps included, in R68's order.
 pub fn holders_answering(state: &GameState, event_type: GameEventType) -> Vec<TriggerHolder> {
-    holders_where(state, |card, zone| {
-        registers_trigger_on(state, card, zone, event_type)
-    })
+    let mut out: Vec<TriggerHolder> = Vec::new();
+    let [on_field, in_library, in_graveyard] =
+        [TriggerZone::Field, TriggerZone::Library, TriggerZone::Graveyard]
+            .map(|zone| state.may_answer(zone, event_type));
+    for player in active_first(state) {
+        let side = &state.players[player];
+        let mut offer = |card: &CardInstance, zone: TriggerZone| {
+            if registers_trigger_on(state, card, zone, event_type) {
+                out.push(holder_of(state, card, zone, player));
+            }
+        };
+        if on_field {
+            for (card, zone) in field_sites(state, player) {
+                offer(card, zone);
+            }
+        }
+        for card in &side.hand {
+            offer(card, TriggerZone::Hand);
+        }
+        if in_library {
+            for card in library_holders(state, player) {
+                offer(card, TriggerZone::Library);
+            }
+        }
+        if in_graveyard {
+            for card in &side.graveyard {
+                offer(card, TriggerZone::Graveyard);
+            }
+        }
+    }
+    out
 }
 
 /// The field's holders `keep` accepts, in R68's order, copying no other card.
@@ -1198,6 +1248,7 @@ fn offer_to_summon_watches(sink: &mut EngineSink<'_>, event: &GameEvent) -> Vec<
 
 /// R1863000: offer one event to its player's play watchers: a match on its owner's `cardResolved` of a
 /// definition it names strikes that off (once per card); one `PLAY_WATCH` entry each, watch order.
+/// R9455000: matched and answered (`defId`) by the card it is.
 fn offer_to_play_watches(sink: &mut EngineSink<'_>, event: &GameEvent) -> Vec<QueuedTrigger> {
     let GameEvent::CardResolved {
         player,
@@ -1208,10 +1259,11 @@ fn offer_to_play_watches(sink: &mut EngineSink<'_>, event: &GameEvent) -> Vec<Qu
     else {
         return Vec::new();
     };
+    let played = crate::catalog::identity_of(def_id);
     let mut answers: Vec<(String, Resume)> = Vec::new();
     for modifier in &mut sink.state.players[*player].mods {
         if let crate::state::ModifierKind::PlayWatch { def_ids, resume, .. } = &mut modifier.kind
-            && let Some(at) = def_ids.iter().position(|watched| watched == def_id)
+            && let Some(at) = def_ids.iter().position(|watched| watched == played)
         {
             def_ids.remove(at);
             answers.push((modifier.id.clone(), resume.clone()));
@@ -1221,7 +1273,7 @@ fn offer_to_play_watches(sink: &mut EngineSink<'_>, event: &GameEvent) -> Vec<Qu
     for (id, resume) in answers {
         let (entry_id, seq) = next_entry_id(sink.state, false, "w");
         let mut data = resume.data.clone();
-        data.insert("defId".to_string(), Value::String(def_id.clone()));
+        data.insert("defId".to_string(), Value::String(played.to_string()));
         data.insert("instanceId".to_string(), Value::String(instance_id.clone()));
         data.insert("watcher".to_string(), Value::String(player.as_str().to_string()));
         let entry = QueuedTrigger {
@@ -1280,9 +1332,9 @@ fn offer_to_death_watches(sink: &mut EngineSink<'_>, event: &GameEvent) -> Vec<Q
             "watcher".to_string(),
             Value::String(controller.as_str().to_string()),
         );
-        // R5238009: only where asked, as the queue is hashed (R767000).
+        // R5238009: only where asked, as the queue is hashed (R767000). R9455000: the card it is.
         if let Some(asked) = data.get_mut(crate::effects::delay::DEATH_WATCH_DEF_KEY) {
-            *asked = Value::String(def_id.clone());
+            *asked = Value::String(crate::catalog::identity_of(def_id).to_string());
         }
         let entry = QueuedTrigger {
             id: entry_id,

@@ -81,7 +81,7 @@ fn rr_5000_base_and_radiant() {
             [own],
             "its Attack comes as the shop closes and never in combat"
         );
-        assert_eq!(fought.stood("battlegrounds-016").len(), 1);
+        assert_eq!(fought.stood("battlegrounds-030").len(), 1);
     }
 }
 
@@ -101,7 +101,7 @@ fn starport_base_and_radiant() {
 #[test]
 fn starfleet_commander_base_and_radiant() {
     let piece = || StarshipPieceRecord {
-        def_id: "battlegrounds-028".into(),
+        def_id: "battlegrounds-042".into(),
         ..StarshipPieceRecord::default()
     };
     for ((radiant, name), needed) in faces("bg-starfleet-commander").into_iter().zip([3, 2]) {
@@ -140,13 +140,13 @@ fn keel_layer_base_and_radiant() {
             let fought =
                 (0..SEEDS).map(|seed| fight_of(&format!("keel-{seed}"), warband.clone(), wall.clone()));
             let ships: Vec<_> = fought
-                .filter(|fought| fought.stood("battlegrounds-028").len() == 1)
+                .filter(|fought| fought.stood("battlegrounds-042").len() == 1)
                 .filter(|fought| {
                     let died = fought.events.iter().find_map(|event| match event {
                         GameEvent::Destroyed { def_id, .. } => Some(def_id.as_str()),
                         _ => None,
                     });
-                    died == Some("battlegrounds-028")
+                    died == Some("battlegrounds-042")
                 })
                 .map(|fought| fought.ship())
                 .collect();
@@ -187,7 +187,7 @@ fn a_wee_whelp_base_and_radiant() {
     {
         let fought = fight_of("whelp", fielded(&[&name]), weak(3, 1));
         assert_eq!(deaths(&fought), 3);
-        let stood: Vec<_> = fought.stood("battlegrounds-018");
+        let stood: Vec<_> = fought.stood("battlegrounds-032");
         let stood: Vec<_> = stood.into_iter().map(|unit| (unit.2, unit.3)).collect();
         assert_eq!(stood, stands, "the first of three kills");
     }
@@ -219,7 +219,7 @@ fn lone_drifter_base_and_radiant() {
 fn litter_runt_base_and_radiant() {
     for ((radiant, name), stat) in faces("bg-litter-runt").into_iter().zip([1, 2]) {
         let fought = against(&[&name], WALL);
-        let runt = "battlegrounds-025-1";
+        let runt = "battlegrounds-039-1";
         assert_eq!(fought.summoned(runt), 2);
         assert_eq!(fought.stood(runt), [(runt.to_string(), radiant, stat, stat)]);
     }
@@ -242,7 +242,7 @@ fn corpse_eater_base_and_radiant() {
         });
         let fought = fight_of("corpses", warband, foes);
         let stood: Vec<_> = fought
-            .stood("battlegrounds-019")
+            .stood("battlegrounds-033")
             .into_iter()
             .map(|unit| (unit.2, unit.3))
             .collect();

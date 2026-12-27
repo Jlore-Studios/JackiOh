@@ -8,10 +8,10 @@ use jackioh_server::app::{App, now_ms};
 use jackioh_server::config::{FRIEND_REQUESTS_PER_HOUR, MAX_FRIENDS, PRESENCE_TTL_MS, TERMS_VERSION};
 
 use crate::support::common::{
-    api, api_expect, app_with_accounts, block, code_is, count, duos_match, millis, record_store_calls,
-    seeded, start_live_match,
+    api, api_expect, app_with_accounts, battlegrounds_game, battlegrounds_place, block, code_is, count,
+    duos_match, millis, record_store_calls, seeded, start_live_match,
 };
-use crate::support::deps::{TEST_CATALOG_VERSION, call, empty_test_app, json_request, send};
+use crate::support::deps::{TEST_CATALOG_VERSION, call, empty_test_app, json_request, live_app, send};
 use crate::support::store::{Account, account, advance, befriend, fake, q, uuid};
 
 const MINUTE_MS: u64 = 60_000;
@@ -1060,5 +1060,63 @@ mod r4233000_read_on_open {
                 .await;
         assert_eq!(status, 400);
         assert_eq!(body["error"]["message"], "you cannot block yourself");
+    }
+}
+
+// R9256005 — a live Battlegrounds seat is in a game, until its person is placed
+
+mod r9256005_a_friend_in_battlegrounds {
+    use super::*;
+
+    #[tokio::test(start_paused = true)]
+    async fn r9256005_a_friend_in_a_live_battlegrounds_game_is_in_match_and_not_watchable() {
+        let (app, [ada, bea]) = app_with_accounts(["Ada", "Bea"]).await;
+        befriend(&app, &ada, &bea).await;
+        heartbeat(&app, &bea).await;
+        battlegrounds_game(&app, &[&bea]).await;
+
+        for quiet_ms in [0, millis(PRESENCE_TTL_MS) + 1] {
+            advance(quiet_ms).await;
+            let entry = friend_entry(&lists(&app, &ada).await, &bea.id);
+            assert_eq!(entry["status"], "inMatch", "{entry}");
+            assert!(entry["matchId"].is_null(), "{entry}");
+            assert_eq!(entry["watchable"], false, "{entry}");
+            assert!(entry.get("duos").is_none(), "{entry}");
+            assert_eq!(entry["battlegrounds"], true, "{entry}");
+        }
+    }
+
+    #[tokio::test]
+    async fn r9256005_a_placed_friend_is_online_while_the_others_play_on() {
+        let (app, [ada, bea, cyd]) = app_with_accounts(["Ada", "Bea", "Cyd"]).await;
+        for friend in [&bea, &cyd] {
+            befriend(&app, &ada, friend).await;
+            heartbeat(&app, friend).await;
+        }
+        let mut game = battlegrounds_game(&app, &[&bea, &cyd]).await;
+
+        battlegrounds_place(&app, &mut game, &bea).await;
+
+        let listed = lists(&app, &ada).await;
+        assert_eq!(friend_entry(&listed, &bea.id)["status"], "online", "{listed}");
+        assert!(friend_entry(&listed, &bea.id).get("battlegrounds").is_none(), "{listed}");
+        assert_eq!(friend_entry(&listed, &cyd.id)["status"], "inMatch", "{listed}");
+    }
+
+    #[tokio::test]
+    async fn r9256005_the_friends_list_reads_battlegrounds_once_and_only_while_it_is_open() {
+        for (app, expected) in [(empty_test_app().await, 1), (live_app().await, 0)] {
+            let ada = account(&app, 1, "Ada").await;
+            for (n, name) in [(2, "Bea"), (3, "Cyd")] {
+                befriend(&app, &ada, &account(&app, n, name).await).await;
+            }
+            let calls = record_store_calls(&app).await;
+
+            lists(&app, &ada).await;
+
+            let calls = calls.lock().expect("the call log");
+            let reads = calls.iter().filter(|method| *method == "battlegrounds.playing").count();
+            assert_eq!(reads, expected, "{calls:?}");
+        }
     }
 }

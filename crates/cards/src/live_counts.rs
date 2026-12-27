@@ -112,12 +112,12 @@ pub fn other_units(ctx: &ConditionContext<'_>, player: PlayerId) -> i32 {
     )
 }
 
-/// Its controller's active Units of one definition.
+/// Its controller's active Units that are one card, fused into or not (R9455000).
 pub fn units_named(ctx: &ConditionContext<'_>, def_id: &str) -> i32 {
     counted(
         active_units_of(ctx.state, ctx.controller)
             .iter()
-            .filter(|unit| unit.def_id == def_id)
+            .filter(|unit| identity_of(&unit.def_id) == def_id)
             .count(),
     )
 }
@@ -410,7 +410,7 @@ mod tests {
         ("stinkyscapeplus-161", "The first time your turn starts"),
         ("stinkyscapeplus-t-ai-05", "The first time your turn starts"),
         ("felinorsvshumans-068", "The first time a card transforms"),
-        ("battlegrounds-023", "Start of combat"),
+        ("battlegrounds-037", "Start of combat"),
     ];
 
     #[test]

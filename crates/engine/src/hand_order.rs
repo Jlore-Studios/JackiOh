@@ -14,6 +14,7 @@ use crate::query::HandSide;
 use crate::resolve::{HookOptions, make_context};
 use crate::script::{EngineSink, HookArgs};
 use crate::state::{CardInstance, GameState, active_first, find_instance, find_instance_mut};
+use crate::texts::Feature;
 use crate::wire::{GameEvent, PlayerId};
 
 /// R3558002: the mark a card of a waiting pair wears in its owner's hand view.
@@ -56,6 +57,9 @@ pub fn hand_aura_cost_delta(state: &GameState, card: &CardInstance) -> i32 {
 /// cost-only lend (`radiant: false`) leaves no record.
 fn wanted_lends(state: &GameState) -> IndexMap<String, (PlayerId, String)> {
     let mut wanted: IndexMap<String, (PlayerId, String)> = IndexMap::new();
+    if !state.may_have(Feature::hand_aura) {
+        return wanted;
+    }
     for player in active_first(state) {
         let hand = &state.players[player].hand;
         for (at, lender) in hand.iter().enumerate() {
@@ -91,6 +95,9 @@ fn wanted_lends(state: &GameState) -> IndexMap<String, (PlayerId, String)> {
 /// Radiance only if still in its side's hand; a wanted card becomes Radiant as a lend.
 pub fn sync_hand_auras(sink: &mut EngineSink<'_>) {
     let wanted = wanted_lends(sink.state);
+    if wanted.is_empty() && sink.state.radiance_lends.is_none() {
+        return;
+    }
     let mut lends: Vec<crate::state::RadianceLend> = sink.state.radiance_lends.clone().unwrap_or_default();
     lends.retain(|lend| {
         if wanted.contains_key(&lend.card) {

@@ -327,7 +327,7 @@ class Workflow(unittest.TestCase):
         return found.group(1)
 
     def test_each_job_runs_on_its_line_and_never_in_the_merge_queue(self):
-        for name, line in (("rust-fuzz-full", "fuzz_full"), ("rust-daily", "daily_tests"), ("e2e-new", "e2e_new"),
+        for name, line in (("rust-daily", "daily_tests"), ("e2e-new", "e2e_new"),
                            ("rust-pool-probe", "pool_probe")):
             condition = re.search(r"^    if: (.*)$", self.job(name), re.M).group(1)
             self.assertIn(f"needs.changes.outputs.{line} == 'true'", condition, name)
@@ -336,30 +336,19 @@ class Workflow(unittest.TestCase):
             self.assertIn(f"      {line}: ${{{{ steps.scope.outputs.{line} }}}}\n", self.ci)
             self.assertNotIn("continue-on-error", self.job(name), f"{name} gates the pull request")
 
-    def test_the_fuzz_is_the_daily_runs_size(self):
-        """The super run's size, from scripts/super-limits.toml (#6079): `fuzz --daily` sizes each shard
-        from the pool, so the job states no seed count, and its shards and minutes are the file's."""
-        job = self.job("rust-fuzz-full")
-        limits = tomllib.loads((REPO_ROOT / "scripts" / "super-limits.toml").read_text())
-        shards = ", ".join(str(k) for k in range(1, limits["shards"]["fuzz"] + 1))
-        self.assertIn(f"        shard: [{shards}]\n", job)
-        self.assertIn(f"    timeout-minutes: {limits['minutes']['fuzz']}\n", job)
-        self.assertIn(f'fuzz --daily "$SHARD" --minutes {limits["minutes"]["fuzz"]} | tee -a "$GITHUB_OUTPUT"', job)
-        self.assertNotIn("FUZZ_SEEDS", job)
-        self.assertIn("fuzz --daily", self.super)
-        # The three waves, as super.yml's `fuzz` plays them.
-        for wave in ('fuzz --from "$FROM" --seeds "$SEEDS" |', 'fuzz --from "$FROM" --seeds "$SEEDS" --handicap |',
-                     'fuzz --duos --from "$FROM" --seeds "$SEEDS" |'):
-            self.assertIn(wave, job)
-            self.assertIn(wave, self.super)
-
-    def test_the_base_scopes_the_fuzz_once_it_declares_the_line(self):
-        """#2986: the pull request's own ci-scope.sh is asked only while the base's has no such line."""
-        job = self.job("rust-fuzz-full")
-        base = job.index('git show "$BASE:scripts/ci-scope.sh"')
-        own = job.index('sh scripts/ci-scope.sh "$BASE" "$HEAD"')
-        self.assertLess(base, own)
-        self.assertIn("grep -qw fuzz_full", job[base:own])
+    def test_a_change_to_a_fuzz_invariant_plays_more_seeds_than_the_queue_and_is_judged_by_its_base(self):
+        """#6014, #9544: on `fuzz_full` a pull request plays the slice at twice the queue's seeds, and a seed
+        fails it only when its base passes it, so main's own failing seeds block nobody."""
+        job = self.job("rust-fuzz-slice")
+        condition = re.search(r"^    if: (.*)$", job, re.M).group(1)
+        self.assertIn("github.event_name == 'pull_request' && needs.changes.outputs.fuzz_full == 'true'", condition)
+        self.assertIn("github.event_name != 'pull_request' && needs.changes.outputs.rust_sims == 'true'", condition)
+        for name in ("FUZZ_SLICE_SEEDS", "DUOS_FUZZ_SLICE_SEEDS"):
+            pull, queue = re.search(rf"^      {name}: \$\{{\{{ github\.event_name == 'pull_request' && '(\d+)' "
+                                    rf"\|\| '(\d+)' \}}\}}$", job, re.M).groups()
+            self.assertEqual(int(pull), 2 * int(queue), name)
+        self.assertIn("pull_request) base=$(git cat-file -p HEAD | sed -n 's/^parent //p' | head -n 1) ;;", job)
+        self.assertIn("bash scripts/fuzz-slice.sh judge target/release/jackioh", job)
 
     def test_the_base_scopes_the_probe_once_it_declares_the_line(self):
         job = self.job("rust-pool-probe")
@@ -422,9 +411,9 @@ class Workflow(unittest.TestCase):
 
     def test_the_summaries_read_them_on_a_pull_request(self):
         rust = self.job("rust")
-        self.assertRegex(rust, r"needs: \[.*rust-fuzz-full, rust-daily.*\]")
-        self.assertIn('if [ "$FUZZ_FULL_SCOPE" = false ]; then test "$FUZZ_FULL" = skipped; '
-                      'else test "$FUZZ_FULL" = success; fi', rust)
+        self.assertRegex(rust, r"needs: \[.*rust-fuzz-slice, rust-daily.*\]")
+        self.assertIn('if [ "$EVENT" = pull_request ] && [ "$FUZZ_FULL_SCOPE" = false ]; then', rust)
+        self.assertIn('          else\n            test "$SLICE" = success\n', rust)
         self.assertIn('if [ "$DAILY_SCOPE" = false ]; then test "$DAILY" = skipped; else test "$DAILY" = success; fi',
                       rust)
         self.assertRegex(rust, r"needs: \[.*rust-daily, rust-pool-probe.*\]")

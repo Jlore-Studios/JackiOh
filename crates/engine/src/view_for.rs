@@ -3344,7 +3344,7 @@ pub fn view_for_with_clock(state: &GameState, player_id: PlayerId, clock_ms: Opt
     #[cfg(feature = "testkit")]
     crate::testkit::seams::probe_view(state, player_id);
     // One aura table and one Feng Shui judgement for the whole view.
-    let auras = AuraTable::new(state);
+    let auras = AuraTable::lazy(state);
     let judging = crate::subsystems::feng_shui::judging(state);
     let (events, causes) = recent_events(state, player_id);
     let mut view = PlayerView {

@@ -162,7 +162,7 @@ describe("the fight on screen", () => {
   it("R9253000 a Starship that launched is on the board, in its side's backrow", () => {
     const fight = fightFrom({
       seed: "ship",
-      p1: { units: [{ card: "battlegrounds-028", lane: 1 }] },
+      p1: { units: [{ card: "battlegrounds-042", lane: 1 }] },
       p2: { units: [{ card: "core-008", lane: 1, stats: { attack: 9, health: 3 } }] },
     });
     const playback = playbackOf(fight);

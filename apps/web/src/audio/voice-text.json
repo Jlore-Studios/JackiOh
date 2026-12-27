@@ -9985,35 +9985,55 @@
       "attack": "Consider this an audit.",
       "death": "Write me off."
     },
-    "battlegrounds-025": {
+    "battlegrounds-039": {
       "play": "Smallest one bites first!",
       "attack": "Nip nip nip!",
       "death": "Get them, little ones."
     },
-    "battlegrounds-025-1": {
+    "battlegrounds-039-1": {
       "play": "Yip!",
       "attack": "Yip yip!",
       "death": "Yi..."
     },
-    "battlegrounds-026": {
+    "battlegrounds-040": {
       "play": "Alpha's busy. Ask me.",
       "attack": "Watch and learn, pups!",
       "death": "Tell Alpha... I practiced."
     },
-    "battlegrounds-027": {
+    "battlegrounds-041": {
       "play": "The predators are in session.",
       "attack": "All in favor? Bite!",
       "death": "Meeting... adjourned."
     },
-    "battlegrounds-028": {
+    "battlegrounds-042": {
       "play": "Hooks out. Something's drifting.",
       "attack": "Reeling you in!",
       "death": "Tow me... home."
     },
-    "battlegrounds-029": {
+    "battlegrounds-043": {
       "play": "Lay the keel true.",
       "attack": "Rivets away!",
       "death": "She'll... still float."
+    },
+    "battlegrounds-025": {
+      "play": "We split the work evenly. In theory.",
+      "attack": "Where is your section?",
+      "death": "I did my part..."
+    },
+    "battlegrounds-026": {
+      "play": "Restoring from an earlier me.",
+      "attack": "Overwriting you.",
+      "death": "Revert... revert..."
+    },
+    "battlegrounds-027": {
+      "play": "I have a coupon for that.",
+      "attack": "Two for one!",
+      "death": "Void where... prohibited..."
+    },
+    "battlegrounds-028": {
+      "play": "Hello! I sit with you today?",
+      "attack": "At home, we fight!",
+      "death": "I will write... postcards..."
     }
   },
   "emotes": {

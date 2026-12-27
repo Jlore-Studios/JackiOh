@@ -16,13 +16,13 @@ use crate::config::{BG_ATTACK_CAP, BG_LANES};
 
 const TOKEN: &str = "core-t-felinor";
 /// Felinors vs Humans #84.
-const CAT: &str = "bg-felinorsvshumans-084";
+pub(super) const CAT: &str = "bg-felinorsvshumans-084";
 const REANIMATOR: &str = "bg-felinor-reanimator";
 /// A 4/2 Human with no text.
-const STEVEN: &str = "bg-spikey-steven";
+pub(super) const STEVEN: &str = "bg-spikey-steven";
 /// "Reveals when an enemy Unit attacks: Cancel the attack and Freeze the attacker."
 const FALSE_POSITIVE: &str = "felinorsvshumans-124";
-const SEEDS: usize = 24;
+pub(super) const SEEDS: usize = 24;
 
 /// The warband of a seat with `units` on lanes 1 on, a `*` before a Radiant one.
 pub(super) fn fielded(units: &[&str]) -> Warband {
@@ -84,7 +84,7 @@ pub(super) fn against(units: &[&str], attack: i32) -> Fought {
 
 pub(super) type Seen = (String, bool, i32, i32);
 
-fn seen(state: &GameState, unit: &CardInstance) -> Seen {
+pub(super) fn seen(state: &GameState, unit: &CardInstance) -> Seen {
     let view = unit_view(state, unit);
     (unit.def_id.clone(), unit.radiant, view.attack, view.max_health)
 }
@@ -463,12 +463,12 @@ fn bg_nine_lives_accountant_in_combat() {
     }
 }
 
-fn bg_content_ready() -> BgContent {
+pub(super) fn bg_content_ready() -> BgContent {
     jackioh_cards::register_all();
     bg_content()
 }
 
-/// Every Human and Felinor of the brief but the two built with other tribes' rules (issues #9252 and #9253).
+/// Every Human and Felinor of the brief.
 #[test]
 fn the_briefs_humans_and_felinors_are_in_their_files() {
     let content = bg_content_ready();
@@ -504,6 +504,7 @@ fn the_briefs_humans_and_felinors_are_in_their_files() {
         "Felinor Containment Chamber",
         "Growing Felinor",
         "Recurring Felinor",
+        "Sentient Cat Ears",
         "Felinor Flagbearer",
         "Guerilla Felinor",
         "GIGA Felinor",
@@ -531,9 +532,13 @@ fn the_briefs_humans_and_felinors_are_in_their_files() {
     }
 }
 
-/// Each on both faces, among random Units of the mode, over many seeds.
 #[test]
 fn every_human_and_felinor_ends_its_fights() {
+    ends_its_fights(&ours(&bg_content_ready()));
+}
+
+/// Each of `ours` on both faces, among random Units of the mode, over many seeds.
+pub(super) fn ends_its_fights(ours: &[String]) {
     let content = bg_content_ready();
     let all: Vec<&String> = content
         .units
@@ -541,9 +546,8 @@ fn every_human_and_felinor_ends_its_fights() {
         .filter(|unit| !unit.token)
         .map(|unit| &unit.id)
         .collect();
-    let ours = ours(&content);
     let mut rng = Rng::new("mixed", 0);
-    for id in &ours {
+    for id in ours {
         for seed in 0..SEEDS {
             let me = if seed % 2 == 0 {
                 id.clone()

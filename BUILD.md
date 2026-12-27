@@ -114,7 +114,7 @@ jackioh/
 
 ## 2. Constants (`crates/engine/src/config.rs`)
 
-Every number below is a named constant, under the name it had in TypeScript (`pub const DECK_SIZE: i32 = 25;`; an object becomes a struct constant). Nothing in the engine hard-codes them: `crates/tools/tests/acceptance.rs` fails on a constant no code reads, and one the engine plays at a single value (`CRY_ON_PLAY_ONLY`, `ROTATION_RING`, `FIENDER_STATS_MODE`, `DRAW_OFFERS_PER_TURN`, `MULLIGAN_ORDER`) is asserted at compile time where its rule is played (#1640). The ones the client reads are exported to `apps/web/src/wire/engineConfig.ts` by `crates/engine/tests/export_config.rs`.
+Every number below is a named constant, under the name it had in TypeScript (`pub const DECK_SIZE: i32 = 25;`; an object becomes a struct constant). Nothing in the engine hard-codes them: `crates/scans/tests/acceptance.rs` fails on a constant no code reads, and one the engine plays at a single value (`CRY_ON_PLAY_ONLY`, `ROTATION_RING`, `FIENDER_STATS_MODE`, `DRAW_OFFERS_PER_TURN`, `MULLIGAN_ORDER`) is asserted at compile time where its rule is played (#1640). The ones the client reads are exported to `apps/web/src/wire/engineConfig.ts` by `crates/engine/tests/export_config.rs`.
 
 | Constant | Value | Spec |
 | --- | --- | --- |

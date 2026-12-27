@@ -819,10 +819,10 @@ fn random_boards_of_every_shipping_card_always_end() {
     );
 }
 
-/// Battlegrounds #28, Salvage Tug: a 2/3 Starship Piece with no other text in combat.
-const TUG: &str = "battlegrounds-028";
-/// Battlegrounds #17, Starfleet Commander: a 5/6, "Your Starship launches as soon as it has 3 Starship Pieces."
-const COMMANDER: &str = "battlegrounds-017";
+/// Battlegrounds #42, Salvage Tug: a 2/3 Starship Piece with no other text in combat.
+const TUG: &str = "battlegrounds-042";
+/// Battlegrounds #31, Starfleet Commander: a 5/6, "Your Starship launches as soon as it has 3 Starship Pieces."
+const COMMANDER: &str = "battlegrounds-031";
 /// Stinkyscape++ #37, Splicing Matrix: a Starship Piece, "When launched, summon a copy of its Starship."
 const MATRIX: &str = "stinkyscapeplusplus-037";
 /// Stinkyscape #74, Paragon-X: a 10/1 Immutable, no Starship Piece until it is told so.
@@ -1059,8 +1059,8 @@ fn r9253000_the_same_seed_fights_the_same_twice() {
     }
 }
 
-/// Battlegrounds #24, Blackclaw: "Damage Burns."
-const BLACKCLAW: &str = "battlegrounds-024";
+/// Battlegrounds #38, Blackclaw: "Damage Burns."
+const BLACKCLAW: &str = "battlegrounds-038";
 
 #[test]
 fn r9253001_burn_ticks_once_after_its_sides_turn() {

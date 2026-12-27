@@ -83,14 +83,12 @@ impl Bot<'_> {
 
     fn fits(&self, card: &BgCardView, filter: &BgFilter) -> bool {
         self.unit(card).is_some_and(|unit| {
-            entry_fits(unit, &unit.tribes, &self.keywords(card), filter) && !(filter.plain && card.radiant)
+            entry_fits(unit, &card.tribes, &self.keywords(card), filter) && !(filter.plain && card.radiant)
         })
     }
 
     pub(super) fn fielded(&self, tribe: BgTribe) -> i32 {
-        self.units()
-            .filter(|card| self.unit(card).is_some_and(|unit| unit.tribes.contains(&tribe)))
-            .count() as i32
+        self.units().filter(|card| card.tribes.contains(&tribe)).count() as i32
     }
 
     /// The rounds still to come, this one among them.
@@ -137,8 +135,7 @@ impl Bot<'_> {
             + fed * BG_BOT_STAT * BG_BOT_STAY * if card.radiant { BG_RADIANT_FACTOR } else { 1 };
         let others = self.units().filter(|other| other.uid != card.uid);
         let kin = others
-            .filter_map(|other| self.unit(other))
-            .filter(|other| other.tribes.iter().any(|tribe| unit.tribes.contains(tribe)))
+            .filter(|other| other.tribes.iter().any(|tribe| card.tribes.contains(tribe)))
             .count() as i32;
         let mut worth = keywords
             + words(unit, card.radiant)
@@ -221,6 +218,10 @@ impl Bot<'_> {
         let played = self.played(card);
         if self.empty_lanes() > 0 {
             return played + matched + BG_BOT_BODY;
+        }
+        // It joins a Unit, so none makes way for it.
+        if self.shows(card, KeywordKind::Equip) && self.units().any(|host| host.dormant == 0) {
+            return played + matched;
         }
         let over = self
             .weakest()
@@ -524,6 +525,7 @@ impl Bot<'_> {
                         }
                         BgCondition::LossesInRow { n } => worth / (n + 1),
                         BgCondition::DiedLast
+                        | BgCondition::AttackedLast
                         | BgCondition::UnitLeft
                         | BgCondition::Event { .. }
                         | BgCondition::WinsInRow { .. } => worth / 2,
@@ -544,6 +546,11 @@ impl Bot<'_> {
             BgWho::Left | BgWho::Right => board.min(1),
             BgWho::Adjacent => board.min(2),
             BgWho::Board => board.max(i32::from(scene.this.is_none())),
+            BgWho::Others => {
+                let own = |card: &BgCardView| scene.this.is_some_and(|this| this.uid == card.uid);
+                let itself = self.units().any(|card| own(card) && self.fits(card, &to.filter));
+                board - i32::from(itself)
+            }
             BgWho::Hand => 2,
         };
         to.random.map_or(all, |n| all.min(n as i32))
@@ -554,7 +561,13 @@ impl Bot<'_> {
         match to.who {
             BgWho::Target => scene.target,
             BgWho::This => scene.this,
-            BgWho::Event | BgWho::Left | BgWho::Right | BgWho::Adjacent | BgWho::Board | BgWho::Hand => None,
+            BgWho::Event
+            | BgWho::Left
+            | BgWho::Right
+            | BgWho::Adjacent
+            | BgWho::Board
+            | BgWho::Others
+            | BgWho::Hand => None,
         }
     }
 
@@ -586,7 +599,9 @@ impl Bot<'_> {
                 self.touched(to, scene) * (times * (attack + health) * BG_BOT_STAT + gained)
             }
             BgEffect::RandomKeyword { to } => self.touched(to, scene) * 2 * BG_BOT_STAT,
-            BgEffect::Flips { to, n } => self.touched(to, scene) * n * BG_BOT_STAT,
+            BgEffect::Remember { to, n, .. } | BgEffect::Flips { to, n } => {
+                self.touched(to, scene) * n * BG_BOT_STAT
+            }
             BgEffect::Standing {
                 tribe,
                 attack,

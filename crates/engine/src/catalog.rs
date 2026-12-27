@@ -86,6 +86,20 @@ struct Registered {
     /// `index`, read first (#9284).
     table: IdTable,
     code_blocks: CodeBlocks,
+    lists: Lists,
+}
+
+/// What rules draw from again and again and the catalog alone decides, each worked out when first asked.
+#[derive(Default)]
+pub(crate) struct Lists {
+    /// The catalog in `query`'s total order.
+    ordered: OnceLock<Vec<&'static CardDef>>,
+    /// `resources::resource_def_ids`.
+    pub(crate) resources: OnceLock<Vec<String>>,
+    /// `marketplace::credit_paying_def_ids`.
+    pub(crate) paying: OnceLock<Vec<String>>,
+    /// `marketplace::family_of` each pool the Marketplace rolls from.
+    pub(crate) market: OnceLock<Vec<(crate::config::MarketPool, Vec<&'static CardDef>)>>,
 }
 
 /// R1183004 (Meditative+ #25): each card's code block by catalog id, sorted.
@@ -132,7 +146,16 @@ pub fn register_catalog(defs: CardDefs, catalog_version: &str, code_blocks: Code
         version: catalog_version.to_string(),
         index,
         code_blocks,
+        lists: Lists::default(),
     });
+}
+
+/// The build's own catalog's lists; `None` while a replay's catalog (R767000) or a test's is read instead.
+pub(crate) fn own_lists() -> Option<&'static Lists> {
+    if folding().is_some() || test_override().is_some() {
+        return None;
+    }
+    REGISTERED.get().map(|registered| &registered.lists)
 }
 
 /// R1183004: a card's code block: the testkit's override, else the compiled table, never a shipped catalog's
@@ -1123,6 +1146,21 @@ fn names_card(entry: &str, def_id: &str) -> bool {
             && (entry == own || (split_past_id(entry).is_none() && past_card_of(own) == entry)))
 }
 
+/// The plain fields `matches_query` compares, asked first: most of the catalog falls here.
+fn may_match(def: &CardDef, args: &CatalogQueryArgs) -> bool {
+    fn holds<T: PartialEq>(asked: &Option<OneOrMany<T>>, own: &T) -> bool {
+        let asked = as_list(asked);
+        asked.is_empty() || asked.contains(own)
+    }
+    holds(&args.type_, &def.type_)
+        && holds(&args.rarity, &def.rarity)
+        && holds(&args.set, &def.set)
+        && args
+            .tags
+            .as_ref()
+            .is_none_or(|tags| tags.iter().all(|tag| def.tags.contains(tag)))
+}
+
 fn matches_query(def: &CardDef, args: &CatalogQueryArgs, tokens_allowed: bool) -> bool {
     // R674: Glitch is in no pool, even one taking every token (R673). R1857001: nor the Dormant Starship.
     if made_by_a_rule(def) && !as_list(&args.def_id).contains(&def.id) {
@@ -1544,16 +1582,47 @@ pub fn query(args: &CatalogQueryArgs) -> Vec<&'static CardDef> {
     prefer_format(query_whole(args))
 }
 
+/// `query`'s strict total order: the set, the §5 index, the id.
+fn pool_order(a: &CardDef, b: &CardDef) -> Ordering {
+    let set_a = set_rank(a.set);
+    let set_b = set_rank(b.set);
+    if set_a != set_b {
+        return set_a.cmp(&set_b);
+    }
+    // Compared, not subtracted: `Infinity - Infinity` is NaN, breaking the total order (R58, R60, §9.3).
+    let rank_a = index_rank(&a.index);
+    let rank_b = index_rank(&b.index);
+    if rank_a != rank_b {
+        return if rank_a < rank_b {
+            Ordering::Less
+        } else {
+            Ordering::Greater
+        };
+    }
+    if a.index != b.index {
+        return a.index.cmp(&b.index);
+    }
+    a.id.cmp(&b.id)
+}
+
 /// R6369000: `query` before the format is preferred, for a draw that tops up past it or filters first.
 pub fn query_whole(args: &CatalogQueryArgs) -> Vec<&'static CardDef> {
     let tokens_allowed = asks_for_tokens(args);
     let mut pool: Vec<&'static CardDef> = if args.past == Some(PastPool::Only) {
         Vec::new()
     } else {
-        registered()
-            .values()
-            .filter(|def| matches_query(def, args, tokens_allowed))
-            .collect()
+        let wanted = |def: &&CardDef| may_match(def, args) && matches_query(def, args, tokens_allowed);
+        match own_lists() {
+            Some(lists) => {
+                let ordered = lists.ordered.get_or_init(|| {
+                    let mut ordered: Vec<&'static CardDef> = registered().values().collect();
+                    ordered.sort_by(|a, b| pool_order(a, b));
+                    ordered
+                });
+                ordered.iter().copied().filter(wanted).collect()
+            }
+            None => registered().values().filter(wanted).collect(),
+        }
     };
     // R3538002: past versions join when asked.
     if args.past.is_some() {
@@ -1571,27 +1640,10 @@ pub fn query_whole(args: &CatalogQueryArgs) -> Vec<&'static CardDef> {
             }
         }
     }
-    pool.sort_by(|a, b| {
-        let set_a = set_rank(a.set);
-        let set_b = set_rank(b.set);
-        if set_a != set_b {
-            return set_a.cmp(&set_b);
-        }
-        // Compared, not subtracted: `Infinity - Infinity` is NaN, breaking the total order (R58, R60, §9.3).
-        let rank_a = index_rank(&a.index);
-        let rank_b = index_rank(&b.index);
-        if rank_a != rank_b {
-            return if rank_a < rank_b {
-                Ordering::Less
-            } else {
-                Ordering::Greater
-            };
-        }
-        if a.index != b.index {
-            return a.index.cmp(&b.index);
-        }
-        a.id.cmp(&b.id)
-    });
+    // The own catalog is walked in that order already.
+    if own_lists().is_none() || args.past.is_some() {
+        pool.sort_by(|a, b| pool_order(a, b));
+    }
     #[cfg(feature = "testkit")]
     crate::testkit::pool_probe::shift_pool(&mut pool);
     pool

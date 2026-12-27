@@ -21,7 +21,10 @@ use jackioh_server::puzzles::rush::{RushKind, RushRun, sweep};
 use jackioh_shared::puzzle::ghost::{GhostAnswer, ghost_glicko, ghost_name, rate_battle};
 use serde_json::{Value, json};
 
-use crate::support::common::{api, api_expect, block, bot_call, code_is, mint_bot, start_live_match};
+use crate::support::common::{
+    api, api_expect, battlegrounds_game, battlegrounds_place, block, bot_call, code_is, mint_bot,
+    start_live_match,
+};
 use crate::support::deps::{call, empty_test_app};
 use crate::support::puzzles::{line_of, seed};
 use crate::support::store::{Account, account, advance, befriend, fake_lock, q};
@@ -656,6 +659,26 @@ async fn r8359002_an_offline_a_busy_and_a_non_friend_are_refused() {
     start_live_match(&app, "m-rush", &dee, &other, false).await;
     refused(accept(&app, &cy, &late).await, "busy");
     refused(challenge(&app, &cy, &dee).await, "busy");
+}
+
+#[tokio::test]
+async fn r9256005_a_rush_challenge_to_or_accepted_by_a_battlegrounds_player_is_409_busy() {
+    let (app, ada, bea) = arena(4).await;
+    let waiting = challenged(&app, &ada, &bea).await;
+    let mut game = battlegrounds_game(&app, &[&bea]).await;
+    let busy = |answer: (u16, Value), message: &str| {
+        assert!(answer.0 == 409 && code_is(&answer.1, "busy"), "{answer:?}");
+        assert_eq!(answer.1["error"]["message"], message, "{answer:?}");
+    };
+
+    busy(accept(&app, &bea, &waiting).await, "You're playing a game right now.");
+    assert_eq!(len(&social(&app, &ada).await["outgoing"]), 1, "a refused accept leaves it open");
+    let cy = account(&app, 3, "Cy").await;
+    befriend(&app, &cy, &bea).await;
+    busy(challenge(&app, &cy, &bea).await, "They're playing a game right now.");
+
+    battlegrounds_place(&app, &mut game, &bea).await;
+    assert_eq!(accept(&app, &bea, &waiting).await.0, 200);
 }
 
 #[tokio::test]

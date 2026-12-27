@@ -8,6 +8,8 @@
 //!
 //! Script readers take the state first (SURFACE §6.6); refusal text: SURFACE §4.4.9.
 
+use std::cell::OnceCell;
+
 use indexmap::{IndexMap, IndexSet};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
@@ -1394,15 +1396,10 @@ pub fn legal_selections_for(
     let filter = decl.filter.as_ref();
     let kinds = pick_kinds_for(decl);
     let mut out: Vec<Selection> = Vec::new();
-    let mut seen: IndexSet<String> = IndexSet::new();
-
     let mut offer = |selection: Selection| {
-        let key = crate::prompts::option_key(&selection);
-        if seen.contains(&key) {
-            return;
+        if !out.contains(&selection) {
+            out.push(selection);
         }
-        seen.insert(key);
-        out.push(selection);
     };
 
     // R4835000: a target-stacking card names only a permanent it can land on.
@@ -1572,20 +1569,26 @@ pub fn targeting_discards_required(
     modes: &[String],
     declared: Option<&[TargetDecl]>,
 ) -> i32 {
-    let decls = targeting_decls_of(state, player, card, selections, modes, declared);
-    let mut total = 0;
-    for (index, selection) in selections.iter().enumerate() {
-        let Some(Some(_)) = decls.get(index) else {
-            continue;
-        };
-        let Selection::Instance { instance_id } = selection else {
-            continue;
-        };
-        if let Some(candidate) = crate::state::find_instance(state, instance_id) {
-            total += crate::targeting::targeting_discards_of(state, candidate);
-        }
+    // Each pick's cost first: nearly every one costs nothing, and then no declaration needs listing.
+    let costs: Vec<i32> = selections
+        .iter()
+        .map(|selection| match selection {
+            Selection::Instance { instance_id } => crate::state::find_instance(state, instance_id)
+                .map_or(0, |candidate| {
+                    crate::targeting::targeting_discards_of(state, candidate)
+                }),
+            _ => 0,
+        })
+        .collect();
+    if costs.iter().all(|cost| *cost == 0) {
+        return 0;
     }
-    total
+    targeting_decls_of(state, player, card, selections, modes, declared)
+        .iter()
+        .zip(costs)
+        .filter(|(decl, _)| decl.is_some())
+        .map(|(_, cost)| cost)
+        .sum()
 }
 
 /// Classic #33, R450: whether `interceptor`, as summoned at `giga::summon_anchor` (R4990000), legally fits
@@ -2677,7 +2680,8 @@ pub fn priced_play_actions(
     payments: impl Fn(&CardInstance, i32) -> Vec<PlayPayment>,
 ) -> Vec<PlayAction> {
     let mut out: Vec<PlayAction> = Vec::new();
-    let tribute_sets = legal_tribute_sets(state, player, card);
+    // Read once, for the first price that can be paid.
+    let tribute_sets = OnceCell::new();
     // R1200: read once; nothing below changes it.
     let mut random: Option<bool> = None;
 
@@ -2703,7 +2707,7 @@ pub fn priced_play_actions(
             premium_sets = legal_tribute_sets(state, player, &probe);
             &premium_sets
         } else {
-            &tribute_sets
+            tribute_sets.get_or_init(|| legal_tribute_sets(state, player, card))
         };
         for tributes in sets {
             // R1086: plain zones, then Equip hosts (D14: a game without Equip lists as before).
