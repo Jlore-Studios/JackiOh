@@ -29,7 +29,7 @@ pub struct BgFacts {
     pub phase: BgPhase,
     pub pace: BgPace,
     pub seats: Vec<BgSeatFacts>,
-    /// The attacks of the round's longest fight.
+    /// The attacks of the round's longest fight, each Spell its sides open with counted as one (R9254000).
     pub attacks: i32,
 }
 
@@ -51,7 +51,10 @@ impl BgFacts {
             attacks: state
                 .fights
                 .iter()
-                .map(|fight| fight.result.attacks)
+                .map(|fight| {
+                    let opening = fight.input.p1.opening.len() + fight.input.p2.opening.len();
+                    fight.result.attacks + opening
+                })
                 .max()
                 .and_then(|attacks| i32::try_from(attacks).ok())
                 .unwrap_or(0),

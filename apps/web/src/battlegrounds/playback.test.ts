@@ -38,6 +38,14 @@ function handed(views: readonly PlayerView[]): GameEvent[][] {
   return views.slice(1).map((view, index) => newEventsSince(views[index]?.events ?? [], view.events));
 }
 
+/** What the host's clock gives `fight` (`BgFacts::of`, crates/shared/src/host/battlegrounds.rs), its longest time aside. */
+function clockOf({ input, result }: Parameters<typeof playbackOf>[0]): number {
+  const { BG_PLAYBACK_LEAD_MS: lead, BG_PLAYBACK_ATTACK_MS: attack } = practiceConstants() as unknown as Record<string, number>;
+  if (lead === undefined || attack === undefined) throw new Error("no clock");
+  const spells = (input.p1.opening ?? []).length + (input.p2.opening ?? []).length;
+  return lead + attack * (result.attacks + spells);
+}
+
 /** The attacks the fight's turns made, which the result counts, or those a card's text forced, which it does not. */
 const attacksIn = (events: readonly GameEvent[], forced = false): number =>
   events.filter((event) => event.type === "attackDeclared" && event.forced === forced).length;
@@ -160,12 +168,10 @@ describe("the playback of a fight", () => {
   });
 
   it("R9262005 the host's clock shows each step for a second, but for a fight as long as the clock may be", () => {
-    const { BG_PLAYBACK_LEAD_MS: lead, BG_PLAYBACK_ATTACK_MS: attack } = practiceConstants() as unknown as Record<string, number>;
-    if (lead === undefined || attack === undefined) throw new Error("no clock");
     const whole = bgConstants().combatSecondsMax * 1000;
     let timed = 0;
     for (const { fight } of FIGHTS) {
-      const given = lead + attack * fight.result.attacks;
+      const given = clockOf(fight);
       if (fight.unplayed === true || given >= whole) continue;
       timed += 1;
       const steps = viewsOf(fight).length;
@@ -225,6 +231,18 @@ describe("the playback of a fight", () => {
     expect(cast.slice(0, 2)).toEqual([["battlegrounds-060"], ["battlegrounds-059"]]);
     expect(cast.flat()).toHaveLength(2);
     expect(JSON.stringify(views[0])).not.toMatch(/battlegrounds-0(?:59|60)/u);
+  });
+
+  it("R9254000 a fight that opens with Spells and is soon over still shows each step for a second", () => {
+    const side = {
+      units: [1, 2, 3].map((lane) => ({ card: VANILLA, lane, stats: { attack: 1, health: 1 } })),
+      opening: [{ card: "battlegrounds-060" }, { card: "battlegrounds-060" }],
+    };
+    const fight = fightFrom({ seed: "hit jobs", p1: side, p2: side });
+    expect(fight.result.attacks).toBe(1);
+    const steps = viewsOf(fight).length;
+    expect(steps).toBeGreaterThan(5);
+    expect(slotOf(0, playbackEnds(0, clockOf(fight)), steps)).toBeGreaterThanOrEqual(1000);
   });
 
   it("R9261000 no turn is announced, and every cause still points at its event", () => {

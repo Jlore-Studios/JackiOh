@@ -1,7 +1,7 @@
 //! The Battlegrounds lobby's machine (SPEC §18.1, §18.11; R9256000, R9256001): a `Table` keeps its timers and
 //! plays the host, on facts alone.
 
-use jackioh_run::battlegrounds::{BgPace, BgPhase, bg_shop_seconds};
+use jackioh_run::battlegrounds::{BgFight, BgPace, BgPhase, BgState, bg_shop_seconds};
 use jackioh_run::config::{BG_AUGMENT_ROUNDS, BG_BOT_NOISE, BG_COMBAT_SECONDS_MAX, BG_HERO_SECONDS};
 use jackioh_shared::config::{
     BG_BOT_INTERVAL_MS, BG_PLAYBACK_ATTACK_MS, BG_PLAYBACK_LEAD_MS, BG_TAKEOVER_STRENGTH,
@@ -9,6 +9,7 @@ use jackioh_shared::config::{
 };
 use jackioh_shared::host::battlegrounds::{BgFacts, BgHost, BgHostEvent, BgHostOutput, BgSeatFacts};
 use jackioh_shared::host::timer::{TimerCommand, TimerKey};
+use serde_json::json;
 
 const EPOCH: i64 = 1_700_000_000_000;
 const GRACE: i64 = DISCONNECT_GRACE_SECONDS * 1000;
@@ -107,6 +108,35 @@ impl Table {
 
     fn ends(&mut self) -> usize {
         self.take().iter().filter(|output| **output == BgHostOutput::EndPhase).count()
+    }
+}
+
+/// A fight of `attacks` attacks whose sides open with `spells` Spells.
+fn fight(attacks: usize, spells: [usize; 2]) -> BgFight {
+    let side =
+        |count: usize| json!({ "units": [], "opening": vec![json!({ "card": "battlegrounds-059" }); count] });
+    let fight = json!({
+        "pair": {},
+        "input": { "seed": "", "p1": side(spells[0]), "p2": side(spells[1]) },
+        "result": {
+            "winner": "draw", "end": "wiped", "first": "p1", "attacks": attacks,
+            "survivors": { "p1": [], "p2": [] }, "hash": "",
+        },
+        "damage": 0, "fell": [[], []], "deaths": [0, 0],
+    });
+    serde_json::from_value(fight).expect("a fight")
+}
+
+#[test]
+fn r9254000_an_opening_spell_has_an_attacks_time_on_the_clock() {
+    for (fights, counted) in [
+        (vec![fight(3, [0, 0])], 3),
+        (vec![fight(3, [2, 1])], 6),
+        (vec![fight(3, [2, 1]), fight(5, [0, 0])], 6),
+        (vec![fight(3, [2, 1]), fight(7, [0, 0])], 7),
+    ] {
+        let state = BgState { fights, ..BgState::default() };
+        assert_eq!(BgFacts::of(&state).attacks, counted);
     }
 }
 
