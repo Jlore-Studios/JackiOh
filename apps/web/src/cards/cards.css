@@ -2620,6 +2620,26 @@
   bottom: calc(var(--mf-stat) * 0.42);
 }
 
+/* R9491000: the raised plate would reach into the name plate, so on a Death unit with Armor the name plate stands clear
+   above it, by the raise plus the Armor plate's 0.7 of a gem, less the gem the name plate already stands on. What stands
+   on the name plate (the state rail and the proficiency stamp) rises with it, and the chip column stops that much sooner.
+   The hover plate is drawn over the Armor plate and stays. */
+.cf[data-layout="minion"][data-death-mark="armor"] {
+  --mf-name-lift: calc(var(--mf-stat) * 0.12 + 1cqh);
+}
+
+.cf[data-layout="minion"][data-death-mark="armor"] :is(.card-name:not(.card-name-hover), .cf-stamp) {
+  translate: 0 calc(var(--mf-name-lift) * -1);
+}
+
+.cf[data-layout="minion"][data-death-mark="armor"] .cf-states {
+  translate: -50% calc(var(--mf-name-lift) * -1);
+}
+
+.cf[data-layout="minion"][data-death-mark="armor"] .keywords {
+  max-height: calc(100% - 24cqmin - 2px - var(--mf-stat) - var(--mf-plate) - var(--mf-name-lift));
+}
+
 /* R9491000: the skull hangs past the face, so a Death unit's face clips to its own rounded outline with room under the
    bottom edge, instead of by `overflow`: the foil's sheen and a finish's gloss stay inside the card's corners and sides
    (one axis of `overflow` would leave the corners square). The points trace `--radius-card-minion`, 12% by 9%. The

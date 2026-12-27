@@ -77,8 +77,10 @@ export default function FieldBadges(props: FieldBadgesProps): ReactElement | nul
   const hasMarks = marks.durability !== null;
   if (activations === 0 && shown.length === 0 && folded.length === 0 && !hasMarks) return null;
   const chips = [...shown, ...folded];
-  // Keyed by what it draws and by the card's position (a DEF card's room is shorter, board.css), so a change of either starts a fresh measure.
-  return <Stack key={`${unit?.position}:${activations > 0}:${chips.map(keywordKey).join("|")}`} {...props} chips={chips} drawn={shown.length} marks={marks} />;
+  // Keyed by what it draws, by the card's position (a DEF card's room is shorter, board.css) and by R9491000's raised name plate (a
+  // Death unit with Armor, whose room is shorter too), so a change of any starts a fresh measure.
+  const raised = unit?.hasDeath === true && unit.armor > 0;
+  return <Stack key={`${unit?.position}:${raised}:${activations > 0}:${chips.map(keywordKey).join("|")}`} {...props} chips={chips} drawn={shown.length} marks={marks} />;
 }
 
 function Stack({

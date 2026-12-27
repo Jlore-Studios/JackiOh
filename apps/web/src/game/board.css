@@ -4145,6 +4145,12 @@ button.modifier-badge[data-open="true"] {
     pointer-events: none;
   }
 
+  /* R9491000: a Death unit with Armor stands its name plate higher (cards.css, `--mf-name-lift`), so the stack reads it
+     as a taller one and stops that much sooner. */
+  .board .zone:has(> .card .cf[data-death-mark="armor"]) > .field-badges {
+    --badges-plate: calc(max(var(--field-card-h) * 0.11, 10px) + var(--badges-stat) * 0.12 + var(--field-card-h) * 0.01);
+  }
+
   /* A DEF card is turned a quarter clockwise, so its attack gem, its name plate and its health stand
      in a strip down its left side, right under the corner where the stack is: the stack stops above
      the turned card instead, at the top of its box (the card's width, scaled by `--def-scale`, is the

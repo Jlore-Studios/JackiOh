@@ -268,8 +268,9 @@ function MinionFace({ face, unit, className, worn = false, defaultLooks = false,
       data-vanilla={unit.vanilla === true ? "true" : undefined}
       data-tuned={face.tuning?.verdict}
       data-dormant={dormant}
-      // R9491000: the face, and the card around it (Card.tsx), let the Death skull hang past the bottom edge.
-      data-death-mark={unit.hasDeath === true ? "true" : undefined}
+      // R9491000: the face, and the card around it (Card.tsx), let the Death skull hang past the bottom edge. "armor"
+      // where an Armor plate stands under the name plate too, which then rises clear of it (cards.css).
+      data-death-mark={unit.hasDeath !== true ? undefined : unit.armor > 0 ? "armor" : "true"}
       // R3536005: an Evolved unit glows green (cardstate.css).
       data-evolved={unit.evolved === true ? "true" : undefined}
       {...cosmetics}

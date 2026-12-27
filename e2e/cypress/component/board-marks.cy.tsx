@@ -4,7 +4,7 @@
 // Vanilla stamp, the keyword chips, the name plate, the stats, the crest and the cost gem, on a unit that wears all of
 // them, and on a face-up backrow card's compact face, where it stands with or without a Death icon beside it.
 // R9491000: the Death icon is a skull on the card's bottom edge that hangs past it, over the Armor plate, covering no
-// number and no name, and painted past the face on a whole board (read off a screenshot: boxes cannot show clipping).
+// number and no name (nor does the plate, raised for the skull, cover the name), and painted past the face on a whole board (read off a screenshot: boxes cannot show clipping).
 
 import { CATALOG } from "@jackioh/cards";
 import type { Keyword, UnitView } from "@jackioh/shared";
@@ -141,7 +141,7 @@ describe("R8394000 the Death and Durability icons on a board face", () => {
     });
   });
 
-  it("R9491000 it is over the Armor plate, which stays partly visible, and covers no number or name", () => {
+  it("R9491000 it is over the Armor plate, which stays partly visible, and covers no number or name, nor does the plate cover the name", () => {
     writeCardSettings({ boardNames: "always" });
     // One- and two-digit attack, health and Armor, with a full-art unit (DEFS) whose name is a band at the foot.
     const variants: { name: string; over: Partial<UnitView> }[] = [
@@ -153,7 +153,7 @@ describe("R8394000 the Death and Durability icons on a board face", () => {
         {SIZES.flatMap(({ width, height }) =>
           DEFS.flatMap((defId) =>
             variants.map(({ name, over }) => (
-              <Minion key={`${defId}-${name}-${String(width)}`} tag={name} defId={defId} width={width} height={height} over={{ ...over, keywords: [{ kind: "Armor", n: over.armor ?? 0 }], hasDeath: true }} />
+              <Minion key={`${defId}-${name}-${String(width)}`} tag={name} defId={defId} width={width} height={height} over={{ ...over, keywords: [{ kind: "Armor", n: over.armor ?? 0 }, { kind: "Poisonous" }, { kind: "Lifesteal" }, { kind: "Charge" }], hasDeath: true }} />
             )),
           ),
         )}
@@ -182,6 +182,11 @@ describe("R8394000 the Death and Durability icons on a board face", () => {
         }
         const armorElement = must(cell.querySelector<HTMLElement>(".stat-armor"), `an Armor plate, ${where}`);
         const armor = rectOf(armorElement);
+        // The plate is raised for the skull, so the name plate stands clear above it, and the chips clear of that.
+        const name = must(cell.querySelector(".card-name"), `a name plate, ${where}`);
+        if (overlaps(armor, printed(name))) problems.push(`${where}: the Armor plate covers the name's text`);
+        if (overlaps(armor, rectOf(name))) problems.push(`${where}: the Armor plate covers the name plate`);
+        for (const chip of boxes(cell, ".keywords .keyword")) if (overlaps(chip, rectOf(name))) problems.push(`${where}: a chip covers the name plate`);
         const width = Math.max(0, Math.min(skull.right, armor.right) - Math.max(skull.left, armor.left));
         const height = Math.max(0, Math.min(skull.bottom, armor.bottom) - Math.max(skull.top, armor.top));
         if (width * height > 0.6 * armor.width * armor.height) problems.push(`${where}: the skull hides most of the Armor plate`);
