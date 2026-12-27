@@ -69,13 +69,15 @@
     // R8150003: where the site serves its development statistics files; empty, the server reads the
     // database's totals whole. Set once the deploy serves the files (issue #8150).
     "DEV_TOTALS_URL": "",
-    // #9323: empty is Supabase, where production stays until it is promoted to Amplify (#8149, part 6).
-    "DATABASE_KIND": "",
-    "AMPLIFY_DATABASE_URL": "",
-    "AWS_REGION": "",
-    "AMPLIFY_BACKEND_URL": "",
-    "AMPLIFY_BACKEND_PUBLISHABLE_KEY": "",
-    "COPY_SUPABASE_DATA": ""
+    // #9323: `amplify` runs the server on the addresses below, sign-in with it, and empty moves it back to
+    // Supabase (#8149, part 6). The publishable key is public by design (#9324).
+    "DATABASE_KIND": "amplify",
+    "AMPLIFY_DATABASE_URL": "postgres://amplify_admin@jackioh.db.amplify.app:5432/amplify",
+    "AWS_REGION": "us-east-2",
+    "AMPLIFY_BACKEND_URL": "https://jackioh.backend.amplify.app",
+    "AMPLIFY_BACKEND_PUBLISHABLE_KEY": "eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiIsImtpZCI6ImFtcGxpZnlnZW4zLWFwaWtleS1obWFjLXYxIn0.eyJqdGkiOiJrLTYzMDQ1M2YzMWZkMjM4Zjk4NTE3NDllY2VhMDhjODQxIiwiaHR0cHM6Ly9hbXBsaWZ5Z2VuMy5hd3MvY2xhaW1zL2FwaWtleV90eXBlIjoicHVibGlzaGFibGUiLCJodHRwczovL2FtcGxpZnlnZW4zLmF3cy9jbGFpbXMvYmFja2VuZF9pZCI6ImItMjBmMTJiMWYiLCJodHRwczovL2FtcGxpZnlnZW4zLmF3cy9jbGFpbXMvYnJhbmNoX2lkIjoiYnItZjZhOGFlOTIiLCJodHRwczovL2FtcGxpZnlnZW4zLmF3cy9jbGFpbXMvd3JhcHBlZC1rZXkiOiJBZ1I0MVRhOVVPNVNCdGxDcUo0X0xjV0JMeVZZaXBDS2tVekgxX010RURBU0VOY0FXd0FEQUFwaVlXTnJaVzVrWDJsa0FBcGlMVEl3WmpFeVlqRm1BQWxpY21GdVkyaGZhV1FBQzJKeUxXWTJZVGhoWlRreUFBTnFkR2tBSW1zdE5qTXdORFV6WmpNeFptUXlNemhtT1RnMU1UYzBPV1ZqWldFd09HTTROREVBQVFBUllYZHpMV3R0Y3kxb2FXVnlZWEpqYUhrQUUyRndhV3RsZVMweE56STRNRGd3TWpZNE5qWUFYQUhuamZUMllyNjdESWRWcmZFVFVzNGhYcmRCZjRMSWxsdTB1T0RDcW5ldVZUcEY0NVZPNHM4dWJQdFFkUGY3UVNueGhPQTZwTERxblNtLVRUUS1KV2NQcGE1REhkT240b2tXa3NrUm5oNXFoNVhtOHRVWVU2bXg5NlM0QWdBQUVBQmhPeUdSeExmS3QwTktfNVM4WlpER3FSdzNQdFlrbDlxNmR3OTkySFhFSG1KYnBHQm5TbFBicFpNdk1IVFozelRfX19fX0FBQUFBUUFBQUFBQUFBQUFBQUFBQVFBQUFDRGpucjNTSExBZXZrWlNyLTc5OUFuTDdqV3BPb2ZHRXFCUlNLNlkyWkRUUzA3MmxhWUNFRUtvSnZfdGlpWl8wLWcifQ.TCEoyRbyPJ1KEwoiJL2dcXu5GfFDWUyaUF7iehBq-TI",
+    // R9324007: staging's comment on it holds here too.
+    "COPY_SUPABASE_DATA": "production-1"
   },
   "env": {
     "staging": {
