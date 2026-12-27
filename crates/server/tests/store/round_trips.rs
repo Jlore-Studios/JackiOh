@@ -555,8 +555,8 @@ async fn pins_the_notifications_read() {
     admin.close().await;
 }
 
-/// #9414: `GET /api/social` with one open challenge to the caller, 19 before.
-const SOCIAL_ROUND_TRIPS: usize = 17;
+/// `GET /api/social` with one open challenge to the caller, 19 before #9414 and 17 before #9532.
+const SOCIAL_ROUND_TRIPS: usize = 16;
 
 #[tokio::test]
 async fn pins_the_social_read_with_an_open_challenge() {
@@ -593,6 +593,33 @@ async fn pins_the_social_read_with_an_open_challenge() {
     assert_eq!(body["incoming"].as_array().map(Vec::len), Some(1), "{body}");
     settle(&pool).await;
     assert_eq!(proxy.ready() - ready, SOCIAL_ROUND_TRIPS);
+    pool.close().await;
+    admin.close().await;
+}
+
+/// #9532: `GET /api/social` with no unread message and no open challenge, 16 before.
+const QUIET_SOCIAL_ROUND_TRIPS: usize = 14;
+
+#[tokio::test]
+async fn pins_the_social_read_of_a_quiet_account() {
+    let Some(url) = database_url() else { return };
+    let admin = admin(&url).await;
+    let proxy = Proxy::start(&url).await;
+    let pool = store_pool(&proxy, &url);
+    let app = app_over(&pool).await;
+    let (_, token) = active_user(&admin, &app).await;
+
+    // The first request opens the connection and prepares the statements.
+    assert_eq!(get(&app, "/api/social", &token).await.0, 200);
+    settle(&pool).await;
+    let ready = proxy.ready();
+    let (status, body) = get(&app, "/api/social", &token).await;
+    assert_eq!(status, 200, "{body}");
+    assert_eq!(body["incoming"], serde_json::json!([]), "{body}");
+    assert_eq!(body["outgoing"], serde_json::json!([]), "{body}");
+    assert_eq!(body["unread"], serde_json::json!({}), "{body}");
+    settle(&pool).await;
+    assert_eq!(proxy.ready() - ready, QUIET_SOCIAL_ROUND_TRIPS);
     pool.close().await;
     admin.close().await;
 }
@@ -925,8 +952,8 @@ async fn r8852000_pins_a_daily_read_and_a_daily_move() {
 /// transaction.
 const CHAT_SEND_ROUND_TRIPS: usize = 11;
 
-/// The same with the friend's tab open, the `social` read behind the answer included.
-const CHAT_SEND_TOLD_ROUND_TRIPS: usize = 23;
+/// The same with the friend's tab open, the `social` read behind the answer included. 23 before #9532.
+const CHAT_SEND_TOLD_ROUND_TRIPS: usize = 22;
 
 /// Those before the answer, the tab open or not: 10, and the ping a returned connection takes, on either
 /// side. 22 with the tab open before R9530000, which read the friend's `social` frame before answering.
