@@ -27021,11 +27021,8 @@
       "runs_on": "ubuntu-latest",
       "started_at": "2026-12-26T20:02:02Z",
       "stop_requested": false,
-      "strike_log": [
-        "`claude-8` (claude, opus) rejected it: `crates/server/tests/store/migrations_pinned.rs:148`: The pinned checksum for 0135_battlegrounds_ranked.sql is stale: the renumbering merge edited two comment li",
-        "`claude-8` (claude, opus) rejected it: `crates/server/src/battlegrounds/queue.rs:187`: The new queue's silence check ignores requests still in flight and never judges a ticket again before dropping it"
-      ],
-      "strikes": 2,
+      "strike_log": [],
+      "strikes": 0,
       "taken_asks": [],
       "verdict_rounds": 5
     },
