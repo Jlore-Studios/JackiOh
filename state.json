@@ -1078,30 +1078,6 @@
   "halt": {},
   "halted": false,
   "handled": {
-    "c:7931839701": {
-      "at": "2026-12-22T00:36:00Z",
-      "lines": [
-        "/harness build The description changed, so read it again. Jokes and flavor take precedence over clarity: any line that is a joke, a reference or in character stays word for word, even when it hides the rule, and when in doubt treat a line as flavor and leave it. Clean up only mundane inconsistencies, verbosity and omissions. The new \"Leave alone: flavor\" list was on the old \"Says too little\" list, or belongs with it; put back any of those lines already reworded."
-      ]
-    },
-    "c:7931855592": {
-      "at": "2026-12-22T00:36:30Z",
-      "lines": [
-        "/harness stop"
-      ]
-    },
-    "c:7932039014": {
-      "at": "2026-12-22T00:44:32Z",
-      "lines": [
-        "/harness build Build from the Plan section in the description. It was written for this issue and replaces the plan the stopped run left in its notes; where the two differ, follow the description. In particular, When, Whenever and After stay three timings (R2396000). Do not plan it again."
-      ]
-    },
-    "c:7934297576": {
-      "at": "2026-12-22T02:24:31Z",
-      "lines": [
-        "/harness review strong Final audit for #8695: this was approved on a0e6302e as `ready for merge`, a label since retired, so no strong audit of the `apps/edge/src/serverRoutes.ts` change was ever queued."
-      ]
-    },
     "c:7960114802": {
       "at": "2026-12-22T17:08:12Z",
       "lines": [
@@ -1202,6 +1178,12 @@
       "at": "2026-12-26T23:04:52Z",
       "lines": [
         "/harness review strong"
+      ]
+    },
+    "c:8111148423": {
+      "at": "2026-12-27T03:47:06Z",
+      "lines": [
+        "/harness revise Two checks are red on `e6c5db44d`, and both come from this part's cards. Notes from the Claude session that runs #9248:"
       ]
     }
   },
