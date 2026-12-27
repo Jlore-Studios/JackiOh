@@ -37184,12 +37184,22 @@
     "what": "review #9484 on claude-8"
   },
   "last_sweep": {
-    "at": "2026-12-27T09:45:24Z",
+    "at": "2026-12-27T10:01:15Z",
     "notes": [
-      "delivered build #9521 on claude-3 (run 52081500280): built",
-      "started review #9557 on claude-3 (run 52090415800)",
-      "nothing more to start: no subscription can take the queue now: `claude-3` is busy; `claude-7` is busy; `claude-8` is busy; `claude-1` 5-hour usage is 100%, too close to its 100% cap to start a long run (it starts under 90%); it resets at 2026-12-27T10:00:00Z; it can start a build or a plan again in 10m; `claude-4` is busy; `claude-6` is busy; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` it refused a call; its limit resets at 2026-12-28T00:00:00Z; `muse-2` it refused a call; its limit resets at 2026-12-28T00:00:00Z; `muse-3` it refused a call; its limit resets at 2026-12-28T00:00:00Z; `muse-4` it refused a call; its limit resets at 2026-12-28T00:00:00Z; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); not built yet, as work ahead of them edits the same files: #9526 behind #9552 and #9557 (`apps/web/README.md`), until 05:01 at most; #9527 behind #9557 (`e2e/README.md`), until 05:01 at most; #9532 behind #9484 and #9545 (`crates/server/src/social/chat.rs`, `crates/server/tests/store/round_trips.rs`, `crates/server/tests/store/contract.rs`), until 05:01 at most",
-      "runner gate: started 0 of 1 waiting run(s); 1 wait for room (70 of 57 runner(s) held or promised); run 47900712412 on claude/issue-2629-security-code-items is dead (queued with no job since 2026-12-07T19:28:41Z), not counted, and could not be cancelled (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.), nor by force (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/force-cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.)"
+      "delivered plan #9559 on claude-3 (run 52090994000): planned",
+      "delivered review #9557 on claude-3 (run 52090415800): approved",
+      "another planner holds the planning lock: the next tick plans",
+      "#9568: typed it Task",
+      "#9567: typed it Feature",
+      "#9566: typed it Task",
+      "#9565: typed it Task",
+      "#9564: typed it Bug",
+      "#9563: typed it Bug",
+      "#9562: typed it Feature",
+      "#9561: typed it Task",
+      "#9560: typed it Task",
+      "#9559: typed it Task",
+      "#9558: typed it Bug"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -37903,7 +37913,7 @@
     "52090905503": "2026-12-27T09:53:04Z",
     "52091721414": "2026-12-27T10:00:30Z"
   },
-  "loop_tick": "2026-12-27T09:45:24Z",
+  "loop_tick": "2026-12-27T10:01:15Z",
   "machine_disk": {
     "issue": null,
     "reading": {
