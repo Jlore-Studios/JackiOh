@@ -15,6 +15,7 @@ const TEARS: &str = "stinkyscapeplus-t-tears-of-the-kwzki-tree";
 const FOREVER_WAR: &str = "stinkyscapeplus-026";
 const NARRATOR: &str = "infiniteassault-031";
 const VOYAGE: &str = "stinkyscapeplus-080";
+const COIN: &str = "core-t-coin";
 const TWO: &str = "stand-in (2) 2/3";
 const THREE: &str = "stand-in (3) 3/4";
 const TAUNT: &str = "stand-in (3) 3/4 Taunt";
@@ -505,5 +506,33 @@ fn r9127000_hard_plays_radiant_forever_war_over_a_rival_on_an_early_quiet_board(
                 "Radiant: {radiant}, beside {rival}"
             );
         }
+    }
+}
+
+/// `card` with a Coin fused in, cast by the AI.
+fn cast_fused(card: &str) -> Scenario {
+    let mut s = holding(card);
+    let fused = s.fuse_in(card, COIN);
+    assert_ne!(fused.def_id, card);
+    s.play(&fused, json!({}));
+    s
+}
+
+/// R9157000: fused into, it is still the card that fires at every other turn.
+#[test]
+fn r9157000_endless_expedition_with_a_card_fused_in_counts_the_turns_it_fires_on() {
+    let mut state = cast_fused(EXPEDITION).state().clone();
+    assert_eq!(held_by(&state, AI), 1);
+    close(worth(&state, 10), FIRING * firings([0, 2, 4, 6, 8]));
+    state.players[AI].turns_started += 1;
+    close(worth(&state, 10), FIRING * firings([1, 3, 5, 7, 9]));
+}
+
+#[test]
+fn r9157000_an_effect_both_players_hold_takes_no_price_with_a_card_fused_in() {
+    for card in [ENIGMATA, TEARS] {
+        let state = cast_fused(card).state().clone();
+        assert_eq!((held_by(&state, AI), held_by(&state, HUMAN)), (1, 1), "{card}");
+        assert_eq!(probed(&state), (Vec::new(), 0), "{card}");
     }
 }

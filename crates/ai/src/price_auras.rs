@@ -13,7 +13,8 @@ use jackioh_engine::numbers::{log2_utility, log2_utility_reaches_cost};
 use jackioh_engine::state::ModifierExpiry;
 use jackioh_engine::{
     CardInstance, CostAura, CostRule, CostRuleModifier, GameState, PlayerId, PriceRules, climb_price_rules,
-    cost_auras_over, cost_floor_of, find_def, is_temporary_card, never_played, own_cost, rule_reaches,
+    cost_auras_over, cost_floor_of, find_def, identity_of, is_temporary_card, never_played, own_cost,
+    rule_reaches,
 };
 
 use crate::config::{AI_AURA_PLAYS, AI_LIMITED_PRICE_SHARE, EvalWeights};
@@ -79,7 +80,7 @@ impl<'a> Held<'a> {
     /// `None` for a card no rule makes a cheaper or dearer play next turn: an X cost (R65), Glitch (R675), a
     /// Temporary card, gone by then (R637), a Trace (R7767000) and a card the seat cannot read.
     fn of(state: &GameState, card: &'a CardInstance, auras: &[CostAura]) -> Option<Held<'a>> {
-        if card.def_id == GLITCH_DEF_ID
+        if identity_of(&card.def_id) == GLITCH_DEF_ID
             || find_def(Some(state), &card.def_id).is_none()
             || is_temporary_card(state, card)
             || never_played(state, card)

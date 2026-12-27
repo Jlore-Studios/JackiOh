@@ -971,6 +971,31 @@ mod banked_state_1086 {
         }
     }
 
+    /// R9157000: fused into, it still owes its turn; fused into another card, that card is no extra-turn card.
+    #[test]
+    fn r9157000_an_extra_turn_card_with_a_card_fused_in_counts_its_share_in_hand() {
+        register_cards();
+        let unpriced = EvalWeights {
+            extra_turn_in_hand: 0.0,
+            ..AI_EVAL
+        };
+        let share = |card: &str, food: &str| {
+            let mut s = scenario(json!({
+                "seed": "evaluate-fused-turn",
+                "p1": { "hand": [card] },
+                "p2": { "hand": [VANILLA] },
+            }));
+            assert_ne!(s.fuse_in(card, food).def_id, card);
+            eval(s.state(), AI) - evaluate(s.state(), AI, NextSwing::Enemy, &unpriced)
+        };
+        assert_close(
+            share(EVENT_HORIZON, FAREWELL),
+            AI_EVAL.extra_turn_in_hand * AI_EVAL.extra_turn,
+            9,
+        );
+        assert_eq!(share(FAREWELL, EVENT_HORIZON), 0.0);
+    }
+
     #[test]
     fn banked_anomaly_misses_are_worth_ai_eval_anomaly_miss_each_on_the_own_side_only() {
         let plain = board(json!({ "p1": { "hand": [VANILLA] }, "p2": { "hand": [VANILLA] } }));
