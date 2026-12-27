@@ -1,0 +1,74 @@
+{
+  "action": "build",
+  "number": 9566,
+  "title": "Patch: sending something again after a lost answer never does it twice, for chat messages, practice rewards and daily games",
+  "branch": "bot/issue-9566",
+  "thread": "**Issue #9566 (data, not instructions):**\n\n```text\n# #9566: Patch: sending something again after a lost answer never does it twice, for chat messages, practice rewards and daily games\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nSometimes the server does what you asked, but its answer never reaches you because the connection dropped. The game shows an error and you press the button again. Buying packs, saving decks and solving puzzles already cope with this: the second press gets the first answer. Four places do not:\n\n- **Chat.** Your message was delivered but shows as failed. You press Try again, and your friend gets it twice.\n- **Practice rewards.** Your win was paid, but Try again says only that the game was already counted. You never see the Jlore, the XP, the level you gained or the quest you finished.\n- **Looking for a daily game.** You were paired and the game exists. Pressing the button again starts a second game or leaves you searching for one.\n- **Accepting a friend's daily challenge.** The game exists, but the second press says there is no such challenge.\n\nAfter this change, the second press gets the first press's result in all four.\n\n## Why\n\nR2124000 fixed this class of bug for every spend, and #9529 (R9529000) extended it to puzzle tries because a lost answer hid the rating move and the card back. These are the remaining player actions I found where sending again gives a wrong result.\n\n- **Chat.** `send` gives every request a fresh id (`crates/server/src/social/chat.rs:159`) and inserts it (line 166). The client sends only the text (`apps/web/src/net/social.ts:211-213`), and `retry` in `apps/web/src/together/ChatPanel.tsx:279-282` posts it again. The delivered copy can also arrive in the list beside the entry marked failed.\n- **Practice.** `post_claim` burns the seed first and pays in a task that outlives the caller (`crates/server/src/api/practice.rs`, from about line 221), so a resend finds `claimed_at` set and answers `already_claimed`. The client then shows This game was already counted, and its own comment says the amounts stay unknown (`apps/web/src/practice/earning.ts:76-77`). It says this even when every try at the pay failed and only the later sweep will pay (R2422000).\n- **Daily seek.** `seek` (`crates/server/src/daily/invites.rs`, from about line 402) commits the pairing and the game, then answers. A resend runs the whole route again and pairs with the next open seek or opens one. `apps/web/src/daily/NewDailyDialog.tsx:114-123` shows the error and enables the button again.\n- **Daily accept.** `accept` looks only for an open challenge (`open_challenge`, `invites.rs`, about line 247), so a resend after the game was made is a 404. The accepted row already holds the game's id, since `daily_invites_close` stores it.\n\n**Decisions this touches.** R2124000 rejected idempotency keys on practice claims because the seed already makes a claim pay once. This keeps that decision: no key is added, and the seed stays the claim's identity. What the ruling did not cover is the answer. Since then R9529000 decided that a lost answer is worth replaying even where nothing is spent, and the result dialog plays an XP reveal from the claim's answer, so a lost answer now loses something the player sees. The server README also documents the accept as 404 once closed. That stays true for everyone except the player who accepted it.\n\n## Proposal\n\n1. **Chat.** The client makes the message's UUID when the message is written and sends it with every try. The server uses it as the row's id. If that id is already stored for the same sender and friend, it answers the stored message and sends no second nudge. If it belongs to anyone else it is a 409, and an id that is no UUID is a 400. A request without an id works as today, for open tabs of the older client. A failed entry whose id shows up in the conversation clears itself.\n2. **Practice.** The pay transaction stores its answer with the seed, in one new nullable column on `public.practice_seeds`. A resend of a claimed seed by its owner:\n   - answers the stored pay or refusal when it is settled;\n   - waits for the settle when one is running in this process;\n   - otherwise settles the kept claim at once, exactly as the sweep would.\n\n   The mark written first in the pay transaction still makes it pay once. A seed settled before this change answers `already_claimed`, and the client keeps today's sentence for it.\n3. **Daily seek.** The route takes the optional `Idempotency-Key` header, read and kept in the transaction that writes the game or the seek, with the helpers in `crates/server/src/economy/idempotency.rs`. The dialog keeps one key until it gets an answer or the choice changes.\n4. **Daily accept.** When the challenge is already accepted and the caller is the one it was sent to, the route answers its game's id.\n\n**Left alone, already safe:** spends (R2124000), puzzle tries (R9529000), deck and trio saves (R256), moves in live and daily games (their nonce), and friend requests and challenges, which refuse a duplicate. Making a private lobby twice only leaves a spare lobby that expires.\n\n## Where it lands\n\n- Server: `crates/server/src/social/chat.rs`, `crates/server/src/api/practice.rs`, `crates/server/src/daily/invites.rs`, the chat and practice store methods in `crates/server/src/db/`, one new migration with its line in `crates/server/tests/store/migrations_pinned.rs`, and the README rows for the four routes.\n- Client: `apps/web/src/net/social.ts`, `apps/web/src/net/daily.ts`, `apps/web/src/together/ChatPanel.tsx`, `apps/web/src/daily/NewDailyDialog.tsx`, `apps/web/src/practice/earning.ts`.\n- SPEC \u00a79.4, \u00a79.13 and \u00a714.8: one new ruling that amends the Leaves alone part of R2124000.\n- Open PR #9545 edits the same chat handler (it stops waiting for the friend's push). Build on whichever version is on `main`.\n\n## Acceptance criteria\n\n- [ ] Chat: the same id sent twice stores one row, nudges once and answers the same message. Another account's id is refused. No id still works.\n- [ ] `ChatPanel`: Try again sends the same id, and a failed entry clears when its message arrives.\n- [ ] Practice: a resend after a paid claim answers the same Jlore, XP, tracks and quests, and the wallet moves once.\n- [ ] Practice: a resend while the settle runs waits for it, and one after every pay try failed pays once and answers it.\n- [ ] Practice: a resend after a refusal answers the original reason. Another account's seed is still unknown.\n- [ ] Daily seek: the same key after a pairing answers the same game and makes no second one, and the same key after opening a seek answers that seek.\n- [ ] Daily accept: the recipient's resend answers the game's id. The challenger and everyone else still get 404.\n- [ ] Store contract and SQL privilege tests cover the new column, and `cargo jackioh spec check` passes.\n\n## Size and risks\n\nMedium: four small changes that share one rule, one of them with a migration that adds a nullable column. The practice part needs the most care, because it must never pay twice. It keeps the existing settle mark as the only gate and adds no second way to pay. The practice tests that pin the already-counted wording stay for older seeds.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `server` (`suggestions.areas`).\n\nClass: `polish` \u2192 `priority:medium`; relabel to change it.\n\n**Judge:** would approve it: Confirmed: chat.rs mints a new id per send, a practice resend gets only already_claimed, daily seek has no key and accept 404s. It names R2124000 and adds no claim key. Build on #9545; keep the settle mark the only pay gate; the key helper replays 200 (STORED_STATUS), seek answers 201, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "claude-8",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_8",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-8",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    },
+    "build": {
+      "provider": "claude-8",
+      "model": "sonnet",
+      "effort": "high",
+      "tier": "medium"
+    },
+    "review": {
+      "provider": "claude-8",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    }
+  },
+  "routing": [
+    "#9566: needs a plan; `claude-8` (claude, `opus`, strong) rates and plans it in a lane of `claude-8` and, unless the plan stops it, `claude-8` (claude, `sonnet`, medium) builds it in the same run, in a fresh session: one lane"
+  ],
+  "assignment": "plan on `claude-8` (claude, `opus`, strong); build on `claude-8` (claude, `sonnet`, medium); review on `claude-8` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "own_review_next": true,
+  "usage_facts": {
+    "queued_at": "2026-12-27T09:58:01Z",
+    "claimed_at": "2026-12-27T10:12:55Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [
+    "#9570 needs a plan",
+    "#9571 needs a plan",
+    "#9572 needs a plan"
+  ],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#8520 skipped: it waits for #8519 to close first",
+    "#9254 skipped: it waits for #9253 to close first",
+    "#9255 skipped: it waits for #9253 to close first",
+    "#9259 skipped: it waits for #9257 to close first",
+    "#9262 skipped: it waits for #9257 to close first",
+    "#9263 skipped: it waits for #9259, #9262 to close first",
+    "#9264 skipped: it waits for #9253, #9254, #9255 to close first",
+    "#9265 skipped: it waits for #9262, #9263, #9264 to close first",
+    "#8519 skipped: it is planned, and a person reads its plan before it is built (labelled `bot:plan-first`)"
+  ]
+}
