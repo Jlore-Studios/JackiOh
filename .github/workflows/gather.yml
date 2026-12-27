@@ -20,9 +20,9 @@
 # (.github/ci/pipeline_data.py), where the filing adds a line a batch.
 # That is one small commit a run, on a branch nothing builds, by the workflow's own token.
 #
-# Since #3740 it runs all the time, on five of the organization's 60 hosted jobs since 2026-11-26 (two
-# before); CI and the bots take the rest. A run is five parts side by side, each playing GATHER_HOURS
-# hours of `cargo jackioh stats --series gather --even` (AI against AI at the browser's budget, each
+# Since #3740 it runs all the time, on seven of the organization's 60 hosted jobs since 2026-12-27 (five
+# from 2026-11-26, two before); CI and the bots take the rest. A run is seven parts side by side, each
+# playing GATHER_HOURS hours of `cargo jackioh stats --series gather --even` (AI against AI at the browser's budget, each
 # card dealt about as often and the new ones twice as often, R9133000) on main as it was when the run
 # started, in one process that writes each GATHER_FILE_GAMES games to a file of their own as soon as
 # they have all finished. The files are
@@ -79,8 +79,10 @@ env:
   # commit without it filed each file as it was played (staging's, R1976000) or, the runs of R5335000,
   # filed a run at a time into production's.
   GATHER_FILING: "daily"
-  # Game numbers each run owns: run r plays from (r - 1) * GATHER_STRIDE + 1.
-  GATHER_STRIDE: "100000"
+  # Game numbers each run owns: run r plays from (r - 1) * GATHER_STRIDE + 1, 20,000 numbers a part.
+  # 100,000 for the five parts before #9468. It only ever grows: run r's numbers then start past every
+  # earlier run's, where a smaller one would play some of them again.
+  GATHER_STRIDE: "140000"
   # Days the run's record files are kept as its artifacts.
   GATHER_RETENTION_DAYS: "30"
   # A run that took less than this broke early: it starts no next run, and the schedule tries again.
@@ -101,7 +103,7 @@ concurrency:
 
 jobs:
   # The run's one build, optimized with a profile of the lane's own games (scripts/build-gather.sh,
-  # training/README.md): about 20% faster than the plain release build, every game the same. The five
+  # training/README.md): about 20% faster than the plain release build, every game the same. The
   # parts each spent six minutes on a build of their own until this job, which holds one runner for about
   # twenty-five; the parts start once it is done.
   build:
@@ -123,7 +125,7 @@ jobs:
       - name: build
         run: |
           set -euo pipefail
-          sudo apt-get install -y -q bolt-19 || echo "::warning::BOLT did not install, so the build goes without its layout"
+          { sudo apt-get update -q && sudo apt-get install -y -q bolt-19; } || echo "::warning::BOLT did not install, so the build goes without its layout"
           if ! sh scripts/build-gather.sh; then
             echo "::warning::the profiled build failed, so this run plays on the plain release build"
             cargo build --release -q -p jackioh-tools
@@ -146,12 +148,11 @@ jobs:
     timeout-minutes: 350
     strategy:
       fail-fast: false
-      # Five parts side by side, the gather lane's five runners (two from #3740 to 2026-11-26). Each
-      # plays its own fifth of the run's GATHER_STRIDE game numbers. Five, not ten (the owners' call
-      # on #6019 step 4, 2026-12-18): the gather ledger's counts did not call for ten
-      # (training/README.md).
+      # Seven parts side by side, the gather lane's seven runners (two from #3740, five from 2026-11-26).
+      # Each plays its own seventh of the run's GATHER_STRIDE game numbers. Seven is the owner's call
+      # on #9468 (2026-12-27; training/README.md).
       matrix:
-        part: [1, 2, 3, 4, 5]
+        part: [1, 2, 3, 4, 5, 6, 7]
     steps:
       # The commit that started the run (a scheduled or dispatched run's, the lane's own `next`
       # among them: main as it was then), so a rerun plays the same commit, and its batches are byte

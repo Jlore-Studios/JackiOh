@@ -448,8 +448,8 @@ describe("R1933001 the development lanes' games reach both projects' card statis
     expect(gather).toMatch(/- name: count the part's games\n {8}id: count\n {8}if: \$\{\{ always\(\) && steps\.play\.outputs\.dir != '' \}\}/u);
     expect(gather).toContain("discarded=$(( played - unrecorded - kept ))");
     expect(gather).toContain("$played games played: $kept kept in $files files, $discarded discarded at the deadline ($percent%)");
-    // Five parts, not ten: the owners' call on #6019 step 4.
-    expect(gather).toContain("part: [1, 2, 3, 4, 5]\n");
+    // Seven parts: the owner's call on #9468 (five before, #6019 step 4).
+    expect(gather).toContain("part: [1, 2, 3, 4, 5, 6, 7]\n");
   });
 
   it("R6019001 at its deadline a gather part starts no new file and plays out the ones it began, under the job's limit", () => {
