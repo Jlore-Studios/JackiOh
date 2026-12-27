@@ -1,9 +1,9 @@
 //! SPEC §8.14 FvH #10 Shadow Judge (R5235000).
 //! The Cry (R1) takes one Unit of either side picked with the play, the list's "a permanent" read as a Unit
-//! (R3557002, R81); `dormant_target` sleeps it for `turns` of its controller's turns (R1839001), summoning
-//! sick the turn it awakens (R2259000); one already Dormant is passed by. Radiant first sleeps the Units
-//! beside it in its row and side, read while it is awake (`adjacent_to`, R2198003). `turns` is the Cry's
-//! number (R1748000).
+//! (R3557002, R81, R9511000); `dormant_target` sleeps it for `turns` of its controller's turns (R1839001),
+//! summoning sick the turn it awakens (R2259000); one already Dormant is passed by. Radiant first sleeps the
+//! Units beside it in its row and side, read while it is awake (`adjacent_to`, R2198003). `turns` is the
+//! Cry's number (R1748000).
 
 use jackioh_engine::effects::dormant_target;
 use jackioh_engine::prelude::*;
