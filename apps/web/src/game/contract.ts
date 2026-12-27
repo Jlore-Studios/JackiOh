@@ -409,6 +409,11 @@ export type BoardProps = {
   chipHostRef?: (element: HTMLDivElement | null) => void;
   /** Route chrome carved into the same physical side rail as the controls. */
   boardRail?: ReactNode;
+  /**
+   * R9625000: the route draws the transport under the board (an upright phone's replay): the control bar is the
+   * board's first row, no End turn, turn plate or Marketplace is drawn, and `chipHostRef` is at the field's foot.
+   */
+  transportBelow?: boolean;
   /** Route chrome drawn beside each hero (`HeroAside`). */
   heroAside?: HeroAside;
   /** Alerts and offers inset into the board rail, never rendered as page overlays. */

@@ -2125,7 +2125,7 @@ pub async fn profiles_create(t: &mut PgTx<'_>, input: &ProfileCreateInput) -> Re
     let (rating, at) = (input.rating, input.at);
     run_as(t, Some(user_id)).await?;
     // R1434: no username here: 0028's `profiles_assign_default_username` trigger names every new row the
-    // lowest free `Player#n`, under a lock on that number alone (0135).
+    // lowest free `Player#n`, under a lock on that number alone (0136).
     sqlx::query(concat!(
         "insert into public.profiles (id, status, rating, created_at)
            values ($1::uuid, 'pending', $2::double precision, ",
@@ -2179,7 +2179,7 @@ pub async fn profiles_set_status(
 }
 
 /// R1434: a transaction-scoped lock (as `ranked_lock_seasons`) on a username key, so two claims of a key run
-/// in turn (`seed-accounts` takes it too), or on one tag of it, `<key>#<tag>`. 0135's
+/// in turn (`seed-accounts` takes it too), or on one tag of it, `<key>#<tag>`. 0136's
 /// `app.assign_default_username` tries the latter on the `player#<n>` it gives and waits for neither, so a
 /// claim takes the key's first, then the tag's.
 pub const USERNAME_LOCK_SQL: &str =
@@ -9646,15 +9646,16 @@ pub async fn rooms_release(t: &mut PgTx<'_>, code: &str) -> Result<bool, StoreEr
 
 // chat (B53)
 
-pub async fn chat_insert(t: &mut PgTx<'_>, row: &ChatMessageRow) -> Result<(), StoreError> {
+/// An insert of an id another transaction is writing waits for it, then finds it taken.
+pub async fn chat_insert(t: &mut PgTx<'_>, row: &ChatMessageRow) -> Result<bool, StoreError> {
     run_as(t, Some(row.from_profile.as_str())).await?;
-    sqlx::query(concat!(
+    let done = sqlx::query(concat!(
         "insert into public.chat_messages (id, from_profile, to_profile, body, created_at, read_at)
          values ($1::uuid, $2::uuid, $3::uuid, $4::text, ",
         ts!("$5"),
         ", ",
         nullable_ts!("$6"),
-        ")"
+        ") on conflict (id) do nothing"
     ))
     .bind(row.id.as_str())
     .bind(row.from_profile.as_str())
@@ -9665,7 +9666,7 @@ pub async fn chat_insert(t: &mut PgTx<'_>, row: &ChatMessageRow) -> Result<(), S
     .execute(&mut **t)
     .await
     .map_err(db_error)?;
-    Ok(())
+    Ok(done.rows_affected() == 1)
 }
 
 pub async fn chat_get(t: &mut PgTx<'_>, message_id: &str) -> Result<Option<ChatMessageRow>, StoreError> {
