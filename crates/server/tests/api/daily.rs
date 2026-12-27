@@ -534,10 +534,14 @@ fn step_numbers(turn: &Value) -> Vec<i64> {
     steps.iter().map(|step| step["step"].as_i64().expect("a step's number")).collect()
 }
 
-/// The turn of whoever holds the move, ended at once.
+/// The turn of whoever holds the move, ended and played on until the other holds it: random decks can leave the
+/// mover a choice or another turn after the end of one, and one move then is not the whole turn (#9544).
 async fn end_turn(app: &Arc<App>, players: [&Account; 2], match_id: &str) {
-    let (seq, _) = log_head(app, match_id).await;
-    one_move(app, players, match_id, 500 + usize::try_from(seq).expect("a seq")).await;
+    let (mover, _) = holder(app, players, match_id).await;
+    while holder(app, players, match_id).await.0.id == mover.id {
+        let (seq, _) = log_head(app, match_id).await;
+        one_move(app, players, match_id, 500 + usize::try_from(seq).expect("a seq")).await;
+    }
 }
 
 #[tokio::test]
