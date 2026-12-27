@@ -13,7 +13,7 @@ use indexmap::IndexMap;
 
 use crate::config::{
     BUG_REPORT_REPO_DEFAULT, DEFAULT_TRUSTED_PROXY_HOPS, DEV_PROFILE_IDS, DEV_STRICT, ENGINE_KEY_BYTES,
-    MAX_TRUSTED_PROXY_HOPS,
+    MAX_TRUSTED_PROXY_HOPS, POOL_MAX_CEILING, POOL_MAX_DEFAULT, POOL_MAX_FLOOR,
 };
 use crate::db::kind::{self, AMPLIFY_DATABASE_URL, DATABASE_KIND, DatabaseKind};
 use crate::db::token::{AWS_ACCESS_KEY_ID, AWS_REGION, AWS_SECRET_ACCESS_KEY, TokenSource};
@@ -56,6 +56,9 @@ pub struct Env {
     pub supabase_secret_key: String,
     /// Direct Postgres connection string for transactional work (§9.4, §9.5). Server-only.
     pub database_url: String,
+    /// #9580: `DATABASE_POOL_MAX`, the most connections the Postgres pool holds: `POOL_MAX_FLOOR` to
+    /// `POOL_MAX_CEILING`, default `POOL_MAX_DEFAULT`. Public.
+    pub database_pool_max: u32,
     /// JWKS endpoint that verifies browser Supabase Auth JWTs; defaults from SUPABASE_URL.
     pub supabase_jwks_url: String,
     /// Supabase's HS256 sign-in secret, if set: the one key that holds if every elliptic curve and RSA
@@ -144,6 +147,7 @@ impl std::fmt::Debug for Env {
             .field("supabase_url", &self.supabase_url)
             .field("supabase_secret_key", &REDACTED)
             .field("database_url", &REDACTED)
+            .field("database_pool_max", &self.database_pool_max)
             .field("supabase_jwks_url", &self.supabase_jwks_url)
             .field(
                 "supabase_jwt_secret",
@@ -241,6 +245,7 @@ pub const SERVER_ONLY_ENV_VARS: &[&str] = &[
     AWS_ACCESS_KEY_ID,
     AWS_SECRET_ACCESS_KEY,
     AWS_REGION,
+    "DATABASE_POOL_MAX",
     "SUPABASE_JWKS_URL",
     "SUPABASE_JWT_SECRET",
     "CODE_PEPPER",
@@ -408,6 +413,25 @@ fn parse_trusted_proxy_hops(value: Option<&str>, problems: &mut Vec<String>) -> 
                 quoted(raw)
             ));
             DEFAULT_TRUSTED_PROXY_HOPS
+        }
+    }
+}
+
+/// #9580: digits only, as `parse_trusted_proxy_hops` reads them (`parse_port` takes `1e1` and `0x10`).
+fn parse_database_pool_max(value: Option<&str>, problems: &mut Vec<String>) -> u32 {
+    let Some(raw) = value.filter(|text| is_non_empty(Some(text))) else {
+        return POOL_MAX_DEFAULT;
+    };
+    let trimmed = js_trim(raw);
+    let digits = trimmed.chars().all(|c| c.is_ascii_digit());
+    match digits.then(|| trimmed.parse::<u32>().ok()).flatten() {
+        Some(size) if (POOL_MAX_FLOOR..=POOL_MAX_CEILING).contains(&size) => size,
+        _ => {
+            problems.push(format!(
+                "DATABASE_POOL_MAX: the most connections the server's Postgres pool holds. Must be a whole number from {POOL_MAX_FLOOR} to {POOL_MAX_CEILING} (got {}). Optional; defaults to {POOL_MAX_DEFAULT}. The database's pooler has its own limit, and a deploy briefly runs two servers, so twice this must fit under it.",
+                quoted(raw)
+            ));
+            POOL_MAX_DEFAULT
         }
     }
 }
@@ -734,6 +758,7 @@ pub fn load_env(source: &IndexMap<String, String>) -> Result<Env, EnvError> {
         )),
     }
 
+    let database_pool_max = parse_database_pool_max(read("DATABASE_POOL_MAX"), &mut problems);
     let port = parse_port(read("PORT"), &mut problems);
     let node_env = parse_node_env(read("NODE_ENV"), &mut problems);
     let e2e = parse_e2e(read("E2E"), &mut problems);
@@ -793,6 +818,7 @@ pub fn load_env(source: &IndexMap<String, String>) -> Result<Env, EnvError> {
         supabase_url,
         supabase_secret_key: secret_key_raw.unwrap_or("").to_string(),
         database_url: database_url_raw.unwrap_or("").to_string(),
+        database_pool_max,
         supabase_jwks_url,
         supabase_jwt_secret,
         code_pepper,

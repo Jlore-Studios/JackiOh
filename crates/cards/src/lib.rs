@@ -81,6 +81,9 @@ pub use history::{
     snapshot_defs_at,
 };
 
+/// R9533000: the 10 highest adjusted win rates of the last two major lines, frozen.
+pub mod top_win_rates;
+
 /// R1367000: the card patch history as a card's stats window reads it, and R4675000: as each card's
 /// play versions.
 mod patch_history;
@@ -175,6 +178,7 @@ pub fn register_all() {
         jackioh_engine::catalog::register_past_versions(jackioh_engine::catalog::PastVersions {
             ids: history::past_ids,
             def: history::past_def,
+            defs: history::own_past_defs,
             kept: history::past_scripts,
             record: history::record_at,
             lists: history::card_lists_at,

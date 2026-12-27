@@ -14,7 +14,7 @@
 
 use std::collections::BTreeSet;
 use std::ops::{Deref, DerefMut};
-use std::sync::Arc;
+use std::sync::{Arc, Mutex, PoisonError};
 use std::time::Duration;
 
 use futures_util::TryStreamExt;
@@ -37,12 +37,14 @@ use jackioh_engine::wire::{
 use jackioh_engine::{Action, Format, FormatPick, LastBoardEntry, LeanPick, PlayerId, WinRateTable};
 use jackioh_shared::host::daily::{DailyBoard, DailyClock};
 
+use crate::api::http::log_warn;
+use crate::app::now_ms;
 use crate::auth::is_uuid;
 use crate::bots::cosmetics::BotCosmetics;
 use crate::config::{
-    CARD_TALLIES_SWING_BUCKETS, CARD_TALLIES_SWING_SLOTS, NANOS_PER_MS, POOL_HEARTBEAT_MS,
-    POOL_MIN_CONNECTIONS, POOL_PING_AFTER_IDLE_MS, RATING_DEVIATION_START, RATING_START,
-    RATING_VOLATILITY_START, USERNAME_DEFAULT_BASE,
+    CARD_TALLIES_SWING_BUCKETS, CARD_TALLIES_SWING_SLOTS, NANOS_PER_MS, POOL_HEARTBEAT_MS, POOL_MAX_DEFAULT,
+    POOL_MIN_CONNECTIONS, POOL_PING_AFTER_IDLE_MS, POOL_WAIT_WARN_EVERY_MS, POOL_WAIT_WARN_MS,
+    RATING_DEVIATION_START, RATING_START, RATING_VOLATILITY_START, USERNAME_DEFAULT_BASE,
 };
 use crate::db::fake::to_public_player_summary;
 use crate::db::kind::{self, DatabaseKind, query_text};
@@ -123,6 +125,8 @@ fn acting_role() -> Option<&'static str> {
     kind::current().acting_role()
 }
 
+/// R9573000.
+const DEADLOCK_DETECTED: &str = "40P01";
 const UNIQUE_VIOLATION: &str = "23505";
 
 /// The primary key whose violation is the port's `StoreError::Duplicate`.
@@ -146,7 +150,12 @@ const SESSION_SQL: &str =
 const AMPLIFY_SESSION_SQL: &str = "select set_config('app.profile_id', $1, true)";
 
 fn db_error(error: sqlx::Error) -> StoreError {
-    StoreError::Db(error)
+    match &error {
+        sqlx::Error::Database(held) if held.code().as_deref() == Some(DEADLOCK_DETECTED) => {
+            StoreError::Deadlock
+        }
+        _ => StoreError::Db(error),
+    }
 }
 
 // Value conversions: the port's epoch ms and JSON, Postgres's timestamptz, jsonb, uuid and int8.
@@ -459,26 +468,96 @@ pub async fn begin(
     keys: &Arc<EngineKeys>,
     claim_sub: Option<&str>,
 ) -> Result<PgTx<'static>, StoreError> {
+    begin_noting(&POOL_WAITS, pool, keys, claim_sub).await
+}
+
+/// `begin`, noting in `waits` how long the pool took to hand over a connection (#9580). A test passes its
+/// own, so it shares no period with another.
+pub async fn begin_noting(
+    waits: &PoolWaits,
+    pool: &PgPool,
+    keys: &Arc<EngineKeys>,
+    claim_sub: Option<&str>,
+) -> Result<PgTx<'static>, StoreError> {
     let subject = claim_sub.unwrap_or("");
-    if let Some(statement) = begin_statement(kind::current(), subject) {
-        let tx = pool
-            .begin_with(AssertSqlSafe(statement))
-            .await
-            .map_err(db_error)?;
-        return Ok(PgTx {
-            tx,
-            stamped: Some(subject.to_string()),
-            keys: keys.clone(),
-        });
-    }
-    let tx = pool.begin().await.map_err(db_error)?;
+    let statement = begin_statement(kind::current(), subject);
+    let stamped = statement.is_some();
+    let asked = tokio::time::Instant::now();
+    let opened = match statement {
+        Some(statement) => pool.begin_with(AssertSqlSafe(statement)).await,
+        None => pool.begin().await,
+    };
+    // A failed begin counts too: the worst wait ends in the pool's timeout.
+    waits.note(asked.elapsed(), pool.options().get_max_connections(), now_ms());
     let mut t = PgTx {
-        tx,
-        stamped: None,
+        tx: opened.map_err(db_error)?,
+        stamped: stamped.then(|| subject.to_string()),
         keys: keys.clone(),
     };
-    run_as(&mut t, claim_sub).await?;
+    if !stamped {
+        run_as(&mut t, claim_sub).await?;
+    }
     Ok(t)
+}
+
+/// The waits `begin` notes, one period for the whole process.
+static POOL_WAITS: PoolWaits = PoolWaits::new();
+
+/// #9580: the long waits for a pooled connection. The first logs `db.pool.waited` at once; later ones
+/// within `POOL_WAIT_WARN_EVERY_MS` are counted, and the next line carries the count and the longest.
+pub struct PoolWaits(Mutex<PoolWaitPeriod>);
+
+struct PoolWaitPeriod {
+    warned_at: Option<i64>,
+    suppressed: u64,
+    longest_ms: i64,
+}
+
+impl PoolWaits {
+    pub const fn new() -> PoolWaits {
+        PoolWaits(Mutex::new(PoolWaitPeriod {
+            warned_at: None,
+            suppressed: 0,
+            longest_ms: 0,
+        }))
+    }
+
+    /// Notes that a request waited `waited` for one of the pool's `max` connections, at epoch ms `now`. A
+    /// wait under `POOL_WAIT_WARN_MS` is nothing.
+    pub fn note(&self, waited: Duration, max: u32, now: i64) {
+        let waited_ms = i64::try_from(waited.as_millis()).unwrap_or(i64::MAX);
+        if waited_ms < POOL_WAIT_WARN_MS {
+            return;
+        }
+        // Nothing under the lock can leave the counts half written, so a poisoned one is still good.
+        let mut period = self.0.lock().unwrap_or_else(PoisonError::into_inner);
+        period.longest_ms = period.longest_ms.max(waited_ms);
+        if period
+            .warned_at
+            .is_some_and(|at| now - at < POOL_WAIT_WARN_EVERY_MS)
+        {
+            period.suppressed += 1;
+            return;
+        }
+        log_warn(
+            "db.pool.waited",
+            json!({
+                "waitedMs": waited_ms,
+                "longestMs": period.longest_ms,
+                "suppressed": period.suppressed,
+                "maxConnections": max,
+            }),
+        );
+        period.warned_at = Some(now);
+        period.suppressed = 0;
+        period.longest_ms = 0;
+    }
+}
+
+impl Default for PoolWaits {
+    fn default() -> PoolWaits {
+        PoolWaits::new()
+    }
 }
 
 /// `begin`'s one simple query: `SESSION_SQL`'s two `SET LOCAL`s, values in the text, then `BEGIN`. The
@@ -1696,9 +1775,6 @@ fn to_rated_game(row: RatedGameDbRow) -> Result<RatedGameRow, StoreError> {
     })
 }
 
-/// Maximum pooled connections when the caller names none; small, as every call is a short transaction.
-pub const POOL_MAX_DEFAULT: u32 = 10;
-
 /// Supavisor closes a client idle on its side, which the driver learns only on use (`read ETIMEDOUT` on an
 /// innocent request); recycling one idle 10 s retires it first. `heartbeat` keeps the warm ones
 /// (`POOL_MIN_CONNECTIONS`) pinged every `POOL_HEARTBEAT_MS`, so this retires only those a burst opened.
@@ -1742,7 +1818,6 @@ fn to_redeem_result(value: Option<String>) -> Result<RedeemResult, StoreError> {
 // The pool's warm connections can never reach the idle timeout, and a warm one is never pinged at checkout.
 const _: () = assert!(POOL_HEARTBEAT_MS < POOL_PING_AFTER_IDLE_MS);
 const _: () = assert!(POOL_PING_AFTER_IDLE_MS < POOL_IDLE_TIMEOUT_MS as i64);
-const _: () = assert!(POOL_MIN_CONNECTIONS <= POOL_MAX_DEFAULT);
 
 /// `config.rs` milliseconds as a `Duration`, a negative count as none (as `loops.rs` reads seconds).
 fn millis(ms: i64) -> Duration {
@@ -4344,7 +4419,8 @@ pub async fn queue_readout_counts(t: &mut PgTx<'_>, since: i64) -> Result<QueueR
 /// when it moved two still-queued rows. It gets a NULL match id (`tickets.match_id` is a foreign key into
 /// `public.matches`); the link to the `open` skeleton follows in this transaction. Before answering false
 /// the function flips whichever ticket is still queued, stranding a pair that lost one to another matcher
-/// or a bot (R1453); the savepoint takes that flip back.
+/// or a bot (R1453); the savepoint takes that flip back. R9573000: the statement locks both tickets in id
+/// order before it calls the function, so two servers claiming overlapping pairs cannot deadlock on them.
 pub async fn tickets_claim_pair(
     t: &mut PgTx<'_>,
     a_id: &str,
@@ -4360,12 +4436,18 @@ pub async fn tickets_claim_pair(
         .execute(&mut **t)
         .await
         .map_err(db_error)?;
-    let claimed = sqlx::query("select app.claim_ticket_pair($1::uuid, $2::uuid, null) as claimed")
-        .bind(a_id)
-        .bind(b_id)
-        .fetch_optional(&mut **t)
-        .await
-        .map_err(db_error)?;
+    // The count makes the outer select read every lock before the function runs.
+    let claimed = sqlx::query(
+        "with locked as materialized (
+           select id from public.tickets where id in ($1::uuid, $2::uuid) order by id for update)
+         select app.claim_ticket_pair($1::uuid, $2::uuid, null) as claimed
+           from (select count(*) from locked) held",
+    )
+    .bind(a_id)
+    .bind(b_id)
+    .fetch_optional(&mut **t)
+    .await
+    .map_err(db_error)?;
     let claimed: Option<bool> = match claimed {
         None => None,
         Some(row) => get(&row, "claimed")?,

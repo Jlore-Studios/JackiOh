@@ -475,7 +475,7 @@ async fn tell_invite_gone(app: &App, code: &str, members: &[&str]) {
     for id in &ids {
         send_lobby_invite_gone(app, id, code);
     }
-    push_social(app, &ids).await;
+    push_social(app, &ids);
 }
 
 /// R7642000: an expired lobby is closed for its invitations (R3730004, R5476000), so each reaped lobby that

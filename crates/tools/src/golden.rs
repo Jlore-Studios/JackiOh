@@ -2,15 +2,9 @@
 //! [--force ids] [--start S] [--format F] [--endings] --out <path>`, `cargo jackioh golden record --duos --out
 //! <path>` and `cargo jackioh golden record --duos-seed K --out <path>` (SURFACE §12, §13; part 23).
 //!
-//! `check` with no `--file` folds the hotseat fixture, which must fold to `golden::HOTSEAT_HASH`, one
-//! short pinned co-op record (`tests/fixtures/duos-golden.json`), which must fold to `golden::DUOS_HASH` with no
-//! refused action (§13.7), and one short pinned handicapped 1v1 record (`tests/fixtures/handicap-golden.json`),
-//! which must replay identically and end on `HANDICAP_HASH`, and one short pinned dungeon-fight 1v1 record
-//! (`tests/fixtures/runstart-golden.json`), which must replay identically and end on `RUN_START_HASH`, and
-//! one short pinned record each for a dealt, a last-boards, a Glitch-boards, a core, a classic, a
-//! meditative and a stinkyscape format game (`tests/fixtures/{dealt,lastboards,glitchboards,core,classic,meditative,stinkyscape}-golden.json`),
-//! which must replay identically and end on the `*_HASH` of each (#7646, #7751, #7930), and a played co-op
-//! record and an endings-channel 1v1 record, likewise (#8559).
+//! `check` with no `--file` folds the hotseat fixture (`golden::HOTSEAT_HASH`) and each short pinned record of
+//! `tests/fixtures/*-golden.json`, one a kind of start, format, wave and channel (§13.7, #7646, #7751, #7930,
+//! #8559): each must replay identically and end on its `*_HASH`.
 //! `check --file <path>` replays a traces file against this build (`replay_game`, §13.3), checking each
 //! step's legal actions, hash, both seats' views and events, then the ending and length. A game's first
 //! mismatch names the seed, step, hash and action, and writes this build's canonical text to

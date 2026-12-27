@@ -62,6 +62,8 @@ pub struct App {
     pub queue_presence: api::queue::QueuePresence,
     /// R1996000: the last queue readout, kept for `QUEUE_READOUT_CACHE_TTL_SECONDS`.
     pub queue_readout: api::queue::KeptReadout,
+    /// R9573000: the queue's pairing sweeps, one at a time.
+    pub queue_sweeps: api::queue::QueueSweeps,
     /// R672's rematch offers.
     pub rematch_offers: api::rematch::RematchOffers,
     /// R2092000's co-op Play again offers. Behind `Arc` so a Play again create's claim owns them
@@ -250,7 +252,7 @@ pub static ROUTES: &[Route] = &[
         AuthLevel::User,
         h!(api::auth::delete_account),
     ),
-    ("GET", "/api/auth/me", AuthLevel::User, h!(api::auth::get_me)),
+    ("GET", api::auth::ME_PATH, AuthLevel::User, h!(api::auth::get_me)),
     // §9.14, R7858003: a person's bot tokens.
     (
         "POST",
@@ -1705,15 +1707,19 @@ pub async fn build(env: Env) -> anyhow::Result<Arc<App>> {
             db::kind::DatabaseKind::Supabase => {
                 db::pg::create_postgres_store(&db::pg::PostgresStoreOptions {
                     connection_string: env.database_url.to_string(),
-                    max: None,
+                    max: Some(env.database_pool_max),
                 })?
             }
             db::kind::DatabaseKind::Amplify => {
                 let source = db::token::TokenSource::from_env(|name| std::env::var(name).ok())
                     .map_err(|missing| anyhow!(missing.join("\n")))?;
-                db::token::open_pool(&env.database_url, db::pg::POOL_MAX_DEFAULT, source).await?
+                db::token::open_pool(&env.database_url, env.database_pool_max, source).await?
             }
         };
+        api::http::log_info(
+            "db.pool.opened",
+            serde_json::json!({ "maxConnections": env.database_pool_max }),
+        );
         let auth = Auth::Supabase(SupabaseAuth::new(SupabaseAuthInput {
             url: env.supabase_url.to_string(),
             secret_key: env.supabase_secret_key.to_string(),
@@ -1751,6 +1757,7 @@ pub async fn build(env: Env) -> anyhow::Result<Arc<App>> {
         card_stats: api::stats::KeptReports::default(),
         queue_presence: api::queue::QueuePresence::new(),
         queue_readout: api::queue::KeptReadout::default(),
+        queue_sweeps: api::queue::QueueSweeps::default(),
         rematch_offers: api::rematch::RematchOffers::default(),
         duos_again_offers: Arc::new(crate::duos::again::DuosAgainOffers::default()),
         seats: crate::seats::Seats::default(),

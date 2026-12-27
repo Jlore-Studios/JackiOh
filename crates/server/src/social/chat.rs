@@ -106,7 +106,7 @@ pub async fn get_messages(app: &Arc<App>, req: Req) -> ApiResult {
     tx.commit().await?;
     if !unread.is_empty() {
         // R3214000: the reader's other tabs are shown the count gone; the sender is told nothing.
-        push_social(app, &[&me]).await;
+        push_social(app, &[&me]);
     }
     let full = i64::try_from(page.len()).is_ok_and(|held| held >= CHAT_PAGE);
     let next_cursor = page
@@ -166,7 +166,7 @@ pub async fn send(app: &Arc<App>, req: Req) -> ApiResult {
     tx.chat_insert(&row).await?;
     tx.commit().await?;
     nudge_chat(app, &me, &friend_id);
-    push_social(app, &[&friend_id]).await;
+    push_social(app, &[&friend_id]);
     Ok(created(json!({ "message": to_json(&ChatMessage::of(&row))? })))
 }
 

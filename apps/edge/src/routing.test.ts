@@ -246,6 +246,10 @@ describe("containerEnv", () => {
     expect(vars.ENGINE_SECRET_KEYS_OLD).toBe("old-1,old-2");
   });
 
+  it("#9580 hands the container the database pool's size", () => {
+    expect(containerEnv({ DATABASE_POOL_MAX: "25" }).DATABASE_POOL_MAX).toBe("25");
+  });
+
   it("#6821 hands the container a custom JWKS address and issues repo", () => {
     const vars = containerEnv({
       SUPABASE_JWKS_URL: "https://example.supabase.co/auth/v1/.well-known/jwks.json",

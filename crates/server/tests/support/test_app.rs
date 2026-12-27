@@ -121,6 +121,7 @@ pub async fn test_app_with(options: TestAppOptions) -> Arc<App> {
         card_stats: jackioh_server::api::stats::KeptReports::default(),
         queue_presence: jackioh_server::api::queue::QueuePresence::new(),
         queue_readout: jackioh_server::api::queue::KeptReadout::default(),
+        queue_sweeps: jackioh_server::api::queue::QueueSweeps::default(),
         rematch_offers: jackioh_server::api::rematch::RematchOffers::default(),
         duos_again_offers: Arc::new(jackioh_server::duos::again::DuosAgainOffers::default()),
         seats: jackioh_server::seats::Seats::default(),

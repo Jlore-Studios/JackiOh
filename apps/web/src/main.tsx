@@ -61,11 +61,12 @@ import { useProficiencyAccountSync } from "./cards/proficiencySync.ts";
 import { ViewerAccountCosmetics, ViewerFullArt } from "./cards/ownedFullArt.ts";
 import { FullScreenArtHost } from "./cards/index.ts";
 import { pageWake } from "./game/net.ts";
+import { useScreenAwake } from "./game/screenAwake.ts";
 import { t, useLocale } from "./i18n/i18n.ts";
 import { bootLocale } from "./net/addressLanguage.ts";
 import { installClientErrorReports, isChunkLoadFailure, reportClientError } from "./net/clientErrors.ts";
 import { useAccount, type Account } from "./net/gate.ts";
-import { useQueueFollow } from "./net/liveGame.ts";
+import { useQueued, useQueueFollow } from "./net/liveGame.ts";
 import { adoptCoopLink, adoptRoomLink, readRoomLink, useKeptLinkOpensLobby } from "./net/roomLink.ts";
 import { writeHead } from "./net/writeHead.ts";
 import { recordSettingsChanges, useSettingsAccountSync } from "./settings/accountSync.ts";
@@ -508,6 +509,10 @@ export function App(): ReactElement {
   // (which moves to another path) starts both.
   const signedIn = readSession() !== null;
   usePresenceHeartbeat(signedIn);
+  // R9562000: the phone stays lit while this tab waits in a queue, on whatever screen. Here and not in the
+  // shell, which no board path mounts; signed out, a queue still remembered is nobody's.
+  const queued = useQueued();
+  useScreenAwake(signedIn && queued !== null);
   // R2116000: see SCREEN CODE ON INTENT above.
   useEffect(() => watchRouteIntent(document), []);
   // R8892000: every settings change is timed, sync or no sync, so a later one sends it.

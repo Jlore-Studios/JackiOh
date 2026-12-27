@@ -38,7 +38,10 @@
     },
     "classic-023": {
       "base": {
-        "en": "Tradable, Spell Damage +1, Indestructible\nCry: Discard {discards|random card|random cards}.\nActivate: Your plays this turn become Books of Flame."
+        "en": "Tradable, Spell Damage +1, Indestructible\nCry: Discard {discards|random card|random cards}.\nActivate: Your plays this turn become Books of Flame.",
+        "names": {
+          "Books of Flame": "classic-016"
+        }
       }
     },
     "classic-028": {
@@ -132,18 +135,34 @@
     },
     "meditative-045": {
       "base": {
-        "en": "Cloaked\nCry: Nerf other CN and KY cards in play and hands.\nDeath: Shuffle in its Prime."
+        "en": "Cloaked\nCry: Nerf other CN and KY cards in play and hands.\nDeath: Shuffle in its Prime.",
+        "names": {
+          "Prime": "meditative-045-1"
+        }
       },
       "radiant": {
-        "en": "Cloaked\nCry: Nerf other CN and KY cards in play and hands {times|time|times}.\nDeath: Shuffle in a Prime."
+        "en": "Cloaked\nCry: Nerf other CN and KY cards in play and hands {times|time|times}.\nDeath: Shuffle in a Prime.",
+        "names": {
+          "Prime": "meditative-045-1"
+        }
       }
     },
     "meditative-049-1": {
       "base": {
-        "en": "Cry: Do {picks} at random: Datacenters, Glitches, an AI Girlfriend, Viruses for them, or Nerf their cards."
+        "en": "Cry: Do {picks} at random: Datacenters, Glitches, an AI Girlfriend, Viruses for them, or Nerf their cards.",
+        "names": {
+          "Datacenters": "classicplus-078",
+          "Glitches": "classic-018",
+          "Viruses": "meditative-049-2"
+        }
       },
       "radiant": {
-        "en": "Cry: Datacenters, Glitches, an AI Girlfriend, Viruses for them, and Nerf their cards."
+        "en": "Cry: Datacenters, Glitches, an AI Girlfriend, Viruses for them, and Nerf their cards.",
+        "names": {
+          "Datacenters": "classicplus-078",
+          "Glitches": "classic-018",
+          "Viruses": "meditative-049-2"
+        }
       }
     },
     "meditative-049-2": {
@@ -302,7 +321,12 @@
     "stinkyscape-121": {
       "radiant": "clamp",
       "base": {
-        "en": "Tradable, Overload ({overload})\nAdd a Core, Secure, Unsecure or Wild System to your hand, your choice. It costs ({setCost})."
+        "en": "Tradable, Overload ({overload})\nAdd a Core, Secure, Unsecure or Wild System to your hand, your choice. It costs ({setCost}).",
+        "names": {
+          "Core": "stinkyscape-117",
+          "Secure": "stinkyscape-118",
+          "Unsecure": "stinkyscape-119"
+        }
       }
     },
     "stinkyscape-147": {
@@ -463,10 +487,16 @@
     },
     "stinkyscapeplus-121": {
       "base": {
-        "en": "Immutable, Crater, Rush\nCry: Summon {legs|Leg|Legs}.\nIndestructible with Legs.\nEnd of turn: Toxic {toxic} all enemies."
+        "en": "Immutable, Crater, Rush\nCry: Summon {legs|Leg|Legs}.\nIndestructible with Legs.\nEnd of turn: Toxic {toxic} all enemies.",
+        "names": {
+          "Leg": "stinkyscapeplus-121-1"
+        }
       },
       "radiant": {
-        "en": "Immutable, Crater, Rush\nCry: Summon {legs|Leg|Legs} for them.\nIndestructible with Legs.\nEnd of turn: Toxic {toxic} all enemies."
+        "en": "Immutable, Crater, Rush\nCry: Summon {legs|Leg|Legs} for them.\nIndestructible with Legs.\nEnd of turn: Toxic {toxic} all enemies.",
+        "names": {
+          "Leg": "stinkyscapeplus-121-1"
+        }
       }
     },
     "stinkyscapeplus-123": {
@@ -563,7 +593,11 @@
     "felinorsvshumans-074": {
       "radiant": {
         "en": "Cry: Add a Radiant Post Human Aesthetist to your hand.\nDeath: Shuffle a Radiant Yile Prime into your deck.",
-        "zh": "战吼：将一张光辉后人类美学家置入你的手牌。\n亡语：将一张光辉至尊伊乐洗入你的牌库。"
+        "zh": "战吼：将一张光辉后人类美学家置入你的手牌。\n亡语：将一张光辉至尊伊乐洗入你的牌库。",
+        "names": {
+          "Yile Prime": "felinorsvshumans-074-1",
+          "至尊伊乐": "felinorsvshumans-074-1"
+        }
       }
     },
     "felinorsvshumans-082": {
@@ -692,7 +726,12 @@
     },
     "vainglorious-081": {
       "radiant": {
-        "en": "Choose a Radiant Mimicked Frost Lich, Shadowreaper, The Hollow or Bloodreaver to add to your hand."
+        "en": "Choose a Radiant Mimicked Frost Lich, Shadowreaper, The Hollow or Bloodreaver to add to your hand.",
+        "names": {
+          "Shadowreaper": "vainglorious-081-3",
+          "The Hollow": "vainglorious-081-4",
+          "Bloodreaver": "vainglorious-081-5"
+        }
       }
     },
     "vainglorious-081-1": {
@@ -774,21 +813,37 @@
     "vainglorious-123": {
       "base": {
         "en": "Can't Defend, Armor 4\nDisciple of Catherine: Add Catherine; summon {sheep|Sheep|Sheep}. If she's Mighty, instead this attacks her attackers too.",
-        "zh": "无法守备，护甲4\n凯瑟琳的门徒：加入凯瑟琳；召唤{sheep}只绵羊。若她为强力，改为此单位也攻击她的攻击者。"
+        "zh": "无法守备，护甲4\n凯瑟琳的门徒：加入凯瑟琳；召唤{sheep}只绵羊。若她为强力，改为此单位也攻击她的攻击者。",
+        "names": {
+          "Sheep": "core-t-sheep",
+          "绵羊": "core-t-sheep"
+        }
       },
       "radiant": {
         "en": "Can't Defend, Armor 8\nDisciple of Catherine: Add a Radiant Catherine; summon {sheep|Sheep|Sheep}. If Mighty, instead Vanilla Units in their hand; this attacks her attackers.",
-        "zh": "无法守备，护甲8\n凯瑟琳的门徒：加入光辉凯瑟琳；召唤{sheep}只绵羊。若为强力，改为白板化其手牌中的单位；此单位攻击她的攻击者。"
+        "zh": "无法守备，护甲8\n凯瑟琳的门徒：加入光辉凯瑟琳；召唤{sheep}只绵羊。若为强力，改为白板化其手牌中的单位；此单位攻击她的攻击者。",
+        "names": {
+          "Sheep": "core-t-sheep",
+          "绵羊": "core-t-sheep"
+        }
       }
     },
     "vainglorious-124": {
       "base": {
         "en": "Flying\nDisciple of Viola: Add Viola and a Harmony or Discord Note, which her next starts with. If Mighty, instead add {notes} of each Note, costing ({setCost}).",
-        "zh": "飞行\n维奥拉的门徒：加入维奥拉和一张和谐或不和音符，她的下一张会带有该音符。若她为强力，改为每种音符各加入{notes}张，消耗为({setCost})。"
+        "zh": "飞行\n维奥拉的门徒：加入维奥拉和一张和谐或不和音符，她的下一张会带有该音符。若她为强力，改为每种音符各加入{notes}张，消耗为({setCost})。",
+        "names": {
+          "Harmony": "vainglorious-054-1",
+          "和谐": "vainglorious-054-1"
+        }
       },
       "radiant": {
         "en": "Flying\nDisciple of Viola: Add a Radiant Viola and Harmony or Discord Note; she has it. If Mighty, instead add {notes} of each, one Radiant, at ({setCost}).",
-        "zh": "飞行\n维奥拉的门徒：加入光辉维奥拉和光辉和谐或不和音符，她会带有该音符。若为强力，改为每种各加入{notes}张，其中一张为光辉，消耗为({setCost})。"
+        "zh": "飞行\n维奥拉的门徒：加入光辉维奥拉和光辉和谐或不和音符，她会带有该音符。若为强力，改为每种各加入{notes}张，其中一张为光辉，消耗为({setCost})。",
+        "names": {
+          "Harmony": "vainglorious-054-1",
+          "和谐": "vainglorious-054-1"
+        }
       }
     },
     "vainglorious-162": {
@@ -874,10 +929,16 @@
     },
     "vainglorious-192": {
       "base": {
-        "en": "At random: a Vain Crystal; Minions; Radiant Treants; Drakes; Crit and Lucky; Kraken or Blackclaw; free Traces; a Golem; Disenchant Chaos; or Call to Chaos."
+        "en": "At random: a Vain Crystal; Minions; Radiant Treants; Drakes; Crit and Lucky; Kraken or Blackclaw; free Traces; a Golem; Disenchant Chaos; or Call to Chaos.",
+        "names": {
+          "Kraken": "vainglorious-149"
+        }
       },
       "radiant": {
-        "en": "3 at random: a Vain Crystal; Minions; Radiant Treants; Drakes; Crit and Lucky; Kraken or Blackclaw; free Traces; a Golem; Disenchant Chaos; or Call to Chaos."
+        "en": "3 at random: a Vain Crystal; Minions; Radiant Treants; Drakes; Crit and Lucky; Kraken or Blackclaw; free Traces; a Golem; Disenchant Chaos; or Call to Chaos.",
+        "names": {
+          "Kraken": "vainglorious-149"
+        }
       }
     },
     "vainglorious-192-1": {
@@ -957,7 +1018,10 @@
         "en": "Indestructible\nCry: Add The First Winter.\nQuest: Survive the three Winters by casting each.\nReward: Next Winter; then Fimbulwinter replaces this."
       },
       "radiant": {
-        "en": "Indestructible\nCry: A Radiant First Winter.\nQuest: Survive the Winters.\nReward: The next Winter, Radiant; then a Radiant Fimbulwinter replaces this."
+        "en": "Indestructible\nCry: A Radiant First Winter.\nQuest: Survive the Winters.\nReward: The next Winter, Radiant; then a Radiant Fimbulwinter replaces this.",
+        "names": {
+          "First Winter": "vainglorious-215-1"
+        }
       }
     },
     "vainglorious-215-7": {

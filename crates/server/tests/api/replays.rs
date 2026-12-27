@@ -328,6 +328,37 @@ mod r768_the_steps {
     }
 
     #[tokio::test]
+    async fn r768_r677_a_page_asked_for_from_the_swap_starts_in_the_new_seat() {
+        let (app, tokens) = app_with_players().await;
+        install_test_cards();
+        // Whichever cards open, the first turn's holder has the swap.
+        let seed = "replay-glitch-page".to_string();
+        let decks = (fake_deck(&[TEST_GLITCH_SWAP]), fake_deck(&[TEST_GLITCH_SWAP]));
+        let mut state = begun_game(&seed, decks.clone());
+        let mut log = Vec::new();
+        for seat in [PlayerId::P1, PlayerId::P2] {
+            let keep = state.players[seat].hand.iter().map(|card| card.id.clone()).collect();
+            state = act(&state, &mut log, seat, ActionBody::Mulligan { keep });
+        }
+        let holder = state.active;
+        let card = hand_card(&state, holder, TEST_GLITCH_SWAP).expect("the swap in hand");
+        state = act(&state, &mut log, holder, from(json!({ "type": "play", "instanceId": card })));
+        let (last, log) = play_out(state, log, 5);
+        let played = Played { seed, decks, log, last };
+        seed_finished(&app, Finish::new("m-swap", &played, now_ms()), &played).await;
+
+        for (token, home) in [(&tokens.a, PlayerId::P1), (&tokens.b, PlayerId::P2)] {
+            let (status, body) = get(&app, "/api/replays/m-swap?from=2", token).await;
+            assert_eq!(status, 200, "{body}");
+            assert_eq!(body["steps"], json!([step_of(&played, 2, home)]), "{home}");
+            let (status, body) = get(&app, "/api/replays/m-swap?from=3&count=2", token).await;
+            assert_eq!(status, 200, "{body}");
+            let now = home.opponent();
+            assert_eq!(body["steps"], json!([step_of(&played, 3, now), step_of(&played, 4, now)]), "{home}");
+        }
+    }
+
+    #[tokio::test]
     async fn r768_caps_a_page_at_replay_page_steps() {
         let (app, tokens) = app_with_players().await;
         let played = played_game("replay-route-2", PLAYED_ACTIONS);

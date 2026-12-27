@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""CodeQL's report (#9289): one issue for a person for each new high-severity code scanning alert.
+"""CodeQL's report (#9289): one issue for each new high-severity code scanning alert.
 
     python3 .github/ci/codeql_report.py --repo <owner/name>
 
@@ -12,7 +12,9 @@ are all of:
 - not filed yet: no issue the workflows opened, open or closed, holds the alert's marker. Only their
   own issues count, since anyone may open one here with a marker in it and hide an alert.
 
-Each is an issue of its own; more than CAP in one run are one issue that links them all.
+Each is an issue of its own, queued for the night bot (BOT_LABELS): its model job reads the alert with its
+own token and keeps it to itself (bot/README.md, Code scanning alerts). More than CAP in one run are one
+issue that links them all, for a person (PERSON_LABELS) to sort.
 
 The repository, its issues and its runs' logs and summaries are public, and the alerts are not. So
 this writes an alert's number, its severity and its link, which only people with write access can
@@ -46,7 +48,8 @@ CAP = 10
 # The most alerts one issue links, so its body stays under GitHub's 65,536 characters; the next run files
 # the rest.
 LISTED = 300
-LABELS = ("architecture", "human")
+BOT_LABELS = ("architecture", "bot:build")
+PERSON_LABELS = ("architecture", "human")
 # Who opens these issues: codeql.yml's GITHUB_TOKEN, as REST's `user.login`.
 AUTHOR = "github-actions[bot]"
 # Marks an issue with an alert it is about.
@@ -141,8 +144,10 @@ def report(run: Run, repo: str, run_url: str) -> list[str]:
     lines = []
     for group in groups:
         title, body = issue_text(repo, group, run_url)
-        labels = [arg for label in LABELS for arg in ("--label", label)]
-        url = run("issue", "create", "--repo", repo, "--title", title, "--body", body, *labels, *assignees())
+        many = len(group) > 1
+        labels = [arg for label in (PERSON_LABELS if many else BOT_LABELS) for arg in ("--label", label)]
+        who = assignees() if many else []
+        url = run("issue", "create", "--repo", repo, "--title", title, "--body", body, *labels, *who)
         lines.append(f"Opened {url.strip()} for {len(group)} new alert(s).")
     if len(alerts) > LISTED:
         lines.append("The next run files the rest.")

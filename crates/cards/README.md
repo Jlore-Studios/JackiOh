@@ -26,6 +26,8 @@ crates/cards
 ├── flavour.json        flavour lines and artist credits (R660), generated from card-text.yaml
 ├── chinese.json        Simplified Chinese names and faces (R1303), generated from card-text.yaml
 ├── chinese-terms.json  the frame's Chinese words: types, tags, rarities, keywords, labels (R1303)
+├── top_win_rates.json  the ten cards xxFreshJack casts from, a table a major (R9533000), written by
+│                       `cargo jackioh winrates --top`
 ├── patches/            the catalog's history (R388, R646, R5268000):
 │   ├── patches.json    every shipped patch, in ship order
 │   ├── order.json      the cards' order every delta is folded in
@@ -46,7 +48,7 @@ crates/cards
 ├── clippy.toml         the purity lint (CLAUDE.md rule 4), the engine's file
 ├── src/lib.rs          CATALOG, CATALOG_IDS, CATALOG_VERSION, card_def, register_all, the registry
 ├── src/query.rs        spec §5.1's catalog.query, the only random-pool source
-├── src/history.rs      the carried versions, rebuilt from history.json (R767000)
+├── src/history.rs      the carried versions, rebuilt from history.json and its tables (R767000)
 ├── src/patch_history.rs the patch history as a card's stats window and play versions read it (R1367000, R4675000)
 ├── src/versions.rs     the two schemes a catalog version is named by (R1371000)
 ├── src/snapshot_fold.rs the shipped snapshots as the deltas fold to them, tests only (R5268000)
@@ -160,7 +162,7 @@ mod tests {
   same function its resolution reads it with; what only its owner may know stays in their hand.
   R9023000: so does a card that reads the game's record of earlier plays, deaths or turns
   (`plays_preview`, `met_preview`, `number_preview`), with `preview_private` where the value could
-  tell what a face-down card hides; `crates/tools/tests/acceptance.rs` fails on one that does not.
+  tell what a face-down card hides; `crates/scans/tests/acceptance.rs` fails on one that does not.
 
 **Purity (CLAUDE.md rules 4 and 5).** A hook reads its `EffectContext` and returns `Vec<Effect>`;
 it never assigns to the state, never calls an engine mutator and never reaches for a clock or the
@@ -336,7 +338,11 @@ call it at start. A card test calls `crate::register_all()` first.
 
 R767000: `build.rs` also writes `$OUT_DIR/history.json`, how each shipped version but the newest
 differs from `catalog.json`, and `src/history.rs` rebuilds a version's catalog from it the first
-time a replay of a game played on it asks (`shipped_catalog`, `carried_versions`). Its scripts are
+time a replay of a game played on it asks (`shipped_catalog`, `carried_versions`). It lists, per card,
+only the versions where the card's entry changes, so it grows with the changes and not with cards times
+versions; the patches, win-rate tables and card lists it indexes are files of their own beside it
+(`history_patches.json`, `history_win_rates.json`, `history_card_lists.json`), each parsed the first time
+a game asks for something in it, so a card reading a win rate of record in the browser parses no definition. Its scripts are
 the build's own, except a script kept for that version in `KEPT_SCRIPTS` (§6). The browser's
 module (a `wasm32` target) carries only the versions from `build.rs`'s `BROWSER_CARRIED_FROM` on:
 it folds only practice games, and one folds on a carried version only with the setup it kept.
@@ -440,7 +446,8 @@ Every change to card data is a patch, and every patch is kept.
   deals no game differently. `past_ids` offers a changed card's definition as that version shipped,
   as `<card>@<build version>`, when it plays differently from `catalog.json`'s. That past id itself
   lists only earlier ones, against its own definition, as after the ship: the engine's `past_ids_of`
-  passes `past` to the provider. `text_or_number_changes`
+  passes `past` to the provider. The build's own version's past is worked out once (`own_past_defs`), and a
+  search of the past reads it as definitions. `text_or_number_changes`
   counts the line the ship will write (`history::pending_moved`, a face's text compared as it prints).
 - A version is opaque (R105): nothing parses or orders one, and the order of patches is
   `patches.json`'s. A snapshot keeps a card's data, not its script.

@@ -182,7 +182,7 @@ func TestSurveyOn_TheJudgeLeansToApprove(t *testing.T) {
 	assertIn(t, "**When in doubt, approve**", judge.Template)
 	assertNotIn(t, "When in doubt, reject", judge.Template)
 	assertIn(t, "give an `auto-rejected` one no weight", judge.Template)
-	// The shared rubric (#5784) rejects eight things outright and leaves the rest to the plan. #6906 moved
+	// The shared rubric (#5784) rejects nine things outright and leaves the rest to the plan. #6906 moved
 	// guards with no bug behind them, reports nothing reads, and one-more-case repeats to the rejected list.
 	rubric, err := prompts.Load("rubric", config.PromptsDir)
 	if err != nil {
@@ -190,7 +190,7 @@ func TestSurveyOn_TheJudgeLeansToApprove(t *testing.T) {
 	}
 	rejected, weighed, found := strings.Cut(rubric.Template, "## What to weigh, and approve anyway")
 	assertTrue(t, found, "the rubric's weigh section")
-	assertEqual(t, strings.Count(rejected, "\n- **"), 8)
+	assertEqual(t, strings.Count(rejected, "\n- **"), 9)
 	for _, weigh := range []string{"nobody measured", "Upkeep for every future change", "Polish only the maintainer sees"} {
 		assertIn(t, weigh, weighed)
 		assertNotIn(t, weigh, rejected)
@@ -204,4 +204,22 @@ func TestSurveyOn_TheJudgeLeansToApprove(t *testing.T) {
 		t.Fatal(err)
 	}
 	assertIn(t, "small ones included, and don't hold one back", survey.Template)
+}
+
+// The CI, gather and card-history speed-ups (#9618, #9468, #9569) stay won: the survey offers nothing that
+// gives one back and the judge rejects it, unless the trade is worth it.
+func TestSurveyOn_TheRubricKeepsTheSpeedAlreadyWon(t *testing.T) {
+	rubric, err := prompts.Load("rubric", config.PromptsDir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	rejected, _, _ := strings.Cut(rubric.Template, "## What to weigh, and approve anyway")
+	assertIn(t, "- **It gives back speed already won**", rejected)
+	assertIn(t, "unless the trade is worth it", rejected)
+	_, won, found := strings.Cut(rubric.Template, "## Speed already won")
+	assertTrue(t, found, "the rubric's section of speed already won")
+	assertIn(t, "**When the trade is worth it.**", won)
+	for _, pull := range []string{"#9618", "#9468", "#9569"} {
+		assertIn(t, pull, won)
+	}
 }
