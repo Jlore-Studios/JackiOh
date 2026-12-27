@@ -39474,6 +39474,7 @@
     "9641": {
       "action": "review",
       "asks": [],
+      "audit_waits": "c553f07405f7ecb287da4d95530254617fc34dd1",
       "cleared": {
         "approver": {
           "family": "claude",
@@ -39505,6 +39506,7 @@
       "pending_request": false,
       "provider": "claude-6",
       "queued_at": "2026-12-27T12:55:22Z",
+      "review_floor": "strong",
       "run_id": "52111853384",
       "runs_on": "ubuntu-latest",
       "session": {
