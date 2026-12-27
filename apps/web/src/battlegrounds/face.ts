@@ -12,7 +12,7 @@ import { formatNumber, getLocale, isZhCn, t, type Locale } from "../i18n/i18n.ts
 import { bgConstants, bgEntry, type BgCardEntry } from "./content.ts";
 
 /** What a face reads of a card: a view's, or an entry's alone. */
-export type BgFaceCard = Pick<BgCardView, "id" | "radiant"> & Partial<Pick<BgCardView, "attack" | "health" | "keywords" | "dormant" | "tribes" | "worn" | "grown">>;
+export type BgFaceCard = Pick<BgCardView, "id" | "radiant"> & Partial<Pick<BgCardView, "attack" | "health" | "keywords" | "dormant" | "eaten" | "tribes" | "worn" | "grown">>;
 
 /** The words of the tribe on a card, in the reader's language. */
 export function tribeWord(tribe: BgTribe): string {
@@ -30,6 +30,19 @@ function entryText(def: CardDef, text: string, locale: Locale): string {
   const own = (radiant: boolean, language: Locale): string => faceModel({ defId: def.id, def, radiant }, language).text.full;
   const face = text === "" ? undefined : [false, true].find((radiant) => own(radiant, "en") === text);
   return face === undefined ? t(text) : own(face, locale);
+}
+
+/** What a Carnivorous Cube ate, as a line under its words (R9253004). */
+function withMeal(def: CardDef, meal: BgFaceCard["eaten"]): CardDef {
+  const eaten = meal === undefined ? null : bgEntry(meal.id);
+  if (eaten === null) return def;
+  const name = entryName(eaten.entry);
+  const line = meal?.radiant === true ? t("Ate a Radiant {name}.", { name }) : t("Ate {name}.", { name });
+  return {
+    ...def,
+    base: { ...def.base, text: `${def.base.text}\n${line}` },
+    radiant: { ...def.radiant, text: `${def.radiant.text}\n${line}` },
+  };
 }
 
 /** R9252000, R9252001: what the shop made of a Unit that its stats and keywords do not show, as lines under its words. */
@@ -84,7 +97,7 @@ export function bgFace(card: BgFaceCard, locale: Locale = getLocale()): FaceMode
   if (found === null) return null;
   const drawn = CATALOG[found.entry.def];
   if (drawn === undefined) return null;
-  const def = defOf(found, drawn, locale, shopLines(card, drawn));
+  const def = withMeal(defOf(found, drawn, locale, shopLines(card, drawn)), card.eaten);
   const printed = card.radiant ? def.radiant : def.base;
   const live =
     found.kind === "unit" && card.attack !== undefined && card.health !== undefined

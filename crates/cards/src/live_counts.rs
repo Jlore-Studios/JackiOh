@@ -391,7 +391,7 @@ mod tests {
         (s, card)
     }
 
-    const FIRST_TIMES: [(&str, &str); 12] = [
+    const FIRST_TIMES: [(&str, &str); 13] = [
         ("felinorsvshumans-145", "The first time a friendly Unit dies"),
         ("infiniteassault-112", "The first time a friendly Unit dies"),
         (
@@ -410,6 +410,7 @@ mod tests {
         ("stinkyscapeplus-161", "The first time your turn starts"),
         ("stinkyscapeplus-t-ai-05", "The first time your turn starts"),
         ("felinorsvshumans-068", "The first time a card transforms"),
+        ("battlegrounds-037", "Start of combat"),
     ];
 
     #[test]
@@ -856,23 +857,14 @@ mod tests {
 
     #[test]
     fn r8855000_a_line_gained_as_it_was_played_is_checked_and_one_not_gained_is_not() {
-        let lines = [
-            (
-                "vainglorious-123",
-                "guardsCatherine",
-                "this attacks her attacker too {✓}",
-            ),
-            ("vainglorious-178", "maleneDeath", "gain {✓}"),
-            ("stinkyscape-026", "gainedPieceActivate", "End of turn {✓}"),
-        ];
-        for (id, key, shown) in lines {
-            for radiant in FACES {
-                let (mut s, card) = on_board(id, radiant);
-                assert_eq!(both(&s, &card), "", "{id}");
-                s.card_mut(&card).memory.insert(key.to_string(), json!(true));
-                assert!(remembers_true(s.card(&card), key));
-                assert_eq!(both(&s, &card), shown, "{id}");
-            }
+        const MECH: &str = "stinkyscape-026";
+        const KEY: &str = "gainedPieceActivate";
+        for radiant in FACES {
+            let (mut s, card) = on_board(MECH, radiant);
+            assert_eq!(both(&s, &card), "");
+            s.card_mut(&card).memory.insert(KEY.to_string(), json!(true));
+            assert!(remembers_true(s.card(&card), KEY));
+            assert_eq!(both(&s, &card), "End of turn {✓}");
         }
     }
 

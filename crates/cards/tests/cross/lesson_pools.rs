@@ -42,7 +42,7 @@ const NAMES_A_HELD_CARD: &[&str] = &[
 ];
 /// A held card another card's text names, so it reaches a game wherever that card stands: Toxopid
 /// with each Crawler (S+ #120); Jogg's Box (C+ #47) with The Enigmata, a Terminus token that casts it
-/// by name each turn (a launch of The Last Voyage's, R4783030).
+/// by name each turn (a launch of No Turning Back's, R4783030).
 const NAMED_BY_A_CARD_IN_PLAY: &[(&str, &str)] =
     &[("stinkyscapeplus-121", "stinkyscapeplus-120"), ("classicplus-047", "stinkyscapeplus-t-the-enigmata")];
 

@@ -349,8 +349,8 @@ Durability left (R9458000).
 A rest-of-game effect either side holds (`ModifierKind::StartOfTurnEffect`, R458) counts over the same turns
 at the same share (R9020000): `held_effects_worth` prices one firing at `AI_EVAL.start_of_turn_effect` over
 `AI_HELD_EFFECT_FLAT_FIRINGS` (1.5), leaves out the first turn once the effect has run, since the reply played
-that firing, and counts S+ #82's only at the turns it fires on. Outside a decision, in `GREEDY_EVAL` and for
-VG #97's hunt (`AI_FLAT_HELD_EFFECTS`) each effect keeps the flat weight. In a decision one firing counts what it
+that firing, and counts S+ #82's only at the turns it fires on. Outside a decision and in `GREEDY_EVAL`
+each effect keeps the flat weight. In a decision one firing counts what it
 gives instead (R9127000): last of the root's probes, within `AI_HELD_EFFECT_PROBE_NODES`, `held_effect_prices`
 fires each effect either player holds up to `AI_HELD_EFFECT_SAMPLES` times on a sandbox copy and keeps the
 median gain, keyed by holder, card face and step, then does the same for what each castable

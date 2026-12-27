@@ -139,9 +139,9 @@
   "vainglorious-096": { cast: { motif: "conjure" }, aura: { look: "arcane", scope: "zone" } }, // Hero's Journey
   "vainglorious-096-1": { cry: { motif: "rise" } }, // The Last Hero
   "vainglorious-096-2": { cry: { motif: "conjure" } }, // Heir of the Last Light
-  "vainglorious-097": { cry: { motif: "rise" } }, // Deathstalker Dario
+  "vainglorious-097": { cry: { motif: "rise" } }, // Apex Predator Dario
   "vainglorious-097-1": { death: { motif: "send" } }, // MOUSE
-  "vainglorious-097-2": { cast: { motif: "conjure" }, aura: { look: "arcane", scope: "zone" } }, // build-a-companion
+  "vainglorious-097-2": { cast: { motif: "bolt" }, activate: { motif: "conjure" } }, // Mimicked Deathstalker
   "vainglorious-098": { cast: { motif: "conjure" } }, // ICE
   "vainglorious-099": { cast: { motif: "conjure" } }, // Glory
   "vainglorious-100": { cry: { motif: "conjure" } }, // Street Magician
@@ -168,6 +168,7 @@
   "vainglorious-121": { cast: { motif: "conjure" }, aura: { look: "arcane", scope: "zone" } }, // Cull
   "vainglorious-122": { cry: { motif: "conjure" } }, // Questing Adventurer
   "vainglorious-123": { cry: { motif: "conjure" } }, // Commander of the Guard
+  "vainglorious-123-1": "none: keywords only", // Guard Protector
   "vainglorious-124": { cry: { motif: "conjure" } }, // Songbird
   "vainglorious-125": "none: its trigger (Whenever this attacks) is a whenAttacks hook, which no effects table keys yet (R5189001); its Allure shows the pink mark", // Blackfeather
   "vainglorious-126": { cast: { motif: "rise" }, aura: { look: "arcane", scope: "zone" } }, // Entrench

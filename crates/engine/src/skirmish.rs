@@ -13,10 +13,11 @@ use crate::position::{BuildExtras, GamePosition, build_with, check_bounds};
 use crate::rng::Rng;
 use crate::script::EngineSink;
 use crate::state::{
-    AppliedAction, CardInstance, EngineError, Exertion, GameState, find_instance, find_instance_mut,
+    AppliedAction, CardInstance, EngineError, Exertion, GameState, StarshipPieceRecord, find_instance,
+    find_instance_mut,
 };
 use crate::triggers::{SettleOptions, settle};
-use crate::wire::{ActionType, AttackHealth, GameEvent, PLAYER_IDS, PlayerId, Row};
+use crate::wire::{ActionType, AttackHealth, GameEvent, PLAYER_IDS, PerPlayer, PlayerId, Row};
 use crate::zones::{active_units_of, is_carried, slot_of};
 
 /// R9251000: what a card's faces print in a skirmish.
@@ -35,6 +36,22 @@ pub struct FaceNumbers {
 /// `FaceNumbers` by card id.
 pub type SkirmishNumbers = BTreeMap<String, FaceNumbers>;
 
+/// R9253000: a side's Starship while it waits off the board.
+#[derive(Serialize, Deserialize, Clone, Debug, Default, PartialEq, Eq, Hash)]
+#[cfg_attr(
+    feature = "ts",
+    derive(ts_rs::TS),
+    ts(export, export_to = "../../../apps/web/src/wire/generated/")
+)]
+#[serde(rename_all = "camelCase", default)]
+pub struct WaitingStarship {
+    /// Oldest first.
+    pub pieces: Vec<StarshipPieceRecord>,
+    /// A card asked for its launch before the side's last Unit is gone.
+    pub asked: bool,
+    pub launched: bool,
+}
+
 #[derive(Serialize, Deserialize, Clone, Debug, Default, PartialEq, Eq, Hash)]
 #[cfg_attr(
     feature = "ts",
@@ -47,6 +64,13 @@ pub struct Skirmish {
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     #[cfg_attr(feature = "ts", ts(as = "Option<SkirmishNumbers>", optional))]
     pub numbers: SkirmishNumbers,
+    #[serde(default, skip_serializing_if = "none_waits")]
+    #[cfg_attr(feature = "ts", ts(as = "Option<PerPlayer<WaitingStarship>>", optional))]
+    pub starships: PerPlayer<WaitingStarship>,
+}
+
+fn none_waits(starships: &PerPlayer<WaitingStarship>) -> bool {
+    *starships == PerPlayer::default()
 }
 
 pub fn is_skirmish(state: &GameState) -> bool {
@@ -67,7 +91,10 @@ pub fn build_skirmish(position: &GamePosition, numbers: SkirmishNumbers) -> Resu
     position.p2.mana = Some(0);
     check_bounds(&position)?;
     let extras = BuildExtras {
-        skirmish: Some(Skirmish { steps: 0, numbers }),
+        skirmish: Some(Skirmish {
+            numbers,
+            ..Skirmish::default()
+        }),
         ..BuildExtras::default()
     };
     let mut state = build_with(&position, &extras)?;
@@ -190,4 +217,55 @@ pub fn attack(state: &mut GameState, attacker_id: &str, target_id: &str) -> Resu
     step(state, attacker.controller, ActionType::Attack, |sink| {
         declare_attack(sink, &attacker, &target)
     })
+}
+
+/// R9253000: whether `player`'s Starship launches now: no Unit left, a card asked, or one that needs no more
+/// pieces than it has; and there is a zone for it.
+fn launch_is_due(state: &GameState, player: PlayerId) -> bool {
+    let Some(waiting) = state
+        .skirmish
+        .as_ref()
+        .map(|skirmish| &skirmish.starships[player])
+    else {
+        return false;
+    };
+    if waiting.launched || waiting.pieces.is_empty() {
+        return false;
+    }
+    let fighters = fighters_of(state, player);
+    let enough = |unit: &&CardInstance| {
+        crate::scripts::flags_of(state, unit)
+            .launches_starship_at
+            .is_some_and(|n| {
+                let n = crate::params::declared_or(state, unit, LAUNCH_PARAM, n);
+                waiting.pieces.len() >= n.max(1) as usize
+            })
+    };
+    (waiting.asked || fighters.is_empty() || fighters.iter().any(enough))
+        && crate::starship::open_starship_zone(state, player).is_some()
+}
+
+/// The declared number of `StaticFlags.launches_starship_at`.
+const LAUNCH_PARAM: &str = "threshold";
+
+/// R9253000: launches `player`'s waiting Starship if it is due, once a skirmish. Whether it did.
+pub fn launch_waiting(state: &mut GameState, player: PlayerId) -> bool {
+    launch_is_due(state, player)
+        && step(state, player, ActionType::Activate, |sink| {
+            crate::starship::launch_waiting(sink, player);
+            Ok(())
+        })
+        .is_ok()
+}
+
+/// R9253001: `player`'s burning Units take their Burn. Whether any burned.
+pub fn burn_side(state: &mut GameState, player: PlayerId) -> bool {
+    fighters_of(state, player)
+        .iter()
+        .any(|unit| crate::afflictions::burn_on(unit) > 0)
+        && step(state, player, ActionType::EndTurn, |sink| {
+            crate::afflictions::tick_burn_at_turn_end(sink, player);
+            Ok(())
+        })
+        .is_ok()
 }

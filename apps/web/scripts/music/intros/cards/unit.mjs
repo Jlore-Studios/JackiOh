@@ -227,7 +227,7 @@ export const CARDS = [
   { card: "vainglorious-096-1", family: "anthem", name: "The Last Hero", set: "Vainglorious", type: "Unit", tags: ["Heroic", "Token"], rarity: "Mythic" },
   // #8015
   // Disciple names no family: monster, a stalker's lurch.
-  { card: "vainglorious-097", family: "monster", name: "Deathstalker Dario", set: "Vainglorious", type: "Unit", tags: ["Disciple"], rarity: "Legendary" },
+  { card: "vainglorious-097", family: "monster", name: "Apex Predator Dario", set: "Vainglorious", type: "Unit", tags: ["Disciple"], rarity: "Legendary" },
   {
     // Token names no family: heist, a scurrying mouse.
     card: "vainglorious-097-1", family: "heist", name: "MOUSE", set: "Vainglorious", type: "Unit", tags: ["Token"], rarity: "Legendary",

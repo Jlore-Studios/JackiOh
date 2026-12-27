@@ -12,9 +12,9 @@ The numbers and texts below are only right if these hold. Each needs a ruling be
 4. **Flying and Evasive mean "attacked last".** As printed, only Flying or Ranged Units can attack a Flying Unit and nothing can attack an Evasive one, so one of them left alone forces a tie. Here others attack them once nothing else is left.
 5. **Rush and Charge** matter only for a Unit summoned during combat: it attacks at once.
 6. **Lifesteal** heals the Unit itself, since the hero is not there.
-7. **Burn** ticks once, after the next attack anyone makes. **Freeze** costs a Unit its next attack. Nothing in this pool applies Toxic.
-8. **Trample** sends the excess to the Units beside the target, since there is no hero behind them.
-9. **Starship.** Pieces that die fuse at their base stats, as today. The Starship waits off the board and launches free when your last Unit dies. It works once a combat.
+7. **Burn** ticks once, after its side's turn to attack (R9253001). **Freeze** costs a Unit its next attack. Nothing in this pool applies Toxic.
+8. **Trample** does nothing here, since there is no hero behind the target: Mulch Muncher has Cleave instead.
+9. **Starship.** Pieces that die fuse at their Battlegrounds stats, without what they gained. The Starship waits off the board and launches free when your last Unit dies. It works once a combat (R9253000).
 10. **Summoned copies** never count toward a triple and sell for 0. Otherwise Duplicating Felinors gives a triple in two buys.
 11. **A Radiant** has double the Battlegrounds stats and, by default, its printed Radiant text. Every card already has that face and its art.
 12. **A combat report.** A few cards act in the next shop on what happened in the fight (who died, how many, who won): Spark Plug, Felinor Forager, Scrap Prototype, Shadowstep, Insurance Fraud, Nine-Lives Accountant, Scandalous Top Hat, and the augments Last Words, Cull, Recycling Initiative and Hostile Takeover. The fight must hand the shop those facts.
@@ -77,7 +77,7 @@ Ships, and the parts that become one. **Play pattern:** Field Starship Pieces, l
 - **Members:** More Padding (T1), Ultralight Chassis (T1), Shield Booster (T1), Felinor Containment Chamber (T2), Spacemine (T2), Flaming Rounds (T2), Shield Amplifier (T2), Stratos (T2), Servo Surge (T3), Ultra Capacitor (T3), Hull Booster (T3), RR-5000 (T4), Reality Stabilizer (T4), Overdrive Module (T4), Starport (T4), Starfleet Commander (T5), Trila 3 (T5), Paragon mk2 (T5), Splicing Matrix (T6), Paragon-X (T6)
 - **New:** Salvage Tug, Keel Layer
 
-### Monster (Battlegrounds-only, 20 Units + 3 new)
+### Beast (Battlegrounds-only, 20 Units + 3 new)
 
 Everything with teeth. **Play pattern:** Attack first, grow on kills, attack again.
 
@@ -111,10 +111,10 @@ Tatches the Totem counts as every tribe. Felinor Containment Chamber and Felinor
 | Plagiarized: Patient Machine | Plagiarized | 4/4 | Dormant for 1 round. | restat | as is, new data |
 | More Padding | Fleet | 3/3 | Starship Piece | as printed | as is |
 | Ultralight Chassis | Fleet | 3/1 | Starship Piece, Rush | as printed | as is |
-| Shield Booster | Fleet | 1/1 | Starship Piece, Divine Shield, Armor 1 | as printed | as is |
-| A Wee Whelp | Monster | 2/1 | The first time this destroys a Unit, gain +4/+4. | restat | as is, new data |
-| Jewelosco Scarab | Monster | 1/1 | Cry: Discover a Tier 1 tavern spell. | rewrite | NEW |
-| Sheeople | Monster | 1/2 | When you sell this, get a Sheep Token. | rewrite | NEW |
+| Shield Booster | Fleet | 2/1 | Starship Piece, Divine Shield, Armor 1 | restat | as is |
+| A Wee Whelp | Beast | 2/1 | The first time this destroys a Unit, gain +4/+4. | restat | as is, new data |
+| Jewelosco Scarab | Beast | 1/1 | Cry: Discover a Tier 1 tavern spell. | rewrite | NEW |
+| Sheeople | Beast | 1/2 | When you sell this, get a Sheep Token. | rewrite | NEW |
 
 ### Tier 2
 
@@ -134,9 +134,9 @@ Tatches the Totem counts as every tribe. Felinor Containment Chamber and Felinor
 | Flaming Rounds | Fleet | 3/2 | Starship Piece · Damage also Burns 2. | restat | as is |
 | Shield Amplifier | Fleet | 1/2 | Starship Piece, Divine Shield · After this survives an attack, gain +2/+2. | restat | as is |
 | Stratos | Fleet | 2/1 | Flying, Ranged | restat | as is |
-| Boulder Fist Ogre | Monster | 4/4 | Rush | restat | as is |
-| Space Invader | Monster | 2/2 | Start of combat: Summon a copy of this. | as printed | as is, new timing |
-| Lone Drifter | Monster | 2/2 | Has +3/+3 while all your Unit zones are full. | restat | as is, new data |
+| Boulder Fist Ogre | Beast | 4/4 | Rush | restat | as is |
+| Space Invader | Beast | 2/2 | Start of combat: Summon a copy of this. | as printed | as is, new timing |
+| Lone Drifter | Beast | 2/2 | Has +4/+4 while all your Unit zones are full. | restat | as is, new data |
 | Chosen by the Sun | – | 2/3 | Divine Shield | restat | as is |
 | I'M WILL BE YOUR DOOM | – | 4/7 | Rush · Start of combat: Summon a Ready… I'm for your opponent. | rewrite | NEW |
 | Tatches the Totem | All | 2/2 | Counts as every tribe. | rewrite | NEW |
@@ -157,11 +157,11 @@ Tatches the Totem counts as every tribe. Felinor Containment Chamber and Felinor
 | Plagiarized: Overparameterized | Plagiarized | 5/5 | Costs (1) less gold for each other friendly Plagiarized Unit, down to (0). | rewrite | NEW |
 | Servo Surge | Fleet | 3/3 | Starship Piece, Windfury | restat | as is |
 | Ultra Capacitor | Fleet | 2/3 | Starship Piece · When launched, your Starship gains +2/+2 for each other Starship Piece fused into it. | restat | as is, new data |
-| Hull Booster | Fleet | 2/4 | Starship Piece, Armor 2 | restat | as is |
-| Corpse Eater | Monster | 2/3 | Whenever another friendly Monster dies, gain +2/+2. | rewrite | NEW |
-| Vicious Fledgeling | Monster | 3/3 | After this destroys a Unit, gain a random combat keyword. | rewrite | NEW |
-| Direwolf | Monster | 4/2 | Rush, Frenzy, First Strike | restat | as is |
-| Moths to the Flame | Monster | 1/9 | Pierce · Start of combat: All enemy Units attack this. | restat | as is, new timing |
+| Hull Booster | Fleet | 3/3 | Starship Piece, Armor 2 | restat | as is |
+| Corpse Eater | Beast | 2/3 | Whenever another friendly Beast dies, gain +2/+2. | rewrite | NEW |
+| Vicious Fledgeling | Beast | 3/3 | After this destroys a Unit, gain a random combat keyword. | rewrite | NEW |
+| Direwolf | Beast | 4/2 | Rush, Frenzy, First Strike | restat | as is |
+| Moths to the Flame | Beast | 1/9 | Pierce · Start of combat: All enemy Units attack this. | restat | as is, new timing |
 | Nuestro hogar, nuestras tumbas | – | 2/3 | Taunt, Reborn | rewrite | none needed |
 | Flame Tongue Totem | – | 0/4 | Aura: Adjacent Units have +2 Attack. | restat | as is, new data |
 | The Banisher | – | 2/2 | Whenever this damages a Unit, exile that Unit. | restat | as is |
@@ -186,10 +186,10 @@ Tatches the Totem counts as every tribe. Felinor Containment Chamber and Felinor
 | Reality Stabilizer | Fleet | 3/8 | Starship Piece, Immutable, Taunt | restat | as is |
 | Overdrive Module | Fleet | 4/4 | Starship Piece, Reborn | rewrite | none needed |
 | Starport | Fleet | 2/6 | Starship Piece · End of turn: Add a random Starship Piece of your tavern tier or lower to your hand. | rewrite | NEW |
-| The Propagation's Wasp | Monster | 2/3 | After this attacks, summon a copy of this and gain Flying. | restat | as is |
-| Rampaging Rhino | Monster | 4/7 | Rush, Windfury | rewrite | none needed |
-| Recessive Replicators | Monster | 4/4 | The first time a friendly Unit dies, gain “Death: Resummon that Unit.” | as printed | as is |
-| Gargantuar | Monster | 8/9 | After this attacks, Freeze this. · The first time this falls below half Health, summon an Imp. | restat | as is |
+| The Propagation's Wasp | Beast | 2/3 | After this attacks, summon a copy of this and gain Flying. | restat | as is |
+| Rampaging Rhino | Beast | 4/7 | Rush, Windfury | rewrite | none needed |
+| Recessive Replicators | Beast | 4/4 | The first time a friendly Unit dies, gain “Death: Resummon that Unit.” | as printed | as is |
+| Gargantuar | Beast | 8/9 | After this attacks, Freeze this. · The first time this falls below half Health, summon an Imp. | restat | as is |
 | 4-mana 7/7 | – | 7/7 |  | rewrite | NEW |
 | Jilliax | – | 3/3 | Rush, Taunt, Lifesteal, Divine Shield | restat | as is |
 | Keymaster Keenus | – | 2/2 | Equip · Cry: Gain 3 random combat keywords. | rewrite | NEW |
@@ -202,7 +202,7 @@ Tatches the Totem counts as every tribe. Felinor Containment Chamber and Felinor
 | Human Harbinger | Human | 5/6 | Taunt · Aura: Your other Humans have +2/+2. · Death: Summon a Human Harbinger Prime. | rewrite | NEW |
 | Bloodforged Crusader | Human | 3/4 | Cry: For the rest of the game, your Humans have +1/+1. | rewrite | NEW |
 | Rush Token Boss | Human | 4/7 | Start of combat: Summon a Rush Token. Each attacks a random enemy Unit. | restat | as is, new timing |
-| Starfleet Commander | Human, Fleet | 5/6 | First Strike · Your Starship can launch as soon as 3 Starship Pieces are in it. | rewrite | NEW |
+| Starfleet Commander | Human, Fleet | 5/6 | First Strike · Your Starship launches as soon as it has 3 Starship Pieces. | rewrite | NEW |
 | Shrinking Felinor | Felinor | 9/9 | Death: Summon a Shrinking Felinor with this Unit's base stats −3/−3. | as printed | as is |
 | "Miss" Mrow | Felinor | 1/1 | Can't attack · Death: Steal the Unit that destroyed this. | as printed | as is |
 | Felinor Reanimator | Felinor | 3/5 | Death: Resummon the first 2 Felinors that died this combat, except Felinor Reanimators. | rewrite | NEW |
@@ -211,10 +211,10 @@ Tatches the Totem counts as every tribe. Felinor Containment Chamber and Felinor
 | Plagiarized: Assault Mainframe | Plagiarized | 4/8 | Taunt · Aura: Your Created Units have +2/+2. | restat | as is |
 | Trila 3 | Fleet | 6/5 | Starship Piece, Windfury, Ranged | restat | as is |
 | Paragon mk2 | Fleet | 7/2 | Charge, Flying, Ranged, Divine Shield | restat | as is |
-| Krul | Monster | 2/10 | Rush, Windfury, Frenzy · After this attacks, gain +1 Attack. | restat | as is |
-| Carnivorous Cube | Monster | 4/6 | Cry: Tribute another friendly Unit and remember it. · Death: Summon 2 copies of it. | as printed | as is, new data |
-| Twin Tyrant | Monster | 5/9 | Start of combat: Deal 4 damage to two different random enemy Units. | restat | as is, new timing |
-| Mulch Muncher | Monster | 4/4 | Trample · Has +1/+1 for each tavern spell you've played this game. | rewrite | NEW |
+| Krul | Beast | 2/10 | Rush, Windfury, Frenzy · After this attacks, gain +1 Attack. | restat | as is |
+| Carnivorous Cube | Beast | 4/6 | Cry: Tribute another friendly Unit and remember it. · Death: Summon 2 copies of it. | as printed | as is, new data |
+| Twin Tyrant | Beast | 5/9 | Start of combat: Deal 4 damage to two different random enemy Units. | restat | as is, new timing |
+| Mulch Muncher | Beast | 4/4 | Cleave · Has +1/+1 for each tavern spell you've played this game. | rewrite | NEW |
 | Unan | – | 2/14 | Armor 1 · Aura: Lethal damage your other Units would take is redirected to this. | restat | as is |
 | Armory | – | 0/7 | Can't attack · Aura: Your other Units have Armor +2. | rewrite | NEW |
 
@@ -229,9 +229,9 @@ Tatches the Totem counts as every tribe. Felinor Containment Chamber and Felinor
 | Plagiarized: Phoenix Protocol | Plagiarized | 7/7 | Reborn · Start of combat: Give your other Units Reborn. | as printed | as is, new timing |
 | Plagiarized: Model Collapse | Plagiarized | 8/8 | Start of combat: Give enemy Units −3/−3, to a minimum of 1 Health. | rewrite | NEW |
 | Splicing Matrix | Fleet | 4/4 | Starship Piece · When launched, summon a copy of its Starship. | restat | as is |
-| Paragon-X | Fleet | 10/3 | Immutable, Evasive, Charge, Flying, Ranged, Divine Shield | restat | as is, new data |
-| High Evolutionary | Monster | 7/7 | Aura: Attack and Health gains on your Monsters are doubled. | rewrite | NEW |
-| Blackclaw | Monster | 6/16 | Armor 3 · Damage also Burns that much. | rewrite | NEW |
+| Paragon-X | Fleet | 10/3 | Immutable, Immune to Spells, Evasive, Charge, Flying, Ranged, Divine Shield | restat | as is, new data |
+| High Evolutionary | Beast | 7/7 | Start of combat: Double the Attack and Health your Beasts have gained. | rewrite | NEW |
+| Blackclaw | Beast | 6/16 | Armor 3 · Damage Burns. | rewrite | NEW |
 | Z'Zoth | – | 6/8 | Start of combat: Trigger each friendly Unit's Death. | rewrite | NEW |
 | A'Zoth | – | 8/6 | End of turn: Trigger the Cry of each adjacent Unit, with random targets. | rewrite | NEW |
 
@@ -322,12 +322,12 @@ The first six are the existing hero portraits; the rest are recurring characters
 | KY | 6 | Powers of Two | passive | On rounds 2, 4, 8 and 16, Discover a Unit one tier above your tavern. | planning / high tiers |
 | Yile, Acceleration Supremacist | 8 | Already Moving | passive | Raising your tavern's tier costs 2 less gold. Each time you do, lose 2 Health. | fast tiers |
 | Silly Silas | 4 | Change Places | 1 | Swap a friendly Unit with a Unit in the shop of the same tier or lower. | flexible / Cries |
-| J-lease | 4 | EX-pedition | passive | After every 4th refresh, add a random Monster of your tavern tier or lower to your hand. | refreshing / Monsters |
+| J-lease | 4 | EX-pedition | passive | After every 4th refresh, add a random Beast of your tavern tier or lower to your hand. | refreshing / Beasts |
 | Jazakus | 4 | Custom Potion | 1 | Discover 1 of 3 Potions for your next combat: your Units have +2 Attack, +3 Health, or Pierce. | combat planning |
 | Zoomerbin Oomen | 5 | Under the Ramp | 1 | Arm a random Trap of your tavern tier or lower. It is hidden from you too. | backrow |
 | Zephrys | 2 | Three Wishes | 0 | 3 times per game: Discover the perfect Unit. (Each option completes a pair or shares a tribe with your board.) | triples / any tribe |
 | xxFreshJack | 3 | Own Ship | passive | You start every combat with a Starship holding an X/X Padding. X is your tavern tier. | Fleet / last stand |
-| Drake Breeder | 3 | Crossbreed | 2 | Fuse two friendly Monsters. Usable every third turn. | Monsters / fusion |
+| Drake Breeder | 3 | Crossbreed | 2 | Fuse two friendly Beasts. Usable every third turn. | Beasts / fusion |
 | Yates | 5 | M-O-U-S-E | passive | Each card you buy gives you one letter you still need from its name: M, O, U, S or E. With all five, Discover a Unit of your tavern tier and start again. | buying many cards |
 
 ## Augments
@@ -391,9 +391,9 @@ Named after an existing card on purpose: Stimmycheck, Midlane Menace, Cull, Recy
 
 | Card | Type | Tribe | Tier | Gold | Stats | Text | Gap it fills |
 |---|---|---|---|---|---|---|---|
-| **NEW** Litter Runt | Unit | Monster | 2 | 3 | 1/2 | Death: Summon two 1/1 Runts. | Monsters had nothing that dies cheaply for Corpse Eater to feed on. |
-| **NEW** Alpha's Understudy | Unit | Monster | 3 | 3 | 2/3 | After you play another Monster, give it and this +1/+1. | Monsters had no reason to be bought together: no existing card names the group. |
-| **NEW** Apex Committee | Unit | Monster | 5 | 3 | 5/6 | After a friendly Monster destroys a Unit, your Monsters gain +2/+1. | A tribe-wide payoff for killing, before tier 6. |
+| **NEW** Litter Runt | Unit | Beast | 2 | 3 | 1/2 | Death: Summon two 1/1 Runts. | Beasts had nothing that dies cheaply for Corpse Eater to feed on. |
+| **NEW** Alpha's Understudy | Unit | Beast | 3 | 3 | 2/3 | After you play another Beast, give it and this +1/+1. | Beasts had no reason to be bought together: no existing card names the group. |
+| **NEW** Apex Committee | Unit | Beast | 5 | 3 | 5/6 | After a friendly Beast destroys a Unit, your Beasts gain +2/+1. | A tribe-wide payoff for killing, before tier 6. |
 | **NEW** Salvage Tug | Unit | Fleet | 3 | 3 | 2/3 | Starship Piece · Cry: Discover a Starship Piece of your tavern tier or lower. | No existing Fleet Cry works in a shop. |
 | **NEW** Keel Layer | Unit | Fleet | 5 | 3 | 4/6 | Your Starship Pieces keep their stat gains when they fuse into your Starship. | By the existing rule a piece fuses at its base stats, so shop buffs are lost. |
 | **NEW** Plagiarized: Group Project | Unit | Plagiarized | 4 | 3 | 3/4 | End of turn: Give your other Plagiarized Units +1/+1. | Every existing Plagiarized Unit scales alone; none helps another. |

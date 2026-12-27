@@ -24,6 +24,7 @@ interface Auth {
 
 const source = read("infra/amplify/amplify.jsonc");
 const config = JSON5.parse(source) as {
+  deploy?: unknown;
   backend?: { auth?: unknown };
   env: Record<string, { backend?: { auth: Auth } }>;
 };
@@ -35,8 +36,12 @@ const PAGES: Record<string, string> = {
 
 describe("infra/amplify/amplify.jsonc", () => {
   it("#9324 has no settings an environment could inherit by accident", () => {
-    expect(config.backend?.auth).toBeUndefined();
+    expect(config.backend).toEqual({});
     expect(config.env.staging?.backend).toBeDefined();
+  });
+
+  it("#9324 deploys a placeholder page, without which Amplify refuses the backend", () => {
+    expect(config.deploy).toEqual({ install: "true", build: "true", output_directory: "public" });
   });
 
   it("#5726 names each secret and never holds one", () => {

@@ -61,6 +61,9 @@ pub mod ky_test_bank;
 /// Stinkyscape #4.2 KY's Last Exam's problem bank (R1870002).
 pub mod ky_last_exam_bank;
 
+/// R9253003: the Beasts of the Battlegrounds mode, by card.
+pub mod battlegrounds_beasts;
+
 pub mod census;
 
 /// R7619000: "The first time …, …", once a stay on the field.
@@ -68,6 +71,12 @@ pub(crate) mod first_time;
 
 /// R8855000: the live counts of a card's text, for its `preview`.
 pub(crate) mod live_counts;
+
+/// R9652001: a Disciple's add.
+pub(crate) mod disciples;
+
+/// R767000: the Disciple scripts before issue #9652.
+mod before_9652;
 
 mod history;
 

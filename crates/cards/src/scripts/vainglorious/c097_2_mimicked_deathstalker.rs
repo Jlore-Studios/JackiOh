@@ -1,7 +1,10 @@
-//! SPEC §8.16 VG #97.2 build-a-companion (R5865100, R7758000, R7782005; §6.3, R77, R352, R380, R387, R5238000).
+//! SPEC §8.16 VG #97.2 Mimicked Deathstalker (R5865100, R7758000, R7782005, R9652008; §6.3, R59, R77, R352, R380, R387,
+//! R5238000, R346).
+//! A Field Spell token of #81. Cry: the declared `damage` to each enemy Unit, with Pierce (`damage_all`).
 //! Activate, once a turn: two chained Discovers of non-token Humans at or under the declared `humanCost` (R65)
 //! (Radiant: going in Radiant, R469), fused into one hand card at (0) (R352's free price) with Temporary 1
 //! (`fuse_cards`' `temporaryCount`, R7782005).
+//! Until issue #9652 this id was build-a-companion, the Activate alone (`script_before_9652`, R767000).
 
 use jackioh_engine::effects::{chosen_options, discover_from_catalog, fuse_cards};
 use jackioh_engine::prelude::*;
@@ -45,7 +48,7 @@ fn picked(ctx: &mut EffectContext<'_>, radiant: bool) -> Vec<Effect> {
     vec![fuse_cards(json_as(args))]
 }
 
-fn face(radiant: bool) -> Script {
+fn companion(radiant: bool) -> Script {
     Script {
         activations: vec![ActivationDecl {
             id: "buildACompanion".to_string(),
@@ -64,10 +67,32 @@ fn face(radiant: bool) -> Script {
     }
 }
 
+fn face(radiant: bool) -> Script {
+    Script {
+        cry: Some(hook(|ctx| {
+            vec![damage_all(json_as(json!({
+                "amount": param(&*ctx, "damage"),
+                "side": "enemy",
+                "heroes": false,
+                "ignoreArmor": true,
+            })))]
+        })),
+        ..companion(radiant)
+    }
+}
+
 pub fn script() -> CardScripts {
     CardScripts {
         base: face(false),
         radiant: face(true),
+    }
+}
+
+/// R767000: build-a-companion.
+pub fn script_before_9652() -> CardScripts {
+    CardScripts {
+        base: companion(false),
+        radiant: companion(true),
     }
 }
 
@@ -104,8 +129,28 @@ mod tests {
         assert_eq!(fused.radiant, radiant);
     }
 
+    /// An Armor 3 Unit takes it whole; its caster's own Units and the enemy hero take none.
+    fn hits_every_enemy_unit(radiant: bool, amount: i32) {
+        const ARMORED: &str = "stand-in (1) 0/9 Armor 3";
+        const PLAIN: &str = "stand-in (1) 0/8";
+        let mut s = scenario(json!({
+            "p1": { "hand": [{ "def": ID, "radiant": radiant }], "field": [PLAIN], "mana": 10, "library": filler(4) },
+            "p2": { "field": [ARMORED, PLAIN], "library": filler(4) },
+        }));
+        let health = s.state().players.p2.hero.health;
+        s.play(ID, json!({}));
+        assert_eq!((s.unit_at(P2, 1).damage, s.unit_at(P2, 2).damage), (amount, amount));
+        assert_eq!(s.unit_at(P1, 1).damage, 0);
+        assert_eq!(s.state().players.p2.hero.health, health);
+    }
+
     mod base {
         use super::*;
+
+        #[test]
+        fn r9652008_its_cry_deals_2_with_pierce_to_each_enemy_unit() {
+            hits_every_enemy_unit(false, 2);
+        }
 
         #[test]
         fn r7782005_activate_fuses_two_discovered_humans_at_0_with_temporary_1() {
@@ -122,6 +167,11 @@ mod tests {
 
     mod radiant {
         use super::*;
+
+        #[test]
+        fn r9652008_its_cry_deals_4() {
+            hits_every_enemy_unit(true, 4);
+        }
 
         #[test]
         fn r7782005_radiant_fuses_two_humans_at_0_with_temporary_1() {

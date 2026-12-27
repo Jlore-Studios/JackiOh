@@ -81,6 +81,33 @@ const OUTSIDE_SHELL: Readonly<Record<string, string>> = {
   dailyGame: "a daily game's board (#3727)",
 };
 
+/** R9586000: the live screens, by their name in `paths`; every other path stays translatable. */
+const UNTRANSLATED: readonly string[] = [
+  "practice",
+  "tutorial",
+  "dungeon",
+  "assault",
+  "tower",
+  "towerInfiniteAssault",
+  "puzzles",
+  "puzzlesInfinite",
+  "puzzlesDaily",
+  "puzzlesRush",
+  "puzzlesBattle",
+  "puzzlesHall",
+  "hotseat",
+  "match",
+  "series",
+  "watch",
+  "duos",
+  "lobby",
+  "dailyGame",
+  "duosDev",
+  "fxGallery",
+  "puzzleDev",
+  "battlegroundsDev",
+];
+
 function serve(over: Parameters<typeof meBody>[0] = {}): StubServer {
   return stubServer((call) => {
     if (call.path === "/api/auth/me") return { status: 200, body: meBody(over) };
@@ -109,7 +136,7 @@ afterEach(() => {
 
 describe("R3728000 which screens the shell holds", () => {
   it(
-    "R3728000 R7326001 R7363000 every path in paths renders inside the shell unless it is a board (practice's setup aside), the series screen or a dev screen, and in one main landmark either way",
+    "R3728000 R7326001 R7363000 R9586000 every path in paths renders inside the shell unless it is a board (practice's setup aside), the series screen or a dev screen, in one main landmark either way, which refuses page translation on a live screen",
     () => {
       signIn("tok-walk");
       serve();
@@ -126,9 +153,13 @@ describe("R3728000 which screens the shell holds", () => {
         expect(menuShellOn(currentPath()), name).toBe(inside);
         // R7363000: the shell's column, else the app's own wrapper, is the page's one `main`.
         expect(document.querySelectorAll("main"), name).toHaveLength(1);
+        // R9586000: a live screen's root, and `body` for what is portalled out of it.
+        const translate = UNTRANSLATED.includes(name) ? "no" : null;
+        expect(document.querySelector("main")?.getAttribute("translate"), name).toBe(translate);
+        expect(document.body.getAttribute("translate"), name).toBe(translate);
         cleanup();
       }
-      for (const name of Object.keys(OUTSIDE_SHELL)) expect(Object.keys(paths), name).toContain(name);
+      for (const name of [...Object.keys(OUTSIDE_SHELL), ...UNTRANSLATED]) expect(Object.keys(paths), name).toContain(name);
 
       // A path nothing is at is a menu screen too: its way out is the shell's.
       at("/no-such-menu");

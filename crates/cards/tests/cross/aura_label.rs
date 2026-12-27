@@ -117,6 +117,8 @@ const NOT_AURA_FLAGS: &[(&str, &str)] = &[
     ("freezesDamaged", OWN),
     // R7759003: VG #44 Catherine's own count of her controller's Freezes and Vanillas.
     ("countsSubdued", OWN),
+    // R9652003: S+ #80 No Turning Back's own count of its controller's launches.
+    ("countsLaunches", OWN),
     // R9234000: TG #25 Trigor's name its death is counted under.
     ("deathName", OWN),
     // R7781010, R7781000: VG #96.2's "Can't be exiled" and #215.6 Hrimthurr's "Can't be Frozen".
@@ -164,6 +166,9 @@ const NOT_AURA_FLAGS: &[(&str, &str)] = &[
     ("answersTargetedSpells", ELSEWHERE),
     // R5239006: FvH #112.1 Recursion Module's graveyard play by Flashback, which runs no Cry.
     ("flashbackWithoutCry", ELSEWHERE),
+    // R9253000: BG #31 Starfleet Commander's and BG #43 Keel Layer's say in a waiting Starship.
+    ("launchesStarshipAt", TRIGGER),
+    ("keepsPieceGains", TRIGGER),
     // R5482005: FvH #112 Jilliax Deluxe's "X can be 0", read as it is played from a hand.
     ("xCanBeZero", KEYWORD),
     // R7203032: S #86 Prototype-X2's "Tribute X", chosen as it is played from a hand.
