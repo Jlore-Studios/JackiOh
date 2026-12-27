@@ -4214,8 +4214,8 @@ fn soak_past_taunts(
         if bodies.stands[i].health <= 0 || poisoned || exiled {
             unbound.extend(stopped);
         }
-        // R4402000, R3543003: Frenzy's fresh exertion brings its attacker's swings back to
-        // `attacks_per_turn`, each with the hit's own hero permission, before any Reborn body returns.
+        // R4402000, R3543003: Frenzy gives its attacker one swing back (R9659000), never past
+        // `attacks_per_turn`, with the hit's own hero permission, before any Reborn body returns.
         // R8389002: a Flail unit whose hero swing made the kill gets one back, the rest for Units.
         if let Some((attacker, attack, may_hit_hero)) = frenzied {
             let left = unbound
@@ -4223,7 +4223,7 @@ fn soak_past_taunts(
                 .filter(|(waiting, _, _)| waiting.id == attacker.id)
                 .count();
             let left = i32::try_from(left).unwrap_or(i32::MAX);
-            let fresh = attacks_per_turn_in(auras, attacker).saturating_sub(left);
+            let fresh = (attacks_per_turn_in(auras, attacker) - left).clamp(0, 1);
             let at_hero = hero_swings(attacker, fresh);
             unbound.extend((0..fresh).map(|n| (attacker, attack, may_hit_hero && n < at_hero)));
         }

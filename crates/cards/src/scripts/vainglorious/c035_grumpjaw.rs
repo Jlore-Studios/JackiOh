@@ -1,5 +1,5 @@
 //! SPEC §8.16 VG #35 Grumpjaw (R5865100, R5865208, R1850003, R5865851, R5865856, R9305001, R175, R349,
-//! R767000). Activate Attack, in place of an attack: Stack one declared other, mutable Unit of either side beneath
+//! R767000). Alt-Attack, in place of an attack: Stack one declared other, mutable Unit of either side beneath
 //! it (`hold_beneath`); unstacked, it returns to its owner (R5865851). Radiant also gives Grumpjaw that Unit's
 //! printed Attack and Health for good, a unit token's being the X/X it was summoned as, as it wears it (R175,
 //! R349, R9305001; `script_before_9305` reads its printed face).
@@ -52,9 +52,9 @@ fn swallow(ctx: &EffectContext<'_>, gains: bool, summoned: bool) -> Vec<Effect> 
 /// `summoned`: #9305's token stats (R9305001).
 fn face(gains: bool, summoned: bool) -> Script {
     let label = if gains {
-        "Activate Attack: Stack a Unit under this and gain its stats"
+        "Alt-Attack: Stack a Unit under this and gain its stats"
     } else {
-        "Activate Attack: Stack a Unit under this"
+        "Alt-Attack: Stack a Unit under this"
     };
     Script {
         activations: vec![ActivationDecl {
@@ -277,7 +277,7 @@ mod tests {
     }
 
     #[test]
-    fn r5865856_i4_reads_an_activate_attack_as_a_spent_attack() {
+    fn r5865856_i4_reads_an_alt_attack_as_a_spent_attack() {
         let s = board(false, json!([{ "def": ENEMY, "position": "ATK" }]));
         let grump = s.unit_at(P1, 1).id;
         let enemy = s.unit_at(P2, 1).id;

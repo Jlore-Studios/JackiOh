@@ -8,6 +8,8 @@ import {
   MATCH_OVER_CLOSE_CODE,
   SEAT_TAKEN_CLOSE_CODE,
   SPECTATOR_EMOTE_HAND_SIZE,
+  WS_CLOSE_ACCOUNT_FULL,
+  WS_CLOSE_ADDRESS_FULL,
   WS_PING_INTERVAL_SECONDS,
 } from "@jackioh/server-config";
 
@@ -415,6 +417,40 @@ describe("the co-op socket's reconnect", () => {
       h.runTimers();
     }
     expect(h.delays()).toEqual([...RECONNECT_DELAYS_MS, RECONNECT_DELAYS_MS.at(-1)]);
+  });
+
+  it.each([
+    ["account", WS_CLOSE_ACCOUNT_FULL],
+    ["address", WS_CLOSE_ADDRESS_FULL],
+  ] as const)("R9577001 a co-op socket the %s has no room for says so, keeps trying and forgets it at the first view", (full, code) => {
+    const h = harness();
+    h.client.connect();
+    expect(h.client.snapshot().full).toBeNull();
+    for (let round = 0; round < RECONNECT_DELAYS_MS.length + 1; round += 1) {
+      h.socket().open();
+      // Known through the next try too, so the words do not flicker while one opens.
+      expect(h.client.snapshot().full).toBe(round === 0 ? null : full);
+      h.socket().deliver({ type: "error", code: "forbidden", message: "too many" });
+      h.socket().drop(code, "too many");
+      expect(h.client.snapshot()).toMatchObject({ connection: "reconnecting", full });
+      expect(h.pending()).toBe(1);
+      h.runTimers();
+    }
+    expect(h.delays()).toEqual([...RECONNECT_DELAYS_MS, RECONNECT_DELAYS_MS.at(-1)]);
+
+    h.socket().open();
+    h.socket().deliver(view(1));
+    expect(h.client.snapshot()).toMatchObject({ connection: "open", full: null, error: null });
+  });
+
+  it("R9577001 a co-op drop for any other reason after a full refusal is an ordinary reconnect again", () => {
+    const h = harness();
+    h.client.connect();
+    h.socket().drop(WS_CLOSE_ADDRESS_FULL, "too many");
+    expect(h.client.snapshot().full).toBe("address");
+    h.runTimers();
+    h.socket().drop(1006);
+    expect(h.client.snapshot()).toMatchObject({ connection: "reconnecting", full: null });
   });
 
   it("R4250000 a co-op socket closed with 1011 after open climbs the backoff", () => {

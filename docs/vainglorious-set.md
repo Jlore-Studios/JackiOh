@@ -449,7 +449,7 @@ anything not listed (CLAUDE.md rule 3).
   card resolved with are kept as its own text, each cued by its key (R5865403). A cast is never Mighty: one option, its caster's pick, or at random for a random
   cast (R452).
 
-- **Activate Attack** (v5, Engine A). An Activate whose use stands in for one of the Unit's attacks: it is
+- **Alt-Attack** (v5, Engine A). An Activate whose use stands in for one of the Unit's attacks: it is
   offered only while the Unit could declare an attack (exerted, sick, Frozen or Can't attack bar it, as they
   bar an attack), and using it spends one attack as declaring one would (Windfury, "attacks N times" and
   every "may attack again" count it). It is not an attack: no attack trigger fires, no defender strikes back
@@ -529,10 +529,10 @@ reviews against the complete list; #214 Capacitor Plate's are v5's #92's.
 | 2 | Its text, Draw 4, runs on a play too; Cast on Discard casts it. Radiant: each card those draws put in the hand costs (2) less (`cost_mod`); a card cast on draw is not in the hand and gets nothing. |
 | 3 | Cast (E2) into the leftmost open unit zone; Radiant 18/18 with Rush (so it may attack the turn it is cast). |
 | 4 | Mobile Losers (4). Summons #4.1 to #4.5 left to right into its caster's open unit zones (Radiant: Radiant ones), skipping full or Locked zones (C+ #19 League of Losers' rule). |
-| 4.1 | "Only Legendary and Mythic cards can attack this": an attacker whose catalog rarity is Legendary or Mythic (Radiant: Mythic) may declare an attack on it; any other may not, a token included (its rarity is Token, B2.5). A forced attack (§6.3) is still bound by it. Spells, abilities and Activate Attack are not attacks. |
+| 4.1 | "Only Legendary and Mythic cards can attack this": an attacker whose catalog rarity is Legendary or Mythic (Radiant: Mythic) may declare an attack on it; any other may not, a token included (its rarity is Token, B2.5). A forced attack (§6.3) is still bound by it. Spells, abilities and Alt-Attack are not attacks. |
 | 4.2 | Jungle Mobile Loser. Can't attack, but at the end of its controller's turn it attacks (a forced attack, §6.3, whatever Can't attack says) the enemy whose attack the autopilot's trial on the same §10.7 scorer ranks best (`autopilot::best_forced_attack`, R7780002; the Pareto judge scores plays only), if any it may attack. |
 | 4.3 | Mid Mobile Loser. Cry: a coin flip (luck-based, §10.7); heads adds #98 ICE, tails #99 Glory, to its controller's hand (Radiant: Radiant). |
-| 4.4 | Support Mobile Loser. Activate Attack (A9): shuffles a Meditative #30.1 Love Bomb (Radiant: Radiant) into its controller's deck. |
+| 4.4 | Support Mobile Loser. Alt-Attack (A9): shuffles a Meditative #30.1 Love Bomb (Radiant: Radiant) into its controller's deck. |
 | 4.5 | Bot Mobile Loser. End of its controller's turn: Jade +1 (Radiant +2), the Jade counter (R962). |
 | 5 | The hero's max health and health go up by 10 (Radiant 20) while it acts; when it stops, max health goes down by 10 and health is lowered only as far as the new max (Hearthstone's aura rule). |
 | 6 | A Trap. A **damaging Spell** is one the catalog marks `dealsDamage` (R1748001, the existing mark R1859005's pools read). The Trap reveals as an opponent's damaging Spell is cast, before it resolves; its controller's Units and hero gain Armor 5 until the end of that turn (Radiant: Armor 10 until the end of its controller's next turn). The base face's "casts a spell" is the same damaging Spell that revealed it. |
@@ -560,7 +560,7 @@ reviews against the complete list; #214 Capacitor Plate's are v5's #92's.
 | 32 | Heal your hero 5, give it Armor 1, draw 1 (Radiant: 10, Armor 2, draw 2, Replenish 1 mana). |
 | 33 | Glaive: Crit 25 (Radiant 50) printed, with Cleave; each Cleave splash rolls its own crit (E1). |
 | 34 | Taka: "for 1 turn" is until its controller's next turn starts (R5237001's "for a turn"). Radiant has Evasive printed and no Cry. |
-| 35 | Grumpjaw. Activate Attack: one declared Unit, either side, not Immutable, is Stacked beneath it (`hold_beneath`, R1850003); Radiant also gives Grumpjaw the Unit's printed Attack and Health for good. When the pile unstacks, the held Unit returns to the field under its **owner's** control (the list's AI note). |
+| 35 | Grumpjaw. Alt-Attack: one declared Unit, either side, not Immutable, is Stacked beneath it (`hold_beneath`, R1850003); Radiant also gives Grumpjaw the Unit's printed Attack and Health for good. When the pile unstacks, the held Unit returns to the field under its **owner's** control (the list's AI note). |
 | 36 | Tanyay. The Grumpjaw is summoned on the opponent's side, then Allured (stolen back at the start of Tanyay's controller's next turn). Radiant: it comes Frozen. |
 | 37 | Ardan. Cry casts Stinkyscape #157 The Gauntlet (Radiant: its Radiant face) as a Cast (§6.3). "In The Gauntlet": Ardan stands in a unit zone The Gauntlet's aura traps; there it is Indestructible. |
 | 38 | Miho. Heroic with four options. Mighty costs no mana: it is on once its holder has been **Unlucky** five times (Radiant once) while Miho was in their hand, "Unlucky" being a luck-based card's final outcome that was not its best (the list's AI note: rerolls inside it don't count). Shingetsu marks 4 random cards of the opponent's hand; at the start of Miho's controller's next turn each marked card still in that hand is stolen. Unguarded: every countdown its controller's effects hold (a delay, a Dormant count, a timed buff, a quest's turns) moves a turn closer, and any that reaches 0 happens now. |
@@ -582,7 +582,7 @@ reviews against the complete list; #214 Capacitor Plate's are v5's #92's.
 | 59, 60, 65 | "Improved by Spell Damage": the number the text names grows by its controller's Spell Damage: #59's (1) more (and its cap of (4) does not move), #60's "(1) or less", #65's "3 times" (Engine B). |
 | 61 | Churnwalker (VG). Shipped Stinkyscape+ #7's chains (R3554007) as an aura while it stands. Radiant: a chained enemy takes twice the hit; the friendly split goes first to Armored Units ("smartly"), then evenly, rounded down. |
 | 62, 62.1 | Alternating Current: Activate Tributes one of its controller's Units and adds a Second Jolt stamped with that Unit's cost, Attack and Health as it stood. Second Jolt costs the stamp's cost, deals its Attack to a chosen target and heals its caster's hero its Health (Radiant: twice both). |
-| 63 | Kestrel. Activate Attack: "the path" is the lane Kestrel stands in, the enemy side's unit zone and backrow and then the enemy hero, in that order; each enemy there takes Kestrel's Attack. |
+| 63 | Kestrel. Alt-Attack: "the path" is the lane Kestrel stands in, the enemy side's unit zone and backrow and then the enemy hero, in that order; each enemy there takes Kestrel's Attack. |
 | 64 | Void Battery: Discover among the `dealsDamage` Spells of the pool's sets (R1859005's pool) that cost no more than the mana its controller has. |
 | 66 | Baron. The damage its attacks deal (its strike, Cleave's splash) is set aside and dealt at the start of its controller's next turn, to whatever stands then (each hit a §4.4 instance). It takes the defender's strike back as usual. |
 | 67 | Vox. After a hit Vox deals (attacking or striking back), the same amount jumps to a random Unit next to the hit one (a neighbouring lane's unit zone, or the backrow card in front of or behind it), and on, until no unhit neighbour is left (S+ #38 Arc's chain, R3554006, on an attack). |
@@ -680,7 +680,7 @@ reviews against the complete list; #214 Capacitor Plate's are v5's #92's.
 | 169 | Meta Plays. One random Unit of Roll Lock: Mid's six and one of Support's, Cries triggered; a linked pair (E27): when either dies, the other is destroyed. |
 | 170 | Gachaholics Anonymous. Activate (once a turn): a random luck-based card (E19) with Disenchant; "sometimes" is half the time (a luck-based flip, so Lucky helps), Lucky +1 (Radiant: +1 to +5 at random). |
 | 171 | Swear Roll. S #163 Swear Loyalities' shape over the Roll Locks: choose one of #163 to #167, add it to hand, then exile every card in its caster's hand and deck that is another Roll Lock or one of another Roll Lock's six Units. The list prints no Radiant face: it adds a Radiant one. |
-| 172 | Crystal Miner. Cry: from now, the Marketplace's offers include Vainglorious cards (E20) for both players. Activate Attack (A9): 3 random Resources (Radiant: Radiant). |
+| 172 | Crystal Miner. Cry: from now, the Marketplace's offers include Vainglorious cards (E20) for both players. Alt-Attack (A9): 3 random Resources (Radiant: Radiant). |
 | 173, 174 | One Trick, Two Trick. A random Unit of a Roll Lock's six, made Radiant (Radiant: costing (0)). #174's Radiant "a Roll Locked units" is read as two, as its base (VG4). |
 | 176 | Release a Beast. A random Frenzy Unit summoned, then forced attacks on random enemy Units (§6.3) until it dies, leaves or no enemy Unit is left (a cap of `LIBRARY_CAP` attacks bounds it). |
 | 177 | Malene. Heroic (E3) with four options and Mighty when played by Flashback (E9). Light Ribbons and Shadow Tendrils: 4 hits of 4 on random enemy Units, on the field or in the opponent's hand (a hand Unit's Health is its card's; one destroyed in hand is discarded), then the survivors are Frozen (in hand: Frozen as it lands) or gain Fragile. Wicked Escapade: Reborn, and a Discover of the other three options, which runs at her Death. Radiant adds Disenchant (E7). |
@@ -805,7 +805,7 @@ them. A card that needs none of them is built from what exists (the list after t
 | A6 | A hero Immune to Spells aura, and "the first Spell your opponent plays each turn is countered" | #8 |
 | A7 | A percent heal multiplier beside `heal_multiplier_of`, and a heal watcher (a Unit healed; Lifesteal healed in all) | #29, #214 |
 | A8 | A Trap that reveals on an opponent's damaging Spell; the catalog's `dealsDamage` (R1748001) classifies, and R1859005's pool filter already reads it | #6 |
-| A9 | **Activate Attack** (VG2): an Activate that spends an attack | #35 (#36 summons it), #63 |
+| A9 | **Alt-Attack** (VG2): an Activate that spends an attack | #35 (#36 summons it), #63 |
 | A10 | N attacks a turn ("can attack 6 times", replacing Windfury's count) and escalating attacks (each attack +15% of the base) | #72, #69 (Devastation Flail) |
 | A11 | Churnwalker's chains as an aura: shipped S+ #7's `chain_units` (R3554007), plus "twice the damage" and the Armor-first split | #61 |
 | A12 | Delayed attack damage (set aside, dealt at its controller's next turn start) | #66 |
@@ -876,7 +876,7 @@ rule the spec does not decide a ruling note in its owner's issue block with a pr
   (lanes and stacks), **Engine G** (ranks) and **Engine I** (damage and play rules): one sub-issue of #7753 each,
   launched beside the slices. A slice whose piece is not on `main` yet waits for it, or builds the card's other text
   first.
-- **Done on `main`** (v5, wave 0): A1 to A19, B1 to B15, H1 to H6 (E4; H7's assistants are retired), which the new cards reuse: A9 Activate Attack
+- **Done on `main`** (v5, wave 0): A1 to A19, B1 to B15, H1 to H6 (E4; H7's assistants are retired), which the new cards reuse: A9 Alt-Attack
   (#4.4, #172), A7's heal watcher (#118), B1's per-card hand reveal (#114, #115), B10's notes (#124).
 
 **Part 3 (#7760): the mechanics.**
@@ -944,7 +944,7 @@ rule the spec does not decide a ruling note in its owner's issue block with a pr
 
 **What exists, by card** (no new piece; the pools are VG2's, each written by its slice): #4 `summon` of #4.1 to #4.5
 (C+ #19's lanes); #4.2 a forced attack (§6.3) on the autopilot's best-ranked target (`forced_attack_best`, R7780002); #4.3 a coin flip, `add_to_hand`;
-#4.4 Activate Attack (A9), `shuffle_card_into`; #4.5 `add_jade`; #92 an aura of `give_units_attack`, a keyword aura,
+#4.4 Alt-Attack (A9), `shuffle_card_into`; #4.5 `add_jade`; #92 an aura of `give_units_attack`, a keyword aura,
 Crit (E1), Brittle; #93 Spell Damage, a first-damaging-Spell watcher, `bounce` with `cost_mod`; #94 keywords; #97, #97.1
 `add_to_hand`, `summon_for_opponent`, a lasting start-of-turn delay, `plays_on_either_side`, a Fruit pool; #97.2
 `discover_from_catalog` twice and `fuse_cards`, Temporary; #99, #100, #102, #128, #138, #139 `add_random_from_catalog`

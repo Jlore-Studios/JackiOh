@@ -1735,7 +1735,7 @@ pub struct ActivationCost {
     /// R3550003: usable once, then not for N of its controller's turns (N sits out N-1).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub cooldown_turns: Option<i32>,
-    /// R5865208: "Activate Attack": used in place of an attack, it needs one and spends one.
+    /// R5865208: "Alt-Attack": used in place of an attack, it needs one and spends one.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub attack: Option<bool>,
     /// R7774000 (VG #152 Lorelai's "Activate (2 Durability)"): the Durability one use spends, in place of

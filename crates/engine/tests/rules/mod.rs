@@ -22,6 +22,7 @@ pub mod armor_absorbed;
 pub mod armor_wear;
 pub mod attack_hook_asks_last;
 pub mod attack_mods;
+pub mod attacks_left;
 pub mod audit;
 pub mod aura_table;
 pub mod auto_end_turn;

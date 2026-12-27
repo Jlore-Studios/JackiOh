@@ -1,4 +1,4 @@
-//! Activate Attack (R5865208) in the AI: it Stacks with VG #35 Grumpjaw an enemy it cannot kill, and
+//! Alt-Attack (R5865208) in the AI: it Stacks with VG #35 Grumpjaw an enemy it cannot kill, and
 //! sweeps VG #63 Kestrel's path past a Taunt that binds an attack (R5865210).
 
 use jackioh_ai::*;
@@ -6,9 +6,9 @@ use jackioh_engine::testkit::*;
 
 use super::support::{AI, HUMAN, register_cards};
 
-/// VG #35 Grumpjaw: 3/10, "Activate Attack: Stack a Unit under this."
+/// VG #35 Grumpjaw: 3/10, "Alt-Attack: Stack a Unit under this."
 const GRUMPJAW: &str = "vainglorious-035";
-/// VG #63 Kestrel: 5/2, "Activate Attack: Deal damage equal to its Attack to all enemy Units in this lane and the enemy hero."
+/// VG #63 Kestrel: 5/2, "Alt-Attack: Deal damage equal to its Attack to all enemy Units in this lane and the enemy hero."
 const KESTREL: &str = "vainglorious-063";
 const BRUTE: &str = "stand-in (0) 9/9";
 const WALL: &str = "stand-in (0) 0/20 Taunt";

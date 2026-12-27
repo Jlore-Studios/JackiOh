@@ -524,23 +524,23 @@ impl std::fmt::Display for JwksFetchError {
     }
 }
 
-/// R3209000: the provider calls in flight, one per key: the first caller makes it, later ones await its
-/// answer. A caller dropped mid-call hands it to one still waiting (`OnceCell::get_or_init` is
-/// cancel-safe). An entry leaves once its call lands or its last caller is gone: a flight remembers
-/// nothing, only the caller's own memo outlives it.
-struct Flights<K, T> {
+/// R3209000, R9581000: the calls in flight (to the provider, or for the leaderboard), one per key: the
+/// first caller makes it, later ones await its answer. A caller dropped mid-call hands it to one still
+/// waiting (`OnceCell::get_or_init` is cancel-safe). An entry leaves once its call lands or its last caller
+/// is gone: a flight remembers nothing, only the caller's own memo outlives it.
+pub(crate) struct Flights<K, T> {
     inflight: Mutex<IndexMap<K, Arc<tokio::sync::OnceCell<T>>>>,
 }
 
 impl<K: Hash + Eq + Clone, T: Clone> Flights<K, T> {
-    fn new() -> Flights<K, T> {
+    pub(crate) fn new() -> Flights<K, T> {
         Flights {
             inflight: Mutex::new(IndexMap::new()),
         }
     }
 
     /// `call`'s answer for `key`, or that of the `key` call already in flight.
-    async fn run<F, Fut>(&self, key: K, call: F) -> T
+    pub(crate) async fn run<F, Fut>(&self, key: K, call: F) -> T
     where
         F: FnOnce() -> Fut,
         Fut: Future<Output = T>,
