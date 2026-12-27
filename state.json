@@ -39901,13 +39901,16 @@
         ],
         "building": [],
         "ends": "2026-12-27T17:03:47Z",
+        "lifted": true,
+        "lifted_at": "2026-12-27T17:05:51Z",
         "paths": [
           "apps/web/README.md",
           "crates/cards/README.md",
           "apps/web/src/wasm/index.ts",
           "crates/cards/src/lib.rs"
         ],
-        "since": "2026-12-27T15:03:47Z"
+        "since": "2026-12-27T15:03:47Z",
+        "why": "it waited 120 minutes behind #9490, #9634, #9648 and #9681, the most an item waits for files it shares (`hold_minutes`), so it is built anyway"
       },
       "forced": false,
       "handoff": {
