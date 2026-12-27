@@ -82,7 +82,7 @@ export default function HowToPlay(): ReactElement {
         <Part id="damage" title={t("Damage")}>
           <p>{t("The loser of a fight takes damage: the winner's tavern tier, plus the tier of each of their Units still standing. A tie hurts nobody.")}</p>
           <p>
-            {t("There is a limit on the damage of one fight until {alive} players are left. At 0 Health you are out, and the later you go out, the better your place.", {
+            {t("There is a limit on the damage of one fight until {alive} players are left. At 0 Health you're out, and the later you go out, the better your place.", {
               alive: number(rules.damageUncappedAlive),
             })}
           </p>

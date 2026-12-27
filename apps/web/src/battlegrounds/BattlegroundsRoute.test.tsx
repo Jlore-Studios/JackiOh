@@ -10,8 +10,9 @@ import type { BgOwnGame } from "../net/battlegrounds.ts";
 import { forgetQueued, readWaiting } from "../net/liveGame.ts";
 import { navigate, paths } from "../net/navigate.ts";
 import { FakeSocket } from "../test/fakeSocket.ts";
-import { at, must, signIn, stubServer, type StubServer } from "../test/stubServer.ts";
+import { at, must, refusal, signIn, stubServer, type Reply, type StubServer } from "../test/stubServer.ts";
 import BattlegroundsRoute from "./BattlegroundsRoute.tsx";
+import { END_READ_ATTEMPTS, END_RETRY_MS } from "./config.ts";
 import { fightWhere, playedLobby, seenBy, shopView } from "./test/fixtures.ts";
 import { bgTestid } from "./testids.ts";
 
@@ -151,7 +152,7 @@ describe("the end", () => {
     serve({ ranked: false, over: true, place: 1, seats: 8, rating: null }, "K7Q2XM");
     play(over());
     const again = await screen.findByTestId(bgTestid.again, undefined, SLOW);
-    expect(again).toHaveTextContent("Back to the lobby");
+    expect(again).toHaveTextContent("Back to your lobby K7Q2XM");
     expect(screen.queryByTestId(bgTestid.ratingChange)).toBeNull();
     fireEvent.click(again);
     expect(window.location.pathname).toBe(paths.battlegroundsLobby("K7Q2XM"));
@@ -185,6 +186,32 @@ describe("the end", () => {
     show();
     act(() => socket().drop(MATCH_OVER_CLOSE_CODE));
     expect(await screen.findByText("This game was called off. It doesn't count.", undefined, SLOW)).toBeTruthy();
+  });
+});
+
+describe("the end's read stops", () => {
+  /** How often an open end screen has asked, long after every try was due. */
+  async function asked(answer: Reply): Promise<number> {
+    vi.useFakeTimers();
+    try {
+      const server = stubServer(({ path }) => (path === `/api/battlegrounds/games/${GAME}` ? answer : undefined));
+      play(seenBy(playedLobby().over, 0));
+      await act(() => vi.advanceTimersByTimeAsync(END_RETRY_MS * END_READ_ATTEMPTS * 3));
+      expect(screen.getByTestId(bgTestid.places)).toBeTruthy();
+      return server.to("GET", `/api/battlegrounds/games/${GAME}`).length;
+    } finally {
+      vi.useRealTimers();
+    }
+  }
+
+  it.each([401, 403, 404])("R9262001 a %i is asked once: closing the mode over a live game answers so for good", async (status) => {
+    expect(await asked(refusal(status, "refused", "No."))).toBe(1);
+  });
+
+  it("R9262001 a server that fails, or never rates the game, is asked a counted number of times", async () => {
+    expect(await asked({ status: 503 })).toBe(END_READ_ATTEMPTS);
+    cleanup();
+    expect(await asked({ status: 200, body: { ranked: true, over: false, place: 3, seats: 8, rating: null } })).toBe(END_READ_ATTEMPTS);
   });
 });
 

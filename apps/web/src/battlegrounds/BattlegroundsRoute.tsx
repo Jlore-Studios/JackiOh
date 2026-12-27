@@ -10,6 +10,7 @@ import ConnectionLine, { type ConnectionLineTestids } from "../game/ConnectionLi
 import { Dialog } from "../game/Dialog.tsx";
 import { useScreenAwake } from "../game/screenAwake.ts";
 import { formatNumber, t, useLocale } from "../i18n/i18n.ts";
+import { ApiRequestError } from "../net/api.ts";
 import { getBattlegroundsGame, getMyBattlegroundsLobby, type BgOwnGame } from "../net/battlegrounds.ts";
 import { attempt } from "../net/errors.ts";
 import { navigate, paths, useLeaveGuard } from "../net/navigate.ts";
@@ -17,7 +18,7 @@ import { followInApp } from "../routes/nav.tsx";
 import { Loading, ShellPanel } from "../shell/Loading.tsx";
 import BattlegroundsScreen from "./BattlegroundsScreen.tsx";
 import { enterRanked } from "./Door.tsx";
-import { END_RETRY_MS } from "./config.ts";
+import { END_READ_ATTEMPTS, END_RETRY_MS } from "./config.ts";
 import { useOnlineGame } from "./online.ts";
 import { BattlegroundsContext, WayOutContext } from "./store.ts";
 import { bgTestid } from "./testids.ts";
@@ -36,25 +37,36 @@ async function readEnd(gameId: string): Promise<OwnEnd> {
   return { ...game, lobby: game.ranked ? null : await getMyBattlegroundsLobby() };
 }
 
-/** Read once the viewer is out, and again once the game is over, which the last view may say before the row does. */
+/** An answer no later try changes: the mode was closed over a game still on, or the seat or session is not theirs. */
+const isFinal = (cause: unknown): boolean => cause instanceof ApiRequestError && [401, 403, 404].includes(cause.status);
+
+/**
+ * Read once the viewer is out, and again once the game is over, which the last view may say before the row does. A
+ * read that fails, or comes before the rating, is tried `END_READ_ATTEMPTS` times.
+ */
 function useOwnEnd(gameId: string, stage: "in" | "out" | "over"): OwnEnd | null {
   const [end, setEnd] = useState<OwnEnd | null>(null);
   useEffect(() => {
     if (stage === "in") return undefined;
     let timer: number | undefined;
     let canceled = false;
-    const read = (): void => {
+    let left = END_READ_ATTEMPTS;
+    const again = (): void => {
+      if (left > 0) timer = window.setTimeout(read, END_RETRY_MS);
+    };
+    function read(): void {
+      left -= 1;
       attempt(() => readEnd(gameId)).then(
         (answer) => {
           if (canceled) return;
           setEnd(answer);
-          if (stage === "over" && !answer.over) timer = window.setTimeout(read, END_RETRY_MS);
+          if (stage === "over" && !answer.over) again();
         },
-        () => {
-          if (!canceled) timer = window.setTimeout(read, END_RETRY_MS);
+        (cause: unknown) => {
+          if (!canceled && !isFinal(cause)) again();
         },
       );
-    };
+    }
     read();
     return () => {
       canceled = true;
@@ -196,7 +208,7 @@ export default function BattlegroundsRoute({ gameId, token }: BattlegroundsRoute
           onAgain: () => {
             navigate(paths.battlegroundsLobby(lobby));
           },
-          againLabel: t("Back to the lobby"),
+          againLabel: t("Back to your lobby {code}", { code: lobby }),
         };
   return (
     <WayOutContext.Provider value={wayOut}>
@@ -219,7 +231,7 @@ export default function BattlegroundsRoute({ gameId, token }: BattlegroundsRoute
           role="alertdialog"
           testid={bgTestid.leaveDialog}
           title={t("Leave the game?")}
-          description={t("It goes on without you. After {seconds} seconds a bot plays your seat until you come back. If you concede, you are out at once, in the lowest place left.", {
+          description={t("It goes on without you. After {seconds} seconds a bot plays your seat until you come back. If you concede, you're out at once, in the lowest place left.", {
             seconds: formatNumber(DISCONNECT_GRACE_SECONDS),
           })}
           onClose={() => {

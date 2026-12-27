@@ -1080,17 +1080,6 @@
   }
 }
 
-@media (min-width: 1200px) {
-  .bg-placed {
-    grid-template-areas: "place face who band augs";
-    grid-template-columns: auto auto 9rem minmax(0, 1fr) 10rem;
-  }
-
-  .bg-placed__augments {
-    display: block;
-  }
-}
-
 /* ---- a phone on its side: slim strips at the sides, the table between (#9527) -------------------------- */
 
 /* Last in the sheet: it wins over every block above at equal specificity, whatever the phone's width. */
