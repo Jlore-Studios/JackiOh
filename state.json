@@ -37075,6 +37075,9 @@
       "requested_by": "jgoetzmann-bot",
       "stop_requested": false,
       "suggestion": true
+    },
+    "9564": {
+      "suggestion": true
     }
   },
   "labels_synced": "b38e7fc47aa2afbe",
@@ -63541,13 +63544,6 @@
     ],
     "decided": [
       {
-        "at": "2026-11-23T22:57:18Z",
-        "number": 4645,
-        "title": "Patch: a fuzz rotation offers and answers draws",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-11-23T23:07:45Z",
         "number": 4644,
         "title": "Patch: every condition hook is held to what its controller may see",
@@ -64937,6 +64933,13 @@
         "at": "2026-12-27T09:56:36Z",
         "number": 9563,
         "title": "Patch: a sign-in renewal that fails once is tried again, so a queue search, a deck save or a reconnect no longer runs on an expired sign-in",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-27T09:56:44Z",
+        "number": 9564,
+        "title": "Patch: a Chinese reader whose translation fails to download as the page opens gets it moments later, instead of an English site for the whole visit",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
