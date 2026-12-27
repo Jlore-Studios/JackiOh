@@ -33990,6 +33990,29 @@
       "action": "plan",
       "asks": [],
       "failures": 0,
+      "file_wait": {
+        "behind": [
+          9497,
+          9490,
+          9484,
+          9475,
+          9462
+        ],
+        "building": [
+          9462
+        ],
+        "ends": "2026-12-27T04:14:21Z",
+        "paths": [
+          "spec/09-architecture/9.9-practice-ai.md",
+          "crates/run/README.md",
+          "apps/web/src/i18n/zh-CN.json",
+          "crates/run/src/config.rs",
+          "crates/wasm/core/src/lib.rs",
+          "crates/wasm/README.md",
+          "apps/web/src/wasm/index.ts"
+        ],
+        "since": "2026-12-27T02:14:21Z"
+      },
       "forced": false,
       "handoff": {
         "at": "2026-12-27T01:15:20Z",
