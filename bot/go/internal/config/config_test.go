@@ -121,6 +121,13 @@ func TestParseHelpersAsPython(t *testing.T) {
 			}
 			return out
 		},
+		"priorities": func(raw any) any {
+			out := pyjson.New()
+			for k, v := range priorities(raw) {
+				out.Set(k, v)
+			}
+			return out
+		},
 		"quiet": func(raw any) any {
 			q := quiet(raw)
 			partners := []any{}
