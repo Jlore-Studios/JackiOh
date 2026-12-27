@@ -178,6 +178,8 @@ multiple is another card.
 | infiniteassault-096 | Exponential Growth | double |
 | infiniteassault-202 | Exponent | double |
 | infiniteassault-209 | Takeoff | double |
+| battlegrounds-037 | High Evolutionary | double, triple |
+| battlegrounds-043 | Keel Layer | twice |
 
 ### What the card is built on
 
@@ -348,6 +350,10 @@ The shop's rule counts and pays between combats. A Buff lasts one combat and nev
 | battlegrounds-025 | Plagiarized: Group Project | 1, 2 |
 | battlegrounds-027 | Coupon Clipper | 1, 2, 4 |
 | battlegrounds-028 | Exchange Student | 2, 4 |
+| battlegrounds-030 | RR-5000 | 2, 4 |
+| battlegrounds-036 | Mulch Muncher | 1, 2 |
+| battlegrounds-040 | Alpha's Understudy | 1, 2 |
+| battlegrounds-042 | Salvage Tug | 2 |
 
 ### The number KY's Constant is named for
 

@@ -189,7 +189,7 @@ fn pieces_of(ship: &CardInstance) -> Vec<StarshipPieceRecord> {
 }
 
 fn piece(def_id: &str, radiant: bool) -> StarshipPieceRecord {
-    StarshipPieceRecord { def_id: def_id.to_string(), radiant: radiant.then_some(true) }
+    StarshipPieceRecord { def_id: def_id.to_string(), radiant: radiant.then_some(true), stats: None }
 }
 
 /// The catalog ids a definition stands for: its own, or every ingredient's for a fused one.
