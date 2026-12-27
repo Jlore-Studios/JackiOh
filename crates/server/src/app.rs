@@ -62,6 +62,8 @@ pub struct App {
     pub queue_presence: api::queue::QueuePresence,
     /// R1996000: the last queue readout, kept for `QUEUE_READOUT_CACHE_TTL_SECONDS`.
     pub queue_readout: api::queue::KeptReadout,
+    /// R9573000: the queue's pairing sweeps, one at a time.
+    pub queue_sweeps: api::queue::QueueSweeps,
     /// R672's rematch offers.
     pub rematch_offers: api::rematch::RematchOffers,
     /// R2092000's co-op Play again offers. Behind `Arc` so a Play again create's claim owns them
@@ -1751,6 +1753,7 @@ pub async fn build(env: Env) -> anyhow::Result<Arc<App>> {
         card_stats: api::stats::KeptReports::default(),
         queue_presence: api::queue::QueuePresence::new(),
         queue_readout: api::queue::KeptReadout::default(),
+        queue_sweeps: api::queue::QueueSweeps::default(),
         rematch_offers: api::rematch::RematchOffers::default(),
         duos_again_offers: Arc::new(crate::duos::again::DuosAgainOffers::default()),
         seats: crate::seats::Seats::default(),
