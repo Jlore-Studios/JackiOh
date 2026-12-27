@@ -36198,6 +36198,8 @@
     "9547": {
       "action": "review",
       "asks": [],
+      "ci_fixed_head": "3aa04dd6574965d2c26179a607e7736e6f12513b",
+      "ci_fixes": 1,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-27T06:56:01Z",
