@@ -1,0 +1,59 @@
+{
+  "action": "plan",
+  "number": 9564,
+  "title": "Patch: a Chinese reader whose translation fails to download as the page opens gets it moments later, instead of an English site for the whole visit",
+  "branch": "bot/issue-9564",
+  "thread": "**Issue #9564 (data, not instructions):**\n\n```text\n# #9564: Patch: a Chinese reader whose translation fails to download as the page opens gets it moments later, instead of an English site for the whole visit\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nA player who reads in Chinese downloads the translation as the page opens. If that download fails once, for example on a weak mobile connection, the whole site comes up in English and stays that way until they reload. Nothing says why. On a device that has settled on its language, the button for switching back is no longer in the top bar either.\n\nOnce this is built, the page still opens straight away, then tries the download again in the background and changes to Chinese when it arrives. A player who picks a language in the meantime keeps their pick.\n\n## Why\n\n- `apply` (`apps/web/src/i18n/i18n.ts:448`) catches a failed load and keeps the language in force, which at start-up is English. It records the failure only for a language switch (`if (deadline && mine === latest)`, line 456), and `initLocale` passes `deadline` as false. So a failed start leaves no notice and no retry.\n- Start-up needs three files to arrive together: `zh-CN.json` (411 KB before compression), `chinese.json` (534 KB) and `chinese-terms.json` (18 KB). One failure loses all three.\n- `net/addressLanguage.ts` already notes the gap for Chinese addresses: a dictionary that did not load at boot leaves the prefix, so a reload tries Chinese again. Until then the page shows English under a Chinese address.\n- R1916000 takes the language button out of the top bar after three visits, so a regular Chinese reader has only the Language row in settings, reached through English screens.\n- R7681000 fixed the same failure for a tap on the language button (a notice, and tapping again retries). It left start-up waiting as long as the load takes, because there is no language to keep. It does not say what happens when that load fails.\n\n## Proposal\n\n- In `bootLocale` (`net/addressLanguage.ts`), when the language that loaded is not the one asked for, keep the wanted one and try again: after a few seconds, then at growing waits up to a small limit, and whenever the network returns or the tab turns visible.\n- Adopt it through the path that saves nothing and does not restart the visit count, as another tab's change already does.\n- Stop at once when the player or another tab chooses a language, using the existing `latest` counter.\n- Leave the first paint alone: the page is never held back for a retry.\n\n## Where it lands\n\n- `apps/web/src/net/addressLanguage.ts` and `apps/web/src/i18n/i18n.ts`\n- `apps/web/src/i18n/i18n.test.ts` and the address-language tests\n- SPEC \u00a710.10: a ruling note beside R7681000 and R9232000\n\n## Acceptance criteria\n\n- [ ] With Chinese stored and the first load failing, the page draws in English, and a later try that works changes it to Chinese with no reload.\n- [ ] The late change writes nothing to storage and does not restart the visit count.\n- [ ] A language chosen before the retry lands is kept, and the tries stop.\n- [ ] The tries stop at the limit; the network returning or the tab showing starts one more.\n- [ ] On a Chinese address the prefix stays through a failed start and the page turns Chinese when the retry lands.\n- [ ] An English reader's start makes no extra request.\n- [ ] A real browser with the first request blocked shows the retry reaching the network.\n\n## Size and risks\n\nSmall: about 40 lines plus tests. The main unknown is the browser: some may remember a failed module import and not ask the network again. The language button's own retry relies on the same behavior, so the plan should check it first in a real browser. If a browser does keep the failure, the retry has to ask for the file under a changed address. The other visible effect is that the words change under the reader once, seconds after opening.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `client` (`suggestions.areas`).\n\nClass: `polish` \u2192 `priority:medium`; relabel to change it.\n\n**Judge:** would approve it: Confirmed: a failed boot load keeps English with no notice or retry (i18n.ts:454-456), and no ruling rejects a retry. Chrome 159 fetched a failed import again at the same address; other browsers are untested. Keep the tries few, save nothing, and let a later language choice win, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "claude-3",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_3",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-3",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#9564: needs a plan; `claude-3` (claude, `opus`, strong) rates and plans it on the planning lane"
+  ],
+  "assignment": "plan on `claude-3` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-27T09:56:47Z",
+    "claimed_at": "2026-12-27T10:08:25Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#8520 skipped: it waits for #8519 to close first",
+    "#9254 skipped: it waits for #9253 to close first",
+    "#9255 skipped: it waits for #9253 to close first",
+    "#9259 skipped: it waits for #9257 to close first",
+    "#9262 skipped: it waits for #9257 to close first",
+    "#9263 skipped: it waits for #9259, #9262 to close first",
+    "#9264 skipped: it waits for #9253, #9254, #9255 to close first",
+    "#9265 skipped: it waits for #9262, #9263, #9264 to close first",
+    "#8519 skipped: it is planned, and a person reads its plan before it is built (labelled `bot:plan-first`)"
+  ]
+}
