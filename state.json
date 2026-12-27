@@ -42524,7 +42524,7 @@
       "merge_owner": "claude-3",
       "pending_request": false,
       "provider": "claude-3",
-      "queued_at": "2026-12-27T23:34:55Z",
+      "queued_at": "2026-12-27T23:52:43Z",
       "review_floor": "strong",
       "run_id": "52189106608",
       "runs_on": "ubuntu-latest",
