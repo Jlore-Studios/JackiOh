@@ -34784,6 +34784,13 @@
     "9511": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-27T03:26:09Z",
+        "difficulty": "medium",
+        "provider": "claude-3",
+        "tier": "strong",
+        "why": "No hard line holds: no engine rules, AI, cross-crate design or migration; it rewords seven cards, extends one test list and updates notes, 17 files in all"
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
