@@ -35191,11 +35191,13 @@
       "failures": 0,
       "file_wait": {
         "behind": [
+          9536,
           9535
         ],
         "building": [],
         "ends": "2026-12-27T07:35:17Z",
         "paths": [
+          "spec/09-architecture/9.9-practice-ai.md",
           "apps/web/README.md"
         ],
         "since": "2026-12-27T05:35:17Z"
