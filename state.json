@@ -38066,6 +38066,18 @@
       "action": "plan",
       "asks": [],
       "failures": 0,
+      "file_wait": {
+        "behind": [
+          9634,
+          9557
+        ],
+        "building": [],
+        "ends": "2026-12-27T14:35:29Z",
+        "paths": [
+          "apps/web/README.md"
+        ],
+        "since": "2026-12-27T12:35:29Z"
+      },
       "forced": false,
       "handoff": {
         "at": "2026-12-27T12:19:56Z",
