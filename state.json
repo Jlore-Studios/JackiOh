@@ -36570,6 +36570,8 @@
       }
     },
     "9552": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-27T08:29:46Z",
@@ -36583,8 +36585,11 @@
         "trail": "- Bash: {\"command\": \"cat .bot-notes.md; echo ----; cat .bot-journal.md | head -80; git status --short\", \"description\": \"Read notes and journal\"}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-9522/apps/web/src/practice/saveStore.ts\"}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-9522/apps/web/src/test/fakeIndexedDb.ts\"}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-9522/apps/web/src/practice/saveStore.test.ts\"}\n- Grep: {\"pattern\": \"fakeIndexedDb|indexedDbSaveStore|clearStoredRunFight|PracticeSaveStore\", \"path\": \"/home/runner/work/_temp/work/item-9522/apps/web/src\", \"output_mode\": \"content\", \"glob\": \"!**/wasm/**\"}\n- Bash: {\"command\": \"cat spec/rulings/R8808000.md; ls spec/pending; cat spec/pending/*.md | head -40; grep -n \\\"saveStore\\\" apps/web/README.md; grep -n \\\"R8808000\\\\|R8807000\\\\|R6915000\\\" spec/09-architecture\u2026\n- Bash: {\"command\": \"sed -n 1420,1450p apps/web/README.md; cat spec/rulings/R8807000.md spec/rulings/R6915000.md spec/rulings/R0668.md; cat spec/pending/9529.md; sed -n 1,80p spec/README.md | grep -n -i -A3 \u2026\n- Bash: {\"command\": \"grep -rn \\\"comments check\\\\|ceiling\\\" crates/tools/src/comments*.rs | head -30; ls crates/tools/src | head -40; timeout 500 cargo jackioh comments check 2>&1 | tail -15\", \"description\": \u2026\n- Bash: {\"command\": \"cat crates/tools/comment-density.json; ./../../../JackiOh/JackiOh/target/release/jackioh comments report 2>/dev/null | head -20; ls target/release/jackioh 2>/dev/null; echo $CARGO_TARGET\u2026\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-9522/apps/web/src/practice/replays.test.ts\", \"offset\": 335, \"limit\": 60}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9522/apps/web/src && sed -n 635,740p dungeon/store.ts; grep -rn \\\"dispose()\\\\|terminate()\\\\|defaultSaveStore\\\" --include=*.ts --include=*.tsx practic\u2026\n- said: Plan and code agree so far. The one assumption to check before writing is that nothing saves before the store's boot read finishes.\n- Bash: {\"command\": \"grep -n \\\"saves\\\\b\\\\|saves\\\\.\\\\|\\\\.ready\\\" practice/host.ts practice/driver.ts practice/practice.worker.ts | head -40; sed -n 120,165p practice/host.ts\", \"description\": \"Find save calls \u2026\n- said: Nothing writes before `saves.ready` (the worker and `host.ts` both wait for it), so the store can safely ignore the database until boot succeeds. Writing the store now.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9522 && cat > /tmp/edit_store.py <<'EOF'\\nimport pathlib\\np = pathlib.Path(\\\"apps/web/src/practice/saveStore.ts\\\")\\ns = p.read_text()\\n\\ns = s.replac\u2026\n- said: The new and existing tests pass (33 of 33). Next I'm checking that the new tests fail on the old store, so they actually test the fix.\n- Bash: {\"command\": \"cp src/practice/saveStore.ts /tmp/saveStore.new.ts && git show HEAD:apps/web/src/practice/saveStore.ts > src/practice/saveStore.ts && timeout 300 pnpm exec vitest run src/practice/saveSt\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9522 && cat > /tmp/edit_docs.py <<'EOF'\\nimport pathlib\\ndef sub(path, old, new):\\n p = pathlib.Path(path)\\n s = p.read_text()\\n assert s.count(old) \u2026\n- said: The typecheck ran out of Node's default 2 GB heap, so it didn't check anything. Rerunning with a larger heap, and confirming eslint's exit code.\n- Bash: {\"command\": \"cat apps/web/package.json | grep -n typecheck; grep -rn \\\"max-old-space\\\" .github/workflows/ci.yml bot/web-gate.mjs 2>/dev/null | head; free -g; NODE_OPTIONS=--max-old-space-size=8192 ti\u2026\n- Bash: {\"command\": \"sed -n 1,60p bot/web-gate.mjs; git diff apps/web/src/practice/saveStore.ts | head -80; git status --short\", \"description\": \"Read web gate and review diff\"}\n- Grep: {\"pattern\": \"\\\\bTower\\\\b\", \"path\": \"/home/runner/work/_temp/work/item-9522/spec/09-architecture/9.9-practice-ai.md\", \"output_mode\": \"content\", \"-o\": true, \"head_limit\": 5}\n- Grep: {\"pattern\": \"Tower.{0,80}Infinite Assault|Infinite Assault.{0,80}Tower\", \"path\": \"/home/runner/work/_temp/work/item-9522/spec\", \"output_mode\": \"content\", \"-o\": true, \"head_limit\": 5}\n- Bash: {\"command\": \"python3 -I - <<'EOF'\\nimport pathlib\\ndef sub(path, old, new):\\n p = pathlib.Path(path); s = p.read_text(); assert s.count(old) == 1, (path, old); p.write_text(s.replace(old, new))\\nsub(\u2026\n- Bash: {\"command\": \"python3 -I - <<'EOF'\\nimport pathlib\\np = pathlib.Path(\\\".bot-notes.md\\\")\\ns = p.read_text()\\nstate = \\\"\\\"\\\"## State (builder pass 1, sonnet)\\n\\nDONE, nothing left. Built as planned: sav\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: a practice, Dungeon or Tower fight keeps saving after the browser drops its storage connection\"} --> The practice worker opened the device's storage once, so a connection the browser dropped lost every later save without a word. The save store now reope\u2026"
       },
       "issue": 9522,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-27T08:58:10Z",
         "from_run": "52081637077",
         "gates": [
           {
@@ -36706,7 +36711,11 @@
         "source": "build",
         "until": "2026-12-27T09:27:08Z"
       },
+      "pending_request": false,
+      "provider": "claude-6",
       "queued_at": "2026-12-27T08:57:08Z",
+      "run_id": "pending:cc782b21-1798361862",
+      "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
         "artifact": 17965469889,
@@ -36724,6 +36733,9 @@
         "provider": "claude-6",
         "run": "52081637077"
       },
+      "started_at": "2026-12-27T08:58:10Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -36737,9 +36749,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-27T08:38:45Z",
+    "at": "2026-12-27T08:58:10Z",
     "url": "",
-    "what": "revise #9547 on claude-3"
+    "what": "review #9552 on claude-6"
   },
   "last_sweep": {
     "at": "2026-12-27T08:53:06Z",
