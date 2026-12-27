@@ -142,13 +142,14 @@ export function whenWasmLoaded(run: () => void): void {
 /** #4714: low, so the route's own chunks, which draw its first screen, come first. */
 export const BOOT_MODULE_FETCH_PRIORITY: RequestPriority = "low";
 
-/**
- * #7680: a module download that answers nothing in this long aborts instead of holding the boot
- * gate on "Loading…" forever; the wait covers the compile as well as the fetch, since a body that
- * stalls mid-download would otherwise hang `compileStreaming` after the headers. A failure is not
- * cached, so Try again fetches anew. Follows `UPDATE_FETCH_TIMEOUT_MS`.
- */
+/** #7680: a module download that sends no headers in this long aborts. A failure is not cached. */
 export const ENGINE_DOWNLOAD_TIMEOUT_MS = 10_000;
+
+/**
+ * R9520000: headers, body and compile together, so a slow steady download finishes and a stalled
+ * body still ends. Watching the body through a `clone()` slowed the load, so this leg has no idle wait.
+ */
+export const ENGINE_LOAD_TIMEOUT_MS = 120_000;
 
 /**
  * Idempotent; a failed fetch is not cached. Only the call that starts the download sets `priority`: a later
@@ -163,13 +164,12 @@ export function loadWasm(priority: RequestPriority = "auto"): Promise<void> {
     const url = new URL("./pkg/jackioh_wasm_bg.wasm.br", import.meta.url);
     const controller = new AbortController();
     let timer: ReturnType<typeof setTimeout> | undefined;
-    // The whole download through the compile shares one wait: aborting here cancels the body the
-    // compile is reading, so a mid-body stall settles it (its own fetch wait covers headers alone).
+    // Aborting here cancels the body the compile is reading (`moduleResponse` limits the headers alone).
     const timedOut = new Promise<never>((_resolve, reject) => {
       timer = setTimeout(() => {
-        reject(new FetchTimeoutError(url.href, ENGINE_DOWNLOAD_TIMEOUT_MS));
+        reject(new FetchTimeoutError(url.href, ENGINE_LOAD_TIMEOUT_MS));
         controller.abort();
-      }, ENGINE_DOWNLOAD_TIMEOUT_MS);
+      }, ENGINE_LOAD_TIMEOUT_MS);
     });
     loading = Promise.race([compileFrom(moduleResponse(url, priority, controller.signal)), timedOut])
       .then(async (module) => {
@@ -551,6 +551,11 @@ export type AssaultResult = { state: AssaultState } | { error: string };
 /** "2026-11-23" -> "assault-2026-11-23", or throws if invalid date. */
 export function assaultDaySeed(date: string): string {
   return call("assaultDaySeed", () => parsed<string>(normal.assault_day_seed(json(date))));
+}
+
+/** R9498000: the Monday of the week `date` is in, the date the mode deals today; throws if invalid. */
+export function assaultWeekStart(date: string): string {
+  return call("assaultWeekStart", () => parsed<string>(normal.assault_week_start(json(date))));
 }
 
 /** The set's cards by tag + assault.json. */

@@ -405,9 +405,20 @@ button.dungeon-run-card {
   cursor: var(--cursor-glove-point, pointer);
 }
 
+/* A disabled button takes no pointer, so the wrapper under it hears its hover and hold (R2617000). */
 button.dungeon-run-card:disabled {
   cursor: default;
   opacity: 0.55;
+  pointer-events: none;
+}
+
+/* What hears a card's hover and hold: a button's wrapper, or a plain face. A hold reads the card, so it
+   selects none of its words and raises no callout. */
+.dungeon-run-card__inspect,
+span.dungeon-run-card {
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
 }
 
 .dungeon-run-card[data-selected="true"] {

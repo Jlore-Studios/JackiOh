@@ -18,14 +18,14 @@ use serde_json::{Value, json};
 
 use crate::support::common::{bot_call, code_is, mint_bot};
 use crate::support::deps::{
-    TestAppOptions, call, empty_test_app, json_request, record_logs, send, test_app_with,
+    TestAppOptions, call, call_with_key, empty_test_app, json_request, record_logs, send, test_app_with,
 };
 use crate::support::engine::install_panicking_plays;
 use crate::support::puzzles::{
     SPELL, bucket_middles, ids_of, line_of, seed, seed_puzzle, solved_puzzle, spell_puzzle, stock,
     stub_generated, tried,
 };
-use crate::support::store::{Account, account, advance, fake_lock, q};
+use crate::support::store::{Account, account, advance, fail_on, fake_lock, q, stop_failing};
 
 const NEXT_EASY: &str = "/api/puzzles/next?tier=easy";
 const ATTEMPTS: &str = "/api/puzzles/attempts";
@@ -478,6 +478,125 @@ async fn r8356001_later_attempts_are_unrated() {
     assert_eq!((after.puzzle, after.puzzle_rated, after.solved.easy), (player.puzzle, 1, 1));
     let again = stored(&app, &row.puzzle.id).await;
     assert_eq!((again.glicko, again.attempts, again.solves), (puzzle.glicko, 4, 2));
+}
+
+/// An `Idempotency-Key` a client mints.
+const KEY: &str = "00000000-0000-4000-8000-000000009529";
+const OTHER_KEY: &str = "00000000-0000-4000-8000-000000009530";
+
+async fn keyed(app: &Arc<App>, token: &str, body: Value, key: &str) -> (u16, Value) {
+    let (status, _, answer) = call_with_key(app, "POST", ATTEMPTS, Some(token), body, key).await;
+    (status, answer)
+}
+
+async fn keys_held(app: &App) -> usize {
+    fake_lock(app).await.tables.economy.idempotency_keys.len()
+}
+
+/// Nothing of the try is stored: no attempt, no key, and the puzzle as it was seeded.
+async fn assert_nothing_stored(app: &App, who: &Account, row: &PuzzleRow) {
+    assert!(q!(app, puzzle_attempts_of(&who.id)).is_empty());
+    assert_eq!(keys_held(app).await, 0);
+    let held = stored(app, &row.puzzle.id).await;
+    assert_eq!((held.attempts, held.solves, held.glicko), (0, 0, row.glicko));
+}
+
+#[tokio::test]
+async fn r9529000_a_try_sent_twice_with_one_key_answers_the_same_and_counts_once() {
+    let (app, who) = solver().await;
+    let row = seed(&app, "puzzle-resent", Tier::Easy, 950.0).await;
+    let body = attempt_body(&row, true, THINKING_MS);
+    let (status, first) = keyed(&app, &who.token, body.clone(), KEY).await;
+    assert_eq!(status, 200, "{first}");
+    assert_eq!((&first["rated"], &first["counted"]), (&json!(true), &json!(true)), "{first}");
+    let player = q!(app, puzzle_profiles_get(&who.id)).expect("the player's row");
+    let puzzle = stored(&app, &row.puzzle.id).await;
+
+    let (status, again) = keyed(&app, &who.token, body, KEY).await;
+    assert_eq!((status, again), (200, first));
+    assert_eq!(q!(app, puzzle_profiles_get(&who.id)).expect("the player's row"), player);
+    assert_eq!(player.puzzle_rated, 1);
+    let held = stored(&app, &row.puzzle.id).await;
+    assert_eq!((held.attempts, held.solves, held.glicko), (1, 1, puzzle.glicko));
+    assert_eq!(q!(app, puzzle_attempts_of(&who.id)).len(), 1);
+}
+
+#[tokio::test]
+async fn r9529000_a_resend_answers_the_kept_result_after_the_puzzle_was_retired() {
+    let (app, who) = solver().await;
+    let row = seed(&app, "puzzle-gone", Tier::Easy, 950.0).await;
+    let body = attempt_body(&row, true, THINKING_MS);
+    let (status, first) = keyed(&app, &who.token, body.clone(), KEY).await;
+    assert_eq!(status, 200, "{first}");
+    q!(app, puzzles_retire(&row.puzzle.id, 5, "rules_changed"));
+    let (status, again) = keyed(&app, &who.token, body.clone(), KEY).await;
+    assert_eq!((status, again), (200, first));
+    // Another try of it is refused, and its refusal keeps nothing.
+    let (status, refused) = keyed(&app, &who.token, body, OTHER_KEY).await;
+    assert_eq!(status, 409, "{refused}");
+    assert_eq!(keys_held(&app).await, 1);
+    assert_eq!(q!(app, puzzle_attempts_of(&who.id)).len(), 1);
+}
+
+#[tokio::test]
+async fn r9529000_two_sends_of_one_key_at_once_store_one_try() {
+    let (app, who) = solver().await;
+    let row = seed(&app, "puzzle-twice", Tier::Easy, 950.0).await;
+    let body = attempt_body(&row, true, THINKING_MS);
+    let (one, two) =
+        tokio::join!(keyed(&app, &who.token, body.clone(), KEY), keyed(&app, &who.token, body.clone(), KEY),);
+    assert_eq!((one.0, two.0), (200, 200), "{} {}", one.1, two.1);
+    assert_eq!(one.1, two.1);
+    assert_eq!(q!(app, puzzle_attempts_of(&who.id)).len(), 1);
+    let held = stored(&app, &row.puzzle.id).await;
+    assert_eq!((held.attempts, held.solves), (1, 1));
+}
+
+#[tokio::test]
+async fn r9529000_a_try_that_fails_to_store_keeps_no_answer() {
+    let (app, who) = solver().await;
+    let row = seed(&app, "puzzle-fault", Tier::Easy, 950.0).await;
+    let body = attempt_body(&row, true, THINKING_MS);
+    fail_on(&app, "economy.idempotencyKeys.put", "injected fault").await;
+    let (status, failed) = keyed(&app, &who.token, body.clone(), KEY).await;
+    stop_failing(&app).await;
+    assert_eq!(status, 500, "{failed}");
+    assert_nothing_stored(&app, &who, &row).await;
+    assert_eq!(q!(app, puzzle_profiles_get(&who.id)), None);
+    let (status, retried) = keyed(&app, &who.token, body, KEY).await;
+    assert_eq!((status, &retried["rated"]), (200, &json!(true)), "{retried}");
+}
+
+#[tokio::test]
+async fn r9529000_a_new_key_or_none_is_a_later_try() {
+    let (app, who) = solver().await;
+    let row = seed(&app, "puzzle-new-key", Tier::Easy, 950.0).await;
+    let body = attempt_body(&row, true, THINKING_MS);
+    let (status, first) = keyed(&app, &who.token, body.clone(), KEY).await;
+    assert_eq!((status, &first["rated"]), (200, &json!(true)), "{first}");
+    let later =
+        [keyed(&app, &who.token, body.clone(), OTHER_KEY).await, attempt(&app, Some(&who.token), body).await];
+    for (status, answer) in later {
+        assert_eq!(status, 200, "{answer}");
+        assert_eq!((&answer["rated"], &answer["counted"]), (&json!(false), &json!(false)), "{answer}");
+    }
+    assert_eq!(q!(app, puzzle_attempts_of(&who.id)).len(), 3);
+}
+
+#[tokio::test]
+async fn r9529000_the_key_with_another_try_is_422_and_a_bad_key_400() {
+    let (app, who) = solver().await;
+    let row = seed(&app, "puzzle-bad-key", Tier::Easy, 950.0).await;
+    let body = attempt_body(&row, true, THINKING_MS);
+    let (status, answer) = keyed(&app, &who.token, body.clone(), "not-a-uuid").await;
+    assert_eq!(status, 400, "{answer}");
+    assert_nothing_stored(&app, &who, &row).await;
+
+    assert_eq!(keyed(&app, &who.token, body, KEY).await.0, 200);
+    let (status, answer) = keyed(&app, &who.token, attempt_body(&row, false, THINKING_MS), KEY).await;
+    assert_eq!(status, 422, "{answer}");
+    assert!(code_is(&answer, "idempotency_key_reused"), "{answer}");
+    assert_eq!(q!(app, puzzle_attempts_of(&who.id)).len(), 1);
 }
 
 #[tokio::test]

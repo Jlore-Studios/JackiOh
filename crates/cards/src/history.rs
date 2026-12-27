@@ -18,7 +18,7 @@ use jackioh_engine::prelude::{
     CardInstance, CardScope, CardType, CardZone, ConditionHook, EffectContext, GameEvent, GameEventType,
     GameState, GrantKeywordArgs, Keyword, Row, ScopeSide, Script, SetCostModArgs, Tag, TargetDecl,
     TargetSpec, TriggerWhen, Zone, ZoneSlot, active_units_of, adjacent, aura_hook, card_at, condition_hook,
-    current_stats, first_entry_zone, grant_keyword, hook, in_units_row_or_standing, is_simple,
+    current_stats, first_entry_zone, grant_keyword, hook, identity_of, in_units_row_or_standing, is_simple,
     is_starship_piece, json, json_as, numbers_on, opponent_of, param, price_paid, row_size, slot_of, tags_of,
     target_check,
 };
@@ -4400,6 +4400,17 @@ pub static KEPT_SCRIPTS: &[KeptScript] = &[
         "fragment:goetzmann-game-design-draws-from-the-past",
         goetzmann_game_design_before_9534,
     ),
+    // R767000, R9455000.
+    (
+        crate::scripts::vainglorious::c215_frozen_through_time::ID,
+        "fragment:a-card-with-something-fused-into-it-still-counts-as-itself",
+        frozen_through_time_before_9455,
+    ),
+    (
+        crate::scripts::vainglorious::c096_heros_journey::ID,
+        "fragment:a-card-with-something-fused-into-it-still-counts-as-itself",
+        heros_journey_before_9455,
+    ),
 ];
 
 /// R9456000, R767000: the fragment since which six cards read a permanent's cost, not the price paid.
@@ -4516,6 +4527,32 @@ pub(crate) fn bloodreaver_before_9304() -> CardScripts {
         base: with_hero_armor(reaver(false, None)),
         radiant: with_hero_armor(reaver(true, None)),
     }
+}
+
+/// R767000, R9455000: `scripts` before #9455, each trigger with a condition passing by a play of a card with
+/// something fused into it.
+fn passing_by_fused_plays(mut scripts: CardScripts) -> CardScripts {
+    for script in [&mut scripts.base, &mut scripts.radiant] {
+        for trigger in &mut script.triggers {
+            if let Some(when) = trigger.when.clone() {
+                trigger.when = Some(Arc::new(move |ctx, event| {
+                    when(ctx, event)
+                        && matches!(event, GameEvent::CardPlayed { def_id, .. } | GameEvent::CardResolved { def_id, .. }
+                            if identity_of(def_id) == def_id)
+                }));
+            }
+        }
+    }
+    scripts
+}
+
+/// Here, not in its file, which is near a complexity level's bound (R5558000).
+pub(crate) fn frozen_through_time_before_9455() -> CardScripts {
+    passing_by_fused_plays(crate::scripts::vainglorious::c215_frozen_through_time::script())
+}
+
+pub(crate) fn heros_journey_before_9455() -> CardScripts {
+    passing_by_fused_plays(crate::scripts::vainglorious::c096_heros_journey::script())
 }
 
 /// R767000, R8974001: VG #121 before #8974, a kill paying whoever controls the killer now, so a dead token's
@@ -8571,6 +8608,42 @@ mod tests {
                 Some(at),
                 "{version} runs the build's script"
             );
+        }
+    }
+
+    /// R9455000, R767000, R4779000.
+    #[test]
+    fn r9455000_r767000_games_before_it_fold_the_two_quests_under_their_kept_scripts() {
+        use crate::scripts::vainglorious::{c096_heros_journey, c215_frozen_through_time};
+        const KEY: &str = "fragment:a-card-with-something-fused-into-it-still-counts-as-itself";
+        let stem = KEY.strip_prefix(FRAGMENT_KEY).expect("a fragment key");
+        let order = &HISTORY.order;
+        let shipped_as = order
+            .iter()
+            .position(|version| {
+                HISTORY
+                    .fragments
+                    .get(version)
+                    .is_some_and(|shipped| shipped == stem)
+            })
+            .unwrap_or(order.len());
+        let newest_before = &order[shipped_as - 1];
+        type Kept = fn() -> CardScripts;
+        let rows: [(&str, Kept); 2] = [
+            (c215_frozen_through_time::ID, frozen_through_time_before_9455),
+            (c096_heros_journey::ID, heros_journey_before_9455),
+        ];
+        for (id, kept) in rows {
+            let at = kept_row(newest_before, id).expect("a kept row covers the version before it");
+            assert_eq!((KEPT_SCRIPTS[at].0, KEPT_SCRIPTS[at].1), (id, KEY));
+            assert!(std::ptr::fn_addr_eq(KEPT_SCRIPTS[at].2, kept), "{id}");
+            for version in &order[shipped_as..] {
+                assert_ne!(
+                    kept_row(version, id),
+                    Some(at),
+                    "{id}: {version} runs the build's script"
+                );
+            }
         }
     }
 

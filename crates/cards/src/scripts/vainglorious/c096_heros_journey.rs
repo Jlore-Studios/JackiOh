@@ -1,4 +1,4 @@
-//! SPEC §8.16 VG #96 Hero's Journey (R1854000, R1854001, R9022000, R7760011, R7781007, R7781008).
+//! SPEC §8.16 VG #96 Hero's Journey (R1854000, R1854001, R9022000, R7760011, R7781007, R7781008, R9455000, R767000).
 //! `stages`; it remembers the Disciple it added last, and `query::heroic_of` names the play each stage awaits.
 
 use jackioh_engine::effects::{RememberArgs, complete_this_quest, next_stage, remember};
@@ -63,7 +63,7 @@ fn trial_passed(ctx: &mut EffectContext<'_>, event: &GameEvent) -> bool {
         .and_then(|value| value.as_str().and_then(heroic_of));
     *player == ctx.controller
         && ctx.self_.as_ref().is_some_and(goal_open)
-        && heroic == Some(def_id.as_str())
+        && heroic == Some(identity_of(def_id))
 }
 
 fn reward(ctx: &mut EffectContext<'_>, event: &GameEvent, radiant: bool) -> Vec<Effect> {
@@ -126,6 +126,11 @@ mod tests {
     }
 
     fn pass_trial(s: &mut Scenario) {
+        pass_trial_with(s, false);
+    }
+
+    /// `fused`: with a Midrange Menace fused into the Heroic card.
+    fn pass_trial_with(s: &mut Scenario, fused: bool) {
         let heroic = heroic_of(&last_disciple(s)).expect("a Heroic card").to_string();
         let made = jackioh_engine::effects::add_to_hand(AddToHandArgs {
             def_id: Some(heroic.clone()),
@@ -134,6 +139,9 @@ mod tests {
         });
         run_as(s, made, P1);
         let card = s.hand(P1).into_iter().rev().find(|card| card.def_id == heroic).expect("made in hand");
+        if fused {
+            assert_ne!(s.fuse_in(card.id.as_str(), MENACE).def_id, heroic);
+        }
         let play = s.plays_of(card.id.as_str()).into_iter().next().expect("a legal play");
         s.act(play, P1, "the awaited Heroic card");
         // A built Heroic card's option may ask a follow-up (Lyra's zone); the trial takes the first offered.
@@ -219,5 +227,25 @@ mod tests {
         pass_trial(&mut s);
         let hero = s.hand(P1).into_iter().find(|card| card.def_id == THE_LAST_HERO).expect("The Last Hero added");
         assert!(hero.radiant, "a Radiant The Last Hero");
+    }
+
+    #[test]
+    fn r9455000_r767000_the_kept_script_passes_by_a_fused_heroic_card() {
+        crate::under_kept(ID, crate::history::heros_journey_before_9455(), || {
+            for (fused, held) in [(false, 2), (true, 1)] {
+                let mut s = journey(false);
+                pass_trial_with(&mut s, fused);
+                assert_eq!(disciples_in_hand(&s).len(), held, "fused: {fused}");
+            }
+        });
+    }
+
+    #[test]
+    fn r9455000_a_fused_heroic_card_passes_the_trial() {
+        for fused in [false, true] {
+            let mut s = journey(false);
+            pass_trial_with(&mut s, fused);
+            assert_eq!(disciples_in_hand(&s).len(), 2, "fused: {fused}");
+        }
     }
 }

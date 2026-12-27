@@ -53,10 +53,12 @@ use crate::rng::Rng;
 use crate::script::{CardScripts, EngineSink};
 use crate::state::{
     CardInstance, GameState, LastBoardInput, PendingChoice, PromptOption, find_instance, find_instance_mut,
+    new_instance,
 };
+use crate::subsystems::fuse::{FuseArgs, fuse};
 use crate::wire::{
     Action, ActionBody, CardDef, CardDefs, CardType, GameEvent, GameEventType, PLAYER_IDS, PlayerId,
-    PlayerView, RevealAt, Row, Selection, ZoneChoice, opponent_of,
+    PlayerView, RevealAt, Row, Selection, Zone, ZoneChoice, ZoneName, opponent_of,
 };
 use crate::zones::{ZoneSlot, row_size};
 
@@ -898,6 +900,31 @@ impl Scenario {
             Some(card) => card,
             None => panic!("{id} is in no zone any more"),
         }
+    }
+
+    /// Fuses a new `food` into `card`, on the field, in a hand or a library; the card, itself still (R9157000).
+    pub fn fuse_in(&mut self, card: impl Into<CardRef>, food: &str) -> CardInstance {
+        let kept = self.card(card).clone();
+        let gone = Zone::Gone { player: kept.owner };
+        let food = new_instance(&mut self.current, food, kept.owner, gone);
+        let on_field = kept.zone.z() == ZoneName::Field;
+        let mut args = FuseArgs {
+            ingredients: vec![food],
+            ..FuseArgs::default()
+        };
+        *(if on_field {
+            &mut args.target
+        } else {
+            &mut args.into
+        }) = Some(kept);
+        let mut events: Vec<GameEvent> = Vec::new();
+        let mut rng = Rng::new(&self.current.seed, self.current.rng_cursor);
+        let fused = fuse(
+            &mut EngineSink::new(&mut self.current, &mut events, &mut rng),
+            args,
+        );
+        self.current.rng_cursor = rng.cursor();
+        or_fail(fused.ok_or_else(|| "nothing was fused".to_string()))
     }
 
     /// §10.4's computed view.

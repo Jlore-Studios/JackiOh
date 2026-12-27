@@ -540,6 +540,45 @@ describe("the puzzle on the board", () => {
     expect(second?.body).toEqual(first?.body);
   });
 
+  it("R9529000 a try sent again carries its first send's key, and a new try another", async () => {
+    let reached = false;
+    const server = serve({
+      "POST /api/puzzles/attempts": () => (reached ? undefined : refusal(500, "internal", "down")),
+    });
+    open("/puzzles/infinite");
+    const sent = (): Call[] => server.to("POST", "/api/puzzles/attempts");
+    await submit();
+    const resend = await screen.findByTestId(puzzlesTestid.resultResend);
+    reached = true;
+    fireEvent.click(resend);
+    expect(await screen.findByTestId(puzzlesTestid.resultRating)).toHaveTextContent("1,040 to 1,062 (+22)");
+    fireEvent.click(screen.getByTestId(puzzlesTestid.again));
+    await waitFor(() => {
+      expect(screen.queryByTestId(puzzlesTestid.result)).toBeNull();
+    });
+    await submit();
+    await waitFor(() => {
+      expect(sent()).toHaveLength(3);
+    });
+    const [first, again, next] = sent().map((call) => call.headers["idempotency-key"]);
+    expect(first).toMatch(/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/);
+    expect(again).toBe(first);
+    expect(next).toBeDefined();
+    expect(next).not.toBe(first);
+  });
+
+  it("R9529000 a guest's try sends no key", async () => {
+    window.localStorage.clear();
+    announceAccountChange();
+    const server = serve();
+    open("/puzzles/infinite");
+    await submit();
+    await waitFor(() => {
+      expect(server.to("POST", "/api/puzzles/attempts")).toHaveLength(1);
+    });
+    expect(server.to("POST", "/api/puzzles/attempts")[0]?.headers).not.toHaveProperty("idempotency-key");
+  });
+
   it("R8360001 a guest plays with no credential, sees the browser's verdict and is offered no solution", async () => {
     window.localStorage.clear();
     announceAccountChange();

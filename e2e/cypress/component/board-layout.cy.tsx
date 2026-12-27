@@ -1119,13 +1119,13 @@ describe("#2876, #2932 phone portrait cards keep a card shape and the field keep
       for (const position of ["ATK", "DEF"] as const) {
         const base = fullBoardView();
         // Lane 1: an Activate control alone; lane 2: one keyword; lane 3: the control and two keywords; lane 4: no
-        // mark; lane 5: R8394000's Death icon alone.
+        // mark; lane 5: R8394000's Durability icon alone in its stack, with the Death skull on its card (R9491000).
         const marked = [
           { keywords: [], activations: [PING] },
           { keywords: [{ kind: "Rush" as const }], activations: [] },
           { keywords: [{ kind: "Rush" as const }, { kind: "Can't Defend" as const }], activations: [PING] },
           { keywords: [], activations: [] },
-          { keywords: [], activations: [], hasDeath: true as const },
+          { keywords: [{ kind: "Durability" as const, n: 2 }], activations: [], hasDeath: true as const },
         ];
         const dressed = (units: typeof base.you.units): typeof base.you.units =>
           units.map((each, index) => (each === null ? each : { ...each, ...marked[index], position }));
