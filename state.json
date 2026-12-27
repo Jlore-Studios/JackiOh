@@ -1201,6 +1201,12 @@
       "lines": [
         "/harness stop"
       ]
+    },
+    "c:8119126451": {
+      "at": "2026-12-27T11:23:52Z",
+      "lines": [
+        "/harness stop"
+      ]
     }
   },
   "items": {
