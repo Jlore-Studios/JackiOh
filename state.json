@@ -35064,6 +35064,7 @@
     "9522": {
       "action": "build",
       "asks": [],
+      "died": 0,
       "difficulty_by": {
         "at": "2026-12-27T05:26:05Z",
         "difficulty": "medium",
