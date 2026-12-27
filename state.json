@@ -42343,6 +42343,13 @@
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
+    },
+    "9741": {
+      "difficulty": "hard",
+      "failures": 0,
+      "feedback_since": "2026-12-27T22:27:00Z",
+      "issue": 9732,
+      "kind": "revise"
     }
   },
   "labels_synced": "b38e7fc47aa2afbe",
