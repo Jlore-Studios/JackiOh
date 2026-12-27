@@ -41836,6 +41836,13 @@
     "9714": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-27T20:57:33Z",
+        "difficulty": "medium",
+        "provider": "claude-3",
+        "tier": "strong",
+        "why": "no line of the rule holds: a layout move and a visible label in two web components, with CSS, two test files and one spec bullet; no engine, AI, cross-crate or migration work, and 6 files"
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
