@@ -37108,6 +37108,9 @@
       "requested_by": "jgoetzmann-bot",
       "stop_requested": false,
       "suggestion": true
+    },
+    "9567": {
+      "suggestion": true
     }
   },
   "labels_synced": "b38e7fc47aa2afbe",
@@ -63577,13 +63580,6 @@
     ],
     "decided": [
       {
-        "at": "2026-11-23T22:57:14Z",
-        "number": 4640,
-        "title": "Patch: every daily-only test's named per-PR stand-in must exist",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-11-23T22:57:11Z",
         "number": 4639,
         "title": "Patch: a fused-pair skip that stops failing fails the sweep",
@@ -64973,6 +64969,13 @@
         "at": "2026-12-27T09:57:58Z",
         "number": 9566,
         "title": "Patch: sending something again after a lost answer never does it twice, for chat messages, practice rewards and daily games",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-27T09:58:05Z",
+        "number": 9567,
+        "title": "Patch: a page of an online or daily-game replay is worked out once, instead of twice",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
