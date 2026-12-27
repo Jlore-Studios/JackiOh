@@ -37730,6 +37730,7 @@
       "queued_at": "2026-12-27T10:39:53Z",
       "run_id": "52096389526",
       "runs_on": "ubuntu-latest",
+      "spot_check_n": 1645,
       "started_at": "2026-12-27T10:40:59Z",
       "stop_requested": false,
       "taken_asks": [],
@@ -64989,9 +64990,33 @@
         "title": "Patch: The Tower's set seed changes every week instead of every day",
         "tries": 0,
         "verdict": "clean"
+      },
+      {
+        "approver": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-7",
+          "tier": "strong"
+        },
+        "builder": {
+          "family": "claude",
+          "provider": "claude-7"
+        },
+        "difficulty": "medium",
+        "every": 5,
+        "head": "31c719afe488a4d59c833d61c146ff184cc0cb17",
+        "issue": 9562,
+        "merged_at": "2026-12-27T11:20:51Z",
+        "n": 1645,
+        "pr": 9594,
+        "queued_at": "2026-12-27T11:20:51Z",
+        "sha": "09adfc350044f02599c678a928c1afb7799acb1c",
+        "status": "queued",
+        "title": "Patch: a phone's screen stays on during a live match, a queue wait and a Puzzle Rush, so it no longer locks and drops the player",
+        "tries": 0
       }
     ],
-    "count": 1644
+    "count": 1645
   },
   "statistics": {
     "at": "2026-12-27T11:10:01Z"
