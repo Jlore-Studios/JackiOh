@@ -61472,6 +61472,10 @@
       "9524": {
         "at": "2026-12-27T05:15:45Z",
         "why": "Confirmed in Chromium: tavern.css:355 outranks run.css:384 and dungeon.css:110, so run cards keep 8px 18px padding, and run.css:405 rings a pick in 30% brass. Keep small: leaving that rule also drops its font and 44 px floor, so check the two pack buttons keep theirs."
+      },
+      "9525": {
+        "at": "2026-12-27T05:15:47Z",
+        "why": "RunCardFace (RunDisplay.tsx:93) has no inspect trigger, though R2617000 wants a held card read on every screen; no ruling chose otherwise. Plan for layers: the hover preview is z 60 (inspect.css:6), under the Your run dialog at 72. Put handlers on a wrapper so disabled cards open too."
       }
     },
     "auto_approved": [
