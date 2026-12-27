@@ -224,27 +224,22 @@ impl Pinned {
         catalog_for(version).map(Pinned)
     }
 
-    /// R767000: the catalog an opened replay's checkpoints were folded under, as `replay_page` reads it.
-    pub fn of_checkpoints(checkpoints: &ReplayCheckpoints) -> Pinned {
-        registered();
-        Pinned(
-            checkpoints
-                .catalog_version
-                .as_deref()
-                .and_then(jackioh_engine::shipped_catalog),
-        )
-    }
-
     /// `run` under this catalog, on this thread, for that call.
     pub fn run<T>(self, run: impl FnOnce() -> T) -> T {
         with_shipped(self.0, run)
     }
 }
 
-/// R768: steps `[from, from + count)` of an opened replay, each `view_for(state_k, seat)`.
-pub fn replay_page(checkpoints: &ReplayCheckpoints, seat: PlayerId, from: usize, count: usize) -> ReplayPage {
+/// R768, R677: steps `[from, from + count)` of an opened replay, each `view_for(state_k, seat)` from the seat
+/// the account that began in `home` plays at `from`, ending before a Glitch's swap.
+pub fn replay_page_from_home(
+    checkpoints: &ReplayCheckpoints,
+    home: PlayerId,
+    from: usize,
+    count: usize,
+) -> ReplayPage {
     registered();
-    jackioh_engine::replay_page(checkpoints, seat, from, count)
+    jackioh_engine::replay_page_from_home(checkpoints, home, from, count)
 }
 
 /// R677: the seat the account that began the match in `home` plays in `state`.

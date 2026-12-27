@@ -127,10 +127,8 @@ pub async fn post_queue(app: &Arc<App>, req: Req, queue: PeopleQueue) -> ApiResu
     app.queue_presence.touch(&token_id, now_ms());
     let _hold = app.queue_presence.hold(&token_id);
     crate::api::queue::enqueue_ticket(app, &profile, &choice, None, None, &terms).await?;
-    let sweep_app = Arc::clone(app);
-    crate::app::spawn_start(app, async move { crate::api::queue::try_pair(&sweep_app).await })
-        .await
-        .map_err(|error| ApiError::internal(format!("the sweep stopped: {error}")))??;
+    // R9573000: whatever the sweep did, or still does, the ticket's own row answers.
+    crate::api::queue::sweep_for_join(app).await;
     ok_of(&ticket_view(app, &owner_id, &token_id).await?)
 }
 

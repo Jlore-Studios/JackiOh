@@ -26,6 +26,7 @@ import {
   type BirthAnswer,
 } from "../auth/ConsentFields.tsx";
 import { addressKey, deadlineAfter, useAddressCooldown } from "../auth/cooldown.ts";
+import { usePageRestored } from "../auth/pageRestored.ts";
 import {
   clearConsumedAuthRedirect,
   consumeAuthRedirect,
@@ -398,6 +399,11 @@ export default function LoginRoute(): ReactElement {
   const [agreeError, setAgreeError] = useState<string | null>(null);
   /** R757000: this device refused a sign-up under the minimum age, now or before. */
   const [signUpRefused, setSignUpRefused] = useState(signUpRefusedHere);
+
+  // Leaving for a provider keeps `busy` set; Back can bring the page back still holding it.
+  usePageRestored(() => {
+    setBusy(false);
+  });
 
   useEffect(() => {
     if (notice === null || !focusNotice.current) return;

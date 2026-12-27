@@ -36,9 +36,9 @@ use super::power::{
     HEROIC_POWER_ID, VANILLA_TEXT, concealed_in_play, concealed_text, power_text, printed_values,
 };
 use super::quest::quest_face_text;
-use super::refs::{RADIANT_WORD, find_refs};
+use super::refs::{RADIANT_WORD, Shortened, find_refs};
 use super::short::{ascent_level_of, cut_text, in_language, short_form_of, summit_short_text, written_words};
-use super::spans::{Dressing, rich};
+use super::spans::{Dressing, refs_in, rich};
 use super::stamped::stamped_def;
 use super::state::{BadgeFacts, state_badges};
 use super::text::{Text, copied_text};
@@ -497,6 +497,7 @@ fn face_in(words: Words, source: &FaceSource, lookup: &Lookup<'_>, chinese: bool
     let face_values: Vec<PreviewValue> = if prints_its_text { values } else { Vec::new() };
     let dressing = Dressing {
         refs: &ref_defs,
+        shortened: None,
         chinese,
         values: &face_values,
     };
@@ -540,6 +541,17 @@ fn face_in(words: Words, source: &FaceSource, lookup: &Lookup<'_>, chinese: bool
             tuned: text.tuned.clone(),
         }),
     };
+    // R9650000: written words may name a card in short, and leave out a "Radiant" the whole text says.
+    let shortened = match form {
+        Some(ShortForm::Written { names, .. }) => {
+            Some(Shortened::new(names, &refs_in(&text.full, &dressing)))
+        }
+        _ => None,
+    };
+    let short_dressing = Dressing {
+        shortened: shortened.as_ref(),
+        ..dressing
+    };
 
     // R5693000: a collection face's long description, filled from its declared numbers (R386), a Radiant face
     // marking what its base face's lacks (R277).
@@ -556,6 +568,7 @@ fn face_in(words: Words, source: &FaceSource, lookup: &Lookup<'_>, chinese: bool
     // R279).
     let printed_dressing = Dressing {
         refs: &ref_defs,
+        shortened: None,
         chinese,
         values: &[],
     };
@@ -678,7 +691,7 @@ fn face_in(words: Words, source: &FaceSource, lookup: &Lookup<'_>, chinese: bool
         cost,
         stats,
         text: rich(&text, &dressing, words),
-        short: short.as_ref().map(|cut| rich(cut, &dressing, words)),
+        short: short.as_ref().map(|cut| rich(cut, &short_dressing, words)),
         summit: summit.as_ref().map(|cut| rich(cut, &dressing, words)),
         ascent,
         clamp: form == Some(ShortForm::Clamp),
