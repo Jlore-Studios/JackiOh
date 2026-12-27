@@ -3,7 +3,7 @@
 
 use super::content::{BgBackrowKind, BgContent, BgEffect, BgRule, BgTrigger, BgWho};
 use super::view::{BgCardView, BgOwnView, BgRivalView, BgView, bg_view};
-use super::{BgAction, BgPhase, BgState, BgStep, bg_all_ready};
+use super::{BgAction, BgFindTo, BgPhase, BgState, BgStep, bg_all_ready};
 use crate::config::{
     BG_BOT_CARE, BG_BOT_FREEZES_FROM, BG_BOT_GOLD, BG_BOT_HAND_FULL, BG_BOT_LANE_STEP, BG_BOT_LOOK,
     BG_BOT_NOISE, BG_BOT_ORDERS_FROM, BG_BOT_PICKS_KEPT, BG_BOT_REPLACE_MARGIN, BG_BOT_SHOP_BUDGET,
@@ -146,7 +146,7 @@ impl Bot<'_> {
 
     fn find(&self, spare: bool) -> Option<BgAction> {
         let find = self.own.finds.first()?;
-        if self.own.hand.len() >= BG_HAND_MAX {
+        if find.to != BgFindTo::Cast && self.own.hand.len() >= BG_HAND_MAX {
             let played = if spare { self.play() } else { None };
             return played.or_else(|| self.make_room());
         }
