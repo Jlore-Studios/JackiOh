@@ -41734,6 +41734,13 @@
     "9719": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-27T21:31:01Z",
+        "difficulty": "medium",
+        "provider": "claude-3",
+        "tier": "strong",
+        "why": "no line of the rule holds: three files (a shell CI map, one text scan and web test rows), with no engine, AI, migration or cross-crate design work"
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
