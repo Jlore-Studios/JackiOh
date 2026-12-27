@@ -840,9 +840,11 @@ async fn r1303000_a_sandbox_tool_in_a_claim_pays_nothing() {
 async fn r1303001_a_seed_pays_once() {
     let (app, token) = authed().await;
     let (seed, log) = conceded(&app, &token).await;
-    assert_eq!(claim(&app, &token, &seed, "loss", &log).await["paid"], json!(true));
-    assert_eq!(claim(&app, &token, &seed, "loss", &log).await, refusal("already_claimed"));
     let xp = game_xp(GameMode::Practice, human_actions(&log), false);
+    let paid = first_paid(JLORE_PRACTICE_LOSS, xp, false);
+    assert_eq!(claim(&app, &token, &seed, "loss", &log).await, paid);
+    // R9566000: sent again, it answers the pay it made.
+    assert_eq!(claim(&app, &token, &seed, "loss", &log).await, paid);
     assert_paid(&app, &seed, JLORE_PRACTICE_LOSS, xp).await;
 }
 
@@ -851,7 +853,7 @@ async fn r1303001_a_refused_claim_burns_its_seed() {
     let (app, token) = authed().await;
     let (seed, log) = conceded(&app, &token).await;
     assert_eq!(claim(&app, &token, &seed, "win", &log).await, refusal("result_mismatch"));
-    assert_eq!(claim(&app, &token, &seed, "loss", &log).await, refusal("already_claimed"));
+    assert_eq!(claim(&app, &token, &seed, "loss", &log).await, refusal("result_mismatch"));
     assert_unpaid(&app).await;
 }
 
@@ -949,6 +951,15 @@ async fn r1303001_another_accounts_seed_is_unknown() {
         settled: None,
     }));
     let (log, _, _) = play("practice-theirs", &setup, Human::Concede);
+    assert_eq!(claim(&app, &token, "practice-theirs", "loss", &log).await, refusal("unknown_seed"));
+    // R9566000: nor is what a settled one answered told to anyone but its owner.
+    let kept = PracticeClaim { result: ClaimedResult::Loss, log: log.clone() };
+    let paid = PracticeOutcome::Paid;
+    assert!(store!(app, |t| t.economy_practice_seed_claim("profile-b", "practice-theirs", now_ms(), &kept)));
+    assert_eq!(claim(&app, &token, "practice-theirs", "loss", &log).await, refusal("unknown_seed"));
+    assert!(store!(app, |t| t.economy_practice_seed_settle("profile-b", "practice-theirs", paid, now_ms())));
+    let answer = json!({ "paid": true });
+    assert!(store!(app, |t| t.economy_practice_seed_answer("profile-b", "practice-theirs", &answer)));
     assert_eq!(claim(&app, &token, "practice-theirs", "loss", &log).await, refusal("unknown_seed"));
     assert_unpaid(&app).await;
 }
@@ -1433,7 +1444,7 @@ async fn r1688000_a_pay_the_store_fails_once_is_tried_again_and_pays_once() {
     fake_ref(&app).lock().await.on_call = None;
     assert_paid(&app, seed, JLORE_PRACTICE_WIN, xp).await;
     assert_eq!(store!(app, |t| t.last_boards_get(A, LastBoardKind::Practice)), Some(board));
-    assert_eq!(claim(&app, &token, seed, "win", log).await, refusal("already_claimed"));
+    assert_eq!(claim(&app, &token, seed, "win", log).await, first_paid(JLORE_PRACTICE_WIN, xp, false));
     assert_paid(&app, seed, JLORE_PRACTICE_WIN, xp).await;
 }
 
@@ -1463,8 +1474,6 @@ async fn r1688000_r2422000_a_pay_the_store_never_takes_answers_an_error_and_the_
     // R2422000: and keeps its claim, unsettled, for the sweep.
     assert_eq!(held.claim, Some(PracticeClaim { result: ClaimedResult::Loss, log: log.clone() }));
     assert_eq!(held.settled, None);
-    assert_eq!(claim(&app, &token, &seed, "loss", &log).await, refusal("already_claimed"));
-    assert_unpaid(&app).await;
 
     // Inside the grace the sweep leaves the claim alone; past it, one sweep pays it.
     assert_eq!(sweep(&app).await, Swept::default());
@@ -1480,7 +1489,10 @@ async fn r1688000_r2422000_a_pay_the_store_never_takes_answers_an_error_and_the_
     // A second sweep pays nothing, and the seed stays claimed.
     assert_eq!(sweep(&app).await, Swept::default());
     assert_paid(&app, &seed, JLORE_PRACTICE_LOSS, xp).await;
-    assert_eq!(claim(&app, &token, &seed, "loss", &log).await, refusal("already_claimed"));
+    // R9566000: the claim sent again answers what the sweep paid.
+    let paid = first_paid(JLORE_PRACTICE_LOSS, xp, false);
+    assert_eq!(claim(&app, &token, &seed, "loss", &log).await, paid);
+    assert_paid(&app, &seed, JLORE_PRACTICE_LOSS, xp).await;
 }
 
 #[tokio::test]
@@ -1495,7 +1507,8 @@ async fn r1688000_a_refused_claim_is_not_tried_again() {
     assert!(logs.named("practice.claim.payFailed").is_empty());
 
     fake_ref(&app).lock().await.on_call = None;
-    assert_eq!(claim(&app, &token, &seed, "loss", &log).await, refusal("already_claimed"));
+    assert_eq!(claim(&app, &token, &seed, "loss", &log).await, refusal("result_mismatch"));
+    assert_eq!(logs.named("practice.claim.verified").len(), 1, "nor checked again");
     assert_unpaid(&app).await;
 }
 
@@ -1616,6 +1629,158 @@ async fn r2422000_a_shutdown_waits_for_the_pay_of_a_claim_whose_caller_has_gone(
     assert_paid(&app, &seed, JLORE_PRACTICE_LOSS, xp).await;
 }
 
+// A claim sent again (R9566000).
+
+/// A seed of A's settled before migration 0135, which kept no answer.
+async fn settled_without_an_answer(app: &Arc<App>, seed: &str) {
+    insert(app, seed, &setup(Difficulty::Easy, Vec::new()), now_ms()).await;
+    let kept = PracticeClaim { result: ClaimedResult::Loss, log: Vec::new() };
+    assert!(store!(app, |t| t.economy_practice_seed_claim(A, seed, now_ms(), &kept)));
+    assert!(store!(app, |t| t.economy_practice_seed_settle(A, seed, PracticeOutcome::Paid, now_ms())));
+}
+
+#[tokio::test]
+async fn r9566000_a_resend_after_a_paid_claim_answers_the_same_pay_and_pays_once() {
+    let logs = record_logs();
+    let (app, token) = authed().await;
+    let (seed, setup, log, _) = honest_win();
+    insert(&app, seed, setup, now_ms()).await;
+    store!(app, |t| t.economy_quests_set_next_due(A, Some(now_ms() + 10 * quest_interval_ms())));
+    let win = pool()
+        .iter()
+        .find(|quest| quest.goal == QuestGoal::WinGames && quest.target == 1)
+        .expect("the pool has a one-win quest");
+    assert!(store!(app, |t| t.economy_quests_change(&QuestGrant {
+        profile_id: A.to_owned(),
+        quest_id: win.id.clone(),
+        change: QuestChange::Arrived,
+        progress: 0,
+        reason: EconomyReason::Dev,
+        reference: None,
+        dev: true,
+        at: now_ms(),
+    })));
+
+    let first = claim(&app, &token, seed, "win", log).await;
+    assert_eq!(first["paid"], json!(true), "{first}");
+    assert_eq!(first["quests"].as_array().map(Vec::len), Some(1), "{first}");
+    assert!(first["tracks"][0]["levels"].as_array().is_some_and(|levels| !levels.is_empty()), "{first}");
+    let after = json!(ledger(&app).await);
+
+    for _ in 0..2 {
+        assert_eq!(claim(&app, &token, seed, "win", log).await, first);
+    }
+    // The seed names the claim: a body that says otherwise changes nothing.
+    assert_eq!(claim(&app, &token, seed, "loss", &[]).await, first);
+    assert_eq!(json!(ledger(&app).await), after, "one pay");
+    assert_eq!(claim_counts(&app).await, counted(&[("paid", 1)]));
+    assert_eq!(logs.named("practice.claim.verified").len(), 1, "one check");
+}
+
+#[tokio::test]
+async fn r9566000_a_resend_waits_for_the_settle_still_running() {
+    let logs = record_logs();
+    let (app, token) = authed().await;
+    let (seed, log) = conceded(&app, &token).await;
+    let xp = game_xp(GameMode::Practice, human_actions(&log), false);
+    let held = every_verify_permit(&app).await;
+    let send = || {
+        let (app, token, seed, log) = (app.clone(), token.clone(), seed.clone(), log.clone());
+        tokio::spawn(async move { claim(&app, &token, &seed, "loss", &log).await })
+    };
+    let first = send();
+    while *app.practice_settles.borrow() < 1 {
+        tokio::task::yield_now().await;
+    }
+    // The first caller gave up; its settle goes on.
+    first.abort();
+    let again = [send(), send()];
+    tokio::time::sleep(Duration::from_millis(100)).await;
+    assert!(again.iter().all(|resend| !resend.is_finished()), "the resends wait for the settle");
+    assert_eq!(*app.practice_settles.borrow(), 1, "and start none");
+    assert_unpaid(&app).await;
+
+    drop(held);
+    for resend in again {
+        let answer = tokio::time::timeout(Duration::from_secs(20), resend).await;
+        let answer = answer.expect("the settle's end wakes the resend").expect("the resend answers");
+        assert_eq!(answer, first_paid(JLORE_PRACTICE_LOSS, xp, false));
+    }
+    assert_paid(&app, &seed, JLORE_PRACTICE_LOSS, xp).await;
+    assert_eq!(logs.named("practice.claim.verified").len(), 1, "the claim is checked once");
+}
+
+#[tokio::test]
+async fn r9566000_a_resend_after_every_pay_try_failed_pays_once_and_answers_it() {
+    let (app, token) = authed().await;
+    let (seed, log) = conceded(&app, &token).await;
+    let _ = fail_board_writes(&app, usize::MAX).await;
+    let body = json!({ "seed": seed, "result": "loss", "log": log });
+    api_expect(500, &app, "POST", "/api/practice/claims", &token, body).await;
+    fake_ref(&app).lock().await.on_call = None;
+    assert_unpaid(&app).await;
+
+    // Settled from the claim kept with the seed, not from the one resent.
+    let xp = game_xp(GameMode::Practice, human_actions(&log), false);
+    let paid = first_paid(JLORE_PRACTICE_LOSS, xp, false);
+    assert_eq!(claim(&app, &token, &seed, "win", &[]).await, paid);
+    assert_eq!(claim(&app, &token, &seed, "loss", &log).await, paid);
+    assert_paid(&app, &seed, JLORE_PRACTICE_LOSS, xp).await;
+    assert_eq!(store!(app, |t| t.last_boards_get(A, LastBoardKind::Practice)), None, "as the sweep pays");
+    age_claim(&app, &seed).await;
+    assert_eq!(sweep(&app).await, Swept::default());
+    assert_eq!(claim_counts(&app).await, counted(&[("paid", 1)]));
+}
+
+#[tokio::test]
+async fn r9566000_a_claim_another_settle_paid_first_answers_what_it_paid() {
+    let (app, token) = authed().await;
+    let (seed, log) = conceded(&app, &token).await;
+    let (rival, theirs) = (seed.clone(), json!({ "paid": true, "jlore": 7 }));
+    let answer = theirs.clone();
+    // Another server's settle of the claim commits while this one checks it.
+    fake_ref(&app).lock().await.before_call = Some(Arc::new(move |called: &str, tables: &mut FakeTables| {
+        if called == "economy.practiceSeeds.settle"
+            && let Some(held) = tables.economy.practice_seeds.iter_mut().find(|held| held.seed == rival)
+        {
+            let (outcome, answer) = (PracticeOutcome::Paid, Some(answer.clone()));
+            held.settled = Some(PracticeSettled { outcome, at: now_ms(), answer });
+            held.claim = None;
+        }
+        CallOutcome::Proceed
+    }));
+    assert_eq!(claim(&app, &token, &seed, "loss", &log).await, theirs);
+    fake_ref(&app).lock().await.before_call = None;
+    assert_unpaid(&app).await;
+    assert_eq!(claim_counts(&app).await, BTreeMap::new());
+}
+
+#[tokio::test]
+async fn r9566000_a_resend_after_a_refusal_answers_its_reason_and_counts_nothing() {
+    let (app, token) = authed().await;
+    let (seed, log) = conceded(&app, &token).await;
+    assert_eq!(claim(&app, &token, &seed, "win", &log).await, refusal("result_mismatch"));
+    assert_eq!(claim(&app, &token, &seed, "win", &log).await, refusal("result_mismatch"));
+    assert_unpaid(&app).await;
+    assert_eq!(claim_counts(&app).await, counted(&[("result_mismatch", 1)]));
+}
+
+#[tokio::test]
+async fn r9566000_a_seed_settled_without_an_answer_is_already_claimed() {
+    let (app, token) = authed().await;
+    settled_without_an_answer(&app, "practice-older").await;
+    assert_eq!(claim(&app, &token, "practice-older", "loss", &[]).await, refusal("already_claimed"));
+    // A claim from before migration 0071 was never kept, so nothing can settle it.
+    insert(&app, "practice-oldest", &setup(Difficulty::Easy, Vec::new()), now_ms()).await;
+    for held in &mut fake_ref(&app).lock().await.tables.economy.practice_seeds {
+        if held.seed == "practice-oldest" {
+            held.claimed_at = Some(now_ms());
+        }
+    }
+    assert_eq!(claim(&app, &token, "practice-oldest", "loss", &[]).await, refusal("already_claimed"));
+    assert_unpaid(&app).await;
+}
+
 // Each claim counted by how it ended.
 
 /// A's practice claim counts by outcome, summed over days, so a test holds across UTC midnight.
@@ -1680,7 +1845,10 @@ async fn every_claim_outcome_counts_once_in_its_bucket() {
     assert_eq!(claim(&app, &token, "practice-count-unfinished", "loss", &[]).await, refusal("not_finished"));
     let (mismatched, log) = conceded(&app, &token).await;
     assert_eq!(claim(&app, &token, &mismatched, "win", &log).await, refusal("result_mismatch"));
-    assert_eq!(claim(&app, &token, &mismatched, "win", &log).await, refusal("already_claimed"));
+    // R9566000: sent again, it is answered and neither counted nor logged again.
+    assert_eq!(claim(&app, &token, &mismatched, "win", &log).await, refusal("result_mismatch"));
+    settled_without_an_answer(&app, "practice-count-older").await;
+    assert_eq!(claim(&app, &token, "practice-count-older", "loss", &[]).await, refusal("already_claimed"));
     let (paid, log) = conceded(&app, &token).await;
     let xp = game_xp(GameMode::Practice, human_actions(&log), false);
     assert_eq!(claim(&app, &token, &paid, "loss", &log).await, first_paid(JLORE_PRACTICE_LOSS, xp, false));
@@ -1707,7 +1875,7 @@ async fn every_claim_outcome_counts_once_in_its_bucket() {
             json!({ "seed": "practice-count-forged", "reason": "does_not_fold" }),
             json!({ "seed": "practice-count-unfinished", "reason": "not_finished" }),
             json!({ "seed": mismatched, "reason": "result_mismatch" }),
-            json!({ "seed": mismatched, "reason": "already_claimed" }),
+            json!({ "seed": "practice-count-older", "reason": "already_claimed" }),
         ]
     );
 }
@@ -1745,7 +1913,8 @@ async fn a_claim_another_settle_marked_first_counts_nothing_more() {
         if called == "economy.practiceSeeds.settle"
             && let Some(held) = tables.economy.practice_seeds.iter_mut().find(|held| held.seed == rival)
         {
-            held.settled = Some(PracticeSettled { outcome: PracticeOutcome::Paid, at: now_ms() });
+            held.settled =
+                Some(PracticeSettled { outcome: PracticeOutcome::Paid, at: now_ms(), answer: None });
             held.claim = None;
         }
         CallOutcome::Proceed
