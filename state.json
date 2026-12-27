@@ -63394,6 +63394,10 @@
       "9558": {
         "at": "2026-12-27T09:50:36Z",
         "why": "Confirmed: timed_pass (perf.rs:1439) times every seat and a waiting seat lists only Concede (reduce.rs:1095), so legal_actions' judged median is 5.1 us (p95 459) against a budget of 68. Measure the new budgets on GitHub's runners, as #4527 did, and say why the four rise."
+      },
+      "9559": {
+        "at": "2026-12-27T09:50:39Z",
+        "why": "Confirmed: fuzz.rs:535 is cfg!(test), left after #4105 moved the sweep to daily; the fuzz group ran in 74 s, 10.7 s at the fuzz's strides, one test failing as named. Keep every state in r180's handicapped stand-in (fuzz.rs:8159) too, and fix the README's 'every state under cargo test'."
       }
     },
     "auto_approved": [
