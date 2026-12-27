@@ -1269,6 +1269,30 @@ async fn r2124000_the_same_key_twice_buys_one_pack_and_answers_the_same() {
     assert_eq!(keys_held(&app).await, 1);
 }
 
+/// #9489: a buy answers the packs of its kind held plus those bought, and its retry writes nothing.
+/// The global pack held would show a count read from the wrong row.
+#[tokio::test]
+async fn a_buy_on_top_of_held_packs_answers_the_sum_and_its_retry_writes_nothing() {
+    let (app, token) = setup().await;
+    for pack in ["Core", "Core", GLOBAL_PACK_NAME] {
+        buy(&app, &token, pack).await;
+    }
+    fund(&app, price() * 3).await;
+    let key = uuid(9489001);
+    let body = json!({ "pack": "Core", "count": 3 });
+    let buy = || call_with_key(&app, "POST", "/api/packs/buy", Some(&token), body.clone(), &key);
+
+    let (status, _, first) = buy().await;
+    assert_eq!(status, 200, "{first}");
+    assert_eq!(first, json!({ "pack": "Core", "jlore": 0, "unopened": 5 }));
+    let before = everything(&app).await;
+    let (status, _, again) = buy().await;
+    assert_eq!(status, 200, "{again}");
+    assert_eq!(again, first);
+    assert_eq!(everything(&app).await, before);
+    assert_eq!(keys_held(&app).await, 1);
+}
+
 #[tokio::test]
 async fn r2124000_the_same_key_with_another_body_or_route_is_refused_and_writes_nothing() {
     let (app, token) = setup().await;

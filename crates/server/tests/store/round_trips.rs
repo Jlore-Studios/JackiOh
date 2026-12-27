@@ -12,9 +12,12 @@ use std::time::Duration;
 use axum::body::Body;
 use jackioh_run::puzzle::{Tier, band};
 use jackioh_server::auth::Auth;
-use jackioh_server::config::{BOT_API_LIVE, NOTIFICATIONS_KEEP, POOL_PING_AFTER_IDLE_MS};
+use jackioh_server::config::{
+    BOT_API_LIVE, NOTIFICATIONS_KEEP, PACK_PRICE_JLORE, PACKS_BUY_MAX, POOL_PING_AFTER_IDLE_MS,
+};
 use jackioh_server::db::pg;
 use jackioh_server::db::store::{ChallengeRow, ChallengeState, Db, QueueMode};
+use jackioh_server::economy::store::{JloreGrant, JloreReason};
 use jackioh_server::notifications::store::{NewNotification, NotificationKind};
 use jackioh_server::puzzles::rush::RushKind;
 use jackioh_server::puzzles::{PuzzleKind, PuzzleRow};
@@ -921,4 +924,51 @@ async fn idle(app: &Arc<jackioh_server::app::App>, pool: &PgPool) {
     app.daily.told.idle().await;
     app.daily.notifier.idle().await;
     settle(pool).await;
+}
+
+/// #9489: `POST /api/packs/buy` costs the same round trips however many packs it buys: they go in one
+/// batched grant and one read answers the count held. Before #9489, 3 more for each pack.
+const PACK_BUY_ROUND_TRIPS: usize = 12;
+
+#[tokio::test]
+async fn pins_a_pack_buy_whatever_its_count() {
+    let Some(url) = database_url() else { return };
+    let admin = admin(&url).await;
+    let proxy = Proxy::start(&url).await;
+    let pool = store_pool(&proxy, &url);
+    let app = app_over(&pool).await;
+    let (profile_id, token) = active_user(&admin, &app).await;
+    // Two priming buys, then the counted ones: the first buy inserts the inventory row and the second
+    // updates it, and each prepares statements.
+    let counts = [1, 1, 1, 2, PACKS_BUY_MAX];
+    let mut tx = app.db.begin(Some(&profile_id)).await.expect("a transaction");
+    tx.economy_jlore_grant(&JloreGrant {
+        profile_id: profile_id.clone(),
+        delta: i64::from(PACK_PRICE_JLORE) * counts.iter().sum::<usize>() as i64,
+        reason: JloreReason::Game,
+        reference: None,
+        dev: false,
+        at: jackioh_server::app::now_ms(),
+    })
+    .await
+    .expect("the grant")
+    .expect("a grant the wallet takes");
+    tx.commit().await.expect("commit");
+
+    let mut held = 0;
+    let mut costs = Vec::new();
+    for count in counts {
+        settle(&pool).await;
+        let ready = proxy.ready();
+        let body = serde_json::json!({ "pack": "Core", "count": count });
+        let (status, bought) = post(&app, "/api/packs/buy", &token, body).await;
+        assert_eq!(status, 200, "{bought}");
+        held += count;
+        assert_eq!(bought["unopened"].as_u64(), Some(held as u64), "{bought}");
+        settle(&pool).await;
+        costs.push(proxy.ready() - ready);
+    }
+    assert_eq!(costs[2..], [PACK_BUY_ROUND_TRIPS; 3], "buys of 1, 2 and {PACKS_BUY_MAX} packs");
+    pool.close().await;
+    admin.close().await;
 }
