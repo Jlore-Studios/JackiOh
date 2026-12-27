@@ -403,7 +403,7 @@ impl ShippedCatalog {
         ShippedCatalog { launch_cost, ..self }
     }
 
-    /// R9686003, R767000: as a version that remembered a played card's rank without its BOOST.
+    /// R9686003, R767000.
     pub fn with_unboosted_memory(self) -> ShippedCatalog {
         ShippedCatalog {
             remembers_unboosted: true,
@@ -629,8 +629,7 @@ pub fn standard_launch_cost() -> i32 {
     folding().map_or(STARSHIP_LAUNCH_COST, |shipped| shipped.launch_cost)
 }
 
-/// R9686003: whether a played card's rank is remembered with its BOOST, as every game but an older version's
-/// fold (R767000) has it.
+/// R9686003: whether a played card's rank is remembered with its BOOST; not in an older version's fold (R767000).
 pub(crate) fn remembers_boosts() -> bool {
     !folding().is_some_and(|shipped| shipped.remembers_unboosted)
 }

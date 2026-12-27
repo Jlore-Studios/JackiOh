@@ -12,7 +12,6 @@ use crate::rules::fixtures::harness::{
 
 const TURNS: i32 = 2;
 
-/// Player one's main phase with a Bound (0) Unit in hand.
 fn bound_board(seed: &str, binds: &[i32]) -> (GameState, String) {
     let mut state = past_the_mulligans(seed);
     let id = in_hand(&mut state, &plain.id, P1, 1)[0].id.clone();

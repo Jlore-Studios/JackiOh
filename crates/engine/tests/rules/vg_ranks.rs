@@ -922,7 +922,6 @@ mod r7771005_memory {
 mod r9686003_the_memory_holds_a_boosted_rank {
     use super::*;
 
-    /// p1's hand of two Units and a Spell beside a memory and a BOOST; the first played at rank 5.
     fn after_rank_5(seed: &str, first: usize, second_rank: i32) -> (Scenario, String) {
         let mut s = board(
             seed,

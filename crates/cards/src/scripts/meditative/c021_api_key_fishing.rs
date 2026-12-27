@@ -349,7 +349,6 @@ mod tests {
             const LUCKY: u32 = 5;
             for embiggen in [false, true] {
                 let rolls = 1 + LUCKY + if embiggen { 2 } else { 0 };
-                // Only the last roll hits.
                 let last = cursor_hitting(0.02, rolls, |roll| roll + 1 == rolls);
                 let mut s = luck_board(false, json!([]), json!([{ "def": FOOT, "faceUp": true }]));
                 s.activate(FOOT, json!({}));

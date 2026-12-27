@@ -1828,7 +1828,6 @@ mod tests {
 
             #[test]
             fn r78_a_tribute_ends_aura_m_fused_with_a_lockdown_its_activate_tributes_the_card_and_your_units_lose_indestructible() {
-                // The Lockdown of an older game (#9686 took its Activate).
                 let older = crate::scripts::classic::c084_lockdown::script_before_9686();
                 crate::under_kept(LOCKDOWN, older, || {
                     let mut s = scenario(json!({

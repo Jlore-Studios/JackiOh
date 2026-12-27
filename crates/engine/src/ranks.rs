@@ -392,8 +392,7 @@ pub fn last_played_rank(state: &GameState, player: PlayerId) -> Option<i32> {
     state.players[player].last_played_rank
 }
 
-/// R7771005, R9686003: §10.5 step 4 remembers a played card's rank, a Unit's as BOOSTED as it stands; before
-/// #9686 BOOST excluded (R767000).
+/// R7771005, R9686003: §10.5 step 4 remembers a played card's rank, a Unit's BOOSTED (R767000: once unboosted).
 pub fn remember_played(state: &mut GameState, player: PlayerId, card: &CardInstance) {
     if !ranks_on(state) {
         return;

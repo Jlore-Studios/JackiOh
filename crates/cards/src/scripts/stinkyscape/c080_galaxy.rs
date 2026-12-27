@@ -103,7 +103,6 @@ mod tests {
     /// (R1872000): S++ #15 and #16 gain several and S++ #13 and #14 Discover one.
     const ONE_RESOURCE_MINERS: usize = 5;
 
-    /// p1 plays the Galaxy into lane 4, its three Vanillas the Tribute.
     fn played(radiant: bool) -> (Scenario, String) {
         played_on("s080", radiant)
     }
@@ -137,8 +136,7 @@ mod tests {
         assert_eq!((printed.radiant.attack, printed.radiant.health), (Some(4), Some(4)));
     }
 
-    /// p1's Galaxy in hand and four Vanillas in lanes 1 to 4, `tribute` of them its price: fewer or more
-    /// refused.
+    /// p1's Galaxy in hand and four Vanillas in lanes 1 to 4: only `tribute` of them pay for it.
     fn needs(tribute: usize) {
         for radiant in [false, true] {
             let mut s = weapon_board(
@@ -151,7 +149,6 @@ mod tests {
             for paid in (0..=units.len()).filter(|paid| *paid != tribute) {
                 s.expect_refused(|s| s.play(ID, json!({ "zone": 5, "tributes": units[..paid] })));
             }
-            // By its id: the Radiant one has fused its Miners in.
             let galaxy = s.card(ID).id.clone();
             s.play(ID, json!({ "zone": 5, "tributes": units[..tribute] }));
             s.expect_in_zone(&galaxy, "field");

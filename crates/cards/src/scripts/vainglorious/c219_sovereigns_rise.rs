@@ -44,7 +44,6 @@ pub fn script() -> CardScripts {
     rises(query_cost(&crate::card_def(ID)))
 }
 
-/// R767000: printed (17).
 pub fn script_before_9686() -> CardScripts {
     rises(PRINTED_COST_BEFORE_9686)
 }
@@ -84,7 +83,6 @@ mod tests {
         });
     }
 
-    /// The turn it costs (10) on, what these boards hold.
     const TURN: i32 = 15;
 
     /// P1's unit row and backrow after the play, each by lane.

@@ -69,7 +69,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-/// R767000: its damage Trampled.
 pub fn script_before_9686() -> CardScripts {
     CardScripts {
         base: omura(TRIBUTE, true),
@@ -140,7 +139,6 @@ mod tests {
         )
     }
 
-    /// The damage on the 4-Health Unit it aims at, and on the hero behind it.
     fn struck(radiant: bool) -> (i32, i32) {
         let mut s = if radiant {
             omura_radiant_on(json!({ "field": [BODY] }))
@@ -173,7 +171,6 @@ mod tests {
         }
     }
 
-    /// R767000: before #9686 the excess hit the hero.
     #[test]
     fn r3560008_an_older_games_excess_tramples() {
         crate::under_kept(ID, script_before_9686(), || {

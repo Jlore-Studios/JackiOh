@@ -77,8 +77,7 @@ mod tests {
         s.expect_health(P2, before - amount);
     }
 
-    /// The Health p2's Units in lanes 1, 2, 3 and 5 and p1's in lane 2 lose to a Bolt at lane 2, with `power`
-    /// Spell Damage.
+    /// The Health p2's lanes 1, 2, 3 and 5 and p1's lane 2 lose to a Bolt at lane 2, with `power` Spell Damage.
     fn splashed(radiant: bool, power: i32) -> [i32; 5] {
         let mut s = scenario(json!({
             "p1": { "hand": [card_spec(ID, radiant), FILLER], "field": [{ "def": TOUGH, "lane": 2 }], "library": filler(4), "mana": 5 },

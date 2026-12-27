@@ -81,7 +81,6 @@ fn r5691005_the_new_numbers() {
 
 #[test]
 fn r5691005_sei_and_omura_print_their_lower_armor() {
-    // Issue #9686 lowered Omura's Armor again, to 3, Radiant 6.
     jackioh_cards::register_all();
     for (id, armor) in [("stinkyscapeplus-124", (2, 4)), ("stinkyscapeplus-125", (3, 6))] {
         let def = card_def(id);

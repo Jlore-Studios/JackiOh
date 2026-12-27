@@ -1,15 +1,13 @@
-//! Bind (R9686000, R9686001; §6.3): a hand card its holder can't play for N of their turns, the one it is
-//! Bound on included if it is theirs. The count rides the card as an enchantment (`Enchantment::Bind`), so the
-//! view, the client's chains and the AI all read one number. It ends as the card leaves the hand.
+//! Bind (R9686000, R9686001; §6.3): a hand card its holder can't play for N of their turns. The count is an
+//! enchantment (`Enchantment::Bind`) and ends as the card leaves the hand.
 
 use crate::script::EngineSink;
 use crate::state::{CardInstance, find_instance_mut};
 use crate::wire::{Enchantment, PlayerId};
 
-/// R9686000: why a Bound card is refused.
 pub const BOUND_REASON: &str = "this card is Bound: it can't be played yet";
 
-/// R9686000: its holder's turns a card is still Bound for, the present one included; `None` when it is free.
+/// R9686000: its holder's turns a card is still Bound for, this one included.
 pub fn bound_turns(card: &CardInstance) -> Option<i32> {
     crate::enchantments::enchantments_of(card)
         .iter()
@@ -20,7 +18,6 @@ pub fn bound_turns(card: &CardInstance) -> Option<i32> {
         .max()
 }
 
-/// R9686001: free a card.
 pub fn unbind(card: &mut CardInstance) {
     let Some(held) = card.enchantments.as_mut() else {
         return;
@@ -31,7 +28,7 @@ pub fn unbind(card: &mut CardInstance) {
     }
 }
 
-/// R9686001: the end of `player`'s turn counts each of their hand's Binds down, freeing a card at 0.
+/// R9686001: at `player`'s turn's end.
 pub fn count_down_binds(sink: &mut EngineSink<'_>, player: PlayerId) {
     let bound: Vec<(String, i32)> = sink.state.players[player]
         .hand

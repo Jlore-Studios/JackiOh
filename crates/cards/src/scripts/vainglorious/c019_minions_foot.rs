@@ -33,7 +33,6 @@ pub fn script() -> CardScripts {
     both(ActivationUses::Count(USES))
 }
 
-/// R767000: Activate ♾️.
 pub fn script_before_9686() -> CardScripts {
     both(ActivationUses::Unlimited)
 }
@@ -111,7 +110,6 @@ mod tests {
         assert_eq!(lucky_of(&s, BODY), 2 * LUCKY);
     }
 
-    /// R767000: before #9686 the Radiant Activate was unlimited.
     #[test]
     fn r5865933_an_older_games_radiant_gives_its_lucky_any_number_of_times_a_turn() {
         const USES: i32 = 4;

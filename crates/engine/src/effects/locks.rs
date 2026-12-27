@@ -152,8 +152,7 @@ fn zones_played_into(ctx: &EffectContext<'_>, event: &GameEvent) -> Vec<ZoneSlot
     }
 }
 
-/// Whether [`lock_played_zone`] finds a zone to Lock for `event`: a trigger's `when`, so a play that fills no
-/// zone queues nothing.
+/// A trigger's `when`: whether [`lock_played_zone`] finds a zone to Lock for `event`.
 pub fn fills_a_zone(ctx: &EffectContext<'_>, event: &GameEvent) -> bool {
     !zones_played_into(ctx, event).is_empty()
 }

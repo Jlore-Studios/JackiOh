@@ -43,7 +43,6 @@ pub fn script() -> CardScripts {
     folds(query_cost(&crate::card_def(ID)))
 }
 
-/// R767000: printed (13).
 pub fn script_before_9686() -> CardScripts {
     folds(PRINTED_COST_BEFORE_9686)
 }
@@ -91,7 +90,6 @@ mod tests {
         });
     }
 
-    /// The turn it costs (10) on, what these boards hold.
     const TURN: i32 = 10;
 
     /// R8974000: the Flexible Turret last.

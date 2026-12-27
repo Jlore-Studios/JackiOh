@@ -1464,8 +1464,8 @@ pub struct TurnLog {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub attackers: Option<Vec<String>>,
-    /// R9686002: the Units summoned to this player's side this turn, in order, gone ones included, in a game
-    /// that counts them (`play_rules::note_summoned`).
+    /// R9686002: the Units summoned to this side this turn, in order, gone ones included
+    /// (`play_rules::note_summoned`).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub summoned_units: Option<Vec<String>>,

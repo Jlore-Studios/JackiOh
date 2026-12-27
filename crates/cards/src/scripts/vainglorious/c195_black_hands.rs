@@ -103,7 +103,6 @@ mod tests {
     /// PB #3 Mirror Shard: summons a copy of an enemy Unit in the zone across from it.
     const MIRROR_SHARD: &str = "puzzlebox-003";
 
-    /// The pits p2's Units were sent into: attacker and defender by lane.
     fn pits_after_a_fold(radiant: bool) -> Vec<(i32, i32)> {
         let mut s = crate::scenario(json!({
             "seed": "black-hands-fold",

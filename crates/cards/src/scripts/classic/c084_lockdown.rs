@@ -247,8 +247,7 @@ mod tests {
             assert!(lock_events(&s).is_empty());
         }
 
-        /// The trigger's `when` holds its condition, so its Whenever is marked where it Locks a zone and nowhere
-        /// else (R2783000); recorded games keep the trigger that marked every play (R767000).
+        /// Marked only where it Locks a zone (R2783000); recorded games marked every play (R767000).
         #[test]
         fn r9686004_its_whenever_is_marked_only_when_a_play_fills_a_zone() {
             let marks = |card: &str, zone: Value| {
@@ -389,7 +388,6 @@ mod tests {
             guards_over(false, 16);
         }
 
-        /// R767000: before #9686 it had the Activate and no Aura.
         #[test]
         fn r384_r767000_an_older_games_activate_tributes_it_past_indestructible_and_the_locks_it_made_stay() {
             crate::under_kept(LOCKDOWN, script_before_9686(), || {
@@ -441,11 +439,9 @@ mod tests {
     }
 
     const LANES: usize = 5;
-    /// The field's rows: each side's units and backrow.
     const ROWS: usize = 4;
 
-    /// p1's Lockdown with Units in Attack Position in p1's lane 1 and p2's lane 1, one of p1's in Defense in
-    /// lane 2, and `locks` zones Locked, the enemy's first.
+    /// p1's Lockdown, both sides' Attack Unit in lane 1, p1's Defense Unit in lane 2, and `locks` Locked zones.
     fn with_locks(radiant: bool, locks: usize) -> Scenario {
         let mut s = scenario(json!({
             "p1": {

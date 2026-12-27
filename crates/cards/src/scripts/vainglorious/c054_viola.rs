@@ -308,7 +308,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-/// R767000: her Cry made her Immune.
 pub fn script_before_9686() -> CardScripts {
     CardScripts {
         base: face(false, DISCARD_DECK, true),
@@ -372,7 +371,6 @@ mod tests {
         s.hand(P1).into_iter().filter(|card| card.def_id == def_id).map(|card| card.id).collect()
     }
 
-    /// The damage a bruiser deals her on the opponent's next turn, and on the one after.
     fn hits_taken(radiant: bool) -> (i32, i32) {
         let mut s = board(radiant, vec![], json!([{ "def": BRUISER, "lane": 1 }]));
         s.play(ID, json!({ "modes": [HARMONY], "zone": 1 }));

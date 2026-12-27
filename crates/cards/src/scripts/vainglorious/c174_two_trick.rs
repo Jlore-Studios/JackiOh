@@ -12,7 +12,6 @@ pub fn script() -> CardScripts {
     face_pair(|ctx| param(ctx, "units"), true)
 }
 
-/// R767000: Bound by nothing.
 pub fn script_before_9686() -> CardScripts {
     face_pair(|ctx| param(ctx, "units"), false)
 }

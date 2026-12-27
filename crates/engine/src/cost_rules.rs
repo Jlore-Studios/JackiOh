@@ -60,7 +60,6 @@ pub fn rule_reaches(state: &GameState, rule: &CostRule, card: &CardInstance) -> 
     if rule.from_opponents_deck == Some(true) && !crate::origin::started_in_opponents_deck(card) {
         return false;
     }
-    // R9686005: one card's rule, whichever copy of it.
     if let Some(def_id) = &rule.def_id
         && crate::catalog::identity_of(&card.def_id) != def_id
     {
@@ -337,7 +336,6 @@ pub fn cost_rule_text(rule: &CostRule, next: bool) -> String {
     } else {
         ""
     };
-    // R9686005: one card by its name.
     let named = rule
         .def_id
         .as_deref()

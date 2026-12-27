@@ -64,7 +64,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-/// R767000: no Armor.
 pub fn script_before_9686() -> CardScripts {
     CardScripts {
         base: face(false),
@@ -95,7 +94,6 @@ mod tests {
         jackioh_engine::freeze::frozen_forever(s.card(id))
     }
 
-    /// The printed `armor`: 1, Radiant 2.
     fn gives_its_controllers_units_armor(radiant: bool, armor: i32) {
         let s = steel(radiant);
         let mine = s.unit_at(P1, 1).id;

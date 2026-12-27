@@ -43,7 +43,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-/// R767000: until issue #9686, the base face's Starship launched for (2).
 pub fn script_before_9686() -> CardScripts {
     CardScripts {
         base: vagabond(Some(LAUNCH_PRICE), voyage::blueprints, false),
@@ -117,7 +116,6 @@ mod tests {
         launches_for(jackioh_engine::config::STARSHIP_LAUNCH_COST);
     }
 
-    /// R767000: before #9686 it launched for (2).
     #[test]
     fn r5382013_an_older_games_starship_launches_for_2() {
         crate::under_kept_as(

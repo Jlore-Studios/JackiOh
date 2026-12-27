@@ -63,7 +63,6 @@ mod tests {
         }
     }
 
-    /// R767000: before #9686 it Froze its caster's hero.
     #[test]
     fn r7767007_an_older_games_caster_passes_this_turn_and_the_next() {
         crate::under_kept(ID, script_before_9686(), || {

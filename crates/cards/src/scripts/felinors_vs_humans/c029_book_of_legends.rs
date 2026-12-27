@@ -15,7 +15,6 @@ fn acclaimed() -> CatalogQueryArgs {
     json_as(json!({ "tags": ["Acclaimed"] }))
 }
 
-/// What each card added carries.
 #[derive(Clone, Copy)]
 enum Rider {
     Nothing,
@@ -146,7 +145,6 @@ mod tests {
         }
     }
 
-    /// R767000: the numbers it declared before #9686.
     fn before_9686<T>(run: impl FnOnce() -> T) -> T {
         crate::under_kept_as(
             ID,

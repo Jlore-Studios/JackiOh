@@ -72,7 +72,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-/// R767000: at any random target.
 pub fn script_before_9686() -> CardScripts {
     CardScripts {
         base: face(false, false),
@@ -231,7 +230,6 @@ mod tests {
         assert_eq!(s.state().players[P2].hero.health, START);
     }
 
-    /// R767000: before #9686 the hero was among them.
     #[test]
     fn r9686006_r767000_an_older_games_attacks_can_draw_the_hero() {
         let seen = crate::under_kept(ID, script_before_9686(), || drawn_targets(SEEDS, 3));

@@ -14,7 +14,7 @@ pub const ID: &str = "vainglorious-212";
 /// The two "last rank" preview labels, exact substrings of its last line (R280).
 const YOUR_LAST: &str = "Your last rank";
 const THEIR_LAST: &str = "your opponent's last rank";
-/// R9686003: the base face's BOOST, one more than the other ranked Field Spells'.
+/// R9686003.
 const BASE_BOOST: i32 = 2;
 const NO_RANK_SHOWN: &str = "—";
 
@@ -173,8 +173,7 @@ pub(crate) mod tests {
         });
     }
 
-    /// p1 plays `first` at rank 5, then a card of rank `second`, over its Boosting Session: is the second
-    /// Radiant?
+    /// p1 plays `first` at rank 5, then a card of rank `second`: is that one Radiant?
     fn after(first: &str, radiant: bool, second: i32) -> bool {
         let mut s = scenario(json!({
             "seed": "boosted-memory",

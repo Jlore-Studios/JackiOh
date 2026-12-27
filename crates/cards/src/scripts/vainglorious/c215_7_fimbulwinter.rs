@@ -46,7 +46,6 @@ fn summon_winter(ctx: &mut EffectContext<'_>, radiant: bool) -> Vec<Effect> {
     effects
 }
 
-/// Transforms the hand's random cards.
 fn permafrost(ctx: &mut EffectContext<'_>) -> Vec<Effect> {
     let hand: Vec<String> = zone_cards(ctx.state, opponent_of(ctx.controller), OffFieldZone::Hand)
         .iter()
@@ -215,7 +214,6 @@ mod tests {
         s.expect_refused(|s| s.activate(ID, json!({ "ability": "long-winter", "modes": [COLDSNAP_MODE] })));
     }
 
-    /// R767000: before #9686 the base face did both.
     #[test]
     fn r7781014_an_older_games_base_face_does_both() {
         crate::under_kept(ID, script_before_9686(), || {

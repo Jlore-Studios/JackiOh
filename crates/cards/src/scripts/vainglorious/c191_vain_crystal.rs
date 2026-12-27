@@ -71,7 +71,6 @@ const INFUSIONS: Infusions = &[
     },
 ];
 
-/// R767000: the Armor each level gave before #9686.
 const INFUSIONS_BEFORE_9686: Infusions = &[
     Infusion {
         mode: "None",
@@ -462,7 +461,6 @@ mod tests {
         }
     }
 
-    /// R767000: before #9686 each level gave its Armor, doubled on the Radiant face.
     #[test]
     fn r9686007_r767000_an_older_games_levels_give_armor() {
         crate::under_kept(ID, script_before_9686(), || {

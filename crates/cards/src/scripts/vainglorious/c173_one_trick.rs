@@ -26,12 +26,10 @@ pub fn script() -> CardScripts {
     face_pair(|_| 1, true)
 }
 
-/// R767000: Bound by nothing.
 pub fn script_before_9686() -> CardScripts {
     face_pair(|_| 1, false)
 }
 
-/// Both tricks' faces: `count` Units, the Radiant face's costing `setCost`.
 pub(crate) fn face_pair(count: fn(&EffectContext<'_>) -> i32, binds: bool) -> CardScripts {
     let face = |radiant: bool| Script {
         cry: Some(hook(move |ctx| {

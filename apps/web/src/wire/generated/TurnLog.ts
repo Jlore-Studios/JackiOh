@@ -36,7 +36,7 @@ playedBeforeEnd?: number,
  */
 attackers?: Array<string>, 
 /**
- * R9686002: the Units summoned to this player's side this turn, in order, gone ones included, in a game
- * that counts them (`play_rules::note_summoned`).
+ * R9686002: the Units summoned to this side this turn, in order, gone ones included
+ * (`play_rules::note_summoned`).
  */
 summonedUnits?: Array<string>, };

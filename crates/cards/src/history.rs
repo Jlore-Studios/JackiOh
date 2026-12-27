@@ -4867,12 +4867,10 @@ fn launches_cost_4_at(version: &str) -> bool {
     ran_before(DISCIPLE_REWORK_KEY, version)
 }
 
-/// The last version before #8854 declared more of the cards' numbers (R8854001).
 const BEFORE_8854: &str = "v0.9.5k";
 
-/// R9686000, R767000: issue #9686's fragment. From it a played card's rank is remembered with its BOOST
-/// (R9686003), the engine's own rule, so a version before it folds under a catalog that remembers it without
-/// (`ShippedCatalog::with_unboosted_memory`).
+/// R9686000, R767000: issue #9686's fragment. A version before it folds with a played card's rank remembered
+/// unboosted (R9686003, `ShippedCatalog::with_unboosted_memory`).
 const BALANCE_CHANGES_V_KEY: &str = "fragment:vainglorious-balance-changes-v";
 
 /// R9686003: whether `version` ran before `BALANCE_CHANGES_V_KEY`'s fragment.
@@ -9003,8 +9001,7 @@ mod tests {
         assert_eq!((EARLIER_STARSHIP_LAUNCH_COST, STARSHIP_LAUNCH_COST), (4, 3));
     }
 
-    /// R9686003: with a ranked Field Spell up, a played Unit is remembered BOOSTED now and unboosted in an
-    /// older game.
+    /// R9686003: a played Unit is remembered BOOSTED now, unboosted in an older game.
     #[test]
     fn r9686003_r767000_games_before_it_remember_a_rank_without_its_boost() {
         use crate::testing::*;

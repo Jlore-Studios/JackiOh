@@ -83,7 +83,7 @@ pub fn second_unit_play(state: &GameState, watcher: PlayerId, event: &GameEvent)
         .then(|| (first.clone(), second.clone()))
 }
 
-/// R9686002: whether the game lists its summoned Units: once it does, or while a card in it reads the list.
+/// R9686002: whether the game lists its summoned Units: once it has, or while a card reads the list.
 fn counts_summons(state: &GameState) -> bool {
     PLAYER_IDS
         .into_iter()
@@ -96,7 +96,6 @@ fn counts_summons(state: &GameState) -> bool {
         })
 }
 
-/// R9686002: list the Unit a `summoned` event put on a side, a play's own included.
 pub(crate) fn note_summoned(state: &mut GameState, event: &GameEvent) {
     let GameEvent::Summoned {
         player, instance_id, ..
@@ -118,7 +117,6 @@ pub(crate) fn note_summoned(state: &mut GameState, event: &GameEvent) {
     }
 }
 
-/// R9686002: the Units summoned to `player`'s side this turn, played ones included, in order.
 pub fn units_summoned_this_turn(state: &GameState, player: PlayerId) -> &[String] {
     state.players[player]
         .turn_log
@@ -127,8 +125,7 @@ pub fn units_summoned_this_turn(state: &GameState, player: PlayerId) -> &[String
         .unwrap_or(&[])
 }
 
-/// R9686002: the opponent's first and second summoned Units, as the second's play resolves or, summoned by an
-/// effect, as it arrives.
+/// R9686002: the opponent's first and second summoned Units, as the second's play resolves or it arrives.
 pub fn second_unit_summon(
     state: &GameState,
     watcher: PlayerId,
@@ -162,7 +159,6 @@ fn stands_with(state: &GameState, player: PlayerId, id: &str) -> bool {
     find_instance(state, id).is_some_and(|card| card.zone.z() == ZoneName::Field && card.controller == player)
 }
 
-/// Which two Units an event pits.
 type FirstTwo = fn(&GameState, PlayerId, &GameEvent) -> Option<(String, String)>;
 
 /// R7772004, R767000 (VG #195 before #9686): the first two played.
