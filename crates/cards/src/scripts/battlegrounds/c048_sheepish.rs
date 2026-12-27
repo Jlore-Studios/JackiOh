@@ -48,7 +48,7 @@ mod tests {
     }
 
     #[test]
-    fn base_the_attacker_becomes_a_sheep_after_the_attack() {
+    fn r9254007_base_the_attacker_becomes_a_sheep_after_the_attack() {
         a_sheep_after_the_blow(false);
     }
 

@@ -37,7 +37,7 @@ mod tests {
     }
 
     #[test]
-    fn base_reveals_when_a_friendly_card_dies_and_not_for_a_token() {
+    fn r9254003_base_reveals_when_a_friendly_card_dies_and_not_for_a_token() {
         assert_eq!([PREY, RUSH_TOKEN].map(|mine| springs_for(false, mine)), [1, 0]);
     }
 

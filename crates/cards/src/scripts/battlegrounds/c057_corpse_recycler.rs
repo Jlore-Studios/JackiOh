@@ -58,7 +58,7 @@ mod tests {
     use crate::battlegrounds_traps::stage::*;
     use crate::testing::*;
 
-    /// The Rush Tokens p1 has after each of `n` cards of its own dies, and what the card then shows.
+    /// The Rush Tokens after each of `n` deaths, and what the card then shows.
     fn tokens(radiant: bool, n: i32) -> (Vec<usize>, String) {
         let killer = "stand-in (1) 1/20";
         let mut s = staged(ID, radiant, &[PREY; 5], &[killer; 5]);

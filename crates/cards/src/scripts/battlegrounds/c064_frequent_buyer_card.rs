@@ -1,5 +1,5 @@
 //! SPEC §8.18 BG #64 Frequent Buyer Card (R9249052, R9249005).
-//! A card new to the mode that acts in the shop alone, by its entry's rule.
+//! It acts in the shop alone, by its entry's rule.
 
 use jackioh_engine::prelude::*;
 

@@ -376,7 +376,7 @@ fn changes_only_warbands(id: &str, effects: &[BgEffect]) {
 
 /// R9254005: what happens again is what a card does, on the four moments its texts name.
 #[test]
-fn what_happens_again_is_what_a_card_does() {
+fn r9254005_what_happens_again_is_what_a_card_does() {
     let content = content();
     let backrow = content.backrow.values();
     let cards = backrow.flat_map(|card| card.passives.iter().chain(card.radiant_passives.iter().flatten()));

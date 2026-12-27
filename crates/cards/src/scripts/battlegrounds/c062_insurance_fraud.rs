@@ -1,6 +1,5 @@
 //! SPEC §8.18 BG #62 Insurance Fraud (R9249052, R9254003, R61).
-//! A card new to the mode. The combat only shows it, as its last Unit dies: its entry's rule pays the gold once
-//! the combat is lost.
+//! The combat only shows it: its entry's rule pays the gold once the combat is lost.
 
 use jackioh_engine::prelude::*;
 
@@ -36,7 +35,7 @@ mod tests {
     }
 
     #[test]
-    fn base_reveals_as_the_last_unit_dies_and_no_sooner() {
+    fn r9254003_base_reveals_as_the_last_unit_dies_and_no_sooner() {
         assert_eq!(springs_with(false, &[PREY]), 1);
         assert_eq!(springs_with(false, &[PREY, WALL]), 0);
     }

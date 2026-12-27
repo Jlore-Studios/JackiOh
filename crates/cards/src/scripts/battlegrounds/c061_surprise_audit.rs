@@ -1,6 +1,5 @@
 //! SPEC §8.18 BG #61 Surprise Audit (R9249052, R9254001, R9249020, R4588001).
-//! A card new to the mode. The Attack as shown, a tie by the seed; an Attack of 1 or less has no half to lose,
-//! so it stays set.
+//! The Attack as shown, a tie by the seed; one of 1 or less has no half to lose, so it stays set.
 
 use jackioh_engine::prelude::*;
 
@@ -56,7 +55,7 @@ mod tests {
     use crate::battlegrounds_traps::stage::*;
     use crate::testing::*;
 
-    /// p2's Attacks as p1's turn starts, and whether it sprang.
+    /// Whether it sprang, and p2's Attacks.
     fn audited(radiant: bool, theirs: &[&str]) -> (usize, Vec<i32>) {
         let mut s = staged(ID, radiant, &[WALL], theirs);
         s.end_turn();

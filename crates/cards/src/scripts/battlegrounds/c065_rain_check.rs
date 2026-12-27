@@ -1,5 +1,5 @@
 //! SPEC §8.18 BG #65 Rain Check (R9249052, R9254004).
-//! A card new to the mode, a tavern spell of the shop alone: its entry's rule keeps the Unit.
+//! It acts in the shop alone: its entry's rule keeps the Unit.
 
 use jackioh_engine::prelude::*;
 

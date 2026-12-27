@@ -74,7 +74,7 @@ mod tests {
     }
 
     #[test]
-    fn base_deals_4_to_the_first_enemy_summoned_and_no_other() {
+    fn r9254001_base_deals_4_to_the_first_enemy_summoned_and_no_other() {
         assert_eq!(after_two(false, P2), [4, 0]);
     }
 

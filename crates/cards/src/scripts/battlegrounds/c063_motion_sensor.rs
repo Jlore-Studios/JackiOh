@@ -1,5 +1,5 @@
 //! SPEC §8.18 BG #63 Motion Sensor (R9249052, R9254001, R121, R220).
-//! A card new to the mode. It answers the declaration, so an attacker it kills never strikes.
+//! It answers the declaration, so an attacker it kills never strikes.
 
 use jackioh_engine::prelude::*;
 
@@ -37,7 +37,7 @@ mod tests {
     use crate::battlegrounds_traps::stage::*;
     use crate::testing::*;
 
-    /// The Health left on two attackers of `health` that strike in turn, a dead one left out.
+    /// The Health left on two attackers of `health` that strike in turn.
     fn after_two(radiant: bool, health: i32) -> Vec<i32> {
         let foe = format!("stand-in (1) 5/{health}");
         let mut s = staged(ID, radiant, &[WALL], &[&foe, &foe]);
@@ -55,7 +55,7 @@ mod tests {
     }
 
     #[test]
-    fn base_deals_3_to_the_first_attacker_alone() {
+    fn r9254001_base_deals_3_to_the_first_attacker_alone() {
         assert_eq!(after_two(false, 9), [6, 9]);
         assert_eq!(after_two(false, 3), [3]);
     }
