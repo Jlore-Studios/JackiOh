@@ -66155,15 +66155,6 @@
         "rejudge": [],
         "run_id": "52088857979",
         "taken_asks": []
-      },
-      "4": {
-        "area": "server",
-        "count": 4,
-        "last_run": "2026-12-27T09:35:09Z",
-        "provider": "claude-3",
-        "rejudge": [],
-        "run_id": "52088939663",
-        "taken_asks": []
       }
     },
     "survey_on_at": "2026-12-21T15:08:25Z",
