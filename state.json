@@ -35954,16 +35954,24 @@
         ],
         "builder": "claude",
         "built_by": "claude-8",
+        "carried": {
+          "by": "`claude` (strong)",
+          "conflicts": [
+            "e2e/cypress/component/dungeon-tiles.cy.tsx"
+          ],
+          "from": "3084866eeff384326bb80ac8b49967571aa500bd",
+          "main": "1f7df60af4cb74f4a0f717fda7d6168bfc66a7ca"
+        },
         "rejections": [],
         "reviews": [
           {
             "family": "claude",
             "provider": "claude-8",
-            "run": "52067495123",
+            "run": "52070461975",
             "tier": "strong"
           }
         ],
-        "sha": "3084866eeff384326bb80ac8b49967571aa500bd",
+        "sha": "b7966d6253d4f18c0e290ec41ea052cf964d5377",
         "tiers": {
           "claude": "strong"
         }
