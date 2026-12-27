@@ -37887,6 +37887,8 @@
           9532
         ],
         "ends": "2026-12-27T14:26:00Z",
+        "lifted": true,
+        "lifted_at": "2026-12-27T14:34:52Z",
         "paths": [
           "crates/server/src/config.rs",
           "crates/server/src/api/ranked.rs",
@@ -37896,7 +37898,8 @@
           "spec/09-architecture/9.12-ranked-ladder.md",
           "crates/server/src/app.rs"
         ],
-        "since": "2026-12-27T12:26:00Z"
+        "since": "2026-12-27T12:26:00Z",
+        "why": "it waited 120 minutes behind #9484, #9532, #9634, #9636 and #9642, the most an item waits for files it shares (`hold_minutes`), so it is built anyway"
       },
       "forced": false,
       "handoff": {
