@@ -428,6 +428,17 @@ pub const SHUTDOWN_SOCKETS_POLL_MS: i64 = 50;
 
 // ---- The Postgres pool (`db/pg.rs`) ----
 
+/// #9580: the pool's connections when `DATABASE_POOL_MAX` is unset or blank; small, as every call is a
+/// short transaction.
+pub const POOL_MAX_DEFAULT: u32 = 10;
+/// #9580: the range `DATABASE_POOL_MAX` may name. The floor leaves requests a connection beside the
+/// `SOCIAL_READS_AT_ONCE` reads; the ceiling catches a typo.
+pub const POOL_MAX_FLOOR: u32 = 5;
+pub const POOL_MAX_CEILING: u32 = 100;
+/// #9580: a wait for a pooled connection this long or longer is warned about (`db.pool.waited`), at most
+/// once every `POOL_WAIT_WARN_EVERY_MS`.
+pub const POOL_WAIT_WARN_MS: i64 = 500;
+pub const POOL_WAIT_WARN_EVERY_MS: i64 = 60_000;
 /// A pooled connection idle this long is pinged before a request gets it (`pg::pool_options`'s
 /// `before_acquire`). Half `POOL_IDLE_TIMEOUT_MS` (10 s), under Supavisor's cut.
 pub const POOL_PING_AFTER_IDLE_MS: i64 = 5_000;
@@ -437,6 +448,8 @@ pub const POOL_MIN_CONNECTIONS: u32 = 2;
 /// How often `pg::heartbeat` pings the warm connections: under `POOL_PING_AFTER_IDLE_MS`, so none is pinged
 /// at checkout, and under the idle timeout, which never retires one.
 pub const POOL_HEARTBEAT_MS: i64 = 4_000;
+const _: () = assert!(POOL_MIN_CONNECTIONS <= POOL_MAX_FLOOR);
+const _: () = assert!(POOL_MAX_FLOOR <= POOL_MAX_DEFAULT && POOL_MAX_DEFAULT <= POOL_MAX_CEILING);
 
 // ---- Online replays (R768); a page of steps is the engine's `REPLAY_PAGE_STEPS` ----
 // PUBLIC: the client reads the list's page and the routes' allowance.
@@ -518,6 +531,11 @@ pub const RATING_WINDOW_FULL_AFTER_SECONDS: i64 =
 // §9.5: "Pairing runs on enqueue plus a sweeper every few seconds"; R108 fixes 3 s, so a ticket is rarely
 // left past its next widening.
 pub const MATCHMAKER_SWEEP_INTERVAL_SECONDS: i64 = 3;
+/// R9573000: how long, in ms, a queue join waits for its pairing sweep before it answers `open` and leaves the
+/// sweep to go on. One matchmaker beat. A client polls only once its join is answered, so this and one
+/// `SERIES_POLL_SECONDS` poll stay well under `QUEUE_TICKET_STALE_MS`, or the join's own wait would end its
+/// ticket. Server-only.
+pub const QUEUE_JOIN_WAIT_MS: i64 = 3_000;
 
 /// R897000: how long, in ms, a queued ticket may go unheard from before the pairing sweep cancels it. Six
 /// missed `SERIES_POLL_SECONDS` polls keep a flaky connection's player, and under `BOT_FALLBACK_MIN_SECONDS`
@@ -1218,9 +1236,11 @@ const _: () = assert!(SOCIAL_SESSION_CHECK_SECONDS <= AUTH_SESSION_LIVE_CACHE_SE
 /// Server-only.
 pub const SOCIAL_SOCKETS_PER_ACCOUNT: usize = 5;
 /// R9530000: how many `social` frames are read at once behind the changes that owe them (`social::live`).
-/// Four: one slow read holds up no other, and each holds one of the store's `POOL_MAX_DEFAULT`
-/// connections, so requests keep the most. Server-only.
+/// Four: one slow read holds up no other, and each holds one of the pool's connections
+/// (`POOL_MAX_DEFAULT` unless `DATABASE_POOL_MAX` says more, never under `POOL_MAX_FLOOR`), so requests
+/// keep some. Server-only.
 pub const SOCIAL_READS_AT_ONCE: usize = 4;
+const _: () = assert!(SOCIAL_READS_AT_ONCE < POOL_MAX_FLOOR as usize);
 /// §9.5, §9.8: challenges one account may send in an hour; the next is 429. Each opens a room and a toast
 /// on the friend's screen, so this bounds a create-and-cancel loop at one every two minutes, a challenge's
 /// whole life.
@@ -1642,14 +1662,22 @@ pub const PUZZLE_POOL_TIER_MAX: i64 = 480;
 /// R9411000: an account's pick that finds fewer puzzles than this left to it, the picked one among them,
 /// marks the tier for the pool's next pass.
 pub const PUZZLE_POOL_ACCOUNT_LOW_WATER: i64 = 20;
-/// R8356003: puzzles generated at once, each a blocking job; one keeps a core and the solver's memory for
-/// the live matches.
+/// R8356003: puzzles generated at once, each a blocking job: one holds one thread and one solver's memory.
+/// What keeps the machine for live play is the pool's quiet check and its rest (R9576000).
 pub const PUZZLE_GENERATE_CONCURRENCY: usize = 1;
 /// R8356003: the seeds one pass generates for a tier short of its low water or marked (R9411000), kept or
 /// refused, before the loop sleeps: the generator cannot aim at a bucket, so a pass never runs until one fills.
 pub const PUZZLE_GENERATE_PER_PASS: usize = 6;
 /// R8356003: the loop's sleep between passes.
 pub const PUZZLE_POOL_PASS_MS: u64 = 60_000;
+/// R9576000: the most API requests in the last `PUZZLE_POOL_QUIET_MS` that leave the server quiet enough for
+/// the pool to generate; with one more its pass ends. One open tab's polling stays under it.
+pub const PUZZLE_POOL_QUIET_REQUESTS_MAX: usize = 5;
+/// R9576000: how far back the pool's quiet check counts requests.
+pub const PUZZLE_POOL_QUIET_MS: i64 = 5_000;
+/// R9576000: after each batch of seeds the pool rests this many times what generating it took, so generation
+/// runs at most one part in `1 + PUZZLE_GENERATE_REST_TIMES` of the time.
+pub const PUZZLE_GENERATE_REST_TIMES: u32 = 3;
 /// R8367001: how far from the starting rating `/api/puzzles/next` looks first for a guest.
 pub const PUZZLE_PICK_SPREAD: i32 = 150;
 /// R8356000: the candidates one `/api/puzzles/next` puts through the serve check before it answers 503.

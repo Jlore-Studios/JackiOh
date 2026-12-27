@@ -274,11 +274,11 @@ async fn pins_the_leaderboard_read() {
     admin.close().await;
 }
 
-/// #6128: `GET /api/auth/me`: the caller lookup's 4, then `BEGIN` with the session statement, one select
-/// of the series, consent, queue ticket, co-op match and bot's game (R8982000), `COMMIT` and the release
-/// ping. Before #6128, 12: the series, the age check, the terms, the ticket and the co-op match each a
-/// select of its own.
-const ME_ROUND_TRIPS: usize = 8;
+/// `GET /api/auth/me`: one transaction for the caller lookup and the route: `BEGIN` with the session
+/// statement, the profile select, one select of the series, consent, queue ticket, co-op match and bot's
+/// game (R8982000, #6128), `COMMIT` and the release ping. Before #9580, 8: the route's read was a
+/// transaction of its own.
+const ME_ROUND_TRIPS: usize = 5;
 
 #[tokio::test]
 async fn pins_the_me_read() {

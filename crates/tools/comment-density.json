@@ -5,8 +5,9 @@
   "crates/cards": 101190,
   "crates/engine": 135610,
   "crates/run": 121155,
+  "crates/scans": 114263,
   "crates/server": 126495,
   "crates/shared": 151167,
-  "crates/tools": 127522,
+  "crates/tools": 127487,
   "crates/wasm": 194415
 }

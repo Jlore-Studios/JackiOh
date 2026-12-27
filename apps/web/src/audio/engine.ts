@@ -6,6 +6,8 @@
 // (R5188000). `playPickup` plays the effect, then a priority line after CARD_EFFECT_DELAY_MS; a nearby
 // repeat does nothing, a later one fades the prior effect. Through a board's scope (R5633000) both are the board's.
 
+import type { SetName } from "@jackioh/shared";
+
 import {
   AUDIO_FETCH_TIMEOUT_MS,
   CARD_EFFECT_DELAY_MS,
@@ -33,6 +35,7 @@ import {
   VOICE_LATE_MS,
   VOICE_PREFETCH_CONCURRENCY,
   VOICE_PREFETCH_DELAY_MS,
+  VOICE_PREFETCH_MAX_BYTES,
   VOICE_PRELOAD_MAX,
   VOICE_PRIORITY,
   VOICE_QUEUE_MAX,
@@ -42,6 +45,7 @@ import {
   VOICE_TRIM_TAIL_S,
   VOICE_TRIM_THRESHOLD,
 } from "./constants.ts";
+import { lookIdOf } from "../cards/lookOf.ts";
 import { buildMix, mixLevels, type Mix } from "./mix.ts";
 import { readAudioSettings, subscribeAudioSettings } from "./settings.ts";
 import { loadSfx, onSfxLoaded, sfxNow, type SfxRecipes } from "./sfxLoader.ts";
@@ -58,13 +62,14 @@ import type {
   PlayedCue,
   SfxId,
   SfxParams,
+  ShownCards,
   VoiceKey,
   PlayableLineKind,
   VoiceManifest,
   VoiceOutcome,
   VoicePriority,
 } from "./types.ts";
-import { effectsFor, lineFor, pickLine, voiceKey, voiceUrl } from "./voiceData.ts";
+import { cardVoiceKeys, effectsFor, lineFor, pickLine, unseenLines, voiceKey, voiceUrl, type UnseenLines } from "./voiceData.ts";
 import { loadSoundTables, onSoundTablesLoaded, soundTablesNow, type SoundTables } from "./soundTablesLoader.ts";
 import { savingData } from "../net/saveData.ts";
 
@@ -342,7 +347,10 @@ export function createAudioEngine(options: AudioEngineOptions = {}): MatchFeelAu
   let sfxEnds: number[] = [];
   let lastPickupAt: number | null = null;
   let pickupEffect: GainNode[] | null = null;
-  /** Compressed bytes per key, for the page's lifetime; a failed fetch is dropped, so the next play or prefetch tries again. */
+  /**
+   * Compressed bytes per key, for the page's lifetime; a failed fetch is dropped, so the next play or
+   * preload tries again. R9521000: an unseen card's swept line is not among them.
+   */
   const bytes = new Map<VoiceKey, Promise<ArrayBuffer | null>>();
   /** Decoded buffers per key, least recently used first, at most VOICE_DECODED_MAX. */
   const decoded = new Map<VoiceKey, Promise<AudioBuffer | null>>();
@@ -363,9 +371,27 @@ export function createAudioEngine(options: AudioEngineOptions = {}): MatchFeelAu
   let sfxDuckUntil = 0;
   let waiting: VoiceLine[] = [];
   let prefetchScheduled = false;
-  /** Keys left to prefetch; null until VOICE_PREFETCH_DELAY_MS after scheduling. */
-  let prefetchRest: VoiceKey[] | null = null;
+  /** True once VOICE_PREFETCH_DELAY_MS has passed since scheduling; the sweep runs from then on. */
+  let sweeping = false;
   let prefetchInFlight = 0;
+  // R9521000: what the views have named, for the page.
+  const shownCards = new Set<string>();
+  /** Shown cards not yet turned into keys (the tables may still be loading). */
+  let shownPending: string[] = [];
+  /** Every key ever queued as a shown card's: each is tried once. */
+  const shownKeys = new Set<VoiceKey>();
+  const shownQueue: VoiceKey[] = [];
+  const nextCards = new Set<string>();
+  const setsSeen = new Set<SetName>();
+  /** The unseen cards' opening lines, built when the sweep first wants one; consumed from the head. */
+  let unseen: UnseenLines | null = null;
+  /** Unseen lines already fetched, which `bytes` does not record. */
+  const unseenTried = new Set<VoiceKey>();
+  /** The manifest's bytes of every unseen line fetched this page. */
+  let unseenBytes = 0;
+  let unseenSpent = false;
+  /** Unseen lines in flight, not to be kept unless one is asked for meanwhile. */
+  const dropping = new Map<VoiceKey, Promise<ArrayBuffer | null>>();
   /** The board is animating (setBusy): background voice work waits. */
   let busy = false;
   /** The newest preload asked for while busy. */
@@ -817,18 +843,22 @@ export function createAudioEngine(options: AudioEngineOptions = {}): MatchFeelAu
 
   /* voice files */
 
+  /** One request for a file; resolves null when it fails. */
+  async function request(key: VoiceKey, hash: string): Promise<ArrayBuffer | null> {
+    try {
+      return await fetchBytes(voiceUrl(key, hash));
+    } catch {
+      return null;
+    }
+  }
+
   function fetchCached(key: VoiceKey): Promise<ArrayBuffer | null> {
     const cached = bytes.get(key);
     if (cached !== undefined) return cached;
     const hash = loadedManifest?.files[key]?.hash;
     if (hash === undefined) return Promise.resolve(null);
-    const pending = (async (): Promise<ArrayBuffer | null> => {
-      try {
-        return await fetchBytes(voiceUrl(key, hash));
-      } catch {
-        return null;
-      }
-    })();
+    // R9521000: a line the sweep is already downloading is joined, and its bytes are kept after all.
+    const pending = dropping.get(key) ?? request(key, hash);
     bytes.set(key, pending);
     // B51: a failed fetch is not kept (a flaky connection must not silence the line for the page).
     void pending.then((raw) => {
@@ -890,31 +920,123 @@ export function createAudioEngine(options: AudioEngineOptions = {}): MatchFeelAu
     return !busy && !disposed && voiceWanted();
   }
 
+  /** R9521000: shown cards become keys once the tables are in: every line of every hook, each pool's. */
+  function queueShown(): void {
+    if (loadedLines === null || loadedManifest === null) return;
+    for (const defId of shownPending) {
+      for (const key of cardVoiceKeys(loadedLines, defId)) {
+        if (shownKeys.has(key) || !Object.hasOwn(loadedManifest.files, key)) continue;
+        shownKeys.add(key);
+        shownQueue.push(key);
+      }
+    }
+    shownPending = [];
+  }
+
+  /**
+   * R9521000: the next unseen line to sweep, left at its queue's head: a card the library names, then one
+   * of a set in play, then any. Lines already asked for are taken off as they are met.
+   */
+  function peekUnseen(lines: UnseenLines): VoiceKey | undefined {
+    const head = (queue: VoiceKey[] | undefined): VoiceKey | undefined => {
+      if (queue === undefined) return undefined;
+      let key = queue[0];
+      while (key !== undefined && (unseenTried.has(key) || shownKeys.has(key) || bytes.has(key))) {
+        queue.shift();
+        key = queue[0];
+      }
+      return key;
+    };
+    for (const defId of nextCards) {
+      const key = head(lines.byCard.get(lookIdOf(defId)));
+      if (key !== undefined) return key;
+      nextCards.delete(defId);
+    }
+    for (const set of setsSeen) {
+      const key = head(lines.bySet.get(set));
+      if (key !== undefined) return key;
+    }
+    return head(lines.all);
+  }
+
+  /** Holds one of the sweep's slots until `pending` settles (it never rejects), then fills it again. */
+  function occupy(pending: Promise<unknown>): void {
+    prefetchInFlight += 1;
+    void pending.then(() => {
+      prefetchInFlight -= 1;
+      pumpPrefetch();
+    });
+  }
+
+  /** R9521000: a shown card's next line, kept like a played one. false once none is queued. */
+  function fetchShown(): boolean {
+    let key = shownQueue.shift();
+    while (key !== undefined) {
+      const joined = dropping.has(key);
+      if (!bytes.has(key)) {
+        const pending = fetchCached(key);
+        // One already downloading holds its slot; joining it only marks it kept.
+        if (!joined) {
+          occupy(pending);
+          return true;
+        }
+      }
+      key = shownQueue.shift();
+    }
+    return false;
+  }
+
+  /** R9521000: one unseen line, downloaded for the browser's cache and then let go. false when the sweep is done. */
+  function fetchUnseen(manifest: VoiceManifest): boolean {
+    if (unseenSpent) return false;
+    unseen ??= unseenLines(manifest);
+    const key = peekUnseen(unseen);
+    const file = key === undefined ? undefined : manifest.files[key];
+    if (key === undefined || file === undefined) return false;
+    if (unseenBytes + file.bytes > VOICE_PREFETCH_MAX_BYTES) {
+      unseenSpent = true;
+      return false;
+    }
+    unseenBytes += file.bytes;
+    unseenTried.add(key);
+    const pending = request(key, file.hash);
+    dropping.set(key, pending);
+    occupy(pending.then(() => dropping.delete(key)));
+    return true;
+  }
+
   function pumpPrefetch(): void {
-    const rest = prefetchRest;
-    if (rest === null) return;
+    if (!sweeping || loadedManifest === null) return;
+    queueShown();
     while (prefetchInFlight < VOICE_PREFETCH_CONCURRENCY && !saveData() && backgroundFree()) {
-      const key = rest.shift();
-      if (key === undefined) return;
-      if (bytes.has(key)) continue;
-      prefetchInFlight += 1;
-      // fetchCached never rejects (a failed fetch resolves null and is not kept; this pass does not retry it).
-      void fetchCached(key).then(() => {
-        prefetchInFlight -= 1;
-        pumpPrefetch();
-      });
+      if (!fetchShown() && !fetchUnseen(loadedManifest)) return;
     }
   }
 
-  /** After the first preload (not under save-data): fetch every line, a few at a time, so none waits. */
+  /** After the first preload (not under save-data): fetch the lines that may be needed, a few at a time (R9521000). */
   function schedulePrefetch(): void {
     if (prefetchScheduled || loadedManifest === null || saveData()) return;
     prefetchScheduled = true;
     later(VOICE_PREFETCH_DELAY_MS, () => {
-      if (loadedManifest === null || saveData()) return;
-      prefetchRest = (Object.keys(loadedManifest.files) as VoiceKey[]).filter((key) => !bytes.has(key));
+      sweeping = true;
       pumpPrefetch();
     });
+  }
+
+  function showCards(cards: ShownCards): void {
+    try {
+      if (disposed) return;
+      for (const defId of cards.shown) {
+        if (defId === HIDDEN_DEF_ID || shownCards.has(defId)) continue;
+        shownCards.add(defId);
+        shownPending.push(defId);
+      }
+      for (const defId of cards.next) nextCards.add(defId);
+      for (const set of cards.sets) setsSeen.add(set);
+      pumpPrefetch();
+    } catch {
+      // Background loading is best effort.
+    }
   }
 
   /* voice channel */
@@ -1403,7 +1525,6 @@ export function createAudioEngine(options: AudioEngineOptions = {}): MatchFeelAu
     // Stryker disable next-line ArrayDeclaration: after dispose no line leaves the queue (startNext returns at accepting()), and a scope made later matches none
     waiting = [];
     heldPreload = null;
-    prefetchRest = null;
     // Stryker disable next-line ConditionalExpression: true is equivalent, as a null ctx's close() throws into the catch below, which drops it as it drops a closed one (false: the dispose tests)
     if (ctx !== null) {
       try {
@@ -1425,6 +1546,7 @@ export function createAudioEngine(options: AudioEngineOptions = {}): MatchFeelAu
     scope,
     playPickup,
     preloadVoices,
+    showCards,
     setBusy,
     log: () => entries.slice(),
     clearLog: () => {

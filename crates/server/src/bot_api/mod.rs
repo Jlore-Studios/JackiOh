@@ -167,6 +167,7 @@ pub(crate) fn bot_caller(profile: crate::db::store::Profile, token: &BotToken) -
             token_id: token.id.clone(),
             scopes: token.scopes.clone(),
         },
+        me: None,
     }
 }
 

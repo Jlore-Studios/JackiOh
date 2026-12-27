@@ -21,6 +21,7 @@ import { navTestid } from "../routes/nav.tsx";
 import { pressBack, pressForward } from "../test/history.ts";
 import { settle } from "../test/settle.ts";
 import { press } from "../test/ui.ts";
+import { restoreWakeLock, stubWakeLock, type WakeLockStub } from "../test/wakeLock.ts";
 import { at, meBody, refusal, signIn, stubServer, type Call, type Reply, type StubServer } from "../test/stubServer.ts";
 import { ChallengeToast } from "../together/ChallengeToast.tsx";
 import { stopFollowingChallenge } from "../together/follow.ts";
@@ -1098,5 +1099,71 @@ describe("R9308000 a Rush's next puzzle newer than the page", () => {
     expect(reloaded).not.toHaveBeenCalled();
     fireEvent.click(screen.getByTestId(puzzlesTestid.leave));
     expect(await screen.findByTestId(puzzlesTestid.leaveDialog)).toBeInTheDocument();
+  });
+});
+
+describe("R9562000 a Rush keeps the phone's screen on", () => {
+  let lock: WakeLockStub;
+
+  beforeEach(() => {
+    lock = stubWakeLock();
+  });
+
+  afterEach(restoreWakeLock);
+
+  it("R9562000 a Puzzle Rush holds the lock until it ends", async () => {
+    const over = { k: 1, score: 1, strikes: 3, puzzle: null, finishedAt: serverNow() };
+    serve({ "POST /api/puzzles/rush/run-1/submit": () => ({ status: 200, body: moved(over) }) });
+    open("/puzzles/rush");
+    fireEvent.click(await screen.findByTestId(puzzlesTestid.rushStart("easy")));
+    expect(await screen.findByTestId(puzzlesTestid.board)).toBeInTheDocument();
+    await settle();
+    expect(lock.requests()).toBe(1);
+    expect(lock.live()).toBe(1);
+    await submit();
+    expect(await screen.findByTestId(puzzlesTestid.rushEnd)).toBeInTheDocument();
+    await settle();
+    expect(lock.live()).toBe(0);
+    expect(lock.requests()).toBe(1);
+  });
+
+  it("R9562000 a Rush battle's queue holds the lock until it is left or fails", async () => {
+    let reply = waiting;
+    serve({ [`POST ${QUEUE}`]: () => reply() });
+    open("/puzzles/battle");
+    const find = await screen.findByTestId(puzzlesTestid.battleFind);
+    expect(lock.requests()).toBe(0);
+    fireEvent.click(find);
+    expect(await screen.findByTestId(puzzlesTestid.battleQueue)).toBeInTheDocument();
+    await settle();
+    expect(lock.live()).toBe(1);
+    fireEvent.click(screen.getByTestId(puzzlesTestid.battleQueueLeave));
+    expect(await screen.findByTestId(puzzlesTestid.battleLobby)).toBeInTheDocument();
+    expect(lock.live()).toBe(0);
+
+    reply = () => refusal(409, "conflict", "you are in a match");
+    fireEvent.click(screen.getByTestId(puzzlesTestid.battleFind));
+    expect(await screen.findByTestId(puzzlesTestid.retry)).toBeInTheDocument();
+    await settle();
+    expect(lock.live()).toBe(0);
+  });
+
+  it("R9562000 a Rush battle holds the lock until the player's run is over", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    let now = battle();
+    serve({ "GET /api/puzzles/battles/b-1": () => ({ status: 200, body: now }) });
+    open("/puzzles/battle?id=b-1");
+    expect(await screen.findByTestId(puzzlesTestid.board)).toBeInTheDocument();
+    await settle();
+    expect(lock.requests()).toBe(1);
+    expect(lock.live()).toBe(1);
+    now = battle({ you: { name: "Me#1", score: 1, strikes: 3, finished: true, runId: "run-1" } });
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(RUSH_BATTLE_POLL_MS + 50);
+    });
+    expect(await screen.findByTestId(puzzlesTestid.battleWait)).toBeInTheDocument();
+    await settle();
+    expect(lock.live()).toBe(0);
+    expect(lock.requests()).toBe(1);
   });
 });

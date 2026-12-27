@@ -22,7 +22,7 @@ import { getMusicPlayer } from "./music.ts";
 import { createMusicDirector, type MusicDirector } from "./musicDirector.ts";
 import { enterGameMusic } from "./musicScene.ts";
 import { useSoundTables } from "./soundTablesLoader.ts";
-import { voiceKeysForView } from "./voiceData.ts";
+import { shownCardsOfView, voiceKeysForView } from "./voiceData.ts";
 
 function quietly(run: () => void): void {
   try {
@@ -194,9 +194,12 @@ export function useGameAudio(
     };
   }, [silent, musicKey]);
 
-  // Busy bursts hold preloads until the context runs and the burst ends.
+  // Busy bursts hold preloads until the context runs and the burst ends. R9521000: every view's cards reach
+  // the sweep, a locked one's too; the tables arriving (the catalog with them) tells it their sets again.
   useEffect(() => {
-    if (silent || soundTables === null) return;
+    if (silent) return;
+    quietly(() => getAudioEngine().showCards(shownCardsOfView(view)));
+    if (soundTables === null) return;
     quietly(() => {
       const engine = getAudioEngine();
       if (engine.state() === "running") engine.preloadVoices(voiceKeysForView(view, soundTables.cardAudio));
