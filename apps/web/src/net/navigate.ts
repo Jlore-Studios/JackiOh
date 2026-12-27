@@ -501,6 +501,21 @@ export function isBoardPath(path: string): boolean {
   );
 }
 
+/** R9586000: the live screens, which refuse the browser's page translation. Every other path stays translatable. */
+export function isLivePath(path: string): boolean {
+  return (
+    isBoardPath(path) ||
+    seriesIdOf(path) !== null ||
+    lobbyCodeOf(path) !== null ||
+    (isPuzzlesPath(path) && path !== paths.puzzlesLeaderboards) ||
+    path === paths.dungeon ||
+    path === paths.assault ||
+    path === paths.tower ||
+    path === paths.towerInfiniteAssault ||
+    path === paths.fxGallery
+  );
+}
+
 // `/login` takes only exact expiry and reset tokens: a URL carries no destination, message or address (B35, R193).
 
 export type LoginReason = "expired";

@@ -550,7 +550,7 @@ function Seat({
         {player?.username.slice(0, 1) ?? "?"}
       </span>
       <span className="lobby-seat__name">
-        {player?.username ?? ""}
+        <span>{player?.username ?? ""}</span>
         {shown.host ? (
           <span className="lobby-seat__crown" title={t("Host")} aria-label={t("Host")}>
             <Icon name="crown" />
@@ -592,11 +592,16 @@ function Seat({
 /** A seat's deck state, and the deck's name where it may be shown. */
 function SeatDeck({ seat, duel, you }: { seat: LobbySeat; duel: boolean; you: boolean }): ReactElement {
   const named = seat.state === "ready" && (seat.deck !== null || seat.random) && (you || !duel);
+  // R9586000: each part in an element of its own holding one string, so a translated page still updates.
   return (
     <span className="lobby-seat__state" data-state={seat.state}>
-      {named ? `${seat.deck ?? t("Random deck")} · ` : null}
-      {seat.state === "ready" ? <><Icon name="check" /> </> : null}
-      {deckWords(seat)}
+      {named ? <span>{`${seat.deck ?? t("Random deck")} · `}</span> : null}
+      {seat.state === "ready" ? (
+        <span>
+          <Icon name="check" />{" "}
+        </span>
+      ) : null}
+      <span>{deckWords(seat)}</span>
     </span>
   );
 }
