@@ -34684,6 +34684,9 @@
       "requested_by": "jgoetzmann-bot",
       "stop_requested": false,
       "suggestion": true
+    },
+    "9510": {
+      "suggestion": true
     }
   },
   "labels_synced": "b38e7fc47aa2afbe",
@@ -61149,13 +61152,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-09T14:51:54Z",
-        "number": 6226,
-        "title": "Patch: the empty held-packs shelf's Card packs button shows the packs for sale instead of doing nothing",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-12-09T10:36:36Z",
         "number": 6197,
         "title": "Patch: a forced-card comparison can deal the card on its Radiant face",
@@ -62545,6 +62541,13 @@
         "at": "2026-12-27T03:04:29Z",
         "number": 9509,
         "title": "Patch: Unit name plates stop blurring the art behind them, so a full board costs a phone less to draw",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-27T03:11:37Z",
+        "number": 9510,
+        "title": "Patch: the browser's engine gets a faster memory allocator, so the practice AI decides sooner",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
