@@ -1311,6 +1311,11 @@ func (x *Worker) buildPass(cycle int, role string, prompt string, why string /* 
 	}
 	if report.Status == "close" && x.planItem("action") == "build" &&
 		len(x.Wt.ChangedPaths(x.BaseRef, "HEAD")) == 0 {
+		if x.AlertOpen {
+			x.dismissAlert()
+			x.finish()
+			return nil, entry
+		}
 		// Nothing needs changing: its evidence closes the issue (`deliver.closeUnbuilt`). An empty branch never
 		// passes a review (`guard`), so one that went on would spend every round and fail.
 		x.Result.Set("status", "close")
