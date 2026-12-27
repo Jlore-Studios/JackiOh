@@ -2,23 +2,18 @@
    the tiles and the run-over screen. Colors, radii, layers, shadows and sizes are the tokens'
    (palette.css, surfaces.css, typescale.css). */
 
-/* One screen: the HUD and the refusal stay put while the phase's body scrolls. */
+/* One screen (R1581000, index.css's `.one-screen`): the HUD and the refusal stay put while the phase's body scrolls.
+   Under 501 px tall the page scrolls, and the body is no scroller. */
 .dungeon-run-screen {
   display: flex;
   flex-direction: column;
-  min-height: 0;
-  height: 100%;
   gap: 8px;
   padding: 12px;
-  overflow: hidden;
   background: var(--bg);
   color: var(--text);
 }
 
 .dungeon-run-body {
-  min-height: 0;
-  flex: 1 1 auto;
-  overflow-y: auto;
   display: flex;
   flex-direction: column;
   gap: 12px;
@@ -658,7 +653,28 @@ button.dungeon-run-card:disabled {
   margin: 0;
 }
 
-/* A narrow screen narrows the card grid; the body keeps the page's only scrollbar. */
+/* Where the body is the scroller (#9508): the HUD keeps about two rows of relics, which scroll (Your run lists
+   them all), and the map shrinks to the body's room, so that its own box is what scrolls. */
+@media (min-height: 501px) {
+  .dungeon-run-hud__relics {
+    max-height: 68px;
+    overflow-y: auto;
+  }
+
+  .dungeon-run-map {
+    min-height: 0;
+  }
+
+  .dungeon-run-map__scroll {
+    min-height: 160px;
+  }
+
+  .dungeon-run-map__legend {
+    flex: none;
+  }
+}
+
+/* A narrow screen narrows the card grid. */
 @media (max-width: 600px) {
   .dungeon-run-screen {
     padding: 8px;
