@@ -91,14 +91,17 @@ jobs:
       group: codeql-report
       cancel-in-progress: false
     permissions:
-      contents: read # the script
+      contents: read # the script and the crates
       security-events: read
       issues: write
     steps:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
-          sparse-checkout: .github/ci
+          # The script, and the Rust it looks an alert's line up in to leave out test code.
+          sparse-checkout: |
+            .github/ci
+            crates
       - name: file an issue for each new critical or high alert
         env:
           GH_TOKEN: ${{ github.token }}
