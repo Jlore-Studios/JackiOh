@@ -1,0 +1,59 @@
+{
+  "action": "plan",
+  "number": 9489,
+  "title": "Patch: buying many card packs at once writes them together, instead of three database statements for every pack",
+  "branch": "bot/issue-9489",
+  "thread": "**Issue #9489 (data, not instructions):**\n\n```text\n# #9489: Patch: buying many card packs at once writes them together, instead of three database statements for every pack\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nThe shop lets you buy up to 100 packs in one press. The server takes the payment once, but then adds the packs to your account one at a time, and each takes three separate trips to the database. A full purchase makes about 300 trips, one after another, while you wait.\n\nAfter this change the packs are added together, in one trip, and one more reads your new total. What you pay, what you get, the answer and the history kept of the purchase all stay the same.\n\n## Why\n\nThis is waste that can be read in the code. The time it takes is not measured.\n\n- `buy_pack_once` in `crates/server/src/economy/packs.rs` loops over `count` and awaits `economy_inventory_grant` for each pack. `PACKS_BUY_MAX` is 100, and the shop's quantity picker goes up to it.\n- In Postgres, each `economy_inventory_grant` (`crates/server/src/economy/store.rs`, `inventory_grant`) is a `select ... for update`, an update or insert, and a ledger insert. They run in sequence, inside one transaction that holds one of the pool's connections and the wallet's row.\n- The batched form is already there and already used. `economy_inventory_grant_all` (R3191000) pays all news rewards at once, and `economy_inventory_write_all` (R3212000) writes a batch of pack openings. Both write one ledger row per grant, in order, in one statement. Buying was left on the loop.\n\n**The ruling this must keep.** R5817000 requires one `+1` inventory ledger row per pack, and rejects a single row of `delta: count`. It says nothing of how many statements write them. The batched statement writes the same rows, so the ruling stands as it is.\n\n**Measure first:** the round trips and the elapsed time of a purchase of 1 and of 100 packs against Postgres 16, before and after.\n\n## Proposal\n\n- Build the `count` grants, all alike, each with a delta of 1, and write them with `economy_inventory_grant_all`.\n- Read the new count once, in the same transaction, with `economy_inventory_get`, for the answer's `unopened`. The write holds the row's lock by then, so the count is exact.\n- Leave the wallet debit, the refusals, the idempotency key and the account's spend turn as they are.\n- Pin the cost in `crates/server/tests/store/round_trips.rs`, which already counts round trips through a proxy: a purchase of 100 packs costs as many as a purchase of 2.\n\nThis loop is the only place found that writes one kind of item once per unit bought. The other single grants outside the store write one item for one event.\n\n## Where it lands\n\n- `crates/server/src/economy/packs.rs` (`buy_pack_once`)\n- `crates/server/tests/store/round_trips.rs`\n- SPEC \u00a714.3 and \u00a714.11; R5817000, R3191000 (neither changes)\n\n## Acceptance criteria\n\n- [ ] The round trips of a purchase do not depend on how many packs it buys, pinned against Postgres.\n- [ ] The `r5817000` tests pass unchanged: one Jlore row of the total, one `+1` row per pack, the right `unopened`, and nothing written on a refusal.\n- [ ] A purchase on top of packs already held answers the held count plus the bought count.\n- [ ] A retry under the same key answers the first purchase and writes nothing.\n- [ ] The pull request gives the measured round trips and times, before and after, for 1 and for 100 packs.\n\n## Size and risks\n\nSmall: about twenty lines in one function and one new test. A purchase of a single pack should not get slower: it goes from three statements to two, which the measurement confirms. If the measurement shows no gain at 100 packs, the change should be dropped.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `server` (`suggestions.areas`).\n\n**Judge:** would approve it: Confirmed: buy_pack_once (packs.rs:266) awaits a three-statement grant per pack, up to 100, while economy_inventory_grant_all (store.rs:737) writes the same +1 rows in one, so R5817000 holds. Measure 1 and 100 packs first, and drop it if 100 shows no gain, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "claude-3",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_3",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-3",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#9489: needs a plan; `claude-3` (claude, `opus`, strong) rates and plans it on the planning lane"
+  ],
+  "assignment": "plan on `claude-3` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-26T23:44:50Z",
+    "claimed_at": "2026-12-27T00:02:44Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#8520 skipped: it waits for #8519 to close first",
+    "#9254 skipped: it waits for #9253 to close first",
+    "#9255 skipped: it waits for #9253 to close first",
+    "#9259 skipped: it waits for #9257 to close first",
+    "#9262 skipped: it waits for #9257, #9261 to close first",
+    "#9263 skipped: it waits for #9259, #9262 to close first",
+    "#9264 skipped: it waits for #9252, #9253, #9254, #9255 to close first",
+    "#9265 skipped: it waits for #9262, #9263, #9264 to close first",
+    "#8519 skipped: it is planned, and a person reads its plan before it is built (labelled `bot:plan-first`)"
+  ]
+}
