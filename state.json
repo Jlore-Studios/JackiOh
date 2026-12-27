@@ -41497,12 +41497,13 @@
     "what": "review #9692 on claude-3"
   },
   "last_sweep": {
-    "at": "2026-12-27T18:34:35Z",
+    "at": "2026-12-27T18:44:28Z",
     "notes": [
+      "answered a comment on #9264 that was never answered",
+      "answered a comment on #9255 that was never answered",
+      "answered a comment on #9484 that was never answered",
       "#9627 is held for `claude-1` until 13:00 (5-hour usage is 40%, too close to its 40% cap outside its hours to start a long run (it starts under 30%))",
-      "delivered build #9657 on claude-3 (run 52140450489): built",
-      "started review #9692 on claude-3 (run 52153600615)",
-      "nothing more to start: no subscription can take the queue now: `claude-3` is busy; `claude-7` is busy; `claude-8` is busy; `claude-1` 5-hour usage is 40%, too close to its 40% cap outside its hours to start a long run (it starts under 30%); it resets at 2026-12-27T20:00:00Z; it can start a build or a plan again in 22m; `claude-4` is busy; `claude-6` is busy; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` it refused a call; its limit resets at 2026-12-28T00:00:00Z; `muse-2` it refused a call; its limit resets at 2026-12-28T00:00:00Z; `muse-3` it refused a call; its limit resets at 2026-12-28T00:00:00Z; `muse-4` it refused a call; its limit resets at 2026-12-28T00:00:00Z; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); waiting for their owners: #9627 held for `claude-1` until 13:00 (5-hour usage is 40%, too close to its 40% cap outside its hours to start a long run (it starts under 30%))"
+      "runner gate: started 0 of 1 waiting run(s); 1 wait for room (57 of 57 runner(s) held or promised); run 47900712412 on claude/issue-2629-security-code-items is dead (queued with no job since 2026-12-07T19:28:41Z), not counted, and could not be cancelled (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.), nor by force (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/force-cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.)"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -42219,7 +42220,7 @@
     "52152978514": "2026-12-27T18:32:20Z",
     "52153600615": "2026-12-27T18:37:24Z"
   },
-  "loop_tick": "2026-12-27T18:34:35Z",
+  "loop_tick": "2026-12-27T18:44:28Z",
   "machine_disk": {
     "issue": null,
     "reading": {
