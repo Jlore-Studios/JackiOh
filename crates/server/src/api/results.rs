@@ -19,7 +19,9 @@ use crate::actor::{engine, registry};
 use crate::api::game_records::{Finished, Folded, read_finished, record_finished_game};
 use crate::api::http::{ApiError, ApiErrorCode};
 use crate::api::queue::{forget_e2e_holds, json_list};
-use crate::api::ranked::{RankedGameInput, RankedSideInput, RankedToken, rate_ranked_game};
+use crate::api::ranked::{
+    RankedGameInput, RankedSideInput, RankedToken, SeasonDeps, hold_season, rate_in_season,
+};
 use crate::api::rematch::sweep_rematch_offers;
 use crate::api::series::{SeriesGameResult, advance_series_in_tx, resume_series};
 use crate::app::{App, now_ms};
@@ -244,11 +246,35 @@ async fn write_once(
         RatingPolicy::Unchanged
     };
 
-    // A ranked series reaches `lock_seasons` in `advance_series_in_tx` AFTER this write took row locks;
-    // waiting then deadlocks with a season opener whose `reset_ratings` wants those rows, so take it
-    // first. The advisory lock is re-entrant.
-    if series.as_ref().is_some_and(|series| series.ranked == Some(true)) {
-        tx.ranked_lock_seasons().await.map_err(failed)?;
+    // R1502000: the mode the game pays at; none pays nothing. R7861008: a qualifier pays nothing; an arena
+    // game pays as an unranked one, under the account's cap.
+    let paid_mode = match_row
+        .as_ref()
+        .filter(|_| app.economy_live && crate::bot_api::arena::pays(arena.as_ref()))
+        .map(|row| game_mode_of(series.is_some(), row.ranked == Some(true)));
+
+    // R9579000: every lock a ranked write waits for, in one order: the season, the seats' economies, their
+    // profile rows. A ranked series rates in `advance_series_in_tx`, after this write has updated its seats'
+    // profiles, so it takes them all here; the later takes are re-entrant.
+    let ranked_series = series.as_ref().is_some_and(|series| series.ranked == Some(true));
+    let season = if ranked_series || rating_policy == RatingPolicy::Rated {
+        Some(hold_season(tx, &SeasonDeps::current()).await.map_err(failed)?)
+    } else {
+        None
+    };
+    let seat_ids = [input.seats.0.profile_id.clone(), input.seats.1.profile_id.clone()];
+    if paid_mode.is_some() {
+        // R1301003: both seats' economy locks, in profile-id order, so two payouts of one account run one
+        // after the other and two ladder results sharing a player never wait on each other in opposite
+        // orders. The advisory lock is re-entrant.
+        let mut ordered = seat_ids.clone();
+        ordered.sort();
+        for profile_id in &ordered {
+            tx.economy_lock_account(profile_id).await.map_err(failed)?;
+        }
+    }
+    if ranked_series {
+        tx.profiles_lock_many(&seat_ids).await.map_err(failed)?;
     }
 
     // R2778000: the ladder a ranked match moves, its mode's; no mode reads Constructed.
@@ -326,9 +352,9 @@ async fn write_once(
     let mut before: (f64, f64) = (rating_of(seat_a), rating_of(seat_b));
     let mut after: (f64, f64) = (before.0, before.1);
     if rating_policy == RatingPolicy::Rated
-        && let Some(match_row) = &match_row
+        && let (Some(match_row), Some(season)) = (&match_row, season)
     {
-        let rated = rate_ranked_game(
+        let rated = rate_in_season(
             tx,
             app,
             &RankedGameInput {
@@ -344,6 +370,7 @@ async fn write_once(
                 ladder,
                 tokens: tokens.clone(),
             },
+            season,
         )
         .await
         .map_err(failed)?;
@@ -375,21 +402,7 @@ async fn write_once(
     // Each seat's actions count from its own log (R1302004); nothing pays while `ECONOMY_LIVE` is off
     // (§14.12, R1302006). The hook also moves quests (§14.9, R1304001).
     let mut economy = PerPlayer::new(None, None);
-    // R7861008: a qualifier pays nothing; an arena game pays as an unranked one, under the account's cap.
-    if app.economy_live
-        && crate::bot_api::arena::pays(arena.as_ref())
-        && let Some(mode) = match_row
-            .as_ref()
-            .map(|row| game_mode_of(series.is_some(), row.ranked == Some(true)))
-    {
-        // R1301003: both seats' economy locks, in profile-id order, so two payouts of one account run one
-        // after the other and two ladder results sharing a player never wait on each other in opposite
-        // orders. The advisory lock is re-entrant.
-        let mut ordered = [seat_a.profile_id.clone(), seat_b.profile_id.clone()];
-        ordered.sort();
-        for profile_id in &ordered {
-            tx.economy_lock_account(profile_id).await.map_err(failed)?;
-        }
+    if let Some(mode) = paid_mode {
         // The log was read and folded before this transaction: it is append-only and a finished game
         // takes no action, so this one could read no row that read did not.
         let log: &[MatchActionRow] = match finished {

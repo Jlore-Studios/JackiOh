@@ -41,8 +41,8 @@ use crate::auth::is_uuid;
 use crate::bots::cosmetics::BotCosmetics;
 use crate::config::{
     CARD_TALLIES_SWING_BUCKETS, CARD_TALLIES_SWING_SLOTS, NANOS_PER_MS, POOL_HEARTBEAT_MS,
-    POOL_MIN_CONNECTIONS, POOL_PING_AFTER_IDLE_MS, RATING_DEVIATION_START, RATING_START,
-    RATING_VOLATILITY_START, USERNAME_DEFAULT_BASE,
+    POOL_MIN_CONNECTIONS, POOL_PING_AFTER_IDLE_MS, RANKED_LOCK_TIMEOUT_MS, RATING_DEVIATION_START,
+    RATING_START, RATING_VOLATILITY_START, USERNAME_DEFAULT_BASE,
 };
 use crate::db::fake::to_public_player_summary;
 use crate::db::kind::{self, DatabaseKind, query_text};
@@ -65,7 +65,7 @@ use crate::db::store::{
 };
 use crate::loadout::{DeckSlots, Loadout};
 use crate::ranked::glicko2::Glicko;
-use crate::ranked::ladder::{Ladder, SeasonRank};
+use crate::ranked::ladder::{Ladder, PlacedCounts, SeasonRank};
 use crate::ranked::season::{ResetChange, ResetPlayer};
 use crate::seal::{self, EngineKeys};
 use crate::username::{render_username, username_key};
@@ -1943,6 +1943,34 @@ pub async fn profiles_get_many(t: &mut PgTx<'_>, profile_ids: &[String]) -> Resu
         " ",
         profile_from!(),
         " where p.id = any($1::uuid[])"
+    )))
+    .bind(ids)
+    .fetch_all(&mut **t)
+    .await
+    .map_err(db_error)?;
+    rows.iter()
+        .map(|row| ProfileRow::read(row).and_then(to_profile))
+        .collect()
+}
+
+/// `no key update`: what an update of a rating takes, so the foreign-key checks of another game's rows on the
+/// same profile do not wait. The sort is under the lock, so rows lock in id order, and a row waited for is
+/// read as its last writer left it.
+pub async fn profiles_lock_many(
+    t: &mut PgTx<'_>,
+    profile_ids: &[String],
+) -> Result<Vec<Profile>, StoreError> {
+    let ids: Vec<String> = profile_ids.iter().filter(|id| is_uuid(id)).cloned().collect();
+    if ids.is_empty() {
+        return Ok(Vec::new());
+    }
+    run_as(t, None).await?;
+    let rows = sqlx::query(query_text(concat!(
+        "select ",
+        profile_columns!(),
+        " ",
+        profile_from!(),
+        " where p.id = any($1::uuid[]) order by p.id for no key update of p"
     )))
     .bind(ids)
     .fetch_all(&mut **t)
@@ -7116,7 +7144,8 @@ pub async fn play_telemetry_outcomes(t: &mut PgTx<'_>) -> Result<Vec<SignalOutco
 // Ranked ladder (SPEC §9.12): 0022's four tables plus `profiles`' Glicko triple. No `app.*` function: the
 // writes are upserts or one-statement idempotent writes.
 
-/// One lock for every season open, so two opens run in turn and the second reads the first's row.
+/// One lock for every season open, so two opens run in turn and the second reads the first's row, and an open
+/// waits for the ranked results that share it (`ranked_share_seasons`).
 pub async fn ranked_lock_seasons(t: &mut PgTx<'_>) -> Result<(), StoreError> {
     run_as(t, None).await?;
     sqlx::query("select pg_advisory_xact_lock($1::bigint)")
@@ -7124,6 +7153,21 @@ pub async fn ranked_lock_seasons(t: &mut PgTx<'_>) -> Result<(), StoreError> {
         .execute(&mut **t)
         .await
         .map_err(db_error)?;
+    Ok(())
+}
+
+/// The lock's shared half and the transaction's `lock_timeout`, in one round trip: the select list runs in
+/// order, so the timeout covers this wait too.
+pub async fn ranked_share_seasons(t: &mut PgTx<'_>) -> Result<(), StoreError> {
+    run_as(t, None).await?;
+    sqlx::query(
+        "select set_config('lock_timeout', $1::text, true), pg_advisory_xact_lock_shared($2::bigint)",
+    )
+    .bind(format!("{RANKED_LOCK_TIMEOUT_MS}ms"))
+    .bind(SEASON_LOCK_ID)
+    .execute(&mut **t)
+    .await
+    .map_err(db_error)?;
     Ok(())
 }
 
@@ -7335,6 +7379,58 @@ pub async fn ranked_standings_subset(
     .await
     .map_err(db_error)?;
     rows.iter().map(standing_of).collect()
+}
+
+/// The filter is `ranked::board::counts` in SQL. The rating is `profiles`' and the season `season_ranks`', so
+/// no one index holds both: 0076's `season_ranks_season_ladder_idx` finds the season's placed rows.
+pub async fn ranked_placed_counts(
+    t: &mut PgTx<'_>,
+    season_id: &str,
+    ladder: Ladder,
+    ratings: [f64; 2],
+    excluding: &[String],
+    strict: bool,
+) -> Result<[PlacedCounts; 2], StoreError> {
+    let excluded: Vec<String> = excluding.iter().filter(|id| is_uuid(id)).cloned().collect();
+    run_as(t, None).await?;
+    let row = sqlx::query(
+        "select count(*) as total,
+                count(*) filter (where q.rating < $3::float8) as below_a,
+                count(*) filter (where q.rating = $3::float8) as level_a,
+                count(*) filter (where q.rating < $4::float8) as below_b,
+                count(*) filter (where q.rating = $4::float8) as level_b
+           from (select case when r.format = 'random' then p.random_rating else p.rating end as rating
+                   from public.season_ranks r
+                   join public.profiles p on p.id = r.profile_id
+                  where r.season_id = $1::text and r.format = $2::text and r.ladder is not null
+                    and r.profile_id <> all($5::uuid[])
+                    and p.kind <> 'bot' and p.status <> 'banned'
+                    and not ($6::boolean and exists (
+                          select 1 from public.hand_set_ratings h
+                           where h.profile_id = r.profile_id and h.format = r.format))) q",
+    )
+    .bind(season_id)
+    .bind(ladder.as_str())
+    .bind(ratings[0])
+    .bind(ratings[1])
+    .bind(excluded)
+    .bind(strict)
+    .fetch_one(&mut **t)
+    .await
+    .map_err(db_error)?;
+    let total: i64 = get(&row, "total")?;
+    Ok([
+        PlacedCounts {
+            total,
+            below: get(&row, "below_a")?,
+            level: get(&row, "level_a")?,
+        },
+        PlacedCounts {
+            total,
+            below: get(&row, "below_b")?,
+            level: get(&row, "level_b")?,
+        },
+    ])
 }
 
 pub async fn ranked_rank(

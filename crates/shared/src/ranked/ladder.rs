@@ -270,20 +270,49 @@ pub struct Percentile {
     pub denominator: i64,
 }
 
-pub fn percentile_of(rating: f64, others: &[f64]) -> Percentile {
-    let mut below: i64 = 0;
-    let mut level: i64 = 0;
-    for &other in others {
-        if other < rating {
-            below += 1;
-        } else if other == rating {
-            level += 1;
+/// Placed ratings as one rating compares to them: how many there are, how many sit below it and how many
+/// level with it.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct PlacedCounts {
+    pub total: i64,
+    pub below: i64,
+    pub level: i64,
+}
+
+impl PlacedCounts {
+    pub fn of(rating: f64, others: &[f64]) -> PlacedCounts {
+        let mut counts = PlacedCounts {
+            total: others.len() as i64,
+            ..PlacedCounts::default()
+        };
+        for &other in others {
+            if other < rating {
+                counts.below += 1;
+            } else if other == rating {
+                counts.level += 1;
+            }
+        }
+        counts
+    }
+
+    pub fn plus(self, more: PlacedCounts) -> PlacedCounts {
+        PlacedCounts {
+            total: self.total + more.total,
+            below: self.below + more.below,
+            level: self.level + more.level,
         }
     }
-    Percentile {
-        numerator: 2 * below + level + 1,
-        denominator: 2 * (others.len() as i64 + 1),
+
+    pub fn percentile(self) -> Percentile {
+        Percentile {
+            numerator: 2 * self.below + self.level + 1,
+            denominator: 2 * (self.total + 1),
+        }
     }
+}
+
+pub fn percentile_of(rating: f64, others: &[f64]) -> Percentile {
+    PlacedCounts::of(rating, others).percentile()
 }
 
 /// R606: the ladder position a percentile calls for: the tiers take `RANK_TIER_PERCENTS` of the range in
