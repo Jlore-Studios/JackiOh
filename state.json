@@ -38719,11 +38719,6 @@
       "owner": "claude-1",
       "owner_since": "2026-12-27T19:01:40Z",
       "owner_why": "handed off from `claude-3`: `claude-3` is busy: its lanes are all taken",
-      "paused": {
-        "at": "2026-12-27T19:07:00Z",
-        "interrupt": "usage",
-        "provider": "claude-1"
-      },
       "pending_request": false,
       "planned_at": "2026-12-27T12:33:30Z",
       "planned_by": "`claude-3` (claude, `opus`, strong)",
