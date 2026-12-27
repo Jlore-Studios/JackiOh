@@ -1,6 +1,7 @@
-"""ci.yml's scope on a push to main (.github/ci/main_scope.py, #3564): every piece the merge-queue build
-of the same commit skipped, and none it ran and passed. What it may never do is skip a piece the
-build did not run, or emit a scope no pull request could have, which the summary jobs would misread."""
+"""ci.yml's scope on a push to main (.github/ci/main_scope.py, #3564): none of the pieces the merge-queue
+build of the same commit ran and passed, and, once in BACKSTOP_HOURS, every piece it skipped (#9544). What it
+may never do is leave a skipped piece out of a whole window, or emit a scope no pull request could have,
+which the summary jobs would misread."""
 
 from __future__ import annotations
 
@@ -51,8 +52,11 @@ def on(lines):
     return sorted(name for name, value in lines.items() if value == "true")
 
 
-#: What main runs after a queue build that ran everything: the lines in ALWAYS, `db` and `full`.
-ALWAYS_ON = sorted({name for name, _ in main_scope.ALWAYS} | {"db", "full"})
+#: What main runs after a queue build that ran everything: the lines in ALWAYS on whatever changed, and `full`.
+ALWAYS_ON = sorted({name for name, _, inputs in main_scope.ALWAYS if inputs is None} | {"full"})
+#: And when the commit changed what the server's image is built from: the deploy rehearsal too, and its `db`.
+IMAGE_ON = sorted({name for name, _, _ in main_scope.ALWAYS} | {"db", "full"})
+NOW = "2026-12-27T10:03:19Z"
 
 
 class MainScopeTests(unittest.TestCase):
@@ -74,7 +78,42 @@ class MainScopeTests(unittest.TestCase):
     def test_a_queue_that_ran_everything_leaves_only_the_deploy_rehearsal(self):
         built = queue(true=[name for name in EVERY if name not in ("full", "db")], bot="true")
         lines, _ = main_scope.scope(EVERY, built, ["crates/engine/src/lib.rs"])
-        self.assertEqual(on(lines), ALWAYS_ON)
+        self.assertEqual(on(lines), IMAGE_ON)
+        # The registry holds the image of a commit that changes none of its inputs (server-image.sh, step 1).
+        for path in ("apps/web/src/App.tsx", "docs/architecture.md", "spec/README.md", "e2e/support/config.ts"):
+            lines, _ = main_scope.scope(EVERY, built, [path])
+            self.assertEqual(on(lines), ALWAYS_ON, path)
+
+    def test_the_images_inputs_are_what_the_dockerfile_copies(self):
+        text = (REPO_ROOT / "crates" / "server" / "Dockerfile").read_text(encoding="utf-8")
+        copied = {word for line in re.findall(r"^COPY (?!--)(.*)$", text, re.M) for word in line.split()[:-1]}
+        self.assertIn("crates", copied)
+        for path in copied:
+            path = path if Path(path).suffix else f"{path}/any.rs"
+            self.assertTrue(any(main_scope.fnmatch.fnmatchcase(path, pattern) for pattern in main_scope.IMAGE_INPUTS),
+                            f"the image is built from {path}, which IMAGE_INPUTS leaves out")
+
+    def test_what_the_queue_skipped_runs_once_a_window(self):
+        built = queue(true=("web", "e2e", "bot"))
+        changed = ["apps/web/src/App.tsx"]
+        skipped = ("clippy", "rust_engine", "rust_server", "db_sql", "db_store", "db_deploy", "scans")
+        for passed, due in (([], True), (["2026-12-27T05:59:59Z", "2026-12-26T10:00:00Z"], True),
+                            (["2026-12-27T06:00:00Z"], False), (["2026-12-26T23:00:00Z", "2026-12-27T09:59:00Z"], False),
+                            (None, True), (["not a time"], True)):
+            lines, why = main_scope.scope(EVERY, built, changed, passed, NOW)
+            for name in skipped:
+                self.assertEqual(lines[name], "true" if due else "false", (name, passed))
+            self.assertEqual(lines["bot"], "true" if due else "false", passed)
+            for name in ("web", "e2e"):
+                self.assertEqual(lines[name], "false", name)
+            self.assertEqual(on(lines) == ALWAYS_ON, not due, passed)
+            self.assertIn("runs here" if due else "passed on main within the last 6 hours", why)
+        self.assertEqual(24 % main_scope.BACKSTOP_HOURS, 0)
+
+    def test_a_push_with_no_passing_build_runs_everything_in_any_window(self):
+        for built, changed in ((None, []), (queue(true=("web",)), None), (queue(true=("web",)), ["Cargo.lock"])):
+            lines, _ = main_scope.scope(EVERY, built, changed, [NOW], NOW)
+            self.assertEqual(on(lines), sorted(list(EVERY) + ["bot"]))
 
     def test_the_deploy_rehearsal_runs_on_main_even_when_the_queue_ran_it(self):
         # Its `deploy-image` artifact is what staging's deploy loads (scripts/server-image.sh, step
@@ -83,7 +122,7 @@ class MainScopeTests(unittest.TestCase):
         lines, why = main_scope.scope(EVERY, built, ["crates/server/src/main.rs"])
         self.assertEqual((lines["db_sql"], lines["db_store"], lines["rust_server"]), ("false",) * 3)
         self.assertEqual((lines["db_deploy"], lines["db"], lines["full"]), ("true",) * 3)
-        self.assertIn("what main always runs (db_deploy jackioh_build)", why)
+        self.assertIn("what main always runs does (db_deploy jackioh_build server_build)", why)
         self.assertNotIn("db_deploy", why.split("what main always runs")[0])
 
     def test_the_checks_the_queue_passed_are_off_and_the_jackioh_build_stays(self):
@@ -99,8 +138,8 @@ class MainScopeTests(unittest.TestCase):
             built = queue(true=("web",))
             built["jackioh_checks"] = value
             self.assertEqual(main_scope.scope(EVERY, built, [])[0]["jackioh_checks"], "true", value)
-        reason = dict(main_scope.ALWAYS)["jackioh_build"]
-        self.assertIn("jackioh-main-<sha>", reason)
+        reason = {name: why for name, why, _ in main_scope.ALWAYS}["jackioh_build"]
+        self.assertIn(".github/ci/release_key.py", reason)
 
     def test_after_queue_is_true_only_when_the_queues_build_decided_the_scope(self):
         # The runner gate reads it (#6039): a push the queue's build proved does not wait; a direct
@@ -152,6 +191,8 @@ class MainScopeTests(unittest.TestCase):
         self.assertEqual((lines["db_sql"], lines["db_store"], lines["db"]), ("false", "true", "true"))
         lines, _ = main_scope.scope(EVERY, queue(true=("db_sql", "db_store", "db_deploy")), [])
         self.assertEqual((lines["db_sql"], lines["db_store"]), ("false", "false"))
+        self.assertEqual((lines["db_deploy"], lines["db"]), ("false", "false"))
+        lines, _ = main_scope.scope(EVERY, queue(true=("db_sql", "db_store", "db_deploy")), ["crates/ai/src/lib.rs"])
         self.assertEqual((lines["db_deploy"], lines["db"]), ("true", "true"))
 
     def test_with_no_build_or_no_range_everything_runs(self):
@@ -170,11 +211,11 @@ class MainScopeTests(unittest.TestCase):
             self.assertIn(path, why)
         for path in ("crates/engine/src/Cargo.toml.md", "apps/web/package.json", "docs/github.md"):
             lines, _ = main_scope.scope(EVERY, built, [path])
-            self.assertEqual(on(lines), ALWAYS_ON, path)
+            self.assertEqual(on(lines), IMAGE_ON if path.startswith("crates/") else ALWAYS_ON, path)
 
     def test_every_scope_is_one_a_pull_request_could_have(self):
         # What the summary jobs rely on: `db` is any of its suites, `web_promote` only with `web`,
-        # `full` off only with every line off. And no line the build did not run is ever off.
+        # `full` off only with every line off. And no line the build did not run is off in the backstop's run.
         names = [name for name in EVERY if name not in ("full", "db")]
         rng = random.Random(3564)
         for _ in range(500):
@@ -193,12 +234,13 @@ class MainScopeTests(unittest.TestCase):
                     self.assertEqual(lines[name], "true", f"{name} skipped by the build, so it runs")
             if built["bot"] != "true":
                 self.assertEqual(lines["bot"], "true")
-            for name, _ in main_scope.ALWAYS:
-                self.assertEqual(lines[name], "true", f"{name} always runs on main")
+            for name, _, inputs in main_scope.ALWAYS:
+                if inputs is None:
+                    self.assertEqual(lines[name], "true", f"{name} always runs on main")
 
     def test_every_line_that_always_runs_is_one_ci_scope_prints(self):
         # A line renamed in scripts/ci-scope.sh would otherwise leave ALWAYS holding nothing.
-        for name, why in main_scope.ALWAYS:
+        for name, why, _ in main_scope.ALWAYS:
             self.assertIn(name, EVERY)
             self.assertTrue(why)
 
@@ -221,11 +263,11 @@ class CommandTests(unittest.TestCase):
             code = main_scope.main(["main_scope.py", *args])
         return code, out.getvalue(), err.getvalue()
 
-    def test_it_reads_the_three_files_and_prints_one_line_a_row(self):
+    def test_it_reads_the_files_and_prints_one_line_a_row(self):
         every = self.write("every", [f"{name}=true" for name in EVERY])
         built = self.write("queue", [f"{name}={value}" for name, value in queue(true=("web", "e2e")).items()])
         changed = self.write("changed", ["apps/web/src/App.tsx", ""])
-        code, out, err = self.run_main(every, built, changed)
+        code, out, err = self.run_main(every, built, changed, str(self.dir / "none"), NOW)
         self.assertEqual(code, 0)
         rows = out.splitlines()
         self.assertEqual([row.split("=")[0] for row in rows], list(EVERY) + ["bot", "after_queue"])
@@ -235,20 +277,24 @@ class CommandTests(unittest.TestCase):
         self.assertIn("e2e=false", rows)
         self.assertIn("db=true", rows)
         self.assertIn("main-scope:", err)
+        code, out, _ = self.run_main(every, built, changed, self.write("passed", [NOW]), NOW)
+        self.assertEqual(code, 0)
+        self.assertIn("jackioh_checks=false", out.splitlines())  # and they passed on main in this window
+        self.assertIn("jackioh_build=true", out.splitlines())
 
     def test_a_missing_queue_or_range_file_runs_everything(self):
         every = self.write("every", [f"{name}=true" for name in EVERY])
         built = self.write("queue", ["full=true", "web=true", "bot=true"])
         for args in ((every, str(self.dir / "none"), self.write("changed", [])),
                      (every, built, str(self.dir / "none"))):
-            code, out, _ = self.run_main(*args)
+            code, out, _ = self.run_main(*args, self.write("passed", [NOW]), NOW)
             self.assertEqual(code, 0)
             rows = out.splitlines()
             self.assertEqual(rows[-1], "after_queue=false")
             self.assertTrue(all(row.endswith("=true") for row in rows[:-1]), out)
 
     def test_it_fails_when_main_has_no_lines(self):
-        code, out, err = self.run_main(self.write("every", []), "queue", "changed")
+        code, out, err = self.run_main(self.write("every", []), "queue", "changed", "passed", NOW)
         self.assertEqual((code, out), (1, ""))
         self.assertIn("no lines", err)
 
@@ -272,7 +318,9 @@ class WorkflowTests(unittest.TestCase):
         push = push[:push.index("\n          else\n")]
         self.assertIn("--event merge_group --commit \"$SHA\"", push)
         self.assertIn("--name ci-scope", push)
-        self.assertIn('python3 .github/ci/main_scope.py "$every" "$queue/scope.lines" "$changed"', push)
+        self.assertIn('python3 .github/ci/main_scope.py "$every" "$queue/scope.lines" "$changed" "$passed" \\\n'
+                      '              "$(date -u +%Y-%m-%dT%H:%M:%SZ)"', push)
+        self.assertIn("--branch main --event push --status success", push)
 
     def test_the_deploy_image_comes_from_the_rehearsal_main_always_runs(self):
         # main_scope.ALWAYS keeps `db_deploy` on for the job that uploads `deploy-image`.
@@ -280,7 +328,7 @@ class WorkflowTests(unittest.TestCase):
         job = job[:job.index("\n\n")]
         self.assertIn("needs.changes.outputs.db_deploy == 'true'", job)
         self.assertIn("name: deploy-image", job)
-        self.assertIn("db_deploy", [name for name, _ in main_scope.ALWAYS])
+        self.assertIn("db_deploy", [name for name, _, _ in main_scope.ALWAYS])
 
     def job(self, name):
         job = self.text[self.text.index(f"\n  {name}:\n"):]
@@ -300,14 +348,18 @@ class WorkflowTests(unittest.TestCase):
         checks = self.job("rust-checks")
         self.assertIn("if: ${{ needs.changes.outputs.full == 'true' && needs.changes.outputs.jackioh_checks != 'false' }}",
                       checks)
-        for step in ("catalog check", "patches check", "spec check", "fuzz --seeds 200"):
+        for step in ("catalog check", "patches check", "spec check", "comments check", "format-json --check",
+                     "fuzz --seeds 200"):
             before = checks[:checks.index(f"jackioh {step}")]
             self.assertIn("needs.changes.outputs.jackioh_checks != 'false'", before[before.rindex("\n      - "):], step)
         build = self.job("rust-build")
         self.assertIn("include: ${{ fromJSON(needs.changes.outputs.rust_build_binaries) }}", build)
-        # The classifier's cache of main's binary is why `jackioh_build` is in ALWAYS.
-        self.assertIn("key: jackioh-main-${{ github.sha }}", build)
-        self.assertIn("jackioh_build", [name for name, _ in main_scope.ALWAYS])
+        # The cache only main's run saves is why each binary's line is in ALWAYS (#9544).
+        self.assertIn("uses: actions/cache/save@v6", build)
+        self.assertIn("github.event_name == 'push' && github.ref == 'refs/heads/main'", build)
+        always = [name for name, _, _ in main_scope.ALWAYS]
+        self.assertIn("jackioh_build", always)
+        self.assertIn("server_build", always)
         summary = self.job("rust")
         self.assertIn('if [ "$CHECKS_SCOPE" = false ]; then', summary)
         self.assertNotIn("INFRA", summary)

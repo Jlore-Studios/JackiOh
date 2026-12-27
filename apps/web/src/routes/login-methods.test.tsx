@@ -79,6 +79,13 @@ function setField(testId: string, value: string): void {
   fireEvent.change(screen.getByTestId(testId), { target: { value } });
 }
 
+/** The browser showing the page again: `persisted` when it comes back from memory, as Back does. */
+function pageShow(persisted: boolean): void {
+  act(() => {
+    window.dispatchEvent(Object.assign(new Event("pageshow"), { persisted }));
+  });
+}
+
 function submitForm(): void {
   fireEvent.submit(screen.getByTestId(loginTestid.form));
 }
@@ -486,6 +493,32 @@ describe("R666 OAuth providers, behind configuration", () => {
     fireEvent.click(buttons[1] as HTMLElement);
     await waitFor(() => {
       expect(storedVerifiers().map((entry) => entry.flow)).toContain("oauth");
+    });
+  });
+
+  it("R666 Back from the provider's page turns the sign-in buttons back on", async () => {
+    vi.stubEnv("VITE_AUTH_OAUTH_PROVIDERS", "google,custom:roblox");
+    serve({});
+    render(<LoginRoute />);
+    const buttons = [...screen.getAllByTestId(loginTestid.oauth), screen.getByTestId(loginTestid.submit)];
+    expect(buttons).toHaveLength(3);
+
+    fireEvent.click(buttons[1] as HTMLElement);
+    await waitFor(() => {
+      expect(storedVerifiers().map((entry) => entry.flow)).toContain("oauth");
+    });
+    const [first] = storedVerifiers();
+    for (const button of buttons) expect(button).toBeDisabled();
+
+    // Every ordinary load fires one that is not a restore.
+    pageShow(false);
+    for (const button of buttons) expect(button).toBeDisabled();
+    pageShow(true);
+    for (const button of buttons) expect(button).toBeEnabled();
+
+    fireEvent.click(buttons[0] as HTMLElement);
+    await waitFor(() => {
+      expect(storedVerifiers()[0]?.verifier).not.toBe(first?.verifier);
     });
   });
 

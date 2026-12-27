@@ -400,7 +400,12 @@ type Worker struct {
 
 	GH     gh.Client
 	ciRead string
-	final  finalState
+	// Alert is the code scanning alert this run's issue is about (`readAlert`), 0 for none, and AlertOpen whether
+	// it was open as the run started.
+	Alert     int
+	AlertOpen bool
+
+	final finalState
 	// readings is every usage reading this run took, for the usage history (#2749, `usage.Note`); readingsMu
 	// guards it, since a call's watch adds to it from its own goroutine. None is kept without `usage_history`.
 	readings   []any
@@ -1273,6 +1278,9 @@ func (x *Worker) Run() *pyjson.Object {
 				x.diskCheck()
 			}
 			x.startCheck()
+			if !x.readAlert() {
+				return
+			}
 			switch action := x.Plan.Get("action"); {
 			case action == "suggest":
 				x.suggest()
