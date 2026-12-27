@@ -63699,7 +63699,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "9570": {
+        "at": "2026-12-27T10:10:42Z",
+        "why": "Confirmed: unit_worth_in (evaluate.rs:1379) counts full Health for a Unit Frozen forever, and activation_price (:891) never reads Frozen, though R2246000 bars its Activate for good; no ruling chose this. Keep it to one weight; leave Taunt and ordinary Freezes as they are."
+      }
+    },
     "auto_approved": [
       "2026-12-26T10:26:10Z",
       "2026-12-26T10:26:10Z",
