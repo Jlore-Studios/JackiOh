@@ -35,7 +35,8 @@ impl PlayedAttack {
         }
     }
 
-    /// What the attack did. A unit is gone if destroyed or off the field after (Reborn keeps its id, R83; an
+    /// What the attack did. A unit is gone if destroyed or off the field after (one that attacked from its hand
+    /// may stay there, R9663030; Reborn keeps its id, R83; an
     /// exile on damage has no `destroyed`, R1124). `splashed` lists the forecast's splash ids (R4290000): a
     /// stopped Cleave hit leaves no `damage` event, so those are read first, then other Cleave-damaged units.
     pub fn read(
@@ -63,11 +64,19 @@ impl PlayedAttack {
                 .map(|hit| hit.1)
                 .sum()
         };
+        let bounced = |id: &str| {
+            events
+                .iter()
+                .any(|event| matches!(event, GameEvent::Bounced { instance_id, .. } if instance_id == id))
+        };
         let gone = |id: &str| -> bool {
             events
                 .iter()
                 .any(|event| matches!(event, GameEvent::Destroyed { instance_id, .. } if instance_id == id))
-                || !find_instance(after, id).is_some_and(|card| matches!(card.zone, Zone::Field { .. }))
+                || !find_instance(after, id).is_some_and(|card| {
+                    matches!(card.zone, Zone::Field { .. })
+                        || (crate::hand_attack::in_own_hand(card) && !bounced(id))
+                })
         };
         let popped = |id: &str| -> bool {
             events.iter().any(

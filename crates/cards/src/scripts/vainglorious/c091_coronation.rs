@@ -38,13 +38,14 @@ mod tests {
 
     use super::ID;
 
-    const HEROES: [&str; 6] = [
+    const HEROES: [&str; 7] = [
         "vainglorious-038", // Miho
         "vainglorious-044", // Catherine
         "vainglorious-054", // Viola
         "vainglorious-069", // Yates
         "vainglorious-106", // Lyra
         "vainglorious-177", // Malene
+        "vaingloriousplus-011", // Jafka
     ];
 
     fn crowned(radiant: bool, seed: &str, library: Value) -> Scenario {

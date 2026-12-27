@@ -45,7 +45,7 @@ pub(crate) fn losers(radiant: bool, swaps: bool) -> Script {
             FIVE.iter()
                 .zip(lanes)
                 .flat_map(|(&def_id, lane)| {
-                    if swaps && def_id == SUPPORT {
+                    if swaps && identity_of(def_id) == SUPPORT {
                         return vec![summon_support_or_river(def_id, RIVER.mobile_loser, lane, radiant)];
                     }
                     let summoned = summon(json_as(json!({ "defId": def_id, "lane": lane, "radiant": radiant })));
@@ -87,7 +87,9 @@ mod tests {
     }
 
     fn row(s: &Scenario) -> Vec<Option<String>> {
-        (1..=UNIT_ZONES).map(|lane| s.unit(P1, lane).map(|unit| unit.def_id)).collect()
+        // R9663014: River Mobile Loser may stand for the fourth.
+        let stood = |id: String| if id == RIVER.mobile_loser { FIVE[3].to_string() } else { id };
+        (1..=UNIT_ZONES).map(|lane| s.unit(P1, lane).map(|unit| stood(unit.def_id))).collect()
     }
 
     fn some(ids: &[Option<&str>]) -> Vec<Option<String>> {

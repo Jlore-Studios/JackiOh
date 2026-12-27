@@ -684,6 +684,9 @@ pub const TURN_SCORER_WAIVED: &[(&str, &str)] = &[
     ("vainglorious-197", NO_RANKING),
 ];
 
+/// #9663: a Vainglorious+ card before its set's first sweep (#9664), which lifts `AI_DECK_GATED_SETS` too.
+const UNJUDGED_VGP: &str = "unjudged: its set came in #9663 (2026-12-27), and no sweep has dealt it yet";
+
 /// #6770: the cards with an Activate on both faces that `AI_SEARCH.activation_line_def_ids` leaves out, each
 /// with the reason it is not listed. The AI never reads it. A card is listed (R5679001) when Hard never
 /// plays it and its worth is its Activate's use on the turn it lands; each listing so far (R6340000,
@@ -1250,6 +1253,12 @@ pub const ACTIVATION_LINE_WAIVED: &[(&str, &str)] = &[
     (
         "vainglorious-216",
         "Hard plays it: sweep-2026-12-19.md pass 2, its Activate used 12 times in 5 plays and 26 playable turns (Radiant 10 in 7 and 34) (R7989000)",
+    ),
+    ("vaingloriousplus-001", UNJUDGED_VGP),
+    ("vaingloriousplus-003", UNJUDGED_VGP),
+    (
+        "vaingloriousplus-t-smoke",
+        "token placed onto the backrow only (VG+ #7, #8), never played from a hand",
     ),
 ];
 
@@ -1844,7 +1853,7 @@ pub const AI_HAND_PER_COST: f64 = 0.3;
 pub const AI_TRACE_COST_COMMON: f64 = 1.5;
 pub const AI_TRACE_COST_RARE: f64 = 2.0;
 pub const AI_TRACE_COST_EPIC: f64 = 2.5;
-pub const AI_TRACE_COST_LEGENDARY: f64 = 3.0;
+pub const AI_TRACE_COST_LEGENDARY: f64 = 3.5;
 pub const AI_TRACE_COST_MYTHIC: f64 = 4.5;
 
 /// R7993000: a held Trace's price by rarity, never computed per node.
@@ -2561,6 +2570,9 @@ pub const DISCOUNT_WAIVED: &[(&str, &str)] = &[
     ("vainglorious-192", DISCOUNT_UNFOUND),
     ("vainglorious-193", DISCOUNT_UNFOUND),
     ("vainglorious-218", DISCOUNT_OFF_PLAY),
+    // VG+ #20 Glittering Prizes prices the copy its reveal adds; #21 Go Big or Go Home its cash-out's prize.
+    ("vaingloriousplus-020", DISCOUNT_OFF_PLAY),
+    ("vaingloriousplus-021", DISCOUNT_UNFOUND),
 ];
 
 /// #7155: a clear that removes nothing.
@@ -2752,6 +2764,7 @@ pub const EXPENSIVE_WAIVED: &[(&str, &str)] = &[
         "vainglorious-168",
         "its \"perfect team\" is one random Unit of each Roll Lock (R7779002), never ranked by the §10.7 scorer",
     ),
+    ("vaingloriousplus-002", UNJUDGED_VGP),
 ];
 
 /// #7155: an answer that plays out no turn.

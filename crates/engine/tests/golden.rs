@@ -248,6 +248,7 @@ mod r1846003_the_card_metrics_reach_only_the_games_that_play_a_reader {
                 "stinkyscapeplus-017",
                 "stinkyscapeplus-018",
                 "stinkyscapeplusplus-042",
+                "vaingloriousplus-015",
             ],
             "S #109 xxFreshJack and #111 Shockwave447 read the lists (R2173001), FvH #114 Kethspiracy the simple cards (R5558000), and C+ #31, C+ #43, M #59, S+ #5, S+ #6.1, S+ #17, S+ #18 and, since Stinkyscape++ ships (R5677000), S++ #42 the levels their random fuses narrow to (R5560000)"
         );

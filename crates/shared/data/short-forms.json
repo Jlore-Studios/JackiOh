@@ -1010,9 +1010,6 @@
       }
     },
     "vaingloriousplus-006": {
-      "base": {
-        "en": "Reveals when your Unit would die on their turn: Bounce it. With Ranged, it can attack once from hand; then it's resummoned."
-      },
       "radiant": {
         "en": "Reveals when your Unit would die on their turn: Bounce it and make it Radiant. With Ranged, it can attack once from hand; then it's resummoned."
       }
@@ -1050,12 +1047,8 @@
       }
     },
     "vaingloriousplus-022-3": {
-      "base": {
-        "en": "Trample\nAura: Prevent damage to your other Units; this gains that much Attack and Health.\nEnd of turn: This costs ({step}) less."
-      },
-      "radiant": {
-        "en": "Trample, Lifesteal\nAura: Prevent damage to your other Units; this gains {multiple|time|times} that Attack and Health.\nEnd of turn: Costs ({step}) less."
-      }
+      "base": "clamp",
+      "radiant": "clamp"
     },
     "infiniteassault-235": {
       "base": {

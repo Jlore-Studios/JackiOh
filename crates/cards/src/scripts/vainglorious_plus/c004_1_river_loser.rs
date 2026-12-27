@@ -1,4 +1,4 @@
-//! SPEC §8.19 VG+ #4.1 River Loser (R9663000, R9663015, R1440, R987, R2652001, R5238012, R174). One luck-based
+//! SPEC §8.19 VG+ #4.1 River Loser (R9663000, R9663014, R9663015, R1440, R987, R2652001, R5238012, R174). One luck-based
 //! coin, shown first: heads buffs its controller's other Units; tails has each of them attack it (R53) in board
 //! order, a forced attack on an ally, while it stands.
 

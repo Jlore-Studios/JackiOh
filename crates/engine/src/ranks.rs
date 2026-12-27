@@ -300,7 +300,8 @@ pub enum FightCall {
 
 /// R7771002: the fight's call as `attacker` attacks `defender`.
 pub fn fight_call(state: &GameState, attacker: &CardInstance, defender: &CardInstance) -> FightCall {
-    if attacker.rank.is_none() || defender.rank.is_none() {
+    // R9663030: nothing fights a card in a hand.
+    if attacker.rank.is_none() || defender.rank.is_none() || crate::hand_attack::in_own_hand(attacker) {
         return FightCall::Unfought;
     }
     let sources = rank_sources(state);

@@ -1043,7 +1043,6 @@ pub fn resolve_combat(sink: &mut EngineSink<'_>, attacker: &CardInstance, target
 
     // R7771002: VG #209's fight by rank; the combat goes on only if neither Unit falls to it.
     if let Some(defender) = &defender
-        && is_active_on_field(sink.state, &attacker)
         && crate::ranks::fight(sink, &attacker, defender)
         && (has_fallen_now(sink.state, &attacker.id) || has_fallen_now(sink.state, &defender.id))
     {

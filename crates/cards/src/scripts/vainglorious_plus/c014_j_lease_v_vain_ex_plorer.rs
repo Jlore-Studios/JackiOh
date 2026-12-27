@@ -1,4 +1,5 @@
-//! SPEC §8.19 VG+ #14 J-lease V-Vain EX-plorer (R9663000, R9663070–R9663076).
+//! SPEC §8.19 VG+ #14 J-lease V-Vain EX-plorer (R9663000, R9663070, R9663071, R9663072,
+//! R9663073, R9663074, R9663075, R9663076, R882).
 
 use jackioh_engine::effects::{choose_field_cost, field_craft_steps};
 use jackioh_engine::mana::play_cost;

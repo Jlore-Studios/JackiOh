@@ -2640,6 +2640,7 @@ mod r6368000_a_deck_dealt_in_a_format {
 
 mod r9288000_a_primed_deck {
     use super::*;
+    use jackioh_ai::AI_DECK_GATED_SETS;
     use jackioh_engine::testkit::{Format, SHIPPED_SETS, SetName};
 
     /// The decks each case deals.
@@ -2673,6 +2674,7 @@ mod r9288000_a_primed_deck {
             "Classic+" => "Classic",
             "Meditative+" => "Meditative",
             "Stinkyscape+" | "Stinkyscape++" => "Stinkyscape",
+            "Vainglorious+" => "Vainglorious",
             other => other,
         }
     }
@@ -2697,7 +2699,7 @@ mod r9288000_a_primed_deck {
     fn rest_is_even(decks: &[Vec<CardDef>], primers: usize, lean: Option<SetName>) {
         let means: Vec<(SetName, f64)> = SHIPPED_SETS
             .into_iter()
-            .filter(|set| Some(*set) != lean)
+            .filter(|set| Some(*set) != lean && !AI_DECK_GATED_SETS.contains(set))
             .map(|set| {
                 let counts: Vec<usize> = decks
                     .iter()

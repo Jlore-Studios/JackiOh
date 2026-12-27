@@ -2012,6 +2012,25 @@ mod r1829000_a_card_uncovered_beneath_a_stack {
         }
     }
 
+    /// R9663035: the card above raises a Smoke, whose crumbling inside the same action uncovers it again.
+    #[test]
+    fn r9663035_i4_takes_the_turn_of_a_card_a_raised_smoke_covered_and_uncovered_inside_one_action() {
+        let (mut g, monitor, _, fiender, _) = covered_on_an_earlier_turn();
+        let now = g.state().turn;
+        find_instance_mut(g.state_mut(), &fiender.id).expect("the Fiender").summoned_turn = Some(now);
+        let activated = |ability: &str| {
+            event(json!({
+                "type": "activated", "player": "p1", "instanceId": fiender.id, "defId": FIENDER,
+                "ability": ability,
+            }))
+        };
+
+        let raised = activated(jackioh_engine::effects::RAISE_FROM_PILE_ABILITY);
+        assert_eq!(monitor.clone().after(&[raised], g.state()), no_violations());
+        let found = monitor.clone().after(&[activated("another")], g.state());
+        assert_eq!(entry_mismatches(&found).len(), 1, "{found:?}");
+    }
+
     /// R14: a play announced into the zone beside the unit's, the rings then turned, may have covered and uncovered it too.
     #[test]
     fn r14_r1829000_i4_follows_a_covering_play_s_zone_around_the_ring() {

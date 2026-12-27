@@ -950,13 +950,17 @@ const PARAMS_READ_BY_THE_ENGINE: &[(&str, &[&str])] = &[
             "stinkyscapeplus-123",
         ],
     ),
-    ("damage_rules.rs", &["vainglorious-162", "vainglorious-194"]),
+    (
+        "damage_rules.rs",
+        &["vainglorious-162", "vainglorious-194", "vaingloriousplus-022-3"],
+    ),
     ("echo.rs", &["stinkyscapeplus-062", "stinkyscapeplus-063"]),
     (
         "effects/firewall.rs",
         &["felinorsvshumans-160", "infiniteassault-152"],
     ),
     ("exile_aura.rs", &["stinkyscape-113", "vainglorious-080-6"]),
+    ("heroic.rs", &["vaingloriousplus-011"]),
     (
         "items.rs",
         &["vainglorious-028", "vainglorious-042", "vainglorious-061"],

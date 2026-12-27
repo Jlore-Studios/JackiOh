@@ -100,6 +100,8 @@ mod tests {
         "vainglorious-051",
         "vainglorious-197",
         "vainglorious-206",
+        // Vainglorious+ #21 (R9663000).
+        "vaingloriousplus-021",
     ];
 
     fn holding(seed: &str, radiant: bool, others: usize) -> Scenario {

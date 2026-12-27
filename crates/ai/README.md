@@ -265,7 +265,7 @@ caps and pools; one lethal only by the roll counts its points, never the win. Th
 hero reads them too (`trampled_excess`, R9321000, #9321).
 A hit on a Taunt, its Cleave splash and a First Strike Taunt's strike back are
 each capped after Armor by the struck unit's own guard (C+ #11 Anime Armor, R2179005), as `blow` caps the
-static trader's. Past the caps, every static read of a hit takes §4.4 steps 3a and 3b
+static trader's. Past the caps, every static read of a hit takes §4.4 steps 3a, 3b and 4's friendly taker (R9663010)
 (`pool_and_conversion_read`, R4064000, R4064001, #4064; off in `GREEDY_EVAL`). A hit from a source whose
 damage Burns or is Toxic (S+ #153 Noxious Rounds; #151 Volcanic Rounds through v0.6.13h, whose hits since
 issue #4783 land and also Burn, R4783001; `converts_to`) deals nothing, kills

@@ -148,6 +148,49 @@ fn r9663030_an_attack_from_the_hand_is_listed_spent_and_resummoned() {
     assert_eq!(hand_attacks(&s, &id), 0);
 }
 
+/// The forecast's monitor (I18) holds the attack to what `combat_forecast` said of it.
+fn judged_attack(s: &mut Scenario, id: &str, target: &str) {
+    let entry = combat_forecast(s.state(), P1)
+        .attacks
+        .into_iter()
+        .find(|entry| entry.attacker_id == id && entry.target_id == target)
+        .expect("a forecast attack");
+    assert!(entry.survives, "nothing strikes back at a hand");
+    let from = s.events().len();
+    let strike = ActionBody::Attack {
+        attacker_id: id.to_string(),
+        target_id: target.to_string(),
+    };
+    s.act(strike, P1, "attack from the hand");
+    let played = PlayedAttack::read(&s.events()[from..], s.state(), id, target, &[]);
+    assert_eq!(played, PlayedAttack::forecast(&entry));
+}
+
+#[test]
+fn r9663030_its_attack_does_what_the_forecast_says_with_no_zone_open_and_as_it_wins() {
+    let full: Vec<Value> = (1..=5).map(|lane| json!({ "def": UNIT, "lane": lane })).collect();
+    for lethal in [false, true] {
+        let mut s = board(json!({ "field": full, "hand": [RETURN, BLANK] }));
+        let id = s.unit_at(P1, 1).id;
+        s.play(RETURN, json!({}));
+        if lethal {
+            s.state_mut().players[P2].hero.health = 1;
+        } else {
+            lock_zone(
+                s.state_mut(),
+                ZoneRef {
+                    player: P1,
+                    row: Row::Units,
+                    lane: 1,
+                },
+            );
+        }
+        judged_attack(&mut s, &id, "hero-p2");
+        assert_eq!(s.state().result.is_some(), lethal);
+        assert_eq!(s.card(id.as_str()).zone, Zone::Hand { player: P1 });
+    }
+}
+
 #[test]
 fn r9663030_a_unit_that_cannot_attack_has_none_to_make() {
     let mut s = board(json!({ "field": [{ "def": STUCK, "lane": 1 }], "hand": [RETURN, BLANK] }));

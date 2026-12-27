@@ -492,6 +492,23 @@ const PROPER_NAMES = [
   "The First Trial",
   "The Second Trial",
   "The Last Trial",
+  // The Coin, by its short name on VG+ #21 Go Big or Go Home's first prize.
+  "a Coin",
+  // VG+ #14 J-lease V-Vain EX-plorer's crafted Field Spells and their effects (R9663071), as its choices name them.
+  "The River",
+  "Base Walls",
+  "The Fountain",
+  "Bursting Geyser",
+  "Lava Stream",
+  "Nesting Grounds",
+  "Radiant Crystals",
+  "Runic Inscriptions",
+  "Shining Moonlight",
+  "Snapping Plants",
+  "Edge of the World",
+  "Unending Stampede",
+  "Treasure Trove",
+  "Mysterious Portal",
   "Arcane Dust",
 ];
 const ASSAULT_NAMES = ((content) => [

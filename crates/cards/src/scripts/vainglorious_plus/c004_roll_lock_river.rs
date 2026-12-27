@@ -1,4 +1,4 @@
-//! SPEC §8.19 VG+ #4 Roll Lock: River (R9663000, R9663013, R7779000, R8389005). VG #163's script over
+//! SPEC §8.19 VG+ #4 Roll Lock: River (R9663000, R9663013, R9663014, R7779000, R8389005). VG #163's script over
 //! `query::RIVER`: its Losers summoned, then their Cries triggered in that order, then its six made in hand. The
 //! Radiant face makes every one Radiant.
 

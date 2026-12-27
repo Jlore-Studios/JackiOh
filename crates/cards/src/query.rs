@@ -134,6 +134,7 @@ pub const DISCIPLE_OF: &[(&str, &str)] = &[
     ("vainglorious-069", "vainglorious-097"),
     ("vainglorious-106", "vainglorious-107"),
     ("vainglorious-177", "vainglorious-178"),
+    ("vaingloriousplus-011", "vaingloriousplus-012"),
     ("vainglorious-096-1", "vainglorious-096-2"),
 ];
 

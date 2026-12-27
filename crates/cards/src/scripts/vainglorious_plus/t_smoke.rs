@@ -2,7 +2,7 @@
 //! with and #8's reading of the Smokes on a side.
 
 use jackioh_engine::prelude::*;
-use jackioh_engine::zones::zone_contents;
+use jackioh_engine::zones::{BOTH_ROWS, zone_contents};
 
 pub const ID: &str = "vaingloriousplus-t-smoke";
 
@@ -40,7 +40,7 @@ pub(crate) fn place_step(radiant: bool) -> Hook {
 
 /// R9663036: the lane of each Smoke on `side`, one entry a Smoke, wherever in its pile it lies.
 pub(crate) fn smoke_lanes(state: &GameState, side: PlayerId) -> Vec<i32> {
-    let mut lanes: Vec<i32> = [Row::Backrow, Row::Units]
+    let mut lanes: Vec<i32> = BOTH_ROWS
         .into_iter()
         .flat_map(|row| slots_of(side, row))
         .flat_map(|slot| {

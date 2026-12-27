@@ -47,7 +47,7 @@ pub(crate) fn league(radiant: bool, swaps: bool) -> Script {
                     if is_locked(&*ctx.state, ZoneRef { player: ctx.controller, row: Row::Units, lane }) {
                         return Vec::new();
                     }
-                    if swaps && def_id == SUPPORT_LOSER {
+                    if swaps && identity_of(def_id) == SUPPORT_LOSER {
                         return vec![summon_support_or_river(def_id, RIVER.loser, lane, radiant)];
                     }
                     let summoned = summon(json_as(json!({ "defId": def_id, "lane": lane, "radiant": radiant })));

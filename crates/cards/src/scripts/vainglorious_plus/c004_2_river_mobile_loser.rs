@@ -1,4 +1,4 @@
-//! SPEC §8.19 VG+ #4.2 River Mobile Loser (R9663000, R9663015, R1440, R987, R2652001, R7776000). `coins`
+//! SPEC §8.19 VG+ #4.2 River Mobile Loser (R9663000, R9663014, R9663015, R1440, R987, R2652001, R7776000). `coins`
 //! luck-based coins, shown first as one batch; its heads pick what it summons on its face: a random Minion, Crystal
 //! Miner, Gold Miner or, at three or more, Minion Miner.
 
