@@ -559,6 +559,8 @@ public by construction; anything without that prefix must never appear in a clie
 | --- | --- | --- |
 | `VITE_SUPABASE_URL` | `https://<ref>.supabase.co` | Dashboard → Project Settings → Data API → Project URL |
 | `VITE_SUPABASE_PUBLISHABLE_KEY` | `sb_publishable_…` | Dashboard → Project Settings → API Keys → Publishable key |
+| `VITE_AMPLIFY_BACKEND_URL` | optional, `https://….backend.amplify.app` | R9324005: the Amplify backend this build signs in with, in place of Supabase. Empty on both sites until each moves (#8149); the server's `AMPLIFY_BACKEND_URL` names the same one |
+| `VITE_AMPLIFY_BACKEND_PUBLISHABLE_KEY` | optional | that backend's publishable key; public |
 | `VITE_SERVER_HTTP_URL` | `https://jackioh.com` | the site's own origin: its Worker hands `/api/*` and `/ws/*` to the server (§4.2) |
 | `VITE_SERVER_WS_URL` | `wss://jackioh.com/ws/match` | same host, WebSocket path |
 | `VITE_SITE_ORIGIN` | `https://jackioh.com` | #696: the host the bundle is served from, named by its canonical links, sitemap and robots.txt; `apps/web/.env.production` for production, `apps/web/.env.staging` for staging; unset, `SITE_ORIGIN` |

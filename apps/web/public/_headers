@@ -1,7 +1,7 @@
 # The headers Cloudflare sends with every file it serves from the build (wrangler.jsonc `assets`;
 # the server's /api/* and /ws/* answers, which reach the Worker first, are not files). The CSP's
 # `connect-src` names the build's own hosts, so the build fills its placeholder in (static-pages.ts
-# `connectSources`): 'self', the build's VITE_SUPABASE_URL with Google Identity Services' requests
+# `connectSources`): 'self', the build's sign-in service (VITE_AMPLIFY_BACKEND_URL, else VITE_SUPABASE_URL) with Google Identity Services' requests
 # (R2983000, below), and wss:// on the build's own host. It fails on a placeholder it leaves.
 # apps/web/src/net/cloudflare-config.test.ts holds this file.
 # R2983000: Google's own sign-in button (Google Identity Services, on /login) needs its script, its

@@ -503,12 +503,13 @@ export function isBoardPath(path: string): boolean {
 
 // `/login` takes only exact expiry and reset tokens: a URL carries no destination, message or address (B35, R193).
 
-export type LoginReason = "expired";
+/** `passwordSaved`: a reset that signed nobody in (R9324005). */
+export type LoginReason = "expired" | "passwordSaved";
 export type LoginEntryMode = "forgot";
 
 export function loginPath(options: { reason?: LoginReason; mode?: LoginEntryMode } = {}): string {
   const query = new URLSearchParams();
-  if (options.reason === "expired") query.set("reason", "expired");
+  if (options.reason !== undefined) query.set("reason", options.reason);
   if (options.mode === "forgot") query.set("mode", "forgot");
   const search = query.toString();
   return search.length === 0 ? paths.login : `${paths.login}?${search}`;
@@ -568,7 +569,8 @@ function queryValue(search: string, key: string): string | null {
 }
 
 export function loginReasonOf(search: string): LoginReason | null {
-  return queryValue(search, "reason") === "expired" ? "expired" : null;
+  const reason = queryValue(search, "reason");
+  return reason === "expired" || reason === "passwordSaved" ? reason : null;
 }
 
 export function loginModeOf(search: string): LoginEntryMode | null {
