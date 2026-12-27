@@ -38013,6 +38013,13 @@
         "sha": "343480a52f4df2edfc292c2c269e244a722baf0a",
         "tiers": {}
       }
+    },
+    "9623": {
+      "difficulty": "hard",
+      "failures": 0,
+      "feedback_since": "2026-12-27T09:37:53Z",
+      "issue": 9555,
+      "kind": "revise"
     }
   },
   "labels_synced": "b38e7fc47aa2afbe",
