@@ -21,9 +21,9 @@ use super::{
 use crate::api::http::RateLimiter;
 use crate::aws::{Post, Signer};
 use crate::config::{
-    AUTH_PROVIDER_TIMEOUT_SECONDS, AUTH_SESSION_CHECK_TIMEOUT_SECONDS, AUTH_SESSION_LIVE_CACHE_SECONDS,
-    AUTH_SESSION_OUTAGE_CACHE_SECONDS, AUTH_SESSION_OUTAGE_GRACE_SECONDS, AUTH_SESSION_TOKEN_MAX_LENGTH,
-    MS_PER_SECOND, SECOND_FACTOR_TRIES_PER_WINDOW, SECOND_FACTOR_WINDOW_MS,
+    AUTH_PLACEHOLDER_EMAIL_DOMAIN, AUTH_PROVIDER_TIMEOUT_SECONDS, AUTH_SESSION_CHECK_TIMEOUT_SECONDS,
+    AUTH_SESSION_LIVE_CACHE_SECONDS, AUTH_SESSION_OUTAGE_CACHE_SECONDS, AUTH_SESSION_OUTAGE_GRACE_SECONDS,
+    AUTH_SESSION_TOKEN_MAX_LENGTH, MS_PER_SECOND, SECOND_FACTOR_TRIES_PER_WINDOW, SECOND_FACTOR_WINDOW_MS,
 };
 use crate::db::amplify::{Accounts, SeenAccount, SessionHash};
 use crate::seal::EngineKeys;
@@ -210,11 +210,20 @@ fn session_answer(body: &Value) -> Answer {
     let Some(auth_id) = text_of(user, "id").filter(|id| body["session"]["userId"] == **id) else {
         return Answer::Silent;
     };
+    let email = text_of(user, "email").filter(|email| !is_placeholder(email));
     Answer::Live(SeenAccount {
         auth_id,
-        email: text_of(user, "email"),
-        email_verified: user["emailVerified"] == true,
+        email_verified: email.is_some() && user["emailVerified"] == true,
+        email,
     })
+}
+
+/// R9324004: an address made up for a Roblox player. Read as none here, so nothing past this mails or shows
+/// one.
+fn is_placeholder(email: &str) -> bool {
+    email
+        .rsplit_once('@')
+        .is_some_and(|(_, domain)| domain.eq_ignore_ascii_case(AUTH_PLACEHOLDER_EMAIL_DOMAIN))
 }
 
 /// The session cookie among an answer's `Set-Cookie` lines: its value, and its life in seconds.

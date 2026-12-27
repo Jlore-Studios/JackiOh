@@ -21,6 +21,9 @@
             "minPasswordLength": 12,
             "maxPasswordLength": 72
           },
+          // R9324004: no mail at sign-up, since a Roblox player's sign-up would send one to an address that
+          // does not exist. The page asks for the confirmation itself after a sign-up by email.
+          "emailVerification": { "sendOnSignUp": false, "sendOnSignIn": true },
           // One more use of a session a day keeps a player signed in; 30 days away signs them out.
           "session": { "expiresIn": 2592000, "updateAge": 86400 },
           // A Google sign-in joins the account with the same address when both sides have confirmed it. No
@@ -29,7 +32,22 @@
           "user": { "changeEmail": { "enabled": true } },
           "plugins": {
             // The emailed code (R664) signs in accounts that exist and never makes one.
-            "emailOtp": { "enabled": true, "otpLength": 8, "expiresIn": 3600, "disableSignUp": true }
+            "emailOtp": { "enabled": true, "otpLength": 8, "expiresIn": 3600, "disableSignUp": true },
+            // Never the `email` scope: our Worker answers for Roblox's profile (R9324004).
+            "genericOAuth": {
+              "providers": [
+                {
+                  "providerId": "roblox",
+                  "name": "Roblox",
+                  "clientId": "8516697895454711891",
+                  "clientSecret": "${env:ROBLOX_CLIENT_SECRET}",
+                  "authorizationUrl": "https://apis.roblox.com/oauth/v1/authorize",
+                  "tokenUrl": "https://apis.roblox.com/oauth/v1/token",
+                  "userInfoUrl": "https://staging.jackioh.com/api/auth/roblox-profile",
+                  "scopes": ["openid", "profile"]
+                }
+              ]
+            }
             // No `twoFactor`: Amplify asks for its code after a password alone, so our server keeps the
             // authenticator apps (R9324002).
           },

@@ -8,6 +8,7 @@ import JSON5 from "json5";
 import { describe, expect, it } from "vitest";
 
 import { AUTH_PASSWORD_MAX_LENGTH, AUTH_PASSWORD_MIN_LENGTH } from "../../web/src/wire/serverConfig.ts";
+import { ROBLOX_PROFILE_PATH } from "./roblox.ts";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "../../..");
 const read = (path: string): string => readFileSync(join(ROOT, path), "utf8");
@@ -15,8 +16,9 @@ const read = (path: string): string => readFileSync(join(ROOT, path), "utf8");
 interface Auth {
   trustedOrigins: string[];
   emailAndPassword: Record<string, unknown>;
+  emailVerification: Record<string, unknown>;
   account: { accountLinking: Record<string, unknown> };
-  plugins: { emailOtp: Record<string, unknown>; twoFactor?: unknown };
+  plugins: { emailOtp: Record<string, unknown>; twoFactor?: unknown; genericOAuth: { providers: Record<string, unknown>[] } };
   socialProviders: { google: { clientId: string } };
 }
 
@@ -63,6 +65,16 @@ describe("infra/amplify/amplify.jsonc", () => {
       expect(auth.plugins.emailOtp.disableSignUp).toBe(true);
       // R9324002: Amplify's own second step would hold back a session our server never hears about.
       expect(auth.plugins.twoFactor).toBeUndefined();
+    });
+
+    it(`R9324004 ${name} asks our Worker who a Roblox player is, and never mails one at sign-up`, () => {
+      expect(auth.emailVerification).toEqual({ sendOnSignUp: false, sendOnSignIn: true });
+      expect(auth.plugins.genericOAuth.providers).toHaveLength(1);
+      expect(auth.plugins.genericOAuth.providers[0]).toMatchObject({
+        providerId: "roblox",
+        userInfoUrl: `${PAGES[name]}${ROBLOX_PROFILE_PATH}`,
+        scopes: ["openid", "profile"],
+      });
     });
 
     it(`#9324 ${name} uses the Google client its page draws the button with`, () => {

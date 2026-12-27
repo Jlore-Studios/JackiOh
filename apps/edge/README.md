@@ -75,6 +75,9 @@ custom domains and Access are `infra/cloudflare.json`'s.
   (the old server does not answer `/healthz` with a success within `IMAGE_CHECK_TIMEOUT_MS`, or the stop
   errors) is logged (`server.image_check_failed`, `server.retire_failed`), the request goes through,
   and a later request asks again, no sooner than `IMAGE_CHECK_RETRY_MS` after the last try.
+- **It answers Amplify for Roblox** (R9324004). `GET /api/auth/roblox-profile` (`src/roblox.ts`) asks Roblox who
+  a player is, with the token Amplify sends, and adds a made-up address. It starts no container, and answers 404
+  while `AMPLIFY_BACKEND_URL` is empty.
 - **Whether it is awake, without waking it** (#6022). `GET /api/admin/awake` (`AWAKE_PATH`) is answered
   by the `Server` object itself (`awake`), never by the container: `{ running, startedAt, lastRequestAt,
   sleepsAt, inFlight, deployedCommit, wakes }`. The object keeps the last `WAKES_KEPT` (20) starts and

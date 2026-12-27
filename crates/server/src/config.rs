@@ -308,6 +308,9 @@ pub const AUTH_SESSION_CHECK_TIMEOUT_SECONDS: i64 = 5;
 pub const AUTH_SESSION_OUTAGE_GRACE_SECONDS: i64 = 300;
 /// The longest session token Amplify is asked about, several times what one takes. Server-only.
 pub const AUTH_SESSION_TOKEN_MAX_LENGTH: usize = 512;
+/// R9324004: the domain of the address Amplify holds for a Roblox player, who names none. `.invalid` can
+/// never get mail (RFC 2606).
+pub const AUTH_PLACEHOLDER_EMAIL_DOMAIN: &str = "roblox.jackioh.invalid";
 // ---- Authenticator apps on Amplify (R9324002, R9324003). Server-only. ----
 
 /// RFC 6238's usual numbers, which every authenticator app assumes.

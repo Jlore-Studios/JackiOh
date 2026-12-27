@@ -474,3 +474,18 @@ fn r9324000_amplify_boots_only_with_its_address_its_public_key_and_an_aws_key() 
     }
     load_env(&env_with(&[])).expect("Supabase needs none of them");
 }
+
+#[tokio::test]
+async fn r9324004_a_roblox_players_made_up_address_is_no_address() {
+    let (amplify, clock) = (Amplify::start().await, Clock::new());
+    let auth = amplify.auth(&clock);
+    for made_up in ["1.ab@roblox.jackioh.invalid", "1.AB@ROBLOX.JackiOh.invalid"] {
+        amplify.session(live(json!({ "email": made_up, "emailVerified": true })));
+        clock.charge(AUTH_SESSION_OUTAGE_GRACE_SECONDS * 1000).await;
+        let user = auth.verify(TOKEN).await.expect("signed in");
+        assert_eq!((user.email, user.email_verified), (None, false), "{made_up}");
+    }
+    amplify.session(live(json!({ "email": "a@notroblox.jackioh.invalid", "emailVerified": true })));
+    clock.charge(AUTH_SESSION_OUTAGE_GRACE_SECONDS * 1000).await;
+    assert!(auth.verify(TOKEN).await.expect("signed in").email.is_some());
+}
