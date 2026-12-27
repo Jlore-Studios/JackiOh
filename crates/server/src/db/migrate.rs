@@ -553,6 +553,10 @@ pub const MIGRATIONS: &[(&str, &str)] = &[
         include_str!("../../migrations/0135_practice_answers.sql"),
     ),
     (
+        "0136_username_number_locks.sql",
+        include_str!("../../migrations/0136_username_number_locks.sql"),
+    ),
+    (
         "0137_retire_short_puzzles.sql",
         include_str!("../../migrations/0137_retire_short_puzzles.sql"),
     ),
@@ -699,6 +703,14 @@ const SEALED_SINCE: [Sealed; 1] = [Sealed {
     aad: seal::BATTLEGROUNDS_STATE,
 }];
 
+/// R9324002: in a table only Amplify's first file makes.
+const SEALED_ON_AMPLIFY: [Sealed; 1] = [Sealed {
+    table: "app.second_factors",
+    id: "user_id",
+    column: "secret",
+    aad: seal::SECOND_FACTOR_SECRET,
+}];
+
 async fn sql_rows(
     tx: &mut Transaction<'_, Postgres>,
     sql: String,
@@ -775,7 +787,11 @@ fn hex(id: &[u8]) -> String {
 /// R5717001, every boot: refuses a value under a key not held, then re-seals what an old key sealed.
 pub async fn check_sealing_keys(tx: &mut Transaction<'_, Postgres>, keys: &EngineKeys) -> anyhow::Result<()> {
     let current = keys.current_id();
-    for place in SEALED.iter().chain(&SEALED_SINCE) {
+    let on_amplify: &[Sealed] = match kind::current() {
+        DatabaseKind::Supabase => &[],
+        DatabaseKind::Amplify => &SEALED_ON_AMPLIFY,
+    };
+    for place in SEALED.iter().chain(&SEALED_SINCE).chain(on_amplify) {
         let (table, id, column) = (place.table, place.id, place.column);
         let named: Vec<Vec<u8>> = sqlx::query_scalar(AssertSqlSafe(format!(
             "select distinct substring({column} from 1 for {width}) from {table} where length({column}) > 0",

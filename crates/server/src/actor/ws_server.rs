@@ -37,6 +37,7 @@ use crate::api::http::{
 };
 use crate::api::rematch::in_rematch_window;
 use crate::app::{App, browser_origins, now_ms};
+use crate::auth::AuthError;
 use crate::bot_api::seat::SeatDriver;
 use crate::config::{
     DEFAULT_TRUSTED_PROXY_HOPS, SHUTDOWN_SOCKETS_POLL_MS, WS_CLOSE_ACCOUNT_FULL,
@@ -46,6 +47,7 @@ use crate::config::{
     WS_OUTBOX_MAX_FRAMES, WS_PING_INTERVAL_SECONDS, WS_READ_BUFFER_BYTES,
 };
 use crate::db::store::{MatchStatus, Profile};
+use crate::seats::Seat;
 
 /// SPEC §9.2: one WebSocket per player, upgraded on the API's listener.
 pub const WS_PATH: &str = "/ws/match";
@@ -469,6 +471,13 @@ async fn seats_finished_match(
     Ok(in_window && (match_row.players.0 == profile_id || match_row.players.1 == profile_id))
 }
 
+/// R9575000: whether the server has given `profile_id` a seat of `match_id` that the profile read may be too old
+/// to show: its start is in flight, or its flags landed after the read.
+fn given_seat(app: &App, match_id: &str, profile_id: &str) -> bool {
+    app.matches.is_starting_for(match_id, profile_id)
+        || matches!(app.seats.of(profile_id), Some(Seat::Match(held)) if held == match_id)
+}
+
 /// R7861010: whether `profile_id` holds a seat of the unfinished qualifier or arena match `match_id`.
 async fn holds_arena_seat(app: &Arc<App>, match_id: &str, profile_id: &str) -> Result<bool, UpgradeFailure> {
     let mut tx = app.db.begin(None).await?;
@@ -491,8 +500,13 @@ pub(crate) async fn authenticate_upgrade(
         return Err(UpgradeFailure::refused(WS_CLOSE.unauthorized, "sign in first"));
     };
 
-    let Ok(user) = app.auth.verify(&token).await else {
-        return Err(UpgradeFailure::refused(WS_CLOSE.unauthorized, "sign in first"));
+    let user = match app.auth.verify(&token).await {
+        Ok(user) => user,
+        // R9324000: the client dials again after this code, and signs out on the next.
+        Err(AuthError::Unavailable(message)) => {
+            return Err(UpgradeFailure::refused(WS_CLOSE.internal, &message));
+        }
+        Err(_) => return Err(UpgradeFailure::refused(WS_CLOSE.unauthorized, "sign in first")),
     };
 
     // SPEC §11 R2478000: the upgrade is one request against the account's R109 budget.
@@ -540,6 +554,7 @@ async fn upgrade_socket(
     // R7861010: a qualifier or arena match sets no in-match flag; its token finds its seat in the match's
     // arena row, and `attach_as` takes only the token the row names.
     if profile.in_match_id.as_deref() != Some(match_id.as_str())
+        && !given_seat(app, &match_id, &profile.id)
         && !(driver.token_id().is_some() && holds_arena_seat(app, &match_id, &profile.id).await?)
         && !seats_finished_match(app, &match_id, &profile.id).await?
     {

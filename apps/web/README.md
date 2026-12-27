@@ -489,6 +489,10 @@ each have a soft sound (`audio/sfx.ts`), and lifting a card buzzes a phone (`hap
 deal), effects off is `calm` (the sounds stay, the flourishes go), the rest `full`. `Game.tsx` writes it as
 `data-card-motion` and board.css reads it.
 
+**A match just paired may still be starting** (R9575000). A 4403 or 4404 before `/match/<id>` has shown a view reads the
+account, and while it still names the match `game/net.ts` opens the socket again on its backoff, `MATCH_JOIN_RETRIES`
+times at most, still "Joining the match…"; `match-refused` shows once it does not.
+
 **Back in a live online match asks first** (R2479000). While `/match/<id>` shows a view with no result on a socket neither voided nor refused, `routes/match.tsx` holds the leave guard (`useLeaveGuard`, `net/navigate.ts`): every way off opens `ConfirmLeaveMatch.tsx`'s `leave-match-dialog`, naming `DISCONNECT_GRACE_SECONDS`. `leave-match-stay` has the focus and is what Escape, Back and a click outside do; `leave-match-leave` makes the held move. A result or leaving the route releases the guard. The co-op board asks too (R2973000, §13.8): DuosRoute.tsx holds the same guard while its view is live, and its line names the teammate playing on and the AI taking the seat after DISCONNECT_GRACE_SECONDS. So do a Puzzle Rush and a Rush battle until the player's own run or the battle is over (R9110000, §17.12): `puzzles/RushScreen.tsx` and `BattleScreen.tsx` hold the guard, and `LeaveQuestion` (`puzzles/LeaveQuestion.tsx`) draws `rush-leave-dialog`.
 
 **A phone's screen stays on while there is something to lose** (R9562000). `useScreenAwake(on)` (`game/screenAwake.ts`)
@@ -718,11 +722,11 @@ under `/zh-cn` (`net/navigate.ts` `CHINESE_TWINS`, R9232000), written by the sam
 from `zh-CN.json` and the Chinese card tables; a twin needs a rule in `_redirects`, and every sentence
 its page prints needs a dictionary entry, or the build stops. `public/_headers` sends the security headers, and the build
 fills its CSP's `connect-src` with its
-own hosts (`static-pages.ts` `connectSources`): `'self'`, its `VITE_SUPABASE_URL` and `wss://` on
-its own host, since the server shares the site's origin. Beyond those the CSP lets in only Google
+own hosts (`static-pages.ts` `connectSources`): `'self'`, its sign-in service (`VITE_AMPLIFY_BACKEND_URL` when it names one, R9324005, else
+`VITE_SUPABASE_URL`) and `wss://` on its own host, since the server shares the site's origin. Beyond those the CSP lets in only Google
 Identity Services, Google's own sign-in button on `/login` (R2983000): its script
 (`https://accounts.google.com/gsi/client`) and, under `https://accounts.google.com/gsi/`, its frames,
-styles and requests (`connect-src` names it beside Supabase). `scripts/check-production-bundle.mjs`
+styles and requests (`connect-src` names it beside the sign-in service). `scripts/check-production-bundle.mjs`
 (`--staging` for staging's) refuses a bundle that would deploy without its settings or that CSP, or
 that holds what only a development build carries: a Cypress handle on `window` (`__jackioh…`) or an e2e
 storage key (`jackioh.e2e.…`, the fixtures' session among them, R632).

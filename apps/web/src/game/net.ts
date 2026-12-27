@@ -23,12 +23,13 @@ import type { CardCosmetics } from "../cards/cosmetics.ts";
 import { createLoadoutsHolder, parseCardLoadouts, parseSeatPicks, type CardLoadouts, type SeatLoadouts } from "../cards/loadouts.ts";
 import { economyField, type GameEconomy } from "../economy/xp.ts";
 import { isEmoteHand } from "../emotes/hand.ts";
-import { matchSocketUrl, type RematchStakes, type RematchStatusResponse, type SeriesView } from "../net/api.ts";
+import { getMe, matchSocketUrl, type RematchStakes, type RematchStatusResponse, type SeriesView } from "../net/api.ts";
 import { socketProtocols } from "../net/socketProtocols.ts";
 import { isSpectatorHand, spectatorEmoteOf } from "../sideline/wire.ts";
 import type { PostGameFrame } from "../wire/generated/PostGameFrame.ts";
 import { isRecord } from "../wire/json.ts";
 import { messageOf } from "../net/errors.ts";
+import { MATCH_JOIN_RETRIES } from "./config.ts";
 import { forecastField } from "./forecastField.ts";
 import { tabIdle, watchIdle } from "./idle.ts";
 
@@ -96,7 +97,7 @@ export function browserSocket(url: string, protocols: string[]): SocketLike {
   return new WebSocket(url, protocols) as unknown as SocketLike;
 }
 
-/** Refusal close codes; retrying one would loop against a settled server answer. */
+/** Refusal close codes: settled answers, but for a match just paired (R9575000). */
 export const REFUSAL_CLOSE_CODES: readonly number[] = [WS_CLOSE_UNAUTHORIZED, WS_CLOSE_FORBIDDEN, WS_CLOSE_NOT_FOUND];
 
 /** R9577001: whose sockets are too many for the server to take one more: the account's, or its network's. */
@@ -773,7 +774,7 @@ export type ConnectionState =
   | "open"
   /** The socket dropped and a reconnect is pending. */
   | "reconnecting"
-  /** The server refused this socket (4401/4403/4404); no reconnect will be attempted, but a 4401 is final only for the token it refused (R1115000). */
+  /** The server refused this socket (4401/4403/4404); no reconnect will be attempted, but a 4401 is final only for the token it refused (R1115000), and a match the account still names is tried again first (R9575000). */
   | "refused"
   /** `close()` was called, or the server closed the socket with VOIDED_CLOSE_CODE (R679) or MATCH_OVER_CLOSE_CODE (R3694000): the match is gone, and nothing reopens it until `connect()`. */
   | "closed"
@@ -888,6 +889,11 @@ export type MatchClientOptions = {
   wake?: (handler: () => void) => () => void;
   /** Test seam for the reconnect jitter (R1441), a draw in [0, 1). Defaults to `Math.random`. */
   random?: () => number;
+  /**
+   * R9575000: whether the token's account still names this match. A 4403 or 4404 before the first view asks it
+   * and is retried while it does; without it, every refusal is final.
+   */
+  accountNames?: (token: string) => Promise<boolean>;
 };
 
 const EMPTY_LEGAL: readonly ActionBody[] = [];
@@ -961,6 +967,10 @@ export function createMatchClient(options: MatchClientOptions): MatchClient {
   const pending = createPendingSend();
   /** R1115000: the token a 4401 refused while the client stays refused for it; null otherwise. */
   let refusedToken: string | null = null;
+  /** R9575000: the sockets still to open for a match refused before its first view. */
+  let joinRetries = MATCH_JOIN_RETRIES;
+  /** R9575000: the account read a refusal waits on; a socket opened or a close meanwhile drops it. */
+  let asking: object | null = null;
   /** R1834003: the frames' loadouts, kept apart so card picks sent before the first `loadouts` are not lost. */
   const loadouts = createLoadoutsHolder();
 
@@ -1084,6 +1094,7 @@ export function createMatchClient(options: MatchClientOptions): MatchClient {
       return;
     }
     socket = created;
+    asking = null;
     // R1115000: a refusal is its handshake's; a socket opened since (Reconnect) is answered afresh.
     refusedToken = null;
     awaitingFirstView = true;
@@ -1155,17 +1166,43 @@ export function createMatchClient(options: MatchClientOptions): MatchClient {
           return;
         }
         refusedToken = event.code === UNAUTHORIZED_CLOSE_CODE ? handshake : null;
-        patch({
-          connection: "refused",
-          error: event.reason.length > 0 ? event.reason : SOCKET_REFUSED_ERROR,
-          errorCode: "forbidden",
-        });
+        const refused = (): void => {
+          patch({
+            connection: "refused",
+            error: event.reason.length > 0 ? event.reason : SOCKET_REFUSED_ERROR,
+            errorCode: "forbidden",
+          });
+        };
+        if (event.code === UNAUTHORIZED_CLOSE_CODE || !retryJoin(refused)) refused();
         return;
       }
       // R6914000: a drop with an action unanswered says it may not have gone through.
       patch({ connection: "reconnecting", ...unconfirmedPatch(pending) });
       backoff.schedule();
     };
+  }
+
+  /**
+   * R9575000: a match refused before its first view may still be starting, so while the account names it the
+   * socket is opened again after the backoff; `refused` runs once it does not. A read that fails says nothing
+   * either way, so it costs a retry. Answers false when there is nothing to ask or no retry left.
+   */
+  function retryJoin(refused: () => void): boolean {
+    if (options.accountNames === undefined || snapshot.view !== null || joinRetries <= 0) return false;
+    joinRetries -= 1;
+    const ask = {};
+    asking = ask;
+    patch({ connection: "connecting", error: null, errorCode: null });
+    const settle = (named: boolean): void => {
+      if (asking !== ask) return;
+      asking = null;
+      if (named) backoff.schedule();
+      else refused();
+    };
+    options.accountNames(token).then(settle, () => {
+      settle(true);
+    });
+    return true;
   }
 
   /** R1441: lets go of `live` and opens its successor, which sends `hello` as any new socket does. */
@@ -1257,6 +1294,7 @@ export function createMatchClient(options: MatchClientOptions): MatchClient {
       stopped = true;
       // R6914000: a deliberate close leaves no action pending to report on a later connection.
       pending.unanswered = null;
+      asking = null;
       backoff.cancel();
       wakeProbe.dispose();
       const live = socket;
@@ -1385,6 +1423,7 @@ export function useMatch(options: UseMatchOptions): UseMatchResult {
         ...(socketFactory === undefined ? {} : { socketFactory }),
         ...(timers === undefined ? {} : { timers }),
         ...(monotonic === undefined ? {} : { monotonic }),
+        accountNames: async (asked) => (await getMe(asked)).currentMatchId === matchId,
       }),
     [matchId, firstToken, baseUrl, socketFactory, timers, monotonic],
   );

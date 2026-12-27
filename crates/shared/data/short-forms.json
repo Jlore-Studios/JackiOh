@@ -1050,7 +1050,10 @@
         "en": "Immune to Spells\nStart of turn: Get a random Radiant Infinite Assault card, costing ({setCost}).\nDeath: Summon The Prime Generator, Iteration Two."
       },
       "radiant": {
-        "en": "Immune to Spells\nStart of turn: Get {cards|random Radiant Infinite Assault card|random Radiant Infinite Assault cards}, costing ({setCost}).\nDeath: Summon The Prime Generator, Iteration Two."
+        "en": "Immune to Spells\nStart of turn: Get {cards|random Radiant Infinite Assault card|random Radiant Infinite Assault cards}, costing ({setCost}).\nDeath: Summon a Radiant Iteration Two.",
+        "names": {
+          "Iteration Two": "infiniteassault-235-1"
+        }
       }
     },
     "classic-020": {

@@ -4,7 +4,10 @@
 //! (online: `r384_activate_over_the_socket`); `activate_census` keeps this file whole.
 
 use jackioh_engine::collect_events;
+use jackioh_engine::combat::{attacks_per_turn, spend_attack_cost};
 use jackioh_engine::config::LIFE_TAP_DAMAGE;
+use jackioh_engine::items::is_attack_ability;
+use jackioh_engine::script::activation_decls;
 use jackioh_engine::testkit::*;
 
 use super::{scenario, targets_of, tributes_of};
@@ -377,9 +380,8 @@ fn r384_activate_census_every_card_whose_text_has_an_activate_declares_one_and_h
         if !set_ships(def.set) {
             continue;
         }
-        if (def.base.text.contains("Activate") || def.radiant.text.contains("Activate"))
-            && !NAMES_AN_ACTIVATE.contains(&id.as_str())
-        {
+        let has = |text: &str| text.contains("Activate") || text.contains("Alt-Attack");
+        if (has(&def.base.text) || has(&def.radiant.text)) && !NAMES_AN_ACTIVATE.contains(&id.as_str()) {
             by_text.push(id.clone());
         }
         if ENGINE_ACTIVATES.contains(&id.as_str())
@@ -396,6 +398,44 @@ fn r384_activate_census_every_card_whose_text_has_an_activate_declares_one_and_h
     covered.sort();
     assert_eq!(by_text, covered, "a card's text gained or lost an Activate: give it a case here");
     assert_eq!(by_script, covered, "a script's Activate does not match its card's text");
+}
+
+/// R5865208: every catalog face with an Alt-Attack, found by script so that a new card is held to it,
+/// sets in progress too: its button counts the Unit's attacks, never the engine's cap on uses.
+#[test]
+fn r5865208_every_alt_attack_in_the_catalog_shows_the_attacks_its_unit_has() {
+    jackioh_cards::register_all();
+    let scripts = jackioh_cards::scripts_of();
+    let mut found: Vec<&str> = Vec::new();
+    for id in jackioh_cards::CATALOG.keys() {
+        let Some(script) = scripts.get(id) else {
+            continue;
+        };
+        for (radiant, face) in [(false, &script.base), (true, &script.radiant)] {
+            for decl in activation_decls(face).iter().filter(|decl| is_attack_ability(decl)) {
+                let mut s = scenario(json!({
+                    "p1": { "field": [{ "def": id, "radiant": radiant, "position": "ATK" }] },
+                }));
+                let unit = s.unit(P1, 1).unwrap_or_else(|| panic!("{id} stands in p1's lane 1"));
+                let shown = |s: &Scenario| {
+                    viewed(s, &unit.id)
+                        .into_iter()
+                        .find(|view| view["ability"] == json!(decl.id))
+                        .map(|view| view["usesLeft"].clone())
+                };
+                let attacks = attacks_per_turn(s.state(), &unit);
+                assert_eq!(shown(&s), Some(json!(attacks)), "{id}, radiant {radiant}, ready");
+                for _ in 0..attacks {
+                    spend_attack_cost(s.state_mut(), &unit.id);
+                }
+                assert_eq!(shown(&s), Some(json!(0)), "{id}, radiant {radiant}, spent");
+                found.push(id);
+            }
+        }
+    }
+    for id in ["vainglorious-004-4", "vainglorious-035", "vainglorious-063", "vainglorious-172"] {
+        assert!(found.contains(&id), "{id} has an Alt-Attack: {found:?}");
+    }
 }
 
 mod c_n33_unstable_clone_machine {

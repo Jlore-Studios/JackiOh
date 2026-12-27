@@ -303,6 +303,29 @@ pub const AUTH_SESSION_OUTAGE_CACHE_SECONDS: i64 = 15;
 /// R3209000: how long R194's in-request session check (and tier 3's lookup by token) waits before the
 /// provider counts as unreachable. The sign-in grant keeps `AUTH_PROVIDER_TIMEOUT_SECONDS`. Server-only.
 pub const AUTH_SESSION_CHECK_TIMEOUT_SECONDS: i64 = 5;
+/// R9324000: how long after Amplify last called a session live its player is still known while Amplify does
+/// not answer. A session it was never asked about waits for an answer. Server-only.
+pub const AUTH_SESSION_OUTAGE_GRACE_SECONDS: i64 = 300;
+/// The longest session token Amplify is asked about, several times what one takes. Server-only.
+pub const AUTH_SESSION_TOKEN_MAX_LENGTH: usize = 512;
+/// R9324004: the domain of the address Amplify holds for a Roblox player, who names none. `.invalid` can
+/// never get mail (RFC 2606).
+pub const AUTH_PLACEHOLDER_EMAIL_DOMAIN: &str = "roblox.jackioh.invalid";
+// ---- Authenticator apps on Amplify (R9324002, R9324003). Server-only. ----
+
+/// RFC 6238's usual numbers, which every authenticator app assumes.
+pub const SECOND_FACTOR_CODE_DIGITS: usize = 6;
+pub const SECOND_FACTOR_CODE_SECONDS: i64 = 30;
+/// The 160 bits RFC 4226 recommends.
+pub const SECOND_FACTOR_SECRET_BYTES: usize = 20;
+/// The name an authenticator app lists the code under.
+pub const SECOND_FACTOR_ISSUER: &str = "JackiOh";
+/// How many codes one account may try in a window. With three codes good at once, a guesser who already
+/// holds a session finds one in about two years on average.
+pub const SECOND_FACTOR_TRIES_PER_WINDOW: usize = 5;
+pub const SECOND_FACTOR_WINDOW_MS: i64 = 900_000;
+/// How long a session's proof lasts before the code is asked for again: 30 days.
+pub const SECOND_FACTOR_PROOF_SECONDS: i64 = 2_592_000;
 // ---- The sign-in key set (SPEC §9.2, R1144000) ----
 // Asymmetric tokens are verified against the project's JWKS, fetched on first use. A failed refetch keeps
 // serving the last good set for at most `JWKS_STALE_MAX_MS` past its age, retried at most once per
@@ -537,6 +560,13 @@ pub const MATCHMAKER_SWEEP_INTERVAL_SECONDS: i64 = 3;
 /// `SERIES_POLL_SECONDS` poll stay well under `QUEUE_TICKET_STALE_MS`, or the join's own wait would end its
 /// ticket. Server-only.
 pub const QUEUE_JOIN_WAIT_MS: i64 = 3_000;
+
+/// R9575000: how long whoever asks for a 1v1 match that is still starting waits for it, in seconds, before it is
+/// refused as a missing match, which the client retries while the account names the match. A start is a few
+/// database round trips, so this is met only by a server in trouble; it stays well under the disconnect grace.
+pub const MATCH_START_WAIT_SECONDS: i64 = 20;
+/// R9575000: how often such a wait checks that its socket is still there.
+pub const MATCH_START_RECHECK_MS: i64 = 1_000;
 
 /// R897000: how long, in ms, a queued ticket may go unheard from before the pairing sweep cancels it. Six
 /// missed `SERIES_POLL_SECONDS` polls keep a flaky connection's player, and under `BOT_FALLBACK_MIN_SECONDS`
