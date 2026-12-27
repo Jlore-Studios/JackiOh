@@ -165,7 +165,7 @@ The generator (`puzzle::generate`, [[R8354000]]) makes a puzzle as a pure functi
 - **It submits itself** ([[R9269002]]). After each action the machine asks the judge whether Submit would solve the board as it stands, and the page submits once the last move has played out. An unsolved board is never told so.
 - **The report** ([[R8355002]]) is the judge's verdict ([[§17.2]]) on the log, with that log, once the game has ended; `puzzle_judge` gives the browser the same verdict on any log.
 - **The decks are open** ([[R9689003]]). A puzzle hides nothing ([[R8352003]]), so each side's Deck pile opens as a list, the next draw first.
-- **The goal's placard** ([[R9689005]]) stands over the board in every mode: an icon, the goal in a few words, its rule, and a count of what is left of it (the enemy hero's health, the enemy's Units, every permanent, or the solver's health against the number asked).
+- **The goal's placard** ([[R9689005]]) stands beside the board over Submit, and on a phone held upright between the hand and Submit, in every mode, where it covers no card: an icon, the goal in a few words, its rule, and a count of what is left of it (the enemy hero's health, the enemy's Units, every permanent, or the solver's health against the number asked).
 - **A dev route**, `/dev/puzzle`, served only in dev and e2e builds as `/dev/hotseat` is, plays a puzzle pasted or loaded as JSON on the normal board, End turn reading Submit, and shows the verdict. What players get is [[§17.12]].
 
 ### 17.8 The pool and Infinite

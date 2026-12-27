@@ -1,4 +1,4 @@
-// The goal over a puzzle's board (§17.7, R9689005): an icon, the goal in a few words, its rule, and what is left of it.
+// The goal beside a puzzle's board (§17.7, R9689005): an icon, the goal in a few words, its rule, and what is left of it.
 // Presentation only (rule 7): it counts what the view shows, and the engine's judge decides (R8352004).
 
 import type { ReactElement } from "react";
@@ -66,15 +66,15 @@ export function GoalPlacard({ goal, view }: { goal: PuzzleGoal; view: PlayerView
   return (
     <section className="goal-placard" data-testid={puzzlesTestid.goal} data-goal={goal.kind} data-met={tally?.met === true ? "true" : undefined} aria-label={t("Goal")}>
       <span className="goal-placard__seal">
-        <Icon name={ICONS[goal.kind]} size="2xl" />
+        <Icon name={ICONS[goal.kind]} size="xl" />
       </span>
-      <div className="goal-placard__words">
+      <div className="goal-placard__head">
         <span className="goal-placard__eyebrow" aria-hidden="true">
           {t("Goal")}
         </span>
         <p className="goal-placard__title">{title}</p>
-        <p className="goal-placard__rule">{rule}</p>
       </div>
+      <p className="goal-placard__rule">{rule}</p>
       {tally === null ? null : (
         <p className="goal-placard__tally" data-testid={puzzlesTestid.goalLeft}>
           <span className="goal-placard__count">{tally.value}</span> <span className="goal-placard__label">{tally.label}</span>

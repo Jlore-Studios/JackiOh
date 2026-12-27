@@ -74,11 +74,10 @@ const SRC = dirname(dirname(fileURLToPath(import.meta.url)));
 type Allowed = { file: string; text: string; why: string };
 
 const ALLOW: readonly Allowed[] = [
+  { file: "puzzles/GoalPlacard.tsx", text: "Enemy Units left", why: "a count under a puzzle's goal, never picked on the board" },
   { file: "puzzles/words.ts", text: "Defeat the enemy hero", why: "a puzzle's goal, said whole once and never picked on the board" },
   { file: "puzzles/words.ts", text: "Submit with your Units matching the enemy's, lane by lane.", why: "a puzzle's goal, said whole once and never picked on the board" },
   { file: "puzzles/words.ts", text: "Submit with your hero at {health} Health or more.", why: "a puzzle's goal, said whole once and never picked on the board" },
-  { file: "puzzles/words.ts", text: "Match the enemy's board", why: "a puzzle's goal, said whole once and never picked on the board" },
-  { file: "puzzles/words.ts", text: "Leave no Unit, Field Spell or Trap on either side this turn, yours too.", why: "a puzzle's rule, said whole beside its goal and never picked on the board" },
   { file: "puzzles/words.ts", text: "If your hero dies, you lose.", why: "a puzzle's rule, said whole beside its goal and never picked on the board" },
   { file: "puzzles/PuzzleResult.tsx", text: "Your hero died, so the try ended there. Try another line of play.", why: "the result dialog's line, not a place label" },
   { file: "puzzles/words.ts", text: "It plays no cards: its Units attack in turn, from lane 1 to lane 5, at your hero unless Taunt stops them.", why: "a puzzle's goal, said whole once and never picked on the board" },
