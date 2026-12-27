@@ -432,7 +432,7 @@ declare
   -- `duos_match_checkpoints` (0097, #4169) a live co-op match's, every hand and library.
   -- `battlegrounds_games` (0132, #9256) holds a live lobby's every hand, and `battlegrounds_seats` who is a bot.
   -- `battlegrounds_lobbies` and `battlegrounds_lobby_seats` (0133, #9258): a custom lobby's code and who is in it.
-  -- `battlegrounds_ratings` and `battlegrounds_tickets` (0136, #9257): unrounded ratings, and who waits.
+  -- `battlegrounds_ratings` and `battlegrounds_tickets` (0137, #9257): unrounded ratings, and who waits.
   -- `practice_seeds` (0047, #1303): the seeds a practice claim pays on, and each game's setup.
   -- `game_record_batches` (0060, R1976000): the files folded as totals only, which the server alone
   -- claims. `game_totals` (0063, R1994000): each patch's whole games, folded as the totals are, which

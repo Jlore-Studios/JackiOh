@@ -2125,7 +2125,7 @@ pub async fn profiles_create(t: &mut PgTx<'_>, input: &ProfileCreateInput) -> Re
     let (rating, at) = (input.rating, input.at);
     run_as(t, Some(user_id)).await?;
     // R1434: no username here: 0028's `profiles_assign_default_username` trigger names every new row the
-    // lowest free `Player#n`, under the lock a claim of `Player` takes.
+    // lowest free `Player#n`, under a lock on that number alone (0136).
     sqlx::query(concat!(
         "insert into public.profiles (id, status, rating, created_at)
            values ($1::uuid, 'pending', $2::double precision, ",
@@ -2178,9 +2178,10 @@ pub async fn profiles_set_status(
     Ok(())
 }
 
-/// R1434: one transaction-scoped lock per username key (as `ranked_lock_seasons`), so two claims of a key
-/// run in turn. 0028's `app.assign_default_username` takes it on `player`, so a claim of `Player` and a
-/// sign-up never hand out one tag twice; `seed-accounts` takes it too.
+/// R1434: a transaction-scoped lock (as `ranked_lock_seasons`) on a username key, so two claims of a key run
+/// in turn (`seed-accounts` takes it too), or on one tag of it, `<key>#<tag>`. 0136's
+/// `app.assign_default_username` tries the latter on the `player#<n>` it gives and waits for neither, so a
+/// claim takes the key's first, then the tag's.
 pub const USERNAME_LOCK_SQL: &str =
     "select pg_advisory_xact_lock(hashtextextended('jackioh.username:' || $1::text, 0))";
 
@@ -2216,7 +2217,8 @@ pub async fn profiles_username_tag_for(
     get(&row, "tag")
 }
 
-/// `Tx::profiles_default_username_tag`: the tag 0028's `app.assign_default_username` would give.
+/// `Tx::profiles_default_username_tag`: the tag `app.assign_default_username` would give with no
+/// other sign-up or claim open.
 const DEFAULT_USERNAME_TAG_SQL: &str = "select case
   when not exists (select 1 from public.profiles
                     where username_key = $1::text and coalesce(username_tag, 0) = 1)
@@ -2263,6 +2265,14 @@ pub async fn profiles_claim_username(
         if next_change_at > claim.at {
             return Ok(UsernameClaimOutcome::Cooldown { next_change_at });
         }
+    }
+    // R1434: before the tag is read, so a sign-up taking this very number has committed or gone by then.
+    if let Some(expected) = claim.expected_tag {
+        sqlx::query(USERNAME_LOCK_SQL)
+            .bind(format!("{}#{expected}", claim.key))
+            .execute(&mut **t)
+            .await
+            .map_err(db_error)?;
     }
     let tag = profiles_username_tag_for(t, profile_id, &claim.key).await?;
     if tag != claim.expected_tag {

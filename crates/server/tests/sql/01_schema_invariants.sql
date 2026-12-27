@@ -105,7 +105,7 @@ declare
   -- Rush battles' rush_battles and rush_battle_challenges (0127, R8359001, R8359002), and a Battlegrounds game's
   -- battlegrounds_games and battlegrounds_seats (0132, R9256002, R9256005), its custom lobbies'
   -- battlegrounds_lobbies and battlegrounds_lobby_seats (0133, R9258000), and its ranked
-  -- battlegrounds_ratings and battlegrounds_tickets (0136, R9257000, R9257001).
+  -- battlegrounds_ratings and battlegrounds_tickets (0137, R9257000, R9257001).
   -- 0005, 0006, 0008, 0010, 0012, 0013, 0015, 0016, 0019, 0020, 0023, 0024, 0025, 0026, 0027, 0028,
   -- 0030, 0031, 0033, 0035, 0036, 0040, 0043, 0044, 0046, 0048, 0049, 0050, 0051, 0052, 0053, 0054,
   -- 0055, 0056, 0057, 0058, 0059, 0062, 0064, 0065, 0068, 0069, 0070, 0071, 0072, 0073, 0074, 0075,
@@ -889,7 +889,7 @@ declare
     -- 0018: the one write path for a player's settings (R633, R634), DEFINER and service_role's
     -- alone for the same reason (02's R633 block asserts a client cannot call it).
     ['merge_player_settings',       'definer'],
-    -- 0028, R1434: the BEFORE INSERT trigger that names a new profile the lowest free Player#n,
+    -- 0028 and 0136, R1434: the BEFORE INSERT trigger that names a new profile the lowest free Player#n,
     -- DEFINER for handle_new_user's reason: it reads every profile's username whichever role
     -- inserts the row (15 CHECK 8 asserts no client role may attach it to a table of its own).
     ['assign_default_username',     'definer'],

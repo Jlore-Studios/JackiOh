@@ -1215,6 +1215,19 @@ fn r3941001_written_words_describe_their_cards_effect_honestly() {
         );
     }
 
+    // IA #235 The Prime Generator (Radiant): its death summons a Radiant Iteration Two (#9556).
+    let generator = printed("infiniteassault-235", true, Locale::En);
+    let generator_short = generator.short.expect("The Prime Generator radiant has written words").full;
+    assert!(
+        generator_short.contains("a Radiant Iteration Two"),
+        "The Prime Generator radiant must say the Iteration Two is Radiant, got: {generator_short}"
+    );
+    let generator_text = generator.text.full;
+    assert!(
+        generator_text.contains("a Radiant The Prime Generator, Iteration Two"),
+        "The Prime Generator radiant's whole text must say it too, got: {generator_text}"
+    );
+
     // S+ #123 Oct: allies share one single nullification pool per card (R3550004), not 'their first'.
     let oct_base = printed("stinkyscapeplus-123", false, Locale::En);
     let oct_short = oct_base.short.expect("Oct base has written words").full;

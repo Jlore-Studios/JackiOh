@@ -1064,6 +1064,8 @@ pub async fn try_pair(app: &Arc<App>) -> Result<SweepReport, ApiError> {
                 Some(held_win_rates(app, &mut win_rates).await)
             };
             let match_id = new_uuid();
+            // R9575000: before the claim, whose ticket already names the match to a join being answered.
+            let _starting = app.matches.starting(&match_id, &[&a.profile_id, &b.profile_id]);
             // §9.5: "both tickets are claimed in one atomic statement". Everything before this is a
             // guess; only a `true` here gives this process the right to create a match.
             let claimed: Result<bool, ApiError> = async {
@@ -1241,6 +1243,10 @@ async fn pair_with_bots(
         ) else {
             continue;
         };
+        // R9575000: as for a pair.
+        let _starting = app
+            .matches
+            .starting(&match_id, &[&ticket.profile_id, &bot.profile_id]);
         let claimed: Result<bool, ApiError> = async {
             let mut tx = app.db.begin(None).await?;
             tx.seats_fence(app.seats.epoch()).await?;
@@ -1690,7 +1696,7 @@ async fn run_sweeps(app: Arc<App>) {
         };
         let sweep_app = Arc::clone(&app);
         // Its own task: a panic ends this sweep alone, and whoever waits is answered.
-        let answer = match tokio::spawn(async move { try_pair(&sweep_app).await }).await {
+        let answer = match tokio::spawn(async move { Box::pin(try_pair(&sweep_app)).await }).await {
             Ok(swept) => swept.map(Arc::new),
             Err(error) => Err(ApiError::internal(format!("the sweep stopped: {error}"))),
         };

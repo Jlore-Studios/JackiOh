@@ -391,7 +391,7 @@ mod i2_r3139004_a_second_attack_after_an_attack_on_a_unit_inside_one_action {
     }
 }
 
-/// I2: a Prime's joiner declares a forced attack first, the Prime's own combat follows with no declaration, so its Frenzy's fresh exertion answers the kill (R1203, R3543003; fuzz seed 867).
+/// I2: a Prime's joiner declares a forced attack first, the Prime's own combat follows with no declaration, so its Frenzy's attack back answers the kill (R1203, R3543003; fuzz seed 867).
 mod i2_r1203_a_prime_s_kill_behind_its_joiners {
     use super::*;
 
@@ -2221,7 +2221,7 @@ mod r1869002_i2_a_kill_credit {
     }
 
     #[test]
-    fn r1869002_r636_a_windfury_tmack_trav_s_kill_on_its_second_attack_gives_it_two_more() {
+    fn r9659000_r1869002_r636_a_windfury_tmack_travs_kills_give_it_one_more_attack_each() {
         let mut g = scenario(json!({
             "p1": { "field": [{ "def": TMACK_TRAV, "lane": 1 }] },
             "p2": { "field": [{ "def": VANILLA, "lane": 1 }, { "def": VANILLA, "lane": 2 }] },
@@ -2245,21 +2245,20 @@ mod r1869002_i2_a_kill_credit {
                 "controller": "p2", "attack": 4, "maxHealth": 4, "killerId": tmack.id,
             }))
         };
-        // Windfury's two, the second a kill whose fresh exertion is two more (B5 E35); a fifth is extra.
-        let mut events = vec![
+        // Windfury's two, the second a kill, whose one attack back kills too and gives one more; a fifth is extra.
+        let events = vec![
             declared("hero-p2"),
             declared(&first.id),
             killed(&first),
-            declared("hero-p2"),
             declared(&second.id),
             killed(&second),
+            declared("hero-p2"),
         ];
         assert_eq!(monitor.after(&events, g.state()), no_violations());
-        events = vec![declared("hero-p2"), declared("hero-p2"), declared("hero-p2")];
-        let found = monitor.after(&events, g.state());
+        let found = monitor.after(&[declared("hero-p2")], g.state());
         assert_eq!(found.len(), 1, "{found:?}");
         assert!(
-            found[0].contains("I2 extra attack: ") && found[0].contains("attack number 7"),
+            found[0].contains("I2 extra attack: ") && found[0].contains("attack number 5"),
             "{}",
             found[0]
         );

@@ -9893,7 +9893,7 @@ mod duos {
     );
 }
 
-// Battlegrounds (SPEC §18; migrations 0132, 0133 and 0136; issues #9256, #9258 and #9257)
+// Battlegrounds (SPEC §18; migrations 0132, 0133 and 0137; issues #9256, #9258 and #9257)
 
 mod battlegrounds {
     use super::*;
