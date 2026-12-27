@@ -527,7 +527,7 @@ fn lab_candidate(dealer: &mut Dealer, tier: Tier, rng: &mut Rng, seed: &str) -> 
         goal: dealer.goal,
         position,
         line,
-        rating: rate_lab(&answer, &dealer.target(), tier),
+        rating: rate_lab(&answer, dealer.target(), tier),
         proof: Proof::Lab { answer },
     })
 }

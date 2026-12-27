@@ -317,7 +317,7 @@ Five boards rank the numbers `puzzle_profiles` keeps, which the attempts, Rushes
 
 ### 17.14 The Puzzle Hall of Fame
 
-Twenty fixed puzzles, `puzzle::hall_of_fame()` ([[R8365002]]), that climb from medium to very hard, each played on the catalog version it was solved on and rated by hand. None asks for Mirror or Reach health, which name the moves they want. Fifteen are the lab's ([[R9689000]]): the shortest answer to each is proven by a finished walk, 7 to 14 moves long, and three of them ask for Clear all ([[R9689001]]). The other five have one answer, proven by a finished search. A puzzle that takes another's place takes its id, so an account's solved marks stay. The table gives each puzzle's idea and never its line.
+Twenty fixed puzzles, `puzzle::hall_of_fame()` ([[R8365002]]), that climb from medium to very hard, each played on the catalog version it was solved on and rated by hand. None asks for Mirror or Reach health, which name the moves they want. Fifteen are the lab's ([[R9689000]]): the shortest answer to each is proven by a finished walk, 7 to 14 moves long, and four of them ask for Clear all ([[R9689001]]). The other five have one answer, proven by a finished search. A puzzle that takes another's place takes its id, so an account's solved marks stay. The table gives each puzzle's idea and never its line.
 
 | # | Title | Goal | Rating | The idea |
 | --- | --- | --- | --- | --- |

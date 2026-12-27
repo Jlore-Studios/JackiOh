@@ -743,7 +743,7 @@ fn r8365000_an_extreme_deal_is_longer_than_hard() {
     )
     .expect("a puzzle");
     assert_judged(&made, GoalFamily::Lethal, catalog_version());
-    assert!(EXTREME_LAB.target.moves > HARD_LAB.target.moves);
+    const { assert!(EXTREME_LAB.target.moves > HARD_LAB.target.moves) };
     assert!(made.puzzle.rating >= PUZZLE_BAND_HARD.1, "{}", made.puzzle.rating);
 }
 
