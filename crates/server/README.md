@@ -490,6 +490,12 @@ An upgrade whose token verifies counts as one request against its account's `API
 one past it gets the `forbidden` frame and close 4429, which the match and co-op clients retry on their backoff
 (the watch page takes the frame as a refusal; R2478000), and `/ws/duos`, `/ws/watch` and `/ws/social` count
 the same way.
+A socket is one of its address's handshakes until its account is known, then one of its account's (R9577000,
+`ws_server::ConnectionSlot`): `WS_MAX_HANDSHAKES_PER_ADDRESS` (64) of the first, past which the upgrade is a 429 before
+its token is read; `WS_MAX_CONNECTIONS_PER_ACCOUNT` (10) and `WS_MAX_CONNECTIONS_PER_ADDRESS` (500) of the second, past
+which it gets the `forbidden` frame and close 4413 or 4414 (R9577001), on which the clients say why and retry. A full
+count first cuts one of the account's own sockets the server has already closed. A door passes its socket to
+`authenticate_upgrade`, which does the move; one that did not would leave it a handshake for as long as it lives.
 The pump pings every `WS_PING_INTERVAL_SECONDS` and drops a socket that has sent no frame for
 `WS_IDLE_TIMEOUT_SECONDS`, which starts its seat's grace; a socket's outgoing queue holds
 `WS_OUTBOX_MAX_FRAMES` frames, and the one that overflows it is closed (R1441).
@@ -796,7 +802,7 @@ the upgrade checked, without counting a request: a token the auth no longer veri
 ended, R194) or a profile gone is closed with 4401 "sign in first", an account banned meanwhile with 4403 and the
 gate's words. An account holds at most `SOCIAL_SOCKETS_PER_ACCOUNT` social sockets (the next is refused with
 4403 "too many open tabs"), and an address's social sockets are counted apart from its match, co-op and watch
-sockets, each against `WS_MAX_CONNECTIONS_PER_ADDRESS`, so idle tabs never take a game's socket's room.
+sockets, to the same limits (R9577000, WebSocket surface), so idle tabs never take a game's socket's room.
 
 ## Card statistics (§9.11, R376–R378, R1044000, R1044001, R1994000)
 
