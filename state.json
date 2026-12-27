@@ -34655,6 +34655,13 @@
     "9508": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-27T03:15:24Z",
+        "difficulty": "medium",
+        "provider": "claude-3",
+        "tier": "strong",
+        "why": "no line of the hard rule holds: one web component, one stylesheet, three test files and a ruling note, with no engine, AI, cross-crate or migration work"
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
