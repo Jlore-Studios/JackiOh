@@ -888,7 +888,7 @@
         false,
         false,
         false,
-        false
+        true
       ]
     },
     "catalog": {
@@ -1081,7 +1081,7 @@
         false,
         false,
         false,
-        false
+        true
       ]
     }
   },
