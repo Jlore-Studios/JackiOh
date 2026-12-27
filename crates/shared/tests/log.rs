@@ -1317,7 +1317,14 @@ fn r437_each_mark_is_named_as_its_badge_says() {
         .map(|(mark, _)| json!({ "type": "marked", "instanceId": "hidden", "mark": mark, "color": "purple", "added": true }))
         .collect();
     let want: Vec<String> = marks.iter().map(|(_, name)| format!("A card was marked ({name})")).collect();
-    assert_eq!(english(&bare(Value::Array(events))), want);
+    let view = bare(Value::Array(events));
+    assert_eq!(english(&view), want);
+    // R1303: a mark named after a glossary term reads that term's Chinese word.
+    let chinese = said(&view, Locale::ZhCn);
+    for (mark, word) in [("steal", "夺取"), ("allure", "迷惑")] {
+        let at = marks.iter().position(|(listed, _)| *listed == mark).expect("a listed mark");
+        assert!(chinese[at].contains(word), "{mark}: {}", chinese[at]);
+    }
 }
 
 /// R404: a quest's line says the quest's words while the view lists it open, else only the progress.
