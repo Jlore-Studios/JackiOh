@@ -41921,10 +41921,13 @@
         ],
         "building": [],
         "ends": "2026-12-27T23:52:52Z",
+        "lifted": true,
+        "lifted_at": "2026-12-27T23:55:43Z",
         "paths": [
           "apps/web/src/i18n/zh-CN.json"
         ],
-        "since": "2026-12-27T21:52:52Z"
+        "since": "2026-12-27T21:52:52Z",
+        "why": "it waited 120 minutes behind #9648, the most an item waits for files it shares (`hold_minutes`), so it is built anyway"
       },
       "forced": false,
       "handoff": {
