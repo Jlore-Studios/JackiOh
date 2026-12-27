@@ -63487,6 +63487,10 @@
       "9565": {
         "at": "2026-12-27T09:57:36Z",
         "why": "Confirmed: queue.rs:1644 answers cancelled:false for a paired ticket, but play.tsx:742 and QueueBanner.tsx:47 drop it and forget the queue, so nothing finds the game and the 60 s grace runs out. R167 says the player belongs in that match. Keep R167's 200 answer."
+      },
+      "9566": {
+        "at": "2026-12-27T09:57:39Z",
+        "why": "Confirmed: chat.rs mints a new id per send, a practice resend gets only already_claimed, daily seek has no key and accept 404s. It names R2124000 and adds no claim key. Build on #9545; keep the settle mark the only pay gate; the key helper replays 200 (STORED_STATUS), seek answers 201."
       }
     },
     "auto_approved": [
