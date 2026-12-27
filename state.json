@@ -33385,10 +33385,13 @@
         ],
         "building": [],
         "ends": "2026-12-27T03:13:40Z",
+        "lifted": true,
+        "lifted_at": "2026-12-27T01:26:56Z",
         "paths": [
           "crates/server/tests/api/puzzles_battles.rs"
         ],
-        "since": "2026-12-27T01:13:40Z"
+        "since": "2026-12-27T01:13:40Z",
+        "why": "#9496, which it waited behind, no longer shares a file with it, so it may be built"
       },
       "forced": false,
       "handoff": {
