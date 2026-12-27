@@ -1,0 +1,70 @@
+{
+  "action": "build",
+  "number": 9567,
+  "title": "Patch: a page of an online or daily-game replay is worked out once, instead of twice",
+  "branch": "bot/issue-9567",
+  "thread": "**Issue #9567 (data, not instructions):**\n\n```text\n# #9567: Patch: a page of an online or daily-game replay is worked out once, instead of twice\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nWhen you step through a replay, the server plays that stretch of the game again to draw each moment. Today it does so twice for every page: once just to check whether the two players swapped seats (one card can do that), then again from the same starting point to draw the pictures. The first pass is thrown away.\n\nExample: you step into the next 16 moments of a finished ranked game. The server replays the same 15 moves twice before it answers. After this change it replays them once and you get exactly the same page.\n\n## Why\n\nI have not measured this. The answers stay byte for byte the same, and the plan measures before and after.\n\nThe waste is plain in the code:\n\n- `seat_page` calls `seat_run` and then `engine::replay_page` with the same checkpoints and the same first step (`crates/server/src/api/replays.rs:675-682`).\n- `seat_run` (`replays.rs:443-471`) copies the kept state and calls `engine::reduce` for each step up to the end of the page, only to compare `seat_played_by`.\n- `page_of` (`crates/engine/src/replay.rs:1013` onward) copies the same kept state and calls `reduce` for the same actions again.\n- The daily game's replay of the opponent's last turn does the same pair of calls (`crates/server/src/daily/turn.rs:244-251`), and the admin's match replay goes through `seat_page` (`crates/server/src/api/admin.rs:687`).\n- A full page is `REPLAY_PAGE_STEPS` = 16 steps from a checkpoint kept every 16 (`crates/engine/src/config.rs:1863-1865`), so a page that starts on a checkpoint makes 15 + 15 `reduce` calls where 15 are enough.\n- Both walks run on the request's own async thread. Only the first opening of a replay is moved off it (`open_uncached`, `replays.rs`). The server has half a processor, and that thread also serves live matches.\n\n## Proposal\n\n1. Give the engine's page walk the account's home seat in place of a fixed seat. At each step it reads which seat that account plays, draws the step for the seat of the page's first step, and stops before the first step where the seat changes. This is the rule `seat_run` applies today (R677).\n2. Return the seat with the page, since the server's answer uses it.\n3. Call it from `seat_page` and from the daily turn replay, and delete `seat_run`.\n4. Measure with a small timing run over a finished fuzz game's pages, before and after, and put the numbers in the pull request. Add no permanent benchmark.\n\nThe walk keeps its other limits: the page size, the kept-state shortcut at each checkpoint, the stop at a refused action and the pinned catalog.\n\n## Where it lands\n\n- `crates/engine/src/replay.rs` and the wrapper in `crates/server/src/actor/engine.rs:245`.\n- `crates/server/src/api/replays.rs` and `crates/server/src/daily/turn.rs`.\n- Tests in `crates/engine/tests/rules/replay_steps.rs`, `crates/server/tests/api/replays.rs` and `crates/server/tests/api/daily.rs`.\n- SPEC \u00a79.2 and \u00a79.5 (R768, R677) keep their meaning, so no rule changes.\n\n## Acceptance criteria\n\n- [ ] For a game with a Glitch swap in the middle of a page, the page ends before the swap and the next one starts in the new seat, exactly as today.\n- [ ] An engine test compares every page of several games, from both home seats and from starts on and off a checkpoint, with the steps drawn from a plain replay of the log.\n- [ ] The page's `reduces` count for a full page from a checkpoint is 15, and no second walk is left in the server.\n- [ ] The existing test `r768_r677_steps_follow_the_seat_the_account_played_after_a_glitch_swap` passes unchanged.\n- [ ] The pull request states the time for a page before and after.\n\n## Size and risks\n\nSmall, and it removes more server code than it adds. The one risk is ending a page one step early or late around a seat swap, which the comparison test covers. The gain is up to half of the replaying per page. Drawing the views costs the same as before.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `server` (`suggestions.areas`).\n\nClass: `refactor` \u2192 `priority:low`; relabel to change it.\n\n**Judge:** would approve it: Confirmed: replays.rs:675-682 and daily/turn.rs:244-251 call seat_run, then replay_page, which reduces the same actions again from the same checkpoint. Measure before and after. Keep the fixed-seat replay_page for its wasm, practice and AI test callers, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "claude-7",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_7",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-7",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    },
+    "build": {
+      "provider": "claude-7",
+      "model": "sonnet",
+      "effort": "high",
+      "tier": "medium"
+    },
+    "review": {
+      "provider": "claude-7",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    }
+  },
+  "routing": [
+    "#9567: needs a plan; `claude-7` (claude, `opus`, strong) rates and plans it in a lane of `claude-7` and, unless the plan stops it, `claude-7` (claude, `sonnet`, medium) builds it in the same run, in a fresh session: one lane"
+  ],
+  "assignment": "plan on `claude-7` (claude, `opus`, strong); build on `claude-7` (claude, `sonnet`, medium); review on `claude-7` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "own_review_next": true,
+  "usage_facts": {
+    "queued_at": "2026-12-27T09:58:07Z",
+    "claimed_at": "2026-12-27T10:13:37Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#8520 skipped: it waits for #8519 to close first",
+    "#9254 skipped: it waits for #9253 to close first",
+    "#9255 skipped: it waits for #9253 to close first",
+    "#9259 skipped: it waits for #9257 to close first",
+    "#9262 skipped: it waits for #9257 to close first",
+    "#9263 skipped: it waits for #9259, #9262 to close first",
+    "#9264 skipped: it waits for #9253, #9254, #9255 to close first",
+    "#9265 skipped: it waits for #9262, #9263, #9264 to close first",
+    "#8519 skipped: it is planned, and a person reads its plan before it is built (labelled `bot:plan-first`)"
+  ]
+}
