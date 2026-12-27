@@ -2,15 +2,38 @@
 // a verified account stays pending until §9.4's invite. PKCE when possible (R323, R324); no provider text (R160).
 
 import {
-  AUTH_EMAIL_RESEND_COOLDOWN_SECONDS,
   AUTH_PROVIDER_TIMEOUT_SECONDS,
   AUTH_SESSION_REFRESH_MARGIN_SECONDS,
   TOTP_CODE_FORMAT,
 } from "@jackioh/server-config";
 import { claimsOf } from "../auth/claims.ts";
 import { challengeForRequest, forgetVerifier, storedVerifiers, type PkceChallenge, type PkceFlow } from "../auth/pkce.ts";
-import { formatNumber } from "../i18n/i18n.ts";
+import {
+  amplifyChangeEmail,
+  amplifyConfig,
+  amplifyEnrol,
+  amplifyFactors,
+  amplifyGoogle,
+  amplifyIdentities,
+  amplifyProve,
+  amplifyProviderUrl,
+  amplifyRefresh,
+  amplifyRemoveFactor,
+  amplifyRequestReset,
+  amplifyResend,
+  amplifyResetPassword,
+  amplifyResume,
+  amplifySendCode,
+  amplifySessionFor,
+  amplifySignIn,
+  amplifySignOut,
+  amplifySignUp,
+  amplifyUnlink,
+  amplifyVerifyCode,
+  factorOwed,
+} from "./amplifyAuth.ts";
 import { ApiRequestError, apiRequest } from "./api.ts";
+import { AUTH_NOTICES, AUTH_UNCONFIGURED_DETAIL, AuthError, genericRefusal, type AuthEndpoint, type AuthFailure } from "./authFailure.ts";
 import { fetchWithTimeout } from "./fetchWithTimeout.ts";
 import { paths, stripTrailingSlashes } from "./navigate.ts";
 import {
@@ -22,217 +45,18 @@ import {
   type Session,
 } from "./session.ts";
 
-// Failures
-
-/** The provider call a refusal came from: the same answer means different things on each. */
-export type AuthEndpoint =
-  | "signIn"
-  | "signUp"
-  | "resend"
-  | "recover"
-  | "updatePassword"
-  | "changeEmail"
-  | "refresh"
-  /** R664: mail a sign-in link and code. */
-  | "otp"
-  | "verifyOtp"
-  /** R665: an authenticator app's code. */
-  | "mfaVerify"
-  /** R665: managing a factor. */
-  | "mfa"
-  | "identities";
-
-export type AuthFailure =
-  | "credentials"
-  | "usernameCredentials"
-  /** R1443, R192: a username sign-in rate-limited. */
-  | "usernameRateLimited"
-  | "signUpRefused"
-  | "rateLimited"
-  | "emailRateLimited"
-  | "weakPassword"
-  | "weakPasswordLength"
-  | "weakPasswordCharacters"
-  | "weakPasswordPwned"
-  | "samePassword"
-  | "passwordTooLong"
-  | "signUpInvalid"
-  | "invalidEmail"
-  | "emailChangeRefused"
-  | "sameEmail"
-  | "signupsClosed"
-  | "linkExpired"
-  | "sessionEnded"
-  | "network"
-  | "service"
-  | "unconfigured"
-  | "codeInvalid"
-  | "mfaCodeInvalid"
-  | "mfaUnavailable"
-  | "oauthUnavailable"
-  | "oauthFailed"
-  /** R3025000: linking off, or the provider's account is another's. */
-  | "linkRefused"
-  /** R3025000: the only way in stays. */
-  | "lastIdentity";
-
-/** R160: account-dependent sign-in and sign-up outcomes use one refusal per endpoint. */
-export const SIGN_IN_FAILED_MESSAGE = "That email and password don't match an account.";
-/** R1443: the one refusal of a sign-in by username, as the server words it. */
-export const USERNAME_SIGN_IN_FAILED_MESSAGE = "That username and password don't match an account.";
-export const SIGN_UP_FAILED_MESSAGE = "We couldn't create that account.";
-
-export const AUTH_UNCONFIGURED_MESSAGE = "Sign-in isn't available on this site right now.";
-
-/** Console only. */
-const AUTH_UNCONFIGURED_DETAIL =
-  "No auth provider configured: this build was made without VITE_SUPABASE_URL and " +
-  "VITE_SUPABASE_PUBLISHABLE_KEY. Set both in the web app's .env (see its .env.example) and rebuild.";
-
-/** R192: account-dependent failures use neutral sentences. */
-export const AUTH_MESSAGES: Readonly<Record<AuthFailure, string>> = {
-  credentials: SIGN_IN_FAILED_MESSAGE,
-  usernameCredentials: USERNAME_SIGN_IN_FAILED_MESSAGE,
-  usernameRateLimited:
-    "Too many sign-in attempts with that username or from this network. Wait a few minutes, then try again.",
-  signUpRefused: SIGN_UP_FAILED_MESSAGE,
-  rateLimited: "Too many attempts from this network. Wait a few minutes, then try again.",
-  emailRateLimited: "We couldn't send an email just now. Wait a few minutes, then try again.",
-  // Provider policy can change, so this client promises no minimum.
-  weakPassword: "That password is too weak. Choose a longer one that is harder to guess.",
-  weakPasswordLength: "That password is too short. Choose a longer one.",
-  weakPasswordCharacters:
-    "That password needs more kinds of characters. Mix upper and lower case letters, digits and symbols.",
-  weakPasswordPwned: "That password has appeared in a data breach. Choose one you haven't used anywhere else.",
-  samePassword: "Choose a password different from your current one.",
-  passwordTooLong: "That password is too long. Choose a shorter one.",
-  signUpInvalid:
-    "Check the email address and the password: one of them can't be used. A long password may be over the limit, so try a shorter one.",
-  invalidEmail: "Enter a valid email address.",
-  // R160, R663: address refusals must not reveal another account.
-  emailChangeRefused: "That address can't be used for this account. Check it, or choose another.",
-  sameEmail: "That is already your account's email address.",
-  signupsClosed: "New accounts can't be created right now.",
-  linkExpired: "That link has expired or was already used. Request a new one below.",
-  sessionEnded: "Your session has ended. Sign in again.",
-  network: "Couldn't reach the sign-in service. Check your connection and try again.",
-  service: "The sign-in service had a problem. Try again in a minute.",
-  unconfigured: AUTH_UNCONFIGURED_MESSAGE,
-  codeInvalid: "That code didn't work. Check the newest email we sent, or ask for a new code.",
-  // The code's length is the server's `TOTP_CODE_FORMAT.length` (rule 9): the sentence is filled here,
-  // and the `{count}` key it matches translates it (R711000).
-  mfaCodeInvalid: `That code didn't match. Type the ${formatNumber(TOTP_CODE_FORMAT.length)}-digit code your authenticator app shows now.`,
-  mfaUnavailable: "Two-step sign-in isn't available on this site right now.",
-  oauthUnavailable: "That sign-in option doesn't work in this browser. Sign in with your email instead.",
-  oauthFailed: "Signing in with that account didn't finish. Try again, or sign in with your email.",
-  linkRefused: "That account couldn't be linked. It may already be linked to another JackiOh account.",
-  lastIdentity: "That is this account's only way to sign in, so it stays linked.",
-};
-
-/** Unit conversion, not configuration. */
-const SECONDS_PER_MINUTE = 60;
-
-function mailInterval(): { span: string; wait: string } {
-  const seconds = AUTH_EMAIL_RESEND_COOLDOWN_SECONDS;
-  if (seconds % SECONDS_PER_MINUTE === 0) {
-    const minutes = seconds / SECONDS_PER_MINUTE;
-    if (minutes === 1) return { span: "minute", wait: "a minute" };
-    return { span: `${String(minutes)} minutes`, wait: `${String(minutes)} minutes` };
-  }
-  return { span: `${String(seconds)} seconds`, wait: `${String(seconds)} seconds` };
-}
-
-const MAIL_INTERVAL = mailInterval();
-
-/** R192: give every address the same mail-interval notice. */
-const MAIL_INTERVAL_NOTE =
-  `If one went out in the last ${MAIL_INTERVAL.span}, from any device, this one can't: ` +
-  `wait ${MAIL_INTERVAL.wait}, then ask again.`;
-
-export const AUTH_NOTICES: Readonly<{
-  signUpSent: string;
-  resendSent: string;
-  resetSent: string;
-  emailConfirmed: string;
-  emailChangeSent: string;
-  emailChanged: string;
-  sessionExpired: string;
-  confirmFirst: string;
-  checkingLink: string;
-  checkingSlow: string;
-  linkUnchecked: string;
-  recoveryUnchecked: string;
-  recoveryElsewhere: string;
-  recoveryClaim: string;
-  recoveryClaimMismatch: string;
-  inviteNeedsPassword: string;
-  inviteOnly: string;
-  emailCodeSent: string;
-  mfaRequired: string;
-  mfaEnrolled: string;
-  mfaRemoved: string;
-  sessionNotKept: string;
-}> = {
-  signUpSent:
-    "Check your email for a confirmation link, then sign in. No email after a few minutes? You may already have an account: sign in, or reset your password.",
-  resendSent: `If that address has an account waiting for confirmation, a new link is on its way. ${MAIL_INTERVAL_NOTE}`,
-  resetSent: `If that address has an account, a reset link is on its way. ${MAIL_INTERVAL_NOTE}`,
-  emailConfirmed: "Your email is confirmed. Sign in to continue.",
-  // R663: secure email change may require confirmation from both addresses.
-  emailChangeSent:
-    "Check the new address for a confirmation link. If your current address gets one too, open both. Your email changes once the change is confirmed; until then, sign in with your current one.",
-  emailChanged: "Your new email address is confirmed. Sign in with it to continue.",
-  sessionExpired: "Your session ended. Sign in again to continue.",
-  confirmFirst: "If you just created this account, open the confirmation link we emailed first.",
-  checkingLink: "Checking your link…",
-  checkingSlow:
-    "This is taking a while. The server may be waking up, which can take up to a minute. Your link is still being checked, so keep this page open.",
-  linkUnchecked:
-    "We couldn't check that link just now. If your email is confirmed, sign in below; otherwise ask for a new link.",
-  recoveryUnchecked:
-    "We couldn't check your password reset link just now. Try again in a moment, or ask for a new reset link.",
-  recoveryElsewhere:
-    "That password reset link can't be used here. Each link works only once, so ask for a new one below.",
-  // R193: claim a reset link from another browser without displaying its address.
-  recoveryClaim:
-    "This reset link was asked for on another device or browser. To use it here, type your account's email address. If you didn't ask to reset your password, don't use this link.",
-  recoveryClaimMismatch: "That isn't the address this reset link was sent to. Type your account's email address.",
-  inviteNeedsPassword:
-    "You've been invited. Your account needs a password before you can sign in: ask for a link to set one below.",
-  inviteOnly: "Online play needs an invite code, which you enter after confirming your email.",
-  // R664, R192: the same notice serves every address.
-  emailCodeSent:
-    `If that address has a confirmed account, an email with a sign-in link and a code is on its way. ` +
-    `Open the link in this browser, or type the code below. ${MAIL_INTERVAL_NOTE}`,
-  mfaRequired: `This account uses two-step sign-in. Type the ${formatNumber(TOTP_CODE_FORMAT.length)}-digit code your authenticator app shows.`,
-  mfaEnrolled: "Two-step sign-in is on. Signing in from now on asks for a code from your authenticator app.",
-  mfaRemoved: "Two-step sign-in is off. Signing in asks only for your email and password again.",
-  // R6985000: the device refused the session, so a reload would sign the player out.
-  sessionNotKept:
-    "You're signed in for now, but this device couldn't keep your sign-in. Reloading or closing this tab will sign you out.",
-};
-
-const WEAK_PASSWORD_ALSO: Readonly<Partial<Record<AuthFailure, string>>> = {
-  weakPasswordCharacters: "It also needs more kinds of characters: mix upper and lower case letters, digits and symbols.",
-  weakPasswordPwned: "It has also appeared in a data breach, so choose one you haven't used anywhere else.",
-};
-
-/** A provider refusal reduced to our own messages. */
-export class AuthError extends Error {
-  readonly failure: AuthFailure;
-
-  constructor(failure: AuthFailure, alsoFailed: readonly AuthFailure[] = []) {
-    const also = alsoFailed.map((reason) => WEAK_PASSWORD_ALSO[reason]).filter((line) => line !== undefined);
-    super([AUTH_MESSAGES[failure], ...also].join(" "));
-    this.name = "AuthError";
-    this.failure = failure;
-  }
-}
-
-/** What an auth screen shows for a failure: only our own sentences, so anything not an `AuthError` is a fault. */
-export function authMessageOf(cause: unknown): string {
-  return cause instanceof AuthError ? cause.message : AUTH_MESSAGES.service;
-}
+export {
+  AUTH_MESSAGES,
+  AUTH_NOTICES,
+  AUTH_UNCONFIGURED_MESSAGE,
+  AuthError,
+  SIGN_IN_FAILED_MESSAGE,
+  SIGN_UP_FAILED_MESSAGE,
+  USERNAME_SIGN_IN_FAILED_MESSAGE,
+  authMessageOf,
+  type AuthEndpoint,
+  type AuthFailure,
+} from "./authFailure.ts";
 
 // Classifying a refusal
 
@@ -276,31 +100,6 @@ function weakPasswordFailures(body: unknown): AuthFailure[] {
 
 function weakPasswordFailure(body: unknown): AuthFailure {
   return weakPasswordFailures(body)[0] ?? "weakPassword";
-}
-
-function genericRefusal(endpoint: AuthEndpoint): AuthFailure {
-  switch (endpoint) {
-    case "signIn":
-      return "credentials";
-    case "signUp":
-      return "signUpRefused";
-    case "resend":
-    case "recover":
-    case "updatePassword":
-    case "changeEmail":
-      return "service";
-    case "refresh":
-      return "sessionEnded";
-    case "otp":
-    case "mfa":
-      return "service";
-    case "verifyOtp":
-      return "codeInvalid";
-    case "mfaVerify":
-      return "mfaCodeInvalid";
-    case "identities":
-      return "service";
-  }
 }
 
 /** GoTrue's answers when the project has not turned TOTP on (R665). */
@@ -382,7 +181,12 @@ export function providerRefusal(endpoint: AuthEndpoint, status: number, body: un
 
 export type AuthConfig = { url: string; publishableKey: string };
 
+/** The sign-in service this build names: Amplify's when it names one (R9324005), else Supabase's. */
 export function authConfig(): AuthConfig | null {
+  return amplifyConfig() ?? supabaseConfig();
+}
+
+function supabaseConfig(): AuthConfig | null {
   const url: unknown = import.meta.env.VITE_SUPABASE_URL;
   const publishableKey: unknown = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY;
   if (typeof url !== "string" || url.length === 0) return null;
@@ -514,6 +318,12 @@ export type SignInResult = {
 
 /** Password grant; the server decides account status. */
 export async function signIn(email: string, password: string): Promise<SignInResult> {
+  const amplify = amplifyConfig();
+  if (amplify !== null) {
+    const result = await amplifySignIn(amplify, email, password);
+    forgetPendingAddresses();
+    return result;
+  }
   const config = requireConfig();
   const { status, json } = await send(config, {
     method: "POST",
@@ -569,6 +379,12 @@ export async function signInWithUsername(username: string, password: string): Pr
   const answered = body?.session;
   const accessToken = answered?.accessToken;
   if (typeof accessToken !== "string" || accessToken.length === 0) throw new AuthError("service");
+  const amplify = amplifyConfig();
+  if (amplify !== null) {
+    const result = await amplifySessionFor(amplify, accessToken);
+    forgetPendingAddresses();
+    return result;
+  }
   const session: Session = { accessToken };
   session.refreshToken =
     typeof answered?.refreshToken === "string" && answered.refreshToken.length > 0 ? answered.refreshToken : null;
@@ -590,6 +406,12 @@ export type SignUpResult = { needsEmailConfirmation: boolean };
 
 /** R160, R193, §9.4: confirmation-on sign-up preserves neutral account handling. */
 export async function signUp(email: string, password: string): Promise<SignUpResult> {
+  const amplify = amplifyConfig();
+  if (amplify !== null) {
+    await amplifySignUp(amplify, email, password);
+    rememberPendingEmail(email);
+    return { needsEmailConfirmation: true };
+  }
   const config = requireConfig();
   const { status, json } = await send(config, {
     method: "POST",
@@ -612,6 +434,12 @@ function mailerRefusal(endpoint: "resend" | "recover" | "otp", status: number, j
 }
 
 export async function resendConfirmation(email: string): Promise<void> {
+  const amplify = amplifyConfig();
+  if (amplify !== null) {
+    await amplifyResend(amplify, email);
+    rememberPendingEmail(email);
+    return;
+  }
   const config = requireConfig();
   const { status, json } = await send(config, {
     method: "POST",
@@ -626,6 +454,12 @@ export async function resendConfirmation(email: string): Promise<void> {
 
 /** R192, R193: reset links remain neutral and require their browser's pending address. */
 export async function requestPasswordReset(email: string): Promise<void> {
+  const amplify = amplifyConfig();
+  if (amplify !== null) {
+    await amplifyRequestReset(amplify, email);
+    rememberPendingReset(email);
+    return;
+  }
   const config = requireConfig();
   const { status, json } = await send(config, {
     method: "POST",
@@ -653,11 +487,13 @@ export type CodeExchange =
   | { kind: "session"; session: Session; flow: PkceFlow; secondFactor: string | null }
   /** R324: a code without a local verifier came from elsewhere. */
   | { kind: "elsewhere" }
-  /** The provider refused the code itself. */
-  | { kind: "refused" };
+  /** The provider refused the code itself; `flow` when it is known. */
+  | { kind: "refused"; flow?: PkceFlow };
 
 /** R323, R324: try local verifiers newest first without spending a refused code. */
 export async function exchangeAuthCode(code: string): Promise<CodeExchange> {
+  const amplify = amplifyConfig();
+  if (amplify !== null) return amplifyResume(amplify, code);
   if (!isAuthCode(code)) return { kind: "refused" };
   const verifiers = storedVerifiers();
   if (verifiers.length === 0) return { kind: "elsewhere" };
@@ -717,6 +553,8 @@ export function followEmailLink(token: string, type: EmailLinkType): void {
 
 /** R663, R323, R160: request a confirmed email change with a neutral address refusal. */
 export async function requestEmailChange(accessToken: string, email: string): Promise<void> {
+  const amplify = amplifyConfig();
+  if (amplify !== null) return amplifyChangeEmail(amplify, accessToken, email);
   const config = requireConfig();
   const { status, json } = await send(config, {
     method: "PUT",
@@ -729,6 +567,8 @@ export async function requestEmailChange(accessToken: string, email: string): Pr
 
 /** With the recovery link's access token (`/reset-password`). */
 export async function updatePassword(accessToken: string, password: string): Promise<void> {
+  const amplify = amplifyConfig();
+  if (amplify !== null) return amplifyResetPassword(amplify, accessToken, password);
   const config = requireConfig();
   const { status, json } = await send(config, {
     method: "PUT",
@@ -743,6 +583,8 @@ export async function updatePassword(accessToken: string, password: string): Pro
 const refreshesInFlight = new Map<string, Promise<Session>>();
 
 async function renewOnce(refreshToken: string): Promise<Session> {
+  const amplify = amplifyConfig();
+  if (amplify !== null) return amplifyRefresh(amplify, refreshToken);
   const config = requireConfig();
   const { status, json } = await send(config, {
     method: "POST",
@@ -777,6 +619,8 @@ export async function revokeSession(accessToken: string): Promise<void> {
 }
 
 async function logout(config: AuthConfig, accessToken: string): Promise<number> {
+  const amplify = amplifyConfig();
+  if (amplify !== null) return amplifySignOut(amplify, accessToken);
   const { status } = await send(config, {
     method: "POST",
     path: "/auth/v1/logout?scope=local",
@@ -849,8 +693,15 @@ export async function revokeSignedOutSession(
 
 // The email sign-in link and code (R664)
 
+/** What `/login` says once a code was asked for: only Supabase's email has a link in it too. */
+export function emailCodeNotice(): string {
+  return amplifyConfig() === null ? AUTH_NOTICES.emailCodeSent : AUTH_NOTICES.emailCodeOnlySent;
+}
+
 /** R664, R193, R192, R323: mail only confirmed existing accounts without making an oracle. */
 export async function requestEmailSignIn(email: string): Promise<void> {
+  const amplify = amplifyConfig();
+  if (amplify !== null) return amplifySendCode(amplify, email);
   const config = requireConfig();
   const { status, json } = await send(config, {
     method: "POST",
@@ -876,6 +727,12 @@ export async function verifyEmailCode(
 ): Promise<{ session: Session; secondFactor: string | null }> {
   const token = normalizeOneTimeCode(code);
   if (!EMAIL_CODE_PATTERN.test(token)) throw new AuthError("codeInvalid");
+  const amplify = amplifyConfig();
+  if (amplify !== null) {
+    const result = await amplifyVerifyCode(amplify, email, token);
+    forgetPendingAddresses();
+    return result;
+  }
   const config = requireConfig();
   const { status, json } = await send(config, {
     method: "POST",
@@ -914,6 +771,7 @@ function factorsOf(body: unknown): TotpFactor[] {
 
 /** R665: TOTP factors. Throws `sessionEnded` for a refused token. */
 export async function listTotpFactors(accessToken: string): Promise<TotpFactor[]> {
+  if (amplifyConfig() !== null) return amplifyFactors(accessToken);
   const config = requireConfig();
   const { status, json } = await send(config, { method: "GET", path: "/auth/v1/user", bearer: accessToken });
   if (!isSuccess(status)) throw new AuthError(classifyProviderRefusal("mfa", status, json));
@@ -922,6 +780,7 @@ export async function listTotpFactors(accessToken: string): Promise<TotpFactor[]
 
 /** R665: an `aal1` session with a verified factor must complete that factor. */
 export async function secondFactorFor(session: Session): Promise<string | null> {
+  if (amplifyConfig() !== null) return factorOwed(session.accessToken);
   if (assuranceLevel(session.accessToken) === "aal2") return null;
   const factors = await listTotpFactors(session.accessToken);
   return factors.find((factor) => factor.verified)?.id ?? null;
@@ -942,6 +801,7 @@ const TOTP_CODE_PATTERN = new RegExp(`^[${TOTP_CODE_FORMAT.alphabet}]{${TOTP_COD
 export async function verifySecondFactor(session: Session, factorId: string, code: string): Promise<Session> {
   const typed = normalizeOneTimeCode(code);
   if (!TOTP_CODE_PATTERN.test(typed)) throw new AuthError("mfaCodeInvalid");
+  if (amplifyConfig() !== null) return amplifyProve(session, typed);
   const config = requireConfig();
   const challenge = await send(config, {
     method: "POST",
@@ -995,6 +855,10 @@ function qrImage(raw: unknown): string | null {
 
 /** R665: drop unfinished factors before enrolment. */
 export async function enrollTotp(session: Session): Promise<TotpEnrolment> {
+  if (amplifyConfig() !== null) {
+    const { factorId, qr, secret } = await amplifyEnrol(session.accessToken);
+    return { factorId, qrCode: qrImage(qr), secret };
+  }
   const config = requireConfig();
   for (const factor of await listTotpFactors(session.accessToken)) {
     if (!factor.verified) await removeFactor(session, factor.id);
@@ -1016,6 +880,7 @@ export async function enrollTotp(session: Session): Promise<TotpEnrolment> {
 
 /** R665: the provider asks an `aal2` session to remove a verified factor. */
 export async function removeFactor(session: Session, factorId: string): Promise<void> {
+  if (amplifyConfig() !== null) return amplifyRemoveFactor(session.accessToken);
   const config = requireConfig();
   const { status, json } = await send(config, {
     method: "DELETE",
@@ -1062,6 +927,15 @@ export function oauthProviders(raw: unknown = import.meta.env.VITE_AUTH_OAUTH_PR
   return [...new Set(named)];
 }
 
+/**
+ * R3025000: the providers `/account` offers to link. Amplify links only an account whose address the provider
+ * confirms, and Roblox names none, so there a Roblox account signs in to its own account only (R9324006).
+ */
+export function linkableProviders(): OAuthProvider[] {
+  const offered = oauthProviders();
+  return amplifyConfig() === null ? offered : offered.filter((provider) => provider !== "custom:roblox");
+}
+
 /** R2983000: a Google web client ID, which is public; its `GOCSPX-…` secret stays in Supabase. */
 export const GOOGLE_CLIENT_ID_PATTERN = /^[0-9]+-[a-z0-9]+\.apps\.googleusercontent\.com$/u;
 
@@ -1074,6 +948,8 @@ export function googleClientId(raw: unknown = import.meta.env.VITE_GOOGLE_CLIENT
 
 /** R666, R323: OAuth requires a locally retained PKCE verifier, never the implicit flow. */
 export async function oauthAuthorizeUrl(provider: OAuthProvider): Promise<string> {
+  const amplify = amplifyConfig();
+  if (amplify !== null) return amplifyProviderUrl(amplify, provider, "oauth", null);
   const config = requireConfig();
   let challenge: PkceChallenge;
   try {
@@ -1105,6 +981,8 @@ export async function signInWithGoogleIdToken(
   nonce: string,
 ): Promise<{ session: Session; secondFactor: string | null }> {
   if (!ID_TOKEN_PATTERN.test(idToken) || nonce.length === 0) throw new AuthError("oauthFailed");
+  const amplify = amplifyConfig();
+  if (amplify !== null) return amplifyGoogle(amplify, idToken, nonce);
   const { status, json } = await send(requireConfig(), {
     method: "POST",
     path: "/auth/v1/token?grant_type=id_token",
@@ -1177,6 +1055,8 @@ function identitiesOf(body: unknown): LinkedIdentity[] {
 
 /** R3025000: the account's ways in. Throws `sessionEnded` for a refused token. */
 export async function listIdentities(accessToken: string): Promise<LinkedIdentity[]> {
+  const amplify = amplifyConfig();
+  if (amplify !== null) return amplifyIdentities(amplify, accessToken);
   const config = requireConfig();
   const { status, json } = await send(config, { method: "GET", path: "/auth/v1/user", bearer: accessToken });
   if (!isSuccess(status)) throw new AuthError(classifyProviderRefusal("identities", status, json));
@@ -1188,6 +1068,8 @@ const LINK_REFUSED_CODES: ReadonlySet<string> = new Set(["manual_linking_disable
 
 /** R3025000, R323: asked for with the session (never a URL anyone could start), its own PKCE flow, back to `/login`. */
 export async function identityLinkUrl(provider: OAuthProvider, accessToken: string): Promise<string> {
+  const amplify = amplifyConfig();
+  if (amplify !== null) return amplifyProviderUrl(amplify, provider, "link", accessToken);
   const config = requireConfig();
   let challenge: PkceChallenge;
   try {
@@ -1229,6 +1111,8 @@ export async function startIdentityLink(provider: OAuthProvider, accessToken: st
 
 /** R3025000: the provider refuses the last way in. */
 export async function unlinkIdentity(accessToken: string, identityId: string): Promise<void> {
+  const amplify = amplifyConfig();
+  if (amplify !== null) return amplifyUnlink(amplify, accessToken, identityId);
   const config = requireConfig();
   const { status, json } = await send(config, {
     method: "DELETE",

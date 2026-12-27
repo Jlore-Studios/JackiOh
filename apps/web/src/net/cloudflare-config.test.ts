@@ -192,6 +192,10 @@ describe("public/_headers", () => {
       "'self' https://exmjdaswedxhnzmpzqrq.supabase.co https://accounts.google.com/gsi/ wss://staging.jackioh.com",
     );
     // A build without Supabase (`build:e2e`) never signs in, so its CSP names neither sign-in host.
+    // R9324005: a build on Amplify reaches Supabase no more.
+    expect(
+      connectSources("https://staging.jackioh.com", "https://exmjdaswedxhnzmpzqrq.supabase.co", "https://app.backend.amplify.app/"),
+    ).toBe("'self' https://app.backend.amplify.app https://accounts.google.com/gsi/ wss://staging.jackioh.com");
     expect(connectSources("https://staging.jackioh.com", undefined)).toBe("'self' wss://staging.jackioh.com");
     expect(connectSources("https://staging.jackioh.com", "")).toBe("'self' wss://staging.jackioh.com");
   });

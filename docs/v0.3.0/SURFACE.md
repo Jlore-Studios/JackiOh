@@ -1046,10 +1046,10 @@ pub fn json(status: u16, body: serde_json::Value) -> axum::response::Response;  
 // handler with a macro `h!(api::queue::enqueue)` into a boxed-future fn pointer.
 
 // auth.rs (part 18)
-pub enum Auth { Supabase(SupabaseAuth), E2e(E2eAuth) }
+pub enum Auth { Supabase(SupabaseAuth), Amplify(amplify::AmplifyAuth), E2e(E2eAuth) }
 impl Auth {
     pub async fn verify(&self, token: &str) -> Result<AuthUser, AuthError>;
-    pub async fn sign_in(&self, email: &str, password: &str) -> Result<Session, AuthError>;  // E2e only; Supabase answers unavailable
+    pub async fn sign_in(&self, email: &str, password: &str) -> Result<Session, AuthError>;  // E2e only; a real provider answers unavailable
     pub async fn delete_user(&self, user_id: &str) -> Result<(), AuthError>;
 }
 

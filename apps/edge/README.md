@@ -75,6 +75,9 @@ custom domains and Access are `infra/cloudflare.json`'s.
   (the old server does not answer `/healthz` with a success within `IMAGE_CHECK_TIMEOUT_MS`, or the stop
   errors) is logged (`server.image_check_failed`, `server.retire_failed`), the request goes through,
   and a later request asks again, no sooner than `IMAGE_CHECK_RETRY_MS` after the last try.
+- **It answers Amplify for Roblox** (R9324004). `GET /api/auth/roblox-profile` (`src/roblox.ts`) asks Roblox who
+  a player is, with the token Amplify sends, and adds a made-up address. It starts no container, and answers 404
+  while `AMPLIFY_BACKEND_URL` is empty.
 - **Whether it is awake, without waking it** (#6022). `GET /api/admin/awake` (`AWAKE_PATH`) is answered
   by the `Server` object itself (`awake`), never by the container: `{ running, startedAt, lastRequestAt,
   sleepsAt, inFlight, deployedCommit, wakes }`. The object keeps the last `WAKES_KEPT` (20) starts and
@@ -215,9 +218,10 @@ says how to make the VAPID pair); with one unset its channel is off.
 tokens are checked against, defaulting to `${SUPABASE_URL}/auth/v1/.well-known/jwks.json`, and the
 `owner/name` automatic bug reports are filed in, default `Jlore-Studios/JackiOh`
 (`crates/server/README.md`, Environment, says what each is).
-`DATABASE_KIND`, `AMPLIFY_DATABASE_URL` and `AWS_REGION` (`vars`), with the secrets `AWS_ACCESS_KEY_ID` and
-`AWS_SECRET_ACCESS_KEY`, put the server on Amplify's database (#9323): an empty `DATABASE_KIND` is Supabase,
-and `DATABASE_URL` stays as it is either way.
+`DATABASE_KIND`, `AMPLIFY_DATABASE_URL`, `AWS_REGION`, `AMPLIFY_BACKEND_URL` and
+`AMPLIFY_BACKEND_PUBLISHABLE_KEY` (`vars`), with the secrets `AWS_ACCESS_KEY_ID` and `AWS_SECRET_ACCESS_KEY`,
+put the server on Amplify's database (#9323) and sign-in (#9324): an empty `DATABASE_KIND` is Supabase, and
+`DATABASE_URL` stays as it is either way.
 `DATABASE_POOL_MAX` is optional too (#9580): the most Postgres connections the server holds, 5 to 100,
 default 10. It is no secret, but is put as one so changing it needs no commit
 (`docs/deploy-cloudflare.md` section 5, A busy day).
