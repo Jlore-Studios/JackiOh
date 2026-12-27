@@ -8,6 +8,9 @@
 //! spend is kept, so a refused key may run again once the refusal no longer holds ([`keep`]). The
 //! retention loop sweeps expired keys ([`sweep_expired`]); deleting an account takes its keys.
 //!
+//! An account's puzzle attempt (`POST /api/puzzles/attempts`, R9529000) is no spend and takes its key
+//! the same way, under the player's `puzzle_profiles` row lock in place of the economy lock.
+//!
 //! The body is kept only as a keyed hash ([`RequestKey::of`]) under `CODE_PEPPER`'s `:body` domain, so
 //! no invite code a redemption sent is kept, even hashed under the code's own domain.
 

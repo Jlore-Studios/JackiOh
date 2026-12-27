@@ -10,6 +10,7 @@
 //!        -> { day, puzzles: [{ tier, puzzle, state }] }                                      (active or guest)
 //!   POST /api/puzzles/attempts <- { puzzleId, mode, log, clientMs }
 //!        -> { verdict, rated, counted, tooFast, rating, puzzleRating, solved, granted }    (active or guest)
+//!        an account may send `Idempotency-Key`: a try sent again answers as it did (R9529000)
 //!   GET  /api/puzzles/leaderboards?board=&tab=&after=
 //!        -> { board, tab, rows: [{ profileId, username, rank, value, you }], nextAfter, you }  (active or guest)
 //!   GET  /api/puzzles/hall
@@ -49,6 +50,7 @@ use crate::config::{
     PUZZLE_POOL_ACCOUNT_LOW_WATER, PUZZLE_SERVE_TRIES, PUZZLE_SERVED_MEMORY_MAX, PUZZLE_START_DEVIATION,
     PUZZLE_VERIFY_CONCURRENCY, RUSH_DURATION_MS, RUSH_STARTS_PER_HOUR, RUSH_SUBMITS_PER_HOUR,
 };
+use crate::economy::idempotency::{RequestKey, Spent, keep, replayed};
 
 /// Migration 0124's `puzzles.kind`.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -769,16 +771,6 @@ struct AttemptAnswer {
     granted: Vec<String>,
 }
 
-/// What the store's transaction decided about one attempt.
-struct Settled {
-    rated: bool,
-    counted: bool,
-    rating: Option<RatingMove>,
-    puzzle_rating: Option<RatingMove>,
-    solved: TierCounts,
-    granted: Vec<String>,
-}
-
 /// R8356001: refuses a log too long to judge or to store, measured as it would be stored.
 fn ensure_log_fits(log: &[Action]) -> Result<(), ApiError> {
     if log.len() > PUZZLE_LOG_MAX_ACTIONS {
@@ -797,8 +789,12 @@ fn ensure_log_fits(log: &[Action]) -> Result<(), ApiError> {
     Ok(())
 }
 
+/// The route an attempt's `Idempotency-Key` is kept under.
+const ATTEMPT_ROUTE: &str = "/api/puzzles/attempts";
+
 /// `POST /api/puzzles/attempts` (`active or guest`), R8356001: judged off the runtime under the puzzle's
-/// catalog, then, for an account, stored, rated and counted in one transaction.
+/// catalog, then, for an account, stored, rated and counted in one transaction. An account's try sent
+/// again with its `Idempotency-Key` answers as it did and changes nothing (R9529000).
 pub async fn post_attempt(app: &Arc<App>, req: Req) -> ApiResult {
     ensure_open(app)?;
     // R8357001: a Daily attempt is in time by when it arrived, not by when the judge got to it.
@@ -828,10 +824,21 @@ pub async fn post_attempt(app: &Arc<App>, req: Req) -> ApiResult {
     let Some(kind) = mode.plays() else {
         return Err(bad_request("a Puzzle Rush answer goes to its run's own submit"));
     };
+    // A guest's try stores nothing, so there is nothing of theirs to answer again.
+    let request_key = match &profile_id {
+        Some(_) => RequestKey::of(app, &req, ATTEMPT_ROUTE)?,
+        None => None,
+    };
     if mode == AttemptMode::Hall {
         hall::ensure_stored(app).await?;
     }
     let mut tx = app.db.begin(None).await?;
+    // R9529000: before the puzzle's checks, since it may have been retired since the try was stored.
+    if let Some(profile) = &profile_id
+        && let Some(kept) = replayed::<AttemptAnswer>(&mut tx, profile, request_key.as_ref()).await?
+    {
+        return kept.answer();
+    }
     let row = tx.puzzles_get(&request.puzzle_id).await?;
     tx.commit().await?;
     let row = row.ok_or_else(|| ApiError::new(ApiErrorCode::NotFound, "no such puzzle"))?;
@@ -886,20 +893,9 @@ pub async fn post_attempt(app: &Arc<App>, req: Req) -> ApiResult {
         at: arrived,
         rush_run: None,
     };
-    let settled = settle(app, attempt, too_fast).await?;
-    let Some(settled) = settled else {
-        return Err(retired());
-    };
-    ok_of(&AttemptAnswer {
-        verdict,
-        rated: settled.rated,
-        counted: settled.counted,
-        too_fast,
-        rating: settled.rating,
-        puzzle_rating: settled.puzzle_rating,
-        solved: Some(settled.solved),
-        granted: settled.granted,
-    })
+    settle(app, attempt, verdict, too_fast, request_key.as_ref())
+        .await?
+        .answer()
 }
 
 fn retired() -> ApiError {
@@ -941,22 +937,29 @@ async fn verify(app: &Arc<App>, row: &PuzzleRow, log: Vec<Action>) -> Result<Opt
 /// R8356001: stores one account's attempt. The player's row, then the puzzle's, are locked in that order;
 /// the first attempt is the rated one (a fast one too, unrated), a solve counts once per puzzle and never
 /// after the solution was seen. A Daily puzzle's attempt is rated, and its counted solve a daily, only in
-/// its day's time (R8357001). None when the puzzle was retired meanwhile.
+/// its day's time (R8357001). 409 when the puzzle was retired meanwhile. The answer is kept under
+/// `request_key` in the same transaction, and a key kept already answers instead (R9529000).
 async fn settle(
     app: &Arc<App>,
     mut attempt: AttemptRow,
+    verdict: Verdict,
     too_fast: bool,
-) -> Result<Option<Settled>, ApiError> {
+    request_key: Option<&RequestKey>,
+) -> Result<Spent<AttemptAnswer>, ApiError> {
     let now = attempt.at;
     let mut tx = app.db.begin(None).await?;
     let mut player = tx
         .puzzle_profiles_lock(&PuzzleProfile::start(&attempt.profile_id, now))
         .await?;
+    // R9529000: under the player's row lock, so of two sends at once one stores the try.
+    if let Some(kept) = replayed(&mut tx, &attempt.profile_id, request_key).await? {
+        return Ok(kept);
+    }
     let Some(mut puzzle) = tx.puzzles_lock(&attempt.puzzle_id).await? else {
-        return Ok(None);
+        return Err(retired());
     };
     if puzzle.retired_at.is_some() {
-        return Ok(None);
+        return Err(retired());
     }
     let prior = tx
         .puzzle_attempts_prior(&attempt.profile_id, &attempt.puzzle_id)
@@ -1010,15 +1013,19 @@ async fn settle(
         .await?;
     tx.puzzle_profiles_put(&player).await?;
     tx.puzzle_attempts_insert(&attempt).await?;
-    tx.commit().await?;
-    Ok(Some(Settled {
+    let answer = AttemptAnswer {
+        verdict,
         rated: attempt.rated,
         counted: attempt.counted,
+        too_fast,
         rating,
         puzzle_rating,
-        solved: player.solved,
+        solved: Some(player.solved),
         granted,
-    }))
+    };
+    keep(&mut tx, &attempt.profile_id, request_key, &answer).await?;
+    tx.commit().await?;
+    Ok(Spent::Now(answer))
 }
 
 /// `/api/puzzles/:id/solution`'s answer.

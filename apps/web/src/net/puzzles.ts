@@ -13,7 +13,7 @@ import { sessionRequest, withSession } from "./gate.ts";
 /** Who asks: an active account, or a guest, whose tries leave nothing stored. */
 export type Puzzler = "account" | "guest";
 
-type Asked = { method?: "POST" | "DELETE"; body?: unknown };
+type Asked = { method?: "POST" | "DELETE"; body?: unknown; idempotencyKey?: string };
 
 function ask<T>(who: Puzzler, path: string, options: Asked = {}): Promise<T> {
   return who === "account" ? sessionRequest<T>(path, options) : apiRequest<T>(path, options);
@@ -95,9 +95,17 @@ async function granting<T extends { granted: string[] }>(who: Puzzler, asked: Pr
   return answer;
 }
 
-/** 409 once the puzzle was retired. */
-export function sendAttempt(who: Puzzler, attempt: { puzzleId: string; mode: AttemptMode; log: readonly Action[]; clientMs: number }): Promise<AttemptAnswer> {
-  return granting(who, ask<AttemptAnswer>(who, "/api/puzzles/attempts", { method: "POST", body: attempt }));
+/**
+ * 409 once the puzzle was retired. `key` is the try's `Idempotency-Key`, the same on each send of it, so a
+ * try the server stored answers as it did (R9529000); null for a guest.
+ */
+export function sendAttempt(
+  who: Puzzler,
+  attempt: { puzzleId: string; mode: AttemptMode; log: readonly Action[]; clientMs: number },
+  key: string | null,
+): Promise<AttemptAnswer> {
+  const options: Asked = { method: "POST", body: attempt, ...(key === null ? {} : { idempotencyKey: key }) };
+  return granting(who, ask<AttemptAnswer>(who, "/api/puzzles/attempts", options));
 }
 
 /** `GET /api/puzzles/hall` (#8366, §17.15): the Hall of Fame in order. */
