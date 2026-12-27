@@ -1112,7 +1112,7 @@ function CardOption(props: {
   // R432's words ("costs (3)").
   const faceLabel = t("{name}, costs ({cost})", { name, cost: face?.cost.text ?? "" });
   const named =
-    face === null ? (number === null ? undefined : t("Number {n}", { n: formatNumber(Number(number)) })) : caption === undefined ? faceLabel : `${caption}: ${faceLabel}`;
+    face === null ? (number === null ? undefined : t("Number {n}", { n: formatNumber(Number(number)) })) : caption === undefined ? faceLabel : joined([caption, faceLabel], ": ");
   // R515: OVER_BUDGET's words in lower case after the name.
   const label = props.over === true && named !== undefined ? t("{name}, over the budget", { name: named }) : named;
   return (

@@ -13,6 +13,7 @@ import made from "../../../../crates/tools/tests/fixtures/language.json";
 import { CARD_TABLES, listSeparator, loadCardTables, readerDef, readerName, readerTerms } from "../cards/chinese.ts";
 import { faceModel } from "../cards/model.ts";
 import { DEFAULT_FILTER, matchesFilter } from "../game/deckbuilder/filters.ts";
+import { rankCaption } from "../rank/rank.ts";
 import {
   LOCALES,
   formatList,
@@ -137,6 +138,16 @@ describe("R9596000 a language from data alone", () => {
       expect(together("Your turn", away)).toEqual(["Your turn", away]);
       expect(together("Your turn", "Try again later")).toEqual(["Via vico", "Provu poste"]);
     });
+  });
+
+  it("R9596000 a rank inside a sentence is English with it", () => {
+    const caption = (): string => rankCaption({ seasonId: "v0.2", tier: "golden", division: 1 });
+    const parts = { "Golden Grape": "Uva Dorada" };
+    const sentence = { "Rank: {rank}": "Rango: {rank}" };
+    const said = (): string => t("Rank: {rank}", { rank: caption() });
+    expect(inLanguage("es", { ...parts, ...sentence }, said)).toBe("Rango: Uva Dorada I");
+    expect(inLanguage("es", parts, said), "no words for the sentence").toBe("Rank: Golden Grape I");
+    expect(inLanguage("es", sentence, said), "no words for the tier").toBe("Rank: Golden Grape I");
   });
 
   it("R9596000 a name the client was given is no missing sentence", () => {
