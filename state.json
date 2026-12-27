@@ -37838,7 +37838,6 @@
           9637,
           9636,
           9634,
-          9633,
           9484
         ],
         "building": [],
@@ -37846,9 +37845,8 @@
         "paths": [
           "crates/server/src/config.rs",
           "crates/server/README.md",
-          "crates/server/src/app.rs",
-          "crates/server/tests/support/test_app.rs",
-          "crates/server/src/api/ranked.rs"
+          "crates/server/src/api/ranked.rs",
+          "crates/server/src/app.rs"
         ],
         "since": "2026-12-27T12:26:00Z"
       },
