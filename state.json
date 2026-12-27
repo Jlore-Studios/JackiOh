@@ -42316,14 +42316,8 @@
     "what": "plan #9739 on claude-3"
   },
   "last_sweep": {
-    "at": "2026-12-27T23:16:19Z",
-    "notes": [
-      "#9721: `rust (checks, fuzz 200)` red in CI run 52183095239; its other early jobs have until 2026-12-27T23:17:45Z to report",
-      "#9740: typed it Task",
-      "#9739: typed it Task",
-      "#9738: typed it Task",
-      "runner gate: started 2 of 2 waiting run(s) (run 52182457876 on claude/epic-albattani-1vo99a, 50 job(s), run 52186466238 on claude/beautiful-davinci-cgfgy1, 42 job(s)); run 47900712412 on claude/issue-2629-security-code-items is dead (queued with no job since 2026-12-07T19:28:41Z), not counted, and could not be cancelled (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.), nor by force (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/force-cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.)"
-    ],
+    "at": "2026-12-27T23:18:34Z",
+    "notes": [],
     "since": "2026-09-30T11:21:05Z"
   },
   "loop_deliveries": {
@@ -43040,7 +43034,7 @@
     "52186790885": "2026-12-27T23:16:13Z",
     "52186886513": "2026-12-27T23:17:04Z"
   },
-  "loop_tick": "2026-12-27T23:10:30Z",
+  "loop_tick": "2026-12-27T23:18:34Z",
   "machine_disk": {
     "issue": null,
     "reading": {
