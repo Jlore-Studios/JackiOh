@@ -38599,6 +38599,8 @@
           9565
         ],
         "ends": "2026-12-27T22:34:50Z",
+        "lifted": true,
+        "lifted_at": "2026-12-27T22:45:30Z",
         "paths": [
           "crates/server/src/config.rs",
           "crates/server/README.md",
@@ -38607,7 +38609,8 @@
           "crates/server/src/db/fake.rs",
           "crates/server/tests/store/contract.rs"
         ],
-        "since": "2026-12-27T20:34:50Z"
+        "since": "2026-12-27T20:34:50Z",
+        "why": "it waited 120 minutes behind #9565 and #9688, the most an item waits for files it shares (`hold_minutes`), so it is built anyway"
       },
       "forced": false,
       "handoff": {
