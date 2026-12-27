@@ -34633,6 +34633,13 @@
     "9507": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-27T03:19:45Z",
+        "difficulty": "medium",
+        "provider": "claude-3",
+        "tier": "strong",
+        "why": "No hard line holds: the change is one CSS block in apps/web/src/duos/duos.css, one new component spec and its spec-map entry, with no engine, AI, cross-crate design or migration work and only 3 files"
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
