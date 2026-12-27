@@ -35086,6 +35086,9 @@
       "requested_by": "jgoetzmann-bot",
       "stop_requested": false,
       "suggestion": true
+    },
+    "9526": {
+      "suggestion": true
     }
   },
   "labels_synced": "b38e7fc47aa2afbe",
@@ -61549,13 +61552,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-09T09:15:27Z",
-        "number": 6193,
-        "title": "Patch: Cast on Discard shares the GIGA-aware room check",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-12-09T08:22:35Z",
         "number": 6185,
         "title": "Patch: deck and trio saves refuse a write based on a stale copy",
@@ -62945,6 +62941,13 @@
         "at": "2026-12-27T05:16:06Z",
         "number": 9525,
         "title": "Patch: hover or hold a card anywhere in a Dungeon run to read it full size",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-27T05:16:15Z",
+        "number": 9526,
+        "title": "Patch: in a Dungeon run, Leave and the other buttons under your deck stay in view",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
