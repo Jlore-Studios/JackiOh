@@ -33643,6 +33643,8 @@
       "taken_asks": []
     },
     "9493": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-26T23:40:34Z",
@@ -33656,8 +33658,13 @@
         "trail": "- Bash: {\"command\": \"cat .bot-notes.md; git status; cat apps/web/src/replay/sources.ts\", \"description\": \"Read notes, status and replay sources\"}\n- Bash: {\"command\": \"sed -n 250,360p apps/web/src/net/gate.ts; sed -n 1600,1640p apps/web/src/net/api.ts; grep -rn \\\"onlineReplaySource\\\\|openOnlineMatchReplay\\\\|onlinePages\\\" apps e2e --include=*.ts --inclu\u2026\n- Bash: {\"command\": \"cat apps/web/src/duos/DuosReplay.tsx | sed -n 1,120p; grep -rn \\\"DuosReplay\\\\b\\\" apps/web/src --include=*.tsx\", \"description\": \"Check the duos replay for tokens\"}\n- Bash: {\"command\": \"sed -n 300,330p apps/web/src/routes/replays.tsx; sed -n 525,560p apps/web/src/routes/replays.tsx; grep -n \\\"token\\\" apps/web/src/routes/match.tsx | head -60; sed -n 375,395p apps/web/src\u2026\n- Bash: {\"command\": \"sed -n 180,300p apps/web/src/routes/replays.tsx; sed -n 330,400p apps/web/src/routes/replays.tsx; sed -n 768,815p apps/web/README.md; sed -n 108,120p apps/web/src/routes/match.tsx\", \"des\u2026\n- Bash: {\"command\": \"cat apps/web/src/replay/sources.test.ts; sed -n 1,200p apps/web/src/replay/opening.test.tsx; grep -n \\\"signIn\\\\|writeSession\\\\|switchSession\\\\|clearSession\\\" -r apps/web/src/test/stubSer\u2026\n- Bash: {\"command\": \"grep -n \\\"serveExpired\\\\|writeSession\\\\|refreshToken\\\\|stubEnv\\\\|unstub\\\\|/auth/v1/token\\\\|switchSession\\\\|^import\\\" apps/web/src/routes/purchases.test.tsx | head -40; grep -n \\\"function\u2026\n- Bash: {\"command\": \"sed -n 1,200p apps/web/src/routes/replays.test.tsx; grep -n \\\"describe(\\\\|it(\\\\|signIn\\\\|useAccount\\\\|vi.mock\\\" apps/web/src/routes/replays.test.tsx | head -80\", \"description\": \"Read rep\u2026\n- Bash: {\"command\": \"grep -n \\\"describe(\\\\|it(\\\\|signIn\\\\|stubHeldRematchFetch\\\\|OpenedReplay\\\\|watchReplay\\\\|localStorage\\\\|afterEach\\\\|beforeEach\\\\|token=\\\\|/api/replays\\\" apps/web/src/routes/match.test.ts\u2026\n- said: Now the source change.\n- Bash: {\"command\": \"python3 - <<'EOF'\\nimport re\\ndef sub(path, old, new, count=1):\\n s = open(path).read()\\n assert s.count(old) == count, (path, old, s.count(old))\\n open(path, \\\"w\\\").write(s.replace(old,\u2026\n- Bash: {\"command\": \"sed -n 25,40p apps/web/src/routes/purchases.test.tsx; sed -n 380,470p apps/web/src/routes/purchases.test.tsx; sed -n 1,108p apps/web/src/test/stubServer.ts; grep -n \\\"function differentA\u2026\n- Bash: {\"command\": \"python3 - <<'EOF'\\np = \\\"apps/web/src/replay/sources.test.ts\\\"\\ns = open(p).read()\\ndef sub(old, new, count=1):\\n global s\\n assert s.count(old) == count, (old, s.count(old))\\n s = s.rep\u2026\n- Bash: {\"command\": \"cat apps/web/src/replay/steps.ts; grep -n \\\"usePages\\\\|prefetch\\\\|replayTestid = \\\\|end:\\\\|scrubber\\\\|turnForward\\\\|forwardTurn\\\\|loadThrough\\\\|\\\\.ensure\\\\|\\\\.load(\\\" apps/web/src/replay\u2026\n- Bash: {\"command\": \"grep -n \\\"RENEWED_TOKEN =\\\\|OTHER_TOKEN =\\\\|^beforeEach\\\\|^afterEach\\\" -A6 apps/web/src/routes/replays.test.tsx | head -40\", \"description\": \"Find token constants and cleanup\"}\n- Bash: {\"command\": \"python3 - <<'EOF'\\np = \\\"apps/web/src/routes/replays.test.tsx\\\"\\ns = open(p).read()\\nold = 'describe(\\\"R768000 leaving a replay returns to the list where it was left\\\", () => {'\\nassert \u2026\n- said: The source change and the new tests are in. The five callers no longer pass a token. Next, the tests in `match.test.tsx` that open a replay need a stored session.\n- Bash: {\"command\": \"cat >> .bot-notes.md <<'EOF'\\n\\n## State\\n- (sonnet) Plan followed. Done: sources.ts, 5 callers, README, sources.test.ts, opening.test.tsx, replays.test.tsx route test. Next: match.test.\u2026\n- Bash: {\"command\": \"grep -n \\\"function stubReportFetch\\\" -B8 -A6 apps/web/src/routes/match.test.tsx; grep -n \\\"test/stubServer\\\\|test/replay\\\" apps/web/src/routes/match.test.tsx\", \"description\": \"Find the r\u2026\n- Bash: {\"command\": \"python3 - <<'EOF'\\np = \\\"apps/web/src/routes/match.test.tsx\\\"\\ns = open(p).read()\\ndef sub(old, new, count=1):\\n global s\\n assert s.count(old) == count, (old, s.count(old))\\n s = s.repl\u2026\n- said: All 400 tests in the six affected files pass. Next: typecheck, eslint and the repository's checks.\n- Bash: {\"command\": \"pnpm --dir apps/web typecheck 2>&1 | tail -15; pnpm exec eslint apps/web/src/replay apps/web/src/routes apps/web/src/daily apps/web/src/together 2>&1 | tail -20; echo \\\"eslint exit ${PIP\u2026\n- said: ESLint, `spec check` and `comments check` pass. The web typecheck ran out of Node heap rather than reporting type errors, so I'm rerunning it with a larger heap.\n- Bash: {\"command\": \"free -g | head -2; cat apps/web/package.json | grep -n typecheck; NODE_OPTIONS=--max-old-space-size=8192 pnpm --dir apps/web typecheck 2>&1 | tail -20; echo \\\"typecheck exit ${PIPESTATUS\u2026\n- Bash: {\"command\": \"git diff apps/web/src/replay/sources.ts apps/web/src/together/TogetherRoute.tsx apps/web/src/daily/DailyBoard.tsx && sed -i 's/^- (sonnet) Plan followed.*$/- (sonnet) COMPLETE. Plan foll\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: an online replay left open keeps loading after your sign-in renews, instead of failing until you reopen it\"} --> An online replay now asks for each page with your current sign-in, so one left open carries on after the token renews. A page answered 401 r\u2026"
       },
       "issue": 9485,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
+      "pending_request": false,
+      "provider": "claude-8",
       "queued_at": "2026-12-27T00:14:06Z",
+      "run_id": "pending:0fc0dbee-1798333000",
+      "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
         "artifact": 17943651980,
@@ -33675,6 +33682,9 @@
         "provider": "claude-6",
         "run": "52026337995"
       },
+      "started_at": "2026-12-27T00:57:06Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -33979,9 +33989,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-27T00:50:53Z",
+    "at": "2026-12-27T00:57:06Z",
     "url": "",
-    "what": "review #9479 on claude-8"
+    "what": "review #9493 on claude-8"
   },
   "last_sweep": {
     "at": "2026-12-27T00:45:43Z",
