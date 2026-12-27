@@ -35064,6 +35064,9 @@
       "requested_by": "jgoetzmann-bot",
       "stop_requested": false,
       "suggestion": true
+    },
+    "9524": {
+      "suggestion": true
     }
   },
   "labels_synced": "b38e7fc47aa2afbe",
@@ -61527,13 +61530,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-09T14:51:54Z",
-        "number": 6226,
-        "title": "Patch: the empty held-packs shelf's Card packs button shows the packs for sale instead of doing nothing",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-12-09T10:36:36Z",
         "number": 6197,
         "title": "Patch: a forced-card comparison can deal the card on its Radiant face",
@@ -62923,6 +62919,13 @@
         "at": "2026-12-27T05:11:13Z",
         "number": 9523,
         "title": "Patch: a phone alerts you to each new daily-game turn, even when the last alert is still unread",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-27T05:15:58Z",
+        "number": 9524,
+        "title": "Patch: cards in a Dungeon run fill their place, and a card you pick is ringed in gold",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
