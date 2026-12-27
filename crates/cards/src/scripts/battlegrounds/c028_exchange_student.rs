@@ -1,5 +1,5 @@
 //! SPEC §8.18 BG #28 Exchange Student (R9249052, R9249054).
-//! New to the mode: its entry's rule gives as the shop closes. In a combat it is a body, so no script runs.
+//! Its entry's rule gives as the shop closes.
 
 use jackioh_engine::prelude::*;
 

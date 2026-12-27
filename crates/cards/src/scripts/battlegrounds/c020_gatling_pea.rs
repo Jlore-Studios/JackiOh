@@ -1,6 +1,5 @@
 //! SPEC §8.18 BG #20 Gatling Pea (R9252001, R9249052, R9249053, R9249020, R59).
-//! M #13 at the start of combat, a skirmish's start of turn: one hit on a random enemy Unit, never the hero, of its
-//! declared `damage` and what its shop rule has added since, which it is handed in its memory.
+//! M #13 as combat starts, never on the hero; its shop rule's growth arrives in its memory.
 
 use jackioh_engine::prelude::*;
 

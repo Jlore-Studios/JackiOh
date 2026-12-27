@@ -1,6 +1,5 @@
 //! SPEC §8.18 BG #19 Midrange Menace (R9249052, R9249053, R9249004, R7619000).
-//! S+ #27's reading of "falls below half": its own `damage`, once the hit has landed and left it alive, at under
-//! half of its max Health. It counts its heals in its memory, up to the declared `times` a stay.
+//! S+ #27's reading of "falls below half": a hit that leaves it alive at under half of its max Health.
 
 use crate::live_counts::{of_goal, on_field};
 use jackioh_engine::prelude::*;
@@ -55,7 +54,6 @@ mod tests {
     use super::ID;
     use crate::testing::*;
 
-    /// Its Health after each of p1's three attacks into it.
     fn hits(radiant: bool, attack: i32) -> Vec<i32> {
         let foe = format!("stand-in (1) {attack}/90");
         let mut s = scenario(json!({

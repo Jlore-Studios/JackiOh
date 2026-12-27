@@ -1,5 +1,5 @@
 //! SPEC §8.18 BG #18 I'M WILL BE YOUR DOOM (R9249052, R9249053, R9249020, R360).
-//! M #70's Cry at the start of combat, a skirmish's start of turn. A side with no open zone gets none.
+//! M #70's Cry as combat starts.
 
 use jackioh_engine::prelude::*;
 

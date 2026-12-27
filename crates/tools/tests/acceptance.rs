@@ -1053,7 +1053,8 @@ fn code_words(code: &str) -> BTreeSet<&str> {
 }
 
 /// `(card, key)` of each declared number that neither the card's script, nor a card-crate module it uses, nor
-/// an engine module `by_engine` gives for the card, reads. `cards` holds the card crate's code by module name.
+/// an engine module `by_engine` gives for the card, reads. `cards` holds the card crate's code by its path
+/// without the extension: two sets may name a script alike.
 fn unread_params(
     catalog: &Value,
     cards: &BTreeMap<String, String>,
@@ -1076,7 +1077,8 @@ fn unread_params(
         while let Some(name) = open.pop() {
             if reached.insert(name) {
                 let words = code_words(&cards[name]);
-                open.extend(cards.keys().filter(|other| words.contains(other.as_str())));
+                let module = |path: &String| path.rsplit('/').next().is_some_and(|stem| words.contains(stem));
+                open.extend(cards.keys().filter(|path| module(path)));
             }
         }
         for key in keys {
@@ -1100,7 +1102,7 @@ fn r8854001_every_declared_number_is_read_by_its_script_or_the_engine() {
     let cards = files
         .iter()
         .filter_map(|path| {
-            let name = path.file_stem()?.to_string_lossy().to_string();
+            let name = path.with_extension("").to_string_lossy().to_string();
             Some((name, read_code(&fs::read_to_string(path).ok()?)))
         })
         .collect();
@@ -1136,7 +1138,11 @@ fn r8854001_the_read_scan_finds_a_number_nothing_reads() {
     let cards = |script: &str| {
         let shared = "param(ctx, \"heal\")".to_string();
         BTreeMap::from([
-            ("c001".to_string(), script.to_string()),
+            ("one/c001".to_string(), script.to_string()),
+            (
+                "two/c001".to_string(),
+                "const ID: &str = \"two-001\";".to_string(),
+            ),
             ("shared".to_string(), shared),
         ])
     };

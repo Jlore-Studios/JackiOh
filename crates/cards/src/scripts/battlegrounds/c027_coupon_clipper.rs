@@ -1,5 +1,5 @@
 //! SPEC §8.18 BG #27 Coupon Clipper (R9249052, R9249054).
-//! New to the mode: its entry's rule hears each tavern spell. In a combat it is a body, so no script runs.
+//! Its entry's rule hears each tavern spell.
 
 use jackioh_engine::prelude::*;
 

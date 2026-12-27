@@ -1,6 +1,5 @@
 //! SPEC §8.18 BG #24 Z'Zoth (R9249052, R9249053, R9249020, R4154205).
-//! S #70's second half at the start of combat, a skirmish's start of turn: its controller's Units, read once before
-//! any Death runs, each run theirs where they stand, left to right, `times` rounds of it.
+//! S #70's second half as combat starts, on the Units read once before any Death runs.
 
 use jackioh_engine::prelude::*;
 use jackioh_engine::skirmish::fighters_of;
@@ -30,7 +29,7 @@ mod tests {
     use super::ID;
     use crate::testing::*;
 
-    const DUMMY: &str = "battlegrounds-001"; // Plagiarized: Crash Test Dummy
+    const DUMMY: &str = "battlegrounds-001";
 
     fn opened(radiant: bool) -> i32 {
         // The enemy's own Death stays quiet, unless the hits kill it.

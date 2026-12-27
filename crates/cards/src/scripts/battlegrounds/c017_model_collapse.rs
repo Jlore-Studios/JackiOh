@@ -1,6 +1,5 @@
 //! SPEC §8.18 BG #17 Plagiarized: Model Collapse (R9249052, R9249053, R9249020).
-//! FvH #194 at the start of combat, a skirmish's start of turn: one `buff` down for each enemy Unit there, of at
-//! most the Attack it shows and all but 1 of its Health. One that arrives later loses nothing.
+//! FvH #194 as combat starts, to no less than 0 Attack and 1 Health.
 
 use jackioh_engine::prelude::*;
 

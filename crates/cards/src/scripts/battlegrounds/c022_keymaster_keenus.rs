@@ -1,5 +1,5 @@
 //! SPEC §8.18 BG #22 Keymaster Keenus (R9252000, R9249052, R9249053).
-//! Its entry's Cry gives the keywords in the shop, to it or to the Unit it joins, so no script draws any.
+//! Its entry's Cry gives the keywords in the shop.
 
 use jackioh_engine::prelude::*;
 

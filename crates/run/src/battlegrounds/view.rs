@@ -1,7 +1,5 @@
 //! What one seat sees of a lobby (BG5, BG10), and the numbers the screens show.
 
-use std::collections::BTreeMap;
-
 use jackioh_engine::wire::Keyword;
 use serde::{Deserialize, Serialize};
 
@@ -62,9 +60,12 @@ pub struct BgCardView {
     #[cfg_attr(feature = "ts", ts(as = "Option<Vec<String>>", optional))]
     pub worn: Vec<String>,
     /// What its declared numbers have grown by in the shop, by name (R9252001).
-    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
-    #[cfg_attr(feature = "ts", ts(as = "Option<BTreeMap<String, i32>>", optional))]
-    pub grown: BTreeMap<String, i32>,
+    #[serde(default, skip_serializing_if = "std::collections::BTreeMap::is_empty")]
+    #[cfg_attr(
+        feature = "ts",
+        ts(as = "Option<std::collections::BTreeMap<String, i32>>", optional)
+    )]
+    pub grown: std::collections::BTreeMap<String, i32>,
     /// A shop's Unit that would fuse with the copies its player holds, once bought (R9260000).
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     #[cfg_attr(feature = "ts", ts(as = "Option<bool>", optional))]

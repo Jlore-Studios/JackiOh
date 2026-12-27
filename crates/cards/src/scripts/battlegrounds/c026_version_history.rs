@@ -1,6 +1,5 @@
 //! SPEC §8.18 BG #26 Plagiarized: Version History (R9249052, R4589004).
-//! New to the mode: each `summoned` on its side of a card back by Reborn (`returned_by_reborn`), its own return too,
-//! gives its controller's Plagiarized Units, the one that returned among them, +`buff`/+`buff`.
+//! Each friendly return by Reborn counts, its own too, and the Unit that returned gains with the rest.
 
 use jackioh_engine::prelude::*;
 
@@ -45,7 +44,7 @@ mod tests {
     use crate::testing::*;
 
     const REVENANT: &str = "stand-in (1) 1/1 Reborn";
-    const DUMMY: &str = "battlegrounds-001"; // Plagiarized: Crash Test Dummy
+    const DUMMY: &str = "battlegrounds-001";
 
     /// What each of p1's Units gained in Attack as the Unit on `lane` of `side` died.
     fn gains(radiant: bool, side: PlayerId, lane: i32) -> Vec<i32> {

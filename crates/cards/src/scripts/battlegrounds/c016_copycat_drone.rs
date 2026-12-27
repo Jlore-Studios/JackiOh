@@ -1,6 +1,5 @@
 //! SPEC §8.18 BG #16 Plagiarized: Copycat Drone (R9252002, R9249052, R9249053, R9249020, R57).
-//! FvH #141 at the start of combat, a skirmish's start of turn: `transform_into_copy`, R57's copy with its
-//! gains, of the enemy Unit with the highest Attack as it runs, the leftmost of equals.
+//! FvH #141 as combat starts: R57's copy of the enemy with the highest Attack, the leftmost of equals.
 
 use jackioh_engine::effects::transform_into_copy;
 use jackioh_engine::prelude::*;
@@ -47,7 +46,7 @@ mod tests {
     use super::ID;
     use crate::testing::*;
 
-    const STEVEN: &str = "traininggrounds-001"; // Spikey Steven
+    const STEVEN: &str = "traininggrounds-001";
 
     fn copied(radiant: bool, foes: Value) -> CardInstance {
         let mut s = scenario(json!({

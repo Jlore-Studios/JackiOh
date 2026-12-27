@@ -1,5 +1,5 @@
 //! SPEC §8.18 BG #23 Armory (R9249052, R9249053).
-//! VG #185's Armor for its controller's other Units alone: no lane's ward, no Death and no hero to guard.
+//! VG #185's Armor without its lane ward and its Death.
 
 use jackioh_engine::prelude::*;
 
