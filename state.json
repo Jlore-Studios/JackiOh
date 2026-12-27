@@ -26600,7 +26600,7 @@
       "started_at": "2026-12-26T17:57:46Z",
       "stop_requested": false,
       "taken_asks": [],
-      "verdict_rounds": 0,
+      "verdict_rounds": 3,
       "waiting_comment": 8098262095
     },
     "9253": {
