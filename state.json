@@ -34323,6 +34323,7 @@
           }
         ],
         "head": "e1ad36b4be7c4c6623a988d5d6fdce8d4ca98806",
+        "interruptions": 1,
         "kind": "revise",
         "model": "opus",
         "provider": "claude-3",
