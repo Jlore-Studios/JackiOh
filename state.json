@@ -39901,7 +39901,7 @@
     "what": "build #9556 on claude-3"
   },
   "last_sweep": {
-    "at": "2026-12-27T13:57:52Z",
+    "at": "2026-12-27T14:04:38Z",
     "notes": [
       "#9627 is held for `claude-1` until 09:00 (5-hour usage is 98%, too close to its 40% cap outside its hours to start a long run (it starts under 30%))"
     ],
@@ -40621,7 +40621,7 @@
     "52116731558": "2026-12-27T13:37:38Z",
     "52118713715": "2026-12-27T13:54:35Z"
   },
-  "loop_tick": "2026-12-27T13:57:52Z",
+  "loop_tick": "2026-12-27T14:04:38Z",
   "machine_disk": {
     "issue": null,
     "reading": {
