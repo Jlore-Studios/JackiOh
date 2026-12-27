@@ -134,6 +134,18 @@ describe("R663 changing the account's email from the settings", () => {
     expect(error).not.toHaveTextContent("registered");
   });
 
+  it("R192 R663 an email change over the email limit names the hour and never Google", async () => {
+    vi.stubEnv("VITE_AUTH_OAUTH_PROVIDERS", "google,custom:roblox");
+    writeSession({ accessToken: tokenFor("me@example.com") });
+    serve({ status: 429, body: { error_code: "over_email_send_rate_limit" } });
+    render(<ChangeEmail />);
+    submit("new@example.com");
+    const error = await screen.findByTestId(T.error);
+    expect(error).toHaveTextContent(AUTH_MESSAGES.emailRateLimited);
+    expect(error).toHaveTextContent("up to an hour");
+    expect(error).not.toHaveTextContent("Google");
+  });
+
   it("R663 a token the provider no longer takes, with nothing to renew it, says the session ended", async () => {
     writeSession({ accessToken: tokenFor("me@example.com") });
     const calls = serve({ status: 401, body: { error_code: "bad_jwt" } });

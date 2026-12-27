@@ -958,7 +958,10 @@ export default function LoginRoute(): ReactElement {
           resendCooldown.startUntil(address, deadlineAfter(AUTH_EMAIL_RESEND_COOLDOWN_SECONDS, Date.now()));
         })
         .catch((cause: unknown) => {
-          setError(authMessageOf(cause));
+          // Google sends no email, so where its button is drawn it works while the mailer is over its limit.
+          const googleWorks =
+            cause instanceof AuthError && cause.failure === "emailRateLimited" && providers.includes("google");
+          setError(googleWorks ? AUTH_NOTICES.signUpEmailLimitedGoogle : authMessageOf(cause));
         })
         .finally(done);
       return;
