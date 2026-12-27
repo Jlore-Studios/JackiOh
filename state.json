@@ -38229,7 +38229,6 @@
       "file_wait": {
         "behind": [
           9642,
-          9641,
           9636,
           9634,
           9484
@@ -38239,12 +38238,12 @@
         "paths": [
           "crates/server/src/db/pg.rs",
           "crates/server/README.md",
-          "docs/architecture.md",
           "crates/server/src/db/migrate.rs",
           "crates/server/tests/store/migrations_pinned.rs",
           "crates/server/tests/sql/run.sh",
           "crates/server/tests/sql/01_schema_invariants.sql",
-          "crates/server/tests/store/postgres.rs"
+          "crates/server/tests/store/postgres.rs",
+          "docs/architecture.md"
         ],
         "since": "2026-12-27T12:25:58Z"
       },
