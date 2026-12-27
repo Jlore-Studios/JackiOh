@@ -1195,6 +1195,12 @@
       "lines": [
         "/harness revise Two checks are red on `e6c5db44d`, and both come from this part's cards. Notes from the Claude session that runs #9248:"
       ]
+    },
+    "c:8119126423": {
+      "at": "2026-12-27T11:23:51Z",
+      "lines": [
+        "/harness stop"
+      ]
     }
   },
   "items": {
