@@ -33826,6 +33826,7 @@
       "queued_at": "2026-12-27T00:47:06Z",
       "run_id": "52033761907",
       "runs_on": "ubuntu-latest",
+      "spot_check_n": 1620,
       "started_at": "2026-12-27T00:48:16Z",
       "stop_requested": false,
       "taken_asks": [],
@@ -60543,9 +60544,33 @@
         "title": "Patch: the AI counts a Field Spell's ability only on the turns its cooldown lets it be used",
         "tries": 0,
         "verdict": "clean"
+      },
+      {
+        "approver": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-3",
+          "tier": "strong"
+        },
+        "builder": {
+          "family": "claude",
+          "provider": "claude-3"
+        },
+        "difficulty": "medium",
+        "every": 5,
+        "head": "f81a5e5f5d2aaaaf7f80e12c19335540736f73f8",
+        "issue": 9486,
+        "merged_at": "2026-12-27T01:25:41Z",
+        "n": 1620,
+        "pr": 9495,
+        "queued_at": "2026-12-27T01:25:41Z",
+        "sha": "680b1eb0f0ec9fd73deb91c2c87d93f7ed774faa",
+        "status": "queued",
+        "title": "Patch: a saved deck you bring to the Tower keeps its own portrait and look, and a fight's heroes stay the same after a reload and in its replay",
+        "tries": 0
       }
     ],
-    "count": 1619
+    "count": 1620
   },
   "statistics": {
     "at": "2026-12-27T01:24:56Z"
