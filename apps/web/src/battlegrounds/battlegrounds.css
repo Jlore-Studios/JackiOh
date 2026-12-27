@@ -3,6 +3,9 @@
 
 .bg-screen {
   height: 100dvh;
+  /* #9527: the page draws under a phone's notch and home bar (`viewport-fit=cover`); every screen keeps clear here. */
+  padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px)
+    env(safe-area-inset-left, 0px);
   overflow: hidden;
   background: var(--bg);
   color: var(--text);
@@ -1000,5 +1003,201 @@
 
   .bg-placed__augments {
     display: block;
+  }
+}
+
+/* ---- a phone on its side: slim strips at the sides, the table between (#9527) -------------------------- */
+
+/* Last in the sheet: it wins over every block above at equal specificity, whatever the phone's width. */
+@media (orientation: landscape) and (max-height: 500px) {
+  .bg-shop {
+    padding: var(--space-2);
+    gap: var(--space-2);
+    grid-template-areas:
+      "stand tavern head"
+      "stand units head"
+      "stand backrow acts"
+      "stand hand acts"
+      "stand bar acts";
+    grid-template-rows: repeat(4, minmax(0, 1fr)) var(--hit-min);
+    grid-template-columns: 5rem minmax(0, 1fr) 10.5rem;
+  }
+
+  .bg-tavern {
+    grid-auto-flow: column;
+    grid-template-columns: none;
+  }
+
+  .bg-head {
+    flex-flow: row wrap;
+    align-content: center;
+    justify-content: center;
+    min-height: 0;
+    gap: var(--space-1) var(--space-4);
+    font-size: var(--type-md);
+    text-align: center;
+  }
+
+  .bg-head .page-title {
+    flex-basis: 100%;
+    margin: 0;
+    font-size: var(--type-xl);
+  }
+
+  .bg-clock {
+    font-size: var(--type-xl);
+  }
+
+  .bg-head button {
+    flex-basis: 100%;
+  }
+
+  .bg-actions {
+    align-content: end;
+    min-height: 0;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  /* An odd one out takes the whole row. */
+  .bg-actions > :last-child:nth-child(odd) {
+    grid-column: 1 / -1;
+  }
+
+  .bg-hint {
+    font-size: var(--type-sm);
+  }
+
+  :is(.bg-shop, .bg-between) .bg-standings {
+    align-content: start;
+    min-height: 0;
+    grid-auto-flow: row;
+    grid-auto-columns: auto;
+  }
+
+  /* The portrait, and beside it the health over the tier: the name is heard, not drawn. */
+  :is(.bg-shop, .bg-between) .bg-standing {
+    align-content: center;
+    align-items: center;
+    justify-items: start;
+    column-gap: var(--space-1);
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+
+  :is(.bg-shop, .bg-between) .bg-standing .bg-portrait {
+    width: 22px;
+    height: 22px;
+    grid-row: span 2;
+  }
+
+  :is(.bg-shop, .bg-between) .bg-standing__name {
+    display: none;
+  }
+
+  .bg-standing__place {
+    grid-row: span 2;
+  }
+
+  .bg-standing__more {
+    font-size: var(--type-xs);
+  }
+
+  /* The swords and the last fight's mark sit on the portrait, clear of the figures beside it. */
+  .bg-standing__next {
+    inset-inline: 0 auto;
+  }
+
+  .bg-standing__last {
+    position: absolute;
+    inset-block-end: 0;
+    inset-inline-start: 0;
+    padding-inline: var(--space-1);
+    border-radius: var(--radius-md);
+    background: var(--bg-raised);
+  }
+
+  .bg-pick {
+    padding: var(--space-3);
+    gap: var(--space-2);
+  }
+
+  /* Four in a row; a power with long words makes the list scroll, so every Pick can be reached. */
+  .bg-heroes {
+    flex: 1;
+    margin-block: 0;
+    gap: var(--space-2);
+    overflow: hidden auto;
+    overscroll-behavior: contain;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-template-rows: minmax(min-content, 1fr);
+  }
+
+  .bg-hero {
+    min-height: auto;
+    padding: var(--space-3);
+    gap: var(--space-1);
+    font-size: var(--type-sm);
+  }
+
+  .bg-hero .bg-portrait {
+    flex: none;
+    width: 56px;
+    height: 56px;
+  }
+
+  .bg-between {
+    gap: var(--space-2);
+    padding: var(--space-2);
+    grid-template-areas: "stand card";
+    grid-template-rows: minmax(0, 1fr);
+    grid-template-columns: 5rem minmax(0, 1fr);
+  }
+
+  .bg-between__card {
+    min-height: 0;
+    gap: var(--space-2);
+    overflow: hidden auto;
+    overscroll-behavior: contain;
+  }
+
+  .bg-between__card .page-title {
+    font-size: var(--type-2xl);
+  }
+
+  .bg-between__card > .bg-portrait {
+    width: 72px;
+    height: 72px;
+  }
+
+  .bg-sum {
+    gap: var(--space-2);
+  }
+
+  .bg-sum .bg-portrait {
+    width: 32px;
+    height: 32px;
+  }
+
+  .bg-sum__damage strong {
+    font-size: var(--type-3xl);
+  }
+
+  .bg-hit .bg-portrait {
+    width: 36px;
+    height: 36px;
+  }
+
+  .bg-augments {
+    gap: var(--space-3);
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .bg-augment {
+    padding: var(--space-3);
+  }
+
+  /* A third of the dialog's width would make a card taller than the window: its height comes from the window. */
+  .bg-find .bg-cell {
+    height: calc(100dvh - 13rem);
+    aspect-ratio: auto;
   }
 }

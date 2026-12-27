@@ -19,6 +19,10 @@
 //! printed in Chinese clamps where its written form has no Chinese words (`zh`). Issue #4601 wrote the words
 //! of the held Infinite Assault set's #235 The Prime Generator.
 //!
+//! Written words may give a card a shorter name than its own ("Shadowreaper" for Mimicked Shadowreaper): the
+//! form's `"names": { "Shadowreaper": "vainglorious-081-3" }` says which card each stands for, so the face
+//! links it as it links a whole name (R279, R9650000). A word for several cards ("a Minion") is no name.
+//!
 //! Only a face printing its catalog text takes a short form (in play #98 prints its rolled power and a Call
 //! to Chaos "???", `power.rs`). In play the Summit prints only its header and the next Ascent line (#814,
 //! R280); a face in play past the preview's limit clamps rather than shrinking its art. Offsets count
@@ -75,7 +79,7 @@ pub fn in_language(form: ShortForm, chinese: bool) -> ShortForm {
 /// R3941001: the words written for a face in the reader's language, `{key}`s unfilled; `None` if none.
 pub fn written_words(def_id: &str, radiant: bool, chinese: bool) -> Option<&'static str> {
     match short_form_of(def_id, radiant)? {
-        ShortForm::Written { en, zh } => {
+        ShortForm::Written { en, zh, .. } => {
             if chinese {
                 zh
             } else {
@@ -236,10 +240,12 @@ mod tests {
         let english_only = ShortForm::Written {
             en: "Draw {draw}.",
             zh: None,
+            names: &[],
         };
         let both = ShortForm::Written {
             en: "Draw {draw}.",
             zh: Some("抽{draw}张牌。"),
+            names: &[],
         };
         assert_eq!(in_language(english_only, false), english_only);
         assert_eq!(in_language(english_only, true), ShortForm::Clamp);

@@ -6,6 +6,7 @@
 //!   lock ([[R1483000]], [[R3500001]]).
 //! - **Release** ([[R2379000]]). **Claim**: burns the seed first ([[R1303001]]), checks off the runtime
 //!   ([[R2560000]]), pays and moves quests ([[R1304001]]) in a task, retried ([[R1688000]]).
+//! - **Answer again** ([[R9566000]]): a claim sent again answers what its first send did.
 //! - **Settle once** ([[R2422000]], [[R3500001]]), and **count** each outcome in its day's `ClaimBucket`.
 //!
 //! Issue and claim answer only while the economy is on ([[R1302006]], [[R1303000]]).
@@ -65,8 +66,13 @@ fn body_of<T: for<'de> Deserialize<'de>>(body: &Value, what: &str) -> Result<T, 
     serde_json::from_value(body.clone()).map_err(|error| bad_request(format!("that is not {what}: {error}")))
 }
 
+/// What a refused claim answers, and its seed keeps once its check refused it ([[R9566000]]).
+fn refusal_answer(reason: ClaimRefusal) -> Value {
+    json!({ "paid": false, "reason": reason })
+}
+
 fn refused(reason: ClaimRefusal) -> ApiResult {
-    Ok(json_response(200, json!({ "paid": false, "reason": reason })))
+    Ok(json_response(200, refusal_answer(reason)))
 }
 
 /// One line per refusal, for looking a claim up: its seed and reason, no account.
@@ -215,9 +221,8 @@ pub async fn delete_seed(app: &Arc<App>, req: Req) -> ApiResult {
 /// `{ paid: true, jlore, xp, jloreCapped, tracks, quests }` for a pass: the game's own pay, its Jlore
 /// short of the game's rate when the day's cap held some back (R1483000), each track it moved and
 /// quest it completed (`economy::rewards::GameEconomy`); 200 `{ paid: false, reason }` for every
-/// refusal, `already_claimed` too when the retention loop's settle of the claim came first
-/// (R2422000); a 500 when every try at the pay fails, the seed burned all the same (R1688000) and its
-/// claim kept for the sweep to pay.
+/// refusal; a seed claimed before answers as its claim settled ([`answer_claimed`], R9566000); a 500 when every try at the pay fails, the seed burned all the same (R1688000) and its
+/// claim kept for the sweep, or the claim sent again, to pay.
 pub async fn post_claim(app: &Arc<App>, req: Req) -> ApiResult {
     let profile = caller_profile(&req)?;
     let claim: ClaimRequest = body_of(&req.body, "a practice game's claim")?;
@@ -237,7 +242,8 @@ pub async fn post_claim(app: &Arc<App>, req: Req) -> ApiResult {
         return refuse_unburned(Ok(tx), &claim.seed, ClaimRefusal::UnknownSeed).await;
     };
     if held.claimed_at.is_some() {
-        return refuse_unburned(Ok(tx), &claim.seed, ClaimRefusal::AlreadyClaimed).await;
+        drop(tx);
+        return answer_claimed(app, &profile.id, &claim.seed, true).await;
     }
     if now - held.issued_at > SEED_TTL_MS {
         return refuse_unburned(Ok(tx), &claim.seed, ClaimRefusal::Expired).await;
@@ -246,39 +252,96 @@ pub async fn post_claim(app: &Arc<App>, req: Req) -> ApiResult {
         .economy_practice_seed_claim(&profile.id, &claim.seed, now, &claimed)
         .await?
     {
-        return refuse_unburned(Ok(tx), &claim.seed, ClaimRefusal::AlreadyClaimed).await;
+        drop(tx);
+        return answer_claimed(app, &profile.id, &claim.seed, true).await;
     }
     tx.commit().await?;
 
     // [[R3500001]]: counted settling before the sweep can see the claim. The seed was unclaimed a
-    // moment ago, so no settle holds it; one that did would be the sweep's, which settles it.
+    // moment ago, so a settle that holds it is a resend's or the sweep's, which settles it.
     let Some(settling) = Settling::enter(app, &held.seed) else {
-        log_refused(&claim.seed, ClaimRefusal::AlreadyClaimed);
-        return refused(ClaimRefusal::AlreadyClaimed);
+        return answer_claimed(app, &profile.id, &claim.seed, false).await;
     };
-    // A task of its own, which outlives a caller that stops waiting (a timeout, a closed tab).
-    let settled = spawn_settle(app, settling, held, claimed, now, true)
+    match settled_answer(app, settling, held, claimed, now, true).await? {
+        Some(answer) => Ok(json_response(200, answer)),
+        // The settle that marked the seed first counted the claim.
+        None => answer_claimed(app, &profile.id, &claim.seed, false).await,
+    }
+}
+
+/// What a paid claim answers, and its seed keeps ([[R9566000]]).
+fn paid_answer(paid: &GameEconomy) -> Value {
+    json!({
+        "paid": true,
+        "jlore": paid.jlore,
+        "xp": paid.xp,
+        "jloreCapped": paid.jlore_capped,
+        "tracks": paid.tracks,
+        "quests": paid.quests,
+    })
+}
+
+/// [`spawn_settle`] waited for, as the claim's answer; `None` when another settle marked the seed first.
+/// Its task outlives a caller that stops waiting (a timeout, a closed tab).
+async fn settled_answer(
+    app: &Arc<App>,
+    settling: Settling,
+    held: PracticeSeed,
+    claim: PracticeClaim,
+    at: i64,
+    live: bool,
+) -> Result<Option<Value>, ApiError> {
+    let settled = spawn_settle(app, settling, held, claim, at, live)
         .await
         .map_err(|error| ApiError::internal(format!("the practice claim's check failed: {error}")))??;
-    match settled {
-        Settlement::Paid(paid) => Ok(json_response(
-            200,
-            json!({
-                "paid": true,
-                "jlore": paid.jlore,
-                "xp": paid.xp,
-                "jloreCapped": paid.jlore_capped,
-                "tracks": paid.tracks,
-                "quests": paid.quests,
-            }),
-        )),
-        Settlement::Refused(reason) => refused(reason),
-        // The settle that marked the seed first counted the claim.
-        Settlement::Already => {
-            log_refused(&claim.seed, ClaimRefusal::AlreadyClaimed);
-            refused(ClaimRefusal::AlreadyClaimed)
+    Ok(match settled {
+        Settlement::Paid(paid) => Some(paid_answer(&paid)),
+        Settlement::Refused(reason) => Some(refusal_answer(reason)),
+        Settlement::Already => None,
+    })
+}
+
+/// [[R9566000]]: the answer to a claim of a seed claimed before: the one its settle kept. An unsettled
+/// claim is waited for while this process settles it, and otherwise settled now from the claim kept with
+/// the seed, never the one resent, as the sweep would settle it. A seed settled with no answer kept, or
+/// claimed before its claim was kept, is `already_claimed`, `counted` or only logged. No transaction is
+/// open through a wait or a settle.
+async fn answer_claimed(app: &Arc<App>, profile_id: &str, seed: &str, mut counted: bool) -> ApiResult {
+    loop {
+        let mut tx = app.db.begin(Some(profile_id)).await?;
+        let Some(mut held) = tx.economy_practice_seed_get(profile_id, seed).await? else {
+            return refuse_unburned(Ok(tx), seed, ClaimRefusal::UnknownSeed).await;
+        };
+        if let Some(answer) = held.settled.take().and_then(|settled| settled.answer) {
+            log_info("practice.claim.replayed", json!({ "seed": seed }));
+            return Ok(json_response(200, answer));
         }
+        // The settle clears the claim it settled.
+        let Some(kept) = held.claim.take() else {
+            if counted {
+                return refuse_unburned(Ok(tx), seed, ClaimRefusal::AlreadyClaimed).await;
+            }
+            log_refused(seed, ClaimRefusal::AlreadyClaimed);
+            return refused(ClaimRefusal::AlreadyClaimed);
+        };
+        tx.commit().await?;
+        let Some(settling) = Settling::enter(app, seed) else {
+            settle_ended(app, seed).await;
+            continue;
+        };
+        if let Some(answer) = settled_answer(app, settling, held, kept, now_ms(), false).await? {
+            return Ok(json_response(200, answer));
+        }
+        counted = false;
     }
+}
+
+/// Resolves once no settle of `seed` runs in this process ([`Settling`]).
+async fn settle_ended(app: &App, seed: &str) {
+    let mut running = app.practice_settles.subscribe();
+    let _ = running
+        .wait_for(|_| !lock(&app.practice_settling).contains(seed))
+        .await;
 }
 
 /// [[R2422000]]: one settle running, counted on `App::practice_settles` from before its task is
@@ -391,6 +454,8 @@ async fn mark_refused(app: &App, profile_id: &str, seed: &str, reason: ClaimRefu
             .economy_practice_seed_settle(profile_id, seed, PracticeOutcome::Refused, at)
             .await?
         {
+            tx.economy_practice_seed_answer(profile_id, seed, &refusal_answer(reason))
+                .await?;
             tx.economy_practice_claim_count(ClaimBucket::Refused(reason), at)
                 .await?;
         }
@@ -421,6 +486,7 @@ async fn pay(
         .economy_practice_seed_settle(&summary.profile_id, seed, PracticeOutcome::Paid, at)
         .await?
     {
+        tx.commit().await?;
         return Ok(None);
     }
     let paid = pay_game_rewards(&mut tx, summary).await?;
@@ -428,6 +494,9 @@ async fn pay(
         tx.last_boards_put(&summary.profile_id, LastBoardKind::Practice, board, summary.at)
             .await?;
     }
+    // R9566000: with the pay it answers for, so a resend is told what was paid.
+    tx.economy_practice_seed_answer(&summary.profile_id, seed, &paid_answer(&paid))
+        .await?;
     // The count last, so the day's row, which every claim shares, is taken after the account's lock
     // and held only until the commit.
     tx.economy_practice_claim_count(ClaimBucket::Paid, at).await?;

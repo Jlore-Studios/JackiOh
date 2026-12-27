@@ -9,6 +9,7 @@
 use std::sync::{Arc, LazyLock, OnceLock};
 
 use indexmap::{IndexMap, IndexSet};
+use jackioh_engine::catalog::IdHash;
 use jackioh_engine::config::{EARLIER_MAX_MANA, WIN_RATE_RECORD_MIN_GAMES};
 use jackioh_engine::effects::{
     SummonFittingArgs, cards_in_card_scope, discover_number, set_cost_mod, set_number, summon_fitting,
@@ -4394,6 +4395,12 @@ pub static KEPT_SCRIPTS: &[KeptScript] = &[
         "fragment:trigor-summons-the-next-one-only-if-it-is-the-first-trigor",
         crate::scripts::training_grounds::c025_trigor::script_before_first_death,
     ),
+    // #9534 (R767000, R9534003): Goetzmann Game Design's pool, before it held the cards' past versions.
+    (
+        c040_goetzmann_game_design::ID,
+        "fragment:goetzmann-game-design-draws-from-the-past",
+        goetzmann_game_design_before_9534,
+    ),
     // #9533 (R9533000): xxFreshJack on the S tier and Busted pool.
     (
         c109_xxfreshjack::ID,
@@ -4768,6 +4775,15 @@ pub(crate) fn manifestor_before_8975() -> CardScripts {
 
 pub(crate) fn certified_throwcon_before_8975() -> CardScripts {
     crate::scripts::vainglorious::c196_certified_throwcon::throwcons(beside_anchor)
+}
+
+/// R767000, R9534003: Goetzmann Game Design before #9534, which drew from current cards alone, built
+/// here to keep its code level (R5558000).
+pub(crate) fn goetzmann_game_design_before_9534() -> CardScripts {
+    CardScripts {
+        base: c040_goetzmann_game_design::design(false, true, false),
+        radiant: c040_goetzmann_game_design::design(true, true, false),
+    }
 }
 
 /// R767000, R2196000: TG #2 before #9070, its target not leaving the Trainer out, built here to keep its
@@ -6024,24 +6040,53 @@ static PAST: LazyLock<IndexMap<&'static str, OnceLock<Vec<Run>>>> =
 /// R3538002: `card`'s runs; `None` for an id the catalog lacks.
 fn runs_of(card: &str) -> Option<&'static [Run]> {
     let (id, runs) = PAST.get_key_value(card)?;
-    Some(runs.get_or_init(|| build_runs(id, &CATALOG[*id])))
+    Some(runs.get_or_init(|| {
+        let from = HISTORY.at(PAST_FROM).unwrap_or(HISTORY.versions.len());
+        build_runs(&HISTORY, id, from, |version, place| {
+            placed(version, id, &CATALOG[*id], place)
+        })
+    }))
 }
 
-/// R3538002: `id`'s runs, `now` its definition in the catalog: one look at each stretch of versions holding it
-/// alike, not at every version.
-fn build_runs(id: &str, now: &CardDef) -> Vec<Run> {
-    let from = HISTORY.at(PAST_FROM).unwrap_or(HISTORY.versions.len());
+/// R3538002: `id`'s runs in `history` from `from` on, `def_at` its definition as a version and a place hold it:
+/// one look at each stretch of versions holding it alike, not at every version.
+fn build_runs(history: &History, id: &str, from: usize, def_at: impl Fn(&str, Place) -> CardDef) -> Vec<Run> {
     let mut runs: Vec<Run> = Vec::new();
-    for (first, last, place) in HISTORY.places_of(id, from) {
+    for (first, last, place) in history.places_of(id, from) {
         if place == Place::Absent {
             continue;
         }
-        let version = &HISTORY.versions[last].version;
-        let mut def = placed(version, id, now, place);
+        let version = &history.versions[last].version;
+        let mut def = def_at(version, place);
         def.id = format!("{id}@{version}");
         push_run(&mut runs, first, last, def);
     }
     runs
+}
+
+/// R3538002, R8459000: each card's past definitions at the build's version, oldest first, held in `PAST`:
+/// what every search of the past reads. Each card's are worked out the first time they are asked for.
+static OWN_PAST: LazyLock<IndexMap<&'static str, OnceLock<Vec<&'static CardDef>>, IdHash>> =
+    LazyLock::new(|| CATALOG.keys().map(|id| (id.as_str(), OnceLock::new())).collect());
+
+/// R3538002: `card`'s past definitions at `version`, `past_ids`' in its order, when `version` is the
+/// build's; `None` for any other, which `past_ids` answers.
+pub fn own_past_defs(card: &str, version: &str) -> Option<&'static [&'static CardDef]> {
+    if version != crate::CATALOG_VERSION {
+        return None;
+    }
+    let Some((id, defs)) = OWN_PAST.get_key_value(card) else {
+        return Some(&[]);
+    };
+    Some(defs.get_or_init(|| {
+        let (Some(runs), Some(own)) = (runs_of(id), HISTORY.at(version)) else {
+            return Vec::new();
+        };
+        past_runs(runs, own, &CATALOG[*id])
+            .into_iter()
+            .map(|run| &run.def)
+            .collect()
+    }))
 }
 
 /// R3538002: `def` (over `first` to `last`) joins the newest run if it plays alike, else opens one.
@@ -6059,13 +6104,13 @@ fn push_run(runs: &mut Vec<Run>, first: usize, last: usize, def: CardDef) {
 /// first, keeping only the latest of runs that play alike each other. Empty for an unknown version.
 /// R8459000: the card then is `catalog.json`'s only for the card itself (not `past`) at the build's version.
 pub fn past_ids(card: &str, version: &str, past: bool) -> Vec<String> {
+    if !past && let Some(defs) = own_past_defs(card, version) {
+        return defs.iter().map(|def| def.id.clone()).collect();
+    }
     let (Some(runs), Some(reference)) = (runs_of(card), HISTORY.at(version)) else {
         return Vec::new();
     };
-    let current = (version == crate::CATALOG_VERSION)
-        .then(|| CATALOG.get(card))
-        .flatten();
-    past_ids_in(runs, reference, past, current)
+    past_ids_in(runs, reference, past, None)
 }
 
 /// `past_ids` over `runs`, `current` the card at the build's version: the card then is the run reaching
@@ -7454,6 +7499,153 @@ mod tests {
         assert!(past_ids("stinkyscapeplus-033", reference, false).is_empty());
         assert!(past_ids("core-013", "v0.0.0-unknown", false).is_empty());
         assert!(past_def("core-013@v0.0.0-unknown").is_none());
+    }
+
+    #[test]
+    fn r3538002_a_run_joins_across_an_absence_and_a_rewording() {
+        let (a, b) = ("core-013", "core-008");
+        let (absent, now) = (Place::Absent, Place::Current);
+        let [p0, p1, p2] = [0, 1, 2].map(Place::Patched);
+        let history = History {
+            versions: (0..9)
+                .map(|at| VersionDelta {
+                    version: format!("v{at}"),
+                    ..VersionDelta::default()
+                })
+                .collect(),
+            cards: IndexMap::from([
+                (
+                    a.to_string(),
+                    [p1, p0, absent, p0, p1, p2, absent, p2, now]
+                        .into_iter()
+                        .enumerate()
+                        .collect(),
+                ),
+                (
+                    b.to_string(),
+                    vec![(1, absent), (2, p0), (3, p1), (4, p0), (5, now)],
+                ),
+            ]),
+            ..History::default()
+        };
+        // Patches 0 and 1 play unlike each other and the catalog's; patch 2 is patch 1 under another name.
+        let read = |card: &str| -> Vec<(usize, usize, String, String)> {
+            build_runs(&history, card, 1, |_, place| {
+                let mut def = CATALOG[card].clone();
+                if let Place::Patched(patch) = place {
+                    def.name = format!("{card} patch {patch}");
+                    def.base.attack = Some(if patch == 0 { 100 } else { 200 });
+                }
+                def
+            })
+            .into_iter()
+            .map(|run| (run.first, run.last, run.def.id, run.def.name))
+            .collect()
+        };
+        let run =
+            |first: usize, last: usize, id: &str, name: &str| (first, last, id.to_string(), name.to_string());
+        assert_eq!(
+            read(a),
+            [
+                run(1, 3, "core-013@v3", "core-013 patch 0"),
+                run(4, 7, "core-013@v7", "core-013 patch 2"),
+                run(8, 8, "core-013@v8", &CATALOG[a].name),
+            ],
+            "v0 is before `from`; v2 and v6 lack the card; patch 2 only renames patch 1"
+        );
+        assert_eq!(
+            read(b),
+            [
+                run(2, 2, "core-008@v2", "core-008 patch 0"),
+                run(3, 3, "core-008@v3", "core-008 patch 1"),
+                run(4, 4, "core-008@v4", "core-008 patch 0"),
+                run(5, 8, "core-008@v8", &CATALOG[b].name),
+            ],
+            "a patch that comes back opens a run; v5 on neither changes nor lacks the card"
+        );
+    }
+
+    #[test]
+    fn r3538002_the_past_table_is_every_versions_definition_in_runs() {
+        let from = HISTORY
+            .versions
+            .iter()
+            .position(|delta| delta.version == PAST_FROM)
+            .expect("the browser's oldest version is carried");
+        // Every version of a few cards read on its own: every card would take minutes.
+        for card in ["core-013", "core-008", "stinkyscape-053", "vainglorious-048"] {
+            let mut runs: Vec<Run> = Vec::new();
+            for at in from..HISTORY.versions.len() {
+                if HISTORY.place(card, at) != Place::Absent {
+                    push_run(&mut runs, at, at, carried_def(card, at));
+                }
+            }
+            let read = |runs: &[Run]| -> Vec<(usize, usize, CardDef)> {
+                runs.iter()
+                    .map(|run| (run.first, run.last, run.def.clone()))
+                    .collect()
+            };
+            assert_eq!(
+                read(runs_of(card).expect("in the catalog")),
+                read(&runs),
+                "{card}"
+            );
+        }
+    }
+
+    #[test]
+    fn r3538002_the_builds_own_past_pool_is_its_past_ids_definitions() {
+        let version = crate::CATALOG_VERSION;
+        let own = HISTORY
+            .versions
+            .iter()
+            .position(|delta| delta.version == version)
+            .expect("the build's version is the newest shipped");
+        let mut held = 0;
+        for (card, now) in CATALOG.iter() {
+            let runs = runs_of(card).expect("in the catalog");
+            let ids = past_ids_in(runs, own, false, Some(now));
+            let defs = own_past_defs(card, version).expect("the build's version");
+            assert_eq!(defs.len(), ids.len(), "{card}");
+            for (def, id) in defs.iter().zip(&ids) {
+                let past = past_def(id).expect("a past definition");
+                assert!(std::ptr::eq(*def, past), "{id}: `PAST`'s own, not a copy");
+            }
+            assert_eq!(past_ids(card, version, false), ids, "{card}");
+            held += ids.len();
+        }
+        assert!(held > 1000, "{held} past definitions");
+        assert_eq!(own_past_defs("no-such-card", version), Some(&[][..]), "no past");
+        assert_eq!(own_past_defs("core-013", "v0.6.2b"), None, "the ids' to answer");
+        assert_eq!(own_past_defs("core-013", "test"), None);
+    }
+
+    #[test]
+    fn r3538002_a_pool_folded_under_an_older_version_reads_that_versions_past() {
+        crate::register_all();
+        let pool = |version: Option<&str>| -> Vec<String> {
+            let shipped = version.map(|version| shipped_catalog(version).expect("carried"));
+            jackioh_engine::with_shipped(shipped, || {
+                let mut ids: Vec<String> =
+                    jackioh_engine::catalog::query_whole(&crate::past_versions_of("core-013"))
+                        .iter()
+                        .map(|def| def.id.clone())
+                        .collect();
+                ids.sort();
+                ids
+            })
+        };
+        let past = |version: &str| {
+            let mut ids = past_ids("core-013", version, false);
+            ids.sort();
+            ids
+        };
+        let folded = pool(Some("v0.6.2b"));
+        assert_eq!(folded, past("v0.6.2b"));
+        assert_eq!(folded.len(), 2, "{folded:?}");
+        let own = pool(None);
+        assert_eq!(own, past(crate::CATALOG_VERSION));
+        assert!(own.len() > folded.len(), "{own:?}");
     }
 
     /// R3574001: its own declaration first: `stinkyscape-053@v0.5.8b` declares `damage` while its covering

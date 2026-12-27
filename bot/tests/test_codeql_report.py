@@ -1,5 +1,5 @@
 """CodeQL's report (.github/ci/codeql_report.py, #9289): each new critical or high alert outside test
-code becomes one issue for a person, once; and as the repository is public and its alerts are not,
+code becomes one issue for the night bot, once; and as the repository is public and its alerts are not,
 nothing an issue or a run's log says gives away what an alert found."""
 
 from __future__ import annotations
@@ -11,6 +11,7 @@ import json
 import os
 import re
 import sys
+import tempfile
 import unittest
 from pathlib import Path
 from unittest import mock
@@ -123,11 +124,99 @@ class FiledTests(unittest.TestCase):
         for part in ("repos/o/r/issues?", "state=all&", "creator=github-actions%5Bbot%5D&"):
             self.assertIn(part, issues)
 
-    def test_an_issue_is_labelled_for_a_person_and_assigned(self):
-        github = GitHub([alert(1)])
+    def test_an_alerts_own_issue_is_queued_for_the_night_bot(self):
+        github = GitHub([alert(1, "critical"), alert(2)])
+        play(github)
+        self.assertEqual(github.flag("--label"), [["architecture", "bot:build"]] * 2)
+        self.assertEqual(github.flag("--assignee"), [[], []])
+
+    def test_an_issue_that_lists_many_is_a_persons_and_assigned(self):
+        github = GitHub([alert(n) for n in range(1, codeql_report.CAP + 2)])
         play(github)
         self.assertEqual(github.flag("--label"), [["architecture", "human"]])
         self.assertEqual(github.flag("--assignee"), [["ann,bo"]])  # #6078
+
+
+#: A crate whose `app.rs` is live but for its inline tests, and whose `app_tests.rs`, and `help.rs` under it, only
+#: tests compile; `kit.rs` is live under a feature, `both.rs` in the binary, and `moved.rs` is not `#[path]`'s file.
+CRATE = {
+    "crates/a/src/lib.rs": """mod app;
+#[cfg(test)]
+mod app_tests;
+#[cfg(any(test, feature = "testkit"))]
+pub mod kit;
+#[cfg(test)]
+mod both;
+#[cfg(test)]
+#[path = "elsewhere.rs"]
+mod moved;
+""",
+    "crates/a/src/main.rs": "mod both;\n",
+    "crates/a/src/app.rs": """fn live() {
+    go();
+}
+
+#[cfg(test)]
+#[expect(clippy::all, reason = "why")]
+mod tests {
+    fn helper() {
+        go();
+    }
+}
+
+fn live_too() {}
+""",
+    "crates/a/src/app_tests.rs": "mod help;\n\nfn helper() {}\n",
+    "crates/a/src/app_tests/help.rs": "fn help() {}\n",
+    "crates/a/src/kit.rs": "fn kit() {}\n",
+    "crates/a/src/both.rs": "fn both() {}\n",
+    "crates/a/src/moved.rs": "fn moved() {}\n",
+    "crates/a/src/stray.rs": "fn stray() {}\n",
+    "crates/a/src/open.rs": "#[cfg(test)]\nmod tests {\n    fn no_end() {}\n",
+    "crates/a/tests/all/main.rs": "fn whole() {}\n",
+}
+
+
+class RustTestCodeTests(unittest.TestCase):
+    def setUp(self):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.root = Path(folder.name)
+        for path, text in CRATE.items():
+            (self.root / path).parent.mkdir(parents=True, exist_ok=True)
+            (self.root / path).write_text(text, encoding="utf-8")
+
+    def test_only_code_that_only_tests_compile_is_test_code(self):
+        for path, line, expected in (
+            ("crates/a/src/app.rs", 2, False), ("crates/a/src/app.rs", 9, True), ("crates/a/src/app.rs", 11, True),
+            ("crates/a/src/app.rs", 13, False),
+            ("crates/a/src/app_tests.rs", 3, True), ("crates/a/src/app_tests/help.rs", 1, True),
+            ("crates/a/tests/all/main.rs", 1, True),
+            # Live somewhere, or not to be told: filed.
+            ("crates/a/src/kit.rs", 1, False), ("crates/a/src/both.rs", 1, False), ("crates/a/src/moved.rs", 1, False),
+            ("crates/a/src/stray.rs", 1, False), ("crates/a/src/open.rs", 3, False), ("crates/a/src/lib.rs", 1, False),
+            ("crates/a/src/gone.rs", 1, False), ("apps/web/tests/a.rs", 1, False), ("", 0, False),
+        ):
+            with self.subTest(path=path, line=line):
+                self.assertIs(codeql_report.rust_test_code(self.root, path, line), expected)
+
+    def at(self, number, line, commit="abc"):
+        found = alert(number)
+        found["most_recent_instance"].update(
+            commit_sha=commit, location={"path": "crates/a/src/app.rs", "start_line": line})
+        return found
+
+    def test_an_alert_in_rust_test_code_is_left_out_and_counted_without_its_place(self):
+        github = GitHub([self.at(1, 2), self.at(2, 9), self.at(3, 9, commit="another"), self.at(4, 9, commit=None)])
+        with mock.patch.object(codeql_report, "ROOT", self.root), mock.patch.dict(os.environ, {"GITHUB_SHA": "abc"}):
+            printed = play(github)
+        # A line of another commit may be anything in this one, so 3 and 4 are filed.
+        self.assertEqual(github.about(), [[1], [3], [4]])
+        self.assertIn("Left out 1 new alert(s) in Rust test code.", printed)
+        self.assertNotIn("app.rs", printed)
+
+    def test_the_job_checks_out_the_rust_it_looks_alerts_up_in(self):
+        self.assertRegex(workflow("codeql.yml"), r"sparse-checkout: \|\n +\.github/ci\n +crates\n")
 
 
 class CapTests(unittest.TestCase):

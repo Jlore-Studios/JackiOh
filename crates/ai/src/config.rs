@@ -1035,7 +1035,7 @@ pub const ACTIVATION_LINE_WAIVED: &[(&str, &str)] = &[
     (
         "vainglorious-004-4",
         "a token VG #4 Mobile Losers and VG #166 Roll Lock: Support summon onto the field without Rush, so its \
-         Activate Attack waits on an attack it does not have the turn it lands (R5865208), the turn a listing \
+         Alt-Attack waits on an attack it does not have the turn it lands (R5865208), the turn a listing \
          reads; Hard casts Mobile Losers by its text: vg_r_losers_shop.rs's scene (R7995000)",
     ),
     (
@@ -1209,7 +1209,7 @@ pub const ACTIVATION_LINE_WAIVED: &[(&str, &str)] = &[
     ),
     (
         "vainglorious-172",
-        "an Activate Attack (R5865208), barred the turn it lands as an attack is, for it has no Rush: no line uses it the turn it lands, so a listing (R5679001) would mark none",
+        "an Alt-Attack (R5865208), barred the turn it lands as an attack is, for it has no Rush: no line uses it the turn it lands, so a listing (R5679001) would mark none",
     ),
     (
         "vainglorious-180",
@@ -1504,8 +1504,8 @@ pub struct EvalWeights {
     /// it, as `falls_to_first_strike` reads a First Strike one. An attacker the strike back destroys still
     /// lands that hit (R59) but none of its later swings (R636), and the wounds and popped shield a strike
     /// back leaves carry to its next swing; a Ranged attacker takes none from a non-Ranged Taunt (R783000).
-    /// A Frenzy attacker that destroys the Taunt it attacked and survives has its swings back to
-    /// `attacks_per_turn` (R3543003); an exiling hit's removal and a Cleave splash's kill free none. Off,
+    /// A Frenzy attacker that destroys the Taunt it attacked and survives has one swing back, never past
+    /// `attacks_per_turn` (R3543003, R9659000); an exiling hit's removal and a Cleave splash's kill free none. Off,
     /// every swing counts and Frenzy frees none.
     pub strike_back_survival_read: bool,
     /// R4805000, #4805: whether the Taunt walk of `damage_past_taunts_with` (so `face_threat`, `ready_gap`

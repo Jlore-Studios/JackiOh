@@ -305,6 +305,8 @@ const TRIGGERS: readonly TriggerTermId[] = [
   "Quickdraw",
   "Float",
   "Activate",
+  // Issue #9658: Vainglorious's Alt-Attack (R5865208).
+  "Alt-Attack",
   "When this awakens",
   "When launched",
   "Evolves when",

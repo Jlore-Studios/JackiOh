@@ -1,6 +1,7 @@
 //! Matchmaking (BUILD M7-T3, SPEC §9.5) in three modes (R257): Best of 1, Conquest (a trio played as a
 //! series, R330, `series.rs`) and All Random (R258); a ticket pairs only within its mode. Pairing runs on
-//! enqueue plus a sweeper, the window widening every 10 s up to `MAX_FAIR_GAP` (R640001), in R166's order.
+//! enqueue plus a sweeper, one sweep at a time (R9573000), the window widening every 10 s up to `MAX_FAIR_GAP`
+//! (R640001), in R166's order.
 //! R1453: with `LADDER_BOTS=on`, a ticket past its fallback time with no person to pair with gets a
 //! ladder bot (for Conquest a series, R641000); R1555000: a queue with no ticket kicks off one match
 //! between two grinding bots.
@@ -10,11 +11,12 @@
 //! series is made, so racing matchers cannot pair a ticket twice. Routes (SURFACE §11.2): `POST`/`DELETE
 //! /api/queue` and `GET /api/queue/population` (R640002).
 
-use std::sync::{Arc, LazyLock, Mutex};
+use std::sync::{Arc, LazyLock, Mutex, MutexGuard};
 use std::time::Duration;
 
 use indexmap::{IndexMap, IndexSet};
 use serde_json::{Value, json};
+use tokio::sync::oneshot;
 
 use jackioh_engine::{Format, FormatPick, LeanPick, WinRateTable};
 use jackioh_shared::formats::{formats_pair, resolve_format};
@@ -26,14 +28,15 @@ use crate::api::decks::{
     FrozenChoice, ModeChoiceInput, already_in_match, assert_free_to_play, format_played, freeze_choice,
     read_mode_choice,
 };
-use crate::api::http::{ApiError, ApiErrorCode, ApiResult, Req, bad_request, json};
+use crate::api::http::{ApiError, ApiErrorCode, ApiResult, Req, bad_request, json, lock};
 use crate::api::series::start_series;
 use crate::app::{App, now_ms};
 use crate::bot_api::people_store::QueueTerms;
 use crate::config::{
-    BOT_RECENT_OPPONENTS, BOT_VS_BOT_MAX_LIVE, MATCHMAKER_SWEEP_INTERVAL_SECONDS, MS_PER_SECOND,
-    QUEUE_READOUT_CACHE_TTL_SECONDS, QUEUE_READOUT_WINDOW_SECONDS, QUEUE_TICKET_STALE_MS,
-    QUEUE_WAIT_MIN_SAMPLES, QUEUE_WAIT_QUANTILE, QUEUE_WAIT_STEP_SECONDS, SEAT_COIN_LABEL, rating_window,
+    API_REQUEST_TIMEOUT_SECONDS, BOT_RECENT_OPPONENTS, BOT_VS_BOT_MAX_LIVE,
+    MATCHMAKER_SWEEP_INTERVAL_SECONDS, MS_PER_SECOND, QUEUE_JOIN_WAIT_MS, QUEUE_READOUT_CACHE_TTL_SECONDS,
+    QUEUE_READOUT_WINDOW_SECONDS, QUEUE_TICKET_STALE_MS, QUEUE_WAIT_MIN_SAMPLES, QUEUE_WAIT_QUANTILE,
+    QUEUE_WAIT_STEP_SECONDS, SEAT_COIN_LABEL, rating_window,
 };
 use crate::db::store::{
     BotRow, FrozenTrio, MatchSeat, PerMode, Profile, QueueMode, SeriesRow, StartMatchInput, StoreError,
@@ -182,39 +185,82 @@ fn take_seat_pin_for_pair(a: &Ticket, b: &Ticket) -> Option<bool> {
 
 /// R897000, R9028000: when each player of an open ticket was last heard from (epoch ms), under
 /// [`presence_key`]. Every signed-in request refreshes its caller's profile, and a token's queue requests
-/// its own id, so a silent player's ticket expires before it can seat anyone. One per `App`.
+/// its own id, so a silent player's ticket expires before it can seat anyone. R9574000: a request the server
+/// has not answered yet holds its key, however long it takes. One per `App`.
 pub struct QueuePresence {
     born: i64,
-    heard: Mutex<IndexMap<String, i64>>,
+    seen: Mutex<Seen>,
+}
+
+/// One lock over both halves, so no sweep reads a key between its hold's end and the touch that ends it.
+#[derive(Default)]
+struct Seen {
+    heard: IndexMap<String, i64>,
+    held: IndexMap<String, Held>,
+}
+
+/// One key's requests in flight, and when the newest of them began (epoch ms).
+struct Held {
+    requests: usize,
+    newest: i64,
+}
+
+impl Seen {
+    /// R9574000: a hold counts until the client itself has given the request up, so a connection that died
+    /// midway keeps no ticket for good.
+    fn holds(&self, key: &str, now: i64) -> bool {
+        self.held
+            .get(key)
+            .is_some_and(|held| now - held.newest <= API_REQUEST_TIMEOUT_SECONDS * MS_PER_SECOND)
+    }
 }
 
 impl QueuePresence {
     pub fn new() -> QueuePresence {
         QueuePresence {
             born: now_ms(),
-            heard: Mutex::new(IndexMap::new()),
+            seen: Mutex::new(Seen::default()),
         }
     }
 
-    pub fn touch(&self, key: &str, now: i64) {
-        self.heard
-            .lock()
-            .unwrap_or_else(|poisoned| poisoned.into_inner())
-            .insert(key.to_string(), now);
+    fn seen(&self) -> MutexGuard<'_, Seen> {
+        self.seen.lock().unwrap_or_else(|poisoned| poisoned.into_inner())
     }
 
+    pub fn touch(&self, key: &str, now: i64) {
+        self.seen().heard.insert(key.to_string(), now);
+    }
+
+    /// R9574000: `key`'s request is in flight until the guard drops, which touches it.
+    pub fn hold(&self, key: &str) -> PresenceHold<'_> {
+        let now = now_ms();
+        self.seen()
+            .held
+            .entry(key.to_string())
+            .and_modify(|held| {
+                held.requests += 1;
+                held.newest = now;
+            })
+            .or_insert(Held {
+                requests: 1,
+                newest: now,
+            });
+        PresenceHold {
+            presence: self,
+            key: key.to_string(),
+            heard: true,
+        }
+    }
+
+    /// Forgets when `key` was heard from; a request it has in flight still holds it.
     pub fn forget(&self, key: &str) {
-        self.heard
-            .lock()
-            .unwrap_or_else(|poisoned| poisoned.into_inner())
-            .shift_remove(key);
+        self.seen().heard.shift_remove(key);
     }
 
     /// Forgets every entry silent for a window, but those `open` tickets are judged by.
     pub fn sweep(&self, now: i64, open: &IndexSet<&str>) {
-        self.heard
-            .lock()
-            .unwrap_or_else(|poisoned| poisoned.into_inner())
+        self.seen()
+            .heard
             .retain(|key, heard| now - *heard <= QUEUE_TICKET_STALE_MS || open.contains(key.as_str()));
     }
 
@@ -223,11 +269,47 @@ impl QueuePresence {
     }
 
     pub fn last_heard(&self, key: &str) -> Option<i64> {
-        self.heard
-            .lock()
-            .unwrap_or_else(|poisoned| poisoned.into_inner())
-            .get(key)
-            .copied()
+        self.seen().heard.get(key).copied()
+    }
+
+    /// R897000, R9574000: whether `key`, whose ticket was enqueued at `enqueued_at`, has no request in flight
+    /// and has been silent for longer than `QUEUE_TICKET_STALE_MS`. One never heard from gets `enqueued_at`'s
+    /// grace.
+    fn stale(&self, key: &str, enqueued_at: i64, now: i64) -> bool {
+        let seen = self.seen();
+        let heard = seen.heard.get(key).copied().unwrap_or(enqueued_at);
+        !seen.holds(key, now) && now - heard > QUEUE_TICKET_STALE_MS
+    }
+}
+
+/// R9574000: one request in flight ([`QueuePresence::hold`]). It ends on drop, so an answer, an early error
+/// and a request cut off midway all count as heard from then.
+#[must_use = "the hold ends as soon as it is dropped"]
+pub struct PresenceHold<'a> {
+    presence: &'a QueuePresence,
+    key: String,
+    heard: bool,
+}
+
+impl PresenceHold<'_> {
+    /// Ends the hold without a touch: the request was refused, and a refused request keeps no ticket.
+    pub fn end_unheard(mut self) {
+        self.heard = false;
+    }
+}
+
+impl Drop for PresenceHold<'_> {
+    fn drop(&mut self) {
+        let mut seen = self.presence.seen();
+        if self.heard {
+            seen.heard.insert(self.key.clone(), now_ms());
+        }
+        if let Some(held) = seen.held.get_mut(&self.key) {
+            held.requests -= 1;
+            if held.requests == 0 {
+                seen.held.shift_remove(&self.key);
+            }
+        }
     }
 }
 
@@ -809,10 +891,11 @@ async fn cancel_fenced(app: &Arc<App>, ticket: &Ticket, now: i64) -> Result<bool
 
 /// One pairing sweep. R166: the oldest ticket is paired first, against the oldest opponent its window
 /// admits, not the closest in rating; ties break on ticket id. A failed claim or start is logged
-/// (`queue.start_failed`) and the sweep moves on; only its opening reads and its cancels can make it `Err`.
+/// (`queue.start_failed`) and the sweep moves on; only its opening reads, its cancels and the bots' roster read
+/// can make it `Err`.
 /// R5159000: an open ticket of another catalog version is canceled first. R8774000: so, before any pair, is
-/// a token's ticket its token can no longer play. R5418000: an enqueue awaits it through
-/// `app::spawn_start`; the matchmaker loop calls it directly.
+/// a token's ticket its token can no longer play. Only [`shared_sweep`]'s runner calls it (R9573000), so a
+/// process runs one at a time; tests call it directly.
 pub async fn try_pair(app: &Arc<App>) -> Result<SweepReport, ApiError> {
     let now = now_ms();
     let mut tx = app.db.begin(None).await?;
@@ -872,14 +955,13 @@ pub async fn try_pair(app: &Arc<App>) -> Result<SweepReport, ApiError> {
 
     // R897000: a ticket unheard from for over `QUEUE_TICKET_STALE_MS` leaves the sweep before pairing, so an
     // absent player is never seated nor takes a phantom ranked loss. A player never heard from gets
-    // `enqueued_at`'s grace. R9028000: a token's ticket is judged by its token's requests alone.
-    let (stale, live): (Vec<Ticket>, Vec<Ticket>) = open.into_iter().partition(|ticket| {
-        let heard = app
-            .queue_presence
-            .last_heard(presence_key(ticket, &terms))
-            .unwrap_or(ticket.enqueued_at);
-        now - heard > QUEUE_TICKET_STALE_MS
-    });
+    // `enqueued_at`'s grace. R9028000: a token's ticket is judged by its token's requests alone. R9574000: a
+    // player whose request is in flight is not absent.
+    let gone = |ticket: &Ticket| {
+        app.queue_presence
+            .stale(presence_key(ticket, &terms), ticket.enqueued_at, now)
+    };
+    let (stale, live): (Vec<Ticket>, Vec<Ticket>) = open.into_iter().partition(gone);
     open = live;
     // R8775000: a restarted server cancels nothing until it has listened one window; until then a stale
     // ticket stays open and only sits this sweep out. A claim landed since stands (`tickets_cancel` closes
@@ -889,6 +971,11 @@ pub async fn try_pair(app: &Arc<App>) -> Result<SweepReport, ApiError> {
     if !stale.is_empty() && app.queue_presence.expiry_due(now) {
         tx.commit().await?;
         for ticket in &stale {
+            // R9574000: the cancels before this one took time, so a ticket heard from since stays open and
+            // sits this sweep out.
+            if !gone(ticket) {
+                continue;
+            }
             // Fenced (R6313000): a newer server holds the seats, and its sweep judges this ticket.
             if cancel_fenced(app, ticket, now).await? {
                 forget_e2e_holds(&ticket.id);
@@ -975,13 +1062,23 @@ pub async fn try_pair(app: &Arc<App>) -> Result<SweepReport, ApiError> {
                 Some(held_win_rates(app, &mut win_rates).await)
             };
             let match_id = new_uuid();
+            // R9575000: before the claim, whose ticket already names the match to a join being answered.
+            let _starting = app.matches.starting(&match_id, &[&a.profile_id, &b.profile_id]);
             // §9.5: "both tickets are claimed in one atomic statement". Everything before this is a
             // guess; only a `true` here gives this process the right to create a match.
             let claimed: Result<bool, ApiError> = async {
                 let mut tx = app.db.begin(None).await?;
                 // R1523000: a server a newer one has fenced claims nothing; both stay open for its sweep.
                 tx.seats_fence(app.seats.epoch()).await?;
-                let won = tx.tickets_claim_pair(&a.id, &b.id, &match_id, now).await?;
+                let won = match tx.tickets_claim_pair(&a.id, &b.id, &match_id, now).await {
+                    Ok(won) => won,
+                    // R9573000: a claim that lost to another server's by a deadlock wrote nothing.
+                    Err(StoreError::Deadlock) => {
+                        tracing::info!(event = "queue.claim_deadlocked", tickets = %json_list(&[a.id.clone(), b.id.clone()]));
+                        return Ok(false);
+                    }
+                    Err(error) => return Err(error.into()),
+                };
                 tx.commit().await?;
                 Ok(won)
             }
@@ -998,13 +1095,21 @@ pub async fn try_pair(app: &Arc<App>) -> Result<SweepReport, ApiError> {
                     });
                     taken.insert(a.id.clone());
                     taken.insert(b.id.clone());
-                    continue;
+                    break;
                 }
             };
             if !won {
                 // Another matcher took one: never create a match for a ticket we did not claim.
-                let still = one_tx!(app.db, |t| t.tickets_get(&a.id).await?)?;
-                if still.is_none_or(|ticket| ticket.status != TicketStatus::Open) {
+                let still: Result<Option<Ticket>, StoreError> =
+                    async { one_tx!(app.db, |t| t.tickets_get(&a.id).await?) }.await;
+                let open = match still {
+                    Ok(still) => still.is_some_and(|ticket| ticket.status == TicketStatus::Open),
+                    Err(error) => {
+                        tracing::warn!(event = "queue.reread_failed", ticketId = %a.id, message = %error);
+                        false
+                    }
+                };
+                if !open {
                     taken.insert(a.id.clone());
                     break;
                 }
@@ -1030,7 +1135,7 @@ pub async fn try_pair(app: &Arc<App>) -> Result<SweepReport, ApiError> {
                         ticket_ids: vec![a.id.clone(), b.id.clone()],
                         error,
                     });
-                    continue;
+                    break;
                 }
             }
         }
@@ -1086,6 +1191,11 @@ async fn pair_with_bots(
     let mut busy: IndexSet<String> = bot_busy.into_iter().collect();
     let mut made = 0;
     for ticket in due {
+        // R9573000: the recent opponents only narrow the choice, so with no bot free for this ticket they are
+        // not read.
+        if choose_bot(ticket, &bots, &[], &busy, hour, &app.catalog.version).is_none() {
+            continue;
+        }
         let recent = {
             let mut tx = app.db.begin(Some(&ticket.profile_id)).await?;
             let recent = tx
@@ -1129,6 +1239,10 @@ async fn pair_with_bots(
         ) else {
             continue;
         };
+        // R9575000: as for a pair.
+        let _starting = app
+            .matches
+            .starting(&match_id, &[&ticket.profile_id, &bot.profile_id]);
         let claimed: Result<bool, ApiError> = async {
             let mut tx = app.db.begin(None).await?;
             tx.seats_fence(app.seats.epoch()).await?;
@@ -1529,6 +1643,92 @@ pub async fn kick_off_bot_match(app: &Arc<App>, now: i64) -> Result<Option<Strin
     Ok(Some(match_id))
 }
 
+/// What a sweep answers everyone who asked for it (R9573000).
+type SweepAnswer = Result<Arc<SweepReport>, ApiError>;
+
+/// R9573000: the process's pairing sweeps, one at a time. One per `App`.
+#[derive(Default)]
+pub struct QueueSweeps {
+    state: Mutex<SweepState>,
+}
+
+#[derive(Default)]
+struct SweepState {
+    /// A runner ([`run_sweeps`]) is at work, so it takes whoever asks next.
+    running: bool,
+    /// Who asked since the last sweep began.
+    asked: Vec<oneshot::Sender<SweepAnswer>>,
+}
+
+/// R9573000: asks for a sweep that begins after this call, so one that reads every ticket already inserted. A
+/// sweep already running may have read the queue before, so it does not answer; whoever asks while it runs
+/// shares the next. R5418000: the sweeps run on a task of their own, so they go on when nobody waits any more
+/// (a request cut off, the loop aborted) and the shutdown drain waits for them.
+fn ask_sweep(app: &Arc<App>) -> oneshot::Receiver<SweepAnswer> {
+    let (asked, answer) = oneshot::channel();
+    let start = {
+        let mut state = lock(&app.queue_sweeps.state);
+        state.asked.push(asked);
+        !std::mem::replace(&mut state.running, true)
+    };
+    if start {
+        crate::app::spawn_start(app, run_sweeps(Arc::clone(app)));
+    }
+    answer
+}
+
+/// Sweeps until nobody has asked for another.
+async fn run_sweeps(app: Arc<App>) {
+    loop {
+        let asked = {
+            let mut state = lock(&app.queue_sweeps.state);
+            if state.asked.is_empty() {
+                state.running = false;
+                return;
+            }
+            std::mem::take(&mut state.asked)
+        };
+        let sweep_app = Arc::clone(&app);
+        // Its own task: a panic ends this sweep alone, and whoever waits is answered.
+        let answer = match tokio::spawn(async move { Box::pin(try_pair(&sweep_app)).await }).await {
+            Ok(swept) => swept.map(Arc::new),
+            Err(error) => Err(ApiError::internal(format!("the sweep stopped: {error}"))),
+        };
+        if let Err(error) = &answer {
+            tracing::warn!(event = "queue.sweep_failed", message = %error.message);
+        }
+        for waiting in asked {
+            // One cut off has stopped listening.
+            let _ = waiting.send(answer.clone());
+        }
+    }
+}
+
+/// R9573000: [`ask_sweep`], awaited to its end.
+async fn shared_sweep(app: &Arc<App>) -> SweepAnswer {
+    ask_sweep(app)
+        .await
+        .unwrap_or_else(|_| Err(ApiError::internal("the sweep stopped")))
+}
+
+/// What a join learned of its sweep.
+pub(crate) enum JoinSweep {
+    /// It ended; its report, or none when it failed.
+    Ended(Option<Arc<SweepReport>>),
+    /// It still runs, `QUEUE_JOIN_WAIT_MS` on.
+    Running,
+}
+
+/// R9573000: the sweep a join runs, waited for at most `QUEUE_JOIN_WAIT_MS`. A sweep that failed is logged by
+/// its runner and is not the join's failure: the ticket is queued.
+pub(crate) async fn sweep_for_join(app: &Arc<App>) -> JoinSweep {
+    let wait = Duration::from_millis(QUEUE_JOIN_WAIT_MS as u64);
+    match tokio::time::timeout(wait, shared_sweep(app)).await {
+        Ok(answer) => JoinSweep::Ended(answer.ok()),
+        Err(_) => JoinSweep::Running,
+    }
+}
+
 /// §9.5: "Pairing runs on enqueue plus a sweeper every few seconds" (R108,
 /// `MATCHMAKER_SWEEP_INTERVAL_SECONDS`); `app.rs` spawns it (SURFACE §11.2). A sweep starts one interval
 /// after the last, on tokio's clock, so a test drives it with `tokio::time::advance`.
@@ -1541,7 +1741,7 @@ pub async fn run_matchmaker(app: Arc<App>) {
         if let Err(error) = crate::bots::pool::release_stale_starts(&app, now_ms()).await {
             tracing::warn!(event = "bots.start.release_failed", message = %error);
         }
-        if let Err(error) = failing.track(try_pair(&app).await) {
+        if let Err(error) = failing.track(shared_sweep(&app).await) {
             tracing::warn!(event = "matchmaker.sweep_failed", message = %error.message);
         }
         // R7861005: the arena's queue, paired or filled by a house bot on the same beat.
@@ -1563,8 +1763,8 @@ pub async fn run_matchmaker(app: Arc<App>) {
 // ---- Routes ----
 
 /// `POST /api/queue` (active, §9.4's gate: a pending account gets 403 before this runs): §9.5's enqueue,
-/// pairing in the request so a player who pairs at once learns it from the response; the sweep runs on a
-/// task the request awaits (R5418000). Takes `&Arc<App>` where SURFACE §11.2 writes `&App`, as
+/// pairing in the request so a player who pairs at once learns it from the response; the sweep is shared and
+/// waited for at most `QUEUE_JOIN_WAIT_MS` (R5418000, R9573000). Takes `&Arc<App>` where SURFACE §11.2 writes `&App`, as
 /// `Registry::start` does.
 pub async fn enqueue(app: &Arc<App>, req: Req) -> ApiResult {
     enqueue_route(app, req).await
@@ -1585,19 +1785,31 @@ async fn enqueue_route(app: &Arc<App>, req: Req) -> ApiResult {
         return Err(bad_request("the unranked queue is not open"));
     }
     let ticket = enqueue_ticket(app, &profile, &choice, seed, seat, &TicketTerms::person(ranked)).await?;
-    // R5418000: the sweep pairs every open ticket and each claimed pair's start takes several commits. It
-    // runs on a task of its own (R5296000's), so a request cut off midway leaves each pair started or
-    // undone by `start_paired_match`'s cleanup.
-    let sweep_app = Arc::clone(app);
-    let report = crate::app::spawn_start(app, async move { try_pair(&sweep_app).await })
-        .await
-        .map_err(|error| ApiError::internal(format!("the sweep stopped: {error}")))??;
+    // R640002: no count of open tickets, which would tell a lone queuer that a bot came.
+    let answer = |status: TicketStatus, match_id: Option<String>, series_id: Option<String>| {
+        json(
+            200,
+            json!({
+                "ticketId": ticket.id,
+                "status": status,
+                "matchId": match_id,
+                "seriesId": series_id,
+                "mode": ticket.mode,
+            }),
+        )
+    };
+    let report = match sweep_for_join(app).await {
+        JoinSweep::Ended(report) => report,
+        // R9573000: `open` unread. A ticket claimed by now may name a game that is not live yet (R5351000); the
+        // waiting client's poll finds it once it is.
+        JoinSweep::Running => return Ok(answer(TicketStatus::Open, None, None)),
+    };
     if let Some(own) = report
-        .failed
-        .into_iter()
+        .iter()
+        .flat_map(|report| &report.failed)
         .find(|failure| failure.ticket_ids.iter().any(|id| id == &ticket.id))
     {
-        return Err(own.error);
+        return Err(own.error.clone());
     }
 
     let mut tx = app.db.begin(None).await?;
@@ -1618,17 +1830,7 @@ async fn enqueue_route(app: &Arc<App>, req: Req) -> ApiResult {
         None
     };
     tx.commit().await?;
-    // R640002: no count of open tickets, which would tell a lone queuer that a bot came.
-    Ok(json(
-        200,
-        json!({
-            "ticketId": ticket.id,
-            "status": status,
-            "matchId": match_id,
-            "seriesId": series_id,
-            "mode": ticket.mode,
-        }),
-    ))
+    Ok(answer(status, match_id, series_id))
 }
 
 /// `DELETE /api/queue` (active): leaving the queue, idempotent. R167: the sweeper (R108) can pair a

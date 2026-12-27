@@ -293,6 +293,13 @@ panel, `alert` marks a failure after the player's own act, and `children` add a 
 never shows its own "the server answered N" (`net/api.ts`' `bodylessMessage`): the status alone goes on the quiet
 line. `test/failed.ts`' `expectLoadFailed` holds a screen's test to the shape.
 
+A lazy part drawn over a screen has a boundary of its own, `failed/PanelErrorBoundary.tsx` (#9582), so a failed
+download takes the part alone: the Friends drawer's dialog says "Your friends didn't load." with Try again, and
+the menu or match under it stays. Try again calls the chunk's `load()` before the remount, since `lazy()` keeps its
+rejection; on an outdated build the dialog offers Reload instead, never over a board (R9582000). `lazy-parts.test.ts`
+fails on a `<Suspense>`, `lazy()` part or `routeChunk` `Screen` with no boundary above it in its file, unless a row
+of its table says why it is safe.
+
 The 404 is a small game (R3119000, #3119). `main.tsx`'s `NotFound` keeps its words, its `not-found` and
 `not-found-home` testids and its shell panel, and adds `notfound/NotFoundPlay.tsx`, a lazy chunk off the first load (#6061): `GlitchPath`
 names the path in
@@ -334,7 +341,7 @@ nothing. An older answer is drawn and read again as above. A fold of a write's a
 `expireRead` ends freshness and keeps the value (a quest falling due), and a gate or a poll that only finished a
 read keeps it with `keepRead`, which is no write. `apiRequest` shares a `GET` of one path and token while it is out
 (one fetch, on its own controller that the last caller to abort aborts); a write is never shared. `writeEpoch`
-counts every request with an `Idempotency-Key` that settles (a spend, or a puzzle try, R9529000) and every `rememberRead`, fold, `forgetRead` and
+counts every request with an `Idempotency-Key` that settles (a spend, a puzzle try, R9529000, or a daily seek, R9566000) and every `rememberRead`, fold, `forgetRead` and
 `clearReadCache`: a read asked after it moved never joins an earlier one, and one that finished after it moved is
 not kept. A write that changes a kept read without carrying it drops it (`forgetRead`; `forgetPaidReads` for a
 game's paid result, which `announceWallet()` with no balance calls; it also has the mounted ownership providers read the owned cosmetics again, `forgetOwnedCosmetics`, R4780000), and a dev tool's success empties the cache.
@@ -482,6 +489,10 @@ each have a soft sound (`audio/sfx.ts`), and lifting a card buzzes a phone (`hap
 deal), effects off is `calm` (the sounds stay, the flourishes go), the rest `full`. `Game.tsx` writes it as
 `data-card-motion` and board.css reads it.
 
+**A match just paired may still be starting** (R9575000). A 4403 or 4404 before `/match/<id>` has shown a view reads the
+account, and while it still names the match `game/net.ts` opens the socket again on its backoff, `MATCH_JOIN_RETRIES`
+times at most, still "Joining the match…"; `match-refused` shows once it does not.
+
 **Back in a live online match asks first** (R2479000). While `/match/<id>` shows a view with no result on a socket neither voided nor refused, `routes/match.tsx` holds the leave guard (`useLeaveGuard`, `net/navigate.ts`): every way off opens `ConfirmLeaveMatch.tsx`'s `leave-match-dialog`, naming `DISCONNECT_GRACE_SECONDS`. `leave-match-stay` has the focus and is what Escape, Back and a click outside do; `leave-match-leave` makes the held move. A result or leaving the route releases the guard. The co-op board asks too (R2973000, §13.8): DuosRoute.tsx holds the same guard while its view is live, and its line names the teammate playing on and the AI taking the seat after DISCONNECT_GRACE_SECONDS. So do a Puzzle Rush and a Rush battle until the player's own run or the battle is over (R9110000, §17.12): `puzzles/RushScreen.tsx` and `BattleScreen.tsx` hold the guard, and `LeaveQuestion` (`puzzles/LeaveQuestion.tsx`) draws `rush-leave-dialog`.
 
 **A phone's screen stays on while there is something to lose** (R9562000). `useScreenAwake(on)` (`game/screenAwake.ts`)
@@ -615,7 +626,7 @@ line) passes `phoneRailTop` to `Game`, which then draws the rail as its own firs
 (`board-rail--top`, `data-rail-top` on `.game`) beside the turn banner's pill, in the row the pill already
 took, instead of in the control bar: the rank line is one line (its words and the crests' pip rows are
 hidden visually, the crests and the names carrying it), and the control bar keeps only End turn, the log,
-⋯ and the gear. The Duos board keeps its own bar. A field card keeps a card shape (width over height
+⋯ and the gear. The Duos board keeps its own bar, and an upright phone's replay passes `transportBelow` instead (R9625000, below). A field card keeps a card shape (width over height
 between `--field-ratio-min` 0.72 and `--field-ratio-max` 0.86) and grows by height; the seats are one
 fixed, thinner size (`--hero-h`, `--tray-chip-h` and `--tray-channel`), and that height is the field's.
 A face-up field card's Activate control and keyword marks leave its face for `game/FieldBadges.tsx`, a
@@ -783,6 +794,13 @@ practice result dialog and an online match's result panel offer "Watch the repla
 last turn" (the last step, its turn's GIF already being made). A practice result reads the kept game from
 the worker's final snapshot (`replay`) and asks its pages through the practice controller's queue; a
 match result loads its first page to learn the replay's length (`OpenedReplay`, `openOnlineMatchReplay`).
+**The player on a phone held upright** (R9625000, `usePhonePortrait`). `ReplayPlayer` passes `Game` `transportBelow`:
+the board's control bar is its first row (Back, "Replays", log, ⋯, gear), no End turn is drawn and the result chip
+lies over the foot of the field. The toolbar (`.replay-transport`, `replay/replay.css`) stands under `Game`, outside
+the keyed board, so a jump moves nothing. Share as GIF, the modifiers, the automated line and the route's `actions`
+are ⋯'s rows (`data-menu-keep-open` for those that open in place), and the GIF panel is a sheet above the
+transport (`ShareGifSheet`). The co-op replay's toolbar wears the same rows above its board.
+`e2e/cypress/component/replay-phone.cy.tsx` measures it at 390x844, 393x660 and 320x568.
 Each source answers `portraits()` (R3976000: an online one from its pages, a practice one from its summary, an
 opened file from the file), which the board draws read-only (`Game`'s `portraits`, no emote menu) and the GIF
 draws too; a source with none draws the default.
@@ -901,7 +919,8 @@ toast/                  R7325000: every toast is a card (`Toast.tsx`: the kind's
                         bottom end inside the safe-area insets on --z-toast, above a phone's tab bar, newest
                         on top, TOAST_STACK_MAX shown (TOAST_STACK_MAX_PHONE on a phone) and the rest counted,
                         clear of what a screen marks with `useToastClearance` (the lobby's and practice's
-                        sticky answers, a pack's, the deck editor's column); news goes after TOAST_INFO_MS,
+                        sticky answers, a pack's, a Dungeon run's finishing row, the deck editor's column);
+                        news goes after TOAST_INFO_MS,
                         the deck editor's echo after TOAST_ECHO_MS, a toast that asks waits; the stack waits
                         while a board is shown (`game/boardShown.ts`); `ToastScope` gives a dialog its own
                         stack (the friends drawer's Undo)
@@ -1443,7 +1462,8 @@ src/practice/
                       catalog version, hash, in IndexedDB `jackioh.practice` (memory in jsdom), and a dungeon
                       run's fight and an Infinite Assault fight each in a slot of its own (R3476000, R4582001),
                       and the last PRACTICE_REPLAYS_KEPT finished free games (R768), each appended to
-                      what is stored in one transaction, so two tabs keep both (R8808000)
+                      what is stored in one transaction, so two tabs keep both (R8808000). A connection the
+                      browser drops is reopened, and only what no transaction completed is written (R9522000)
   resume.ts           the page's half (R668): only the setup it chose, in localStorage
                       `jackioh.practice.game`, try/catch, marked `saved` once left with Save and leave (R765)
   todaysDeal.ts       today's deal (R2882000): the UTC day's seed daily-YYYY-MM-DD and seat, on a random deck
@@ -1736,7 +1756,9 @@ flavour text: `voice-lines.test.ts` enforces the word limits (four words for eve
 `census-baseline.json`, R5188001) and bans rules words, and no line added since then repeats another
 word for word (#5192). At runtime a file
 missing from the manifest falls back to the browser's `speechSynthesis`, with the voice's `web`
-pitch and rate. The sound tables load with the first sound, not with the page. Each voice line is
+pitch and rate. The sound tables load with the first sound, not with the page. The client fetches ahead
+every line of the cards a view has named, then unseen cards' `play` and `cast` lines up to
+`VOICE_PREFETCH_MAX_BYTES` (R9521000), and any other line as it is spoken. Each voice line is
 fetched under its manifest hash (`/audio/voice/<key>.m4a?v=<hash>`), so Cloudflare caches it for a
 year (`/audio/*`, #4393) and a returning player's browser keeps it without conditional requests.
 

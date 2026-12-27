@@ -14,7 +14,7 @@
 
 use std::collections::BTreeSet;
 use std::ops::{Deref, DerefMut};
-use std::sync::Arc;
+use std::sync::{Arc, Mutex, PoisonError};
 use std::time::Duration;
 
 use futures_util::TryStreamExt;
@@ -37,12 +37,15 @@ use jackioh_engine::wire::{
 use jackioh_engine::{Action, Format, FormatPick, LastBoardEntry, LeanPick, PlayerId, WinRateTable};
 use jackioh_shared::host::daily::{DailyBoard, DailyClock};
 
+use crate::api::http::log_warn;
+use crate::app::now_ms;
 use crate::auth::is_uuid;
 use crate::bots::cosmetics::BotCosmetics;
 use crate::config::{
-    CARD_TALLIES_SWING_BUCKETS, CARD_TALLIES_SWING_SLOTS, NANOS_PER_MS, POOL_HEARTBEAT_MS,
-    POOL_MIN_CONNECTIONS, POOL_PING_AFTER_IDLE_MS, RATING_DEVIATION_START, RATING_START,
-    RATING_VOLATILITY_START, USERNAME_DEFAULT_BASE,
+    CARD_TALLIES_SWING_BUCKETS, CARD_TALLIES_SWING_SLOTS, NANOS_PER_MS, POOL_HEARTBEAT_MS, POOL_MAX_DEFAULT,
+    POOL_MIN_CONNECTIONS, POOL_PING_AFTER_IDLE_MS, POOL_WAIT_WARN_EVERY_MS, POOL_WAIT_WARN_MS,
+    RANKED_LOCK_TIMEOUT_MS, RATING_DEVIATION_START, RATING_START, RATING_VOLATILITY_START,
+    USERNAME_DEFAULT_BASE,
 };
 use crate::db::fake::to_public_player_summary;
 use crate::db::kind::{self, DatabaseKind, query_text};
@@ -65,7 +68,7 @@ use crate::db::store::{
 };
 use crate::loadout::{DeckSlots, Loadout};
 use crate::ranked::glicko2::Glicko;
-use crate::ranked::ladder::{Ladder, SeasonRank};
+use crate::ranked::ladder::{Ladder, PlacedCounts, SeasonRank};
 use crate::ranked::season::{ResetChange, ResetPlayer};
 use crate::seal::{self, EngineKeys};
 use crate::username::{render_username, username_key};
@@ -123,6 +126,8 @@ fn acting_role() -> Option<&'static str> {
     kind::current().acting_role()
 }
 
+/// R9573000.
+const DEADLOCK_DETECTED: &str = "40P01";
 const UNIQUE_VIOLATION: &str = "23505";
 
 /// The primary key whose violation is the port's `StoreError::Duplicate`.
@@ -146,7 +151,12 @@ const SESSION_SQL: &str =
 const AMPLIFY_SESSION_SQL: &str = "select set_config('app.profile_id', $1, true)";
 
 fn db_error(error: sqlx::Error) -> StoreError {
-    StoreError::Db(error)
+    match &error {
+        sqlx::Error::Database(held) if held.code().as_deref() == Some(DEADLOCK_DETECTED) => {
+            StoreError::Deadlock
+        }
+        _ => StoreError::Db(error),
+    }
 }
 
 // Value conversions: the port's epoch ms and JSON, Postgres's timestamptz, jsonb, uuid and int8.
@@ -459,26 +469,96 @@ pub async fn begin(
     keys: &Arc<EngineKeys>,
     claim_sub: Option<&str>,
 ) -> Result<PgTx<'static>, StoreError> {
+    begin_noting(&POOL_WAITS, pool, keys, claim_sub).await
+}
+
+/// `begin`, noting in `waits` how long the pool took to hand over a connection (#9580). A test passes its
+/// own, so it shares no period with another.
+pub async fn begin_noting(
+    waits: &PoolWaits,
+    pool: &PgPool,
+    keys: &Arc<EngineKeys>,
+    claim_sub: Option<&str>,
+) -> Result<PgTx<'static>, StoreError> {
     let subject = claim_sub.unwrap_or("");
-    if let Some(statement) = begin_statement(kind::current(), subject) {
-        let tx = pool
-            .begin_with(AssertSqlSafe(statement))
-            .await
-            .map_err(db_error)?;
-        return Ok(PgTx {
-            tx,
-            stamped: Some(subject.to_string()),
-            keys: keys.clone(),
-        });
-    }
-    let tx = pool.begin().await.map_err(db_error)?;
+    let statement = begin_statement(kind::current(), subject);
+    let stamped = statement.is_some();
+    let asked = tokio::time::Instant::now();
+    let opened = match statement {
+        Some(statement) => pool.begin_with(AssertSqlSafe(statement)).await,
+        None => pool.begin().await,
+    };
+    // A failed begin counts too: the worst wait ends in the pool's timeout.
+    waits.note(asked.elapsed(), pool.options().get_max_connections(), now_ms());
     let mut t = PgTx {
-        tx,
-        stamped: None,
+        tx: opened.map_err(db_error)?,
+        stamped: stamped.then(|| subject.to_string()),
         keys: keys.clone(),
     };
-    run_as(&mut t, claim_sub).await?;
+    if !stamped {
+        run_as(&mut t, claim_sub).await?;
+    }
     Ok(t)
+}
+
+/// The waits `begin` notes, one period for the whole process.
+static POOL_WAITS: PoolWaits = PoolWaits::new();
+
+/// #9580: the long waits for a pooled connection. The first logs `db.pool.waited` at once; later ones
+/// within `POOL_WAIT_WARN_EVERY_MS` are counted, and the next line carries the count and the longest.
+pub struct PoolWaits(Mutex<PoolWaitPeriod>);
+
+struct PoolWaitPeriod {
+    warned_at: Option<i64>,
+    suppressed: u64,
+    longest_ms: i64,
+}
+
+impl PoolWaits {
+    pub const fn new() -> PoolWaits {
+        PoolWaits(Mutex::new(PoolWaitPeriod {
+            warned_at: None,
+            suppressed: 0,
+            longest_ms: 0,
+        }))
+    }
+
+    /// Notes that a request waited `waited` for one of the pool's `max` connections, at epoch ms `now`. A
+    /// wait under `POOL_WAIT_WARN_MS` is nothing.
+    pub fn note(&self, waited: Duration, max: u32, now: i64) {
+        let waited_ms = i64::try_from(waited.as_millis()).unwrap_or(i64::MAX);
+        if waited_ms < POOL_WAIT_WARN_MS {
+            return;
+        }
+        // Nothing under the lock can leave the counts half written, so a poisoned one is still good.
+        let mut period = self.0.lock().unwrap_or_else(PoisonError::into_inner);
+        period.longest_ms = period.longest_ms.max(waited_ms);
+        if period
+            .warned_at
+            .is_some_and(|at| now - at < POOL_WAIT_WARN_EVERY_MS)
+        {
+            period.suppressed += 1;
+            return;
+        }
+        log_warn(
+            "db.pool.waited",
+            json!({
+                "waitedMs": waited_ms,
+                "longestMs": period.longest_ms,
+                "suppressed": period.suppressed,
+                "maxConnections": max,
+            }),
+        );
+        period.warned_at = Some(now);
+        period.suppressed = 0;
+        period.longest_ms = 0;
+    }
+}
+
+impl Default for PoolWaits {
+    fn default() -> PoolWaits {
+        PoolWaits::new()
+    }
 }
 
 /// `begin`'s one simple query: `SESSION_SQL`'s two `SET LOCAL`s, values in the text, then `BEGIN`. The
@@ -1696,9 +1776,6 @@ fn to_rated_game(row: RatedGameDbRow) -> Result<RatedGameRow, StoreError> {
     })
 }
 
-/// Maximum pooled connections when the caller names none; small, as every call is a short transaction.
-pub const POOL_MAX_DEFAULT: u32 = 10;
-
 /// Supavisor closes a client idle on its side, which the driver learns only on use (`read ETIMEDOUT` on an
 /// innocent request); recycling one idle 10 s retires it first. `heartbeat` keeps the warm ones
 /// (`POOL_MIN_CONNECTIONS`) pinged every `POOL_HEARTBEAT_MS`, so this retires only those a burst opened.
@@ -1742,7 +1819,6 @@ fn to_redeem_result(value: Option<String>) -> Result<RedeemResult, StoreError> {
 // The pool's warm connections can never reach the idle timeout, and a warm one is never pinged at checkout.
 const _: () = assert!(POOL_HEARTBEAT_MS < POOL_PING_AFTER_IDLE_MS);
 const _: () = assert!(POOL_PING_AFTER_IDLE_MS < POOL_IDLE_TIMEOUT_MS as i64);
-const _: () = assert!(POOL_MIN_CONNECTIONS <= POOL_MAX_DEFAULT);
 
 /// `config.rs` milliseconds as a `Duration`, a negative count as none (as `loops.rs` reads seconds).
 fn millis(ms: i64) -> Duration {
@@ -1953,6 +2029,34 @@ pub async fn profiles_get_many(t: &mut PgTx<'_>, profile_ids: &[String]) -> Resu
         .collect()
 }
 
+/// `no key update`: what an update of a rating takes, so the foreign-key checks of another game's rows on the
+/// same profile do not wait. The sort is under the lock, so rows lock in id order, and a row waited for is
+/// read as its last writer left it.
+pub async fn profiles_lock_many(
+    t: &mut PgTx<'_>,
+    profile_ids: &[String],
+) -> Result<Vec<Profile>, StoreError> {
+    let ids: Vec<String> = profile_ids.iter().filter(|id| is_uuid(id)).cloned().collect();
+    if ids.is_empty() {
+        return Ok(Vec::new());
+    }
+    run_as(t, None).await?;
+    let rows = sqlx::query(query_text(concat!(
+        "select ",
+        profile_columns!(),
+        " ",
+        profile_from!(),
+        " where p.id = any($1::uuid[]) order by p.id for no key update of p"
+    )))
+    .bind(ids)
+    .fetch_all(&mut **t)
+    .await
+    .map_err(db_error)?;
+    rows.iter()
+        .map(|row| ProfileRow::read(row).and_then(to_profile))
+        .collect()
+}
+
 /// R1443: on 0028's unique index, `(username_key, coalesce(username_tag, 0))`. A tag too large for
 /// `profiles.username_tag` names nobody.
 pub async fn profiles_get_by_username(
@@ -2021,7 +2125,7 @@ pub async fn profiles_create(t: &mut PgTx<'_>, input: &ProfileCreateInput) -> Re
     let (rating, at) = (input.rating, input.at);
     run_as(t, Some(user_id)).await?;
     // R1434: no username here: 0028's `profiles_assign_default_username` trigger names every new row the
-    // lowest free `Player#n`, under the lock a claim of `Player` takes.
+    // lowest free `Player#n`, under a lock on that number alone (0136).
     sqlx::query(concat!(
         "insert into public.profiles (id, status, rating, created_at)
            values ($1::uuid, 'pending', $2::double precision, ",
@@ -2074,9 +2178,10 @@ pub async fn profiles_set_status(
     Ok(())
 }
 
-/// R1434: one transaction-scoped lock per username key (as `ranked_lock_seasons`), so two claims of a key
-/// run in turn. 0028's `app.assign_default_username` takes it on `player`, so a claim of `Player` and a
-/// sign-up never hand out one tag twice; `seed-accounts` takes it too.
+/// R1434: a transaction-scoped lock (as `ranked_lock_seasons`) on a username key, so two claims of a key run
+/// in turn (`seed-accounts` takes it too), or on one tag of it, `<key>#<tag>`. 0136's
+/// `app.assign_default_username` tries the latter on the `player#<n>` it gives and waits for neither, so a
+/// claim takes the key's first, then the tag's.
 pub const USERNAME_LOCK_SQL: &str =
     "select pg_advisory_xact_lock(hashtextextended('jackioh.username:' || $1::text, 0))";
 
@@ -2112,7 +2217,8 @@ pub async fn profiles_username_tag_for(
     get(&row, "tag")
 }
 
-/// `Tx::profiles_default_username_tag`: the tag 0028's `app.assign_default_username` would give.
+/// `Tx::profiles_default_username_tag`: the tag `app.assign_default_username` would give with no
+/// other sign-up or claim open.
 const DEFAULT_USERNAME_TAG_SQL: &str = "select case
   when not exists (select 1 from public.profiles
                     where username_key = $1::text and coalesce(username_tag, 0) = 1)
@@ -2159,6 +2265,14 @@ pub async fn profiles_claim_username(
         if next_change_at > claim.at {
             return Ok(UsernameClaimOutcome::Cooldown { next_change_at });
         }
+    }
+    // R1434: before the tag is read, so a sign-up taking this very number has committed or gone by then.
+    if let Some(expected) = claim.expected_tag {
+        sqlx::query(USERNAME_LOCK_SQL)
+            .bind(format!("{}#{expected}", claim.key))
+            .execute(&mut **t)
+            .await
+            .map_err(db_error)?;
     }
     let tag = profiles_username_tag_for(t, profile_id, &claim.key).await?;
     if tag != claim.expected_tag {
@@ -2519,7 +2633,7 @@ pub async fn codes_oldest_attempt_at_by_profile(
     }
 }
 
-pub async fn codes_count_attempts_by_ip(
+pub async fn codes_count_failed_attempts_by_ip(
     t: &mut PgTx<'_>,
     ip_hash: &str,
     since: i64,
@@ -2527,7 +2641,7 @@ pub async fn codes_count_attempts_by_ip(
     run_as(t, None).await?;
     let row = sqlx::query(concat!(
         "select count(*)::int as n from public.code_attempts
-          where ip_hash = $1::text and at >= ",
+          where ip_hash = $1::text and not succeeded and at >= ",
         ts!("$2")
     ))
     .bind(ip_hash)
@@ -4344,7 +4458,8 @@ pub async fn queue_readout_counts(t: &mut PgTx<'_>, since: i64) -> Result<QueueR
 /// when it moved two still-queued rows. It gets a NULL match id (`tickets.match_id` is a foreign key into
 /// `public.matches`); the link to the `open` skeleton follows in this transaction. Before answering false
 /// the function flips whichever ticket is still queued, stranding a pair that lost one to another matcher
-/// or a bot (R1453); the savepoint takes that flip back.
+/// or a bot (R1453); the savepoint takes that flip back. R9573000: the statement locks both tickets in id
+/// order before it calls the function, so two servers claiming overlapping pairs cannot deadlock on them.
 pub async fn tickets_claim_pair(
     t: &mut PgTx<'_>,
     a_id: &str,
@@ -4360,12 +4475,18 @@ pub async fn tickets_claim_pair(
         .execute(&mut **t)
         .await
         .map_err(db_error)?;
-    let claimed = sqlx::query("select app.claim_ticket_pair($1::uuid, $2::uuid, null) as claimed")
-        .bind(a_id)
-        .bind(b_id)
-        .fetch_optional(&mut **t)
-        .await
-        .map_err(db_error)?;
+    // The count makes the outer select read every lock before the function runs.
+    let claimed = sqlx::query(
+        "with locked as materialized (
+           select id from public.tickets where id in ($1::uuid, $2::uuid) order by id for update)
+         select app.claim_ticket_pair($1::uuid, $2::uuid, null) as claimed
+           from (select count(*) from locked) held",
+    )
+    .bind(a_id)
+    .bind(b_id)
+    .fetch_optional(&mut **t)
+    .await
+    .map_err(db_error)?;
     let claimed: Option<bool> = match claimed {
         None => None,
         Some(row) => get(&row, "claimed")?,
@@ -7116,7 +7237,8 @@ pub async fn play_telemetry_outcomes(t: &mut PgTx<'_>) -> Result<Vec<SignalOutco
 // Ranked ladder (SPEC §9.12): 0022's four tables plus `profiles`' Glicko triple. No `app.*` function: the
 // writes are upserts or one-statement idempotent writes.
 
-/// One lock for every season open, so two opens run in turn and the second reads the first's row.
+/// One lock for every season open, so two opens run in turn and the second reads the first's row, and an open
+/// waits for the ranked results that share it (`ranked_share_seasons`).
 pub async fn ranked_lock_seasons(t: &mut PgTx<'_>) -> Result<(), StoreError> {
     run_as(t, None).await?;
     sqlx::query("select pg_advisory_xact_lock($1::bigint)")
@@ -7124,6 +7246,21 @@ pub async fn ranked_lock_seasons(t: &mut PgTx<'_>) -> Result<(), StoreError> {
         .execute(&mut **t)
         .await
         .map_err(db_error)?;
+    Ok(())
+}
+
+/// The lock's shared half and the transaction's `lock_timeout`, in one round trip: the select list runs in
+/// order, so the timeout covers this wait too.
+pub async fn ranked_share_seasons(t: &mut PgTx<'_>) -> Result<(), StoreError> {
+    run_as(t, None).await?;
+    sqlx::query(
+        "select set_config('lock_timeout', $1::text, true), pg_advisory_xact_lock_shared($2::bigint)",
+    )
+    .bind(format!("{RANKED_LOCK_TIMEOUT_MS}ms"))
+    .bind(SEASON_LOCK_ID)
+    .execute(&mut **t)
+    .await
+    .map_err(db_error)?;
     Ok(())
 }
 
@@ -7335,6 +7472,58 @@ pub async fn ranked_standings_subset(
     .await
     .map_err(db_error)?;
     rows.iter().map(standing_of).collect()
+}
+
+/// The filter is `ranked::board::counts` in SQL. The rating is `profiles`' and the season `season_ranks`', so
+/// no one index holds both: 0076's `season_ranks_season_ladder_idx` finds the season's placed rows.
+pub async fn ranked_placed_counts(
+    t: &mut PgTx<'_>,
+    season_id: &str,
+    ladder: Ladder,
+    ratings: [f64; 2],
+    excluding: &[String],
+    strict: bool,
+) -> Result<[PlacedCounts; 2], StoreError> {
+    let excluded: Vec<String> = excluding.iter().filter(|id| is_uuid(id)).cloned().collect();
+    run_as(t, None).await?;
+    let row = sqlx::query(
+        "select count(*) as total,
+                count(*) filter (where q.rating < $3::float8) as below_a,
+                count(*) filter (where q.rating = $3::float8) as level_a,
+                count(*) filter (where q.rating < $4::float8) as below_b,
+                count(*) filter (where q.rating = $4::float8) as level_b
+           from (select case when r.format = 'random' then p.random_rating else p.rating end as rating
+                   from public.season_ranks r
+                   join public.profiles p on p.id = r.profile_id
+                  where r.season_id = $1::text and r.format = $2::text and r.ladder is not null
+                    and r.profile_id <> all($5::uuid[])
+                    and p.kind <> 'bot' and p.status <> 'banned'
+                    and not ($6::boolean and exists (
+                          select 1 from public.hand_set_ratings h
+                           where h.profile_id = r.profile_id and h.format = r.format))) q",
+    )
+    .bind(season_id)
+    .bind(ladder.as_str())
+    .bind(ratings[0])
+    .bind(ratings[1])
+    .bind(excluded)
+    .bind(strict)
+    .fetch_one(&mut **t)
+    .await
+    .map_err(db_error)?;
+    let total: i64 = get(&row, "total")?;
+    Ok([
+        PlacedCounts {
+            total,
+            below: get(&row, "below_a")?,
+            level: get(&row, "level_a")?,
+        },
+        PlacedCounts {
+            total,
+            below: get(&row, "below_b")?,
+            level: get(&row, "level_b")?,
+        },
+    ])
 }
 
 pub async fn ranked_rank(
@@ -9457,15 +9646,16 @@ pub async fn rooms_release(t: &mut PgTx<'_>, code: &str) -> Result<bool, StoreEr
 
 // chat (B53)
 
-pub async fn chat_insert(t: &mut PgTx<'_>, row: &ChatMessageRow) -> Result<(), StoreError> {
+/// An insert of an id another transaction is writing waits for it, then finds it taken.
+pub async fn chat_insert(t: &mut PgTx<'_>, row: &ChatMessageRow) -> Result<bool, StoreError> {
     run_as(t, Some(row.from_profile.as_str())).await?;
-    sqlx::query(concat!(
+    let done = sqlx::query(concat!(
         "insert into public.chat_messages (id, from_profile, to_profile, body, created_at, read_at)
          values ($1::uuid, $2::uuid, $3::uuid, $4::text, ",
         ts!("$5"),
         ", ",
         nullable_ts!("$6"),
-        ")"
+        ") on conflict (id) do nothing"
     ))
     .bind(row.id.as_str())
     .bind(row.from_profile.as_str())
@@ -9476,7 +9666,7 @@ pub async fn chat_insert(t: &mut PgTx<'_>, row: &ChatMessageRow) -> Result<(), S
     .execute(&mut **t)
     .await
     .map_err(db_error)?;
-    Ok(())
+    Ok(done.rows_affected() == 1)
 }
 
 pub async fn chat_get(t: &mut PgTx<'_>, message_id: &str) -> Result<Option<ChatMessageRow>, StoreError> {

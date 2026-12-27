@@ -127,6 +127,10 @@ export const friendsTestid = {
   badge: "friends-badge",
   panel: "friends-panel",
   close: "friends-close",
+  /** #9582: the panel's code did not load: the words, Try again, and on an outdated build Reload (R9582000). */
+  loadFailed: "friends-load-failed",
+  loadRetry: "friends-load-retry",
+  reload: "friends-reload",
   copy: "friends-copy",
   error: "friends-error",
   listError: "friends-list-error",

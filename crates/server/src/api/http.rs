@@ -20,6 +20,8 @@ use indexmap::IndexMap;
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value, json};
 
+use crate::api::auth::ME_PATH;
+use crate::api::queue::PresenceHold;
 use crate::app::{App, Handler, Route};
 use crate::auth::AuthUser;
 use crate::bot_api::{Via, bot_forbidden};
@@ -28,7 +30,7 @@ use crate::config::{
     IPV6_RATE_LIMIT_PREFIX_BITS, KNOWN_PROFILES_MAX, MAX_TRUSTED_PROXY_HOPS, RATING_START,
     ROUTE_FAILING_ALERT_COUNT, ROUTE_FAILING_ALERT_MS,
 };
-use crate::db::store::{Profile, ProfileCreateInput, ProfileStatus, StoreError};
+use crate::db::store::{MeReads, Profile, ProfileCreateInput, ProfileStatus, StoreError};
 use crate::loops::FailureRun;
 use jackioh_shared::bot_api::BotScope;
 
@@ -375,6 +377,9 @@ pub struct Caller {
     pub profile: Profile,
     pub user: AuthUser,
     pub via: Via,
+    /// #9580: `GET /api/auth/me`'s reads, made in the caller lookup's own transaction, so a waiting
+    /// player's poll is one. `None` on every other route. Boxed: by value it grows every handler's future.
+    pub me: Option<Box<MeReads>>,
 }
 
 impl Caller {
@@ -877,8 +882,15 @@ fn parse_query(query: &str) -> Result<IndexMap<String, String>, ApiError> {
 /// Resolves the caller. A token that does not verify is 401; a verified user with no profile row gets
 /// one created lazily as `pending` (§9.4: the account exists the moment auth says so). SPEC §11
 /// R2478000: a user `known_profiles` knows whose budget is spent is refused with R192's 429 before the
-/// store is read (`path` names it in the log line); every profile resolved is remembered.
-pub async fn resolve_caller(app: &App, headers: &HeaderMap, path: &str) -> Result<Caller, ApiError> {
+/// store is read (`path` names it in the log line); every profile resolved is remembered. #9580: for
+/// `GET /api/auth/me`'s `path` it also reads what that route answers with (`Caller::me`). R9574000: the
+/// caller comes with its hold on its queue ticket, opened before the store is read, for `run_route` to
+/// keep until the request is answered.
+pub async fn resolve_caller<'a>(
+    app: &'a App,
+    headers: &HeaderMap,
+    path: &str,
+) -> Result<(Caller, PresenceHold<'a>), ApiError> {
     let Some(token) = bearer_token(headers) else {
         return Err(ApiError::new(ApiErrorCode::Unauthorized, "sign in first"));
     };
@@ -892,33 +904,38 @@ pub async fn resolve_caller(app: &App, headers: &HeaderMap, path: &str) -> Resul
         return Err(refuse_rate_limited(app, path, &key, now, wait));
     }
 
+    // R9574000: under the profile id, which is the user id until the store has answered otherwise.
+    let known = app.known_profiles.get(&user.user_id);
+    let hold = app.queue_presence.hold(known.as_deref().unwrap_or(&user.user_id));
+
     // The user id is the profile id (`pg::profiles_get_by_user_id`), so the lookup is stamped once.
     let mut tx = app.db.begin(Some(&user.user_id)).await?;
-    if let Some(existing) = tx.profiles_get_by_user_id(&user.user_id).await? {
-        tx.commit().await?;
-        app.known_profiles.remember(&user.user_id, &existing.id);
-        return Ok(Caller {
-            profile: existing,
-            user,
-            via: Via::Person,
-        });
-    }
-
-    let profile = tx
-        .profiles_create(&ProfileCreateInput {
-            user_id: user.user_id.clone(),
-            email: user.email.clone().unwrap_or_default(),
-            rating: RATING_START,
-            at: now_ms(),
-        })
-        .await?;
+    let profile = match tx.profiles_get_by_user_id(&user.user_id).await? {
+        Some(existing) => existing,
+        None => {
+            tx.profiles_create(&ProfileCreateInput {
+                user_id: user.user_id.clone(),
+                email: user.email.clone().unwrap_or_default(),
+                rating: RATING_START,
+                at: now_ms(),
+            })
+            .await?
+        }
+    };
+    let me = if path == ME_PATH {
+        Some(Box::new(tx.me_reads(&profile.id).await?))
+    } else {
+        None
+    };
     tx.commit().await?;
     app.known_profiles.remember(&user.user_id, &profile.id);
-    Ok(Caller {
+    let caller = Caller {
         profile,
         user,
         via: Via::Person,
-    })
+        me,
+    };
+    Ok((caller, hold))
 }
 
 /// SPEC §11 R4677000: the profile of an open route's signed-in caller, for a route whose answer depends
@@ -1299,6 +1316,8 @@ pub async fn dispatch(app: &Arc<App>, routes: &[Route], request: Request) -> Res
         })
         .unwrap_or_default();
     let trusted_proxy_hops = app.env.trusted_proxy_hops;
+    // R9576000: a server answering requests is no time to generate puzzles.
+    app.puzzles.requests.note(now_ms());
 
     if parts.headers.contains_key("x-forwarded-for") {
         let entries = forwarded_entries(&parts.headers).len();
@@ -1400,6 +1419,8 @@ async fn run_route(
     // refusal is held, not returned, so a flood of bad tokens is still counted, against its address.
     let mut caller: Option<Caller> = None;
     let mut auth_error: Option<ApiError> = None;
+    // R9574000: a person's request keeps their queue ticket until this function has their answer.
+    let mut hold: Option<PresenceHold> = None;
     // R8356004: a guest sends no `Authorization` at all; a bot token is refused below, any other is resolved.
     let guest = auth == AuthLevel::ActiveOrGuest && !parts.headers.contains_key("authorization");
     if auth != AuthLevel::None && !guest {
@@ -1409,7 +1430,12 @@ async fn run_route(
             _ if crate::bot_api::bot_token_of(&parts.headers).is_some() => Err(bot_forbidden(
                 "this route takes a person's session, not a bot token",
             )),
-            _ => resolve_caller(app, &parts.headers, path).await,
+            _ => resolve_caller(app, &parts.headers, path)
+                .await
+                .map(|(caller, held)| {
+                    hold = Some(held);
+                    caller
+                }),
         };
         match resolved {
             Ok(resolved) => caller = Some(resolved),
@@ -1442,6 +1468,7 @@ async fn run_route(
     if !app.limiter.allow(&key, now) {
         // R192: the refusal says how long until the oldest counted request leaves the window.
         let wait = app.limiter.retry_after_ms(&key, now);
+        end_unheard(hold);
         return Err(refuse_rate_limited(app, path, &key, now, wait));
     }
 
@@ -1452,8 +1479,10 @@ async fn run_route(
         auth,
         AuthLevel::Active | AuthLevel::ActiveOrGuest | AuthLevel::Bot(_)
     ) && let Some(resolved) = &caller
+        && let Err(refused) = assert_active(&resolved.profile)
     {
-        assert_active(&resolved.profile)?;
+        end_unheard(hold);
+        return Err(refused);
     }
     if let (
         AuthLevel::Bot(scope),
@@ -1492,6 +1521,13 @@ async fn run_route(
     match req.caller.as_ref().map(|caller| caller.via.clone()) {
         Some(Via::Bot { token_id, .. }) => crate::bot_api::acting_as(token_id, handler(app, req)).await,
         _ => handler(app, req).await,
+    }
+}
+
+/// R897000, R9574000: a refused request keeps no queue ticket, so its hold ends without a touch.
+fn end_unheard(hold: Option<PresenceHold>) {
+    if let Some(hold) = hold {
+        hold.end_unheard();
     }
 }
 

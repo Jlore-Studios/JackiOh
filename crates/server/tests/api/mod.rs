@@ -27,6 +27,7 @@ pub mod cors;
 pub mod cosmetic_packs;
 pub mod cosmetics;
 pub mod daily;
+pub mod db_pool;
 pub mod decks;
 pub mod dependencies;
 pub mod dev;

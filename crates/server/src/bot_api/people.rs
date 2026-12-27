@@ -123,23 +123,26 @@ pub async fn post_queue(app: &Arc<App>, req: Req, queue: PeopleQueue) -> ApiResu
     };
     // R9028000: the join is the token's request. Heard before the insert, as a person's request is, so no
     // sweep judges the new ticket by an older entry.
+    // R9574000: and in flight until it is answered, however long the sweep it waits for takes.
     app.queue_presence.touch(&token_id, now_ms());
+    let _hold = app.queue_presence.hold(&token_id);
     crate::api::queue::enqueue_ticket(app, &profile, &choice, None, None, &terms).await?;
-    let sweep_app = Arc::clone(app);
-    crate::app::spawn_start(app, async move { crate::api::queue::try_pair(&sweep_app).await })
-        .await
-        .map_err(|error| ApiError::internal(format!("the sweep stopped: {error}")))??;
+    // R9573000: whatever the sweep did, or still does, the ticket's own row answers.
+    crate::api::queue::sweep_for_join(app).await;
     ok_of(&ticket_view(app, &owner_id, &token_id).await?)
 }
 
 /// `GET /api/bot/v1/queue` (`account:read`): the token's newest human-facing ticket, `status` `none` for none.
 /// A read keeps an open ticket alive, as a person's account read does (R897000), and only the token's own
-/// reads do (R9028000).
+/// reads do (R9028000), from the token's lookup until the answer (R9574000).
 pub async fn get_queue(app: &Arc<App>, req: Req) -> ApiResult {
     let (owner_id, token_id) = super::token_of(&req)?;
+    let hold = app.queue_presence.hold(&token_id);
     let view = ticket_view(app, &owner_id, &token_id).await?;
     if view.status == ArenaTicketStatus::Open {
-        app.queue_presence.touch(&token_id, now_ms());
+        drop(hold);
+    } else {
+        hold.end_unheard();
     }
     ok_of(&view)
 }

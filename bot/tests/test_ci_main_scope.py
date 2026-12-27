@@ -324,15 +324,23 @@ class WorkflowTests(unittest.TestCase):
 
     def test_the_deploy_image_comes_from_the_rehearsal_main_always_runs(self):
         # main_scope.ALWAYS keeps `db_deploy` on for the job that uploads `deploy-image`.
-        job = self.text[self.text.index("  db-deploy-image:\n"):]
-        job = job[:job.index("\n\n")]
+        job = self.job("db-deploy-boot")
         self.assertIn("needs.changes.outputs.db_deploy == 'true'", job)
-        self.assertIn("name: deploy-image", job)
+        # Uploaded last: an image that does not boot is never one a deploy could load (#9544).
+        self.assertLess(job.index("REHEARSAL_BOOT: stale"), job.index("name: deploy-image"))
         self.assertIn("db_deploy", [name for name, _, _ in main_scope.ALWAYS])
 
     def job(self, name):
         job = self.text[self.text.index(f"\n  {name}:\n"):]
         return job[:job.index("\n\n")]
+
+    def test_a_crawling_checkout_is_dropped_and_fetched_again(self):
+        # #9544: 31 of 7,746 checkouts crawled for 3 to 9 minutes at 240 to 875 KB a second, and the slowest
+        # ordinary one ran at 2 MB a second. A floor of 1,000 bytes a second dropped none of them.
+        value = lambda name: int(re.search(rf'^  {name}: "(\d+)"$', self.text, re.M).group(1))
+        self.assertGreaterEqual(value("GIT_HTTP_LOW_SPEED_LIMIT"), 900_000)
+        self.assertLess(value("GIT_HTTP_LOW_SPEED_LIMIT"), 2_000_000)
+        self.assertLessEqual(value("GIT_HTTP_LOW_SPEED_TIME"), 60)
 
     def test_a_push_the_queue_built_does_not_wait_at_the_runner_gate(self):
         # #6039: the gate's environment is empty for a push whose scope came from the queue's build,

@@ -8,6 +8,8 @@ import {
   MATCH_OVER_CLOSE_CODE,
   SEAT_TAKEN_CLOSE_CODE,
   SPECTATOR_EMOTE_HAND_SIZE,
+  WS_CLOSE_ACCOUNT_FULL,
+  WS_CLOSE_ADDRESS_FULL,
   WS_PING_INTERVAL_SECONDS,
 } from "@jackioh/server-config";
 
@@ -415,6 +417,40 @@ describe("the co-op socket's reconnect", () => {
       h.runTimers();
     }
     expect(h.delays()).toEqual([...RECONNECT_DELAYS_MS, RECONNECT_DELAYS_MS.at(-1)]);
+  });
+
+  it.each([
+    ["account", WS_CLOSE_ACCOUNT_FULL],
+    ["address", WS_CLOSE_ADDRESS_FULL],
+  ] as const)("R9577001 a co-op socket the %s has no room for says so, keeps trying and forgets it at the first view", (full, code) => {
+    const h = harness();
+    h.client.connect();
+    expect(h.client.snapshot().full).toBeNull();
+    for (let round = 0; round < RECONNECT_DELAYS_MS.length + 1; round += 1) {
+      h.socket().open();
+      // Known through the next try too, so the words do not flicker while one opens.
+      expect(h.client.snapshot().full).toBe(round === 0 ? null : full);
+      h.socket().deliver({ type: "error", code: "forbidden", message: "too many" });
+      h.socket().drop(code, "too many");
+      expect(h.client.snapshot()).toMatchObject({ connection: "reconnecting", full });
+      expect(h.pending()).toBe(1);
+      h.runTimers();
+    }
+    expect(h.delays()).toEqual([...RECONNECT_DELAYS_MS, RECONNECT_DELAYS_MS.at(-1)]);
+
+    h.socket().open();
+    h.socket().deliver(view(1));
+    expect(h.client.snapshot()).toMatchObject({ connection: "open", full: null, error: null });
+  });
+
+  it("R9577001 a co-op drop for any other reason after a full refusal is an ordinary reconnect again", () => {
+    const h = harness();
+    h.client.connect();
+    h.socket().drop(WS_CLOSE_ADDRESS_FULL, "too many");
+    expect(h.client.snapshot().full).toBe("address");
+    h.runTimers();
+    h.socket().drop(1006);
+    expect(h.client.snapshot()).toMatchObject({ connection: "reconnecting", full: null });
   });
 
   it("R4250000 a co-op socket closed with 1011 after open climbs the backoff", () => {
@@ -1246,5 +1282,147 @@ describe("R6914000 co-op action sent as the socket drops", () => {
     h.socket().deliver(view(1));
     expect(h.client.snapshot().error).toBeNull();
     expect(h.client.snapshot().errorCode).toBeNull();
+  });
+});
+
+describe("R9561000 a co-op move nothing answers", () => {
+  /** An open socket that has delivered a view and just sent `concede`. */
+  function moved(): Harness {
+    const h = connected();
+    h.socket().deliver(view(1));
+    h.client.send({ kind: "concede" });
+    return h;
+  }
+
+  const hellos = (socket: FakeSocket): number => socket.frames().filter((frame) => frame["type"] === "hello").length;
+
+  it("R9561000 a co-op move nothing answers sends one hello, then replaces the socket and says it may not have gone through", () => {
+    const h = moved();
+    const old = h.socket();
+    expect(h.delays()).toEqual([WAKE_PROBE_MS]);
+    expect(hellos(old)).toBe(1);
+
+    h.runTimers();
+    expect(hellos(old)).toBe(2);
+    expect(h.sockets).toHaveLength(1);
+    expect(h.delays()).toEqual([WAKE_PROBE_MS, WAKE_PROBE_MS]);
+    expect(h.client.snapshot().error).toBeNull();
+
+    h.runTimers();
+    expect(old.closedWith).toEqual({ code: 1000, reason: "replaced" });
+    expect(h.sockets).toHaveLength(2);
+    expect(h.client.snapshot()).toMatchObject({ connection: "reconnecting", error: ACTION_UNCONFIRMED_ERROR, errorCode: "transport" });
+    h.socket().open();
+    h.socket().deliver(view(1));
+    expect(h.socket().frames().map((frame) => frame["type"])).toEqual(["hello"]);
+    expect(h.client.snapshot()).toMatchObject({ connection: "open", error: ACTION_UNCONFIRMED_ERROR });
+    expect(h.pending()).toBe(0);
+  });
+
+  it("R9561000 a co-op ack, an error or any other frame in time sends no probe", () => {
+    const answers = [
+      (nonce: string): unknown => ({ type: "ack", nonce, seq: 1 }),
+      (nonce: string): unknown => ({ type: "error", code: "illegal_action", message: "not your turn", nonce }),
+      (): unknown => view(1),
+      (): unknown => ({ type: "clock", now: 1, roundDeadline: null, graceDeadlines: { a1: null, a2: null } }),
+      (): unknown => ({ type: "a frame this client does not know" }),
+    ];
+    for (const answer of answers) {
+      const h = moved();
+      const nonce = (h.socket().frames().at(-1) as { nonce?: string; action?: { nonce: string } }).nonce;
+      h.socket().deliver(answer(nonce ?? ""));
+      expect(h.pending()).toBe(0);
+      h.runTimers();
+      expect(hellos(h.socket())).toBe(1);
+      expect(h.sockets).toHaveLength(1);
+    }
+  });
+
+  it("R9561000 a co-op answer after the probe but before its deadline keeps the socket", () => {
+    const h = moved();
+    h.runTimers();
+    expect(h.pending()).toBe(1);
+    h.socket().deliver(view(1));
+
+    expect(h.pending()).toBe(0);
+    h.runTimers();
+    expect(h.sockets).toHaveLength(1);
+    expect(h.socket().closedWith).toBeNull();
+    expect(h.client.snapshot()).toMatchObject({ connection: "open", error: null });
+  });
+
+  it("R9561000 a second co-op move does not restart the wait, and one made during the probe arms nothing", () => {
+    const h = moved();
+    h.client.send({ kind: "concede" });
+    expect(h.delays()).toEqual([WAKE_PROBE_MS]);
+    expect(h.pending()).toBe(1);
+
+    h.runTimers();
+    h.client.send({ kind: "concede" });
+    expect(h.delays()).toEqual([WAKE_PROBE_MS, WAKE_PROBE_MS]);
+    expect(h.pending()).toBe(1);
+    h.runTimers();
+    expect(h.sockets).toHaveLength(2);
+  });
+
+  it("R9561000 a page wake past the silence probes at once while a co-op move waits", () => {
+    const h = moved();
+    // A wake within the silence leaves the wait running.
+    h.wake();
+    expect(hellos(h.socket())).toBe(1);
+    expect(h.pending()).toBe(1);
+
+    h.advance(SILENCE_MS + 1);
+    h.wake();
+    expect(hellos(h.socket())).toBe(2);
+    expect(h.pending()).toBe(1);
+    h.wake();
+    expect(hellos(h.socket())).toBe(2);
+
+    h.runTimers();
+    expect(h.sockets).toHaveLength(2);
+    expect(h.client.snapshot().error).toBe(ACTION_UNCONFIRMED_ERROR);
+  });
+
+  it("R9561000 a close, a voided or finished match, a taken seat and a refusal leave a co-op client no timer", () => {
+    const codes = [VOIDED_CLOSE_CODE, MATCH_OVER_CLOSE_CODE, SEAT_TAKEN_CLOSE_CODE, ...REFUSAL_CLOSE_CODES];
+    const endings: [string, (h: Harness) => void][] = [
+      ["close()", (h) => h.client.close()],
+      ...codes.map((code): [string, (h: Harness) => void] => [String(code), (h) => h.socket().drop(code)]),
+    ];
+    for (const [name, end] of endings) {
+      for (const stage of ["the wait", "the probe"]) {
+        const h = moved();
+        if (stage === "the probe") h.runTimers();
+        expect(h.pending()).toBe(1);
+        end(h);
+        expect(h.pending(), `${name} during ${stage}`).toBe(0);
+        h.runTimers();
+        expect(h.sockets, `${name} during ${stage}`).toHaveLength(1);
+      }
+    }
+  });
+
+  it("R9561000 a co-op move that threw or was made offline arms nothing", () => {
+    const threw = connected();
+    threw.socket().refuseSends = true;
+    threw.client.send({ kind: "concede" });
+    expect(threw.pending()).toBe(0);
+
+    const offline = connected();
+    offline.socket().readyState = 3;
+    offline.client.send({ kind: "concede" });
+    expect(offline.pending()).toBe(0);
+  });
+
+  it("R9561000 a socket already closing when a co-op wait ends is replaced at once", () => {
+    const h = moved();
+    const old = h.socket();
+    old.readyState = 2;
+    h.runTimers();
+    expect(hellos(old)).toBe(1);
+    expect(old.closedWith).toEqual({ code: 1000, reason: "replaced" });
+    expect(h.sockets).toHaveLength(2);
+    expect(h.pending()).toBe(0);
   });
 });

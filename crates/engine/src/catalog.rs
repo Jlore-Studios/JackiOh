@@ -8,6 +8,7 @@
 //! (R1846003's obligation): the BUSTED and complicated lists (R1846000) are the shipped catalog's when it
 //! kept them, else the build's, which no game on it could read.
 
+use std::borrow::Cow;
 use std::cell::Cell;
 use std::cmp::Ordering;
 use std::sync::OnceLock;
@@ -431,6 +432,9 @@ pub struct PastVersions {
     pub ids: fn(card: &str, version: &str, past: bool) -> Vec<String>,
     /// A past id's definition, its `id` the past id.
     pub def: fn(past_id: &str) -> Option<&'static CardDef>,
+    /// The definitions of `ids` for a card (not a past id) at `version`, in that order, when they are worked
+    /// out already, as the build's own version's are; `None` leaves it to `ids` and `def` (#9555).
+    pub defs: fn(card: &str, version: &str) -> Option<&'static [&'static CardDef]>,
     /// The script kept for a past id (R767000's covering rule).
     pub kept: fn(past_id: &str) -> Option<&'static CardScripts>,
     /// The winrate row for `card` at or before `version`: `(wins, games)`.
@@ -467,6 +471,17 @@ pub fn past_card_of(def_id: &str) -> &str {
     }
 }
 
+/// R9534000: the version of its card a past id is, a fused one's the card it still is (R9157000); `None` for
+/// a card that is up to date.
+pub fn past_version_of(def_id: &str) -> Option<&str> {
+    split_past_id(identity_of(def_id)).map(|(_, version)| version)
+}
+
+/// R9534000: a past version's name as the game prints it, its version after it: "Grog [v0.6.7b]".
+pub fn versioned_name(name: &str, version: &str) -> String {
+    format!("{name} [{version}]")
+}
+
 /// R3538002: the past ids of `def_id`'s card, oldest first (a past id lists earlier ones only).
 pub fn past_ids_of(def_id: &str) -> Vec<String> {
     let (card, version, past) = match split_past_id(def_id) {
@@ -491,6 +506,21 @@ pub fn past_ids_of(def_id: &str) -> Vec<String> {
         Some(versions) => (versions.ids)(card, version, past),
         None => Vec::new(),
     }
+}
+
+/// R3538002: the definitions of `past_ids_of(card)`, in its order, for a card's own id.
+fn past_defs_of(card: &str) -> Cow<'static, [&'static CardDef]> {
+    #[cfg(feature = "testkit")]
+    let overridden = crate::testkit::scenario::past_defs_override().is_some();
+    #[cfg(not(feature = "testkit"))]
+    let overridden = false;
+    if !overridden
+        && let Some(versions) = PAST_VERSIONS.get()
+        && let Some(defs) = (versions.defs)(card, catalog_version())
+    {
+        return Cow::Borrowed(defs);
+    }
+    Cow::Owned(past_ids_of(card).iter().filter_map(|id| past_def(id)).collect())
 }
 
 /// R3538002: a past id's definition, the testkit's override first.
@@ -1631,13 +1661,12 @@ pub fn query_whole(args: &CatalogQueryArgs) -> Vec<&'static CardDef> {
             if !def_ids.is_empty() && !def_ids.iter().any(|entry| past_card_of(entry) == def.id) {
                 continue;
             }
-            for past_id in past_ids_of(&def.id) {
-                if let Some(past) = past_def(&past_id)
-                    && matches_query(past, args, tokens_allowed)
-                {
-                    pool.push(past);
-                }
-            }
+            let past = past_defs_of(&def.id);
+            pool.extend(
+                past.iter()
+                    .copied()
+                    .filter(|past| matches_query(past, args, tokens_allowed)),
+            );
         }
     }
     // The own catalog is walked in that order already.
@@ -2098,6 +2127,7 @@ mod tests {
                 }
             },
             def: |_| None,
+            defs: |_, _| None,
             kept: |past_id| (past_id == format!("{CARD}@v1")).then(kept),
             record: |card, _| (card == CARD).then_some((600, 1000)),
             lists: |_| None,

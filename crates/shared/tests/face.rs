@@ -1047,7 +1047,7 @@ fn r3941001_every_written_face_names_only_its_faces_numbers() {
     for (id, (base, radiant)) in SHORT_FORMS {
         let def = registered_catalog().get(*id).unwrap_or_else(|| panic!("{id} is in the catalog"));
         for (form, face) in [(base, &def.base), (radiant, &def.radiant)] {
-            let Some(ShortForm::Written { en, zh }) = form else {
+            let Some(ShortForm::Written { en, zh, .. }) = form else {
                 continue;
             };
             written += 1;
@@ -1214,6 +1214,19 @@ fn r3941001_written_words_describe_their_cards_effect_honestly() {
             "Thorium Reactor (radiant: {radiant}) must not imply external discards count, got: {short}"
         );
     }
+
+    // IA #235 The Prime Generator (Radiant): its death summons a Radiant Iteration Two (#9556).
+    let generator = printed("infiniteassault-235", true, Locale::En);
+    let generator_short = generator.short.expect("The Prime Generator radiant has written words").full;
+    assert!(
+        generator_short.contains("a Radiant Iteration Two"),
+        "The Prime Generator radiant must say the Iteration Two is Radiant, got: {generator_short}"
+    );
+    let generator_text = generator.text.full;
+    assert!(
+        generator_text.contains("a Radiant The Prime Generator, Iteration Two"),
+        "The Prime Generator radiant's whole text must say it too, got: {generator_text}"
+    );
 
     // S+ #123 Oct: allies share one single nullification pool per card (R3550004), not 'their first'.
     let oct_base = printed("stinkyscapeplus-123", false, Locale::En);
@@ -2387,4 +2400,160 @@ fn r5050000_the_miners_that_count_as_gear_are_the_catalogs() {
         .collect();
     miners.sort_unstable();
     assert_eq!(miners, jackioh_shared::face::fused::MINER_IDS);
+}
+
+/// The cards a span list names: the words, the card's id and whether its Radiant face.
+fn named_cards(spans: &[Span]) -> Vec<(String, String, bool)> {
+    flatten(spans)
+        .into_iter()
+        .filter_map(|span| match span {
+            Span::Card { def_id, radiant, children } => Some((words(children), def_id.clone(), *radiant)),
+            _ => None,
+        })
+        .collect()
+}
+
+/// R9650000: VG #81's Radiant face shortens three of its four names, and each is a reference still.
+#[test]
+fn r9650000_a_shortened_name_is_a_reference_to_the_card_it_stands_for() {
+    let named = |id: &str, radiant: bool, locale: Locale| {
+        named_cards(&printed(id, radiant, locale).short.expect("written words").spans)
+    };
+    let is = |words: &str, id: &str, radiant: bool| (words.to_string(), id.to_string(), radiant);
+    assert_eq!(
+        named("vainglorious-081", true, Locale::En),
+        vec![
+            is("Mimicked Frost Lich", "vainglorious-081-1", true),
+            is("Shadowreaper", "vainglorious-081-3", true),
+            is("The Hollow", "vainglorious-081-4", true),
+            is("Bloodreaver", "vainglorious-081-5", true),
+        ],
+        "each is the Radiant token its whole text says"
+    );
+    assert_eq!(named("meditative-045", false, Locale::En), vec![is("Prime", "meditative-045-1", false)]);
+    assert!(
+        named("vainglorious-163", true, Locale::En).contains(&is("Grumpjaw", "vainglorious-035", true)),
+        "a whole name later in the list is Radiant too"
+    );
+    assert_eq!(
+        named("vainglorious-123", false, Locale::ZhCn).last(),
+        Some(&is("绵羊", "core-t-sheep", false)),
+        "a Chinese short name is one too"
+    );
+}
+
+/// R9650000: every short name a form lists is one its words print and link, to a card its `refs` list.
+#[test]
+fn r9650000_every_short_name_listed_is_linked_in_its_words() {
+    use jackioh_shared::face::data::{SHORT_FORMS, ShortForm};
+    ready();
+    let mut listed = 0;
+    for (id, (base, radiant)) in SHORT_FORMS {
+        for (form, on_radiant) in [(base, false), (radiant, true)] {
+            let Some(ShortForm::Written { zh, names, .. }) = form else {
+                continue;
+            };
+            let mut linked = Vec::new();
+            for locale in [Locale::En, Locale::ZhCn] {
+                if locale == Locale::ZhCn && zh.is_none() {
+                    continue;
+                }
+                let face = printed(id, on_radiant, locale);
+                linked.extend(named_cards(&face.short.expect("written words").spans));
+            }
+            for (name, card) in *names {
+                listed += 1;
+                assert!(
+                    linked
+                        .iter()
+                        .any(|(words, to, _)| words.trim_end_matches('s') == name.trim_end_matches('s')
+                            && to == card),
+                    "{id} {on_radiant}: {name:?} links no {card} in {linked:?}"
+                );
+            }
+        }
+    }
+    assert!(listed > 0, "PREMISE: some form lists a short name");
+}
+
+/// The words of `spans` outside every reference, a break where each stood.
+fn outside_references(spans: &[Span]) -> String {
+    spans
+        .iter()
+        .map(|span| match span {
+            Span::Card { .. } => "\n".to_string(),
+            Span::Keyword { children, .. } | Span::Mark { children } => outside_references(children),
+            other => words(std::slice::from_ref(other)),
+        })
+        .collect()
+}
+
+/// `text` as words with no plural ending, so "Books of Flame" reads as Book of Flame.
+fn stems(text: &str) -> Vec<String> {
+    text.split(|c: char| !(c.is_alphanumeric() || c == '\'' || c == '-'))
+        .filter(|word| !word.is_empty())
+        .map(|word| word.strip_suffix("es").or(word.strip_suffix('s')).unwrap_or(word).to_string())
+        .collect()
+}
+
+/// The shorter names a name could go by: each run of its words, short of all, from one capital to another.
+fn pieces(name: &str) -> Vec<Vec<String>> {
+    let all = stems(name);
+    let capital = |word: &String| word.chars().next().is_some_and(char::is_uppercase);
+    let mut out = Vec::new();
+    for from in 0..all.len() {
+        for to in from + 1..=all.len() {
+            let run = &all[from..to];
+            if run.len() < all.len() && run != ["The"] && capital(&run[0]) && capital(&run[run.len() - 1]) {
+                out.push(run.to_vec());
+            }
+        }
+    }
+    out
+}
+
+/// R9650000: written words that print a piece of a name their face links nowhere list it in `names`, so a
+/// shortened name is never plain text. A piece two of the card's names share ("Minion") names no one card.
+#[test]
+fn r9650000_no_written_words_shorten_a_name_without_saying_whose() {
+    use jackioh_shared::face::data::{SHORT_FORMS, ShortForm};
+    /// (card, piece): words that say something else than the card. Viola's are two of her Heroic options.
+    const SAYS_SOMETHING_ELSE: &[(&str, &str)] =
+        &[("vainglorious-054", "Harmony"), ("vainglorious-054", "Discord")];
+    assert!(pieces("Mimicked The Hollow").contains(&stems("The Hollow")), "PREMISE");
+    assert!(pieces("Glitch in the System").contains(&stems("Glitches")), "PREMISE");
+    ready();
+    let catalog = registered_catalog();
+    let mut plain = Vec::new();
+    for (id, (base, radiant)) in SHORT_FORMS {
+        let refs = catalog.get(*id).and_then(|def| def.refs.clone()).unwrap_or_default();
+        let names: Vec<(&String, &String)> =
+            refs.iter().filter_map(|to| catalog.get(to).map(|def| (to, &def.name))).collect();
+        for (form, on_radiant) in [(base, false), (radiant, true)] {
+            if !matches!(form, Some(ShortForm::Written { .. })) {
+                continue;
+            }
+            let short = printed(id, on_radiant, Locale::En).short.expect("written words");
+            let linked = named_cards(&short.spans);
+            let rest = stems(&outside_references(&short.spans));
+            for (to, name) in &names {
+                if linked.iter().any(|(_, card, _)| card == *to) {
+                    continue;
+                }
+                for piece in pieces(name) {
+                    let shared = names.iter().any(|(other, theirs)| {
+                        other != to && stems(theirs).windows(piece.len()).any(|run| run == piece)
+                    });
+                    let words = piece.join(" ");
+                    if !shared
+                        && rest.windows(piece.len()).any(|run| run == piece)
+                        && !SAYS_SOMETHING_ELSE.contains(&(*id, words.as_str()))
+                    {
+                        plain.push(format!("{id} {on_radiant}: {words:?} of {name}"));
+                    }
+                }
+            }
+        }
+    }
+    assert!(plain.is_empty(), "names shortened with no card given: {plain:#?}");
 }

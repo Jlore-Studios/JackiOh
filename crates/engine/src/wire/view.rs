@@ -492,6 +492,19 @@ pub struct ActivationSource {
     pub radiant: Option<bool>,
 }
 
+/// R9659001: the attacks a Unit has `left` this turn of the `of` it makes a turn (§4.1, R636, R3550001).
+#[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Eq)]
+#[cfg_attr(
+    feature = "ts",
+    derive(ts_rs::TS),
+    ts(export, export_to = "../../../apps/web/src/wire/generated/")
+)]
+#[serde(rename_all = "camelCase")]
+pub struct AttacksView {
+    pub left: i32,
+    pub of: i32,
+}
+
 /// R280: a card's formula ("+1 per card in your exile") and its value now; `display` is its word, if named by
 /// one (#93's grade 3 is "C", R372), which a client prints instead of the number, never deriving one from the
 /// other. `ids` are the cards a set formula counts, for a client to mark; the hook never names a card its
@@ -734,6 +747,10 @@ pub struct UnitView {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional, type = "true"))]
     pub has_death: Option<bool>,
+    /// R9659001: only on a Unit with more than one attack a turn, on both seats.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub attacks: Option<AttacksView>,
     /// §4.1, R849000: summoning sick with neither Rush nor Charge, on both seats; never `false`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional, type = "true"))]

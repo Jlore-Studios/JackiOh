@@ -9,7 +9,7 @@ use std::sync::Arc;
 
 use jackioh_engine::{
     ActionBody, Phase, PlayerId, ReplayCheckpoints, ReplayOpen, ReplayRecord, ReplayStep,
-    config::REPLAY_CHECKPOINT_EVERY, config::REPLAY_PAGE_STEPS, opponent_of,
+    config::REPLAY_CHECKPOINT_EVERY, opponent_of,
 };
 use serde::Serialize;
 
@@ -17,7 +17,7 @@ use crate::actor::engine::{self, EngineState, Pinned};
 use crate::actor::registry::stored_fold_args;
 use crate::api::collection::caller_profile;
 use crate::api::http::{ApiError, ApiErrorCode, ApiResult, Req, bad_request, now_ms, ok_of};
-use crate::api::replays::{ReplayCache, check_rate, page_query, seat_run};
+use crate::api::replays::{ReplayCache, check_rate, page_query};
 use crate::app::App;
 use crate::daily::games::{Loaded, Stored, fold_stored, home_of, read_stored};
 use crate::social::{not_found, param};
@@ -240,15 +240,7 @@ pub async fn read(app: &Arc<App>, req: Req) -> ApiResult {
             "step {from} is not one of the opponent's last turn"
         )));
     };
-    let pinned = Pinned::of_checkpoints(checkpoints);
-    let (seat, run) = seat_run(
-        pinned,
-        checkpoints,
-        home,
-        from,
-        count.min(REPLAY_PAGE_STEPS).min(left),
-    );
-    answer.steps = engine::replay_page(checkpoints, seat, from, run).steps;
+    answer.steps = engine::replay_page_from_home(checkpoints, home, from, count.min(left)).steps;
     ok_of(&answer)
 }
 

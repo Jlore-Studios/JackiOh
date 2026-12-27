@@ -48,7 +48,7 @@ async fn attach_socket(
 ) -> Result<DuosSeat, UpgradeFailure> {
     // The token's profile, active (§9.4), as `/ws/match` authenticates; an empty token is no token.
     let token = token.filter(|token| !token.is_empty());
-    let profile = authenticate_upgrade(app, token, WS_DUOS_PATH).await?;
+    let profile = authenticate_upgrade(app, socket, token, WS_DUOS_PATH).await?;
     let Some(asked) = gate.0.wait().await else {
         return Err(UpgradeFailure::refused(
             WS_CLOSE.forbidden,

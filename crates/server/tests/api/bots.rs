@@ -10,6 +10,7 @@ use indexmap::IndexMap;
 use serde_json::{Value, json};
 
 use jackioh_engine::{PlayerId, pick_portrait_from_seed};
+use jackioh_server::actor::ws_server::MatchCredential;
 use jackioh_server::api::queue::{fallback_due, fallback_seconds};
 use jackioh_server::api::queue::{kick_off_bot_match, seat_coin_p1_first, try_pair};
 use jackioh_server::api::ranked::rate_ranked_game;
@@ -34,12 +35,13 @@ use jackioh_shared::bots::fallback::{fallback_seconds_keyed, hour_of};
 use jackioh_shared::bots::pick::{pick_due_at, pick_slot};
 use jackioh_shared::bots::signals::{RematchPlan, rematch_plan};
 
+use crate::actor::match_starts::assert_waits_for_the_start;
 use crate::api::queue::restamp_older;
 use crate::support::common::api_expect;
 use crate::support::deps::{TestAppOptions, add_user, call, test_app_with};
 use crate::support::engine::playable;
 use crate::support::store::{
-    LoadSample, fake_lock, from, q, record_calls, sample_at_first_load, stop_sampling,
+    LoadSample, fake_lock, from, hold_after, q, record_calls, sample_at_first_load, stop_sampling,
 };
 
 async fn app_with_bots(on: bool) -> Arc<App> {
@@ -380,6 +382,32 @@ async fn r897000_a_stale_ticket_seats_no_ladder_bot() {
     assert_eq!(serde_json::to_value(&held).expect("a ticket")["status"], "cancelled");
     assert!(matches(&app).await.is_empty());
     assert!(seated(&app, &[&bot]).await.is_empty());
+}
+
+#[tokio::test(start_paused = true)]
+async fn r9573000_no_recent_opponents_are_read_when_no_bot_is_free() {
+    let (app, person, _, bot) = even_pair().await;
+    unheard_ticket(&app, &person, 1000.0, past_any_fallback(), "bo1").await;
+    app.queue_presence.touch(&person, now_ms());
+    let hold = async |game: Option<&str>| {
+        let mut data = fake_lock(&app).await;
+        let row = data.tables.profiles.iter_mut().find(|row| row.id == bot).expect("the bot");
+        row.in_match_id = game.map(str::to_string);
+    };
+    let calls = record_calls(&app).await;
+    let reads = || {
+        let calls = calls.lock().expect("the call log");
+        calls.iter().filter(|call| *call == "results.recentOpponents").count()
+    };
+
+    hold(Some("another-game")).await;
+    assert_eq!(try_pair(&app).await.expect("a sweep").made, 0);
+    assert_eq!(reads(), 0);
+
+    hold(None).await;
+    assert_eq!(try_pair(&app).await.expect("a sweep").made, 1);
+    assert_eq!(reads(), 1);
+    assert_eq!(seated(&app, &[&bot]).await, vec![bot.clone()]);
 }
 
 async fn held_ticket(app: &App, id: &str) -> Value {
@@ -918,6 +946,19 @@ async fn r5351000_a_queued_player_paired_with_a_ladder_bot_is_not_flagged_while_
     assert_eq!(bots[0].in_match_id.as_deref(), Some(game.as_str()));
     assert!(app.matches.has(&game), "the match is running");
     assert_eq!(matches(&app).await.len(), 1);
+}
+
+#[tokio::test(start_paused = true)]
+async fn r9575000_a_player_paired_with_a_ladder_bot_joins_while_the_match_starts() {
+    let (app, person, token, _) = even_pair().await;
+    ticket(&app, &person, 1000.0, past_any_fallback(), "bo1").await;
+    let held = hold_after(&app, "profiles.setInMatch", 1).await;
+    let sweeper = Arc::clone(&app);
+    let sweep = tokio::spawn(async move { try_pair(&sweeper).await.map(|report| report.made) });
+    held.reached.notified().await;
+    let game = q!(app, profiles_get_by_id(&person)).and_then(|row| row.in_match_id).expect("the flag");
+    assert_waits_for_the_start(&app, &held, &game, MatchCredential::Bearer(Some(token))).await;
+    assert_eq!(sweep.await.expect("the sweep ends").expect("a sweep"), 1);
 }
 
 #[tokio::test(start_paused = true)]

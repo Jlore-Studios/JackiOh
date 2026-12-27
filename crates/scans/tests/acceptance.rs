@@ -7030,6 +7030,7 @@ const SET_BRIEFS: &[(&str, &[&str])] = &[
     ("felinors-vs-humans-set.md", &["FelinorsVsHumans"]),
     ("stinkyscape-plus-plus-set.md", &["StinkyscapePlusPlus"]),
     ("vainglorious-set.md", &["Vainglorious"]),
+    ("vainglorious-plus-set.md", &[]),
 ];
 
 /// #6054: how a brief's file name ends (`docs/*-set.md`, `docs/*-sets.md`).

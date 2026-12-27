@@ -5435,8 +5435,8 @@ struct ChosenExertion {
     deft: bool,
 }
 
-/// B5 E35, R1869002: a kill's fresh exertion in one stint and turn: `at` the attacks then (none once settled
-/// back), `before` the prior credit.
+/// B5 E35, R1869002: the attacks kills gave back in one stint and turn (R9659000): `at` with this kill's (none
+/// once settled back), `before` without it.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 struct KillCredit {
     turn: i32,
@@ -6160,7 +6160,8 @@ impl InvariantMonitor {
             .and_then(|credit| credit.at)
     }
 
-    /// R1869002: a kill credit at its current attack count, keeping the prior one for a settling.
+    /// R1869002: a kill credit, one more attack (R9659000) of those declared, keeping the prior one for a
+    /// settling.
     fn credit_kill(&mut self, id: &str) {
         let stint = self.stint_of(id);
         let declared = self
@@ -6168,11 +6169,12 @@ impl InvariantMonitor {
             .get(id)
             .filter(|mark| mark.turn == self.turn && mark.stint == stint)
             .map_or(0, |mark| mark.count);
+        let before = self.credited_at(id);
         let credit = KillCredit {
             turn: self.turn,
             stint,
-            at: Some(declared),
-            before: self.credited_at(id),
+            at: Some((before.unwrap_or(0) + 1).min(declared)),
+            before,
         };
         self.kill_credits.insert(id.to_string(), credit);
         self.unsettled_credits.insert(id.to_string());
@@ -6195,15 +6197,15 @@ impl InvariantMonitor {
                 .last_switch
                 .get(&id)
                 .is_some_and(|mark| mark.turn == credit.turn && mark.stint == credit.stint);
-            // R7619007: attacks declared after the credit (a forced run's, Wild System's) spend the fresh
-            // exertion again. Spent no more than those, and less than every attack of the turn would leave
-            // unrefreshed (a forced attack spends none past the allowance, R7167000), it was readied.
+            // R7619007: attacks declared after the credit (a forced run's, Wild System's) spend it again. Spent
+            // less than every attack since the credit before would leave unrefreshed (a forced attack spends
+            // none past the allowance, R7167000), it was given one back (R9659000).
             let declared = self
                 .last_attack
                 .get(&id)
                 .filter(|mark| mark.turn == credit.turn && mark.stint == credit.stint)
                 .map_or(0, |mark| mark.count);
-            let since_credit = (declared - credit.at.unwrap_or(0)).max(0);
+            let unrefreshed = (declared - credit.before.unwrap_or(0)).max(0);
             let refreshed = find_instance(state, &id).is_some_and(|card| {
                 let per_turn = crate::combat::attacks_per_turn(state, card);
                 let spent = card
@@ -6211,9 +6213,7 @@ impl InvariantMonitor {
                     .attacks
                     .unwrap_or(if card.exertion.attacked { 1 } else { 0 });
                 card.zone.z() == ZoneName::Field
-                    && ((attack_was_spent
-                        && (!card.exertion.attacked
-                            || (spent <= since_credit.min(per_turn) && spent < declared.min(per_turn))))
+                    && ((attack_was_spent && (!card.exertion.attacked || spent < unrefreshed.min(per_turn)))
                         || (switch_was_spent && !card.exertion.switched))
             });
             if refreshed {
@@ -7126,7 +7126,7 @@ impl InvariantMonitor {
 
         // R1202: a barred substitute spends its declarer's exertion with no declaration (fuzz seed 2550):
         // pre-recorded uncounted, for I4 and I2.
-        // R5865856: and an Activate Attack spends one.
+        // R5865856: and an Alt-Attack spends one.
         let spender = match action {
             ActionBody::Attack { attacker_id, .. } => Some(attacker_id),
             ActionBody::Activate { instance_id, .. }
@@ -7752,7 +7752,7 @@ impl InvariantMonitor {
                         find_instance(state, declarer)
                             .map_or(1, |card| crate::combat::attacks_per_turn(state, card))
                     });
-                    // R1869002: a kill credit's fresh exertion counts the attacks of a turn again from there.
+                    // R1869002, R9659000: each kill credit is one attack more.
                     let allowed = per_turn + self.credited_at(declarer).unwrap_or(0);
                     if mark.count > allowed {
                         let who = match find_instance(state, declarer) {

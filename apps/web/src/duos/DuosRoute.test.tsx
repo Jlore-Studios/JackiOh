@@ -6,7 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 
 import type { ReactElement } from "react";
 
 import type { PlayerView } from "@jackioh/shared";
-import { DISCONNECT_GRACE_SECONDS, SEAT_TAKEN_CLOSE_CODE, SERIES_POLL_SECONDS } from "@jackioh/server-config";
+import { DISCONNECT_GRACE_SECONDS, SEAT_TAKEN_CLOSE_CODE, SERIES_POLL_SECONDS, WS_CLOSE_ADDRESS_FULL } from "@jackioh/server-config";
 
 import { setAudioEngineForTests } from "../audio/engine.ts";
 import { resetAudioSettingsForTests } from "../audio/settings.ts";
@@ -114,6 +114,15 @@ describe("the co-op route's connection line", () => {
 });
 
 describe("the co-op route before its first view", () => {
+  it("R9577001 a seat the server has no room for yet says why, instead of Reconnecting…", () => {
+    render(<DuosRoute matchId="dm-1" token="tok-duos" />);
+    act(() => {
+      latest().onclose?.({ code: WS_CLOSE_ADDRESS_FULL, reason: "too many", wasClean: true });
+    });
+    expect(screen.getByTestId(duosTestid.connection)).toHaveTextContent("Too many players are connected from your network");
+    expect(screen.getByTestId(duosTestid.connecting)).not.toHaveTextContent("Reconnecting…");
+  });
+
   it("#1599 a co-op match voided before the first view says it is gone and offers Play together, not Joining", () => {
     render(<DuosRoute matchId="dm-1" token="tok-duos" />);
     expect(screen.getByTestId(duosTestid.connecting)).toHaveTextContent("Joining the co-op match…");
