@@ -33825,12 +33825,13 @@
       "merge_owner": "claude-3",
       "merged": true,
       "pending_request": false,
-      "provider": "claude-3",
+      "provider": "claude-1",
       "queued_at": "2026-12-27T00:47:06Z",
-      "run_id": "52033761907",
+      "run_id": "pending:2ed75558-1798337358",
       "runs_on": "ubuntu-latest",
+      "spot_check": true,
       "spot_check_n": 1620,
-      "started_at": "2026-12-27T00:48:16Z",
+      "started_at": "2026-12-27T02:09:43Z",
       "stop_requested": false,
       "taken_asks": [],
       "votes": {
@@ -34417,9 +34418,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-27T02:06:05Z",
+    "at": "2026-12-27T02:09:43Z",
     "url": "",
-    "what": "review #9502 on claude-8"
+    "what": "spot-check #9495 on claude-1"
   },
   "last_sweep": {
     "at": "2026-12-27T02:00:58Z",
@@ -60816,7 +60817,15 @@
         "n": 1620,
         "pr": 9495,
         "queued_at": "2026-12-27T01:25:41Z",
+        "reviewer": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-1",
+          "tier": "strong"
+        },
+        "run_id": "pending:2ed75558-1798337358",
         "sha": "680b1eb0f0ec9fd73deb91c2c87d93f7ed774faa",
+        "started_at": "2026-12-27T02:09:43Z",
         "status": "queued",
         "title": "Patch: a saved deck you bring to the Tower keeps its own portrait and look, and a fight's heroes stay the same after a reload and in its replay",
         "tries": 0
