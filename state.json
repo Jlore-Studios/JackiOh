@@ -33534,13 +33534,24 @@
       "stop_requested": false,
       "taken_asks": [],
       "votes": {
-        "approvals": [],
+        "approvals": [
+          "claude"
+        ],
         "builder": "claude",
         "built_by": "claude-7",
         "rejections": [],
-        "reviews": [],
-        "sha": "1b1bc855fe64440f493cfced791f96e4b8691ec9",
-        "tiers": {}
+        "reviews": [
+          {
+            "family": "claude",
+            "provider": "claude-7",
+            "run": "52027804627",
+            "tier": "strong"
+          }
+        ],
+        "sha": "e6c5db44d56b7c0a5bf9e4db1a75047bc10feb1d",
+        "tiers": {
+          "claude": "strong"
+        }
       }
     },
     "9491": {
