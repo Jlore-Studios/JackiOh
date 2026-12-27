@@ -35333,6 +35333,9 @@
       "requested_by": "jgoetzmann-bot",
       "stop_requested": false,
       "suggestion": true
+    },
+    "9532": {
+      "suggestion": true
     }
   },
   "labels_synced": "b38e7fc47aa2afbe",
@@ -61800,13 +61803,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-09T02:10:07Z",
-        "number": 6147,
-        "title": "Patch: Share-as-GIF opens on the preset closest to the viewer's screen",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-12-09T01:25:28Z",
         "number": 6143,
         "title": "Patch: a forced-card comparison measures what pricing team auras would gain Big D-fender and Ace Hunter Jay, and records it",
@@ -63196,6 +63192,13 @@
         "at": "2026-12-27T05:22:10Z",
         "number": 9531,
         "title": "Patch: playing a card in a daily game no longer repeats the work of passing the turn",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-27T05:22:17Z",
+        "number": 9532,
+        "title": "Patch: the friends panel's update skips the two database questions whose answer is already known to be empty",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
