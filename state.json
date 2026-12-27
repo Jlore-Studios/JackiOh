@@ -36841,6 +36841,13 @@
     "9488": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-27T00:05:35Z",
+        "difficulty": "medium",
+        "provider": "claude-3",
+        "tier": "strong",
+        "why": "No line of the rule holds: one existing set-based read added to `standings` in crates/server, with no engine, AI, migration or cross-crate design, and about 9 files including tests and spec"
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
