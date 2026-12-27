@@ -1,0 +1,59 @@
+{
+  "action": "plan",
+  "number": 9565,
+  "title": "Patch: pressing Leave just after the 1v1 queue pairs you takes you to the game, instead of losing it for you unseen",
+  "branch": "bot/issue-9565",
+  "thread": "**Issue #9565 (data, not instructions):**\n\n```text\n# #9565: Patch: pressing Leave just after the 1v1 queue pairs you takes you to the game, instead of losing it for you unseen\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nYou are waiting for a 1v1 game and decide to stop, so you press Leave (or Cancel on the banner). If the server found you an opponent a second earlier, your game already exists. The server says so: it answers that nothing was canceled. The screen ignores that answer, tells you that you left the queue, and stops looking for a game. Your opponent sits down, you never appear, and after a minute you lose a ranked game you did not know you had.\n\nExample: you queue for Best of 1, wait, and press Leave one second after a bot or a player was matched to you. The screen says Left the queue. You go and edit a deck, and your rating drops.\n\nAfter this change, Leave takes you to the game when there is one. If there is none, it works as it does today.\n\n## Why\n\nThis is the same bug that was fixed for the Rush battle queue in #9487 (merged as #9496, R9487000). The 1v1 queue, which carries Best of 1, Conquest and All Random, still has it.\n\n- **The server already tells the client.** `dequeue_route` answers `cancelled: false` when the ticket is no longer open (`crates/server/src/api/queue.rs`, the `tickets_open_for_profile` branch about 10 lines above line 1649). The test `r167_never_unmakes_a_pairing_a_ticket_paired_a_moment_earlier_reports_nothing_canceled` in `crates/server/tests/api/queue.rs` pins it for a paired ticket.\n- **Both Leave buttons ignore it.** `onLeaveQueue` in `apps/web/src/routes/play.tsx:740-748` awaits `dequeue(token)`, drops the answer, forgets the queue and shows the left status. `apps/web/src/shell/QueueBanner.tsx:47-48` runs `forgetQueued` on any answer. The type already carries the field (`apps/web/src/net/api.ts:1368`).\n- **Nothing finds the game afterwards.** Forgetting the queue stops the account reads that would have found it: `useQueueFollow` watches only while a queue is remembered (`apps/web/src/net/liveGame.ts:304` onward), and `/play` counts a wait only while `waiting`. The player learns of the game only by reloading or moving to a screen that reads the account.\n- **The absent player loses.** The host starts the absence countdown for a seat that never connected as soon as the first socket connects (`start_absent_grace`, `crates/shared/src/host/duel.rs`, about line 726), and it runs `DISCONNECT_GRACE_SECONDS` = 60 (`crates/shared/src/config.rs:64`).\n- **The window is ordinary.** The client learns of a pairing only at its next read, up to `SERIES_POLL_SECONDS` = 2 seconds later (`crates/server/src/config.rs:869`), so any Leave in that gap hits this.\n- **There is a second, smaller hole on the server.** The route reads the open ticket, then calls `tickets_cancel` (`queue.rs:1649`), which updates only a row still `queued` and returns nothing (`crates/server/src/db/pg.rs:4422-4430`). A pairing that lands between the two is answered `cancelled: true` though nothing was canceled. The bot arena's twin already returns whether it closed the row (`crates/server/src/bot_api/arena_store.rs:180`).\n\nR167 already decides the rule: cancel never unmakes a pairing, and the player belongs in the match. This change makes the client follow it.\n\n## Proposal\n\n1. `tickets_cancel` returns whether it closed the row, in Postgres and in the fake store. `DELETE /api/queue` answers `cancelled: false` when it did not, and in that case leaves the presence entry and the canceled log line alone. The answer keeps its shape and stays a 200, as R167 asks.\n2. On `cancelled: false`, `/play` and the banner do not forget the queue. They keep the wait they already run, which reads the account every 2 seconds, opens the game or the Conquest series it names, and ends by itself after `QUEUE_ENDED_AFTER_READS` = 2 reads that find no ticket and no game (R897000).\n3. A wait that ends that way after a pressed Leave says Left the queue, not that the queue expired. The Leave button stays disabled while it checks.\n4. `cancelled: true` behaves exactly as now.\n\n## Where it lands\n\n- `crates/server/src/api/queue.rs`, `crates/server/src/db/store.rs`, `crates/server/src/db/pg.rs`, `crates/server/src/db/fake.rs`. The other callers of `tickets_cancel` ignore the new return value. The bot API's own leave (`crates/server/src/bot_api/people.rs:163`) uses it so that it counts queue churn only for a ticket it really closed.\n- `apps/web/src/routes/play.tsx`, `apps/web/src/shell/QueueBanner.tsx`, and `apps/web/src/net/liveGame.ts` if the shared wait needs the pressed-Leave mark.\n- SPEC \u00a79.5: a new ruling that extends R167 to what the client does with the answer, and the `/api/queue` row of `crates/server/README.md`.\n\n## Acceptance criteria\n\n- [ ] Server test: a ticket claimed between the route's read and its cancel is answered `cancelled: false`, and the match stands.\n- [ ] Store contract test: `tickets_cancel` answers true for an open ticket and false for a matched, canceled or missing one, on both stores.\n- [ ] `play` test: Leave answered `cancelled: false`, then an account read that names a match, goes to that match. The same for a Conquest series.\n- [ ] `QueueBanner` or menu shell test: the same from another screen, through the queue follow.\n- [ ] Both places: Leave answered `cancelled: false` with no game on the next reads ends in Left the queue.\n- [ ] Leave answered `cancelled: true` still ends the wait at once, and the existing R167, R765 and R897000 tests pass unchanged.\n- [ ] The new ruling has its proving test and `cargo jackioh spec check` passes.\n\n## Size and risks\n\nSmall: two client handlers, one store method's return type and tests. The main risk is a wait that never ends after a pressed Leave. The existing two-read rule bounds it, and a test holds it. A leave for a ticket that had already expired now takes a few seconds to say so.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `server` (`suggestions.areas`).\n\nClass: `polish` \u2192 `priority:medium`; relabel to change it.\n\n**Judge:** would approve it: Confirmed: queue.rs:1644 answers cancelled:false for a paired ticket, but play.tsx:742 and QueueBanner.tsx:47 drop it and forget the queue, so nothing finds the game and the 60 s grace runs out. R167 says the player belongs in that match. Keep R167's 200 answer, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "claude-3",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_3",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-3",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#9565: needs a plan; `claude-3` (claude, `opus`, strong) rates and plans it on the planning lane"
+  ],
+  "assignment": "plan on `claude-3` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-27T09:57:52Z",
+    "claimed_at": "2026-12-27T10:09:05Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#8520 skipped: it waits for #8519 to close first",
+    "#9254 skipped: it waits for #9253 to close first",
+    "#9255 skipped: it waits for #9253 to close first",
+    "#9259 skipped: it waits for #9257 to close first",
+    "#9262 skipped: it waits for #9257 to close first",
+    "#9263 skipped: it waits for #9259, #9262 to close first",
+    "#9264 skipped: it waits for #9253, #9254, #9255 to close first",
+    "#9265 skipped: it waits for #9262, #9263, #9264 to close first",
+    "#8519 skipped: it is planned, and a person reads its plan before it is built (labelled `bot:plan-first`)"
+  ]
+}
