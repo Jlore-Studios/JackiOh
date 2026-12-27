@@ -4,6 +4,8 @@
 //! The engine's sentences arrive complete from Rust (a quest's goal, an aura), so a key holding `{name}`
 //! tokens also matches a finished sentence, each value looked up in turn.
 
+use std::cell::Cell;
+
 use super::data::{ZH_CN, ZH_CN_PATTERNS, find};
 use super::language::{Language, Tongue};
 use super::pattern_keys::own_words;
@@ -17,6 +19,8 @@ pub struct Words<'l> {
     pub locale: Locale,
     /// R9596000: the reader's, where it is not compiled in and its host has loaded it.
     pub language: Option<&'l Language>,
+    /// Set once `language` lacked a sentence asked of it (`tried`).
+    missed: Option<&'l Cell<bool>>,
 }
 
 pub type Param<'a> = (&'a str, String);
@@ -27,6 +31,7 @@ impl<'l> Words<'l> {
         Words {
             locale,
             language: None,
+            missed: None,
         }
     }
 
@@ -36,6 +41,44 @@ impl<'l> Words<'l> {
             locale,
             language: language
                 .filter(|own| own.locale == locale && !matches!(locale, Locale::En | Locale::ZhCn)),
+            missed: None,
+        }
+    }
+
+    /// These words, setting `missed` when their `Language` lacks a sentence.
+    pub fn noting<'s>(self, missed: &'s Cell<bool>) -> Words<'s>
+    where
+        'l: 's,
+    {
+        Words {
+            missed: Some(missed),
+            ..self
+        }
+    }
+
+    /// R9596000: what `say` puts together from several sentences; `None` where a `Language` lacks one of them, so
+    /// that no two languages meet in it. English and Chinese always answer.
+    pub fn tried<T>(self, say: impl Fn(Words<'_>) -> T) -> Option<T> {
+        if self.language.is_none() {
+            return Some(say(self));
+        }
+        let missed = Cell::new(false);
+        let said = say(self.noting(&missed));
+        if missed.get() {
+            self.miss();
+            return None;
+        }
+        Some(said)
+    }
+
+    /// `tried`, the whole of it in English where a sentence is missing.
+    pub fn whole<T>(self, say: impl Fn(Words<'_>) -> T) -> T {
+        self.tried(&say).unwrap_or_else(|| say(Words::new(Locale::En)))
+    }
+
+    fn miss(self) {
+        if let Some(missed) = self.missed {
+            missed.set(true);
         }
     }
 
@@ -60,13 +103,22 @@ impl<'l> Words<'l> {
         if let Some(found) = self.entry(english) {
             return found.to_string();
         }
-        self.matched(english).unwrap_or_else(|| english.to_string())
+        self.matched(english).unwrap_or_else(|| {
+            // A number or a sign reads the same in every language.
+            if own_words(english) > 0 {
+                self.miss();
+            }
+            english.to_string()
+        })
     }
 
     pub fn say_with(self, english: &str, params: &[Param<'_>]) -> String {
         match self.entry(english) {
             Some(found) => fill(found, params),
-            None => fill(english, params),
+            None => {
+                self.miss();
+                fill(english, params)
+            }
         }
     }
 

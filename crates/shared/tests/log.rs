@@ -4,8 +4,8 @@
 use jackioh_engine::catalog::registered_catalog;
 use jackioh_engine::wire::PlayerView;
 use jackioh_shared::face::data::{ZH_CN, find};
-use jackioh_shared::face::{Locale, Span};
-use jackioh_shared::log::{LogAnswer, LogCall, LogLine, apply};
+use jackioh_shared::face::{Language, Locale, Span};
+use jackioh_shared::log::{LogAnswer, LogCall, LogLine, apply, apply_in};
 use serde_json::{Value, json};
 
 fn ready() {
@@ -453,6 +453,34 @@ fn a_reader_of_chinese_reads_the_lines_in_chinese_with_every_card_from_the_chine
     assert_eq!(zh[1], format!("对手打出了{}，花费2", chinese_name_of("core-032")));
     assert_eq!(zh[2], "第3回合：你");
     assert_eq!(zh[3], "你的英雄在战斗中受到了3点伤害");
+}
+
+#[test]
+fn r9596000_a_line_reads_in_one_language_whole() {
+    let view = board(json!([
+        { "type": "drawn", "player": "p1", "instanceId": "c1", "defId": "core-011" },
+        { "type": "drawn", "player": "p2", "instanceId": "card-hidden", "defId": "card-hidden" },
+        { "type": "damage", "sourceId": null, "targetId": "u1", "amount": 3, "combat": true },
+        { "type": "damage", "sourceId": null, "targetId": "hero-p1", "amount": 3, "combat": true },
+    ]));
+    let file = json!({
+        "locale": "es",
+        "sentences": {
+            "{seat} drew a card": "{seat} robó una carta",
+            "{target} took {amount} damage in combat": "{target} recibió {amount} de daño en combate",
+            "Opponent": "Rival"
+        },
+        "cards": { "core-032": { "name": "Nombre" } }
+    });
+    let language = Language::parse(&file.to_string()).expect("a language");
+    let call = LogCall::View { view: Box::new(view.clone()), locale: Locale::Es };
+    let LogAnswer::Lines { lines } = apply_in(&call, Some(&language)) else { panic!("not lines") };
+    let read: Vec<String> = lines.into_iter().flatten().map(|line| line.text.full).collect();
+    let english = said(&view, Locale::En);
+    assert_eq!(read[0], english[0], "no words for `You`");
+    assert_eq!(read[1], "Rival robó una carta");
+    assert_eq!(read[2], "Nombre recibió 3 de daño en combate");
+    assert_eq!(read[3], english[3], "no words for `your hero`");
 }
 
 #[test]

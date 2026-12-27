@@ -65,6 +65,10 @@ pub fn quest_progress(quest: &QuestOpenView) -> String {
 
 /// R404: an open quest in words, "Quest: Draw 2 cards (1/2)"; R1854002: with the cost its play must have.
 pub fn quest_words(words: Words, quest: &QuestOpenView) -> String {
+    words.whole(|words| quest_sentence(words, quest))
+}
+
+fn quest_sentence(words: Words, quest: &QuestOpenView) -> String {
     let text = words.say(&quest.text);
     let progress = quest_progress(quest);
     match quest.cost {
@@ -118,13 +122,15 @@ pub fn stage_words(words: Words, stages: &[QuestStageView]) -> String {
     }
     match current_stage(stages) {
         None => String::new(),
-        Some((stage, number)) => stage_title(
-            words,
-            number,
-            stages.len(),
-            &words.say(&stage.name),
-            stage.hear_back,
-        ),
+        Some((stage, number)) => words.whole(|words| {
+            stage_title(
+                words,
+                number,
+                stages.len(),
+                &words.say(&stage.name),
+                stage.hear_back,
+            )
+        }),
     }
 }
 
@@ -144,7 +150,9 @@ pub fn enchantment_words(words: Words, enchantment: &Enchantment, radiant: bool)
                 words.say("End of turn: Become a random other Book")
             }
         }
-        Enchantment::Trace { rarity, cost } => trace_words(words, *rarity, *cost, radiant),
+        Enchantment::Trace { rarity, cost } => {
+            words.whole(|words| trace_words(words, *rarity, *cost, radiant))
+        }
         Enchantment::CastOnDiscard => words.say("Cast on Discard"),
         Enchantment::DisenchantDiscount { amount, .. } => words.say_with(
             "Disenchant: The others cost ({amount}) less",

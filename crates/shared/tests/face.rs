@@ -2511,3 +2511,109 @@ fn r9596000_no_sentence_is_half_translated_or_blank() {
     assert_eq!(words.say("Quest complete"), "Quest complete");
     assert_eq!(jackioh_shared::face::Words::of(Locale::Es, Some(&language)).say("You"), "You");
 }
+
+/// A Spanish that says a quest line, with `sentences` beside.
+fn spanish(sentences: &[(&str, &str)]) -> Language {
+    let sentences: serde_json::Map<String, Value> =
+        sentences.iter().map(|(english, own)| ((*english).to_string(), json!(own))).collect();
+    let quest = json!({
+        "lead": "Misión: ", "before": "Etapa ", "middle": ", ", "stop": ". ", "reward": "Recompensa: ",
+        "count": [" (", ")"]
+    });
+    let words = "Misión: Supera cada prueba.\nRecompensa: La siguiente.";
+    let file = json!({
+        "locale": "es",
+        "terms": { "quest": quest },
+        "sentences": sentences,
+        "cards": { "vainglorious-096": { "base": words, "radiant": words } }
+    });
+    Language::parse(&file.to_string()).expect("a language")
+}
+
+const QUEST_FRAME: (&str, &str) = ("Quest: {text} ({progress})", "Misión: {text} ({progress})");
+const STAGE_FRAME: (&str, &str) = ("Stage {n} of {of}, {name}", "Etapa {n} de {of}, {name}");
+const STAGE_NAME: (&str, &str) = ("The First Trial", "La primera prueba");
+const GOAL: (&str, &str) = ("Destroy 3 Units", "Destruye 3 Unidades");
+const REWARD: (&str, &str) = ("Draw a card", "Roba una carta");
+
+/// The Quest badges' words, then the quest box.
+fn quest_in(language: Option<&Language>, stages: bool) -> (Vec<String>, FaceModel) {
+    ready();
+    let open = json!([{ "id": "q", "text": GOAL.0, "progress": 1, "goal": 3, "rewards": [] }]);
+    let mut quest = json!({ "open": open, "auras": [] });
+    if stages {
+        quest["stages"] = json!([
+            { "name": STAGE_NAME.0, "state": "current", "goals": [GOAL.0], "reward": REWARD.0 },
+            { "name": "The Second Trial", "state": "upcoming", "goals": ["Pass"], "reward": "Win" }
+        ]);
+    }
+    let locale = if language.is_some() { "es" } else { "en" };
+    let request: FaceCall = serde_json::from_value(json!({
+        "call": "card", "locale": locale,
+        "source": { "defId": "vainglorious-096", "radiant": false, "inPlay": { "quest": quest } }
+    }))
+    .expect("a FaceCall");
+    let face = face_of(apply_in(&request, language));
+    let said = face.badges.iter().map(|badge| badge.words.clone()).collect();
+    (said, face)
+}
+
+#[test]
+fn r9596000_a_quest_reads_in_one_language_whole() {
+    let all = [QUEST_FRAME, STAGE_FRAME, STAGE_NAME, GOAL, REWARD];
+    let (badges, face) = quest_in(Some(&spanish(&all)), true);
+    assert_eq!(badges, ["Misión: Destruye 3 Unidades (1/3)", "Etapa 1 de 2, La primera prueba"]);
+    assert_eq!(
+        face.quest_box.expect("a box").text.full,
+        "Etapa 1 de 2, La primera prueba. Misión: Destruye 3 Unidades (1/3). Recompensa: Roba una carta."
+    );
+    let (english, plain) = quest_in(None, true);
+    assert_eq!(english, ["Quest: Destroy 3 Units (1/3)", "Stage 1 of 2, The First Trial"]);
+    // Any one sentence missing, a frame or what stands in it, and all it would have been said with is English.
+    for (at, own_badge) in [(0, 1), (1, 0), (2, 0), (3, 1)] {
+        let mut some = all.to_vec();
+        some.remove(at);
+        let (said, face) = quest_in(Some(&spanish(&some)), true);
+        assert_eq!(said[1 - own_badge], english[1 - own_badge], "without {:?}", all[at]);
+        assert_eq!(said[own_badge], badges[own_badge], "without {:?}", all[at]);
+        assert_eq!(face.quest_box, plain.quest_box, "without {:?}", all[at]);
+    }
+    let (said, face) = quest_in(Some(&spanish(&all[..4])), true);
+    assert_eq!(said, badges, "no badge says the reward");
+    assert_eq!(face.quest_box, plain.quest_box);
+}
+
+#[test]
+fn r9596000_a_tuning_and_a_values_title_read_in_one_language_whole() {
+    ready();
+    let read = |sentences: &[(&str, &str)]| {
+        let source = json!({
+            "defId": "vainglorious-096", "radiant": false,
+            "inPlay": {
+                "tuning": { "attack": 2 },
+                "preview": [{ "label": "cards drawn", "value": 3 }]
+            }
+        });
+        let request: FaceCall =
+            serde_json::from_value(json!({ "call": "card", "locale": "es", "source": source }))
+                .expect("a FaceCall");
+        face_of(apply_in(&request, Some(&spanish(sentences))))
+    };
+    let frame = ("{verdict}: {changes}", "{verdict}: {changes}");
+    let (verdict, change) = (("Buffed", "Mejorada"), ("{delta} Attack", "{delta} de Ataque"));
+    let title = ("{label}: currently {value}", "{label}: ahora {value}");
+    let summary = |sentences: &[(&str, &str)]| read(sentences).tuning.expect("a tuning").summary;
+    assert_eq!(summary(&[frame, verdict, change]), "Mejorada: +2 de Ataque");
+    assert_eq!(summary(&[frame, change]), "Buffed: +2 Attack");
+    assert_eq!(summary(&[frame, verdict]), "Buffed: +2 Attack");
+    let titles: Vec<String> = read(&[title])
+        .text
+        .spans
+        .iter()
+        .filter_map(|span| match span {
+            Span::Value { title, .. } => Some(title.clone()),
+            _ => None,
+        })
+        .collect();
+    assert_eq!(titles, ["cards drawn: currently 3"], "its label has no Spanish");
+}

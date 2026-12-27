@@ -111,6 +111,10 @@ fn signed(delta: i32) -> String {
 }
 
 pub fn change_words(words: Words, change: &TuneChange) -> String {
+    words.whole(|words| change_sentence(words, change))
+}
+
+fn change_sentence(words: Words, change: &TuneChange) -> String {
     match change {
         TuneChange::Stat { stat, delta, .. } => {
             let english = if stat == "attack" {
@@ -147,21 +151,23 @@ pub fn change_words(words: Words, change: &TuneChange) -> String {
 pub fn upgrade_lines(words: Words, upgrades: &[MarketUpgradeView]) -> Vec<String> {
     upgrades
         .iter()
-        .map(|upgrade| {
-            let parts: Vec<String> = upgrade_parts(upgrade)
-                .iter()
-                .map(|part| match part {
-                    Ok(change) => change_words(words, change),
-                    Err((label, delta)) => format!("{} {}", words.say(label), signed(*delta)),
-                })
-                .collect();
-            if parts.is_empty() {
-                words.say("No change")
-            } else {
-                parts.join(list_separator(words))
-            }
-        })
+        .map(|upgrade| words.whole(|words| upgrade_line(words, upgrade)))
         .collect()
+}
+
+fn upgrade_line(words: Words, upgrade: &MarketUpgradeView) -> String {
+    let parts: Vec<String> = upgrade_parts(upgrade)
+        .iter()
+        .map(|part| match part {
+            Ok(change) => change_words(words, change),
+            Err((label, delta)) => format!("{} {}", words.say(label), signed(*delta)),
+        })
+        .collect();
+    if parts.is_empty() {
+        words.say("No change")
+    } else {
+        parts.join(list_separator(words))
+    }
 }
 
 /// A Buff's parts: a face's change, or a label and a step for a change no face marks (its cost, its Plague
@@ -310,13 +316,19 @@ pub fn face_tuning(
         .iter()
         .map(|change| self::change_words(words, change))
         .collect();
-    let summary = words.say_with(
-        "{verdict}: {changes}",
-        &[
-            ("verdict", words.say(verdict_word(verdict))),
-            ("changes", change_words.join(list_separator(words))),
-        ],
-    );
+    let summary = words.whole(|words| {
+        let said: Vec<String> = changes
+            .iter()
+            .map(|change| self::change_words(words, change))
+            .collect();
+        words.say_with(
+            "{verdict}: {changes}",
+            &[
+                ("verdict", words.say(verdict_word(verdict))),
+                ("changes", said.join(list_separator(words))),
+            ],
+        )
+    });
     Some(FaceTuning {
         verdict,
         glyph: verdict_glyph(verdict).to_string(),
@@ -343,6 +355,10 @@ pub fn tuned_title(words: Words, way: Way, printed: i32) -> String {
 
 /// R8393000: `tuned_title`, its Spell Damage part after it.
 pub fn number_title(words: Words, way: Way, printed: i32, value: i32, spell_damage: Option<i32>) -> String {
+    words.whole(|words| number_sentence(words, way, printed, value, spell_damage))
+}
+
+fn number_sentence(words: Words, way: Way, printed: i32, value: i32, spell_damage: Option<i32>) -> String {
     let Some(raise) = spell_damage else {
         return tuned_title(words, way, printed);
     };

@@ -7,19 +7,18 @@
 //!              written short forms, the long texts and the stamped texts
 //!   cards      by catalog id: name, base, radiant, previews, and `from`
 //!
-//! `from` is the hash of the English face texts an entry translates. Nobody writes it: the export stamps an
-//! entry without one. Once the card's English is another, the export leaves the entry's faces out, so the card
-//! reads in English until someone translates it again and deletes the old `from`. A pull request that changes a
-//! card therefore writes no translation; it commits the regenerated JSON.
+//! `from` is the hash of the English face texts an entry translates and the cards they name. Nobody writes it:
+//! the export stamps an entry without one. Once the card's English is another, the export leaves the entry's
+//! faces out, so the card reads in English until someone translates it again and deletes the old `from`. A pull
+//! request that changes a card therefore writes no translation; it commits the regenerated JSON.
 
 use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 
 use indexmap::IndexMap;
-use jackioh_cards::{CATALOG, chinese_json, chinese_terms_json};
+use jackioh_cards::{CATALOG, chinese_terms_json};
 use jackioh_engine::replay::fnv1a32_utf16;
 use jackioh_engine::{CardDef, FaceKind, fill_params, param_placeholders};
-use jackioh_shared::face::data::GLOSSARY;
 use jackioh_shared::face::{FaceAnswer, FaceCall, FaceModel, Language, Locale, apply, apply_in};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
@@ -93,8 +92,10 @@ impl Entry {
     }
 }
 
+/// The faces' English and the cards they name, which are all `card_problems` reads of a card.
 fn english_hash(card: &CardDef) -> String {
-    fnv1a32_utf16(&format!("{}\n\n{}", card.base.text, card.radiant.text))
+    let refs = card.refs.as_deref().unwrap_or_default().join(" ");
+    fnv1a32_utf16(&format!("{}\n\n{}\n\n{refs}", card.base.text, card.radiant.text))
 }
 
 fn parse(tag: &str, yaml: &str) -> Result<Source, String> {
@@ -248,7 +249,6 @@ fn problems(tag: &str, source: &Source) -> Vec<String> {
             problems.push(format!("the sentence {english:?} has other {{key}}s in {own:?}"));
         }
     }
-    let chinese: IndexMap<String, Value> = serde_json::from_str(chinese_json()).expect("chinese.json");
     let mut names: IndexMap<&str, &str> = IndexMap::new();
     for (id, entry) in &source.cards {
         let Some(card) = CATALOG.get(id.as_str()) else {
@@ -275,7 +275,7 @@ fn problems(tag: &str, source: &Source) -> Vec<String> {
             }
         }
         if entry.current(card) {
-            card_problems(id, card, entry, source, chinese.get(id), &mut problems);
+            card_problems(id, card, entry, source, &mut problems);
         }
     }
     problems
@@ -308,26 +308,9 @@ fn term_problems(source: &Source, problems: &mut Vec<String>) {
             problems.push(format!("terms.{name}: does not write {part} once"));
         }
     }
-    for entry in GLOSSARY.iter().filter(|entry| entry.tip) {
-        let label = source
-            .terms
-            .get("glossary")
-            .and_then(|own| own.get(entry.id))
-            .is_some();
-        if label && !source.sentences.contains_key(entry.rule) {
-            problems.push(format!("terms.glossary: {:?} has no rule in sentences", entry.id));
-        }
-    }
 }
 
-fn card_problems(
-    id: &str,
-    card: &CardDef,
-    entry: &Entry,
-    source: &Source,
-    chinese: Option<&Value>,
-    problems: &mut Vec<String>,
-) {
+fn card_problems(id: &str, card: &CardDef, entry: &Entry, source: &Source, problems: &mut Vec<String>) {
     if entry.radiant.is_some() && entry.base.is_none() && !card.base.text.is_empty() {
         problems.push(format!(
             "{id}: a Radiant face without its base face is never read"
@@ -370,28 +353,15 @@ fn card_problems(
             }
         }
     }
-    // The Chinese labels are held to every view a card's preview reaches (R1303), so theirs are the keys.
-    let labels = chinese
-        .and_then(|entry| entry.get("previews"))
-        .and_then(Value::as_object);
-    let known = |label: &str| labels.is_some_and(|labels| labels.contains_key(label));
-    for (label, own) in &entry.previews {
-        if !known(label) {
-            problems.push(format!("{id}: no preview has the label {label:?}"));
-        }
+    // A label no preview of the card has is never read, and one missing leaves its value after the text: the card
+    // changed since, which owes this file nothing.
+    for own in entry.previews.values() {
         let printed = FACES.iter().any(|&face| {
             let text = entry.face(face).map(|text| filled(card, text, face));
             text.is_some_and(|text| text.contains(&filled(card, own, face)))
         });
         if untidy(own) || !printed {
             problems.push(format!("{id}: the preview {own:?} is in no face"));
-        }
-    }
-    if entry.base.is_some() && entry.radiant.is_some() {
-        for label in labels.into_iter().flat_map(|labels| labels.keys()) {
-            if !entry.previews.contains_key(label) {
-                problems.push(format!("{id}: no words for the preview {label:?}"));
-            }
         }
     }
 }
@@ -454,7 +424,6 @@ fn r9596000_each_check_catches_a_bad_entry() {
         ("es", "terms:\n  colour: x", "unknown field"),
         ("es", "terms:\n  tags:\n    Hooman: x", "there is no \"Hooman\""),
         ("es", "terms:\n  tokenType: Ficha", "does not write {type} once"),
-        ("es", "terms:\n  glossary:\n    Taunt: Provocar", "has no rule"),
         ("es", "sentences:\n  \"{who} won\": gana", "other {key}s"),
         ("es", "sentences:\n  Loss: \"\"", "is blank"),
         ("es", "cards:\n  core-000:\n    name: x", "no card or token"),
@@ -487,18 +456,8 @@ fn r9596000_each_check_catches_a_bad_entry() {
         ),
         (
             "es",
-            "cards:\n  core-076:\n    previews:\n      as it folds: x",
-            "no preview has the label",
-        ),
-        (
-            "es",
             "cards:\n  core-076:\n    base: \"Reminisce.\"\n    previews:\n      as it holds: x",
             "is in no face",
-        ),
-        (
-            "es",
-            "cards:\n  core-076:\n    base: \"Reminisce.\"\n    radiant: \"Reminisce.\"",
-            "no words for the preview",
         ),
     ] {
         let source = parse(tag, yaml).unwrap_or_else(|error| panic!("{error}"));
@@ -512,6 +471,29 @@ fn r9596000_each_check_catches_a_bad_entry() {
         .err()
         .unwrap_or_default();
     assert!(misspelled.contains("unknown field `nombre`"), "{misspelled}");
+}
+
+/// A card or glossary change leaves every language's file sound: here core-076 without the preview label its
+/// script gained, with one it lost, and Taunt with a rule in the words it had before.
+#[test]
+fn r9596000_a_new_preview_label_and_a_reworded_rule_owe_no_language_a_word() {
+    let yaml = |previews: &str| {
+        format!(
+            "terms:\n  glossary:\n    Taunt: Provocar\nsentences:\n  Its rule of old: Su regla\ncards:\n  core-076:\n    base: Reminisce nuevo.\n    radiant: Reminisce nuevo.\n{previews}"
+        )
+    };
+    for previews in ["", "    previews:\n      as it folds: nuevo\n"] {
+        let source = parse("es", &yaml(previews)).unwrap_or_else(|error| panic!("{error}"));
+        assert_eq!(problems("es", &source), Vec::<String>::new());
+    }
+    let source = parse("es", &yaml("")).unwrap_or_else(|error| panic!("{error}"));
+    let language = Language::parse(&render("es", &source)).expect("a language");
+    let english = jackioh_shared::face::glossary::entry("Taunt").expect("a term");
+    let read = jackioh_shared::face::Tongue::Other(&language).glossary(english.clone());
+    assert_eq!(
+        read, english,
+        "an entry without its rule is English, label and all"
+    );
 }
 
 #[test]

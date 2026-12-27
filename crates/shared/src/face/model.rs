@@ -34,7 +34,7 @@ use super::power::{
     HEROIC_POWER_ID, VANILLA_TEXT, concealed_in_play, concealed_text, power_text, printed_values,
     words_a_power,
 };
-use super::quest::quest_face_text;
+use super::quest::{QuestFace, quest_face_text};
 use super::refs::{RADIANT_WORD, RefStyle, find_refs};
 use super::short::{ascent_level_of, cut_text, in_language, short_form_of, summit_short_text, written_words};
 use super::spans::{Dressing, rich};
@@ -346,7 +346,11 @@ fn face_in<'a>(words: Words<'a>, source: &FaceSource, lookup: &Lookup<'_>, tongu
         .and_then(|face| face.heroic_options.as_ref())
         .map(|options| options.iter().map(|option| option.words.clone()).collect())
         .unwrap_or_default();
-    let english = english.map(|face| (face.name, face.text.full));
+    let mut english_quest_box: Option<QuestBox> = None;
+    let english = english.map(|face| {
+        english_quest_box = face.quest_box;
+        (face.name, face.text.full)
+    });
 
     let glitch = is_glitch(&source.def_id);
     let cost = if glitch {
@@ -527,11 +531,18 @@ fn face_in<'a>(words: Words<'a>, source: &FaceSource, lookup: &Lookup<'_>, tongu
         values: &face_values,
     };
     // What the rules box prints in place of its whole text (issues #814, #1017; R2450000).
-    let quest_box =
-        quest_face_text(text_tongue.words(words), &tags, &text, quest.as_ref()).map(|found| QuestBox {
-            text: rich(&found.text, &dressing, words),
-            less: found.less,
-        });
+    let box_words = text_tongue.words(words);
+    let box_text = |words: Words| quest_face_text(words, &tags, &text, quest.as_ref());
+    let boxed = |found: QuestFace| QuestBox {
+        text: rich(&found.text, &dressing, words),
+        less: found.less,
+    };
+    let quest_box = match box_words.tried(box_text) {
+        Some(found) => found.map(boxed),
+        // R9596000: the box holds the card's own lines too, so all of it is the English face's.
+        None if text_tongue.is_other() => english_quest_box,
+        None => box_text(Words::new(super::types::Locale::En)).map(boxed),
+    };
     let ascent = ascent_level_of(&face_values);
     let summit = summit_short_text(&source.def_id, &text.full, ascent).map(|cut| Text {
         full: cut,

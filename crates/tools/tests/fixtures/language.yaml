@@ -19,16 +19,16 @@ sentences:
   You: Vi
 cards:
   core-001:
-    from: "626f2d05"
+    from: "e93097b5"
     name: Granda D
     base: "Aŭro: Viaj Uloj en Defendo havas +{attack} Atakon kaj +{armor} Armaĵon."
     radiant: "Aŭro: Viaj Uloj en Defendo havas +{attack} Atakon kaj +{armor} Armaĵon."
   core-019:
-    from: "f6432147"
+    from: "b6016407"
     name: Meza Minaco
     base: "Moko\nFino de vico: Resanigu ĉi tion."
   classicplus-036:
-    from: "1dd20b1f"
+    from: "64ebb26f"
     name: Elvoki Ostojn
     base: "Miksu {count|Osta Ŝtormo|Ostaj Ŝtormoj} en vian kartaron.\nPligranda (+2): {paidCount} anstataŭe."
   classicplus-036-1:

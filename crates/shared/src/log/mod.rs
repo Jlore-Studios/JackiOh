@@ -17,6 +17,8 @@ pub mod lines;
 pub mod names;
 pub mod say;
 
+use std::cell::Cell;
+
 use indexmap::IndexMap;
 use jackioh_engine::wire::PlayerView;
 use serde::{Deserialize, Serialize};
@@ -89,13 +91,23 @@ pub enum LogAnswer {
 pub fn view_lines(words: Words, view: &PlayerView) -> Vec<Option<LogLine>> {
     let no_defs: DefMap = IndexMap::new();
     let defs = view.defs.as_ref().unwrap_or(&no_defs);
-    let names = Names::new(view, words, defs);
+    let missed = Cell::new(false);
+    let names = Names::new(view, words.noting(&missed), defs);
+    // R9596000: a line one of whose sentences the reader's `Language` lacks is in English whole.
+    let english = words
+        .language
+        .map(|_| Names::new(view, Words::new(Locale::En), defs));
     let aims = announced_aims(&view.events);
     view.events
         .iter()
         .zip(aims)
         .map(|(event, aims)| {
-            let spans: Vec<Span> = lines::describe(&names, event, aims)?;
+            missed.set(false);
+            let own: Vec<Span> = lines::describe(&names, event, aims)?;
+            let spans = match &english {
+                Some(english) if missed.get() => lines::describe(english, event, aims)?,
+                _ => own,
+            };
             Some(LogLine {
                 event: event.event_type().as_str().to_string(),
                 text: rich(spans),
