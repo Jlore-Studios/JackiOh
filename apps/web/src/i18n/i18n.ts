@@ -405,6 +405,11 @@ export function together(...sentences: readonly string[]): string[] {
   return own.some(isMissing) ? [...sentences] : own;
 }
 
+/** Texts `t()` already gave that read as one: all in English where one of them has no words (R9596000). */
+export function alike(...texts: readonly string[]): string[] {
+  return texts.some(isMissing) ? texts.map(inEnglish) : [...texts];
+}
+
 export function getLocale(): Locale {
   return state.locale;
 }

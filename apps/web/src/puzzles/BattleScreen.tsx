@@ -9,7 +9,7 @@ import { LoadFailed } from "../failed/LoadFailed.tsx";
 import { pollWhileVisible } from "../game/net.ts";
 import { useScreenAwake } from "../game/screenAwake.ts";
 import { useVisibleNow } from "../game/visibleNow.ts";
-import { formatNumber, t, useLocale } from "../i18n/i18n.ts";
+import { formatNumber, t, together, useLocale } from "../i18n/i18n.ts";
 import { messageOf } from "../net/errors.ts";
 import { readFailureOf, type ReadFailure } from "../net/gate.ts";
 import { navigate, paths, rushBattlePath, useLeaveGuard } from "../net/navigate.ts";
@@ -368,5 +368,5 @@ export function BattleScreen({ who, search, hostFactory }: { who: Puzzler; searc
     if (navigate(paths.puzzlesBattle)) setQueued(true);
   };
   if (who === "account" && id !== null) return <Battle key={id} id={id} onFindAnother={findAnother} hostFactory={hostFactory} />;
-  return <Page>{who === "guest" ? <SignInFirst why={t("A Rush battle keeps a rating, so it needs an account.")} /> : <Lobby queued={queued} setQueued={setQueued} />}</Page>;
+  return <Page>{who === "guest" ? <SignInFirst why={together("A Rush battle keeps a rating, so it needs an account.", "Sign in")} /> : <Lobby queued={queued} setQueued={setQueued} />}</Page>;
 }

@@ -112,9 +112,10 @@ function sentencesIn(path: string, text: string): { at: string; key: string }[] 
   const file = ts.createSourceFile(path, text, options, false, path.endsWith(".tsx") ? ts.ScriptKind.TSX : ts.ScriptKind.TS);
   const out: { at: string; key: string }[] = [];
   const visit = (node: ts.Node): void => {
-    if (ts.isCallExpression(node) && ts.isIdentifier(node.expression) && node.expression.text === "t") {
-      const first = node.arguments[0];
-      for (const literal of first === undefined ? [] : literals(first)) {
+    // `t()` takes one sentence, `together()` nothing but sentences.
+    const caller = ts.isCallExpression(node) && ts.isIdentifier(node.expression) ? node.expression.text : "";
+    if (ts.isCallExpression(node) && (caller === "t" || caller === "together")) {
+      for (const literal of (caller === "t" ? node.arguments.slice(0, 1) : [...node.arguments]).flatMap(literals)) {
         // The empty string reads the same in every language, so a `??`/`||` fallback of nothing needs no entry.
         if (literal.text.length === 0) continue;
         const line = file.getLineAndCharacterOfPosition(literal.getStart(file)).line + 1;
@@ -779,10 +780,10 @@ describe("R711000 internationalisation and reader language", () => {
   it("R711000 every sentence the client wraps in t() has a zh-CN entry", () => {
     const files = sources(SRC);
     expect(files.length).toBeGreaterThan(100);
-    // A file with neither the word `t` nor a `\` escape has no call and is not parsed: most card art data, whose parse outgrew the test's time (#3403).
+    // A file with none of the words `t` and `together` nor a `\` escape has no call and is not parsed: most card art data, whose parse outgrew the test's time (#3403).
     const sentences = files.flatMap((path) => {
       const text = readFileSync(path, "utf8");
-      return text.includes("\\") || /\bt\b/u.test(text) ? sentencesIn(path, text) : [];
+      return text.includes("\\") || /\b(?:t|together)\b/u.test(text) ? sentencesIn(path, text) : [];
     });
     expect(sentences.length).toBeGreaterThan(1000);
     expect(untranslated(sentences)).toEqual([]);
@@ -942,6 +943,7 @@ describe("R711000 internationalisation and reader language", () => {
       'const e = other("Not wrapped in t");',
       'const f = t(field?.label ?? "Some board label");',
       'const g = t(cached || "Some art label");',
+      'const h = together(one ? "Your turn" : "Some {link} sentence", "Some link");',
     ].join("\n");
     expect(sentencesIn(probe, text).map(({ key }) => key)).toEqual([
       "Your turn",
@@ -950,12 +952,17 @@ describe("R711000 internationalisation and reader language", () => {
       "Another new sentence",
       "Some board label",
       "Some art label",
+      "Your turn",
+      "Some {link} sentence",
+      "Some link",
     ]);
     expect(untranslated(sentencesIn(probe, text))).toEqual([
       'probe.tsx:2: "Some new sentence"',
       'probe.tsx:3: "Another new sentence"',
       'probe.tsx:6: "Some board label"',
       'probe.tsx:7: "Some art label"',
+      'probe.tsx:8: "Some {link} sentence"',
+      'probe.tsx:8: "Some link"',
     ]);
     const walked = sources(SRC).map((path) => relative(SRC, path));
     expect(walked).toContain(join("i18n", "i18n.ts"));

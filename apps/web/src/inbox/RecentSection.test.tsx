@@ -19,6 +19,7 @@ import { InboxBell } from "./InboxBell.tsx";
 import { forgetInvites } from "./invites.ts";
 import { resetInboxForTests } from "./store.ts";
 import { inboxTestid } from "./testids.ts";
+import { expectOneLanguage } from "../test/oneLanguage.ts";
 
 const SOON = { timeout: 8_000 } as const;
 const TEST_MS = 15_000;
@@ -919,4 +920,12 @@ describe("notification read mark states 6533", () => {
     },
     TEST_MS,
   );
+});
+
+describe("R9596000 a row whose player is gone", () => {
+  it("R9596000 its sentence and the word for the player read in one language", () => {
+    expectOneLanguage({ "{name} sent you a friend request": "{name} te envió una solicitud", Someone: "Alguien" }, () =>
+      feedLine(row(1, "friendRequest", { actor: null })),
+    );
+  });
 });

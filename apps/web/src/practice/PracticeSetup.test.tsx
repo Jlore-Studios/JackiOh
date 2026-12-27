@@ -11,6 +11,7 @@ import { arabicDigits, writeArabicDigits } from "../test/otherDigits.ts";
 import type { PracticeSavedDeck } from "./decks.ts";
 import { PracticeSetup, type SavedDecks } from "./PracticeSetup.tsx";
 import { practiceTestid } from "./testids.ts";
+import { expectOneLanguage } from "../test/oneLanguage.ts";
 
 afterEach(() => {
   cleanup();
@@ -149,5 +150,23 @@ describe("R9143000 the setup keeps a saved deck by its id", () => {
     pick("saved:1");
     fireEvent.click(screen.getByTestId(practiceTestid.dailyDeal));
     expect(onStart).toHaveBeenCalledWith(expect.objectContaining({ dailyDeal: true, deckId: older.id }));
+  });
+});
+
+describe("R9596000 the deck hint and its link", () => {
+  const difficulty = DIFFICULTIES[0]!;
+  const refused = (id: string): PracticeSavedDeck => ({ id, name: `Deck ${id}`, cards: Array.from({ length: DECK_SIZE }, () => "core-001") });
+  const cases: [string, SavedDecks, Record<string, string>][] = [
+    ["a guest", { kind: "anonymous" }, { "{signIn} and save a deck to play one of your own decks here.": "{signIn} y guarda un mazo para jugar con él.", "Sign in": "Iniciar sesión" }],
+    ["no deck", { kind: "none" }, { "Save a deck in {decks} to play one of your own decks here.": "Guarda un mazo en {decks} para jugar con él.", Decks: "Mazos" }],
+    ["one refused deck", { kind: "ready", decks: [refused("a")] }, { "Fix it in {decks} to play it here.": "Arréglalo en {decks} para usarlo.", Decks: "Mazos" }],
+    ["two refused decks", { kind: "ready", decks: [refused("a"), refused("b")] }, { "Fix them in {decks} to play them here.": "Arréglalos en {decks} para usarlos.", Decks: "Mazos" }],
+  ];
+  it.each(cases)("R9596000 for %s the hint reads in one language", (_name, saved, words) => {
+    expectOneLanguage(words, () => {
+      cleanup();
+      render(<PracticeSetup saved={saved} initial={{ difficulty, deck: "random" }} defs={null} defsFailed onStart={() => undefined} />);
+      return screen.getByTestId(practiceTestid.deckHint).textContent;
+    });
   });
 });

@@ -3,7 +3,7 @@
 import type { ReactElement } from "react";
 
 import { Dialog, type DialogAction } from "../game/Dialog.tsx";
-import { formatNumber, t } from "../i18n/i18n.ts";
+import { formatNumber, t, together } from "../i18n/i18n.ts";
 import type { AttemptAnswer, AttemptMode, Puzzler, RatingMove } from "../net/puzzles.ts";
 import { SignInFirst } from "./SignInFirst.tsx";
 import { puzzlesTestid } from "./testids.ts";
@@ -101,7 +101,7 @@ export function PuzzleResult({ tried, who, mode, ratedMode, onResend, onAgain, n
       }
     >
       {who === "guest" ? (
-        <SignInFirst testId={puzzlesTestid.resultNote} why={mode === "hall" ? t("{signIn} to keep your solves.") : t("{signIn} to keep a puzzle rating.")} />
+        <SignInFirst testId={puzzlesTestid.resultNote} why={together(mode === "hall" ? "{signIn} to keep your solves." : "{signIn} to keep a puzzle rating.", "Sign in")} />
       ) : tried.sent.kind === "sending" ? (
         <p role="status">{t("Checking your solve…")}</p>
       ) : tried.sent.kind === "failed" ? (

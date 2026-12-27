@@ -6,7 +6,7 @@ import { useState, type ReactElement } from "react";
 import Username from "../auth/Username.tsx";
 import { LoadFailed } from "../failed/LoadFailed.tsx";
 import { moreRatedBattlesWord, moreRatedPuzzlesWord } from "../game/countWords.ts";
-import { formatNumber, t, useLocale } from "../i18n/i18n.ts";
+import { formatNumber, t, together, useLocale } from "../i18n/i18n.ts";
 import { navigate, paths } from "../net/navigate.ts";
 import { getPuzzleBoard, type PuzzleBoard, type PuzzleBoardKind, type PuzzleBoardTab, type Puzzler } from "../net/puzzles.ts";
 import { LadderRow } from "../rank/LadderRow.tsx";
@@ -111,7 +111,7 @@ function BoardPages({ who, board, tab }: { who: Puzzler; board: PuzzleBoardKind;
   const { nextAfter, you } = read.value;
   return (
     <>
-      {you === null ? <SignInFirst why={t("{signIn} to see your own place.")} /> : <OwnPlace board={board} you={you} />}
+      {you === null ? <SignInFirst why={together("{signIn} to see your own place.", "Sign in")} /> : <OwnPlace board={board} you={you} />}
       <Rows board={read.value} />
       {after === null && nextAfter === null ? null : (
         <p className="puzzles-own">

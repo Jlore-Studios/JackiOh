@@ -15,6 +15,7 @@ import { paths } from "../net/navigate.ts";
 import { SESSION_STORAGE_KEY, pendingReset, readSession, rememberPendingReset } from "../net/session.ts";
 import ResetPasswordRoute from "./reset-password.tsx";
 import { flushMicrotasks } from "../test/flush.ts";
+import { expectOneLanguage } from "../test/oneLanguage.ts";
 
 const URL_ = "https://project.supabase.co";
 const KEY = "sb_publishable_test";
@@ -701,5 +702,16 @@ describe("R194 a recovery session that runs out while the form is open", () => {
     submit();
     expect((await screen.findByTestId(resetTestid.error)).textContent).toBe(AUTH_MESSAGES.network);
     expect(screen.queryByTestId(resetTestid.requestNew)).toBeNull();
+  });
+});
+
+describe("R9596000 the account a reset is for", () => {
+  it("R9596000 a reset that names no address reads in one language", () => {
+    holdRecoverySession(RECOVERY, null);
+    expectOneLanguage({ "For {account}": "Para {account}", "your account": "tu cuenta" }, () => {
+      cleanup();
+      render(<ResetPasswordRoute />);
+      return screen.getByTestId(resetTestid.email).parentElement?.textContent ?? null;
+    });
   });
 });

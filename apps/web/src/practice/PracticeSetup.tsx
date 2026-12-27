@@ -20,7 +20,7 @@ import { FORMAT_ALL, leanInFormat, type CardDefs, type FormatPick, type LeanPick
 import { TryAgainButton } from "../auth/AccountError.tsx";
 import { FormatPicker } from "../game/FormatPicker.tsx";
 import { LeanSetPicker } from "../game/LeanNewest.tsx";
-import { formatNumber, t } from "../i18n/i18n.ts";
+import { formatNumber, t, together } from "../i18n/i18n.ts";
 import { cardsWord } from "../game/countWords.ts";
 import { loginPath, paths } from "../net/navigate.ts";
 import { followInApp } from "../routes/nav.tsx";
@@ -90,25 +90,28 @@ function savedHint(saved: SavedDecks): ReactElement | null {
       // §9.9: name each complete deck the worker would refuse, and where to fix it.
       const reasons = saved.decks.map((deck) => savedDeckRefusal(deck)).filter((reason): reason is string => reason !== null);
       if (reasons.length === 0) return null;
-      const [before = "", after = ""] = (
-        reasons.length === 1 ? t("Fix it in {decks} to play it here.") : t("Fix them in {decks} to play them here.")
-      ).split("{decks}");
+      const [sentence = "", decks = ""] = together(
+        reasons.length === 1 ? "Fix it in {decks} to play it here." : "Fix them in {decks} to play them here.",
+        "Decks",
+      );
+      const [before = "", after = ""] = sentence.split("{decks}");
       return (
         <>
           {reasons.map((reason) => `${t(reason)} `).join("")}
           {before}
-          <a href={paths.decks} onClick={followInApp(paths.decks)}>{t("Decks")}</a>
+          <a href={paths.decks} onClick={followInApp(paths.decks)}>{decks}</a>
           {after}
         </>
       );
     }
     case "anonymous": {
       const to = loginPath();
-      const [before = "", after = ""] = t("{signIn} and save a deck to play one of your own decks here.").split("{signIn}");
+      const [sentence = "", signIn = ""] = together("{signIn} and save a deck to play one of your own decks here.", "Sign in");
+      const [before = "", after = ""] = sentence.split("{signIn}");
       return (
         <>
           {before}
-          <a href={to} onClick={followInApp(to)}>{t("Sign in")}</a>
+          <a href={to} onClick={followInApp(to)}>{signIn}</a>
           {after}
         </>
       );
@@ -119,11 +122,12 @@ function savedHint(saved: SavedDecks): ReactElement | null {
       return <>{t("Your saved decks show up here once your account is active.")}</>;
     case "none": {
       // Split around the link, so English keeps the text nodes it always had.
-      const [before = "", after = ""] = t("Save a deck in {decks} to play one of your own decks here.").split("{decks}");
+      const [sentence = "", decks = ""] = together("Save a deck in {decks} to play one of your own decks here.", "Decks");
+      const [before = "", after = ""] = sentence.split("{decks}");
       return (
         <>
           {before}
-          <a href={paths.decks} onClick={followInApp(paths.decks)}>{t("Decks")}</a>
+          <a href={paths.decks} onClick={followInApp(paths.decks)}>{decks}</a>
           {after}
         </>
       );
