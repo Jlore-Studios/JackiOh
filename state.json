@@ -42092,6 +42092,13 @@
           "claude": "strong"
         }
       }
+    },
+    "9729": {
+      "difficulty": "medium",
+      "failures": 0,
+      "feedback_since": "2026-12-27T20:51:41Z",
+      "issue": 9712,
+      "kind": "revise"
     }
   },
   "labels_synced": "b38e7fc47aa2afbe",
