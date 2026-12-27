@@ -34048,6 +34048,19 @@
       "action": "plan",
       "asks": [],
       "failures": 0,
+      "file_wait": {
+        "behind": [
+          9491
+        ],
+        "building": [
+          9491
+        ],
+        "ends": "2026-12-27T04:14:28Z",
+        "paths": [
+          "e2e/scripts/spec-map.json"
+        ],
+        "since": "2026-12-27T02:14:28Z"
+      },
       "forced": false,
       "handoff": {
         "at": "2026-12-27T01:17:05Z",
