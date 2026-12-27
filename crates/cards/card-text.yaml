@@ -8063,8 +8063,8 @@ traininggrounds-040: # Goetzmann Game Design
       - Balanced, I promise.
   zh:
     name: 高兹曼游戏设计
-    base: 将一张随机牌（来自过去或现在）置入你的手牌。其法力值消耗减少({discount})点。
-    radiant: 将一张随机光辉牌（来自过去或现在）置入你的手牌。其法力值消耗减少({discount})点。
+    base: 将一张来自过去或现在的随机牌置入你的手牌。其法力值消耗减少({discount})点。
+    radiant: 将一张来自过去或现在的随机光辉牌置入你的手牌。其法力值消耗减少({discount})点。
 traininggrounds-041: # Legacy: Speciesist
   flavour: He has a strong opinion about everyone who isn't him, and none of them are good.
   voice:

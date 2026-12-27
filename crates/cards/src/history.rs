@@ -4398,7 +4398,7 @@ pub static KEPT_SCRIPTS: &[KeptScript] = &[
     (
         c040_goetzmann_game_design::ID,
         "fragment:goetzmann-game-design-draws-from-the-past",
-        c040_goetzmann_game_design::script_before_9534,
+        goetzmann_game_design_before_9534,
     ),
 ];
 
@@ -4731,6 +4731,15 @@ pub(crate) fn manifestor_before_8975() -> CardScripts {
 
 pub(crate) fn certified_throwcon_before_8975() -> CardScripts {
     crate::scripts::vainglorious::c196_certified_throwcon::throwcons(beside_anchor)
+}
+
+/// R767000, R9534003: Goetzmann Game Design before #9534, which drew from current cards alone, built
+/// here to keep its code level (R5558000).
+pub(crate) fn goetzmann_game_design_before_9534() -> CardScripts {
+    CardScripts {
+        base: c040_goetzmann_game_design::design(false, true, false),
+        radiant: c040_goetzmann_game_design::design(true, true, false),
+    }
 }
 
 /// R767000, R2196000: TG #2 before #9070, its target not leaving the Trainer out, built here to keep its

@@ -4,7 +4,7 @@
 //! (R3538002, R9534003), excluding own def and its past (§5.1, R387), hidden
 //! from opponent (R97, §2.4). Radiant is Radiant (R74). Quickdraw flag (R640). The declared `discount` (R386)
 //! is the add's `costMod` rider (R766: a price it has in that hand, never below (0), which a full hand's
-//! burn takes with it, R215; R4154210); `script_before_9534` keeps the pool with no past, and `script_v0_6_6h` is kept for replays through v0.6.6h, when the card
+//! burn takes with it, R215; R4154210); `history.rs` keeps the pool with no past, and `script_v0_6_6h` is kept for replays through v0.6.6h, when the card
 //! cost what it printed (R767000).
 
 use jackioh_engine::effects::add_random_from_catalog;
@@ -14,7 +14,7 @@ pub const ID: &str = "traininggrounds-040";
 
 /// `discounted`: whether the card added costs the declared `discount` less. `past`: whether the pool holds
 /// the cards' past versions.
-fn design(radiant: bool, discounted: bool, past: bool) -> Script {
+pub(crate) fn design(radiant: bool, discounted: bool, past: bool) -> Script {
     Script {
         // R640: Quickdraw, the tag's rule, is this flag.
         static_flags: Some(StaticFlags {
@@ -42,14 +42,6 @@ pub fn script() -> CardScripts {
     CardScripts {
         base: design(false, true, true),
         radiant: design(true, true, true),
-    }
-}
-
-/// R767000, R9534003: before #9534, current cards alone.
-pub fn script_before_9534() -> CardScripts {
-    CardScripts {
-        base: design(false, true, false),
-        radiant: design(true, true, false),
     }
 }
 
@@ -178,7 +170,7 @@ mod tests {
     /// R767000: before #9534 it drew current cards alone.
     #[test]
     fn r9534003_the_script_kept_from_before_adds_no_past_version() {
-        crate::under_kept(DESIGN, super::script_before_9534(), || {
+        crate::under_kept(DESIGN, crate::history::goetzmann_game_design_before_9534(), || {
             assert_eq!(adds_past_and_present(false), (false, true));
         });
     }
