@@ -404,7 +404,7 @@ R190's, hashed.
 
 | Door | Guessed value | Per account | Per address | Per request or frame | Test |
 | --- | --- | --- | --- | --- | --- |
-| `POST /api/codes/redeem` | an invite code, 80 bits | `CODE_ATTEMPTS_PER_PROFILE_PER_HOUR` (the 7th is refused, 429) | `CODE_ATTEMPTS_PER_IP_PER_HOUR` (migration 0006) | one; an array is 400 | `r4008000_invite_code_guesses_…`, `r4008000_a_redeem_request_carries_one_code` |
+| `POST /api/codes/redeem` | an invite code, 80 bits | `CODE_ATTEMPTS_PER_PROFILE_PER_HOUR` (the 7th is refused, 429) | `CODE_ATTEMPTS_PER_IP_PER_HOUR`, failed attempts only (R9578000, migration 0134) | one; an array is 400 | `r4008000_invite_code_guesses_…`, `r4008000_a_redeem_request_carries_one_code` |
 | `POST /api/auth/username-signin` | a username's password | `USERNAME_SIGN_IN_ATTEMPTS_PER_WINDOW` per name (R1443) | `USERNAME_SIGN_IN_ATTEMPTS_PER_WINDOW` per address (R1443) | one; an array is 400 | `auth.rs`'s `r1443_limits_attempts_per_address_and_per_name`, `r4008000_username_sign_in_reads_one_guess_a_request` |
 | `GET` and `POST /api/daily/unsubscribe?token=` | a UUID v4 token, 122 bits | none (an open route) | the general `API_REQUESTS_PER_MINUTE` | one; only the first `token` is read | `r4008000_the_unsubscribe_link_is_…`, `r4008000_an_unsubscribe_request_reads_one_token` |
 | `POST /api/friends/requests` | a `name#tag` | `FRIEND_REQUESTS_PER_HOUR` (R4008001) | `FRIEND_REQUESTS_PER_ADDRESS_PER_HOUR` (R4008001) | one; an array is 400 | `r4008001_…` |

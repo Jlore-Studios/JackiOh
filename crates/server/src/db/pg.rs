@@ -2519,7 +2519,7 @@ pub async fn codes_oldest_attempt_at_by_profile(
     }
 }
 
-pub async fn codes_count_attempts_by_ip(
+pub async fn codes_count_failed_attempts_by_ip(
     t: &mut PgTx<'_>,
     ip_hash: &str,
     since: i64,
@@ -2527,7 +2527,7 @@ pub async fn codes_count_attempts_by_ip(
     run_as(t, None).await?;
     let row = sqlx::query(concat!(
         "select count(*)::int as n from public.code_attempts
-          where ip_hash = $1::text and at >= ",
+          where ip_hash = $1::text and not succeeded and at >= ",
         ts!("$2")
     ))
     .bind(ip_hash)
