@@ -34585,9 +34585,9 @@
       "kind": "build",
       "last_findings": [],
       "live": "building",
-      "owner": "claude-7",
-      "owner_since": "2026-12-27T09:46:32Z",
-      "owner_why": "its turn came (#9553, which it waited behind, closed), and the lane that approved it resolves it",
+      "owner": "claude-6",
+      "owner_since": "2026-12-27T09:52:08Z",
+      "owner_why": "handed off from `claude-7`: `claude-7` is busy: its lanes are all taken",
       "pending_request": false,
       "planned_at": "2026-12-27T03:26:12Z",
       "planned_by": "`claude-3` (claude, `opus`, strong)",
@@ -36439,7 +36439,7 @@
       }
     },
     "9551": {
-      "action": "review",
+      "action": "revise",
       "asks": [],
       "ci_fixed_head": "f6fe777f220c585c31010db019950af23c54fb38",
       "ci_fixes": 1,
@@ -36463,12 +36463,12 @@
       "interruptions": 0,
       "issue": 9511,
       "kind": "revise",
-      "live": "reviewing",
+      "live": "resolving",
       "merge_owner": "claude-7",
       "pending_request": false,
-      "provider": "claude-7",
+      "provider": "claude-6",
       "queued_at": "2026-12-27T09:46:32Z",
-      "run_id": "52082466227",
+      "run_id": "pending:1fd26ea2-1798365091",
       "runs_on": "ubuntu-latest",
       "session": {
         "action": "review",
@@ -36488,16 +36488,9 @@
         "run": "52082466227"
       },
       "source": "conflict",
-      "started_at": "2026-12-27T08:37:09Z",
+      "started_at": "2026-12-27T09:52:08Z",
       "stop_requested": false,
       "taken_asks": [],
-      "turn": {
-        "model": "sonnet",
-        "provider": "claude-7",
-        "since": "2026-12-27T09:46:32Z",
-        "until": "2026-12-27T10:16:32Z",
-        "why": "#9553, which it waited behind, closed"
-      },
       "votes": {
         "approvals": [
           "claude"
@@ -37031,9 +37024,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-27T09:48:30Z",
+    "at": "2026-12-27T09:52:08Z",
     "url": "",
-    "what": "review #9557 on claude-3"
+    "what": "revise #9551 on claude-6"
   },
   "last_sweep": {
     "at": "2026-12-27T09:45:24Z",
