@@ -35042,7 +35042,7 @@
       "waiting_comment": 8113136113
     },
     "9522": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
       "difficulty_by": {
         "at": "2026-12-27T05:26:05Z",
@@ -35078,32 +35078,24 @@
         "reason": "planned on opus",
         "trail": "- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-9522/apps/web/src/practice/saveStore.ts\"}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-9522/apps/web/src/practice/saveStore.test.ts\"}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-9522/apps/web/src/test/fakeIndexedDb.ts\"}\n- Grep: {\"pattern\": \"indexedDbSaveStore|fakeIndexedDb|storedRunFight|clearStoredRunFight|openSaveDb|SaveStore\\\\b\", \"path\": \"/home/runner/work/_temp/work/item-9522/apps/web/src\", \"output_mode\": \"content\"}\n- Bash: {\"command\": \"cd spec/rulings; cat R0668.md R6915000.md R8807000.md R8808000.md; ls | grep -E 'R95|R94'; ls ../pending | tail; ls -a /home/runner/work/_temp/work/item-9522/.bot-plan.md\"}\n- tool error: Exit code 2 --- id: R668 title: A practice game survives a reload cards: \"\u00a79.9, \u00a79.10, R187, R292, R508, R639\" proven_in: - apps/web/src/practice/driver.test.ts - apps/web/src/practice/saveStore.test\u2026\n- said: Rating: **medium**. The change is one client source file, its test and a fake; no line of the rule (engine, AI, cross-crate design, migration, size) holds.\n- Bash: {\"command\": \"cat spec/rulings/R9506000.md spec/pending/9506.md spec/pending/9486.md spec/rulings/R3476000.md; grep -n \\\"saves\\\" apps/web/src/practice/driver.ts apps/web/src/practice/host.ts apps/web/\u2026\n- Bash: {\"command\": \"sed -n 90,240p apps/web/src/practice/host.ts; cat apps/web/src/practice/practice.worker.ts; sed -n 340,390p apps/web/src/practice/replays.test.ts; grep -n \\\"pending\\\" spec/README.md | he\u2026\n- Bash: {\"command\": \"cd apps/web; grep -rn \\\"abandonRun\\\\|abandon()\\\" src --include=*.tsx --include=*.ts | grep -v test | head; grep -rn \\\"createPracticeHost\\\\|\\\\.dispose()\\\" src --include=*.tsx --include=*.\u2026\n- Bash: {\"command\": \"grep -n \\\"apps/web/src/practice\\\\|apps/web/src/test\\\" crates/tools/comment-density.json; grep -n \\\"patches\\\\|fragment\\\" docs/issues-and-patches.md | head -12; sed -n 145,170p apps/web/sr\u2026\n- Bash: {\"command\": \"cat /tmp/claude-1001/-home-runner-work--temp-work-item-9522/dd648143-a161-4b9f-b10a-1a85d35ed4a2/tasks/briwgiyme.output | cut -c1-900\"}\n- Bash: {\"command\": \"ls spec/rulings/R9522* 2>&1; head -12 crates/tools/comment-density.json; grep -n \\\"ceiling\\\\|headroom\\\\|apps/web\\\" crates/tools/src/comments.rs | head -30\"}\n- Bash: {\"command\": \"sed -n 115,140p docs/issues-and-patches.md | cut -c1-400; ls -d patches docs/patches crates/*/patches 2>/dev/null; git show --stat 006dcf9d3 | head -30; git show --stat cc839af6b | head \u2026\n- Bash: {\"command\": \"grep -n \\\"dispose\\\\|createPracticeHost\\\\|abandon\\\" -r apps/web/src/dungeon apps/web/src/practice/controller.ts apps/web/src/routes/practice.tsx --include=*.ts --include=*.tsx | grep -v \\\u2026\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-9522/.bot-plan.md\", \"content\": \"## Decisions\\n\\nGoverned by \\u00a79.9, R668, R3476000, R4582001, R768, R8807000, R8808000 and R6915000. The new ruling\u2026\n- said: <!-- bot: {\"difficulty\": \"medium\", \"why\": \"No hard line holds: one client source file (apps/web/src/practice/saveStore.ts), its test, the IndexedDB fake and a ruling; no engine rules, AI, cross-crate design or migration, and about 7 files\"} -->\n- Bash: {\"command\": \"tail -n 2 /tmp/claude-1001/-home-runner-work--temp-work-item-9522/dd648143-a161-4b9f-b10a-1a85d35ed4a2/tasks/briwgiyme.output | cut -c1-300; git status --porcelain | head\"}\n- said: <!-- bot: {\"difficulty\": \"medium\", \"why\": \"No hard line holds: one client source file (apps/web/src/practice/saveStore.ts), its test, the IndexedDB fake and a ruling; no engine rules, AI, cross-crate design or migration, and about 7 files\"} -->"
       },
-      "hold": {
-        "ends": "2026-12-27T07:45:12Z",
-        "lifted": "2026-12-27T06:32:28Z",
-        "owner": "claude-3",
-        "since": "2026-12-27T05:45:12Z",
-        "until": "2026-12-27T06:30:00Z",
-        "why": "it refused a call"
-      },
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
-      "owner": "claude-3",
-      "owner_since": "2026-12-27T05:14:15Z",
-      "owner_why": "it plans it",
+      "live": "building",
+      "owner": "claude-6",
+      "owner_since": "2026-12-27T08:29:46Z",
+      "owner_why": "handed off from `claude-3`: `claude-3` is busy: its lanes are all taken",
       "pending_request": false,
       "planned_at": "2026-12-27T05:26:09Z",
       "planned_by": "`claude-3` (claude, `opus`, strong)",
       "planned_by_id": "claude-3",
       "planned_model": "opus",
       "planned_tier": "strong",
-      "provider": "claude-3",
+      "provider": "claude-6",
       "queued_at": "2026-12-27T05:11:07Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "52061429693",
+      "run_id": "pending:9c56eac2-1798360159",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-27T05:14:15Z",
+      "started_at": "2026-12-27T08:29:46Z",
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": [],
@@ -36355,9 +36347,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-27T08:29:05Z",
+    "at": "2026-12-27T08:29:46Z",
     "url": "",
-    "what": "review #9484 on claude-8"
+    "what": "build #9522 on claude-6"
   },
   "last_sweep": {
     "at": "2026-12-27T08:21:06Z",
