@@ -33480,7 +33480,7 @@
         "provider": "claude-4",
         "round_tier": "strong",
         "rounds_on": 9490,
-        "rounds_used": 0,
+        "rounds_used": 3,
         "since": "2026-12-27T06:53:28Z",
         "source": "request",
         "until": "2026-12-27T12:23:26Z"
