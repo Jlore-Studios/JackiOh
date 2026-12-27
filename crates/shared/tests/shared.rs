@@ -6,6 +6,8 @@
 mod again;
 #[path = "battlegrounds.rs"]
 mod battlegrounds;
+#[path = "battlegrounds_ranked.rs"]
+mod battlegrounds_ranked;
 #[path = "board.rs"]
 mod board;
 #[path = "bot_arena.rs"]
