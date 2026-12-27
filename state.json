@@ -36800,7 +36800,16 @@
       "failures": 0,
       "feedback_since": "2026-12-27T08:28:25Z",
       "issue": 9521,
-      "kind": "revise"
+      "kind": "revise",
+      "votes": {
+        "approvals": [],
+        "builder": "claude",
+        "built_by": "claude-3",
+        "rejections": [],
+        "reviews": [],
+        "sha": "19d5281cb00064228da7d49ff614fadafdce28c2",
+        "tiers": {}
+      }
     }
   },
   "labels_synced": "b38e7fc47aa2afbe",
