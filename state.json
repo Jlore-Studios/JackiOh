@@ -41830,6 +41830,9 @@
       "requested_by": "jgoetzmann-bot",
       "stop_requested": false,
       "suggestion": true
+    },
+    "9713": {
+      "suggestion": true
     }
   },
   "labels_synced": "b38e7fc47aa2afbe",
@@ -68295,13 +68298,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-09T18:08:41Z",
-        "number": 6241,
-        "title": "Patch: the daily scene and Alt art component specs read each set's pass and counts from the module the per-pull-request art tests hold, as set-scenes now does",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-12-09T18:07:11Z",
         "number": 6239,
         "title": "Patch: the ladder bots are calibrated again now that the AI deals itself Stinkyscape++",
@@ -69691,6 +69687,13 @@
         "at": "2026-12-27T20:50:01Z",
         "number": 9712,
         "title": "Patch: Start, Resume, Fight and Continue stay in view in the Infinite Assault and the Dungeon run, instead of scrolling away under the tower and the decks",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-27T20:50:09Z",
+        "number": 9713,
+        "title": "Patch: after a Daily or Hall of Fame puzzle, one press goes on to the next one, instead of back to the list",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
