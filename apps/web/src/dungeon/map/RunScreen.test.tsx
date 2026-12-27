@@ -16,6 +16,8 @@ import type {
   RunStats,
 } from "@jackioh/run";
 
+import { HOVER_DELAY_MS, LONG_PRESS_MS } from "../../cards/inspect/constants.ts";
+import { INSPECT_HOVER } from "../../cards/inspect/testids.ts";
 import { resetFxSettingsForTests, setFxSettings } from "../../fx/settings.ts";
 import { formatNumber, resetLocaleForTests, setLocale, t } from "../../i18n/i18n.ts";
 import { arabicDigits, writeArabicDigits } from "../../test/otherDigits.ts";
@@ -1236,7 +1238,7 @@ describe("B30 the tiles send their actions under the always-on HUD", () => {
         // Counted in the deck's list alone: the shop's stock holds card faces too.
         const lists = container.querySelectorAll(".dungeon-run-cards");
         expect(lists).toHaveLength(1);
-        const faces = Array.from(lists[0]?.querySelectorAll(":scope > li > [data-card]") ?? []);
+        const faces = Array.from(lists[0]?.querySelectorAll(":scope > li > .dungeon-run-card__inspect > [data-card]") ?? []);
         expect(faces.map((face) => face.getAttribute("data-card"))).toEqual(LONG_DECK.map((card) => card.id));
         // And no other action's cards are in the page.
         expect(screen.getAllByTestId(/^dungeon-run-(shop|campfire)-(remove|remove-card|radiant|buff)-\d+$/)).toHaveLength(
@@ -1730,5 +1732,152 @@ describe("#3501 the run's panel", () => {
     expect(sheet).toContain("overflow-x: hidden");
     expect(sheet).toContain("repeat(auto-fill, minmax(96px, 1fr))");
     expect(sheet).not.toContain("max-height");
+  });
+});
+
+describe("R2617000 a run's card is read on a hover or a held touch", () => {
+  const SHOP: RunPhase = { phase: "shop", stock: [{ good: { type: "card", id: "core-004" }, price: 50, sold: false }] };
+  const PACK: RunPhase = { phase: "pack", cards: ["core-001", "core-002", "core-003", "core-004"], keep: 2 };
+  const RICH: Partial<RunState> = { coins: 900, tickets: 90 };
+  const TOUCH = { pointerType: "touch", pointerId: 1, button: 0, clientX: 100, clientY: 100 };
+  const MOUSE = { pointerType: "mouse", pointerId: 1 };
+
+  beforeEach(() => {
+    vi.useFakeTimers();
+    // An opened pack shows its cards at once.
+    writeSettings({ reduceMotion: true });
+  });
+
+  const advance = (ms: number): void => {
+    flush(() => {
+      vi.advanceTimersByTime(ms);
+    });
+  };
+  const rest = (card: Element): void => {
+    fireEvent.pointerEnter(card, MOUSE);
+    advance(HOVER_DELAY_MS);
+  };
+  const hold = (card: Element): void => {
+    fireEvent.pointerDown(card, TOUCH);
+    advance(LONG_PRESS_MS);
+  };
+  /** The lift, and the click a browser sends after it. */
+  const liftAndClick = (card: Element): void => {
+    fireEvent.pointerUp(card, TOUCH);
+    fireEvent.click(card);
+  };
+  const previews = (): HTMLElement[] => screen.queryAllByTestId(INSPECT_HOVER);
+  /** The shop's card for sale, which has no id of its own. */
+  const stockCard = (): Element => {
+    const card = screen.getByTestId(dungeonMapTestid.shopStock(0)).querySelector("[data-card]");
+    if (card === null) throw new Error("no card for sale");
+    return card;
+  };
+
+  it("R2617000 a mouse resting on a run's card opens its preview and leaving closes it", () => {
+    const screens: readonly { name: string; phase: RunPhase; open?: string; card: () => Element }[] = [
+      { name: "opened pack", phase: PACK, card: () => screen.getByTestId(dungeonMapTestid.packCard("core-001")) },
+      { name: "shop stock", phase: SHOP, card: stockCard },
+      {
+        name: "shop deck",
+        phase: SHOP,
+        open: dungeonMapTestid.shopAction("remove"),
+        card: () => screen.getByTestId(dungeonMapTestid.shopRemove(0)),
+      },
+      {
+        name: "campfire deck",
+        phase: { phase: "campfire" },
+        open: dungeonMapTestid.campfireAction("remove"),
+        card: () => screen.getByTestId(dungeonMapTestid.campfireRemoveCard(0)),
+      },
+      {
+        name: "extraction",
+        phase: { phase: "extractCard" },
+        card: () => screen.getByTestId(dungeonMapTestid.extractCardChoice(0)),
+      },
+      {
+        name: "Your run",
+        phase: { phase: "map" },
+        open: dungeonMapTestid.yourRun,
+        card: () => screen.getByTestId(dungeonMapTestid.panelCard(0)),
+      },
+    ];
+    for (const { name, phase, open, card } of screens) {
+      render(<RunScreen dungeon={fakeDungeon(runWith(phase, RICH)).dungeon} />);
+      if (open !== undefined) fireEvent.click(screen.getByTestId(open));
+      expect(previews(), name).toHaveLength(0);
+      rest(card());
+      expect(previews(), name).toHaveLength(1);
+      fireEvent.pointerLeave(card(), MOUSE);
+      expect(previews(), name).toHaveLength(0);
+      cleanup();
+    }
+  });
+
+  it("R2617000 a touch held on a shop Remove card shows its preview and sends nothing, and a tap still removes it", () => {
+    const { dungeon, act } = fakeDungeon(runWith(SHOP, RICH));
+    render(<RunScreen dungeon={dungeon} />);
+    fireEvent.click(screen.getByTestId(dungeonMapTestid.shopAction("remove")));
+    const card = screen.getByTestId(dungeonMapTestid.shopRemove(0));
+    hold(card);
+    expect(previews()).toHaveLength(1);
+    liftAndClick(card);
+    expect(previews()).toHaveLength(0);
+    expect(act).not.toHaveBeenCalled();
+    fireEvent.click(card);
+    expect(act).toHaveBeenCalledExactlyOnceWith({ type: "removeCard", index: 0 });
+  });
+
+  it("R2617000 a held pack card is not picked", () => {
+    render(<RunScreen dungeon={fakeDungeon(runWith(PACK)).dungeon} />);
+    const card = screen.getByTestId(dungeonMapTestid.packCard("core-001"));
+    hold(card);
+    expect(previews()).toHaveLength(1);
+    liftAndClick(card);
+    expect(screen.getByTestId(dungeonMapTestid.packCounter)).toHaveTextContent("0 of 2 kept");
+    fireEvent.click(card);
+    expect(screen.getByTestId(dungeonMapTestid.packCounter)).toHaveTextContent("1 of 2 kept");
+  });
+
+  it("R2617000 a disabled run card opens its preview", () => {
+    render(<RunScreen dungeon={fakeDungeon(runWith(SHOP, { coins: 0, tickets: 0 })).dungeon} />);
+    fireEvent.click(screen.getByTestId(dungeonMapTestid.shopAction("remove")));
+    const card = screen.getByTestId(dungeonMapTestid.shopRemove(0));
+    expect(card).toBeDisabled();
+    rest(card);
+    expect(previews()).toHaveLength(1);
+    fireEvent.pointerLeave(card, MOUSE);
+    hold(card);
+    expect(previews()).toHaveLength(1);
+  });
+
+  it("R2617000 two copies of a card each open their own preview", () => {
+    const deck: RunState["deck"] = [
+      { id: "core-001", radiant: false, buffs: 0 },
+      { id: "core-001", radiant: false, buffs: 0 },
+    ];
+    render(<RunScreen dungeon={fakeDungeon(runWith({ phase: "extractCard" }, { deck })).dungeon} />);
+    for (const index of [0, 1]) {
+      const card = screen.getByTestId(dungeonMapTestid.extractCardChoice(index));
+      rest(card);
+      expect(previews()).toHaveLength(1);
+      fireEvent.pointerLeave(card, MOUSE);
+      expect(previews()).toHaveLength(0);
+    }
+    // Your run draws the same deck over the screen's list: still one preview for the one card read.
+    fireEvent.click(screen.getByTestId(dungeonMapTestid.yourRun));
+    for (const index of [0, 1]) {
+      const card = screen.getByTestId(dungeonMapTestid.panelCard(index));
+      rest(card);
+      expect(previews()).toHaveLength(1);
+      fireEvent.pointerLeave(card, MOUSE);
+    }
+  });
+
+  it("R2617000 a run card's preview shows the cards its text names", () => {
+    const deck: RunState["deck"] = [{ id: "core-015", radiant: false, buffs: 0 }];
+    render(<RunScreen dungeon={fakeDungeon(runWith({ phase: "extractCard" }, { deck })).dungeon} />);
+    rest(screen.getByTestId(dungeonMapTestid.extractCardChoice(0)));
+    expect(screen.getByTestId(INSPECT_HOVER).querySelector('[data-ref="core-t-rush"]')).not.toBeNull();
   });
 });

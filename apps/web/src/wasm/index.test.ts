@@ -14,6 +14,7 @@ import type { GameState } from "../wire/generated/GameState.ts";
 import {
   BOOT_MODULE_FETCH_PRIORITY,
   ENGINE_DOWNLOAD_TIMEOUT_MS,
+  ENGINE_LOAD_TIMEOUT_MS,
   buildAiDeck,
   catalogVersion,
   createGame,
@@ -438,6 +439,110 @@ describe("loading", () => {
       await wasm.loadWasm();
       expect(fetch).toHaveBeenCalledTimes(1);
       expect(wasm.wasmLoaded()).toBe(true);
+      expect(vi.getTimerCount(), "the timeout is cleared").toBe(0);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  /** A module body the test feeds, and a `compileStreaming` that reads it to its end as a browser's does. */
+  async function streaming(compiling: Promise<void> = Promise.resolve()) {
+    let source!: ReadableStreamDefaultController<Uint8Array>;
+    const signals: AbortSignal[] = [];
+    const fetch = vi.fn((_input: URL, init?: RequestInit) => {
+      if (init?.signal != null) signals.push(init.signal);
+      const body = new ReadableStream<Uint8Array>({
+        start(controller) {
+          source = controller;
+        },
+      });
+      return Promise.resolve(new Response(body, { headers: { "Content-Type": "application/wasm" } }));
+    });
+    vi.stubGlobal("fetch", fetch);
+    const wasm = await fresh({ default: vi.fn(() => Promise.resolve()) });
+    let received = 0;
+    vi.mocked(WebAssembly.compileStreaming).mockImplementation(async (from) => {
+      received = (await (await from).arrayBuffer()).byteLength;
+      await compiling;
+      return {} as WebAssembly.Module;
+    });
+    return {
+      wasm,
+      fetch,
+      signals,
+      received: () => received,
+      push: () => {
+        source.enqueue(new Uint8Array(4));
+      },
+      end: () => {
+        source.close();
+      },
+    };
+  }
+
+  it("R9520000 a module that arrives over 60 seconds loads with one fetch and no timer left", async () => {
+    vi.useFakeTimers();
+    try {
+      const load = await streaming();
+      const loading = load.wasm.loadWasm();
+      for (let i = 0; i < 20; i += 1) {
+        await vi.advanceTimersByTimeAsync(3_000);
+        load.push();
+      }
+      load.end();
+      await loading;
+      expect(load.fetch).toHaveBeenCalledTimes(1);
+      expect(load.received()).toBe(80);
+      expect(load.wasm.wasmLoaded()).toBe(true);
+      expect(vi.getTimerCount(), "the timeout is cleared").toBe(0);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("R9520000 a module body that stops rejects at ENGINE_LOAD_TIMEOUT_MS, aborts its signal and is fetched again on retry", async () => {
+    vi.useFakeTimers();
+    try {
+      const load = await streaming();
+      const first = failure(load.wasm.loadWasm());
+      await vi.advanceTimersByTimeAsync(0);
+      load.push();
+      await vi.advanceTimersByTimeAsync(ENGINE_LOAD_TIMEOUT_MS - 1);
+      expect(load.signals[0]?.aborted, "1 ms left of the total limit").toBe(false);
+      await vi.advanceTimersByTimeAsync(1);
+      const error = await first;
+      expect(error.name).toBe("FetchTimeoutError");
+      expect(error.message).toContain(`${String(ENGINE_LOAD_TIMEOUT_MS)} ms`);
+      expect(load.signals[0]?.aborted).toBe(true);
+      expect(vi.getTimerCount(), "the timeout is cleared").toBe(0);
+
+      const second = load.wasm.loadWasm();
+      await vi.advanceTimersByTimeAsync(0);
+      load.end();
+      await second;
+      expect(load.fetch).toHaveBeenCalledTimes(2);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("R9520000 a compile that outlasts ENGINE_DOWNLOAD_TIMEOUT_MS after the body is in still loads", async () => {
+    vi.useFakeTimers();
+    try {
+      let compiled: () => void = () => undefined;
+      const load = await streaming(
+        new Promise<void>((resolve) => {
+          compiled = resolve;
+        }),
+      );
+      const loading = load.wasm.loadWasm();
+      await vi.advanceTimersByTimeAsync(0);
+      load.end();
+      await vi.advanceTimersByTimeAsync(3 * ENGINE_DOWNLOAD_TIMEOUT_MS);
+      expect(load.wasm.wasmLoaded(), "the body is in and the compile still runs").toBe(false);
+      compiled();
+      await loading;
+      expect(load.wasm.wasmLoaded()).toBe(true);
       expect(vi.getTimerCount(), "the timeout is cleared").toBe(0);
     } finally {
       vi.useRealTimers();

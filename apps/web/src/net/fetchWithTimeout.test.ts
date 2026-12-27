@@ -1,10 +1,10 @@
 // The fetch that cannot hang (net/fetchWithTimeout.ts): a stall rejects and aborts, a fast fetch
 // passes through untouched, an aborted caller sends nothing, and a body read shares the one
-// deadline instead of starting a fresh wait.
+// deadline unless its reader says it is still hearing from the server (R9520000).
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { FetchTimeoutError, fetchWithTimeout } from "./fetchWithTimeout.ts";
+import { FetchTimeoutError, fetchWithTimeout, readArriving } from "./fetchWithTimeout.ts";
 
 const TIMEOUT_MS = 1_000;
 
@@ -273,5 +273,129 @@ describe("fetchWithTimeout", () => {
 
     expect(await cause).toBe(reason);
     expect(vi.getTimerCount(), "the timer is cleared").toBe(0);
+  });
+
+  /** A response whose body the test feeds chunk by chunk. */
+  function fed(): { response: Response; push: (...bytes: number[]) => void; end: () => void } {
+    let source!: ReadableStreamDefaultController<Uint8Array>;
+    const response = new Response(
+      new ReadableStream<Uint8Array>({
+        start(controller) {
+          source = controller;
+        },
+      }),
+    );
+    return {
+      response,
+      push: (...bytes) => {
+        source.enqueue(new Uint8Array(bytes));
+      },
+      end: () => {
+        source.close();
+      },
+    };
+  }
+
+  function answering(answer: Promise<Response>): AbortSignal[] {
+    const signals: AbortSignal[] = [];
+    vi.stubGlobal(
+      "fetch",
+      vi.fn((_input: string | URL, init?: RequestInit) => {
+        if (init?.signal != null) signals.push(init.signal);
+        return answer;
+      }),
+    );
+    return signals;
+  }
+
+  it("R9520000 a body that keeps arriving outlasts the wait and resolves whole, with no timer left", async () => {
+    const body = fed();
+    const signals = answering(Promise.resolve(body.response));
+
+    const pending = fetchWithTimeout("https://example.test/track", {}, TIMEOUT_MS, readArriving);
+    const sent: number[] = [];
+    for (let i = 0; i < 100; i += 1) {
+      await vi.advanceTimersByTimeAsync(TIMEOUT_MS - 1);
+      body.push(i, i);
+      sent.push(i, i);
+    }
+    await vi.advanceTimersByTimeAsync(TIMEOUT_MS - 1);
+    body.end();
+    const fetched = await pending;
+
+    expect(fetched.response).toBe(body.response);
+    expect(fetched.body.byteLength).toBe(sent.length);
+    expect([...new Uint8Array(fetched.body)]).toEqual(sent);
+    expect(signals[0]?.aborted).toBe(false);
+    expect(vi.getTimerCount(), "the timer is cleared").toBe(0);
+  });
+
+  it("R9520000 a body that stops for the wait rejects with FetchTimeoutError and aborts its signal", async () => {
+    const body = fed();
+    const signals = answering(Promise.resolve(body.response));
+
+    const cause = rejects(fetchWithTimeout("https://example.test/track", {}, TIMEOUT_MS, readArriving));
+    for (let i = 0; i < 3; i += 1) {
+      await vi.advanceTimersByTimeAsync(TIMEOUT_MS - 1);
+      body.push(i);
+    }
+    await vi.advanceTimersByTimeAsync(TIMEOUT_MS - 1);
+    expect(signals[0]?.aborted, "1 ms left of the silence allowed").toBe(false);
+    await vi.advanceTimersByTimeAsync(1);
+
+    expect(await cause).toBeInstanceOf(FetchTimeoutError);
+    expect(signals[0]?.aborted).toBe(true);
+    // A chunk after the call has failed starts no new wait.
+    body.push(9);
+    await vi.advanceTimersByTimeAsync(0);
+    expect(vi.getTimerCount(), "the timer is cleared").toBe(0);
+  });
+
+  it("R9520000 late headers leave the body a fresh wait", async () => {
+    const body = fed();
+    let resolveHeaders!: (response: Response) => void;
+    answering(
+      new Promise<Response>((resolve) => {
+        resolveHeaders = resolve;
+      }),
+    );
+
+    const pending = fetchWithTimeout("https://example.test/track", {}, TIMEOUT_MS, readArriving);
+    await vi.advanceTimersByTimeAsync(TIMEOUT_MS - 1);
+    resolveHeaders(body.response);
+    await vi.advanceTimersByTimeAsync(TIMEOUT_MS - 1);
+    body.push(7);
+    body.end();
+
+    expect((await pending).body.byteLength).toBe(1);
+    expect(vi.getTimerCount(), "the timer is cleared").toBe(0);
+  });
+
+  it("R9520000 a caller abort during an idle-waited body rejects with the caller's reason and leaves no timer", async () => {
+    const body = fed();
+    const signals = answering(Promise.resolve(body.response));
+    const controller = new AbortController();
+    const reason = new Error("the page went away");
+
+    const cause = rejects(fetchWithTimeout("https://example.test/track", { signal: controller.signal }, TIMEOUT_MS, readArriving));
+    await vi.advanceTimersByTimeAsync(10);
+    body.push(1);
+    await vi.advanceTimersByTimeAsync(10);
+    controller.abort(reason);
+
+    expect(await cause).toBe(reason);
+    expect(signals[0]?.aborted).toBe(true);
+    expect(vi.getTimerCount(), "the timer is cleared").toBe(0);
+  });
+
+  it("R9520000 a caller abort after the headers still aborts the body of a response handed back unread", async () => {
+    const signals = answering(Promise.resolve(fed().response));
+    const controller = new AbortController();
+
+    await fetchWithTimeout("https://example.test/engine.br", { signal: controller.signal }, TIMEOUT_MS);
+    expect(signals[0]?.aborted).toBe(false);
+    controller.abort();
+
+    expect(signals[0]?.aborted).toBe(true);
   });
 });
