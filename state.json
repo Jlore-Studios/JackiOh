@@ -41975,6 +41975,9 @@
       "requested_by": "jgoetzmann-bot",
       "stop_requested": false,
       "suggestion": true
+    },
+    "9723": {
+      "suggestion": true
     }
   },
   "labels_synced": "b38e7fc47aa2afbe",
@@ -68444,13 +68447,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-09T09:15:27Z",
-        "number": 6193,
-        "title": "Patch: Cast on Discard shares the GIGA-aware room check",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-12-09T08:22:35Z",
         "number": 6185,
         "title": "Patch: deck and trio saves refuse a write based on a stale copy",
@@ -69840,6 +69836,13 @@
         "at": "2026-12-27T21:22:04Z",
         "number": 9722,
         "title": "Patch: a Discover that gives a Radiant card shows the Radiant card",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-27T21:22:15Z",
+        "number": 9723,
+        "title": "Patch: Wax Rager and the Warp Disruptors say when they stop",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
