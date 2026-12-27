@@ -106,6 +106,7 @@
 //!    Chaos whose engine entry does, is in exactly one of the AI's `AI_HELD_EFFECT_CARDS` and
 //!    `HELD_EFFECT_WAIVED` (`crates/ai/src/config.rs`), and neither list names any other card.
 
+use std::cell::OnceCell;
 use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
 use std::io::Write;
@@ -3039,10 +3040,18 @@ const PICK_FORMS: &[(&str, &str)] = &[
 const LOOKUP_READERS: &[&str] = &["crates/engine/tests/rules"];
 
 fn shared_helper_definitions(text: &str, names: &[&str]) -> Vec<usize> {
+    if names.is_empty() {
+        return Vec::new();
+    }
     text.lines()
         .enumerate()
         .filter(|(_, line)| {
-            let code: Vec<&str> = line.split("//").next().unwrap_or("").split_whitespace().collect();
+            let code = line.split("//").next().unwrap_or("");
+            // Most lines hold no `fn` to split into words for.
+            if !code.contains("fn") {
+                return false;
+            }
+            let code: Vec<&str> = code.split_whitespace().collect();
             code.windows(2).any(|pair| {
                 pair[0] == "fn"
                     && names.iter().any(|name| {
@@ -3079,10 +3088,17 @@ fn mode_extraction_lines(text: &str) -> Vec<usize> {
 }
 
 fn shared_static_declarations(text: &str, statics: &[&str]) -> Vec<usize> {
+    if statics.is_empty() {
+        return Vec::new();
+    }
     text.lines()
         .enumerate()
         .filter(|(_, line)| {
-            let code: Vec<&str> = line.split("//").next().unwrap_or("").split_whitespace().collect();
+            let code = line.split("//").next().unwrap_or("");
+            if !code.contains("static") {
+                return false;
+            }
+            let code: Vec<&str> = code.split_whitespace().collect();
             code.windows(2).any(|pair| {
                 pair[0] == "static"
                     && statics
@@ -3095,16 +3111,23 @@ fn shared_static_declarations(text: &str, statics: &[&str]) -> Vec<usize> {
 }
 
 fn shared_struct_definitions(text: &str, field_sets: &[&[&str]]) -> Vec<usize> {
+    if field_sets.is_empty() {
+        return Vec::new();
+    }
     let code: Vec<&str> = text
         .lines()
         .map(|line| line.split("//").next().unwrap_or(""))
         .collect();
+    // The code lines as one text, joined at the first `struct`: a declaration runs on from its line.
+    let joined = OnceCell::new();
     (0..code.len())
         .filter(|&index| {
-            if !code[index].split_whitespace().any(|word| word == "struct") {
+            if !code[index].contains("struct") || !code[index].split_whitespace().any(|word| word == "struct")
+            {
                 return false;
             }
-            let rest = code[index..].join("\n");
+            let start: usize = code[..index].iter().map(|line| line.len() + 1).sum();
+            let rest = &joined.get_or_init(|| code.join("\n"))[start..];
             let Some((_, declaration)) = rest.split_once("struct") else {
                 return false;
             };
@@ -3154,6 +3177,9 @@ fn ts_defines(word: &str, name: &str) -> bool {
 /// numbers. Only `function` declarations count: calls, imports, methods and `const name =` arrow
 /// locals are none, so same-named locals that are no function copy stay out (#8536).
 fn shared_ts_function_definitions(text: &str, names: &[&str]) -> Vec<usize> {
+    if names.is_empty() {
+        return Vec::new();
+    }
     let stripped = strip_ts_comments(text);
     stripped
         .lines()
@@ -3171,6 +3197,9 @@ fn shared_ts_function_definitions(text: &str, names: &[&str]) -> Vec<usize> {
 /// or `const NAME: Type =`, exported, declared or nested, with comments aside. Imports,
 /// destructuring (`const { NAME }`), uses and longer names are none (#8536).
 fn shared_ts_const_declarations(text: &str, statics: &[&str]) -> Vec<usize> {
+    if statics.is_empty() {
+        return Vec::new();
+    }
     let stripped = strip_ts_comments(text);
     stripped
         .lines()
@@ -3305,7 +3334,7 @@ fn pick_builder_definitions(text: &str) -> Vec<usize> {
     let mut open: Option<usize> = None;
     let mut index = 0;
     while index < code.len() {
-        if code[index].split_whitespace().any(|word| word == "fn") {
+        if code[index].contains("fn") && code[index].split_whitespace().any(|word| word == "fn") {
             let header = index;
             let mut signature = String::new();
             while index < code.len() {
@@ -3387,7 +3416,7 @@ fn state_lookup_definitions(text: &str) -> Vec<usize> {
         .collect();
     (0..code.len())
         .filter(|&index| {
-            code[index].split_whitespace().any(|word| word == "fn") && {
+            code[index].contains("fn") && code[index].split_whitespace().any(|word| word == "fn") && {
                 let end = code[index..]
                     .iter()
                     .position(|line| line.contains(['{', ';']))

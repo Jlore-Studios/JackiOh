@@ -1066,7 +1066,16 @@ fn hashes_of(state: &GameState, events: &[GameEvent]) -> Hashes {
     }
 }
 
-fn record_game(spec: GameSpec, steer: &[String]) -> Result<GameLine> {
+/// Plays `spec`'s game to its end or `STEP_CAP`, seats answering in the order its `order` stream draws and
+/// acting as its `policy` stream draws, or as `steer` (R3935001) or its endings channel says. It hashes
+/// nothing: the begun game goes to `begun`, and each action to `step` with the state it met and the state and
+/// events `reduce` made of it. Returns what `begun` made and the last state.
+pub(crate) fn play_game<B>(
+    spec: &GameSpec,
+    steer: &[String],
+    begun: impl FnOnce(&GameState, &[GameEvent]) -> B,
+    mut step: impl FnMut(&GameState, Action, &GameState, &[GameEvent]),
+) -> Result<(B, GameState)> {
     let args = CreateGameArgs {
         seed: spec.seed.clone(),
         decks: spec.decks.clone(),
@@ -1078,20 +1087,19 @@ fn record_game(spec: GameSpec, steer: &[String]) -> Result<GameLine> {
         format: spec.format,
         ..CreateGameArgs::default()
     };
-    let begun = begin_game(&create_game(&args));
-    if let Some(error) = begun.error {
+    let game = begin_game(&create_game(&args));
+    if let Some(error) = game.error {
         bail!("{}: beginGame refused: {error}", spec.seed);
     }
-    let mut state = begun.state;
-    let begin = hashes_of(&state, &begun.events);
+    let mut state = game.state;
+    let opening = begun(&state, &game.events);
 
     let mut policy = Rng::new(&spec.policy, 0);
     let mut order = Rng::new(&spec.order, 0);
     let mut endings = spec.endings.as_deref().map(|stream| Rng::new(stream, 0));
-    let mut steps: Vec<StepLine> = Vec::new();
+    let mut n = 0;
 
-    while state.result.is_none() && steps.len() < STEP_CAP {
-        let n = steps.len();
+    while state.result.is_none() && n < STEP_CAP {
         let player = actor_of(&state, &mut order);
         let sent = endings
             .as_mut()
@@ -1113,8 +1121,6 @@ fn record_game(spec: GameSpec, steer: &[String]) -> Result<GameLine> {
                 (player, chosen)
             }
         };
-        // The acting seat's, which the channel may switch.
-        let l = fnv1a32_utf16(&legal_text(&state, player));
         let action = Action::new(chosen, player, format!("golden-{n}"));
         let result = reduce(&state, &action);
         if let Some(error) = result.error {
@@ -1129,8 +1135,20 @@ fn record_game(spec: GameSpec, steer: &[String]) -> Result<GameLine> {
                 action.action_type()
             );
         }
+        step(&state, action, &result.state, &result.events);
         state = result.state;
-        let Hashes { s, v, e } = hashes_of(&state, &result.events);
+        n += 1;
+    }
+
+    Ok((opening, state))
+}
+
+fn record_game(spec: GameSpec, steer: &[String]) -> Result<GameLine> {
+    let mut steps: Vec<StepLine> = Vec::new();
+    let (begin, state) = play_game(&spec, steer, hashes_of, |before, action, after, events| {
+        // The acting seat's, which the channel may switch.
+        let l = fnv1a32_utf16(&legal_text(before, action.player_id));
+        let Hashes { s, v, e } = hashes_of(after, events);
         steps.push(StepLine {
             a: action,
             l,
@@ -1138,7 +1156,7 @@ fn record_game(spec: GameSpec, steer: &[String]) -> Result<GameLine> {
             v,
             e,
         });
-    }
+    })?;
 
     Ok(GameLine {
         v: FORMAT_VERSION,
@@ -1300,14 +1318,15 @@ fn core_only(pool: &[String]) -> Vec<String> {
 /// `--core`'s deck pools, then board pools.
 type CorePools = ((Vec<String>, Vec<String>), (Vec<String>, Vec<String>));
 
-fn record_forced(
+/// Seed k's game set up as `start` says, `forced` first in both decks and Radiant there when `radiant`
+/// (R4850000).
+pub(crate) fn forced_spec(
     k: u32,
     forced: &[String],
-    steer: &[String],
     radiant: bool,
     start: Start,
     pools: Option<&CorePools>,
-) -> Result<GameLine> {
+) -> Result<GameSpec> {
     let mut spec = match pools {
         Some(((fuzz, handicap), (board, fusable))) => {
             spec_for_start_with(k, start, forced.len(), (fuzz, handicap), Some((board, fusable)))?
@@ -1328,7 +1347,7 @@ fn record_forced(
     if radiant {
         spec.deck_marks = radiant_marks(forced.len());
     }
-    record_game(spec, steer)
+    Ok(spec)
 }
 
 pub(crate) struct Recorded {
@@ -1371,7 +1390,7 @@ pub(crate) fn record_seeds_with(
     });
     let games: Vec<GameLine> = seeds
         .par_iter()
-        .map(|&k| record_forced(k, &forced, steer, radiant, start, pools.as_ref()))
+        .map(|&k| record_game(forced_spec(k, &forced, radiant, start, pools.as_ref())?, steer))
         .collect::<Result<Vec<_>>>()?;
     let steps: usize = games.iter().map(|game| game.steps.len()).sum();
 
@@ -2328,6 +2347,34 @@ mod tests {
             resolved_radiant > 0,
             "none of the Radiant batch's games resolves it Radiant"
         );
+    }
+
+    #[test]
+    fn a_steered_recording_holds_the_played_game_and_replays() {
+        register_all();
+        let steer = ids(&["stinkyscapeplus-065", "meditativeplus-021", "classicplus-071"]);
+        let out = std::env::temp_dir().join(format!("jackioh-steered-test-{}.jsonl", std::process::id()));
+        record_seeds(&[1], &steer, &steer, false, &out).expect("recorded");
+        let text = fs::read_to_string(&out).expect("the traces");
+        let _ = fs::remove_file(&out);
+        let game: Value = serde_json::from_str(&text).expect("a game");
+        let seed = game["seed"].as_str().expect("a seed").to_string();
+        assert!(replay_game(&seed, &game).is_ok(), "the game replays: {seed}");
+        let recorded: Vec<Action> = game["steps"]
+            .as_array()
+            .expect("steps")
+            .iter()
+            .map(|step| serde_json::from_value(step["a"].clone()).expect("an action"))
+            .collect();
+        let forced = resolve_force(&steer).expect("forced");
+        let played = |steer: &[String]| {
+            let spec = forced_spec(1, &forced, false, Start::default(), None).expect("a spec");
+            let mut actions = Vec::new();
+            play_game(&spec, steer, |_, _| (), |_, action, _, _| actions.push(action)).expect("played");
+            actions
+        };
+        assert_eq!(recorded, played(&steer));
+        assert_ne!(recorded, played(&[]), "the steer changes seed 1's game");
     }
 
     #[test]
