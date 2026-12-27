@@ -36125,6 +36125,9 @@
       "provider": "claude-7",
       "queued_at": "2026-12-27T07:31:28Z",
       "requested_by": "jgoetzmann-bot",
+      "requeued": {
+        "968358523607f1cc6c70db0635f026707e4bd4eb": "fba667568820c82ee4bdc6641fc5f3734274cbec"
+      },
       "run_id": "52071709357",
       "runs_on": "ubuntu-latest",
       "session": {
