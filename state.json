@@ -40417,9 +40417,11 @@
         "by": "`claude` (strong)",
         "sha": "ab7ce38caf71d601d21219b57b14120efb1841f6"
       },
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-27T13:54:26Z",
+      "forced": false,
       "handoff": {
         "at": "2026-12-27T15:57:02Z",
         "family": "claude",
@@ -40429,6 +40431,7 @@
         "reason": "`claude-3` reached its usage limit",
         "trail": "- Bash: {\"command\": \"cat .bot-notes.md 2>/dev/null; git log --oneline -5; git status; git log --oneline 7f803c9c231c7517541f573b1303fe48c77fb1ff..origin/main | head -30\"}\n- Bash: {\"command\": \"git diff 7f803c9c231c7517541f573b1303fe48c77fb1ff...HEAD\"}\n- Bash: {\"command\": \"git rev-parse origin/main HEAD 7f803c9c231c7517541f573b1303fe48c77fb1ff; git merge-base HEAD 7f803c9c231c7517541f573b1303fe48c77fb1ff; git log --oneline -8 7f803c9c231c7517541f573b1303fe\u2026\n- tool error: Permission to use Bash with command head; ls -a; git remote -v has been denied.\n- Bash: {\"command\": \"git rev-parse origin/main HEAD 7f803c9c231c7517541f573b1303fe48c77fb1ff && git merge-base HEAD 7f803c9c231c7517541f573b1303fe48c77fb1ff && git log --oneline -8 7f803c9c231c7517541f573b13\u2026\n- Grep: {\"pattern\": \"R9650000|r9650000|\\\"names\\\"\", \"path\": \"/home/runner/work/_temp/work/item-9656\", \"output_mode\": \"content\", \"head_limit\": 30}\n- Bash: {\"command\": \"git diff --stat 7b9d97c5f 7f803c9c2 && git show 7f803c9c2 --stat | head -40\"}\n- Bash: {\"command\": \"git diff 7b9d97c5f 7f803c9c2 -- crates/shared/build.rs crates/shared/tests/face.rs crates/shared/src crates/shared/data/short-forms.json apps/web/src/cards | head -400; grep -n \\\"short\\\\\u2026\n- Grep: {\"pattern\": \"short-forms\", \"path\": \"/home/runner/work/_temp/work/item-9656\", \"glob\": \"*.{rs,ts,tsx,mjs,py,sh}\", \"output_mode\": \"content\"}\n- Bash: {\"command\": \"sed -n 975,998p crates/shared/data/short-forms.json; git show 7f803c9c2:spec/rulings/R9650000.md; git show 7f803c9c2:crates/shared/tests/face.rs | grep -n -A60 \\\"fn r9650000\\\" | head -15\u2026\n- Bash: {\"command\": \"python3 -I - <<'EOF'\\np='crates/shared/data/short-forms.json'\\ns=open(p,encoding='utf-8').read()\\nold='Death: Summon a Radiant Iteration Two.\\\"\\\\n }\\\\n'\\nnew='Death: Summon a Radiant Ite\u2026\n- Bash: {\"command\": \"git diff 7b9d97c5f > ../jackioh-wt/merge9656.patch && git -C ../jackioh-wt/merge9656 apply --3way ../merge9656.patch && git -C ../jackioh-wt/merge9656 diff HEAD --stat && cd ../jackioh-w\u2026\n- said: The merged result passes: all 99 face tests, including the two R9650000 sweeps. Next I'm removing the scratch worktree and running the checks on this branch as it stands.\n- Bash: {\"command\": \"git worktree remove --force ../jackioh-wt/merge9656 && git branch -D wt/merge9656 && rm ../jackioh-wt/merge9656.patch && git worktree list && git status --short\"}\n- Bash: {\"command\": \"cargo test -p jackioh-shared --features jackioh-engine/testkit --test shared face:: 2>&1 | tail -4 && cargo fmt --check && echo FMT-OK && cargo jackioh catalog check 2>&1 | tail -3 && ca\u2026\n- said: You've hit your 5-hour limit \u00b7 resets 4:30pm (UTC)\n- said: You've hit your 5-hour limit \u00b7 resets 4:30pm (UTC)"
       },
+      "interruptions": 0,
       "issue": 9556,
       "kind": "review",
       "live": "reviewing",
