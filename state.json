@@ -37104,6 +37104,13 @@
     "9563": {
       "action": "build",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-27T10:29:35Z",
+        "difficulty": "medium",
+        "provider": "claude-3",
+        "tier": "strong",
+        "why": "none of the five lines holds: one client hook in apps/web/src/net/gate.ts, its tests and one ruling note, with no engine, AI, cross-crate design or migration, and 3 files"
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
