@@ -63260,7 +63260,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "9555": {
+        "at": "2026-12-27T09:36:40Z",
+        "why": "Confirmed: PAST (crates/cards/src/history.rs) clones and compares every card at every carried version; I timed 473 ms on the first lookup and about 2 ms per past search. Do step 1 first, and step 2 only if measured gains justify it. Keep ids and order identical; merge after #9540 and #9541."
+      }
+    },
     "auto_approved": [
       "2026-12-26T09:42:16Z",
       "2026-12-26T09:42:16Z",
