@@ -145,9 +145,9 @@ export async function cancelDailyChallenge(id: string): Promise<void> {
   await sessionRequest<null>(`/api/daily/challenges/${part(id)}`, { method: "DELETE" });
 }
 
-/** A game at once on a matching seek, else a seek that waits. */
-export function createDailySeek(choice: DailyChoice): Promise<{ matchId?: string; seekId?: string }> {
-  return sessionRequest<{ matchId?: string; seekId?: string }>("/api/daily/seeks", { method: "POST", body: choice });
+/** A game at once on a matching seek, else a seek that waits. `key`: the press's `Idempotency-Key` (R9566000). */
+export function createDailySeek(choice: DailyChoice, key: string): Promise<{ matchId?: string; seekId?: string }> {
+  return sessionRequest<{ matchId?: string; seekId?: string }>("/api/daily/seeks", { method: "POST", body: choice, idempotencyKey: key });
 }
 
 export async function cancelDailySeek(id: string): Promise<void> {

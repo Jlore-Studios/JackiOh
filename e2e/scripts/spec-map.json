@@ -1508,6 +1508,27 @@
       "apps/web/src/replay/gif/",
       "apps/web/src/test/"
     ],
+    "replay-phone.cy.tsx": [
+      "apps/web/src/",
+      "apps/web/src/cards/",
+      "apps/web/src/duos/",
+      "apps/web/src/game/",
+      "apps/web/src/game/deckbuilder/",
+      "apps/web/src/i18n/",
+      "apps/web/src/practice/",
+      "apps/web/src/replay/",
+      "apps/web/src/routes/",
+      "apps/web/src/settings/",
+      "apps/web/src/test/",
+      "apps/web/src/together/",
+      "apps/web/src/wire/",
+      "e2e/support/config.ts",
+      "e2e/support/evidence.ts",
+      "e2e/support/hitAreas.ts",
+      "e2e/support/layout.ts",
+      "e2e/support/testids.ts",
+      "e2e/support/types.ts"
+    ],
     "scene-proofs.cy.tsx": [
       "apps/web/src/cards/",
       "apps/web/src/settings/",

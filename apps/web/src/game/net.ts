@@ -10,6 +10,8 @@ import {
   MATCH_VOIDED_CLOSE_CODE,
   POST_GAME_FRAME_VERSION,
   SEAT_TAKEN_CLOSE_CODE,
+  WS_CLOSE_ACCOUNT_FULL,
+  WS_CLOSE_ADDRESS_FULL,
   WS_CLOSE_FORBIDDEN,
   WS_CLOSE_NOT_FOUND,
   WS_CLOSE_UNAUTHORIZED,
@@ -97,6 +99,15 @@ export function browserSocket(url: string, protocols: string[]): SocketLike {
 
 /** Refusal close codes: settled answers, but for a match just paired (R9575000). */
 export const REFUSAL_CLOSE_CODES: readonly number[] = [WS_CLOSE_UNAUTHORIZED, WS_CLOSE_FORBIDDEN, WS_CLOSE_NOT_FOUND];
+
+/** R9577001: whose sockets are too many for the server to take one more: the account's, or its network's. */
+export type SocketsFull = "account" | "address";
+
+/** R9577001: what a close code says is full. Room comes back as tabs close, so the client says so and keeps trying. */
+export function socketsFull(code: number): SocketsFull | null {
+  if (code === WS_CLOSE_ACCOUNT_FULL) return "account";
+  return code === WS_CLOSE_ADDRESS_FULL ? "address" : null;
+}
 
 /** R679: a voided match has no socket to reconnect to. */
 export const VOIDED_CLOSE_CODE = MATCH_VOIDED_CLOSE_CODE;
@@ -775,6 +786,8 @@ export type LegalSource = "none" | "view";
 
 export type MatchSnapshot = {
   connection: ConnectionState;
+  /** R9577001: why the server last turned this seat's socket away while the client keeps trying; null once a view comes or a socket ends any other way. */
+  full: SocketsFull | null;
   view: PlayerView | null;
   /** Empty until a server sends one; never computed here (CLAUDE.md rule 7, BUILD M5-T2). */
   legal: readonly ActionBody[];
@@ -887,6 +900,7 @@ const EMPTY_LEGAL: readonly ActionBody[] = [];
 
 const INITIAL: MatchSnapshot = {
   connection: "connecting",
+  full: null,
   view: null,
   legal: EMPTY_LEGAL,
   legalSource: "none",
@@ -993,6 +1007,7 @@ export function createMatchClient(options: MatchClientOptions): MatchClient {
         if (fresh) backoff.reset();
         patch({
           view: frame.view,
+          full: null,
           jloreCapped: frame.jloreCapped,
           economy: frame.economy ?? null,
           forecast: frame.forecast ?? null,
@@ -1114,6 +1129,8 @@ export function createMatchClient(options: MatchClientOptions): MatchClient {
       if (socket !== created) return;
       socket = null;
       wakeProbe.cancel();
+      const full = socketsFull(event.code);
+      if (full !== snapshot.full) patch({ full });
       // R738, R2739001: clear an aim and a hovered option from before the drop. R3213000: and the
       // post-game frames, which only an open socket keeps up to date.
       if (snapshot.aim !== null || snapshot.choiceHover !== null || snapshot.rematch !== null || snapshot.series !== null) {

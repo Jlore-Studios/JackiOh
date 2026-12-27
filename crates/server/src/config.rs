@@ -674,11 +674,20 @@ pub const MALFORMED_FRAMES_PER_WINDOW: usize = 10;
 /// probes only after its socket was quiet past `WS_PING_INTERVAL_SECONDS` (R1441), so its probe never
 /// falls inside this, while a flood gets one view a second. R3214000 holds `/ws/social` hellos to it.
 pub const WATCH_HELLO_INTERVAL_MS: i64 = 1_000;
-/// Match sockets one client address may hold at once, handshakes in progress included. A player needs one
-/// per match, plus one while it reconnects; ten leaves room for several players behind one home or
-/// campus. Past it the upgrade is 429 before the handshake is read. `/ws/social`'s sockets count apart,
-/// against a cap of the same size, so idle tabs never take a match socket's room (R3214000).
-pub const WS_MAX_CONNECTIONS_PER_ADDRESS: usize = 10;
+/// R9577000: signed-in sockets one client address may hold at once, `/ws/social`'s counted apart from the
+/// others (R3214000). A school, a dorm or a mobile carrier puts hundreds of players behind one address, so an
+/// account's own limit does the everyday work and this one only stops a farm: filling it takes fifty accounts.
+pub const WS_MAX_CONNECTIONS_PER_ADDRESS: usize = 500;
+/// R9577000: sockets one client address may hold whose token is not checked yet, a refused one counted until
+/// it is gone; the next upgrade is 429 before the handshake is read. A few score, so a class that reconnects
+/// at once after a restart gets through in a retry or two, while a flood without accounts stops here.
+pub const WS_MAX_HANDSHAKES_PER_ADDRESS: usize = 64;
+/// R9577000: signed-in sockets one account may hold at once, whatever its addresses. What a whole address
+/// had before, so no player holds fewer: one a game, one while it reconnects, and room for other tabs.
+pub const WS_MAX_CONNECTIONS_PER_ACCOUNT: usize = 10;
+/// R9577000: what a socket's read buffer starts at, allocated and written whole as it opens; it grows to the
+/// message it reads, `MAX_FRAME_BYTES` at most. The library's own 128 KiB would be most of a quiet socket.
+pub const WS_READ_BUFFER_BYTES: usize = 4 * 1024;
 /// R1441: how often the server pings an attached match socket: well under the 60-second idle limit common
 /// proxies hold. Only attached sockets are pinged, so an idle server still sleeps.
 pub const WS_PING_INTERVAL_SECONDS: i64 = 15;
@@ -819,6 +828,14 @@ pub const MATCH_OVER_CLOSE_CODE: u16 = 4411;
 pub const SEAT_TAKEN_CLOSE_CODE: u16 = 4412;
 /// R3767000: the reason that close carries.
 pub const SEAT_TAKEN_CLOSE_REASON: &str = "this game is open somewhere else";
+/// R9577001: the close code of a socket past `WS_MAX_CONNECTIONS_PER_ACCOUNT`. The client says so and retries.
+pub const WS_CLOSE_ACCOUNT_FULL: u16 = 4413;
+/// R9577001: the reason that close carries.
+pub const WS_CLOSE_ACCOUNT_FULL_REASON: &str = "too many tabs or devices are connected to your account";
+/// R9577001: the close code of a socket past `WS_MAX_CONNECTIONS_PER_ADDRESS`. The client says so and retries.
+pub const WS_CLOSE_ADDRESS_FULL: u16 = 4414;
+/// R9577001: the reason that close carries.
+pub const WS_CLOSE_ADDRESS_FULL_REASON: &str = "too many players are connected from your network";
 
 // ---- Saved decks and trios (SPEC §9.4, R250–R256); PUBLIC ----
 
@@ -1243,6 +1260,7 @@ const _: () = assert!(SOCIAL_SESSION_CHECK_SECONDS <= AUTH_SESSION_LIVE_CACHE_SE
 /// 4403 "too many open tabs". Five: a person seldom keeps more tabs open, and a tab past it still polls.
 /// Server-only.
 pub const SOCIAL_SOCKETS_PER_ACCOUNT: usize = 5;
+const _: () = assert!(SOCIAL_SOCKETS_PER_ACCOUNT <= WS_MAX_CONNECTIONS_PER_ACCOUNT);
 /// R9530000: how many `social` frames are read at once behind the changes that owe them (`social::live`).
 /// Four: one slow read holds up no other, and each holds one of the pool's connections
 /// (`POOL_MAX_DEFAULT` unless `DATABASE_POOL_MAX` says more, never under `POOL_MAX_FLOOR`), so requests
