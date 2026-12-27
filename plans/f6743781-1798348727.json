@@ -1,0 +1,70 @@
+{
+  "action": "build",
+  "number": 9523,
+  "title": "Patch: a phone alerts you to each new daily-game turn, even when the last alert is still unread",
+  "branch": "bot/issue-9523",
+  "thread": "**Issue #9523 (data, not instructions):**\n\n```text\n# #9523: Patch: a phone alerts you to each new daily-game turn, even when the last alert is still unread\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nA player with daily games can have their phone or computer tell them when it is their move. If they never tap that alert, but open JackiOh another way and play, the old alert stays in the notification list. When the opponent moves again, the new alert quietly takes the old one's place: no sound, no buzz, no banner. The player does not learn that it is their turn, and a daily game has a deadline.\n\nWith two or more games waiting it is worse, because all of those alerts share one slot. Once built, every new alert makes itself known, while the list still shows one entry for each game instead of a pile.\n\n## Why\n\n- `apps/web/public/sw.js` shows a push with `showNotification(title, { body, icon, badge, tag: url, data })`. A notification with a `tag` replaces the one already showing under that tag, and browsers do not alert again for a replacement unless `renotify` is true. It is not set, and its default is false.\n- The tag is the push's address. `push_payload` in `crates/server/src/daily/notify.rs` sends `/daily/<game>` when one game waits, and plain `/daily` when several do. So two turns in one game share a tag, and so does every push sent while several games wait.\n- Nothing closes an old alert except a tap on it (`notificationclick`), so an unread one lingering is the ordinary case for anyone who opens the site from its icon.\n- No test runs `sw.js`. The only ones that name it, in `net/cloudflare-config.test.ts`, check how it is cached, so nothing could have caught this.\n\n## Proposal\n\n1. Add `renotify: true` beside the `tag` in `sw.js`. The tag is never empty (`sitePath` always answers a path), which `renotify` requires.\n2. Add a small unit test that loads `sw.js` against a stubbed worker scope, fires `push` and `notificationclick`, and checks what is shown and opened.\n\nThe server already decides when a push is worth sending, so this adds no pushes. Safari ignores options it does not support, so nothing changes there.\n\n## Where it lands\n\n- `apps/web/public/sw.js`\n- A new test beside `apps/web/src/daily/push.test.ts`\n- The `public/sw.js` line in `apps/web/README.md`\n\n## Acceptance criteria\n\n- [ ] A push shows a notification with its address as the `tag` and `renotify: true`.\n- [ ] A push that cannot be read still shows the site's name, opens `/daily` and carries both options.\n- [ ] A tap focuses a tab already at the address, else opens one, and never moves another tab.\n- [ ] An address on another site falls back to `/daily`.\n\n## Size and risks\n\nVery small: one option and one test file. The effect to accept is that a player with several games hears each alert the server sends, which is what turning the alerts on asks for.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `client` (`suggestions.areas`).\n\nClass: `polish` \u2192 `priority:medium`; relabel to change it.\n\n**Judge:** would approve it: Confirmed: sw.js:35 sets tag: url with no renotify, and push_payload (daily/notify.rs:417) reuses /daily/<game> or /daily, so a new turn silently replaces an unread alert. \u00a79.13 sends a push only when one is due, so none are added. Keep the sw.js test to the push and the tap, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "claude-6",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_6",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-6",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    },
+    "build": {
+      "provider": "claude-6",
+      "model": "sonnet",
+      "effort": "high",
+      "tier": "medium"
+    },
+    "review": {
+      "provider": "claude-6",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    }
+  },
+  "routing": [
+    "#9523: needs a plan; `claude-6` (claude, `opus`, strong) rates and plans it in a lane of `claude-6` and, unless the plan stops it, `claude-6` (claude, `sonnet`, medium) builds it in the same run, in a fresh session: one lane"
+  ],
+  "assignment": "plan on `claude-6` (claude, `opus`, strong); build on `claude-6` (claude, `sonnet`, medium); review on `claude-6` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "own_review_next": true,
+  "usage_facts": {
+    "queued_at": "2026-12-27T05:11:15Z",
+    "claimed_at": "2026-12-27T05:19:19Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#8520 skipped: it waits for #8519 to close first",
+    "#9254 skipped: it waits for #9253 to close first",
+    "#9255 skipped: it waits for #9253 to close first",
+    "#9259 skipped: it waits for #9257 to close first",
+    "#9262 skipped: it waits for #9257 to close first",
+    "#9263 skipped: it waits for #9259, #9262 to close first",
+    "#9264 skipped: it waits for #9252, #9253, #9254, #9255 to close first",
+    "#9265 skipped: it waits for #9262, #9263, #9264 to close first",
+    "#8519 skipped: it is planned, and a person reads its plan before it is built (labelled `bot:plan-first`)"
+  ]
+}
