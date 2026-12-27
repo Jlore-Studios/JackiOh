@@ -37425,7 +37425,7 @@
       "started_at": "2026-12-27T10:49:32Z",
       "stop_requested": false,
       "taken_asks": [],
-      "verdict_rounds": 0
+      "verdict_rounds": 1
     },
     "9574": {
       "action": "plan",
