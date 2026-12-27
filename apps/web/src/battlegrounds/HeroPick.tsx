@@ -10,6 +10,7 @@ import { ShopClock } from "./ShopClock.tsx";
 import { HeroPortrait } from "./Standings.tsx";
 import { bgContent } from "./content.ts";
 import { entryName } from "./face.ts";
+import { WayOut } from "./WayOut.tsx";
 import { useBattlegrounds } from "./store.ts";
 import { bgTestid } from "./testids.ts";
 
@@ -28,6 +29,7 @@ export function HeroPick(): ReactElement {
       <header className="bg-pick__head">
         <PageTitle>{picked === undefined ? t("Pick your hero") : t("Waiting for the others")}</PageTitle>
         <ShopClock deadline={deadline} />
+        <WayOut />
       </header>
       <p className="bg-pick__note" role="status">
         {refusal !== null && t(refusal.text)}

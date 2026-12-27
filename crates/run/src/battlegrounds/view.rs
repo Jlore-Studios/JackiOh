@@ -18,8 +18,9 @@ use super::{
     BgState, BgTribe,
 };
 use crate::config::{
-    BG_AUGMENT_ROUNDS, BG_AUGMENT_SECONDS, BG_BACKROW_SLOTS, BG_BOT_NOISE, BG_COMBAT_SECONDS_MAX,
-    BG_GOLD_MAX, BG_HAND_MAX, BG_HERO_HEALTH, BG_HERO_SECONDS, BG_LANES, BG_POOL_COPIES, BG_RADIANT_FACTOR,
+    BG_AUGMENT_OPTIONS, BG_AUGMENT_ROUNDS, BG_AUGMENT_SECONDS, BG_BACKROW_SLOTS, BG_BOT_NOISE,
+    BG_COMBAT_SECONDS_MAX, BG_DAMAGE_UNCAPPED_ALIVE, BG_FIND_OPTIONS, BG_FUSE_COPIES, BG_GOLD_MAX,
+    BG_GOLD_START, BG_HAND_MAX, BG_HERO_OPTIONS, BG_HERO_HEALTH, BG_HERO_SECONDS, BG_LANES, BG_POOL_COPIES, BG_RADIANT_FACTOR,
     BG_REFRESH_PRICE, BG_RIVAL_RESULTS, BG_ROUNDS_MAX, BG_SEATS_MAX, BG_SEATS_MIN, BG_SELL_PRICE,
     BG_SHOP_FAST_PERCENT, BG_SHOP_SECONDS, BG_SHOP_SECONDS_MAX, BG_SHOP_SECONDS_STEP, BG_SHOP_SLOW_PERCENT,
     BG_SHOP_UNITS, BG_TIER_COST, BG_TIER_MAX, BG_UNIT_PRICE,
@@ -574,6 +575,12 @@ pub struct BgConstants {
     pub rounds_max: i32,
     /// How many strengths a bot may have, from 1.
     pub bot_strengths: usize,
+    pub gold_start: i32,
+    pub hero_options: usize,
+    pub fuse_copies: usize,
+    pub find_options: usize,
+    pub augment_options: usize,
+    pub damage_uncapped_alive: usize,
 }
 
 pub fn bg_constants() -> BgConstants {
@@ -598,5 +605,11 @@ pub fn bg_constants() -> BgConstants {
         augment_rounds: BG_AUGMENT_ROUNDS.to_vec(),
         rounds_max: BG_ROUNDS_MAX,
         bot_strengths: BG_BOT_NOISE.len(),
+        gold_start: BG_GOLD_START,
+        hero_options: BG_HERO_OPTIONS,
+        fuse_copies: BG_FUSE_COPIES,
+        find_options: BG_FIND_OPTIONS,
+        augment_options: BG_AUGMENT_OPTIONS,
+        damage_uncapped_alive: BG_DAMAGE_UNCAPPED_ALIVE,
     }
 }

@@ -8,7 +8,8 @@ import { ROOM_CODE_FORMAT } from "@jackioh/server-config";
 import { t } from "../i18n/i18n.ts";
 import { isQueueMode, type QueueMode } from "./api.ts";
 import type { Account } from "./gate.ts";
-import { currentPath, lobbyCodeOf, navigate, paths, stripTrailingSlashes } from "./navigate.ts";
+import { battlegroundsOpenNow } from "./battlegroundsOpen.ts";
+import { battlegroundsLobbyCodeOf, currentPath, lobbyCodeOf, navigate, paths, stripTrailingSlashes } from "./navigate.ts";
 import { readStoredJson, removeStored, sessionStorageOrNull, setStored } from "./storage.ts";
 
 const ROOM_PARAM = "room";
@@ -146,16 +147,42 @@ export function forgetCoopLink(): void {
   removeStored(COOP_LINK_STORAGE_KEY, sessionStorageOrNull());
 }
 
+export const BATTLEGROUNDS_LINK_STORAGE_KEY = "jackioh.battlegrounds.lobbyLink";
+
+/** #9262: a custom lobby's code, kept through sign-in as R3730006 keeps a private lobby's. */
+export function keepBattlegroundsLink(code: string): void {
+  const canonical = canonicalCode(code, ROOM_CODE_FORMAT);
+  if (canonical !== null) setStored(BATTLEGROUNDS_LINK_STORAGE_KEY, JSON.stringify({ code: canonical }), sessionStorageOrNull());
+}
+
+function readBattlegroundsLink(): string | null {
+  return readStoredJson<string | null>(
+    BATTLEGROUNDS_LINK_STORAGE_KEY,
+    ({ code }) => (typeof code === "string" ? canonicalCode(code, ROOM_CODE_FORMAT) : null),
+    () => null,
+    sessionStorageOrNull(),
+  );
+}
+
+/** Where the link kept in this tab goes: the newest kind of lobby link last, since only a visitor's is kept. */
+function keptLobbyPath(): string | null {
+  const code = readRoomLink()?.code ?? readCoopLink();
+  if (code !== null) return paths.lobby(code);
+  const battlegrounds = readBattlegroundsLink();
+  return battlegrounds === null ? null : paths.battlegroundsLobby(battlegrounds);
+}
+
 /** R767, R2094000, R3730006: opens a kept link once, only for an active account; otherwise it waits. */
 export function useKeptLinkOpensLobby(account: Account): void {
   const active = account.kind === "ready" && account.me.profile.status === "active";
   useEffect(() => {
     if (!active) return;
-    const code = readRoomLink()?.code ?? readCoopLink();
-    if (code === null) return;
+    const path = keptLobbyPath();
+    if (path === null) return;
     forgetRoomLink();
     forgetCoopLink();
-    if (currentPath() !== paths.lobby(code)) navigate(paths.lobby(code), { replace: true });
+    removeStored(BATTLEGROUNDS_LINK_STORAGE_KEY, sessionStorageOrNull());
+    if (currentPath() !== path) navigate(path, { replace: true });
   }, [active]);
 }
 
@@ -168,7 +195,7 @@ export function stripTrailingPunct(candidate: string): string {
 
 /** R2094000, R3730006: a message's first room link as a lobby path, never markup. */
 export function findRoomLinkInText(text: string, origin: string): { path: string } | null {
-  const candidates = text.match(/https?:\/\/[^\s"'<>]+|\/(?:play\?room=|together\?coop=|lobby\/)[^\s"'<>]*/g);
+  const candidates = text.match(/https?:\/\/[^\s"'<>]+|\/(?:play\?room=|together\?coop=|lobby\/|battlegrounds\/lobby\/)[^\s"'<>]*/g);
   if (candidates === null) return null;
   for (let candidate of candidates) {
     candidate = stripTrailingPunct(candidate);
@@ -190,6 +217,9 @@ export function findRoomLinkInText(text: string, origin: string): { path: string
     }
     const lobby = lobbyCodeOfPath(url.pathname);
     if (lobby !== null) return { path: lobbyLinkPath(lobby) };
+    const battlegrounds = battlegroundsLobbyCodeOf(bare);
+    const custom = battlegrounds === null || battlegroundsOpenNow() !== true ? null : canonicalCode(battlegrounds, ROOM_CODE_FORMAT);
+    if (custom !== null) return { path: paths.battlegroundsLobby(custom) };
   }
   return null;
 }

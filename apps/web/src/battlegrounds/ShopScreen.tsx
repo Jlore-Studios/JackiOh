@@ -18,6 +18,7 @@ import { powerPrice } from "./HeroPick.tsx";
 import { OwnHero } from "./OwnHero.tsx";
 import { ShopClock } from "./ShopClock.tsx";
 import { HeroPortrait, Standings } from "./Standings.tsx";
+import { WayOut } from "./WayOut.tsx";
 import { FUSED_SHOWN_MS } from "./config.ts";
 import { bgConstants, bgContent, bgEntry } from "./content.ts";
 import { bgFace, entryName } from "./face.ts";
@@ -267,6 +268,7 @@ export function ShopScreen(): ReactElement {
         >
           {own.ready ? t("Waiting") : t("Ready")}
         </button>
+        <WayOut />
       </header>
 
       <section className="bg-tavern" aria-label={t("Tavern")} data-testid={bgTestid.tavern} data-bg-drop="tavern">

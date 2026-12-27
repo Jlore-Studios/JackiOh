@@ -41,6 +41,7 @@ import {
   StrictMode,
   Suspense,
   useEffect,
+  useLayoutEffect,
   useState,
   type ErrorInfo,
   type ReactElement,
@@ -65,13 +66,17 @@ import { useScreenAwake } from "./game/screenAwake.ts";
 import { t, useLocale } from "./i18n/i18n.ts";
 import { bootLocale } from "./net/addressLanguage.ts";
 import { installClientErrorReports, isChunkLoadFailure, reportClientError } from "./net/clientErrors.ts";
-import { useAccount, type Account } from "./net/gate.ts";
-import { useQueued, useQueueFollow } from "./net/liveGame.ts";
-import { adoptCoopLink, adoptRoomLink, readRoomLink, useKeptLinkOpensLobby } from "./net/roomLink.ts";
+import { readFailureOf, useAccount, type Account, type ReadFailure } from "./net/gate.ts";
+import { askBattlegroundsOpen } from "./net/battlegrounds.ts";
+import { useBattlegroundsOpen } from "./net/battlegroundsOpen.ts";
+import { battlegroundsGameOf, useQueueFollow, useWaiting } from "./net/liveGame.ts";
+import { adoptCoopLink, adoptRoomLink, keepBattlegroundsLink, readRoomLink, useKeptLinkOpensLobby } from "./net/roomLink.ts";
 import { writeHead } from "./net/writeHead.ts";
 import { recordSettingsChanges, useSettingsAccountSync } from "./settings/accountSync.ts";
 import {
   almanacCardIdOf,
+  battlegroundsGameIdOf,
+  battlegroundsLobbyCodeOf,
   currentPath,
   dailyIdOf,
   duosIdOf,
@@ -84,6 +89,7 @@ import {
   screenOf,
   usePathname,
   watchIdOf,
+  isBattlegroundsPath,
   isPuzzlesPath,
   isLivePath,
 } from "./net/navigate.ts";
@@ -123,6 +129,10 @@ const DevDuosRoute = routeChunks.duosDev?.Screen ?? null;
 const FxGalleryRoute = routeChunks.fxGallery?.Screen ?? null;
 const PuzzleDevRoute = routeChunks.puzzleDev?.Screen ?? null;
 const BattlegroundsDevRoute = routeChunks.battlegroundsDev?.Screen ?? null;
+const BattlegroundsDoor = routeChunks.battlegrounds.Screen;
+const BattlegroundsHowTo = routeChunks.battlegroundsHowTo.Screen;
+const BattlegroundsLobby = routeChunks.battlegroundsLobby.Screen;
+const BattlegroundsGame = routeChunks.battlegroundsGame.Screen;
 const DuosRoute = routeChunks.duos.Screen;
 const LobbyScreen = routeChunks.lobby.Screen;
 const ReplaysRoute = routeChunks.replays.Screen;
@@ -426,9 +436,10 @@ export function Gated({ allowPending = false, consentExempt = false, engine = fa
     );
   }
   // R1435: an active account owes the username prompt until it picks or skips, and meets it before any gated screen; a server that sends no
-  // `username` owes none. Never while in a match or a Conquest series: a reload mid-game opens the board on a new page, and the prompt waits.
+  // `username` owes none. Never while in a match, a Conquest series or a Battlegrounds game: a reload mid-game opens the board on a new page, and the prompt waits.
   const profileId = account.me.profile.id;
-  const playing = account.me.currentMatchId !== null || (account.me.currentSeriesId ?? null) !== null;
+  const playing =
+    account.me.currentMatchId !== null || (account.me.currentSeriesId ?? null) !== null || battlegroundsGameOf(account.me) !== null;
   // R757000, R757001: an account owing the age check or agreement to the terms meets the consent screen first, a pending one before the code
   // screen, whose redemption the server refuses until it is answered.
   const consentOwed = account.me.ageCheckOwed === true || account.me.termsOwed === true;
@@ -484,12 +495,80 @@ export function Gated({ allowPending = false, consentExempt = false, engine = fa
 }
 
 
-/** `writeHead` on every move and language switch. */
+/** `writeHead` on every move and language switch, and once the server says whether Battlegrounds is open (R9262000). */
 function useDocumentHead(path: string): void {
   const locale = useLocale();
+  const open = useBattlegroundsOpen();
   useEffect(() => {
     writeHead(path);
-  }, [path, locale]);
+  }, [path, locale, open]);
+}
+
+/** #9262: Battlegrounds' screens. R9262000: a missing page like any other where the server has the mode closed. */
+function BattlegroundsRoutes({ path, signedIn }: { path: string; signedIn: boolean }): ReactElement {
+  const open = useBattlegroundsOpen();
+  // A screen once shown stays: closing the mode ends no game (BG17).
+  const [shown, setShown] = useState(open === true);
+  if (open === true && !shown) setShown(true);
+  const [failure, setFailure] = useState<ReadFailure | null>(null);
+  const asking = open === null && failure === null;
+  useEffect(() => {
+    if (!asking) return undefined;
+    const request = new AbortController();
+    askBattlegroundsOpen(request.signal).catch((cause: unknown) => {
+      if (!request.signal.aborted) setFailure(readFailureOf(cause));
+    });
+    return () => {
+      request.abort();
+    };
+  }, [asking]);
+  const lobby = battlegroundsLobbyCodeOf(path);
+  const linked = shown && !signedIn ? lobby : null;
+  useLayoutEffect(() => {
+    if (linked !== null) keepBattlegroundsLink(linked);
+  }, [linked]);
+
+  if (!shown) {
+    if (open === false) return <NotFound path={path} />;
+    if (failure === null) return <Loading what="Loading…" slow skeleton="panel" />;
+    return (
+      <ShellPanel>
+        <LoadFailed
+          what={t("This page didn't load.")}
+          failure={failure}
+          onRetry={() => {
+            setFailure(null);
+          }}
+        >
+          <HomeLink testId={shellTestid.home} />
+        </LoadFailed>
+      </ShellPanel>
+    );
+  }
+  if (path === paths.battlegroundsHowTo) {
+    return (
+      <EngineGate>
+        <BattlegroundsHowTo />
+      </EngineGate>
+    );
+  }
+  if (path === paths.battlegrounds && !signedIn) return <BattlegroundsDoor signedIn={false} />;
+  const game = battlegroundsGameIdOf(path);
+  return (
+    <Gated engine>
+      {(account) => (
+        <EngineGate>
+          {game !== null ? (
+            <BattlegroundsGame key={sessionKeyOf(account.token)} gameId={game} token={account.token} />
+          ) : lobby !== null ? (
+            <BattlegroundsLobby key={sessionKeyOf(account.token)} code={lobby.toUpperCase()} />
+          ) : (
+            <BattlegroundsDoor signedIn />
+          )}
+        </EngineGate>
+      )}
+    </Gated>
+  );
 }
 
 
@@ -513,7 +592,7 @@ export function App(): ReactElement {
   usePresenceHeartbeat(signedIn);
   // R9562000: the phone stays lit while this tab waits in a queue, on whatever screen. Here and not in the
   // shell, which no board path mounts; signed out, a queue still remembered is nobody's.
-  const queued = useQueued();
+  const queued = useWaiting();
   useScreenAwake(signedIn && queued !== null);
   // R2116000: see SCREEN CODE ON INTENT above.
   useEffect(() => watchRouteIntent(document), []);
@@ -801,6 +880,8 @@ export function App(): ReactElement {
         </Gated>
       );
     }
+
+    if (isBattlegroundsPath(path)) return <BattlegroundsRoutes key={path} path={path} signedIn={signedIn} />;
 
     if (path === paths.hotseat) {
       if (HotseatRoute === null) return <NotFound path={path} />;

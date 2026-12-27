@@ -2,6 +2,8 @@
 
 import {
   almanacCardIdOf,
+  battlegroundsGameIdOf,
+  battlegroundsLobbyCodeOf,
   dailyIdOf,
   duosIdOf,
   isPuzzlesPath,
@@ -37,6 +39,11 @@ export const routeChunks = {
   battlegroundsDev: DEV_ONLY ? routeChunk(() => import("./dev/battlegrounds.tsx")) : null,
   // #936 B61–B64: the networked co-op board.
   duos: routeChunk(() => import("../duos/DuosRoute.tsx")),
+  // #9262: Battlegrounds' door, its rules, a custom lobby and a game.
+  battlegrounds: routeChunk(() => import("../battlegrounds/Door.tsx")),
+  battlegroundsHowTo: routeChunk(() => import("../battlegrounds/HowToPlay.tsx")),
+  battlegroundsLobby: routeChunk(() => import("../battlegrounds/CustomLobby.tsx")),
+  battlegroundsGame: routeChunk(() => import("../battlegrounds/BattlegroundsRoute.tsx")),
   /** R3730000: a private lobby. */
   lobby: routeChunk(() => import("../lobby/LobbyScreen.tsx")),
   // R768000: the recent games and their replays.
@@ -93,6 +100,10 @@ const ENGINE_CHUNKS: ReadonlySet<RouteChunkName> = new Set<RouteChunkName>([
   "match",
   "series",
   "duos",
+  "battlegrounds",
+  "battlegroundsHowTo",
+  "battlegroundsLobby",
+  "battlegroundsGame",
   "lobby",
   "watch",
   "dungeon",
@@ -121,6 +132,8 @@ export function chunkAt(path: string): RouteChunkName | null {
   if (seriesIdOf(pathname) !== null) return "series";
   if (watchIdOf(pathname) !== null) return "watch";
   if (duosIdOf(pathname) !== null) return "duos";
+  if (battlegroundsLobbyCodeOf(pathname) !== null) return "battlegroundsLobby";
+  if (battlegroundsGameIdOf(pathname) !== null) return "battlegroundsGame";
   if (lobbyCodeOf(pathname) !== null) return "lobby";
   if (dailyIdOf(pathname) !== null) return "dailyGame";
   // R9231000

@@ -410,6 +410,10 @@
   white-space: nowrap;
 }
 
+.bg-standing__bot {
+  color: var(--text-dim);
+}
+
 .bg-standing__health {
   font-weight: var(--weight-bold);
 }
@@ -650,6 +654,43 @@
   min-height: var(--hit-min);
   padding-inline: var(--space-6);
   border-radius: var(--radius-md);
+}
+
+/* ---- a live game's own: the way out, the connection and the rating's change (#9262) ---------------------- */
+
+.bg-way-out {
+  display: inline-grid;
+  min-width: var(--hit-min);
+  min-height: var(--hit-min);
+  place-items: center;
+  color: var(--text);
+}
+
+.bg-offline {
+  position: fixed;
+  z-index: var(--z-toast);
+  inset-block-end: calc(var(--space-4) + env(safe-area-inset-bottom, 0px));
+  inset-inline: var(--space-4);
+  width: fit-content;
+  margin: 0 auto;
+  padding: var(--space-3) var(--space-5);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--bg-raised);
+  color: var(--text);
+}
+
+.bg-rated {
+  font-size: var(--type-lg);
+  font-variant-numeric: tabular-nums;
+}
+
+.bg-rated strong[data-way="up"] {
+  color: var(--pal-jade-200);
+}
+
+.bg-rated strong[data-way="down"] {
+  color: var(--pal-lacquer-300);
 }
 
 /* ---- the end of a fight, and being out ---------------------------------------------------------- */
@@ -906,6 +947,17 @@
   .bg-tavern {
     grid-auto-flow: row;
     grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  /* Eight tiles leave no room beside the tier, so the streak sits on the portrait's corner. */
+  .bg-standing__streak {
+    position: absolute;
+    inset-block-start: 0;
+    inset-inline-start: 0;
+    padding-inline: var(--space-1);
+    border-radius: var(--radius-md);
+    background: var(--bg-raised);
+    font-size: var(--type-xs);
   }
 
   .bg-hero {

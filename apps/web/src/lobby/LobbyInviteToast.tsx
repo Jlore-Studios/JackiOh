@@ -8,9 +8,9 @@
 
 import { useEffect, type ReactElement } from "react";
 
-import { dropInvite, hideInviteToast, noteInvite, useInvites } from "../inbox/invites.ts";
+import { dropInvite, hideInviteToast, invitePath, inviteSentence, noteInvite, useInvites } from "../inbox/invites.ts";
 import { t, useLocale } from "../i18n/i18n.ts";
-import { navigate, paths } from "../net/navigate.ts";
+import { navigate } from "../net/navigate.ts";
 import { Toast } from "../toast/Toast.tsx";
 import { onLobbyInviteGonePush, onLobbyInvitePush } from "../together/socialPoll.ts";
 import { lobbyTestid } from "./testids.ts";
@@ -34,20 +34,14 @@ export function LobbyInviteToast(): ReactElement {
           kind="invite"
           label={t("Lobby invite")}
           testid={lobbyTestid.inviteToast}
-          title={
-            invite.format === "coop"
-              ? t("{name} invites you to a co-op lobby", { name: invite.from.username })
-              : invite.format === "2v2"
-                ? t("{name} invites you to a 2v2 lobby", { name: invite.from.username })
-                : t("{name} invites you to a 1v1 lobby", { name: invite.from.username })
-          }
+          title={inviteSentence(invite).replace("{name}", () => invite.from.username)}
           actions={
             <button
               type="button"
               className="button-primary"
               data-testid={lobbyTestid.inviteOpen}
               onClick={() => {
-                if (navigate(paths.lobby(invite.code))) dropInvite(invite.code);
+                if (navigate(invitePath(invite))) dropInvite(invite.code);
                 else hideInviteToast(invite.code);
               }}
             >

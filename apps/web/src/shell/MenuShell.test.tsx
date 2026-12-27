@@ -79,6 +79,7 @@ const OUTSIDE_SHELL: Readonly<Record<string, string>> = {
   watch: "a friend's game, watched on a board",
   duos: "a co-op match's board",
   dailyGame: "a daily game's board (#3727)",
+  battlegroundsGame: "a Battlegrounds game's board (#9262)",
 };
 
 /** R9586000: the live screens, by their name in `paths`; every other path stays translatable. */
