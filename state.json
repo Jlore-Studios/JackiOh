@@ -37105,6 +37105,23 @@
         "why": "no hard line holds: a client-only change in apps/web (i18n and address language) with tests, one e2e spec and a ruling, about 13 files, no engine, AI, cross-crate design or migration"
       },
       "failures": 0,
+      "file_wait": {
+        "behind": [
+          9648,
+          9597,
+          9647
+        ],
+        "building": [
+          9597,
+          9647
+        ],
+        "ends": "2026-12-27T22:26:47Z",
+        "paths": [
+          "apps/web/src/i18n/i18n.ts",
+          "apps/web/README.md"
+        ],
+        "since": "2026-12-27T20:26:47Z"
+      },
       "forced": false,
       "handoff": {
         "at": "2026-12-27T10:12:41Z",
