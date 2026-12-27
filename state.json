@@ -37872,9 +37872,12 @@
           9641,
           9636,
           9634,
-          9484
+          9484,
+          9532
         ],
-        "building": [],
+        "building": [
+          9532
+        ],
         "ends": "2026-12-27T14:26:00Z",
         "paths": [
           "crates/server/src/config.rs",
