@@ -4152,8 +4152,8 @@ meditative-064: # Traitorous Blood
       - Betrayal tastes sweet.
   zh:
     name: 叛变之血
-    base: 当一个有相邻单位的敌方单位攻击时揭示：将该攻击重定向至那个相邻单位。
-    radiant: 当一个有相邻单位的敌方单位攻击时揭示：将该攻击重定向至那个相邻单位。然后将那场战斗消灭的每个单位各召唤一个复制。
+    base: 当一个有相邻单位的敌方单位攻击时揭示：将该攻击转移至那个相邻单位。
+    radiant: 当一个有相邻单位的敌方单位攻击时揭示：将该攻击转移至那个相邻单位。然后将那场战斗消灭的每个单位各召唤一个复制。
 meditative-065: # Keymaster Keenus
   flavour: He keeps every key. He has never locked anything.
   voice:
@@ -8373,8 +8373,8 @@ stinkyscapeplus-007: # Blood Bonder
       - Loose ends, everywhere.
   zh:
     name: 血契者
-    base: "献祭1，护甲4\n战吼：选择一项。\n将所有敌方单位锁链相连：其中一个受到的伤害会再造成一次，由它们平分。\n将你的所有单位锁链相连：其中一个受到的伤害由它们平分。"
-    radiant: "献祭1，护甲8\n战吼：选择一项。\n将所有敌方单位锁链相连：其中一个受到的伤害会再造成一次，由它们平分。\n将你的所有单位锁链相连：其中一个受到的伤害由它们平分。"
+    base: "献祭1，护甲4\n战吼：抉择。\n将所有敌方单位锁链相连：其中一个受到的伤害会再造成一次，由它们平分。\n将你的所有单位锁链相连：其中一个受到的伤害由它们平分。"
+    radiant: "献祭1，护甲8\n战吼：抉择。\n将所有敌方单位锁链相连：其中一个受到的伤害会再造成一次，由它们平分。\n将你的所有单位锁链相连：其中一个受到的伤害由它们平分。"
 stinkyscapeplus-008: # Drone Assembler mk3
   flavour: Version three still smells of the factory and ships with a manual made entirely of rumors.
   voice:
@@ -8567,8 +8567,8 @@ stinkyscapeplus-025: # Snom Bunny
       - Finders keepers!
   zh:
     name: Snom兔
-    base: "无法守备\n亡语：一个随机敌方永久物转为受你控制。"
-    radiant: "幸运1\n亡语：一个随机敌方永久物转为受你控制。"
+    base: "无法守备\n亡语：夺取一个随机敌方永久物。"
+    radiant: "幸运1\n亡语：夺取一个随机敌方永久物。"
 stinkyscapeplus-026: # Jlockeed’s Forever War
   flavour: The war is eternal. The contract is eternal. The invoices are, sadly, eternal too.
   voice:
@@ -10018,8 +10018,8 @@ stinkyscapeplus-142: # Call to Chaos (Mindustrial-Swarm Edition)
       - Who knows? Not me!
   zh:
     name: 混沌召唤（智工虫群版）
-    base: 一个随机效果：将{card}张随机大回形针理论牌置入你的手牌，它们的法力值消耗为(0)，回复2点法力值；将{card2}张随机的法力值消耗为(2)的单位牌置入你的手牌，强化它们两次，它们的法力值消耗为(0)；召唤2个法力值消耗为(3)或以上的随机光辉单位，使其获得巨型；召唤或施放{card3}张随机Jlockeed牌；将{card4}张随机终点牌置入你的手牌，回复{replenish}点法力值；将巨毒蛛置入你的手牌，其法力值消耗为({toxopidCost})；对所有敌人施加毒素{toxic}和燃烧{burn}；在本局对战的剩余时间内，每当你发射一艘星舰时，施放一张随机混沌召唤并召唤一把随机法力值消耗为(2)的武器；召唤一个智工魔像和一个虫群魔像；施放一张随机混沌召唤。
-    radiant: 三个不同的随机效果，按所列顺序结算：将{card}张随机大回形针理论牌置入你的手牌，它们的法力值消耗为(0)，回复2点法力值；将{card2}张随机的法力值消耗为(2)的单位牌置入你的手牌，强化它们两次，它们的法力值消耗为(0)；召唤2个法力值消耗为(3)或以上的随机光辉单位，使其获得巨型；召唤或施放{card3}张随机Jlockeed牌；将{card4}张随机终点牌置入你的手牌，回复{replenish}点法力值；将巨毒蛛置入你的手牌，其法力值消耗为({toxopidCost})；对所有敌人施加毒素{toxic}和燃烧{burn}；在本局对战的剩余时间内，每当你发射一艘星舰时，施放一张随机混沌召唤并召唤一把随机法力值消耗为(2)的武器；召唤一个智工魔像和一个虫群魔像；施放一张随机混沌召唤。
+    base: 一个随机效果：将{card}张随机大回形针理论牌置入你的手牌，它们的法力值消耗为(0)，复原2点法力值；将{card2}张随机的法力值消耗为(2)的单位牌置入你的手牌，强化它们两次，它们的法力值消耗为(0)；召唤2个法力值消耗为(3)或以上的随机光辉单位，使其获得巨型；召唤或施放{card3}张随机Jlockeed牌；将{card4}张随机终点牌置入你的手牌，复原{replenish}点法力值；将巨毒蛛置入你的手牌，其法力值消耗为({toxopidCost})；对所有敌人施加毒素{toxic}和燃烧{burn}；在本局对战的剩余时间内，每当你发射一艘星舰时，施放一张随机混沌召唤并召唤一把随机法力值消耗为(2)的武器；召唤一个智工魔像和一个虫群魔像；施放一张随机混沌召唤。
+    radiant: 三个不同的随机效果，按所列顺序结算：将{card}张随机大回形针理论牌置入你的手牌，它们的法力值消耗为(0)，复原2点法力值；将{card2}张随机的法力值消耗为(2)的单位牌置入你的手牌，强化它们两次，它们的法力值消耗为(0)；召唤2个法力值消耗为(3)或以上的随机光辉单位，使其获得巨型；召唤或施放{card3}张随机Jlockeed牌；将{card4}张随机终点牌置入你的手牌，复原{replenish}点法力值；将巨毒蛛置入你的手牌，其法力值消耗为({toxopidCost})；对所有敌人施加毒素{toxic}和燃烧{burn}；在本局对战的剩余时间内，每当你发射一艘星舰时，施放一张随机混沌召唤并召唤一把随机法力值消耗为(2)的武器；召唤一个智工魔像和一个虫群魔像；施放一张随机混沌召唤。
 stinkyscapeplus-142-1: # Mindustrial Golem
   flavour: Built by committee, so it walks in three directions at once.
   voice:
@@ -10679,7 +10679,7 @@ felinorsvshumans-003: # KY's Pocket Galaxy
   zh:
     name: KY的口袋星系
     base: "过载({overload})。\n你手牌和牌库中的每张牌的法力值消耗变为({setCost})。"
-    radiant: "过载({overload})。\n你手牌和牌库中的每张牌的法力值消耗变为({setCost})。回复你的全部法力值。"
+    radiant: "过载({overload})。\n你手牌和牌库中的每张牌的法力值消耗变为({setCost})。复原你的法力值。"
 felinorsvshumans-004: # KY's Unification Mandate
   flavour: One size fits all, by decree. KY measured everyone personally.
   voice:
@@ -12385,8 +12385,8 @@ felinorsvshumans-148: # Plagiarized: Honeypot Protocol
     cast: Free candy in the van.
   zh:
     name: 抄袭：蜜罐协议
-    base: 当一个敌方单位攻击时揭示：召唤一个诱饵服务器。将该攻击重定向至它。
-    radiant: 当一个敌方单位攻击时揭示：召唤一个光辉诱饵服务器。将该攻击重定向至它。
+    base: 当一个敌方单位攻击时揭示：召唤一个诱饵服务器。将该攻击转移至它。
+    radiant: 当一个敌方单位攻击时揭示：召唤一个光辉诱饵服务器。将该攻击转移至它。
 felinorsvshumans-149: # Plagiarized: Inevitable
   flavour: Day one plus one. Day one hundred plus two hundred. Do the math.
   voice:
@@ -13546,8 +13546,8 @@ vainglorious-016: # Lance
     death: Outbid again.
   zh:
     name: "兰斯"
-    base: "穿透，护甲3\n每当你的对手打出一张攻击装备或水晶装备时，此单位被诱惑。"
-    radiant: "突袭，穿透，护甲3\n每当你的对手打出一张攻击装备或水晶装备时，此单位被诱惑。"
+    base: "穿透，护甲3\n每当你的对手打出一张攻击装备或水晶装备时，此单位被迷惑。"
+    radiant: "突袭，穿透，护甲3\n每当你的对手打出一张攻击装备或水晶装备时，此单位被迷惑。"
 vainglorious-017: # Krul
   flavour: Each swing angrier than the last.
   voice:
@@ -13734,8 +13734,8 @@ vainglorious-036: # Tanyay
     death: Ungrateful.
   zh:
     name: "坦雅"
-    base: "战吼：为你的对手召唤一只暴躁颚。它被诱惑。"
-    radiant: "战吼：为你的对手召唤一只被冻结的暴躁颚。它被诱惑。"
+    base: "战吼：为你的对手召唤一只暴躁颚。它被迷惑。"
+    radiant: "战吼：为你的对手召唤一只被冻结的暴躁颚。它被迷惑。"
 vainglorious-037: # Ardan
   flavour: He fights best when there's nowhere to run.
   voice:
@@ -13754,8 +13754,8 @@ vainglorious-038: # Miho
     death: Unlucky me.
   zh:
     name: "美穗"
-    base: "英勇：雷斩、新月、月读或无防。\n当这张牌在你的手牌中时，你遭遇厄运{unlucky}次后，它变为强力。\n雷斩：获得冲锋和圣盾。\n新月：标记你对手手牌中的{steal}张随机牌，在你的下个回合开始时偷取它们。\n月读：诱惑一个敌方单位及其旁边的单位。\n无防：所有将在之后回合发生的效果提前一个回合发生。"
-    radiant: "英勇：雷斩、新月、月读或无防。\n当这张牌在你的手牌中时，你遭遇厄运{unlucky}次后，它变为强力。\n雷斩：获得冲锋和圣盾。\n新月：标记你对手手牌中的{steal}张随机牌，在你的下个回合开始时偷取它们。\n月读：诱惑一个敌方单位及其旁边的单位。\n无防：所有将在之后回合发生的效果提前一个回合发生。"
+    base: "英勇：雷斩、新月、月读或无防。\n当这张牌在你的手牌中时，你遭遇厄运{unlucky}次后，它变为强力。\n雷斩：获得冲锋和圣盾。\n新月：标记你对手手牌中的{steal}张随机牌，在你的下个回合开始时夺取它们。\n月读：迷惑一个敌方单位及其旁边的单位。\n无防：所有将在之后回合发生的效果提前一个回合发生。"
+    radiant: "英勇：雷斩、新月、月读或无防。\n当这张牌在你的手牌中时，你遭遇厄运{unlucky}次后，它变为强力。\n雷斩：获得冲锋和圣盾。\n新月：标记你对手手牌中的{steal}张随机牌，在你的下个回合开始时夺取它们。\n月读：迷惑一个敌方单位及其旁边的单位。\n无防：所有将在之后回合发生的效果提前一个回合发生。"
     previews:
       while this is in your hand: "次后"
 vainglorious-039: # Coldlight Joracle
@@ -13812,10 +13812,10 @@ vainglorious-044: # Catherine
     death: Guard... fallen.
   zh:
     name: "凯瑟琳"
-    base: "英勇：卫队长、无情追击、风暴守卫或爆裂震荡。\n强力：献祭{tribute}。\n当此单位攻击时，冻结并白板其目标。\n卫队长：在本局对战中你每冻结或白板一个敌人一次，获得+{armor}点护甲。\n无情追击：获得突袭、风怒和先攻。\n风暴守卫：获得法术免疫和“此单位受到的伤害也会对其攻击者造成。”\n爆裂震荡：白板所有敌人，然后对它们每个造成{damage}点伤害。"
-    radiant: "英勇：卫队长、无情追击、风暴守卫或爆裂震荡。\n强力：献祭{tribute}。\n当此单位攻击时，冻结并白板其目标。\n卫队长：在本局对战中你每冻结或白板一个敌人一次，获得+{armor}点护甲。\n无情追击：获得突袭、风怒和先攻。\n风暴守卫：获得法术免疫和“此单位受到的伤害也会对其攻击者造成。”\n爆裂震荡：白板所有敌人，然后对它们每个造成{damage}点伤害。"
+    base: "英勇：卫队长、无情追击、风暴守卫或爆裂震荡。\n强力：献祭{tribute}。\n当此单位攻击时，冻结并白板化其目标。\n卫队长：在本局对战中你每冻结或白板化一个敌人一次，获得+{armor}点护甲。\n无情追击：获得突袭、风怒和先攻。\n风暴守卫：获得法术免疫和“此单位受到的伤害也会对其攻击者造成。”\n爆裂震荡：白板化所有敌人，然后对它们每个造成{damage}点伤害。"
+    radiant: "英勇：卫队长、无情追击、风暴守卫或爆裂震荡。\n强力：献祭{tribute}。\n当此单位攻击时，冻结并白板化其目标。\n卫队长：在本局对战中你每冻结或白板化一个敌人一次，获得+{armor}点护甲。\n无情追击：获得突袭、风怒和先攻。\n风暴守卫：获得法术免疫和“此单位受到的伤害也会对其攻击者造成。”\n爆裂震荡：白板化所有敌人，然后对它们每个造成{damage}点伤害。"
     previews:
-      "you've Frozen or Vanilla'd an enemy": "你每冻结或白板一个敌人一次"
+      "you've Frozen or Vanilla'd an enemy": "你每冻结或白板化一个敌人一次"
 vainglorious-045: # Twilight Drake
   flavour: It grows fat on a full hand.
   voice:
@@ -13985,8 +13985,8 @@ vainglorious-060: # Broken Myth
     cast: Myth busted.
   zh:
     name: "破碎神话"
-    base: "法术伤害+1，耐久2\n激活：消灭一个法力值消耗为({destroyCost})或更低的永久牌。受法术伤害提升。"
-    radiant: "法术伤害+2，耐久2\n激活：消灭一个法力值消耗为({destroyCost})或更低的永久牌。受法术伤害提升。"
+    base: "法术伤害+1，耐久2\n激活：消灭一个法力值消耗为({destroyCost})或更低的永久物。受法术伤害提升。"
+    radiant: "法术伤害+2，耐久2\n激活：消灭一个法力值消耗为({destroyCost})或更低的永久物。受法术伤害提升。"
 vainglorious-061: # Churnwalker
   flavour: Every chain he wears is someone else's.
   voice:
@@ -14123,16 +14123,16 @@ vainglorious-074: # Unstable Potion
     cast: What's in it?
   zh:
     name: "不稳定药水"
-    base: "造成{damage}点伤害，然后随机一项：冻结它；燃烧{burn}；毒素{toxic}；额外造成{extra}点伤害并拥有吸血；削弱它；或诱惑它。"
-    radiant: "造成{damage}点伤害，然后随机一项：永久冻结它；燃烧{burn}；毒素{toxic}；额外造成{extra}点伤害并拥有吸血；削弱它；或诱惑它。"
+    base: "造成{damage}点伤害，然后随机一项：冻结它；燃烧{burn}；毒素{toxic}；额外造成{extra}点伤害并拥有吸血；削弱它；或迷惑它。"
+    radiant: "造成{damage}点伤害，然后随机一项：永久冻结它；燃烧{burn}；毒素{toxic}；额外造成{extra}点伤害并拥有吸血；削弱它；或迷惑它。"
 vainglorious-075: # Stable Potion
   flavour: The label is honest, for once.
   voice:
     cast: As labelled.
   zh:
     name: "稳定药水"
-    base: "造成{damage}点伤害，然后执行它显示的一项，在制作时随机确定：冻结它；燃烧{burn}；毒素{toxic}；额外造成{extra}点伤害并拥有吸血；削弱它；或诱惑它。"
-    radiant: "造成{damage}点伤害，然后执行它显示的一项，在制作时随机确定：永久冻结它；燃烧{burn}；毒素{toxic}；额外造成{extra}点伤害并拥有吸血；削弱它；或诱惑它。"
+    base: "造成{damage}点伤害，然后执行它显示的一项，在制作时随机确定：冻结它；燃烧{burn}；毒素{toxic}；额外造成{extra}点伤害并拥有吸血；削弱它；或迷惑它。"
+    radiant: "造成{damage}点伤害，然后执行它显示的一项，在制作时随机确定：永久冻结它；燃烧{burn}；毒素{toxic}；额外造成{extra}点伤害并拥有吸血；削弱它；或迷惑它。"
 vainglorious-076: # Potion Launcher
   flavour: A potion delivered at muzzle velocity.
   voice:
@@ -14265,8 +14265,8 @@ vainglorious-080-6: # Fusatron-3000
     death: Systems... down.
   zh:
     name: "融合机3000"
-    base: "法术免疫\n战吼：放逐双方的墓地。\n光环：法力值消耗为({exileCost})或更低的永久牌被放逐。\n回合结束时：将任一放逐区中的所有单位融合进此单位。"
-    radiant: "法术免疫\n战吼：放逐双方的墓地。\n光环：法力值消耗为({exileCost})或更低的永久牌被放逐。\n回合结束时：将任一放逐区中的所有单位融合进此单位。"
+    base: "法术免疫\n战吼：放逐双方的墓地。\n光环：法力值消耗为({exileCost})或更低的永久物被放逐。\n回合结束时：将任一放逐区中的所有单位融合进此单位。"
+    radiant: "法术免疫\n战吼：放逐双方的墓地。\n光环：法力值消耗为({exileCost})或更低的永久物被放逐。\n回合结束时：将任一放逐区中的所有单位融合进此单位。"
 vainglorious-081: # The Mimicked Otherworld
   flavour: A mirror of somewhere else, and its monsters.
   voice:
@@ -14516,8 +14516,8 @@ vainglorious-098: # ICE
     cast: Open it, open it!
   zh:
     name: "ICE"
-    base: "每局对战一次。\n打开一包你上一张打出的牌所属系列的卡包。召唤其中的内容。如果你赢得本局对战，你可以保留它们。"
-    radiant: "每局对战一次。\n打开一包你上一张打出的牌所属系列的卡包，先将其保底计数增加{pity}。召唤其中的内容。如果你赢得本局对战，你可以保留它们。"
+    base: "每局一次。\n打开一包你上一张打出的牌所属系列的卡包。召唤其中的内容。如果你赢得本局对战，你可以保留它们。"
+    radiant: "每局一次。\n打开一包你上一张打出的牌所属系列的卡包，先将其保底计数增加{pity}。召唤其中的内容。如果你赢得本局对战，你可以保留它们。"
     previews:
       the set of the last card you played: "你上一张打出的牌所属系列"
 vainglorious-099: # Glory
@@ -15403,8 +15403,8 @@ vainglorious-190: # Deal with the Devil
     cast: Sign on the line.
   zh:
     name: "与魔鬼交易"
-    base: "选择一项：金属之躯、点金之手、众筹援助或发薪日贷款。\n金属之躯：将你的英雄的生命值设为1。它获得护甲{armor}。\n点金之手：在本局对战的剩余时间内，你的单位变为光辉并获得脆弱和易碎{brittle}，你召唤或打出的单位也是如此。\n众筹援助：召唤一个战鼓团块。它有些不对劲。\n发薪日贷款：将你的法力值上限设为{mana}。在本局对战的剩余时间内，你不再获得法力水晶，并在你的每个回合结束时失去一点法力值上限。"
-    radiant: "选择一项：金属之躯、点金之手、众筹援助或发薪日贷款。\n金属之躯：将你的英雄的生命值设为1。它获得护甲{armor}。\n点金之手：在本局对战的剩余时间内，你的牌变为光辉，你的单位获得脆弱和易碎{brittle}，你召唤或打出的也是如此。\n众筹援助：召唤一个战鼓团块。它有一点不对劲。\n发薪日贷款：将你的法力值上限设为{mana}。在本局对战的剩余时间内，你不再获得法力水晶，并在你的每个回合结束时失去一点法力值上限。"
+    base: "抉择：金属之躯、点金之手、众筹援助或发薪日贷款。\n金属之躯：将你的英雄的生命值设为1。它获得护甲{armor}。\n点金之手：在本局对战的剩余时间内，你的单位变为光辉并获得脆弱和易碎{brittle}，你召唤或打出的单位也是如此。\n众筹援助：召唤一个战鼓团块。它有些不对劲。\n发薪日贷款：将你的法力值上限设为{mana}。在本局对战的剩余时间内，你不再获得法力水晶，并在你的每个回合结束时失去一点法力值上限。"
+    radiant: "抉择：金属之躯、点金之手、众筹援助或发薪日贷款。\n金属之躯：将你的英雄的生命值设为1。它获得护甲{armor}。\n点金之手：在本局对战的剩余时间内，你的牌变为光辉，你的单位获得脆弱和易碎{brittle}，你召唤或打出的也是如此。\n众筹援助：召唤一个战鼓团块。它有一点不对劲。\n发薪日贷款：将你的法力值上限设为{mana}。在本局对战的剩余时间内，你不再获得法力水晶，并在你的每个回合结束时失去一点法力值上限。"
 vainglorious-191: # Vain Crystal
   flavour: Pour your life into the crystal and it pays you back in fireworks.
   voice:
@@ -17584,8 +17584,8 @@ infiniteassault-154: # Honeypot Protocol
       - Sweet, sticky, fatal.
   zh:
     name: 蜜罐协议
-    base: 当一个敌方单位攻击时揭示：召唤一个诱饵服务器。将该攻击重定向至它。
-    radiant: 当一个敌方单位攻击时揭示：召唤一个光辉诱饵服务器。将该攻击重定向至它。
+    base: 当一个敌方单位攻击时揭示：召唤一个诱饵服务器。将该攻击转移至它。
+    radiant: 当一个敌方单位攻击时揭示：召唤一个光辉诱饵服务器。将该攻击转移至它。
 infiniteassault-154-1: # Decoy Server
   flavour: Answers every ping. Knows nothing. Paid nothing.
   voice:
@@ -18784,8 +18784,8 @@ puzzlebox-013: # Healing Fountain
     cast: Drink deep.
   zh:
     name: 治疗之泉
-    base: 回合结束：为你的英雄恢复{heal}点生命值。
-    radiant: 回合结束：为你的英雄恢复{heal}点生命值。
+    base: 回合结束时：为你的英雄恢复{heal}点生命值。
+    radiant: 回合结束时：为你的英雄恢复{heal}点生命值。
 puzzlebox-014: # Bulwark Totem
   flavour: It never moves. Neither will they.
   voice:
@@ -18936,6 +18936,98 @@ battlegrounds-014: # Nine-Lives Accountant
     name: 九命会计
     base: "每当有第9个友方单位死亡后，永久使你的猫族获得+2/+2。"
     radiant: "每当有第9个友方单位死亡后，永久使你的猫族获得+4/+4。"
+battlegrounds-015: # Plagiarized: Spark Plug
+  zh:
+    name: 抄袭：火花塞
+    base: "突袭\n回合开始时：如果此单位在上一场战斗中攻击过，获得1金币。"
+    radiant: "突袭\n回合开始时：如果此单位在上一场战斗中攻击过，获得2金币。"
+battlegrounds-016: # Plagiarized: Copycat Drone
+  zh:
+    name: 抄袭：模仿无人机
+    base: "战斗开始时：将此单位变形成为攻击力最高的敌方单位的复制。"
+    radiant: "战斗开始时：将此单位变形成为攻击力最高的敌方单位的光辉复制。"
+battlegrounds-017: # Plagiarized: Model Collapse
+  zh:
+    name: 抄袭：模型崩溃
+    base: "战斗开始时：使敌方单位获得−{debuff}/−{debuff}，生命值最低降至1点。"
+    radiant: "战斗开始时：使敌方单位获得−{debuff}/−{debuff}，生命值最低降至1点。"
+battlegrounds-018: # I'M WILL BE YOUR DOOM
+  zh:
+    name: 我是将成为你的末日
+    base: "突袭\n战斗开始时：为你的对手召唤一个准备……我是。"
+    radiant: "突袭\n战斗开始时：为你的对手召唤一个准备……我是，并为你自己召唤一个光辉准备……我是。"
+battlegrounds-019: # Midrange Menace
+  zh:
+    name: 中速恶霸
+    base: "嘲讽\n此单位首次降至一半生命值以下时，为其恢复所有生命值。"
+    radiant: "嘲讽\n此单位前{times}次降至一半生命值以下时，为其恢复所有生命值。"
+    previews:
+      heal it to full: 为其恢复所有生命值
+battlegrounds-020: # Gatling Pea
+  zh:
+    name: 机枪射手
+    base: "护甲1\n战斗开始时：对随机一个敌方单位造成{damage}点伤害。\n回合结束时：此伤害永久提高1点。"
+    radiant: "护甲2\n战斗开始时：对随机一个敌方单位造成{damage}点伤害。\n回合结束时：此伤害永久提高2点。"
+battlegrounds-021: # 4-mana 7/7
+  zh:
+    name: 4费7/7
+    base: ""
+    radiant: "复生"
+battlegrounds-022: # Keymaster Keenus
+  zh:
+    name: 钥匙大师
+    base: "装备\n战吼：获得3个随机战斗关键词。"
+    radiant: "装备\n战吼：获得6个随机战斗关键词。"
+battlegrounds-023: # Armory
+  zh:
+    name: 军械库
+    base: "无法攻击\n光环：你的其他单位拥有护甲+{armor}。"
+    radiant: "无法攻击\n光环：你的其他单位拥有护甲+{armor}。"
+battlegrounds-024: # Z'Zoth
+  zh:
+    name: 兹佐斯
+    base: "战斗开始时：触发你的单位的亡语。"
+    radiant: "战斗开始时：触发你的单位的亡语{times}次。"
+battlegrounds-025: # Plagiarized: Group Project
+  flavour: Four names on the cover. One of them wrote it.
+  voice:
+    play: We split the work evenly. In theory.
+    attack: Where is your section?
+    death: I did my part...
+  zh:
+    name: 抄袭：小组项目
+    base: "回合结束时：使你的其他抄袭单位获得+1/+1。"
+    radiant: "回合结束时：使你的其他抄袭单位获得+2/+2。"
+battlegrounds-026: # Plagiarized: Version History
+  flavour: Every change is saved, including the one where it died.
+  voice:
+    play: Restoring from an earlier me.
+    attack: Overwriting you.
+    death: Revert... revert...
+  zh:
+    name: 抄袭：版本历史
+    base: "当一个友方单位通过复生返回时，使你的抄袭单位获得+{buff}/+{buff}。"
+    radiant: "当一个友方单位通过复生返回时，使你的抄袭单位获得+{buff}/+{buff}。"
+battlegrounds-027: # Coupon Clipper
+  flavour: Expired in March. Still trying it.
+  voice:
+    play: I have a coupon for that.
+    attack: Two for one!
+    death: Void where... prohibited...
+  zh:
+    name: 剪券达人
+    base: "在你施放一个酒馆法术后，获得+1/+2。"
+    radiant: "在你施放一个酒馆法术后，获得+2/+4。"
+battlegrounds-028: # Exchange Student
+  flavour: "Host family: everyone, two nights each."
+  voice:
+    play: Hello! I sit with you today?
+    attack: At home, we fight!
+    death: I will write... postcards...
+  zh:
+    name: 交换生
+    base: "回合结束时：使每个种族的一个随机友方单位获得+2/+2。"
+    radiant: "回合结束时：使每个种族的一个随机友方单位获得+4/+4。"
 emotes:
   vanilla:
     greetings: Hello. I'm Mr. Vanilla. That's it.

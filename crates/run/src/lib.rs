@@ -33,7 +33,7 @@ pub use assault::{
     AssaultPhase, AssaultRecord, AssaultSetup, AssaultState, AssaultUpgrade, AssaultUpgradeKind,
     assault_catalog_content, assault_constants, assault_create, assault_day, assault_day_seed,
     assault_fight_report, assault_fight_setup, assault_fold, assault_placeholder_content, assault_record,
-    assault_reduce,
+    assault_reduce, assault_week_start,
 };
 pub use battlegrounds::{
     BgAction, BgConstants, BgContent, BgEntry, BgFight, BgFile, BgPace, BgPhase, BgSeatSetup, BgSetup,

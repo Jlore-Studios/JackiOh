@@ -1,4 +1,4 @@
-//! SPEC §8.13 IA #15 Drone Foundry (R4577000, R7239000).
+//! SPEC §8.13 IA #15 Drone Foundry (R4577000, R7239000, R9455000).
 //! The summons of IA #4.1, then C+ #20's `forEachCard`, its list read once they have landed: its
 //! controller's Drones on the field, IA #4.1 alone (R4577004), all of them at `drones` or more, else none.
 //! R68: its start-of-turn trigger is its controller's.
@@ -157,5 +157,21 @@ mod tests {
         step_param(s.card_mut(ID), "summons", 1);
         s.start_turn();
         assert_eq!(drone_stats(&s).len(), 3);
+    }
+
+    #[test]
+    fn r9455000_the_printed_count_takes_a_fused_drone() {
+        for fused in [false, true] {
+            let mut s = scenario(json!({
+                "p1": { "field": [DRONE], "backrow": [{ "def": ID, "faceUp": true, "lane": 1 }], "library": crate::filler(2) },
+                "p2": { "library": crate::filler(2) },
+            }));
+            if fused {
+                s.fuse_in(DRONE, MENACE);
+            }
+            let foundry = s.card(ID).id.clone();
+            let shown = preview_seen(&s, P1, &foundry);
+            assert_eq!(shown, [("or more Drones".to_string(), 1, Some("1/4".to_string()))], "fused: {fused}");
+        }
     }
 }

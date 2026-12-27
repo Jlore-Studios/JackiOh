@@ -1,4 +1,6 @@
 // R8394000: the Death and Durability icons, board-only marks apart from the keyword chips (no slot, no "+n").
+// R9491000: they are drawn apart from each other. Death is a large skull on the card's bottom edge (`DeathMark`, outside
+// the face's clipped box, on every layout); Durability stays the small mark on the face, or in a phone's field badges.
 
 import type { ReactElement } from "react";
 
@@ -13,44 +15,62 @@ export function durabilityOf(keywords: readonly Keyword[]): { keyword: Keyword; 
   return null;
 }
 
-/** The marks' props: the face's keywords with their words, and the view's `hasDeath`. */
-export function boardMarksOf(keywords: readonly Keyword[], words: readonly string[], hasDeath: boolean | undefined): BoardMarksProps {
+/** The Durability mark's props, from the face's keywords and their words. */
+export function boardMarksOf(keywords: readonly Keyword[], words: readonly string[]): BoardMarksProps {
   const found = durabilityOf(keywords);
   return {
-    hasDeath: hasDeath === true,
     durability: found === null ? null : found.left,
     durabilityWords: found === null ? undefined : words[keywords.indexOf(found.keyword)],
   };
 }
 
 export type BoardMarksProps = {
-  /** `UnitView.hasDeath`. */
-  hasDeath: boolean;
   /** The Durability left (`durabilityOf`), or null for a card without Durability. */
   durability: number | null;
   /** "Durability 2" in the face's words (R1301). */
   durabilityWords?: string;
 };
 
-
-export function BoardMarks({ hasDeath, durability, durabilityWords }: BoardMarksProps): ReactElement | null {
-  if (!hasDeath && durability === null) return null;
-  const durabilityLabel = durabilityWords ?? `Durability ${formatNumber(durability ?? 0)}`;
+export function BoardMarks({ durability, durabilityWords }: BoardMarksProps): ReactElement | null {
+  if (durability === null) return null;
+  const durabilityLabel = durabilityWords ?? `Durability ${formatNumber(durability)}`;
   return (
     <span className="board-marks">
-      {hasDeath && (
-        <span className="board-mark" data-mark="death" role="img" aria-label={t("Death")} title={t("Death")}>
-          <Icon name="skull" />
+      <span className="board-mark" data-mark="durability" data-n={durability} role="img" aria-label={durabilityLabel} title={durabilityLabel}>
+        <Icon name="tools" />
+        <span aria-hidden="true" className="board-mark-n">
+          {formatNumber(durability)}
         </span>
-      )}
-      {durability !== null && (
-        <span className="board-mark" data-mark="durability" data-n={durability} role="img" aria-label={durabilityLabel} title={durabilityLabel}>
-          <Icon name="tools" />
-          <span aria-hidden="true" className="board-mark-n">
-            {formatNumber(durability)}
-          </span>
-        </span>
-      )}
+      </span>
     </span>
+  );
+}
+
+/**
+ * R9491000: the Death icon of a Unit whose view says `hasDeath`. Its wrapper covers the whole face and is a size
+ * container (cards.css), so the skull is sized from the card, and MinionFace draws it outside `.cf-scale`, which clips.
+ */
+export function DeathMark(): ReactElement {
+  return (
+    <span className="board-marks board-marks--death">
+      <span className="board-mark" data-mark="death" role="img" aria-label={t("Death")} title={t("Death")}>
+        <DeathSkull />
+      </span>
+    </span>
+  );
+}
+
+/**
+ * R9491000: a solid skull, not the icon set's line glyph (icons/Icon.tsx), which the other screens keep: at a board
+ * card's size only a filled shape reads. The viewBox is the drawn shape's own, stroke included, so the mark's box is
+ * the skull's; cards.css colors it.
+ */
+function DeathSkull(): ReactElement {
+  return (
+    <svg viewBox="0 0 16 17" aria-hidden="true" focusable="false">
+      <path className="death-skull-bone" d="M8 1C4.1 1 1 3.8 1 7.6c0 2.1.9 3.6 2.4 4.6V15a1 1 0 0 0 1 1h7.2a1 1 0 0 0 1-1v-2.8c1.5-1 2.4-2.5 2.4-4.6C15 3.8 11.9 1 8 1z" />
+      <path className="death-skull-hollow" d="M3.4 8a1.9 1.9 0 1 0 3.8 0a1.9 1.9 0 1 0-3.8 0zM8.8 8a1.9 1.9 0 1 0 3.8 0a1.9 1.9 0 1 0-3.8 0zM8 10l1.2 2.2H6.8z" />
+      <path className="death-skull-teeth" d="M6.3 16v-2.4M9.7 16v-2.4" />
+    </svg>
   );
 }

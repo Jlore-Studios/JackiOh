@@ -104,6 +104,7 @@ const ALLOW: readonly Allowed[] = [
   { file: "battlegrounds/OwnHero.tsx", text: "Your {tribe} Units have +{attack}/+{health}.", why: "what lasts all game: Units is the card type, not the row" },
   { file: "battlegrounds/ShopScreen.tsx", text: "{name}: tap another lane to move it.", why: "the shop hint's verb, with no lane number in it" },
   { file: "battlegrounds/ShopScreen.tsx", text: "{name}: tap a lane to play it.", why: "the shop hint's verb, with no lane number in it" },
+  { file: "battlegrounds/ShopScreen.tsx", text: "{name}: tap a lane to play it, or a Unit to Equip it to.", why: "the shop hint's verb, with no lane number in it" },
   { file: "battlegrounds/ShopScreen.tsx", text: "{name}: tap a backrow lane to set it.", why: "the shop hint's verb, with no lane number in it" },
   { file: "battlegrounds/ShopScreen.tsx", text: "Your hero", why: "the button that opens the hero's power and augments, not a place the player picks" },
   { file: "battlegrounds/ShopScreen.tsx", text: "Your hand is empty.", why: "the empty hand's words, not a place label" },

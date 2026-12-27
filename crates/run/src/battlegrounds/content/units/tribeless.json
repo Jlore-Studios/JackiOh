@@ -8,6 +8,14 @@
     "health": 3
   },
   {
+    "id": "bg-im-will-be-your-doom",
+    "name": "I'M WILL BE YOUR DOOM",
+    "def": "battlegrounds-018",
+    "tier": 2,
+    "attack": 4,
+    "health": 7
+  },
+  {
     "id": "bg-nuestro-hogar-nuestras-tumbas",
     "name": "Nuestro hogar, nuestras tumbas",
     "def": "classicplus-028",
@@ -24,6 +32,42 @@
     "tier": 3,
     "attack": 2,
     "health": 2
+  },
+  {
+    "id": "bg-flame-tongue-totem",
+    "name": "Flame Tongue Totem",
+    "def": "traininggrounds-021",
+    "tier": 3,
+    "attack": 0,
+    "health": 4
+  },
+  {
+    "id": "bg-midrange-menace",
+    "name": "Midrange Menace",
+    "def": "battlegrounds-019",
+    "tier": 3,
+    "attack": 4,
+    "health": 5
+  },
+  {
+    "id": "bg-gatling-pea",
+    "name": "Gatling Pea",
+    "def": "battlegrounds-020",
+    "tier": 3,
+    "attack": 2,
+    "health": 4,
+    "rules": [{"on": "shopEnd", "effects": [{"type": "remember", "to": {"who": "this"}, "key": "damage", "n": 1}]}],
+    "radiantRules": [{"on": "shopEnd", "effects": [{"type": "remember", "to": {"who": "this"}, "key": "damage", "n": 2}]}]
+  },
+  {
+    "id": "bg-coupon-clipper",
+    "name": "Coupon Clipper",
+    "def": "battlegrounds-027",
+    "tier": 3,
+    "attack": 2,
+    "health": 3,
+    "rules": [{"on": "spellCast", "effects": [{"type": "buff", "to": {"who": "this"}, "attack": 1, "health": 2}]}],
+    "radiantRules": [{"on": "spellCast", "effects": [{"type": "buff", "to": {"who": "this"}, "attack": 2, "health": 4}]}]
   },
   {
     "id": "bg-jilliax",
@@ -44,6 +88,24 @@
     "health": 5
   },
   {
+    "id": "bg-4-mana-7-7",
+    "name": "4-mana 7/7",
+    "def": "battlegrounds-021",
+    "tier": 4,
+    "attack": 7,
+    "health": 7
+  },
+  {
+    "id": "bg-keymaster-keenus",
+    "name": "Keymaster Keenus",
+    "def": "battlegrounds-022",
+    "tier": 4,
+    "attack": 2,
+    "health": 2,
+    "rules": [{"on": "cry", "effects": [{"type": "randomKeyword", "to": {"who": "this"}}, {"type": "randomKeyword", "to": {"who": "this"}}, {"type": "randomKeyword", "to": {"who": "this"}}]}],
+    "radiantRules": [{"on": "cry", "effects": [{"type": "randomKeyword", "to": {"who": "this"}}, {"type": "randomKeyword", "to": {"who": "this"}}, {"type": "randomKeyword", "to": {"who": "this"}}, {"type": "randomKeyword", "to": {"who": "this"}}, {"type": "randomKeyword", "to": {"who": "this"}}, {"type": "randomKeyword", "to": {"who": "this"}}]}]
+  },
+  {
     "id": "bg-unan",
     "name": "Unan",
     "def": "meditative-092",
@@ -51,6 +113,24 @@
     "attack": 2,
     "health": 14,
     "text": "Armor 1\nAura: Lethal damage your other Units would take is redirected to this."
+  },
+  {
+    "id": "bg-armory",
+    "name": "Armory",
+    "def": "battlegrounds-023",
+    "tier": 5,
+    "attack": 0,
+    "health": 7
+  },
+  {
+    "id": "bg-exchange-student",
+    "name": "Exchange Student",
+    "def": "battlegrounds-028",
+    "tier": 5,
+    "attack": 4,
+    "health": 4,
+    "rules": [{"on": "shopEnd", "effects": [{"type": "buff", "to": {"who": "board", "filter": {"tribe": "Human"}, "random": 1}, "attack": 2, "health": 2}, {"type": "buff", "to": {"who": "board", "filter": {"tribe": "Felinor"}, "random": 1}, "attack": 2, "health": 2}, {"type": "buff", "to": {"who": "board", "filter": {"tribe": "Plagiarized"}, "random": 1}, "attack": 2, "health": 2}, {"type": "buff", "to": {"who": "board", "filter": {"tribe": "Fleet"}, "random": 1}, "attack": 2, "health": 2}, {"type": "buff", "to": {"who": "board", "filter": {"tribe": "Monster"}, "random": 1}, "attack": 2, "health": 2}]}],
+    "radiantRules": [{"on": "shopEnd", "effects": [{"type": "buff", "to": {"who": "board", "filter": {"tribe": "Human"}, "random": 1}, "attack": 4, "health": 4}, {"type": "buff", "to": {"who": "board", "filter": {"tribe": "Felinor"}, "random": 1}, "attack": 4, "health": 4}, {"type": "buff", "to": {"who": "board", "filter": {"tribe": "Plagiarized"}, "random": 1}, "attack": 4, "health": 4}, {"type": "buff", "to": {"who": "board", "filter": {"tribe": "Fleet"}, "random": 1}, "attack": 4, "health": 4}, {"type": "buff", "to": {"who": "board", "filter": {"tribe": "Monster"}, "random": 1}, "attack": 4, "health": 4}]}]
   },
   {
     "id": "bg-azoth",
@@ -63,5 +143,13 @@
     "radiantText": "End of turn: Trigger the Cry of each adjacent Unit 2 times, with random targets.",
     "rules": [{"on": "shopEnd", "effects": [{"type": "triggerCry", "to": {"who": "adjacent"}}]}],
     "radiantRules": [{"on": "shopEnd", "effects": [{"type": "triggerCry", "to": {"who": "adjacent"}, "times": 2}]}]
+  },
+  {
+    "id": "bg-zzoth",
+    "name": "Z'Zoth",
+    "def": "battlegrounds-024",
+    "tier": 6,
+    "attack": 6,
+    "health": 8
   }
 ]

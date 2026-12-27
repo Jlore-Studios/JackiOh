@@ -1248,6 +1248,7 @@ fn offer_to_summon_watches(sink: &mut EngineSink<'_>, event: &GameEvent) -> Vec<
 
 /// R1863000: offer one event to its player's play watchers: a match on its owner's `cardResolved` of a
 /// definition it names strikes that off (once per card); one `PLAY_WATCH` entry each, watch order.
+/// R9455000: matched and answered (`defId`) by the card it is.
 fn offer_to_play_watches(sink: &mut EngineSink<'_>, event: &GameEvent) -> Vec<QueuedTrigger> {
     let GameEvent::CardResolved {
         player,
@@ -1258,10 +1259,11 @@ fn offer_to_play_watches(sink: &mut EngineSink<'_>, event: &GameEvent) -> Vec<Qu
     else {
         return Vec::new();
     };
+    let played = crate::catalog::identity_of(def_id);
     let mut answers: Vec<(String, Resume)> = Vec::new();
     for modifier in &mut sink.state.players[*player].mods {
         if let crate::state::ModifierKind::PlayWatch { def_ids, resume, .. } = &mut modifier.kind
-            && let Some(at) = def_ids.iter().position(|watched| watched == def_id)
+            && let Some(at) = def_ids.iter().position(|watched| watched == played)
         {
             def_ids.remove(at);
             answers.push((modifier.id.clone(), resume.clone()));
@@ -1271,7 +1273,7 @@ fn offer_to_play_watches(sink: &mut EngineSink<'_>, event: &GameEvent) -> Vec<Qu
     for (id, resume) in answers {
         let (entry_id, seq) = next_entry_id(sink.state, false, "w");
         let mut data = resume.data.clone();
-        data.insert("defId".to_string(), Value::String(def_id.clone()));
+        data.insert("defId".to_string(), Value::String(played.to_string()));
         data.insert("instanceId".to_string(), Value::String(instance_id.clone()));
         data.insert("watcher".to_string(), Value::String(player.as_str().to_string()));
         let entry = QueuedTrigger {
@@ -1330,9 +1332,9 @@ fn offer_to_death_watches(sink: &mut EngineSink<'_>, event: &GameEvent) -> Vec<Q
             "watcher".to_string(),
             Value::String(controller.as_str().to_string()),
         );
-        // R5238009: only where asked, as the queue is hashed (R767000).
+        // R5238009: only where asked, as the queue is hashed (R767000). R9455000: the card it is.
         if let Some(asked) = data.get_mut(crate::effects::delay::DEATH_WATCH_DEF_KEY) {
-            *asked = Value::String(def_id.clone());
+            *asked = Value::String(crate::catalog::identity_of(def_id).to_string());
         }
         let entry = QueuedTrigger {
             id: entry_id,
