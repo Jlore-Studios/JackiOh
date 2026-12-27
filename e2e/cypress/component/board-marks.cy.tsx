@@ -1,15 +1,20 @@
 // R8394000: the Death and Durability icons (apps/web/src/cards/BoardMarks.tsx) laid out in a real browser. vitest proves
 // which faces wear them (cards/keywordVisuals.test.tsx); what only a layout engine can say is measured here: at the
-// board minion's zone sizes the marks draw inside the face and clear every part, the summoning-sick zzz, the Vanilla
-// stamp, the keyword chips, the name plate, the stats, the crest and the cost gem, on a unit that wears all of them,
-// and on a face-up backrow card's compact face.
+// board minion's zone sizes the Durability mark draws inside the face and clears every part, the summoning-sick zzz, the
+// Vanilla stamp, the keyword chips, the name plate, the stats, the crest and the cost gem, on a unit that wears all of
+// them, and on a face-up backrow card's compact face, where it stands with or without a Death icon beside it.
+// R9491000: the Death icon is a skull on the card's bottom edge that hangs past it, over the Armor plate, covering no
+// number and no name, and painted past the face on a whole board (read off a screenshot: boxes cannot show clipping).
 
 import { CATALOG } from "@jackioh/cards";
 import type { Keyword, UnitView } from "@jackioh/shared";
 import { CardFace, MinionFace, faceModel } from "../../../apps/web/src/cards/index.ts";
+import { writeCardSettings } from "../../../apps/web/src/cards/settings.ts";
+import Game from "../../../apps/web/src/game/Game.tsx";
 import { __resetSettingsForTests } from "../../../apps/web/src/settings/index.ts";
-import { unit } from "../../../apps/web/src/test/fixtures.ts";
-import { boxes, overlaps } from "../../support/layout.ts";
+import { fullBoardView, unit } from "../../../apps/web/src/test/fixtures.ts";
+import { boxes, must, overlaps, rectOf } from "../../support/layout.ts";
+import { PIXEL_DELTA_MIN, pixelAt, screenshot, type Point, type Shot } from "../../support/pixels.ts";
 
 /** Unit boxes on the board (keyword-visuals.cy.tsx's). */
 const SIZES = [
@@ -39,11 +44,11 @@ const BUSY: Partial<UnitView> = {
 /** Sub-pixel rounding. */
 const SLACK_PX = 0.5;
 
-function Minion({ defId, width, height }: { defId: string; width: number; height: number }) {
-  const u = unit("p1", { defId, attack: 3, health: 4, maxHealth: 4, ...BUSY });
+function Minion({ defId, width, height, over = BUSY, tag = "minion" }: { defId: string; width: number; height: number; over?: Partial<UnitView>; tag?: string }) {
+  const u = unit("p1", { defId, attack: 3, health: 4, maxHealth: 4, ...over });
   const face = faceModel({ defId, def: CATALOG[defId], radiant: false, live: { attack: u.attack, health: u.health, maxHealth: u.maxHealth, keywords: u.keywords } });
   return (
-    <div data-where={`minion ${defId} ${String(width)}x${String(height)}`} style={{ width, height, flex: "none", position: "relative" }}>
+    <div data-where={`${tag} ${defId} ${String(width)}x${String(height)}`} style={{ width, height, flex: "none", position: "relative" }}>
       <MinionFace face={face} unit={u} />
     </div>
   );
@@ -62,7 +67,11 @@ function Backrow({ width, height }: { width: number; height: number }) {
 function Faces() {
   return (
     <div style={{ display: "flex", flexWrap: "wrap", gap: 8, padding: 8, background: "#1b1f2b" }}>
-      {SIZES.flatMap(({ width, height }) => [...DEFS.map((defId) => <Minion key={`${defId}-${String(width)}`} defId={defId} width={width} height={height} />), <Backrow key={`b-${String(width)}`} width={width} height={height} />])}
+      {SIZES.flatMap(({ width, height }) => [
+        ...DEFS.map((defId) => <Minion key={`${defId}-${String(width)}`} defId={defId} width={width} height={height} />),
+        ...DEFS.map((defId) => <Minion key={`twin-${defId}-${String(width)}`} defId={defId} width={width} height={height} over={{ ...BUSY, hasDeath: undefined }} tag="no-death" />),
+        <Backrow key={`b-${String(width)}`} width={width} height={height} />,
+      ])}
     </div>
   );
 }
@@ -73,9 +82,9 @@ describe("R8394000 the Death and Durability icons on a board face", () => {
     cy.viewport(1000, 700);
   });
 
-  it("R8394000 the marks draw inside the face and clear the zzz, the chips, the name, the stats, the crest and the gem at every board size", () => {
+  it("R8394000 the Durability mark draws inside the face and clears the zzz, the chips, the name, the stats, the crest and the gem at every board size", () => {
     cy.mount(<Faces />);
-    cy.get("[data-where] .cf").should("have.length", SIZES.length * (DEFS.length + 1));
+    cy.get("[data-where] .cf").should("have.length", SIZES.length * (2 * DEFS.length + 1));
     cy.document().should((doc) => {
       const problems: string[] = [];
       for (const cell of doc.querySelectorAll<HTMLElement>("[data-where]")) {
@@ -83,19 +92,202 @@ describe("R8394000 the Death and Durability icons on a board face", () => {
         const cf = cell.querySelector<HTMLElement>(".cf");
         if (cf === null) continue;
         const face = cf.getBoundingClientRect();
-        const marks = boxes(cf, ".board-mark");
+        const marks = boxes(cf, '.board-mark[data-mark="durability"]');
+        const deaths = boxes(cf, '.board-mark[data-mark="death"]');
         if (where.startsWith("minion")) for (const selector of [".cf-sick", ".cf-vanilla", ".keywords .keyword"]) if (boxes(cf, selector).length === 0) problems.push(`${where}: no ${selector} to clear`);
-        const expected = where.startsWith("minion") ? 2 : 1;
-        if (marks.length !== expected) problems.push(`${where}: ${String(marks.length)} marks, wanted ${String(expected)}`);
+        if (marks.length !== 1) problems.push(`${where}: ${String(marks.length)} Durability marks, wanted 1`);
+        if (deaths.length !== (where.startsWith("minion") ? 1 : 0)) problems.push(`${where}: ${String(deaths.length)} Death marks`);
+        for (const death of deaths) for (const mark of marks) if (overlaps(death, mark)) problems.push(`${where}: the marks overlap`);
+        if (where.startsWith("no-death")) {
+          // R9491000: the Durability mark is where it was: a Death icon beside it does not move it.
+          const twin = must(doc.querySelector<HTMLElement>(`[data-where="${where.replace("no-death", "minion")}"] .cf`), `the unit with a Death icon, ${where}`);
+          const [here] = marks;
+          const [there] = boxes(twin, '.board-mark[data-mark="durability"]');
+          if (here !== undefined && there !== undefined) {
+            const beside = twin.getBoundingClientRect();
+            if (Math.abs(here.left - face.left - (there.left - beside.left)) > SLACK_PX || Math.abs(here.top - face.top - (there.top - beside.top)) > SLACK_PX) problems.push(`${where}: the Durability mark moved with a Death icon`);
+          }
+        }
         for (const mark of marks) {
           if (mark.left < face.left - SLACK_PX || mark.right > face.right + SLACK_PX || mark.top < face.top - SLACK_PX || mark.bottom > face.bottom + SLACK_PX) problems.push(`${where}: a mark outside the face`);
           for (const selector of PARTS) {
             for (const other of boxes(cf, selector)) if (overlaps(mark, other)) problems.push(`${where}: a mark ${String(Math.round(mark.top - face.top))}-${String(Math.round(mark.bottom - face.top))} covers ${selector} ${String(Math.round(other.top - face.top))}-${String(Math.round(other.bottom - face.top))} of ${String(Math.round(face.height))}`);
           }
         }
-        for (let i = 0; i < marks.length; i++) for (let j = i + 1; j < marks.length; j++) if (overlaps(marks[i] as DOMRect, marks[j] as DOMRect)) problems.push(`${where}: the marks overlap`);
       }
       expect(problems).to.deep.equal([]);
     });
   });
+
+  it("R9491000 the Death icon is centered, hangs below the card with most of it on it, and is larger than it was", () => {
+    cy.mount(<Faces />);
+    cy.get('[data-where] .board-mark[data-mark="death"]').should("have.length", SIZES.length * DEFS.length);
+    cy.document().should((doc) => {
+      const problems: string[] = [];
+      for (const cell of doc.querySelectorAll<HTMLElement>('[data-where^="minion"]')) {
+        const where = cell.getAttribute("data-where") ?? "?";
+        const face = rectOf(must(cell.querySelector(".cf"), `a face, ${where}`));
+        const skull = rectOf(must(cell.querySelector('.board-mark[data-mark="death"]'), `a skull, ${where}`));
+        const off = (skull.left + skull.right) / 2 - (face.left + face.right) / 2;
+        const hang = skull.bottom - face.bottom;
+        if (Math.abs(off) > SLACK_PX) problems.push(`${where}: ${off.toFixed(1)}px off center`);
+        if (hang < 1) problems.push(`${where}: it does not hang below the card (${hang.toFixed(1)}px)`);
+        if (hang >= skull.height / 2) problems.push(`${where}: ${hang.toFixed(1)} of ${skull.height.toFixed(1)}px below the card, most of it should be on it`);
+        // Today's was a pill one `max(7px, 8cqmin)` high and a quarter wider than that, its skull about half of it.
+        const em = Math.max(7, 0.08 * Math.min(face.width, face.height));
+        if (skull.width <= 1.25 * em || skull.height <= em) problems.push(`${where}: ${skull.width.toFixed(1)}x${skull.height.toFixed(1)}px is not larger than the old ${(1.25 * em).toFixed(1)}x${em.toFixed(1)}px`);
+      }
+      expect(problems).to.deep.equal([]);
+    });
+  });
+
+  it("R9491000 it is over the Armor plate, which stays partly visible, and covers no number or name", () => {
+    writeCardSettings({ boardNames: "always" });
+    // One- and two-digit attack, health and Armor, with a full-art unit (DEFS) whose name is a band at the foot.
+    const variants: { name: string; over: Partial<UnitView> }[] = [
+      { name: "small", over: { attack: 3, health: 4, maxHealth: 4, armor: 3 } },
+      { name: "large", over: { attack: 10, health: 10, maxHealth: 12, armor: 12 } },
+    ];
+    cy.mount(
+      <div style={{ display: "flex", flexWrap: "wrap", gap: 16, padding: 8, background: "#1b1f2b" }}>
+        {SIZES.flatMap(({ width, height }) =>
+          DEFS.flatMap((defId) =>
+            variants.map(({ name, over }) => (
+              <Minion key={`${defId}-${name}-${String(width)}`} tag={name} defId={defId} width={width} height={height} over={{ ...over, keywords: [{ kind: "Armor", n: over.armor ?? 0 }], hasDeath: true }} />
+            )),
+          ),
+        )}
+      </div>,
+    );
+    cy.get("[data-where] .stat-armor").should("have.length", SIZES.length * DEFS.length * variants.length);
+    cy.document().should((doc) => {
+      const problems: string[] = [];
+      let overlapping = 0;
+      /** The box of what an element prints, cut to the element's own box (a clamped name's runs past it). */
+      const printed = (element: Element): DOMRect => {
+        const range = doc.createRange();
+        range.selectNodeContents(element);
+        const text = range.getBoundingClientRect();
+        const box = element.getBoundingClientRect();
+        const left = Math.max(text.left, box.left);
+        const top = Math.max(text.top, box.top);
+        return new DOMRect(left, top, Math.min(text.right, box.right) - left, Math.min(text.bottom, box.bottom) - top);
+      };
+      for (const cell of doc.querySelectorAll<HTMLElement>("[data-where]")) {
+        const where = cell.getAttribute("data-where") ?? "?";
+        const skullElement = must(cell.querySelector<HTMLElement>('.board-mark[data-mark="death"]'), `a skull, ${where}`);
+        const skull = rectOf(skullElement);
+        for (const selector of [".stat-attack", ".stat-health", ".stat-armor", ".card-name"]) {
+          if (overlaps(skull, printed(must(cell.querySelector(selector), `${selector}, ${where}`)))) problems.push(`${where}: the skull covers ${selector}'s text`);
+        }
+        const armorElement = must(cell.querySelector<HTMLElement>(".stat-armor"), `an Armor plate, ${where}`);
+        const armor = rectOf(armorElement);
+        const width = Math.max(0, Math.min(skull.right, armor.right) - Math.max(skull.left, armor.left));
+        const height = Math.max(0, Math.min(skull.bottom, armor.bottom) - Math.max(skull.top, armor.top));
+        if (width * height > 0.6 * armor.width * armor.height) problems.push(`${where}: the skull hides most of the Armor plate`);
+        if (width > 1 && height > 1) {
+          overlapping += 1;
+          // Hit testing follows paint order: let both take the point where they cross, and the skull is on top.
+          skullElement.style.pointerEvents = "auto";
+          armorElement.style.pointerEvents = "auto";
+          const stack = doc.elementsFromPoint(Math.max(skull.left, armor.left) + width / 2, Math.max(skull.top, armor.top) + height / 2);
+          const above = stack.findIndex((element) => skullElement.contains(element));
+          const below = stack.indexOf(armorElement);
+          if (above === -1 || below === -1 || above > below) problems.push(`${where}: the skull is not drawn above the Armor plate`);
+        }
+      }
+      expect(problems).to.deep.equal([]);
+      expect(overlapping, "faces whose skull overlaps the plate").to.be.greaterThan(0);
+    });
+  });
+});
+
+/**
+ * The boards the hanging part is read on: a wide screen and a phone held upright. Each is no taller than the headless
+ * window shows (about 633 px, cypress.config.ts `launchAtWindowSize`), or the screenshot would lay the board out again
+ * at the window's height and its pixels would not be where the measured boxes are.
+ */
+const BOARDS = [
+  { width: 1280, height: 620 },
+  { width: 390, height: 620 },
+] as const;
+
+/** At least this share of the points sampled on the part past the face must show the skull. */
+const PAINTED_SHARE_MIN = 0.6;
+
+/** Both seats' units, every one in `position`, with a Death ability or without: your second is Radiant, so foiled. */
+function boardView(position: "ATK" | "DEF", withDeath: boolean) {
+  const base = fullBoardView();
+  const dressed = (units: typeof base.you.units): typeof base.you.units => units.map((each) => (each === null ? each : { ...each, position, hasDeath: withDeath ? (true as const) : undefined }));
+  return { ...base, you: { ...base.you, units: dressed(base.you.units) }, opponent: { ...base.opponent, units: dressed(base.opponent.units) } };
+}
+
+/** The grid, a pixel apart, over the part of `skull` past the card's own bottom edge: the screen's left in DEF. */
+function hanging(position: "ATK" | "DEF", face: DOMRect, skull: DOMRect): Point[] {
+  const points: Point[] = [];
+  if (position === "ATK") {
+    for (let y = face.bottom + 1; y <= skull.bottom - 1; y += 1) for (let x = skull.left + skull.width * 0.3; x <= skull.right - skull.width * 0.3; x += 1) points.push({ x, y });
+  } else {
+    for (let x = skull.left + 1; x <= face.left - 1; x += 1) for (let y = skull.top + skull.height * 0.3; y <= skull.bottom - skull.height * 0.3; y += 1) points.push({ x, y });
+  }
+  return points;
+}
+
+describe("R9491000 the Death icon past the card's edge, on a whole board", () => {
+  beforeEach(() => {
+    __resetSettingsForTests();
+    // Still pictures: a foil's sweep or a keyword's loop would differ between two shots by itself.
+    cy.document().then((doc) => doc.documentElement.setAttribute("data-reduce-motion", "true"));
+  });
+
+  for (const board of BOARDS) {
+    for (const position of ["ATK", "DEF"] as const) {
+      const where = `${position} at ${String(board.width)}x${String(board.height)}`;
+      it(`R9491000 the part past the edge is painted, for both seats, in ${where}`, () => {
+        cy.viewport(board.width, board.height);
+        const shots: Shot[] = [];
+        const probes: { who: string; points: Point[] }[] = [];
+        for (const hasDeath of [true, false]) {
+          cy.mount(
+            <div className="app-shell app-shell--wide">
+              <Game view={boardView(position, hasDeath)} legal={[]} onAction={() => undefined} />
+            </div>,
+          );
+          cy.get('[data-testid="board"] .field .card[data-death-mark]').should("have.length", hasDeath ? 10 : 0);
+          cy.document().should((doc) => {
+            expect([...doc.images].every((image) => image.complete), "the art has loaded").to.eq(true);
+          });
+          // Two frames, so the shot shows this mount and not the one before it.
+          cy.window().then((win) => new Cypress.Promise<void>((done) => win.requestAnimationFrame(() => win.requestAnimationFrame(() => done()))));
+          screenshot(`death-mark-${where.replaceAll(" ", "-")}-${hasDeath ? "with" : "without"}`).then((shot) => {
+            shots.push(shot);
+          });
+          if (hasDeath) {
+            cy.document().then((doc) => {
+              for (const zone of doc.querySelectorAll<HTMLElement>('[data-testid="board"] .zone[data-row="units"]')) {
+                const who = `${zone.getAttribute("data-side") ?? "?"} lane ${zone.getAttribute("data-lane") ?? "?"}`;
+                const face = rectOf(must(zone.querySelector(":scope > .card .cf"), `a face, ${who}`));
+                const skull = rectOf(must(zone.querySelector(':scope > .card [data-mark="death"]'), `a skull, ${who}`));
+                probes.push({ who, points: hanging(position, face, skull) });
+              }
+            });
+          }
+        }
+        cy.then(() => {
+          const [withIcon, without] = shots as [Shot, Shot];
+          expect(probes, "ten units").to.have.length(10);
+          for (const { who, points } of probes) {
+            expect(points.length, `points past the edge, ${who} in ${where}`).to.be.greaterThan(0);
+            const painted = points.filter((point) => {
+              const one = pixelAt(withIcon, point);
+              const two = pixelAt(without, point);
+              expect(one[0], `a point inside the shot, ${who} in ${where}`).to.be.at.least(0);
+              return one.some((channel, i) => Math.abs(channel - (two[i] ?? -1)) >= PIXEL_DELTA_MIN);
+            });
+            expect(painted.length / points.length, `the skull past the edge, ${who} in ${where}`).to.be.at.least(PAINTED_SHARE_MIN);
+          }
+        });
+      });
+    }
+  }
 });

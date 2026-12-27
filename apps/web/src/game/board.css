@@ -1713,6 +1713,24 @@ button.modifier-badge[data-open="true"] {
     0 0 14px color-mix(in srgb, var(--selected) 55%, transparent);
 }
 
+/* R9491000: a Death unit's skull hangs past its card's bottom edge (the screen's left in Defense Position, the card
+   being turned), so the card clips only its sides there, and stands above the zone that follows it in the next row,
+   which would paint over the hang. A destroyed card keeps its whole clip, which the burn front's band needs. `:where`
+   gives the raise no weight, so every animation's own `z-index` still wins. The mark badge that pokes past the card's
+   corner is clipped as the card clipped it. */
+.card[data-death-mark]:not([data-animating="destroyed"]) {
+  overflow-x: clip;
+  overflow-y: visible;
+}
+
+:where(.card[data-death-mark]) {
+  z-index: var(--z-raised);
+}
+
+.card[data-death-mark] > .card-marks {
+  clip-path: inset(0 round var(--radius-sm));
+}
+
 /* Radiant is foil inside the frame: a pale gold border and an inner sheen, and no outer halo. An
    outer yellow glow on the board means only "condition met" (highlights.css), so a Radiant card
    must not wear one of its own. */
@@ -4162,9 +4180,9 @@ button.modifier-badge[data-open="true"] {
     pointer-events: none;
   }
 
-  /* R8394000: the Death and Durability icons stand at the zone's right edge, half way down, outside the stack's flow:
-     the keyword marks' room and fold (FieldBadges.tsx) never count them, and they keep clear of the switch (top-right),
-     the stats (the foot) and the face's zzz (the card's upper third). */
+  /* R8394000: the Durability icon (the Death icon is on the card, R9491000) stands at the zone's right edge, half way
+     down, outside the stack's flow: the keyword marks' room and fold (FieldBadges.tsx) never count it, and it keeps
+     clear of the switch (top-right), the stats (the foot) and the face's zzz (the card's upper third). */
   .board .field-badges .board-marks {
     position: absolute;
     top: 48cqh;
