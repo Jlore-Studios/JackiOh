@@ -37174,6 +37174,32 @@
         "why": "No hard line holds: no engine rules, AI or migration, about 21 files, and the DELETE /api/queue answer keeps its shape, so server and web need no new shared design (line 3)"
       },
       "failures": 0,
+      "file_wait": {
+        "behind": [
+          9695,
+          9688,
+          9648,
+          9484,
+          9597,
+          9647
+        ],
+        "building": [
+          9597,
+          9647
+        ],
+        "ends": "2026-12-27T22:26:55Z",
+        "paths": [
+          "apps/web/src/routes/play.test.tsx",
+          "crates/server/README.md",
+          "apps/web/README.md",
+          "crates/server/src/db/store.rs",
+          "crates/server/src/db/pg.rs",
+          "crates/server/src/api/queue.rs",
+          "crates/server/src/bot_api/people.rs",
+          "crates/server/tests/store/contract.rs"
+        ],
+        "since": "2026-12-27T20:26:55Z"
+      },
       "forced": false,
       "handoff": {
         "at": "2026-12-27T10:17:42Z",
