@@ -63264,6 +63264,10 @@
       "9555": {
         "at": "2026-12-27T09:36:40Z",
         "why": "Confirmed: PAST (crates/cards/src/history.rs) clones and compares every card at every carried version; I timed 473 ms on the first lookup and about 2 ms per past search. Do step 1 first, and step 2 only if measured gains justify it. Keep ids and order identical; merge after #9540 and #9541."
+      },
+      "9556": {
+        "at": "2026-12-27T09:36:42Z",
+        "why": "Confirmed: c123_cost_injection.rs taxes every card played that turn, as R4590004 says, but the text says only the hand; c235_the_prime_generator.rs summons a Radiant Iteration Two, as spec row 235 says, but its Radiant text omits it. Text only: R8486000 changed a script instead, so cite row 235."
       }
     },
     "auto_approved": [
