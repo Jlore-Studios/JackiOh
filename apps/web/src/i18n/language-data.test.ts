@@ -6,6 +6,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { CATALOG } from "@jackioh/cards";
+import type { CardDef } from "@jackioh/shared";
 import { beforeAll, describe, expect, it } from "vitest";
 
 import made from "../../../../crates/tools/tests/fixtures/language.json";
@@ -73,6 +74,24 @@ describe("R9596000 a language from data alone", () => {
     });
     expect(t("Your turn"), "and English is as it was").toBe("Your turn");
     expect(readerName(card("core-001"))).toBe(card("core-001").name);
+  });
+
+  it("R9596000 a fused card with a part that prints no text reads in the language", () => {
+    const join = (face: "base" | "radiant"): string => `${card("core-001")[face].text}\n${card("core-008")[face].text}`;
+    const fused: CardDef = {
+      ...card("core-001"),
+      id: "t-1:core-001+core-008",
+      ingredients: [{ defId: "core-001" }, { defId: "core-008" }],
+      base: { ...card("core-001").base, text: join("base") },
+      radiant: { ...card("core-001").radiant, text: join("radiant") },
+    };
+    inMadeUp(() => {
+      for (const face of ["base", "radiant"] as const) {
+        expect(card("core-008")[face].text, "PREMISE: Mr. Vanilla prints no text").toBe("");
+        expect(readerDef(fused)[face].text).toBe(`${readerDef(card("core-001"))[face].text}\n`);
+        expect(readerDef(fused)[face].text).not.toBe(fused[face].text);
+      }
+    });
   });
 
   it("R9596000 a sentence whose value has no words of its own stays in English whole", () => {

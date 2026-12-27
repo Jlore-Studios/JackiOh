@@ -19,6 +19,7 @@
 
 import type { CardDef, CardType, KeywordKind, Rarity, Tag } from "@jackioh/shared";
 
+import { currentCatalog } from "../game/currentCatalog.ts";
 import { getLocale, isZhCn, type Locale } from "../i18n/i18n.ts";
 import { loadersByStem, type Loader } from "../patches/loaders.ts";
 import { FUSED_NAME_PREFIX } from "../wire/engineConfig.ts";
@@ -239,10 +240,17 @@ function nameIn(table: CardTable | undefined, defId: string, english: string, de
   return entryOf(table, defId)?.name ?? (def === undefined ? undefined : fusedNameOf(table, def)) ?? english;
 }
 
-/** R468: a fused definition's text on one face, its ingredients' joined; undefined when one has none. */
+/**
+ * R468: a fused definition's text on one face, its ingredients' joined; undefined when one has no words. An
+ * ingredient that prints no text (Mr. Vanilla) lacks none (R9596000), as crates/shared's `Tongue::text` has it.
+ */
 function fusedText(table: CardTable | undefined, def: CardDef, radiant: boolean): string | undefined {
   if (def.ingredients === undefined || def.ingredients.length === 0) return undefined;
-  const parts = def.ingredients.map((part) => entryOf(table, part.defId)?.[radiant || part.radiant === true ? "radiant" : "base"]);
+  const catalog = currentCatalog().cards;
+  const parts = def.ingredients.map((part) => {
+    const face = radiant || part.radiant === true ? "radiant" : "base";
+    return catalog[part.defId]?.[face].text === "" ? "" : entryOf(table, part.defId)?.[face];
+  });
   return parts.every((part) => part !== undefined) ? parts.join(FUSED_LINE) : undefined;
 }
 

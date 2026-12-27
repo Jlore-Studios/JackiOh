@@ -2502,6 +2502,35 @@ fn r9596000_a_fused_text_is_english_unless_every_part_has_the_face() {
     assert_eq!(Tongue::Other(&language).def(&other).base.text, other.base.text);
 }
 
+/// Mr. Vanilla (core-008) prints no text, so no words of his are missing, whatever the language's file says.
+#[test]
+fn r9596000_a_fused_part_that_prints_no_text_lacks_no_words() {
+    ready();
+    let catalog = registered_catalog();
+    assert_eq!((catalog["core-008"].base.text.as_str(), catalog["core-008"].radiant.text.as_str()), ("", ""));
+    let shown = |parts: [&str; 2], radiant: bool| {
+        let mut def = catalog[parts[0]].clone();
+        def.id = format!("t-1:{}+{}", parts[0], parts[1]);
+        def.params = None;
+        def.ingredients =
+            serde_json::from_value(json!([{ "defId": parts[0] }, { "defId": parts[1] }])).expect("parts");
+        def.base.text = parts.map(|id| catalog[id].base.text.clone()).join("\n");
+        def.radiant.text = parts.map(|id| catalog[id].radiant.text.clone()).join("\n");
+        in_made_up(json!({ "defId": def.id, "def": def, "radiant": radiant })).text.full
+    };
+    assert_eq!(shown(["core-019", "core-008"], false).trim_end(), "Moko");
+    assert_eq!(shown(["core-008", "core-019"], false).trim_start(), "Moko");
+    // Each part's own numbers still fill its words (R5049000).
+    for radiant in [false, true] {
+        assert_eq!(shown(["core-001", "core-008"], radiant).trim_end(), {
+            let alone = in_made_up(json!({ "defId": "core-001", "radiant": radiant }));
+            alone.text.full
+        });
+    }
+    let english = shown(["core-019", "core-008"], true);
+    assert!(!english.contains("Moko"), "core-019 has no Radiant words: {english}");
+}
+
 #[test]
 fn r9596000_no_sentence_is_half_translated_or_blank() {
     let language = made_up();

@@ -8,6 +8,7 @@
 //! name, a frame word, a sentence or one face's text at a time, never part of one.
 
 use indexmap::IndexMap;
+use jackioh_engine::catalog::find_def;
 use jackioh_engine::wire::{CardDef, CardType, Keyword, KeywordKind, Tag, keyword_key};
 use serde::Deserialize;
 
@@ -107,6 +108,14 @@ pub struct Language {
 /// A word that is there: an empty one is missing, so no face or sentence is ever blank.
 fn there(word: Option<&String>) -> Option<&str> {
     word.map(String::as_str).filter(|word| !word.is_empty())
+}
+
+fn english_text(def: &CardDef, radiant: bool) -> &str {
+    if radiant {
+        &def.radiant.text
+    } else {
+        &def.base.text
+    }
 }
 
 impl Language {
@@ -267,16 +276,21 @@ impl<'a> Tongue<'a> {
         }
     }
 
+    /// An ingredient's template: empty for a face that prints no text (Mr. Vanilla), which lacks no words.
+    fn part_text(self, def_id: &str, radiant: bool) -> Option<&'a str> {
+        let blank = find_def(None, def_id).is_some_and(|part| english_text(part, radiant).is_empty());
+        if blank {
+            Some("")
+        } else {
+            self.template(def_id, radiant)
+        }
+    }
+
     /// A definition's text on a face: its own, or a fused one's ingredients' joined (R468, R469), and `None`
     /// where any part has none, so a joined text is never in two languages. A face with no English text has
     /// none to translate.
     fn text(self, def: &CardDef, radiant: bool) -> Option<String> {
-        let english = if radiant {
-            &def.radiant.text
-        } else {
-            &def.base.text
-        };
-        if english.is_empty() {
+        if english_text(def, radiant).is_empty() {
             return Some(String::new());
         }
         if let Some(own) = self.template(&def.id, radiant) {
@@ -285,7 +299,7 @@ impl<'a> Tongue<'a> {
         let parts = def.ingredients.as_ref().filter(|parts| !parts.is_empty())?;
         let parts: Vec<&str> = parts
             .iter()
-            .map(|part| self.template(&part.def_id, radiant || part.radiant == Some(true)))
+            .map(|part| self.part_text(&part.def_id, radiant || part.radiant == Some(true)))
             .collect::<Option<_>>()?;
         Some(parts.join(FUSED_LINE))
     }
