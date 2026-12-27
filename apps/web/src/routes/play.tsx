@@ -43,6 +43,7 @@ import { currentCatalog } from "../game/currentCatalog.ts";
 import { collectionFrom } from "../game/deckbuilder/loadout.ts";
 import { readPlayLean, writePlayLean } from "../game/LeanNewest.tsx";
 import { readPlayFormat, writePlayFormat } from "../game/playFormat.ts";
+import { useScreenAwake } from "../game/screenAwake.ts";
 import {
   MATCH_FOUND_STATUS,
   MODE_LABEL,
@@ -570,6 +571,8 @@ function OnlinePlay({ token, me }: { token: string; me: MeResponse | undefined }
   );
   const [error, setError] = useState<LobbyError | null>(null);
   const [waiting, setWaiting] = useState(rejoined !== null);
+  /** R9562000: the tab could not remember this wait (blocked storage), so the app's own wake lock misses it. */
+  const [unremembered, setUnremembered] = useState(false);
   const [population, setPopulation] = useState<PopulationResponse | null>(null);
   const [ranks, setRanks] = useState<Readonly<Record<Ladder, OwnRankResponse | null>>>(NO_RANKS);
   // #3727: the social read's count of the daily games waiting on the player (none signed out).
@@ -731,6 +734,7 @@ function OnlinePlay({ token, me }: { token: string; me: MeResponse | undefined }
       ownForget.current = false;
       setWaiting(true);
       rememberQueued(chosen.mode, Date.now(), chosen.mode === "random" ? (chosen.format ?? FORMAT_ALL) : FORMAT_ALL);
+      setUnremembered(readQueued() === null);
       refreshPopulation();
       // R505, R640002: the status names the queue, never its readout.
       setStatus({ kind: "queued", mode: chosen.mode });
@@ -750,6 +754,8 @@ function OnlinePlay({ token, me }: { token: string; me: MeResponse | undefined }
   const noChoice = choice === null;
   const locked = waiting || found;
   const searching = waiting && !found;
+  // R9562000: a remembered wait is the app's to keep lit, on every screen (`main.tsx`).
+  useScreenAwake(unremembered && searching);
   const expectedWait = population?.expectedWaitSeconds;
   const games = population?.gamesLastHour ?? 0;
   const picks: QueuePicks =
