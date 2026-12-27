@@ -61712,6 +61712,10 @@
       "9530": {
         "at": "2026-12-27T05:21:45Z",
         "why": "Confirmed: chat send awaits the friend's whole snapshot after its commit (social/chat.rs:169), though the answer uses none of it; R8852000 already chose the reverse for daily moves. The saving is unmeasured, so measure first, and keep it to one small queue in social/live.rs."
+      },
+      "9531": {
+        "at": "2026-12-27T05:21:47Z",
+        "why": "Confirmed: every daily action tells both players and queues both notifier decisions (daily/games.rs:992, 1010), though a mid-turn play keeps the same hold. The client rereads only when dailyWaiting changes. Measure first, and compare holds by key as feed_notices does, by account."
       }
     },
     "auto_approved": [
