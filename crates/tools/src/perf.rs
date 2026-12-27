@@ -14,8 +14,7 @@
 //! `combat_forecast` for each seat, `hash_state`, and `reduce` of PERF_ACTIONS_PER_SEAT evenly spread listed
 //! actions of each seat; on each Duos state it times `duos_legal_actions` and `duos_view_for` for all four
 //! seats, `combat_forecast` on each seat's underlying duel, and `duos_reduce` of PERF_ACTIONS_PER_SEAT evenly
-//! spread listed actions. A listing or forecast sample counts only for a seat whose list holds more than
-//! `Concede` (#9558, `has_choice`): a waiting seat's takes about a microsecond. `view_for` counts every seat;
+//! spread listed actions. A listing or forecast sample counts only for a seat with a choice (`has_choice`);
 //! then it folds the longest 1v1 game and the Duos game from their logs and hashes the results. After
 //! PERF_WARMUP_PASSES passes whose samples are dropped, PERF_PASSES passes are timed (one under
 //! `--smoke`). One work measure needs no clock and cannot flake: the bytes of each `view_for`. `--smoke`
@@ -92,62 +91,59 @@ const US_PER_SECOND: f64 = 1_000_000.0;
 const MEDIAN: f64 = 0.5;
 const P95: f64 = 0.95;
 
-// The time budgets, from twelve runs of each profile on 4-vCPU GitHub Actions ubuntu runners
+// The time budgets, measured on 2026-12-27 (#9558): twelve runs of each profile, one at a time with nothing
+// else running, on a 4-vCPU GitHub Actions ubuntu runner (AMD EPYC 7763)
 // (`cargo test -p jackioh-tools --test perf perf_holds_every_budget -- --ignored` for `cargo test`'s,
 // `target/release/jackioh perf` for release's). Each time budget is 5x the largest of its twelve medians,
 // rounded up to two significant figures, so a runner several times slower still passes and a slowdown of
-// that size fails; each work budget is 2x its value, rounded up the same way. A budget crossed by a
-// change that meant to cost more is measured again the same way.
-//
-// #8182's shaped games moved `reduce`, `view_for`, `hash_state` and the work measure (median 12,706 bytes,
-// 2x rounded up); those three timings are their old budgets scaled by their median's growth on one
-// machine (release 1.09x, 1.65x, 1.51x; test 1.06x, 1.28x, 1.58x), not a runner's twelve runs.
+// that size fails; each work budget is 2x its value (the view's: 12,706 bytes), rounded up the same way. A
+// budget crossed by a change that meant to cost more is measured again the same way.
 
 /// `reduce` of one listed action, in microseconds, at `cargo test`'s profile.
-pub const REDUCE_US_BUDGET_TEST: f64 = 1_600.0;
+pub const REDUCE_US_BUDGET_TEST: f64 = 930.0;
 /// `view_for` of one seat, in microseconds, at `cargo test`'s profile.
-pub const VIEW_FOR_US_BUDGET_TEST: f64 = 2_900.0;
+pub const VIEW_FOR_US_BUDGET_TEST: f64 = 2_700.0;
 /// `combat_forecast` of one seat, in microseconds, at `cargo test`'s profile.
-pub const COMBAT_FORECAST_US_BUDGET_TEST: f64 = 59.0;
+pub const COMBAT_FORECAST_US_BUDGET_TEST: f64 = 1_200.0;
 /// `legal_actions` of one seat, in microseconds, at `cargo test`'s profile.
-pub const LEGAL_ACTIONS_US_BUDGET_TEST: f64 = 68.0;
+pub const LEGAL_ACTIONS_US_BUDGET_TEST: f64 = 630.0;
 /// `hash_state`, in microseconds, at `cargo test`'s profile.
 pub const HASH_STATE_US_BUDGET_TEST: f64 = 1_900.0;
 /// The fold of the longest corpus game and its hash, in microseconds per folded action, at `cargo test`'s
 /// profile.
-pub const FOLD_US_PER_ACTION_BUDGET_TEST: f64 = 7_700.0;
+pub const FOLD_US_PER_ACTION_BUDGET_TEST: f64 = 2_500.0;
 /// `reduce` of one listed action, in microseconds, at release.
-pub const REDUCE_US_BUDGET_RELEASE: f64 = 1_500.0;
+pub const REDUCE_US_BUDGET_RELEASE: f64 = 700.0;
 /// `view_for` of one seat, in microseconds, at release.
-pub const VIEW_FOR_US_BUDGET_RELEASE: f64 = 3_000.0;
+pub const VIEW_FOR_US_BUDGET_RELEASE: f64 = 2_000.0;
 /// `combat_forecast` of one seat, in microseconds, at release.
-pub const COMBAT_FORECAST_US_BUDGET_RELEASE: f64 = 51.0;
+pub const COMBAT_FORECAST_US_BUDGET_RELEASE: f64 = 760.0;
 /// `legal_actions` of one seat, in microseconds, at release.
-pub const LEGAL_ACTIONS_US_BUDGET_RELEASE: f64 = 62.0;
+pub const LEGAL_ACTIONS_US_BUDGET_RELEASE: f64 = 460.0;
 /// `hash_state`, in microseconds, at release.
-pub const HASH_STATE_US_BUDGET_RELEASE: f64 = 1_700.0;
+pub const HASH_STATE_US_BUDGET_RELEASE: f64 = 1_600.0;
 /// The fold of the longest corpus game and its hash, in microseconds per folded action, at release.
-pub const FOLD_US_PER_ACTION_BUDGET_RELEASE: f64 = 8_400.0;
+pub const FOLD_US_PER_ACTION_BUDGET_RELEASE: f64 = 1_900.0;
 /// `duos_reduce` of one listed action, in microseconds, at `cargo test`'s profile.
-pub const DUOS_REDUCE_US_BUDGET_TEST: f64 = 5_500.0;
+pub const DUOS_REDUCE_US_BUDGET_TEST: f64 = 1_700.0;
 /// `duos_reduce` of one listed action, in microseconds, at release.
-pub const DUOS_REDUCE_US_BUDGET_RELEASE: f64 = 6_100.0;
+pub const DUOS_REDUCE_US_BUDGET_RELEASE: f64 = 1_200.0;
 /// `duos_view_for` of one seat, in microseconds, at `cargo test`'s profile.
-pub const DUOS_VIEW_FOR_US_BUDGET_TEST: f64 = 14_000.0;
+pub const DUOS_VIEW_FOR_US_BUDGET_TEST: f64 = 6_100.0;
 /// `combat_forecast` of one Duos seat's underlying duel, in microseconds, at `cargo test`'s profile.
-pub const DUOS_COMBAT_FORECAST_US_BUDGET_TEST: f64 = 170.0;
+pub const DUOS_COMBAT_FORECAST_US_BUDGET_TEST: f64 = 1_100.0;
 /// `duos_view_for` of one seat, in microseconds, at release.
-pub const DUOS_VIEW_FOR_US_BUDGET_RELEASE: f64 = 13_000.0;
+pub const DUOS_VIEW_FOR_US_BUDGET_RELEASE: f64 = 4_500.0;
 /// `combat_forecast` of one Duos seat's underlying duel, in microseconds, at release.
-pub const DUOS_COMBAT_FORECAST_US_BUDGET_RELEASE: f64 = 130.0;
+pub const DUOS_COMBAT_FORECAST_US_BUDGET_RELEASE: f64 = 770.0;
 /// `duos_legal_actions` of one seat, in microseconds, at `cargo test`'s profile.
-pub const DUOS_LEGAL_ACTIONS_US_BUDGET_TEST: f64 = 130.0;
+pub const DUOS_LEGAL_ACTIONS_US_BUDGET_TEST: f64 = 790.0;
 /// `duos_legal_actions` of one seat, in microseconds, at release.
-pub const DUOS_LEGAL_ACTIONS_US_BUDGET_RELEASE: f64 = 170.0;
+pub const DUOS_LEGAL_ACTIONS_US_BUDGET_RELEASE: f64 = 640.0;
 /// The fold of the Duos co-op game, in microseconds per folded action, at `cargo test`'s profile.
-pub const DUOS_FOLD_US_PER_ACTION_BUDGET_TEST: f64 = 4_400.0;
+pub const DUOS_FOLD_US_PER_ACTION_BUDGET_TEST: f64 = 3_000.0;
 /// The fold of the Duos co-op game, in microseconds per folded action, at release.
-pub const DUOS_FOLD_US_PER_ACTION_BUDGET_RELEASE: f64 = 3_900.0;
+pub const DUOS_FOLD_US_PER_ACTION_BUDGET_RELEASE: f64 = 2_200.0;
 /// The JSON size of one seat's `view_for`, in bytes, at either profile, with 2x headroom.
 pub const VIEW_FOR_BYTES_BUDGET: f64 = 26_000.0;
 
@@ -1436,10 +1432,8 @@ impl Samples {
     }
 }
 
-/// Whether a seat has something to do besides conceding (#9558). A waiting seat lists `Concede` alone,
-/// which takes about a microsecond, and more than half the sampled seats wait: counting them makes the
-/// median theirs, so no slowdown of a real list could fail. Not a length test: `duos_legal_actions` drops
-/// `Concede` once a seat has offered it, so a list of End turn alone is a choice.
+/// Whether a seat has more to do than concede (#9558): most sampled seats wait, listing `Concede` alone in
+/// about a microsecond, and would be the median. Not a length test: a Duos list drops an offered `Concede`.
 fn has_choice(listed: &[ActionBody]) -> bool {
     listed.iter().any(|body| !matches!(body, ActionBody::Concede))
 }
@@ -1456,8 +1450,7 @@ fn keep_choice(samples: &mut Vec<f64>, choice: bool, took: f64) {
     }
 }
 
-/// Times `seat`'s `legal_actions` and returns whether it has a choice, read off the list the timed call
-/// returned once the clock has stopped.
+/// Times `seat`'s `legal_actions`; returns whether it has a choice, read once the clock has stopped.
 fn timed_listing(samples: &mut Samples, state: &GameState, seat: PlayerId) -> bool {
     let (took, listed) = seconds_with_result(|| legal_actions(state, seat));
     let choice = has_choice(&listed);
@@ -1473,8 +1466,7 @@ fn timed_duos_listing(samples: &mut Samples, state: &DuosState, seat: DuosSeat) 
     choice
 }
 
-/// Each seat's `legal_actions`, `view_for` and `combat_forecast` on one 1v1 state; the listing and the
-/// forecast count only for a seat with a choice, `view_for` for every seat, a waiting one's included.
+/// Each seat's listing, view and forecast on one 1v1 state; only the view counts a waiting seat.
 fn time_seats(samples: &mut Samples, state: &GameState) {
     for seat in PLAYER_IDS {
         let choice = timed_listing(samples, state, seat);
@@ -1489,8 +1481,8 @@ fn time_seats(samples: &mut Samples, state: &GameState) {
     }
 }
 
-/// `time_seats` for the four seats of one Duos state; the forecast is the seat's underlying duel's, kept
-/// by the Duos list, since the duel's own holds actions Duos refuses.
+/// `time_seats` for a Duos state. The Duos list decides for the forecast too: the duel's own holds
+/// actions Duos refuses.
 fn time_duos_seats(samples: &mut Samples, state: &DuosState) {
     for seat in DUOS_SEATS {
         let choice = timed_duos_listing(samples, state, seat);
@@ -1506,8 +1498,7 @@ fn time_duos_seats(samples: &mut Samples, state: &DuosState) {
     }
 }
 
-/// One pass: every state in order (`time_seats`, then `hash_state`, then `reduce` of each of `kept`'s
-/// actions), then the fold and its hash, then the same for the Duos states.
+/// One pass: each state (`time_seats`, `hash_state`, `reduce` of `kept`'s actions) and the fold, then Duos.
 fn timed_pass(corpus: &Corpus, kept: &[Vec<Action>], duos_kept: &[Vec<DuosAction>]) -> Result<Samples> {
     let mut samples = Samples::default();
     for (state, actions) in corpus.states.iter().zip(kept) {
@@ -2771,15 +2762,14 @@ mod tests {
         }
     }
 
-    /// What a waiting seat's call takes, in microseconds: its list is `Concede` alone (#9558).
+    /// A waiting seat's call, in microseconds.
     const WAITING_SEAT_US: f64 = 1.0;
 
-    /// The smallest of the twelve medians each repaired budget was set from (#9558), in microseconds, at this
-    /// binary's profile.
-    const SMALLEST_LEGAL_ACTIONS_US: f64 = if cfg!(debug_assertions) { 1.0 } else { 1.0 };
-    const SMALLEST_COMBAT_FORECAST_US: f64 = if cfg!(debug_assertions) { 1.0 } else { 1.0 };
-    const SMALLEST_DUOS_LEGAL_ACTIONS_US: f64 = if cfg!(debug_assertions) { 1.0 } else { 1.0 };
-    const SMALLEST_DUOS_COMBAT_FORECAST_US: f64 = if cfg!(debug_assertions) { 1.0 } else { 1.0 };
+    /// The smallest of the twelve medians each repaired budget was set from (#9558), in microseconds.
+    const SMALLEST_LEGAL_ACTIONS_US: f64 = if cfg!(debug_assertions) { 121.1 } else { 87.8 };
+    const SMALLEST_COMBAT_FORECAST_US: f64 = if cfg!(debug_assertions) { 211.6 } else { 148.4 };
+    const SMALLEST_DUOS_LEGAL_ACTIONS_US: f64 = if cfg!(debug_assertions) { 148.4 } else { 119.9 };
+    const SMALLEST_DUOS_COMBAT_FORECAST_US: f64 = if cfg!(debug_assertions) { 204.6 } else { 149.9 };
 
     /// A main-phase state of the hotseat fixture, and the seat that only waits in it.
     fn a_state_with_a_waiting_seat() -> (GameState, PlayerId) {
@@ -2858,8 +2848,7 @@ mod tests {
         assert_eq!(samples.duos_view_for.len(), DUOS_SEATS.len());
     }
 
-    /// Invented times stand in for the clock, sent through `keep_choice` as `time_seats` sends the real
-    /// ones: were waiting seats kept, the median would be one of theirs and ten times slower would pass.
+    /// Invented times go through `keep_choice`: were waiting seats kept, ten times slower would pass.
     #[test]
     fn ten_times_slower_real_lists_cross_each_repaired_budget() {
         register_all();
