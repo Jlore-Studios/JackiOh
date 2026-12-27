@@ -35144,6 +35144,13 @@
     "9523": {
       "action": "build",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-27T05:40:41Z",
+        "difficulty": "medium",
+        "provider": "claude-6",
+        "tier": "strong",
+        "why": "none of the rule's five lines holds: one option in apps/web/public/sw.js, one new web test and one README line, with no engine, AI, cross-crate design or migration"
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
