@@ -9,6 +9,7 @@ import {
   OAUTH_PROVIDER_LABELS,
   authConfig,
   authMessageOf,
+  linkableProviders,
   listIdentities,
   oauthProviders,
   startIdentityLink,
@@ -19,6 +20,7 @@ import {
 import { t, useLocale } from "../i18n/i18n.ts";
 import { forgetLinkAfterSignIn, linkAfterSignIn } from "../net/session.ts";
 import { Skeleton } from "../skeleton/Skeleton.tsx";
+import { usePageRestored } from "./pageRestored.ts";
 import { takeLinkResult } from "./redirect.ts";
 
 import "./two-step.css";
@@ -79,6 +81,8 @@ function LinkedPanel({ token, providers }: { token: string; providers: OAuthProv
   // R711000: a language switch redraws this panel, so the notice and the refusal are kept in English and worded when drawn.
   useLocale();
   const [phase, setPhase] = useState<Phase>({ kind: "loading" });
+  // R9324006: a provider that can't be linked has a row only on an account it already signs in to.
+  const [linkable] = useState(linkableProviders);
   const [attempt, setAttempt] = useState(0);
   const [busy, setBusy] = useState(false);
   const [result] = useState(takeLinkResult);
@@ -89,6 +93,11 @@ function LinkedPanel({ token, providers }: { token: string; providers: OAuthProv
   }, []);
   const [notice, setNotice] = useState<string | null>(result === "linked" ? "Linked. You can sign in with it now." : null);
   const [error, setError] = useState<string | null>(result === "failed" ? AUTH_MESSAGES.linkRefused : null);
+
+  // Leaving for a provider keeps `busy` set; Back can bring the page back still holding it.
+  usePageRestored(() => {
+    setBusy(false);
+  });
 
   useEffect(() => {
     let canceled = false;
@@ -163,6 +172,7 @@ function LinkedPanel({ token, providers }: { token: string; providers: OAuthProv
         ? providers.map((provider) => {
             const label = OAUTH_PROVIDER_LABELS[provider];
             const identity = phase.identities.find((entry) => entry.provider === provider);
+            if (identity === undefined && !linkable.includes(provider)) return null;
             // The provider refuses the last way in too; this only never offers it.
             const removable = identity !== undefined && phase.identities.length > 1;
             return (

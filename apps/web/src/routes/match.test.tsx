@@ -9,7 +9,7 @@ import type { ReactElement } from "react";
 import { registeredCatalog } from "@jackioh/engine";
 import type { ActionBody, PlayerView } from "@jackioh/shared";
 
-import { DISCONNECT_GRACE_SECONDS, MATCH_OVER_CLOSE_CODE, MULLIGAN_CLOCK_MS, POST_GAME_FRAME_VERSION, RANK_STREAK_FLAME_LENGTH as N, SEAT_TAKEN_CLOSE_CODE, SERIES_MAX_GAMES, SERIES_POLL_SECONDS, SERIES_WINS_NEEDED, TURN_CLOCK_MS } from "@jackioh/server-config";
+import { DISCONNECT_GRACE_SECONDS, MATCH_OVER_CLOSE_CODE, MULLIGAN_CLOCK_MS, POST_GAME_FRAME_VERSION, RANK_STREAK_FLAME_LENGTH as N, SEAT_TAKEN_CLOSE_CODE, SERIES_MAX_GAMES, SERIES_POLL_SECONDS, SERIES_WINS_NEEDED, TURN_CLOCK_MS, WS_CLOSE_ACCOUNT_FULL, WS_CLOSE_ADDRESS_FULL, WS_CLOSE_NOT_FOUND } from "@jackioh/server-config";
 
 import { setAudioEngineForTests } from "../audio/engine.ts";
 import { resetAudioSettingsForTests } from "../audio/settings.ts";
@@ -47,7 +47,8 @@ import { pressBack } from "../test/history.ts";
 import { foldedReplaySteps } from "../test/replay.ts";
 import { signIn } from "../test/stubServer.ts";
 import { settle } from "../test/settle.ts";
-import { readSheet } from "../test/setup.ts";
+import { restoreWakeLock, stubWakeLock, type WakeLockStub } from "../test/wakeLock.ts";
+import { readSheet, resetVisibility, setVisibility } from "../test/setup.ts";
 import { expectSkeleton } from "../test/skeleton.ts";
 import { SKELETON_DELAY_MS } from "../skeleton/Skeleton.tsx";
 import { navTestid } from "./nav.tsx";
@@ -202,7 +203,7 @@ describe("the networked board", () => {
     expect(vi.mocked(navigate)).toHaveBeenCalledWith("/play");
   });
 
-  it("R9058000 a refused match offers Back to Play, and a refusal mid-game says Head back to Play", () => {
+  it("R9058000 a refused match offers Back to Play, and a refusal mid-game says Head back to Play", async () => {
     const logged = vi.spyOn(console, "error").mockImplementation(() => undefined);
     onTestFinished(() => {
       logged.mockRestore();
@@ -215,6 +216,8 @@ describe("the networked board", () => {
 
     render(<MatchRoute matchId="m-1" token="tok" socketFactory={socketFactory} />);
     refuse();
+    // R9575000: the account is read first, and names no match here.
+    await screen.findByTestId("match-refused");
     expect(within(screen.getByTestId("match-connecting")).getByRole("link", { name: "Back to Play" })).toHaveAttribute("href", "/play");
     cleanup();
 
@@ -695,7 +698,7 @@ describe("R439 the turn clock's last 30 seconds beside End turn", () => {
   });
 });
 
-/** `WS_CLOSE.forbidden` in crates/server/src/actor/ws_server.rs (R148): a refusal, never retried. */
+/** `WS_CLOSE.forbidden` in crates/server/src/actor/ws_server.rs (R148): a refusal, final unless the account still names the match (R9575000). */
 const FORBIDDEN_CLOSE = 4403;
 
 // des-4, des-10, str-1: what a player reads around the online board. The ids, the socket URL and
@@ -750,19 +753,44 @@ describe("the match screen in a player's words", () => {
     expect(screen.getByTestId("match-status")).toBeInTheDocument();
   });
 
-  it("says a refused match isn't available, and keeps the server's reason for the console", () => {
+  it("says a refused match isn't available, and keeps the server's reason for the console", async () => {
     const logged = vi.spyOn(console, "error").mockImplementation(() => undefined);
     try {
       render(<MatchRoute matchId="m-1" token="tok" socketFactory={socketFactory} />);
       act(() => {
         live().onclose?.({ code: FORBIDDEN_CLOSE, reason: "not a participant in this match", wasClean: true });
       });
-      expect(screen.getByTestId("match-refused")).toHaveTextContent("This match isn't available.");
+      // R9575000: the account is read first, and names no match here.
+      expect(await screen.findByTestId("match-refused")).toHaveTextContent("This match isn't available.");
       expect(screen.getByTestId("match-connecting").textContent).not.toMatch(/not a participant|socket/);
       expect(logged.mock.calls.flat().join(" ")).toMatch(/not a participant in this match/);
     } finally {
       logged.mockRestore();
     }
+  });
+
+  it("R9575000 a refused match the account still names keeps joining, and opens on the next socket", async () => {
+    const asked: string[] = [];
+    vi.stubGlobal(
+      "fetch",
+      vi.fn((input: unknown) => {
+        asked.push(String(input));
+        const body = JSON.stringify({ currentMatchId: "m-1" });
+        return Promise.resolve({ ok: true, status: 200, text: () => Promise.resolve(body) } as unknown as Response);
+      }),
+    );
+    render(<MatchRoute matchId="m-1" token="tok" socketFactory={socketFactory} />);
+    act(() => {
+      live().onclose?.({ code: WS_CLOSE_NOT_FOUND, reason: "no such match", wasClean: true });
+    });
+    expect(screen.queryByTestId("match-refused")).toBeNull();
+    expect(screen.getByTestId("match-connecting")).toHaveTextContent("Joining the match…");
+    await waitFor(() => {
+      expect(sockets).toHaveLength(2);
+    });
+    expect(asked.some((url) => url.endsWith("/api/auth/me"))).toBe(true);
+    attach();
+    expect(screen.getByTestId("hero-you")).toBeInTheDocument();
   });
 
   it("#1599 a match voided before the first view says it is gone and offers Back to Play, not Joining", () => {
@@ -2228,6 +2256,30 @@ describe("a match voided mid-game (#1899)", () => {
   });
 });
 
+describe("R9577001 a seat the server has no room for yet", () => {
+  const refuse = (code: number): void => {
+    act(() => {
+      live().onclose?.({ code, reason: "too many", wasClean: true });
+    });
+  };
+
+  it("R9577001 says what happened before the first view, instead of Reconnecting…", () => {
+    render(<MatchRoute matchId="m-1" token="tok" socketFactory={socketFactory} />);
+    refuse(WS_CLOSE_ADDRESS_FULL);
+    expect(screen.getByTestId("match-connecting")).toHaveTextContent("Too many players are connected from your network");
+    expect(screen.getByTestId("match-connecting")).not.toHaveTextContent("Reconnecting…");
+    expect(screen.getByTestId("match-reconnect")).toHaveTextContent("Reconnect now");
+  });
+
+  it("R9577001 says what happened on a live board, instead of Reconnecting…", () => {
+    render(<MatchRoute matchId="m-1" token="tok" socketFactory={socketFactory} />);
+    attach({ legal: [{ type: "endTurn" }] });
+    refuse(WS_CLOSE_ACCOUNT_FULL);
+    expect(screen.getByTestId("match-status")).toHaveTextContent("Too many tabs or devices are connected to your account");
+    expect(screen.getByTestId("match-status")).not.toHaveTextContent("Reconnecting…");
+  });
+});
+
 describe("R7097000 an emote picked while the match socket is down", () => {
   const emoteFrames = (): Record<string, unknown>[] => live().frames().filter((frame) => frame.type === "emote");
 
@@ -3183,5 +3235,92 @@ describe("R8940000 an online match's record", () => {
     render(<MatchRoute matchId="m-1" token="tok" socketFactory={socketFactory} />);
     attach({ view: baseView({ viewer: "p1", result: { winner: "p2", reason: "disconnect" } }) });
     expect(readPlayerStats()).toMatchObject({ games: 1, losses: 1 });
+  });
+});
+
+describe("R9562000 a live match keeps the phone's screen on", () => {
+  const OVER = baseView({ viewer: "p1", active: "p1", result: { winner: "p1", reason: "hero-death" } });
+  let lock: WakeLockStub;
+
+  beforeEach(() => {
+    lock = stubWakeLock();
+  });
+
+  afterEach(() => {
+    restoreWakeLock();
+    resetVisibility();
+  });
+
+  function mount(): () => void {
+    return render(<MatchRoute matchId="m-1" token="tok" socketFactory={socketFactory} />).unmount;
+  }
+  async function hideAndShow(): Promise<void> {
+    act(() => {
+      setVisibility("hidden");
+    });
+    act(() => {
+      setVisibility("visible");
+    });
+    await settle();
+  }
+  async function closedBy(code: number): Promise<void> {
+    act(() => {
+      live().onclose?.({ code, reason: "", wasClean: true });
+    });
+    await settle();
+  }
+
+  it("R9562000 a live match holds one lock until its result, and showing the page after it asks nothing", async () => {
+    mount();
+    await settle();
+    expect(lock.requests()).toBe(0);
+    attach();
+    pushView(baseView({ viewer: "p1", active: "p2" }));
+    await settle();
+    expect(lock.requests()).toBe(1);
+    expect(lock.live()).toBe(1);
+
+    await hideAndShow();
+    expect(lock.requests()).toBe(2);
+    expect(lock.live()).toBe(1);
+
+    pushView(OVER);
+    await settle();
+    expect(lock.live()).toBe(0);
+    await hideAndShow();
+    expect(lock.requests()).toBe(2);
+  });
+
+  it("R9562000 a refused socket or leaving the match releases the lock", async () => {
+    mount();
+    attach();
+    await settle();
+    expect(lock.live()).toBe(1);
+    await closedBy(FORBIDDEN_CLOSE);
+    expect(lock.live()).toBe(0);
+    cleanup();
+
+    const leave = mount();
+    attach();
+    await settle();
+    expect(lock.live()).toBe(1);
+    leave();
+    expect(lock.live()).toBe(0);
+    expect(lock.requests()).toBe(2);
+  });
+
+  it("R9562000 a seat taken by another device releases the lock, and Play here takes it back", async () => {
+    mount();
+    attach();
+    await settle();
+    await closedBy(SEAT_TAKEN_CLOSE_CODE);
+    expect(lock.live()).toBe(0);
+    await hideAndShow();
+    expect(lock.requests()).toBe(1);
+
+    fireEvent.click(screen.getByTestId("match-play-here"));
+    await settle();
+    expect(lock.requests()).toBe(2);
+    expect(lock.live()).toBe(1);
   });
 });

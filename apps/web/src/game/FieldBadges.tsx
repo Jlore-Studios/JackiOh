@@ -17,7 +17,7 @@
 // (CLAUDE.md rule 7): the control is `ActivateControls`, which decides nothing, and the marks are the
 // face's own (`KeywordIcons`' markup, which cards.css styles by class). Card.tsx renders it only for a
 // field card on the phone layout (`usePhonePortrait`); every other card keeps both on its face. R8394000: the Durability mark
-// (`BoardMarks`) rides beside them, outside the measure and the fold. R9491000: the Death icon is not here: every layout
+// (`BoardMarks`) and R9659001's attacks left ride beside them, outside the measure and the fold. R9491000: the Death icon is not here: every layout
 // draws it on the face, on the card's bottom edge (MinionFace.tsx).
 
 import { useLayoutEffect, useRef, useState, type ReactElement } from "react";
@@ -26,7 +26,7 @@ import { keywordKey, type CardView, type Keyword, type UnitView } from "@jackioh
 
 import { KEYWORD_MARK } from "../cards/index.ts";
 import { formatNumber } from "../i18n/i18n.ts";
-import { BoardMarks, boardMarksOf } from "../cards/BoardMarks.tsx";
+import { BoardMarks, boardMarksOf, hasBoardMarks } from "../cards/BoardMarks.tsx";
 import { keywordChips } from "../cards/MinionFace.tsx";
 import ActivateControls from "./ActivateControl.tsx";
 import FoldedKeywords from "./FoldedKeywords.tsx";
@@ -73,9 +73,8 @@ export default function FieldBadges(props: FieldBadgesProps): ReactElement | nul
   const { shown, folded } = keywordChips(keywords, unit?.armor ?? 0);
   const activations = (card.activations ?? []).length;
   // R8394000: no chips.
-  const marks = boardMarksOf(keywords, props.words);
-  const hasMarks = marks.durability !== null;
-  if (activations === 0 && shown.length === 0 && folded.length === 0 && !hasMarks) return null;
+  const marks = boardMarksOf(keywords, props.words, unit?.attacks);
+  if (activations === 0 && shown.length === 0 && folded.length === 0 && !hasBoardMarks(marks)) return null;
   const chips = [...shown, ...folded];
   // Keyed by what it draws, by the card's position (a DEF card's room is shorter, board.css) and by R9491000's raised name plate (a
   // Death unit with Armor, whose room is shorter too), so a change of any starts a fresh measure.

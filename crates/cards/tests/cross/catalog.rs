@@ -3916,6 +3916,22 @@ const BATTLEGROUNDS: &[SpecRow] = &[
     row("26", "Plagiarized: Version History", c(4), T::Unit, &[G::Plagiarized], R::Epic, st(3, 4), st(6, 8)),
     row("27", "Coupon Clipper", c(3), T::Unit, &[], R::Common, st(2, 3), st(4, 6)),
     row("28", "Exchange Student", c(5), T::Unit, &[], R::Epic, st(4, 4), st(8, 8)),
+    row("29", "Ultra Capacitor", c(1), T::Unit, &[], R::Common, st(2, 3), st(4, 6)),
+    row("30", "RR-5000", c(2), T::Unit, &[], R::Rare, st(2, 4), st(4, 8)),
+    row("31", "Starfleet Commander", c(4), T::Unit, &[G::Human], R::Legendary, st(5, 6), st(10, 12)),
+    row("32", "A Wee Whelp", c(1), T::Unit, &[], R::Common, st(2, 1), st(4, 2)),
+    row("33", "Corpse Eater", c(4), T::Unit, &[], R::Epic, st(2, 3), st(4, 6)),
+    row("34", "Vicious Fledgeling", c(1), T::Unit, &[], R::Rare, st(3, 3), st(6, 6)),
+    row("35", "Twin Tyrant", c(3), T::Unit, &[], R::Common, st(5, 9), st(10, 18)),
+    row("36", "Mulch Muncher", c(6), T::Unit, &[], R::Rare, st(4, 4), st(8, 8)),
+    row("37", "High Evolutionary", c(3), T::Unit, &[], R::Legendary, st(7, 7), st(14, 14)),
+    row("38", "Blackclaw", c(4), T::Unit, &[], R::Epic, st(6, 16), st(12, 32)),
+    row("39", "Litter Runt", c(2), T::Unit, &[], R::Common, st(1, 2), st(2, 4)),
+    row("39.1", "Runt", c(1), T::Unit, &[G::Token], R::Token, st(1, 1), st(2, 2)),
+    row("40", "Alpha's Understudy", c(3), T::Unit, &[], R::Rare, st(2, 3), st(4, 6)),
+    row("41", "Apex Committee", c(5), T::Unit, &[], R::Epic, st(5, 6), st(10, 12)),
+    row("42", "Salvage Tug", c(3), T::Unit, &[], R::Rare, st(2, 3), st(4, 6)),
+    row("43", "Keel Layer", c(5), T::Unit, &[], R::Epic, st(4, 6), st(8, 12)),
 ];
 
 const FIXTURES: &[(SetName, &[SpecRow])] = &[

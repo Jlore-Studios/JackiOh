@@ -67,7 +67,7 @@ static. Two things hold it, as in the other pure crates:
   registry judges an offer against the shipped catalog; the practice session names a kept game's catalog as they do),
   the run (a dungeon run's fight report, R2706000) and, behind the off-by-default `ts` feature, `ts-rs`. None of
   them takes it.
-- `clippy.toml` is the other four pure crates' byte for byte (`crates/tools/tests/acceptance.rs` holds
+- `clippy.toml` is the other four pure crates' byte for byte (`crates/scans/tests/acceptance.rs` holds
   the five the same and runs clippy over a fixture that uses each entry once). CI's `cargo clippy
   --workspace --all-targets -- -D warnings` fails a use anywhere in the crate, tests included.
 
@@ -197,7 +197,7 @@ never state, so a hidden card cannot be named by it.
   `data/zh-CN.json` (English sentence to words; a key with `{name}` tokens also matches a finished sentence,
   as the engine's quest texts arrive); the web's UI strings stay in `apps/web/src/i18n/`.
 - **What the rules box prints** is decided here too: `text` (the whole), `short` (a card's short form, issues
-  #814 and #1017: `data/short-forms.json`), `summit` (the Summit's header and the next Ascent line), `questBox`
+  #814 and #1017: `data/short-forms.json`, whose `names` say which card each shortened name links, R9650000), `summit` (the Summit's header and the next Ascent line), `questBox`
   (a Quest's one stage, R2450000) and `clamp`. Whether the text fits its box is the client's layout.
 - **A Heroic face** (R8395000) prints its `Heroic:` line and not its options' lines, except the lines of the
   options a card on the field kept (`InPlay.heroic`, R5865403). The words of the others are `heroicOptions` (a
@@ -590,7 +590,7 @@ OrderedDataStore and a MemoryStore and calls the same code through `ranked::appl
 | `glicko2` | the hidden rating: `glicko2_period`, `rate_game_scored`, `widen_for_promotions`, Glickman's steps in his order | R603, R1843004, R1560000 |
 | `ladder` | the visible ladder: `place_of`, `percentile_of`, `target_ladder`, `pip_delta`, `apply_ranked_game`, `jlorious_order`, `visible_rank`, `peak_badge` and the shapes `SeasonRank`, `Standing`, `VisibleRank`, `PeakBadge`, `Ladder` | R605 to R608, R2778000 |
 | `season` | `season_id_of`, `plan_season` (which season a build plays in, from the seasons that exist and the time), `soft_reset` | R609 |
-| `game` | `decide(&RateGameInput) -> RatedDecision`: one rated game, as data | R603 to R611, R640000, R672, R1560000, R1843004, R3074001 |
+| `game` | `decide(&RateGameInput) -> RatedDecision`: one rated game, as data; `rated_sides` and `decide_among`, for a ladder read in part | R603 to R611, R640000, R672, R1560000, R1843004, R3074001 |
 | `board` | `SeasonStanding`, `RatingRecord`, `sort_key`: the leaderboard's integer | R608, R612, R1436, R3074001 |
 
 - **`decide`** takes `ratings, result, season, now_ms` as one `RateGameInput`: the ladder's standings (every
@@ -600,6 +600,9 @@ OrderedDataStore and a MemoryStore and calls the same code through `ranked::appl
   bystanders' Jlorious peaks, the people who may be owed the Jlorious card back, and the rating records. It reads no
   store, clock or environment, and its floating point is the server's own to the bit (same functions, same order of
   operations): ratings are stored.
+- **`decide_among`** is `decide` for a host that does not read the whole ladder (#9579): `standings` holds both sides'
+  rows and every row from `jlorious_floor()` up, and a `PlacedCounts` per side says how that side's new rating
+  (`rated_sides`) compares to the placed rows left out. It answers as `decide` does over the whole ladder.
 - **The season's dates come in.** `plan_season(seasons, patch_version, now_ms)` names the season and when it starts;
   the first season of all resets nothing, every later one soft-resets each ladder's rated players (`soft_reset`) in
   the transaction that creates it. Seasons are the only thing that ages a rating: there is no separate decay, only
@@ -926,7 +929,7 @@ with no seat acting (R4848000). `HOST_FUZZ_SEEDS` matches per machine run on eve
 `daily_host_fuzz_sweep` plays `HOST_FUZZ_DAILY_SEEDS`; to rerun one failing seed, set
 `REPRO = Some((Machine::Duel, <seed>))` (or `Duos`) in the file, as the failure's text says, and run `cargo test -p
 jackioh-shared --features jackioh-engine/testkit --test shared host_soak::repro`. The files under `tests/` are
-modules of the one binary `tests/shared.rs`; a new file is declared there, which `crates/tools/tests/acceptance.rs`
+modules of the one binary `tests/shared.rs`; a new file is declared there, which `crates/scans/tests/acceptance.rs`
 checks (#4610). The practice session's, `tests/practice.rs` (played on the real catalog with a `Session`
 standing in for a host). The ranked ladder's: `tests/glicko2.rs`, `tests/ladder.rs` and `tests/season.rs` (moved from the server's API tests
 with the maths), `tests/board.rs` (the sort key) and `tests/ranked_game.rs` (`decide` and its JSON calls). The `ts` feature writes the types that cross to

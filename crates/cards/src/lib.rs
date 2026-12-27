@@ -61,6 +61,9 @@ pub mod ky_test_bank;
 /// Stinkyscape #4.2 KY's Last Exam's problem bank (R1870002).
 pub mod ky_last_exam_bank;
 
+/// R9253003: the Beasts of the Battlegrounds mode, by card.
+pub mod battlegrounds_beasts;
+
 pub mod census;
 
 /// R7619000: "The first time …, …", once a stay on the field.
@@ -80,6 +83,9 @@ pub use history::{
     catalog_at, catalog_defs_at, has_script_at, resolve_kept_key, shipped_catalog, shipped_versions,
     snapshot_defs_at,
 };
+
+/// R9533000: the 10 highest adjusted win rates of the last two major lines, frozen.
+pub mod top_win_rates;
 
 /// R1367000: the card patch history as a card's stats window reads it, and R4675000: as each card's
 /// play versions.
@@ -175,6 +181,7 @@ pub fn register_all() {
         jackioh_engine::catalog::register_past_versions(jackioh_engine::catalog::PastVersions {
             ids: history::past_ids,
             def: history::past_def,
+            defs: history::own_past_defs,
             kept: history::past_scripts,
             record: history::record_at,
             lists: history::card_lists_at,

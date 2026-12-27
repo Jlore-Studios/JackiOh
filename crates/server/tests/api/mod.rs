@@ -3,6 +3,7 @@
 pub mod account;
 pub mod admin;
 pub mod admin_daily;
+pub mod amplify_auth;
 pub mod auth;
 pub mod battlegrounds;
 pub mod battlegrounds_lobbies;
@@ -27,6 +28,7 @@ pub mod cors;
 pub mod cosmetic_packs;
 pub mod cosmetics;
 pub mod daily;
+pub mod db_pool;
 pub mod decks;
 pub mod dependencies;
 pub mod dev;

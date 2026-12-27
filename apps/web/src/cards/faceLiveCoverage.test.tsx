@@ -187,6 +187,12 @@ function attrOf(root: Element, selector: string, attr: string, field: string): s
   return node.getAttribute(attr);
 }
 
+/** A Discover of one card from its own definition, keyed by `option`: its place, or its past id. */
+function pastOffer(option: string): NonNullable<PlayerView["pending"]> {
+  const face = def("core-013");
+  return pendingFor("discover", [{ key: `mode:${option}`, label: face.name, defId: face.id, face }], { prompt: "Discover a card" });
+}
+
 const ROWS: Row[] = [
   {
     source: "FaceSource",
@@ -691,6 +697,22 @@ const ROWS: Row[] = [
     },
   },
   {
+    // R9534000: a prompt's option alone carries it: any other past card's version is in its id.
+    source: "InPlay",
+    field: "past",
+    target: "prompt-option-mode:offer-0",
+    surface: "board",
+    strip: (view) => {
+      view.pending = pastOffer("offer-0");
+    },
+    expectPresent: () => {
+      expect(document.querySelector("[data-testid^='prompt-option-mode:'] .card-name-version")?.textContent, "past").toBe("[v0.6.7b]");
+    },
+    render: (view) => {
+      render(withCatalog(<Prompt view={{ ...view, pending: view.pending ?? pastOffer("core-013@v0.6.7b") }} onAction={vi.fn()} />));
+    },
+  },
+  {
     source: "InPlay",
     field: "marks",
     target: "h-max",
@@ -742,6 +764,20 @@ const ROWS: Row[] = [
       const granted = previewOf(cardRoot("u-max")).querySelector(".cf-text-granted");
       if (granted === null) throw new Error("grants: no granted line in the hover preview");
       expect(granted.textContent, "grants").toContain("Deal 1 damage to the enemy hero.");
+    },
+  },
+  {
+    source: "InPlay",
+    field: "attacks",
+    target: "u-max",
+    surface: "sheet",
+    strip: (view) => {
+      delete findUnit(view, "u-max").attacks;
+    },
+    expectPresent: () => {
+      const line = sheetOf(cardRoot("u-max")).querySelector('[data-state="attacks"]');
+      if (line === null) throw new Error("attacks: no attacks line in the inspect sheet");
+      expect(line.textContent, "attacks").toContain("Attacks left: 3 of 6");
     },
   },
   {
@@ -1001,6 +1037,7 @@ function maxedView(): PlayerView {
           tuning: { attack: 2, health: -1 },
           marks: [STEAL],
           tallies: [{ defId: "core-002", value: 1, goal: 2 }],
+          attacks: { left: 3, of: 6 },
           attackReason: "It is asleep.",
           switchReason: "It moved.",
           grants: ["Deal 1 damage to the enemy hero."],

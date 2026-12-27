@@ -4,11 +4,13 @@
 //!   or not; one open to each friend at a time (`already_challenged`). It reserves nothing and lapses
 //!   after `DAILY_CHALLENGE_TTL_DAYS`. A block or unfriending cancels it (R3727007).
 //! - `POST /api/daily/challenges/:id/accept` `{mode, deckId?, leanSet?}`: its friend starts the game
-//!   with their own deck; `…/:id/decline` and `DELETE …/:id` close it.
+//!   with their own deck, and the same friend's accept sent again answers that game (R9566000);
+//!   `…/:id/decline` and `DELETE …/:id` close it.
 //! - `POST /api/daily/seeks` `{mode, perMoveDays, …}`: pairs at once with the oldest open seek of the
 //!   same mode and time from someone else (no rating window while daily games are unranked, never a
 //!   ladder bot: R1452's fallback is the live queue's), or else waits up to `DAILY_SEEK_TTL_DAYS`;
-//!   `DELETE /api/daily/seeks/:id` cancels it.
+//!   `DELETE /api/daily/seeks/:id` cancels it. R9566000: an optional `Idempotency-Key`, so a seek sent
+//!   again with it answers the game or the seek it made.
 //!
 //! An account holds at most `DAILY_MAX_ACTIVE_GAMES` running games, open seeks and sent challenges
 //! together (`daily_full`), and none is a seat of R1523000's ledger (R3727004). Each is counted again in
@@ -31,6 +33,7 @@ use crate::config::{
 };
 use crate::daily::games::{NewDaily, prepare_daily, settle_overdue};
 use crate::db::store::{DailyInviteKind, DailyInviteRow, DailyInviteState, ProfileStatus, QueueMode, Tx};
+use crate::economy::idempotency::{RequestKey, keep_as, replayed};
 use crate::notifications::store::NotificationKind;
 use crate::notifications::{Notice, mark_subject, notify};
 use crate::social::friends::are_friends;
@@ -39,6 +42,9 @@ use crate::social::{created, no_content, not_found, param, refused};
 use jackioh_engine::FormatPick;
 use jackioh_shared::formats::resolve_format;
 use jackioh_shared::host::daily::is_daily_time;
+
+/// The status a seek answers, and its key keeps (R9566000).
+const CREATED: u16 = 201;
 
 fn time_of(body: &Value) -> Option<i32> {
     body.get("perMoveDays")
@@ -102,9 +108,9 @@ async fn has_room(app: &Arc<App>, profile_id: &str, now: i64) -> Result<bool, Ap
 }
 
 /// R3727004, #3842: the same question in the transaction that writes the challenge, seek or game,
-/// under the account's daily lock: simultaneous requests count in turn what the earlier ones wrote.
+/// whose caller took the account's daily lock: simultaneous requests count in turn what the earlier ones
+/// wrote.
 async fn has_room_locked(tx: &mut Tx<'_>, profile_id: &str, now: i64) -> Result<bool, ApiError> {
-    tx.daily_lock_account(profile_id).await?;
     let held = tx.daily_active_count(profile_id, now).await?;
     Ok(held < i64::from(DAILY_MAX_ACTIVE_GAMES))
 }
@@ -217,6 +223,7 @@ pub async fn challenge(app: &Arc<App>, req: Req) -> ApiResult {
         return Err(not_found("that player isn't your friend"));
     }
     // R3727004, #3842: as `has_room_locked`.
+    tx.daily_lock_account(&me).await?;
     if !has_room_locked(&mut tx, &me, now).await? {
         tx.commit().await?;
         return full();
@@ -230,7 +237,7 @@ pub async fn challenge(app: &Arc<App>, req: Req) -> ApiResult {
         );
     }
     tx.commit().await?;
-    push_social(app, &[&me, &friend_id]).await;
+    push_social(app, &[&me, &friend_id]);
     tracing::info!(event = "daily.challenged", challengeId = %row.id, mode = ?mode, perMoveDays = days);
     notify(
         app,
@@ -249,21 +256,47 @@ async fn open_challenge(
     now: i64,
     mine: impl Fn(&DailyInviteRow) -> bool,
 ) -> Result<DailyInviteRow, ApiError> {
+    open_of(invite_of(app, req).await?, now, mine)
+}
+
+async fn invite_of(app: &App, req: &Req) -> Result<Option<DailyInviteRow>, ApiError> {
     let id = param(req, "id");
     let mut tx = app.db.begin(None).await?;
     let row = tx.daily_invites_get(&id).await?;
     tx.commit().await?;
+    Ok(row)
+}
+
+fn open_of(
+    row: Option<DailyInviteRow>,
+    now: i64,
+    mine: impl Fn(&DailyInviteRow) -> bool,
+) -> Result<DailyInviteRow, ApiError> {
     row.filter(|row| row.state == DailyInviteState::Open && row.expires_at > now && mine(row))
         .ok_or_else(|| not_found("no such daily challenge"))
+}
+
+/// R9566000: the game a challenge sent to `me` started when they accepted it.
+fn accepted_game<'a>(row: Option<&'a DailyInviteRow>, me: &str) -> Option<&'a str> {
+    row.filter(|row| {
+        row.kind == DailyInviteKind::Challenge
+            && row.state == DailyInviteState::Accepted
+            && row.to_profile.as_deref() == Some(me)
+    })
+    .and_then(|row| row.match_id.as_deref())
 }
 
 pub async fn accept(app: &Arc<App>, req: Req) -> ApiResult {
     let me = caller_profile(&req)?.id;
     let now = app.daily.now();
-    let invite = open_challenge(app, &req, now, |row| {
+    let row = invite_of(app, &req).await?;
+    // R9566000: sent again after its game began, whatever changed since.
+    if let Some(match_id) = accepted_game(row.as_ref(), &me) {
+        return Ok(created(json!({ "matchId": match_id })));
+    }
+    let invite = open_of(row, now, |row| {
         row.kind == DailyInviteKind::Challenge && row.to_profile.as_deref() == Some(me.as_str())
-    })
-    .await?;
+    })?;
     let (choice, mode, _) = match asked(&req.body, false)? {
         Ok(asked) => asked,
         Err(refusal) => return refusal,
@@ -282,6 +315,13 @@ pub async fn accept(app: &Arc<App>, req: Req) -> ApiResult {
     // Prepared first, written in the accept's transaction: a failed start leaves the challenge open.
     let game = prepare_between(app, &invite, new_uuid(), &me, &frozen, now).await?;
     let mut tx = app.db.begin(Some(&me)).await?;
+    // R9566000: under the lock, so of two accepts at once the second answers the first's game.
+    tx.daily_lock_account(&me).await?;
+    let row = tx.daily_invites_get(&invite.id).await?;
+    if let Some(match_id) = accepted_game(row.as_ref(), &me) {
+        tx.commit().await?;
+        return Ok(created(json!({ "matchId": match_id })));
+    }
     // R1689000: still friends as it starts.
     if !are_friends(&mut tx, &me, &invite.from_profile).await? {
         tx.commit().await?;
@@ -311,7 +351,7 @@ pub async fn accept(app: &Arc<App>, req: Req) -> ApiResult {
     tx.commit().await?;
     game.started();
     let match_id = game.match_id().to_string();
-    push_social(app, &[&me, &invite.from_profile]).await;
+    push_social(app, &[&me, &invite.from_profile]);
     crate::daily::notify::after_move(app, &[&me, &invite.from_profile]);
     notify(
         app,
@@ -353,7 +393,7 @@ async fn close(
     }
     let mut told = vec![invite.from_profile.as_str()];
     told.extend(invite.to_profile.as_deref());
-    push_social(app, &told).await;
+    push_social(app, &told);
     // R4039000: a decline is told to the challenger, a cancel to nobody.
     if state == DailyInviteState::Declined {
         notify(
@@ -396,10 +436,25 @@ pub async fn cancel_seek(app: &Arc<App>, req: Req) -> ApiResult {
     .await
 }
 
+/// The route a daily seek's `Idempotency-Key` belongs to (R9566000).
+const SEEK_ROUTE: &str = "/api/daily/seeks";
+
 /// `POST /api/daily/seeks`: `201 {matchId}` when it paired at once, else `201 {seekId}`; the waiting
-/// seek's claim and the game commit together (R5440000).
+/// seek's claim and the game commit together (R5440000). R9566000: the answer is kept under the request's
+/// `Idempotency-Key` in the transaction that writes the game or the seek; the key is read before every
+/// check, since what the first send made may now fill the cap, and again under the account's lock, so two
+/// sends at once make one.
 pub async fn seek(app: &Arc<App>, req: Req) -> ApiResult {
     let me = caller_profile(&req)?.id;
+    let request = RequestKey::of(app, &req, SEEK_ROUTE)?;
+    if request.is_some() {
+        let mut tx = app.db.begin(Some(&me)).await?;
+        let kept = replayed::<Value>(&mut tx, &me, request.as_ref()).await?;
+        tx.commit().await?;
+        if let Some(kept) = kept {
+            return kept.answer();
+        }
+    }
     let (choice, mode, days) = match asked(&req.body, true)? {
         Ok(asked) => asked,
         Err(refusal) => return refusal,
@@ -421,6 +476,11 @@ pub async fn seek(app: &Arc<App>, req: Req) -> ApiResult {
         let Some(other) = waiting else { break };
         let game = prepare_between(app, &other, new_uuid(), &me, &frozen, now).await?;
         let mut tx = app.db.begin(Some(&me)).await?;
+        tx.daily_lock_account(&me).await?;
+        if let Some(kept) = replayed::<Value>(&mut tx, &me, request.as_ref()).await? {
+            tx.commit().await?;
+            return kept.answer();
+        }
         // R3727004, #3842: as `has_room_locked`, before anything is claimed.
         if !has_room_locked(&mut tx, &me, now).await? {
             tx.commit().await?;
@@ -441,10 +501,12 @@ pub async fn seek(app: &Arc<App>, req: Req) -> ApiResult {
             continue;
         }
         game.create(&mut tx).await?;
+        let match_id = game.match_id().to_string();
+        let answer = json!({ "matchId": match_id });
+        keep_as(&mut tx, &me, request.as_ref(), CREATED, &answer).await?;
         tx.commit().await?;
         game.started();
-        let match_id = game.match_id().to_string();
-        push_social(app, &[&me, &other.from_profile]).await;
+        push_social(app, &[&me, &other.from_profile]);
         crate::daily::notify::after_move(app, &[&me, &other.from_profile]);
         // R4039000: the seeker who waited is told the game began.
         notify(
@@ -457,7 +519,7 @@ pub async fn seek(app: &Arc<App>, req: Req) -> ApiResult {
             )],
         )
         .await;
-        return Ok(created(json!({ "matchId": match_id })));
+        return Ok(created(answer));
     }
     let row = DailyInviteRow {
         id: new_uuid(),
@@ -473,12 +535,21 @@ pub async fn seek(app: &Arc<App>, req: Req) -> ApiResult {
         expires_at: now + DAILY_SEEK_TTL_DAYS * MS_PER_DAY,
     };
     let mut tx = app.db.begin(Some(&me)).await?;
+    tx.daily_lock_account(&me).await?;
+    if let Some(kept) = replayed::<Value>(&mut tx, &me, request.as_ref()).await? {
+        tx.commit().await?;
+        return kept.answer();
+    }
     // R3727004, #3842: as `has_room_locked`.
     if !has_room_locked(&mut tx, &me, now).await? {
         tx.commit().await?;
         return full();
     }
     let opened = tx.daily_invites_create(&row, now).await?;
+    let answer = json!({ "seekId": row.id });
+    if opened {
+        keep_as(&mut tx, &me, request.as_ref(), CREATED, &answer).await?;
+    }
     tx.commit().await?;
     if !opened {
         return refused(
@@ -487,6 +558,6 @@ pub async fn seek(app: &Arc<App>, req: Req) -> ApiResult {
             "You're already looking for a daily game like that one.",
         );
     }
-    push_social(app, &[&me]).await;
-    Ok(created(json!({ "seekId": row.id })))
+    push_social(app, &[&me]);
+    Ok(created(answer))
 }

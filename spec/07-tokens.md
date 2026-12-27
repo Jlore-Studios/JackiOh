@@ -295,7 +295,7 @@ The Vainglorious set's tokens ([[§8.16]], "VG #N" Vainglorious card N) were in 
 | Top Mobile Loser | 4.1 | 1 | Unit, CN | 1/1, Only Legendary and Mythic cards can attack this (printed Legendary) | 2/2, Only Mythic cards can attack this | VG #4 (its play, held for the designer's text, VG4; a Radiant one on its Radiant face) |
 | Jungle Mobile Loser | 4.2 | 1 | Unit, CN | 1/1, Can't attack, Poisonous; End of turn: Attack the Pareto Optimal enemy (printed Legendary) | 2/2, Can't attack, Pierce, Poisonous; End of turn: Attack the Pareto Optimal enemy | VG #4 and VG #164 |
 | Mid Mobile Loser | 4.3 | 1 | Unit, CN | 1/1, Cry: Flip a coin. Heads, spend ICE on the game; tails, spend Glory. Gain it (printed Legendary) | 2/2, Cry: Flip a coin. Heads, spend Radiant ICE on the game; tails, spend Radiant Glory. Gain it | VG #4 and VG #165 |
-| Support Mobile Loser | 4.4 | 1 | Unit, CN | 1/1, Divine Shield; Activate Attack: Shuffle a Love Bomb into your deck (printed Legendary) | 2/2, Divine Shield; Activate Attack: Shuffle a Radiant Love Bomb into your deck | VG #4 and VG #166 |
+| Support Mobile Loser | 4.4 | 1 | Unit, CN | 1/1, Divine Shield; Alt-Attack: Shuffle a Love Bomb into your deck (printed Legendary) | 2/2, Divine Shield; Alt-Attack: Shuffle a Radiant Love Bomb into your deck | VG #4 and VG #166 |
 | Bot Mobile Loser | 4.5 | 1 | Unit, CN | 1/1, Ranged; End of turn: Add 1 to your Jade Counter (printed Legendary) | 2/2, Ranged; End of turn: Add 2 to your Jade Counter | VG #4 and VG #167 |
 | Living Blade | 13.1 | 1 | Unit | 1/1, Flexible, Ranged, Pierce (printed Epic) | 2/2, Flexible, Ranged, Pierce, Reborn | VG #13 (Radiant ones on its Radiant face) |
 | Fallen Star | 18.1 | 1 | Unit | 0/2, Flexible, Can't Defend (printed Legendary) | 0/4, Flexible, Can't Defend | VG #18 (Radiant ones on its Radiant face) |
@@ -334,11 +334,17 @@ The Vainglorious set's tokens ([[§8.16]], "VG #N" Vainglorious card N) were in 
 | Glory Golem | 192.2 | 5 | Unit, Golem | 8/8, Rush, Windfury; Whenever this attacks, summon a random Item (printed Legendary) | 16/16, Rush, Windfury; Whenever this attacks, summon a random Radiant Item | VG #192 |
 | The First Winter | 215.1 | 2 | Spell | Transform your hand into Permafrost (printed Legendary) | Transform your hand into Radiant Permafrost | VG #215 |
 | The Second Winter | 215.2 | 4 | Spell | Cast Coldsnap. Summon 3 Hrimthurrs for your opponent (printed Legendary) | Cast Coldsnap. Summon 1 Hrimthurr for your opponent | VG #215 |
-| The Third Winter | 215.3 | 2 | Spell | Freeze your hero: you can take no action until the end of your next turn (printed Legendary) | Freeze your hero: you can take no action until the end of your next turn. Freeze every enemy permanent | VG #215 |
-| Coldsnap | 215.4 | 2 | Spell | Freeze all your permanents for a turn and give them Brittle 2 (printed Legendary) | Freeze all your permanents for a turn and give them Brittle 1 | VG #215.2 and VG #215.7 |
-| Permafrost | 215.5 | 10 | Spell | End of turn: This costs (1) less; Freeze a permanent forever (printed Legendary) | End of turn: This costs (2) less; Freeze a permanent forever | VG #215.1 and VG #215.7 |
-| Hrimthurr | 215.6 | 2 | Unit | 8/8, Can't be Frozen; Aura: Has Armor +2 for each Frozen permanent; End of turn: Freeze a random permanent (printed Legendary) | 16/16, Can't be Frozen; Aura: Has Armor +4 for each Frozen permanent; End of turn: Freeze a random enemy permanent | VG #215.2 and VG #215.7 |
+| The Third Winter | 215.3 | 2 | Spell | Freeze your hero: you can take no action until the end of your next turn (printed Legendary) | Freeze your hero: you can take no action until the end of your next turn. Freeze all enemy Units | VG #215 |
+| Coldsnap | 215.4 | 2 | Spell | Freeze your Units for a turn; give your permanents Brittle 2 (printed Legendary) | Freeze your Units for a turn; give your permanents Brittle 1 | VG #215.2 and VG #215.7 |
+| Permafrost | 215.5 | 10 | Spell | End of turn: This costs (1) less; Freeze a Unit forever (printed Legendary) | End of turn: This costs (2) less; Freeze a Unit forever | VG #215.1 and VG #215.7 |
+| Hrimthurr | 215.6 | 2 | Unit | 8/8, Can't be Frozen; Aura: Has Armor +2 for each Frozen Unit; End of turn: Freeze a random Unit (printed Legendary) | 16/16, Can't be Frozen; Aura: Has Armor +4 for each Frozen Unit; End of turn: Freeze a random enemy Unit | VG #215.2 and VG #215.7 |
 | Fimbulwinter | 215.7 | 2 | Field Spell | Indestructible; Activate: Summon a Frostburn and 1 Hrimthurr; Activate: Transform 1 card in your opponent's hand into Permafrost and cast Coldsnap for your opponent (printed Legendary) | Indestructible; Activate: Summon a Radiant Frostburn and 2 Hrimthurrs; Activate: Transform 2 cards in your opponent's hand into Permafrost and cast a Radiant Coldsnap for your opponent | VG #215 |
+
+The Battlegrounds set's tokens ([[§8.18]], "BG #N" Battlegrounds card N), held for good as the set is ([[R9249052]]):
+
+| Token | Index | Cost | Type | Stats and text | Radiant form | Generated by |
+| --- | --- | --- | --- | --- | --- | --- |
+| Runt | 39.1 | 1 | Unit | 1/1 | 2/2 | BG #39 |
 
 Token rules:
 

@@ -571,6 +571,10 @@ pub(crate) async fn claim_and_start(
         .seats
         .reserve(&[&profile_id, &room.host_profile_id], seat)
         .map_err(|taken| refusal(&taken))?;
+    // R9575000: held to the game's start, or its undoing, since the in-match flags name the match first.
+    let _starting = app
+        .matches
+        .starting(&match_id, &[&profile_id, &room.host_profile_id]);
 
     // Atomic single-claim (§9.5, mirroring `tickets_claim_pair`): one winner is the guest. Fenced
     // (R1523000): past a newer epoch nothing is claimed (503).
@@ -689,7 +693,7 @@ pub(crate) async fn claim_and_start(
         );
         if accepted {
             // R3214000: the challenge is gone from both once the series exists.
-            push_social(app, &[&claimed.host_profile_id, &profile_id]).await;
+            push_social(app, &[&claimed.host_profile_id, &profile_id]);
         }
         return Ok(RoomStarted {
             match_id: None,
@@ -810,7 +814,7 @@ pub(crate) async fn claim_and_start(
     );
     if accepted {
         // R3214000: the challenge is gone from both once the game has started.
-        push_social(app, &[&claimed.host_profile_id, &profile_id]).await;
+        push_social(app, &[&claimed.host_profile_id, &profile_id]);
     }
     Ok(RoomStarted {
         match_id: Some(match_id),

@@ -59,7 +59,8 @@ import { showcaseFamilyOf } from "./art/pictures.ts";
 import { KEYWORD_MARK } from "./keywordMarks.ts";
 import { Icon } from "./icons.tsx";
 import FoldedKeywords from "../game/FoldedKeywords.tsx";
-import { WoozyName, useWoozyBlur } from "../game/woozy.tsx";
+import { useWoozyBlur } from "../game/woozy.tsx";
+import { CardName } from "./CardName.tsx";
 import { DormantSeal, dormantAttr } from "./DormantSeal.tsx";
 import { StarshipHull } from "./StarshipHull.tsx";
 import { BoardMarks, DeathMark, boardMarksOf } from "./BoardMarks.tsx";
@@ -328,11 +329,11 @@ function MinionFace({ face, unit, className, worn = false, defaultLooks = false,
             transparent until hover or focus, in the accessibility tree all the while, so the name is read as it was. */}
         {staticName ? (
           <span className={look === null ? "card-name card-name-compact-translucent" : "card-name"} ref={nameRef}>
-            <WoozyName name={face.name} />
+            <CardName face={face} />
           </span>
         ) : (
           <span className="card-name card-name-hover" ref={nameRef}>
-            <WoozyName name={face.name} />
+            <CardName face={face} />
           </span>
         )}
 
@@ -376,8 +377,8 @@ function MinionFace({ face, unit, className, worn = false, defaultLooks = false,
         {/* R4747000: the icons run in the face's sorted order, with the face's words (`keywordWords` follows `face.keywords`). */}
         {keywordsOffFace ? null : <KeywordIcons keywords={face.keywords} words={face.keywordWords} join={face.keywordJoin} armor={unit.armor} foldOpens={foldOpens} />}
 
-        {/* R8394000 */}
-        {keywordsOffFace ? null : <BoardMarks {...boardMarksOf(face.keywords, face.keywordWords)} />}
+        {/* R8394000, R9659001 */}
+        {keywordsOffFace ? null : <BoardMarks {...boardMarksOf(face.keywords, face.keywordWords, unit.attacks)} />}
 
         {/* #2435, R1839000: a Dormant card greyed and bound, under the state rail (DormantSeal.tsx). */}
         {dormant === undefined ? null : <DormantSeal />}

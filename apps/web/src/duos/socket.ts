@@ -37,9 +37,11 @@ import {
   parseAckErrorFrame,
   parseLegalList,
   socketUrlFor,
+  socketsFull,
   unconfirmedPatch,
   type SocketFactory,
   type SocketLike,
+  type SocketsFull,
   type Timers,
 } from "../game/net.ts";
 import { matchSocketUrl, serverSocketUrl } from "../net/api.ts";
@@ -162,6 +164,8 @@ export type DuosConnection = "connecting" | "open" | "reconnecting" | "refused" 
 
 export type DuosSnapshot = {
   connection: DuosConnection;
+  /** R9577001: as `MatchSnapshot`'s. */
+  full: SocketsFull | null;
   view: DuosView | null;
   /** The seat's legal actions as the server last listed them; never computed here (rule 7). */
   legal: readonly DuosActionBody[];
@@ -215,6 +219,7 @@ export type DuosClientOptions = {
 
 const INITIAL: DuosSnapshot = {
   connection: "connecting",
+  full: null,
   view: null,
   legal: [],
   jloreCapped: false,
@@ -252,6 +257,7 @@ export function createDuosClient(options: DuosClientOptions): DuosClient {
    * R1441: the page woke. A socket may die unreported (network change, sleep) while the browser answers the
    * server's pings unseen, so one not heard from lately is asked for `hello` (§9.5) and replaced if nothing
    * comes within `WAKE_PROBE_MS`; a healthy one answers, so a tab switch never flashes the teammate's grace.
+   * R9561000: an action that hears nothing for `WAKE_PROBE_MS` is checked the same way, the page awake or not.
    */
   const wakeProbe = createWakeProbe({
     socket: () => socket,
@@ -299,6 +305,7 @@ export function createDuosClient(options: DuosClientOptions): DuosClient {
         if (fresh) backoff.reset();
         patch({
           view: frame.view,
+          full: null,
           // A view without `legal` does not blank an earlier legal-action list.
           ...(frame.legal === null ? {} : { legal: frame.legal }),
           jloreCapped: frame.jloreCapped,
@@ -397,6 +404,8 @@ export function createDuosClient(options: DuosClientOptions): DuosClient {
       if (socket !== created) return;
       socket = null;
       wakeProbe.cancel();
+      const full = socketsFull(event.code);
+      if (full !== snapshot.full) patch({ full });
       // R3694000: a finished game past its window is closed for good, as a voided one is (R679).
       if (stopped || event.code === VOIDED_CLOSE_CODE || event.code === MATCH_OVER_CLOSE_CODE) {
         pending.unanswered = null;
@@ -477,6 +486,7 @@ export function createDuosClient(options: DuosClientOptions): DuosClient {
         current.send(JSON.stringify({ type: "action", nonce, body }));
         // R6914000: remembered until an ack or an error frame answers it.
         pending.unanswered = nonce;
+        wakeProbe.expectAnswer();
       } catch {
         patch({ error: ACTION_UNCONFIRMED_ERROR, errorCode: "transport" });
       }

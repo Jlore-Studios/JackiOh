@@ -23,6 +23,8 @@ import { forgetRoomLink } from "../net/roomLink.ts";
 import { gameBannerTestid } from "../routes/GameBanner.tsx";
 import { SETTINGS_SYNC_DEBOUNCE_MS, SETTINGS_SYNC_STORAGE_KEY, __resetSettingsSyncForTests } from "../settings/accountSync.ts";
 import { resetVisibility, setVisibility } from "../test/setup.ts";
+import { settle } from "../test/settle.ts";
+import { restoreWakeLock, stubWakeLock } from "../test/wakeLock.ts";
 import { at, meBody, must, refusal, signIn, stubServer, type Reply, type StubServer } from "../test/stubServer.ts";
 import { friendsTestid } from "../together/testids.ts";
 import { useMenuShell } from "./context.ts";
@@ -846,4 +848,62 @@ describe("R8892000 the shell's place in the settings account sync", () => {
     },
     TEST_MS,
   );
+});
+
+describe("R9562000 a queue wait keeps the phone's screen on", () => {
+  it(
+    "R9562000 a remembered queue holds one lock on a menu, on /play and on a board path, and Cancel releases it with no new ask",
+    async () => {
+      const lock = stubWakeLock();
+      onTestFinished(restoreWakeLock);
+      signIn("tok-awake");
+      serve();
+      rememberQueued("bo1");
+      at(paths.collection);
+      render(<App />);
+      await screen.findByTestId(menuShellTestid.queue, undefined, SLOW);
+      expect(lock.requests()).toBe(1);
+      expect(lock.live()).toBe(1);
+
+      // A daily game's board has no shell; the queue still follows the player there.
+      for (const path of [paths.play, paths.dailyGame("dg-1"), paths.collection]) {
+        act(() => {
+          navigate(path);
+        });
+        await settle();
+        expect(screen.queryByTestId(menuShellTestid.root) === null, path).toBe(!menuShellOn(path));
+        expect(lock.requests(), path).toBe(1);
+        expect(lock.live(), path).toBe(1);
+      }
+      expect(menuShellOn(paths.dailyGame("dg-1"))).toBe(false);
+      const again = await screen.findByTestId(menuShellTestid.queue, undefined, SLOW);
+      fireEvent.click(within(again).getByTestId(menuShellTestid.queueLeave));
+      await waitFor(() => {
+        expect(screen.queryByTestId(menuShellTestid.queue)).toBeNull();
+      });
+      await settle();
+      expect(lock.live()).toBe(0);
+      expect(lock.requests()).toBe(1);
+    },
+    TEST_MS,
+  );
+
+  it("R9562000 with no queue, or signed out, the app asks for nothing", async () => {
+    const lock = stubWakeLock();
+    onTestFinished(restoreWakeLock);
+    serve();
+    signIn("tok-awake");
+    at(paths.collection);
+    render(<App />);
+    await settle();
+    expect(lock.requests()).toBe(0);
+    cleanup();
+
+    window.localStorage.clear();
+    rememberQueued("bo1");
+    at(paths.collection);
+    render(<App />);
+    await settle();
+    expect(lock.requests()).toBe(0);
+  });
 });

@@ -829,6 +829,8 @@ pub const BG_BOT_PAIR_WORTH: i32 = 70;
 pub const BG_BOT_KIN_WORTH: i32 = 8;
 /// Words that act in a fight, by its tier: a Death, an aura.
 pub const BG_BOT_WORDS_WORTH: i32 = 12;
+/// A Starship Piece's own stats again, and its own keywords', in percent: they fight once more in its Starship.
+pub const BG_BOT_PIECE: (i32, i32) = (60, 200);
 /// A point of the hero's Health or Armor.
 pub const BG_BOT_HEALTH: i32 = 6;
 /// A Trap in a close fight.

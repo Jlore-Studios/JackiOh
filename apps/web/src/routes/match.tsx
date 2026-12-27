@@ -19,6 +19,7 @@ import type { ActionBody, PlayerId, PlayerView } from "@jackioh/shared";
 import Clock, { holdsSeat, turnKeyOf, useFrameFor, useSeatFrame } from "../game/Clock.tsx";
 import ConfirmLeaveMatch from "../game/ConfirmLeaveMatch.tsx";
 import ConnectionLine, { type ConnectionLineTestids } from "../game/ConnectionLine.tsx";
+import { useScreenAwake } from "../game/screenAwake.ts";
 import { connectionWords, watchersWords } from "../game/connectionWords.ts";
 import Game from "../game/Game.tsx";
 import { MainMenuButton } from "../game/MainMenuButton.tsx";
@@ -391,6 +392,9 @@ export default function MatchRoute({ matchId, token, socketFactory }: MatchRoute
   const atStake =
     view !== null && view.result === null && match.connection !== "closed" && match.connection !== "refused";
   const [leaving, setLeaving] = useLeaveGuard(atStake);
+  // R9562000: the phone stays lit while this tab plays the live match; a tab another device took the seat
+  // from gets no more views, so no result would ever let it sleep.
+  useScreenAwake(atStake && held);
 
   if (view === null) {
     if (match.connection === "refused") {
@@ -442,7 +446,7 @@ export default function MatchRoute({ matchId, token, socketFactory }: MatchRoute
     return (
       <Loading what="Joining the match…" slow skeleton="panel" testId={matchTestid.connecting}>
         <p className="auth-hint">
-          <ConnectionLine state={match.connection} onReconnect={match.connect} testids={CONNECTION_TESTIDS} />
+          <ConnectionLine state={match.connection} full={match.full} onReconnect={match.connect} testids={CONNECTION_TESTIDS} />
           {DEV_ONLY ? (
             <>
               {" "}
@@ -633,7 +637,7 @@ export default function MatchRoute({ matchId, token, socketFactory }: MatchRoute
       }
       matchStatus={
         <>
-          {t("Online match")} · <ConnectionLine state={match.connection} onReconnect={match.connect} testids={CONNECTION_TESTIDS} />
+          {t("Online match")} · <ConnectionLine state={match.connection} full={match.full} onReconnect={match.connect} testids={CONNECTION_TESTIDS} />
           {DEV_ONLY ? (
             <>
               {" "}· {t("match")} <code>{matchId}</code> · {t("seat")} <code>{view.viewer}</code>

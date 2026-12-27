@@ -15,8 +15,8 @@ use serde::{Deserialize, Serialize};
 use super::board::{RatingRecord, SeasonStanding, counts, record_of, standings_of};
 use super::glicko2::{Glicko, rate_game_scored, widen_for_promotions};
 use super::ladder::{
-    ApplyRankedGameInput, GameResult, Ladder, SeasonRank, VisibleRank, apply_ranked_game, fresh_rank,
-    jlorious_order, percentile_of, target_ladder, visible_rank, with_jlorious_peak,
+    ApplyRankedGameInput, GameResult, Ladder, PlacedCounts, SeasonRank, VisibleRank, apply_ranked_game,
+    fresh_rank, jlorious_order, target_ladder, visible_rank, with_jlorious_peak,
 };
 use super::season::Season;
 use crate::config::STAKE_DOUBLE;
@@ -206,14 +206,11 @@ fn row_holder(side: &RateSide) -> Option<(&str, bool)> {
     }
 }
 
-/// Decides one ranked game (R603–R608): both sides rated against each other's prior rating, seasons moved
-/// toward the new rating's rank (both targets read the pre-game season with both new ratings in it), Jlorious
-/// peaks. R640000: a bot's row moves as a person's, read against people's ratings; a bot id with no
-/// profile (R610) has no row.
-pub fn decide(input: &RateGameInput) -> RatedDecision {
+/// Both sides' hidden ratings going into the game (a bot's widened for the AI promotions since, R1560000)
+/// and after it (R603, R672). It reads no standings, so a host that decides over part of the ladder can ask
+/// where the new ratings fall in the rest ([`decide_among`]).
+pub fn rated_sides(input: &RateGameInput) -> ([Glicko; 2], [Glicko; 2]) {
     let sides = [&input.sides.0, &input.sides.1];
-    let (standings, strict, on) = (&input.standings, input.strict, input.ladder);
-
     let before: [Glicko; 2] = [0, 1].map(|index| {
         let side = sides[index];
         if side.bot_row {
@@ -245,6 +242,25 @@ pub fn decide(input: &RateGameInput) -> RatedDecision {
     } else {
         [rated.a, rated.b]
     };
+    (before, after)
+}
+
+/// Decides one ranked game (R603–R608): both sides rated against each other's prior rating, seasons moved
+/// toward the new rating's rank (both targets read the pre-game season with both new ratings in it), Jlorious
+/// peaks. R640000: a bot's row moves as a person's, read against people's ratings; a bot id with no
+/// profile (R610) has no row.
+pub fn decide(input: &RateGameInput) -> RatedDecision {
+    decide_among(input, &[PlacedCounts::default(); 2])
+}
+
+/// [`decide`] over part of the ladder: `standings` holds at least both sides' rows and every row from
+/// `jlorious_floor()` up, and `rest` the placed rows it leaves out that [`counts`] keeps, as each side's
+/// rating after the game ([`rated_sides`]) compares to them. It answers as [`decide`] does over the whole.
+pub fn decide_among(input: &RateGameInput, rest: &[PlacedCounts; 2]) -> RatedDecision {
+    let sides = [&input.sides.0, &input.sides.1];
+    let (standings, strict, on) = (&input.standings, input.strict, input.ladder);
+    let result_for = |index: usize| result_of(input.winner_side, &input.reason, index as i32);
+    let (before, after) = rated_sides(input);
 
     let mut new_rating: IndexMap<String, f64> = IndexMap::new();
     for (index, side) in sides.iter().enumerate() {
@@ -284,7 +300,8 @@ pub fn decide(input: &RateGameInput) -> RatedDecision {
             })
             .map(|candidate| candidate.rating)
             .collect();
-        let target = target_ladder(&percentile_of(after[index].rating, &others));
+        let placed = PlacedCounts::of(after[index].rating, &others).plus(rest[index]);
+        let target = target_ladder(&placed.percentile());
         let start = row_before.clone().unwrap_or_else(|| SeasonRank {
             format: on,
             ..fresh_rank(&input.season.id, profile_id, input.now_ms)

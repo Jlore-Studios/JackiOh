@@ -6,16 +6,17 @@ import type { CardDef } from "@jackioh/shared";
 
 import { currentCatalog } from "../game/currentCatalog.ts";
 import { wasmLoaded } from "../wasm/index.ts";
-import type { DefOf } from "./fused.ts";
+import { cardOfPast, type DefOf } from "./fused.ts";
 
 /** The definition a look is read from: `defOf`'s, else the module's catalog's once it is in (ungated screens draw first). */
 export function lookDef(defId: string, defOf: DefOf | null = null): CardDef | undefined {
   return defOf?.(defId) ?? (wasmLoaded() ? currentCatalog().cards[defId] : undefined);
 }
 
-/** R9249053: the card whose look `defId` wears: its `lookOf`, else itself. */
+/** R9249053: the card whose look `defId` wears: its `lookOf`, else itself; R9534002: a past version's is its card's. */
 export function lookIdOf(defId: string, defOf: DefOf | null = null): string {
-  return lookDef(defId, defOf)?.lookOf ?? defId;
+  const card = cardOfPast(defId);
+  return lookDef(card, defOf)?.lookOf ?? card;
 }
 
 /** R9249053: `[id, entry]` for each card of `defs`, in order: its own entry, else the one of the card it wears. */

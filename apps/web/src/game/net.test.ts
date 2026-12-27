@@ -9,18 +9,22 @@ import {
   POST_GAME_FRAME_VERSION,
   SEAT_TAKEN_CLOSE_CODE,
   SPECTATOR_EMOTE_HAND_SIZE,
+  WS_CLOSE_ACCOUNT_FULL,
+  WS_CLOSE_ADDRESS_FULL,
   WS_PING_INTERVAL_SECONDS,
 } from "@jackioh/server-config";
 
 import { DEFAULT_CARD_COSMETICS, cosmeticsOf, type CardCosmetics, type CosmeticKind } from "../cards/cosmetics.ts";
 import { socketProtocols, tokenFromProtocols } from "../net/socketProtocols.ts";
 import { baseView, pendingFor } from "../test/fixtures.ts";
+import { MATCH_JOIN_RETRIES } from "./config.ts";
 import {
   ACTION_UNCONFIRMED_ERROR,
   NOT_CONNECTED_ERROR,
   RECONNECT_DELAYS_MS,
   REFUSAL_CLOSE_CODES,
   VOIDED_CLOSE_CODE,
+  WAKE_PROBE_MS,
   awaitsYou,
   createMatchClient,
   pageWake,
@@ -125,6 +129,8 @@ type HarnessOptions = {
   pageEvents?: boolean;
   /** How many of the first sockets the browser cannot construct: the factory throws for each. */
   failOpens?: number;
+  /** R9575000: the account read a refused join asks. */
+  accountNames?: (token: string) => Promise<boolean>;
 };
 
 /** How long a socket must have said nothing before a woken page doubts it (R1441). */
@@ -168,6 +174,7 @@ function harness(options: HarnessOptions = {}): Harness {
     timers,
     monotonic: () => monotonicNow,
     random: options.random ?? (() => 0),
+    ...(options.accountNames === undefined ? {} : { accountNames: options.accountNames }),
     ...(options.pageEvents === true
       ? {}
       : {
@@ -1075,6 +1082,40 @@ describe("reconnect", () => {
     expect(h.delays()).toEqual([...RECONNECT_DELAYS_MS, RECONNECT_DELAYS_MS.at(-1)]);
   });
 
+  it.each([
+    ["account", WS_CLOSE_ACCOUNT_FULL],
+    ["address", WS_CLOSE_ADDRESS_FULL],
+  ] as const)("R9577001 a socket the %s has no room for says so, keeps trying and forgets it at the first view", (full, code) => {
+    const h = harness();
+    h.client.connect();
+    expect(h.client.snapshot().full).toBeNull();
+    for (let round = 0; round < RECONNECT_DELAYS_MS.length + 1; round += 1) {
+      h.socket().open();
+      // Known through the next try too, so the words do not flicker while one opens.
+      expect(h.client.snapshot().full).toBe(round === 0 ? null : full);
+      h.socket().deliver({ type: "error", code: "forbidden", message: "too many" });
+      h.socket().drop(code, "too many");
+      expect(h.client.snapshot()).toMatchObject({ connection: "reconnecting", full });
+      expect(h.pending()).toBe(1);
+      h.runTimers();
+    }
+    expect(h.delays()).toEqual([...RECONNECT_DELAYS_MS, RECONNECT_DELAYS_MS.at(-1)]);
+
+    h.socket().open();
+    h.socket().deliver({ type: "view", view: baseView() });
+    expect(h.client.snapshot()).toMatchObject({ connection: "open", full: null, error: null });
+  });
+
+  it("R9577001 a drop for any other reason after a full refusal is an ordinary reconnect again", () => {
+    const h = harness();
+    h.client.connect();
+    h.socket().drop(WS_CLOSE_ADDRESS_FULL, "too many");
+    expect(h.client.snapshot().full).toBe("address");
+    h.runTimers();
+    h.socket().drop(1006);
+    expect(h.client.snapshot()).toMatchObject({ connection: "reconnecting", full: null });
+  });
+
   it("R4250000 a socket closed with 1011 after open climbs the backoff", () => {
     const h = harness();
     h.client.connect();
@@ -1127,6 +1168,95 @@ describe("reconnect", () => {
 });
 
 const HELLO = { type: "hello", token: "tok", matchId: "m-1" };
+
+describe("R9575000 a match just paired that the server does not let the player into yet", () => {
+  const REFUSALS = [
+    { code: 4404, reason: "no such match" },
+    { code: 4403, reason: "you're not in that match" },
+  ];
+
+  /** The promise callbacks a settled account read runs. */
+  async function read(): Promise<void> {
+    for (let i = 0; i < 4; i += 1) await Promise.resolve();
+  }
+
+  for (const { code, reason } of REFUSALS) {
+    it(`R9575000 a ${String(code)} on a match the account still names is retried, and the next socket joins`, async () => {
+      const accountNames = vi.fn((_token: string) => Promise.resolve(true));
+      const h = connected({ accountNames });
+      h.socket().deliver({ type: "error", code: "forbidden", message: reason });
+      h.socket().drop(code, reason);
+      expect(h.client.snapshot()).toMatchObject({ connection: "connecting", error: null });
+      expect(h.pending()).toBe(0);
+      await read();
+      expect(accountNames.mock.calls).toEqual([["tok"]]);
+      expect(h.sockets).toHaveLength(1);
+      expect(h.delays()).toEqual([RECONNECT_DELAYS_MS[0]]);
+      h.runTimers();
+      expect(h.sockets).toHaveLength(2);
+      h.socket().open();
+      h.socket().deliver({ type: "view", view: baseView({ turn: 1 }) });
+      expect(h.client.snapshot()).toMatchObject({ connection: "open", error: null, view: { turn: 1 } });
+    });
+
+    it(`R9575000 a ${String(code)} on a match the account no longer names shows the refusal`, async () => {
+      const h = connected({ accountNames: () => Promise.resolve(false) });
+      h.socket().drop(code, reason);
+      await read();
+      expect(h.client.snapshot()).toMatchObject({ connection: "refused", error: reason, errorCode: "forbidden" });
+      expect(h.pending()).toBe(0);
+      expect(h.sockets).toHaveLength(1);
+    });
+  }
+
+  it("R9575000 stops after MATCH_JOIN_RETRIES sockets, each a backoff step later, and a failed read costs one", async () => {
+    let reads = 0;
+    const h = connected({
+      accountNames: () => {
+        reads += 1;
+        return reads === 1 ? Promise.reject(new Error("the server is busy")) : Promise.resolve(true);
+      },
+    });
+    for (let i = 0; i < MATCH_JOIN_RETRIES; i += 1) {
+      h.socket().drop(4404, "no such match");
+      await read();
+      expect(h.client.snapshot().connection).toBe("connecting");
+      h.runTimers();
+      h.socket().open();
+    }
+    h.socket().drop(4404, "no such match");
+    expect(h.client.snapshot()).toMatchObject({ connection: "refused", error: "no such match" });
+    await read();
+    expect(reads).toBe(MATCH_JOIN_RETRIES);
+    expect(h.sockets).toHaveLength(MATCH_JOIN_RETRIES + 1);
+    expect(h.delays()).toEqual(RECONNECT_DELAYS_MS.slice(0, MATCH_JOIN_RETRIES));
+  });
+
+  it("R9575000 a match that has shown a view, or a sign-in refused, asks nothing and is refused at once", async () => {
+    const accountNames = vi.fn(() => Promise.resolve(true));
+    const seen = connected({ accountNames });
+    seen.socket().deliver({ type: "view", view: baseView() });
+    seen.socket().drop(4403, "you're not in that match");
+    const signedOut = connected({ accountNames });
+    signedOut.socket().drop(4401, "sign in first");
+    await read();
+    for (const h of [seen, signedOut]) {
+      expect(h.client.snapshot().connection).toBe("refused");
+      expect(h.pending()).toBe(0);
+    }
+    expect(accountNames).not.toHaveBeenCalled();
+  });
+
+  it.each([true, false])("R9575000 leaving while the account is read opens nothing and stays closed (named: %s)", async (named) => {
+    const h = connected({ accountNames: () => Promise.resolve(named) });
+    h.socket().drop(4404, "no such match");
+    h.client.close();
+    await read();
+    expect(h.client.snapshot()).toMatchObject({ connection: "closed", error: null });
+    expect(h.pending()).toBe(0);
+    expect(h.sockets).toHaveLength(1);
+  });
+});
 
 /** R8942000: the network comes back. The harness's `wake` seam does not carry it. */
 function cameOnline(): void {
@@ -2011,6 +2141,148 @@ describe("R6914000 1v1 action sent as the socket drops", () => {
     h.socket().deliver({ type: "view", view: baseView() });
     expect(h.client.snapshot().error).toBeNull();
     expect(h.client.snapshot().errorCode).toBeNull();
+  });
+});
+
+describe("R9561000 a move nothing answers", () => {
+  /** An open socket that has delivered a view and just sent `concede`. */
+  function moved(): Harness {
+    const h = connected();
+    h.socket().deliver({ type: "view", view: baseView() });
+    h.client.send({ type: "concede" });
+    return h;
+  }
+
+  const hellos = (socket: FakeSocket): number => socket.frames().filter((frame) => frame["type"] === "hello").length;
+
+  it("R9561000 a move nothing answers sends one hello, then replaces the socket and says it may not have gone through", () => {
+    const h = moved();
+    const old = h.socket();
+    expect(h.delays()).toEqual([WAKE_PROBE_MS]);
+    expect(hellos(old)).toBe(1);
+
+    h.runTimers();
+    expect(hellos(old)).toBe(2);
+    expect(h.sockets).toHaveLength(1);
+    expect(h.delays()).toEqual([WAKE_PROBE_MS, WAKE_PROBE_MS]);
+    expect(h.client.snapshot().error).toBeNull();
+
+    h.runTimers();
+    expect(old.closedWith).toEqual({ code: 1000, reason: "replaced" });
+    expect(h.sockets).toHaveLength(2);
+    expect(h.client.snapshot()).toMatchObject({ connection: "reconnecting", error: ACTION_UNCONFIRMED_ERROR, errorCode: "transport" });
+    h.socket().open();
+    h.socket().deliver({ type: "view", view: baseView() });
+    expect(h.socket().frames().map((frame) => frame["type"])).toEqual(["hello"]);
+    expect(h.client.snapshot()).toMatchObject({ connection: "open", error: ACTION_UNCONFIRMED_ERROR });
+    expect(h.pending()).toBe(0);
+  });
+
+  it("R9561000 an ack, an error or any other frame in time sends no probe", () => {
+    const answers = [
+      (nonce: string): unknown => ({ type: "ack", nonce, seq: 1 }),
+      (nonce: string): unknown => ({ type: "error", code: "illegal_action", message: "not your turn", nonce }),
+      (): unknown => ({ type: "view", view: baseView() }),
+      (): unknown => ({ type: "clock", now: 1, clocks: { turnDeadline: null, promptDeadline: null, graceDeadline: { p1: null, p2: null }, ceilingAt: 9 } }),
+      (): unknown => ({ type: "a frame this client does not know" }),
+    ];
+    for (const answer of answers) {
+      const h = moved();
+      const nonce = (h.socket().frames().at(-1) as { nonce?: string; action?: { nonce: string } }).action?.nonce;
+      h.socket().deliver(answer(nonce ?? ""));
+      expect(h.pending()).toBe(0);
+      h.runTimers();
+      expect(hellos(h.socket())).toBe(1);
+      expect(h.sockets).toHaveLength(1);
+    }
+  });
+
+  it("R9561000 an answer after the probe but before its deadline keeps the socket", () => {
+    const h = moved();
+    h.runTimers();
+    expect(h.pending()).toBe(1);
+    h.socket().deliver({ type: "view", view: baseView() });
+
+    expect(h.pending()).toBe(0);
+    h.runTimers();
+    expect(h.sockets).toHaveLength(1);
+    expect(h.socket().closedWith).toBeNull();
+    expect(h.client.snapshot()).toMatchObject({ connection: "open", error: null });
+  });
+
+  it("R9561000 a second move does not restart the wait, and one made during the probe arms nothing", () => {
+    const h = moved();
+    h.client.send({ type: "concede" });
+    expect(h.delays()).toEqual([WAKE_PROBE_MS]);
+    expect(h.pending()).toBe(1);
+
+    h.runTimers();
+    h.client.send({ type: "concede" });
+    expect(h.delays()).toEqual([WAKE_PROBE_MS, WAKE_PROBE_MS]);
+    expect(h.pending()).toBe(1);
+    h.runTimers();
+    expect(h.sockets).toHaveLength(2);
+  });
+
+  it("R9561000 a page wake past the silence probes at once while a move waits", () => {
+    const h = moved();
+    // A wake within the silence leaves the wait running.
+    h.wake();
+    expect(hellos(h.socket())).toBe(1);
+    expect(h.pending()).toBe(1);
+
+    h.now(SILENCE_MS + 1);
+    h.wake();
+    expect(hellos(h.socket())).toBe(2);
+    expect(h.pending()).toBe(1);
+    h.wake();
+    expect(hellos(h.socket())).toBe(2);
+
+    h.runTimers();
+    expect(h.sockets).toHaveLength(2);
+    expect(h.client.snapshot().error).toBe(ACTION_UNCONFIRMED_ERROR);
+  });
+
+  it("R9561000 a close, a voided or finished match, a taken seat and a refusal leave no timer", () => {
+    const codes = [VOIDED_CLOSE_CODE, MATCH_OVER_CLOSE_CODE, SEAT_TAKEN_CLOSE_CODE, ...REFUSAL_CLOSE_CODES];
+    const endings: [string, (h: Harness) => void][] = [
+      ["close()", (h) => h.client.close()],
+      ...codes.map((code): [string, (h: Harness) => void] => [String(code), (h) => h.socket().drop(code)]),
+    ];
+    for (const [name, end] of endings) {
+      for (const stage of ["the wait", "the probe"]) {
+        const h = moved();
+        if (stage === "the probe") h.runTimers();
+        expect(h.pending()).toBe(1);
+        end(h);
+        expect(h.pending(), `${name} during ${stage}`).toBe(0);
+        h.runTimers();
+        expect(h.sockets, `${name} during ${stage}`).toHaveLength(1);
+      }
+    }
+  });
+
+  it("R9561000 a move that threw or was made offline arms nothing", () => {
+    const threw = connected();
+    threw.socket().refuseSends = true;
+    threw.client.send({ type: "concede" });
+    expect(threw.pending()).toBe(0);
+
+    const offline = connected();
+    offline.socket().readyState = 3;
+    offline.client.send({ type: "concede" });
+    expect(offline.pending()).toBe(0);
+  });
+
+  it("R9561000 a socket already closing when the wait ends is replaced at once", () => {
+    const h = moved();
+    const old = h.socket();
+    old.readyState = 2;
+    h.runTimers();
+    expect(hellos(old)).toBe(1);
+    expect(old.closedWith).toEqual({ code: 1000, reason: "replaced" });
+    expect(h.sockets).toHaveLength(2);
+    expect(h.pending()).toBe(0);
   });
 });
 

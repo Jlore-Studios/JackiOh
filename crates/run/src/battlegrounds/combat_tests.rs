@@ -3,9 +3,15 @@
 use std::collections::BTreeSet;
 
 use jackioh_engine::catalog::{registered_catalog, set_is_open};
+use jackioh_engine::layers::unit_view;
 use jackioh_engine::rng::Rng;
-use jackioh_engine::state::{GameState, every_instance, find_instance, find_instance_mut};
-use jackioh_engine::wire::{AttackHealth, CardDef, CardType, GameEvent, Keyword, PlayerId, Row, Winner};
+use jackioh_engine::starship::is_dormant_starship;
+use jackioh_engine::state::{
+    GameState, StarshipPieceRecord, every_instance, find_instance, find_instance_mut,
+};
+use jackioh_engine::wire::{
+    AttackHealth, CardDef, CardType, GameEvent, Keyword, KeywordKind, PlayerId, Row, Winner,
+};
 
 use super::combat::*;
 use crate::config::BG_ATTACK_CAP;
@@ -755,7 +761,7 @@ fn dealt(seed: usize, units: &[&CardDef], backrow: &[&CardDef]) -> CombatInput {
                     WarbandCard { card, lane, radiant }
                 })
                 .collect(),
-            health: None,
+            ..Warband::default()
         }
     };
     let (p1, p2) = (warband(), warband());
@@ -811,4 +817,319 @@ fn random_boards_of_every_shipping_card_always_end() {
         decided * 2 > SWEEP_SEEDS,
         "only {decided} of {SWEEP_SEEDS} fights had a winner"
     );
+}
+
+/// Battlegrounds #42, Salvage Tug: a 2/3 Starship Piece with no other text in combat.
+const TUG: &str = "battlegrounds-042";
+/// Battlegrounds #31, Starfleet Commander: a 5/6, "Your Starship launches as soon as it has 3 Starship Pieces."
+const COMMANDER: &str = "battlegrounds-031";
+/// Stinkyscape++ #37, Splicing Matrix: a Starship Piece, "When launched, summon a copy of its Starship."
+const MATRIX: &str = "stinkyscapeplusplus-037";
+/// Stinkyscape #74, Paragon-X: a 10/1 Immutable, no Starship Piece until it is told so.
+const PARAGON: &str = "stinkyscape-074";
+
+fn piece(lane: i32, attack: i32, health: i32) -> WarbandUnit {
+    unit(lane, attack, health, &[Keyword::StarshipPiece])
+}
+
+fn kept(card: &str) -> StarshipPieceRecord {
+    StarshipPieceRecord {
+        def_id: card.to_string(),
+        ..StarshipPieceRecord::default()
+    }
+}
+
+impl Watched {
+    /// `player`'s Starships on each board, as Attack and Health.
+    fn ships(&self, player: PlayerId) -> Vec<Vec<(i32, i32)>> {
+        self.boards
+            .iter()
+            .map(|state| {
+                jackioh_engine::skirmish::fighters_of(state, player)
+                    .into_iter()
+                    .filter(|unit| unit.starship.is_some())
+                    .map(|unit| {
+                        let view = unit_view(state, unit);
+                        (view.attack, view.max_health)
+                    })
+                    .collect()
+            })
+            .collect()
+    }
+
+    fn launches(&self, player: PlayerId) -> usize {
+        self.events()
+            .filter(|event| matches!(event, GameEvent::Awakened { instance_id, .. } if self.seat_of(instance_id).0 == player))
+            .count()
+    }
+}
+
+#[test]
+fn r9253000_a_starship_launches_when_the_last_unit_dies_and_can_win() {
+    let fleet = || side(vec![piece(1, 3, 1), piece(2, 2, 6), piece(3, 2, 4)]);
+    let foe = || side(vec![unit(3, 6, 12, &[])]);
+    let fought = watch(&input("ship", fleet(), foe()));
+    assert_eq!(
+        (fought.result.winner, fought.result.end),
+        (Winner::P1, CombatEnd::Wiped)
+    );
+    // Every piece at the stats it fought with, and all of them gone before it.
+    let ships = fought.ships(PlayerId::P1);
+    let launched = ships
+        .iter()
+        .position(|ships| !ships.is_empty())
+        .expect("it launched");
+    assert_eq!(ships[launched], [(7, 11)]);
+    assert_eq!(
+        jackioh_engine::skirmish::fighters_of(&fought.boards[launched], PlayerId::P1).len(),
+        1
+    );
+    let survivor = &fought.result.survivors.p1[0];
+    assert_eq!((survivor.max_health, survivor.from), (11, None));
+    // The same Units with no pieces among them lose.
+    let mut plain = fleet();
+    for unit in &mut plain.units {
+        unit.keywords.clear();
+    }
+    let lost = run_combat(&input("ship", plain, foe())).expect("a fight");
+    assert_eq!(lost.winner, Winner::P2);
+}
+
+#[test]
+fn r9253000_both_sides_launch_and_the_fight_goes_on() {
+    let fought = watch(&input(
+        "both",
+        side(vec![piece(1, 5, 5)]),
+        side(vec![piece(1, 5, 4)]),
+    ));
+    let first = fought
+        .ships(PlayerId::P1)
+        .iter()
+        .zip(fought.ships(PlayerId::P2))
+        .any(|(ours, theirs)| ours == &[(5, 5)] && theirs == [(5, 4)]);
+    assert!(first, "both stand at once");
+    assert_eq!(
+        (fought.launches(PlayerId::P1), fought.launches(PlayerId::P2)),
+        (1, 1)
+    );
+    assert_eq!((fought.result.winner, fought.result.attacks), (Winner::Draw, 2));
+}
+
+#[test]
+fn r9253000_a_side_with_pieces_and_no_unit_left_has_not_lost() {
+    let mut empty = Warband {
+        starship: vec![kept(TUG), kept(TUG)],
+        ..Warband::default()
+    };
+    let foe = || side(vec![unit(3, 1, 4, &[])]);
+    let fought = watch(&input("held", empty.clone(), foe()));
+    assert!(fought.ships(PlayerId::P1).iter().any(|ships| ships == &[(4, 6)]));
+    assert_eq!(fought.result.winner, Winner::P1);
+    empty.starship.clear();
+    let result = run_combat(&input("held", empty, foe())).expect("a fight");
+    assert_eq!((result.winner, result.attacks), (Winner::P2, 0));
+}
+
+#[test]
+fn r9253000_a_side_launches_once_and_later_pieces_fuse_nothing() {
+    // The Commander launches three; the Tugs on the board then die and nothing comes of them.
+    let mut fleet = side(vec![printed(COMMANDER, 1), printed(TUG, 2), printed(TUG, 3)]);
+    fleet.starship = vec![kept(TUG); 3];
+    let fought = watch(&input("once", fleet, side(vec![unit(3, 99, 999, &[])])));
+    assert_eq!(fought.launches(PlayerId::P1), 1);
+    assert!(
+        fought
+            .ships(PlayerId::P1)
+            .iter()
+            .all(|ships| ships.is_empty() || ships == &[(6, 9)])
+    );
+    assert_eq!(fought.result.winner, Winner::P2);
+    let last = fought.boards.last().expect("a board");
+    let waiting = &last.skirmish.as_ref().expect("a skirmish").starships.p1;
+    assert!(waiting.launched && waiting.pieces.is_empty());
+}
+
+#[test]
+fn r9253000_a_starship_due_launches_between_the_attacks_of_a_windfury() {
+    let taunt = |lane| unit(lane, 0, 1, &[Keyword::StarshipPiece, Keyword::Taunt]);
+    let mut commander = printed(COMMANDER, 3);
+    commander.stats = Some(AttackHealth { attack: 0, health: 9 });
+    // The first attack makes the Commander's third piece, or takes a side's last Unit.
+    let early = (vec![taunt(1), taunt(2), commander], 2, (4, 7), 3);
+    let last = (vec![taunt(1)], 1, (2, 4), 1);
+    for (units, waiting, stats, standing) in [early, last] {
+        let mut fleet = side(units);
+        fleet.starship = vec![kept(TUG); waiting];
+        let foe = side(vec![unit(3, 99, 999, &[Keyword::Windfury])]);
+        let fought = watch(&input("between", fleet, foe));
+        let ships = fought.ships(PlayerId::P1);
+        let launched = ships.iter().position(|ships| !ships.is_empty());
+        let launched = launched.expect("it launched");
+        assert_eq!(ships[launched], [stats]);
+        let fighters = jackioh_engine::skirmish::fighters_of(&fought.boards[launched], PlayerId::P1);
+        assert_eq!(fighters.len(), standing);
+        let declared = |steps: &[Vec<GameEvent>]| {
+            let events = steps.iter().flatten();
+            events
+                .filter(|event| matches!(event, GameEvent::AttackDeclared { .. }))
+                .count()
+        };
+        assert_eq!(declared(&fought.steps[..=launched]), 1);
+        // The second attack follows, before the Starship's side has its turn.
+        assert_eq!(fought.attacks()[1].0.0, PlayerId::P2);
+    }
+}
+
+#[test]
+fn r9253000_no_piece_takes_a_lane_before_the_launch() {
+    let fleet = side(vec![piece(1, 0, 1), piece(2, 0, 1), unit(3, 1, 60, &[])]);
+    let fought = watch(&input("lanes", fleet, side(vec![unit(3, 1, 60, &[])])));
+    let mut waited = 0;
+    for state in &fought.boards {
+        let waiting = &state.skirmish.as_ref().expect("a skirmish").starships.p1;
+        waited = waited.max(waiting.pieces.len());
+        if !waiting.launched {
+            assert!(!every_instance(state).any(is_dormant_starship));
+        }
+    }
+    assert_eq!(waited, 2);
+}
+
+#[test]
+fn r9253000_a_reborn_starship_returns_awake() {
+    // Overdrive Module, whose Reborn is printed and so fuses in.
+    let mut overdrive = printed("stinkyscape-101", 1);
+    overdrive.stats = Some(AttackHealth { attack: 4, health: 2 });
+    let fought = watch(&input(
+        "reborn-ship",
+        side(vec![overdrive]),
+        side(vec![unit(3, 9, 99, &[])]),
+    ));
+    let ships = fought.ships(PlayerId::P1);
+    let stood: usize = ships.iter().filter(|ships| !ships.is_empty()).count();
+    assert!(stood >= 2, "launched, and back after its Death: {ships:?}");
+    assert_eq!(fought.launches(PlayerId::P1), 1);
+}
+
+#[test]
+fn r9253000_an_immutable_first_piece_refuses_none_after_it() {
+    let mut paragon = unit(1, 1, 1, &[Keyword::StarshipPiece]);
+    paragon.card = PARAGON.into();
+    let mut fleet = side(vec![piece(2, 1, 1)]);
+    fleet.starship = vec![
+        StarshipPieceRecord {
+            stats: paragon.stats,
+            ..kept(PARAGON)
+        },
+        kept(TUG),
+        kept(TUG),
+    ];
+    let fought = watch(&input("immutable", fleet, side(vec![unit(3, 99, 999, &[])])));
+    let ships = fought.ships(PlayerId::P1);
+    assert!(ships.iter().any(|ships| ships == &[(6, 8)]), "{ships:?}");
+}
+
+#[test]
+fn r9253000_a_copied_starship_has_the_modes_stats() {
+    // The Matrix is a 4/4 in the mode, and so is the copy's.
+    let mut matrix = printed(MATRIX, 1);
+    matrix.stats = Some(AttackHealth { attack: 9, health: 7 });
+    let mut fleet = side(vec![matrix]);
+    fleet.starship = vec![kept(TUG)];
+    let fought = watch(&input("copied", fleet, side(vec![unit(3, 99, 999, &[])])));
+    let ships = fought.ships(PlayerId::P1);
+    assert!(ships.iter().any(|ships| ships == &[(11, 10); 2]), "{ships:?}");
+}
+
+#[test]
+fn r9253000_the_same_seed_fights_the_same_twice() {
+    for seed in 0..DRAW_SEEDS {
+        let fleet = || {
+            let mut fleet = side(vec![piece(1, 3, 2), printed(COMMANDER, 2), piece(4, 2, 5)]);
+            fleet.starship = vec![kept(TUG)];
+            fleet
+        };
+        let given = input(&format!("twice-{seed}"), fleet(), fleet());
+        let result = run_combat(&given).expect("a fight");
+        assert_eq!(run_combat(&given).expect("a fight"), result);
+        let text = serde_json::to_string(&given).expect("it is JSON");
+        let read: CombatInput = serde_json::from_str(&text).expect("and back");
+        assert_eq!(read, given);
+        assert_eq!(run_combat(&read).expect("a fight").hash, result.hash);
+    }
+}
+
+/// Battlegrounds #38, Blackclaw: "Damage Burns."
+const BLACKCLAW: &str = "battlegrounds-038";
+
+#[test]
+fn r9253001_burn_ticks_once_after_its_sides_turn() {
+    let mut claw = printed(BLACKCLAW, 1);
+    claw.stats = Some(AttackHealth {
+        attack: 5,
+        health: 30,
+    });
+    // The larger side opens: a foe hits, Blackclaw burns it.
+    let foes = side(vec![unit(1, 1, 900, &[]), unit(2, 1, 900, &[])]);
+    let fought = watch(&input("burn", side(vec![claw]), foes));
+    let burns: Vec<(usize, i32)> = fought
+        .steps
+        .iter()
+        .enumerate()
+        .flat_map(|(at, step)| {
+            step.iter().filter_map(move |event| match event {
+                GameEvent::Damage {
+                    amount,
+                    via: Some(KeywordKind::Burn),
+                    ..
+                } => Some((at, *amount)),
+                _ => None,
+            })
+        })
+        .collect();
+    assert!(burns.len() > 3, "{burns:?}");
+    let owner = |event: &GameEvent| match event {
+        GameEvent::AttackDeclared { attacker_id, .. } => Some(fought.seat_of(attacker_id).0),
+        _ => None,
+    };
+    for (at, _) in &burns {
+        let before = fought.steps[at - 1].iter().find_map(owner);
+        assert_eq!(
+            before,
+            Some(PlayerId::P2),
+            "right after its own side's attack, never the other's"
+        );
+        assert!(fought.steps[*at].iter().find_map(owner).is_none());
+    }
+    // One step a turn, however many of its Units burn.
+    let theirs = fought
+        .steps
+        .iter()
+        .filter(|step| step.iter().find_map(owner) == Some(PlayerId::P2))
+        .count();
+    let ticked: BTreeSet<usize> = burns.iter().map(|(at, _)| *at).collect();
+    assert!(ticked.len() <= theirs);
+}
+
+#[test]
+fn r9253002_a_reborn_unit_returns_with_its_entrys_attack() {
+    // Vanilla prints 4/4: the entry says 7/3, its Radiant face twice that.
+    for (radiant, attack) in [(false, 7), (true, 14)] {
+        let mut back = printed(VANILLA, 3);
+        back.radiant = radiant;
+        back.keywords = vec![Keyword::Reborn];
+        let mut given = input("entry", side(vec![back]), side(vec![unit(3, 99, 999, &[])]));
+        let content = super::content::bg_content();
+        let mut entry = content.units["bg-boulder-fist-ogre"].clone();
+        (entry.attack, entry.health) = (7, 3);
+        given.numbers = [(VANILLA.to_string(), entry.numbers())].into();
+        let fought = watch(&given);
+        let returned = fought.boards.iter().find_map(|state| {
+            let units = jackioh_engine::skirmish::fighters_of(state, PlayerId::P1);
+            let view = unit_view(state, units.first()?);
+            (view.health == 1).then_some(view.attack)
+        });
+        assert_eq!(returned, Some(attack));
+        assert_eq!(fought.result.attacks, 2);
+    }
 }

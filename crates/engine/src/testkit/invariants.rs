@@ -5435,8 +5435,8 @@ struct ChosenExertion {
     deft: bool,
 }
 
-/// B5 E35, R1869002: a kill's fresh exertion in one stint and turn: `at` the attacks then (none once settled
-/// back), `before` the prior credit.
+/// B5 E35, R1869002: the attacks kills gave back in one stint and turn (R9659000): `at` with this kill's (none
+/// once settled back), `before` without it.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 struct KillCredit {
     turn: i32,
@@ -5833,6 +5833,9 @@ struct HandStay {
     spelled: bool,
     /// The terms the last check read.
     terms: Option<StayTerms>,
+    /// Whether a `radiantSet` or `deradianted` named the card since the stay began, so it may have worn its
+    /// other face. Only may: a hidden Radiant card is cued too (R97, R177).
+    turned: bool,
     /// Whether any check read `unlucky` (`letters`) terms on it, so progress is no stray.
     ever_unlucky: bool,
     ever_letters: bool,
@@ -5848,6 +5851,7 @@ impl HandStay {
             unlucky: 0,
             spelled: false,
             terms: None,
+            turned: false,
             ever_unlucky: false,
             ever_letters: false,
         }
@@ -6160,7 +6164,8 @@ impl InvariantMonitor {
             .and_then(|credit| credit.at)
     }
 
-    /// R1869002: a kill credit at its current attack count, keeping the prior one for a settling.
+    /// R1869002: a kill credit, one more attack (R9659000) of those declared, keeping the prior one for a
+    /// settling.
     fn credit_kill(&mut self, id: &str) {
         let stint = self.stint_of(id);
         let declared = self
@@ -6168,11 +6173,12 @@ impl InvariantMonitor {
             .get(id)
             .filter(|mark| mark.turn == self.turn && mark.stint == stint)
             .map_or(0, |mark| mark.count);
+        let before = self.credited_at(id);
         let credit = KillCredit {
             turn: self.turn,
             stint,
-            at: Some(declared),
-            before: self.credited_at(id),
+            at: Some((before.unwrap_or(0) + 1).min(declared)),
+            before,
         };
         self.kill_credits.insert(id.to_string(), credit);
         self.unsettled_credits.insert(id.to_string());
@@ -6195,15 +6201,15 @@ impl InvariantMonitor {
                 .last_switch
                 .get(&id)
                 .is_some_and(|mark| mark.turn == credit.turn && mark.stint == credit.stint);
-            // R7619007: attacks declared after the credit (a forced run's, Wild System's) spend the fresh
-            // exertion again. Spent no more than those, and less than every attack of the turn would leave
-            // unrefreshed (a forced attack spends none past the allowance, R7167000), it was readied.
+            // R7619007: attacks declared after the credit (a forced run's, Wild System's) spend it again. Spent
+            // less than every attack since the credit before would leave unrefreshed (a forced attack spends
+            // none past the allowance, R7167000), it was given one back (R9659000).
             let declared = self
                 .last_attack
                 .get(&id)
                 .filter(|mark| mark.turn == credit.turn && mark.stint == credit.stint)
                 .map_or(0, |mark| mark.count);
-            let since_credit = (declared - credit.at.unwrap_or(0)).max(0);
+            let unrefreshed = (declared - credit.before.unwrap_or(0)).max(0);
             let refreshed = find_instance(state, &id).is_some_and(|card| {
                 let per_turn = crate::combat::attacks_per_turn(state, card);
                 let spent = card
@@ -6211,9 +6217,7 @@ impl InvariantMonitor {
                     .attacks
                     .unwrap_or(if card.exertion.attacked { 1 } else { 0 });
                 card.zone.z() == ZoneName::Field
-                    && ((attack_was_spent
-                        && (!card.exertion.attacked
-                            || (spent <= since_credit.min(per_turn) && spent < declared.min(per_turn))))
+                    && ((attack_was_spent && (!card.exertion.attacked || spent < unrefreshed.min(per_turn)))
                         || (switch_was_spent && !card.exertion.switched))
             });
             if refreshed {
@@ -6403,6 +6407,13 @@ impl InvariantMonitor {
                 }
                 None
             }
+            GameEvent::RadiantSet { instance_id, .. } | GameEvent::Deradianted { instance_id, .. } => {
+                // Turned in place: its stay stands.
+                if let Some(stay) = self.hand_stay.get_mut(instance_id) {
+                    stay.turned = true;
+                }
+                None
+            }
             _ => None,
         }
     }
@@ -6462,9 +6473,19 @@ impl InvariantMonitor {
             let fused = crate::catalog::fused_id_parts(Some(state), &card.def_id).is_some();
             // The engine counts under the terms of the moment a feed came, and a Radiant face, a Fuse or a
             // Transform may change them inside a stay: a feed new this step is credited under the terms the
-            // last check read or the ones now, either lawful.
+            // last check read or the ones now, either lawful. A stay no check has read yet, whose card turned
+            // since it began, has its other face's terms for the last check's.
             let now = StayTerms::of(terms.as_ref());
-            let old = stay.terms.clone().unwrap_or_else(|| now.clone());
+            let old = stay.terms.clone().unwrap_or_else(|| {
+                if !stay.turned {
+                    return now.clone();
+                }
+                let other = CardInstance {
+                    radiant: !card.radiant,
+                    ..card.clone()
+                };
+                StayTerms::of(heroic::mighty_terms(state, &other).as_ref())
+            });
             let ever_unlucky = stay.ever_unlucky || old.unlucky || now.unlucky;
             let ever_letters = stay.ever_letters || old.letters.is_some() || now.letters.is_some();
             let fresh_cues = self.unlucky_cues[*holder] - stay.start_cues - stay.seen_cues;
@@ -7126,7 +7147,7 @@ impl InvariantMonitor {
 
         // R1202: a barred substitute spends its declarer's exertion with no declaration (fuzz seed 2550):
         // pre-recorded uncounted, for I4 and I2.
-        // R5865856: and an Activate Attack spends one.
+        // R5865856: and an Alt-Attack spends one.
         let spender = match action {
             ActionBody::Attack { attacker_id, .. } => Some(attacker_id),
             ActionBody::Activate { instance_id, .. }
@@ -7752,7 +7773,7 @@ impl InvariantMonitor {
                         find_instance(state, declarer)
                             .map_or(1, |card| crate::combat::attacks_per_turn(state, card))
                     });
-                    // R1869002: a kill credit's fresh exertion counts the attacks of a turn again from there.
+                    // R1869002, R9659000: each kill credit is one attack more.
                     let allowed = per_turn + self.credited_at(declarer).unwrap_or(0);
                     if mark.count > allowed {
                         let who = match find_instance(state, declarer) {
@@ -9886,6 +9907,123 @@ mod tests {
             let found = i32_only(monitor.after(&[], s.state()));
             assert_eq!(found.len(), 1, "{found:?}");
             assert!(found[0].starts_with("I32 heroic spelled drift"), "{}", found[0]);
+        }
+
+        /// One checked step in which P1 draws a Speller, `player` plays a Mouse Squeak face-up and the Speller
+        /// then turns to its other face.
+        struct ArrivalStep {
+            s: Scenario,
+            _guard: I31Guard,
+            speller: String,
+            /// The state before the Speller arrived.
+            start: GameState,
+            drawn: GameEvent,
+            played: Vec<GameEvent>,
+            turned: GameEvent,
+        }
+
+        impl ArrivalStep {
+            fn new(seed: &str, player: PlayerId, radiant: bool) -> ArrivalStep {
+                let speller = serde_json::json!({ "def": SPELLER, "radiant": radiant });
+                let (active, p1, p2) = match player {
+                    P1 => ("p1", serde_json::json!([speller, MOUSE]), serde_json::json!([])),
+                    P2 => ("p2", serde_json::json!([speller]), serde_json::json!([MOUSE])),
+                };
+                let (mut s, guard) = board(
+                    seed,
+                    active,
+                    serde_json::json!({ "hand": p1 }),
+                    serde_json::json!({ "hand": p2 }),
+                );
+                let speller = hand_id(&s, P1, SPELLER);
+                let mut start = s.state().clone();
+                start.players[P1].hand.retain(|card| card.id != speller);
+                let mouse = hand_id(&s, player, MOUSE);
+                s.play(mouse.as_str(), serde_json::json!({}));
+                let played = s.last_events().to_vec();
+                s.card_mut(speller.as_str()).radiant = !radiant;
+                let (kind, zone) = (
+                    if radiant { "deradianted" } else { "radiantSet" },
+                    Zone::Hand { player: P1 },
+                );
+                ArrivalStep {
+                    drawn: json_as(
+                        serde_json::json!({ "type": "drawn", "player": "p1", "instanceId": speller, "defId": SPELLER }),
+                    ),
+                    turned: json_as(serde_json::json!({
+                        "type": kind, "instanceId": speller, "defId": SPELLER, "zone": zone,
+                    })),
+                    s,
+                    _guard: guard,
+                    speller,
+                    start,
+                    played,
+                }
+            }
+
+            /// The I32 findings of the step, its events in the order they came.
+            fn findings(&self) -> Vec<String> {
+                self.findings_of(&[&self.drawn], &[&self.turned])
+            }
+
+            /// The same with `before` ahead of the play and `after` behind it.
+            fn findings_of(&self, before: &[&GameEvent], after: &[&GameEvent]) -> Vec<String> {
+                let events: Vec<GameEvent> = before
+                    .iter()
+                    .copied()
+                    .chain(&self.played)
+                    .chain(after.iter().copied())
+                    .cloned()
+                    .collect();
+                let at = events
+                    .iter()
+                    .position(|event| matches!(event, GameEvent::CardPlayed { .. }))
+                    .expect("the Mouse Squeak's play");
+                let facts = PlayFacts {
+                    at,
+                    ..facts(false, false)
+                };
+                i32_step(&self.start, &events, self.s.state(), Some(facts))
+            }
+        }
+
+        /// R5865401, R7759000 (fuzz handicap seed 15724): a base Speller that reaches a hand, sees the
+        /// opponent's play and turns Radiant in one step is lawfully unspelled: its base terms counted the
+        /// play, its holder's alone.
+        #[test]
+        fn i32_a_card_made_radiant_in_the_step_it_arrived_counts_earlier_plays_under_its_base_terms() {
+            let step = ArrivalStep::new("i31-arrived-radiant", P2, false);
+            assert!(!spelled(&step.s, &step.speller), "no play of its holder's");
+            let found = step.findings();
+            assert!(found.is_empty(), "{found:?}");
+            // Turned before its stay began, it wore its Radiant face for the whole stay and owed the play.
+            let found = step.findings_of(&[&step.turned, &step.drawn], &[]);
+            assert_eq!(found.len(), 1, "{found:?}");
+            assert!(found[0].starts_with("I32 heroic spelled drift"), "{}", found[0]);
+        }
+
+        /// R5865401: turning Radiant in the step it arrived restarts no stay: its holder's earlier play,
+        /// which either face counts, is still owed.
+        #[test]
+        fn i32_a_card_made_radiant_in_the_step_it_arrived_still_owes_a_play_its_base_terms_count() {
+            let mut step = ArrivalStep::new("i31-arrived-owes", P1, false);
+            assert!(spelled(&step.s, &step.speller), "its holder's play spelled it");
+            let found = step.findings();
+            assert!(found.is_empty(), "{found:?}");
+            step.s.card_mut(step.speller.as_str()).heroic = None;
+            let found = step.findings();
+            assert_eq!(found.len(), 1, "{found:?}");
+            assert!(found[0].starts_with("I32 heroic spelled drift"), "{}", found[0]);
+        }
+
+        /// R5865401, R7759000: the mirror case, a Radiant Speller the opponent's play spells before it loses
+        /// that face in the step it arrived.
+        #[test]
+        fn i32_a_card_that_lost_its_radiant_face_in_the_step_it_arrived_counts_earlier_plays_under_it() {
+            let step = ArrivalStep::new("i31-arrived-deradianted", P2, true);
+            assert!(spelled(&step.s, &step.speller), "either player's play counts");
+            let found = step.findings();
+            assert!(found.is_empty(), "{found:?}");
         }
 
         /// R5865401: the holder's own face-down play counts; the opponent's counts for neither face,

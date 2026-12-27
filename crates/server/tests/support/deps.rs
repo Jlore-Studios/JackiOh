@@ -65,7 +65,7 @@ pub async fn live_app() -> Arc<App> {
 pub fn fake_auth(app: &App) -> &E2eAuth {
     match &app.auth {
         Auth::E2e(auth) => auth,
-        Auth::Supabase(_) => panic!("the test app runs on the fixture auth provider"),
+        Auth::Supabase(_) | Auth::Amplify(_) => panic!("the test app runs on the fixture auth provider"),
     }
 }
 

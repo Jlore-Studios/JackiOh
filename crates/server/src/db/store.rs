@@ -31,7 +31,7 @@ use crate::bots::cosmetics::BotCosmetics;
 use crate::config::PersonaName;
 use crate::loadout::{DeckSlots, Loadout};
 use crate::ranked::glicko2::Glicko;
-use crate::ranked::ladder::{Ladder, RankTier, SeasonRank, VisibleRank};
+use crate::ranked::ladder::{Ladder, PlacedCounts, RankTier, SeasonRank, VisibleRank};
 use crate::ranked::season::{ResetChange, ResetPlayer};
 use crate::username::render_username;
 
@@ -59,6 +59,9 @@ pub enum StoreError {
     /// 503.
     #[error("the seat ledger's epoch has moved on: a newer server holds the seats")]
     Fenced,
+    /// R9573000: Postgres ended this transaction to break a deadlock (40P01); it wrote nothing.
+    #[error("deadlock detected")]
+    Deadlock,
     #[error(transparent)]
     Db(#[from] sqlx::Error),
     /// A row not in the port's shape, or the fake refusing what a Postgres constraint would.
@@ -1909,6 +1912,12 @@ impl Tx<'_> {
         dispatch!(self, profiles_get_many(profile_ids))
     }
 
+    /// `profiles_get_many`, each row locked to the transaction's end in id order (R9579000), so two ranked
+    /// results that share a player run in turn, the second reading what the first wrote.
+    pub async fn profiles_lock_many(&mut self, profile_ids: &[String]) -> StoreResult<Vec<Profile>> {
+        dispatch!(self, profiles_lock_many(profile_ids))
+    }
+
     /// R1443: by key and tag (unique, R1434), for a sign-in by username.
     pub async fn profiles_get_by_username(
         &mut self,
@@ -2069,8 +2078,9 @@ impl Tx<'_> {
         dispatch!(self, codes_oldest_attempt_at_by_profile(profile_id, since))
     }
 
-    pub async fn codes_count_attempts_by_ip(&mut self, ip_hash: &str, since: i64) -> StoreResult<i64> {
-        dispatch!(self, codes_count_attempts_by_ip(ip_hash, since))
+    /// §9.4 step 3 (R9578000): the attempts from this IP hash that did not redeem a code.
+    pub async fn codes_count_failed_attempts_by_ip(&mut self, ip_hash: &str, since: i64) -> StoreResult<i64> {
+        dispatch!(self, codes_count_failed_attempts_by_ip(ip_hash, since))
     }
 
     /// §9.8: per IP hash with an attempt since `since`, its distinct accounts and attempts; only the
@@ -2471,11 +2481,21 @@ impl Tx<'_> {
 
     // ranked
 
-    /// Serializes season opens: `open_season_in_tx` takes it before reading `ranked_seasons()`, so racing
-    /// opens, even of different ids, run in turn and the second sees the first's row (never soft-resetting
-    /// off an older snapshot). Held to the transaction's end; a no-op where one process owns the store.
+    /// Serializes season opens: `open_season_in_tx` takes it once the season is found missing and reads
+    /// `ranked_seasons()` again under it, so racing opens, even of different ids, run in turn and the second
+    /// sees the first's row (never soft-resetting off an older snapshot). It also waits for every ranked
+    /// result being saved (`ranked_share_seasons`). Held to the transaction's end; a no-op where one process
+    /// owns the store.
     pub async fn ranked_lock_seasons(&mut self) -> StoreResult<()> {
         dispatch!(self, ranked_lock_seasons())
+    }
+
+    /// R9579000: a ranked result's half of that lock, shared, so results never wait on each other, only on a
+    /// season being opened, whose reset would otherwise overwrite a rating saved beside it. It also gives
+    /// every later lock wait of the transaction `RANKED_LOCK_TIMEOUT_MS`. Taken only once the season exists:
+    /// two holders that then asked for the exclusive lock would deadlock.
+    pub async fn ranked_share_seasons(&mut self) -> StoreResult<()> {
+        dispatch!(self, ranked_share_seasons())
     }
 
     /// Oldest first.
@@ -2521,6 +2541,23 @@ impl Tx<'_> {
         dispatch!(
             self,
             ranked_standings_subset(season_id, ladder, profile_ids, min_ladder)
+        )
+    }
+
+    /// R606: how each of `ratings` compares to the season's placed rows on `ladder` that
+    /// `ranked::board::counts` keeps, those of `excluding` left out: what `ranked_standings_subset` did not
+    /// return, counted in the database.
+    pub async fn ranked_placed_counts(
+        &mut self,
+        season_id: &str,
+        ladder: Ladder,
+        ratings: [f64; 2],
+        excluding: &[String],
+        strict: bool,
+    ) -> StoreResult<[PlacedCounts; 2]> {
+        dispatch!(
+            self,
+            ranked_placed_counts(season_id, ladder, ratings, excluding, strict)
         )
     }
 
@@ -2968,7 +3005,8 @@ impl Tx<'_> {
     /// #6128: `series_active_for`, `consent_get`, `tickets_open_for_profile` (is there one) and
     /// `duos_matches_live_for` for one profile, with its in-match flag and the bot token playing for it
     /// (R8982000), in one statement on Postgres (`pg::me_reads`), so `GET /api/auth/me` waits on one round
-    /// trip for them all. The fake, and a profile id that is no uuid, read them one by one.
+    /// trip for them all, in its caller lookup's transaction (#9580). The fake, and a profile id that is no
+    /// uuid, read them one by one.
     pub async fn me_reads(&mut self, profile_id: &str) -> StoreResult<MeReads> {
         if let Tx::Pg(t) = self
             && crate::auth::is_uuid(profile_id)
@@ -3412,7 +3450,8 @@ impl Tx<'_> {
 
     // chat (B53)
 
-    pub async fn chat_insert(&mut self, row: &ChatMessageRow) -> StoreResult<()> {
+    /// R9566000: false, writing nothing, when a message holds the id already, whoever's it is.
+    pub async fn chat_insert(&mut self, row: &ChatMessageRow) -> StoreResult<bool> {
         dispatch!(self, chat_insert(row))
     }
 
