@@ -68684,20 +68684,7 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {
-      "9738": {
-        "at": "2026-12-27T23:13:14Z",
-        "why": "Confirmed: an empty deck scores the same at fatigue 0, 3 and 6, as evaluate.rs never reads the count. R4702003 dropped a price on draws already taken, not on coming ones. Plan: honour drawEvery and extra turn draws, and run the forced Second Wind screen."
-      },
-      "9739": {
-        "at": "2026-12-27T23:13:18Z",
-        "why": "Confirmed: with 3 mana Hard casts a lone Glowy Jelly Bean on an empty hand, and Hit Job on an empty board, on 3 of 3 seeds each. Plan: the last card's cast also ends the turn (R82), so check before search.rs:335 files the line; keep casts that make room in a full hand."
-      },
-      "9740": {
-        "at": "2026-12-27T23:13:21Z",
-        "why": "Confirmed: Brother Lar reads 7.85, then 6.40 once Equipped and 4.40 once Radiant, against 12.05 and 15.45 at the next decision; DeathPrice::is_for (evaluate.rs:382) needs the exact id and face. Plan: keep the grant, stat and controller checks, and build the fuse part first."
-      }
-    },
+    "auto": {},
     "auto_approved": [
       "2026-12-26T23:39:32Z",
       "2026-12-26T23:43:53Z",
@@ -68750,7 +68737,10 @@
       "2026-12-27T21:12:13Z",
       "2026-12-27T21:22:00Z",
       "2026-12-27T21:22:00Z",
-      "2026-12-27T21:22:00Z"
+      "2026-12-27T21:22:00Z",
+      "2026-12-27T23:13:24Z",
+      "2026-12-27T23:13:24Z",
+      "2026-12-27T23:13:24Z"
     ],
     "decided": [
       {
