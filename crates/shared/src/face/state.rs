@@ -160,6 +160,12 @@ pub fn enchantment_words(words: Words, enchantment: &Enchantment, radiant: bool)
         Enchantment::Overload { amount } => {
             words.say_with("Overload ({amount})", &[("amount", amount.to_string())])
         }
+        // R9686000.
+        Enchantment::Bind { turns: 1 } => words.say("Bound: can't be played this turn"),
+        Enchantment::Bind { turns } => words.say_with(
+            "Bound: can't be played for {turns} turns",
+            &[("turns", turns.to_string())],
+        ),
     }
 }
 
@@ -222,6 +228,7 @@ fn enchantment_icon(enchantment: &Enchantment) -> BadgeIcon {
         Enchantment::CastOnDiscard => BadgeIcon::CastOnDraw,
         Enchantment::DisenchantDiscount { .. } => BadgeIcon::Cog,
         Enchantment::Overload { .. } => BadgeIcon::Cog,
+        Enchantment::Bind { .. } => BadgeIcon::Chains,
     }
 }
 
@@ -235,6 +242,7 @@ fn enchantment_kind(enchantment: &Enchantment) -> (StateBadgeKind, &'static str)
         Enchantment::CastOnDiscard => (StateBadgeKind::CastOnDiscard, "castOnDiscard"),
         Enchantment::DisenchantDiscount { .. } => (StateBadgeKind::DisenchantDiscount, "disenchantDiscount"),
         Enchantment::Overload { .. } => (StateBadgeKind::Overload, "overload"),
+        Enchantment::Bind { .. } => (StateBadgeKind::Bind, "bind"),
     }
 }
 

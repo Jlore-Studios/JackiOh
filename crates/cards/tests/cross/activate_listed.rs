@@ -30,7 +30,6 @@ const MALZAHARS_RECYCLER: &str = "classic-064";
 const CORPSE_PLANTATION: &str = "classic-074";
 const MUTATE_SPELL: &str = "classic-078";
 const POWER_TO_THRIVE: &str = "classic-081";
-const LOCKDOWN: &str = "classic-084";
 const THE_HOUSE: &str = "classicplus-007";
 const FUSION_LAB: &str = "classicplus-031";
 const MEMORY_LEAK: &str = "classicplus-034";
@@ -62,7 +61,7 @@ const CLONE_MACHINE: &str = "core-033";
 const LIVING_ARMOR_POTION: &str = "meditativeplus-012";
 const LIVING_HEALTH_POTION: &str = "meditativeplus-013";
 
-const ACTIVATE_CARDS: [&str; 190] = [
+const ACTIVATE_CARDS: [&str; 189] = [
     HEROIC_POWER,
     TWINSPELL,
     UNBIASED_IMMIGRATION,
@@ -78,7 +77,6 @@ const ACTIVATE_CARDS: [&str; 190] = [
     CORPSE_PLANTATION,
     MUTATE_SPELL,
     POWER_TO_THRIVE,
-    LOCKDOWN,
     THE_HOUSE,
     FUSION_LAB,
     MEMORY_LEAK,
@@ -966,30 +964,6 @@ mod c_n81_the_power_to_thrive {
     #[test]
     fn r384_radiant_the_reduce_mode_takes_2_off() {
         reduces(true, 2);
-    }
-}
-
-mod c_n84_lockdown {
-    use super::*;
-
-    fn tributes_itself(radiant: bool) {
-        let mut s = scenario(json!({
-            "p1": { "backrow": [on(LOCKDOWN, radiant)], "hand": [SPELL] },
-            "p2": { "hand": [FILLER] },
-        }));
-        activate_listed(&mut s, LOCKDOWN, any);
-        // §6.3: a Tribute is a Sacrifice, which Indestructible does not stop.
-        s.expect_in_zone(LOCKDOWN, "graveyard");
-    }
-
-    #[test]
-    fn r384_base_tributes_itself_past_indestructible() {
-        tributes_itself(false);
-    }
-
-    #[test]
-    fn r384_radiant_tributes_itself_past_indestructible() {
-        tributes_itself(true);
     }
 }
 
@@ -2314,7 +2288,7 @@ mod stinkyscape {
         activate_listed(&mut s, "stinkyscape-116", any);
         let credits = |player: PlayerId| s.state().players[player].market_credits.unwrap_or(0);
         // R9131015: the opponent's, then its controller's.
-        assert_eq!((credits(P2), credits(P1)), (10, if radiant { 30 } else { 15 }));
+        assert_eq!((credits(P2), credits(P1)), (10, if radiant { 40 } else { 20 }));
     });
 
     mod plus {
@@ -2622,16 +2596,17 @@ mod stinkyscape {
             uses_left(&s, &id, if radiant { 2 } else { 1 });
         });
 
-        // R3560008, R3550003: Pierce Trample: the excess goes to the hero; the 3-turn cooldown relists it no
-        // sooner than the third turn.
+        // R3560008: Pierce, its hit whole on the Unit and nothing on the hero (issue #9686); the 3-turn cooldown
+        // relists it no sooner than the third turn.
         both_faces!(sp_n125_omura, |radiant: bool| {
             let mut s = facing(json!([on(OMURA, radiant)]), json!([BODY]));
             let (id, body) = (s.card(OMURA).id.clone(), s.unit_at(P2, 1).id);
-            let (dealt, bears) = (printed(OMURA, "damage", radiant), s.stats(&body).health);
+            let dealt = printed(OMURA, "damage", radiant);
+            assert!(s.stats(&body).health < dealt, "the hit has an excess");
             let events = activate_listed(&mut s, OMURA, aimed_at(&body));
-            assert_eq!(hits_on(&events, &body), vec![bears]);
-            assert_eq!(hits_on(&events, "hero-p2"), vec![dealt - bears]);
-            assert_eq!(health(&s, P2), HERO_HEALTH - (dealt - bears));
+            assert_eq!(hits_on(&events, &body), vec![dealt]);
+            assert!(hits_on(&events, "hero-p2").is_empty(), "no Trample");
+            assert_eq!(health(&s, P2), HERO_HEALTH);
             assert!(listed(&s, &id).is_empty(), "the use is spent");
             let sits_out: Vec<Value> =
                 viewed(&s, &id).iter().map(|view| view["cooldownTurnsLeft"].clone()).collect();

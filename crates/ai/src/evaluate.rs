@@ -13,6 +13,7 @@ use std::panic::{AssertUnwindSafe, catch_unwind};
 use indexmap::{IndexMap, IndexSet};
 use jackioh_engine::Feature;
 use jackioh_engine::afflictions::{Affliction, Riders};
+use jackioh_engine::bind::bound_turns;
 use jackioh_engine::casts_on_draw;
 use jackioh_engine::catalog::identity_of;
 use jackioh_engine::config::{
@@ -64,7 +65,6 @@ use jackioh_engine::{card_type_of, times_played_of};
 use serde::{Deserialize, Serialize};
 
 use crate::candidates::{Side, action_key, blow, cleaved_neighbours_in, side_of_view};
-use crate::config::AI_TRAP_PROBE_OWN_PLAYS;
 use crate::config::{
     AI_ACTIVATION_PROBE_NODES, AI_AFFLICTION_TICKS, AI_ALTERNATE_EFFECT, AI_ALTERNATE_EFFECT_START,
     AI_ATTACK_HOOK_PROBE_NODES, AI_AWAKEN_PROBE_NODES, AI_CHAIN_LAST_CARDS, AI_CLEAVE_BASE_SHARE,
@@ -80,6 +80,7 @@ use crate::config::{
     AI_TRIGGER_PROBE_SPELL, AI_TRIGGER_PROBE_UNIT, AI_TURN_HOOK_PROBE_ANSWERS, AI_TURN_HOOK_PROBE_NODES,
     AI_UNPRICED_HELD_EFFECTS, AI_YARD_LAUNCH_PROBE_NODES, AI_YARD_PROBES, EvalWeights, trace_cost,
 };
+use crate::config::{AI_BOUND_TURN_DISCOUNT, AI_TRAP_PROBE_OWN_PLAYS};
 use crate::crits::{crit_expected_share, crit_odds_in, crit_strike_in, printed_crit_odds, strike_pierces_in};
 use crate::observe::{HIDDEN_DEF_ID, INSTANCE_ID_PREFIX, number_after};
 use crate::price_auras::price_rules_worth;
@@ -1880,6 +1881,11 @@ fn own_hand_card_value(
 ) -> f64 {
     let past_reach = crystals_past_reach(state, seat, card, w);
     let value = doomed_hand_card_value(state, card, doomed, past_reach, w);
+    // R9686000: unusable until its Bind ends.
+    let value = match bound_turns(card) {
+        Some(turns) => value * (1.0 - AI_BOUND_TURN_DISCOUNT * f64::from(turns)).max(0.0),
+        None => value,
+    };
     let value = if w.dead_tradable_discount != 0.0 && dead_in_hand(state, seat, card) {
         value * (1.0 - w.dead_tradable_discount)
     } else {
@@ -2008,6 +2014,7 @@ fn coming_cost_hike(state: &GameState, player: PlayerId, side: &PlayerState) -> 
             || rule.min_cost.is_some()
             || rule.created == Some(true)
             || rule.from_opponents_deck == Some(true)
+            || rule.def_id.is_some()
             || rule.set_to.is_some()
         {
             continue;

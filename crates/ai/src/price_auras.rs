@@ -222,7 +222,8 @@ fn unseen_shift(rule: &CostRule, ban: bool, unseen: f64) -> f64 {
     let limited = rule.types.as_ref().is_some_and(|types| !types.is_empty())
         || rule.min_cost.is_some()
         || rule.created == Some(true)
-        || rule.from_opponents_deck == Some(true);
+        || rule.from_opponents_deck == Some(true)
+        || rule.def_id.is_some();
     let share = if limited { AI_LIMITED_PRICE_SHARE } else { 1.0 };
     let saved = if ban {
         -rule.min_cost.map_or(unseen, f64::from)

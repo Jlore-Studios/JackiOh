@@ -1641,6 +1641,10 @@ pub fn move_to_zone(
         crate::origin::note_origin(crate::recursion_log::kept(state), instance);
         instance.owner = keeper;
     }
+    // R9686001: a card on its way to a hand that is full is no longer Bound.
+    if zone != OffFieldZone::Hand {
+        crate::bind::unbind(instance);
+    }
     let to_graveyard_or_exile = zone == OffFieldZone::Graveyard || zone == OffFieldZone::Exile;
     let pile_to_pile = (from == ZoneName::Hand || from == ZoneName::Library) && to_graveyard_or_exile;
     let landed = from == ZoneName::Resolving;

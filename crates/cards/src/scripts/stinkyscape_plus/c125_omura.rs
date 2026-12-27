@@ -20,7 +20,7 @@ const USES: i32 = 1;
 /// A 3-turn cooldown: the use sits out two turns (R3550003).
 const COOLDOWN_TURNS: i32 = 3;
 
-fn omura(tribute: i32) -> Script {
+fn omura(tribute: i32, trample: bool) -> Script {
     Script {
         static_flags: Some(StaticFlags {
             tribute: Some(tribute),
@@ -28,7 +28,11 @@ fn omura(tribute: i32) -> Script {
         }),
         activations: vec![ActivationDecl {
             id: "omura".into(),
-            label: "Deal Pierce Trample damage to an enemy Unit".into(),
+            label: if trample {
+                "Deal Pierce Trample damage to an enemy Unit".into()
+            } else {
+                "Deal Pierce damage to an enemy Unit".into()
+            },
             uses: ActivationUses::Count(USES),
             cost: Some(ActivationCost {
                 cooldown_turns: Some(COOLDOWN_TURNS),
@@ -42,13 +46,13 @@ fn omura(tribute: i32) -> Script {
             modes: vec![],
             can_activate: None,
             has: None,
-            run: hook(|ctx| {
+            run: hook(move |ctx| {
                 vec![damage(DamageEffectArgs {
                     to: TargetSpec::Chosen { index: None },
                     amount: param(ctx, "damage"),
                     flags: DamageFlagArgs {
                         ignore_armor: Some(true),
-                        trample: Some(true),
+                        trample: trample.then_some(true),
                         ..DamageFlagArgs::default()
                     },
                 })]
@@ -60,23 +64,30 @@ fn omura(tribute: i32) -> Script {
 
 pub fn script() -> CardScripts {
     CardScripts {
-        base: omura(TRIBUTE),
-        radiant: omura(TRIBUTE),
+        base: omura(TRIBUTE, false),
+        radiant: omura(TRIBUTE, false),
+    }
+}
+
+pub fn script_before_9686() -> CardScripts {
+    CardScripts {
+        base: omura(TRIBUTE, true),
+        radiant: omura(TRIBUTE, true),
     }
 }
 
 pub fn script_before_9280() -> CardScripts {
     CardScripts {
-        base: omura(TRIBUTE_BEFORE_9280),
-        radiant: omura(TRIBUTE_BEFORE_9280),
+        base: omura(TRIBUTE_BEFORE_9280, true),
+        radiant: omura(TRIBUTE_BEFORE_9280, true),
     }
 }
 
 /// R767000: the scripts through v0.7.0 (Tribute 3).
 pub fn script_before_5382() -> CardScripts {
     CardScripts {
-        base: omura(TRIBUTE_BEFORE_5382),
-        radiant: omura(TRIBUTE_BEFORE_5382),
+        base: omura(TRIBUTE_BEFORE_5382, true),
+        radiant: omura(TRIBUTE_BEFORE_5382, true),
     }
 }
 
@@ -107,6 +118,8 @@ mod tests {
         }
     }
 
+    const DAMAGE: i32 = 9;
+    const RADIANT_DAMAGE: i32 = 18;
     const BODY: &str = "stand-in (1) 4/4 R12/12";
     const ARMORED: &str = "stand-in (0) 40/60 Armor 5";
 
@@ -126,33 +139,46 @@ mod tests {
         )
     }
 
+    fn struck(radiant: bool) -> (i32, i32) {
+        let mut s = if radiant {
+            omura_radiant_on(json!({ "field": [BODY] }))
+        } else {
+            omura_on(json!({ "field": [BODY] }))
+        };
+        let target = s.unit_at(P2, 1).id;
+        s.activate(ID, at(&target));
+        let on = |id: &str| hits(s.last_events()).into_iter().filter(|(hit, _)| hit == id).map(|(_, amount)| amount).sum();
+        (on(&target), on("hero-p2"))
+    }
+
     #[test]
-    fn r3560008_pierce_trample_excess_hits_the_hero() {
+    fn r3560008_it_never_damages_a_hero_whatever_the_excess() {
         for radiant in [false, true] {
-            // 10, Radiant 20, since issue #5691 (R5691005).
-            let damage = if radiant { 20 } else { 10 };
-            let mut s = if radiant {
-                omura_radiant_on(json!({ "field": [BODY] }))
-            } else {
-                omura_on(json!({ "field": [BODY] }))
-            };
-            let target = s.unit_at(P2, 1).id;
-            s.activate(ID, at(&target));
-            assert_eq!(
-                hits(s.last_events()),
-                vec![
-                    (target.clone(), damage.min(4)),
-                    ("hero-p2".to_string(), damage - 4)
-                ],
-                "radiant {radiant}"
-            );
-            s.expect_health(P2, 30 - (damage - 4));
+            let (_, hero) = struck(radiant);
+            assert_eq!(hero, 0, "radiant {radiant}");
         }
-        let mut s = omura_on(json!({ "field": [ARMORED] }));
-        let wall = s.unit_at(P2, 1).id;
-        s.activate(ID, at(&wall));
-        assert_eq!(s.stats(wall.as_str()).health, 60 - 10);
-        s.expect_health(P2, 30);
+    }
+
+    #[test]
+    fn r3560008_it_deals_9_and_radiant_18_past_armor() {
+        for (radiant, damage) in [(false, 9), (true, 18)] {
+            let field = json!({ "field": [ARMORED] });
+            let mut s = if radiant { omura_radiant_on(field) } else { omura_on(field) };
+            let wall = s.unit_at(P2, 1).id;
+            s.activate(ID, at(&wall));
+            assert_eq!(s.stats(wall.as_str()).health, 60 - damage);
+            s.expect_health(P2, 30);
+        }
+    }
+
+    #[test]
+    fn r3560008_an_older_games_excess_tramples() {
+        crate::under_kept(ID, script_before_9686(), || {
+            for (radiant, damage) in [(false, 9), (true, 18)] {
+                let (_, hero) = struck(radiant);
+                assert_eq!(hero, damage - 4, "radiant {radiant}");
+            }
+        });
     }
 
     #[test]
@@ -169,7 +195,7 @@ mod tests {
         s.expect_refused_with(|s| s.activate(ID, at(&second)), "cooling down");
         next_turn_of(&mut s, P1);
         s.activate(ID, at(&second));
-        assert_eq!(hits(s.last_events()).len(), 2);
+        assert_eq!(hits(s.last_events()), vec![(second, DAMAGE)]);
     }
 
     fn offers(s: &Scenario) -> usize {
@@ -209,7 +235,8 @@ mod tests {
             // The enemy Unit is still a legal aim: the refusals spent no use and started no cooldown.
             let enemy = s.unit_at(P2, 1).id;
             s.activate(ID, at(&enemy));
-            assert_eq!(hits(s.last_events())[0], (enemy, 4), "radiant {radiant}");
+            let dealt = if radiant { RADIANT_DAMAGE } else { DAMAGE };
+            assert_eq!(hits(s.last_events()), vec![(enemy, dealt)], "radiant {radiant}");
         }
     }
 
@@ -231,9 +258,10 @@ mod tests {
         use super::*;
 
         #[test]
-        fn r5691005_armor_8_is_printed_since_issue_8566() {
+        fn r5691005_armor_6_is_printed_since_issue_9686() {
             let s = omura_radiant_on(json!({}));
-            assert_eq!(s.stats(ID).armor, 8);
+            assert_eq!(s.stats(ID).armor, 6);
+            assert_eq!(omura_on(json!({})).stats(ID).armor, 3, "the base face's");
         }
     }
 }

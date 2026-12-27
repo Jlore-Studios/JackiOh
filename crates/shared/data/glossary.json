@@ -853,6 +853,15 @@
       "row": "Overload X"
     },
     {
+      "id": "Bind",
+      "label": "Bind",
+      "rule": "A Bound card is chained in your hand and can't be played until its turns run out",
+      "section": "§6.3",
+      "aliases": [
+        "Bound"
+      ]
+    },
+    {
       "id": "Radiant",
       "label": "Radiant",
       "rule": "Raise a card to its Radiant form. In hand or deck: cost unchanged, stats and text swap to the radiant form.",

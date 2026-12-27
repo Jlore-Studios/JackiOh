@@ -725,7 +725,6 @@ pub const ACTIVATION_LINE_WAIVED: &[(&str, &str)] = &[
         "Hard plays it: sweep-2026-12-08.md pass 2, 19 plays in 62 playable turns",
     ),
     ("classic-081", CLEARED_2026_10_07),
-    ("classic-084", CLEARED_2026_10_07),
     (
         "classicplus-007",
         "unjudged: its Activate came in #1724 (2026-10-23), after its last sweep (sweep-2026-10-07.md), so no sweep flag lists it yet",
@@ -2286,6 +2285,10 @@ const _: () = assert!(AI_AURA_PLAYS >= 1);
 /// R9125000: the share of an unseen hand a price rule limited by type, cost or origin is read to reach.
 pub const AI_LIMITED_PRICE_SHARE: f64 = 0.5;
 const _: () = assert!(AI_LIMITED_PRICE_SHARE >= 0.0 && AI_LIMITED_PRICE_SHARE <= 1.0);
+
+/// R9686000: the share of its worth an own hand card loses for each turn it is still Bound, never below 0.
+pub const AI_BOUND_TURN_DISCOUNT: f64 = 0.2;
+const _: () = assert!(AI_BOUND_TURN_DISCOUNT > 0.0 && AI_BOUND_TURN_DISCOUNT < 1.0);
 const _: () = assert!(AI_EVAL.price_aura >= 0.0 && AI_EVAL.waiting_discount >= 0.0);
 
 /// R5353000 (issue #5353): the most plays a coming turn is read to make, which Locks on its empty unit
@@ -2638,7 +2641,6 @@ pub const CLEAR_WAIVED: &[(&str, &str)] = &[
     ("felinorsvshumans-100", CLEAR_UNLISTED),
     ("felinorsvshumans-114", CLEAR_NO_REMOVAL),
     ("felinorsvshumans-123", CLEAR_NO_REMOVAL),
-    ("felinorsvshumans-154", CLEAR_NO_REMOVAL),
     ("felinorsvshumans-169", CLEAR_UNLISTED),
     ("felinorsvshumans-187", CLEAR_NO_REMOVAL),
     ("felinorsvshumans-188", LISTING_CANDIDATE),

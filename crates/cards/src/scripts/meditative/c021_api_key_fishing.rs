@@ -345,18 +345,14 @@ mod tests {
         }
 
         #[test]
-        fn r8905000_each_use_of_minions_foot_rolls_once_more_and_embiggened_adds_2() {
-            for uses in 1..=3_u32 {
-                for embiggen in [false, true] {
-                    let rolls = 1 + uses + if embiggen { 2 } else { 0 };
-                    // Only the last roll hits.
-                    let last = cursor_hitting(0.02, rolls, |roll| roll + 1 == rolls);
-                    let mut s = luck_board(false, json!([]), json!([{ "def": FOOT, "faceUp": true }]));
-                    for _ in 0..uses {
-                        s.activate(FOOT, json!({}));
-                    }
-                    assert_eq!(fish_from(&mut s, last, embiggen), (true, rolls), "{uses} uses, {embiggen}");
-                }
+        fn r8905000_a_use_of_minions_foot_rolls_5_times_more_and_embiggened_adds_2() {
+            const LUCKY: u32 = 5;
+            for embiggen in [false, true] {
+                let rolls = 1 + LUCKY + if embiggen { 2 } else { 0 };
+                let last = cursor_hitting(0.02, rolls, |roll| roll + 1 == rolls);
+                let mut s = luck_board(false, json!([]), json!([{ "def": FOOT, "faceUp": true }]));
+                s.activate(FOOT, json!({}));
+                assert_eq!(fish_from(&mut s, last, embiggen), (true, rolls), "{embiggen}");
             }
         }
 

@@ -1,18 +1,20 @@
-//! SPEC §8.16 VG #19 Minion's Foot (R384, R5236000, R5236002, R5237008, R5865301, R5865933).
-//! Activate ♾️ on both faces (R5865933): `give_next_card_lucky` of `lucky` (R5865301). Base: each use
-//! spends Durability (R5236000), spent out to the graveyard (R5236002). Aura: `cards_have_aura` (R5237008).
+//! SPEC §8.16 VG #19 Minion's Foot (R384, R5236000, R5236002, R5237008, R5865301, R5865933, R767000).
+//! Activate once a turn on both faces since #9686 (♾️ before, R5865933, `script_before_9686`):
+//! `give_next_card_lucky` of `lucky` (R5865301). Base: each use spends Durability (R5236000), spent out to
+//! the graveyard (R5236002). Aura: `cards_have_aura` (R5237008).
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "vainglorious-019";
 
 const CRIT: i32 = 5;
+const USES: i32 = 1;
 
-fn face() -> Script {
+fn face(uses: ActivationUses) -> Script {
     let lucky = ActivationDecl {
         id: "lucky".to_string(),
         label: "Your next card has Lucky".to_string(),
-        uses: ActivationUses::Unlimited,
+        uses,
         cost: None,
         targets: Vec::new(),
         modes: Vec::new(),
@@ -28,7 +30,15 @@ fn face() -> Script {
 }
 
 pub fn script() -> CardScripts {
-    let base = face();
+    both(ActivationUses::Count(USES))
+}
+
+pub fn script_before_9686() -> CardScripts {
+    both(ActivationUses::Unlimited)
+}
+
+fn both(uses: ActivationUses) -> CardScripts {
+    let base = face(uses);
     CardScripts { radiant: base.clone(), base }
 }
 
@@ -39,7 +49,8 @@ mod tests {
 
     const SPELL: &str = "stand-in (1) Spell";
     const BODY: &str = "stand-in (1) 1/1";
-    const DURABILITY: i32 = 3;
+    const DURABILITY: i32 = 1;
+    const LUCKY: i32 = 5;
 
     fn foot(radiant: bool) -> Scenario {
         scenario(json!({
@@ -58,45 +69,58 @@ mod tests {
     }
 
     #[test]
-    fn declares_lucky_1_radiant_3() {
+    fn declares_lucky_5_on_both_faces() {
         let def = crate::card_def(ID);
         let lucky = def.params.as_ref().and_then(|params| params.iter().find(|p| p.key == "lucky")).expect("lucky");
-        assert_eq!((lucky.base, lucky.radiant), (1, 3));
+        assert_eq!((lucky.base, lucky.radiant), (LUCKY, LUCKY));
     }
 
     #[test]
-    fn r5865301_base_two_uses_give_the_next_card_lucky_2_and_spend_durability() {
-        let mut s = foot(false);
-        s.activate(ID, json!({}));
-        s.activate(ID, json!({}));
-        assert_eq!(durability_left(s.state(), s.card(ID)), Some(DURABILITY - 2));
-        s.play(BODY, json!({ "zone": 1 }));
-        assert_eq!(lucky_of(&s, BODY), 2);
-        s.play(SPELL, json!({}));
-        let next = s.hand(P1);
-        assert!(next.iter().all(|card| lucky_on(s.state(), card) == 0), "the second card gets none");
-    }
-
-    #[test]
-    fn r5236002_base_durability_3_bounds_its_uses_and_spent_it_goes_to_the_graveyard() {
-        let mut s = foot(false);
-        for _ in 0..DURABILITY {
+    fn r5865301_a_use_gives_the_next_card_alone_lucky_5() {
+        for radiant in [false, true] {
+            let mut s = foot(radiant);
             s.activate(ID, json!({}));
+            s.play(BODY, json!({ "zone": 1 }));
+            assert_eq!(lucky_of(&s, BODY), LUCKY);
+            s.play(SPELL, json!({}));
+            let next = s.hand(P1);
+            assert!(next.iter().all(|card| lucky_on(s.state(), card) == 0), "the second card gets none");
         }
+    }
+
+    #[test]
+    fn r5236002_base_durability_1_is_one_use_and_spent_it_goes_to_the_graveyard() {
+        let mut s = foot(false);
+        assert_eq!(durability_left(s.state(), s.card(ID)), Some(DURABILITY));
+        s.activate(ID, json!({}));
         s.expect_in_zone(ID, "graveyard");
         s.play(BODY, json!({ "zone": 1 }));
-        assert_eq!(lucky_of(&s, BODY), 3, "its uses still wait for the next card");
+        assert_eq!(lucky_of(&s, BODY), LUCKY, "its use still waits for the next card");
     }
 
     #[test]
-    fn r5865933_radiant_gives_lucky_3_a_use_with_no_durability_to_spend() {
+    fn r384_radiant_is_used_once_a_turn_with_no_durability_to_spend() {
         let mut s = foot(true);
         assert_eq!(durability_left(s.state(), s.card(ID)), None);
-        for _ in 0..DURABILITY + 1 {
-            s.activate(ID, json!({}));
-        }
+        s.activate(ID, json!({}));
+        s.expect_refused(|s| s.activate(ID, json!({})));
+        crate::next_turn_of(&mut s, P1);
+        s.activate(ID, json!({}));
         s.play(BODY, json!({ "zone": 1 }));
-        assert_eq!(lucky_of(&s, BODY), 3 * (DURABILITY + 1));
+        assert_eq!(lucky_of(&s, BODY), 2 * LUCKY);
+    }
+
+    #[test]
+    fn r5865933_an_older_games_radiant_gives_its_lucky_any_number_of_times_a_turn() {
+        const USES: i32 = 4;
+        crate::under_kept(ID, script_before_9686(), || {
+            let mut s = foot(true);
+            for _ in 0..USES {
+                s.activate(ID, json!({}));
+            }
+            s.play(BODY, json!({ "zone": 1 }));
+            assert_eq!(lucky_of(&s, BODY), LUCKY * USES);
+        });
     }
 
     #[test]

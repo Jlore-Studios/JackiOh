@@ -785,6 +785,10 @@ pub struct CostRule {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub from_opponents_deck: Option<bool>,
+    /// R9686005 (VG #178): reaches only this card, by its identity.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub def_id: Option<String>,
 }
 
 /// What a player modifier does, discriminated on `kind` (TS: the union half of `PlayerModifier`).
@@ -1460,6 +1464,11 @@ pub struct TurnLog {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub attackers: Option<Vec<String>>,
+    /// R9686002: the Units summoned to this side this turn, in order, gone ones included
+    /// (`play_rules::note_summoned`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub summoned_units: Option<Vec<String>>,
 }
 
 /// `PlayerState.hero`.

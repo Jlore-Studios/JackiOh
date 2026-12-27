@@ -18,4 +18,8 @@ floor?: number,
 /**
  * R4592002 (Infinite Assault #187): reaches only a card that started in the opponent's deck.
  */
-fromOpponentsDeck?: boolean, };
+fromOpponentsDeck?: boolean, 
+/**
+ * R9686005 (VG #178): reaches only this card, by its identity.
+ */
+defId?: string, };
