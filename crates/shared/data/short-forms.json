@@ -725,15 +725,6 @@
       }
     },
     "vainglorious-081": {
-      "base": {
-        "en": "Add a random Mimicked Frost Lich, Shadowreaper, The Hollow, Bloodreaver or Deathstalker to your hand.",
-        "names": {
-          "Shadowreaper": "vainglorious-081-3",
-          "The Hollow": "vainglorious-081-4",
-          "Bloodreaver": "vainglorious-081-5",
-          "Deathstalker": "vainglorious-097-2"
-        }
-      },
       "radiant": {
         "en": "Choose a Radiant Mimicked Frost Lich, Shadowreaper, The Hollow, Bloodreaver or Deathstalker to add to your hand.",
         "names": {
