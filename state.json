@@ -37137,6 +37137,13 @@
     "9565": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-27T10:18:26Z",
+        "difficulty": "medium",
+        "provider": "claude-3",
+        "tier": "strong",
+        "why": "No hard line holds: no engine rules, AI or migration, about 21 files, and the DELETE /api/queue answer keeps its shape, so server and web need no new shared design (line 3)"
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
