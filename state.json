@@ -37073,11 +37073,6 @@
       "owner": "claude-6",
       "owner_since": "2026-12-27T19:40:39Z",
       "owner_why": "handed off from `claude-3`: `claude-3` is busy: its lanes are all taken",
-      "paused": {
-        "at": "2026-12-27T10:29:46Z",
-        "interrupt": "usage",
-        "provider": "claude-3"
-      },
       "pending_request": false,
       "planned_at": "2026-12-27T10:29:38Z",
       "planned_by": "`claude-3` (claude, `opus`, strong)",
