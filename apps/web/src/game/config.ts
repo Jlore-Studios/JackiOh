@@ -41,6 +41,12 @@ export const MATCH_RANKS_READ_ATTEMPTS = 5;
 export const MATCH_RANKS_RETRY_MS = 1000;
 
 /**
+ * R9575000: how many more sockets a match page opens, on the reconnect backoff, after the server refuses it a
+ * match its account still names and before it has shown a view: a match just paired may still be starting.
+ */
+export const MATCH_JOIN_RETRIES = 5;
+
+/**
  * R336: a Conquest game's banner reads its series the same bounded way: a transport failure
  * or a malformed body is read again, this many reads in all, this far apart, then settles
  * silently. Only a well-formed `{ series: null }` latches "no series" at once.
