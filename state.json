@@ -41353,6 +41353,13 @@
           "claude": "strong"
         }
       }
+    },
+    "9704": {
+      "difficulty": "hard",
+      "failures": 0,
+      "feedback_since": "2026-12-27T19:16:22Z",
+      "issue": 9572,
+      "kind": "revise"
     }
   },
   "labels_synced": "b38e7fc47aa2afbe",
