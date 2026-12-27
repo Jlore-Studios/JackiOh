@@ -37080,6 +37080,19 @@
         "why": "No hard line applies: it passes one value through two files in crates/tools, with comment-only edits in crates/engine/src/testkit and a README; no rules, AI, migration or cross-crate design, and 4 files in all"
       },
       "failures": 0,
+      "file_wait": {
+        "behind": [
+          9558
+        ],
+        "building": [
+          9558
+        ],
+        "ends": "2026-12-27T12:05:33Z",
+        "paths": [
+          "crates/tools/README.md"
+        ],
+        "since": "2026-12-27T10:05:33Z"
+      },
       "forced": false,
       "handoff": {
         "at": "2026-12-27T09:57:12Z",
