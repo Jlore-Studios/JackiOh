@@ -33996,9 +33996,11 @@
           9490,
           9484,
           9475,
+          9461,
           9462
         ],
         "building": [
+          9461,
           9462
         ],
         "ends": "2026-12-27T04:14:21Z",
@@ -34007,6 +34009,7 @@
           "crates/run/README.md",
           "apps/web/src/i18n/zh-CN.json",
           "crates/run/src/config.rs",
+          "e2e/README.md",
           "crates/wasm/core/src/lib.rs",
           "crates/wasm/README.md",
           "apps/web/src/wasm/index.ts"
