@@ -12,3 +12,19 @@ export const CLOCK_URGENT_SECONDS = 10;
 
 /** How long a Radiant copy that was just fused shows it. */
 export const FUSED_SHOWN_MS = 2400;
+
+/** What a fight leaves of its time for the damage to add up, and the most of a short time that may be (R9261000). */
+export const COMBAT_SUM_MS = 4000;
+export const COMBAT_SUM_SHARE = 0.25;
+
+/** The pause after a step of the fight has settled, before the effects speed. */
+export const COMBAT_GAP_MS = 450;
+
+/** How long a step of the fight stays with no movement in it, before the effects speed. */
+export const COMBAT_STILL_MS = 1100;
+
+/** How long the damage is held after Skip, before the fight counts as seen. */
+export const COMBAT_SEEN_MS = 3000;
+
+/** How often the local game plays a round of the bots on once the person is out. */
+export const WATCH_ROUND_MS = 2500;
