@@ -40338,6 +40338,13 @@
         "sha": "a6d6e6a7f7f4d4c5d16dd3835e6cf7b55c061e09",
         "tiers": {}
       }
+    },
+    "9654": {
+      "difficulty": "medium",
+      "failures": 0,
+      "feedback_since": "2026-12-27T13:19:17Z",
+      "issue": 9626,
+      "kind": "revise"
     }
   },
   "labels_synced": "b38e7fc47aa2afbe",
