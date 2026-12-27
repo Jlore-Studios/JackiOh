@@ -38460,12 +38460,17 @@
       "asks": [],
       "file_wait": {
         "behind": [
-          9688
+          9688,
+          9684
         ],
-        "building": [],
+        "building": [
+          9684
+        ],
         "ends": "2026-12-27T22:34:34Z",
         "paths": [
-          "docs/architecture.md"
+          "docs/architecture.md",
+          "apps/edge/src/routing.ts",
+          "apps/edge/src/routing.test.ts"
         ],
         "since": "2026-12-27T20:34:34Z"
       },
