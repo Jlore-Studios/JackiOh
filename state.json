@@ -61058,24 +61058,7 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {
-      "9506": {
-        "at": "2026-12-27T03:03:55Z",
-        "why": "Confirmed: index.html:64 draws one button to /practice; landing.tsx:566-600 draws Play, Collection and Shop under a 44px top bar; _redirects serves / for /decks, /shop and /match/:id. No ruling keeps the old hero. Keep the frame empty, and leave robots.txt and the noindex page alone."
-      },
-      "9507": {
-        "at": "2026-12-27T03:03:57Z",
-        "why": "Confirmed in headless Chrome with the repo's CSS: duos.css:726-730 (flex 0 0 auto, nowrap) puts the answer button at x 308-470 on a 390px phone, past the rail's 367. Keep it to the phone block and one component spec, and check that End turn and the hand still fit."
-      },
-      "9508": {
-        "at": "2026-12-27T03:04:00Z",
-        "why": "Confirmed in headless Chrome: run.css:6-16's height:100% has no sized parent, so a 1,900px body makes the page 2,145px tall at 390x844 and never scrolls, against run.css:5's own comment. Make sure the reset to the top on a new phase does not undo the map's scroll to the current node."
-      },
-      "9509": {
-        "at": "2026-12-27T03:04:03Z",
-        "why": "Confirmed: cards.css:2201 blurs behind every static Unit name plate; R3339000 asks only for smaller and translucent, and index.css (R5128000) calls such blur the costliest thing drawn each frame. Keep it to the two CSS rules and the test value, and measure the busy board before and after."
-      }
-    },
+    "auto": {},
     "auto_approved": [
       "2026-12-26T04:41:50Z",
       "2026-12-26T04:41:50Z",
@@ -61108,7 +61091,11 @@
       "2026-12-26T23:43:53Z",
       "2026-12-26T23:43:53Z",
       "2026-12-26T23:43:53Z",
-      "2026-12-26T23:43:53Z"
+      "2026-12-26T23:43:53Z",
+      "2026-12-27T03:04:05Z",
+      "2026-12-27T03:04:05Z",
+      "2026-12-27T03:04:05Z",
+      "2026-12-27T03:04:05Z"
     ],
     "decided": [
       {
