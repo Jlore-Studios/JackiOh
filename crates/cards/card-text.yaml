@@ -14482,8 +14482,8 @@ vainglorious-096-2: # Heir of the Last Light
     death: Light endures.
   zh:
     name: "末光继承者"
-    base: "不可摧毁\n无法被放逐。\n最后的英雄的门徒\n战吼：放逐你的牌库。"
-    radiant: "不可摧毁\n无法被放逐。\n最后的英雄的门徒\n战吼：放逐你的牌库。"
+    base: "不可摧毁\n无法被放逐。\n最后的英雄的门徒。\n战吼：放逐你的牌库。"
+    radiant: "不可摧毁\n无法被放逐。\n最后的英雄的门徒。\n战吼：放逐你的牌库。"
 vainglorious-097: # Apex Predator Dario
   flavour: He hunts for sport, and the sport is mostly squeaking.
   voice:
@@ -14492,8 +14492,8 @@ vainglorious-097: # Apex Predator Dario
     death: The hunt ends.
   zh:
     name: "顶级掠食者达里奥"
-    base: "闪避，远程，穿透\n耶茨的门徒\n战吼：将{mice}张MOUSE置入你的手牌。"
-    radiant: "闪避，突袭，远程，穿透\n耶茨的门徒\n战吼：将{mice}张光辉MOUSE置入你的手牌。"
+    base: "闪避，远程，穿透\n耶茨的门徒。\n战吼：将{mice}张MOUSE置入你的手牌。"
+    radiant: "闪避，突袭，远程，穿透\n耶茨的门徒。\n战吼：将{mice}张光辉MOUSE置入你的手牌。"
 vainglorious-097-1: # MOUSE
   flavour: Small, gray and always on whichever side has the cheese.
   voice:
@@ -14607,8 +14607,8 @@ vainglorious-107: # Professor's Pet
     death: Detention again.
   zh:
     name: "教授的宠儿"
-    base: "莱拉的门徒\n战吼：将{books}张具有抽到时施放的随机有益书牌洗入你的牌库。"
-    radiant: "莱拉的门徒\n战吼：将{books}张具有抽到时施放的随机有益书牌洗入你的牌库。"
+    base: "莱拉的门徒。\n战吼：将{books}张具有抽到时施放的随机有益书牌洗入你的牌库。"
+    radiant: "莱拉的门徒。\n战吼：将{books}张具有抽到时施放的随机有益书牌洗入你的牌库。"
 vainglorious-108: # War Treads
   flavour: Heavy soles, heavy steps, and nobody steps on your toes.
   voice:
@@ -14751,8 +14751,8 @@ vainglorious-123: # Commander of the Guard
     death: Hold them, lads.
   zh:
     name: "卫队指挥官"
-    base: "护甲2\n凯瑟琳的门徒\n当凯瑟琳攻击时，此单位也攻击她的目标。\n战吼：召唤{guards}个卫队守护者。"
-    radiant: "护甲4\n凯瑟琳的门徒\n当凯瑟琳攻击时，此单位也攻击她的目标。\n战吼：召唤{guards}个光辉卫队守护者。"
+    base: "护甲2\n凯瑟琳的门徒。\n当凯瑟琳攻击时，此单位也攻击她的目标。\n战吼：召唤{guards}个卫队守护者。"
+    radiant: "护甲4\n凯瑟琳的门徒。\n当凯瑟琳攻击时，此单位也攻击她的目标。\n战吼：召唤{guards}个光辉卫队守护者。"
 vainglorious-123-1: # Guard Protector
   flavour: One very large shield and very little ambition.
   voice:
@@ -14771,8 +14771,8 @@ vainglorious-124: # Songbird
     death: Song cut short.
   zh:
     name: "鸣禽"
-    base: "飞行\n维奥拉的门徒\n战吼：将一张和谐音符或一张不和音符置入你的手牌，由你选择。你的下一张维奥拉会带有该音符。"
-    radiant: "飞行\n维奥拉的门徒\n战吼：将一张光辉和谐音符或一张光辉不和音符置入你的手牌，由你选择。你的下一张维奥拉会带有该音符。"
+    base: "飞行\n维奥拉的门徒。\n战吼：将一张和谐音符或一张不和音符置入你的手牌，由你选择。你的下一张维奥拉会带有该音符。"
+    radiant: "飞行\n维奥拉的门徒。\n战吼：将一张光辉和谐音符或一张光辉不和音符置入你的手牌，由你选择。你的下一张维奥拉会带有该音符。"
 vainglorious-125: # Blackfeather
   flavour: A rose in one hand, a rapier in the other and your heart in his pocket.
   voice:
@@ -15263,8 +15263,8 @@ vainglorious-178: # Manor Attendant
     death: Dust the halls.
   zh:
     name: "庄园侍从"
-    base: "玛琳的门徒\n亡语：如果玛琳在你的手牌中，其法力值消耗减少({discount})点。如果她在你的墓地中，下回合敌方单位的法力值消耗增加({tax})点。"
-    radiant: "玛琳的门徒\n亡语：如果玛琳在你的手牌中，其法力值消耗减少({discount})点。如果她在你的墓地中，下回合敌方单位的法力值消耗增加({tax})点。"
+    base: "玛琳的门徒。\n亡语：如果玛琳在你的手牌中，其法力值消耗减少({discount})点。如果她在你的墓地中，下回合敌方单位的法力值消耗增加({tax})点。"
+    radiant: "玛琳的门徒。\n亡语：如果玛琳在你的手牌中，其法力值消耗减少({discount})点。如果她在你的墓地中，下回合敌方单位的法力值消耗增加({tax})点。"
 vainglorious-179: # Miho Main
   flavour: Owns every skin, knows every frame, has never once picked anything else.
   voice:
@@ -15273,8 +15273,8 @@ vainglorious-179: # Miho Main
     death: Unlucky main.
   zh:
     name: "美穗本命玩家"
-    base: "美穗的门徒\n战吼：召唤一个仆从之足。"
-    radiant: "美穗的门徒\n战吼：召唤一个仆从之足。"
+    base: "美穗的门徒。\n战吼：召唤一个仆从之足。"
+    radiant: "美穗的门徒。\n战吼：召唤一个仆从之足。"
 vainglorious-180: # Minion Miner
   flavour: He mines the lanes for little soldiers and never runs dry.
   voice:

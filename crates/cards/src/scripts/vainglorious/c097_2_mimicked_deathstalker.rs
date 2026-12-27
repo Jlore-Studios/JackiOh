@@ -1,5 +1,5 @@
-//! SPEC §8.16 VG #97.2 Mimicked Deathstalker (R5865100, R7758000, R7782005, R9652008; §6.3, R77, R352, R380, R387,
-//! R5238000).
+//! SPEC §8.16 VG #97.2 Mimicked Deathstalker (R5865100, R7758000, R7782005, R9652008; §6.3, R59, R77, R352, R380, R387,
+//! R5238000, R346).
 //! A Field Spell token of #81. Cry: the declared `damage` to each enemy Unit, with Pierce (`damage_all`).
 //! Activate, once a turn: two chained Discovers of non-token Humans at or under the declared `humanCost` (R65)
 //! (Radiant: going in Radiant, R469), fused into one hand card at (0) (R352's free price) with Temporary 1

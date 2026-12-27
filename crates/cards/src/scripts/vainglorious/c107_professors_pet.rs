@@ -1,4 +1,4 @@
-//! SPEC §8.16 VG #107 Professor's Pet (R5865100, R7758000, R7782007, R9652001; §6.3, E39).
+//! SPEC §8.16 VG #107 Professor's Pet (R5865100, R7758000, R7782007, R9652001; §6.3, E39, R767000).
 //! Disciple of #106 Lyra (`disciple_cry`). Then the declared `books` of `helpful_books` shuffled into its controller's
 //! deck, each enchanted Cast on draw (E39).
 

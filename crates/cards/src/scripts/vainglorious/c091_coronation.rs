@@ -1,4 +1,5 @@
-//! SPEC §8.16 VG #91 Coronation (R5865100, R5865453, R7758000, R7782000, R9652002; §6.3, §10.7, R60, R380).
+//! SPEC §8.16 VG #91 Coronation (R5865100, R5865453, R7758000, R7782000, R9652002; §6.3, §10.7, R60, R380,
+//! R767000).
 //! Cry: one card drawn from the Heroic cards of the pool's sets (`heroic_cards`, R380) by the game's rng, then
 //! a new one of it and of its Disciple (`DISCIPLE_OF`) to hand (`add_new`), Radiant on the Radiant face.
 

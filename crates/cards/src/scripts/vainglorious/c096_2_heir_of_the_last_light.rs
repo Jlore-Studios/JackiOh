@@ -1,6 +1,7 @@
-//! SPEC §8.16 VG #96.2 Heir of the Last Light (R9652001, R7781010, R9131021, R4353020, R7867007, R4353000).
-//! `cantBeExiled`; Disciple of #96.1 The Last Hero (`disciple_cry`), then its controller's deck exiled. A slash Bounces it rather than strand it in the
-//! void, and a token Bounced ceases (R7867007, R11).
+//! SPEC §8.16 VG #96.2 Heir of the Last Light (R9652001, R7781010, R9131021, R4353020, R7867007, R4353000,
+//! R767000).
+//! `cantBeExiled`; Disciple of #96.1 The Last Hero (`disciple_cry`), then its controller's deck exiled. A slash
+//! Bounces it rather than strand it in the void, and a token Bounced ceases (R7867007, R11).
 
 use jackioh_engine::prelude::*;
 

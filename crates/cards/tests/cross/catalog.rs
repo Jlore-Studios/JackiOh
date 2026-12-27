@@ -5756,6 +5756,9 @@ mod the_tags_issue_1837_moves_r1837000 {
             } else if id == "vainglorious-081-2" {
                 // R5865100: VG #81.2 Mimicked Elemental comes from #81.1 Mimicked Frost Lich.
                 "vainglorious-081-1".to_string()
+            } else if id == "vainglorious-097-2" {
+                // R9652008: The Mimicked Otherworld makes it, on build-a-companion's id.
+                "vainglorious-081".to_string()
             } else {
                 number_of(&id)
             };

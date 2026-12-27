@@ -1,6 +1,7 @@
 //! SPEC §8.16 VG #97 Apex Predator Dario (R5865100, R7758000, R9652001, R9652005; §6.3).
 //! Disciple of #69 Yates (`disciple_cry`). Cry: the declared `mice` of #97.1 MOUSE to hand (Radiant: Radiant).
-//! Deathstalker Dario until issue #9652, whose eternal hunt `before_9652` keeps for replays (R767000).
+//! Deathstalker Dario until issue #9652, whose two hunts (R7782006) `before_9652` keeps for
+//! replays (R767000).
 
 use jackioh_engine::prelude::*;
 

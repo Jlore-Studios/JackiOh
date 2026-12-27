@@ -1,4 +1,4 @@
-//! SPEC §8.16 VG #123 Commander of the Guard (R5865100, R7758000, R9652001, R9652006; §6.3, R53).
+//! SPEC §8.16 VG #123 Commander of the Guard (R5865100, R7758000, R9652001, R9652006; §6.3, R53, R9652007, R767000).
 //! Disciple of #44 Catherine (`disciple_cry`). Cry: the declared `guards` of #123.1 Guard Protector (Radiant:
 //! Radiant). A watcher on `attackDeclared`: as a friendly Catherine attacks, forced or not, this makes a forced
 //! attack (R53) on her target, the enemy hero included.

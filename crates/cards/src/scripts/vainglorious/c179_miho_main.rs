@@ -1,4 +1,4 @@
-//! SPEC §8.16 VG #179 Miho Main (R5865100, R7758000, R7782001, R9652001; §6.3).
+//! SPEC §8.16 VG #179 Miho Main (R5865100, R7758000, R7782001, R9652001; §6.3, R767000).
 //! Disciple of #38 Miho (`disciple_cry`), then a #19 Minion's Foot summoned.
 
 use jackioh_engine::prelude::*;

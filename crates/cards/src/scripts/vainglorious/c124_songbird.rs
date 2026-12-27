@@ -1,5 +1,5 @@
 //! SPEC §8.16 VG #124 Songbird (R5865100, R5865314, R7758000, R7782004, R8688001, R9131009, R9652001, R9455000;
-//! §6.3, R70, R1863000).
+//! §6.3, R70, R1863000, R767000).
 //! Disciple of #54 Viola (`disciple_cry`). Cry: a Choose one of the two Notes, added to hand at its own cost (Radiant:
 //! Radiant), and a play watch (`watch_first_plays`) on Viola: the next Viola its controller plays notes that Note first
 //! among her last three (`track_play` onto her, R5865314).

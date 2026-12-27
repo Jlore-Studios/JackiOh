@@ -164,7 +164,7 @@ export const VAINGLORIOUS_SCENE_CARDS: readonly (readonly [string, VgTemplate, V
   ["vainglorious-096", "field", "mythic", { prop: "cog" }], // Hero's Journey
   ["vainglorious-096-1", "hero", "mythic", { prop: "beast" }], // The Last Hero
   ["vainglorious-096-2", "hero", "mythic", { prop: "beast" }], // Heir of the Last Light
-  ["vainglorious-097", "hero", "legendary", { prop: "beast" }], // Deathstalker Dario
+  ["vainglorious-097", "hero", "legendary", { prop: "beast" }], // Apex Predator Dario
   ["vainglorious-097-1", "hero", "legendary", { prop: "beast" }], // MOUSE
   ["vainglorious-097-2", "field", "mythic", { prop: "beast" }], // Mimicked Deathstalker
   ["vainglorious-098", "spell", "legendary", { prop: "portal" }], // ICE
