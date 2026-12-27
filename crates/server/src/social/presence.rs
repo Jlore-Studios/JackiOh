@@ -46,13 +46,14 @@ pub enum Status {
 }
 
 /// Where a friend is (B47): status, the match holding them, whether the viewer may watch it (B50),
-/// whether it is a co-op game (R2881000), its turn, and an offline friend's last heartbeat (R3732001).
+/// whether it is a co-op game (R2881000) or Battlegrounds (R9256005), its turn, and an offline friend's last heartbeat (R3732001).
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Standing {
     pub status: Status,
     pub match_id: Option<String>,
     pub watchable: bool,
     pub duos: bool,
+    pub battlegrounds: bool,
     /// R3732001: the player-turn counter of the live 1v1 match, only while the viewer may watch it
     /// (`watchable`), as a watcher is shown it; never a co-op game's or a series' gap's.
     pub turn: Option<i32>,
@@ -67,6 +68,7 @@ impl Standing {
         match_id: None,
         watchable: false,
         duos: false,
+        battlegrounds: false,
         turn: None,
         last_seen: None,
     };
@@ -202,6 +204,7 @@ pub(crate) async fn standings(
                 match_id: Some(match_id.clone()),
                 watchable: may_watch,
                 duos: false,
+                battlegrounds: false,
                 turn: if may_watch {
                     app.matches.get(match_id).map(|actor| actor.snapshot().turn)
                 } else {
@@ -215,6 +218,7 @@ pub(crate) async fn standings(
                 match_id: None,
                 watchable: false,
                 duos: false,
+                battlegrounds: in_battlegrounds.contains(&profile.id),
                 turn: None,
                 last_seen: None,
             }
@@ -227,6 +231,7 @@ pub(crate) async fn standings(
                     && !duos_blocked.contains(duos_match)
                     && watcher_count(app, duos_match) < SPECTATORS_PER_MATCH,
                 duos: true,
+                battlegrounds: false,
                 turn: None,
                 last_seen: None,
             }
@@ -239,6 +244,7 @@ pub(crate) async fn standings(
                 match_id: None,
                 watchable: false,
                 duos: false,
+                battlegrounds: false,
                 turn: None,
                 last_seen: None,
             }

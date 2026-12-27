@@ -1082,6 +1082,7 @@ mod r9256005_a_friend_in_battlegrounds {
             assert!(entry["matchId"].is_null(), "{entry}");
             assert_eq!(entry["watchable"], false, "{entry}");
             assert!(entry.get("duos").is_none(), "{entry}");
+            assert_eq!(entry["battlegrounds"], true, "{entry}");
         }
     }
 
@@ -1098,6 +1099,7 @@ mod r9256005_a_friend_in_battlegrounds {
 
         let listed = lists(&app, &ada).await;
         assert_eq!(friend_entry(&listed, &bea.id)["status"], "online", "{listed}");
+        assert!(friend_entry(&listed, &bea.id).get("battlegrounds").is_none(), "{listed}");
         assert_eq!(friend_entry(&listed, &cyd.id)["status"], "inMatch", "{listed}");
     }
 
