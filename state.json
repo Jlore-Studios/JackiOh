@@ -36459,6 +36459,7 @@
         "by": "`claude` (strong)",
         "sha": "6b70bc21714b92b5ff92120229bdff2032921745"
       },
+      "closed_at": "2026-12-27T12:09:37Z",
       "cross_rounds": 0,
       "died": 0,
       "difficulty": "medium",
@@ -36480,6 +36481,7 @@
       "last_findings": [],
       "live": "fixing-ci",
       "merge_owner": "claude-6",
+      "merged": true,
       "pending_request": false,
       "provider": "claude-6",
       "question": "",
