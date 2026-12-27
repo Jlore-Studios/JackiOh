@@ -293,6 +293,13 @@ panel, `alert` marks a failure after the player's own act, and `children` add a 
 never shows its own "the server answered N" (`net/api.ts`' `bodylessMessage`): the status alone goes on the quiet
 line. `test/failed.ts`' `expectLoadFailed` holds a screen's test to the shape.
 
+A lazy part drawn over a screen has a boundary of its own, `failed/PanelErrorBoundary.tsx` (#9582), so a failed
+download takes the part alone: the Friends drawer's dialog says "Your friends didn't load." with Try again, and
+the menu or match under it stays. Try again calls the chunk's `load()` before the remount, since `lazy()` keeps its
+rejection; on an outdated build the dialog offers Reload instead, never over a board (R9582000). `lazy-parts.test.ts`
+fails on a `<Suspense>`, `lazy()` part or `routeChunk` `Screen` with no boundary above it in its file, unless a row
+of its table says why it is safe.
+
 The 404 is a small game (R3119000, #3119). `main.tsx`'s `NotFound` keeps its words, its `not-found` and
 `not-found-home` testids and its shell panel, and adds `notfound/NotFoundPlay.tsx`, a lazy chunk off the first load (#6061): `GlitchPath`
 names the path in
