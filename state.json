@@ -63483,7 +63483,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "9565": {
+        "at": "2026-12-27T09:57:36Z",
+        "why": "Confirmed: queue.rs:1644 answers cancelled:false for a paired ticket, but play.tsx:742 and QueueBanner.tsx:47 drop it and forget the queue, so nothing finds the game and the 60 s grace runs out. R167 says the player belongs in that match. Keep R167's 200 answer."
+      }
+    },
     "auto_approved": [
       "2026-12-26T09:56:18Z",
       "2026-12-26T09:56:18Z",
