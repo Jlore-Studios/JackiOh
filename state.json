@@ -42741,6 +42741,8 @@
       }
     },
     "9745": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-27T23:15:09Z",
@@ -42754,8 +42756,11 @@
         "trail": "n.test.tsx; sed -n 430,466p apps/web/src/assault/fight/FightScreen.test.tsx\", \"description\": \"Read assault fight test host\"}\n- said: Next I'm adding a small shared test helper (a `Worker` the test drives, plus a tab on an outdated build), since four of the test files need both.\n- Bash: {\"command\": \"ls apps/web/src/test/; grep -n \\\"setupFiles\\\\|environment\\\" apps/web/vitest.config.ts vitest.config.ts 2>/dev/null; grep -n \\\"fetch\\\" apps/web/src/test/setup.ts | head; grep -n \\\"it(\\\\\\\"\u2026\n- said: There's already an `apps/web/src/test/fakeWorker.ts`, so I'll check what it does before writing a new one.\n- Bash: {\"command\": \"cat apps/web/src/test/fakeWorker.ts apps/web/src/test/flush.ts; sed -n 55,200p apps/web/src/test/stubServer.ts\", \"description\": \"Read existing test helpers\"}\n- Bash: {\"command\": \"sed -n 180,200p apps/web/src/routes/practice.test.tsx; sed -n 250,470p apps/web/src/routes/practice.test.tsx; sed -n 1575,1650p apps/web/src/routes/practice.test.tsx; sed -n 2700,2745p a\u2026\n- said: The existing `FakeWorker` (built for the steady-interval worker) already has `fail()`. I'll add two small methods to it and put the outdated-build stub in its own helper, then write the tests.\n- Bash: {\"command\": \"python3 -I - <<'EOF'\\ndef sub(path, old, new, count=1):\\n s = open(path).read()\\n assert s.count(old) == count, (path, old, s.count(old))\\n open(path, 'w').write(s.replace(old, new))\\n\\n\u2026\n- said: `at` is already the history-path helper in these files, so I'll switch to `must`, then write the shared helper.\n- Bash: {\"command\": \"cat > apps/web/src/test/practiceWorker.ts <<'EOF'\\n// R9589000: the practice worker as a test drives it (`test/fakeWorker.ts`), and a tab whose build the site\\n// has or has not moved on\u2026\n- said: All 138 tests in those four files pass. Now the two practice-route tests.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9589 && grep -n \\\"const T = {\\\" -A38 apps/web/src/routes/practice.test.tsx | grep -n \\\"loading\\\\|error\\\\|setup\\\"; sed -n '/^import/p' apps/web/src/ro\u2026\n- Bash: {\"command\": \"python3 -I - <<'EOF'\\ndef sub(path, old, new, count=1):\\n s = open(path).read()\\n assert s.count(old) == count, (path, old, s.count(old))\\n open(path, 'w').write(s.replace(old, new))\\np \u2026\n- said: 197 route tests pass. I'll check the jsdom \"navigation\" warning isn't coming from my tests, then break the key lines on purpose to confirm the new tests catch each one.\n- Bash: {\"command\": \"timeout 600 pnpm exec vitest run src/routes/practice.test.tsx -t R9589000 2>&1 | tail -8\\ncp src/practice/host.ts /tmp/host.ts.bak; cp src/dungeon/fight/FightScreen.tsx /tmp/dfs.bak\\nrun\u2026\n- said: Each deliberate break made its matching test fail, and the code is restored. Now the ruling note, the three amended rulings and the README.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9589 && sed -n '/Note format/,/^## /p' spec/README.md | head -60; cat spec/pending/9582.md; cat spec/rulings/R9582000.md; grep -n \\\"R4605000\\\\|host\\\\\u2026\n- Bash: {\"command\": \"sed -n 1452,1463p apps/web/README.md; cargo jackioh spec next 9589 2>&1 | tail -2; grep -rn \\\"R4605000\\\\|R2972000\\\\|R8807000\\\" spec --include=*.md -l | grep -v history | head -20\", \"desc\u2026\n- Bash: {\"command\": \"grep -n -o \\\".\\\\{160\\\\}\\\\(R4605000\\\\|R2972000\\\\|R8807000\\\\|R9582000\\\\).\\\\{100\\\\}\\\" spec/09-architecture/9.9-practice-ai.md spec/15-dungeon-run.md; grep -rn \\\"R9582000\\\\|R4605000\\\" spec/*\u2026\n- Bash: {\"command\": \"sed -n 70,80p spec/10-engine-guide/10.10-client-rendering.md; sed -n 29p spec/09-architecture/9.9-practice-ai.md | fold -w 200 | grep -n \\\"R8807000\\\\|worker\\\" \", \"description\": \"Read sec\u2026\n- Bash: {\"command\": \"cat > spec/rulings/R9589000.md <<'EOF'\\n---\\nid: R9589000\\ntitle: \\\"A practice worker that never loads on an outdated build reloads the page into the new one (issue #9589)\\\"\\ncards: \\\"\\u\u2026\n- Bash: {\"command\": \"ls spec/rulings | wc -l; echo \\\"CARGO_TARGET_DIR=$CARGO_TARGET_DIR\\\"; grep -n \\\"CARGO_MANIFEST_DIR\\\\|fn repo_root\\\\|current_dir\\\" crates/tools/src/main.rs crates/tools/src/paths.rs crate\u2026\n- said: `spec check` passes and counts 4463 rulings, which is this worktree's set including R9589000, so it isn't reading another checkout. Now typecheck and ESLint.\n- Bash: {\"command\": \"(timeout 600 pnpm --dir apps/web typecheck 2>&1 | tail -15; echo \\\"web-tc exit ${PIPESTATUS[0]}\\\"); (timeout 600 pnpm --dir e2e typecheck 2>&1 | tail -5); (timeout 600 pnpm exec eslint a\u2026\n- said: The web typecheck ran out of Node's default heap rather than reporting a type error, so I'll rerun it with more memory.\n- Bash: {\"command\": \"git status --short; free -g | head -2; NODE_OPTIONS=--max-old-space-size=6144 timeout 600 pnpm --dir apps/web typecheck 2>&1 | tail -15\", \"description\": \"Rerun web typecheck with a large\u2026\n- said: Typecheck passes with the larger heap, and ESLint and the e2e typecheck are clean. Because `host.ts` is shared by puzzles and replays too, I'll run the full web gate the harness uses.\n- Bash: {\"command\": \"grep -rn \\\"practice.worker\\\\|couldn't start\\\" e2e apps/web/src --include=*.ts --include=*.tsx | grep -v \\\"practice/host\\\\|practiceWorker\\\\|\\\\.test\\\\.\\\" | head; head -30 bot/web-gate.mjs;\u2026\n- said: The web gate passes: 280 test files, 7202 tests, 21 skipped. Last, I'll run the text scans and `classify`, then read through the diff.\n- Bash: {\"command\": \"timeout 600 cargo test -p jackioh-scans 2>&1 | grep -E \\\"test result|FAILED|panicked|error\\\" | head; timeout 600 cargo jackioh classify --base origin/main --claims 2>&1 | tail -10; git d\u2026\n- Bash: {\"command\": \"python3 -I - <<'EOF'\\np='.bot-notes.md'; s=open(p).read()\\ni=s.index('## State (pass 2)')\\ns=s[:i]+'''## State (pass 2)\\n- DONE. Source, tests, ruling R9589000 (+ R4605000/R2972000/R8807\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: after an update, practice and the solo modes load the new version by themselves\"} --> When the practice worker's file is gone after an update, the page now reloads itself once into the new version. This covers practice, the tutorial, Dungeon and Tower f\u2026"
       },
       "issue": 9589,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-27T23:56:00Z",
         "from_run": "52186682456",
         "gates": [
           {
@@ -42874,7 +42879,11 @@
         "source": "build",
         "until": "2026-12-28T00:24:13Z"
       },
+      "pending_request": false,
+      "provider": "claude-8",
       "queued_at": "2026-12-27T23:54:13Z",
+      "run_id": "pending:d3b3eeef-1798415704",
+      "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
         "artifact": 18006464647,
@@ -42892,6 +42901,9 @@
         "provider": "claude-8",
         "run": "52186682456"
       },
+      "started_at": "2026-12-27T23:56:00Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -42905,9 +42917,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-27T23:50:27Z",
+    "at": "2026-12-27T23:56:00Z",
     "url": "",
-    "what": "revise #9721 on claude-6"
+    "what": "review #9745 on claude-8"
   },
   "last_sweep": {
     "at": "2026-12-27T23:32:18Z",
