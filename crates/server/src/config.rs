@@ -563,6 +563,9 @@ pub const QUEUE_WAIT_STEP_SECONDS: i64 = 10;
 /// R1996000: how long, in seconds, the server keeps the queue readout it counted, so every waiting client's
 /// polls share one count.
 pub const QUEUE_READOUT_CACHE_TTL_SECONDS: i64 = 5;
+/// R9581000: how long, in seconds, the server answers `GET /api/leaderboard` from one read of a ladder,
+/// counted from when that read began, so every visitor shares it.
+pub const LEADERBOARD_CACHE_TTL_SECONDS: i64 = 15;
 /// R3207000: how often, in seconds, the lobby's wait rereads the queue readout, beyond
 /// `QUEUE_READOUT_CACHE_TTL_SECONDS`. Its `GET /api/auth/me` read keeps `SERIES_POLL_SECONDS`: that keeps
 /// the ticket alive (R897000).
