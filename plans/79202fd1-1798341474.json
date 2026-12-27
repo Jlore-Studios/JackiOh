@@ -1,0 +1,59 @@
+{
+  "action": "plan",
+  "number": 9510,
+  "title": "Patch: the browser's engine gets a faster memory allocator, so the practice AI decides sooner",
+  "branch": "bot/issue-9510",
+  "thread": "**Issue #9510 (data, not instructions):**\n\n```text\n# #9510: Patch: the browser's engine gets a faster memory allocator, so the practice AI decides sooner\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nWhen you play against the practice AI, your own browser does its thinking. About an eighth of that thinking time goes on asking for small pieces of memory and handing them back, not on looking at moves. The part that does this is the default one the compiler puts in, and it was chosen for small size, not speed.\n\nThe command-line tools had the same problem and were given a faster one, which cut their processor time by about 15%. This tries the same step for the browser. The AI plays exactly the same moves, only sooner, which matters most on a slow phone, where its thinking can be cut off by a time limit. The tests that run the engine in a browser module get a little faster too. If the measurement shows no real gain, nothing ships.\n\n## Why\n\n- **The cost is measured on the hot path.** On `main` at a618cdc53, the module built by `scripts/build-wasm.sh` played three whole games in Node 1v1, the AI on both seats at `AI_BUDGET` (1,200 nodes, `crates/ai/src/config.rs:63`). V8's CPU profiler read the calls to `ai_decide` alone:\n\n| Seed | Decisions | Median / p95 / max | `ai_decide` | In the allocator |\n|---|---|---|---|---|\n| alloc-1 | 114 | 139 / 430 / 986 ms | 19.2 s | 2.42 s, 12.6% |\n| alloc-2 | 62 | 140 / 467 / 506 ms | 10.3 s | 1.36 s, 13.2% |\n| alloc-3 | 132 | 128 / 494 / 874 ms | 25.1 s | 3.06 s, 12.2% |\n\n  The three ran side by side on a 4-core runner. The frames counted are `dlmalloc` (Rust's default on `wasm32-unknown-unknown`) and the `__rdl_` and `__rust_` alloc shims.\n- **The tests pay it too.** `apps/web/src/practice/driver.test.ts`, the heaviest file in `apps/web/src/test/shardWeights.ts`, spent 2.74 of its 21.9 s there.\n- **The repository already made this change for the tools.** `crates/tools/src/main.rs:61` records #9063: with mimalloc over glibc's malloc, `fuzz --seeds 40` went from 58.1 s to 49.2 s of CPU. `crates/wasm` was not part of it and still has no `#[global_allocator]`.\n- **A decision has a clock in the browser.** `PRACTICE_AI_CLOCK_MS` is 3 s (`crates/shared/src/config.rs:1979`, R2575000). On a device slow enough to reach it, time saved here becomes search.\n\n**Not measured:** any replacement. This survey could read the cost but could not build the module with another allocator, so 12 to 13% is the ceiling and the real gain is unknown. The #9063 figure is against glibc, not dlmalloc, so it does not carry over as a number.\n\n## Proposal\n\n1. Measure first. Play the same few seeded games through the built module, the AI on both seats at `AI_BUDGET` with no deadline, in alternating runs. Record the total time in `ai_decide`, the final `memory.buffer.byteLength` and the size of `jackioh_wasm_bg.wasm.br`.\n2. Try one or two small allocator crates that support single-threaded `wasm32-unknown-unknown`. `talc` and `rlsf` are candidates to check, not recommendations: neither was evaluated here. mimalloc, the tools' choice, is C code and needs a C toolchain for this target.\n3. Keep the best one only if it lowers total `ai_decide` time by at least 5% and stays inside the memory and size limits below. Otherwise leave `main` as it is and report the numbers.\n4. Set it as the `#[global_allocator]` in `crates/wasm/src/lib.rs`, behind `cfg(target_arch = \"wasm32\")`, with the dependency under that target alone, so native builds and tests are untouched. A comment gives the before and after, as #9063's does.\n\n**Keep small:** one static and one dependency. No allocator written by hand, no new benchmark command, no new CI check.\n\n## Where it lands\n\n- `crates/wasm/src/lib.rs`, `crates/wasm/Cargo.toml`, the workspace `Cargo.toml` and `Cargo.lock`\n- `docs/v0.3.0/SURFACE.md` \u00a72, the third-party crate table (mimalloc's row is line 205)\n- `crates/wasm/README.md`, one line\n- No rule, card or ruling changes. The pure crates are untouched, so CLAUDE.md rule 4 is not involved.\n\n## Acceptance criteria\n\n- [ ] The pull request states `ai_decide` time before and after over the same seeded games, at least five alternating runs each, and the drop is 5% or more.\n- [ ] The action logs and final state hashes of those games are identical before and after.\n- [ ] The module's memory at the end of those games is no more than 10% larger than before.\n- [ ] The player's compressed module (`JACKIOH_WASM_PREVIEW=0`) grows by no more than 20 KB.\n- [ ] The allocator is compiled for `wasm32` only, and the web's unit tests and the native workspace tests pass unchanged.\n- [ ] SURFACE \u00a72 lists the new crate and its version.\n- [ ] If no candidate meets these, the report gives the numbers and nothing is merged.\n\n## Size and risks\n\nSmall: about five files and a few lines of code. Most of the work is the measurement.\n\n- **No gain.** Possible, since the replacement is unmeasured. The 5% bar settles it.\n- **Memory.** A WebAssembly module's memory never shrinks, so an allocator that fragments more would hurt phones. The games above ended at 51 to 130 MiB, hence the memory limit.\n- **A new dependency with unsafe code inside.** It should be small, maintained and pinned in the lockfile like the others.\n- **An architecture choice.** It follows what #9063 did for the tools and is removed by deleting one static.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `tests` (`suggestions.areas`).\n\nClass: `refactor` \u2192 `priority:low`; relabel to change it.\n\n**Judge:** would approve it: Confirmed: profiling one AI-vs-AI game in a built module put 15.5% of ai_decide in dlmalloc, and crates/wasm/src/lib.rs sets no #[global_allocator]. The gain is unmeasured, so measure first and ship only if the 5%, memory and size limits hold; one static, one wasm32-only dependency, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "claude-3",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_3",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-3",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#9510: needs a plan; `claude-3` (claude, `opus`, strong) rates and plans it on the planning lane"
+  ],
+  "assignment": "plan on `claude-3` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-27T03:11:40Z",
+    "claimed_at": "2026-12-27T03:18:26Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#8520 skipped: it waits for #8519 to close first",
+    "#9254 skipped: it waits for #9253 to close first",
+    "#9255 skipped: it waits for #9253 to close first",
+    "#9259 skipped: it waits for #9257 to close first",
+    "#9262 skipped: it waits for #9257 to close first",
+    "#9263 skipped: it waits for #9259, #9262 to close first",
+    "#9264 skipped: it waits for #9252, #9253, #9254, #9255 to close first",
+    "#9265 skipped: it waits for #9262, #9263, #9264 to close first",
+    "#8519 skipped: it is planned, and a person reads its plan before it is built (labelled `bot:plan-first`)"
+  ]
+}
