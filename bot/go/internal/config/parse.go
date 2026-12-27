@@ -227,38 +227,6 @@ func autoApprove(raw any) AutoApprove {
 	return out
 }
 
-// priorities: `suggestions.priorities`: each key a known class, each value a priority level.
-func priorities(raw any) map[string]string {
-	o, ok := raw.(*pyjson.Object)
-	if !ok {
-		raiseConfig("suggestions.priorities: expected an object")
-	}
-	unknown := []string{}
-	bad := []string{}
-	out := map[string]string{}
-	o.Items(func(k string, v any) bool {
-		if !slices.Contains(SuggestionClasses, k) {
-			unknown = append(unknown, k)
-		}
-		if s, isStr := v.(string); !isStr || !slices.Contains(PriorityLevels, s) {
-			bad = append(bad, k+": "+py.Repr(v))
-		}
-		out[k] = py.Str(v)
-		return true
-	})
-	sort.Strings(unknown)
-	if len(unknown) > 0 {
-		raiseConfig("suggestions.priorities: unknown classes %s (known: %s)",
-			strings.Join(unknown, ", "), strings.Join(SuggestionClasses, ", "))
-	}
-	sort.Strings(bad)
-	if len(bad) > 0 {
-		raiseConfig("suggestions.priorities: %s is not one of %s", strings.Join(bad, "; "),
-			strings.Join(PriorityLevels, ", "))
-	}
-	return out
-}
-
 func quiet(raw any) *Quiet {
 	o, ok := raw.(*pyjson.Object)
 	if !ok {
@@ -442,7 +410,6 @@ func Parse(raw *pyjson.Object, root string, env map[string]string, pool *provide
 	c.SuggestionsPerSurvey = max(1, py.MustInt(suggestions.GetOr("per_survey", 4)))
 	c.SuggestionsIdleMinutes = py.MustInt(suggestions.GetOr("idle_minutes", 30))
 	c.SuggestionsSpareLanes = py.MustInt(suggestions.GetOr("spare_lanes", 3))
-	c.SuggestionPriorities = priorities(suggestions.GetOr("priorities", pyjson.New()))
 	c.SuggestionAreas = areas(suggestions.GetOr("areas", []any{}))
 	c.AutoApprove = autoApprove(suggestions.GetOr("auto_approve", pyjson.New()))
 	c.SuggestionsSurveyOn = mustStrs(suggestions.GetOr("survey_on", []any{}))

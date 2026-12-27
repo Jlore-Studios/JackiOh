@@ -1,4 +1,4 @@
-<!-- version: 11 -->
+<!-- version: 12 -->
 # Suggest improvements to JackiOh
 
 A lane of the night bot of `$repo` has had nothing it could start for a while. Your job is to propose up to $count
@@ -92,8 +92,8 @@ it:
 Add `"salvages": N` to an entry only when it builds the part of suggestion #N listed under "Parts
 worth building alone".
 
-Each suggestion's `class` is the id of the one class below it belongs to, which sets the priority
-it opens with. Leave `class` out when none fits.
+Each suggestion's `class` is the id of the one class below it belongs to. It says what the suggestion
+is about and sets no priority. Leave `class` out when none fits.
 
 - `fuzz`: fuzz and invariants: fuzz coverage, fuzz monitor checks, regression corpora.
 - `checks`: internal check tooling: `spec check`, `catalog check`, lints and meta-tests that only
@@ -108,14 +108,8 @@ it opens with. Leave `class` out when none fits.
 - `polish`: client polish: small UX fixes a player notices.
 - `feature`: new features or modes.
 
-Each class opens with this priority today, in the order the bot picks work up (no priority
-comes before `priority:low`):
-
-$priorities
-
-When two classes fit, take the one higher in that list: today a hidden-information leak that
-also bypasses an access rule is `security`, say, and a new mode with its fuzz coverage is
-`feature`.
+When two classes fit, take the one a player would feel most: a hidden-information leak that also
+bypasses an access rule is `security`, say, and a new mode with its fuzz coverage is `feature`.
 
 Each title follows `docs/issues-and-patches.md`, Titles: every one starts `Patch: `, as the issue
 forms' titles do, followed by what it does, with no version (one is named when a card change ships).

@@ -1,21 +1,19 @@
-// #1409: a suggestion opens with the priority label its class maps to in `.harness/config.json`
-// (`suggestions.priorities`), and approving it keeps that label (ported, #467).
+// #9620: a suggestion's class (#1409) sets no priority. It opens with no `priority:*` label, its footer
+// names the class alone, and the judge's approval is what puts it at `priority:low`.
 package tests
 
 import (
-	"regexp"
+	"slices"
 	"strings"
 	"testing"
 
 	"github.com/Jlore-Studios/JackiOh/bot/go/internal/config"
 	"github.com/Jlore-Studios/JackiOh/bot/go/internal/fakes"
-	"github.com/Jlore-Studios/JackiOh/bot/go/internal/herr"
 	"github.com/Jlore-Studios/JackiOh/bot/go/internal/prompts"
 	"github.com/Jlore-Studios/JackiOh/bot/go/internal/pyjson"
 	"github.com/Jlore-Studios/JackiOh/bot/go/internal/runner"
 	"github.com/Jlore-Studios/JackiOh/bot/go/internal/testsupport"
 	"github.com/Jlore-Studios/JackiOh/bot/go/internal/verdicts"
-	"github.com/Jlore-Studios/JackiOh/bot/go/internal/work"
 )
 
 func suggestionPrioritySurvey(entries ...*pyjson.Object) *runner.FakeRunner {
@@ -52,54 +50,41 @@ func oneSurvey() *pyjson.Object {
 		Set("per_survey", 10))
 }
 
-// suggestionPriorityWith is with_priorities(priorities): config.json's `suggestions` with this
-// table.
-func suggestionPriorityWith(priorities any) *pyjson.Object {
-	return testsupport.RawConfig().Obj("suggestions").Copy().Set("priorities", priorities)
-}
-
-func TestSuggestionPriority_EachClassOpensWithItsPriority(t *testing.T) {
+func TestSuggestionPriority_NoClassSetsAPriority(t *testing.T) {
 	h := newFlowHarness(t, flowHarnessOpts{Env: crossAll, Overrides: oneSurvey()})
 	testsupport.IdleFor(h.ctx)
-	r := suggestionPrioritySurvey(suggestionPriorityIdea("Fuzz", "fuzz"), suggestionPriorityIdea("Security", "security"),
-		suggestionPriorityIdea("Data", "data"), suggestionPriorityIdea("Feature", "feature"),
-		suggestionPriorityIdea("Unknown", "nonsense"), suggestionPriorityIdea("None"), suggestionPriorityIdea("Odd", 7))
-	h.night(r)
+	entries := []*pyjson.Object{suggestionPriorityIdea("Unknown", "nonsense"), suggestionPriorityIdea("None"),
+		suggestionPriorityIdea("Odd", 7)}
+	for _, kind := range []string{"data", "security", "polish", "feature", "fuzz"} {
+		entries = append(entries, suggestionPriorityIdea(kind, kind))
+	}
+	h.night(suggestionPrioritySurvey(entries...))
 	made := suggestionPriorityOpened(h)
-	labels := map[string]map[string]bool{}
+	assertEqual(t, len(made), len(entries))
 	for title, thread := range made {
-		labels[title] = flowThreadLabels(thread)
+		assertEqual(t, flowThreadLabels(thread), setOf(config.LabelSuggestion), title)
+		body := thread.Str("body")
+		assertNotIn(t, "→ `priority:", body)
+		if slices.Contains(config.SuggestionClasses, title) {
+			assertIn(t, "\n\nClass: `"+title+"`.", body)
+		} else {
+			assertNotIn(t, "Class:", body)
+		}
 	}
-	assertEqual(t, labels, map[string]map[string]bool{
-		"Fuzz":     setOf(config.LabelSuggestion, "priority:low"),
-		"Security": setOf(config.LabelSuggestion, "priority:medium"),
-		"Data":     setOf(config.LabelSuggestion, "priority:high"),
-		"Feature":  setOf(config.LabelSuggestion),
-		"Unknown":  setOf(config.LabelSuggestion),
-		"None":     setOf(config.LabelSuggestion),
-		"Odd":      setOf(config.LabelSuggestion),
-	})
-	if made["Fuzz"] == nil || made["Feature"] == nil {
-		t.Fatal("KeyError: the survey opened no Fuzz or Feature")
-	}
-	assertIn(t, "Class: `fuzz` → `priority:low`; relabel to change it.", made["Fuzz"].Str("body"))
-	assertNotIn(t, "Class:", made["Feature"].Str("body"))
-	prompt := r.Calls[0].Prompt
-	assertIn(t, "- `data`: `priority:high`\n- `security`: `priority:medium`", prompt)
-	assertIn(t, "- `polish`: `priority:medium`\n- `feature`: no priority (the owner's call)\n"+
-		"- `fuzz`: `priority:low`", prompt)
 }
 
-func TestSuggestionPriority_TheConfigAloneSetsThePriority(t *testing.T) {
-	h := newFlowHarness(t, flowHarnessOpts{Env: crossAll, Overrides: pyjson.New("suggestions",
-		suggestionPriorityWith(pyjson.New("fuzz", "high")))})
+// A table left in a config sets nothing.
+func TestSuggestionPriority_ATableInTheConfigSetsNothing(t *testing.T) {
+	assertFalse(t, testsupport.RawConfig().Obj("suggestions").Has("priorities"), "suggestions.priorities is back (#9620)")
+	overrides := oneSurvey()
+	overrides.Obj("suggestions").Set("priorities", pyjson.New("data", "high"))
+	h := newFlowHarness(t, flowHarnessOpts{Env: crossAll, Overrides: overrides})
 	testsupport.IdleFor(h.ctx)
-	h.night(suggestionPrioritySurvey(suggestionPriorityIdea("Fuzz", "fuzz"), suggestionPriorityIdea("Data", "data")))
+	h.night(suggestionPrioritySurvey(suggestionPriorityIdea("Data", "data")))
 	made := suggestionPriorityOpened(h)
-	if made["Fuzz"] == nil || made["Data"] == nil {
-		t.Fatal("KeyError: the survey opened no Fuzz or Data")
+	if made["Data"] == nil {
+		t.Fatal("KeyError: the survey opened no Data")
 	}
-	assertEqual(t, flowThreadLabels(made["Fuzz"]), setOf(config.LabelSuggestion, "priority:high"))
 	assertEqual(t, flowThreadLabels(made["Data"]), setOf(config.LabelSuggestion))
 }
 
@@ -111,49 +96,13 @@ func TestSuggestionPriority_ApprovingKeepsThePriority(t *testing.T) {
 	assertEqual(t, h.gh.LabelNames(20), setOf(config.LabelBuild, "priority:low"))
 }
 
-func TestSuggestionPriority_TheCommittedTable(t *testing.T) {
-	cfg := config.Load("", map[string]string{})
-	assertEqual(t, cfg.SuggestionPriorities, map[string]string{
-		"fuzz": "low", "checks": "low", "telemetry": "low", "refactor": "low", "ai": "low",
-		"fairness": "low", "security": "medium", "polish": "medium", "data": "high"})
-}
-
-func TestSuggestionPriority_BadTablesFailToLoad(t *testing.T) {
-	for _, c := range []struct {
-		priorities any
-		message    string
-	}{{pyjson.New("fuzz", "urgent"), "fuzz: 'urgent' is not one of"},
-		{pyjson.New("fuzz", nil), "fuzz: None is not one of"},
-		{pyjson.New("bugs", "low"), "unknown classes bugs"},
-		{[]any{"fuzz"}, "expected an object"}} {
-		raw := testsupport.RawConfig()
-		raw.Set("suggestions", suggestionPriorityWith(c.priorities))
-		err, ok := herr.Catch[*herr.ConfigError](func() { config.Parse(raw, config.RepoRoot, map[string]string{}, nil) })
-		if !ok {
-			t.Errorf("ConfigError not raised for %s", show(c.priorities))
-			continue
-		}
-		assertTrue(t, regexp.MustCompile(c.message).MatchString(err.Error()), c.message, err.Error())
-	}
-}
-
-func TestSuggestionPriority_NoTableSetsNoPriority(t *testing.T) {
-	raw := testsupport.RawConfig()
-	if _, ok := raw.Obj("suggestions").Pop("priorities"); !ok {
-		t.Fatal("KeyError: 'priorities'")
-	}
-	cfg := config.Parse(raw, config.RepoRoot, map[string]string{}, nil)
-	assertEqual(t, len(cfg.SuggestionPriorities), 0)
-	assertIn(t, "- `data`: no priority", work.ClassPriorities(cfg.SuggestionPriorities))
-}
-
 func TestSuggestionPriority_TheSurveyListsEveryClass(t *testing.T) {
 	template, err := prompts.Load("suggest", config.PromptsDir)
 	if err != nil {
 		t.Fatal(err)
 	}
 	text := template.Template
-	assertTrue(t, strings.HasPrefix(text, "<!-- version: 11 -->"), text[:min(len(text), 40)])
+	assertTrue(t, strings.HasPrefix(text, "<!-- version: 12 -->"), text[:min(len(text), 40)])
 	for _, kind := range config.SuggestionClasses {
 		assertIn(t, "- `"+kind+"`: ", text)
 	}
@@ -163,7 +112,8 @@ func TestSuggestionPriority_TheSurveyListsEveryClass(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	assertTrue(t, names["priorities"], names)
+	assertFalse(t, names["priorities"], names)
+	assertNotIn(t, "`priority:", text)
 }
 
 func TestSuggestionPriority_TheClassIsRead(t *testing.T) {

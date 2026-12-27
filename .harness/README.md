@@ -33,7 +33,7 @@ See [`bot/README.md`](../bot/README.md) for how the bot works.
   check passes locally (1); past it a local pass is no answer ([Stopping red CI
   early](../bot/README.md#stopping-red-ci-early)).
 - `suggestions`: the survey of improvements: on or off, the cap on open suggestions, which
-  subscriptions survey, each class's priority, and `auto_approve` (whether the judge's approval
+  subscriptions survey, and `auto_approve` (whether the judge's approval
   queues a suggestion: `wait_hours`, `per_day`, `votes`, `window`; [Suggestions that approve
   themselves](../bot/README.md#suggestions-that-approve-themselves)).
 - `quiet`: the quiet check.
