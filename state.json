@@ -39720,6 +39720,25 @@
       "action": "plan",
       "asks": [],
       "failures": 0,
+      "file_wait": {
+        "behind": [
+          9648,
+          9634,
+          9490,
+          9625
+        ],
+        "building": [
+          9625
+        ],
+        "ends": "2026-12-27T17:03:47Z",
+        "paths": [
+          "crates/cards/README.md",
+          "apps/web/src/wasm/index.ts",
+          "apps/web/README.md",
+          "crates/cards/src/lib.rs"
+        ],
+        "since": "2026-12-27T15:03:47Z"
+      },
       "forced": false,
       "handoff": {
         "at": "2026-12-27T14:20:31Z",
