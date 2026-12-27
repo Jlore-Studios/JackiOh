@@ -949,8 +949,9 @@ promotion, sweep and live practice keep the live table.
 
 `play_match(&MatchConfig, &mut MatchHooks) -> MatchRecord` plays one whole game between two
 controllers (the AI, `greedy_action` or `random_action`, §10.7's random policy) and returns its log,
-hash and bookkeeping; `play_ai_turn` plays one AI turn out. The gates (`AI_GATE`, played by `cargo jackioh gate` through
-`play_gate_game`) are three matchups whose subject alternates seats, every game folded back to its hash. A run of n games
+hash and bookkeeping; `play_ai_turn` plays one AI turn out. A turn that reaches `AI_MATCH.turn_actions` (100)
+is ended for its player, with no decision asked, so an endless combo still leaves a result (R9700000).
+The gates (`AI_GATE`, played by `cargo jackioh gate` through `play_gate_game`) are three matchups whose subject alternates seats, every game folded back to its hash. A run of n games
 needs `gate_needed(matchup, n)` wins, which `AI_GATE.measured` alone sets (SPEC §9.9, R8719000); only wins count.
 
 | Matchup | Subject | Opponent | Full run | Smoke run |

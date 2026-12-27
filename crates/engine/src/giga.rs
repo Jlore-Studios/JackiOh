@@ -129,6 +129,11 @@ fn wide_covering(state: &GameState, slot: ZoneSlot) -> Option<&CardInstance> {
     })
 }
 
+/// R9699000: whether a wide Unit tops this zone, its anchor: nothing stacks onto it.
+pub fn is_wide_at(state: &GameState, slot: ZoneSlot) -> bool {
+    card_at(state, slot).is_some_and(is_wide)
+}
+
 /// R3546000: the GIGA permanent whose span holds `slot`, if any; R5865215: or the wide Unit beside it.
 pub fn covering(state: &GameState, slot: ZoneSlot) -> Option<&CardInstance> {
     if let Some(wide) = wide_covering(state, slot) {

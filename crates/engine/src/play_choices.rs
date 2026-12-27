@@ -364,9 +364,9 @@ pub fn stacks_on_target(state: &GameState, card: &CardInstance) -> bool {
     card.set_as.is_none() && crate::scripts::flags_of(state, card).stacks_on_target == Some(true)
 }
 
-/// R4835000: whether a target-stacking card (S #9) may name `candidate`, whose zone must take a played card
-/// (`zones::accepts_stack_card`): no GIGA (R3546000), Locked zone's permanent (R688) or carrier with a Unit
-/// or its Unit (R446). `legal_selections_for` asks it.
+/// R4835000: whether a target-stacking card (S #9) may name `candidate`, whose zone must take a Stack card
+/// (`zones::accepts_stack_card`): no GIGA (R3546000), wide Unit (R9699000), Locked zone's permanent (R688) or
+/// carrier with a Unit or its Unit (R446). `legal_selections_for` asks it.
 fn stackable_target(state: &GameState, candidate: &CardInstance) -> bool {
     crate::zones::slot_of(state, candidate)
         .is_some_and(|slot| crate::zones::accepts_stack_card(state, slot, Default::default()))
@@ -457,7 +457,7 @@ pub fn equip_host_at(
     slot: &ZoneSlot,
     tributes: &[String],
 ) -> Option<String> {
-    if !crate::zones::accepts_stack_card(state, slot, Default::default()) {
+    if !crate::zones::accepts_card_onto(state, slot, Default::default()) {
         return None;
     }
     let top = crate::zones::card_at(state, slot)?;

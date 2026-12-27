@@ -1,0 +1,18 @@
+{
+  "title": "Nothing stacks onto Mr. Wide, and a board swap moves him whole or sends him home",
+  "sources": "#9699",
+  "notes": "R9699000, R9699001: engine only, no script and no catalog entry changes. A Stack card, Ticketed, a Prison capture and a Dormant Starship on a full row pass a wide Unit by, as they do a GIGA; an Equip still takes one as its host. A game that stacked onto or captured a wide Unit is refused as rules_changed (R767000).",
+  "player": {
+    "title": "Mr. Wide fixes",
+    "new": [],
+    "balance": [],
+    "changes": [
+      "Nothing can be stacked on top of Mr. Wide, and Prison can't capture him."
+    ],
+    "text": [],
+    "fixes": [
+      "Pocket Chaos's board swap no longer fails when Mr. Wide has no room on the other side. He goes back to his controller's hand."
+    ]
+  },
+  "cards": []
+}
