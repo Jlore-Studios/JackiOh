@@ -1,7 +1,9 @@
 // 66 — Battlegrounds' screens (issues #9260, #9261; SPEC §18), with no server: `/dev/battlegrounds` on the e2e build, a game of
 // one person against seven bots, the same each time from its seed. The hero pick, the first shop, a find, an augment
 // pick and a late shop each fit one screen at every one of `MENU_SIZES`, their controls taking a tap across 44x44 px
-// (R2122000) and axe finding nothing serious at the two `viewports`. On the way a card is bought by a drag, played by
+// (R2122000) and axe finding nothing serious at the two `viewports`, and at a phone held on its side. There and on two
+// more such phones (#9527) every Pick is reached, no two of the shop's controls overlap, a card is at least 44 px wide,
+// and nothing lies under a notch or a home bar. On the way a card is bought by a drag, played by
 // taps, and a refusal read. A whole game is then played from the hero pick to the places: a fight watched to its end and
 // the rest skipped, the damage's sum and the last screen held to the same checks. With `--expose shots=1` each screen is
 // pictured, desktop and phone.
@@ -10,7 +12,7 @@ import { bgTestid } from "../../../apps/web/src/battlegrounds/testids.ts";
 import { expectNoBlockingViolations } from "../../support/a11y.ts";
 import { MENU_SIZES, viewports } from "../../support/config.ts";
 import { evidenceShot } from "../../support/evidence.ts";
-import { emulateTouch, expectHitAreas } from "../../support/hitAreas.ts";
+import { emulateTouch, expectHitAreas, HIT_MIN_PX } from "../../support/hitAreas.ts";
 import { ts } from "../../support/testids.ts";
 import { dragTo } from "../../support/ux.ts";
 
@@ -42,6 +44,13 @@ const WATCH_TIMEOUT = 120_000;
 /** A rounded pixel. */
 const SLACK_PX = 1;
 
+/** A phone on its side (#9527): `checkScreen` runs it, and the sideways measures run it with the other two. */
+const SIDEWAYS = { width: 844, height: 390 };
+const PHONES_SIDEWAYS = [{ width: 667, height: 375 }, { width: 932, height: 430 }, SIDEWAYS];
+
+/** A sideways iPhone's home bar and notch, in CSS px. */
+const INSETS = { bottom: 34, left: 59 };
+
 /** The screen, and a window over it, show all they hold: no page scroll, nothing cut off, nothing past the edge. */
 function expectFits(): void {
   cy.window().should((win) => {
@@ -68,7 +77,8 @@ function expectFits(): void {
 
 /** One screen at every size: it fits, its controls take a finger, and axe passes it at the two `viewports`. */
 function checkScreen(name: string): void {
-  for (const size of MENU_SIZES) {
+  // The sideways phone first: later steps drag and tap at the last size, which stays the upright phone.
+  for (const size of [SIDEWAYS, ...MENU_SIZES]) {
     cy.viewport(size.width, size.height);
     expectFits();
     expectHitAreas(size);
@@ -77,6 +87,89 @@ function checkScreen(name: string): void {
     expectNoBlockingViolations(ROUTE);
     evidenceShot(`battlegrounds-${name}-${shown.label}`, { capture: "viewport", overwrite: true });
   }
+}
+
+/** On each sideways phone every hero shows a portrait, and every Pick can be scrolled to and takes the tap. */
+function checkHeroesSideways(): void {
+  for (const { width, height } of PHONES_SIDEWAYS) {
+    cy.viewport(width, height);
+    cy.window().should((win) => {
+      expect([win.innerWidth, win.innerHeight], "the viewport asked for").to.deep.eq([width, height]);
+      const heroes = [...win.document.querySelectorAll(".bg-hero")];
+      expect(heroes, "the heroes offered").to.have.length(4);
+      for (const hero of heroes) {
+        const portrait = hero.querySelector(".bg-portrait")?.getBoundingClientRect();
+        expect(Math.min(portrait?.width ?? 0, portrait?.height ?? 0), "a portrait's size").to.be.greaterThan(0);
+        const pick = hero.querySelector("button");
+        pick?.scrollIntoView({ block: "nearest" });
+        const box = pick?.getBoundingClientRect() ?? new DOMRect();
+        expect(box.height, "a Pick's height").to.be.at.least(HIT_MIN_PX - SLACK_PX);
+        expect(Math.min(box.left, box.top), "a Pick starts inside the window").to.be.at.least(-SLACK_PX);
+        expect(box.right, "a Pick ends inside the window").to.be.at.most(win.innerWidth + SLACK_PX);
+        expect(box.bottom, "a Pick ends inside the window").to.be.at.most(win.innerHeight + SLACK_PX);
+        expect(win.document.elementFromPoint((box.left + box.right) / 2, (box.top + box.bottom) / 2), "what a tap on Pick reaches").to.eq(pick);
+      }
+    });
+  }
+}
+
+/** The shop's buttons, each inside the window and none over another. */
+function expectButtonsApart(win: Window): void {
+  const buttons = [...win.document.querySelectorAll(`${ts(bgTestid.shop)} button`)];
+  const boxes = buttons.map((button) => ({ name: button.getAttribute("data-testid") ?? button.textContent, box: button.getBoundingClientRect() }));
+  const problems: string[] = [];
+  boxes.forEach(({ name, box }, index) => {
+    if (box.left < -SLACK_PX || box.top < -SLACK_PX || box.right > win.innerWidth + SLACK_PX || box.bottom > win.innerHeight + SLACK_PX) problems.push(`${name} leaves the window`);
+    for (const other of boxes.slice(index + 1)) {
+      const across = Math.min(box.right, other.box.right) - Math.max(box.left, other.box.left);
+      const down = Math.min(box.bottom, other.box.bottom) - Math.max(box.top, other.box.top);
+      if (across > SLACK_PX && down > SLACK_PX) problems.push(`${name} is over ${other.name}`);
+    }
+  });
+  expect(problems, "the shop's buttons").to.deep.eq([]);
+}
+
+/** On each sideways phone the shop's buttons keep apart, with a card for sale chosen and not, and its cards are wide enough. */
+function checkShopSideways(): void {
+  const rows = [`${ts(bgTestid.tavern)} .bg-card`, '.bg-row[data-area="units"] .bg-card', `${ts(bgTestid.hand)} .bg-card`];
+  for (const { width, height } of PHONES_SIDEWAYS) {
+    cy.viewport(width, height);
+    cy.window().should((win) => {
+      expect([win.innerWidth, win.innerHeight], "the viewport asked for").to.deep.eq([width, height]);
+      expectButtonsApart(win);
+      for (const selector of rows) {
+        const widths = [...win.document.querySelectorAll(selector)].map((card) => card.getBoundingClientRect().width);
+        expect(widths, selector).to.not.deep.eq([]);
+        expect(Math.min(...widths), `${selector} at ${String(width)}x${String(height)}`).to.be.at.least(HIT_MIN_PX);
+      }
+    });
+    // Chosen, a card for sale puts Buy in the bar; chosen again, it is put down.
+    cy.get(`${ts(bgTestid.tavern)} .bg-card`).first().click();
+    cy.get(ts(bgTestid.buy)).should("be.visible");
+    cy.window().should(expectButtonsApart);
+    cy.get(`${ts(bgTestid.tavern)} .bg-card`).first().click();
+    cy.get(ts(bgTestid.buy)).should("not.exist");
+  }
+}
+
+/**
+ * The notch and the home bar, stood in for by the screen's own padding (the sheet's `env()` insets, which
+ * battlegrounds/layout.test.ts holds, are 0 here): no control lies under them.
+ */
+function checkInsets(): void {
+  cy.viewport(SIDEWAYS.width, SIDEWAYS.height);
+  cy.get(ts(bgTestid.screen)).invoke("css", { paddingBottom: `${String(INSETS.bottom)}px`, paddingLeft: `${String(INSETS.left)}px` });
+  cy.window().should((win) => {
+    const controls = [...win.document.querySelectorAll(`${ts(bgTestid.screen)} :is(button, .zone, .bg-card, .bg-standing)`)];
+    expect(controls, "the shop's controls").to.not.deep.eq([]);
+    // The hand scrolls sideways inside itself: what it holds past its edge is not under anything.
+    const under = controls.filter((control) => {
+      const box = control.getBoundingClientRect();
+      return box.left < INSETS.left - SLACK_PX || box.bottom > win.innerHeight - INSETS.bottom + SLACK_PX;
+    });
+    expect(under.map((control) => control.getAttribute("data-testid") ?? control.className), "controls under the insets").to.deep.eq([]);
+  });
+  cy.get(ts(bgTestid.screen)).invoke("css", { paddingBottom: "", paddingLeft: "" });
 }
 
 /** The two `viewports`, pictured while something moves on them. */
@@ -136,6 +229,7 @@ describe("66 Battlegrounds", () => {
     cy.visit(`${ROUTE}?seed=${SEED}`);
     cy.get(ts(bgTestid.heroPick), { timeout: BOOT_TIMEOUT }).should("be.visible");
     checkScreen("hero-pick");
+    checkHeroesSideways();
 
     cy.get(ts(bgTestid.hero(ZEPHRYS))).click();
     cy.get(ts(bgTestid.shop), { timeout: BOOT_TIMEOUT }).should("be.visible");
@@ -181,6 +275,13 @@ describe("66 Battlegrounds", () => {
     cy.get(ts(bgTestid.augments)).should("not.exist");
     cy.get(`${ts(bgTestid.shop)} .bg-row[data-area="units"] .bg-card`).should("have.length", 5);
     checkScreen("late-shop");
+    // The pick may give a find, which lies over the shop until it is stepped away from.
+    cy.get("body").then(($body) => {
+      if ($body.find(ts(bgTestid.find)).length > 0) cy.get(ts(bgTestid.findClose)).click();
+    });
+    cy.get(ts(bgTestid.find)).should("not.exist");
+    checkShopSideways();
+    checkInsets();
   });
 
   it("a whole game, from the hero pick to the places", () => {

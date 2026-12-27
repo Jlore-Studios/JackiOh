@@ -1,4 +1,4 @@
-<!-- version: 12 -->
+<!-- version: 13 -->
 # Suggest improvements to JackiOh
 
 A lane of the night bot of `$repo` has had nothing it could start for a while. Your job is to propose up to $count
@@ -124,6 +124,6 @@ Each body has these sections, in this order:
 - `## Proposal`
 - `## Where it lands` (files and SPEC sections)
 - `## Acceptance criteria` (a checklist a reviewer can verify)
-- `## Size and risks`
+- `## Size and risks` (what it slows, and by how much, when it touches speed already won)
 
 At most $count suggestions. After the first line you may explain your choices in prose.
