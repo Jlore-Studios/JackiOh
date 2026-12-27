@@ -1549,6 +1549,10 @@ pub struct EvalWeights {
     pub health: f64,
     /// Per point of unitView.armor.
     pub armor_point: f64,
+    /// R9570000: the share of its Health and Armor a Unit Frozen forever without Taunt still counts in
+    /// `unit_worth`: it never acts again, but a Tribute, a Bounce or a Vanilla can still use or free it. At 1
+    /// it counts whole.
+    pub frozen_forever_share: f64,
     /// Per keyword (`KeywordWeights`).
     pub keyword: KeywordWeights,
     /// E6: per point of Spell Damage a unit has (a Spell its controller casts deals that much more), or a
@@ -1998,6 +2002,11 @@ pub const AI_EVAL: EvalWeights = EvalWeights {
     lasting_player_mods_read: true,
     health: 1.0,
     armor_point: 0.8,
+    // R9570000 (issue #9570): 0.1, a 25/25 at 2.5 and an own 14/14 at 1.4, under a live 1/1's 2.2.
+    // Forced pairs (stats --force stinkyscape-002, games 1-120), the holder 41.7% -> 43.3%, paired +0.017
+    // (-0.023 to +0.057), 6 decided (4–2), 47 diverged vs control b275633fe: inconclusive (R4319000), so
+    // freeze.rs's r9570000_ scenes settle it. 1 counts the body whole (GREEDY_EVAL).
+    frozen_forever_share: 0.1,
     keyword: KeywordWeights {
         taunt: 1.5,
         divine_shield: 2.0,
@@ -3071,9 +3080,10 @@ pub const AI_TRAP_PROBE_ENEMY_UNIT_PLAYS: usize = 2;
 
 /// The greedy baseline's own evaluation (baselines.rs): AI_EVAL exactly as it stood when the quality
 /// gates were fixed on the seed series `gate:v2`, frozen, so tuning AI_EVAL changes the AI and never its
-/// yardstick. Every term and keyword AI_EVAL gained since (R346, #1602, #1886, …) is 0 here, and every
-/// flag that opts into a later reading is off. The skill miss reads it too, so a change here (or to
-/// GREEDY_MULLIGAN) gets the skill screen (R7673000).
+/// yardstick. Every term and keyword AI_EVAL gained since (R346, #1602, #1886, …) is 0 here (a share of
+/// what it already counted, `frozen_forever_share`, is 1), and every flag that opts into a later reading
+/// is off. The skill miss reads it too, so a change here (or to GREEDY_MULLIGAN) gets the skill screen
+/// (R7673000).
 pub const GREEDY_EVAL: EvalWeights = EvalWeights {
     win: 1_000_000.0,
     drawn: 0.0,
@@ -3106,6 +3116,7 @@ pub const GREEDY_EVAL: EvalWeights = EvalWeights {
     lasting_player_mods_read: false,
     health: 1.0,
     armor_point: 0.8,
+    frozen_forever_share: 1.0,
     keyword: KeywordWeights {
         taunt: 1.5,
         divine_shield: 2.0,
@@ -3828,6 +3839,7 @@ mod tests {
             lasting_player_mods_read,
             health,
             armor_point,
+            frozen_forever_share,
             keyword,
             spell_damage,
             brittle_discount,
@@ -3949,6 +3961,7 @@ mod tests {
         assert!(!lasting_player_mods_read, "lasting_player_mods_read");
         assert_eq!(health, 1.0, "health");
         assert_eq!(armor_point, 0.8, "armor_point");
+        assert_eq!(frozen_forever_share, 1.0, "frozen_forever_share");
         assert_eq!(spell_damage, 0.0, "spell_damage");
         assert_eq!(brittle_discount, 0.0, "brittle_discount");
         assert_eq!(animated_share, 0.0, "animated_share");

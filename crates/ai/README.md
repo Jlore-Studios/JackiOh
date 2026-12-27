@@ -176,7 +176,10 @@ side the evaluation reads as swinging this turn (the seat at its turn start afte
 turn in a passed line) counts no attack from a Frozen unit, though `frozen_next_turn` says it thaws at this
 turn's cleanup, none from a unit summoning sick without Rush or Charge, and none on a hero from one with
 Rush alone; `face_threat`'s end-of-turn read, `can_swing` and `unit_worth` are untouched
-(`frozen_sick_before_swing`, R4170000, #4170; off in `GREEDY_EVAL`). A unit its own text keeps summoning
+(`frozen_sick_before_swing`, R4170000, #4170; off in `GREEDY_EVAL`). A unit Frozen forever counts only
+`frozen_forever_share` of its Health and Armor in `unit_worth`, in every term that adds or takes off either
+(`body_share`), unless it has Taunt, Defense Position's included, and a card Frozen forever has no Activate left
+in `activation_price` (R9570000, #9570; the share is 1 in `GREEDY_EVAL`). A unit its own text keeps summoning
 sick (the engine's `stays_sick`, R5237004: FvH #37 Old Grum until it is Reborn) is read as sick on its
 controller's next turn too: `can_swing` (so `unit_worth`, its attack hooks and `could_attack_next_turn`) lets
 it through only with Rush or Charge, and `face_threat` and `could_attack_next_turn` land none of its attacks
