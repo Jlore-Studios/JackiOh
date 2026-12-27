@@ -34770,7 +34770,8 @@
       "started_at": "2026-12-27T03:23:34Z",
       "stop_requested": false,
       "suggestion": true,
-      "taken_asks": []
+      "taken_asks": [],
+      "waiting_comment": 8113134493
     },
     "9513": {
       "action": "review",
