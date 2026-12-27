@@ -8,7 +8,7 @@
 // mounts no element for a plane left empty; R4493001: a takeover the layer budget made `artless` draws no art of its look,
 // and one it left `sweepOnly` no rays and no wave.
 
-import { KEYWORD_CALLOUT_ICONS } from "../cards/keywordVisuals.ts";
+import { KEYWORD_CALLOUT_ICONS } from "../cards/keywordCallouts.ts";
 import { ART_PLANES } from "../cards/art/pictures.ts";
 import { fragmentRef, signatureLength, signatureSize } from "../cards/FullArtSignature.tsx";
 import { SIGNATURE_FACES } from "../cards/signatureFaces.ts";

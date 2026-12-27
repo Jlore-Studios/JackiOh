@@ -9,6 +9,7 @@ import type { RunContent, RunPhase, RunState } from "@jackioh/run";
 import { formatNumber, t } from "../../i18n/i18n.ts";
 import { Segmented } from "../../tabs/Segmented.tsx";
 import { runConstants, runShopPrices } from "../../wasm/index.ts";
+import { FinishRow } from "../../shell/FinishRow.tsx";
 import { dungeonMapTestid } from "./testids.ts";
 import {
   cardName,
@@ -17,7 +18,6 @@ import {
   PassiveChoice,
   passiveName,
   RunCardFace,
-  RunFinish,
   TileSection,
   type SendRunAction,
 } from "./RunDisplay.tsx";
@@ -215,7 +215,7 @@ export function ShopScreen({ run, content, phase, send }: TileProps & { phase: S
           </ul>
         </TileSection>
       )}
-      <RunFinish>
+      <FinishRow>
         <button
           type="button"
           data-testid={dungeonMapTestid.shopLeave}
@@ -225,7 +225,7 @@ export function ShopScreen({ run, content, phase, send }: TileProps & { phase: S
         >
           {t("Leave")}
         </button>
-      </RunFinish>
+      </FinishRow>
     </section>
   );
 }
@@ -305,7 +305,7 @@ export function CampfireScreen({ run, content, send }: TileProps): ReactElement 
         actionTestid={dungeonMapTestid.campfireAction}
       >
         {action !== "remove" ? null : (
-          <RunFinish>
+          <FinishRow>
             <button
               type="button"
               data-testid={dungeonMapTestid.campfireRemove}
@@ -316,7 +316,7 @@ export function CampfireScreen({ run, content, send }: TileProps): ReactElement 
             >
               {t("Remove these cards")}
             </button>
-          </RunFinish>
+          </FinishRow>
         )}
       </DeckSection>
     </section>
@@ -373,7 +373,7 @@ export function ShrineScreen({ content, phase, send }: TileProps & { phase: Shri
           </li>
         ))}
       </ul>
-      <RunFinish>
+      <FinishRow>
         <button
           type="button"
           data-testid={dungeonMapTestid.shrineLeave}
@@ -383,7 +383,7 @@ export function ShrineScreen({ content, phase, send }: TileProps & { phase: Shri
         >
           {t("Leave")}
         </button>
-      </RunFinish>
+      </FinishRow>
     </section>
   );
 }

@@ -92,13 +92,6 @@
   color: var(--text-dim);
 }
 
-/* A panel's own gold button keeps its words' width: the column would stretch it across a desktop's panel. */
-.app-shell .assault-start,
-.app-shell .assault-panel > .button-primary,
-.app-shell .assault-panel > .one-screen__body > .button-primary {
-  align-self: flex-start;
-}
-
 /* The Tower's version picker (#8350). */
 .tower-versions {
   display: flex;

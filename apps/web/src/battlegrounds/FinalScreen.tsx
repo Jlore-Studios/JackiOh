@@ -1,7 +1,7 @@
 // The viewer's place: once they are out, with the others still playing, and at the end of the game, when everyone's
 // place, hero, last warband and augments are shown (R9261002).
 
-import { useEffect, useRef, type ReactElement } from "react";
+import { useEffect, useRef, type ReactElement, type ReactNode } from "react";
 
 import type { BgFinishCard, BgRivalView, BgView } from "@jackioh/run";
 
@@ -22,6 +22,10 @@ export type FinalScreenProps = {
   /** Absent where there is no other game to start. */
   onAgain?: () => void;
   onLeave?: () => void;
+  /** What `onAgain` is called where it is no new game of the same kind. */
+  againLabel?: string;
+  /** What the game's host says of its end: a rating and its change. */
+  result?: ReactNode;
 };
 
 function placeWords(view: BgView): string {
@@ -29,7 +33,7 @@ function placeWords(view: BgView): string {
   return t("Place {place} of {count}", { place: formatNumber(place), count: formatNumber(view.seats.length) });
 }
 
-function Ways({ onAgain, onLeave }: FinalScreenProps): ReactElement {
+function Ways({ onAgain, onLeave, againLabel }: FinalScreenProps): ReactElement {
   return (
     <div className="bg-ways">
       {onLeave !== undefined && (
@@ -39,7 +43,7 @@ function Ways({ onAgain, onLeave }: FinalScreenProps): ReactElement {
       )}
       {onAgain !== undefined && (
         <button type="button" className="button-primary" data-testid={bgTestid.again} onClick={onAgain}>
-          {t("New game")}
+          {againLabel ?? t("New game")}
         </button>
       )}
     </div>
@@ -90,7 +94,7 @@ function Placed({ view, seat }: { view: BgView; seat: BgRivalView }): ReactEleme
       <HeroPortrait hero={seat.hero} />
       <div className="bg-placed__who">
         <h2>{seatName(view, seat.seat)}</h2>
-        <p>{hero === undefined ? "" : entryName(hero)}</p>
+        <p>{[...(seat.bot === true ? [t("Bot")] : []), ...(hero === undefined ? [] : [entryName(hero)])].join(" · ")}</p>
       </div>
       <div className="bg-placed__band">
         <Row name={rowGroup(side, "units")} cards={finish?.units ?? []} of={`${key}-units`} />
@@ -109,7 +113,7 @@ function Placed({ view, seat }: { view: BgView; seat: BgRivalView }): ReactEleme
 }
 
 /** Every place, best first. */
-function Places({ onAgain, onLeave }: FinalScreenProps): ReactElement {
+function Places({ result, ...ways }: FinalScreenProps): ReactElement {
   const { view } = useBattlegrounds();
   const list = useRef<HTMLDivElement>(null);
   // The list scrolls inside the screen, so the arrow keys have to reach it.
@@ -121,7 +125,8 @@ function Places({ onAgain, onLeave }: FinalScreenProps): ReactElement {
     <div className="bg-final" data-testid={bgTestid.place}>
       <header className="bg-final__head">
         <PageTitle>{placeWords(view)}</PageTitle>
-        <Ways onAgain={onAgain} onLeave={onLeave} />
+        {result}
+        <Ways {...ways} />
       </header>
       <div ref={list} className="bg-places" role="region" tabIndex={0} aria-label={t("Final places")} data-testid={bgTestid.places}>
         <ol>
@@ -134,10 +139,10 @@ function Places({ onAgain, onLeave }: FinalScreenProps): ReactElement {
   );
 }
 
-export function FinalScreen({ onAgain, onLeave }: FinalScreenProps): ReactElement {
+export function FinalScreen(props: FinalScreenProps): ReactElement {
   useLocale();
   const { view } = useBattlegrounds();
-  if (view.phase === "over") return <Places onAgain={onAgain} onLeave={onLeave} />;
+  if (view.phase === "over") return <Places {...props} />;
   return (
     <div className="bg-between" data-testid={bgTestid.place}>
       <Standings view={view} />
@@ -145,7 +150,8 @@ export function FinalScreen({ onAgain, onLeave }: FinalScreenProps): ReactElemen
         <HeroPortrait hero={view.seats[view.seat]?.hero} />
         <PageTitle>{placeWords(view)}</PageTitle>
         <p>{t("You're out. Stay to watch the standings, or leave.")}</p>
-        <Ways onAgain={onAgain} onLeave={onLeave} />
+        {props.result}
+        <Ways {...props} />
       </div>
     </div>
   );

@@ -44,6 +44,7 @@ function resultMark({ outcome, damage }: BgResult): string | ReactElement {
 function seatWords(view: BgView, seat: BgRivalView, last: BgResult | undefined): string[] {
   const hero = seat.hero === undefined ? undefined : bgContent().heroes[seat.hero];
   const words = [seatName(view, seat.seat)];
+  if (seat.bot === true) words.push(t("Bot"));
   if (hero !== undefined) words.push(entryName(hero));
   if (last !== undefined) words.push(resultWords(last));
   if (seat.place !== null) return [...words, t("Place {place}", { place: formatNumber(seat.place) })];
@@ -77,6 +78,7 @@ export function Standings({ view }: { view: BgView }): ReactElement {
             <span className="bg-heard">{seatWords(view, seat, last).join(". ")}</span>
             <HeroPortrait hero={seat.hero} />
             <span className="bg-standing__name" aria-hidden="true">
+              {seat.bot === true && <span className="bg-standing__bot">{t("Bot")} </span>}
               {seatName(view, seat.seat)}
             </span>
             {seat.place !== null ? (

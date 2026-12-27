@@ -11,6 +11,7 @@ import { formatNumber, t, useLocale } from "../../i18n/i18n.ts";
 import { paths } from "../../net/navigate.ts";
 import { BackLink } from "../../routes/nav.tsx";
 import { Wordmark } from "../../routes/Wordmark.tsx";
+import { FinishRow } from "../../shell/FinishRow.tsx";
 import { registeredCatalog } from "../../wasm/index.ts";
 import { ASSAULT_COMMANDER_CARDS_SHOWN, ASSAULT_RARITIES } from "../config.ts";
 import { upgradeLine, upgradeName } from "../fight/UpgradeTray.tsx";
@@ -90,7 +91,7 @@ export function Briefing({ content, level, onFight, onAbandon, refusalLine }: Br
               ).join(t(" · "))}
             </p>
           </section>
-          <div className="assault-actions">
+          <FinishRow>
             <button type="button" className="button-primary" data-testid={assaultTestid.fightStart} onClick={onFight}>
               {t("Fight")}
             </button>
@@ -107,7 +108,7 @@ export function Briefing({ content, level, onFight, onAbandon, refusalLine }: Br
                 {t("Abandon attempt")}
               </button>
             )}
-          </div>
+          </FinishRow>
         </div>
       </section>
     </div>

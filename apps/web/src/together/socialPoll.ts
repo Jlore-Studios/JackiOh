@@ -27,7 +27,7 @@ import { isRefusedSession, unreadCountsOf } from "./session.ts";
 import {
   openSocialSocket,
   socialSocketFactory,
-  type LobbyFormat,
+  type InviteFormat,
   type NotificationGoneKind,
   type SocialPush,
   type SocialSocket,
@@ -82,6 +82,7 @@ let stopQuiet: (() => void) | null = null;
 const chatListeners = new Set<(friendId: string) => void>();
 const friendsListeners = new Set<() => void>();
 const lobbyListeners = new Set<(code: string) => void>();
+const battlegroundsLobbyListeners = new Set<(code: string) => void>();
 const lobbyInviteListeners = new Set<(invite: LobbyInvite) => void>();
 const lobbyInviteGoneListeners = new Set<(code: string) => void>();
 const notificationListeners = new Set<(notification: FeedNotification) => void>();
@@ -91,7 +92,7 @@ const notificationGoneListeners = new Set<(kind: NotificationAnsweredKind, id: s
 export type NotificationAnsweredKind = NotificationGoneKind | Extract<FeedKind, "dailyMove" | "dailyEnded" | "dailyAnswered">;
 
 /** R3730005 */
-export type LobbyInvite = { code: string; format: LobbyFormat; from: PlayerRef };
+export type LobbyInvite = { code: string; format: InviteFormat; from: PlayerRef };
 
 function publish(next: SocialReads): void {
   if (next === reads) return;
@@ -216,6 +217,9 @@ function onPush(push: SocialPush): void {
     case "lobby":
       for (const listener of [...lobbyListeners]) listener(push.code);
       return;
+    case "battlegroundsLobby":
+      for (const listener of [...battlegroundsLobbyListeners]) listener(push.code);
+      return;
     case "lobbyInvite":
       for (const listener of [...lobbyInviteListeners]) listener({ code: push.code, format: push.format, from: push.from });
       return;
@@ -332,6 +336,14 @@ export function onLobbyPush(listener: (code: string) => void): () => void {
   lobbyListeners.add(listener);
   return () => {
     lobbyListeners.delete(listener);
+  };
+}
+
+/** R9258000 */
+export function onBattlegroundsLobbyPush(listener: (code: string) => void): () => void {
+  battlegroundsLobbyListeners.add(listener);
+  return () => {
+    battlegroundsLobbyListeners.delete(listener);
   };
 }
 
