@@ -172,6 +172,27 @@ models, any escalation, and items passed over.
 The issue is the spec. The builder reads its body, trusted people's comments, `CLAUDE.md` and
 `SPEC.md`.
 
+### Code scanning alerts
+
+`codeql.yml` files one public issue for each new critical or high CodeQL alert, labelled `bot:build`; the
+alert itself only people with write access may read. The `work` job reads it with its own token
+(`security-events: read`) and puts it in the system prompt of each of the run's calls
+([`go/internal/work/alert.go`](go/internal/work/alert.go)), never in the plan, an artifact anyone can
+download.
+
+- **Only an issue a workflow opened** (`github-actions[bot]`) with one `<!-- codeql-alert: n -->` mark: a mark
+  in anyone else's issue would put an alert's words into a run they can read.
+- **Nothing public says what is wrong.** The model is told so (`work.AlertRules`), and `redact` drops the
+  rule's id, name and description and the alert's message, word for word, from all a run writes. A model that
+  puts the flaw in its own words is not caught, and the pull request's diff shows the fix while CI runs.
+- **A false positive goes to people** (`human required`), since the bot cannot dismiss an alert. A builder that
+  finds nothing to change never closes the issue while its alert is open: the scan files each alert once.
+- **An alert the run may not read** (403, 404) goes to people too; any other failure to read it sends the item
+  back to the queue.
+
+An issue that lists more than one alert (over `CAP` in a scan) is `human`. Squishy's `work` job has no such
+token, so do not queue one for it. An alert in a `forbidden_paths` file is people's, as any change there is.
+
 ### Suggestions that approve themselves
 
 `suggestions.auto_approve` in `.harness/config.json` has the judge decide each suggestion as it
@@ -1595,7 +1616,8 @@ loop is gone everything works as below (rule 13). Plans are pruned after a week
   call; calls run with `--strict-mcp-config` and only their role's tools (`--tools`, matching
   `--allowed-tools`), so no session has Workflow, the scheduling tools or the web.
 - **The model never holds a GitHub write token.** The `work` job has one model secret
-  (`secrets[...]`) and a read-only Actions token, and the model's environment has neither GitHub
+  (`secrets[...]`) and a read-only Actions token (which also reads [code scanning
+  alerts](#code-scanning-alerts)), and the model's environment has neither GitHub
   token nor another subscription's login. Pushing, commenting and labelling happen in `plan` and
   `deliver`, which run no model, on GitHub's runners, and see only whether each secret is set.
 - **Each subscription is walled off on the machine**: a Linux user whose home no other can read, no
