@@ -5,7 +5,7 @@ import { describe, expect, it } from "vitest";
 import type { GameEvent, PlayerView, UnitView } from "@jackioh/shared";
 
 import { newEventsSince } from "../game/animations.ts";
-import { battlegrounds } from "../wasm/index.ts";
+import { battlegrounds, practiceConstants } from "../wasm/index.ts";
 import { COMBAT_SUM_MS } from "./config.ts";
 import { bgConstants } from "./content.ts";
 import { playbackEnds, playbackOf, slotOf, withoutTurns } from "./playback.ts";
@@ -157,6 +157,21 @@ describe("the playback of a fight", () => {
       if (given > 0) expect(ends).toBeLessThan(given);
     }
     expect(playbackEnds(0, null)).toBe(whole - COMBAT_SUM_MS);
+  });
+
+  it("R9262005 the host's clock shows each step for a second, but for a fight as long as the clock may be", () => {
+    const { BG_PLAYBACK_LEAD_MS: lead, BG_PLAYBACK_ATTACK_MS: attack } = practiceConstants() as unknown as Record<string, number>;
+    if (lead === undefined || attack === undefined) throw new Error("no clock");
+    const whole = bgConstants().combatSecondsMax * 1000;
+    let timed = 0;
+    for (const { fight } of FIGHTS) {
+      const given = lead + attack * fight.result.attacks;
+      if (fight.unplayed === true || given >= whole) continue;
+      timed += 1;
+      const steps = viewsOf(fight).length;
+      expect(slotOf(0, playbackEnds(0, given), steps), `${String(fight.result.attacks)} attacks in ${String(steps)} steps`).toBeGreaterThanOrEqual(1000);
+    }
+    expect(timed).toBeGreaterThan(FIGHTS.length / 2);
   });
 
   it("R9261000 a step seen sooner leaves its time to the others", () => {

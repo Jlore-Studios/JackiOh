@@ -10,6 +10,7 @@ import { MainMenuButton } from "../../game/MainMenuButton.tsx";
 import { formatNumber, t } from "../../i18n/i18n.ts";
 import { navigate, paths } from "../../net/navigate.ts";
 import { followInApp } from "../../routes/nav.tsx";
+import { FinishRow } from "../../shell/FinishRow.tsx";
 import { runEmbers, runScore } from "../../wasm/index.ts";
 import { formatElapsedTime } from "../elapsed.ts";
 import type { Dungeon } from "../store.ts";
@@ -114,7 +115,7 @@ export function RunOverScreen({ dungeon, run, content, won }: RunOverScreenProps
           </div>
         ))}
       </dl>
-      <div className="dungeon-run-actions">
+      <FinishRow>
         <button
           type="button"
           className="button-primary"
@@ -135,7 +136,7 @@ export function RunOverScreen({ dungeon, run, content, won }: RunOverScreenProps
             navigate(paths.play);
           }}
         />
-      </div>
+      </FinishRow>
     </section>
   );
 }

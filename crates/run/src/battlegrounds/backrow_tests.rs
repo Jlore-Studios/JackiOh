@@ -397,9 +397,15 @@ fn r9254003_a_radiant_shadowstep_adds_2_copies() {
     lobby.with(|table| table.seat_mut(0).backrow[0].as_mut().expect("it").radiant = true);
     lobby.field(0, "bg-spikey-steven", 1);
     lobby.next_shop();
-    let hand = lobby.seat(0).hand.iter();
-    let hand: Vec<_> = hand.map(|card| (card.id.as_str(), card.radiant)).collect();
-    assert_eq!(hand, [("bg-spikey-steven", false); 2]);
+    // The one on the board and 2 copies are three, which fuse (R9249002).
+    let own = lobby.seat(0);
+    let hand: Vec<_> = own
+        .hand
+        .iter()
+        .map(|card| (card.id.as_str(), card.radiant))
+        .collect();
+    assert_eq!(hand, [("bg-spikey-steven", true)]);
+    assert!(own.board.iter().flatten().next().is_none(), "it went into them");
 }
 
 /// A won combat pays no insurance, though Units died.

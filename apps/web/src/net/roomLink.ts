@@ -1,23 +1,21 @@
 // Room (§9.5, R767), co-op (R2094000) and lobby (R3730006) links, all opening `/lobby/:code`; the server
 // validates the mode (R264, rule 7). At boot the link moves to per-tab storage (R632) to survive sign-in
-// and the invite page. Sign-in keeps only code and mode (B35); no storage means no link.
+// and the invite page. Sign-in keeps only code and mode (B35); no storage means no link. The first load holds this
+// file: a link found in a message, shared or kept by a screen is `roomLinkShare.ts`'s.
 
 import { useEffect } from "react";
 import { canonicalCode } from "@jackioh/shared";
 import { ROOM_CODE_FORMAT } from "@jackioh/server-config";
-import { t } from "../i18n/i18n.ts";
 import { isQueueMode, type QueueMode } from "./api.ts";
 import type { Account } from "./gate.ts";
 import { currentPath, lobbyCodeOf, navigate, paths, stripTrailingSlashes } from "./navigate.ts";
-import { readStoredJson, removeStored, sessionStorageOrNull, setStored } from "./storage.ts";
+import { getStored, readStoredJson, removeStored, sessionStorageOrNull, setStored } from "./storage.ts";
 
 const ROOM_PARAM = "room";
 const MODE_PARAM = "mode";
 const COOP_PARAM = "coop";
 
 export const ROOM_LINK_STORAGE_KEY = "jackioh.play.roomLink";
-
-export const ROOM_LINK_SHARE_TITLE = "Join my JackiOh lobby";
 
 export type RoomLink = { code: string; mode: QueueMode | null };
 
@@ -31,12 +29,8 @@ export function lobbyLinkPath(code: string): string {
   return paths.lobby(code);
 }
 
-export function lobbyLinkUrl(code: string): string {
-  return `${window.location.origin}${lobbyLinkPath(code)}`;
-}
-
 /** R3730006: canonical, or null. */
-function lobbyCodeOfPath(pathname: string): string | null {
+export function lobbyCodeOfPath(pathname: string): string | null {
   const raw = lobbyCodeOf(stripTrailingSlashes(pathname) || "/");
   return raw === null ? null : canonicalCode(raw, ROOM_CODE_FORMAT);
 }
@@ -146,60 +140,26 @@ export function forgetCoopLink(): void {
   removeStored(COOP_LINK_STORAGE_KEY, sessionStorageOrNull());
 }
 
+export const BATTLEGROUNDS_LINK_STORAGE_KEY = "jackioh.battlegrounds.lobbyLink";
+
+/** Where the link kept in this tab goes. */
+function keptLobbyPath(): string | null {
+  const code = readRoomLink()?.code ?? readCoopLink();
+  if (code !== null) return paths.lobby(code);
+  const kept = canonicalCode(getStored(BATTLEGROUNDS_LINK_STORAGE_KEY, sessionStorageOrNull()) ?? "", ROOM_CODE_FORMAT);
+  return kept === null ? null : paths.battlegroundsLobby(kept);
+}
+
 /** R767, R2094000, R3730006: opens a kept link once, only for an active account; otherwise it waits. */
 export function useKeptLinkOpensLobby(account: Account): void {
   const active = account.kind === "ready" && account.me.profile.status === "active";
   useEffect(() => {
     if (!active) return;
-    const code = readRoomLink()?.code ?? readCoopLink();
-    if (code === null) return;
+    const path = keptLobbyPath();
+    if (path === null) return;
     forgetRoomLink();
     forgetCoopLink();
-    if (currentPath() !== paths.lobby(code)) navigate(paths.lobby(code), { replace: true });
+    removeStored(BATTLEGROUNDS_LINK_STORAGE_KEY, sessionStorageOrNull());
+    if (currentPath() !== path) navigate(path, { replace: true });
   }, [active]);
-}
-
-/** Not `/[.,;:!?)\]]+$/`: another player's text could make it scan super-linearly (#4009). */
-export function stripTrailingPunct(candidate: string): string {
-  let end = candidate.length;
-  while (end > 0 && ".,;:!?)]".includes(candidate.charAt(end - 1))) end--;
-  return candidate.slice(0, end);
-}
-
-/** R2094000, R3730006: a message's first room link as a lobby path, never markup. */
-export function findRoomLinkInText(text: string, origin: string): { path: string } | null {
-  const candidates = text.match(/https?:\/\/[^\s"'<>]+|\/(?:play\?room=|together\?coop=|lobby\/)[^\s"'<>]*/g);
-  if (candidates === null) return null;
-  for (let candidate of candidates) {
-    candidate = stripTrailingPunct(candidate);
-    let url: URL;
-    try {
-      url = new URL(candidate, origin);
-    } catch {
-      continue;
-    }
-    if (url.origin !== origin) continue;
-    const bare = stripTrailingSlashes(url.pathname) || "/";
-    if (bare === paths.play) {
-      const room = roomLinkOf(url.search);
-      if (room !== null) return { path: lobbyLinkPath(room.code) };
-    }
-    if (bare === paths.together) {
-      const coop = coopLinkOf(url.search);
-      if (coop !== null) return { path: lobbyLinkPath(coop) };
-    }
-    const lobby = lobbyCodeOfPath(url.pathname);
-    if (lobby !== null) return { path: lobbyLinkPath(lobby) };
-  }
-  return null;
-}
-
-/** A declined share must not silently fall back to the clipboard. */
-export async function sendRoomLink(url: string): Promise<"shared" | "copied"> {
-  if (typeof navigator.share === "function") {
-    await navigator.share({ title: t(ROOM_LINK_SHARE_TITLE), url });
-    return "shared";
-  }
-  await navigator.clipboard.writeText(url);
-  return "copied";
 }

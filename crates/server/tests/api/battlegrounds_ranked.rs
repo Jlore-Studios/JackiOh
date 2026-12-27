@@ -39,6 +39,7 @@ use crate::support::store::{
 
 const QUEUE: &str = "/api/battlegrounds/queue";
 const BOARD: &str = "/api/battlegrounds/leaderboard";
+const GAMES: &str = "/api/battlegrounds/games";
 const ME: &str = "/api/auth/me";
 /// The bots' ids are apart from the accounts'.
 const FIRST_BOT: u32 = 1_000;
@@ -758,13 +759,49 @@ async fn r9257003_no_answer_marks_a_bot() {
     let queued = ask(&app, "POST", QUEUE, who).await.1;
     let own = me(&app, who).await;
     assert!(own["currentBattlegroundsGameId"].is_string());
-    for answer in [&shown, &queued, &own] {
+    let id = own["currentBattlegroundsGameId"].as_str().expect("a game");
+    let game = ask(&app, "GET", &format!("{GAMES}/{id}"), who).await.1;
+    for answer in [&shown, &queued, &own, &game] {
         let mut keys = BTreeSet::new();
         read(answer, &mut keys);
         for mark in ["bot", "bots", "automated", "strength", "kind", "persona", "botgame"] {
             assert!(!keys.contains(mark), "{mark}: {answer}");
         }
     }
+}
+
+#[tokio::test(start_paused = true)]
+async fn r9262001_a_game_tells_a_player_their_own_place_and_rating() {
+    let app = open_app().await;
+    let people = people(&app, 2).await;
+    bots(&app, 9).await;
+    let who = &people[0];
+    ticket(&app, &who.id, 1000.0, PAST_FALLBACK).await;
+    sweep(&app).await.expect("a sweep");
+    let id = games(&app).await.pop().expect("a game").id;
+    let own = async || ask(&app, "GET", &format!("{GAMES}/{id}"), who).await;
+    let live = json!({ "ranked": true, "over": false, "place": null, "seats": BG_SEATS_MAX, "rating": null });
+    assert_eq!(own().await, (200, live));
+
+    {
+        let mut data = fake_lock(&app).await;
+        let game = data.tables.battlegrounds.games.iter_mut().find(|game| game.id == id).expect("the game");
+        let seat = game.seat_of(&who.id).expect("a seat");
+        (game.state, game.ended_at) = (None, Some(now_ms()));
+        (game.seats[seat].place, game.seats[seat].rated) = (Some(3), Some((1000.4, 1012.6)));
+    }
+    let over = json!({
+        "ranked": true, "over": true, "place": 3, "seats": BG_SEATS_MAX, "rating": { "before": 1000, "after": 1013 },
+    });
+    assert_eq!(own().await, (200, over));
+
+    assert_eq!(ask(&app, "GET", &format!("{GAMES}/{id}"), &people[1]).await.0, 404, "another's game");
+    for other in [uuid(77).as_str(), "nonsense"] {
+        assert_eq!(ask(&app, "GET", &format!("{GAMES}/{other}"), who).await.0, 404, "{other}");
+    }
+    let closed = app_with(&[]).await;
+    let who = &self::people(&closed, 1).await[0];
+    assert_eq!(ask(&closed, "GET", &format!("{GAMES}/{id}"), who).await.0, 404, "while closed");
 }
 
 #[tokio::test(start_paused = true)]

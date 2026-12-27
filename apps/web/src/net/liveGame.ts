@@ -32,9 +32,9 @@ export const MODE_LABEL: Readonly<Record<QueueMode, string>> = {
   random: "All random",
 };
 
-/** A running match, a Conquest series between games, or a live co-op game (R1566000). */
+/** A running match, a Conquest series between games, a live co-op game (R1566000) or one of Battlegrounds (R9256005). */
 export type LiveGame = {
-  kind: "match" | "series" | "duos";
+  kind: "match" | "series" | "duos" | "battlegrounds";
   id: string;
   path: string;
   /** R6371000: the format the found pairing was queued in, when this tab queued it (the server names none). */
@@ -58,11 +58,18 @@ export function liveGameOf(me: { currentMatchId: string | null; currentSeriesId?
   return null;
 }
 
-/** The game the menus' banner tells of: `liveGameOf`'s, else the live co-op game (§13.8), else the bot's (R8982000). */
+/** R9256005: the live Battlegrounds game the player still plays in. */
+export function battlegroundsGameOf(me: { currentBattlegroundsGameId?: string | null }): LiveGame | null {
+  const id = me.currentBattlegroundsGameId;
+  return typeof id === "string" && id.length > 0 ? { kind: "battlegrounds", id, path: paths.battlegroundsGame(id) } : null;
+}
+
+/** The game the menus' banner tells of: `liveGameOf`'s, else the live co-op game (§13.8) or Battlegrounds', else the bot's (R8982000). */
 export function bannerGameOf(me: {
   currentMatchId: string | null;
   currentSeriesId?: string | null;
   currentDuosMatchId?: string | null;
+  currentBattlegroundsGameId?: string | null;
   botGame?: { name: string };
 }): BannerGame | null {
   const game = liveGameOf(me);
@@ -70,6 +77,8 @@ export function bannerGameOf(me: {
   if (typeof me.currentDuosMatchId === "string" && me.currentDuosMatchId.length > 0) {
     return { kind: "duos", id: me.currentDuosMatchId, path: paths.duos(me.currentDuosMatchId) };
   }
+  const battlegrounds = battlegroundsGameOf(me);
+  if (battlegrounds !== null) return battlegrounds;
   return me.botGame === undefined ? null : { kind: "bot", name: me.botGame.name };
 }
 
@@ -162,9 +171,21 @@ export const QUEUE_FORMAT_KEY = "jackioh.play.queuedFormat";
 /** Fired for this tab's writes, which `storage` events do not cover. */
 const QUEUE_CHANGED = "jackioh:queue-changed";
 
-export function readQueued(): QueueMode | null {
+/** What this tab may wait in: one of the card game's queues, or Battlegrounds' ranked one. One ticket spans them (R9257000). */
+export type WaitingIn = QueueMode | "battlegrounds";
+
+/** R9262002: the wait of a tab whose storage is blocked. Battlegrounds' alone: its door leaves the reads to `useQueueFollow`. */
+let unstored: "battlegrounds" | null = null;
+
+export function readWaiting(): WaitingIn | null {
   const raw = getStored(QUEUE_STORAGE_KEY, sessionStorageOrNull());
-  return isQueueMode(raw) ? raw : null;
+  return isQueueMode(raw) || raw === "battlegrounds" ? raw : unstored;
+}
+
+/** The card game's queue this tab waits in. */
+export function readQueued(): QueueMode | null {
+  const waiting = readWaiting();
+  return waiting === "battlegrounds" ? null : waiting;
 }
 
 /** R6371000: the pick this tab's ticket carries, "all" when none was kept. The server names no ticket's format. */
@@ -186,17 +207,28 @@ export function readQueuedSince(): number | null {
 }
 
 /** R765, R3729001 */
-export function rememberQueued(mode: QueueMode, now: number = Date.now(), format: FormatPick = FORMAT_ALL): void {
+export function rememberQueued(mode: WaitingIn, now: number = Date.now(), format: FormatPick = FORMAT_ALL): void {
   // Blocked storage: only `/play` follows the queue (R765).
   const store = sessionStorageOrNull();
   setStored(QUEUE_STORAGE_KEY, mode, store);
+  unstored = mode === "battlegrounds" && getStored(QUEUE_STORAGE_KEY, store) !== mode ? mode : null;
+  ended = false;
   setStored(QUEUE_FORMAT_KEY, format, store);
   setStored(QUEUE_SINCE_KEY, String(Math.trunc(now)), store);
   changed();
 }
 
-export function forgetQueued(): void {
+/** Whether the last wait ended with its ticket gone (R897000), which the door says; not kept past the page. */
+let ended = false;
+
+export function queueEnded(): boolean {
+  return ended;
+}
+
+export function forgetQueued(expired = false): void {
   const store = sessionStorageOrNull();
+  unstored = null;
+  ended = expired;
   removeStored(QUEUE_STORAGE_KEY, store);
   removeStored(QUEUE_SINCE_KEY, store);
   removeStored(QUEUE_FORMAT_KEY, store);
@@ -212,6 +244,10 @@ function subscribeQueued(onChange: () => void): () => void {
 
 export function useQueued(): QueueMode | null {
   return useSyncExternalStore(subscribeQueued, readQueued, readQueued);
+}
+
+export function useWaiting(): WaitingIn | null {
+  return useSyncExternalStore(subscribeQueued, readWaiting, readWaiting);
 }
 
 /**
@@ -302,13 +338,14 @@ export function useQueueTicketWait(
  * hold the move; the banner still offers it.
  */
 export function useQueueFollow(path: string, read: (token: string) => Promise<MeResponse> = getMe): LiveGame | null {
-  const queued = useQueued();
+  const queued = useWaiting();
   const [found, setFound] = useState<LiveGame | null>(null);
   const reader = useRef(read);
   useLayoutEffect(() => {
     reader.current = read;
   }, [read]);
-  const watching = queued !== null && path !== paths.play && found === null;
+  // `/play` watches its own queues; Battlegrounds' door leaves its to this.
+  const watching = queued !== null && (path !== paths.play || queued === "battlegrounds") && found === null;
 
   useQueueTicketWait(
     watching,
@@ -328,7 +365,8 @@ export function useQueueFollow(path: string, read: (token: string) => Promise<Me
             }
             return "ignore" as QueueTicketRead;
           }
-          const game = liveGameOf(answer.value);
+          const battlegrounds = readWaiting() === "battlegrounds";
+          const game = liveGameOf(answer.value) ?? (battlegrounds ? battlegroundsGameOf(answer.value) : null);
           if (game !== null) {
             const format = readQueued() === "random" ? readQueuedFormat() : FORMAT_ALL;
             forgetQueued();
@@ -336,13 +374,14 @@ export function useQueueFollow(path: string, read: (token: string) => Promise<Me
             return "live" as QueueTicketRead;
           }
           // `undefined` (an older server) never ends a wait.
-          return (answer.value.queued === false ? "gone" : "live") as QueueTicketRead;
+          const kept = battlegrounds ? answer.value.battlegroundsQueued : answer.value.queued;
+          return (kept === false ? "gone" : "live") as QueueTicketRead;
         },
         () => "ignore" as QueueTicketRead,
       );
     },
     () => {
-      forgetQueued();
+      forgetQueued(true);
     },
   );
 

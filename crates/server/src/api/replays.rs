@@ -932,6 +932,7 @@ mod tests {
                 .collect(),
             body: json!({}),
             address: String::new(),
+            network: Default::default(),
             headers: axum::http::HeaderMap::new(),
         }
     }
