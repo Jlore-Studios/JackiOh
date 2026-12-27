@@ -35896,6 +35896,8 @@
       }
     },
     "9538": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-27T05:24:24Z",
@@ -35909,8 +35911,11 @@
         "trail": "ds/inspect/*.tsx | grep -v test | head\", \"descriptio\u2026\n- Bash: {\"command\": \"cat apps/web/src/dungeon/map/testids.ts | grep -i \\\"extract\\\\|pack\\\\|panel\\\\|shop\\\\|campfire\\\"; grep -n \\\"function packs\\\\|const DEFAULT_PACKS\\\\|const LONG_DECK\\\" apps/web/src/dungeon/ma\u2026\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='apps/web/src/dungeon/map/RunScreen.test.tsx'\\ns=open(p).read()\\ns=s.replace('''import type { RunState as _X }''','')\\ns=s.replace('''import { resetFxSettingsForTest\u2026\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='apps/web/src/dungeon/map/RunScreen.test.tsx'\\ns=open(p).read()\\ns=s.replace('''querySelector('[data-def=\\\"core-t-rush\\\"]')''','''querySelector('[data-ref=\\\"core-t-r\u2026\n- said: All 266 web tests pass. Next are the browser tests, for the two things jsdom can't prove: that the preview draws above the `Your run` dialog, and that a disabled card's pointer reaches its wrapper.\n- Bash: {\"command\": \"grep -rn \\\"pointerover\\\\|pointerenter\\\\|elementFromPoint\\\" e2e/cypress/component/*.tsx e2e/cypress/support/*.ts* | head -15; cat e2e/cypress/support/component.ts* | head -40; grep -n \\\"a\u2026\n- Bash: {\"command\": \"ls e2e/cypress/support; grep -n \\\"import\\\" e2e/cypress/support/component*.* 2>/dev/null; grep -n \\\"Tavern\\\\|return (\\\\|<main\\\\|<div\\\" apps/web/src/dungeon/map/RunScreen.tsx | tail -12; s\u2026\n- Bash: {\"command\": \"ls e2e/support 2>/dev/null; grep -n \\\"component\\\" -A8 e2e/cypress.config.* | head -40; sed -n 96,135p apps/web/src/dungeon/map/RunScreen.tsx; sed -n 1,30p apps/web/src/dungeon/map/run-pa\u2026\n- Bash: {\"command\": \"cat e2e/support/component.tsx | grep -v \\\"^\\\\s*//\\\" | head -60; grep -rn \\\"\\\\-\\\\-z-dialog\\\\|z-index: 72\\\\|z-dialog:\\\" apps/web/src --include=*.css | head; which Xvfb; ls ~/.cache/Cypress\u2026\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='e2e/cypress/component/dungeon-tiles.cy.tsx'\\ns=open(p).read()\\ns=s.replace('''// the refusal stay in view while the body under them scrolls, and the map still opens\u2026\n- said: The browser tests pass (9 of 9), including both new ones. Now the ruling note.\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='spec/rulings/R2617000.md'\\ns=open(p).read()\\ns=s.replace(''' - apps/web/src/test/ux/drag-layer.test.tsx\\n''',''' - apps/web/src/test/ux/drag-layer.test.tsx\\n - apps\u2026\n- said: `spec check`, both e2e typechecks and eslint pass. The web typecheck's `node` process crashed, apparently out of memory, so I'm rerunning it by itself.\n- Bash: {\"command\": \"free -g; grep typecheck apps/web/package.json; pnpm --dir apps/web typecheck > /tmp/tc9525.log 2>&1; echo exit $?; grep -m5 -i \\\"heap\\\\|error\\\\|memory\\\" /tmp/tc9525.log\", \"description\": \u2026\n- said: That's Node's default heap limit, not a type error. I'll rerun with more heap to get the real result.\n- Bash: {\"command\": \"NODE_OPTIONS=--max-old-space-size=8192 pnpm --dir apps/web typecheck > /tmp/tc9525.log 2>&1; echo exit $?; tail -15 /tmp/tc9525.log; grep -n \\\"max-old-space\\\\|NODE_OPTIONS\\\" .github/work\u2026\n- said: The web typecheck passes with a larger heap. Next: the comments check, and the whole web suite, since some tests scan the stylesheets I touched.\n- Bash: {\"command\": \"cargo jackioh comments check 2>&1 | tail -8; cd apps/web && timeout 590 pnpm exec vitest run > /tmp/web9525.log 2>&1; echo exit $?; grep -E \\\"Test Files|Tests |\\u2717|\\u00d7|FAIL\\\" /tmp/\u2026\n- said: One test failed: `#6013`, which holds each e2e spec's list of imported folders. My new import in the component spec is the likely cause, so I'm checking it.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9525 && grep -B3 -A30 \\\"\\u00d7 #6013\\\\|#6013 each spec\\\" /tmp/web9525.log | head -60; grep -rln \\\"#6013 each spec\\\" apps/web/src apps/edge e2e --incl\u2026\n- Bash: {\"command\": \"grep -n -B5 -A60 \\\"#6013 each spec\\\" apps/web/src/net/e2e-smoke-selection.test.ts | head -90; grep -rn \\\"dungeon-tiles\\\" .github/ci scripts e2e/*.toml e2e/*.json 2>/dev/null | head\", \"de\u2026\n- Bash: {\"command\": \"grep -n -B2 -A2 \\\"dungeon-tiles\\\" e2e/scripts/spec-map.json; grep -n \\\"spec-map\\\" scripts/ci-scope.sh | head -3; head -5 e2e/scripts/spec-map.json\", \"description\": \"Find the component sp\u2026\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-9525/e2e/scripts/spec-map.json\", \"offset\": 1096, \"limit\": 30}\n- Edit: {\"replace_all\": false, \"file_path\": \"/home/runner/work/_temp/work/item-9525/e2e/scripts/spec-map.json\", \"old_string\": \" \\\"dungeon-tiles.cy.tsx\\\": [\\n \\\"apps/web/src/\\\",\\n \\\"apps/web/src/auth/tavern.c\u2026\n- Bash: {\"command\": \"node bot/web-gate.mjs --help 2>&1 | head -3; sed -n 1,60p bot/web-gate.mjs\", \"description\": \"Read how the harness runs web tests\"}\n- said: The spec map was missing the folder, so I added it. Now I'm running the same web gate the harness will run, in the background since the full suite outlasts the foreground limit.\n- Bash: {\"command\": \"cat >> .bot-notes.md <<'EOF'\\n\\n## State\\nPlan implemented (RunDisplay, DeckBuilder, CSS incl. user-select, registry row, tests, component spec, R2617000, spec-map.json).\\nPassed: src/du\u2026\n- said: While the gate runs, I'm reviewing the diff.\n- Bash: {\"command\": \"git status --short && git diff apps/web/src/dungeon/map/RunDisplay.tsx apps/web/src/dungeon/start/DeckBuilder.tsx apps/web/src/dungeon/map/run.css\", \"description\": \"Review source diff\"}\n- said: The web gate is still running; I'll report once it finishes.\n- Bash: {\"command\": \"cat /tmp/claude-1001/-home-runner-work--temp-work-item-9525/c01102fc-5b83-4036-9dc9-11bc55700601/tasks/bgnf5j2zk.output; grep -nE \\\"Test Files|Tests |exit|passed|failed\\\" /tmp/webgate952\u2026\n- Bash: {\"command\": \"cargo fmt --check; echo fmt $?; cargo jackioh patches check 2>&1 | tail -2; git worktree list | grep -c jackioh-wt; sed -i 's/^Now: running node bot\\\\/web-gate.*$/DONE: web gate 115 file\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: hover or hold a card anywhere in a Dungeon run to read it full size\"} --> In a Dungeon run, resting a mouse on a card or holding a finger on it now opens the same preview as elsewhere in the game. A hold only reads the card: the click after the lift is \u2026"
       },
       "issue": 9525,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-27T06:14:26Z",
         "from_run": "52062474756",
         "gates": [
           {
@@ -36032,7 +36037,11 @@
         "source": "build",
         "until": "2026-12-27T06:43:19Z"
       },
+      "pending_request": false,
+      "provider": "claude-8",
       "queued_at": "2026-12-27T06:13:19Z",
+      "run_id": "pending:adb2449a-1798352033",
+      "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
         "artifact": 17958569312,
@@ -36050,6 +36059,9 @@
         "provider": "claude-8",
         "run": "52062474756"
       },
+      "started_at": "2026-12-27T06:14:26Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -36063,9 +36075,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-27T06:08:46Z",
+    "at": "2026-12-27T06:14:26Z",
     "url": "",
-    "what": "review #9537 on claude-7"
+    "what": "review #9538 on claude-8"
   },
   "last_sweep": {
     "at": "2026-12-27T06:06:24Z",
