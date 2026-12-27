@@ -1,9 +1,9 @@
-//! `public.battlegrounds_card_totals`, `public.battlegrounds_histories` and `public.battlegrounds_player_heroes`
-//! (migration 0138), on Postgres and in the fake: the public totals (R9259001) and a person's own games
-//! (R9259004).
+//! `public.battlegrounds_card_totals`, `public.battlegrounds_published_stats`, `public.battlegrounds_histories` and
+//! `public.battlegrounds_player_heroes` (migration 0138), on Postgres and in the fake: the totals (R9259001), what of
+//! them is public (R9259003) and a person's own games (R9259004).
 
 use jackioh_run::battlegrounds::BgFinish;
-use jackioh_shared::ranked::battlegrounds_stats::{BgCardTotal, BgStatsPatch, BgTally};
+use jackioh_shared::ranked::battlegrounds_stats::{BgCardTotal, BgTally};
 
 use crate::db::store::{StoreResult, Tx};
 
@@ -32,6 +32,16 @@ pub struct BgPlayerHeroRow {
     /// None for the games left before one was dealt.
     pub hero: Option<String>,
     pub tally: BgTally,
+}
+
+/// A patch's public statistics and how far they are from the next.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct BgPublished {
+    /// Its ranked games. Never in an answer (R9259003).
+    pub counted: i64,
+    /// What `counted` was as `rows` were written.
+    pub published: i64,
+    pub rows: Vec<BgCardTotal>,
 }
 
 macro_rules! stats_dispatch {
@@ -73,22 +83,38 @@ impl Tx<'_> {
         stats_dispatch!(self, player_heroes(profile_id))
     }
 
-    /// Adds to a patch's public totals. `rows` are in the order of kind and id, one each.
+    /// One more ranked game of a patch, whose row is held until the transaction ends.
+    pub async fn battlegrounds_game_counted(&mut self, patch: &str) -> StoreResult<BgPublished> {
+        stats_dispatch!(self, game_counted(patch))
+    }
+
+    /// Makes `rows` what a patch shows.
+    pub async fn battlegrounds_publish(&mut self, patch: &str, rows: &[BgCardTotal]) -> StoreResult<()> {
+        stats_dispatch!(self, publish(patch, rows))
+    }
+
+    /// What a patch shows, in the order of kind and id.
+    pub async fn battlegrounds_published(&mut self, patch: &str) -> StoreResult<Vec<BgCardTotal>> {
+        stats_dispatch!(self, published(patch))
+    }
+
+    /// Every patch that shows anything, in no order.
+    pub async fn battlegrounds_published_patches(&mut self) -> StoreResult<Vec<String>> {
+        stats_dispatch!(self, published_patches())
+    }
+
+    /// Adds to a patch's totals. `rows` are in the order of kind and id, one each.
     pub async fn battlegrounds_totals_add(&mut self, patch: &str, rows: &[BgCardTotal]) -> StoreResult<()> {
         stats_dispatch!(self, totals_add(patch, rows))
     }
 
-    /// A patch's public totals, by kind and id.
+    /// A patch's totals as they are now, by kind and id: for `battlegrounds_publish`, never for an answer (R9259003).
     pub async fn battlegrounds_totals(&mut self, patch: &str) -> StoreResult<Vec<BgCardTotal>> {
         stats_dispatch!(self, totals(patch))
     }
 
-    /// Every patch with totals and its games, in no order: each game counts one hero.
-    pub async fn battlegrounds_totals_patches(&mut self) -> StoreResult<Vec<BgStatsPatch>> {
-        stats_dispatch!(self, totals_patches())
-    }
-
     /// R9259005: deletes the games that ended before `before`, their seats with them; how many games.
+    /// One with a row somebody holds waits for the next purge, so this waits for no one.
     pub async fn battlegrounds_games_purge(&mut self, before: i64) -> StoreResult<u64> {
         stats_dispatch!(self, games_purge(before))
     }
@@ -96,11 +122,11 @@ impl Tx<'_> {
 
 mod pg {
     use jackioh_run::battlegrounds::BgStatKind;
-    use jackioh_shared::ranked::battlegrounds_stats::{BgCardTotal, BgStatsPatch, BgTally};
+    use jackioh_shared::ranked::battlegrounds_stats::{BgCardTotal, BgTally};
     use sqlx::Row;
     use sqlx::postgres::PgRow;
 
-    use super::{BgHistoryCursor, BgHistoryRow, BgPlayerHeroRow};
+    use super::{BgHistoryCursor, BgHistoryRow, BgPlayerHeroRow, BgPublished};
     use crate::auth::is_uuid;
     use crate::db::pg::{PgTx, ms_of, run_as, uuid_text};
     use crate::db::store::StoreError;
@@ -331,29 +357,74 @@ mod pg {
         Ok(totals)
     }
 
-    pub async fn totals_patches(t: &mut PgTx<'_>) -> Result<Vec<BgStatsPatch>, StoreError> {
+    fn to_rows(text: &str) -> Result<Vec<BgCardTotal>, StoreError> {
+        serde_json::from_str(text).map_err(|error| StoreError::Other(error.to_string()))
+    }
+
+    pub async fn game_counted(t: &mut PgTx<'_>, patch: &str) -> Result<BgPublished, StoreError> {
         run_as(t, None).await?;
-        let rows = sqlx::query(
-            "select patch, sum(games)::bigint as games from public.battlegrounds_card_totals
-              where kind = 'hero' group by patch",
+        let row = sqlx::query(
+            "insert into public.battlegrounds_published_stats as s (patch, counted) values ($1::text, 1)
+             on conflict (patch) do update set counted = s.counted + 1
+             returning counted, published, rows::text as rows",
         )
-        .fetch_all(&mut **t)
+        .bind(patch)
+        .fetch_one(&mut **t)
         .await?;
-        rows.iter()
-            .map(|row| {
-                Ok(BgStatsPatch {
-                    patch: row.try_get("patch")?,
-                    games: row.try_get("games")?,
-                })
-            })
-            .collect()
+        Ok(BgPublished {
+            counted: row.try_get("counted")?,
+            published: row.try_get("published")?,
+            rows: to_rows(row.try_get("rows")?)?,
+        })
+    }
+
+    pub async fn publish(t: &mut PgTx<'_>, patch: &str, rows: &[BgCardTotal]) -> Result<(), StoreError> {
+        run_as(t, None).await?;
+        let rows = serde_json::to_string(rows).map_err(|error| StoreError::Other(error.to_string()))?;
+        sqlx::query(
+            "update public.battlegrounds_published_stats
+                set published = counted, rows = $2::text::jsonb where patch = $1::text",
+        )
+        .bind(patch)
+        .bind(rows)
+        .execute(&mut **t)
+        .await?;
+        Ok(())
+    }
+
+    pub async fn published(t: &mut PgTx<'_>, patch: &str) -> Result<Vec<BgCardTotal>, StoreError> {
+        run_as(t, None).await?;
+        let row = sqlx::query(
+            "select rows::text as rows from public.battlegrounds_published_stats where patch = $1::text",
+        )
+        .bind(patch)
+        .fetch_optional(&mut **t)
+        .await?;
+        row.map_or(Ok(Vec::new()), |row| to_rows(row.try_get("rows")?))
+    }
+
+    pub async fn published_patches(t: &mut PgTx<'_>) -> Result<Vec<String>, StoreError> {
+        run_as(t, None).await?;
+        let rows = sqlx::query("select patch from public.battlegrounds_published_stats where rows <> '[]'")
+            .fetch_all(&mut **t)
+            .await?;
+        rows.iter().map(|row| Ok(row.try_get("patch")?)).collect()
     }
 
     pub async fn games_purge(t: &mut PgTx<'_>, before: i64) -> Result<u64, StoreError> {
         run_as(t, None).await?;
         let done = sqlx::query(
-            "delete from public.battlegrounds_games
-              where ended_at is not null and ended_at < to_timestamp($1::double precision / 1000.0)",
+            "with due as (
+               select id from public.battlegrounds_games
+                where ended_at is not null and ended_at < to_timestamp($1::double precision / 1000.0)
+                  for update skip locked),
+             held as (
+               select game_id from public.battlegrounds_seats
+                where game_id in (select id from due) for update skip locked),
+             whole as (
+               select d.id from due d left join held h on h.game_id = d.id group by d.id
+               having count(h.game_id) = (select count(*) from public.battlegrounds_seats s where s.game_id = d.id))
+             delete from public.battlegrounds_games g using whole where g.id = whole.id",
         )
         .bind(before)
         .execute(&mut **t)
@@ -363,11 +434,9 @@ mod pg {
 }
 
 mod fake {
-    use indexmap::IndexMap;
-    use jackioh_run::battlegrounds::BgStatKind;
-    use jackioh_shared::ranked::battlegrounds_stats::{BgCardTotal, BgStatsPatch, BgTally};
+    use jackioh_shared::ranked::battlegrounds_stats::{BgCardTotal, BgTally};
 
-    use super::{BgHistoryCursor, BgHistoryRow, BgPlayerHeroRow};
+    use super::{BgHistoryCursor, BgHistoryRow, BgPlayerHeroRow, BgPublished};
     use crate::battlegrounds::store::BgTables;
     use crate::db::fake::FakeTx;
     use crate::db::store::StoreError;
@@ -475,18 +544,34 @@ mod fake {
             .collect())
     }
 
-    pub fn totals_patches(f: &mut FakeTx<'_>) -> Result<Vec<BgStatsPatch>, StoreError> {
-        let tables = call(f, "battlegrounds.totalsPatches")?;
-        let mut patches: IndexMap<String, i64> = IndexMap::new();
-        for ((patch, kind, _), row) in &tables.totals {
-            if *kind == BgStatKind::Hero {
-                *patches.entry(patch.clone()).or_default() += row.tally.games;
-            }
+    pub fn game_counted(f: &mut FakeTx<'_>, patch: &str) -> Result<BgPublished, StoreError> {
+        let tables = call(f, "battlegrounds.gameCounted")?;
+        let held = tables.published.entry(patch.to_string()).or_default();
+        held.counted += 1;
+        Ok(held.clone())
+    }
+
+    pub fn publish(f: &mut FakeTx<'_>, patch: &str, rows: &[BgCardTotal]) -> Result<(), StoreError> {
+        let tables = call(f, "battlegrounds.publish")?;
+        if let Some(held) = tables.published.get_mut(patch) {
+            (held.published, held.rows) = (held.counted, rows.to_vec());
         }
-        Ok(patches
-            .into_iter()
-            .map(|(patch, games)| BgStatsPatch { patch, games })
-            .collect())
+        Ok(())
+    }
+
+    pub fn published(f: &mut FakeTx<'_>, patch: &str) -> Result<Vec<BgCardTotal>, StoreError> {
+        let tables = call(f, "battlegrounds.published")?;
+        Ok(tables
+            .published
+            .get(patch)
+            .map(|held| held.rows.clone())
+            .unwrap_or_default())
+    }
+
+    pub fn published_patches(f: &mut FakeTx<'_>) -> Result<Vec<String>, StoreError> {
+        let tables = call(f, "battlegrounds.publishedPatches")?;
+        let shown = tables.published.iter().filter(|(_, held)| !held.rows.is_empty());
+        Ok(shown.map(|(patch, _)| patch.clone()).collect())
     }
 
     pub fn games_purge(f: &mut FakeTx<'_>, before: i64) -> Result<u64, StoreError> {

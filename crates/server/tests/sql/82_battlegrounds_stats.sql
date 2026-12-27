@@ -41,6 +41,7 @@ begin
     $q$update public.battlegrounds_card_totals set top_places = games + 1$q$,
     $q$update public.battlegrounds_card_totals set firsts = top_places + 1$q$,
     $q$update public.battlegrounds_card_totals set places = games - 1$q$,
+    $q$insert into public.battlegrounds_published_stats (patch, counted, published) values ('v0', 24, 25)$q$,
     $q$update public.battlegrounds_player_heroes set top_places = games + 1$q$,
     $q$update public.battlegrounds_histories set place = 0$q$,
     $q$update public.battlegrounds_histories set rating_after = null where rating_before is not null$q$

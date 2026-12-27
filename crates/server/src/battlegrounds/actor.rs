@@ -30,8 +30,7 @@ use crate::actor::ws_server::{CLOSE_GOING_AWAY, Socket};
 use crate::api::crypto::system_ids;
 use crate::app::{App, now_ms};
 use crate::battlegrounds::protocol::{encode, error_message, parse_message};
-use crate::battlegrounds::ratings::rate_game;
-use crate::battlegrounds::records::{Ended, record_game};
+use crate::battlegrounds::records::{RankedEnd, end_ranked};
 use crate::battlegrounds::registry::registry;
 use crate::battlegrounds::store::{BgSave, BgSeatRow};
 use crate::battlegrounds::{content, lobby, release};
@@ -553,32 +552,21 @@ impl BgActor {
             1
         };
         let counts = self.shared.ranked && save.state.is_none() && !save.voided;
-        let (app, seats) = (&self.shared.app, &self.shared.seats);
-        let people: Vec<String> = seats.iter().filter_map(|seat| seat.profile_id.clone()).collect();
+        let app = &self.shared.app;
+        let end = RankedEnd {
+            patch: stats_patch(&app.catalog.version),
+            pays: app.economy_live,
+            seats: &self.shared.seats,
+            records,
+        };
         let mut wait_ms = MATCH_RECORD_RESULT_BACKOFF_MS;
         for attempt in 1..=attempts {
             let written = one_tx!(app.db, |t| {
-                let accounts = if counts {
-                    t.battlegrounds_accounts_hold(&people).await?
+                if counts {
+                    end_ranked(&mut t, save, &end).await?
                 } else {
-                    Vec::new()
-                };
-                let written = t.battlegrounds_save(save).await?;
-                // R9257001, R9259000: a game ends in one write that lands, so it is rated, paid and counted once.
-                if written && counts {
-                    let moved = rate_game(&mut t, seats, save).await?;
-                    let ended = Ended {
-                        id: &save.id,
-                        at: save.at,
-                        patch: stats_patch(&app.catalog.version),
-                        pays: app.economy_live,
-                        seats,
-                        records,
-                        moved: &moved,
-                    };
-                    record_game(&mut t, &ended, &accounts).await?;
+                    t.battlegrounds_save(save).await?
                 }
-                written
             });
             match written {
                 Ok(true) => {

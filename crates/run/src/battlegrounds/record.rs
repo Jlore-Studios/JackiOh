@@ -98,43 +98,15 @@ pub fn bg_record(state: &BgState, content: &BgContent, seat: usize) -> Option<Bg
 
 fn counts_of(content: &BgContent, own: &BgSeat, finish: &BgFinish) -> Vec<BgCardCount> {
     let mut found: BTreeMap<(BgStatKind, &str), (bool, BgSeen)> = BTreeMap::new();
-    let mut offer = |kind, id, offers| found.entry((kind, id)).or_default().1.offers += offers;
-    // What this build has no more, in a game an older one began, is left out.
-    for id in own
-        .hero_offer
-        .iter()
-        .filter(|id| content.heroes.contains_key(*id))
-    {
-        offer(BgStatKind::Hero, id, 1);
-    }
-    for id in own
-        .seen_augments
-        .iter()
-        .filter(|id| content.augments.contains_key(*id))
-    {
-        offer(BgStatKind::Augment, id, 1);
-    }
-    for (kind, id) in own
-        .hero
-        .iter()
-        .map(|id| (BgStatKind::Hero, id))
-        .chain(own.augments.iter().map(|held| (BgStatKind::Augment, &held.id)))
-    {
-        let (used, seen) = found.entry((kind, id)).or_default();
-        *used = true;
-        seen.picks += 1;
-    }
     for (id, seen) in &own.seen {
-        let kind = if content.units.contains_key(id) {
-            BgStatKind::Unit
-        } else if content.backrow.contains_key(id) {
-            BgStatKind::Backrow
-        } else if content.spells.contains_key(id) {
-            BgStatKind::Spell
-        } else {
-            continue;
-        };
-        found.insert((kind, id), (seen.played, *seen));
+        // An id this build has no more is of a game an older one began.
+        if let Some(kind) = kind_of(content, id) {
+            found.insert((kind, id), (seen.played, *seen));
+        }
+    }
+    let held = own.augments.iter().map(|held| (BgStatKind::Augment, &held.id));
+    for (kind, id) in own.hero.iter().map(|id| (BgStatKind::Hero, id)).chain(held) {
+        found.entry((kind, id)).or_default().0 = true;
     }
     for unit in &finish.units {
         if content.units.get(&unit.id).is_some_and(|entry| !entry.token) {
@@ -155,6 +127,17 @@ fn counts_of(content: &BgContent, own: &BgSeat, finish: &BgFinish) -> Vec<BgCard
             picks: seen.picks,
         })
         .collect()
+}
+
+fn kind_of(content: &BgContent, id: &str) -> Option<BgStatKind> {
+    let known = [
+        (BgStatKind::Unit, content.units.contains_key(id)),
+        (BgStatKind::Backrow, content.backrow.contains_key(id)),
+        (BgStatKind::Spell, content.spells.contains_key(id)),
+        (BgStatKind::Hero, content.heroes.contains_key(id)),
+        (BgStatKind::Augment, content.augments.contains_key(id)),
+    ];
+    known.into_iter().find_map(|(kind, known)| known.then_some(kind))
 }
 
 /// Its name in JSON.

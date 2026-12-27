@@ -79,7 +79,11 @@ pub fn bg_step(state: &BgState, content: &BgContent, entry: &BgEntry) -> Result<
     }
     let mut table = Table::new(state, content, state.steps + 1, &entry.salt);
     match &entry.step {
-        BgStep::Act { seat, action } => table.act(*seat, action)?,
+        BgStep::Act { seat, action } => {
+            table.act(*seat, action)?;
+            let own = table.seat_mut(*seat);
+            own.counts.by_person |= state.phase == BgPhase::Shop && own.bot.is_none();
+        }
         BgStep::EndPhase => match state.phase {
             BgPhase::Hero => table.end_heroes(),
             BgPhase::Shop => table.end_shop(),
@@ -147,6 +151,8 @@ impl Table<'_> {
                     return Err("Heroes are picked before the first shop.".into());
                 }
                 self.pick_hero(seat, id)?;
+                let offered = self.seat(seat).hero_offer.clone();
+                self.picked(seat, &offered, id);
                 self.seat_mut(seat).ready = true;
                 return Ok(());
             }
@@ -165,8 +171,15 @@ impl Table<'_> {
             BgAction::Freeze { on } => self.freeze(seat, *on)?,
             BgAction::TierUp { tier } => self.tier_up(seat, *tier)?,
             BgAction::HeroPower { target, .. } => self.use_power(seat, *target)?,
-            BgAction::PickAugment { id } => self.pick_augment(seat, id)?,
-            BgAction::SwapAugment { id } => self.swap_augment(seat, id)?,
+            BgAction::PickAugment { id } => {
+                let offered = own.offer.clone().unwrap_or_default().options;
+                self.pick_augment(seat, id)?;
+                self.picked(seat, &offered, id);
+            }
+            BgAction::SwapAugment { id } => {
+                self.swap_augment(seat, id)?;
+                self.seen(seat, id, |seen| seen.offers += 1);
+            }
             BgAction::PickFind { uid } => self.pick_find(seat, *uid)?,
         }
         self.fuse_sets(seat);
@@ -263,7 +276,7 @@ impl Table<'_> {
             own.fielded = Some(fielded);
             own.next_combat.clear();
             own.tribe = tribe;
-            own.rounds += i32::from(own.bot.is_none());
+            own.rounds += i32::from(own.counts.by_person);
         }
         self.state.fights = self.fight();
         self.state.phase = BgPhase::Combat;

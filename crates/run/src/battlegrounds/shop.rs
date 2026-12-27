@@ -273,7 +273,7 @@ impl Table<'_> {
     }
 
     /// Nothing for a bot, which the statistics leave out (R9259001).
-    fn seen(&mut self, seat: usize, id: &str, count: impl FnOnce(&mut BgSeen)) {
+    pub(super) fn seen(&mut self, seat: usize, id: &str, count: impl FnOnce(&mut BgSeen)) {
         let own = self.seat_mut(seat);
         if own.bot.is_none() {
             count(own.seen.entry(id.to_string()).or_default());

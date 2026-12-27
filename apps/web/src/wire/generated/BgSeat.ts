@@ -71,10 +71,10 @@ fielded: BgFielded | null,
  */
 place: number | null, 
 /**
- * The rounds it fought with its own person playing it, no bot (R9259002).
+ * The rounds whose shop its own person took an action in (R9259002).
  */
 rounds: number, 
 /**
- * Its shops' cards while no bot played it, by entry id.
+ * What its own person was offered and took, no bot, by entry id (R9259001).
  */
 seen: { [key in string]: BgSeen }, };

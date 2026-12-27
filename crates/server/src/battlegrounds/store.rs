@@ -8,7 +8,7 @@ use jackioh_shared::ranked::battlegrounds_stats::BgCardTotal;
 
 use crate::battlegrounds::lobby_store::{BgLobby, remove_lobby_seats};
 use crate::battlegrounds::ranked_store::{BgRatingRow, BgTicketRow};
-use crate::battlegrounds::stats_store::{BgHistoryRow, BgPlayerHeroRow};
+use crate::battlegrounds::stats_store::{BgHistoryRow, BgPlayerHeroRow, BgPublished};
 use crate::db::store::{StoreResult, Tx};
 
 #[derive(Clone, Debug, Default, PartialEq)]
@@ -82,6 +82,8 @@ pub struct BgTables {
     pub heroes: Vec<BgPlayerHeroRow>,
     /// By patch, kind and id.
     pub totals: BTreeMap<(String, BgStatKind, String), BgCardTotal>,
+    /// By patch.
+    pub published: BTreeMap<String, BgPublished>,
 }
 
 macro_rules! bg_dispatch {

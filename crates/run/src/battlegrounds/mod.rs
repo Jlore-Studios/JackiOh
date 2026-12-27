@@ -349,9 +349,11 @@ pub struct BgShopCounts {
     pub free_refreshes: i32,
     /// Its accepted actions.
     pub actions: i32,
+    /// Whether its own person did anything, a Ready too, with no bot in the seat (R9259002).
+    pub by_person: bool,
 }
 
-/// How often one card came up in a seat's shops this game (R9259001).
+/// How often one card, hero or augment came up for a seat's person this game (R9259001).
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[cfg_attr(
     feature = "ts",
@@ -363,7 +365,7 @@ pub struct BgSeen {
     #[serde(skip_serializing_if = "is_zero")]
     #[cfg_attr(feature = "ts", ts(as = "Option<i32>", optional))]
     pub offers: i32,
-    /// Bought.
+    /// Bought or picked, never by the clock.
     #[serde(skip_serializing_if = "is_zero")]
     #[cfg_attr(feature = "ts", ts(as = "Option<i32>", optional))]
     pub picks: i32,
@@ -490,9 +492,9 @@ pub struct BgSeat {
     pub fielded: Option<BgFielded>,
     /// Set as it goes out, or wins.
     pub place: Option<i32>,
-    /// The rounds it fought with its own person playing it, no bot (R9259002).
+    /// The rounds whose shop its own person took an action in (R9259002).
     pub rounds: i32,
-    /// Its shops' cards while no bot played it, by entry id.
+    /// What its own person was offered and took, no bot, by entry id (R9259001).
     pub seen: BTreeMap<String, BgSeen>,
 }
 

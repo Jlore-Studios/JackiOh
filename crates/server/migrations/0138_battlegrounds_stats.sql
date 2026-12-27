@@ -2,17 +2,22 @@
 -- Migration 0138: what ranked Battlegrounds games add up to
 -- (SPEC §18.14; R9259000, R9259001, R9259003, R9259004; issue #9259)
 -- ============================================================================
--- 1. public.battlegrounds_card_totals: the public statistics, one row a patch,
---    kind and id. They name nobody, so an account's deletion leaves them.
--- 2. public.battlegrounds_histories: a person's own ranked games. Its key is
+-- 1. public.battlegrounds_card_totals: people's games added up, one row a
+--    patch, kind and id. They name nobody, so an account's deletion leaves
+--    them. No answer reads them: a row that moves as a game ends would say
+--    which of its seats were people.
+-- 2. public.battlegrounds_published_stats: the copy of a patch's totals that
+--    is read, written again only after enough games (R9259003).
+-- 3. public.battlegrounds_histories: a person's own ranked games. Its key is
 --    what keeps a game from being counted or paid twice.
--- 3. public.battlegrounds_player_heroes: the same games added up by hero, so
+-- 4. public.battlegrounds_player_heroes: the same games added up by hero, so
 --    no read scans them. '' is no hero: they left before a game dealt one.
--- 4. An index for the purge of finished games (R9259005).
--- 5. Server-only: RLS on, no policy and no grant.
+-- 5. An index for the purge of finished games (R9259005).
+-- 6. Server-only: RLS on, no policy and no grant.
 --
--- The writer adds to `public.battlegrounds_card_totals` in the order of its
--- key, last in its transaction, so two games ending at once never deadlock.
+-- A game's end takes its patch's row of `public.battlegrounds_published_stats`
+-- before it adds to the totals, last in its transaction, so two games ending
+-- at once add one after the other and never deadlock.
 --
 -- Apply order: 0001 (profiles) -> ... -> 0132 (games) -> 0137 -> 0138 (this file).
 -- Safe to re-apply: `if not exists` throughout.
@@ -38,6 +43,18 @@ create table if not exists public.battlegrounds_card_totals (
 comment on table public.battlegrounds_card_totals is
   $$SPEC §18.14, R9259001: people's ranked Battlegrounds games by patch, for each hero, card, augment and tribe.
   It names nobody. Server-only: RLS on, no policy, no grant.$$;
+
+create table if not exists public.battlegrounds_published_stats (
+  patch     text   primary key,
+  counted   bigint not null default 0,
+  published bigint not null default 0,
+  rows      jsonb  not null default '[]',
+  constraint battlegrounds_published_stats_counted_check check (published between 0 and counted)
+);
+
+comment on table public.battlegrounds_published_stats is
+  $$SPEC §18.14, R9259003: what the public statistics show of a patch. counted is its ranked games, published how many
+  it had when rows was written. Server-only: RLS on, no policy, no grant, and no answer holds either count.$$;
 
 create table if not exists public.battlegrounds_histories (
   profile_id    uuid        not null references public.profiles(id) on delete cascade,
@@ -79,10 +96,12 @@ create index if not exists battlegrounds_games_ended_idx on public.battlegrounds
   where ended_at is not null;
 
 alter table public.battlegrounds_card_totals enable row level security;
+alter table public.battlegrounds_published_stats enable row level security;
 alter table public.battlegrounds_histories enable row level security;
 alter table public.battlegrounds_player_heroes enable row level security;
 
 revoke all on public.battlegrounds_card_totals from public, anon, authenticated;
+revoke all on public.battlegrounds_published_stats from public, anon, authenticated;
 revoke all on public.battlegrounds_histories from public, anon, authenticated;
 revoke all on public.battlegrounds_player_heroes from public, anon, authenticated;
 
@@ -90,7 +109,7 @@ revoke all on public.battlegrounds_player_heroes from public, anon, authenticate
 -- Closing summary of what this schema lets each role do.
 -- ----------------------------------------------------------------------------
 -- anon:          nothing.
--- authenticated: nothing on any of the three tables -- no SELECT, INSERT,
+-- authenticated: nothing on any of the four tables -- no SELECT, INSERT,
 --                UPDATE or DELETE, and no policy.
 -- service_role:  BYPASSRLS covers the server's reads and writes.
 -- ============================================================================

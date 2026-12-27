@@ -8,22 +8,58 @@ use jackioh_run::battlegrounds::{BgSeatRecord, BgStatKind};
 use jackioh_run::config::BG_TOP_PLACES;
 use jackioh_shared::economy::fleet::FleetPlay;
 use jackioh_shared::economy::quests::GameTally;
-use jackioh_shared::ranked::battlegrounds_stats::{BgCardTotal, BgTally};
+use jackioh_shared::ranked::battlegrounds_stats::{BgCardTotal, BgTally, publish, publish_due};
 
+use crate::battlegrounds::ratings::rate_game;
 use crate::battlegrounds::stats_store::BgHistoryRow;
-use crate::battlegrounds::store::BgSeatRow;
+use crate::battlegrounds::store::{BgSave, BgSeatRow};
+use crate::config::{BG_STATS_PUBLISH_GAMES, BG_STATS_PUBLISH_SEATS};
 use crate::db::store::{StoreResult, Tx};
 use crate::economy::rewards::{GameMode, GameSummary, pay_game_rewards};
 
-/// A finished ranked game.
-pub struct Ended<'a> {
-    pub id: &'a str,
-    pub at: i64,
+/// What the end of a ranked game needs beside its save.
+pub struct RankedEnd<'a> {
     /// The patch its statistics count in (R9259003).
     pub patch: &'a str,
     /// Whether the economy is live.
     pub pays: bool,
     /// Its seats as they were dealt, and what each left.
+    pub seats: &'a [BgSeatRow],
+    pub records: &'a [BgSeatRecord],
+}
+
+/// R9259000: writes `save`, a ranked game's end, and all it leaves, in the caller's transaction. False, with nothing
+/// written, when another server has the game.
+pub async fn end_ranked(t: &mut Tx<'_>, save: &BgSave, end: &RankedEnd<'_>) -> StoreResult<bool> {
+    let people: Vec<String> = end
+        .seats
+        .iter()
+        .filter_map(|seat| seat.profile_id.clone())
+        .collect();
+    let accounts = t.battlegrounds_accounts_hold(&people).await?;
+    if !t.battlegrounds_save(save).await? {
+        return Ok(false);
+    }
+    let moved = rate_game(t, end.seats, save).await?;
+    let ended = Ended {
+        id: &save.id,
+        at: save.at,
+        patch: end.patch,
+        pays: end.pays,
+        seats: end.seats,
+        records: end.records,
+        moved: &moved,
+    };
+    record_game(t, &ended, &accounts).await?;
+    Ok(true)
+}
+
+/// A finished ranked game.
+pub struct Ended<'a> {
+    pub id: &'a str,
+    pub at: i64,
+    pub patch: &'a str,
+    pub pays: bool,
     pub seats: &'a [BgSeatRow],
     pub records: &'a [BgSeatRecord],
     /// What `rate_game` answered.
@@ -78,17 +114,25 @@ pub async fn record_game(t: &mut Tx<'_>, game: &Ended<'_>, accounts: &[String]) 
             }
         }
     }
+    if added.is_empty() {
+        return Ok(());
+    }
     let public = people
         .iter()
         .filter(new)
         .map(|person| person.record)
         .filter(|record| record.is_public());
     let totals = totals_of(public);
-    if totals.is_empty() {
-        return Ok(());
+    // Last: every game that ends takes the patch's row, then adds to its totals. The game counts whoever finished
+    // it, so when the statistics move says nothing of its bots (R9259003).
+    let shown = t.battlegrounds_game_counted(game.patch).await?;
+    t.battlegrounds_totals_add(game.patch, &totals).await?;
+    if publish_due(shown.counted, shown.published, BG_STATS_PUBLISH_GAMES) {
+        let live = t.battlegrounds_totals(game.patch).await?;
+        let rows = publish(&shown.rows, live, BG_STATS_PUBLISH_SEATS);
+        t.battlegrounds_publish(game.patch, &rows).await?;
     }
-    // Last, and in the order of its key: every game that ends writes these rows.
-    t.battlegrounds_totals_add(game.patch, &totals).await
+    Ok(())
 }
 
 fn summary_of(game: &Ended<'_>, person: &Finisher<'_>) -> GameSummary {

@@ -5,10 +5,8 @@
 use std::collections::BTreeMap;
 use std::sync::Arc;
 
-use jackioh_run::battlegrounds::BgStatKind;
 use jackioh_shared::ranked::battlegrounds_stats::{
-    BgHistoryGame, BgMyStatsView, BgStatsPatch, BgStatsRow, BgStatsView, BgTally, best_heroes, patch_order,
-    stats_patch,
+    BgHistoryGame, BgMyStatsView, BgStatsRow, BgStatsView, BgTally, best_heroes, patch_order, stats_patch,
 };
 use serde_json::Value;
 use tokio::sync::Mutex;
@@ -33,7 +31,8 @@ pub struct KeptStats(Mutex<Option<Kept>>);
 
 struct Kept {
     made_at: i64,
-    patches: Vec<BgStatsPatch>,
+    opens_on: Option<String>,
+    patches: Vec<String>,
     /// By patch.
     answers: BTreeMap<String, Value>,
 }
@@ -45,18 +44,15 @@ impl KeptStats {
     }
 }
 
-/// The patches a reader may ask for, newest first: those with games and the one played now, as many as anyone may
-/// read of the card game's (R4677000).
-fn listed(mut patches: Vec<BgStatsPatch>, now: &str) -> Vec<BgStatsPatch> {
-    if patches.iter().all(|held| held.patch != now) {
-        patches.push(BgStatsPatch {
-            patch: now.to_string(),
-            games: 0,
-        });
+/// The patches a reader may ask for, newest first: `shown` and the one played `now`, as many as anyone may read of the
+/// card game's (R4677000).
+fn listed(shown: &[String], now: &str) -> Vec<String> {
+    let mut patches = shown.to_vec();
+    if patches.iter().all(|held| held != now) {
+        patches.push(now.to_string());
     }
-    patches.sort_by_cached_key(|held| std::cmp::Reverse(patch_order(&held.patch)));
-    let versions: Vec<&str> = patches.iter().map(|held| held.patch.as_str()).collect();
-    let public = public_count(&versions);
+    patches.sort_by_cached_key(|held| std::cmp::Reverse(patch_order(held)));
+    let public = public_count(&patches.iter().map(String::as_str).collect::<Vec<_>>());
     patches.truncate(public);
     patches
 }
@@ -69,11 +65,14 @@ pub async fn get_stats(app: &Arc<App>, req: Req) -> ApiResult {
     let fresh = |kept: &Kept| now - kept.made_at < CARD_STATS_CACHE_TTL_SECONDS * MS_PER_SECOND;
     if !kept.as_ref().is_some_and(fresh) {
         let mut tx = app.db.begin(None).await?;
-        let patches = tx.battlegrounds_totals_patches().await?;
+        let shown = tx.battlegrounds_published_patches().await?;
         tx.commit().await?;
+        let patches = listed(&shown, stats_patch(&app.catalog.version));
         *kept = Some(Kept {
             made_at: now,
-            patches: listed(patches, stats_patch(&app.catalog.version)),
+            // The newest that shows anything, so a new patch does not open on an empty page.
+            opens_on: patches.iter().find(|patch| shown.contains(patch)).cloned(),
+            patches,
             answers: BTreeMap::new(),
         });
     }
@@ -81,15 +80,13 @@ pub async fn get_stats(app: &Arc<App>, req: Req) -> ApiResult {
         return Err(ApiError::internal("the Battlegrounds statistics were not kept"));
     };
     let patch = match req.query.get("patch") {
-        // The newest with a game, so a new patch does not open on an empty page.
         None => held
-            .patches
-            .iter()
-            .find(|one| one.games > 0)
+            .opens_on
+            .as_ref()
             .or(held.patches.first())
-            .map(|one| one.patch.clone())
+            .cloned()
             .unwrap_or_default(),
-        Some(patch) if held.patches.iter().any(|one| one.patch == *patch) => patch.clone(),
+        Some(patch) if held.patches.contains(patch) => patch.clone(),
         Some(_) => {
             return Err(bad_request(
                 "\"patch\" must be one of the patches this route answers",
@@ -104,27 +101,23 @@ pub async fn get_stats(app: &Arc<App>, req: Req) -> ApiResult {
             answer
         }
     };
-    // Until a first game there is nothing worth keeping, and a page of nothing is cheap.
-    if held.patches.iter().all(|one| one.games == 0) {
+    // Until there is something to show there is nothing worth keeping, and a page of nothing is cheap.
+    if held.opens_on.is_none() {
         *kept = None;
     }
     Ok(cached_ok(answer, CARD_STATS_MAX_AGE_SECONDS))
 }
 
-async fn answer_of(app: &App, patch: &str, patches: &[BgStatsPatch]) -> Result<Value, ApiError> {
+/// R9259003: from what is published and never from the totals themselves.
+async fn answer_of(app: &App, patch: &str, patches: &[String]) -> Result<Value, ApiError> {
     let mut tx = app.db.begin(None).await?;
-    let totals = tx.battlegrounds_totals(patch).await?;
+    let shown = tx.battlegrounds_published(patch).await?;
     tx.commit().await?;
     let view = BgStatsView {
         patch: patch.to_string(),
         patches: patches.to_vec(),
-        games: totals
-            .iter()
-            .filter(|row| row.kind == BgStatKind::Hero)
-            .map(|row| row.tally.games)
-            .sum(),
         min_games: CARD_STATS_MIN_SAMPLE,
-        rows: totals.into_iter().map(BgStatsRow::of).collect(),
+        rows: shown.into_iter().map(BgStatsRow::of).collect(),
     };
     serde_json::to_value(&view).map_err(|error| ApiError::internal(error.to_string()))
 }

@@ -600,10 +600,8 @@ async fn r9259000_a_ranked_game_counts_and_pays_its_people_in_the_write_that_end
         .map(|((_, _, id), _)| id.as_str())
         .collect();
     assert_eq!(counted, units, "the Units of the final warband, each once");
-    let bought: i64 = own.seen.values().map(|seen| i64::from(seen.picks)).sum();
-    let picks = |total: &&BgCardTotal| ![BgStatKind::Hero, BgStatKind::Augment].contains(&total.kind);
-    assert_eq!(bg.totals.values().filter(picks).map(|total| total.picks).sum::<i64>(), bought);
-    assert!(bought > 0);
+    let taken: i64 = own.seen.values().map(|seen| i64::from(seen.picks)).sum();
+    assert_eq!(bg.totals.values().map(|total| total.picks).sum::<i64>(), taken);
     let augments: i64 =
         bg.totals.values().filter(|total| total.kind == BgStatKind::Augment).map(|total| total.picks).sum();
     assert_eq!(augments, own.augments.len() as i64);
@@ -628,6 +626,42 @@ async fn r9259000_an_unranked_or_voided_game_counts_for_nothing_and_pays_nothing
     assert!(registry(&h.app).actor_for(&h.app, &h.id).await.is_err());
     assert!(h.row().await.voided);
     assert_eq!(left_behind(&h.app).await, before);
+}
+
+#[tokio::test(start_paused = true)]
+async fn r9259002_who_queues_and_never_plays_is_paid_nothing() {
+    let h = ranked_lobby(3).await;
+    let row = h.row().await;
+    let seats = [0, 1, 2].map(|who| row.seat_of(&h.people[who].id).expect("a seat"));
+    // One plays, one picks a hero and closes the tab, one never opens it.
+    let (me, closes) = (h.seat(0).await, h.seat(1).await);
+    let shop = in_phase(1, BgPhase::Shop);
+    tokio::join!(h.play(&me, seats[0], &shop), h.play(&closes, seats[1], &shop));
+    closes.hang_up().await;
+    let before = left_behind(&h.app).await.1;
+    h.play(&me, seats[0], over).await;
+    h.wait_until(over).await;
+    settle().await;
+    let state = h.state();
+    assert_eq!(seats.map(|seat| state.seats[seat].rounds > 0), [true, false, false]);
+    let (bg, economy) = left_behind(&h.app).await;
+    assert_eq!(bg.histories.len(), 3, "it is in their history all the same");
+    let paid: BTreeSet<&str> = economy
+        .jlore_grants
+        .iter()
+        .skip(before.jlore_grants.len())
+        .map(|grant| grant.profile_id.as_str())
+        .chain(
+            economy
+                .track_grants
+                .iter()
+                .skip(before.track_grants.len())
+                .map(|grant| grant.profile_id.as_str()),
+        )
+        .collect();
+    assert_eq!(paid, BTreeSet::from([h.people[0].id.as_str()]));
+    let heroes = bg.totals.values().filter(|total| total.kind == BgStatKind::Hero);
+    assert_eq!(heroes.map(|total| total.tally.games).sum::<i64>(), 1);
 }
 
 #[tokio::test(start_paused = true)]

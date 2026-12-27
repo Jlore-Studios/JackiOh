@@ -193,4 +193,4 @@ Its statistics (issue #9259) keep three more, under the policy's same words:
 | --- | --- | --- |
 | A person's ranked games: when, the place, the hero, the last warband and augments, the rating before and after | `battlegrounds_histories` | until the account is deleted (`on delete cascade`); only its owner reads it |
 | The same games added up by hero | `battlegrounds_player_heroes` | as above |
-| Counts by patch for each hero, card, augment and tribe | `battlegrounds_card_totals` | for good, an account's deletion included: they name nobody and cannot be traced to an account |
+| Counts by patch for each hero, card, augment and tribe | `battlegrounds_card_totals`, and what is public of them in `battlegrounds_published_stats` | for good, an account's deletion included: they name nobody and cannot be traced to an account |

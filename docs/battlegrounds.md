@@ -233,7 +233,8 @@ The real engine plays it (`crates/engine`), so keywords, Death effects, auras an
   place, top 4 rate, 1st rate, pick rate when offered and games counted, by patch. A row with too few games says so and shows no rate.
 - And yours: your places, average place, top 4 rate, best heroes and last games.
 - **From people's seats in ranked games only.** There is no gather lane: no self-play fills it, so it starts thin and grows.
-- Counts are folded into totals as a game ends, one row a card a patch, in the game's own transaction. No game keeps its full record past 7 days.
+- Counts are folded into totals as a game ends, one row a card a patch, in the game's own transaction. What the page
+  shows of them moves only every so many games and seats, so it never tells which seats of a game were bots'. No game keeps its full record past 7 days.
 - On the server (§18.14, R9259000 to R9259005): `GET /api/battlegrounds/stats` and `GET /api/battlegrounds/me/stats`.
 
 ## BG15. Rewards

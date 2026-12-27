@@ -40,6 +40,11 @@ fn total(kind: BgStatKind, id: &str, places: &[i32], offers: i64, picks: i64) ->
     BgCardTotal { kind, id: id.to_string(), tally, offers, picks }
 }
 
+async fn publish(app: &App, patch: &str, rows: &[BgCardTotal]) {
+    q!(app, battlegrounds_game_counted(patch));
+    q!(app, battlegrounds_publish(patch, rows));
+}
+
 async fn read(app: &Arc<App>, query: &str) -> BgStatsView {
     let (status, headers, body) = call(app, "GET", &format!("{STATS}{query}"), None, Value::Null).await;
     assert_eq!(status, 200, "{body}");
@@ -66,30 +71,23 @@ async fn r9259003_the_totals_are_read_by_patch_and_kept() {
     let app = open_app().await;
     let now = stats_patch(&app.catalog.version).to_string();
     let empty = read(&app, "").await;
-    assert_eq!((empty.patch.as_str(), empty.games, empty.rows.len()), (now.as_str(), 0, 0));
-    assert_eq!(
-        empty.patches.iter().map(|one| (one.patch.as_str(), one.games)).collect::<Vec<_>>(),
-        [(&*now, 0)]
-    );
+    assert_eq!((empty.patch.as_str(), empty.rows.len()), (now.as_str(), 0));
+    assert_eq!(empty.patches, [now.clone()]);
 
     let many = vec![2; usize::try_from(CARD_STATS_MIN_SAMPLE).expect("a count")];
     let rows = [
         total(BgStatKind::Hero, "bg-hero-gary", &many, 40, 20),
-        total(BgStatKind::Hero, "bg-hero-few", &[1, 8], 3, 2),
         total(BgStatKind::Tribe, "Human", &many, 0, 0),
     ];
-    q!(app, battlegrounds_totals_add("v0.0.2", &rows));
-    q!(app, battlegrounds_totals_add("v0.0.10", &rows[1..2]));
+    publish(&app, "v0.0.2", &rows).await;
+    publish(&app, "v0.0.10", &rows[..1]).await;
     let first = read(&app, "").await;
-    assert_eq!(first.patch, "v0.0.10", "the newest with a game");
-    let listed: Vec<(&str, i64)> = first.patches.iter().map(|one| (one.patch.as_str(), one.games)).collect();
-    assert_eq!(listed, [(now.as_str(), 0), ("v0.0.10", 2), ("v0.0.2", 22)]);
+    assert_eq!(first.patch, "v0.0.10", "the newest that shows anything");
+    assert_eq!(first.patches, [now.as_str(), "v0.0.10", "v0.0.2"]);
     let view = read(&app, "?patch=v0.0.2").await;
-    assert_eq!((view.games, view.min_games), (22, CARD_STATS_MIN_SAMPLE));
-    let ids: Vec<&str> = view.rows.iter().map(|row| row.id.as_str()).collect();
-    assert_eq!(ids, ["bg-hero-few", "bg-hero-gary", "Human"]);
-    let [few, gary, human] = &view.rows[..] else { panic!("{view:?}") };
-    assert_eq!((few.figures.games, few.figures.average_place, few.pick_rate), (2, None, None));
+    assert_eq!(view.min_games, CARD_STATS_MIN_SAMPLE);
+    let [gary, human] = &view.rows[..] else { panic!("{view:?}") };
+    assert_eq!((gary.id.as_str(), human.id.as_str()), ("bg-hero-gary", "Human"));
     assert_eq!(
         (gary.figures.average_place, gary.figures.top4_rate, gary.pick_rate),
         (Some(2.0), Some(1.0), Some(0.5))
@@ -102,10 +100,31 @@ async fn r9259003_the_totals_are_read_by_patch_and_kept() {
     }
 
     // Kept, both the list and the rows, until their time.
-    q!(app, battlegrounds_totals_add("v0.0.2", &rows));
+    publish(&app, "v0.0.2", &rows[..1]).await;
     assert_eq!(read(&app, "?patch=v0.0.2").await, view);
     tokio::time::sleep(std::time::Duration::from_secs(CARD_STATS_CACHE_TTL_SECONDS.unsigned_abs() + 1)).await;
-    assert_eq!(read(&app, "?patch=v0.0.2").await.games, 44);
+    assert_eq!(read(&app, "?patch=v0.0.2").await.rows.len(), 1);
+}
+
+#[tokio::test(start_paused = true)]
+async fn r9259003_an_answer_is_what_was_published_and_nothing_a_game_since_added() {
+    let app = open_app().await;
+    let rows = [total(BgStatKind::Hero, "bg-hero-gary", &[1; 30], 60, 30)];
+    publish(&app, "v0.0.2", &rows).await;
+    let first = read(&app, "").await;
+    let more = [rows[0].clone(), total(BgStatKind::Hero, "bg-hero-ky", &[3; 24], 24, 24)];
+    q!(app, battlegrounds_totals_add("v0.0.2", &more));
+    q!(app, battlegrounds_totals_add("v0.0.3", &more));
+    for patch in ["v0.0.2", "v0.0.2", "v0.0.3"] {
+        q!(app, battlegrounds_game_counted(patch));
+    }
+    // A server that has kept nothing, as after a restart.
+    let env = vec![("BATTLEGROUNDS".to_string(), "on".to_string())];
+    let options = TestAppOptions { env, e2e: false, db: Some(app.db.clone()), ..TestAppOptions::default() };
+    let other = test_app_with(options).await;
+    assert_eq!(read(&other, "").await, first);
+    let (status, ..) = call(&other, "GET", &format!("{STATS}?patch=v0.0.3"), None, Value::Null).await;
+    assert_eq!(status, 400, "nor that a patch has had a game");
 }
 
 #[tokio::test(start_paused = true)]
@@ -113,7 +132,7 @@ async fn r9259003_a_reader_is_offered_the_newest_patches_alone() {
     let app = open_app().await;
     for n in 0..9 {
         let row = total(BgStatKind::Hero, "bg-hero-gary", &[1], 1, 1);
-        q!(app, battlegrounds_totals_add(&format!("v0.0.{n}"), &[row]));
+        publish(&app, &format!("v0.0.{n}"), &[row]).await;
     }
     let view = read(&app, "").await;
     assert_eq!((view.patch.as_str(), view.patches.len()), ("v0.0.8", PUBLIC_STATS_PATCHES_NEWEST));

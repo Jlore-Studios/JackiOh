@@ -595,7 +595,7 @@ OrderedDataStore and a MemoryStore and calls the same code through `ranked::appl
 | `game` | `decide(&RateGameInput) -> RatedDecision`: one rated game, as data; `rated_sides` and `decide_among`, for a ladder read in part | R603 to R611, R640000, R672, R1560000, R1843004, R3074001 |
 | `board` | `SeasonStanding`, `RatingRecord`, `sort_key`: the leaderboard's integer | R608, R612, R1436, R3074001 |
 | `battlegrounds` | ranked Battlegrounds, on ratings of its own: `rate_lobby` (what each place does), `form_lobby` and `company` (who starts together), `choose_bots` (who fills the seats left), `choose_career` (which bots play a game of their own) | R9257000 to R9257002 |
-| `battlegrounds_stats` | what its games add up to: `stats_patch` (which patch one counts in), `BgTally` and its rates, `best_heroes`, and the two answers a client reads, `BgStatsView` and `BgMyStatsView` | R9259003, R9259004 |
+| `battlegrounds_stats` | what its games add up to: `stats_patch` (which patch one counts in), `BgTally` and its rates, what of them is public and when (`publish`, `publish_due`), `best_heroes`, and the two answers a client reads, `BgStatsView` and `BgMyStatsView` | R9259003, R9259004 |
 
 - **`decide`** takes `ratings, result, season, now_ms` as one `RateGameInput`: the ladder's standings (every
   season row with its rating), the two sides (their rating going in, a bot's last-rated AI generation), the winner and the

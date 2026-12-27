@@ -20,7 +20,8 @@ pub fn patch_order(patch: &str) -> Vec<u32> {
 }
 
 /// Finished games, added up.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+#[derive(Serialize, Deserialize, Clone, Copy, Debug, Default, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
 pub struct BgTally {
     pub games: i64,
     /// Their places, summed.
@@ -78,10 +79,12 @@ pub struct BgFigures {
 }
 
 /// One hero, card, augment or tribe of a patch.
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
 pub struct BgCardTotal {
     pub kind: BgStatKind,
     pub id: String,
+    #[serde(flatten)]
     pub tally: BgTally,
     pub offers: i64,
     pub picks: i64,
@@ -122,17 +125,27 @@ impl BgStatsRow {
     }
 }
 
-#[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
-#[cfg_attr(
-    feature = "ts",
-    derive(ts_rs::TS),
-    ts(export, export_to = "../../../apps/web/src/wire/generated/")
-)]
-#[serde(rename_all = "camelCase")]
-pub struct BgStatsPatch {
-    pub patch: String,
-    #[cfg_attr(feature = "ts", ts(type = "number"))]
-    pub games: i64,
+/// R9259003: whether a patch shows its statistics anew: it has counted `games` more than when it last did.
+pub fn publish_due(counted: i64, published: i64, games: i64) -> bool {
+    counted - published >= games
+}
+
+/// R9259003: what a patch shows next: `live`, but for the rows that gained fewer than `seats` since `shown`, which
+/// stay as they were, shown or not.
+pub fn publish(shown: &[BgCardTotal], live: Vec<BgCardTotal>, seats: i64) -> Vec<BgCardTotal> {
+    live.into_iter()
+        .filter_map(|row| {
+            let before = shown
+                .iter()
+                .find(|old| (old.kind, &old.id) == (row.kind, &row.id));
+            let gained = row.tally.games - before.map_or(0, |old| old.tally.games);
+            if gained >= seats {
+                Some(row)
+            } else {
+                before.cloned()
+            }
+        })
+        .collect()
 }
 
 /// `GET /api/battlegrounds/stats?patch=`: people's ranked games on one patch.
@@ -146,14 +159,11 @@ pub struct BgStatsPatch {
 pub struct BgStatsView {
     pub patch: String,
     /// The patches a reader may ask for, newest first.
-    pub patches: Vec<BgStatsPatch>,
-    /// This patch's games, one for each person who finished one.
-    #[cfg_attr(feature = "ts", ts(type = "number"))]
-    pub games: i64,
+    pub patches: Vec<String>,
     /// The fewest games a row's rates are given from.
     #[cfg_attr(feature = "ts", ts(type = "number"))]
     pub min_games: i64,
-    /// By kind and id; nothing for what no game has counted.
+    /// By kind and id, those counted often enough to be shown (`publish`).
     pub rows: Vec<BgStatsRow>,
 }
 
@@ -331,5 +341,31 @@ mod tests {
         ]);
         let order: Vec<&str> = heroes.iter().map(|one| one.hero.as_str()).collect();
         assert_eq!(order, ["steady", "often", "twice", "lucky"]);
+    }
+
+    #[test]
+    fn r9259003_a_row_moves_only_with_enough_seats_and_all_of_it_at_once() {
+        let row = |id: &str, games: i64, offers: i64| BgCardTotal {
+            kind: BgStatKind::Hero,
+            id: id.to_string(),
+            tally: BgTally {
+                games,
+                places: 2 * games,
+                ..BgTally::default()
+            },
+            offers,
+            picks: games,
+        };
+        let shown = publish(&[], vec![row("a", 20, 50), row("b", 19, 900)], 20);
+        assert_eq!(shown, [row("a", 20, 50)], "never shown until it has enough");
+        let live = vec![row("a", 39, 80), row("b", 20, 901)];
+        assert_eq!(publish(&shown, live, 20), [row("a", 20, 50), row("b", 20, 901)]);
+        assert_eq!(publish(&shown, vec![row("a", 40, 81)], 20), [row("a", 40, 81)]);
+
+        let after = [(0, 0), (24, 0), (25, 0), (49, 25), (50, 25)];
+        assert_eq!(
+            after.map(|(counted, at)| publish_due(counted, at, 25)),
+            [false, false, true, false, true]
+        );
     }
 }
