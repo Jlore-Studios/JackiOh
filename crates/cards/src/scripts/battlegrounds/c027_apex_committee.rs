@@ -1,20 +1,31 @@
-//! SPEC §8.18 BG #27 Apex Committee (R9249052, R9253003, R42).
-//! A card new to the mode. A killer that fell in the same fight counts.
+//! SPEC §8.18 BG #27 Apex Committee (R9249052, R9253003, R42, R8974001).
+//! A card new to the mode. A killer that fell in the same fight counts, a token too.
 
+use jackioh_engine::market_auras::destroyer_of;
 use jackioh_engine::prelude::*;
 
 use crate::battlegrounds_monsters::{is_monster, monsters_of};
 
 pub const ID: &str = "battlegrounds-027";
 
+/// The killer's card, off its own `destroyed` if it was a token that died too (R11).
+fn killer_def(ctx: &EffectContext<'_>, killer_id: &str) -> Option<String> {
+    let standing = find_instance(ctx.state, killer_id).map(|killer| killer.def_id.clone());
+    standing.or_else(|| {
+        ctx.events.iter().rev().find_map(|event| match event {
+            GameEvent::Destroyed { instance_id, def_id, .. } if instance_id == killer_id => Some(def_id.clone()),
+            _ => None,
+        })
+    })
+}
+
 fn on_a_kill() -> TriggerDef {
     TriggerDef::new("apex-committee", &[GameEventType::Destroyed], |ctx, event| {
-        let GameEvent::Destroyed { killer_id: Some(killer_id), killer_controller, .. } = event else {
+        let GameEvent::Destroyed { killer_id: Some(killer_id), .. } = event else {
             return Vec::new();
         };
-        let ours = find_instance(&*ctx.state, killer_id).is_some_and(|killer| {
-            killer_controller.unwrap_or(killer.controller) == ctx.controller && is_monster(&killer.def_id)
-        });
+        let ours = destroyer_of(ctx.state, event) == Some(ctx.controller)
+            && killer_def(ctx, killer_id).is_some_and(|def_id| is_monster(&def_id));
         if !ours {
             return Vec::new();
         }
@@ -71,5 +82,27 @@ mod tests {
     #[test]
     fn r9253003_a_humans_kill_gives_nothing() {
         assert_eq!(gains(false, 3), [(0, 0); 3]);
+    }
+
+    /// What it gained as the token `mine` traded with a 1/1.
+    fn traded(radiant: bool, mine: &str) -> (i32, i32) {
+        let mut s = scenario(json!({
+            "p1": { "field": [card_spec(ID, radiant), mine], "library": crate::filler(4) },
+            "p2": { "field": ["stand-in (1) 1/1"], "library": crate::filler(4) },
+        }));
+        let (killer, prey) = (s.unit_at(P1, 2).id, s.unit_at(P2, 1).id);
+        s.attack(killer.as_str(), prey.as_str());
+        s.expect_in_zone(prey.as_str(), "graveyard");
+        assert_eq!(units_of(&s, P1).len(), 1);
+        let apex = s.unit_at(P1, 1);
+        (apex.buffs.attack, apex.buffs.health)
+    }
+
+    #[test]
+    fn r8974001_a_monster_token_that_dies_killing_counts() {
+        for token in ["battlegrounds-025-1", "core-t-sheep"] {
+            assert_eq!(traded(false, token), (2, 1), "{token}");
+            assert_eq!(traded(true, token), (4, 2), "{token}");
+        }
     }
 }

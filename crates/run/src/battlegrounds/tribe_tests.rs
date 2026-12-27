@@ -323,6 +323,26 @@ fn apex_committee_base_and_radiant() {
 }
 
 #[test]
+fn r8974001_apex_committee_counts_a_token_that_dies_killing() {
+    for ((_, name), gain) in faces("bg-apex-committee").into_iter().zip([(2, 1), (4, 2)]) {
+        for token in ["bg-runt", "bg-sheep-token"] {
+            let mut ours = taunting(&[&name, token], 1);
+            ours.units[0].keywords.push(Keyword::CantAttack);
+            let mut foe = weak(1, 1);
+            foe.units[0].stats = Some(AttackHealth { attack: 1, health: 1 });
+            let fought = fight_of("apex-token", ours, foe);
+            let (before, after) = (stats(&fought, 2), stats(&fought, fought.boards.len() - 1));
+            assert_eq!((before.len(), after.len(), deaths(&fought)), (2, 1, 2), "{token}");
+            assert_eq!(
+                (after[0].0 - before[0].0, after[0].1 - before[0].1),
+                gain,
+                "{token}"
+            );
+        }
+    }
+}
+
+#[test]
 fn high_evolutionary_base_and_radiant() {
     for ((_, name), times) in faces("bg-high-evolutionary").into_iter().zip([2, 3]) {
         let mut warband = fielded(&[&name, "bg-boulder-fist-ogre", STEVEN]);
