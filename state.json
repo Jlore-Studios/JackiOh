@@ -33001,7 +33001,9 @@
     },
     "9484": {
       "action": "revise",
-      "asks": [],
+      "asks": [
+        "c:8127346908"
+      ],
       "audit_tier": "strong",
       "audit_waits": "1f23f04fe257a88c48f953d3ebcae27a041d2425",
       "ci_early": true,
@@ -33055,9 +33057,9 @@
       "pending_request": false,
       "provider": "claude-8",
       "question": "",
-      "queued_at": "2026-12-27T18:19:41Z",
+      "queued_at": "2026-12-27T18:25:17Z",
       "requested_by": "squishy-squooby",
-      "review_floor": "",
+      "review_floor": "strong",
       "review_notes": "",
       "round_tier": "strong",
       "run_id": "52151584322",
@@ -33081,7 +33083,7 @@
       },
       "source": "request",
       "started_at": "2026-12-27T18:20:51Z",
-      "stop_requested": true,
+      "stop_requested": false,
       "stopped_at": "2026-12-27T18:22:25Z",
       "stopped_by": "squishy-squooby",
       "taken_asks": [],
