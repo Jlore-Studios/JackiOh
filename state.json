@@ -40715,7 +40715,7 @@
       }
     },
     "9684": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
       "file_wait": {
         "behind": [
@@ -40747,20 +40747,20 @@
         "trail": "t helpers `under_kept*`, which leak a clone of the whole catalog on every call. I'll count the calls and see what `ShippedCatalog` can share.\n- Bash: {\"command\": \"cat /tmp/uncapped.out | tail -5; grep -rn \\\"under_kept(\\\\|under_kept_all(\\\\|under_kept_as(\\\" crates/cards/src | wc -l; for f in under_kept under_kept_all under_kept_as; do echo $f $(grep\u2026\n- Bash: {\"command\": \"grep -rn \\\"CATALOG.clone()\\\\|CATALOG\\\\.to_owned\\\\|catalog().clone()\\\\|registered_catalog().clone()\\\" crates/cards/src crates/cards/tests crates/ai/tests crates/engine/src crates/server/t\u2026\n- Bash: {\"command\": \"cat > /tmp/rebuild.sh <<'E'\\ncd /tmp/plan-cards; export CARGO_INCREMENTAL=0\\nprintf '\\\\n// probe\\\\n' >> crates/cards/src/scripts/training_grounds/c054_the_rock.rs\\nF=\\\"--features jackioh\u2026\n- Bash: {\"command\": \"grep -n \\\"fn with_shipped\\\" -B4 -A25 crates/engine/src/catalog.rs; grep -n \\\"defs: \\\\|\\\\.defs\\\\b\\\" crates/engine/src/catalog.rs | sed -n 1,40p; grep -rn \\\"pub static CATALOG\\\\|static CAT\u2026\n- Bash: {\"command\": \"grep -n \\\"GameRowOpts\\\\|AttackerStand\\\\|fn .*wall\\\\|Armor\\\" crates/ai/tests/ai/fragile.rs | head -12; ls crates/ai/tests/ai | grep -i \\\"wall\\\\|walk\\\\|taunt\\\\|first\\\"; grep -rln \\\"FirstSt\u2026\n- Bash: {\"command\": \"sleep 40; cat /tmp/rebuild.out; tail -2 /tmp/rebuild.log | cut -c1-150; sed -n 2050,2075p crates/engine/src/catalog.rs; sed -n 20,130p apps/web/src/wire/emotes.test.ts\"}\n- Bash: {\"command\": \"grep -n \\\"withLanded\\\\|landed\\\" apps/web/src/game/Game.tsx | head; grep -n \\\"it(\\\" apps/web/src/game/animations.setpiece.test.ts apps/web/src/game/animations.takeover.test.ts apps/web/sr\u2026\n- Bash: {\"command\": \"sleep 30; cat /tmp/rebuild.out; date; ps aux --sort=-%mem | grep -w rustc | head -3 | awk '{print $6,$10}'; tail -2 /tmp/runbuild.log 2>/dev/null | cut -c1-120\"}\n- Bash: {\"command\": \"sed -n 1,60p scripts/mutants.sh | tail -22; grep -n \\\"mutants\\\" apps/web/src/net/*.test.ts bot/tests/*.py crates/scans/tests/*.rs -l; grep -n \\\"mutants\\\" scripts/ci-scope.sh\"}\n- Bash: {\"command\": \"grep -rn \\\"stryker\\\" package.json apps/web/package.json apps/edge/package.json pnpm-lock.yaml | head -5; ls node_modules/.pnpm 2>/dev/null | head -3; ls -la node_modules apps/web/node_mo\u2026\n- Bash: {\"command\": \"sleep 45; cat /tmp/rebuild.out; tail -1 /tmp/rebuild.log | cut -c1-150\"}\n- said: While that finishes, I'll write the plan down.\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-9684/.bot-plan.md\", \"content\": \"DRAFT, numbers marked ?? pending /tmp/rebuild.out (scratch copy /tmp/plan-cards)\\n\\ncards cause: jackioh_cards lib uni\u2026\n- Bash: {\"command\": \"sleep 35; cat /tmp/rebuild.out; tail -1 /tmp/rebuild.log | cut -c1-150; tail -1 /tmp/runbuild.log 2>/dev/null| cut -c1-150\"}\n- Bash: {\"command\": \"grep -n \\\"\\\\.data\\\\b\\\\|sfxHeard\\\\|function accepting\\\\|accepting()\\\" apps/web/src/audio/engine.ts | wc -l; grep -n \\\"accepting(\\\" apps/web/src/audio/engine.ts; grep -n \\\"acting_with\\\" -A\u2026\n- Bash: {\"command\": \"sleep 40; cat /tmp/rebuild.out; date; ps -eo rss,etimes,time,args --sort=-rss | grep \\\"bin/rustc\\\" | grep -v grep | head -3 | cut -c1-170\"}\n- Bash: {\"command\": \"sed -n 1,30p apps/web/src/game/drag/model.test.ts | head -40; grep -n \\\"TRADE_DROP_TESTID\\\\|DISENCHANT_DROP_TESTID\\\" -r apps/web/src --include=*.ts --include=*.tsx | cut -c1-150 | head; \u2026\n- Bash: {\"command\": \"sleep 30; cat /tmp/rebuild.out; grep \\\"test result\\\\|panicked\\\" /tmp/runtest.log 2>/dev/null | cut -c1-200\"}\n- Bash: {\"command\": \"cat > /tmp/vmdata.sh <<'E'\\nuntil grep -q DONE /tmp/rebuild.out; do sleep 1; done\\ncd /tmp/plan-cards; export CARGO_INCREMENTAL=0\\nprintf '\\\\n// probe 2\\\\n' >> crates/cards/src/scripts/t\u2026\n- said: Both measurements are still running, so I'll write the plan now and fill in the last numbers when they land.\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-9684/.bot-plan.md\", \"content\": \"## Decisions\\n\\n**The two areas that measured nothing (do these first; each is independent of the survivors)**\\n\\n- **\u2026\n- Bash: {\"command\": \"cat /tmp/rebuild.out /tmp/vmdata.out; grep \\\"test result\\\\|panicked\\\" /tmp/runtest.log | cut -c1-200; date; grep -rn \\\"fn is_wake\\\\|--test ai\\\" crates/ai/README.md | head -3; grep -n \\\"r\u2026\n- Bash: {\"command\": \"grep -rn \\\"fn options\\\\b\\\\|fn ability\\\\b\\\\|fn options(\\\\|fn ability(\\\" crates --include=*.rs | head; grep -n \\\"variant_rows\\\\|use jackioh\\\" crates/server/src/api/stats.rs | head\"}\n- Bash: {\"command\": \"grep -rn \\\"fn options(&self\\\\|fn ability(&self\\\" -A16 crates --include=*.rs | head -50; cat /tmp/vmdata.out; grep -n \\\"\\\\[\\\\[test\\\\]\\\\]\\\" -A2 crates/ai/Cargo.toml crates/engine/Cargo.tom\u2026\n- Bash: {\"command\": \"sleep 40; cat /tmp/vmdata.out; tail -1 /tmp/rebuild2.log | cut -c1-120; grep -n \\\"PlayVariantRow\\\\|struct .*VariantRow\\\" -r crates/engine/src crates/server/src --include=*.rs | head -6\"}\n- Bash: {\"command\": \"cat > /tmp/fix.py <<'E'\\np='/home/runner/work/_temp/work/item-9684/.bot-plan.md'\\ns=open(p).read()\\ndef r(a,b):\\n global s\\n assert s.count(a)==1,(s.count(a),a); s=s.replace(a,b)\\nr(\\\"lo\u2026\n- Bash: {\"command\": \"sleep 45; cat /tmp/vmdata.out; date\"}\n- Bash: {\"command\": \"sleep 50; cat /tmp/vmdata.out; date\"}\n- Bash: {\"command\": \"sed -n 5262,5330p crates/server/tests/api/stats.rs; sed -n 415,435p apps/web/src/game/drag/model.test.ts\"}\n- said: The server's label survivor only needs an extra assertion in a test that already exists. I'll correct the plan and get the last measurement.\n- Bash: {\"command\": \"cat > /tmp/fix2.py <<'E'\\np='/home/runner/work/_temp/work/item-9684/.bot-plan.md'\\ns=open(p).read()\\ndef r(a,b):\\n global s\\n assert s.count(a)==1,(s.count(a),a); s=s.replace(a,b)\\nr(\\\"s\u2026\n- Bash: {\"command\": \"wc -w .bot-plan.md; grep -n \\\"NOTE\\\" .bot-plan.md; git status --short | head; for f in $(grep -o '^| `[^`]*` | change' .bot-plan.md | cut -d'`' -f2); do [ -f $f ] || echo MISSING $f; don\u2026\n- Bash: {\"command\": \"cat > /tmp/fix3.py <<'E'\\np='/home/runner/work/_temp/work/item-9684/.bot-plan.md'\\ns=open(p).read()\\ndef r(a,b):\\n global s\\n assert s.count(a)==1,(s.count(a),a); s=s.replace(a,b)\\nr(\\\" \u2026\n- said: Planned."
       },
       "kind": "build",
-      "live": "planning",
-      "owner": "claude-3",
-      "owner_since": "2026-12-27T17:06:00Z",
-      "owner_why": "it plans it",
+      "live": "building",
+      "owner": "claude-7",
+      "owner_since": "2026-12-27T21:28:32Z",
+      "owner_why": "handed off from `claude-3`: `claude-3` is busy: its lanes are all taken",
       "pending_request": false,
       "planned_at": "2026-12-27T17:26:57Z",
       "planned_by": "`claude-3` (claude, `opus`, strong)",
       "planned_by_id": "claude-3",
       "planned_model": "opus",
       "planned_tier": "strong",
-      "provider": "claude-3",
-      "run_id": "52142344857",
+      "provider": "claude-7",
+      "run_id": "pending:cbe4659a-1798406874",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-27T17:06:00Z",
+      "started_at": "2026-12-27T21:28:32Z",
       "stop_requested": false,
       "taken_asks": []
     },
@@ -42163,9 +42163,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-27T21:27:40Z",
+    "at": "2026-12-27T21:28:32Z",
     "url": "",
-    "what": "revise #9688 on claude-8"
+    "what": "build #9684 on claude-7"
   },
   "last_sweep": {
     "at": "2026-12-27T21:10:39Z",
