@@ -37507,6 +37507,13 @@
     "9570": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-27T12:49:04Z",
+        "difficulty": "hard",
+        "provider": "claude-3",
+        "tier": "strong",
+        "why": "rule line 2: it changes the AI's evaluation, and so its decisions, in crates/ai/src/ (evaluate.rs, config.rs)"
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
