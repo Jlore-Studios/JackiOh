@@ -35138,6 +35138,13 @@
         "sha": "ec7d2712de789961f20bab30c05df8d0f6955826",
         "tiers": {}
       }
+    },
+    "9516": {
+      "difficulty": "medium",
+      "failures": 0,
+      "feedback_since": "2026-12-27T03:12:33Z",
+      "issue": 9509,
+      "kind": "revise"
     }
   },
   "labels_synced": "b38e7fc47aa2afbe",
