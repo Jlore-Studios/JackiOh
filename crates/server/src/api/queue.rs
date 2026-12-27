@@ -1606,7 +1606,7 @@ async fn run_sweeps(app: Arc<App>) {
         };
         let sweep_app = Arc::clone(&app);
         // Its own task: a panic ends this sweep alone, and whoever waits is answered.
-        let answer = match tokio::spawn(async move { try_pair(&sweep_app).await }).await {
+        let answer = match tokio::spawn(async move { Box::pin(try_pair(&sweep_app)).await }).await {
             Ok(swept) => swept.map(Arc::new),
             Err(error) => Err(ApiError::internal(format!("the sweep stopped: {error}"))),
         };
