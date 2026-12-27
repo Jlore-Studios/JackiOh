@@ -40628,6 +40628,12 @@
             "provider": "claude-7",
             "run": "52143667118",
             "tier": "strong"
+          },
+          {
+            "family": "claude",
+            "provider": "claude-8",
+            "run": "52149076122",
+            "tier": "strong"
           }
         ],
         "sha": "21542827e7bfb99a183f5584d21985d9182e391f",
