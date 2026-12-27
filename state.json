@@ -35452,6 +35452,13 @@
         "reason": "planned on opus",
         "trail": "- Bash: {\"command\": \"git log --oneline -1; ls .bot-plan.md; sed -n 92,182p apps/web/src/dungeon/map/RunDisplay.tsx; sed -n 1,30p apps/web/src/dungeon/map/RunDisplay.tsx; grep -n \\\"isolation\\\\|contain:\\\" apps\u2026\n- Bash: {\"command\": \"grep -n \\\"component\\\" .github/workflows/ci.yml .github/workflows/super.yml e2e/package.json | head -20; grep -n \\\"dungeon-tiles\\\" -B3 -A8 e2e/scripts/spec-map.json; ls e2e/scripts; sed -\u2026\n- Bash: {\"command\": \"sed -n 1099,1125p e2e/scripts/spec-map.json; sed -n 1,40p e2e/scripts/refresh-e2e-prefixes.mjs; grep -n \\\"menu-shell.css\\\\|MenuShell\\\\|shell/\\\" e2e/cypress/component/lobby-screen.cy.tsx;\u2026\n- Bash: {\"command\": \"sed -n 84,101p e2e/README.md | cut -c1-900; grep -n '\\\"lobby-screen.cy.tsx\\\"' -A22 e2e/scripts/spec-map.json | grep shell; grep -n \\\"spec-map\\\" e2e/scripts/*.mjs | head\\ncat > .bot-plan.\u2026\n- Bash: {\"command\": \"sed -i 's|which now loads `menu-shell.css` |which now loads `menu-shell.css` (`net/e2e-smoke-selection.test.ts` fails without it) |; s|src/spacing.test.ts src/shell/oneScreen.test.ts`|sr\u2026\n- said: <!-- bot: {\"difficulty\": \"medium\", \"why\": \"No hard line holds: one CSS rule, a small shared row component and its tests in apps/web and e2e, about nine files, with no engine, AI, cross-crate or migration work\"} -->"
       },
+      "hold": {
+        "ends": "2026-12-27T12:30:33Z",
+        "owner": "claude-3",
+        "since": "2026-12-27T10:30:33Z",
+        "until": "2026-12-27T11:30:00Z",
+        "why": "it refused a call"
+      },
       "interruptions": 0,
       "kind": "build",
       "live": "planning",
