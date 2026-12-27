@@ -297,7 +297,7 @@ pub struct ShippedCatalog {
     copies_drop_numbers: bool,
     /// R9280000: its games' max mana cap.
     mana_cap: i32,
-    /// R9652000: its games' Starship launch cost.
+    /// R9652000: its launch cost.
     launch_cost: i32,
 }
 
@@ -395,7 +395,7 @@ impl ShippedCatalog {
         ShippedCatalog { mana_cap, ..self }
     }
 
-    /// R9652000: as a version whose Starships launched for `launch_cost`.
+    /// R9652000: with its launch cost.
     pub fn with_launch_cost(self, launch_cost: i32) -> ShippedCatalog {
         ShippedCatalog { launch_cost, ..self }
     }
@@ -602,7 +602,7 @@ pub fn standard_mana_cap() -> i32 {
     folding().map_or(MAX_MANA, |shipped| shipped.mana_cap)
 }
 
-/// R9652000: the launch's cost with nothing setting it: `STARSHIP_LAUNCH_COST`, or the folding version's (R767000).
+/// R9652000: the launch's cost, or the folding version's (R767000).
 pub fn standard_launch_cost() -> i32 {
     folding().map_or(STARSHIP_LAUNCH_COST, |shipped| shipped.launch_cost)
 }

@@ -277,6 +277,6 @@ unlucky?: number,
  */
 subdued?: number, 
 /**
- * R9652003: the Starships this player has launched this game, kept only in a game that counts them.
+ * R9652003: Starships launched, in a game that counts them.
  */
 launches?: number, };

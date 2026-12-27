@@ -471,10 +471,10 @@
     },
     "stinkyscapeplus-080": {
       "base": {
-        "en": "Exile all your cards. Summon {starships|random Terminus Starship|random Terminus Starships}. Launch the weakest now and each turn start.\nCosts ({steepCost}) unless created or {launches} launches in."
+        "en": "Exile all your cards. Summon {starships|Terminus Starship|Terminus Starships}. Launch the weakest now and each turn start.\nCosts ({steepCost}) unless made or {launches} launched."
       },
       "radiant": {
-        "en": "Exile all your cards and the enemy board. Summon {starships|Terminus Starship|Terminus Starships}. Launch the weakest now and each turn end.\nCosts ({steepCost}) unless created or {launches} launches in."
+        "en": "Exile your cards, both boards. Summon {starships|Terminus Starship|Terminus Starships}. Launch your weakest now and at turn end.\nCosts ({steepCost}) unless made or {launches} launched."
       }
     },
     "stinkyscapeplus-098": {
@@ -602,7 +602,7 @@
     },
     "felinorsvshumans-082": {
       "base": {
-        "en": "Exile your hand and board. Fill it with Weakened Shrinking Felinors. Lose when the last one dies.\nCosts ({surcharge}) more per Felinor in hand or deck unless created."
+        "en": "Exile your hand and board. Fill it with Weakened Shrinking Felinors. Lose when the last dies.\n({surcharge}) more per Felinor in hand or deck unless created."
       },
       "radiant": {
         "en": "Exile your hand and board. Fill it with Radiant Weakened Shrinking Felinors. Lose when the last one dies.\nCosts ({surcharge}) more per Felinor in deck unless created."
@@ -790,10 +790,10 @@
     },
     "vainglorious-097-2": {
       "base": {
-        "en": "Indestructible\nCry: {damage} Pierce damage to all enemy Units.\nActivate: Discover two Humans of ({humanCost}) or less and fuse them. Costs (0), Temporary {temporary}."
+        "en": "Indestructible\nCry: {damage} Pierce damage to all enemy Units.\nActivate: Discover and fuse two ({humanCost}) or less Humans. Costs (0), Temporary {temporary}."
       },
       "radiant": {
-        "en": "Indestructible\nCry: {damage} Pierce damage to all enemy Units.\nActivate: Discover two Radiant Humans of ({humanCost}) or less and fuse them. Costs (0), Temporary {temporary}."
+        "en": "Indestructible\nCry: {damage} Pierce damage to all enemy Units.\nActivate: Discover, fuse two ({humanCost}) or less Radiant Humans. It's (0), Temporary {temporary}."
       }
     },
     "vainglorious-120": {
@@ -802,6 +802,11 @@
       },
       "radiant": {
         "en": "Indestructible, Immune to Spells\nAura: Your shop sells Items, Vainglorious cards. All gain {credits} Credits a turn, {killCredits} a foe's death; you +{creditBonus}%."
+      }
+    },
+    "vainglorious-124": {
+      "radiant": {
+        "en": "Flying\nDisciple of Viola.\nCry: Gain a Radiant Harmony or Discord Note. Your next Viola starts with it."
       }
     },
     "vainglorious-162": {
@@ -1049,10 +1054,6 @@
     "stinkyscapeplusplus-042 radiant",
     "vainglorious-080-5 base",
     "vainglorious-080-5 radiant",
-    "vainglorious-097 base",
-    "vainglorious-097 radiant",
-    "vainglorious-123 radiant",
-    "vainglorious-124 radiant",
     "vainglorious-185 radiant",
     "vainglorious-190 base",
     "vainglorious-190 radiant",

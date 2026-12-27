@@ -1,6 +1,4 @@
-//! What a Disciple read before issue #9652 (R9652001), kept for the replays of then (R767000): a Heroic card's
-//! Mighty in hand or on the field (R7760010), and "Add X to your hand" from the deck, then the graveyard, else
-//! made (R7760011).
+//! What a Disciple read before #9652 (R9652001), kept for replays (R767000): R7760010's Mighty and R7760011's add.
 
 use serde::{Deserialize, Serialize};
 

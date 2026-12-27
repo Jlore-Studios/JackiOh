@@ -415,6 +415,9 @@ mod tests {
     use crate::mark_mighty;
     use crate::testing::*;
 
+    /// A script a replay keeps.
+    type Kept = fn() -> CardScripts;
+
     const DARIO: &str = "vainglorious-097";
     const PET: &str = "vainglorious-107";
     const COMMANDER: &str = "vainglorious-123";
@@ -429,7 +432,7 @@ mod tests {
     /// marks `held`'s first.
     fn played(
         id: &str,
-        kept: fn() -> CardScripts,
+        kept: Kept,
         heroic: Option<&str>,
         check: impl Fn(&mut Scenario, bool),
     ) {
@@ -460,7 +463,7 @@ mod tests {
     /// R8855000: the two that could gain a line checked it once gained.
     #[test]
     fn r8855000_a_gained_line_was_checked_and_one_not_gained_was_not() {
-        let gains: [(&str, fn() -> CardScripts, &str); 2] = [
+        let gains: [(&str, Kept, &str); 2] = [
             (COMMANDER, commander_of_the_guard, GUARD_KEY),
             (ATTENDANT, manor_attendant, DEATH_KEY),
         ];
@@ -481,7 +484,7 @@ mod tests {
     /// R7760011: each took its Heroic card out of the deck, turned Radiant by a Radiant Disciple.
     #[test]
     fn r7760011_each_disciple_takes_its_heroic_card_from_the_deck() {
-        let disciples: [(&str, &str, fn() -> CardScripts); 7] = [
+        let disciples: [(&str, &str, Kept); 7] = [
             (HEIR, THE_LAST_HERO, heir_of_the_last_light),
             (DARIO, YATES, deathstalker_dario),
             (PET, LYRA, professors_pet),
@@ -512,7 +515,7 @@ mod tests {
     #[test]
     fn r7782000_coronation_and_the_journey_took_theirs_from_the_deck() {
         for (id, kept, taken) in [
-            (CORONATION, coronation as fn() -> CardScripts, 2),
+            (CORONATION, coronation as Kept, 2),
             (JOURNEY, heros_journey, 1),
         ] {
             crate::under_kept(id, kept(), || {

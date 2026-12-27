@@ -21,7 +21,7 @@ mod tests {
     use super::ID;
 
     fn targets_of(s: &Scenario, id: &str) -> Vec<String> {
-        jackioh_engine::combat::attack_targets(s.state(), &s.card(id))
+        jackioh_engine::combat::attack_targets(s.state(), s.card(id))
             .iter()
             .map(|target| match target {
                 DamageTarget::Unit { instance } => instance.id.clone(),
@@ -39,7 +39,7 @@ mod tests {
         }));
         let attacker = s.unit_at(P1, 3).id.clone();
         let guard = s.unit_at(P2, 2).id.clone();
-        assert_eq!(targets_of(&s, &attacker), [guard.clone()], "Taunt");
+        assert_eq!(targets_of(&s, &attacker), std::slice::from_ref(&guard), "Taunt");
         s.attack(&attacker, &guard);
         assert_eq!(s.card(guard.as_str()).damage, ATTACK - armor);
         s.end_turn();

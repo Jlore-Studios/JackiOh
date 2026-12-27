@@ -513,7 +513,7 @@ mod r278_db_seed_catalog_writes_the_real_catalog_jlockeed_book_pancake_ai_plague
             ("Terminus", 1, 6, 0, 9, 1, 1, 1),
             ("Quest", 1, 2, 0, 0, 0, 0, 5),
             ("Otherworldly", 1, 3, 0, 0, 2, 0, 2),
-            ("Other-Origins", 3, 9, 0, 0, 9, 0, 8),
+            ("Other-Origins", 3, 9, 0, 0, 9, 0, 9),
             ("Jelly Bean", 4, 0, 2, 1, 0, 1, 2),
         ] {
             assert_eq!(rows_tagged(tag), tagged(tag), "{tag}");

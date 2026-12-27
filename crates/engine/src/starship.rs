@@ -561,8 +561,7 @@ pub fn launch(sink: &mut EngineSink<'_>, instance_id: &str) {
     }
 }
 
-/// R9652003: whether the game counts launches: once one is counted, or while a card in it reads the count
-/// (`StaticFlags.counts_launches`, either face).
+/// R9652003: whether the game counts launches: once one is, or while a card in it reads the count.
 fn counts_launches(state: &GameState) -> bool {
     state.players.p1.launches.is_some()
         || state.players.p2.launches.is_some()
@@ -574,12 +573,11 @@ fn counts_launches(state: &GameState) -> bool {
         })
 }
 
-/// R9652003: the Starships `player` has launched this game.
+/// R9652003.
 pub fn launch_count(state: &GameState, player: PlayerId) -> i32 {
     state.players[player].launches.unwrap_or(0)
 }
 
-/// R9652003: one more launch for `player`, in a game that counts them.
 fn note_launch(state: &mut GameState, player: PlayerId) {
     if counts_launches(state) {
         state.players[player].launches = Some(launch_count(state, player) + 1);

@@ -5,7 +5,7 @@
   "player": {
     "title": "Disciples reworked, Starships launch for (3)",
     "new": [
-      "Guard Protector: a (1) Cost 0/3 token with Taunt, Armor 1 and Can't attack (Radiant 0/6, Armor 2).",
+      "Guard Protector: a 0/3 token that costs (1), with Taunt, Armor 1 and Can't attack (Radiant 0/6, Armor 2).",
       "Mimicked Deathstalker: a (3) Cost Field Spell The Mimicked Otherworld can add. It hits every enemy Unit for 2 Pierce damage, and each turn it fuses two cheap Humans."
     ],
     "balance": [
@@ -61,7 +61,6 @@
     "stinkyscape-006",
     "stinkyscape-021",
     "stinkyscape-043",
-    "stinkyscape-048",
     "stinkyscape-051",
     "stinkyscape-052",
     "stinkyscape-054",
@@ -99,7 +98,6 @@
     "stinkyscape-t-drone-corvette",
     "stinkyscape-t-reknite",
     "stinkyscape-t-korrelite",
-    "stinkyscape-t-gellium",
     "traininggrounds-004",
     "traininggrounds-040",
     "traininggrounds-051",
@@ -163,7 +161,6 @@
     "vainglorious-080",
     "vainglorious-096",
     "vainglorious-106",
-    "vainglorious-110",
     "vainglorious-117",
     "vainglorious-119",
     "vainglorious-136",
