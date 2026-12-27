@@ -63484,24 +63484,7 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {
-      "9561": {
-        "at": "2026-12-27T09:56:05Z",
-        "why": "Confirmed: only a page wake runs the R1441 probe (game/net.ts:335), and an unanswered move triggers nothing while the socket still reads open. The server answers a hello with a full view. Keep it to one timer in createWakeProbe, covering 1v1 and co-op, and never resend the move."
-      },
-      "9562": {
-        "at": "2026-12-27T09:56:08Z",
-        "why": "Confirmed: nothing in the client requests a wake lock, a turn lasts 75 s, and R8986000 leaves out a phone that freezes the page. The atStake and leave-guard conditions exist (match.tsx:391, DuosRoute.tsx:308). Keep it to one silent hook with no setting, released as soon as the wait or match ends."
-      },
-      "9563": {
-        "at": "2026-12-27T09:56:11Z",
-        "why": "Confirmed: fire() sets no further timer (net/gate.ts:375) and settleAccount returns the old account (gate.ts:337), so a failed renewal waits for a focus or visibility event, against R194's promise. /play ignores the 401 (play.tsx:405). Keep the 10 s floor, and stop on a refusal."
-      },
-      "9564": {
-        "at": "2026-12-27T09:56:13Z",
-        "why": "Confirmed: a failed boot load keeps English with no notice or retry (i18n.ts:454-456), and no ruling rejects a retry. Chrome 159 fetched a failed import again at the same address; other browsers are untested. Keep the tries few, save nothing, and let a later language choice win."
-      }
-    },
+    "auto": {},
     "auto_approved": [
       "2026-12-26T09:56:18Z",
       "2026-12-26T09:56:18Z",
@@ -63548,7 +63531,11 @@
       "2026-12-27T09:36:44Z",
       "2026-12-27T09:50:44Z",
       "2026-12-27T09:50:44Z",
-      "2026-12-27T09:50:44Z"
+      "2026-12-27T09:50:44Z",
+      "2026-12-27T09:56:15Z",
+      "2026-12-27T09:56:15Z",
+      "2026-12-27T09:56:15Z",
+      "2026-12-27T09:56:15Z"
     ],
     "decided": [
       {
