@@ -36982,6 +36982,13 @@
     "9561": {
       "action": "build",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-27T10:45:45Z",
+        "difficulty": "medium",
+        "provider": "claude-1",
+        "tier": "strong",
+        "why": "No hard line holds: a client-only change in two web files plus tests and spec notes (about 11 files), with no engine rules, AI, migration or cross-crate design."
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
