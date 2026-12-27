@@ -32343,6 +32343,13 @@
     "9460": {
       "action": "build",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-27T00:41:30Z",
+        "difficulty": "medium",
+        "provider": "claude-8",
+        "tier": "strong",
+        "why": "none of the hard lines holds: two scan functions change in one test file (crates/tools/tests/acceptance.rs), with no engine, AI, cross-crate or migration work"
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
