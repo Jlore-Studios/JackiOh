@@ -35300,6 +35300,9 @@
         "sha": "59301f493abdc3e2a347ab283f12747ec0ff4da6",
         "tiers": {}
       }
+    },
+    "9529": {
+      "suggestion": true
     }
   },
   "labels_synced": "b38e7fc47aa2afbe",
@@ -61767,13 +61770,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-09T08:22:03Z",
-        "number": 6184,
-        "title": "Patch: e2e deck checks read the engine's numbers and the catalog instead of restating them",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-12-09T05:45:20Z",
         "number": 6171,
         "title": "Patch: dealt cards clear the shadow watch on filler evidence, not only when forced",
@@ -63163,6 +63159,13 @@
         "at": "2026-12-27T05:16:23Z",
         "number": 9527,
         "title": "Patch: Battlegrounds fits a phone held on its side, and keeps clear of its notch and home bar",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-27T05:21:55Z",
+        "number": 9529,
+        "title": "Patch: a puzzle try sent again after its answer was lost shows what the first send already did",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
