@@ -38041,7 +38041,7 @@
       "started_at": "2026-12-27T15:04:45Z",
       "stop_requested": false,
       "taken_asks": [],
-      "verdict_rounds": 0
+      "verdict_rounds": 1
     },
     "9583": {
       "action": "plan",
