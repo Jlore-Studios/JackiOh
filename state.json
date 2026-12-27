@@ -41641,6 +41641,8 @@
       }
     },
     "9709": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-27T20:03:50Z",
@@ -41654,8 +41656,11 @@
         "trail": "rnationali\\\" apps/web/README.md | head -90; echo ----; grep -n \\\"zh\\\\|Chinese\\\\|chinese\\\" docs/ADDING_CARDS.md | head -30; echo ----; cat apps/web/WRITING.md\", \"des\u2026\n- Bash: {\"command\": \"ls apps/web/src/i18n; sed -n 1,200p apps/web/src/i18n/i18n.ts; ls .github/ISSUE_TEMPLATE; \", \"description\": \"Read the interface i18n module\"}\n- Bash: {\"command\": \"sed -n 200,300p apps/web/src/i18n/i18n.ts; cat .github/ISSUE_TEMPLATE/bug.yml; grep -n \\\"set.md\\\\|\\\\-set\\\" crates/scans/tests/*.rs scripts/ci-scope.sh | head -20; grep -n \\\"docs/\\\" scrip\u2026\n- Bash: {\"command\": \"ls crates/shared/data; grep -rn \\\"\\\\\\\"Speciesist\\\\\\\"\\\\|setName\\\\|\\\\\\\"Core\\\\\\\"\\\\|\\\\\\\"Classic\\\\\\\"\\\\|Meditative\\\\|Stinky\\\\|Vainglor\\\\|Training Grounds\\\\|Infinite\\\\|Felinors\\\\|Mindustrial\\\\|\u2026\n- Bash: {\"command\": \"grep -rn \\\"Classic+\\\\|MeditativePlus\\\\b\\\" apps/web/src --include=*.ts --include=*.tsx | grep -v test | grep -v wasm | head; python3 -I - <<'EOF'\\nimport json\\nfor f in ['apps/web/src/i18\u2026\n- Bash: {\"command\": \"grep -rn \\\"find_refs\\\\|find_named\\\\|radiant_word\\\\|fn radiant_word\\\" crates/shared/src | grep -v \\\"^crates/shared/src/face/refs.rs\\\" | head -20; sed -n 150,260p crates/shared/src/face/re\u2026\n- Bash: {\"command\": \"grep -n '\\\"Puzzle Box\\\"\\\\|\\\"Classic+\\\"\\\\|\\\"Infinite Assault\\\"\\\\|\\\"Meditative+\\\"' apps/web/src/i18n/zh-CN.json crates/shared/data/*.json; grep -rn '\\\"Puzzle Box\\\"\\\\|Puzzle Box' apps/web/s\u2026\n- Bash: {\"command\": \"python3 -I - <<'EOF'\\nimport json\\nc=json.load(open('crates/cards/catalog.json'))\\nfor tag in ['Roll-Lock','Trace','Disciple','Terminus','Legacy','Mindustrial','Faction','Batch','Scraper\u2026\n- Bash: {\"command\": \"python3 -I - <<'EOF'\\nimport json,re,collections\\nc=json.load(open('crates/cards/catalog.json'))\\ncnt=collections.Counter()\\nfor v in c.values():\\n for f in ('base','radiant'):\\n t=v[f][\u2026\n- Bash: {\"command\": \"grep -rn \\\"'|'\\\\|split('|')\\\\|splitn\\\\|'|' =>\\\\|\\\\\\\"|\\\\\\\"\\\" crates/engine/src/params*.rs crates/engine/src/*.rs crates/shared/src/face/*.rs | head -20\", \"description\": \"Find how {key|one\u2026\n- Bash: {\"command\": \"sed -n 370,470p crates/shared/src/face/tuning.rs; grep -rn \\\"R1303\\\\b\\\" crates/cards/tests/cross/chinese.rs | head -3; grep -rn \\\"fn r.*key\\\\|one.*many\\\" crates/shared/src/face/tuning.rs\u2026\n- Bash: {\"command\": \"sed -n 470,500p crates/shared/src/face/tuning.rs\", \"description\": \"Check how the two forms are printed\"}\n- Bash: {\"command\": \"python3 -I - <<'EOF'\\np='.bot-notes.md'\\ns=open(p).read()\\nstate='''## State\\n\\n(build pass 1, 2026-12-27; the earlier build run was cut off before any model call)\\n\\n- Plan below is goo\u2026\n- Write: {\"file_path\": \"/tmp/tmp.onXoMBwBhd/gen.py\", \"content\": \"\\\"\\\"\\\"Writes docs/i18n.md from the word lists below. Not committed.\\\"\\\"\\\"\\n\\nimport sys\\n\\nLANGS = [\\\"es\\\", \\\"pt-BR\\\", \\\"id\\\", \\\"zh-TW\\\", \\\"ja\\\u2026\n- Bash: {\"command\": \"python3 -I - <<'EOF'\\nimport json,re\\nc=json.load(open('crates/cards/catalog.json'))\\nz=json.load(open('crates/cards/chinese.json'))\\nfor k,v in c.items():\\n n=v['name']\\n if any(x in n \u2026\n- Write: {\"file_path\": \"/tmp/tmp.onXoMBwBhd/template.md\", \"content\": \"# Translating JackiOh\\n\\nEvery language starts here (#9595), so that separate runs use the same words. Which files a language adds is in\\n\u2026\n- Bash: {\"command\": \"python3 -I /tmp/tmp.onXoMBwBhd/gen.py /tmp/tmp.onXoMBwBhd/template.md docs/i18n.md && wc -c docs/i18n.md\", \"description\": \"Generate the translation guide\"}\n- Write: {\"file_path\": \"/tmp/tmp.onXoMBwBhd/check.py\", \"content\": \"\\\"\\\"\\\"Throwaway check of docs/i18n.md against chinese-terms.json and catalog.json. Run from the repo root.\\\"\\\"\\\"\\n\\nimport json\\nimport re\\nf\u2026\n- Bash: {\"command\": \"python3 -I /tmp/tmp.onXoMBwBhd/check.py\", \"description\": \"Run the throwaway guide check\"}\n- Bash: {\"command\": \"cd /tmp/tmp.onXoMBwBhd && python3 -I - <<'EOF'\\np='gen.py'\\ns=open(p,encoding='utf-8').read()\\ndef sub(old,new):\\n global s\\n assert s.count(old)==1, old\\n s=s.replace(old,new)\\nsub(\\\"Bo\u2026\n- said: All 256 Chinese-terms keys now have a row, with no empty cells, no shared words and matching placeholders in the examples. Next I'm adding the two links, then reading through the output.\n- Bash: {\"command\": \"python3 -I - <<'EOF'\\ndef sub(p,old,new):\\n s=open(p,encoding='utf-8').read()\\n assert s.count(old)==1,(p,old)\\n open(p,'w',encoding='utf-8').write(s.replace(old,new))\\nsub('apps/web/REA\u2026\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-9597/docs/i18n.md\", \"limit\": 135}\n- said: Two small fixes from the read-through: the `th` source note was muddled, and a few phrases broke the guide's own consistency and capitalization rules. I'll fix them in the generator and regenerate.\n- Bash: {\"command\": \"cd /tmp/tmp.onXoMBwBhd && python3 -I - <<'EOF'\\ndef edit(p, pairs):\\n s=open(p,encoding='utf-8').read()\\n for old,new in pairs:\\n assert s.count(old)==1,(p,old)\\n s=s.replace(old,new)\\n \u2026\n- said: All 182 scan tests pass. Next are the plan's other checks: the web `ci-scope` test and the harness's quick gates.\n- Bash: {\"command\": \"pnpm --dir apps/web test src/net/ci-scope.test.ts 2>&1 | tail -15\", \"description\": \"Run the CI scope web test\", \"timeout\": 600000}\n- Bash: {\"command\": \"cargo fmt --check && echo fmt-ok; cargo jackioh spec check 2>&1 | tail -3; cargo jackioh comments check 2>&1 | tail -3; cargo jackioh patches check 2>&1 | tail -3; git status --short\", \"\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9597/docs && python3 -I - <<'EOF'\\nimport re,os\\ndoc=open('i18n.md',encoding='utf-8').read()\\nfor t in re.findall(r'\\\\]\\\\(([^)#]+)',doc):\\n print(os.\u2026\n- Bash: {\"command\": \"python3 -I - <<'EOF'\\np='apps/web/README.md'\\ns=open(p,encoding='utf-8').read()\\nold='Its words come from the [translation guide](../../docs/i18n.md).'\\nassert s.count(old)==1\\nopen(p,'w\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: a translation guide, so every card in a language uses the same words\"} --> This adds `docs/i18n.md`, the page every translation run starts from, and links it from `apps/web/README.md` (\"Internationalisation\") and `docs/ADDING_CARDS.md` (\u00a71 row 11). The \u2026"
       },
       "issue": 9597,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-27T20:32:51Z",
         "from_run": "52164003864",
         "gates": [
           {
@@ -41774,7 +41779,11 @@
         "source": "build",
         "until": "2026-12-27T21:00:28Z"
       },
+      "pending_request": false,
+      "provider": "claude-1",
       "queued_at": "2026-12-27T20:30:28Z",
+      "run_id": "pending:39e290d7-1798403526",
+      "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
         "artifact": 17998995681,
@@ -41792,6 +41801,9 @@
         "provider": "claude-1",
         "run": "52164003864"
       },
+      "started_at": "2026-12-27T20:32:51Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -41805,9 +41817,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-27T20:27:03Z",
+    "at": "2026-12-27T20:32:51Z",
     "url": "",
-    "what": "build #9568 on claude-3"
+    "what": "review #9709 on claude-1"
   },
   "last_sweep": {
     "at": "2026-12-27T20:19:12Z",
