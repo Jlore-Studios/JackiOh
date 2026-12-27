@@ -889,9 +889,11 @@
     ],
     "board-marks.cy.tsx": [
       "apps/web/src/cards/",
+      "apps/web/src/game/",
       "apps/web/src/settings/",
       "apps/web/src/test/",
-      "e2e/support/layout.ts"
+      "e2e/support/layout.ts",
+      "e2e/support/pixels.ts"
     ],
     "board-scroll-lock.cy.tsx": [
       "apps/web/src/game/",

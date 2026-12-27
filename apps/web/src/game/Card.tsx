@@ -575,6 +575,8 @@ function Card(props: CardProps): ReactElement {
       data-marks={marks.length > 0 ? marks.map((entry) => entry.mark).join(" ") : undefined}
       data-unrevealed={props.unrevealed === true ? "true" : undefined}
       data-position={position}
+      // R9491000: the card lets its Death skull hang past its bottom edge (board.css).
+      data-death-mark={unit?.hasDeath === true ? "true" : undefined}
       // R3548001: which of this card blurs on its owner's view alone; never on a back.
       data-woozy-blur={blur?.kind}
       // `canAct` is drawn as state, never read as permission: legality is `props.highlight`.
