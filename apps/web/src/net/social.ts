@@ -208,8 +208,9 @@ export function getChat(friendId: string, cursor?: string): Promise<ChatPage> {
   return sessionRequest<ChatPage>(`/api/chat/${part(friendId)}${query}`);
 }
 
-export function sendChat(friendId: string, body: string): Promise<{ message: ChatMessage }> {
-  return sessionRequest<{ message: ChatMessage }>(`/api/chat/${part(friendId)}`, { method: "POST", body: { body } });
+/** `id` is the message's own UUID, the same on every try, so one the server stored is answered and not sent twice (R9566000). */
+export function sendChat(friendId: string, body: string, id: string): Promise<{ message: ChatMessage }> {
+  return sessionRequest<{ message: ChatMessage }>(`/api/chat/${part(friendId)}`, { method: "POST", body: { body, id } });
 }
 
 export async function reportMessage(messageId: string, reason: string): Promise<void> {

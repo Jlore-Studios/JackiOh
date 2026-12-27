@@ -630,7 +630,7 @@ fn r7167000_i2_forced_attacks_past_the_allowance_leave_a_later_windfurys_attack(
 }
 
 /// Fuzz seed 19828 (#7619): a Windfury Frenzy unit's first forced attack kills and refreshes it, its second
-/// spends the fresh exertion again, and the attack it then declares is its second of two, not a third.
+/// spends it again, and the attack it then declares is its second of two, not a third.
 #[test]
 fn r7619007_i2_a_forced_kills_refresh_spent_again_by_a_later_forced_attack_still_counts() {
     for (seed, refreshed, extra) in [

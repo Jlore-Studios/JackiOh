@@ -296,6 +296,15 @@ pub enum CallOutcome {
 /// transaction; it may change them (a rival writer) or make a compare-and-set lose.
 pub type BeforeCall = Arc<dyn Fn(&str, &mut FakeTables) -> CallOutcome + Send + Sync>;
 
+/// The slow-database seam: once armed, the next transaction to begin waits at its door, outside the store's
+/// lock, until `go`, while every other one runs.
+#[derive(Default)]
+pub struct HeldBegin {
+    pub armed: std::sync::atomic::AtomicBool,
+    pub reached: tokio::sync::Notify,
+    pub go: tokio::sync::Notify,
+}
+
 /// The wall clock in epoch milliseconds, the default `now`.
 pub fn system_now() -> i64 {
     std::time::SystemTime::now()
@@ -325,6 +334,7 @@ pub struct FakeData {
     pub catalog: Option<FakeCatalog>,
     pub on_call: Option<OnCall>,
     pub before_call: Option<BeforeCall>,
+    pub held_begin: Option<Arc<HeldBegin>>,
     /// The ids each `profiles.getMany` was asked for, in call order, as it received them; a test reads
     /// what a batched request held, which the returned rows cannot show.
     pub profile_reads: Vec<Vec<String>>,
@@ -368,6 +378,7 @@ impl FakeData {
             catalog,
             on_call: None,
             before_call: None,
+            held_begin: None,
             profile_reads: Vec::new(),
         }
     }
@@ -536,6 +547,17 @@ impl Drop for FakeTx<'_> {
 
 /// `Db::begin`: wait for the lock, then snapshot every table.
 pub async fn begin(data: &Arc<Mutex<FakeData>>) -> FakeTx<'_> {
+    let guard = data.lock().await;
+    let held = guard
+        .held_begin
+        .clone()
+        .filter(|held| held.armed.swap(false, std::sync::atomic::Ordering::SeqCst));
+    let Some(held) = held else {
+        return FakeTx::new(guard);
+    };
+    drop(guard);
+    held.reached.notify_one();
+    held.go.notified().await;
     FakeTx::new(data.lock().await)
 }
 
@@ -5207,7 +5229,7 @@ pub fn rooms_release(f: &mut FakeTx<'_>, code: &str) -> Result<bool, StoreError>
 // chat (B53)
 
 /// `chat_messages`' check holds the body to 1..`CHAT_MAX_CHARS` characters (`char_length`).
-pub fn chat_insert(f: &mut FakeTx<'_>, row: &ChatMessageRow) -> Result<(), StoreError> {
+pub fn chat_insert(f: &mut FakeTx<'_>, row: &ChatMessageRow) -> Result<bool, StoreError> {
     call(f, "chat.insert")?;
     let length = row.body.chars().count();
     if length == 0 || length > CHAT_MAX_CHARS {
@@ -5217,13 +5239,10 @@ pub fn chat_insert(f: &mut FakeTx<'_>, row: &ChatMessageRow) -> Result<(), Store
     }
     let messages = &mut f.tables().social.chat_messages;
     if messages.iter().any(|existing| existing.id == row.id) {
-        return Err(StoreError::from(format!(
-            "chat_messages.id is unique: {}",
-            row.id
-        )));
+        return Ok(false);
     }
     messages.push(row.clone());
-    Ok(())
+    Ok(true)
 }
 
 pub fn chat_get(f: &mut FakeTx<'_>, message_id: &str) -> Result<Option<ChatMessageRow>, StoreError> {

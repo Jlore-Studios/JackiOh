@@ -10,6 +10,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactEl
 
 import { useFxSettings } from "../fx/settings.ts";
 import { scaleForSpeed } from "../game/animations.ts";
+import { usePhonePortrait } from "../game/phoneBar.ts";
 import { formatNumber, t, useLocale } from "../i18n/i18n.ts";
 import { ApiRequestError } from "../net/api.ts";
 import { getDuosReplay, type ReceivedPing } from "../net/duos.ts";
@@ -86,6 +87,7 @@ function focusedDuosControl(): string | null {
 
 export function DuosReplayPlayer({ steps, back, actions }: { steps: DuosReplaySteps; back: ReactNode; actions?: ReactNode }): ReactElement {
   useLocale();
+  const phone = usePhonePortrait();
   const last = steps.length - 1;
   const [shown, setShown] = useState<Shown>({ at: 0, board: 0 });
   const [playing, setPlaying] = useState(false);
@@ -162,22 +164,30 @@ export function DuosReplayPlayer({ steps, back, actions }: { steps: DuosReplaySt
     if (id !== null) root?.querySelector<HTMLElement>(`[data-testid="${id}"]`)?.focus({ preventScroll: true });
   }, [board, root]);
 
+  const readoutAt = (step: number, round: number): string =>
+    t("Step {step} of {steps} · Round {round}", {
+      step: formatNumber(step),
+      steps: formatNumber(steps.length),
+      round: formatNumber(round),
+    });
+
   return (
     <div className="app-shell app-shell--wide" ref={setRoot} data-testid={duosTestid.replay} data-step={shown.at} data-board={shown.board}>
-      <ReplayToolbar
-        at={shown.at}
-        last={last}
-        playing={playing}
-        onPlaying={setPlaying}
-        onGoTo={goTo}
-        onTurn={goRound}
-        readout={t("Step {step} of {steps} · Round {round}", {
-          step: formatNumber(shown.at + 1),
-          steps: formatNumber(steps.length),
-          round: formatNumber(view.round),
-        })}
-        actions={actions}
-      />
+      {/* R9625000: the box the toolbar's phone rows are measured in (replay.css); no box elsewhere. */}
+      <div className="replay-transport replay-transport--top">
+        <ReplayToolbar
+          at={shown.at}
+          last={last}
+          playing={playing}
+          onPlaying={setPlaying}
+          onGoTo={goTo}
+          onTurn={goRound}
+          readout={readoutAt(shown.at + 1, view.round)}
+          // No round outnumbers the steps.
+          {...(phone ? { widest: readoutAt(steps.length, steps.length) } : {})}
+          actions={actions}
+        />
+      </div>
       <DuosChromeContext.Provider value={{ back }}>
         {/* Replay steps carry no economy: no seat is ever capped. */}
         <DuosBoard key={shown.board} view={view} legal={NOTHING} onAction={ignore} pings={NO_PINGS} onPing={ignore} jloreCapped={false} replay musicKey={musicKey} />

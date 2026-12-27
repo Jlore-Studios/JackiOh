@@ -20,9 +20,15 @@ const ACCOUNTS: i64 = 5_000;
 const MATCHES: i64 = 20_000;
 const PLAYERS: i64 = 40;
 
-const SEED: &str = "
+/// A transaction holds one lock per account it signs up (R1434), so all of them in one could fill the lock
+/// table the shards share.
+const SIGN_UPS_PER_TRANSACTION: i64 = 500;
+const SIGN_UPS: &str = "
 insert into auth.users (id, email, email_confirmed_at)
-  select gen_random_uuid(), format('plan-6080-%s@example.test', n), now() from generate_series(1, 5000) n;
+  select gen_random_uuid(), format('plan-6080-%s@example.test', n), now()
+    from generate_series($1::bigint, $2::bigint) n";
+
+const SEED: &str = "
 update public.profiles p
    set username_base = 'Name' || q.n, username_key = 'name' || q.n, username_tag = null
   from (select id, row_number() over (order by id) as n from public.profiles) q
@@ -214,6 +220,14 @@ async fn plans_hold(reads: &[Read]) {
     };
     let admin = admin_client(&url).await;
     sqlx::raw_sql(query_text(TRUNCATE)).execute(&admin).await.expect("truncate every table");
+    for signed_up in (0..ACCOUNTS).step_by(SIGN_UPS_PER_TRANSACTION as usize) {
+        sqlx::query(query_text(SIGN_UPS))
+            .bind(signed_up + 1)
+            .bind(signed_up + SIGN_UPS_PER_TRANSACTION)
+            .execute(&admin)
+            .await
+            .expect("sign up the accounts");
+    }
     sqlx::raw_sql(query_text(SEED)).execute(&admin).await.expect("seed the accounts and their matches");
     let counted: (i64, i64, i64) = sqlx::query_as(
         "select (select count(*) from public.profiles where username_key like 'name%'),

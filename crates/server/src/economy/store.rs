@@ -167,12 +167,17 @@ pub enum PracticeOutcome {
     Refused,
 }
 
-/// A practice claim's mark (R2422000; `practice_seeds.settled`, `settled_at`): how and when it settled.
+/// A practice claim's mark (R2422000; `practice_seeds.settled`, `settled_at`, `answer`): how and when it
+/// settled, and what it answered.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 #[serde(rename_all = "camelCase")]
 pub struct PracticeSettled {
     pub outcome: PracticeOutcome,
     pub at: i64,
+    /// R9566000: the body the claim answered with, for the claim sent again; `None` from before migration
+    /// 0135.
+    #[serde(default)]
+    pub answer: Option<serde_json::Value>,
 }
 
 /// One row of `public.practice_seeds`: a seed issued for a practice game and when it was claimed
@@ -961,6 +966,17 @@ impl Tx<'_> {
         at: i64,
     ) -> StoreResult<bool> {
         economy_dispatch!(self, practice_seed_settle(profile_id, seed, outcome, at))
+    }
+
+    /// R9566000: keeps `answer`, what the claim answers, with the profile's settled seed. Written by the
+    /// settle that marked the seed, in its transaction; false when the seed is not settled or holds one.
+    pub async fn economy_practice_seed_answer(
+        &mut self,
+        profile_id: &str,
+        seed: &str,
+        answer: &serde_json::Value,
+    ) -> StoreResult<bool> {
+        economy_dispatch!(self, practice_seed_answer(profile_id, seed, answer))
     }
 
     /// R2422000: every profile's seeds that keep an unsettled claim made before `claimed_before`,
@@ -2550,15 +2566,21 @@ mod pg {
             .as_ref()
             .map(|settled| literal(&settled.outcome))
             .transpose()?;
+        let answer = seed
+            .settled
+            .as_ref()
+            .and_then(|settled| settled.answer.as_ref())
+            .map(serde_json::to_string)
+            .transpose()?;
         sqlx::query(
             "insert into public.practice_seeds
-                    (seed, profile_id, setup, issued_at, claimed_at, claim, settled, settled_at)
+                    (seed, profile_id, setup, issued_at, claimed_at, claim, settled, settled_at, answer)
              values ($1::text, $2::uuid, $3::jsonb, to_timestamp($4::double precision / 1000.0),
                      case when $5::double precision is null then null
                           else to_timestamp($5::double precision / 1000.0) end,
                      $6::jsonb, $7::text,
                      case when $8::double precision is null then null
-                          else to_timestamp($8::double precision / 1000.0) end)",
+                          else to_timestamp($8::double precision / 1000.0) end, $9::jsonb)",
         )
         .bind(seed.seed.as_str())
         .bind(seed.profile_id.as_str())
@@ -2568,23 +2590,26 @@ mod pg {
         .bind(claim)
         .bind(outcome)
         .bind(seed.settled.as_ref().map(|settled| settled.at))
+        .bind(answer)
         .execute(&mut **t)
         .await?;
         Ok(())
     }
 
     /// A row of `setup::text as setup, issued_at, claimed_at, claim::text as claim, settled,
-    /// settled_at` as the seed `seed` of `profile_id`.
+    /// settled_at, answer::text as answer` as the seed `seed` of `profile_id`.
     fn practice_seed_of(row: &PgRow, seed: String, profile_id: String) -> Result<PracticeSeed, StoreError> {
         let setup: String = row.try_get("setup")?;
         let claimed_at: Option<OffsetDateTime> = row.try_get("claimed_at")?;
         let claim: Option<String> = row.try_get("claim")?;
         let outcome: Option<String> = row.try_get("settled")?;
         let settled_at: Option<OffsetDateTime> = row.try_get("settled_at")?;
+        let answer: Option<String> = row.try_get("answer")?;
         let settled = match (outcome, settled_at) {
             (Some(outcome), Some(at)) => Some(PracticeSettled {
                 outcome: from_literal(outcome)?,
                 at: ms_of(at),
+                answer: answer.map(|answer| serde_json::from_str(&answer)).transpose()?,
             }),
             _ => None,
         };
@@ -2608,7 +2633,8 @@ mod pg {
     ) -> Result<Option<PracticeSeed>, StoreError> {
         run_as(t, Some(profile_id)).await?;
         let row = sqlx::query(
-            "select setup::text as setup, issued_at, claimed_at, claim::text as claim, settled, settled_at
+            "select setup::text as setup, issued_at, claimed_at, claim::text as claim, settled, settled_at,
+                    answer::text as answer
                from public.practice_seeds
               where seed = $1::text and profile_id = $2::uuid",
         )
@@ -2669,6 +2695,26 @@ mod pg {
         Ok(done.rows_affected() == 1)
     }
 
+    pub async fn practice_seed_answer(
+        t: &mut PgTx<'_>,
+        profile_id: &str,
+        seed: &str,
+        answer: &serde_json::Value,
+    ) -> Result<bool, StoreError> {
+        run_as(t, Some(profile_id)).await?;
+        let done = sqlx::query(
+            "update public.practice_seeds set answer = $3::jsonb
+              where seed = $1::text and profile_id = $2::uuid
+                and settled_at is not null and answer is null",
+        )
+        .bind(seed)
+        .bind(profile_id)
+        .bind(serde_json::to_string(answer)?)
+        .execute(&mut **t)
+        .await?;
+        Ok(done.rows_affected() == 1)
+    }
+
     /// Every profile's rows, so it runs as no subject: `service_role` bypasses RLS. Migration
     /// 0071's partial index `practice_seeds_unsettled` serves it.
     pub async fn practice_seeds_unsettled(
@@ -2678,7 +2724,7 @@ mod pg {
         run_as(t, None).await?;
         let rows = sqlx::query(
             "select seed, profile_id::text as profile_id, setup::text as setup, issued_at, claimed_at,
-                    claim::text as claim, settled, settled_at
+                    claim::text as claim, settled, settled_at, answer::text as answer
                from public.practice_seeds
               where claim is not null and settled_at is null
                 and claimed_at < to_timestamp($1::double precision / 1000.0)
@@ -3706,12 +3752,34 @@ mod fake {
                 && held.settled.is_none()
         }) {
             Some(held) => {
-                held.settled = Some(PracticeSettled { outcome, at });
+                held.settled = Some(PracticeSettled {
+                    outcome,
+                    at,
+                    answer: None,
+                });
                 held.claim = None;
                 Ok(true)
             }
             None => Ok(false),
         }
+    }
+
+    pub fn practice_seed_answer(
+        f: &mut FakeTx<'_>,
+        profile_id: &str,
+        seed: &str,
+        answer: &serde_json::Value,
+    ) -> Result<bool, StoreError> {
+        let tables = call(f, "economy.practiceSeeds.answer")?;
+        let settled = tables
+            .practice_seeds
+            .iter_mut()
+            .find(|held| held.seed == seed && held.profile_id == profile_id)
+            .and_then(|held| held.settled.as_mut())
+            .filter(|settled| settled.answer.is_none());
+        Ok(settled
+            .map(|settled| settled.answer = Some(answer.clone()))
+            .is_some())
     }
 
     pub fn practice_seeds_unsettled(

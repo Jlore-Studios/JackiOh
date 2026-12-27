@@ -19,7 +19,8 @@ use jackioh_server::bot_api::people_store::BotChallengeRow;
 use jackioh_server::config::{
     API_REQUESTS_PER_MINUTE, AUTH_SESSION_LIVE_CACHE_SECONDS, CHALLENGE_TTL_MS, MALFORMED_FRAMES_PER_WINDOW,
     RUSH_BATTLE_COUNTDOWN_MS, RUSH_BATTLE_POLL_MS, RUSH_BATTLE_WAIT_MS, RUSH_GRACE_MS, RUSH_STRIKES,
-    SOCIAL_SESSION_CHECK_SECONDS, SOCIAL_SOCKETS_PER_ACCOUNT, WS_MAX_CONNECTIONS_PER_ADDRESS,
+    SOCIAL_SESSION_CHECK_SECONDS, SOCIAL_SOCKETS_PER_ACCOUNT, WS_CLOSE_ADDRESS_FULL,
+    WS_CLOSE_ADDRESS_FULL_REASON, WS_MAX_CONNECTIONS_PER_ADDRESS,
 };
 use jackioh_server::db::store::ProfileStatus;
 use jackioh_server::puzzles::rush::RushKind;
@@ -478,6 +479,25 @@ mod r3214000_what_is_pushed {
     }
 
     #[tokio::test(start_paused = true)]
+    async fn r9566000_a_message_sent_again_nudges_once() {
+        let app = empty_test_app().await;
+        let (ana, bob, _cy) = three_friends(&app).await;
+        let served = serve(&app);
+        let (ana_ws, bob_ws) = (connected(&served, &ana).await, connected(&served, &bob).await);
+        let from_bob = bob_ws.received();
+        let path = format!("/api/chat/{}", bob.id);
+        let body = json!({ "body": "gg", "id": "67e55044-10b1-426f-9247-bb680e5fe0c8" });
+        api_expect(201, &app, "POST", &path, &ana.token, body.clone()).await;
+        next_social(&bob_ws, from_bob).await;
+        settle().await;
+
+        let (from_ana, from_bob) = (ana_ws.received(), bob_ws.received());
+        api_expect(201, &app, "POST", &path, &ana.token, body).await;
+        assert_told_nothing(&ana_ws, from_ana, "Ana").await;
+        assert_told_nothing(&bob_ws, from_bob, "Bob").await;
+    }
+
+    #[tokio::test(start_paused = true)]
     async fn r3214000_a_read_reaches_only_its_reader_and_only_when_it_marked_one() {
         let app = empty_test_app().await;
         let (ana, bob, _cy) = three_friends(&app).await;
@@ -623,11 +643,11 @@ mod r3214000_the_connection_limits {
     }
 
     #[tokio::test(start_paused = true)]
-    async fn r3214000_social_sockets_count_apart_per_address_and_leave_other_slots_free() {
+    async fn r3214000_r9577000_social_sockets_count_apart_per_address_and_leave_other_slots_free() {
         let app = empty_test_app().await;
         let accounts_needed = WS_MAX_CONNECTIONS_PER_ADDRESS.div_ceil(SOCIAL_SOCKETS_PER_ACCOUNT);
         let mut accounts = Vec::new();
-        for n in 0..accounts_needed {
+        for n in 0..=accounts_needed {
             let n = u32::try_from(n).expect("a few accounts") + 1;
             accounts.push(account(&app, n, "Ana").await);
         }
@@ -637,10 +657,16 @@ mod r3214000_the_connection_limits {
             held.push(connected(&served, &accounts[k / SOCIAL_SOCKETS_PER_ACCOUNT]).await);
         }
 
-        let protocols = [WS_SUBPROTOCOL, &bearer_protocol(&accounts[0].token)];
-        assert_eq!(served.upgrade_status(SOCIAL_PATH, &protocols).await, 429);
+        // One more account than the address may hold is told so, on a socket it can read.
+        let newcomer = &accounts[accounts_needed];
+        let past = served.connect(SOCIAL_PATH, &newcomer.token).await;
+        let (frame, close) = refusal(&past).await;
+        assert_eq!(frame["message"], WS_CLOSE_ADDRESS_FULL_REASON);
+        assert_eq!(close, Some(WS_CLOSE_ADDRESS_FULL));
         // Match, co-op and watch sockets of an address are counted apart, so idle tabs take none.
-        assert_eq!(served.upgrade_status(WATCH_PATH, &protocols).await, 101);
+        let watching = served.connect(WATCH_PATH, &newcomer.token).await;
+        tokio::time::sleep(PROMPTLY).await;
+        assert!(watching.close_code().is_none(), "{:?}", watching.frames());
         assert!(held.iter().all(|client| client.close_code().is_none()));
     }
 }
