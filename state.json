@@ -68366,7 +68366,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "9722": {
+        "at": "2026-12-27T21:21:50Z",
+        "why": "Confirmed: discover_from_catalog (crates/engine/src/effects/choose.rs:1264, 1337, 1355) and discover_resource never mark an option Radiant, so a Radiant Reanimator's choices show normal stats and text; cover every listed card in one change and leave option keys and answers as they are."
+      }
+    },
     "auto_approved": [
       "2026-12-26T23:39:32Z",
       "2026-12-26T23:43:53Z",
