@@ -38585,6 +38585,22 @@
       "action": "plan",
       "asks": [],
       "failures": 0,
+      "file_wait": {
+        "behind": [
+          9688,
+          9484
+        ],
+        "building": [],
+        "ends": "2026-12-27T22:34:50Z",
+        "paths": [
+          "crates/server/src/config.rs",
+          "crates/server/README.md",
+          "crates/server/src/db/store.rs",
+          "crates/server/src/db/pg.rs",
+          "crates/server/tests/store/contract.rs"
+        ],
+        "since": "2026-12-27T20:34:50Z"
+      },
       "forced": false,
       "handoff": {
         "at": "2026-12-27T13:22:18Z",
