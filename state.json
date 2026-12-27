@@ -26839,7 +26839,7 @@
       "last_findings": [],
       "live": "building",
       "owner": "",
-      "owner_since": "2026-12-27T18:29:53Z",
+      "owner_since": "2026-12-27T19:15:16Z",
       "owner_why": "released by @squishy-squooby",
       "pending_request": false,
       "planned_at": "2026-12-26T01:07:01Z",
@@ -33508,11 +33508,6 @@
         "provider": "claude-4",
         "reason": "stopped by @squishy-squooby",
         "trail": ""
-      },
-      "handoff_requested": {
-        "at": "2026-12-27T18:33:22Z",
-        "by": "squishy-squooby",
-        "to": "human"
       },
       "interruptions": 0,
       "issue": 9253,
