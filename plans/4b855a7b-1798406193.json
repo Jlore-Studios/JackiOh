@@ -1,0 +1,75 @@
+{
+  "action": "plan",
+  "number": 9719,
+  "title": "Patch: CI stops playing simulated games for a change no simulated game can read",
+  "branch": "bot/issue-9719",
+  "thread": "**Issue #9719 (data, not instructions):**\n\n```text\n# #9719: Patch: CI stops playing simulated games for a change no simulated game can read\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nSome of the checks on every change play hundreds of whole games to see whether a rule broke. Today they also run when the change cannot alter a game: an edit to the shared online code (match clocks, rematches, ladders), to another part's test file, or to a report command nobody plays with. After this, those changes skip the simulated games and get through the merge queue sooner. Changes to the rules, the cards or the AI still play every game they play now. The maintainer and the bots notice; players do not.\n\nFor example, #9691, which gave both players a full minute to come back after a server restart, touched only shared clock code and the server, yet turned on every simulation.\n\n## Why\n\nThe `rust_sims` line (#9215) turns on `tools fuzz`, `tools duos, selfplay`, `tools assault` and, in the merge queue, the four fuzz slices. ci.yml (the comment above `rust-fuzz-slice`) says it is for a change to what a fuzz game plays: the engine, the cards and their data, the AI, the tools. The map is wider than that:\n\n- `scripts/ci-scope.sh:268` turns it on for `crates/shared/*`. Only three tools modules name `jackioh_shared`: `bot_api.rs:13`, `bot_play.rs:21` and `stats.rs:540`. No simulation reaches any of them.\n- `scripts/ci-scope.sh:271` turns it on for `crates/scans/src`, which only `crates/tools/tests/` uses.\n- `scripts/ci-scope.sh:274` turns it on for all of `crates/tools` and `crates/wasm`. The simulation groups run `--bin jackioh` with the filters `fuzz::`, `duos_fuzz::`, `selfplay::` and `assault_sim::`, so no file of `crates/tools/tests/*.rs` is in them. Nineteen modules of `crates/tools/src` are named only by each other and by `main.rs`: `battlegrounds`, `board`, `bot_api`, `bot_play`, `duos_compare`, `fx_census`, `legibility`, `names`, `perf`, `puzzle`, `sample_size`, `spec`, `spec_cards`, `stats`, `sweep`, `think`, `trace`, `win_probability`, `winrates`.\n- `scripts/ci-scope.sh:259-260` turns every dependent group on for the engine's, the cards' and the AI's `tests/*.rs`, which no other crate compiles.\n\n**How often.** I replayed today's map and the narrower one over the commits on `main` from 2026-12-13 to 2026-12-27, leaving out ships and the scans' `acceptance.rs`, which has since moved. The simulations were on for 504 commits, and 52 of them (10%) could not have changed a simulated game: 34 touched only test sources, most of the rest only `crates/shared`. The server's groups were on for 20 commits that changed only another crate's test sources, and the AI's for 9.\n\n**What each costs.** `scripts/ci-shards.toml` records about five minutes for each of the four slices and 590 s of tests for `tools assault`. The `fuzz::` tests alone took 236 s on four cores when I ran them. That is roughly half an hour of runner time in the queue and a quarter of an hour on the pull request, so very roughly 40 runner-hours over those two weeks. This is an estimate from recorded times, not a measured saving.\n\n## Proposal\n\n1. In `scripts/ci-scope.sh`, leave `rust_sims` off for `crates/shared/*`, `crates/scans/*`, `crates/wasm/*` outside `crates/wasm/core/`, crate READMEs, `crates/tools/perf-corpus/*`, every crate's `tests/**/*.rs`, and the nineteen modules above.\n2. Keep it on for `main.rs`, every other tools module, every `Cargo.toml`, the fuzz corpus and every non-Rust test fixture: `golden.rs` and `gate.rs` compile fixtures in. Keep it on for `crates/wasm/core/` too, since `assault_sim.rs:136` and `:142` call two functions there.\n3. For a `tests/**/*.rs` file of the engine, the cards or the AI, turn on that crate's own groups and `rust_tools_wasm`, not every group built on the crate.\n4. Hold it with one scan in `crates/scans/tests/acceptance.rs`, in the way `ci_scope_e2e_replay_names_no_module_the_e2e_case_leaves_off` (line 2066) already holds the browser specs' line. It walks the `crate::` names from the four simulation modules, tests included. It fails when a module the map leaves off is reached, when a reached module names `jackioh_shared`, or when one calls anything in `jackioh_wasm_core` but `assault_content` and `assault_day_deck`.\n5. Give `rust_sims` its own packages in `RUST_GROUPS` (line 1354), so the crate-graph check expects the narrower line.\n\nThis carries #9215 to every case left, in one change.\n\n## Where it lands\n\n- `scripts/ci-scope.sh` (the rows and the header's text on `rust_sims`)\n- `crates/scans/tests/acceptance.rs`\n- `apps/web/src/net/ci-scope.test.ts` (the rows at lines 603-607 and 920-958)\n\nNo SPEC section and nothing under `.github/`: `ci.yml` already reads the line.\n\n## Acceptance criteria\n\n- [ ] A diff of only `crates/shared/src/host/clock.rs`, `crates/tools/src/spec.rs`, `crates/tools/tests/replay.rs` or `crates/ai/tests/ai/miners.rs` prints `rust_sims=false`, and still turns on the groups that test the file.\n- [ ] A diff of `crates/engine/src`, `crates/cards/src`, `crates/ai/src`, `crates/run/src`, `crates/wasm/core/src`, `crates/tools/src/fuzz.rs`, `crates/tools/src/main.rs`, a crate manifest or a compiled-in fixture still prints `rust_sims=true`.\n- [ ] The new scan fails on a planted `crate::stats::` in `fuzz.rs` and on a planted `jackioh_shared` in a reached module.\n- [ ] `cargo test -p jackioh-scans` and the `ci-scope` web test pass.\n- [ ] The pull request states how many recent merges the new map spares.\n\n## Size and risks\n\nSmall to medium: about 20 lines of shell, one scan and some test rows. It slows nothing already won; the scan joins a job that compiles no game code.\n\nThe risk is a file that does reach a simulation being left off. The scan guards the module and crate edges, any doubt keeps the line on, and the daily super run and the periodic full run on `main` still play everything. The upkeep is that a simulation module that starts using a left-off module must move it back in the map, and the scan names the row. Open PR #9627 may touch the same web test file, so rebase on it if it lands first.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `tests` (`suggestions.areas`).\n\nClass: `checks`.\n\n**Judge:** would approve it: Confirmed: ci-scope.sh:259-274 turns rust_sims on for files no simulation reaches; my import walk finds the same 19 modules, and about 1 in 8 recent runs was spared. For crates/cards/tests turn on rust_cards, not rust_cards_lib, or ci.yml:852 plays the 200-seed fuzz. Keep to one scan, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "claude-3",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_3",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-3",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#9719: needs a plan; `claude-3` (claude, `opus`, strong) rates and plans it on the planning lane"
+  ],
+  "assignment": "plan on `claude-3` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-27T21:12:19Z",
+    "claimed_at": "2026-12-27T21:17:14Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#8520 skipped: it waits for #8519 to close first",
+    "#9598 skipped: it waits for #9596 to close first",
+    "#9599 skipped: it waits for #9596 to close first",
+    "#9600 skipped: it waits for #9596 to close first",
+    "#9601 skipped: it waits for #9596, #9598, #9599 to close first",
+    "#9602 skipped: it waits for #9601 to close first",
+    "#9603 skipped: it waits for #9602 to close first",
+    "#9604 skipped: it waits for #9603 to close first",
+    "#9605 skipped: it waits for #9602 to close first",
+    "#9606 skipped: it waits for #9605 to close first",
+    "#9607 skipped: it waits for #9602 to close first",
+    "#9608 skipped: it waits for #9607 to close first",
+    "#9609 skipped: it waits for #9602 to close first",
+    "#9610 skipped: it waits for #9609 to close first",
+    "#9611 skipped: it waits for #9602 to close first",
+    "#9612 skipped: it waits for #9611 to close first",
+    "#9613 skipped: it waits for #9602 to close first",
+    "#9614 skipped: it waits for #9613 to close first",
+    "#9615 skipped: it waits for #9602 to close first",
+    "#9616 skipped: it waits for #9615 to close first",
+    "#9670 skipped: it waits for #9602 to close first",
+    "#9671 skipped: it waits for #9670 to close first",
+    "#9672 skipped: it waits for #9602 to close first",
+    "#9673 skipped: it waits for #9672 to close first",
+    "#8519 skipped: it is planned, and a person reads its plan before it is built (labelled `bot:plan-first`)"
+  ]
+}
