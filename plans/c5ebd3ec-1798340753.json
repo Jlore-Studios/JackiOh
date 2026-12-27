@@ -1,0 +1,59 @@
+{
+  "action": "plan",
+  "number": 9507,
+  "title": "Patch: on a phone, a co-op match's concede offer and its answer button fit on the screen",
+  "branch": "bot/issue-9507",
+  "thread": "**Issue #9507 (data, not instructions):**\n\n```text\n# #9507: Patch: on a phone, a co-op match's concede offer and its answer button fit on the screen\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nIn a two-player co-op match, giving up takes both teammates: one offers and the other agrees. On a phone, the line saying your teammate has offered pushes the button you answer with off the right edge of the screen. You see \"Concede with\" and the rest is cut off. The teammate who offered loses the end of their sentence too, the part that says the game ends if the other agrees.\n\nOnce this is built, the sentence and the button both fit on every phone.\n\n## Why\n\n- At 600 px and under, `.duos-rail__row` is `flex: 0 0 auto; flex-wrap: nowrap` (`apps/web/src/duos/duos.css:726-730`), so it takes the full length of its words and can neither shrink nor wrap. It holds the \"Teammate's board\" button and `ConcedeControl` (`apps/web/src/duos/DuosBoard.tsx:530-561`), whose sentence and longer button label appear only once an offer stands.\n- Measured in headless Chrome with the repository's real stylesheets on a copy of the rail's markup. The rail ends at x 367 on a 390 px phone:\n\n| State | Right edge of the row | 390 px screen |\n|---|---|---|\n| No offer | 367 | fits |\n| You offered | 459 | the sentence loses its last 69 px |\n| Your teammate offered | 474 | the button runs from 312 to 474, so more than half is off the screen |\n| Second press (\"Confirm: concede the game\") | 467 | the button runs from 312 to 467 |\n\n- The numbers are the same at 360 px, where less than a third of the button shows, and at 430 px, where it is still cut by 44 px. The shell clips what overflows, so it can't be scrolled to.\n- Spec 41 presses the first concede button on its default screen and sends the teammate's answer over the socket, so no check has drawn this state on a phone.\n\n## Proposal\n\nIn the phone block of `duos.css`, let the row take its own line while an offer stands, and let the sentence and the button's label wrap inside it. A trial on the same fixture gave the row a full-width basis, let the concede block shrink and let both texts wrap. Every state then ended at x 367 on a 390 px screen and x 337 on a 360 px one. The row was 44 to 47 px tall at 390 px and at most 59 px at 360 px, against 44 px with no offer.\n\nNo words, rules or steps change.\n\n## Where it lands\n\n- `apps/web/src/duos/duos.css` (the `max-width: 600px` block)\n- A component spec in `e2e/cypress/component/`, since jsdom lays nothing out\n- SPEC \u00a713 needs no change\n\n## Acceptance criteria\n\n- [ ] At 360, 390 and 430 px wide, in each of the four states, the row, the sentence and the button end inside the rail.\n- [ ] The answer button keeps at least a 44 px tall touch target.\n- [ ] With an offer standing, End turn and the hand are still on the screen at 390x844 (the rail's height is budgeted by `duos-rail-phone-h`).\n- [ ] With no offer, the phone rail looks as it does today, and so does the desktop rail in every state.\n\n## Size and risks\n\nSmall: a few lines of CSS and one component spec. The one risk is height: the rail grows by about a line while an offer stands, so the spec should check that the board below still fits.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `ui` (`suggestions.areas`).\n\nClass: `polish` \u2192 `priority:medium`; relabel to change it.\n\n**Judge:** would approve it: Confirmed in headless Chrome with the repo's CSS: duos.css:726-730 (flex 0 0 auto, nowrap) puts the answer button at x 308-470 on a 390px phone, past the rail's 367. Keep it to the phone block and one component spec, and check that End turn and the hand still fit, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "claude-3",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_3",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-3",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#9507: needs a plan; `claude-3` (claude, `opus`, strong) rates and plans it on the planning lane"
+  ],
+  "assignment": "plan on `claude-3` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-27T03:04:17Z",
+    "claimed_at": "2026-12-27T03:06:18Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#8520 skipped: it waits for #8519 to close first",
+    "#9254 skipped: it waits for #9253 to close first",
+    "#9255 skipped: it waits for #9253 to close first",
+    "#9259 skipped: it waits for #9257 to close first",
+    "#9262 skipped: it waits for #9257 to close first",
+    "#9263 skipped: it waits for #9259, #9262 to close first",
+    "#9264 skipped: it waits for #9252, #9253, #9254, #9255 to close first",
+    "#9265 skipped: it waits for #9262, #9263, #9264 to close first",
+    "#8519 skipped: it is planned, and a person reads its plan before it is built (labelled `bot:plan-first`)"
+  ]
+}
