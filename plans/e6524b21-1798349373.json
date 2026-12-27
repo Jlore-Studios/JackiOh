@@ -1,0 +1,59 @@
+{
+  "action": "plan",
+  "number": 9526,
+  "title": "Patch: in a Dungeon run, Leave and the other buttons under your deck stay in view",
+  "branch": "bot/issue-9526",
+  "thread": "**Issue #9526 (data, not instructions):**\n\n```text\n# #9526: Patch: in a Dungeon run, Leave and the other buttons under your deck stay in view\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nIn a Dungeon run's shop, the Leave button sits below everything for sale, your whole deck and all your relics, so on a phone you scroll through more than two screens of cards just to leave. The deck grows as the run goes on, so it gets worse. After this, the button that finishes the screen stays at the bottom while the cards scroll behind it: Leave in the shop, Remove these cards at the campfire, Keep in a pack, and Extract nothing at the end.\n\n## Why\n\n- `ShopScreen` puts Leave last, after the stock, the deck and the relics to level (`apps/web/src/dungeon/map/TileScreens.tsx:220`). `ExtractNothing` follows the whole deck (`dungeon/map/RewardScreens.tsx:311`). At the campfire you tap the cards to remove and then scroll past the rest of the deck to confirm (`TileScreens.tsx:310`), so you can't see your picks and the button together.\n- I measured it in Chromium with the real stylesheets on static markup: a stand-in header 120 px tall, a shop's five cards for sale (`RUN_SHOP_CARDS`, `crates/run/src/config.rs:280`) and a starting deck of ten (`RUN_STARTER_SIZE`, `config.rs:46`). The two relics for sale and the relics you own were left out, so the real screen is longer.\n\n| Window | Room for the list | Its height | Leave starts at |\n|---|---|---|---|\n| 390x844 | 682 px | 2215 px | 2319 px |\n| 1280x720 | 558 px | 1627 px | 1731 px |\n\n  With a deck of twenty and four cards for sale, the phone's Leave starts at 3043 px.\n- The game already has the answer for private lobbies. R3954000: 'Leave, Ready and Start stay in view while the seats scroll behind them' (`apps/web/src/lobby/lobby.css:169`, `position: sticky`). The pack opening does it too (`packs/packs.css`, `.pack-scene .pack-actions`).\n- #9508 fixed the top half of this screen: the Coins, the Health and any refusal now stay put while the body scrolls. It left the buttons at the bottom.\n\n## Proposal\n\n- Make the row that finishes a run screen stick to the bottom of the scrolling body, with the page's background and a hairline above it, as `.lobby__actions` does, keeping clear of the phone's home bar.\n- Apply it to every run screen where that row follows a list: the shop's Leave, the campfire's Remove these cards (while Remove is picked), a pack's Keep and Skip this pack, both extractions' Extract nothing, and the shrine's Leave. Use one class for all of them, not a rule for each.\n- Leave the campfire's Gain max Health where it is, at the top, and leave the order of everything else alone.\n- Give the body enough bottom scroll padding that a card reached by keyboard or by scrolling into view is not hidden behind the row.\n\n## Where it lands\n\n- `apps/web/src/dungeon/map/run.css`, and the class name in `TileScreens.tsx` and `RewardScreens.tsx`\n- `e2e/cypress/component/dungeon-tiles.cy.tsx`, which already mounts each of these screens at 390x844 and 1280x720 and checks the one-screen rule\n- `spec/rulings/R1581000.md` (every menu is one screen): one line saying the run's finishing row stays put too\n\n## Acceptance criteria\n\n- [ ] At 390x844 and 1280x720, with a deck longer than the window, Leave in the shop is inside the window at the top, the middle and the end of the scroll.\n- [ ] The same holds for the campfire's Remove these cards, a pack's Keep and both extractions' Extract nothing.\n- [ ] At the end of the scroll, the last card and the last Level up button are fully visible above the row and can be pressed.\n- [ ] A refused Buy still shows its reason and the Coins (the existing R1581000 test stays green).\n- [ ] On a phone on its side (under 501 px tall), where the page itself scrolls, the row covers no more than its own height.\n- [ ] The checks join tests that already mount these screens.\n\n## Size and risks\n\nSmall: one CSS rule, a class on five rows and a few assertions. The row takes about 60 px of the list's room on a phone. The risk is a last item hidden behind it, which the third criterion covers.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `ui` (`suggestions.areas`).\n\nClass: `polish` \u2192 `priority:medium`; relabel to change it.\n\n**Judge:** would approve it: ShopScreen's Leave follows the stock, deck and relics (TileScreens.tsx), and packs and extractions end the same way; #9514 pinned only the top. R3954000's sticky bar is the precedent. Use one class, not .dungeon-run-actions itself, which the campfire's top Gain max Health row shares, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "claude-3",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_3",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-3",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#9526: needs a plan; `claude-3` (claude, `opus`, strong) rates and plans it on the planning lane"
+  ],
+  "assignment": "plan on `claude-3` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-27T05:16:17Z",
+    "claimed_at": "2026-12-27T05:30:14Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#8520 skipped: it waits for #8519 to close first",
+    "#9254 skipped: it waits for #9253 to close first",
+    "#9255 skipped: it waits for #9253 to close first",
+    "#9259 skipped: it waits for #9257 to close first",
+    "#9262 skipped: it waits for #9257 to close first",
+    "#9263 skipped: it waits for #9259, #9262 to close first",
+    "#9264 skipped: it waits for #9252, #9253, #9254, #9255 to close first",
+    "#9265 skipped: it waits for #9262, #9263, #9264 to close first",
+    "#8519 skipped: it is planned, and a person reads its plan before it is built (labelled `bot:plan-first`)"
+  ]
+}
