@@ -37595,7 +37595,7 @@
       "waiting_comment": 8124512078
     },
     "9571": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
       "difficulty_by": {
         "at": "2026-12-27T12:48:22Z",
@@ -37629,32 +37629,24 @@
         "reason": "planned on opus",
         "trail": "- said: Rating: **hard**. Rule line 2 applies, since the change is in the AI's decisions (`crates/ai/src/`).\n- Bash: {\"command\": \"cat .bot-plan.md 2>/dev/null; grep -n -i \\\"lock\\\" crates/ai/src/evaluate.rs | grep -v -i \\\"block\\\" | head -80; grep -n -i \\\"stay_turns\\\\|locked_plays\\\\|LOCKED\\\" -r crates/ai/src crates/s\u2026\n- Bash: {\"command\": \"cat crates/ai/tests/ai/zone_lock.rs; cat spec/rulings/R5353000.md spec/rulings/R7319000.md spec/rulings/R8341005.md spec/rulings/R0945.md; sed -n 1960,2180p crates/ai/src/evaluate.rs\", \"\u2026\n- Bash: {\"command\": \"cat crates/cards/src/scripts/meditative/c098_showdown.rs | head -190; grep -rln \\\"Unlock\\\\|unlock_zone\\\\|UnlockZone\\\" crates/engine/src crates/cards/src/scripts | head -40; grep -rln \\\"e\u2026\n- Bash: {\"command\": \"grep -n \\\"coming_mana\\\\|coming_refreshes\\\\|fn evaluate\\\\|fn evaluate_with\\\\|fn discounted_turns\\\\|fn expected_turns_left\\\\|enemy_zone_lock\\\\|stay_turn_share\\\" -r crates/ai crates/tools/s\u2026\n- Bash: {\"command\": \"grep -n -i \\\"lock\\\" crates/ai/README.md | grep -vi \\\"block\\\\|clock\\\" | cut -c1-900; sed -n 1,400p crates/cards/src/scripts/classic_plus/c034_memory_leak.rs; ls training; grep -n -i \\\"for\u2026\n- Bash: {\"command\": \"cat crates/engine/src/effects/locks.rs | head -260; grep -n \\\"locks\\\\b\\\\|Unlock\\\\|unlock\\\" crates/engine/src/zones.rs crates/engine/src/crater.rs crates/engine/src/subsystems/glitch.rs c\u2026\n- Bash: {\"command\": \"cd crates/cards/src/scripts; grep -rlE \\\"\\\\b(lock|unlock|lock_played_zone|lock_random_zone|lock_\\\\w+|unlock_\\\\w+)\\\\(\\\" . | sort; for f in meditative/c027_clip_farming_lawyer.rs meditativ\u2026\n- Bash: {\"command\": \"grep -n \\\"delayed\\\" crates/engine/src/view_for.rs crates/engine/src/redact.rs crates/ai/src/*.rs 2>/dev/null | cut -c1-200 | head -60; grep -rn \\\"pub fn redact\\\" crates/ | head; sed -n 2\u2026\n- Bash: {\"command\": \"sed -n 780,840p crates/ai/src/observe.rs; grep -n \\\"fn activation_prices\\\" -B12 -A110 crates/ai/src/evaluate.rs; grep -n \\\"\\\\.activations\\\\b\\\\|activation_price\\\\b\\\\|activation_worth\\\\|w\\\u2026\n- Bash: {\"command\": \"grep -rnE \\\"\\\\\\\"zones\\\\\\\"\\\" crates/cards/src/scripts crates/engine/src --include=*.rs | grep -v \\\"test\\\\|assert\\\" | head -20; sed -n 1540,1570p crates/ai/src/simulate.rs; sed -n 1905,193\u2026\n- Bash: {\"command\": \"sed -n 30,75p training/improve.md; sed -n 2210,2262p crates/ai/src/config.rs; sed -n 3200,3225p crates/ai/src/config.rs; cat spec/pending/9573.md spec/pending/9522.md | cut -c1-900; ls s\u2026\n- Bash: {\"command\": \"grep -rln \\\"UnlockArgs\\\\|unlock_random_zone\\\\|unlock_all\\\\|unlock_slots\\\" crates/cards/src crates/engine/src; sed -n 1,100p crates/cards/src/scripts/vainglorious/c126_entrench.rs; grep -\u2026\n- Bash: {\"command\": \"sed -n 4080,4130p crates/ai/src/config.rs; sed -n 3860,3920p crates/ai/src/config.rs; sed -n 885,935p crates/ai/src/evaluate.rs; grep -n \\\"MARGIN\\\\|MIN_GAIN\\\\|EPSILON\\\\|TIE\\\" crates/ai/s\u2026\n- Bash: {\"command\": \"sed -n 1,30p spec/README.md | cut -c1-900; grep -n -i \\\"pending\\\\|amend\\\" spec/README.md | cut -c1-600 | head -20; cat spec/rulings/R9458000.md | head -12; cat spec/pending/9458.md; grep\u2026\n- Bash: {\"command\": \"git show --stat=150 --format=%s 92145bf06 d74e03e4a | cat; sed -n 21p spec/09-architecture/9.9-practice-ai.md | grep -o \\\".\\\\{500\\\\}R5353000.\\\\{300\\\\}\\\"; sed -n 100,150p crates/cards/src\u2026\n- Bash: {\"command\": \"sed -n 700,735p crates/ai/src/config.rs; grep -n \\\"vainglorious-126\\\" crates/ai/src/config.rs crates/ai/src/shadow_ban.rs; sed -n 60,82p crates/cards/src/scripts/vainglorious/c126_entren\u2026\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-9571/.bot-plan.md\", \"content\": \"## Goal\\n\\nTwo corrections to the issue:\\n\\n- **Only the opponent's Locks are priced; proposal step 4 is left out.** T\u2026\n- Bash: {\"command\": \"grep -n \\\"features\\\\|testkit\\\\|\\\\[\\\\[test\\\\]\\\\]\\\\|name =\\\" crates/ai/Cargo.toml; git status --short; grep -n \\\"steps\\\\?.*UNLOCK\\\\|\\\\\\\"unlock\\\\\\\"\\\" -r crates/cards/src/scripts crates/engi\u2026\n- Bash: {\"command\": \"python3 - <<'E'\\np='.bot-plan.md';s=open(p).read()\\na=\\\" (use the feature flags the crate's README gives if it needs any)\\\"\\nb=\\\"keep the lowest that passes them all and still passes whe\u2026\n- said: <!-- bot: {\"difficulty\": \"hard\", \"why\": \"Rule line 2, the AI: it adds a lasting-Lock term and weight to the evaluation in crates/ai/src/, which changes the AI's decisions\"} -->"
       },
-      "hold": {
-        "ends": "2026-12-27T18:03:35Z",
-        "lifted": "2026-12-27T16:31:16Z",
-        "owner": "claude-3",
-        "since": "2026-12-27T16:03:35Z",
-        "until": "2026-12-27T16:30:00Z",
-        "why": "it refused a call"
-      },
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
-      "owner": "claude-3",
-      "owner_since": "2026-12-27T12:43:04Z",
-      "owner_why": "it plans it",
+      "live": "building",
+      "owner": "claude-6",
+      "owner_since": "2026-12-27T19:13:44Z",
+      "owner_why": "handed off from `claude-3`: `claude-3` is busy: its lanes are all taken",
       "pending_request": false,
       "planned_at": "2026-12-27T12:48:26Z",
       "planned_by": "`claude-3` (claude, `opus`, strong)",
       "planned_by_id": "claude-3",
       "planned_model": "opus",
       "planned_tier": "strong",
-      "provider": "claude-3",
+      "provider": "claude-6",
       "queued_at": "2026-12-27T10:10:59Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "52110277212",
+      "run_id": "pending:22902e69-1798398779",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-27T12:43:04Z",
+      "started_at": "2026-12-27T19:13:44Z",
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": [],
@@ -41773,9 +41765,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-27T19:12:47Z",
+    "at": "2026-12-27T19:13:44Z",
     "url": "",
-    "what": "review #9696 on claude-3"
+    "what": "build #9571 on claude-6"
   },
   "last_sweep": {
     "at": "2026-12-27T18:59:18Z",
