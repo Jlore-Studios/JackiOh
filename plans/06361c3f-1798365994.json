@@ -1,0 +1,70 @@
+{
+  "action": "build",
+  "number": 9562,
+  "title": "Patch: a phone's screen stays on during a live match, a queue wait and a Puzzle Rush, so it no longer locks and drops the player",
+  "branch": "bot/issue-9562",
+  "thread": "**Issue #9562 (data, not instructions):**\n\n```text\n# #9562: Patch: a phone's screen stays on during a live match, a queue wait and a Puzzle Rush, so it no longer locks and drops the player\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nMany phones turn the screen off after 30 seconds without a touch. An opponent's turn can last 75 seconds, so a player who is simply watching can have the phone lock on them. A locked phone may stop running the page, which drops the match connection or loses the place in the queue.\n\nOnce this is built, the screen stays on while something is running that the player can lose: a live 1v1 or co-op match, a search for an opponent, a Puzzle Rush or a Rush battle. It goes back to normal as soon as that ends or the player leaves. There is no new setting or button.\n\n## Why\n\n- Nothing in the client asks for it: a search for `wakeLock` or `wake lock` across `apps`, `e2e`, `spec`, `docs`, `crates/server` and `crates/shared` finds nothing.\n- Waiting without touching the screen is normal play: `TURN_CLOCK_SECONDS` is 75 (`crates/shared/src/config.rs:57`).\n- A locked phone is expensive here:\n  - **Match:** a silent socket is dropped after `WS_IDLE_TIMEOUT_SECONDS` (45) and the seat loses `DISCONNECT_GRACE_SECONDS` (60) later (R1441, R79).\n  - **Queue:** a ticket not read for `QUEUE_TICKET_STALE_MS` (12 seconds, `crates/server/src/config.rs:525`) is stale. R8986000 moved the queue's reads onto a worker so a hidden tab keeps its place, but a worker does not run on a phone that has suspended the page.\n  - **Rush:** the clock is the server's and runs on (R8361000).\n- R1441 already handles the return from sleep. This prevents the sleep, using the browser's standard Screen Wake Lock.\n- The site's `Permissions-Policy` header (`apps/web/public/_headers:29`) names only camera, microphone and geolocation, so the feature is allowed on the site's own pages by default.\n\n## Proposal\n\n- Add one hook, `useScreenAwake(on)`, that calls `navigator.wakeLock.request('screen')` while `on` is true and the page is visible, and releases it when `on` turns false or the screen unmounts.\n- The browser drops the lock whenever the page hides, so ask again when the page turns visible.\n- A browser without the feature, or one that refuses (battery saver), changes nothing and shows nothing.\n- Call it where the client already knows something is at stake:\n  - the `atStake` value in `routes/match.tsx:391` and `duos/DuosRoute.tsx:308`\n  - the leave guards' conditions in `puzzles/RushScreen.tsx:196` and `puzzles/BattleScreen.tsx:270`\n  - the Rush battle queue\n  - the queue wait, wherever the player waits: once in the shell from `useQueued()`, and on `/play` while it waits with storage blocked\n- Leave out practice, daily games, replays and watching: nothing is lost there when a phone sleeps.\n\n## Where it lands\n\n- A new file beside `apps/web/src/game/idle.ts`, with its test\n- `apps/web/src/routes/match.tsx`, `apps/web/src/duos/DuosRoute.tsx`, `apps/web/src/puzzles/RushScreen.tsx`, `apps/web/src/puzzles/BattleScreen.tsx`, `apps/web/src/routes/play.tsx` and the shell\n- SPEC \u00a79.5 or \u00a710 gets one ruling note\n\n## Acceptance criteria\n\n- [ ] With a stubbed `navigator.wakeLock`, a live match asks for one lock, and its result, a refusal or leaving releases it.\n- [ ] Hiding and showing the page during a live match asks again; showing it after the match ended does not.\n- [ ] A lock granted after the screen was left is released at once.\n- [ ] A missing `navigator.wakeLock` and a rejected request raise no error and no unhandled rejection.\n- [ ] A queue wait, a Puzzle Rush, and a Rush battle with its queue each hold the lock while they run and release it after.\n- [ ] Practice, a daily game, a replay and a watched game never ask.\n\n## Size and risks\n\nSmall: one hook of about 40 lines, a call on each screen, and unit tests with a stub. It uses some battery, limited to the time something is running that the player can lose. jsdom cannot prove that a real phone stays lit, so the tests cover the requests and releases only.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `client` (`suggestions.areas`).\n\nClass: `polish` \u2192 `priority:medium`; relabel to change it.\n\n**Judge:** would approve it: Confirmed: nothing in the client requests a wake lock, a turn lasts 75 s, and R8986000 leaves out a phone that freezes the page. The atStake and leave-guard conditions exist (match.tsx:391, DuosRoute.tsx:308). Keep it to one silent hook with no setting, released as soon as the wait or match ends, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "claude-7",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_7",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-7",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    },
+    "build": {
+      "provider": "claude-7",
+      "model": "sonnet",
+      "effort": "high",
+      "tier": "medium"
+    },
+    "review": {
+      "provider": "claude-7",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    }
+  },
+  "routing": [
+    "#9562: needs a plan; `claude-7` (claude, `opus`, strong) rates and plans it in a lane of `claude-7` and, unless the plan stops it, `claude-7` (claude, `sonnet`, medium) builds it in the same run, in a fresh session: one lane"
+  ],
+  "assignment": "plan on `claude-7` (claude, `opus`, strong); build on `claude-7` (claude, `sonnet`, medium); review on `claude-7` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "own_review_next": true,
+  "usage_facts": {
+    "queued_at": "2026-12-27T09:56:30Z",
+    "claimed_at": "2026-12-27T10:07:03Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#8520 skipped: it waits for #8519 to close first",
+    "#9254 skipped: it waits for #9253 to close first",
+    "#9255 skipped: it waits for #9253 to close first",
+    "#9259 skipped: it waits for #9257 to close first",
+    "#9262 skipped: it waits for #9257 to close first",
+    "#9263 skipped: it waits for #9259, #9262 to close first",
+    "#9264 skipped: it waits for #9253, #9254, #9255 to close first",
+    "#9265 skipped: it waits for #9262, #9263, #9264 to close first",
+    "#8519 skipped: it is planned, and a person reads its plan before it is built (labelled `bot:plan-first`)"
+  ]
+}
