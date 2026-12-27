@@ -36904,6 +36904,13 @@
     "9560": {
       "action": "build",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-27T11:12:20Z",
+        "difficulty": "medium",
+        "provider": "claude-1",
+        "tier": "strong",
+        "why": "No line of the rule holds: four files in crates/tools (test scanners, the golden recorder's loop split, a steer test, one doc comment), no engine rules, AI, cross-crate design or migration"
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
