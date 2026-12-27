@@ -15,12 +15,12 @@ const SRC = join(dirname(fileURLToPath(import.meta.url)), "..");
 const NOT_STORAGE_READS: Readonly<Record<string, string>> = {
   "net/storage.ts": "the shared reader itself",
   "auth/claims.ts": "base64url JWT claims",
-  "settings/ChangeEmail.tsx": "base64url JWT claims",
   "duos/socket.ts": "socket frames, with their own error taxonomy",
   "game/net.ts": "socket frames, with their own error taxonomy",
   "together/socialSocket.ts": "socket frames, with their own error taxonomy",
   "net/api.ts": "HTTP response bodies",
   "net/auth.ts": "HTTP response bodies",
+  "net/amplifyAuth.ts": "HTTP response bodies and headers",
   "replay/download.ts": "replay files, with their ReplayFailure kinds",
   "wasm/index.ts": "the engine bundle",
   "game/Card.tsx": "drag MIME decoding",

@@ -6619,6 +6619,45 @@ mod i21 {
         );
     }
 
+    /// R9157006 (handicapped fuzz seed 1314): the bulwark's turns ran out before the step did, so none stands
+    /// at its end; the zones around where Lyra arrived were Vanilla from her option on.
+    #[test]
+    fn r9157006_a_bulwark_spent_before_the_step_ends_frees_the_zones_around_it_too() {
+        let (state, id) = immune_board("r9157006-spent");
+        let slot = slot_of(&state, find_instance(&state, &id).expect("the Unit")).expect("its zone");
+        let after = moved(&state, &id, OffFieldZone::Exile);
+        let raised = |player: PlayerId, row: &str, lane: i32| -> [GameEvent; 2] {
+            [
+                json_as(json!({
+                    "type": "summoned", "player": player, "instanceId": "lyra", "defId": PLAIN,
+                    "row": row, "lane": lane,
+                })),
+                json_as(json!({
+                    "type": "heroicOption", "player": player, "instanceId": "lyra", "defId": PLAIN,
+                    "option": "brightBulwark",
+                })),
+            ]
+        };
+        let foe = if slot.player == P1 { P2 } else { P1 };
+        for (player, row, lane, lawful) in [
+            (slot.player, "units", slot.lane + 1, true),
+            (slot.player, "backrow", slot.lane, true),
+            (foe, "units", slot.lane + 1, true),
+            (slot.player, "units", slot.lane + 2, false),
+            (foe, "backrow", slot.lane, false),
+        ] {
+            let [arrives, option] = raised(player, row, lane);
+            let found = i21(&state, &[arrives, option, marker(SPELL), exiled(&id)], &after);
+            assert_eq!(found.is_empty(), lawful, "{player:?} {row} {lane}: {found:?}");
+        }
+        let [arrives, option] = raised(slot.player, "units", slot.lane + 1);
+        only(
+            &i21(&state, &[arrives, marker(SPELL), exiled(&id), option], &after),
+            &id,
+            &["I21", "exiled"],
+        );
+    }
+
     /// R5575004 (handicapped fuzz seed 2603): a Spell after the turn start ending a timed grant of Immune to
     /// Spells (FvH #7 Whimsy!) is no reach; before it, or on a Unit immune by its own keyword, it is.
     #[test]

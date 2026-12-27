@@ -334,7 +334,8 @@ for file in $files; do
     crates/server/* | crates/tools/* | crates/scans/* | crates/*/README.md) ;;
     crates/engine/tests/* | crates/cards/tests/* | crates/ai/tests/* | crates/wasm/tests/* | crates/shared/tests/*) ;;
     training/file-day.sh | training/file-production.sh | training/file-staging.sh | training/gather-due.sh | training/gather-alert.sh) on web ;;
-    infra/cloudflare.json) on web ;;
+    # apps/edge's amplify.test.ts holds it to the pages' and the server's settings (#9324).
+    infra/cloudflare.json | infra/amplify/amplify.jsonc) on web ;;
     docs/* | training/* | reviews/* | analysis/* | infra/*) ;;
     SPEC.md | BUILD.md | REVIEW.md | README.md | ARCHITECTURE-CCG.md | JackiOh_*.md) ;;
     scripts/fuzz-slice.sh | scripts/comments-go.go | scripts/pool-probe.sh | \
