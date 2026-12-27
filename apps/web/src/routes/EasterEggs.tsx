@@ -9,7 +9,7 @@ import { createPortal } from "react-dom";
 
 import type { CardDef } from "@jackioh/shared";
 
-import { chineseName, drawnInChinese } from "../cards/chinese.ts";
+import { readerName } from "../cards/chinese.ts";
 import { Dialog } from "../game/Dialog.tsx";
 import { formatNumber, t, useLocale } from "../i18n/i18n.ts";
 import type { Account } from "../net/gate.ts";
@@ -36,10 +36,6 @@ export function isDevAccount(account: Account): boolean {
 export function eggOddsWords(odds: EggOdds | null): string {
   if (odds === null) return t("Always, by its rule");
   return t("{chances} in {outOf}", { chances: formatNumber(odds.chances), outOf: formatNumber(odds.outOf) });
-}
-
-function readerName(def: CardDef): string {
-  return drawnInChinese(false) ? chineseName(def.id, def.name, def) : def.name;
 }
 
 function EggEntry({

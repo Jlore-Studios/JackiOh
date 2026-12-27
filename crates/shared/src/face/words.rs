@@ -1,46 +1,64 @@
 //! The reader's words: `t()`, as the web's `i18n.ts` did it for a face. The English stays the key; a
-//! language is a dictionary compiled in (`data/zh-CN.json`, English sentence to words); English needs none.
+//! language is a dictionary, Chinese's compiled in (`data/zh-CN.json`, English sentence to words) and any other's
+//! handed in (`language.rs`); English needs none.
 //! The engine's sentences arrive complete from Rust (a quest's goal, an aura), so a key holding `{name}`
 //! tokens also matches a finished sentence, each value looked up in turn.
 
 use super::data::{ZH_CN, ZH_CN_PATTERNS, find};
+use super::language::{Language, Tongue};
+use super::pattern_keys::own_words;
 use super::types::Locale;
 
+/// The fewest words of its own a captured value holds to count as a sentence no entry translates (R9596000).
+const SENTENCE_WORDS: usize = 2;
+
 #[derive(Clone, Copy, Debug)]
-pub struct Words {
+pub struct Words<'l> {
     pub locale: Locale,
+    /// R9596000: the reader's, where it is not compiled in and its host has loaded it.
+    pub language: Option<&'l Language>,
 }
 
 pub type Param<'a> = (&'a str, String);
 
-impl Words {
-    pub fn new(locale: Locale) -> Words {
-        Words { locale }
+impl<'l> Words<'l> {
+    /// A compiled-in language's words; English for any other.
+    pub fn new(locale: Locale) -> Words<'l> {
+        Words {
+            locale,
+            language: None,
+        }
     }
 
-    /// Whether the reader reads Simplified Chinese (R711000).
-    pub fn is_zh_cn(self) -> bool {
-        self.locale == Locale::ZhCn
+    /// R9596000: `locale`'s words, from `language` when it is that locale's.
+    pub fn of(locale: Locale, language: Option<&'l Language>) -> Words<'l> {
+        Words {
+            locale,
+            language: language
+                .filter(|own| own.locale == locale && !matches!(locale, Locale::En | Locale::ZhCn)),
+        }
     }
 
-    /// R711000: whether a card is drawn from the Chinese table: flagged by the view, or the reader reads it.
-    pub fn drawn_in_chinese(self, flagged: bool) -> bool {
-        flagged || self.is_zh_cn()
+    /// The words the reader's cards are drawn in (R711000); a card the view flags is Chinese to every reader
+    /// (R1301).
+    pub fn tongue(self, flagged: bool) -> Tongue<'l> {
+        match self.language {
+            _ if flagged || self.locale == Locale::ZhCn => Tongue::Chinese,
+            Some(own) => Tongue::Other(own),
+            None => Tongue::English,
+        }
     }
 
-    fn entry(self, english: &str) -> Option<&'static str> {
+    pub fn entry(self, english: &str) -> Option<&'l str> {
         match self.locale {
-            Locale::En => None,
             Locale::ZhCn => find(ZH_CN, english).copied(),
+            _ => self.language?.sentence(english),
         }
     }
 
     pub fn say(self, english: &str) -> String {
         if let Some(found) = self.entry(english) {
             return found.to_string();
-        }
-        if self.locale == Locale::En {
-            return english.to_string();
         }
         self.matched(english).unwrap_or_else(|| english.to_string())
     }
@@ -53,20 +71,35 @@ impl Words {
     }
 
     /// A `{name}` key that matches a complete English sentence looks each value up in turn; values are
-    /// shorter than the sentence, so the lookup ends.
+    /// shorter than the sentence, so the lookup ends. R9596000: in a `Language`, a value that is a sentence
+    /// with no entry leaves the whole in English, so none reads half translated.
     fn matched(self, english: &str) -> Option<String> {
+        if self.locale == Locale::ZhCn {
+            return self.matched_among(ZH_CN_PATTERNS.iter().copied(), english);
+        }
+        self.matched_among(self.language?.patterns.iter().map(String::as_str), english)
+    }
+
+    fn matched_among<'k>(self, keys: impl Iterator<Item = &'k str>, english: &str) -> Option<String> {
         let text: Vec<char> = english.chars().collect();
-        for key in ZH_CN_PATTERNS {
+        for key in keys {
             let pattern = Pattern::of(key);
             let Some(values) = pattern.matches(&text) else {
                 continue;
             };
-            let entry = find(ZH_CN, key)?;
-            let values: Vec<Param<'_>> = values
-                .into_iter()
-                .map(|(name, value)| (name, self.say(&value)))
-                .collect();
-            return Some(fill(entry, &values));
+            let entry = self.entry(key)?;
+            let mut said: Vec<Param<'_>> = Vec::with_capacity(values.len());
+            for (name, value) in values {
+                let own = self
+                    .entry(&value)
+                    .map(str::to_string)
+                    .or_else(|| self.matched(&value));
+                if own.is_none() && self.language.is_some() && own_words(&value) >= SENTENCE_WORDS {
+                    return None;
+                }
+                said.push((name, own.unwrap_or(value)));
+            }
+            return Some(fill(entry, &said));
         }
         None
     }

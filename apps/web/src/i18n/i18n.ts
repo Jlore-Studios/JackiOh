@@ -2,10 +2,11 @@
 // user-visible sentence goes through. Presentation only (rule 7): no rule reads it, and nothing about it reaches the engine, the wire or the server.
 // The English stays inline in `t()` and reads as itself where the language has no entry. The engine's and the server's English arrives complete
 // from Rust, so a key holding `{name}` tokens also matches a filled-in sentence. A language is one `<tag>.json`, its card tables and one line of
-// LOCALES, loaded on demand. Only the language button writes the choice down, never the browser's pick. The button stays until the device settles (R1916000).
+// LOCALES, loaded on demand; apps/web/README.md (Internationalisation) lists the steps, R9596000 the rules. Only the language button writes the choice down, never the browser's pick. The button stays until the device settles (R1916000).
 // Never call `t()` at module scope: it would freeze the language the module loaded in.
 
 import { useSyncExternalStore } from "react";
+import type { Locale as FaceLocale } from "../wire/generated/Locale.ts";
 import { getStored, getStoredRaw, removeStored, setStored } from "../net/storage.ts";
 
 export type PluralEntry = Partial<Record<Intl.LDMLPluralRule, string>> & { other: string };
@@ -21,11 +22,20 @@ type LocaleSpec = {
   short: string;
   load: () => Promise<Dictionary>;
   day: Intl.DateTimeFormatOptions;
+  /** The starts of the browser's tags that mean this language; the longest one that fits a tag wins (R9596000). */
+  matches: readonly string[];
+  /** R9596000: not finished, so nothing offers, matches, switches to or stores it. */
+  hidden?: true;
 };
 
-/** Every language the client reads, in the order the button cycles them. */
+/** R9596000: a language read from its data alone (languages.ts); an `import()`, so an English bundle carries none. */
+function fromData(tag: Locale): () => Promise<Dictionary> {
+  return () => import("./languages.ts").then((mod) => mod.loadLanguage(tag));
+}
+
+/** Every language there is, in the order the button cycles those that are not hidden. */
 export const LOCALES = {
-  en: { name: "English", short: "EN", load: () => Promise.resolve({}), day: { dateStyle: "medium" } },
+  en: { name: "English", short: "EN", load: () => Promise.resolve({}), day: { dateStyle: "medium" }, matches: ["en"] },
   "zh-CN": {
     name: "简体中文",
     short: "中文",
@@ -39,10 +49,27 @@ export const LOCALES = {
       return dictionary.default;
     },
     day: { year: "numeric", month: "long", day: "numeric" },
+    matches: ["zh"],
   },
-} as const satisfies Record<string, LocaleSpec>;
+  es: { name: "Español", short: "ES", load: fromData("es"), day: { dateStyle: "medium" }, matches: ["es"], hidden: true },
+  "pt-BR": { name: "Português (Brasil)", short: "PT", load: fromData("pt-BR"), day: { dateStyle: "medium" }, matches: ["pt"], hidden: true },
+  id: { name: "Bahasa Indonesia", short: "ID", load: fromData("id"), day: { dateStyle: "medium" }, matches: ["id", "in"], hidden: true },
+  "zh-TW": {
+    name: "繁體中文",
+    short: "繁中",
+    load: fromData("zh-TW"),
+    day: { year: "numeric", month: "long", day: "numeric" },
+    matches: ["zh-tw", "zh-hk", "zh-mo", "zh-hant"],
+    hidden: true,
+  },
+  ko: { name: "한국어", short: "한국어", load: fromData("ko"), day: { dateStyle: "medium" }, matches: ["ko"], hidden: true },
+  th: { name: "ไทย", short: "ไทย", load: fromData("th"), day: { dateStyle: "medium" }, matches: ["th"], hidden: true },
+  vi: { name: "Tiếng Việt", short: "VI", load: fromData("vi"), day: { dateStyle: "medium" }, matches: ["vi"], hidden: true },
+  tr: { name: "Türkçe", short: "TR", load: fromData("tr"), day: { dateStyle: "medium" }, matches: ["tr"], hidden: true },
+} as const satisfies Record<Locale, LocaleSpec>;
 
-export type Locale = keyof typeof LOCALES;
+/** The tags `crates/shared`'s faces and game log are drawn in. */
+export type Locale = FaceLocale;
 
 export const DEFAULT_LOCALE: Locale = "en";
 
@@ -53,20 +80,33 @@ export const LOCALE_VISITS_STORAGE_KEY = "jackioh.locale.settledVisits";
 /** Boots with no language change after which the device has settled and the language button leaves (R1916000). */
 export const LANGUAGE_SETTLED_VISITS = 3;
 
-const LOCALE_TAGS = Object.keys(LOCALES) as Locale[];
-
-export function parseLocale(raw: unknown): Locale | null {
-  return LOCALE_TAGS.find((tag) => tag === raw) ?? null;
+function specOf(tag: Locale): LocaleSpec {
+  return LOCALES[tag];
 }
 
-export function bestLocale(languages: readonly string[]): Locale {
+/** Every language a reader may pick, in the button's order (R9596000). */
+export const SHOWN_LOCALES: readonly Locale[] = (Object.keys(LOCALES) as Locale[]).filter((tag) => specOf(tag).hidden !== true);
+
+/** The shown language `raw` names; a hidden one, stored by an older build or by hand, is none. */
+export function parseLocale(raw: unknown): Locale | null {
+  return SHOWN_LOCALES.find((tag) => tag === raw) ?? null;
+}
+
+/** The first of the browser's `languages` that one of `offered` reads. */
+export function bestLocale(languages: readonly string[], offered: readonly Locale[] = SHOWN_LOCALES): Locale {
   for (const language of languages) {
     const lower = language.toLowerCase();
-    const exact = LOCALE_TAGS.find((tag) => tag.toLowerCase() === lower);
-    if (exact !== undefined) return exact;
-    const primary = lower.split("-")[0];
-    const near = LOCALE_TAGS.find((tag) => tag.toLowerCase().split("-")[0] === primary);
-    if (near !== undefined) return near;
+    let best: Locale | null = null;
+    let longest = 0;
+    for (const tag of offered) {
+      for (const start of specOf(tag).matches) {
+        if (start.length > longest && (lower === start || lower.startsWith(`${start}-`))) {
+          best = tag;
+          longest = start.length;
+        }
+      }
+    }
+    if (best !== null) return best;
   }
   return DEFAULT_LOCALE;
 }
@@ -119,7 +159,7 @@ function patternsOf(dictionary: Dictionary): Pattern[] {
     }
     // A key with fewer than two words of its own ("{n} cards") would half-translate any sentence that
     // ends the same way, so it answers only its own calls, unless each of its tokens is in parentheses.
-    const own = (key.replace(TOKEN, " ").match(/\p{L}+/gu) ?? []).length;
+    const own = (key.replace(TOKEN, " ").match(WORD) ?? []).length;
     if (names.length > 0 && (own >= MIN_PATTERN_WORDS || (enclosed && own > 0))) {
       const regex = new RegExp(`^${source}${escapeRegex(key.slice(last))}$`, "s");
       patterns.push({ key, names, regex, literal: key.replace(TOKEN, "").length });
@@ -190,22 +230,63 @@ function numberFormat(options: Intl.NumberFormatOptions | undefined): Intl.Numbe
   return numberFormats.get(formatKey(tag, options), () => new Intl.NumberFormat(tag, options));
 }
 
+/** A number that separates every group and its decimals, to learn a language's separators from. */
+const SEPARATED_NUMBER = 12345.6;
+
+/** The number a sentence's value is: as given, or as `formatNumber` wrote it ("1.000" is a thousand in Spanish); NaN when none. */
+function numberIn(value: string | number | undefined, locale: Locale): number {
+  if (typeof value !== "string") return value ?? Number.NaN;
+  let digits = value.trim();
+  const tag = locale === DEFAULT_LOCALE ? undefined : locale;
+  for (const part of numberFormats.get(formatKey(tag, undefined), () => new Intl.NumberFormat(tag)).formatToParts(SEPARATED_NUMBER)) {
+    if (part.type === "group") digits = digits.replaceAll(part.value, "");
+    if (part.type === "decimal") digits = digits.replace(part.value, ".");
+  }
+  return digits === "" ? Number.NaN : Number(digits);
+}
+
+/** What a plural entry counts: `count`, or the only number the sentence holds when it names it otherwise (R9596000). */
+function countIn(params: Params | undefined, locale: Locale): number {
+  if (params === undefined) return Number.NaN;
+  if (Object.hasOwn(params, "count")) return numberIn(params["count"], locale);
+  const numbers = Object.values(params)
+    .map((value) => numberIn(value, locale))
+    .filter((value) => !Number.isNaN(value));
+  return numbers.length === 1 ? (numbers[0] ?? Number.NaN) : Number.NaN;
+}
+
 export function words(entry: Entry, locale: Locale, params: Params | undefined): string {
   if (typeof entry === "string") return entry;
   const rules = pluralRules.get(locale, () => new Intl.PluralRules(locale));
-  return entry[rules.select(Number(params?.["count"]))] ?? entry.other;
+  return entry[rules.select(countIn(params, locale))] ?? entry.other;
 }
 
-/** When a `{name}` key matches a complete English sentence, each value is looked up in turn, as the engine nests its sentences; a value is shorter than its sentence, so the lookup ends. */
+const WORD = /\p{L}+/gu;
+
+/** The fewest words a value holds to be a sentence of its own, as `crates/shared/src/face/words.rs` has it. */
+const SENTENCE_WORDS = 2;
+
+/** Whether `english` is a sentence the language has no words for. Chinese keeps the reading it always had (R9596000). */
+function untranslated(english: string, own: string): boolean {
+  return state.locale !== "zh-CN" && own === english && (english.match(WORD) ?? []).length >= SENTENCE_WORDS;
+}
+
+/**
+ * When a `{name}` key matches a complete English sentence, each value is looked up in turn, as the engine nests its sentences; a value is
+ * shorter than its sentence, so the lookup ends. R9596000: a value that is a sentence with no words of its own leaves the whole in English.
+ */
 function matched(english: string): string | null {
   state.patterns ??= patternsOf(state.dictionary);
   for (const pattern of state.patterns) {
     const found = pattern.regex.exec(english);
     if (found === null) continue;
     const values: Record<string, string> = {};
-    pattern.names.forEach((name, index) => {
-      values[name] = t(found[index + 1] ?? "");
-    });
+    for (const [index, name] of pattern.names.entries()) {
+      const value = found[index + 1] ?? "";
+      const own = t(value);
+      if (untranslated(value, own)) return null;
+      values[name] = own;
+    }
     const entry = state.dictionary[pattern.key];
     return entry === undefined ? null : fill(words(entry, state.locale, values), values);
   }
@@ -431,7 +512,7 @@ function loadWithin(locale: Locale): Promise<Dictionary> {
     const timer = setTimeout(() => {
       reject(new LocaleLoadTimeout());
     }, LOCALE_LOAD_TIMEOUT_MS);
-    LOCALES[locale]
+    specOf(locale)
       .load()
       .then(resolve, reject)
       .finally(() => {
@@ -446,11 +527,12 @@ function loadWithin(locale: Locale): Promise<Dictionary> {
  * language to keep.
  */
 async function apply(locale: Locale, remember: boolean, deadline: boolean): Promise<Locale> {
+  if (!SHOWN_LOCALES.includes(locale)) return state.locale;
   const mine = ++latest;
   setSwitch(deadline ? { switching: locale, failed: null } : IDLE_SWITCH);
   let dictionary: Dictionary;
   try {
-    dictionary = await (deadline ? loadWithin(locale) : LOCALES[locale].load());
+    dictionary = await (deadline ? loadWithin(locale) : specOf(locale).load());
   } catch {
     // The dictionary's chunk did not arrive (offline, or too late): the language stays as it was, and says so.
     if (deadline && mine === latest) setSwitch({ switching: null, failed: locale });
@@ -502,7 +584,19 @@ export function resetLocale(): Promise<Locale> {
 }
 
 export function nextLocale(locale: Locale): Locale {
-  return LOCALE_TAGS[(LOCALE_TAGS.indexOf(locale) + 1) % LOCALE_TAGS.length] ?? DEFAULT_LOCALE;
+  return SHOWN_LOCALES[(SHOWN_LOCALES.indexOf(locale) + 1) % SHOWN_LOCALES.length] ?? DEFAULT_LOCALE;
+}
+
+/** `text` opening with a capital, by the reader's own letters (a Turkish "i" opens as "İ"). */
+export function openingCapital(text: string): string {
+  const first = [...text][0] ?? "";
+  return first.toLocaleUpperCase(state.locale) + text.slice(first.length);
+}
+
+/** `text` opening with a small letter, by the reader's own letters. */
+export function openingSmall(text: string): string {
+  const first = [...text][0] ?? "";
+  return first.toLocaleLowerCase(state.locale) + text.slice(first.length);
 }
 
 /** The language tag numbers and moments are written in: the reader's, or for English the browser's own. */
@@ -593,7 +687,7 @@ export function formatMonthName(month: number, locale: string): string {
 export function formatDay(iso: string): string {
   const at = new Date(`${iso}T00:00:00Z`);
   if (Number.isNaN(at.getTime())) return iso;
-  const options: Intl.DateTimeFormatOptions = { ...LOCALES[state.locale].day, timeZone: "UTC" };
+  const options: Intl.DateTimeFormatOptions = { ...specOf(state.locale).day, timeZone: "UTC" };
   const tag = formatTag();
   return dayFormats.get(formatKey(tag, options), () => new Intl.DateTimeFormat(tag, options)).format(at);
 }

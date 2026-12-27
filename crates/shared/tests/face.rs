@@ -3,7 +3,9 @@
 use jackioh_engine::catalog::registered_catalog;
 use jackioh_engine::wire::PlayerId;
 use jackioh_engine::wire::{Keyword, KeywordKind, keyword_key};
-use jackioh_shared::face::{FaceAnswer, FaceCall, FaceModel, Locale, Span, apply};
+use jackioh_shared::face::{
+    FaceAnswer, FaceCall, FaceModel, Language, Locale, Span, Tongue, apply, apply_in,
+};
 use serde_json::{Value, json};
 
 fn ready() {
@@ -26,6 +28,7 @@ fn locale_name(locale: Locale) -> &'static str {
     match locale {
         Locale::En => "en",
         Locale::ZhCn => "zh-CN",
+        other => panic!("{other:?} is not compiled in"),
     }
 }
 
@@ -123,7 +126,7 @@ fn every_catalog_card_has_a_face_in_both_locales_whose_spans_say_its_text() {
                         },
                         None,
                     );
-                    let filled = jackioh_shared::face::heroic::shown_text(&filled, &[]);
+                    let filled = jackioh_shared::face::heroic::shown_text(&filled, &[], Tongue::English);
                     assert_eq!(face.text.full, filled, "{id}: {written}");
                     assert_eq!(face.name, def.name, "{id}");
                 }
@@ -1648,15 +1651,15 @@ fn r5722000_a_self_explanatory_term_is_bold_but_has_no_glossary_line() {
         assert!(!row.tip, "{id} has no tooltip");
         let text: Vec<char> = row.label.chars().collect();
         assert_eq!(terms_in(&text), vec![id], "{id} is still matched, so bold");
-        for in_chinese in [false, true] {
-            assert!(glossary_for(&text, &[], &[], in_chinese).is_empty(), "{id} has no line");
+        for tongue in [Tongue::English, Tongue::Chinese] {
+            assert!(glossary_for(&text, &[], &[], tongue).is_empty(), "{id} has no line");
         }
         assert!(!entry(id).expect("an entry").tip, "{id}");
     }
     for kind in [KeywordKind::CantAttack, KeywordKind::Untributable, KeywordKind::CantDefend] {
-        assert!(glossary_for(&[], &[kind], &[], false).is_empty(), "{kind:?}");
+        assert!(glossary_for(&[], &[kind], &[], Tongue::English).is_empty(), "{kind:?}");
     }
-    assert!(glossary_for(&[], &[], &["Buff".into(), "Nerf".into()], true).is_empty());
+    assert!(glossary_for(&[], &[], &["Buff".into(), "Nerf".into()], Tongue::Chinese).is_empty());
 }
 
 #[test]
@@ -1684,8 +1687,8 @@ fn r5722000_every_other_term_keeps_its_line_in_both_languages() {
     for id in keep {
         let row = row_of(id).unwrap_or_else(|| panic!("{id} is a glossary row"));
         let text: Vec<char> = row.label.chars().collect();
-        for in_chinese in [false, true] {
-            let entries = glossary_for(&text, &[], &[], in_chinese);
+        for tongue in [Tongue::English, Tongue::Chinese] {
+            let entries = glossary_for(&text, &[], &[], tongue);
             assert_eq!(entries.len(), 1, "{id}");
             assert_eq!(entries[0].id, id);
             assert!(entries[0].tip, "{id}");
@@ -1899,12 +1902,14 @@ fn r5865551_heroic_and_cast_on_discard_are_terms_and_heroic_power_stays_plain() 
     assert_eq!(terms_in(&chars("Cast on Discard")), vec!["Cast on Discard"]);
     // The name of #98 is no term, alone or beside the term.
     assert!(terms_in(&chars("Heroic Power")).is_empty());
-    assert!(glossary_for(&chars("Shuffle a Heroic Power into your deck."), &[], &[], false).is_empty());
+    assert!(
+        glossary_for(&chars("Shuffle a Heroic Power into your deck."), &[], &[], Tongue::English).is_empty()
+    );
     assert_eq!(terms_in(&chars("Add a random Heroic card and a Heroic Power to your hand.")), vec!["Heroic"]);
     for (id, chinese) in [("Heroic", "英勇"), ("Cast on Discard", "弃牌时施放")] {
-        let english = glossary_for(&chars(id), &[], &[], false);
+        let english = glossary_for(&chars(id), &[], &[], Tongue::English);
         assert_eq!(english.iter().map(|entry| entry.id.as_str()).collect::<Vec<_>>(), vec![id]);
-        let lines = glossary_for(&chars(id), &[], &[], true);
+        let lines = glossary_for(&chars(id), &[], &[], Tongue::Chinese);
         assert_eq!(lines.len(), 1, "{id}");
         assert_eq!(lines[0].label, chinese);
         assert!(!lines[0].rule.is_empty(), "{id}");
@@ -2387,4 +2392,122 @@ fn r5050000_the_miners_that_count_as_gear_are_the_catalogs() {
         .collect();
     miners.sort_unstable();
     assert_eq!(miners, jackioh_shared::face::fused::MINER_IDS);
+}
+
+/// R9596000: a made-up language's card words, under a tag whose own data is not read here.
+fn made_up() -> Language {
+    Language::parse(
+        r#"{
+            "locale": "pt-BR",
+            "terms": {
+                "types": { "Spell": "Magio" },
+                "fusedName": "{word} kunigita",
+                "radiantName": "{name} brila"
+            },
+            "sentences": { "{who} drew a {card} card": "{who} prenis karton {card}", "You": "Vi", "Quest complete": "" },
+            "cards": {
+                "core-001": { "name": "Granda D", "base": "Aŭro: +{attack}/+{armor}.", "radiant": "Aŭro: +{attack}/+{armor}." },
+                "core-019": { "name": "Meza Minaco", "base": "Moko" },
+                "classicplus-036": {
+                    "name": "Elvoki Ostojn",
+                    "base": "Miksu {count|Osta Ŝtormo|Ostaj Ŝtormoj}. +{paidCount}.",
+                    "radiant": "Miksu {count|Osta Ŝtormo brila|Ostaj Ŝtormoj brilaj}. +{paidCount}."
+                },
+                "classicplus-036-1": { "name": "Osta Ŝtormo" }
+            }
+        }"#,
+    )
+    .expect("a language")
+}
+
+fn in_made_up(source: Value) -> FaceModel {
+    ready();
+    let request: FaceCall =
+        serde_json::from_value(json!({ "call": "card", "locale": "pt-BR", "source": source }))
+            .expect("a FaceCall");
+    face_of(apply_in(&request, Some(&made_up())))
+}
+
+#[test]
+fn r9596000_a_flagged_card_is_simplified_chinese_to_every_reader() {
+    let read = in_made_up(json!({ "defId": "core-001", "radiant": false, "inPlay": {} }));
+    assert_eq!((read.name.as_str(), read.chinese), ("Granda D", None));
+    assert_eq!(read.english_name.as_deref(), Some("Big D-fender"), "the art is found by it");
+    let flagged = in_made_up(json!({ "defId": "core-001", "radiant": false, "chinese": true, "inPlay": {} }));
+    let chinese = in_play("core-001", false, Locale::En, json!({ "chinese": true }));
+    assert_eq!((flagged.name, flagged.chinese), (chinese.name, Some(true)));
+    assert_eq!(flagged.text, chinese.text);
+}
+
+#[test]
+fn r9596000_a_face_with_no_words_reads_in_english_whole_under_its_own_name() {
+    let base = in_made_up(json!({ "defId": "core-019", "radiant": false }));
+    assert_eq!(base.text.full, "Moko");
+    let radiant = in_made_up(json!({ "defId": "core-019", "radiant": true }));
+    let english = printed("core-019", true, Locale::En);
+    assert_eq!(radiant.name, "Meza Minaco");
+    assert_eq!(radiant.text, english.text, "words, bold terms and Radiant marks alike");
+    let missing = in_made_up(json!({ "defId": "core-020", "radiant": false }));
+    assert_eq!((missing.name.as_str(), missing.text.full.as_str()), ("Pointmaster", "Rush, First Strike"));
+    assert_eq!(missing.type_line, "Unit");
+}
+
+#[test]
+fn r9596000_a_text_agrees_with_its_number_and_links_the_cards_it_names() {
+    let face = |radiant: bool| in_made_up(json!({ "defId": "classicplus-036", "radiant": radiant }));
+    assert_eq!(face(false).type_line, "Magio");
+    let plain = in_made_up(
+        json!({ "defId": "classicplus-036", "radiant": false, "inPlay": { "params": { "count": 1 } } }),
+    );
+    fn link(spans: &[Span]) -> Option<(String, bool)> {
+        spans.iter().find_map(|span| match span {
+            Span::Card { def_id, radiant, .. } => Some((def_id.clone(), *radiant)),
+            Span::Mark { children, .. } => link(children),
+            _ => None,
+        })
+    }
+    let linked = |face: &FaceModel| link(&face.text.spans);
+    assert!(plain.text.full.starts_with("Miksu 1 Osta Ŝtormo."), "{}", plain.text.full);
+    assert_eq!(linked(&plain), Some(("classicplus-036-1".to_string(), false)));
+    let many = in_made_up(
+        json!({ "defId": "classicplus-036", "radiant": false, "inPlay": { "params": { "count": 2 } } }),
+    );
+    assert!(many.text.full.starts_with("Miksu 2 Ostaj Ŝtormoj."), "{}", many.text.full);
+    let radiant = in_made_up(
+        json!({ "defId": "classicplus-036", "radiant": true, "inPlay": { "params": { "count": 1 } } }),
+    );
+    assert_eq!(linked(&radiant), Some(("classicplus-036-1".to_string(), true)));
+}
+
+#[test]
+fn r9596000_a_fused_text_is_english_unless_every_part_has_the_face() {
+    ready();
+    let catalog = registered_catalog();
+    let fused = |parts: [&str; 2]| {
+        let mut def = catalog[parts[0]].clone();
+        def.id = "fused-made-up".to_string();
+        def.params = None;
+        def.ingredients =
+            serde_json::from_value(json!([{ "defId": parts[0] }, { "defId": parts[1] }])).expect("parts");
+        def.base.text = parts.map(|id| catalog[id].base.text.clone()).join("\n");
+        def.radiant.text = parts.map(|id| catalog[id].radiant.text.clone()).join("\n");
+        def
+    };
+    let language = made_up();
+    let whole = Tongue::Other(&language).def(&fused(["core-001", "core-019"]));
+    assert_eq!(whole.base.text, "Aŭro: +{attack}/+{armor}.\nMoko");
+    let half = fused(["core-001", "core-019"]);
+    assert_eq!(whole.radiant.text, half.radiant.text, "one part has no Radiant face");
+    let other = fused(["core-001", "core-020"]);
+    assert_eq!(Tongue::Other(&language).def(&other).base.text, other.base.text);
+}
+
+#[test]
+fn r9596000_no_sentence_is_half_translated_or_blank() {
+    let language = made_up();
+    let words = jackioh_shared::face::Words::of(Locale::PtBr, Some(&language));
+    assert_eq!(words.say("You drew a Taunt card"), "Vi prenis karton Taunt");
+    assert_eq!(words.say("Your best friend drew a Taunt card"), "Your best friend drew a Taunt card");
+    assert_eq!(words.say("Quest complete"), "Quest complete");
+    assert_eq!(jackioh_shared::face::Words::of(Locale::Es, Some(&language)).say("You"), "You");
 }

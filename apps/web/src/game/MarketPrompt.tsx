@@ -2,7 +2,7 @@ import { useEffect, useRef, type KeyboardEvent } from "react";
 
 import type { ActionBody, PendingOption, PendingView, PlayerView } from "@jackioh/shared";
 
-import { chineseName, drawnInChinese } from "../cards/chinese.ts";
+import { drawnName } from "../cards/chinese.ts";
 import { CardFace, useInspectTrigger } from "../cards/index.ts";
 import { formatNumber, t, useLocale } from "../i18n/i18n.ts";
 import { answerAction } from "./actions.ts";
@@ -56,7 +56,7 @@ function Lot(props: { option: PendingOption; money: Money; onPick: () => void })
   // #8678: the lot's printed face memoized on what it prints (#4511): a re-render with the same
   // options builds no face. The reader's language stays a key (R711000), as `useFaceModel` keeps it.
   const face = useFaceModel({ defId, def: info.def, name: info.name, radiant, chinese: false, inPlay: {} });
-  const caption = drawnInChinese(props.option.chinese === true) ? chineseName(defId, info.name, info.def) : props.option.label;
+  const caption = drawnName(props.option.chinese === true, defId, props.option.label, info.def);
   const testId = `prompt-option-${props.option.key}`;
   // Lines of code is a hidden stat in matches.
   const inspect = useInspectTrigger({ key: testId, face }, { prefer: "above", showLoc: false });
@@ -68,8 +68,8 @@ function Lot(props: { option: PendingOption; money: Money; onPick: () => void })
         data-testid={testId}
         aria-label={
           props.money === "gold"
-            ? t("{name}, {price} gold", { name: drawnInChinese(false) ? caption : props.option.label, price: formatNumber(price) })
-            : t("{name}, {price} yuan", { name: drawnInChinese(false) ? caption : props.option.label, price: formatNumber(price) })
+            ? t("{name}, {price} gold", { name: drawnName(false, defId, props.option.label, info.def), price: formatNumber(price) })
+            : t("{name}, {price} yuan", { name: drawnName(false, defId, props.option.label, info.def), price: formatNumber(price) })
         }
         onClick={props.onPick}
         {...inspect.handlers}
@@ -88,7 +88,7 @@ function Barter(props: { option: PendingOption; money: Money; onPick: () => void
   const defId = props.option.defId ?? "";
   const info = useCardInfo(defId, props.option.radiant === true);
   // ME-CN, R1301: a card the view says is Chinese is named in Chinese here too.
-  const name = drawnInChinese(props.option.chinese === true) ? chineseName(defId, info.name, info.def) : props.option.label;
+  const name = drawnName(props.option.chinese === true, defId, props.option.label, info.def);
   const gain = -(props.option.cost ?? 0);
   return (
     <li className="market-barter">

@@ -4,6 +4,9 @@
 const APOSTROPHE_MARKS = /[\u2018\u2019\u02BC\u2032\u00B4]/gu;
 const DOUBLE_QUOTE_MARKS = /[\u201C\u201D]/gu;
 const COMBINING_MARKS = /\p{M}/gu;
+/** The letters NFKD has no plain letter for: a Turkish reader's `ı`, a Vietnamese one's `đ`. */
+const DOTLESS_I = /ı/gu;
+const STROKED_D = /[đĐ]/gu;
 const APOSTROPHE = "'";
 const DOUBLE_QUOTE = '"';
 
@@ -21,5 +24,7 @@ export function foldForSearch(text: string): string {
     .replace(DOUBLE_QUOTE_MARKS, DOUBLE_QUOTE)
     .normalize("NFKD")
     .replace(COMBINING_MARKS, "")
+    .replace(DOTLESS_I, "i")
+    .replace(STROKED_D, "d")
     .toLowerCase();
 }

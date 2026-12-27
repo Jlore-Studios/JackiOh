@@ -24,7 +24,7 @@ import {
 } from "@jackioh/shared";
 import type { CatalogSnapshot, Collection } from "@jackioh/validator";
 
-import { chineseDef, readerName, readerTerms, type ChineseTerms } from "../../cards/chinese.ts";
+import { readerDef, readerName, readerTerms, type ReaderTerms } from "../../cards/chinese.ts";
 import { isGlitch } from "../../cards/glitch.ts";
 import { getLocale, nameCollator, type Locale } from "../../i18n/i18n.ts";
 import { foldForSearch } from "../../i18n/searchFold.ts";
@@ -247,9 +247,9 @@ export function tileCost(cost: CardCost | undefined): string {
 }
 
 /** R711000: a card's words as a reader with a card table reads them (`terms` is `readerTerms()`; none for English). */
-export function readerWords(def: CardDef, terms: ChineseTerms | undefined): string[] {
+export function readerWords(def: CardDef, terms: ReaderTerms | undefined): string[] {
   if (terms === undefined) return [];
-  const read = chineseDef(def);
+  const read = readerDef(def);
   return [
     readerName(def),
     terms.types[def.type],
@@ -258,7 +258,7 @@ export function readerWords(def: CardDef, terms: ChineseTerms | undefined): stri
     fillParams(read, "base"),
     fillParams(read, "radiant"),
     ...keywordKindsOf(def).map((kind) => terms.keywords[kind]),
-  ];
+  ].filter((word) => word !== undefined);
 }
 
 function keywordKindsOf(def: CardDef): KeywordKind[] {
@@ -267,7 +267,7 @@ function keywordKindsOf(def: CardDef): KeywordKind[] {
 
 /** #8947: each definition's search text, and the reader's terms it was built with. A definition is never changed
  *  in place, so only the reader's language and card tables can date the text. */
-const haystacks = new WeakMap<CardDef, { terms: ChineseTerms | undefined; text: string }>();
+const haystacks = new WeakMap<CardDef, { terms: ReaderTerms | undefined; text: string }>();
 
 /** Everything a search term may match, folded by `foldForSearch` (issue #5769). Fields are newline-separated,
  *  and a term never holds whitespace, so no term can match across two fields. Kept per card, and built again

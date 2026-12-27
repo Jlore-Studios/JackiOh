@@ -6,10 +6,10 @@ import type { ReactElement } from "react";
 import type { BgCardView } from "@jackioh/run";
 
 import { CardBack } from "../cards/CardBack.tsx";
-import { CHINESE_COMMA } from "../cards/chinese.ts";
+import { readerComma } from "../cards/chinese.ts";
 import { CardFace, type FaceModel } from "../cards/index.ts";
 import { useInspectTrigger } from "../cards/inspect/index.ts";
-import { formatNumber, isZhCn, t, useLocale } from "../i18n/i18n.ts";
+import { formatNumber, t, useLocale } from "../i18n/i18n.ts";
 import { bgFace } from "./face.ts";
 import { bgTestid } from "./testids.ts";
 
@@ -27,7 +27,7 @@ export function faceWords(face: FaceModel): string {
         }),
     face.text.full,
   ];
-  return words.filter((word) => word !== "").join(isZhCn() ? CHINESE_COMMA : ", ");
+  return words.filter((word) => word !== "").join(readerComma());
 }
 
 type BgCardProps = {
@@ -94,7 +94,7 @@ export function BgCard({ card, sold = false, selected = false, legal = false, fu
           role="button"
           tabIndex={0}
           aria-pressed={selected}
-          aria-label={words.join(isZhCn() ? CHINESE_COMMA : ", ")}
+          aria-label={words.join(readerComma())}
         />
       </div>
       {inspect.overlay}

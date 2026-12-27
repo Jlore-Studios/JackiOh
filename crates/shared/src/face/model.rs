@@ -18,10 +18,7 @@ use jackioh_engine::wire::{
 
 use crate::config::{TAG_SHORT_FROM_CHIPS, TEMPORARY_LAST_COUNT, keyword_line_rank};
 
-use super::chinese::{
-    CHINESE_COMMA, all_tribes_word, chinese_def, chinese_keyword, chinese_name, chinese_preview_label,
-    is_glitch, keyword_kind_word, shown_name, tag_word, type_word,
-};
+use super::chinese::{is_glitch, preview_label, shown_name};
 use super::data::ShortForm;
 use super::diff::radiant_marks;
 use super::fused::{
@@ -31,15 +28,17 @@ use super::fused::{
 use super::glitch::{glitch_def, glitch_words};
 use super::glossary::{glossary_for, state_terms};
 use super::heroic;
+use super::language::Tongue;
 use super::long::long_words;
 use super::power::{
     HEROIC_POWER_ID, VANILLA_TEXT, concealed_in_play, concealed_text, power_text, printed_values,
+    words_a_power,
 };
 use super::quest::quest_face_text;
-use super::refs::{RADIANT_WORD, find_refs};
+use super::refs::{RADIANT_WORD, RefStyle, find_refs};
 use super::short::{ascent_level_of, cut_text, in_language, short_form_of, summit_short_text, written_words};
 use super::spans::{Dressing, rich};
-use super::stamped::stamped_def;
+use super::stamped::{stamp_words, stamped_def};
 use super::state::{BadgeFacts, state_badges};
 use super::text::{Text, copied_text};
 use super::tuning::{
@@ -87,40 +86,55 @@ impl Lookup<'_> {
 }
 
 /// R3045000: the Dormant Starship's catalog name, in the face's language.
-fn hull_name(chinese: bool) -> String {
-    if chinese {
-        chinese_name(DORMANT_STARSHIP_ID, DORMANT_STARSHIP_NAME, None)
+fn hull_name(tongue: Tongue<'_>) -> String {
+    tongue.name(DORMANT_STARSHIP_ID, DORMANT_STARSHIP_NAME, None)
+}
+
+/// The words the card's own text is in (R9596000): the card's (`tongue`), or English, for the whole of it,
+/// where a `Language` lacks the face printed: the card's, its host's (R5050000) or the Spell's it copies (R511).
+fn text_tongue<'a>(
+    tongue: Tongue<'a>,
+    source: &FaceSource,
+    given: Option<&CardDef>,
+    host: Option<&CardDef>,
+) -> Tongue<'a> {
+    let play = source.in_play.as_ref();
+    let own = given.is_none_or(|def| {
+        stamp_words(def, play.and_then(|play| play.stamped.as_ref()), tongue)
+            .unwrap_or_else(|| tongue.words_face(host.unwrap_or(def), source.radiant))
+    });
+    let copied = play
+        .and_then(|play| play.copies.as_ref())
+        .is_none_or(|copies| tongue.words_face(&copies.def, copies.radiant));
+    let vanilla = play.is_some_and(|play| play.vanilla == Some(true));
+    if vanilla || (own && copied) {
+        tongue
     } else {
-        DORMANT_STARSHIP_NAME.to_string()
+        Tongue::English
     }
 }
 
 /// The face model of a card: `words` is the reader's language.
 pub fn face_model(words: Words, source: &FaceSource, lookup: &Lookup<'_>) -> FaceModel {
-    face_in(
-        words,
-        source,
-        lookup,
-        words.drawn_in_chinese(source.chinese == Some(true)),
-    )
+    face_in(words, source, lookup, words.tongue(source.chinese == Some(true)))
 }
 
-fn face_in(words: Words, source: &FaceSource, lookup: &Lookup<'_>, chinese: bool) -> FaceModel {
+fn face_in<'a>(words: Words<'a>, source: &FaceSource, lookup: &Lookup<'_>, tongue: Tongue<'a>) -> FaceModel {
     let given = source.def.clone().or_else(|| lookup.def(&source.def_id));
     // R5865303: a card made with numbers printed on it words them (`stamped.rs`), in either language.
     let stamp = source.in_play.as_ref().and_then(|play| play.stamped.as_ref());
-    let given = given.map(|def| stamped_def(def, stamp, false));
+    let given = given.map(|def| stamped_def(def, stamp, Tongue::English));
     let view_tuning = source.in_play.as_ref().and_then(|play| play.tuning.as_ref());
     let find = |id: &str| lookup.def(id);
-    // R1301: a Chinese face fills its parts' Chinese templates (`chinese_def`) as the English fills its own.
+    // R1301: a translated face fills its parts' own templates (`Tongue::def`) as the English fills its own.
     let part_numbers =
-        |def: CardDef, radiant: bool, values: Option<&IndexMap<String, i32>>, chinese: bool| {
-            let def = if chinese { chinese_def(&def) } else { def };
+        |def: CardDef, radiant: bool, values: Option<&IndexMap<String, i32>>, tongue: Tongue<'_>| {
+            let def = tongue.def(&def);
             let live = LiveNumbers {
                 tuning: view_tuning,
                 radiant,
                 values,
-                chinese,
+                tongue,
             };
             with_part_numbers(&def, &find, live).unwrap_or(def)
         };
@@ -139,29 +153,40 @@ fn face_in(words: Words, source: &FaceSource, lookup: &Lookup<'_>, chinese: bool
     let filled = with_view_params(
         given
             .clone()
-            .map(|def| part_numbers(def, source.radiant, view_params, false)),
+            .map(|def| part_numbers(def, source.radiant, view_params, Tongue::English)),
         view_params,
     );
-    // R1301: a Chinese card's name and texts are the table's; all else stays the definition's.
-    let def: Option<CardDef> = match (given, chinese) {
-        (Some(given), true) => with_view_params(
+    let text_tongue = text_tongue(
+        tongue,
+        source,
+        given.as_ref(),
+        equipped.as_ref().map(|(_, host)| host),
+    );
+    // R1301: a translated card's name and texts are its table's; all else stays the definition's.
+    let def: Option<CardDef> = match (given, text_tongue.is_english()) {
+        (Some(given), false) => with_view_params(
             Some(stamped_def(
-                part_numbers(given, source.radiant, view_params, true),
+                part_numbers(given, source.radiant, view_params, text_tongue),
                 stamp,
-                true,
+                text_tongue,
             )),
             view_params,
         ),
-        // R3941002: a fused face prints its ingredients' keyword lines as one; a Chinese face keeps its lines.
+        // R3941002: a fused face prints its ingredients' keyword lines as one; a translated face keeps its lines.
         _ => filled.clone().map(with_merged_keyword_lines),
     };
     let def = match (&equipped, def) {
-        (Some((_, host)), Some(def)) => {
-            let host = if chinese { chinese_def(host) } else { host.clone() };
-            Some(as_host(&def, &host, view_tuning))
-        }
+        (Some((_, host)), Some(def)) => Some(as_host(&def, &text_tongue.def(host), view_tuning)),
         (_, def) => def,
     };
+    // R9596000: a card whose text reads in English keeps its own name in the reader's language.
+    let def = def.map(|mut def| {
+        if text_tongue.is_english() {
+            let id = equipped.as_ref().map_or(&def.id, |(_, host)| &host.id).clone();
+            def.name = tongue.name(&id, &def.name, Some(&def));
+        }
+        def
+    });
     let radiant = source.radiant;
     // R8395000: a Heroic face prints its names and its kept options' lines.
     let kept_keys: Option<&[String]> =
@@ -179,7 +204,7 @@ fn face_in(words: Words, source: &FaceSource, lookup: &Lookup<'_>, chinese: bool
         } else {
             (&def.base.text, english_base)
         };
-        let options = heroic::options_of(own, english);
+        let options = heroic::options_of(own, english, text_tongue);
         if options.is_empty() {
             return def;
         }
@@ -199,8 +224,8 @@ fn face_in(words: Words, source: &FaceSource, lookup: &Lookup<'_>, chinese: bool
                 })
                 .collect();
         }
-        def.base.text = heroic::shown_text(&def.base.text, &kept);
-        def.radiant.text = heroic::shown_text(&def.radiant.text, &kept);
+        def.base.text = heroic::shown_text(&def.base.text, &kept, text_tongue);
+        def.radiant.text = heroic::shown_text(&def.radiant.text, &kept, text_tongue);
         def
     });
     let printed: Option<&CardFace> = def
@@ -235,7 +260,7 @@ fn face_in(words: Words, source: &FaceSource, lookup: &Lookup<'_>, chinese: bool
             copies.def.clone(),
             copies.radiant,
             copies.params.as_ref(),
-            chinese,
+            text_tongue,
         );
         copies.def = with_view_params(Some(def.clone()), copies.params.as_ref()).unwrap_or(def);
         copies
@@ -260,7 +285,7 @@ fn face_in(words: Words, source: &FaceSource, lookup: &Lookup<'_>, chinese: bool
     };
     let text = match in_play {
         None => printed_text.clone(),
-        Some(play) => text_in_play(words, def.as_ref(), radiant, &live_text, play, chinese),
+        Some(play) => text_in_play(words, def.as_ref(), radiant, &live_text, play, tongue),
     };
     // R4747000: live keywords print in one fixed line order (a stable sort), index for index with their
     // words; the gained line and the glossary kinds are computed from it too.
@@ -289,11 +314,12 @@ fn face_in(words: Words, source: &FaceSource, lookup: &Lookup<'_>, chinese: bool
         .flat_map(|tuning| tuning.added.iter().map(keyword_key))
         .collect();
     let preview: &[PreviewValue] = in_play.and_then(|play| play.preview.as_deref()).unwrap_or(&[]);
-    let values: Vec<PreviewValue> = match (&filled, chinese) {
-        (Some(filled), true) => preview
+    let values: Vec<PreviewValue> = match (&filled, text_tongue.is_english()) {
+        (Some(filled), false) => preview
             .iter()
             .map(|entry| PreviewValue {
-                label: chinese_preview_label(
+                label: preview_label(
+                    text_tongue,
                     filled,
                     radiant,
                     &entry.label,
@@ -304,12 +330,12 @@ fn face_in(words: Words, source: &FaceSource, lookup: &Lookup<'_>, chinese: bool
             .collect(),
         _ => preview.to_vec(),
     };
-    let english = if chinese {
+    let english = if !tongue.is_english() {
         Some(face_in(
             Words::new(super::types::Locale::En),
             source,
             lookup,
-            false,
+            Tongue::English,
         ))
     } else {
         None
@@ -369,7 +395,7 @@ fn face_in(words: Words, source: &FaceSource, lookup: &Lookup<'_>, chinese: bool
         .filter_map(|id| lookup.def(id))
         .collect();
     let mut mentions: Vec<Mention> = Vec::new();
-    for found in find_refs(&text.full, &mention_defs, RADIANT_WORD) {
+    for found in find_refs(&text.full, &mention_defs, RefStyle::exact(RADIANT_WORD)) {
         let mention = Mention {
             def_id: found.id,
             radiant: found.radiant,
@@ -440,7 +466,7 @@ fn face_in(words: Words, source: &FaceSource, lookup: &Lookup<'_>, chinese: bool
     // R8748000: a maker with no definition goes unnamed.
     let maker = in_play
         .and_then(|play| play.maker.as_deref())
-        .and_then(|id| lookup.raw(id).map(|def| shown_name(id, Some(def), chinese)));
+        .and_then(|id| lookup.raw(id).map(|def| shown_name(id, Some(def), tongue)));
     let evolved = in_play.is_some_and(|play| play.evolved == Some(true));
     let brittle = in_play.and_then(|play| play.brittle);
 
@@ -448,7 +474,7 @@ fn face_in(words: Words, source: &FaceSource, lookup: &Lookup<'_>, chinese: bool
         words,
         radiant,
         type_,
-        chinese,
+        tongue,
         brittle,
         temporary,
         quest: quest.as_ref(),
@@ -467,7 +493,7 @@ fn face_in(words: Words, source: &FaceSource, lookup: &Lookup<'_>, chinese: bool
     let mut english_chars: Vec<char> = english
         .as_ref()
         .map_or_else(|| text.full.clone(), |(_, text)| text.chars().collect());
-    let hidden_words = if chinese {
+    let hidden_words = if !tongue.is_english() {
         english_option_words
     } else {
         heroic_options.iter().map(|option| option.words.clone()).collect()
@@ -483,7 +509,7 @@ fn face_in(words: Words, source: &FaceSource, lookup: &Lookup<'_>, chinese: bool
         &enchantments,
         animated.map(|animated| animated.home),
     );
-    let mut glossary = glossary_for(&english_chars, &kinds, &states, chinese);
+    let mut glossary = glossary_for(&english_chars, &kinds, &states, tongue);
     glossary.extend(heroic_options.iter().map(|option| GlossaryEntry {
         id: format!("Heroic option {}", option.key),
         label: option.name.clone(),
@@ -497,14 +523,15 @@ fn face_in(words: Words, source: &FaceSource, lookup: &Lookup<'_>, chinese: bool
     let face_values: Vec<PreviewValue> = if prints_its_text { values } else { Vec::new() };
     let dressing = Dressing {
         refs: &ref_defs,
-        chinese,
+        tongue: text_tongue,
         values: &face_values,
     };
     // What the rules box prints in place of its whole text (issues #814, #1017; R2450000).
-    let quest_box = quest_face_text(words, &tags, &text, quest.as_ref()).map(|found| QuestBox {
-        text: rich(&found.text, &dressing, words),
-        less: found.less,
-    });
+    let quest_box =
+        quest_face_text(text_tongue.words(words), &tags, &text, quest.as_ref()).map(|found| QuestBox {
+            text: rich(&found.text, &dressing, words),
+            less: found.less,
+        });
     let ascent = ascent_level_of(&face_values);
     let summit = summit_short_text(&source.def_id, &text.full, ascent).map(|cut| Text {
         full: cut,
@@ -514,7 +541,7 @@ fn face_in(words: Words, source: &FaceSource, lookup: &Lookup<'_>, chinese: bool
     let form = if text.full.is_empty() || printed_out.is_some() {
         None
     } else {
-        short_form_of(&source.def_id, radiant).map(|form| match in_language(form, chinese) {
+        short_form_of(&source.def_id, radiant).map(|form| match in_language(form, text_tongue) {
             ShortForm::Written { .. }
                 if kept_keys.is_some() || !prints_the_catalog_text(filled.as_ref(), radiant) =>
             {
@@ -528,7 +555,7 @@ fn face_in(words: Words, source: &FaceSource, lookup: &Lookup<'_>, chinese: bool
         // face's marks what its base face's written words lack (R277).
         Some(ShortForm::Written { .. }) => def.as_ref().map(|def| {
             raised_text_of(
-                Some(&written_def(def, &source.def_id, chinese)),
+                Some(&written_def(def, &source.def_id, text_tongue)),
                 radiant,
                 in_play.and_then(|play| play.params.as_ref()),
                 spell_damage,
@@ -544,10 +571,12 @@ fn face_in(words: Words, source: &FaceSource, lookup: &Lookup<'_>, chinese: bool
     // R5693000: a collection face's long description, filled from its declared numbers (R386), a Radiant face
     // marking what its base face's lacks (R277).
     let long = if in_play.is_none() && prints_the_catalog_text(filled.as_ref(), radiant) {
-        filled
-            .as_ref()
-            .and_then(|def| long_def(def, &source.def_id, chinese))
-            .map(|def| text_of(Some(&def), radiant, None))
+        // R9596000: a `Language` with no words for it reads it in English; Chinese has none then (R5693000).
+        let read_in = |tongue: Tongue<'a>| {
+            let def = long_def(filled.as_ref()?, &source.def_id, tongue)?;
+            Some((text_of(Some(&def), radiant, None), tongue))
+        };
+        read_in(tongue).or_else(|| tongue.is_other().then(|| read_in(Tongue::English))?)
     } else {
         None
     };
@@ -556,13 +585,13 @@ fn face_in(words: Words, source: &FaceSource, lookup: &Lookup<'_>, chinese: bool
     // R279).
     let printed_dressing = Dressing {
         refs: &ref_defs,
-        chinese,
+        tongue: text_tongue,
         values: &[],
     };
     // R3045000: a Starship is called the name it launched under, else the Dormant Starship's.
     let holds_hull = in_play.is_some_and(|play| play.starship.is_some())
         || source.def.as_ref().is_some_and(holds_dormant_starship);
-    let hull = holds_hull.then(|| hull_name(chinese));
+    let hull = holds_hull.then(|| hull_name(tongue));
     let name = in_play
         .and_then(|play| play.starship.as_ref())
         .and_then(|ship| ship.name.clone())
@@ -571,21 +600,8 @@ fn face_in(words: Words, source: &FaceSource, lookup: &Lookup<'_>, chinese: bool
         .or_else(|| source.name.clone())
         .unwrap_or_else(|| source.def_id.clone());
 
-    let keyword_word = |keyword: &Keyword| {
-        if chinese {
-            chinese_keyword(keyword)
-        } else {
-            keyword_key(keyword)
-        }
-    };
-    let kind_word = |kind: KeywordKind| {
-        if chinese {
-            keyword_kind_word(kind).to_string()
-        } else {
-            kind.as_str().to_string()
-        }
-    };
-    let comma = if chinese { CHINESE_COMMA } else { ", " };
+    let keyword_word = |keyword: &Keyword| tongue.keyword(keyword);
+    let comma = tongue.comma();
     let gained_words: Vec<String> = gained.iter().map(keyword_word).collect();
     let grants: Vec<String> = in_play.and_then(|play| play.grants.clone()).unwrap_or_default();
     let credits = credits_of(def.as_ref(), radiant);
@@ -603,7 +619,7 @@ fn face_in(words: Words, source: &FaceSource, lookup: &Lookup<'_>, chinese: bool
                 }
             });
             let removed = tuning.removed.iter().map(|kind| {
-                let text = kind_word(*kind);
+                let text = tongue.keyword_kind(*kind).to_string();
                 TuningChip {
                     sign: MINUS.to_string(),
                     title: words.say_with("Lost {keyword}", &[("keyword", text.clone())]),
@@ -618,38 +634,17 @@ fn face_in(words: Words, source: &FaceSource, lookup: &Lookup<'_>, chinese: bool
     let token = def.as_ref().is_some_and(|def| def.token);
     let type_line = if glitch {
         glitch_words().type_
-    } else if chinese {
-        let word = type_word(type_);
-        if token {
-            format!("{}{word}", tag_word(Tag::Token))
-        } else {
-            word.to_string()
-        }
-    } else if token {
-        format!("Token {}", type_.as_str())
     } else {
-        type_.as_str().to_string()
+        tongue.type_line(type_, token)
     };
     let frame = frame_tags(&tags);
-    let short_tags = !chinese && frame.len() >= TAG_SHORT_FROM_CHIPS;
+    let short_tags = tongue.is_english() && frame.len() >= TAG_SHORT_FROM_CHIPS;
     let tag_chips: Vec<TagChip> = frame
         .into_iter()
         .map(|tag| {
             let full = match &tag {
-                FrameTag::AllTribes => {
-                    if chinese {
-                        all_tribes_word().to_string()
-                    } else {
-                        ALL_TRIBES.to_string()
-                    }
-                }
-                FrameTag::Tag(tag) => {
-                    if chinese {
-                        tag_word(*tag).to_string()
-                    } else {
-                        tag.as_str().to_string()
-                    }
-                }
+                FrameTag::AllTribes => tongue.all_tribes().to_string(),
+                FrameTag::Tag(tag) => tongue.tag_word(*tag).to_string(),
             };
             let text = match &tag {
                 FrameTag::Tag(tag) if short_tags => tag_short(*tag).to_string(),
@@ -683,7 +678,16 @@ fn face_in(words: Words, source: &FaceSource, lookup: &Lookup<'_>, chinese: bool
         ascent,
         clamp: form == Some(ShortForm::Clamp),
         has_short_form: form.is_some(),
-        long: long.as_ref().map(|text| rich(text, &printed_dressing, words)),
+        long: long.as_ref().map(|(text, tongue)| {
+            rich(
+                text,
+                &Dressing {
+                    tongue: *tongue,
+                    ..printed_dressing
+                },
+                words,
+            )
+        }),
         quest_box,
         refs,
         mentions,
@@ -740,7 +744,7 @@ fn face_in(words: Words, source: &FaceSource, lookup: &Lookup<'_>, chinese: bool
         badges,
         glossary,
         heroic_options: (!heroic_options.is_empty()).then_some(heroic_options),
-        chinese: english.as_ref().map(|_| true),
+        chinese: tongue.is_chinese().then_some(true),
         flagged: (source.chinese == Some(true)).then_some(true),
         english_name: english.as_ref().map(|(name, _)| name.clone()),
         english_text: english.map(|(_, text)| text),
@@ -872,11 +876,11 @@ fn text_in_play(
     radiant: bool,
     printed_text: &Text,
     in_play: &InPlay,
-    chinese: bool,
+    tongue: Tongue<'_>,
 ) -> Text {
-    // R711000: a face drawn in Chinese for a reader of Chinese says it in the reader's words; the English
+    // R711000: a face drawn in the reader's own language says it in the reader's words; the English
     // face (`english_text`, for the glossary) keeps the English.
-    let reader = chinese && words.is_zh_cn();
+    let reader = !tongue.is_english() && (tongue.is_other() || words.tongue(false).is_chinese());
     if in_play.vanilla == Some(true) {
         return Text::plain(&if reader {
             words.say(VANILLA_TEXT)
@@ -905,6 +909,8 @@ fn text_in_play(
             .params
             .clone()
             .unwrap_or_else(|| printed_values(def, radiant));
+        let translate = words_a_power(words, power).then_some(words).filter(|_| reader);
+        let reader = translate.is_some();
         // R4747000: the power text reads the printed def's unsorted keywords, so it sorts them first.
         let kinds = |list: &[Keyword]| -> String {
             let mut ordered: Vec<&Keyword> = list.iter().collect();
@@ -912,9 +918,9 @@ fn text_in_play(
             if reader {
                 ordered
                     .iter()
-                    .map(|keyword| chinese_keyword(keyword))
+                    .map(|keyword| tongue.keyword(keyword))
                     .collect::<Vec<_>>()
-                    .join(CHINESE_COMMA)
+                    .join(tongue.comma())
             } else {
                 ordered
                     .iter()
@@ -923,7 +929,6 @@ fn text_in_play(
                     .join(", ")
             }
         };
-        let translate = reader.then_some(words);
         if let Some(power_words) = power_text(power, radiant, &kinds(&face.keywords), &values, translate) {
             let base_words = if radiant {
                 power_text(
@@ -994,12 +999,12 @@ fn prints_the_catalog_text(def: Option<&CardDef>, radiant: bool) -> bool {
 }
 
 /// R3941001: `def` printing each face's written words (`short.rs`) where it has them, else its whole text.
-fn written_def(def: &CardDef, def_id: &str, chinese: bool) -> CardDef {
+fn written_def(def: &CardDef, def_id: &str, tongue: Tongue<'_>) -> CardDef {
     let mut written = def.clone();
-    if let Some(words) = written_words(def_id, false, chinese) {
+    if let Some(words) = written_words(def_id, false, tongue) {
         written.base.text = words.to_string();
     }
-    if let Some(words) = written_words(def_id, true, chinese) {
+    if let Some(words) = written_words(def_id, true, tongue) {
         written.radiant.text = words.to_string();
     }
     written
@@ -1007,9 +1012,9 @@ fn written_def(def: &CardDef, def_id: &str, chinese: bool) -> CardDef {
 
 /// R5693000: `def` printing its long descriptions (`long.rs`) as its faces' texts; `None` for a card without one
 /// in the reader's language.
-fn long_def(def: &CardDef, def_id: &str, chinese: bool) -> Option<CardDef> {
-    let base = long_words(def_id, false, chinese)?;
-    let radiant = long_words(def_id, true, chinese)?;
+fn long_def(def: &CardDef, def_id: &str, tongue: Tongue<'_>) -> Option<CardDef> {
+    let base = long_words(def_id, false, tongue)?;
+    let radiant = long_words(def_id, true, tongue)?;
     let mut long = def.clone();
     long.base.text = base.to_string();
     long.radiant.text = radiant.to_string();
@@ -1345,7 +1350,7 @@ mod tests {
         let line = |locale, chinese, maker| created_line(Words::new(locale), chinese, maker, &defs);
         let id = Some(maker.id.as_str());
         assert_eq!(line(Locale::En, false, id), format!("Created by {}", maker.name));
-        let name = chinese_name(&maker.id, &maker.name, None);
+        let name = Tongue::Chinese.name(&maker.id, &maker.name, None);
         assert_ne!(name, maker.name, "PREMISE: it has a Chinese name");
         for (locale, flagged) in [(Locale::ZhCn, false), (Locale::ZhCn, true), (Locale::En, true)] {
             assert_eq!(line(locale, flagged, id), format!("由{name}生成"));
@@ -1563,11 +1568,11 @@ mod tests {
         };
         let printed = Text::plain("printed");
         assert_eq!(
-            text_in_play(zh, None, false, &printed, &vanilla, false).string(),
+            text_in_play(zh, None, false, &printed, &vanilla, Tongue::English).string(),
             VANILLA_TEXT
         );
         assert_eq!(
-            text_in_play(zh, None, false, &printed, &vanilla, true).string(),
+            text_in_play(zh, None, false, &printed, &vanilla, Tongue::Chinese).string(),
             zh.say(VANILLA_TEXT)
         );
         assert_ne!(
@@ -1752,11 +1757,11 @@ mod tests {
         );
         let zh = Words::new(Locale::ZhCn);
         assert!(
-            zh.drawn_in_chinese(false),
+            zh.tongue(false).is_chinese(),
             "PREMISE: a reader of Chinese draws every card in Chinese"
         );
-        let human = tag_word(Tag::Human).to_string();
-        let ai = tag_word(Tag::Ai).to_string();
+        let human = Tongue::Chinese.tag_word(Tag::Human).to_string();
+        let ai = Tongue::Chinese.tag_word(Tag::Ai).to_string();
         assert_eq!(
             chips_with(&[Tag::Human, Tag::Ai], Locale::ZhCn),
             vec![(human.clone(), human), (ai.clone(), ai)]

@@ -17,6 +17,7 @@ use jackioh_engine::wire::{QuestStageState, QuestStageView, QuestView, Tag};
 
 use super::chinese::list_separator;
 use super::diff::TextRange;
+use super::language::Tongue;
 use super::state::{current_stage, quest_progress, quest_words, stage_title, stage_words};
 use super::text::Text;
 use super::tuning::TunedRange;
@@ -30,17 +31,18 @@ pub struct QuestFace {
 const QUEST_TAG: Tag = Tag::Quest;
 
 /// A stage line's head, English or a Chinese face's (R1301), and where its reward starts.
-struct StageForm {
-    lead: &'static str,
-    before: &'static str,
-    middle: &'static str,
-    stop: &'static str,
-    reward: &'static str,
+#[derive(Clone, Copy)]
+pub struct StageForm<'a> {
+    pub lead: &'a str,
+    pub before: &'a str,
+    pub middle: &'a str,
+    pub stop: &'a str,
+    pub reward: &'a str,
     /// What stands around a progress, "(7/10)".
-    count: [&'static str; 2],
+    pub count: [&'a str; 2],
 }
 
-const STAGE_FORMS: [StageForm; 2] = [
+const STAGE_FORMS: [StageForm<'static>; 2] = [
     StageForm {
         lead: "Quest: ",
         before: "Stage ",
@@ -81,6 +83,11 @@ enum Piece {
     Words(String),
 }
 
+/// The forms a text may be in: English, Chinese, and the `Language` it is in (R9596000).
+fn forms_of(tongue: Tongue<'_>) -> Vec<StageForm<'_>> {
+    STAGE_FORMS.into_iter().chain(tongue.stage_form()).collect()
+}
+
 fn starts_with_at(line: &[char], at: usize, literal: &str) -> Option<usize> {
     let mut i = at;
     for c in literal.chars() {
@@ -92,8 +99,8 @@ fn starts_with_at(line: &[char], at: usize, literal: &str) -> Option<usize> {
     Some(i)
 }
 
-fn stage_of(line: &[char], start: usize) -> Option<StageLine> {
-    for form in &STAGE_FORMS {
+fn stage_of(line: &[char], start: usize, forms: &[StageForm<'_>]) -> Option<StageLine> {
+    for form in forms {
         let Some(lead_end) = starts_with_at(line, 0, form.lead) else {
             continue;
         };
@@ -136,7 +143,7 @@ fn stage_of(line: &[char], start: usize) -> Option<StageLine> {
     None
 }
 
-fn lines_of(full: &[char]) -> Vec<Line> {
+fn lines_of(full: &[char], forms: &[StageForm<'_>]) -> Vec<Line> {
     let mut start = 0;
     full.split(|c| *c == '\n')
         .map(|line| {
@@ -145,7 +152,7 @@ fn lines_of(full: &[char]) -> Vec<Line> {
             Line {
                 start: at,
                 end: at + line.len(),
-                stage: stage_of(line, at),
+                stage: stage_of(line, at, forms),
             }
         })
         .collect()
@@ -244,8 +251,8 @@ enum Part {
     Reward,
 }
 
-fn part_of(line: &[char]) -> Option<(Part, &'static StageForm)> {
-    STAGE_FORMS.iter().find_map(|form| {
+fn part_of<'f>(line: &[char], forms: &'f [StageForm<'f>]) -> Option<(Part, &'f StageForm<'f>)> {
+    forms.iter().find_map(|form| {
         if starts_with_at(line, 0, form.lead).is_some() {
             Some((Part::Quest, form))
         } else if starts_with_at(line, 0, form.reward).is_some() {
@@ -257,7 +264,7 @@ fn part_of(line: &[char]) -> Option<(Part, &'static StageForm)> {
 }
 
 /// Where a Quest line's goal ends: its first full stop, or the line's end.
-fn goal_end(full: &[char], line: &Line, form: &StageForm) -> usize {
+fn goal_end(full: &[char], line: &Line, form: &StageForm<'_>) -> usize {
     let stop: Vec<char> = form.stop.trim_end().chars().collect();
     (line.start..line.end)
         .find(|at| {
@@ -269,7 +276,13 @@ fn goal_end(full: &[char], line: &Line, form: &StageForm) -> usize {
 
 /// R9022000: a Quest line with the count its stage has open after the goal's words, or "Quest complete" in
 /// their place.
-fn counted_line(words: Words, full: &[char], line: &Line, form: &StageForm, quest: &QuestView) -> Vec<Piece> {
+fn counted_line(
+    words: Words,
+    full: &[char],
+    line: &Line,
+    form: &StageForm<'_>,
+    quest: &QuestView,
+) -> Vec<Piece> {
     let end = goal_end(full, line, form);
     let rest = Piece::Span {
         from: end,
@@ -297,7 +310,7 @@ fn counted_line(words: Words, full: &[char], line: &Line, form: &StageForm, ques
 /// R9022000, in R2450000's form: the current stage in the view's words, or "Quest complete".
 fn viewed_stage(
     words: Words,
-    form: &StageForm,
+    form: &StageForm<'_>,
     stages: &[QuestStageView],
     quest: &QuestView,
 ) -> Option<String> {
@@ -331,10 +344,11 @@ fn unlined_face(
     lines: &[Line],
     stages: &[QuestStageView],
     quest: &QuestView,
+    forms: &[StageForm<'_>],
 ) -> Option<QuestFace> {
-    let parts: Vec<Option<(Part, &StageForm)>> = lines
+    let parts: Vec<Option<(Part, &StageForm<'_>)>> = lines
         .iter()
-        .map(|line| part_of(&text.full[line.start..line.end]))
+        .map(|line| part_of(&text.full[line.start..line.end], forms))
         .collect();
     let quests: Vec<usize> = (0..lines.len())
         .filter(|at| parts[*at].is_some_and(|(part, _)| part == Part::Quest))
@@ -408,7 +422,8 @@ pub fn quest_face_text(
     if !tags.contains(&QUEST_TAG) {
         return None;
     }
-    let lines = lines_of(&text.full);
+    let forms = forms_of(words.tongue(false));
+    let lines = lines_of(&text.full, &forms);
     let stages: Vec<&StageLine> = lines.iter().filter_map(|line| line.stage.as_ref()).collect();
     if !stages.is_empty() {
         let printed = stage_pieces(words, &stages, quest)?;
@@ -440,7 +455,7 @@ pub fn quest_face_text(
     }
     let quest = quest?;
     if let Some(stages) = quest.stages.as_deref().filter(|stages| !stages.is_empty()) {
-        return unlined_face(words, text, &lines, stages, quest);
+        return unlined_face(words, text, &lines, stages, quest, &forms);
     }
     let pieces = [
         Piece::Span {

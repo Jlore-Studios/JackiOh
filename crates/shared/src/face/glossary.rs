@@ -19,7 +19,8 @@
 
 use jackioh_engine::wire::{Enchantment, KeywordKind};
 
-use super::data::{CHINESE_GLOSSARY, GLOSSARY, GlossaryRow, PATTERNS, find};
+use super::data::{GLOSSARY, GlossaryRow, PATTERNS};
+use super::language::Tongue;
 use super::types::{FaceTuning, GlossaryEntry, TuneChange, Way};
 
 pub fn row_of(id: &str) -> Option<&'static GlossaryRow> {
@@ -39,18 +40,6 @@ fn entry_of(row: &GlossaryRow) -> GlossaryEntry {
 
 pub fn entry(id: &str) -> Option<GlossaryEntry> {
     row_of(id).map(entry_of)
-}
-
-/// ME-CN, R1301: the entry with its label and rule in Chinese (R1303's table), or as is where it has none.
-pub fn chinese_entry(entry: GlossaryEntry) -> GlossaryEntry {
-    match find(CHINESE_GLOSSARY, &entry.id) {
-        Some((label, rule)) => GlossaryEntry {
-            label: (*label).to_string(),
-            rule: (*rule).to_string(),
-            ..entry
-        },
-        None => entry,
-    }
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -225,13 +214,13 @@ fn way_of(change: &TuneChange) -> Option<Way> {
     }
 }
 
-/// The entries a face names: text terms, keywords, states'. ME-CN, R1301: a Chinese face's terms are found
-/// in its English text and read in Chinese (R1303). R5722000: a term whose `tip` is false has no line here.
+/// The entries a face names: text terms, keywords, states'. ME-CN, R1301: a translated face's terms are
+/// found in its English text and read in its words (R1303). R5722000: a term whose `tip` is false has no line here.
 pub fn glossary_for(
     text: &[char],
     keywords: &[KeywordKind],
     states: &[String],
-    in_chinese: bool,
+    tongue: Tongue<'_>,
 ) -> Vec<GlossaryEntry> {
     let mut ids: Vec<String> = Vec::new();
     let mut add = |id: &str| {
@@ -251,7 +240,7 @@ pub fn glossary_for(
     ids.iter()
         .filter_map(|id| entry(id))
         .filter(|entry| entry.tip)
-        .map(|entry| if in_chinese { chinese_entry(entry) } else { entry })
+        .map(|entry| tongue.glossary(entry))
         .collect()
 }
 
@@ -316,7 +305,7 @@ mod tests {
     /// ME-CN, R1301, R1303: a Chinese entry takes its label and rule from the terms table.
     #[test]
     fn r1303_a_chinese_entry_takes_the_tables_label_and_rule() {
-        let taunt = chinese_entry(entry("Taunt").expect("Taunt"));
+        let taunt = Tongue::Chinese.glossary(entry("Taunt").expect("Taunt"));
         assert_eq!(
             (taunt.label.as_str(), taunt.rule.as_str(), taunt.section.as_str()),
             ("嘲讽", "敌人必须先攻击具有嘲讽的单位", "§6.1")

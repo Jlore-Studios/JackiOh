@@ -38,8 +38,13 @@ describe("foldForSearch (#5769)", () => {
     expect(foldForSearch("你好\uFF0C世界")).toBe("你好,世界");
   });
 
+  it("R9596000 a letter with no plain form of its own is found by the plain one, in either case", () => {
+    expect(foldForSearch("Işık KILIÇ")).toBe(foldForSearch("isik kilic"));
+    expect(foldForSearch("Đại địa")).toBe("dai dia");
+  });
+
   it("#5769 folding twice changes nothing", () => {
-    for (const text of ["Jlockeed\u2019s Forever War", "Monta\u00F1a Giant", "\u201CHi\u201D", "\uFF2B\uFF39\uFF07\uFF53", "饕餮 \u0130stanbul 3+/4-"]) {
+    for (const text of ["Jlockeed\u2019s Forever War", "Monta\u00F1a Giant", "\u201CHi\u201D", "\uFF2B\uFF39\uFF07\uFF53", "饕餮 \u0130stanbul 3+/4-", "Đ ı"]) {
       expect(foldForSearch(foldForSearch(text))).toBe(foldForSearch(text));
     }
   });

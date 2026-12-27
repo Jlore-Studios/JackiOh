@@ -13,6 +13,9 @@ use serde::{Deserialize, Serialize};
 #[path = "../src/json_layout.rs"]
 mod json_layout;
 
+/// R9596000: every other language's card words, a file each.
+mod language_data;
+
 const YAML: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../cards/card-text.yaml");
 
 /// R660: the flavour sidecar, read by the client's `flavour.ts`.

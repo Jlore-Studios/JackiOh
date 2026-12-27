@@ -9,7 +9,7 @@ use jackioh_engine::wire::{
     CardType, Enchantment, QuestOpenView, QuestStageState, QuestStageView, QuestView, Rarity,
 };
 
-use super::chinese::{created_word, type_word};
+use super::language::Tongue;
 use crate::config::TEMPORARY_LAST_COUNT;
 
 use super::tuning::verdict_word;
@@ -235,11 +235,7 @@ fn enchantment_kind(enchantment: &Enchantment) -> (StateBadgeKind, &'static str)
 pub fn animated_words(words: Words, animated: &AnimatedFace, type_: CardType) -> String {
     match animated.home {
         None => {
-            let kind = if words.is_zh_cn() {
-                type_word(type_).to_string()
-            } else {
-                type_.as_str().to_string()
-            };
+            let kind = words.tongue(false).type_word(type_).to_string();
             words.say_with(
                 "Animated: this {type} stands in a unit zone as a Unit",
                 &[("type", kind)],
@@ -263,10 +259,11 @@ pub fn distinct_enchantments(list: &[Enchantment]) -> Vec<&Enchantment> {
 }
 
 pub struct BadgeFacts<'a> {
-    pub words: Words,
+    pub words: Words<'a>,
     pub radiant: bool,
     pub type_: CardType,
-    pub chinese: bool,
+    /// The card's own words (R1301).
+    pub tongue: Tongue<'a>,
     pub brittle: Option<i32>,
     pub temporary: Option<i32>,
     pub quest: Option<&'a QuestView>,
@@ -461,18 +458,14 @@ pub fn state_badges(facts: &BadgeFacts<'_>) -> Vec<StateBadge> {
     // MD-B6, R943: a Created card; R2647000: only the inspect notes list it.
     if facts.created {
         // R8748000: a card shown in Chinese (R1301) says this in Chinese to any reader.
-        let words = if facts.chinese {
+        let words = if facts.tongue.is_chinese() {
             Words::new(Locale::ZhCn)
         } else {
             words
         };
         badges.push(StateBadge {
             kind: StateBadgeKind::Created,
-            text: Some(if facts.chinese {
-                created_word().to_string()
-            } else {
-                "Created".to_string()
-            }),
+            text: Some(facts.tongue.created().to_string()),
             icon: None,
             words: match facts.maker {
                 Some(name) => words.say_with("Created by {name}", &[("name", name.to_string())]),

@@ -26,6 +26,9 @@ pub const CONCEALED_TEXT_LOUD: &str = "!!!";
 
 const LOUD_ON_RADIANT: [&str; 2] = ["classicplus-073", "meditative-095"];
 
+/// How a power's Activate line reads in another language.
+const SPENDING: &str = "Activate: Spend ({x}): {words}";
+
 pub fn concealed_text(def_id: &str, radiant: bool) -> &'static str {
     if radiant && LOUD_ON_RADIANT.contains(&def_id) {
         CONCEALED_TEXT_LOUD
@@ -42,6 +45,24 @@ pub fn concealed_in_play(tags: &[Tag]) -> bool {
 
 fn power_of(power: &RolledPower) -> Option<&'static PowerRow> {
     POWERS.iter().find(|row| row.name == power.name)
+}
+
+/// Whether every sentence of the power's text reads in `reader`'s language, on both faces; only a `Language`
+/// may lack one (R9596000).
+pub fn words_a_power(reader: Words, power: &RolledPower) -> bool {
+    let Some(entry) = power_of(power) else {
+        return false;
+    };
+    reader.language.is_none()
+        || [
+            entry.title,
+            entry.radiant_title,
+            entry.base,
+            entry.radiant,
+            SPENDING,
+        ]
+        .iter()
+        .all(|english| reader.entry(english).is_some())
 }
 
 /// A Heroic Power's text in play (R752, R366's layout): keyword line, the rolled power's name, then its
@@ -63,10 +84,7 @@ pub fn power_text(
     let words = fill(&say(if radiant { entry.radiant } else { entry.base }), &params);
     let title = say(if radiant { entry.radiant_title } else { entry.title });
     let line = match translate {
-        Some(reader) => reader.say_with(
-            "Activate: Spend ({x}): {words}",
-            &[("x", entry.x.to_string()), ("words", words)],
-        ),
+        Some(reader) => reader.say_with(SPENDING, &[("x", entry.x.to_string()), ("words", words)]),
         None => format!("Activate: Spend ({}): {words}", entry.x),
     };
     let clause = format!("{title}\n{line}");

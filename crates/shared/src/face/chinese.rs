@@ -19,6 +19,7 @@ use super::data::{
 };
 use super::fused::{FUSED_LINE, is_fused};
 use super::glitch::glitch_words;
+use super::language::Tongue;
 use super::tuning::fill_params_text;
 use super::words::Words;
 
@@ -31,10 +32,6 @@ const CHINESE_FUSED_PREFIX: &str = "融合";
 /// Glitch (issue #170, SPEC §7) wears corrupted words wherever a lookup answers for it (`glitch.rs`).
 pub fn is_glitch(def_id: &str) -> bool {
     def_id == GLITCH_DEF_ID
-}
-
-pub fn reader_has_table(words: Words) -> bool {
-    words.is_zh_cn()
 }
 
 pub fn type_word(type_: CardType) -> &'static str {
@@ -86,20 +83,37 @@ fn ingredient_entries(def: &CardDef) -> Option<Vec<(&'static ChineseRow, bool)>>
         .collect()
 }
 
-/// The Chinese name of a fused definition: the card it still is (R9157000), else a Fused token's word
-/// (R9157001: "Fused Felinor" is 融合 and the tag's or type's own word). `None` for a card with no entry.
-fn fused_name_of(def: &CardDef) -> Option<String> {
+/// What a fused definition is named for: the card it still is (R9157000), else the tag or type a Fused
+/// token's cards share (R9157001). `None` for a definition that is no fusion.
+pub(crate) enum FusedNaming<'d> {
+    Card(&'d str),
+    Tag(Tag),
+    Type(CardType),
+}
+
+pub(crate) fn fused_naming(def: &CardDef) -> Option<FusedNaming<'_>> {
     if !is_fused(&def.id) {
         return None;
     }
-    if let Some(kept) = entry_of(identity_of(&def.id)) {
-        return Some(kept.name.to_string());
+    let kept = identity_of(&def.id);
+    if entry_of(kept).is_some() {
+        return Some(FusedNaming::Card(kept));
     }
     let of = def.name.strip_prefix(FUSED_NAME_PREFIX)?;
-    let word = match (of.parse::<Tag>(), of.parse::<CardType>()) {
-        (Ok(tag), _) => tag_word(tag),
-        (_, Ok(type_)) => type_word(type_),
-        _ => return None,
+    match (of.parse::<Tag>(), of.parse::<CardType>()) {
+        (Ok(tag), _) => Some(FusedNaming::Tag(tag)),
+        (_, Ok(type_)) => Some(FusedNaming::Type(type_)),
+        _ => None,
+    }
+}
+
+/// The Chinese name of a fused definition: its card's, else 融合 and the tag's or type's own word ("Fused
+/// Felinor").
+fn fused_name_of(def: &CardDef) -> Option<String> {
+    let word = match fused_naming(def)? {
+        FusedNaming::Card(id) => return entry_of(id).map(|kept| kept.name.to_string()),
+        FusedNaming::Tag(tag) => tag_word(tag),
+        FusedNaming::Type(type_) => type_word(type_),
     };
     Some(format!("{CHINESE_FUSED_PREFIX}{word}"))
 }
@@ -145,10 +159,15 @@ pub fn chinese_keyword(keyword: &Keyword) -> String {
     }
 }
 
-/// R280, R1301: a preview label in Chinese: of the card's templates (its own or its ingredients'), filled as
-/// its face is, the one whose English fill is `label` gives its Chinese template, filled the same way; a
+pub(crate) fn chinese_previews(def_id: &str) -> &'static [(&'static str, &'static str)] {
+    entry_of(def_id).map_or(&[], |entry| entry.previews)
+}
+
+/// R280, R1301: a preview label in the text's words: of the card's templates (its own or its ingredients'), filled as
+/// its face is, the one whose English fill is `label` gives its own template, filled the same way; a
 /// label no template fills comes back as it is.
-pub fn chinese_preview_label(
+pub fn preview_label(
+    tongue: Tongue<'_>,
     def: &CardDef,
     radiant: bool,
     label: &str,
@@ -162,9 +181,9 @@ pub fn chinese_preview_label(
             .map(|ingredient| ingredient.def_id.as_str()),
     );
     for id in ids {
-        for (english, chinese) in entry_of(id).map_or(&[][..], |entry| entry.previews) {
+        for (english, own) in tongue.previews(id) {
             if fill(english) == label {
-                return fill(chinese);
+                return fill(own);
             }
         }
     }
@@ -174,15 +193,26 @@ pub fn chinese_preview_label(
 /// R711000: a keyword or glossary term in a tuning change's English ("Armor 2") as the reader reads it
 /// ("护甲2"); as given when the reader's language has no table.
 pub fn reader_keyword(words: Words, text: &str) -> String {
-    if !reader_has_table(words) {
-        return text.to_string();
-    }
+    let candidates: Vec<(&str, &str)> = match words.tongue(false) {
+        Tongue::English => return text.to_string(),
+        Tongue::Chinese => CHINESE_GLOSSARY
+            .iter()
+            .map(|(id, (label, _))| (*id, *label))
+            .filter(|(id, _)| find(CHINESE_KEYWORDS, id).is_none())
+            .chain(CHINESE_KEYWORDS.iter().map(|(id, word)| (*id, *word)))
+            .collect(),
+        Tongue::Other(own) => own
+            .terms
+            .glossary
+            .iter()
+            .filter(|(id, _)| !own.terms.keywords.contains_key(*id))
+            .chain(&own.terms.keywords)
+            .filter(|(_, word)| !word.is_empty())
+            .map(|(id, word)| (id.as_str(), word.as_str()))
+            .collect(),
+    };
+    let space = if words.language.is_some() { " " } else { "" };
     let mut best: Option<(&str, &str)> = None;
-    let candidates = CHINESE_GLOSSARY
-        .iter()
-        .map(|(id, (label, _))| (*id, *label))
-        .filter(|(id, _)| find(CHINESE_KEYWORDS, id).is_none())
-        .chain(CHINESE_KEYWORDS.iter().map(|(id, word)| (*id, *word)));
     for (id, word) in candidates {
         let named = text == id || text.strip_prefix(id).is_some_and(|rest| rest.starts_with(' '));
         if named && best.is_none_or(|(known, _)| id.chars().count() > known.chars().count()) {
@@ -190,13 +220,20 @@ pub fn reader_keyword(words: Words, text: &str) -> String {
         }
     }
     match best {
-        Some((id, word)) => format!("{word}{}", text[id.len()..].trim()),
+        Some((id, word)) => match text[id.len()..].trim() {
+            "" => word.to_string(),
+            rest => format!("{word}{space}{rest}"),
+        },
         None => text.to_string(),
     }
 }
 
-pub fn list_separator(words: Words) -> &'static str {
-    if words.is_zh_cn() { "；" } else { "; " }
+pub fn list_separator(words: Words<'_>) -> &str {
+    match words.tongue(false) {
+        Tongue::Chinese => "；",
+        Tongue::Other(own) => own.terms.separator.as_deref().unwrap_or("; "),
+        Tongue::English => "; ",
+    }
 }
 
 /// R1301: the Chinese name of the card `def_id` names: its entry's, or a fused card's (`fused_name_of`); else
@@ -219,14 +256,9 @@ pub fn english_name(def_id: &str, def: Option<&CardDef>) -> String {
     def.map_or_else(|| def_id.to_string(), |def| def.name.clone())
 }
 
-/// `english_name`, in Chinese where `chinese` (R1301, R711000).
-pub fn shown_name(def_id: &str, def: Option<&CardDef>, chinese: bool) -> String {
-    let english = english_name(def_id, def);
-    if chinese {
-        chinese_name(def_id, &english, def)
-    } else {
-        english
-    }
+/// `english_name` in `tongue`'s words (R1301, R711000).
+pub fn shown_name(def_id: &str, def: Option<&CardDef>, tongue: Tongue<'_>) -> String {
+    tongue.name(def_id, &english_name(def_id, def), def)
 }
 
 #[cfg(test)]
@@ -270,9 +302,12 @@ mod tests {
     fn r1301_a_preview_label_reads_as_its_templates_chinese() {
         jackioh_cards::register_all();
         let def = jackioh_cards::CATALOG.get("core-022").expect("core-022");
-        assert_eq!(chinese_preview_label(def, false, "remember it", None), "记住它");
         assert_eq!(
-            chinese_preview_label(def, false, "no such label", None),
+            preview_label(Tongue::Chinese, def, false, "remember it", None),
+            "记住它"
+        );
+        assert_eq!(
+            preview_label(Tongue::Chinese, def, false, "no such label", None),
             "no such label"
         );
     }

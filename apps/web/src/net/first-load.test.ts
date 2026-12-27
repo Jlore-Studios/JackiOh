@@ -250,6 +250,18 @@ it("#4517 no lazy chunk is already in the entry's static graph", () => {
   expect([...allowed.keys()].sort()).toEqual(["audio/sfxLoader.ts", "cards/chinese.ts"]);
 });
 
+it("R9596000 a language's loader is in no static graph, and nothing names its files but a lazy glob", () => {
+  // Its files are the language's own reader's to download: the entry reaches the loader through an `import()` alone.
+  const reachable = new Set([...entryStaticGraph()].map((path) => relative(SRC, path)));
+  expect(reachable).toContain("i18n/i18n.ts");
+  expect(reachable.has("i18n/languages.ts")).toBe(false);
+  const loader = readFileSync(join(SRC, "i18n/languages.ts"), "utf8");
+  expect(loader.match(/import\.meta\.glob/gu)?.length).toBeGreaterThanOrEqual(2);
+  expect(loader).not.toContain("eager");
+  const named = sources(SRC).filter((path) => /["'][^"'\n]*cards\/languages\//u.test(readFileSync(path, "utf8")));
+  expect(named.map((path) => relative(SRC, path))).toEqual(["i18n/languages.ts"]);
+});
+
 it("#4714 the entry's static graph holds neither the cosmetic offers nor the music player", () => {
   // The music player rides the app's audio, which `main.tsx` imports after first paint.
   const reachable = new Set([...entryStaticGraph()].map((path) => relative(SRC, path)));

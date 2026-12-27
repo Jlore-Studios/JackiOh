@@ -13,10 +13,10 @@
 
 use jackioh_engine::wire::{CardDef, PreviewValue};
 
-use super::chinese::{chinese_def, radiant_word};
 use super::diff::TextRange;
 use super::glossary::{Token, entry, tokenize};
-use super::refs::{RADIANT_WORD, RefMatch, find_refs};
+use super::language::Tongue;
+use super::refs::{RefMatch, find_refs};
 use super::text::{Text, find_from};
 use super::tuning::number_title;
 use super::types::{RichText, Span};
@@ -26,8 +26,8 @@ use super::words::Words;
 pub struct Dressing<'a> {
     /// R279: the definitions `CardDef.refs` lists.
     pub refs: &'a [CardDef],
-    /// R1301: a Chinese face's text names its references by their Chinese names.
-    pub chinese: bool,
+    /// R1301: the text's own words, which name its references by their names in them.
+    pub tongue: Tongue<'a>,
     pub values: &'a [PreviewValue],
 }
 
@@ -148,7 +148,7 @@ struct Builder<'a> {
     inserts: Vec<Insert>,
     emitted: Vec<bool>,
     tuned: &'a [super::tuning::TunedRange],
-    words: Words,
+    words: Words<'a>,
 }
 
 impl Builder<'_> {
@@ -356,11 +356,9 @@ pub fn spans_of(text: &Text, dressing: &Dressing<'_>, terms: bool, words: Words)
     // R279, R1301
     let ref_matches: Vec<RefMatch> = if dressing.refs.is_empty() {
         Vec::new()
-    } else if dressing.chinese {
-        let converted: Vec<CardDef> = dressing.refs.iter().map(chinese_def).collect();
-        find_refs(chars, &converted, radiant_word())
     } else {
-        find_refs(chars, dressing.refs, RADIANT_WORD)
+        let named: Vec<CardDef> = dressing.refs.iter().map(|def| dressing.tongue.def(def)).collect();
+        find_refs(chars, &named, dressing.tongue.ref_style())
     };
     let ref_spans: Vec<(usize, usize)> = ref_matches.iter().map(|found| (found.start, found.end)).collect();
     let mut wraps: Vec<Wrap> = ref_matches
@@ -385,7 +383,8 @@ pub fn spans_of(text: &Text, dressing: &Dressing<'_>, terms: bool, words: Words)
     );
 
     let mut term_ranges = Vec::new();
-    if terms {
+    // R9596000: the glossary's spellings are English, and a word of another language may look like one.
+    if terms && !dressing.tongue.is_other() {
         let mut at = 0;
         for token in tokenize(chars) {
             match token {
@@ -459,7 +458,7 @@ mod tests {
     use crate::face::tuning::TunedRange;
     use crate::face::types::{Locale, Way};
 
-    fn en() -> Words {
+    fn en() -> Words<'static> {
         Words::new(Locale::En)
     }
 

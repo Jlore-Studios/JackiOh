@@ -1,0 +1,20 @@
+{
+  "//": "Generated from the YAML beside it by crates/tools/tests/export_card_text.rs. Do not edit: change the YAML, then run cargo test -p jackioh-tools --test export_card_text.",
+  "cards": {
+    "classicplus-036": {"base":"Miksu {count|Osta Ŝtormo|Ostaj Ŝtormoj} en vian kartaron.\nPligranda (+2): {paidCount} anstataŭe.","name":"Elvoki Ostojn"},
+    "classicplus-036-1": {"name":"Osta Ŝtormo"},
+    "core-001": {"base":"Aŭro: Viaj Uloj en Defendo havas +{attack} Atakon kaj +{armor} Armaĵon.","name":"Granda D","radiant":"Aŭro: Viaj Uloj en Defendo havas +{attack} Atakon kaj +{armor} Armaĵon."},
+    "core-019": {"base":"Moko\nFino de vico: Resanigu ĉi tion.","name":"Meza Minaco"}
+  },
+  "locale": "pt-BR",
+  "sentences": {"Brittle {n}: crumbles at 0":"Rompiĝema {n}: falas je 0","Enemies must attack Taunt units first":"Malamikoj unue ataku la mokantojn","You":"Vi","{seat} drew a card":"{seat} prenis karton"},
+  "terms": {
+    "comma": ", ",
+    "glossary": {"Taunt":"Moko"},
+    "keywords": {"Taunt":"Moko"},
+    "radiantName": "{name} brila",
+    "separator": "; ",
+    "tags": {"Human":"Homo"},
+    "types": {"Unit":"Ulo"}
+  }
+}

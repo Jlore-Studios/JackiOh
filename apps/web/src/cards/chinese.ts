@@ -14,7 +14,8 @@
 //
 // A card is drawn in Chinese where the view says it is (`CardView.chinese`, R1301), whatever the reader's
 // language, and for a reader who reads Chinese (R711000) every card is drawn from these tables, in a match
-// and in the collection alike.
+// and in the collection alike. Every other language's table is one file (R9596000), handed in by
+// i18n/languages.ts as its reader's language loads, and read here through the same `reader…` calls.
 
 import type { CardDef, CardType, KeywordKind, Rarity, Tag } from "@jackioh/shared";
 
@@ -128,20 +129,47 @@ export function resetCardTablesForTests(): void {
   pendingTables = null;
 }
 
-/** A language's card tables: the pair of sidecars beside the catalog (R1303). */
-export type CardTable = { readonly cards: Readonly<Record<string, ChineseEntry>>; readonly terms: ChineseTerms };
+/** The frame's words of a language whose data may be short (R9596000); a missing one reads in English. */
+export type ReaderTerms = {
+  readonly types: Readonly<Partial<Record<CardType, string>>>;
+  readonly tags: Readonly<Partial<Record<Tag, string>>>;
+  readonly rarities: Readonly<Partial<Record<Rarity, string>>>;
+  readonly keywords: Readonly<Partial<Record<KeywordKind, string>>>;
+  readonly glossary: Readonly<Record<string, { readonly label: string }>>;
+  /** What joins a list of keywords, and a list of phrases. */
+  readonly comma?: string;
+  readonly separator?: string;
+  /** A Fused token's name around the `{word}` its cards share. */
+  readonly fusedName?: string;
+};
+
+/** A language's card tables: for Chinese the pair of sidecars beside the catalog (R1303). */
+export type CardTable = { readonly cards: Readonly<Record<string, Partial<ChineseEntry>>>; readonly terms: ReaderTerms };
+
+/** `crates/cards/languages/<tag>.json` as a list reads it (`export_card_text.rs` writes it, R9596000). */
+export type LanguageCards = {
+  readonly cards?: CardTable["cards"];
+  readonly terms?: Partial<Omit<ReaderTerms, "glossary">> & { readonly glossary?: Readonly<Record<string, string>> };
+};
 
 /** The card tables by locale (R711000): a reader whose language has none reads the catalog's English. */
-export const CARD_TABLES: Readonly<Partial<Record<Locale, CardTable>>> = {
+export const CARD_TABLES: Partial<Record<Locale, CardTable>> = {
   "zh-CN": { cards: CHINESE, terms: CHINESE_TERMS },
 };
 
-/**
- * R711000: whether a card is drawn from the Chinese table: the view flagged it, or the reader reads
- * Chinese. Read where a face or a name is built, never cached across a language switch.
- */
-export function drawnInChinese(flagged: boolean): boolean {
-  return flagged || isZhCn();
+/** R9596000: gives a language its card words, before it becomes the reader's (i18n/languages.ts). */
+export function addCardTable(locale: Locale, { cards = {}, terms = {} }: LanguageCards): void {
+  const glossary = Object.fromEntries(Object.entries(terms.glossary ?? {}).map(([id, label]) => [id, { label }]));
+  CARD_TABLES[locale] = { cards, terms: { types: {}, tags: {}, rarities: {}, keywords: {}, ...terms, glossary } };
+}
+
+/** The table the reader's cards are drawn from; none for English, and none before Chinese's arrives (#4180). */
+function readerTable(): CardTable | undefined {
+  return isZhCn() && !tablesReady ? undefined : CARD_TABLES[getLocale()];
+}
+
+function chineseTable(): CardTable | undefined {
+  return tablesReady ? CARD_TABLES["zh-CN"] : undefined;
 }
 
 /**
@@ -149,18 +177,33 @@ export function drawnInChinese(flagged: boolean): boolean {
  * where a label is built, never cached across a language switch. #4180: undefined until the tables
  * arrive, as `t()` is the English for a missing entry.
  */
-export function readerTerms(): ChineseTerms | undefined {
-  return tablesReady ? CARD_TABLES[getLocale()]?.terms : undefined;
+export function readerTerms(): ReaderTerms | undefined {
+  return readerTable()?.terms;
 }
 
-/** R711000: a catalog card's name as the reader reads it: its entry's in Chinese, else the catalog's. */
+/** R711000: a catalog card's name as the reader reads it: its table's, else the catalog's. */
 export function readerName(def: CardDef): string {
-  return drawnInChinese(false) ? chineseName(def.id, def.name, def) : def.name;
+  return readerNameOf(def.id, def.name, def);
+}
+
+/** R711000: the reader's name for the card `defId` names, as `chineseName` finds the Chinese one; else `english`. */
+export function readerNameOf(defId: string, english: string, def?: CardDef): string {
+  return nameIn(readerTable(), defId, english, def);
+}
+
+/** R711000, R1301: the name a card is drawn under: Chinese when the view flagged it, else the reader's. */
+export function drawnName(flagged: boolean, defId: string, english: string, def?: CardDef): string {
+  return flagged ? chineseName(defId, english, def) : readerNameOf(defId, english, def);
 }
 
 /** R711000: what joins a list of phrases in the reader's language: "; ", or "；" for a reader of Chinese. */
 export function listSeparator(): string {
-  return isZhCn() ? "；" : "; ";
+  return isZhCn() ? "；" : (readerTerms()?.separator ?? "; ");
+}
+
+/** R711000: what joins a list of keywords or names in the reader's language. */
+export function readerComma(): string {
+  return isZhCn() ? CHINESE_COMMA : (readerTerms()?.comma ?? ", ");
 }
 
 /** What joins a list of keywords on a Chinese face, as the table's texts join them ("嘲讽，圣盾，复生"). */
@@ -168,34 +211,54 @@ export const CHINESE_COMMA = "，";
 
 /** R102, R468: what joins a fused definition's ingredients' texts, one per line. */
 const FUSED_LINE = "\n";
-/** R9157001: what stands before the word a Fused token's cards share, as `FUSED_NAME_PREFIX` does in English. */
-const CHINESE_FUSED_PREFIX = "融合";
+/** R9157001: a Fused token's name around the word its cards share, as `FUSED_NAME_PREFIX` opens it in English. */
+const CHINESE_FUSED_NAME = "融合{word}";
 
-function entryOf(defId: string): ChineseEntry | undefined {
+function entryOf(table: CardTable | undefined, defId: string): Partial<ChineseEntry> | undefined {
   // #4180: no entry until the tables arrive: every lookup falls back to the English, and the gates
   // load them best-effort beside the module, so a failed chunk keeps reading English.
-  return tablesReady && Object.hasOwn(CHINESE, defId) ? CHINESE[defId] : undefined;
-}
-
-/** R468: a fused definition's ingredients' entries, in order, or null when one has none. */
-function ingredientEntries(def: CardDef): { entry: ChineseEntry; radiant: boolean }[] | null {
-  const ingredients = def.ingredients;
-  if (ingredients === undefined || ingredients.length === 0) return null;
-  const entries = ingredients.map((ingredient) => ({ entry: entryOf(ingredient.defId), radiant: ingredient.radiant === true }));
-  return entries.every((item): item is { entry: ChineseEntry; radiant: boolean } => item.entry !== undefined) ? entries : null;
+  return table !== undefined && Object.hasOwn(table.cards, defId) ? table.cards[defId] : undefined;
 }
 
 /**
- * A fused definition's name in Chinese: the card it still is (R9157000), or a Fused token's (R9157001), "融合"
- * and its tag's or type's word; undefined for any other definition, and one whose card has no entry.
+ * A fused definition's name: the card it still is (R9157000), or a Fused token's (R9157001), its tag's or
+ * type's word in the language's form; undefined for any other definition, and one whose words are missing.
  */
-function fusedNameOf(def: CardDef): string | undefined {
+function fusedNameOf(table: CardTable | undefined, def: CardDef): string | undefined {
   const identity = identityOf(def.id);
-  if (identity !== def.id) return entryOf(identity)?.name;
-  if (def.ingredients === undefined || !tablesReady || !def.name.startsWith(FUSED_NAME_PREFIX)) return undefined;
-  const words: Readonly<Record<string, string>> = { ...CHINESE_TERMS.types, ...CHINESE_TERMS.tags };
+  if (identity !== def.id) return entryOf(table, identity)?.name;
+  if (def.ingredients === undefined || table === undefined || !def.name.startsWith(FUSED_NAME_PREFIX)) return undefined;
+  const words: Readonly<Record<string, string>> = { ...table.terms.types, ...table.terms.tags };
   const word = words[def.name.slice(FUSED_NAME_PREFIX.length)];
-  return word === undefined ? undefined : `${CHINESE_FUSED_PREFIX}${word}`;
+  const form = table.terms === CHINESE_TERMS ? CHINESE_FUSED_NAME : table.terms.fusedName;
+  return word === undefined ? undefined : form?.replace("{word}", word);
+}
+
+function nameIn(table: CardTable | undefined, defId: string, english: string, def: CardDef | undefined): string {
+  if (isGlitch(defId)) return english;
+  return entryOf(table, defId)?.name ?? (def === undefined ? undefined : fusedNameOf(table, def)) ?? english;
+}
+
+/** R468: a fused definition's text on one face, its ingredients' joined; undefined when one has none. */
+function fusedText(table: CardTable | undefined, def: CardDef, radiant: boolean): string | undefined {
+  if (def.ingredients === undefined || def.ingredients.length === 0) return undefined;
+  const parts = def.ingredients.map((part) => entryOf(table, part.defId)?.[radiant || part.radiant === true ? "radiant" : "base"]);
+  return parts.every((part) => part !== undefined) ? parts.join(FUSED_LINE) : undefined;
+}
+
+function defIn(table: CardTable | undefined, def: CardDef): CardDef {
+  if (isGlitch(def.id)) return def;
+  const own = entryOf(table, def.id);
+  const name = nameIn(table, def.id, def.name, def);
+  const base = own === undefined ? fusedText(table, def, false) : own.base;
+  const radiant = own === undefined ? fusedText(table, def, true) : own.radiant;
+  if (name === def.name && base === undefined && radiant === undefined) return def;
+  return {
+    ...def,
+    name,
+    base: base === undefined ? def.base : { ...def.base, text: base },
+    radiant: radiant === undefined ? def.radiant : { ...def.radiant, text: radiant },
+  };
 }
 
 /**
@@ -205,20 +268,12 @@ function fusedNameOf(def: CardDef): string | undefined {
  * with no entry, and Glitch (glitch.ts), comes back as given.
  */
 export function chineseDef(def: CardDef): CardDef {
-  if (isGlitch(def.id)) return def;
-  const own = entryOf(def.id);
-  if (own !== undefined) {
-    return { ...def, name: own.name, base: { ...def.base, text: own.base }, radiant: { ...def.radiant, text: own.radiant } };
-  }
-  const name = fusedNameOf(def) ?? def.name;
-  const parts = ingredientEntries(def);
-  if (parts === null) return name === def.name ? def : { ...def, name };
-  return {
-    ...def,
-    name,
-    base: { ...def.base, text: parts.map((part) => (part.radiant ? part.entry.radiant : part.entry.base)).join(FUSED_LINE) },
-    radiant: { ...def.radiant, text: parts.map((part) => part.entry.radiant).join(FUSED_LINE) },
-  };
+  return defIn(chineseTable(), def);
+}
+
+/** R711000: `def` in the reader's language, each part its table lacks as given. */
+export function readerDef(def: CardDef): CardDef {
+  return defIn(readerTable(), def);
 }
 
 /**
@@ -226,10 +281,7 @@ export function chineseDef(def: CardDef): CardDef {
  * card's (`fusedNameOf`); else `english`, as given.
  */
 export function chineseName(defId: string, english: string, def?: CardDef): string {
-  if (isGlitch(defId)) return english;
-  const own = entryOf(defId);
-  if (own !== undefined) return own.name;
-  return (def === undefined ? undefined : fusedNameOf(def)) ?? english;
+  return nameIn(chineseTable(), defId, english, def);
 }
 
 /**
@@ -245,5 +297,7 @@ export function readerKeyword(text: string): string {
   const id = Object.keys(words)
     .filter((candidate) => text === candidate || text.startsWith(`${candidate} `))
     .sort((a, b) => b.length - a.length)[0];
-  return id === undefined ? text : `${words[id] ?? id}${text.slice(id.length).trim()}`;
+  if (id === undefined) return text;
+  const rest = text.slice(id.length);
+  return `${words[id] ?? id}${isZhCn() ? rest.trim() : rest}`;
 }

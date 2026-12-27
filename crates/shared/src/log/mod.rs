@@ -21,6 +21,7 @@ use indexmap::IndexMap;
 use jackioh_engine::wire::PlayerView;
 use serde::{Deserialize, Serialize};
 
+use crate::face::language::Language;
 use crate::face::live::NamedCard;
 use crate::face::types::{DefMap, Locale, RichText, Span};
 use crate::face::words::Words;
@@ -114,14 +115,29 @@ pub fn gap_line(words: Words) -> LogLine {
     }
 }
 
-/// Answers one call. The one function behind the `log` body (`crates/wasm/core`).
+impl LogCall {
+    pub fn locale(&self) -> Locale {
+        match self {
+            LogCall::View { locale, .. } | LogCall::Gap { locale } => *locale,
+        }
+    }
+}
+
+/// `apply_in` with no `Language`: English and Chinese, which are compiled in.
 pub fn apply(call: &LogCall) -> LogAnswer {
+    apply_in(call, None)
+}
+
+/// Answers one call, in `language` where it is the call's locale's (R9596000). The one function behind the
+/// `log` body (`crates/wasm/core`).
+pub fn apply_in(call: &LogCall, language: Option<&Language>) -> LogAnswer {
+    let words = Words::of(call.locale(), language);
     match call {
-        LogCall::View { view, locale } => LogAnswer::Lines {
-            lines: view_lines(Words::new(*locale), view),
+        LogCall::View { view, .. } => LogAnswer::Lines {
+            lines: view_lines(words, view),
         },
-        LogCall::Gap { locale } => LogAnswer::Line {
-            line: gap_line(Words::new(*locale)),
+        LogCall::Gap { .. } => LogAnswer::Line {
+            line: gap_line(words),
         },
     }
 }

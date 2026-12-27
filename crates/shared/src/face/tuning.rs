@@ -10,8 +10,9 @@ use jackioh_engine::wire::{
     CardDef, Keyword, KeywordKind, MarketUpgradeView, Param, ParamBetter, Tuning, TuningChange, keyword_key,
 };
 
-use super::chinese::{chinese_template, list_separator, reader_keyword};
+use super::chinese::{list_separator, reader_keyword};
 use super::fused::{FUSED_LINE, is_fused, leaves_of};
+use super::language::Tongue;
 use super::types::{FaceTuning, TuneChange, TuneVerdict, Way};
 use super::words::Words;
 
@@ -520,13 +521,13 @@ pub fn filled_face_text(
 }
 
 /// R5049000: the numbers a face fills a fused text with: the card's tuning, and the view's numbers by key;
-/// `chinese` for a text joined from the parts' Chinese templates (`chinese_def`, R1301).
+/// `tongue` for a text joined from the parts' templates in other words (`Tongue::def`, R1301).
 #[derive(Clone, Copy, Debug, Default)]
 pub struct LiveNumbers<'a> {
     pub tuning: Option<&'a Tuning>,
     pub radiant: bool,
     pub values: Option<&'a IndexMap<String, i32>>,
-    pub chinese: bool,
+    pub tongue: Tongue<'a>,
 }
 
 /// R5049000: `def`, a fused definition that declares no numbers (R77), with each part's `{key}`s filled with
@@ -535,7 +536,7 @@ pub struct LiveNumbers<'a> {
 /// keeps the first declaration of each key); a later one its own declaration, as the card's tuning moves it
 /// (`params::tuned_value`): two parts that declare one key, a Smoothie's Fig of Life and All Purpose Apple,
 /// each print their own. A face whose text is not its parts' joined as the Fuse joins them (`fuse.rs`
-/// `fused_face`), in Chinese with `live.chinese` (R1301) or in English, is left as it is; `None` for a
+/// `fused_face`), in `live.tongue`'s words (R1301) or in English, is left as it is; `None` for a
 /// definition that declares numbers or is no fusion, and for one holding a part `lookup` cannot find.
 pub fn with_part_numbers(
     def: &CardDef,
@@ -549,7 +550,7 @@ pub fn with_part_numbers(
         .into_iter()
         .map(|leaf| lookup(&leaf.def_id).map(|part| (part, leaf.radiant)))
         .collect::<Option<_>>()?;
-    let face_text = |radiant_face: bool, filled: bool, chinese: bool| -> String {
+    let face_text = |radiant_face: bool, filled: bool, tongue: Tongue<'_>| -> String {
         let mut declared: Vec<&str> = Vec::new();
         leaves
             .iter()
@@ -560,10 +561,7 @@ pub fn with_part_numbers(
                 } else {
                     &part.base.text
                 };
-                let text = chinese
-                    .then(|| chinese_template(&part.id, radiant))
-                    .flatten()
-                    .unwrap_or(english);
+                let text = tongue.template(&part.id, radiant).unwrap_or(english);
                 if !filled {
                     return text.to_string();
                 }
@@ -588,16 +586,16 @@ pub fn with_part_numbers(
             .collect::<Vec<_>>()
             .join(FUSED_LINE)
     };
-    // R1301: a Chinese text is its parts' Chinese templates joined (`chinese_def`), or, where a part has none,
+    // R1301: a translated text is its parts' templates joined (`Tongue::def`), or, where a part has none,
     // the English as given.
-    let languages: &[bool] = if live.chinese { &[true, false] } else { &[false] };
+    let tongues = [live.tongue, Tongue::English];
     let mut out = def.clone();
     for (radiant, text) in [(false, &mut out.base.text), (true, &mut out.radiant.text)] {
-        if let Some(&chinese) = languages
+        if let Some(&tongue) = tongues
             .iter()
-            .find(|&&chinese| face_text(radiant, false, chinese) == *text)
+            .find(|&&tongue| face_text(radiant, false, tongue) == *text)
         {
-            *text = face_text(radiant, true, chinese);
+            *text = face_text(radiant, true, tongue);
         }
     }
     Some(out)

@@ -281,11 +281,7 @@ fn keyword_span(names: &Names<'_>, kind: &str) -> Vec<Span> {
     let word = reader_keyword(names.words, kind);
     match glossary::entry(kind) {
         Some(entry) => {
-            let entry = if names.words.is_zh_cn() {
-                glossary::chinese_entry(entry)
-            } else {
-                entry
-            };
+            let entry = names.words.tongue(false).glossary(entry);
             vec![Span::Keyword {
                 entry,
                 children: vec![Span::Text { text: word }],

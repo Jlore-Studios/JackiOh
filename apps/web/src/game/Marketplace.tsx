@@ -19,9 +19,9 @@
 
 import { useCallback, useId, useMemo, useRef, useState, type ReactElement } from "react";
 
-import type { ActionBody, CardDef, MarketOfferView, PlayerView } from "@jackioh/shared";
+import type { ActionBody, MarketOfferView, PlayerView } from "@jackioh/shared";
 
-import { chineseName, drawnInChinese } from "../cards/chinese.ts";
+import { readerNameOf } from "../cards/chinese.ts";
 import { CardFace, upgradeLines, useInspectTrigger } from "../cards/index.ts";
 import { formatNumber, t, useLocale } from "../i18n/i18n.ts";
 import { BackLayer } from "../net/backLayers.ts";
@@ -42,11 +42,6 @@ type MarketplaceProps = {
 };
 
 type MarketBuy = Extract<ActionBody, { type: "marketBuy" }>;
-
-/** A card's name as the reader reads it (R711000): the Chinese table's for a Chinese reader. */
-function readerName(defId: string, english: string, def: CardDef | undefined): string {
-  return drawnInChinese(false) ? chineseName(defId, english, def) : english;
-}
 
 /**
  * R3047002, R7580003: a Buffed offer's Buffs, a line each in the order its buy lands them, in the face model's
@@ -117,7 +112,7 @@ function Offer(props: {
   );
   const glitched = offer.glitch === true;
   const glitch = useCardInfo(GLITCH_DEF_ID, false);
-  const name = glitched ? readerName(GLITCH_DEF_ID, glitch.name, glitch.def) : readerName(offer.defId, info.name, info.def);
+  const name = glitched ? readerNameOf(GLITCH_DEF_ID, glitch.name, glitch.def) : readerNameOf(offer.defId, info.name, info.def);
   // Lines of code is a hidden stat in matches.
   const inspect = useInspectTrigger({ key: `marketplace-offer-${String(offer.offer)}`, face }, { prefer: "above", showLoc: false });
   return (

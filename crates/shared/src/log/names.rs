@@ -172,13 +172,13 @@ pub fn announced_aims(events: &[GameEvent]) -> Vec<Option<&[String]>> {
 
 pub struct Names<'a> {
     pub view: &'a PlayerView,
-    pub words: Words,
+    pub words: Words<'a>,
     defs: &'a DefMap,
     remembered: IndexMap<String, String>,
 }
 
 impl<'a> Names<'a> {
-    pub fn new(view: &'a PlayerView, words: Words, defs: &'a DefMap) -> Names<'a> {
+    pub fn new(view: &'a PlayerView, words: Words<'a>, defs: &'a DefMap) -> Names<'a> {
         Names {
             view,
             words,
@@ -194,11 +194,7 @@ impl<'a> Names<'a> {
 
     /// `shown_name` of a card the view flags (R1301) or not.
     fn name(&self, def_id: &str, flagged: bool) -> String {
-        shown_name(
-            def_id,
-            self.definition(def_id),
-            self.words.drawn_in_chinese(flagged),
-        )
+        shown_name(def_id, self.definition(def_id), self.words.tongue(flagged))
     }
 
     pub fn say(&self, english: &str) -> String {
@@ -218,9 +214,6 @@ impl<'a> Names<'a> {
             return self.def(def_id);
         }
         let flagged = find_card(self.view, instance_id, true).is_some_and(|seen| seen.chinese);
-        if !self.words.drawn_in_chinese(flagged) {
-            return self.def(def_id);
-        }
         self.name(def_id, flagged)
     }
 

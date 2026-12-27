@@ -34,7 +34,7 @@ import Game from "../game/Game.tsx";
 import { outcomeFor, resultReason, type ResultOutcome } from "../game/Result.tsx";
 import { MainMenuButton } from "../game/MainMenuButton.tsx";
 import { ModifierList } from "../game/ModifierList.tsx";
-import { formatNumber, t, useLocale } from "../i18n/i18n.ts";
+import { formatNumber, openingSmall, t, useLocale } from "../i18n/i18n.ts";
 import type { PingKind, PingTarget, ReceivedPing } from "../net/duos.ts";
 import { useBoardBusy } from "../replay/ReplayPlayer.tsx";
 import type { GameSideline } from "../sideline/useSideline.ts";
@@ -126,10 +126,6 @@ function usePingSounds(pings: readonly ReceivedPing[], seat: DuosSeat): void {
 
 type DuelResult = NonNullable<PlayerView["result"]>;
 
-function lowerFirst(text: string): string {
-  return text.charAt(0).toLowerCase() + text.slice(1);
-}
-
 /** #3697: the teammate's duel's end in their words (`outcomeFor`, R1843004); only the endings the issue lists
  * have words (R850, R1843000, R1843001, R1843002), null for the rest. */
 function teammateReason(outcome: ResultOutcome, result: DuelResult): string | null {
@@ -164,11 +160,11 @@ function duelReason(view: DuosView): string {
   const own = view.own.result;
   if (own !== null) {
     const why = t(resultReason(outcomeFor(own, view.own.viewer), own.reason, own.winner));
-    return t("On your board: {reason}", { reason: lowerFirst(why) });
+    return t("On your board: {reason}", { reason: openingSmall(why) });
   }
   const mate = view.teammate.result;
   const said = mate === null ? null : teammateReason(outcomeFor(mate, view.teammate.viewer), mate);
-  return said === null ? t("One of the duels decided the game.") : t("On your teammate's board: {reason}", { reason: lowerFirst(said) });
+  return said === null ? t("One of the duels decided the game.") : t("On your teammate's board: {reason}", { reason: openingSmall(said) });
 }
 
 /**

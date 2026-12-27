@@ -5,9 +5,9 @@
 
 import type { ReactElement, ReactNode } from "react";
 
-import { CHINESE_COMMA, chineseName, readerKeyword, readerName, readerTerms } from "../cards/chinese.ts";
+import { readerComma, readerKeyword, readerName, readerNameOf, readerTerms } from "../cards/chinese.ts";
 import type { Utf16Range as TextRange } from "../wire/generated/Utf16Range.ts";
-import { isZhCn, t } from "../i18n/i18n.ts";
+import { DEFAULT_LOCALE, getLocale, t } from "../i18n/i18n.ts";
 import { NONE, NOT_RECORDED, type CardDelta, type FieldChange, type NamedCard, type TextChange, type ValueChange } from "./diff.ts";
 import { patchTestid } from "./testids.ts";
 
@@ -88,7 +88,7 @@ function listOf(text: string, word: (item: string) => string): string {
   return text
     .split(", ")
     .map(word)
-    .join(isZhCn() ? CHINESE_COMMA : ", ");
+    .join(readerComma());
 }
 
 /** The frame's words in the reader's language, the data as it is. */
@@ -117,27 +117,27 @@ function valueOf(field: string, text: string): string {
   }
 }
 
-/** R711000: the named cards as a reader of Chinese reads them; an empty side keeps its word for none. */
+/** R711000: the named cards as a reader of another language reads them; an empty side keeps its word for none. */
 function cardNames(cards: readonly NamedCard[], english: string): string {
   if (cards.length === 0) return t(english);
-  return cards.map((card) => (card.def === undefined ? chineseName(card.id, card.id) : readerName(card.def))).join(CHINESE_COMMA);
+  return cards.map((card) => (card.def === undefined ? readerNameOf(card.id, card.id) : readerName(card.def))).join(readerComma());
 }
 
 /** A value change's two sides as the reader reads them. */
 function sidesOf(change: ValueChange): { before: string; after: string } {
-  if (change.cards === undefined || !isZhCn()) {
+  if (change.cards === undefined || getLocale() === DEFAULT_LOCALE) {
     return { before: valueOf(change.field, change.before), after: valueOf(change.field, change.after) };
   }
   const before = cardNames(change.cards.before, change.before);
   const after = cardNames(change.cards.after, change.after);
-  // A card renamed in English alone reads the same in Chinese: the English names show what changed.
+  // A card renamed in English alone reads the same in that language: the English names show what changed.
   return before === after ? { before: change.before, after: change.after } : { before, after };
 }
 
 export function changeSummary(change: FieldChange): string {
   if (change.kind === "text") return t("{label} changed", { label: t(change.label) });
   const { before, after } = sidesOf(change);
-  return `${t(change.label)}${isZhCn() ? "：" : ": "}${before} → ${after}`;
+  return `${t(change.label)}${t(": ")}${before} → ${after}`;
 }
 
 function ChangeLine({ change }: { change: FieldChange }): ReactElement {
