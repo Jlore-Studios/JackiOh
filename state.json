@@ -40305,6 +40305,8 @@
       "taken_asks": []
     },
     "9660": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-27T14:42:13Z",
@@ -40318,8 +40320,11 @@
         "trail": "- Bash: {\"command\": \"git status --short; sed -n '/^## State/,$p' .bot-notes.md; ls /home/runner/work/_temp/perf9558 2>&1 | head -30; lscpu | grep \\\"Model name\\\"; nproc; echo $CARGO_TARGET_DIR; git log --onel\u2026\n- Bash: {\"command\": \"git diff --stat 8bd702532 origin/main -- crates/tools crates/engine crates/cards crates/ai crates/run Cargo.toml Cargo.lock | tail -40; git diff origin/main HEAD --stat; tail -40 .bot-jo\u2026\n- Bash: {\"command\": \"python3 -I - <<'EOF'\\np='.bot-notes.md'\\ns=open(p).read()\\ni=s.index('## State (build pass 1, sonnet)')\\nj=s.index('## Log', i)\\ns=s[:i]+'''## State (build pass 1, sonnet, resumed)\\n\\nPl\u2026\n- Bash: {\"command\": \"(time cargo build --release -p jackioh-tools 2>&1 | tail -3) && (time cargo test -p jackioh-tools --test perf --no-run 2>&1 | tail -3)\", \"description\": \"Build both profiles on the merged\u2026\n- said: While the test profile finishes building I'll update the README's `perf` row.\n- Bash: {\"command\": \"python3 -I - <<'EOF'\\np='crates/tools/README.md'\\ns=open(p).read()\\nold=\\\"then folds the longest 1v1 game and the co-op game from their logs and hashes them, timed per folded action\\\"\\na\u2026\n- Bash: {\"command\": \"sleep 240; tail -5 /tmp/claude-1001/-home-runner-work--temp-work-item-9558/90e1104c-d136-43d6-b0f0-921141607993/tasks/bkjggomdj.output\", \"description\": \"Wait for the test-profile build\",\u2026\n- said: Both profiles are built. Now twelve release runs, then twelve test-profile runs, saved outside the worktree.\n- Bash: {\"command\": \"mkdir -p /home/runner/work/_temp/perf9558 && echo \\\"- built; measuring 12 release + 12 test runs into /home/runner/work/_temp/perf9558/.\\\" >> .bot-notes.md && sleep 30; uptime; for i in \u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/perf9558 && python3 -I - <<'EOF'\\nimport json,re,math\\nnames=[\\\"reduce\\\",\\\"view_for\\\",\\\"combat_forecast\\\",\\\"legal_actions\\\",\\\"hash_state\\\",\\\"fold\\\",\\\"duos_redu\u2026\n- said: Both profiles are steady: no measure's twelve medians spread more than about 7%. Writing in the 22 budgets, the comment above them and the four recorded medians the ten-times test uses.\n- Bash: {\"command\": \"python3 -I - <<'EOF'\\nimport re\\np='crates/tools/src/perf.rs'\\ns=open(p).read()\\nbudgets={\\n \\\"REDUCE_US_BUDGET_TEST\\\":\\\"930.0\\\",\\\"VIEW_FOR_US_BUDGET_TEST\\\":\\\"2_700.0\\\",\\\"COMBAT_FORECAST\u2026\n- Bash: {\"command\": \"sed -n 450,540p .github/workflows/super.yml\", \"description\": \"Read how the daily run invokes ignored tests\"}\n- said: Now verifying on the final constants, starting with the release binary: rebuild, then run the judged benchmark three times.\n- Bash: {\"command\": \"cargo build --release -p jackioh-tools 2>&1 | tail -1 && sleep 45 && uptime && for i in 1 2 3; do $CARGO_TARGET_DIR/release/jackioh perf > /home/runner/work/_temp/perf9558/final-release-\u2026\n- said: Release passes all twelve measures. Next are the unit tests, the two integration tests and the daily judged test in the test profile.\n- Bash: {\"command\": \"(cargo test -p jackioh-tools perf:: 2>&1 | grep -v \\\"^ *Compiling\\\\|^.*Compiling\\\" | tail -45)\", \"description\": \"Run the perf unit tests\", \"timeout\": 600000}\n- Bash: {\"command\": \"cargo test -p jackioh-tools --bin jackioh perf:: 2>&1 | tail -36; cargo test -p jackioh-tools --test perf 2>&1 | tail -12; cargo test -p jackioh-tools --test perf perf_holds_every_budget\u2026\n- said: All perf tests pass in the test profile, the daily judged one included. Last come the lint, scan and repository checks.\n- Bash: {\"command\": \"cargo fmt --check && echo fmt ok; cargo clippy -p jackioh-tools --all-targets -- -D warnings 2>&1 | tail -3; echo \\\"clippy=${PIPESTATUS[0]}\\\"; for c in \\\"catalog check\\\" \\\"patches check\\\u2026\n- Bash: {\"command\": \"cargo test -p jackioh-scans 2>&1 | grep -E \\\"test result|FAILED|panicked|^error\\\" | head -20; cargo test -p jackioh-tools --test tree 2>&1 | grep -E \\\"test result|FAILED|panicked|^error\\\u2026\n- said: The comment-density ceiling for `crates/tools` is exceeded by about 170 bytes, and it's my added comments that did it. I'll shorten them rather than touch the ceiling.\n- Bash: {\"command\": \"python3 -I - <<'EOF'\\np='crates/tools/src/perf.rs'\\ns=open(p).read()\\ndef rep(old,new):\\n global s\\n assert s.count(old)==1,old\\n s=s.replace(old,new)\\n\\nrep('''/// Whether a seat has so\u2026\n- said: Comment density passes. Now I'll confirm the new tests fail if waiting seats are kept: break `keep_choice` temporarily, run them, restore, and rerun the final set.\n- Bash: {\"command\": \"cp crates/tools/src/perf.rs /home/runner/work/_temp/perf9558/perf.rs.good && python3 -I - <<'EOF'\\np='crates/tools/src/perf.rs'\\ns=open(p).read()\\nold=''' if choice {\\n samples.push(took\u2026\n- said: All three sample-counting tests fail when waiting seats are kept, and the file is restored. Final pass on the finished code.\n- Bash: {\"command\": \"cmp crates/tools/src/perf.rs /home/runner/work/_temp/perf9558/perf.rs.good && echo restored; cargo fmt --check && echo fmt ok; cargo clippy -p jackioh-tools --all-targets -- -D warnings \u2026\n- Bash: {\"command\": \"timeout 500 $CARGO_TARGET_DIR/release/jackioh classify --base origin/main --claims 2>&1 | tail -12; echo \\\"exit ${PIPESTATUS[0]}\\\"; git status --short; python3 -I - <<'EOF'\\np='.bot-note\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the engine's speed check times the seat that can act, so a slower list of moves or attack forecast can fail it\"} --> The daily speed check now times `legal_actions` and `combat_forecast`, and their Duos versions, only for a seat that has something to do\u2026"
       },
       "issue": 9558,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-27T15:50:38Z",
         "from_run": "52124534430",
         "gates": [
           {
@@ -40438,7 +40443,11 @@
         "source": "build",
         "until": "2026-12-27T16:19:10Z"
       },
+      "pending_request": false,
+      "provider": "claude-3",
       "queued_at": "2026-12-27T15:49:10Z",
+      "run_id": "pending:5f26d467-1798386594",
+      "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
         "artifact": 17985222938,
@@ -40456,6 +40465,9 @@
         "provider": "claude-3",
         "run": "52124534430"
       },
+      "started_at": "2026-12-27T15:50:38Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -40469,9 +40481,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-27T15:25:50Z",
+    "at": "2026-12-27T15:50:38Z",
     "url": "",
-    "what": "revise #9634 on claude-8"
+    "what": "review #9660 on claude-3"
   },
   "last_sweep": {
     "at": "2026-12-27T15:45:22Z",
