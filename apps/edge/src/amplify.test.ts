@@ -36,7 +36,7 @@ const PAGES: Record<string, string> = {
 
 describe("infra/amplify/amplify.jsonc", () => {
   it("#9324 has no settings an environment could inherit by accident", () => {
-    expect(config.backend?.auth).toBeUndefined();
+    expect(config.backend).toEqual({});
     expect(config.env.staging?.backend).toBeDefined();
   });
 
