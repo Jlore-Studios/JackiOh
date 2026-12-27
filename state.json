@@ -34766,12 +34766,15 @@
         ],
         "building": [],
         "ends": "2026-12-27T06:05:00Z",
+        "lifted": true,
+        "lifted_at": "2026-12-27T06:05:25Z",
         "paths": [
           "crates/cards/card-text.yaml",
           "crates/cards/chinese.json",
           "apps/web/src/i18n/zh-CN.json"
         ],
-        "since": "2026-12-27T04:05:00Z"
+        "since": "2026-12-27T04:05:00Z",
+        "why": "it waited 120 minutes behind #9475 and #9490, the most an item waits for files it shares (`hold_minutes`), so it is built anyway"
       },
       "forced": false,
       "handoff": {
