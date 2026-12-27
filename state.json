@@ -35573,14 +35573,6 @@
         "reason": "`claude-3` reached its usage limit",
         "trail": "- said: Rating: **medium**. It changes one stylesheet and an e2e spec, so no line of the rule holds.\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-9527/apps/web/src/battlegrounds/battlegrounds.css\"}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-9527/e2e/cypress/e2e/66-battlegrounds.cy.ts\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9527; ls apps/web/src/battlegrounds; ls -a .bot-plan.md; git log --oneline -8 -- apps/web/src/battlegrounds; grep -rn \\\"battlegrounds\\\" --include=*.t\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9527; grep -rn \\\"safe-area\\\" apps/web/src e2e --include=*.css --include=*.ts --include=*.tsx | grep -v node_modules | head -60; ls ~/.cache/Cypress ~\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9527/apps/web/src/battlegrounds; cat BattlegroundsScreen.tsx ShopScreen.tsx HeroPick.tsx AugmentPick.tsx FindPick.tsx Standings.tsx\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9527/apps/web/src; cat battlegrounds/FightResult.tsx battlegrounds/FightScreen.tsx battlegrounds/FinalScreen.tsx battlegrounds/BgCard.tsx battlegroun\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9527; cat e2e/support/hitAreas.ts; ls apps/web/src/battlegrounds/test; cat apps/web/src/battlegrounds/screens.test.tsx | head -90; cat apps/web/src/r\u2026\n- tool error: Exit code 2 // R2122000 (#2122): the hit-area measure, shared by spec 47's per-screen smoke and the component specs that hold one // screen to it (friends-screen.cy.tsx, #3955): every control under a\u2026\n- said: You've hit your 5-hour limit \u00b7 resets 6:30am (UTC)"
       },
-      "hold": {
-        "ends": "2026-12-27T07:45:31Z",
-        "lifted": "2026-12-27T06:32:34Z",
-        "owner": "claude-3",
-        "since": "2026-12-27T05:45:31Z",
-        "until": "2026-12-27T06:30:00Z",
-        "why": "it refused a call"
-      },
       "interruptions": 0,
       "kind": "build",
       "live": "planning",
@@ -35591,7 +35583,7 @@
       "provider": "claude-3",
       "queued_at": "2026-12-27T05:16:26Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "52063149845",
+      "run_id": "pending:dee6abb9-1798353338",
       "runs_on": "ubuntu-latest",
       "session": {
         "action": "plan",
@@ -35610,7 +35602,7 @@
         "provider": "claude-3",
         "run": "52063149845"
       },
-      "started_at": "2026-12-27T05:31:09Z",
+      "started_at": "2026-12-27T06:36:15Z",
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": [],
@@ -36020,9 +36012,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-27T06:35:24Z",
+    "at": "2026-12-27T06:36:15Z",
     "url": "",
-    "what": "plan #9526 on claude-3"
+    "what": "plan #9527 on claude-3"
   },
   "last_sweep": {
     "at": "2026-12-27T06:22:37Z",
