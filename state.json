@@ -40751,6 +40751,7 @@
       "queued_at": "2026-12-27T16:14:57Z",
       "run_id": "52136210702",
       "runs_on": "ubuntu-latest",
+      "spot_check_n": 1665,
       "started_at": "2026-12-27T16:16:17Z",
       "stop_requested": false,
       "taken_asks": [],
@@ -67424,9 +67425,33 @@
         "title": "Patch: ranked games finish side by side, instead of one at a time across the whole site",
         "tries": 0,
         "verdict": "clean"
+      },
+      {
+        "approver": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-7",
+          "tier": "strong"
+        },
+        "builder": {
+          "family": "claude",
+          "provider": "claude-7"
+        },
+        "difficulty": "medium",
+        "every": 5,
+        "head": "e8b19006d7ba4d86979021f128b5d28100175573",
+        "issue": 9581,
+        "merged_at": "2026-12-27T17:48:21Z",
+        "n": 1665,
+        "pr": 9676,
+        "queued_at": "2026-12-27T17:48:21Z",
+        "sha": "73d2a4b84eaff4a5fc7d5c049e90c923ffb82a5c",
+        "status": "queued",
+        "title": "Patch: the leaderboard opens quickly with thousands of ranked players",
+        "tries": 0
       }
     ],
-    "count": 1664
+    "count": 1665
   },
   "statistics": {
     "at": "2026-12-27T17:41:25Z"
