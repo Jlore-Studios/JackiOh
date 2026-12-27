@@ -40323,7 +40323,16 @@
       "failures": 0,
       "feedback_since": "2026-12-27T14:42:13Z",
       "issue": 9558,
-      "kind": "revise"
+      "kind": "revise",
+      "votes": {
+        "approvals": [],
+        "builder": "claude",
+        "built_by": "claude-3",
+        "rejections": [],
+        "reviews": [],
+        "sha": "37846d514f8d02ffa6994e3d5d41762a4d3434e6",
+        "tiers": {}
+      }
     }
   },
   "labels_synced": "b38e7fc47aa2afbe",
