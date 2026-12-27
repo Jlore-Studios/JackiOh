@@ -42,7 +42,7 @@ impl PlayerId {
 }
 
 /// `Record<PlayerId, T>` (SURFACE §4.3, §6.4): one value per seat.
-#[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq, Default)]
+#[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq, Hash, Default)]
 #[cfg_attr(
     feature = "ts",
     derive(ts_rs::TS),

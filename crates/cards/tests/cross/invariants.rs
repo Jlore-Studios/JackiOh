@@ -3196,7 +3196,7 @@ mod i19_the_board_sweeps_of_s_plus_78_to_81 {
     #[test]
     fn i19_the_board_sweeps_of_s_plus_78_to_81_exile_dormant_cards_lawfully() {
         let voyage = scenario(json!({
-            "p1": { "hand": [VOYAGE], "mana": 5, "field": [dormant(1)], "library": library() },
+            "p1": { "hand": [VOYAGE], "mana": 10, "field": [dormant(1)], "library": library() },
             "p2": { "library": library() },
         }));
         swept(voyage, PlayerId::P1, 1, |s| {
@@ -3225,7 +3225,7 @@ mod i19_the_board_sweeps_of_s_plus_78_to_81 {
         swept(doomsayer, PlayerId::P1, 2, |s| {
             s.end_turn();
         });
-        // C #57 Echo running The Last Voyage (R399, R546).
+        // C #57 Echo running No Turning Back (R399, R546).
         let mut echo = scenario(json!({
             "p1": { "hand": [ECHO], "mana": 5, "field": [dormant(1)], "library": library() },
             "p2": { "library": library() },

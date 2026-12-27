@@ -1,4 +1,4 @@
-//! SPEC §8.16 VG #97.1 MOUSE (R5865100, R7758000, R5238002, R7782006; §6.3, R382).
+//! SPEC §8.16 VG #97.1 MOUSE (R5865100, R7758000, R5238002, R7782006, R9652005; §6.3, R382).
 //! Plays on either side (`plays_on_either_side`, R5238002). Death: a random Fruit (`tags: ["Fruit"]`) added to
 //! its controller's opponent's hand at (0) (Radiant: Radiant).
 

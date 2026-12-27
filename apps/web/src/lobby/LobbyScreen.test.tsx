@@ -19,6 +19,7 @@ import { settle } from "../test/settle.ts";
 import { resetVisibility, setVisibility } from "../test/setup.ts";
 import { SKELETON_DELAY_MS } from "../skeleton/Skeleton.tsx";
 import { expectSkeleton } from "../test/skeleton.ts";
+import { translatePage } from "../test/translatedPage.ts";
 import { at, must, refusal, signIn, stubServer, type Call, type Handler, type Reply, type StubServer } from "../test/stubServer.ts";
 import { CHALLENGE_CHOICE_KEY, readChallengeChoice } from "../together/challengeChoice.ts";
 import { FRIENDS_POLL_MS } from "../together/config.ts";
@@ -852,6 +853,57 @@ describe("the lobby screen", () => {
     }, SLOW);
     // A started 2v2 opens the Duos board, as a co-op lobby does.
     expect(boardOf({ ...twoVTwo("guest", [ANA, BO, KAI, DEE]), startedAt: 1, matchId: "dm-2" })).toBe("/duos/dm-2");
+  });
+
+  it("R9586000 a translated seat follows its player readying, unreadying and leaving", async () => {
+    const fake = fakeSockets();
+    setSocialSocketFactory(fake.factory);
+    try {
+      vi.useFakeTimers();
+      const coop = (guest: Partial<LobbySeat>): LobbyView =>
+        lobby({ settings: { format: "coop", difficulty: "easy" }, seats: [seat(), seat({ role: "guest", player: BO, ...guest })] });
+      let held = coop({});
+      serve([], (call) =>
+        call.method === "GET" && call.path === `/api/lobbies/${CODE}` ? { status: 200, body: held } : undefined,
+      );
+      show();
+      await settle({ advance: 0 });
+      const socket = must(fake.sockets.at(-1), "the tab's social socket");
+      socket.open();
+      socket.deliver({ type: "social", incoming: [], outgoing: [], unread: {} });
+      await settle({ advance: 0 });
+      const guestSeat = (): HTMLElement => must(screen.getAllByTestId(lobbyTestid.seat)[1], "the guest's seat");
+      const stateLine = (): string => guestSeat().querySelector(".lobby-seat__state")?.textContent ?? "";
+      const name = (): string => guestSeat().querySelector(".lobby-seat__name")?.textContent ?? "";
+      const push = async (next: LobbyView): Promise<void> => {
+        translatePage(document.body);
+        held = next;
+        socket.deliver({ type: "lobby", code: CODE });
+        await settle({ advance: 0 });
+      };
+      expect(stateLine()).toBe("Choosing a deck…");
+
+      await push(coop({ state: "ready", deck: "Pyre Control" }));
+      expect(stateLine()).toBe("Pyre Control ·  Ready");
+
+      // Unready: the deck's name and the check mark go.
+      await push(coop({ state: "chosen", deck: "Pyre Control" }));
+      expect(stateLine()).toBe("Pyre Control");
+
+      await push(coop({ state: "ready", random: true }));
+      expect(stateLine()).toBe("Random deck ·  Ready");
+
+      // The seat's player changes: the old name does not stay.
+      await push(coop({ player: { ...BO, username: "Cy#3" }, state: "choosing" }));
+      expect(name()).toBe("Cy#3");
+      expect(stateLine()).toBe("Choosing a deck…");
+
+      await push(coop({ player: null }));
+      expect(screen.getAllByTestId(lobbyTestid.seat)).toHaveLength(3);
+      expect(screen.getByTestId(lobbyTestid.invite)).toHaveTextContent("Invite a friend");
+    } finally {
+      setSocialSocketFactory(null);
+    }
   });
 
   it("R3730000 a seat's presence is in the player's words, as the friends list says it", async () => {

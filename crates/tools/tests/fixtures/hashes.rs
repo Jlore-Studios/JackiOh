@@ -42,7 +42,7 @@ pub const CLASSIC_HASH: &str = "78106798";
 pub const MEDITATIVE_HASH: &str = "48ae00fe";
 
 /// The state hash the Stinkyscape-format record ends on.
-pub const STINKYSCAPE_HASH: &str = "697dc721";
+pub const STINKYSCAPE_HASH: &str = "6ef69867";
 
 /// The Duos wave's seed the played co-op record plays (`DUOS_PLAYED_SEED` in the bin, #8559).
 pub const DUOS_PLAYED_SEED: &str = "354";

@@ -14,8 +14,8 @@ use super::shop::{
     tier_up_price,
 };
 use super::{
-    BgCard, BgDamageParts, BgFielded, BgFoe, BgPace, BgPair, BgPhase, BgResult, BgSeat, BgStanding, BgState,
-    BgTribe,
+    BgCard, BgDamageParts, BgFielded, BgFoe, BgMeal, BgPace, BgPair, BgPhase, BgResult, BgSeat, BgStanding,
+    BgState, BgTribe,
 };
 use crate::config::{
     BG_AUGMENT_ROUNDS, BG_AUGMENT_SECONDS, BG_BACKROW_SLOTS, BG_BOT_NOISE, BG_COMBAT_SECONDS_MAX,
@@ -76,6 +76,10 @@ pub struct BgCardView {
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     #[cfg_attr(feature = "ts", ts(as = "Option<bool>", optional))]
     pub completes: bool,
+    /// The Unit it ate and brings back (R9253004).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub eaten: Option<BgMeal>,
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
@@ -517,6 +521,7 @@ fn card_view(content: &BgContent, own: &BgSeat, card: &BgCard, gold: i32) -> BgC
         worn: card.worn.iter().map(|worn| worn.id.clone()).collect(),
         grown: card.memory.clone(),
         completes: false,
+        eaten: card.eaten.clone(),
     }
 }
 

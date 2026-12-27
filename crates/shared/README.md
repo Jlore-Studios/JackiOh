@@ -322,7 +322,8 @@ What the machine decides:
   change in who owes an answer sends (§10.6, R266), a Glitch's swap and the grace that moves with it
   (R677), the end of the game (R679, R1253000) and what a ranked game with a bot does after it (R639000).
 - **Who is here** (R744, R147, R1452): a bot's seat is never away; an account that has never attached is
-  away from the first attach; a stored grace is kept, never extended.
+  away from the first attach; a rebuilt host reads no stored grace deadline back, so each gets a fresh window
+  (R9584000).
 - **The relays** (`relay.rs`): an aim reaches the opponent at most once per `AIM_RELAY_INTERVAL_MS`,
   coalesced, and only when every end of it is something the receiver may see (R738, R97, R177); a choice
   hover the same (R2739001).

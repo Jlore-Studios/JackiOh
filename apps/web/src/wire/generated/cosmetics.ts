@@ -618,7 +618,7 @@ export const COSMETIC_DEFAULT_LOOKS: Readonly<Record<string, string>> = {
   "vainglorious-096-2": "version-full-art",
   "vainglorious-097": "version-extended-art",
   "vainglorious-097-1": "version-extended-art",
-  "vainglorious-097-2": "version-extended-art",
+  "vainglorious-097-2": "version-full-art",
   "vainglorious-098": "version-extended-art",
   "vainglorious-101": "version-extended-art",
   "vainglorious-102": "version-extended-art",

@@ -1417,7 +1417,7 @@ const STINKYSCAPE_PLUS: &[SpecRow] = &[
         NO_STATS,
         NO_STATS,
     ),
-    row("80", "The Last Voyage", c(5), T::Spell, &[G::Terminus], R::Mythic, NO_STATS, NO_STATS),
+    row("80", "No Turning Back", c(5), T::Spell, &[G::Terminus], R::Mythic, NO_STATS, NO_STATS),
     row("81", "Doomsayer", c(2), T::Unit, &[], R::Mythic, st(0, 7), st(0, 14)),
     row("82", "Endless Expedition", c(3), T::Spell, &[G::Quickdraw], R::Mythic, NO_STATS, NO_STATS),
     row("83", "Offworld Replicant", c(2), T::Unit, &[], R::Common, st(6, 6), st(12, 12)),
@@ -3609,9 +3609,18 @@ const VAINGLORIOUS: &[SpecRow] = &[
         st(5, 5),
         st(10, 10),
     ),
-    row("97", "Deathstalker Dario", c(2), T::Unit, &[G::Disciple], R::Legendary, st(4, 1), st(8, 2)),
-    row("97.1", "MOUSE", c(1), T::Unit, &[G::Token], R::Token, st(1, 4), st(1, 4)),
-    row("97.2", "build-a-companion", c(2), T::FieldSpell, &[G::Token], R::Token, NO_STATS, NO_STATS),
+    row("97", "Apex Predator Dario", c(3), T::Unit, &[G::Disciple], R::Legendary, st(4, 1), st(8, 2)),
+    row("97.1", "MOUSE", c(0), T::Unit, &[G::Token], R::Token, st(1, 4), st(1, 4)),
+    row(
+        "97.2",
+        "Mimicked Deathstalker",
+        c(3),
+        T::FieldSpell,
+        &[G::OtherOrigins, G::Token],
+        R::Token,
+        NO_STATS,
+        NO_STATS,
+    ),
     row("98", "ICE", c(6), T::Spell, &[], R::Legendary, NO_STATS, NO_STATS),
     row("99", "Glory", c(3), T::Spell, &[], R::Common, NO_STATS, NO_STATS),
     row("100", "Street Magician", c(1), T::Unit, &[G::Human], R::Common, st(3, 4), st(6, 8)),
@@ -3665,6 +3674,7 @@ const VAINGLORIOUS: &[SpecRow] = &[
         st(2, 6),
         st(4, 12),
     ),
+    row("123.1", "Guard Protector", c(1), T::Unit, &[G::Token], R::Token, st(0, 3), st(0, 6)),
     row("124", "Songbird", c(2), T::Unit, &[G::Human, G::Disciple], R::Epic, st(1, 3), st(2, 6)),
     row("125", "Blackfeather", c(3), T::Unit, &[G::Human], R::Epic, st(1, 6), st(2, 12)),
     row("126", "Entrench", c(4), T::FieldSpell, &[], R::Epic, NO_STATS, NO_STATS),
@@ -3916,6 +3926,22 @@ const BATTLEGROUNDS: &[SpecRow] = &[
     row("26", "Plagiarized: Version History", c(4), T::Unit, &[G::Plagiarized], R::Epic, st(3, 4), st(6, 8)),
     row("27", "Coupon Clipper", c(3), T::Unit, &[], R::Common, st(2, 3), st(4, 6)),
     row("28", "Exchange Student", c(5), T::Unit, &[], R::Epic, st(4, 4), st(8, 8)),
+    row("29", "Ultra Capacitor", c(1), T::Unit, &[], R::Common, st(2, 3), st(4, 6)),
+    row("30", "RR-5000", c(2), T::Unit, &[], R::Rare, st(2, 4), st(4, 8)),
+    row("31", "Starfleet Commander", c(4), T::Unit, &[G::Human], R::Legendary, st(5, 6), st(10, 12)),
+    row("32", "A Wee Whelp", c(1), T::Unit, &[], R::Common, st(2, 1), st(4, 2)),
+    row("33", "Corpse Eater", c(4), T::Unit, &[], R::Epic, st(2, 3), st(4, 6)),
+    row("34", "Vicious Fledgeling", c(1), T::Unit, &[], R::Rare, st(3, 3), st(6, 6)),
+    row("35", "Twin Tyrant", c(3), T::Unit, &[], R::Common, st(5, 9), st(10, 18)),
+    row("36", "Mulch Muncher", c(6), T::Unit, &[], R::Rare, st(4, 4), st(8, 8)),
+    row("37", "High Evolutionary", c(3), T::Unit, &[], R::Legendary, st(7, 7), st(14, 14)),
+    row("38", "Blackclaw", c(4), T::Unit, &[], R::Epic, st(6, 16), st(12, 32)),
+    row("39", "Litter Runt", c(2), T::Unit, &[], R::Common, st(1, 2), st(2, 4)),
+    row("39.1", "Runt", c(1), T::Unit, &[G::Token], R::Token, st(1, 1), st(2, 2)),
+    row("40", "Alpha's Understudy", c(3), T::Unit, &[], R::Rare, st(2, 3), st(4, 6)),
+    row("41", "Apex Committee", c(5), T::Unit, &[], R::Epic, st(5, 6), st(10, 12)),
+    row("42", "Salvage Tug", c(3), T::Unit, &[], R::Rare, st(2, 3), st(4, 6)),
+    row("43", "Keel Layer", c(5), T::Unit, &[], R::Epic, st(4, 6), st(8, 12)),
 ];
 
 const FIXTURES: &[(SetName, &[SpecRow])] = &[
@@ -5702,6 +5728,8 @@ mod the_tags_issue_1837_moves_r1837000 {
                     "vainglorious-081-3",
                     "vainglorious-081-4",
                     "vainglorious-081-5",
+                    // R9652008.
+                    "vainglorious-097-2",
                 ])
             ]
             .concat()
@@ -5744,6 +5772,9 @@ mod the_tags_issue_1837_moves_r1837000 {
             } else if id == "vainglorious-081-2" {
                 // R5865100: VG #81.2 Mimicked Elemental comes from #81.1 Mimicked Frost Lich.
                 "vainglorious-081-1".to_string()
+            } else if id == "vainglorious-097-2" {
+                // R9652008: The Mimicked Otherworld makes it, on build-a-companion's id.
+                "vainglorious-081".to_string()
             } else {
                 number_of(&id)
             };

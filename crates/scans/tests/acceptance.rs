@@ -973,6 +973,7 @@ const PARAMS_READ_BY_THE_ENGINE: &[(&str, &[&str])] = &[
             "vainglorious-213",
         ],
     ),
+    ("skirmish.rs", &["battlegrounds-031"]),
     (
         "slumber.rs",
         &[
@@ -11150,6 +11151,7 @@ const RECORD_READS: &[&str] = &[
     "mana_discounted_this_game",
     "books_played",
     "subdued_count",
+    "launch_count",
     "turns_started_of",
     "add_play_copies",
     "summon_played_copies",

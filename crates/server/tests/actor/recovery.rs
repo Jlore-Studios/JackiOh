@@ -737,10 +737,12 @@ mod m6_t4_crash_recovery_with_the_real_engine {
     }
 }
 
-/// R744: a missing seat's grace starts at the first attach (§2.5, §9.5); `registry.stop` is the
-/// restart, the next socket rebuilding actor and clocks (§5.2).
+/// R744: a missing seat's grace starts at the first attach (§2.5, §9.5), a fresh window even after a
+/// restart (R9584000); `registry.stop` is the restart, the next socket rebuilding actor and clocks (§5.2).
 mod r744_disconnect_grace_for_a_seat_that_is_not_there {
     use super::*;
+
+    const SECOND: i64 = 1000;
 
     fn grace_of() -> i64 {
         DISCONNECT_GRACE_SECONDS * 1000
@@ -808,9 +810,87 @@ mod r744_disconnect_grace_for_a_seat_that_is_not_there {
         assert_loss_of(&h, "p2").await;
     }
 
+    /// Both seats drop and both deadlines are stored, then the server is away until both have passed. Nothing
+    /// may call `actor_of` before the first attach: that rebuilds the match early and hides the downtime.
+    async fn cut_off_by_a_long_restart() -> Harness {
+        let h = start_match(StartOptions::default()).await;
+        let (actor, p1, p2) = both_attached(&h).await;
+        p1.drop();
+        p2.drop();
+        actor.idle().await;
+        let deadline = h.clock.now() + grace_of();
+        assert_eq!(grace_deadline(&h).await, json!({ "p1": deadline, "p2": deadline }));
+        h.app.matches.stop(MATCH_ID).await;
+
+        advance_and_yield(grace_of() * 2).await;
+        assert!(h.clock.now() > deadline);
+        assert_eq!(grace_deadline(&h).await, json!({ "p1": deadline, "p2": deadline }));
+        h
+    }
+
     #[tokio::test(start_paused = true)]
-    async fn r744_a_grace_deadline_stored_before_the_restart_fires_at_that_deadline_not_a_fresh_window_later()
-    {
+    async fn r9584000_both_seats_cut_off_by_a_restart_longer_than_the_grace_come_back_to_a_live_match() {
+        let h = cut_off_by_a_long_restart().await;
+
+        let back_p1 = create_fake_socket();
+        h.app
+            .matches
+            .attach(&h.app, MATCH_ID, "profile-1", back_p1.socket())
+            .await
+            .expect("profile-1 attaches");
+        let revived = actor_of(&h).await;
+        revived.idle().await;
+        advance_and_yield(SECOND).await;
+        revived.idle().await;
+        let back_p2 = create_fake_socket();
+        h.app
+            .matches
+            .attach(&h.app, MATCH_ID, "profile-2", back_p2.socket())
+            .await
+            .expect("profile-2 attaches");
+        revived.idle().await;
+
+        assert_eq!(to_json(&revived.clocks())["graceDeadline"], json!({ "p1": null, "p2": null }));
+        assert_eq!(grace_deadline(&h).await, json!({ "p1": null, "p2": null }));
+        assert_eq!(expired(&h).await, Vec::<Value>::new());
+        assert_eq!(results(&h).await, Vec::<Value>::new());
+
+        advance_and_yield(grace_of()).await;
+        revived.idle().await;
+        assert_eq!(expired(&h).await, Vec::<Value>::new());
+        assert_eq!(results(&h).await, Vec::<Value>::new());
+        assert!(revived.snapshot().result.is_none());
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn r9584000_a_seat_that_never_returns_after_a_long_restart_loses_when_the_fresh_window_ends() {
+        let h = cut_off_by_a_long_restart().await;
+        let grace_ms = grace_of();
+
+        let back = create_fake_socket();
+        h.app.matches.attach(&h.app, MATCH_ID, "profile-1", back.socket()).await.expect("profile-1 attaches");
+        let revived = actor_of(&h).await;
+        revived.idle().await;
+        assert_eq!(
+            to_json(&revived.clocks())["graceDeadline"],
+            json!({ "p1": null, "p2": h.clock.now() + grace_ms })
+        );
+
+        advance_and_yield(grace_ms - 1).await;
+        revived.idle().await;
+        assert_eq!(expired(&h).await, Vec::<Value>::new());
+        assert_eq!(results(&h).await, Vec::<Value>::new());
+
+        advance_and_yield(1).await;
+        revived.idle().await;
+        let actions = expired(&h).await;
+        assert_eq!(actions.len(), 1, "{actions:?}");
+        assert_eq!(actions[0]["action"]["player"], "p2");
+        assert_loss_of(&h, "p1").await;
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn r9584000_a_deadline_the_restart_left_running_gives_way_to_a_fresh_window() {
         let h = start_match(StartOptions::default()).await;
         let grace_ms = grace_of();
         let (actor, p1, _p2) = both_attached(&h).await;
@@ -822,26 +902,27 @@ mod r744_disconnect_grace_for_a_seat_that_is_not_there {
         let stored = grace_deadline(&h).await["p1"].clone();
         assert_eq!(stored, json!(dropped_at + grace_ms));
 
-        // Half the window on, a restart, and p2 is first back.
-        advance_and_yield(grace_ms / 2).await;
+        // A restart with a second of the window left, and p2 is first back.
+        advance_and_yield(grace_ms - SECOND).await;
         h.app.matches.stop(MATCH_ID).await;
-        let revived = actor_of(&h).await;
-        revived.idle().await;
-        // The rebuilt actor's first clock write must not erase the stored grace.
-        assert_eq!(grace_deadline(&h).await["p1"], stored);
-
         let back = create_fake_socket();
         h.app.matches.attach(&h.app, MATCH_ID, "profile-2", back.socket()).await.expect("profile-2 attaches");
+        let revived = actor_of(&h).await;
         revived.idle().await;
-        assert_eq!(to_json(&revived.clocks())["graceDeadline"]["p1"], stored);
+        assert_eq!(to_json(&revived.clocks())["graceDeadline"]["p1"], json!(h.clock.now() + grace_ms));
 
-        advance_and_yield(grace_ms / 2 - 1).await;
+        // The stored deadline passes and p1 is not lost.
+        advance_and_yield(SECOND).await;
+        revived.idle().await;
+        assert_eq!(expired(&h).await, Vec::<Value>::new());
+
+        advance_and_yield(grace_ms - SECOND - 1).await;
         revived.idle().await;
         assert_eq!(expired(&h).await, Vec::<Value>::new());
         advance_and_yield(1).await;
         revived.idle().await;
         assert_eq!(expired(&h).await.len(), 1);
-        assert_eq!(json!(h.clock.now()), stored);
+        assert_loss_of(&h, "p2").await;
     }
 
     #[tokio::test(start_paused = true)]
