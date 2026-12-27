@@ -1186,6 +1186,47 @@ mod fuse_into_a_card_and_fuse_together_r9157000 {
     }
 
     #[test]
+    fn r9455000_a_kept_resource_stays_one_and_one_fused_in_makes_none() {
+        let mut state = game("fuse-resource");
+        let ore = CardDef {
+            resource: Some(json_as(json!({
+                "rarity": "Rare",
+                "base": { "sellMin": 1, "sellMax": 2, "buy": 3 },
+                "radiant": { "sellMin": 4, "sellMax": 5, "buy": 6 },
+            }))),
+            ..spell_a()
+        };
+        let mut catalog = registered_catalog().clone();
+        catalog.insert(ore.id.clone(), ore.clone());
+        register_catalog(catalog);
+        let resource_of = |state: &GameState, card: &CardInstance| {
+            assert_eq!(
+                is_resource_card(state, card),
+                def_of(Some(state), &card.def_id).resource.is_some()
+            );
+            def_of(Some(state), &card.def_id).resource
+        };
+
+        let kept = first_in_hand(&mut state, &ore.id, "the Resource");
+        let food = first_in_hand(&mut state, &spell_b().id, "a Spell");
+        let args = json!({ "ingredients": [food], "into": kept });
+        let fused = must(fuse_fresh(&mut state, args), "a fusion");
+        assert_eq!(resource_of(&state, &fused), ore.resource);
+
+        let host = first_in_hand(&mut state, &spell_b().id, "a Spell");
+        let food = first_in_hand(&mut state, &ore.id, "the Resource");
+        let args = json!({ "ingredients": [food], "into": host });
+        let fused = must(fuse_fresh(&mut state, args), "a fusion");
+        assert_eq!(resource_of(&state, &fused), None);
+
+        let a = first_in_hand(&mut state, &ore.id, "the Resource");
+        let b = first_in_hand(&mut state, &ore.id, "another");
+        let args = json!({ "ingredients": [a, b], "toHand": "p1" });
+        let fused = must(fuse_fresh(&mut state, args), "cards fused together");
+        assert_eq!(resource_of(&state, &fused), None);
+    }
+
+    #[test]
     fn r1177000_a_kept_cards_token_signals_are_its_own_and_agree() {
         let mut state = game("fuse-token-into-card");
         let (_, fused) = fused_into(&mut state, &ingredient_a(), &token_unit());

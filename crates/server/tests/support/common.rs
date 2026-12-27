@@ -6,6 +6,7 @@ use std::sync::Arc;
 use jackioh_engine::wire::PortraitId;
 use jackioh_server::api::catalog::Catalog;
 use jackioh_server::app::{self, App};
+use jackioh_server::battlegrounds::store::{BgGameRow, BgSave, BgSeatRow};
 use jackioh_server::config::{
     ECONOMY_SPENDS_RUNNING_MAX, ECONOMY_SPENDS_WAITING_MAX, PACK_PRICE_JLORE, SPEND_BUSY_RETRY_AFTER_MS,
 };
@@ -381,6 +382,45 @@ async fn start_match(
         tx.profiles_set_in_match(profile_id, Some(match_id)).await.expect("profiles.setInMatch");
         tx.commit().await.expect("commit");
     }
+}
+
+/// A live Battlegrounds game seating `players`, written as its row: no actor or socket.
+pub async fn battlegrounds_game(app: &App, players: &[&Account]) -> BgGameRow {
+    let seat = |who: &&Account| BgSeatRow { profile_id: Some(who.id.clone()), ..BgSeatRow::default() };
+    let game = BgGameRow {
+        id: "bg-live".to_string(),
+        version: 1,
+        content_version: "v".to_string(),
+        state: Some("{}".to_string()),
+        created_at: 0,
+        saved_at: 0,
+        ended_at: None,
+        voided: false,
+        seats: players.iter().map(seat).collect(),
+    };
+    let mut tx = app.db.begin(None).await.expect("a store transaction");
+    tx.battlegrounds_create(&game).await.expect("battlegrounds.create");
+    tx.commit().await.expect("commit");
+    game
+}
+
+/// Places `who` in `game`, which runs on for the others (R9256005).
+pub async fn battlegrounds_place(app: &App, game: &mut BgGameRow, who: &Account) {
+    let seat = game.seat_of(&who.id).expect("a seat in the game");
+    (game.seats[seat].place, game.seats[seat].over) = (Some(8), true);
+    let save = BgSave {
+        id: game.id.clone(),
+        held: game.version,
+        content_version: game.content_version.clone(),
+        state: game.state.clone(),
+        at: 1,
+        voided: false,
+        seats: game.seats.clone(),
+    };
+    let mut tx = app.db.begin(None).await.expect("a store transaction");
+    assert!(tx.battlegrounds_save(&save).await.expect("battlegrounds.save"), "the version held");
+    tx.commit().await.expect("commit");
+    game.version += 1;
 }
 
 /// S6: a Duos room hosted by `host` and joined by `guest`; answers the match id.

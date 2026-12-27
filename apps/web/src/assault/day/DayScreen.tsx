@@ -1,16 +1,17 @@
-// The UTC day's public Assault deal, record, ladder, decks and history; the store decides every move (rule 7).
+// The week's public Assault deal, record, ladder, decks and history; the store decides every move (rule 7).
 
 import { useMemo, useState, type ReactElement, type ReactNode } from "react";
 
 import { countdownWords, useSecondsUntil } from "../../auth/cooldown.ts";
 import { formatDay, formatNumber, t, useLocale } from "../../i18n/i18n.ts";
-import { assaultAttemptsWord, boostsWord } from "../../game/countWords.ts";
+import { assaultAttemptsWord, boostsWord, daysAndTimeWord } from "../../game/countWords.ts";
 import { paths } from "../../net/navigate.ts";
 import type { StatusLine } from "../../statusLine.ts";
 import type { SavedDecks } from "../../practice/PracticeSetup.tsx";
 import { BackLink } from "../../routes/nav.tsx";
 import { Wordmark } from "../../routes/Wordmark.tsx";
 import {
+  ASSAULT_DAYS_PER_WEEK,
   ASSAULT_FIRST_LEVEL,
   ASSAULT_HOURS_PER_DAY,
   ASSAULT_MILLISECONDS_PER_SECOND,
@@ -18,6 +19,7 @@ import {
   ASSAULT_RARITIES,
   ASSAULT_SECONDS_PER_MINUTE,
 } from "../config.ts";
+import { assaultWeekStart } from "../../wasm/index.ts";
 import type { Assault } from "../store.ts";
 import { assaultTestid } from "../testids.ts";
 import { climberFloor, highestCheckpoint } from "../tower.ts";
@@ -39,13 +41,19 @@ function sameInputs(a: RefusalInputs, b: RefusalInputs): boolean {
   return a.deckKey === b.deckKey && a.startLevel === b.startLevel && a.date === b.date;
 }
 
-function nextUtcDay(date: string): number {
-  const dayStart = Date.parse(`${date}T00:00:00.000Z`);
-  return dayStart
-    + ASSAULT_HOURS_PER_DAY
-      * ASSAULT_MINUTES_PER_HOUR
-      * ASSAULT_SECONDS_PER_MINUTE
-      * ASSAULT_MILLISECONDS_PER_SECOND;
+const SECONDS_PER_DAY = ASSAULT_HOURS_PER_DAY * ASSAULT_MINUTES_PER_HOUR * ASSAULT_SECONDS_PER_MINUTE;
+
+/** R9498000: when the week after `date`'s begins. `date` is a kept attempt's own, so it may be any day. */
+function nextWeek(date: string): number {
+  const monday = Date.parse(`${assaultWeekStart(date)}T00:00:00.000Z`);
+  return monday + ASSAULT_DAYS_PER_WEEK * SECONDS_PER_DAY * ASSAULT_MILLISECONDS_PER_SECOND;
+}
+
+/** The time left: whole days before it while more than a day is left, then only the clock. */
+function timeLeftWords(seconds: number): string {
+  if (seconds <= SECONDS_PER_DAY) return countdownWords(seconds);
+  const days = Math.floor(seconds / SECONDS_PER_DAY);
+  return daysAndTimeWord(days, countdownWords(seconds - days * SECONDS_PER_DAY));
 }
 
 export function DayScreen({ assault, saved, onResume, refusalLine }: DayScreenProps): ReactElement {
@@ -56,13 +64,13 @@ export function DayScreen({ assault, saved, onResume, refusalLine }: DayScreenPr
   const dayDeck = useMemo(() => dayDeckChoice(day.date), [day.date]);
   const [pickedLevel, setStartLevel] = useState(checkpoint);
   const [picked, setChoice] = useState<AssaultDeckChoice>(dayDeck);
-  // R4581000: a screen moved on to a new day never keeps the day before's picks (#5005).
+  // R4581000: a screen moved on to a new week never keeps the week before's picks (#5005).
   const startLevel = starts.includes(pickedLevel) ? pickedLevel : checkpoint;
   const choice = picked.source === "dayDeck" && picked.key !== dayDeck.key ? dayDeck : picked;
   // The refusal is kept with the inputs it was given at (R6707000's pattern): it was about that deck, start
-  // level and day, so it goes when any of them changes, though this screen stays mounted. A Start the store
-  // refuses because the day moved on (R4581000) answers in the same pass that moves the screen on, so the
-  // inputs are taken at the first render after the refusal, the new day's, not the click's.
+  // level and date, so it goes when any of them changes, though this screen stays mounted. A Start the store
+  // refuses because the week moved on (R4581000) answers in the same pass that moves the screen on, so the
+  // inputs are taken at the first render after the refusal, the new week's, not the click's.
   const [refusal, setRefusal] = useState<{ line: StatusLine; given: RefusalInputs | null } | null>(null);
   const inputs: RefusalInputs = { deckKey: choice.key, startLevel, date: day.date };
   if (refusal !== null) {
@@ -71,7 +79,7 @@ export function DayScreen({ assault, saved, onResume, refusalLine }: DayScreenPr
     else if (!sameInputs(refusal.given, inputs)) setRefusal(null);
   }
   const shown = refusal !== null && (refusal.given === null || sameInputs(refusal.given, inputs)) ? refusal.line : null;
-  const secondsToNextDay = useSecondsUntil(nextUtcDay(day.date));
+  const secondsToNextWeek = useSecondsUntil(nextWeek(day.date));
   const strength = day.levels.find((level) => level.level === startLevel) ?? day.levels[0];
   const history = useMemo(
     () => Object.values(records).sort((a, b) => b.date.localeCompare(a.date)),
@@ -86,10 +94,10 @@ export function DayScreen({ assault, saved, onResume, refusalLine }: DayScreenPr
         <Wordmark />
         <div className="one-screen__body one-screen__stack">
           <p className="assault-kicker">{t("Infinite Assault")}</p>
-          <p>{t("Today's Assault · {date}", { date: formatDay(day.date) })}</p>
-          <p>{t("Next Assault in {time}", { time: countdownWords(secondsToNextDay) })}</p>
+          <p>{t("This week's Assault · {date}", { date: formatDay(day.date) })}</p>
+          <p>{t("Next week's Assault in {time}", { time: timeLeftWords(secondsToNextWeek) })}</p>
           <section className="assault-block">
-            <h2>{t("Today's record")}</h2>
+            <h2>{t("This week's record")}</h2>
             <p data-testid={assaultTestid.record}>
               {t("Best: level {best} · Attempts: {attempts} · Checkpoints: {checkpoints}", {
                 best: formatNumber(record.best),
@@ -103,7 +111,7 @@ export function DayScreen({ assault, saved, onResume, refusalLine }: DayScreenPr
           </section>
 
           <section className="assault-block">
-            <h2>{t("Today's tower")}</h2>
+            <h2>{t("This week's tower")}</h2>
             <Tower
               day={day}
               content={content}

@@ -62,7 +62,7 @@ import FoldedKeywords from "../game/FoldedKeywords.tsx";
 import { WoozyName, useWoozyBlur } from "../game/woozy.tsx";
 import { DormantSeal, dormantAttr } from "./DormantSeal.tsx";
 import { StarshipHull } from "./StarshipHull.tsx";
-import { BoardMarks, boardMarksOf } from "./BoardMarks.tsx";
+import { BoardMarks, DeathMark, boardMarksOf } from "./BoardMarks.tsx";
 import { KeywordFx } from "./KeywordFx.tsx";
 import { KEYWORD_VISUALS, keywordFxAttributes, keywordFxPlan, planWantsMotion, type KeywordFxPlan } from "./keywordVisuals.ts";
 import { foilFor, frameRarity } from "./frame.ts";
@@ -87,7 +87,7 @@ export type MinionFaceProps = {
   /** R9235000: "Default looks on the board" is on: draw the card's Default look with no foil, finish or border. */
   defaultLooks?: boolean;
   /**
-   * #2932: the keyword marks are drawn elsewhere (`game/FieldBadges.tsx`, hanging off a phone's field
+   * #2932: the keyword marks and Durability are drawn elsewhere (`game/FieldBadges.tsx`, hanging off a phone's field
    * card), so the face keeps its whole width for the name, art, cost, attack and health.
    */
   keywordsOffFace?: boolean;
@@ -268,6 +268,9 @@ function MinionFace({ face, unit, className, worn = false, defaultLooks = false,
       data-vanilla={unit.vanilla === true ? "true" : undefined}
       data-tuned={face.tuning?.verdict}
       data-dormant={dormant}
+      // R9491000: the face, and the card around it (Card.tsx), let the Death skull hang past the bottom edge. "armor"
+      // where an Armor plate stands under the name plate too, which then rises clear of it (cards.css).
+      data-death-mark={unit.hasDeath !== true ? undefined : unit.armor > 0 ? "armor" : "true"}
       // R3536005: an Evolved unit glows green (cardstate.css).
       data-evolved={unit.evolved === true ? "true" : undefined}
       {...cosmetics}
@@ -374,7 +377,7 @@ function MinionFace({ face, unit, className, worn = false, defaultLooks = false,
         {keywordsOffFace ? null : <KeywordIcons keywords={face.keywords} words={face.keywordWords} join={face.keywordJoin} armor={unit.armor} foldOpens={foldOpens} />}
 
         {/* R8394000 */}
-        {keywordsOffFace ? null : <BoardMarks {...boardMarksOf(face.keywords, face.keywordWords, unit.hasDeath)} />}
+        {keywordsOffFace ? null : <BoardMarks {...boardMarksOf(face.keywords, face.keywordWords)} />}
 
         {/* #2435, R1839000: a Dormant card greyed and bound, under the state rail (DormantSeal.tsx). */}
         {dormant === undefined ? null : <DormantSeal />}
@@ -392,6 +395,8 @@ function MinionFace({ face, unit, className, worn = false, defaultLooks = false,
         )}
 
       </span>
+      {/* R9491000: on every layout, a phone's too, since only here does it turn with a Defense Position card. */}
+      {unit.hasDeath === true ? <DeathMark /> : null}
     </span>
   );
 }

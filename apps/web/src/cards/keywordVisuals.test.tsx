@@ -806,6 +806,27 @@ describe("R8394000 the Death and Durability icons are marks apart from the keywo
     expect(mark(cf, "death")).not.toBeNull();
   });
 
+  it("R9491000 the Death icon is drawn outside the clipped face and Durability inside it", () => {
+    const cf = renderUnit({ keywords: [{ kind: "Durability", n: 2 }], hasDeath: true });
+    expect(mark(cf, "death")?.closest(".cf-scale")).toBeNull();
+    expect(mark(cf, "death")?.closest(".cf")).toBe(cf);
+    expect(mark(cf, "durability")?.closest(".cf-scale")).not.toBeNull();
+    expect(cf.getAttribute("data-death-mark")).toBe("true");
+    cleanup();
+    expect(renderUnit({}).getAttribute("data-death-mark")).toBeNull();
+  });
+
+  it("R9491000 a dying unit's card still clips its burn", () => {
+    // Read from the sheet: jsdom applies none of board.css. The one rule that opens a Death unit's card leaves a destroyed one out.
+    const sheet = readSheet("src/game/board.css").replace(/\/\*[\s\S]*?\*\//g, "");
+    const opened = sheet
+      .split("}")
+      .map((rule) => rule.split("{"))
+      .filter((parts) => parts.at(-2)?.includes("data-death-mark") === true && /overflow-y:\s*visible/.test(parts.at(-1) ?? ""))
+      .map((parts) => (parts.at(-2) ?? "").trim());
+    expect(opened).toEqual(['.card[data-death-mark]:not([data-animating="destroyed"])']);
+  });
+
   it("R8394000 a face-up backrow card with Durability wears the Durability icon with its count left, and its hand card none", () => {
     const defId = "core-020";
     const source = { defId, def: CATALOG[defId], radiant: false, live: { attack: 0, health: 0, maxHealth: 0, keywords: [{ kind: "Durability", n: 2 }] as Keyword[] } };

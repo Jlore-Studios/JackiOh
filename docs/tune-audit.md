@@ -173,6 +173,7 @@ multiple is another card.
 | felinorsvshumans-182 | Plagiarized: Takeoff | double |
 | vainglorious-080-4 | Mechanic Break mk2 | double |
 | vainglorious-194 | Diamond Hands | half |
+| battlegrounds-019 | Midrange Menace | half |
 | infiniteassault-068 | Short Circuit | half |
 | infiniteassault-096 | Exponential Growth | double |
 | infiniteassault-202 | Exponent | double |
@@ -300,6 +301,7 @@ applies outside the card's script (Trade, Silly Silas's Bounce).
 | vainglorious-199 | A Dance with Fate | 100 |
 | vainglorious-218 | Weighted Trace | 0 |
 | infiniteassault-018 | Prompt Engineer | 1 |
+| battlegrounds-017 | Plagiarized: Model Collapse | 1 |
 
 ### What a later turn does, once the card is gone
 
@@ -340,6 +342,12 @@ The shop's rule counts and pays between combats. A Buff lasts one combat and nev
 | id | card | numbers |
 |---|---|---|
 | battlegrounds-014 | Nine-Lives Accountant | 9, 2, 4 |
+| battlegrounds-015 | Plagiarized: Spark Plug | 1, 2 |
+| battlegrounds-020 | Gatling Pea | 1, 2 |
+| battlegrounds-022 | Keymaster Keenus | 3, 6 |
+| battlegrounds-025 | Plagiarized: Group Project | 1, 2 |
+| battlegrounds-027 | Coupon Clipper | 1, 2, 4 |
+| battlegrounds-028 | Exchange Student | 2, 4 |
 
 ### The number KY's Constant is named for
 

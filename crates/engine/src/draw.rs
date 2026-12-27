@@ -89,7 +89,7 @@ pub fn add_to_hand(sink: &mut EngineSink, instance: &mut CardInstance) -> AddToH
 }
 
 /// R8190005: a Warhero Token reaching a hand undrawn may become a Tag, off its side stream (R8190000); a
-/// catalog without the Tag rolls nothing.
+/// catalog without the Tag rolls nothing. Never one with a card fused into it (R9455000): the swap would lose it.
 fn replace_warhero_token(sink: &mut EngineSink, instance: &mut CardInstance) {
     if instance.def_id != crate::config::WARHERO_TOKEN_DEF_ID
         || matches!(instance.zone, Zone::Library { .. })

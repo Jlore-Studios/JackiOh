@@ -4,6 +4,9 @@
 
 .lean-newest {
   display: flex;
+  /* #9499: a select is as wide as its longest option, and a column that centers its children (`.dialog`)
+     sizes this label to it, past both edges of a phone; the label stops at its container. */
+  max-width: 100%;
   align-items: flex-start;
   gap: var(--space-4);
   margin: var(--space-4) 0 0;

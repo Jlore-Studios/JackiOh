@@ -20,10 +20,12 @@ export const ASSAULT_FIRST_ATTEMPT = 1;
 export const ASSAULT_ATTEMPT_STEP = 1;
 export const ASSAULT_COMMANDER_CARDS_SHOWN = 2;
 
-/** UTC-day countdown units (the clock's two-digit fields are `auth/cooldown.ts`'s `CLOCK_DIGITS`). */
+/** UTC countdown units (the clock's two-digit fields are `auth/cooldown.ts`'s `CLOCK_DIGITS`). */
 export const ASSAULT_SECONDS_PER_MINUTE = 60;
 export const ASSAULT_MINUTES_PER_HOUR = 60;
 export const ASSAULT_HOURS_PER_DAY = 24;
+/** R9498000: the days from a week's Monday to the next one. */
+export const ASSAULT_DAYS_PER_WEEK = 7;
 export const ASSAULT_MILLISECONDS_PER_SECOND = 1000;
 
 export const ASSAULT_RARITIES = ["Common", "Rare", "Epic", "Legendary", "Mythic"] as const;

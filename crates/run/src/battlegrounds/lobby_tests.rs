@@ -283,10 +283,16 @@ fn r9249005_a_warband_is_whole_after_a_combat_and_only_knows_who_died() {
     let BgPair { a, b, .. } = lobby.state.pairs[0];
     let fallen = lobby.field(a, "bg-plagiarized-scrap-prototype", 2);
     lobby.field_strong(b);
-    let before = [a, b].map(|seat| lobby.seat(seat).board.clone());
+    let mut before = [a, b].map(|seat| lobby.seat(seat).board.clone());
     lobby.end();
     let fight = &lobby.state.fights[0];
     assert_eq!((fight.fell[0].clone(), fight.deaths), (vec![2], [1, 0]));
+    for lane in &fight.attacked[1] {
+        before[1][*lane as usize - 1]
+            .as_mut()
+            .expect("it attacked")
+            .attacked = true;
+    }
     lobby.end();
     assert_eq!(
         lobby.seat(b).board,

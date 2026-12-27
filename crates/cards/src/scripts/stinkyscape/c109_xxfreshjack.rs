@@ -1,9 +1,9 @@
 //! Stinkyscape #109 xxFreshJack (SPEC §8.10 row 109; §6.3, §10.6, E12, R1, R70, R101, R366, R387, R452, R453,
 //! R767000, R1841003, R2657002, R3538001, R3538005, R5558000, R5559000, R1846000, R1846001, R5691002,
-//! R2777000, R4082000, R9533000, R9533001). Tribute is the play validator's, read off `staticFlags.tribute`; until #9280 it was
-//! lowered 1 per Float of its owner while it waited in hand, never in the deck, never below 0
-//! (`float_lowers_tribute`). Cry: the pool is the 10 cards, tokens included, with the highest adjusted win
-//! rates of the last two major lines, each as it stood then (`top_win_rate_ids`). Base casts one at random
+//! R2777000, R4082000, R9533000, R9533001). Tribute is the play validator's, read off `staticFlags.tribute`;
+//! until #9280 it was lowered 1 per Float of its owner while it waited in hand, never in the deck, never
+//! below 0 (`float_lowers_tribute`). Cry: the pool is the 10 cards, tokens included, with the highest adjusted
+//! win rates of the last two major lines, each as it stood then (`top_win_rate_ids`). Base casts one at random
 //! (`cast_random`): free, a play for every rule, every choice random. Radiant Discovers one of three and casts
 //! it Radiant with its caster's choices (`cast_new`).
 
