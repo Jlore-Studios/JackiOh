@@ -466,7 +466,7 @@ mod tests {
     }
 
     fn guarded(s: &Scenario, player: PlayerId, lane: i32) -> bool {
-        has_keyword(&s.stats(&s.unit_at(player, lane)).keywords, KeywordKind::Indestructible)
+        has_keyword(&s.stats(s.unit_at(player, lane)).keywords, KeywordKind::Indestructible)
     }
 
     fn guards_over(radiant: bool, locks: usize) {
