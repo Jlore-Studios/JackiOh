@@ -197,7 +197,7 @@ never state, so a hidden card cannot be named by it.
   `data/zh-CN.json` (English sentence to words; a key with `{name}` tokens also matches a finished sentence,
   as the engine's quest texts arrive); the web's UI strings stay in `apps/web/src/i18n/`.
 - **What the rules box prints** is decided here too: `text` (the whole), `short` (a card's short form, issues
-  #814 and #1017: `data/short-forms.json`), `summit` (the Summit's header and the next Ascent line), `questBox`
+  #814 and #1017: `data/short-forms.json`, whose `names` say which card each shortened name links, R9650000), `summit` (the Summit's header and the next Ascent line), `questBox`
   (a Quest's one stage, R2450000) and `clamp`. Whether the text fits its box is the client's layout.
 - **A Heroic face** (R8395000) prints its `Heroic:` line and not its options' lines, except the lines of the
   options a card on the field kept (`InPlay.heroic`, R5865403). The words of the others are `heroicOptions` (a

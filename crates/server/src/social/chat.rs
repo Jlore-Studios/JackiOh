@@ -202,6 +202,9 @@ pub(crate) async fn unread_counts(
     me: &str,
 ) -> Result<serde_json::Map<String, Value>, StoreError> {
     let counts = tx.chat_unread(me).await?;
+    if counts.is_empty() {
+        return Ok(serde_json::Map::new());
+    }
     let friends: Vec<String> = tx
         .friends_of(me)
         .await?

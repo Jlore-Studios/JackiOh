@@ -1631,7 +1631,7 @@ async fn r2422000_a_shutdown_waits_for_the_pay_of_a_claim_whose_caller_has_gone(
 
 // A claim sent again (R9566000).
 
-/// A seed of A's settled before migration 0134, which kept no answer.
+/// A seed of A's settled before migration 0135, which kept no answer.
 async fn settled_without_an_answer(app: &Arc<App>, seed: &str) {
     insert(app, seed, &setup(Difficulty::Easy, Vec::new()), now_ms()).await;
     let kept = PracticeClaim { result: ClaimedResult::Loss, log: Vec::new() };

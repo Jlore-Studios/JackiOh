@@ -1,5 +1,5 @@
 -- ============================================================================
--- Migration 0134: a practice claim's answer kept with its mark (issue #9566) --
+-- Migration 0135: a practice claim's answer kept with its mark (issue #9566) --
 -- a claim sent again after its answer was lost is answered as the first was
 -- ============================================================================
 -- Serves SPEC §14.8 (R9566000): the pay happened but its answer never reached
@@ -18,8 +18,8 @@
 -- TRUST BOUNDARY: 0047's. The server alone writes and reads the table: RLS on,
 -- no policy, no grant.
 --
--- Apply order: ... -> 0071 (public.practice_seeds.settled) -> ... -> 0133 ->
--- 0134 (this file).
+-- Apply order: ... -> 0071 (public.practice_seeds.settled) -> ... -> 0134 ->
+-- 0135 (this file).
 -- Safe to re-apply: add-column-if-not-exists, drop-constraint-if-exists-then-
 -- add, comment-on.
 -- ============================================================================
@@ -35,7 +35,7 @@ alter table public.practice_seeds add constraint practice_seeds_answer_check che
 comment on column public.practice_seeds.answer is
   $$R9566000: the body the claim answered with once it settled, paid or refused,
   so the claim sent again answers the same. Null while it is unsettled and for a
-  seed settled before migration 0134.$$;
+  seed settled before migration 0135.$$;
 
 -- ----------------------------------------------------------------------------
 -- Closing summary of what this schema lets each role do.

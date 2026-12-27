@@ -110,7 +110,7 @@ declare
   -- 0055, 0056, 0057, 0058, 0059, 0062, 0064, 0065, 0068, 0069, 0070, 0071, 0072, 0073, 0074, 0075,
   -- 0076 and 0079 add no table, 0082 drops custom_cards, which 0037 had added, and 0083, 0084, 0085, 0087, 0088 and
   -- 0091 add none, nor do 0094, 0095, 0096, 0098, 0099, 0100, 0101, 0102, 0103, 0104, 0109, 0110, 0112,
-  -- 0113, 0114, 0115 and 0116.
+  -- 0113, 0114, 0115, 0116 and 0134.
   -- The three loadout tables stay after 0007, unread and unwritten (R254), so they are still expected
   -- here.
   expected constant text[] := array[

@@ -175,7 +175,7 @@ pub struct PracticeSettled {
     pub outcome: PracticeOutcome,
     pub at: i64,
     /// R9566000: the body the claim answered with, for the claim sent again; `None` from before migration
-    /// 0134.
+    /// 0135.
     #[serde(default)]
     pub answer: Option<serde_json::Value>,
 }

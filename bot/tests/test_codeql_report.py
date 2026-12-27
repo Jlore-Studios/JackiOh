@@ -1,5 +1,5 @@
 """CodeQL's report (.github/ci/codeql_report.py, #9289): each new critical or high alert outside test
-code becomes one issue for a person, once; and as the repository is public and its alerts are not,
+code becomes one issue for the night bot, once; and as the repository is public and its alerts are not,
 nothing an issue or a run's log says gives away what an alert found."""
 
 from __future__ import annotations
@@ -123,8 +123,14 @@ class FiledTests(unittest.TestCase):
         for part in ("repos/o/r/issues?", "state=all&", "creator=github-actions%5Bbot%5D&"):
             self.assertIn(part, issues)
 
-    def test_an_issue_is_labelled_for_a_person_and_assigned(self):
-        github = GitHub([alert(1)])
+    def test_an_alerts_own_issue_is_queued_for_the_night_bot(self):
+        github = GitHub([alert(1, "critical"), alert(2)])
+        play(github)
+        self.assertEqual(github.flag("--label"), [["architecture", "bot:build"]] * 2)
+        self.assertEqual(github.flag("--assignee"), [[], []])
+
+    def test_an_issue_that_lists_many_is_a_persons_and_assigned(self):
+        github = GitHub([alert(n) for n in range(1, codeql_report.CAP + 2)])
         play(github)
         self.assertEqual(github.flag("--label"), [["architecture", "human"]])
         self.assertEqual(github.flag("--assignee"), [["ann,bo"]])  # #6078

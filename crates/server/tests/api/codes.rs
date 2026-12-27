@@ -395,6 +395,21 @@ mod section_9_4_steps_2_and_3_attempt_limits {
     }
 
     #[tokio::test(start_paused = true)]
+    async fn r9578000_a_class_behind_one_address_all_redeem_in_the_same_hour() {
+        let server = code_server().await;
+        let class = CODE_ATTEMPTS_PER_IP_PER_HOUR + 5;
+        let minted = mint(&server, Some(class), None).await;
+
+        for i in 0..class {
+            let id = format!("classmate-{i}");
+            let caller = pending_caller(&server, &id).await;
+            let response = redeem(&server, &caller.token, &minted.formatted, DEFAULT_IP).await;
+            assert_eq!(response.status, 200, "{id}");
+            assert_eq!(status_of(&server, &id).await, json!("active"));
+        }
+    }
+
+    #[tokio::test(start_paused = true)]
     async fn does_not_count_attempts_older_than_the_window() {
         let server = code_server().await;
         let caller = pending_caller(&server, "yesterday").await;

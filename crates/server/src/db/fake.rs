@@ -587,7 +587,7 @@ fn duplicate_result(match_id: &str) -> StoreError {
 pub struct RedemptionSettings {
     /// §9.4 step 2: "more than 5 attempts in the last hour".
     pub attempts_per_profile_per_hour: i64,
-    /// §9.4 step 3: "more than 20".
+    /// §9.4 step 3: "more than 20 failed attempts" (R9578000).
     pub attempts_per_ip_per_hour: i64,
     /// The window both counters are taken over.
     pub attempt_window_ms: i64,
@@ -671,8 +671,8 @@ pub fn redeem(f: &mut FakeTx<'_>, input: &RedeemInviteCodeInput) -> Result<Redee
         return Ok(RedeemResult::RateLimitedProfile);
     }
 
-    // Step 3: the IP hash's count.
-    if codes_count_attempts_by_ip(f, &input.ip_hash, since)? > settings.attempts_per_ip_per_hour {
+    // Step 3: the IP hash's failed attempts (R9578000).
+    if codes_count_failed_attempts_by_ip(f, &input.ip_hash, since)? > settings.attempts_per_ip_per_hour {
         return Ok(RedeemResult::RateLimitedIp);
     }
 
@@ -1227,13 +1227,17 @@ pub fn codes_oldest_attempt_at_by_profile(
         .min())
 }
 
-pub fn codes_count_attempts_by_ip(f: &mut FakeTx<'_>, ip_hash: &str, since: i64) -> Result<i64, StoreError> {
-    call(f, "codes.countAttemptsByIp")?;
+pub fn codes_count_failed_attempts_by_ip(
+    f: &mut FakeTx<'_>,
+    ip_hash: &str,
+    since: i64,
+) -> Result<i64, StoreError> {
+    call(f, "codes.countFailedAttemptsByIp")?;
     let count = f
         .tables()
         .attempts
         .iter()
-        .filter(|a| a.ip_hash == ip_hash && a.at >= since)
+        .filter(|a| a.ip_hash == ip_hash && a.result == CodeAttemptResult::Rejected && a.at >= since)
         .count();
     Ok(count as i64)
 }
