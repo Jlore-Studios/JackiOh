@@ -200,22 +200,21 @@ describe.each(ENVIRONMENTS)("wrangler.jsonc, $label", ({ label, worker, name, or
     if (worker.vars.DATABASE_KIND !== "amplify") expect(worker.vars.COPY_SUPABASE_DATA).toBe("");
   });
 
-  it("#9323 runs staging on Amplify, and production on Supabase until a person promotes it, knowing no Amplify address", () => {
-    expect(worker.vars.DATABASE_KIND).toBe(label === "production" ? "" : "amplify");
-    const { AMPLIFY_DATABASE_URL, AMPLIFY_BACKEND_URL, AMPLIFY_BACKEND_PUBLISHABLE_KEY, AWS_REGION } = worker.vars;
-    if (label === "production") {
-      expect([AMPLIFY_DATABASE_URL, AMPLIFY_BACKEND_URL, AMPLIFY_BACKEND_PUBLISHABLE_KEY, AWS_REGION]).toEqual(
-        ["", "", "", ""],
-      );
-    } else {
-      const database = new URL(AMPLIFY_DATABASE_URL ?? "");
-      expect(database.password).toBe("");
-      // #9324: accounts and the rows that name them are one backend's.
-      expect(new URL(AMPLIFY_BACKEND_URL ?? "").host).toBe(database.hostname.replace(".db.", ".backend."));
-      // The key in a public file is the public one. A JWT's middle part says which it is.
-      const claims = Buffer.from((AMPLIFY_BACKEND_PUBLISHABLE_KEY ?? "").split(".")[1] ?? "", "base64url").toString();
-      expect(claims).toContain("publishable");
-    }
+  it("#9323 runs the server on Amplify, its database and its sign-in one backend's", () => {
+    const { DATABASE_KIND, AMPLIFY_DATABASE_URL, AMPLIFY_BACKEND_URL, AMPLIFY_BACKEND_PUBLISHABLE_KEY } = worker.vars;
+    expect(DATABASE_KIND).toBe("amplify");
+    const database = new URL(AMPLIFY_DATABASE_URL ?? "");
+    expect(database.password).toBe("");
+    // #9324: accounts and the rows that name them are one backend's.
+    expect(new URL(AMPLIFY_BACKEND_URL ?? "").host).toBe(database.hostname.replace(".db.", ".backend."));
+    // The key in a public file is the public one. A JWT's middle part says which it is.
+    const claims = Buffer.from((AMPLIFY_BACKEND_PUBLISHABLE_KEY ?? "").split(".")[1] ?? "", "base64url").toString();
+    expect(claims).toContain("publishable");
+  });
+
+  it("#8149 keeps each site on a backend of its own", () => {
+    const backends = ENVIRONMENTS.map(({ worker: site }) => site.vars.AMPLIFY_BACKEND_URL);
+    expect(new Set(backends).size).toBe(ENVIRONMENTS.length);
   });
 
   it("R9249050 opens Battlegrounds on staging and keeps it closed in production", () => {

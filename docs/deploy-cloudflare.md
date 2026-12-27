@@ -13,7 +13,7 @@ something goes wrong. The database and sign-in are on Supabase.
 | Worker | `jackioh-staging` (`wrangler.jsonc` `env.staging`) | `jackioh` (`wrangler.jsonc`'s top level) |
 | Builds from | `_staging`, each time it moves (`deploy-staging.yml`): every six hours, main's newest commit whose CI passed, its merge-queue build or its push run (`promote-staging.yml`) | `_production`, at least once a day and at most every six hours: the newest commit of `_staging` whose super run passed every gating job, or sooner on `/promote` (`promote-production.yml`) |
 | Game server | one `jackioh-staging-server` container | one `jackioh-server` container |
-| Database and sign-in | AWS Amplify's `staging` environment (`infra/amplify/amplify.jsonc`, #8149); it was Supabase JackiOh-Staging, `exmjdaswedxhnzmpzqrq`, kept until a person deletes it | Supabase JackiOh-Production, `fuzpvmjdejvbjcarypyi` (section 8) |
+| Database and sign-in | AWS Amplify's `staging` environment (`infra/amplify/amplify.jsonc`, #8149); it was Supabase JackiOh-Staging, `exmjdaswedxhnzmpzqrq`, kept until a person deletes it | AWS Amplify's `production` environment, the same way; it was Supabase JackiOh-Production, `fuzpvmjdejvbjcarypyi` (section 8), kept until a person deletes it |
 | Routing and headers | `apps/web/public/_redirects` and `_headers`, `wrangler.jsonc` | the same |
 
 Each site is one Worker at one origin (`apps/edge/README.md`). `/api/*` and `/ws/*` go to the Worker,
