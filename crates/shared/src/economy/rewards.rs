@@ -781,7 +781,6 @@ mod tests {
             .iter()
             .find(|quest| quest.goal == QuestGoal::PlayGames)
             .expect("a play-games quest");
-        // One it would complete, and room for another that is due.
         let book = QuestBook {
             held: vec![HeldQuest {
                 quest_id: def.id.clone(),

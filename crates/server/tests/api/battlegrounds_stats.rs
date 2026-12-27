@@ -221,7 +221,7 @@ async fn r9259004_neither_answer_tells_a_bots_seat() {
     let app = open_app().await;
     let who = account(&app, 1, "Player").await;
     q!(app, battlegrounds_histories_add(&[finished(&who.id, 1, 3, "bg-hero-gary")]));
-    q!(app, battlegrounds_totals_add("v0.0.2", &[total(BgStatKind::Hero, "bg-hero-gary", &[3], 2, 1)]));
+    publish(&app, "v0.0.2", &[total(BgStatKind::Hero, "bg-hero-gary", &[3], 2, 1)]).await;
     for path in [STATS, MINE] {
         let (_, _, body) = call(&app, "GET", path, Some(&who.token), Value::Null).await;
         let text = body.to_string().to_lowercase();

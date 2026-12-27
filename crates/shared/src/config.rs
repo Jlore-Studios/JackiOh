@@ -1966,7 +1966,7 @@ pub const XP_PRACTICE_SCALE: f64 = 0.5;
 /// SPEC §14.8, R1502000: a co-op game's share of the XP the same moves earn on the ladder, as practice's.
 pub const XP_COOP_SCALE: f64 = 0.5;
 /// SPEC §14.8, R9259002: the XP of a ranked Battlegrounds game per round its person played.
-pub const XP_PER_BATTLEGROUNDS_ROUND: i32 = 100;
+pub const XP_PER_BATTLEGROUNDS_ROUND: i32 = 80;
 /// SPEC §14.8: the XP a ladder game averages, over R1333001's measured games.
 pub const XP_LADDER_TARGET_MEAN: i32 = 1000;
 /// SPEC §14.9: how often a quest arrives while fewer than `QUEST_MAX_HELD` are held, in hours.

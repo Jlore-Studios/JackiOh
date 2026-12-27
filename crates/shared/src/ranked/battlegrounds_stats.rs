@@ -1,6 +1,4 @@
-//! What ranked Battlegrounds games add up to (SPEC §18.14, #9259), pure: which patch a game counts in
-//! ([`stats_patch`]), the figures a tally makes ([`BgTally`]), and the two answers a client reads,
-//! `GET /api/battlegrounds/stats` ([`BgStatsView`]) and `GET /api/battlegrounds/me/stats` ([`BgMyStatsView`]).
+//! What ranked Battlegrounds games add up to (SPEC §18.14, #9259), and the two answers a client reads of it.
 
 use jackioh_run::battlegrounds::{BgFinish, BgStatKind};
 use jackioh_run::config::BG_TOP_PLACES;
@@ -13,18 +11,16 @@ pub fn stats_patch(version: &str) -> &str {
     version.trim_end_matches(|letter: char| letter.is_ascii_lowercase())
 }
 
-/// What orders the patches `stats_patch` names, the oldest first: their numbers.
 pub fn patch_order(patch: &str) -> Vec<u32> {
     let numbers = patch.trim_start_matches('v').split('.');
     numbers.map(|number| number.parse().unwrap_or(0)).collect()
 }
 
-/// Finished games, added up.
 #[derive(Serialize, Deserialize, Clone, Copy, Debug, Default, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
 pub struct BgTally {
     pub games: i64,
-    /// Their places, summed.
+    /// Summed.
     pub places: i64,
     /// Those in `BG_TOP_PLACES`.
     pub top_places: i64,
@@ -60,7 +56,6 @@ impl BgTally {
     }
 }
 
-/// How many games, and what they came to: no rate from too few of them.
 #[derive(Serialize, Deserialize, Clone, Copy, Debug, Default, PartialEq)]
 #[cfg_attr(
     feature = "ts",
@@ -78,7 +73,6 @@ pub struct BgFigures {
     pub first_rate: Option<f64>,
 }
 
-/// One hero, card, augment or tribe of a patch.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
 pub struct BgCardTotal {

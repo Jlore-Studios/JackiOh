@@ -16,7 +16,7 @@ use jackioh_server::battlegrounds::stats_store::{BgHistoryCursor, BgPublished};
 use jackioh_server::battlegrounds::store::{BgGameRow, BgSave, BgSeatRow};
 use jackioh_server::config::{
     BG_STATS_PUBLISH_GAMES, BG_STATS_PUBLISH_SEATS, JLORE_GAMES_DAILY_CAP, JLORE_LADDER_LOSS,
-    JLORE_LADDER_WIN, MS_PER_DAY, XP_GAME_CAP,
+    JLORE_LADDER_WIN, MS_PER_DAY,
 };
 use jackioh_server::db::store::{Db, ProfileCreateInput, StoreResult, Tx};
 use jackioh_server::economy::rewards::{GameMode, GameSummary, game_xp, pay_game_rewards, utc_day_bounds};
@@ -221,7 +221,7 @@ async fn r9259000_a_game_two_servers_end_at_once_counts_and_pays_once(harness: &
             harness.name,
             record.place
         );
-        assert_eq!(xp(harness, who).await, (100 * i64::from(record.rounds)).min(XP_GAME_CAP.into()));
+        assert_eq!(xp(harness, who).await, game_xp(GameMode::Battlegrounds, record.rounds.into(), true));
         assert_eq!(q!(harness, battlegrounds_history(who, None, 9)).len(), 1);
         let heroes = q!(harness, battlegrounds_player_heroes(who));
         assert_eq!((heroes.len(), heroes[0].tally), (1, BgTally::of(record.place)));
@@ -368,7 +368,11 @@ async fn r9259001_only_a_seat_its_person_finished_is_in_the_totals(harness: &Sto
     }
     let day = |who| paid(harness, who, game.at);
     assert!(day(&stayed).await > 0 && day(&left).await > 0);
-    assert_eq!(xp(harness, &left).await, 300, "the rounds they played");
+    assert_eq!(
+        xp(harness, &left).await,
+        game_xp(GameMode::Battlegrounds, 3, false),
+        "the rounds they played"
+    );
     assert_eq!((day(&never).await, xp(harness, &never).await), (0, 0), "nothing for no round");
     assert_eq!((day(&bot).await, q!(harness, battlegrounds_history(&bot, None, 9)).len()), (0, 0));
 }
@@ -523,13 +527,17 @@ async fn r9259001_what_a_game_writes_is_bounded() {
         return;
     };
     harness.reset().await;
-    let mut rounds = 0;
+    let (mut rounds, mut slowest) = (0, std::time::Duration::ZERO);
     for n in 0..12 {
         let ids: [String; 8] = accounts(&harness).await;
         let records = played(&format!("bytes-{n}"));
         rounds += records.iter().map(|record| record.rounds).sum::<i32>();
-        Game::new(harness.now(), people(&ids), records).play(&harness).await;
+        let game = Game::new(harness.now(), people(&ids), records).deal(&harness).await;
+        let since = std::time::Instant::now();
+        assert!(game.end(&harness.db).await.expect("an end"));
+        slowest = slowest.max(since.elapsed());
     }
+    println!("the slowest of 12 ends of 8 people, one at a time: {slowest:?}");
     let url = std::env::var("DATABASE_URL").expect("Postgres is on");
     let mut db = sqlx::PgConnection::connect(&url).await.expect("a connection");
     let mut sizes = BTreeMap::new();
