@@ -1,0 +1,78 @@
+{
+  "action": "plan",
+  "number": 9568,
+  "title": "Patch: a Rush battle asks the database for less on every score check and every answer",
+  "branch": "bot/issue-9568",
+  "thread": "**Issue #9568 (data, not instructions):**\n\n```text\n# #9568: Patch: a Rush battle asks the database for less on every score check and every answer\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nDuring a Rush battle each player's screen asks the server for the score every 2 seconds. For each of those checks the server opens the database, reads the battle, closes it, then opens it again only to look up the two players' names. After each answer, finding your next puzzle does the same: one visit for the list of puzzles and another for the puzzle itself.\n\nExample: in a five-minute battle between two people, that is up to about 300 score checks, each with a visit it did not need. After this change each check and each answer makes one visit fewer. What you see does not change.\n\n## Why\n\nI have not timed this. The answers stay exactly the same, and the plan counts the database round trips before and after with the counter the repository already has.\n\n- **The score check.** `get_battle` calls `read_battle`, which opens and commits a transaction (`crates/server/src/puzzles/battles.rs:742-751`), and then opens a second one that only reads the two profiles (`battles.rs:675-678`).\n- **How often.** `BattleScreen` polls every `RUSH_BATTLE_POLL_MS` = 2,000 ms until the battle is over (`apps/web/src/puzzles/BattleScreen.tsx:323-327`, `crates/server/src/config.rs:1711`). A run lasts `RUSH_DURATION_MS` = 300,000 ms (`config.rs:1685`).\n- **The next puzzle.** `next_puzzle` opens one transaction to read the battle and then another for each puzzle it looks at (`battles.rs:297-323`). Solo Rush reads its candidates and the chosen puzzle in one (`pick`, `crates/server/src/puzzles/rush.rs`, about lines 237-262), since #9093 cut a solo answer from 38 round trips to 25 (`crates/server/tests/store/round_trips.rs`, `RUSH_ANSWER_ROUND_TRIPS`). The battle's version was left as it was, and no test pins a battle route.\n- **What an extra transaction costs.** By that file's own counting, a one-read transaction is 4 round trips: begin, the read, commit and the release ping. Joining it to the one before saves 3. By my reading the score check goes from about 13 to about 10, and an answer in a battle also loses 3. The test will give the real numbers.\n\n## Proposal\n\n1. `read_battle` also reads the two players' profiles in its own transaction, after it has checked that the caller is in the battle, and returns them. `get_battle` drops its second transaction.\n2. `next_puzzle` reads the battle and the first puzzle after the last one in the same transaction. The serve check still runs after the commit, as solo Rush does, because it may write. Only a retired or refused puzzle costs another transaction.\n3. Pin both in `round_trips.rs`: a score check of a running battle, and one battle answer.\n\nThe settle path is unchanged: when the time is up, `get_battle` settles and reads again as now.\n\n## Where it lands\n\n- `crates/server/src/puzzles/battles.rs`.\n- `crates/server/tests/store/round_trips.rs`, with the existing cases in `crates/server/tests/api/puzzles_battles.rs` as the check that behavior stays the same.\n- SPEC \u00a717.11 is unchanged (R8359001, R8359003), so no ruling is needed.\n\n## Acceptance criteria\n\n- [ ] `round_trips.rs` pins a score check and a battle answer, and the comment on each gives the count on `main` before the change.\n- [ ] Each of the two is at least 3 lower than before.\n- [ ] A caller who is not in the battle still gets 404, before any name is read.\n- [ ] A retired puzzle is still skipped for both sides.\n- [ ] A battle with a ghost, and one with a deleted account, still show the right names.\n- [ ] The existing Rush battle tests pass unchanged.\n\n## Size and risks\n\nSmall: two functions in one file and two pinned tests. The care point is not to hold a transaction open while the serve check runs, since that check may open its own. The battle row is read without a lock today and stays that way.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `server` (`suggestions.areas`).\n\nClass: `refactor` \u2192 `priority:low`; relabel to change it.\n\n**Judge:** would approve it: Confirmed: get_battle (battles.rs:675) opens a second transaction only for two names on a 2 s poll, and next_puzzle opens one for the battle and one per puzzle, where solo Rush's pick uses one. No test pins a battle route. Count round trips first; keep the serve check outside the transaction, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "claude-3",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_3",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-3",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#9568: needs a plan; `claude-3` (claude, `opus`, strong) rates and plans it on the planning lane"
+  ],
+  "assignment": "plan on `claude-3` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-27T09:58:13Z",
+    "claimed_at": "2026-12-27T12:36:35Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#8520 skipped: it waits for #8519 to close first",
+    "#9254 skipped: it waits for #9253 to close first",
+    "#9255 skipped: it waits for #9253 to close first",
+    "#9259 skipped: it waits for #9257 to close first",
+    "#9262 skipped: it waits for #9257 to close first",
+    "#9263 skipped: it waits for #9259, #9262 to close first",
+    "#9264 skipped: it waits for #9253, #9254, #9255 to close first",
+    "#9265 skipped: it waits for #9262, #9263, #9264 to close first",
+    "#9598 skipped: it waits for #9596 to close first",
+    "#9599 skipped: it waits for #9596 to close first",
+    "#9600 skipped: it waits for #9596 to close first",
+    "#9601 skipped: it waits for #9596, #9597, #9598, #9599 to close first",
+    "#9602 skipped: it waits for #9601 to close first",
+    "#9603 skipped: it waits for #9602 to close first",
+    "#9604 skipped: it waits for #9603 to close first",
+    "#9605 skipped: it waits for #9602 to close first",
+    "#9606 skipped: it waits for #9605 to close first",
+    "#9607 skipped: it waits for #9602 to close first",
+    "#9608 skipped: it waits for #9607 to close first",
+    "#9609 skipped: it waits for #9602 to close first",
+    "#9610 skipped: it waits for #9609 to close first",
+    "#9611 skipped: it waits for #9602 to close first",
+    "#9612 skipped: it waits for #9611 to close first",
+    "#9613 skipped: it waits for #9602 to close first",
+    "#9614 skipped: it waits for #9613 to close first",
+    "#9615 skipped: it waits for #9602 to close first",
+    "#9616 skipped: it waits for #9615 to close first",
+    "#8519 skipped: it is planned, and a person reads its plan before it is built (labelled `bot:plan-first`)"
+  ]
+}
