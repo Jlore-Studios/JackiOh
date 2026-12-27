@@ -33033,12 +33033,13 @@
       "merge_owner": "claude-3",
       "merged": true,
       "pending_request": false,
-      "provider": "claude-3",
+      "provider": "claude-8",
       "queued_at": "2026-12-26T23:24:35Z",
-      "run_id": "52024670125",
+      "run_id": "pending:ac9f8e44-1798333557",
       "runs_on": "ubuntu-latest",
+      "spot_check": true,
       "spot_check_n": 1615,
-      "started_at": "2026-12-26T23:25:42Z",
+      "started_at": "2026-12-27T01:06:26Z",
       "stop_requested": false
     },
     "9484": {
@@ -34229,9 +34230,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-27T01:05:40Z",
+    "at": "2026-12-27T01:06:26Z",
     "url": "",
-    "what": "review #9496 on claude-3"
+    "what": "spot-check #9483 on claude-8"
   },
   "last_sweep": {
     "at": "2026-12-27T00:54:56Z",
@@ -60634,7 +60635,15 @@
         "n": 1615,
         "pr": 9483,
         "queued_at": "2026-12-27T00:07:55Z",
+        "reviewer": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-8",
+          "tier": "strong"
+        },
+        "run_id": "pending:ac9f8e44-1798333557",
         "sha": "cda1c4d72736c1b93dbafdc93fd0b28748684926",
+        "started_at": "2026-12-27T01:06:26Z",
         "status": "queued",
         "title": "Patch: the AI counts a Field Spell's ability only on the turns its cooldown lets it be used",
         "tries": 0
