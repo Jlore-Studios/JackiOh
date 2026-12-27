@@ -478,6 +478,25 @@ mod r3214000_what_is_pushed {
     }
 
     #[tokio::test(start_paused = true)]
+    async fn r9566000_a_message_sent_again_nudges_once() {
+        let app = empty_test_app().await;
+        let (ana, bob, _cy) = three_friends(&app).await;
+        let served = serve(&app);
+        let (ana_ws, bob_ws) = (connected(&served, &ana).await, connected(&served, &bob).await);
+        let from_bob = bob_ws.received();
+        let path = format!("/api/chat/{}", bob.id);
+        let body = json!({ "body": "gg", "id": "67e55044-10b1-426f-9247-bb680e5fe0c8" });
+        api_expect(201, &app, "POST", &path, &ana.token, body.clone()).await;
+        next_social(&bob_ws, from_bob).await;
+        settle().await;
+
+        let (from_ana, from_bob) = (ana_ws.received(), bob_ws.received());
+        api_expect(201, &app, "POST", &path, &ana.token, body).await;
+        assert_told_nothing(&ana_ws, from_ana, "Ana").await;
+        assert_told_nothing(&bob_ws, from_bob, "Bob").await;
+    }
+
+    #[tokio::test(start_paused = true)]
     async fn r3214000_a_read_reaches_only_its_reader_and_only_when_it_marked_one() {
         let app = empty_test_app().await;
         let (ana, bob, _cy) = three_friends(&app).await;

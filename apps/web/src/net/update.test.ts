@@ -6,6 +6,7 @@ import {
   UPDATE_CHECK_MIN_MS,
   UPDATE_FETCH_TIMEOUT_MS,
   UPDATE_RELOAD_KEY,
+  buildOutdated,
   checkForUpdate,
   claimUpdateReload,
   noteReloadedEntry,
@@ -314,5 +315,22 @@ describe("R9308000 a reload into a newer build is claimed", () => {
     expect(fetchCalls()).toBe(1);
     expect(window.sessionStorage.getItem(UPDATE_RELOAD_KEY)).toBeNull();
     expect(await claimUpdateReload()).toBe(true);
+  });
+});
+
+describe("R9582000 a panel asks whether the build is outdated", () => {
+  it("R9582000 an outdated build is told without using up the reload", async () => {
+    deployed({ entry: NEWER });
+    expect(await buildOutdated()).toBe(true);
+    expect(window.sessionStorage.getItem(UPDATE_RELOAD_KEY)).toBeNull();
+    expect(updateWaiting()).toBe(false);
+    // A screen that fails afterwards still has its one reload.
+    expect(await claimUpdateReload()).toBe(true);
+
+    deployed({ entry: RUNNING });
+    expect(await buildOutdated()).toBe(false);
+
+    deployed({ entry: NEWER }, false);
+    expect(await buildOutdated()).toBe(false);
   });
 });
