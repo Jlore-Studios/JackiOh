@@ -1,0 +1,80 @@
+{
+  "action": "build",
+  "number": 9531,
+  "title": "Patch: playing a card in a daily game no longer repeats the work of passing the turn",
+  "branch": "bot/issue-9531",
+  "thread": "**Issue #9531 (data, not instructions):**\n\n```text\n# #9531: Patch: playing a card in a daily game no longer repeats the work of passing the turn\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nIn a daily game you may play several cards before you end your turn. After every single card, the server works out both players' friends panels again and checks again whether either player should be emailed or notified that it is their move. None of that can have changed: it is still your move, and your opponent is still waiting.\n\nAfter this change that work happens only when the move really passes to someone or the game ends. Players see the same things as before, and the server does noticeably less for each card played.\n\n## Why\n\n- Every accepted daily action calls `tell_both`, which always names both players for a `social` frame, and then `notify::after_move` for both players (`crates/server/src/daily/games.rs:992`, `1010` and `619`).\n- What a daily game adds to that frame is a count of games waiting on the player (`waiting_count`, `games.rs:716`). It comes from who holds the move, and `daily_sync` (`crates/shared/src/host/daily.rs:131`) keeps the same hold through a whole turn. `feed_notices` already knows this and writes no row for a play that passes nothing.\n- The player making the move normally has a tab open, so each card they play builds their full panel again for an identical count.\n- `notify_one` (`crates/server/src/daily/notify.rs:75`) then runs for both. For the player still holding the move it reads their games, inserts their settings row if it is missing, and reads their settings, profile and devices. It also reads their opponents' names (lines 91 to 108), which only the email uses, before it knows whether an email is due.\n- By my count that is about 13 database round trips for the two decisions and about 12 more for the player's own panel, on top of the action itself. These are counts from the code, not measurements. The nearest pinned number is `DAILY_MOVE_ROUND_TRIPS = 39` for a mulligan, with 21 allowed before the answer, in `crates/server/tests/store/round_trips.rs`.\n- Both queues are handled one entry at a time for the whole server, so this work also stands in front of other players' real notices.\n\n## Proposal\n\n- `apply` already holds the clock from before and after the action. Have it also report which accounts gained or lost the move, and whether the game ended.\n- `tell_both` sends a `social` frame only to those accounts, or to both when the game ended. Accounts that were written a feed row are still added, as `told::deliver` does today.\n- `after_move` is queued only for accounts that gained the move. Reminders that come due as time passes stay with the sweep, which already decides for every waiting player.\n- `notify_one` reads the opponents' names only when an email is due.\n- R8852000 says an action tells both players' frames, and the server README says each move decides for both players. One ruling amends that wording to the players the action changed something for. Everything else R8852000 decided stays: the order, the queue and the shutdown.\n\n## Where it lands\n\n- `crates/server/src/daily/games.rs` (`Applied`, `apply`, `tell_both`, the action route) and `crates/server/src/daily/notify.rs` (`notify_one`)\n- `crates/server/README.md` (What a request costs; Telling a player), a ruling note, its `spec/pending/` paragraph, and SPEC \u00a79.13\n- Tests: `crates/server/tests/api/daily.rs`, `crates/server/tests/store/round_trips.rs`\n\n## Acceptance criteria\n\n- [ ] A round-trip test measures a mid-turn card play first and then pins the lower number; both are in the pull request\n- [ ] A mid-turn play sends no `social` frame to either player and queues no notifier decision\n- [ ] Ending the turn sends both players a frame, and the next player gets the feed row, email and push as today\n- [ ] A mulligan updates the count of the player who made it while the other still owes theirs\n- [ ] A choice that passes to the opponent in the middle of a turn, a draw offer, and a seat swap each tell the accounts that gained or lost the move\n- [ ] A concession, a win and a loss on time still tell both players\n- [ ] The existing email, push and sweep tests pass, and the email still names the opponents\n\n## Size and risks\n\nSmall to medium: two server files and their tests. The main risk is a seat swap: who gained or lost the move must be compared by account, not by seat, because the two accounts trade seats in the middle of an action. A test that expects a notifier decision after a play that passes nothing must be moved to a play that does pass the move, not loosened.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `server` (`suggestions.areas`).\n\nClass: `refactor` \u2192 `priority:low`; relabel to change it.\n\n**Judge:** would approve it: Confirmed: every daily action tells both players and queues both notifier decisions (daily/games.rs:992, 1010), though a mid-turn play keeps the same hold. The client rereads only when dailyWaiting changes. Measure first, and compare holds by key as feed_notices does, by account, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "claude-6",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_6",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-6",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    },
+    "build": {
+      "provider": "claude-6",
+      "model": "sonnet",
+      "effort": "high",
+      "tier": "medium"
+    },
+    "review": {
+      "provider": "claude-6",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    }
+  },
+  "routing": [
+    "#9531: needs a plan; `claude-6` (claude, `opus`, strong) rates and plans it in a lane of `claude-6` and, unless the plan stops it, `claude-6` (claude, `sonnet`, medium) builds it in the same run, in a fresh session: one lane"
+  ],
+  "assignment": "plan on `claude-6` (claude, `opus`, strong); build on `claude-6` (claude, `sonnet`, medium); review on `claude-6` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "own_review_next": true,
+  "usage_facts": {
+    "queued_at": "2026-12-27T05:22:13Z",
+    "claimed_at": "2026-12-27T05:56:23Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [
+    "#9505 is held for `claude-3` until Sun 00:30 (it refused a call)",
+    "#9498 is held for `claude-3` until Sun 00:30 (it refused a call)",
+    "#9507 is held for `claude-3` until Sun 00:30 (it refused a call)",
+    "#9511 is held for `claude-3` until Sun 00:30 (it refused a call)",
+    "#9512 is held for `claude-3` until Sun 00:30 (it refused a call)",
+    "#9521 is held for `claude-3` until Sun 00:30 (it refused a call)",
+    "#9522 is held for `claude-3` until Sun 00:30 (it refused a call)",
+    "#9526 is held for `claude-3` until Sun 00:30 (it refused a call)",
+    "#9527 is held for `claude-3` until Sun 00:30 (it refused a call)"
+  ],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#8520 skipped: it waits for #8519 to close first",
+    "#9254 skipped: it waits for #9253 to close first",
+    "#9255 skipped: it waits for #9253 to close first",
+    "#9259 skipped: it waits for #9257 to close first",
+    "#9262 skipped: it waits for #9257 to close first",
+    "#9263 skipped: it waits for #9259, #9262 to close first",
+    "#9264 skipped: it waits for #9252, #9253, #9254, #9255 to close first",
+    "#9265 skipped: it waits for #9262, #9263, #9264 to close first",
+    "#8519 skipped: it is planned, and a person reads its plan before it is built (labelled `bot:plan-first`)"
+  ]
+}
