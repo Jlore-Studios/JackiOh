@@ -36165,6 +36165,8 @@
       }
     },
     "9546": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-27T05:56:23Z",
@@ -36178,8 +36180,13 @@
         "trail": "ocket tests\", \"timeout\": 600000}\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='crates/server/tests/actor/social_live.rs'\\ns=open(p).read()\\nold=''' let mut data = fake(&self.app).lock().await;\\n let row'''\\nassert s.count(old)==1\\ns=s.replace(\u2026\n- said: The one failure comes from the test itself: it read the boards to check the holder before counting frames, and that read marks the new row and pushes a second frame. Reordering it.\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='crates/server/tests/actor/social_live.rs'\\ns=open(p).read()\\nold=''' table.play(holder, &id, TEST_GLITCH_SWAP).await;\\n assert_eq!(table.holder(&id).await, other, \\\u2026\n- said: The socket and unit tests pass. Now the notifier tests in `api/daily.rs`, after checking that an existing email test really asserts opponent names.\n- Bash: {\"command\": \"sed -n '/^async fn the_sweep_emails_once_per_account/,/^async fn daily_email_has_no_html/p' crates/server/tests/api/daily.rs; sed -n '/^async fn push_app/,+6p' crates/server/tests/api/da\u2026\n- said: That sweep test already asserts the email names its opponents (`against Bo#2`). Now the two new notifier tests, plus the two existing tests that a first mulligan would now leave proving nothing.\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='crates/server/tests/api/daily.rs'\\ns=open(p).read()\\ndef sub(old,new):\\n global s\\n assert s.count(old)==1, old\\n s=s.replace(old,new)\\n\\nsub(''' answers_at_once(\\\"\u2026\n- said: All 108 daily API tests pass. To confirm the new tests actually catch the old behavior, I'll briefly swap the two source files back to `main`'s versions, run them, and restore.\n- Bash: {\"command\": \"mkdir -p /tmp/keep9531 && cp crates/server/src/daily/games.rs crates/server/src/daily/notify.rs /tmp/keep9531/ && git show HEAD:crates/server/src/daily/games.rs > crates/server/src/daily\u2026\n- Bash: {\"command\": \"cat spec/rulings/R8852000.md spec/09-architecture/9.13-daily-games.md; ls spec/pending | head; cat spec/pending/8852*.md 2>/dev/null; cat \\\"$(ls spec/pending/*.md | head -1)\\\"; grep -n \\\u2026\n- Bash: {\"command\": \"cat spec/09-architecture/9.13-daily-games.md\"}\n- Bash: {\"command\": \"sed -n '/Adding a ruling/,+40p' spec/README.md; ls spec/pending | head; f=$(ls spec/pending/*.md 2>/dev/null | head -1); [ -n \\\"$f\\\" ] && cat $f; grep -rn \\\"8852\\\\|3214000\\\" crates/serve\u2026\n- Bash: {\"command\": \"sed -n 735,795p crates/server/README.md; sed -n 1162,1260p crates/server/README.md; grep -n \\\"What a request costs\\\" -B2 -A5 crates/server/README.md\"}\n- Bash: {\"command\": \"grep -n \\\"daily\\\\|Daily\\\" crates/server/README.md | grep -in \\\"round trip\\\\|mulligan\\\\|39\\\\|19\\\\|told\\\\|notif\\\\|social\\\" ; grep -rn \\\"DAILY_MOVE\\\\|39 round\\\\|for both players\\\\|both play\u2026\n- said: Tests are done. Now ruling R9531000, the link from R8852000, the pending paragraph, SPEC \u00a79.13 and the server README.\n- Bash: {\"command\": \"python3 - <<'EOF'\\nopen('spec/rulings/R9531000.md','w').write('''---\\nid: R9531000\\ntitle: \\\"A daily action tells only the players it changed something for, told apart by account (issue \u2026\n- said: `spec check` and `comments check` pass. Next, `clippy`, the full server suite, and a check of whether a `Patch:` change needs a patch-notes fragment.\n- Bash: {\"command\": \"git diff spec/ crates/server/README.md | head -80; git show --stat cae408eaa d015accca | head -40; ls patches* docs/patches* 2>/dev/null | head; grep -n \\\"fragment\\\" docs/issues-and-patc\u2026\n- Bash: {\"command\": \"cargo fmt --check && echo FMT OK; cargo clippy -p jackioh-server --all-targets -- -D warnings 2>&1 | tail -15\", \"description\": \"Check formatting and lint the server crate\", \"timeout\": 60\u2026\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='crates/server/tests/actor/social_live.rs'\\ns=open(p).read()\\nold=''' for player in 0..2 {\\n assert_told_nothing(&table.tabs[player], from[player], &table.players[pl\u2026\n- said: The full server test suite outran the 10-minute foreground limit and is finishing in the background. I'll wait for it before the last database run.\n- Bash: {\"command\": \"until ! pgrep -f \\\"cargo test -p jackioh-server$\\\" >/dev/null && ! pgrep -f \\\"debug/deps/(server|server_store|jackioh_server|export_|stats_)\\\" >/dev/null; do sleep 15; done; sleep 5; cat\u2026\n- Bash: {\"command\": \"sed -n 100,240p crates/server/tests/support/shared_helpers.rs; cargo test -p jackioh-server --test server shared_helpers 2>&1 | grep -A15 \\\"panicked\\\"\", \"description\": \"Read the failing \u2026\n- said: A repository check caught that my test helper `table()` shares its name with a shared helper. Renaming it.\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='crates/server/tests/actor/social_live.rs'\\ns=open(p).read()\\ni=s.index('mod r9531000_who_a_daily_move_tells {')\\nhead,mod=s[:i],s[i:]\\nassert mod.count('async fn ta\u2026\n- said: The other check passes now; the rest of that run was 2745 passed. Last is the full Postgres suite, which covers the store test binary the earlier failure had stopped `cargo` from reaching.\n- Bash: {\"command\": \"docker rm -f jackioh-pg-store-test >/dev/null 2>&1; (DB_KIND=supabase sh crates/server/tests/db/run.sh > /tmp/db_final.log 2>&1; echo EXIT $?); grep -E \\\"test result|FAILED|panicked|^FAI\u2026\n- Bash: {\"command\": \"cargo test -p jackioh-server --test stats_memory --test stats_memory_files --test stats_memory_sequence --test stats_memory_versions 2>&1 | grep -E \\\"^error|result:\\\"; cargo test -p jack\u2026\n- said: Everything is green, including the 186 acceptance scans, `patches check` and `catalog check`. One claim from the plan goes into my report, so I'll verify it first.\n- Bash: {\"command\": \"sed -n 1,14p spec/rulings/R5710000.md; cat >> .bot-notes.md <<'EOF'\\n- DONE: all code, tests, docs, ruling R9531000. Checks green: fmt, clippy -p jackioh-server, server tests (2745 + the\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: playing a card in a daily game no longer repeats the work of passing the turn\"} --> A card played in the middle of a daily turn now sends neither player a `social` frame and runs no email or push decision. In the round-trip test, that play drops from **\u2026"
       },
       "issue": 9531,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
+      "pending_request": false,
+      "provider": "claude-8",
       "queued_at": "2026-12-27T07:16:27Z",
+      "run_id": "pending:910e0df9-1798356270",
+      "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
         "artifact": 17961232315,
@@ -36197,6 +36204,9 @@
         "provider": "claude-6",
         "run": "52065658479"
       },
+      "started_at": "2026-12-27T07:25:05Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -36387,9 +36397,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-27T07:24:17Z",
+    "at": "2026-12-27T07:25:05Z",
     "url": "",
-    "what": "review #9547 on claude-3"
+    "what": "review #9546 on claude-8"
   },
   "last_sweep": {
     "at": "2026-12-27T07:12:27Z",
