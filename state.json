@@ -38488,7 +38488,8 @@
       "runs_on": "ubuntu-latest",
       "started_at": "2026-12-27T13:04:17Z",
       "stop_requested": false,
-      "taken_asks": []
+      "taken_asks": [],
+      "waiting_comment": 8124522215
     },
     "9592": {
       "action": "plan",
