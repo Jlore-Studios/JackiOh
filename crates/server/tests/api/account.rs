@@ -255,6 +255,7 @@ mod delete_api_account {
             saved_at: 0,
             ended_at: None,
             voided: false,
+            ranked: false,
             seats: vec![seat(PROFILE), seat(OTHER)],
         };
         q!(app, battlegrounds_create(&game));

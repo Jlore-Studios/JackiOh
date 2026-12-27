@@ -396,6 +396,7 @@ pub async fn battlegrounds_game(app: &App, players: &[&Account]) -> BgGameRow {
         saved_at: 0,
         ended_at: None,
         voided: false,
+        ranked: false,
         seats: players.iter().map(seat).collect(),
     };
     let mut tx = app.db.begin(None).await.expect("a store transaction");

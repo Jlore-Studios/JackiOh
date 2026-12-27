@@ -48,7 +48,7 @@ use jackioh_engine::{
     burn_on, can_attack, cannot_attack, card_at, card_keywords, card_type_of_face, carried_out_of_combat,
     cast_card, converts_to, credit_lapsing, damage_pool_of, deal_damage, death_hook_of, declare_attack,
     declared_or, effective_cost, effective_life, exit_mark, face_of, find_def, find_instance,
-    find_instance_mut, first_entry_zone, first_entry_zone_where, flags_of, freed_by_tribute,
+    find_instance_mut, first_entry_zone, first_entry_zone_where, flags_of, freed_by_tribute, frozen_forever,
     frozen_next_turn, gauntlet_acts, giga, has_keyword, has_stat_line, heal_multiplier_of, hero_armor_of,
     hero_burn_of, hero_toxic_of, hull_def_of, ignores_taunt, immutable_by, in_hole, is_asleep,
     is_dormant_starship, is_extra_turn_card, is_face_down, is_giga, is_locked, is_open, is_sick,
@@ -890,10 +890,12 @@ fn held_power(card: &CardInstance) -> Option<&str> {
 pub type AttackHookPrice = ActivationPrice;
 
 /// R2564000, R2603000: one use of `unit`'s Activate by `prices` (`keyed_price`) while it has an ability and,
-/// with Durability, a use left (R5223001: at 0 its Activates are refused and a Unit stands on, R5236001).
+/// with Durability, a use left (R5223001: at 0 its Activates are refused and a Unit stands on, R5236001), and
+/// is not Frozen forever, which bars it for good (R9570000, R2246000).
 fn activation_price(state: &GameState, unit: &CardInstance, w: &EvalWeights, prices: &Prices) -> f64 {
     keyed_price(state, w.activation, &prices.activations, unit, || {
-        !subsystems::abilities_of(state, unit).is_empty()
+        !frozen_forever(unit)
+            && !subsystems::abilities_of(state, unit).is_empty()
             && subsystems::durability_left(state, unit).is_none_or(|left| left > DURABILITY_SPENT_OUT)
     })
 }
@@ -1305,12 +1307,13 @@ fn burns_this_turn(state: &GameState, unit: &CardInstance) -> bool {
 /// end of its controller's turn (R4154000, R7203000), Toxic at each of their turn starts (R3540001), each
 /// piercing and within the unit's cap (R2179005); a spent Divine Shield's worth goes; an Indestructible unit
 /// takes none. With `w.pool_and_conversion_read` the pools soak each tick, refilled first (R4064000). Nothing
-/// is read with no counter or both weights at 0.
+/// is read with no counter or both weights at 0. `health_weight` is the caller's per point of health.
 fn afflicted(
     state: &GameState,
     unit: &CardInstance,
     view: &UnitView,
     value: f64,
+    health_weight: f64,
     w: &EvalWeights,
 ) -> (f64, f64) {
     let (burn, toxic) = (burn_on(unit), toxic_on(unit));
@@ -1339,7 +1342,7 @@ fn afflicted(
             break;
         }
     }
-    let lost = spent + w.health * f64::from(taken).min(counted_health(view, w));
+    let lost = spent + health_weight * f64::from(taken).min(counted_health(view, w));
     (value - w.unit_affliction * lost, share)
 }
 
@@ -1366,10 +1369,20 @@ fn burning_at(burn: i32, tick: i32) -> i32 {
     if tick == 1 { burn } else { 0 }
 }
 
+/// R9570000: the share of its Health and Armor `unit` still counts: `frozen_forever_share` when it is Frozen
+/// forever and has no Taunt through the layers (Defense Position's included, §4.1), else 1.
+fn body_share(unit: &CardInstance, view: &UnitView, w: &EvalWeights) -> f64 {
+    if frozen_forever(unit) && !has_keyword(&view.keywords, KeywordKind::Taunt) {
+        w.frozen_forever_share
+    } else {
+        1.0
+    }
+}
+
 /// One unit's board worth: stats through the layers and keywords (AI_EVAL), Spell Damage per point, and its
 /// Activate (R2564000), answered events (R5247000), attack hooks while it may attack (R2688000) and evolution
 /// (R4648000), inside its Brittle and Burn/Toxic shares (R3822000); then its Death (R2424000) and one
-/// turn-hook firing (R2565000).
+/// turn-hook firing (R2565000). Every term in Health or Armor is at its `body_share` (R9570000).
 pub fn unit_worth(state: &GameState, unit: &CardInstance, w: &EvalWeights, prices: &Prices) -> f64 {
     unit_worth_in(&AuraTable::lazy(state), unit, w, prices)
 }
@@ -1379,7 +1392,9 @@ fn unit_worth_in(auras: &AuraTable<'_>, unit: &CardInstance, w: &EvalWeights, pr
     let state = auras.state();
     let view = auras.read(unit);
     let weights = &w.keyword;
-    let mut value = w.health * f64::from(view.health) + w.armor_point * f64::from(view.armor);
+    let body = body_share(unit, &view, w);
+    let (health_weight, armor_weight) = (w.health * body, w.armor_point * body);
+    let mut value = health_weight * f64::from(view.health) + armor_weight * f64::from(view.armor);
     let swings = can_swing(state, unit, &view, w);
     if swings {
         // §4.1: a Defense-Position unit strikes back in full but must spend a switch's exertion to attack, so
@@ -1398,7 +1413,7 @@ fn unit_worth_in(auras: &AuraTable<'_>, unit: &CardInstance, w: &EvalWeights, pr
             * share
             * crit_expected_share(crit_odds_in(state, unit, &view.keywords));
     }
-    value = with_keywords(value, &view.keywords, view.health, w);
+    value = with_keywords(value, &view.keywords, view.health, health_weight, w);
     // R6714000: Cleave by what its splash can meet, once however often the view lists it.
     if w.cleave_board_read && has_keyword(&view.keywords, KeywordKind::Cleave) {
         let listed = view
@@ -1415,14 +1430,14 @@ fn unit_worth_in(auras: &AuraTable<'_>, unit: &CardInstance, w: &EvalWeights, pr
         let taunts = has_keyword(&view.keywords, KeywordKind::Taunt);
         if !w.defense_own_taunt_kept {
             if taunts {
-                value -= (1.0 - w.position_grants) * (weights.taunt + w.armor_point);
+                value -= (1.0 - w.position_grants) * (weights.taunt + armor_weight);
             }
         } else {
             if taunts && !has_keyword(&card_keywords(state, unit), KeywordKind::Taunt) {
                 value -= (1.0 - w.position_grants) * weights.taunt;
             }
             if view.armor > 0 {
-                value -= (1.0 - w.position_grants) * w.armor_point;
+                value -= (1.0 - w.position_grants) * armor_weight;
             }
         }
     }
@@ -1440,7 +1455,7 @@ fn unit_worth_in(auras: &AuraTable<'_>, unit: &CardInstance, w: &EvalWeights, pr
     // its Death (R2424000) and one turn-hook firing (R2565000; a harmful one a debt). R3822000: less Burn and
     // Toxic; a unit a tick kills keeps the smaller of that share and its Brittle one. R4154402: a Living
     // Bomb's doomed unit keeps Brittle 1's share too, and its Plague Counters bank it nothing.
-    let (value, doom) = afflicted(state, unit, &view, value, w);
+    let (value, doom) = afflicted(state, unit, &view, value, health_weight, w);
     let plague = plague_share(state, unit, w);
     let counters = if plague < 1.0 {
         0.0
@@ -1625,17 +1640,23 @@ fn face_worth(attack: i32, health: i32, keywords: &[Keyword], w: &EvalWeights) -
         value +=
             w.keyword.crit * w.attack * f64::from(attack) * crit_expected_share(printed_crit_odds(keywords));
     }
-    with_keywords(value, keywords, health, w)
+    with_keywords(value, keywords, health, w.health, w)
 }
 
 /// `value` plus each keyword's weight in order, Spell Damage's by its n. Fragile's is per point of `health`
-/// past `AI_FRAGILE_KEPT_HEALTH`, as a share of `w.health`, since any damaging hit destroys a Fragile unit
+/// past `AI_FRAGILE_KEPT_HEALTH`, as a share of `health_weight`, since any damaging hit destroys a Fragile unit
 /// (R5223001, R5236010); none on an Indestructible unit, which that hit spares (R69).
-fn with_keywords(mut value: f64, keywords: &[Keyword], health: i32, w: &EvalWeights) -> f64 {
+fn with_keywords(
+    mut value: f64,
+    keywords: &[Keyword],
+    health: i32,
+    health_weight: f64,
+    w: &EvalWeights,
+) -> f64 {
     for keyword in keywords {
         if let Some(weight) = w.keyword.of(keyword.kind()) {
             value += match keyword {
-                Keyword::Fragile => weight * w.health * f64::from(fragile_points(keywords, health)),
+                Keyword::Fragile => weight * health_weight * f64::from(fragile_points(keywords, health)),
                 // R5865500: priced by its attack in `unit_worth` and `face_worth`.
                 Keyword::Crit { .. } => 0.0,
                 _ => weight,
