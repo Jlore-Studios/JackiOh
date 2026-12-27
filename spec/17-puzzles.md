@@ -30,7 +30,10 @@ Every number is a constant of `crates/run/src/config.rs`; a position's bounds an
 | `PUZZLE_BOX_PERCENT_MEDIUM` | How many of a hundred Medium deals use a Puzzle Box card, a strawman: 10 | [[§17.5]], [[R8363005]] |
 | `EASY_SOLUTION_CARDS` | The solution cards an Easy puzzle deals (hand cards and ready field units), fewest and most: 3 to 5 | [[§17.5]], [[R8354000]] |
 | `MEDIUM_SOLUTION_CARDS` | A Medium puzzle's solution cards: 7 to 9 | [[§17.5]], [[R8354000]] |
-| `EASY_LAB`, `MEDIUM_LAB`, `HARD_LAB`, `EXTREME_LAB` | A tier's lab boards, strawmen: the fewest and most Units, Field Spells, hand and library cards, mana and hero health (`size`), the positions one walk holds and the walk that proves an answer (`states`, `proof`), what the answer must be at least (`target`, and `clear_all` for Clear all) and the positions one seed walks (`positions`) | [[§17.5]], [[R9689000]] |
+| `EASY_LAB` | Easy's lab boards, strawmen: the fewest and most Units, Field Spells, hand and library cards, mana and hero health (`size`), the positions one walk holds and the walk that proves an answer (`states`, `proof`), what the answer must be at least (`target`, and `clear_all` for Clear all) and the positions one seed walks (`positions`) | [[§17.5]], [[R9689000]] |
+| `MEDIUM_LAB` | Medium's, a strawman | [[§17.5]], [[R9689000]] |
+| `HARD_LAB` | Hard's, a strawman | [[§17.5]], [[R9689000]] |
+| `EXTREME_LAB` | The Extreme profile's, a strawman | [[§17.5]], [[R9689000]] |
 | `EASY_DISTRACTORS` | An Easy puzzle's distractors, fewest and most: 0 to 1 | [[§17.5]], [[R8354000]] |
 | `MEDIUM_DISTRACTORS` | A Medium puzzle's distractors: 2 to 3 | [[§17.5]], [[R8354000]] |
 | `MEDIUM_ORDER_SHARE_MAX` | The most percent of `orderShare`'s reorderings of a Medium line that may still win, a strawman | [[§17.5]], [[R8354000]] |
@@ -79,7 +82,10 @@ Every number is a constant of `crates/run/src/config.rs`; a position's bounds an
 | `PUZZLE_RATING_PER_ACTION` | Rating per action of the stored line, a strawman: 30 | [[§17.5]], [[R8354002]] |
 | `PUZZLE_RATING_PER_TREE_DOUBLING` | Rating per doubling of the searched tree's states, a strawman: 25 | [[§17.5]], [[R8354002]] |
 | `PUZZLE_RATING_PER_DISTRACTOR` | Rating per distractor, a strawman: 40 | [[§17.5]], [[R8354002]] |
-| `PUZZLE_RATING_PER_LAB_MOVE`, `_QUIET`, `_HALVING`, `_LINK` | Rating per move, quiet move, halving and Death of a lab answer past its tier's fewest, strawmen: 60, 40, 15 and 20 | [[§17.5]], [[R9689000]] |
+| `PUZZLE_RATING_PER_LAB_MOVE` | Rating per move of a lab answer past its tier's fewest, a strawman: 60 | [[§17.5]], [[R9689000]] |
+| `PUZZLE_RATING_PER_LAB_QUIET` | Rating per quiet move of one past them, a strawman: 40 | [[§17.5]], [[R9689000]] |
+| `PUZZLE_RATING_PER_LAB_HALVING` | Rating per halving of the odds of finding one past them, a strawman: 15 | [[§17.5]], [[R9689000]] |
+| `PUZZLE_RATING_PER_LAB_LINK` | Rating per Death one sets off past them, a strawman: 20 | [[§17.5]], [[R9689000]] |
 | `PUZZLE_RATING_PER_ORDER_PERCENT` | Rating taken per percent of reorderings that still win, a strawman: 2 | [[§17.5]], [[R8354002]] |
 | `PUZZLE_RATING_PER_EXTRA_SOLUTION` | Rating taken per winning end state past the first, a strawman: 50 | [[§17.5]], [[R8354002]] |
 | `PUZZLE_DAY_SEED_PREFIX` | The prefix of a day's puzzle seed: `puzzle-` | [[§17.5]], [[R8354004]] |

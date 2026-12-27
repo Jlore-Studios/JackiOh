@@ -27,7 +27,7 @@ fn blade(side: &'static str, label: &str) -> Script {
 
 pub fn script() -> CardScripts {
     CardScripts {
-        base: blade("ally", "Destroy one of your Units"),
+        base: blade("ally", "Destroy a friendly Unit"),
         radiant: blade("any", "Destroy a Unit"),
     }
 }

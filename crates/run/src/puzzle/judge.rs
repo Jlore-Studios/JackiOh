@@ -11,7 +11,7 @@ use jackioh_engine::state::{CardInstance, GameState};
 use jackioh_engine::wire::{
     Action, ActionBody, GameOverReason, PLAYER_IDS, PlayerId, Position, Row, Winner, opponent_of,
 };
-use jackioh_engine::zones::{card_at, slots_of};
+use jackioh_engine::zones::{BOTH_ROWS, card_at, slots_of};
 
 use super::{Goal, Puzzle, Verdict, under_version};
 use crate::config::PUZZLE_LOG_MAX_ACTIONS;
@@ -191,7 +191,7 @@ pub(super) fn unit_row(state: &GameState, player: PlayerId) -> Vec<Option<&CardI
 pub(super) fn permanents(state: &GameState) -> i32 {
     PLAYER_IDS
         .into_iter()
-        .flat_map(|player| [Row::Units, Row::Backrow].map(|row| slots_of(player, row)))
+        .flat_map(|player| BOTH_ROWS.map(|row| slots_of(player, row)))
         .flatten()
         .filter(|slot| card_at(state, *slot).is_some())
         .count() as i32

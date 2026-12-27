@@ -3,7 +3,7 @@
 use std::collections::BTreeSet;
 
 use jackioh_engine::catalog::{
-    ShippedCatalog, casts_call_to_chaos, catalog_version, deckable, is_x_cost_card, query_cost,
+    ShippedCatalog, TRAP_TYPES, casts_call_to_chaos, catalog_version, deckable, is_x_cost_card, query_cost,
     registered_catalog, rolls_dice_or_coins, with_shipped,
 };
 use jackioh_engine::config::{HAND_CAP, PERCENT, UNIT_ZONES};
@@ -257,9 +257,8 @@ pub(super) fn card_of(def: &CardDef) -> Card<'_> {
         stands: def.type_ == CardType::Unit && acts_where_it_stands(def),
         plays: match def.type_ {
             CardType::Unit => acts_when_played(def),
-            CardType::Spell | CardType::FieldSpell => true,
             // The enemy never moves, so no Trap springs.
-            CardType::Trap | CardType::FieldTrap => false,
+            kind => !TRAP_TYPES.contains(&kind),
         },
         words,
         marks,

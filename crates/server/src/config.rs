@@ -1039,8 +1039,9 @@ pub const PLAY_VERSIONS_MEMORY_BUDGET_BYTES: usize = 168 * 1024 * 1024;
 /// before, 134 after.
 pub const STATS_FILES_MEMORY_BUDGET_BYTES: usize = 160 * 1024 * 1024;
 
-/// SPEC §11 R8053000: the kept windows' weight, as JSON bytes; they held about 1.5 times this when set.
-pub const CARD_STATS_KEPT_WINDOWS_BYTES: usize = 24 * 1024 * 1024;
+/// SPEC §11 R8053000: the kept windows' weight, as JSON bytes; they held about 1.5 times this when set. 24 MiB until
+/// #9689, when the catalog's growth alone took the peak past `CARD_STATS_MEMORY_BUDGET_BYTES`.
+pub const CARD_STATS_KEPT_WINDOWS_BYTES: usize = 16 * 1024 * 1024;
 
 /// R654: how many co-played cards a card's drill-down (`GET /api/stats/cards/:id`) lists, most games first.
 pub const CARD_STATS_CO_PLAYED_TOP: usize = 10;

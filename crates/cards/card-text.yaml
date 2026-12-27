@@ -18907,7 +18907,7 @@ puzzlebox-026: # War Drum
     attack: From the top!
     death: One more time!
   zh:
-    name: 战鼓
+    name: 出征鼓
     base: 亡语：你的单位在本回合中可以再次攻击。
     radiant: 亡语：你的单位获得突袭，并在本回合中可以再次攻击。
 battlegrounds-001: # Plagiarized: Crash Test Dummy
