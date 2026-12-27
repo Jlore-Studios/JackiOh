@@ -40317,6 +40317,13 @@
       "started_at": "2026-12-27T15:12:53Z",
       "stop_requested": false,
       "taken_asks": []
+    },
+    "9660": {
+      "difficulty": "medium",
+      "failures": 0,
+      "feedback_since": "2026-12-27T14:42:13Z",
+      "issue": 9558,
+      "kind": "revise"
     }
   },
   "labels_synced": "b38e7fc47aa2afbe",
