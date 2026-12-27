@@ -542,7 +542,7 @@ impl Bot<'_> {
     fn touched(&self, to: &BgSelect, scene: Scene<'_>) -> i32 {
         let board = self.units().filter(|card| self.fits(card, &to.filter)).count() as i32;
         let all = match to.who {
-            BgWho::Target | BgWho::This | BgWho::Event => 1,
+            BgWho::Target | BgWho::This | BgWho::Event | BgWho::FirstFallen => 1,
             BgWho::Left | BgWho::Right => board.min(1),
             BgWho::Adjacent => board.min(2),
             BgWho::Board => board.max(i32::from(scene.this.is_none())),
@@ -567,7 +567,8 @@ impl Bot<'_> {
             | BgWho::Adjacent
             | BgWho::Board
             | BgWho::Others
-            | BgWho::Hand => None,
+            | BgWho::Hand
+            | BgWho::FirstFallen => None,
         }
     }
 

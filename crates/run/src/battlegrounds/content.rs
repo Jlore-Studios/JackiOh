@@ -191,6 +191,8 @@ pub enum BgWho {
     Others,
     /// Every Unit in hand.
     Hand,
+    /// The first Unit the filter takes that fell in the combat just fought, while its player has it.
+    FirstFallen,
 }
 
 /// The cards an effect touches: `who` of them, less what `filter` refuses, all or `random` of what is left.

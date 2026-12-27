@@ -308,6 +308,14 @@ impl<'a> Table<'a> {
                 .filter(|card| scene.source != Source::Unit(card.uid))
                 .collect(),
             BgWho::Hand => own.hand.iter().collect(),
+            // One that is gone leaves no other in its place.
+            BgWho::FirstFallen => own
+                .fallen
+                .iter()
+                .map_while(|uid| card_of(own, *uid))
+                .filter(|card| fits(self.content, own, card, &select.filter))
+                .take(1)
+                .collect(),
         };
         named
             .into_iter()
