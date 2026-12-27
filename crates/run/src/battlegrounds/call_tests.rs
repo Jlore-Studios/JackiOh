@@ -80,7 +80,22 @@ fn a_seat_is_told_of_its_own_fight_and_can_play_it_again() {
     for seat in 0..3 {
         let fight = fight_of(seat).expect("each of three fights");
         // The one a ghost stands in for is not in that fight.
-        assert!(fight.pair.a == seat || (fight.pair.b == seat && !fight.pair.ghost));
+        let pair = lobby
+            .state
+            .fights
+            .iter()
+            .map(|fight| fight.pair)
+            .find(|pair| pair.a == seat || (pair.b == seat && !pair.ghost))
+            .expect("its pair");
+        let (side, foe) = if pair.a == seat {
+            (PlayerId::P1, pair.b)
+        } else {
+            (PlayerId::P2, pair.a)
+        };
+        assert_eq!(
+            (fight.side, fight.foe.seat, fight.foe.ghost),
+            (side, foe, pair.ghost)
+        );
         let call = BgCall::ReplayCombat {
             input: fight.input.clone(),
             seat: PlayerId::P1,

@@ -241,7 +241,7 @@ export function componentSelection(every, paths, mapped, sources = {}) {
   return { specs, edited, left, load, budget: COMPONENT_CHANGED_BUDGET_S };
 }
 
-/** SMOKE, then the edited specs (#5562), those quoting an edited fixture deck (#5924), those SPEC_MAP maps (`mapped`, #6013) and the reached ones ("names" before "deals"), each lightest first, while their weights total at most SMOKE_EXTRA_BUDGET_S * count; the rest, and an edited spec heavier than one shard's budget, are `left` to the daily run. */
+/** SMOKE, then the edited specs (#5562) with those quoting an edited fixture deck (#5924), those naming a changed card, those SPEC_MAP maps (`mapped`, #6013; one that also names a card stays "names") and those only dealing one, each tier lightest first (#9461). A spec that would take their total weight past SMOKE_EXTRA_BUDGET_S * count is `left` to the daily run and the next one is tried; an edited spec heavier than one shard's budget is `left` too. */
 export function smokeSelection(every, ids, edited, count, world, fixtures = [], mapped = new Map()) {
   const smoke = smokeSpecs(every);
   const reached = reachedSpecs(ids, every.filter((spec) => !smoke.includes(spec)), world);
@@ -256,10 +256,10 @@ export function smokeSelection(every, ids, edited, count, world, fixtures = [], 
   }
   for (const [spec, entries] of mapped) {
     if (!known.has(spec) || smoke.includes(spec) || NEVER_ADDED.includes(spec.slice(0, 2))) continue;
-    if (reached.get(spec)?.how === "edited") continue;
+    if (["edited", "names"].includes(reached.get(spec)?.how)) continue;
     reached.set(spec, { how: "mapped", cards: entries });
   }
-  const RANKS = { edited: 0, mapped: 1, names: 2, deals: 3 };
+  const RANKS = { edited: 0, names: 1, mapped: 2, deals: 3 };
   const rank = (spec) => RANKS[reached.get(spec).how];
   const order = [...reached.keys()].sort((a, b) => rank(a) - rank(b) || specWeight(a) - specWeight(b) || (a < b ? -1 : 1));
   const overweight = order.filter((spec) => reached.get(spec).how === "edited" && specWeight(spec) > SMOKE_EXTRA_BUDGET_S);
@@ -270,7 +270,7 @@ export function smokeSelection(every, ids, edited, count, world, fixtures = [], 
   let load = 0;
   for (const spec of order) {
     if (heavy.has(spec)) continue;
-    if (left.length === 0 && load + specWeight(spec) <= budget) {
+    if (load + specWeight(spec) <= budget) {
       added.push(spec);
       load += specWeight(spec);
     } else {

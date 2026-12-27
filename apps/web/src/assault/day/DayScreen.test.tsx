@@ -36,6 +36,7 @@ function assault(over: Partial<Assault> = {}): Assault {
     state: null,
     record: RECORD,
     records: { [DAY.date]: RECORD },
+    looks: null,
     unkept: false,
     start: vi.fn(() => null),
     act: vi.fn(() => null),
@@ -384,4 +385,33 @@ it("#8350 an open attempt's climber stands on its level", () => {
     />,
   );
   expect(screen.getByTestId(assaultTestid.level(10))).toContainElement(screen.getByTestId(assaultTestid.climber));
+});
+
+it("R9486000 Start sends a saved deck's looks, and none for a preset or the day's deck", () => {
+  const preset = PRACTICE_PRESETS[0];
+  if (preset === undefined) throw new Error("practice has a preset");
+  const cosmetics = { table: "table-neon-grid", field: null, cardBack: null };
+  const saved: SavedDecks = {
+    kind: "ready",
+    decks: [
+      { id: "a", name: "Dressed", cards: preset.cards, portrait: "gary", cosmetics },
+      { id: "b", name: "Plain", cards: preset.cards, portrait: null },
+    ],
+  };
+  const start = vi.fn<Assault["start"]>(() => null);
+  render(<DayScreen assault={assault({ start })} saved={saved} />);
+  const startWith = (option: string): void => {
+    fireEvent.click(screen.getByTestId(option));
+    fireEvent.click(screen.getByTestId(assaultTestid.start));
+  };
+
+  startWith(assaultTestid.option("saved", 0));
+  expect(start.mock.lastCall?.[0]).toMatchObject({ source: "saved", looks: { portrait: "gary", cosmetics } });
+  // A saved deck with no picks is still a saved deck's looks: no portrait is `vanilla`, not a drawn face.
+  startWith(assaultTestid.option("saved", 1));
+  expect(start.mock.lastCall?.[0]).toMatchObject({ source: "saved", looks: { portrait: null, cosmetics: null } });
+  startWith(assaultTestid.option("preset", 0));
+  expect(start.mock.lastCall?.[0]).not.toHaveProperty("looks");
+  startWith(assaultTestid.option("day", 0));
+  expect(start.mock.lastCall?.[0]).not.toHaveProperty("looks");
 });

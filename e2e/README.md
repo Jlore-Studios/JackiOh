@@ -70,11 +70,12 @@ spec that quotes a changed card's id or catalog name — a directly-imported `su
 helper quoting the id counts too — then each that names the id of a
 `fixtures/decks/*.json` deck holding one, quoting it, naming it as `decks/<id>.json`, or
 importing a `support/` helper that names it, lightest first by `WEIGHTS`, while their weights
-total at most `SMOKE_EXTRA_BUDGET_S` (120 s) a shard. The rest is printed as left to the daily
-run; 46 and 47 never join. A pull request that adds an e2e spec, or code-changes one, also plays that spec
+total at most `SMOKE_EXTRA_BUDGET_S` (120 s) a shard. A spec that does not fit in what is left is
+skipped and the next one tried (#9461); the skipped are printed as left to the daily run; 46 and 47
+never join. A pull request that adds an e2e spec, or code-changes one, also plays that spec
 (#5562): `changed-cards --json` carries the file names as `specs` (its text gains a `changed specs:`
-line), and `--smoke` plays them ahead of the card-reached ones, edits before names before deals,
-under the same budget. An edit that only touches comments, or one under `support/`, adds nothing;
+line), and `--smoke` plays them ahead of the card-reached ones, under the same budget. An edit that
+only touches comments, or one under `support/`, adds nothing;
 46 and 47 never join; an edited spec heavier than one shard's `SMOKE_EXTRA_BUDGET_S` stays
 daily-only, and the log names it with the `ci.yml` `e2e: all` dispatch as the way to prove one on
 a branch. A pull request that adds or edits a `fixtures/decks/*.json` deck also plays every spec
@@ -87,8 +88,9 @@ a pull request (#6013): a path ending in `/` is a folder and covers the files di
 path one file. A spec's list holds at least the folders of the `apps/web/src` files it imports and the
 `support/` files it imports (theirs followed), and may name more by hand; a new spec, or a new import,
 fails `apps/web/src/net/e2e-smoke-selection.test.ts` until its list says so. `--smoke` adds the e2e
-specs the map lists for a changed path ahead of the card-reached ones (edits and fixture decks, then
-mapped, then names, then deals) under the same budget, and `--component-changed` prints the component
+specs the map lists for a changed path under the same budget, in this order: edits and fixture decks,
+then the specs that name a changed card, then the mapped ones, then those that only deal it (#9461); a
+spec both named and mapped counts as named. `--component-changed` prints the component
 specs `ci.yml`'s `e2e component (changed)` plays within `COMPONENT_CHANGED_BUDGET_S` (180 s): those the
 change edits, then those the map lists that name a changed `apps/web/src` file (its path, the path's end
 or its file name, in an import or a comment), then the other listed ones (#9226). Each group goes
@@ -325,7 +327,7 @@ waiting helpers (`settled`, `expectAnimating`, `waitForPrompt`, `noPrompt`):
 | 59 (`59-assault.cy.ts`) | The Infinite Assault (issue #4585; `docs/infinite-assault.md` IA7 and IA10; SPEC §16) on `/assault`, against `build:e2e` with no server: the day's Assault deck, Start, level 1's briefing and fight, a win (the held `fightOver` applied once on the next load, R4733000), level 2's briefing, a reload that keeps the day's record and the open attempt on the device, then Abandon, which ends the attempt and leaves the record. And the layout (#8948): at 360 and 390 px the height line above a tower as wide as its block, each floor's name readable; at 1440 px a panel wider than the sign-in board; no sideways overflow on the picker, day, briefing and lost screens; Start and Try again open at the next screen's top. Daily only: it is not in `scripts/shard-specs.mjs`'s `SMOKE`. |
 | 62 (`62-keyboard-and-landmarks.cy.ts`) | Issue #7363, no server: one `main` and one `h1` on the landing, sign-in, the Almanac, the patch notes, practice's setup and the hotseat board, with axe's landmark and heading rules (`AXE_STRUCTURE_RULES`, `support/a11y.ts`, which spec 38's serious-or-critical check passes) and, where no exception names the screen, its serious and critical ones (R7363000, R7363001); the mulligan's and a keyboard play's focus on open (R7363003); the focus back in the hand after a keyboard play and on End turn's housing after End turn (R7363002). |
 | 65 (`65-puzzles.cy.ts`) | The Puzzles (issue #8367; SPEC §17), networked: from the Play hub's card, an Infinite puzzle, the day's Easy Daily and a Hall of Fame puzzle, each solved by clicking its winning line; a solo Rush to its three strikes; and a rated Rush battle a simulated opponent fills; each counted on the leaderboards. `POST /api/e2e/puzzles` stocks puzzles of fixed seeds and answers their lines (`support/puzzles.ts`), and R144's reseed runs before each test. Daily only. |
-| 66 (`66-battlegrounds.cy.ts`) | Battlegrounds' screens (issue #9260; SPEC §18), against `build:e2e` with no server: on `/dev/battlegrounds`, from one seed, the hero pick, the first shop, a find, the augment pick and a late shop each fit one screen at every one of `MENU_SIZES`, with 44 px tap areas (R2122000) and axe's serious and critical rules at the two `viewports`; a card bought by a drag and played by taps, a refusal in words, and a round played to the next shop. `--expose shots=1` pictures the five, desktop and phone. Daily only. |
+| 66 (`66-battlegrounds.cy.ts`) | Battlegrounds' screens (issues #9260, #9261; SPEC §18), against `build:e2e` with no server: on `/dev/battlegrounds`, from one seed, the hero pick, the first shop, a find, the augment pick and a late shop each fit one screen at every one of `MENU_SIZES`, with 44 px tap areas (R2122000) and axe's serious and critical rules at the two `viewports`; a card bought by a drag and played by taps, a refusal in words, and a round played to the next shop. Then a whole game to the places, a fight in it watched to its end: its damage and the last screen pass the same checks. `--expose shots=1` pictures each screen, the fight and being out too, desktop and phone. Daily only. |
 
 Spec 14 (`14-landing-and-sign-in.cy.ts`) never submits to the auth provider, because a `build:e2e`
 bundle has no `VITE_SUPABASE_URL`. So it runs against a static preview with nothing else started:

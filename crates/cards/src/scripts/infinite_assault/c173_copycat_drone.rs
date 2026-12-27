@@ -1,5 +1,6 @@
 //! SPEC §8.13 IA #173 Copycat Drone (R4577000, R4592000, R4592007).
 //! R23, R57: it transforms into a copy of the last enemy Unit played, as R57 copies.
+//! R9023000: in hand, the Unit it would copy, on the face it was played with.
 
 use jackioh_engine::effects::{TransformArgs, TransformTarget, transform};
 use jackioh_engine::recursion_log::last_unit_played;
@@ -29,8 +30,20 @@ fn copycat(radiant: bool) -> Script {
                 chinese: last.chinese,
             })]
         })),
+        preview: Some(preview()),
         ..Script::default()
     }
+}
+
+fn preview() -> PreviewHook {
+    condition_hook(|ctx: ConditionContext<'_>| -> Vec<PreviewValue> {
+        if ctx.zone != ConditionZone::Hand {
+            return vec![];
+        }
+        let last = last_unit_played(ctx.state, opponent_of(ctx.controller));
+        let named = last.as_ref().map(|last| (last.def_id.as_str(), last.radiant));
+        vec![card_preview(ctx.state, "the last Unit your opponent played", named)]
+    })
 }
 
 pub fn script() -> CardScripts {
@@ -92,6 +105,33 @@ mod tests {
             let transformed = s.unit_at(P1, 1);
             assert_eq!(transformed.def_id, TARGET_UNIT);
             assert!(transformed.radiant);
+        }
+    }
+
+    #[test]
+    fn r9023000_in_hand_it_names_the_unit_it_then_becomes() {
+        let label = "the last Unit your opponent played";
+        for radiant in [false, true] {
+            for face in [false, true] {
+                let mut s = scenario(json!({
+                    "active": "p2",
+                    "p1": { "hand": [card_spec(ID, radiant), FILLER], "mana": 10 },
+                    "p2": { "hand": [card_spec(TARGET_UNIT, face), FILLER], "mana": 10 },
+                }));
+                assert_eq!(braced_in_hand(&s, P1, ID), format!("{label} {{—}}"));
+                s.play(TARGET_UNIT, json!({ "zone": 1 }));
+                s.end_turn();
+                let printed = if face { "Radiant " } else { "" };
+                let named = format!("{label} {{{printed}{}}}", card_def(TARGET_UNIT).name);
+                assert_eq!(braced_in_hand(&s, P1, ID), named);
+                s.play(ID, json!({ "zone": 1 }));
+                let copy = s.unit_at(P1, 1);
+                assert_eq!((copy.def_id.as_str(), copy.radiant), (TARGET_UNIT, radiant || face));
+            }
+            let mut s = board(radiant);
+            s.end_turn();
+            s.play(ID, json!({ "zone": 1 }));
+            assert_eq!(braced(&s, P1, ID), "", "its Cry has run");
         }
     }
 }

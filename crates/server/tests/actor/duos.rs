@@ -43,7 +43,7 @@ const PIPE_BYTES: usize = 1 << 20;
 const SETTLE_YIELDS: usize = 256;
 const WAIT_STEP: Duration = Duration::from_millis(50);
 /// The wait for a frame answered at once (no timer between).
-pub(super) const PROMPTLY: Duration = Duration::from_secs(1);
+pub(crate) const PROMPTLY: Duration = Duration::from_secs(1);
 
 const TEXT: u8 = 0x1;
 const CLOSE: u8 = 0x8;
@@ -127,7 +127,7 @@ pub(crate) fn serve(app: &Arc<App>) -> Served {
 }
 
 impl Served {
-    pub(super) async fn connect(&self, path: &str, token: &str) -> WsClient {
+    pub(crate) async fn connect(&self, path: &str, token: &str) -> WsClient {
         self.connect_offering(path, &[WS_SUBPROTOCOL, &bearer_protocol(token)]).await.0
     }
 
@@ -184,7 +184,7 @@ struct Inbox {
 
 type Writer = Arc<tokio::sync::Mutex<Option<WriteHalf<DuplexStream>>>>;
 
-pub(super) struct WsClient {
+pub(crate) struct WsClient {
     writer: Writer,
     inbox: Arc<Mutex<Inbox>>,
     reader: tokio::task::JoinHandle<()>,
@@ -283,11 +283,11 @@ impl WsClient {
         self.send_text(&value.to_string()).await;
     }
 
-    pub(super) fn received(&self) -> usize {
+    pub(crate) fn received(&self) -> usize {
         lock(&self.inbox).frames.len()
     }
 
-    pub(super) fn frames(&self) -> Vec<Value> {
+    pub(crate) fn frames(&self) -> Vec<Value> {
         lock(&self.inbox).frames.iter().map(|(_, frame)| frame.clone()).collect()
     }
 
@@ -307,7 +307,7 @@ impl WsClient {
         lock(&self.inbox).close
     }
 
-    pub(super) async fn wait_for(
+    pub(crate) async fn wait_for(
         &self,
         from: usize,
         within: Duration,

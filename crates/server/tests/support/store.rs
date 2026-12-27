@@ -186,6 +186,7 @@ pub async fn sleep_settled(ms: i64) {
     }
 }
 
+#[derive(Clone)]
 pub struct Account {
     pub id: String,
     pub name: String,

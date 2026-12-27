@@ -34,7 +34,6 @@ import { ECONOMY_LIVE } from "@jackioh/server-config";
 import { FORMAT_ALL, LEAN_NEWEST, formatField, isFormatPick, isLeanPick } from "@jackioh/shared";
 import type { ActionBody, CardDefs, FormatPick, LeanPick, PlayerId, SandboxOp } from "@jackioh/shared";
 
-import { deckCosmeticsOf } from "../cards/cosmetics.ts";
 import { FullArtAllowed } from "../cards/fullArt.ts";
 import { announceWallet } from "../economy/wallet.ts";
 import { parseGameEconomy } from "../economy/xp.ts";
@@ -46,7 +45,7 @@ import { CatalogContext, lookupFromDefs } from "../game/catalog.ts";
 import { ApiRequestError, ApiUnreachableError, getDecks, getMe, type DecksResponse, type MeResponse } from "../net/api.ts";
 import { BackLayer } from "../net/backLayers.ts";
 import { PRACTICE_EARNING_API, type PracticeEarningApi } from "../net/practice.ts";
-import { readFailureOf, useAccount, type Account } from "../net/gate.ts";
+import { useAccount, type Account } from "../net/gate.ts";
 import { useLiveGame } from "../net/liveGame.ts";
 import { navigate, paths, playSoloPath } from "../net/navigate.ts";
 import { useMenuShell } from "../shell/context.ts";
@@ -79,8 +78,8 @@ import { SandboxPanel } from "../practice/SandboxPanel.tsx";
 import { PracticeLeave, type PracticeLeaveTo } from "../practice/PracticeLeave.tsx";
 import { PracticeResult, outcomeOf } from "../practice/PracticeResult.tsx";
 import ReplayPlayer from "../replay/ReplayPlayer.tsx";
-import { PracticeSetup, type PracticeSetupChoice, type SavedDecks } from "../practice/PracticeSetup.tsx";
-import { savedDecksFor } from "../practice/savedDecks.ts";
+import { PracticeSetup, type PracticeSetupChoice } from "../practice/PracticeSetup.tsx";
+import { useSavedDecks } from "../practice/savedDecks.ts";
 import { practiceTestid } from "../practice/testids.ts";
 import { ThinkIndicator } from "../practice/ThinkIndicator.tsx";
 import { dailyDealConfig } from "../practice/todaysDeal.ts";
@@ -264,71 +263,6 @@ function autostartConfig(params: PracticeParams): PracticeStartConfig | null {
 }
 
 // hooks
-
-/** An active account's saved decks (R250), or why there are none, so a signed-in player is never told to sign in. */
-function useSavedDecks(account: Account, loadDecks: (token: string) => Promise<DecksResponse>): SavedDecks {
-  const [loaded, setLoaded] = useState<{ token: string; saved: SavedDecks } | null>(null);
-  const [attempt, setAttempt] = useState(0);
-  const token = account.kind === "ready" && account.me.profile.status === "active" ? account.token : null;
-  const load = useRef(loadDecks);
-  useLayoutEffect(() => {
-    load.current = loadDecks;
-  }, [loadDecks]);
-
-  useEffect(() => {
-    if (token === null) return;
-    let canceled = false;
-    let pending: Promise<DecksResponse>;
-    try {
-      pending = load.current(token);
-    } catch (cause) {
-      pending = Promise.reject(cause instanceof Error ? cause : new Error(String(cause)));
-    }
-    pending.then(
-      (response) => {
-        if (canceled) return;
-        const decks = response.decks;
-        const saved: SavedDecks =
-          Array.isArray(decks) && decks.length > 0
-            ? {
-                kind: "ready",
-                // R1297000: a deck's own playmat, backdrop and card back ride with it.
-                decks: decks.map((deck) => {
-                  const cosmetics = deckCosmeticsOf(deck);
-                  return {
-                    id: deck.id,
-                    name: deck.name,
-                    cards: [...deck.cards],
-                    portrait: deck.portrait ?? null,
-                    ...(cosmetics === null ? {} : { cosmetics }),
-                  };
-                }),
-              }
-            : { kind: "none" };
-        setLoaded({ token, saved });
-      },
-      (cause: unknown) => {
-        // A failed read offers no saved decks, and says so; Try again reads them again (#1691).
-        if (canceled) return;
-        const { retryAfterMs } = readFailureOf(cause);
-        setLoaded({
-          token,
-          saved: retryAfterMs === undefined ? { kind: "unavailable" } : { kind: "unavailable", retryAfterMs },
-        });
-      },
-    );
-    return () => {
-      canceled = true;
-    };
-  }, [token, attempt]);
-
-  const retry = useCallback((): void => {
-    setLoaded(null);
-    setAttempt((before) => before + 1);
-  }, []);
-
-  return savedDecksFor(account, token, loaded, retry);
-}
 
 /**
  * The card data the setup previews decks with (#6060): the page's own catalog, which `EngineGate`

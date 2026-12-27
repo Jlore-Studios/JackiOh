@@ -461,6 +461,7 @@ function assaultDayStart(): Promise<void> {
     state: null,
     record: RECORD,
     records: { [DAY.date]: RECORD },
+    looks: null,
     unkept: false,
     start,
     act: vi.fn(() => null),

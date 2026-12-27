@@ -372,6 +372,9 @@ struct Price {
 /// R455 (E15), after R65's discounts: flat rules, threshold rules (as R363 reads Curvature), "costs (N)"
 /// sets, the card's own floor (every zone, X too), 0. R4285000: last, Flashback's floor. R5109000: an
 /// Embiggened version is the normal finished price plus its premium, then that floor.
+///
+/// It prices a play: a card on the field keeps its premium here, and an X freed by an override reads 0.
+/// R9456000: what compares or counts a field card's cost reads `cost_now` (`cost_where_it_stands`).
 pub fn effective_cost(state: &GameState, instance: &CardInstance, options: CostOptions) -> i32 {
     price_of(state, instance, options).cost
 }
@@ -666,6 +669,25 @@ pub fn cost_now(state: &GameState, card: &CardInstance) -> i32 {
         };
         return effective_cost(state, &unembiggened, CostOptions::default());
     }
+    effective_cost(state, card, CostOptions::default())
+}
+
+/// R9456000: the cost a filter compares: R396's (`cost_now`) on the field, never the price paid there; R65's
+/// anywhere else, where an override frees an X card.
+pub fn cost_where_it_stands(state: &GameState, card: &CardInstance) -> i32 {
+    if matches!(card.zone, Zone::Field { .. }) {
+        cost_now(state, card)
+    } else {
+        effective_cost(state, card, CostOptions::default())
+    }
+}
+
+/// How a card script reads a field card's cost: `cost_now` live, `price_paid` in a kept face (R9456000).
+pub type CostReader = fn(&GameState, &CardInstance) -> i32;
+
+/// R767000: the reading six cards had before R9456000, for their kept scripts only; a live one reads
+/// `cost_now`.
+pub fn price_paid(state: &GameState, card: &CardInstance) -> i32 {
     effective_cost(state, card, CostOptions::default())
 }
 
