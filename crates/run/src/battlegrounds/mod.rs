@@ -24,6 +24,8 @@ mod shop;
 mod view;
 
 #[cfg(test)]
+mod augment_tests;
+#[cfg(test)]
 mod bot_tests;
 #[cfg(test)]
 mod call_tests;
@@ -31,6 +33,8 @@ mod call_tests;
 mod combat_tests;
 #[cfg(test)]
 mod content_tests;
+#[cfg(test)]
+mod hero_tests;
 #[cfg(test)]
 mod human_felinor_tests;
 #[cfg(test)]

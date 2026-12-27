@@ -8,7 +8,7 @@ use jackioh_engine::wire::{
     AttackHealth, CardType, FaceKind, Keyword, KeywordKind, PLAYER_IDS, Winner, fill_params, has_keyword,
 };
 
-use super::combat::{CombatInput, Warband, WarbandCard, WarbandUnit, run_combat, watch_combat};
+use super::combat::{CombatInput, Warband, WarbandCard, WarbandPerk, WarbandUnit, run_combat, watch_combat};
 use super::content::{
     BACKROW_FILE, BgAugmentTier, BgBackrowKind, BgContent, BgEffect, BgPassive, BgRule, BgTribe, BgTrigger,
     BgUnit, IDLE_KEYWORDS, UNIT_FILES, bg_content, written,
@@ -317,6 +317,12 @@ fn every_rule_names_cards_there_are_and_ids_are_one_cards() {
                     "{id}: {card}"
                 );
             }
+            if let BgEffect::CastOne { cards } = effect {
+                for card in cards {
+                    let spell = content.spells.get(card).unwrap_or_else(|| panic!("{id}: {card}"));
+                    assert!(spell.token, "{id}: a shop could sell {card} too");
+                }
+            }
             if let BgEffect::NextCombat { effects } = effect {
                 changes_only_units(id, &effects.iter().collect::<Vec<_>>());
             }
@@ -325,6 +331,36 @@ fn every_rule_names_cards_there_are_and_ids_are_one_cards() {
             changes_only_units(id, &rule.effects.iter().collect::<Vec<_>>());
         }
     }
+}
+
+#[test]
+fn every_passive_names_cards_there_are() {
+    let content = content();
+    let catalog = registered_catalog();
+    let heroes = content
+        .heroes
+        .values()
+        .map(|hero| (&hero.id, &hero.power.passives));
+    let augments = content
+        .augments
+        .values()
+        .map(|augment| (&augment.id, &augment.passives));
+    let mut read = 0;
+    for (id, passive) in heroes
+        .chain(augments)
+        .flat_map(|(id, all)| all.iter().map(move |one| (id, one)))
+    {
+        let def = match passive {
+            BgPassive::Perk {
+                perk: WarbandPerk::StartSummon { card },
+            } => card,
+            BgPassive::Starship { card } => &content.units[card].def,
+            _ => continue,
+        };
+        assert_eq!(catalog[def].type_, CardType::Unit, "{id}: {def}");
+        read += 1;
+    }
+    assert_eq!(read, 2);
 }
 
 /// A warband is only a copy, so what is made for one combat may only change its Units.
