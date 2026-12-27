@@ -23,7 +23,7 @@ export const termsTestid = {
   updated: "terms-updated",
 } as const;
 
-export const TERMS_LAST_UPDATED = "2026-12-24";
+export const TERMS_LAST_UPDATED = "2026-12-27";
 
 export default function TermsRoute(): ReactElement {
   const locale = useLocale();

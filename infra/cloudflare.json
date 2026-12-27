@@ -71,7 +71,7 @@
     }
   },
   "dns_records": {
-    "why": "Every record of the zone but the custom domains' own, which Cloudflare makes, keeps read-only and removes with the domain. The CAA records name the authorities Cloudflare's Universal and Advanced certificates use (#2629). Resend sends both Supabase projects' mail from no-reply@jackioh.com: its setup made the return path (send., rsend.) and the DKIM key on 2026-11-02; rotating the key in Resend changes resend._domainkey's content. The DMARC policy only reports (p=none). The google-site-verification records are Search Console's, made 2026-11-05. The www record only puts the name behind Cloudflare's proxy, where the redirect above answers it (#9233): 100:: is a discard address, so no server stands behind it. Not applied yet, as the redirect, so it has no id.",
+    "why": "Every record of the zone but the custom domains' own, which Cloudflare makes, keeps read-only and removes with the domain. The CAA records name the authorities Cloudflare's Universal and Advanced certificates use (#2629). Resend sends both Supabase projects' mail from no-reply@jackioh.com: its setup made the return path (send., rsend.) and the DKIM key on 2026-11-02; rotating the key in Resend changes resend._domainkey's content. The DMARC policy only reports (p=none). The google-site-verification records are Search Console's, made 2026-11-05. The MX records, cf2024-1._domainkey and the SPF record are Email Routing's (email_routing, below), made 2026-12-27; Cloudflare keeps the first two read-only while it is on. Resend's mail passes on its own return path and key, so they change nothing for it. The www record only puts the name behind Cloudflare's proxy, where the redirect above answers it (#9233): 100:: is a discard address, so no server stands behind it. Not applied yet, as the redirect, so it has no id.",
     "records": [
       { "id": "e3305eb2fe37b5c5d28218aa59be2731", "name": "jackioh.com", "type": "CAA", "data": { "flags": 0, "tag": "issue", "value": "letsencrypt.org" }, "ttl": 3600, "proxied": false },
       { "id": "96eb2ad757a72c1bcb1f39900eb3ec3e", "name": "jackioh.com", "type": "CAA", "data": { "flags": 0, "tag": "issue", "value": "pki.goog" }, "ttl": 3600, "proxied": false },
@@ -92,8 +92,21 @@
       { "id": "69bb10ad33dc7a9271ef833433815dda", "name": "jackioh.com", "type": "TXT", "content": "\"google-site-verification=WAafPUf_UapBHfH2QEnKVCUZyyJ-h-EX2T6uYy1Mddw\"", "ttl": 3600, "proxied": false },
       { "id": "03cf586ab2796e6949221330e4dd1d98", "name": "jackioh.com", "type": "TXT", "content": "\"google-site-verification=pASwIUCjgUuGYYrdxFboAwqP114cNGvV1rkMejKYd3Q\"", "ttl": 3600, "proxied": false },
       { "id": "1240ed910bb7cc1d3abe0880fd658c82", "name": "jackioh.com", "type": "TXT", "content": "\"google-site-verification=9YoKQ-vE-0cTxGhVQs8hkj9oWn5LOjIXQnTzojUGxf8\"", "ttl": 3600, "proxied": false },
+      { "id": "2b72734c139a108ccdadf319349e1dbc", "name": "jackioh.com", "type": "MX", "content": "route1.mx.cloudflare.net", "priority": 83, "ttl": 1, "proxied": false },
+      { "id": "a85634b2375f6cc79d453e016c74638d", "name": "jackioh.com", "type": "MX", "content": "route2.mx.cloudflare.net", "priority": 64, "ttl": 1, "proxied": false },
+      { "id": "a5ede8a0b11e2075dbc4d80a7f58ee06", "name": "jackioh.com", "type": "MX", "content": "route3.mx.cloudflare.net", "priority": 93, "ttl": 1, "proxied": false },
+      { "id": "707edbfc26f2dd5b1a2294feb00b81b5", "name": "cf2024-1._domainkey.jackioh.com", "type": "TXT", "content": "\"v=DKIM1; h=sha256; k=rsa; p=MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAiweykoi+o48IOGuP7GR3X0MOExCUDY/BCRHoWBnh3rChl7WhdyCxW3jgq1daEjPPqoi7sJvdg5hEQVsgVRQP4DcnQDVjGMbASQtrY4WmB1VebF+RPJB2ECPsEDTpeiI5ZyUAwJaVX7r6bznU67g7LvFq35yIo4sdlmtZGV+i0H4cpYH9+3JJ78k\" \"m4KXwaf9xUJCWF6nxeD+qG6Fyruw1Qlbds2r85U9dkNDVAS3gioCvELryh1TxKGiVTkg4wqHTyHfWsp7KD3WQHYJn0RyfJJu6YEmL77zonn7p2SRMvTMP3ZEXibnC9gz3nnhR6wcYL8Q7zXypKTMD58bTixDSJwIDAQAB\"", "ttl": 1, "proxied": false },
+      { "id": "4b3b312a23ad7e3bc170e5905a1dc5de", "name": "jackioh.com", "type": "TXT", "content": "\"v=spf1 include:_spf.mx.cloudflare.net ~all\"", "ttl": 1, "proxied": false },
       { "name": "www.jackioh.com", "type": "AAAA", "content": "100::", "ttl": 1, "proxied": true }
     ]
+  },
+  "email_routing": {
+    "why": "support@jackioh.com is the contact address the site shows (CONTACT_EMAIL in apps/web/src/routes/SiteFooter.tsx, and security.txt). Cloudflare only receives and forwards: a reply leaves from the owner's own mailbox. The inbox it forwards to is personal data, so it is set in the dashboard and not written here. Mail to any other name at jackioh.com is refused.",
+    "enabled": true,
+    "rules": [
+      { "id": "2cf66f8c9a3e4951a9a3cff22f8d4131", "name": "support", "to": "support@jackioh.com", "action": "forward", "destination": "an owner's inbox (set in the dashboard)", "enabled": true }
+    ],
+    "catch_all": { "enabled": false }
   },
   "workers_custom_domains": {
     "why": "Each Worker's address. Cloudflare makes and keeps the hostname's DNS record, so removing a domain removes the site with it (CLAUDE.md rule 13). www.jackioh.com has none: a zone rule redirects it (rulesets, #9233). Production's workers.dev route stays on (wrangler.jsonc's `workers_dev`), because the deploy's live check reads it; staging's is off, so Access has no way around it.",

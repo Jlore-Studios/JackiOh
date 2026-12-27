@@ -21,7 +21,7 @@ export const copyrightTestid = {
 } as const;
 
 /** The date the text below last changed, as the page shows it. */
-export const COPYRIGHT_LAST_UPDATED = "2026-11-05";
+export const COPYRIGHT_LAST_UPDATED = "2026-12-27";
 
 export default function CopyrightRoute(): ReactElement {
   const locale = useLocale();
