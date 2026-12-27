@@ -61389,6 +61389,10 @@
       "9521": {
         "at": "2026-12-27T05:10:37Z",
         "why": "Confirmed: engine.ts:916 queues all 4,164 manifest lines (26.4 MB) and engine.ts:347 keeps the bytes for the page's life. Small first: every hook line of shown cards, then a capped sweep. Compare `late` lines before and after on a throttled link, and raise the cap if they grow."
+      },
+      "9522": {
+        "at": "2026-12-27T05:10:39Z",
+        "why": "Confirmed: saveStore.ts:149 opens the database once and each write's catch (180, 192, 204, 225) drops the save, so a closed connection loses every later one. Keep it to one reopen path, and never rewrite a run fight the page cleared itself (clearStoredRunFight, dungeon/store.ts:656, 733)."
       }
     },
     "auto_approved": [
