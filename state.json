@@ -34000,8 +34000,12 @@
     "what": "review #9495 on claude-3"
   },
   "last_sweep": {
-    "at": "2026-12-27T00:38:58Z",
-    "notes": [],
+    "at": "2026-12-27T00:45:43Z",
+    "notes": [
+      "delivered build #9486 on claude-3 (run 52027327986): built",
+      "started review #9495 on claude-3 (run 52033761907)",
+      "nothing more to start: no subscription can take the queue now: `claude-3` is busy; `claude-7` is busy; `claude-8` is busy; `claude-1` is busy; `claude-4` is busy; `claude-6` is busy; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` it refused a call; its limit resets at 2026-12-28T00:00:00Z; `muse-2` it refused a call; its limit resets at 2026-12-28T00:00:00Z; `muse-3` it refused a call; its limit resets at 2026-12-28T00:00:00Z; `muse-4` it refused a call; its limit resets at 2026-12-28T00:00:00Z; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json)"
+    ],
     "since": "2026-09-30T11:21:05Z"
   },
   "loop_deliveries": {
@@ -34715,7 +34719,7 @@
     "52033173814": "2026-12-27T00:43:09Z",
     "52033761907": "2026-12-27T00:48:25Z"
   },
-  "loop_tick": "2026-12-27T00:38:58Z",
+  "loop_tick": "2026-12-27T00:45:43Z",
   "machine_disk": {
     "issue": null,
     "reading": {
