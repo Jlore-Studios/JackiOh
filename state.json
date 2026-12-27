@@ -38300,7 +38300,7 @@
       "started_at": "2026-12-27T18:32:12Z",
       "stop_requested": false,
       "taken_asks": [],
-      "verdict_rounds": 0,
+      "verdict_rounds": 3,
       "waiting_comment": 8124493747
     },
     "9588": {
