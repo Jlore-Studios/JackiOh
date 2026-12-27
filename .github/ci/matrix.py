@@ -60,8 +60,7 @@ COUNTED = {
     "rust-test-build-tools", "rust-test-tools", "rust-build", "rust-checks", "rust-fuzz-slice",
     "rust-daily", "rust-pool-probe", "rust-base-build", "rust-classify", "wasm", "web-build",
     "web-check", "web-unit", "web-left-out", "bot-selftest", "e2e-smoke-shard",
-    "e2e-component-changed", "e2e-new", "db-suite", "db-deploy-deps", "db-deploy-crates",
-    "db-deploy-image", "db-deploy-boot",
+    "e2e-component-changed", "e2e-new", "db-suite", "db-deploy-crates", "db-deploy-boot",
 }
 NOT_COUNTED = {
     "changes", "gate", "rust", "web", "e2e-smoke", "db", "e2e-component", "queue-cancel-rust",
@@ -403,7 +402,7 @@ def expected_jobs(lines, event):
     if on("db"):
         n += sum(1 for scope in DB_SUITES if not_off(f"db_{scope}"))
     if on("db_deploy"):
-        n += 4  # db-deploy-deps, -crates, -image and -boot
+        n += 2  # db-deploy-crates and -boot
     return n
 
 

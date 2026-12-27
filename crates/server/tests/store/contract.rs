@@ -40,7 +40,8 @@ use jackioh_server::db::store::{
 use jackioh_server::loadout::Loadout;
 use jackioh_server::ranked::glicko2::Glicko;
 use jackioh_server::ranked::ladder::{
-    LADDER_TOP, Ladder, SeasonRank, Standing, fresh_rank, jlorious_floor, jlorious_order, visible_rank,
+    LADDER_TOP, Ladder, PlacedCounts, SeasonRank, Standing, fresh_rank, jlorious_floor, jlorious_order,
+    visible_rank,
 };
 use jackioh_server::ranked::season::ResetChange;
 use jackioh_server::username::{normalize_username, username_key};
@@ -13160,6 +13161,71 @@ mod dev_dashboard {
         assert!(q!(harness, admin_rating_grants_of(&dev.id)).is_empty());
     }
 
+    /// R606, #9579: the counts are the whole season's by the shared `counts`, for each rating: over bots
+    /// (R640000), a banned account (R3290000), a hand-set rating on each kind of server, rows still placing,
+    /// a rating level with another, ids left out, and the other ladder's rows.
+    async fn r606_the_placed_counts_are_the_whole_seasons(harness: &StoreHarness) {
+        let people: [Profile; 7] = active_profiles(harness).await;
+        let now = harness.now();
+        let season: Season = from(json!({ "id": "v9.9", "patchVersion": "v9.9.1", "startedAt": now }));
+        q!(harness, ranked_create_season(&season));
+        let row = |profile_id: &str, format: Ladder, ladder: Option<i32>| SeasonRank {
+            format,
+            games: 10,
+            ladder,
+            ..fresh_rank(&season.id, profile_id, now)
+        };
+        for (n, person) in people.iter().enumerate() {
+            // The last is still placing.
+            let ladder = (n < 6).then_some(20);
+            q!(harness, ranked_put_rank(&row(&person.id, Ladder::Constructed, ladder)));
+            let rating = 1000.0 + 100.0 * (n / 2) as f64;
+            q!(harness, profiles_set_glicko(&person.id, Ladder::Constructed, &glicko(rating)));
+            q!(harness, profiles_set_glicko(&person.id, Ladder::Random, &glicko(3000.0)));
+        }
+        q!(harness, ranked_put_rank(&row(&people[0].id, Ladder::Random, Some(20))));
+        q!(harness, profiles_set_status(&people[1].id, status("banned")));
+        q!(
+            harness,
+            admin_hand_set_keep(&HandSetRating {
+                profile_id: people[2].id.clone(),
+                ladder: Ladder::Constructed,
+                earned: glicko(1000.0),
+                set_at: now,
+            })
+        );
+        let bot = super::bots::new_bot(2, now - 1_000, 1000.0);
+        q!(harness, bots_create(&bot));
+        q!(harness, ranked_put_rank(&row(&bot.profile_id, Ladder::Constructed, Some(20))));
+
+        let out = vec![people[5].id.clone(), id(), String::new()];
+        for ladder in Ladder::ALL {
+            let whole = q!(harness, ranked_standings(&season.id, ladder));
+            for strict in [false, true] {
+                for excluding in [&[] as &[String], &out] {
+                    let placed: Vec<f64> = whole
+                        .iter()
+                        .filter(|standing| {
+                            standing.rank.ladder.is_some()
+                                && jackioh_server::ranked::board::counts(standing, strict)
+                                && !excluding.contains(&standing.rank.profile_id)
+                        })
+                        .map(|standing| standing.rating)
+                        .collect();
+                    let ratings = [1100.0, 1150.0];
+                    let counted =
+                        q!(harness, ranked_placed_counts(&season.id, ladder, ratings, excluding, strict));
+                    let expected = ratings.map(|rating| PlacedCounts::of(rating, &placed));
+                    assert_eq!(counted, expected, "{}: {ladder:?}, strict {strict}", harness.name);
+                }
+            }
+        }
+        let every =
+            q!(harness, ranked_placed_counts(&season.id, Ladder::Constructed, [1100.0, 1150.0], &[], false));
+        assert_eq!(every[0], PlacedCounts { total: 5, below: 1, level: 2 }, "{}", harness.name);
+        assert_eq!(every[1], PlacedCounts { total: 5, below: 3, level: 0 }, "{}", harness.name);
+    }
+
     async fn r3074001_standings_mark_a_hand_set_ladder(harness: &StoreHarness) {
         let [dev, other] = active_profiles(harness).await;
         let now = harness.now();
@@ -13287,6 +13353,7 @@ mod dev_dashboard {
         audit_pages_by_since_and_until,
         r3074001_a_hand_set_rating_keeps_the_first_earned_one_and_clears_once,
         r3074001_standings_mark_a_hand_set_ladder,
+        r606_the_placed_counts_are_the_whole_seasons,
         r3074003_posts_are_kept_listed_and_taken_down_once,
     );
 }
@@ -17247,6 +17314,43 @@ mod r7862000_bot_people {
         }
     }
 
+    /// R608, R9579000: a noted peak keeps the better of the two and leaves the row's other fields as they
+    /// were; the token's own row, written from an older read, keeps it too.
+    async fn r7862004_a_tokens_noted_peak_keeps_the_best_and_nothing_else_moves(harness: &StoreHarness) {
+        let [owner] = active_profiles::<1>(harness).await;
+        let token = id();
+        q!(harness, bot_tokens_insert(&token_row(&token, &owner.id, "runner", None)));
+        let season = "s-9579";
+        let row = PeopleRankRow {
+            rank: SeasonRank { games: 7, wins: 7, ladder: Some(100), ..fresh_rank(season, &token, 5) },
+            profile_id: owner.id.clone(),
+        };
+        let ladder = Ladder::Constructed;
+        q!(harness, bot_people_note_peak_jlorious(season, ladder, &token, 9));
+        assert_eq!(q!(harness, bot_people_rank_get(season, ladder, &token)), None, "{}", harness.name);
+        q!(harness, bot_people_rank_put(&row));
+        assert_eq!(
+            q!(harness, bot_people_rank_get(season, ladder, &token)),
+            Some(row.clone()),
+            "{}: no peak on either side stays none",
+            harness.name
+        );
+        let with_peak = |peak: i32| PeopleRankRow {
+            rank: SeasonRank { peak_jlorious: Some(peak), ..row.rank.clone() },
+            ..row.clone()
+        };
+        for (noted, kept) in [(9, 9), (4, 4), (30, 4)] {
+            q!(harness, bot_people_note_peak_jlorious(season, ladder, &token, noted));
+            let held = q!(harness, bot_people_rank_get(season, ladder, &token));
+            assert_eq!(held, Some(with_peak(kept)), "{}: {noted} noted", harness.name);
+        }
+        for (written, kept) in [(row.clone(), 4), (with_peak(12), 4), (with_peak(2), 2)] {
+            q!(harness, bot_people_rank_put(&written));
+            let held = q!(harness, bot_people_rank_get(season, ladder, &token));
+            assert_eq!(held, Some(with_peak(kept)), "{}", harness.name);
+        }
+    }
+
     async fn r7862007_one_report_per_match_and_reporter_and_its_objection(harness: &StoreHarness) {
         let [owner, reporter] = active_profiles::<2>(harness).await;
         let (token, game, other_game) = (id(), id(), id());
@@ -17380,6 +17484,7 @@ mod r7862000_bot_people {
         r7862009_seat_bindings_and_ticket_terms_round_trip,
         r8776000_closed_queue_tickets_forget_their_address_and_keep_their_terms,
         r7862004_a_tokens_ladder_rows_and_standings,
+        r7862004_a_tokens_noted_peak_keeps_the_best_and_nothing_else_moves,
         r7862007_one_report_per_match_and_reporter_and_its_objection,
         r7862008_a_challenges_token,
     );

@@ -199,8 +199,22 @@ impl Tx<'_> {
         people_dispatch!(self, rank_get(season_id, ladder, token_id))
     }
 
+    /// The token's own rated games call it. A stored `peak_jlorious` better (lower) than the row's stays, as in
+    /// `ranked_put_rank`.
     pub async fn bot_people_rank_put(&mut self, row: &PeopleRankRow) -> StoreResult<()> {
         people_dispatch!(self, rank_put(row))
+    }
+
+    /// R608, R9579000: keeps the token's best Jlorious position in one targeted write, as
+    /// `ranked_note_peak_jlorious` keeps a person's, so it cannot undo a game the token just finished elsewhere.
+    pub async fn bot_people_note_peak_jlorious(
+        &mut self,
+        season_id: &str,
+        ladder: Ladder,
+        token_id: &str,
+        position: i32,
+    ) -> StoreResult<()> {
+        people_dispatch!(self, note_peak_jlorious(season_id, ladder, token_id, position))
     }
 
     /// R7862007: the report, or `false` when this reporter has reported this match already.
@@ -530,7 +544,10 @@ mod pg {
             "insert into public.bot_people_ranks (season_id, ladder, token_id, profile_id, rank, updated_at)
              values ($1, $2, $3::uuid, $4::uuid, $5, $6)
              on conflict (season_id, ladder, token_id) do update
-               set rank = excluded.rank, updated_at = excluded.updated_at",
+               set rank = jsonb_set(excluded.rank, '{peakJlorious}', coalesce(to_jsonb(least(
+                     (bot_people_ranks.rank ->> 'peakJlorious')::integer,
+                     (excluded.rank ->> 'peakJlorious')::integer)), 'null'::jsonb)),
+                   updated_at = excluded.updated_at",
         )
         .bind(&row.rank.season_id)
         .bind(ladder_text(row.rank.format))
@@ -538,6 +555,29 @@ mod pg {
         .bind(&row.profile_id)
         .bind(serde_json::to_value(&row.rank)?)
         .bind(row.rank.updated_at)
+        .execute(&mut **t)
+        .await?;
+        Ok(())
+    }
+
+    /// `least` ignores NULL, so a row with no peak takes the position.
+    pub async fn note_peak_jlorious(
+        t: &mut PgTx<'_>,
+        season_id: &str,
+        ladder: Ladder,
+        token_id: &str,
+        position: i32,
+    ) -> Result<(), StoreError> {
+        sqlx::query(
+            "update public.bot_people_ranks
+                set rank = jsonb_set(rank, '{peakJlorious}',
+                                     to_jsonb(least((rank ->> 'peakJlorious')::integer, $4::integer)))
+              where season_id = $1 and ladder = $2 and token_id = $3::uuid",
+        )
+        .bind(season_id)
+        .bind(ladder_text(ladder))
+        .bind(token_id)
+        .bind(position)
         .execute(&mut **t)
         .await?;
         Ok(())
@@ -840,8 +880,29 @@ mod fake {
                 && held.rank.format == row.rank.format
                 && held.rank.profile_id == row.rank.profile_id
         }) {
-            Some(held) => held.rank = row.rank.clone(),
+            Some(held) => {
+                let best = [held.rank.peak_jlorious, row.rank.peak_jlorious];
+                held.rank = row.rank.clone();
+                held.rank.peak_jlorious = best.into_iter().flatten().min();
+            }
             None => ranks.push(row.clone()),
+        }
+        Ok(())
+    }
+
+    pub fn note_peak_jlorious(
+        f: &mut FakeTx<'_>,
+        season_id: &str,
+        ladder: Ladder,
+        token_id: &str,
+        position: i32,
+    ) -> Result<(), StoreError> {
+        crate::db::fake::call(f, "botPeople.notePeakJlorious")?;
+        if let Some(held) = f.tables().bot_people_ranks.iter_mut().find(|held| {
+            held.rank.season_id == season_id && held.rank.format == ladder && held.rank.profile_id == token_id
+        }) {
+            let peak = held.rank.peak_jlorious;
+            held.rank.peak_jlorious = Some(peak.map_or(position, |peak| peak.min(position)));
         }
         Ok(())
     }

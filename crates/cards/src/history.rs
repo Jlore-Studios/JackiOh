@@ -4395,6 +4395,12 @@ pub static KEPT_SCRIPTS: &[KeptScript] = &[
         "fragment:trigor-summons-the-next-one-only-if-it-is-the-first-trigor",
         crate::scripts::training_grounds::c025_trigor::script_before_first_death,
     ),
+    // #9534 (R767000, R9534003): Goetzmann Game Design's pool, before it held the cards' past versions.
+    (
+        c040_goetzmann_game_design::ID,
+        "fragment:goetzmann-game-design-draws-from-the-past",
+        goetzmann_game_design_before_9534,
+    ),
     // #9533 (R9533000): xxFreshJack on the S tier and Busted pool.
     (
         c109_xxfreshjack::ID,
@@ -4872,6 +4878,15 @@ pub(crate) fn manifestor_before_8975() -> CardScripts {
 
 pub(crate) fn certified_throwcon_before_8975() -> CardScripts {
     crate::scripts::vainglorious::c196_certified_throwcon::throwcons(beside_anchor)
+}
+
+/// R767000, R9534003: Goetzmann Game Design before #9534, which drew from current cards alone, built
+/// here to keep its code level (R5558000).
+pub(crate) fn goetzmann_game_design_before_9534() -> CardScripts {
+    CardScripts {
+        base: c040_goetzmann_game_design::design(false, true, false),
+        radiant: c040_goetzmann_game_design::design(true, true, false),
+    }
 }
 
 /// R767000, R2196000: TG #2 before #9070, its target not leaving the Trainer out, built here to keep its

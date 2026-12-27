@@ -149,7 +149,7 @@ import {
 import { breaksFrame, glareFor, hasDepth, useDepthMotion } from "./depth.ts";
 import { nameTier, overLimit, textTier, useFitText } from "./fit.ts";
 import { Icon } from "./icons.tsx";
-import { WoozyName } from "../game/woozy.tsx";
+import { CardName } from "./CardName.tsx";
 import { isGlitch } from "./glitch.ts";
 import { GlitchBlob } from "./GlitchBlob.tsx";
 import { artMotionOf, boardLookOf, boardNameOf, showsFullArt, tierOfLook, useCardLook, wornBoardLook } from "./fullArt.ts";
@@ -743,7 +743,7 @@ function CardFace({
         </span>
 
         {bare ? (
-          <span className="cf-hand-name"><WoozyName name={face.name} /></span>
+          <span className="cf-hand-name"><CardName face={face} /></span>
         ) : showStaticName ? (
           <span
             className="card-name"
@@ -751,12 +751,12 @@ function CardFace({
             data-pixel-name={pixelName !== null ? "true" : undefined}
             style={pixelName !== null ? ({ "--cf-pixel-name": `url("${pixelName}")` } as CSSProperties) : undefined}
           >
-            <WoozyName name={face.name} />
+            <CardName face={face} />
           </span>
         ) : (
           // R3339000: transparent until hover or focus, and in the accessibility tree all the while: the name is read as it was.
           <span className="card-name card-name-hover" ref={nameRef}>
-            <WoozyName name={face.name} />
+            <CardName face={face} />
           </span>
         )}
 
