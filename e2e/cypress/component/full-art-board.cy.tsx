@@ -453,6 +453,51 @@ describe("R3046000 the real board", () => {
   }
 });
 
+describe("#9509 the name plate that always shows", () => {
+  /** Ten Units of the rarities whose board face keeps its name plate (R3339000), none of them full art. */
+  const PLATED = (
+    [
+      ["Common", 4],
+      ["Rare", 3],
+      ["Epic", 3],
+    ] as const
+  ).flatMap(([rarity, count]) =>
+    Object.values(CATALOG)
+      .filter((def) => def.rarity === rarity && def.type === "Unit" && !isFullArtCard(def.id))
+      .slice(0, count)
+      .map((def) => def.id),
+  );
+
+  beforeEach(() => {
+    __resetSettingsForTests();
+    resetCosmeticsForTests();
+    writeCardSettings({ ...CARD_SETTINGS_DEFAULTS });
+    cy.viewport(500, 300);
+  });
+
+  it("#9509 ten Common to Epic Units at rest have no computed backdrop-filter", () => {
+    cy.mount(
+      <div style={{ display: "flex", flexWrap: "wrap", gap: 12, padding: 12, background: "#1b1f2b" }}>
+        {PLATED.map((id) => (
+          <Minion key={id} id={id} width={58} height={80} />
+        ))}
+      </div>,
+    );
+    cy.document().should((doc) => {
+      const faces = PLATED.map((id) => cfIn(doc, `${id}-58`));
+      expect(faces, "ten Units").to.have.length(10);
+      for (const cf of faces) {
+        expect(cf.querySelector(".card-name-compact-translucent"), "it shows its name on the plate").to.not.eq(null);
+        for (const element of [cf, ...cf.querySelectorAll("*")]) {
+          for (const pseudo of [null, "::before", "::after"]) {
+            expect(getComputedStyle(element, pseudo).backdropFilter, `${element.getAttribute("class") ?? element.tagName}${pseudo ?? ""}`).to.eq("none");
+          }
+        }
+      }
+    });
+  });
+});
+
 /** How far a plate that fades in must have come after a focus: its transition is `--motion-fast`, so the retry covers it. */
 const FOCUS_PLATE_OPACITY = "1";
 
