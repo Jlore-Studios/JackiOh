@@ -428,6 +428,17 @@ pub const SHUTDOWN_SOCKETS_POLL_MS: i64 = 50;
 
 // ---- The Postgres pool (`db/pg.rs`) ----
 
+/// #9580: the pool's connections when `DATABASE_POOL_MAX` is unset or blank; small, as every call is a
+/// short transaction.
+pub const POOL_MAX_DEFAULT: u32 = 10;
+/// #9580: the range `DATABASE_POOL_MAX` may name. The floor leaves requests a connection beside the
+/// `SOCIAL_READS_AT_ONCE` reads; the ceiling catches a typo.
+pub const POOL_MAX_FLOOR: u32 = 5;
+pub const POOL_MAX_CEILING: u32 = 100;
+/// #9580: a wait for a pooled connection this long or longer is warned about (`db.pool.waited`), at most
+/// once every `POOL_WAIT_WARN_EVERY_MS`.
+pub const POOL_WAIT_WARN_MS: i64 = 500;
+pub const POOL_WAIT_WARN_EVERY_MS: i64 = 60_000;
 /// A pooled connection idle this long is pinged before a request gets it (`pg::pool_options`'s
 /// `before_acquire`). Half `POOL_IDLE_TIMEOUT_MS` (10 s), under Supavisor's cut.
 pub const POOL_PING_AFTER_IDLE_MS: i64 = 5_000;
@@ -437,6 +448,8 @@ pub const POOL_MIN_CONNECTIONS: u32 = 2;
 /// How often `pg::heartbeat` pings the warm connections: under `POOL_PING_AFTER_IDLE_MS`, so none is pinged
 /// at checkout, and under the idle timeout, which never retires one.
 pub const POOL_HEARTBEAT_MS: i64 = 4_000;
+const _: () = assert!(POOL_MIN_CONNECTIONS <= POOL_MAX_FLOOR);
+const _: () = assert!(POOL_MAX_FLOOR <= POOL_MAX_DEFAULT && POOL_MAX_DEFAULT <= POOL_MAX_CEILING);
 
 // ---- Online replays (R768); a page of steps is the engine's `REPLAY_PAGE_STEPS` ----
 // PUBLIC: the client reads the list's page and the routes' allowance.
@@ -1214,9 +1227,11 @@ const _: () = assert!(SOCIAL_SESSION_CHECK_SECONDS <= AUTH_SESSION_LIVE_CACHE_SE
 /// Server-only.
 pub const SOCIAL_SOCKETS_PER_ACCOUNT: usize = 5;
 /// R9530000: how many `social` frames are read at once behind the changes that owe them (`social::live`).
-/// Four: one slow read holds up no other, and each holds one of the store's `POOL_MAX_DEFAULT`
-/// connections, so requests keep the most. Server-only.
+/// Four: one slow read holds up no other, and each holds one of the pool's connections
+/// (`POOL_MAX_DEFAULT` unless `DATABASE_POOL_MAX` says more, never under `POOL_MAX_FLOOR`), so requests
+/// keep some. Server-only.
 pub const SOCIAL_READS_AT_ONCE: usize = 4;
+const _: () = assert!(SOCIAL_READS_AT_ONCE < POOL_MAX_FLOOR as usize);
 /// §9.5, §9.8: challenges one account may send in an hour; the next is 429. Each opens a room and a toast
 /// on the friend's screen, so this bounds a create-and-cancel loop at one every two minutes, a challenge's
 /// whole life.

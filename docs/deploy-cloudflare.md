@@ -208,7 +208,7 @@ staging -> Run workflow moves it now (to its `sha`, or main's newest green commi
 | Where | What | Used by |
 | --- | --- | --- |
 | Cloudflare | the Workers Paid plan (Containers need it) | both Workers |
-| Cloudflare | each Worker's secrets: `SUPABASE_SECRET_KEY`, `DATABASE_URL`, `CODE_PEPPER`, `SUPABASE_JWT_SECRET` (#5724), `ENGINE_SECRET_KEY` (#5717), and optionally `ENGINE_SECRET_KEYS_OLD`, `CREATE_ISSUES_TOKEN`, `DEV_PROFILE_IDS`, `ALERT_RESEND_API_KEY`, `ALERT_EMAILS` (`apps/edge/README.md`, Settings) | the servers |
+| Cloudflare | each Worker's secrets: `SUPABASE_SECRET_KEY`, `DATABASE_URL`, `CODE_PEPPER`, `SUPABASE_JWT_SECRET` (#5724), `ENGINE_SECRET_KEY` (#5717), and optionally `ENGINE_SECRET_KEYS_OLD`, `DATABASE_POOL_MAX` (#9580, section 5), `CREATE_ISSUES_TOKEN`, `DEV_PROFILE_IDS`, `ALERT_RESEND_API_KEY`, `ALERT_EMAILS` (`apps/edge/README.md`, Settings) | the servers |
 | Resend | a sending-only API key for jackioh.com, the Worker secret `ALERT_RESEND_API_KEY`, beside the sign-in mail's (section 8) | the server's alert emails (`crates/server/README.md`, Alerts) |
 | Resend | another sending-only key for jackioh.com, the Worker secret `PLAYER_RESEND_API_KEY`; unset, no player is emailed. The free plan's 100 a day are shared with the alerts and the sign-in mail, so the server sends at most `DAILY_PLAYER_EMAILS_PER_DAY` (50) of these a UTC day, half the plan, and push still goes past it (#3843) | the daily games' "your move" emails (`crates/server/README.md`, Daily games; #3727) |
 | Cloudflare | the Worker secrets `VAPID_PRIVATE_KEY` and `VAPID_PUBLIC_KEY`, one pair per Worker, generated once: `openssl ecparam -name prime256v1 -genkey -noout -out vapid.pem`, then the raw private scalar (`openssl ec -in vapid.pem -outform DER \| tail -c +8 \| head -c 32 \| basenc --base64url \| tr -d '=\n'`) and the raw public point (`openssl ec -in vapid.pem -pubout -outform DER \| tail -c 65 \| basenc --base64url \| tr -d '=\n'`); unset, no push is sent. A new pair orphans every device's subscription, each player turning push on again | the daily games' Web Push (`crates/server/README.md`, Daily games; #3727) |
@@ -362,6 +362,16 @@ JackiOh-Production.
 - **Change a secret:** `wrangler secret put` (section 4, A Worker's secrets), then redeploy that site (Run
   workflow on deploy staging, or promote production with **redeploy**); the first request after it
   restarts a running server on the new settings.
+- **A busy day (every screen slow, the server's CPU idle):** the server's requests share
+  `DATABASE_POOL_MAX` Postgres connections, 10 when unset (#9580). The Worker's logs show
+  `db.pool.waited` when a request waits `POOL_WAIT_WARN_MS` (half a second) or longer for one, at most
+  once a minute, with `suppressed` counting the other long waits since the last line. To raise it, `wrangler
+  secret put DATABASE_POOL_MAX` on that Worker (a whole number from 5 to 100), then redeploy, as for any
+  secret; the boot logs the size in `db.pool.opened`. The database has its own limit: `DATABASE_URL` is
+  Supabase's **session** pooler, where each open connection holds a database connection, and two servers
+  overlap during a deploy, so twice the value, with whatever else connects, must fit under the pooler's
+  limit. Read that limit in the project's Supabase dashboard before raising it. A value the server
+  refuses stops its boot (below), naming the variable.
 - **Move staging by hand:** Actions -> promote staging -> Run workflow. With no `sha` it moves
   `_staging` to main's newest green commit now, whatever the six-hour pace; a `sha` given must be on
   main and have a green merge-queue build or push-to-main CI run. Its push deploys staging.
