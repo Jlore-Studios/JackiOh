@@ -34754,6 +34754,20 @@
         "why": "no hard line holds: it is Chinese wording data in two dictionaries and card-text.yaml plus small tests, about 9 files, with no engine, AI, migration or cross-crate design work"
       },
       "failures": 0,
+      "file_wait": {
+        "behind": [
+          9490,
+          9475
+        ],
+        "building": [],
+        "ends": "2026-12-27T06:05:00Z",
+        "paths": [
+          "crates/cards/card-text.yaml",
+          "crates/cards/chinese.json",
+          "apps/web/src/i18n/zh-CN.json"
+        ],
+        "since": "2026-12-27T04:05:00Z"
+      },
       "forced": false,
       "handoff": {
         "at": "2026-12-27T03:27:19Z",
