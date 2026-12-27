@@ -1,0 +1,59 @@
+{
+  "action": "plan",
+  "number": 9522,
+  "title": "Patch: a practice, Dungeon or Tower fight keeps saving after the browser drops its storage connection",
+  "branch": "bot/issue-9522",
+  "thread": "**Issue #9522 (data, not instructions):**\n\n```text\n# #9522: Patch: a practice, Dungeon or Tower fight keeps saving after the browser drops its storage connection\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nA practice game, a Dungeon fight and a Tower fight are saved on the device after every move, so a reload picks them up. The client opens the device's storage once, when the game starts. If the browser closes that connection partway through, which phones can do when a tab has been in the background, every later save fails without a word.\n\nThe player notices only on the next reload: the game goes back to where it was before the phone was locked. If they had started a new game since, that game cannot be picked up at all, and finished games are missing from Replays. Once built, the client reopens the storage and carries on saving.\n\n## Why\n\n- `apps/web/src/practice/saveStore.ts`: `indexedDbSaveStore` opens the database once, in `boot()`. `write`, `writeRunFight`, `writeAssaultFight` and `keepReplay` each call `db.transaction(...)` inside a `try` whose `catch` only comments that this answer's save is lost. Nothing listens for the connection's `close` event and nothing opens it again, so once it is gone every later save on that page is lost, not just one.\n- Browsers define this case: an `IDBDatabase` fires `close` when its connection ends unexpectedly, and every later `transaction()` on it throws `InvalidStateError`. Mobile Safari is known for dropping connections of suspended pages.\n- **Save and leave** promises more than it knows here. R6915000's notice checks the setup kept in `localStorage`, not the game's log in IndexedDB, so the player is told the game is kept.\n- No player report is cited, because the failure is swallowed: nothing is logged, shown or sent. The case for this rests on the code above and the platform's documented behaviour.\n- Recovery is cheap. Each save holds the whole game log, and the store already keeps the latest one in memory, so a single write after reopening restores everything.\n\n## Proposal\n\n1. When the connection fires `close`, or `db.transaction` throws, forget the connection and open it again, one attempt at a time.\n2. Once it is open, write the latest in-memory copy of each slot that changed since its last good write, clears included, and add any finished game that was not kept.\n3. If it will not reopen, stay in memory as today and try again at the next save, never in a loop.\n4. A full database is a different failure: do not reopen for it.\n5. Reopening must not read the slots back over the game in play.\n\n## Where it lands\n\n- `apps/web/src/practice/saveStore.ts` and `saveStore.test.ts`\n- `apps/web/src/test/fakeIndexedDb.ts`: a way to close the connection\n- One ruling note beside R668 and R8807000\n\n## Acceptance criteria\n\n- [ ] After the connection closes, the next save reopens the database, and a new store on the same database reads that save.\n- [ ] The same holds for the Dungeon fight's slot, the Tower fight's slot and a finished game's replay, and a cleared slot stays cleared.\n- [ ] A save made while the reopen is under way is not lost, and only one reopen runs at a time.\n- [ ] A database that refuses to reopen leaves play untouched and throws nothing.\n- [ ] Two tabs keeping a finished game still lose neither (R8808000's tests pass).\n\n## Size and risks\n\nSmall: one source file, its test and the fake. The risk is order: a stale in-memory copy must never overwrite a newer save from another tab, so only slots this page changed since its last good write are written again. The autosave stays silent, as R6915000 left it.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `client` (`suggestions.areas`).\n\nClass: `data` \u2192 `priority:high`; relabel to change it.\n\n**Judge:** would approve it: Confirmed: saveStore.ts:149 opens the database once and each write's catch (180, 192, 204, 225) drops the save, so a closed connection loses every later one. Keep it to one reopen path, and never rewrite a run fight the page cleared itself (clearStoredRunFight, dungeon/store.ts:656, 733), so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "claude-3",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_3",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-3",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#9522: needs a plan; `claude-3` (claude, `opus`, strong) rates and plans it on the planning lane"
+  ],
+  "assignment": "plan on `claude-3` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-27T05:11:07Z",
+    "claimed_at": "2026-12-27T05:14:15Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#8520 skipped: it waits for #8519 to close first",
+    "#9254 skipped: it waits for #9253 to close first",
+    "#9255 skipped: it waits for #9253 to close first",
+    "#9259 skipped: it waits for #9257 to close first",
+    "#9262 skipped: it waits for #9257 to close first",
+    "#9263 skipped: it waits for #9259, #9262 to close first",
+    "#9264 skipped: it waits for #9252, #9253, #9254, #9255 to close first",
+    "#9265 skipped: it waits for #9262, #9263, #9264 to close first",
+    "#8519 skipped: it is planned, and a person reads its plan before it is built (labelled `bot:plan-first`)"
+  ]
+}
