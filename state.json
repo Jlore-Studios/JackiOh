@@ -39505,7 +39505,7 @@
       "merge_owner": "claude-6",
       "pending_request": false,
       "provider": "claude-6",
-      "queued_at": "2026-12-27T12:55:22Z",
+      "queued_at": "2026-12-27T13:17:15Z",
       "review_floor": "strong",
       "run_id": "52111853384",
       "runs_on": "ubuntu-latest",
