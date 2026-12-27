@@ -35348,6 +35348,19 @@
         "why": "no line holds: one stylesheet block, one e2e spec and its helper, a small unit test and a README row; no engine, AI, cross-crate design or migration, about 5 files"
       },
       "failures": 0,
+      "file_wait": {
+        "behind": [
+          9521
+        ],
+        "building": [
+          9521
+        ],
+        "ends": "2026-12-27T11:01:33Z",
+        "paths": [
+          "e2e/README.md"
+        ],
+        "since": "2026-12-27T09:01:33Z"
+      },
       "forced": false,
       "handoff": {
         "at": "2026-12-27T06:46:04Z",
