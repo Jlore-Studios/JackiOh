@@ -8,6 +8,7 @@ import { DuosChromeContext } from "../../../apps/web/src/duos/context.ts";
 import { DuosBoard } from "../../../apps/web/src/duos/DuosBoard.tsx";
 import { duosTestid } from "../../../apps/web/src/duos/testids.ts";
 import { testid } from "../../../apps/web/src/game/contract.ts";
+import { modifierListTestid } from "../../../apps/web/src/game/ModifierList.tsx";
 import { BackLink } from "../../../apps/web/src/routes/nav.tsx";
 import { __resetSettingsForTests, writeSettings } from "../../../apps/web/src/settings/index.ts";
 import { duosView, fullBoardView, yourModifiers } from "../../../apps/web/src/test/fixtures.ts";
@@ -43,9 +44,14 @@ const BADGES = [
 
 function view(state: State, modifiers: boolean): DuosView {
   const own = fullBoardView();
+  // The badge counts both sides' modifiers, so the badge-free rail empties both.
   return {
     ...duosView(3),
-    own: { ...own, you: { ...own.you, modifiers: modifiers ? yourModifiers : [] } },
+    own: {
+      ...own,
+      you: { ...own.you, modifiers: modifiers ? yourModifiers : [] },
+      opponent: { ...own.opponent, modifiers: modifiers ? own.opponent.modifiers : [] },
+    },
     concedeOfferedBy: state.offeredBy,
   };
 }
@@ -70,6 +76,7 @@ function mount(state: State, modifiers: boolean): void {
       </DuosChromeContext.Provider>
     </div>,
   );
+  cy.get(".duos-rail__row").find(ts(modifierListTestid.chip)).should("have.length", modifiers ? 1 : 0);
   if (state.confirm) {
     cy.get(ts(duosTestid.concede)).click();
     cy.get(ts(duosTestid.concede)).should("have.attr", "data-armed", "true");
