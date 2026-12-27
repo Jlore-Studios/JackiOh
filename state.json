@@ -33027,7 +33027,7 @@
       "merge_owner": "claude-7",
       "pending_at": "2026-12-27T17:18:07Z",
       "pending_by": "squishy-squooby",
-      "pending_request": true,
+      "pending_request": false,
       "provider": "claude-8",
       "question": "",
       "queued_at": "2026-12-27T16:34:00Z",
