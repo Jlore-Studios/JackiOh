@@ -36248,6 +36248,13 @@
         "sha": "968358523607f1cc6c70db0635f026707e4bd4eb",
         "tiers": {}
       }
+    },
+    "9546": {
+      "difficulty": "medium",
+      "failures": 0,
+      "feedback_since": "2026-12-27T05:56:23Z",
+      "issue": 9531,
+      "kind": "revise"
     }
   },
   "labels_synced": "b38e7fc47aa2afbe",
