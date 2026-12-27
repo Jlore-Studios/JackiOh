@@ -6,9 +6,10 @@
 //!
 //! A friend is `inMatch` while a live 1v1 match holds them (the in-match flag §9.5 sets, read by
 //! `GET /api/auth/me` as `currentMatchId`), between the games of an unfinished Conquest series
-//! (`currentSeriesId`, R259), or while a live Duos match holds them (B42); else `online` while their last
-//! heartbeat is at most `PRESENCE_TTL_MS` old; else `offline`. A ladder bot never beats: it reads as
-//! away, and in a match as a person in one (R1452).
+//! (`currentSeriesId`, R259), while a live Duos match holds them (B42), or while they are not yet placed in
+//! a live Battlegrounds game (R9256005); else `online` while their last heartbeat is at most
+//! `PRESENCE_TTL_MS` old; else `offline`. A ladder bot never beats: it reads as away, and in a match as a
+//! person in one (R1452).
 //!
 //! R3732001: a `Standing` also says the turn of the 1v1 match a friend is in, while the viewer may watch
 //! it, and when an offline friend was last seen.
@@ -30,6 +31,7 @@ use crate::api::collection::caller_profile;
 use crate::api::consent::terms_owed;
 use crate::api::http::{ApiResult, Req, log_warn, now_ms};
 use crate::app::App;
+use crate::battlegrounds;
 use crate::config::{PRESENCE_TOUCH_EVERY_MS, PRESENCE_TTL_MS, SPECTATORS_PER_MATCH};
 use crate::db::store::{Profile, ProfileStatus, StoreError, Tx};
 use crate::social::no_content;
@@ -148,7 +150,7 @@ pub async fn heartbeat(_app: &Arc<App>, req: Req) -> ApiResult {
     Ok(no_content())
 }
 
-/// B47, B50: each profile's standing as `viewer_id` sees it, from five set-based reads in `tx` (R2881000).
+/// B47, B50: each profile's standing as `viewer_id` sees it, from set-based reads in `tx` (R2881000).
 pub(crate) async fn standings(
     tx: &mut Tx<'_>,
     app: &App,
@@ -179,6 +181,11 @@ pub(crate) async fn standings(
     let seen = tx.presence_last_seen(&ids).await?;
     let in_series = tx.presence_in_series(&idle).await?;
     let in_duos = tx.presence_in_duos(&duos_ids).await?;
+    let in_battlegrounds = if battlegrounds::is_open(app) {
+        tx.battlegrounds_playing(&idle).await?
+    } else {
+        Vec::new()
+    };
     let watchable = tx.presence_watchable(viewer_id, &in_match).await?;
     // R2881000: a watcher is shown the friend's teammate's duel too (§13.6): a block with the teammate
     // refuses the watch.
@@ -202,7 +209,7 @@ pub(crate) async fn standings(
                 },
                 last_seen: None,
             }
-        } else if in_series.contains(&profile.id) {
+        } else if in_series.contains(&profile.id) || in_battlegrounds.contains(&profile.id) {
             Standing {
                 status: Status::InMatch,
                 match_id: None,
