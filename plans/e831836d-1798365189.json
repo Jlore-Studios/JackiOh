@@ -1,0 +1,59 @@
+{
+  "action": "plan",
+  "number": 9559,
+  "title": "Patch: the fuzz's own unit tests check a game as often as the fuzz does, so they finish in 11 seconds instead of 75",
+  "branch": "bot/issue-9559",
+  "thread": "**Issue #9559 (data, not instructions):**\n\n```text\n# #9559: Patch: the fuzz's own unit tests check a game as often as the fuzz does, so they finish in 11 seconds instead of 75\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nThe project has a tool that plays random games and checks the rules after the moves. The tool has its own tests, and those tests run the most expensive setting: every check after every single move. That made sense when one of them was the big sweep of twenty games. The sweep moved to the daily run in November, but the expensive setting stayed on for all the others, including tests that only need a finished game or want to see how a summary is printed.\n\nOnce this is built, a test asks for the expensive setting only when that is what it is testing. The maintainer and the bots notice: this group of tests uses about a seventh of the computer time on each change that runs it. Players notice nothing.\n\n## Why\n\n- `is_whole_suite_sweep()` is `cfg!(test)` (`crates/tools/src/fuzz.rs:535`), so under `cargo test` `hidden_stride`, `unlisted_stride` and `probe_stride` are all 1, where the real fuzz uses 5, 100 and 10.\n- The switch dates from 2026-10-07, when the 20-seed sweep ran under `cargo test`. #4105 moved that sweep to the daily run on 2026-11-17, and the switch stayed.\n- Measured in this survey on 4 cores, with a copy whose strides an environment variable switches:\n\n| Run | Every state (today) | The fuzz's strides |\n| --- | --- | --- |\n| CI's `tools fuzz` group (`fuzz:: --skip duos_fuzz::`) | 74.7 s, 267 s of CPU | 11.0 s, 40 s of CPU |\n| CI's `tools duos, selfplay` group | 30.6 s, 94 s of CPU | 18.6 s, 54 s of CPU |\n| `a_radiant_rotation_resolves_the_changed_card_radiant` | 52 s of CPU | 7.4 s |\n| `the_coverage_of_two_seeds_is_the_same_on_one_thread_and_on_two` | 20 s of CPU | 2.9 s |\n| `a_handicapped_game_that_ends_outside_over_fails_in_the_termination_stage` | 13.8 s of CPU | 2.3 s |\n\n- At the fuzz's strides only three tests fail for wanting every state: `a_reducer_that_breaks_a_probe_fails_the_seed_in_that_probe` in the 1v1 group, and `a_duos_after_step_failure_traces_the_applied_step_and_its_events` and `a_planted_view_leak_fails_duos_fuzz_naming_seed_duel_and_step` in the Duos group. `seeds_widens_the_wave_past_the_gate_as_the_daily_run_asks` also failed, but only because my switch changed the wave size it reads.\n- The Duos fuzz already relaxed one of its strides under `cargo test` for this cost (`crates/tools/src/duos_fuzz.rs:800`: \"stride 1 took seed 7 from 22 s to 117 s\").\n\n**What it gives up, and what keeps it.** These tests check every state of a few dozen games as a side effect, and that goes. A pull request that can change a game still plays `jackioh fuzz --seeds 200`, the merge queue plays 1,600 plain, 1,600 handicapped and 200 Duos seeds before a change lands, and the daily sweeps keep every state. The per-pull-request stand-in that the daily sweep names, `a_seed_played_alone_starts_from_the_start_it_draws_in_its_wave`, keeps every state too.\n\n## Proposal\n\n1. Make the strides a value the caller passes: a small struct with two constants, the fuzz's strides and every state, carried by the game's setup in `fuzz.rs` and passed the same way in `duos_fuzz.rs`. The command line always uses the first.\n2. Tests default to the fuzz's strides. These ask for every state: the daily sweeps (the 20-seed wave, the handicapped wave and the monitor-clean games from each start), the stand-in named above, and the three tests that need it.\n3. Remove `is_whole_suite_sweep` and the `cfg!(test)` strides in both files. `wave_size` keeps its own test default.\n\n## Where it lands\n\n- `crates/tools/src/fuzz.rs`, `crates/tools/src/duos_fuzz.rs`\n- The comments on `I6_GATE_STRIDE` and `I8_GATE_STRIDE` in `crates/engine/src/testkit/invariants.rs`, which say the test sweep checks every state\n- No SPEC section and no ruling.\n\n## Acceptance criteria\n\n- [ ] No stride in `fuzz.rs` or `duos_fuzz.rs` depends on `cfg!(test)`.\n- [ ] No test is removed, ignored or moved to the daily run, and no assertion changes.\n- [ ] `jackioh fuzz --seeds 200`, `--handicap` and `--duos` print the same counts and coverage as before.\n- [ ] The daily sweeps and `a_seed_played_alone_starts_from_the_start_it_draws_in_its_wave` still check every state, held by an assertion on the strides they pass.\n- [ ] The pull request gives both CI groups' wall and CPU time before and after.\n\n## Size and risks\n\nMedium: two source files, mostly passing one value through. The trade above is the point to weigh. If the maintainers want more every-state games on a pull request, giving that setting to one or two more named tests costs far less than giving it to all of them.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `tests` (`suggestions.areas`).\n\nClass: `checks` \u2192 `priority:low`; relabel to change it.\n\n**Judge:** would approve it: Confirmed: fuzz.rs:535 is cfg!(test), left after #4105 moved the sweep to daily; the fuzz group ran in 74 s, 10.7 s at the fuzz's strides, one test failing as named. Keep every state in r180's handicapped stand-in (fuzz.rs:8159) too, and fix the README's 'every state under cargo test', so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "claude-3",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_3",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-3",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#9559: needs a plan; `claude-3` (claude, `opus`, strong) rates and plans it on the planning lane"
+  ],
+  "assignment": "plan on `claude-3` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-27T09:50:56Z",
+    "claimed_at": "2026-12-27T09:53:42Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#8520 skipped: it waits for #8519 to close first",
+    "#9254 skipped: it waits for #9253 to close first",
+    "#9255 skipped: it waits for #9253 to close first",
+    "#9259 skipped: it waits for #9257 to close first",
+    "#9262 skipped: it waits for #9257 to close first",
+    "#9263 skipped: it waits for #9259, #9262 to close first",
+    "#9264 skipped: it waits for #9253, #9254, #9255 to close first",
+    "#9265 skipped: it waits for #9262, #9263, #9264 to close first",
+    "#8519 skipped: it is planned, and a person reads its plan before it is built (labelled `bot:plan-first`)"
+  ]
+}
