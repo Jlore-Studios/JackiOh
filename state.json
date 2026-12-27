@@ -37143,6 +37143,13 @@
     "9559": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-27T10:01:59Z",
+        "difficulty": "medium",
+        "provider": "claude-3",
+        "tier": "strong",
+        "why": "No hard line applies: it passes one value through two files in crates/tools, with comment-only edits in crates/engine/src/testkit and a README; no rules, AI, migration or cross-crate design, and 4 files in all"
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
