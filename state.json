@@ -36356,6 +36356,7 @@
       "queued_at": "2026-12-27T08:10:28Z",
       "run_id": "52079661261",
       "runs_on": "ubuntu-latest",
+      "spot_check_n": 1640,
       "started_at": "2026-12-27T08:11:40Z",
       "stop_requested": false,
       "taken_asks": [],
@@ -62950,9 +62951,33 @@
         "title": "Patch: the game loads on a slow connection, instead of giving up after 10 seconds every time",
         "tries": 0,
         "verdict": "clean"
+      },
+      {
+        "approver": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-3",
+          "tier": "strong"
+        },
+        "builder": {
+          "family": "claude",
+          "provider": "claude-3"
+        },
+        "difficulty": "medium",
+        "every": 5,
+        "head": "520ce4386910f2bf54a774555b3dbd96bf21fec9",
+        "issue": 9498,
+        "merged_at": "2026-12-27T08:50:12Z",
+        "n": 1640,
+        "pr": 9549,
+        "queued_at": "2026-12-27T08:50:12Z",
+        "sha": "63a05717dedd18dc2c9e70b36cbac59ed5fbee37",
+        "status": "queued",
+        "title": "Patch: The Tower's set seed changes every week instead of every day",
+        "tries": 0
       }
     ],
-    "count": 1639
+    "count": 1640
   },
   "statistics": {
     "at": "2026-12-27T08:41:16Z"
