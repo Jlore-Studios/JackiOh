@@ -61114,12 +61114,7 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {
-      "9510": {
-        "at": "2026-12-27T03:11:34Z",
-        "why": "Confirmed: profiling one AI-vs-AI game in a built module put 15.5% of ai_decide in dlmalloc, and crates/wasm/src/lib.rs sets no #[global_allocator]. The gain is unmeasured, so measure first and ship only if the 5%, memory and size limits hold; one static, one wasm32-only dependency."
-      }
-    },
+    "auto": {},
     "auto_approved": [
       "2026-12-26T04:41:50Z",
       "2026-12-26T04:41:50Z",
@@ -61156,7 +61151,8 @@
       "2026-12-27T03:04:05Z",
       "2026-12-27T03:04:05Z",
       "2026-12-27T03:04:05Z",
-      "2026-12-27T03:04:05Z"
+      "2026-12-27T03:04:05Z",
+      "2026-12-27T03:11:36Z"
     ],
     "decided": [
       {
