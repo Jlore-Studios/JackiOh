@@ -68165,6 +68165,10 @@
       "9719": {
         "at": "2026-12-27T21:12:07Z",
         "why": "Confirmed: ci-scope.sh:259-274 turns rust_sims on for files no simulation reaches; my import walk finds the same 19 modules, and about 1 in 8 recent runs was spared. For crates/cards/tests turn on rust_cards, not rust_cards_lib, or ci.yml:852 plays the 200-seed fuzz. Keep to one scan."
+      },
+      "9720": {
+        "at": "2026-12-27T21:12:11Z",
+        "why": "Confirmed: mutants.sh:71-77 records 1,236 s a suite and SIZE_TOOLS=8 (line 91), and my import walk finds no simulation module reaching the 19 listed files. Share one list and one scan with the rust_sims suggestion, and measure a shard before setting the new size."
       }
     },
     "auto_approved": [
