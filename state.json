@@ -34175,36 +34175,25 @@
     "9505": {
       "action": "revise",
       "asks": [],
-      "audit_tier": "strong",
+      "audit_tier": "",
       "cross_rounds": 1,
       "died": 0,
       "difficulty": "medium",
       "failures": 0,
-      "feedback_since": "2026-12-27T01:12:05Z",
+      "feedback_since": "2026-12-27T04:30:57Z",
       "forced": false,
       "interruptions": 0,
       "issue": 9491,
       "kind": "revise",
-      "last_findings": [
-        {
-          "claim": "A Flying unit with a Death ability in Attack Position now throws a hard-edged rectangular smear of shadow below its card and onto the card in the next row, and its raised face is no longer clipped at the top of its card.",
-          "evidence": "keywords.css:486 gives `.cf--minion[data-flying=\"true\"]` `transform: translateY(-6%)` and `filter: drop-shadow(0 12px 12px ...)` unless motion is reduced. `.card`'s `overflow: hidden` used to keep both inside the card. This change opens `.card` vertically (board.css:1721), raises it above the next row (board.css:1726) and clips `.cf` to a polygon with a 25%-75% wide, 40% tall slot under the face. CSS applies `filter` before `clip-path`, so the shadow shows through that slot. I rendered these exact rules in headless Chrome at 137x160px: a dark column half the card's width, with straight vertical sides, runs from the face across the row gap and onto the top of the card below, and the face sticks out about 10px above its card. Without the Death rules the shadow stays inside the card. The rule drops the face's `box-shadow` for this same reason (`would show a band of it`) but misses the `filter`. A printed card hits this: catalog.json vainglorious-188 Ghostwing is `Windfury, Flying` with `Death:`; any Death unit granted Flying does too. Fix: drop the filter on a Flying Death unit (for example `filter: none` on `.cf[data-layout=\"minion\"][data-death-mark]`, checking it outranks keywords.css:486), and stop the lifted face leaving the top of its card or decide that it may. Add a Flying Death unit to board-marks.cy.tsx that checks no pixels change beside the skull below the card.",
-          "severity": "blocking",
-          "where": "apps/web/src/cards/cards.css:2648"
-        },
-        {
-          "claim": "When two Death units face each other in a lane on a large screen, your card cuts off the bottom of the opponent's skull, which the issue rules out ('be cut off by the zone or by the row below').",
-          "evidence": "Every Death card gets the same `z-index: var(--z-raised)`, and your unit's zone comes after the opponent's in the lane, so on a tie your card paints over the hang. On desktop the space between the two cards is about 8-10px: `--gap` is `--space-2` = 4px (board.css:3252, spacing.css:8) plus the two zones' facing borders of 2px each (board.css:1314-1320). The hang is 0.34 * 17/16 * 23% = 8.3% of the card's width. By board.css:3380-3388 a 1920x1080 row is about 175px, so the card is about 146px wide and the hang 11-12px. A Chrome mock-up with those values gave: hang 11.1px, skull 35.6px high, 3.1px hidden under the next card, cut flat. The same lane with a non-Death unit below shows the whole skull. The painted-pixel test only runs at 1280x620 and 390x620, where the hang fits the gap, and its 60% threshold would allow a cut this size. Fix: put the opponent's Death unit card one layer higher than yours (for example `--z-overlay` for `.zone[data-side=\"opponent\"][data-row=\"units\"] > .card[data-death-mark]`, still in `:where`), and add a check of the order that does not depend on the headless window's height.",
-          "severity": "blocking",
-          "where": "apps/web/src/game/board.css:1726"
-        }
-      ],
+      "last_findings": [],
       "live": "revising",
       "pending_request": false,
       "provider": "claude-3",
+      "question": "",
       "queued_at": "2026-12-27T04:24:31Z",
       "review_floor": "",
       "review_notes": "",
+      "round_tier": "strong",
       "run_id": "52057097086",
       "runs_on": "ubuntu-latest",
       "session": {
@@ -34224,10 +34213,11 @@
         "provider": "claude-3",
         "run": "52045951594"
       },
-      "source": "cross-review",
+      "source": "",
       "started_at": "2026-12-27T04:30:57Z",
       "stop_requested": false,
       "taken_asks": [],
+      "verdict_rounds": 0,
       "votes": {
         "approvals": [],
         "builder": "claude",
