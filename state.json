@@ -34833,6 +34833,13 @@
     "9512": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-27T03:29:52Z",
+        "difficulty": "medium",
+        "provider": "claude-3",
+        "tier": "strong",
+        "why": "no hard line holds: it is Chinese wording data in two dictionaries and card-text.yaml plus small tests, about 9 files, with no engine, AI, migration or cross-crate design work"
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
