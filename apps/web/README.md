@@ -1578,12 +1578,22 @@ routes/practice.tsx   the route: the tutorial path, setup, HUD, and Game.tsx unc
 ## Battlegrounds
 
 `src/battlegrounds/` draws the hero pick, the shop, the augment pick, the find (#9260), the fight, its damage and the final
-places (#9261; SPEC §18). It is closed to players: its one door is `/dev/battlegrounds`, a game against seven bots with no server, in
-the dev and e2e builds only. `?seed=` makes the game the same each time and `?skip=9` starts at round 9's shop.
+places (#9261; SPEC §18), and its online half: the door, the ranked queue, custom lobbies and the live game (#9262). `/dev/battlegrounds`
+is a game against seven bots with no server, in the dev and e2e builds only: `?seed=` makes the game the same each time and `?skip=9`
+starts at round 9's shop.
+
+- The mode shows only where `/api/auth/me` says `battlegroundsOpen: true` (R9262000). `net/battlegroundsOpen.ts` keeps the last answer for
+  the Play hub, the command menu and chat links, and `BattlegroundsRoutes.tsx`, everything under `/battlegrounds` in one chunk, waits for one.
+- `Door.tsx` is `/battlegrounds`: ranked, custom lobbies and the way to `HowToPlay.tsx`. Its queue is `net/liveGame.ts`'s, followed by
+  the shell on every screen (R9262002). `CustomLobby.tsx` shares `lobby/shared.tsx` with the private lobby.
+- `online.ts` is the `/ws/battlegrounds` client. The connection itself (backoff, nonces, close codes, another tab, coming back) is
+  `game/gameSocket.ts`, which Duos' socket uses too. `BattlegroundsRoute.tsx` holds it for `/battlegrounds/game/:id`, with the way out
+  (R9262004) and the rating at the end (R9262001).
+- No screen of a ranked game may tell a bot from a person (R9262003): draw "Bot" only from `seat.bot`, which the server leaves out there.
 
 - `store.ts` is what the screens read (`useBattlegrounds()`: the `BgView`, the clock's end, the round's fight, the last
-  refusal) and call (`act`, `next`). It says nothing of who holds the lobby: `local.ts` does today, and is the only
-  file that sees a `BgState`.
+  refusal) and call (`act`, `next`). It says nothing of who holds the lobby: `local.ts` does on the dev page, and is the only
+  file that sees a `BgState`; the server does online.
 - `moves.ts` turns a card and a place into an action, for a drag (`BgDrag.tsx`) and a tap alike. It pre-judges nothing: a
   move the rules refuse is sent, and the crate's sentence is shown. A target is any card the view's `targets` names, on the
   board, in the hand or in the shop, and a hand card pressed or let go on an occupied lane of its row asks for that lane.

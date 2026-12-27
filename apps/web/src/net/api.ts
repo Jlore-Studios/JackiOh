@@ -385,6 +385,8 @@ export type MeResponse = {
    * page asks `GET /api/battlegrounds/constants`, a 404 while closed.
    */
   battlegroundsOpen?: boolean;
+  /** R9256005: the live Battlegrounds game this profile still plays in, or null. */
+  currentBattlegroundsGameId?: string | null;
   /** R9257000: whether this profile waits in Battlegrounds' ranked queue. Missing never ends a wait. */
   battlegroundsQueued?: boolean;
 };
@@ -1367,8 +1369,10 @@ export function enqueue(token: string, choice: ModeChoice): Promise<EnqueueRespo
   return apiRequest<EnqueueResponse>("/api/queue", { method: "POST", token, body: choice });
 }
 
-export function dequeue(token: string): Promise<{ cancelled: boolean; ticketId?: string }> {
-  return apiRequest<{ cancelled: boolean; ticketId?: string }>("/api/queue", { method: "DELETE", token });
+/** Leaves the card game's queue, or Battlegrounds' own (R9257000). */
+export function dequeue(token: string, mode?: QueueMode | "battlegrounds"): Promise<{ cancelled: boolean; ticketId?: string }> {
+  const path = mode === "battlegrounds" ? "/api/battlegrounds/queue" : "/api/queue";
+  return apiRequest<{ cancelled: boolean; ticketId?: string }>(path, { method: "DELETE", token });
 }
 
 /**
