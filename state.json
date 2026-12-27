@@ -35515,14 +35515,6 @@
         "reason": "planned on opus",
         "trail": "h: {\"command\": \"cat spec/rulings/R2565000.md spec/rulings/R5678000.md; cat spec/pending/9417.md; sed -n 10490,10600p crates/tools/tests/acceptance.rs; grep -n \\\"turn.hook\\\\|R2477000\\\" spec/09-*.md spec/\u2026\n- Bash: {\"command\": \"cat crates/cards/src/scripts/felinors_vs_humans/c101_dangerous_variant.rs crates/cards/src/scripts/felinors_vs_humans/c171*.rs; grep -rln \\\"start_of_turn\\\\|end_of_turn\\\\|start_of_opponen\u2026\n- said: Draft first, then the remaining open points. From here I use the already-built `jackioh` binary rather than triggering another build.\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-9457/.bot-plan.md\", \"content\": \"## Decisions\\n\\n- (draft) Answer in `hook_firing_price`, `odds_firing_price` and `fire_turn_hooks` by generalising `an\u2026\n- Bash: {\"command\": \"cat crates/cards/src/scripts/core/c065_masochism_mask.rs | head -110; echo =====GRAVE; sed -n 1,70p crates/cards/src/scripts/core/c037_gravedigger.rs; echo =====MENC; sed -n 1,110p crate\u2026\n- Bash: {\"command\": \"grep -n \\\"turn_hook_probe(\\\\|turn_and_yard_probe(\\\\|answered_out(\\\\|fire_turn_hooks(\\\\|hook_firing_price(\\\\|settled_once(\\\\|fn created_only\\\\|fn stay_hook_value\\\" crates/ai/src/*.rs; gre\u2026\n- Bash: {\"command\": \"sed -n 1,260p crates/ai/tests/ai/reply.rs; sed -n 700,790p crates/ai/tests/ai/prompts_v020.rs\"}\n- Bash: {\"command\": \"grep -rn \\\"prompts, so\\\\|not priced\\\\|neither answers\\\\|unpriced\\\" crates/ai/tests/ai crates/ai/src crates/ai/README.md | cut -c1-230; echo ----; grep -rln \\\"core-065\\\\|core-037\\\\|infini\u2026\n- Bash: {\"command\": \"git log --oneline -300 --name-only -- crates/ai/src/evaluate.rs | head -90; ls patches* docs/patches* 2>/dev/null | head; grep -n -i \\\"crates/ai\\\\|the AI\\\\|fragment\\\" docs/issues-and-pat\u2026\n- Bash: {\"command\": \"grep -rn \\\"determinize(\\\\|redact(\\\" crates/ai/tests/ai/*.rs | head -20; grep -n \\\"stats --force\\\\|--force\\\" crates/tools/README.md training/README.md analysis/README.md | head; grep -n \\\u2026\n- Bash: {\"command\": \"F=/home/runner/work/_temp/work/.logins/claude-3/claude/projects/-home-runner-work--temp-work-item-9457/611f4920-3a94-418a-ae66-b0cfcd0630ef/tool-results/b3hfxhxha.txt; sed -n 20,200p $F \u2026\n- Bash: {\"command\": \"python3 - <<'E'\\nimport json,glob\\np=[f for f in glob.glob('crates/**/catalog.json',recursive=True)+glob.glob('**/catalog.json') if 'target' not in f and 'node_modules' not in f][:1][0]\\\u2026\n- Bash: {\"command\": \"sed -n 705,860p crates/ai/src/evaluate.rs; grep -n \\\"core-065\\\\|core-037\\\\|felinorsvshumans-101\\\\|felinorsvshumans-171\\\\|infiniteassault-185\\\\|stinkyscapeplusplus-040\\\" crates/ai/src/*.r\u2026\n- Bash: {\"command\": \"grep -n \\\"fn legal_actions\\\" -A40 crates/engine/src/legal.rs | head -80; grep -rn \\\"own_prompt_answered\\\\|own_prompt_score\\\\|reply_score\\\" crates/ai/tests crates/tools/src crates/wasm cr\u2026\n- Bash: {\"command\": \"sed -n 520,565p crates/ai/tests/ai/turn_hooks.rs; grep -n \\\"jackioh stats\\\\|\\\\`stats\\\" crates/tools/README.md | cut -c1-900 | head; cat spec/rulings/R9127000.md | head -60; grep -n -i \\\"\u2026\n- Bash: {\"command\": \"sed -n 435,475p crates/ai/tests/ai/evaluate.rs; grep -n \\\"pub const AI_EVAL: \\\" -A150 crates/ai/src/config.rs | grep -v \\\"//\\\" | head -110; sed -n 1,80p crates/cards/src/scripts/core/c06\u2026\n- Bash: {\"command\": \"grep -n \\\"pub fn unit_worth\\\" -A110 crates/ai/src/evaluate.rs | head -260; grep -n \\\"library.len()\\\\|library_size\\\\|fatigue\\\" crates/ai/src/evaluate.rs | head -30\"}\n- Bash: {\"command\": \"sed -n 21p spec/09-architecture/9.9-practice-ai.md | fold -w 1500 | grep -n \\\"turn hook\\\\|R2477000\\\\|start-of-turn\\\\|end-of-turn\\\\|by one firing\\\" | cut -c1-1800; grep -n \\\"AI_TRAP_PROBE\u2026\n- Bash: {\"command\": \"sed -n 264,440p crates/ai/tests/ai/reply.rs; sed -n 40,75p training/improve.md; sed -n 560,640p crates/ai/src/decide.rs\"}\n- Bash: {\"command\": \"sed -n 2098,2330p crates/ai/src/config.rs | grep -v \\\"^ *//\\\"; sed -n 3000,3075p crates/ai/src/evaluate.rs; grep -n \\\"fn with_keywords\\\" -A60 crates/ai/src/evaluate.rs; grep -n -i \\\"cant\u2026\n- Bash: {\"command\": \"grep -n \\\"fn backrow_worth\\\\|fn material\\\\|fn side_value\\\\|backrow_card\\\\|unit_slot\\\\|empty_lane\\\\|field_full\\\\|AI_BACKROW\\\" crates/ai/src/evaluate.rs | head -40; grep -rn \\\"own_prompt_a\u2026\n- Bash: {\"command\": \"grep -n \\\"pub trait NodeCounter\\\" -A45 crates/ai/src/simulate.rs; grep -n \\\"probe_world\\\\|det_ground\\\\|own_prompt_answered\\\\|decide::\\\\|simulate::\\\" crates/ai/src/lib.rs; grep -rn \\\"prob\u2026\n- Bash: {\"command\": \"sed -n 1,75p crates/cards/src/scripts/meditative/c085_playtester.rs; sed -n 60,110p crates/cards/src/scripts/stinkyscape/c018_1_melchior.rs; python3 - <<'E'\\nimport json\\nd=json.load(ope\u2026\n- Bash: {\"command\": \"grep -n \\\"turn_hook\\\\|own_prompt\\\\|reply_score\\\\|probe\\\" docs/v0.3.0/SURFACE.md | cut -c1-260 | head; grep -n \\\"reply\\\" spec/09-architecture/9.9-practice-ai.md | cut -c1-120; grep -o \\\"[\u2026\n- Bash: {\"command\": \"grep -rn \\\"trait NodeCounter\\\" -A40 crates/ai/src | cut -c1-170; sed -n 20p spec/09-architecture/9.9-practice-ai.md | cut -c1-2600; grep -n \\\"replied\\\\|reply\\\" crates/ai/README.md | cut \u2026\n- Bash: {\"command\": \"grep -n \\\"Shifter\\\\|AI_GATE_BUDGET\\\" -r crates/ai/tests/ai/held_effects.rs crates/ai/tests/ai/vg_quests.rs | head; grep -n \\\"fn .*plays\\\\|cursors\\\" crates/ai/tests/ai/held_effects.rs | h\u2026\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-9457/.bot-plan.md\", \"content\": \"## Goal\\n\\nThe issue's proposal, with one narrowing. A **Unit's** answered turn hook is priced in full; an answered ho\u2026\n- Bash: {\"command\": \"git status --short; grep -n \\\"enum StoppedBy\\\" -A12 crates/ai/src/types.rs; ls spec/rulings/R9457000.md 2>&1 | tail -1; grep -n \\\"R2477000\\\\|R2565000\\\" crates/tools/ruling-notes-unrewrit\u2026\n- Edit: {\"replace_all\": false, \"file_path\": \"/home/runner/work/_temp/work/item-9457/.bot-plan.md\", \"old_string\": \"Update only their \\\"Not priced\\\" bullets to link it. Record\", \"new_string\": \"Update only thei\u2026\n- said: <!-- bot: {\"difficulty\": \"hard\", \"why\": \"rule line 2: it changes the AI's decisions and search in crates/ai/src (the turn-hook probe in evaluate.rs and reply_score in reply.rs)\"} -->"
       },
-      "hold": {
-        "ends": "2026-12-27T00:01:46Z",
-        "lifted": "2026-12-27T00:01:47Z",
-        "owner": "claude-1",
-        "since": "2026-12-26T22:01:46Z",
-        "until": "2026-12-27T00:00:00Z",
-        "why": "5-hour usage is 54%, too close to its 40% cap outside its hours to start a long run (it starts under 30%)"
-      },
       "interruptions": 0,
       "kind": "build",
       "last_findings": [],
@@ -35545,9 +35537,9 @@
       "queued_at": "2026-12-26T16:24:51Z",
       "requested_by": "jgoetzmann-bot",
       "round_tier": "",
-      "run_id": "52007497962",
+      "run_id": "pending:1555ca1c-1798329682",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-26T20:56:21Z",
+      "started_at": "2026-12-27T00:01:57Z",
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": [],
@@ -37099,9 +37091,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-26T23:59:19Z",
+    "at": "2026-12-27T00:01:57Z",
     "url": "",
-    "what": "plan #9488 on claude-3"
+    "what": "build #9457 on claude-1"
   },
   "last_sweep": {
     "at": "2026-12-26T23:57:10Z",
