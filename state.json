@@ -38389,6 +38389,8 @@
       }
     },
     "9633": {
+      "action": "review",
+      "asks": [],
       "difficulty": "hard",
       "failures": 0,
       "feedback_since": "2026-12-27T10:49:32Z",
@@ -38402,8 +38404,11 @@
         "trail": "- Bash: {\"command\": \"cat > /tmp/ed.py <<'E'\\nimport re\\ndef sub(p, pairs):\\n s=open(p).read()\\n for a,b in pairs:\\n assert s.count(a)==1,(p,s.count(a),a[:80])\\n s=s.replace(a,b)\\n open(p,'w').write(s)\\nQ='cr\u2026\n- Bash: {\"command\": \"sed -i '126i /// R9573000.\\\\nconst DEADLOCK_DETECTED: \\\\&str = \\\"40P01\\\";' crates/server/src/db/pg.rs\\ncat >> .bot-notes.md <<'E'\\n\\n## State\\nSource edits in queue.rs, people.rs, app.rs\u2026\n- Bash: {\"command\": \"sed -n 1111,1290p crates/server/tests/store/postgres.rs; grep -n \\\"fn seed_ticket\\\" -B12 -A30 crates/server/tests/api/queue.rs; grep -n \\\"fn record_calls\\\\|fn paired_profiles\\\\|fn open_c\u2026\n- Bash: {\"command\": \"cat > /tmp/t.py <<'E'\\np='crates/server/tests/api/queue.rs'\\ns=open(p).read()\\nm=\\\"// One pair's failed start does not end the sweep or fail another player's enqueue\\\\n\\\"\\nassert s.count\u2026\n- Bash: {\"command\": \"sed -i 's/let still: Result<Option<Ticket>, ApiError> =/let still: Result<Option<Ticket>, StoreError> =/; s/event = \\\"queue.reread_failed\\\", ticketId = %a.id, message = %error.message/ev\u2026\n- Bash: {\"command\": \"grep -no \\\".\\\\{400\\\\}The pairing sweep an enqueue runs.\\\\{500\\\\}\\\" spec/09-architecture/9.5-matchmaking-lifecycle.md; grep -no \\\".\\\\{10\\\\}Pairing runs on enqueue plus a sweeper every few\u2026\n- Bash: {\"command\": \"cat > /tmp/f.py <<'E'\\np='crates/server/tests/api/queue.rs'\\ns=open(p).read()\\ni=s.index(\\\" let calls = record_calls(&mut *fake_lock(&app).await, |_, _| false);\\\\n let joining = join(&ap\u2026\n- Bash: {\"command\": \"cat > /tmp/d.py <<'E'\\nexec(open('/tmp/f.py').read().split(\\\"def sub(\\\")[1].join([\\\"def sub(\\\",\\\"\\\"]).split(\\\"S='spec\\\")[0])\\nsub('spec/09-architecture/9.5-matchmaking-lifecycle.md',[\\n(\u2026\n- tool error: Exit code 1 crates/server/README.md | 4 +- crates/server/src/api/queue.rs | 182 ++++++++++++++---- crates/server/src/app.rs | 3 + crates/server/src/bot_api/people.rs | 6 +- crates/server/src/config.r\u2026\n- Bash: {\"command\": \"for f in /tmp/server.log /tmp/db.log; do echo \\\"== $f\\\"; grep -E \\\"^test result|FAILED|panicked|^exit|===|FAIL\\\" $f | head -20; tail -n 4 $f; done; pgrep -fa \\\"cargo|run.sh\\\" | cut -c1-1\u2026\n- Bash: {\"command\": \"timeout 550 cargo run --release -p jackioh-tools -- spec check 2>&1 | tail -n 8\", \"timeout\": 600000}\n- Bash: {\"command\": \"python3 - <<'E'\\np='spec/rulings/R9573000.md'\\ns=open(p).read()\\ni=s.index(\\\"**Rejected.** \\\"); rej=s[i+len(\\\"**Rejected.** \\\"):].strip(); s=s[:i]\\ns=s.replace(\\\"\\\\n**Covers.**\\\",\\\" Reje\u2026\n- Bash: {\"command\": \"cp crates/server/src/api/queue.rs /tmp/queue.good\\npython3 - <<'E'\\np='crates/server/src/api/queue.rs'\\ns=open(p).read()\\na=\\\"match tokio::time::timeout(wait, shared_sweep(app)).await {\\\u2026\n- Bash: {\"command\": \"python3 - <<'E'\\np='crates/server/tests/api/queue.rs'\\ns=open(p).read()\\na=''' answers(tokens.iter().map(|token| join(&app, token)).collect()).await;\\n all_started(&app).await;\\n\\n let (\u2026\n- said: That reproduces the issue: 2,426 claims with the old sweeps against 25 with the shared one. Last checks: fmt, clippy, the server's other tests, and tidying the leftovers.\n- Bash: {\"command\": \"cargo fmt; cargo fmt --check && echo fmt ok\\nJ=/home/runner/work/JackiOh/JackiOh/target/release/jackioh; $J spec check; $J comments check | tail -n 1\\n(timeout 570 cargo clippy --workspa\u2026\n- Bash: {\"command\": \"cat >> .bot-notes.md <<'E'\\n- DONE: full server suite 2765 ok, DB suites ok on both kinds, old behaviour fails both crowd tests (2426 claims vs 25). Only the final report is left.\\nE\\nse\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: pressing Play finds a game in seconds when many people queue at once, instead of after up to 45 seconds or not at all\"} --> ## What changed **One sweep at a time** (`api/queue.rs`). `POST /api/queue`, a bot token's join and the matchmaker loop now all a\u2026"
       },
       "issue": 9573,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-27T11:50:46Z",
         "from_run": "52097336099",
         "gates": [
           {
@@ -38525,7 +38530,11 @@
         "source": "build",
         "until": "2026-12-27T12:19:36Z"
       },
+      "pending_request": false,
+      "provider": "claude-6",
       "queued_at": "2026-12-27T11:49:36Z",
+      "run_id": "pending:c2b30d83-1798372211",
+      "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
         "artifact": 17973573236,
@@ -38543,6 +38552,9 @@
         "provider": "claude-6",
         "run": "52097336099"
       },
+      "started_at": "2026-12-27T11:50:46Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -38556,9 +38568,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-27T11:47:59Z",
+    "at": "2026-12-27T11:50:46Z",
     "url": "",
-    "what": "plan #9582 on claude-3"
+    "what": "review #9633 on claude-6"
   },
   "last_sweep": {
     "at": "2026-12-27T11:44:42Z",
