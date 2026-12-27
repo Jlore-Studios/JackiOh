@@ -61716,6 +61716,10 @@
       "9531": {
         "at": "2026-12-27T05:21:47Z",
         "why": "Confirmed: every daily action tells both players and queues both notifier decisions (daily/games.rs:992, 1010), though a mid-turn play keeps the same hold. The client rereads only when dailyWaiting changes. Measure first, and compare holds by key as feed_notices does, by account."
+      },
+      "9532": {
+        "at": "2026-12-27T05:21:50Z",
+        "why": "Confirmed: unread_counts always calls friends_of, only to filter the counts (social/chat.rs:181), and challenges_of queries even for no ids (bot_api/people_store.rs:591). Two early returns change no answer. Keep it to those and one round-trip pin for a quiet account."
       }
     },
     "auto_approved": [
