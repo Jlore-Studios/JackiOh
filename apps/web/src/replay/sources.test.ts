@@ -1,6 +1,6 @@
 // The replay player's two sources (#511), each turned into steps or a `ReplayFailure`.
 
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { REPLAY_PAGE_STEPS } from "@jackioh/engine/config";
 import { AI_GATE_BUDGET } from "@jackioh/ai";
@@ -8,6 +8,7 @@ import type { PlayerId } from "@jackioh/shared";
 
 import { DEFAULT_CARD_COSMETICS, cosmeticsOf, type CosmeticKind } from "../cards/cosmetics.ts";
 import { ApiRequestError, ApiUnreachableError, API_UNREACHABLE_MESSAGE, getReplaySteps } from "../net/api.ts";
+import { writeSession } from "../net/session.ts";
 import type { PracticeDriverEnv } from "../practice/driver.ts";
 import { createPracticeHost } from "../practice/host.ts";
 import type { PracticeHost } from "../practice/host.ts";
@@ -15,6 +16,7 @@ import type { PracticeReplayListing, PracticeStartConfig } from "../practice/pro
 import { memorySaveStore } from "../practice/saveStore.ts";
 import type { PracticeReplay, PracticeSaveStore } from "../practice/saveStore.ts";
 import { foldedReplaySteps } from "../test/replay.ts";
+import { signIn, stubServer, type Reply, type StubServer } from "../test/stubServer.ts";
 import { ReplayFailure } from "./source.ts";
 import { onlineFailure, onlineReplaySource, openOnlineMatchReplay, practiceFailure, practiceReplaySource } from "./sources.ts";
 import type { PracticeReplayKept } from "./sources.ts";
@@ -32,6 +34,10 @@ const hosts: PracticeHost[] = [];
 afterEach(() => {
   for (const host of hosts.splice(0)) host.dispose();
   vi.clearAllMocks();
+  vi.unstubAllEnvs();
+  vi.unstubAllGlobals();
+  window.localStorage.clear();
+  window.sessionStorage.clear();
 });
 
 function hostOn(saves: PracticeSaveStore): PracticeHost {
@@ -164,6 +170,10 @@ describe("the online source", () => {
   const steps = foldedReplaySteps();
   const listing = { matchId: "m-1", steps: steps.length };
 
+  beforeEach(() => {
+    signIn(TOKEN);
+  });
+
   it("the online source asks getReplaySteps for the page", async () => {
     vi.mocked(getReplaySteps).mockResolvedValue({
       matchId: "m-1",
@@ -171,7 +181,7 @@ describe("the online source", () => {
       steps: steps.slice(REPLAY_PAGE_STEPS, 2 * REPLAY_PAGE_STEPS),
       total: steps.length,
     });
-    const source = onlineReplaySource(TOKEN, listing);
+    const source = onlineReplaySource(listing);
     expect(source.total).toBe(steps.length);
     expect(await source.page(REPLAY_PAGE_STEPS, REPLAY_PAGE_STEPS)).toEqual(steps.slice(REPLAY_PAGE_STEPS, 2 * REPLAY_PAGE_STEPS));
     expect(getReplaySteps).toHaveBeenCalledWith(TOKEN, "m-1", REPLAY_PAGE_STEPS, REPLAY_PAGE_STEPS);
@@ -179,7 +189,7 @@ describe("the online source", () => {
 
   it("410 gone is expired", async () => {
     vi.mocked(getReplaySteps).mockRejectedValue(new ApiRequestError(410, { code: "gone", message: "expired" }));
-    const failure = await failureOf(onlineReplaySource(TOKEN, listing).page(0, REPLAY_PAGE_STEPS));
+    const failure = await failureOf(onlineReplaySource(listing).page(0, REPLAY_PAGE_STEPS));
     expect(failure.reason).toBe("expired");
   });
 
@@ -188,7 +198,7 @@ describe("the online source", () => {
       vi.mocked(getReplaySteps).mockRejectedValue(
         new ApiRequestError(422, { code: "replay_unavailable", message: `this replay cannot be shown: ${reason}`, details: { reason } }),
       );
-      const failure = await failureOf(onlineReplaySource(TOKEN, listing).page(0, REPLAY_PAGE_STEPS));
+      const failure = await failureOf(onlineReplaySource(listing).page(0, REPLAY_PAGE_STEPS));
       expect(failure.reason).toBe(reason);
     }
     const nameless = onlineFailure(new ApiRequestError(422, { code: "replay_unavailable", message: "no reason given" }));
@@ -197,7 +207,7 @@ describe("the online source", () => {
 
   it("an unreachable server is an error with its message", async () => {
     vi.mocked(getReplaySteps).mockRejectedValue(new ApiUnreachableError(new Error("Failed to fetch")));
-    const failure = await failureOf(onlineReplaySource(TOKEN, listing).page(0, REPLAY_PAGE_STEPS));
+    const failure = await failureOf(onlineReplaySource(listing).page(0, REPLAY_PAGE_STEPS));
     expect([failure.reason, failure.message]).toEqual(["error", API_UNREACHABLE_MESSAGE]);
 
     const limited = onlineFailure(new ApiRequestError(429, { code: "rate_limited", message: "slow down" }));
@@ -225,7 +235,7 @@ describe("the online source", () => {
           { seat: "p3", cards: [{ cardId: "core-006" }] },
         ]),
       );
-    const source = onlineReplaySource(TOKEN, listing);
+    const source = onlineReplaySource(listing);
     expect(source.loadouts?.()).toBeNull();
 
     await source.page(0, REPLAY_PAGE_STEPS);
@@ -242,12 +252,12 @@ describe("the online source", () => {
 
     // A finished match's first page, fetched to open it, counts as well.
     vi.mocked(getReplaySteps).mockResolvedValueOnce(page(0, [{ seat: "p2", cards: [{ cardId: "core-004", foil: item("foil") }] }]));
-    const opened = await openOnlineMatchReplay(TOKEN, "m-1");
+    const opened = await openOnlineMatchReplay("m-1");
     expect(opened.loadouts?.()?.p2).toEqual({ seat: theirs, cards: { "core-004": { foil: item("foil") } } });
 
     // A page that names no loadouts (a match from before R1834002) wears every kind's default.
     vi.mocked(getReplaySteps).mockResolvedValueOnce({ matchId: "m-1", from: 0, steps: steps.slice(0, REPLAY_PAGE_STEPS), total: steps.length });
-    const old = onlineReplaySource(TOKEN, listing);
+    const old = onlineReplaySource(listing);
     await old.page(0, REPLAY_PAGE_STEPS);
     expect(old.loadouts?.()).toEqual({ p1: { seat: DEFAULT_CARD_COSMETICS, cards: {} }, p2: { seat: DEFAULT_CARD_COSMETICS, cards: {} } });
   });
@@ -262,7 +272,7 @@ describe("the online source", () => {
       ...(portraits === undefined ? {} : { portraits }),
     });
     vi.mocked(getReplaySteps).mockResolvedValueOnce(page(0, PORTRAITS)).mockResolvedValueOnce(page(REPLAY_PAGE_STEPS, PORTRAITS));
-    const source = onlineReplaySource(TOKEN, listing);
+    const source = onlineReplaySource(listing);
     expect(source.portraits?.()).toBeNull();
     await source.page(0, REPLAY_PAGE_STEPS);
     const first = source.portraits?.();
@@ -273,16 +283,119 @@ describe("the online source", () => {
 
     // A finished match's first page names them before any later page.
     vi.mocked(getReplaySteps).mockResolvedValueOnce(page(0, PORTRAITS));
-    const opened = await openOnlineMatchReplay(TOKEN, "m-1");
+    const opened = await openOnlineMatchReplay("m-1");
     expect(opened.portraits?.()).toEqual(PORTRAITS);
     expect(getReplaySteps).toHaveBeenCalledTimes(3);
 
     // An older server's page names none, and a page naming an unknown portrait is read as none.
     for (const portraits of [undefined, { p1: "gary", p2: "nobody" }, ["gary", "shredder"], "gary"]) {
       vi.mocked(getReplaySteps).mockResolvedValueOnce(page(0, portraits));
-      const old = onlineReplaySource(TOKEN, listing);
+      const old = onlineReplaySource(listing);
       await old.page(0, REPLAY_PAGE_STEPS);
       expect(old.portraits?.(), JSON.stringify(portraits)).toBeNull();
     }
+  });
+});
+
+describe("R194 the online source's pages read the session", () => {
+  const OLD = "access-old";
+  const NEW = "access-new";
+  const steps = foldedReplaySteps();
+  const listing = { matchId: "m-1", steps: steps.length };
+  const unauthorized = new ApiRequestError(401, { code: "unauthorized", message: "sign in first" });
+  const notYet = new ApiRequestError(409, { code: "conflict", message: "this match has not finished" });
+  /** The two ways to a source: a `/replays` row, and a match id, whose first page opens it. */
+  const WAYS = [
+    { name: "a listed row", open: () => Promise.resolve(onlineReplaySource(listing)) },
+    { name: "a match id", open: () => openOnlineMatchReplay("m-1") },
+  ];
+
+  const pageAt = (from: number) => ({
+    matchId: "m-1",
+    from,
+    steps: steps.slice(from, from + REPLAY_PAGE_STEPS),
+    total: steps.length,
+  });
+  /** The token each page was asked with, in order. */
+  const tokens = (): string[] => vi.mocked(getReplaySteps).mock.calls.map((call) => call[0]);
+
+  /** A session the provider can renew (R194), which `signIn`'s is not; the renewal is answered `refresh`. */
+  function renewable(refresh: Reply): StubServer {
+    vi.stubEnv("VITE_SUPABASE_URL", "https://project.supabase.co");
+    vi.stubEnv("VITE_SUPABASE_PUBLISHABLE_KEY", "sb_publishable_test");
+    writeSession({ accessToken: OLD, refreshToken: "refresh-old" });
+    return stubServer((call) => (call.path === "/auth/v1/token" ? refresh : undefined));
+  }
+
+  /** The server refuses `OLD`, as it does an expired token. */
+  function refuseOld(): void {
+    vi.mocked(getReplaySteps).mockImplementation((token, _matchId, from) =>
+      token === OLD ? Promise.reject(unauthorized) : Promise.resolve(pageAt(from)),
+    );
+  }
+
+  it.each(WAYS)("R194 a later page carries the session's token as it is then ($name)", async ({ open }) => {
+    signIn(OLD);
+    vi.mocked(getReplaySteps).mockImplementation((_token, _matchId, from) => Promise.resolve(pageAt(from)));
+    const source = await open();
+    await source.page(0, REPLAY_PAGE_STEPS);
+
+    // Renewed beside the replay, as the shell does near expiry.
+    writeSession({ accessToken: NEW });
+    expect(await source.page(REPLAY_PAGE_STEPS, REPLAY_PAGE_STEPS)).toEqual(pageAt(REPLAY_PAGE_STEPS).steps);
+    expect(tokens()).toEqual([OLD, NEW]);
+  });
+
+  it.each(WAYS)("R194 a later page answered 401 renews the session once, is asked again and returns its steps ($name)", async ({ open }) => {
+    const server = renewable({
+      status: 200,
+      body: { access_token: NEW, refresh_token: "refresh-new", expires_in: 3600, user: { id: "user-1" } },
+    });
+    vi.mocked(getReplaySteps).mockImplementation((_token, _matchId, from) => Promise.resolve(pageAt(from)));
+    const source = await open();
+    await source.page(0, REPLAY_PAGE_STEPS);
+
+    refuseOld();
+    expect(await source.page(REPLAY_PAGE_STEPS, REPLAY_PAGE_STEPS)).toEqual(pageAt(REPLAY_PAGE_STEPS).steps);
+    expect(tokens()).toEqual([OLD, OLD, NEW]);
+    expect(server.to("POST", "/auth/v1/token")).toHaveLength(1);
+  });
+
+  it("R194 a refused renewal fails a page, and opening, as an error that says to sign in", async () => {
+    const wait = vi.fn(() => Promise.resolve());
+    refuseOld();
+    for (const load of [
+      () => onlineReplaySource(listing).page(0, REPLAY_PAGE_STEPS),
+      () => openOnlineMatchReplay("m-1", wait),
+    ]) {
+      renewable({ status: 400, body: { error: "invalid_grant" } });
+      const failure = await failureOf(load());
+      expect([failure.reason, failure.message]).toEqual(["error", "Sign in to continue."]);
+    }
+    expect(tokens()).toEqual([OLD, OLD]);
+    expect(wait).not.toHaveBeenCalled();
+  });
+
+  it("R194 with no session a page, and opening, fail at once and ask the server nothing", async () => {
+    const wait = vi.fn(() => Promise.resolve());
+    for (const load of [
+      () => onlineReplaySource(listing).page(0, REPLAY_PAGE_STEPS),
+      () => openOnlineMatchReplay("m-1", wait),
+    ]) {
+      const failure = await failureOf(load());
+      expect([failure.reason, failure.message]).toEqual(["error", "Sign in to continue."]);
+    }
+    expect(getReplaySteps).not.toHaveBeenCalled();
+    expect(wait).not.toHaveBeenCalled();
+  });
+
+  it("R194 opening asks each attempt with the session as it is then", async () => {
+    signIn(OLD);
+    vi.mocked(getReplaySteps).mockRejectedValueOnce(notYet).mockResolvedValueOnce(pageAt(0));
+    await openOnlineMatchReplay("m-1", () => {
+      writeSession({ accessToken: NEW });
+      return Promise.resolve();
+    });
+    expect(tokens()).toEqual([OLD, NEW]);
   });
 });
