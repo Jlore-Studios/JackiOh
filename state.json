@@ -61018,6 +61018,10 @@
       "9506": {
         "at": "2026-12-27T03:03:55Z",
         "why": "Confirmed: index.html:64 draws one button to /practice; landing.tsx:566-600 draws Play, Collection and Shop under a 44px top bar; _redirects serves / for /decks, /shop and /match/:id. No ruling keeps the old hero. Keep the frame empty, and leave robots.txt and the noindex page alone."
+      },
+      "9507": {
+        "at": "2026-12-27T03:03:57Z",
+        "why": "Confirmed in headless Chrome with the repo's CSS: duos.css:726-730 (flex 0 0 auto, nowrap) puts the answer button at x 308-470 on a 390px phone, past the rail's 367. Keep it to the phone block and one component spec, and check that End turn and the hand still fit."
       }
     },
     "auto_approved": [
