@@ -38113,13 +38113,24 @@
       "stop_requested": false,
       "taken_asks": [],
       "votes": {
-        "approvals": [],
+        "approvals": [
+          "claude"
+        ],
         "builder": "claude",
         "built_by": "claude-4",
         "rejections": [],
-        "reviews": [],
+        "reviews": [
+          {
+            "family": "claude",
+            "provider": "claude-4",
+            "run": "52098872956",
+            "tier": "strong"
+          }
+        ],
         "sha": "9999dc7b851191584ba04d21a779e8e7948e4854",
-        "tiers": {}
+        "tiers": {
+          "claude": "strong"
+        }
       }
     },
     "9625": {
