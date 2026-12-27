@@ -3453,7 +3453,8 @@ impl Tx<'_> {
 
     // chat (B53)
 
-    pub async fn chat_insert(&mut self, row: &ChatMessageRow) -> StoreResult<()> {
+    /// R9566000: false, writing nothing, when a message holds the id already, whoever's it is.
+    pub async fn chat_insert(&mut self, row: &ChatMessageRow) -> StoreResult<bool> {
         dispatch!(self, chat_insert(row))
     }
 

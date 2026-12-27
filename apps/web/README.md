@@ -341,7 +341,7 @@ nothing. An older answer is drawn and read again as above. A fold of a write's a
 `expireRead` ends freshness and keeps the value (a quest falling due), and a gate or a poll that only finished a
 read keeps it with `keepRead`, which is no write. `apiRequest` shares a `GET` of one path and token while it is out
 (one fetch, on its own controller that the last caller to abort aborts); a write is never shared. `writeEpoch`
-counts every request with an `Idempotency-Key` that settles (a spend, or a puzzle try, R9529000) and every `rememberRead`, fold, `forgetRead` and
+counts every request with an `Idempotency-Key` that settles (a spend, a puzzle try, R9529000, or a daily seek, R9566000) and every `rememberRead`, fold, `forgetRead` and
 `clearReadCache`: a read asked after it moved never joins an earlier one, and one that finished after it moved is
 not kept. A write that changes a kept read without carrying it drops it (`forgetRead`; `forgetPaidReads` for a
 game's paid result, which `announceWallet()` with no balance calls; it also has the mounted ownership providers read the owned cosmetics again, `forgetOwnedCosmetics`, R4780000), and a dev tool's success empties the cache.
@@ -622,7 +622,7 @@ line) passes `phoneRailTop` to `Game`, which then draws the rail as its own firs
 (`board-rail--top`, `data-rail-top` on `.game`) beside the turn banner's pill, in the row the pill already
 took, instead of in the control bar: the rank line is one line (its words and the crests' pip rows are
 hidden visually, the crests and the names carrying it), and the control bar keeps only End turn, the log,
-⋯ and the gear. The Duos board keeps its own bar. A field card keeps a card shape (width over height
+⋯ and the gear. The Duos board keeps its own bar, and an upright phone's replay passes `transportBelow` instead (R9625000, below). A field card keeps a card shape (width over height
 between `--field-ratio-min` 0.72 and `--field-ratio-max` 0.86) and grows by height; the seats are one
 fixed, thinner size (`--hero-h`, `--tray-chip-h` and `--tray-channel`), and that height is the field's.
 A face-up field card's Activate control and keyword marks leave its face for `game/FieldBadges.tsx`, a
@@ -790,6 +790,13 @@ practice result dialog and an online match's result panel offer "Watch the repla
 last turn" (the last step, its turn's GIF already being made). A practice result reads the kept game from
 the worker's final snapshot (`replay`) and asks its pages through the practice controller's queue; a
 match result loads its first page to learn the replay's length (`OpenedReplay`, `openOnlineMatchReplay`).
+**The player on a phone held upright** (R9625000, `usePhonePortrait`). `ReplayPlayer` passes `Game` `transportBelow`:
+the board's control bar is its first row (Back, "Replays", log, ⋯, gear), no End turn is drawn and the result chip
+lies over the foot of the field. The toolbar (`.replay-transport`, `replay/replay.css`) stands under `Game`, outside
+the keyed board, so a jump moves nothing. Share as GIF, the modifiers, the automated line and the route's `actions`
+are ⋯'s rows (`data-menu-keep-open` for those that open in place), and the GIF panel is a sheet above the
+transport (`ShareGifSheet`). The co-op replay's toolbar wears the same rows above its board.
+`e2e/cypress/component/replay-phone.cy.tsx` measures it at 390x844, 393x660 and 320x568.
 Each source answers `portraits()` (R3976000: an online one from its pages, a practice one from its summary, an
 opened file from the file), which the board draws read-only (`Game`'s `portraits`, no emote menu) and the GIF
 draws too; a source with none draws the default.

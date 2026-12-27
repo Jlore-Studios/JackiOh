@@ -106,7 +106,7 @@ export type RequestOptions = {
   token?: string | null;
   body?: unknown;
   signal?: AbortSignal;
-  /** An `Idempotency-Key`: a spend's (R2124000, `spendRequest` below) or a puzzle try's (R9529000). */
+  /** An `Idempotency-Key`: a spend's (R2124000, `spendRequest` below), a puzzle try's (R9529000) or a daily seek's (R9566000). */
   idempotencyKey?: string;
   /**
    * The request outlives the page (`fetch`'s `keepalive`): a held deletion sent as the page goes away
@@ -262,8 +262,8 @@ async function sharedGet<T>(path: string, token: string | null | undefined, oute
 /**
  * One request: the parsed body on 2xx, else `ApiRequestError`, so no caller checks `response.ok`. A `GET`
  * shares a read of the same path and token that is already out (R3206000); anything else is sent as it
- * is and never shared. A request with an `Idempotency-Key` (a spend, R2124000, or a puzzle try, R9529000)
- * counts as a write once it settles, answer or refusal: one that failed may still have run, so a read out
+ * is and never shared. A request with an `Idempotency-Key` (a spend, R2124000, a puzzle try, R9529000, or a
+ * daily seek, R9566000) counts as a write once it settles, answer or refusal: one that failed may still have run, so a read out
  * beside it is not kept. Any other write counts only when its caller folds, remembers or drops a kept read.
  */
 export function apiRequest<T>(path: string, options: RequestOptions = {}): Promise<T> {
@@ -324,6 +324,11 @@ const FIRST_SERVER_ERROR_STATUS = 500;
 /** R2378000: ran nothing (a spend past the ones waiting their turn, or R109's limit). */
 const RAN_NOTHING_STATUS = 429;
 
+/** Whether a failed press was answered, so the next press mints a key: a timeout, a server error and a 429 are no answer. */
+export function endsPress(cause: unknown): boolean {
+  return cause instanceof ApiRequestError && cause.status < FIRST_SERVER_ERROR_STATUS && cause.status !== RAN_NOTHING_STATUS;
+}
+
 const unansweredKeys = new Map<string, string>();
 
 function spendRequest<T>(path: string, token: string, body: unknown): Promise<T> {
@@ -336,13 +341,7 @@ function spendRequest<T>(path: string, token: string, body: unknown): Promise<T>
       unansweredKeys.delete(press);
       return answer;
     } catch (cause) {
-      if (
-        cause instanceof ApiRequestError &&
-        cause.status < FIRST_SERVER_ERROR_STATUS &&
-        cause.status !== RAN_NOTHING_STATUS
-      ) {
-        unansweredKeys.delete(press);
-      }
+      if (endsPress(cause)) unansweredKeys.delete(press);
       throw cause;
     }
   });

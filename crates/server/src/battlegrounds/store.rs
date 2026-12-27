@@ -1,4 +1,4 @@
-//! `public.battlegrounds_games` and `public.battlegrounds_seats` (migrations 0132, 0135), on Postgres and in the
+//! `public.battlegrounds_games` and `public.battlegrounds_seats` (migrations 0132, 0136), on Postgres and in the
 //! fake. The queue's and the ratings' tables are `ranked_store`'s.
 
 use crate::battlegrounds::lobby_store::{BgLobby, remove_lobby_seats};
@@ -144,7 +144,7 @@ pub fn refuse_live_seat(tables: &BgTables, profile_id: &str) -> StoreResult<()> 
     }
 }
 
-/// `on delete set null` for the game seats, and the cascades of 0133 (its lobby seat) and 0135 (its rating and
+/// `on delete set null` for the game seats, and the cascades of 0133 (its lobby seat) and 0136 (its rating and
 /// its ticket).
 pub fn remove_rows(tables: &mut BgTables, profile_id: &str) {
     tables.ratings.retain(|row| row.profile_id != profile_id);
