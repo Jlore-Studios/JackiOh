@@ -34696,6 +34696,21 @@
         "why": "No hard line holds: no engine rules, AI, cross-crate design or migration; it rewords seven cards, extends one test list and updates notes, 17 files in all"
       },
       "failures": 0,
+      "file_wait": {
+        "behind": [
+          9490,
+          9475
+        ],
+        "building": [],
+        "ends": "2026-12-27T06:04:54Z",
+        "paths": [
+          "crates/cards/catalog.json",
+          "crates/cards/card-text.yaml",
+          "crates/cards/chinese.json",
+          "spec/07-tokens.md"
+        ],
+        "since": "2026-12-27T04:04:54Z"
+      },
       "forced": false,
       "handoff": {
         "at": "2026-12-27T03:24:38Z",
