@@ -35818,6 +35818,8 @@
       }
     },
     "9536": {
+      "action": "review",
+      "asks": [],
       "difficulty": "hard",
       "failures": 0,
       "feedback_since": "2026-12-27T04:33:23Z",
@@ -35831,8 +35833,13 @@
         "trail": "- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9517; head -20 .bot-notes.md; sed -n 18,80p crates/ai/src/evaluate.rs; grep -n \\\"fn is_carried\\\" -A12 crates/engine/src/zones.rs; sed -n 105,130p cra\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9517; (time cargo build --release -p jackioh-tools) 2>&1 | tail -5\", \"timeout\": 600000}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9517; cp target/release/jackioh /tmp/control-jackioh\\nsed -n 214,222p crates/engine/src/giga.rs; grep -n \\\"derive\\\" -A3 crates/engine/src/zones.rs | \u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9517; echo \\\"T=$CARGO_TARGET_DIR\\\"; cargo metadata --no-deps --format-version 1 | python3 -c \\\"import json,sys;print(json.load(sys.stdin)['target_dir\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9517; sed -i 's/^ allured_share: 1.5,/ allured_share: 1.0,/' crates/ai/src/config.rs; (time cargo build --release -p jackioh-tools) 2>&1 | tail -4; D\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9517; grep -n \\\"^ use\\\\|^ }\\\" crates/ai/tests/ai/evaluate.rs | sed -n 1,3p; grep -n \\\"^mod \\\\|^}\\\" crates/ai/tests/ai/evaluate.rs | tail -12; sed -n \u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9517; cat spec/rulings/R9487000.md | head -12; cat spec/pending/9319.md 2>/dev/null; ls spec/pending | head -4; cat spec/pending/$(ls spec/pending | \u2026\n- said: The wait blocked on the two release builds, so from here I'll leave them in the background and write the docs meanwhile.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9517; head -c 3000 /tmp/claude-1001/-home-runner-work--temp-work-item-9517/507e162e-6876-4817-947d-52da1da93017/tasks/bzpm3bwgn.output; cat /tmp/clau\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9517; sed -n 21p spec/09-architecture/9.9-practice-ai.md | tail -c 1500; echo; sed -n 21p spec/09-architecture/9.9-practice-ai.md | grep -o \\\".\\\\{200\u2026\n- said: Both arms are built. I'll time a few forced games on each, using 2 threads per arm, so I can fix the screen's size before running it.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9517; mkdir -p /tmp/screen; for a in 1.0 1.5; do (s=$(date +%s); RAYON_NUM_THREADS=2 /tmp/jackioh-$a stats --force vainglorious-036 --from 100001 --g\u2026\n- said: A forced game takes about 16 to 30 s on two threads. I'm fixing the screen at 80 games per arm, games 1 to 80, before running it. The tests go first so they get the cores.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9517; echo \\\"- screen size fixed: stats --force vainglorious-036, games 1-80 per arm, no extension\\\" >> .bot-notes.md; (time cargo test -p jackioh-ai\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9517; for a in 1.0 1.5; do nohup env RAYON_NUM_THREADS=2 nice -n 5 /tmp/jackioh-$a stats --force vainglorious-036 --from 1 --games 80 --out /tmp/scre\u2026\n- said: All 26 pass. Next, side by side in the background: the full `ai` integration binary (already built, run from a copy), and the busy scenes rebuilt at 0.5 and then 1.0. I'll write the docs meanwhile.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9517; cp /home/runner/work/JackiOh/JackiOh/target/debug/deps/ai-1ce183c9e5dd0b3e /tmp/ai-suite-15\\n(cd crates/ai && /tmp/ai-suite-15 > /tmp/suite15.l\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9517; cat > /tmp/d.py <<'E'\\np='spec/09-architecture/9.9-practice-ai.md'; s=open(p).read()\\nk=\\\"A Dormant card on the board ([[\\u00a76.1]]) counts as\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9517; for c in \\\"spec check\\\" \\\"comments check\\\" \\\"patches check\\\" \\\"catalog check\\\"; do echo \\\"== $c\\\"; /tmp/jackioh-1.5 $c 2>&1 | tail -6; done; ca\u2026\n- said: The rulings, comments, patches, catalog and format checks all pass. The background jobs will report when they finish.\n- Bash: {\"command\": \"cat >> /home/runner/work/_temp/work/item-9517/.bot-notes.md <<'E'\\n- 26 targeted ai tests green at 1.5; docs, ruling, pending written; spec/comments/patches/catalog checks ok. Running in\u2026\n- said: The checks are running in the background: the full AI suite, the two scenes at 0.5 and 1.0, and the 80-game screen. I'll pick this up as they report.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9517; date; cut -c1-300 /tmp/claude-1001/-home-runner-work--temp-work-item-9517/507e162e-6876-4817-947d-52da1da93017/tasks/bxt70334s.output; grep \\\"F\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9517; echo \\\"- FOUND: both busy scenes pass at 0.5 too, so they prove nothing; probing a grid (temporary test zz_probe in vg_wave2_13_40.rs, remove i\u2026\n- said: The probe is running at all three values, and the screen continues beside it. I'll pick scenes once it reports.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9517; date; tail -8 /tmp/claude-1001/-home-runner-work--temp-work-item-9517/507e162e-6876-4817-947d-52da1da93017/tasks/bwff4dy30.output\\npython3 - <<\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9517; cp /tmp/vg_clean.rs crates/ai/tests/ai/vg_wave2_13_40.rs\\npython3 - <<'E'\\np='crates/ai/tests/ai/vg_wave2_13_40.rs'; s=open(p).read()\\ni=s.inde\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9517; rm -r /tmp/screen\\npython3 - <<'E'\\np='crates/ai/src/config.rs'; s=open(p).read()\\ns=s.replace(\\\" // R9517000: SCREEN\\\\n\\\",''' // R9517000: thr\u2026\n- said: The closing checks are running in the background. I'll report when they finish.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9517; date; tail -40 /tmp/claude-1001/-home-runner-work--temp-work-item-9517/507e162e-6876-4817-947d-52da1da93017/tasks/bcu9z2q7o.output; grep -n \\\"a\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the AI counts a Unit it is about to steal as a gain, so it plays Tanyay and K-Pop Fanatic on busy turns\"} --> ## What changed - **The price of a steal.** The AI's evaluation now prices a pending Allure apart from a pending destroy. A Unit a side has All\u2026"
       },
       "issue": 9517,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
+      "pending_request": false,
+      "provider": "claude-8",
       "queued_at": "2026-12-27T06:05:15Z",
+      "run_id": "pending:3fee2520-1798352810",
+      "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
         "artifact": 17957924450,
@@ -35850,6 +35857,9 @@
         "provider": "claude-4",
         "run": "52057348553"
       },
+      "started_at": "2026-12-27T06:27:32Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -35999,9 +36009,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-27T06:26:36Z",
+    "at": "2026-12-27T06:27:32Z",
     "url": "",
-    "what": "review #9501 on claude-1"
+    "what": "review #9536 on claude-8"
   },
   "last_sweep": {
     "at": "2026-12-27T06:15:28Z",
