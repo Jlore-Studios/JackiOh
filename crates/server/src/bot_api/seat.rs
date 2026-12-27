@@ -15,7 +15,7 @@ use jackioh_shared::bot_conduct::{BotPlayMode, BotStanding, admits};
 
 use super::people_store::PeopleSeatKind;
 
-use crate::actor::ws_server::{UpgradeFailure, WS_CLOSE};
+use crate::actor::ws_server::{AddressSlot, UpgradeFailure, WS_CLOSE, count_signed_in};
 use crate::api::http::{ApiErrorCode, assert_active, count_bot_upgrade};
 use crate::app::App;
 use crate::db::store::Profile;
@@ -145,13 +145,14 @@ pub fn seat_refusal(
     }
 }
 
-/// R7859004: the account and driver behind a bot upgrade's token (4401, 4429 or 4403 when refused). Never
-/// refreshes the owner's presence.
+/// R7859004: the account and driver behind a bot upgrade's token (4401, 4429 or 4403 when refused), its
+/// socket counted against that account (R9577000). Never refreshes the owner's presence.
 pub(crate) async fn authenticate_bot_upgrade(
     app: &Arc<App>,
     presented: &str,
     address: &str,
     path: &str,
+    slot: Option<&mut AddressSlot>,
 ) -> Result<(Profile, SeatDriver), UpgradeFailure> {
     let started = tokio::time::Instant::now();
     let hashed = crate::api::crypto::hashes_for_pepper(&app.env.code_pepper).ip(address);
@@ -171,6 +172,7 @@ pub(crate) async fn authenticate_bot_upgrade(
         }
     })?;
     assert_active(&caller.profile).map_err(|error| UpgradeFailure::api(&error))?;
+    count_signed_in(slot, &caller.profile.id, path)?;
     let (standing, arena_games) = super::conduct::admission(app, &token.id, crate::api::http::now_ms())
         .await
         .map_err(|error| UpgradeFailure::Threw(error.to_string()))?

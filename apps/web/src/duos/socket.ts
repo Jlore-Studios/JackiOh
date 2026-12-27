@@ -36,6 +36,7 @@ import {
   pageWake,
   parseAckErrorFrame,
   parseLegalList,
+  rateLimitPatch,
   socketUrlFor,
   unconfirmedPatch,
   type SocketFactory,
@@ -173,6 +174,8 @@ export type DuosSnapshot = {
   forecast: CombatForecast | null;
   error: string | null;
   errorCode: string | null;
+  /** R9577000: the words of the last 4429 close, until a view arrives; else null. */
+  rateLimited: string | null;
   clock: DuosClockReading | null;
   /** B37: whether the teammate's socket is up, and whether the AI is playing their seat meanwhile. */
   teammate: { connected: boolean; aiPlaying: boolean } | null;
@@ -222,6 +225,7 @@ const INITIAL: DuosSnapshot = {
   forecast: null,
   error: null,
   errorCode: null,
+  rateLimited: null,
   clock: null,
   teammate: null,
   pings: [],
@@ -299,6 +303,7 @@ export function createDuosClient(options: DuosClientOptions): DuosClient {
         if (fresh) backoff.reset();
         patch({
           view: frame.view,
+          rateLimited: null,
           // A view without `legal` does not blank an earlier legal-action list.
           ...(frame.legal === null ? {} : { legal: frame.legal }),
           jloreCapped: frame.jloreCapped,
@@ -426,7 +431,7 @@ export function createDuosClient(options: DuosClientOptions): DuosClient {
         return;
       }
       // R6914000: a drop with an action unanswered says it may not have gone through.
-      patch({ connection: "reconnecting", ...unconfirmedPatch(pending) });
+      patch({ connection: "reconnecting", ...rateLimitPatch(event), ...unconfirmedPatch(pending) });
       backoff.schedule();
     };
   }

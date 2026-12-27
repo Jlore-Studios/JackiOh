@@ -409,7 +409,7 @@ R190's, hashed.
 | `GET` and `POST /api/daily/unsubscribe?token=` | a UUID v4 token, 122 bits | none (an open route) | the general `API_REQUESTS_PER_MINUTE` | one; only the first `token` is read | `r4008000_the_unsubscribe_link_is_…`, `r4008000_an_unsubscribe_request_reads_one_token` |
 | `POST /api/friends/requests` | a `name#tag` | `FRIEND_REQUESTS_PER_HOUR` (R4008001) | `FRIEND_REQUESTS_PER_ADDRESS_PER_HOUR` (R4008001) | one; an array is 400 | `r4008001_…` |
 | The code doors: `POST /api/rooms/:code/join`, `DELETE /api/rooms/:code`, `GET`, `POST …/join` and `DELETE /api/duos/rooms/:code`, `GET /api/lobbies/:code`, `POST /api/lobbies/:code/enter`, `GET /api/battlegrounds/lobbies/:code`, `POST /api/battlegrounds/lobbies/:code/join` | a room's, co-op room's or lobby's code, 30 bits | `CODE_TRIES_PER_ACCOUNT_PER_HOUR` distinct codes tried, right or wrong, in `CODE_TRY_WINDOW_SECONDS`, claimed before the answer; joining your own room, or entering a lobby you are a member of, claims nothing (R7618000); then every lookup is 429 | `CODE_TRIES_PER_ADDRESS_PER_HOUR`, the same | one, the path's | `r4008000_…` rooms, at once, right code, doors, address, people, Battlegrounds lobbies; `r7618000_…` own joins, another code |
-| Socket frames (`/ws/match`, `/ws/duos`, `/ws/battlegrounds`, `/ws/watch`, `/ws/social`) | nothing guessable: `hello` ignores `token`, `matchId` and `roomCode`, `joinRoom` is `malformed`, a watcher's `hello {matchId, friendId}` needs a friend (UUIDs), an action is one a frame at `MATCH_ACTIONS_PER_SECOND` | n/a | the upgrade is one `API_REQUESTS_PER_MINUTE` request (R2478000), and `WS_MAX_CONNECTIONS_PER_ADDRESS` | one | `r4008000_no_socket_frame_carries_a_code_or_checks_one` |
+| Socket frames (`/ws/match`, `/ws/duos`, `/ws/battlegrounds`, `/ws/watch`, `/ws/social`) | nothing guessable: `hello` ignores `token`, `matchId` and `roomCode`, `joinRoom` is `malformed`, a watcher's `hello {matchId, friendId}` needs a friend (UUIDs), an action is one a frame at `MATCH_ACTIONS_PER_SECOND` | n/a | the upgrade is one `API_REQUESTS_PER_MINUTE` request (R2478000); `WS_UNSIGNED_CONNECTIONS_PER_ADDRESS`, then `WS_MAX_CONNECTIONS_PER_ACCOUNT` and `WS_MAX_CONNECTIONS_PER_ADDRESS` signed in (R9577000) | one | `r4008000_no_socket_frame_carries_a_code_or_checks_one` |
 
 Left out: a UUID id (122 bits, and ownership-checked, so a wrong one is 404 as an unknown one is); the auth provider's sign-in, sign-up, reset, email
 confirmation and authenticator code (the provider's own dashboard limits, not this crate's); and the e2e-only `/api/auth/signin`.
@@ -488,8 +488,16 @@ tick with `MATCH_OVER_CLOSE_CODE` (4411), and its actor goes; the co-op sweep do
 game's end (R3694000).
 An upgrade whose token verifies counts as one request against its account's `API_REQUESTS_PER_MINUTE`;
 one past it gets the `forbidden` frame and close 4429, which the match and co-op clients retry on their backoff
-(the watch page takes the frame as a refusal; R2478000), and `/ws/duos`, `/ws/watch` and `/ws/social` count
-the same way.
+(the watch page retries it within its attempt bound, R8491000; R2478000), and `/ws/duos`, `/ws/watch` and
+`/ws/social` count the same way.
+Sockets are capped too (R9577000, `actor::ws_server`), on every socket path. Until it signs in, a socket
+counts against its address alone: past `WS_UNSIGNED_CONNECTIONS_PER_ADDRESS` the upgrade is 429 before the
+handshake is read. Signing in moves it to its account's and its address's signed-in counts: past
+`WS_MAX_CONNECTIONS_PER_ACCOUNT` or `WS_MAX_CONNECTIONS_PER_ADDRESS` it gets one `forbidden` frame saying
+which and close 4429, before any attach, so the seated socket keeps the seat. The first is small; the
+second is far above a school's or a mobile carrier's players, who share one address. A socket counts until
+its connection ends, so a closed one whose peer never answers still holds its place for up to
+`WS_CLOSE_HANDSHAKE_TIMEOUT_SECONDS`.
 The pump pings every `WS_PING_INTERVAL_SECONDS` and drops a socket that has sent no frame for
 `WS_IDLE_TIMEOUT_SECONDS`, which starts its seat's grace; a socket's outgoing queue holds
 `WS_OUTBOX_MAX_FRAMES` frames, and the one that overflows it is closed (R1441).
@@ -796,7 +804,8 @@ the upgrade checked, without counting a request: a token the auth no longer veri
 ended, R194) or a profile gone is closed with 4401 "sign in first", an account banned meanwhile with 4403 and the
 gate's words. An account holds at most `SOCIAL_SOCKETS_PER_ACCOUNT` social sockets (the next is refused with
 4403 "too many open tabs"), and an address's social sockets are counted apart from its match, co-op and watch
-sockets, each against `WS_MAX_CONNECTIONS_PER_ADDRESS`, so idle tabs never take a game's socket's room.
+sockets, each against `WS_UNSIGNED_CONNECTIONS_PER_ADDRESS` and `WS_MAX_CONNECTIONS_PER_ADDRESS` (R9577000),
+so idle tabs never take a game's socket's room. They do not count toward `WS_MAX_CONNECTIONS_PER_ACCOUNT`.
 
 ## Card statistics (§9.11, R376–R378, R1044000, R1044001, R1994000)
 

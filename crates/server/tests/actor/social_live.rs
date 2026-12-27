@@ -12,7 +12,9 @@ use serde_json::{Value, json};
 
 use jackioh_engine::testkit::clear_overrides;
 use jackioh_run::puzzle::Tier;
-use jackioh_server::actor::ws_server::{SOCIAL_PATH, WATCH_PATH, WS_CLOSE, WS_SUBPROTOCOL, bearer_protocol};
+use jackioh_server::actor::ws_server::{
+    SOCIAL_PATH, WATCH_PATH, WS_CLOSE, WS_PATH, WS_SUBPROTOCOL, bearer_protocol,
+};
 use jackioh_server::api::http::account_key;
 use jackioh_server::app::{App, now_ms};
 use jackioh_server::bot_api::people_store::BotChallengeRow;
@@ -626,8 +628,9 @@ mod r3214000_the_connection_limits {
     async fn r3214000_social_sockets_count_apart_per_address_and_leave_other_slots_free() {
         let app = empty_test_app().await;
         let accounts_needed = WS_MAX_CONNECTIONS_PER_ADDRESS.div_ceil(SOCIAL_SOCKETS_PER_ACCOUNT);
+        // One more account than fills the address, so the last is refused for the address alone.
         let mut accounts = Vec::new();
-        for n in 0..accounts_needed {
+        for n in 0..=accounts_needed {
             let n = u32::try_from(n).expect("a few accounts") + 1;
             accounts.push(account(&app, n, "Ana").await);
         }
@@ -637,9 +640,18 @@ mod r3214000_the_connection_limits {
             held.push(connected(&served, &accounts[k / SOCIAL_SOCKETS_PER_ACCOUNT]).await);
         }
 
+        let past = served.connect(SOCIAL_PATH, &accounts[accounts_needed].token).await;
+        let (frame, close) = refusal(&past).await;
+        assert_eq!(
+            frame["message"],
+            "too many players on your network are connected; waiting for a free place"
+        );
+        assert_eq!(close, Some(WS_CLOSE.rate_limited));
+        // Match, co-op and watch sockets of an address are counted apart, so idle tabs take none: a match
+        // socket is signed in and counted, and refused only for having no match.
+        let game = served.connect(WS_PATH, &accounts[0].token).await;
+        assert_eq!(refusal(&game).await.1, Some(WS_CLOSE.not_found));
         let protocols = [WS_SUBPROTOCOL, &bearer_protocol(&accounts[0].token)];
-        assert_eq!(served.upgrade_status(SOCIAL_PATH, &protocols).await, 429);
-        // Match, co-op and watch sockets of an address are counted apart, so idle tabs take none.
         assert_eq!(served.upgrade_status(WATCH_PATH, &protocols).await, 101);
         assert!(held.iter().all(|client| client.close_code().is_none()));
     }

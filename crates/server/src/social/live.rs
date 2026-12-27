@@ -54,7 +54,9 @@ use tokio::sync::{oneshot, watch};
 use crate::actor::contracts::SocketHandlers;
 use crate::actor::guard::{CLOSE_POLICY_VIOLATED, SeatGuard};
 use crate::actor::protocol::{SocketErrorCode, encode, error_message};
-use crate::actor::ws_server::{SOCIAL_PATH, Socket, UpgradeFailure, WS_CLOSE, authenticate_upgrade};
+use crate::actor::ws_server::{
+    AddressSlot, SOCIAL_PATH, Socket, UpgradeFailure, WS_CLOSE, authenticate_upgrade,
+};
 use crate::api::http::{ApiError, SOCKET_METHOD, assert_active, lock};
 use crate::app::{App, now_ms};
 use crate::config::{SOCIAL_READS_AT_ONCE, SOCIAL_SESSION_CHECK_SECONDS, SOCIAL_SOCKETS_PER_ACCOUNT};
@@ -468,11 +470,23 @@ pub fn send_notification(app: &App, to: &str, notification: &Value) {
     send_to(app, to, &frame);
 }
 
+/// Serves a social socket no listener counts.
 pub async fn serve(app: &Arc<App>, socket: &Socket, token: Option<String>) -> Option<Arc<LiveSocket>> {
+    serve_counted(app, socket, token, None).await
+}
+
+/// R3214000: signs the socket in, adds it to its account's sockets, sends `social` and checks its session
+/// from then on. `slot` is its connection count (R9577000).
+pub(crate) async fn serve_counted(
+    app: &Arc<App>,
+    socket: &Socket,
+    token: Option<String>,
+    slot: Option<&mut AddressSlot>,
+) -> Option<Arc<LiveSocket>> {
     if !socket.is_open() {
         return None;
     }
-    let profile = match authenticate_upgrade(app, token.clone(), SOCIAL_PATH).await {
+    let profile = match authenticate_upgrade(app, token.clone(), SOCIAL_PATH, slot).await {
         Ok(profile) => profile,
         Err(failure) => {
             refuse_for(app, socket, failure);

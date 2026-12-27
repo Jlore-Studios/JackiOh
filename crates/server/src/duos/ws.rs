@@ -14,7 +14,9 @@ use jackioh_engine::wire::DuosSeat;
 
 use crate::actor::guard;
 use crate::actor::protocol::SocketErrorCode;
-use crate::actor::ws_server::{Socket, UpgradeFailure, WS_CLOSE, WS_DUOS_PATH, authenticate_upgrade};
+use crate::actor::ws_server::{
+    AddressSlot, Socket, UpgradeFailure, WS_CLOSE, WS_DUOS_PATH, authenticate_upgrade,
+};
 use crate::api::http::SOCKET_METHOD;
 use crate::app::App;
 use crate::duos::live_match_of;
@@ -45,10 +47,11 @@ async fn attach_socket(
     gate: &HelloGate,
     token: Option<String>,
     query_match_id: Option<String>,
+    slot: Option<&mut AddressSlot>,
 ) -> Result<DuosSeat, UpgradeFailure> {
     // The token's profile, active (§9.4), as `/ws/match` authenticates; an empty token is no token.
     let token = token.filter(|token| !token.is_empty());
-    let profile = authenticate_upgrade(app, token, WS_DUOS_PATH).await?;
+    let profile = authenticate_upgrade(app, token, WS_DUOS_PATH, slot).await?;
     let Some(asked) = gate.0.wait().await else {
         return Err(UpgradeFailure::refused(
             WS_CLOSE.forbidden,
@@ -78,18 +81,19 @@ async fn attach_socket(
 }
 
 /// B35: authenticates an upgraded `/ws/duos` socket, waits for its hello and hands it to the actor.
-pub async fn handle_duos_socket(
+pub(crate) async fn handle_duos_socket(
     app: &Arc<App>,
     socket: &Socket,
     gate: HelloGate,
     token: Option<String>,
     query_match_id: Option<String>,
+    slot: Option<&mut AddressSlot>,
 ) {
     let refuse = |code: u16, message: &str| {
         socket.send(encode(&error_message(SocketErrorCode::Forbidden, message, None)));
         socket.close(Some(code), Some(message));
     };
-    match attach_socket(app, socket, &gate, token, query_match_id).await {
+    match attach_socket(app, socket, &gate, token, query_match_id, slot).await {
         Ok(_) => app.route_health.answered(SOCKET_METHOD, WS_DUOS_PATH),
         Err(UpgradeFailure::Refused { code, message }) => {
             app.route_health.answered(SOCKET_METHOD, WS_DUOS_PATH);

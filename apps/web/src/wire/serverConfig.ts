@@ -152,6 +152,7 @@ export const USERNAME_MIN_LENGTH = 2;
 export const USERNAME_PREVIEW_DEBOUNCE_MS = 400;
 export const WS_CLOSE_FORBIDDEN = 4403;
 export const WS_CLOSE_NOT_FOUND = 4404;
+export const WS_CLOSE_RATE_LIMITED = 4429;
 export const WS_CLOSE_UNAUTHORIZED = 4401;
 export const WS_PING_INTERVAL_SECONDS = 15;
 export const XP_WIN_BONUS = 600;

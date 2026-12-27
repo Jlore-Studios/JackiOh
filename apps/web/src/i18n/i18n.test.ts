@@ -600,6 +600,10 @@ describe("R711000 internationalisation and reader language", () => {
     // in place of the run's id where it is drawn (#9310). A reworded one falls back to English.
     const REFUSALS: Record<string, readonly string[]> = {
       "api/http.rs": ["a new server is taking over; try again"],
+      "actor/ws_server.rs": [
+        "your account has too many games open; close one to connect this one",
+        "too many players on your network are connected; waiting for a free place",
+      ],
       "social/friends.rs": [
         "too many friend requests; try again later",
         "no player has that username",

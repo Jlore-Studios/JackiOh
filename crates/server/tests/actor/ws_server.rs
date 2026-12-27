@@ -17,7 +17,8 @@ use jackioh_server::actor::protocol::MAX_FRAME_BYTES;
 use jackioh_server::actor::ws_server::{WS_CLOSE, WS_PATH, WS_SUBPROTOCOL, bearer_protocol};
 use jackioh_server::app::{App, router};
 use jackioh_server::config::{
-    API_REQUESTS_PER_MINUTE, WATCH_HELLO_INTERVAL_MS, WS_MAX_CONNECTIONS_PER_ADDRESS,
+    API_REQUESTS_PER_MINUTE, WATCH_HELLO_INTERVAL_MS, WS_MAX_CONNECTIONS_PER_ACCOUNT,
+    WS_UNSIGNED_CONNECTIONS_PER_ADDRESS,
 };
 
 use crate::support::deps::{add_user, call, fake_auth, test_app};
@@ -29,8 +30,8 @@ use crate::support::store::{fake, from, record_calls};
 /// I/O, so tokio's clock is not paused.
 const READ_TIMEOUT: Duration = Duration::from_secs(5);
 
-/// The per-address count may be process-wide, so this file's tests run one at a time: each opens up
-/// to the cap from 127.0.0.1.
+/// The per-address count may be process-wide, so this file's tests run one at a time: some open up
+/// to a cap from 127.0.0.1.
 static SERIAL: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
 
 fn deck_size() -> usize {
@@ -354,42 +355,112 @@ mod a_frame_is_capped_before_it_is_buffered {
     }
 }
 
+/// What an account past its connection cap is told (R9577000).
+const TOO_MANY_FOR_ACCOUNT: &str = "your account has too many games open; close one to connect this one";
+
+/// Opens `token`'s account's sockets for `match-1` up to its cap. Each takes the seat from the one before
+/// (R3767000), and none of those replaced answers its close, so every one stays counted (R9577000).
+async fn fill_account(port: u16, token: &str) -> Vec<Client> {
+    let mut held = Vec::new();
+    for _ in 0..WS_MAX_CONNECTIONS_PER_ACCOUNT {
+        let mut client = open_as(port, "match-1", token).await.open();
+        client.first_view().await;
+        held.push(client);
+    }
+    held
+}
+
+/// The one `forbidden` frame and 4429 a socket past its account's cap gets.
+async fn assert_refused_for_the_account(client: &mut Client) {
+    let refusal = client.next_message(READ_TIMEOUT).await.expect("an error frame before the close");
+    assert_eq!(refusal["type"], "error");
+    assert_eq!(refusal["code"], "forbidden");
+    assert_eq!(refusal["message"], TOO_MANY_FOR_ACCOUNT);
+    assert_eq!(client.close_code().await, WS_CLOSE.rate_limited);
+    assert_eq!(WS_CLOSE.rate_limited, 4429);
+}
+
 mod sockets_per_client_address {
     use super::*;
 
     #[tokio::test]
-    async fn refuses_the_upgrade_past_the_cap_with_429_and_frees_the_slot_when_a_socket_closes() {
+    async fn r9577000_fifty_accounts_on_one_address_all_get_their_first_view() {
         let _serial = SERIAL.lock().await;
-        let cap = WS_MAX_CONNECTIONS_PER_ADDRESS;
-        // Every socket is its own account's, so the registry replaces none: `cap` live sockets from
-        // one address, two seats a match.
-        let (listening, tokens) = listen_with(cap.div_ceil(2)).await;
+        let (listening, tokens) = listen_with(25).await;
+        assert_eq!(tokens.len(), 50);
+        let port = listening.port;
+        let mut opening = tokio::task::JoinSet::new();
+        for (k, token) in tokens.into_iter().enumerate() {
+            opening.spawn(async move {
+                let match_id = format!("match-{}", k / 2 + 1);
+                let mut client = open_as(port, &match_id, &token).await.open();
+                let viewer = client.first_view().await["viewer"].clone();
+                (client, viewer, if k % 2 == 0 { "p1" } else { "p2" })
+            });
+        }
+        // Every socket is held until the last has its view.
+        let seated = opening.join_all().await;
+        assert_eq!(seated.len(), 50);
+        for (_client, viewer, seat) in &seated {
+            assert_eq!(viewer, seat);
+        }
+    }
+
+    #[tokio::test]
+    async fn r9577000_one_account_past_its_cap_is_closed_with_4429_and_keeps_its_seat() {
+        let _serial = SERIAL.lock().await;
+        let (listening, tokens) = listen_with(1).await;
+        let mut held = fill_account(listening.port, &tokens[0]).await;
+
+        let mut past = open_as(listening.port, "match-1", &tokens[0]).await.open();
+        assert_refused_for_the_account(&mut past).await;
+        // The refused socket never attached: the seated one is still there, and the other seat's
+        // account has a count of its own.
+        let seated = held.last_mut().expect("the seated socket");
+        assert!(seated.still_open_after(Duration::from_millis(200)).await);
+        let mut other = open_as(listening.port, "match-1", &tokens[1]).await.open();
+        assert_eq!(other.first_view().await["viewer"], "p2");
+
+        // A socket that ends frees its place.
+        drop(held.remove(0));
+        for _ in 0..50 {
+            let mut again = open_as(listening.port, "match-1", &tokens[0]).await.open();
+            let message = again.next_message(READ_TIMEOUT).await.expect("a view or a refusal");
+            if message["type"] != "error" {
+                again.first_view().await;
+                return;
+            }
+            tokio::time::sleep(Duration::from_millis(20)).await;
+        }
+        panic!("the account's place was never freed");
+    }
+
+    #[tokio::test]
+    async fn r9577000_unsigned_handshakes_past_the_cap_are_429_and_a_closed_one_frees_its_place() {
+        let _serial = SERIAL.lock().await;
+        let (listening, token) = listen().await;
+        let bad = bearer_protocol("not-a-token");
+        // Refused sockets whose peer never answers the close stay unsigned and counted.
         let mut held = Vec::new();
-        for (k, token) in tokens.iter().enumerate().take(cap) {
-            let match_id = format!("match-{}", k / 2 + 1);
-            let mut client = open_as(listening.port, &match_id, token).await.open();
-            client.first_view().await;
-            held.push(client);
+        for _ in 0..WS_UNSIGNED_CONNECTIONS_PER_ADDRESS {
+            held.push(open(listening.port, &query("match-1"), &[WS_SUBPROTOCOL, &bad]).await.open());
         }
 
-        let third = open_as(listening.port, "match-1", &tokens[0]).await;
-        assert_eq!(third.refused_status(), 429);
+        let past = open_as(listening.port, "match-1", &token).await;
+        assert_eq!(past.refused_status(), 429);
 
         let mut first = held.remove(0);
         first.close().await;
-        let mut fourth = open_when_free(
-            listening.port,
-            &query("match-1"),
-            &[WS_SUBPROTOCOL, &bearer_protocol(&tokens[0])],
-        )
-        .await;
-        assert_eq!(fourth.first_view().await["viewer"], "p1");
+        let mut next =
+            open_when_free(listening.port, &query("match-1"), &[WS_SUBPROTOCOL, &bearer_protocol(&token)])
+                .await;
+        assert_eq!(next.first_view().await["viewer"], "p1");
     }
 
     #[tokio::test]
     async fn counts_a_socket_refused_for_a_bad_token_only_until_it_closes() {
         let _serial = SERIAL.lock().await;
-        let cap = WS_MAX_CONNECTIONS_PER_ADDRESS;
+        let cap = WS_UNSIGNED_CONNECTIONS_PER_ADDRESS;
         let (listening, _token) = listen().await;
         // More refused sockets than the cap in turn: each holds its slot only until it closes.
         for _ in 0..=cap {
@@ -1078,35 +1149,25 @@ mod upgrade_scopes_are_per_app_and_released {
     #[tokio::test]
     async fn sequential_apps_never_share_counts() {
         let _serial = SERIAL.lock().await;
-        let cap = WS_MAX_CONNECTIONS_PER_ADDRESS;
-        let (first, tokens) = seed_matches(cap.div_ceil(2)).await;
+        let (first, tokens) = seed_matches(1).await;
         let first_scope = first.upgrade_scope;
         let listening = listen_on(&first).await;
-        let mut held = Vec::new();
-        for (k, token) in tokens.iter().enumerate().take(cap) {
-            let match_id = format!("match-{}", k / 2 + 1);
-            let mut client = open_as(listening.port, &match_id, token).await.open();
-            client.first_view().await;
-            held.push(client);
-        }
-        assert_eq!(open_as(listening.port, "match-1", &tokens[0]).await.refused_status(), 429);
+        let held = fill_account(listening.port, &tokens[0]).await;
+        let mut past = open_as(listening.port, "match-1", &tokens[0]).await.open();
+        assert_refused_for_the_account(&mut past).await;
 
+        drop(past);
         drop(held);
         scope_released(first_scope).await;
         drop(listening);
         drop(first);
 
-        let (second, tokens) = seed_matches(cap.div_ceil(2)).await;
+        // The same account ids in a second app have their whole cap.
+        let (second, tokens) = seed_matches(1).await;
         assert_ne!(second.upgrade_scope, first_scope, "scopes are never recycled");
         assert!(!live_upgrade_scopes().contains(&second.upgrade_scope));
         let listening = listen_on(&second).await;
-        let mut held = Vec::new();
-        for (k, token) in tokens.iter().enumerate().take(cap) {
-            let match_id = format!("match-{}", k / 2 + 1);
-            let mut client = open_as(listening.port, &match_id, token).await.open();
-            client.first_view().await;
-            held.push(client);
-        }
+        let held = fill_account(listening.port, &tokens[0]).await;
         drop(held);
         scope_released(second.upgrade_scope).await;
     }

@@ -132,6 +132,7 @@ fn constants() -> Vec<(&'static str, Value)> {
         ("USERNAME_PREVIEW_DEBOUNCE_MS", json!(c::USERNAME_PREVIEW_DEBOUNCE_MS)),
         ("WS_CLOSE_FORBIDDEN", json!(c::WS_CLOSE_FORBIDDEN)),
         ("WS_CLOSE_NOT_FOUND", json!(c::WS_CLOSE_NOT_FOUND)),
+        ("WS_CLOSE_RATE_LIMITED", json!(c::WS_CLOSE_RATE_LIMITED)),
         ("WS_CLOSE_UNAUTHORIZED", json!(c::WS_CLOSE_UNAUTHORIZED)),
         ("WS_PING_INTERVAL_SECONDS", json!(c::WS_PING_INTERVAL_SECONDS)),
         // ---- Social: friends, presence, challenges, chat (SPEC S7) ----
@@ -285,7 +286,8 @@ fn every_name_is_listed_once() {
             + 44
             + 4
             - 74
-            + 4,
+            + 4
+            + 1,
         "the 50 names the client imported from apps/server/src/config.ts, ROOM_CODE_FORMAT (R767), the \
          four USERNAME_* hints (R1432, R1435), the three WS_* heartbeat numbers (R1441), the play \
          telemetry's retention for the privacy policy (R1442), the age screen's and terms' three \
@@ -316,7 +318,8 @@ fn every_name_is_listed_once() {
          CLIENT_ERROR_STACK_MAX_CHARS, and #4669's TOTP_CODE_FORMAT (R4669000), and #8412's WS_CLOSE_UNAUTHORIZED, WS_CLOSE_FORBIDDEN and \
          WS_CLOSE_NOT_FOUND (R148) and MATCH_VOIDED_CLOSE_CODE (R679), which the client no longer restates, \
          and the Bot API's 40 (#7863's bots page and #7864's /developers), and #8356's two puzzle numbers \
-         (R8356001, R8356002), and #8361's four Rush numbers (R8358001, R8359003)"
+         (R8356001, R8356002), and #8361's four Rush numbers (R8358001, R8359003), and #9577's \
+         WS_CLOSE_RATE_LIMITED (R9577000)"
     );
 }
 

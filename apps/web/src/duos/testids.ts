@@ -54,6 +54,8 @@ export const duosTestid = {
   reconnect: "duos-reconnect",
   /** R3767000: another tab or device took the seat before any view. */
   elsewhere: "duos-elsewhere",
+  /** R9577000: why the server turned the socket away, while no board is up and the client retries. */
+  rateLimited: "duos-rate-limited",
   /** R3767000: the button that takes the seat back, there and in the connection line. */
   playHere: "duos-play-here",
   clock: "duos-clock",

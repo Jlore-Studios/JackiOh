@@ -329,8 +329,8 @@ piece, the opening deal); a prompt opening or answered; a setting changed. A dai
 `elsewhere`); the `socket` the client holds (none, or one connecting or open); `stopped` (a deliberate
 `close()`); the backoff's `pending` step and its `retry` count; `awaitingFirstView` (a new socket's first
 view clears an older error); `refusedToken` (the token a 4401 refused, R1115000); the wake probe's
-timer (R1441); and `unanswered` (R6914000: the nonce of the last action sent that no ack or error frame has
-answered).
+timer (R1441); `unanswered` (R6914000: the nonce of the last action sent that no ack or error frame has
+answered); and the snapshot's `rateLimited` (the words of a 4429 close, until a view; R9577000).
 
 **What moves it:** `connect()` (the page's mount and its Reconnect and Play here buttons: `stopped`
 cleared, a waiting step cut short, a socket opened); `close()` (the page's unmount); `setToken` (the gate's
@@ -340,7 +340,7 @@ reconnect on the backoff, 4401, 4403 and 4404 refuse, 4410 (R679) and 4411 (R369
 shown, the network back), whose probe replaces a socket silent past `WS_PING_INTERVAL_SECONDS` that does
 not answer; and the network back (`online`) alone, which drops a waiting step, starts the steps over and
 opens a socket (R8942000). The client is a closure, never serialized; a reload starts it from nothing. Its rows are N1 to
-N22 (N for the network), never `R<n>`. The co-op client runs the same machine, and
+N24 (N for the network), never `R<n>`. The co-op client runs the same machine, and
 `apps/web/src/duos/socket.test.ts` holds its tests, the new 1001 one (N3) and N15's among them, each named
 as here with "co-op".
 
@@ -369,6 +369,7 @@ as here with "co-op".
 | N23 | two sends, the second unanswered, then an ack or an error frame naming the first, then a drop | Reachable: two moves sent quickly, the first's answer arriving before the drop (#7521, #7561) | The line is set: only an answer to the pending send clears it, and the first's answer is not one (R6914000: "until an `ack` or an `error` frame answers it") | › "R6914000 an ack for the first of two rapid sends leaves the second pending, so a drop warns", › "R6914000 an error naming the first of two rapid sends leaves the second pending, so a drop warns" (both files) |
 | N21 | the line up, then the reconnect's first view, a live send, an ack or an offline tap | Reachable | The first view keeps it; a live send or an ack clears it; an offline tap keeps it and the pending send (R6914000, #7013) | › "R6914000 the error survives the reconnect's first view and clears on the next send or ack", › "R6914000 an offline tap after a drop keeps the may-not-have-gone-through warning through the reconnect", › "R6914000 an ack after an offline tap that kept the warning clears it", › "R6914000 an offline tap while the socket is closing but not yet reported keeps the pending send", › "R6914000 a later error replacing it is wiped by the next socket's first view as any other is" (both files) |
 | N22 | unanswered, then a close that ends the connection (a deliberate close, a refusal, 4410, 4411, 4412), or a send that threw or went offline | Reachable | No such line, and nothing pending carried into a later connection (R6914000: "a close that ends the connection for good leaves no action pending") | › "R6914000 a drop with nothing pending, a deliberate close and a refusal set no such error", › "R6914000 a send that threw, or one made offline, is not reported again by the drop" (both files), `net.test.ts` › "R6914000 R679 R3767000 a voided match's or a taken seat's close leaves no such error" (new); and a 4401 answered with a renewed token, which opens again: **#8870: was a mismatch, fixed**: both clients opened before they forgot the action, so a later unrelated drop warned of it. › "R6914000 a 4401 answered with a renewed token forgets the pending send, so a later drop sets no error" (`net.test.ts`), › "R6914000 a co-op 4401 answered with a renewed token forgets the pending send, so a later drop sets no error" (`socket.test.ts`) (new; both failed before the fix) |
+| N24 | `rateLimited` set, no view | Reachable: a 4429 before the first view, past the account's request budget or a connection cap | The page says the server's words through each retry, the open socket included, until a view clears them (R9577000) | `apps/web/src/game/net.test.ts` › "R9577000 a 4429 keeps its reason through the retries until a view arrives"; `apps/web/src/routes/match.test.tsx` › "R9577000 a match refused for too many connections says so before the first view"; `apps/web/src/duos/socket.test.ts` and `DuosRoute.test.tsx` the co-op ones |
 
 ## 8. A match's registry entry
 
@@ -632,7 +633,7 @@ view), never `R<n>`.
 | V10 | a wake with a socket that never opened, or one the browser is closing | Reachable | Replaced at once, no probe (R1441, as N14) | › "R3214000 a socket that never opened, or is already closing, is replaced at once when the page wakes (R1441)" (new) |
 | V11 | a 4401 | Reachable: the handshake's token refused | A renewed token reopens at once; the same one waits for another (R1115000) | › "R3214000 a 4401 reopens at once with a renewed token, and a refusal for the same token waits for another" |
 | V12 | a 4403 (an inactive account, or too many open tabs) | Reachable: a sixth tab of one account | Final for its token (R1115000); **unspecified**: a sixth tab opens nothing when another tab closes, until its token is renewed | › "R3214000 4429 is a drop and 4403 is final for its token" |
-| V13 | a 4429 | Reachable: past the account's budget | A drop on the backoff | V12's test |
+| V13 | a 4429 | Reachable: past the account's budget, or past its address's social sockets (R9577000) | A drop on the backoff | V12's test |
 | V14 | a 4404 | Unreachable: the social route closes with 4401, 4403, 1008, 1011 or 1001, never 4404 (`social/live.rs`) | — | — |
 | V15 | a close with 1008 (a malformed frame) | Unreachable: the client sends only `hello` (`HELLO`, the probe's) | — | — |
 | V16 | the session renewed under a live socket | Reachable: the gate's renewal | The next tick replaces it with one carrying the new token (R3214000); **unspecified**: the replacement's drop to the poll reads once more | `polling.test.tsx` › "R3214000 a renewed session's next tick replaces the socket with one that carries the new token" (new); `socialSocket.test.ts` › "R3214000 a frame after the session's token changed is never shown, and the socket opens again for the new one" |

@@ -34,7 +34,9 @@ use crate::actor::guard::HelloGate;
 use crate::actor::match_actor::WATCH_NOT_ALLOWED as NOT_ALLOWED;
 use crate::actor::protocol::{ClientMessage, SocketErrorCode, encode, error_message, parse_client_message};
 use crate::actor::registry::AttachError;
-use crate::actor::ws_server::{Socket, UpgradeFailure, WATCH_PATH, WS_CLOSE, authenticate_upgrade};
+use crate::actor::ws_server::{
+    AddressSlot, Socket, UpgradeFailure, WATCH_PATH, WS_CLOSE, authenticate_upgrade,
+};
 use crate::api::http::SOCKET_METHOD;
 use crate::app::App;
 use crate::config::{
@@ -228,7 +230,13 @@ impl From<UpgradeFailure> for WatchFailure {
     }
 }
 
-pub async fn serve(app: &Arc<App>, socket: &Socket, token: Option<String>, listener: WatchListener) {
+pub(crate) async fn serve(
+    app: &Arc<App>,
+    socket: &Socket,
+    token: Option<String>,
+    listener: WatchListener,
+    slot: Option<&mut AddressSlot>,
+) {
     if !socket.is_open() {
         return;
     }
@@ -236,7 +244,7 @@ pub async fn serve(app: &Arc<App>, socket: &Socket, token: Option<String>, liste
         socket.send(encode(&error_message(SocketErrorCode::Forbidden, message, None)));
         socket.close(Some(code), Some(message));
     };
-    match admit(app, socket, token, listener).await {
+    match admit(app, socket, token, listener, slot).await {
         Ok(()) => app.route_health.answered(SOCKET_METHOD, WATCH_PATH),
         Err(WatchFailure::Gone) => {}
         Err(WatchFailure::Refused { code, message }) => {
@@ -256,10 +264,11 @@ async fn admit(
     socket: &Socket,
     token: Option<String>,
     listener: WatchListener,
+    slot: Option<&mut AddressSlot>,
 ) -> Result<(), WatchFailure> {
     // The account behind the upgrade, read as `/ws/match` reads it: the token (R1379000), its
     // profile, §9.4's gate.
-    let watcher = authenticate_upgrade(app, token, WATCH_PATH).await?;
+    let watcher = authenticate_upgrade(app, token, WATCH_PATH, slot).await?;
     let Some(hello) = listener.wait().await else {
         // R835002: still open means no hello came in `WS_IDLE_TIMEOUT_SECONDS`; else no one to answer.
         return Err(if socket.is_open() {

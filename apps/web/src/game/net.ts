@@ -12,6 +12,7 @@ import {
   SEAT_TAKEN_CLOSE_CODE,
   WS_CLOSE_FORBIDDEN,
   WS_CLOSE_NOT_FOUND,
+  WS_CLOSE_RATE_LIMITED,
   WS_CLOSE_UNAUTHORIZED,
   WS_PING_INTERVAL_SECONDS,
 } from "@jackioh/server-config";
@@ -706,6 +707,17 @@ export function unconfirmedPatch(
 }
 
 /**
+ * R9577000: what a 4429 close adds to a drop's patch: the server's words, for a page with no board to say
+ * them on. The client retries as for any drop.
+ */
+export function rateLimitPatch(close: {
+  code: number;
+  reason: string;
+}): { rateLimited: string } | Record<string, never> {
+  return close.code === WS_CLOSE_RATE_LIMITED && close.reason.length > 0 ? { rateLimited: close.reason } : {};
+}
+
+/**
  * R6914000: only the ack answering the pending send clears it; an ack for an older send leaves
  * the newer one pending, so a later drop still warns.
  */
@@ -772,6 +784,8 @@ export type MatchSnapshot = {
   error: string | null;
   /** The last `error` frame's code, for a caller that wants to branch without parsing prose. */
   errorCode: string | null;
+  /** R9577000: the words of the last 4429 close (too many connections or requests), until a view arrives; else null. */
+  rateLimited: string | null;
   clock: ClockReading | null;
   /** The last `prompt` frame. The board renders `view.pending`; this carries R79's deadline. */
   prompt: PromptFrame | null;
@@ -864,6 +878,7 @@ const INITIAL: MatchSnapshot = {
   forecast: null,
   error: null,
   errorCode: null,
+  rateLimited: null,
   clock: null,
   prompt: null,
   ack: null,
@@ -958,6 +973,7 @@ export function createMatchClient(options: MatchClientOptions): MatchClient {
         if (fresh) backoff.reset();
         patch({
           view: frame.view,
+          rateLimited: null,
           jloreCapped: frame.jloreCapped,
           economy: frame.economy ?? null,
           forecast: frame.forecast ?? null,
@@ -1121,7 +1137,7 @@ export function createMatchClient(options: MatchClientOptions): MatchClient {
         return;
       }
       // R6914000: a drop with an action unanswered says it may not have gone through.
-      patch({ connection: "reconnecting", ...unconfirmedPatch(pending) });
+      patch({ connection: "reconnecting", ...rateLimitPatch(event), ...unconfirmedPatch(pending) });
       backoff.schedule();
     };
   }

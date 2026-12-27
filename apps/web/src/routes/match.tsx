@@ -84,6 +84,8 @@ export const matchTestid = {
   reconnect: "match-reconnect",
   /** R3767000: the sentence for a game another tab or device took the seat of, before any view. */
   elsewhere: "match-elsewhere",
+  /** R9577000: why the server turned the socket away, while no board is up and the client retries. */
+  rateLimited: "match-rate-limited",
   /** R3767000: the button that takes the seat back, there and in the connection line. */
   playHere: "match-play-here",
   /** Both seats' visible ranks and whether this game moves them (R604, R612). */
@@ -441,6 +443,11 @@ export default function MatchRoute({ matchId, token, socketFactory }: MatchRoute
     // A server that has slept takes a while to start again (apps/edge), which `slow` says once it has.
     return (
       <Loading what="Joining the match…" slow skeleton="panel" testId={matchTestid.connecting}>
+        {match.rateLimited === null ? null : (
+          <p className="notice" data-testid={matchTestid.rateLimited} role="alert">
+            {t(match.rateLimited)}
+          </p>
+        )}
         <p className="auth-hint">
           <ConnectionLine state={match.connection} onReconnect={match.connect} testids={CONNECTION_TESTIDS} />
           {DEV_ONLY ? (

@@ -149,6 +149,38 @@ describe("the co-op route before its first view", () => {
   });
 });
 
+describe("R9577000 a co-op socket the server has no room for", () => {
+  function closeWith(code: number, reason: string): void {
+    act(() => {
+      latest().onclose?.({ code, reason, wasClean: code !== 1006 });
+    });
+  }
+
+  it("R9577000 a co-op match refused for too many connections says so before the first view", () => {
+    const words = "your account has too many games open; close one to connect this one";
+    render(<DuosRoute matchId="dm-1" token="tok-duos" />);
+    closeWith(1006, "");
+    expect(screen.getByTestId(duosTestid.connection)).toHaveAttribute("data-connection", "reconnecting");
+    expect(screen.queryByTestId(duosTestid.rateLimited)).toBeNull();
+
+    fireEvent.click(screen.getByTestId(duosTestid.reconnect));
+    closeWith(4429, words);
+    expect(screen.getByRole("alert")).toHaveTextContent(words);
+    expect(screen.getByTestId(duosTestid.rateLimited)).toHaveTextContent(words);
+
+    fireEvent.click(screen.getByTestId(duosTestid.reconnect));
+    act(() => {
+      latest().readyState = 1;
+      latest().onopen?.({});
+    });
+    expect(screen.getByTestId(duosTestid.rateLimited)).toHaveTextContent(words);
+    act(() => {
+      latest().onmessage?.({ data: JSON.stringify({ type: "view", view: duosView(1), legal: [] }) });
+    });
+    expect(screen.queryByTestId(duosTestid.rateLimited)).toBeNull();
+  });
+});
+
 describe("R3767000 a co-op game another tab or device took the seat of", () => {
   function open(): void {
     act(() => {

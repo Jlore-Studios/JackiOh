@@ -648,11 +648,21 @@ pub const MALFORMED_FRAMES_PER_WINDOW: usize = 10;
 /// probes only after its socket was quiet past `WS_PING_INTERVAL_SECONDS` (R1441), so its probe never
 /// falls inside this, while a flood gets one view a second. R3214000 holds `/ws/social` hellos to it.
 pub const WATCH_HELLO_INTERVAL_MS: i64 = 1_000;
-/// Match sockets one client address may hold at once, handshakes in progress included. A player needs one
-/// per match, plus one while it reconnects; ten leaves room for several players behind one home or
-/// campus. Past it the upgrade is 429 before the handshake is read. `/ws/social`'s sockets count apart,
-/// against a cap of the same size, so idle tabs never take a match socket's room (R3214000).
-pub const WS_MAX_CONNECTIONS_PER_ADDRESS: usize = 10;
+/// R9577000: signed-in match, co-op, Battlegrounds and watch sockets one client address may hold at once.
+/// A school, an office or a mobile carrier puts hundreds of players behind one address, so this only stops
+/// a flood. Past it the socket is closed with `WS_CLOSE_RATE_LIMITED`, after sign-in. `/ws/social`'s sockets
+/// count apart, against a cap of the same size, so idle tabs never take a match socket's room (R3214000).
+pub const WS_MAX_CONNECTIONS_PER_ADDRESS: usize = 300;
+/// R9577000: sockets of one client address that have not signed in yet, handshakes in progress and refused
+/// sockets still closing included. Past it the upgrade is 429 before the handshake is read. A sign-in takes
+/// a moment, so this stays well under `WS_MAX_CONNECTIONS_PER_ADDRESS`, but it holds a whole class that
+/// reconnects at once after a restart. `/ws/social`'s count apart here too.
+pub const WS_UNSIGNED_CONNECTIONS_PER_ADDRESS: usize = 64;
+/// R9577000: match, co-op, Battlegrounds and watch sockets one account may hold at once. A player needs
+/// one per game, plus one while it reconnects; ten leaves room for `BOT_ARENA_CONCURRENT_MAX` bot games and
+/// for dead sockets waiting out `WS_IDLE_TIMEOUT_SECONDS`. Past it the socket is closed with
+/// `WS_CLOSE_RATE_LIMITED`. `/ws/social` has `SOCIAL_SOCKETS_PER_ACCOUNT` of its own.
+pub const WS_MAX_CONNECTIONS_PER_ACCOUNT: usize = 10;
 /// R1441: how often the server pings an attached match socket: well under the 60-second idle limit common
 /// proxies hold. Only attached sockets are pinged, so an idle server still sleeps.
 pub const WS_PING_INTERVAL_SECONDS: i64 = 15;
@@ -777,6 +787,10 @@ pub const WS_CLOSE_UNAUTHORIZED: u16 = 4401;
 pub const WS_CLOSE_FORBIDDEN: u16 = 4403;
 /// SPEC §11 R148: the close code of a socket refused for naming no such game, read as HTTP's 404.
 pub const WS_CLOSE_NOT_FOUND: u16 = 4404;
+/// R2478000, R9577000: the close code of a socket refused for going too fast or for holding too many
+/// connections, read as HTTP's 429. Not final: a client retries on its backoff and shows the refusal's
+/// words until it gets in.
+pub const WS_CLOSE_RATE_LIMITED: u16 = 4429;
 /// R679: the WebSocket close code a voided match's sockets get, beside `MATCH_VOIDED_CLOSE_REASON`
 /// (`actor/protocol.rs`): 4000–4999 is the application range, read as HTTP's 410 Gone.
 pub const MATCH_VOIDED_CLOSE_CODE: u16 = 4410;

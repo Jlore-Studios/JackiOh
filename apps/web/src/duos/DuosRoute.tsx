@@ -415,6 +415,11 @@ export function DuosRoute({ matchId, token }: { matchId: string; token: string }
     }
     return (
       <Loading what="Joining the co-op match…" slow skeleton="panel" testId={duosTestid.connecting}>
+        {match.rateLimited === null ? null : (
+          <p className="notice" data-testid={duosTestid.rateLimited} role="alert">
+            {t(match.rateLimited)}
+          </p>
+        )}
         <p className="auth-hint">
           <ConnectionLine state={match.connection} onReconnect={match.connect} testids={CONNECTION_TESTIDS} />
         </p>

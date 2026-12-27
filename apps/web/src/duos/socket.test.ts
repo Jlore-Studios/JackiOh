@@ -417,6 +417,27 @@ describe("the co-op socket's reconnect", () => {
     expect(h.delays()).toEqual([...RECONNECT_DELAYS_MS, RECONNECT_DELAYS_MS.at(-1)]);
   });
 
+  it("R9577000 a co-op 4429 keeps its reason through the retries until a view arrives", () => {
+    const words = "your account has too many games open; close one to connect this one";
+    const h = harness();
+    h.client.connect();
+    h.socket().open();
+    h.socket().drop(1006);
+    expect(h.client.snapshot().rateLimited).toBeNull();
+    h.runTimers();
+
+    h.socket().open();
+    h.socket().drop(4429, words);
+    expect(h.client.snapshot().rateLimited).toBe(words);
+    h.runTimers();
+    h.socket().open();
+    expect(h.client.snapshot().connection).toBe("open");
+    expect(h.client.snapshot().rateLimited).toBe(words);
+
+    h.socket().deliver(view(1));
+    expect(h.client.snapshot().rateLimited).toBeNull();
+  });
+
   it("R4250000 a co-op socket closed with 1011 after open climbs the backoff", () => {
     const h = harness();
     h.client.connect();

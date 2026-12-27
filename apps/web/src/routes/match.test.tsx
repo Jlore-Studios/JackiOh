@@ -2264,6 +2264,34 @@ describe("R7097000 an emote picked while the match socket is down", () => {
   });
 });
 
+describe("R9577000 a match socket the server has no room for", () => {
+  function closeWith(code: number, reason: string): void {
+    act(() => {
+      live().onclose?.({ code, reason, wasClean: code !== 1006 });
+    });
+  }
+
+  it("R9577000 a match refused for too many connections says so before the first view", () => {
+    const words = "too many players on your network are connected; waiting for a free place";
+    render(<MatchRoute matchId="m-1" token="tok" socketFactory={socketFactory} />);
+    closeWith(1006, "");
+    expect(screen.getByTestId("match-status")).toHaveAttribute("data-connection", "reconnecting");
+    expect(screen.queryByTestId("match-rate-limited")).toBeNull();
+
+    fireEvent.click(screen.getByTestId("match-reconnect"));
+    closeWith(4429, words);
+    expect(screen.getByRole("alert")).toHaveTextContent(words);
+    expect(screen.getByTestId("match-rate-limited")).toHaveTextContent(words);
+
+    // The retry keeps the words while it opens, and the first view takes them away.
+    fireEvent.click(screen.getByTestId("match-reconnect"));
+    expect(screen.getByTestId("match-rate-limited")).toHaveTextContent(words);
+    attach({ legal: [{ type: "endTurn" }] });
+    expect(screen.queryByTestId("match-rate-limited")).toBeNull();
+    expect(screen.getByTestId("match-status")).toHaveAttribute("data-connection", "open");
+  });
+});
+
 describe("R3767000 a game another tab or device took the seat of", () => {
   function seatTaken(): void {
     act(() => {

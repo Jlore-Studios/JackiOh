@@ -6,7 +6,7 @@ use jackioh_shared::host::battlegrounds::{BgClientMessage, BgErrorCode};
 
 use crate::actor::guard::HelloGate;
 use crate::actor::ws_server::{
-    Socket, UpgradeFailure, WS_BATTLEGROUNDS_PATH, WS_CLOSE, authenticate_upgrade,
+    AddressSlot, Socket, UpgradeFailure, WS_BATTLEGROUNDS_PATH, WS_CLOSE, authenticate_upgrade,
 };
 use crate::api::http::SOCKET_METHOD;
 use crate::app::App;
@@ -30,8 +30,9 @@ async fn attach(
     socket: &Socket,
     gate: &HelloGate<Option<String>>,
     token: Option<String>,
+    slot: Option<&mut AddressSlot>,
 ) -> Result<(), UpgradeFailure> {
-    let profile = authenticate_upgrade(app, token, WS_BATTLEGROUNDS_PATH).await?;
+    let profile = authenticate_upgrade(app, token, WS_BATTLEGROUNDS_PATH, slot).await?;
     let Some(asked) = gate.wait().await else {
         return Err(UpgradeFailure::refused(WS_CLOSE.forbidden, HELLO_FIRST));
     };
@@ -50,12 +51,18 @@ async fn attach(
         })
 }
 
-pub async fn serve(app: &Arc<App>, socket: &Socket, gate: HelloGate<Option<String>>, token: Option<String>) {
+pub(crate) async fn serve(
+    app: &Arc<App>,
+    socket: &Socket,
+    gate: HelloGate<Option<String>>,
+    token: Option<String>,
+    slot: Option<&mut AddressSlot>,
+) {
     let refuse = |code: u16, message: &str| {
         socket.send(encode(&error_message(BgErrorCode::Forbidden, message, None)));
         socket.close(Some(code), Some(message));
     };
-    match attach(app, socket, &gate, token).await {
+    match attach(app, socket, &gate, token, slot).await {
         Ok(()) => app.route_health.answered(SOCKET_METHOD, WS_BATTLEGROUNDS_PATH),
         Err(UpgradeFailure::Refused { code, message }) => {
             app.route_health.answered(SOCKET_METHOD, WS_BATTLEGROUNDS_PATH);
