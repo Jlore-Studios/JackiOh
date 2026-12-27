@@ -41727,7 +41727,6 @@
       "failures": 0,
       "file_wait": {
         "behind": [
-          9627,
           9684
         ],
         "building": [
@@ -41735,7 +41734,6 @@
         ],
         "ends": "2026-12-27T23:53:10Z",
         "paths": [
-          "crates/scans/tests/acceptance.rs",
           "scripts/mutants.sh"
         ],
         "since": "2026-12-27T21:53:10Z"
