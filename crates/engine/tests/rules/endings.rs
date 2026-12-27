@@ -214,6 +214,33 @@ mod r1843000_the_vote {
     }
 
     #[test]
+    fn r9455000_a_fused_copy_casts_no_second_ballot() {
+        for lane in [1, 2] {
+            let mut s = table(
+                json!({ "field": ["fx-1", "fx-2"], "hand": ["fx-3"] }),
+                json!({ "backrow": [melchior.id, melchior.id, casper.id], "hand": ["fx-4"] }),
+            );
+            let copy = s.backrow(P2, lane).expect("a MELCHIOR").id;
+            let fused = s.fuse_in(copy.as_str(), "fx-5");
+            s.end_turn();
+            assert!(s.state().result.is_none());
+            // The ballot names the card as it stands.
+            let first = if lane == 1 {
+                fused.def_id
+            } else {
+                melchior.id.clone()
+            };
+            assert_eq!(
+                cast(s.last_events(), P2),
+                vec![
+                    (first, 1, VOTE_TALLY_SIZE),
+                    (casper.id.clone(), 2, VOTE_TALLY_SIZE)
+                ]
+            );
+        }
+    }
+
+    #[test]
     fn r1843000_a_vote_once_the_game_is_over_counts_nothing() {
         // DOOM, left of the Brains, ends the game first (R68's lane order): no vote.
         let mut s = table(

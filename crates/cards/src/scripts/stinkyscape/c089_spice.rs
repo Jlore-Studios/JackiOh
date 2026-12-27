@@ -1,5 +1,5 @@
 //! SPEC §8.10 Stinkyscape 89 Spice (R4410000, R5524000, R5524001, R1840005, R4154206, R4440001, R5347011,
-//! R5347012, R1861000, R1853003, R7203006, R767000). No Resource (`paysCredits`), the tag a label no rule
+//! R5347012, R1861000, R1853003, R7203006, R767000, R9455000). No Resource (`paysCredits`), the tag a label no rule
 //! reads: played or discarded from hand it pays its quote in Credits as a Resource does (R2250001), the
 //! Marketplace's while it is open (R1853002), else one draw in `HAND_SALE_PRICE`, braced in hand while open
 //! (R3047004); an effect's cast pays nothing. Played, it Discovers (§6.3) a non-token card of any Stinkyscape
@@ -81,7 +81,7 @@ pub fn script_before_7203() -> CardScripts {
 // S 89 Spice — SPEC §8.10 row 89, BUILD M12 row S 89 (R4410000).
 #[cfg(test)]
 mod tests {
-    use jackioh_engine::effects::{cast, discard_random, gain_market_credits};
+    use jackioh_engine::effects::{cast, discard, discard_random, gain_market_credits};
     use crate::testing::*;
 
     use super::{ID, script_before_7203};
@@ -363,5 +363,37 @@ mod tests {
         let pick = s.hand(P1).last().cloned().expect("the pick");
         assert_eq!(pick.def_id, options[0]);
         assert!(pick.radiant);
+    }
+
+    /// Its quote in hand, and what `how` pays, with the Marketplace open.
+    fn quoted_and_paid(radiant: bool, fused: bool, discarded: bool) -> (i32, i32) {
+        let mut s = spice("spice-fused", radiant);
+        run_as(&mut s, gain_market_credits(json_as(json!({ "amount": 10 }))), P1);
+        let id = s.card(ID).id.clone();
+        if fused {
+            assert_ne!(s.fuse_in(id.as_str(), MENACE).def_id, ID);
+        }
+        let shown = preview_seen(&s, P1, &id);
+        let quote = shown.iter().find(|(label, ..)| label == SELL_QUOTE_LABEL).expect("its quote").1;
+        let held = market_credits_of(s.state(), P1);
+        if discarded {
+            let target = json!({ "target": { "of": "instance", "instanceId": id } });
+            run_as(&mut s, discard(json_as(target)), P1);
+        } else {
+            s.play(id.as_str(), json!({}));
+        }
+        (quote, market_credits_of(s.state(), P1) - held)
+    }
+
+    #[test]
+    fn r9455000_fused_it_pays_when_played_and_discarded_and_shows_its_quote() {
+        for radiant in [false, true] {
+            let plain = quoted_and_paid(radiant, false, false);
+            assert!(plain.0 > 0 && plain.0 == plain.1, "{plain:?}");
+            for discarded in [false, true] {
+                let fused = quoted_and_paid(radiant, true, discarded);
+                assert_eq!(fused, plain, "radiant {radiant}, discarded {discarded}");
+            }
+        }
     }
 }

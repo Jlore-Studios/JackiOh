@@ -1,4 +1,4 @@
-//! SPEC §8.16 VG #98 ICE (R5865100, R7780006, R7760000, R7769020, R7769023).
+//! SPEC §8.16 VG #98 ICE (R5865100, R7780006, R7760000, R7769020, R7769023, R9455000).
 //! Once Per Game; engine E's pack of the set of the play before it, Core with none (R7780006). "You keep them if you
 //! win": the opening is recorded on its opener's side (R7769024) and the server grants a ranked winner its cards
 //! (R7769025, R7769026).
@@ -24,7 +24,7 @@ fn face(radiant: bool) -> Script {
         cry: Some(hook(move |ctx| {
             let set = pack_set(ctx.state, ctx.controller);
             let pity_bump = radiant.then(|| param(&*ctx, "pity"));
-            once_per_game(ctx, vec![open_card_pack(OpenCardPackArgs { set, pity_bump })])
+            once_per_game(ctx, ID, vec![open_card_pack(OpenCardPackArgs { set, pity_bump })])
         })),
         ..Script::default()
     }
@@ -190,5 +190,40 @@ mod tests {
     fn r7769023_the_base_face_opens_with_no_bump_whatever_its_tuning() {
         // The base face passes no bump, so some pack lacks a Mythic.
         assert!((0..8).any(|n| !pack_with_pity(false, 29, n).contains(&PrintedRarity::Mythic)));
+    }
+
+    #[test]
+    fn r9455000_a_second_ice_after_a_fused_one_opens_nothing_and_the_first_reads_the_play_before_it() {
+        for fused in [None, Some(0), Some(1)] {
+            let mut s = seated(false, json!([CLASSIC_UNIT]));
+            let ices: Vec<String> =
+                s.hand(P1).into_iter().filter(|card| card.def_id == ID).map(|card| card.id).collect();
+            if let Some(at) = fused {
+                assert_ne!(s.fuse_in(ices[at].as_str(), MENACE).def_id, ID);
+            }
+            s.play(CLASSIC_UNIT, json!({ "zone": 1 }));
+            for ice in &ices {
+                s.state_mut().players[P1].mana.current = 10;
+                s.play(ice.as_str(), json!({}));
+            }
+            let packs = s.state().players[P1].opened_packs.clone().expect("a pack opened");
+            assert_eq!(packs.len(), 1, "fused: {fused:?}");
+            assert_eq!(packs[0].set, SetName::Classic, "fused: {fused:?}");
+        }
+    }
+
+    /// R9455000: a past version (R3538002) shares the mark, and its hand copy shows it.
+    #[test]
+    fn r9455000_a_past_version_shares_the_mark_and_shows_it_spent() {
+        let past = jackioh_engine::catalog::past_ids_of(ID).pop().expect("a past ICE");
+        let mut s = seated(false, json!([]));
+        let first = an_ice(&s);
+        s.play(first.as_str(), json!({}));
+        let second = new_instance(s.state_mut(), &past, P1, Zone::Hand { player: P1 });
+        s.state_mut().players[P1].hand.push(second.clone());
+        assert_eq!(once_per_game_spent_in_hand(s.state(), &second, P1), Some(true));
+        s.state_mut().players[P1].mana.current = 10;
+        s.play(second.id.as_str(), json!({}));
+        assert_eq!(s.state().players[P1].opened_packs.as_ref().map(Vec::len), Some(1));
     }
 }
