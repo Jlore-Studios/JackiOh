@@ -38760,13 +38760,17 @@
         "behind": [
           9634,
           9557,
-          9490
+          9490,
+          9526
         ],
-        "building": [],
+        "building": [
+          9526
+        ],
         "ends": "2026-12-27T14:25:50Z",
         "paths": [
           "apps/web/README.md",
-          "apps/web/src/i18n/zh-CN.json"
+          "apps/web/src/i18n/zh-CN.json",
+          "e2e/scripts/spec-map.json"
         ],
         "since": "2026-12-27T12:25:50Z"
       },
