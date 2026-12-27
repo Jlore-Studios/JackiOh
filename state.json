@@ -36334,6 +36334,7 @@
     "9551": {
       "action": "revise",
       "asks": [],
+      "audit_tier": "",
       "ci_fixed_head": "f6fe777f220c585c31010db019950af23c54fb38",
       "ci_fixes": 1,
       "cleared": {
@@ -36351,16 +36352,19 @@
       "died": 0,
       "difficulty": "medium",
       "failures": 0,
-      "feedback_since": "2026-12-27T07:00:47Z",
+      "feedback_since": "2026-12-27T09:52:08Z",
       "forced": false,
       "interruptions": 0,
       "issue": 9511,
       "kind": "revise",
+      "last_findings": [],
       "live": "resolving",
       "merge_owner": "claude-7",
       "pending_request": false,
       "provider": "claude-6",
+      "question": "",
       "queued_at": "2026-12-27T09:46:32Z",
+      "round_tier": "medium",
       "run_id": "52090822012",
       "runs_on": "ubuntu-latest",
       "session": {
@@ -36380,10 +36384,11 @@
         "provider": "claude-7",
         "run": "52082466227"
       },
-      "source": "conflict",
+      "source": "",
       "started_at": "2026-12-27T09:52:08Z",
       "stop_requested": false,
       "taken_asks": [],
+      "verdict_rounds": 1,
       "votes": {
         "approvals": [
           "claude"
