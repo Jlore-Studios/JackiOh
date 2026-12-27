@@ -1,0 +1,22 @@
+{
+  "title": "Cards that Freeze or put to sleep only Units say Unit",
+  "sources": "#9511",
+  "notes": "Wording only (R9511000): Shadow Judge, Chains Bind Me, Permafrost and Hrimthurr, Coldsnap, and the Radiant faces of Atlas Pauldron and The Third Winter print Unit where their scripts take Units only; no script changes. Radiant The Third Winter gains the letter S, so it now counts for VG #69 Yates's MOUSE words (R8716001).",
+  "player": {
+    "title": "Freeze and sleep cards say Unit",
+    "new": [],
+    "balance": [],
+    "changes": ["Radiant The Third Winter's new words hold all the letters of MOUSE, so playing it now counts toward making Yates Mighty."],
+    "text": ["Shadow Judge, Chains Bind Me, Atlas Pauldron, The Third Winter, Coldsnap, Permafrost and Hrimthurr now say \"Unit\" where they said \"permanent\". They only reach Units, so they play the same."],
+    "fixes": []
+  },
+  "cards": [
+    "stinkyscapeplus-051",
+    "felinorsvshumans-010",
+    "vainglorious-012",
+    "vainglorious-215-3",
+    "vainglorious-215-4",
+    "vainglorious-215-5",
+    "vainglorious-215-6"
+  ]
+}

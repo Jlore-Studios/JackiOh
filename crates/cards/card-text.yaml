@@ -8865,8 +8865,8 @@ stinkyscapeplus-051: # Chains Bind Me
     delayed: Wake up, little one.
   zh:
     name: 锁链缚我
-    base: 使一个永久物休眠{count}个回合。它苏醒时，如果它是你的，则强化它{times}次；如果它是敌方的，则削弱它{times2}次。
-    radiant: 使一个永久物休眠{count}个回合。它苏醒时，如果它是你的，则强化它{times}次；如果它是敌方的，则削弱它{times2}次。
+    base: 使一个单位休眠{count}个回合。它苏醒时，如果它是你的，则强化它{times}次；如果它是敌方的，则削弱它{times2}次。
+    radiant: 使一个单位休眠{count}个回合。它苏醒时，如果它是你的，则强化它{times}次；如果它是敌方的，则削弱它{times2}次。
 stinkyscapeplus-052: # Airblast Drill
   flavour: It digs so hard the mountain files a noise complaint.
   voice:
@@ -10740,8 +10740,8 @@ felinorsvshumans-010: # Shadow Judge
     death: Case dismissed.
   zh:
     name: 暗影法官
-    base: 战吼：使一个永久物休眠{turns}个回合。
-    radiant: 战吼：使一个永久物及其相邻的永久物休眠{turns}个回合。
+    base: 战吼：使一个单位休眠{turns}个回合。
+    radiant: 战吼：使一个单位及其相邻的单位休眠{turns}个回合。
 felinorsvshumans-011: # Ban Hammer
   flavour: One swing and the account is gone. Appeals are reviewed never.
   voice:
@@ -13501,7 +13501,7 @@ vainglorious-012: # Atlas Pauldron
   zh:
     name: "擎天肩甲"
     base: "光环：你的英雄和单位拥有+{armor}点护甲。\n激活：冻结一个单位。此能力有一个额外回合的冷却。"
-    radiant: "光环：你的英雄和单位拥有+{armor}点护甲。\n激活2：冻结一个永久牌。此能力有一个额外回合的冷却。"
+    radiant: "光环：你的英雄和单位拥有+{armor}点护甲。\n激活2：冻结一个单位。此能力有一个额外回合的冷却。"
 vainglorious-013: # Ishtar
   flavour: She never draws a blade herself. She has four for that.
   voice:
@@ -15689,23 +15689,23 @@ vainglorious-215-3: # The Third Winter
   zh:
     name: "第三个冬天"
     base: "冻结你的英雄：直到你的下个回合结束，你无法采取任何行动。"
-    radiant: "冻结你的英雄：直到你的下个回合结束，你无法采取任何行动。冻结每个敌方永久牌。"
+    radiant: "冻结你的英雄：直到你的下个回合结束，你无法采取任何行动。冻结所有敌方单位。"
 vainglorious-215-4: # Coldsnap
   flavour: A sudden chill that settles into your bones and stays for dinner.
   voice:
     cast: Sudden chill!
   zh:
     name: "骤寒"
-    base: "冻结你的所有永久牌，并使它们获得易碎{brittle}。"
-    radiant: "冻结你的所有永久牌，并使它们获得易碎{brittle}。"
+    base: "冻结你的所有单位。使你的所有永久物获得易碎{brittle}。"
+    radiant: "冻结你的所有单位。使你的所有永久物获得易碎{brittle}。"
 vainglorious-215-5: # Permafrost
   flavour: The ice in your hand gets cheaper the longer it waits.
   voice:
     cast: Locked in permafrost.
   zh:
     name: "永冻"
-    base: "回合结束时：此牌的法力值消耗减少({step})点。\n永久冻结一个永久牌。"
-    radiant: "回合结束时：此牌的法力值消耗减少({step})点。\n永久冻结一个永久牌。"
+    base: "回合结束时：此牌的法力值消耗减少({step})点。\n永久冻结一个单位。"
+    radiant: "回合结束时：此牌的法力值消耗减少({step})点。\n永久冻结一个单位。"
 vainglorious-215-6: # Hrimthurr
   flavour: A giant of rime who grows sturdier as the world goes still.
   voice:
@@ -15714,8 +15714,8 @@ vainglorious-215-6: # Hrimthurr
     death: Thawing at last.
   zh:
     name: "霜巨人"
-    base: "无法被冻结。\n每有一个被冻结的永久牌，拥有护甲+{armor}。\n回合结束时：冻结一个随机永久牌。"
-    radiant: "无法被冻结。\n每有一个被冻结的永久牌，拥有护甲+{armor}。\n回合结束时：冻结一个随机敌方永久牌。"
+    base: "无法被冻结。\n每有一个被冻结的单位，拥有护甲+{armor}。\n回合结束时：冻结一个随机单位。"
+    radiant: "无法被冻结。\n每有一个被冻结的单位，拥有护甲+{armor}。\n回合结束时：冻结一个随机敌方单位。"
 vainglorious-215-7: # Fimbulwinter
   flavour: The last winter. No spring has been scheduled after it.
   voice:

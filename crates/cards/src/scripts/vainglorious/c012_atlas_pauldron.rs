@@ -1,7 +1,7 @@
 //! SPEC §8.16 VG #12 Atlas Pauldron (R5865653, R384, R3557002).
 //! Its hero (`hero_armor`, R124) and Units (an aura) have Armor {armor}. Activate: Freeze a declared Unit,
-//! either side; once a turn, Radiant twice, its "permanent" a Unit (R3557002), then an extra turn cooldown
-//! (R1841000); `script_before_9131` has none (R767000).
+//! either side; once a turn, Radiant twice, the list's "permanent" a Unit (R3557002), then an extra turn
+//! cooldown (R1841000); `script_before_9131` has none (R767000).
 
 use jackioh_engine::effects::freeze;
 use jackioh_engine::prelude::*;
