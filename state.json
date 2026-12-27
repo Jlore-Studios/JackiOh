@@ -34196,17 +34196,9 @@
     "what": "build #9489 on claude-8"
   },
   "last_sweep": {
-    "at": "2026-12-27T01:03:50Z",
+    "at": "2026-12-27T01:21:06Z",
     "notes": [
-      "#9498 needs a plan",
-      "#9499 needs a plan",
-      "delivered review #9483 on claude-8 (run 52035754797): reviewed",
-      "delivered review #9496 on claude-3 (run 52035673526): reviewed",
-      "delivered review #9495 on claude-3 (run 52033761907): approved",
-      "started build #9491 on claude-3 (run 52036366928)",
-      "started build #9462 on claude-3 (run 52036457277)",
-      "started build #9489 on claude-8 (run 52036556629)",
-      "nothing more to start: no subscription can take the queue now: `claude-3` is busy; `claude-7` is busy; `claude-8` is busy; `claude-1` is busy; `claude-4` is busy; `claude-6` is busy; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` it refused a call; its limit resets at 2026-12-28T00:00:00Z; `muse-2` it refused a call; its limit resets at 2026-12-28T00:00:00Z; `muse-3` it refused a call; its limit resets at 2026-12-28T00:00:00Z; `muse-4` it refused a call; its limit resets at 2026-12-28T00:00:00Z; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); not built yet, as work ahead of them edits the same files: #9461 behind #9438 (`e2e/README.md`), until 21:12 at most; #9488 behind #9496 (`crates/server/tests/api/puzzles_battles.rs`), until 21:13 at most"
+      "#9438: approved and green, so its strikes are cleared"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -34922,7 +34914,7 @@
     "52036457277": "2026-12-27T01:13:05Z",
     "52036556629": "2026-12-27T01:14:01Z"
   },
-  "loop_tick": "2026-12-27T01:03:50Z",
+  "loop_tick": "2026-12-27T01:21:06Z",
   "machine_disk": {
     "issue": null,
     "reading": {
