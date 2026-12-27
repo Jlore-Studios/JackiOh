@@ -1405,14 +1405,18 @@ describe("the lobby's queue state", () => {
     expect(lock.requests()).toBe(0);
     fireEvent.click(screen.getByTestId(playTestid.queue));
     await screen.findByTestId(playTestid.searching);
-    await settle();
     expect(readQueued()).toBeNull();
+    // The lock is taken and let go in a passive effect, which can run after the words it follows paint.
+    await waitFor(() => {
+      expect(lock.live()).toBe(1);
+    });
     expect(lock.requests()).toBe(1);
-    expect(lock.live()).toBe(1);
 
     fireEvent.click(screen.getByTestId(playTestid.leaveQueue));
     await screen.findByText("Left the queue.");
-    expect(lock.live()).toBe(0);
+    await waitFor(() => {
+      expect(lock.live()).toBe(0);
+    });
     expect(lock.requests()).toBe(1);
   });
 
