@@ -71028,17 +71028,7 @@
     "provider": null,
     "requested": false,
     "run_id": null,
-    "running": {
-      "3": {
-        "area": "rules",
-        "count": 4,
-        "last_run": "2026-12-27T20:39:29Z",
-        "provider": "claude-6",
-        "rejudge": [],
-        "run_id": "52168289809",
-        "taken_asks": []
-      }
-    },
+    "running": {},
     "survey_on_at": "2026-12-21T15:08:25Z",
     "taken_asks": []
   },
