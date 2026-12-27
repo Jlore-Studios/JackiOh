@@ -26,7 +26,8 @@
 // THE ENGINE LOADS ALONGSIDE (#778): the landing, sign-in, reset, code and legal screens never call its module, the
 // largest file the site serves, so EngineGate holds only the other screens. The Puzzles menus do not call it either:
 // they draw at once, the module loads beside them, and only a puzzle waits for it (R9337000, `LazyPuzzleBoard`). The boot starts its download on every route
-// at a low Fetch Priority (#4714, `startWasmLoad`), so the route's own chunks come first; `<Gated engine>` and
+// at a low Fetch Priority (#4714, `startWasmLoad`), so the route's own chunks come first, but on `/` only once the page has painted and gone idle or the
+// visitor shows intent (R9647000, `wasm/engineStart.ts`); `<Gated engine>` and
 // EngineGate ask for it and the screen's code as they mount (R2630001, R6058000), so a screen open to anyone never
 // waits behind the module; intent toward a control starts them before the click (`routes/chunks.tsx`, #2116, R2116000).
 //
@@ -52,7 +53,6 @@ import { startFirstRead } from "./daily/firstRead.ts";
 import { LoadFailed } from "./failed/LoadFailed.tsx";
 import { adoptAuthRedirect, sessionKeyOf } from "./auth/redirect.ts";
 import { dropStaleSignUpConsent } from "./auth/consent.ts";
-import ConsentPrompt from "./auth/ConsentPrompt.tsx";
 import { shellTestid } from "./auth/testids.ts";
 import UsernamePrompt from "./auth/UsernamePrompt.tsx";
 import { botApiLive } from "./bots/api.ts";
@@ -105,10 +105,8 @@ import { readSettings } from "./settings/store.ts";
 import { windowToastStack } from "./toast/stack.ts";
 import { MenuShell, menuShellOn } from "./shell/MenuShell.tsx";
 import { HomeLink, Loading, ShellPanel, SignOutButton } from "./shell/Loading.tsx";
-import { loadSceneData } from "./cards/art/sceneLoader.ts";
 import { loadCardTables } from "./cards/chinese.ts";
-import { loadFlavourAfter } from "./cards/flavour.ts";
-import { startWasmLoad, whenWasmLoaded } from "./wasm/index.ts";
+import { startEngineAtBoot } from "./wasm/engineStart.ts";
 import { engineLoaded, startEngineLoad } from "./wasm/loadGate.ts";
 
 import "./index.css";
@@ -168,6 +166,8 @@ export type { LoadingProps } from "./shell/Loading.tsx";
 const importNotFound = () => import("./notfound/NotFoundPlay.tsx");
 const GlitchPath = routeChunk(() => importNotFound().then((m) => ({ default: m.GlitchPath }))).Screen;
 const NotFoundPlay = routeChunk(() => importNotFound().then((m) => ({ default: m.NotFoundPlay }))).Screen;
+// #9647: few accounts owe the terms (R757000), so the screen that asks rides its own chunk, as the 404's game does.
+const ConsentPrompt = routeChunk(() => import("./auth/ConsentPrompt.tsx")).Screen;
 
 /** A path the client serves nothing at: shown, never followed. #3119, R3119000: the path glitches and settles, a lost card says its line, three cards turn into ways out. */
 function NotFound({ path }: { path: string }): ReactElement {
@@ -891,10 +891,8 @@ if (import.meta.env.MODE !== "test") {
   // #778: see THE ENGINE LOADS ALONGSIDE above. #4222: the scene tables start beside it, so the first cards wait on both in `EngineGate` and
   // `useEngineReady`, never on the entry chunk's bytes. #4435: the flavour sidecar starts once it is in (#6128), best-effort, as the Chinese card
   // tables do (#4180): no screen waits on it, and a failed load shows no flavour. #4714: the module's download asks for a low priority, and the
-  // cosmetic offers start with the scene tables (`loadSceneData`).
-  startWasmLoad();
-  void loadSceneData().catch(() => undefined);
-  loadFlavourAfter(whenWasmLoaded);
+  // cosmetic offers start with the scene tables (`loadSceneData`). R9647000: on `/` they wait for paint and idle, or intent.
+  startEngineAtBoot(localeReady);
   void localeReady.then(() => {
     createRoot(host).render(
       <StrictMode>

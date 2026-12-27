@@ -320,14 +320,42 @@ describe("loading", () => {
     ]);
   });
 
-  it("#4714 main.tsx starts the boot's download through startWasmLoad, never a bare loadWasm()", () => {
-    const main = readFileSync(join(dirname(fileURLToPath(import.meta.url)), "../main.tsx"), "utf8");
+  it("R9647000 Play before the engine has started loads it at once, with one download the page's readers join", async () => {
+    const fetch = stubFetch(() => new Response(new Uint8Array([0, 97, 115, 109]), { headers: { "Content-Type": "application/wasm" } }));
+    const init = vi.fn();
+    const wasm = await fresh({ default: initFrom(), init });
+    const { engineHold } = await import("./bootHold.ts");
+    engineHold.hold();
+    // The fan, which waits for the hold, and then what the played screen's gate asks.
+    const fan = new Promise<void>((resolve, reject) => {
+      engineHold.whenReleased(() => {
+        wasm.loadWasm().then(resolve, reject);
+      });
+    });
+    expect(fetch).not.toHaveBeenCalled();
+
+    await Promise.all([wasm.loadWasm(), fan]);
+    wasm.startWasmLoad();
+    expect(engineHold.held()).toBe(false);
+    expect(fetch).toHaveBeenCalledTimes(1);
+    expect(fetch.mock.calls[0]?.[1]).toMatchObject({ priority: "auto" });
+    expect(init).toHaveBeenCalledTimes(1);
+  });
+
+  it("#4714 the boot starts its download through startWasmLoad, never a bare loadWasm()", () => {
+    const source = (path: string): string => readFileSync(join(dirname(fileURLToPath(import.meta.url)), path), "utf8");
+    const main = source("../main.tsx");
     // The mount, the module's side effect, runs last in the file.
     const at = main.indexOf('if (import.meta.env.MODE !== "test") {');
     expect(at).toBeGreaterThan(0);
     const boot = main.slice(at);
-    expect(boot).toContain("startWasmLoad();");
+    expect(boot).toContain("startEngineAtBoot(");
     expect(boot).not.toContain("loadWasm()");
+    // R9647000: which start each route has (`engineStart.test.ts`).
+    const start = source("engineStart.ts");
+    const code = start.slice(start.indexOf("function startFromLanding"));
+    expect(code).toContain("startWasmLoad();");
+    expect(code).not.toContain("loadWasm()");
   });
 
   it("#3183 gives the wasm type to a module a static server sends with its encoding and no type", async () => {
