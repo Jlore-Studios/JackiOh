@@ -1,4 +1,4 @@
-//! SPEC §8.16 VG #178 Manor Attendant (R5865100, R7758000, R9652001, R9686005; §6.3, R455, R7782002, R767000).
+//! SPEC §8.16 VG #178 Manor Attendant (R5865100, R7758000, R9652001, R9686005; §6.3, R455, R7782002, R8394000, R767000).
 //! Disciple of #177 Malene (`disciple_cry`). Death: a price rule on her for the rest of the game
 //! (`add_cost_rule`, R9686005), so she costs less wherever she is. `script_before_9686` prices the Malenes in
 //! hand (R766) and, with one in the graveyard, taxes the opponent's Units (R9652004, R458).

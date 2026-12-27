@@ -7,7 +7,7 @@ use super::support::{AI, every_card, register_cards};
 
 /// VG #25 Tornado Trigger: its Activate makes a Unit of yours attack 2 times, at random enemy Units (R9686006).
 const TORNADO: &str = "vainglorious-025";
-/// Its attacks deal 6: two of them kill the Taunt Unit, which frees its own attack for the hero.
+/// Its attacks deal 6: the two forced ones of one kill the Taunt Unit, which frees the other's for the hero.
 const HITTER: &str = "stand-in (0) 6/30";
 const TAUNT: &str = "stand-in (3) 1/12 Taunt";
 const FILLER: &str = "core-005";
@@ -34,7 +34,7 @@ fn r5865603_the_ai_clears_a_taunt_with_tornado_triggers_two_forced_attacks_and_w
         "seed": "vg-a-tornado",
         "p1": {
             "backrow": [{ "def": TORNADO, "faceUp": true, "lane": 1 }],
-            "field": [{ "def": HITTER, "lane": 1 }],
+            "field": [{ "def": HITTER, "lane": 1 }, { "def": HITTER, "lane": 2 }],
             "hand": [FILLER],
             "library": LIBRARY,
         },

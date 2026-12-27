@@ -294,7 +294,6 @@ pub const TUNE_CATEGORIES: &[TuneCategory] = &[
             "divisor",
             "exileTimes",
             "felinorTimes",
-            "fewestTimes",
             "floatTimes",
             "hits",
             "instalments",

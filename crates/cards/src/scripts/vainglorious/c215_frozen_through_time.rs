@@ -1,4 +1,4 @@
-//! SPEC §8.16 VG #215 Frozen Through Time (R1854000, R1854001, R9022000, R7781005, R9455000, R767000).
+//! SPEC §8.16 VG #215 Frozen Through Time (R1854000, R1854001, R9022000, R7781005, R9455000, R9686009, R767000).
 //! `stages`, each a `byEffect` goal met by its Winter's `cardResolved`, so The First Winter's transform lands first.
 
 use jackioh_engine::effects::{complete_this_quest, next_stage};

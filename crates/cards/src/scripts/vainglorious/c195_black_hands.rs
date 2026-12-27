@@ -100,8 +100,8 @@ mod tests {
     /// Halcyon Fold, free by this turn: four Units summoned, none of them played.
     const FOLD: &str = "vainglorious-187";
     const LATE: i32 = 40;
-    /// S #28 Drone Core II: summons a Drone Interceptor.
-    const DRONE_CORE: &str = "stinkyscape-028";
+    /// PB #3 Mirror Shard: summons a copy of an enemy Unit in the zone across from it.
+    const MIRROR_SHARD: &str = "puzzlebox-003";
 
     /// The pits p2's Units were sent into: attacker and defender by lane.
     fn pits_after_a_fold(radiant: bool) -> Vec<(i32, i32)> {
@@ -141,15 +141,16 @@ mod tests {
     #[test]
     fn r9686002_a_unit_played_after_a_summoned_one_is_the_second() {
         let mut s = crate::scenario(json!({
-            "seed": "black-hands-drone",
+            "seed": "black-hands-copy",
             "active": "p2",
-            "p1": { "backrow": [card_spec(ID, false)], "hand": [FILLER], "library": crate::filler(6) },
-            "p2": { "hand": [DRONE_CORE, WALL, FILLER], "library": crate::filler(6), "mana": 10 },
+            "p1": { "field": [BRUTE], "backrow": [card_spec(ID, false)], "hand": [FILLER], "library": crate::filler(6) },
+            "p2": { "hand": [MIRROR_SHARD, WALL, FILLER], "library": crate::filler(6), "mana": 10 },
         }));
-        s.play(DRONE_CORE, json!({}));
-        let drone = s.unit_at(P2, 1);
+        let brute = s.unit_at(P1, 1);
+        s.play(MIRROR_SHARD, pick::targets(pick::instance(&brute)));
         s.play(WALL, json!({ "zone": 2 }));
-        assert_eq!(damage_on(&s, 2), drone.attack, "the summoned drone was the first");
+        assert_eq!(damage_on(&s, 1), 2, "the summoned copy was the first");
+        assert_eq!(damage_on(&s, 2), 5);
     }
 
     #[test]

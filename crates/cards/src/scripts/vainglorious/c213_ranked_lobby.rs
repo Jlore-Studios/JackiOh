@@ -77,11 +77,11 @@ mod tests {
 
     #[test]
     fn r7771005_its_memory_is_boosting_sessions() {
-        // The first, rank 5, is remembered BOOSTED: 6 on the base face, 8 on the Radiant one (R9686003).
+        // The first, rank 5, is remembered BOOSTED: 6 on the base face (R9686003).
         assert!(second_is_radiant(ID, false, 5));
         assert!(!second_is_radiant(ID, false, 6));
-        assert!(second_is_radiant(ID, true, 8));
-        assert!(!second_is_radiant(ID, true, 9));
+        // Its own BOOST of 3 takes a Unit past 5 to rank 9, whose bonus makes it Radiant anyway (R7771003).
+        assert!(second_is_radiant(ID, true, 5));
     }
 
     #[test]
