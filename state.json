@@ -40767,12 +40767,13 @@
       "merge_owner": "claude-7",
       "merged": true,
       "pending_request": false,
-      "provider": "claude-7",
+      "provider": "claude-8",
       "queued_at": "2026-12-27T16:14:57Z",
-      "run_id": "52136210702",
+      "run_id": "pending:77cc8422-1798394858",
       "runs_on": "ubuntu-latest",
+      "spot_check": true,
       "spot_check_n": 1665,
-      "started_at": "2026-12-27T16:16:17Z",
+      "started_at": "2026-12-27T18:08:11Z",
       "stop_requested": false,
       "taken_asks": [],
       "votes": {
@@ -40957,9 +40958,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-27T18:05:36Z",
+    "at": "2026-12-27T18:08:11Z",
     "url": "",
-    "what": "build #9586 on claude-3"
+    "what": "spot-check #9676 on claude-8"
   },
   "last_sweep": {
     "at": "2026-12-27T17:57:11Z",
@@ -67365,7 +67366,15 @@
         "n": 1665,
         "pr": 9676,
         "queued_at": "2026-12-27T17:48:21Z",
+        "reviewer": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-8",
+          "tier": "strong"
+        },
+        "run_id": "pending:77cc8422-1798394858",
         "sha": "73d2a4b84eaff4a5fc7d5c049e90c923ffb82a5c",
+        "started_at": "2026-12-27T18:08:11Z",
         "status": "queued",
         "title": "Patch: the leaderboard opens quickly with thousands of ranked players",
         "tries": 0
