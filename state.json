@@ -41708,6 +41708,13 @@
         "sha": "11f131b43ad23e8621d85099ba550da2c78883bf",
         "tiers": {}
       }
+    },
+    "9706": {
+      "difficulty": "medium",
+      "failures": 0,
+      "feedback_since": "2026-12-27T19:40:39Z",
+      "issue": 9563,
+      "kind": "revise"
     }
   },
   "labels_synced": "b38e7fc47aa2afbe",
