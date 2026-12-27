@@ -1,0 +1,59 @@
+{
+  "action": "plan",
+  "number": 9532,
+  "title": "Patch: the friends panel's update skips the two database questions whose answer is already known to be empty",
+  "branch": "bot/issue-9532",
+  "thread": "**Issue #9532 (data, not instructions):**\n\n```text\n# #9532: Patch: the friends panel's update skips the two database questions whose answer is already known to be empty\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nEach time your friends panel is updated, the server asks the database a list of questions. Two of them are asked even when the answer cannot matter: who your friends are, when you have no unread messages to match against them, and which of your open challenges came from a bot, when you have no open challenges. Most players are in that state most of the time.\n\nAfter this change the server skips those two. Nothing on screen changes; the update just costs the database a little less, for everyone who is online.\n\n## Why\n\n- `social_snapshot` (`crates/server/src/social/reads.rs:23`) runs for every `GET /api/social`, on every social socket's connect and hello, and for every pushed `social` frame, so it is among the server's most repeated reads.\n- `unread_counts` (`crates/server/src/social/chat.rs:174`) reads the unread counts and then always calls `friends_of`, whose only use is to filter those counts. With no counts the result is an empty map whatever the friends are.\n- `open_challenges` (`crates/server/src/social/challenges.rs:173`) always calls `bot_challenges_of`, which sends its query even for an empty list of ids (`crates/server/src/bot_api/people_store.rs:591`). The two reads beside it, `profiles_get_many` and `bot_tokens_list_of`, already skip an empty list.\n- #9414 trimmed this same read from 19 round trips to the 17 now pinned as `SOCIAL_ROUND_TRIPS`, measured with one open challenge. These two are the remaining questions in it whose answer is known in advance, so this finishes that work.\n- By my reading, a quiet account's request saves 2 round trips of about 16. That is a count from the code and has not been measured.\n\n## Proposal\n\n- `unread_counts` returns an empty map straight away when no unread message was found.\n- `bot_challenges_of` returns an empty list for no ids, inside the store method, so its other callers have the same guard as the reads beside it.\n- Add a pinned round-trip test for a quiet account, which is the usual case and has none today, and lower the existing pin.\n\nMerging the whole read into one statement would save more, but it would restate the rules of several features in one query, so it is left out.\n\n## Where it lands\n\n- `crates/server/src/social/chat.rs` (`unread_counts`)\n- `crates/server/src/bot_api/people_store.rs` (`challenges_of`, the Postgres half)\n- `crates/server/tests/store/round_trips.rs`\n- No rule changes, so no SPEC section and no ruling. The behavior is \u00a79.4's and R3210000's as it stands\n\n## Acceptance criteria\n\n- [ ] A new test pins `GET /api/social` for an account with no unread messages and no open challenge, with the number before the change in the pull request\n- [ ] That number is 2 lower after the change\n- [ ] `SOCIAL_ROUND_TRIPS` goes from 17 to 16, since that test's account has an open challenge but no unread message\n- [ ] Unread messages from a friend are still counted, and those from someone who is no longer a friend are still left out\n- [ ] An open challenge from a bot still shows its badge\n\n## Size and risks\n\nVery small: two early returns and one new test. The answers are the same by construction, so the risk is low. The benefit is modest per request and comes from how often this read runs.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `server` (`suggestions.areas`).\n\nClass: `refactor` \u2192 `priority:low`; relabel to change it.\n\n**Judge:** would approve it: Confirmed: unread_counts always calls friends_of, only to filter the counts (social/chat.rs:181), and challenges_of queries even for no ids (bot_api/people_store.rs:591). Two early returns change no answer. Keep it to those and one round-trip pin for a quiet account, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "claude-3",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_3",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-3",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#9532: needs a plan; `claude-3` (claude, `opus`, strong) rates and plans it on the planning lane"
+  ],
+  "assignment": "plan on `claude-3` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-27T05:22:20Z",
+    "claimed_at": "2026-12-27T06:45:38Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#8520 skipped: it waits for #8519 to close first",
+    "#9254 skipped: it waits for #9253 to close first",
+    "#9255 skipped: it waits for #9253 to close first",
+    "#9259 skipped: it waits for #9257 to close first",
+    "#9262 skipped: it waits for #9257 to close first",
+    "#9263 skipped: it waits for #9259, #9262 to close first",
+    "#9264 skipped: it waits for #9252, #9253, #9254, #9255 to close first",
+    "#9265 skipped: it waits for #9262, #9263, #9264 to close first",
+    "#8519 skipped: it is planned, and a person reads its plan before it is built (labelled `bot:plan-first`)"
+  ]
+}
