@@ -136,7 +136,8 @@ function attach(profileId: string, token: () => string, api: () => ProficiencyAc
     mine.users -= 1;
     if (mine.users > 0 || shared !== mine) return;
     mine.stopTimer = setTimeout(() => {
-      if (shared !== mine || mine.users > 0) return;
+      // A page gone by then has no listener left to remove; only a test file's jsdom can go first (#1969).
+      if (typeof window === "undefined" || shared !== mine || mine.users > 0) return;
       mine.sync.stop();
       shared = null;
     }, SETTINGS_SYNC_GRACE_MS);

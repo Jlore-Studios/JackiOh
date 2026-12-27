@@ -15,6 +15,7 @@ import {
   type ProficiencyAccountApi,
   type ProficiencyAccountSync,
 } from "./proficiencySync.ts";
+import { SETTINGS_SYNC_GRACE_MS } from "../settings/accountSync.ts";
 import { readOwnProficiency, resetProficiencyForTests, writeOwnStamp } from "./stamps.ts";
 import { settle } from "../test/settle.ts";
 
@@ -166,6 +167,26 @@ describe("R3013001 the account's proficiency on this page", () => {
     });
     // The last screen gone, the sync stops after its grace and the page's copy goes with it.
     expect(readOwnProficiency("core-004")).toBeNull();
+  });
+
+  it("#1969 a release that comes due once the page is gone reaches for nothing, as when a test file's jsdom goes first", async () => {
+    vi.useFakeTimers();
+    const account = fakeAccount(PLAYED);
+    const gated = renderHook(() => useProficiencyAccountSync(ready("active"), account));
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(0);
+    });
+    gated.unmount();
+
+    // A test file's teardown takes `window` away before the grace runs out; the release must not throw.
+    vi.stubGlobal("window", undefined);
+    try {
+      await vi.advanceTimersByTimeAsync(SETTINGS_SYNC_GRACE_MS + 1);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+    expect(vi.getTimerCount(), "the release came due").toBe(0);
+    expect(readOwnProficiency("core-004"), "and stopped nothing on a page that is gone").not.toBeNull();
   });
 
   it("R4977000 a counted game's result loads the account's copy again, so the level it earned and its stamp are there at once", async () => {
