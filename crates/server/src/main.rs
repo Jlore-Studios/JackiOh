@@ -114,9 +114,11 @@ async fn serve() -> anyhow::Result<()> {
     app::serve(env).await
 }
 
-/// The image's release, on every container boot: migrations, the catalog, then the server (SURFACE §11.3).
+/// The image's release, on every container boot: migrations, the copy from Supabase if one is due
+/// (R9324007), the catalog, then the server (SURFACE §11.3).
 async fn release() -> anyhow::Result<()> {
     db::migrate::run(Vec::new()).await?;
+    db::copy::run().await?;
     cli::seed_catalog::run(Vec::new()).await?;
     serve().await
 }
