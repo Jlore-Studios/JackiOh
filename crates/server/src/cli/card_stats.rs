@@ -4,7 +4,7 @@
 //! jackioh-server stats-cards [--source=live|dev|all] [--mode=bo1|bo3|random]
 //!   [--patch=<version>] [--pilot=human|ai|unified] [--card=<id>] [--json] [--swing]
 //! jackioh-server stats-cards --versions [--mode=bo1|bo3|random] [--pilot=human|ai|unified]
-//!   [--card=<id>] [--json]
+//!   [--card=<id>] [--past-lines] [--json]
 //! ```
 //!
 //! Reads the totals every record is folded into as it is written (R1044000, migration 0041) through the
@@ -23,6 +23,9 @@
 //! R4675001: `--versions` prints every deck card's play versions (R4675000) with their figures, the table
 //! `GET /api/stats/versions` sends.
 //!
+//! R9533000: `--past-lines` cuts them, and the tokens' beside them, to the two major lines before the newest,
+//! read against that span's own field: what `cargo jackioh winrates --top` ranks.
+//!
 //! R5368000: a rolled-up version keeps its whole tallies only folded into its play version, which
 //! `--versions` reads as the route does; every other read has its breakdowns alone: no swing figures
 //! (`--swing`) and no choices.
@@ -35,12 +38,13 @@
 use anyhow::bail;
 use serde::Serialize;
 
+use jackioh_cards::top_win_rates::TOP_WIN_RATE_LINES;
 use jackioh_engine::wire::{
     CardStatsFilter, CardStatsReport, DEFAULT_CARD_STATS_FILTER, GAME_MODES, GameMode, ModeFilter,
-    PILOT_FILTERS, PilotFilter, PlayVersionQuery, PlayVersionTable, SOURCE_FILTERS, SourceFilter,
-    StatsTotals, SwingTally, WindowQuery, WindowRequest, WindowedReport, card_stats_of, format_card_choices,
-    format_card_stats, format_play_versions, format_swing, play_version_figures, swing_baseline,
-    swing_report, swing_rows_of, windowed_card_stats,
+    PILOT_FILTERS, PilotFilter, PlayVersion, PlayVersionQuery, PlayVersionTable, SOURCE_FILTERS,
+    SourceFilter, StatsTotals, SwingTally, WindowQuery, WindowRequest, WindowedReport, card_stats_of,
+    format_card_choices, format_card_stats, format_play_versions, format_swing, past_line_versions,
+    play_version_figures, swing_baseline, swing_report, swing_rows_of, windowed_card_stats,
 };
 
 use crate::api::stats::snapshot_filing;
@@ -66,7 +70,9 @@ const USAGE: &str = "Usage: jackioh-server stats-cards [options]
                              --source, --mode or --patch.
   --versions                 R4675001: every play version of every deck card with its figures, as
                              GET /api/stats/versions sends them; with --json, as JSON. Takes --mode,
-                             --pilot and --card; not with --source, --patch or --window.";
+                             --pilot and --card; not with --source, --patch or --window.
+  --past-lines               R9533000: with --versions, the play versions of the two major lines before
+                             the newest alone, cut to them, every token's too.";
 
 #[derive(Clone, Debug, PartialEq)]
 pub struct CardStatsOptions {
@@ -76,6 +82,7 @@ pub struct CardStatsOptions {
     pub window: Option<String>,
     pub swing: bool,
     pub versions: bool,
+    pub past_lines: bool,
 }
 
 pub(crate) fn literal<T: Serialize>(value: &T) -> String {
@@ -127,6 +134,7 @@ pub fn parse_card_stats_args(argv: &[String]) -> anyhow::Result<CardStatsOptions
     let mut pilot: Option<PilotFilter> = None;
     let mut window: Option<String> = None;
     let mut versions = false;
+    let mut past_lines = false;
     let mut filtered = false;
     let mut sourced = false;
 
@@ -141,6 +149,10 @@ pub fn parse_card_stats_args(argv: &[String]) -> anyhow::Result<CardStatsOptions
         }
         if arg == "--versions" {
             versions = true;
+            continue;
+        }
+        if arg == "--past-lines" {
+            past_lines = true;
             continue;
         }
         if arg == "--window" {
@@ -185,6 +197,9 @@ pub fn parse_card_stats_args(argv: &[String]) -> anyhow::Result<CardStatsOptions
             "--versions reads every patch each play version spans, live games or else live and development together; drop --source, --patch and --window.\n\n{USAGE}"
         );
     }
+    if past_lines && !versions {
+        bail!("--past-lines cuts the play versions; add --versions.\n\n{USAGE}");
+    }
     filter.pilot = pilot.unwrap_or(PilotFilter::Unified);
     Ok(CardStatsOptions {
         filter,
@@ -193,6 +208,7 @@ pub fn parse_card_stats_args(argv: &[String]) -> anyhow::Result<CardStatsOptions
         window,
         swing,
         versions,
+        past_lines,
     })
 }
 
@@ -243,17 +259,26 @@ pub async fn card_stats_versions(
         drills: false,
         cards,
     };
-    let versions = jackioh_cards::deck_play_versions();
     let history = jackioh_cards::patch_history();
+    let (versions, tokens) = if options.past_lines {
+        let cut = |every: Vec<PlayVersion>| past_line_versions(&every, &history, TOP_WIN_RATE_LINES);
+        (
+            cut(jackioh_cards::deck_play_versions()),
+            cut(jackioh_cards::token_play_versions()),
+        )
+    } else {
+        (jackioh_cards::deck_play_versions(), Vec::new())
+    };
+    let every: Vec<PlayVersion> = versions.iter().chain(&tokens).cloned().collect();
     let source = totals.into();
     let records = source.load(&read(CardRows::None)).await?;
-    let filing = snapshot_filing(&history, &records, &versions, jackioh_cards::catalog_version());
+    let filing = snapshot_filing(&history, &records, &every, jackioh_cards::catalog_version());
     let totals = source.load(&read(CardRows::Filed(filing))).await?;
     let mut table = play_version_figures(
         &totals,
         &PlayVersionQuery {
             versions: &versions,
-            tokens: &[],
+            tokens: &tokens,
             history: &history,
             live_pilot: options.filter.pilot,
             mode: options.filter.mode.map_or(ModeFilter::All, ModeFilter::Only),

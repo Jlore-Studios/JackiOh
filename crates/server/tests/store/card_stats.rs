@@ -287,6 +287,29 @@ mod stats_cards_report {
         }
     }
 
+    /// R9533000: --past-lines holds the two major lines before the newest alone, the tokens beside the deck cards.
+    #[tokio::test]
+    async fn r9533000_stats_cards_past_lines_cuts_to_the_two_majors_before_the_newest_with_the_tokens() {
+        let db = seeded().await;
+        let asked = options(&["--versions", "--past-lines"]);
+        assert!(asked.past_lines);
+        let table = card_stats_versions(&db, &asked).await.expect("a table");
+        let history = jackioh_cards::patch_history();
+        let majors: Vec<usize> = (0..history.len())
+            .filter(|&at| history[at].tier == jackioh_engine::wire::PatchTier::Major)
+            .collect();
+        let [from, _, newest] = majors[majors.len() - 3..] else { panic!("three majors") };
+        let place =
+            |version: &str| history.iter().position(|step| step.version == version).expect("a version");
+        for row in &table.versions {
+            assert!(place(&row.first) >= from && place(&row.last) < newest, "{}", row.id);
+        }
+        let token = |id: &str| jackioh_cards::card_def(id).token;
+        assert!(table.versions.iter().any(|row| token(&row.card)), "tokens included");
+        assert!(table.versions.iter().any(|row| !token(&row.card)));
+        assert!(parse_card_stats_args(&args(&["--past-lines"])).is_err(), "it cuts --versions");
+    }
+
     fn cards_of(report: &jackioh_engine::wire::CardStatsReport) -> Vec<&str> {
         report.cards.iter().map(|stats| stats.card.as_str()).collect()
     }

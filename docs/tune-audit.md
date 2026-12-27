@@ -38,6 +38,7 @@ grades). A line is an outcome, not one number the card declares, and most lines 
 | meditative-008 | Reach the Summit | 1, 0 |
 | meditative-039-1 | Auspicious Rock | 20, 75, 5 |
 | meditative-095 | Call to Chaos (Meditative Edition) | 1, 2, 0, 10, three |
+| stinkyscape-109 | xxFreshJack | 10, two |
 | stinkyscape-148 | Alteran Reach | 1, 20, 7, 3, 0, two |
 | stinkyscape-150 | Call to Chaos (Stinky Edition) | 3, 5, two, three |
 | stinkyscape-151 | Call to Chaos (Scape Edition) | ten, 2, 3, 0, 20, three, 8 |

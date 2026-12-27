@@ -15,6 +15,11 @@
 # refresh is due, the refresh says why and this opens nothing. One refresh is open at a time. M #50
 # CN Tech and M+ #2 NA Tech never read this table: they read each game's snapshot (R3049000).
 #
+# The same run adds the ten cards S #109 xxFreshJack casts from, once a major (R9533000): production's
+# play versions of the two major lines before the newest (`stats-cards --versions --past-lines --json`),
+# ranked by `cargo jackioh winrates --top` into crates/cards/top_win_rates.json with a fragment of its own,
+# on a day no refresh of the record is due, so a pull request carries one fragment.
+#
 # It reads production's live games through STATS_DATABASE_URL, the read-only connection string to
 # JackiOh-Production's session pooler (db-size.yml reads it too; docs/repository-secrets.md), and its
 # development games from the files production serves at /stats/dev/ (R8150003). With
@@ -154,6 +159,22 @@ jobs:
         shell: bash
         run: cargo jackioh winrates --refresh "$RUNNER_TEMP/window.json" | tee "$RUNNER_TEMP/refresh.log"
 
+      # R9533000. A production build from before --past-lines refuses it: nothing is due until it is promoted.
+      - name: xxFreshJack's ten, when a major has none
+        if: ${{ steps.db.outputs.set == 'true' && steps.open.outputs.url == '' }}
+        env:
+          DATABASE_URL: ${{ secrets.STATS_DATABASE_URL }}
+          DEV_TOTALS_URL: https://jackioh.com/stats/dev/
+        run: |
+          set -euo pipefail
+          if [ -n "$(git status --porcelain)" ]; then
+            echo "A refresh of the record goes first; the ten wait for the next day's run."
+          elif ! "$RUNNER_TEMP/production-server" stats-cards --versions --past-lines --json > "$RUNNER_TEMP/past-lines.json"; then
+            echo "::warning::production's stats-cards printed no past lines, so xxFreshJack's ten were not checked."
+          else
+            cargo jackioh winrates --top "$RUNNER_TEMP/past-lines.json" | tee "$RUNNER_TEMP/refresh.log"
+          fi
+
       - name: open the refresh pull request
         if: ${{ steps.db.outputs.set == 'true' && steps.open.outputs.url == '' }}
         env:
@@ -175,17 +196,17 @@ jobs:
           git checkout -b "$branch"
           git add -A
           git -c user.name="$login" -c user.email="$id+$login@users.noreply.github.com" \
-            commit -q -m "$title" -m "The win rates of record from production's windowed figures, due once per patch (R3882000)."
+            commit -q -m "$title" -m "From production's card statistics (R3882000, R9533000)."
           git push -u origin "$branch"
 
           body=$(printf '%s\n' \
-            "Refreshes the win rates of record from production's windowed figures on main at $head (R3882000): no version of the newest patch's window has shipped any yet." \
+            "From production's card statistics on main at $head: the win rates of record, due once per patch (R3882000), or xxFreshJack's ten, due once a major (R9533000)." \
             "" \
             '```' \
             "$(cat "$RUNNER_TEMP/refresh.log")" \
             '```' \
             "" \
-            "Its fragment carries the table and claims the cards that read it, so it ships as a micro and \`patches ship\` freezes it as \`crates/cards/patches/records/<version>.json\`. Opened by \`.github/workflows/winrates-refresh.yml\`; it merges itself once CI passes.")
+            "Its fragment claims the cards that read the figures, so it ships as a micro. Opened by \`.github/workflows/winrates-refresh.yml\`; it merges itself once CI passes.")
           url=$(gh pr create --base main --head "$branch" --title "$title" --body "$body")
           gh pr merge "$url" --auto --squash
           echo "### $title" >> "$GITHUB_STEP_SUMMARY"

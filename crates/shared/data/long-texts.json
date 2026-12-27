@@ -932,10 +932,10 @@
     },
     "stinkyscape-109": {
       "base": {
-        "en": "Tribute 2.\nCry: Cast a random BUSTED card for free, picked from every set, single-player sets and past versions included, never this card. Its targets and choices are random."
+        "en": "Tribute 2.\nCry: Cast a random card for free, one of the 10 cards and tokens with the highest adjusted win rates over the two major versions before this one, as it was then, never this card. Its targets and choices are random."
       },
       "radiant": {
-        "en": "Tribute 2.\nCry: Discover a Radiant BUSTED card, picked from every set, single-player sets and past versions included, never this card, and cast it for free, making its choices yourself."
+        "en": "Tribute 2.\nCry: Discover a Radiant card, one of the 10 cards and tokens with the highest adjusted win rates over the two major versions before this one, as it was then, never this card, and cast it for free, making its choices yourself."
       }
     },
     "stinkyscape-110": {

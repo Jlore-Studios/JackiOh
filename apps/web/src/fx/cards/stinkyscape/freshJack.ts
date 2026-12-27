@@ -5,10 +5,10 @@
 // - Entrance (after the takeover's hold): a spray of teal and magenta pixels where the art filled the
 //   screen, he vaults out of it as a glitch bolt onto his zone, and at the slam he skids in a trail of pixel
 //   bursts along its foot, a glitch ring and a sheen on the zone and a shake.
-// - Cry: the first card his Cry announces (the BUSTED card his base face casts, or the one his Radiant face
+// - Cry: the first card his Cry announces (the card his base face casts, or the one his Radiant face
 //   Discovered) tears the gate open again on his card (his hero when the board does not show him): a glitch
 //   ring and burst there, and an overcharged comet (a fire projectile) hurled to the board's centre, which
-//   bursts there in fire and pixels, so the BUSTED card's own entry plays out of it. The announce's own row
+//   bursts there in fire and pixels, so that card's own entry plays out of it. The announce's own row
 //   still plays.
 //
 // Moved from the issue's concept: the tile's pixel shimmer is the aura (`pixelcrawl`, its table entry), not a
