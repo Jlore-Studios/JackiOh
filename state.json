@@ -39942,6 +39942,8 @@
       "taken_asks": []
     },
     "9648": {
+      "action": "review",
+      "asks": [],
       "difficulty": "hard",
       "failures": 0,
       "feedback_since": "2026-12-27T11:41:39Z",
@@ -39955,8 +39957,11 @@
         "trail": "b in parallel.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9596; python3 - <<'E'\\np='crates/shared/tests/face.rs'; s=open(p).read()\\ns=s.replace(''' let linked = |face: &FaceModel| {\\n face.text.spans.iter().\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9596; free -g | head -2; head -20 /tmp/tc.log; sed -n 40,52p apps/web/src/game/Marketplace.tsx; python3 - <<'E'\\nimport re\\np='apps/web/src/game/Mark\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9596/apps/web; sed -n 1,75p src/net/first-load.test.ts | head -120; grep -n \\\"glob\\\\|chinese\\\" src/net/first-load.test.ts | head -50; grep -n \\\"impor\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9596/apps/web; python3 - <<'E'\\np='src/game/showcase/CardShowcase.tsx'; s=open(p).read()\\ni=s.index(' castDefId !== null && byEnglish !== undefined &\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9596/apps/web; python3 - <<'E'\\nimport re\\np='src/game/showcase/CardShowcase.tsx'; s=open(p).read()\\ns=s.replace('''castDefId !== null && byEnglish !\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9596/apps/web; python3 - <<'E'\\np='src/i18n/language-data.test.ts'; s=open(p).read()\\ns=s.replace('import { matchesFilter, emptyFilter }','import { D\u2026\n- said: Web typecheck and the touched tests pass. I'll run the full web suite in the background while I write the docs and rulings.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9596; (timeout 2400 pnpm --dir apps/web exec vitest run --maxWorkers=3 > /tmp/vall.log 2>&1 &) \\ncat spec/rulings/R711000.md spec/rulings/R1303.md; g\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9596; git show --stat --format=%s e2d5eb4a8 | head -30; ls crates/cards/patches/pending | head; git show --stat --format=%s 09adfc350 | head -40; sed\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9596; grep -n \\\"R711000\\\\|R1303\\\\b\\\" crates/tools/ruling-notes-unrewritten.txt; wc -c spec/rulings/R711000.md spec/rulings/R1303.md\\npython3 - <<'E'\\\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9596; python3 - <<'E'\\np='.bot-notes.md'; s=open(p).read()\\ni=s.index('## State')\\ns=s[:i]+'''## State\\nEverything written: Rust, tools export+checks\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9596; export CARGO_TERM_COLOR=never\\n(timeout 1700 cargo build --release -p jackioh-tools > /tmp/rel.log 2>&1 &)\\npnpm exec eslint $(git diff --name-\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9596; python3 - <<'E'\\np='apps/web/src/net/first-load.test.ts'; s=open(p).read()\\na=s.index(' const named = sources(SRC).filter('); b=s.index('\\\\n',a\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9596; git diff apps/web/src/game/MarketPrompt.tsx apps/web/src/patches/ChangeList.tsx crates/shared/build.rs | head -150; for i in $(seq 1 57); do pg\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9596; grep -c \\\"\\u2713\\\" /tmp/vall.log; grep -E \\\"\\u2717|\\u276f|\\u00d7|FAIL\\\" /tmp/vall.log | head; find apps/web/src apps/web -maxdepth 6 -name '*.t\u2026\n- said: The art tests went past their 5-second limit while a release build was using the same CPUs. I'll rerun them once the machine is free. First, the built binary isn't where I expected.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9596; echo \\\"T=$CARGO_TARGET_DIR\\\"; T=$(cargo metadata --no-deps --format-version 1 | python3 -c 'import json,sys;print(json.load(sys.stdin)[\\\"target\u2026\n- said: Only the ruling's `proven_in` list needs fixing. The web run hit my own 40-minute cap while it shared the CPU with cargo, so I'm rerunning it alone, in parts.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9596; sed -i '/ - crates\\\\/tools\\\\/tests\\\\/export_card_text.rs/d' spec/rulings/R9596000.md; /home/runner/work/JackiOh/JackiOh/target/release/jackioh \u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9596/apps/web; timeout 595 pnpm exec vitest run --reporter=dot --maxWorkers=4 src/game > /tmp/vb.log 2>&1; grep -E \\\"FAIL|Test Files|Tests \\\" /tmp/vb\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9596/apps/web; grep -A6 \\\"FAIL .*slices\\\" /tmp/vb.log | head -20\\nsed -i 's/^- clippy 9 min cold.*/- clippy ok; spec\\\\/catalog\\\\/patches\\\\/comments o\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9596/apps/web; timeout 590 pnpm exec vitest run --reporter=dot --maxWorkers=4 src/routes src/net src/collection src/packs src/economy src/shop src/em\u2026\n- said: The slices test passes alone, so its timeout came from load. Left to run: the remaining web folders with the art tests, then the Rust tests and a production build.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9596/apps/web; timeout 595 pnpm exec vitest run --reporter=dot --maxWorkers=3 src/cards src/auth src/shell src/test src/wire src/puzzles src/together\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9596; export CARGO_TERM_COLOR=never; timeout 595 cargo test -p jackioh-tools -p jackioh-wasm-core -p jackioh-shared --lib --test export_card_text --t\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9596; export CARGO_TERM_COLOR=never\\ngrep -n '\\\"build\\\"\\\\|\\\"build:' apps/web/package.json; grep -rn \\\"vite build --mode development\\\" .github/workflo\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9596/apps/web; timeout 595 pnpm exec vitest run --reporter=dot --maxWorkers=4 src/audio src/fx src/failed src/empty src/guards src/haptics src/icons \u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9596/apps/web; timeout 500 pnpm exec vitest run --reporter=dot --maxWorkers=4 $(ls src/*.test.ts) > /tmp/vf.log 2>&1; grep -E \\\"FAIL|Test Files|Tests\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: a new language is added with data alone, and an unfinished one stays hidden\"} --> Any language besides English and Simplified Chinese is now two data files. Spanish, Brazilian Portuguese, Indonesian, Traditional Chinese, Korean, Thai, Vietnamese and Tur\u2026"
       },
       "issue": 9596,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-27T14:13:36Z",
         "from_run": "52103177592",
         "gates": [
           {
@@ -40086,7 +40091,11 @@
         "source": "build",
         "until": "2026-12-27T14:42:16Z"
       },
+      "pending_request": false,
+      "provider": "claude-4",
       "queued_at": "2026-12-27T14:12:16Z",
+      "run_id": "pending:a1acfdac-1798380768",
+      "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
         "artifact": 17979329462,
@@ -40104,6 +40113,9 @@
         "provider": "claude-4",
         "run": "52103177592"
       },
+      "started_at": "2026-12-27T14:13:36Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -40117,9 +40129,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-27T14:09:02Z",
+    "at": "2026-12-27T14:13:36Z",
     "url": "",
-    "what": "plan #9647 on claude-3"
+    "what": "review #9648 on claude-4"
   },
   "last_sweep": {
     "at": "2026-12-27T14:04:38Z",
