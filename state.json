@@ -40878,11 +40878,14 @@
         ],
         "building": [],
         "ends": "2026-12-27T21:13:37Z",
+        "lifted": true,
+        "lifted_at": "2026-12-27T21:15:01Z",
         "paths": [
           "apps/web/README.md",
           "spec/10-engine-guide/10.10-client-rendering.md"
         ],
-        "since": "2026-12-27T19:13:37Z"
+        "since": "2026-12-27T19:13:37Z",
+        "why": "it waited 120 minutes behind #9648 and #9710, the most an item waits for files it shares (`hold_minutes`), so it is built anyway"
       },
       "forced": false,
       "handoff": {
