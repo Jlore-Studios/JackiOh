@@ -37833,7 +37833,7 @@
       "started_at": "2026-12-27T11:27:18Z",
       "stop_requested": false,
       "taken_asks": [],
-      "verdict_rounds": 0
+      "verdict_rounds": 1
     },
     "9581": {
       "action": "plan",
