@@ -39264,17 +39264,17 @@
           "claude"
         ],
         "builder": "claude",
-        "built_by": "claude-1",
+        "built_by": "claude-8",
         "rejections": [],
         "reviews": [
           {
             "family": "claude",
-            "provider": "claude-1",
-            "run": "52100027899",
+            "provider": "claude-8",
+            "run": "52166173468",
             "tier": "strong"
           }
         ],
-        "sha": "b66be863b71beafeb053f1342153baf20d8b8a86",
+        "sha": "06118fa341cd6320eb61ba0d4733c2fd5a854c17",
         "tiers": {
           "claude": "strong"
         }
