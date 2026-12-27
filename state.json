@@ -63495,6 +63495,10 @@
       "9567": {
         "at": "2026-12-27T09:57:42Z",
         "why": "Confirmed: replays.rs:675-682 and daily/turn.rs:244-251 call seat_run, then replay_page, which reduces the same actions again from the same checkpoint. Measure before and after. Keep the fixed-seat replay_page for its wasm, practice and AI test callers."
+      },
+      "9568": {
+        "at": "2026-12-27T09:57:44Z",
+        "why": "Confirmed: get_battle (battles.rs:675) opens a second transaction only for two names on a 2 s poll, and next_puzzle opens one for the battle and one per puzzle, where solo Rush's pick uses one. No test pins a battle route. Count round trips first; keep the serve check outside the transaction."
       }
     },
     "auto_approved": [
