@@ -40106,6 +40106,8 @@
       }
     },
     "9656": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-27T13:54:26Z",
@@ -40119,8 +40121,11 @@
         "trail": "- Bash: {\"command\": \"cat .bot-notes.md; echo ----; cat .bot-journal.md; git status --short\"}\n- Bash: {\"command\": \"cat crates/cards/src/scripts/infinite_assault/c123_cost_injection.rs; grep -n 'infiniteassault-123\\\"\\\\|infiniteassault-235\\\"\\\\|infiniteassault-144\\\"' crates/cards/catalog.json; grep -n -\u2026\n- Bash: {\"command\": \"grep -n -B3 -A25 'infiniteassault-235' crates/shared/data/short-forms.json; grep -n 'fn r3941001_written_words_describe' -A60 crates/shared/tests/face.rs; grep -n '^| \\\\(123\\\\|235\\\\) ' s\u2026\n- Bash: {\"command\": \"cat >> .bot-notes.md <<'EOF'\\n\\n## State (run 2, sonnet)\\n- Plan (above) accepted. Next: text edits, test extension, export, checks.\\n\\n## Log\\n- Editing catalog, card-text.yaml, short-f\u2026\n- Bash: {\"command\": \"cat > /tmp/edit9556b.py <<'EOF'\\ny = 'crates/cards/card-text.yaml'\\ns = open(y, encoding='utf-8').read()\\nold = \\\"\\u5b83\\u4eec\\u7684\\u6cd5\\u529b\\u503c\\u6d88\\u8017\\u4e3a({setCost})\\u3002\\\u2026\n- said: That first failure is expected: it regenerated `chinese.json`. Now the second export run and the crate tests.\n- Bash: {\"command\": \"cargo test -p jackioh-tools --test export_card_text 2>&1 | grep -E 'test result|panicked'; git diff --stat; cargo test -p jackioh-cards c123_cost_injection 2>&1 | grep -E 'r4590004|test \u2026\n- Bash: {\"command\": \"timeout 580 bash -c 'until grep -q \\\"radiant_iteration\\\\|^error\\\" /tmp/claude-1001/-home-runner-work--temp-work-item-9556/122ce0a8-8b1f-454f-b760-29b2541680e3/tasks/bdd0q6s38.output; do \u2026\n- Bash: {\"command\": \"echo \\\"- cards tests pass. Running face tests, cards sweeps, checks.\\\" >> .bot-notes.md\\n( cargo test -p jackioh-shared --test shared face:: 2>&1 | grep -E 'r3941001|test result|FAILED|p\u2026\n- Bash: {\"command\": \"cargo test -p jackioh-shared --test shared face:: 2>&1 | tail -30\", \"timeout\": 600000}\n- Bash: {\"command\": \"cargo test -p jackioh-shared --features jackioh-engine/testkit --test shared face:: 2>&1 | grep -E 'r3941001|test result|FAILED|panicked|^error'\", \"timeout\": 600000}\n- Bash: {\"command\": \"echo \\\"- face/cards/checks pass (classify Internal). Running clippy and web textLimit.\\\" >> .bot-notes.md\\ncargo clippy -p jackioh-cards -p jackioh-shared --all-targets --features jackio\u2026\n- said: Text changes are in, and the tests and checks I ran pass. `classify --claims` reports `Internal`, so no card plays differently. One last look at the diff before I report.\n- Bash: {\"command\": \"git diff -U0 -- . ':!crates/cards/catalog.json' | grep '^[-+@]'; git status --porcelain -- apps/web/src/wire; git diff --word-diff=porcelain crates/cards/catalog.json | grep '^[-+]'; ech\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: Cost Injection and The Prime Generator say what they do\"} --> Cost Injection and the upgraded Prime Generator now print what they already do, in English and Chinese. No card script changed outside tests. - **Cost Injection, both faces:** \"Your opponent'\u2026"
       },
       "issue": 9556,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-27T15:07:25Z",
         "from_run": "52118713715",
         "gates": [
           {
@@ -40250,7 +40255,11 @@
         "source": "build",
         "until": "2026-12-27T15:36:20Z"
       },
+      "pending_request": false,
+      "provider": "claude-3",
       "queued_at": "2026-12-27T15:06:20Z",
+      "run_id": "pending:6b08720b-1798384011",
+      "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
         "artifact": 17983297050,
@@ -40268,6 +40277,9 @@
         "provider": "claude-3",
         "run": "52118713715"
       },
+      "started_at": "2026-12-27T15:07:25Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -40281,9 +40293,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-27T15:04:45Z",
+    "at": "2026-12-27T15:07:25Z",
     "url": "",
-    "what": "build #9582 on claude-6"
+    "what": "review #9656 on claude-3"
   },
   "last_sweep": {
     "at": "2026-12-27T14:59:57Z",
