@@ -42493,6 +42493,7 @@
     "9742": {
       "action": "review",
       "asks": [],
+      "audit_waits": "e64308006c281e6c74eaa0204e2462a435021a8b",
       "cleared": {
         "approver": {
           "family": "claude",
@@ -42524,6 +42525,7 @@
       "pending_request": false,
       "provider": "claude-3",
       "queued_at": "2026-12-27T23:34:55Z",
+      "review_floor": "strong",
       "run_id": "52189106608",
       "runs_on": "ubuntu-latest",
       "session": {
