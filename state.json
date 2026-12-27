@@ -42018,12 +42018,13 @@
       "merge_owner": "claude-3",
       "merged": true,
       "pending_request": false,
-      "provider": "claude-3",
+      "provider": "claude-8",
       "queued_at": "2026-12-27T21:23:36Z",
-      "run_id": "52173984024",
+      "run_id": "pending:68987477-1798409316",
       "runs_on": "ubuntu-latest",
+      "spot_check": true,
       "spot_check_n": 1680,
-      "started_at": "2026-12-27T21:26:48Z",
+      "started_at": "2026-12-27T22:09:29Z",
       "stop_requested": false,
       "taken_asks": [],
       "votes": {
@@ -42278,9 +42279,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-27T22:02:19Z",
+    "at": "2026-12-27T22:09:29Z",
     "url": "",
-    "what": "review #9729 on claude-8"
+    "what": "spot-check #9725 on claude-8"
   },
   "last_sweep": {
     "at": "2026-12-27T22:02:31Z",
@@ -68680,7 +68681,15 @@
         "n": 1680,
         "pr": 9725,
         "queued_at": "2026-12-27T22:08:50Z",
+        "reviewer": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-8",
+          "tier": "strong"
+        },
+        "run_id": "pending:68987477-1798409316",
         "sha": "715c6016dfc4c6dda1d2ec21d85a3db77e36b927",
+        "started_at": "2026-12-27T22:09:29Z",
         "status": "queued",
         "title": "Patch: a Rush battle asks the database for less on every score check and every answer",
         "tries": 0
