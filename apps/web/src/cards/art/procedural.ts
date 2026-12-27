@@ -233,10 +233,8 @@ const BATTLEGROUNDS_REDRAWS: Readonly<Record<string, number>> = {
   "battlegrounds-023": 1,
   "battlegrounds-025": 1,
   "battlegrounds-027": 2,
-  "battlegrounds-031": 1,
-  "battlegrounds-037": 1,
-  "battlegrounds-039": 1,
-  "battlegrounds-041": 2,
+  "battlegrounds-030": 1,
+  "battlegrounds-036": 1,
 };
 /** What a redraw adds to the salt, per draw it moves. */
 const REDRAW_STEP = 0x9e3779b1;

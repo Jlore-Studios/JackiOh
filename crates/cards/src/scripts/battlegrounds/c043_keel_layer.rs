@@ -30,7 +30,12 @@ mod tests {
 
     /// What waits of a More Padding given +5/+2 that an enemy destroyed beside `unit`.
     fn aside(unit: Value) -> Option<AttackHealth> {
-        let padding = json!({ "def": "stinkyscapeplusplus-028", "buffs": { "attack": 5, "health": 2 } });
+        aside_given(unit, 5, 2)
+    }
+
+    fn aside_given(unit: Value, attack_gained: i32, health_gained: i32) -> Option<AttackHealth> {
+        let buffs = json!({ "attack": attack_gained, "health": health_gained });
+        let padding = json!({ "def": "stinkyscapeplusplus-028", "buffs": buffs });
         let s = scenario(json!({
             "p1": { "field": [padding, unit] },
             "p2": { "field": ["stand-in (1) 30/90"] },
@@ -53,5 +58,15 @@ mod tests {
     fn radiant_keeps_them_twice_over() {
         let stats = AttackHealth { attack: 3 + 10, health: 3 + 4 };
         assert_eq!(aside(card_spec(ID, true)), Some(stats));
+    }
+
+    #[test]
+    fn neither_face_keeps_what_a_piece_lost() {
+        for (radiant, times) in [(false, 1), (true, 2)] {
+            let keel = || card_spec(ID, radiant);
+            assert_eq!(aside_given(keel(), -2, -2), None);
+            let stats = AttackHealth { attack: 3 + times * 5, health: 3 };
+            assert_eq!(aside_given(keel(), 5, -2), Some(stats));
+        }
     }
 }

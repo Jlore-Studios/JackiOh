@@ -311,7 +311,10 @@ fn set_piece_aside(sink: &mut EngineSink<'_>, snapshot: &CardInstance) {
         .into_iter()
         .filter_map(|unit| crate::scripts::flags_of(sink.state, unit).keeps_piece_gains)
         .max();
-    let gained = snapshot.buffs;
+    let gained = AttackHealth {
+        attack: snapshot.buffs.attack.max(0),
+        health: snapshot.buffs.health.max(0),
+    };
     if let Some(times) = kept
         && gained != AttackHealth::default()
     {

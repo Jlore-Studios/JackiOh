@@ -158,6 +158,24 @@ fn keel_layer_base_and_radiant() {
 }
 
 #[test]
+fn keel_layer_keeps_nothing_a_piece_lost() {
+    for (_, name) in faces("bg-keel-layer") {
+        let warband = taunting(&[TUG, &name], 0);
+        let mut wall = fielded(&["bg-plagiarized-model-collapse"]);
+        wall.units[0].stats = Some(AttackHealth {
+            attack: WALL,
+            health: WALL,
+        });
+        let ships: Vec<_> = (0..SEEDS)
+            .map(|seed| fight_of(&format!("lost-{seed}"), warband.clone(), wall.clone()))
+            .filter_map(|fought| fought.ship())
+            .collect();
+        assert!(!ships.is_empty());
+        assert!(ships.iter().all(|ship| *ship == (2, 3)), "{name}: {ships:?}");
+    }
+}
+
+#[test]
 fn paragon_x_base_and_radiant() {
     for ((radiant, name), own) in faces("bg-paragon-x").into_iter().zip([(10, 3), (20, 6)]) {
         let fought = fight_of("paragon", fielded(&[&name]), weak(1, 45));

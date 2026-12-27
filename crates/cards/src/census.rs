@@ -384,8 +384,8 @@ pub const CENSUS: &[SetCensus] = &[
         rarities: &[
             ("Common", 13),
             ("Rare", 11),
-            ("Epic", 7),
-            ("Legendary", 5),
+            ("Epic", 11),
+            ("Legendary", 7),
             ("Mythic", 1),
         ],
     },
