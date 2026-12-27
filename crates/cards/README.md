@@ -26,6 +26,8 @@ crates/cards
 ├── flavour.json        flavour lines and artist credits (R660), generated from card-text.yaml
 ├── chinese.json        Simplified Chinese names and faces (R1303), generated from card-text.yaml
 ├── chinese-terms.json  the frame's Chinese words: types, tags, rarities, keywords, labels (R1303)
+├── top_win_rates.json  the ten cards xxFreshJack casts from, a table a major (R9533000), written by
+│                       `cargo jackioh winrates --top`
 ├── patches/            the catalog's history (R388, R646, R5268000):
 │   ├── patches.json    every shipped patch, in ship order
 │   ├── order.json      the cards' order every delta is folded in
@@ -160,7 +162,7 @@ mod tests {
   same function its resolution reads it with; what only its owner may know stays in their hand.
   R9023000: so does a card that reads the game's record of earlier plays, deaths or turns
   (`plays_preview`, `met_preview`, `number_preview`), with `preview_private` where the value could
-  tell what a face-down card hides; `crates/tools/tests/acceptance.rs` fails on one that does not.
+  tell what a face-down card hides; `crates/scans/tests/acceptance.rs` fails on one that does not.
 
 **Purity (CLAUDE.md rules 4 and 5).** A hook reads its `EffectContext` and returns `Vec<Effect>`;
 it never assigns to the state, never calls an engine mutator and never reaches for a clock or the

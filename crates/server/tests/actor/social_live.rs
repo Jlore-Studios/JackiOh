@@ -2,6 +2,8 @@
 //! (`super::duos::serve`). It signs in as `/ws/match` does, sends the account's social read first, then a
 //! `social`, `chat` or `friends` frame to each account a change concerns, rechecks its session every
 //! `SOCIAL_SESSION_CHECK_SECONDS`, and is capped per account and per address apart from the other sockets.
+//! R9530000: a `social` frame follows its change's answer, so a test counting frames from here on waits
+//! for the ones owed first (`frames_sent`).
 
 use std::sync::Arc;
 use std::time::Duration;
@@ -21,7 +23,7 @@ use jackioh_server::config::{
 };
 use jackioh_server::db::store::ProfileStatus;
 use jackioh_server::puzzles::rush::RushKind;
-use jackioh_server::social::live::TOO_MANY_TABS;
+use jackioh_server::social::live::{TOO_MANY_TABS, push_social};
 use jackioh_shared::config::MS_PER_DAY;
 
 use super::duos::{
@@ -29,12 +31,14 @@ use super::duos::{
     settle,
 };
 use crate::support::common::{api, api_expect, app_with_accounts, mint_bot};
-use crate::support::deps::{add_user, empty_test_app, fake_auth};
+use crate::support::deps::{add_user, empty_test_app, fake_auth, record_logs};
 use crate::support::engine::{
     TEST_GLITCH_SWAP, TEST_GLITCH_VOID, TEST_LETHAL, fake_deck, install_test_cards,
 };
 use crate::support::puzzles::seed;
-use crate::support::store::{Account, account, befriend, fake, q, store, uuid};
+use crate::support::store::{
+    Account, account, befriend, fail_on, fake, q, record_calls, stop_failing, store, uuid,
+};
 
 /// RFC 6455 policy violation: past the malformed budget (R835002).
 const CLOSE_POLICY_VIOLATED: u16 = 1008;
@@ -58,6 +62,12 @@ async fn next_social(client: &WsClient, from: usize) -> Value {
         .await
         .unwrap_or_else(|| panic!("no social frame from {from}: {:?}", client.frames()))
         .2
+}
+
+/// R9530000: every `social` frame owed is sent and has reached its client.
+async fn frames_sent(app: &App) {
+    app.social.live.idle().await;
+    settle().await;
 }
 
 async fn assert_told_nothing(client: &WsClient, from: usize, who: &str) {
@@ -240,7 +250,7 @@ mod r3214000_what_is_pushed {
         mint_bot(&app, &ana, &["play:casual"]).await;
         let token_id = q!(app, bot_tokens_list(&ana.id))[0].id.clone();
         q!(app, bot_challenges_insert(&BotChallengeRow { challenge_id, token_id, created_at: now_ms() }));
-        settle().await;
+        frames_sent(&app).await;
         let (from_ana, from_bob) = (ana_ws.received(), bob_ws.received());
 
         let path = format!("/api/rooms/{code}/join");
@@ -268,7 +278,7 @@ mod r3214000_what_is_pushed {
         assert_eq!(bob_read["rush"]["incoming"][0]["challengeId"], challenge["challengeId"], "{bob_read}");
         assert_eq!(len(&bob_read["incoming"]), 0, "no room to join: {bob_read}");
 
-        settle().await;
+        frames_sent(&app).await;
         let (from_ana, from_bob) = (ana_ws.received(), bob_ws.received());
         tokio::time::sleep(ms(CHALLENGE_TTL_MS)).await;
         for (client, from) in [(&ana_ws, from_ana), (&bob_ws, from_bob)] {
@@ -397,7 +407,7 @@ mod r3214000_what_is_pushed {
         let served = serve(&app);
         let (ana_ws, bob_ws) = (connected(&served, &ana).await, connected(&served, &bob).await);
         challenge(&app, &ana, &bob).await;
-        settle().await;
+        frames_sent(&app).await;
         let (from_ana, from_bob) = (ana_ws.received(), bob_ws.received());
 
         tokio::time::sleep(ms(CHALLENGE_TTL_MS)).await;
@@ -475,7 +485,7 @@ mod r3214000_what_is_pushed {
         let (ana_ws, bob_ws) = (connected(&served, &ana).await, connected(&served, &bob).await);
         api_expect(201, &app, "POST", &format!("/api/chat/{}", bob.id), &ana.token, json!({ "body": "hi" }))
             .await;
-        settle().await;
+        frames_sent(&app).await;
         let (from_ana, from_bob) = (ana_ws.received(), bob_ws.received());
 
         let conversation = format!("/api/chat/{}", ana.id);
@@ -972,6 +982,7 @@ mod r5476000_invite_gone {
                 "from": { "profileId": ana.id, "username": ana.name },
             })
         );
+        frames_sent(&app).await;
         let (from_ana, from_cy) = (ana_ws.received(), cy_ws.received());
 
         // The guest seat is empty, so the Start is refused and the lobby given back: nothing new
@@ -1276,6 +1287,7 @@ mod r4233000_push {
                 .await
                 .unwrap_or_else(|| panic!("a tab of Bob's: no notification frame: {:?}", tab.frames()));
         }
+        frames_sent(&app).await;
 
         let from: Vec<usize> = tabs.iter().map(WsClient::received).collect();
         let (status, body) =
@@ -1419,6 +1431,7 @@ mod r5535000_gone {
             .unwrap_or_else(|| panic!("Bob: no notification frame: {:?}", bob_ws.frames()));
         assert_eq!(next_social(&bob_ws, at).await["notificationsUnread"], 1);
 
+        frames_sent(&app).await;
         let (from_ana, from_bob) = (ana_ws.received(), bob_ws.received());
         let (status, body) =
             api(&app, "DELETE", &format!("/api/friends/requests/{request_id}"), &ana.token, Value::Null)
@@ -1465,6 +1478,7 @@ mod r5535000_gone {
             .unwrap_or_else(|| panic!("Bob: no notification frame: {:?}", bob_ws.frames()));
         assert_eq!(next_social(&bob_ws, at).await["notificationsUnread"], 1);
 
+        frames_sent(&app).await;
         let (from_ana, from_bob) = (ana_ws.received(), bob_ws.received());
         let (status, body) =
             api(&app, "DELETE", &format!("/api/daily/challenges/{challenge_id}"), &ana.token, Value::Null)
@@ -1559,6 +1573,7 @@ mod r5604000_gone {
             .unwrap_or_else(|| panic!("Cy: no notification frame: {:?}", cy_ws.frames()));
         assert_eq!(next_social(&cy_ws, at).await["notificationsUnread"], 1);
 
+        frames_sent(&app).await;
         let (from_ana, from_cy) = (ana_ws.received(), cy_ws.received());
         api_expect(
             204,
@@ -1584,6 +1599,7 @@ mod r5604000_gone {
             ana_ws.frames()
         );
 
+        frames_sent(&app).await;
         let (from_ana, from_cy) = (ana_ws.received(), cy_ws.received());
         api_expect(
             204,
@@ -1607,6 +1623,124 @@ mod r5604000_gone {
                 client.frames()
             );
         }
+    }
+}
+
+mod r9530000_behind_the_answer {
+    //! R9530000: a change is answered once it is saved, and the `social` frames it owes are read and sent
+    //! behind the answer.
+    use super::*;
+
+    /// A store call only the `social` read makes.
+    const SNAPSHOT_CALL: &str = "chat.unread";
+
+    async fn say(app: &Arc<App>, from: &Account, to: &Account) {
+        let path = format!("/api/chat/{}", to.id);
+        api_expect(201, app, "POST", &path, &from.token, json!({ "body": "hi" })).await;
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn r9530000_a_message_is_answered_before_the_friends_panel_is_read() {
+        let app = empty_test_app().await;
+        let (ana, bob, _cy) = three_friends(&app).await;
+        let served = serve(&app);
+        let bob_ws = connected(&served, &bob).await;
+        let from = bob_ws.received();
+        let calls = record_calls(&app).await;
+
+        say(&app, &ana, &bob).await;
+        let at_the_answer = calls.lock().expect("the call log").clone();
+        assert!(!at_the_answer.iter().any(|call| call == SNAPSHOT_CALL), "{at_the_answer:?}");
+
+        let (at, _, _) = bob_ws
+            .wait_for(from, PROMPTLY, |frame| frame["type"] == "chat")
+            .await
+            .unwrap_or_else(|| panic!("Bob: no chat frame: {:?}", bob_ws.frames()));
+        let read = next_social(&bob_ws, from).await;
+        assert_eq!(read["unread"], json!({ ana.id.clone(): 1 }), "{read}");
+        frames_sent(&app).await;
+        assert_eq!(bob_ws.of_type_since(from, "social").len(), 1, "{:?}", bob_ws.frames());
+        assert!(
+            bob_ws.frames()[from..=at].iter().all(|frame| frame["type"] != "social"),
+            "the count came first: {:?}",
+            bob_ws.frames()
+        );
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn r9530000_changes_in_a_row_end_with_the_final_state() {
+        let app = empty_test_app().await;
+        let (ana, bob, cy) = three_friends(&app).await;
+        let served = serve(&app);
+        let bob_ws = connected(&served, &bob).await;
+        let from = bob_ws.received();
+
+        say(&app, &ana, &bob).await;
+        say(&app, &cy, &bob).await;
+        say(&app, &ana, &bob).await;
+        frames_sent(&app).await;
+
+        let reads = bob_ws.of_type_since(from, "social");
+        let last = reads.last().unwrap_or_else(|| panic!("no social frame: {:?}", bob_ws.frames()));
+        assert_eq!(last["unread"], json!({ ana.id.clone(): 2, cy.id.clone(): 1 }), "{reads:?}");
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn r9530000_a_change_during_a_read_sends_one_frame_read_after_it() {
+        let app = empty_test_app().await;
+        let (ana, bob, _cy) = three_friends(&app).await;
+        let served = serve(&app);
+        let bob_ws = connected(&served, &bob).await;
+        let from = bob_ws.received();
+        // Bob is noted again from inside his first read.
+        let reads = Arc::new(std::sync::atomic::AtomicUsize::new(0));
+        let (seen, noted, bob_id) = (reads.clone(), Arc::downgrade(&app), bob.id.clone());
+        fake(&app).lock().await.on_call = Some(Arc::new(move |called: &str| {
+            if called == SNAPSHOT_CALL && seen.fetch_add(1, std::sync::atomic::Ordering::SeqCst) == 0 {
+                push_social(&noted.upgrade().expect("the app"), &[&bob_id]);
+            }
+            Ok(())
+        }));
+
+        say(&app, &ana, &bob).await;
+        frames_sent(&app).await;
+
+        assert_eq!(reads.load(std::sync::atomic::Ordering::SeqCst), 2, "read once more");
+        assert_eq!(bob_ws.of_type_since(from, "social").len(), 1, "{:?}", bob_ws.frames());
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn r9530000_a_read_that_fails_or_panics_holds_back_no_later_frame() {
+        let logs = record_logs();
+        let app = empty_test_app().await;
+        let (ana, bob, cy) = three_friends(&app).await;
+        let served = serve(&app);
+        let (bob_ws, cy_ws) = (connected(&served, &bob).await, connected(&served, &cy).await);
+        let (from_bob, from_cy) = (bob_ws.received(), cy_ws.received());
+        let all_read = || async {
+            tokio::time::timeout(PROMPTLY, app.social.live.idle()).await.expect("no account is left owed");
+            settle().await;
+        };
+
+        fail_on(&app, SNAPSHOT_CALL, "the store is away").await;
+        say(&app, &ana, &bob).await;
+        all_read().await;
+        assert_eq!(logs.named("social.live.read_failed").len(), 1, "{:?}", logs.entries());
+
+        fake(&app).lock().await.on_call = Some(Arc::new(|called: &str| {
+            assert!(called != SNAPSHOT_CALL, "the read panics");
+            Ok(())
+        }));
+        say(&app, &ana, &bob).await;
+        all_read().await;
+        assert_eq!(logs.named("social.live.read_failed").len(), 2, "{:?}", logs.entries());
+        assert!(bob_ws.of_type_since(from_bob, "social").is_empty(), "{:?}", bob_ws.frames());
+
+        stop_failing(&app).await;
+        say(&app, &ana, &bob).await;
+        say(&app, &ana, &cy).await;
+        assert_eq!(next_social(&bob_ws, from_bob).await["unread"], json!({ ana.id.clone(): 3 }));
+        assert_eq!(next_social(&cy_ws, from_cy).await["unread"], json!({ ana.id.clone(): 1 }));
     }
 }
 

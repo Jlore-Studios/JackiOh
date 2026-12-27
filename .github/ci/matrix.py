@@ -55,10 +55,10 @@ COUNT_TABLES = {"web": "unit", "e2e": "smoke", "fuzz": "slice", "probe": "cards"
 # summaries and the merge queue's cancels take a runner for seconds, and `e2e-component` runs only on
 # a person's dispatch. WorkflowTests holds the two to ci.yml's jobs, so a job added there is counted.
 COUNTED = {
-    "rust-lint", "rust-test-build", "rust-test", "rust-test-build-engine-rules", "rust-test-engine-rules",
+    "rust-lint", "rust-scans", "rust-test-build", "rust-test", "rust-test-build-engine-rules", "rust-test-engine-rules",
     "rust-test-build-cards-ai", "rust-test-cards-ai", "rust-test-build-server", "rust-test-server",
     "rust-test-build-tools", "rust-test-tools", "rust-build", "rust-checks", "rust-fuzz-slice",
-    "rust-fuzz-full", "rust-daily", "rust-pool-probe", "rust-base-build", "rust-classify", "wasm", "web-build",
+    "rust-daily", "rust-pool-probe", "rust-base-build", "rust-classify", "wasm", "web-build",
     "web-check", "web-unit", "web-left-out", "bot-selftest", "e2e-smoke-shard",
     "e2e-component-changed", "e2e-new", "db-suite", "db-deploy-deps", "db-deploy-crates",
     "db-deploy-image", "db-deploy-boot",
@@ -73,8 +73,7 @@ DB_SUITES = ("sql", "store")
 # web-left-out's lines (ci.yml): the promotion tests' and its parts' (#6013), any of which starts
 # the one job (#6325).
 WEB_LEFT_OUT = ("web_promote", "web_audio", "web_fx")
-# rust-fuzz-full's quarters and e2e-new's runs, a pull request's alone (ci.yml, #6014).
-FUZZ_FULL_QUARTERS = 4
+# e2e-new's runs, a pull request's alone (ci.yml, #6014).
 NEW_SPEC_RUNS = 3
 
 # The matrices of ci.yml's jobs whose entries each run on a scripts/ci-scope.sh line of their own
@@ -83,11 +82,11 @@ NEW_SPEC_RUNS = 3
 # job whose first step read its line: a green job that did nothing still waited for a runner.
 #
 # rust-build's binaries (#6039): `jackioh` on `jackioh_build`, which the checks, the fuzz slice, the
-# classifier and e2e smoke run and main's push keeps for the classifier; `jackioh-server` on `e2e`,
-# the one job that boots it (no deploy takes it: wrangler builds the image from the Dockerfile).
+# classifier and e2e smoke run; `jackioh-server` on `server_build`, for e2e smoke, the one job that boots
+# it (no deploy takes it: wrangler builds the image from the Dockerfile). Main's push keeps both.
 RUST_BUILD_BINARIES = (
     {"binary": "jackioh", "package": "jackioh-tools", "line": "jackioh_build"},
-    {"binary": "jackioh-server", "package": "jackioh-server", "line": "e2e"},
+    {"binary": "jackioh-server", "package": "jackioh-server", "line": "server_build"},
 )
 # web-left-out's parts (#6013): the web's tests the unit shards leave out, each on its folder's line,
 # run in one step of the one job (#6325).
@@ -373,7 +372,7 @@ def expected_jobs(lines, event):
     if not on("full"):
         return bot
     pull = event == "pull_request"
-    n = bot + (1 if on("clippy") else 0)  # rust-lint
+    n = bot + (1 if on("clippy") else 0) + (1 if not_off("scans") else 0)  # rust-lint, rust-scans
     # rust-build's binaries, each on its line, and rust-checks (#6039).
     n += sum(1 for entry in RUST_BUILD_BINARIES if not_off(entry["line"]))
     n += 1 if not_off("jackioh_checks") else 0
@@ -383,9 +382,9 @@ def expected_jobs(lines, event):
                  if any(not_off(line) for line in job["lines"].split()))
     if pull:
         n += 2  # rust-base-build, rust-classify
-        # The daily fuzz and the changed daily tests, each on its line (#6013, #6014), the tests in a
+        # The fuzz slice and the changed daily tests, each on its line (#6013, #6014), the tests in a
         # job per part on (#6182).
-        n += FUZZ_FULL_QUARTERS if on("fuzz_full") else 0
+        n += shards("fuzz_slice_shards") if on("fuzz_full") else 0
         n += shards("daily_tests_parts") if on("daily_tests") else 0
         n += shards("probe_cards_shards") if on("pool_probe") else 0  # #6114
     elif on("rust_sims"):
