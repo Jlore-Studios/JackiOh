@@ -184,7 +184,7 @@ A player sees all of their own seat, but for a Trap an effect armed in secret. O
 - The hero pick, the shop, the augment pick and the find in the browser, against bots with no server, at `/dev/battlegrounds` in the dev and e2e builds (issue #9260).
 - The fight played back, its damage and the final places in the browser, on the same page (issue #9261).
 - The online mode in the browser (issue #9262): its door, the ranked queue and its result, custom lobbies, the live game and how to play, shown only where the server says the mode is on ([[R9262000]]).
-- The leaderboard's page ([[R9263000]]), under the same switch (issue #9263).
+- The leaderboard's page ([[R9263000]]) and the statistics' page with its Yours tab ([[R9263001]], [[R9263002]]), under the same switch (issue #9263).
 - The switch `BATTLEGROUNDS` ([[R9249050]]), off in production. The rest of the mode is issue #9248's parts.
 
 ### 18.13 Ranked

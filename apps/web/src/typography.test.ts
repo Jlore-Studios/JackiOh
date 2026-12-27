@@ -427,6 +427,7 @@ const FIELD_FILES: Readonly<Record<string, FieldEntry>> = {
   "auth/ConsentFields.tsx": { exempt: "`.consent-birth select` is `var(--type-lg)` at its base (auth/consent.css)" },
   "auth/UsernameField.tsx": { exempt: FORM_CARD },
   "battlegrounds/CustomLobby.tsx": { sizedBy: LOBBY_SELECTS },
+  "battlegrounds/Statistics.tsx": { sizedBy: [".stats-select"] },
   "bots/BotsPage.tsx": { sizedBy: [".bots-field"] },
   "cards/inspect/VoicePreview.tsx": { sizedBy: [".voice-preview select"] },
   "collection/CosmeticsFilters.tsx": { sizedBy: [".db-search", ".db-sort-select"] },

@@ -63,7 +63,7 @@ afterEach(() => {
 });
 
 describe("R9262000 the mode shows only where the server says it is on", () => {
-  const PAGES = [paths.battlegrounds, paths.battlegroundsHowTo, paths.battlegroundsLeaderboard, paths.battlegroundsLobby("K7Q2XM"), paths.battlegroundsGame(GAME)];
+  const PAGES = [paths.battlegrounds, paths.battlegroundsHowTo, paths.battlegroundsLeaderboard, paths.battlegroundsStats, paths.battlegroundsLobby("K7Q2XM"), paths.battlegroundsGame(GAME)];
 
   it.each([true, false])("R9262000 every address is a 404 while it is off, signed in: %s", async (signedIn) => {
     for (const path of PAGES) {
