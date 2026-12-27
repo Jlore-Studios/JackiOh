@@ -734,6 +734,7 @@ pub enum StateBadgeKind {
     CastOnDiscard,
     DisenchantDiscount,
     Overload,
+    Bind,
     Animated,
     Berserk,
     Frozen,
@@ -758,6 +759,7 @@ pub enum BadgeIcon {
     Target,
     Cog,
     Sword,
+    Chains,
 }
 
 /// A per-card state a face draws beside its printed text (SPEC §10.8): a badge and an inspect line.

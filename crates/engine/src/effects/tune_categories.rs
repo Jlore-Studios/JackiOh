@@ -481,6 +481,7 @@ pub const TUNE_CATEGORIES: &[TuneCategory] = &[
             "kills",
             "launches",
             "limit",
+            "locks",
             "minAttack",
             "minCost",
             "plays",
@@ -498,7 +499,7 @@ pub const TUNE_CATEGORIES: &[TuneCategory] = &[
         step: TuneStep::One,
         min: TUNE_MIN_AMOUNT,
         max: None,
-        keys: &["cooldown", "count", "dormant", "embiggenedTurns", "turns"],
+        keys: &["bind", "cooldown", "count", "dormant", "embiggenedTurns", "turns"],
     },
     TuneCategory {
         name: "chances against you",

@@ -217,7 +217,6 @@
     "classic-082-play": {"hash":"4850a19ff959a9c5","bytes":5161,"ms":996},
     "classic-083-cast": {"hash":"fc9aafdd5b4b680c","bytes":6184,"ms":1186},
     "classic-083-cast2": {"hash":"7b3fc1c85432477b","bytes":4997,"ms":927},
-    "classic-084-activate": {"hash":"a7efa6998a7c2a09","bytes":5759,"ms":1115},
     "classic-084-cast": {"hash":"a5689d8d63db8368","bytes":7892,"ms":1643},
     "classic-085-attack": {"hash":"4931495020df4765","bytes":5387,"ms":1039},
     "classic-085-death": {"hash":"52a5d2cbad3dfcf3","bytes":5803,"ms":1167},

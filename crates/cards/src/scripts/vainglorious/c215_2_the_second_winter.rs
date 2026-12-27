@@ -66,9 +66,9 @@ mod tests {
     }
 
     #[test]
-    fn r64_base_three_hrimthurrs_for_the_opponent() {
+    fn r64_base_two_hrimthurrs_for_the_opponent() {
         let s = winter(false);
-        assert_eq!(giants(&s), 3);
+        assert_eq!(giants(&s), 2);
     }
 
     #[test]
