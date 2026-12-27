@@ -1017,6 +1017,8 @@ fn dispatch_event_now(sink: &mut EngineSink<'_>, event: &GameEvent, at: Option<u
     crate::subsystems::quests::observe_quest_event(sink, event, &|seen: &EngineSink<'_>| {
         events_after_dispatched(seen, at)
     });
+    // R9686002: before the traps, which count it.
+    crate::play_rules::note_summoned(sink.state, event);
     let mut queued: Vec<QueuedTrigger> = Vec::new();
     if let Some(owed) = offer_to_traps(sink, event, at) {
         queued.push(owed);

@@ -3,12 +3,9 @@
 // and lists 2v2 lobbies (R3731000) and offers the way back to a live co-op game (B42). Rule 7: the server
 // makes the lobby and refuses what it refuses.
 
-import { useEffect, useId, useState, type FormEvent, type ReactElement } from "react";
+import { useEffect, useId, useState, type ReactElement } from "react";
 
-import { canonicalCode } from "@jackioh/shared";
-import { ROOM_CODE_FORMAT, ROOM_CODE_LENGTH } from "@jackioh/server-config";
-
-import { t, useLocale, type Params } from "../i18n/i18n.ts";
+import { t, useLocale } from "../i18n/i18n.ts";
 import type { QueueMode } from "../net/api.ts";
 import { getDuosLive } from "../net/duos.ts";
 import { attempt, messageOf } from "../net/errors.ts";
@@ -19,6 +16,7 @@ import { navigate, paths } from "../net/navigate.ts";
 import { readPlayFormat } from "../game/playFormat.ts";
 import { followInApp } from "../routes/nav.tsx";
 import { cardFormatField, createLobby, getMyLobbies, type LobbySettings, type MyLobby } from "./api.ts";
+import { JoinByCode, type PanelError } from "./shared.tsx";
 import { lobbyTestid } from "./testids.ts";
 import "./lobby.css";
 
@@ -44,10 +42,8 @@ function duelSettings(mode: QueueMode): LobbySettings {
 export function LobbyPanel({ format, mode }: LobbyPanelProps): ReactElement {
   useLocale();
   const headingId = useId();
-  const joinId = useId();
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<{ key: string; params?: Params } | null>(null);
-  const [code, setCode] = useState("");
+  const [error, setError] = useState<PanelError | null>(null);
   const [mine, setMine] = useState<readonly MyLobby[]>([]);
   const [live, setLive] = useState<string | null>(null);
   const [liveFailure, setLiveFailure] = useState<ReadFailure | null>(null);
@@ -95,16 +91,6 @@ export function LobbyPanel({ format, mode }: LobbyPanelProps): ReactElement {
         setError({ key: messageOf(cause) });
       },
     );
-  };
-
-  const join = (event: FormEvent): void => {
-    event.preventDefault();
-    const canonical = canonicalCode(code, ROOM_CODE_FORMAT);
-    if (canonical === null) {
-      setError({ key: "A code is {length} letters and digits.", params: { length: String(ROOM_CODE_LENGTH) } });
-      return;
-    }
-    navigate(paths.lobby(canonical));
   };
 
   const shown = mine.filter((lobby) => lobby.settings.format === format || (format === "coop" && lobby.settings.format === "2v2"));
@@ -170,26 +156,7 @@ export function LobbyPanel({ format, mode }: LobbyPanelProps): ReactElement {
           ))}
         </ul>
       )}
-      <form className="lobby-panel__join" data-testid={lobbyTestid.joinForm} onSubmit={join}>
-        <label htmlFor={joinId}>{t("Join by code")}</label>
-        <div className="lobby-panel__row">
-          <input
-            id={joinId}
-            data-testid={lobbyTestid.joinInput}
-            value={code}
-            autoComplete="off"
-            spellCheck={false}
-            placeholder={t("Code")}
-            onChange={(event) => {
-              setCode(event.target.value);
-              setError(null);
-            }}
-          />
-          <button type="submit" className="button-secondary" data-testid={lobbyTestid.joinSubmit} disabled={code.trim() === ""}>
-            {t("Join")}
-          </button>
-        </div>
-      </form>
+      <JoinByCode to={paths.lobby} onError={setError} />
       {error === null ? null : (
         <p className="lobby__error" role="alert" data-testid={lobbyTestid.error}>
           {t(error.key, error.params)}

@@ -2,7 +2,7 @@
 // every mode's result. It decides nothing (CLAUDE.md rule 7): the caller's `onClick` is where it leaves for,
 // and each result puts it after its own ways on, so Continue or Play again keeps the focus and the primary look.
 // A bare `<button>` wears the secondary look by itself (buttons.css), and the panels that hold one style it
-// as a direct child (`.result-overlay__actions > button`, `.dungeon-run-actions button`), so it takes no class
+// as a direct child (`.result-overlay__actions > button`, `.finish-row button`), so it takes no class
 // and no wrapper. A Dialog result takes `mainMenuAction` for its row of answers instead.
 // `route` names where `onClick` goes, as `data-route`, so that screen's chunk is prefetched (R2116000).
 

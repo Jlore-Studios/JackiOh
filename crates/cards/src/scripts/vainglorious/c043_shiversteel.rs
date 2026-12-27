@@ -1,6 +1,8 @@
 //! SPEC §8.16 VG #43 Shiversteel (R5865658, R1174000, R1848000).
 //! When a Unit its controller controls attacks a Unit, forced ones included, the defender is Frozen (Radiant:
-//! forever, R1848000) before the fight; it still strikes back (R1174000).
+//! forever, R1848000) before the fight; it still strikes back (R1174000). Aura since #9686: Armor `armor` on
+//! its controller's Units (§10.4 layer 5, R12), summing with any other; `script_before_9686` has none
+//! (R767000).
 
 use jackioh_engine::effects::freeze;
 use jackioh_engine::prelude::*;
@@ -23,6 +25,18 @@ fn chilled(ctx: &EffectContext<'_>, event: &GameEvent) -> Option<String> {
     (defender.zone.z() == ZoneName::Field).then(|| target_id.clone())
 }
 
+fn armor() -> AuraHook {
+    aura_hook(|a| {
+        vec![AuraEntry {
+            applies: your_units(&a),
+            mod_: StatMod {
+                keywords: Some(vec![Keyword::Armor { n: param(&a, "armor") }]),
+                ..StatMod::default()
+            },
+        }]
+    })
+}
+
 fn face(forever: bool) -> Script {
     Script {
         triggers: vec![
@@ -43,6 +57,14 @@ fn face(forever: bool) -> Script {
 }
 
 pub fn script() -> CardScripts {
+    let CardScripts { base, radiant } = script_before_9686();
+    CardScripts {
+        base: Script { aura: Some(armor()), ..base },
+        radiant: Script { aura: Some(armor()), ..radiant },
+    }
+}
+
+pub fn script_before_9686() -> CardScripts {
     CardScripts {
         base: face(false),
         radiant: face(true),
@@ -72,8 +94,25 @@ mod tests {
         jackioh_engine::freeze::frozen_forever(s.card(id))
     }
 
+    fn gives_its_controllers_units_armor(radiant: bool, armor: i32) {
+        let s = steel(radiant);
+        let mine = s.unit_at(P1, 1).id;
+        let theirs = s.unit_at(P2, 1).id;
+        assert_eq!((s.stats(&mine).armor, s.stats(&theirs).armor), (armor, 0));
+        crate::under_kept(super::ID, super::script_before_9686(), || {
+            let s = steel(radiant);
+            let mine = s.unit_at(P1, 1).id;
+            assert_eq!(s.stats(&mine).armor, 0, "R767000: none before #9686");
+        });
+    }
+
     mod base {
         use super::*;
+
+        #[test]
+        fn its_controllers_units_have_armor_1() {
+            gives_its_controllers_units_armor(false, 1);
+        }
 
         #[test]
         fn r5865658_the_unit_its_unit_attacks_is_frozen_and_still_strikes_back() {
@@ -83,7 +122,7 @@ mod tests {
             s.attack(&mine.id, &theirs.id);
             assert!(s.card(&theirs.id).frozen.is_some());
             assert!(!frozen_forever(&s, &theirs.id));
-            s.expect_stats(&mine.id, json!({ "health": 2 }));
+            s.expect_stats(&mine.id, json!({ "health": 3 }));
             s.end_turn();
             assert!(s.attacks_of(&theirs.id).is_empty(), "frozen through its controller's next turn");
         }
@@ -117,6 +156,11 @@ mod tests {
 
     mod radiant {
         use super::*;
+
+        #[test]
+        fn its_controllers_units_have_armor_2() {
+            gives_its_controllers_units_armor(true, 2);
+        }
 
         #[test]
         fn r5865658_r1848000_the_unit_its_unit_attacks_is_frozen_forever() {

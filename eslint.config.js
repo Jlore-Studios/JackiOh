@@ -192,7 +192,7 @@ export default defineConfig(
       // Reconnect jitter (R1441): timing only, not a secret.
       "apps/web/src/together/socialSocket.ts",
       // Reconnect jitter (R1441): timing only, not a secret.
-      "apps/web/src/duos/socket.ts",
+      "apps/web/src/game/gameSocket.ts",
       // Local non-daily run seed (DR2): no opponent, nothing to guess.
       "apps/web/src/dungeon/seed.ts",
       // Decorative landing fan deal (R374): layout only, not a secret.

@@ -1,7 +1,8 @@
-//! SPEC §8.16 VG #25 Tornado Trigger (R5865100, R53, R384, R4587000, R5865000, R5865603).
+//! SPEC §8.16 VG #25 Tornado Trigger (R5865100, R53, R384, R4587000, R5865000, R5865603, R767000).
 //! Aura: Crit 25 on its controller's Units (§10.4 layer 5, R12), summing with any other. Activate, once a
-//! turn, at one of its Units: `times` forced attacks, each at a random target drawn as it begins; Radiant
-//! first gives it First Strike this turn.
+//! turn, at one of its Units: `times` forced attacks, each at a random enemy Unit drawn as it begins, never
+//! the hero (R9686006; any target before #9686, `script_before_9686`); Radiant first gives it First Strike
+//! this turn.
 
 use jackioh_engine::prelude::*;
 
@@ -23,16 +24,18 @@ fn aura() -> AuraHook {
     })
 }
 
-fn face(radiant: bool) -> Script {
+fn face(radiant: bool, units_only: bool) -> Script {
     let mut target = TargetDecl::target(1, 1, json!({ "side": "ally", "of": ["unit"] }));
     target.required = Some(true);
     let tornado = ActivationDecl {
         id: "tornado-trigger".to_string(),
-        label: if radiant {
-            "Give a Unit of yours First Strike this turn. It attacks {attacks|time|times}, at random targets".to_string()
-        } else {
-            "A Unit of yours attacks {attacks|time|times}, at random targets".to_string()
-        },
+        label: match (radiant, units_only) {
+            (true, true) => "Give a Unit of yours First Strike this turn. It attacks {attacks|time|times}, at random enemy Units",
+            (false, true) => "A Unit of yours attacks {attacks|time|times}, at random enemy Units",
+            (true, false) => "Give a Unit of yours First Strike this turn. It attacks {attacks|time|times}, at random targets",
+            (false, false) => "A Unit of yours attacks {attacks|time|times}, at random targets",
+        }
+        .to_string(),
         uses: ActivationUses::Count(USES),
         cost: None,
         targets: vec![target],
@@ -47,10 +50,11 @@ fn face(radiant: bool) -> Script {
                     "keywords": [{ "kind": "First Strike" }],
                 }))));
             }
-            effects.push(forced_attack_random(json_as(json!({
-                "attacker": { "of": "chosen" },
-                "times": param(&*ctx, "attacks"),
-            }))));
+            let mut attack = json!({ "attacker": { "of": "chosen" }, "times": param(&*ctx, "attacks") });
+            if units_only {
+                attack["among"] = json!("enemyUnits");
+            }
+            effects.push(forced_attack_random(json_as(attack)));
             effects
         }),
     };
@@ -63,14 +67,21 @@ fn face(radiant: bool) -> Script {
 
 pub fn script() -> CardScripts {
     CardScripts {
-        base: face(false),
-        radiant: face(true),
+        base: face(false, true),
+        radiant: face(true, true),
+    }
+}
+
+pub fn script_before_9686() -> CardScripts {
+    CardScripts {
+        base: face(false, false),
+        radiant: face(true, false),
     }
 }
 
 #[cfg(test)]
 mod tests {
-    use super::{CRIT, ID};
+    use super::{CRIT, ID, script_before_9686};
     use crate::testing::*;
 
     const BODY: &str = "stand-in (0) 1/30";
@@ -130,13 +141,13 @@ mod tests {
     }
 
     #[test]
-    fn r5865603_base_a_unit_of_yours_attacks_3_times_at_random_targets() {
-        check(false, 3);
+    fn r5865603_base_a_unit_of_yours_attacks_2_times() {
+        check(false, 2);
     }
 
     #[test]
-    fn r5865603_radiant_first_strike_then_4_attacks_at_random_targets() {
-        check(true, 4);
+    fn r5865603_radiant_first_strike_then_3_attacks() {
+        check(true, 3);
     }
 
     fn forced_targets(s: &Scenario, attacker: &str) -> Vec<String> {
@@ -161,10 +172,10 @@ mod tests {
         assert!(!has_keyword(&s.stats(&mine).keywords, KeywordKind::FirstStrike));
     }
 
-    #[test]
-    fn r5865603_each_attack_draws_its_target_at_random_among_the_enemies() {
-        let mut seen: Vec<String> = Vec::new();
-        for seed in 0..8 {
+    /// The targets of one Radiant use against two Units and a hero, `seeds` games over.
+    fn drawn_targets(seeds: usize, attacks: usize) -> Vec<&'static str> {
+        let mut seen: Vec<&'static str> = Vec::new();
+        for seed in 0..seeds {
             let mut s = scenario(json!({
                 "seed": format!("tornado-targets-{seed}"),
                 "p1": {
@@ -181,20 +192,48 @@ mod tests {
                 },
             }));
             let mine = s.unit_at(P1, 1).id;
-            let ally = s.unit_at(P1, 2).id;
-            let enemies = [s.unit_at(P2, 1).id, s.unit_at(P2, 2).id, "hero-p2".to_string()];
+            let enemies = [
+                (s.unit_at(P2, 1).id, "lane 1"),
+                (s.unit_at(P2, 2).id, "lane 2"),
+                ("hero-p2".to_string(), "hero"),
+            ];
             tornado(&mut s, &mine);
             let targets = forced_targets(&s, &mine);
-            assert_eq!(targets.len(), 4);
+            assert_eq!(targets.len(), attacks);
             for target in nonempty(targets, "forced attacks") {
-                assert!(enemies.contains(&target), "{target} is no enemy");
-                assert_ne!(target, ally);
-                if !seen.contains(&target) {
-                    seen.push(target);
+                let (_, name) = enemies.iter().find(|(id, _)| *id == target).expect("an enemy");
+                if !seen.contains(name) {
+                    seen.push(name);
                 }
             }
         }
-        assert!(seen.len() >= 2, "the targets vary: {seen:?}");
+        seen.sort_unstable();
+        seen
+    }
+
+    const SEEDS: usize = 8;
+
+    #[test]
+    fn r9686006_each_attack_draws_an_enemy_unit_and_never_the_hero() {
+        assert_eq!(drawn_targets(SEEDS, 3), ["lane 1", "lane 2"]);
+    }
+
+    #[test]
+    fn r9686006_with_no_enemy_unit_it_attacks_nothing() {
+        let mut s = scenario(json!({
+            "p1": { "backrow": [{ "def": ID, "faceUp": true, "lane": 1 }], "field": [{ "def": BODY, "lane": 1 }], "hand": [FILLER] },
+            "p2": { "hand": [FILLER], "health": START },
+        }));
+        let mine = s.unit_at(P1, 1).id;
+        tornado(&mut s, &mine);
+        assert_eq!(forced_targets(&s, &mine), Vec::<String>::new());
+        assert_eq!(s.state().players[P2].hero.health, START);
+    }
+
+    #[test]
+    fn r9686006_r767000_an_older_games_attacks_can_draw_the_hero() {
+        let seen = crate::under_kept(ID, script_before_9686(), || drawn_targets(SEEDS, 3));
+        assert!(seen.contains(&"hero"), "{seen:?}");
     }
 
     #[test]

@@ -6,6 +6,8 @@
 
 import { useSyncExternalStore } from "react";
 
+import { t } from "../i18n/i18n.ts";
+import { paths } from "../net/navigate.ts";
 import type { LobbyInvite } from "../together/socialPoll.ts";
 
 export type InboxInvite = LobbyInvite & {
@@ -22,6 +24,25 @@ const listeners = new Set<() => void>();
 function publish(next: readonly InboxInvite[]): void {
   invites = next;
   for (const listener of listeners) listener();
+}
+
+/** The lobby an invite opens. */
+export function invitePath({ code, format }: LobbyInvite): string {
+  return format === "battlegrounds" ? paths.battlegroundsLobby(code) : paths.lobby(code);
+}
+
+/** What an invite says, `{name}` left for the inviter's name. */
+export function inviteSentence({ format }: LobbyInvite): string {
+  switch (format) {
+    case "coop":
+      return t("{name} invites you to a co-op lobby");
+    case "2v2":
+      return t("{name} invites you to a 2v2 lobby");
+    case "battlegrounds":
+      return t("{name} invites you to a Battlegrounds lobby");
+    case "duel":
+      return t("{name} invites you to a 1v1 lobby");
+  }
 }
 
 export function noteInvite(invite: LobbyInvite, now: number = Date.now()): void {

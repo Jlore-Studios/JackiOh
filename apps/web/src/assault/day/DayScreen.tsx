@@ -10,6 +10,7 @@ import type { StatusLine } from "../../statusLine.ts";
 import type { SavedDecks } from "../../practice/PracticeSetup.tsx";
 import { BackLink } from "../../routes/nav.tsx";
 import { Wordmark } from "../../routes/Wordmark.tsx";
+import { FinishRow } from "../../shell/FinishRow.tsx";
 import {
   ASSAULT_DAYS_PER_WEEK,
   ASSAULT_FIRST_LEVEL,
@@ -86,6 +87,9 @@ export function DayScreen({ assault, saved, onResume, refusalLine }: DayScreenPr
     [records],
   );
 
+  /** The open attempt Resume picks up (R4582001), else the screen sets up a new one. */
+  const resume = onResume === undefined || assault.state === null ? null : { level: assault.state.level, onResume };
+
   return (
     <div className="app-shell tavern assault-screen one-screen">
       <BackLink to={paths.tower} title={t("The Tower")} />
@@ -121,7 +125,7 @@ export function DayScreen({ assault, saved, onResume, refusalLine }: DayScreenPr
             />
           </section>
 
-          {onResume === undefined || assault.state === null ? (
+          {resume === null ? (
             <>
               <section className="assault-block">
                 <h2>{t("Start level")}</h2>
@@ -166,36 +170,15 @@ export function DayScreen({ assault, saved, onResume, refusalLine }: DayScreenPr
                   setRefusal(null);
                 }}
               />
-              {shown === null ? null : <p className="notice" role="alert" data-testid={assaultTestid.startRefusal}>{shown.say()}</p>}
-              <button
-                type="button"
-                className="button-primary assault-start"
-                data-testid={assaultTestid.start}
-                onClick={() => {
-                  const refused = assault.start({
-                    date: day.date,
-                    deck: choice.cards,
-                    source: choice.source,
-                    startLevel,
-                    ...(choice.looks === undefined ? {} : { looks: choice.looks }),
-                  });
-                  setRefusal(refused === null ? null : { line: refused, given: null });
-                }}
-              >
-                {t("Start at level {level}", { level: formatNumber(startLevel) })}
-              </button>
             </>
           ) : (
             <section className="assault-block">
-              <p>{t("Your attempt waits at level {level}.", { level: formatNumber(assault.state.level) })}</p>
+              <p>{t("Your attempt waits at level {level}.", { level: formatNumber(resume.level) })}</p>
               {assault.unkept ? (
                 <p className="notice" role="status" data-testid={assaultTestid.attemptUnkept}>
                   {t("This device couldn't keep your attempt, so a reload will lose it.")}
                 </p>
               ) : null}
-              <button type="button" className="button-primary assault-start" data-testid={assaultTestid.resume} onClick={onResume}>
-                {t("Resume the fight")}
-              </button>
             </section>
           )}
 
@@ -211,6 +194,35 @@ export function DayScreen({ assault, saved, onResume, refusalLine }: DayScreenPr
               </ol>
             )}
           </section>
+          {/* R9712000: Start or Resume, in view before any scrolling. */}
+          <FinishRow>
+            {resume === null ? (
+              <>
+                {shown === null ? null : <p className="notice" role="alert" data-testid={assaultTestid.startRefusal}>{shown.say()}</p>}
+                <button
+                  type="button"
+                  className="button-primary"
+                  data-testid={assaultTestid.start}
+                  onClick={() => {
+                    const refused = assault.start({
+                      date: day.date,
+                      deck: choice.cards,
+                      source: choice.source,
+                      startLevel,
+                      ...(choice.looks === undefined ? {} : { looks: choice.looks }),
+                    });
+                    setRefusal(refused === null ? null : { line: refused, given: null });
+                  }}
+                >
+                  {t("Start at level {level}", { level: formatNumber(startLevel) })}
+                </button>
+              </>
+            ) : (
+              <button type="button" className="button-primary" data-testid={assaultTestid.resume} onClick={resume.onResume}>
+                {t("Resume the fight")}
+              </button>
+            )}
+          </FinishRow>
         </div>
       </section>
     </div>

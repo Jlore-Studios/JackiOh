@@ -7,7 +7,7 @@ import type { CardView, GameEvent, Keyword, PlayerView } from "@jackioh/shared";
 import { describe, expect, it } from "vitest";
 
 const TEMPORARY_GLYPH = "\u231B\uFE0E";
-import { KEYWORD_CALLOUT_ICONS } from "../../cards/keywordVisuals.ts";
+import { KEYWORD_CALLOUT_ICONS } from "../../cards/keywordCallouts.ts";
 import { animTestid, planEntries, type AnimationEntry } from "../../game/animations.ts";
 import { testid } from "../../game/contract.ts";
 import { card, fullBoardView, withEvents } from "../../test/fixtures.ts";

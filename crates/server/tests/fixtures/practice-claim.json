@@ -45,17 +45,6 @@
       "nonce": "a2"
     },
     {
-      "type": "marketBuy",
-      "offer": 2,
-      "playerId": "p1",
-      "nonce": "a3"
-    },
-    {
-      "type": "endTurn",
-      "playerId": "p1",
-      "nonce": "a4"
-    },
-    {
       "type": "play",
       "instanceId": "c53",
       "playerId": "p2",
@@ -92,35 +81,35 @@
       },
       "embiggen": false,
       "playerId": "p1",
-      "nonce": "a5"
+      "nonce": "a3"
     },
     {
       "type": "activate",
       "instanceId": "c24",
       "ability": "credits",
       "playerId": "p1",
-      "nonce": "a6"
+      "nonce": "a4"
     },
     {
       "type": "marketBuy",
-      "offer": 2,
+      "offer": 0,
       "playerId": "p1",
-      "nonce": "a7"
+      "nonce": "a5"
     },
     {
       "type": "play",
-      "instanceId": "c60",
+      "instanceId": "c59",
       "zone": {
-        "row": "backrow",
-        "lane": 1
+        "row": "units",
+        "lane": 3
       },
       "playerId": "p1",
-      "nonce": "a8"
+      "nonce": "a6"
     },
     {
       "type": "endTurn",
       "playerId": "p1",
-      "nonce": "a9"
+      "nonce": "a7"
     },
     {
       "type": "play",
@@ -155,7 +144,7 @@
         }
       ],
       "modes": [
-        "Vanilla a Unit"
+        "Freeze a Unit"
       ],
       "playerId": "p2",
       "nonce": "h8"
@@ -168,95 +157,47 @@
     },
     {
       "type": "play",
-      "instanceId": "c61",
-      "targets": [
-        {
-          "pick": "instance",
-          "instanceId": "c1"
-        }
-      ],
+      "instanceId": "c60",
       "playerId": "p2",
       "nonce": "h10"
     },
     {
       "type": "play",
-      "instanceId": "c17",
+      "instanceId": "c13",
       "zone": {
         "row": "units",
-        "lane": 3
+        "lane": 4
       },
       "playerId": "p1",
-      "nonce": "a10"
-    },
-    {
-      "type": "switchPosition",
-      "instanceId": "c1",
-      "playerId": "p1",
-      "nonce": "a11"
-    },
-    {
-      "type": "activate",
-      "instanceId": "c17",
-      "ability": "repeater",
-      "targets": [
-        {
-          "pick": "instance",
-          "instanceId": "c48"
-        }
-      ],
-      "playerId": "p1",
-      "nonce": "a12"
-    },
-    {
-      "type": "activate",
-      "instanceId": "c17",
-      "ability": "repeater",
-      "targets": [
-        {
-          "pick": "instance",
-          "instanceId": "c48"
-        }
-      ],
-      "playerId": "p1",
-      "nonce": "a13"
-    },
-    {
-      "type": "activate",
-      "instanceId": "c17",
-      "ability": "repeater",
-      "targets": [
-        {
-          "pick": "instance",
-          "instanceId": "c48"
-        }
-      ],
-      "playerId": "p1",
-      "nonce": "a14"
-    },
-    {
-      "type": "activate",
-      "instanceId": "c17",
-      "ability": "repeater",
-      "targets": [
-        {
-          "pick": "instance",
-          "instanceId": "c48"
-        }
-      ],
-      "playerId": "p1",
-      "nonce": "a15"
+      "nonce": "a8"
     },
     {
       "type": "activate",
       "instanceId": "c24",
       "ability": "credits",
       "playerId": "p1",
-      "nonce": "a16"
+      "nonce": "a9"
+    },
+    {
+      "type": "marketBuy",
+      "offer": 2,
+      "playerId": "p1",
+      "nonce": "a10"
+    },
+    {
+      "type": "play",
+      "instanceId": "c65",
+      "zone": {
+        "row": "units",
+        "lane": 5
+      },
+      "playerId": "p1",
+      "nonce": "a11"
     },
     {
       "type": "endTurn",
       "playerId": "p1",
-      "nonce": "a17"
+      "nonce": "a12"
     },
     {
       "type": "play",
@@ -268,7 +209,7 @@
       "targets": [
         {
           "pick": "instance",
-          "instanceId": "c60"
+          "instanceId": "c65"
         }
       ],
       "playerId": "p2",
@@ -281,11 +222,11 @@
       "targets": [
         {
           "pick": "instance",
-          "instanceId": "c24"
+          "instanceId": "c1"
         }
       ],
       "modes": [
-        "Freeze a Unit"
+        "Vanilla a Unit"
       ],
       "playerId": "p2",
       "nonce": "h12"
@@ -296,105 +237,70 @@
       "nonce": "h13"
     },
     {
+      "type": "attack",
+      "attackerId": "c13",
+      "targetId": "c29",
+      "playerId": "p1",
+      "nonce": "a13"
+    },
+    {
       "type": "play",
-      "instanceId": "c13",
-      "zone": {
-        "row": "units",
-        "lane": 4
-      },
+      "instanceId": "c23",
+      "playerId": "p1",
+      "nonce": "a14"
+    },
+    {
+      "type": "attack",
+      "attackerId": "c59",
+      "targetId": "hero-p2",
+      "playerId": "p1",
+      "nonce": "a15"
+    },
+    {
+      "type": "attack",
+      "attackerId": "c65",
+      "targetId": "c31",
+      "playerId": "p1",
+      "nonce": "a16"
+    },
+    {
+      "type": "play",
+      "instanceId": "c19",
+      "playerId": "p1",
+      "nonce": "a17"
+    },
+    {
+      "type": "activate",
+      "instanceId": "c24",
+      "ability": "credits",
       "playerId": "p1",
       "nonce": "a18"
     },
     {
-      "type": "activate",
-      "instanceId": "c17",
-      "ability": "repeater",
-      "targets": [
-        {
-          "pick": "instance",
-          "instanceId": "c31"
-        }
-      ],
+      "type": "marketBuy",
+      "offer": 2,
       "playerId": "p1",
       "nonce": "a19"
     },
     {
-      "type": "activate",
-      "instanceId": "c17",
-      "ability": "repeater",
-      "targets": [
-        {
-          "pick": "instance",
-          "instanceId": "c31"
-        }
-      ],
+      "type": "play",
+      "instanceId": "c69",
+      "zone": {
+        "row": "backrow",
+        "lane": 1
+      },
       "playerId": "p1",
       "nonce": "a20"
-    },
-    {
-      "type": "activate",
-      "instanceId": "c17",
-      "ability": "repeater",
-      "targets": [
-        {
-          "pick": "instance",
-          "instanceId": "c31"
-        }
-      ],
-      "playerId": "p1",
-      "nonce": "a21"
-    },
-    {
-      "type": "activate",
-      "instanceId": "c17",
-      "ability": "repeater",
-      "targets": [
-        {
-          "pick": "instance",
-          "instanceId": "c31"
-        }
-      ],
-      "playerId": "p1",
-      "nonce": "a22"
-    },
-    {
-      "type": "marketBuy",
-      "offer": 0,
-      "playerId": "p1",
-      "nonce": "a23"
     },
     {
       "type": "switchPosition",
       "instanceId": "c1",
       "playerId": "p1",
-      "nonce": "a24"
-    },
-    {
-      "type": "switchPosition",
-      "instanceId": "c17",
-      "playerId": "p1",
-      "nonce": "a25"
+      "nonce": "a21"
     },
     {
       "type": "play",
-      "instanceId": "c62",
-      "playerId": "p1",
-      "nonce": "a26"
-    },
-    {
-      "type": "play",
-      "instanceId": "c62",
-      "playerId": "p1",
-      "nonce": "a27"
-    },
-    {
-      "type": "endTurn",
-      "playerId": "p1",
-      "nonce": "a28"
-    },
-    {
-      "type": "play",
-      "instanceId": "c57",
+      "instanceId": "c54",
       "zone": {
         "row": "units",
         "lane": 5
@@ -404,7 +310,7 @@
     },
     {
       "type": "switchPosition",
-      "instanceId": "c57",
+      "instanceId": "c54",
       "playerId": "p2",
       "nonce": "h15"
     },
@@ -416,73 +322,86 @@
     {
       "type": "attack",
       "attackerId": "c13",
-      "targetId": "c29",
+      "targetId": "c54",
       "playerId": "p1",
-      "nonce": "a29"
+      "nonce": "a22"
     },
     {
       "type": "play",
-      "instanceId": "c54",
+      "instanceId": "c11",
+      "zone": {
+        "row": "backrow",
+        "lane": 2
+      },
       "playerId": "p1",
-      "nonce": "a30"
+      "nonce": "a23"
+    },
+    {
+      "type": "attack",
+      "attackerId": "c59",
+      "targetId": "hero-p2",
+      "playerId": "p1",
+      "nonce": "a24"
     },
     {
       "type": "play",
-      "instanceId": "c14",
+      "instanceId": "c68",
       "zone": {
         "row": "units",
         "lane": 5
       },
       "playerId": "p1",
-      "nonce": "a31"
-    },
-    {
-      "type": "play",
-      "instanceId": "c19",
-      "zone": {
-        "row": "backrow",
-        "lane": 1
-      },
-      "playerId": "p1",
-      "nonce": "a32"
+      "nonce": "a25"
     },
     {
       "type": "activate",
       "instanceId": "c24",
       "ability": "credits",
       "playerId": "p1",
-      "nonce": "a33"
+      "nonce": "a26"
     },
     {
       "type": "marketBuy",
-      "offer": 1,
+      "offer": 2,
       "playerId": "p1",
-      "nonce": "a34"
+      "nonce": "a27"
     },
     {
       "type": "play",
-      "instanceId": "c72",
-      "zone": {
-        "row": "backrow",
-        "lane": 2
-      },
+      "instanceId": "c71",
+      "targets": [
+        {
+          "pick": "instance",
+          "instanceId": "c1"
+        }
+      ],
       "playerId": "p1",
-      "nonce": "a35"
+      "nonce": "a28"
     },
     {
       "type": "endTurn",
       "playerId": "p1",
-      "nonce": "a36"
+      "nonce": "a29"
     },
     {
       "type": "play",
-      "instanceId": "c43",
+      "instanceId": "c73",
+      "targets": [
+        {
+          "pick": "instance",
+          "instanceId": "c13"
+        }
+      ],
       "playerId": "p2",
       "nonce": "h17"
     },
     {
-      "type": "marketBuy",
-      "offer": 3,
+      "type": "play",
+      "instanceId": "c32",
+      "zone": {
+        "row": "units",
+        "lane": 5
+      },
       "playerId": "p2",
       "nonce": "h18"
     },
@@ -498,36 +417,11 @@
       "nonce": "h20"
     },
     {
-      "type": "play",
-      "instanceId": "c23",
-      "playerId": "p1",
-      "nonce": "a37"
-    },
-    {
-      "type": "play",
-      "instanceId": "c71",
-      "targets": [
-        {
-          "pick": "hero",
-          "player": "p2"
-        }
-      ],
-      "playerId": "p1",
-      "nonce": "a38"
-    },
-    {
       "type": "attack",
-      "attackerId": "c17",
+      "attackerId": "c59",
       "targetId": "hero-p2",
       "playerId": "p1",
-      "nonce": "a39"
-    },
-    {
-      "type": "attack",
-      "attackerId": "c13",
-      "targetId": "hero-p2",
-      "playerId": "p1",
-      "nonce": "a40"
+      "nonce": "a30"
     }
   ]
 }

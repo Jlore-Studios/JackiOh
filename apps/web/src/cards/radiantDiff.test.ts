@@ -108,7 +108,7 @@ describe("R277 the word diff", () => {
     // Machine's was one (less "Pay (2) to") until issue #5700's "Radiant" marked it. The held Vainglorious (§8.16, #5865)
     // adds two of the designer's: #4.1 Top Mobile Loser's (less "Legendary and") and #63 Kestrel's (less "Cry: Gain" and
     // "for a turn.", so its Evasive lasts), and the complete list's (R7758000) #129 and #130 ARAMs' (less Unlucky 2), #138 Big
-    // Haul's (less Temporary 1) and #142 to #144 Treants' (less "Can be played on either side" and "for your opponent").
+    // Haul's (less Temporary 1), #19 Minion's Foot's (less Durability 1, issue #9686) and #142 to #144 Treants' (less "Can be played on either side" and "for your opponent").
     expect(silent).toEqual([
       "core-055",
       "core-079",
@@ -135,6 +135,7 @@ describe("R277 the word diff", () => {
       "felinorsvshumans-161",
       "felinorsvshumans-186",
       "vainglorious-004-1",
+      "vainglorious-019",
       "vainglorious-063",
       "vainglorious-129",
       "vainglorious-130",

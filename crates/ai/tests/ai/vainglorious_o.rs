@@ -128,6 +128,10 @@ const SOVEREIGNS_RISE: &str = "vainglorious-219";
 const ENTRENCH: &str = "vainglorious-126";
 const THROWCON: &str = "vainglorious-196";
 
+/// The turn by which VG #187 costs (4) and #219 (8), at one less a turn.
+const HALCYON_FOLD_TURN: i32 = 16;
+const SOVEREIGNS_RISE_TURN: i32 = 17;
+
 /// The AI's turn 9 (p1): `card` (on its Radiant face when `radiant`) alone in hand with `mana` crystals, its
 /// field `own` against `enemy`, the opponent holding a Vanilla.
 fn play_scene(seed: &str, card: &str, radiant: bool, mana: i32, own: Value, enemy: Value) -> GameState {
@@ -155,8 +159,21 @@ fn plays(state: &GameState, seed: &str, def_id: &str) -> (bool, Vec<ActionBody>)
 }
 
 fn assert_plays(seed: &str, card: &str, mana: i32, own: Value, enemy: Value, why: &str) {
+    assert_plays_on(None, seed, card, mana, (own, enemy), why);
+}
+
+/// `assert_plays` on `turn` in place of turn 9.
+fn assert_plays_on(
+    turn: Option<i32>,
+    seed: &str,
+    card: &str,
+    mana: i32,
+    (own, enemy): (Value, Value),
+    why: &str,
+) {
     for radiant in [false, true] {
-        let state = play_scene(seed, card, radiant, mana, own.clone(), enemy.clone());
+        let mut state = play_scene(seed, card, radiant, mana, own.clone(), enemy.clone());
+        state.turn = turn.unwrap_or(state.turn);
         let (played, actions) = plays(&state, seed, card);
         assert!(played, "{card} (Radiant {radiant}) {why}: {actions:?}");
     }
@@ -176,25 +193,25 @@ fn r7992001_hard_plays_rona_on_curve_against_a_board_it_outfights() {
 
 #[test]
 fn r7992001_hard_casts_halcyon_fold_once_the_turns_have_cheapened_it() {
-    assert_plays(
+    assert_plays_on(
+        Some(HALCYON_FOLD_TURN),
         "vg-o-halcyon-fold",
         HALCYON_FOLD,
         4,
-        json!([]),
-        json!(["stand-in (3) 3/3"]),
-        "four Units for 4 crystals on turn 9",
+        (json!([]), json!(["stand-in (3) 3/3"])),
+        "four Units for 4 crystals on turn 16",
     );
 }
 
 #[test]
 fn r7992001_hard_casts_sovereigns_rise_once_the_turns_have_cheapened_it() {
-    assert_plays(
+    assert_plays_on(
+        Some(SOVEREIGNS_RISE_TURN),
         "vg-o-sovereigns-rise",
         SOVEREIGNS_RISE,
         8,
-        json!([]),
-        json!(["stand-in (3) 3/3"]),
-        "nine summons for 8 crystals on turn 9",
+        (json!([]), json!(["stand-in (3) 3/3"])),
+        "nine summons for 8 crystals on turn 17",
     );
 }
 

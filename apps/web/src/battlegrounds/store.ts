@@ -1,5 +1,5 @@
-// What Battlegrounds' screens read and call, whoever holds the lobby: the game in this browser (`local.ts`) or, later,
-// a socket. It carries a view and never the lobby's state (CLAUDE.md rule 7).
+// What Battlegrounds' screens read and call, whoever holds the lobby: the game in this browser (`local.ts`) or a
+// socket (`online.ts`). It carries a view and never the lobby's state (CLAUDE.md rule 7).
 
 import { createContext, useContext, useSyncExternalStore } from "react";
 
@@ -30,6 +30,9 @@ export type BgStore = {
 };
 
 export const BattlegroundsContext = createContext<BgStore | null>(null);
+
+/** The way off a game that is still on, or null where nothing would be left behind. */
+export const WayOutContext = createContext<(() => void) | null>(null);
 
 export type Battlegrounds = BgTable & Pick<BgStore, "act" | "next">;
 

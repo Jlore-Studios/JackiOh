@@ -33,6 +33,7 @@ pub mod retention;
 pub mod second_factor;
 pub mod series;
 pub mod settings;
+pub mod sign_in_limits;
 pub mod stats;
 pub mod tutorial;
 pub mod username;

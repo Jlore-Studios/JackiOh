@@ -862,6 +862,39 @@ mod r391_r3546000_tribute_a_giga {
             "a Reborn GIGA's zones stay reserved, so tributing it frees none"
         );
     }
+
+    /// R391, R9699000: a Stack card enters either lane its own Tribute of a GIGA empties, as any card does;
+    /// with another Unit tributed it lands on neither.
+    #[test]
+    fn r9699000_a_stack_card_enters_either_lane_its_tributed_giga_filled() {
+        let mut s = board(
+            "r9699000-stack-for-giga",
+            json!({
+                "mana": 4,
+                "hand": [TRIBUTE_STACKER],
+                "field": [field_unit(GIGA_UNIT, 1), field_unit(PLAIN, 3)],
+            }),
+            json!({}),
+        );
+        let id = s.card(TRIBUTE_STACKER).id.clone();
+        let giga = s.unit(P1, 1).expect("no GIGA in lane 1").id.clone();
+        let plain = s.unit(P1, 3).expect("no plain in lane 3").id.clone();
+        let paid_by = |tribute: &String| -> Vec<i32> {
+            tributed_plays(&s, &id)
+                .into_iter()
+                .filter(|(row, _, tributes)| *row == Row::Units && *tributes == vec![tribute.clone()])
+                .map(|(_, lane, _)| lane)
+                .collect()
+        };
+        assert_eq!(paid_by(&giga), vec![1, 2, 3, 4, 5]);
+        assert_eq!(paid_by(&plain), vec![3, 4, 5]);
+        assert!(refusal(&s, &id, Row::Units, 2, &[&plain]).is_some());
+
+        s.play(TRIBUTE_STACKER, json!({ "zone": 2, "tributes": [giga.clone()] }));
+        let landed = card_at(s.state(), slot(P1, Row::Units, 2)).expect("the Stack card lands in lane 2");
+        assert_eq!(landed.id, id);
+        assert!(in_graveyard(&s, &giga), "the tributed GIGA is in the graveyard");
+    }
 }
 
 /// R5359000, R5359001: a keeping Fuse (#85's shape) of `ingredient` into field card `kept`; the kept card and
