@@ -34004,7 +34004,6 @@
       "file_wait": {
         "behind": [
           9504,
-          9503,
           9490,
           9484,
           9475
@@ -34013,9 +34012,6 @@
         "ends": "2026-12-27T04:14:21Z",
         "paths": [
           "e2e/README.md",
-          "crates/wasm/core/src/lib.rs",
-          "crates/wasm/README.md",
-          "apps/web/src/wasm/index.ts",
           "crates/run/README.md",
           "apps/web/src/i18n/zh-CN.json",
           "crates/run/src/config.rs"
