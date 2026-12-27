@@ -590,6 +590,11 @@ pub const TURN_SCORER_WAIVED: &[(&str, &str)] = &[
     ("battlegrounds-004", NO_RANKING),
     ("battlegrounds-009", NO_RANKING),
     ("battlegrounds-013", NO_RANKING),
+    ("battlegrounds-016", NO_RANKING),
+    ("battlegrounds-017", NO_RANKING),
+    ("battlegrounds-018", NO_RANKING),
+    ("battlegrounds-020", NO_RANKING),
+    ("battlegrounds-024", NO_RANKING),
     ("classic-058", NO_RANKING),
     ("classic-088", NO_RANKING),
     ("classicplus-018", NO_RANKING),
@@ -1893,7 +1898,7 @@ pub const AI_HELD_EFFECT_SAMPLES: usize = 5;
 pub const AI_HELD_EFFECT_PROBE_NODES: usize = 24;
 
 /// R9127000: the hand cards whose play starts a rest-of-game effect, cast at the root to price it.
-/// Test-pinned (`crates/tools/tests/acceptance.rs`): each card that starts one is here or in
+/// Test-pinned (`crates/tools/tests/tree.rs`): each card that starts one is here or in
 /// `HELD_EFFECT_WAIVED`.
 pub const AI_HELD_EFFECT_CARDS: &[&str] = &[
     "classicplus-052",

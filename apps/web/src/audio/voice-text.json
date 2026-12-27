@@ -9984,6 +9984,26 @@
       "play": "Nine lives, itemized.",
       "attack": "Consider this an audit.",
       "death": "Write me off."
+    },
+    "battlegrounds-025": {
+      "play": "We split the work evenly. In theory.",
+      "attack": "Where is your section?",
+      "death": "I did my part..."
+    },
+    "battlegrounds-026": {
+      "play": "Restoring from an earlier me.",
+      "attack": "Overwriting you.",
+      "death": "Revert... revert..."
+    },
+    "battlegrounds-027": {
+      "play": "I have a coupon for that.",
+      "attack": "Two for one!",
+      "death": "Void where... prohibited..."
+    },
+    "battlegrounds-028": {
+      "play": "Hello! I sit with you today?",
+      "attack": "At home, we fight!",
+      "death": "I will write... postcards..."
     }
   },
   "emotes": {

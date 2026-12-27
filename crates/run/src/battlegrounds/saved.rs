@@ -75,6 +75,9 @@ fn knows_seat(own: &BgSeat, content: &BgContent) -> bool {
 }
 
 fn knows_card(card: &BgCard, content: &BgContent) -> bool {
+    if !card.worn.iter().all(|worn| content.units.contains_key(&worn.id)) {
+        return false;
+    }
     if let Some(unit) = content.units.get(&card.id) {
         return counted(&card.counts, unit.rules_of(card.radiant));
     }

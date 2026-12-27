@@ -97,7 +97,7 @@ mutable static. Two things hold it:
 - `Cargo.toml` depends on `serde`, `serde_json`, `indexmap` and, behind the off-by-default `ts`
   feature, `ts-rs`, and nothing else. A crate it cannot name it cannot call.
 - `clippy.toml` (the same file sits in `crates/cards`, `crates/ai`, `crates/run` and
-  `crates/shared`, and `crates/tools/tests/acceptance.rs` holds the five byte for byte the same) bans `HashMap`, `HashSet`
+  `crates/shared`, and `crates/scans/tests/acceptance.rs` holds the five byte for byte the same) bans `HashMap`, `HashSet`
   and `RandomState`; the clock (`Instant`, `SystemTime`); the disk (`File`, `OpenOptions`, `DirBuilder`,
   the `std::fs` functions and `Path`'s disk reads such as `exists` and `read_dir`); the environment and
   the command line; stdin, stdout and stderr; the network; processes (`Command`, `exit`, `abort`, `id`);
@@ -105,7 +105,7 @@ mutable static. Two things hold it:
   `RefCell`. Its header names what stays free. CI runs `cargo clippy --workspace --all-targets
   -- -D warnings`, so a use anywhere in the crate, tests included, fails the build; an `allow` is for
   test or build code and says why. The same acceptance file runs clippy over
-  `crates/tools/tests/fixtures/purity.rs`, one use of each entry, so an entry that names nothing (which
+  `crates/scans/tests/fixtures/purity.rs`, one use of each entry, so an entry that names nothing (which
   clippy only warns about) fails there.
 
 Every random draw goes through `Rng` (`rng.rs`, seeded, its cursor in the state), in the same order

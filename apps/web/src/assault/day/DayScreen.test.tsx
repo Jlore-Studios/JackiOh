@@ -64,11 +64,28 @@ it("the tower names every level, its enemy and its commander marks", () => {
   render(<DayScreen assault={assault()} saved={NO_SAVED} />);
 
   expect(screen.getByTestId(assaultTestid.level(1))).toHaveTextContent("Packet Filter");
-  expect(screen.getByText("Next Assault in 12:00:00")).toBeInTheDocument();
+  expect(screen.getByText("Next week's Assault in 6 days, 12:00:00")).toBeInTheDocument();
   const commander = screen.getByTestId(assaultTestid.level(2));
   expect(commander).toHaveTextContent("Bastion Node");
   expect(commander).toHaveTextContent("Commander");
   expect(commander).toHaveTextContent("Checkpoint");
+});
+
+it("R9498000 the countdown shows days until the last day", () => {
+  const countdown = (now: string, date = DAY.date): string => {
+    vi.setSystemTime(new Date(now));
+    const { unmount } = render(<DayScreen assault={assault({ day: { ...DAY, date } })} saved={NO_SAVED} />);
+    const line = screen.getByText(/^Next week's Assault in /).textContent ?? "";
+    unmount();
+    return line.replace("Next week's Assault in ", "");
+  };
+
+  expect(countdown("2026-11-23T00:00:00Z")).toBe("7 days, 0:00:00");
+  expect(countdown("2026-11-28T23:59:59Z")).toBe("1 day, 0:00:01");
+  expect(countdown("2026-11-29T00:00:00Z")).toBe("24:00:00");
+  expect(countdown("2026-11-29T00:00:01Z")).toBe("23:59:59");
+  // An attempt the daily version kept from a Wednesday counts to the next Monday, not to seven days on.
+  expect(countdown("2026-11-26T00:00:00Z", "2026-11-25")).toBe("4 days, 0:00:00");
 });
 
 it("R711000 the record, the strength and the start print in the reader's digits", () => {
@@ -122,7 +139,7 @@ it("the record shows best and checkpoints, and Start offers level 1 and the high
   expect(within(screen.getByTestId(assaultTestid.history)).getByText(formatDay(DAY.date), { exact: false })).toBeInTheDocument();
 });
 
-it("the ladder marks every level beaten today with a Beaten badge", () => {
+it("the ladder marks every level beaten this week with a Beaten badge", () => {
   const levels = [...DAY.levels, ...DAY.levels.slice(0, 1).map((level) => ({ ...level, level: 3, enemy: "Quarantine Wall" }))];
   render(<DayScreen assault={assault({ day: { ...DAY, levels }, record: { ...RECORD, best: 2 } })} saved={NO_SAVED} />);
 
@@ -164,25 +181,25 @@ it("R711000 a language switch redraws the picked deck's heading and keeps the pi
 
 it("R711000 a language switch re-words a refused Assault start", async () => {
   // The fake words refusals when drawn, as the store does.
-  const start = vi.fn(() => ({ say: () => t("A new day's Assault has begun. Look it over and start again.") }));
+  const start = vi.fn(() => ({ say: () => t("A new week's Assault has begun. Look it over and start again.") }));
   render(<DayScreen assault={assault({ start })} saved={NO_SAVED} />);
 
   fireEvent.click(screen.getByTestId(assaultTestid.start));
   expect(start).toHaveBeenCalledTimes(1);
-  expect(screen.getByTestId(assaultTestid.startRefusal)).toHaveTextContent("A new day's Assault has begun.");
+  expect(screen.getByTestId(assaultTestid.startRefusal)).toHaveTextContent("A new week's Assault has begun.");
 
   await act(async () => {
     await setLocale("zh-CN");
   });
-  expect(screen.getByTestId(assaultTestid.startRefusal)).toHaveTextContent("新的一天的突袭已经开始");
+  expect(screen.getByTestId(assaultTestid.startRefusal)).toHaveTextContent("新的一周的突袭已经开始");
 
   await act(async () => {
     await setLocale("en");
   });
-  expect(screen.getByTestId(assaultTestid.startRefusal)).toHaveTextContent("A new day's Assault has begun.");
+  expect(screen.getByTestId(assaultTestid.startRefusal)).toHaveTextContent("A new week's Assault has begun.");
 });
 
-const BEGUN = () => ({ say: () => t("A new day's Assault has begun. Look it over and start again.") });
+const BEGUN = () => ({ say: () => t("A new week's Assault has begun. Look it over and start again.") });
 
 it("a refused start's alert goes when the deck choice changes, with no new start attempted", () => {
   const start = vi.fn(BEGUN);
@@ -217,9 +234,9 @@ it("a refused start's alert stays while nothing it was about changes", () => {
   expect(screen.getByTestId(assaultTestid.startRefusal)).toBeInTheDocument();
 });
 
-it("R4581000 a refusal given when the store moves the screen on to the new day still shows", () => {
+it("R4581000 a refusal given when the store moves the screen on to the new week still shows", () => {
   bindingFixtures.assaultDayDeck.mockImplementation((date: string) => [`deck-of-${date}`]);
-  const next = "2026-11-24";
+  const next = "2026-11-30";
   const nextRecord = { date: next, best: 0, checkpoints: [], attempts: 0, repelledOn: null };
   // The store answers a stale Start with the refusal and moves its day on in the same click.
   function Store(): ReactElement {
@@ -240,19 +257,19 @@ it("R4581000 a refusal given when the store moves the screen on to the new day s
   render(<Store />);
   fireEvent.click(screen.getByTestId(assaultTestid.start));
 
-  expect(screen.getByText(`Today's Assault · ${formatDay("2026-11-24")}`)).toBeInTheDocument();
+  expect(screen.getByText(`This week's Assault · ${formatDay("2026-11-30")}`)).toBeInTheDocument();
   expect(screen.getByTestId(assaultTestid.startRefusal)).toBeInTheDocument();
   bindingFixtures.assaultDayDeck.mockReset().mockReturnValue(["core-001", "core-002"]);
 });
 
-it("R4581000 a refusal from the previous day is gone after the screen rolls over to the new day", () => {
+it("R4581000 a refusal from the week before is gone after the screen rolls over to the new week", () => {
   bindingFixtures.assaultDayDeck.mockImplementation((date: string) => [`deck-of-${date}`]);
   const start = vi.fn(BEGUN);
   const { rerender } = render(<DayScreen assault={assault({ start })} saved={NO_SAVED} />);
   fireEvent.click(screen.getByTestId(assaultTestid.start));
   expect(screen.getByTestId(assaultTestid.startRefusal)).toBeInTheDocument();
 
-  const next = "2026-11-24";
+  const next = "2026-11-30";
   const nextRecord = { date: next, best: 0, checkpoints: [], attempts: 0, repelledOn: null };
   rerender(
     <DayScreen
@@ -271,22 +288,22 @@ it("R4581000 a refusal from the previous day is gone after the screen rolls over
   bindingFixtures.assaultDayDeck.mockReset().mockReturnValue(["core-001", "core-002"]);
 });
 
-// #5005 (docs/implicit-states.md §16, H2): the screen's picks follow the store to the new day.
-it("R4581000 a day screen moved on to a new day offers that day's deck and a start level its record holds", () => {
+// #5005 (docs/implicit-states.md §16, H2): the screen's picks follow the store to the new week.
+it("R4581000 a day screen moved on to a new week offers that week's deck and a start level its record holds", () => {
   bindingFixtures.assaultDayDeck.mockImplementation((date: string) => [`deck-of-${date}`]);
   const start = vi.fn(() => null);
   const { rerender } = render(<DayScreen assault={assault({ start })} saved={NO_SAVED} />);
   expect(screen.getByTestId(assaultTestid.startLevel(2))).toBeChecked();
 
-  const next = "2026-11-24";
+  const next = "2026-11-30";
   const nextRecord = { date: next, best: 0, checkpoints: [], attempts: 0, repelledOn: null };
-  const nextDay = assault({
+  const nextWeek = assault({
     start,
     day: { ...DAY, date: next, seed: `assault-${next}` },
     record: nextRecord,
     records: { [DAY.date]: RECORD, [next]: nextRecord },
   });
-  rerender(<DayScreen assault={nextDay} saved={NO_SAVED} />);
+  rerender(<DayScreen assault={nextWeek} saved={NO_SAVED} />);
   fireEvent.click(screen.getByTestId(assaultTestid.start));
 
   expect(start).toHaveBeenLastCalledWith({ date: next, deck: [`deck-of-${next}`], source: "dayDeck", startLevel: 1 });
@@ -323,7 +340,7 @@ it("the heading and the History rows write their dates out in Chinese and in Eng
   });
   const localized = formatDay(DAY.date);
   expect(localized).not.toBe(DAY.date);
-  expect(screen.getByText(`今日突袭 · ${localized}`)).toBeInTheDocument();
+  expect(screen.getByText(`本周突袭 · ${localized}`)).toBeInTheDocument();
   expect(within(screen.getByTestId(assaultTestid.history)).getByText(localized, { exact: false })).toBeInTheDocument();
   expect(within(screen.getByTestId(assaultTestid.history)).queryByText(DAY.date, { exact: false })).toBeNull();
 
@@ -333,7 +350,7 @@ it("the heading and the History rows write their dates out in Chinese and in Eng
   const english = formatDay(DAY.date);
   expect(english).not.toBe(DAY.date);
   expect(english).not.toBe(localized);
-  expect(screen.getByText(`Today's Assault · ${english}`)).toBeInTheDocument();
+  expect(screen.getByText(`This week's Assault · ${english}`)).toBeInTheDocument();
   expect(within(screen.getByTestId(assaultTestid.history)).getByText(english, { exact: false })).toBeInTheDocument();
   expect(within(screen.getByTestId(assaultTestid.history)).queryByText(DAY.date, { exact: false })).toBeNull();
 });

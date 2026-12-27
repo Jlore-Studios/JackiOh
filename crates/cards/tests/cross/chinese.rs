@@ -52,7 +52,30 @@ const SET_WORDS: &[(&str, &str)] = &[
     ("CN", "中国"),
     ("Felinor", "猫族"),
     ("Human", "人类"),
+    ("Allure", "迷惑"),
+    ("Allured", "迷惑"),
+    ("permanent", "永久物"),
+    ("permanents", "永久物"),
+    ("Permanents", "永久物"),
+    ("Replenish", "复原"),
+    ("replenish", "复原"),
+    ("Redirect", "转移"),
+    ("Steal", "夺取"),
+    ("steal", "夺取"),
+    ("steals", "夺取"),
+    ("stolen", "夺取"),
+    ("Vanilla", "白板化"),
+    ("Once Per Game", "每局一次"),
+    ("End of turn", "回合结束时"),
 ];
+
+/// Faces whose English uses a term in another sense, so they owe its Chinese word nothing: Astrophage (S+ #86)
+/// steals a stat point, not control of a card. An entry whose faces no longer need it fails the test.
+const TERM_IN_ANOTHER_SENSE: [(&str, &str); 1] = [("stinkyscapeplus-086", "steal")];
+
+/// R1303: old words no face holds in any clause. A set word's row asks only that a face hold it somewhere, so
+/// a face with two clauses could keep the old word in one.
+const RETIRED_WORDS: [&str; 3] = ["诱惑", "永久牌", "重定向"];
 
 fn table() -> IndexMap<String, Map<String, Value>> {
     sidecar(chinese_json(), "crates/cards/chinese.json")
@@ -437,7 +460,12 @@ mod r1303_the_chinese_tables {
                 let english = &card.face(face).text;
                 let chinese = text(entry, face_field(face));
                 for (term, word) in missing_terms(card, english, chinese) {
-                    problems.push(format!("{id} {face}: says {term} but not {word}"));
+                    if !TERM_IN_ANOTHER_SENSE.contains(&(id.as_str(), term)) {
+                        problems.push(format!("{id} {face}: says {term} but not {word}"));
+                    }
+                }
+                for word in RETIRED_WORDS.iter().filter(|word| chinese.contains(*word)) {
+                    problems.push(format!("{id} {face}: holds the old word {word}"));
                 }
                 for keyword in &card.face(face).keywords {
                     let word = chinese_keyword_label(keyword, &terms);
@@ -447,7 +475,48 @@ mod r1303_the_chinese_tables {
                 }
             }
         }
+        for (id, term) in TERM_IN_ANOTHER_SENSE {
+            let needed = FACES.iter().any(|&face| {
+                let english = &CATALOG[id].face(face).text;
+                let chinese = text(&sidecar[id], face_field(face));
+                missing_terms(&CATALOG[id], english, chinese).iter().any(|(missing, _)| *missing == term)
+            });
+            if !needed {
+                problems.push(format!("{id}: no face needs its exemption from {term}: take it off the list"));
+            }
+        }
         assert_eq!(problems, Vec::<String>::new());
+    }
+
+    /// R1303: each set word's old Chinese is caught, and a row whose term has a glossary entry asks for the
+    /// word the rule list is titled with, so the check and the list cannot part.
+    #[test]
+    fn r1303_a_set_word_s_old_chinese_is_caught() {
+        let card = &CATALOG["core-001"];
+        for (term, english, old, new) in [
+            ("Allure", "Allure it.", "诱惑它。", "迷惑它。"),
+            ("Allured", "It is Allured.", "它被诱惑。", "它被迷惑。"),
+            ("permanent", "Freeze a permanent.", "冻结一个永久牌。", "冻结一个永久物。"),
+            ("permanents", "Freeze your permanents.", "冻结你的永久牌。", "冻结你的永久物。"),
+            ("Replenish", "Replenish your mana.", "回复你的法力值。", "复原你的法力值。"),
+            ("replenish", "Draw and replenish 2.", "抽牌并回复2点。", "抽牌并复原2点。"),
+            ("Redirect", "Redirect the attack.", "将该攻击重定向。", "将该攻击转移。"),
+            ("Steal", "Steal a card.", "偷取一张牌。", "夺取一张牌。"),
+            ("steal", "Mark it and steal it.", "标记并偷取它。", "标记并夺取它。"),
+            ("Vanilla", "Vanilla all enemies.", "白板所有敌人。", "白板化所有敌人。"),
+            ("Once Per Game", "Once Per Game.", "每局对战一次。", "每局一次。"),
+            ("End of turn", "End of turn: draw 1.", "回合结束：抽1张牌。", "回合结束时：抽1张牌。"),
+        ] {
+            let terms: Vec<&str> = missing_terms(card, english, old).iter().map(|(term, _)| *term).collect();
+            assert_eq!(terms, [term], "{english} {old}");
+            assert_eq!(missing_terms(card, english, new), Vec::new(), "{english} {new}");
+        }
+        let terms = chinese_terms();
+        for (term, word) in SET_WORDS {
+            if let Some(label) = terms["glossary"][*term]["label"].as_str() {
+                assert_eq!(label, *word, "{term}");
+            }
+        }
     }
 
     #[test]

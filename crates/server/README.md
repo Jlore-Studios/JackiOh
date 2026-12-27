@@ -801,6 +801,12 @@ R5604000); a Rush battle made (`social` to each player), a player's run of one e
 to them alone) and its deadline and grace passed (`social` to each player, R8359002). An account with no social socket costs no read; a read that
 fails is logged as `social.live.read_failed` and dropped.
 
+R9530000: no request waits for a `social` frame. `push_social` notes which accounts with a socket open are owed
+one and returns, and at most `SOCIAL_READS_AT_ONCE` (4) tasks read and send them behind the answer. An account
+waiting is not noted twice; one noted while it is being read is read once more, the overtaken frame unsent, so
+the last frame pushed holds the newest state. The other frames are sent where the change is made, so before the
+`social` frame that follows them. A test that reads an account's frames waits for `app.social.live.idle()`.
+
 The socket takes one frame, `{type: "hello"}`, answered with a `social` frame at most once a
 `WATCH_HELLO_INTERVAL_MS`, so the tab's wake probe (R1441) hears a live socket; anything else is answered
 `error malformed`, and past `MALFORMED_FRAMES_PER_WINDOW` of them it is closed with 1008 (R835002). Every
@@ -828,6 +834,7 @@ target/release/jackioh-server stats-export --claims --out=claims.jsonl      # ho
 cargo jackioh stats report live.jsonl --json                                # the same figures with no database
 target/release/jackioh-server stats-cards --window > window.json            # every card over its own window, off the totals (R1367000)
 target/release/jackioh-server stats-cards --versions                         # every deck card's play versions with their figures, as GET /api/stats/versions sends them; --json writes the table (R4675001)
+target/release/jackioh-server stats-cards --versions --past-lines --json    # the play versions of the two major lines before the newest, cut to them, tokens' too: what `cargo jackioh winrates --top` ranks (R9533000)
 DATABASE_URL=… target/release/jackioh-server stats-seed --dir stats/   # a database's development totals, written to a new statistics directory (R8150001)
 target/release/jackioh-server stats-fold --dir stats/ --batch-name gather-day:2026-12-17:v0.8.8 day.jsonl   # stats-import --totals-only into the directory (R8150002)
 DEV_TOTALS_URL=stats/ target/release/jackioh-server stats-cards --source=dev # the development games read from the directory, the live ones from the database (R8150003)

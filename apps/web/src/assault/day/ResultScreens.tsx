@@ -98,9 +98,9 @@ export function RepelledScreen(
         {assaultTurnsWord(turns)}
       </p>
       <RecordLine record={record} />
-      {/* #8350: on a repelled day the climber stands on the summit. */}
+      {/* #8350: in a repelled week the climber stands on the summit. */}
       {tower === undefined ? null : <Tower {...tower} climber={tower.constants.levels} />}
-      <button type="button" className="button-primary" onClick={onBack}>{t("Back to today")}</button>
+      <button type="button" className="button-primary" onClick={onBack}>{t("Back to this week")}</button>
     </ResultFrame>
   );
 }
@@ -111,9 +111,9 @@ export function AbandonedScreen(
   return (
     <ResultFrame refusalLine={refusalLine}>
       <h2>{t("Attempt abandoned")}</h2>
-      <p>{t("The day's record is kept.")}</p>
+      <p>{t("The week's record is kept.")}</p>
       <RecordLine record={record} />
-      <button type="button" className="button-primary" onClick={onBack}>{t("Back to today")}</button>
+      <button type="button" className="button-primary" onClick={onBack}>{t("Back to this week")}</button>
     </ResultFrame>
   );
 }

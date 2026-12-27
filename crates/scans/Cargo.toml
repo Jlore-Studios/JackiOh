@@ -1,0 +1,15 @@
+[package]
+name = "jackioh-scans"
+description = "The repository's text scans: the structural checks that read files and compile no JackiOh crate (docs/v0.3.0/SURFACE.md §0)."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+# No JackiOh crate may be a dependency here: CI runs these tests on every change, in a job that compiles
+# nothing else (#9544). `scans_links_no_jackioh_crate` holds it.
+[dev-dependencies]
+serde_json = { workspace = true }
+
+[lints]
+workspace = true

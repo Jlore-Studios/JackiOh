@@ -84,9 +84,8 @@ func (x *Deliverer) Suggestions() {
 		}
 		labels := []string{config.LabelSuggestion}
 		kind := py.OrStr(entry.Get("class"), "")
-		if level := x.Cfg.SuggestionPriorities[kind]; level != "" {
-			labels = append(labels, "priority:"+level)
-			footer += fmt.Sprintf("\n\nClass: `%s` → `priority:%s`; relabel to change it.", kind, level)
+		if slices.Contains(config.SuggestionClasses, kind) {
+			footer += fmt.Sprintf("\n\nClass: `%s`.", kind) // it sets no priority (#9620)
 		}
 		// The judge's word on it (`suggestions.auto_approve`): one it would approve goes ahead by itself once it has
 		// waited with no one's vote, comment or 👎 (`plan.AutoApprove`), or as it opens when `wait_hours` is 0

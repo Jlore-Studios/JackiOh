@@ -11,34 +11,22 @@
 //! from its seed and played otherwise (R4852000; `play_dealt_again`). Every other choice (node, artifact,
 //! pack and what to keep, shop buys and upgrades, campfire, event, blessing) follows a seeded policy.
 //!
-//! For each skill it prints, by kind of fight, act and tier, the elites apart (R3586001), how many were
-//! played and won, the HP they cost and their turns, then the max HP entering each boss, the rows reached,
-//! the fights on each run's route (R3583001: 12 to 16 on any route to the final boss), the runs won, the
-//! score by term (rows, wins, damage, healing, cards drawn, the boss percents and the curse percent, each
-//! mean and max: only a breakdown shows whether stalling pays), the score and the Embers, then the economy:
-//! Coins and Tickets earned, shops entered, Coins and Tickets held entering one, the cheapest shop card and
-//! the Remove, Radiant and buff prices charged (§15.7, §15.8). The AI plays the player's seat better or
-//! worse than a person would, so the table guides tuning the strawmen (§15.13), not a target. A lost fight
-//! is data; an unclean fight, a dead end of the policy or a run file that does not fold to the run's end is
-//! a fault, which exits 1 and names the command that plays its run again.
+//! For each skill it prints the fights by kind, act and tier, then the runs', the score's and the economy's
+//! tables. The AI plays the player's seat better or worse than a person would, so the table guides tuning the
+//! strawmen (§15.13), not a target. A lost fight is data; an unclean fight, a dead end of the policy or a run
+//! file that does not fold to the run's end is a fault, which exits 1 and names the command that plays its run
+//! again.
 //!
 //! The policy draws from a stream of its own, never the run's `rng_cursor`, so the run's log still
 //! `run_fold`s to the same end; only the daily test reads a clock, for its week's runs (R9227000), and
 //! results are kept in seed order, so the output is the same on any thread count.
 //!
-//! A pull request's tests also hold the enemy tiers to wide win-rate bands (R3586000, R3586001): they play
-//! fights one at a time from the first `BAND_SEEDS` runs' starts, the starting deck at full HP, and fail
-//! when tier 1 is no longer clearly winnable, the final boss no longer clearly hard, or an elite no harder
-//! than its tier's normal fight. A deliberate retune of `RUN_TIERS` or `RUN_ELITE_TIERS` changes the bands
-//! in the same patch. The economy has wide bands too (`ECONOMY_RUNS` stub-won runs for Coins, Tickets and
-//! shops, `BAND_SEEDS` AI runs of `ECONOMY_AI_FIGHTS` fights for score and Embers), retuned the same way.
-//! That test adds about 40 s to `cargo test -p jackioh-tools --bin jackioh run_sim` (about 65 s in all).
+//! A pull request's tests also hold the enemy tiers (R3586000, R3586001) and the economy to wide bands. A
+//! deliberate retune of `RUN_TIERS`, `RUN_ELITE_TIERS` or the economy changes them in the same patch.
 //!
 //! ```text
 //! cargo jackioh run-sim --seeds 8                              # eight runs at full skill and budget
-//! cargo jackioh run-sim --seeds 4 --skill 1,0.5 --budget tiny  # a quick look at two skills
 //! cargo jackioh run-sim --from 3 --seeds 1 --skill 0.5         # one run again
-//! cargo jackioh run-sim --seeds 4 --curses temp-curse-2 --artifacts temp-thick-skin --level 3
 //! cargo test -p jackioh-tools --bin jackioh run_sim                        # a pull request's
 //! cargo test -p jackioh-tools --bin jackioh run_sim -- --ignored --nocapture   # the daily one
 //! ```

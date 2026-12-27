@@ -166,7 +166,7 @@ const REMEMBERED: [&str; 100] = [
     "stinkyscapeplus-084",
 ];
 /// R8855000: the cards whose counts and once-a-turn offers `live_counts.rs` shows.
-const LIVE_COUNTS: [&str; 72] = [
+const LIVE_COUNTS: [&str; 73] = [
     "classic-049",
     "classicplus-026",
     "core-064",
@@ -239,6 +239,7 @@ const LIVE_COUNTS: [&str; 72] = [
     "vainglorious-185",
     "vainglorious-191",
     "vainglorious-195",
+    "battlegrounds-019",
 ];
 /// R8855000: of `LIVE_COUNTS`, those whose Radiant face has nothing to count.
 const LIVE_ON_BASE_ONLY: [&str; 4] =

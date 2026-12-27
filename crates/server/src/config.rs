@@ -1213,6 +1213,10 @@ const _: () = assert!(SOCIAL_SESSION_CHECK_SECONDS <= AUTH_SESSION_LIVE_CACHE_SE
 /// 4403 "too many open tabs". Five: a person seldom keeps more tabs open, and a tab past it still polls.
 /// Server-only.
 pub const SOCIAL_SOCKETS_PER_ACCOUNT: usize = 5;
+/// R9530000: how many `social` frames are read at once behind the changes that owe them (`social::live`).
+/// Four: one slow read holds up no other, and each holds one of the store's `POOL_MAX_DEFAULT`
+/// connections, so requests keep the most. Server-only.
+pub const SOCIAL_READS_AT_ONCE: usize = 4;
 /// §9.5, §9.8: challenges one account may send in an hour; the next is 429. Each opens a room and a toast
 /// on the friend's screen, so this bounds a create-and-cancel loop at one every two minutes, a challenge's
 /// whole life.

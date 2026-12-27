@@ -470,7 +470,7 @@ function assaultDayStart(): Promise<void> {
     dismiss: vi.fn(),
   });
   for (const pick of [assaultTestid.option("preset", 0), assaultTestid.startLevel(1)]) {
-    const start = vi.fn(() => ({ say: () => t("A new day's Assault has begun. Look it over and start again.") }));
+    const start = vi.fn(() => ({ say: () => t("A new week's Assault has begun. Look it over and start again.") }));
     render(<DayScreen assault={assault(start)} saved={{ kind: "none" }} />);
     fireEvent.click(screen.getByTestId(assaultTestid.start));
     expect(screen.getByTestId(assaultTestid.startRefusal)).toBeInTheDocument();
