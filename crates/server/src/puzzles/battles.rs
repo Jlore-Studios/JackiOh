@@ -293,23 +293,27 @@ async fn draw(
 }
 
 /// The battle's puzzle after `last` (the first, for none) that the serve check passes: one retired is skipped,
-/// for the other side too.
+/// for the other side too. The battle and the first candidate are read in one transaction, committed before the
+/// serve check, which may write; only a puzzle passed over costs another.
 pub(super) async fn next_puzzle(
     app: &Arc<App>,
     battle: &str,
     last: Option<&String>,
 ) -> Result<Option<PuzzleRow>, ApiError> {
     let mut tx = app.db.begin(None).await?;
-    let held = tx.battles_get(battle, false).await?;
-    tx.commit().await?;
-    let Some(held) = held else {
+    let Some(held) = tx.battles_get(battle, false).await? else {
+        tx.commit().await?;
         return Ok(None);
     };
     let from = last
         .and_then(|last| held.puzzles.iter().position(|id| id == last))
         .map_or(0, |at| at + 1);
+    let mut open = Some(tx);
     for id in held.puzzles.iter().skip(from) {
-        let mut tx = app.db.begin(None).await?;
+        let mut tx = match open.take() {
+            Some(tx) => tx,
+            None => app.db.begin(None).await?,
+        };
         let row = tx.puzzles_get(id).await?;
         tx.commit().await?;
         let Some(row) = row.filter(|row| row.retired_at.is_none()) else {
@@ -318,6 +322,10 @@ pub(super) async fn next_puzzle(
         if let Some(row) = check_stored(app, row).await? {
             return Ok(Some(row));
         }
+    }
+    // The list had run out: the battle's read is still open.
+    if let Some(tx) = open {
+        tx.commit().await?;
     }
     Ok(None)
 }
@@ -667,15 +675,11 @@ pub async fn get_battle(app: &Arc<App>, req: Req) -> ApiResult {
     ensure_open(app)?;
     let me = caller_of(&req)?.profile.id.clone();
     let id = uuid_param(&req).ok_or_else(no_battle)?;
-    let (mut battle, mut runs) = read_battle(app, &id, &me).await?;
+    let (mut battle, mut runs, mut profiles) = read_battle(app, &id, &me).await?;
     if battle.settled_at.is_none() && battle.over(&runs, now_ms()) {
         settle(app, &id, false).await?;
-        (battle, runs) = read_battle(app, &id, &me).await?;
+        (battle, runs, profiles) = read_battle(app, &id, &me).await?;
     }
-    let mut tx = app.db.begin(None).await?;
-    let ids: Vec<String> = battle.players().into_iter().cloned().collect();
-    let profiles = profiles_by_id(&mut tx, &ids).await?;
-    tx.commit().await?;
 
     let now = now_ms();
     let mine = run_of(&runs, Some(&me)).ok_or_else(no_battle)?;
@@ -738,16 +742,24 @@ pub async fn get_battle(app: &Arc<App>, req: Req) -> ApiResult {
     })
 }
 
-/// The battle and its runs, for a player in it; another's is no battle.
-async fn read_battle(app: &App, id: &str, me: &str) -> Result<(Battle, Vec<RushRun>), ApiError> {
+/// The battle, its runs and its players' accounts, for a player in it; another's is no battle, and no name is
+/// read for them.
+async fn read_battle(
+    app: &App,
+    id: &str,
+    me: &str,
+) -> Result<(Battle, Vec<RushRun>, IndexMap<String, Profile>), ApiError> {
     let mut tx = app.db.begin(None).await?;
     let battle = tx.battles_get(id, false).await?;
     let runs = tx.battles_runs(id, false).await?;
+    let Some(battle) = battle.filter(|battle| battle.players().iter().any(|player| *player == me)) else {
+        tx.commit().await?;
+        return Err(no_battle());
+    };
+    let ids: Vec<String> = battle.players().into_iter().cloned().collect();
+    let profiles = profiles_by_id(&mut tx, &ids).await?;
     tx.commit().await?;
-    let battle = battle
-        .filter(|battle| battle.players().iter().any(|player| *player == me))
-        .ok_or_else(no_battle)?;
-    Ok((battle, runs))
+    Ok((battle, runs, profiles))
 }
 
 // ---- Challenging a friend (R8359002) ----

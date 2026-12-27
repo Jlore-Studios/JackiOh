@@ -22,11 +22,10 @@ import chinese from "../../../apps/web/src/i18n/zh-CN.json";
 import "../../../apps/web/src/shell/menu-shell.css";
 import { menuShellTestid } from "../../../apps/web/src/shell/testids.ts";
 import { emulateTouch, HIT_MIN_PX } from "../../support/hitAreas.ts";
+import { EDGE_SLACK_PX, expectInside, expectInView, footOf, one } from "../../support/layout.ts";
 import { ts } from "../../support/testids.ts";
 
 const PHONE = { width: 390, height: 844 };
-/** Subpixel rounding between two boxes that start on the same line. */
-const EDGE_SLACK_PX = 0.5;
 /** A phone's scrollbars lie over the page and take no width; a desktop Chrome's would. */
 const OVERLAY_SCROLLBARS = "* { scrollbar-width: none; }";
 /** A deck after six opened packs. */
@@ -256,12 +255,6 @@ function mountRun(size: (typeof ONE_SCREEN_SIZES)[number], dungeon: Dungeon) {
   );
 }
 
-function one(doc: Document, selector: string): HTMLElement {
-  const element = doc.querySelector<HTMLElement>(selector);
-  if (element === null) throw new Error(`no ${selector}`);
-  return element;
-}
-
 /** The buttons that each hold a card to choose. */
 function cardButtons(doc: Document): HTMLElement[] {
   return Array.from(doc.querySelectorAll<HTMLElement>("button.dungeon-run-card"));
@@ -333,16 +326,6 @@ function expectPickRinged(id: string): void {
     expect(one(doc, card).dataset["selected"], "dropped").to.eq(undefined);
     expect(cardSizes(doc), "the sizes, dropped").to.deep.eq(before);
   });
-}
-
-/** That the whole of `element` lies inside `frame`'s box. */
-function expectInside(element: HTMLElement, frame: { top: number; right: number; bottom: number; left: number }, name: string): void {
-  const box = element.getBoundingClientRect();
-  expect(box.height, `${name} is drawn`).to.be.greaterThan(0);
-  expect(box.top, `${name}'s top`).to.be.at.least(frame.top - EDGE_SLACK_PX);
-  expect(box.left, `${name}'s left edge`).to.be.at.least(frame.left - EDGE_SLACK_PX);
-  expect(box.right, `${name}'s right edge`).to.be.at.most(frame.right + EDGE_SLACK_PX);
-  expect(box.bottom, `${name}'s foot`).to.be.at.most(frame.bottom + EDGE_SLACK_PX);
 }
 
 /** That the page is no taller than the window, and the run's body is the region that scrolls. */
@@ -424,24 +407,8 @@ function openFinishing(size: { width: number; height: number }, screen: (typeof 
   cy.get(ts(screen.finish)).should("exist");
 }
 
-/** The window's usable foot: the top of a phone's tab bar, else the window's own. */
-function footOf(doc: Document): number {
-  const height = doc.documentElement.clientHeight;
-  const bar = one(doc, ts(menuShellTestid.nav)).getBoundingClientRect();
-  return bar.top > 0 && bar.width >= doc.documentElement.clientWidth - EDGE_SLACK_PX ? bar.top : height;
-}
-
 function finishRow(doc: Document): DOMRect {
-  return one(doc, ".dungeon-run-finish").getBoundingClientRect();
-}
-
-/** That the button is inside the window, above any tab bar, and nothing covers its middle. */
-function expectInView(doc: Document, testid: string, name: string): void {
-  const button = one(doc, ts(testid));
-  expectInside(button, { top: 0, left: 0, right: doc.documentElement.clientWidth, bottom: footOf(doc) }, name);
-  const box = button.getBoundingClientRect();
-  const hit = doc.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2);
-  expect(button.contains(hit), `${name} is not covered`).to.eq(true);
+  return one(doc, ".finish-row").getBoundingClientRect();
 }
 
 /** That the card `testid` names ends above the finishing row. */
@@ -524,7 +491,7 @@ for (const size of ONE_SCREEN_SIZES) {
             const room = body.scrollHeight - body.clientHeight;
             expect(room, `${screen.name}: more than its room`).to.be.greaterThan(0);
             body.scrollTop = room * share;
-            expectInView(doc, screen.finish, where);
+            expectInView(doc, one(doc, ts(screen.finish)), where);
             // While the list runs on below, the row sits on the body's foot: an offset would float it over cards.
             if (share < 1) {
               expect(finishRow(doc).bottom, `${where}: the row's foot`).to.be.closeTo(
@@ -604,8 +571,8 @@ describe("R1581000 the dungeon's finishing row on a phone on its side", () => {
         expect(page.scrollTop, `${name}: part-way down`).to.be.greaterThan(0);
         const body = one(doc, ts(dungeonMapTestid.body));
         expect(body.scrollHeight, `${name}: the body does not`).to.be.at.most(body.clientHeight);
-        expectInView(doc, dungeonMapTestid.shopLeave, name);
-        const row = one(doc, ".dungeon-run-finish");
+        expectInView(doc, one(doc, ts(dungeonMapTestid.shopLeave)), name);
+        const row = one(doc, ".finish-row");
         const style = getComputedStyle(row);
         const own =
           one(doc, ts(dungeonMapTestid.shopLeave)).getBoundingClientRect().height +

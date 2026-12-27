@@ -98,6 +98,11 @@ size and fails when the page is taller or wider than its allowance; it runs dail
 `src/shell/oneScreen.test.ts` fails a pull request whose tavern menu's root is not `one-screen`
 with a `one-screen__body`, unless the file is listed there with its reason.
 
+The button that moves a player on is never scrolled away (R1581000, R9712000): `shell/FinishRow.tsx` is a row that
+stays at the foot of what scrolls while the rest scrolls behind it, on a Dungeon run's screens, its setup and the
+Infinite Assault's screens. It must be the last child of the region, since a sticky box cannot leave its parent's,
+and a refusal or a question it answers goes inside it. `e2e/cypress/component/finish-row.cy.tsx` measures it.
+
 Every menu screen renders inside one shell (#3728, R3728000–R3728002, `shell/MenuShell.tsx`,
 `https://github.com/Jlore-Studios/JackiOh/blob/420720e596f81407126e3df47373fcbf6bea4fa1/docs/polish/10-menus.md`): `main.tsx` wraps each route that `menuShellOn` says is a menu, every path but a
 board's (`isBoardPath`; practice's is inside, its setup a menu, R7326001), the series screen and the dev screens. The shell draws the screen's column, then its
@@ -337,7 +342,9 @@ A kept answer carries the time its read finished (R3206000): one younger than `R
 (`net/readCache.ts`, 45 s) is *fresh*, and `keptGet` returns it and sends no read behind it. The gate skips its
 `/api/auth/me` read the same way (`freshRead`, for an active account that owes nothing; the renewal timer and the
 401 path are as they were), and the wallet pill reads through `getWallet`, so a navigation inside the window sends
-nothing. An older answer is drawn and read again as above. A fold of a write's answer keeps the age it found,
+nothing. An older answer is drawn and read again as above. The leaderboard's is never fresh (R9581000):
+`getLeaderboard` keeps each ladder's answer and ends its freshness, so every visit draws it and reads again, since
+the server's page is already up to its own window old. A fold of a write's answer keeps the age it found,
 `expireRead` ends freshness and keeps the value (a quest falling due), and a gate or a poll that only finished a
 read keeps it with `keepRead`, which is no write. `apiRequest` shares a `GET` of one path and token while it is out
 (one fetch, on its own controller that the last caller to abort aborts); a write is never shared. `writeEpoch`
@@ -911,6 +918,7 @@ routes/playModes.ts     R3729000: the hub's catalog of cards and groups: name, l
 routes/PlayHub.tsx      R3729000: the groups of cards; routes/QueuePanel.tsx the Online cards' one panel
 routes/playTestids.ts   /play's testids, with no imports, which e2e/support/testids.ts mirrors
 shell/useKeptScroll.ts  R768000: a list's scroll position kept while a replay or a puzzle stands in for it
+shell/FinishRow.tsx     R9712000: the row that finishes a screen, pinned to the foot of what scrolls (finish-row.css)
 shell/QueueBanner.tsx   R3729001: the queue search in the shell's status row, on every menu screen: the mode, a
                         ticking clock, the expected wait (net/queueReadout.ts) and Cancel
 toast/                  R7325000: every toast is a card (`Toast.tsx`: the kind's mark, a title, one line of
@@ -919,7 +927,7 @@ toast/                  R7325000: every toast is a card (`Toast.tsx`: the kind's
                         bottom end inside the safe-area insets on --z-toast, above a phone's tab bar, newest
                         on top, TOAST_STACK_MAX shown (TOAST_STACK_MAX_PHONE on a phone) and the rest counted,
                         clear of what a screen marks with `useToastClearance` (the lobby's and practice's
-                        sticky answers, a pack's, a Dungeon run's finishing row, the deck editor's column);
+                        sticky answers, a pack's, a finishing row (`shell/FinishRow.tsx`), the deck editor's column);
                         news goes after TOAST_INFO_MS,
                         the deck editor's echo after TOAST_ECHO_MS, a toast that asks waits; the stack waits
                         while a board is shown (`game/boardShown.ts`); `ToastScope` gives a dialog its own
@@ -1570,12 +1578,22 @@ routes/practice.tsx   the route: the tutorial path, setup, HUD, and Game.tsx unc
 ## Battlegrounds
 
 `src/battlegrounds/` draws the hero pick, the shop, the augment pick, the find (#9260), the fight, its damage and the final
-places (#9261; SPEC §18). It is closed to players: its one door is `/dev/battlegrounds`, a game against seven bots with no server, in
-the dev and e2e builds only. `?seed=` makes the game the same each time and `?skip=9` starts at round 9's shop.
+places (#9261; SPEC §18), and its online half: the door, the ranked queue, custom lobbies and the live game (#9262). `/dev/battlegrounds`
+is a game against seven bots with no server, in the dev and e2e builds only: `?seed=` makes the game the same each time and `?skip=9`
+starts at round 9's shop.
+
+- The mode shows only where `/api/auth/me` says `battlegroundsOpen: true` (R9262000). `net/battlegroundsOpen.ts` keeps the last answer for
+  the Play hub, the command menu and chat links, and `BattlegroundsRoutes.tsx`, everything under `/battlegrounds` in one chunk, waits for one.
+- `Door.tsx` is `/battlegrounds`: ranked, custom lobbies and the way to `HowToPlay.tsx`. Its queue is `net/liveGame.ts`'s, followed by
+  the shell on every screen (R9262002). `CustomLobby.tsx` shares `lobby/shared.tsx` with the private lobby.
+- `online.ts` is the `/ws/battlegrounds` client. The connection itself (backoff, nonces, close codes, another tab, coming back) is
+  `game/gameSocket.ts`, which Duos' socket uses too. `BattlegroundsRoute.tsx` holds it for `/battlegrounds/game/:id`, with the way out
+  (R9262004) and the rating at the end (R9262001).
+- No screen of a ranked game may tell a bot from a person (R9262003): draw "Bot" only from `seat.bot`, which the server leaves out there.
 
 - `store.ts` is what the screens read (`useBattlegrounds()`: the `BgView`, the clock's end, the round's fight, the last
-  refusal) and call (`act`, `next`). It says nothing of who holds the lobby: `local.ts` does today, and is the only
-  file that sees a `BgState`.
+  refusal) and call (`act`, `next`). It says nothing of who holds the lobby: `local.ts` does on the dev page, and is the only
+  file that sees a `BgState`; the server does online.
 - `moves.ts` turns a card and a place into an action, for a drag (`BgDrag.tsx`) and a tap alike. It pre-judges nothing: a
   move the rules refuse is sent, and the crate's sentence is shown. A target is any card the view's `targets` names, on the
   board, in the hand or in the shop, and a hand card pressed or let go on an occupied lane of its row asks for that lane.
@@ -1772,7 +1790,8 @@ strings go in and out; the state is an opaque JSON object the client hands back 
   `wasm32-unknown-unknown` target and downloads the pinned `wasm-bindgen` CLI only when they are
   missing, and cargo rebuilds only what changed. The package's `pre` scripts run it, so `dev`,
   `build`, `build:e2e` and `test` always load a fresh module.
-- `src/wasm/index.ts` is the module's only caller. `main.tsx` starts `loadWasm()` at boot, and its
+- `src/wasm/index.ts` is the module's only caller. `main.tsx` starts `loadWasm()` at boot (on `/` a little later,
+  When `/` loads it, below), and its
   `EngineGate` holds every screen that calls the engine until it resolves (#778; a puzzle's board waits
   in `puzzles/LazyPuzzleBoard.tsx` instead, R9337000; the deck builder
   calls the validator synchronously), the practice worker awaits it before its first message, and
@@ -1790,7 +1809,7 @@ strings go in and out; the state is an opaque JSON object the client hands back 
   version's offered cards, `wire/generated/cosmeticOffers.ts`) load in the same step from a chunk of their
   own (#4714, `loadCosmeticOffers` in `cards/versions.ts`, whose offer queries throw before they are in): the
   shop's route chunk and the ownership read (`cards/ownedFullArt.ts`) await them too, and a unit test that
-  imports `cards/versions.ts` has them installed. `main.tsx` starts the module's download at boot on every route with a low Fetch Priority
+  imports `cards/versions.ts` has them installed. `main.tsx` starts the module's download at boot on every route but `/` with a low Fetch Priority
   (`startWasmLoad`), so the route's own chunks come first; a screen that awaits the engine shares that one
   download and never fetches it again. The download fails with no headers in `ENGINE_DOWNLOAD_TIMEOUT_MS`,
   or if body and compile are not done `ENGINE_LOAD_TIMEOUT_MS` after its start (R9520000): no idle wait here,
@@ -1802,6 +1821,18 @@ strings go in and out; the state is an opaque JSON object the client hands back 
   before they land is skipped silently, and a unit test that imports `sfxLoader.ts` has them installed. The
   flavour sidecar loads in a chunk beside the module too (#4435, `src/cards/flavour.ts`): no screen
   waits for it, and an inspect view opened before it arrives gains its line when it does.
+- When `/` loads it (R9647000, `src/wasm/engineStart.ts`; `/zh-cn` is the same screen). The boot turns on two holds
+  (`src/wasm/bootHold.ts`), which are off on every other route, in unit tests and in the practice worker:
+
+  | File | Starts on `/` at the first of |
+  |---|---|
+  | The engine's module and the scene tables | painted and idle (the `load` event, two frames, then `requestIdleCallback` within `ENGINE_IDLE_TIMEOUT_MS`, or `ENGINE_IDLE_FALLBACK_MS` where a browser has none); a press or key anywhere, or a pointer or focus on a link or button; leaving `/`; anything that calls `loadWasm()` |
+  | The sound tables | the first gesture (the audio engine's `unlock()`); intent toward a screen that plays (`prefetchRoute`); leaving `/` |
+  | The Chinese card tables | the reader's language being Chinese; leaving `/` |
+  | The flavour lines | a card opened; leaving `/` |
+
+  `loadWasm()` never waits on a hold: it starts the one download and releases it, so Play pressed early loads the
+  engine at once and the fan joins that download. Until its cards are in, the fan is its one card back.
 - `src/routes/chunks.tsx` is the one map `main.tsx` draws its screens from (#2116, R2116000):
   `watchRouteIntent` listens for pointer, focus and touch intent on links and `data-route`
   buttons and prefetches each route's code once per page load, and the Practice, Play and match
@@ -1847,7 +1878,7 @@ game in your browser`, which the owner allows for search engines only: it is in 
 
 ## Internationalisation
 
-The client supports multiple reader languages (`src/i18n/`). Adding another language means adding one dictionary file (`src/i18n/<tag>.json`), its card table pair beside the catalog (`crates/cards/`), and one line in `LOCALES` (`src/i18n/i18n.ts`). What a card face prints is `jackioh-shared`'s (#3106), in the reader's words: its face and glossary strings are a dictionary there (`crates/shared/data/<tag>.json`, read through `Locale` in `crates/shared/src/face/`), so a language adds that file and its `Locale` variant too, and `cards/model.ts` passes the reader's tag with every call. The client draws the spans the face model returns (`cards/RulesText.tsx`) and words none of them. The game log's lines are `jackioh-shared`'s too (#3108, `crates/shared/src/log/`, with its sentences in the same dictionary file): `game/logLines.ts` asks the module for a line for each event of a view, and `game/Log.tsx` draws them and keeps the history of the lines it was shown (R745). The English strings remain inline wrapped in `t()`, and missing translations fall back cleanly to English. That fallback is for the engine's and the server's sentences: every literal sentence the client wraps in `t()` (a string, a template with no substitutions, either branch of `t(cond ? "a" : "b")`, or either operand of `??`/`||`) has an entry in `src/i18n/zh-CN.json`, an identity entry when it reads as written, and `src/i18n/i18n.test.ts` (R711000) fails on one that has none, naming its file and line. Words that reach `t()` through a variable instead — the option labels and details in `game/modeText.ts` on both faces, the `ANOMALIES` names, the mark words, `DrawOffer`'s texts, the card settings' fields and the board-names options, `CardList`'s default order — are walked the same way by a second R711000 test that fails naming the table and the value; a new table feeding `t()` joins that walk in `i18n.test.ts`.
+The client supports multiple reader languages (`src/i18n/`). Adding another language means adding one dictionary file (`src/i18n/<tag>.json`), its card table pair beside the catalog (`crates/cards/`), and one line in `LOCALES` (`src/i18n/i18n.ts`). The words each language uses are in the [translation guide](../../docs/i18n.md). What a card face prints is `jackioh-shared`'s (#3106), in the reader's words: its face and glossary strings are a dictionary there (`crates/shared/data/<tag>.json`, read through `Locale` in `crates/shared/src/face/`), so a language adds that file and its `Locale` variant too, and `cards/model.ts` passes the reader's tag with every call. The client draws the spans the face model returns (`cards/RulesText.tsx`) and words none of them. The game log's lines are `jackioh-shared`'s too (#3108, `crates/shared/src/log/`, with its sentences in the same dictionary file): `game/logLines.ts` asks the module for a line for each event of a view, and `game/Log.tsx` draws them and keeps the history of the lines it was shown (R745). The English strings remain inline wrapped in `t()`, and missing translations fall back cleanly to English. That fallback is for the engine's and the server's sentences: every literal sentence the client wraps in `t()` (a string, a template with no substitutions, either branch of `t(cond ? "a" : "b")`, or either operand of `??`/`||`) has an entry in `src/i18n/zh-CN.json`, an identity entry when it reads as written, and `src/i18n/i18n.test.ts` (R711000) fails on one that has none, naming its file and line. Words that reach `t()` through a variable instead — the option labels and details in `game/modeText.ts` on both faces, the `ANOMALIES` names, the mark words, `DrawOffer`'s texts, the card settings' fields and the board-names options, `CardList`'s default order — are walked the same way by a second R711000 test that fails naming the table and the value; a new table feeding `t()` joins that walk in `i18n.test.ts`.
 
 The language button (`src/i18n/LanguageButton.tsx`) stays only until the device has settled on its language (R1916000): `localStorage["jackioh.locale.settledVisits"]` counts the boots, every language change and the settings' reset set it back to 0, and from the third unchanged boot the button leaves the top bar while settings' Language row stays. The board draws none at all (R7329000): its language is the settings' Language row.
 

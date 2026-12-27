@@ -4270,6 +4270,7 @@ mod tests {
                 .collect(),
             body: Value::Null,
             address: String::new(),
+            network: Default::default(),
             headers: axum::http::HeaderMap::new(),
         }
     }

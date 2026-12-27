@@ -410,6 +410,10 @@
   white-space: nowrap;
 }
 
+.bg-standing__bot {
+  color: var(--text-dim);
+}
+
 .bg-standing__health {
   font-weight: var(--weight-bold);
 }
@@ -652,6 +656,55 @@
   border-radius: var(--radius-md);
 }
 
+/* ---- a live game's own: the way out, the connection and the rating's change (#9262) ---------------------- */
+
+.bg-way-out {
+  display: inline-flex;
+  min-width: var(--hit-min);
+  min-height: var(--hit-min);
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-3);
+}
+
+/* The word is for a desktop's rail; the button's name says it everywhere. */
+@media (max-width: 1024px) {
+  .bg-way-out__word {
+    display: none;
+  }
+
+  .bg-way-out {
+    padding-inline: var(--space-3);
+  }
+}
+
+.bg-offline {
+  position: fixed;
+  z-index: var(--z-toast);
+  inset-block-end: calc(var(--space-4) + env(safe-area-inset-bottom, 0px));
+  inset-inline: var(--space-4);
+  width: fit-content;
+  margin: 0 auto;
+  padding: var(--space-3) var(--space-5);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--bg-raised);
+  color: var(--text);
+}
+
+.bg-rated {
+  font-size: var(--type-lg);
+  font-variant-numeric: tabular-nums;
+}
+
+.bg-rated strong[data-way="up"] {
+  color: var(--pal-jade-200);
+}
+
+.bg-rated strong[data-way="down"] {
+  color: var(--pal-lacquer-300);
+}
+
 /* ---- the end of a fight, and being out ---------------------------------------------------------- */
 
 .bg-between {
@@ -875,6 +928,7 @@
   display: flex;
   flex-wrap: wrap;
   grid-area: band;
+  container-type: inline-size;
   gap: var(--space-2) var(--space-4);
 }
 
@@ -885,8 +939,19 @@
 
 .bg-placed__row .bg-card {
   display: block;
-  width: 58px;
+  /* Two full rows on one line where there is room, else five cards across. Past 104 px the face turns to its long
+     form, whose numbers are smaller. */
+  width: clamp(
+    min(68px, (100cqw - 4 * var(--space-1)) / 5),
+    (100cqw - 8 * var(--space-1) - var(--space-4)) / 10,
+    104px
+  );
   touch-action: auto;
+}
+
+/* Most of a final warband has grown, and its green Attack is lost on a bright coin this small. */
+.bg-placed .cf-atk .cf-icon {
+  filter: brightness(0.55);
 }
 
 .bg-placed__augments {
@@ -906,6 +971,17 @@
   .bg-tavern {
     grid-auto-flow: row;
     grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  /* Eight tiles leave no room beside the tier, so the streak sits on the portrait's corner. */
+  .bg-standing__streak {
+    position: absolute;
+    inset-block-start: 0;
+    inset-inline-start: 0;
+    padding-inline: var(--space-1);
+    border-radius: var(--radius-md);
+    background: var(--bg-raised);
+    font-size: var(--type-xs);
   }
 
   .bg-hero {
@@ -997,12 +1073,10 @@
 
 @media (min-width: 900px) {
   .bg-placed {
-    grid-template-areas: "place face who band augs";
-    grid-template-columns: auto auto 9rem minmax(0, 1fr) 14rem;
-  }
-
-  .bg-placed__augments {
-    display: block;
+    grid-template-areas:
+      "place face who band"
+      "place face who augs";
+    grid-template-columns: auto auto 9rem minmax(0, 1fr);
   }
 }
 

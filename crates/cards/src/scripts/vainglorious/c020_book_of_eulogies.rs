@@ -97,7 +97,7 @@ mod tests {
         check(true, 2, 6);
     }
 
-    /// VG #25 Tornado Trigger: its Activate makes a Unit of yours attack 3 times (forced, R53).
+    /// VG #25 Tornado Trigger: its Activate makes a Unit of yours attack 2 times (forced, R53).
     const TORNADO: &str = "vainglorious-025";
     const WINDFURY: &str = "stand-in (0) 1/30 Windfury";
 
@@ -128,8 +128,8 @@ mod tests {
         assert_eq!(heals_per_attack(&s), 2, "Windfury's two attacks");
         s.expect_health(P1, START + 2 * 2);
         s.activate(TORNADO, json!({ "targets": [{ "pick": "instance", "instanceId": mine }] }));
-        assert_eq!(heals_per_attack(&s), 2 + 3, "and Tornado Trigger's three forced attacks");
-        s.expect_health(P1, START + 5 * 2);
+        assert_eq!(heals_per_attack(&s), 2 + 2, "and Tornado Trigger's two forced attacks");
+        s.expect_health(P1, START + 4 * 2);
     }
 
     #[test]

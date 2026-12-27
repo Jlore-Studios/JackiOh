@@ -5,6 +5,7 @@ pub mod admin_daily;
 pub mod admin_daily_plans;
 pub mod admin_plans;
 pub mod amplify_accounts;
+pub mod amplify_copy;
 pub mod balance_watch;
 pub mod battlegrounds_stats;
 pub mod card_stats;

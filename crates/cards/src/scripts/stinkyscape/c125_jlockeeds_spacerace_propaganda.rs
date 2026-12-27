@@ -166,9 +166,9 @@ mod tests {
 
     #[test]
     fn r9131008_with_a_piece_in_hand_it_costs_less_each_start_and_none_is_added() {
-        for (radiant, costs) in [(false, [1, 0]), (true, [0, 0])] {
+        for (radiant, costs) in [(false, [2, 0]), (true, [0, 0])] {
             let mut s = holding("propaganda", radiant, vec![DEAR, FILLER]);
-            assert_eq!(cost_in_hand(&s, DEAR), 2);
+            s.card_mut(DEAR).cost_override = Some(4);
             for cost in costs {
                 next_start(&mut s);
                 assert_eq!(cost_in_hand(&s, DEAR), cost, "radiant {radiant}");
@@ -186,16 +186,17 @@ mod tests {
         let mut cheap = 0;
         for seed in 0..20 {
             let mut s = holding(&format!("propaganda-pick-{seed}"), false, vec![DEAR, CHEAP, FILLER]);
+            s.card_mut(DEAR).cost_override = Some(4);
             next_start(&mut s);
             let costs = (cost_in_hand(&s, DEAR), cost_in_hand(&s, CHEAP));
             match costs {
-                (1, 1) => dear += 1,
-                (2, 0) => {
+                (2, 1) => dear += 1,
+                (4, 0) => {
                     cheap += 1;
                     next_start(&mut s);
-                    assert_eq!((cost_in_hand(&s, DEAR), cost_in_hand(&s, CHEAP)), (1, 0), "the one that can fall");
+                    assert_eq!((cost_in_hand(&s, DEAR), cost_in_hand(&s, CHEAP)), (2, 0), "the one that can fall");
                 }
-                other => panic!("one Piece, by one: {other:?}"),
+                other => panic!("one Piece, by two: {other:?}"),
             }
         }
         assert!(dear > 0 && cheap > 0, "{dear} and {cheap}");
@@ -205,9 +206,9 @@ mod tests {
     fn r386_the_discount_reads_through_param() {
         let mut s = holding("propaganda", false, vec![DEAR, FILLER]);
         let id = s.card(PROPAGANDA).id.clone();
-        set_param(s.card_mut(&id), "discount", 2);
+        set_param(s.card_mut(&id), "discount", 1);
         next_start(&mut s);
-        assert_eq!(cost_in_hand(&s, DEAR), 0);
+        assert_eq!(cost_in_hand(&s, DEAR), 1);
     }
 
     #[test]

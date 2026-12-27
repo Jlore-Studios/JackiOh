@@ -6,6 +6,7 @@
 use std::borrow::Cow;
 
 use anyhow::{anyhow, bail};
+use sqlx::postgres::PgConnectOptions;
 use sqlx::{AssertSqlSafe, Connection, PgConnection, Postgres, Transaction};
 
 use crate::db::kind::{self, AMPLIFY_FIRST, AMPLIFY_FIRST_NAME, DATABASE_KIND, DatabaseKind};
@@ -640,7 +641,7 @@ pub fn fully_applied(kind: DatabaseKind, ledger: &[(String, String)]) -> bool {
 }
 
 /// A database error's message without sqlx's prefix; any other error as it displays.
-fn error_message(error: &sqlx::Error) -> String {
+pub(super) fn error_message(error: &sqlx::Error) -> String {
     match error {
         sqlx::Error::Database(db) => db.message().to_string(),
         other => other.to_string(),
@@ -789,9 +790,13 @@ fn hex(id: &[u8]) -> String {
 }
 
 /// R5717001, every boot: refuses a value under a key not held, then re-seals what an old key sealed.
-pub async fn check_sealing_keys(tx: &mut Transaction<'_, Postgres>, keys: &EngineKeys) -> anyhow::Result<()> {
+pub async fn check_sealing_keys(
+    tx: &mut Transaction<'_, Postgres>,
+    kind: DatabaseKind,
+    keys: &EngineKeys,
+) -> anyhow::Result<()> {
     let current = keys.current_id();
-    let on_amplify: &[Sealed] = match kind::current() {
+    let on_amplify: &[Sealed] = match kind {
         DatabaseKind::Supabase => &[],
         DatabaseKind::Amplify => &SEALED_ON_AMPLIFY,
     };
@@ -839,9 +844,17 @@ pub async fn check_sealing_keys(tx: &mut Transaction<'_, Postgres>, keys: &Engin
 
 /// Applies every pending migration, then `check_sealing_keys`; answers the files applied, in order.
 pub async fn migrate(connection_string: &str, keys: &EngineKeys) -> anyhow::Result<Vec<String>> {
-    let kind = kind::current();
     let options = token::connect_options(connection_string).await?;
-    let mut client = PgConnection::connect_with(&options)
+    migrate_as(kind::current(), &options, keys).await
+}
+
+/// `migrate` on a database of either kind, whichever this process is on.
+pub async fn migrate_as(
+    kind: DatabaseKind,
+    options: &PgConnectOptions,
+    keys: &EngineKeys,
+) -> anyhow::Result<Vec<String>> {
+    let mut client = PgConnection::connect_with(options)
         .await
         .map_err(|e| anyhow!(error_message(&e)))?;
     let mut applied: Vec<String> = Vec::new();
@@ -876,7 +889,7 @@ async fn run_migrations(
             .await
             .map_err(|e| anyhow!(error_message(&e)))?;
         if fully_applied(kind, &ledger) {
-            check_sealing_keys(&mut tx, keys).await?;
+            check_sealing_keys(&mut tx, kind, keys).await?;
             tx.commit().await.map_err(|e| anyhow!(error_message(&e)))?;
             return Ok(());
         }
@@ -935,7 +948,7 @@ async fn run_migrations(
         applied.push(filename.to_string());
     }
     let mut tx = locked(client).await?;
-    check_sealing_keys(&mut tx, keys).await?;
+    check_sealing_keys(&mut tx, kind, keys).await?;
     tx.commit().await.map_err(|e| anyhow!(error_message(&e)))?;
     Ok(())
 }

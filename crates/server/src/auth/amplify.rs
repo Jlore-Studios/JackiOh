@@ -41,6 +41,9 @@ const HOST_PREFIX: &str = "__Host-";
 const SESSION_PATH: &str = "/auth/get-session?disableCookieCache=true&disableRefresh=true";
 const PASSWORD_PATH: &str = "/auth/sign-in/email";
 const REMOVE_USER_PATH: &str = "/auth/admin/remove-user";
+const CREATE_USER_PATH: &str = "/auth/admin/create-user";
+/// Amplify requires a name and nothing shows it: the client's, `ACCOUNT_NAME` in `net/amplifyAuth.ts`.
+const ACCOUNT_NAME: &str = "Player";
 const SIGNING_SERVICE: &str = "amplifygen3";
 const USER_NOT_FOUND: &str = "USER_NOT_FOUND";
 const LOCKED: &str = "ACCOUNT_TEMPORARILY_LOCKED";
@@ -162,10 +165,8 @@ enum Answer {
 pub struct AmplifyAuth {
     http: reqwest::Client,
     backend: Backend,
-    /// The backend's host, which a signature covers.
-    host: String,
     cookie: String,
-    signer: Signer,
+    admin: Admin,
     pub(super) accounts: Accounts,
     pub(super) keys: EngineKeys,
     /// Codes tried, by our id for the account (R9324003).
@@ -244,13 +245,15 @@ fn session_cookie(headers: &reqwest::header::HeaderMap, name: &str) -> Option<(S
 impl AmplifyAuth {
     pub fn new(input: AmplifyAuthInput) -> AmplifyAuth {
         let url = trim_trailing_slash(&input.backend.url);
-        let (scheme, host) = url.split_once("://").unwrap_or(("https", &url));
-        let prefix = if scheme == "https" { HOST_PREFIX } else { "" };
+        let prefix = if url.starts_with("http://") {
+            ""
+        } else {
+            HOST_PREFIX
+        };
         AmplifyAuth {
             http: reqwest::Client::new(),
-            host: host.to_string(),
             cookie: format!("{prefix}{SESSION_COOKIE}"),
-            signer: input.signer,
+            admin: Admin::new(&url, input.signer),
             accounts: input.accounts,
             keys: input.keys,
             factor_tries: RateLimiter::new(SECOND_FACTOR_TRIES_PER_WINDOW, SECOND_FACTOR_WINDOW_MS),
@@ -472,30 +475,16 @@ impl AmplifyAuth {
     }
 
     async fn removed(&self, auth_id: &str) -> bool {
-        let body = json!({ "userId": auth_id }).to_string();
-        let signed = self.signer.headers(&Post {
-            service: SIGNING_SERVICE,
-            host: &self.host,
-            path: REMOVE_USER_PATH,
-            query: "",
-            body: &body,
-            names_hash: true,
-        });
-        let mut request = self
-            .http
-            .post(format!("{}{REMOVE_USER_PATH}", self.backend.url))
-            .timeout(Duration::from_secs(AUTH_PROVIDER_TIMEOUT_SECONDS as u64));
-        for (name, value) in signed {
-            request = request.header(name, value);
-        }
-        let Ok(answer) = request.body(body).send().await else {
+        let Some((status, body)) = self
+            .admin
+            .post(REMOVE_USER_PATH, &json!({ "userId": auth_id }))
+            .await
+        else {
             return false;
         };
-        let status = answer.status();
         if status.is_success() {
             return true;
         }
-        let body = answer.json::<Value>().await.unwrap_or(Value::Null);
         let code = body["code"].as_str().unwrap_or_default();
         let gone = code == USER_NOT_FOUND;
         if !gone {
@@ -506,6 +495,70 @@ impl AmplifyAuth {
             );
         }
         gone
+    }
+}
+
+/// The calls Amplify takes only with the server's AWS signature.
+pub struct Admin {
+    http: reqwest::Client,
+    url: String,
+    /// The backend's host, which a signature covers.
+    host: String,
+    signer: Signer,
+}
+
+impl Admin {
+    pub fn new(backend_url: &str, signer: Signer) -> Self {
+        let url = trim_trailing_slash(backend_url);
+        let host = url.split_once("://").map_or(url.as_str(), |(_, host)| host);
+        Self {
+            http: reqwest::Client::new(),
+            host: host.to_string(),
+            signer,
+            url,
+        }
+    }
+
+    /// The answer, or `None` when there was none.
+    async fn post(&self, path: &str, body: &Value) -> Option<(reqwest::StatusCode, Value)> {
+        let body = body.to_string();
+        let signed = self.signer.headers(&Post {
+            service: SIGNING_SERVICE,
+            host: &self.host,
+            path,
+            query: "",
+            body: &body,
+            names_hash: true,
+        });
+        let mut request = self
+            .http
+            .post(format!("{}{path}", self.url))
+            .timeout(Duration::from_secs(AUTH_PROVIDER_TIMEOUT_SECONDS as u64));
+        for (name, value) in signed {
+            request = request.header(name, value);
+        }
+        let answer = request.body(body).send().await.ok()?;
+        let status = answer.status();
+        Some((status, answer.json::<Value>().await.unwrap_or(Value::Null)))
+    }
+
+    /// Makes an account under an id we choose, with no password. Amplify mails nobody. The error names no
+    /// address.
+    pub async fn create_user(&self, id: &str, email: &str, email_verified: bool) -> Result<(), String> {
+        let body = json!({
+            "email": email,
+            "name": ACCOUNT_NAME,
+            "data": { "id": id, "emailVerified": email_verified },
+        });
+        match self.post(CREATE_USER_PATH, &body).await {
+            None => Err("Amplify did not answer".to_string()),
+            Some((status, body)) if status.is_success() && body["user"]["id"] == id => Ok(()),
+            Some((status, body)) => Err(format!(
+                "Amplify answered {} {}",
+                status.as_u16(),
+                body["code"].as_str().unwrap_or("with another id")
+            )),
+        }
     }
 }
 

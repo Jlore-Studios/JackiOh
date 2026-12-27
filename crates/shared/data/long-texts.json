@@ -215,10 +215,10 @@
     },
     "classic-020": {
       "base": {
-        "en": "Cry: Overload ({overload}): at the start of your next turn you get {overload} less mana.\nActivate, once per turn: Choose one: deal {damage} damage to any Unit or hero, ignoring its Armor; your opponent discards {discards|random card|random cards}; or choose a Unit on either side, which is destroyed at the start of your next turn if it has stayed on the field until then."
+        "en": "Activate, once per turn: Choose one: deal {damage} damage to any Unit or hero; your opponent discards {discards|random card|random cards}; or choose a Unit on either side, which is destroyed at the start of your next turn if it has stayed on the field until then."
       },
       "radiant": {
-        "en": "Cry: Overload ({overload}): at the start of your next turn you get {overload} less mana.\nActivate, once per turn: Choose one: deal {damage} damage to any Unit or hero, ignoring its Armor; your opponent discards {discards|random card|random cards}; or every enemy Unit on the field at the start of your next turn is destroyed then."
+        "en": "Activate, once per turn: Choose one: deal {damage} damage to any Unit or hero; your opponent discards {discards|random card|random cards}; or every enemy Unit on the field at the start of your next turn is destroyed then."
       }
     },
     "classic-021": {
@@ -1473,15 +1473,15 @@
         "en": "Tribute 1, Ranged, Armor 2.\nActivate: Deal {damage} damage to an enemy Unit, ignoring its Armor (Pierce), and the same hit to each Unit beside it (Cleave)."
       },
       "radiant": {
-        "en": "Tribute 1, Ranged, Armor 4.\nActivate 2: Deal {damage} damage to an enemy Unit, ignoring its Armor (Pierce), and the same hit to each Unit beside it (Cleave)."
+        "en": "Tribute 1, Ranged, Armor 3.\nActivate 2: Deal {damage} damage to an enemy Unit, ignoring its Armor (Pierce), and the same hit to each Unit beside it (Cleave)."
       }
     },
     "stinkyscapeplus-125": {
       "base": {
-        "en": "Tribute 1, Ranged, Armor 4.\nActivate: Deal {damage} damage to an enemy Unit, ignoring its Armor (Pierce); damage beyond what kills it hits the enemy hero (Trample). It can't be used while there is no enemy Unit. After a use, you can use it again {cooldown|turn|turns} later, counting your own turns."
+        "en": "Tribute 1, Ranged, Armor 3.\nActivate: Deal {damage} damage to an enemy Unit, ignoring its Armor (Pierce). It can't be used while there is no enemy Unit. After a use, you can use it again {cooldown|turn|turns} later, counting your own turns."
       },
       "radiant": {
-        "en": "Tribute 1, Ranged, Armor 8.\nActivate: Deal {damage} damage to an enemy Unit, ignoring its Armor (Pierce); damage beyond what kills it hits the enemy hero (Trample). It can't be used while there is no enemy Unit. After a use, you can use it again {cooldown|turn|turns} later, counting your own turns."
+        "en": "Tribute 1, Ranged, Armor 6.\nActivate: Deal {damage} damage to an enemy Unit, ignoring its Armor (Pierce). It can't be used while there is no enemy Unit. After a use, you can use it again {cooldown|turn|turns} later, counting your own turns."
       }
     },
     "stinkyscapeplus-128": {
@@ -1913,7 +1913,7 @@
     },
     "vainglorious-207": {
       "base": {
-        "en": "Overload ({overload}): on your next turn you have {overload} less mana.\nDeal {damage} damage to any Unit or hero, yours or the enemy's."
+        "en": "Overload ({overload}): on your next turn you have {overload} less mana.\nDeal {damage} damage to any Unit or hero, yours or the enemy's, and {splash} damage to each Unit standing beside a Unit you hit."
       }
     },
     "infiniteassault-004": {

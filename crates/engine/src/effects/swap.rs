@@ -51,8 +51,10 @@ fn mirror_of(slot: &ZoneSlot) -> ZoneSlot {
 /// R5380000 (over R88, as R831000): a Lock refuses only plays (R688); a zone reserved for a Reborn unit (R64)
 /// bounces (R88).
 fn can_accept(state: &GameState, slot: &ZoneSlot) -> bool {
-    // R3554002: a void slot bounces rather than panics.
-    !is_reserved(state, slot) && !crate::geometry::is_void(state, *slot)
+    // R3554002: a void slot bounces rather than panics; R9699001: so does one a big Unit's span now fills.
+    !is_reserved(state, slot)
+        && !crate::geometry::is_void(state, *slot)
+        && crate::giga::covering(state, *slot).is_none()
 }
 
 /// Bottom up, so the same card stays on top (§3.2).
@@ -139,11 +141,11 @@ fn swap_board_now(ctx: &mut EffectContext<'_>) {
             }
             continue;
         }
-        // R3546003: a GIGA swaps whole or bounces.
-        if entry.cards.first().is_some_and(crate::giga::is_giga)
-            && !crate::giga::fits(entry.to, |slot| {
-                can_accept(ctx.state, &slot) && is_empty(ctx.state, slot)
-            })
+        // R3546003, R9699001: a GIGA or a wide Unit swaps whole or bounces, before `place_contents` panics.
+        let room = |slot: ZoneSlot| can_accept(ctx.state, &slot) && is_empty(ctx.state, slot);
+        let top = entry.cards.first();
+        if (top.is_some_and(crate::giga::is_giga) && !crate::giga::fits(entry.to, room))
+            || (top.is_some_and(crate::giga::is_wide) && !crate::giga::wide_fits(entry.to, room))
         {
             for card in &entry.cards {
                 bounce_home(ctx, card);

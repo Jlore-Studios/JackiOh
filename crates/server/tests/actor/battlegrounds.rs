@@ -27,7 +27,7 @@ use jackioh_server::economy::store::{EconomyTables, JloreGrant, JloreReason};
 use jackioh_server::seats::Seat;
 use jackioh_shared::config::{XP_GAME_CAP, XP_PER_BATTLEGROUNDS_ROUND};
 use jackioh_shared::host::battlegrounds::BgServerMessage;
-use jackioh_shared::ranked::battlegrounds_stats::{BgCardTotal, BgTally, stats_patch};
+use jackioh_shared::ranked::battlegrounds_stats::{BgTally, stats_patch};
 
 use jackioh_server::actor::ws_server::SOCIAL_PATH;
 use jackioh_server::db::fake::FakeTables;

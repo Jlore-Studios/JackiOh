@@ -59,6 +59,7 @@ import {
 import { FORMAT_ALL, FORMAT_RANDOM, type FormatPick } from "@jackioh/shared";
 import { FormatBadge } from "../game/FormatPicker.tsx";
 import { isFreshAccount, readFailureOf, type ReadFailure } from "../net/gate.ts";
+import { useBattlegroundsOpen } from "../net/battlegroundsOpen.ts";
 import { matchIdOf, paths } from "../net/navigate.ts";
 import { useFoundNavigation } from "../net/useFoundNavigation.ts";
 import { LobbyPanel } from "../lobby/LobbyPanel.tsx";
@@ -532,7 +533,7 @@ function SignedOutPlay(): ReactElement {
           </a>
         </section>
         <PlayHub
-          cards={playCards({ signedIn: false, dailyWaiting: 0 })}
+          cards={playCards({ signedIn: false, dailyWaiting: 0, battlegrounds: false })}
           lastMode={null}
           ranks={NO_RANKS}
           expectedWait={undefined}
@@ -577,6 +578,7 @@ function OnlinePlay({ token, me }: { token: string; me: MeResponse | undefined }
   const [ranks, setRanks] = useState<Readonly<Record<Ladder, OwnRankResponse | null>>>(NO_RANKS);
   // #3727: the social read's count of the daily games waiting on the player (none signed out).
   const { dailyWaiting } = useSocialReads();
+  const battlegroundsOpen = useBattlegroundsOpen() === true;
 
   const [deckId, setDeckId] = useState<string | null>(stored.deckId ?? null);
   const [trioId, setTrioId] = useState<string | null>(stored.trioId ?? null);
@@ -831,7 +833,7 @@ function OnlinePlay({ token, me }: { token: string; me: MeResponse | undefined }
           </p>
         )}
         <PlayHub
-          cards={playCards({ signedIn: true, dailyWaiting })}
+          cards={playCards({ signedIn: true, dailyWaiting, battlegrounds: battlegroundsOpen })}
           lastMode={lastMode}
           ranks={ranks}
           expectedWait={expectedWait}

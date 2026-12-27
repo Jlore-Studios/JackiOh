@@ -4511,6 +4511,172 @@ pub static KEPT_SCRIPTS: &[KeptScript] = &[
         DISCIPLE_REWORK_KEY,
         crate::before_9652::miho_main,
     ),
+    // R9686000 to R9686010: #9686.
+    (
+        crate::scripts::vainglorious::c019_minions_foot::ID,
+        BEFORE_8854,
+        crate::scripts::vainglorious::c019_minions_foot::script_before_9686,
+    ),
+    (
+        crate::scripts::vainglorious::c019_minions_foot::ID,
+        BALANCE_CHANGES_V_KEY,
+        crate::scripts::vainglorious::c019_minions_foot::script_before_9686,
+    ),
+    (
+        crate::scripts::vainglorious::c025_tornado_trigger::ID,
+        BEFORE_8854,
+        crate::scripts::vainglorious::c025_tornado_trigger::script_before_9686,
+    ),
+    (
+        crate::scripts::vainglorious::c025_tornado_trigger::ID,
+        BALANCE_CHANGES_V_KEY,
+        crate::scripts::vainglorious::c025_tornado_trigger::script_before_9686,
+    ),
+    (
+        crate::scripts::vainglorious::c043_shiversteel::ID,
+        BALANCE_CHANGES_V_KEY,
+        crate::scripts::vainglorious::c043_shiversteel::script_before_9686,
+    ),
+    (
+        crate::scripts::vainglorious::c054_viola::ID,
+        BALANCE_CHANGES_V_KEY,
+        crate::scripts::vainglorious::c054_viola::script_before_9686,
+    ),
+    (
+        crate::scripts::vainglorious::c089_eternal_forge::ID,
+        BALANCE_CHANGES_V_KEY,
+        crate::scripts::vainglorious::c089_eternal_forge::script_before_9686,
+    ),
+    (
+        crate::scripts::vainglorious::c173_one_trick::ID,
+        BEFORE_8854,
+        crate::scripts::vainglorious::c173_one_trick::script_before_9686,
+    ),
+    (
+        crate::scripts::vainglorious::c173_one_trick::ID,
+        BALANCE_CHANGES_V_KEY,
+        crate::scripts::vainglorious::c173_one_trick::script_before_9686,
+    ),
+    (
+        crate::scripts::vainglorious::c174_two_trick::ID,
+        BEFORE_8854,
+        crate::scripts::vainglorious::c174_two_trick::script_before_9686,
+    ),
+    (
+        crate::scripts::vainglorious::c174_two_trick::ID,
+        BALANCE_CHANGES_V_KEY,
+        crate::scripts::vainglorious::c174_two_trick::script_before_9686,
+    ),
+    (
+        crate::scripts::vainglorious::c178_manor_attendant::ID,
+        BALANCE_CHANGES_V_KEY,
+        crate::scripts::vainglorious::c178_manor_attendant::script_before_9686,
+    ),
+    (
+        crate::scripts::vainglorious::c187_halcyon_fold::ID,
+        BEFORE_8854,
+        crate::scripts::vainglorious::c187_halcyon_fold::script_before_9686,
+    ),
+    (
+        crate::scripts::vainglorious::c187_halcyon_fold::ID,
+        BALANCE_CHANGES_V_KEY,
+        crate::scripts::vainglorious::c187_halcyon_fold::script_before_9686,
+    ),
+    (
+        crate::scripts::vainglorious::c219_sovereigns_rise::ID,
+        BEFORE_8854,
+        crate::scripts::vainglorious::c219_sovereigns_rise::script_before_9686,
+    ),
+    (
+        crate::scripts::vainglorious::c219_sovereigns_rise::ID,
+        BALANCE_CHANGES_V_KEY,
+        crate::scripts::vainglorious::c219_sovereigns_rise::script_before_9686,
+    ),
+    (
+        crate::scripts::vainglorious::c191_vain_crystal::ID,
+        BALANCE_CHANGES_V_KEY,
+        crate::scripts::vainglorious::c191_vain_crystal::script_before_9686,
+    ),
+    (
+        crate::scripts::vainglorious::c195_black_hands::ID,
+        BALANCE_CHANGES_V_KEY,
+        crate::scripts::vainglorious::c195_black_hands::script_before_9686,
+    ),
+    (
+        crate::scripts::vainglorious::c207_lightning_bolt::ID,
+        BALANCE_CHANGES_V_KEY,
+        crate::scripts::vainglorious::c207_lightning_bolt::script_before_9686,
+    ),
+    (
+        crate::scripts::vainglorious::c212_boosting_session::ID,
+        BALANCE_CHANGES_V_KEY,
+        crate::scripts::vainglorious::c212_boosting_session::script_before_9686,
+    ),
+    (
+        crate::scripts::vainglorious::c215_3_the_third_winter::ID,
+        BALANCE_CHANGES_V_KEY,
+        crate::scripts::vainglorious::c215_3_the_third_winter::script_before_9686,
+    ),
+    (
+        crate::scripts::vainglorious::c215_7_fimbulwinter::ID,
+        BALANCE_CHANGES_V_KEY,
+        crate::scripts::vainglorious::c215_7_fimbulwinter::script_before_9686,
+    ),
+    (
+        crate::scripts::classic::c020_the_power_to_punish::ID,
+        BALANCE_CHANGES_V_KEY,
+        crate::scripts::classic::c020_the_power_to_punish::script_before_9686,
+    ),
+    (
+        crate::scripts::classic::c084_lockdown::ID,
+        BALANCE_CHANGES_V_KEY,
+        crate::scripts::classic::c084_lockdown::script_before_9686,
+    ),
+    (
+        crate::scripts::stinkyscape::c080_galaxy::ID,
+        BALANCE_CHANGES_V_KEY,
+        crate::scripts::stinkyscape::c080_galaxy::script_before_9686,
+    ),
+    (
+        crate::scripts::stinkyscape::c116_megabase::ID,
+        BALANCE_CHANGES_V_KEY,
+        crate::scripts::stinkyscape::c116_megabase::script_before_9686,
+    ),
+    (
+        crate::scripts::stinkyscape_plus::c125_omura::ID,
+        BALANCE_CHANGES_V_KEY,
+        crate::scripts::stinkyscape_plus::c125_omura::script_before_9686,
+    ),
+    (
+        crate::scripts::stinkyscape_plus::c155_the_far_vagabond::ID,
+        BEFORE_8854,
+        crate::scripts::stinkyscape_plus::c155_the_far_vagabond::script_before_9686,
+    ),
+    (
+        crate::scripts::stinkyscape_plus::c155_the_far_vagabond::ID,
+        BALANCE_CHANGES_V_KEY,
+        crate::scripts::stinkyscape_plus::c155_the_far_vagabond::script_before_9686,
+    ),
+    (
+        crate::scripts::felinors_vs_humans::c029_book_of_legends::ID,
+        BALANCE_CHANGES_V_KEY,
+        crate::scripts::felinors_vs_humans::c029_book_of_legends::script_before_9686,
+    ),
+    (
+        crate::scripts::felinors_vs_humans::c115_call_to_chaos_vending_machine::ID,
+        BEFORE_8854,
+        crate::scripts::felinors_vs_humans::c115_call_to_chaos_vending_machine::script_before_9686,
+    ),
+    (
+        crate::scripts::felinors_vs_humans::c115_call_to_chaos_vending_machine::ID,
+        BALANCE_CHANGES_V_KEY,
+        crate::scripts::felinors_vs_humans::c115_call_to_chaos_vending_machine::script_before_9686,
+    ),
+    (
+        crate::scripts::felinors_vs_humans::c154_patch_tuesday_exploit::ID,
+        BALANCE_CHANGES_V_KEY,
+        crate::scripts::felinors_vs_humans::c154_patch_tuesday_exploit::script_before_9686,
+    ),
 ];
 
 /// R9456000, R767000: the fragment since which six cards read a permanent's cost, not the price paid.
@@ -4701,6 +4867,17 @@ fn launches_cost_4_at(version: &str) -> bool {
     ran_before(DISCIPLE_REWORK_KEY, version)
 }
 
+const BEFORE_8854: &str = "v0.9.5k";
+
+/// R9686000, R767000: issue #9686's fragment. A version before it folds with a played card's rank remembered
+/// unboosted (R9686003, `ShippedCatalog::with_unboosted_memory`).
+const BALANCE_CHANGES_V_KEY: &str = "fragment:vainglorious-balance-changes-v";
+
+/// R9686003: whether `version` ran before `BALANCE_CHANGES_V_KEY`'s fragment.
+fn remembers_unboosted_at(version: &str) -> bool {
+    ran_before(BALANCE_CHANGES_V_KEY, version)
+}
+
 /// Whether `version` is the one a kept key stands for or an older one.
 fn ran_before(key: &str, version: &str) -> bool {
     let last = resolve_kept_key(key, &HISTORY.order, &HISTORY.fragments);
@@ -4745,16 +4922,16 @@ fn summons_in_turn(mut scripts: CardScripts, list: fn(&EffectContext<'_>) -> Vec
 
 /// R767000, R8974000: VG #187 before #8974.
 pub(crate) fn halcyon_fold_before_8974() -> CardScripts {
-    use crate::scripts::vainglorious::c187_halcyon_fold::{SUMMONS, script};
-    summons_in_turn(script(), |_ctx| {
+    use crate::scripts::vainglorious::c187_halcyon_fold::{SUMMONS, script_before_9686};
+    summons_in_turn(script_before_9686(), |_ctx| {
         SUMMONS.iter().map(|def_id| def_id.to_string()).collect()
     })
 }
 
 /// R767000, R8974000: VG #219 before #8974.
 pub(crate) fn sovereigns_rise_before_8974() -> CardScripts {
-    use crate::scripts::vainglorious::c219_sovereigns_rise::{script, summons};
-    summons_in_turn(script(), |ctx| {
+    use crate::scripts::vainglorious::c219_sovereigns_rise::{script_before_9686, summons};
+    summons_in_turn(script_before_9686(), |ctx| {
         summons(param(ctx, "turrets"), param(ctx, "armories"))
     })
 }
@@ -4776,7 +4953,7 @@ fn breaking_point_before_8972() -> CardScripts {
 }
 
 fn tornado_trigger_before_8972() -> CardScripts {
-    aura_by_controller(crate::scripts::vainglorious::c025_tornado_trigger::script())
+    aura_by_controller(crate::scripts::vainglorious::c025_tornado_trigger::script_before_9686())
 }
 
 fn tyrants_monocle_before_8972() -> CardScripts {
@@ -6017,6 +6194,9 @@ fn build(at: usize) -> ShippedCatalog {
     }
     if launches_cost_4_at(&delta.version) {
         shipped = shipped.with_launch_cost(EARLIER_STARSHIP_LAUNCH_COST);
+    }
+    if remembers_unboosted_at(&delta.version) {
+        shipped = shipped.with_unboosted_memory();
     }
     match card_lists_at(&delta.version) {
         Some(lists) => shipped.with_card_lists(lists.clone()),
@@ -8819,6 +8999,36 @@ mod tests {
             (EARLIER_STARSHIP_LAUNCH_COST, STARSHIP_LAUNCH_COST)
         );
         assert_eq!((EARLIER_STARSHIP_LAUNCH_COST, STARSHIP_LAUNCH_COST), (4, 3));
+    }
+
+    /// R9686003: a played Unit is remembered BOOSTED now, unboosted in an older game.
+    #[test]
+    fn r9686003_r767000_games_before_it_remember_a_rank_without_its_boost() {
+        use crate::testing::*;
+        crate::register_all();
+        let order = &HISTORY.order;
+        let last = resolve_kept_key(BALANCE_CHANGES_V_KEY, order, &HISTORY.fragments)
+            .expect("the key stands for a version");
+        for (at, version) in order.iter().enumerate() {
+            assert_eq!(remembers_unboosted_at(version), at <= last, "{version}");
+        }
+        let older = catalog_at(&order[last]).expect("a carried version");
+        let gained = |catalog: Option<&'static ShippedCatalog>| {
+            jackioh_engine::with_shipped(catalog, || {
+                let mut s = crate::scenario(json!({
+                    "p1": { "backrow": ["vainglorious-210"], "hand": ["stand-in (0) 1/1", FILLER] },
+                    "p2": {},
+                }));
+                let unit = s.hand(P1)[0].id.clone();
+                let natural = s
+                    .card(&unit)
+                    .rank
+                    .expect("ranked while a ranked Field Spell stands");
+                s.play(unit.as_str(), json!({ "zone": 1 }));
+                s.state().players[P1].last_played_rank.expect("remembered") - natural
+            })
+        };
+        assert_eq!((gained(Some(older)), gained(None)), (0, 1));
     }
 
     /// R9652001: every card issue #9652 rewrote folds the version before it under its script of then.

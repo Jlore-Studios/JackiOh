@@ -1,13 +1,14 @@
 // A round's fight (R9261000): the board as this browser's engine plays it again, a step at a time and in the time the
 // host gives it, then what its damage adds up from. Mounted once for each fight (`BattlegroundsScreen`'s key).
 
-import { useCallback, useContext, useEffect, useRef, useState, type ReactElement } from "react";
+import { useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactElement } from "react";
 
 import type { BgFightView } from "@jackioh/run";
 import type { ActionBody, PlayerView } from "@jackioh/shared";
 
 import { useFxSettings } from "../fx/settings.ts";
 import { scaleForSpeed } from "../game/animations.ts";
+import type { SeatFace } from "../game/contract.ts";
 import Game from "../game/Game.tsx";
 import { useOsReducedMotion } from "../game/useOsReducedMotion.ts";
 import { t, useLocale } from "../i18n/i18n.ts";
@@ -15,7 +16,9 @@ import { reportClientError } from "../net/clientErrors.ts";
 import { useBoardBusy } from "../replay/ReplayPlayer.tsx";
 import { useSetting } from "../settings/index.ts";
 import { FightResult, foeName } from "./FightResult.tsx";
+import { WayOut } from "./WayOut.tsx";
 import { COMBAT_GAP_MS, COMBAT_SEEN_MS, COMBAT_STILL_MS } from "./config.ts";
+import { bgContent } from "./content.ts";
 import { playbackEnds, playbackOf, slotOf, type Playback } from "./playback.ts";
 import { BattlegroundsContext, useBattlegrounds } from "./store.ts";
 import { bgTestid } from "./testids.ts";
@@ -25,6 +28,12 @@ const IGNORE = (): void => undefined;
 
 /** Constant, so it is reported once a visit and says nothing of the fight. */
 const MISMATCH = "A Battlegrounds fight played again came to another end than the host's";
+
+/** A hero's own card, for its oval on the board. */
+function faceOf(hero: string | undefined): SeatFace | null {
+  const card = hero === undefined ? undefined : bgContent().heroes[hero]?.def;
+  return card === undefined ? null : { card };
+}
 
 type FightBoardProps = { fight: BgFightView; views: readonly PlayerView[]; onEnd: () => void; onSkip: () => void };
 
@@ -80,6 +89,11 @@ function FightBoard({ fight, views, onEnd, onSkip }: FightBoardProps): ReactElem
 
   const board = views[at];
   const foe = foeName(view, fight.foe);
+  const portraits = useMemo(() => {
+    const own = faceOf(view.seats[view.seat]?.hero);
+    const theirs = faceOf(view.seats[fight.foe.seat]?.hero);
+    return own === null || theirs === null ? null : fight.side === "p1" ? { p1: own, p2: theirs } : { p1: theirs, p2: own };
+  }, [view, fight]);
   return (
     <div className="app-shell app-shell--wide bg-battle" ref={setRoot} data-testid={bgTestid.battle} data-step={at} data-steps={views.length}>
       {board !== undefined && (
@@ -93,12 +107,16 @@ function FightBoard({ fight, views, onEnd, onSkip }: FightBoardProps): ReactElem
           maxViewMs={slot}
           heading={t("The fight against {name}", { name: foe })}
           enemyLabel={foe}
+          portraits={portraits}
           musicKey={store ?? undefined}
           phoneRailTop
           boardRail={
-            <button type="button" className="button-secondary bg-skip" data-testid={bgTestid.skip} onClick={onSkip}>
-              {t("Skip")}
-            </button>
+            <>
+              <button type="button" className="button-secondary bg-skip" data-testid={bgTestid.skip} onClick={onSkip}>
+                {t("Skip")}
+              </button>
+              <WayOut />
+            </>
           }
         />
       )}

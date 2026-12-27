@@ -1,7 +1,8 @@
-//! SPEC §8.16 VG #195 Black Hands (R5865100, R7772004).
-//! A Field Trap: engine I's `pit_first_two_units` (E31). As the opponent's second Unit play of a turn
-//! resolves it reveals, and the second attacks the first, a forced attack; it stays face-up and pits the
-//! first two again each later turn. The Radiant face gives both Fragile first.
+//! SPEC §8.16 VG #195 Black Hands (R5865100, R7772004, R9686002, R767000).
+//! A Field Trap: `pit_first_two_summoned` (E31). As the opponent's second Unit of a turn arrives, summoned by
+//! an effect or its play resolving, it reveals, and the second attacks the first, a forced attack; it stays
+//! face-up and pits the first two again each later turn. The Radiant face gives both Fragile first.
+//! `script_before_9686` counts plays alone.
 
 use jackioh_engine::prelude::*;
 
@@ -13,6 +14,21 @@ pub const ID: &str = "vainglorious-195";
 const UNITS: i32 = 2;
 
 fn hands(keywords: Vec<Keyword>) -> Script {
+    Script {
+        static_flags: Some(StaticFlags {
+            counts_summons: Some(true),
+            ..StaticFlags::default()
+        }),
+        triggers: vec![pit_first_two_summoned(keywords)],
+        preview: Some(on_field(|ctx| {
+            let summoned = units_summoned_this_turn(ctx.state, ctx.controller.opponent()).len() as i32;
+            [of_goal("in a turn", summoned, UNITS)]
+        })),
+        ..Script::default()
+    }
+}
+
+fn hands_before_9686(keywords: Vec<Keyword>) -> Script {
     Script {
         triggers: vec![pit_first_two_units(keywords)],
         preview: Some(on_field(|ctx| {
@@ -27,6 +43,13 @@ pub fn script() -> CardScripts {
     CardScripts {
         base: hands(Vec::new()),
         radiant: hands(vec![Keyword::Fragile]),
+    }
+}
+
+pub fn script_before_9686() -> CardScripts {
+    CardScripts {
+        base: hands_before_9686(Vec::new()),
+        radiant: hands_before_9686(vec![Keyword::Fragile]),
     }
 }
 
@@ -72,6 +95,61 @@ mod tests {
         assert_eq!(hands.face_up, Some(true));
         s.play(WALL, json!({ "zone": 3 }));
         assert_eq!(damage_on(&s, 3), 0, "a third Unit is not pitted");
+    }
+
+    /// Halcyon Fold, free by this turn: four Units summoned, none of them played.
+    const FOLD: &str = "vainglorious-187";
+    const LATE: i32 = 40;
+    /// PB #3 Mirror Shard: summons a copy of an enemy Unit in the zone across from it.
+    const MIRROR_SHARD: &str = "puzzlebox-003";
+
+    fn pits_after_a_fold(radiant: bool) -> Vec<(i32, i32)> {
+        let mut s = crate::scenario(json!({
+            "seed": "black-hands-fold",
+            "turn": LATE,
+            "active": "p2",
+            "p1": { "backrow": [card_spec(ID, radiant)], "hand": [FILLER], "library": crate::filler(6) },
+            "p2": { "hand": [FOLD, FILLER], "library": crate::filler(6), "mana": 10 },
+        }));
+        s.play(FOLD, json!({}));
+        s.events_of(GameEventType::AttackDeclared)
+            .into_iter()
+            .filter_map(|event| match event {
+                GameEvent::AttackDeclared { attacker_id, target_id, .. } => {
+                    let lane = |id: &str| s.events_of(GameEventType::Summoned).into_iter().find_map(|event| match event {
+                        GameEvent::Summoned { instance_id, lane, .. } if instance_id == id => Some(lane),
+                        _ => None,
+                    });
+                    Some((lane(&attacker_id)?, lane(&target_id)?))
+                }
+                _ => None,
+            })
+            .collect()
+    }
+
+    #[test]
+    fn r9686002_two_units_an_effect_summons_fight_though_none_was_played() {
+        for radiant in [false, true] {
+            assert_eq!(pits_after_a_fold(radiant), [(2, 1)], "the first two alone, radiant {radiant}");
+        }
+        crate::under_kept(ID, super::script_before_9686(), || {
+            assert_eq!(pits_after_a_fold(false), [], "R767000: only plays counted");
+        });
+    }
+
+    #[test]
+    fn r9686002_a_unit_played_after_a_summoned_one_is_the_second() {
+        let mut s = crate::scenario(json!({
+            "seed": "black-hands-copy",
+            "active": "p2",
+            "p1": { "field": [BRUTE], "backrow": [card_spec(ID, false)], "hand": [FILLER], "library": crate::filler(6) },
+            "p2": { "hand": [MIRROR_SHARD, WALL, FILLER], "library": crate::filler(6), "mana": 10 },
+        }));
+        let brute = s.unit_at(P1, 1);
+        s.play(MIRROR_SHARD, pick::targets(pick::instance(&brute)));
+        s.play(WALL, json!({ "zone": 2 }));
+        assert_eq!(damage_on(&s, 1), 2, "the summoned copy was the first");
+        assert_eq!(damage_on(&s, 2), 5);
     }
 
     #[test]

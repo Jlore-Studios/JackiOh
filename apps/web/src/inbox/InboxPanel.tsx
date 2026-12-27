@@ -36,7 +36,7 @@ import { sharedWithMePath } from "../together/anchors.ts";
 import { MODE_WORDS, Named } from "../together/words.tsx";
 import { AutomatedBadge } from "../bots/AutomatedBadge.tsx";
 import { useEngineReady } from "../wasm/useEngineReady.ts";
-import { dropInvite } from "./invites.ts";
+import { dropInvite, invitePath, inviteSentence } from "./invites.ts";
 import { challengeLeftText, type InboxItem } from "./order.ts";
 import { RecentSection } from "./RecentSection.tsx";
 import { markSeen, refreshInbox, type InboxSource } from "./store.ts";
@@ -221,17 +221,11 @@ function RushChallengeRow({ item, now, panel }: { item: Item<"rushChallenge">; n
 
 function InviteRow({ item, onClose }: { item: Item<"invite">; onClose: () => void }): ReactElement {
   const { invite } = item;
-  const sentence =
-    invite.format === "coop"
-      ? t("{name} invites you to a co-op lobby")
-      : invite.format === "2v2"
-        ? t("{name} invites you to a 2v2 lobby")
-        : t("{name} invites you to a 1v1 lobby");
   return (
     <Row item={item}>
       <span className="inbox-row__text">
         <span>
-          <Named text={sentence} name={invite.from.username} />
+          <Named text={inviteSentence(invite)} name={invite.from.username} />
         </span>
       </span>
       <span className="together-row__actions">
@@ -241,7 +235,7 @@ function InviteRow({ item, onClose }: { item: Item<"invite">; onClose: () => voi
           data-testid={inboxTestid.join}
           onClick={() => {
             // The lobby's own screen enters it; a guarded page may hold the move, and the invite stays until it goes.
-            if (navigate(paths.lobby(invite.code))) {
+            if (navigate(invitePath(invite))) {
               dropInvite(invite.code);
               onClose();
             }

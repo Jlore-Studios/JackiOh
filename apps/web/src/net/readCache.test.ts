@@ -24,6 +24,7 @@ import {
   getCollection,
   getCosmeticPacks,
   getDecks,
+  getLeaderboard,
   getMatchRanks,
   getNews,
   getOwnedCosmetics,
@@ -44,6 +45,7 @@ import {
   restoreDeckVersion,
   syncDecks,
   type DecksResponse,
+  type LeaderboardResponse,
   type PacksResponse,
   type SavedDeck,
   type SavedTrio,
@@ -488,6 +490,18 @@ function deferredFetch(): {
   };
 }
 
+/** A leaderboard answer; `raisins` tells one from another. */
+function boardOf(raisins: number): LeaderboardResponse {
+  return {
+    season: "2026-12",
+    ladder: "constructed",
+    jlorious: [],
+    tiers: [],
+    raisins,
+    you: { tier: "raisin", placementsPlayed: 0, placementGames: 5 },
+  };
+}
+
 /** The shop's and the menus' reads and the writes that change them, from the fixtures. */
 function readsServer(): ReturnType<typeof stubServer> {
   return stubServer((call) => {
@@ -499,6 +513,7 @@ function readsServer(): ReturnType<typeof stubServer> {
       if (call.path === "/api/cosmetics") return { status: 200, body: ownedCosmeticsOf() };
       if (call.path === "/api/cosmetic-packs") return { status: 200, body: cosmeticPacksInfo() };
       if (call.path === "/api/news") return { status: 200, body: { news: [] } };
+      if (call.path === "/api/leaderboard") return { status: 200, body: boardOf(1) };
       return undefined;
     }
     if (call.path === "/api/packs/open") return { status: 200, body: openedPack() };
@@ -820,5 +835,45 @@ describe("R3206000 a fresh answer needs no read, and a read already out is share
     expect(paths.map((path) => cachedRead(A1, path) !== undefined)).toEqual(
       paths.map((path) => path === keptPaths.collection),
     );
+  });
+
+  it("R9581000 a board read just after a paid result is read again on the next visit", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(T0);
+    writeSession({ accessToken: A1 });
+    let board = boardOf(1);
+    const server = stubServer(() => ({ status: 200, body: board }));
+    await expect(getLeaderboard(A1)).resolves.toEqual(boardOf(1));
+
+    // The player's game is rated, and the next visit finds the server still answering the page from before it.
+    vi.setSystemTime(T0 + 1_000);
+    announceWallet();
+    vi.setSystemTime(T0 + 13_000);
+    await expect(getLeaderboard(A1)).resolves.toEqual(boardOf(1));
+
+    // The server's window has passed: the visit after it asks, well inside READ_CACHE_FRESH_MS.
+    board = boardOf(2);
+    vi.setSystemTime(T0 + 16_000);
+    await expect(getLeaderboard(A1)).resolves.toEqual(boardOf(2));
+    expect(server.to("GET", "/api/leaderboard")).toHaveLength(3);
+  });
+
+  it("R9581000 a kept board is drawn but never fresh, on either ladder", async () => {
+    const server = readsServer();
+    await getWallet(A1);
+    for (const ladder of ["constructed", "random"] as const) {
+      const path = ladderPath(keptPaths.leaderboard, ladder);
+      await getLeaderboard(A1, ladder);
+      expect(cachedRead(A1, path), "kept, to draw on the next visit").toEqual(boardOf(1));
+      expect(freshRead(A1, path), "never used in place of a read").toBeUndefined();
+    }
+    expect(server.to("GET", "/api/leaderboard")).toHaveLength(2);
+    expect(freshRead<WalletResponse>(A1, keptPaths.wallet), "other kept reads stay fresh").toEqual({ jlore: 250 });
+
+    stubServer(() => ({ status: 503, body: { error: { code: "unavailable", message: "down" } } }));
+    for (const ladder of ["constructed", "random"] as const) {
+      await expect(getLeaderboard(A1, ladder)).rejects.toThrow("down");
+      expect(cachedRead(A1, ladderPath(keptPaths.leaderboard, ladder)), "a failed read keeps the board").toEqual(boardOf(1));
+    }
   });
 });

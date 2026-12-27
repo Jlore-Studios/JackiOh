@@ -51,9 +51,18 @@ const SIGNED_IN_TARGET = `/${SIGNED_IN_FILE.replace(/index\.html$/u, "")}`;
 /** R9229000: where a screen with nothing to index is rewritten, and those screens. */
 const NOINDEX_TARGET = `/${NOINDEX_FILE.replace(/index\.html$/u, "")}`;
 const NOTHING_TO_INDEX = new Set(
-  [paths.replays, paths.resetPassword, paths.dungeonStats, paths.assault, paths.puzzlesRush, paths.puzzlesBattle].flatMap(
-    (path) => [path, `${path}/`],
-  ),
+  [
+    paths.replays,
+    paths.resetPassword,
+    paths.dungeonStats,
+    paths.assault,
+    paths.puzzlesRush,
+    paths.puzzlesBattle,
+    paths.battlegrounds,
+    paths.battlegroundsHowTo,
+    paths.battlegroundsLobby(":id"),
+    paths.battlegroundsGame(":id"),
+  ].flatMap((path) => [path, `${path}/`]),
 );
 
 describe("public/_redirects", () => {
