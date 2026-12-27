@@ -1,16 +1,25 @@
 // #1578, R1578000, #3729, R3729000: the Play hub is one screen, four groups of cards. jsdom cannot measure
 // layout, so this mounts the route in a browser at a desktop and a phone size, with the reads it makes served
 // from fixtures. The page never scrolls: the hub's own region does, and an Online card opens one panel in view.
+// #9499: under All random the Format and "More cards from" pickers lie inside their dialog's padding, in that
+// panel and in the dialogs that challenge a friend and start a daily game.
 
 import { CATALOG, CATALOG_VERSION } from "@jackioh/cards";
 import { DECK_SIZE } from "@jackioh/engine/config";
 import { DECK_NAME_MAX_LENGTH, MAX_SAVED_DECKS, MAX_SAVED_TRIOS } from "@jackioh/server-config";
 
+import { NewDailyDialog } from "../../../apps/web/src/daily/NewDailyDialog.tsx";
+import { dailyModeTestid, dailyTestid } from "../../../apps/web/src/daily/testids.ts";
 import type { DecksResponse } from "../../../apps/web/src/net/api.ts";
+import { clearReadCache } from "../../../apps/web/src/net/readCache.ts";
+import { E2E_SESSION_STORAGE_KEY } from "../../../apps/web/src/net/session.ts";
 import PlayRoute, { playTestid } from "../../../apps/web/src/routes/play.tsx";
 import { playGroupTestid } from "../../../apps/web/src/routes/playTestids.ts";
 import { poolFrom } from "../../../apps/web/src/game/deckbuilder/loadout.ts";
+import { ChallengeDialog } from "../../../apps/web/src/together/ChallengeDialog.tsx";
+import { challengeKindTestid, challengeModeTestid, togetherTestid } from "../../../apps/web/src/together/testids.ts";
 import { loadWasm } from "../../../apps/web/src/wasm/index.ts";
+import { evidenceShot } from "../../support/evidence.ts";
 import { ts as byTestid } from "../../support/testids.ts";
 
 const VIEWPORTS = [
@@ -183,4 +192,127 @@ describe("#1578 #3729 the Play hub is one screen", () => {
       for (const group of ["online", "daily", "friends"] as const) cy.get(byTestid(playGroupTestid(group))).should("not.exist");
     });
   }
+});
+
+/** #9499: the narrowest phone and the one the issue measured; both are under the 600 px of the touch sizes. */
+const PHONES = [
+  { width: 320, height: 740 },
+  { width: 390, height: 844 },
+] as const;
+
+/** A picker's height and text on a phone (--hit-min, --type-lg: R2122000, #5759) and on a desktop. */
+const TOUCH_SIZE = { height: 44, fontSize: "16px" } as const;
+const DESKTOP_SIZE = { height: 32, fontSize: "14px" } as const;
+
+/** The longest format, and a set it holds: a set outside it reads as none (R6371000) and shows no note. */
+const LONGEST_FORMAT = "stinkyscape";
+const LEAN_IN_FORMAT = "Stinkyscape++";
+
+/**
+ * #9499: both pickers, each label, select and note, lie inside the open dialog's padding (its content box, not
+ * the screen: a picker may overrun the padding and still be on screen), at `size`. `notes` is how many are shown.
+ */
+function expectPickersInPadding(where: string, size: { height: number; fontSize: string }, notes: number): void {
+  cy.get(".dialog").should(($dialog) => {
+    const dialog = $dialog[0] as HTMLElement;
+    const view = dialog.ownerDocument.defaultView as Window;
+    const style = view.getComputedStyle(dialog);
+    const inner = dialog.getBoundingClientRect().left + dialog.clientLeft;
+    const left = inner + parseFloat(style.paddingLeft);
+    const right = inner + dialog.clientWidth - parseFloat(style.paddingRight);
+
+    const pickers = Array.from(dialog.querySelectorAll<HTMLElement>(".lean-newest"));
+    expect(pickers.length, `${where}: Format and "More cards from"`).to.eq(2);
+    expect(dialog.querySelectorAll(".lean-newest__note").length, `${where}: notes shown`).to.eq(notes);
+    for (const picker of pickers) {
+      const parts = [picker, ...picker.querySelectorAll<HTMLElement>(".lean-newest__label, .lean-newest__input, .lean-newest__note")];
+      for (const part of parts) {
+        const box = part.getBoundingClientRect();
+        const name = `${where}: ${part.className}`;
+        expect(box.left, `${name} starts inside the padding`).to.be.at.least(left - EDGE_SLACK_PX);
+        expect(box.right, `${name} ends inside the padding`).to.be.at.most(right + EDGE_SLACK_PX);
+      }
+      const select = picker.querySelector("select") as HTMLSelectElement;
+      expect(select.getBoundingClientRect().height, `${where}: select height`).to.be.closeTo(size.height, EDGE_SLACK_PX);
+      expect(view.getComputedStyle(select).fontSize, `${where}: select text`).to.eq(size.fontSize);
+    }
+  });
+}
+
+/** #9499: the pickers as they open (All sets, no lean), then with the longest format and a set it holds. */
+function expectPickersFit(where: string, formatTestid: string, leanTestid: string): void {
+  // "More cards from" is lazy outside the Play screen: wait for its select, not its placeholder.
+  cy.get(byTestid(leanTestid)).should("be.visible");
+  expectPickersInPadding(`${where}, All sets`, TOUCH_SIZE, 0);
+  cy.get(byTestid(formatTestid)).select(LONGEST_FORMAT);
+  cy.get(byTestid(leanTestid)).select(LEAN_IN_FORMAT);
+  expectPickersInPadding(`${where}, Stinkyscape`, TOUCH_SIZE, 1);
+}
+
+/** The Play screen with its All random sheet open. */
+function openAllRandomSheet(): void {
+  serveFixtures();
+  cy.mount(<PlayRoute token="token-1" />);
+  cy.get(byTestid(playTestid.modeRandom)).scrollIntoView().click();
+  cy.get(byTestid(playTestid.queuePanel)).should("be.visible");
+}
+
+describe("#9499 the All random pickers fit their dialog on a phone", () => {
+  before(() => {
+    cy.wrap(loadWasm(), { timeout: 30_000 });
+  });
+
+  beforeEach(() => {
+    clearReadCache();
+  });
+
+  /** The two dialogs read the decks and the friends under the signed-in session. */
+  function serveDialogReads(): void {
+    cy.window({ log: false }).then((win) => {
+      win.localStorage.setItem(E2E_SESSION_STORAGE_KEY, JSON.stringify({ accessToken: "token-1" }));
+    });
+    cy.intercept({ method: "GET", pathname: "/api/decks" }, { body: DECKS });
+    cy.intercept({ method: "GET", pathname: "/api/friends" }, { body: { friends: [], incoming: [], outgoing: [], blocked: [] } });
+  }
+
+  const FRIEND = { profileId: "p-ana", username: "Ana#1234" } as const;
+
+  for (const { width, height } of PHONES) {
+    const where = `${String(width)}x${String(height)}`;
+
+    it(`#9499 the All random sheet keeps both pickers inside its padding at ${where}`, () => {
+      cy.viewport(width, height);
+      openAllRandomSheet();
+      cy.get(byTestid(playTestid.leanNewest)).should("be.visible");
+      evidenceShot(`9499-all-random-sheet-${where}`, { capture: "viewport" });
+      expectPickersFit(where, playTestid.format, playTestid.leanNewest);
+    });
+
+    it(`#9499 the new daily game dialog keeps both pickers inside its padding at ${where}`, () => {
+      serveDialogReads();
+      cy.viewport(width, height);
+      cy.mount(<NewDailyDialog onClose={() => undefined} onDone={() => undefined} />);
+      cy.get(byTestid(dailyModeTestid("random"))).click();
+      expectPickersFit(where, dailyTestid.format, dailyTestid.lean);
+    });
+
+    it(`#9499 the challenge dialog keeps both pickers inside its padding at ${where}`, () => {
+      serveDialogReads();
+      cy.viewport(width, height);
+      cy.mount(<ChallengeDialog friend={FRIEND} onClose={() => undefined} onSent={() => undefined} />);
+      cy.get(byTestid(challengeModeTestid("random"))).check({ force: true });
+      expectPickersFit(`Live ${where}`, togetherTestid.challengeFormat, togetherTestid.challengeLean);
+
+      cy.get(byTestid(challengeKindTestid("daily"))).click();
+      cy.get(byTestid(dailyModeTestid("random"))).click();
+      expectPickersFit(`Daily ${where}`, dailyTestid.format, dailyTestid.lean);
+    });
+  }
+
+  it("#9499 on a desktop the sheet's pickers keep their size", () => {
+    cy.viewport(1280, 800);
+    openAllRandomSheet();
+    cy.get(byTestid(playTestid.leanNewest)).should("be.visible");
+    expectPickersInPadding("1280x800", DESKTOP_SIZE, 0);
+  });
 });

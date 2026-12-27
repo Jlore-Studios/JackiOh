@@ -25,7 +25,7 @@ use indexmap::{IndexMap, IndexSet};
 use jackioh_engine::subsystems::ky_competition::worked_answer;
 use jackioh_engine::{
     ANSWER_STOP_KEY, Action, ActionBody, CardInstance, GameState, PLAYER_IDS, PlayerId, PromptKind,
-    PromptOption, Rng, active_units_of, mulligan_prompt_for, reduce_unpiloted,
+    PromptOption, Rng, active_units_of, held_still, mulligan_prompt_for, reduce_unpiloted,
 };
 
 use crate::candidates::{candidate_actions, lethal_candidate_actions};
@@ -683,7 +683,7 @@ fn plan(
     // 4. Forced. Every determinization shares one read-only part (det_ground). An owed sale waits for
     // step 5 (R7234000).
     let ground = det_ground(&public, seat);
-    let probe = probe_world(&public, seat, &ground);
+    let probe = held_still(probe_world(&public, seat, &ground));
     scratch.candidates = candidate_actions(&probe, seat, Prices::NONE);
     let mut deferred_forced: Option<ActionBody> = None;
     if scratch.candidates.len() == 1
@@ -718,10 +718,10 @@ fn plan(
     let k = budget.determinizations.max(1);
     let mut dets: Vec<GameState> = Vec::new();
     for _ in 0..k {
-        dets.push(search_world(
+        dets.push(held_still(search_world(
             determinize_on(&public, seat, rng, DeterminizeOptions::default(), &ground),
             seat,
-        ));
+        )));
     }
     scratch.determinizations = k;
 
@@ -956,10 +956,10 @@ fn plan(
         {
             drawn += 1;
             scratch.determinizations += 1;
-            let world = search_world(
+            let world = held_still(search_world(
                 determinize_on(&public, seat, rng, DeterminizeOptions::default(), &ground),
                 seat,
-            );
+            ));
             let hidden = hidden_card_ids(&world, seat);
             let mut scores: Vec<f64> = Vec::new();
             for entry in chancy.iter().filter_map(|index| finalists.get(*index)) {

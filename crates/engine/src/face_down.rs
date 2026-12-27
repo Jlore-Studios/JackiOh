@@ -29,11 +29,13 @@ pub fn face_down_warded(state: &GameState, card: &CardInstance, by: PlayerId) ->
     if !is_face_down(state, card) || by == card.controller {
         return false;
     }
-    crate::layers::aura_sources(state).iter().any(|ward| {
-        ward.controller == card.controller
-            && !lasting_text_off(state, ward)
-            && crate::scripts::flags_of(state, ward).face_down_ward == Some(true)
-    })
+    crate::layers::aura_sources_with(state, crate::texts::Feature::face_down_ward)
+        .iter()
+        .any(|ward| {
+            ward.controller == card.controller
+                && !lasting_text_off(state, ward)
+                && crate::scripts::flags_of(state, ward).face_down_ward == Some(true)
+        })
 }
 
 /// Whether face-down `card` is indestructible by either side, via a controller's field card with
@@ -42,9 +44,11 @@ pub fn face_down_indestructible(state: &GameState, card: &CardInstance) -> bool 
     if !is_face_down(state, card) {
         return false;
     }
-    crate::layers::aura_sources(state).iter().any(|guard| {
-        guard.controller == card.controller
-            && !lasting_text_off(state, guard)
-            && crate::scripts::flags_of(state, guard).face_down_indestructible == Some(true)
-    })
+    crate::layers::aura_sources_with(state, crate::texts::Feature::face_down_indestructible)
+        .iter()
+        .any(|guard| {
+            guard.controller == card.controller
+                && !lasting_text_off(state, guard)
+                && crate::scripts::flags_of(state, guard).face_down_indestructible == Some(true)
+        })
 }

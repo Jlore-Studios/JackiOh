@@ -1,4 +1,4 @@
-//! SPEC §8.16 VG #215 Frozen Through Time (R1854000, R1854001, R9022000, R7781005).
+//! SPEC §8.16 VG #215 Frozen Through Time (R1854000, R1854001, R9022000, R7781005, R9455000, R767000).
 //! `stages`, each a `byEffect` goal met by its Winter's `cardResolved`, so The First Winter's transform lands first.
 
 use jackioh_engine::effects::{complete_this_quest, next_stage};
@@ -53,7 +53,7 @@ fn survives(ctx: &mut EffectContext<'_>, event: &GameEvent) -> bool {
     let GameEvent::CardResolved { player, def_id, .. } = event else {
         return false;
     };
-    *player == ctx.controller && ctx.self_.as_ref().and_then(awaited) == Some(def_id.as_str())
+    *player == ctx.controller && ctx.self_.as_ref().and_then(awaited) == Some(identity_of(def_id))
 }
 
 fn add(def_id: &str, radiant: bool) -> Effect {
@@ -203,5 +203,40 @@ mod tests {
         assert_eq!(there.def_id, FIMBULWINTER);
         assert!(there.radiant, "a Radiant Fimbulwinter");
         assert_eq!(def_ids(&s.pile(P1, "graveyard")).iter().filter(|id| **id == ID).count(), 1, "Tributed");
+    }
+
+    #[test]
+    fn r9455000_r767000_the_kept_script_passes_by_a_fused_winter() {
+        crate::under_kept(ID, crate::history::frozen_through_time_before_9455(), || {
+            for fused in [false, true] {
+                let mut s = quest(false);
+                let winter = holds(&s, FIRST_WINTER).expect("The First Winter in hand").id;
+                if fused {
+                    s.fuse_in(winter.as_str(), MENACE);
+                }
+                s.play(winter.as_str(), json!({}));
+                assert_eq!(holds(&s, SECOND_WINTER).is_none(), fused);
+            }
+        });
+    }
+
+    #[test]
+    fn r9455000_a_fused_first_winter_moves_the_quest() {
+        const LAB: &str = "classicplus-031"; // Fusion Lab
+        for fused in [false, true] {
+            let mut s = scenario(json!({
+                "p1": { "hand": [ID, LAB], "field": [KEEPS_THE_TURN], "library": filler(8), "mana": 20 },
+                "p2": { "hand": [FILLER], "library": filler(8) },
+            }));
+            s.play(ID, json!({}));
+            let winter = holds(&s, FIRST_WINTER).expect("The First Winter in hand").id;
+            s.play(LAB, json!({}));
+            if fused {
+                s.activate(LAB, json!({ "targets": pick::id(&winter) }));
+                assert_ne!(s.card(&winter).def_id, FIRST_WINTER);
+            }
+            s.play(winter.as_str(), json!({}));
+            assert!(holds(&s, SECOND_WINTER).is_some(), "fused: {fused}");
+        }
     }
 }

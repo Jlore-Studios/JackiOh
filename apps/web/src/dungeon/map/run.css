@@ -2,23 +2,18 @@
    the tiles and the run-over screen. Colors, radii, layers, shadows and sizes are the tokens'
    (palette.css, surfaces.css, typescale.css). */
 
-/* One screen: the HUD and the refusal stay put while the phase's body scrolls. */
+/* One screen (R1581000, index.css's `.one-screen`): the HUD and the refusal stay put while the phase's body scrolls.
+   Under 501 px tall the page scrolls, and the body is no scroller. */
 .dungeon-run-screen {
   display: flex;
   flex-direction: column;
-  min-height: 0;
-  height: 100%;
   gap: 8px;
   padding: 12px;
-  overflow: hidden;
   background: var(--bg);
   color: var(--text);
 }
 
 .dungeon-run-body {
-  min-height: 0;
-  flex: 1 1 auto;
-  overflow-y: auto;
   display: flex;
   flex-direction: column;
   gap: 12px;
@@ -386,31 +381,48 @@
   min-width: 0;
 }
 
+/* The border is as wide picked or not, so that picking moves nothing (#9524). */
 .dungeon-run-card {
   display: flex;
   flex-direction: column;
   gap: 4px;
   width: 100%;
   padding: 0;
-  border: 1px solid transparent;
+  border: 2px solid transparent;
   border-radius: var(--radius-md);
   background: none;
   color: inherit;
+}
+
+/* #9524: a card to choose is its face, with no room round it. `.app-shell` outranks index.css's button
+   padding and radius, here and on the packs below; tavern.css leaves all three out of its button size. */
+.app-shell button.dungeon-run-card {
+  padding: 0;
+  border-radius: var(--radius-md);
 }
 
 button.dungeon-run-card {
   cursor: var(--cursor-glove-point, pointer);
 }
 
+/* A disabled button takes no pointer, so the wrapper under it hears its hover and hold (R2617000). */
 button.dungeon-run-card:disabled {
   cursor: default;
   opacity: 0.55;
+  pointer-events: none;
+}
+
+/* What hears a card's hover and hold: a button's wrapper, or a plain face. A hold reads the card, so it
+   selects none of its words and raises no callout. */
+.dungeon-run-card__inspect,
+span.dungeon-run-card {
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
 }
 
 .dungeon-run-card[data-selected="true"] {
-  border-color: var(--line);
-  border-width: 2px;
-  box-shadow: var(--shadow-2);
+  border-color: var(--selected);
 }
 
 .dungeon-run-card__face {
@@ -450,7 +462,7 @@ button.dungeon-run-card:disabled {
   list-style: none;
 }
 
-.dungeon-run-pack-pick {
+.app-shell .dungeon-run-pack-pick {
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -460,6 +472,9 @@ button.dungeon-run-card:disabled {
   border-radius: var(--radius-md);
   background: var(--bg-raised);
   color: inherit;
+  font-family: var(--font-display);
+  font-size: var(--type-lg);
+  font-weight: var(--weight-bold);
   transition: transform var(--motion-fast) var(--ease-out);
 }
 
@@ -486,16 +501,21 @@ button.dungeon-run-card:disabled {
   color: var(--text-dim);
 }
 
-/* The sealed pack before its keep: a pack to press and tear. */
-.dungeon-run-pack-tear {
+/* The sealed pack before its keep: a pack to press and tear. Its padding gives the pack's glow room, which
+   the body's scroll box would otherwise cut at its left edge. */
+.app-shell .dungeon-run-pack-tear {
   display: inline-flex;
   flex-direction: column;
   align-items: center;
   gap: var(--space-2);
-  padding: 0;
+  padding: var(--space-4) var(--space-7);
   border: 0;
+  border-radius: var(--radius-md);
   background: none;
   color: inherit;
+  font-family: var(--font-display);
+  font-size: var(--type-lg);
+  font-weight: var(--weight-bold);
 }
 
 .dungeon-run-pack-tear__enemy,
@@ -658,7 +678,28 @@ button.dungeon-run-card:disabled {
   margin: 0;
 }
 
-/* A narrow screen narrows the card grid; the body keeps the page's only scrollbar. */
+/* Where the body is the scroller (#9508): the HUD keeps about two rows of relics, which scroll (Your run lists
+   them all), and the map shrinks to the body's room, so that its own box is what scrolls. */
+@media (min-height: 501px) {
+  .dungeon-run-hud__relics {
+    max-height: 68px;
+    overflow-y: auto;
+  }
+
+  .dungeon-run-map {
+    min-height: 0;
+  }
+
+  .dungeon-run-map__scroll {
+    min-height: 160px;
+  }
+
+  .dungeon-run-map__legend {
+    flex: none;
+  }
+}
+
+/* A narrow screen narrows the card grid. */
 @media (max-width: 600px) {
   .dungeon-run-screen {
     padding: 8px;

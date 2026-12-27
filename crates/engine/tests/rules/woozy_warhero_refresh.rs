@@ -484,6 +484,66 @@ fn r3548002_the_hand_card_quotes_its_worth_and_joins_no_resource_pool() {
     assert!(!resource_def_ids().contains(&WARHERO_TOKEN_DEF_ID.to_string()));
 }
 
+#[test]
+fn r9455000_a_fused_warhero_token_pays_and_quotes_the_worth() {
+    for (radiant, paid) in [(false, 7), (true, 14)] {
+        for discarded in [false, true] {
+            let hand = json!({ "hand": [{ "def": WARHERO, "radiant": radiant }] });
+            let mut s = board("r9455000-warhero", hand, json!({}));
+            s.state_mut().warhero_worth = Some(7);
+            let card = s.fuse_in(WARHERO, X_SPELL);
+            assert_ne!(card.def_id, WARHERO);
+            assert!(is_resource_card(s.state(), &card));
+            assert_eq!(sell_quote(s.state(), &card), Some(paid));
+            let preview = preview_of(s.state(), &card, P1, ConditionZone::Hand).expect("a quoted hand card");
+            assert!(
+                preview
+                    .iter()
+                    .any(|value| value.label == "Credits" && value.value == paid)
+            );
+            if discarded {
+                let target = json!({ "target": { "of": "instance", "instanceId": card.id } });
+                apply_now(s.state_mut(), effects::discard(json_as(target)));
+            } else {
+                s.play(card.id.as_str(), json!({}));
+            }
+            assert_eq!(
+                market_credits_of(s.state(), P1),
+                paid,
+                "radiant {radiant}, discarded {discarded}"
+            );
+        }
+    }
+}
+
+/// R8190005's swap overwrites the card, so it takes a plain Warhero Token alone.
+#[test]
+fn r9455000_a_fused_warhero_token_returning_to_hand_keeps_its_fusion() {
+    let mut s = board("r9455000-returns", json!({ "hand": [WARHERO] }), json!({}));
+    let mut catalog = registered_catalog().clone();
+    let tag = CardDef {
+        id: WARHERO_TAG_DEF_ID.to_string(),
+        index: "e5-tag".to_string(),
+        ..catalog[WARHERO].clone()
+    };
+    catalog.insert(tag.id.clone(), tag);
+    register_catalog(catalog);
+    let fused = s.fuse_in(WARHERO, X_SPELL).def_id;
+    // A roll's key holds the instance id, so each return rolls anew.
+    let mut any_tag = |def_id: &str| {
+        (0..10 * WARHERO_TAG_ODDS_DENOMINATOR).any(|_| {
+            let state = s.state_mut();
+            state.players[P1].hand.clear();
+            let mut card = new_instance(state, def_id, P1, Zone::Gone { player: P1 });
+            let (mut events, mut rng) = events_and_rng(state);
+            add_to_hand(&mut EngineSink::new(state, &mut events, &mut rng), &mut card);
+            card.def_id != def_id
+        })
+    };
+    assert!(any_tag(WARHERO), "PREMISE: a plain one becomes a Tag");
+    assert!(!any_tag(&fused));
+}
+
 /// R3548003: the spent ability is listed whole again; the paying Refresh stays spent.
 #[test]
 fn r3548003_refresh_gives_back_every_used_activate_but_refreshes() {

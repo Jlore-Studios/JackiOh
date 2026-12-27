@@ -482,21 +482,38 @@
   animation: kw-flying-hover var(--kw-period-hover) ease-in-out infinite alternate;
 }
 
-/* R1081000: a Flying minion out of Defense hovers above the board, in either row. */
+/* R1081000: a Flying minion out of Defense hovers above the board, in either row. A Death unit's clip and skull read the
+   lift too (R9491000, cards.css). */
 .cf--minion[data-flying="true"] {
-  transform: translateY(-6%);
+  --flying-lift: 6%;
+
+  transform: translateY(calc(var(--flying-lift) * -1));
+}
+
+/* Not a Death unit's: its face is clipped open below the card, where the shadow would show cut square (R9491000). */
+.cf--minion[data-flying="true"]:where(:not([data-death-mark])) {
   filter: drop-shadow(0 12px 12px color-mix(in srgb, var(--pal-black) 35%, transparent));
 }
 
 @media (prefers-reduced-motion: reduce) {
   .cf--minion[data-flying="true"] {
+    --flying-lift: 0%;
+
     transform: none;
+  }
+
+  .cf--minion[data-flying="true"]:where(:not([data-death-mark])) {
     filter: none;
   }
 }
 
 :root[data-reduce-motion="true"] .cf--minion[data-flying="true"] {
+  --flying-lift: 0%;
+
   transform: none;
+}
+
+:root[data-reduce-motion="true"] .cf--minion[data-flying="true"]:where(:not([data-death-mark])) {
   filter: none;
 }
 

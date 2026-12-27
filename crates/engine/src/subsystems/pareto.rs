@@ -12,24 +12,30 @@ use crate::effects::combat::{ForcedAttackRandomArgs, forced_attack_random};
 use crate::effects::targets::TargetSpec;
 use crate::script::Effect;
 use crate::state::{CardInstance, GameState, PlayJudgement, find_instance};
+use crate::texts::Feature;
 use crate::wire::{ActionBody, PlayerId, opponent_of};
 
 /// Whether `player`'s opponent has a card judging their plays: one acting (MD-D28), or a Scout set face-down
 /// (R7774010).
 pub fn watching(state: &GameState, player: PlayerId) -> bool {
-    crate::query::acting_with_flag(state, opponent_of(player), |flags| flags.judges_plays)
-        || scouting(state, opponent_of(player))
+    crate::query::acting_with_flag(
+        state,
+        opponent_of(player),
+        crate::texts::Feature::judges_plays,
+        |flags| flags.judges_plays,
+    ) || scouting(state, opponent_of(player))
 }
 
 /// R7774010 (VG #114, #115): whether `player` has a face-down backrow card whose text scouts plays, a fused
 /// one's ingredient included; it reads while face-down, as a Trap's trigger listens.
 pub fn scouting(state: &GameState, player: PlayerId) -> bool {
-    state.players[player].backrow.iter().flatten().any(|card| {
-        card.face_up != Some(true)
-            && crate::scripts::texts_of(state, card)
-                .iter()
-                .any(|text| text.flags.scouts_plays == Some(true))
-    })
+    state.may_have(Feature::scouts_plays)
+        && state.players[player].backrow.iter().flatten().any(|card| {
+            card.face_up != Some(true)
+                && crate::scripts::texts_of(state, card)
+                    .iter()
+                    .any(|text| text.flags.scouts_plays == Some(true))
+        })
 }
 
 /// R7774010: the hand cards of `viewer`'s opponent that `viewer`'s Scouts would reveal now: in the
@@ -152,7 +158,9 @@ pub fn judge_play(state: &GameState, player: PlayerId, instance_id: &str) -> boo
 pub fn pareto_hint_active(state: &GameState, player: PlayerId) -> bool {
     state.active == player
         && (state.players[player].pareto_hint == Some(state.turn)
-            || crate::query::acting_with_flag(state, player, |flags| flags.hints_plays))
+            || crate::query::acting_with_flag(state, player, crate::texts::Feature::hints_plays, |flags| {
+                flags.hints_plays
+            }))
 }
 
 /// R1844001: `optimal_play_ids` while the hint is on; none while off.

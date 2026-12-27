@@ -81,7 +81,7 @@ fn whose_reaches(whose: CostAuraWhose, source: PlayerId, player: PlayerId) -> bo
 
 /// Field cards acting in R68's walk: pile tops, carried Units (R446, R1824000), backrow; none dormant under a
 /// Stack (§3.2, R13) or face-down (R1487000), §10.4 layer 5.
-fn acting_permanents(state: &GameState) -> Vec<&CardInstance> {
+fn acting_permanents_with(state: &GameState, feature: crate::texts::Feature) -> Vec<&CardInstance> {
     let order: [PlayerId; 2] = if state.active == PlayerId::P1 {
         PLAYER_IDS
     } else {
@@ -89,7 +89,9 @@ fn acting_permanents(state: &GameState) -> Vec<&CardInstance> {
     };
     order
         .into_iter()
-        .flat_map(|player| crate::zones::acting_on(state, player, crate::zones::StandingAt::ItsLane))
+        .flat_map(|player| {
+            crate::zones::acting_with(state, player, crate::zones::StandingAt::ItsLane, feature)
+        })
         // R1487000: face-down text sleeps.
         .filter(|card| !crate::preview::lasting_text_off(state, card))
         .collect()
@@ -98,19 +100,21 @@ fn acting_permanents(state: &GameState) -> Vec<&CardInstance> {
 /// E15: the field's aura rules and bans reaching `player`, whatever the card, in R68's walk; Vanilla lays none
 /// (§6.3, R115).
 pub fn cost_auras_over(state: &GameState, player: PlayerId) -> impl Iterator<Item = CostAura> {
-    acting_permanents(state).into_iter().flat_map(move |source| {
-        let script = crate::scripts::script_of(state, source);
-        let laid = script.cost_aura.as_ref().map(|hook| {
-            hook(HookArgs {
-                state,
-                self_: source,
-                radiant: source.radiant,
-            })
-        });
-        laid.into_iter()
-            .flatten()
-            .filter(move |aura| whose_reaches(aura.whose, source.controller, player))
-    })
+    acting_permanents_with(state, crate::texts::Feature::cost_aura)
+        .into_iter()
+        .flat_map(move |source| {
+            let script = crate::scripts::script_of(state, source);
+            let laid = script.cost_aura.as_ref().map(|hook| {
+                hook(HookArgs {
+                    state,
+                    self_: source,
+                    radiant: source.radiant,
+                })
+            });
+            laid.into_iter()
+                .flatten()
+                .filter(move |aura| whose_reaches(aura.whose, source.controller, player))
+        })
 }
 
 /// E15: `cost_auras_over` whose rule reaches `player`'s card.

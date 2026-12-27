@@ -89,7 +89,7 @@ pub fn add_to_hand(sink: &mut EngineSink, instance: &mut CardInstance) -> AddToH
 }
 
 /// R8190005: a Warhero Token reaching a hand undrawn may become a Tag, off its side stream (R8190000); a
-/// catalog without the Tag rolls nothing.
+/// catalog without the Tag rolls nothing. Never one with a card fused into it (R9455000): the swap would lose it.
 fn replace_warhero_token(sink: &mut EngineSink, instance: &mut CardInstance) {
     if instance.def_id != crate::config::WARHERO_TOKEN_DEF_ID
         || matches!(instance.zone, Zone::Library { .. })
@@ -101,6 +101,7 @@ fn replace_warhero_token(sink: &mut EngineSink, instance: &mut CardInstance) {
     let odds = crate::config::WARHERO_TAG_ODDS_DENOMINATOR;
     if crate::rng::rare_side_roll(&sink.state.seed, crate::config::WARHERO_TAG_STREAM, &key, odds) {
         instance.def_id = crate::config::WARHERO_TAG_DEF_ID.to_string();
+        crate::texts::note_text(sink.state, &instance.def_id);
     }
 }
 
@@ -126,6 +127,7 @@ fn replace_drone_core(sink: &mut EngineSink, instance: &mut CardInstance) {
         DRONE_CORE_XXX_ODDS_DENOMINATOR,
     ) {
         instance.def_id = DRONE_CORE_XXX_DEF_ID.to_string();
+        crate::texts::note_text(sink.state, &instance.def_id);
     }
 }
 

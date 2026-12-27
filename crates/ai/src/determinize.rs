@@ -37,8 +37,40 @@ fn sample_def(
         sampled.insert(pick.clone());
         return pick;
     }
+    any_def(pool, rng)
+}
+
+/// One def id of the whole pool, uniformly.
+fn any_def(pool: &[String], rng: &mut Rng) -> String {
     let at = rng.int(pool.len() as i32) as usize;
     pool.get(at).cloned().unwrap_or_else(|| HIDDEN_DEF_ID.to_string())
+}
+
+/// A side's card pool as one determinization deals from it: `sample_def`'s draws with the cards still open
+/// listed once, since a hand and two libraries draw dozens from thousands.
+struct Deal<'a> {
+    pool: &'a [String],
+    open: Vec<&'a String>,
+}
+
+impl<'a> Deal<'a> {
+    fn new(ground: &'a DetGround, side: PlayerId, sampled: &IndexSet<String>) -> Self {
+        let pool = &ground.card_pool[side];
+        let open = ground.unseen[side]
+            .iter()
+            .map(|at| &pool[*at])
+            .filter(|id| !sampled.contains(*id))
+            .collect();
+        Self { pool, open }
+    }
+
+    /// `sample_def`; a pool lists an id once, so the one drawn closes by its place.
+    fn draw(&mut self, rng: &mut Rng) -> String {
+        if self.open.is_empty() {
+            return any_def(self.pool, rng);
+        }
+        self.open.remove(rng.int(self.open.len() as i32) as usize).clone()
+    }
 }
 
 fn is_placeholder(card: &CardInstance) -> bool {
@@ -249,6 +281,8 @@ pub struct DetGround {
     slot_pool: PerPlayer<Vec<String>>,
     /// R4595000: each side's card pool: every set's, or the sets its deck is dealt from.
     card_pool: PerPlayer<Vec<String>>,
+    /// Where in `card_pool` each card that side has not shown stands.
+    unseen: PerPlayer<Vec<usize>>,
 }
 
 /// The `DetGround` of a public state: step 2's `seen` and library sides, step 3's pools and aura baseline,
@@ -346,7 +380,14 @@ pub fn det_ground(public_state: &GameState, seat: PlayerId) -> DetGround {
     } else {
         String::new()
     };
+    let mut unseen: PerPlayer<Vec<usize>> = PerPlayer::default();
+    for side in PLAYER_IDS {
+        unseen[side] = (0..card_pool[side].len())
+            .filter(|at| !seen[side].contains(&card_pool[side][*at]))
+            .collect();
+    }
     DetGround {
+        unseen,
         seen,
         own_library_sides,
         aura_traps,
@@ -432,24 +473,21 @@ pub fn determinize_on(
     }
 
     // Step 4: the opponent's hand, then its library, in sorted order, from `card_pool` (R4595000).
-    let pool = &ground.card_pool[opp];
-    for at in 0..next.players[opp].hand.len() {
-        if is_placeholder(&next.players[opp].hand[at]) {
-            next.players[opp].hand[at].def_id = sample_def(pool, &seen[opp], &mut sampled[opp], rng);
-        }
-    }
-    for at in 0..next.players[opp].library.len() {
-        if is_placeholder(&next.players[opp].library[at]) {
-            next.players[opp].library[at].def_id = sample_def(pool, &seen[opp], &mut sampled[opp], rng);
+    let mut theirs = Deal::new(ground, opp, &sampled[opp]);
+    let side = &mut next.players[opp];
+    for card in side.hand.iter_mut().chain(side.library.iter_mut()) {
+        if is_placeholder(card) {
+            card.def_id = theirs.draw(rng);
         }
     }
     // Step 5: the seat's own library, then shuffled. R2826000: a card minted for the opponent's deck (R73) is
     // sampled as in step 4; every other hidden card there is the seat's own (R312, R433).
-    for at in 0..next.players[seat].library.len() {
-        if is_placeholder(&next.players[seat].library[at]) {
+    let mut own = Deal::new(ground, seat, &sampled[seat]);
+    for (at, card) in next.players[seat].library.iter_mut().enumerate() {
+        if is_placeholder(card) {
             let side = ground.own_library_sides.get(at).copied().unwrap_or(seat);
-            next.players[seat].library[at].def_id =
-                sample_def(&ground.card_pool[side], &seen[side], &mut sampled[side], rng);
+            let deal = if side == opp { &mut theirs } else { &mut own };
+            card.def_id = deal.draw(rng);
         }
     }
     next.players[seat].library = rng.shuffle(&next.players[seat].library);

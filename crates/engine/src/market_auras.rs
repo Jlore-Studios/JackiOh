@@ -51,6 +51,7 @@ pub fn credit_bonus_percent_of(state: &GameState, player: PlayerId) -> i32 {
     crate::items::declared_flags(
         state,
         player,
+        crate::texts::Feature::credit_bonus_percent,
         |flags| flags.credit_bonus_percent,
         CREDIT_BONUS_KEY,
     )
@@ -72,7 +73,7 @@ pub fn boosted_credits(state: &GameState, player: PlayerId, amount: i32) -> i32 
 pub fn market_shape_for(state: &GameState, player: PlayerId) -> MarketShape {
     let mut merged = MarketShape::default();
     for side in [player, opponent_of(player)] {
-        for card in crate::damage::acting_texts_of(state, side) {
+        for card in crate::damage::acting_texts_with(state, side, crate::texts::Feature::market_shape) {
             let Some(shape) = crate::scripts::flags_of(state, card).market_shape.clone() else {
                 continue;
             };
@@ -132,7 +133,8 @@ pub fn shaped_price(def: &CardDef, price: i32, shape: &MarketShape) -> i32 {
     }
 }
 
-/// R7769005: whether any card of the game answers `resourceGained`.
+/// R7769005: whether any card of the game answers `resourceGained`, a fused card by every text it runs
+/// (R9455000).
 pub fn gains_watched(state: &GameState) -> bool {
     let answers = |script: &crate::script::Script| {
         [
@@ -146,8 +148,8 @@ pub fn gains_watched(state: &GameState) -> bool {
         .any(|trigger| trigger.on.contains(&GameEventType::ResourceGained))
     };
     crate::state::every_instance(state).any(|card| {
-        crate::scripts::registered_entry(&card.def_id)
-            .is_some_and(|entry| answers(&entry.base) || answers(&entry.radiant))
+        let entry = crate::scripts::scripts_ref(state, &card.def_id);
+        answers(&entry.base) || answers(&entry.radiant)
     })
 }
 

@@ -334,7 +334,7 @@ nothing. An older answer is drawn and read again as above. A fold of a write's a
 `expireRead` ends freshness and keeps the value (a quest falling due), and a gate or a poll that only finished a
 read keeps it with `keepRead`, which is no write. `apiRequest` shares a `GET` of one path and token while it is out
 (one fetch, on its own controller that the last caller to abort aborts); a write is never shared. `writeEpoch`
-counts every spend that settles (it sends an `Idempotency-Key`) and every `rememberRead`, fold, `forgetRead` and
+counts every request with an `Idempotency-Key` that settles (a spend, or a puzzle try, R9529000) and every `rememberRead`, fold, `forgetRead` and
 `clearReadCache`: a read asked after it moved never joins an earlier one, and one that finished after it moved is
 not kept. A write that changes a kept read without carrying it drops it (`forgetRead`; `forgetPaidReads` for a
 game's paid result, which `announceWallet()` with no balance calls; it also has the mounted ownership providers read the owned cosmetics again, `forgetOwnedCosmetics`, R4780000), and a dev tool's success empties the cache.
@@ -695,8 +695,11 @@ Both deployed builds are `production` mode, so neither serves the dev-only route
 puts `.env.staging` in the build's environment (`node --env-file`), where Vite never overwrites a
 variable. Cloudflare serves `dist/` (wrangler.jsonc): `public/_redirects` routes the screens,
 each public one to a page of its own that `static-pages.ts` writes (`PUBLIC_PAGES`), one with
-nothing to index to the build's `noindex` page (`NOINDEX_FILE`), and only `/` and the screens
-`robots.txt` blocks to `/` (R9229000). Each public page whose screen reads in Chinese has a twin
+nothing to index to the build's `noindex` page (`NOINDEX_FILE`, R9229000), and one `robots.txt`
+blocks to its `signed-in` page (`SIGNED_IN_FILE`), the home page's head with nothing to see, so only
+`/` answers with the home page's HTML. That HTML's `#root` (`index.html`) is the client's own first
+frame, the menu shell's frame and the three doors, and a change to what the landing route draws there
+is made in it too (R9506000). Each public page whose screen reads in Chinese has a twin
 under `/zh-cn` (`net/navigate.ts` `CHINESE_TWINS`, R9232000), written by the same `static-pages.ts`
 from `zh-CN.json` and the Chinese card tables; a twin needs a rule in `_redirects`, and every sentence
 its page prints needs a dictionary entry, or the build stops. `public/_headers` sends the security headers, and the build
@@ -1385,7 +1388,8 @@ daily/DailyBadge.tsx     the count of games waiting on the player (the social re
                          the Play hub's Daily games
 daily/push.ts            this device's push subscription from GET /api/daily/settings's vapidPublicKey,
                          kept at POST /api/daily/push; dropped at sign-out (auth/signOut.ts)
-public/sw.js             the service worker: shows a push and opens its game; caches nothing
+public/sw.js             the service worker: shows a push and opens its game; caches nothing. Every push
+                         alerts, even over an unread one, and each address keeps one notification (#9523)
 public/manifest.webmanifest  the web app manifest, so iOS and iPadOS deliver web push once the site is
                          added to the Home Screen
 ```
@@ -1759,7 +1763,10 @@ strings go in and out; the state is an opaque JSON object the client hands back 
   shop's route chunk and the ownership read (`cards/ownedFullArt.ts`) await them too, and a unit test that
   imports `cards/versions.ts` has them installed. `main.tsx` starts the module's download at boot on every route with a low Fetch Priority
   (`startWasmLoad`), so the route's own chunks come first; a screen that awaits the engine shares that one
-  download and never fetches it again. The full-screen art view imports the music player when it opens, never
+  download and never fetches it again. The download fails with no headers in `ENGINE_DOWNLOAD_TIMEOUT_MS`,
+  or if body and compile are not done `ENGINE_LOAD_TIMEOUT_MS` after its start (R9520000): no idle wait here,
+  since reading a `clone()` of the response to watch it slowed the load. A sound file's wait is an idle one
+  (`net/fetchWithTimeout.ts`, `readArriving`). The full-screen art view imports the music player when it opens, never
   with the faces that open it (`cards/FullScreenArt.tsx`). The sound-effect recipes load the same way
   (#4428: `src/audio/sfxLoader.ts`): `main.tsx` starts them off the first paint beside the page-wide
   sound, and the engine's `unlock()` is the backstop, never behind the module; a sound asked for

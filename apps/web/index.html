@@ -50,26 +50,43 @@
     </script>
   </head>
   <body>
-    <!-- The landing hero, as plain HTML, for link previews and crawlers that read the page before any
-         script runs. main.tsx's createRoot().render replaces everything inside #root. -->
+    <!-- R9506000: the client's own first frame of `/`: the menu shell (shell/MenuShell.tsx) with its navigation empty, and
+         the landing route's hero (routes/landing.tsx) as a visitor gets it, so nothing moves when main.tsx's
+         createRoot().render replaces everything inside #root. The top bar and the navigation only hold their space; the
+         floor's 1 px keeps the scrollbar the client's taller page has. Keep each word tight between its tags
+         (static-pages.ts `HERO_SENTENCES`). -->
     <div id="root">
-      <div class="landing tavern" data-motion="reduced">
-        <section class="landing-hero" aria-labelledby="landing-title">
-          <div class="landing-backdrop" aria-hidden="true"></div>
-          <div class="landing-hero-inner">
-            <div class="landing-title-block">
-              <h1 id="landing-title" class="landing-wordmark">JackiOh</h1>
-            </div>
-            <div class="landing-fan" aria-hidden="true"></div>
-            <nav class="landing-ctas" aria-label="Play">
-              <a class="landing-cta landing-cta--primary" href="/practice">Play against the AI</a>
-              <p class="landing-cta-note">No account needed. Pick a difficulty and play.</p>
-              <noscript>
-                <p class="landing-cta-note">JackiOh runs in your browser and needs JavaScript turned on.</p>
-              </noscript>
-            </nav>
+      <div class="menu-shell">
+        <main class="menu-shell__main">
+          <div class="landing tavern" data-motion="reduced">
+            <section class="landing-hero" aria-labelledby="landing-title">
+              <div class="landing-backdrop" aria-hidden="true">
+                <div class="landing-hearth"></div>
+                <div class="landing-table"></div>
+                <div class="landing-vignette"></div>
+              </div>
+              <header class="landing-topbar"></header>
+              <div class="landing-hero-inner">
+                <div class="landing-title-block">
+                  <h1 id="landing-title" class="landing-wordmark">JackiOh</h1>
+                </div>
+                <div class="landing-fan" aria-hidden="true"></div>
+                <nav class="landing-ctas" aria-label="Play">
+                  <a class="landing-cta landing-cta--primary" href="/play">Play</a>
+                  <div class="landing-ctas-secondary">
+                    <a class="landing-cta landing-cta--secondary" href="/collection">Collection</a>
+                    <a class="landing-cta landing-cta--secondary" href="/shop">Shop</a>
+                  </div>
+                  <noscript>
+                    <p class="landing-cta-note">JackiOh runs in your browser and needs JavaScript turned on.</p>
+                  </noscript>
+                </nav>
+              </div>
+            </section>
+            <div class="landing-floor" style="height: 1px"></div>
           </div>
-        </section>
+        </main>
+        <div class="menu-shell__nav" aria-hidden="true"></div>
       </div>
     </div>
     <script type="module" src="/src/main.tsx"></script>

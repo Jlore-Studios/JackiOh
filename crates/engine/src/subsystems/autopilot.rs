@@ -58,6 +58,11 @@ pub enum AuraReach {
 
 /// R1844000: `player`'s autopilot auras' reach (§3.2): a whole turn if any, else the largest printed count.
 pub fn aura_reach(state: &GameState, player: PlayerId) -> Option<AuraReach> {
+    if !state.may_have(crate::texts::Feature::pilots_turn)
+        && !state.may_have(crate::texts::Feature::pilots_actions)
+    {
+        return None;
+    }
     let mut most: Option<i32> = None;
     for card in crate::damage::acting_texts_of(state, player) {
         for text in crate::scripts::texts_of(state, card) {
@@ -185,7 +190,7 @@ fn side_value(auras: &AuraTable<'_>, player: PlayerId) -> i32 {
 
 /// `player`'s share less the opponent's.
 fn balance(state: &GameState, player: PlayerId) -> i32 {
-    let auras = AuraTable::new(state);
+    let auras = AuraTable::lazy(state);
     side_value(&auras, player) - side_value(&auras, opponent_of(player))
 }
 

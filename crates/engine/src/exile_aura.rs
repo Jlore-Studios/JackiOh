@@ -12,7 +12,9 @@ pub const EXILE_COST_PARAM: &str = "exileCost";
 fn exile_auras(state: &GameState) -> Vec<(String, i32)> {
     let mut auras: Vec<(String, i32)> = Vec::new();
     for player in PLAYER_IDS {
-        for card in crate::damage::acting_texts_of(state, player) {
+        for card in
+            crate::damage::acting_texts_with(state, player, crate::texts::Feature::exiles_costing_at_most)
+        {
             for text in crate::scripts::texts_of(state, card) {
                 if let Some(printed) = text.flags.exiles_costing_at_most {
                     let n = crate::params::declared_or(state, card, EXILE_COST_PARAM, printed);
