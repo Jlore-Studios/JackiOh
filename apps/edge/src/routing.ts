@@ -487,10 +487,13 @@ export const SERVER_VARS = [
   "DEV_STRICT",
   // R8150003 (#8150): the site's development statistics files; empty sends nothing.
   "DEV_TOTALS_URL",
-  // #9323: the database the server is on; empty is Supabase, and the other two are Amplify's.
+  // #9323: the database the server is on; empty is Supabase, and the rest are Amplify's.
   "DATABASE_KIND",
   "AMPLIFY_DATABASE_URL",
   "AWS_REGION",
+  // #9324: where Amplify checks a sign-in, and the public key each call carries.
+  "AMPLIFY_BACKEND_URL",
+  "AMPLIFY_BACKEND_PUBLISHABLE_KEY",
 ] as const;
 
 /** The server's secrets, set with `wrangler secret put` (apps/edge/README.md); the first three are required. */

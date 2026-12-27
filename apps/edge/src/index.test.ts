@@ -42,6 +42,7 @@ import {
   type AwakeReport,
   type Wake,
 } from "./routing.ts";
+import { ROBLOX_PROFILE_PATH } from "./roblox.ts";
 import { SERVER_ROUTE_TABLE } from "./serverRoutes.ts";
 
 const library = vi.hoisted(() => ({
@@ -2668,5 +2669,22 @@ describe("#6022 whether the server is awake, asked without waking it", () => {
       { kind: "start", at: 1 },
     ]);
     expect(wakesOf(undefined)).toEqual([]);
+  });
+});
+
+describe("R9324004 the Roblox profile", () => {
+  it("R9324004 is answered without the server on a site on Amplify, and is not found on one that isn't", async () => {
+    const get = vi.fn();
+    const site = (backend: string): Env =>
+      ({
+        SERVER: { get, idFromName: vi.fn() },
+        AMPLIFY_BACKEND_URL: backend,
+        ENGINE_SECRET_KEY: "a key",
+      }) as unknown as Env;
+    const url = `https://jackioh.com${ROBLOX_PROFILE_PATH}`;
+    const onAmplify = site("https://backend.example.test");
+    expect((await worker.fetch(new Request(url), onAmplify, REQUEST_CTX)).status).toBe(401);
+    expect((await worker.fetch(new Request(url), site(""), REQUEST_CTX)).status).toBe(404);
+    expect(get).not.toHaveBeenCalled();
   });
 });

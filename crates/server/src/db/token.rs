@@ -7,20 +7,13 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use anyhow::{Context as _, anyhow, bail};
-use hmac::{Hmac, KeyInit as _, Mac as _};
-use sha2::{Digest as _, Sha256};
 use sqlx::PgPool;
 use sqlx::postgres::{PgConnectOptions, PgSslMode};
 
+use crate::aws::{Post, Signer};
 use crate::config::POOL_PING_AFTER_IDLE_MS;
 use crate::db::kind::{self, DatabaseKind};
 use crate::db::pg;
-
-pub const AWS_ACCESS_KEY_ID: &str = "AWS_ACCESS_KEY_ID";
-pub const AWS_SECRET_ACCESS_KEY: &str = "AWS_SECRET_ACCESS_KEY";
-/// Only a borrowed key has one; the server's own does not.
-pub const AWS_SESSION_TOKEN: &str = "AWS_SESSION_TOKEN";
-pub const AWS_REGION: &str = "AWS_REGION";
 
 /// Amplify closes a connection an hour old.
 pub const MAX_CONNECTION_AGE: Duration = Duration::from_secs(50 * 60);
@@ -34,18 +27,10 @@ const PATH: &str = "/v1/token";
 const QUERY: &str = "x-amz-client-auth-method=iam";
 const BODY: &str = r#"{"grant_type":"client_credentials","resource":"amplifygen3.amazonaws.com"}"#;
 
-#[derive(Clone)]
-pub struct AwsKey {
-    pub id: String,
-    pub secret: String,
-    pub session: Option<String>,
-}
-
 pub struct TokenSource {
     http: reqwest::Client,
     base: String,
-    region: String,
-    key: AwsKey,
+    signer: Signer,
 }
 
 pub struct DatabaseToken {
@@ -59,92 +44,31 @@ struct Answer {
     expires_in: u64,
 }
 
-fn hex(bytes: &[u8]) -> String {
-    bytes.iter().map(|byte| format!("{byte:02x}")).collect()
-}
-
-fn mac(key: &[u8], text: &str) -> Vec<u8> {
-    let mut mac = <Hmac<Sha256>>::new_from_slice(key).expect("HMAC takes a key of any length");
-    mac.update(text.as_bytes());
-    mac.finalize().into_bytes().to_vec()
-}
-
-/// AWS Signature Version 4 of the token request, at `at` (`YYYYMMDDTHHMMSSZ`).
-fn authorization(key: &AwsKey, region: &str, host: &str, at: &str) -> String {
-    let day = &at[..8];
-    let mut headers = format!("content-type:application/json\nhost:{host}\nx-amz-date:{at}\n");
-    let mut signed = "content-type;host;x-amz-date".to_string();
-    if let Some(session) = &key.session {
-        headers.push_str(&format!("x-amz-security-token:{session}\n"));
-        signed.push_str(";x-amz-security-token");
+fn token_request(host: &str) -> Post<'_> {
+    Post {
+        service: SERVICE,
+        host,
+        path: PATH,
+        query: QUERY,
+        body: BODY,
+        names_hash: false,
     }
-    let body = hex(&Sha256::digest(BODY));
-    let request = format!("POST\n{PATH}\n{QUERY}\n{headers}\n{signed}\n{body}");
-    let scope = format!("{day}/{region}/{SERVICE}/aws4_request");
-    let text = format!(
-        "AWS4-HMAC-SHA256\n{at}\n{scope}\n{}",
-        hex(&Sha256::digest(request))
-    );
-    let signing = [region, SERVICE, "aws4_request"].iter().fold(
-        mac(format!("AWS4{}", key.secret).as_bytes(), day),
-        |held, part| mac(&held, part),
-    );
-    let signature = hex(&mac(&signing, &text));
-    format!(
-        "AWS4-HMAC-SHA256 Credential={}/{scope}, SignedHeaders={signed}, Signature={signature}",
-        key.id
-    )
-}
-
-fn amz_date(at: time::OffsetDateTime) -> String {
-    format!(
-        "{:04}{:02}{:02}T{:02}{:02}{:02}Z",
-        at.year(),
-        u8::from(at.month()),
-        at.day(),
-        at.hour(),
-        at.minute(),
-        at.second()
-    )
 }
 
 impl TokenSource {
-    pub fn new(region: &str, key: AwsKey) -> Self {
-        Self::at(["https://", region, ".oauth.signin.aws"].concat(), region, key)
+    pub fn new(signer: Signer) -> Self {
+        Self::at(
+            ["https://", signer.region(), ".oauth.signin.aws"].concat(),
+            signer,
+        )
     }
 
     /// `new`, asking `base`: a test's stand-in for AWS.
-    pub fn at(base: String, region: &str, key: AwsKey) -> Self {
+    pub fn at(base: String, signer: Signer) -> Self {
         Self {
             http: reqwest::Client::new(),
             base,
-            region: region.to_string(),
-            key,
-        }
-    }
-
-    /// From the environment; every missing name comes back at once.
-    pub fn from_env(read: impl Fn(&str) -> Option<String>) -> Result<Self, Vec<String>> {
-        let read = |name: &str| read(name).filter(|value| !value.is_empty());
-        let missing: Vec<String> = [AWS_ACCESS_KEY_ID, AWS_SECRET_ACCESS_KEY, AWS_REGION]
-            .into_iter()
-            .filter(|name| read(name).is_none())
-            .map(|name| format!("{name}: required when DATABASE_KIND is amplify, whose database password is a token this key asks for."))
-            .collect();
-        match (
-            read(AWS_ACCESS_KEY_ID),
-            read(AWS_SECRET_ACCESS_KEY),
-            read(AWS_REGION),
-        ) {
-            (Some(id), Some(secret), Some(region)) => Ok(Self::new(
-                &region,
-                AwsKey {
-                    id,
-                    secret,
-                    session: read(AWS_SESSION_TOKEN),
-                },
-            )),
-            _ => Err(missing),
+            signer,
         }
     }
 
@@ -153,17 +77,13 @@ impl TokenSource {
             .base
             .split_once("://")
             .map_or(self.base.as_str(), |(_, host)| host);
-        let at = amz_date(time::OffsetDateTime::now_utc());
         let mut request = self
             .http
             .post(format!("{}{PATH}?{QUERY}", self.base))
             .timeout(REQUEST_TIMEOUT)
-            .header("content-type", "application/json")
-            .header("x-amz-date", &at)
-            .header("authorization", authorization(&self.key, &self.region, host, &at))
             .body(BODY);
-        if let Some(session) = &self.key.session {
-            request = request.header("x-amz-security-token", session);
+        for (name, value) in self.signer.headers(&token_request(host)) {
+            request = request.header(name, value);
         }
         let answer = request.send().await.context("AWS Sign-In did not answer")?;
         let status = answer.status();
@@ -210,9 +130,9 @@ pub async fn connect_options(connection_string: &str) -> anyhow::Result<PgConnec
             if holds_password(connection_string) {
                 return Ok(options);
             }
-            let source = TokenSource::from_env(|name| std::env::var(name).ok())
+            let signer = Signer::from_env(|name| std::env::var(name).ok())
                 .map_err(|missing| anyhow!(missing.join("\n")))?;
-            Ok(with_token(options, &source.token().await?))
+            Ok(with_token(options, &TokenSource::new(signer).token().await?))
         }
     }
 }
@@ -272,40 +192,6 @@ pub async fn keep_fresh(held: Renewal) {
 mod tests {
     use super::*;
 
-    fn key(session: Option<&str>) -> AwsKey {
-        AwsKey {
-            id: "AKIDEXAMPLE".to_string(),
-            secret: "wJalrXUtnFEMI/K7MDENG+bPxRfiCYEXAMPLEKEY".to_string(),
-            session: session.map(str::to_string),
-        }
-    }
-
-    /// Signed by botocore, AWS's own library, for the same request and AWS's published example key.
-    #[test]
-    fn the_signature_is_the_one_awss_library_makes() {
-        let host = "us-east-2.oauth.signin.aws";
-        for (session, signed, signature) in [
-            (
-                None,
-                "",
-                "3d7b82b3d8150a91757b2e93c459d38ff3bb841b459739bd19c5a807a2ef0606",
-            ),
-            (
-                Some("SESSIONTOKENEXAMPLE"),
-                ";x-amz-security-token",
-                "9f2101d95c9ce9fd49e6ba341edd33b771c9ba5a2bf4837101bab5604ea7049a",
-            ),
-        ] {
-            assert_eq!(
-                authorization(&key(session), "us-east-2", host, "20261225T120000Z"),
-                format!(
-                    "AWS4-HMAC-SHA256 Credential=AKIDEXAMPLE/20261225/us-east-2/signin/aws4_request, \
-                     SignedHeaders=content-type;host;x-amz-date{signed}, Signature={signature}"
-                )
-            );
-        }
-    }
-
     #[test]
     fn only_an_address_with_a_password_in_it_goes_without_a_token() {
         for held in [
@@ -328,14 +214,6 @@ mod tests {
         assert_eq!(renew_after(Duration::from_secs(8)), Duration::from_secs(6));
     }
 
-    #[test]
-    fn every_missing_name_is_reported_at_once_and_an_empty_one_is_missing() {
-        let Err(missing) = TokenSource::from_env(|name| (name == AWS_REGION).then(String::new)) else {
-            panic!("no key is no source");
-        };
-        assert_eq!(missing.len(), 3, "{missing:?}");
-    }
-
     async fn answering(status: u16, body: &'static str) -> TokenSource {
         let app = axum::Router::new().fallback(move |request: axum::extract::Request| async move {
             let signed = request.headers().get("authorization").is_some_and(|held| {
@@ -351,7 +229,7 @@ mod tests {
             .expect("a port");
         let base = format!("http://{}", listener.local_addr().expect("its address"));
         tokio::spawn(async move { axum::serve(listener, app).await });
-        TokenSource::at(base, "us-east-2", key(None))
+        TokenSource::at(base, crate::aws::tests::signer(None))
     }
 
     #[tokio::test]

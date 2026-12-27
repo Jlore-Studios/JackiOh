@@ -558,6 +558,8 @@ public by construction; anything without that prefix must never appear in a clie
 | --- | --- | --- |
 | `VITE_SUPABASE_URL` | `https://<ref>.supabase.co` | Dashboard → Project Settings → Data API → Project URL |
 | `VITE_SUPABASE_PUBLISHABLE_KEY` | `sb_publishable_…` | Dashboard → Project Settings → API Keys → Publishable key |
+| `VITE_AMPLIFY_BACKEND_URL` | optional, `https://….backend.amplify.app` | R9324005: the Amplify backend this build signs in with, in place of Supabase. Empty on both sites until each moves (#8149); the server's `AMPLIFY_BACKEND_URL` names the same one |
+| `VITE_AMPLIFY_BACKEND_PUBLISHABLE_KEY` | optional | that backend's publishable key; public |
 | `VITE_SERVER_HTTP_URL` | `https://jackioh.com` | the site's own origin: its Worker hands `/api/*` and `/ws/*` to the server (§4.2) |
 | `VITE_SERVER_WS_URL` | `wss://jackioh.com/ws/match` | same host, WebSocket path |
 | `VITE_SITE_ORIGIN` | `https://jackioh.com` | #696: the host the bundle is served from, named by its canonical links, sitemap and robots.txt; `apps/web/.env.production` for production, `apps/web/.env.staging` for staging; unset, `SITE_ORIGIN` |
@@ -815,7 +817,8 @@ step that is not yet implemented says which BUILD task delivers it.
    (R1372); both default to false, so nothing is backfilled. 0028 gives every profile a username
    (R1432–R1436): it replaces `profiles.display_name` with the base name, its key, its tag, the time
    of the last change and whether the prompt was answered, names every existing profile `Player#n`
-   in order of sign-up, and names every new one the lowest free `Player#n` by trigger; a client
+   in order of sign-up, and names every new one the lowest free `Player#n` by trigger (since 0136
+   under a lock on that number alone, so sign-ups never wait for each other); a client
    reads its own row's username columns and writes none of them. It only adds: `display_name`,
    which no server reads from 0028 on, stays for the deploy before it, which reads it until the new
    one serves, and a later migration drops it. 0029 adds the three server-only play telemetry tables
