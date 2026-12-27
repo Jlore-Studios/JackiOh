@@ -36884,6 +36884,13 @@
     "9489": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-27T00:07:08Z",
+        "difficulty": "medium",
+        "provider": "claude-3",
+        "tier": "strong",
+        "why": "no hard line holds: one server function moves onto a batched store method that already exists, plus tests in two files; no engine, AI, migration or cross-crate change"
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
