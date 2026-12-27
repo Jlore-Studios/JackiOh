@@ -492,7 +492,7 @@ pub struct BgSeat {
     pub place: Option<i32>,
     /// The rounds it fought with its own person playing it, no bot (R9259002).
     pub rounds: i32,
-    /// Its shops' cards, by entry id.
+    /// Its shops' cards while no bot played it, by entry id.
     pub seen: BTreeMap<String, BgSeen>,
 }
 

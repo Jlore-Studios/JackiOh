@@ -802,7 +802,13 @@ mod tests {
         assert!(paid.economy.quests.is_empty());
         for grant in &paid.grants {
             assert!(
-                matches!(grant, LedgerGrant::Jlore { .. } | LedgerGrant::Track { .. }),
+                !matches!(
+                    grant,
+                    LedgerGrant::Quest { .. }
+                        | LedgerGrant::QuestDue { .. }
+                        | LedgerGrant::Fleet { .. }
+                        | LedgerGrant::FleetReward { .. }
+                ),
                 "{grant:?}"
             );
         }

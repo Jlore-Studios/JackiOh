@@ -268,12 +268,16 @@ impl Table<'_> {
 
     /// `take` for the shop, which counts it as offered.
     fn offer(&mut self, seat: usize, id: &str) -> BgCard {
-        self.seen(seat, id).offers += 1;
+        self.seen(seat, id, |seen| seen.offers += 1);
         self.take(seat, id)
     }
 
-    fn seen(&mut self, seat: usize, id: &str) -> &mut BgSeen {
-        self.seat_mut(seat).seen.entry(id.to_string()).or_default()
+    /// Nothing for a bot, which the statistics leave out (R9259001).
+    fn seen(&mut self, seat: usize, id: &str, count: impl FnOnce(&mut BgSeen)) {
+        let own = self.seat_mut(seat);
+        if own.bot.is_none() {
+            count(own.seen.entry(id.to_string()).or_default());
+        }
     }
 
     /// A card leaving the game gives its copies back.
@@ -564,7 +568,7 @@ impl Table<'_> {
         }
         let id = card.id.clone();
         own.hand.push(card);
-        self.seen(seat, &id).picks += 1;
+        self.seen(seat, &id, |seen| seen.picks += 1);
         self.fire(seat, BgTrigger::Bought, Some(uid));
         Ok(())
     }
@@ -610,7 +614,7 @@ impl Table<'_> {
             let own = self.seat_mut(seat);
             own.counts.played += 1;
             own.spells_cast += 1;
-            self.seen(seat, &card.id).played = true;
+            self.seen(seat, &card.id, |seen| seen.played = true);
             self.run(seat, &source, BgTrigger::Cast, target, None)?;
             self.fire(seat, BgTrigger::SpellCast, None);
             return Ok(());
@@ -625,7 +629,7 @@ impl Table<'_> {
                 return Err(refusal);
             }
             self.remove(seat, uid);
-            self.seen(seat, &card.id).played = true;
+            self.seen(seat, &card.id, |seen| seen.played = true);
             let own = self.seat_mut(seat);
             own.backrow[at] = Some(card);
             own.counts.played += 1;

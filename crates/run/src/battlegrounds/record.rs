@@ -99,10 +99,11 @@ pub fn bg_record(state: &BgState, content: &BgContent, seat: usize) -> Option<Bg
 fn counts_of(content: &BgContent, own: &BgSeat, finish: &BgFinish) -> Vec<BgCardCount> {
     let mut found: BTreeMap<(BgStatKind, &str), (bool, BgSeen)> = BTreeMap::new();
     let mut offer = |kind, id, offers| found.entry((kind, id)).or_default().1.offers += offers;
-    for id in &own.hero_offer {
+    // What this build has no more, in a game an older one began, is left out.
+    for id in own.hero_offer.iter().filter(|id| content.heroes.contains_key(*id)) {
         offer(BgStatKind::Hero, id, 1);
     }
-    for id in &own.seen_augments {
+    for id in own.seen_augments.iter().filter(|id| content.augments.contains_key(*id)) {
         offer(BgStatKind::Augment, id, 1);
     }
     for (kind, id) in own
@@ -120,8 +121,10 @@ fn counts_of(content: &BgContent, own: &BgSeat, finish: &BgFinish) -> Vec<BgCard
             BgStatKind::Unit
         } else if content.backrow.contains_key(id) {
             BgStatKind::Backrow
-        } else {
+        } else if content.spells.contains_key(id) {
             BgStatKind::Spell
+        } else {
+            continue;
         };
         found.insert((kind, id), (seen.played, *seen));
     }
@@ -139,7 +142,7 @@ fn counts_of(content: &BgContent, own: &BgSeat, finish: &BgFinish) -> Vec<BgCard
             kind,
             id: id.to_string(),
             used,
-            // A game an older build began bought cards it had not counted as offered.
+            // Bought from a shop a bot was dealt, or in a game an older build began.
             offers: seen.offers.max(seen.picks),
             picks: seen.picks,
         })
@@ -153,6 +156,6 @@ fn tribe_id(tribe: BgTribe) -> &'static str {
         BgTribe::Felinor => "Felinor",
         BgTribe::Plagiarized => "Plagiarized",
         BgTribe::Fleet => "Fleet",
-        BgTribe::Monster => "Monster",
+        BgTribe::Beast => "Beast",
     }
 }

@@ -7,8 +7,8 @@ use std::collections::BTreeMap;
 use jackioh_engine::PlayerId;
 use jackioh_engine::wire::newest_shipped_set;
 use jackioh_run::battlegrounds::{
-    BgEntry, BgSeatRecord, BgSeatSetup, BgSetup, BgStatKind, bg_bot_step, bg_content, bg_create, bg_record,
-    bg_step,
+    BgEntry, BgPhase, BgSeatRecord, BgSeatSetup, BgSetup, BgStatKind, BgStep, bg_bot_action, bg_content,
+    bg_create, bg_record, bg_step,
 };
 use jackioh_run::config::BG_SEATS_MAX;
 use jackioh_server::battlegrounds::records::{Ended, record_game};
@@ -86,25 +86,24 @@ async fn accounts<const N: usize>(harness: &StoreHarness) -> [String; N] {
     ids.try_into().expect("as many as asked")
 }
 
-/// What each seat of a whole lobby of eight bots left, as if a person had played it.
+/// What each seat of a whole lobby of eight people left, each playing as a bot of its strength would.
 fn played(seed: &str) -> Vec<BgSeatRecord> {
     jackioh_cards::register_all();
     let content = bg_content();
-    let seat =
-        |n: usize| BgSeatSetup { name: format!("P{n}"), bot: Some(n % 5 + 1), ..BgSeatSetup::default() };
+    let seat = |n: usize| BgSeatSetup { name: format!("P{n}"), ..BgSeatSetup::default() };
     let setup =
         BgSetup { seed: seed.into(), seats: (0..BG_SEATS_MAX).map(seat).collect(), ..BgSetup::default() };
     let mut state = bg_create(&setup, &content).expect("a lobby");
-    while let Some(step) = bg_bot_step(&state, &content) {
+    while state.phase != BgPhase::Over {
+        let act = |seat| {
+            let action = bg_bot_action(&state, &content, seat, seat % 5 + 1)?;
+            Some(BgStep::Act { seat, action })
+        };
+        let step = (0..BG_SEATS_MAX).find_map(act).unwrap_or(BgStep::EndPhase);
         let entry = BgEntry { salt: format!("{seed}-{}", state.steps), step };
         state = bg_step(&state, &content, &entry).expect("a legal step");
     }
-    let record = |seat: usize| {
-        let mut record = bg_record(&state, &content, seat).expect("a placed seat");
-        (record.by_bot, record.rounds) = (false, state.seats[seat].results.len() as i32);
-        record
-    };
-    (0..BG_SEATS_MAX).map(record).collect()
+    (0..BG_SEATS_MAX).map(|seat| bg_record(&state, &content, seat).expect("a placed seat")).collect()
 }
 
 fn people(ids: &[String]) -> Vec<BgSeatRow> {
@@ -397,9 +396,11 @@ async fn r9259001_what_a_game_writes_is_bounded() {
         return;
     };
     harness.reset().await;
+    let mut rounds = 0;
     for n in 0..12 {
         let ids: [String; 8] = accounts(&harness).await;
         let records = played(&format!("bytes-{n}"));
+        rounds += records.iter().map(|record| record.rounds).sum::<i32>();
         let game = Game { id: id(), at: harness.now(), seats: people(&ids), records };
         game.record(&harness.db).await.expect("a game");
     }
@@ -423,7 +424,7 @@ async fn r9259001_what_a_game_writes_is_bounded() {
         + content.spells.len()
         + content.augments.len()
         + jackioh_run::battlegrounds::BG_TRIBES.len();
-    println!("a patch's totals: {entries} rows at most");
+    println!("a patch's totals: {entries} rows at most; {rounds} rounds lived by 96 seats");
     let (rows, bytes, _) = sizes["battlegrounds_card_totals"];
     assert!(rows <= entries as i64, "one row an entry: {rows} of {entries}");
     assert!(bytes <= PATCH_BYTES_MAX, "{bytes}");
