@@ -1,6 +1,5 @@
 //! SPEC §8.17 PB #23 Death Toll (R9689002).
-//! A trigger on `destroyed`, one for each Unit its controller loses (R172): `gain_mana` (§6.3), past the max if
-//! it must, for this turn alone (§2.3).
+//! One trigger for each Unit its controller loses (R172); the mana may pass the max, this turn alone (§2.3).
 
 use jackioh_engine::prelude::*;
 use jackioh_engine::query::is_unit_death;
@@ -25,7 +24,6 @@ pub fn script() -> CardScripts {
         ],
         ..Script::default()
     };
-    // The same script: the numbers are catalog data.
     let radiant = base.clone();
     CardScripts { base, radiant }
 }

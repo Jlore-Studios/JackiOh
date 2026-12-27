@@ -1,6 +1,5 @@
 //! SPEC §8.17 PB #21 Fault Line (R9689002).
-//! A Field Spell's trigger on `destroyed`: one for each Unit that died, whichever side's, answered once the
-//! check that took them has settled, so its hit may bring down the next (R59).
+//! Answered once the check that took the Unit has settled, so its hit may bring down the next (R59).
 
 use jackioh_engine::prelude::*;
 use jackioh_engine::query::is_unit_death;
@@ -20,7 +19,6 @@ pub fn script() -> CardScripts {
         ],
         ..Script::default()
     };
-    // The same script: the numbers are catalog data.
     let radiant = base.clone();
     CardScripts { base, radiant }
 }

@@ -1,6 +1,5 @@
 //! SPEC §8.17 PB #24 Live Wire (R9689002, R4154205, R8363002).
-//! Its Death reads the lane it died in, as #6 Domino's, and runs the Death of the Unit on its right where it
-//! stands (`trigger_death`, #20 Short Fuse's verb). It passes one way along the row, so a run of wires ends.
+//! Its Death runs the next Unit's where it stands, one way along the row, so a run of wires ends.
 
 use jackioh_engine::config::UNIT_ZONES;
 use jackioh_engine::effects::{TriggerDeathArgs, trigger_death};
@@ -28,7 +27,6 @@ pub fn script() -> CardScripts {
         })),
         ..Script::default()
     };
-    // The same script: the numbers are catalog data.
     let radiant = base.clone();
     CardScripts { base, radiant }
 }

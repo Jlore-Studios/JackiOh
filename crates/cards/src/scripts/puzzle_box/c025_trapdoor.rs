@@ -1,6 +1,5 @@
 //! SPEC §8.17 PB #25 Trapdoor (R9689002, R8363002).
-//! Its Death reads the lane it died in, as #6 Domino's, and marks the Unit in the enemy's zone of that lane, on
-//! the Radiant face with the Units beside it: all fall in the next check (R59).
+//! It reads the lane it died in; the Units it marks fall together in the next check (R59).
 
 use jackioh_engine::config::UNIT_ZONES;
 use jackioh_engine::prelude::*;

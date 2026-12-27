@@ -1,6 +1,5 @@
 //! SPEC §8.17 PB #22 Guillotine (R9689002, R384).
-//! Activate once a turn: a declared Unit (R81), its controller's own on the base face, is destroyed, so its Death
-//! runs as from any other destroy (§4.5).
+//! The Unit is declared (R81), and its Death runs as from any other destroy (§4.5).
 
 use jackioh_engine::prelude::*;
 
