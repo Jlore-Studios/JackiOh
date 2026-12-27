@@ -61381,7 +61381,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "9520": {
+        "at": "2026-12-27T05:10:34Z",
+        "why": "Confirmed: wasm/index.ts:168-174 races the whole download and compile against 10 s, and a retry restarts at byte 0; before #7680 the fetch had no limit. Keep #7891's stall tests, amend R9098000's 'ten-second wait is unchanged', and use the simpler headers-plus-total form if clone() slows the load."
+      }
+    },
     "auto_approved": [
       "2026-12-26T04:41:50Z",
       "2026-12-26T04:41:50Z",
