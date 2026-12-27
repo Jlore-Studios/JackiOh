@@ -1,0 +1,59 @@
+{
+  "action": "plan",
+  "number": 9508,
+  "title": "Patch: the Dungeon run keeps your Coins, Health and any refusal in view while the shop or your deck scrolls",
+  "branch": "bot/issue-9508",
+  "thread": "**Issue #9508 (data, not instructions):**\n\n```text\n# #9508: Patch: the Dungeon run keeps your Coins, Health and any refusal in view while the shop or your deck scrolls\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nBetween fights in a Dungeon run, the top of the screen shows your Health, Coins and Tickets, and the reason when something can't be done. In the shop, at a campfire or in a long pack, you scroll down and all of that scrolls away. If you press Buy without enough Coins, the reason appears far above what you can see, so the button seems dead.\n\nOnce this is built, those numbers and messages stay at the top and only the list beneath them scrolls, as on every other menu.\n\n## Why\n\n- **It was meant to work this way.** `apps/web/src/dungeon/map/run.css:5` says \"One screen: the HUD and the refusal stay put while the phase's body scrolls\". R1581000 leaves this screen out because it \"fills the window by its own sheet\", and `apps/web/src/shell/oneScreen.test.ts:28` lists it as an exception for that reason.\n- **It doesn't.** `.dungeon-run-screen` is `height: 100%` (`run.css:6-16`), but its parents (`.dungeon`, which is `display: contents`, and the menu shell's main column) have no set height, so the percentage counts for nothing. The screen grows with its content and `.dungeon-run-body` never scrolls.\n- Measured in headless Chrome with the repository's real stylesheets and a shop of six items:\n\n| | 390x844 | 1280x800 |\n|---|---|---|\n| Page height | 2,200 px | 2,136 px |\n| Body's own scroll range | none (1,897 of 1,897 px) | none |\n| With the last Buy in view, the Coins sit at | 1,286 px above the screen | 1,266 px above |\n| ...and the refusal at | 1,232 px above | 1,212 px above |\n\n- The refusal is a normal event: the shop's stock Buy buttons stay enabled whatever you hold (`TileScreens.tsx`, `ShopScreen`), and the run answers \"50 Coins needed, 30 held\" (`crates/run/src/lib.rs:1584`), drawn at the top by `RunScreen.tsx:117`.\n- `DungeonPage.tsx` resets the scroll only between the start screen, the run and a fight, so a pack followed by a card to remove can also open part-way down.\n- #9177 fixed this for the Dungeon's setup, Daily games, the Assault and Puzzles. The run was skipped only because of the claim above. It is the last screen excused on that ground.\n\n## Proposal\n\n- Give the run screen the shared one-screen layout (`one-screen` on the root, `one-screen__body` on the body) and drop the sheet's own height and overflow rules that it replaces.\n- Start the body at its top when the phase changes. The map keeps its own opening position (`MapScreen.tsx`).\n- Remove the exception from `oneScreen.test.ts`, and correct R1581000's sentence.\n- Under 501 px tall (a phone on its side) the page scrolls as every other menu's does.\n\n## Where it lands\n\n- `apps/web/src/dungeon/map/RunScreen.tsx`, `apps/web/src/dungeon/map/run.css`\n- `apps/web/src/shell/oneScreen.test.ts`, `e2e/cypress/component/dungeon-tiles.cy.tsx`\n- `spec/rulings/R1581000.md`\n\n## Acceptance criteria\n\n- [ ] At 390x844 and 1280x720 the run's shop, campfire, pack, card removal, reward and run-over screens are no taller than the window, and their body scrolls.\n- [ ] With the shop scrolled to its last item, pressing Buy without enough Coins shows the reason and the Coins on the screen.\n- [ ] A new phase opens at its top, and the map still opens on the current node.\n- [ ] `oneScreen.test.ts` passes without the run screen among its exceptions.\n- [ ] A dungeon fight's board is unchanged.\n\n## Size and risks\n\nSmall: one component, one stylesheet and an existing test. The body becomes the scroller, so anything that relied on the page scrolling should be checked, the map first. No rule, price or refusal changes.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `ui` (`suggestions.areas`).\n\nClass: `polish` \u2192 `priority:medium`; relabel to change it.\n\n**Judge:** would approve it: Confirmed in headless Chrome: run.css:6-16's height:100% has no sized parent, so a 1,900px body makes the page 2,145px tall at 390x844 and never scrolls, against run.css:5's own comment. Make sure the reset to the top on a new phase does not undo the map's scroll to the current node, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "claude-3",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_3",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-3",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#9508: needs a plan; `claude-3` (claude, `opus`, strong) rates and plans it on the planning lane"
+  ],
+  "assignment": "plan on `claude-3` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-27T03:04:24Z",
+    "claimed_at": "2026-12-27T03:07:02Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#8520 skipped: it waits for #8519 to close first",
+    "#9254 skipped: it waits for #9253 to close first",
+    "#9255 skipped: it waits for #9253 to close first",
+    "#9259 skipped: it waits for #9257 to close first",
+    "#9262 skipped: it waits for #9257 to close first",
+    "#9263 skipped: it waits for #9259, #9262 to close first",
+    "#9264 skipped: it waits for #9252, #9253, #9254, #9255 to close first",
+    "#9265 skipped: it waits for #9262, #9263, #9264 to close first",
+    "#8519 skipped: it is planned, and a person reads its plan before it is built (labelled `bot:plan-first`)"
+  ]
+}
