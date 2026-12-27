@@ -41597,6 +41597,18 @@
         "why": "no line of the rule holds: a layout move and a visible label in two web components, with CSS, two test files and one spec bullet; no engine, AI, cross-crate or migration work, and 6 files"
       },
       "failures": 0,
+      "file_wait": {
+        "behind": [
+          9727
+        ],
+        "building": [],
+        "ends": "2026-12-27T23:53:01Z",
+        "paths": [
+          "apps/web/src/puzzles/PuzzlesPage.test.tsx",
+          "spec/17-puzzles.md"
+        ],
+        "since": "2026-12-27T21:53:01Z"
+      },
       "forced": false,
       "handoff": {
         "at": "2026-12-27T20:56:51Z",
