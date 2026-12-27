@@ -41125,6 +41125,13 @@
         "sha": "9ad8ed854e4bf404d186d75e4efd7950decdde8d",
         "tiers": {}
       }
+    },
+    "9681": {
+      "difficulty": "medium",
+      "failures": 0,
+      "feedback_since": "2026-12-27T14:45:48Z",
+      "issue": 9625,
+      "kind": "revise"
     }
   },
   "labels_synced": "b38e7fc47aa2afbe",
