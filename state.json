@@ -41890,6 +41890,13 @@
     "9723": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-27T21:55:08Z",
+        "difficulty": "medium",
+        "provider": "claude-3",
+        "tier": "strong",
+        "why": "None of the hard lines hold: card text, long descriptions, docs and tests only, about 14 files, with no change to crates/engine/src or crates/ai/src, no migration and no cross-crate design"
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
