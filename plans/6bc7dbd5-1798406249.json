@@ -1,0 +1,75 @@
+{
+  "action": "plan",
+  "number": 9720,
+  "title": "Patch: the mutation check of a tools change skips the simulated games that cannot judge it",
+  "branch": "bot/issue-9720",
+  "thread": "**Issue #9720 (data, not instructions):**\n\n```text\n# #9720: Patch: the mutation check of a tools change skips the simulated games that cannot judge it\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nOnce a week the repository breaks its own code on purpose, one small change at a time, to see whether a test notices. For the command-line tools each such change takes about 21 minutes, because every one replays the game simulations, even when the broken line is in a report or a document checker that no game touches. After this, a broken line in such a file is judged by the tests that can notice it, in a fraction of the time. The weekly check covers more of the tools, and a builder can realistically run it on their own change. Only the maintainer and the bots notice.\n\n## Why\n\n- `scripts/mutants.sh` (the comment above `SIZE_TOOLS=8`, line 91) records it: the tools' suite takes 1,236 s, 1,092 s of it the `jackioh` binary's unit tests, so a mutant costs about 43 job-minutes and a weekly shard holds only 8.\n- The same comment puts week 2969's shard at 149 of 217, with 30 mutants a shard: about 6,500 mutants. At 8 a week, one pass over the tools takes more than 800 weeks.\n- Much of that time is simulated games. On four cores, at the repository's normal test settings, the 151 `fuzz::` tests took 236 s. The 796 tests outside `fuzz::`, `duos_fuzz::`, `selfplay::` and `assault_sim::` took 181 s together. `scripts/ci-shards.toml` records another 590 s for `assault_sim::`.\n- Nineteen modules of `crates/tools/src` are named only by each other and by `main.rs`: `battlegrounds`, `board`, `bot_api`, `bot_play`, `duos_compare`, `fx_census`, `legibility`, `names`, `perf`, `puzzle`, `sample_size`, `spec`, `spec_cards`, `stats`, `sweep`, `think`, `trace`, `win_probability`, `winrates`. They hold about 13,200 of the tools' 42,200 lines outside test modules. No simulation test reaches them, so none can fail for a mutant there.\n- `sh scripts/mutants.sh --in-diff`, which `CLAUDE.md` lists for checking a branch's own tests, pays the same price per mutant.\n\n## Proposal\n\n1. In `scripts/mutants.sh`, name those files once and split the `tools` area's shards in two runs under the same area name. The first holds the files no simulation reaches, tested with `--skip fuzz:: --skip selfplay:: --skip assault_sim::` and a larger shard size. The second holds the rest, exactly as today. `fuzz::` also matches `duos_fuzz::`, as `.github/ci/rust-test.toml` notes.\n2. Make `--in-diff` add the same skips when every changed Rust file is one of those.\n3. Set the new shard size from one measured shard under the script's own build settings, and write the measurement beside it as the other sizes do. Mine used different optimization levels, so it shows the proportion, not the size to pick.\n4. Hold the list with a scan in `crates/scans/tests/acceptance.rs` that walks the `crate::` names from the four simulation modules and fails when a listed file is reached. If the suggestion that narrows CI's `rust_sims` line lands first, use its list and its scan instead of a second one.\n\n## Where it lands\n\n- `scripts/mutants.sh` (`rust_area`, `run_rust`, `in_diff` and the sizes' comment)\n- `crates/scans/tests/acceptance.rs`\n\nNothing under `.github/`: the weekly plan and the floor file keep the one name `tools`. No SPEC section.\n\n## Acceptance criteria\n\n- [ ] `sh scripts/mutants.sh areas` still lists one `tools` area, and its shards together hold every mutant exactly once.\n- [ ] A shard of the unreached files runs none of the simulation tests; a shard of any other file runs the whole suite as before.\n- [ ] `--in-diff` skips the simulations for a change to `spec.rs` alone, and not for one to `spec.rs` and `fuzz.rs`.\n- [ ] The pull request reports the time per mutant before and after on the same few mutants of one listed file, with the same mutants killed both times.\n- [ ] The scan fails when a planted `crate::spec::` appears in `fuzz.rs`.\n\n## Size and risks\n\nSmall: a list, a branch in one shell script and one scan. It touches no pull-request job's speed beyond a scan that compiles no game code.\n\nThe gain covers about a third of the tools' code; the rest keeps today's cost, because a simulation could be what catches a mutant there. The weekly job runs no longer than before and judges more mutants in its time. The risk is a wrongly listed file whose mutant then survives unfairly, which the scan and the before-and-after comparison guard against.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `tests` (`suggestions.areas`).\n\nClass: `checks`.\n\n**Judge:** would approve it: Confirmed: mutants.sh:71-77 records 1,236 s a suite and SIZE_TOOLS=8 (line 91), and my import walk finds no simulation module reaching the 19 listed files. Share one list and one scan with the rust_sims suggestion, and measure a shard before setting the new size, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "claude-3",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_3",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-3",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#9720: needs a plan; `claude-3` (claude, `opus`, strong) rates and plans it on the planning lane"
+  ],
+  "assignment": "plan on `claude-3` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-27T21:12:29Z",
+    "claimed_at": "2026-12-27T21:18:09Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#8520 skipped: it waits for #8519 to close first",
+    "#9598 skipped: it waits for #9596 to close first",
+    "#9599 skipped: it waits for #9596 to close first",
+    "#9600 skipped: it waits for #9596 to close first",
+    "#9601 skipped: it waits for #9596, #9598, #9599 to close first",
+    "#9602 skipped: it waits for #9601 to close first",
+    "#9603 skipped: it waits for #9602 to close first",
+    "#9604 skipped: it waits for #9603 to close first",
+    "#9605 skipped: it waits for #9602 to close first",
+    "#9606 skipped: it waits for #9605 to close first",
+    "#9607 skipped: it waits for #9602 to close first",
+    "#9608 skipped: it waits for #9607 to close first",
+    "#9609 skipped: it waits for #9602 to close first",
+    "#9610 skipped: it waits for #9609 to close first",
+    "#9611 skipped: it waits for #9602 to close first",
+    "#9612 skipped: it waits for #9611 to close first",
+    "#9613 skipped: it waits for #9602 to close first",
+    "#9614 skipped: it waits for #9613 to close first",
+    "#9615 skipped: it waits for #9602 to close first",
+    "#9616 skipped: it waits for #9615 to close first",
+    "#9670 skipped: it waits for #9602 to close first",
+    "#9671 skipped: it waits for #9670 to close first",
+    "#9672 skipped: it waits for #9602 to close first",
+    "#9673 skipped: it waits for #9672 to close first",
+    "#8519 skipped: it is planned, and a person reads its plan before it is built (labelled `bot:plan-first`)"
+  ]
+}
