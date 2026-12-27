@@ -39463,6 +39463,8 @@
       }
     },
     "9641": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-27T11:27:18Z",
@@ -39476,8 +39478,11 @@
         "trail": "36,37p crates/server/README.md; sed -n 140,162p crates/server/README.md; sed -n 578,590p docs/architecture.md; sed -n 206,214p docs/deploy-clo\u2026\n- Bash: {\"command\": \"python3 - <<'EOF'\\ndef sub(p, old, new, count=1):\\n s = open(p).read()\\n assert s.count(old) == count, (p, old, s.count(old))\\n open(p,'w').write(s.replace(old, new))\\n\\np='apps/edge/src\u2026\n- Bash: {\"command\": \"echo \\\"- edge+docs+tests/api/db_pool.rs done (6 pass). db suite running bg -> /tmp/db-9580.log. next: edge tests, fmt, clippy, server tests.\\\" >> .bot-notes.md && pnpm exec vitest run --\u2026\n- Bash: {\"command\": \"tail -30 /tmp/db-9580.log\"}\n- Bash: {\"command\": \"cargo fmt && cargo fmt --check && git status --porcelain\", \"timeout\": 600000}\n- Bash: {\"command\": \"grep -rnE \\\"\\\\.acquire\\\\(\\\\)|fetch_(one|all|optional)\\\\(pool\\\\)|fetch_(one|all|optional)\\\\(&[a-z_.]*pool\\\\)|execute\\\\((&)?[a-z_.]*pool\\\\)|pool\\\\.begin|\\\\.fetch\\\\((&)?pool\\\\)\\\" crates/ser\u2026\n- Bash: {\"command\": \"grep -n \\\"Caller\\\\b\\\\|POOL_MAX\\\\|struct Env\\\\|trusted_proxy_hops\\\" docs/v0.3.0/SURFACE.md | head -20; grep -rn \\\"DATABASE_POOL\\\\|POOL_MAX_DEFAULT\\\\|pool.*10 connections\\\\|10 connections\\\u2026\n- said: The edge tests pass (313) and formatting is clean; the database suite is still compiling. `docs/v0.3.0/SURFACE.md` lists `Caller`'s fields, so it gets a line too.\n- Bash: {\"command\": \"sed -n 1030,1042p docs/v0.3.0/SURFACE.md; grep -n \\\"^- \\\\*\\\\*\\u00a711\\\" docs/v0.3.0/SURFACE.md | tail -8; tail -5 docs/v0.3.0/SURFACE.md | cut -c1-300\"}\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='docs/v0.3.0/SURFACE.md'\\ns=open(p).read()\\nlines=s.split('\\\\n')\\nfor i,l in enumerate(lines):\\n if l.startswith('- **\\u00a711.2 / \\u00a711.3, bot tokens and the `/a\u2026\n- Bash: {\"command\": \"grep -rln \\\"env\\\\.rs\\\\|server/\\\\.env\\\\.example\\\\|routing\\\\.ts\\\\|architecture\\\\.md\\\\|deploy-cloudflare\\\\|app\\\\.rs\\\" apps/web/src --include=*.test.ts* | head; grep -rn \\\"\\\\.env\\\\.example\\\\\u2026\n- Bash: {\"command\": \"sleep 420; tail -30 /tmp/db-9580.log\", \"timeout\": 600000}\n- said: The database suite passes on Supabase (352 tests, round-trip pins included). I'm running it on the Amplify flavor too, since `begin` behaves differently there, then clippy and the server tests.\n- Bash: {\"command\": \"grep -n \\\"pins_the_me_read\\\" /tmp/db-9580.log; echo \\\"- db suite supabase: 352 pass. running amplify, clippy, server tests.\\\" >> .bot-notes.md; DB_KIND=amplify DB_PORT=55434 sh crates/se\u2026\n- said: The 5-round-trip pin passes on both database flavors. Now workspace clippy and the full server test suites.\n- Bash: {\"command\": \"cargo clippy --workspace --all-targets -- -D warnings 2>&1 | tail -15\", \"timeout\": 600000}\n- Bash: {\"command\": \"cargo clippy -p jackioh-server --all-targets -- -D warnings 2>&1 | grep -B3 -A10 \\\"^\\\\S*error\\\" | head -60; grep -rn \\\"large.futures\\\\|future-size\\\" clippy.toml crates/server/clippy.toml\u2026\n- said: Clippy caught a real cost: carrying `MeReads` by value on `Caller` made two unrelated request futures exceed the crate's size limit (#8504). Boxing the field fixes that at the source.\n- Bash: {\"command\": \"python3 - <<'EOF'\\ndef sub(p, old, new, count=1):\\n s = open(p).read()\\n assert s.count(old) == count, (p, old, s.count(old))\\n open(p,'w').write(s.replace(old, new))\\np='crates/server/s\u2026\n- Bash: {\"command\": \"python3 - <<'EOF'\\ndef sub(p, old, new, count=1):\\n s = open(p).read()\\n assert s.count(old) == count, (p, old, s.count(old))\\n open(p,'w').write(s.replace(old, new))\\np='crates/server/s\u2026\n- Bash: {\"command\": \"cat crates/server/clippy.toml | head -12; grep -n \\\"large_futures\\\" -B3 -A3 crates/server/src/lib.rs; grep -rn \\\"Box::pin\\\" crates/server/src/db crates/server/src/api/results.rs crates/s\u2026\n- Bash: {\"command\": \"python3 - <<'EOF'\\ndef sub(p, old, new, count=1):\\n s = open(p).read()\\n assert s.count(old) == count, (p, old, s.count(old))\\n open(p,'w').write(s.replace(old, new))\\np='crates/server/s\u2026\n- said: Workspace clippy is clean. Now the whole server crate's tests, plus the spec and comment checks.\n- Bash: {\"command\": \"echo \\\"- clippy clean (boxed Caller.me and one call in results.rs for #8504). running server tests.\\\" >> .bot-notes.md && cat .github/ci/rust-test.toml | head -60; cargo test -p jackioh-\u2026\n- said: While the server tests run, I'm reading through the full diff.\n- Bash: {\"command\": \"git diff crates/server/src\"}\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='crates/server/src/db/store.rs'\\ns=open(p).read()\\nold=\\\"\\\"\\\" /// trip for them all, in its caller lookup's transaction (#9580). The fake, and a profile id that is n\u2026\n- Bash: {\"command\": \"sleep 240; ps aux | grep -E \\\"target/debug/deps/|cargo test\\\" | grep -v grep | awk '{print $3, $10, substr($0, index($0,$11), 150)}' | head; cat /tmp/claude-1001/-home-runner-work--temp-\u2026\n- said: Every server test passed (2,763 in `server`, 1,057 in `server_store`, 266 unit). Last come the repo's `comments`, `spec`, `patches` and `catalog` checks, plus the web tests the harness will run.\n- Bash: {\"command\": \"git status --porcelain && cargo jackioh comments check 2>&1 | tail -15; cargo jackioh spec check 2>&1 | tail -5; cargo jackioh patches check 2>&1 | tail -5; cargo jackioh catalog check 2\u2026\n- said: The repo checks pass (`comments`, `spec`, `patches`, `catalog`). Running the harness's own web gate, which covers web tests that read the files I changed.\n- Bash: {\"command\": \"echo \\\"- server tests all pass, repo checks ok. running web gate.\\\" >> .bot-notes.md && node bot/web-gate.mjs origin/main 2>&1 | tail -40; git status --porcelain | grep -v \\\"^ M \\\\(apps/\u2026\n- Bash: {\"command\": \"cargo fmt --check && echo fmt-ok; git diff --stat | tail -3; git worktree list | head -5; echo \\\"- DONE: web gate 2026 pass, fmt ok. Only the final report remains.\\\" >> .bot-notes.md; do\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the server can use more than 10 database connections, set without a code change\"} --> ## What changed - **Pool size:** `DATABASE_POOL_MAX` sets it, a whole number from 5 to 100; unset or blank is 10. A bad value stops the boot with a message naming the \u2026"
       },
       "issue": 9580,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-27T12:56:47Z",
         "from_run": "52101574395",
         "gates": [
           {
@@ -39599,7 +39604,11 @@
         "source": "build",
         "until": "2026-12-27T13:25:22Z"
       },
+      "pending_request": false,
+      "provider": "claude-6",
       "queued_at": "2026-12-27T12:55:22Z",
+      "run_id": "pending:63c03dc1-1798376157",
+      "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
         "artifact": 17976458386,
@@ -39617,6 +39626,9 @@
         "provider": "claude-6",
         "run": "52101574395"
       },
+      "started_at": "2026-12-27T12:56:47Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -39630,9 +39642,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-27T12:52:45Z",
+    "at": "2026-12-27T12:56:47Z",
     "url": "",
-    "what": "plan #9590 on claude-3"
+    "what": "review #9641 on claude-6"
   },
   "last_sweep": {
     "at": "2026-12-27T12:39:56Z",
