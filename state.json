@@ -38039,6 +38039,8 @@
       }
     },
     "9623": {
+      "action": "review",
+      "asks": [],
       "difficulty": "hard",
       "failures": 0,
       "feedback_since": "2026-12-27T09:37:53Z",
@@ -38052,8 +38054,11 @@
         "trail": "- said: I'll start the baseline build in the background from a scratch copy, and write the change while it compiles.\n- Bash: {\"command\": \"mkdir -p /tmp/b9555/old && cp -r Cargo.toml Cargo.lock rust-toolchain.toml crates assets infra /tmp/b9555/old/ && mkdir /tmp/b9555/old/crates/cards/examples\\ncat > /tmp/b9555/old/crates/\u2026\n- Bash: {\"command\": \"cat >> .bot-notes.md <<'E'\\n## State\\nBuilding per the plan. Baseline scratch: /tmp/b9555/old (example `past`), new copy goes to /tmp/b9555/new; compare outputs; delete both at the end.\\\u2026\n- Bash: {\"command\": \"python3 - <<'E'\\np='crates/cards/src/history.rs'; s=open(p).read()\\ns=s.replace(\\\"use jackioh_engine::config::{EARLIER_MAX_MANA\\\",\\\"use jackioh_engine::catalog::IdHash;\\\\nuse jackioh_eng\u2026\n- said: SIGKILL means it ran out of memory: three heavy builds at once was too many. From here I'll run one compile at a time and put only the cheap runs in parallel.\n- Bash: {\"command\": \"free -g | head -2; tail -2 /tmp/b9555/old.log /tmp/b9555/new.log; ls -la /tmp/b9555/past-old /tmp/b9555/target2/release/examples/past; pgrep -c rustc\", \"description\": \"Check memory and t\u2026\n- Bash: {\"command\": \"for i in $(seq 50); do pgrep rustc >/dev/null || pgrep cargo >/dev/null || break; sleep 2; done; tail -n 3 /tmp/b9555/new.log; ls /tmp/b9555/target2/release/examples/ 2>&1\", \"description\u2026\n- said: Both binaries are ready. I'll time them one after the other, then run the full dumps in parallel and compare them.\n- Bash: {\"command\": \"cd /tmp/b9555; N=target2/release/examples/past\\nfor i in 1 2 3; do echo \\\"old\\\"; ./past-old >/dev/null; echo \\\"new\\\"; ./$N >/dev/null; done 2>&1\\n./past-old all >old.txt 2>/dev/null & ./\u2026\n- Bash: {\"command\": \"timeout 580 cargo test -p jackioh-cards --lib --no-run 2>&1 | tail -n 5\", \"description\": \"Compile the cards' unit tests alone\", \"timeout\": 600000}\n- tool error: Exit code 143 Terminated timeout 580 cargo test -p jackioh-cards --lib --no-run 2>&1 | tail -n 5\n- Bash: {\"command\": \"echo \\\"- old/new dumps identical (305,334 lines, sha a3c0d410); first call 291-311 -> 46-47 ms, Jlockeed 1.72-1.79 -> 0.11 ms, Units 1.92-2.07 -> 0.26 ms, xxFreshJack 6.6-7.3 -> 4.8-5.2.\u2026\n- Bash: {\"command\": \"F=\\\"--config profile.test.package.jackioh-engine.opt-level=1 --config profile.test.package.jackioh-cards.opt-level=0\\\"\\ncat > /tmp/b9555/tests.sh <<E\\nset -x\\ncargo test -p jackioh-cards\u2026\n- Bash: {\"command\": \"cargo fmt --check && echo fmt ok; git diff crates/engine crates/cards/README.md crates/cards/src/lib.rs; ls crates/tools/src | tr '\\\\n' ' '; ls -la target ../../target 2>&1 | head -3; ec\u2026\n- Bash: {\"command\": \"sleep 540; grep -aE \\\"^\\\\+|test result|FAILED|failed|panicked|^error\\\" /tmp/b9555/tests.log | tail -n 15; tail -n 1 /tmp/b9555/tests.log | cut -c1-200; free -g | sed -n 2p\", \"description\u2026\n- said: All 15,598 card tests and 5,831 rules tests pass. I'll queue the clippy run and the repo checks behind this job, so nothing compiles side by side.\n- Bash: {\"command\": \"echo \\\"- cards lib 15598 ok, rules 3761+752+1318 ok; engine lib, cards cross, clippy, tools checks queued\\\" >> .bot-notes.md\\nwhile pgrep -f b9555/tests.sh >/dev/null; do sleep 2; done\\n\u2026\n- Bash: {\"command\": \"O=/tmp/claude-1001/-home-runner-work--temp-work-item-9555/8b1763c7-1319-46e3-9bda-f070c4223a79/tasks/b0prxvxhc.output\\nfor i in $(seq 110); do grep -q \\\"^real\\\" $O && break; sleep 5; don\u2026\n- said: Every test passes. Clippy's one complaint is the tuple type in my test helper, so I'll give that a name.\n- Bash: {\"command\": \"python3 - <<'E'\\np='crates/cards/src/history.rs'; s=open(p).read()\\ns=s.replace(''' /// `versions` as `runs_of` reads them: each a name, the ids it lacks and each changed id's patch.\\n f\u2026\n- said: Every repo check passes, and classify says `Internal`. That leaves clippy again and the edited tests, one compile at a time.\n- Bash: {\"command\": \"rm -rf /tmp/b9555/{old,new,target,target2,past-old,old.txt,new.txt}\\n(cargo clippy -p jackioh-engine -p jackioh-cards --all-targets -j 2 -- -D warnings 2>&1 | tail -n 4\\ncargo test -p ja\u2026\n- Bash: {\"command\": \"rm -rf /tmp/b9555; echo \\\"- DONE: all suites, clippy, golden/spec/comments/patches/catalog checks ok, classify Internal. Only the report is left.\\\" >> .bot-notes.md; git status --short\",\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the first card drawn from the past no longer stalls the game while every card's old versions are built\"} --> The first card drawn from the past now costs about 47 ms instead of about 300 ms. Later searches of the past are up to 16 times faster, and ever\u2026"
       },
       "issue": 9555,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-27T11:03:36Z",
         "from_run": "52089238766",
         "gates": [
           {
@@ -38183,7 +38188,11 @@
         "source": "build",
         "until": "2026-12-27T11:32:25Z"
       },
+      "pending_request": false,
+      "provider": "claude-4",
       "queued_at": "2026-12-27T11:02:25Z",
+      "run_id": "pending:d6b718ae-1798369378",
+      "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
         "artifact": 17971806064,
@@ -38201,6 +38210,9 @@
         "provider": "claude-4",
         "run": "52089238766"
       },
+      "started_at": "2026-12-27T11:03:36Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -38214,9 +38226,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-27T10:58:49Z",
+    "at": "2026-12-27T11:03:36Z",
     "url": "",
-    "what": "build #9579 on claude-7"
+    "what": "review #9623 on claude-4"
   },
   "last_sweep": {
     "at": "2026-12-27T10:54:08Z",
