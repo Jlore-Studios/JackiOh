@@ -13426,8 +13426,8 @@ vainglorious-004-4: # Support Mobile Loser
     death: Nobody peeled.
   zh:
     name: "辅助手机废柴"
-    base: "圣盾\n攻击激活：将一张爱心炸弹洗入你的牌库。"
-    radiant: "圣盾\n攻击激活：将一张光辉爱心炸弹洗入你的牌库。"
+    base: "圣盾\n替代攻击：将一张爱心炸弹洗入你的牌库。"
+    radiant: "圣盾\n替代攻击：将一张光辉爱心炸弹洗入你的牌库。"
 vainglorious-004-5: # Bot Mobile Loser
   flavour: Last-hits the creeps, the towers and somehow his own team.
   voice:
@@ -13724,8 +13724,8 @@ vainglorious-035: # Grumpjaw
     death: Tummy ache.
   zh:
     name: "暴躁颚"
-    base: "攻击激活：将一个单位堆叠在此单位之下。"
-    radiant: "攻击激活：将一个单位堆叠在此单位之下，并获得其属性值。"
+    base: "替代攻击：将一个单位堆叠在此单位之下。"
+    radiant: "替代攻击：将一个单位堆叠在此单位之下，并获得其属性值。"
 vainglorious-036: # Tanyay
   flavour: She gives gifts that bite back.
   voice:
@@ -14021,8 +14021,8 @@ vainglorious-063: # Kestrel
     death: Grounded.
   zh:
     name: "红隼"
-    base: "战吼：获得闪避，直到你的下个回合。\n攻击激活：对此纵列中的所有敌方单位和敌方英雄造成等同于其攻击力的伤害。"
-    radiant: "闪避\n攻击激活：对此纵列中的所有敌方单位和敌方英雄造成等同于其攻击力的伤害。"
+    base: "战吼：获得闪避，直到你的下个回合。\n替代攻击：对此纵列中的所有敌方单位和敌方英雄造成等同于其攻击力的伤害。"
+    radiant: "闪避\n替代攻击：对此纵列中的所有敌方单位和敌方英雄造成等同于其攻击力的伤害。"
 vainglorious-064: # Void Battery
   flavour: Plug it in and something dangerous comes out.
   voice:
@@ -15207,8 +15207,8 @@ vainglorious-172: # Crystal Miner
     death: Mine's tapped out.
   zh:
     name: "水晶矿工"
-    base: "战吼：市场现在出售Vainglorious卡牌。\n攻击激活：将{resources}张随机资源牌置入你的手牌。"
-    radiant: "战吼：市场现在出售Vainglorious卡牌。\n攻击激活：将{resources}张随机光辉资源牌置入你的手牌。"
+    base: "战吼：市场现在出售Vainglorious卡牌。\n替代攻击：将{resources}张随机资源牌置入你的手牌。"
+    radiant: "战吼：市场现在出售Vainglorious卡牌。\n替代攻击：将{resources}张随机光辉资源牌置入你的手牌。"
 vainglorious-173: # One Trick
   flavour: Ten thousand matches on a single pick, and she still reads the patch notes.
   voice:

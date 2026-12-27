@@ -89,6 +89,7 @@ export const TITLES: readonly TitleEntry[] = [
   { file: "cards/CardStates.tsx", expr: "folded.map((badge) => badge.words).join(listSeparator())", path: "sheet", why: "the +n of folded state badges; the inspect sheet spells every badge in words (StateNotes)" },
   { file: "cards/CardStates.tsx", expr: "t(PILE_WORDS)", path: "desktop-only", why: "a pile-depth button named by its aria-label; its tap opens the pile sheet" },
   { file: "cards/BoardMarks.tsx", expr: "t(\"Death\")", path: "printed", why: "the Death icon marks a Death ability whose text is printed in the card's rules text; the inspect sheet prints it" },
+  { file: "cards/BoardMarks.tsx", expr: "attacksLabel", path: "sheet", why: "the attacks left are the inspect sheet's own line (StateNotes prints face.attacks in the same words, R9659001)" },
   { file: "cards/BoardMarks.tsx", expr: "durabilityLabel", path: "sheet", why: "the Durability icon's count left is the keyword line's `Durability n` (R5236031), which the inspect sheet's face prints" },
   { file: "cards/MinionFace.tsx", expr: "wordsOf(keyword)", path: "sheet", why: "a keyword mark on the unit's face; the inspect sheet's face prints the keywords" },
   { file: "cards/MinionFace.tsx", expr: "folded.map(wordsOf).join(join)", path: "sheet", why: "the +n of a face that is not the board's own card (a preview or the inspect sheet), which prints the keywords in its rules text; the board's card opens FoldedKeywords instead" },
