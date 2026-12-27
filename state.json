@@ -38053,12 +38053,15 @@
         ],
         "building": [],
         "ends": "2026-12-27T14:26:09Z",
+        "lifted": true,
+        "lifted_at": "2026-12-27T14:34:59Z",
         "paths": [
           "crates/shared/README.md",
           "spec/09-architecture/9.5-matchmaking-lifecycle.md",
           "docs/architecture.md"
         ],
-        "since": "2026-12-27T12:26:09Z"
+        "since": "2026-12-27T12:26:09Z",
+        "why": "it waited 120 minutes behind #9484, #9634, #9642 and #9648, the most an item waits for files it shares (`hold_minutes`), so it is built anyway"
       },
       "forced": false,
       "handoff": {
