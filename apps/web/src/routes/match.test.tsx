@@ -47,7 +47,8 @@ import { pressBack } from "../test/history.ts";
 import { foldedReplaySteps } from "../test/replay.ts";
 import { signIn } from "../test/stubServer.ts";
 import { settle } from "../test/settle.ts";
-import { readSheet } from "../test/setup.ts";
+import { restoreWakeLock, stubWakeLock, type WakeLockStub } from "../test/wakeLock.ts";
+import { readSheet, resetVisibility, setVisibility } from "../test/setup.ts";
 import { expectSkeleton } from "../test/skeleton.ts";
 import { SKELETON_DELAY_MS } from "../skeleton/Skeleton.tsx";
 import { navTestid } from "./nav.tsx";
@@ -3183,5 +3184,92 @@ describe("R8940000 an online match's record", () => {
     render(<MatchRoute matchId="m-1" token="tok" socketFactory={socketFactory} />);
     attach({ view: baseView({ viewer: "p1", result: { winner: "p2", reason: "disconnect" } }) });
     expect(readPlayerStats()).toMatchObject({ games: 1, losses: 1 });
+  });
+});
+
+describe("R9562000 a live match keeps the phone's screen on", () => {
+  const OVER = baseView({ viewer: "p1", active: "p1", result: { winner: "p1", reason: "hero-death" } });
+  let lock: WakeLockStub;
+
+  beforeEach(() => {
+    lock = stubWakeLock();
+  });
+
+  afterEach(() => {
+    restoreWakeLock();
+    resetVisibility();
+  });
+
+  function mount(): () => void {
+    return render(<MatchRoute matchId="m-1" token="tok" socketFactory={socketFactory} />).unmount;
+  }
+  async function hideAndShow(): Promise<void> {
+    act(() => {
+      setVisibility("hidden");
+    });
+    act(() => {
+      setVisibility("visible");
+    });
+    await settle();
+  }
+  async function closedBy(code: number): Promise<void> {
+    act(() => {
+      live().onclose?.({ code, reason: "", wasClean: true });
+    });
+    await settle();
+  }
+
+  it("R9562000 a live match holds one lock until its result, and showing the page after it asks nothing", async () => {
+    mount();
+    await settle();
+    expect(lock.requests()).toBe(0);
+    attach();
+    pushView(baseView({ viewer: "p1", active: "p2" }));
+    await settle();
+    expect(lock.requests()).toBe(1);
+    expect(lock.live()).toBe(1);
+
+    await hideAndShow();
+    expect(lock.requests()).toBe(2);
+    expect(lock.live()).toBe(1);
+
+    pushView(OVER);
+    await settle();
+    expect(lock.live()).toBe(0);
+    await hideAndShow();
+    expect(lock.requests()).toBe(2);
+  });
+
+  it("R9562000 a refused socket or leaving the match releases the lock", async () => {
+    mount();
+    attach();
+    await settle();
+    expect(lock.live()).toBe(1);
+    await closedBy(FORBIDDEN_CLOSE);
+    expect(lock.live()).toBe(0);
+    cleanup();
+
+    const leave = mount();
+    attach();
+    await settle();
+    expect(lock.live()).toBe(1);
+    leave();
+    expect(lock.live()).toBe(0);
+    expect(lock.requests()).toBe(2);
+  });
+
+  it("R9562000 a seat taken by another device releases the lock, and Play here takes it back", async () => {
+    mount();
+    attach();
+    await settle();
+    await closedBy(SEAT_TAKEN_CLOSE_CODE);
+    expect(lock.live()).toBe(0);
+    await hideAndShow();
+    expect(lock.requests()).toBe(1);
+
+    fireEvent.click(screen.getByTestId("match-play-here"));
+    await settle();
+    expect(lock.requests()).toBe(2);
+    expect(lock.live()).toBe(1);
   });
 });

@@ -22,6 +22,7 @@ import ConnectionLine, { type ConnectionLineTestids } from "../game/ConnectionLi
 import { connectionWords, watchersWords } from "../game/connectionWords.ts";
 import { awaitsYou, installDevHandle, pollWhileVisible, remainingMs, viewDerivedState } from "../game/net.ts";
 import { readPlayLean } from "../game/playLean.ts";
+import { useScreenAwake } from "../game/screenAwake.ts";
 import { useRopeBuzz } from "../haptics/ropeBuzz.ts";
 import { formatNumber, formatSeconds, t, useLocale } from "../i18n/i18n.ts";
 import { Loading, SITE_NAME, ShellPanel, documentTitleFor } from "../main.tsx";
@@ -308,6 +309,8 @@ export function DuosRoute({ matchId, token }: { matchId: string; token: string }
   const atStake =
     view !== null && view.result === null && match.connection !== "closed" && match.connection !== "refused";
   const [leaving, setLeaving] = useLeaveGuard(atStake);
+  // R9562000: the phone stays lit while this tab plays the live game, as on a 1v1 board.
+  useScreenAwake(atStake && held);
 
   const refusedWith = match.connection === "refused" ? (match.error ?? "no reason given") : null;
   useEffect(() => {

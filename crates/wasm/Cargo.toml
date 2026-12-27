@@ -34,7 +34,7 @@ console_error_panic_hook = { workspace = true }
 # #4542: turns `jackioh-wasm-core`'s `duos` feature on in every test build, so `cargo test --workspace`
 # and `cargo clippy --workspace --all-targets` compile the real Duos bodies. Dev-dependency features never
 # reach the modules `scripts/build-wasm.sh` makes, so the shipped ones keep their stubs.
-# `crates/tools/tests/acceptance.rs` holds this line.
+# `crates/scans/tests/acceptance.rs` holds this line.
 jackioh-wasm-core = { path = "core", features = ["duos"] }
 
 [lints]

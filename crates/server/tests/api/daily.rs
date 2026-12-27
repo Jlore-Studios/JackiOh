@@ -39,7 +39,7 @@ use crate::support::common::{api, api_expect, real_decks, record_store_calls};
 use crate::support::deps::{
     TestAppOptions, add_user, call, json_request, record_logs, send as send_request, test_app_with,
 };
-use crate::support::engine::{TEST_GLITCH_VOID, fake_deck, install_test_cards};
+use crate::support::engine::{TEST_GLITCH_SWAP, TEST_GLITCH_VOID, fake_deck, install_test_cards};
 use crate::support::store::{
     Account, account, befriend, fail_on, fake, fake_lock, feed, from, q, record_calls, stop_failing,
 };
@@ -534,10 +534,14 @@ fn step_numbers(turn: &Value) -> Vec<i64> {
     steps.iter().map(|step| step["step"].as_i64().expect("a step's number")).collect()
 }
 
-/// The turn of whoever holds the move, ended at once.
+/// The turn of whoever holds the move, ended and played on until the other holds it: random decks can leave the
+/// mover a choice or another turn after the end of one, and one move then is not the whole turn (#9544).
 async fn end_turn(app: &Arc<App>, players: [&Account; 2], match_id: &str) {
-    let (seq, _) = log_head(app, match_id).await;
-    one_move(app, players, match_id, 500 + usize::try_from(seq).expect("a seq")).await;
+    let (mover, _) = holder(app, players, match_id).await;
+    while holder(app, players, match_id).await.0.id == mover.id {
+        let (seq, _) = log_head(app, match_id).await;
+        one_move(app, players, match_id, 500 + usize::try_from(seq).expect("a seq")).await;
+    }
 }
 
 #[tokio::test]
@@ -581,6 +585,49 @@ async fn r9238000_the_opponents_moves_since_the_players_last_are_shown_from_the_
     let (_, body) = opponent_turn(&app, second, &match_id, "").await;
     assert_eq!((&body["unseen"], &body["turn"]), (&Value::Null, &span), "{body}");
     assert_eq!(step_numbers(&body), (start..=end).collect::<Vec<i64>>(), "{body}");
+}
+
+/// R677: a swap inside the opponent's turn ends the page, and the next one is seen from the seat the player
+/// plays since.
+#[tokio::test]
+async fn r9238000_r677_the_opponents_turn_stops_at_a_glitch_swap_and_goes_on_from_the_new_seat() {
+    install_test_cards();
+    let (app, ada, bo) = two_friends().await;
+    let match_id = daily_game(&app, &ada, &bo, 3).await;
+    {
+        let mut data = fake_lock(&app).await;
+        let row = data.tables.matches.iter_mut().find(|row| row.id == match_id).expect("the match row");
+        row.decks = (fake_deck(&[TEST_GLITCH_SWAP]), fake_deck(&[TEST_GLITCH_SWAP]));
+    }
+    past_the_mulligan(&app, [&ada, &bo], &match_id).await;
+    let (first, second) = holder(&app, [&ada, &bo], &match_id).await;
+    let game = read(&app, first, &match_id).await;
+    let glitch = game["view"]["you"]["hand"]
+        .as_array()
+        .and_then(|hand| hand.iter().find(|card| card["defId"] == TEST_GLITCH_SWAP))
+        .and_then(|card| card["instanceId"].as_str())
+        .unwrap_or_else(|| panic!("the swap opens in hand: {game}"))
+        .to_string();
+    let before = read(&app, second, &match_id).await;
+    let start = before["seq"].as_i64().expect("a seq");
+    let play = json!({ "type": "play", "instanceId": glitch });
+    let (status, body) = send(&app, first, &match_id, start, "the-swap", play).await;
+    assert_eq!(status, 200, "{body}");
+    let after = read(&app, second, &match_id).await;
+    assert_eq!(after["seq"], start + 1, "{after}");
+    assert_ne!(before["view"]["viewer"], after["view"]["viewer"], "the swap moved the player: {after}");
+
+    let (status, body) = opponent_turn(&app, second, &match_id, "").await;
+    assert_eq!(status, 200, "{body}");
+    assert_eq!(body["unseen"], json!({ "from": start, "to": start + 1 }), "{body}");
+    assert_eq!(step_numbers(&body), vec![start], "{body}");
+    assert_eq!(body["steps"][0]["view"], before["view"]);
+    let (status, body) = opponent_turn(&app, second, &match_id, &format!("?from={}", start + 1)).await;
+    assert_eq!((status, step_numbers(&body)), (200, vec![start + 1]), "{body}");
+    assert_eq!(body["steps"][0]["view"], after["view"]);
+    let (status, body) = opponent_turn(&app, second, &match_id, &format!("?from={}", start + 2)).await;
+    assert_eq!((status, code_of(&body)), (400, "bad_request"), "{body}");
+    clear_overrides();
 }
 
 #[tokio::test]

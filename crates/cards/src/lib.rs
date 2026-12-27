@@ -81,6 +81,9 @@ pub use history::{
     snapshot_defs_at,
 };
 
+/// R9533000: the 10 highest adjusted win rates of the last two major lines, frozen.
+pub mod top_win_rates;
+
 /// R1367000: the card patch history as a card's stats window reads it, and R4675000: as each card's
 /// play versions.
 mod patch_history;

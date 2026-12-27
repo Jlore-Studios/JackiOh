@@ -18,6 +18,7 @@ import {
   readOwnedFullArt,
   resetOwnedFullArtForTests,
 } from "../cards/ownedFullArt.ts";
+import { resetProficiencySyncForTests } from "../cards/proficiencySync.ts";
 import AccountCosmeticTiles from "../collection/AccountCosmeticTiles.tsx";
 import { collectionTestid } from "../collection/collection.ts";
 import { jlorePillTestid } from "../economy/JlorePill.tsx";
@@ -122,6 +123,9 @@ beforeEach(() => {
 
 afterEach(() => {
   cleanup();
+  // #1969: the unmount leaves the proficiency sync's release on a timer, which can fire after this file's jsdom
+  // is gone and throw `window is not defined`.
+  resetProficiencySyncForTests();
   resetCosmeticsForTests();
   vi.unstubAllGlobals();
   vi.restoreAllMocks();

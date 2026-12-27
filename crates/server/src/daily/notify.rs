@@ -619,7 +619,7 @@ pub async fn sweep(app: &Arc<App>, now: i64) -> Result<Swept, ApiError> {
     for invite in &lapsed {
         let mut told = vec![invite.from_profile.as_str()];
         told.extend(invite.to_profile.as_deref());
-        push_social(app, &told).await;
+        push_social(app, &told);
     }
     for match_id in due {
         let settled = async {

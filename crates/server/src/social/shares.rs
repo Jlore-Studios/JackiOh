@@ -131,7 +131,7 @@ pub async fn unshare_replay(app: &Arc<App>, req: Req) -> ApiResult {
     tx.commit().await?;
     if removed {
         send_notification_gone(app, &friend_id, NotificationKind::ReplayShared, &match_id);
-        push_social(app, &[&friend_id]).await;
+        push_social(app, &[&friend_id]);
     }
     Ok(no_content())
 }

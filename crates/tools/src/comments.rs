@@ -23,13 +23,13 @@
 //! (`bot/`, `scripts/`, `e2e/`).
 //!
 //! The counters are lexers of their own, in plain Rust, not the tools above: the ratchet that reads the
-//! report (`tests/acceptance.rs`) runs in CI jobs that have no `node_modules`. They are exact for Rust and,
+//! report (`tests/tree.rs`) runs in CI jobs that have no `node_modules`. They are exact for Rust and,
 //! for TypeScript, but for JSX text, whose `//` or apostrophe a lexer cannot tell from code: the damage
 //! stops at the end of the line, and the count is the same on every run.
 //!
 //! **`report --lower-ceilings`** writes `crates/tools/comment-density.json`, each unit's ceiling in parts
 //! per million, rounded up, as the lower of the file's and the tree's, and refuses while any unit is above
-//! its ceiling. `tests/acceptance.rs` fails when a unit's density rises above its ceiling, so a change
+//! its ceiling. `tests/tree.rs` fails when a unit's density rises above its ceiling, so a change
 //! that lowers one lowers the ceiling to match and the file only goes down.
 
 use std::collections::{BTreeMap, BTreeSet};
