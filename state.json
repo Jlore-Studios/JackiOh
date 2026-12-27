@@ -36922,7 +36922,16 @@
       "failures": 0,
       "feedback_since": "2026-12-27T07:31:09Z",
       "issue": 9512,
-      "kind": "revise"
+      "kind": "revise",
+      "votes": {
+        "approvals": [],
+        "builder": "claude",
+        "built_by": "claude-8",
+        "rejections": [],
+        "reviews": [],
+        "sha": "0877e5d0ee1e12536d0e093f8c864b1e1f32ed51",
+        "tiers": {}
+      }
     }
   },
   "labels_synced": "b38e7fc47aa2afbe",
