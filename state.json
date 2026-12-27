@@ -38840,7 +38840,16 @@
       "failures": 0,
       "feedback_since": "2026-12-27T11:04:20Z",
       "issue": 9578,
-      "kind": "revise"
+      "kind": "revise",
+      "votes": {
+        "approvals": [],
+        "builder": "claude",
+        "built_by": "claude-8",
+        "rejections": [],
+        "reviews": [],
+        "sha": "f6055fca3aae6b244cf9288f1e646734199425d7",
+        "tiers": {}
+      }
     }
   },
   "labels_synced": "b38e7fc47aa2afbe",
