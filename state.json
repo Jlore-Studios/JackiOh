@@ -42272,6 +42272,9 @@
       "requested_by": "jgoetzmann-bot",
       "stop_requested": false,
       "suggestion": true
+    },
+    "9739": {
+      "suggestion": true
     }
   },
   "labels_synced": "b38e7fc47aa2afbe",
@@ -68732,13 +68735,6 @@
     ],
     "decided": [
       {
-        "at": "2026-11-23T23:07:45Z",
-        "number": 4644,
-        "title": "Patch: every condition hook is held to what its controller may see",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-11-23T23:07:53Z",
         "number": 4641,
         "title": "Patch: a static check that every game-playing e2e spec sets its seed",
@@ -70128,6 +70124,13 @@
         "at": "2026-12-27T23:13:27Z",
         "number": 9738,
         "title": "Patch: the AI counts the damage an empty deck is about to deal it, so it stops emptying its own deck while it is winning",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-27T23:13:37Z",
+        "number": 9739,
+        "title": "Patch: the AI keeps a Spell that would do nothing, instead of throwing it away to use up its mana",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
