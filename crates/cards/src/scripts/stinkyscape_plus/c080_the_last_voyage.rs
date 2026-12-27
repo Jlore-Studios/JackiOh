@@ -1,9 +1,12 @@
-//! S+ #80 The Last Voyage (SPEC §8.12 row S+ #80; §6.1, §6.3; R3539000–R3539002, R6216004, R7203020, R8846001, R1).
+//! S+ #80 No Turning Back, The Last Voyage until #9652 (SPEC §8.12 row S+ #80; §6.1, §6.3; R3539000–R3539002,
+//! R6216004, R7203020, R9652003, R9652010, R1).
 //! Since #6216 the blueprints are twenty and each launch takes the weakest Dormant one (R6216004);
 //! `script_before_6216` keeps the ten and the random launch, `script_before_7368` Cold Sun's (6)
 //! (R6510000, R7368001), `script_before_7203` the five each of (4) to (7) before #7203 gave eight hulls
-//! Stinkyscape+ pieces (R7203020). The three weakest, the first three to launch, come on
-//! loadouts (3), (2) and (1) lighter (R9131005); `script_before_9131` keeps (1) for each (R8846001).
+//! Stinkyscape+ pieces (R7203020). Every one comes on its full loadout (R9652010); the three weakest came
+//! (3), (2) and (1) lighter in `script_before_9652` (R9131005) and (1) each in `script_before_9131` (R8846001).
+//! R9652003: its cost hook asks the declared `steepCost` until its owner has launched the declared `launches`
+//! Starships this game (`launch_count`), and never of a Created copy.
 //! The board exile reaches Dormant cards (`exile_board`, R3539002) and spares only a card no effect
 //! reaches; ten of the twenty Terminus Starships are summoned holding fixed loadouts (`summon_starships`,
 //! R3539001), sealed against a launch by hand (R3539000). One free launch (R1852006) comes at once, and
@@ -502,7 +505,55 @@ fn voyage(
     }
 }
 
+/// R9652003: whether it is at its printed cost.
+fn at_printed_cost(state: &GameState, instance: &CardInstance, owner: PlayerId) -> bool {
+    is_created(instance) || launch_count(state, owner) >= param(&args_of(state, instance), "launches")
+}
+
+fn args_of<'a>(state: &'a GameState, instance: &'a CardInstance) -> HookArgs<'a> {
+    HookArgs { state, self_: instance, radiant: instance.radiant }
+}
+
+/// R9652003: `steepCost` in the hand, or a graveyard it can be played from, until then.
+fn steep_cost() -> CostHook {
+    cost_hook(|CostArgs { state, instance }| {
+        let printed = query_cost(def_of(Some(state), ID));
+        let at = &instance.zone;
+        let for_play = matches!(at, Zone::Hand { .. })
+            || (matches!(at, Zone::Graveyard { .. }) && playable_from_graveyard(state, instance));
+        if !for_play || at_printed_cost(state, instance, at.player()) {
+            return printed;
+        }
+        param(&args_of(state, instance), "steepCost")
+    })
+}
+
+/// R9023000: the launches it still asks for; a Created copy asks for none.
+fn launches_shown() -> PreviewHook {
+    crate::live_counts::in_hand(|ctx| {
+        (!is_created(ctx.self_)).then(|| {
+            crate::live_counts::of_goal(
+                "you've launched",
+                launch_count(ctx.state, ctx.controller),
+                param(ctx, "launches"),
+            )
+        })
+    })
+}
+
 pub fn script() -> CardScripts {
+    let priced = |face: Script| Script {
+        cost: Some(steep_cost()),
+        static_flags: Some(StaticFlags { counts_launches: Some(true), ..StaticFlags::default() }),
+        preview: Some(launches_shown()),
+        ..face
+    };
+    let CardScripts { base, radiant } = script_before_8846();
+    CardScripts { base: priced(base), radiant: priced(radiant) }
+}
+
+/// R767000: before #9652, the first three to launch weakened (R9131005), at its printed cost.
+pub fn script_before_9652() -> CardScripts {
     CardScripts {
         // R5482002: the base face launches one now and one at the start of each of its caster's turns;
         // R6216004: of the twenty, the weakest each time.
@@ -549,7 +600,7 @@ pub fn script_before_9131() -> CardScripts {
     }
 }
 
-/// R767000: before #8846.
+/// R767000: before #8846; since #9652 its Cry again (R9652010).
 pub fn script_before_8846() -> CardScripts {
     CardScripts {
         base: voyage(false, true, true, Launches::StartOfTurn, blueprints, true),
@@ -780,10 +831,11 @@ mod tests {
     use super::{
         BADGE, BADGE_V0_6_9G, BADGE_WEAKEST, BADGE_WEAKEST_START, ID, LIGHTER_LOADOUTS, LOADOUTS_2_LIGHTER,
         LOADOUTS_3_LIGHTER, TERMINUS_STARSHIPS, TERMINUS_STARSHIPS_BEFORE_6216, TERMINUS_STARSHIPS_BEFORE_7203,
-        blueprints, script_before_5482, script_before_5691, script_before_6216, script_before_7203, script_before_8846,
-        script_before_9131, script_v0_6_6h, script_v0_6_9n, script_v0_6_13h,
+        blueprints, hull_ids, script_before_5482, script_before_5691, script_before_6216, script_before_7203,
+        script_before_8846, script_before_9131, script_before_9652, script_v0_6_6h, script_v0_6_9n, script_v0_6_13h,
     };
     use crate::testing::*;
+    use jackioh_engine::effects::{SummonStarshipsArgs, launch_random_starship, summon_starships};
 
     const VOYAGE: &str = ID;
 
@@ -971,7 +1023,11 @@ mod tests {
     }
 
     #[test]
-    fn r9131005_the_three_weakest_come_3_2_and_1_lighter_and_launch_in_that_order() {
+    fn r9131005_r767000_the_script_kept_before_9652s_three_weakest_come_3_2_and_1_lighter_and_launch_in_that_order() {
+        crate::under_kept(ID, script_before_9652(), three_weakest_3_2_and_1_lighter);
+    }
+
+    fn three_weakest_3_2_and_1_lighter() {
         for radiant in [false, true] {
             let (mut s, ..) = voyaging(radiant);
             s.play(VOYAGE, json!({}));
@@ -1042,15 +1098,81 @@ mod tests {
         }
     }
 
+    fn all_on_full_loadouts() {
+        for radiant in [false, true] {
+            let (mut s, ..) = voyaging(radiant);
+            s.play(VOYAGE, json!({}));
+            let fleet = ships(&s);
+            assert_eq!(fleet.len(), 10);
+            for ship in &fleet {
+                assert_eq!(held(ship), loadout_in(&TERMINUS_STARSHIPS, &s, ship));
+            }
+        }
+    }
+
+    #[test]
+    fn r9652010_every_one_comes_on_its_full_loadout() {
+        all_on_full_loadouts();
+    }
+
     #[test]
     fn r8846001_r767000_the_script_kept_for_before_8846_summons_every_one_on_its_full_loadout() {
-        crate::under_kept(ID, script_before_8846(), || {
-            let (mut s, ..) = voyaging(false);
-            s.play(VOYAGE, json!({}));
-            for ship in ships(&s) {
-                assert_eq!(held(&ship), loadout_in(&TERMINUS_STARSHIPS, &s, &ship));
-            }
-        });
+        crate::under_kept(ID, script_before_8846(), all_on_full_loadouts);
+    }
+
+    const PRINTED: i32 = 5;
+    const STEEP: i32 = 10;
+
+    fn cost_in_hand(s: &Scenario) -> i32 {
+        let card = s.hand(P1).into_iter().find(|card| card.def_id == ID).expect("in hand");
+        jackioh_engine::mana::effective_cost(s.state(), &card, Default::default())
+    }
+
+    /// p1's Dormant Starship launched by hand each time, at 0 launches, 1 and 2.
+    #[test]
+    fn r9652003_it_costs_10_until_you_have_launched_two_starships() {
+        for radiant in [false, true] {
+            let (mut s, _, _, _, ship, ..) = voyaging(radiant);
+            assert_eq!(cost_in_hand(&s), STEEP);
+            s.activate(ship.as_str(), json!({ "ability": STARSHIP_LAUNCH_ABILITY }));
+            assert_eq!(launch_count(s.state(), P1), 1);
+            assert_eq!(cost_in_hand(&s), STEEP, "one launch is not two");
+            run_as(&mut s, summon_starships(SummonStarshipsArgs {
+                blueprints: blueprints(),
+                count: 1,
+                ..SummonStarshipsArgs::default()
+            }), P2);
+            run_as(&mut s, launch_random_starship(json_as(json!({ "hulls": hull_ids() }))), P2);
+            assert_eq!((launch_count(s.state(), P2), cost_in_hand(&s)), (1, STEEP), "the opponent's count for them");
+            run_as(&mut s, summon_starships(SummonStarshipsArgs {
+                blueprints: blueprints(),
+                count: 1,
+                ..SummonStarshipsArgs::default()
+            }), P1);
+            run_as(&mut s, launch_random_starship(json_as(json!({ "hulls": hull_ids() }))), P1);
+            assert_eq!((launch_count(s.state(), P1), cost_in_hand(&s)), (2, PRINTED));
+        }
+    }
+
+    #[test]
+    fn r9652003_a_created_one_costs_its_printed_5() {
+        let (mut s, ..) = voyaging(false);
+        run_as(&mut s, jackioh_engine::effects::add_to_hand(json_as(json!({ "defId": ID }))), P1);
+        let costs: Vec<i32> = s
+            .hand(P1)
+            .iter()
+            .filter(|card| card.def_id == ID)
+            .map(|card| jackioh_engine::mana::effective_cost(s.state(), card, Default::default()))
+            .collect();
+        assert_eq!(costs, [STEEP, PRINTED]);
+    }
+
+    /// R9652003: a game no card counts launches in keeps no count, so its state hashes as before.
+    #[test]
+    fn r9652003_a_game_without_it_counts_no_launches() {
+        let (mut s, ship) = built_starship("voyage", json!([{ "def": AP_ROUNDS, "lane": 2 }]), json!({ "mana": 10 }), json!({}));
+        s.activate(ship.as_str(), json!({ "ability": STARSHIP_LAUNCH_ABILITY }));
+        assert_eq!(s.state().players.p1.launches, None);
     }
 
     /// R767000, R7203020: from #6216 until #7203 the twenty were five each of (4) to (7), the same hulls as now,

@@ -1168,7 +1168,7 @@ pub const ACTIVATION_LINE_WAIVED: &[(&str, &str)] = &[
     ),
     (
         "vainglorious-097-2",
-        "token summoned onto the field only (VG #97 Deathstalker Dario's eternal hunt), never played from a hand (R7997005)",
+        "token that reaches a hand only from VG #81 The Mimicked Otherworld; the sweep deals no token, so no sweep flag can list it (R7997005)",
     ),
     (
         "vainglorious-109",
@@ -1632,8 +1632,8 @@ pub struct EvalWeights {
     pub market_credit: f64,
     /// R458: per rest-of-game start-of-turn effect a side holds (`ModifierKind::StartOfTurnEffect`:
     /// Classic+ #52's card each turn, Call to Chaos's eternal cast, R1241), an annuity paid at each of
-    /// its holder's turn starts. Each pays its holder but VG #97's hunt, a MOUSE a turn for the enemy. In a
-    /// decision its turns left count instead (R9020000, `evaluate::held_effects_worth`).
+    /// its holder's turn starts, and each pays its holder. In a decision its turns left count instead
+    /// (R9020000, `evaluate::held_effects_worth`).
     pub start_of_turn_effect: f64,
     /// R848, R849: what a side's closest held alternative win (`ModifierKind::AltWin`) is worth at its
     /// threshold. It counts the square of the progress toward it (`alt_win_progress`), so the last
@@ -1879,9 +1879,6 @@ pub const AI_CHAIN_LAST_CARDS: [(&str, &str); 3] = [
 /// a firing without a root price counts (R9127000).
 pub const AI_HELD_EFFECT_FLAT_FIRINGS: f64 = 2.0;
 
-/// R9020000: the cards whose held effect keeps its flat worth in a decision: VG #97's hunt, held by the enemy.
-pub const AI_FLAT_HELD_EFFECTS: [&str; 1] = ["vainglorious-097"];
-
 /// R9131020: VG #190 Deal with the Devil, whose deals taken `EvalWeights::deal_taken` prices.
 pub const AI_DEAL_CARD: &str = "vainglorious-190";
 
@@ -1943,10 +1940,6 @@ pub const HELD_EFFECT_WAIVED: &[(&str, &str)] = &[
         "both players hold its effect (AI_UNPRICED_HELD_EFFECTS)",
     ),
     ("traininggrounds-039", HELD_EFFECT_ONE_ROLL),
-    (
-        "vainglorious-097",
-        "its hunt keeps its flat worth (AI_FLAT_HELD_EFFECTS, R7997002)",
-    ),
 ];
 
 /// R9020000: S+ #82 Endless Expedition, whose held effect fires at every other turn (R5888000).
@@ -2542,7 +2535,6 @@ pub const DISCOUNT_WAIVED: &[(&str, &str)] = &[
          the play), and Hard casts it on an open turn on both faces: vg_k.rs's scene (R7988001)",
     ),
     ("vainglorious-109", DISCOUNT_OFF_PLAY),
-    ("vainglorious-124", DISCOUNT_UNFOUND),
     ("vainglorious-136", DISCOUNT_UNFOUND),
     (
         "vainglorious-139",
@@ -5485,8 +5477,8 @@ mod tests {
         assert_eq!(reason(CLEAR_WAIVED, "vainglorious-193"), Some(CLEAR_VG_193));
         assert!(
             reason(ACTIVATION_LINE_WAIVED, "vainglorious-097-2")
-                .is_some_and(|reason| reason.starts_with("token summoned onto the field only")),
-            "build-a-companion is waived as the token the eternal hunt summons"
+                .is_some_and(|reason| reason.starts_with("token that reaches a hand only from VG #81")),
+            "Mimicked Deathstalker is waived as the Otherworld's other tokens are"
         );
     }
 

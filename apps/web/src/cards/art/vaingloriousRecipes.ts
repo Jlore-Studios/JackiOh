@@ -164,9 +164,9 @@ export const VAINGLORIOUS_SCENE_CARDS: readonly (readonly [string, VgTemplate, V
   ["vainglorious-096", "field", "mythic", { prop: "cog" }], // Hero's Journey
   ["vainglorious-096-1", "hero", "mythic", { prop: "beast" }], // The Last Hero
   ["vainglorious-096-2", "hero", "mythic", { prop: "beast" }], // Heir of the Last Light
-  ["vainglorious-097", "hero", "legendary", { prop: "beast" }], // Deathstalker Dario
+  ["vainglorious-097", "hero", "legendary", { prop: "beast" }], // Apex Predator Dario
   ["vainglorious-097-1", "hero", "legendary", { prop: "beast" }], // MOUSE
-  ["vainglorious-097-2", "field", "legendary", { prop: "cog" }], // build-a-companion
+  ["vainglorious-097-2", "field", "mythic", { prop: "beast" }], // Mimicked Deathstalker
   ["vainglorious-098", "spell", "legendary", { prop: "portal" }], // ICE
   ["vainglorious-099", "spell", "plain", { prop: "portal" }], // Glory
   ["vainglorious-100", "hero", "plain", { prop: "soldier" }], // Street Magician
@@ -193,6 +193,7 @@ export const VAINGLORIOUS_SCENE_CARDS: readonly (readonly [string, VgTemplate, V
   ["vainglorious-121", "field", "plain", { prop: "cog" }], // Cull
   ["vainglorious-122", "hero", "plain", { prop: "soldier" }], // Questing Adventurer
   ["vainglorious-123", "hero", "plain", { prop: "soldier" }], // Commander of the Guard
+  ["vainglorious-123-1", "hero", "plain", { prop: "soldier" }], // Guard Protector
   ["vainglorious-124", "hero", "plain", { prop: "soldier" }], // Songbird
   ["vainglorious-125", "hero", "plain", { prop: "soldier" }], // Blackfeather
   ["vainglorious-126", "field", "plain", { prop: "cog" }], // Entrench

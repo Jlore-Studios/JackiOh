@@ -212,6 +212,7 @@ const VAINGLORIOUS_REDRAWS: Readonly<Record<string, number>> = {
   "vainglorious-107": 1,
   "vainglorious-112": 1,
   "vainglorious-118": 1,
+  "vainglorious-123-1": 1,
   "vainglorious-132": 1,
   "vainglorious-141": 1,
   "vainglorious-151": 1,

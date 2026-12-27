@@ -1,4 +1,4 @@
-// R3350000: Stinkyscape+ #80 The Last Voyage (`stinkyscapeplus-080`)'s diorama: the nebulae and the galaxy at the back, the rift
+// R3350000: Stinkyscape+ #80 No Turning Back (`stinkyscapeplus-080`)'s diorama: the nebulae and the galaxy at the back, the rift
 // breathing, the probe floating on its way, the wreckage of those before it bent aside, the gate it sails for, the comets
 // and the light, and the motes falling one after another in front.
 

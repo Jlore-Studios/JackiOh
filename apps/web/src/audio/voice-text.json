@@ -7772,6 +7772,11 @@
       "attack": "Forward, march!",
       "death": "Hold them, lads."
     },
+    "vainglorious-123-1": {
+      "play": "Behind my shield!",
+      "attack": "Shields, forward!",
+      "death": "Line broken."
+    },
     "vainglorious-124": {
       "play": "Tweet tweet!",
       "attack": "Shrill note!",

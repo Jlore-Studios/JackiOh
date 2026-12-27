@@ -10,7 +10,7 @@ use std::sync::{Arc, LazyLock, OnceLock};
 
 use indexmap::{IndexMap, IndexSet};
 use jackioh_engine::catalog::IdHash;
-use jackioh_engine::config::{EARLIER_MAX_MANA, WIN_RATE_RECORD_MIN_GAMES};
+use jackioh_engine::config::{EARLIER_MAX_MANA, EARLIER_STARSHIP_LAUNCH_COST, WIN_RATE_RECORD_MIN_GAMES};
 use jackioh_engine::effects::{
     SummonFittingArgs, cards_in_card_scope, discover_number, set_cost_mod, set_number, summon_fitting,
 };
@@ -3587,7 +3587,7 @@ pub static KEPT_SCRIPTS: &[KeptScript] = &[
     (
         crate::scripts::vainglorious::c124_songbird::ID,
         "fragment:standard-categories-for-what-a-buff-a-nerf-and-ky-s-constant",
-        crate::scripts::vainglorious::c124_songbird::script_before_9131,
+        crate::before_9652::songbird_before_9131,
     ),
     (
         crate::scripts::vainglorious::c185_armory::ID,
@@ -3614,7 +3614,7 @@ pub static KEPT_SCRIPTS: &[KeptScript] = &[
     (
         crate::scripts::vainglorious::c124_songbird::ID,
         "v0.9.0b",
-        crate::scripts::vainglorious::c124_songbird::script_before_9131,
+        crate::before_9652::songbird_before_9131,
     ),
     (
         crate::scripts::classic::c020_the_power_to_punish::ID,
@@ -3794,7 +3794,7 @@ pub static KEPT_SCRIPTS: &[KeptScript] = &[
     (
         crate::scripts::vainglorious::c124_songbird::ID,
         "fragment:vainglorious-balance-changes-iv",
-        crate::scripts::vainglorious::c124_songbird::script_before_9131,
+        crate::before_9652::songbird_before_9131,
     ),
     (
         crate::scripts::vainglorious::c126_entrench::ID,
@@ -4418,6 +4418,99 @@ pub static KEPT_SCRIPTS: &[KeptScript] = &[
         "fragment:a-card-with-something-fused-into-it-still-counts-as-itself",
         heros_journey_before_9455,
     ),
+    // R9652000 to R9652010: #9652.
+    (
+        crate::scripts::stinkyscape_plus::c080_the_last_voyage::ID,
+        DISCIPLE_REWORK_KEY,
+        crate::scripts::stinkyscape_plus::c080_the_last_voyage::script_before_9652,
+    ),
+    (
+        crate::scripts::felinors_vs_humans::c082_the_last_meow::ID,
+        DISCIPLE_REWORK_KEY,
+        crate::scripts::felinors_vs_humans::c082_the_last_meow::script_before_9652,
+    ),
+    (
+        crate::scripts::vainglorious::c081_the_mimicked_otherworld::ID,
+        DISCIPLE_REWORK_KEY,
+        crate::scripts::vainglorious::c081_the_mimicked_otherworld::script_before_9652,
+    ),
+    // Through v0.9.5k it declared `humanCost` alone (R8854000).
+    (
+        crate::scripts::vainglorious::c097_2_mimicked_deathstalker::ID,
+        "v0.9.5k",
+        crate::scripts::vainglorious::c097_2_mimicked_deathstalker::script_before_9652,
+    ),
+    (
+        crate::scripts::vainglorious::c097_2_mimicked_deathstalker::ID,
+        DISCIPLE_REWORK_KEY,
+        crate::scripts::vainglorious::c097_2_mimicked_deathstalker::script_before_9652,
+    ),
+    (
+        crate::scripts::vainglorious::c091_coronation::ID,
+        DISCIPLE_REWORK_KEY,
+        crate::before_9652::coronation,
+    ),
+    (
+        crate::scripts::vainglorious::c096_heros_journey::ID,
+        DISCIPLE_REWORK_KEY,
+        crate::before_9652::heros_journey,
+    ),
+    (
+        crate::scripts::vainglorious::c096_2_heir_of_the_last_light::ID,
+        DISCIPLE_REWORK_KEY,
+        crate::before_9652::heir_of_the_last_light,
+    ),
+    // Through v0.9.0b these four declared no number; the scripts read them with `param_or`.
+    (
+        crate::scripts::vainglorious::c097_deathstalker_dario::ID,
+        "v0.9.0b",
+        crate::before_9652::deathstalker_dario,
+    ),
+    (
+        crate::scripts::vainglorious::c097_deathstalker_dario::ID,
+        DISCIPLE_REWORK_KEY,
+        crate::before_9652::deathstalker_dario,
+    ),
+    (
+        crate::scripts::vainglorious::c107_professors_pet::ID,
+        "v0.9.0b",
+        crate::before_9652::professors_pet,
+    ),
+    (
+        crate::scripts::vainglorious::c107_professors_pet::ID,
+        DISCIPLE_REWORK_KEY,
+        crate::before_9652::professors_pet,
+    ),
+    (
+        crate::scripts::vainglorious::c123_commander_of_the_guard::ID,
+        "v0.9.0b",
+        crate::before_9652::commander_of_the_guard,
+    ),
+    (
+        crate::scripts::vainglorious::c123_commander_of_the_guard::ID,
+        DISCIPLE_REWORK_KEY,
+        crate::before_9652::commander_of_the_guard,
+    ),
+    (
+        crate::scripts::vainglorious::c124_songbird::ID,
+        DISCIPLE_REWORK_KEY,
+        crate::before_9652::songbird,
+    ),
+    (
+        crate::scripts::vainglorious::c178_manor_attendant::ID,
+        "v0.9.0b",
+        crate::before_9652::manor_attendant,
+    ),
+    (
+        crate::scripts::vainglorious::c178_manor_attendant::ID,
+        DISCIPLE_REWORK_KEY,
+        crate::before_9652::manor_attendant,
+    ),
+    (
+        crate::scripts::vainglorious::c179_miho_main::ID,
+        DISCIPLE_REWORK_KEY,
+        crate::before_9652::miho_main,
+    ),
 ];
 
 /// R9456000, R767000: the fragment since which six cards read a permanent's cost, not the price paid.
@@ -4559,7 +4652,7 @@ pub(crate) fn frozen_through_time_before_9455() -> CardScripts {
 }
 
 pub(crate) fn heros_journey_before_9455() -> CardScripts {
-    passing_by_fused_plays(crate::scripts::vainglorious::c096_heros_journey::script())
+    passing_by_fused_plays(crate::before_9652::heros_journey())
 }
 
 /// R767000, R8974001: VG #121 before #8974, a kill paying whoever controls the killer now, so a dead token's
@@ -4596,6 +4689,16 @@ const FIVE_MANA_KEY: &str = "fragment:mana-and-value-rebalance";
 /// R9280000: whether `version` ran before `FIVE_MANA_KEY`'s fragment.
 fn four_mana_at(version: &str) -> bool {
     ran_before(FIVE_MANA_KEY, version)
+}
+
+/// R9652000, R767000: issue #9652's fragment, a Starship's launch costing `STARSHIP_LAUNCH_COST` from it. The
+/// launch is the engine's, so a version before it folds under a catalog at `EARLIER_STARSHIP_LAUNCH_COST`
+/// (`ShippedCatalog::with_launch_cost`).
+const DISCIPLE_REWORK_KEY: &str = "fragment:disciple-rework-and-terminus-touches";
+
+/// R9652000: whether `version` ran before `DISCIPLE_REWORK_KEY`'s fragment.
+fn launches_cost_4_at(version: &str) -> bool {
+    ran_before(DISCIPLE_REWORK_KEY, version)
 }
 
 /// Whether `version` is the one a kept key stands for or an older one.
@@ -5911,6 +6014,9 @@ fn build(at: usize) -> ShippedCatalog {
     }
     if four_mana_at(&delta.version) {
         shipped = shipped.with_mana_cap(EARLIER_MAX_MANA);
+    }
+    if launches_cost_4_at(&delta.version) {
+        shipped = shipped.with_launch_cost(EARLIER_STARSHIP_LAUNCH_COST);
     }
     match card_lists_at(&delta.version) {
         Some(lists) => shipped.with_card_lists(lists.clone()),
@@ -8689,6 +8795,55 @@ mod tests {
             })
         };
         assert_eq!((most(Some(older)), most(None)), (EARLIER_MAX_MANA, MAX_MANA));
+    }
+
+    #[test]
+    fn r9652000_r767000_games_before_it_launch_a_starship_for_4() {
+        use crate::testing::*;
+        use jackioh_engine::config::STARSHIP_LAUNCH_COST;
+        crate::register_all();
+        let last = resolve_kept_key(DISCIPLE_REWORK_KEY, &HISTORY.order, &HISTORY.fragments)
+            .expect("the key stands for a version");
+        for (at, version) in HISTORY.order.iter().enumerate() {
+            assert_eq!(launches_cost_4_at(version), at <= last, "{version}");
+        }
+        let older = catalog_at(&HISTORY.order[last]).expect("a carried version");
+        let asked = |catalog: Option<&'static ShippedCatalog>| {
+            jackioh_engine::with_shipped(catalog, || {
+                let s = crate::scenario(json!({ "p1": {}, "p2": {} }));
+                jackioh_engine::prelude::launch_cost(s.state(), P1)
+            })
+        };
+        assert_eq!(
+            (asked(Some(older)), asked(None)),
+            (EARLIER_STARSHIP_LAUNCH_COST, STARSHIP_LAUNCH_COST)
+        );
+        assert_eq!((EARLIER_STARSHIP_LAUNCH_COST, STARSHIP_LAUNCH_COST), (4, 3));
+    }
+
+    /// R9652001: every card issue #9652 rewrote folds the version before it under its script of then.
+    #[test]
+    fn r9652001_r767000_games_before_it_fold_the_disciples_under_their_kept_scripts() {
+        let order = &HISTORY.order;
+        let last = resolve_kept_key(DISCIPLE_REWORK_KEY, order, &HISTORY.fragments)
+            .expect("the key stands for a version");
+        let kept: Vec<(usize, &str)> = KEPT_SCRIPTS
+            .iter()
+            .enumerate()
+            .filter(|(_, row)| row.1 == DISCIPLE_REWORK_KEY)
+            .map(|(at, row)| (at, row.0))
+            .collect();
+        assert_eq!(kept.len(), 13);
+        for (at, id) in kept {
+            assert_eq!(kept_row(&order[last], id), Some(at), "{id}");
+            for version in &order[last + 1..] {
+                assert_ne!(
+                    kept_row(version, id),
+                    Some(at),
+                    "{id}: {version} runs the build's script"
+                );
+            }
+        }
     }
 
     /// R767000, R4779000, R5966000: #5888's and #5966's fragments both keep each Drone Assembler. While
