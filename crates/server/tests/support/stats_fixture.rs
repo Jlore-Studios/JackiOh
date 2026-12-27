@@ -5,6 +5,7 @@ use std::sync::atomic::{AtomicIsize, Ordering};
 
 use indexmap::IndexMap;
 use jackioh_engine::config::SWING_TURN_BUCKETS;
+use jackioh_engine::wire::SetName;
 use jackioh_engine::wire::stats::{
     ACTIVATED_NEVER_KEY, ActivatedTally, CardChoices, CardStats, CardTotal, FaceCount, FaceTally, GAME_MODES,
     GAME_SOURCES, GameMode, GameSource, GameTotal, OfferTally, PILOTS, Pilot, RecordsKey, StatsTotals,
@@ -74,6 +75,13 @@ unsafe impl GlobalAlloc for Counted {
 
 #[global_allocator]
 static COUNTED: Counted = Counted;
+
+/// The cards a game record can name: the catalog's, less the Battlegrounds set, which no deck, pool or
+/// statistic of the card game reaches (R9249052).
+pub fn recorded_cards() -> Vec<String> {
+    let defs = jackioh_cards::CATALOG.values();
+    defs.filter(|def| def.set != SetName::Battlegrounds).map(|def| def.id.clone()).collect()
+}
 
 /// Production's 28 patches and a few more, for about its 620k card totals.
 pub const FIXTURE_VERSIONS: usize = 32;

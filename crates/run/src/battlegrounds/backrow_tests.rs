@@ -377,8 +377,8 @@ fn r9254003_shadowstep_and_insurance_fraud_pay_after_the_fight() {
     assert_eq!((hand[0].attack, hand[0].radiant), (0, false), "a plain copy");
     assert_eq!(
         lobby.seat(0).gold,
-        crate::config::BG_GOLD_START + 1 + 2,
-        "one for each that died"
+        crate::config::BG_GOLD_START + 1 + 3,
+        "one for each death: 𓃠 has Reborn"
     );
     assert!(
         lobby.seat(0).backrow.iter().flatten().next().is_none(),
@@ -417,8 +417,13 @@ fn r9254003_insurance_fraud_pays_on_a_loss_alone_and_four_at_most() {
             lobby.field(1, "bg-spikey-steven", 1);
         } else {
             for lane in 1..=5 {
-                let id = ["bg-spikey-steven", "bg-felinorsvshumans-084"][lane as usize % 2];
-                lobby.field(0, id, lane);
+                // Two of each at most: a third would fuse them.
+                let ids = [
+                    "bg-spikey-steven",
+                    "bg-felinorsvshumans-084",
+                    "bg-personal-trainer",
+                ];
+                lobby.field(0, ids[lane as usize % 3], lane);
             }
             lobby.field_strong(1);
         }

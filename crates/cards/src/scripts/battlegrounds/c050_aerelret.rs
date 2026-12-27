@@ -11,7 +11,7 @@ const PARAGON_MK1: &str = "stinkyscape-072";
 
 /// The catalog's declared chance; the engine reads the card's own `chance` over it as it rolls (R386).
 fn declared_chance(radiant: bool) -> i32 {
-    let params = def_of(None, ID)
+    let params = crate::card_def(ID)
         .params
         .iter()
         .flatten()

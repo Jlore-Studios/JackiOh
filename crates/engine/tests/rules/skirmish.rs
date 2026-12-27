@@ -292,8 +292,8 @@ fn r9253001_burn_ticks_for_the_side_named_and_no_other() {
 
 #[test]
 fn r9254000_a_skirmish_casts_a_spell_for_a_side() {
-    let mut state = board("r9254000");
     register_spell_verb_fixtures();
+    let mut state = board("r9254000");
     let unit = put_at(&mut state, &grunt().id, unit_slot(P1, 3));
     let before = hash_state(&state);
     assert!(cast(&mut state, P2, &ping.id, false).is_err(), "not a skirmish");

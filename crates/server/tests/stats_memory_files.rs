@@ -22,7 +22,7 @@ use jackioh_server::env::DEV_TOTALS_URL;
 use tower::ServiceExt;
 
 use support::stats_fixture::{
-    FIXTURE_MIN_CARD_TOTALS, FIXTURE_VERSIONS, fixture, held, mib, peak, reset_peak, resident,
+    FIXTURE_MIN_CARD_TOTALS, FIXTURE_VERSIONS, fixture, held, mib, peak, recorded_cards, reset_peak, resident,
 };
 use support::test_app::{TEST_CATALOG_VERSION, TestAppOptions, test_app, test_app_with};
 
@@ -77,7 +77,7 @@ async fn r8340003_the_play_versions_load_off_the_files_stays_under_its_budget_an
         "patches.json lists {FIXTURE_VERSIONS} versions to the catalog's"
     );
     let kept: Vec<String> = versions[current + 1 - FILES_VERSIONS..=current].to_vec();
-    let cards: Vec<String> = jackioh_cards::CATALOG_IDS.clone();
+    let cards: Vec<String> = recorded_cards();
 
     // The store's answers, with no token or choices.
     let mut answers = Vec::new();

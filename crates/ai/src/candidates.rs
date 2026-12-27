@@ -1222,6 +1222,7 @@ const SUPPORT_PHRASES: &[&str] = &[
     "give a unit ",
     "give a friendly unit ",
     "give a random friendly unit ",
+    "random friendly units ",
     "give a non-cn permanent ",
     "give all units ",
     "give each that's a unit ",

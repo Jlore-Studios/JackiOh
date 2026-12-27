@@ -546,8 +546,12 @@ fn bg6_every_tavern_spell_can_be_cast_and_says_when_it_cannot() {
         }
         let in_shop = lobby.content.spells[id].rules.iter().any(|rule| rule.in_shop);
         let shown = in_shop.then(|| std::mem::take(&mut lobby.seat_mut(0).shop.units));
+        let refusal = lobby.refused(0, cast(None));
+        if let Some(units) = shown {
+            lobby.seat_mut(0).shop.units = units;
+        }
         assert_eq!(
-            lobby.refused(0, cast(None)),
+            refusal,
             if in_shop {
                 "The shop has no Unit to use this on."
             } else {
@@ -556,14 +560,8 @@ fn bg6_every_tavern_spell_can_be_cast_and_says_when_it_cannot() {
             "{id}"
         );
         let unit = lobby.field(0, "bg-duplicating-felinors", 1);
-        let (unit, other) = match shown {
-            Some(units) => {
-                let first = units[0].uid;
-                lobby.seat_mut(0).shop.units = units;
-                (first, unit)
-            }
-            None => (unit, lobby.seat(0).shop.units[0].uid),
-        };
+        let first = lobby.seat(0).shop.units[0].uid;
+        let (unit, other) = if in_shop { (first, unit) } else { (unit, first) };
         assert_eq!(lobby.refused(0, cast(None)), "Choose a Unit first.", "{id}");
         assert_eq!(
             lobby.refused(0, cast(Some(other))),
@@ -685,7 +683,9 @@ fn r9254005_cries_and_ends_of_turn_trigger_again() {
         set(&mut lobby, "bg-joint-filing", radiant);
         let cluster = lobby.give(0, "bg-plagiarized-compute-cluster");
         lobby.play(0, cluster, 2, None);
-        let bodies = [1, 3, 5].map(|lane| lobby.field(0, BODY, lane));
+        // Three of one Unit would fuse.
+        let bodies = [(1, BODY), (3, BODY), (5, "bg-felinorsvshumans-084")];
+        let bodies = bodies.map(|(lane, id)| lobby.field(0, id, lane));
         lobby.end();
         let total: i32 = bodies.iter().map(|uid| lobby.card(0, *uid).attack).sum();
         assert_eq!(total, 2 * times, "2 Units each time");
@@ -702,7 +702,6 @@ fn r9254005_cries_and_ends_of_turn_trigger_again() {
 fn r9254006_a_unit_wears_one_top_hat() {
     let mut lobby = rich("top hat");
     lobby.seat_mut(0).tier = BG_TIER_MAX;
-    lobby.seat_mut(0).health = 40;
     let unit = lobby.field(0, BODY, 1);
     let hat = "bg-scandalous-top-hat";
     lobby.cast(0, hat, Some(unit));
@@ -714,13 +713,18 @@ fn r9254006_a_unit_wears_one_top_hat() {
     assert_eq!(shown.will.as_deref(), Some(hat));
     lobby.field_strong(1);
     let hats = |lobby: &Lobby| lobby.seat(0).hand.iter().filter(|card| card.id == hat).count();
-    lobby.next_shop();
+    // Of two seats, a loss has no cap.
+    let lose = |lobby: &mut Lobby| {
+        lobby.seat_mut(0).health = 40;
+        lobby.next_shop();
+    };
+    lose(&mut lobby);
     assert_eq!(hats(&lobby), 1, "one hat, however many it was given");
-    lobby.next_shop();
+    lose(&mut lobby);
     assert_eq!(hats(&lobby), 2, "it wears it still, and died again");
     let counting = lobby.give(0, "bg-double-counting");
     lobby.play(0, counting, 1, None);
-    lobby.next_shop();
+    lose(&mut lobby);
     assert_eq!(hats(&lobby), 4, "its Death effects trigger an additional time");
     // Alone it lives, and leaves nothing.
     let mut lobby = rich("top hat");
