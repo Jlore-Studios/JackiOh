@@ -34969,8 +34969,10 @@
     "what": "build #9510 on claude-7"
   },
   "last_sweep": {
-    "at": "2026-12-27T03:36:59Z",
-    "notes": [],
+    "at": "2026-12-27T03:45:11Z",
+    "notes": [
+      "#9490: `rust (daily tests, tools)` red in CI run 52051592517; its other early jobs have until 2026-12-27T03:47:51Z to report"
+    ],
     "since": "2026-09-30T11:21:05Z"
   },
   "loop_deliveries": {
@@ -35686,7 +35688,7 @@
     "52050710451": "2026-12-27T03:28:41Z",
     "52052234023": "2026-12-27T03:43:24Z"
   },
-  "loop_tick": "2026-12-27T03:36:59Z",
+  "loop_tick": "2026-12-27T03:45:11Z",
   "machine_disk": {
     "issue": null,
     "reading": {
