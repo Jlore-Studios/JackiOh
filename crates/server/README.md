@@ -782,6 +782,12 @@ R5604000); a Rush battle made (`social` to each player), a player's run of one e
 to them alone) and its deadline and grace passed (`social` to each player, R8359002). An account with no social socket costs no read; a read that
 fails is logged as `social.live.read_failed` and dropped.
 
+R9530000: no request waits for a `social` frame. `push_social` notes which accounts with a socket open are owed
+one and returns, and at most `SOCIAL_READS_AT_ONCE` (4) tasks read and send them behind the answer. An account
+waiting is not noted twice; one noted while it is being read is read once more, the overtaken frame unsent, so
+the last frame pushed holds the newest state. The other frames are sent where the change is made, so before the
+`social` frame that follows them. A test that reads an account's frames waits for `app.social.live.idle()`.
+
 The socket takes one frame, `{type: "hello"}`, answered with a `social` frame at most once a
 `WATCH_HELLO_INTERVAL_MS`, so the tab's wake probe (R1441) hears a live socket; anything else is answered
 `error malformed`, and past `MALFORMED_FRAMES_PER_WINDOW` of them it is closed with 1008 (R835002). Every

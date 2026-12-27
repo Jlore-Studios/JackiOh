@@ -11,7 +11,7 @@ use crate::api::http::{ApiError, now_ms};
 use crate::app::App;
 use crate::config::DAILY_TOLD_QUEUE;
 use crate::notifications::Notice;
-use crate::social::live::push_social;
+use crate::social::live::push_social_sent;
 
 #[derive(Default)]
 pub(crate) struct Told {
@@ -81,7 +81,8 @@ fn start(app: &Arc<App>) -> mpsc::Sender<Told> {
     sender
 }
 
-/// Every write first, then one social frame for each account.
+/// Every write first, then one social frame for each account, sent before this returns (R9530000), so
+/// [`ToldQueue::idle`] means all was told.
 async fn deliver(app: &App, told: Told) {
     let Told {
         notices,
@@ -101,7 +102,7 @@ async fn deliver(app: &App, told: Told) {
     social.sort_unstable();
     social.dedup();
     let ids: Vec<&str> = social.iter().map(String::as_str).collect();
-    push_social(app, &ids).await;
+    push_social_sent(app, &ids).await;
 }
 
 /// R4233000, R5638000: the reader's unread rows about the game are read.
