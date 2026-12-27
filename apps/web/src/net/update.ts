@@ -95,6 +95,16 @@ export async function claimUpdateReload(wanted: () => boolean = () => true): Pro
   return !noteReloadedEntry(deployed);
 }
 
+/**
+ * R9582000: whether the deployed build differs from the running one. It notes nothing, so it uses up no screen's
+ * reload (`claimUpdateReload`): a panel that failed to load asks, and offers the player the reload.
+ */
+export async function buildOutdated(): Promise<boolean> {
+  const deployed = await readDeployedEntry();
+  const running = runningEntry();
+  return deployed !== null && running !== null && deployed !== running;
+}
+
 /** Test seam: a tab with no update waiting and no check behind it. */
 export function resetUpdateForTests(): void {
   waiting = null;
