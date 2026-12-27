@@ -37426,6 +37426,17 @@
         "why": "Rule line 2, the AI: it adds a lasting-Lock term and weight to the evaluation in crates/ai/src/, which changes the AI's decisions"
       },
       "failures": 0,
+      "file_wait": {
+        "behind": [
+          9490
+        ],
+        "building": [],
+        "ends": "2026-12-27T15:23:32Z",
+        "paths": [
+          "crates/ai/src/config.rs"
+        ],
+        "since": "2026-12-27T13:23:32Z"
+      },
       "forced": false,
       "handoff": {
         "at": "2026-12-27T12:46:43Z",
