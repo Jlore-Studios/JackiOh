@@ -36909,6 +36909,20 @@
         "why": "No hard line holds: about seven files of card text, one short form, two spec cells and test assertions; no engine rule, AI, migration or cross-crate design"
       },
       "failures": 0,
+      "file_wait": {
+        "behind": [
+          9551,
+          9490
+        ],
+        "building": [],
+        "ends": "2026-12-27T12:04:49Z",
+        "paths": [
+          "crates/cards/catalog.json",
+          "crates/cards/card-text.yaml",
+          "crates/cards/chinese.json"
+        ],
+        "since": "2026-12-27T10:04:49Z"
+      },
       "forced": false,
       "handoff": {
         "at": "2026-12-27T09:48:16Z",
