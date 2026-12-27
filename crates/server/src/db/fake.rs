@@ -48,8 +48,9 @@ use crate::db::store::{
     UpsertOutcome, UsernameClaim, UsernameClaimOutcome, add_card_total, deck_version_step, rollable,
     thin_stats, totals_read,
 };
+use crate::ranked::board::counts;
 use crate::ranked::glicko2::Glicko;
-use crate::ranked::ladder::{Ladder, SeasonRank};
+use crate::ranked::ladder::{Ladder, PlacedCounts, SeasonRank};
 use crate::ranked::season::{ResetChange, ResetPlayer};
 use crate::username::username_key;
 
@@ -848,6 +849,20 @@ pub fn profiles_get_many(f: &mut FakeTx<'_>, profile_ids: &[String]) -> Result<V
         .filter(|profile| profile_ids.contains(&profile.id))
         .cloned()
         .collect())
+}
+
+/// The transaction's one lock holds every row already.
+pub fn profiles_lock_many(f: &mut FakeTx<'_>, profile_ids: &[String]) -> Result<Vec<Profile>, StoreError> {
+    call(f, "profiles.lockMany")?;
+    let mut rows: Vec<Profile> = f
+        .tables()
+        .profiles
+        .iter()
+        .filter(|profile| profile_ids.contains(&profile.id))
+        .cloned()
+        .collect();
+    rows.sort_by(|a, b| by_profile_id(&a.id, &b.id));
+    Ok(rows)
 }
 
 pub fn profiles_get_by_username(
@@ -3824,6 +3839,11 @@ pub fn ranked_lock_seasons(f: &mut FakeTx<'_>) -> Result<(), StoreError> {
     Ok(())
 }
 
+pub fn ranked_share_seasons(f: &mut FakeTx<'_>) -> Result<(), StoreError> {
+    call(f, "ranked.shareSeasons")?;
+    Ok(())
+}
+
 pub fn ranked_seasons(f: &mut FakeTx<'_>) -> Result<Vec<Season>, StoreError> {
     call(f, "ranked.seasons")?;
     let mut rows = f.tables().seasons.clone();
@@ -3905,6 +3925,26 @@ pub fn ranked_standings_subset(
     Ok(season_standings(f.tables(), season_id, ladder, |row| {
         profile_ids.contains(&row.profile_id) || row.ladder.is_some_and(|ladder| ladder >= min_ladder)
     }))
+}
+
+/// As `Tx::ranked_placed_counts`, through the shared `counts` Postgres's filter copies.
+pub fn ranked_placed_counts(
+    f: &mut FakeTx<'_>,
+    season_id: &str,
+    ladder: Ladder,
+    ratings: [f64; 2],
+    excluding: &[String],
+    strict: bool,
+) -> Result<[PlacedCounts; 2], StoreError> {
+    call(f, "ranked.placedCounts")?;
+    let placed: Vec<f64> = season_standings(f.tables(), season_id, ladder, |row| {
+        row.ladder.is_some() && !excluding.contains(&row.profile_id)
+    })
+    .iter()
+    .filter(|standing| counts(standing, strict))
+    .map(|standing| standing.rating)
+    .collect();
+    Ok(ratings.map(|rating| PlacedCounts::of(rating, &placed)))
 }
 
 /// The season's rows `keep` keeps, with the rating and `bot`, `hand_set` (R3074001) and `banned` (R3290000)

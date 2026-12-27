@@ -21,6 +21,7 @@ pub mod player_stats_plans;
 pub mod postgres;
 pub mod puzzle_boards_plans;
 pub mod quest_plans;
+pub mod ranked_race;
 pub mod redeem_race;
 pub mod round_trips;
 pub mod season_start;
@@ -81,4 +82,12 @@ pub fn test_only_engine_keys() -> std::sync::Arc<jackioh_server::seal::EngineKey
     std::sync::Arc::new(
         jackioh_server::seal::EngineKeys::new(Some(test_only_engine_key()), Vec::new()).expect("one key"),
     )
+}
+
+/// Two decks of the real catalog's first cards, so a match row's game folds.
+pub fn real_decks() -> (Vec<String>, Vec<String>) {
+    jackioh_cards::register_all();
+    let size = usize::try_from(jackioh_engine::config::DECK_SIZE).expect("a deck size");
+    let mut cards = jackioh_cards::CATALOG.values().filter(|def| !def.token).map(|def| def.id.clone());
+    (cards.by_ref().take(size).collect(), cards.take(size).collect())
 }
