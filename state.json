@@ -68161,7 +68161,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "9719": {
+        "at": "2026-12-27T21:12:07Z",
+        "why": "Confirmed: ci-scope.sh:259-274 turns rust_sims on for files no simulation reaches; my import walk finds the same 19 modules, and about 1 in 8 recent runs was spared. For crates/cards/tests turn on rust_cards, not rust_cards_lib, or ci.yml:852 plays the 200-seed fuzz. Keep to one scan."
+      }
+    },
     "auto_approved": [
       "2026-12-26T23:39:32Z",
       "2026-12-26T23:43:53Z",
