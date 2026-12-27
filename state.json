@@ -32790,18 +32790,24 @@
         "approvals": [
           "claude"
         ],
-        "builder": "",
-        "built_by": "",
+        "builder": "claude",
+        "built_by": "claude-8",
+        "carried": {
+          "by": "`claude` (strong)",
+          "conflicts": [],
+          "from": "4ddb9ebeb9491d616afded808dc061a88c700703",
+          "main": "92145bf0629b9c48bc8e26be8efd5168e71d3a04"
+        },
         "rejections": [],
         "reviews": [
           {
             "family": "claude",
             "provider": "claude-8",
-            "run": "52047153329",
+            "run": "52072167981",
             "tier": "strong"
           }
         ],
-        "sha": "4ddb9ebeb9491d616afded808dc061a88c700703",
+        "sha": "5e0eae1abb2c5139c85d1a12fb84750e24e7a0af",
         "tiers": {
           "claude": "strong"
         }
