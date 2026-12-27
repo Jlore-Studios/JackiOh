@@ -176,7 +176,10 @@ side the evaluation reads as swinging this turn (the seat at its turn start afte
 turn in a passed line) counts no attack from a Frozen unit, though `frozen_next_turn` says it thaws at this
 turn's cleanup, none from a unit summoning sick without Rush or Charge, and none on a hero from one with
 Rush alone; `face_threat`'s end-of-turn read, `can_swing` and `unit_worth` are untouched
-(`frozen_sick_before_swing`, R4170000, #4170; off in `GREEDY_EVAL`). A unit its own text keeps summoning
+(`frozen_sick_before_swing`, R4170000, #4170; off in `GREEDY_EVAL`). A unit Frozen forever counts only
+`frozen_forever_share` of its Health and Armor in `unit_worth`, in every term that adds or takes off either
+(`body_share`), unless it has Taunt, Defense Position's included, and a card Frozen forever has no Activate left
+in `activation_price` (R9570000, #9570; the share is 1 in `GREEDY_EVAL`). A unit its own text keeps summoning
 sick (the engine's `stays_sick`, R5237004: FvH #37 Old Grum until it is Reborn) is read as sick on its
 controller's next turn too: `can_swing` (so `unit_worth`, its attack hooks and `could_attack_next_turn`) lets
 it through only with Rush or Charge, and `face_threat` and `could_attack_next_turn` land none of its attacks
@@ -349,8 +352,8 @@ Durability left (R9458000).
 A rest-of-game effect either side holds (`ModifierKind::StartOfTurnEffect`, R458) counts over the same turns
 at the same share (R9020000): `held_effects_worth` prices one firing at `AI_EVAL.start_of_turn_effect` over
 `AI_HELD_EFFECT_FLAT_FIRINGS` (1.5), leaves out the first turn once the effect has run, since the reply played
-that firing, and counts S+ #82's only at the turns it fires on. Outside a decision, in `GREEDY_EVAL` and for
-VG #97's hunt (`AI_FLAT_HELD_EFFECTS`) each effect keeps the flat weight. In a decision one firing counts what it
+that firing, and counts S+ #82's only at the turns it fires on. Outside a decision and in `GREEDY_EVAL`
+each effect keeps the flat weight. In a decision one firing counts what it
 gives instead (R9127000): last of the root's probes, within `AI_HELD_EFFECT_PROBE_NODES`, `held_effect_prices`
 fires each effect either player holds up to `AI_HELD_EFFECT_SAMPLES` times on a sandbox copy and keeps the
 median gain, keyed by holder, card face and step, then does the same for what each castable
@@ -1200,6 +1203,9 @@ its text needs nothing; a card's own AI reading goes in one of these, each with 
   `AI_HELD_WHILE_DOOMED`, `AI_HELD_UNSUPPORTED`) for one it should keep back, or
   `AI_DETERMINIZE.exclude_def_ids` for one no hidden slot may sample. For example, a Vainglorious Activate
   card lands with `("vainglorious-019", "unjudged: #5865, no sweep yet")` in `ACTIVATION_LINE_WAIVED`.
+  A list names a card by what it is (`identity_of`, R9157000): a listed card with something fused into it is
+  still listed, and so is its prompt, while a Fused token made of one is not. A scan
+  (`crates/scans/tests/acceptance.rs`, R9455000) fails a list or a named constant asked a raw `def_id`.
 - A keyword's worth, in `KeywordWeights` (`AI_EVAL.keyword`, with `GREEDY_EVAL`'s 0 and its pin), and its
   reading in `evaluate.rs`'s `unit_worth`, `face_worth` or the combat reads, as Crit's (R5865500,
   `crits.rs`).

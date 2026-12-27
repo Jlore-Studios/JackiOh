@@ -30,7 +30,8 @@ seriesGame: boolean, finished: boolean, nextSeq: number,
  */
 acked: Array<[string, string, number]>, 
 /**
- * The clocks as stored: only the grace deadlines are read back (R744).
+ * The clocks as stored, which the first clock write is compared with. No deadline is read back
+ * (R9584000).
  */
 clocks: MatchClocks, 
 /**

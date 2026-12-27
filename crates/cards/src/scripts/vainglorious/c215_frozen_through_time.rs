@@ -116,6 +116,7 @@ pub fn script() -> CardScripts {
 mod tests {
     use super::*;
     use crate::testing::*;
+    use jackioh_engine::play_choices::tribute_cost_of;
 
     /// An attack open keeps the turn alive once the hand is Permafrost (§2.5).
     const KEEPS_THE_TURN: &str = "stand-in (1) 1/1 Rush";
@@ -223,8 +224,9 @@ mod tests {
     #[test]
     fn r9455000_a_fused_first_winter_moves_the_quest() {
         const LAB: &str = "classicplus-031"; // Fusion Lab
-        for fused in [false, true] {
+        let lab = |seed: i32, fused: bool| {
             let mut s = scenario(json!({
+                "seed": format!("fused-winter-{seed}"),
                 "p1": { "hand": [ID, LAB], "field": [KEEPS_THE_TURN], "library": filler(8), "mana": 20 },
                 "p2": { "hand": [FILLER], "library": filler(8) },
             }));
@@ -235,6 +237,14 @@ mod tests {
                 s.activate(LAB, json!({ "targets": pick::id(&winter) }));
                 assert_ne!(s.card(&winter).def_id, FIRST_WINTER);
             }
+            (s, winter)
+        };
+        for fused in [false, true] {
+            // The Lab may fuse in a card that asks for a Tribute, which this play does not pay.
+            let (mut s, winter) = (0..20)
+                .map(|seed| lab(seed, fused))
+                .find(|(s, winter)| tribute_cost_of(s.state(), s.card(winter)) == 0)
+                .expect("a Lab that fused in a card with no Tribute");
             s.play(winter.as_str(), json!({}));
             assert!(holds(&s, SECOND_WINTER).is_some(), "fused: {fused}");
         }

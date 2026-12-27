@@ -66,8 +66,9 @@ pub struct App {
     pub queue_readout: api::queue::KeptReadout,
     /// R9581000: each ladder's leaderboard read, kept for `LEADERBOARD_CACHE_TTL_SECONDS`.
     pub leaderboards: api::ranked::KeptLadders,
-    /// R9573000: the queue's pairing sweeps, one at a time.
+    /// R9573000: each queue's sweeps, one at a time.
     pub queue_sweeps: api::queue::QueueSweeps,
+    pub battlegrounds_sweeps: api::queue::QueueSweeps<()>,
     /// R672's rematch offers.
     pub rematch_offers: api::rematch::RematchOffers,
     /// R2092000's co-op Play again offers. Behind `Arc` so a Play again create's claim owns them
@@ -991,6 +992,26 @@ pub static ROUTES: &[Route] = &[
         AuthLevel::Active,
         h!(crate::battlegrounds::lobby::start),
     ),
+    // R9257000
+    (
+        "POST",
+        "/api/battlegrounds/queue",
+        AuthLevel::Active,
+        h!(crate::battlegrounds::queue::post_queue),
+    ),
+    (
+        "DELETE",
+        "/api/battlegrounds/queue",
+        AuthLevel::Active,
+        h!(crate::battlegrounds::queue::delete_queue),
+    ),
+    // R9257003
+    (
+        "GET",
+        "/api/battlegrounds/leaderboard",
+        AuthLevel::Active,
+        h!(crate::battlegrounds::board::get_leaderboard),
+    ),
     (
         "GET",
         "/api/puzzles/next",
@@ -1799,6 +1820,7 @@ pub async fn build(env: Env) -> anyhow::Result<Arc<App>> {
         queue_readout: api::queue::KeptReadout::default(),
         leaderboards: api::ranked::KeptLadders::default(),
         queue_sweeps: api::queue::QueueSweeps::default(),
+        battlegrounds_sweeps: api::queue::QueueSweeps::default(),
         rematch_offers: api::rematch::RematchOffers::default(),
         duos_again_offers: Arc::new(crate::duos::again::DuosAgainOffers::default()),
         seats: crate::seats::Seats::default(),

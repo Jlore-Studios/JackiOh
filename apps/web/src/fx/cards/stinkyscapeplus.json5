@@ -105,7 +105,7 @@
   "stinkyscapeplus-077": { cast: { motif: "vanish", palette: "Tech/starfield" } }, // Black Hole
   "stinkyscapeplus-078": { cast: { motif: "lance", palette: "Dark/blood" } }, // Slashed Dream Cries in Red
   "stinkyscapeplus-079": { cast: { motif: "seal", palette: "Dark/shadow" } }, // A Glimpse into the Endless Sea
-  "stinkyscapeplus-080": { cast: { motif: "wipe", palette: "Tech/starfield" } }, // The Last Voyage
+  "stinkyscapeplus-080": { cast: { motif: "wipe", palette: "Tech/starfield" } }, // No Turning Back
   "stinkyscapeplus-081": { trigger: { motif: "wipe" } }, // Doomsayer
   "stinkyscapeplus-082": { cast: { motif: "send", palette: "Tech/starfield" } }, // Endless Expedition
   "stinkyscapeplus-083": "none: its Evolve runs from the state check, which no hookResolving marks; the evolve row draws it", // Offworld Replicant

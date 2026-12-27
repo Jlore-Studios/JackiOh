@@ -48,8 +48,8 @@ const COVERED_ELSEWHERE: readonly { file: string; draws: readonly string[]; why:
   },
   {
     file: "main.tsx",
-    draws: ["GlitchPath", "NotFoundPlay"],
-    why: "the 404's parts: `NotFound` is one of `route`'s screens, inside the route's boundary",
+    draws: ["ConsentPrompt", "GlitchPath", "NotFoundPlay"],
+    why: "the 404's parts and the gate's consent screen: `NotFound` and `Gated` are drawn only among `route`'s screens, inside the route's boundary",
   },
 ];
 

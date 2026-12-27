@@ -38,7 +38,7 @@ export const STINKY_PLUS_SCENE_CARDS: readonly (readonly [string, PlusFamily, Pl
   ["stinkyscapeplus-077", "terminus", "Mythic"], // Black Hole
   ["stinkyscapeplus-078", "terminus", "Mythic"], // Slashed Dream Cries in Red
   ["stinkyscapeplus-079", "terminus", "Mythic"], // A Glimpse into the Endless Sea
-  ["stinkyscapeplus-080", "terminus", "Mythic"], // The Last Voyage
+  ["stinkyscapeplus-080", "terminus", "Mythic"], // No Turning Back
   ["stinkyscapeplus-081", "spell", "Mythic"], // Doomsayer
   ["stinkyscapeplus-082", "spell", "Mythic"], // Endless Expedition
   ["stinkyscapeplus-084", "spell", "Legendary"], // Bogos Binted

@@ -1097,6 +1097,7 @@ mod r1852005_the_memory_and_building_a_ship {
             pieces: vec![StarshipPieceRecord {
                 def_id: booster.id.clone(),
                 radiant: None,
+                stats: None,
             }],
             ..StarshipMemory::default()
         };

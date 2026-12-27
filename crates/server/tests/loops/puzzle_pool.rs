@@ -624,7 +624,7 @@ async fn r9576000_a_live_co_op_or_battlegrounds_game_stops_the_pass() {
     let mut seats = vec![Player::Person { profile_id: who.id.clone(), name: who.name.clone() }];
     while seats.len() < BG_SEATS_MAX {
         let name = format!("Rival {}", seats.len());
-        seats.push(Player::Bot { name, strength: BG_TAKEOVER_STRENGTH });
+        seats.push(Player::Bot { profile_id: None, name, strength: BG_TAKEOVER_STRENGTH });
     }
     let id = start_game(&app, seats, busy_lobby).await.expect("a game");
     assert_eq!(made_by_a_pass(&app).await, 0);

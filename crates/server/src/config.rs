@@ -311,6 +311,8 @@ pub const AUTH_SESSION_TOKEN_MAX_LENGTH: usize = 512;
 /// R9324004: the domain of the address Amplify holds for a Roblox player, who names none. `.invalid` can
 /// never get mail (RFC 2606).
 pub const AUTH_PLACEHOLDER_EMAIL_DOMAIN: &str = "roblox.jackioh.invalid";
+/// R9324007: how much of a table goes to Amplify's database at a time. Server-only.
+pub const COPY_CHUNK_BYTES: usize = 64 * 1024;
 // ---- Authenticator apps on Amplify (R9324002, R9324003). Server-only. ----
 
 /// RFC 6238's usual numbers, which every authenticator app assumes.
@@ -362,7 +364,7 @@ pub const BIRTH_YEAR_EARLIEST: i32 = 1900;
 /// then the privacy policy's (`TERMS_LAST_UPDATED` in `terms.tsx`, `PRIVACY_LAST_UPDATED` in `privacy.tsx`,
 /// held to it by a web test); a change asks every account to agree again. R970001: a same-day second
 /// change adds a letter (`2026-10-15b`).
-pub const TERMS_VERSION: &str = "2026-12-24/2026-12-20";
+pub const TERMS_VERSION: &str = "2026-12-27/2026-12-27";
 
 // ---- Redemption rate limits (§9.4) ----
 
@@ -1359,6 +1361,8 @@ pub const BG_LOBBY_PATH: &str = "/battlegrounds/lobby/";
 pub const BG_LIVE_GAMES_MAX: i64 = 50;
 /// How many of a seat's latest accepted nonces its actor knows again: over ten seconds of the fastest seat's.
 pub const BG_NONCES_KEPT: usize = 64;
+/// R9257003: the rows a page of the leaderboard holds.
+pub const BG_BOARD_PAGE: usize = 50;
 
 // ---- The collection economy (SPEC §14) ----
 // PUBLIC: the client reads prices, pity counters, bars, tracks and quests from these, so every one is

@@ -283,10 +283,10 @@ pub struct AiSearch {
     /// Test-pinned: a When launched on each face; #6879: each such card is here or in `LAUNCH_DEATH_WAIVED`.
     pub launch_death_def_ids: &'static [&'static str],
     /// R5419001: how many children of a `discount_lines` line whose step answered the seat's own prompt of a
-    /// listed card (the prompt's `resume.def_id`) the beam keeps past its width at each depth, best first,
-    /// beside `discount_lines`' own, so each pick of Half-True Craft a Card's Discovers (3 × 3 on its base
-    /// face) reaches the play of the card it makes; the end-of-turn score still judges it. An unlisted
-    /// card's answer is a step like any other (#5651).
+    /// listed card (the identity of the prompt's `resume.def_id`, R9157000) the beam keeps past its width at
+    /// each depth, best first, beside `discount_lines`' own, so each pick of Half-True Craft a Card's Discovers
+    /// (3 × 3 on its base face) reaches the play of the card it makes; the end-of-turn score still judges it.
+    /// An unlisted card's answer is a step like any other (#5651).
     pub discount_answer_lines: i32,
     /// R5858000: how many lines that cast a `clear_def_ids` card the beam keeps past its width per depth,
     /// best first: a random board clear reads poorly one step in, and what it buys shows only later.
@@ -595,6 +595,8 @@ pub const TURN_SCORER_WAIVED: &[(&str, &str)] = &[
     ("battlegrounds-018", NO_RANKING),
     ("battlegrounds-020", NO_RANKING),
     ("battlegrounds-024", NO_RANKING),
+    ("battlegrounds-035", NO_RANKING),
+    ("battlegrounds-037", NO_RANKING),
     ("classic-058", NO_RANKING),
     ("classic-088", NO_RANKING),
     ("classicplus-018", NO_RANKING),
@@ -1166,7 +1168,7 @@ pub const ACTIVATION_LINE_WAIVED: &[(&str, &str)] = &[
     ),
     (
         "vainglorious-097-2",
-        "token summoned onto the field only (VG #97 Deathstalker Dario's eternal hunt), never played from a hand (R7997005)",
+        "token that reaches a hand only from VG #81 The Mimicked Otherworld; the sweep deals no token, so no sweep flag can list it (R7997005)",
     ),
     (
         "vainglorious-109",
@@ -1256,6 +1258,10 @@ pub const ACTIVATION_LINE_WAIVED: &[(&str, &str)] = &[
 /// (R5678001). A reason cites a dated report, a ruling or the card's shape; a new card is "unjudged".
 /// Test-pinned: sorted, reasoned, unlisted, a launch trigger on each face; every such card is listed or here.
 pub const LAUNCH_DEATH_WAIVED: &[(&str, &str)] = &[
+    (
+        "battlegrounds-029",
+        "a Battlegrounds card: the AI plays no game that holds one (R9249052)",
+    ),
     ("stinkyscape-090", CLEARED_2026_10_28),
     ("stinkyscape-106", CLEARED_2026_10_28),
     (
@@ -1543,6 +1549,10 @@ pub struct EvalWeights {
     pub health: f64,
     /// Per point of unitView.armor.
     pub armor_point: f64,
+    /// R9570000: the share of its Health and Armor a Unit Frozen forever without Taunt still counts in
+    /// `unit_worth`: it never acts again, but a Tribute, a Bounce or a Vanilla can still use or free it. At 1
+    /// it counts whole.
+    pub frozen_forever_share: f64,
     /// Per keyword (`KeywordWeights`).
     pub keyword: KeywordWeights,
     /// E6: per point of Spell Damage a unit has (a Spell its controller casts deals that much more), or a
@@ -1626,8 +1636,8 @@ pub struct EvalWeights {
     pub market_credit: f64,
     /// R458: per rest-of-game start-of-turn effect a side holds (`ModifierKind::StartOfTurnEffect`:
     /// Classic+ #52's card each turn, Call to Chaos's eternal cast, R1241), an annuity paid at each of
-    /// its holder's turn starts. Each pays its holder but VG #97's hunt, a MOUSE a turn for the enemy. In a
-    /// decision its turns left count instead (R9020000, `evaluate::held_effects_worth`).
+    /// its holder's turn starts, and each pays its holder. In a decision its turns left count instead
+    /// (R9020000, `evaluate::held_effects_worth`).
     pub start_of_turn_effect: f64,
     /// R848, R849: what a side's closest held alternative win (`ModifierKind::AltWin`) is worth at its
     /// threshold. It counts the square of the progress toward it (`alt_win_progress`), so the last
@@ -1873,9 +1883,6 @@ pub const AI_CHAIN_LAST_CARDS: [(&str, &str); 3] = [
 /// a firing without a root price counts (R9127000).
 pub const AI_HELD_EFFECT_FLAT_FIRINGS: f64 = 2.0;
 
-/// R9020000: the cards whose held effect keeps its flat worth in a decision: VG #97's hunt, held by the enemy.
-pub const AI_FLAT_HELD_EFFECTS: [&str; 1] = ["vainglorious-097"];
-
 /// R9131020: VG #190 Deal with the Devil, whose deals taken `EvalWeights::deal_taken` prices.
 pub const AI_DEAL_CARD: &str = "vainglorious-190";
 
@@ -1937,10 +1944,6 @@ pub const HELD_EFFECT_WAIVED: &[(&str, &str)] = &[
         "both players hold its effect (AI_UNPRICED_HELD_EFFECTS)",
     ),
     ("traininggrounds-039", HELD_EFFECT_ONE_ROLL),
-    (
-        "vainglorious-097",
-        "its hunt keeps its flat worth (AI_FLAT_HELD_EFFECTS, R7997002)",
-    ),
 ];
 
 /// R9020000: S+ #82 Endless Expedition, whose held effect fires at every other turn (R5888000).
@@ -1999,6 +2002,11 @@ pub const AI_EVAL: EvalWeights = EvalWeights {
     lasting_player_mods_read: true,
     health: 1.0,
     armor_point: 0.8,
+    // R9570000 (issue #9570): 0.1, a 25/25 at 2.5 and an own 14/14 at 1.4, under a live 1/1's 2.2.
+    // Forced pairs (stats --force stinkyscape-002, games 1-120), the holder 41.7% -> 43.3%, paired +0.017
+    // (-0.023 to +0.057), 6 decided (4–2), 47 diverged vs control b275633fe: inconclusive (R4319000), so
+    // freeze.rs's r9570000_ scenes settle it. 1 counts the body whole (GREEDY_EVAL).
+    frozen_forever_share: 0.1,
     keyword: KeywordWeights {
         taunt: 1.5,
         divine_shield: 2.0,
@@ -2536,7 +2544,6 @@ pub const DISCOUNT_WAIVED: &[(&str, &str)] = &[
          the play), and Hard casts it on an open turn on both faces: vg_k.rs's scene (R7988001)",
     ),
     ("vainglorious-109", DISCOUNT_OFF_PLAY),
-    ("vainglorious-124", DISCOUNT_UNFOUND),
     ("vainglorious-136", DISCOUNT_UNFOUND),
     (
         "vainglorious-139",
@@ -3073,9 +3080,10 @@ pub const AI_TRAP_PROBE_ENEMY_UNIT_PLAYS: usize = 2;
 
 /// The greedy baseline's own evaluation (baselines.rs): AI_EVAL exactly as it stood when the quality
 /// gates were fixed on the seed series `gate:v2`, frozen, so tuning AI_EVAL changes the AI and never its
-/// yardstick. Every term and keyword AI_EVAL gained since (R346, #1602, #1886, …) is 0 here, and every
-/// flag that opts into a later reading is off. The skill miss reads it too, so a change here (or to
-/// GREEDY_MULLIGAN) gets the skill screen (R7673000).
+/// yardstick. Every term and keyword AI_EVAL gained since (R346, #1602, #1886, …) is 0 here (a share of
+/// what it already counted, `frozen_forever_share`, is 1), and every flag that opts into a later reading
+/// is off. The skill miss reads it too, so a change here (or to GREEDY_MULLIGAN) gets the skill screen
+/// (R7673000).
 pub const GREEDY_EVAL: EvalWeights = EvalWeights {
     win: 1_000_000.0,
     drawn: 0.0,
@@ -3108,6 +3116,7 @@ pub const GREEDY_EVAL: EvalWeights = EvalWeights {
     lasting_player_mods_read: false,
     health: 1.0,
     armor_point: 0.8,
+    frozen_forever_share: 1.0,
     keyword: KeywordWeights {
         taunt: 1.5,
         divine_shield: 2.0,
@@ -3830,6 +3839,7 @@ mod tests {
             lasting_player_mods_read,
             health,
             armor_point,
+            frozen_forever_share,
             keyword,
             spell_damage,
             brittle_discount,
@@ -3951,6 +3961,7 @@ mod tests {
         assert!(!lasting_player_mods_read, "lasting_player_mods_read");
         assert_eq!(health, 1.0, "health");
         assert_eq!(armor_point, 0.8, "armor_point");
+        assert_eq!(frozen_forever_share, 1.0, "frozen_forever_share");
         assert_eq!(spell_damage, 0.0, "spell_damage");
         assert_eq!(brittle_discount, 0.0, "brittle_discount");
         assert_eq!(animated_share, 0.0, "animated_share");
@@ -5479,8 +5490,8 @@ mod tests {
         assert_eq!(reason(CLEAR_WAIVED, "vainglorious-193"), Some(CLEAR_VG_193));
         assert!(
             reason(ACTIVATION_LINE_WAIVED, "vainglorious-097-2")
-                .is_some_and(|reason| reason.starts_with("token summoned onto the field only")),
-            "build-a-companion is waived as the token the eternal hunt summons"
+                .is_some_and(|reason| reason.starts_with("token that reaches a hand only from VG #81")),
+            "Mimicked Deathstalker is waived as the Otherworld's other tokens are"
         );
     }
 

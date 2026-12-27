@@ -1,6 +1,10 @@
 //! R7320000, R7320001: the beam searches past /fullsend and KY's Pocket Galaxy, and a set cost is priced in hand.
+//! R9157000: past a /fullsend with a card fused into it too, and not past a Fused token made of one.
 
 use jackioh_ai::*;
+use jackioh_engine::catalog::identity_of;
+use jackioh_engine::state::new_instance;
+use jackioh_engine::subsystems::fuse::{FuseArgs, HandPrice, fuse};
 use jackioh_engine::testkit::*;
 
 use super::support::{AI, budget_counter, close, register_cards};
@@ -225,4 +229,103 @@ fn r7320001_the_ai_casts_pocket_galaxy_over_a_weak_play_when_its_cards_are_dear(
     for decision in decisions(&state) {
         assert!(plays(&decision.action, &galaxy), "{:?}", keys(&decision));
     }
+}
+
+const COIN: &str = "core-t-coin";
+const TIMMY: &str = "core-011";
+const BIG: &str = "stand-in (2) 7/7";
+
+/// Four crystals and a library of Units, `hand` held: cast first, /fullsend's refund lands the 7/7 and the
+/// three Tempo Timmys.
+fn timmys(hand: Value) -> Scenario {
+    register_cards();
+    scenario(json!({
+        "seed": "r9157000",
+        "active": "p1",
+        "turn": 9,
+        "p1": { "hand": hand, "mana": 4, "library": [ONE, ONE, ONE, ONE] },
+        "p2": { "hand": [ONE], "library": [ONE, ONE, ONE, ONE] },
+    }))
+}
+
+/// That hand with a Coin fused into its /fullsend, and the fused card's instance.
+fn coined_fullsend() -> (GameState, String) {
+    let mut s = timmys(json!([FULLSEND, BIG, TIMMY, TIMMY, TIMMY]));
+    let fused = s.fuse_in(FULLSEND, COIN);
+    assert_ne!(fused.def_id, FULLSEND);
+    assert_eq!(identity_of(&fused.def_id), FULLSEND);
+    (s.state().clone(), fused.id)
+}
+
+/// The lines of a beam one line wide that start by casting `card`.
+fn narrow_lines_from(state: &GameState, card: &str) -> Vec<Line> {
+    let narrow = SearchBudget {
+        beam_width: 1,
+        ..AI_BUDGET
+    };
+    let mut lines = beam_search(state, AI, &budget_counter(), narrow, Prices::NONE);
+    lines.retain(|line| line.actions.first().is_some_and(|first| plays(first, card)));
+    lines
+}
+
+fn play_count(line: &[ActionBody]) -> usize {
+    line.iter()
+        .filter(|action| matches!(action, ActionBody::Play { .. }))
+        .count()
+}
+
+#[test]
+fn r9157000_a_beam_one_line_wide_plays_on_from_a_fullsend_with_a_coin_fused_in() {
+    let (state, fullsend) = coined_fullsend();
+    let lines = narrow_lines_from(&state, &fullsend);
+    assert!(
+        lines.iter().any(|line| play_count(&line.actions) == 5),
+        "a line casts /fullsend and plays the other four: {:?}",
+        lines
+            .iter()
+            .map(|line| line.actions.iter().map(action_key).collect::<Vec<_>>())
+            .collect::<Vec<_>>()
+    );
+}
+
+#[test]
+fn r9157000_the_ai_casts_a_fullsend_with_a_coin_fused_in_first() {
+    let (state, fullsend) = coined_fullsend();
+    for decision in decisions(&state) {
+        assert!(plays(&decision.action, &fullsend), "{:?}", keys(&decision));
+        assert_eq!(play_count(&decision.line), 5, "{:?}", keys(&decision));
+    }
+}
+
+/// R9157001: a /fullsend and a Coin fused together are a new token, so no list names it and a beam one line
+/// wide drops its line, though it does what the fused-into /fullsend above does at the same price.
+#[test]
+fn r9157000_a_fused_token_of_fullsend_and_a_coin_is_no_listed_card() {
+    let mut s = timmys(json!([BIG, TIMMY, TIMMY, TIMMY]));
+    let state = s.state_mut();
+    let ingredients = [FULLSEND, COIN]
+        .map(|def_id| new_instance(state, def_id, AI, Zone::Gone { player: AI }))
+        .to_vec();
+    let mut events: Vec<GameEvent> = Vec::new();
+    let mut rng = Rng::new(&state.seed, state.rng_cursor);
+    let token = fuse(
+        &mut EngineSink::new(state, &mut events, &mut rng),
+        FuseArgs {
+            ingredients,
+            to_hand: Some(AI),
+            hand_price: Some(HandPrice::Fused),
+            ..FuseArgs::default()
+        },
+    )
+    .expect("a Fused token");
+    let state = s.state();
+    assert_eq!(identity_of(&token.def_id), token.def_id, "it is itself");
+    assert_eq!(play_cost(state, &token), 4, "at /fullsend's price");
+    assert!(
+        legal_actions(state, AI)
+            .iter()
+            .any(|action| plays(action, &token.id)),
+        "it can be cast"
+    );
+    assert!(narrow_lines_from(state, &token.id).is_empty());
 }

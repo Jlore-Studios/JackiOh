@@ -98,6 +98,7 @@
 //!    `tallies`, or is in `MEMORY_WITH_NO_PREVIEW` with its reason.
 //!  - Card asks (R9455000): no card script's live code compares a raw `def_id` with a card, which a fused card
 //!    fails, but the files `RAW_CARD_ASKS` names with their reasons.
+//!    Nor does the AI's ask one of a constant or a constant list.
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
@@ -972,6 +973,7 @@ const PARAMS_READ_BY_THE_ENGINE: &[(&str, &[&str])] = &[
             "vainglorious-213",
         ],
     ),
+    ("skirmish.rs", &["battlegrounds-031"]),
     (
         "slumber.rs",
         &[
@@ -7237,6 +7239,59 @@ fn r8359003_the_terms_name_rush_battles_before_puzzles_open() {
     ));
 }
 
+/// R9257005: production's `BATTLEGROUNDS` in `wrangler.jsonc`; from `"env"` on the file is staging's.
+fn production_battlegrounds(wrangler: &str) -> Option<&str> {
+    let (production, _) = wrangler.split_once("\n  \"env\": {")?;
+    production
+        .lines()
+        .map(str::trim)
+        .filter(|line| !line.starts_with("//"))
+        .find_map(|line| line.strip_prefix("\"BATTLEGROUNDS\": \""))
+        .and_then(|value| value.split_once('"'))
+        .map(|(value, _)| value)
+}
+
+/// R9257005: whether production opens Battlegrounds while the Terms' "AI opponents" section does not name it.
+fn battlegrounds_undisclosed(wrangler: &str, terms: &str) -> bool {
+    let open = production_battlegrounds(wrangler) != Some("off");
+    let disclosed = terms
+        .split_once("id=\"terms-ai\"")
+        .and_then(|(_, rest)| rest.split_once("</section>"))
+        .is_some_and(|(section, _)| section.contains("Battlegrounds"));
+    open && !disclosed
+}
+
+#[test]
+fn r9257005_the_terms_name_battlegrounds_before_it_opens() {
+    let root = repo();
+    let wrangler = fs::read_to_string(root.join("wrangler.jsonc")).expect("wrangler.jsonc");
+    let terms = fs::read_to_string(root.join("apps/web/src/routes/terms.tsx")).expect("terms.tsx");
+    assert!(
+        matches!(production_battlegrounds(&wrangler), Some("on" | "off")),
+        "the scan reads production's BATTLEGROUNDS"
+    );
+    assert!(
+        terms.contains("id=\"terms-ai\""),
+        "the scan reads the Terms' AI section"
+    );
+    assert!(
+        !battlegrounds_undisclosed(&wrangler, &terms),
+        "production's BATTLEGROUNDS is on in wrangler.jsonc and apps/web/src/routes/terms.tsx's AI opponents section does not name Battlegrounds: say that a seat in a ranked lobby may be an AI's, and move the Terms' version (docs/battlegrounds.md BG17, R9257005)"
+    );
+
+    let opened = wrangler.replacen("\"BATTLEGROUNDS\": \"off\"", "\"BATTLEGROUNDS\": \"on\"", 1);
+    let silent = "<h2 id=\"terms-ai\">AI opponents</h2><p>Ranked.</p></section><p>Battlegrounds</p>";
+    let told = "<h2 id=\"terms-ai\">AI opponents</h2><p>Ranked or Battlegrounds.</p></section>";
+    assert_eq!(production_battlegrounds(&opened), Some("on"));
+    assert!(battlegrounds_undisclosed(&opened, silent));
+    assert!(!battlegrounds_undisclosed(&opened, told));
+
+    // Staging's line opens nothing here; an unreadable file counts as open.
+    let staging = "{\n  \"vars\": {\n    \"BATTLEGROUNDS\": \"off\"\n  },\n  \"env\": {\n    \"BATTLEGROUNDS\": \"on\"\n";
+    assert!(!battlegrounds_undisclosed(staging, silent));
+    assert!(battlegrounds_undisclosed("", silent));
+}
+
 #[test]
 fn dungeon_the_table_scan_reads_each_rows_first_cell() {
     let section = "| Constant | What | Where |\n| --- | --- | --- |\n| `RUN_A` | One | [[§15.1]] |\n| `RUN_B` | Two, see `RUN_A` | [[§15.2]] |\nProse naming `RUN_C`.\n";
@@ -11149,6 +11204,7 @@ const RECORD_READS: &[&str] = &[
     "mana_discounted_this_game",
     "books_played",
     "subdued_count",
+    "launch_count",
     "turns_started_of",
     "add_play_copies",
     "summon_played_copies",
@@ -11549,6 +11605,102 @@ fn raw_card_asks(text: &str) -> Vec<usize> {
         }
     }
     found.into_iter().collect()
+}
+
+/// A hidden card's placeholder, never fused into.
+const RAW_AI_ID: &str = "HIDDEN_DEF_ID";
+
+/// Whether `operand` is a constant or a field of one (`AI_SEARCH.discount_def_ids`), but `RAW_AI_ID`.
+fn is_named_constant(operand: &str) -> bool {
+    let head = operand.split('.').next().unwrap_or("").trim();
+    let head = head.rsplit(|c: char| !is_identifier(c)).next().unwrap_or("");
+    head != RAW_AI_ID
+        && head.len() > 1
+        && head.starts_with(|c: char| c.is_ascii_uppercase())
+        && !head.contains(|c: char| c.is_ascii_lowercase())
+}
+
+/// R9455000: `raw_card_asks` for the AI, of constants alone: its price caches key on the raw id.
+fn raw_ai_asks(text: &str) -> Vec<usize> {
+    let live = without_line_comments(&without_test_items(text));
+    let line_of = |at: usize| live[..at].matches('\n').count() + 1;
+    let mut found = BTreeSet::new();
+    for operator in ["==", "!="] {
+        for (at, _) in live.match_indices(operator) {
+            let left = operand_of(&live[..at], false);
+            let right = operand_of(&live[at + operator.len()..], true);
+            if (is_raw_def_id(left) && is_named_constant(right))
+                || (is_raw_def_id(right) && is_named_constant(left))
+            {
+                found.insert(line_of(at));
+            }
+        }
+    }
+    for (at, call) in live.match_indices(".contains(") {
+        if is_raw_def_id(operand_of(&live[at + call.len()..], true))
+            && is_named_constant(operand_of(&live[..at], false))
+        {
+            found.insert(line_of(at));
+        }
+    }
+    found.into_iter().collect()
+}
+
+#[test]
+fn r9455000_no_ai_list_is_asked_a_raw_def_id() {
+    let sources = repo().join("crates/ai/src");
+    let mut files = Vec::new();
+    rust_sources(&sources, &mut files);
+    assert!(
+        files.iter().any(|file| file.ends_with("search.rs")),
+        "the AI's sources moved: {files:?}"
+    );
+    let found: Vec<String> = files
+        .iter()
+        .filter_map(|file| {
+            let lines = raw_ai_asks(&fs::read_to_string(file).expect("an AI source"));
+            let path = file.strip_prefix(&sources).unwrap_or(file).display();
+            (!lines.is_empty()).then(|| format!("{path}:{lines:?}"))
+        })
+        .collect();
+    assert!(
+        found.is_empty(),
+        "a card with something fused into it is still the card an AI list names: ask `identity_of(&card.def_id)` (R9157000, R9455000): {found:?}"
+    );
+}
+
+#[test]
+fn r9455000_the_scan_finds_a_raw_ai_list_lookup() {
+    let script = |ask: &str| format!("fn f() -> bool {{\n    {ask}\n}}\n");
+    for ask in [
+        "AI_HARMFUL_DRAWS.contains(&card.def_id.as_str())",
+        "a && !AI_FLAT_HELD_EFFECTS.contains(&resume.def_id.as_str())",
+        "AI_SEARCH\n        .activation_line_def_ids\n        .contains(&played.def_id.as_str())",
+        "seat && (AI_SEARCH.discount_def_ids.contains(&def_id))",
+        "config::AI_LANE_HOOKS.contains(&def_id)",
+        "card.def_id == AI_DEAL_CARD",
+        "AI_ALTERNATE_EFFECT != resume.def_id",
+        "card.def_id == config::GLITCH_DEF_ID\n        || other",
+    ] {
+        assert_eq!(raw_ai_asks(&script(ask)).len(), 1, "{ask}");
+        let asked_if = format!("fn f() {{\n    if {ask} {{}}\n}}\n");
+        assert_eq!(raw_ai_asks(&asked_if).len(), 1, "if {ask}");
+        let tested = format!("#[cfg(test)]\nmod tests {{\n{}}}\n", script(ask));
+        assert!(raw_ai_asks(&tested).is_empty(), "a test may: {ask}");
+    }
+    for ask in [
+        "AI_HARMFUL_DRAWS.contains(&identity_of(&card.def_id))",
+        "AI_SEARCH\n        .discount_def_ids\n        .contains(&identity_of(&pending.resume.def_id))",
+        "identity_of(&card.def_id) == AI_DEAL_CARD",
+        "card.def_id == HIDDEN_DEF_ID",
+        "card.def_id != observe::HIDDEN_DEF_ID",
+        "self.def_id == resume.def_id",
+        "found.contains(&def_id)",
+        "card.def_id == def_id && card.radiant == radiant",
+        "true // card.def_id == AI_DEAL_CARD",
+    ] {
+        assert!(raw_ai_asks(&script(ask)).is_empty(), "{ask}");
+    }
 }
 
 #[test]
