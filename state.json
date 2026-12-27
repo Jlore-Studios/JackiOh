@@ -32728,7 +32728,7 @@
       "stop_requested": false
     },
     "9475": {
-      "action": "review",
+      "action": "revise",
       "asks": [],
       "cleared": {
         "approver": {
@@ -32750,12 +32750,12 @@
       "interruptions": 0,
       "issue": 9252,
       "kind": "revise",
-      "live": "reviewing",
+      "live": "resolving",
       "merge_owner": "claude-8",
       "pending_request": false,
       "provider": "claude-8",
       "queued_at": "2026-12-27T06:50:57Z",
-      "run_id": "52047153329",
+      "run_id": "pending:91595da9-1798354775",
       "runs_on": "ubuntu-latest",
       "session": {
         "action": "review",
@@ -32775,16 +32775,9 @@
         "run": "52011122860"
       },
       "source": "conflict",
-      "started_at": "2026-12-27T02:54:20Z",
+      "started_at": "2026-12-27T07:00:06Z",
       "stop_requested": false,
       "taken_asks": [],
-      "turn": {
-        "model": "opus",
-        "provider": "claude-8",
-        "since": "2026-12-27T06:50:57Z",
-        "until": "2026-12-27T07:20:57Z",
-        "why": "it waited 120 minutes for #9490, the most a pull request waits its turn (`hold_minutes`), so it goes ahead anyway"
-      },
       "votes": {
         "approvals": [
           "claude"
@@ -36411,9 +36404,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-27T06:56:01Z",
+    "at": "2026-12-27T07:00:06Z",
     "url": "",
-    "what": "build #9507 on claude-3"
+    "what": "revise #9475 on claude-8"
   },
   "last_sweep": {
     "at": "2026-12-27T06:50:28Z",
