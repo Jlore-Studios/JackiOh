@@ -1176,8 +1176,7 @@ impl SupabaseAuth {
 
     /// R1443: GoTrue's password grant (`POST /auth/v1/token?grant_type=password`) for a username's
     /// address, the one password this server passes on. Only the status is read. `network` goes as
-    /// `Sb-Forwarded-For`, which a project with IP address forwarding on (infra/supabase.json) limits
-    /// sign-ins by, in place of this server's one address.
+    /// `Sb-Forwarded-For` (infra/supabase.json).
     pub async fn password_grant(
         &self,
         email: &str,
@@ -1493,7 +1492,7 @@ impl Auth {
     }
 
     /// R1443: the session for an address and password (a sign-in by username); the address never
-    /// reaches the caller. `network` is the caller's, which only Supabase is told.
+    /// reaches the caller.
     pub async fn password_grant(
         &self,
         email: &str,

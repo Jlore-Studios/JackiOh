@@ -374,14 +374,11 @@ pub struct Req {
     pub headers: HeaderMap,
 }
 
-/// R1443: the caller's R190 network as a bare IP, an IPv4 address whole and an IPv6 one masked to
-/// `IPV6_RATE_LIMIT_PREFIX_BITS`: what the sign-in provider is told, so it limits each caller as this
-/// server does. None when the address is not an IP. Never printed.
+/// R1443: the caller's R190 network as a bare IP, for the sign-in provider. Never printed.
 #[derive(Clone, Copy, Default)]
 pub struct ClientNetwork(Option<IpAddr>);
 
 impl ClientNetwork {
-    /// The network of `address`, as `client_address` read it.
     pub fn of(address: &str) -> ClientNetwork {
         let network = rate_limit_address(address);
         let bare = network
@@ -1438,8 +1435,7 @@ async fn run_route(
     trusted_proxy_hops: usize,
     path: &str,
 ) -> ApiResult {
-    // §9.4, §9.8: the client address is read once, as R190 says, and kept hashed; the sign-in provider
-    // alone is told its network (R1443).
+    // §9.4, §9.8: the client address is kept hashed, read once as R190 says (R1443 sends its network).
     let hashes = crate::api::crypto::hashes_for_pepper(&app.env.code_pepper);
     let client = client_address(
         &parts.headers,

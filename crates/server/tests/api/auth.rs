@@ -148,7 +148,6 @@ struct GoTrueState {
     gone: IndexSet<String>,
     grant: GrantReply,
     grants: Vec<(Option<String>, Value)>,
-    /// Each grant's `Sb-Forwarded-For` (R1443).
     grant_networks: Vec<Option<String>>,
     /// While set, a grant is answered only once this many are waiting.
     hold: Option<Arc<tokio::sync::Barrier>>,
@@ -1016,7 +1015,6 @@ mod r1443_username_sign_in {
         assert_eq!(status, 200);
     }
 
-    /// `count` active accounts, `pupil_0` on, each with its own address.
     async fn pupils(app: &Arc<App>, count: usize) -> Vec<String> {
         let mut data = fake_of(app).lock().await;
         (0..count)
@@ -1036,7 +1034,6 @@ mod r1443_username_sign_in {
         GrantReply::Tokens(json!({ "access_token": "access-1", "user": { "id": "pupil" } }))
     }
 
-    /// Each name's sign-in from `ADDRESS`, all sent at the same moment.
     async fn all_at_once(app: &Arc<App>, names: &[String]) -> Vec<(u16, String)> {
         let sent = names.iter().map(|name| sign_in(app, name, "pw")).collect();
         super::r1144000_a_failed_key_set_refresh_keeps_the_last_good_keys::join_all(sent).await
@@ -1057,8 +1054,7 @@ mod r1443_username_sign_in {
     async fn r1443_thirty_good_sign_ins_at_the_same_moment_all_work() {
         let h = Harness::new().await;
         h.gotrue.answer_grant(granted());
-        // The provider answers only once a whole allowance is waiting on it, so the rest must wait
-        // for a slot while these hold theirs.
+        // Holding a whole allowance at the provider makes the rest wait for a slot.
         h.gotrue.hold_grants_until(USERNAME_SIGN_IN_ATTEMPTS_PER_WINDOW);
         let app = h.app().await;
         let names = pupils(&app, 3 * USERNAME_SIGN_IN_ATTEMPTS_PER_WINDOW).await;
@@ -1082,7 +1078,6 @@ mod r1443_username_sign_in {
         assert!(wait > 0 && wait <= USERNAME_SIGN_IN_WINDOW_MS, "{wait}");
         assert_eq!(h.gotrue.grants().len(), USERNAME_SIGN_IN_ATTEMPTS_PER_WINDOW);
 
-        // Sent at once they are held to the same allowance: none passes while another is counted.
         let h = Harness::new().await;
         let app = h.app().await;
         let names = pupils(&app, 2 * USERNAME_SIGN_IN_ATTEMPTS_PER_WINDOW).await;
@@ -1129,7 +1124,6 @@ mod r1443_username_sign_in {
             ("198.51.100.9", "198.51.100.9"),
             // An IPv6 caller is its /56 (R190), sent as a bare address.
             ("2001:db8:1:1ff:abcd::1", "2001:db8:1:100::"),
-            // What the caller wrote left of the proxy's entry is not theirs to choose.
             ("6.6.6.6, 198.51.100.10", "198.51.100.10"),
         ] {
             let body = json!({ "username": "e2e_p1", "password": "pw" });
@@ -1139,7 +1133,6 @@ mod r1443_username_sign_in {
             assert_eq!(status, 401, "{reply}");
             assert_eq!(h.gotrue.grant_networks().last(), Some(&Some(network.to_string())), "{forwarded}");
         }
-        // An entry that is no address is not passed on.
         assert_eq!(sign_in_from(&app, "somewhere", "e2e_p1", "pw").await.0, 401);
         assert_eq!(h.gotrue.grant_networks().last(), Some(&None));
     }
@@ -1161,7 +1154,6 @@ mod r1443_username_sign_in {
         for _ in 0..USERNAME_SIGN_IN_ATTEMPTS_PER_WINDOW - 2 {
             assert_eq!(sign_in_from(&app, CALLER, &name, "pw").await.0, 401);
         }
-        // The name's limit refuses, then the address's own.
         assert_eq!(sign_in_from(&app, CALLER, &name, "pw").await.0, 429);
         for _ in 0..2 {
             assert_eq!(sign_in_from(&app, CALLER, "ghost", "pw").await.0, 401);

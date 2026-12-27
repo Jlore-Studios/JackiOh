@@ -1,12 +1,6 @@
-//! R1443: the two limits of a sign-in by username, each `USERNAME_SIGN_IN_ATTEMPTS_PER_WINDOW` tries in
-//! `USERNAME_SIGN_IN_WINDOW_SECONDS`.
-//!
-//! The name's counts every try, since it is what stops guessing. The address's counts only the tries
-//! refused: a school is one address, and its good sign-ins must not spend each other's. A try still
-//! takes its slot in the address's window before anything is read (R4008000: the check and the count
-//! are one step, so tries sent at once cannot all pass), and gives it back unless it was refused.
-//! While the window is full only because some of its tries are still running, the next one waits for
-//! one of them to end. Kept in memory, per `App`, like the other per-address limits of §9.8.
+//! R1443: the username sign-in's two limits. The name's counts every try, which stops guessing; the
+//! address's only the refused ones, since a school is one address. A try takes its address slot before
+//! anything is read, so tries sent at once cannot all pass (R4008000), and gives it back unless refused.
 
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
@@ -29,7 +23,6 @@ struct Running {
     ended: Arc<Notify>,
 }
 
-/// The limits of the username sign-in, one per `App`.
 pub struct SignInLimits {
     per_address: RateLimiter,
     per_name: RateLimiter,
@@ -50,7 +43,6 @@ impl Default for SignInLimits {
     }
 }
 
-/// Why a try may not go on.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum SignInRefusal {
     /// The limit is spent, for this long (R192).
@@ -60,8 +52,7 @@ pub enum SignInRefusal {
 }
 
 impl SignInLimits {
-    /// One try's slot in `key`'s address window. It waits while the window is full and a try in it is
-    /// still running, and is refused once every slot is a counted one.
+    /// A slot in `key`'s window. While it is full and one of its tries still runs, this waits.
     pub async fn address_slot(&self, key: &str) -> Result<AddressSlot<'_>, SignInRefusal> {
         let deadline = Instant::now() + Duration::from_secs(AUTH_PROVIDER_TIMEOUT_SECONDS as u64);
         loop {
@@ -93,7 +84,6 @@ impl SignInLimits {
         }
     }
 
-    /// Counts one try at a name, right or wrong, or refuses it once the name's window is full.
     pub fn name_try(&self, key: &str) -> Result<(), SignInRefusal> {
         let now = now_ms();
         if self.per_name.allow(key, now) {
@@ -105,8 +95,7 @@ impl SignInLimits {
     }
 }
 
-/// One running try's slot. Dropped, it stays counted: that is a refusal, or a caller who left before
-/// the answer. `give_back` uncounts it.
+/// A running try's slot. Dropped, it stays counted (a refusal, or a caller who left).
 pub struct AddressSlot<'a> {
     limits: &'a SignInLimits,
     key: String,
@@ -114,7 +103,6 @@ pub struct AddressSlot<'a> {
 }
 
 impl AddressSlot<'_> {
-    /// The try was not refused, so the address is not charged for it.
     pub fn give_back(self) {
         self.limits.per_address.give_back(&self.key, self.at);
     }
@@ -139,7 +127,6 @@ mod tests {
 
     const KEY: &str = "address:test";
 
-    /// A full window of running tries.
     async fn full(limits: &SignInLimits) -> Vec<AddressSlot<'_>> {
         let mut slots = Vec::new();
         for _ in 0..USERNAME_SIGN_IN_ATTEMPTS_PER_WINDOW {
@@ -148,7 +135,7 @@ mod tests {
         slots
     }
 
-    /// The next try, running apart: `None` once it has a slot, else why not. It is waiting on return.
+    /// The next try, already waiting: `None` once it has a slot.
     async fn waiter(limits: &Arc<SignInLimits>) -> tokio::task::JoinHandle<Option<SignInRefusal>> {
         let limits = Arc::clone(limits);
         let handle = tokio::spawn(async move { limits.address_slot(KEY).await.err() });
@@ -208,7 +195,6 @@ mod tests {
         second.give_back();
         assert!(lock(&limits.running).is_empty());
         assert_eq!(limits.per_address.size(), 0, "nothing counted, nothing kept");
-        // A refused try stays counted, with nothing running.
         drop(limits.address_slot(KEY).await.expect("a slot"));
         assert!(lock(&limits.running).is_empty());
         assert_eq!(limits.per_address.size(), 1);

@@ -143,7 +143,7 @@ pub async fn username_sign_in(app: &Arc<App>, req: Req) -> ApiResult {
         .await
         .map_err(sign_in_refused)?;
     let answer = sign_in_by_name(app, &username, &password, req.network.ip()).await;
-    // Only a refusal counts against the address: nothing else judged a password against it.
+    // Only a refusal judged a password, so only it counts.
     match &answer {
         Err(error) if error.code == ApiErrorCode::Unauthorized => drop(slot),
         _ => slot.give_back(),
@@ -151,8 +151,6 @@ pub async fn username_sign_in(app: &Arc<App>, req: Req) -> ApiResult {
     answer
 }
 
-/// The sign-in itself, once the address has a slot: the name's limit, its profile and the provider's
-/// password grant, which is told the caller's `network`.
 async fn sign_in_by_name(app: &App, username: &str, password: &str, network: Option<IpAddr>) -> ApiResult {
     let Some((key, tag)) = sign_in_name(username) else {
         return Err(username_refused());
