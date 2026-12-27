@@ -83,7 +83,7 @@ import { CardBack, CardFace, useInspectTrigger, type FaceModel } from "../cards/
 import { OwnCopy } from "../cards/fullArt.ts";
 import { drawnName } from "../cards/chinese.ts";
 import { setMarkOf } from "../cards/setMark.ts";
-import { formatNumber, formatSeconds, t, useLocale } from "../i18n/i18n.ts";
+import { formatNumber, formatSeconds, joined, t, useLocale } from "../i18n/i18n.ts";
 import {
   CatalogContext,
   MatchCardsProvider,
@@ -419,7 +419,7 @@ function selectionLabel(view: PlayerView, selection: Selection): string {
       // R3777001: a face-down target names no card: it reads as a back, told apart by where it lies
       // (as `ListOption` joins a card's name and its place).
       const where = hiddenTargetZone(view, selection.instanceId) === null ? null : whereOf(view, selection.instanceId);
-      return where === null ? selection.instanceId : `${t("Face-down card")} — ${where}`;
+      return where === null ? selection.instanceId : joined([t("Face-down card"), where], " — ");
     }
     case "hero":
       return heroPlace(sideOf(view, selection.player));

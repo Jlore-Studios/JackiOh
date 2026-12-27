@@ -19,9 +19,9 @@
 
 import type { CardDef, CardType, KeywordKind, Rarity, Tag } from "@jackioh/shared";
 
-import { currentCatalog } from "../game/currentCatalog.ts";
 import { getLocale, isZhCn, type Locale } from "../i18n/i18n.ts";
 import { loadersByStem, type Loader } from "../patches/loaders.ts";
+import { registeredCatalog } from "../wasm/index.ts";
 import { FUSED_NAME_PREFIX } from "../wire/engineConfig.ts";
 import { identityOf } from "./fused.ts";
 import { isGlitch } from "./glitch.ts";
@@ -246,7 +246,7 @@ function nameIn(table: CardTable | undefined, defId: string, english: string, de
  */
 function fusedText(table: CardTable | undefined, def: CardDef, radiant: boolean): string | undefined {
   if (def.ingredients === undefined || def.ingredients.length === 0) return undefined;
-  const catalog = currentCatalog().cards;
+  const catalog = registeredCatalog();
   const parts = def.ingredients.map((part) => {
     const face = radiant || part.radiant === true ? "radiant" : "base";
     return catalog[part.defId]?.[face].text === "" ? "" : entryOf(table, part.defId)?.[face];

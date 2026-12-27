@@ -13,7 +13,20 @@ import made from "../../../../crates/tools/tests/fixtures/language.json";
 import { CARD_TABLES, listSeparator, loadCardTables, readerDef, readerName, readerTerms } from "../cards/chinese.ts";
 import { faceModel } from "../cards/model.ts";
 import { DEFAULT_FILTER, matchesFilter } from "../game/deckbuilder/filters.ts";
-import { LOCALES, formatNumber, inLanguage, openingCapital, t, type Dictionary, type Entry, type Locale } from "./i18n.ts";
+import {
+  LOCALES,
+  formatList,
+  formatNumber,
+  inLanguage,
+  joined,
+  openingCapital,
+  openingSmall,
+  t,
+  together,
+  type Dictionary,
+  type Entry,
+  type Locale,
+} from "./i18n.ts";
 import { loadLanguage } from "./languages.ts";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
@@ -28,6 +41,9 @@ const SENTENCES: Dictionary = {
   "{count} cards left": { one: "{count} karto restas", other: "{count} kartoj restas" },
   "{shown} of your friends": { one: "{shown} amiko via", other: "{shown} amikoj viaj" },
   offline: "senkonekte",
+  "Try again later": "Provu poste",
+  "On your board: {why}": "Sur via tabulo: {why}",
+  "Lists: {lists}": "Listoj: {lists}",
 };
 
 const card = (id: string) => {
@@ -98,6 +114,47 @@ describe("R9596000 a language from data alone", () => {
     inMadeUp(() => {
       expect(t("Your decks didn't load: the server is away")).toBe("Your decks didn't load: the server is away");
       expect(t("Your decks didn't load: X12")).toBe("Viaj kartaroj ne venis: X12");
+    });
+  });
+
+  it("R9596000 a sentence given another as a value is English whole when either has no words", () => {
+    const away = "The server is away";
+    inMadeUp(() => {
+      expect(t("Your decks didn't load: {why}", { why: t("Try again later") })).toBe("Viaj kartaroj ne venis: Provu poste");
+      expect(t("Your decks didn't load: {why}", { why: t(away) })).toBe(`Your decks didn't load: ${away}`);
+      expect(t("On your board: {why}", { why: openingSmall(t(away)) })).toBe("On your board: the server is away");
+      expect(t("On your board: {why}", { why: openingSmall(t("Try again later")) })).toBe("Sur via tabulo: provu poste");
+      expect(t("The deck {name} failed: {why}", { name: "Via vico deck", why: t("Try again later") }), "the outer one lacks words").toBe(
+        "The deck Via vico deck failed: Try again later",
+      );
+      expect(t("On your board: {why}", { why: t("Your decks didn't load: {why}", { why: t(away) }) }), "two deep").toBe(
+        `On your board: Your decks didn't load: ${away}`,
+      );
+      expect(t("On your board: {why}", { why: t(t("Try again later")) }), "words looked up twice").toBe("Sur via tabulo: Provu poste");
+      expect(t("Lists: {lists}", { lists: joined([t("Try again later"), t(away)], t(", ")) })).toBe(`Lists: Try again later, ${away}`);
+      expect(t("Lists: {lists}", { lists: joined([t("Try again later"), t("offline")], t(", ")) })).toBe("Listoj: Provu poste, senkonekte");
+      expect(t("Lists: {lists}", { lists: formatList([t("Try again later"), t(away)]) })).toBe(`Lists: Try again later and ${away}`);
+      expect(together("Your turn", away)).toEqual(["Your turn", away]);
+      expect(together("Your turn", "Try again later")).toEqual(["Via vico", "Provu poste"]);
+    });
+  });
+
+  it("R9596000 a name the client was given is no missing sentence", () => {
+    const attack = "{who} attacks {target}";
+    inMadeUp(() => {
+      const names = { who: "Big Bad Bob", target: "My Second Deck" };
+      expect(t(attack, names)).toBe("Big Bad Bob atakas My Second Deck");
+      expect(t("Big Bad Bob attacks offline")).toBe("Big Bad Bob attacks offline");
+      expect(t(attack, names), "nor once a finished sentence held it").toBe("Big Bad Bob atakas My Second Deck");
+      expect(t(attack, { who: readerName(card("core-010")), target: "offline" })).toBe(`${card("core-010").name} atakas offline`);
+      expect(t("{count} × {pack}", { count: 2, pack: t("Try again later") }), "a key of signs alone").toBe("2 × Provu poste");
+    });
+  });
+
+  it("R9596000 Chinese keeps the reading it always had", () => {
+    inLanguage("zh-CN", { "Your decks didn't load: {why}": "无法加载卡组：{why}" }, () => {
+      expect(t("Your decks didn't load: {why}", { why: t("The server is away") })).toBe("无法加载卡组：The server is away");
+      expect(together("Your turn", "The server is away")).toEqual(["Your turn", "The server is away"]);
     });
   });
 

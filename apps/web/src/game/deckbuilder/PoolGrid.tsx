@@ -42,7 +42,7 @@ import { FullArtOwned, OwnCopy, useFullArt, useOwnCopy } from "../../cards/fullA
 import { readerName, readerTerms } from "../../cards/chinese.ts";
 import { costText } from "../../patches/diff.ts";
 import { NEW_RIBBON_SET } from "../../patches/ribbon.ts";
-import { t, useLocale } from "../../i18n/i18n.ts";
+import { joined, t, useLocale } from "../../i18n/i18n.ts";
 import { winRateText } from "../../stats/TierChip.tsx";
 import type { CardWinRateInfo } from "./filters.ts";
 import { POOL_FIRST_CARDS, mountedAt, poolCell, poolRowTracks } from "./poolWindow.ts";
@@ -168,7 +168,7 @@ export function poolCardLabel(
   if (place === "deck") parts.push(t("in this deck"));
   else if (place !== null) parts.push(t("in {deck}, unavailable", { deck: place.name }));
   if (owned === false) parts.push(t("not in your collection"));
-  return t("{card}. Show details", { card: parts.join(t(", ")) });
+  return t("{card}. Show details", { card: joined(parts, t(", ")) });
 }
 
 /** R6124000: a card's win rate as the card detail reads it, or "not enough games". */

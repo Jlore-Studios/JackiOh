@@ -51,7 +51,7 @@ import {
   type ShowcaseKind,
 } from "./constants.ts";
 import { capQueue, chaosRollsIn, eventsSince, rollsIn, showcasePlays, type ShowcasePlay } from "./plan.ts";
-import { formatNumber, openingCapital, t, useLocale } from "../../i18n/i18n.ts";
+import { formatNumber, joined, openingCapital, t, useLocale } from "../../i18n/i18n.ts";
 import "./showcase.css";
 
 export type CardShowcaseProps = {
@@ -467,7 +467,7 @@ export default function CardShowcase({ view, queue }: CardShowcaseProps): ReactE
   const parts =
     face === null || play?.runs === undefined
       ? null
-      : play.runs.map((part) => partName(lookup, view, part.defId, part.radiant)).join(t(", "));
+      : joined(play.runs.map((part) => partName(lookup, view, part.defId, part.radiant)), t(", "));
   const said = play === null || kind === null || showing === null ? "" : saidOf(play, kind, showing.viewer, face?.name, byName, parts);
 
   // Inline click-through keeps the board usable before its stylesheet loads.
@@ -484,7 +484,7 @@ export default function CardShowcase({ view, queue }: CardShowcaseProps): ReactE
         {said}
       </p>
       <p className="showcase-live" data-testid={showcaseTestid.chaosLive} role="status" aria-live="polite">
-        {chaosSaid === null ? "" : t(`${CHAOS_TEXT.said}: {names}`, { names: chaosSaid.map((name) => t(name)).join(t(", ")) })}
+        {chaosSaid === null ? "" : t(`${CHAOS_TEXT.said}: {names}`, { names: joined(chaosSaid.map((name) => t(name)), t(", ")) })}
       </p>
       <p className="showcase-live" data-testid={showcaseTestid.rollLive} role="status" aria-live="polite">
         {rollSaid !== null && rollSaid.viewer === view.viewer ? rollSaid.words : ""}

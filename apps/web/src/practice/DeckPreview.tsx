@@ -9,7 +9,7 @@ import { TryAgainButton } from "../auth/AccountError.tsx";
 import { useInspectTrigger } from "../cards/index.ts";
 import { faceModelIn } from "../game/faces.ts";
 import { readerName } from "../cards/chinese.ts";
-import { formatNumber, nameCollator, t, useLocale } from "../i18n/i18n.ts";
+import { formatNumber, joined, nameCollator, t, useLocale } from "../i18n/i18n.ts";
 import { pileCountWord } from "../game/countWords.ts";
 import { Skeleton } from "../skeleton/Skeleton.tsx";
 import { practiceTestid } from "./testids.ts";
@@ -149,5 +149,5 @@ function columnWords(column: CurveColumn): string {
 
 function curveLabel(columns: readonly CurveColumn[], counts: ReadonlyMap<CurveColumn, number>): string {
   const parts = columns.map((column) => t("{count} at {cost}", { count: formatNumber(counts.get(column) ?? 0), cost: columnWords(column) }));
-  return t("Mana curve: {columns}", { columns: parts.join(t(", ")) });
+  return t("Mana curve: {columns}", { columns: joined(parts, t(", ")) });
 }

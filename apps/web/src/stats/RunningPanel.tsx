@@ -10,7 +10,7 @@
 
 import { memo, useCallback, useEffect, useState, type ReactElement, type ReactNode } from "react";
 import type { CardCost, CardDef } from "@jackioh/shared";
-import { formatNumber, t, useLocale } from "../i18n/i18n.ts";
+import { formatNumber, joined, t, useLocale } from "../i18n/i18n.ts";
 import { acrossPatchesWord } from "../game/countWords.ts";
 import type { PublicCardStat, PublicPlayVersion, PublicStatsVersionsResponse } from "../net/api.ts";
 import { competenceText, competenceTitle } from "./CardStatsBlock.tsx";
@@ -156,7 +156,7 @@ export function versionRows(
 
 /** R4680000: a play version's span, "v0.5.8 – v0.6.9", one version alone, or "v0.6.10 – live" for its live one. */
 export function spanText(since: string, until: string | null): string {
-  if (until === null) return `${since} – ${t("live")}`;
+  if (until === null) return joined([since, t("live")], " – ");
   return until === since ? since : `${since} – ${until}`;
 }
 

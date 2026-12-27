@@ -34,7 +34,7 @@ import {
 import { DEFAULT_FILTER, DEFAULT_SORT, type Ownership, type PoolFilter, type PoolSort, type SortKey } from "../game/deckbuilder/filters.ts";
 import { deckVerdict, trioVerdict, triosHolding } from "../game/deckbuilder/workshop.ts";
 import type { DeckItem, TrioItem } from "../game/deckbuilder/sync.ts";
-import { formatNumber, t } from "../i18n/i18n.ts";
+import { formatNumber, joined, t } from "../i18n/i18n.ts";
 import type { CollectionResponse, TrackRewards } from "../net/api.ts";
 import { packName } from "../packs/packs.ts";
 import { quantitiesOf } from "../shop/shop.ts";
@@ -191,7 +191,7 @@ export function rewardWords(rewards: TrackRewards, setId: SetName): string {
     parts.push(t("{count} × {pack}", { count: formatNumber(rewards.setPacks), pack: packName(setId) }));
   }
   if (rewards.cardTokens > 0) parts.push(t("{count} × card token", { count: formatNumber(rewards.cardTokens) }));
-  return parts.join(t(", "));
+  return joined(parts, t(", "));
 }
 
 /** How a locked track unlocks (R1302003): the newest set's track reaching its unlock level, then one older set a game. */

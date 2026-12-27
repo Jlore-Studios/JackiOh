@@ -117,11 +117,16 @@ type State = {
   locale: Locale;
   dictionary: Dictionary;
   patterns: readonly Pattern[] | null;
-  seen: Map<string, string>;
+  /** The words found for an English sentence, null where the language has none. */
+  seen: Map<string, string | null>;
+  said: Map<string, Said>;
 };
 
+/** R9596000: what a text `t()` gave says in English, and whether it is a sentence the language has no words for. */
+type Said = { english: string; missing: boolean };
+
 function stateFor(locale: Locale, dictionary: Dictionary): State {
-  return { locale, dictionary, patterns: null, seen: new Map() };
+  return { locale, dictionary, patterns: null, seen: new Map(), said: new Map() };
 }
 
 let state: State = stateFor(DEFAULT_LOCALE, {});
@@ -159,7 +164,7 @@ function patternsOf(dictionary: Dictionary): Pattern[] {
     }
     // A key with fewer than two words of its own ("{n} cards") would half-translate any sentence that
     // ends the same way, so it answers only its own calls, unless each of its tokens is in parentheses.
-    const own = (key.replace(TOKEN, " ").match(WORD) ?? []).length;
+    const own = wordCount(key.replace(TOKEN, " "));
     if (names.length > 0 && (own >= MIN_PATTERN_WORDS || (enclosed && own > 0))) {
       const regex = new RegExp(`^${source}${escapeRegex(key.slice(last))}$`, "s");
       patterns.push({ key, names, regex, literal: key.replace(TOKEN, "").length });
@@ -266,9 +271,51 @@ const WORD = /\p{L}+/gu;
 /** The fewest words a value holds to be a sentence of its own, as `crates/shared/src/face/words.rs` has it. */
 const SENTENCE_WORDS = 2;
 
-/** Whether `english` is a sentence the language has no words for. Chinese keeps the reading it always had (R9596000). */
-function untranslated(english: string, own: string): boolean {
-  return state.locale !== "zh-CN" && own === english && (english.match(WORD) ?? []).length >= SENTENCE_WORDS;
+function wordCount(text: string): number {
+  return (text.match(WORD) ?? []).length;
+}
+
+/** Whether a sentence with a part in English is English whole (R9596000). Chinese keeps the reading it always had. */
+function keepsWhole(): boolean {
+  return state.locale !== DEFAULT_LOCALE && state.locale !== "zh-CN";
+}
+
+function keep<T>(memo: Map<string, T>, key: string, value: T): void {
+  memo.delete(key);
+  if (memo.size >= SEEN_TRANSLATIONS_MAX) {
+    // `Map` iterates in insertion order, so this drops the oldest entry.
+    const oldest = memo.keys().next();
+    if (!oldest.done) memo.delete(oldest.value);
+  }
+  memo.set(key, value);
+}
+
+/**
+ * R9596000: remembers what `text` says, so that the sentence it is put into can tell a part with no words from a name the client was
+ * given: a username, a deck's or a card's name never came from `t()`, so it is in no `said`.
+ */
+function noted(text: string, english: string, missing: boolean): string {
+  if (missing || text !== english) keep(state.said, text, { english, missing });
+  else state.said.delete(text);
+  return text;
+}
+
+function inEnglish(text: string): string {
+  return state.said.get(text)?.english ?? text;
+}
+
+function isMissing(text: string): boolean {
+  return state.said.get(text)?.missing === true;
+}
+
+/** R9596000: `english` filled from `params`, English whole where it or a value `t()` gave has no words. */
+function composed(english: string, entry: Entry | undefined, params: Params): string {
+  const values = Object.values(params).filter((value) => typeof value === "string");
+  const whole = fill(english, Object.fromEntries(Object.entries(params).map(([name, value]) => [name, typeof value === "string" ? inEnglish(value) : value])));
+  // A key of tokens and signs alone ("{count} × {pack}") reads the same in every language.
+  const unworded = entry === undefined && wordCount(english.replace(TOKEN, " ")) > 0;
+  if (unworded || values.some(isMissing)) return noted(whole, whole, values.some(isMissing) || wordCount(whole) >= SENTENCE_WORDS);
+  return noted(fill(entry === undefined ? english : words(entry, state.locale, params), params), whole, false);
 }
 
 /**
@@ -283,9 +330,9 @@ function matched(english: string): string | null {
     const values: Record<string, string> = {};
     for (const [index, name] of pattern.names.entries()) {
       const value = found[index + 1] ?? "";
-      const own = t(value);
-      if (untranslated(value, own)) return null;
-      values[name] = own;
+      const own = lookup(value);
+      if (own === null && keepsWhole() && wordCount(value) >= SENTENCE_WORDS) return null;
+      values[name] = own ?? value;
     }
     const entry = state.dictionary[pattern.key];
     return entry === undefined ? null : fill(words(entry, state.locale, values), values);
@@ -307,28 +354,55 @@ export function inLanguage<T>(locale: Locale, dictionary: Dictionary, run: () =>
   }
 }
 
-/** The chosen language's words for this exact English sentence, `{name}`s filled from `params`; English when the language has none. */
-export function t(english: string, params?: Params): string {
-  const { dictionary } = state;
-  if (Object.hasOwn(dictionary, english)) {
-    const entry = dictionary[english];
-    if (entry !== undefined) {
-      const text = words(entry, state.locale, params);
-      return params === undefined ? text : fill(text, params);
-    }
-  }
-  if (params !== undefined) return fill(english, params);
-  if (state.locale === DEFAULT_LOCALE) return english;
+/** The language's words for a complete English sentence, null when it has none. */
+function lookup(english: string): string | null {
+  const entry = Object.hasOwn(state.dictionary, english) ? state.dictionary[english] : undefined;
+  if (entry !== undefined) return words(entry, state.locale, undefined);
+  if (state.locale === DEFAULT_LOCALE) return null;
   const seen = state.seen.get(english);
   if (seen !== undefined) return seen;
-  const found = matched(english) ?? english;
-  if (state.seen.size >= SEEN_TRANSLATIONS_MAX) {
-    // `Map` iterates in insertion order, so this drops the oldest entry.
-    const oldest = state.seen.keys().next();
-    if (!oldest.done) state.seen.delete(oldest.value);
-  }
-  state.seen.set(english, found);
+  const found = matched(english);
+  keep(state.seen, english, found);
   return found;
+}
+
+/**
+ * The chosen language's words for this exact English sentence, `{name}`s filled from `params`; English when the language has none.
+ * A list of `t()`'s texts handed on as a value goes through `joined`, and a changed one through `reworded`, so that it stays known.
+ */
+export function t(english: string, params?: Params): string {
+  if (params !== undefined) {
+    const entry = Object.hasOwn(state.dictionary, english) ? state.dictionary[english] : undefined;
+    if (keepsWhole()) return composed(english, entry, params);
+    return fill(entry === undefined ? english : words(entry, state.locale, params), params);
+  }
+  const found = lookup(english);
+  if (!keepsWhole()) return found ?? english;
+  // Words `t()` already gave, looked up again: they stay what they were.
+  if (found === null && state.said.has(english)) return english;
+  return noted(found ?? english, english, found === null && wordCount(english) >= SENTENCE_WORDS);
+}
+
+/** `parts` as one text for a sentence to hold: English whole where one of them has no words (R9596000). */
+export function joined(parts: readonly string[], separator: string): string {
+  if (!keepsWhole()) return parts.join(separator);
+  const whole = parts.map(inEnglish).join(inEnglish(separator));
+  const missing = parts.some(isMissing);
+  return noted(missing ? whole : parts.join(separator), whole, missing);
+}
+
+/** `text` after `change`, still known for what it says (R9596000). `change` is handed the language it writes. */
+export function reworded(text: string, change: (text: string, locale: Locale) => string): string {
+  const said = state.said.get(text);
+  if (said === undefined) return change(text, state.locale);
+  const whole = change(said.english, DEFAULT_LOCALE);
+  return noted(said.missing ? whole : change(text, state.locale), whole, said.missing);
+}
+
+/** Sentences that read as one, such as a sentence and the link inside it: all in English where one of them has no words (R9596000). */
+export function together(...sentences: readonly string[]): string[] {
+  const own = sentences.map((english) => t(english));
+  return own.some(isMissing) ? [...sentences] : own;
 }
 
 export function getLocale(): Locale {
@@ -589,14 +663,18 @@ export function nextLocale(locale: Locale): Locale {
 
 /** `text` opening with a capital, by the reader's own letters (a Turkish "i" opens as "İ"). */
 export function openingCapital(text: string): string {
-  const first = [...text][0] ?? "";
-  return first.toLocaleUpperCase(state.locale) + text.slice(first.length);
+  return reworded(text, (own, locale) => {
+    const first = [...own][0] ?? "";
+    return first.toLocaleUpperCase(locale) + own.slice(first.length);
+  });
 }
 
 /** `text` opening with a small letter, by the reader's own letters. */
 export function openingSmall(text: string): string {
-  const first = [...text][0] ?? "";
-  return first.toLocaleLowerCase(state.locale) + text.slice(first.length);
+  return reworded(text, (own, locale) => {
+    const first = [...own][0] ?? "";
+    return first.toLocaleLowerCase(locale) + own.slice(first.length);
+  });
 }
 
 /** The language tag numbers and moments are written in: the reader's, or for English the browser's own. */
@@ -665,9 +743,13 @@ export function formatDateTime(at: Date | number, options?: Intl.DateTimeFormatO
 
 /** `items` as one phrase in the reader's language ("a, b and c"). */
 export function formatList(items: readonly string[]): string {
-  const { locale } = state;
   const options: Intl.ListFormatOptions = { type: "conjunction" };
-  return listFormats.get(formatKey(locale, options), () => new Intl.ListFormat(locale, options)).format(items);
+  const listed = (locale: Locale, parts: readonly string[]): string =>
+    listFormats.get(formatKey(locale, options), () => new Intl.ListFormat(locale, options)).format(parts);
+  if (!keepsWhole()) return listed(state.locale, items);
+  const whole = listed(DEFAULT_LOCALE, items.map(inEnglish));
+  const missing = items.some(isMissing);
+  return noted(missing ? whole : listed(state.locale, items), whole, missing);
 }
 
 /** Any day in a month gives its name; the 1st, at noon UTC, is in that month everywhere it is read as UTC. */

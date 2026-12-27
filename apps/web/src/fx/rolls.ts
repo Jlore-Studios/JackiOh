@@ -14,7 +14,7 @@ import { ROLL_HEADS, ROLL_TAILS } from "@jackioh/engine/config";
 import type { GameEvent, PlayerId } from "@jackioh/shared";
 
 import { listSeparator } from "../cards/chinese.ts";
-import { t } from "../i18n/i18n.ts";
+import { joined, t } from "../i18n/i18n.ts";
 import { frac, tunedBurst } from "./build.ts";
 import {
   FX_BANNER_TAIL_MS,
@@ -97,7 +97,7 @@ export function rollWords(batch: RollBatch, who: string): string {
             who,
             count,
             sides: batch.sides,
-            faces: kept.map((face) => faceWord("die", face)).join(listSeparator()),
+            faces: joined(kept.map((face) => faceWord("die", face)), listSeparator()),
           });
   }
   const extra = extraDraws(batch);

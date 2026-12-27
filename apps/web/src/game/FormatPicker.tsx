@@ -8,7 +8,7 @@ import type { ReactElement } from "react";
 
 import { FORMAT_ALL, FORMAT_RANDOM, formatPicks, formatRow, isFormatPick, type FormatPick } from "@jackioh/shared";
 
-import { t } from "../i18n/i18n.ts";
+import { joined, t } from "../i18n/i18n.ts";
 
 import "./leanNewest.css";
 
@@ -28,7 +28,7 @@ export function formatName(pick: FormatPick): string {
 export function formatChoiceLabel(pick: FormatPick): string {
   const row = formatRow(pick);
   if (row === undefined) return formatName(pick);
-  return t("{format} ({sets})", { format: formatName(pick), sets: row.sets.map((set) => t(set)).join(", ") });
+  return t("{format} ({sets})", { format: formatName(pick), sets: joined(row.sets.map((set) => t(set)), ", ") });
 }
 
 export type FormatPickerProps = {

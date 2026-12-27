@@ -13,7 +13,7 @@ import { readerNameOf } from "../cards/chinese.ts";
 import { useCardInfo, type CardInfo } from "./catalog.ts";
 import { NO_HIGHLIGHT, NOT_NOW, testid, type AnimatingMap, type ClickTarget, type Highlight } from "./contract.ts";
 import { glowAttr } from "./glow.ts";
-import { formatNumber, openingCapital, t } from "../i18n/i18n.ts";
+import { formatNumber, joined, openingCapital, reworded, t } from "../i18n/i18n.ts";
 import { Icon } from "../icons/Icon.tsx";
 import { cooldownTurnsWord, usesLeftWord } from "./countWords.ts";
 
@@ -55,7 +55,7 @@ function stripTrailingStops(text: string): string {
 
 /** The words as one sentence, ending in a single full stop however the label ended ("。" for a Chinese reader). */
 function sentence(text: string): string {
-  return `${stripTrailingStops(text)}${t(".")}`;
+  return joined([reworded(text, stripTrailingStops), t(".")], "");
 }
 
 /** R3291000: the ingredient that prints a fused card's ability: its definition, and the face it runs on. */

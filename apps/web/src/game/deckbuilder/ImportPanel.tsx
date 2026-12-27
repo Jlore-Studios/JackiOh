@@ -9,7 +9,7 @@ import type { CatalogSnapshot, Collection } from "@jackioh/validator";
 
 import { DECK_CODE_VERSION } from "@jackioh/server-config";
 import { ArrowIcon } from "../../routes/ArrowIcon.tsx";
-import { formatNumber, t } from "../../i18n/i18n.ts";
+import { formatNumber, joined, t } from "../../i18n/i18n.ts";
 import { DECK_CODE_PREFIX, decodeDeckCode, type DroppedCards } from "./deckCode.ts";
 import { DECK_SIZE, MAX_COPIES } from "./deckSize.ts";
 import {
@@ -38,7 +38,7 @@ export type ImportPanelProps = {
 export function droppedLines(dropped: DroppedCards, catalog: CatalogSnapshot): string[] {
   const lines: string[] = [];
   if (dropped.unknown.length > 0) {
-    const numbers = dropped.unknown.map((number) => `#${String(number)}`).join(t(", "));
+    const numbers = joined(dropped.unknown.map((number) => `#${String(number)}`), t(", "));
     lines.push(t("Left out {cards} this version of JackiOh doesn't know ({numbers}).", { cards: cardsWord(dropped.unknown.length), numbers }));
   }
   if (dropped.tokens.length > 0) {
