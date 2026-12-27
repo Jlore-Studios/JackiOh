@@ -1,7 +1,7 @@
 {
   "title": "Nothing stacks onto Mr. Wide, and a board swap moves him whole or sends him home",
   "sources": "#9699",
-  "notes": "R9699000, R9699001: engine only, no script and no catalog entry changes. A Stack card, Ticketed, a Prison capture and a Dormant Starship on a full row pass a wide Unit by, as they do a GIGA; an Equip still takes one as its host. A game that stacked onto or captured a wide Unit is refused as rules_changed (R767000).",
+  "notes": "R9699000, R9699001: engine only, no script and no catalog entry changes. A Stack card, Ticketed, a Prison capture and a Dormant Starship on a full row pass a wide Unit by, as they do a GIGA; an Equip still takes one as its host. A game that stacked onto or captured a wide Unit is refused as rules_changed (R767000). Medina Outfitter is claimed: in one of classify's games (seed 186) Ivory Tower gives it Stack, and it is no longer offered Mr. Wide's zone. They reach no other change, Mr. Wide's own games included.",
   "player": {
     "title": "Mr. Wide fixes",
     "new": [],
@@ -16,6 +16,6 @@
   },
   "cards": [],
   "plays": [
-    "vainglorious-071"
+    "meditative-082"
   ]
 }
