@@ -50,7 +50,8 @@ use jackioh_shared::ranked::glicko2::Glicko;
 use crate::api::bot_arena::{EARLIER_CARD, ENDED_CARDS, board, save_board, saved_board};
 use crate::support::common::{JsonLogs, api, api_expect, bot_app, bot_call, mint_bot};
 use crate::support::store::{
-    Account, account, advance, befriend, fail_on, fake_lock, from, q, record_calls, to_json, uuid,
+    Account, account, advance, befriend, fail_on, fake_lock, from, q, record_calls, sleep_settled,
+    slow_store, to_json, uuid,
 };
 
 const PEOPLE: &[&str] = &["play:ranked", "play:casual", "account:read"];
@@ -1563,6 +1564,73 @@ async fn r9028000_a_join_is_heard_before_its_ticket_is_in() {
     assert_eq!(bot_queue(&app, &bot, "ranked").await.0, 500);
 
     assert!(app.queue_presence.last_heard(&bot.token_id).is_some());
+}
+
+// ---- R9574000: a token's request in flight ----
+
+#[tokio::test(start_paused = true)]
+async fn r9574000_a_tokens_join_in_flight_keeps_its_ticket_and_its_owners_does_not() {
+    const PAST_THE_WINDOW_MS: i64 = QUEUE_TICKET_STALE_MS + 1;
+    let (app, _) = bot_app().await;
+    let bot = bot_of(&app, account(&app, 2, "Owner").await).await;
+    admit(&app, &bot).await;
+    me(&app, &bot.owner).await;
+
+    // The store goes quiet for longer than a window once the join was heard, before its ticket is in; the
+    // join's own sweep then judges the ticket.
+    let store = fake_lock(&app).await;
+    let joining = Arc::clone(&app);
+    let token = bot.token.clone();
+    let join = tokio::spawn(async move {
+        let body = json!({ "mode": "random" });
+        bot_call(&joining, "POST", "/api/bot/v1/ranked/queue", &token, body, None).await
+    });
+    sleep_settled(0).await;
+    let token_id = bot.token_id.clone();
+    let heard = move |app: &App| app.queue_presence.last_heard(&token_id).is_some();
+    let slow = tokio::spawn(slow_store(Arc::clone(&app), heard, PAST_THE_WINDOW_MS));
+    sleep_settled(0).await;
+    let began = now_ms();
+    drop(store);
+    let (status, _, body) = join.await.expect("the join");
+    slow.await.expect("the slow store");
+    assert_eq!((status, &body["status"]), (200, &json!("open")), "{body}");
+    assert!(now_ms() - began > QUEUE_TICKET_STALE_MS, "the join outlasted a window");
+    assert_eq!(app.queue_presence.last_heard(&bot.token_id), Some(now_ms()), "heard as the answer left");
+
+    // A read of the token's that waits for the store behind the sweep.
+    let store = fake_lock(&app).await;
+    advance(PAST_THE_WINDOW_MS).await;
+    let (reading, token) = (Arc::clone(&app), bot.token.clone());
+    let read = tokio::spawn(async move {
+        bot_call(&reading, "GET", "/api/bot/v1/queue", &token, Value::Null, None).await
+    });
+    sleep_settled(0).await;
+    let sweeping = Arc::clone(&app);
+    let sweep = tokio::spawn(async move { try_pair(&sweeping).await.expect("a sweep").made });
+    sleep_settled(0).await;
+    drop(store);
+    assert_eq!(sweep.await.expect("the sweep"), 0);
+    assert_eq!(token_ticket(&app, &bot).await, TicketStatus::Open);
+    assert_eq!(read.await.expect("the read").0, 200);
+
+    // The owner's request in flight keeps nothing of the token's.
+    let store = fake_lock(&app).await;
+    advance(PAST_THE_WINDOW_MS).await;
+    let sweeping = Arc::clone(&app);
+    let sweep = tokio::spawn(async move { try_pair(&sweeping).await.expect("a sweep").made });
+    sleep_settled(0).await;
+    let (browsing, owner) = (Arc::clone(&app), bot.owner.token.clone());
+    let read = tokio::spawn(async move { api(&browsing, "GET", "/api/auth/me", &owner, Value::Null).await });
+    sleep_settled(0).await;
+    drop(store);
+    assert_eq!(sweep.await.expect("the sweep"), 0);
+    assert_eq!(token_ticket(&app, &bot).await, TicketStatus::Canceled);
+    assert_eq!(read.await.expect("the owner's read").0, 200);
+
+    // A read with no ticket open is no wait.
+    assert_eq!(bot_get(&app, &bot, "/api/bot/v1/queue").await["status"], json!("cancelled"));
+    assert_eq!(app.queue_presence.last_heard(&bot.token_id), None);
 }
 
 /// `who`'s Recently played, as profile ids.

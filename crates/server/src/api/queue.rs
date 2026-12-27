@@ -10,7 +10,7 @@
 //! series is made, so racing matchers cannot pair a ticket twice. Routes (SURFACE §11.2): `POST`/`DELETE
 //! /api/queue` and `GET /api/queue/population` (R640002).
 
-use std::sync::{Arc, LazyLock, Mutex};
+use std::sync::{Arc, LazyLock, Mutex, MutexGuard};
 use std::time::Duration;
 
 use indexmap::{IndexMap, IndexSet};
@@ -31,9 +31,10 @@ use crate::api::series::start_series;
 use crate::app::{App, now_ms};
 use crate::bot_api::people_store::QueueTerms;
 use crate::config::{
-    BOT_RECENT_OPPONENTS, BOT_VS_BOT_MAX_LIVE, MATCHMAKER_SWEEP_INTERVAL_SECONDS, MS_PER_SECOND,
-    QUEUE_READOUT_CACHE_TTL_SECONDS, QUEUE_READOUT_WINDOW_SECONDS, QUEUE_TICKET_STALE_MS,
-    QUEUE_WAIT_MIN_SAMPLES, QUEUE_WAIT_QUANTILE, QUEUE_WAIT_STEP_SECONDS, SEAT_COIN_LABEL, rating_window,
+    API_REQUEST_TIMEOUT_SECONDS, BOT_RECENT_OPPONENTS, BOT_VS_BOT_MAX_LIVE,
+    MATCHMAKER_SWEEP_INTERVAL_SECONDS, MS_PER_SECOND, QUEUE_READOUT_CACHE_TTL_SECONDS,
+    QUEUE_READOUT_WINDOW_SECONDS, QUEUE_TICKET_STALE_MS, QUEUE_WAIT_MIN_SAMPLES, QUEUE_WAIT_QUANTILE,
+    QUEUE_WAIT_STEP_SECONDS, SEAT_COIN_LABEL, rating_window,
 };
 use crate::db::store::{
     BotRow, FrozenTrio, MatchSeat, PerMode, Profile, QueueMode, SeriesRow, StartMatchInput, StoreError,
@@ -182,39 +183,82 @@ fn take_seat_pin_for_pair(a: &Ticket, b: &Ticket) -> Option<bool> {
 
 /// R897000, R9028000: when each player of an open ticket was last heard from (epoch ms), under
 /// [`presence_key`]. Every signed-in request refreshes its caller's profile, and a token's queue requests
-/// its own id, so a silent player's ticket expires before it can seat anyone. One per `App`.
+/// its own id, so a silent player's ticket expires before it can seat anyone. R9574000: a request the server
+/// has not answered yet holds its key, however long it takes. One per `App`.
 pub struct QueuePresence {
     born: i64,
-    heard: Mutex<IndexMap<String, i64>>,
+    seen: Mutex<Seen>,
+}
+
+/// One lock over both halves, so no sweep reads a key between its hold's end and the touch that ends it.
+#[derive(Default)]
+struct Seen {
+    heard: IndexMap<String, i64>,
+    held: IndexMap<String, Held>,
+}
+
+/// One key's requests in flight, and when the newest of them began (epoch ms).
+struct Held {
+    requests: usize,
+    newest: i64,
+}
+
+impl Seen {
+    /// R9574000: a hold counts until the client itself has given the request up, so a connection that died
+    /// midway keeps no ticket for good.
+    fn holds(&self, key: &str, now: i64) -> bool {
+        self.held
+            .get(key)
+            .is_some_and(|held| now - held.newest <= API_REQUEST_TIMEOUT_SECONDS * MS_PER_SECOND)
+    }
 }
 
 impl QueuePresence {
     pub fn new() -> QueuePresence {
         QueuePresence {
             born: now_ms(),
-            heard: Mutex::new(IndexMap::new()),
+            seen: Mutex::new(Seen::default()),
         }
     }
 
-    pub fn touch(&self, key: &str, now: i64) {
-        self.heard
-            .lock()
-            .unwrap_or_else(|poisoned| poisoned.into_inner())
-            .insert(key.to_string(), now);
+    fn seen(&self) -> MutexGuard<'_, Seen> {
+        self.seen.lock().unwrap_or_else(|poisoned| poisoned.into_inner())
     }
 
+    pub fn touch(&self, key: &str, now: i64) {
+        self.seen().heard.insert(key.to_string(), now);
+    }
+
+    /// R9574000: `key`'s request is in flight until the guard drops, which touches it.
+    pub fn hold(&self, key: &str) -> PresenceHold<'_> {
+        let now = now_ms();
+        self.seen()
+            .held
+            .entry(key.to_string())
+            .and_modify(|held| {
+                held.requests += 1;
+                held.newest = now;
+            })
+            .or_insert(Held {
+                requests: 1,
+                newest: now,
+            });
+        PresenceHold {
+            presence: self,
+            key: key.to_string(),
+            heard: true,
+        }
+    }
+
+    /// Forgets when `key` was heard from; a request it has in flight still holds it.
     pub fn forget(&self, key: &str) {
-        self.heard
-            .lock()
-            .unwrap_or_else(|poisoned| poisoned.into_inner())
-            .shift_remove(key);
+        self.seen().heard.shift_remove(key);
     }
 
     /// Forgets every entry silent for a window, but those `open` tickets are judged by.
     pub fn sweep(&self, now: i64, open: &IndexSet<&str>) {
-        self.heard
-            .lock()
-            .unwrap_or_else(|poisoned| poisoned.into_inner())
+        self.seen()
+            .heard
             .retain(|key, heard| now - *heard <= QUEUE_TICKET_STALE_MS || open.contains(key.as_str()));
     }
 
@@ -223,11 +267,47 @@ impl QueuePresence {
     }
 
     pub fn last_heard(&self, key: &str) -> Option<i64> {
-        self.heard
-            .lock()
-            .unwrap_or_else(|poisoned| poisoned.into_inner())
-            .get(key)
-            .copied()
+        self.seen().heard.get(key).copied()
+    }
+
+    /// R897000, R9574000: whether `key`, whose ticket was enqueued at `enqueued_at`, has no request in flight
+    /// and has been silent for longer than `QUEUE_TICKET_STALE_MS`. One never heard from gets `enqueued_at`'s
+    /// grace.
+    fn stale(&self, key: &str, enqueued_at: i64, now: i64) -> bool {
+        let seen = self.seen();
+        let heard = seen.heard.get(key).copied().unwrap_or(enqueued_at);
+        !seen.holds(key, now) && now - heard > QUEUE_TICKET_STALE_MS
+    }
+}
+
+/// R9574000: one request in flight ([`QueuePresence::hold`]). It ends on drop, so an answer, an early error
+/// and a request cut off midway all count as heard from then.
+#[must_use = "the hold ends as soon as it is dropped"]
+pub struct PresenceHold<'a> {
+    presence: &'a QueuePresence,
+    key: String,
+    heard: bool,
+}
+
+impl PresenceHold<'_> {
+    /// Ends the hold without a touch: the request was refused, and a refused request keeps no ticket.
+    pub fn end_unheard(mut self) {
+        self.heard = false;
+    }
+}
+
+impl Drop for PresenceHold<'_> {
+    fn drop(&mut self) {
+        let mut seen = self.presence.seen();
+        if self.heard {
+            seen.heard.insert(self.key.clone(), now_ms());
+        }
+        if let Some(held) = seen.held.get_mut(&self.key) {
+            held.requests -= 1;
+            if held.requests == 0 {
+                seen.held.shift_remove(&self.key);
+            }
+        }
     }
 }
 
@@ -872,14 +952,13 @@ pub async fn try_pair(app: &Arc<App>) -> Result<SweepReport, ApiError> {
 
     // R897000: a ticket unheard from for over `QUEUE_TICKET_STALE_MS` leaves the sweep before pairing, so an
     // absent player is never seated nor takes a phantom ranked loss. A player never heard from gets
-    // `enqueued_at`'s grace. R9028000: a token's ticket is judged by its token's requests alone.
-    let (stale, live): (Vec<Ticket>, Vec<Ticket>) = open.into_iter().partition(|ticket| {
-        let heard = app
-            .queue_presence
-            .last_heard(presence_key(ticket, &terms))
-            .unwrap_or(ticket.enqueued_at);
-        now - heard > QUEUE_TICKET_STALE_MS
-    });
+    // `enqueued_at`'s grace. R9028000: a token's ticket is judged by its token's requests alone. R9574000: a
+    // player whose request is in flight is not absent.
+    let gone = |ticket: &Ticket| {
+        app.queue_presence
+            .stale(presence_key(ticket, &terms), ticket.enqueued_at, now)
+    };
+    let (stale, live): (Vec<Ticket>, Vec<Ticket>) = open.into_iter().partition(gone);
     open = live;
     // R8775000: a restarted server cancels nothing until it has listened one window; until then a stale
     // ticket stays open and only sits this sweep out. A claim landed since stands (`tickets_cancel` closes
@@ -889,6 +968,11 @@ pub async fn try_pair(app: &Arc<App>) -> Result<SweepReport, ApiError> {
     if !stale.is_empty() && app.queue_presence.expiry_due(now) {
         tx.commit().await?;
         for ticket in &stale {
+            // R9574000: the cancels before this one took time, so a ticket heard from since stays open and
+            // sits this sweep out.
+            if !gone(ticket) {
+                continue;
+            }
             // Fenced (R6313000): a newer server holds the seats, and its sweep judges this ticket.
             if cancel_fenced(app, ticket, now).await? {
                 forget_e2e_holds(&ticket.id);
