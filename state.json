@@ -38202,6 +38202,8 @@
       "stop_requested": false
     },
     "9627": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-27T10:05:41Z",
@@ -38215,8 +38217,11 @@
         "trail": "- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9560; cat .bot-notes.md; git status; git log --oneline -3; wc -l crates/tools/tests/acceptance.rs crates/tools/src/golden.rs crates/tools/src/steer.r\u2026\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-9560/crates/tools/src/steer.rs\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9560; cat crates/tools/src/golden.rs; \"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9560; grep -n \\\"^\\\\(pub\\\\(([a-z]*)\\\\)\\\\? \\\\)\\\\?\\\\(async \\\\)\\\\?\\\\(fn\\\\|struct\\\\|enum\\\\|const\\\\|static\\\\|mod\\\\|impl\\\\|use\\\\)\\\\|^#\\\\[cfg\\\\|^mod \\\\|^ fn \u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9560; sed -n 640,700p crates/tools/src/golden.rs; sed -n 855,1330p crates/tools/src/golden.rs\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9560; grep -n \\\"fn shared_\\\\|fn pick_builder\\\\|fn state_lookup\\\\|fn strip_\\\\|fn helpers_\\\\|split_whitespace\\\\|words(\\\\|fn word\\\" crates/tools/tests/a\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9560; sed -n 1303,1520p crates/tools/src/golden.rs; sed -n 2150,2378p crates/tools/src/golden.rs; sed -n 912,960p crates/tools/src/perf.rs\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9560; sed -n 3030,3500p crates/tools/tests/acceptance.rs; sed -n 5693,5760p crates/tools/tests/acceptance.rs\"}\n- said: Baselines first, on the untouched tree: the two times, the counts and the recordings. That saves building a second worktree. I'm adding a throwaway test for the steered recording.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9560\\nprintf '\\\\n## State\\\\nBaseline on untouched tree (outputs in /tmp/j9560/base*), then edit per plan.\\\\n\\\\n## Log\\\\n- building tools tests/bin at\u2026\n- said: While the release build runs, I'll save copies of the base debug test binaries and hold off editing the sources it compiles.\n- Bash: {\"command\": \"cp /home/runner/work/JackiOh/JackiOh/target/debug/deps/jackioh-257fd7c89feaf866 /tmp/j9560/base/unit-tests; cp /home/runner/work/JackiOh/JackiOh/target/debug/deps/acceptance-f77b5035f631\u2026\n- Bash: {\"command\": \"while pgrep -f \\\"cargo build --release -p jackioh-tools\\\" >/dev/null; do sleep 15; done; tail -5 /tmp/claude-1001/-home-runner-work--temp-work-item-9560/3dc198a8-34cb-4e85-a7c8-7cc363ecf\u2026\n- Bash: {\"command\": \"cd /tmp/j9560/base; B=/home/runner/work/JackiOh/JackiOh/target/release/jackioh; cp $B ./jackioh\\nset -e\\nfor i in 1 2; do ( TIMEFORMAT='helpers wall %R user %U sys %S'; cd /home/runner/w\u2026\n- said: The `--exact` filter on the acceptance run matched nothing, so I'll fix the name and also record the base counts.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9560/crates/tools; TIMEFORMAT='wall %R user %U sys %S'; /tmp/j9560/base/acceptance-tests --list 2>/dev/null | grep helpers_each\\nfor i in 1 2; do tim\u2026\n- said: Base numbers: the helper scan takes 20.9 s and 20.6 s wall (about 20.4 s CPU). The steered test takes 18.4 s and 16.6 s wall (about 53 s CPU). Now the edits, starting by restoring `steer.rs`.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9560\\ncp /tmp/j9560/steer.rs.orig crates/tools/src/steer.rs\\ncat > /tmp/j9560/edit.py <<'EOF'\\nimport sys\\n\\ndef sub(path, old, new, count=1):\\n text\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9560\\nsed -i '109a use std::cell::OnceCell;' crates/tools/tests/acceptance.rs\\ncargo fmt; git diff --stat\\necho \\\"- edits made per plan (golden play_\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9560\\ncargo fmt; cargo fmt --check && echo FMT-OK\\ncargo test -p jackioh-tools --bin jackioh --test acceptance --no-run 2>&1 | grep -E \\\"^(error|warn\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9560\\ncp crates/tools/src/steer.rs /tmp/j9560/steer.rs.new\\npython3 -I - <<'EOF'\\np='crates/tools/src/steer.rs'\\nt=open(p).read()\\nt=t.replace(' asse\u2026\n- said: The counts are 43 and 27, matching the issue. Now the release recordings against base:\n- Bash: {\"command\": \"cd /tmp/j9560/new; J=/home/runner/work/JackiOh/JackiOh/target/release/jackioh\\n$J golden record --seeds 1..240 --out plain.jsonl\\n$J golden record --seeds 1..40 --endings --out endings.j\u2026\n- said: All four recordings are byte-identical to base (240 plain and handicapped, 40 endings, 40 Radiant-forced, 40 steered). Now the lint gates and the whole tools suite.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9560\\necho \\\"- byte-identity SAME x4, counts 43/27; running clippy, checks, full tools tests\\\" >> .bot-notes.md\\ncargo fmt --check && echo FMT-OK\\nca\u2026\n- Bash: {\"command\": \"O=/tmp/claude-1001/-home-runner-work--temp-work-item-9560/3dc198a8-34cb-4e85-a7c8-7cc363ecf334/tasks/ba15j1g90.output; while pgrep -f \\\"cargo test -p jackioh-tools\\\" >/dev/null; do sleep\u2026\n- said: Everything passes. One last quick run: the classifier CI applies to the branch's claims.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9560; timeout 560 cargo run --release -q -p jackioh-tools -- classify --base origin/main --claims 2>&1 | tail -15; git status --short; echo \\\"- all c\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: two slow repository tests do the same work in a quarter of the time\"} --> Both tests check what they checked before, with much less waiting. All changes are in `crates/tools`. - **Helper scan (`tests/acceptance.rs`):** each scanner returns at once when \u2026"
       },
       "issue": 9560,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-27T11:13:50Z",
         "from_run": "52092352581",
         "gates": [
           {
@@ -38335,7 +38340,11 @@
         "source": "build",
         "until": "2026-12-27T11:42:43Z"
       },
+      "pending_request": false,
+      "provider": "claude-1",
       "queued_at": "2026-12-27T11:12:43Z",
+      "run_id": "pending:64a55a9f-1798369994",
+      "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
         "artifact": 17972385990,
@@ -38353,6 +38362,9 @@
         "provider": "claude-1",
         "run": "52092352581"
       },
+      "started_at": "2026-12-27T11:13:50Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -38366,9 +38378,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-27T11:09:27Z",
+    "at": "2026-12-27T11:13:50Z",
     "url": "",
-    "what": "review #9484 on claude-1"
+    "what": "review #9627 on claude-1"
   },
   "last_sweep": {
     "at": "2026-12-27T11:01:10Z",
