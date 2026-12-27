@@ -3042,7 +3042,6 @@ fn shared_helper_definitions(text: &str, names: &[&str]) -> Vec<usize> {
         .enumerate()
         .filter(|(_, line)| {
             let code = line.split("//").next().unwrap_or("");
-            // Most lines hold no `fn` to split into words for.
             if !code.contains("fn") {
                 return false;
             }
@@ -3113,7 +3112,7 @@ fn shared_struct_definitions(text: &str, field_sets: &[&[&str]]) -> Vec<usize> {
         .lines()
         .map(|line| line.split("//").next().unwrap_or(""))
         .collect();
-    // The code lines as one text, joined at the first `struct`: a declaration runs on from its line.
+    // Joined once, at the first `struct`: a declaration runs on from its line.
     let joined = OnceCell::new();
     (0..code.len())
         .filter(|&index| {
