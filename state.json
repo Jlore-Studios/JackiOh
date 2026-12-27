@@ -35108,6 +35108,13 @@
       "requested_by": "jgoetzmann-bot",
       "stop_requested": false,
       "suggestion": true
+    },
+    "9528": {
+      "difficulty": "medium",
+      "failures": 0,
+      "feedback_since": "2026-12-27T04:32:34Z",
+      "issue": 9499,
+      "kind": "revise"
     }
   },
   "labels_synced": "b38e7fc47aa2afbe",
