@@ -11148,6 +11148,7 @@ const RECORD_READS: &[&str] = &[
     "mana_discounted_this_game",
     "books_played",
     "subdued_count",
+    "launch_count",
     "turns_started_of",
     "add_play_copies",
     "summon_played_copies",

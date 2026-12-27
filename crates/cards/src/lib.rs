@@ -69,6 +69,12 @@ pub(crate) mod first_time;
 /// R8855000: the live counts of a card's text, for its `preview`.
 pub(crate) mod live_counts;
 
+/// R9652001: a Disciple's add.
+pub(crate) mod disciples;
+
+/// R767000: the Disciple scripts before issue #9652.
+mod before_9652;
+
 mod history;
 
 /// R5268000: the shipped snapshots folded from `patches/deltas/`, for tests.

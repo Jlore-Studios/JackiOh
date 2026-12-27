@@ -15,8 +15,6 @@ const TEARS: &str = "stinkyscapeplus-t-tears-of-the-kwzki-tree";
 const FOREVER_WAR: &str = "stinkyscapeplus-026";
 const NARRATOR: &str = "infiniteassault-031";
 const VOYAGE: &str = "stinkyscapeplus-080";
-const DARIO: &str = "vainglorious-097";
-const YATES: &str = "vainglorious-069";
 const TWO: &str = "stand-in (2) 2/3";
 const THREE: &str = "stand-in (3) 3/4";
 const TAUNT: &str = "stand-in (3) 3/4 Taunt";
@@ -197,41 +195,6 @@ fn r9020000_endless_expedition_counts_the_turns_it_fires_on() {
     s.end_turn().end_turn();
     assert_eq!(hand(&s), held + 1);
     close(worth(s.state(), 10), FIRING * firings([1, 3, 5, 7, 9]));
-}
-
-/// The state right after the AI's Dario gives the enemy his hunt.
-fn hunted() -> GameState {
-    register_cards();
-    let mut s = scenario(json!({
-        "seed": "ai-held-effects-hunt",
-        "p1": { "hand": [DARIO], "mana": 2, "field": [{ "def": YATES, "lane": 5 }], "library": [LIB, LIB, LIB] },
-        "p2": { "hand": [LIB], "library": [LIB, LIB, LIB] },
-    }));
-    // Yates made Mighty, as Dario's Cry reads it (R7760010).
-    let yates = every_card(s.state())
-        .into_iter()
-        .find(|card| card.def_id == YATES)
-        .map(|card| card.id.clone())
-        .expect("Yates is on the field");
-    jackioh_engine::state::find_instance_mut(s.state_mut(), &yates)
-        .expect("Yates")
-        .heroic
-        .get_or_insert_with(Default::default)
-        .mighty = Some(true);
-    s.play(DARIO, json!({}));
-    s.state().clone()
-}
-
-#[test]
-fn r9020000_darios_hunt_keeps_its_flat_value_whatever_the_turns() {
-    let mut state = hunted();
-    assert_eq!(held_by(&state, HUMAN), 1, "the enemy holds the hunt");
-    for _ in 0..2 {
-        for turns in [1, 10] {
-            close(worth(&state, turns), -AI_EVAL.start_of_turn_effect);
-        }
-        mark_run(&mut state);
-    }
 }
 
 #[test]

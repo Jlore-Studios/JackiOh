@@ -166,7 +166,7 @@ const REMEMBERED: [&str; 100] = [
     "stinkyscapeplus-084",
 ];
 /// R8855000: the cards whose counts and once-a-turn offers `live_counts.rs` shows.
-const LIVE_COUNTS: [&str; 73] = [
+const LIVE_COUNTS: [&str; 72] = [
     "classic-049",
     "classicplus-026",
     "core-064",
@@ -216,6 +216,7 @@ const LIVE_COUNTS: [&str; 73] = [
     "stinkyscapeplus-030",
     "stinkyscapeplus-043",
     "stinkyscapeplus-075",
+    "stinkyscapeplus-080",
     "stinkyscapeplus-086",
     "stinkyscapeplus-087",
     "stinkyscapeplus-088",
@@ -233,9 +234,7 @@ const LIVE_COUNTS: [&str; 73] = [
     "vainglorious-051",
     "vainglorious-113",
     "vainglorious-117",
-    "vainglorious-123",
     "vainglorious-177",
-    "vainglorious-178",
     "vainglorious-185",
     "vainglorious-191",
     "vainglorious-195",

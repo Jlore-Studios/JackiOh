@@ -7440,8 +7440,8 @@ stinkyscape-t-dormant-starship: # Dormant Starship
     hurt: Hull integrity falling.
   zh:
     name: 休眠星舰
-    base: "飞行，远程\n休眠，直到其被发射。你死亡的星舰部件会融合进此单位。\n激活：支付(4)发射此单位。"
-    radiant: "飞行，远程\n休眠，直到其被发射。你死亡的星舰部件会融合进此单位。\n激活：支付(4)发射此单位。"
+    base: "飞行，远程\n休眠，直到其被发射。你死亡的星舰部件会融合进此单位。\n激活：支付(3)发射此单位。"
+    radiant: "飞行，远程\n休眠，直到其被发射。你死亡的星舰部件会融合进此单位。\n激活：支付(3)发射此单位。"
 stinkyscape-t-drone-interceptor: # Drone Interceptor
   flavour: Small, fast, and programmed to find out what it's good at.
   voice:
@@ -9224,7 +9224,7 @@ stinkyscapeplus-079: # A Glimpse into the Endless Sea
     name: 无尽之海一瞥
     base: 放逐你的牌库和所有永久物。你免疫疲劳伤害。{count}个回合后，你赢得本局对战。
     radiant: 放逐你的牌库和所有永久物。你的英雄获得{armor}点护甲。你免疫疲劳伤害。{count}个回合后，你赢得本局对战。
-stinkyscapeplus-080: # The Last Voyage
+stinkyscapeplus-080: # No Turning Back
   flavour: Every ship leaves port. This fleet just forgot to pack a return.
   voice:
     cast:
@@ -9234,9 +9234,11 @@ stinkyscapeplus-080: # The Last Voyage
       - Forget the way home.
     delayed: Launch the next!
   zh:
-    name: 最后的航行
-    base: 放逐你的手牌、牌库、墓地和场上，包括休眠的牌。召唤{starships}艘随机终点星舰。你最先发射的第一、第二和第三艘所持星舰部件的法力值消耗总和分别减少(3)、(2)和(1)点。现在发射你最弱的一艘，并在你的每个回合开始时再发射一艘。
-    radiant: 放逐你的手牌、牌库、墓地、场上以及你对手的场上，包括休眠的牌。召唤{starships}艘随机终点星舰。你最先发射的第一、第二和第三艘所持星舰部件的法力值消耗总和分别减少(3)、(2)和(1)点。现在发射你最弱的一艘，并在你的每个回合结束时再发射一艘。
+    name: "一去不返"
+    base: "放逐你的手牌、牌库、墓地和场上，包括休眠的牌。召唤{starships}艘随机终点星舰。现在发射你最弱的一艘，并在你的每个回合开始时再发射一艘。\n法力值消耗为({steepCost})，除非此牌是生成牌，或你在本局对战中已发射{launches}艘星舰。"
+    radiant: "放逐你的手牌、牌库、墓地、场上以及你对手的场上，包括休眠的牌。召唤{starships}艘随机终点星舰。现在发射你最弱的一艘，并在你的每个回合结束时再发射一艘。\n法力值消耗为({steepCost})，除非此牌是生成牌，或你在本局对战中已发射{launches}艘星舰。"
+    previews:
+      you've launched: 你已发射
 stinkyscapeplus-081: # Doomsayer
   flavour: He predicts the end every morning. Technically he keeps being early.
   voice:
@@ -11576,8 +11578,8 @@ felinorsvshumans-082: # The Last Meow
     cast: One last meow. Make it count.
   zh:
     name: 最后一声喵
-    base: "放逐你的手牌和场上的牌。用{felinor}/{felinor}的虚弱的缩小猫族填满你的单位区。当最后一个死亡时，你输掉本局对战。\n你的手牌和牌库中每有一张猫族牌，这张牌的法力值消耗便增加({surcharge})点。"
-    radiant: "放逐你的手牌和场上的牌。用光辉{felinor}/{felinor}的虚弱的缩小猫族填满你的单位区。当最后一个死亡时，你输掉本局对战。\n你的牌库中每有一张猫族牌，这张牌的法力值消耗便增加({surcharge})点。"
+    base: "放逐你的手牌和场上的牌。用{felinor}/{felinor}的虚弱的缩小猫族填满你的单位区。当最后一个死亡时，你输掉本局对战。\n你的手牌和牌库中每有一张猫族牌，这张牌的法力值消耗便增加({surcharge})点，除非此牌是生成牌。"
+    radiant: "放逐你的手牌和场上的牌。用光辉{felinor}/{felinor}的虚弱的缩小猫族填满你的单位区。当最后一个死亡时，你输掉本局对战。\n你的牌库中每有一张猫族牌，这张牌的法力值消耗便增加({surcharge})点，除非此牌是生成牌。"
 felinorsvshumans-082-1: # Weakened Shrinking Felinor
   flavour: It started the day already a little less cat than it would have liked.
   voice:
@@ -14273,8 +14275,8 @@ vainglorious-081: # The Mimicked Otherworld
     cast: Reflections!
   zh:
     name: "仿造异界"
-    base: "将仿造冰霜巫妖、仿造暗影收割者、仿造空洞和仿造血掠者中的随机一张置入你的手牌。"
-    radiant: "选择光辉仿造冰霜巫妖、光辉仿造暗影收割者、光辉仿造空洞或光辉仿造血掠者中的一张，置入你的手牌。"
+    base: "将仿造冰霜巫妖、仿造暗影收割者、仿造空洞、仿造血掠者和仿造死亡追猎者中的随机一张置入你的手牌。"
+    radiant: "选择光辉仿造冰霜巫妖、光辉仿造暗影收割者、光辉仿造空洞、光辉仿造血掠者或光辉仿造死亡追猎者中的一张，置入你的手牌。"
 vainglorious-081-1: # Mimicked Frost Lich
   flavour: A borrowed winter, colder for being a copy.
   voice:
@@ -14416,8 +14418,8 @@ vainglorious-091: # Coronation
     cast: Long live!
   zh:
     name: "加冕"
-    base: "将一张随机英勇牌和一个帮助它变为强力的门徒置入你的手牌。"
-    radiant: "将一张随机光辉英勇牌和一个帮助它变为强力的光辉门徒置入你的手牌。"
+    base: "将一张随机英勇牌及其门徒置入你的手牌。"
+    radiant: "将一张随机光辉英勇牌及其光辉门徒置入你的手牌。"
 vainglorious-092: # Weapon Infusion
   flavour: Sharpen everything you own, then sharpen it again.
   voice:
@@ -14480,18 +14482,18 @@ vainglorious-096-2: # Heir of the Last Light
     death: Light endures.
   zh:
     name: "末光继承者"
-    base: "不可摧毁\n无法被放逐。\n最后的英雄的门徒：将最后的英雄置入你的手牌并放逐你的牌库。如果最后的英雄已经是强力，改为获得“你免疫疲劳伤害。”"
-    radiant: "不可摧毁\n无法被放逐。\n最后的英雄的门徒：将一张光辉最后的英雄置入你的手牌并放逐你的牌库。如果最后的英雄已经是强力，改为获得“你免疫疲劳伤害，并且你的英雄拥有护甲{armor}。”"
-vainglorious-097: # Deathstalker Dario
+    base: "不可摧毁\n无法被放逐。\n最后的英雄的门徒\n战吼：放逐你的牌库。"
+    radiant: "不可摧毁\n无法被放逐。\n最后的英雄的门徒\n战吼：放逐你的牌库。"
+vainglorious-097: # Apex Predator Dario
   flavour: He hunts for sport, and the sport is mostly squeaking.
   voice:
     play: Tracks are fresh.
     attack: Tally ho!
     death: The hunt ends.
   zh:
-    name: "死亡追猎者达里奥"
-    base: "闪避，远程，穿透\n耶茨的门徒：将耶茨置入你的手牌并去狩猎。如果耶茨已经是强力，改为进行永恒狩猎。\n去狩猎：将{mice}个MOUSE置入你的手牌。\n永恒狩猎：对所有敌方单位造成{damage}点伤害。在本局对战的剩余时间内，在你对手的回合开始时，为其召唤一个MOUSE。召唤一个拼装伙伴。"
-    radiant: "闪避，突袭，远程，穿透\n耶茨的门徒：将一张光辉耶茨置入你的手牌并去狩猎。如果耶茨已经是强力，改为进行永恒狩猎。\n去狩猎：为你的对手召唤{mice}个光辉MOUSE。\n永恒狩猎：对所有敌方单位造成{damage}点伤害。现在以及在本局对战剩余时间内你对手的每个回合开始时，为你的对手召唤一个光辉MOUSE。召唤一个光辉拼装伙伴。"
+    name: "顶级掠食者达里奥"
+    base: "闪避，远程，穿透\n耶茨的门徒\n战吼：将{mice}张MOUSE置入你的手牌。"
+    radiant: "闪避，突袭，远程，穿透\n耶茨的门徒\n战吼：将{mice}张光辉MOUSE置入你的手牌。"
 vainglorious-097-1: # MOUSE
   flavour: Small, gray and always on whichever side has the cheese.
   voice:
@@ -14502,14 +14504,14 @@ vainglorious-097-1: # MOUSE
     name: "MOUSE"
     base: "可以打出到任意一方。\n亡语：使你的对手获得一张水果牌。其法力值消耗为({theirCost})。"
     radiant: "可以打出到任意一方。\n亡语：使你的对手获得一张光辉水果牌。其法力值消耗为({theirCost})。"
-vainglorious-097-2: # build-a-companion
-  flavour: Pick a head, pick a heart, sign the waiver.
+vainglorious-097-2: # Mimicked Deathstalker
+  flavour: A copy of the hunter, still sewing together copies of its prey.
   voice:
     cast: Stitch them together.
   zh:
-    name: "拼装伙伴"
-    base: "激活：发现两张法力值消耗为({humanCost})或更低的人类牌并将它们融合。融合后的牌法力值消耗为(0)，并拥有临时{temporary}。"
-    radiant: "激活：发现两张法力值消耗为({humanCost})或更低的光辉人类牌并将它们融合。融合后的牌法力值消耗为(0)，并拥有临时{temporary}。"
+    name: "仿造死亡追猎者"
+    base: "不可摧毁\n战吼：对所有敌方单位造成{damage}点穿透伤害。\n激活：发现两张法力值消耗为({humanCost})或更低的人类牌并将它们融合。融合后的牌法力值消耗为(0)，并拥有临时{temporary}。"
+    radiant: "不可摧毁\n战吼：对所有敌方单位造成{damage}点穿透伤害。\n激活：发现两张法力值消耗为({humanCost})或更低的光辉人类牌并将它们融合。融合后的牌法力值消耗为(0)，并拥有临时{temporary}。"
 vainglorious-098: # ICE
   flavour: Real money for fake ice, and somehow the ice wins.
   voice:
@@ -14605,8 +14607,8 @@ vainglorious-107: # Professor's Pet
     death: Detention again.
   zh:
     name: "教授的宠儿"
-    base: "莱拉的门徒：将莱拉置入你的手牌，并将{books}张具有抽到时施放的随机有益书牌洗入你的牌库。如果莱拉已经是强力，改为以(4)的法力值消耗施放拨款法案，并选择文化。"
-    radiant: "莱拉的门徒：将一张光辉莱拉置入你的手牌，并将{books}张具有抽到时施放的随机有益书牌洗入你的牌库。如果莱拉已经是强力，改为以(4)的法力值消耗施放一张光辉拨款法案，并选择文化。"
+    base: "莱拉的门徒\n战吼：将{books}张具有抽到时施放的随机有益书牌洗入你的牌库。"
+    radiant: "莱拉的门徒\n战吼：将{books}张具有抽到时施放的随机有益书牌洗入你的牌库。"
 vainglorious-108: # War Treads
   flavour: Heavy soles, heavy steps, and nobody steps on your toes.
   voice:
@@ -14748,11 +14750,19 @@ vainglorious-123: # Commander of the Guard
     attack: Forward, march!
     death: Hold them, lads.
   zh:
-    previews:
-      this attacks her attacker too: 此单位也攻击她的攻击者
     name: "卫队指挥官"
-    base: "无法守备，护甲4\n凯瑟琳的门徒：将凯瑟琳置入你的手牌并召唤{sheep}个绵羊衍生物。如果她已经是强力，改为获得“在凯瑟琳反击后，此单位也攻击她的攻击者。”"
-    radiant: "无法守备，护甲8\n凯瑟琳的门徒：将一张光辉凯瑟琳置入你的手牌并召唤{sheep}个绵羊衍生物。如果她已经是强力，改为白板化你对手手牌中的所有单位，并获得“在凯瑟琳反击后，此单位也攻击她的攻击者。”"
+    base: "护甲2\n凯瑟琳的门徒\n当凯瑟琳攻击时，此单位也攻击她的目标。\n战吼：召唤{guards}个卫队守护者。"
+    radiant: "护甲4\n凯瑟琳的门徒\n当凯瑟琳攻击时，此单位也攻击她的目标。\n战吼：召唤{guards}个光辉卫队守护者。"
+vainglorious-123-1: # Guard Protector
+  flavour: One very large shield and very little ambition.
+  voice:
+    play: Behind my shield!
+    attack: Shields, forward!
+    death: Line broken.
+  zh:
+    name: "卫队守护者"
+    base: "无法攻击，嘲讽，护甲1"
+    radiant: "无法攻击，嘲讽，护甲2"
 vainglorious-124: # Songbird
   flavour: She only knows one tune, and it changes every verse.
   voice:
@@ -14761,8 +14771,8 @@ vainglorious-124: # Songbird
     death: Song cut short.
   zh:
     name: "鸣禽"
-    base: "飞行\n维奥拉的门徒：将维奥拉置入你的手牌，并将一张和谐音符或一张不和音符置入你的手牌；你的下一张维奥拉会带有该音符。如果她已经是强力，改为将{notes}张和谐音符和{notes}张不和音符置入你的手牌。它们的法力值消耗为({setCost})。"
-    radiant: "飞行\n维奥拉的门徒：将一张光辉维奥拉置入你的手牌，并将一张光辉和谐音符或一张光辉不和音符置入你的手牌；你的下一张维奥拉会带有该音符。如果她已经是强力，改为将{notes}张和谐音符和{notes}张不和音符置入你的手牌，每种各有一张为光辉。它们的法力值消耗为({setCost})。"
+    base: "飞行\n维奥拉的门徒\n战吼：将一张和谐音符或一张不和音符置入你的手牌，由你选择。你的下一张维奥拉会带有该音符。"
+    radiant: "飞行\n维奥拉的门徒\n战吼：将一张光辉和谐音符或一张光辉不和音符置入你的手牌，由你选择。你的下一张维奥拉会带有该音符。"
 vainglorious-125: # Blackfeather
   flavour: A rose in one hand, a rapier in the other and your heart in his pocket.
   voice:
@@ -15252,11 +15262,9 @@ vainglorious-178: # Manor Attendant
     attack: For the manor!
     death: Dust the halls.
   zh:
-    previews:
-      gain: 并获得
     name: "庄园侍从"
-    base: "玛琳的门徒：将玛琳置入你的手牌，并获得“亡语：玛琳的法力值消耗减少({discount})点。”如果玛琳已在你的墓地中，下回合敌方单位的法力值消耗增加({tax})点。"
-    radiant: "玛琳的门徒：将一张光辉玛琳置入你的手牌，并获得“亡语：玛琳的法力值消耗减少({discount})点。”如果玛琳已在你的墓地中，下回合敌方单位的法力值消耗增加({tax})点。"
+    base: "玛琳的门徒\n亡语：如果玛琳在你的手牌中，其法力值消耗减少({discount})点。如果她在你的墓地中，下回合敌方单位的法力值消耗增加({tax})点。"
+    radiant: "玛琳的门徒\n亡语：如果玛琳在你的手牌中，其法力值消耗减少({discount})点。如果她在你的墓地中，下回合敌方单位的法力值消耗增加({tax})点。"
 vainglorious-179: # Miho Main
   flavour: Owns every skin, knows every frame, has never once picked anything else.
   voice:
@@ -15265,8 +15273,8 @@ vainglorious-179: # Miho Main
     death: Unlucky main.
   zh:
     name: "美穗本命玩家"
-    base: "美穗的门徒：将美穗置入你的手牌，并召唤一个仆从之足。如果美穗已经是强力，改为召唤一个随机休眠单位，并给予她一款替换皮肤。"
-    radiant: "美穗的门徒：将一张光辉美穗置入你的手牌，并召唤一个仆从之足。如果美穗已经是强力，改为召唤一个随机光辉休眠单位，并给予她一款替换皮肤。"
+    base: "美穗的门徒\n战吼：召唤一个仆从之足。"
+    radiant: "美穗的门徒\n战吼：召唤一个仆从之足。"
 vainglorious-180: # Minion Miner
   flavour: He mines the lanes for little soldiers and never runs dry.
   voice:

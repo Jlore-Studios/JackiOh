@@ -91,6 +91,7 @@ features! {
         pilots_turn, hints_plays, scouts_plays, lends_equip, burns_on_damage, toxic_on_damage,
         infinite_mana, damage_burns, damage_is_toxic, damage_also_burns, damage_also_toxic,
         flashback_without_cry, attacks_per_turn, attacks_only_across, freezes_damaged, counts_subdued,
+        counts_launches,
         damage_pool, counters_ranged, counters_ranged_all, graveyard_price, ignores_taunt, spell_echo_aura,
         activate_uses_aura, disenchants_unit_tokens, endless_evolve, reads_play_discounts,
         reads_play_before, x_can_be_zero, tribute_x, hit_cap_percent, hero_damage_cut_percent,

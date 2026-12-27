@@ -471,10 +471,10 @@
     },
     "stinkyscapeplus-080": {
       "base": {
-        "en": "Exile all your cards. Summon {starships|random Terminus Starship|random Terminus Starships}, the first 3 holding (3), (2), (1) less. Launch the weakest now and each turn start."
+        "en": "Exile all your cards. Summon {starships|random Terminus Starship|random Terminus Starships}. Launch the weakest now and each turn start.\nCosts ({steepCost}) unless created or {launches} launches in."
       },
       "radiant": {
-        "en": "Exile all your cards and the enemy board. Summon {starships|random Terminus Starship|random Terminus Starships}, 3 holding (3), (2), (1) less. Launch the weakest now and each turn end."
+        "en": "Exile all your cards and the enemy board. Summon {starships|Terminus Starship|Terminus Starships}. Launch the weakest now and each turn end.\nCosts ({steepCost}) unless created or {launches} launches in."
       }
     },
     "stinkyscapeplus-098": {
@@ -602,10 +602,10 @@
     },
     "felinorsvshumans-082": {
       "base": {
-        "en": "Exile your hand and board. Fill it with Weakened Shrinking Felinors. Lose when the last one dies.\nCosts ({surcharge}) more per Felinor in your hand or deck."
+        "en": "Exile your hand and board. Fill it with Weakened Shrinking Felinors. Lose when the last one dies.\nCosts ({surcharge}) more per Felinor in hand or deck unless created."
       },
       "radiant": {
-        "en": "Exile your hand and board. Fill it with Radiant Weakened Shrinking Felinors. Lose when the last one dies.\nCosts ({surcharge}) more per Felinor in your deck."
+        "en": "Exile your hand and board. Fill it with Radiant Weakened Shrinking Felinors. Lose when the last one dies.\nCosts ({surcharge}) more per Felinor in deck unless created."
       }
     },
     "felinorsvshumans-087": {
@@ -725,12 +725,22 @@
       }
     },
     "vainglorious-081": {
-      "radiant": {
-        "en": "Choose a Radiant Mimicked Frost Lich, Shadowreaper, The Hollow or Bloodreaver to add to your hand.",
+      "base": {
+        "en": "Add a random Mimicked Frost Lich, Shadowreaper, The Hollow, Bloodreaver or Deathstalker to your hand.",
         "names": {
           "Shadowreaper": "vainglorious-081-3",
           "The Hollow": "vainglorious-081-4",
-          "Bloodreaver": "vainglorious-081-5"
+          "Bloodreaver": "vainglorious-081-5",
+          "Deathstalker": "vainglorious-097-2"
+        }
+      },
+      "radiant": {
+        "en": "Choose a Radiant Mimicked Frost Lich, Shadowreaper, The Hollow, Bloodreaver or Deathstalker to add to your hand.",
+        "names": {
+          "Shadowreaper": "vainglorious-081-3",
+          "The Hollow": "vainglorious-081-4",
+          "Bloodreaver": "vainglorious-081-5",
+          "Deathstalker": "vainglorious-097-2"
         }
       }
     },
@@ -778,28 +788,12 @@
         "en": "Indestructible\nHeroic: Verdant Aria, Starlight Sonata, Iron Requiem or Static Lullaby.\nAlways Mighty.\nCry: Exile all your cards."
       }
     },
-    "vainglorious-096-2": {
+    "vainglorious-097-2": {
       "base": {
-        "en": "Indestructible\nCan't be exiled.\nDisciple of The Last Hero: Add it, exile your deck. If it's Mighty, instead you're immune to fatigue damage."
+        "en": "Indestructible\nCry: {damage} Pierce damage to all enemy Units.\nActivate: Discover two Humans of ({humanCost}) or less and fuse them. Costs (0), Temporary {temporary}."
       },
       "radiant": {
-        "en": "Indestructible\nCan't be exiled.\nDisciple of The Last Hero: Add a Radiant one, exile deck. If Mighty, instead fatigue immune, Armor {armor}."
-      }
-    },
-    "vainglorious-097": {
-      "base": {
-        "en": "Evasive, Ranged, Pierce\nDisciple of Yates: Add Yates and {mice|MOUSE|MOUSEs}. If Mighty, instead deal {damage} to enemy Units; a MOUSE for them each turn; a build-a-companion."
-      },
-      "radiant": {
-        "en": "Evasive, Rush, Ranged, Pierce\nDisciple of Yates: Radiant Yates; {mice|Radiant MOUSE|Radiant MOUSEs} for them. If Mighty, instead {damage} to enemies, a MOUSE a turn."
-      }
-    },
-    "vainglorious-107": {
-      "base": {
-        "en": "Disciple of Lyra: Add Lyra; shuffle {books|random helpful Book|random helpful Books} with Cast on draw into your deck. If she's Mighty, instead cast Appropriations as Culture for (4)."
-      },
-      "radiant": {
-        "en": "Disciple of Lyra: Add a Radiant Lyra; shuffle in {books|helpful Book|helpful Books} with Cast on draw. If Mighty, instead cast Radiant Appropriations as Culture for (4)."
+        "en": "Indestructible\nCry: {damage} Pierce damage to all enemy Units.\nActivate: Discover two Radiant Humans of ({humanCost}) or less and fuse them. Costs (0), Temporary {temporary}."
       }
     },
     "vainglorious-120": {
@@ -808,42 +802,6 @@
       },
       "radiant": {
         "en": "Indestructible, Immune to Spells\nAura: Your shop sells Items, Vainglorious cards. All gain {credits} Credits a turn, {killCredits} a foe's death; you +{creditBonus}%."
-      }
-    },
-    "vainglorious-123": {
-      "base": {
-        "en": "Can't Defend, Armor 4\nDisciple of Catherine: Add Catherine; summon {sheep|Sheep|Sheep}. If she's Mighty, instead this attacks her attackers too.",
-        "zh": "无法守备，护甲4\n凯瑟琳的门徒：加入凯瑟琳；召唤{sheep}只绵羊。若她为强力，改为此单位也攻击她的攻击者。",
-        "names": {
-          "Sheep": "core-t-sheep",
-          "绵羊": "core-t-sheep"
-        }
-      },
-      "radiant": {
-        "en": "Can't Defend, Armor 8\nDisciple of Catherine: Add a Radiant Catherine; summon {sheep|Sheep|Sheep}. If Mighty, instead Vanilla Units in their hand; this attacks her attackers.",
-        "zh": "无法守备，护甲8\n凯瑟琳的门徒：加入光辉凯瑟琳；召唤{sheep}只绵羊。若为强力，改为白板化其手牌中的单位；此单位攻击她的攻击者。",
-        "names": {
-          "Sheep": "core-t-sheep",
-          "绵羊": "core-t-sheep"
-        }
-      }
-    },
-    "vainglorious-124": {
-      "base": {
-        "en": "Flying\nDisciple of Viola: Add Viola and a Harmony or Discord Note, which her next starts with. If Mighty, instead add {notes} of each Note, costing ({setCost}).",
-        "zh": "飞行\n维奥拉的门徒：加入维奥拉和一张和谐或不和音符，她的下一张会带有该音符。若她为强力，改为每种音符各加入{notes}张，消耗为({setCost})。",
-        "names": {
-          "Harmony": "vainglorious-054-1",
-          "和谐": "vainglorious-054-1"
-        }
-      },
-      "radiant": {
-        "en": "Flying\nDisciple of Viola: Add a Radiant Viola and Harmony or Discord Note; she has it. If Mighty, instead add {notes} of each, one Radiant, at ({setCost}).",
-        "zh": "飞行\n维奥拉的门徒：加入光辉维奥拉和光辉和谐或不和音符，她会带有该音符。若为强力，改为每种各加入{notes}张，其中一张为光辉，消耗为({setCost})。",
-        "names": {
-          "Harmony": "vainglorious-054-1",
-          "和谐": "vainglorious-054-1"
-        }
       }
     },
     "vainglorious-162": {
@@ -877,14 +835,6 @@
     "vainglorious-167": {
       "radiant": {
         "en": "Summon Radiant Bot Loser and Bot Mobile Loser. Add Radiant Kestrel, Ringo, Baptiste, SAW, Viola and Vox."
-      }
-    },
-    "vainglorious-179": {
-      "base": {
-        "en": "Disciple of Miho: Add Miho; summon a Minion's Foot. If she's Mighty, instead summon a random Dormant Unit and give her an alternate skin."
-      },
-      "radiant": {
-        "en": "Disciple of Miho: Add a Radiant Miho; summon a Minion's Foot. If Mighty, instead summon a random Radiant Dormant Unit; give her a new skin."
       }
     },
     "vainglorious-180": {

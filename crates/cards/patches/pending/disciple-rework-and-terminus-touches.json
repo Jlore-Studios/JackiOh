@@ -1,0 +1,49 @@
+{
+  "title": "Disciple rework and Terminus touches",
+  "sources": "#9652",
+  "notes": "Disciples always make a new Heroic card, Starships launch for (3), and No Turning Back, Mimicked Deathstalker and Guard Protector.",
+  "player": {
+    "title": "Disciples reworked, Starships launch for (3)",
+    "new": [
+      "Guard Protector: a (1) Cost 0/3 token with Taunt, Armor 1 and Can't attack (Radiant 0/6, Armor 2).",
+      "Mimicked Deathstalker: a (3) Cost Field Spell The Mimicked Otherworld can add. It hits every enemy Unit for 2 Pierce damage, and each turn it fuses two cheap Humans."
+    ],
+    "balance": [
+      "Launching a Starship costs (3), down from (4).",
+      "The Last Voyage is now No Turning Back. It costs (10) instead of (5) unless it was created or you've launched 2 Starships this game.",
+      "Deathstalker Dario is now Apex Predator Dario and costs (3), up from (2). His Cry adds 3 MOUSEs to your hand.",
+      "MOUSE costs (0), down from (1).",
+      "Commander of the Guard has Armor 2, down from 4 (Radiant 4, down from 8), and no longer has Can't Defend."
+    ],
+    "changes": [
+      "Every Disciple now always adds a new copy of its Heroic card to your hand. None checks for a Mighty one or takes one from your deck or graveyard.",
+      "Coronation and Hero's Journey also add new cards instead of taking them from your deck or graveyard.",
+      "Commander of the Guard summons 2 Guard Protectors (Radiant 3), and when Catherine attacks it attacks her target too.",
+      "Manor Attendant's Death makes Malene cost (1) less in your hand, or enemy Units cost (1) more next turn if she's in your graveyard.",
+      "The Last Meow costs more for Felinors only if it wasn't created.",
+      "No Turning Back's first three Starships are no longer weakened.",
+      "build-a-companion is gone. Mimicked Deathstalker has its Activate."
+    ],
+    "text": [],
+    "fixes": []
+  },
+  "cards": [
+    "stinkyscape-t-dormant-starship",
+    "stinkyscapeplus-080",
+    "felinorsvshumans-082",
+    "vainglorious-081",
+    "vainglorious-091",
+    "vainglorious-096-2",
+    "vainglorious-097",
+    "vainglorious-097-1",
+    "vainglorious-097-2",
+    "vainglorious-107",
+    "vainglorious-123",
+    "vainglorious-123-1",
+    "vainglorious-124",
+    "vainglorious-178",
+    "vainglorious-179"
+  ],
+  "rule": true,
+  "visual": true
+}

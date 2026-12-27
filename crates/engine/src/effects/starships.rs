@@ -1,4 +1,4 @@
-//! Starships a card makes and launches (SPEC §6.3 Launch; R3539000–R3539004): S+ #80 The Last Voyage, S+ #155
+//! Starships a card makes and launches (SPEC §6.3 Launch; R3539000–R3539004): S+ #80 No Turning Back, S+ #155
 //! The Far Vagabond and S+ #157 Phantom Shipyard; and the launched copies S++ #37 Splicing Matrix summons
 //! (R6216005).
 

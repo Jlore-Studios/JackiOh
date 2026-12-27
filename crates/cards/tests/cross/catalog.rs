@@ -1417,7 +1417,7 @@ const STINKYSCAPE_PLUS: &[SpecRow] = &[
         NO_STATS,
         NO_STATS,
     ),
-    row("80", "The Last Voyage", c(5), T::Spell, &[G::Terminus], R::Mythic, NO_STATS, NO_STATS),
+    row("80", "No Turning Back", c(5), T::Spell, &[G::Terminus], R::Mythic, NO_STATS, NO_STATS),
     row("81", "Doomsayer", c(2), T::Unit, &[], R::Mythic, st(0, 7), st(0, 14)),
     row("82", "Endless Expedition", c(3), T::Spell, &[G::Quickdraw], R::Mythic, NO_STATS, NO_STATS),
     row("83", "Offworld Replicant", c(2), T::Unit, &[], R::Common, st(6, 6), st(12, 12)),
@@ -3609,9 +3609,18 @@ const VAINGLORIOUS: &[SpecRow] = &[
         st(5, 5),
         st(10, 10),
     ),
-    row("97", "Deathstalker Dario", c(2), T::Unit, &[G::Disciple], R::Legendary, st(4, 1), st(8, 2)),
-    row("97.1", "MOUSE", c(1), T::Unit, &[G::Token], R::Token, st(1, 4), st(1, 4)),
-    row("97.2", "build-a-companion", c(2), T::FieldSpell, &[G::Token], R::Token, NO_STATS, NO_STATS),
+    row("97", "Apex Predator Dario", c(3), T::Unit, &[G::Disciple], R::Legendary, st(4, 1), st(8, 2)),
+    row("97.1", "MOUSE", c(0), T::Unit, &[G::Token], R::Token, st(1, 4), st(1, 4)),
+    row(
+        "97.2",
+        "Mimicked Deathstalker",
+        c(3),
+        T::FieldSpell,
+        &[G::OtherOrigins, G::Token],
+        R::Token,
+        NO_STATS,
+        NO_STATS,
+    ),
     row("98", "ICE", c(6), T::Spell, &[], R::Legendary, NO_STATS, NO_STATS),
     row("99", "Glory", c(3), T::Spell, &[], R::Common, NO_STATS, NO_STATS),
     row("100", "Street Magician", c(1), T::Unit, &[G::Human], R::Common, st(3, 4), st(6, 8)),
@@ -3665,6 +3674,7 @@ const VAINGLORIOUS: &[SpecRow] = &[
         st(2, 6),
         st(4, 12),
     ),
+    row("123.1", "Guard Protector", c(1), T::Unit, &[G::Token], R::Token, st(0, 3), st(0, 6)),
     row("124", "Songbird", c(2), T::Unit, &[G::Human, G::Disciple], R::Epic, st(1, 3), st(2, 6)),
     row("125", "Blackfeather", c(3), T::Unit, &[G::Human], R::Epic, st(1, 6), st(2, 12)),
     row("126", "Entrench", c(4), T::FieldSpell, &[], R::Epic, NO_STATS, NO_STATS),
@@ -5702,6 +5712,8 @@ mod the_tags_issue_1837_moves_r1837000 {
                     "vainglorious-081-3",
                     "vainglorious-081-4",
                     "vainglorious-081-5",
+                    // R9652008.
+                    "vainglorious-097-2",
                 ])
             ]
             .concat()

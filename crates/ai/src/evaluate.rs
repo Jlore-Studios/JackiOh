@@ -69,17 +69,16 @@ use crate::config::{
     AI_ACTIVATION_PROBE_NODES, AI_AFFLICTION_TICKS, AI_ALTERNATE_EFFECT, AI_ALTERNATE_EFFECT_START,
     AI_ATTACK_HOOK_PROBE_NODES, AI_AWAKEN_PROBE_NODES, AI_CHAIN_LAST_CARDS, AI_CLEAVE_BASE_SHARE,
     AI_CLEAVE_NEIGHBOUR_SHARE, AI_DEAL_CARD, AI_DEATH_PROBE_NODES, AI_DISENCHANT_WATCH_CREDIT_KEYS,
-    AI_DISENCHANT_WATCH_DISENCHANTS, AI_EVAL, AI_EVOLVE_PROBE_NODES, AI_FLAT_HELD_EFFECTS,
-    AI_FRAGILE_KEPT_HEALTH, AI_HAND_ACTIVATION_PROBE_NODES, AI_HARMFUL_DRAWS, AI_HELD_EFFECT_CARDS,
-    AI_HELD_EFFECT_FLAT_FIRINGS, AI_HELD_EFFECT_PROBE_NODES, AI_HELD_EFFECT_SAMPLES, AI_INFINITE_LUCK_POINTS,
-    AI_INFINITE_MANA_MIN_FREED, AI_LANE_HOOK_PROBE_NODES, AI_LANE_HOOKS, AI_LOCKED_PLAYS,
-    AI_PIECE_GRANT_PROBE_NODES, AI_PLAGUE_BOMBS, AI_PLAY_TRIGGER_PROBE_NODES,
-    AI_PROMPT_ACTIVATION_PROBE_NODES, AI_QUEST_PROBE_NODES, AI_SEARCH, AI_STANDING_FACE_DOWN_TURNS,
-    AI_STAY_FIRING_PROBE_NODES, AI_STAY_FIRING_PROBES, AI_STAY_FIRING_REPEAT, AI_SUMMON_WATCH_STATS_KEY,
-    AI_TAXED_PLAYS, AI_TRADED_BY_FIELD_CARDS, AI_TRAP_PROBE_ANSWERS, AI_TRAP_PROBE_ENEMY_UNIT_PLAYS,
-    AI_TRAP_PROBE_NODES, AI_TRIGGER_PROBE_DAMAGE, AI_TRIGGER_PROBE_NODES, AI_TRIGGER_PROBE_SPELL,
-    AI_TRIGGER_PROBE_UNIT, AI_TURN_HOOK_PROBE_ANSWERS, AI_TURN_HOOK_PROBE_NODES, AI_UNPRICED_HELD_EFFECTS,
-    AI_YARD_LAUNCH_PROBE_NODES, AI_YARD_PROBES, EvalWeights, trace_cost,
+    AI_DISENCHANT_WATCH_DISENCHANTS, AI_EVAL, AI_EVOLVE_PROBE_NODES, AI_FRAGILE_KEPT_HEALTH,
+    AI_HAND_ACTIVATION_PROBE_NODES, AI_HARMFUL_DRAWS, AI_HELD_EFFECT_CARDS, AI_HELD_EFFECT_FLAT_FIRINGS,
+    AI_HELD_EFFECT_PROBE_NODES, AI_HELD_EFFECT_SAMPLES, AI_INFINITE_LUCK_POINTS, AI_INFINITE_MANA_MIN_FREED,
+    AI_LANE_HOOK_PROBE_NODES, AI_LANE_HOOKS, AI_LOCKED_PLAYS, AI_PIECE_GRANT_PROBE_NODES, AI_PLAGUE_BOMBS,
+    AI_PLAY_TRIGGER_PROBE_NODES, AI_PROMPT_ACTIVATION_PROBE_NODES, AI_QUEST_PROBE_NODES, AI_SEARCH,
+    AI_STANDING_FACE_DOWN_TURNS, AI_STAY_FIRING_PROBE_NODES, AI_STAY_FIRING_PROBES, AI_STAY_FIRING_REPEAT,
+    AI_SUMMON_WATCH_STATS_KEY, AI_TAXED_PLAYS, AI_TRADED_BY_FIELD_CARDS, AI_TRAP_PROBE_ANSWERS,
+    AI_TRAP_PROBE_ENEMY_UNIT_PLAYS, AI_TRAP_PROBE_NODES, AI_TRIGGER_PROBE_DAMAGE, AI_TRIGGER_PROBE_NODES,
+    AI_TRIGGER_PROBE_SPELL, AI_TRIGGER_PROBE_UNIT, AI_TURN_HOOK_PROBE_ANSWERS, AI_TURN_HOOK_PROBE_NODES,
+    AI_UNPRICED_HELD_EFFECTS, AI_YARD_LAUNCH_PROBE_NODES, AI_YARD_PROBES, EvalWeights, trace_cost,
 };
 use crate::crits::{crit_expected_share, crit_odds_in, crit_strike_in, printed_crit_odds, strike_pierces_in};
 use crate::observe::{HIDDEN_DEF_ID, INSTANCE_ID_PREFIX, number_after};
@@ -2194,7 +2193,7 @@ pub(crate) fn discards_hand(state: &GameState, player: PlayerId) -> bool {
 }
 
 /// R458, R9020000: what the rest-of-game effects `side` holds are worth: each `start_of_turn_effect` outside a
-/// decision and for `AI_FLAT_HELD_EFFECTS`; else one firing (R9127000: its root price, or without one that
+/// decision; else one firing (R9127000: its root price, or without one that
 /// over `AI_HELD_EFFECT_FLAT_FIRINGS`) for each of the root's `stay_turns` still to come.
 fn held_effects_worth(player: PlayerId, side: &PlayerState, w: &EvalWeights, prices: &Prices) -> f64 {
     let turns = prices.stay_turns.filter(|_| w.stay_turn_share != 0.0);
@@ -2205,7 +2204,7 @@ fn held_effects_worth(player: PlayerId, side: &PlayerState, w: &EvalWeights, pri
             _ => None,
         })
         .map(|(resume, ran)| match turns {
-            Some(turns) if !AI_FLAT_HELD_EFFECTS.contains(&resume.def_id.as_str()) => {
+            Some(turns) => {
                 let priced = prices
                     .held_effects
                     .iter()
@@ -2214,7 +2213,7 @@ fn held_effects_worth(player: PlayerId, side: &PlayerState, w: &EvalWeights, pri
                     entry.price
                 }) * held_firings(side, resume, ran, turns, w.stay_turn_share)
             }
-            _ => w.start_of_turn_effect,
+            None => w.start_of_turn_effect,
         })
         .sum()
 }
@@ -5597,7 +5596,7 @@ fn held_effects_of(
 
 /// R9127000: whether a held effect of `def_id` is priced by a probe at all.
 fn prices_held_effect(def_id: &str) -> bool {
-    !AI_FLAT_HELD_EFFECTS.contains(&def_id) && !AI_UNPRICED_HELD_EFFECTS.contains(&def_id)
+    !AI_UNPRICED_HELD_EFFECTS.contains(&def_id)
 }
 
 /// R9127000: what one firing of `holder`'s effect `resume` gives it on sandbox `before`: the median of up to

@@ -108,7 +108,7 @@ as `printedRarity`: #192.1 Vain Golem and #192.2 Glory Golem print Legendary wit
 **Types.** Read where the type line disagrees with the text, each a reading the owner ratified (VG4): **#131 Brazen Billy**, **#185
 Armory** and **#215.6 Hrimthurr** print Spell with a Unit's stats and are **Units**; **#190 Deal with the Devil** prints
 Unit with no stats and casts itself when discarded, a **Spell**; **#195 Black Hands** is a **Field Trap**, the existing
-type (§2.2), and **#215.7 Fimbulwinter**, **#151.1 Goo Puddle**, **#97.2 build-a-companion** Field Spells.
+type (§2.2), and **#215.7 Fimbulwinter**, **#151.1 Goo Puddle**, **#97.2 build-a-companion** (Mimicked Deathstalker since #9652) Field Spells.
 
 **Tags.** v5's: **Item** and its kinds **Defense-Item**, **Power-Item**, **Crystal-Item**, **Utility-Item**,
 **Consumable-Item**, and **Heroic**. New in the complete list, added by part 1 (the engine's `Tag`, the catalog test's
@@ -253,9 +253,9 @@ the card sets):
 | 96 | `vainglorious-096` | Hero's Journey | Field Spell | 2 | Mythic | Quickdraw, Quest |  |
 | 96.1 | `vainglorious-096-1` | The Last Hero | Unit | 4 | Mythic | Heroic | yes |
 | 96.2 | `vainglorious-096-2` | Heir of the Last Light | Unit | 4 | Mythic | Heroic, Disciple, Terminus | yes |
-| 97 | `vainglorious-097` | Deathstalker Dario | Unit | 2 | Legendary | Disciple |  |
-| 97.1 | `vainglorious-097-1` | MOUSE | Unit | 1 | Legendary | — | yes |
-| 97.2 | `vainglorious-097-2` | build-a-companion | Field Spell | 2 | Legendary | — | yes |
+| 97 | `vainglorious-097` | Apex Predator Dario | Unit | 3 | Legendary | Disciple |  |
+| 97.1 | `vainglorious-097-1` | MOUSE | Unit | 0 | Legendary | — | yes |
+| 97.2 | `vainglorious-097-2` | Mimicked Deathstalker | Field Spell | 3 | Mythic | Other-Origins | yes |
 | 98 | `vainglorious-098` | ICE | Spell | 5 | Legendary | — |  |
 | 99 | `vainglorious-099` | Glory | Spell | 2 | Common | — |  |
 | 100 | `vainglorious-100` | Street Magician | Unit | 1 | Common | Human |  |
@@ -282,6 +282,7 @@ the card sets):
 | 121 | `vainglorious-121` | Cull | Field Spell | 1 | Rare | Quest |  |
 | 122 | `vainglorious-122` | Questing Adventurer | Unit | 1 | Epic | Quickdraw, Human |  |
 | 123 | `vainglorious-123` | Commander of the Guard | Unit | 3 | Epic | Human, Disciple |  |
+| 123.1 | `vainglorious-123-1` | Guard Protector | Unit | 1 | Rare | — | yes |
 | 124 | `vainglorious-124` | Songbird | Unit | 1 | Epic | Human, Disciple |  |
 | 125 | `vainglorious-125` | Blackfeather | Unit | 3 | Epic | Human |  |
 | 126 | `vainglorious-126` | Entrench | Field Spell | 4 | Epic | — |  |
@@ -465,9 +466,10 @@ anything not listed (CLAUDE.md rule 3).
   else from their graveyard, the first found in that order, and only **makes** one when neither holds X ("so if its in
   your deck or GY you pull from that instead of generating it"); a Radiant face's "Add a Radiant X" takes one and makes
   it Radiant. The pairs: #38 Miho and #179 Miho Main, #44 Catherine and #123 Commander of the Guard, #54 Viola and #124
-  Songbird, #69 Yates and #97 Deathstalker Dario, #106 Lyra and #107 Professor's Pet, #177 Malene and #178 Manor
+  Songbird, #69 Yates and #97 Apex Predator Dario (Deathstalker Dario until #9652), #106 Lyra and #107 Professor's Pet, #177 Malene and #178 Manor
   Attendant, #96.1 The Last Hero and #96.2 Heir of the Last Light. #178 Manor Attendant's "If Malene is already in your
-  Graveyard" reads the graveyard, not Mighty, as printed.
+  Graveyard" reads the graveyard, not Mighty, as printed. Since issue #9652 a Disciple only ever makes a new X, whatever
+  the deck, graveyard and hand hold, and reads no Mighty (R9652001).
 - **Once Per Game** (E6, part 3). A printed line: the card's effect happens once a game for its controller, counted by
   definition, so a copy, a Radiant one or a card that returns is refused once one has resolved (Hearthstone's
   "once per game"). A card whose play is refused this way cannot be played; one cast is cast for nothing. The list asks
@@ -612,10 +614,10 @@ reviews against the complete list; #214 Capacitor Plate's are v5's #92's.
 | 95 | Craft an Item. Meditative #17 True Craft a Card's crafting (`subsystems/craft.rs`, E18) over Items: choose a kind (Consumable, Utility, Crystal, Power or Defense; "weapon" is Power), then one of 5 offers for each step, its cost among them, and add the Item (Radiant: Radiant). |
 | 96 | Hero's Journey. Cry adds a random Epic Disciple; each stage's quest is "play the Heroic card the Disciple last added is Disciple of" (any copy, from anywhere); the rewards add an Epic Disciple, a Legendary Disciple, then #96.1 The Last Hero, in turn. Radiant: every card it adds is Radiant. A Disciple added by "take it from wherever" (E5) is still the one it added. |
 | 96.1 | The Last Hero. Heroic (E3) with four options and Mighty while its controller's deck is empty (E9; Radiant always). Cry: exiles its controller's hand, deck, graveyard and every other card of theirs on the board, before the options run. Verdant Aria summons Meditative #39.5 Jade Beauty; Starlight Sonata the three Drone Battleship layers (S's `stinkyscape-t-*-layer`); Iron Requiem S+ #121 Toxopid, its Cry run; Static Lullaby adds 3 random Terminus tokens (VG2's pool). |
-| 96.2 | Heir of the Last Light. Disciple (E5) of #96.1. "Cannot be Exiled": an exile of it is refused (it stays where it is). "Exile your deck" exiles its controller's deck after The Last Hero is taken from it. Fatigue immunity is `fatigueImmune` (S+ #79's); Radiant also Armor 5 on the hero, once. |
-| 97 | Deathstalker Dario. Disciple of #69 Yates. "Go hunting" adds 3 #97.1 MOUSEs (Radiant: summons 3 Radiant MOUSEs on the opponent's side, as printed). "The eternal hunt": 2 damage (Radiant 4) to every enemy Unit, a MOUSE summoned for the opponent at the start of each of their turns for the rest of the game (Radiant: one now too), and a #97.2 build-a-companion for its controller. |
+| 96.2 | Heir of the Last Light. Disciple (E5) of #96.1. "Cannot be Exiled": an exile of it is refused (it stays where it is). "Exile your deck" exiles its controller's deck after The Last Hero is made (R9652001). |
+| 97 | Apex Predator Dario (issue #9652). Disciple of #69 Yates. Cry adds 3 #97.1 MOUSEs to its controller's hand (Radiant: Radiant). |
 | 97.1 | MOUSE. "Can be played for either side" (`plays_on_either_side`, FvH #42). Its name holds M, O, U, S and E (Yates's Mighty, part 2's text reading). Death: its controller's opponent gets a random Fruit card costing (0). |
-| 97.2 | build-a-companion. Activate (once a turn): two Discovers of Humans costing (1) or less, fused (C+ #30's `fuse_cards`), costing (0) with Temporary 1, added to hand. |
+| 97.2 | Mimicked Deathstalker (issue #9652, in build-a-companion's place). Cry: 2 Pierce damage (Radiant 4) to every enemy Unit. Activate (once a turn): two Discovers of Humans costing (1) or less, fused (C+ #30's `fuse_cards`), costing (0) with Temporary 1, added to hand. Added by #81 The Mimicked Otherworld. |
 | 98 | ICE. Once Per Game (E6). "The set of the last card you played": the set of its caster's last played card before ICE (Core if none). It opens one card pack of that set in game (E22: §14.3's pack, its slots' rarities and pity from a counter of 0, Radiant +5 first) and summons its contents: Units into open unit zones, Field Spells and Traps into open backrow zones (a Trap face-down), a Spell cast (R452); what does not fit is added to hand. "You keep them if you win": each opening is recorded on its opener's side (R7769024), and after a ranked game between two people the server grants the winner the cards of the packs they opened, as a pack opening grants them: new cards unlock, a duplicate goes to its cosmetic or the bars (R7769025), the account's pity untouched (R7769026). Not casual, practice, a bot game, daily, Duos, hotseat or the dungeon run (VG4, decided 2026-12-16). |
 | 99 | Glory. Three random Items, each given Disenchant (E7) with "Disenchant: the others Glory added that are still in your hand cost (1) less". |
 | 100 | Street Magician. Combo (`cards_played_this_turn`): a random Common Item, costing (0). |
@@ -625,7 +627,7 @@ reviews against the complete list; #214 Capacitor Plate's are v5's #92's.
 | 104 | Spell Casting Initiate. A `SpellDamage` player modifier for good. Death: 2 random cards of the "benefit from Spell Damage" pool (E19). |
 | 105 | High Rolling Initiate. Lucky +2 for good (a player-level Lucky its cards roll with). Radiant: **Lucky +3**; the list's "spell damage +3" repeats #104's line (VG4). Death: 2 random luck-based cards (E19). |
 | 106 | Lyra. Heroic (E3) with four options, Mighty by E9's Books count. Arcane Passage: moves to any open zone of either side's unit row, as Flexible may (`move_to_lane` widened, E28). Principal Arcanum: Windfury and "this Freezes the Unit it attacks". Imperial Sigil: a lane, for 3 turns, at the end of each turn: 4 damage to each enemy in it and heal 4 to each of its controller's Units in it (E28). Bright Bulwark: for 3 turns, every other card in the zones around Lyra (N−1 and N+1, both rows) is Vanilla (E28). |
-| 107 | Professor's Pet. Disciple of #106 Lyra; no printed rarity, read as **Epic** (the Disciples' Epic), and its Radiant face (printing 2/8 alone) as its base text with Radiant Lyra and 6 Books (the list's "3%6"). "Beneficial Cast on Draw Books": random Book-tagged Spells with no harm to their caster, each given Cast on draw. "Cast %Radiant% Culture at (4) cost": a Cast of C+ #40 Appropriations choosing Culture with X = 4, paid nothing. |
+| 107 | Professor's Pet. Disciple of #106 Lyra; no printed rarity, read as **Epic** (the Disciples' Epic), and its Radiant face (printing 2/8 alone) as its base text with Radiant Lyra and 6 Books (the list's "3%6"). "Beneficial Cast on Draw Books": random Book-tagged Spells with no harm to their caster, each given Cast on draw. No Mighty branch since #9652. |
 | 108 | War Treads. Activate: its controller's Units gain Rush (Radiant Charge) and Immune until end of turn, spending Durability: two this-turn lends, later arrivals too (R7774001). |
 | 109 | Super Evil GIGAcorp. "An alternate resource" is any resource but mana: Credits, Jade, Resources, yuan, gold (E20's watcher). Activate: 3 random Vainglorious Units summoned (Radiant: Radiant). |
 | 110 | Baron's Power Play. Overload (1): its caster's next turn has a mana less (`next_turn_mana`). |
@@ -641,7 +643,7 @@ reviews against the complete list; #214 Capacitor Plate's are v5's #92's.
 | 120 | Rivershop. The Marketplace's offers (R1853000) reroll from Items and Vainglorious cards, one Item guaranteed, the other offers Vainglorious or Stinkyscape cards at equal odds, Items priced 25% under their mana's Credit quote (E20): for both players (Radiant: its controller only). Each player gains 10 Credits at the start of their turn and 7 when they destroy a Unit (`kill_credit`). Radiant: its controller gains 40% more Credits, rounded down. |
 | 121 | Cull. A quest of 10 Units its controller destroys; each gives 2 Credits and heals 1 (Radiant 5, 2); the reward is 50 Credits (Radiant 120), then it Tributes itself. |
 | 122 | Questing Adventurer. Summons a random Quest Field Spell (Radiant: Radiant) into an open backrow zone and runs its Cry. |
-| 123 | Commander of the Guard. Disciple of #44 Catherine. "Sheeple" are Core's Sheep Tokens. Mighty branch: it gains "After Catherine deals damage, this attacks the Unit that attacked her" (a forced attack, §6.3). Radiant also Vanillas every Unit card in the opponent's hand. |
+| 123 | Commander of the Guard. Disciple of #44 Catherine. Since #9652: when Catherine attacks, this attacks her target too (a forced attack, §6.3), and its Cry summons #123.1 Guard Protectors. |
 | 124 | Songbird. Disciple of #54 Viola. "Your next Viola will remember this": the note cast is recorded, and the next Viola its controller plays starts with that note among its last three Notes (B10). |
 | 125 | Blackfeather. "When this attacks a Human, Allure it": as its attack is declared, a Human defender (Radiant: any Unit) is Allured (§6.3). |
 | 126 | Entrench. Cry: two random Defense-Items summoned into open backrow zones. Aura: its controller's unit zones are Locked (no card enters them; `lock_lane`). Activate: Tributes itself at the start of its controller's next turn (Radiant: now). |
@@ -682,8 +684,8 @@ reviews against the complete list; #214 Capacitor Plate's are v5's #92's.
 | 173, 174 | One Trick, Two Trick. A random Unit of a Roll Lock's six, made Radiant (Radiant: costing (0)). #174's Radiant "a Roll Locked units" is read as two, as its base (VG4). |
 | 176 | Release a Beast. A random Frenzy Unit summoned, then forced attacks on random enemy Units (§6.3) until it dies, leaves or no enemy Unit is left (a cap of `LIBRARY_CAP` attacks bounds it). |
 | 177 | Malene. Heroic (E3) with four options and Mighty when played by Flashback (E9). Light Ribbons and Shadow Tendrils: 4 hits of 4 on random enemy Units, on the field or in the opponent's hand (a hand Unit's Health is its card's; one destroyed in hand is discarded), then the survivors are Frozen (in hand: Frozen as it lands) or gain Fragile. Wicked Escapade: Reborn, and a Discover of the other three options, which runs at her Death. Radiant adds Disenchant (E7). |
-| 178 | Manor Attendant. Disciple of #177 Malene; Epic and tagged Disciple (VG1). Its Death lowers the cost of the Malene it added, wherever it is. The graveyard branch: enemy Unit cards cost (1) more (Radiant (2)) during the opponent's next turn. |
-| 179 | Miho Main. Disciple of #38 Miho. Summons a #19 Minion's Foot. Mighty branch: a random Unit summoned Dormant (`dormant_target`) instead, and Miho gets an alternate skin, a look only (the look-and-sound part). |
+| 178 | Manor Attendant. Disciple of #177 Malene; Epic and tagged Disciple (VG1). Since #9652 its Death does both: Malene in hand costs (1) less (Radiant (2)), and with her in the graveyard enemy Unit cards cost (1) more (Radiant (2)) during the opponent's next turn. |
+| 179 | Miho Main. Disciple of #38 Miho. Summons a #19 Minion's Foot. No Mighty branch since #9652. |
 | 180 | Minion Miner. Aura: its controller's Minions have +3/+3 (Radiant +6/+6). Activate (Radiant: Activate 2): a random Minion (VG2's odds); Radiant's "Lucky 1" rolls that draw with Lucky 1 toward the rarer Minions. |
 | 180.1 to 180.4 | Minions. Death: their controller gains the Credits. Captain's aura: its controller's other Minions +1/+1. |
 | 181 to 184 | Minion Trickle, Wave, Cave, Tower. Wave's 33% is one roll. Tower: one layered summon of three Minions (`summon_pile`, R1842000, R7776005), which needs no E25. |
