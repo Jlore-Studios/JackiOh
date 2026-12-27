@@ -41934,6 +41934,19 @@
         "why": "None of the hard lines hold: card text, long descriptions, docs and tests only, about 14 files, with no change to crates/engine/src or crates/ai/src, no migration and no cross-crate design"
       },
       "failures": 0,
+      "file_wait": {
+        "behind": [
+          9648
+        ],
+        "building": [],
+        "ends": "2026-12-28T00:16:06Z",
+        "paths": [
+          "crates/shared/src/face/long.rs",
+          "crates/shared/tests/face.rs",
+          "docs/ADDING_CARDS.md"
+        ],
+        "since": "2026-12-27T22:16:06Z"
+      },
       "forced": false,
       "handoff": {
         "at": "2026-12-27T21:52:34Z",
