@@ -68246,30 +68246,8 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {
-      "9712": {
-        "at": "2026-12-27T20:49:48Z",
-        "why": "Confirmed: DayScreen.tsx:173 draws Start below a 28rem tower and the deck picker, and StartScreen.tsx:409 below the whole card browser. Reuse RunFinish, its CSS unchanged. Also cover the one screen it misses, RunOverScreen.tsx:121, where Start a new run sits under 27 statistics rows."
-      },
-      "9713": {
-        "at": "2026-12-27T20:49:51Z",
-        "why": "Confirmed: DailyScreen.tsx:108 and HallScreen.tsx:96 only lead back to the list, though \u00a717.12 says the result shows the way to the next puzzle and Infinite does. Keep it to that one button. Dropping the Hall's key (HallScreen.tsx:87) must leave no old result, solution or card back on the new board."
-      },
-      "9714": {
-        "at": "2026-12-27T20:49:56Z",
-        "why": "Confirmed: Hub.tsx:91 draws the switch above every card, but only Infinite's link reads it (Hub.tsx:54), and Segmented.tsx:59 gives its label only as an aria-label. Keep it to the move and the visible label. Cards are height: 100%, so check the switch doesn't spill out of Infinite's list item."
-      }
-    },
+    "auto": {},
     "auto_approved": [
-      "2026-12-26T10:26:10Z",
-      "2026-12-26T10:26:10Z",
-      "2026-12-26T10:26:10Z",
-      "2026-12-26T10:26:10Z",
-      "2026-12-26T16:18:14Z",
-      "2026-12-26T16:18:14Z",
-      "2026-12-26T16:24:47Z",
-      "2026-12-26T16:24:47Z",
-      "2026-12-26T16:24:47Z",
       "2026-12-26T23:39:32Z",
       "2026-12-26T23:43:53Z",
       "2026-12-26T23:43:53Z",
@@ -68313,7 +68291,10 @@
       "2026-12-27T09:57:46Z",
       "2026-12-27T10:10:49Z",
       "2026-12-27T10:10:49Z",
-      "2026-12-27T10:10:49Z"
+      "2026-12-27T10:10:49Z",
+      "2026-12-27T20:49:58Z",
+      "2026-12-27T20:49:58Z",
+      "2026-12-27T20:49:58Z"
     ],
     "decided": [
       {
