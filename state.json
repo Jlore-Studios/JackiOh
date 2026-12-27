@@ -33983,6 +33983,8 @@
       }
     },
     "9496": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-26T23:50:19Z",
@@ -33996,8 +33998,13 @@
         "trail": "- Bash: {\"command\": \"cat .bot-notes.md | head -80; git log --oneline -3; git status\"}\n- Bash: {\"command\": \"grep -n \\\"fn delete_queue\\\\|fn cancel\\\\|fn battle_of\\\\|fn post_queue\\\\|fn open_battle\\\\|fn leave\\\\|fn ask\\\\b\\\\|struct BattleQueue\\\" -n crates/server/src/puzzles/battles.rs; cat spec/ruli\u2026\n- Bash: {\"command\": \"sed -n 300,520p crates/server/src/puzzles/battles.rs; sed -n 950,1140p crates/server/src/puzzles/battles.rs\"}\n- Bash: {\"command\": \"grep -n \\\"^async fn\\\\|^fn\\\\|^pub\\\\|^struct\\\\|^const\\\\|r8359003\\\\|r8359001\\\\|^#\\\\[\\\" crates/server/tests/api/puzzles_battles.rs | head -150; cargo jackioh spec next 9487 2>&1 | tail -3\", \u2026\n- Bash: {\"command\": \"sed -n 28,188p crates/server/tests/api/puzzles_battles.rs; sed -n 725,900p crates/server/tests/api/puzzles_battles.rs\"}\n- Bash: {\"command\": \"grep -n \\\"queue\\\\|Rush battles\\\\|useFakeTimers\\\\|refusal\\\\|^function\\\\|^const\\\\|describe(\\\\|DELETE\\\" apps/web/src/puzzles/Rush.test.tsx | head -90; grep -n \\\"17\\\\.11\\\\|The rated queue\\\" \u2026\n- Bash: {\"command\": \"grep -n \\\"function Queue\\\" -A75 apps/web/src/puzzles/BattleScreen.tsx; sed -n 465,565p apps/web/src/puzzles/Rush.test.tsx; sed -n 85,115p apps/web/src/puzzles/Rush.test.tsx; sed -n 1904,\u2026\n- Bash: {\"command\": \"python3 -I - <<'EOF'\\np='crates/server/src/puzzles/battles.rs'\\ns=open(p).read()\\nold='''/// `DELETE /api/puzzles/battles/queue` (`active`): leaves the queue; 409 once a battle is being \u2026\n- Bash: {\"command\": \"cat > spec/pending/9487.md <<'EOF'\\n**[[R9487000]] Leaving the Rush battle queue is refused once the caller's battle is on (issue #9487, 2026-12-27)**: a leave sent after the battle was \u2026\n- said: All 37 battle tests pass with the fix. Now the same tests with the new read taken out.\n- Bash: {\"command\": \"cp crates/server/src/puzzles/battles.rs /tmp/battles.rs.fixed && sed -i 's/ if playing.is_some() {\\\\n return Err(starting());/X/; s/^ if playing.is_some() {$/ if playing.is_some() \\\\&\\\\&\u2026\n- said: Without the new read, the three refusal tests fail with `left: 204, right: 409`, which is the bug. The fix is restored. Next: the web test, then format, lint and the spec checks.\n- Bash: {\"command\": \"git diff crates/server/src; cargo fmt --check && echo FMT-OK; cargo jackioh spec check 2>&1 | tail -4; cargo jackioh comments check 2>&1 | tail -4; cargo jackioh patches check 2>&1 | tai\u2026\n- Bash: {\"command\": \"pnpm --dir apps/web test src/puzzles/Rush.test.tsx 2>&1 | tail -25\", \"timeout\": 600000}\n- said: The web file passes (41/41), and format, spec, comments and patches checks are clean. Now clippy, eslint and the web typecheck.\n- Bash: {\"command\": \"cargo clippy -p jackioh-server --all-targets -- -D warnings 2>&1 | tail -8; pnpm exec eslint apps/web/src/puzzles/Rush.test.tsx && echo ESLINT-OK; pnpm --dir apps/web typecheck 2>&1 | ta\u2026\n- Grep: {\"pattern\": \"implicit-states|17-puzzles|delete_queue\", \"path\": \"/home/runner/work/_temp/work/item-9487/crates/tools\", \"output_mode\": \"content\", \"head_limit\": 15}\n- said: The typecheck crashed inside Node (exit 134) before reporting anything. I'll check whether it ran out of heap and rerun it with more.\n- Bash: {\"command\": \"free -g; grep -n '\\\"typecheck\\\"' apps/web/package.json; NODE_OPTIONS=--max-old-space-size=8192 pnpm --dir apps/web typecheck 2>&1 | tail -15; echo \\\"exit ${PIPESTATUS[0]}\\\"\", \"timeout\": \u2026\n- said: With a larger heap the typecheck passes (exit 0), so the crash was Node's default heap limit on this runner. Last step is the `classify --claims` check that CI runs.\n- Bash: {\"command\": \"cargo jackioh classify --base origin/main --claims 2>&1 | tail -15; git diff docs spec crates/server/README.md | cut -c1-200; git status --short -- apps/web/src/wire; printf '%s\\\\n' '- v\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: pressing Leave just after the Rush battle queue pairs you takes you to the battle, instead of losing it for you unseen\"} --> If the queue has already paired you, pressing **Leave the queue** now keeps you on the queue screen, and its next check takes yo\u2026"
       },
       "issue": 9487,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
+      "pending_request": false,
+      "provider": "claude-3",
       "queued_at": "2026-12-27T00:54:46Z",
+      "run_id": "pending:382a3f75-1798333508",
+      "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
         "artifact": 17944643708,
@@ -34015,6 +34022,9 @@
         "provider": "claude-7",
         "run": "52027410762"
       },
+      "started_at": "2026-12-27T01:05:40Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -34231,9 +34241,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-27T01:04:55Z",
+    "at": "2026-12-27T01:05:40Z",
     "url": "",
-    "what": "review #9497 on claude-1"
+    "what": "review #9496 on claude-3"
   },
   "last_sweep": {
     "at": "2026-12-27T00:54:56Z",
