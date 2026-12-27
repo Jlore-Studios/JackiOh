@@ -408,7 +408,7 @@ async fn remove_request(app: &App, req: Req, mine: fn(&FriendRequestRow, &str) -
             NotificationKind::FriendRequest,
             &request.id,
         );
-        push_social(app, &[&request.to_profile]).await;
+        push_social(app, &[&request.to_profile]);
     }
     Ok(no_content())
 }
@@ -445,7 +445,7 @@ pub async fn remove_friend(app: &Arc<App>, req: Req) -> ApiResult {
     if removed {
         // R3214000: both lists lose the other, and both see the challenges and unread counts gone.
         nudge_friends(app, &[&me, &friend_id]);
-        push_social(app, &[&me, &friend_id]).await;
+        push_social(app, &[&me, &friend_id]);
         log_info(
             "friends.removed",
             json!({
@@ -510,7 +510,7 @@ pub async fn post_block(app: &Arc<App>, req: Req) -> ApiResult {
     let changed = !closed.is_empty() || !daily_closed.is_empty() || rush_closed > 0;
     if unfriended || requests > 0 || changed || notifications > 0 {
         nudge_friends(app, &[&target]);
-        push_social(app, &[&me, &target]).await;
+        push_social(app, &[&me, &target]);
     }
     log_info(
         "blocks.added",

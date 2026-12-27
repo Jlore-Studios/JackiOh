@@ -1,6 +1,6 @@
 //! The cross-card tests (SURFACE §1): those that are not a card's own. The helpers the files share
 //! live here (`register_fixture_script`, `fixture`, `in_hand`, `targets_of`, `tributes_of`, `ids`,
-//! `sidecar`; crates/tools/tests/acceptance.rs refuses a copy, #1826, #2930).
+//! `sidecar`; crates/scans/tests/acceptance.rs refuses a copy, #1826, #2930).
 
 use indexmap::IndexMap;
 use jackioh_engine::testkit::{
