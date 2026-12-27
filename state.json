@@ -63753,15 +63753,6 @@
     "requested": false,
     "run_id": null,
     "running": {
-      "2": {
-        "area": "tests",
-        "count": 1,
-        "last_run": "2026-12-27T02:51:51Z",
-        "provider": "claude-1",
-        "rejudge": [],
-        "run_id": "52046910089",
-        "taken_asks": []
-      },
       "3": {
         "area": "rules",
         "count": 4,
