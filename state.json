@@ -33033,23 +33033,17 @@
           "claude"
         ],
         "builder": "claude",
-        "built_by": "claude-8",
+        "built_by": "claude-7",
         "rejections": [],
         "reviews": [
           {
             "family": "claude",
-            "provider": "claude-8",
-            "run": "52091721414",
-            "tier": "strong"
-          },
-          {
-            "family": "claude",
-            "provider": "claude-1",
-            "run": "52099529954",
+            "provider": "claude-7",
+            "run": "52102710455",
             "tier": "strong"
           }
         ],
-        "sha": "59e7579d121c0fdfcbf9f18160ccfa442d359f90",
+        "sha": "919597b1ead254acf7ccda5f38c285e582892e5d",
         "tiers": {
           "claude": "strong"
         }
