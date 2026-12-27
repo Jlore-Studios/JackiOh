@@ -4,6 +4,7 @@
 use jackioh_engine::prelude::*;
 
 use crate::battlegrounds_traps::mine_died;
+use crate::live_counts::on_field;
 
 pub const ID: &str = "battlegrounds-046";
 
@@ -23,6 +24,10 @@ fn overflow() -> TriggerDef {
 pub fn script() -> CardScripts {
     let base = Script {
         triggers: vec![overflow()],
+        preview: Some(on_field(|ctx| {
+            let deaths = deaths_this_turn(ctx.state, ctx.controller).len();
+            [count_preview("your third Unit dies in a combat", deaths as i32)]
+        })),
         ..Script::default()
     };
     let radiant = base.clone();
@@ -48,6 +53,18 @@ mod tests {
     #[test]
     fn base_the_third_death_deals_3_to_all_of_theirs() {
         assert_eq!(after_each(false), [40, 40, 37]);
+    }
+
+    #[test]
+    fn its_controller_alone_reads_the_deaths_so_far() {
+        let mut s = staged(ID, false, &[PREY, WALL], &["stand-in (1) 1/20"]);
+        strike(&mut s, 1, 1);
+        let trap = s.backrow(P1, 1).expect("the Trap");
+        assert_eq!(
+            braced(&s, P1, trap.clone()),
+            "your third Unit dies in a combat {1}"
+        );
+        assert_eq!(braced(&s, P2, trap), "");
     }
 
     #[test]

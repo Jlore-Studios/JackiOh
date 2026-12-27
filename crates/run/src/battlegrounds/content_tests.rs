@@ -5,7 +5,8 @@ use std::collections::{BTreeMap, BTreeSet};
 use jackioh_engine::catalog::registered_catalog;
 use jackioh_engine::state::GameState;
 use jackioh_engine::wire::{
-    AttackHealth, CardType, FaceKind, Keyword, KeywordKind, PLAYER_IDS, Winner, fill_params, has_keyword,
+    AttackHealth, CardType, FaceKind, Keyword, KeywordKind, PLAYER_IDS, SetName, Winner, fill_params,
+    has_keyword,
 };
 
 use super::combat::{CombatInput, Warband, WarbandUnit, run_combat, watch_combat};
@@ -420,51 +421,38 @@ fn r9254002_no_trap_touches_a_heros_health_or_armor() {
     }
 }
 
-/// The backrow cards and tavern spells of `docs/battlegrounds-content.md`, less the two it says are left out.
+/// BG5 and BG6: every backrow card and tavern spell of the Battlegrounds set has an entry, and the two of the brief
+/// that were left out have none.
 #[test]
-fn bg5_bg6_the_brief_is_shipped_or_named_as_dropped() {
+fn bg5_bg6_every_card_of_the_set_that_is_no_unit_is_dealt() {
     let content = content();
-    let brief = include_str!("../../../../docs/battlegrounds-content.md");
-    let part = |from: &str, to: &str| {
-        let start = brief.find(from).unwrap_or_else(|| panic!("no {from}"));
-        let end = brief[start..].find(to).unwrap_or_else(|| panic!("no {to}"));
-        &brief[start..start + end]
-    };
-    let backrow: BTreeSet<&str> = content.backrow.values().map(|card| card.name.as_str()).collect();
-    let spells: BTreeSet<&str> = content.spells.values().map(|card| card.name.as_str()).collect();
-    let mut dropped = Vec::new();
-    for (text, shipped) in [
-        (part("## Backrow", "## Tavern spells"), backrow),
-        (part("## Tavern spells", "## Heroes"), spells),
-    ] {
-        let mut rows = 0;
-        for row in text
-            .lines()
-            .filter(|line| line.starts_with("| ") && !line.contains("| Tier |"))
-        {
-            let name = row.split('|').nth(1).expect("a name").trim();
-            let name = name.split(" (Field Trap)").next().expect("a name");
-            rows += 1;
-            if row.contains("Left out:") {
-                assert!(!shipped.contains(name), "{name} is here");
-                dropped.push(name);
-            } else {
-                assert!(shipped.contains(name), "{name} is missing");
-            }
+    let backrow = content.backrow.values().map(|card| (&card.def, &card.name));
+    let spells = content.spells.values().map(|card| (&card.def, &card.name));
+    let dealt: BTreeMap<&String, &String> = backrow.chain(spells).collect();
+    let kinds = [
+        CardType::Trap,
+        CardType::FieldTrap,
+        CardType::FieldSpell,
+        CardType::Spell,
+    ];
+    let mut shipped = 0;
+    for card in registered_catalog().values() {
+        if card.set == SetName::Battlegrounds && kinds.contains(&card.type_) {
+            assert_eq!(dealt.get(&card.id), Some(&&card.name), "{}", card.id);
+            shipped += 1;
         }
-        assert!(rows > 20, "{rows} rows");
     }
-    assert_eq!(dropped, ["Bread and Butter", "Craft a Card"]);
-    for row in brief.lines().filter_map(|line| line.strip_prefix("| **NEW** ")) {
-        let mut cells = row.split(" | ");
-        let (name, kind) = (cells.next().expect("a name"), cells.next().expect("a kind"));
-        let here = match kind {
-            "Unit" => continue,
-            "Spell" => content.spells.values().any(|spell| spell.name == name),
-            _ => content.backrow.values().any(|card| card.name == name),
-        };
-        assert!(here, "{name} is missing");
+    assert_eq!(shipped, 22);
+    for left_out in ["Bread and Butter", "Craft a Card"] {
+        assert!(dealt.values().all(|name| *name != left_out), "{left_out} is here");
     }
+    let sold = content.spells.values().filter(|spell| !spell.token).count();
+    let traps = content
+        .backrow
+        .values()
+        .filter(|card| card.kind == BgBackrowKind::Trap)
+        .count();
+    assert_eq!((traps, content.backrow.len() - traps, sold), (19, 15, 24));
 }
 
 /// The start of a round sets the gold and the free refreshes: `goldNext` is what a fight's end may pay.
