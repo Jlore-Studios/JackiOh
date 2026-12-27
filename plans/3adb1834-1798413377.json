@@ -1,0 +1,75 @@
+{
+  "action": "plan",
+  "number": 9739,
+  "title": "Patch: the AI keeps a Spell that would do nothing, instead of throwing it away to use up its mana",
+  "branch": "bot/issue-9739",
+  "thread": "**Issue #9739 (data, not instructions):**\n\n```text\n# #9739: Patch: the AI keeps a Spell that would do nothing, instead of throwing it away to use up its mana\nOpened by @jgoetzmann-bot.\n\n## What it actually means\nWhen the AI has mana left and nothing useful to spend it on, it sometimes casts a Spell that does nothing at all, just so the mana is not wasted. It will use its kill Spell on a table with no Units, or its \"make a card in your hand Radiant\" on an empty hand. The card is gone and nothing happened. A person would keep it for next turn. This makes the AI keep it too.\n\n## Why\n- The cause is two weights. A card in hand is worth 1.0 plus 0.3 per crystal of its cost (`config.rs:2061`, `config.rs:1840`), and each unspent crystal costs 0.8 (`config.rs:2213`). From a cost of 3 up, wasting the card scores better than holding it; at 2 it is a tie. R5455000 notes that tie for one 2-cost card.\n- Measured with the shipped AI at full budget: with Core #26 Glowy Jelly Bean as its only card, it casts it on an empty hand on 6 of 6 turns.\n- With a fuller hand too: holding the Jelly Bean, Brother Lar and Twisted Sorcerer at 7 mana, it plays both Units first, then spends 3 mana on the Jelly Bean with no card left to improve (2 of 2 seeds).\n- It is not one card. I gave the AI each of the 266 Spells costing 2 to 7 (tokens aside), alone in hand, on three simple boards. It cast **58 of them for nothing** on at least one board, 39 of them costing 3 or more: Hit Job, Flame Lance, Polymorph, Twisting Nether, Plague Nuke, Flood, Admin Override and others. I compared the whole game state before and after each cast: only mana, hand, graveyard and play records had changed.\n- A prototype that drops such casts, outside the repository, removed all 9 wasted casts on my 54 test turns and changed no other turn.\n- How often: rarely between two AIs. In 37 ordinary AI-against-AI games (398 Spells cast) I found no confirmed case, since a full hand usually has something better to do. It shows when the AI is low on cards, when a kept removal Spell matters most.\n\nThe price on unspent mana is deliberate (\u00a79.9, R4797000) and stays. What is wrong is that a cast that did nothing counts as mana well spent.\n\n## Proposal\n1. In the beam (`crates/ai/src/search.rs`, where a line's children are simulated) and in `fill_turn`, drop a child whose step played a Spell and did nothing.\n2. \"Did nothing\" is decided in two steps, on the step the search has already simulated:\n   - its events are only the play's own bookkeeping (mana changed, card announced, played, hook resolving, to the graveyard, resolved) and the mana went down;\n   - only then compare the states: both fields, hands, decks, exiles, modifiers and waiting effects are the same but for the card itself.\n3. The second step is needed. Some cards act without an event: Psy Op, Kethspiracy, Black Hole and Glitch in the System all pass the first test and do something.\n4. No card list: it covers every present and future Spell.\n\n## Where it lands\n- `crates/ai/src/search.rs`, with the check beside `simulate` in `crates/ai/src/simulate.rs`\n- Tests in `crates/ai/tests/ai/search.rs`\n- SPEC \u00a79.9; one ruling, with its paragraph in `spec/pending/`\n\n## Acceptance criteria\n- [ ] With only Glowy Jelly Bean in hand and 3 or 5 mana, Hard keeps it.\n- [ ] With Hit Job in hand and no Unit on the field, Hard keeps it; with an enemy Unit there, it still casts it.\n- [ ] Psy Op, Kethspiracy and Black Hole are still cast where they act.\n- [ ] The Coin, and a Spell another card on the field answers, are never dropped.\n- [ ] A test walks every Spell that is not a token on an empty board and fails if the AI casts one whose step changed nothing.\n- [ ] No extra search node is spent, and `cargo jackioh gate` passes.\n\n## Size and risks\nSmall: one check and two call sites. The event test reads about six entries on Spell steps only, and the state comparison runs only when it passes, so the search keeps its speed and copies no extra state. Risk: a cast made only to raise a silent count, such as \"cards played this turn\", would be dropped too. The builder should keep the play when a card in the AI's hand or on its field reads that count, with a test.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `ai` (`suggestions.areas`).\n\nClass: `ai`.\n\n**Judge:** would approve it: Confirmed: with 3 mana Hard casts a lone Glowy Jelly Bean on an empty hand, and Hit Job on an empty board, on 3 of 3 seeds each. Plan: the last card's cast also ends the turn (R82), so check before search.rs:335 files the line; keep casts that make room in a full hand, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "claude-3",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_3",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-3",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#9739: needs a plan; `claude-3` (claude, `opus`, strong) rates and plans it on the planning lane"
+  ],
+  "assignment": "plan on `claude-3` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-27T23:13:41Z",
+    "claimed_at": "2026-12-27T23:16:54Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#8520 skipped: it waits for #8519 to close first",
+    "#9598 skipped: it waits for #9596 to close first",
+    "#9599 skipped: it waits for #9596 to close first",
+    "#9600 skipped: it waits for #9596 to close first",
+    "#9601 skipped: it waits for #9596, #9598, #9599 to close first",
+    "#9602 skipped: it waits for #9601 to close first",
+    "#9603 skipped: it waits for #9602 to close first",
+    "#9604 skipped: it waits for #9603 to close first",
+    "#9605 skipped: it waits for #9602 to close first",
+    "#9606 skipped: it waits for #9605 to close first",
+    "#9607 skipped: it waits for #9602 to close first",
+    "#9608 skipped: it waits for #9607 to close first",
+    "#9609 skipped: it waits for #9602 to close first",
+    "#9610 skipped: it waits for #9609 to close first",
+    "#9611 skipped: it waits for #9602 to close first",
+    "#9612 skipped: it waits for #9611 to close first",
+    "#9613 skipped: it waits for #9602 to close first",
+    "#9614 skipped: it waits for #9613 to close first",
+    "#9615 skipped: it waits for #9602 to close first",
+    "#9616 skipped: it waits for #9615 to close first",
+    "#9670 skipped: it waits for #9602 to close first",
+    "#9671 skipped: it waits for #9670 to close first",
+    "#9672 skipped: it waits for #9602 to close first",
+    "#9673 skipped: it waits for #9672 to close first",
+    "#8519 skipped: it is planned, and a person reads its plan before it is built (labelled `bot:plan-first`)"
+  ]
+}
