@@ -37086,6 +37086,9 @@
       "requested_by": "jgoetzmann-bot",
       "stop_requested": false,
       "suggestion": true
+    },
+    "9565": {
+      "suggestion": true
     }
   },
   "labels_synced": "b38e7fc47aa2afbe",
@@ -63555,13 +63558,6 @@
     ],
     "decided": [
       {
-        "at": "2026-11-23T23:07:45Z",
-        "number": 4644,
-        "title": "Patch: every condition hook is held to what its controller may see",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-11-23T23:07:53Z",
         "number": 4641,
         "title": "Patch: a static check that every game-playing e2e spec sets its seed",
@@ -64951,6 +64947,13 @@
         "at": "2026-12-27T09:56:44Z",
         "number": 9564,
         "title": "Patch: a Chinese reader whose translation fails to download as the page opens gets it moments later, instead of an English site for the whole visit",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-27T09:57:50Z",
+        "number": 9565,
+        "title": "Patch: pressing Leave just after the 1v1 queue pairs you takes you to the game, instead of losing it for you unseen",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
