@@ -69399,6 +69399,9 @@
       "2026-12-27T15:35:50Z,claude-3,stream,call,52128315054,97,2026-12-27T16:30:00Z,,,allowed_warning,,,",
       "2026-12-27T15:37:20Z,claude-3,stream,call,52128315054,98,2026-12-27T16:30:00Z,,,allowed_warning,,,",
       "2026-12-27T15:38:20Z,claude-3,stream,call,52128315054,99,2026-12-27T16:30:00Z,,,allowed_warning,,,"
+    ],
+    "runs": [
+      "2026-12-27T15:44:14Z,52128315054,claude-3,opus,plan,9657,hard,planned,,29.9,68,31694,4697898,3.2088,92,99,,,1.7,,fresh,,1,,,"
     ]
   },
   "version": 1
