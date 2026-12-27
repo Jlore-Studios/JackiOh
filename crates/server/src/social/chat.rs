@@ -1,8 +1,9 @@
 //! Chat between friends (SPEC S7, B53).
 //!
 //! - `GET /api/chat/:friendId?before=<cursor>`: `200 {messages, nextCursor}` (R1384000).
-//! - `POST /api/chat/:friendId` `{body}`: `201 {message}`, its words masked by the username filter
-//!   (R1433's `is_blocked` itself, so look-alikes and digits read as in a name).
+//! - `POST /api/chat/:friendId` `{body, id?}`: `201 {message}`, its words masked by the username filter
+//!   (R1433's `is_blocked` itself, so look-alikes and digits read as in a name). R9566000: `id` is the
+//!   message's own, so the same one sent again answers the stored message and tells nobody twice.
 //! - `POST /api/chat/messages/:id/report` `{reason}`: its recipient reports a message, 204.
 //! - The purge deletes messages older than `CHAT_RETENTION_DAYS`.
 //!
@@ -19,7 +20,8 @@ use unicode_normalization::UnicodeNormalization;
 use crate::api::collection::caller_profile;
 use crate::api::cursor::{join_parts, split_parts, time_part, uuid_part};
 use crate::api::http::{
-    ApiResult, Req, account_key, bad_request, log_info, now_ms, ok, rate_limited, str, to_json,
+    ApiError, ApiErrorCode, ApiResult, Req, account_key, bad_request, log_info, now_ms, ok, rate_limited,
+    str, to_json,
 };
 use crate::api::queue::new_uuid;
 use crate::app::App;
@@ -55,7 +57,7 @@ impl ChatMessage {
 }
 
 /// The answer for a conversation the caller may not reach: not friends, or blocked either way.
-fn not_a_friend() -> crate::api::http::ApiError {
+fn not_a_friend() -> ApiError {
     not_found("that player isn't your friend")
 }
 
@@ -119,6 +121,17 @@ pub async fn get_messages(app: &Arc<App>, req: Req) -> ApiResult {
     ))
 }
 
+/// R9566000: the message's id as its sender minted it, in the form the store keeps, or a new one.
+fn message_id(body: &Value) -> Result<String, ApiError> {
+    let sent = match body.get("id") {
+        None | Some(Value::Null) => return Ok(new_uuid()),
+        Some(sent) => sent.as_str(),
+    };
+    sent.and_then(|text| uuid::Uuid::parse_str(text.trim()).ok())
+        .map(|id| id.hyphenated().to_string())
+        .ok_or_else(|| bad_request("\"id\" must be a UUID"))
+}
+
 pub async fn send(app: &Arc<App>, req: Req) -> ApiResult {
     let me = caller_profile(&req)?.id;
     let friend_id = param(&req, "friendId");
@@ -127,6 +140,7 @@ pub async fn send(app: &Arc<App>, req: Req) -> ApiResult {
         Some(Value::String(text)) => text.clone(),
         Some(_) => return Err(bad_request("\"body\" must be a string")),
     };
+    let id = message_id(&req.body)?;
 
     let body = typed.trim();
     if body.is_empty() {
@@ -156,14 +170,25 @@ pub async fn send(app: &Arc<App>, req: Req) -> ApiResult {
     let newest = tx.chat_page(&me, &friend_id, None, 1).await?;
     let created_at = newest.first().map_or(now, |row| now.max(row.created_at + 1));
     let row = ChatMessageRow {
-        id: new_uuid(),
+        id,
         from_profile: me.clone(),
         to_profile: friend_id.clone(),
         body: mask_blocked_words(body),
         created_at,
         read_at: None,
     };
-    tx.chat_insert(&row).await?;
+    if !tx.chat_insert(&row).await? {
+        // R9566000: sent before. Told to both accounts then, so not again.
+        let stored = tx.chat_get(&row.id).await?;
+        tx.commit().await?;
+        return match stored.filter(|held| held.from_profile == me && held.to_profile == friend_id) {
+            Some(held) => Ok(created(json!({ "message": to_json(&ChatMessage::of(&held))? }))),
+            None => Err(ApiError::new(
+                ApiErrorCode::Conflict,
+                "That message couldn't be sent. Write it again.",
+            )),
+        };
+    }
     tx.commit().await?;
     nudge_chat(app, &me, &friend_id);
     push_social(app, &[&friend_id]);

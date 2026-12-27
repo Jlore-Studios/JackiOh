@@ -41,6 +41,12 @@ export const MATCH_RANKS_READ_ATTEMPTS = 5;
 export const MATCH_RANKS_RETRY_MS = 1000;
 
 /**
+ * R9575000: how many more sockets a match page opens, on the reconnect backoff, after the server refuses it a
+ * match its account still names and before it has shown a view: a match just paired may still be starting.
+ */
+export const MATCH_JOIN_RETRIES = 5;
+
+/**
  * R336: a Conquest game's banner reads its series the same bounded way: a transport failure
  * or a malformed body is read again, this many reads in all, this far apart, then settles
  * silently. Only a well-formed `{ series: null }` latches "no series" at once.
@@ -98,7 +104,8 @@ export const HAND_SPRING_GRACE_MS = 100;
  * cards side by side (B30): `(100cqw - widthFixedPx) / widthRows`, the width the 250px sidebar,
  * the column gap and nine `--gap`s leave. `base` is the one-column board of 601–760px, `tablet` the
  * upright tablet, `practiceTablet` the same in a practice game (the control bar keeps its status row and turn note's
- * line, 74px more than `fixedPx`, #7906), `phone` the portrait phone and `landscape` the phone on its side. The
+ * line, 74px more than `fixedPx`, #7906), `phone` the portrait phone, `phoneReplay` the same in a replay, whose
+ * control bar is one 44px row at the top with no End turn (R9625000), and `landscape` the phone on its side. The
  * opponent's hand, face up at the end (R434), keeps the backs' row: no layout re-budgets for it.
  */
 export const BOARD_CARD_BUDGET = {
@@ -107,6 +114,7 @@ export const BOARD_CARD_BUDGET = {
   practiceTablet: { minPx: 60, fixedPx: 429, rows: 5.3, maxPx: 113 },
   base: { minPx: 60, fixedPx: 330, rows: 5.88, maxPx: 112 },
   phone: { minPx: 44, fixedPx: 330, rows: 5.24, maxPx: 94 },
+  phoneReplay: { minPx: 44, fixedPx: 302, rows: 5.24, maxPx: 94 },
   landscape: { minPx: 40, fixedPx: 28, rows: 4.73, maxPx: 72 },
 } as const;
 

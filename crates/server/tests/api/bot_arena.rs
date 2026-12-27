@@ -13,6 +13,7 @@ use serde_json::{Value, json};
 
 use jackioh_engine::{Action, ActionBody, GameOverReason, LastBoardEntry, PlayerId, Winner};
 use jackioh_server::actor::contracts::{RecordResultInput, TerminalOutcome};
+use jackioh_server::actor::ws_server::MatchCredential;
 use jackioh_server::api::collection::grant_entire_catalog;
 use jackioh_server::api::results::record_result;
 use jackioh_server::app::{App, now_ms};
@@ -35,10 +36,11 @@ use jackioh_shared::bot_arena::{
 use jackioh_shared::bot_conduct::{BotStanding, GameEnding};
 
 use super::bot_conduct::clean as conduct_clean;
+use crate::actor::match_starts::assert_waits_for_the_start;
 use crate::support::common::{api_expect, bot_app, bot_call, mint_bot};
 use crate::support::deps::call;
 use crate::support::store::{
-    Account, account, fail_on, fake_lock, from, q, record_calls, stop_failing, uuid,
+    Account, account, fail_on, fake_lock, from, hold_after, q, record_calls, stop_failing, uuid,
 };
 
 const ARENA: &[&str] = &["play:arena", "account:read"];
@@ -938,6 +940,20 @@ async fn waiting_rivals() -> (Arc<App>, Owner, Owner) {
         }
     }
     (app, a, b)
+}
+
+#[tokio::test]
+async fn r9575000_a_token_whose_ticket_names_an_arena_game_joins_while_it_starts() {
+    let (app, a, b) = waiting_rivals().await;
+    let held = hold_after(&app, "botArena.matchesInsert", 1).await;
+    let sweeper = Arc::clone(&app);
+    let swept = tokio::spawn(async move { sweep(&sweeper, now_ms()).await.expect("a sweep").started });
+    held.reached.notified().await;
+    let game = q!(app, bot_arena_tickets_latest(&a.token_id)).and_then(|ticket| ticket.match_id);
+    let game = game.expect("the ticket names its game");
+    let credential = MatchCredential::Bot { token: b.token.clone(), address: "ip-b".to_string() };
+    assert_waits_for_the_start(&app, &held, &game, credential).await;
+    assert_eq!(swept.await.expect("the sweep ends"), vec![game]);
 }
 
 #[tokio::test]

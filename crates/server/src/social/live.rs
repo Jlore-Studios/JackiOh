@@ -473,7 +473,7 @@ pub async fn serve(app: &Arc<App>, socket: &Socket, token: Option<String>) -> Op
     if !socket.is_open() {
         return None;
     }
-    let profile = match authenticate_upgrade(app, token.clone(), SOCIAL_PATH).await {
+    let profile = match authenticate_upgrade(app, socket, token.clone(), SOCIAL_PATH).await {
         Ok(profile) => profile,
         Err(failure) => {
             refuse_for(app, socket, failure);
