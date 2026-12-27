@@ -8,7 +8,7 @@
 use jackioh_ai::*;
 use jackioh_engine::testkit::*;
 
-use super::support::{AI, HUMAN, every_card, register_cards};
+use super::support::{AI, every_card, register_cards};
 
 /// VG #123 Commander of the Guard (3) 2/6, Disciple of Catherine: adds her and summons two Guard Protectors.
 const COMMANDER: &str = "vainglorious-123";

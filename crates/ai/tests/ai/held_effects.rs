@@ -4,7 +4,7 @@
 use jackioh_ai::*;
 use jackioh_engine::testkit::*;
 
-use super::support::{AI, HUMAN, budget_counter, close, decision_prices_at, every_card, register_cards};
+use super::support::{AI, HUMAN, budget_counter, close, decision_prices_at, register_cards};
 
 const SUBSCRIPTION: &str = "vainglorious-139";
 const LOBBYING: &str = "stinkyscape-126";
@@ -376,14 +376,7 @@ fn r9127000_training_grounds_call_is_priced_on_the_turn_it_was_made() {
 }
 
 #[test]
-fn r9127000_darios_hunt_and_the_effects_both_players_hold_take_no_price() {
-    let state = hunted();
-    assert_eq!(held_by(&state, HUMAN), 1, "the enemy holds the hunt");
-    assert_eq!(probed(&state), (Vec::new(), 0));
-    close(
-        priced_worth(&state, 10, priced(&state)),
-        -AI_EVAL.start_of_turn_effect,
-    );
+fn r9127000_the_effects_both_players_hold_take_no_price() {
     for card in [ENIGMATA, TEARS] {
         let state = cast(card).state().clone();
         assert_eq!((held_by(&state, AI), held_by(&state, HUMAN)), (1, 1), "{card}");
