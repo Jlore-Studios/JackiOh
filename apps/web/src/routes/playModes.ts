@@ -154,7 +154,7 @@ export function playCards({ signedIn, dailyWaiting }: PlayCardsOptions): readonl
             group: "solo" as const,
             // #8350: the card opens The Tower, whose first version is the Infinite Assault.
             name: t("The Tower"),
-            line: t("Climb a tower of AI-made bosses. New every day."),
+            line: t("Climb a tower of AI-made bosses. New every week."),
             time: minutesText(GAME_MINUTES.assault),
             needs: t("Nothing to bring"),
             testid: PLAY_CARD_TESTID.assault,

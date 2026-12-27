@@ -3,7 +3,7 @@
 use serde_json::json;
 
 use crate::config::{PERCENT, SINCE_LAST_TURN};
-use crate::damage::{DamageTarget, acting_texts_of};
+use crate::damage::{DamageTarget, acting_texts_with};
 use crate::effects::{BuffThisTurnArgs, RememberArgs, buff_this_turn, counter_play, remember};
 use crate::script::{EngineSink, TriggerDef};
 use crate::state::{CardInstance, GameState, find_instance, find_instance_mut};
@@ -18,10 +18,11 @@ pub fn percent_of(amount: i32, percent: i32) -> i32 {
 pub(crate) fn declared_flags(
     state: &GameState,
     player: PlayerId,
+    feature: crate::texts::Feature,
     pick: fn(&crate::script::StaticFlags) -> Option<i32>,
     key: &str,
 ) -> Vec<i32> {
-    acting_texts_of(state, player)
+    acting_texts_with(state, player, feature)
         .iter()
         .filter_map(|card| {
             pick(&crate::scripts::flags_of(state, card))
@@ -32,9 +33,15 @@ pub(crate) fn declared_flags(
 
 /// The lowest hit cap acting for `player`, a percent of max health.
 pub fn hit_cap_percent_of(state: &GameState, player: PlayerId) -> Option<i32> {
-    declared_flags(state, player, |flags| flags.hit_cap_percent, "hitCap")
-        .into_iter()
-        .min()
+    declared_flags(
+        state,
+        player,
+        crate::texts::Feature::hit_cap_percent,
+        |flags| flags.hit_cap_percent,
+        "hitCap",
+    )
+    .into_iter()
+    .min()
 }
 
 /// §4.4 step 3: the most one hit may deal this Unit under its side's hit caps.
@@ -52,10 +59,16 @@ pub fn hero_hit_cap(state: &GameState, player: PlayerId) -> Option<i32> {
 
 /// R5865201: the percent `player`'s hero takes less from each hit, summed.
 pub fn hero_damage_cut_of(state: &GameState, player: PlayerId) -> i32 {
-    declared_flags(state, player, |flags| flags.hero_damage_cut_percent, "damageCut")
-        .into_iter()
-        .sum::<i32>()
-        .clamp(0, PERCENT)
+    declared_flags(
+        state,
+        player,
+        crate::texts::Feature::hero_damage_cut_percent,
+        |flags| flags.hero_damage_cut_percent,
+        "damageCut",
+    )
+    .into_iter()
+    .sum::<i32>()
+    .clamp(0, PERCENT)
 }
 
 /// A hero hit after Armor and the divisors, less `cut` percent (`hero_damage_cut_of`) rounded down.
@@ -116,10 +129,16 @@ pub fn undamaged_since_last_turn(state: &GameState, target: &DamageTarget) -> bo
 
 /// The health `player`'s acting health auras lend their hero, summed.
 pub fn hero_health_aura_of(state: &GameState, player: PlayerId) -> i32 {
-    declared_flags(state, player, |flags| flags.hero_health_aura, "heroHealth")
-        .into_iter()
-        .sum::<i32>()
-        .max(0)
+    declared_flags(
+        state,
+        player,
+        crate::texts::Feature::hero_health_aura,
+        |flags| flags.hero_health_aura,
+        "heroHealth",
+    )
+    .into_iter()
+    .sum::<i32>()
+    .max(0)
 }
 
 /// The hero's max health for a percent: its starting health and what its auras lend now.
@@ -156,7 +175,12 @@ pub(crate) fn sync_hero_health_auras(sink: &mut EngineSink<'_>) {
 
 /// Whether an acting card of `player` makes their hero Immune to Spells.
 pub fn hero_immune_to_spells(state: &GameState, player: PlayerId) -> bool {
-    crate::query::acting_with_flag(state, player, |flags| flags.hero_immune_to_spells)
+    crate::query::acting_with_flag(
+        state,
+        player,
+        crate::texts::Feature::hero_immune_to_spells,
+        |flags| flags.hero_immune_to_spells,
+    )
 }
 
 /// A Spell neither targets nor damages an immune hero.
@@ -221,10 +245,16 @@ pub fn is_damaging_spell(state: &GameState, card: &CardInstance) -> bool {
 
 /// The percent heals on `player`'s side are larger, every source summed.
 pub fn heal_bonus_percent_of(state: &GameState, player: PlayerId) -> i32 {
-    declared_flags(state, player, |flags| flags.heal_bonus_percent, "healBonus")
-        .into_iter()
-        .sum::<i32>()
-        .max(0)
+    declared_flags(
+        state,
+        player,
+        crate::texts::Feature::heal_bonus_percent,
+        |flags| flags.heal_bonus_percent,
+        "healBonus",
+    )
+    .into_iter()
+    .sum::<i32>()
+    .max(0)
 }
 
 /// R5865206: a heal on `player`'s side after R1180003's doubling and the bonus.
@@ -396,6 +426,7 @@ pub fn enemy_echo_against(state: &GameState, player: PlayerId) -> Option<i32> {
     declared_flags(
         state,
         crate::wire::opponent_of(player),
+        crate::texts::Feature::chains_enemies,
         |flags| flags.chains_enemies,
         "chainEcho",
     )
@@ -424,6 +455,7 @@ pub fn enemy_spread_against(state: &GameState, player: PlayerId) -> Option<i32> 
     declared_flags(
         state,
         crate::wire::opponent_of(player),
+        crate::texts::Feature::spreads_enemies,
         |flags| flags.spreads_enemies,
         "chainSpread",
     )
@@ -471,7 +503,7 @@ pub fn aura_chain_of(state: &GameState, player: PlayerId) -> Option<crate::geome
 
 /// R5865212: the split an ally chain of `player`'s side makes, if one acts.
 pub fn ally_split_of(state: &GameState, player: PlayerId) -> Option<crate::script::AllySplit> {
-    acting_texts_of(state, player)
+    acting_texts_with(state, player, crate::texts::Feature::chains_allies)
         .iter()
         .find_map(|card| crate::scripts::flags_of(state, card).chains_allies)
 }
@@ -604,22 +636,26 @@ fn pending_riders(
     attacker: &CardInstance,
 ) -> Vec<(String, crate::script::FirstAttackRider)> {
     let turn = state.turn;
-    acting_texts_of(state, attacker.controller)
-        .iter()
-        .filter(|card| card.memory.get(FIRST_ATTACK_RIDDEN_KEY) != Some(&json!(turn)))
-        .filter_map(|card| {
-            crate::scripts::flags_of(state, card)
-                .first_attack_rider
-                .clone()
-                .map(|mut rider| {
-                    // R5865850: a tuned `bonus` moves its damage.
-                    rider.damage = rider
-                        .damage
-                        .map(|n| crate::params::declared_or(state, card, "bonus", n));
-                    (card.id.clone(), rider)
-                })
-        })
-        .collect()
+    acting_texts_with(
+        state,
+        attacker.controller,
+        crate::texts::Feature::first_attack_rider,
+    )
+    .iter()
+    .filter(|card| card.memory.get(FIRST_ATTACK_RIDDEN_KEY) != Some(&json!(turn)))
+    .filter_map(|card| {
+        crate::scripts::flags_of(state, card)
+            .first_attack_rider
+            .clone()
+            .map(|mut rider| {
+                // R5865850: a tuned `bonus` moves its damage.
+                rider.damage = rider
+                    .damage
+                    .map(|n| crate::params::declared_or(state, card, "bonus", n));
+                (card.id.clone(), rider)
+            })
+    })
+    .collect()
 }
 
 /// R3100000: `state` once `attacker` declares, its riders given (R5865217); `None` with none pending.

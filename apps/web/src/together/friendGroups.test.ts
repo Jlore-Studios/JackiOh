@@ -133,6 +133,13 @@ describe("R3732002 the friends list's groups, buttons and menus", () => {
     );
   });
 
+  it("R9256005 a friend in a Battlegrounds game reads as in a game, not in a series", () => {
+    const playing = friend("Ida", { status: "inMatch", matchId: null, battlegrounds: true });
+    expect(statusLineOf(playing, NOW)).toBe("In a game");
+    expect(groupOf(playing)).toBe("inGame");
+    expect(primaryActionOf(playing)).toBe("daily");
+  });
+
   it("R3732001 the time since a friend was seen is said in the coarsest whole unit", () => {
     expect(agoWords(0)).toBe("just now");
     expect(agoWords(MINUTE - 1)).toBe("just now");

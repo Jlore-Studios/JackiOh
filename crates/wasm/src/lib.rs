@@ -156,6 +156,12 @@ pub fn assault_day_seed(date_json: &str) -> Result<String, JsError> {
     js(wasm_core::assault_day_seed(date_json))
 }
 
+/// R9498000: "2027-01-03" -> "2026-12-28", the week's Monday, or refused.
+#[wasm_bindgen]
+pub fn assault_week_start(date_json: &str) -> Result<String, JsError> {
+    js(wasm_core::assault_week_start(date_json))
+}
+
 #[wasm_bindgen]
 pub fn assault_catalog_content(catalog_json: &str) -> Result<String, JsError> {
     js(wasm_core::assault_catalog_content(catalog_json))

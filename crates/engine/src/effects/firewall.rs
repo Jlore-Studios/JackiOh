@@ -11,7 +11,7 @@ use crate::state::{
 };
 use crate::wire::PlayerId;
 use crate::wire::opponent_of;
-use crate::zones::{StandingAt, acting_on, active_units_of};
+use crate::zones::{StandingAt, acting_with, active_units_of};
 
 /// `setAttackThisTurn`'s argument (R4591000).
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
@@ -123,14 +123,19 @@ pub fn units_immune_now(state: &GameState, unit: &CardInstance) -> bool {
 /// `opponent_attack_limit`), or `None`. Face-down texts sleep (R1487000), Dormant ones are off (R1839000).
 pub fn attack_limit_against(state: &GameState, player: PlayerId) -> Option<i32> {
     let enemy = opponent_of(player);
-    acting_on(state, enemy, StandingAt::AmongUnits)
-        .into_iter()
-        .filter(|card| !crate::preview::lasting_text_off(state, card))
-        .filter_map(|card| {
-            let limit = crate::scripts::flags_of(state, card).opponent_attack_limit?;
-            Some(crate::params::declared_or(state, card, "attackers", limit))
-        })
-        .min()
+    acting_with(
+        state,
+        enemy,
+        StandingAt::AmongUnits,
+        crate::texts::Feature::opponent_attack_limit,
+    )
+    .into_iter()
+    .filter(|card| !crate::preview::lasting_text_off(state, card))
+    .filter_map(|card| {
+        let limit = crate::scripts::flags_of(state, card).opponent_attack_limit?;
+        Some(crate::params::declared_or(state, card, "attackers", limit))
+    })
+    .min()
 }
 
 /// R4591002: who attacked this turn under a limit: the log's `attackers` (kept after they leave) and

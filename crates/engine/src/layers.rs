@@ -1,6 +1,7 @@
 //! Stat and keyword layers (SPEC §10.4). Always computed on read, never stored.
 
 use std::borrow::Cow;
+use std::cell::OnceCell;
 
 use serde::{Deserialize, Serialize};
 
@@ -9,7 +10,9 @@ use crate::catalog::def_of;
 use crate::config::{BACKROW_ZONES, FIENDER_STATS_MODE, RADIANT_FALLBACK_FACTOR, UNIT_ZONES};
 use crate::script::{AuraEntry, AuraHook, HookArgs, Log2Utility, StatMod};
 use crate::state::{CardInstance, GameState, ModifierKind, Position};
+use crate::texts::Feature;
 use crate::tuning::tuned_keywords;
+use crate::views::Views;
 use crate::wire::{
     AttackHealth, CardDef, CardFace, CardType, Keyword, KeywordKind, PLAYER_IDS, PlayerId, Row, Tag, Zone,
     armor_of, has_keyword,
@@ -366,41 +369,105 @@ fn lent_to_cards(state: &GameState, instance: &CardInstance, immune: bool) -> Ve
 
 /// Permanents whose aura is in play, lane order per side (§10.4 layer 5); face-down ones sleep (R1487000).
 pub(crate) fn aura_sources(state: &GameState) -> Vec<&CardInstance> {
+    aura_sources_where(state, |_| true)
+}
+
+/// `aura_sources` whose text declares `feature`; none, without a walk, in a game holding no such card.
+pub(crate) fn aura_sources_with(state: &GameState, feature: Feature) -> Vec<&CardInstance> {
+    if !state.may_have(feature) {
+        return Vec::new();
+    }
+    aura_sources_where(state, |card| crate::scripts::declares(state, card, feature))
+}
+
+/// `aura_sources` that `keep` keeps, asked first: whether a backrow card's text sleeps is the dearer read.
+fn aura_sources_where(state: &GameState, keep: impl Fn(&CardInstance) -> bool) -> Vec<&CardInstance> {
+    let mut sources: Vec<&CardInstance> = Vec::new();
+    each_aura_source(state, keep, |_, card| sources.push(card));
+    sources
+}
+
+/// Where a side holds an aura source, by its place in the row.
+#[derive(Clone, Copy)]
+pub(crate) enum SourceAt {
+    Unit(PlayerId, usize),
+    Carried(PlayerId, usize),
+    Backrow(PlayerId, usize),
+}
+
+impl SourceAt {
+    fn card(self, state: &GameState) -> Option<&CardInstance> {
+        match self {
+            SourceAt::Unit(player, at) => state.players[player].units.get(at)?.as_ref()?.first(),
+            SourceAt::Carried(player, at) => state.players[player].carried.as_ref()?.get(at)?.as_ref(),
+            SourceAt::Backrow(player, at) => state.players[player].backrow.get(at)?.as_ref(),
+        }
+    }
+}
+
+fn each_aura_source<'a>(
+    state: &'a GameState,
+    keep: impl Fn(&CardInstance) -> bool,
+    mut found: impl FnMut(SourceAt, &'a CardInstance),
+) {
     // Every unit read walks this, hence plain loops (#188), in `zones::active_units_of`'s order, carriers too
     // (R446).
-    let mut sources: Vec<&CardInstance> =
-        Vec::with_capacity(PLAYER_IDS.len() * (UNIT_ZONES + BACKROW_ZONES) as usize);
     for player in PLAYER_IDS {
         let side = &state.players[player];
         // R1839000: a Dormant card's aura is off until it awakens.
-        for lane in 1..=UNIT_ZONES {
-            if let Some(top) = unit_top(state, player, lane)
+        for (at, pile) in side.units.iter().take(UNIT_ZONES as usize).enumerate() {
+            if let Some(top) = pile.as_ref().and_then(|pile| pile.first())
                 && top.slumber.is_none()
+                && keep(top)
             {
-                sources.push(top);
+                found(SourceAt::Unit(player, at), top);
             }
         }
-        sources.extend(
-            side.carried
-                .iter()
-                .flatten()
-                .flatten()
-                .filter(|carried| carried.slumber.is_none()),
-        );
-        for lane in 1..=BACKROW_ZONES {
-            let card = usize::try_from(lane - 1)
-                .ok()
-                .and_then(|at| side.backrow.get(at))
-                .and_then(|card| card.as_ref());
-            if let Some(card) = card
-                && !crate::preview::lasting_text_dormant(state, card)
-                && card.slumber.is_none()
+        for (at, carried) in side.carried.iter().flatten().enumerate() {
+            if let Some(carried) = carried
+                && carried.slumber.is_none()
+                && keep(carried)
             {
-                sources.push(card);
+                found(SourceAt::Carried(player, at), carried);
+            }
+        }
+        for (at, card) in side.backrow.iter().take(BACKROW_ZONES as usize).enumerate() {
+            if let Some(card) = card
+                && card.slumber.is_none()
+                && keep(card)
+                && !crate::preview::lasting_text_dormant(state, card)
+            {
+                found(SourceAt::Backrow(player, at), card);
             }
         }
     }
-    sources
+}
+
+/// The sources `board_auras` asks, whose places a state held still keeps (`views.rs`).
+fn board_sources(state: &GameState) -> Vec<&CardInstance> {
+    let walk = |found: &mut dyn FnMut(SourceAt)| {
+        // §6.1/§6.3: Vanilla clears scripts, auras included (§10.9), so declares none; it still receives.
+        let keep = |card: &CardInstance| {
+            crate::scripts::read_text(state, card, |text| {
+                text.has(Feature::aura) || text.has(Feature::log2_utility)
+            })
+        };
+        each_aura_source(state, keep, |at, _| found(at));
+    };
+    let walked = || {
+        let mut places: Vec<SourceAt> = Vec::new();
+        walk(&mut |at| places.push(at));
+        places
+    };
+    let owned;
+    let places: &[SourceAt] = match state.views.kept() {
+        Some(views) => views.aura_sources(walked),
+        None => {
+            owned = walked();
+            &owned
+        }
+    };
+    places.iter().filter_map(|at| at.card(state)).collect()
 }
 
 /// An aura entry and its source's id: R5113000 lets an Immutable card take only its own aura.
@@ -424,11 +491,10 @@ pub(crate) fn aura_entries(state: &GameState) -> Vec<SourcedAura<'_>> {
 fn board_auras(state: &GameState) -> BoardAuras<'_> {
     let mut entries: Vec<SourcedAura<'_>> = Vec::new();
     let mut log2: Vec<(PlayerId, Log2Utility)> = Vec::new();
-    for source in aura_sources(state) {
-        // §6.1/§6.3: Vanilla clears scripts, auras included (§10.9); it still receives.
-        if source.vanilla {
-            continue;
-        }
+    if !state.may_have(Feature::aura) && !state.may_have(Feature::log2_utility) {
+        return BoardAuras { entries, log2 };
+    }
+    for source in board_sources(state) {
         let script = crate::scripts::script_of(state, source);
         log2.extend(crate::numbers::log2_utility_in(&script).map(|mode| (source.controller, mode)));
         let Some(aura) = script.aura.as_ref() else {
@@ -525,59 +591,72 @@ pub fn your_units<'a>(args: &HookArgs<'a>) -> Box<dyn Fn(&CardInstance) -> bool 
     })
 }
 
-/// #892: layer 5's entries for a sweep, each hook asked once (`per_read`: every read). It borrows the state,
-/// so is not a cache (CLAUDE.md rule 4).
+/// #892: layer 5's entries and the field's unit views for a sweep, each worked out once, when first asked
+/// (`per_read`: at every read). It borrows the state, so is not a cache (CLAUDE.md rule 4).
 pub struct AuraTable<'a> {
     state: &'a GameState,
-    entries: Option<BoardAuras<'a>>,
-    kept: Vec<(&'a CardInstance, UnitView)>,
+    kept: Option<Kept<'a>>,
+}
+
+struct Kept<'a> {
+    entries: OnceCell<BoardAuras<'a>>,
+    views: Views,
 }
 
 impl<'a> AuraTable<'a> {
+    /// Asks each hook now.
     pub fn new(state: &'a GameState) -> AuraTable<'a> {
-        AuraTable {
-            state,
-            entries: Some(board_auras(state)),
-            kept: Vec::new(),
-        }
-    }
-
-    /// #8787: `new`, with the view of each Unit on both fields worked out once and lent by `read`.
-    pub fn with_units(state: &'a GameState) -> AuraTable<'a> {
-        let mut table = AuraTable::new(state);
-        table.kept = PLAYER_IDS
-            .into_iter()
-            .flat_map(|player| crate::units_on_field_of(state, player))
-            .map(|unit| (unit, table.unit_view(unit)))
-            .collect();
+        let table = AuraTable::lazy(state);
+        let _ = table.entries();
         table
     }
 
-    pub fn per_read(state: &'a GameState) -> AuraTable<'a> {
+    /// Asks each hook, once, when a read first needs one.
+    pub fn lazy(state: &'a GameState) -> AuraTable<'a> {
         AuraTable {
             state,
-            entries: None,
-            kept: Vec::new(),
+            kept: Some(Kept {
+                entries: OnceCell::new(),
+                views: Views::new(),
+            }),
         }
+    }
+
+    /// #8787: for a sweep that reads most Units.
+    pub fn with_units(state: &'a GameState) -> AuraTable<'a> {
+        AuraTable::lazy(state)
+    }
+
+    pub fn per_read(state: &'a GameState) -> AuraTable<'a> {
+        AuraTable { state, kept: None }
     }
 
     pub fn state(&self) -> &'a GameState {
         self.state
     }
 
+    fn entries(&self) -> Option<&BoardAuras<'a>> {
+        let kept = self.kept.as_ref()?;
+        if kept.entries.get().is_none() {
+            let _ = kept.entries.set(board_auras(self.state));
+        }
+        kept.entries.get()
+    }
+
     pub fn unit_view(&self, instance: &CardInstance) -> UnitView {
         self.read(instance).into_owned()
     }
 
-    /// `unit_view`, lending a kept view. A kept Unit is matched as the state's own object, never by id: an
-    /// altered copy keeps its original's id and is computed afresh.
+    /// `unit_view`, lending the view of a card the state holds (`views::held_at`).
     pub fn read(&self, instance: &CardInstance) -> Cow<'_, UnitView> {
-        match self.kept.iter().find(|(unit, _)| std::ptr::eq(*unit, instance)) {
-            Some((_, view)) => Cow::Borrowed(view),
-            None => Cow::Owned(layered_view(
-                instance,
-                compute_layers(self.state, instance, self.entries.as_ref()),
-            )),
+        let worked_out = || layered_view(instance, compute_layers(self.state, instance, self.entries()));
+        let views = match &self.kept {
+            Some(kept) => Some(self.state.views.kept().unwrap_or(&kept.views)),
+            None => None,
+        };
+        match views.and_then(|views| views.of(self.state, instance, worked_out)) {
+            Some(view) => Cow::Borrowed(view),
+            None => Cow::Owned(worked_out()),
         }
     }
 
@@ -622,7 +701,7 @@ pub(crate) fn player_may_grant(auras: &AuraTable<'_>, player: PlayerId, kind: Ke
                     .is_some_and(|keywords| has_keyword(keywords, kind))
         })
     };
-    match auras.entries.as_ref() {
+    match auras.entries() {
         Some(board) => grants(&board.entries),
         None => grants(&aura_entries(state)),
     }
@@ -650,6 +729,9 @@ fn as_set(mut keywords: Vec<Keyword>) -> Vec<Keyword> {
 /// B5 E35: a keyword held while a condition is, read as printed (a Vanilla takes it), from instance data
 /// only.
 pub(crate) fn conditional_keywords_of(state: &GameState, instance: &CardInstance) -> Vec<Keyword> {
+    if !crate::scripts::declares(state, instance, Feature::conditional_keywords) {
+        return Vec::new();
+    }
     let script = crate::scripts::script_of(state, instance);
     match script.conditional_keywords.as_ref() {
         None => Vec::new(),
@@ -662,7 +744,20 @@ pub(crate) fn conditional_keywords_of(state: &GameState, instance: &CardInstance
 }
 
 pub fn unit_view(state: &GameState, instance: &CardInstance) -> UnitView {
-    layered_view(instance, compute_layers(state, instance, None))
+    read_view(state, instance).into_owned()
+}
+
+/// `unit_view`, lending the view a still state keeps (`views::hold_still`).
+fn read_view<'a>(state: &'a GameState, instance: &CardInstance) -> Cow<'a, UnitView> {
+    let worked_out = || layered_view(instance, compute_layers(state, instance, None));
+    match state
+        .views
+        .kept()
+        .and_then(|views| views.of(state, instance, worked_out))
+    {
+        Some(view) => Cow::Borrowed(view),
+        None => Cow::Owned(worked_out()),
+    }
 }
 
 /// R89, R1884004: a dead card's snapshot under its last stay's auras, so a Death reads whether health killed
@@ -733,7 +828,7 @@ fn compute_layers_on(
     // Layer 2: #92 (R39) adds your Felinors' layer-4 stats, each sum floored at 0 by R39's "never below
     // printed": the ONE floor (R132, R150), per stat (R116), as the contributors reach the hook unfloored.
     // Vanilla keeps printed stats (§6.1).
-    if !instance.vanilla {
+    if crate::scripts::declares(state, instance, Feature::set_stat) {
         let script = crate::scripts::script_of(state, instance);
         if let Some(set_stat) = script.set_stat.as_ref() {
             let set = set_stat(HookArgs {
@@ -913,7 +1008,7 @@ pub fn keywords_of(state: &GameState, instance: &CardInstance) -> Vec<Keyword> {
 }
 
 pub fn unit_has(state: &GameState, instance: &CardInstance, kind: KeywordKind) -> bool {
-    has_keyword(&unit_view(state, instance).keywords, kind)
+    has_keyword(&read_view(state, instance).keywords, kind)
 }
 
 /// R4353000: whether `keywords` make `instance` Immutable: the keyword, or Indestructible on a Unit card
@@ -945,7 +1040,7 @@ pub fn immutable_face(def: &CardDef, radiant: bool) -> bool {
 
 /// R4353000: whether `instance`, layered where it is (§10.4), is Immutable.
 pub fn is_immutable(state: &GameState, instance: &CardInstance) -> bool {
-    immutable_by(state, instance, &unit_view(state, instance).keywords)
+    immutable_by(state, instance, &read_view(state, instance).keywords)
 }
 
 /// R3543000: whether a keyword lets its Unit enter the backrow: Flexible, and Flying innately.
@@ -955,7 +1050,7 @@ pub fn grants_flexible(kind: KeywordKind) -> bool {
 
 /// R3543000: whether `instance`, layered where it is (§10.4), is Flexible.
 pub fn is_flexible(state: &GameState, instance: &CardInstance) -> bool {
-    unit_view(state, instance)
+    read_view(state, instance)
         .keywords
         .iter()
         .any(|keyword| grants_flexible(keyword.kind()))

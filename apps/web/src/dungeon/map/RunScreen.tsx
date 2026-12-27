@@ -2,7 +2,7 @@
 // keeps the run's word, artifact. Presentation only (rule 7): every control sends a `RunAction` through `Dungeon.act`
 // and shows its refusal, and every word goes through `t()` at render.
 
-import { useState, type ReactElement } from "react";
+import { useLayoutEffect, useRef, useState, type ReactElement } from "react";
 
 import type { RunAction, RunContent, RunState } from "@jackioh/run";
 
@@ -92,10 +92,18 @@ export function RunScreen({ dungeon }: { dungeon: Dungeon }): ReactElement {
   const [opened, setOpened] = useState<OpenedPackLook | null>(null);
   const run = dungeon.run;
   const content = dungeon.content;
+  const bodyRef = useRef<HTMLDivElement | null>(null);
+  const phaseName = run?.phase.phase;
+  // R1581000 (#9508): a new phase opens at its top, the body's or, under 501 px tall, the page's. A layout effect, so
+  // it runs before the map's own effects place it.
+  useLayoutEffect(() => {
+    if (bodyRef.current !== null) bodyRef.current.scrollTop = 0;
+    window.scrollTo(0, 0);
+  }, [phaseName]);
   // Impossible while part D's page stands guard, but a screen that crashes on null is a screen that crashes.
   if (run === null) {
     return (
-      <div className="app-shell tavern dungeon-run-screen" data-testid={dungeonMapTestid.screen}>
+      <div className="app-shell tavern one-screen dungeon-run-screen" data-testid={dungeonMapTestid.screen}>
         <p className="notice" role="alert">
           {t("There is no run to show.")}
         </p>
@@ -110,7 +118,7 @@ export function RunScreen({ dungeon }: { dungeon: Dungeon }): ReactElement {
     setRefusal(dungeon.act(action));
   };
   return (
-    <div className="app-shell tavern dungeon-run-screen" data-testid={dungeonMapTestid.screen}>
+    <div className="app-shell tavern one-screen dungeon-run-screen" data-testid={dungeonMapTestid.screen}>
       {/* R2972000: back to the Play menu; the run stays saved. */}
       <BackLink to={paths.play} title={t("Dungeon run")} />
       <RunHud run={run} content={content} elapsedMs={dungeon.elapsedMs} resumedAt={dungeon.resumedAt} />
@@ -119,7 +127,7 @@ export function RunScreen({ dungeon }: { dungeon: Dungeon }): ReactElement {
           {refusal.say()}
         </p>
       )}
-      <div className="dungeon-run-body" data-testid={dungeonMapTestid.body}>
+      <div className="one-screen__body dungeon-run-body" data-testid={dungeonMapTestid.body} ref={bodyRef}>
         <PhaseBody dungeon={dungeon} run={run} content={content} send={send} opened={opened} />
       </div>
     </div>

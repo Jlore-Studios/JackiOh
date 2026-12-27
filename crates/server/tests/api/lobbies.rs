@@ -11,7 +11,9 @@ use jackioh_server::config::{MAX_OPEN_ROOMS_PER_HOST, MAX_SAVED_DECKS, ROOM_CODE
 use jackioh_server::db::store::CollectionEntry;
 use jackioh_server::seats::Seat;
 
-use crate::support::common::{api, api_expect, app_with_accounts, block, record_store_calls};
+use crate::support::common::{
+    api, api_expect, app_with_accounts, battlegrounds_game, block, record_store_calls,
+};
 use crate::support::engine::playable;
 use crate::support::store::{Account, account, advance, befriend, fake, from, store, uuid};
 
@@ -417,6 +419,19 @@ async fn r3730000_a_member_holds_no_seat_and_start_re_checks_both() {
     t.app.seats.release(&t.guest.id, &elsewhere);
     let (status, body) = act(&t.app, &t.host, &code, "start", Value::Null).await;
     assert_eq!(status, 200, "{body}");
+}
+
+#[tokio::test]
+async fn r9256005_a_lobby_shows_a_member_in_battlegrounds_as_in_a_game() {
+    let t = three().await;
+    let code = duel(&t.app, &t.host, "random").await;
+    ok_act(&t.app, &t.guest, &code, "enter", Value::Null).await;
+    battlegrounds_game(&t.app, &[&t.guest]).await;
+
+    let seen = view(&t.app, &t.host, &code).await;
+
+    assert_eq!(seen["seats"][1]["player"]["status"], "inMatch", "{seen}");
+    assert_eq!(seen["seats"][0]["player"]["status"], "online", "{seen}");
 }
 
 #[tokio::test]

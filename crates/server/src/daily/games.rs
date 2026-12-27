@@ -273,10 +273,55 @@ async fn fold_stored_unboxed(app: &Arc<App>, stored: Stored) -> Result<Loaded, A
 }
 
 pub(crate) enum Applied {
-    /// Stored; the caller queues what the feed tells of it.
-    Done(Vec<Notice>),
+    /// Stored; the caller queues what it tells.
+    Done(Done),
     Clash,
     Refused(String),
+}
+
+/// What a stored action has to tell: the feed's notices, and whose move it changed. Whether it ended the
+/// game is the [`Loaded`] game's own result.
+pub(crate) struct Done {
+    notices: Vec<Notice>,
+    passed: Passed,
+}
+
+/// R9531000: the accounts an action changed the move for, told apart by account and never by seat: R677's
+/// swap trades the seats in the middle of an action.
+#[derive(Debug, Default, PartialEq, Eq)]
+struct Passed {
+    /// Each account that holds a move it did not hold before: none, or one under another key.
+    gained: Vec<String>,
+    /// Each account that held a move and holds none.
+    lost: Vec<String>,
+}
+
+/// [`Passed`] between two clocks of `daily`'s game, each with whether its accounts held each other's
+/// seats. `daily_sync` keeps a hold only while its seat holds the same move (its key).
+fn passed(daily: &DailyGameRow, before: (&DailyClock, bool), after: (&DailyClock, bool)) -> Passed {
+    let held = |(clock, swapped): (&DailyClock, bool)| -> Vec<(String, String)> {
+        clock
+            .holds
+            .iter()
+            .map(|hold| {
+                let account = account_at(daily, hold.player, swapped).to_string();
+                (account, hold.key.clone())
+            })
+            .collect()
+    };
+    let (was, is) = (held(before), held(after));
+    Passed {
+        gained: is
+            .iter()
+            .filter(|hold| !was.contains(hold))
+            .map(|(account, _)| account.clone())
+            .collect(),
+        lost: was
+            .iter()
+            .filter(|(account, _)| !is.iter().any(|(holder, _)| holder == account))
+            .map(|(account, _)| account.clone())
+            .collect(),
+    }
 }
 
 /// Reduces `action` at `now`, stores it (`write`) and records the result when the game ended.
@@ -350,12 +395,19 @@ async fn apply_unboxed(
     loaded.daily.next_deadline_at = clock.next_deadline();
     loaded.daily.seq = after + 1;
     let before = std::mem::replace(&mut loaded.daily.clock, clock);
+    let swapped_before = loaded.daily.board.seats_swapped;
     loaded.daily.board = board;
     loaded.daily.ended_at = ended_at;
     if loaded.over() {
         Box::pin(record(app, loaded, now)).await;
     }
-    Ok(Applied::Done(feed_notices(loaded, &before, &sender, own)))
+    let passed = passed(
+        &loaded.daily,
+        (&before, swapped_before),
+        (&loaded.daily.clock, loaded.daily.board.seats_swapped),
+    );
+    let notices = feed_notices(loaded, &passed.gained, &sender, own);
+    Ok(Applied::Done(Done { notices, passed }))
 }
 
 /// One action's log row, and the clock and board it leaves over seq `after`.
@@ -416,12 +468,12 @@ async fn write(
     Ok(true)
 }
 
-/// R4039000: what the feed tells of an action that left `loaded` (clock `before` it, sent by `sender`),
-/// each about the game, by the other player. A game that ended tells both players the result as each
-/// sees it (`dailyEnded`; a void tells nobody, R679); one that goes on tells each account the move
-/// newly passed to (a hold that began with this action) unless it sent it (`dailyMove`). A loss on time
-/// is told too. R4233000: `own` is the sender's own act, whose ended row is written already read.
-fn feed_notices(loaded: &Loaded, before: &DailyClock, sender: &str, own: bool) -> Vec<Notice> {
+/// R4039000: what the feed tells of an action that left `loaded`, sent by `sender`, each about the game,
+/// by the other player. A game that ended tells both players the result as each sees it (`dailyEnded`; a
+/// void tells nobody, R679); one that goes on tells each account that `gained` the move unless it sent it
+/// (`dailyMove`). A loss on time is told too. R4233000: `own` is the sender's own act, whose ended row is
+/// written already read.
+fn feed_notices(loaded: &Loaded, gained: &[String], sender: &str, own: bool) -> Vec<Notice> {
     let match_id = loaded.match_row.id.as_str();
     let (a, b) = (loaded.daily.players.0.as_str(), loaded.daily.players.1.as_str());
     let other = |me: &str| if me == a { b } else { a };
@@ -445,19 +497,8 @@ fn feed_notices(loaded: &Loaded, before: &DailyClock, sender: &str, own: bool) -
             })
             .collect();
     }
-    loaded
-        .daily
-        .clock
-        .holds
+    gained
         .iter()
-        // `daily_sync` keeps a hold only while its seat holds the same move (its key): a hold the clock
-        // before lacked under that key began with this action.
-        .filter(|hold| {
-            before
-                .hold_of(hold.player)
-                .is_none_or(|held| held.key != hold.key)
-        })
-        .map(|hold| loaded.account_at(hold.player))
         .filter(|holder| *holder != sender)
         .map(|holder| Notice::new(NotificationKind::DailyMove, holder, other(holder), match_id))
         .collect()
@@ -594,9 +635,9 @@ async fn settle_unboxed(app: &Arc<App>, mut loaded: Loaded, now: i64) -> Result<
         let nonce = format!("{SERVER_NONCE_PREFIX}daily-{}", loaded.last_seq() + 1);
         let action = Action::new(ActionBody::DisconnectExpired { player }, player, nonce);
         match Box::pin(apply(app, &mut loaded, action, now)).await? {
-            Applied::Done(notices) => {
+            Applied::Done(done) => {
                 tracing::info!(event = "daily.time_up", matchId = %loaded.match_row.id, player = %player);
-                tell_both(app, &loaded, notices).await;
+                tell_action(app, &loaded, done.notices, &done.passed).await;
                 return Ok(loaded);
             }
             Applied::Clash => {
@@ -615,12 +656,21 @@ async fn settle_unboxed(app: &Arc<App>, mut loaded: Loaded, now: i64) -> Result<
     Ok(loaded)
 }
 
-/// R3214000, R4039000: an action's notices and both players' social frames.
-async fn tell_both(app: &Arc<App>, loaded: &Loaded, notices: Vec<Notice>) {
-    let (a, b) = &loaded.daily.players;
+/// R3214000, R4039000, R9531000: an action's notices, and a social frame for each account it changed the
+/// move for, or for both players when it ended the game. With neither, nothing is queued.
+async fn tell_action(app: &Arc<App>, loaded: &Loaded, notices: Vec<Notice>, passed: &Passed) {
+    let social = if loaded.over() {
+        let (a, b) = &loaded.daily.players;
+        vec![a.clone(), b.clone()]
+    } else {
+        passed.gained.iter().chain(&passed.lost).cloned().collect()
+    };
+    if notices.is_empty() && social.is_empty() {
+        return;
+    }
     let told = Told {
         notices,
-        social: vec![a.clone(), b.clone()],
+        social,
         ..Told::default()
     };
     tell(app, told).await;
@@ -981,7 +1031,7 @@ pub async fn act(app: &Arc<App>, req: Req) -> ApiResult {
         return refused_with(422, "not_your_move", "Your opponent has the move.", game);
     }
     let now = app.daily.now();
-    match Box::pin(apply(
+    let done = match Box::pin(apply(
         app,
         &mut loaded,
         Action::new(body, seat, nonce.clone()),
@@ -989,7 +1039,7 @@ pub async fn act(app: &Arc<App>, req: Req) -> ApiResult {
     ))
     .await?
     {
-        Applied::Done(notices) => tell_both(app, &loaded, notices).await,
+        Applied::Done(done) => done,
         Applied::Clash => {
             let (me, found) = caller_game(app, &req).await?;
             let game = found.json(app, &me)?;
@@ -1004,10 +1054,11 @@ pub async fn act(app: &Arc<App>, req: Req) -> ApiResult {
             let game = game_json(app, &loaded, &me, seat, &around)?;
             return refused_with(422, "illegal", &error, game);
         }
-    }
-    // §9.13: the move's next holder is told.
-    let (a, b) = &loaded.daily.players;
-    crate::daily::notify::after_move(app, &[a, b]);
+    };
+    tell_action(app, &loaded, done.notices, &done.passed).await;
+    // §9.13, R9531000: only an account that gained the move is decided for; an ended game has none.
+    let gained: Vec<&str> = done.passed.gained.iter().map(String::as_str).collect();
+    crate::daily::notify::after_move(app, &gained);
     // R677, CLAUDE.md rule 7: the seat the caller plays after the action (a Glitch's swap changes it),
     // never the seat the opponent now plays.
     let seat = loaded.seat_of(&me).unwrap_or(seat);
@@ -1153,4 +1204,114 @@ pub async fn list(app: &Arc<App>, req: Req) -> ApiResult {
         "seeks": seeks,
         "waiting": waiting_of(&rows, &me).len(),
     })))
+}
+
+#[cfg(test)]
+mod tests {
+    use jackioh_shared::host::daily::DailyHold;
+
+    use super::*;
+
+    /// A game between the accounts "ada" (home seat p1) and "bo".
+    fn daily() -> DailyGameRow {
+        DailyGameRow {
+            match_id: "match".to_string(),
+            players: ("ada".to_string(), "bo".to_string()),
+            mode: QueueMode::Random,
+            per_move_days: 3,
+            board: DailyBoard {
+                turn: 1,
+                life: jackioh_engine::PerPlayer::new(30, 30),
+                seats_swapped: false,
+                result: None,
+            },
+            clock: DailyClock::new(3),
+            next_deadline_at: None,
+            seq: 0,
+            created_at: 0,
+            ended_at: None,
+        }
+    }
+
+    fn clock(holds: &[(PlayerId, &str)]) -> DailyClock {
+        DailyClock {
+            per_move_days: 3,
+            holds: holds
+                .iter()
+                .map(|(player, key)| DailyHold {
+                    player: *player,
+                    key: (*key).to_string(),
+                    since: 0,
+                    deadline: 1,
+                })
+                .collect(),
+        }
+    }
+
+    fn told(gained: &[&str], lost: &[&str]) -> Passed {
+        let named = |ids: &[&str]| ids.iter().map(|id| id.to_string()).collect();
+        Passed {
+            gained: named(gained),
+            lost: named(lost),
+        }
+    }
+
+    #[test]
+    fn r9531000_who_gained_and_lost_the_move_is_told_by_account() {
+        use PlayerId::{P1, P2};
+        let cases = [
+            (
+                "a play that keeps the hold",
+                (clock(&[(P1, "1:p1")]), false),
+                (clock(&[(P1, "1:p1")]), false),
+                told(&[], &[]),
+            ),
+            (
+                "an ended turn",
+                (clock(&[(P1, "1:p1")]), false),
+                (clock(&[(P2, "2:p2")]), false),
+                told(&["bo"], &["ada"]),
+            ),
+            (
+                "a first mulligan",
+                (clock(&[(P1, "mulligan"), (P2, "mulligan")]), false),
+                (clock(&[(P2, "mulligan")]), false),
+                told(&[], &["ada"]),
+            ),
+            (
+                "a second mulligan into the same player's turn",
+                (clock(&[(P1, "mulligan")]), false),
+                (clock(&[(P1, "1:p1")]), false),
+                told(&["ada"], &[]),
+            ),
+            (
+                "a prompt for the opponent (R3727001)",
+                (clock(&[(P1, "1:p1")]), false),
+                (clock(&[(P2, "1:p1")]), false),
+                told(&["bo"], &["ada"]),
+            ),
+            (
+                "its answer",
+                (clock(&[(P2, "1:p1")]), false),
+                (clock(&[(P1, "1:p1")]), false),
+                told(&["ada"], &["bo"]),
+            ),
+            (
+                "a seat swap, the same seat still to move (R677)",
+                (clock(&[(P1, "1:p1")]), false),
+                (clock(&[(P1, "1:p1:1")]), true),
+                told(&["bo"], &["ada"]),
+            ),
+            (
+                "two swaps in one action, a new hold for the same account",
+                (clock(&[(P1, "1:p1")]), false),
+                (clock(&[(P1, "1:p1:2")]), false),
+                told(&["ada"], &[]),
+            ),
+        ];
+        for (name, before, after, expected) in cases {
+            let got = passed(&daily(), (&before.0, before.1), (&after.0, after.1));
+            assert_eq!(got, expected, "{name}");
+        }
+    }
 }

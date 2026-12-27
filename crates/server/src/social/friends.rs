@@ -46,6 +46,8 @@ pub struct Friend {
     pub watchable: bool,
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     pub duos: bool,
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub battlegrounds: bool,
     pub since: String,
     /// R3732001: when an offline friend's last heartbeat was, ISO-8601; left off while they are online or
     /// in a match, and when none is known.
@@ -75,6 +77,7 @@ impl Friend {
             match_id: standing.match_id,
             watchable: standing.watchable,
             duos: standing.duos,
+            battlegrounds: standing.battlegrounds,
             since: iso(since),
             last_seen_at: standing.last_seen.map(iso),
             turn: standing.turn,

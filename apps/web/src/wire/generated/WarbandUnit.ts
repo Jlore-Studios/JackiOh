@@ -17,6 +17,10 @@ card: string,
  */
 lane: number, radiant?: boolean, 
 /**
+ * Summoned by a card (R943).
+ */
+created?: boolean, 
+/**
  * Attack and Health it gained, over its printed ones.
  */
 buffs?: AttackHealth, 

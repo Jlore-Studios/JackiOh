@@ -11,7 +11,7 @@ use jackioh_server::economy::store::EconomyReason;
 use jackioh_server::puzzles::{PuzzleKind, PuzzleProfile, PuzzleRow};
 use serde_json::{Value, json};
 
-use crate::support::deps::{call, empty_test_app};
+use crate::support::deps::{call, call_with_key, empty_test_app};
 use crate::support::puzzles::{line_of, solved_puzzle, spell_puzzle};
 use crate::support::store::{Account, account, advance, fake_lock, q};
 
@@ -224,6 +224,30 @@ async fn r8366003_the_tenth_and_the_twentieth_solve_each_grant_their_card_back_o
     }
     assert_eq!(hall(&app, Some(&who.token)).await["granted"], json!([]));
     assert_eq!(backs(&app, &who).await, [PROOF, QED]);
+}
+
+#[tokio::test]
+async fn r9529000_a_resent_solve_names_the_card_back_it_earned() {
+    let (app, who) = solver().await;
+    hall(&app, Some(&who.token)).await;
+    advance(THINKING_MS).await;
+    for number in 1..10 {
+        solve(&app, &who, number).await;
+    }
+    let log = line_of(&stored(&app, 10).await.puzzle);
+    let body = json!({ "puzzleId": id_of(10), "mode": "hall", "log": log, "clientMs": THINKING_MS });
+    let key = "00000000-0000-4000-8000-000000009529";
+    let mut answers = Vec::new();
+    for _ in 0..2 {
+        let (status, _, answer) =
+            call_with_key(&app, "POST", ATTEMPTS, Some(&who.token), body.clone(), key).await;
+        assert_eq!(status, 200, "{answer}");
+        assert_eq!(answer["granted"], json!([PROOF]), "{answer}");
+        answers.push(answer);
+    }
+    assert_eq!(answers[0], answers[1]);
+    assert_eq!(backs(&app, &who).await, [PROOF]);
+    assert_eq!(profile(&app, &who).await.hall_solved, 10);
 }
 
 #[tokio::test]

@@ -1,4 +1,4 @@
-//! SPEC §8.16 VG #171 Swear Roll (R5865100, R7779003; §2.4, §5.2, §6.3, R81, R135, R2521004).
+//! SPEC §8.16 VG #171 Swear Roll (R5865100, R7779003; §2.4, §5.2, §6.3, R81, R135, R2521004, R9455000).
 //! S #163 Swear Loyalities' shape over the Roll Locks (`query::ROLL_LOCKS`): five modes, one per Roll
 //! Lock, all offered (R81). The Cry adds the sworn Roll Lock (a full hand burning it, §2.4), then exiles
 //! each card in its caster's library, then hand (R135), that is another Roll Lock or one of another Roll
@@ -12,9 +12,9 @@ pub const ID: &str = "vainglorious-171";
 
 const ZONES: [OffFieldZone; 2] = [OffFieldZone::Library, OffFieldZone::Hand];
 
-/// R7779003: whether `def_id` is `lock`'s Spell or one of its six.
-fn of_lock(lock: &RollLock, def_id: &str) -> bool {
-    lock.id == def_id || lock.units.contains(&def_id)
+/// R7779003: whether `identity` is `lock`'s Spell or one of its six.
+fn of_lock(lock: &RollLock, identity: &str) -> bool {
+    lock.id == identity || lock.units.contains(&identity)
 }
 
 fn swear_roll(radiant: bool) -> Script {
@@ -34,10 +34,10 @@ fn swear_roll(radiant: bool) -> Script {
             let mut effects = vec![add_to_hand(json_as(json!({ "defId": sworn.id, "radiant": radiant })))];
             for zone in ZONES {
                 for card in zone_cards(&*ctx.state, ctx.controller, zone) {
-                    let def_id = card.def_id.as_str();
+                    let identity = identity_of(&card.def_id);
                     let another = ROLL_LOCKS
                         .iter()
-                        .any(|lock| lock.id != sworn.id && of_lock(lock, def_id));
+                        .any(|lock| lock.id != sworn.id && of_lock(lock, identity));
                     if another {
                         let target = json!({ "of": "instance", "instanceId": card.id });
                         effects.push(exile(json_as(json!({ "target": target }))));
@@ -162,6 +162,25 @@ mod tests {
         #[test]
         fn r7779003_only_its_casters_hand_and_library_are_read() {
             reads_only_its_casters_hand_and_library(true);
+        }
+    }
+
+    #[test]
+    fn r9455000_a_fused_rival_roll_lock_is_exiled() {
+        const SUPPORT: &str = "vainglorious-166"; // Roll Lock: Support
+        for fused in [false, true] {
+            let mut s = board(false, json!([FILLER, SUPPORT, PETAL]), json!([VOX, BLACKFEATHER]));
+            let rivals = [SUPPORT, PETAL, VOX].map(|rival| s.card(rival).id.clone());
+            for rival in &rivals {
+                if fused {
+                    s.fuse_in(rival.as_str(), MENACE);
+                }
+            }
+            s.play(ID, json!({ "modes": ["Top"] }));
+            for rival in &rivals {
+                s.expect_in_zone(rival.as_str(), "exile");
+            }
+            assert_eq!(def_ids(&s.hand(P1)), [FILLER, TOP], "fused: {fused}");
         }
     }
 }

@@ -323,15 +323,31 @@ describe("fetchAudioBytes", () => {
     expect(signals[0]?.aborted).toBe(true);
   });
 
-  it("#7891 a slow body after fast headers still rejects at the same overall deadline", async () => {
+  it("R9520000 a sound file that arrives slowly but steadily gives its bytes", async () => {
+    let source!: ReadableStreamDefaultController<Uint8Array>;
+    const body = new ReadableStream<Uint8Array>({
+      start(controller) {
+        source = controller;
+      },
+    });
+    vi.stubGlobal("fetch", vi.fn(async () => Promise.resolve(new Response(body, { status: 200 }))));
+    const pending = fetchAudioBytes("/a.ogg");
+    for (let i = 0; i < 6; i += 1) {
+      await vi.advanceTimersByTimeAsync(AUDIO_FETCH_TIMEOUT_MS - 1);
+      source.enqueue(new Uint8Array(4));
+    }
+    source.close();
+    expect((await pending).byteLength).toBe(24);
+  });
+
+  it("#7891 a body that stalls after fast headers still rejects at the timeout", async () => {
     const signals: AbortSignal[] = [];
     vi.stubGlobal(
       "fetch",
       vi.fn((_input: string | URL, init?: RequestInit) => {
         if (init?.signal != null) signals.push(init.signal);
-        const response = new Response(new ArrayBuffer(4), { status: 200 });
-        vi.spyOn(response, "arrayBuffer").mockReturnValue(new Promise<ArrayBuffer>(() => {}));
-        return Promise.resolve(response);
+        // A body that sends nothing and never ends.
+        return Promise.resolve(new Response(new ReadableStream<Uint8Array>(), { status: 200 }));
       }),
     );
     const pending = fetchAudioBytes("/a.ogg");
@@ -1860,6 +1876,32 @@ describe("#7680 a stalled voice download times out instead of hanging the page",
     expect(r.engine.playVoice("core-004", "play", 0)).toBe(true);
     await settle();
     expect(fetch).toHaveBeenCalledTimes(2);
+  });
+
+  it("R9520000 a prefetch that stalls mid-body frees its slot", async () => {
+    const r = rig({ engine: { manifest: PRELOAD_MANIFEST, fetchBytes: undefined } });
+    unlocked(r);
+    // Headers and one chunk, then nothing.
+    const fetch = vi.fn(async () =>
+      Promise.resolve(
+        new Response(
+          new ReadableStream<Uint8Array>({
+            start(controller) {
+              controller.enqueue(new Uint8Array(4));
+            },
+          }),
+          { status: 200 },
+        ),
+      ),
+    );
+    vi.stubGlobal("fetch", fetch);
+
+    r.engine.preloadVoices(["core-004-play"]);
+    await settle();
+    await elapse(r, VOICE_PREFETCH_DELAY_MS);
+    expect(fetch).toHaveBeenCalledTimes(1 + VOICE_PREFETCH_CONCURRENCY);
+    await elapse(r, AUDIO_FETCH_TIMEOUT_MS);
+    expect(fetch.mock.calls.length).toBeGreaterThan(1 + VOICE_PREFETCH_CONCURRENCY);
   });
 
   it("two hung prefetches free their slots at the timeout, and every line is still tried once", async () => {

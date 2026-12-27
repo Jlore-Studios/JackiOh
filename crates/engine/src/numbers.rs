@@ -451,7 +451,7 @@ pub fn log2_utility(n: i32) -> i32 {
 /// the layers' auras. By reference: every unit read walks it.
 pub fn log2_utility_acting(state: &GameState) -> Vec<(PlayerId, Log2Utility)> {
     let mut acting: Vec<(PlayerId, Log2Utility)> = Vec::new();
-    for source in crate::layers::aura_sources(state) {
+    for source in crate::layers::aura_sources_with(state, crate::texts::Feature::log2_utility) {
         if source.vanilla {
             continue;
         }

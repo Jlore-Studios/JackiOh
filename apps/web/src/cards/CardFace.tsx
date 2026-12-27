@@ -774,7 +774,7 @@ function CardFace({
         <CardStates face={face} />
 
         {/* R8394000 */}
-        {board && !marksOffFace && <BoardMarks {...boardMarksOf(face.keywords, face.keywordWords, false)} />}
+        {board && !marksOffFace && <BoardMarks {...boardMarksOf(face.keywords, face.keywordWords)} />}
 
         {stamp !== null && <ProficiencyStamp level={stamp} />}
 

@@ -187,6 +187,7 @@ pub fn pile_at(state: &GameState, slot: impl Into<ZoneSlot>) -> Option<&Pile> {
 }
 
 pub fn pile_at_mut(state: &mut GameState, slot: impl Into<ZoneSlot>) -> Option<&mut Pile> {
+    let _ = crate::views::stir(state);
     let slot = slot.into();
     if slot.row != Row::Units {
         panic!("piles exist in the unit row only");
@@ -755,6 +756,7 @@ fn place_with(
 ) -> bool {
     let slot = slot.into();
     let stack = options.stack == Some(true);
+    crate::texts::note_card_text(state, instance);
     // R688: a Lock refuses plays, not placements; `play_choices` sends plays only to unlocked zones.
     if is_reserved(state, slot) {
         return false;
@@ -1597,6 +1599,7 @@ pub fn move_to_zone(
     options: MoveToZoneOptions,
 ) -> MoveResult {
     *instance = live_or(state, instance);
+    crate::texts::note_card_text(state, instance);
     let (from, held_by) = (instance.zone.z(), instance.zone.player());
     let was_on_field = from == ZoneName::Field;
     let token = is_unit_token(state, instance);
@@ -1835,6 +1838,22 @@ pub fn acting_on(state: &GameState, player: PlayerId, standing: StandingAt) -> V
             out.push(top);
         }
     }
+    out
+}
+
+/// `acting_on`'s cards whose text may declare `feature` (`scripts::may_declare`). A game holding none walks no
+/// board.
+pub(crate) fn acting_with(
+    state: &GameState,
+    player: PlayerId,
+    standing: StandingAt,
+    feature: crate::texts::Feature,
+) -> Vec<&CardInstance> {
+    if !state.may_have(feature) {
+        return Vec::new();
+    }
+    let mut out = acting_on(state, player, standing);
+    out.retain(|card| crate::scripts::may_declare(state, card, feature));
     out
 }
 

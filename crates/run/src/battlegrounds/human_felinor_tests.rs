@@ -16,16 +16,16 @@ use crate::config::{BG_ATTACK_CAP, BG_LANES};
 
 const TOKEN: &str = "core-t-felinor";
 /// Felinors vs Humans #84.
-const CAT: &str = "bg-felinorsvshumans-084";
+pub(super) const CAT: &str = "bg-felinorsvshumans-084";
 const REANIMATOR: &str = "bg-felinor-reanimator";
 /// A 4/2 Human with no text.
-const STEVEN: &str = "bg-spikey-steven";
+pub(super) const STEVEN: &str = "bg-spikey-steven";
 /// "Reveals when an enemy Unit attacks: Cancel the attack and Freeze the attacker."
 const FALSE_POSITIVE: &str = "felinorsvshumans-124";
-const SEEDS: usize = 24;
+pub(super) const SEEDS: usize = 24;
 
 /// The warband of a seat with `units` on lanes 1 on, a `*` before a Radiant one.
-fn fielded(units: &[&str]) -> Warband {
+pub(super) fn fielded(units: &[&str]) -> Warband {
     let mut lobby = Lobby::new("fielded", 2);
     for (name, lane) in units.iter().zip(1..) {
         let id = name.trim_start_matches('*');
@@ -36,13 +36,13 @@ fn fielded(units: &[&str]) -> Warband {
     lobby.with(|table| table.field(0).warband)
 }
 
-struct Fought {
-    result: CombatResult,
-    boards: Vec<GameState>,
-    events: Vec<GameEvent>,
+pub(super) struct Fought {
+    pub(super) result: CombatResult,
+    pub(super) boards: Vec<GameState>,
+    pub(super) events: Vec<GameEvent>,
 }
 
-fn fight_of(seed: &str, p1: Warband, p2: Warband) -> Fought {
+pub(super) fn fight_of(seed: &str, p1: Warband, p2: Warband) -> Fought {
     jackioh_cards::register_all();
     let content = bg_content();
     let input = CombatInput {
@@ -70,27 +70,27 @@ fn fight_of(seed: &str, p1: Warband, p2: Warband) -> Fought {
     }
 }
 
-fn fight(units: &[&str], foes: &[&str]) -> Fought {
+pub(super) fn fight(units: &[&str], foes: &[&str]) -> Fought {
     fight_of("fought", fielded(units), fielded(foes))
 }
 
 /// `units` against a wall that hits for `attack` and never falls.
-fn against(units: &[&str], attack: i32) -> Fought {
+pub(super) fn against(units: &[&str], attack: i32) -> Fought {
     let mut wall = fielded(&[STEVEN]);
     let unit = &mut wall.units[0];
     unit.stats = Some(jackioh_engine::wire::AttackHealth { attack, health: 900 });
     fight_of("walled", fielded(units), wall)
 }
 
-type Seen = (String, bool, i32, i32);
+pub(super) type Seen = (String, bool, i32, i32);
 
-fn seen(state: &GameState, unit: &CardInstance) -> Seen {
+pub(super) fn seen(state: &GameState, unit: &CardInstance) -> Seen {
     let view = unit_view(state, unit);
     (unit.def_id.clone(), unit.radiant, view.attack, view.max_health)
 }
 
 impl Fought {
-    fn at(&self, board: usize) -> Vec<Seen> {
+    pub(super) fn at(&self, board: usize) -> Vec<Seen> {
         let state = &self.boards[board];
         fighters_of(state, PlayerId::P1)
             .into_iter()
@@ -99,12 +99,12 @@ impl Fought {
     }
 
     /// The board once both sides' start of combat has run.
-    fn opened(&self) -> Vec<Seen> {
+    pub(super) fn opened(&self) -> Vec<Seen> {
         self.at(2)
     }
 
     /// Every way one of p1's cards of `def` stood.
-    fn stood(&self, def: &str) -> Vec<Seen> {
+    pub(super) fn stood(&self, def: &str) -> Vec<Seen> {
         let mut out: Vec<Seen> = Vec::new();
         for board in 0..self.boards.len() {
             for unit in self.at(board).into_iter().filter(|unit| unit.0 == def) {
@@ -116,7 +116,7 @@ impl Fought {
         out
     }
 
-    fn summoned(&self, def: &str) -> usize {
+    pub(super) fn summoned(&self, def: &str) -> usize {
         self.events
             .iter()
             .filter(|event| {
@@ -457,12 +457,12 @@ fn bg_nine_lives_accountant_in_combat() {
     }
 }
 
-fn bg_content_ready() -> BgContent {
+pub(super) fn bg_content_ready() -> BgContent {
     jackioh_cards::register_all();
     bg_content()
 }
 
-/// Every Human and Felinor of the brief but the two built with other tribes' rules (issues #9252 and #9253).
+/// Every Human and Felinor of the brief but Starfleet Commander, built with the Fleet's rules (issue #9253).
 #[test]
 fn the_briefs_humans_and_felinors_are_in_their_files() {
     let content = bg_content_ready();
@@ -497,6 +497,7 @@ fn the_briefs_humans_and_felinors_are_in_their_files() {
         "Felinor Containment Chamber",
         "Growing Felinor",
         "Recurring Felinor",
+        "Sentient Cat Ears",
         "Felinor Flagbearer",
         "Guerilla Felinor",
         "GIGA Felinor",
@@ -524,9 +525,13 @@ fn the_briefs_humans_and_felinors_are_in_their_files() {
     }
 }
 
-/// Each on both faces, among random Units of the mode, over many seeds.
 #[test]
 fn every_human_and_felinor_ends_its_fights() {
+    ends_its_fights(&ours(&bg_content_ready()));
+}
+
+/// Each of `ours` on both faces, among random Units of the mode, over many seeds.
+pub(super) fn ends_its_fights(ours: &[String]) {
     let content = bg_content_ready();
     let all: Vec<&String> = content
         .units
@@ -534,9 +539,8 @@ fn every_human_and_felinor_ends_its_fights() {
         .filter(|unit| !unit.token)
         .map(|unit| &unit.id)
         .collect();
-    let ours = ours(&content);
     let mut rng = Rng::new("mixed", 0);
-    for id in &ours {
+    for id in ours {
         for seed in 0..SEEDS {
             let me = if seed % 2 == 0 {
                 id.clone()

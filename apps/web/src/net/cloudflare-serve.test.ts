@@ -1,7 +1,7 @@
 // How Cloudflare answers a path that is no file of the build: public/_redirects rewrites the app's
 // screens, wrangler.jsonc's `run_worker_first` hands the server's paths to the Worker, and everything
-// else gets the 404.html the build writes, with a 404 status (`not_found_handling`). A rewrite targets `/`, not
-// `/index.html`, which Cloudflare answers with a 307 to `/` that would drop the path, and a page the
+// else gets the 404.html the build writes, with a 404 status (`not_found_handling`). A rewrite targets a folder, never its
+// `index.html`, which Cloudflare answers with a 307 that would drop the path, and a page the
 // build writes (static-pages.ts) is rewritten to its own folder: a rule wins over a file, and its
 // slashed path is the file itself. deploy-routes.test.ts holds the rules to the route table and to
 // the Worker's paths. #3127, R3127000: the 404 page is the client itself (static-pages.ts `notFoundHtml`), so it
@@ -24,6 +24,7 @@ import {
   NOINDEX_FILE,
   NOT_FOUND_FILE,
   PUBLIC_PAGES,
+  SIGNED_IN_FILE,
   notFoundHtml,
   readChinese,
   writeStaticPages,
@@ -44,6 +45,9 @@ const rules = readFileSync(join(PUBLIC, "_redirects"), "utf8")
 /** The pages the build writes as `<path>/index.html`, R9232000's Chinese twins included. */
 const EMITTED = new Set([...PUBLIC_PAGES.map((page) => page.path), ...CHINESE_TWINS.map(chinesePathOf)]);
 
+/** R9506000: where every other screen is rewritten: the home page's head with nothing to see. */
+const SIGNED_IN_TARGET = `/${SIGNED_IN_FILE.replace(/index\.html$/u, "")}`;
+
 /** R9229000: where a screen with nothing to index is rewritten, and those screens. */
 const NOINDEX_TARGET = `/${NOINDEX_FILE.replace(/index\.html$/u, "")}`;
 const NOTHING_TO_INDEX = new Set(
@@ -53,7 +57,7 @@ const NOTHING_TO_INDEX = new Set(
 );
 
 describe("public/_redirects", () => {
-  it("rewrites (200), never to an `index.html`: a page the build writes to its own folder, a screen with nothing to index to the noindex page, any other to `/`", () => {
+  it("rewrites (200), never to an `index.html`: a page the build writes to its own folder, a screen with nothing to index to the noindex page, any other to the signed-in page", () => {
     expect(rules.length).toBeGreaterThan(0);
     for (const [from = "", to, status, ...rest] of rules) {
       expect(rest, from).toEqual([]);
@@ -61,7 +65,7 @@ describe("public/_redirects", () => {
       expect(to, from).not.toMatch(/index\.html$/u);
       if (EMITTED.has(from)) expect(to, from).toBe(`${from}/`);
       else if (NOTHING_TO_INDEX.has(from)) expect(to, from).toBe(NOINDEX_TARGET);
-      else expect(to, from).toBe("/");
+      else expect(to, from).toBe(SIGNED_IN_TARGET);
     }
   });
 
@@ -118,7 +122,7 @@ describe("the build's 404.html", () => {
   });
 });
 
-describe("R9231000 a card's address", () => {
+describe("what each address answers", () => {
   let site = "";
 
   beforeAll(() => {
@@ -155,6 +159,15 @@ describe("R9231000 a card's address", () => {
     if (isFile(`${asked}/index.html`)) return { status: 307, redirect: `${asked}/` };
     return { status: 404, file: `/${NOT_FOUND_FILE}` };
   }
+
+  it("R9506000 serves each signed-in screen the page with no hero", () => {
+    for (const path of ["/match/abc", paths.decks, paths.shop, paths.collection, "/lobby/ABCDEF"]) {
+      for (const spelling of [path, `${path}/`]) {
+        expect(serve(spelling), spelling).toEqual({ status: 200, file: `/${SIGNED_IN_FILE}` });
+      }
+    }
+    expect(readFileSync(join(site, SIGNED_IN_FILE), "utf8")).not.toContain("landing-");
+  });
 
   it("R9231000 /almanac/core-001 answers 200 with its own file and no redirect", () => {
     expect(serve("/almanac/core-001")).toEqual({ status: 200, file: "/almanac/core-001.html" });

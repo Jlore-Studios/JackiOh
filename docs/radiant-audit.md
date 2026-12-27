@@ -2136,3 +2136,14 @@ A card added after the sections above has one row here, keyed by its id. A perso
 | battlegrounds-003 | Human Harbinger | Meets | Stats double 5/6 → 10/12, the aura 2 → 4, and its Death's Prime is Radiant, itself twice the base Prime. |
 | battlegrounds-008 | Felinor Flagbearer | Meets | Stats double 3/3 → 6/6, the aura 1 → 2, and its Death's Prime is Radiant, itself twice the base Prime. |
 | battlegrounds-014 | Nine-Lives Accountant | Meets | Stats double 4/5 → 8/10 and each payment doubles +2/+2 → +4/+4; the ninth death pays on both faces. |
+| battlegrounds-015 | Plagiarized: Spark Plug | Meets | Stats double 2/3 → 4/6 and the gold it pays doubles, 1 → 2. |
+| battlegrounds-016 | Plagiarized: Copycat Drone | Meets | Stats double 4/4 → 8/8, and the copy it becomes is Radiant, itself twice the plain one. |
+| battlegrounds-018 | I'M WILL BE YOUR DOOM | Meets | Stats double 4/7 → 8/14, and a Radiant Ready… I'm for its own side answers the one it gives away. |
+| battlegrounds-019 | Midrange Menace | Meets | Stats double 4/5 → 8/10 and it heals to full twice where the base heals once. |
+| battlegrounds-020 | Gatling Pea | Meets | Stats double 2/4 → 4/8, as do its Armor, its damage and what each round adds to it. |
+| battlegrounds-021 | 4-mana 7/7 | Meets | Stats double 7/7 → 14/14 and Reborn is added. |
+| battlegrounds-022 | Keymaster Keenus | Meets | Stats double 2/2 → 4/4 and it gains 6 keywords where the base gains 3. |
+| battlegrounds-024 | Z'Zoth | Meets | Stats double 6/8 → 12/16 and it triggers each Death twice. |
+| battlegrounds-025 | Plagiarized: Group Project | Meets | Stats double 3/4 → 6/8 and each end of turn gives +2/+2 where the base gives +1/+1. |
+| battlegrounds-027 | Coupon Clipper | Meets | Stats double 2/3 → 4/6 and each tavern spell gives +2/+4 where the base gives +1/+2. |
+| battlegrounds-028 | Exchange Student | Meets | Stats double 4/4 → 8/8 and each tribe's Unit gains +4/+4 where the base gives +2/+2. |

@@ -6003,12 +6003,14 @@ pub(crate) mod tests {
                 "Can't attack\nAt the start of p1's turn: drain mana.",
                 drain,
             );
+            // A seed whose I14 branch ends the turn first fails there, without the step's trace.
             let failure = (1..=PLANTED_SEEDS)
                 .find_map(|seed| {
                     let (mut p1, mut p2) = decks_for_seed(seed);
                     p1[0] = DRAINER.to_string();
                     p2[0] = DRAINER.to_string();
-                    fuzz_deal(seed, (p1, p2)).err()
+                    let failure = fuzz_deal(seed, (p1, p2)).err()?;
+                    (!failure.message.starts_with("I14 branch: ")).then_some(failure)
                 })
                 .expect("a card that writes mana below nothing must fail one of the planted seeds");
             clear_overrides();

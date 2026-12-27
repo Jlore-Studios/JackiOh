@@ -16,6 +16,7 @@ use crate::layers::AuraTable;
 use crate::script::EngineSink;
 use crate::script::{GraveyardPlayPermission, HookArgs};
 use crate::state::{CardInstance, EngineError, GameState};
+use crate::texts::Feature;
 use crate::wire::{CardType, CounterKind, GameEvent, KeywordKind, PlayerId, Zone};
 
 /// The play action's `plague`.
@@ -40,7 +41,12 @@ pub struct PlayPayment {
 /// order. None from a Vanilla (R115), a card dormant under a Stack (§3.2, R13) or a face-down one (R1487000).
 pub fn graveyard_grants_of(state: &GameState, player: PlayerId) -> Vec<GraveyardGrant> {
     let mut out: Vec<GraveyardGrant> = Vec::new();
-    for source in crate::zones::acting_on(state, player, crate::zones::StandingAt::ItsLane) {
+    for source in crate::zones::acting_with(
+        state,
+        player,
+        crate::zones::StandingAt::ItsLane,
+        crate::texts::Feature::graveyard_play,
+    ) {
         if source.controller != player || crate::preview::lasting_text_off(state, source) {
             continue;
         }
@@ -95,7 +101,7 @@ fn admitting(state: &GameState, player: PlayerId, card: &CardInstance) -> Vec<Gr
             permission: GraveyardPlayPermission::default(),
         });
     }
-    if crate::scripts::flags_of(state, card).graveyard_price.is_some() {
+    if crate::scripts::declares(state, card, Feature::graveyard_price) {
         out.push(GraveyardGrant {
             source: card.clone(),
             permission: GraveyardPlayPermission::default(),
@@ -173,7 +179,7 @@ pub fn playable_in_graveyard<'a>(auras: &AuraTable<'a>, player: PlayerId) -> Vec
         .filter(|card| {
             any_type
                 || (!grants.is_empty() && crate::faces::card_type_of(state, card) == CardType::Unit)
-                || crate::scripts::flags_of(state, card).graveyard_price.is_some()
+                || crate::scripts::declares(state, card, Feature::graveyard_price)
                 || auras.unit_has(card, KeywordKind::Flashback)
         })
         .collect()

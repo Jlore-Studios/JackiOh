@@ -8,7 +8,8 @@ use crate::wire::{CardDef, CardFace, CardType, Row, Zone};
 
 /// §5.2: the face worn, radiant if so.
 pub fn running_face<'a>(state: &'a GameState, instance: &CardInstance) -> &'a CardFace {
-    running_face_of(state, &instance.def_id, instance.radiant)
+    let def = crate::catalog::def_of(Some(state), &instance.def_id);
+    if instance.radiant { &def.radiant } else { &def.base }
 }
 
 /// `running_face` by definition and face.
@@ -22,7 +23,9 @@ pub fn running_face_of<'a>(state: &'a GameState, def_id: &str, radiant: bool) ->
 /// R383 (B3.1 rule 3): a card in a unit zone is a Unit for every rule, but its triggers work by its face's
 /// type, which the trap machinery reads (`animated::face_type_of`).
 pub fn card_type_of(state: &GameState, instance: &CardInstance) -> CardType {
-    card_type_with(state, instance, || def_of(Some(state), &instance.def_id))
+    card_type_with(state, instance, || {
+        crate::catalog::def_of(Some(state), &instance.def_id)
+    })
 }
 
 /// `card_type_of`, its definition from `def`, asked only when the type is the face's.

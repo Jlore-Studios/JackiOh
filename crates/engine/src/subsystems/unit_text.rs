@@ -52,14 +52,18 @@ pub fn gained_overload_key(card: &CardInstance) -> Option<&str> {
 
 /// R1850000: the def and face whose text the card runs (borrowed: layers ask on every read).
 pub fn text_def_of(card: &CardInstance) -> (&str, bool) {
-    if !card.memory.is_empty()
-        && let Some(record) = card.memory.get(UNIT_TEXT_KEY).and_then(Value::as_object)
-        && let Some(def_id) = record.get("defId").and_then(Value::as_str)
-    {
-        return (
-            def_id,
-            record.get("radiant").and_then(Value::as_bool) == Some(true),
-        );
+    text_copied_by(card).unwrap_or((card.def_id.as_str(), card.radiant))
+}
+
+/// R1850000: the def and face of the text the card copied, if any.
+pub(crate) fn text_copied_by(card: &CardInstance) -> Option<(&str, bool)> {
+    if card.memory.is_empty() {
+        return None;
     }
-    (card.def_id.as_str(), card.radiant)
+    let record = crate::state::memory_of(card, UNIT_TEXT_KEY)?.as_object()?;
+    let def_id = record.get("defId")?.as_str()?;
+    Some((
+        def_id,
+        record.get("radiant").and_then(Value::as_bool) == Some(true),
+    ))
 }

@@ -2466,7 +2466,9 @@ async fn a_failing_push_service_never_holds_the_actions_of_the_player_it_waits_o
     let second = answers_at_once("the second accept", daily_game(&app, &bo, &ada, 3)).await;
     let third = answers_at_once("the third accept", daily_game(&app, &bo, &ada, 7)).await;
     answers_at_once("Ada's first action", one_move(&app, [&ada, &bo], &second, 1)).await;
-    answers_at_once("Ada's second action", one_move(&app, [&ada, &bo], &third, 2)).await;
+    // Bo's mulligan starts the turn, so this action passes the move while Ada's push is held (R9531000).
+    answers_at_once("Bo's action", one_move(&app, [&ada, &bo], &second, 2)).await;
+    answers_at_once("Ada's second action", one_move(&app, [&ada, &bo], &third, 3)).await;
 
     gate.add_permits(1);
     notifier_idle(&app).await;
@@ -2481,15 +2483,89 @@ async fn a_profile_queued_twice_before_the_task_reaches_it_is_notified_once() {
     let (ada, bo) = friends(&app).await;
     subscribe(&app, &ada, 1, format!("{push_api}/push/1/ada")).await;
 
-    let first = answers_at_once("the first accept", daily_game(&app, &bo, &ada, 1)).await;
+    answers_at_once("the first accept", daily_game(&app, &bo, &ada, 1)).await;
     eventually("Ada's push reached the service", || seen.lock().expect("the requests").len() == 1).await;
-    answers_at_once("Bo's move", one_move(&app, [&bo, &ada], &first, 1)).await;
-    let second = answers_at_once("the second accept", daily_game(&app, &bo, &ada, 3)).await;
-    answers_at_once("Bo's second move", one_move(&app, [&bo, &ada], &second, 2)).await;
+    // Each accept queues both players: the second queues Ada, the third finds her queued.
+    answers_at_once("the second accept", daily_game(&app, &bo, &ada, 3)).await;
+    answers_at_once("the third accept", daily_game(&app, &bo, &ada, 7)).await;
 
     gate.add_permits(1);
     notifier_idle(&app).await;
     assert_eq!(seen.lock().expect("the requests").len(), 2);
+}
+
+/// The notifier's decisions since the last count: each reads its account's settings once.
+async fn decisions(app: &Arc<App>, calls: &StdMutex<Vec<String>>) -> usize {
+    notifier_idle(app).await;
+    let mut calls = calls.lock().expect("call log");
+    let decided = calls.iter().filter(|call| *call == "dailyNotify.get").count();
+    calls.clear();
+    decided
+}
+
+/// R9531000: a move that passes to nobody queues no decision; one that passes queues one, for the
+/// account that gained it.
+#[tokio::test]
+async fn r9531000_only_a_passed_move_queues_a_notifier_decision() {
+    install_test_cards();
+    let (push_api, seen) = fake_service(StatusCode::OK).await;
+    let app = push_app().await;
+    let (ada, bo) = friends(&app).await;
+    subscribe(&app, &ada, 1, format!("{push_api}/push/1/ada")).await;
+    subscribe(&app, &bo, 2, format!("{push_api}/push/2/bo")).await;
+    let match_id = daily_game(&app, &ada, &bo, 3).await;
+    {
+        let mut data = fake_lock(&app).await;
+        let row = data.tables.matches.iter_mut().find(|row| row.id == match_id).expect("the match row");
+        row.decks = (fake_deck(&[]), fake_deck(&[]));
+    }
+    notifier_idle(&app).await;
+    let calls = record_calls(&app).await;
+
+    one_move(&app, [&ada, &bo], &match_id, 1).await;
+    assert_eq!(decisions(&app, &calls).await, 0, "a first mulligan passes to nobody");
+    one_move(&app, [&ada, &bo], &match_id, 2).await;
+    assert_eq!(decisions(&app, &calls).await, 1, "the second starts a turn");
+
+    let (on_move, next) = holder(&app, [&ada, &bo], &match_id).await;
+    let game = read(&app, on_move, &match_id).await;
+    let card = &game["view"]["you"]["hand"][0];
+    let seq = game["seq"].as_i64().expect("a seq");
+    let play = json!({ "type": "play", "instanceId": card["instanceId"] });
+    calls.lock().expect("call log").clear();
+    let (status, played) = send(&app, on_move, &match_id, seq, "a-play", play).await;
+    assert_eq!(status, 200, "{played}");
+    assert_eq!(played["holds"], game["holds"], "the play passed nothing: {played}");
+    assert_eq!(decisions(&app, &calls).await, 0, "a mid-turn play");
+
+    let path = |who: &Account| if who.id == ada.id { "/push/1/ada" } else { "/push/2/bo" };
+    let before = (requests_to(&seen, path(on_move)), requests_to(&seen, path(next)));
+    let end = json!({ "type": "endTurn" });
+    let (status, body) = send(&app, on_move, &match_id, seq + 1, "an-end", end).await;
+    assert_eq!(status, 200, "{body}");
+    assert_eq!(decisions(&app, &calls).await, 1, "the turn passed");
+    let after = (requests_to(&seen, path(on_move)), requests_to(&seen, path(next)));
+    assert_eq!(after, (before.0, before.1 + 1), "the next player alone is pushed");
+    clear_overrides();
+}
+
+/// §9.13: only the email names the opponents, so a decision with no email due reads no names.
+#[tokio::test]
+async fn r9531000_opponents_names_are_read_only_for_an_email() {
+    let app = push_app().await;
+    let (ada, bo) = friends(&app).await;
+    daily_game(&app, &ada, &bo, 3).await;
+    notifier_idle(&app).await;
+    let (push_api, _seen) = fake_service(StatusCode::OK).await;
+    subscribe(&app, &ada, 1, format!("{push_api}/push/1/ada")).await;
+    subscribe(&app, &bo, 2, format!("{push_api}/push/2/bo")).await;
+    let calls = record_calls(&app).await;
+
+    let swept = sweep(&app, app.daily.now()).await.expect("a sweep");
+    assert_eq!((swept.emailed, swept.pushed), (0, 2), "both mulligans are pushed");
+    let calls = calls.lock().expect("call log");
+    let names = calls.iter().filter(|call| *call == "profiles.getMany").count();
+    assert_eq!(names, 1, "the sweep's one read of the waiting accounts: {calls:?}");
 }
 
 /// Takes `n` of the UTC day's player emails, as that many sends would (#3843).

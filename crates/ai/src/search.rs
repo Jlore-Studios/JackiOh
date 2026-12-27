@@ -22,7 +22,7 @@ use crate::reply::{reply_score, trade_value};
 use crate::simulate::{
     AnswersTried, LineStatus, SignatureParts, UNPAID_SURCHARGE, added_below_printed, added_play_score,
     best_auto_answer, close_line, create_sub_counter, lane_free_since, line_status, own_prompt_answered,
-    own_prompt_score, simulate, static_score, unit_lanes,
+    own_prompt_score, simulate, simulate_walked, static_score, unit_lanes,
 };
 use crate::types::{NodeCounter, SearchBudget};
 
@@ -260,6 +260,9 @@ pub fn beam_search(
     prices: &Prices,
 ) -> Vec<Line> {
     let root_turn = det.turn;
+    if let Some(memo) = counter.sim_memo() {
+        memo.walk_from(det, seat);
+    }
     let mut complete: Vec<Line> = Vec::new();
     let mut frontier: Vec<OpenLine> = vec![OpenLine {
         state: det.clone(),
@@ -317,7 +320,7 @@ pub fn beam_search(
             for action in moves {
                 let stepped = match end_turn.take_if(|_| matches!(action, ActionBody::EndTurn)) {
                     Some(stepped) => stepped,
-                    None => simulate(&line.state, seat, &action, counter, prices),
+                    None => simulate_walked(&line.actions, &line.state, seat, &action, counter, prices),
                 };
                 let next = match stepped {
                     None => {
@@ -515,6 +518,9 @@ pub fn beam_search(
 
     if !stopped {
         left_open.extend(frontier);
+    }
+    if let Some(memo) = counter.sim_memo() {
+        memo.forget_walk();
     }
 
     // Open lines at maxDepth, or where the counter refused, close where they stand, then the lane variants

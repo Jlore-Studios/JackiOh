@@ -9,7 +9,7 @@
 
 use indexmap::{IndexMap, IndexSet};
 
-use crate::catalog::fused_id_parts;
+use crate::catalog::{fused_id_parts, is_card};
 use crate::config::LAST_FACE_UP_SKIPPED_TAGS;
 use crate::faces::card_type_of;
 use crate::script::HookArgs;
@@ -191,11 +191,11 @@ pub fn mana_discounted_this_game(state: &GameState, player: PlayerId) -> i32 {
         .unwrap_or(0)
 }
 
-/// R7780006.
+/// R7780006; R9455000: `def_id` fused into is its own play still.
 pub fn face_up_play_before(state: &GameState, player: PlayerId, def_id: &str) -> Option<FaceUpRecord> {
     let log = state.players[player].game_log.as_ref()?;
     match &log.last_face_up_play {
-        Some(last) if last.def_id == def_id => log.play_before_last.clone(),
+        Some(last) if is_card(&last.def_id, def_id) => log.play_before_last.clone(),
         last => last.clone(),
     }
 }

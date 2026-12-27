@@ -50,7 +50,7 @@ pub fn rank_perfect_hand(
         radiant: Some(radiant),
     };
     // #892: one aura table.
-    let auras = AuraTable::new(state);
+    let auras = AuraTable::lazy(state);
     let mut ranked: Vec<Scored> = pool
         .into_iter()
         .map(|def| score_def_in(&auras, viewer, def, &scorer_options, base.as_mut()))

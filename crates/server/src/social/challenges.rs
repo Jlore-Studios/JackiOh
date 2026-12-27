@@ -1,8 +1,8 @@
 //! Challenges (SPEC S7, B48, B49): a challenge to a friend is a room code sent to them.
 //!
 //! Only a friend neither side blocked may be challenged (else 404, read again as the challenge is
-//! written, R1689000); one in a match, series or co-op game is 409 `busy`, one not online 409 `offline`
-//! (B47); a second open challenge to the same friend is 409 `already_challenged`.
+//! written, R1689000); one in a match, series, co-op or Battlegrounds game is 409 `busy`, one not online
+//! 409 `offline` (B47); a second open challenge to the same friend is 409 `already_challenged`.
 //!
 //! - `GET /api/social` lists the caller's open, unlapsed challenges, received and sent (R3210000).
 //! - `POST /api/challenges/:id/decline` (its friend) and `DELETE /api/challenges/:id` (its challenger)

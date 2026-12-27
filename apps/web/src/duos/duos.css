@@ -633,11 +633,16 @@
 
 /* A phone: the rail takes a row of its own above the one row of controls, laid out across rather
    than down, and the cards come down a size to make room for it (board.css's phone budget, plus
-   `--duos-rail-phone-h`, about the rail's height at 390 wide). */
+   `--duos-rail-phone-h`, about the rail's height at 390 wide; taller while a concede offer
+   stands, #9507). */
 @media (max-width: 600px) {
   .duos-board .board {
     --duos-rail-phone-h: 132px;
     --card-h: clamp(36px, calc((100cqh - 312px - var(--duos-rail-phone-h)) / 5.24), 90px);
+  }
+
+  .duos-board .board:has(.duos-concede__status) {
+    --duos-rail-phone-h: 164px;
   }
 
   .duos-board .board .control-bar {
@@ -732,6 +737,23 @@
   .duos-rail__row button {
     padding-inline: 8px;
     font-size: var(--type-sm-em);
+  }
+
+  /* #9507: while a concede offer stands, its sentence and longer button label take the row's own line
+     and wrap in it. No `min-width: 0` on either: the live-modifier badge shares the row, and would
+     crush them. */
+  .duos-rail__row:has(.duos-concede__status) {
+    flex: 0 1 100%;
+  }
+
+  .duos-rail__row:has(.duos-concede__status) .duos-concede {
+    flex-wrap: nowrap;
+  }
+
+  .duos-rail__row:has(.duos-concede__status) .duos-concede__status,
+  .duos-rail__row:has(.duos-concede__status) .duos-concede__button {
+    line-height: 1.1;
+    white-space: normal;
   }
 
   .duos-waiting {

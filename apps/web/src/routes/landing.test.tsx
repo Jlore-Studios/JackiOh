@@ -227,6 +227,24 @@ describe("B37 the landing route", () => {
   });
 });
 
+describe("R9506000 the static home page is the route's first frame", () => {
+  it("R9506000 the static home page's doors are the ones a visitor's landing draws", () => {
+    const page = new DOMParser().parseFromString(
+      readFileSync(resolve(dirname(fileURLToPath(import.meta.url)), "../../index.html"), "utf8"),
+      "text/html",
+    );
+    /** Each door's words, address and look, in order; the dev build's hotseat link is no door. */
+    const doors = (root: ParentNode): (string | null)[][] =>
+      [...root.querySelectorAll("a.landing-cta")].map((door) => [door.textContent, door.getAttribute("href"), door.className]);
+    const { container } = render(<LandingRoute />);
+    expect(doors(container)).toHaveLength(3);
+    expect(doors(page)).toEqual(doors(container));
+    expect(page.querySelector("nav.landing-ctas")?.getAttribute("aria-label")).toBe(
+      container.querySelector("nav.landing-ctas")?.getAttribute("aria-label"),
+    );
+  });
+});
+
 describe("R661 the statistics are not a call to action", () => {
   it("R661 the landing page's calls to action carry no Stats link; the site footer's is the only one", () => {
     render(<LandingRoute />);

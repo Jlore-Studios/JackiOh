@@ -1,5 +1,5 @@
 //! SPEC §8.16 VG #124 Songbird (R5865100, R5865314, R7758000, R7760010, R7760011, R7782004, R8688001, R9131009, R767000;
-//! §6.3, R70, R1863000).
+//! §6.3, R70, R1863000, R9455000).
 //! Disciple of #54 Viola. Cry: while its controller has a Mighty Viola (`heroic_mighty`), the Notes added at
 //! (0). Else Viola through `addWherever` (Radiant: Radiant), then a Choose one of the two Notes, added to hand at its
 //! own cost (Radiant: Radiant; cast before #9131, `script_before_9131`), and a play watch (`watch_first_plays`) on Viola: the next Viola its controller plays notes that
@@ -255,6 +255,23 @@ mod tests {
                 true,
                 vec![(HARMONY_NOTE, false), (HARMONY_NOTE, true), (DISCORD_NOTE, false), (DISCORD_NOTE, true)],
             );
+        }
+    }
+
+    #[test]
+    fn r9455000_the_note_reaches_a_viola_with_a_card_fused_in() {
+        for fused in [false, true] {
+            let mut s = board(false, vec![]);
+            s.play(ID, json!({}));
+            s.answer(pick::mode(DISCORD));
+            let viola = s.card(VIOLA).id.clone();
+            if fused {
+                s.fuse_in(viola.as_str(), MENACE);
+            }
+            s.play(viola.as_str(), json!({ "modes": ["melodiousTune"] }));
+            let notes: Vec<String> =
+                tracked_plays_of(s.card(viola.as_str())).into_iter().map(|play| play.def_id).collect();
+            assert_eq!(notes, [DISCORD_NOTE], "fused: {fused}");
         }
     }
 }

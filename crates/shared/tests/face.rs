@@ -1562,6 +1562,23 @@ fn r9157000_a_card_others_were_fused_into_prints_itself_and_lists_them_as_fused(
     assert_eq!(held.term.map(|term| term.id).as_deref(), Some("Fuse"));
 }
 
+/// R9455000: a Resource and Spice with a card fused in print the Credits they pay; fused in, neither lends them.
+#[test]
+fn r9455000_a_fused_resource_and_spice_print_their_credits() {
+    let menace = catalog_def("core-019");
+    for (n, id) in [(1, "stinkyscape-t-gellium"), (2, "stinkyscape-089")] {
+        let plain = catalog_def(id);
+        for radiant in [false, true] {
+            let line = |def: &jackioh_engine::wire::CardDef| {
+                face_of_def(def, radiant, Locale::En, json!({})).credits_line.clone()
+            };
+            assert!(!line(&plain).is_empty(), "PREMISE: {id} prints its Credits");
+            assert_eq!(line(&fused_into(n, &[&menace], &plain)), line(&plain), "{id}, radiant {radiant}");
+            assert_eq!(line(&fused_into(n + 2, &[&plain], &menace)), "", "{id}, radiant {radiant}");
+        }
+    }
+}
+
 /// R5482006: Jilliax Deluxe with two Modules prints as a unit holding gear: its own name, the Modules under
 /// Equipped, on either face, as its catalog entry refers to them.
 #[test]

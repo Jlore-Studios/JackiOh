@@ -6,7 +6,7 @@
 //! public, absent until gained (R1840005), apart from Jlarna's credit line (R1223), and spent at the
 //! Marketplace (#1853), opened by the first gain (R1853000). The verbs are `effects::tray`'s.
 
-use crate::catalog::{DrawTally, find_def, record_draw, registered_catalog, times_drawn};
+use crate::catalog::{DrawTally, find_def, identity_of, record_draw, registered_catalog, times_drawn};
 use crate::config::{HAND_SALE_PRICE, HAND_SALE_RADIANT_PRICE, ICE_MINER_ODDS, RESOURCE_RARITY_ODDS};
 use crate::rng::Rng;
 use crate::script::EngineSink;
@@ -16,6 +16,13 @@ use crate::wire::{GameEvent, PlayerId, PrintedRarity, ResourcePrice, Zone};
 /// R1840002: every Resource id that rolls, shipped or not (R1420's gate aside), sorted: what a roll over all
 /// Resources and the Marketplace's quotes draw on. R5680002: one whose `rolls` is `Some(false)` is left out.
 pub fn resource_def_ids() -> Vec<String> {
+    match crate::catalog::own_lists() {
+        Some(lists) => lists.resources.get_or_init(rolling_resource_ids).clone(),
+        None => rolling_resource_ids(),
+    }
+}
+
+fn rolling_resource_ids() -> Vec<String> {
     let mut ids: Vec<String> = registered_catalog()
         .values()
         .filter(|def| def.resource.is_some_and(|resource| resource.rolls()))
@@ -229,9 +236,9 @@ pub fn pays_credits_like_a_resource(card: &CardInstance) -> bool {
 
 /// R4410000, R5524000: whether the face of `def_id` shown (`radiant`) sets `StaticFlags.pays_credits`,
 /// read off its registered script: what `pays_credits_like_a_resource` asks of a card, asked of a
-/// definition, so a face that prints the card (R5524000) needs no instance.
+/// definition, so a face that prints the card (R5524000) needs no instance. R9455000: of the card it is.
 pub fn face_pays_credits(def_id: &str, radiant: bool) -> bool {
-    crate::scripts::registered_entry(def_id).is_some_and(|entry| {
+    crate::scripts::registered_entry(identity_of(def_id)).is_some_and(|entry| {
         let face = if radiant { &entry.radiant } else { &entry.base };
         face.flags().pays_credits == Some(true)
     })

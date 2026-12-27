@@ -167,6 +167,8 @@
 .daily-dialog .daily-fields,
 .together-dialog .daily-fields {
   display: grid;
+  /* #9499: an automatic column grows to the Format select's longest option, and the picker's 100% with it. */
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--space-5);
   margin-block-start: var(--space-5);
 }

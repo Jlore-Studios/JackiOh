@@ -23,7 +23,8 @@
   left: 3px;
   width: 16px;
   transform: none;
-  z-index: var(--z-raised);
+  /* Above the card, a Death unit's raised one included (R9491000, board.css). */
+  z-index: var(--z-hover);
 }
 
 .zone-lock-shackle {

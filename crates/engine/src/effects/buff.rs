@@ -405,7 +405,7 @@ fn pool_candidates(ctx: &EffectContext<'_>, unit: &CardInstance) -> Vec<Keyword>
 }
 
 /// R21, R781004: combat keywords `held` leaves open: none held, no Taunt beside Indestructible (R347).
-pub(crate) fn candidates_beside(held: &[Keyword]) -> Vec<Keyword> {
+pub fn candidates_beside(held: &[Keyword]) -> Vec<Keyword> {
     let indestructible = has_keyword(held, KeywordKind::Indestructible);
     random_pool_keywords()
         .into_iter()

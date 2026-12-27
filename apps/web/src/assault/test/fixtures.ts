@@ -78,7 +78,7 @@ export const CONSTANTS: AssaultConstants = {
   levels: 12,
   commanderLevels: [2, 6, 12],
   checkpoints: [2, 4, 8],
-  historyDays: 7,
+  historyWeeks: 7,
 };
 
 export const RECORD: AssaultRecord = {
@@ -94,7 +94,7 @@ export const TOWER_CONSTANTS: AssaultConstants = {
   levels: 20,
   commanderLevels: [5, 10, 15, 20],
   checkpoints: [6, 11, 16],
-  historyDays: 7,
+  historyWeeks: 7,
 };
 
 /** A day of `TOWER_CONSTANTS.levels` levels, each naming its own enemy. */

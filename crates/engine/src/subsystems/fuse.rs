@@ -521,7 +521,8 @@ fn build_def(
         deals_damage: None,
         spell_damage: None,
         uses_plague: None,
-        resource: None,
+        // R9455000: a kept Resource is one still; a card a Resource was fused into is none.
+        resource: kept.and_then(|(_, def)| def.resource),
         loc,
         radiant_fallback: None,
         // R179, R468: to rebuild the scripts from a digest id.
@@ -2166,6 +2167,7 @@ pub fn rebuild_fused_def(state: &mut GameState, def_id: &str, owner: PlayerId) -
     let def = build_def(state, &ingredients, &defs, keeps, &forced, Some(def_id));
     state.transient_defs.insert(def_id.to_string(), def.clone());
     crate::scripts::sync_fused_scripts(state);
+    crate::texts::note_text(state, def_id);
     Some(def)
 }
 
@@ -2191,6 +2193,7 @@ pub fn mint_text_def(state: &mut GameState, ingredients: &[CardInstance], forced
     let id = def.id.clone();
     state.transient_defs.insert(id.clone(), def);
     crate::scripts::sync_fused_scripts(state);
+    crate::texts::note_text(state, &id);
     Some(id)
 }
 
@@ -2543,6 +2546,7 @@ pub fn fuse(sink: &mut EngineSink<'_>, args: FuseArgs) -> Option<CardInstance> {
     // Its id names the scripts (R179, SURFACE §6.6), a digest's list on it (R468).
     sink.state.transient_defs.insert(def.id.clone(), def.clone());
     crate::scripts::sync_fused_scripts(sink.state);
+    crate::texts::note_text(sink.state, &def.id);
 
     let result: CardInstance = if let Some(target) = &target {
         let result = keep_instance(sink.state, &def, &ingredients, target);

@@ -8,7 +8,12 @@ use crate::wire::{PlayerId, Selection, Zone, opponent_of};
 /// Whether a `reveals_opponents_hand` card reveals `holder`'s hand to `viewer`.
 pub fn hand_revealed_to(state: &GameState, holder: PlayerId, viewer: PlayerId) -> bool {
     holder == opponent_of(viewer)
-        && crate::query::acting_with_flag(state, viewer, |f| f.reveals_opponents_hand)
+        && crate::query::acting_with_flag(
+            state,
+            viewer,
+            crate::texts::Feature::reveals_opponents_hand,
+            |f| f.reveals_opponents_hand,
+        )
 }
 
 /// R5865300: whether this hand card shows its face to `viewer`: its holder's own, a hand revealed whole, or a

@@ -24,7 +24,7 @@ export const TOWER_VERSIONS: readonly TowerVersion[] = [
   {
     id: "infinite-assault",
     name: () => t("Infinite Assault"),
-    line: () => t("The daily gauntlet against the AI: climb level by level. New every day."),
+    line: () => t("The weekly gauntlet against the AI: climb level by level. New every week."),
     href: paths.towerInfiniteAssault,
     testid: assaultTestid.version("infinite-assault"),
   },
@@ -37,7 +37,7 @@ export function highestCheckpoint(checkpoints: readonly number[]): number {
 
 /**
  * The floor the climber stands on, 0 being the foot of the tower. Derived from what the store answers, adding no
- * rule: a repelled day is the summit; a lost or abandoned attempt, the highest floor beaten; an open attempt, the
+ * rule: a repelled week is the summit; a lost or abandoned attempt, the highest floor beaten; an open attempt, the
  * level it stands at; none, the next floor to beat.
  */
 export function climberFloor(record: AssaultRecord, constants: AssaultConstants, state: AssaultState | null): number {

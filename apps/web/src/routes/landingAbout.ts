@@ -11,6 +11,8 @@ export type LandingAbout = {
   /** The home page's description, its meta description too (`index.html`, `PUBLIC_PAGES`). */
   readonly description: string;
   readonly sections: readonly { readonly heading: string; readonly paragraphs: readonly string[] }[];
+  /** R9506000: the way straight into a game against the AI, a link and the line after it. */
+  readonly practice: { readonly path: string; readonly label: string; readonly note: string };
   readonly links: readonly { readonly path: string; readonly label: string }[];
 };
 
@@ -44,6 +46,11 @@ export function landingAbout(say: Say = fillWords): LandingAbout {
         ],
       },
     ],
+    practice: {
+      path: paths.practice,
+      label: say("Play against the AI"),
+      note: say("No account needed. Pick a difficulty and play."),
+    },
     links: [
       { path: paths.practice, label: say("Practice") },
       { path: paths.tutorial, label: say("Tutorial") },

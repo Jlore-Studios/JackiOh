@@ -11,12 +11,13 @@ import type { BotBadge } from "../wire/generated/BotBadge.ts";
 /** R1436 */
 export type PlayerRef = { profileId: string; username: string };
 
-/** B47; `watchable`: B50; `duos`: watched on the co-op board (R2881000). */
+/** B47; `watchable`: B50; `duos`: watched on the co-op board (R2881000); `battlegrounds`: R9256005. */
 export type Friend = PlayerRef & {
   status: "offline" | "online" | "inMatch";
   matchId: string | null;
   watchable: boolean;
   duos?: boolean;
+  battlegrounds?: boolean;
   since: string;
   /** R3732001: ISO-8601. */
   lastSeenAt?: string;

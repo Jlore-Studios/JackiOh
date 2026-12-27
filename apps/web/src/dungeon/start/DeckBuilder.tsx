@@ -2,13 +2,15 @@
 // unlocked cards, beside the 10-card deck and its slots meter. Presentation only (rule 7): the meter is the run's own
 // fill (`runSlotFill`, R5737000), and `runCheckSetup` judges the setup, its refusal shown word for word.
 
-import { useMemo, useState, type ReactElement } from "react";
+import { useId, useMemo, useState, type ReactElement } from "react";
 
 import { CATALOG } from "@jackioh/cards";
 import type { RunPoolCard } from "@jackioh/run";
+import type { CardDefs } from "@jackioh/shared";
 import type { CatalogSnapshot } from "@jackioh/validator";
 
-import { CardDefsProvider } from "../../cards/index.ts";
+import { CardDefsProvider, faceModel } from "../../cards/index.ts";
+import { useInspectTrigger } from "../../cards/inspect/useInspectTrigger.tsx";
 import CardBrowser from "../../game/deckbuilder/CardBrowser.tsx";
 import {
   DEFAULT_FILTER,
@@ -54,6 +56,45 @@ export function slotName(column: number): string {
     default:
       return t("Anything");
   }
+}
+
+/**
+ * One card of the deck: a click takes it out, and a hover or a held touch previews it (R2617000). The overlay sits
+ * beside the button, whose click capture would otherwise hear the overlay's own clicks.
+ */
+function PickedCard({
+  card,
+  defs,
+  onToggle,
+}: {
+  card: RunPoolCard;
+  defs: CardDefs;
+  onToggle: (id: string) => void;
+}): ReactElement {
+  const def = defs[card.id];
+  const place = useId();
+  const inspect = useInspectTrigger(
+    def === undefined ? null : { key: `${place}-${card.id}`, face: faceModel({ defId: card.id, def, radiant: false }) },
+  );
+  return (
+    <li>
+      <button
+        type="button"
+        className="dungeon-card"
+        aria-pressed="true"
+        aria-label={card.name}
+        data-testid={dungeonTestid.card(card.id)}
+        onClick={() => {
+          onToggle(card.id);
+        }}
+        {...inspect.handlers}
+      >
+        <PoolFace card={card} />
+      </button>
+      {/* The preview shows the cards the text names, which it looks up in the catalog. */}
+      {inspect.overlay === null ? null : <CardDefsProvider defs={defs}>{inspect.overlay}</CardDefsProvider>}
+    </li>
+  );
 }
 
 export function DeckBuilder({ offered, picked, onToggle, slots, filled, starterSize }: DeckBuilderProps): ReactElement {
@@ -127,20 +168,7 @@ export function DeckBuilder({ offered, picked, onToggle, slots, filled, starterS
             {picked.map((id) => {
               const card = byId.get(id);
               return card === undefined ? null : (
-                <li key={id}>
-                  <button
-                    type="button"
-                    className="dungeon-card"
-                    aria-pressed="true"
-                    aria-label={card.name}
-                    data-testid={dungeonTestid.card(id)}
-                    onClick={() => {
-                      onToggle(id);
-                    }}
-                  >
-                    <PoolFace card={card} />
-                  </button>
-                </li>
+                <PickedCard key={id} card={card} defs={catalog.cards} onToggle={onToggle} />
               );
             })}
           </ul>
