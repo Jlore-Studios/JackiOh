@@ -41804,6 +41804,17 @@
         "why": "Rule line 1: it changes the Discover builders in crates/engine/src/effects/ and subsystems/hero_power.rs; it also touches about 39 files, near line 5's limit"
       },
       "failures": 0,
+      "file_wait": {
+        "behind": [
+          9648
+        ],
+        "building": [],
+        "ends": "2026-12-27T23:52:52Z",
+        "paths": [
+          "apps/web/src/i18n/zh-CN.json"
+        ],
+        "since": "2026-12-27T21:52:52Z"
+      },
       "forced": false,
       "handoff": {
         "at": "2026-12-27T21:41:39Z",
