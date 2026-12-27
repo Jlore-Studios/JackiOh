@@ -313,7 +313,7 @@ The first six are the existing hero portraits; the rest are recurring characters
 
 | Hero | Armor | Power | Gold | Text | Supports |
 |---|---|---|---|---|---|
-| Mr. Vanilla | 5 | No Notes | 1 | Vanilla a friendly Unit that has text. Then give it +3/+3. | stats / tempo |
+| Mr. Vanilla | 5 | No Notes | 1 | Vanilla a friendly Unit that has text. It keeps what it gained. Then give it +3/+3. | stats / tempo |
 | Gary the Gambler | 4 | Six Flips | 1 | Flip a coin 4 times. A friendly Unit gains +1 Attack per heads and +1 Health per tails. | stats / single carry |
 | Tempo Timmy | 5 | First! | passive | In combat, you attack first and your leftmost Unit has First Strike. | aggression / streaks |
 | Big D-fender | 5 | Hold the Line | passive | Your Taunt Units have +1 Attack and Armor 1. | Taunt |

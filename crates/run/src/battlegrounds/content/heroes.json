@@ -67,7 +67,7 @@
     "name": "Mr. Vanilla",
     "def": "core-008",
     "armor": 5,
-    "power": {"name": "No Notes", "text": "Vanilla a friendly Unit that has text. Then give it +3/+3.", "price": 1, "rules": [{"on": "power", "target": {"text": true}, "effects": [{"type": "vanilla", "to": {"who": "target"}}, {"type": "buff", "to": {"who": "target"}, "attack": 3, "health": 3}]}]}
+    "power": {"name": "No Notes", "text": "Vanilla a friendly Unit that has text. It keeps what it gained. Then give it +3/+3.", "price": 1, "rules": [{"on": "power", "target": {"text": true}, "effects": [{"type": "vanilla", "to": {"who": "target"}}, {"type": "buff", "to": {"who": "target"}, "attack": 3, "health": 3}]}]}
   },
   {
     "id": "bg-hero-tempo-timmy",

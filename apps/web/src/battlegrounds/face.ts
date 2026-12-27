@@ -119,6 +119,8 @@ export function bgFace(card: BgFaceCard, locale: Locale = getLocale()): FaceMode
     ...face,
     defId: drawn.id,
     tier: found.entry.tier,
+    // R9255002: the card game's Vanilla also takes a Unit's gains, which this one keeps.
+    glossary: face.glossary.filter(({ id }) => !vanilla || id !== "Vanilla"),
     tagChips: tribes.map((tribe) => ({ tag: tribe, text: tribeWord(tribe), full: tribeWord(tribe) })),
   };
 }

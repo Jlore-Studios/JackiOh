@@ -5436,7 +5436,7 @@
   "M-O-U-S-E": "M-O-U-S-E",
   "Each card you buy gives you one letter you still need from its name: M, O, U, S or E. With all five, Discover a Unit of your tavern tier or lower and start again.": "你每购买一张牌，便从其英文名中获得一个你还缺的字母：M、O、U、S或E。集齐五个后，发现一个不高于你酒馆等阶的单位，然后重新开始。",
   "No Notes": "无需多言",
-  "Vanilla a friendly Unit that has text. Then give it +3/+3.": "使一个有文字的友方单位白板化。然后使其获得+3/+3。",
+  "Vanilla a friendly Unit that has text. It keeps what it gained. Then give it +3/+3.": "使一个有文字的友方单位白板化。该单位保留其获得的一切。然后使其获得+3/+3。",
   "First!": "抢先一步",
   "In combat, you attack first and your leftmost Unit has First Strike.": "在战斗中，你先发起攻击，且你最左侧的单位拥有先攻。",
   "Two to Everyone": "人人有份",
