@@ -39851,6 +39851,8 @@
       }
     },
     "9644": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-27T12:45:47Z",
@@ -39864,8 +39866,11 @@
         "trail": "ount=1):\\n s=open(p).read()\\n n=s.count(old)\\n assert n==count, (p, old, n)\\n open(p,'w').write(s.replace(old,new))\\np='apps/web/src/dungeon/map/\u2026\n- Bash: {\"command\": \"sleep 120; tail -4 /tmp/wasm-build-9526.log\", \"description\": \"Wait for the WebAssembly build\", \"timeout\": 180000}\n- Bash: {\"command\": \"until grep -q \\\"Done\\\\|error\\\\[\\\\|error:\\\\|Your wasm pkg is ready\\\" /tmp/wasm-build-9526.log || [ -f apps/web/src/wasm/pkg/package.json ]; do sleep 10; done; sleep 20; tail -5 /tmp/wasm-\u2026\n- Bash: {\"command\": \"tail -5 /tmp/wasm-build-9526.log; cat /tmp/claude-1001/-home-runner-work--temp-work-item-9526/2b821b0d-90ca-4b28-b38a-1abc5d59c8a9/tasks/b46sdp0x7.output; ls apps/web/src/wasm/pkg* -d; l\u2026\n- said: The WebAssembly build finished. The code, the tests, the ruling line and the README line are written, and none of them has been run yet. I'm running the jsdom tests first, then Cypress in Chrome.\n- Bash: {\"command\": \"pkill -f \\\"until grep -q\\\" ; printf -- '- edits done (component, css, tests, ruling, README, spec-map); wasm built. Running vitest then Cypress.\\\\n' >> .bot-notes.md; cd apps/web && time\u2026\n- said: That \"failed\" notice is the waiter I stopped with `pkill` after the build had already finished, so nothing is wrong. The 4 test files (152 tests) pass. Now Cypress.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9526/e2e && timeout 590 pnpm exec cypress run --component --browser chrome --spec cypress/component/dungeon-tiles.cy.tsx > /tmp/cy-9526.log 2>&1; ech\u2026\n- said: All 14 Cypress tests pass on the first run, so next I'll check that the new ones can actually fail. I'll break `run.css` four ways, one at a time, and restore it after each.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9526 && cp apps/web/src/dungeon/map/run.css /tmp/run.css.good-9526 && cat > /tmp/mutate-9526.py <<'EOF'\\nimport sys\\np='apps/web/src/dungeon/map/run.\u2026\n- Bash: {\"command\": \"cmp /tmp/run.css.good-9526 apps/web/src/dungeon/map/run.css && echo css-restored && f=e2e/cypress/component/dungeon-tiles.cy.tsx && cp $f /tmp/spec.good-9526 && /usr/bin/python3 -I - <<'\u2026\n- Bash: {\"command\": \"grep -E \\\"Error|failing|passing|shot|Screenshot\\\" /tmp/cy-9526-shots.log | head -30; find . -name '*shot-*' -newer /tmp/spec.good-9526 -not -path ./node_modules/\\\\* 2>/dev/null | head; f\u2026\n- Bash: {\"command\": \"f=e2e/cypress/component/dungeon-tiles.cy.tsx && rm -rf e2e/artifacts/component/screenshots && /usr/bin/python3 -I - <<'EOF'\\np='e2e/cypress/component/dungeon-tiles.cy.tsx'\\ns=open(p).rea\u2026\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-9526/e2e/artifacts/component/screenshots/dungeon-tiles.cy.tsx/shot-campfire-390-top.png\"}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-9526/e2e/artifacts/component/screenshots/dungeon-tiles.cy.tsx/shot-campfire-390-end.png\"}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-9526/e2e/artifacts/component/screenshots/dungeon-tiles.cy.tsx/shot-shop-390-top.png\"}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-9526/e2e/artifacts/component/screenshots/dungeon-tiles.cy.tsx/shot-opened-pack-1280-top.png\"}\n- Bash: {\"command\": \"rm -rf e2e/artifacts/component && git log --oneline | grep -m3 \\\"9508\\\\|9509\\\\|9514\\\"; h=$(git log --format=%H --grep=\\\"#9508\\\" -1); git show --stat $h | head -40; ls docs/patches/pendin\u2026\n- said: The earlier UI change added no patch fragment, and this one changes no card, so it needs none. Now spec, comments, patches, lint and type checks.\n- Bash: {\"command\": \"cargo jackioh spec check 2>&1 | tail -8; echo \\\"spec exit ${PIPESTATUS[0]}\\\"; cargo jackioh comments check 2>&1 | tail -8; echo \\\"comments exit ${PIPESTATUS[0]}\\\"; cargo jackioh patches \u2026\n- Bash: {\"command\": \"pnpm exec eslint apps/web/src/dungeon e2e/cypress/component/dungeon-tiles.cy.tsx 2>&1 | tail -20; echo \\\"eslint exit ${PIPESTATUS[0]}\\\"; pnpm --dir apps/web typecheck 2>&1 | tail -10; ec\u2026\n- Bash: {\"command\": \"grep '\\\"typecheck' apps/web/package.json; free -g; (NODE_OPTIONS=--max-old-space-size=8192 pnpm --dir apps/web typecheck > /tmp/tsc-9526.log 2>&1; echo \\\"web tsc exit $?\\\"); grep -E \\\"er\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9526/apps/web && timeout 590 pnpm exec vitest run > /tmp/vitest-9526.log 2>&1; echo \\\"exit $?\\\"; tail -30 /tmp/vitest-9526.log\", \"description\": \"Run \u2026\n- said: The whole suite didn't finish within the 10-minute foreground limit. I'll run the same gate the harness uses (`bot/web-gate.mjs`) in the background instead.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9526 && sed -n 1,60p bot/web-gate.mjs\", \"description\": \"Read what the web gate runs\"}\n- Bash: {\"command\": \"printf -- '- cypress 14/14, mutations all caught, spec/comments/patches/eslint/tsc ok. Running bot/web-gate.mjs in background.\\\\n' >> .bot-notes.md && node bot/web-gate.mjs origin/main >\u2026\n- said: While that runs, I'll reread the diff.\n- Bash: {\"command\": \"git diff apps/web/src/dungeon/map/RunDisplay.tsx apps/web/src/dungeon/map/run.css spec apps/web/README.md\", \"description\": \"Review the source diff\"}\n- said: The diff holds only what the change needs. Waiting for the web gate to finish.\n- Bash: {\"command\": \"until grep -q \\\"^exit \\\" /tmp/claude-1001/-home-runner-work--temp-work-item-9526/2b821b0d-90ca-4b28-b38a-1abc5d59c8a9/tasks/blhwb84p9.output 2>/dev/null; do sleep 15; done; tail -40 /tmp\u2026\n- said: The web gate passes: 115 test files, 3380 tests passed and 21 skipped. Last, I'll update the notes and confirm only the intended files changed.\n- Bash: {\"command\": \"/usr/bin/python3 -I - <<'EOF'\\np='.bot-notes.md'\\ns=open(p).read()\\na=s.index('## State')\\nb=s.index('## Log')\\ns=s[:a]+'''## State\\n\\nDONE. All of the plan built and verified (run 3). C\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: in a Dungeon run, Leave and the other buttons under your deck stay in view\"} --> In a Dungeon run, the row that finishes a screen now stays at the bottom while the list scrolls behind it. That covers the shop's and shrine's Leave, the campfire's Remove \u2026"
       },
       "issue": 9526,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-27T13:36:35Z",
         "from_run": "52110594041",
         "gates": [
           {
@@ -39984,7 +39989,11 @@
         "source": "build",
         "until": "2026-12-27T14:05:18Z"
       },
+      "pending_request": false,
+      "provider": "claude-3",
       "queued_at": "2026-12-27T13:35:18Z",
+      "run_id": "pending:126b9086-1798378549",
+      "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
         "artifact": 17978711860,
@@ -40002,6 +40011,9 @@
         "provider": "claude-3",
         "run": "52110594041"
       },
+      "started_at": "2026-12-27T13:36:35Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -40015,9 +40027,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-27T13:30:05Z",
+    "at": "2026-12-27T13:36:35Z",
     "url": "",
-    "what": "review #9641 on claude-7"
+    "what": "review #9644 on claude-3"
   },
   "last_sweep": {
     "at": "2026-12-27T13:26:05Z",
