@@ -23,6 +23,7 @@ describe("the Battlegrounds dev route", () => {
     fireEvent.click(screen.getByTestId(bgTestid.refresh));
     expect(screen.getByTestId(bgTestid.refusal).textContent).toBe("Not enough gold: this costs 1.");
     fireEvent.click(screen.getByTestId(bgTestid.ready));
+    fireEvent.click(screen.getByTestId(bgTestid.skip));
     fireEvent.click(screen.getByTestId(bgTestid.next));
     expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Round 2");
   });

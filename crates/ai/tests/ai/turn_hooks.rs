@@ -1,6 +1,7 @@
 //! A backrow card's turn hooks in the AI's evaluation (R2477000): the decision's root fires each
 //! start-of-turn and end-of-turn hook of the seat's backrow and hand Field Spells once (`turn_hook_prices`),
-//! and `material` adds `AI_EVAL.turn_hook` of the price. A hook that prompts is not priced, the frozen
+//! and `material` adds `AI_EVAL.turn_hook` of the price. R9457000: a hook that prompts is answered at its
+//! best and priced, a staying card's never above 0. The frozen
 //! baseline reads no price, and a call not passed a decision's prices reads none. R2565000 prices the same
 //! hooks for a Unit on either field and a Field Spell readable in the enemy's backrow; a face-down enemy card
 //! is never probed (R185). R2689000 counts the start-of-turn and end-of-turn part of a price once for each
@@ -11,7 +12,7 @@
 use jackioh_ai::*;
 use jackioh_engine::testkit::*;
 
-use super::support::{AI, HUMAN, budget_counter, close, register_cards, unit};
+use super::support::{AI, HUMAN, budget_counter, close, decision_prices_at, register_cards, unit};
 
 const MANA_WELL: &str = "core-006";
 const RUSH_TOKEN_FARM: &str = "core-058";
@@ -32,6 +33,11 @@ const FED_FAUCI: &str = "core-091";
 const JOINT_FILING: &str = "meditative-009";
 const LIVING_BOMB: &str = "classic-062";
 const SHREDDER_10: &str = "core-013";
+const DANGEROUS_VARIANT: &str = "felinorsvshumans-101";
+const DEEP_CRAWLER: &str = "infiniteassault-185";
+const PLAGIARIZED_CRAWLER: &str = "felinorsvshumans-171";
+const MENCION_STRONGHOLD: &str = "stinkyscapeplusplus-040";
+const RIVAL: &str = "stand-in (2) 3/3";
 const LIBRARY: &[&str] = &[VANILLA, VANILLA, VANILLA, VANILLA];
 
 fn board(seed: &str, hand: Value, backrow: Value, enemy: Value) -> GameState {
@@ -162,11 +168,15 @@ fn r2477000_an_own_hook_field_spell_scores_above_a_hookless_one_of_its_cost() {
 fn r2477000_an_anguish_amulet_scores_no_more_than_a_hookless_one() {
     let mask = board("ai-hook-mask", json!([]), json!([ANGUISH_AMULET]), json!([]));
     let (prices, used) = priced(&mask);
+    let price = price_of(&prices, ANGUISH_AMULET, false);
     assert!(
-        prices.is_empty(),
-        "its hook prompts, so it is not priced: {prices:?}"
+        price <= 0.0,
+        "R9457000: its answered hook is no gain a stay repeats: {price}"
     );
-    assert_eq!(used, 1);
+    assert_eq!(
+        used, 5,
+        "R9457000: the firing and its three answers; R7391001: a chain that stops at the prompt"
+    );
     let mutate = board("ai-hook-mask", json!([]), json!([MUTATE_SPELL]), json!([]));
     let (mask_eval, mutate_eval) = (held_eval(&mask), held_eval(&mutate));
     assert!(mask_eval <= mutate_eval, "{mask_eval} against {mutate_eval}");
@@ -904,4 +914,114 @@ fn r5436000_decide_removes_a_human_holding_a_granted_steal_before_a_human_of_far
             );
         }
     }
+}
+
+#[test]
+fn r9457000_a_dangerous_variant_is_priced_for_its_controller_on_either_side() {
+    let fielded = json!({ "field": [DANGEROUS_VARIANT] });
+    for (place, p1, p2, controller) in [
+        ("the seat's field", fielded.clone(), json!({}), AI),
+        ("the enemy's field", json!({}), fielded, HUMAN),
+        (
+            "the seat's hand",
+            json!({ "hand": [DANGEROUS_VARIANT] }),
+            json!({}),
+            AI,
+        ),
+    ] {
+        let (prices, _) = priced(&sides("ai-hook-variant", p1, p2));
+        let price = price_for(&prices, DANGEROUS_VARIANT, controller);
+        assert!(price > 0.0, "{place}: {price}");
+    }
+}
+
+#[test]
+fn r9457000_the_ai_plays_dangerous_variant_first_on_an_empty_board() {
+    const SEEDS: usize = 12;
+    let first_plays = (0..SEEDS)
+        .filter(|seed| {
+            let seed = format!("ai-hook-variant-{seed}");
+            let state = sides(
+                &seed,
+                json!({ "hand": [DANGEROUS_VARIANT, RIVAL], "mana": 2 }),
+                json!({}),
+            );
+            let variant = state.players[AI].hand[0].id.clone();
+            let decision =
+                decide(&state, AI, &mut AiOptions::new(create_rng(&seed, 0))).expect("the AI acts");
+            matches!(&decision.action, ActionBody::Play { instance_id, .. } if *instance_id == variant)
+        })
+        .count();
+    assert!(2 * first_plays > SEEDS, "{first_plays} of {SEEDS}");
+}
+
+/// Priced through the redacted view, as a decision prices it: the raw state would show the real deck.
+#[test]
+fn r9457000_a_deep_crawler_is_priced_alike_whatever_the_hidden_deck_holds() {
+    let facing = |library: &[&str]| {
+        let state = sides(
+            "ai-hook-crawler",
+            json!({ "field": [DEEP_CRAWLER] }),
+            json!({ "library": library }),
+        );
+        price_for(&decision_prices_at(&state, AI).turn_hooks, DEEP_CRAWLER, AI)
+    };
+    let price = facing(&[VANILLA, GATLING_PEA, GRAVEDIGGER, HIT_JOB]);
+    assert!(price > 0.0, "{price}");
+    assert_eq!(
+        facing(&[HIT_JOB, GRAVEDIGGER, GATLING_PEA, VANILLA]),
+        price,
+        "the deck's order"
+    );
+    assert_eq!(
+        facing(&[SHREDDER_10, SHREDDER_10, MUTATE_SPELL, FED_FAUCI]),
+        price,
+        "the deck's cards"
+    );
+}
+
+#[test]
+fn r9457000_a_staying_card_s_answered_hook_never_prices_above_zero() {
+    for (def_id, radiant) in [
+        (ANGUISH_AMULET, false),
+        (ANGUISH_AMULET, true),
+        (MENCION_STRONGHOLD, true),
+    ] {
+        let state = sides(
+            "ai-hook-stay",
+            json!({
+                "field": [RIVAL, RIVAL],
+                "backrow": [{ "def": def_id, "radiant": radiant }],
+            }),
+            json!({ "field": [RIVAL] }),
+        );
+        let (prices, _) = priced(&state);
+        let entry = prices
+            .iter()
+            .find(|entry| entry.def_id == def_id && entry.radiant == radiant)
+            .unwrap_or_else(|| panic!("{def_id} is priced: {prices:?}"));
+        assert!(entry.price <= 0.0, "{def_id}: {}", entry.price);
+        assert!(entry.later.is_empty(), "{def_id}: {:?}", entry.later);
+    }
+}
+
+#[test]
+fn r9457000_answered_probes_stay_within_their_cap() {
+    let state = sides(
+        "ai-hook-asking",
+        json!({
+            "hand": [DANGEROUS_VARIANT, { "def": DANGEROUS_VARIANT, "radiant": true }],
+            "field": [DEEP_CRAWLER, { "def": PLAGIARIZED_CRAWLER, "radiant": true }],
+        }),
+        json!({ "field": [DANGEROUS_VARIANT, DEEP_CRAWLER, PLAGIARIZED_CRAWLER] }),
+    );
+    let (prices, used) = priced(&state);
+    assert!(
+        price_of(&prices, PLAGIARIZED_CRAWLER, true) > 0.0,
+        "three prompts are within AI_TURN_HOOK_PROBE_ANSWERS: {prices:?}"
+    );
+    assert!((1..=AI_TURN_HOOK_PROBE_NODES).contains(&used), "{used}");
+    let decision =
+        decide(&state, AI, &mut AiOptions::new(create_rng("ai-hook-asking", 0))).expect("the AI acts");
+    assert!(decision.stats.nodes <= AI_BUDGET.nodes, "{:?}", decision.stats);
 }

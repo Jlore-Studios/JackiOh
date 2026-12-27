@@ -788,8 +788,10 @@ at once, two deletions are held at once, where R2119000 has "one is held at a ti
 
 **Files:** `crates/run/src/assault/mod.rs` (`AssaultState`, `AssaultPhase`, `AssaultFile`, `AssaultRecord`, `assault_constants`, `checkpoints`), `crates/run/src/assault/attempt.rs` (`assault_create`, `assault_reduce`, `assault_record`, `assault_fold`, `assault_fight_setup`, `assault_fight_report`), `crates/run/src/assault/day.rs` (`assault_day`, the deal a file's date names) and `apps/web/src/assault/store.ts` (`loadCore`, `foldAttempt`, `startAttempt`, `tryAgain`, `commitAction`, `persistAttempt`, `holdAttemptReport`, `dismissResult`, `reloadCore`, `onStorage`, `subscribe`'s `pageWasOpen` and `useAssault`'s `unkept`), read with `apps/web/src/assault/AssaultPage.tsx` (the screen each phase shows, and `away`, a fight its Menu left), `apps/web/src/assault/day/DayScreen.tsx` (U's notice, since #7086) and `apps/web/src/assault/fight/FightScreen.tsx` (the report, the hold and the send on unmount).
 
-**Fields:** the attempt key (`ASSAULT_ATTEMPT_KEY`: `{ v, file }`, the `AssaultFile` with the catalog version it
-folds under; none, one that folds, or one that does not read); the held key (`ASSAULT_HELD_KEY`: a finished
+**Fields:** the attempt key (`ASSAULT_ATTEMPT_KEY`: `{ v, file, looks }`, the `AssaultFile` with the catalog version it
+folds under; none, one that folds, or one that does not read; `looks`, optional, is a saved deck's portrait and
+board cosmetics, apart from the file the module folds, and one that is absent or does not read is none while the
+attempt stands, R9486000); the held key (`ASSAULT_HELD_KEY`: a finished
 fight's `fightOver` with its attempt and level, R4733000); the records key (`ASSAULT_RECORDS_KEY`: per UTC day its
 `best`, `attempts`, `checkpoints` and `repelledOn`, the last `historyDays` days); the attempt's phase in this tab's
 memory (`Core.state`: none, or an `AssaultPhase`, `briefing`, `fight`, `lost`, `repelled` or `abandoned`; the last
@@ -1909,7 +1911,7 @@ players since #9077.
 server, each waiting player's `Waiter` (`since`, `heard`, `forming`).
 
 **What moves it:** a queue ask, a leave, an accept; the countdown; an answer that ends a run; a read or the sweep past
-the grace; a ghost's last strike passing on the clock; an account's delete; a restart (the queue and J gone). Its rows are RB1 to RB15.
+the grace; a ghost's last strike passing on the clock; an account's delete; a restart (the queue and J gone). Its rows are RB1 to RB16.
 
 | # | Combination | Reachable (sequence) or not (why) | Expected (source) | Does (test) |
 |---|---|---|---|---|
@@ -1928,6 +1930,7 @@ the grace; a ghost's last strike passing on the clock; an account's delete; a re
 | RB13 | a waiter unheard for longer | Reachable: a closed tab | Dropped at the next ask, a later ask a new wait (R8359003) | `…::r8359003_leaving_or_going_quiet_ends_the_wait` |
 | RB14 | `forming` | Reachable: two asks at once | Paired with nobody else, and a leave is 409 (R8359003); a battle that could not be made releases both to wait on | `…::r8359003_two_asking_at_once_share_one_battle`, `…::r8359003_an_empty_pool_is_503_and_the_player_waits_on`; the queue's own `crates/server/src/puzzles/battles.rs::r8359003_a_player_whose_battle_is_being_made_pairs_with_nobody_else_and_cannot_leave` (new) |
 | RB15 | a waiter whose account is in a battle already | Reachable: a challenge accepted while queued | The battle takes both out of the queue, and a later ask answers that battle (R8359003: "A player in a battle is answered that battle") | `…::r8359003_a_queued_player_in_a_friends_battle_waits_no_more` (new) |
+| RB16 | in a battle and no longer a waiter, Leave pressed before the next ask | Reachable: paired between two asks, up to `RUSH_BATTLE_POLL_MS` | The leave is 409, and the next ask answers that battle (R9487000) | **#9487: was a mismatch, fixed**: `delete_queue` asked only the queue, which no longer held the player, so it answered 204 and the screen left a battle that was on. It now also reads `battle_of`. `…::r9487000_leaving_once_paired_is_refused_and_the_next_ask_names_the_battle`, `…::r9487000_leaving_a_simulated_opponents_battle_is_refused`, `…::r9487000_leaving_once_a_friends_battle_is_on_is_refused` |
 
 ## 43. The Daily puzzle's slot and the streak
 

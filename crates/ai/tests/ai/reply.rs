@@ -22,6 +22,8 @@ const HEROIC: &str = "core-098";
 const CRACKER: &str = "classic-006";
 const BARKER: &str = "classicplus-013";
 const GREASER: &str = "meditative-100";
+/// FvH #101 Dangerous Variant: its Start of turn is a Discover.
+const DANGEROUS_VARIANT: &str = "felinorsvshumans-101";
 
 fn spread(base: Value, over: Option<&Value>) -> Value {
     let mut out = base;
@@ -399,6 +401,62 @@ mod reply_score {
             )
             .is_none()
         );
+    }
+}
+
+mod own_start_of_turn_prompt_r9457000 {
+    use super::*;
+
+    /// The AI's turn just passed with a Dangerous Variant out, and what its reply alone costs and reaches.
+    fn passed() -> (GameState, GameState, usize) {
+        let ended = handed_over(json!({ "p1": { "field": [DANGEROUS_VARIANT] } }));
+        let counter = create_node_counter(40, None);
+        let asked = simulate_reply(&ended, AI, &counter, &hidden_card_ids(&ended, AI), Prices::NONE)
+            .expect("a reply");
+        assert_eq!(asked.pending.as_ref().map(|pending| pending.player_id), Some(AI));
+        (ended, asked, counter.used())
+    }
+
+    fn scored(ended: &GameState, nodes: usize) -> (Option<f64>, usize) {
+        let counter = create_node_counter(nodes, None);
+        let hidden = hidden_card_ids(ended, AI);
+        let score = reply_score(ended, AI, TURN, &counter, &hidden, Prices::NONE);
+        (score, counter.used())
+    }
+
+    /// `reply_score`'s reading of a reply that reached `after`.
+    fn read_at(ended: &GameState, after: &GameState) -> f64 {
+        let unspent = ended.players[AI].turn_log.unspent_at_end.unwrap_or(0);
+        evaluate_priced(after, AI, NextSwing::Seat, &AI_EVAL, Prices::NONE) + coming_mana(ended, AI, &AI_EVAL)
+            - coming_mana(after, AI, &AI_EVAL)
+            - AI_EVAL.unspent_mana * f64::from(unspent)
+            + float_credit(ended, AI, unspent, &AI_EVAL)
+    }
+
+    #[test]
+    fn r9457000_a_reply_ending_on_the_seats_start_of_turn_prompt_is_scored_answered() {
+        let (ended, asked, _) = passed();
+        let (answered, _) =
+            own_prompt_answered(&asked, AI, &create_node_counter(40, None), Prices::NONE).expect("answered");
+        assert!(answered.pending.is_none());
+        assert_eq!((answered.active, answered.phase), (AI, Phase::Main));
+        assert!(!on_field(&answered, AI, DANGEROUS_VARIANT), "it transformed");
+
+        let (score, _) = scored(&ended, 40);
+        assert_eq!(score, Some(read_at(&ended, &answered)));
+        assert!(score > Some(read_at(&ended, &asked)), "{score:?}");
+    }
+
+    #[test]
+    fn r9457000_a_counter_spent_on_that_answer_cuts_the_reply() {
+        let (ended, _, replied) = passed();
+        let (score, spent) = scored(&ended, 40);
+        assert!(score.is_some());
+        assert!(spent > replied + 1, "an answer a node: {spent} after {replied}");
+        for nodes in replied..spent {
+            assert_eq!(scored(&ended, nodes).0, None, "{nodes} of {spent} nodes");
+        }
+        assert_eq!(scored(&ended, spent), (score, spent));
     }
 }
 

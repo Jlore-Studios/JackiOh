@@ -1,72 +1,149 @@
-// Between two shops: whom the viewer fought and how it went, and at the end the place they took. The fight itself is
-// drawn by a later part, from the `BgFight` the table already carries.
+// The end of a fight (R9261001): whom the viewer fought, how it went, the tiers its damage adds up from, and the hero
+// who takes it. All of it is the host's result: the damage's parts are the crate's own.
 
-import type { ReactElement } from "react";
+import { useEffect, useRef, type CSSProperties, type ReactElement } from "react";
 
-import type { BgResult, BgView } from "@jackioh/run";
+import { CATALOG } from "@jackioh/cards";
+import type { BgDamageParts, BgFightView, BgView } from "@jackioh/run";
 
+import { CardArt } from "../cards/art/CardArt.tsx";
+import { readerName } from "../cards/chinese.ts";
 import { formatNumber, t, useLocale } from "../i18n/i18n.ts";
+import { Icon } from "../icons/Icon.tsx";
 import { PageTitle } from "../routes/PageTitle.tsx";
 import { HeroPortrait, Standings, seatName } from "./Standings.tsx";
 import { useBattlegrounds } from "./store.ts";
 import { bgTestid } from "./testids.ts";
 
-function headline({ outcome }: BgResult): string {
+/** The other side's name, a copied warband named as a ghost. */
+export function foeName(view: BgView, foe: BgFightView["foe"]): string {
+  const name = seatName(view, foe.seat);
+  return foe.ghost ? t("{name}'s ghost", { name }) : name;
+}
+
+type Outcome = "won" | "lost" | "tied";
+
+function outcomeOf({ result, side }: BgFightView): Outcome {
+  if (result.winner === "draw") return "tied";
+  return result.winner === side ? "won" : "lost";
+}
+
+function headline(outcome: Outcome): string {
   if (outcome === "won") return t("You won the fight");
   return outcome === "lost" ? t("You lost the fight") : t("The fight was a tie");
 }
 
-function damageLine(result: BgResult): string | null {
-  const damage = formatNumber(result.damage);
-  if (result.outcome === "lost") return t("You take {damage} damage.", { damage });
-  if (result.outcome === "tied") return null;
-  return result.foe.ghost ? t("It was a copy of their warband, so no one takes damage.") : t("They take {damage} damage.", { damage });
+function damageLine(fight: BgFightView, outcome: Outcome): string {
+  const damage = formatNumber(fight.damage);
+  if (outcome === "tied") return t("No one takes damage.");
+  if (outcome === "lost") return t("You take {damage} damage.", { damage });
+  return fight.foe.ghost ? t("A ghost takes no damage.") : t("They take {damage} damage.", { damage });
 }
 
-/** The viewer's fight of this round. */
-function lastResult(view: BgView): BgResult | undefined {
-  return view.seats[view.seat]?.results.findLast((result) => result.round === view.round);
-}
+/** Its place in the order the sum is told in, which battlegrounds.css turns into a delay. */
+const told = (at: number): CSSProperties => ({ "--told": at }) as CSSProperties;
 
-export function FightResult(): ReactElement {
-  useLocale();
-  const { view, next } = useBattlegrounds();
-  const result = lastResult(view);
-  const damage = result === undefined ? null : damageLine(result);
+function Tier({ tier }: { tier: number }): ReactElement {
   return (
-    <div className="bg-between" data-testid={bgTestid.fight} data-outcome={result?.outcome}>
-      <Standings view={view} />
-      <div className="bg-between__card">
-        <PageTitle>{result === undefined ? t("No fight this round") : headline(result)}</PageTitle>
-        {result !== undefined && (
-          <p>
-            {result.foe.ghost
-              ? t("Against a copy of {name}'s warband", { name: seatName(view, result.foe.seat) })
-              : t("Against {name}", { name: seatName(view, result.foe.seat) })}
-          </p>
-        )}
-        {damage !== null && <p>{damage}</p>}
-        <button type="button" className="button-primary" data-testid={bgTestid.next} onClick={next}>
-          {t("Continue")}
-        </button>
-      </div>
+    <span className="bg-sum__tier">
+      <Icon name="star" size="xs" />
+      {formatNumber(tier)}
+    </span>
+  );
+}
+
+/** The winner's tavern tier and each survivor's, in the crate's order, into the damage. */
+function Sum({ fight, parts }: { fight: BgFightView; parts: BgDamageParts }): ReactElement {
+  const { result, damage } = fight;
+  const survivors = result.winner === "draw" ? [] : result.survivors[result.winner];
+  const end = parts.survivors.length + 1;
+  return (
+    <div className="bg-sum" data-testid={bgTestid.sum}>
+      <ul>
+        <li style={told(0)} data-part={parts.tier}>
+          <span className="bg-sum__tavern">{t("Tavern")}</span>
+          <Tier tier={parts.tier} />
+        </li>
+        {parts.survivors.map((tier, index) => {
+          const def = CATALOG[survivors[index]?.card ?? ""];
+          return (
+            <li key={index} style={told(index + 1)} data-part={tier}>
+              <span className="bg-portrait" aria-hidden="true">
+                {def !== undefined && <CardArt defId={def.id} radiant={false} tags={def.tags} type={def.type} shape="oval" name={def.name} />}
+              </span>
+              <span className="bg-heard">{def === undefined ? "" : readerName(def)}</span>
+              <Tier tier={tier} />
+            </li>
+          );
+        })}
+      </ul>
+      <p className="bg-sum__damage" style={told(end)}>
+        <span className="bg-heard">{t("Damage")}</span>
+        <strong data-testid={bgTestid.damage}>{formatNumber(damage)}</strong>
+        {parts.cap !== undefined && <span className="bg-sum__cap">{t("At most {damage} this round", { damage: formatNumber(parts.cap) })}</span>}
+      </p>
     </div>
   );
 }
 
-export function FinalPlace({ onAgain }: { onAgain?: () => void }): ReactElement {
-  useLocale();
-  const { view } = useBattlegrounds();
-  const own = view.seats[view.seat];
+/** The hero who takes it, before and after. */
+function Hit({ view, seat, left, at }: { view: BgView; seat: number; left: NonNullable<BgDamageParts["left"]>; at: number }): ReactElement {
+  const own = view.seats[seat];
+  const words = ({ health, armor }: { health: number; armor: number }): string =>
+    t("{health} Health, {armor} Armor", { health: formatNumber(health), armor: formatNumber(armor) });
+  const figure = ({ health, armor }: { health: number; armor: number }): string =>
+    armor > 0 ? `${formatNumber(health)}+${formatNumber(armor)}` : formatNumber(health);
   return (
-    <div className="bg-between" data-testid={bgTestid.place}>
+    <div className="bg-hit" style={told(at)} data-testid={bgTestid.hit} data-out={left.health <= 0 ? "true" : undefined}>
+      <HeroPortrait hero={own?.hero} />
+      <span className="bg-heard">{`${seatName(view, seat)}. ${words(left)}`}</span>
+      <span className="bg-hit__health" aria-hidden="true">
+        {own !== undefined && <s>{figure(own)}</s>} <strong>{figure(left)}</strong>
+      </span>
+    </div>
+  );
+}
+
+type FightResultProps = {
+  /** All of it at once, for one who skipped to it. */
+  whole: boolean;
+  /** The host knows it has been seen, and waits for the others. */
+  sent: boolean;
+  onSeen: () => void;
+};
+
+export function FightResult({ whole, sent, onSeen }: FightResultProps): ReactElement {
+  useLocale();
+  const { view, fight } = useBattlegrounds();
+  const go = useRef<HTMLButtonElement>(null);
+  // Skip and the board went with the keyboard's place on them.
+  useEffect(() => {
+    go.current?.focus({ preventScroll: true });
+  }, []);
+  const outcome = fight === null ? undefined : outcomeOf(fight);
+  const parts = fight?.parts;
+  const loser = fight === null || outcome === "tied" ? undefined : outcome === "lost" ? view.seat : fight.foe.seat;
+  const end = (parts?.survivors.length ?? 0) + 2;
+  return (
+    <div className="bg-between" data-testid={bgTestid.fight} data-outcome={outcome} data-whole={whole ? "true" : undefined}>
       <Standings view={view} />
       <div className="bg-between__card">
-        <HeroPortrait hero={own?.hero} />
-        <PageTitle>{t("Place {place} of {count}", { place: formatNumber(own?.place ?? 1), count: formatNumber(view.seats.length) })}</PageTitle>
-        {onAgain !== undefined && (
-          <button type="button" className="button-primary" data-testid={bgTestid.again} onClick={onAgain}>
-            {t("New game")}
+        <PageTitle>{outcome === undefined ? t("No fight this round") : headline(outcome)}</PageTitle>
+        {fight !== null && outcome !== undefined && (
+          <>
+            <p>{t("Against {name}", { name: foeName(view, fight.foe) })}</p>
+            {parts !== undefined && <Sum fight={fight} parts={parts} />}
+            {parts?.left !== undefined && loser !== undefined && <Hit view={view} seat={loser} left={parts.left} at={end} />}
+            <p className="bg-between__line" style={told(end)}>
+              {damageLine(fight, outcome)}
+            </p>
+          </>
+        )}
+        {sent ? (
+          <p role="status">{t("Waiting for the others")}</p>
+        ) : (
+          <button ref={go} type="button" className="button-primary" data-testid={bgTestid.next} onClick={onSeen}>
+            {t("Continue")}
           </button>
         )}
       </div>

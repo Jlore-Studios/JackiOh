@@ -111,7 +111,7 @@ const CONNECTION_TESTIDS: ConnectionLineTestids = {
 
 export type MatchRouteProps = {
   matchId: string;
-  /** The bearer token the gate already resolved; this route never reads storage itself. */
+  /** The bearer token the gate already resolved; its replay's pages read the session's own (R194). */
   token: string;
   /** Test seam, passed straight to `net.ts`. Unused in the app. */
   socketFactory?: SocketFactory;
@@ -480,7 +480,7 @@ export default function MatchRoute({ matchId, token, socketFactory }: MatchRoute
         />
         <OpenedReplay
           key={watching.share ? "share" : "watch"}
-          load={() => openOnlineMatchReplay(token, matchId)}
+          load={() => openOnlineMatchReplay(matchId)}
           start={watching.share ? "last" : "first"}
           shareOnOpen={watching.share}
           {...(opponentName === undefined ? {} : { opponentLabel: opponentName })}

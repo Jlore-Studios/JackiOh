@@ -885,6 +885,54 @@ async fn r8359003_a_queued_player_in_a_friends_battle_waits_no_more() {
     assert_eq!(battle_id(&queue(&app, &ada).await), id);
 }
 
+/// A leave sent once `who`'s battle is made, before they ask again: refused, and the next ask names the battle.
+async fn refused_then_named(app: &Arc<App>, who: &Account, battle: &str) {
+    let refusal = api_expect(409, app, "DELETE", QUEUE, &who.token, Value::Null).await;
+    assert_eq!(refusal["error"]["code"], "conflict", "{refusal}");
+    assert_eq!(battle_id(&queue(app, who).await), battle);
+}
+
+// #9487, state 42 (RB16).
+#[tokio::test]
+async fn r9487000_leaving_once_paired_is_refused_and_the_next_ask_names_the_battle() {
+    let (app, ada, bea) = arena(4).await;
+    let id = rated_battle(&app, &ada, &bea).await;
+    refused_then_named(&app, &ada, &id).await;
+}
+
+#[tokio::test]
+async fn r9487000_leaving_a_simulated_opponents_battle_is_refused() {
+    let (app, ada, _) = arena(4).await;
+    let id = ghost_battle(&app, &ada).await;
+    refused_then_named(&app, &ada, &id).await;
+}
+
+#[tokio::test]
+async fn r9487000_leaving_once_a_friends_battle_is_on_is_refused() {
+    let (app, ada, bea) = arena(4).await;
+    assert_eq!(queue(&app, &ada).await["state"], "waiting");
+    let id = friends_battle(&app, &bea, &ada).await;
+    refused_then_named(&app, &ada, &id).await;
+}
+
+#[tokio::test]
+async fn r9487000_a_struck_out_player_searching_again_may_leave() {
+    let (app, ada, bea) = arena(8).await;
+    let id = ghost_battle(&app, &ada).await;
+    let ghost = Ghost {
+        name: "Ghosty".to_string(),
+        rating: 1000.0,
+        timeline: vec![GhostAnswer { ms: 200_000, solved: true }],
+    };
+    fake_lock(&app).await.tables.puzzles.battles[0].b = Rival::Ghost(ghost);
+    begin(&app, &id).await;
+    strike_out(&app, &ada, &id).await;
+    assert_eq!(read(&app, &ada, &id).await["state"], "playing", "the battle is still on");
+    assert_eq!(queue(&app, &ada).await["state"], "waiting");
+    api_expect(204, &app, "DELETE", QUEUE, &ada.token, Value::Null).await;
+    assert_eq!(queue(&app, &bea).await["state"], "waiting", "Ada left");
+}
+
 // #8870, state 42 (RB9), unspecified: struck out against a simulated opponent, a player is free to start a second
 // rated battle, which may settle first. R8359004 rates each side "from before it" and does not say which rating
 // that is then; each battle is rated from the one its player holds as it settles.
