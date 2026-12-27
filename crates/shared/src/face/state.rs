@@ -9,7 +9,7 @@ use jackioh_engine::wire::{
     CardType, Enchantment, QuestOpenView, QuestStageState, QuestStageView, QuestView, Rarity,
 };
 
-use super::chinese::{created_word, type_word};
+use super::chinese::type_word;
 use crate::config::TEMPORARY_LAST_COUNT;
 
 use super::tuning::verdict_word;
@@ -43,6 +43,13 @@ const DORMANT_WORDS: &str =
 /// R1839001: the last countdown turn.
 const DORMANT_NEXT_TURN_WORDS: &str =
     "Dormant: it awakens at the start of its controller's next turn; until then nothing reaches it";
+
+/// R9534001: made during the game. One glyph, as every note's is: the word ran into the words beside it.
+const CREATED_GLYPH: &str = "+";
+/// R9534001: a card's old version.
+const PAST_GLYPH: &str = "\u{21BA}\u{FE0E}";
+/// R9534001
+const PAST_WORDS: &str = "Past card: as it was in {version}";
 
 pub fn brittle_words(words: Words, count: i32) -> String {
     words.say_with("Brittle {n}: crumbles at 0", &[("n", count.to_string())])
@@ -281,6 +288,8 @@ pub struct BadgeFacts<'a> {
     pub created: bool,
     /// R8748000: its maker's name, in the face's language.
     pub maker: Option<&'a str>,
+    /// R9534001: the version a past card is.
+    pub past: Option<&'a str>,
     pub evolved: bool,
 }
 
@@ -458,27 +467,33 @@ pub fn state_badges(facts: &BadgeFacts<'_>) -> Vec<StateBadge> {
             ]),
         });
     }
+    // R8748000: a card shown in Chinese (R1301) says how it came to be in Chinese to any reader.
+    let words = if facts.chinese {
+        Words::new(Locale::ZhCn)
+    } else {
+        words
+    };
     // MD-B6, R943: a Created card; R2647000: only the inspect notes list it.
     if facts.created {
-        // R8748000: a card shown in Chinese (R1301) says this in Chinese to any reader.
-        let words = if facts.chinese {
-            Words::new(Locale::ZhCn)
-        } else {
-            words
-        };
         badges.push(StateBadge {
             kind: StateBadgeKind::Created,
-            text: Some(if facts.chinese {
-                created_word().to_string()
-            } else {
-                "Created".to_string()
-            }),
+            text: Some(CREATED_GLYPH.to_string()),
             icon: None,
             words: match facts.maker {
                 Some(name) => words.say_with("Created by {name}", &[("name", name.to_string())]),
                 None => words.say("Created: made during the game"),
             },
             data: data(&[("data-created", "true".to_string())]),
+        });
+    }
+    // R9534001: under it, in the same notes alone: the face's name already ends with the version.
+    if let Some(version) = facts.past {
+        badges.push(StateBadge {
+            kind: StateBadgeKind::Past,
+            text: Some(PAST_GLYPH.to_string()),
+            icon: None,
+            words: words.say_with(PAST_WORDS, &[("version", version.to_string())]),
+            data: data(&[("data-past", version.to_string())]),
         });
     }
     badges
