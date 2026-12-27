@@ -73,3 +73,4 @@
 {"date":"2026-12-27","run":52089703980,"commit":"27ed0ead3a24d31e578351c4fd96ecb5b3b3e5d9","halves":"gating","gating":"passed","findings":null,"oldest_days":null}
 {"date":"2026-12-27","run":52122976088,"commit":"27ed0ead3a24d31e578351c4fd96ecb5b3b3e5d9","halves":"report-only","gating":"not run","findings":19,"oldest_days":2}
 {"date":"2026-12-27","run":52132659216,"commit":"c80efaa2e10fd29e962cff279415ed79f231eef2","halves":"gating","gating":"passed","findings":null,"oldest_days":null}
+{"date":"2026-12-27","run":52176854321,"commit":"ec25c41b847058275d934ad5505d04341ec9e528","halves":"gating","gating":"failed","findings":null,"oldest_days":null}
