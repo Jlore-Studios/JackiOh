@@ -37480,6 +37480,19 @@
         "why": "Line 2 (the AI): the change alters the practice AI's beam search and evaluation in crates/ai/src/ (search.rs, simulate.rs, evaluate.rs, price_auras.rs)"
       },
       "failures": 0,
+      "file_wait": {
+        "behind": [
+          9490,
+          9484
+        ],
+        "building": [],
+        "ends": "2026-12-27T15:23:35Z",
+        "paths": [
+          "crates/ai/src/config.rs",
+          "crates/scans/tests/acceptance.rs"
+        ],
+        "since": "2026-12-27T13:23:35Z"
+      },
       "forced": false,
       "handoff": {
         "at": "2026-12-27T12:56:14Z",
