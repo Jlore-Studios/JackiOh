@@ -34632,6 +34632,9 @@
       "requested_by": "jgoetzmann-bot",
       "stop_requested": false,
       "suggestion": true
+    },
+    "9507": {
+      "suggestion": true
     }
   },
   "labels_synced": "b38e7fc47aa2afbe",
@@ -61079,13 +61082,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-09T18:08:41Z",
-        "number": 6241,
-        "title": "Patch: the daily scene and Alt art component specs read each set's pass and counts from the module the per-pull-request art tests hold, as set-scenes now does",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-12-09T18:07:11Z",
         "number": 6239,
         "title": "Patch: the ladder bots are calibrated again now that the AI deals itself Stinkyscape++",
@@ -62475,6 +62471,13 @@
         "at": "2026-12-27T03:04:07Z",
         "number": 9506,
         "title": "Patch: the site opens on the screen you asked for, and the home page's buttons stay put while it loads",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-27T03:04:15Z",
+        "number": 9507,
+        "title": "Patch: on a phone, a co-op match's concede offer and its answer button fit on the screen",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
