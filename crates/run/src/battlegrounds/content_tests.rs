@@ -519,33 +519,33 @@ fn a_buff_and_a_keyword_the_shop_gave_reach_the_fight() {
 }
 
 #[test]
-fn r9253003_the_monster_list_is_the_contents() {
+fn r9253003_the_beast_list_is_the_contents() {
     let content = content();
-    let monsters = content
+    let beasts = content
         .units
         .values()
-        .filter(|unit| unit.tribes.contains(&BgTribe::Monster));
-    let mut defs: Vec<&str> = monsters.map(|unit| unit.def.as_str()).collect();
+        .filter(|unit| unit.tribes.contains(&BgTribe::Beast));
+    let mut defs: Vec<&str> = beasts.map(|unit| unit.def.as_str()).collect();
     defs.sort_unstable();
-    let mut listed = jackioh_cards::battlegrounds_monsters::MONSTERS.to_vec();
+    let mut listed = jackioh_cards::battlegrounds_beasts::BEASTS.to_vec();
     listed.sort_unstable();
     assert_eq!(listed, defs);
 }
 
-/// The Fleet and Monster Units of `docs/battlegrounds-content.md`, in its order.
+/// The Fleet and Beast Units of `docs/battlegrounds-content.md`, in its order.
 const FLEET: &str = "More Padding, Ultralight Chassis, Shield Booster, Felinor Containment Chamber, Spacemine, \
     Flaming Rounds, Shield Amplifier, Stratos, Servo Surge, Ultra Capacitor, Hull Booster, RR-5000, \
     Reality Stabilizer, Overdrive Module, Starport, Starfleet Commander, Trila 3, Paragon mk2, Splicing Matrix, \
     Paragon-X, Salvage Tug, Keel Layer";
-const MONSTERS: &str = "A Wee Whelp, Jewelosco Scarab, Sheeople, Boulder Fist Ogre, Space Invader, Lone Drifter, \
+const BEASTS: &str = "A Wee Whelp, Jewelosco Scarab, Sheeople, Boulder Fist Ogre, Space Invader, Lone Drifter, \
     Corpse Eater, Vicious Fledgeling, Direwolf, Moths to the Flame, The Propagation's Wasp, Rampaging Rhino, \
     Recessive Replicators, Gargantuar, Krul, Carnivorous Cube, Twin Tyrant, Mulch Muncher, High Evolutionary, \
     Blackclaw, Litter Runt, Alpha's Understudy, Apex Committee";
 
 #[test]
-fn every_fleet_and_monster_unit_of_the_brief_is_here() {
+fn every_fleet_and_beast_unit_of_the_brief_is_here() {
     let content = content();
-    for (tribe, brief) in [(BgTribe::Fleet, FLEET), (BgTribe::Monster, MONSTERS)] {
+    for (tribe, brief) in [(BgTribe::Fleet, FLEET), (BgTribe::Beast, BEASTS)] {
         let here: BTreeSet<&str> = content
             .units
             .values()

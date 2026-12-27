@@ -61,8 +61,8 @@ pub mod ky_test_bank;
 /// Stinkyscape #4.2 KY's Last Exam's problem bank (R1870002).
 pub mod ky_last_exam_bank;
 
-/// R9253003: the Monsters of the Battlegrounds mode, by card.
-pub mod battlegrounds_monsters;
+/// R9253003: the Beasts of the Battlegrounds mode, by card.
+pub mod battlegrounds_beasts;
 
 pub mod census;
 

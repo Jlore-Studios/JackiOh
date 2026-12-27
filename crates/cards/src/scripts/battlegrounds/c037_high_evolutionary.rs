@@ -4,7 +4,7 @@
 
 use jackioh_engine::prelude::*;
 
-use crate::battlegrounds_monsters::monsters_of;
+use crate::battlegrounds_beasts::beasts_of;
 use crate::first_time::{first_time, first_time_preview};
 
 pub const ID: &str = "battlegrounds-037";
@@ -16,7 +16,7 @@ fn evolutionary(times: i32) -> Script {
     let more = move |gained: i32| (times - 1) * gained.max(0);
     Script {
         start_of_turn: Some(hook(move |ctx| {
-            let gains = monsters_of(&*ctx.state, ctx.controller)
+            let gains = beasts_of(&*ctx.state, ctx.controller)
                 .into_iter()
                 .map(|unit| (&unit.id, more(unit.buffs.attack), more(unit.buffs.health)))
                 .filter(|(_, attack, health)| (*attack, *health) != (0, 0))
@@ -61,7 +61,7 @@ mod tests {
     }
 
     #[test]
-    fn base_doubles_what_your_monsters_gained() {
+    fn base_doubles_what_your_beasts_gained() {
         assert_eq!(gained(false), [(6, 2), (6, 2), (3, 1)]);
     }
 

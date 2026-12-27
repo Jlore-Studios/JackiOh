@@ -27,7 +27,7 @@ const CARDS = Object.keys(CATALOG).filter((id) => CATALOG[id]?.token !== true &&
  * held Puzzle Box set (#8363) added its 16, each with its table entry too (R8363000), 1515 before its four that hurt
  * their own side (#9269), 1519 before the held Battlegrounds set's two new Humans and Felinors (#9251), 1521
  * before its two new Plagiarized Units and two tribeless ones (#9252), and 1525 before its five new Fleet and
- * Monster cards (#9253).
+ * Beast cards (#9253).
  */
 const NON_TOKEN_CARDS = 1530;
 

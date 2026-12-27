@@ -25,7 +25,7 @@ pub enum BgTribe {
     Felinor,
     Plagiarized,
     Fleet,
-    Monster,
+    Beast,
 }
 
 pub const BG_TRIBES: [BgTribe; 5] = [
@@ -33,7 +33,7 @@ pub const BG_TRIBES: [BgTribe; 5] = [
     BgTribe::Felinor,
     BgTribe::Plagiarized,
     BgTribe::Fleet,
-    BgTribe::Monster,
+    BgTribe::Beast,
 ];
 
 impl BgTribe {
@@ -43,7 +43,7 @@ impl BgTribe {
             BgTribe::Human => Some(Tag::Human),
             BgTribe::Felinor => Some(Tag::Felinor),
             BgTribe::Plagiarized => Some(Tag::Plagiarized),
-            BgTribe::Fleet | BgTribe::Monster => None,
+            BgTribe::Fleet | BgTribe::Beast => None,
         }
     }
 }
@@ -815,7 +815,7 @@ pub(super) const UNIT_FILES: [&str; 6] = [
     include_str!("content/units/felinor.json"),
     include_str!("content/units/plagiarized.json"),
     include_str!("content/units/fleet.json"),
-    include_str!("content/units/monster.json"),
+    include_str!("content/units/beast.json"),
     include_str!("content/units/tribeless.json"),
 ];
 pub(super) const BACKROW_FILE: &str = include_str!("content/backrow.json");

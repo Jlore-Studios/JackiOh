@@ -103,7 +103,7 @@ Every number is a constant of `crates/run/src/config.rs`. Those that set the gam
 ### 18.3 Units, tribes and Radiant copies
 
 - **A Unit's entry** is content over a card of the catalog: its tier, tribes, Attack, Health, text and shop rules. In combat it is that card, with its own script and the entry's numbers, which hold however it comes to stand there ([[R9251000]]). A card whose combat text changes for the mode, and a card made for it, is a card of the Battlegrounds set, which nothing of the card game reaches ([[R9249052]]).
-- **Tribes**: Human, Felinor, Plagiarized, Fleet and Monster, the same five in every game. A Unit may have several, all or none. The last two are the mode's own. A Unit has its tribes in combat too ([[R9251001]], [[R9253003]]).
+- **Tribes**: Human, Felinor, Plagiarized, Fleet and Beast, the same five in every game. A Unit may have several, all or none. The last two are the mode's own. A Unit has its tribes in combat too ([[R9251001]], [[R9253003]]).
 - **Lanes** are the card game's five ([[§3]]). In the shop a Unit moves between them freely. Each takes one: no Unit of the mode is GIGA ([[R9251002]]).
 - **A Radiant copy** ([[R9249002]]) is made of `BG_FUSE_COPIES` copies of a Unit across hand and board, at once. Its base numbers are `BG_RADIANT_FACTOR` times the entry's, it wears the card's Radiant face, and it keeps everything the copies gained for good. It goes to the hand. Playing it gives a find of `BG_FIND_OPTIONS` Units of the tier above the player's own when it was made, `BG_TIER_MAX` at most. A Radiant copy never fuses. A shop's Unit that would complete a set says so ([[R9260000]]).
 - **Shop rules** are data: when (a Cry, a sale, a purchase, the start and end of the shop, and so on) and what (from one vocabulary of effects). Units, tavern spells, hero powers and augments share both. In a Battlegrounds text "start of turn" is the shop's start and "end of turn" its close ([[R9249004]]).
@@ -174,7 +174,7 @@ A player sees all of their own seat, but for a Trap an effect armed in secret. O
 - The rules, the combat, a first pool of cards, a plain bot and `cargo jackioh battlegrounds sim` (issue #9249).
 - The Humans and Felinors (issue #9251).
 - The Plagiarized Units, the Units of no tribe, and Equip (issue #9252), but for Tatches the Totem, which counts as every tribe.
-- The Fleet and the Monsters, and the Starship in combat (issue #9253).
+- The Fleet and the Beasts, and the Starship in combat (issue #9253).
 - The bots of [[§18.11]] (issue #9250).
 - The live lobby on the server (issue #9256): its clocks ([[R9256000]]), its socket ([[R9256004]]), its restarts ([[R9256002]], [[R9256003]]) and a person's one game ([[R9256005]]). A developer can start one with seven bots.
 - Custom lobbies on the server (issue #9258): a host, 2 to 8 seats of people and bots, a pace and invites ([[R9258000]]), and a start that gives the lobby back after the game ([[R9258003]]). They count for nothing ([[R9258004]]), and `BG_LIVE_GAMES_MAX` caps the live games of every kind ([[R9258005]]). No screen opens one yet.

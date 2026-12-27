@@ -3,7 +3,7 @@
 
 use jackioh_engine::prelude::*;
 
-use crate::battlegrounds_monsters::is_monster;
+use crate::battlegrounds_beasts::is_beast;
 
 pub const ID: &str = "battlegrounds-033";
 
@@ -13,7 +13,7 @@ fn feed() -> TriggerDef {
             return Vec::new();
         };
         let me = ctx.self_.as_ref().is_some_and(|me| me.id == *instance_id);
-        if me || *controller != ctx.controller || !is_monster(def_id) {
+        if me || *controller != ctx.controller || !is_beast(def_id) {
             return Vec::new();
         }
         let gain = param(&*ctx, "buff");
@@ -52,7 +52,7 @@ mod tests {
     }
 
     #[test]
-    fn base_a_friendly_monsters_death_gives_2_2() {
+    fn base_a_friendly_beasts_death_gives_2_2() {
         assert_eq!(fed(false, P1, SHEEP), (2, 2));
     }
 
@@ -62,7 +62,7 @@ mod tests {
     }
 
     #[test]
-    fn r9253003_an_enemy_monster_or_a_friendly_human_gives_nothing() {
+    fn r9253003_an_enemy_beast_or_a_friendly_human_gives_nothing() {
         assert_eq!(fed(false, P2, SHEEP), (0, 0));
         assert_eq!(fed(false, P1, HUMAN), (0, 0));
     }
