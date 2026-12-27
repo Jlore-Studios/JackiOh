@@ -36069,12 +36069,13 @@
       "merge_owner": "claude-8",
       "merged": true,
       "pending_request": false,
-      "provider": "claude-8",
+      "provider": "claude-7",
       "queued_at": "2026-12-27T06:40:00Z",
-      "run_id": "52070367686",
+      "run_id": "pending:843208fe-1798356424",
       "runs_on": "ubuntu-latest",
+      "spot_check": true,
       "spot_check_n": 1635,
-      "started_at": "2026-12-27T06:42:00Z",
+      "started_at": "2026-12-27T07:27:38Z",
       "stop_requested": false,
       "taken_asks": [],
       "votes": {
@@ -36402,9 +36403,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-27T07:25:05Z",
+    "at": "2026-12-27T07:27:38Z",
     "url": "",
-    "what": "review #9546 on claude-8"
+    "what": "spot-check #9543 on claude-7"
   },
   "last_sweep": {
     "at": "2026-12-27T07:19:16Z",
@@ -62809,7 +62810,15 @@
         "n": 1635,
         "pr": 9543,
         "queued_at": "2026-12-27T07:13:48Z",
+        "reviewer": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-7",
+          "tier": "strong"
+        },
+        "run_id": "pending:843208fe-1798356424",
         "sha": "eb1317970e3226df738d1ee341e2eb551e8c04dd",
+        "started_at": "2026-12-27T07:27:38Z",
         "status": "queued",
         "title": "Patch: the game loads on a slow connection, instead of giving up after 10 seconds every time",
         "tries": 0
