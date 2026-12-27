@@ -33049,9 +33049,7 @@
       "stop_requested": false,
       "stopped_at": "2026-12-27T16:14:05Z",
       "stopped_by": "squishy-squooby",
-      "taken_asks": [
-        "c:8124955059"
-      ],
+      "taken_asks": [],
       "verdict_rounds": 4,
       "votes": {
         "approvals": [],
