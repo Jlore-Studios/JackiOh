@@ -337,7 +337,9 @@ A kept answer carries the time its read finished (R3206000): one younger than `R
 (`net/readCache.ts`, 45 s) is *fresh*, and `keptGet` returns it and sends no read behind it. The gate skips its
 `/api/auth/me` read the same way (`freshRead`, for an active account that owes nothing; the renewal timer and the
 401 path are as they were), and the wallet pill reads through `getWallet`, so a navigation inside the window sends
-nothing. An older answer is drawn and read again as above. A fold of a write's answer keeps the age it found,
+nothing. An older answer is drawn and read again as above. The leaderboard's is never fresh (R9581000):
+`getLeaderboard` keeps each ladder's answer and ends its freshness, so every visit draws it and reads again, since
+the server's page is already up to its own window old. A fold of a write's answer keeps the age it found,
 `expireRead` ends freshness and keeps the value (a quest falling due), and a gate or a poll that only finished a
 read keeps it with `keepRead`, which is no write. `apiRequest` shares a `GET` of one path and token while it is out
 (one fetch, on its own controller that the last caller to abort aborts); a write is never shared. `writeEpoch`
