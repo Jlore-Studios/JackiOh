@@ -22,10 +22,10 @@ use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
 use indexmap::IndexMap;
-use jackioh_engine::config::{REPLAY_CHECKPOINT_EVERY, REPLAY_PAGE_STEPS};
+use jackioh_engine::config::REPLAY_PAGE_STEPS;
 use jackioh_engine::{
-    Action, DEFAULT_PORTRAIT, GameOverReason, PerPlayer, PlayerId, PortraitId, ReplayCheckpoints, ReplayOpen,
-    ReplayRecord, ReplayRefusal, ReplayStep, Winner,
+    Action, DEFAULT_PORTRAIT, GameOverReason, PerPlayer, PlayerId, PortraitId, ReplayOpen, ReplayRecord,
+    ReplayRefusal, ReplayStep, Winner,
 };
 use serde::Serialize;
 use serde_json::json;
@@ -437,38 +437,6 @@ fn known_refusal(app: &App, listed: &ReplayListRow, now: i64) -> Option<ReplayRe
     }
 }
 
-/// R677: the seat the account that began in `home` plays at step `from`, and for how many steps (up to
-/// `count`) it keeps playing it, so a page never spans a Glitch's swap. Read off the states as
-/// `replay_page` reads them, from the kept state at or before `from`.
-pub(crate) fn seat_run(
-    pinned: Pinned,
-    checkpoints: &ReplayCheckpoints,
-    home: PlayerId,
-    from: usize,
-    count: usize,
-) -> (PlayerId, usize) {
-    let end = (from + count).min(checkpoints.accepted.len() + 1);
-    let mut at = from - from % REPLAY_CHECKPOINT_EVERY;
-    let Some(mut state) = checkpoints.states.get(at / REPLAY_CHECKPOINT_EVERY).cloned() else {
-        return (home, 1);
-    };
-    while at < from {
-        state = engine::reduce(pinned, &state, &checkpoints.accepted[at]).state;
-        at += 1;
-    }
-    let seat = engine::seat_played_by(&state, home);
-    let mut run = 1;
-    while at + 1 < end {
-        state = engine::reduce(pinned, &state, &checkpoints.accepted[at]).state;
-        at += 1;
-        if engine::seat_played_by(&state, home) != seat {
-            break;
-        }
-        run += 1;
-    }
-    (seat, run)
-}
-
 fn home_seat(players: &(String, String), profile_id: &str) -> PlayerId {
     if players.0 == profile_id {
         PlayerId::P1
@@ -672,14 +640,7 @@ pub(crate) async fn seat_page(
     if from >= total {
         return Err(bad_request(format!("no step {from}: this replay has {total}")));
     }
-    let (seat, run) = seat_run(
-        Pinned::of_checkpoints(checkpoints),
-        checkpoints,
-        home_of(&replay.row.players),
-        from,
-        count.min(REPLAY_PAGE_STEPS),
-    );
-    let page = engine::replay_page(checkpoints, seat, from, run);
+    let page = engine::replay_page_from_home(checkpoints, home_of(&replay.row.players), from, count);
     let loadouts = replay
         .row
         .loadouts
