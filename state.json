@@ -63707,6 +63707,10 @@
       "9571": {
         "at": "2026-12-27T10:10:44Z",
         "why": "Confirmed: a Lock is priced only by the coming turn's lost plays (evaluate.rs:2028), so early Locks count 0. It names R5353000 and what changed: #8341 made Memory Leak's Lock an Activate. Measure the weight, start low, and do enemy unit zones first; own-side Locks can wait."
+      },
+      "9572": {
+        "at": "2026-12-27T10:10:47Z",
+        "why": "Confirmed: discount_played (search.rs:95, :99) and played_added_score (simulate.rs:869) compare raw ids while clear_played (:117) reads identity_of, against R9157000. Check a fused card's prompt id first, and the raw resume ids at evaluate.rs:2208 and :5600, so no list is left."
       }
     },
     "auto_approved": [
