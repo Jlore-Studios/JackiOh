@@ -35108,8 +35108,10 @@
     "what": "suggestions (server) on claude-8"
   },
   "last_sweep": {
-    "at": "2026-12-27T04:43:06Z",
-    "notes": [],
+    "at": "2026-12-27T04:50:14Z",
+    "notes": [
+      "#9501 is held for `claude-1` until 23:00 (5-hour usage is 95%, too close to its 100% cap to start a long run (it starts under 90%))"
+    ],
     "since": "2026-09-30T11:21:05Z"
   },
   "loop_deliveries": {
@@ -35825,7 +35827,7 @@
     "52057348553": "2026-12-27T04:33:31Z",
     "52059138769": "2026-12-27T04:51:33Z"
   },
-  "loop_tick": "2026-12-27T04:43:06Z",
+  "loop_tick": "2026-12-27T04:50:14Z",
   "machine_disk": {
     "issue": null,
     "reading": {
