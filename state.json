@@ -37300,6 +37300,9 @@
       "requested_by": "jgoetzmann-bot",
       "stop_requested": false,
       "suggestion": true
+    },
+    "9571": {
+      "suggestion": true
     }
   },
   "labels_synced": "b38e7fc47aa2afbe",
@@ -63778,13 +63781,6 @@
     ],
     "decided": [
       {
-        "at": "2026-11-23T22:57:04Z",
-        "number": 4637,
-        "title": "Patch: the fuzz gate fails a wave that leaves too many dealt cards unplayed",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-11-23T19:38:30Z",
         "number": 4613,
         "title": "Patch: the daily pair, era, run and gate sweeps name the unit they stall on, as the fuzz waves do",
@@ -65174,6 +65170,13 @@
         "at": "2026-12-27T10:10:50Z",
         "number": 9570,
         "title": "Patch: the AI stops spending removal on a Unit Frozen forever, and Tributes its own first",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-27T10:10:56Z",
+        "number": 9571,
+        "title": "Patch: the AI counts a Lock that lasts the rest of the game, so it uses Memory Leak's free Lock from the start",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
