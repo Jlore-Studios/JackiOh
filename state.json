@@ -35295,6 +35295,13 @@
     "9524": {
       "action": "build",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-27T06:07:17Z",
+        "difficulty": "medium",
+        "provider": "claude-7",
+        "tier": "strong",
+        "why": "No hard line holds: presentation-only CSS in two sheets plus two test files, with no engine, AI, cross-crate or migration work"
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
