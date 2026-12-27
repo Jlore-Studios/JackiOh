@@ -32976,7 +32976,7 @@
       "stop_requested": false
     },
     "9484": {
-      "action": "review",
+      "action": "revise",
       "asks": [],
       "audit_tier": "strong",
       "audit_waits": "1f23f04fe257a88c48f953d3ebcae27a041d2425",
@@ -33015,7 +33015,7 @@
           "where": "crates/server/tests/store/migrations_pinned.rs:148"
         }
       ],
-      "live": "reviewing",
+      "live": "revising",
       "merge_owner": "claude-7",
       "pending_request": false,
       "provider": "claude-8",
@@ -33025,7 +33025,7 @@
       "review_floor": "",
       "review_notes": "",
       "round_tier": "strong",
-      "run_id": "52137518122",
+      "run_id": "pending:223df9b7-1798389268",
       "runs_on": "ubuntu-latest",
       "session": {
         "action": "revise",
@@ -33045,7 +33045,7 @@
         "run": "52113162299"
       },
       "source": "cross-review",
-      "started_at": "2026-12-27T16:26:48Z",
+      "started_at": "2026-12-27T16:35:06Z",
       "stop_requested": false,
       "stopped_at": "2026-12-27T16:14:05Z",
       "stopped_by": "squishy-squooby",
@@ -41129,9 +41129,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-27T16:32:35Z",
+    "at": "2026-12-27T16:35:06Z",
     "url": "",
-    "what": "review #9660 on claude-3"
+    "what": "revise #9484 on claude-8"
   },
   "last_sweep": {
     "at": "2026-12-27T16:24:28Z",
