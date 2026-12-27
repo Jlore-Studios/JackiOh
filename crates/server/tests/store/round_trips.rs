@@ -251,8 +251,10 @@ async fn pins_a_one_row_authenticated_read() {
 /// and the release ping. Before #6128, 9: the read began as the viewer and every statement in it reads as
 /// nobody, so the standings read sent the session statement again. R7862005: while the Bot API is live, one
 /// more, the tokens' standings select (`bot_people_standings`); with no token on the ladder, the read of
-/// their owners' usernames is skipped.
+/// their owners' usernames is skipped. R9581000: a read the server has kept costs the caller lookup alone.
 const LEADERBOARD_ROUND_TRIPS: usize = 8 + if BOT_API_LIVE { 1 } else { 0 };
+/// The caller lookup's alone.
+const KEPT_LEADERBOARD_ROUND_TRIPS: usize = 4;
 
 #[tokio::test]
 async fn pins_the_leaderboard_read() {
@@ -263,13 +265,18 @@ async fn pins_the_leaderboard_read() {
     let app = app_over(&pool).await;
     let (_, token) = active_user(&admin, &app).await;
 
-    // The first request opens the connection and prepares the statements.
+    // The first request opens the connection and prepares the statements. It reads the other ladder, whose
+    // statements are the same, so the one measured below is not kept yet (R9581000).
     assert_eq!(get(&app, "/api/leaderboard", &token).await.0, 200);
     settle(&pool).await;
     let ready = proxy.ready();
-    assert_eq!(get(&app, "/api/leaderboard", &token).await.0, 200);
+    assert_eq!(get(&app, "/api/leaderboard?ladder=random", &token).await.0, 200);
     settle(&pool).await;
     assert_eq!(proxy.ready() - ready, LEADERBOARD_ROUND_TRIPS);
+    let ready = proxy.ready();
+    assert_eq!(get(&app, "/api/leaderboard?ladder=random", &token).await.0, 200);
+    settle(&pool).await;
+    assert_eq!(proxy.ready() - ready, KEPT_LEADERBOARD_ROUND_TRIPS);
     pool.close().await;
     admin.close().await;
 }
