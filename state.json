@@ -38403,7 +38403,7 @@
       "verdict_rounds": 2
     },
     "9589": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
       "failures": 0,
       "file_wait": {
@@ -38437,32 +38437,24 @@
         "reason": "planned on opus",
         "trail": "- Bash: {\"command\": \"cd apps/web/src; cat practice/host.ts main.tsx; ls practice; grep -rln \\\"claimUpdateReload\\\\|4605000\\\\|updateReload\\\" /home/runner/work/_temp/work/item-9589 --include=* --exclude-dir=nod\u2026\n- Bash: {\"command\": \"cd apps/web/src; cat practice/FightStages.tsx; grep -rn \\\"createPracticeHost\\\\|practice game stopped\\\\|onFailure\\\\|PracticeHost\\\\b\\\" . | grep -v \\\"^./practice/host.ts\\\" | head -60\"}\n- tool error: Exit code 2 // The driver runs in a module worker, or in-thread under jsdom (answering on a macrotask, as a worker would). // Type-only imports keep the driver out of the page bundle. The WebAssembly\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9589; ls apps/web/src/practice; git grep -n \\\"claimUpdateReload\\\\|4605000\\\\|updateReload\\\\|vite:preloadError\\\\|R4605\\\" | cut -c1-260; cat spec/ruling\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9589; ls apps/web/src/practice/*host* ; git grep -n \\\"practice worker\\\\|practice game stopped\\\\|couldn't start\\\" -- apps e2e spec/*.md spec/rulings d\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9589/apps/web/src; cat net/update.ts practice/controller.ts\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9589/apps/web/src; sed -n 175,300p main.tsx; cat puzzles/boardChunk.ts; sed -n 60,260p puzzles/PuzzleBoard.tsx\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9589/apps/web/src; sed -n 60,275p assault/fight/FightScreen.tsx; echo =======; sed -n 55,235p dungeon/fight/FightScreen.tsx\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9589/apps/web/src; grep -n \\\"hostFactory\\\\|createPracticeHost\\\\|createPracticeController\\\\|onRetry\\\\|\\\\.failure\\\\|phase === \\\\\\\"failed\\\\\\\"\\\\|dispose\\\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9589/apps/web/src; sed -n 318,345p routes/practice.tsx; sed -n 395,790p routes/practice.tsx\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9589/apps/web/src; cat puzzles/PuzzleBoard.tsx | sed -n 260,340p; cat net/clientErrors.ts | grep -n \\\"isChunkLoadFailure\\\" -B12 -A25; cat wasm/index.\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9589; cat spec/rulings/R8807000.md spec/rulings/R3476000.md spec/rulings/R4582001.md spec/rulings/R2972000.md; grep -n \\\"R4605000\\\" apps/web/README.m\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9589; git log -8 --stat --format='== %h %s' -- apps/web/src spec/rulings | grep -v \\\"^$\\\" | head -90; cat apps/web/src/dungeon/fight/testids.ts apps/\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9589; for f in dungeon assault; do echo \\\"=== $f\\\"; grep -n \\\"it(\\\\|describe(\\\\|retry\\\\|\\\\\\\"resume\\\\\\\"\\\" apps/web/src/$f/fight/FightScreen.test.tsx; \u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9589; sed -n 225,330p apps/web/src/puzzles/../routes/replays.tsx; sed -n 670,700p apps/web/src/net/first-load.test.ts; grep -n \\\"fetch\\\" apps/web/src\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9589; grep -n \\\"practiceTestid.retry\\\\|practiceTestid.newGame\\\\|practiceTestid.error\\\\|#7620\\\\|R8807000\\\" apps/web/src/routes/practice.test.tsx | hea\u2026\n- said: The main risk is already clear: on a Dungeon or Tower fight, today's Try again overwrites the saved fight. I'm checking how the existing tests pin that behaviour, and what survives a reload.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9589; sed -n 584,618p apps/web/src/dungeon/fight/FightScreen.test.tsx; sed -n 440,465p apps/web/src/assault/fight/FightScreen.test.tsx; grep -n \\\"fai\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9589; grep -rn \\\"FightScreen\\\\b\\\" apps/web/src --include=*.tsx -l | grep -v test; grep -n \\\"fight\\\\|screen\\\" apps/web/src/dungeon/DungeonPage.tsx app\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9589; pgrep -af \\\"jackioh spec next|jackioh-tools\\\" | head -5; pkill -f \\\"cargo.*jackioh.*spec next\\\" ; sed -n 584,618p apps/web/src/dungeon/fight/Fi\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9589; grep -n \\\"failed\\\\|refused\\\" apps/web/src/practice/protocol.ts; cat apps/web/src/wire/generated/PracticeAnswer.ts | cut -c1-900; git grep -n \\\"\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9589; sed -n 420,452p apps/web/src/puzzles/LazyPuzzleBoard.test.tsx; sed -n 2705,2750p apps/web/src/routes/practice.test.tsx; grep -n \\\"vi.mock\\\" app\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9589; head -20 crates/tools/ruling-notes-unrewritten.txt; grep -nE \\\"R(2972000|3476000|4582001|4605000|8807000|9308000|0668)\\\\.md\\\" crates/tools/ruli\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9589; ls apps/web/src/wasm/pkg 2>/dev/null | head; grep -rn \\\"refused: false\\\\|PRACTICE_IDLE_STATE\\\" apps/web/src --include=*.ts --include=*.tsx | he\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9589; test -d apps/web/src/wasm/pkg && timeout 100 pnpm exec vitest run --project web apps/web/src/practice/host.test.ts apps/web/src/net/update.test\u2026\n- tool error: Exit code 1\n- said: The design is settled. I didn't run the affected tests as a baseline: the WebAssembly package isn't built here, and the plan doesn't depend on it. Writing the plan now.\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-9589/.bot-plan.md\", \"content\": \"## Goal\\n\\nTwo corrections to the issue. Try again already makes a new worker on all three screens (each bumps a count\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9589; git status --short; grep -n '\\\"typecheck' e2e/package.json apps/web/package.json; ls e2e/support/testids.ts\"}\n- said: Planned."
       },
-      "hold": {
-        "ends": "2026-12-27T18:03:53Z",
-        "lifted": "2026-12-27T16:31:28Z",
-        "owner": "claude-3",
-        "since": "2026-12-27T16:03:53Z",
-        "until": "2026-12-27T16:30:00Z",
-        "why": "it refused a call"
-      },
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
-      "owner": "claude-3",
-      "owner_since": "2026-12-27T13:03:24Z",
-      "owner_why": "it plans it",
+      "live": "building",
+      "owner": "claude-8",
+      "owner_since": "2026-12-27T23:15:09Z",
+      "owner_why": "handed off from `claude-3`: `claude-3` is busy: its lanes are all taken",
       "pending_request": false,
       "planned_at": "2026-12-27T13:10:22Z",
       "planned_by": "`claude-3` (claude, `opus`, strong)",
       "planned_by_id": "claude-3",
       "planned_model": "opus",
       "planned_tier": "strong",
-      "provider": "claude-3",
+      "provider": "claude-8",
       "queued_at": "2026-12-27T10:18:13Z",
       "requested_by": "jgoetzmann",
-      "run_id": "52112646603",
+      "run_id": "pending:1af66085-1798413266",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-27T13:03:24Z",
+      "started_at": "2026-12-27T23:15:09Z",
       "stop_requested": false,
       "taken_asks": [],
       "waiting_comment": 8124520430
@@ -42298,9 +42290,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-27T23:00:36Z",
+    "at": "2026-12-27T23:15:09Z",
     "url": "",
-    "what": "build #9590 on claude-3"
+    "what": "build #9589 on claude-8"
   },
   "last_sweep": {
     "at": "2026-12-27T23:10:30Z",
