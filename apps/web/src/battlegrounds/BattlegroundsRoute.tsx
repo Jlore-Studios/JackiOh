@@ -159,7 +159,7 @@ export default function BattlegroundsRoute({ gameId, token }: BattlegroundsRoute
   const again = useCallback((): void => {
     if (requeuing) return;
     setRequeuing(true);
-    // The door says why the queue would not take them.
+    // Refused, they press Find a match on the door, which says why.
     void attempt(enterRanked)
       .catch(() => undefined)
       .finally(() => {

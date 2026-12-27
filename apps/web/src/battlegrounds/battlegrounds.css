@@ -928,6 +928,7 @@
   display: flex;
   flex-wrap: wrap;
   grid-area: band;
+  container-type: inline-size;
   gap: var(--space-2) var(--space-4);
 }
 
@@ -938,8 +939,19 @@
 
 .bg-placed__row .bg-card {
   display: block;
-  width: 58px;
+  /* Two full rows on one line where there is room, else five cards across. Past 104 px the face turns to its long
+     form, whose numbers are smaller. */
+  width: clamp(
+    min(68px, (100cqw - 4 * var(--space-1)) / 5),
+    (100cqw - 8 * var(--space-1) - var(--space-4)) / 10,
+    104px
+  );
   touch-action: auto;
+}
+
+/* Most of a final warband has grown, and its green Attack is lost on a bright coin this small. */
+.bg-placed .cf-atk .cf-icon {
+  filter: brightness(0.55);
 }
 
 .bg-placed__augments {
@@ -1061,8 +1073,17 @@
 
 @media (min-width: 900px) {
   .bg-placed {
+    grid-template-areas:
+      "place face who band"
+      "place face who augs";
+    grid-template-columns: auto auto 9rem minmax(0, 1fr);
+  }
+}
+
+@media (min-width: 1200px) {
+  .bg-placed {
     grid-template-areas: "place face who band augs";
-    grid-template-columns: auto auto 9rem minmax(0, 1fr) 14rem;
+    grid-template-columns: auto auto 9rem minmax(0, 1fr) 10rem;
   }
 
   .bg-placed__augments {
