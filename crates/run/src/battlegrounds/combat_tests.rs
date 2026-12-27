@@ -1133,3 +1133,87 @@ fn r9253002_a_reborn_unit_returns_with_its_entrys_attack() {
         assert_eq!(fought.result.attacks, 2);
     }
 }
+
+/// Battlegrounds #59, Freeze Ray: "Freeze the enemy Unit with the highest Attack and the Units adjacent to it."
+const FREEZE_RAY: &str = "battlegrounds-059";
+/// Battlegrounds #60, Hit Job: "Destroy a random enemy Unit."
+const HIT_JOB: &str = "battlegrounds-060";
+/// Core #58, Rush Token Farm: "Start of combat: Summon a Rush Token."
+const RUSH_FARM: &str = "core-058";
+
+fn opens(warband: Warband, spells: &[&str]) -> Warband {
+    let casts = spells.iter().map(|card| WarbandCast {
+        card: (*card).into(),
+        radiant: false,
+    });
+    Warband {
+        opening: casts.collect(),
+        ..warband
+    }
+}
+
+#[test]
+fn r9254000_openings_are_cast_before_the_first_attack_first_side_first() {
+    let ours = || opens(side(vec![unit(1, 1, 9, &[])]), &[HIT_JOB, FREEZE_RAY]);
+    let theirs = || {
+        let units = vec![unit(1, 2, 9, &[]), unit(2, 3, 9, &[]), unit(4, 1, 9, &[])];
+        opens(behind(units, &[RUSH_FARM]), &[FREEZE_RAY])
+    };
+    let fought = watch(&input("openings", ours(), theirs()));
+    let place = |wanted: &dyn Fn(&GameEvent) -> bool| {
+        let has = |events: &Vec<GameEvent>| events.iter().any(wanted);
+        fought.steps.iter().position(has).expect("it happens")
+    };
+    let cast = |player: PlayerId, card: &str| {
+        place(&|event| matches!(event, GameEvent::CardPlayed { player: by, def_id, .. } if *by == player && def_id == card))
+    };
+    let summoned = place(&|event| matches!(event, GameEvent::Summoned { .. }));
+    let attack = place(&|event| matches!(event, GameEvent::AttackDeclared { .. }));
+    // p2 has more Units, so it is first: its Spell, its start of combat, then p1's Spells in their order.
+    let order = [
+        cast(PlayerId::P2, FREEZE_RAY),
+        summoned,
+        cast(PlayerId::P1, HIT_JOB),
+        cast(PlayerId::P1, FREEZE_RAY),
+        attack,
+    ];
+    assert!(order.is_sorted_by(|one, next| one < next), "{order:?}");
+    let refused = watch_combat(&input("openings", opens(ours(), &[VANILLA]), theirs()), &mut |_| {});
+    assert_eq!(refused.map(|_| ()), Err(format!("no Spell is {VANILLA}")));
+    // Either seat reads both sides' Spells, each as it is cast.
+    for seat in [PlayerId::P1, PlayerId::P2] {
+        let replay = replay_combat(&input("openings", ours(), theirs()), seat).expect("a fight");
+        let first = serde_json::to_string(&replay.steps[0].view).expect("JSON");
+        assert!(!first.contains(HIT_JOB) && !first.contains(FREEZE_RAY));
+        let view = serde_json::to_string(&replay.steps[order[2]].view).expect("JSON");
+        assert!(view.contains(HIT_JOB));
+    }
+}
+
+/// The mode's own entries, whose cards no other set's sweep deals: every Unit, backrow card and opening Spell.
+#[test]
+fn random_boards_of_the_modes_own_entries_always_end() {
+    jackioh_cards::register_all();
+    let content = super::content::bg_content();
+    let catalog = registered_catalog();
+    let units: Vec<&CardDef> = content.units.values().map(|unit| &catalog[&unit.def]).collect();
+    let backrow: Vec<&CardDef> = content.backrow.values().map(|card| &catalog[&card.def]).collect();
+    let spells = [FREEZE_RAY, HIT_JOB, "core-062"];
+    let mut sprung = BTreeSet::new();
+    for seed in 0..SWEEP_SEEDS {
+        let mut given = fitted(dealt(seed, &units, &backrow));
+        given.numbers = super::fights::numbers_of(&content, [&given.p1, &given.p2]);
+        given.p1.opening = opens(Warband::default(), &spells[..seed % 4]).opening;
+        given.p2.opening = opens(Warband::default(), &spells[..seed / 4 % 4]).opening;
+        let fought = watch(&given);
+        assert!(fought.result.attacks <= BG_ATTACK_CAP, "seed {seed}");
+        assert_ne!(fought.result.end, CombatEnd::Stuck, "seed {seed}");
+        sprung.extend(fought.events().filter_map(|event| match event {
+            GameEvent::TrapFired { def_id, .. } => Some(def_id.clone()),
+            _ => None,
+        }));
+    }
+    let traps = backrow.iter().filter(|card| card.type_ == CardType::Trap);
+    let quiet: Vec<&str> = traps.map(|card| card.id.as_str()).filter(|id| !sprung.contains(*id)).collect();
+    assert!(quiet.is_empty(), "never sprang: {quiet:?}");
+}
