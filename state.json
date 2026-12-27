@@ -64082,41 +64082,6 @@
       {
         "approver": {
           "family": "claude",
-          "model": "sonnet",
-          "provider": "claude-3",
-          "tier": "medium"
-        },
-        "builder": {
-          "family": "claude",
-          "provider": "claude-7"
-        },
-        "difficulty": "medium",
-        "done_at": "2026-12-17T17:42:48Z",
-        "every": 5,
-        "findings": 0,
-        "head": "8d41216efb25aaf0d55312765c6201f50114ba32",
-        "issue": 8073,
-        "merged_at": "2026-12-17T17:29:18Z",
-        "n": 1160,
-        "pr": 8081,
-        "queued_at": "2026-12-17T17:29:18Z",
-        "reviewer": {
-          "family": "claude",
-          "model": "opus",
-          "provider": "claude-1",
-          "tier": "strong"
-        },
-        "run": "https://github.com/Jlore-Studios/JackiOh/actions/runs/50116326588",
-        "sha": "5d06ba7d1c9349ee762e1ccd815b20ae69dc4a23",
-        "started_at": "2026-12-17T17:39:01Z",
-        "status": "done",
-        "title": "Patch: a backrow pile builds its wheel's top face only when the wheel opens",
-        "tries": 0,
-        "verdict": "clean"
-      },
-      {
-        "approver": {
-          "family": "claude",
           "model": "opus",
           "provider": "claude-6",
           "tier": "strong"
@@ -67600,7 +67565,9 @@
           "provider": "claude-8"
         },
         "difficulty": "hard",
+        "done_at": "2026-12-27T16:23:55Z",
         "every": 5,
+        "findings": 0,
         "head": "d62f4ed4b0d4d335d528a0bd7b5328099342ed41",
         "issue": 9579,
         "merged_at": "2026-12-27T15:58:48Z",
@@ -67613,12 +67580,13 @@
           "provider": "claude-7",
           "tier": "strong"
         },
-        "run_id": "pending:2d5c48ba-1798388292",
+        "run": "https://github.com/Jlore-Studios/JackiOh/actions/runs/52136531687",
         "sha": "f55a2acb22710db203424e56ded454e1a6255790",
         "started_at": "2026-12-27T16:18:53Z",
-        "status": "queued",
+        "status": "done",
         "title": "Patch: ranked games finish side by side, instead of one at a time across the whole site",
-        "tries": 0
+        "tries": 0,
+        "verdict": "clean"
       }
     ],
     "count": 1660
