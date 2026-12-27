@@ -60,8 +60,8 @@
     "LADDER_BOTS": "on",
     // R9249050: Battlegrounds is closed here until the owner has played it on staging and opens it.
     "BATTLEGROUNDS": "off",
-    // R3074000: the dev dashboard is strict here: every /api/admin route needs the two-step code,
-    // and a hand-set rating is off the public ladder until it is reset.
+    // R3074000: the dev dashboard is strict here: a hand-set rating is off the public ladder until it
+    // is reset.
     "DEV_STRICT": "on",
     // R8150003: where the site serves its development statistics files; empty, the server reads the
     // database's totals whole. Set once the deploy serves the files (issue #8150).

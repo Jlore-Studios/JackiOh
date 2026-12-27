@@ -1493,8 +1493,8 @@ pub const STARTER_CARDS: &[&str] = &[
 /// client learns only whether its own caller is one (`isDev`).
 pub const DEV_PROFILE_IDS: &str = "DEV_PROFILE_IDS";
 /// §14.10, R3074000: the environment variable for the dev dashboard's strict mode, `on` or `off`, unset
-/// meaning `on`. Strict, every `/api/admin/*` route needs the two-step code (`aal2`) and a hand-set rating
-/// is off the public ladder until reset (R3074001). Production leaves it unset; staging and E2E set `off`.
+/// meaning `on`. Strict, a hand-set rating is off the public ladder until reset (R3074001); neither asks for a
+/// two-step code (R9324009). Production leaves it unset; staging and E2E set `off`.
 pub const DEV_STRICT: &str = "DEV_STRICT";
 /// §14.10, R3074000: the most Jlore one `POST /api/dev/jlore` gives. Exported.
 pub const DEV_JLORE_PER_REQUEST_MAX: i64 = 1_000_000;

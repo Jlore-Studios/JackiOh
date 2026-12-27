@@ -149,31 +149,24 @@ async fn r3074000_every_admin_route_answers_403_to_a_non_dev_and_401_unsigned_wr
     assert_eq!(tables, Default::default(), "a refusal writes nothing");
 }
 
+/// The two-step code is the account's choice: strict or not, a dev account without an authenticator app gets in.
 #[tokio::test]
-async fn r3074000_a_strict_server_refuses_a_dev_without_the_two_step_code() {
-    let (app, tokens) = admin_app(true).await;
-    for (method, path) in admin_routes() {
-        let answer = expect(&app, method, &path, &tokens.dev, any_body(), 403).await;
-        assert_eq!(answer["error"]["code"], "forbidden", "{method} {path}: {answer}");
-        assert!(
-            answer["error"]["message"].as_str().is_some_and(|message| message.contains("two-step code")),
-            "{method} {path}: {answer}"
-        );
+async fn r9324009_a_dev_needs_no_two_step_code_on_any_server() {
+    for strict in [true, false] {
+        let (app, tokens) = admin_app(strict).await;
+        for (token, second_factor) in [(&tokens.dev, false), (&tokens.dev_aal2, true)] {
+            let me = expect(&app, "GET", "/api/admin/me", token, Value::Null, 200).await;
+            assert_eq!(
+                me,
+                json!({ "profileId": DEV, "username": "Admin1", "strict": strict, "secondFactor": second_factor })
+            );
+        }
+        for token in [&tokens.other, &tokens.other_aal2] {
+            expect(&app, "GET", "/api/admin/me", token, Value::Null, 403).await;
+        }
+        assert!(audit_rows(&app).await.is_empty());
+        expect(&app, "POST", "/api/dev/jlore", &tokens.dev, json!({ "jlore": 5 }), 200).await;
     }
-    assert!(audit_rows(&app).await.is_empty());
-    let me = expect(&app, "GET", "/api/admin/me", &tokens.dev_aal2, Value::Null, 200).await;
-    assert_eq!(me, json!({ "profileId": DEV, "username": "Admin1", "strict": true, "secondFactor": true }));
-    // The dev tools /account uses keep their own gate: only the list (R1300000).
-    expect(&app, "POST", "/api/dev/jlore", &tokens.dev, json!({ "jlore": 5 }), 200).await;
-}
-
-#[tokio::test]
-async fn r3074000_a_lax_server_lets_a_dev_in_without_the_two_step_code() {
-    let (app, tokens) = admin_app(false).await;
-    let me = expect(&app, "GET", "/api/admin/me", &tokens.dev, Value::Null, 200).await;
-    assert_eq!(me["strict"], false, "{me}");
-    assert_eq!(me["secondFactor"], false, "{me}");
-    expect(&app, "GET", "/api/admin/me", &tokens.other, Value::Null, 403).await;
 }
 
 #[test]
@@ -1196,10 +1189,9 @@ async fn r6080000_each_lookup_writes_one_audit_row_and_a_refusal_none() {
     expect(&app, "GET", &path, dev, Value::Null, 200).await;
     assert_eq!(audit_rows(&app).await.len(), 2);
 
-    // Refused: a non-dev, a dev without the two-step code, no such account, an id that is not one, a
+    // Refused: a non-dev, no such account, an id that is not one, a
     // cursor no page answered, a name too short.
     expect(&app, "GET", &path, &tokens.other_aal2, Value::Null, 403).await;
-    expect(&app, "GET", "/api/admin/players?name=adm", &tokens.dev, Value::Null, 403).await;
     expect(&app, "GET", &format!("/api/admin/players/{}/matches", seeded_id("e", 9)), dev, Value::Null, 404)
         .await;
     expect(&app, "GET", "/api/admin/players/not-an-id/matches", dev, Value::Null, 404).await;
