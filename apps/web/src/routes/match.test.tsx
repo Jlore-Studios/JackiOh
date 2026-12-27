@@ -9,7 +9,7 @@ import type { ReactElement } from "react";
 import { registeredCatalog } from "@jackioh/engine";
 import type { ActionBody, PlayerView } from "@jackioh/shared";
 
-import { DISCONNECT_GRACE_SECONDS, MATCH_OVER_CLOSE_CODE, MULLIGAN_CLOCK_MS, POST_GAME_FRAME_VERSION, RANK_STREAK_FLAME_LENGTH as N, SEAT_TAKEN_CLOSE_CODE, SERIES_MAX_GAMES, SERIES_POLL_SECONDS, SERIES_WINS_NEEDED, TURN_CLOCK_MS } from "@jackioh/server-config";
+import { DISCONNECT_GRACE_SECONDS, MATCH_OVER_CLOSE_CODE, MULLIGAN_CLOCK_MS, POST_GAME_FRAME_VERSION, RANK_STREAK_FLAME_LENGTH as N, SEAT_TAKEN_CLOSE_CODE, SERIES_MAX_GAMES, SERIES_POLL_SECONDS, SERIES_WINS_NEEDED, TURN_CLOCK_MS, WS_CLOSE_ACCOUNT_FULL, WS_CLOSE_ADDRESS_FULL } from "@jackioh/server-config";
 
 import { setAudioEngineForTests } from "../audio/engine.ts";
 import { resetAudioSettingsForTests } from "../audio/settings.ts";
@@ -2226,6 +2226,30 @@ describe("a match voided mid-game (#1899)", () => {
     expect(status).toHaveTextContent("Reconnecting…");
     expect(screen.getByTestId("match-reconnect")).toHaveTextContent("Reconnect now");
     expect(screen.queryByTestId("match-gone")).toBeNull();
+  });
+});
+
+describe("R9577001 a seat the server has no room for yet", () => {
+  const refuse = (code: number): void => {
+    act(() => {
+      live().onclose?.({ code, reason: "too many", wasClean: true });
+    });
+  };
+
+  it("R9577001 says what happened before the first view, instead of Reconnecting…", () => {
+    render(<MatchRoute matchId="m-1" token="tok" socketFactory={socketFactory} />);
+    refuse(WS_CLOSE_ADDRESS_FULL);
+    expect(screen.getByTestId("match-connecting")).toHaveTextContent("Too many players are connected from your network");
+    expect(screen.getByTestId("match-connecting")).not.toHaveTextContent("Reconnecting…");
+    expect(screen.getByTestId("match-reconnect")).toHaveTextContent("Reconnect now");
+  });
+
+  it("R9577001 says what happened on a live board, instead of Reconnecting…", () => {
+    render(<MatchRoute matchId="m-1" token="tok" socketFactory={socketFactory} />);
+    attach({ legal: [{ type: "endTurn" }] });
+    refuse(WS_CLOSE_ACCOUNT_FULL);
+    expect(screen.getByTestId("match-status")).toHaveTextContent("Too many tabs or devices are connected to your account");
+    expect(screen.getByTestId("match-status")).not.toHaveTextContent("Reconnecting…");
   });
 });
 
