@@ -54,7 +54,12 @@ createdBy?: string,
 /**
  * R8748000: `CardView.maker`.
  */
-maker?: string, marks?: Array<CardMark>, quest?: QuestView, copies?: CopiesIn, grants?: Array<string>, 
+maker?: string, 
+/**
+ * R9534000: `PendingOption.past`, the version of a past card drawn under its card's own id; any other
+ * past card's is in its id.
+ */
+past?: string, marks?: Array<CardMark>, quest?: QuestView, copies?: CopiesIn, grants?: Array<string>, 
 /**
  * R849000: why the viewer's own unit cannot attack now.
  */

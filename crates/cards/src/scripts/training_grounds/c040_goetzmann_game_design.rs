@@ -154,6 +154,8 @@ mod tests {
         let (mut past, mut present) = (false, false);
         for n in 0..60 {
             let mut s = board(&format!("tg40-past-{n}"), radiant);
+            // The turn stays open: at its end some cards turn into others in the hand, at their own price.
+            s.state_mut().players[P1].auto_end_turn = Some(false);
             let card = added(&mut s);
             assert_ne!(past_card_of(&card.def_id), DESIGN, "never itself, in any version");
             assert_eq!((card.radiant, card.cost_mod), (radiant, -1), "{}", card.def_id);
