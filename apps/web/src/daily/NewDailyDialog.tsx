@@ -3,19 +3,21 @@
 // R9176000: a send the server takes is remembered (`together/challengeChoice.ts`), a rematch without its mode.
 //
 // Rule 7: who may be challenged, game limits and refusals are the server's, in its words. R3221000: an
-// alertdialog on the one Dialog, Cancel first and the send last.
+// alertdialog on the one Dialog, Cancel first and the send last. R9566000: a seek pressed again before an answer
+// sends its key again, so the server makes one game of the two.
 
-import { useEffect, useId, useState, type ReactElement } from "react";
+import { useEffect, useId, useRef, useState, type ReactElement } from "react";
 
 import type { FormatPick } from "@jackioh/shared";
 
 import { t, useLocale } from "../i18n/i18n.ts";
+import { endsPress } from "../net/api.ts";
 import { createDailyChallenge, createDailySeek } from "../net/daily.ts";
 import { attempt, messageOf } from "../net/errors.ts";
 import { readFailureOf, type ReadFailure } from "../net/gate.ts";
 import { paths } from "../net/navigate.ts";
 import { LoadFailed } from "../failed/LoadFailed.tsx";
-import type { DailyMode } from "../net/daily.ts";
+import type { DailyChoice, DailyMode } from "../net/daily.ts";
 import { getFriends, type PlayerRef } from "../net/social.ts";
 import { Dialog } from "../game/Dialog.tsx";
 import { followInApp } from "../routes/nav.tsx";
@@ -55,6 +57,8 @@ export function NewDailyDialog({
   const [friendId, setFriendId] = useState<string | null>(rematch?.opponent.profileId ?? null);
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  /** The seek not yet answered: what it asked for and its key. */
+  const unanswered = useRef<{ asked: string; key: string } | null>(null);
 
   useEffect(() => {
     // A rematch names its friend: no list to pick from.
@@ -104,6 +108,20 @@ export function NewDailyDialog({
   const choice = dailyChoiceOf(pick);
   const ready = choice !== null && (kind === "queue" || friendId !== null);
 
+  const seek = async (wanted: DailyChoice): Promise<string | null> => {
+    const asked = JSON.stringify(wanted);
+    const key = unanswered.current?.asked === asked ? unanswered.current.key : globalThis.crypto.randomUUID();
+    unanswered.current = { asked, key };
+    try {
+      const answer = await createDailySeek(wanted, key);
+      unanswered.current = null;
+      return answer.matchId ?? null;
+    } catch (cause) {
+      if (endsPress(cause)) unanswered.current = null;
+      throw cause;
+    }
+  };
+
   const send = (): void => {
     if (choice === null || sending || !ready) return;
     setSending(true);
@@ -111,7 +129,7 @@ export function NewDailyDialog({
     const made =
       kind === "friend" && friendId !== null
         ? attempt(() => createDailyChallenge(friendId, choice)).then(() => null)
-        : attempt(() => createDailySeek(choice)).then((answer) => answer.matchId ?? null);
+        : attempt(() => seek(choice));
     made
       .then(
         (matchId) => {

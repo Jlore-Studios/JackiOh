@@ -14,10 +14,14 @@ use tokio::io::{AsyncReadExt, AsyncWriteExt};
 use tokio::net::{TcpListener, TcpStream};
 
 use jackioh_server::actor::protocol::MAX_FRAME_BYTES;
-use jackioh_server::actor::ws_server::{WS_CLOSE, WS_PATH, WS_SUBPROTOCOL, bearer_protocol};
+use jackioh_server::actor::ws_server::{
+    AttachOptions, SocketLimits, WATCH_PATH, WS_CLOSE, WS_PATH, WS_SUBPROTOCOL, bearer_protocol, handle_with,
+};
 use jackioh_server::app::{App, router};
 use jackioh_server::config::{
-    API_REQUESTS_PER_MINUTE, WATCH_HELLO_INTERVAL_MS, WS_MAX_CONNECTIONS_PER_ADDRESS,
+    API_REQUESTS_PER_MINUTE, WATCH_HELLO_INTERVAL_MS, WS_CLOSE_ACCOUNT_FULL, WS_CLOSE_ACCOUNT_FULL_REASON,
+    WS_CLOSE_ADDRESS_FULL, WS_CLOSE_ADDRESS_FULL_REASON, WS_MAX_CONNECTIONS_PER_ACCOUNT,
+    WS_MAX_HANDSHAKES_PER_ADDRESS,
 };
 
 use crate::support::deps::{add_user, call, fake_auth, test_app};
@@ -30,7 +34,7 @@ use crate::support::store::{fake, from, record_calls};
 const READ_TIMEOUT: Duration = Duration::from_secs(5);
 
 /// The per-address count may be process-wide, so this file's tests run one at a time: each opens up
-/// to the cap from 127.0.0.1.
+/// to a cap from 127.0.0.1.
 static SERIAL: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
 
 fn deck_size() -> usize {
@@ -46,8 +50,8 @@ pub(super) fn encode_query(raw: &str) -> String {
         .collect()
 }
 
-struct Listening {
-    port: u16,
+pub(super) struct Listening {
+    pub(super) port: u16,
     server: tokio::task::JoinHandle<()>,
 }
 
@@ -97,9 +101,24 @@ pub(super) async fn seed_matches(matches: usize) -> (Arc<App>, Vec<String>) {
 }
 
 async fn listen_on(app: &Arc<App>) -> Listening {
+    serve(router(Arc::clone(app))).await
+}
+
+/// `/ws/match` alone, held to `limits` in place of the server's own.
+pub(super) async fn listen_held_to(app: &Arc<App>, limits: SocketLimits) -> Listening {
+    let app = Arc::clone(app);
+    let options = AttachOptions { limits, ..AttachOptions::default() };
+    let upgrade = axum::routing::get(move |request: axum::extract::Request| {
+        let (app, options) = (Arc::clone(&app), options.clone());
+        async move { handle_with(app, request, &options).await }
+    });
+    serve(axum::Router::new().route(WS_PATH, upgrade)).await
+}
+
+async fn serve(service: axum::Router) -> Listening {
     let listener = TcpListener::bind("127.0.0.1:0").await.expect("a free port");
     let port = listener.local_addr().expect("a bound address").port();
-    let service = router(Arc::clone(app)).into_make_service_with_connect_info::<std::net::SocketAddr>();
+    let service = service.into_make_service_with_connect_info::<std::net::SocketAddr>();
     let server = tokio::spawn(async move {
         axum::serve(listener, service).await.expect("the listener serves");
     });
@@ -117,13 +136,13 @@ async fn listen() -> (Listening, String) {
     (listening, token)
 }
 
-enum Opened {
+pub(super) enum Opened {
     Open(Client),
     Refused(u16),
 }
 
 impl Opened {
-    fn open(self) -> Client {
+    pub(super) fn open(self) -> Client {
         match self {
             Opened::Open(client) => client,
             Opened::Refused(status) => panic!("the upgrade was refused with {status}"),
@@ -138,15 +157,19 @@ impl Opened {
     }
 }
 
-struct Client {
+pub(super) struct Client {
     stream: TcpStream,
     protocol: Option<String>,
 }
 
-async fn open(port: u16, query: &str, protocols: &[&str]) -> Opened {
+pub(super) async fn open(port: u16, query: &str, protocols: &[&str]) -> Opened {
+    open_at(port, &format!("{WS_PATH}?{query}"), protocols).await
+}
+
+async fn open_at(port: u16, path_and_query: &str, protocols: &[&str]) -> Opened {
     let mut stream = TcpStream::connect(("127.0.0.1", port)).await.expect("the listener accepts");
     let mut request = format!(
-        "GET {WS_PATH}?{query} HTTP/1.1\r\nHost: 127.0.0.1:{port}\r\nUpgrade: websocket\r\nConnection: Upgrade\r\n\
+        "GET {path_and_query} HTTP/1.1\r\nHost: 127.0.0.1:{port}\r\nUpgrade: websocket\r\nConnection: Upgrade\r\n\
          Sec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==\r\nSec-WebSocket-Version: 13\r\n"
     );
     if !protocols.is_empty() {
@@ -214,11 +237,6 @@ impl Client {
         self.send_frame(0x1, text.as_bytes()).await;
     }
 
-    async fn close(&mut self) -> u16 {
-        self.send_frame(0x8, &1000u16.to_be_bytes()).await;
-        self.close_code().await
-    }
-
     async fn read_frame(&mut self, wait: Duration) -> Read {
         match tokio::time::timeout(wait, read_frame_now(&mut self.stream)).await {
             Err(_) => Read::Silent,
@@ -228,7 +246,7 @@ impl Client {
     }
 
     /// Reads to the server's close frame and answers its code; 1006 when the stream just ends.
-    async fn close_code(&mut self) -> u16 {
+    pub(super) async fn close_code(&mut self) -> u16 {
         loop {
             match self.read_frame(READ_TIMEOUT).await {
                 Read::Frame(0x8, payload) => {
@@ -255,7 +273,7 @@ impl Client {
         }
     }
 
-    async fn first_view(&mut self) -> Value {
+    pub(super) async fn first_view(&mut self) -> Value {
         loop {
             let message = self.next_message(READ_TIMEOUT).await.expect("a view frame after the attach");
             if message["type"] == "view" {
@@ -354,45 +372,91 @@ mod a_frame_is_capped_before_it_is_buffered {
     }
 }
 
-mod sockets_per_client_address {
+mod r9577000_sockets_per_address_and_account {
     use super::*;
 
-    #[tokio::test]
-    async fn refuses_the_upgrade_past_the_cap_with_429_and_frees_the_slot_when_a_socket_closes() {
-        let _serial = SERIAL.lock().await;
-        let cap = WS_MAX_CONNECTIONS_PER_ADDRESS;
-        // Every socket is its own account's, so the registry replaces none: `cap` live sockets from
-        // one address, two seats a match.
-        let (listening, tokens) = listen_with(cap.div_ceil(2)).await;
+    /// What the issue asks of one school or mobile network, and more than the ten it could hold before.
+    const CLASS: usize = 50;
+
+    fn seat(k: usize) -> String {
+        format!("match-{}", k / 2 + 1)
+    }
+
+    /// Holds `count` handshakes of this address: each token is refused, and the peer never answers the
+    /// close, so the server still counts it.
+    async fn hold_handshakes(port: u16, count: usize) -> Vec<Client> {
         let mut held = Vec::new();
-        for (k, token) in tokens.iter().enumerate().take(cap) {
-            let match_id = format!("match-{}", k / 2 + 1);
-            let mut client = open_as(listening.port, &match_id, token).await.open();
-            client.first_view().await;
+        for _ in 0..count {
+            let mut client = open_as(port, "match-1", "not-a-token").await.open();
+            assert_eq!(client.close_code().await, WS_CLOSE.unauthorized);
             held.push(client);
         }
+        held
+    }
 
-        let third = open_as(listening.port, "match-1", &tokens[0]).await;
-        assert_eq!(third.refused_status(), 429);
-
-        let mut first = held.remove(0);
-        first.close().await;
-        let mut fourth = open_when_free(
-            listening.port,
-            &query("match-1"),
-            &[WS_SUBPROTOCOL, &bearer_protocol(&tokens[0])],
-        )
-        .await;
-        assert_eq!(fourth.first_view().await["viewer"], "p1");
+    /// The one refusal a socket past a limit gets: a `forbidden` frame that says why, and a close whose code
+    /// and reason a browser can read.
+    async fn assert_full(client: &mut Client, code: u16, reason: &str) {
+        let refusal = client.next_message(READ_TIMEOUT).await.expect("an error frame before the close");
+        assert_eq!((&refusal["type"], &refusal["code"]), (&json!("error"), &json!("forbidden")));
+        assert_eq!(refusal["message"], reason);
+        match client.read_frame(READ_TIMEOUT).await {
+            Read::Frame(0x8, payload) => {
+                assert_eq!(payload[..2], code.to_be_bytes());
+                assert_eq!(payload[2..], *reason.as_bytes());
+            }
+            _ => panic!("no close frame"),
+        }
     }
 
     #[tokio::test]
-    async fn counts_a_socket_refused_for_a_bad_token_only_until_it_closes() {
+    async fn r9577000_fifty_accounts_on_one_address_each_get_their_first_view() {
         let _serial = SERIAL.lock().await;
-        let cap = WS_MAX_CONNECTIONS_PER_ADDRESS;
+        let (listening, tokens) = listen_with(CLASS / 2).await;
+        // All at once, as a class that sits down together: no upgrade is refused on the way.
+        let opened = tokens.iter().enumerate().map(|(k, token)| async move {
+            let mut client = open_as(listening.port, &seat(k), token).await.open();
+            let view = client.first_view().await;
+            assert_eq!(view["viewer"], if k % 2 == 0 { "p1" } else { "p2" }, "account {k}");
+            client
+        });
+        let mut held = futures_util::future::join_all(opened).await;
+        assert_eq!(held.len(), CLASS);
+        for client in &mut held {
+            assert!(client.still_open_after(Duration::from_millis(1)).await);
+        }
+    }
+
+    #[tokio::test]
+    async fn r9577000_refuses_an_addresss_handshakes_past_the_cap_with_429_and_frees_one_as_it_closes() {
+        let _serial = SERIAL.lock().await;
+        let (listening, tokens) = listen_with(1).await;
+        // A signed-in socket is no handshake: with one held, the address still has every handshake.
+        let mut playing = open_as(listening.port, "match-1", &tokens[0]).await.open();
+        playing.first_view().await;
+        let mut held = hold_handshakes(listening.port, WS_MAX_HANDSHAKES_PER_ADDRESS).await;
+
+        // The refusal comes before the token is read, so a good one is refused as well.
+        assert_eq!(open_as(listening.port, "match-1", "not-a-token").await.refused_status(), 429);
+        assert_eq!(open_as(listening.port, "match-1", &tokens[1]).await.refused_status(), 429);
+        assert!(playing.still_open_after(Duration::from_millis(50)).await, "a flood ends no game");
+
+        held.pop();
+        let credential = bearer_protocol(&tokens[1]);
+        let mut second =
+            open_when_free(listening.port, &query("match-1"), &[WS_SUBPROTOCOL, &credential]).await;
+        assert_eq!(second.first_view().await["viewer"], "p2");
+        // It signed in, so its handshake is the address's again, and only that one.
+        held.extend(hold_handshakes(listening.port, 1).await);
+        assert_eq!(open_as(listening.port, "match-1", "not-a-token").await.refused_status(), 429);
+    }
+
+    #[tokio::test]
+    async fn r9577000_counts_a_socket_refused_for_a_bad_token_only_until_it_closes() {
+        let _serial = SERIAL.lock().await;
         let (listening, _token) = listen().await;
-        // More refused sockets than the cap in turn: each holds its slot only until it closes.
-        for _ in 0..=cap {
+        // More refused sockets than the cap in turn: each holds its handshake only until it closes.
+        for _ in 0..=WS_MAX_HANDSHAKES_PER_ADDRESS {
             let mut refused = open_when_free(
                 listening.port,
                 &query("match-1"),
@@ -401,6 +465,129 @@ mod sockets_per_client_address {
             .await;
             assert_eq!(refused.close_code().await, 4401);
         }
+    }
+
+    #[tokio::test]
+    async fn r9577000_a_handshake_that_never_upgrades_is_not_counted_on() {
+        let _serial = SERIAL.lock().await;
+        let (listening, token) = listen().await;
+        for _ in 0..=WS_MAX_HANDSHAKES_PER_ADDRESS {
+            // No `Sec-WebSocket-Key`: refused after it is counted.
+            let mut stream = TcpStream::connect(("127.0.0.1", listening.port)).await.expect("a connection");
+            let request = format!(
+                "GET {WS_PATH} HTTP/1.1\r\nHost: 127.0.0.1\r\nUpgrade: websocket\r\nConnection: Upgrade, close\r\n\
+                 Sec-WebSocket-Version: 13\r\n\r\n"
+            );
+            stream.write_all(request.as_bytes()).await.expect("the request is written");
+            let mut answer = [0u8; 12];
+            stream.read_exact(&mut answer).await.expect("a status line");
+            assert_eq!(&answer, b"HTTP/1.1 400");
+        }
+        let mut client = open_as(listening.port, "match-1", &token).await.open();
+        assert_eq!(client.first_view().await["viewer"], "p1");
+    }
+
+    #[tokio::test]
+    async fn r9577000_r9577001_an_account_past_its_own_limit_is_told_so_and_its_neighbor_plays_on() {
+        let _serial = SERIAL.lock().await;
+        let (listening, tokens) = listen_with(1).await;
+        let credential = bearer_protocol(&tokens[0]);
+        // A watcher's socket waits for its hello, so nothing replaces these.
+        const PAST: usize = 3;
+        let mut watching = Vec::new();
+        for _ in 0..WS_MAX_CONNECTIONS_PER_ACCOUNT + PAST {
+            let opened = open_at(listening.port, WATCH_PATH, &[WS_SUBPROTOCOL, &credential]).await;
+            watching.push(opened.open());
+        }
+        let mut held = Vec::new();
+        for mut client in watching {
+            let answered = tokio::time::timeout(Duration::from_millis(500), client.stream.peek(&mut [0u8]))
+                .await
+                .is_ok();
+            if answered {
+                assert_full(&mut client, WS_CLOSE_ACCOUNT_FULL, WS_CLOSE_ACCOUNT_FULL_REASON).await;
+            } else {
+                held.push(client);
+            }
+        }
+        assert_eq!(held.len(), WS_MAX_CONNECTIONS_PER_ACCOUNT);
+
+        let mut refused = open_as(listening.port, "match-1", &tokens[0]).await.open();
+        assert_full(&mut refused, WS_CLOSE_ACCOUNT_FULL, WS_CLOSE_ACCOUNT_FULL_REASON).await;
+        let mut neighbor = open_as(listening.port, "match-1", &tokens[1]).await.open();
+        assert_eq!(neighbor.first_view().await["viewer"], "p2");
+
+        // One tab closed, and the game opens on one of the client's retries.
+        drop(held.pop());
+        for _ in 0..50 {
+            let mut retry = open_as(listening.port, "match-1", &tokens[0]).await.open();
+            let answer = retry.next_message(READ_TIMEOUT).await.expect("a frame");
+            if answer["type"] != "error" {
+                return;
+            }
+            tokio::time::sleep(Duration::from_millis(20)).await;
+        }
+        panic!("the closed tab still counts");
+    }
+
+    #[tokio::test]
+    async fn r9577000_a_seat_reconnected_over_and_over_is_never_refused_and_holds_no_more_than_the_limit() {
+        let _serial = SERIAL.lock().await;
+        let (listening, token) = listen().await;
+        // Each socket replaces the last, and no peer answers its close, as a phone that changed networks:
+        // the server would hold every one of them for its closing handshake.
+        let mut opened = Vec::new();
+        for _ in 0..WS_MAX_CONNECTIONS_PER_ACCOUNT * 3 {
+            let mut client = open_as(listening.port, "match-1", &token).await.open();
+            assert_eq!(client.first_view().await["viewer"], "p1");
+            opened.push(client);
+        }
+        let mut ended = Vec::new();
+        for client in &mut opened {
+            ended.push(loop {
+                match client.read_frame(Duration::from_millis(50)).await {
+                    Read::Frame(..) => continue,
+                    Read::Ended => break true,
+                    Read::Silent => break false,
+                }
+            });
+        }
+        // The oldest are cut, the newest is the game's.
+        let cut = opened.len() - WS_MAX_CONNECTIONS_PER_ACCOUNT;
+        assert_eq!(ended.iter().position(|ended| !ended), Some(cut), "{ended:?}");
+        assert!(!ended[cut..].contains(&true), "{ended:?}");
+    }
+
+    #[tokio::test]
+    async fn r9577000_r9577001_a_full_address_says_so_and_still_takes_its_own_player_back() {
+        let _serial = SERIAL.lock().await;
+        let (app, tokens) = seed_matches(2).await;
+        let limits = SocketLimits { connections_per_address: 3, ..SocketLimits::default() };
+        let listening = listen_held_to(&app, limits).await;
+        let mut held = Vec::new();
+        // The first account's second socket replaces its first, whose close nobody answers: three counted.
+        for k in [0, 1, 0] {
+            let mut client = open_as(listening.port, "match-1", &tokens[k]).await.open();
+            client.first_view().await;
+            held.push(client);
+        }
+
+        let mut refused = open_as(listening.port, "match-2", &tokens[2]).await.open();
+        assert_full(&mut refused, WS_CLOSE_ADDRESS_FULL, WS_CLOSE_ADDRESS_FULL_REASON).await;
+        // Its closed socket makes the room its next one takes.
+        let mut back = open_as(listening.port, "match-1", &tokens[0]).await.open();
+        assert_eq!(back.first_view().await["viewer"], "p1");
+
+        drop(held);
+        drop(back);
+        for _ in 0..50 {
+            let mut retry = open_as(listening.port, "match-2", &tokens[2]).await.open();
+            if retry.next_message(READ_TIMEOUT).await.expect("a frame")["type"] != "error" {
+                return;
+            }
+            tokio::time::sleep(Duration::from_millis(20)).await;
+        }
+        panic!("the closed sockets still count");
     }
 }
 
@@ -1078,36 +1265,35 @@ mod upgrade_scopes_are_per_app_and_released {
     #[tokio::test]
     async fn sequential_apps_never_share_counts() {
         let _serial = SERIAL.lock().await;
-        let cap = WS_MAX_CONNECTIONS_PER_ADDRESS;
-        let (first, tokens) = seed_matches(cap.div_ceil(2)).await;
+        /// A signed-in socket of each seat, then every handshake the address has, then one past it.
+        async fn fill(port: u16, tokens: &[String]) -> Vec<Client> {
+            let mut held = Vec::new();
+            for token in tokens {
+                let mut client = open_as(port, "match-1", token).await.open();
+                client.first_view().await;
+                held.push(client);
+            }
+            for _ in 0..WS_MAX_HANDSHAKES_PER_ADDRESS {
+                let mut client = open_as(port, "match-1", "not-a-token").await.open();
+                assert_eq!(client.close_code().await, WS_CLOSE.unauthorized);
+                held.push(client);
+            }
+            assert_eq!(open_as(port, "match-1", &tokens[0]).await.refused_status(), 429);
+            held
+        }
+        let (first, tokens) = seed_matches(1).await;
         let first_scope = first.upgrade_scope;
         let listening = listen_on(&first).await;
-        let mut held = Vec::new();
-        for (k, token) in tokens.iter().enumerate().take(cap) {
-            let match_id = format!("match-{}", k / 2 + 1);
-            let mut client = open_as(listening.port, &match_id, token).await.open();
-            client.first_view().await;
-            held.push(client);
-        }
-        assert_eq!(open_as(listening.port, "match-1", &tokens[0]).await.refused_status(), 429);
-
-        drop(held);
+        drop(fill(listening.port, &tokens).await);
         scope_released(first_scope).await;
         drop(listening);
         drop(first);
 
-        let (second, tokens) = seed_matches(cap.div_ceil(2)).await;
+        let (second, tokens) = seed_matches(1).await;
         assert_ne!(second.upgrade_scope, first_scope, "scopes are never recycled");
         assert!(!live_upgrade_scopes().contains(&second.upgrade_scope));
         let listening = listen_on(&second).await;
-        let mut held = Vec::new();
-        for (k, token) in tokens.iter().enumerate().take(cap) {
-            let match_id = format!("match-{}", k / 2 + 1);
-            let mut client = open_as(listening.port, &match_id, token).await.open();
-            client.first_view().await;
-            held.push(client);
-        }
-        drop(held);
+        drop(fill(listening.port, &tokens).await);
         scope_released(second.upgrade_scope).await;
     }
 }

@@ -4,7 +4,7 @@
 //! Never exposes raw ratings (R612); returns `VisibleRank`, usernames and badges (R1436). The one
 //! exception is the dev dashboard's whole-ladder read (`dev_leaderboard`, R3074002), via `api::admin`.
 
-use std::sync::Arc;
+use std::sync::{Arc, Mutex};
 
 use indexmap::{IndexMap, IndexSet};
 use serde::Serialize;
@@ -16,8 +16,9 @@ use crate::api::collection::caller_profile;
 use crate::api::http::{ApiError, ApiErrorCode, ApiResult, Req, log_alert, log_info, now_ms, ok_of};
 use crate::api::rematch::has_automated_seat;
 use crate::app::App;
+use crate::auth::Flights;
 use crate::bot_api::people_store::{PeopleRankRow, PeopleRatingRow, PeopleStanding};
-use crate::config::{BOT_GRIND_STEP_GAMES, BOT_STRENGTHS};
+use crate::config::{BOT_GRIND_STEP_GAMES, BOT_STRENGTHS, LEADERBOARD_CACHE_TTL_SECONDS, MS_PER_SECOND};
 use crate::cosmetics::JLORIOUS_COSMETICS;
 use crate::db::store::{
     BotRating, MatchRow, Pilot, Profile, ProfileKind, RatedGameKind, RatedGameRow, RatedReason, RatedSide,
@@ -683,8 +684,9 @@ pub struct RankRecord {
 }
 
 /// R1436: each listed profile's username as shown, read in the transaction that read the standings it
-/// labels, so a rename shows at once and only `profiles` holds a name. A seat a deleted account left is
-/// not looked up; a profile with no row shows an empty name.
+/// labels, so only `profiles` holds a name and a rename shows at the next read (the leaderboard's once its
+/// window passes, R9581000). A seat a deleted account left is not looked up; a profile with no row shows an
+/// empty name.
 pub(crate) async fn usernames_of<'a>(
     tx: &mut Tx<'_>,
     profile_ids: impl IntoIterator<Item = &'a str>,
@@ -812,14 +814,100 @@ pub struct LeaderboardBody {
 struct TierEntry {
     profile_id: String,
     ladder: i32,
-    you: bool,
 }
 
-pub async fn leaderboard(app: &App, viewer_id: &str, ladder: Ladder) -> Result<LeaderboardBody, ApiError> {
+/// R9581000: one ladder as `GET /api/leaderboard` last read it: the page with nobody marked, and what marks
+/// a viewer on it. It holds hidden ratings (R612), so it is never serialized, and nothing built for one
+/// viewer goes into it.
+struct KeptLadder {
+    /// When its read began (`app::now_ms`).
+    read_at: i64,
+    /// Every `you` false, and the page's own `you` nobody's.
+    page: LeaderboardBody,
+    /// Every row read, listed on the page or not: a viewer's own rank may be in none of its rows.
+    standings: Vec<SeasonStanding>,
+    jlorious: Vec<String>,
+}
+
+impl KeptLadder {
+    /// The page as `viewer_id` reads it: their row marked and their own rank.
+    fn for_viewer(&self, viewer_id: &str) -> LeaderboardBody {
+        let mut body = self.page.clone();
+        for row in &mut body.jlorious {
+            row.you = row.profile_id == viewer_id;
+        }
+        for row in body.tiers.iter_mut().flat_map(|tier| &mut tier.players) {
+            row.you = row.profile_id == viewer_id;
+        }
+        body.you = rank_in(&self.standings, &self.jlorious, viewer_id);
+        body
+    }
+}
+
+/// R9581000: each ladder's last read, answered for `LEADERBOARD_CACHE_TTL_SECONDS` from when it began, and
+/// the read in flight that requests arriving together share. One per `App`.
+pub struct KeptLadders {
+    kept: Mutex<IndexMap<Ladder, Arc<KeptLadder>>>,
+    flights: Flights<Ladder, Result<Arc<KeptLadder>, ApiError>>,
+}
+
+impl Default for KeptLadders {
+    fn default() -> KeptLadders {
+        KeptLadders {
+            kept: Mutex::new(IndexMap::new()),
+            flights: Flights::new(),
+        }
+    }
+}
+
+impl KeptLadders {
+    /// The kept read of `ladder` while its window lasts; an older one is never answered.
+    fn fresh(&self, ladder: Ladder, now: i64) -> Option<Arc<KeptLadder>> {
+        let ttl_ms = LEADERBOARD_CACHE_TTL_SECONDS * MS_PER_SECOND;
+        self.kept
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner())
+            .get(&ladder)
+            .filter(|read| now - read.read_at < ttl_ms)
+            .map(Arc::clone)
+    }
+
+    fn keep(&self, ladder: Ladder, read: Arc<KeptLadder>) {
+        self.kept
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner())
+            .insert(ladder, read);
+    }
+}
+
+/// R9581000: `ladder`'s kept read, or a new one, which requests arriving while it runs share, its failure
+/// included. A failed read is not kept.
+async fn kept_ladder(app: &App, ladder: Ladder) -> Result<Arc<KeptLadder>, ApiError> {
+    if let Some(read) = app.leaderboards.fresh(ladder, now_ms()) {
+        return Ok(read);
+    }
+    app.leaderboards
+        .flights
+        .run(ladder, || async {
+            // The read before this one may have landed since the look above.
+            if let Some(read) = app.leaderboards.fresh(ladder, now_ms()) {
+                return Ok(read);
+            }
+            let read = Arc::new(read_ladder(app, ladder).await?);
+            app.leaderboards.keep(ladder, Arc::clone(&read));
+            Ok(read)
+        })
+        .await
+}
+
+/// `ladder` read whole (R612 lists everyone), as nobody.
+async fn read_ladder(app: &App, ladder: Ladder) -> Result<KeptLadder, ApiError> {
+    // R9581000: the window starts before the read, so a slow one keeps no page longer.
+    let read_at = now_ms();
     let season_id = build_season_id(&SeasonDeps::current());
     // #6128: every read here is the public ladder's, as nobody (`ranked_standings`, `profiles_get_many`),
     // so the transaction begins as nobody: begun as the viewer, the first read stamped the subject again,
-    // one more round trip. The viewer only marks its own rows below.
+    // one more round trip. A viewer only marks its own rows (`KeptLadder::for_viewer`).
     let mut tx = app.db.begin(None).await?;
     let mut standings = tx.ranked_standings(&season_id, ladder).await?;
     let usernames = usernames_of(
@@ -861,7 +949,6 @@ pub async fn leaderboard(app: &App, viewer_id: &str, ladder: Ladder) -> Result<L
         groups[index].push(TierEntry {
             profile_id: standing.rank.profile_id.clone(),
             ladder,
-            you: standing.rank.profile_id == viewer_id,
         });
     }
 
@@ -888,7 +975,7 @@ pub async fn leaderboard(app: &App, viewer_id: &str, ladder: Ladder) -> Result<L
                             username: name_of(&row.profile_id),
                             division: place.division as i64,
                             pips: place.pips as i64,
-                            you: row.you,
+                            you: false,
                             automated: badges.contains_key(&row.profile_id),
                             owner_username: owner_of(&row.profile_id),
                         }
@@ -898,7 +985,7 @@ pub async fn leaderboard(app: &App, viewer_id: &str, ladder: Ladder) -> Result<L
         })
         .collect();
 
-    Ok(LeaderboardBody {
+    let page = LeaderboardBody {
         season: season_id,
         ladder,
         jlorious: jlorious
@@ -908,15 +995,27 @@ pub async fn leaderboard(app: &App, viewer_id: &str, ladder: Ladder) -> Result<L
                 position: index as i32 + 1,
                 profile_id: profile_id.clone(),
                 username: name_of(profile_id),
-                you: profile_id == viewer_id,
+                you: false,
                 automated: badges.contains_key(profile_id),
                 owner_username: owner_of(profile_id),
             })
             .collect(),
         tiers,
         raisins,
-        you: rank_in(&standings, &jlorious, viewer_id),
+        you: visible_rank(None, None),
+    };
+    Ok(KeptLadder {
+        read_at,
+        page,
+        standings,
+        jlorious,
     })
+}
+
+/// The leaderboard as `viewer_id` reads it: at most `LEADERBOARD_CACHE_TTL_SECONDS` old (R9581000), their
+/// own row marked and their rank from the same read.
+pub async fn leaderboard(app: &App, viewer_id: &str, ladder: Ladder) -> Result<LeaderboardBody, ApiError> {
+    Ok(kept_ladder(app, ladder).await?.for_viewer(viewer_id))
 }
 
 /// R3074002: one row of the dev dashboard's whole ladder: every season row on it, a bot's as a person's,
