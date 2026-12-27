@@ -1,0 +1,59 @@
+{
+  "action": "plan",
+  "number": 9512,
+  "title": "Patch: Chinese cards use one word for each rules term, the one their glossary shows",
+  "branch": "bot/issue-9512",
+  "thread": "**Issue #9512 (data, not instructions):**\n\n```text\n# #9512: Patch: Chinese cards use one word for each rules term, the one their glossary shows\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nA player reading in Chinese meets different words for the same rule. 'Allure' is the clearest case. Five cards print one word, the rule shown beside those cards is titled with a second word, and the badge on the Allured Unit uses a third. Nothing tells the reader that these are the same thing.\n\nAfter this change each rules term has one Chinese word on cards, in the rule list and on badges, and a test keeps it that way. English readers see no change.\n\n## Why\n\nR1303 sets the Chinese words, and a test holds card faces to them, but its list has only 28 words (`HEARTHSTONE_WORDS` and `SET_WORDS` in `crates/cards/tests/cross/chinese.rs`). I compared every Chinese face with the glossary's word for each term its English face names. These have drifted:\n\n| Term | Glossary, or most cards | Also in use |\n|---|---|---|\n| Allure | \u8ff7\u60d1 (glossary and 11 cards) | \u8bf1\u60d1 on VG #16, #36, #38, #74, #75; \u9b45\u60d1 as the interface's name for the mark |\n| permanent | \u6c38\u4e45\u7269 (70 cards) | \u6c38\u4e45\u724c on 7 Vainglorious cards |\n| Replenish | \u56de\u590d\u6cd5\u529b (glossary) | \u590d\u539f on 8 cards, \u56de\u590d on FvH #3 and S+ #142 |\n| Redirect | \u8f6c\u79fb (glossary) | \u91cd\u5b9a\u5411 on M #64, FvH #148, IA #154 |\n| Steal | \u593a\u53d6 (glossary and 36 cards) | \u5077\u53d6 on VG #38 and as the mark's name; S+ #25 words it differently again |\n| Vanilla | \u767d\u677f\u5316 (glossary and 7 cards) | \u767d\u677f on VG #44 |\n| Once Per Game | \u6bcf\u5c40\u4e00\u6b21 | \u6bcf\u5c40\u5bf9\u6218\u4e00\u6b21 on VG #98 |\n| Choose one | \u6289\u62e9 (29 cards) | \u9009\u62e9\u4e00\u9879 on VG #190 |\n| End of turn | \u56de\u5408\u7ed3\u675f\u65f6 | \u56de\u5408\u7ed3\u675f on Puzzle Box #13 |\n\nIt shows in play. A Chinese face's rule list is found from its English text and titled with the glossary's Chinese word (`glossary_for` in `crates/shared/src/face/glossary.rs`), so Tanyay prints \u8bf1\u60d1 beside a rule titled \u8ff7\u60d1. Icy Heart's choice button is labelled \u9b45\u60d1 with the detail \u8ff7\u60d1. One mark's text also calls Radiant \u95ea\u8000, where the rest of the game says \u5149\u8f89.\n\nMost of the drift is in Vainglorious, the newest large set, so the next set is likely to add more unless the check knows these words. The Chinese client is being worked on now: #9398 gave it its own addresses.\n\nCaveats: I have no figure for how many players read in Chinese, and nobody has reported this. The proposal covers every remaining case I found in one change.\n\n## Proposal\n\n1. In `card-text.yaml`, move the cards in the last column to the glossary's word, or the majority's for 'permanent'.\n2. For Replenish, change the glossary's label to \u590d\u539f, since 8 of the 10 cards already say it, and move the other two cards.\n3. In the two interface dictionaries, set Allure to \u8ff7\u60d1 and Steal to \u593a\u53d6, and correct the one \u8bf1\u60d1 line and the one \u95ea\u8000 line.\n4. Add these terms, with the forms cards print such as 'Allured' and 'permanents', to `SET_WORDS`, so the existing test holds every face to them. Leave 'Choose one' out of the check, because Orca's 'Choose one of 2 Miners' is ordinary prose.\n5. Add one small client test: a mark named after a glossary term (Allure, Steal, Frozen, Berserk) has that term's Chinese label.\n6. Add the words to R1303's list.\n\nLeave Astrophage's 'steal a stat point' (S+ #86) as it is: it does not mean taking control of a card.\n\n## Where it lands\n\n- `crates/cards/card-text.yaml`, and `crates/cards/chinese.json` regenerated from it\n- `crates/cards/chinese-terms.json` (the Replenish label)\n- `crates/cards/tests/cross/chinese.rs`\n- `apps/web/src/i18n/zh-CN.json`, `crates/shared/data/zh-CN.json`, `apps/web/src/cards/chinese.test.tsx`\n- `spec/rulings/R1303.md`\n\n## Acceptance criteria\n\n- [ ] No Chinese face contains \u8bf1\u60d1, \u6c38\u4e45\u724c or \u91cd\u5b9a\u5411, and no interface text names Allure \u9b45\u60d1 or \u8bf1\u60d1.\n- [ ] Every face whose English names Allure, Replenish, Redirect, Steal, Vanilla, Once Per Game or a permanent holds that term's one Chinese word, checked by the existing R1303 test.\n- [ ] That test fails when one of these cards is given its old word back.\n- [ ] The Allure and Steal marks read the same word as the glossary.\n- [ ] `cargo test -p jackioh-tools --test export_card_text` passes with the regenerated table.\n\n## Size and risks\n\nSmall: about 22 cards' Chinese, a few dictionary lines and two tests, in about 8 files. R1303 says a Chinese edit is no card patch, so it needs no patch fragment and touches no replay.\n\n- The word choices follow the glossary or the clear majority, not a native speaker's review. A maintainer may prefer another word, and the check makes a later swap easy.\n- Five of the seven 'permanent' cards here also appear in the suggestion about Units and permanents. If that lands first, those five say \u5355\u4f4d and only VG #60 and #80.6 remain. Either order works.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `rules` (`suggestions.areas`).\n\nClass: `polish` \u2192 `priority:medium`; relabel to change it.\n\n**Judge:** would approve it: Confirmed: VG #16, #36, #38, #74, #75 print \u8bf1\u60d1, the glossary \u8ff7\u60d1, the mark \u9b45\u60d1 (zh-CN.json:2143). Also fix S+ #7's \u9009\u62e9\u4e00\u9879. In SET_WORDS, leave out lower-case \"redirected\" (M #92, Shield Layer reword it) and \"steal\" (Astrophage), or exempt those cards, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "claude-3",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_3",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-3",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#9512: needs a plan; `claude-3` (claude, `opus`, strong) rates and plans it on the planning lane"
+  ],
+  "assignment": "plan on `claude-3` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-27T03:16:38Z",
+    "claimed_at": "2026-12-27T03:23:34Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#8520 skipped: it waits for #8519 to close first",
+    "#9254 skipped: it waits for #9253 to close first",
+    "#9255 skipped: it waits for #9253 to close first",
+    "#9259 skipped: it waits for #9257 to close first",
+    "#9262 skipped: it waits for #9257 to close first",
+    "#9263 skipped: it waits for #9259, #9262 to close first",
+    "#9264 skipped: it waits for #9252, #9253, #9254, #9255 to close first",
+    "#9265 skipped: it waits for #9262, #9263, #9264 to close first",
+    "#8519 skipped: it is planned, and a person reads its plan before it is built (labelled `bot:plan-first`)"
+  ]
+}
