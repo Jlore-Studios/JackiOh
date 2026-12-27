@@ -41810,10 +41810,6 @@
       "refused_until": "2026-12-26T05:20:00Z",
       "spent": [
         {
-          "at": "2026-12-24T11:46:08Z",
-          "minutes": 0.9
-        },
-        {
           "at": "2026-12-24T12:44:20Z",
           "minutes": 34.0
         },
@@ -42608,16 +42604,13 @@
         {
           "at": "2026-12-27T04:25:20Z",
           "minutes": 6.6
+        },
+        {
+          "at": "2026-12-27T05:26:02Z",
+          "minutes": 7.0
         }
       ],
       "tokens_spent": [
-        {
-          "at": "2026-12-24T11:46:08Z",
-          "cache": 275624,
-          "cost": 0.6935,
-          "input": 10,
-          "output": 5421
-        },
         {
           "at": "2026-12-24T12:44:20Z",
           "cache": 3566143,
@@ -44010,15 +44003,22 @@
           "cost": 0.8494,
           "input": 10,
           "output": 4781
+        },
+        {
+          "at": "2026-12-27T05:26:02Z",
+          "cache": 161850,
+          "cost": 0.8764,
+          "input": 6,
+          "output": 323
         }
       ],
       "usage": {
         "five_hour": {
           "resets_at": "2026-12-27T06:30:00Z",
-          "utilization": 0.79
+          "utilization": 0.95
         },
-        "observed_at": "2026-12-27T04:25:20Z",
-        "status": "allowed"
+        "observed_at": "2026-12-27T05:26:02Z",
+        "status": "allowed_warning"
       }
     },
     "claude-4": {
@@ -64526,7 +64526,10 @@
       "2026-12-27T05:06:04Z,claude-8,stream,call,52059138769,44,2026-12-27T08:30:00Z,,,allowed,85,,",
       "2026-12-27T05:08:04Z,claude-8,stream,call,52059138769,47,2026-12-27T08:30:00Z,,,allowed,85,,",
       "2026-12-27T05:08:19Z,claude-8,stream,call,52059138769,48,2026-12-27T08:30:00Z,,,allowed,85,,",
-      "2026-12-27T05:15:33Z,claude-8,stream,call,52059138769,51,2026-12-27T08:30:00Z,,,allowed,85,,"
+      "2026-12-27T05:15:33Z,claude-8,stream,call,52059138769,51,2026-12-27T08:30:00Z,,,allowed,85,,",
+      "2026-12-27T05:16:16Z,claude-3,stream,call,52061429693,91,2026-12-27T06:30:00Z,,,allowed_warning,,,",
+      "2026-12-27T05:19:46Z,claude-3,stream,call,52061429693,94,2026-12-27T06:30:00Z,,,allowed_warning,,,",
+      "2026-12-27T05:20:16Z,claude-3,stream,call,52061429693,95,2026-12-27T06:30:00Z,,,allowed_warning,,,"
     ],
     "runs": [
       "2026-12-27T04:55:44Z,52025105740,claude-6,opus,review,9484,hard,interrupted,time budget,178.2,152,80411,8677740,9.8054,33,11,,,1.1,,fresh,,6,,,",
