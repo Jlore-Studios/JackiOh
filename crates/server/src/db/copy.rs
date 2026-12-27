@@ -223,13 +223,10 @@ async fn in_amplify(
                 account.id
             ),
             Some((id, _)) => id.clone(),
-            None => {
-                admin
-                    .create_user(&account.id, email, account.confirmed.is_some())
-                    .await
-                    .map_err(|problem| anyhow!("player {}'s account: {problem}", account.id))?;
-                account.id.clone()
-            }
+            None => admin
+                .create_user(&account.id, email, account.confirmed.is_some())
+                .await
+                .map_err(|problem| anyhow!("player {}'s account: {problem}", account.id))?,
         };
         ids.insert(account.id.clone(), auth_id);
     }
