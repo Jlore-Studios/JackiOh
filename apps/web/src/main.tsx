@@ -85,6 +85,7 @@ import {
   usePathname,
   watchIdOf,
   isPuzzlesPath,
+  isLivePath,
 } from "./net/navigate.ts";
 import { readSession } from "./net/session.ts";
 import { checkForUpdate, claimUpdateReload, reloadPage } from "./net/update.ts";
@@ -104,6 +105,7 @@ import LandingRoute from "./routes/landing.tsx";
 import { readSettings } from "./settings/store.ts";
 import { windowToastStack } from "./toast/stack.ts";
 import { MenuShell, menuShellOn } from "./shell/MenuShell.tsx";
+import { NoTranslate } from "./shell/NoTranslate.tsx";
 import { HomeLink, Loading, ShellPanel, SignOutButton } from "./shell/Loading.tsx";
 import { loadSceneData } from "./cards/art/sceneLoader.ts";
 import { loadCardTables } from "./cards/chinese.ts";
@@ -849,8 +851,15 @@ export function App(): ReactElement {
   return (
     <>
       {/* R3728000: see THE MENUS' SHELL above. */}
-      {/* R7363000: the shell's column is the `main`, else this. */}
-      {menuShellOn(path) ? <MenuShell path={path}>{boundary}</MenuShell> : <main className="app-main">{boundary}</main>}
+      {/* R7363000: the shell's column is the `main`, else this. R9586000: a live screen's `main` refuses page translation. */}
+      {menuShellOn(path) ? (
+        <MenuShell path={path}>{boundary}</MenuShell>
+      ) : (
+        <main className="app-main" translate={isLivePath(path) ? "no" : undefined}>
+          {boundary}
+        </main>
+      )}
+      <NoTranslate path={path} />
       <QueueFound game={found} />
       {/* R7325000: toast/stack.ts */}
       {signedIn ? <ChallengeToast /> : null}
