@@ -3,7 +3,6 @@
 // area covers no neighbour.
 
 import { COARSE_POINTER_QUERY, upTo } from "../../apps/web/src/breakpoints.ts";
-import type { MenuSize, MenuViewport } from "./config.ts";
 
 /** R2122000: the least a control's hit area spans in either dimension; index.css's `--hit-min`. */
 export const HIT_MIN_PX = 44;
@@ -151,7 +150,7 @@ export function hitAreaProblems(win: Window): string[] {
 }
 
 /** R2122000 at `size`, under its media, retried until the screen has settled. */
-export function expectHitAreas(size: MenuSize | MenuViewport): void {
+export function expectHitAreas(size: Readonly<{ width: number; height: number }>): void {
   cy.window({ timeout: MEASURE_TIMEOUT }).should((win) => {
     expect([win.innerWidth, win.innerHeight], "the viewport asked for").to.deep.eq([size.width, size.height]);
     expect(win.matchMedia(HIT_AREA_MEDIA).matches, `${HIT_AREA_MEDIA} holds`).to.eq(true);

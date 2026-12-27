@@ -24,6 +24,7 @@ jackioh-cards = { path = "crates/cards" }
 jackioh-ai = { path = "crates/ai" }
 jackioh-run = { path = "crates/run" }
 jackioh-shared = { path = "crates/shared" }
+jackioh-scans = { path = "crates/scans" }
 
 # Third-party crates (SURFACE §2), versions as written; `=` for wasm-bindgen.
 serde = { version = "1.0.229", features = ["derive"] }

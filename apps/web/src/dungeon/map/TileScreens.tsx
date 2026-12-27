@@ -17,6 +17,7 @@ import {
   PassiveChoice,
   passiveName,
   RunCardFace,
+  RunFinish,
   TileSection,
   type SendRunAction,
 } from "./RunDisplay.tsx";
@@ -214,7 +215,7 @@ export function ShopScreen({ run, content, phase, send }: TileProps & { phase: S
           </ul>
         </TileSection>
       )}
-      <div className="dungeon-run-actions">
+      <RunFinish>
         <button
           type="button"
           data-testid={dungeonMapTestid.shopLeave}
@@ -224,7 +225,7 @@ export function ShopScreen({ run, content, phase, send }: TileProps & { phase: S
         >
           {t("Leave")}
         </button>
-      </div>
+      </RunFinish>
     </section>
   );
 }
@@ -304,7 +305,7 @@ export function CampfireScreen({ run, content, send }: TileProps): ReactElement 
         actionTestid={dungeonMapTestid.campfireAction}
       >
         {action !== "remove" ? null : (
-          <div className="dungeon-run-actions">
+          <RunFinish>
             <button
               type="button"
               data-testid={dungeonMapTestid.campfireRemove}
@@ -315,7 +316,7 @@ export function CampfireScreen({ run, content, send }: TileProps): ReactElement 
             >
               {t("Remove these cards")}
             </button>
-          </div>
+          </RunFinish>
         )}
       </DeckSection>
     </section>
@@ -372,7 +373,7 @@ export function ShrineScreen({ content, phase, send }: TileProps & { phase: Shri
           </li>
         ))}
       </ul>
-      <div className="dungeon-run-actions">
+      <RunFinish>
         <button
           type="button"
           data-testid={dungeonMapTestid.shrineLeave}
@@ -382,7 +383,7 @@ export function ShrineScreen({ content, phase, send }: TileProps & { phase: Shri
         >
           {t("Leave")}
         </button>
-      </div>
+      </RunFinish>
     </section>
   );
 }

@@ -32,8 +32,13 @@ pub enum ShortForm {
     Written {
         en: &'static str,
         zh: Option<&'static str>,
+        /// R9650000: the short names the words, English or Chinese, give cards, with the card each stands for.
+        names: ShortNames,
     },
 }
+
+/// R9650000: `(name, card id)` rows, sorted by name.
+pub type ShortNames = &'static [(&'static str, &'static str)];
 
 /// ME-CN, R1303.
 pub struct ChineseRow {

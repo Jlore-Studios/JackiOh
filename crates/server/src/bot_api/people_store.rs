@@ -592,11 +592,15 @@ mod pg {
         t: &mut PgTx<'_>,
         challenge_ids: &[String],
     ) -> Result<Vec<BotChallengeRow>, StoreError> {
+        let ids = uuids(challenge_ids);
+        if ids.is_empty() {
+            return Ok(Vec::new());
+        }
         let rows = sqlx::query(
             "select challenge_id::text, token_id::text, created_at from public.bot_challenges
               where challenge_id = any($1) order by challenge_id",
         )
-        .bind(uuids(challenge_ids))
+        .bind(ids)
         .fetch_all(&mut **t)
         .await?;
         rows.iter()

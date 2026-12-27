@@ -154,6 +154,12 @@ impl BgRegistry {
         lock(&self.actors).get(id).cloned()
     }
 
+    /// R9576000: whether a game in memory is still being played, a finished one waiting to be reaped aside.
+    pub fn any_live(&self) -> bool {
+        let actors: Vec<BgActor> = lock(&self.actors).values().cloned().collect();
+        actors.iter().any(|actor| actor.finished_at().is_none())
+    }
+
     pub(crate) fn forget(&self, id: &str) {
         lock(&self.actors).shift_remove(id);
     }

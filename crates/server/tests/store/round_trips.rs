@@ -11,6 +11,7 @@ use std::time::Duration;
 
 use axum::body::Body;
 use jackioh_run::puzzle::{Tier, band};
+use jackioh_server::actor::ws_server::Socket;
 use jackioh_server::auth::Auth;
 use jackioh_server::config::{
     BOT_API_LIVE, NOTIFICATIONS_KEEP, PACK_PRICE_JLORE, PACKS_BUY_MAX, POOL_PING_AFTER_IDLE_MS,
@@ -271,11 +272,11 @@ async fn pins_the_leaderboard_read() {
     admin.close().await;
 }
 
-/// #6128: `GET /api/auth/me`: the caller lookup's 4, then `BEGIN` with the session statement, one select
-/// of the series, consent, queue ticket, co-op match and bot's game (R8982000), `COMMIT` and the release
-/// ping. Before #6128, 12: the series, the age check, the terms, the ticket and the co-op match each a
-/// select of its own.
-const ME_ROUND_TRIPS: usize = 8;
+/// `GET /api/auth/me`: one transaction for the caller lookup and the route: `BEGIN` with the session
+/// statement, the profile select, one select of the series, consent, queue ticket, co-op match and bot's
+/// game (R8982000, #6128), `COMMIT` and the release ping. Before #9580, 8: the route's read was a
+/// transaction of its own.
+const ME_ROUND_TRIPS: usize = 5;
 
 #[tokio::test]
 async fn pins_the_me_read() {
@@ -554,8 +555,8 @@ async fn pins_the_notifications_read() {
     admin.close().await;
 }
 
-/// #9414: `GET /api/social` with one open challenge to the caller, 19 before.
-const SOCIAL_ROUND_TRIPS: usize = 17;
+/// `GET /api/social` with one open challenge to the caller, 19 before #9414 and 17 before #9532.
+const SOCIAL_ROUND_TRIPS: usize = 16;
 
 #[tokio::test]
 async fn pins_the_social_read_with_an_open_challenge() {
@@ -592,6 +593,33 @@ async fn pins_the_social_read_with_an_open_challenge() {
     assert_eq!(body["incoming"].as_array().map(Vec::len), Some(1), "{body}");
     settle(&pool).await;
     assert_eq!(proxy.ready() - ready, SOCIAL_ROUND_TRIPS);
+    pool.close().await;
+    admin.close().await;
+}
+
+/// #9532: `GET /api/social` with no unread message and no open challenge, 16 before.
+const QUIET_SOCIAL_ROUND_TRIPS: usize = 14;
+
+#[tokio::test]
+async fn pins_the_social_read_of_a_quiet_account() {
+    let Some(url) = database_url() else { return };
+    let admin = admin(&url).await;
+    let proxy = Proxy::start(&url).await;
+    let pool = store_pool(&proxy, &url);
+    let app = app_over(&pool).await;
+    let (_, token) = active_user(&admin, &app).await;
+
+    // The first request opens the connection and prepares the statements.
+    assert_eq!(get(&app, "/api/social", &token).await.0, 200);
+    settle(&pool).await;
+    let ready = proxy.ready();
+    let (status, body) = get(&app, "/api/social", &token).await;
+    assert_eq!(status, 200, "{body}");
+    assert_eq!(body["incoming"], serde_json::json!([]), "{body}");
+    assert_eq!(body["outgoing"], serde_json::json!([]), "{body}");
+    assert_eq!(body["unread"], serde_json::json!({}), "{body}");
+    settle(&pool).await;
+    assert_eq!(proxy.ready() - ready, QUIET_SOCIAL_ROUND_TRIPS);
     pool.close().await;
     admin.close().await;
 }
@@ -918,6 +946,61 @@ async fn r8852000_pins_a_daily_read_and_a_daily_move() {
     assert_eq!((read, whole_move), (DAILY_READ_ROUND_TRIPS, DAILY_MOVE_ROUND_TRIPS), "a read, a move");
     assert!(read_by <= DAILY_READ_ANSWERED_BY, "a read answered after {read_by}");
     assert!(move_by <= DAILY_MOVE_ANSWERED_BY, "a move answered after {move_by}");
+}
+
+/// `POST /api/chat/:friendId` in all with the friend's tab closed: the caller lookup, then the send's own
+/// transaction.
+const CHAT_SEND_ROUND_TRIPS: usize = 11;
+
+/// The same with the friend's tab open, the `social` read behind the answer included. 23 before #9532.
+const CHAT_SEND_TOLD_ROUND_TRIPS: usize = 22;
+
+/// Those before the answer, the tab open or not: 10, and the ping a returned connection takes, on either
+/// side. 22 with the tab open before R9530000, which read the friend's `social` frame before answering.
+const CHAT_SEND_ANSWERED_BY: usize = 11;
+
+#[tokio::test]
+async fn r9530000_pins_a_chat_message_whether_or_not_the_friend_is_online() {
+    let Some(url) = database_url() else { return };
+    let admin = admin(&url).await;
+    let proxy = Proxy::start(&url).await;
+    let pool = store_pool(&proxy, &url);
+    let app = app_over(&pool).await;
+    let (me, token) = active_user(&admin, &app).await;
+    let (friend, friend_token) = active_user(&admin, &app).await;
+    let mut tx = app.db.begin(None).await.expect("a transaction");
+    tx.friends_make(&me, &friend, 1).await.expect("the friendship");
+    tx.commit().await.expect("commit");
+    let path = format!("/api/chat/{friend}");
+
+    let mut tab = None;
+    let mut counted = [(0, 0); 2];
+    for (online, counted) in counted.iter_mut().enumerate() {
+        if online == 1 {
+            let (socket, frames) = Socket::channel();
+            let live = jackioh_server::social::live::serve(&app, &socket, Some(friend_token.clone())).await;
+            tab = Some((live.expect("the friend's tab"), frames));
+        }
+        // The first message prepares every statement, uncounted.
+        for _ in 0..2 {
+            app.social.live.idle().await;
+            settle(&pool).await;
+            let at = proxy.ready();
+            let (status, body) = post(&app, &path, &token, serde_json::json!({ "body": "hi" })).await;
+            let answered = proxy.ready() - at;
+            assert_eq!(status, 201, "{body}");
+            app.social.live.idle().await;
+            settle(&pool).await;
+            *counted = (answered, proxy.ready() - at);
+        }
+    }
+    let [(offline_by, offline), (online_by, online)] = counted;
+    assert_eq!((offline, online), (CHAT_SEND_ROUND_TRIPS, CHAT_SEND_TOLD_ROUND_TRIPS), "offline, online");
+    assert!(offline_by <= CHAT_SEND_ANSWERED_BY, "offline, answered after {offline_by}");
+    assert!(online_by <= CHAT_SEND_ANSWERED_BY, "online, answered after {online_by}");
+    drop(tab);
+    pool.close().await;
+    admin.close().await;
 }
 
 /// Actions sent at most while looking for the card plays `r9531000_pins_a_mid_turn_play` counts.

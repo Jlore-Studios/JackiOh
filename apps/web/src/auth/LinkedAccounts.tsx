@@ -19,6 +19,7 @@ import {
 import { t, useLocale } from "../i18n/i18n.ts";
 import { forgetLinkAfterSignIn, linkAfterSignIn } from "../net/session.ts";
 import { Skeleton } from "../skeleton/Skeleton.tsx";
+import { usePageRestored } from "./pageRestored.ts";
 import { takeLinkResult } from "./redirect.ts";
 
 import "./two-step.css";
@@ -89,6 +90,11 @@ function LinkedPanel({ token, providers }: { token: string; providers: OAuthProv
   }, []);
   const [notice, setNotice] = useState<string | null>(result === "linked" ? "Linked. You can sign in with it now." : null);
   const [error, setError] = useState<string | null>(result === "failed" ? AUTH_MESSAGES.linkRefused : null);
+
+  // Leaving for a provider keeps `busy` set; Back can bring the page back still holding it.
+  usePageRestored(() => {
+    setBusy(false);
+  });
 
   useEffect(() => {
     let canceled = false;

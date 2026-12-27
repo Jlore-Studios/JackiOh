@@ -345,3 +345,201 @@ describe("R768 the finished games beside the save", () => {
     expect(blocked.readReplays(), "a database that will not open is memory only").toEqual([REPLAY]);
   });
 });
+
+/** Long enough for a reopen and the writes it issues. */
+async function settled(): Promise<void> {
+  for (let i = 0; i < 10; i += 1) await macrotasks();
+}
+
+/** A store whose boot is over, on its own database. */
+async function oneTab(): Promise<{ idb: FakeIndexedDb; store: PracticeSaveStore }> {
+  const idb = fakeIndexedDb();
+  const store = indexedDbSaveStore(idb.factory);
+  await store.ready;
+  return { idb, store };
+}
+
+describe("R9522000 a lost connection is reopened", () => {
+  const FIGHT: PracticeSave = { ...SAVE, hash: "fight" };
+  const ASSAULT: PracticeSave = { ...SAVE, hash: "assault" };
+  const LATER: PracticeSave = { ...SAVE, hash: "later" };
+
+  it("R9522000 after the connection closes, the next save reopens the database and a new store reads it", async () => {
+    for (const silent of [false, true]) {
+      const { idb, store } = await oneTab();
+      store.write(SAVE);
+      await settled();
+      idb.closeConnections({ silent });
+      await settled();
+      expect(idb.opened, "nothing is unsaved, so nothing is reopened yet").toHaveLength(1);
+
+      store.write(LATER);
+      await settled();
+      expect(idb.opened, `silent: ${silent}`).toHaveLength(2);
+      const next = indexedDbSaveStore(idb.factory);
+      await next.ready;
+      expect(next.read()).toEqual(LATER);
+    }
+  });
+
+  it("R9522000 a run fight, an Assault fight and a finished game are kept after a close, and a cleared slot stays cleared", async () => {
+    const { idb, store } = await oneTab();
+    store.write(SAVE);
+    await settled();
+    idb.closeConnections();
+
+    store.write(null);
+    store.writeRunFight(FIGHT);
+    store.writeAssaultFight(ASSAULT);
+    store.keepReplay(REPLAY, KEEP);
+    await settled();
+
+    const next = indexedDbSaveStore(idb.factory);
+    await next.ready;
+    expect(next.read()).toBeNull();
+    expect(next.readRunFight()).toEqual(FIGHT);
+    expect(next.readAssaultFight()).toEqual(ASSAULT);
+    expect(next.readReplays()).toEqual([REPLAY]);
+  });
+
+  it("R9522000 a write the close aborted is written again without another save", async () => {
+    const { idb, store } = await oneTab();
+    store.write(SAVE);
+    store.keepReplay(REPLAY, KEEP);
+    idb.closeConnections();
+    expect(idb.rows.size, "both transactions were aborted").toBe(0);
+    await settled();
+    expect(idb.rows.get("game")).toEqual(SAVE);
+    expect(idb.rows.get("replays")).toEqual([REPLAY]);
+  });
+
+  it("R9522000 a save made while the reopen is under way is kept, and only one reopen runs", async () => {
+    const { idb, store } = await oneTab();
+    idb.closeConnections({ silent: true });
+    store.write(SAVE);
+    store.write(LATER);
+    store.writeRunFight(FIGHT);
+    store.keepReplay(finished(1), KEEP);
+    store.keepReplay(finished(2), KEEP);
+    await settled();
+    expect(idb.opened).toHaveLength(2);
+    expect(idb.rows.get("game")).toEqual(LATER);
+    expect(idb.rows.get("runFight")).toEqual(FIGHT);
+    expect(idb.rows.get("replays"), "each once, oldest first").toEqual([finished(1), finished(2)]);
+  });
+
+  it("R9522000 a database that will not reopen throws nothing, and each later save tries once", async () => {
+    const { idb, store } = await oneTab();
+    idb.refuseOpens = true;
+    idb.closeConnections();
+    store.write(SAVE);
+    await settled();
+    expect(idb.opened).toHaveLength(2);
+    expect(store.read(), "play goes on").toEqual(SAVE);
+    expect(store.unread()).toBe(false);
+
+    vi.spyOn(idb.factory, "open").mockImplementationOnce(() => {
+      throw new Error("no database here");
+    });
+    expect(() => store.writeRunFight(FIGHT)).not.toThrow();
+    await settled();
+    store.keepReplay(REPLAY, KEEP);
+    await settled();
+    expect(idb.opened).toHaveLength(3);
+    expect(idb.rows.size).toBe(0);
+
+    idb.refuseOpens = false;
+    store.writeAssaultFight(ASSAULT);
+    await settled();
+    expect(idb.rows.get("game")).toEqual(SAVE);
+    expect(idb.rows.get("runFight")).toEqual(FIGHT);
+    expect(idb.rows.get("assaultFight")).toEqual(ASSAULT);
+    expect(idb.rows.get("replays")).toEqual([REPLAY]);
+  });
+
+  it("R9522000 a connection that keeps closing is not reopened in a loop", async () => {
+    const { idb, store } = await oneTab();
+    store.write(SAVE);
+    idb.closeConnections();
+    // The reopen has issued its write, and the new connection goes before that completes.
+    await macrotasks();
+    idb.closeConnections();
+    await settled();
+    expect(idb.opened).toHaveLength(2);
+    expect(idb.rows.has("game")).toBe(false);
+
+    store.writeRunFight(FIGHT);
+    await settled();
+    expect(idb.opened).toHaveLength(3);
+    expect(idb.rows.get("game")).toEqual(SAVE);
+    expect(idb.rows.get("runFight")).toEqual(FIGHT);
+  });
+
+  it("R9522000 a full database is not reopened", async () => {
+    const { idb, store } = await oneTab();
+    idb.refusePuts = true;
+    store.write(SAVE);
+    store.keepReplay(REPLAY, KEEP);
+    await settled();
+    expect(idb.opened).toHaveLength(1);
+    expect(idb.rows.size).toBe(0);
+
+    // What it refused is still unsaved, so a later reopen writes it.
+    idb.refusePuts = false;
+    idb.closeConnections({ silent: true });
+    store.writeRunFight(FIGHT);
+    await settled();
+    expect(idb.rows.get("game")).toEqual(SAVE);
+    expect(idb.rows.get("replays")).toEqual([REPLAY]);
+  });
+
+  it("R9522000 a reopen writes only what this page left unsaved", async () => {
+    const { idb, store } = await oneTab();
+    store.write(SAVE);
+    store.writeRunFight(FIGHT);
+    store.keepReplay(REPLAY, KEEP);
+    await settled();
+
+    // Another tab saves a newer free game, and the page forgets the run fight.
+    const other = indexedDbSaveStore(idb.factory);
+    await other.ready;
+    other.write(LATER);
+    vi.stubGlobal("indexedDB", idb.factory);
+    clearStoredRunFight();
+    await settled();
+
+    idb.closeConnections();
+    store.writeAssaultFight(ASSAULT);
+    await settled();
+    expect(idb.rows.get("game")).toEqual(LATER);
+    expect(idb.rows.has("runFight")).toBe(false);
+    expect(idb.rows.get("assaultFight")).toEqual(ASSAULT);
+    expect(idb.rows.get("replays"), "a kept game is not added again").toEqual([REPLAY]);
+  });
+
+  it("R9522000 a reopen leaves the game in play and unread() alone", async () => {
+    const { idb, store } = await oneTab();
+    store.write(SAVE);
+    await settled();
+    idb.rows.set("game", LATER);
+    idb.closeConnections();
+    store.writeRunFight(FIGHT);
+    await settled();
+    expect(idb.opened).toHaveLength(2);
+    expect(store.read()).toEqual(SAVE);
+    expect(store.unread()).toBe(false);
+  });
+
+  it("R9522000 a database that failed at boot is not opened again", async () => {
+    const idb = fakeIndexedDb({ failOpen: true });
+    const store = indexedDbSaveStore(idb.factory);
+    await store.ready;
+    idb.refuseOpens = false;
+    store.write(SAVE);
+    store.keepReplay(REPLAY, KEEP);
+    await settled();
+    expect(idb.opened).toHaveLength(1);
+    expect(idb.rows.size).toBe(0);
+    expect(store.unread()).toBe(true);
+  });
+});

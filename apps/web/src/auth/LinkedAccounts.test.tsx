@@ -45,6 +45,13 @@ function row(provider: string): HTMLElement {
   return found;
 }
 
+/** The browser showing the page again: `persisted` when it comes back from memory, as Back does. */
+function pageShow(persisted: boolean): void {
+  act(() => {
+    window.dispatchEvent(Object.assign(new Event("pageshow"), { persisted }));
+  });
+}
+
 beforeEach(() => {
   vi.stubEnv("VITE_SUPABASE_URL", "https://project.supabase.co");
   vi.stubEnv("VITE_SUPABASE_PUBLISHABLE_KEY", "sb_publishable_test");
@@ -77,6 +84,25 @@ describe("R3025000 linking on the account screen", () => {
     expect(row("google")).toHaveAttribute("data-linked", "false");
     fireEvent.click(screen.getByTestId(linkedTestid.link));
     expect(startIdentityLink).toHaveBeenCalledWith("google", TOKEN);
+  });
+
+  it("R3025000 Back from the provider's page turns the Link button back on", async () => {
+    serve([{ identity_id: "id-email", provider: "email" }]);
+    render(<LinkedAccounts token={TOKEN} />);
+    await settle();
+    const link = screen.getByTestId(linkedTestid.link);
+    fireEvent.click(link);
+    await settle();
+    expect(link).toBeDisabled();
+
+    // Every ordinary load fires one that is not a restore.
+    pageShow(false);
+    expect(link).toBeDisabled();
+    pageShow(true);
+    expect(link).toBeEnabled();
+
+    fireEvent.click(link);
+    expect(startIdentityLink).toHaveBeenCalledTimes(2);
   });
 
   it("R3228000 the list waits as a skeleton of rows whose sentence stays a status line, and the rows replace it", async () => {
