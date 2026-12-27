@@ -1,8 +1,16 @@
 /* Battlegrounds' menus (#9262): the door, a custom lobby and the rules. They stand on the Play hub's shell
    (`play-hub.css`) and the private lobby's parts (`lobby/lobby.css`); only what neither has is here, in tokens. */
 
-.bg-door__lead {
+.bg-door__lead > * {
   margin: 0;
+}
+
+.bg-door__pages {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--space-7);
+  padding: 0;
+  list-style: none;
 }
 
 .bg-door__how {
