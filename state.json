@@ -40868,6 +40868,13 @@
       "started_at": "2026-12-27T17:06:00Z",
       "stop_requested": false,
       "taken_asks": []
+    },
+    "9688": {
+      "difficulty": "medium",
+      "failures": 0,
+      "feedback_since": "2026-12-27T16:54:39Z",
+      "issue": 9583,
+      "kind": "revise"
     }
   },
   "labels_synced": "b38e7fc47aa2afbe",
