@@ -35311,6 +35311,9 @@
       "requested_by": "jgoetzmann-bot",
       "stop_requested": false,
       "suggestion": true
+    },
+    "9530": {
+      "suggestion": true
     }
   },
   "labels_synced": "b38e7fc47aa2afbe",
@@ -61778,13 +61781,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-09T05:45:20Z",
-        "number": 6171,
-        "title": "Patch: dealt cards clear the shadow watch on filler evidence, not only when forced",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-12-09T04:50:42Z",
         "number": 6157,
         "title": "Patch: the mutation check of a branch's changed lines counts the new files it has not committed yet",
@@ -63174,6 +63170,13 @@
         "at": "2026-12-27T05:21:55Z",
         "number": 9529,
         "title": "Patch: a puzzle try sent again after its answer was lost shows what the first send already did",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-27T05:22:03Z",
+        "number": 9530,
+        "title": "Patch: a chat message, challenge or friend change is answered as soon as it is saved, without waiting for the other player's screen to be updated",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
