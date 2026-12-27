@@ -65160,42 +65160,6 @@
           "provider": "claude-6"
         },
         "difficulty": "medium",
-        "done_at": "2026-12-17T23:20:21Z",
-        "every": 5,
-        "findings": 1,
-        "follow_up": 8145,
-        "head": "3e816c4670da0d9976a3e5b4e6ba8f56f7eb48c2",
-        "issue": 8130,
-        "merged_at": "2026-12-17T23:15:08Z",
-        "n": 1180,
-        "pr": 8138,
-        "queued_at": "2026-12-17T23:15:08Z",
-        "reviewer": {
-          "family": "claude",
-          "model": "opus",
-          "provider": "claude-3",
-          "tier": "strong"
-        },
-        "run": "https://github.com/Jlore-Studios/JackiOh/actions/runs/50181478818",
-        "sha": "caf87ef1c944ba1bf63008631a225dd37ddc7d19",
-        "started_at": "2026-12-17T23:16:59Z",
-        "status": "done",
-        "title": "Patch: the admin Audit filter names a since-after-until range before sending it",
-        "tries": 0,
-        "verdict": "findings"
-      },
-      {
-        "approver": {
-          "family": "claude",
-          "model": "opus",
-          "provider": "claude-6",
-          "tier": "strong"
-        },
-        "builder": {
-          "family": "claude",
-          "provider": "claude-6"
-        },
-        "difficulty": "medium",
         "done_at": "2026-12-18T00:33:53Z",
         "every": 5,
         "findings": 1,
@@ -68670,7 +68634,9 @@
           "provider": "claude-3"
         },
         "difficulty": "medium",
+        "done_at": "2026-12-27T22:12:03Z",
         "every": 5,
+        "findings": 0,
         "head": "0315ef446fc37840c191a5eaf4678c3ed125e7b6",
         "issue": 9568,
         "merged_at": "2026-12-27T22:08:50Z",
@@ -68683,12 +68649,13 @@
           "provider": "claude-8",
           "tier": "strong"
         },
-        "run_id": "pending:68987477-1798409316",
+        "run": "https://github.com/Jlore-Studios/JackiOh/actions/runs/52179006926",
         "sha": "715c6016dfc4c6dda1d2ec21d85a3db77e36b927",
         "started_at": "2026-12-27T22:09:29Z",
-        "status": "queued",
+        "status": "done",
         "title": "Patch: a Rush battle asks the database for less on every score check and every answer",
-        "tries": 0
+        "tries": 0,
+        "verdict": "clean"
       }
     ],
     "count": 1680
