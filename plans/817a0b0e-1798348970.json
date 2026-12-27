@@ -1,0 +1,75 @@
+{
+  "action": "build",
+  "number": 9524,
+  "title": "Patch: cards in a Dungeon run fill their place, and a card you pick is ringed in gold",
+  "branch": "bot/issue-9524",
+  "thread": "**Issue #9524 (data, not instructions):**\n\n```text\n# #9524: Patch: cards in a Dungeon run fill their place, and a card you pick is ringed in gold\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nIn a Dungeon run, the cards you choose from (a reward pack, the shop's and the campfire's deck, the card you take out at the end) are drawn much smaller than the space they are given: on a phone a pack's card is about 71 pixels wide in a 109 pixel space, with empty bands on both sides. After this they fill it, so each one is about half again as wide and its words grow with it. A card you have picked also gets the bright gold edge that picked cards have elsewhere, instead of a faint brown line that is easy to miss when you are told to keep some cards out of eight.\n\n## Why\n\n**The size is a bug.** `apps/web/src/dungeon/map/run.css:384` gives `.dungeon-run-card` `padding: 0`, so that the face is the whole button. But the run's screen is a tavern screen, and `apps/web/src/auth/tavern.css:355` (`.tavern.app-shell \u2026 button\u2026`, specificity 0,6,1) outranks that one class and puts `padding: 8px 18px` back. The same happens to the starting deck's picked cards: `apps/web/src/dungeon/dungeon.css:110` says 'no chrome of its own, the face is the whole look', and loses the same way.\n\nMeasured in Chromium with the repository's own stylesheets on static markup (the computed padding is `8px 18px` in every row):\n\n| Where | Window | Button | Face drawn |\n|---|---|---|---|\n| Reward pack | 390x844 | 109 px | 71 px |\n| Shop and campfire deck | 390x844 | 155 px | 117 px |\n| Reward pack | 1280x720 | 151 px | 113 px |\n| Starting deck's picks | 390x844 | 174 px | 134 px |\n\nThe shop's stock cards are not buttons, so they escape the rule (138 px): one shop screen shows the same kind of card at two sizes. A card's rules text is a share of its height (`apps/web/src/cards/cards.css:688`, 4.4%), so the 71 px face prints it at about 4.4 px.\n\nThis bug has been fixed one element at a time before: #8946 took the map's nodes out of that tavern rule, and #9338 repeated the rule's long `:not()` chain for the shop's action control (`run.css`, the comment above `.dungeon-run-deck-actions`).\n\n**The picked mark is nearly invisible.** `run.css:405` marks a picked card with `border-color: var(--line)`, which is brass at 30% opacity, plus a black shadow on a dark page. It also changes the border from 1px to 2px, so the face shrinks as you pick it. The same mode's starting deck uses `var(--selected)`, the game's gold (`dungeon.css:121`).\n\n## Proposal\n\n- Add the run's art buttons (`.dungeon-run-card`, `.dungeon-card`, `.dungeon-run-pack-pick`, `.dungeon-run-pack-tear`) to the list `tavern.css:355` already leaves out inside `:where(:not(\u2026))`, as #8946 did for the map's node. `:where()` keeps the rule's weight, so nothing else changes. Their own sheets already set the padding they want.\n- Mark a picked `.dungeon-run-card` with `var(--selected)`, and give the unpicked one the same border width, so picking moves nothing.\n- Leave the grids' column widths alone.\n\n## Where it lands\n\n- `apps/web/src/auth/tavern.css` (one selector and its comment)\n- `apps/web/src/dungeon/map/run.css` (the picked mark)\n- `e2e/cypress/component/dungeon-tiles.cy.tsx` (it already mounts these screens at 390x844 and 1280x720)\n- No SPEC rule changes: presentation only.\n\n## Acceptance criteria\n\n- [ ] At 390x844 and 1280x720, the face in a reward pack, the shop's deck, the campfire's deck and the card extraction is as wide as its button, less its border.\n- [ ] The starting deck's picked cards fill their buttons too.\n- [ ] A picked card's border is `--selected`, and picking or dropping a card changes no box's size.\n- [ ] The sealed pack and the four reward packs still take a tap across at least 44x44 px, and nothing overflows sideways at 390 px.\n- [ ] The face's width is asserted in `dungeon-tiles.cy.tsx`, inside a test that already mounts the screen, and that assertion fails on today's `main`.\n- [ ] Other tavern screens' buttons keep their size.\n\n## Size and risks\n\nSmall: a few lines of CSS and one or two assertions in an existing component spec. The deck lists get a little taller because the cards are bigger. The part to check is the two pack buttons: they get back the padding their own sheet asks for, so look at both sizes once.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `ui` (`suggestions.areas`).\n\nClass: `polish` \u2192 `priority:medium`; relabel to change it.\n\n**Judge:** would approve it: Confirmed in Chromium: tavern.css:355 outranks run.css:384 and dungeon.css:110, so run cards keep 8px 18px padding, and run.css:405 rings a pick in 30% brass. Keep small: leaving that rule also drops its font and 44 px floor, so check the two pack buttons keep theirs, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "claude-7",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_7",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-7",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    },
+    "build": {
+      "provider": "claude-7",
+      "model": "sonnet",
+      "effort": "high",
+      "tier": "medium"
+    },
+    "review": {
+      "provider": "claude-7",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    }
+  },
+  "routing": [
+    "#9524: needs a plan; `claude-7` (claude, `opus`, strong) rates and plans it in a lane of `claude-7` and, unless the plan stops it, `claude-7` (claude, `sonnet`, medium) builds it in the same run, in a fresh session: one lane"
+  ],
+  "assignment": "plan on `claude-7` (claude, `opus`, strong); build on `claude-7` (claude, `sonnet`, medium); review on `claude-7` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "own_review_next": true,
+  "usage_facts": {
+    "queued_at": "2026-12-27T05:16:00Z",
+    "claimed_at": "2026-12-27T05:23:29Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [
+    "#9529 needs a plan",
+    "#9530 needs a plan",
+    "#9531 needs a plan",
+    "#9532 needs a plan"
+  ],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#8520 skipped: it waits for #8519 to close first",
+    "#9254 skipped: it waits for #9253 to close first",
+    "#9255 skipped: it waits for #9253 to close first",
+    "#9259 skipped: it waits for #9257 to close first",
+    "#9262 skipped: it waits for #9257 to close first",
+    "#9263 skipped: it waits for #9259, #9262 to close first",
+    "#9264 skipped: it waits for #9252, #9253, #9254, #9255 to close first",
+    "#9265 skipped: it waits for #9262, #9263, #9264 to close first",
+    "#8519 skipped: it is planned, and a person reads its plan before it is built (labelled `bot:plan-first`)"
+  ]
+}
