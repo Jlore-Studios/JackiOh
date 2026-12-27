@@ -35213,6 +35213,13 @@
     "9520": {
       "action": "build",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-27T06:39:32Z",
+        "difficulty": "medium",
+        "provider": "claude-8",
+        "tier": "strong",
+        "why": "no hard line holds: a client-only change to apps/web's fetch waits plus a ruling and docs, about 13 files, with no engine rules, AI, cross-crate design or migration"
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
