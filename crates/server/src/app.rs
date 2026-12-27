@@ -255,6 +255,31 @@ pub static ROUTES: &[Route] = &[
         h!(api::auth::delete_account),
     ),
     ("GET", api::auth::ME_PATH, AuthLevel::User, h!(api::auth::get_me)),
+    // R9324002: a session that still owes its code asks and proves here, so each reads the token itself.
+    (
+        "GET",
+        "/api/auth/second-factor",
+        AuthLevel::None,
+        h!(api::second_factor::get_state),
+    ),
+    (
+        "POST",
+        "/api/auth/second-factor",
+        AuthLevel::None,
+        h!(api::second_factor::post_start),
+    ),
+    (
+        "POST",
+        "/api/auth/second-factor/prove",
+        AuthLevel::None,
+        h!(api::second_factor::post_prove),
+    ),
+    (
+        "DELETE",
+        "/api/auth/second-factor",
+        AuthLevel::None,
+        h!(api::second_factor::delete_factor),
+    ),
     // §9.14, R7858003: a person's bot tokens.
     (
         "POST",
@@ -1731,6 +1756,7 @@ pub async fn build(env: Env) -> anyhow::Result<Arc<App>> {
                     backend,
                     signer,
                     accounts: db::amplify::Accounts::Pg(pool.clone()),
+                    keys: env.engine_keys.clone(),
                     now: None,
                 }));
                 (pool, auth)

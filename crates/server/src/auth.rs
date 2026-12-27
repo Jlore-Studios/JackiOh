@@ -19,6 +19,7 @@
 //!    comes from the provider's user, never the token, and is remembered so an outage cannot lower the bar.
 
 pub mod amplify;
+pub mod second_factor;
 
 use std::hash::Hash;
 use std::sync::{Arc, Mutex};

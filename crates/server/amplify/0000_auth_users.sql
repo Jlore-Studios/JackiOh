@@ -25,6 +25,26 @@ comment on table app.auth_users is
 -- RLS on and no policy: only the owner, which bypasses it, and roles that do may read an address.
 alter table app.auth_users enable row level security;
 
+-- R9324002: an account's authenticator app. The secret is sealed under ENGINE_SECRET_KEY (`seal.rs`), and
+-- `last_step` is the newest code used, so none is good twice.
+create table app.second_factors (
+  user_id      uuid primary key references app.auth_users(id) on delete cascade,
+  secret       bytea not null,
+  confirmed_at timestamptz,
+  last_step    bigint not null default 0
+);
+
+-- R9324002: the sessions that have proved a code, by the token's SHA-256, never the token.
+create table app.session_proofs (
+  session_hash bytea primary key,
+  user_id      uuid not null references app.second_factors(user_id) on delete cascade,
+  proved_at    timestamptz not null
+);
+create index session_proofs_user_idx on app.session_proofs (user_id);
+
+alter table app.second_factors enable row level security;
+alter table app.session_proofs enable row level security;
+
 -- Whose call this is, as our uuid, for both kinds of caller:
 --   * the server signs in as `amplify_admin` and names the profile it acts for in `app.profile_id`, which is
 --     already our uuid (`pg::begin`, `pg::run_as`);

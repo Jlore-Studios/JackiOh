@@ -3,8 +3,8 @@
 //!
 //! - A session is an opaque token, so nothing about it is known until Amplify is asked: its own signed tokens
 //!   use a key it publishes, which #5726 rules out trusting (R9324000).
-//! - Amplify asks an account's authenticator code after a password alone, and a session does not say how it
-//!   was made, so a session of an account that has one is refused here (R9324001).
+//! - The server keeps the authenticator apps itself (`second_factor`), because Amplify asks for a code after
+//!   a password alone. A session of an account with one is refused until it proves a code (R9324001).
 
 use std::sync::Mutex;
 use std::time::Duration;
@@ -13,17 +13,20 @@ use indexmap::IndexMap;
 use serde_json::{Value, json};
 use sha2::{Digest as _, Sha256};
 
+use super::second_factor::FactorState;
 use super::{
     ACCOUNT_DELETION_RETRY_MESSAGE, AuthError, AuthUser, Flights, PasswordGrant, PasswordGrantOutcome,
     ProviderClock, SESSION_CHECK_UNAVAILABLE_MESSAGE, trim_trailing_slash,
 };
+use crate::api::http::RateLimiter;
 use crate::aws::{Post, Signer};
 use crate::config::{
     AUTH_PROVIDER_TIMEOUT_SECONDS, AUTH_SESSION_CHECK_TIMEOUT_SECONDS, AUTH_SESSION_LIVE_CACHE_SECONDS,
     AUTH_SESSION_OUTAGE_CACHE_SECONDS, AUTH_SESSION_OUTAGE_GRACE_SECONDS, AUTH_SESSION_TOKEN_MAX_LENGTH,
-    MS_PER_SECOND,
+    MS_PER_SECOND, SECOND_FACTOR_TRIES_PER_WINDOW, SECOND_FACTOR_WINDOW_MS,
 };
-use crate::db::amplify::{Accounts, SeenAccount};
+use crate::db::amplify::{Accounts, SeenAccount, SessionHash};
+use crate::seal::EngineKeys;
 
 pub const AMPLIFY_BACKEND_URL: &str = "AMPLIFY_BACKEND_URL";
 /// Public: every browser that opens the site holds it.
@@ -87,12 +90,12 @@ pub struct AmplifyAuthInput {
     pub backend: Backend,
     pub signer: Signer,
     pub accounts: Accounts,
+    /// What an authenticator app's secret is sealed under.
+    pub keys: EngineKeys,
     /// Tests only; `None` reads the real clock.
     pub now: Option<ProviderClock>,
 }
 
-/// SHA-256 of a session token, so that no token is kept.
-type SessionKey = [u8; 32];
 type Verified = Result<AuthUser, AuthError>;
 
 /// What Amplify last said of a session. An ended one is forgotten, so the next check asks again.
@@ -102,6 +105,11 @@ struct Memo {
     live: Option<(AuthUser, i64)>,
     /// When Amplify last did not answer (epoch ms, R3209000).
     silent_at: Option<i64>,
+}
+
+/// Nobody could be asked, which signs nobody out (R9324000).
+pub(super) fn unavailable() -> AuthError {
+    AuthError::Unavailable(SESSION_CHECK_UNAVAILABLE_MESSAGE.to_string())
 }
 
 fn within(since: i64, now: i64, seconds: i64) -> bool {
@@ -129,9 +137,7 @@ impl Memo {
                 email_verified: false,
                 ..user.clone()
             }),
-            _ => Err(AuthError::Unavailable(
-                SESSION_CHECK_UNAVAILABLE_MESSAGE.to_string(),
-            )),
+            _ => Err(unavailable()),
         }
     }
 
@@ -148,7 +154,6 @@ impl Memo {
 /// What Amplify said about a session just now.
 enum Answer {
     Live(SeenAccount),
-    /// It has no such session, or the account's code was not proved (R9324001).
     Ended,
     /// Nobody answered, or not with a session.
     Silent,
@@ -161,10 +166,13 @@ pub struct AmplifyAuth {
     host: String,
     cookie: String,
     signer: Signer,
-    accounts: Accounts,
+    pub(super) accounts: Accounts,
+    pub(super) keys: EngineKeys,
+    /// Codes tried, by our id for the account (R9324003).
+    pub(super) factor_tries: RateLimiter,
     now: ProviderClock,
-    sessions: Mutex<IndexMap<SessionKey, Memo>>,
-    flights: Flights<SessionKey, Verified>,
+    sessions: Mutex<IndexMap<SessionHash, Memo>>,
+    flights: Flights<SessionHash, Verified>,
 }
 
 /// Names neither the AWS key nor a session.
@@ -202,11 +210,6 @@ fn session_answer(body: &Value) -> Answer {
     let Some(auth_id) = text_of(user, "id").filter(|id| body["session"]["userId"] == **id) else {
         return Answer::Silent;
     };
-    // Anything but a plain no counts as an authenticator app.
-    if !matches!(user["twoFactorEnabled"], Value::Null | Value::Bool(false)) {
-        tracing::warn!(event = "auth.amplify.second_factor_unproved");
-        return Answer::Ended;
-    }
     Answer::Live(SeenAccount {
         auth_id,
         email: text_of(user, "email"),
@@ -240,6 +243,8 @@ impl AmplifyAuth {
             cookie: format!("{prefix}{SESSION_COOKIE}"),
             signer: input.signer,
             accounts: input.accounts,
+            keys: input.keys,
+            factor_tries: RateLimiter::new(SECOND_FACTOR_TRIES_PER_WINDOW, SECOND_FACTOR_WINDOW_MS),
             now: input
                 .now
                 .unwrap_or_else(|| std::sync::Arc::new(crate::app::now_ms)),
@@ -252,7 +257,15 @@ impl AmplifyAuth {
         }
     }
 
-    fn sessions(&self) -> std::sync::MutexGuard<'_, IndexMap<SessionKey, Memo>> {
+    pub(super) fn now(&self) -> i64 {
+        (self.now)()
+    }
+
+    pub(super) fn session_key(token: &str) -> SessionHash {
+        Sha256::digest(token).into()
+    }
+
+    fn sessions(&self) -> std::sync::MutexGuard<'_, IndexMap<SessionHash, Memo>> {
         self.sessions
             .lock()
             .unwrap_or_else(|poisoned| poisoned.into_inner())
@@ -264,8 +277,8 @@ impl AmplifyAuth {
         if !is_session_token(token) {
             return Err(AuthError::Invalid);
         }
-        let key: SessionKey = Sha256::digest(token).into();
-        let now = (self.now)();
+        let key = Self::session_key(token);
+        let now = self.now();
         let held = self.sessions().get(&key).and_then(|memo| memo.answer(now));
         if let Some(answer) = held {
             return answer;
@@ -274,38 +287,68 @@ impl AmplifyAuth {
     }
 
     /// One flight's question. It writes the memo before landing, for later callers.
-    async fn ask(&self, key: SessionKey, token: &str) -> Verified {
-        let user = match self.session_of(token).await {
-            Answer::Ended => None,
-            Answer::Silent => return self.unanswered(key),
-            Answer::Live(account) => match self.accounts.seen(&account).await {
-                Ok(user_id) => user_id.map(|user_id| AuthUser {
-                    user_id,
-                    email: account.email,
-                    email_verified: account.email_verified,
-                    app_metadata: IndexMap::new(),
-                    second_factor: false,
-                }),
-                Err(error) => {
-                    tracing::error!(event = "auth.amplify.account_unread", %error);
-                    return self.unanswered(key);
-                }
-            },
+    async fn ask(&self, key: SessionHash, token: &str) -> Verified {
+        let mut user = match self.account(token).await {
+            Ok(user) => user,
+            Err(AuthError::Unavailable(_)) => return self.unanswered(key),
+            Err(error) => return self.refused(&key, error),
         };
-        let Some(user) = user else {
-            self.sessions().shift_remove(&key);
-            return Err(AuthError::Invalid);
-        };
+        match self.accounts.factor_state(&user.user_id, &key, self.now()).await {
+            // R9324001: signed in, and the code is still owed.
+            Ok(FactorState {
+                on: true,
+                proved: false,
+            }) => return self.refused(&key, AuthError::Invalid),
+            Ok(state) => user.second_factor = state.proved,
+            Err(error) => {
+                tracing::error!(event = "auth.second_factor.unread", %error);
+                return self.unanswered(key);
+            }
+        }
         let memo = Memo {
-            live: Some((user.clone(), (self.now)())),
+            live: Some((user.clone(), self.now())),
             silent_at: None,
         };
         self.remember(key, memo);
         Ok(user)
     }
 
-    fn unanswered(&self, key: SessionKey) -> Verified {
-        let now = (self.now)();
+    fn refused(&self, key: &SessionHash, error: AuthError) -> Verified {
+        self.sessions().shift_remove(key);
+        Err(error)
+    }
+
+    /// Whose live session `token` is, asked now, before any thought of an authenticator app.
+    pub(super) async fn account(&self, token: &str) -> Verified {
+        if !is_session_token(token) {
+            return Err(AuthError::Invalid);
+        }
+        let account = match self.session_of(token).await {
+            Answer::Ended => return Err(AuthError::Invalid),
+            Answer::Silent => return Err(unavailable()),
+            Answer::Live(account) => account,
+        };
+        let user_id = self.accounts.seen(&account).await.map_err(|error| {
+            tracing::error!(event = "auth.amplify.account_unread", %error);
+            unavailable()
+        })?;
+        Ok(AuthUser {
+            user_id: user_id.ok_or(AuthError::Invalid)?,
+            email: account.email,
+            email_verified: account.email_verified,
+            app_metadata: IndexMap::new(),
+            second_factor: false,
+        })
+    }
+
+    /// Every session of the account is asked about anew.
+    pub(super) fn forget_sessions(&self, user_id: &str) {
+        self.sessions()
+            .retain(|_, memo| memo.live.as_ref().is_none_or(|(user, _)| user.user_id != user_id));
+    }
+
+    fn unanswered(&self, key: SessionHash) -> Verified {
+        let now = self.now();
         let live = self.sessions().get(&key).and_then(|memo| memo.live.clone());
         let memo = Memo {
             live,
@@ -316,8 +359,8 @@ impl AmplifyAuth {
         answer
     }
 
-    fn remember(&self, key: SessionKey, memo: Memo) {
-        let now = (self.now)();
+    fn remember(&self, key: SessionHash, memo: Memo) {
+        let now = self.now();
         let mut sessions = self.sessions();
         sessions.retain(|_, held| held.useful(now));
         sessions.insert(key, memo);
@@ -374,8 +417,7 @@ impl AmplifyAuth {
         let cookie = session_cookie(answer.headers(), &self.cookie);
         let body = answer.json::<Value>().await.unwrap_or(Value::Null);
         if status.is_success() {
-            // With no cookie the account's code is still to be asked (`twoFactorRedirect`), which the
-            // sign-in by username cannot carry yet (R9324001).
+            // Amplify's own second step answers so, and `infra/amplify/amplify.jsonc` leaves it off.
             let Some((access_token, expires_in)) = cookie else {
                 return PasswordGrantOutcome::Unavailable;
             };
@@ -416,8 +458,7 @@ impl AmplifyAuth {
             return Err(retry());
         }
         self.accounts.forget(user_id);
-        self.sessions()
-            .retain(|_, memo| memo.live.as_ref().is_none_or(|(user, _)| user.user_id != user_id));
+        self.forget_sessions(user_id);
         Ok(())
     }
 

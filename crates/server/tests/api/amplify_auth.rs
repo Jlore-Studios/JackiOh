@@ -12,13 +12,17 @@ use serde_json::{Value, json};
 use jackioh_server::actor::ws_server::{MatchCredential, WS_CLOSE, handle_match_socket};
 use jackioh_server::app::App;
 use jackioh_server::auth::amplify::{AmplifyAuth, AmplifyAuthInput, Backend};
+use jackioh_server::auth::second_factor::code_for;
 use jackioh_server::auth::{Auth, AuthError, PasswordGrant, PasswordGrantOutcome};
 use jackioh_server::aws::{AwsKey, Signer};
 use jackioh_server::config::{
     AUTH_SESSION_LIVE_CACHE_SECONDS, AUTH_SESSION_OUTAGE_CACHE_SECONDS, AUTH_SESSION_OUTAGE_GRACE_SECONDS,
+    SECOND_FACTOR_CODE_SECONDS, SECOND_FACTOR_PROOF_SECONDS, SECOND_FACTOR_TRIES_PER_WINDOW,
+    SECOND_FACTOR_WINDOW_MS,
 };
 use jackioh_server::db::amplify::Accounts;
 use jackioh_server::env::load_env;
+use jackioh_server::seal::EngineKeys;
 
 use super::auth::{Clock, app_with, raw};
 use crate::support::deps::env_with;
@@ -125,7 +129,8 @@ impl Amplify {
                     session: None,
                 },
             ),
-            accounts: Accounts::Held(Mutex::new(held)),
+            accounts: Accounts::held(held),
+            keys: EngineKeys::new(Some([7; 32]), Vec::new()).expect("one key"),
             now: Some(Arc::new(move || clock.now())),
         }))
     }
@@ -253,22 +258,134 @@ async fn r9324000_the_api_and_the_socket_say_try_again_in_an_outage_and_sign_in_
     assert_eq!(status, 200, "{body}");
 }
 
+const FACTOR: &str = "/api/auth/second-factor";
+const PROVE: &str = "/api/auth/second-factor/prove";
+/// Another sign-in to Alice's account, by Google or anything else.
+const OTHER: &str = "zZ9yY8xX7wW6vV5u.c2lnbmF0dXJl";
+const STEP_MS: i64 = SECOND_FACTOR_CODE_SECONDS * 1000;
+
+/// `raw`, with the answer read as JSON (null for an empty one).
+async fn send(app: &Arc<App>, method: &str, path: &str, token: &str, body: Option<Value>) -> (u16, Value) {
+    let (status, text) = raw(app, method, path, Some(token), body).await;
+    (status, serde_json::from_str(&text).unwrap_or(Value::Null))
+}
+
+async fn state_of(app: &Arc<App>, token: &str) -> (bool, bool) {
+    let (status, body) = send(app, "GET", FACTOR, token, None).await;
+    assert_eq!(status, 200, "{body}");
+    (body["on"] == true, body["proved"] == true)
+}
+
+async fn prove(app: &Arc<App>, token: &str, code: &str) -> u16 {
+    raw(app, "POST", PROVE, Some(token), Some(json!({ "code": code }))).await.0
+}
+
+async fn me(app: &Arc<App>, token: &str) -> u16 {
+    raw(app, "GET", "/api/auth/me", Some(token), None).await.0
+}
+
+/// Turns an app on from `TOKEN`'s session, and answers its secret.
+async fn with_app_on(app: &Arc<App>, clock: &Clock) -> String {
+    let (status, made) = send(app, "POST", FACTOR, TOKEN, None).await;
+    assert_eq!(status, 201, "{made}");
+    let secret = made["secret"].as_str().expect("a secret").to_string();
+    assert_eq!(prove(app, TOKEN, &code_for(&secret, clock.now())).await, 204);
+    secret
+}
+
 #[tokio::test]
-async fn r9324001_a_session_of_an_account_with_an_authenticator_app_is_refused() {
+async fn r9324001_every_sign_in_owes_the_code_however_it_was_made() {
     let (amplify, clock) = (Amplify::start().await, Clock::new());
-    let auth = amplify.auth(&clock);
-    for on in [json!(true), json!("true"), json!(1)] {
-        amplify.session(live(json!({ "twoFactorEnabled": on })));
-        assert_eq!(auth.verify(TOKEN).await, Err(AuthError::Invalid), "{on}");
+    let app = app_with(amplify.auth(&clock)).await;
+    assert_eq!(me(&app, OTHER).await, 200, "no app, so no code");
+    let secret = with_app_on(&app, &clock).await;
+
+    assert_eq!(me(&app, TOKEN).await, 200, "the session that turned it on proved it");
+    assert_eq!(me(&app, OTHER).await, 401, "one open since before is refused at once");
+    assert_eq!(state_of(&app, OTHER).await, (true, false), "and can learn why");
+    clock.charge(STEP_MS).await;
+    assert_eq!(prove(&app, OTHER, &code_for(&secret, clock.now())).await, 204);
+    assert_eq!((me(&app, OTHER).await, state_of(&app, OTHER).await), (200, (true, true)));
+    assert!(app.auth.verify(OTHER).await.expect("proved").second_factor, "R3074000");
+
+    clock.charge(SECOND_FACTOR_PROOF_SECONDS * 1000).await;
+    assert_eq!(me(&app, OTHER).await, 401, "a proof does not last for ever");
+}
+
+#[tokio::test]
+async fn r9324002_an_app_counts_only_once_its_code_is_proved() {
+    let (amplify, clock) = (Amplify::start().await, Clock::new());
+    let app = app_with(amplify.auth(&clock)).await;
+    assert_eq!(prove(&app, TOKEN, "000000").await, 404, "no app to prove");
+    let (_, first) = send(&app, "POST", FACTOR, TOKEN, None).await;
+    let (_, second) = send(&app, "POST", FACTOR, TOKEN, None).await;
+    assert_ne!(first["secret"], second["secret"], "started again, so a new secret");
+    assert_eq!((state_of(&app, TOKEN).await, me(&app, OTHER).await), ((false, false), 200));
+
+    let old = code_for(first["secret"].as_str().expect("a secret"), clock.now());
+    let new = code_for(second["secret"].as_str().expect("a secret"), clock.now());
+    assert_ne!(old, new);
+    assert_eq!(prove(&app, TOKEN, &old).await, 400);
+    assert_eq!(prove(&app, TOKEN, &new).await, 204);
+    assert_eq!(raw(&app, "POST", FACTOR, Some(TOKEN), None).await.0, 409, "one app at a time");
+}
+
+#[tokio::test]
+async fn r9324002_a_code_works_once() {
+    let (amplify, clock) = (Amplify::start().await, Clock::new());
+    let app = app_with(amplify.auth(&clock)).await;
+    let secret = with_app_on(&app, &clock).await;
+    let used = code_for(&secret, clock.now());
+    assert_eq!(prove(&app, OTHER, &used).await, 400, "R665: seen over a shoulder, it is spent");
+    clock.charge(STEP_MS).await;
+    assert_eq!(prove(&app, OTHER, &used).await, 400);
+    assert_eq!(prove(&app, OTHER, &code_for(&secret, clock.now())).await, 204);
+}
+
+#[tokio::test]
+async fn r9324002_only_a_session_that_proved_the_code_turns_the_app_off() {
+    let (amplify, clock) = (Amplify::start().await, Clock::new());
+    let app = app_with(amplify.auth(&clock)).await;
+    assert_eq!(raw(&app, "DELETE", FACTOR, Some(TOKEN), None).await.0, 404);
+    with_app_on(&app, &clock).await;
+    assert_eq!(raw(&app, "DELETE", FACTOR, Some(OTHER), None).await.0, 401);
+    assert_eq!(raw(&app, "DELETE", FACTOR, Some(TOKEN), None).await.0, 204);
+    assert_eq!((state_of(&app, OTHER).await, me(&app, OTHER).await), ((false, false), 200));
+}
+
+#[tokio::test]
+async fn r9324003_an_account_gets_a_few_codes_a_window_whichever_session_asks() {
+    let (amplify, clock) = (Amplify::start().await, Clock::new());
+    let app = app_with(amplify.auth(&clock)).await;
+    let secret = with_app_on(&app, &clock).await;
+    for spent in 1..SECOND_FACTOR_TRIES_PER_WINDOW {
+        let token = if spent % 2 == 0 { TOKEN } else { OTHER };
+        assert_eq!(prove(&app, token, "no code").await, 400, "{spent}");
     }
-    for off in [json!(false), Value::Null] {
-        amplify.session(live(json!({ "twoFactorEnabled": off })));
-        assert!(auth.verify(TOKEN).await.is_ok(), "{off}");
-        clock.charge(LIVE_MS).await;
+    clock.charge(STEP_MS).await;
+    let right = code_for(&secret, clock.now());
+    let (status, body) = send(&app, "POST", PROVE, OTHER, Some(json!({ "code": right }))).await;
+    assert_eq!(status, 429, "{body}");
+    assert!(body["error"]["details"]["retryAfterMs"].as_i64().expect("a wait") > 0);
+    assert_eq!(me(&app, TOKEN).await, 200, "a session already proved plays on");
+    clock.charge(SECOND_FACTOR_WINDOW_MS).await;
+    assert_eq!(prove(&app, OTHER, &code_for(&secret, clock.now())).await, 204);
+}
+
+#[tokio::test]
+async fn r9324002_the_routes_want_a_live_session_and_a_site_on_amplify() {
+    let (amplify, clock) = (Amplify::start().await, Clock::new());
+    let app = app_with(amplify.auth(&clock)).await;
+    for (method, path) in [("GET", FACTOR), ("POST", FACTOR), ("POST", PROVE), ("DELETE", FACTOR)] {
+        let body = (path == PROVE).then(|| json!({ "code": "000000" }));
+        assert_eq!(raw(&app, method, path, None, body.clone()).await.0, 401, "{method} {path}");
+        amplify.session(Value::Null);
+        assert_eq!(raw(&app, method, path, Some(TOKEN), body.clone()).await.0, 401, "{method} {path}");
+        amplify.silent();
+        assert_eq!(raw(&app, method, path, Some(TOKEN), body).await.0, 503, "R9324000: {method} {path}");
+        amplify.session(live(json!({})));
     }
-    // Turned on while a session was open: refused at that session's next question.
-    amplify.session(live(json!({ "twoFactorEnabled": true })));
-    assert_eq!(auth.verify(TOKEN).await, Err(AuthError::Invalid));
+    assert_eq!(raw(&app, "POST", PROVE, Some(TOKEN), Some(json!({ "code": ["1", "2"] }))).await.0, 400);
 }
 
 #[tokio::test]
@@ -291,7 +408,7 @@ async fn r1443_a_password_sign_in_hands_back_the_session_cookie_and_tells_refusa
     );
     auth.verify(TOKEN).await.expect("the token it handed back is the session's");
 
-    // R9324001: the account's code is still to be asked, so there is no session yet.
+    // Amplify's own second step, which our settings leave off: no session came, so nobody is signed in.
     amplify.reply(path, 200, json!({ "twoFactorRedirect": true }), &["amplifygen3.two_factor=abc; Path=/"]);
     assert_eq!(grant().await, PasswordGrantOutcome::Unavailable);
     for (status, code, outcome) in [

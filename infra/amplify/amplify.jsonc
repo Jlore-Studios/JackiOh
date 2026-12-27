@@ -5,7 +5,10 @@
   //
   // There is no root `backend.auth` on purpose: an environment without a block of its own would take the
   // root's, and so trust whatever pages the root trusts. An `auth` block replaces every default.
+  "name": "jackioh",
   "env": {
+    "production": {},
+    "preview": {},
     "staging": {
       "backend": {
         "auth": {
@@ -26,10 +29,9 @@
           "user": { "changeEmail": { "enabled": true } },
           "plugins": {
             // The emailed code (R664) signs in accounts that exist and never makes one.
-            "emailOtp": { "enabled": true, "otpLength": 8, "expiresIn": 3600, "disableSignUp": true },
-            // R665: authenticator apps. No emailed second step: whoever holds the mailbox could reset the
-            // password too.
-            "twoFactor": { "enabled": true }
+            "emailOtp": { "enabled": true, "otpLength": 8, "expiresIn": 3600, "disableSignUp": true }
+            // No `twoFactor`: Amplify asks for its code after a password alone, so our server keeps the
+            // authenticator apps (R9324002).
           },
           "socialProviders": {
             "google": {

@@ -308,6 +308,21 @@ pub const AUTH_SESSION_CHECK_TIMEOUT_SECONDS: i64 = 5;
 pub const AUTH_SESSION_OUTAGE_GRACE_SECONDS: i64 = 300;
 /// The longest session token Amplify is asked about, several times what one takes. Server-only.
 pub const AUTH_SESSION_TOKEN_MAX_LENGTH: usize = 512;
+// ---- Authenticator apps on Amplify (R9324002, R9324003). Server-only. ----
+
+/// RFC 6238's usual numbers, which every authenticator app assumes.
+pub const SECOND_FACTOR_CODE_DIGITS: usize = 6;
+pub const SECOND_FACTOR_CODE_SECONDS: i64 = 30;
+/// The 160 bits RFC 4226 recommends.
+pub const SECOND_FACTOR_SECRET_BYTES: usize = 20;
+/// The name an authenticator app lists the code under.
+pub const SECOND_FACTOR_ISSUER: &str = "JackiOh";
+/// How many codes one account may try in a window. With three codes good at once, a guesser who already
+/// holds a session finds one in about two years on average.
+pub const SECOND_FACTOR_TRIES_PER_WINDOW: usize = 5;
+pub const SECOND_FACTOR_WINDOW_MS: i64 = 900_000;
+/// How long a session's proof lasts before the code is asked for again: 30 days.
+pub const SECOND_FACTOR_PROOF_SECONDS: i64 = 2_592_000;
 // ---- The sign-in key set (SPEC §9.2, R1144000) ----
 // Asymmetric tokens are verified against the project's JWKS, fetched on first use. A failed refetch keeps
 // serving the last good set for at most `JWKS_STALE_MAX_MS` past its age, retried at most once per

@@ -16,14 +16,14 @@ interface Auth {
   trustedOrigins: string[];
   emailAndPassword: Record<string, unknown>;
   account: { accountLinking: Record<string, unknown> };
-  plugins: { emailOtp: Record<string, unknown>; twoFactor: Record<string, unknown> };
+  plugins: { emailOtp: Record<string, unknown>; twoFactor?: unknown };
   socialProviders: { google: { clientId: string } };
 }
 
 const source = read("infra/amplify/amplify.jsonc");
 const config = JSON5.parse(source) as {
   backend?: { auth?: unknown };
-  env: Record<string, { backend: { auth: Auth } }>;
+  env: Record<string, { backend?: { auth: Auth } }>;
 };
 
 const PAGES: Record<string, string> = {
@@ -34,7 +34,7 @@ const PAGES: Record<string, string> = {
 describe("infra/amplify/amplify.jsonc", () => {
   it("#9324 has no settings an environment could inherit by accident", () => {
     expect(config.backend?.auth).toBeUndefined();
-    expect(Object.keys(config.env)).toContain("staging");
+    expect(config.env.staging?.backend).toBeDefined();
   });
 
   it("#5726 names each secret and never holds one", () => {
@@ -44,6 +44,7 @@ describe("infra/amplify/amplify.jsonc", () => {
   });
 
   for (const [name, { backend }] of Object.entries(config.env)) {
+    if (backend === undefined) continue;
     const { auth } = backend;
 
     it(`#9324 ${name} trusts its own page and no other`, () => {
@@ -60,7 +61,8 @@ describe("infra/amplify/amplify.jsonc", () => {
       // A provider trusted here could join an account by an address it never confirmed.
       expect(auth.account.accountLinking).toEqual({ enabled: true });
       expect(auth.plugins.emailOtp.disableSignUp).toBe(true);
-      expect(auth.plugins.twoFactor).toEqual({ enabled: true });
+      // R9324002: Amplify's own second step would hold back a session our server never hears about.
+      expect(auth.plugins.twoFactor).toBeUndefined();
     });
 
     it(`#9324 ${name} uses the Google client its page draws the button with`, () => {
