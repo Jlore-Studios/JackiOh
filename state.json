@@ -34222,14 +34222,10 @@
         "approvals": [],
         "builder": "claude",
         "built_by": "claude-3",
-        "rejections": [
-          "claude"
-        ],
+        "rejections": [],
         "reviews": [],
-        "sha": "fd22f9511ab88ada6128ecfad5dcdf09bed0c36b",
-        "tiers": {
-          "claude": "strong"
-        }
+        "sha": "e1ad36b4be7c4c6623a988d5d6fdce8d4ca98806",
+        "tiers": {}
       }
     },
     "9506": {
