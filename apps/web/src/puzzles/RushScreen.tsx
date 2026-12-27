@@ -8,6 +8,7 @@ import { RUSH_DURATION_MS, RUSH_STRIKES } from "@jackioh/server-config";
 import { LoadFailed } from "../failed/LoadFailed.tsx";
 import { MS_PER_SECOND } from "../game/clockConstants.ts";
 import { minuteSecondText } from "../game/countWords.ts";
+import { useScreenAwake } from "../game/screenAwake.ts";
 import { formatNumber, t, useLocale } from "../i18n/i18n.ts";
 import { readFailureOf, type ReadFailure } from "../net/gate.ts";
 import { navigate, paths, useLeaveGuard } from "../net/navigate.ts";
@@ -193,7 +194,10 @@ function Run({
   );
   const { run } = play;
   // R9110000: while the server's clock runs on this run, every way off asks, whatever the screen draws.
-  const [leaving, setLeaving] = useLeaveGuard(run !== null && run.finishedAt === null);
+  const running = run !== null && run.finishedAt === null;
+  const [leaving, setLeaving] = useLeaveGuard(running);
+  // R9562000: and the phone stays lit.
+  useScreenAwake(running);
   const screen =
     run !== null && run.finishedAt === null && run.puzzle !== null ? (
       <RushPlay play={play} heading={t("Puzzle Rush: {rush}", { rush: rushName(run.rush) })} onLeave={toPicker} hostFactory={hostFactory} />

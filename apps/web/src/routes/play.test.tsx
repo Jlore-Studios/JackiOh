@@ -70,6 +70,7 @@ import { expectLoadFailed } from "../test/failed.ts";
 import { playCardRankTestid, playGroupTestid } from "./playTestids.ts";
 import { arabicDigits, writeArabicDigits } from "../test/otherDigits.ts";
 import { resetVisibility, setVisibility } from "../test/setup.ts";
+import { restoreWakeLock, stubWakeLock } from "../test/wakeLock.ts";
 import { expectOnePageTitle } from "../test/pageTitle.ts";
 
 vi.mock("../net/api.ts", async (importOriginal) => {
@@ -1376,6 +1377,43 @@ describe("the lobby's queue state", () => {
     fireEvent.click(screen.getByTestId(playTestid.leaveQueue));
     await screen.findByText("Left the queue.");
     expect(readQueued()).toBeNull();
+  });
+
+  it("R9562000 with storage blocked, a wait on /play holds the lock until Leave the queue", async () => {
+    const lock = stubWakeLock();
+    onTestFinished(restoreWakeLock);
+    vi.mocked(enqueue).mockResolvedValue(openTicket("bo1"));
+    vi.mocked(dequeue).mockResolvedValue({ cancelled: true, ticketId: "tk-1" });
+
+    // A wait the tab remembers is the app's to hold (`main.tsx`): this screen alone asks for nothing.
+    await renderLobby();
+    fireEvent.click(screen.getByTestId(playTestid.queue));
+    await screen.findByTestId(playTestid.searching);
+    await settle();
+    expect(lock.requests()).toBe(0);
+    fireEvent.click(screen.getByTestId(playTestid.leaveQueue));
+    await screen.findByText("Left the queue.");
+    cleanup();
+
+    const setItem = vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+      throw new Error("blocked");
+    });
+    onTestFinished(() => {
+      setItem.mockRestore();
+    });
+    await renderLobby();
+    expect(lock.requests()).toBe(0);
+    fireEvent.click(screen.getByTestId(playTestid.queue));
+    await screen.findByTestId(playTestid.searching);
+    await settle();
+    expect(readQueued()).toBeNull();
+    expect(lock.requests()).toBe(1);
+    expect(lock.live()).toBe(1);
+
+    fireEvent.click(screen.getByTestId(playTestid.leaveQueue));
+    await screen.findByText("Left the queue.");
+    expect(lock.live()).toBe(0);
+    expect(lock.requests()).toBe(1);
   });
 
   it("R765 back on /play, the lobby picks up the wait it left: the mode, the queued notice, Leave and the watch", async () => {
