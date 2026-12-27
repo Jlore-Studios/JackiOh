@@ -35625,6 +35625,13 @@
     "9531": {
       "action": "build",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-27T07:14:56Z",
+        "difficulty": "medium",
+        "provider": "claude-6",
+        "tier": "strong",
+        "why": "no line of the rule holds: one crate (crates/server/src/daily) with its tests and spec notes, about 10 files, no engine rules, AI, migration or cross-crate design"
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
