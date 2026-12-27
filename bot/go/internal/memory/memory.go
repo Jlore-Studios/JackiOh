@@ -19,6 +19,10 @@
 // is short of memory, and fewer machine lanes or a bigger box is the answer
 // (`bot/archive/aws-machine/README.md`, Memory). Each box's runs are its own (#1677): a run on the second box
 // keeps its runner's suffix as its `box` (`box_of`), and the line gives each box its own verdict.
+//
+// A run on GitHub's runners keeps the same record in its `result.json`, read every few seconds as well
+// (`Worker.WatchMemory`), with how many processes the kernel killed in its cgroup (bot/own-cgroup.sh), and
+// says both in the job's log (`Said`). Neither goes into the state or on the status issue.
 package memory
 
 import (
@@ -38,6 +42,9 @@ import (
 
 var Proc = "/proc"
 
+// Cgroups is where cgroup v2 is mounted.
+var Cgroups = "/sys/fs/cgroup"
+
 var Keep int = 60
 
 var Window = 24 * time.Hour
@@ -46,6 +53,9 @@ var Window = 24 * time.Hour
 var ShortFullS float64 = 5.0
 
 var Gib = 1 << 30
+
+// Low is the free memory under which a run's log says each new least (`Worker.WatchMemory`).
+var Low = 4 * Gib
 
 func fields(path string) (map[string]string, error) {
 	data, err := os.ReadFile(path)
@@ -115,7 +125,28 @@ func Reading(at time.Time, proc string /* = PROC */) *pyjson.Object {
 	if stall, err := pressure(filepath.Join(proc, "pressure", "memory")); err == nil {
 		found.Set("stall_some", floatOr(stall, "some")).Set("stall_full", floatOr(stall, "full"))
 	}
+	if n, ok := killed(proc); ok {
+		found.Set("killed", n)
+	}
 	return found
+}
+
+// killed is how many processes the kernel killed for lack of memory in this process's cgroup (v2).
+func killed(proc string) (int, bool) {
+	own, err := os.ReadFile(filepath.Join(proc, "self", "cgroup"))
+	if err != nil {
+		return 0, false
+	}
+	path, v2 := strings.CutPrefix(py.Strip(string(own)), "0::")
+	if !v2 {
+		return 0, false
+	}
+	events, err := fields(filepath.Join(Cgroups, path, "memory.events"))
+	if err != nil {
+		return 0, false
+	}
+	n, err := py.Int(getOr(events, "oom_kill", ""))
+	return n, err == nil
 }
 
 func floatOr(m map[string]float64, key string) float64 {
@@ -137,6 +168,15 @@ func Add(record *pyjson.Object, found *pyjson.Object) {
 	record.Set("low_available", min(py.MustInt(record.GetOr("low_available", available)), py.MustInt(available)))
 	record.Set("high_swap", max(py.MustInt(record.GetOr("high_swap", 0)), py.MustInt(found.Get("swap_used"))))
 	record.Set("readings", py.MustInt(record.GetOr("readings", 0))+1)
+	if found.Has("killed") {
+		record.Set("killed", found.Int("killed")-record.Obj("start").Int("killed"))
+	}
+}
+
+// Said is a run's memory as its log says it.
+func Said(record *pyjson.Object) string {
+	return fmt.Sprintf("memory: least free %s of %s; killed for lack of it: %d process(es)",
+		gib(record.Int("low_available")), gib(record.Obj("start").Int("total")), record.Int("killed"))
 }
 
 // Summary is a job's memory over its run: stall seconds, pages swapped, the least available.

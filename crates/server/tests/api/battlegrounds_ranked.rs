@@ -17,14 +17,15 @@ use jackioh_server::battlegrounds::registry::registry;
 use jackioh_server::battlegrounds::store::BgGameRow;
 use jackioh_server::battlegrounds::{Player, careers, start_game};
 use jackioh_server::config::{
-    BG_BOARD_PAGE, BOT_FALLBACK_MAX_SECONDS, BOT_VS_BOT_MIN_GAP_SECONDS, QUEUE_TICKET_STALE_MS,
-    RANK_PLACEMENT_GAMES, RATING_DEVIATION_START, RATING_START, SEASON_RESET_STRENGTH,
+    BG_BOARD_PAGE, BG_LIVE_GAMES_MAX, BOT_FALLBACK_MAX_SECONDS, BOT_VS_BOT_MIN_GAP_SECONDS,
+    QUEUE_TICKET_STALE_MS, RANK_PLACEMENT_GAMES, RATING_DEVIATION_START, RATING_START, SEASON_RESET_STRENGTH,
 };
 use jackioh_server::db::store::NewBot;
 use jackioh_server::seats::Seat;
 use jackioh_shared::config::BG_BOT_REST_SECONDS;
 use jackioh_shared::ranked::glicko2::START_GLICKO;
 
+use super::battlegrounds_lobbies::{all_ready, filled, live_game, started};
 use crate::support::deps::{TestAppOptions, call, test_app_with};
 use crate::support::store::{Account, account, fake_lock, from, q, uuid};
 
@@ -289,6 +290,57 @@ async fn r9257000_one_ticket_across_both_queues() {
     start_game(&app, seats, |taken| panic!("free: {taken:?}")).await.expect("a game");
     assert!(waiting(&app).await.is_empty());
     assert!(q!(app, tickets_list_open()).is_empty());
+}
+
+#[tokio::test(start_paused = true)]
+async fn r9257000_a_custom_lobbys_start_takes_its_peoples_tickets() {
+    let app = open_app().await;
+    let people = people(&app, 3).await;
+    for who in &people {
+        assert_eq!(ask(&app, "POST", QUEUE, who).await.0, 200);
+    }
+    let code = filled(&app, &people[..2], 3, "slow").await;
+    all_ready(&app, &people[..2], &code).await;
+    let id = started(&app, &people[..2], &code).await;
+    assert_eq!(waiting(&app).await, std::slice::from_ref(&people[2].id), "the one outside it waits on");
+    let game = games(&app).await.pop().expect("its game");
+    assert_eq!((&game.id, game.ranked), (&id, false), "it rates nobody");
+}
+
+/// R9258005's cap holds ranked starts too, and theirs wait it out.
+#[tokio::test(start_paused = true)]
+async fn r9257000_at_the_cap_on_live_games_tickets_wait_for_the_next_sweep() {
+    let app = open_app().await;
+    let people = people(&app, 9).await;
+    let bots = bots(&app, 12).await;
+    fake_lock(&app).await.tables.battlegrounds.games = (0..BG_LIVE_GAMES_MAX).map(live_game).collect();
+    let live = usize::try_from(BG_LIVE_GAMES_MAX).expect("a count");
+    // Eight who could start at once, and one far from them whose fallback time is past.
+    let far = ticket(&app, &people[8].id, 3000.0, PAST_FALLBACK).await;
+    for who in &people[..8] {
+        assert_eq!(ask(&app, "POST", QUEUE, who).await, (200, json!({ "matched": false, "gameId": null })));
+    }
+    let queued = q!(app, battlegrounds_tickets());
+    assert_eq!(queued.len(), 9, "nobody lost a ticket");
+    assert_eq!(queued[0], far, "nor their wait");
+    assert_eq!(games(&app).await.len(), live);
+    for who in &people {
+        assert_eq!(me(&app, who).await["battlegroundsQueued"], json!(true));
+        assert!(app.seats.of(&who.id).is_none(), "a refused start holds no seat");
+    }
+    assert!(bots.iter().all(|id| app.seats.of(id).is_none()));
+
+    // Each game that ends makes room for one of the two lobbies.
+    for left in [vec![far.profile_id.clone()], Vec::new()] {
+        fake_lock(&app).await.tables.battlegrounds.games.remove(0);
+        sweep(&app).await.expect("a sweep");
+        assert_eq!(waiting(&app).await, left);
+        assert_eq!(games(&app).await.len(), live);
+        sweep(&app).await.expect("a sweep");
+    }
+    let last = games(&app).await.pop().expect("a game");
+    assert!(last.ranked && last.seat_of(&far.profile_id).is_some());
+    assert_eq!(last.seats.iter().filter(|seat| seat.bot).count(), 7);
 }
 
 #[tokio::test(start_paused = true)]

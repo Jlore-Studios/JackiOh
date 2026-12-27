@@ -418,12 +418,12 @@ first, which one email lists. Only the server calls either today (a client reads
 ### Battlegrounds (`src/host/battlegrounds.rs`)
 
 The live lobby's host (`crates/server/src/battlegrounds/actor.rs`, R9256000, R9256001): `BgHost::step(event, now)
--> outputs`. It holds no `BgState`: the server steps the lobby and feeds it `BgFacts` (round, phase, each seat's
+-> outputs`. It holds no `BgState`: the server steps the lobby and feeds it `BgFacts` (round, phase, pace, each seat's
 alive, bot and ready, the longest fight's attacks) in `stepped`, and it decides when a phase ends, when the bots
 act, whose grace ran out and who plays a seat. Its timers are `bgPhase`, `bgGrace` and `bgBots`, and its numbers
 `BG_PLAYBACK_LEAD_MS`, `BG_PLAYBACK_ATTACK_MS`, `BG_BOT_INTERVAL_MS` and `BG_TAKEOVER_STRENGTH`; the phases'
 lengths are the run crate's. After every output but `timer` and `clock` the server answers `stepped`. The same file holds
-the socket's frames (`BgClientMessage`, `BgServerMessage`, R9256004), which are generated for the client; the
+the socket's frames (`BgClientMessage`, `BgServerMessage`, R9256004) and a custom lobby as its route answers it (`BgLobbyView`, R9258000), which are generated for the client; the
 machine is not, since no browser runs a lobby.
 
 ### Duos co-op (`src/host/duos.rs`, `src/host/again.rs`)

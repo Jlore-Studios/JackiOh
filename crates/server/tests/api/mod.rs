@@ -5,6 +5,7 @@ pub mod admin;
 pub mod admin_daily;
 pub mod auth;
 pub mod battlegrounds;
+pub mod battlegrounds_lobbies;
 pub mod battlegrounds_ranked;
 pub mod bot_api_v1;
 pub mod bot_arena;

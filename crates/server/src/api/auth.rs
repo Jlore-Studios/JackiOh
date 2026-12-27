@@ -297,11 +297,14 @@ pub(crate) async fn remove_account(app: &Arc<App>, caller: &Caller) -> Result<()
     .await?;
     // R3730000: the lobbies it hosts or sits in go with it (0090's cascade), so their members are told.
     let lobbies = tx.lobbies_of_member(&profile.id, now).await?;
+    // R9258000: a Battlegrounds lobby loses only its seat, and goes with its last person.
+    let left = crate::battlegrounds::lobby::leave_for_good(&mut tx, &profile.id).await?;
     tx.profiles_remove(&profile.id).await?;
     tx.commit().await?;
     for lobby in &lobbies {
         crate::lobby::tell(app, &[lobby], &[]);
     }
+    crate::battlegrounds::lobby::tell_left(app, left.as_ref());
     // The friendships went by cascade, so this account's watch of a friend's 1v1 match or co-op game
     // (R2881000) ends at once, as an unfriend or a block ends one (`social::watch::revoke_between`).
     let watchers = crate::social::watch::revoke_watcher(app, &profile.id);

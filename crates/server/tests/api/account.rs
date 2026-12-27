@@ -281,6 +281,38 @@ mod delete_api_account {
     }
 
     #[tokio::test]
+    async fn r9258000_a_deleted_account_leaves_its_lobby() {
+        use jackioh_run::battlegrounds::BgPace;
+        use jackioh_server::battlegrounds::lobby_store::{BgLobby, BgLobbySeat, BgLobbyWrite};
+        let person =
+            |id: &str, joined| Some(BgLobbySeat::Person { profile_id: id.to_string(), ready: true, joined });
+        for alone in [false, true] {
+            let setup = setup().await;
+            let app = &setup.app;
+            let other = if alone { Some(BgLobbySeat::Bot(3)) } else { person(OTHER, 1) };
+            let lobby = BgLobby {
+                code: "ABCDEF".to_string(),
+                seats: vec![person(PROFILE, 0), other.clone(), None],
+                pace: BgPace::Slow,
+                rev: 4,
+                created_at: 0,
+                expires_at: i64::MAX,
+                game_id: None,
+            };
+            assert_eq!(q!(app, bg_lobbies_create(&lobby)), BgLobbyWrite::Done);
+            assert_eq!(remove(app, Some(&setup.token)).await.0, 204);
+            let kept = q!(app, bg_lobbies_get("ABCDEF"));
+            if alone {
+                assert_eq!(kept, None, "a lobby goes with its last person");
+            } else {
+                let kept = kept.expect("the other's lobby stays");
+                assert_eq!((kept.rev, &kept.seats), (5, &vec![None, other, None]));
+                assert!(kept.is_host(OTHER));
+            }
+        }
+    }
+
+    #[tokio::test]
     async fn refuses_a_player_in_a_conquest_series_that_is_not_over_with_409_and_deletes_nothing() {
         let setup = setup().await;
         let app = &setup.app;

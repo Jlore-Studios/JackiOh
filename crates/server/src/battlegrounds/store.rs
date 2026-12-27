@@ -1,6 +1,7 @@
-//! `public.battlegrounds_games` and `public.battlegrounds_seats` (migrations 0132, 0133), on Postgres and in the
+//! `public.battlegrounds_games` and `public.battlegrounds_seats` (migrations 0132, 0134), on Postgres and in the
 //! fake. The queue's and the ratings' tables are `ranked_store`'s.
 
+use crate::battlegrounds::lobby_store::{BgLobby, remove_lobby_seats};
 use crate::battlegrounds::ranked_store::{BgRatingRow, BgTicketRow};
 use crate::db::store::{StoreResult, Tx};
 
@@ -68,6 +69,7 @@ pub struct BgSave {
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct BgTables {
     pub games: Vec<BgGameRow>,
+    pub lobbies: Vec<BgLobby>,
     pub ratings: Vec<BgRatingRow>,
     pub tickets: Vec<BgTicketRow>,
 }
@@ -91,8 +93,18 @@ impl Tx<'_> {
     }
 
     /// R9256002: false, and nothing written, when another server holds the game now or it has ended.
+    /// The write that ends a custom lobby's game opens the lobby again (R9258003).
     pub async fn battlegrounds_save(&mut self, save: &BgSave) -> StoreResult<bool> {
-        bg_dispatch!(self, save(save))
+        let saved: bool = bg_dispatch!(self, save(save))?;
+        if saved && save.state.is_none() {
+            self.bg_lobbies_reopen(&save.id, save.at).await?;
+        }
+        Ok(saved)
+    }
+
+    /// R9258005: games not over, one no server holds yet among them.
+    pub async fn battlegrounds_live_count(&mut self) -> StoreResult<i64> {
+        bg_dispatch!(self, live_count())
     }
 
     /// R9256002: takes a live game to play on, its version one more.
@@ -132,7 +144,8 @@ pub fn refuse_live_seat(tables: &BgTables, profile_id: &str) -> StoreResult<()> 
     }
 }
 
-/// `on delete set null` for the seats, and the cascade of its rating and its ticket.
+/// `on delete set null` for the game seats, and the cascades of 0133 (its lobby seat) and 0134 (its rating and
+/// its ticket).
 pub fn remove_rows(tables: &mut BgTables, profile_id: &str) {
     tables.ratings.retain(|row| row.profile_id != profile_id);
     tables.tickets.retain(|row| row.profile_id != profile_id);
@@ -144,6 +157,7 @@ pub fn remove_rows(tables: &mut BgTables, profile_id: &str) {
             seat.bot_profile_id = None;
         }
     }
+    remove_lobby_seats(&mut tables.lobbies, profile_id);
 }
 
 mod pg {
@@ -347,6 +361,16 @@ mod pg {
         Ok(done.rows_affected() == 1)
     }
 
+    pub async fn live_count(t: &mut PgTx<'_>) -> Result<i64, StoreError> {
+        run_as(t, None).await?;
+        let row = sqlx::query(
+            "select count(*)::bigint as n from public.battlegrounds_games where ended_at is null",
+        )
+        .fetch_one(&mut **t)
+        .await?;
+        Ok(row.try_get("n")?)
+    }
+
     pub async fn live_for(t: &mut PgTx<'_>, profile_id: &str) -> Result<Option<String>, StoreError> {
         run_as(t, Some(profile_id)).await?;
         if !is_uuid(profile_id) {
@@ -489,6 +513,11 @@ mod fake {
         row.version += 1;
         row.saved_at = at;
         Ok(true)
+    }
+
+    pub fn live_count(f: &mut FakeTx<'_>) -> Result<i64, StoreError> {
+        let tables = call(f, "battlegrounds.liveCount")?;
+        Ok(tables.games.iter().filter(|row| row.ended_at.is_none()).count() as i64)
     }
 
     pub fn live_for(f: &mut FakeTx<'_>, profile_id: &str) -> Result<Option<String>, StoreError> {

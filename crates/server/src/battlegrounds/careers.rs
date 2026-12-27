@@ -4,7 +4,7 @@
 use std::sync::{Arc, Mutex};
 use std::time::Instant;
 
-use jackioh_run::battlegrounds::{BgSeatSetup, BgSetup, bg_create};
+use jackioh_run::battlegrounds::{BgPace, BgSeatSetup, BgSetup, bg_create};
 use jackioh_shared::ranked::battlegrounds::{FreeBot, choose_career};
 
 use crate::actor::contracts::one_tx;
@@ -106,8 +106,10 @@ pub async fn play(app: &Arc<App>, now: i64) -> Result<bool, ApiError> {
             .map(|idle| BgSeatSetup {
                 name: idle.bot.profile_id.clone(),
                 bot: Some(idle.strength),
+                says_bot: false,
             })
             .collect(),
+        pace: BgPace::Normal,
     };
     let began = Instant::now();
     let state = off_runtime(app.engine_thread, move || {

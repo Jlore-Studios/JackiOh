@@ -197,6 +197,9 @@ func Need(c *queue.Candidate) (string, string, string) {
 		}
 		if r, ok := tierRank(c.ReviewFloor); ok && r > rank(tier) {
 			tier, why = c.ReviewFloor, fmt.Sprintf("a person asked for a %s review", c.ReviewFloor)
+			if c.AuditElsewhere {
+				why = "its final audit"
+			}
 		}
 		return "review", tier, why
 	}
@@ -515,8 +518,9 @@ func Subscriptions(ctx *hctx.Context, s *pyjson.Object, lanes *plan.Lanes, after
 	return found
 }
 
-// Able is the subscriptions with a seat at `tier` or above that may take `step` of `c`: a
-// spot-check never goes to its builder's subscription, nor an own review run to any but its owner's.
+// Able is the subscriptions with a seat at `tier` or above that may take `step` of `c`: a review run its
+// builder's subscription may not give (`queue.Candidate.BarsBuilder`) never goes there, nor an own review run
+// to any but its owner's.
 func Able(pool *providers.Pool, c *queue.Candidate, step string, tier string) []*providers.Provider {
 	role, ok := plan.RoleOf[step]
 	if !ok {
@@ -524,8 +528,8 @@ func Able(pool *providers.Pool, c *queue.Candidate, step string, tier string) []
 	}
 	var able []*providers.Provider
 	for _, p := range pool.Ordered() {
-		if step == "review" && c.SpotCheck && c.BuiltBy != "" && p.ID == c.BuiltBy {
-			continue // a spot-check never goes to its builder's subscription (#2748)
+		if step == "review" && c.BarsBuilder(p.ID) {
+			continue
 		}
 		if c.OwnReview && p.ID != c.Owner {
 			continue // its own review run is its builder's lane's alone (2026-11-02)
@@ -559,7 +563,7 @@ func WaitsFor(ctx *hctx.Context, s *pyjson.Object, c *queue.Candidate, step stri
 	if tier == "strong" {
 		wanted += fmt.Sprintf(" (%s)", TierNames(pool, tier))
 	}
-	if step == "review" && c.SpotCheck && c.BuiltBy != "" {
+	if step == "review" && c.BarsBuilder(c.BuiltBy) {
 		wanted += fmt.Sprintf(" on a subscription other than `%s`, which built it", c.BuiltBy)
 	}
 	if c.OwnReview {

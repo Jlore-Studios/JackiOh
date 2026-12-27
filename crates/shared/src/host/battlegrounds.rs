@@ -4,7 +4,7 @@
 
 use jackioh_engine::PlayerId;
 use jackioh_run::battlegrounds::combat::{CombatInput, CombatResult};
-use jackioh_run::battlegrounds::{BgAction, BgFoe, BgPhase, BgState, BgView, bg_shop_seconds};
+use jackioh_run::battlegrounds::{BgAction, BgFoe, BgPace, BgPhase, BgState, BgView, bg_shop_seconds};
 use jackioh_run::config::{BG_COMBAT_SECONDS_MAX, BG_HERO_SECONDS};
 use serde::{Deserialize, Serialize};
 
@@ -29,6 +29,7 @@ pub struct BgSeatFacts {
 pub struct BgFacts {
     pub round: i32,
     pub phase: BgPhase,
+    pub pace: BgPace,
     pub seats: Vec<BgSeatFacts>,
     /// The attacks of the round's longest fight.
     pub attacks: i32,
@@ -39,6 +40,7 @@ impl BgFacts {
         BgFacts {
             round: state.round,
             phase: state.phase,
+            pace: state.pace,
             seats: state
                 .seats
                 .iter()
@@ -61,7 +63,7 @@ impl BgFacts {
     fn phase_ms(&self) -> i64 {
         match self.phase {
             BgPhase::Hero => i64::from(BG_HERO_SECONDS) * MS_PER_SECOND,
-            BgPhase::Shop => i64::from(bg_shop_seconds(self.round)) * MS_PER_SECOND,
+            BgPhase::Shop => i64::from(bg_shop_seconds(self.round, self.pace)) * MS_PER_SECOND,
             BgPhase::Combat => (BG_PLAYBACK_LEAD_MS + i64::from(self.attacks) * BG_PLAYBACK_ATTACK_MS)
                 .min(i64::from(BG_COMBAT_SECONDS_MAX) * MS_PER_SECOND),
             BgPhase::Over => 0,
@@ -485,4 +487,52 @@ pub enum BgServerMessage {
         #[cfg_attr(feature = "ts", ts(optional))]
         nonce: Option<String>,
     },
+}
+
+// What `GET /api/battlegrounds/lobbies/:code` answers (R9258000)
+
+/// A seat of a custom lobby: a person's, a bot's, or with neither an empty one.
+#[derive(Serialize, Deserialize, Clone, Debug, Default, PartialEq, Eq)]
+#[cfg_attr(
+    feature = "ts",
+    derive(ts_rs::TS),
+    ts(export, export_to = "../../../apps/web/src/wire/generated/")
+)]
+#[serde(rename_all = "camelCase")]
+pub struct BgLobbySeatView {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub profile_id: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub username: Option<String>,
+    /// A bot's strength.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub bot: Option<usize>,
+    pub ready: bool,
+}
+
+#[derive(Serialize, Deserialize, Clone, Debug, Default, PartialEq, Eq)]
+#[cfg_attr(
+    feature = "ts",
+    derive(ts_rs::TS),
+    ts(export, export_to = "../../../apps/web/src/wire/generated/")
+)]
+#[serde(rename_all = "camelCase")]
+pub struct BgLobbyView {
+    pub code: String,
+    /// The path a link to it opens.
+    pub link: String,
+    pub seats: Vec<BgLobbySeatView>,
+    pub pace: BgPace,
+    /// The host's seat, and the reader's own: none for someone who only holds the code.
+    pub host: Option<usize>,
+    pub you: Option<usize>,
+    pub started: bool,
+    /// The game it plays now, for its people alone.
+    pub game_id: Option<String>,
+    /// When it closes unless something changes, in epoch ms. None of its games is cut short by it.
+    #[cfg_attr(feature = "ts", ts(type = "number"))]
+    pub expires_at: i64,
 }

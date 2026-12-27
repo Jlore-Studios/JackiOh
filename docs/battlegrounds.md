@@ -218,7 +218,9 @@ The real engine plays it (`crates/engine`), so keywords, Death effects, auras an
 ## BG13. Custom lobbies
 
 - A code and a link, as other lobbies have. The host picks the number of seats (2 to 8), fills any of them with bots of a strength they
-  choose, and sets the shop time (normal, slow or fast). One person and seven bots is a practice game.
+  choose, and sets the shop time (normal, slow at 150% or fast at 60%, both _strawmen_). One person and seven bots is a practice game.
+- Everyone presses Ready and the host starts. A host who leaves hands the role to whoever has been there longest. After the game the
+  lobby is open again. Its bots say they are bots.
 - Unrated, unpaid and out of the public statistics.
 
 ## BG14. Statistics

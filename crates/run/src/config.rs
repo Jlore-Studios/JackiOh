@@ -702,6 +702,10 @@ pub const BG_SHOP_SECONDS_STEP: i32 = 5;
 pub const BG_SHOP_SECONDS_MAX: i32 = 75;
 /// BG2, a strawman: seconds an augment round adds.
 pub const BG_AUGMENT_SECONDS: i32 = 15;
+/// BG13, a strawman: a slow lobby's shop, in percent of its normal seconds (R9258001).
+pub const BG_SHOP_SLOW_PERCENT: i32 = 150;
+/// BG13, a strawman: a fast lobby's shop, in percent of its normal seconds (R9258001).
+pub const BG_SHOP_FAST_PERCENT: i32 = 60;
 /// BG2, a strawman: most seconds a combat's playback takes.
 pub const BG_COMBAT_SECONDS_MAX: i32 = 25;
 /// BG2, a strawman: gold on round 1.

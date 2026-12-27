@@ -22,7 +22,7 @@ use crate::api::queue::fallback_seconds;
 use crate::api::ranked::usernames_of;
 use crate::app::{App, now_ms};
 use crate::battlegrounds::ranked_store::BgTicketRow;
-use crate::battlegrounds::{Player, Start, ensure_open, is_open, run_start};
+use crate::battlegrounds::{Player, Start, Started, ensure_open, is_open, run_start};
 use crate::config::{MS_PER_SECOND, QUEUE_TICKET_STALE_MS, rating_window};
 use crate::db::store::{ProfileStatus, StoreError};
 
@@ -213,8 +213,9 @@ async fn read_queue(app: &App, now: i64) -> Result<(Vec<BgTicketRow>, IndexMap<S
 }
 
 /// Starts one lobby of these tickets and bots, their seats shuffled: a view lists the seats in order, so bots
-/// always last would be marked (BG1). A start that fails leaves its tickets for the next sweep.
-async fn start(app: &Arc<App>, tickets: &[BgTicketRow], people: Vec<Player>, bots: Vec<Player>) {
+/// always last would be marked (BG1). A start that fails leaves its tickets for the next sweep. Answers whether there
+/// is room for more games: false at the cap on live ones (R9258005).
+async fn start(app: &Arc<App>, tickets: &[BgTicketRow], people: Vec<Player>, bots: Vec<Player>) -> bool {
     let seats = [people, bots].concat();
     let players = Rng::new(&system_ids.seed(), 0).shuffle(&seats);
     let ids: Vec<String> = tickets.iter().map(|ticket| ticket.id.clone()).collect();
@@ -222,21 +223,25 @@ async fn start(app: &Arc<App>, tickets: &[BgTicketRow], people: Vec<Player>, bot
         players,
         ranked: true,
         tickets: ids,
+        lobby: None,
     };
     match run_start(app, input, |taken| in_game(&taken.seat)).await {
-        Ok(Some(_)) => {
+        Ok(Started::ServerFull) => return false,
+        Ok(Started::Game(_)) => {
             for ticket in tickets {
                 app.queue_presence.forget(&ticket.profile_id);
             }
         }
         // Another sweep started one of them, or its owner left.
-        Ok(None) => {}
+        Ok(Started::TicketGone) => {}
         Err(error) => tracing::warn!(event = "battlegrounds.start_failed", message = %error.message),
     }
+    true
 }
 
 /// One pass over the queue: every lobby of people there is, then, with `LADDER_BOTS` on, one filled with bots for
-/// each ticket still there past its fallback time (R1453), the oldest first. Nothing while the mode is closed.
+/// each ticket still there past its fallback time (R1453), the oldest first. Nothing while the mode is closed,
+/// and at the cap on live games every ticket waits for a later pass.
 pub async fn sweep(app: &Arc<App>) -> Result<(), ApiError> {
     if !is_open(app) {
         return Ok(());
@@ -269,7 +274,9 @@ pub async fn sweep(app: &Arc<App>) -> Result<(), ApiError> {
     };
     while let Some(members) = form_lobby(&waiting(&tickets)) {
         let lobby = take(&mut tickets, &members);
-        start(app, &lobby, seated(&lobby), Vec::new()).await;
+        if !start(app, &lobby, seated(&lobby), Vec::new()).await {
+            return Ok(());
+        }
     }
 
     let due = |ticket: &BgTicketRow| now - ticket.enqueued_at >= fallback_seconds(&ticket.id) * MS_PER_SECOND;
@@ -304,7 +311,9 @@ pub async fn sweep(app: &Arc<App>) -> Result<(), ApiError> {
         let lobby = take(&mut tickets, &members);
         // A member may have stood before this place.
         at = 0;
-        start(app, &lobby, seated(&lobby), fill).await;
+        if !start(app, &lobby, seated(&lobby), fill).await {
+            return Ok(());
+        }
         idle.retain(|idle| !ids.contains(&idle.bot.profile_id.as_str()));
     }
     Ok(())

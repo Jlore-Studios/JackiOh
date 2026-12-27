@@ -53,7 +53,9 @@ pub use crate::origin::*;
 pub use crate::params::*;
 pub use crate::plague::*;
 pub use crate::play_rules::{PlayReplacement, pit_first_two_units, second_unit_play, units_played_this_turn};
-pub use crate::preview::{NOTHING_REMEMBERED, card_preview, count_preview};
+pub use crate::preview::{
+    NOTHING_REMEMBERED, card_preview, count_of, count_preview, met_preview, number_preview, plays_preview,
+};
 pub use crate::prompts::*;
 // R8855000: for a `preview`.
 pub use crate::card_on_card::keyword_kinds;
@@ -63,7 +65,8 @@ pub use crate::play_choices::paid_at_most;
 pub use crate::query::*;
 pub use crate::recursion_log::{
     DeathRecord, FaceUpPlay, RecursionLog, deaths_since_last_turn, deaths_this_game, deaths_this_turn,
-    last_plays, last_unit_played, played_this_game, plays_last_turn, returned_by_reborn, units_played_by,
+    last_plays, last_unit_played, played_this_game, plays_last_turn, plays_this_turn, returned_by_reborn,
+    units_played_by,
 };
 // R5865402: a player's Unlucky outcomes; R8907000: a failed chance roll's.
 pub use crate::chance::{ChanceRoll, flip_counts, report_chance, report_hit, report_then};

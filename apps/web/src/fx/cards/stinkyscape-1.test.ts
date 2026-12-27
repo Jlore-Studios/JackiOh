@@ -32,7 +32,7 @@ const CAST_TYPES: ReadonlySet<string> = new Set(["Spell", "Field Spell", "Trap",
 
 const FILE = FX_CARD_FILES.find((file) => file.file === "stinkyscape-1.json5");
 if (FILE === undefined) throw new Error("fx/cards/stinkyscape-1.json5 is missing");
-const TABLE: ReadonlyMap<string, FxCardEntry> = parseFxCardTable(FILE.file, FILE.source);
+const TABLE: ReadonlyMap<string, FxCardEntry> = parseFxCardTable(FILE.file, FILE.raw);
 const IDS = [...TABLE.keys()];
 const CARDS = IDS.filter((id) => CATALOG[id]?.token !== true);
 

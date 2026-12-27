@@ -212,8 +212,10 @@ fn play(args: &SimArgs, content: &BgContent, index: u32) -> Result<Game, String>
             .map(|seat| BgSeatSetup {
                 name: format!("Seat {}", seat + 1),
                 bot: Some(strength_of(args, seat, index)),
+                ..BgSeatSetup::default()
             })
             .collect(),
+        ..BgSetup::default()
     };
     let named = |error: String| format!("{}: {error}", setup.seed);
     let mut state = bg_create(&setup, content).map_err(named)?;

@@ -1,5 +1,5 @@
 -- ============================================================================
--- Migration 0133: ranked Battlegrounds
+-- Migration 0134: ranked Battlegrounds
 -- (SPEC §18.13; R9257000, R9257001, R9257003, R9257004; issue #9257)
 -- ============================================================================
 -- 1. public.battlegrounds_ratings: one row per account that finished a ranked
@@ -16,7 +16,8 @@
 --    what the game did to the seat's owner, null when it rated nobody.
 -- 5. Server-only: RLS on, no policy and no grant.
 --
--- Apply order: 0001 (profiles) -> ... -> 0132 (games, seats) -> 0133 (this file).
+-- Apply order: 0001 (profiles) -> ... -> 0132 (games, seats) -> 0133 (lobbies) -> 0134 (this
+--              file).
 -- Safe to re-apply: `if not exists` throughout; each constraint is dropped first.
 -- ============================================================================
 

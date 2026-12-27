@@ -167,8 +167,13 @@ A game's row holds its whole lobby, sealed, only while it runs; the end drops it
 the account, its hero, its place and whether the seat was dealt to a bot. It holds no name, card or time but the
 game's, which is a match result's content under the Privacy Policy, so this changed none of its words. An account's
 deletion waits for a live game and then empties its finished seats, the others' places staying. The mode is closed in
-production; the Terms' "AI opponents" (section 8) must name it before it opens there, since a lobby seats bots and marks none,
-and a scan holds production's switch to that (`r9257005_the_terms_name_battlegrounds_before_it_opens`).
+production; the Terms' "AI opponents" (section 8) must name it before it opens there, since a lobby seats bots and marks none
+but a custom lobby's (R9258002), and a scan holds production's switch to that
+(`r9257005_the_terms_name_battlegrounds_before_it_opens`).
+
+A custom lobby (`battlegrounds_lobbies`, `battlegrounds_lobby_seats`; R9258000) holds, for each person in it, their account and
+whether they are Ready, and no name. It goes with its time out (`BG_LOBBY_TTL_MS` after the last change), its last person, or, a
+seat of it, the account. Its games leave what any other does, above.
 
 Ranked (issue #9257) keeps three more things. The Privacy Policy covers each with "matches and how you play", kept to
 "rank players", so its words stand:

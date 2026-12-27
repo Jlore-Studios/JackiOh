@@ -1,6 +1,7 @@
 //! SPEC §8.12 S+ #84 Bogos Binted (R1420, R3535000, R3550007, R1, R4265001).
 //! E6's side snapshot and restore (R3550007): the Cry keeps every other permanent of its controller's side on
 //! its own memory; the Death rebuilds that side from it, Radiant on the Radiant face, with no Cry.
+//! R9023000: the permanents its snapshot holds show on the field, to its controller alone (§10.8).
 
 use jackioh_engine::prelude::*;
 
@@ -14,8 +15,19 @@ fn bogos(radiant: bool) -> Script {
                 radiant: radiant.then_some(true),
             })]
         })),
+        preview: Some(preview()),
+        preview_private: true,
         ..Script::default()
     }
+}
+
+fn preview() -> PreviewHook {
+    condition_hook(|ctx: ConditionContext<'_>| -> Vec<PreviewValue> {
+        if ctx.zone != ConditionZone::Field {
+            return vec![];
+        }
+        vec![number_preview("that state", noted_count(ctx.self_).map(count_of))]
+    })
 }
 
 pub fn script() -> CardScripts {
@@ -210,5 +222,23 @@ mod tests {
             s.card(&s.unit_at(P1, 1).id).radiant,
             "the rebuilt side is Radiant"
         );
+    }
+
+    #[test]
+    fn r9023000_on_the_field_it_counts_the_permanents_its_snapshot_holds() {
+        for radiant in [false, true] {
+            let mut s = scenario(json!({
+                "p1": { "hand": [card_spec(ID, radiant), HIT_JOB, FILLER], "field": [{ "def": VANILLA, "lane": 2 }], "mana": 10 },
+                "p2": idle(),
+            }));
+            assert_eq!(braced_in_hand(&s, P1, ID), "", "it holds none before its Cry");
+            s.play(ID, json!({ "zone": 1 }));
+            let vanilla = s.unit_at(P1, 2);
+            s.play(HIT_JOB, pick::targets(pick::instance(&vanilla)));
+            assert_eq!(braced(&s, P1, ID), "that state {1}", "itself aside, a death since kept");
+            assert_eq!(braced(&s, P2, ID), "", "its owner's alone");
+            let unsnapped = scenario(json!({ "p1": { "field": [card_spec(ID, radiant)] }, "p2": idle() }));
+            assert_eq!(braced(&unsnapped, P1, ID), "that state {—}", "its Cry never ran");
+        }
     }
 }

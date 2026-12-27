@@ -638,7 +638,8 @@ usage order back on its own.
   could not start for in time (or one a person asked to have reviewed), and they go before every
   build and revision but a subscription's own work ([Ownership and the
   hold](#ownership-and-the-hold)). Within a tier, every other subscription goes before the one whose
-  run built the head, which may still take it when none other is free. A medium item takes the
+  run built the head, which may still take it when none other is free, unless it is a risky change's
+  audit ([Safety](#safety)), which waits for another. A medium item takes the
   weakest seat that ships it (Muse, agy, Codex, then Opus, since a Claude account's Sonnet reviews
   nothing); a hard item waits for Opus, another account's first. `/harness review strong` (or `medium`)
   asks for a review run of a bot pull request's head at that tier or stronger, and no revision.
@@ -1186,8 +1187,8 @@ against 4 of 27 medium Claude builds that Opus had.
 - A change still short of the rule (its own review run did not approve it in its rounds or could
   not start, or no model on its subscription could review it) is labelled `bot:cross-review`, and
   a review run reads it from scratch, on another subscription of the item's tier when one is
-  free, else on its own. That final audit installs and runs nothing, since it holds another
-  subscription's login; CI runs every check.
+  free, else on its own (never, for a [risky change](#safety) another could audit). That final audit
+  installs and runs nothing, since it holds another subscription's login; CI runs every check.
 - When the rule holds, auto-merge turns on, pinned to that commit.
 - **The merge queue.** Auto-merge puts the pull request in `main`'s merge queue
   ([`infra/github.json`](../infra/github.json)) once its checks pass; the queue lands it after CI
@@ -1313,6 +1314,22 @@ steps); upload and deliver run `if: always()`. A cancel stops the run as a pause
 no progress after a model call counts, except for a halt, the machine's disk or a stop before any
 call, and three in a row block the item. A build or revision starts only 5 points under a 5-hour
 cap (`start_headroom`).
+
+### When a run outgrows its runner
+
+A hosted runner has 16 GB, and one of the checks, `cargo clippy --workspace --all-targets`, takes up to 14 GiB
+by itself. The runner's agent and all its job starts seem to share one systemd service (GitHub does not say so;
+the logs of lost runs read as such a service's do in a virtual machine), and systemd stops a service whole when
+the kernel kills any process of it for lack of memory. So `bot-night.yml` starts the run through
+[`own-cgroup.sh`](own-cgroup.sh): a cgroup of its own, capped 2 GiB under the machine's memory, with 4 GiB of
+swap where the image has none. Past the cap the kernel kills the run's biggest process, a `rustc` or a test,
+and that command alone fails (`signal: 9, SIGKILL`). A check that runs out of time is killed with every process
+it started ([`go/internal/gates/`](go/internal/gates/)), so its build does not go on beside the next one.
+
+`result.json`'s `memory` has the least memory that was free, read every five seconds, and how many processes the
+kernel killed; the job's log says both as they change (`work: memory: …`). A run lost all the same shows as
+"The hosted runner lost communication with the server", which GitHub reports about 45 minutes after the runner
+stopped: read the time from the model step's end, or from the log's "The runner has received a shutdown signal".
 
 ### Setting up each subscription
 
@@ -1549,8 +1566,11 @@ loop is gone everything works as below (rule 13). Plans are pruned after a week
     revision is told to put the check back and fix the code instead (CLAUDE.md rules 12 and 15).
   - **A risky change waits for a strong model's final audit** (`deliver.auditFirst`): one touching a
     review path (`review_paths`), or held by a merge gate below, merges itself only once Opus approved
-    its head, on another subscription when one is set up (`review_floor` strong, `plan.ReviewSeat`);
-    the builder's own lane's Opus counts only when no other subscription can give a strong review.
+    its head, on another subscription when one is set up (`review_floor` strong, `audit_waits`,
+    `plan.ReviewSeat`); the builder's own lane's Opus counts only when no other subscription can give a
+    strong review (`providers.StrongElsewhere`). While one can, the planner never sends the audit to the
+    builder's lane, not even for `/harness review`: it waits for one that is busy, near its cap or
+    outside its hours.
     The review paths: `rust-toolchain.toml`, `rustfmt.toml`, the crates'
   `clippy.toml`, `.cargo/`, the vitest, vite, eslint, TypeScript and Cypress configs,
   `wrangler.jsonc`, `apps/edge/`, `apps/web/public/_headers`, `.npmrc`, `.nvmrc`,
@@ -2003,7 +2023,8 @@ the deciding job fails (#1455). The prompts in `bot/prompts/`: `system` (pointin
 | `go/internal/mergegate/` | what a migration or lock must not hold to merge itself (#2986); `deliver/mergegate.go` uses it |
 | `go/internal/human/` | work only a person can do (#793) and the `human required` summary |
 | `go/internal/declined/` | declined suggestions no survey offers again (#797), and the judge's decision log ([Suggestions that approve themselves](#suggestions-that-approve-themselves)) |
-| `go/internal/memory/` | the machine's memory, for the status issue (#312) |
+| `go/internal/memory/` | the machine's memory, for the status issue (#312), and a hosted run's, for its result and log |
+| `own-cgroup.sh` | a hosted run in a cgroup of its own, under the runner's memory ([When a run outgrows its runner](#when-a-run-outgrows-its-runner)) |
 | `go/internal/threads/`, `go/internal/prompts/`, `go/internal/verdicts/` | what the model is told, and reading its answers |
 | `go/internal/controller/` | the status loop as planner (#1455): plans, starts each night run with its plan (`plan-fetch`), delivers it when it ends |
 | `go/internal/dashboard/` | the status issue (#148), drawn by `bot-status.yml` (`harness dashboard --sweep --stats --companions --controller --every 300 --rewrite-every 120 --runners-every 60 --gate-every 30 --plan-every 60 --for 19800`); every `--plan-every` seconds it also delivers ended runs and starts the next in each free lane (`sweep.StartNow`, under `sweep.Starting`), so a lane is not idle until the next whole sweep, which takes about 17 minutes; `excess.go`, the excess compute (#3659, #5731); `counts.go` |

@@ -9860,12 +9860,15 @@ mod duos {
     );
 }
 
-// Battlegrounds (SPEC §18; migration 0132; issue #9256)
+// Battlegrounds (SPEC §18; migrations 0132 to 0134; issues #9256, #9258 and #9257)
 
 mod battlegrounds {
     use super::*;
+    use jackioh_run::battlegrounds::BgPace;
+    use jackioh_server::battlegrounds::lobby_store::{BgLobby, BgLobbySeat, BgLobbyWrite};
     use jackioh_server::battlegrounds::ranked_store::{BgBoardCursor, BgBoardRule, BgRatingRow, BgTicketRow};
     use jackioh_server::battlegrounds::store::{BgGameRow, BgSave, BgSeatRow};
+    use jackioh_server::config::BG_LOBBY_TTL_MS;
 
     fn person(id: &str) -> BgSeatRow {
         BgSeatRow { profile_id: Some(id.to_string()), ..BgSeatRow::default() }
@@ -9970,6 +9973,108 @@ mod battlegrounds {
         assert_eq!((kept.seats[0].profile_id.clone(), kept.seats[0].place), (None, Some(3)));
         let called_off = must(q!(harness, battlegrounds_get(&next.id)), "the voided game");
         assert!(called_off.voided && called_off.seats[0].place.is_none(), "{called_off:?}");
+    }
+
+    fn seated(who: &Profile, joined: i64) -> Option<BgLobbySeat> {
+        Some(BgLobbySeat::Person { profile_id: who.id.clone(), ready: false, joined })
+    }
+
+    fn lobby(host: &Profile, now: i64) -> BgLobby {
+        BgLobby {
+            code: id()[..8].to_string(),
+            seats: vec![seated(host, 0), None, Some(BgLobbySeat::Bot(5))],
+            pace: BgPace::Slow,
+            rev: 0,
+            created_at: now,
+            expires_at: now + 60_000,
+            game_id: None,
+        }
+    }
+
+    async fn r9258000_a_lobby_is_written_over_the_revision_read_and_one_a_person(harness: &StoreHarness) {
+        let [a, b, c] = active_profiles(harness).await;
+        let now = harness.now();
+        let first = lobby(&a, now);
+        assert_eq!(q!(harness, bg_lobbies_create(&first)), BgLobbyWrite::Done);
+        assert_eq!(q!(harness, bg_lobbies_get(&first.code)), Some(first.clone()));
+        assert_eq!(q!(harness, bg_lobbies_get("no-such")), None);
+        let taken = BgLobby { code: first.code.clone(), ..lobby(&b, now) };
+        assert_eq!(q!(harness, bg_lobbies_create(&taken)), BgLobbyWrite::Changed);
+
+        // Everything of it changes at once, two people swapping seats among it.
+        let mut next = first.clone().stamped(now + 5);
+        (next.seats, next.pace) = (vec![seated(&b, 1), seated(&a, 0)], BgPace::Fast);
+        assert_eq!(q!(harness, bg_lobbies_write(&next)), BgLobbyWrite::Done);
+        let read = must(q!(harness, bg_lobbies_get(&first.code)), "the lobby");
+        assert_eq!((&read, read.expires_at), (&next, now + 5 + BG_LOBBY_TTL_MS));
+        assert_eq!(q!(harness, bg_lobbies_write(&next)), BgLobbyWrite::Changed, "a second write of one read");
+        next = next.stamped(now + 6);
+        next.seats.swap(0, 1);
+        assert_eq!(q!(harness, bg_lobbies_write(&next)), BgLobbyWrite::Done);
+
+        // Nobody is in two, however they would get there, and the refused write leaves nothing once undone.
+        let mut other = lobby(&c, now);
+        assert_eq!(q!(harness, bg_lobbies_create(&other)), BgLobbyWrite::Done);
+        let both = BgLobby { seats: vec![seated(&c, 0), seated(&b, 1)], ..other.clone() }.stamped(now);
+        let refused = call!(harness, t => async {
+            let outcome = t.bg_lobbies_write(&both).await?;
+            Err::<(), StoreError>(format!("{outcome:?}").into())
+        });
+        assert_eq!(refused.expect_err("undone").to_string(), "InLobby");
+        assert_eq!(q!(harness, bg_lobbies_get(&other.code)), Some(other.clone()));
+        let ids = [a.id.clone(), b.id.clone()];
+        assert_eq!(q!(harness, bg_lobbies_of(&ids)), vec![next.clone()]);
+        assert_eq!(q!(harness, bg_lobbies_lock_of(&c.id)), Some(other.clone()));
+
+        // An account goes and takes its seat; the lobby goes with its time out, or by hand.
+        assert!(q!(harness, profiles_remove(&b.id)));
+        next.free(&b.id);
+        assert_eq!(q!(harness, bg_lobbies_get(&next.code)), Some(next.clone()));
+        assert!(!q!(harness, bg_lobbies_delete(&next.code, next.rev - 1)));
+        assert!(q!(harness, bg_lobbies_delete(&next.code, next.rev)));
+        assert_eq!(q!(harness, bg_lobbies_get(&next.code)), None);
+        q!(harness, bg_lobbies_reap(other.expires_at - 1));
+        assert_eq!(q!(harness, bg_lobbies_get(&other.code)), Some(other.clone()));
+        assert!(q!(harness, bg_lobbies_reap(other.expires_at)) >= 1);
+        other.code = id();
+        assert_eq!(
+            q!(harness, bg_lobbies_create(&other)),
+            BgLobbyWrite::Done,
+            "the reaped one frees its person"
+        );
+        assert!(q!(harness, bg_lobbies_delete(&other.code, 0)));
+    }
+
+    async fn r9258003_r9258005_the_end_of_its_game_opens_a_lobby_again(harness: &StoreHarness) {
+        let [a, b] = active_profiles(harness).await;
+        let now = harness.now();
+        let running = q!(harness, battlegrounds_live_count());
+        for (ready, voided) in [(true, false), (false, true)] {
+            let row = game(&[&a, &b], now);
+            q!(harness, battlegrounds_create(&row));
+            assert_eq!(q!(harness, battlegrounds_live_count()), running + 1, "R9258005");
+            let mut held = lobby(&a, now);
+            assert_eq!(q!(harness, bg_lobbies_create(&held)), BgLobbyWrite::Done);
+            held = held.stamped(now);
+            held.game_id = Some(row.id.clone());
+            held.seats[1] = Some(BgLobbySeat::Person { profile_id: b.id.clone(), ready, joined: 1 });
+            assert_eq!(q!(harness, bg_lobbies_write(&held)), BgLobbyWrite::Done);
+            q!(harness, bg_lobbies_reap(held.expires_at + 1));
+            assert_eq!(q!(harness, bg_lobbies_get(&held.code)), Some(held.clone()), "it has no time out now");
+
+            assert!(q!(harness, battlegrounds_save(&save(&row, Some("{}"), now + 1))));
+            assert_eq!(q!(harness, bg_lobbies_get(&held.code)), Some(held.clone()));
+            let mut end = save(&row, None, now + 2);
+            (end.held, end.voided) = (2, voided);
+            end.seats.iter_mut().for_each(|seat| seat.over = true);
+            assert!(q!(harness, battlegrounds_save(&end)));
+            let mut open = held.clone().stamped(now + 2);
+            open.game_id = None;
+            open.unready_all();
+            assert_eq!(q!(harness, bg_lobbies_get(&held.code)), Some(open.clone()), "voided: {voided}");
+            assert_eq!(q!(harness, battlegrounds_live_count()), running);
+            assert!(q!(harness, bg_lobbies_delete(&held.code, open.rev)));
+        }
     }
 
     async fn r9257000_a_ticket_is_one_an_account_and_is_taken_once(harness: &StoreHarness) {
@@ -10079,6 +10184,8 @@ mod battlegrounds {
     }
 
     both_stores!(
+        r9258000_a_lobby_is_written_over_the_revision_read_and_one_a_person,
+        r9258003_r9258005_the_end_of_its_game_opens_a_lobby_again,
         r9257000_a_ticket_is_one_an_account_and_is_taken_once,
         r9257000_a_ladder_bot_holds_its_live_seat_as_a_person_does,
         r9257001_ratings_are_locked_written_and_listed,
@@ -17696,6 +17803,14 @@ mod r8356000_puzzles {
         );
         assert_eq!(q!(harness, puzzle_attempts_mark_seen(&p1.id, "a-1")), 2, "{}", harness.name);
         assert!(q!(harness, puzzle_attempts_prior(&p1.id, "a-1")).solution_seen);
+        // R8358000: another puzzle's seen solution is told apart from the one asked about.
+        let unseen = Prior::default();
+        for (next, seen) in [(Some("a-1"), true), (Some("a-2"), false), (None, false)] {
+            let read = q!(harness, puzzle_attempts_prior_and_next(&p1.id, "a-2", next));
+            assert_eq!(read, (unseen, seen), "{}: {next:?}", harness.name);
+        }
+        let (own, next_seen) = q!(harness, puzzle_attempts_prior_and_next(&p1.id, "a-1", Some("a-2")));
+        assert!(own.solution_seen && !next_seen, "{}", harness.name);
         let mut kept = q!(harness, puzzle_attempts_of(&p1.id));
         kept.sort_by_key(|a| a.rated);
         assert_eq!(kept.len(), 2, "{}", harness.name);

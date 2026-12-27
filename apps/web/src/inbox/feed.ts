@@ -1,8 +1,9 @@
 // The inbox's Recent section (R4039001): the notification feed the server keeps for the player (R4039000), read
 // a page at a time. Opening the panel reads the newest page and marks every row up to the newest shown as read
 // (the rows keep their dots until the next read), which the bell's dot follows through the social read. A read
-// that fails keeps the rows before it. The rows are another account's once the session changes hands, so they
-// go before that account's are read, as `store.ts`'s lists do.
+// that fails keeps the rows before it. The newest page's failure and an older page's are held apart, as each is
+// retried by its own read, and an older page's wait is held while it is out. The rows are another account's once
+// the session changes hands, so they go before that account's are read, as `store.ts`'s lists do.
 //
 // `feedLine` and `feedPath` say a row in words and where its Open goes; nothing here decides what happened
 // (rule 7): a row is the server's, and the screen it opens reads its own state.
@@ -23,18 +24,24 @@ import { reloadSocial } from "../together/socialPoll.ts";
 export type FeedReads = {
   readonly rows: readonly FeedNotification[];
   readonly nextBefore: number | null;
+  /** Why the last read of the newest page failed. */
   readonly error: ReadFailure | null;
   readonly loaded: boolean;
+  /** An older page is being read. */
+  readonly olderBusy: boolean;
+  /** Why the last read of an older page failed. */
+  readonly olderError: ReadFailure | null;
 };
 
-const EMPTY: FeedReads = Object.freeze({ rows: Object.freeze([]), nextBefore: null, error: null, loaded: false });
+const EMPTY: FeedReads = Object.freeze({ rows: Object.freeze([]), nextBefore: null, error: null, loaded: false, olderBusy: false, olderError: null });
 
 let reads: FeedReads = EMPTY;
 const listeners = new Set<() => void>();
 let owner: string | null = null;
-/** Counts the reads started and the clearings made, so an answer to an older one is dropped. */
+/** Counts the newest page's reads started and the clearings made, so an answer to an earlier one is dropped. */
 let generation = 0;
-let loadingOlder = false;
+/** Counts the older pages' reads started and the clearings made: only the latest may end the wait or join rows. */
+let olderRead = 0;
 
 function publish(next: FeedReads): void {
   if (next === reads) return;
@@ -48,6 +55,7 @@ function account(): string | null {
   const who = token === null ? null : (tokenClaim(token, "sub") ?? token);
   if (who !== owner) {
     generation += 1;
+    olderRead += 1;
     owner = who;
     publish(EMPTY);
   }
@@ -55,14 +63,15 @@ function account(): string | null {
 }
 
 /**
- * Reads the newest page. The rows older than it that a "Show older" read already holds stay under it. When a
- * row on it, or any row of the account's, is unread, every row up to its newest is marked read, and the social
- * read is asked again.
+ * Reads the newest page. The rows older than it that a "Show older" read already holds stay under it, and an
+ * older page's failure is cleared. When a row on it, or any row of the account's, is unread, every row up to its
+ * newest is marked read, and the social read is asked again.
  */
 export async function openFeed(): Promise<void> {
   if (account() === null) return;
   generation += 1;
   const started = generation;
+  if (reads.olderError !== null) publish({ ...reads, olderError: null });
   const page = await attempt(() => getNotifications()).catch((cause: unknown) => {
     if (started === generation) publish({ ...reads, error: readFailureOf(cause) });
     return null;
@@ -75,11 +84,15 @@ export async function openFeed(): Promise<void> {
   const newestHeld = reads.rows[0]?.id;
   const reaches = last !== undefined && newestHeld !== undefined && newestHeld >= last;
   const older = page.nextBefore === null || !reaches ? [] : reads.rows.filter((row) => row.id < last);
+  const nextBefore = older.length > 0 ? reads.nextBefore : page.nextBefore;
   publish({
+    ...reads,
     rows: [...page.notifications, ...older],
-    nextBefore: older.length > 0 ? reads.nextBefore : page.nextBefore,
+    nextBefore,
     error: null,
     loaded: true,
+    // One that arrived while this read was out stays while the place it failed to read is still the next one.
+    olderError: nextBefore === reads.nextBefore ? reads.olderError : null,
   });
   const newest = page.notifications[0];
   // R4039001: every row up to the newest is marked, an older unread one below a page the acts it is about
@@ -93,26 +106,34 @@ export async function openFeed(): Promise<void> {
   if (marked) reloadSocial();
 }
 
+/** Reads the page before the rows held. An answer, or a failure, for a place the list has since left is dropped. */
 export async function loadOlderFeed(): Promise<void> {
-  const who = account();
+  if (account() === null) return;
   const before = reads.nextBefore;
-  if (who === null || before === null || loadingOlder) return;
-  loadingOlder = true;
+  if (before === null || reads.olderBusy) return;
+  olderRead += 1;
+  const started = olderRead;
+  publish({ ...reads, olderBusy: true, olderError: null });
   try {
     const page = await attempt(() => getNotifications(before));
-    // Another account's, or the rows it would go under were read again without it.
-    if (owner !== who || reads.nextBefore !== before) return;
+    // Another account's: the wait ended when its rows went.
+    if (started !== olderRead) return;
+    // The rows it would go under were read again without it.
+    if (reads.nextBefore !== before) {
+      publish({ ...reads, olderBusy: false });
+      return;
+    }
     const oldest = reads.rows.at(-1)?.id ?? Number.POSITIVE_INFINITY;
-    publish({ ...reads, rows: [...reads.rows, ...page.notifications.filter((row) => row.id < oldest)], nextBefore: page.nextBefore, error: null });
+    publish({ ...reads, rows: [...reads.rows, ...page.notifications.filter((row) => row.id < oldest)], nextBefore: page.nextBefore, olderBusy: false });
   } catch (cause) {
-    if (owner === who) publish({ ...reads, error: readFailureOf(cause) });
-  } finally {
-    loadingOlder = false;
+    if (started !== olderRead) return;
+    publish({ ...reads, olderBusy: false, olderError: reads.nextBefore === before ? readFailureOf(cause) : null });
   }
 }
 
 export function resetFeedForTests(): void {
   generation += 1;
+  olderRead += 1;
   owner = null;
   publish(EMPTY);
 }
