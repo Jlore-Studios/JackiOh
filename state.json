@@ -33575,9 +33575,7 @@
       "source": "",
       "started_at": "2026-12-27T04:01:11Z",
       "stop_requested": false,
-      "taken_asks": [
-        "c:8111148423"
-      ],
+      "taken_asks": [],
       "verdict_rounds": 0,
       "votes": {
         "approvals": [],
