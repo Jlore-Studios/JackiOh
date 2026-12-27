@@ -40133,7 +40133,16 @@
       "failures": 0,
       "feedback_since": "2026-12-27T13:23:42Z",
       "issue": 9532,
-      "kind": "revise"
+      "kind": "revise",
+      "votes": {
+        "approvals": [],
+        "builder": "claude",
+        "built_by": "claude-6",
+        "rejections": [],
+        "reviews": [],
+        "sha": "a6d6e6a7f7f4d4c5d16dd3835e6cf7b55c061e09",
+        "tiers": {}
+      }
     }
   },
   "labels_synced": "b38e7fc47aa2afbe",
