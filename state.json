@@ -26661,9 +26661,9 @@
       "kind": "build",
       "last_findings": [],
       "live": "building",
-      "owner": "claude-7",
-      "owner_since": "2026-12-26T20:42:40Z",
-      "owner_why": "handed off from `claude-1`: `claude-1` its last run could not work (the model job left no result: it failed before the model started (the doctor step, the install or the CLI setup), or it ); it is left alone until 2026-12-26T20:54:57Z",
+      "owner": "claude-4",
+      "owner_since": "2026-12-27T04:01:11Z",
+      "owner_why": "handed off from `claude-7`: `claude-7` is busy: its lanes are all taken",
       "pending_request": false,
       "planned_at": "2026-12-26T01:07:01Z",
       "planned_by": "`claude-3` (claude, `opus`, strong)",
@@ -33473,10 +33473,8 @@
       "verdict_rounds": 1
     },
     "9490": {
-      "action": "review",
-      "asks": [
-        "c:8111148423"
-      ],
+      "action": "revise",
+      "asks": [],
       "cleared": {
         "approver": {
           "family": "claude",
@@ -33497,13 +33495,13 @@
       "interruptions": 0,
       "issue": 9253,
       "kind": "revise",
-      "live": "reviewing",
+      "live": "revising",
       "merge_owner": "claude-7",
       "pending_request": false,
-      "provider": "claude-7",
+      "provider": "claude-4",
       "queued_at": "2026-12-27T03:47:14Z",
       "requested_by": "squishy-squooby",
-      "run_id": "52027804627",
+      "run_id": "pending:ee33c7d3-1798344034",
       "runs_on": "ubuntu-latest",
       "session": {
         "action": "review",
@@ -33523,9 +33521,11 @@
         "run": "52027804627"
       },
       "source": "request",
-      "started_at": "2026-12-26T23:53:53Z",
+      "started_at": "2026-12-27T04:01:11Z",
       "stop_requested": false,
-      "taken_asks": [],
+      "taken_asks": [
+        "c:8111148423"
+      ],
       "votes": {
         "approvals": [
           "claude"
@@ -35128,9 +35128,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-27T03:51:37Z",
+    "at": "2026-12-27T04:01:11Z",
     "url": "",
-    "what": "review #9514 on claude-1"
+    "what": "revise #9490 on claude-4"
   },
   "last_sweep": {
     "at": "2026-12-27T03:58:57Z",
