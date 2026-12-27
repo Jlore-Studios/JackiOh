@@ -1436,7 +1436,8 @@ src/practice/
                       catalog version, hash, in IndexedDB `jackioh.practice` (memory in jsdom), and a dungeon
                       run's fight and an Infinite Assault fight each in a slot of its own (R3476000, R4582001),
                       and the last PRACTICE_REPLAYS_KEPT finished free games (R768), each appended to
-                      what is stored in one transaction, so two tabs keep both (R8808000)
+                      what is stored in one transaction, so two tabs keep both (R8808000). A connection the
+                      browser drops is reopened, and only what no transaction completed is written (R9522000)
   resume.ts           the page's half (R668): only the setup it chose, in localStorage
                       `jackioh.practice.game`, try/catch, marked `saved` once left with Save and leave (R765)
   todaysDeal.ts       today's deal (R2882000): the UTC day's seed daily-YYYY-MM-DD and seat, on a random deck
