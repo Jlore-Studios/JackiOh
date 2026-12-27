@@ -35450,6 +35450,13 @@
       "requested_by": "jgoetzmann-bot",
       "stop_requested": false,
       "suggestion": true
+    },
+    "9535": {
+      "difficulty": "medium",
+      "failures": 0,
+      "feedback_since": "2026-12-27T05:19:19Z",
+      "issue": 9523,
+      "kind": "revise"
     }
   },
   "labels_synced": "b38e7fc47aa2afbe",
