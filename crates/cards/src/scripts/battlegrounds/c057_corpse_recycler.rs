@@ -97,7 +97,7 @@ mod tests {
             ID,
             false,
             &[RUSH_TOKEN, "stand-in (1) 9/90"],
-            &["stand-in (1) 9/9", "stand-in (1) 0/1"],
+            &["stand-in (1) 9/9", "stand-in (1) 1/1"],
         );
         strike(&mut s, 1, 1);
         strike(&mut s, 2, 2);

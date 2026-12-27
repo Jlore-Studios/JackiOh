@@ -1,5 +1,5 @@
 //! SPEC §8.18 BG #51 Shadowstep (R9249052, R9249053, R9254003, R61).
-//! The combat only shows it: its entry's rule adds the copy once the combat is over.
+//! The combat only shows it: its entry's rules add the copies once the combat is over.
 
 use jackioh_engine::prelude::*;
 

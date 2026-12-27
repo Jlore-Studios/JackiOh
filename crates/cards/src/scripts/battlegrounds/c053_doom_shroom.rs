@@ -7,20 +7,22 @@ use crate::battlegrounds_traps::my_last_unit_died;
 
 pub const ID: &str = "battlegrounds-053";
 
-fn doom_shroom() -> TriggerDef {
-    TriggerDef::new("doom-shroom", &[GameEventType::Destroyed], |_ctx, _event| {
-        vec![exile_all(json_as(json!({ "side": "any" })))]
+fn doom_shroom(side: &'static str) -> TriggerDef {
+    TriggerDef::new("doom-shroom", &[GameEventType::Destroyed], move |_ctx, _event| {
+        vec![exile_all(json_as(json!({ "side": side })))]
     })
     .with_when(my_last_unit_died)
 }
 
 pub fn script() -> CardScripts {
-    let base = Script {
-        triggers: vec![doom_shroom()],
+    let face = |side| Script {
+        triggers: vec![doom_shroom(side)],
         ..Script::default()
     };
-    let radiant = base.clone();
-    CardScripts { base, radiant }
+    CardScripts {
+        base: face("any"),
+        radiant: face("enemy"),
+    }
 }
 
 #[cfg(test)]
@@ -42,7 +44,7 @@ mod tests {
     }
 
     #[test]
-    fn radiant_does_the_same() {
+    fn radiant_exiles_every_enemy() {
         assert_eq!(left(true, &[PREY]), (1, 0));
     }
 

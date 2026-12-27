@@ -255,7 +255,7 @@ Tatches the Totem counts as every tribe. Felinor Containment Chamber and Felinor
 | Final Gambit | 4 | 2 | Reveals when your last Unit dies: Destroy the Unit that destroyed it. | rewrite | battlegrounds-049 |
 | Aerelret | 5 | 2 | 30% chance to reveal when an enemy Unit attacks: Summon 2 Paragon mk1s. The attack goes on. | rewrite | battlegrounds-050 |
 | Shadowstep | 5 | 2 | Reveals when a friendly non-Token Unit dies: Add a plain copy of it to your hand after the combat. | rewrite | battlegrounds-051 |
-| Unlicensed Experimentation | 5 | 2 | Reveals when your first non-Token Unit dies: Fuse it onto a random Unit of yours for this combat. | rewrite | battlegrounds-052 |
+| Unlicensed Experimentation | 5 | 2 | Reveals when your first non-Token Unit dies: Fuse it onto a random friendly Unit for this combat. | rewrite | battlegrounds-052 |
 | Doom Shroom | 6 | 2 | Crater · Reveals when your last Unit dies: Exile all Units. | rewrite | battlegrounds-053 |
 | My Pawn | 6 | 2 | Reveals when your last Unit dies: Steal the enemy Unit with the highest Attack for this combat. | rewrite | battlegrounds-054 |
 

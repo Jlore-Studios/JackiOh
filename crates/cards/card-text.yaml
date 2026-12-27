@@ -19160,7 +19160,7 @@ battlegrounds-045: # Prepare For Liftoff
   zh:
     name: "准备升空"
     base: "当你的一个星舰部件死亡时揭示：发射你的星舰。"
-    radiant: "当你的一个星舰部件死亡时揭示：发射你的星舰。"
+    radiant: "当你的一个星舰部件死亡时揭示：发射你的星舰。对所有敌方单位造成{damage}点伤害。"
 battlegrounds-046: # Plagiarized: Overflow Error
   zh:
     name: "抄袭：溢出错误"
@@ -19175,12 +19175,12 @@ battlegrounds-048: # Sheepish
   zh:
     name: "害羊"
     base: "当一个敌方单位攻击时揭示：在该攻击结束后，将攻击者变形成为一个绵羊衍生物。"
-    radiant: "当一个敌方单位攻击时揭示：在该攻击结束后，将攻击者变形成为一个绵羊衍生物。"
+    radiant: "当一个敌方单位攻击时揭示：将与攻击者相邻的单位变形成为绵羊衍生物。在该攻击结束后，将攻击者也变形成为一个绵羊衍生物。"
 battlegrounds-049: # Final Gambit
   zh:
     name: "最后一搏"
     base: "当你的最后一个单位死亡时揭示：消灭将其消灭的单位。"
-    radiant: "当你的最后一个单位死亡时揭示：消灭将其消灭的单位。"
+    radiant: "当你的最后一个单位死亡时揭示：消灭将其消灭的单位及其相邻的单位。"
 battlegrounds-050: # Aerelret
   zh:
     name: "艾雷尔雷特"
@@ -19190,22 +19190,22 @@ battlegrounds-051: # Shadowstep
   zh:
     name: "暗影步"
     base: "当一个友方非衍生物单位死亡时揭示：在战斗结束后，将其一张普通复制置入你的手牌。"
-    radiant: "当一个友方非衍生物单位死亡时揭示：在战斗结束后，将其一张普通复制置入你的手牌。"
+    radiant: "当一个友方非衍生物单位死亡时揭示：在战斗结束后，将其2张普通复制置入你的手牌。"
 battlegrounds-052: # Unlicensed Experimentation
   zh:
     name: "无证实验"
     base: "当你的第一个非衍生物单位死亡时揭示：在本场战斗中，将其融合到你的一个随机单位上。"
-    radiant: "当你的第一个非衍生物单位死亡时揭示：在本场战斗中，将其融合到你的一个随机单位上。"
+    radiant: "当你的第一个非衍生物单位死亡时揭示：在本场战斗中，将其融合到你的每个单位上。"
 battlegrounds-053: # Doom Shroom
   zh:
     name: "毁灭菇"
     base: "陨坑\n当你的最后一个单位死亡时揭示：放逐所有单位。"
-    radiant: "陨坑\n当你的最后一个单位死亡时揭示：放逐所有单位。"
+    radiant: "陨坑\n当你的最后一个单位死亡时揭示：放逐所有敌方单位。"
 battlegrounds-054: # My Pawn
   zh:
     name: "我的棋子"
     base: "当你的最后一个单位死亡时揭示：在本场战斗中，偷取攻击力最高的敌方单位。"
-    radiant: "当你的最后一个单位死亡时揭示：在本场战斗中，偷取攻击力最高的敌方单位。"
+    radiant: "当你的最后一个单位死亡时揭示：在本场战斗中，偷取攻击力最高的{units}个敌方单位。"
 battlegrounds-055: # Tesla
   zh:
     name: "特斯拉"
@@ -19234,7 +19234,7 @@ battlegrounds-059: # Freeze Ray
   zh:
     name: "冰冻射线"
     base: "冻结攻击力最高的敌方单位及其相邻的单位。"
-    radiant: "冻结攻击力最高的敌方单位及其相邻的单位。"
+    radiant: "冻结所有敌方单位。"
 battlegrounds-060: # Hit Job
   zh:
     name: "雇凶刺杀"
@@ -19247,7 +19247,7 @@ battlegrounds-061: # Surprise Audit
   zh:
     name: "突击审计"
     base: "在战斗开始时揭示：将敌方最高的攻击力减半，向上取整。"
-    radiant: "在战斗开始时揭示：将敌方最高的攻击力减半，向上取整。"
+    radiant: "在战斗开始时揭示：将敌方最高的{units}个攻击力减半，向上取整。"
 battlegrounds-062: # Insurance Fraud
   flavour: "All five of them tripped on the same banana peel."
   voice:

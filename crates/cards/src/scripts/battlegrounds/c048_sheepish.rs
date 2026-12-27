@@ -3,26 +3,33 @@
 
 use jackioh_engine::prelude::*;
 
-use crate::battlegrounds_traps::enemy_attacks;
+use crate::battlegrounds_traps::{beside, enemy_attacker, enemy_attacks};
 
 pub const ID: &str = "battlegrounds-048";
 
 const SHEEP_TOKEN: &str = "core-t-sheep";
 
-fn sheepish() -> TriggerDef {
-    TriggerDef::new("sheepish", &[GameEventType::AttackDeclared], |_ctx, _event| {
-        vec![attacker_becomes(SHEEP_TOKEN)]
+fn sheepish(flock: bool) -> TriggerDef {
+    TriggerDef::new("sheepish", &[GameEventType::AttackDeclared], move |ctx, event| {
+        let attacker = enemy_attacker(ctx, event).filter(|_| flock);
+        let others = attacker.map_or(Vec::new(), |id| beside(ctx, &id)).into_iter();
+        others
+            .map(|id| transform(json_as(json!({ "instanceId": id, "defId": SHEEP_TOKEN }))))
+            .chain([attacker_becomes(SHEEP_TOKEN)])
+            .collect()
     })
     .with_when(enemy_attacks)
 }
 
 pub fn script() -> CardScripts {
-    let base = Script {
-        triggers: vec![sheepish()],
+    let face = |radiant| Script {
+        triggers: vec![sheepish(radiant)],
         ..Script::default()
     };
-    let radiant = base.clone();
-    CardScripts { base, radiant }
+    CardScripts {
+        base: face(false),
+        radiant: face(true),
+    }
 }
 
 #[cfg(test)]
@@ -53,8 +60,21 @@ mod tests {
     }
 
     #[test]
-    fn radiant_does_the_same() {
+    fn radiant_takes_the_units_beside_it_at_once() {
         a_sheep_after_the_blow(true);
+        let foes = [WALL, "stand-in (3) 7/9", WALL, WALL];
+        for (radiant, sheep) in [
+            (false, [false, true, false, false]),
+            (true, [true, true, true, false]),
+        ] {
+            let mut s = staged(ID, radiant, &[WALL], &foes);
+            strike(&mut s, 2, 1);
+            let left = board(&s, P2).into_iter();
+            assert_eq!(
+                left.map(|(def, ..)| def == "core-t-sheep").collect::<Vec<_>>(),
+                sheep
+            );
+        }
     }
 
     #[test]

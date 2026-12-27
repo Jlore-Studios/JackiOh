@@ -579,7 +579,7 @@ describe("R3345000 Mythic takeover in depth planes", () => {
       // R2715002: the name signs in the card's set's hand, which cosmetics.css styles under `.cf-signature`.
       const hand = root.querySelector(".fx-takeover-signature .cf-signature");
       expect(hand, mythic.id).not.toBeNull();
-      expect(hand?.getAttribute("data-signature-face"), mythic.id).toBe(signatureFaceOf(mythic.id));
+      expect(hand?.getAttribute("data-signature-face"), mythic.id).toBe(signatureFaceOf(pictured));
       expect(hand?.querySelector(".cf-signature-text")?.textContent, mythic.id).toBe(mythic.name);
       // B27: the plane's picture is set through the cards' helper, one per plane (R3350000: one per slice).
       for (const el of planes?.querySelectorAll<HTMLElement>(".fx-takeover-plane") ?? []) {

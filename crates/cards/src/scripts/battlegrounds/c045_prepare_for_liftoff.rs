@@ -26,22 +26,32 @@ fn piece_died(ctx: &mut EffectContext<'_>, event: &GameEvent) -> bool {
     piece && mine_died(ctx, event) && starship_waits(ctx.state, ctx.controller)
 }
 
-fn liftoff() -> TriggerDef {
+fn liftoff(burns: bool) -> TriggerDef {
     TriggerDef::new(
         "prepare-for-liftoff",
         &[GameEventType::Destroyed],
-        |_ctx, _event| vec![launch_waiting_starship()],
+        move |ctx, _event| {
+            let launch = std::iter::once(launch_waiting_starship());
+            let burn = burns.then(|| {
+                damage_all(json_as(
+                    json!({ "amount": param(&*ctx, "damage"), "side": "enemy", "heroes": false }),
+                ))
+            });
+            launch.chain(burn).collect()
+        },
     )
     .with_when(piece_died)
 }
 
 pub fn script() -> CardScripts {
-    let base = Script {
-        triggers: vec![liftoff()],
+    let face = |radiant| Script {
+        triggers: vec![liftoff(radiant)],
         ..Script::default()
     };
-    let radiant = base.clone();
-    CardScripts { base, radiant }
+    CardScripts {
+        base: face(false),
+        radiant: face(true),
+    }
 }
 
 #[cfg(test)]
@@ -53,28 +63,29 @@ mod tests {
 
     const PIECE: &str = "stinkyscapeplusplus-028";
 
-    /// Whether p1's ship launches with a Unit still standing, after its Unit in lane 1 dies.
-    fn launches(radiant: bool, dies: &str) -> bool {
+    /// Whether p1's ship launches with a Unit still standing, after its Unit in lane 1 dies, and p2's Unit then.
+    fn launches(radiant: bool, dies: &str) -> (bool, Vec<(i32, i32)>) {
         let mut s = staged(ID, radiant, &[dies, WALL], &["stand-in (1) 90/90"]);
         s.state_mut().skirmish = Some(Skirmish::default());
         strike(&mut s, 1, 1);
         assert_eq!(springs(&s), usize::from(dies == PIECE));
         let mut state = s.state().clone();
-        launch_waiting(&mut state, P1) && launched_starship_of(&state, P1).is_some()
+        let launched = launch_waiting(&mut state, P1) && launched_starship_of(&state, P1).is_some();
+        (launched, stats(&s, P2))
     }
 
     #[test]
     fn base_a_dead_piece_launches_the_ship_while_a_unit_stands() {
-        assert!(launches(false, PIECE));
+        assert_eq!(launches(false, PIECE), (true, vec![(90, 90)]));
     }
 
     #[test]
-    fn radiant_does_the_same() {
-        assert!(launches(true, PIECE));
+    fn radiant_deals_3_to_every_enemy_too() {
+        assert_eq!(launches(true, PIECE), (true, vec![(90, 87)]));
     }
 
     #[test]
     fn another_units_death_leaves_it_set() {
-        assert!(!launches(false, PREY));
+        assert_eq!(launches(true, PREY), (false, vec![(90, 90)]));
     }
 }

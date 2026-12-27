@@ -90,6 +90,7 @@ What was drawn shows as an Output, a play or a board change; no outcome has a na
 
 | id | card |
 |---|---|
+| battlegrounds-054 | My Pawn |
 | battlegrounds-059 | Freeze Ray |
 | battlegrounds-060 | Hit Job |
 | battlegrounds-061 | Surprise Audit |

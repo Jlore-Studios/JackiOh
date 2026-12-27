@@ -20,16 +20,16 @@ fn fallen(ctx: &EffectContext<'_>, event: &GameEvent) -> Option<String> {
         .filter(|id| find_instance(&*ctx.state, id).is_some_and(|card| card.zone.z() == ZoneName::Graveyard))
 }
 
-fn experimentation() -> TriggerDef {
+fn experimentation(pick: &'static str) -> TriggerDef {
     TriggerDef::new(
         "unlicensed-experimentation",
         &[GameEventType::Destroyed],
-        |ctx, event| {
+        move |ctx, event| {
             let onto = takers(ctx);
             let dead = fallen(ctx, event).filter(|_| !onto.is_empty()).into_iter();
             dead.map(|id| {
                 fuse_cards(json_as(
-                    json!({ "instanceIds": [id], "targetInstanceIds": onto, "pick": "random" }),
+                    json!({ "instanceIds": [id], "targetInstanceIds": onto, "pick": pick }),
                 ))
             })
             .collect()
@@ -39,12 +39,14 @@ fn experimentation() -> TriggerDef {
 }
 
 pub fn script() -> CardScripts {
-    let base = Script {
-        triggers: vec![experimentation()],
+    let face = |pick| Script {
+        triggers: vec![experimentation(pick)],
         ..Script::default()
     };
-    let radiant = base.clone();
-    CardScripts { base, radiant }
+    CardScripts {
+        base: face("random"),
+        radiant: face("all"),
+    }
 }
 
 #[cfg(test)]
@@ -53,26 +55,33 @@ mod tests {
     use crate::battlegrounds_traps::stage::*;
     use crate::testing::*;
 
-    /// p1's board after the Unit in lane 1 fell beside one of 2/20.
+    /// p1's board after the Unit in lane 1 fell beside two of 2/20.
     fn left(radiant: bool, dies: &str) -> (usize, Vec<(i32, i32)>) {
-        let mut s = staged(ID, radiant, &[dies, "stand-in (1) 2/20"], &["stand-in (1) 90/90"]);
+        let mut s = staged(
+            ID,
+            radiant,
+            &[dies, "stand-in (1) 2/20", "stand-in (1) 2/20"],
+            &["stand-in (1) 90/90"],
+        );
         strike(&mut s, 1, 1);
         (springs(&s), stats(&s, P1))
     }
 
     #[test]
     fn base_the_first_to_fall_is_fused_onto_another() {
-        assert_eq!(left(false, "stand-in (1) 3/4"), (1, vec![(5, 24)]));
+        let (sprung, mut units) = left(false, "stand-in (1) 3/4");
+        units.sort_unstable();
+        assert_eq!((sprung, units), (1, vec![(2, 20), (5, 24)]));
     }
 
     #[test]
-    fn radiant_does_the_same() {
-        assert_eq!(left(true, "stand-in (1) 3/4"), (1, vec![(5, 24)]));
+    fn radiant_onto_every_other() {
+        assert_eq!(left(true, "stand-in (1) 3/4"), (1, vec![(5, 24); 2]));
     }
 
     #[test]
     fn a_token_or_a_last_unit_leaves_it_set() {
-        assert_eq!(left(false, RUSH_TOKEN), (0, vec![(2, 20)]));
+        assert_eq!(left(false, RUSH_TOKEN), (0, vec![(2, 20); 2]));
         let mut s = staged(ID, false, &[PREY], &["stand-in (1) 9/9"]);
         strike(&mut s, 1, 1);
         assert_eq!(springs(&s), 0);

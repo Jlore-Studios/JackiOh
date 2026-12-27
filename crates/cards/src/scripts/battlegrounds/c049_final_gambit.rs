@@ -3,7 +3,7 @@
 
 use jackioh_engine::prelude::*;
 
-use crate::battlegrounds_traps::{instance, my_last_unit_died};
+use crate::battlegrounds_traps::{beside, enemy_units, instance, my_last_unit_died};
 
 pub const ID: &str = "battlegrounds-049";
 
@@ -15,16 +15,17 @@ fn standing_killer(ctx: &EffectContext<'_>, event: &GameEvent) -> Option<String>
     else {
         return None;
     };
-    active_units_of(&*ctx.state, opponent_of(ctx.controller))
-        .into_iter()
-        .find(|unit| unit.id == *killer)
-        .map(|unit| unit.id.clone())
+    enemy_units(ctx).into_iter().find(|id| id == killer)
 }
 
-fn final_gambit() -> TriggerDef {
-    TriggerDef::new("final-gambit", &[GameEventType::Destroyed], |ctx, event| {
-        let killer = standing_killer(ctx, event).into_iter();
-        killer
+fn final_gambit(wide: bool) -> TriggerDef {
+    TriggerDef::new("final-gambit", &[GameEventType::Destroyed], move |ctx, event| {
+        let Some(killer) = standing_killer(ctx, event) else {
+            return Vec::new();
+        };
+        let others = if wide { beside(ctx, &killer) } else { Vec::new() };
+        std::iter::once(killer)
+            .chain(others)
             .map(|id| destroy(json_as(json!({ "target": instance(&id) }))))
             .collect()
     })
@@ -32,12 +33,14 @@ fn final_gambit() -> TriggerDef {
 }
 
 pub fn script() -> CardScripts {
-    let base = Script {
-        triggers: vec![final_gambit()],
+    let face = |radiant| Script {
+        triggers: vec![final_gambit(radiant)],
         ..Script::default()
     };
-    let radiant = base.clone();
-    CardScripts { base, radiant }
+    CardScripts {
+        base: face(false),
+        radiant: face(true),
+    }
 }
 
 #[cfg(test)]
@@ -47,24 +50,24 @@ mod tests {
     use crate::testing::*;
 
     fn left(radiant: bool, mine: &[&str]) -> (usize, Vec<(i32, i32)>) {
-        let mut s = staged(ID, radiant, mine, &["stand-in (1) 1/9", WALL]);
+        let mut s = staged(ID, radiant, mine, &["stand-in (1) 1/9", WALL, WALL]);
         strike(&mut s, 1, 1);
         (springs(&s), stats(&s, P2))
     }
 
     #[test]
     fn base_the_killer_of_the_last_unit_dies() {
-        assert_eq!(left(false, &[PREY]), (1, vec![(0, 40)]));
+        assert_eq!(left(false, &[PREY]), (1, vec![(0, 40); 2]));
     }
 
     #[test]
-    fn radiant_does_the_same() {
+    fn radiant_the_units_beside_it_die_too() {
         assert_eq!(left(true, &[PREY]), (1, vec![(0, 40)]));
     }
 
     #[test]
     fn it_stays_set_while_another_stands_or_when_the_killer_fell_too() {
         assert_eq!(left(false, &[PREY, WALL]).0, 0);
-        assert_eq!(left(false, &["stand-in (1) 9/1"]), (0, vec![(0, 40)]));
+        assert_eq!(left(false, &["stand-in (1) 9/1"]), (0, vec![(0, 40); 2]));
     }
 }

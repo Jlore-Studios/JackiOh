@@ -3,31 +3,30 @@
 
 use jackioh_engine::prelude::*;
 
-use crate::battlegrounds_traps::instance;
+use crate::battlegrounds_traps::{beside, enemy_units, instance, strongest};
 
 pub const ID: &str = "battlegrounds-059";
 
 pub fn script() -> CardScripts {
     let base = Script {
         cry: Some(hook(|ctx| {
-            let highest = extreme_units_of(
-                &*ctx.state,
-                opponent_of(ctx.controller),
-                UnitExtreme::HighestAttack,
-            );
-            let Some(aim) = ctx.rng.pick(&highest).map(|unit| instance(&unit.id)) else {
+            let enemies = enemy_units(ctx);
+            let enemies = ctx.rng.shuffle(&enemies);
+            let Some(aim) = strongest(&*ctx.state, enemies, 1).pop() else {
                 return Vec::new();
             };
-            let beside = adjacent_to(ctx, &json_as(aim.clone()), &BoardScope::default());
-            let beside = beside.into_iter().map(|unit| instance(&unit.id));
+            let others = beside(ctx, &aim);
             std::iter::once(aim)
-                .chain(beside)
-                .map(|target| freeze(json_as(json!({ "target": target }))))
+                .chain(others)
+                .map(|id| freeze(json_as(json!({ "target": instance(&id) }))))
                 .collect()
         })),
         ..Script::default()
     };
-    let radiant = base.clone();
+    let radiant = Script {
+        cry: Some(hook(|_ctx| vec![freeze_all(json_as(json!({ "side": "enemy" })))])),
+        ..Script::default()
+    };
     CardScripts { base, radiant }
 }
 
@@ -43,7 +42,7 @@ mod tests {
             "p1": { "field": ["stand-in (1) 9/9"], "hand": [card_spec(ID, radiant)], "mana": 9, "library": crate::filler(4) },
             "p2": { "field": theirs, "library": crate::filler(4) },
         }));
-        s.play(&s.hand(P1)[0].clone(), json!({}));
+        s.play(s.hand(P1)[0].clone(), json!({}));
         assert_no_prompt(&s);
         assert!(s.unit_at(P1, 1).frozen.is_none());
         units_of(&s, P2)
@@ -60,8 +59,8 @@ mod tests {
     }
 
     #[test]
-    fn radiant_does_the_same_and_an_empty_board_is_nothing() {
-        assert_eq!(frozen(true, &FOES), [true, true, true, false]);
-        assert!(frozen(true, &[]).is_empty());
+    fn radiant_freezes_all_and_an_empty_board_is_nothing() {
+        assert_eq!(frozen(true, &FOES), [true; 4]);
+        assert!(frozen(false, &[]).is_empty() && frozen(true, &[]).is_empty());
     }
 }

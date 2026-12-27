@@ -194,7 +194,8 @@
     "kind": "trap",
     "tier": 5,
     "price": 2,
-    "rules": [{"on": "friendDied", "once": "game", "effects": [{"type": "addCopy", "to": {"who": "firstFallen", "filter": {"noToken": true}}}]}]
+    "rules": [{"on": "friendDied", "once": "game", "effects": [{"type": "addCopy", "to": {"who": "firstFallen", "filter": {"noToken": true}}}]}],
+    "radiantRules": [{"on": "friendDied", "once": "game", "effects": [{"type": "addCopy", "to": {"who": "firstFallen", "filter": {"noToken": true}}}, {"type": "addCopy", "to": {"who": "firstFallen", "filter": {"noToken": true}}}]}]
   },
   {
     "id": "bg-unlicensed-experimentation",

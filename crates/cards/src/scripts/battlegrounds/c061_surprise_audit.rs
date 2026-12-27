@@ -3,50 +3,45 @@
 
 use jackioh_engine::prelude::*;
 
-use crate::battlegrounds_traps::instance;
+use crate::battlegrounds_traps::{attack_of, enemy_units, instance, strongest};
 
 pub const ID: &str = "battlegrounds-061";
 
 const HALF: i32 = 2;
 
-fn highest(ctx: &EffectContext<'_>) -> Vec<CardInstance> {
-    extreme_units_of(
-        &*ctx.state,
-        opponent_of(ctx.controller),
-        UnitExtreme::HighestAttack,
+fn audit(more: bool) -> TriggerDef {
+    TriggerDef::new(
+        "surprise-audit",
+        &[GameEventType::TurnStarted],
+        move |ctx, _event| {
+            let n = if more { param(&*ctx, "units") } else { 1 };
+            let enemies = enemy_units(ctx);
+            let enemies = ctx.rng.shuffle(&enemies);
+            strongest(&*ctx.state, enemies, n)
+                .into_iter()
+                .map(|id| (attack_of(&*ctx.state, &id) / HALF, id))
+                .filter(|(lost, _)| *lost > 0)
+                .map(|(lost, id)| buff(json_as(json!({ "target": instance(&id), "attack": -lost }))))
+                .collect()
+        },
     )
-}
-
-fn attack_of(ctx: &EffectContext<'_>, unit: &CardInstance) -> i32 {
-    unit_view(&*ctx.state, unit).attack
-}
-
-fn audit() -> TriggerDef {
-    TriggerDef::new("surprise-audit", &[GameEventType::TurnStarted], |ctx, _event| {
-        let tied = highest(ctx);
-        let Some(unit) = ctx.rng.pick(&tied) else {
-            return Vec::new();
-        };
-        let lost = attack_of(ctx, unit) / HALF;
-        vec![buff(json_as(
-            json!({ "target": instance(&unit.id), "attack": -lost }),
-        ))]
-    })
     .with_when(|ctx, event| {
         matches!(event, GameEvent::TurnStarted { player, .. } if *player == ctx.controller)
-            && highest(ctx)
-                .first()
-                .is_some_and(|unit| attack_of(ctx, unit) >= HALF)
+            && enemy_units(ctx)
+                .iter()
+                .any(|id| attack_of(&*ctx.state, id) >= HALF)
     })
 }
 
 pub fn script() -> CardScripts {
-    let base = Script {
-        triggers: vec![audit()],
+    let face = |radiant| Script {
+        triggers: vec![audit(radiant)],
         ..Script::default()
     };
-    let radiant = base.clone();
-    CardScripts { base, radiant }
+    CardScripts {
+        base: face(false),
+        radiant: face(true),
+    }
 }
 
 #[cfg(test)]
@@ -65,16 +60,20 @@ mod tests {
         )
     }
 
-    const FOES: [&str; 2] = ["stand-in (1) 6/9", "stand-in (1) 7/9"];
+    const FOES: [&str; 3] = ["stand-in (1) 6/9", "stand-in (1) 7/9", "stand-in (1) 5/9"];
 
     #[test]
     fn base_halves_the_highest_attack_rounded_up() {
-        assert_eq!(audited(false, &FOES), (1, vec![6, 4]));
+        assert_eq!(audited(false, &FOES), (1, vec![6, 4, 5]));
     }
 
     #[test]
-    fn radiant_does_the_same() {
-        assert_eq!(audited(true, &FOES), (1, vec![6, 4]));
+    fn radiant_halves_the_2_highest_that_have_a_half_to_lose() {
+        assert_eq!(audited(true, &FOES), (1, vec![3, 4, 5]));
+        assert_eq!(
+            audited(true, &["stand-in (1) 6/9", "stand-in (1) 1/9"]),
+            (1, vec![3, 1])
+        );
     }
 
     #[test]

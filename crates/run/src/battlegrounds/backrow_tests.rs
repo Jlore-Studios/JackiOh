@@ -386,6 +386,22 @@ fn r9254003_shadowstep_and_insurance_fraud_pay_after_the_fight() {
     );
 }
 
+#[test]
+fn r9254003_a_radiant_shadowstep_adds_2_copies() {
+    let mut lobby = Lobby::new("twice", 2);
+    lobby.seat_mut(0).health = 40;
+    lobby.seat_mut(0).tier = 3;
+    lobby.field_strong(1);
+    let uid = lobby.give(0, "bg-shadowstep");
+    lobby.play(0, uid, 1, None);
+    lobby.with(|table| table.seat_mut(0).backrow[0].as_mut().expect("it").radiant = true);
+    lobby.field(0, "bg-spikey-steven", 1);
+    lobby.next_shop();
+    let hand = lobby.seat(0).hand.iter();
+    let hand: Vec<_> = hand.map(|card| (card.id.as_str(), card.radiant)).collect();
+    assert_eq!(hand, [("bg-spikey-steven", false); 2]);
+}
+
 /// A won combat pays no insurance, though Units died.
 #[test]
 fn r9254003_insurance_fraud_pays_on_a_loss_alone_and_four_at_most() {

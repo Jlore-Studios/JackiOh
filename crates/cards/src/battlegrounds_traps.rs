@@ -65,6 +65,28 @@ pub(crate) fn instance(id: &str) -> Value {
     json!({ "of": "instance", "instanceId": id })
 }
 
+/// The ids of the Units beside `id`.
+pub(crate) fn beside(ctx: &mut EffectContext<'_>, id: &str) -> Vec<String> {
+    let units = adjacent_to(ctx, &json_as(instance(id)), &BoardScope::default());
+    units.into_iter().map(|unit| unit.id).collect()
+}
+
+pub(crate) fn enemy_units(ctx: &EffectContext<'_>) -> Vec<String> {
+    let enemies = active_units_of(&*ctx.state, opponent_of(ctx.controller));
+    enemies.into_iter().map(|unit| unit.id.clone()).collect()
+}
+
+pub(crate) fn attack_of(state: &GameState, id: &str) -> i32 {
+    find_instance(state, id).map_or(0, |unit| unit_view(state, unit).attack)
+}
+
+/// The `n` of `units` with the most Attack as shown, of two as strong the one listed first.
+pub(crate) fn strongest(state: &GameState, mut units: Vec<String>, n: i32) -> Vec<String> {
+    units.sort_by_cached_key(|id| std::cmp::Reverse(attack_of(state, id)));
+    units.truncate(n.max(0) as usize);
+    units
+}
+
 #[cfg(test)]
 pub(crate) mod stage {
     use crate::testing::*;

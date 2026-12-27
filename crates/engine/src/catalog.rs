@@ -1111,7 +1111,8 @@ pub fn prints_crit(def: &CardDef) -> bool {
 
 /// R8856001: the cards whose own printed chance, range or random list the record is told of, with no Call to
 /// Chaos, coin, "-sided die" or Crit in their words.
-pub const CHANCE_DEF_IDS: [&str; 46] = [
+pub const CHANCE_DEF_IDS: [&str; 47] = [
+    "battlegrounds-050",
     "classic-042",
     "classicplus-040",
     "classicplus-053",

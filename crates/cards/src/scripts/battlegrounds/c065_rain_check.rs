@@ -21,7 +21,7 @@ mod tests {
                 "p1": { "field": [VANILLA], "hand": [card_spec(ID, radiant)], "mana": 9, "library": crate::filler(4) },
                 "p2": { "field": [VANILLA], "library": crate::filler(4) },
             }));
-            s.play(&s.hand(P1)[0].clone(), json!({}));
+            s.play(s.hand(P1)[0].clone(), json!({}));
             assert_no_prompt(&s);
             assert_eq!((units_of(&s, P1).len(), units_of(&s, P2).len()), (1, 1));
         }
