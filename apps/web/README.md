@@ -482,6 +482,10 @@ each have a soft sound (`audio/sfx.ts`), and lifting a card buzzes a phone (`hap
 deal), effects off is `calm` (the sounds stay, the flourishes go), the rest `full`. `Game.tsx` writes it as
 `data-card-motion` and board.css reads it.
 
+**A match just paired may still be starting** (R9575000). A 4403 or 4404 before `/match/<id>` has shown a view reads the
+account, and while it still names the match `game/net.ts` opens the socket again on its backoff, `MATCH_JOIN_RETRIES`
+times at most, still "Joining the match…"; `match-refused` shows once it does not.
+
 **Back in a live online match asks first** (R2479000). While `/match/<id>` shows a view with no result on a socket neither voided nor refused, `routes/match.tsx` holds the leave guard (`useLeaveGuard`, `net/navigate.ts`): every way off opens `ConfirmLeaveMatch.tsx`'s `leave-match-dialog`, naming `DISCONNECT_GRACE_SECONDS`. `leave-match-stay` has the focus and is what Escape, Back and a click outside do; `leave-match-leave` makes the held move. A result or leaving the route releases the guard. The co-op board asks too (R2973000, §13.8): DuosRoute.tsx holds the same guard while its view is live, and its line names the teammate playing on and the AI taking the seat after DISCONNECT_GRACE_SECONDS. So do a Puzzle Rush and a Rush battle until the player's own run or the battle is over (R9110000, §17.12): `puzzles/RushScreen.tsx` and `BattleScreen.tsx` hold the guard, and `LeaveQuestion` (`puzzles/LeaveQuestion.tsx`) draws `rush-leave-dialog`.
 
 **A phone's screen stays on while there is something to lose** (R9562000). `useScreenAwake(on)` (`game/screenAwake.ts`)
