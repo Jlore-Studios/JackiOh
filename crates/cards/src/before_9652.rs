@@ -430,12 +430,7 @@ mod tests {
 
     /// `id`'s script of then on both faces, p1 holding it, with `held` in hand and a 1/9 across from it. Mighty
     /// marks `held`'s first.
-    fn played(
-        id: &str,
-        kept: Kept,
-        heroic: Option<&str>,
-        check: impl Fn(&mut Scenario, bool),
-    ) {
+    fn played(id: &str, kept: Kept, heroic: Option<&str>, check: impl Fn(&mut Scenario, bool)) {
         crate::under_kept(id, kept(), || {
             for radiant in [false, true] {
                 let mut hand = vec![json!({ "def": id, "radiant": radiant })];
@@ -514,10 +509,7 @@ mod tests {
 
     #[test]
     fn r7782000_coronation_and_the_journey_took_theirs_from_the_deck() {
-        for (id, kept, taken) in [
-            (CORONATION, coronation as Kept, 2),
-            (JOURNEY, heros_journey, 1),
-        ] {
+        for (id, kept, taken) in [(CORONATION, coronation as Kept, 2), (JOURNEY, heros_journey, 1)] {
             crate::under_kept(id, kept(), || {
                 let library: Vec<&str> = crate::query::DISCIPLE_OF
                     .iter()
