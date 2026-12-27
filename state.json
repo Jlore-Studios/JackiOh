@@ -42287,6 +42287,13 @@
     "9738": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-27T23:46:26Z",
+        "difficulty": "hard",
+        "provider": "claude-3",
+        "tier": "strong",
+        "why": "line 2: it changes the AI's evaluation in crates/ai/src/evaluate.rs, which decides what the AI plays"
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
