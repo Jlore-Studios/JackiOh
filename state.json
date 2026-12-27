@@ -37499,7 +37499,8 @@
       },
       "started_at": "2026-12-27T10:22:36Z",
       "stop_requested": false,
-      "taken_asks": []
+      "taken_asks": [],
+      "waiting_comment": 8118115426
     },
     "9577": {
       "failures": 0,
