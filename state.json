@@ -61512,24 +61512,7 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {
-      "9524": {
-        "at": "2026-12-27T05:15:45Z",
-        "why": "Confirmed in Chromium: tavern.css:355 outranks run.css:384 and dungeon.css:110, so run cards keep 8px 18px padding, and run.css:405 rings a pick in 30% brass. Keep small: leaving that rule also drops its font and 44 px floor, so check the two pack buttons keep theirs."
-      },
-      "9525": {
-        "at": "2026-12-27T05:15:47Z",
-        "why": "RunCardFace (RunDisplay.tsx:93) has no inspect trigger, though R2617000 wants a held card read on every screen; no ruling chose otherwise. Plan for layers: the hover preview is z 60 (inspect.css:6), under the Your run dialog at 72. Put handlers on a wrapper so disabled cards open too."
-      },
-      "9526": {
-        "at": "2026-12-27T05:15:50Z",
-        "why": "ShopScreen's Leave follows the stock, deck and relics (TileScreens.tsx), and packs and extractions end the same way; #9514 pinned only the top. R3954000's sticky bar is the precedent. Use one class, not .dungeon-run-actions itself, which the campfire's top Gain max Health row shares."
-      },
-      "9527": {
-        "at": "2026-12-27T05:15:53Z",
-        "why": "Reproduced at 932x430: Refresh (y 138-182) and Freeze (186-230) cover Ready (154-198). battlegrounds.css has no short-height or safe-area rule, and .bg-screen hides overflow. Keep to one CSS block and one extra size in spec 66, leave MENU_SIZES alone, and build on #9484 if it has landed."
-      }
-    },
+    "auto": {},
     "auto_approved": [
       "2026-12-26T09:42:16Z",
       "2026-12-26T09:42:16Z",
@@ -61567,7 +61550,11 @@
       "2026-12-27T05:10:44Z",
       "2026-12-27T05:10:44Z",
       "2026-12-27T05:10:44Z",
-      "2026-12-27T05:10:44Z"
+      "2026-12-27T05:10:44Z",
+      "2026-12-27T05:15:55Z",
+      "2026-12-27T05:15:55Z",
+      "2026-12-27T05:15:55Z",
+      "2026-12-27T05:15:55Z"
     ],
     "decided": [
       {
