@@ -24,6 +24,7 @@ use crate::state::{
     CardInstance, DispatchItem, GameState, QueuedTrigger, Resume, active_first, find_instance,
 };
 use crate::stays::LaterMoves;
+use crate::texts::Feature;
 use crate::traps::{
     ImmediateDispatch, arrived_during_play, is_trap_type, is_trap_window_event, offer_event_to_traps,
     resume_event_to_traps, trap_controllers_of,
@@ -253,10 +254,13 @@ pub(crate) fn library_in_creation_order(
 /// B5 E26, R464: a library's `deckTriggers` holders, in creation order, never the library's order, hidden
 /// from both players (§9.1, R223).
 fn library_holders(state: &GameState, player: PlayerId) -> Vec<&CardInstance> {
+    if !state.may_have(Feature::deck_triggers) {
+        return Vec::new();
+    }
     let mut cards: Vec<&CardInstance> = state.players[player]
         .library
         .iter()
-        .filter(|card| !crate::scripts::script_of(state, *card).deck_triggers.is_empty())
+        .filter(|card| crate::scripts::declares(state, card, Feature::deck_triggers))
         .collect();
     sort_in_creation_order(&mut cards);
     cards
@@ -265,6 +269,21 @@ fn library_holders(state: &GameState, player: PlayerId) -> Vec<&CardInstance> {
 /// One side's trigger holders and zones, in R68's within-a-side order.
 fn holder_sites(state: &GameState, player: PlayerId) -> Vec<(&CardInstance, TriggerZone)> {
     let side = &state.players[player];
+    let mut out = field_sites(state, player);
+    for card in &side.hand {
+        out.push((card, TriggerZone::Hand));
+    }
+    for card in library_holders(state, player) {
+        out.push((card, TriggerZone::Library));
+    }
+    for card in &side.graveyard {
+        out.push((card, TriggerZone::Graveyard));
+    }
+    out
+}
+
+/// `holder_sites`' first part: the units, then the backrow.
+fn field_sites(state: &GameState, player: PlayerId) -> Vec<(&CardInstance, TriggerZone)> {
     let mut out: Vec<(&CardInstance, TriggerZone)> = Vec::new();
     for card in crate::zones::active_units_of(state, player) {
         out.push((card, TriggerZone::Field));
@@ -278,15 +297,6 @@ fn holder_sites(state: &GameState, player: PlayerId) -> Vec<(&CardInstance, Trig
         {
             out.push((card, TriggerZone::Backrow));
         }
-    }
-    for card in &side.hand {
-        out.push((card, TriggerZone::Hand));
-    }
-    for card in library_holders(state, player) {
-        out.push((card, TriggerZone::Library));
-    }
-    for card in &side.graveyard {
-        out.push((card, TriggerZone::Graveyard));
     }
     out
 }
@@ -304,6 +314,13 @@ fn holders_where(state: &GameState, keep: impl Fn(&CardInstance, TriggerZone) ->
     out
 }
 
+/// Whether a hand card may answer by more than its text prints.
+fn granted_in_hand(state: &GameState, card: &CardInstance) -> bool {
+    crate::effects::transform::book_swap_source_of(card).is_some()
+        || crate::trace::grants_trace(card)
+        || crate::scripts::declares(state, card, Feature::hand_growth)
+}
+
 /// Whether `triggers_on_event` finds any, without building the holder.
 fn registers_trigger_on(
     state: &GameState,
@@ -311,6 +328,11 @@ fn registers_trigger_on(
     zone: TriggerZone,
     event_type: GameEventType,
 ) -> bool {
+    if !crate::scripts::prints_answer(state, card, zone, event_type)
+        && !(zone == TriggerZone::Hand && granted_in_hand(state, card))
+    {
+        return false;
+    }
     let script = crate::scripts::script_of(state, card);
     let printed = registered_triggers(&script, zone);
     let wakes = |def: &TriggerDef| {
@@ -331,9 +353,37 @@ fn registers_trigger_on(
 
 /// Every holder with a trigger on `event_type`, traps included, in R68's order.
 pub fn holders_answering(state: &GameState, event_type: GameEventType) -> Vec<TriggerHolder> {
-    holders_where(state, |card, zone| {
-        registers_trigger_on(state, card, zone, event_type)
-    })
+    let mut out: Vec<TriggerHolder> = Vec::new();
+    let [on_field, in_library, in_graveyard] =
+        [TriggerZone::Field, TriggerZone::Library, TriggerZone::Graveyard]
+            .map(|zone| state.may_answer(zone, event_type));
+    for player in active_first(state) {
+        let side = &state.players[player];
+        let mut offer = |card: &CardInstance, zone: TriggerZone| {
+            if registers_trigger_on(state, card, zone, event_type) {
+                out.push(holder_of(state, card, zone, player));
+            }
+        };
+        if on_field {
+            for (card, zone) in field_sites(state, player) {
+                offer(card, zone);
+            }
+        }
+        for card in &side.hand {
+            offer(card, TriggerZone::Hand);
+        }
+        if in_library {
+            for card in library_holders(state, player) {
+                offer(card, TriggerZone::Library);
+            }
+        }
+        if in_graveyard {
+            for card in &side.graveyard {
+                offer(card, TriggerZone::Graveyard);
+            }
+        }
+    }
+    out
 }
 
 /// The field's holders `keep` accepts, in R68's order, copying no other card.

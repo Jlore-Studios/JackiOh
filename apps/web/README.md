@@ -695,8 +695,11 @@ Both deployed builds are `production` mode, so neither serves the dev-only route
 puts `.env.staging` in the build's environment (`node --env-file`), where Vite never overwrites a
 variable. Cloudflare serves `dist/` (wrangler.jsonc): `public/_redirects` routes the screens,
 each public one to a page of its own that `static-pages.ts` writes (`PUBLIC_PAGES`), one with
-nothing to index to the build's `noindex` page (`NOINDEX_FILE`), and only `/` and the screens
-`robots.txt` blocks to `/` (R9229000). Each public page whose screen reads in Chinese has a twin
+nothing to index to the build's `noindex` page (`NOINDEX_FILE`, R9229000), and one `robots.txt`
+blocks to its `signed-in` page (`SIGNED_IN_FILE`), the home page's head with nothing to see, so only
+`/` answers with the home page's HTML. That HTML's `#root` (`index.html`) is the client's own first
+frame, the menu shell's frame and the three doors, and a change to what the landing route draws there
+is made in it too (R9506000). Each public page whose screen reads in Chinese has a twin
 under `/zh-cn` (`net/navigate.ts` `CHINESE_TWINS`, R9232000), written by the same `static-pages.ts`
 from `zh-CN.json` and the Chinese card tables; a twin needs a rule in `_redirects`, and every sentence
 its page prints needs a dictionary entry, or the build stops. `public/_headers` sends the security headers, and the build
@@ -1385,7 +1388,8 @@ daily/DailyBadge.tsx     the count of games waiting on the player (the social re
                          the Play hub's Daily games
 daily/push.ts            this device's push subscription from GET /api/daily/settings's vapidPublicKey,
                          kept at POST /api/daily/push; dropped at sign-out (auth/signOut.ts)
-public/sw.js             the service worker: shows a push and opens its game; caches nothing
+public/sw.js             the service worker: shows a push and opens its game; caches nothing. Every push
+                         alerts, even over an unread one, and each address keeps one notification (#9523)
 public/manifest.webmanifest  the web app manifest, so iOS and iPadOS deliver web push once the site is
                          added to the Home Screen
 ```

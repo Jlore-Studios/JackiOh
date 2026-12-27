@@ -101,6 +101,7 @@ fn replace_warhero_token(sink: &mut EngineSink, instance: &mut CardInstance) {
     let odds = crate::config::WARHERO_TAG_ODDS_DENOMINATOR;
     if crate::rng::rare_side_roll(&sink.state.seed, crate::config::WARHERO_TAG_STREAM, &key, odds) {
         instance.def_id = crate::config::WARHERO_TAG_DEF_ID.to_string();
+        crate::texts::note_text(sink.state, &instance.def_id);
     }
 }
 
@@ -126,6 +127,7 @@ fn replace_drone_core(sink: &mut EngineSink, instance: &mut CardInstance) {
         DRONE_CORE_XXX_ODDS_DENOMINATOR,
     ) {
         instance.def_id = DRONE_CORE_XXX_DEF_ID.to_string();
+        crate::texts::note_text(sink.state, &instance.def_id);
     }
 }
 

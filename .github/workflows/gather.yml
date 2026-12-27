@@ -20,9 +20,9 @@
 # (.github/ci/pipeline_data.py), where the filing adds a line a batch.
 # That is one small commit a run, on a branch nothing builds, by the workflow's own token.
 #
-# Since #3740 it runs all the time, on five of the organization's 60 hosted jobs since 2026-11-26 (two
-# before); CI and the bots take the rest. A run is five parts side by side, each playing GATHER_HOURS
-# hours of `cargo jackioh stats --series gather --even` (AI against AI at the browser's budget, each
+# Since #3740 it runs all the time, on seven of the organization's 60 hosted jobs since 2026-12-27 (five
+# from 2026-11-26, two before); CI and the bots take the rest. A run is seven parts side by side, each
+# playing GATHER_HOURS hours of `cargo jackioh stats --series gather --even` (AI against AI at the browser's budget, each
 # card dealt about as often and the new ones twice as often, R9133000) on main as it was when the run
 # started, in one process that writes each GATHER_FILE_GAMES games to a file of their own as soon as
 # they have all finished. The files are
@@ -59,7 +59,7 @@ permissions:
   contents: read
 
 env:
-  # Hours each part plays: with its build and its last filing, under GitHub's 6-hour job limit.
+  # Hours each part plays: with its downloads and its uploads, under GitHub's 6-hour job limit.
   GATHER_HOURS: "5"
   # Games a file holds, written as soon as all of them have finished: about six minutes of a part
   # (about 500 games an hour on four vCPUs at the AI's budget, #5103). The files are filed once a day
@@ -71,16 +71,18 @@ env:
   GATHER_FILE_GAMES: "50"
   # R6019001: minutes past the deadline before `timeout` stops a part that is still playing out its
   # last files (the rest of a file, at most GATHER_FILE_GAMES games on four vCPUs, takes minutes; a
-  # stuck game takes the rest). The build (about 6 minutes), GATHER_HOURS, this and the uploads stay
-  # under the job's timeout-minutes.
+  # stuck game takes the rest). GATHER_HOURS, this, the download of the binary and the uploads stay under
+  # the job's timeout-minutes.
   GATHER_STOP_GRACE_MINUTES: "20"
   # What a run's commit does with its files, which gather-production.yml reads from this file at the
   # run's commit: `daily` is filed once a day, a day and a version to a batch (R5363000). A run of a
   # commit without it filed each file as it was played (staging's, R1976000) or, the runs of R5335000,
   # filed a run at a time into production's.
   GATHER_FILING: "daily"
-  # Game numbers each run owns: run r plays from (r - 1) * GATHER_STRIDE + 1.
-  GATHER_STRIDE: "100000"
+  # Game numbers each run owns: run r plays from (r - 1) * GATHER_STRIDE + 1, 20,000 numbers a part.
+  # 100,000 for the five parts before #9468. It only ever grows: run r's numbers then start past every
+  # earlier run's, where a smaller one would play some of them again.
+  GATHER_STRIDE: "140000"
   # Days the run's record files are kept as its artifacts.
   GATHER_RETENTION_DAYS: "30"
   # A run that took less than this broke early: it starts no next run, and the schedule tries again.
@@ -100,21 +102,57 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  # The run's one build, optimized with a profile of the lane's own games (scripts/build-gather.sh,
+  # training/README.md): about 20% faster than the plain release build, every game the same. The
+  # parts each spent six minutes on a build of their own until this job, which holds one runner for about
+  # twenty-five; the parts start once it is done.
+  build:
+    # As `gather`'s.
+    if: ${{ (github.event_name == 'workflow_dispatch' || vars.RELEASE_LINE_OWNER != 'false') && (github.event_name == 'workflow_dispatch' || vars.GATHER_ON_PATCH == 'true') }}
+    name: build the lane's binary
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+        with:
+          node: "false"
+      # A profiled build that fails (a toolchain component that would not download, or records that are
+      # not the plain build's) costs the lane its speed, not its games: the plain build plays them.
+      - name: build
+        run: |
+          set -euo pipefail
+          { sudo apt-get update -q && sudo apt-get install -y -q bolt-19; } || echo "::warning::BOLT did not install, so the build goes without its layout"
+          if ! sh scripts/build-gather.sh; then
+            echo "::warning::the profiled build failed, so this run plays on the plain release build"
+            cargo build --release -q -p jackioh-tools
+          fi
+      # An archive, because an artifact drops the file's execute bit.
+      - run: tar -C target/release -czf "$RUNNER_TEMP/jackioh.tar.gz" jackioh
+      - uses: actions/upload-artifact@v7
+        with:
+          name: binary-${{ github.run_number }}
+          path: ${{ runner.temp }}/jackioh.tar.gz
+          retention-days: ${{ env.GATHER_RETENTION_DAYS }}
+
   gather:
     # By hand anywhere; on its own only in the repository that writes the release line (infra/README.md, The two owners).
     if: ${{ (github.event_name == 'workflow_dispatch' || vars.RELEASE_LINE_OWNER != 'false') && (github.event_name == 'workflow_dispatch' || vars.GATHER_ON_PATCH == 'true') }}
     name: gather the newest patch, part ${{ matrix.part }}
+    needs: build
     runs-on: ubuntu-latest
     # GitHub's runners stop a job at 6 hours.
     timeout-minutes: 350
     strategy:
       fail-fast: false
-      # Five parts side by side, the gather lane's five runners (two from #3740 to 2026-11-26). Each
-      # plays its own fifth of the run's GATHER_STRIDE game numbers. Five, not ten (the owners' call
-      # on #6019 step 4, 2026-12-18): the gather ledger's counts did not call for ten
-      # (training/README.md).
+      # Seven parts side by side, the gather lane's seven runners (two from #3740, five from 2026-11-26).
+      # Each plays its own seventh of the run's GATHER_STRIDE game numbers. Seven is the owner's call
+      # on #9468 (2026-12-27; training/README.md).
       matrix:
-        part: [1, 2, 3, 4, 5]
+        part: [1, 2, 3, 4, 5, 6, 7]
     steps:
       # The commit that started the run (a scheduled or dispatched run's, the lane's own `next`
       # among them: main as it was then), so a rerun plays the same commit, and its batches are byte
@@ -124,11 +162,11 @@ jobs:
         with:
           ref: ${{ github.sha }}
           persist-credentials: false
-      - uses: ./.github/actions/setup
+      - uses: actions/download-artifact@v8
         with:
-          node: "false"
-      - name: build
-        run: cargo build --release -q -p jackioh-tools
+          name: binary-${{ github.run_number }}
+          path: ${{ runner.temp }}/binary
+      - run: mkdir -p target/release && tar -C target/release -xzf "$RUNNER_TEMP/binary/jackioh.tar.gz"
       # One `stats` over the part's whole slice for HOURS hours: it writes each GATHER_FILE_GAMES games
       # (by number) to a file of their own as soon as every one of them has finished. Every part plays
       # to the same deadline, so no run waits on a part that stopped early, and a slow game holds back

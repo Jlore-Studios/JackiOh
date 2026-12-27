@@ -1,7 +1,8 @@
 // The service worker of daily games' web push (#3727; apps/web/src/daily/push.ts registers it at the
 // site's root). It caches nothing and serves no request: it shows the push the server sends as a
 // notification, `{title, body, url}` in JSON, and focuses a tab already at `url` when the notification is
-// clicked, else opens one: it never moves another tab of the site, which may be in a live match. A push
+// clicked, else opens one: it never moves another tab of the site, which may be in a live match. It is
+// tagged by `url` and renotifies, since a replacement under a tag is otherwise silent (#9523). A push
 // it cannot read still shows the site's name, as browsers require a notification for every push. The
 // worker's globals are read off `globalThis` (its `self`).
 
@@ -32,7 +33,7 @@ function readPush(data) {
 
 worker.addEventListener("push", (event) => {
   const { title, body, url } = readPush(event.data);
-  event.waitUntil(worker.registration.showNotification(title, { body, icon: ICON, badge: ICON, tag: url, data: { url } }));
+  event.waitUntil(worker.registration.showNotification(title, { body, icon: ICON, badge: ICON, tag: url, renotify: true, data: { url } }));
 });
 
 worker.addEventListener("notificationclick", (event) => {

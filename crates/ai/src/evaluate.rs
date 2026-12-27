@@ -11,6 +11,7 @@ use std::collections::BTreeMap;
 use std::panic::{AssertUnwindSafe, catch_unwind};
 
 use indexmap::{IndexMap, IndexSet};
+use jackioh_engine::Feature;
 use jackioh_engine::afflictions::{Affliction, Riders};
 use jackioh_engine::casts_on_draw;
 use jackioh_engine::catalog::identity_of;
@@ -22,7 +23,9 @@ use jackioh_engine::config::{
 use jackioh_engine::discard_cast::casts_on_discard;
 use jackioh_engine::effects::NO_HERO_ATTACK_TURN_KEY;
 use jackioh_engine::effects::turn_buff::{timed_buffs_of, turn_buff_of};
-use jackioh_engine::effects::{DELAYED_DESTROY_HOOK, DELAYED_DISCARD_HAND_HOOK};
+use jackioh_engine::effects::{
+    ALLURE_MARK, DELAYED_DESTROY_HOOK, DELAYED_DISCARD_HAND_HOOK, DELAYED_KILL_DEADLINE_HOOK,
+};
 use jackioh_engine::evolution::{can_evolve, evolve_now};
 use jackioh_engine::float::float_cuts_in_hand;
 use jackioh_engine::grants::has_end_of_turn_grant;
@@ -36,26 +39,26 @@ use jackioh_engine::{
     GameEventType, GameState, Grant, HasHook, HeroHitSteps, HookArgs, HookKind, HookName, Keyword,
     KeywordKind, ModifierExpiry, ModifierKind, NumberedKey, PERCENT, PLAYER_IDS, ParamBetter,
     ParamValueOptions, Phase, PlayerId, PlayerModifier, PlayerState, Position, Resume, ResumeOptions, Rng,
-    Row, SandboxOp, SeatOutcome, SettleOptions, Slumber, SpawnZone, Tag, TriggerHolder, TriggerZone, Tuning,
-    TurnLog, UnitView, Zone, ZoneName, ZoneSlot, acting_with_flag, active_brittle_count, active_units_of,
-    acts_to_awaken, animated_with_stats, apply_sandbox, armor_of, attack_restriction_in, attack_targets,
-    attacks_per_turn_in, awaken_card, backrow_is_public, board_totals, brittle_due_by, burn_on, can_attack,
-    cannot_attack, card_at, card_keywords, card_type_of_face, carried_out_of_combat, cast_card, converts_to,
-    credit_lapsing, damage_pool_of, deal_damage, death_hook_of, declare_attack, declared_or, effective_cost,
-    effective_life, exit_mark, face_of, find_def, find_instance, find_instance_mut, first_entry_zone,
-    first_entry_zone_where, flags_of, freed_by_tribute, frozen_next_turn, gauntlet_acts, giga, has_keyword,
-    has_stat_line, heal_multiplier_of, hero_armor_of, hero_burn_of, hero_toxic_of, hull_def_of,
-    ignores_taunt, immutable_by, in_hole, is_asleep, is_dormant_starship, is_extra_turn_card, is_face_down,
-    is_giga, is_locked, is_open, is_sick, is_slumbering, is_standing_unit, is_starship_piece,
-    is_temporary_card, is_tradable, is_trap_type, lasting_text_dormant, lasting_text_off, left_field_after,
-    legal_actions, lost_refreshes_left, luck_of, lucky_on, modifier_is_live, never_played, new_instance,
-    outcome_for, override_of, owed_mana_of, own_cost, param_value, params_of, pays_credits_like_a_resource,
-    pile_at, plague_on, playable_in_graveyard, printed_cost, query_cost, queue_hook, reborn_body_of,
-    reset_instance, run_resume, script_of, scripts_for, settle, slots_of, slumber_turns_of,
-    starship_pieces_of, start_slumber_on_field, stats_with_buffs, stays_sick, stolen_mana_crystals_of,
-    subsystems, sums_across_sources, sync_fused_scripts, tags_of, takes_move, takes_strike_back_in, toxic_on,
-    tribute_cost_of, trigger_holders_with_hook, unit_damage_cap, unit_has, unit_view, units_on_field_of,
-    why_sandbox_refused, with_pool_hold, yard_at_turn_start,
+    Row, SandboxOp, SeatOutcome, SettleOptions, Slumber, SpawnZone, StrikeAim, Tag, TriggerHolder,
+    TriggerZone, Tuning, TurnLog, UnitView, Zone, ZoneName, ZoneSlot, acting_with_flag, active_brittle_count,
+    active_units_of, acts_to_awaken, aim_restriction_in, animated_with_stats, apply_sandbox, armor_of,
+    attack_targets, attacks_per_turn_in, awaken_card, backrow_is_public, board_totals, brittle_due_by,
+    burn_on, can_attack, cannot_attack, card_at, card_keywords, card_type_of_face, carried_out_of_combat,
+    cast_card, converts_to, credit_lapsing, damage_pool_of, deal_damage, death_hook_of, declare_attack,
+    declared_or, effective_cost, effective_life, exit_mark, face_of, find_def, find_instance,
+    find_instance_mut, first_entry_zone, first_entry_zone_where, flags_of, freed_by_tribute,
+    frozen_next_turn, gauntlet_acts, giga, has_keyword, has_stat_line, heal_multiplier_of, hero_armor_of,
+    hero_burn_of, hero_toxic_of, hull_def_of, ignores_taunt, immutable_by, in_hole, is_asleep,
+    is_dormant_starship, is_extra_turn_card, is_face_down, is_giga, is_locked, is_open, is_sick,
+    is_slumbering, is_standing_unit, is_starship_piece, is_temporary_card, is_tradable, is_trap_type,
+    lasting_text_dormant, lasting_text_off, left_field_after, legal_actions, lost_refreshes_left, luck_of,
+    lucky_on, modifier_is_live, never_played, new_instance, outcome_for, override_of, owed_mana_of, own_cost,
+    param_value, params_of, pays_credits_like_a_resource, pile_at, plague_on, playable_in_graveyard,
+    printed_cost, query_cost, queue_hook, reborn_body_of, reset_instance, run_resume, script_of, scripts_for,
+    settle, slots_of, slumber_turns_of, starship_pieces_of, start_slumber_on_field, stats_with_buffs,
+    stays_sick, stolen_mana_crystals_of, subsystems, sums_across_sources, sync_fused_scripts, tags_of,
+    takes_move, takes_strike_back_in, toxic_on, tribute_cost_of, trigger_holders_with_hook, unit_damage_cap,
+    unit_has, unit_view, units_on_field_of, why_sandbox_refused, with_pool_hold, yard_at_turn_start,
 };
 use jackioh_engine::{card_type_of, times_played_of};
 use serde::{Deserialize, Serialize};
@@ -75,8 +78,8 @@ use crate::config::{
     AI_STAY_FIRING_PROBE_NODES, AI_STAY_FIRING_PROBES, AI_STAY_FIRING_REPEAT, AI_SUMMON_WATCH_STATS_KEY,
     AI_TAXED_PLAYS, AI_TRADED_BY_FIELD_CARDS, AI_TRAP_PROBE_ANSWERS, AI_TRAP_PROBE_ENEMY_UNIT_PLAYS,
     AI_TRAP_PROBE_NODES, AI_TRIGGER_PROBE_DAMAGE, AI_TRIGGER_PROBE_NODES, AI_TRIGGER_PROBE_SPELL,
-    AI_TRIGGER_PROBE_UNIT, AI_TURN_HOOK_PROBE_NODES, AI_UNPRICED_HELD_EFFECTS, AI_YARD_LAUNCH_PROBE_NODES,
-    AI_YARD_PROBES, EvalWeights, trace_cost,
+    AI_TRIGGER_PROBE_UNIT, AI_TURN_HOOK_PROBE_ANSWERS, AI_TURN_HOOK_PROBE_NODES, AI_UNPRICED_HELD_EFFECTS,
+    AI_YARD_LAUNCH_PROBE_NODES, AI_YARD_PROBES, EvalWeights, trace_cost,
 };
 use crate::crits::{crit_expected_share, crit_odds_in, crit_strike_in, printed_crit_odds, strike_pierces_in};
 use crate::observe::{HIDDEN_DEF_ID, INSTANCE_ID_PREFIX, number_after};
@@ -129,7 +132,9 @@ pub(crate) fn heal_converted(state: &GameState, player: PlayerId) -> bool {
             state.players[other].mods.iter().any(|modifier| {
                 matches!(modifier.kind, ModifierKind::HealToDamage { .. })
                     && modifier_is_live(state, modifier)
-            }) || acting_with_flag(state, other, |flags| flags.heal_to_damage)
+            }) || acting_with_flag(state, other, Feature::heal_to_damage, |flags| {
+                flags.heal_to_damage
+            })
         })
 }
 
@@ -1363,7 +1368,7 @@ fn burning_at(burn: i32, tick: i32) -> i32 {
 /// (R4648000), inside its Brittle and Burn/Toxic shares (R3822000); then its Death (R2424000) and one
 /// turn-hook firing (R2565000).
 pub fn unit_worth(state: &GameState, unit: &CardInstance, w: &EvalWeights, prices: &Prices) -> f64 {
-    unit_worth_in(&AuraTable::per_read(state), unit, w, prices)
+    unit_worth_in(&AuraTable::lazy(state), unit, w, prices)
 }
 
 /// `unit_worth` through one evaluation's `AuraTable`.
@@ -1460,16 +1465,7 @@ fn cleave_price(
     }
     let meets = active_units_of(state, unit.controller.opponent())
         .into_iter()
-        .filter(|target| {
-            attack_restriction_in(
-                auras,
-                unit,
-                &DamageTarget::Unit {
-                    instance: (*target).clone(),
-                },
-            )
-            .is_ok()
-        })
+        .filter(|target| aim_restriction_in(auras, unit, StrikeAim::Unit(target)).is_ok())
         .map(|target| cleaved_neighbours_in(state, keywords, target, w.giga_cleave_read).len())
         .max()
         .unwrap_or(0);
@@ -1880,7 +1876,7 @@ fn own_hand_card_value(
 pub(crate) fn feng_shui_acts(state: &GameState) -> bool {
     PLAYER_IDS
         .into_iter()
-        .any(|player| acting_with_flag(state, player, |flags| flags.feng_shui))
+        .any(|player| acting_with_flag(state, player, Feature::feng_shui, |flags| flags.feng_shui))
 }
 
 /// R3951100: how acting Feng Shuis would judge `seat`'s face-up play of `card` now by its element against the
@@ -2080,17 +2076,20 @@ pub fn coming_mana(state: &GameState, seat: PlayerId, w: &EvalWeights) -> f64 {
         - coming_refreshes(state, seat, seat.opponent(), &state.players[seat.opponent()], w)
 }
 
-/// R437: the `unit_worth` of each enemy unit `player`'s delayed effects mark, once (a `redact`-dropped entry
-/// counts nothing, R185). Not: a mark on a hand card (R1141), backrow card or own unit, an unmarked effect
-/// (countdowns are `reply_score`'s), or a delayed destroy on a unit Indestructible now (R46).
+/// R437, R9517000: what `player`'s delayed effects bank by the enemy units they mark, each once: an Allure
+/// with room to land (`steal_lands`) `allured_share` of the `unit_worth`, any other mark `marked_share`. A unit
+/// a destroy marks too is a destroy, whichever came first. Not counted: a `redact`-dropped entry (R185), a mark
+/// on a hand card (R1141), backrow card or own unit, an unmarked effect (countdowns are `reply_score`'s), or a
+/// delayed destroy on a unit Indestructible now (R46).
 fn marked_enemy_worth(auras: &AuraTable<'_>, player: PlayerId, w: &EvalWeights, prices: &Prices) -> f64 {
     let state = auras.state();
-    let Some(marks) = &state.marks else {
+    let Some(marks) = state.marks.as_ref().filter(|marks| !marks.is_empty()) else {
         return 0.0;
     };
     let enemy = active_units_of(state, player.opponent());
-    let mut counted: Vec<&str> = Vec::new();
-    let mut worth = 0.0;
+    let mut steals: Vec<(u32, &CardInstance)> = Vec::new();
+    let mut destroys: Vec<&CardInstance> = Vec::new();
+    let mut others: Vec<&CardInstance> = Vec::new();
     for mark in marks {
         let Some(entry) = state
             .delayed
@@ -2099,19 +2098,90 @@ fn marked_enemy_worth(auras: &AuraTable<'_>, player: PlayerId, w: &EvalWeights, 
         else {
             continue;
         };
-        if counted.contains(&mark.instance_id.as_str()) {
+        let Some(unit) = enemy.iter().copied().find(|unit| unit.id == mark.instance_id) else {
+            continue;
+        };
+        let hook = entry.resume.hook.as_str();
+        if hook == DELAYED_DESTROY_HOOK && auras.unit_has(unit, KeywordKind::Indestructible) {
             continue;
         }
-        if let Some(unit) = enemy.iter().find(|unit| unit.id == mark.instance_id) {
-            if entry.resume.hook == DELAYED_DESTROY_HOOK && auras.unit_has(unit, KeywordKind::Indestructible)
-            {
-                continue;
-            }
-            counted.push(mark.instance_id.as_str());
-            worth += unit_worth_in(auras, unit, w, prices);
+        if mark.mark == ALLURE_MARK {
+            steals.push((entry.seq, unit));
+        } else if hook == DELAYED_DESTROY_HOOK || hook == DELAYED_KILL_DEADLINE_HOOK {
+            destroys.push(unit);
+        } else {
+            others.push(unit);
         }
     }
+    // R68: the steals take their zones in the order they resolve.
+    steals.sort_by_key(|(seq, _)| *seq);
+    let mut counted: Vec<&str> = Vec::new();
+    let mut taken: Vec<ZoneSlot> = Vec::new();
+    let mut worth = 0.0;
+    let ordered = destroys
+        .into_iter()
+        .map(|unit| (unit, false))
+        .chain(steals.into_iter().map(|(_, unit)| (unit, true)))
+        .chain(others.into_iter().map(|unit| (unit, false)));
+    for (unit, stolen) in ordered {
+        if counted.contains(&unit.id.as_str()) {
+            continue;
+        }
+        counted.push(unit.id.as_str());
+        let share = if stolen && steal_lands(state, player, unit, &mut taken) {
+            w.allured_share
+        } else {
+            w.marked_share
+        };
+        worth += share * unit_worth_in(auras, unit, w, prices);
+    }
     worth
+}
+
+/// R9517000: whether a steal of the enemy `unit` finds `thief` room, by the engine's rule (R15, R688, R3546003,
+/// R7619009), as the board stands with the zones in `taken` gone; the zones it fills join them. With none it
+/// destroys the unit (R4205000).
+fn steal_lands(state: &GameState, thief: PlayerId, unit: &CardInstance, taken: &mut Vec<ZoneSlot>) -> bool {
+    let Zone::Field { row, lane, .. } = unit.zone else {
+        return false;
+    };
+    // R4599016: a carried unit crosses to the unit row; one standing in the backrow stays in it (R1081000).
+    let row = if row == Row::Backrow && !is_standing_unit(state, unit) {
+        Row::Units
+    } else {
+        row
+    };
+    let own = ZoneSlot {
+        player: thief,
+        row,
+        lane,
+    };
+    let open = |slot: ZoneSlot| is_open(state, slot) && !taken.contains(&slot);
+    let empty = |slot: ZoneSlot| takes_move(state, slot) && !in_hole(state, slot) && !taken.contains(&slot);
+    let filled = if is_giga(unit) {
+        Some(own)
+            .filter(|anchor| giga::fits(*anchor, open))
+            .or_else(|| giga::first_anchor(thief, row, open))
+            .or_else(|| giga::first_anchor(thief, row, empty))
+            .and_then(giga::spanned_slots)
+    } else if row == Row::Units && giga::is_wide(unit) {
+        Some(own)
+            .filter(|anchor| giga::wide_fits(*anchor, open))
+            .or_else(|| giga::first_wide_anchor(thief, open))
+            .and_then(giga::wide_slots)
+    } else {
+        let lanes = slots_of(thief, row);
+        Some(own)
+            .filter(|slot| open(*slot))
+            .or_else(|| lanes.iter().copied().find(|slot| open(*slot)))
+            .or_else(|| lanes.iter().copied().find(|slot| empty(*slot)))
+            .map(|slot| vec![slot])
+    };
+    let Some(filled) = filled else {
+        return false;
+    };
+    taken.extend(filled);
+    true
 }
 
 /// B5 E27 (Classic #37 Last Hurrah): whether a delayed discard of `player`'s hand waits
@@ -2855,8 +2925,8 @@ fn material(
         // price count.
         value += w.market_credit * f64::from(side.market_credits.unwrap_or(0));
     }
-    if w.marked_share != 0.0 {
-        value += w.marked_share * marked_enemy_worth(auras, player, w, prices);
+    if w.marked_share != 0.0 || w.allured_share != 0.0 {
+        value += marked_enemy_worth(auras, player, w, prices);
     }
     // Its public player modifiers (R169): rest-of-game effects (R458) and closest alt win (R848).
     value += held_effects_worth(player, side, w, prices);
@@ -3148,9 +3218,7 @@ fn face_threat_from(auras: &AuraTable<'_>, attacker: PlayerId, w: &EvalWeights, 
     // R1849005: while The Gauntlet acts, `attack_restriction` bars a Unit in its lanes from the hero;
     // asked of a unit only then (`active_units_of` and `can_swing` drop the rest).
     let gauntlet = w.gauntlet_bars_face_attacks && gauntlet_acts(state);
-    let hero = AttackTarget::Hero {
-        player: attacker.opponent(),
-    };
+    let hero = StrikeAim::Hero(attacker.opponent());
     // R4064000: the attacks are this turn's only when the player on turn still has them to come.
     let swings_now = state.active == attacker && on_turn_swings;
     // R4170000: and then the engine's refusals of this turn apply to them.
@@ -3196,7 +3264,7 @@ fn face_threat_from(auras: &AuraTable<'_>, attacker: PlayerId, w: &EvalWeights, 
         let may_hit_hero = !sick_off_hero
             && !barred_off_hero
             && !kept_sick_off_hero
-            && (!(gauntlet || across_only) || attack_restriction_in(auras, unit, &hero).is_ok());
+            && (!(gauntlet || across_only) || aim_restriction_in(auras, unit, hero).is_ok());
         // R8389002: a Flail unit's swings go at Units but for one.
         let swings = attacks_per_turn_in(auras, unit);
         let at_hero = hero_swings(unit, swings);
@@ -3832,9 +3900,6 @@ impl<'s> PastTaunts<'_, '_, 's> {
             }
             let mine = auras.read(attacker);
             let pierce = strike_pierces_in(state, attacker, &mine.keywords);
-            let target = AttackTarget::Unit {
-                instance: stand.unit.clone(),
-            };
             let met = self.standing.get(attacker.id.as_str());
             let hurts = if alone {
                 breaks_alone(auras, attacker, amount, &stand, self.hero.pool, &pools, w)
@@ -3846,7 +3911,7 @@ impl<'s> PastTaunts<'_, '_, 's> {
             };
             if !hurts
                 || carried_out_of_combat(state, &stand.unit)
-                || attack_restriction_in(auras, attacker, &target).is_err()
+                || aim_restriction_in(auras, attacker, StrikeAim::Unit(&stand.unit)).is_err()
                 || falls_to_first_strike(auras, attacker, &stand.unit, &stand.view, met, &pools, w)
             {
                 rest.push((attacker, amount, may_hit_hero));
@@ -3941,14 +4006,12 @@ fn soak_past_taunts(
         let i = bodies.at;
         // R4402000, R636: an attacker a strike back destroyed makes none of its later swings.
         free.retain(|(attacker, _, _)| !struck_down(&standing, attacker));
-        let target = AttackTarget::Unit {
-            instance: bodies.stands[i].unit.clone(),
-        };
+        let target = StrikeAim::Unit(&bodies.stands[i].unit);
         // R3560007, R5865963: an attacker that Ignores Taunt, printed or given, is bound by no Taunt (§4.2
         // step 3 skips it).
         let (mut bound, mut unbound): (Vec<_>, Vec<_>) = free.into_iter().partition(|(attacker, _, _)| {
             !(w.static_attack_flags_read && ignores_taunt(state, attacker))
-                && attack_restriction_in(auras, attacker, &target).is_ok()
+                && aim_restriction_in(auras, attacker, target).is_ok()
         });
         // R3937000: the smallest attacker that destroys this Taunt alone, when a smaller one comes first.
         if w.best_attack_order_past_taunts
@@ -4457,7 +4520,7 @@ pub(crate) fn reborn_return(
     unit: &CardInstance,
     w: &EvalWeights,
 ) -> (CardInstance, UnitView) {
-    reborn_return_in(&AuraTable::per_read(state), unit, w)
+    reborn_return_in(&AuraTable::lazy(state), unit, w)
 }
 
 /// `reborn_return` through one evaluation's `AuraTable`: the body is an altered copy, read afresh.
@@ -5030,7 +5093,7 @@ fn settled_after(before: &GameState, step: impl FnOnce(&mut EngineSink<'_>)) -> 
 }
 
 /// `settled_after` for one node: `None`: counter refused; `Some(None)`: the step panics (`note_sim_panic`),
-/// prompts or ends the game, which a probe neither answers nor prices.
+/// prompts or ends the game, which its callers neither answer nor price (R9457000: `hook_firing_price` does).
 fn settled_once(
     before: &GameState,
     counter: &dyn NodeCounter,
@@ -5107,6 +5170,8 @@ fn gain_since(after: &GameState, before: &GameState, owner: PlayerId, since: &Pr
 
 /// R2477000: one firing of `holder`'s `hook` on `before` (`gain_since`), queued as its controller's turn
 /// queues it (`queue_hook`, R68); one node, as in `settled_once`. R7388000: a chance card's at its odds.
+/// R9457000: a prompt it opens is answered at its best, a node an answer tried, and a staying card's answered
+/// firing never prices above 0: its answer is not a gain each turn repeats.
 fn hook_firing_price(
     before: &GameState,
     holder: &TriggerHolder,
@@ -5127,13 +5192,22 @@ fn hook_firing_price(
         };
         return Some(Some((1.0 - odds) * miss + odds * hit));
     }
-    let Some(after) = settled_once(before, counter, |sink| {
+    let Some(fired) = settled_raw(before, counter, false, |sink| {
         queue_hook(sink, holder, hook);
     })?
     else {
         return Some(None);
     };
-    Some(Some(gain_since(&after, before, holder.controller, since)))
+    let asked = fired.pending.is_some();
+    let Some(after) = answered_out(fired, AnswersTried::Drawn, AI_TURN_HOOK_PROBE_ANSWERS, counter)? else {
+        return Some(None);
+    };
+    let gain = gain_since(&after, before, holder.controller, since);
+    Some(Some(if asked && stays_on_field(before, &holder.card) {
+        gain.min(0.0)
+    } else {
+        gain
+    }))
 }
 
 /// R7388000: `card`'s `chance` as it reads now, in [0, 1]; `None` when it prints none.
@@ -7118,7 +7192,7 @@ pub fn reveal_chance(state: &GameState, trap: &CardInstance) -> f64 {
 
 /// R7322000: `player`'s Units that could declare an attack on its coming turn, `animating_attackers` included.
 fn coming_attackers(state: &GameState, player: PlayerId) -> i32 {
-    let animating = animating_attackers(&AuraTable::per_read(state), player, &AI_EVAL);
+    let animating = animating_attackers(&AuraTable::lazy(state), player, &AI_EVAL);
     let count = active_units_of(state, player)
         .into_iter()
         .chain(&animating)
@@ -7154,14 +7228,15 @@ fn armed(state: &GameState, trap_id: &str) -> bool {
         .is_some_and(|card| card.zone.z() == ZoneName::Field && card.face_up != Some(true))
 }
 
-/// R7322000: `state` with its open prompts answered as `tried` says, at most `AI_TRAP_PROBE_ANSWERS`.
+/// R7322000: `state` with its open prompts answered as `tried` says, at most `most` of them.
 /// `None`: counter spent; `Some(None)`: a prompt left or refused, or the game over.
 fn answered_out(
     mut state: GameState,
     tried: AnswersTried,
+    most: usize,
     counter: &dyn NodeCounter,
 ) -> Option<Option<GameState>> {
-    for _ in 0..AI_TRAP_PROBE_ANSWERS {
+    for _ in 0..most {
         if state.result.is_some() {
             return Some(None);
         }
@@ -7235,7 +7310,7 @@ fn stage_trap_event(
         }
     };
     match staged {
-        Some(after) => answered_out(after, AnswersTried::First, counter),
+        Some(after) => answered_out(after, AnswersTried::First, AI_TRAP_PROBE_ANSWERS, counter),
         None => Some(None),
     }
 }
@@ -7824,7 +7899,7 @@ fn quest_probe(
     else {
         return Some(None);
     };
-    let Some(after) = answered_out(after, AnswersTried::Drawn, counter)? else {
+    let Some(after) = answered_out(after, AnswersTried::Drawn, AI_TRAP_PROBE_ANSWERS, counter)? else {
         return Some(None);
     };
     let owner = card.controller;

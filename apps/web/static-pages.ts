@@ -7,7 +7,9 @@
 // (no `.static-body`) and replaced when the client starts. Every address names the build's own host (`StaticPagesInput.origin`, #696), and so
 // does the CSP in `_headers` (`connectSources`).
 // #9229, R9229000: every public screen is a page here; the screens with nothing to index are served `NOINDEX_FILE` (`public/_redirects`), so only
-// `/` and the screens `robots.txt` blocks answer with the home page's HTML.
+// `/` answers with the home page's HTML.
+// #9506, R9506000: that HTML draws the client's first frame of `/` (`index.html`), and the screens `robots.txt` blocks are served `SIGNED_IN_FILE`,
+// the home page's head with nothing to see.
 // #9231, R9231000: and each card of `/almanac`'s list is a page of its own, `almanac/<id>.html`, which Cloudflare serves at `/almanac/<id>` with no rule.
 // #9232, R9232000: every public page whose screen reads in Chinese, and each card's, has a twin written from `zh-CN.json` and the Chinese card tables
 // under `zh-cn/` (`CHINESE_TWINS`), and each pair names both in `hreflang`. One writer, worded by a `Tongue`, writes both.
@@ -203,15 +205,16 @@ function developersText(): string {
   );
 }
 
-/** #9230, R9230000: `/`'s text, from `landingAbout.ts`, and its four links. */
+/** #9230, R9230000: `/`'s text, from `landingAbout.ts`, its way into Practice (R9506000) and its four links. */
 function landingText(tongue: Tongue): string {
-  const { sections, links } = landingAbout(tongue.say);
+  const { sections, practice, links } = landingAbout(tongue.say);
   return (
     sections
       .map(({ heading, paragraphs }) =>
         section(escapeHtml(heading), paragraphs.map((paragraph) => `<p>${escapeHtml(paragraph)}</p>`).join("")),
       )
       .join("") +
+    `<p><a href="${tongue.href(practice.path)}">${escapeHtml(practice.label)}</a>${tongue.stop}${escapeHtml(practice.note)}</p>` +
     `<p>${links.map(({ path, label }) => `<a href="${tongue.href(path)}">${escapeHtml(label)}</a>`).join(" ")}</p>`
   );
 }
@@ -705,13 +708,27 @@ export function notFoundHtml(template: string, origin: string): string {
   return swapRoot(html, notFoundBody);
 }
 
+/** What a page with nothing to see holds: with script, hidden (`STATIC_HEAD`); without, the site's name and a way home. */
+const WAY_HOME = `<div class="static-body"><h1>${SITE_NAME}</h1><p><a href="/">Back to the start</a></p></div>`;
+
 /** R9229000: what a screen with nothing to index is served: the client's page, asking not to be indexed, naming no address of its own. */
 export function noindexHtml(template: string, origin: string): string {
   let html = swap(template.replaceAll(SITE_ORIGIN, origin), /(<title>)[^<]*/u, SITE_NAME);
   html = strip(html, /<meta property="og:url"[^>]*>\s*/u);
   html = strip(html, JSON_LD);
   html = swap(html, /()<\/head>/u, `${NOINDEX}${STATIC_HEAD}</head>`);
-  return swapRoot(html, () => `<div class="static-body"><h1>${SITE_NAME}</h1><p><a href="/">Back to the start</a></p></div>`);
+  return swapRoot(html, () => WAY_HOME);
+}
+
+/** R9506000: the one page served for every screen `robots.txt` blocks (`public/_redirects`). */
+export const SIGNED_IN_FILE = "signed-in/index.html";
+
+/**
+ * R9506000: `home`, the written `/`, with nothing to see: its title, link-preview tags, canonical and alternates as they are,
+ * so a shared link to one of those screens reads as before, but not its structured data, which `/` alone carries (R9229000).
+ */
+function signedInHtml(home: string): string {
+  return swapRoot(strip(home, JSON_LD), () => WAY_HOME);
 }
 
 type Crumb = { readonly name: string; readonly item: string };
@@ -744,12 +761,11 @@ const alternateLinks = (path: string, origin: string): string =>
     .map(({ hreflang, href }) => `<link rel="alternate" hreflang="${hreflang}" href="${href}" />`)
     .join("");
 
-/** What `index.html` says in `#root` that a Chinese page says in Chinese. */
-const HERO_SENTENCES = [
-  "Play against the AI",
-  "No account needed. Pick a difficulty and play.",
-  "JackiOh runs in your browser and needs JavaScript turned on.",
-] as const;
+/** What `index.html` says in `#root` that a Chinese page says in Chinese: the three doors and the line for no script. */
+const HERO_SENTENCES = ["Play", "Collection", "Shop", "JackiOh runs in your browser and needs JavaScript turned on."] as const;
+
+/** Where the hero's doors lead (routes/landing.tsx). */
+const HERO_DOORS = [paths.play, paths.collection, paths.shop] as const;
 
 function replaceOnce(html: string, english: string, chinese: string): string {
   if (!html.includes(english)) throw new Error(`static-pages.ts: index.html has no ${english}`);
@@ -768,7 +784,8 @@ function chineseTemplate(template: string, tongue: Tongue): string {
     let hero = inside;
     for (const sentence of HERO_SENTENCES) hero = replaceOnce(hero, `>${sentence}<`, `>${escapeHtml(tongue.say(sentence))}<`);
     hero = replaceOnce(hero, 'aria-label="Play"', `aria-label="${escapeHtml(tongue.say("Play"))}"`);
-    return replaceOnce(hero, `href="${paths.practice}"`, `href="${tongue.href(paths.practice)}"`);
+    for (const path of HERO_DOORS) hero = replaceOnce(hero, `href="${path}"`, `href="${tongue.href(path)}"`);
+    return hero;
   });
 }
 
@@ -974,8 +991,9 @@ function pageHtml(
   const nav = `<nav aria-label="${SITE_NAME}">${links}</nav>`;
 
   return swapRoot(html, (inside) =>
+    // R9506000: `/`'s text goes inside the frame's column, or with no script it would run under a phone's tab bar.
     landing
-      ? `${inside}<div class="static-body"><p>${description}</p>${nav}\n${extra}</div>`
+      ? replaceOnce(inside, "</main>", `<div class="static-body"><p>${description}</p>${nav}\n${extra}</div></main>`)
       : `<div class="static-body"><h1>${escapeHtml(namedIn(page.path, tongue))}</h1><p>${description}</p>${nav}\n${extra}</div>`,
   );
 }
@@ -1056,6 +1074,8 @@ export function writeStaticPages({
     writeCardPages(base, cards, outDir, origin, tongue);
   };
   writeIn(ENGLISH, template, pages);
+  mkdirSync(dirname(join(outDir, SIGNED_IN_FILE)), { recursive: true });
+  writeFileSync(join(outDir, SIGNED_IN_FILE), signedInHtml(readFileSync(join(outDir, paths.landing, "index.html"), "utf8")));
   inLanguage("zh-CN", chinese.dictionary, () => {
     const tongue = chineseTongue(chinese);
     writeIn(

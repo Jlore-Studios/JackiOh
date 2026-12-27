@@ -31,7 +31,7 @@ use crate::evaluate::{Prices, barred_from_hero, damage_past_taunts_with, deft_in
 use crate::observe::redact;
 use crate::simulate::{
     LineStatus, UNPAID_SURCHARGE, create_node_counter, create_sub_counter, create_tally_counter, line_status,
-    note_sim_panic, position_key, simulate,
+    note_sim_panic, position_key, simulate, simulate_walk,
 };
 use crate::types::{NodeCounter, StoppedBy};
 use crate::unstoppable::sure_step;
@@ -416,7 +416,7 @@ fn depth_first(
 
     let mut unpaid = false;
     while let Some(frame) = stack.pop() {
-        let next = match simulate(&frame.state, seat, &frame.action, counter, prices) {
+        let next = match simulate_walk(&frame.line, &frame.state, seat, &frame.action, counter, prices) {
             None => return Walk::Cut,
             Some(Err(error)) => {
                 unpaid |= error == UNPAID_SURCHARGE;
@@ -442,7 +442,7 @@ fn depth_first(
         };
         match verdict {
             Verdict::Lethal => return Walk::Line(line),
-            Verdict::Deeper => push_moves(&mut stack, Rc::new(next), Rc::new(line), seat, prices),
+            Verdict::Deeper => push_moves(&mut stack, next, Rc::new(line), seat, prices),
             Verdict::Unpaid => unpaid = true,
             Verdict::Dead => {}
         }
@@ -484,9 +484,10 @@ fn open_child(
     branches: &mut Vec<Branch>,
     parent: usize,
     seat: PlayerId,
-    next: GameState,
+    next: impl Into<Rc<GameState>>,
     line: Vec<ActionBody>,
 ) {
+    let next = next.into();
     let next_gaps = gaps(&next, seat, &LETHAL_WALK);
     branches.push(Branch {
         parent,
@@ -495,7 +496,7 @@ fn open_child(
         aside: false,
     });
     open.push(Open {
-        state: Rc::new(next),
+        state: next,
         line,
         gap: next_gaps.ready,
         taunt_free: next_gaps.taunt_free,
@@ -546,7 +547,7 @@ fn best_first(
         let mut tried = 0usize;
         for action in lethal_moves(&node.state, seat, prices).into_iter().take(width) {
             tried += 1;
-            let next = match simulate(&node.state, seat, &action, counter, prices) {
+            let next = match simulate_walk(&node.line, &node.state, seat, &action, counter, prices) {
                 None if reaches => return Walk::Cut,
                 None => {
                     near_spent = true;
@@ -671,6 +672,9 @@ fn walks(
         return None;
     }
 
+    if let Some(memo) = counter.sim_memo() {
+        memo.walk_from(root, seat);
+    }
     let start = counter.used();
     let first = {
         let quick = create_sub_counter(counter, limit.min(quick_nodes));

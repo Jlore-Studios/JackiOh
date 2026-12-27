@@ -15,6 +15,7 @@ use crate::effects::targets::cards_in_scope_aimed;
 use crate::resolve::{HookOptions, make_context};
 use crate::script::EngineSink;
 use crate::state::{CardInstance, GameState, HeldCard, find_instance};
+use crate::texts::Feature;
 use crate::wire::{KeywordKind, TargetAim, ZoneName};
 
 /// R1850003: whether `held`'s holder has left the field since, or never landed; beneath a pile (§3.2) or
@@ -77,6 +78,9 @@ pub fn release_held(sink: &mut EngineSink<'_>) -> bool {
 fn standing_rules(state: &GameState) -> (Vec<String>, Vec<(String, i32)>) {
     let mut exilers: Vec<String> = Vec::new();
     let mut risers: Vec<(String, i32)> = Vec::new();
+    if !state.may_have(Feature::exile_auras) && !state.may_have(Feature::radiant_at_keywords) {
+        return (exilers, risers);
+    }
     for player in [state.active, state.active.opponent()] {
         let side = &state.players[player];
         let tops = side
@@ -91,7 +95,10 @@ fn standing_rules(state: &GameState) -> (Vec<String>, Vec<(String, i32)>) {
             .filter_map(Option::as_ref);
         for card in tops.chain(backrow) {
             // R1487000, R1839000: a face-down or Dormant card's lasting text is off.
-            if crate::preview::lasting_text_off(state, card) {
+            if !crate::scripts::read_text(state, card, |text| {
+                text.has(Feature::exile_auras) || text.has(Feature::radiant_at_keywords)
+            }) || crate::preview::lasting_text_off(state, card)
+            {
                 continue;
             }
             let script = crate::scripts::script_of(state, card);

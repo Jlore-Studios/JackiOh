@@ -32,7 +32,12 @@ pub fn trades_per_turn_of(state: &GameState, player: PlayerId) -> i32 {
 /// face-down text sleeps, R1487000).
 fn trades_given(state: &GameState, player: PlayerId) -> Option<i32> {
     let mut most: Option<i32> = None;
-    for source in crate::zones::acting_on(state, player, crate::zones::StandingAt::ItsLane) {
+    for source in crate::zones::acting_with(
+        state,
+        player,
+        crate::zones::StandingAt::ItsLane,
+        crate::texts::Feature::trades_per_turn,
+    ) {
         if source.controller != player
             || source.vanilla
             || crate::alt_play::is_dormant(source)
