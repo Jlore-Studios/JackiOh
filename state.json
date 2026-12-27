@@ -36760,24 +36760,13 @@
       "taken_asks": [],
       "verdict_rounds": 0,
       "votes": {
-        "approvals": [
-          "claude"
-        ],
+        "approvals": [],
         "builder": "claude",
         "built_by": "claude-3",
         "rejections": [],
-        "reviews": [
-          {
-            "family": "claude",
-            "provider": "claude-3",
-            "run": "52090415800",
-            "tier": "strong"
-          }
-        ],
-        "sha": "19d5281cb00064228da7d49ff614fadafdce28c2",
-        "tiers": {
-          "claude": "strong"
-        }
+        "reviews": [],
+        "sha": "c8f963bb7ba132a4b2b903b77573fa6779c9a620",
+        "tiers": {}
       },
       "waiting_comment": 8118117111
     },
