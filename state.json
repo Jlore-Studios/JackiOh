@@ -36352,6 +36352,7 @@
         "run": "52082630851"
       },
       "source": "",
+      "spot_check_n": 1642,
       "started_at": "2026-12-27T09:03:41Z",
       "stop_requested": false,
       "taken_asks": [],
@@ -63204,7 +63205,7 @@
         "verdict": "clean"
       }
     ],
-    "count": 1641
+    "count": 1642
   },
   "statistics": {
     "at": "2026-12-27T09:37:39Z"
