@@ -319,7 +319,7 @@ hash of every arena or queue ticket closed and that old, a queue ticket's age fr
 | `GET`, `POST` | `/api/series/:id`, `/pick`, `/forfeit` | active | a Conquest series as its player may see it, a sealed pick, a forfeit (R330–R336); the game's id is named only once the caller's in-match flag names it, and the game's start outlives the pick's request (R5417000) |
 | `GET` | `/api/matches/:matchId/series`, `/ranks` | active | a match's series; both seats' ranks, each with its `profileId`, `username` and win `streak` (R604, R612, R1436, R2101000), and once a ranked match's rated record is written its `rankBefore` and `rankAfter` off it, a ranked series' on its last game (R2388000); a seat a bot token drives carries the token's rank, streak and move (R8983000) |
 | `GET`, `POST` | `/api/matches/:matchId/rematch` | active | rematch offers (R672), which swap the finished match's seats: its P2 takes P1 (R1989000); 409 `automated_seat`, on both methods and before any other reason, for a match a bot token drove a seat of (R8804000); 409 `update_required` for a match played on another catalog version (R1638000); an offer past `REMATCH_OFFER_TTL_MS` of the match's end lapses silently, recording nothing (R2685000); the made game's id is answered only once both seats are flagged in it, and the create outlives its request (R5296000) |
-| `GET` | `/api/ranked`, `/api/leaderboard` | active | the caller's season and rank; the ladder; every player shown with their `profileId` and `username` (R608, R612, R1436). R2778000: each on `?ladder=` (`constructed`, the default, or `random`), named in the body's `ladder` |
+| `GET` | `/api/ranked`, `/api/leaderboard` | active | the caller's season and rank; the ladder; every player shown with their `profileId` and `username` (R608, R612, R1436). R2778000: each on `?ladder=` (`constructed`, the default, or `random`), named in the body's `ladder`. R9581000: the leaderboard answers each ladder from one read for `LEADERBOARD_CACHE_TTL_SECONDS` (15), the caller's marks and rank added per request |
 | `GET`, `PUT` | `/api/tutorial`, `/api/settings` | active | the account's tutorial progress (R320) and settings (R633, R634), merged; friends may always watch, so the settings carry no watching switch (R2615000); a `cosmetics` group's six picks must each be of its kind, or the write is 400 `bad_request` (R1834001); a pick the account does not own is left out of the write, keeping the stored one (R4403000) |
 | `POST` | `/api/runs/finished` | active | R6027000: a finished Dungeon run or Infinite Assault attempt, `{ mode, floor, won, catalog }` (`mode` is `dungeon` or `assault`; `floor` 0 to `RUN_MAP_ROWS` for a Dungeon run, 1 to `ASSAULT_LEVELS` for an attempt); 204 once the day's `run_daily` row holds one more. No account, deck, seed or time is kept. A floor out of range or a malformed body is 400, a catalog version not the server's is 409 `update_required`. Past `RUN_FINISHES_PER_HOUR` an hour per account (R6910000), counted on every attempt after sign-in and before the body is read, in memory only so a restart resets it, the next is 429 `rate_limited` with `retryAfterMs` and adds nothing. The client sends it only while its social socket is live, so the counts are a floor |
 | `GET` | `/api/battlegrounds/constants` | none | R9249050, R9249051: `{ "open": true }` while Battlegrounds is open, 404 while it is closed, so a signed-out page can ask too; a signed-in one reads `battlegroundsOpen` from `/api/auth/me` |
@@ -495,6 +495,12 @@ An upgrade whose token verifies counts as one request against its account's `API
 one past it gets the `forbidden` frame and close 4429, which the match and co-op clients retry on their backoff
 (the watch page takes the frame as a refusal; R2478000), and `/ws/duos`, `/ws/watch` and `/ws/social` count
 the same way.
+A socket is one of its address's handshakes until its account is known, then one of its account's (R9577000,
+`ws_server::ConnectionSlot`): `WS_MAX_HANDSHAKES_PER_ADDRESS` (64) of the first, past which the upgrade is a 429 before
+its token is read; `WS_MAX_CONNECTIONS_PER_ACCOUNT` (10) and `WS_MAX_CONNECTIONS_PER_ADDRESS` (500) of the second, past
+which it gets the `forbidden` frame and close 4413 or 4414 (R9577001), on which the clients say why and retry. A full
+count first cuts one of the account's own sockets the server has already closed. A door passes its socket to
+`authenticate_upgrade`, which does the move; one that did not would leave it a handshake for as long as it lives.
 The pump pings every `WS_PING_INTERVAL_SECONDS` and drops a socket that has sent no frame for
 `WS_IDLE_TIMEOUT_SECONDS`, which starts its seat's grace; a socket's outgoing queue holds
 `WS_OUTBOX_MAX_FRAMES` frames, and the one that overflows it is closed (R1441).
@@ -818,7 +824,7 @@ the upgrade checked, without counting a request: a token the auth no longer veri
 ended, R194) or a profile gone is closed with 4401 "sign in first", an account banned meanwhile with 4403 and the
 gate's words. An account holds at most `SOCIAL_SOCKETS_PER_ACCOUNT` social sockets (the next is refused with
 4403 "too many open tabs"), and an address's social sockets are counted apart from its match, co-op and watch
-sockets, each against `WS_MAX_CONNECTIONS_PER_ADDRESS`, so idle tabs never take a game's socket's room.
+sockets, to the same limits (R9577000, WebSocket surface), so idle tabs never take a game's socket's room.
 
 ## Card statistics (§9.11, R376–R378, R1044000, R1044001, R1994000)
 

@@ -1,7 +1,6 @@
 //! Ranked Battlegrounds (SPEC §18.13, #9257), pure: what a game does to its seats' ratings ([`rate_lobby`],
 //! R9257001), which waiting people start one and who fills it ([`form_lobby`], [`company`], [`choose_bots`],
-//! R9257000), and which bots play one of their own ([`choose_career`], R9257002). The server's
-//! `battlegrounds/` holds the tables and the clock.
+//! R9257000), and which bots play one of their own ([`choose_career`], R9257002).
 
 use jackioh_engine::Rng;
 use jackioh_run::config::BG_SEATS_MAX;
@@ -11,7 +10,7 @@ use crate::config::{
     BG_BOT_DRAW_FACTOR, BG_BOT_REST_SECONDS, BG_RATING_VOLATILITY_MAX, GLICKO_TAU, MS_PER_SECOND,
 };
 
-/// One seat of a finished game: its rating from before it, and its place.
+/// A seat of a finished game, with its rating from before it.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Placed {
     pub glicko: Glicko,
@@ -50,7 +49,7 @@ pub struct Waiting {
     pub reach: f64,
 }
 
-/// Whether everyone of `members` is inside everyone's window.
+/// Whether all of `members` are in each other's windows.
 fn fits(waiting: &[Waiting], members: &[usize]) -> bool {
     let of = |pick: fn(&Waiting) -> f64| members.iter().map(move |at| pick(&waiting[*at]));
     let lowest = of(|one| one.rating).fold(f64::INFINITY, f64::min);
@@ -100,15 +99,14 @@ pub fn company(waiting: &[Waiting], anchor: usize) -> Vec<usize> {
     members
 }
 
-/// A free ladder bot, as the forming reads it.
+/// A free ladder bot.
 #[derive(Clone, Debug, PartialEq)]
 pub struct FreeBot {
     pub profile_id: String,
-    /// Its Battlegrounds rating.
     pub rating: f64,
     /// R1454: whether its hours are now.
     pub on_schedule: bool,
-    /// When its last rated game ended (epoch ms).
+    /// Epoch ms.
     pub last_game_at: Option<i64>,
 }
 
@@ -124,7 +122,6 @@ fn nearest(bots: &[FreeBot], rating: f64, among: impl Fn(&FreeBot) -> bool) -> V
     found
 }
 
-/// `count` of `sorted`, drawn from its first `BG_BOT_DRAW_FACTOR` × `count`.
 fn drawn(sorted: &[usize], count: usize, rng: &mut Rng) -> Vec<usize> {
     let wide = sorted.len().min(count * BG_BOT_DRAW_FACTOR);
     let mut drawn = rng.shuffle(&sorted[..wide]);

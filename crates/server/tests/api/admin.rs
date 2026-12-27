@@ -21,8 +21,8 @@ use jackioh_server::app::{self, App, now_ms};
 use jackioh_server::cli::moderate::{ban_profile, revoke_code, set_redemption, unban_profile};
 use jackioh_server::config::{
     ADMIN_PLAYER_MATCHES_PAGE, ADMIN_PLAYERS_NAME_MIN_LENGTH, ADMIN_PLAYERS_PAGE, DEV_JLORE_PER_REQUEST_MAX,
-    DEV_RATING_MAX, DEV_RATING_MIN, DEV_XP_PER_REQUEST_MAX, MS_PER_DAY, NEWS_TTL_DAYS, PRESENCE_TTL_MS,
-    RANK_PLACEMENT_GAMES, RATING_START,
+    DEV_RATING_MAX, DEV_RATING_MIN, DEV_XP_PER_REQUEST_MAX, LEADERBOARD_CACHE_TTL_SECONDS, MS_PER_DAY,
+    MS_PER_SECOND, NEWS_TTL_DAYS, PRESENCE_TTL_MS, RANK_PLACEMENT_GAMES, RATING_START,
 };
 use jackioh_server::db::store::{MatchActionRow, MatchRow, NewBot, ResultRow};
 use jackioh_server::env::{SERVER_ONLY_ENV_VARS, load_env};
@@ -31,7 +31,7 @@ use jackioh_server::ranked::season::season_id_of;
 
 use crate::support::common::{api, api_expect, duos_match, start_live_match, start_token_match};
 use crate::support::deps::{TestAppOptions, add_user, call, env_with, fake_auth, test_app_with};
-use crate::support::store::{Account, account as person, fake_lock, from, q, store, to_json};
+use crate::support::store::{Account, account as person, advance, fake_lock, from, q, store, to_json};
 
 const DEV: &str = "d0000000-0000-4000-8000-000000307400";
 const OTHER: &str = "d0000000-0000-4000-8000-000000307401";
@@ -632,6 +632,11 @@ async fn mythic(app: &App, id: &str, rating: f64) {
     q!(app, ranked_put_rank(&rank));
 }
 
+/// The public leaderboard answers from one read of a ladder for its window (R9581000).
+async fn window_passes() {
+    advance(LEADERBOARD_CACHE_TTL_SECONDS * MS_PER_SECOND).await;
+}
+
 async fn public_ids(app: &Arc<App>, token: &str) -> (Vec<String>, Value) {
     let board = expect(app, "GET", "/api/leaderboard", token, Value::Null, 200).await;
     let mut ids: Vec<String> = board["jlorious"]
@@ -648,7 +653,7 @@ async fn public_ids(app: &Arc<App>, token: &str) -> (Vec<String>, Value) {
     (ids, board)
 }
 
-#[tokio::test]
+#[tokio::test(start_paused = true)]
 async fn r3074001_a_strict_server_keeps_a_hand_set_rating_off_the_public_ladder_until_reset() {
     let (app, tokens) = admin_app(true).await;
     mythic(&app, DEV, 1000.0).await;
@@ -665,6 +670,7 @@ async fn r3074001_a_strict_server_keeps_a_hand_set_rating_off_the_public_ladder_
         200,
     )
     .await;
+    window_passes().await;
     let (ids, board) = public_ids(&app, &tokens.other).await;
     assert_eq!(ids, vec![OTHER.to_string()], "off the ladder and out of Jlorious: {board}");
     assert_eq!(board["jlorious"][0]["position"], 1, "the person keeps the first place: {board}");
@@ -691,6 +697,7 @@ async fn r3074001_a_strict_server_keeps_a_hand_set_rating_off_the_public_ladder_
         200,
     )
     .await;
+    window_passes().await;
     let (ids, _) = public_ids(&app, &tokens.other).await;
     let mut sorted = ids.clone();
     sorted.sort();

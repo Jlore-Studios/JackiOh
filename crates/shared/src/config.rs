@@ -1637,8 +1637,7 @@ pub const BG_TAKEOVER_STRENGTH: usize = 3;
 // Ranked Battlegrounds (SPEC §18.13, #9257): `src/ranked/battlegrounds.rs`.
 
 /// R9257001: the most volatile a Battlegrounds rating gets, a new player's. A game's seven results come from one
-/// place, so they agree far more than seven games would, and Glicko-2 reads that as a player whose strength jumps
-/// about: uncapped, the volatility of a settled player never stops rising.
+/// place and so agree: uncapped, a settled player's volatility never stops rising.
 pub const BG_RATING_VOLATILITY_MAX: f64 = RATING_VOLATILITY_START;
 /// R9257000: the bots that fill a lobby are drawn from this many times the seats left, the nearest by rating.
 pub const BG_BOT_DRAW_FACTOR: usize = 2;

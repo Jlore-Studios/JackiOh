@@ -1,7 +1,7 @@
 // Play together's numbers (#936, SPEC S7, S8). The server's are its own (`crates/server/src/config.rs`,
 // read through `@jackioh/server-config`); only the client's pacing is stated here (CLAUDE.md rule 9).
 
-import { PRESENCE_HEARTBEAT_MS, SOCIAL_POLL_MS } from "@jackioh/server-config";
+import { PRESENCE_HEARTBEAT_MS, SOCIAL_POLL_MS, WS_CLOSE_ACCOUNT_FULL, WS_CLOSE_ADDRESS_FULL } from "@jackioh/server-config";
 
 /**
  * Once a heartbeat, the pace a friend's status changes at. The read is the social layer's dearest, so no
@@ -25,10 +25,10 @@ export const WATCH_RECONNECT_ATTEMPTS = 5;
 
 /**
  * R8491000: the close codes that follow a `forbidden` frame and still read as a drop to retry: a server
- * fault (1011, "internal error") and an upgrade past the account's budget (4429, `ws_server.rs`'s
- * `rate_limited`). 4401 is the sign-in's (R1115000); 4403, 4404 and any other code are a refusal.
+ * fault (1011, "internal error"), an upgrade past the account's budget (4429, `ws_server.rs`'s
+ * `rate_limited`) and one the account or its network has no room for yet (R9577001). 4401 is the sign-in's (R1115000); 4403, 4404 and any other code are a refusal.
  */
-export const WATCH_RETRY_CLOSE_CODES: readonly number[] = [1011, 4429];
+export const WATCH_RETRY_CLOSE_CODES: readonly number[] = [1011, 4429, WS_CLOSE_ACCOUNT_FULL, WS_CLOSE_ADDRESS_FULL];
 
 /** How often a watched game's clock repaints (presentation only, not a SPEC value). */
 export const WATCH_CLOCK_TICK_MS = 250;

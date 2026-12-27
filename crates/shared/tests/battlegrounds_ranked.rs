@@ -1,5 +1,4 @@
-//! Ranked Battlegrounds' rules (SPEC §18.13): the forming of a lobby, the rating of its places on simulated
-//! careers, and the bots' own games.
+//! Ranked Battlegrounds' rules (SPEC §18.13).
 
 use jackioh_engine::Rng;
 use jackioh_run::config::{BG_SEATS_MAX, BG_TOP_PLACES};
@@ -38,7 +37,6 @@ fn r9257000_a_lobby_is_eight_within_every_members_window() {
     ends.extend(waiting(&[(920.0, 100.0), (1080.0, 100.0)]));
     assert_eq!(form_lobby(&ends), None);
 
-    // The oldest is in it, with the tightest of the runs that hold it.
     let mut run = waiting(&[(1000.0, 200.0)]);
     run.extend(waiting(&[(900.0, 200.0); 7]));
     run.extend(waiting(&[(1050.0, 200.0); 7]));
@@ -92,7 +90,6 @@ fn r9257002_a_resting_bot_plays_no_career_game() {
     let now = 1_000_000_000;
     let rest = BG_BOT_REST_SECONDS * MS_PER_SECOND;
     let mut bots: Vec<FreeBot> = (0..9).map(|n| bot(n, 1000.0 + 50.0 * n as f64)).collect();
-    // The longest waiting is in it, with the nearest to it.
     bots[8].last_game_at = Some(now - 3 * rest);
     for one in &mut bots[..8] {
         one.last_game_at = Some(now - 2 * rest);
@@ -160,7 +157,7 @@ fn r9257001_a_first_place_pays_more_over_a_stronger_lobby() {
     assert!(last(800.0) < last(1000.0) && last(1000.0) < last(1200.0) && last(1200.0) < 0.0);
 }
 
-/// A field of players of known strength, on the rating's own scale, meeting in random lobbies.
+/// Players of known strength, on the rating's own scale, meeting in random lobbies.
 struct Field {
     strengths: Vec<f64>,
     ratings: Vec<Glicko>,
@@ -168,7 +165,6 @@ struct Field {
 }
 
 impl Field {
-    /// 40 of them, 25 apart.
     fn new(seed: &str) -> Field {
         let strengths: Vec<f64> = (0..40).map(|n| 512.5 + 25.0 * f64::from(n)).collect();
         Field { ratings: vec![START_GLICKO; strengths.len()], strengths, rng: Rng::new(seed, 0) }
