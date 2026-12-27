@@ -978,7 +978,7 @@ pub async fn try_pair(app: &Arc<App>) -> Result<SweepReport, ApiError> {
                 Some(held_win_rates(app, &mut win_rates).await)
             };
             let match_id = new_uuid();
-            // R9575000: before the claim, whose ticket already names the match to a waiting enqueue.
+            // R9575000: before the claim, whose ticket already names the match to a join being answered.
             let _starting = app.matches.starting(&match_id, &[&a.profile_id, &b.profile_id]);
             // §9.5: "both tickets are claimed in one atomic statement". Everything before this is a
             // guess; only a `true` here gives this process the right to create a match.

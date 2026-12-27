@@ -1211,12 +1211,12 @@ describe("R9575000 a match just paired that the server does not let the player i
     expect(accountNames).not.toHaveBeenCalled();
   });
 
-  it("R9575000 leaving while the account is read opens nothing", async () => {
-    const h = connected({ accountNames: () => Promise.resolve(true) });
+  it.each([true, false])("R9575000 leaving while the account is read opens nothing and stays closed (named: %s)", async (named) => {
+    const h = connected({ accountNames: () => Promise.resolve(named) });
     h.socket().drop(4404, "no such match");
     h.client.close();
     await read();
-    expect(h.client.snapshot().connection).toBe("closed");
+    expect(h.client.snapshot()).toMatchObject({ connection: "closed", error: null });
     expect(h.pending()).toBe(0);
     expect(h.sockets).toHaveLength(1);
   });
