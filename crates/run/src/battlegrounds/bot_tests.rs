@@ -231,6 +231,23 @@ fn a_bot_sells_its_weakest_for_a_better_unit() {
     );
 }
 
+/// R9253000: a piece fights again in its Starship, so of two bodies as big it is worth the more.
+#[test]
+fn a_bot_prices_a_starship_pieces_second_life() {
+    let bought = |ids: [&'static str; 2]| {
+        let mut lobby = bare("pieces", 1, 3);
+        let shown = ids.map(|id| lobby.show(0, id));
+        let first = plays(&mut lobby, BEST).into_iter().next();
+        shown
+            .into_iter()
+            .position(|uid| first == Some(BgAction::Buy { uid }))
+            .map(|at| ids[at])
+    };
+    let (body, piece) = ("bg-spikey-steven", "bg-more-padding");
+    assert_eq!(bought([body, piece]), Some(piece));
+    assert_eq!(bought([piece, body]), Some(piece));
+}
+
 #[test]
 fn a_bot_freezes_for_a_pair() {
     let mut lobby = bare("freezes", 3, 0);

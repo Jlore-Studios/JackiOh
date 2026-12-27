@@ -140,7 +140,11 @@ impl Bot<'_> {
             .filter_map(|other| self.unit(other))
             .filter(|other| other.tribes.iter().any(|tribe| unit.tribes.contains(tribe)))
             .count() as i32;
-        let mut worth = keywords + words(unit, card.radiant) + growth + kin * BG_BOT_KIN_WORTH;
+        let mut worth = keywords
+            + words(unit, card.radiant)
+            + launched(unit, card.radiant)
+            + growth
+            + kin * BG_BOT_KIN_WORTH;
         // Not played yet, it still has its whole sleep to come.
         let asleep = if self.units().any(|held| held.uid == card.uid) {
             card.dormant
@@ -731,6 +735,26 @@ fn words(unit: &BgUnit, radiant: bool) -> i32 {
                 && !line.starts_with("Costs"))
     };
     text.lines().filter(fights).count() as i32 * unit.tier * BG_BOT_WORDS_WORTH
+}
+
+/// What a Starship Piece does once more in its Starship: that has what the piece came with and nothing it gained
+/// (R9253000), and each keyword is the whole ship's.
+fn launched(unit: &BgUnit, radiant: bool) -> i32 {
+    let keywords = if radiant {
+        &unit.radiant_keywords
+    } else {
+        &unit.keywords
+    };
+    if !has_keyword(keywords, KeywordKind::StarshipPiece) {
+        return 0;
+    }
+    let (attack, health) = unit.stats(radiant);
+    let kept: i32 = keywords
+        .iter()
+        .map(|keyword| keyword_worth(keyword, attack))
+        .sum();
+    let (stats, words) = BG_BOT_PIECE;
+    percent((attack + health) * BG_BOT_STAT, stats) + percent(kept, words)
 }
 
 /// Whether arming a Trap is part of it, the one effect that is refused.

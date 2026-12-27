@@ -18982,6 +18982,8 @@ battlegrounds-022: # Mulch Muncher
     radiant: "顺劈\n在本局对战中，你每打出过一张酒馆法术，便拥有+2/+2。"
 battlegrounds-023: # High Evolutionary
   zh:
+    previews:
+      Start of combat: 战斗开始时
     name: "至高进化者"
     base: "战斗开始时：使你的怪兽已获得的攻击力和生命值翻倍。"
     radiant: "战斗开始时：使你的怪兽已获得的攻击力和生命值变为三倍。"
