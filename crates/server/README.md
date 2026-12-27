@@ -1867,6 +1867,11 @@ seats, its pace, its revision, its time out and the game it plays, and `battlegr
 a person, their Ready and the revision that seated them (the lowest is the host's), or a bot's strength. One lobby a
 person, by a unique index; a seat cascades from its lobby and its profile. Server-only, as 0132's.
 
+Migration 0134 (R1434, #9588) replaces the body of 0028's `app.assign_default_username`: a new account tries an
+advisory lock on the one `Player#n` it takes, not on the key `player`, and steps over a number another open
+transaction is taking, so sign-ups no longer wait for each other. `profiles_claim_username` locks the key, then the
+tag it expects.
+
 Migration 0097 adds `duos_match_checkpoints` (#4169), 0042's table for a co-op or 2v2 match: at most one
 row per live match, the `DuosState` its actor held after one log row, written by the restart drain and
 after every `MATCH_CHECKPOINT_MIN_ACTIONS`-th row while the match is played, and read by the next
