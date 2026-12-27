@@ -38246,6 +38246,8 @@
         ],
         "building": [],
         "ends": "2026-12-27T14:25:58Z",
+        "lifted": true,
+        "lifted_at": "2026-12-27T14:35:03Z",
         "paths": [
           "crates/server/src/db/pg.rs",
           "crates/server/README.md",
@@ -38256,7 +38258,8 @@
           "crates/server/tests/store/postgres.rs",
           "docs/architecture.md"
         ],
-        "since": "2026-12-27T12:25:58Z"
+        "since": "2026-12-27T12:25:58Z",
+        "why": "it waited 120 minutes behind #9484, #9634, #9636 and #9642, the most an item waits for files it shares (`hold_minutes`), so it is built anyway"
       },
       "forced": false,
       "handoff": {
