@@ -1762,7 +1762,10 @@ strings go in and out; the state is an opaque JSON object the client hands back 
   shop's route chunk and the ownership read (`cards/ownedFullArt.ts`) await them too, and a unit test that
   imports `cards/versions.ts` has them installed. `main.tsx` starts the module's download at boot on every route with a low Fetch Priority
   (`startWasmLoad`), so the route's own chunks come first; a screen that awaits the engine shares that one
-  download and never fetches it again. The full-screen art view imports the music player when it opens, never
+  download and never fetches it again. The download fails with no headers in `ENGINE_DOWNLOAD_TIMEOUT_MS`,
+  or if body and compile are not done `ENGINE_LOAD_TIMEOUT_MS` after its start (R9520000): no idle wait here,
+  since reading a `clone()` of the response to watch it slowed the load. A sound file's wait is an idle one
+  (`net/fetchWithTimeout.ts`, `readArriving`). The full-screen art view imports the music player when it opens, never
   with the faces that open it (`cards/FullScreenArt.tsx`). The sound-effect recipes load the same way
   (#4428: `src/audio/sfxLoader.ts`): `main.tsx` starts them off the first paint beside the page-wide
   sound, and the engine's `unlock()` is the backstop, never behind the module; a sound asked for
