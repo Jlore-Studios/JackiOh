@@ -65610,20 +65610,5 @@
     "issue": 2890,
     "pinned": true
   },
-  "usage_spool": {
-    "readings": [
-      "2026-12-27T06:35:58Z,claude-3,stream,call,52069499847,5,2026-12-27T11:30:00Z,,,allowed,,,",
-      "2026-12-27T06:38:43Z,claude-3,stream,call,52069499847,10,2026-12-27T11:30:00Z,,,allowed,,,",
-      "2026-12-27T06:45:58Z,claude-3,stream,call,52069499847,14,2026-12-27T11:30:00Z,,,allowed,,,",
-      "2026-12-27T06:55:43Z,claude-3,stream,call,52069499847,16,2026-12-27T11:30:00Z,,,allowed,,,",
-      "2026-12-27T07:05:43Z,claude-3,stream,call,52069499847,17,2026-12-27T11:30:00Z,,,allowed,,,",
-      "2026-12-27T07:15:43Z,claude-3,stream,call,52069499847,18,2026-12-27T11:30:00Z,,,allowed,,,",
-      "2026-12-27T07:29:13Z,claude-3,stream,call,52069499847,19,2026-12-27T11:30:00Z,,,allowed,,,",
-      "2026-12-27T07:35:54Z,claude-3,stream,call,52069499847,20,2026-12-27T11:30:00Z,,,allowed,,,"
-    ],
-    "runs": [
-      "2026-12-27T08:08:47Z,52069499847,claude-3,sonnet+opus,build,9498,medium,built,,60.2,34,8630,4618012,3.842,5,20,,,329.7,claude-3,resumed,,1,,,"
-    ]
-  },
   "version": 1
 }
