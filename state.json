@@ -41987,6 +41987,8 @@
       "suggestion": true
     },
     "9725": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-27T20:27:03Z",
@@ -42000,8 +42002,11 @@
         "trail": "- Bash: {\"command\": \"cat .bot-notes.md; echo ------; cat .bot-journal.md | head -100; git status; git log --oneline -3\"}\n- Bash: {\"command\": \"wc -l crates/server/src/puzzles/battles.rs crates/server/tests/store/round_trips.rs crates/server/tests/api/puzzles_battles.rs; docker info 2>&1 | head -5\"}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-9568/crates/server/src/puzzles/battles.rs\", \"offset\": 240, \"limit\": 560}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-9568/crates/server/tests/store/round_trips.rs\"}\n- Grep: {\"pattern\": \"fn profiles_by_id|fn check_stored|pub struct Battle\\\\b|pub struct RushRun|pub enum Rival|pub enum BattleKind|pub mod battles|mod battles|pub use .*battles|fn battles_insert|fn rush_inser\u2026\n- Grep: {\"pattern\": \"tampered|fn r8359001_a_retired|fn battle|^use |async fn |^mod \", \"path\": \"crates/server/tests/api/puzzles_battles.rs\", \"output_mode\": \"content\"}\n- Grep: {\"pattern\": \"tampered\", \"path\": \"crates/server/tests/api/puzzles_rush.rs\", \"output_mode\": \"content\", \"-C\": 15}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-9568/crates/server/tests/api/puzzles_battles.rs\", \"limit\": 378}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-9568/crates/server/src/puzzles/mod.rs\", \"offset\": 640, \"limit\": 80}\n- Bash: {\"command\": \"cat crates/server/tests/db/run.sh; grep -n \\\"store/\\\\|support\\\\|mod \\\" crates/server/tests/store/main.rs 2>/dev/null | head -30; ls crates/server/tests crates/server/tests/store; grep -n\u2026\n- Bash: {\"command\": \"cat crates/server/tests/server_store.rs; sed -n 1,80p crates/server/src/puzzles/battles.rs | head -80; sed -n 110,200p crates/server/src/puzzles/battles.rs; grep -n \\\"fn get_battle\\\\|bat\u2026\n- tool error: Exit code 2 //! Store integration-test binary (SURFACE \u00a71, \u00a711.2). Runs against in-memory fake and Postgres. mod store; mod support { pub mod solved_puzzle; pub mod test_app; } //! SPEC \u00a717.11, Rush \u2026\n- said: The plan matches the code. I'll add the two round-trip pins first and run them against the untouched `battles.rs`, so the before-counts are measured rather than estimated.\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='crates/server/tests/store/round_trips.rs'\\ns=open(p).read()\\ns=s.replace('''use jackioh_server::notifications::store::{NewNotification, NotificationKind};\\nuse jack\u2026\n- Bash: {\"command\": \"grep -nE \\\"panicked|left:|right:|^---- |pins_a_rush|shard\\\" /tmp/dbrun_main.log | head -60\"}\n- said: Measured on `main`: a score check costs 13 round trips and a battle answer 28, exactly the plan's reading. Now the `battles.rs` change.\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='crates/server/src/puzzles/battles.rs'\\ns=open(p).read()\\ndef rep(a,b):\\n global s\\n assert s.count(a)==1, a\\n s=s.replace(a,b)\\n\\nrep('''/// The battle's puzzle aft\u2026\n- Grep: {\"pattern\": \"fn choose|fn aim\", \"path\": \"crates/server/src/puzzles/rush.rs\", \"output_mode\": \"content\", \"-A\": 45, \"-B\": 6}\n- Grep: {\"pattern\": \"(RUSH_RAMP_STEP|PUZZLE_POOL_BUCKET_WIDTH).*(=|:)\", \"path\": \"crates\", \"output_mode\": \"content\", \"glob\": \"config.rs\"}\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='crates/server/tests/api/puzzles_battles.rs'\\ns=open(p).read()\\na=s.index('#[tokio::test]\\\\nasync fn r8359001_a_puzzle_the_serve_check')\\nb=s.index('#[test]\\\\nfn r83\u2026\n- Bash: {\"command\": \"sed -n '/^async fn r8359001_a_deleted_opponent/,/^}/p;/^async fn r8359003_the_answer_never_marks/,/^}/p' crates/server/tests/api/puzzles_battles.rs; grep -n '\\\\[\\\"name\\\"\\\\]' crates/serve\u2026\n- said: Existing tests already assert the ghost's name and the null name for a deleted account. Now clippy, fmt, the spec and comment checks, and the full store suite on both database kinds.\n- Bash: {\"command\": \"docker rm -f jackioh-pg-store-test >/dev/null; cargo fmt --check && echo FMT-OK; cargo clippy -p jackioh-server --all-targets -- -D warnings 2>&1 | tail -4; cargo jackioh spec check 2>&1\u2026\n- Bash: {\"command\": \"sh crates/server/tests/db/run.sh > /tmp/dbrun_both.log 2>&1; echo \\\"exit $?\\\"; grep -E \\\"^===|^test result|FAILED|panicked|left:|right:|pins_a_rush\\\" /tmp/dbrun_both.log | head -40; git \u2026\n- Bash: {\"command\": \"git diff crates/server/src; cargo jackioh patches check 2>&1 | tail -2; cargo jackioh catalog check 2>&1 | tail -2\\ncat >> .bot-notes.md <<'EOF'\\n- DONE: db suite ok on supabase and ampl\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: a Rush battle asks the database for less on every score check and every answer\"} --> A Rush battle score check now takes 10 database round trips instead of 13, and a battle answer 25 instead of 28. The responses are the same. **What changed** (`crates/s\u2026"
       },
       "issue": 9568,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-27T21:26:48Z",
         "from_run": "52166818138",
         "gates": [
           {
@@ -42120,7 +42125,11 @@
         "source": "build",
         "until": "2026-12-27T21:53:36Z"
       },
+      "pending_request": false,
+      "provider": "claude-3",
       "queued_at": "2026-12-27T21:23:36Z",
+      "run_id": "pending:14b96200-1798406766",
+      "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
         "artifact": 18001036364,
@@ -42138,6 +42147,9 @@
         "provider": "claude-3",
         "run": "52166818138"
       },
+      "started_at": "2026-12-27T21:26:48Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -42151,9 +42163,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-27T21:18:09Z",
+    "at": "2026-12-27T21:26:48Z",
     "url": "",
-    "what": "plan #9720 on claude-3"
+    "what": "review #9725 on claude-3"
   },
   "last_sweep": {
     "at": "2026-12-27T21:10:39Z",
