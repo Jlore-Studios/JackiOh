@@ -41656,6 +41656,8 @@
       }
     },
     "9708": {
+      "action": "review",
+      "asks": [],
       "difficulty": "hard",
       "failures": 0,
       "feedback_since": "2026-12-27T19:13:44Z",
@@ -41669,8 +41671,11 @@
         "trail": "ase -p jackioh-tools > /tmp/scr/rel.log 2>&1 && cp /home/runner/work/JackiOh/JackiOh/target/release/jackioh /tmp/jackioh-cand && cd /tmp/scr && date && touch built && {\u2026\n- said: Both of those are the jobs I stopped on purpose. While the corrected build runs I'll write the ruling and docs; the screen's result goes in once it's in.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9571; cat > /tmp/scr/docs.py <<'E'\\ndef sub(p,a,b):\\n s=open(p).read(); assert s.count(a)==1,(p,s.count(a),a[:60]); open(p,'w').write(s.replace(a,b))\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9571; until [ -f /tmp/scr/built ] || ! pgrep -x cargo >/dev/null; do sleep 3; done; tail -2 /tmp/scr/rel.log; ls /tmp/scr/built; uptime\", \"timeout\": \u2026\n- said: The screen is running on 3 cores. On the fourth, I'll build the final-weight binary first, then 0 and 0.25, in the background.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9571; cat > /tmp/scr/w.sh <<'E'\\ncd /home/runner/work/_temp/work/item-9571; T=/home/runner/work/JackiOh/JackiOh/target/debug/deps\\nfor w in 0.0 0.25 \u2026\n- Bash: {\"command\": \"for i in $(seq 1 55); do [ -f /tmp/scr/cand.jsonl ] && ! pgrep -f scr/w.sh >/dev/null && break; sleep 5; done; cat /tmp/claude-1001/-home-runner-work--temp-work-item-9571/*/tasks/b2c32m5\u2026\n- said: The new decision scenes fail at weight 0, as they should. Both 40-game runs are complete, and only my `compare` syntax was wrong.\n- Bash: {\"command\": \"cd /tmp/scr; /tmp/jackioh-cand stats compare --before ctl.jsonl --after cand.jsonl --card classicplus-034; head -c 600 cand-1.log; python3 - <<'E'\\nimport json\\nfor f in('ctl.jsonl','can\u2026\n- Bash: {\"command\": \"for i in $(seq 1 50); do pgrep -f scr/w.sh >/dev/null || break; sleep 4; done; cat /tmp/claude-1001/-home-runner-work--temp-work-item-9571/*/tasks/b2c32m5il.output | tail -5\", \"timeout\":\u2026\n- said: The edge is +5.0 points with 4 decided games, so it's inconclusive and the scenes settle it. The records should also give the diverged count.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9571; tail -3 /tmp/claude-1001/-home-runner-work--temp-work-item-9571/*/tasks/b2c32m5il.output; python3 - <<'E'\\nimport json\\ndef load(f):\\n d={}\\n f\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9571; for i in $(seq 1 25); do pgrep -f scr/w.sh >/dev/null || break; sleep 3; done; tail -4 /tmp/claude-1001/-home-runner-work--temp-work-item-9571/\u2026\n- said: Now the full suite for the crate, with its three binaries side by side sharing the 4 cores. The spec and comment checks are light, so they go alongside; the candidate binary has identical check code.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9571/crates/ai; D=/home/runner/work/JackiOh/JackiOh/target/debug/deps; ($D/jackioh_ai-964cf68dd3c09790 --test-threads=1 > /tmp/scr/t-lib.log 2>&1; ec\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9571; /tmp/jackioh-cand spec check 2>&1 | tail -8; /tmp/jackioh-cand comments check 2>&1 | tail -8; /tmp/jackioh-cand patches check 2>&1 | tail -4; g\u2026\n- said: `spec check` only accepts the template's labels, so I'll fold those three paragraphs into the allowed ones.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9571; python3 - <<'E'\\np='spec/rulings/R9571000.md'; s=open(p).read()\\ni=s.index('**What counts nothing.**'); j=s.index('It reads only public state')\u2026\n- Bash: {\"command\": \"cat /tmp/scr/t-*.rc; grep -a \\\"^test result\\\\|FAILED\\\" /tmp/scr/t-*.log; cd /home/runner/work/_temp/work/item-9571; sed 's/for w in .*; do/for w in 1.0 2.0 4.0 0.5; do/' /tmp/scr/w.sh | \u2026\n- Bash: {\"command\": \"sh /tmp/scr/w2.sh; cmp /tmp/scr/config.rs.final /home/runner/work/_temp/work/item-9571/crates/ai/src/config.rs && echo config restored\", \"timeout\": 1200000, \"run_in_background\": true}\n- Bash: {\"command\": \"cat >> /home/runner/work/_temp/work/item-9571/.bot-notes.md <<'E'\\n- Full ai suite green at 0.5 (1991+215+197). spec/comments/patches checks ok. Re-running 1,2,4 on final scenes (config.\u2026\n- said: Claim confirmed, and `config.rs` is back to its final form. Clippy, the text scans and the remaining checks are independent, so they run together.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9571; (cargo clippy -p jackioh-ai --all-targets -- -D warnings 2>&1 | tail -25)\", \"timeout\": 600000}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9571; cargo test -p jackioh-scans 2>&1 | grep -a \\\"^test result\\\\|FAILED\\\\|panicked\\\\|error\\\" ; cargo fmt --check && echo fmt ok; /tmp/jackioh-cand s\u2026\n- said: All green. One last hole: the fused-Entrench test would pass even if fusing never moved the memory key, so I'll assert that it did.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9571; python3 - <<'E'\\np='crates/ai/tests/ai/zone_lock.rs'; s=open(p).read()\\na=''' s.fuse_in(ENTRENCH, \\\"core-006\\\");\\n'''\\nassert s.count(a)==1\\ns=\u2026\n- said: The fusion is real; the card just has a new definition id. I'll look at every card in that backrow instead.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9571; python3 - <<'E'\\np='crates/ai/tests/ai/zone_lock.rs'; s=open(p).read()\\ni=s.index(' assert!(s.card(ENTRENCH).memory.keys()'); j=s.index(';\\\\n',\u2026\n- said: Only the test file changed since the last lint, so I'll run the final lint and format pass, and remove my scratch files.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9571; cargo clippy -p jackioh-ai --all-targets -- -D warnings 2>&1 | tail -3\", \"timeout\": 300000}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9571; cargo fmt --check && echo fmt ok; /tmp/jackioh-cand spec check | tail -1; /tmp/jackioh-cand comments check | tail -1; grep -n \\\"SCREEN_\\\" -r cr\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the AI counts a Lock that lasts the rest of the game, so it uses Memory Leak's free Lock from the start\"} --> ## What changed The AI now gives a lasting Lock on the opponent's unit zones a price for the turns still to come, not only for the next one. In\u2026"
       },
       "issue": 9571,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-27T20:25:51Z",
         "from_run": "52158037763",
         "gates": [
           {
@@ -41798,7 +41803,11 @@
         "source": "build",
         "until": "2026-12-27T20:54:27Z"
       },
+      "pending_request": false,
+      "provider": "claude-6",
       "queued_at": "2026-12-27T20:24:27Z",
+      "run_id": "pending:779d4dfe-1798403108",
+      "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
         "artifact": 17997629203,
@@ -41816,6 +41825,9 @@
         "provider": "claude-6",
         "run": "52158037763"
       },
+      "started_at": "2026-12-27T20:25:51Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -41829,9 +41841,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-27T20:21:39Z",
+    "at": "2026-12-27T20:25:51Z",
     "url": "",
-    "what": "revise #9627 on claude-8"
+    "what": "review #9708 on claude-6"
   },
   "last_sweep": {
     "at": "2026-12-27T20:11:32Z",
