@@ -8,7 +8,7 @@
 //! **404** `not_found` "method not allowed for this path".
 
 use std::collections::VecDeque;
-use std::net::{Ipv4Addr, Ipv6Addr, SocketAddr};
+use std::net::{IpAddr, Ipv4Addr, Ipv6Addr, SocketAddr};
 use std::str::FromStr;
 use std::sync::{Arc, Mutex, MutexGuard};
 
@@ -362,14 +362,43 @@ pub fn error_response(error: &ApiError) -> Response {
 /// - `params`: the route path's `:name` segments.
 /// - `query`: the first value of each search parameter.
 /// - `body`: the parsed JSON body, `{}` for none; anything but an object is refused before a handler.
-/// - `address`: only ever seen hashed (§9.4, §9.8).
+/// - `address`: the client's, hashed (§9.4, §9.8).
+/// - `network`: the client's R190 network, for the sign-in provider alone (R1443).
 pub struct Req {
     pub caller: Option<Caller>,
     pub params: IndexMap<String, String>,
     pub query: IndexMap<String, String>,
     pub body: Value,
     pub address: String,
+    pub network: ClientNetwork,
     pub headers: HeaderMap,
+}
+
+/// R1443: the caller's R190 network as a bare IP, an IPv4 address whole and an IPv6 one masked to
+/// `IPV6_RATE_LIMIT_PREFIX_BITS`: what the sign-in provider is told, so it limits each caller as this
+/// server does. None when the address is not an IP. Never printed.
+#[derive(Clone, Copy, Default)]
+pub struct ClientNetwork(Option<IpAddr>);
+
+impl ClientNetwork {
+    /// The network of `address`, as `client_address` read it.
+    pub fn of(address: &str) -> ClientNetwork {
+        let network = rate_limit_address(address);
+        let bare = network
+            .strip_suffix(&format!("/{IPV6_RATE_LIMIT_PREFIX_BITS}"))
+            .unwrap_or(&network);
+        ClientNetwork(bare.parse().ok())
+    }
+
+    pub fn ip(self) -> Option<IpAddr> {
+        self.0
+    }
+}
+
+impl std::fmt::Debug for ClientNetwork {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(crate::env::REDACTED)
+    }
 }
 
 /// The signed-in caller of a `user` or `active` route, or a bot token's (`via`) of a `Bot` route.
@@ -1201,6 +1230,20 @@ impl RateLimiter {
         true
     }
 
+    /// Takes back the hit `allow` counted for `key` at `at`, if the window still holds it (R1443).
+    pub fn give_back(&self, key: &str, at: i64) {
+        let mut state = lock(&self.state);
+        let Some(times) = state.hits.get_mut(key) else {
+            return;
+        };
+        if let Some(index) = times.iter().rposition(|hit| *hit == at) {
+            times.remove(index);
+        }
+        if times.is_empty() {
+            state.hits.swap_remove(key);
+        }
+    }
+
     /// R192: how long until this key has room again: 0 while it has room, else until the oldest
     /// counted hit leaves the window (`oldest_counted_hit + window_ms - now`).
     pub fn retry_after_ms(&self, key: &str, now: i64) -> i64 {
@@ -1395,13 +1438,15 @@ async fn run_route(
     trusted_proxy_hops: usize,
     path: &str,
 ) -> ApiResult {
-    // §9.4, §9.8: the client address is only ever seen hashed, read once as R190 says.
+    // §9.4, §9.8: the client address is read once, as R190 says, and kept hashed; the sign-in provider
+    // alone is told its network (R1443).
     let hashes = crate::api::crypto::hashes_for_pepper(&app.env.code_pepper);
-    let address = hashes.ip(&rate_limit_address(&client_address(
+    let client = client_address(
         &parts.headers,
         context.peer_address.as_deref(),
         trusted_proxy_hops,
-    )));
+    );
+    let address = hashes.ip(&rate_limit_address(&client));
 
     // An address whose own budget is spent is refused BEFORE its token is resolved: resolving a bad
     // token can cost a round trip to the auth provider, and a flood of bad tokens fills this bucket.
@@ -1516,6 +1561,7 @@ async fn run_route(
         query: parse_query(parts.uri.query().unwrap_or(""))?,
         body: read_body(&parts.method, &parts.headers, body).await?,
         address,
+        network: ClientNetwork::of(&client),
         headers: parts.headers.clone(),
     };
     match req.caller.as_ref().map(|caller| caller.via.clone()) {
@@ -1644,6 +1690,7 @@ mod tests {
                 .collect(),
             body: json!({}),
             address: String::new(),
+            network: ClientNetwork::default(),
             headers: HeaderMap::new(),
         }
     }
@@ -1831,6 +1878,7 @@ mod tests {
             query: IndexMap::new(),
             body: json!({}),
             address: String::new(),
+            network: ClientNetwork::default(),
             headers: HeaderMap::new(),
         };
         let Err(refused) = caller_of(&req) else {

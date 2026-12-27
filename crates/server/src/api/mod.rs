@@ -32,6 +32,7 @@ pub mod results;
 pub mod retention;
 pub mod series;
 pub mod settings;
+pub mod sign_in_limits;
 pub mod stats;
 pub mod tutorial;
 pub mod username;
