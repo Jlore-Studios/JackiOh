@@ -237,11 +237,6 @@ impl Client {
         self.send_frame(0x1, text.as_bytes()).await;
     }
 
-    async fn close(&mut self) -> u16 {
-        self.send_frame(0x8, &1000u16.to_be_bytes()).await;
-        self.close_code().await
-    }
-
     async fn read_frame(&mut self, wait: Duration) -> Read {
         match tokio::time::timeout(wait, read_frame_now(&mut self.stream)).await {
             Err(_) => Read::Silent,

@@ -316,11 +316,23 @@ describe("B50 the watch screen", () => {
     expect(sockets).toHaveLength(2);
   });
 
+  it("R9577001 a watch the server has no room for reads as connecting and reopens after WATCH_RECONNECT_MS", async () => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    watch();
+    for (const [closed, code] of [WS_CLOSE_ACCOUNT_FULL, WS_CLOSE_ADDRESS_FULL].entries()) {
+      const socket = latest();
+      forbidden(socket, "no room");
+      socket.emit("close", { code });
+      expect(connection("watch-screen")).toBe("connecting");
+      expect(sockets).toHaveLength(closed + 1);
+      await advance(WATCH_RECONNECT_MS);
+      expect(sockets).toHaveLength(closed + 2);
+    }
+  });
+
   it.each([
     ["1011", FAULT_CLOSE_CODE],
     ["4429", BUDGET_CLOSE_CODE],
-    ["4413 (R9577001)", WS_CLOSE_ACCOUNT_FULL],
-    ["4414 (R9577001)", WS_CLOSE_ADDRESS_FULL],
   ])("R8491000 a forbidden frame then %s reads as connecting and reopens after WATCH_RECONNECT_MS, within WATCH_RECONNECT_ATTEMPTS", async (_name, code) => {
     vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
     watch();

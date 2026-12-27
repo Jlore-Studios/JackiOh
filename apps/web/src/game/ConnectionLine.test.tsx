@@ -40,16 +40,17 @@ describe.each([
     expect(screen.queryAllByRole("button")).toHaveLength(state === "reconnecting" || state === "elsewhere" ? 1 : 0);
   });
 
-  it.each([
-    ["account", /tabs or devices.*account.*Close one/u],
-    ["address", /players.*your network.*another network/u],
-  ] as const)("R9577001 a full %s says so in place of Reconnecting, and still offers Reconnect now", (full, words) => {
-    render(<ConnectionLine state="reconnecting" full={full} onReconnect={() => {}} testids={ids} />);
-    const status = screen.getByTestId(ids.status);
-    expect(status.textContent).toBe(fullWords(full));
-    expect(status.textContent).toMatch(words);
-    expect(status.textContent).not.toContain(connectionWords("reconnecting"));
-    expect(screen.getByTestId(ids.reconnect)).toBeInTheDocument();
+  it("R9577001 a full account or address says so in place of Reconnecting, and still offers Reconnect now", () => {
+    const words = { account: /tabs or devices.*account.*Close one/u, address: /players.*your network.*another network/u };
+    for (const full of ["account", "address"] as const) {
+      render(<ConnectionLine state="reconnecting" full={full} onReconnect={() => {}} testids={ids} />);
+      const status = screen.getByTestId(ids.status);
+      expect(status.textContent).toBe(fullWords(full));
+      expect(status.textContent).toMatch(words[full]);
+      expect(status.textContent).not.toContain(connectionWords("reconnecting"));
+      expect(screen.getByTestId(ids.reconnect)).toBeInTheDocument();
+      cleanup();
+    }
   });
 
   it("reconnecting: Reconnect now calls onReconnect once", () => {
