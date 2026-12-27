@@ -35295,7 +35295,6 @@
       "file_wait": {
         "behind": [
           9552,
-          9547,
           9521
         ],
         "building": [
@@ -35303,8 +35302,7 @@
         ],
         "ends": "2026-12-27T11:01:26Z",
         "paths": [
-          "apps/web/README.md",
-          "e2e/scripts/spec-map.json"
+          "apps/web/README.md"
         ],
         "since": "2026-12-27T09:01:26Z"
       },
