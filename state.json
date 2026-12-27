@@ -33276,6 +33276,13 @@
     "9487": {
       "action": "build",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-27T00:53:27Z",
+        "difficulty": "medium",
+        "provider": "claude-7",
+        "tier": "strong",
+        "why": "No line of the rule holds: one extra read in a single server handler (delete_queue), with no engine, AI, migration or cross-crate contract change, and 8 files in all counting tests and docs"
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
