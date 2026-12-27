@@ -34741,6 +34741,13 @@
     "9510": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-27T03:22:17Z",
+        "difficulty": "medium",
+        "provider": "claude-3",
+        "tier": "strong",
+        "why": "no line of the rule holds: one wasm32-only allocator static in crates/wasm and its dependency, about six files, with no engine rules, AI search, cross-crate design or migration"
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
