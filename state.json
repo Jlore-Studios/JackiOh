@@ -38475,12 +38475,15 @@
           9684
         ],
         "ends": "2026-12-27T22:34:34Z",
+        "lifted": true,
+        "lifted_at": "2026-12-27T22:45:25Z",
         "paths": [
           "docs/architecture.md",
           "apps/edge/src/routing.ts",
           "apps/edge/src/routing.test.ts"
         ],
-        "since": "2026-12-27T20:34:34Z"
+        "since": "2026-12-27T20:34:34Z",
+        "why": "it waited 120 minutes behind #9684 and #9688, the most an item waits for files it shares (`hold_minutes`), so it is built anyway"
       },
       "handoff": {
         "at": "2026-12-27T12:58:12Z",
