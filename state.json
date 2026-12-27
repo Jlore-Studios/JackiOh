@@ -42665,6 +42665,8 @@
       }
     },
     "9744": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-27T22:32:34Z",
@@ -42678,8 +42680,11 @@
         "trail": "ld))\\n open(p,'w').write(s.replace(old,new))\\np='src/routes/play.t\u2026\n- Bash: {\"command\": \"cat /tmp/claude-1001/-home-runner-work--temp-work-item-9565/dcf15491-26a7-4356-a07d-51bb483da273/tasks/b83kky3fh.output\", \"description\": \"Check server test progress\"}\n- Bash: {\"command\": \"(pnpm test src/routes/play.test.tsx src/shell/MenuShell.test.tsx > /tmp/web9565.log 2>&1; echo EXIT $?) \", \"description\": \"Run web tests in background\", \"timeout\": 3600000, \"run_in_backg\u2026\n- Bash: {\"command\": \"grep -n \\\"R3729001\\\\|beforeEach\\\\|stubServer\\\\|function stubQueue\\\\|QUEUE\\\\|useFakeTimers\\\\|<App\\\\|render(\\\\|queued\\\\|rememberQueued\\\\|SERIES_POLL\\\\|import\\\" src/shell/MenuShell.test.tsx\u2026\n- Bash: {\"command\": \"grep -n \\\"export function meBody\\\\|export function stubServer\\\" -A25 src/test/stubServer.ts | head -60; grep -n \\\"const SLOW\\\\|const TEST_MS\\\\|QUEUE_ENDED\\\\|queueFound\\\" src/shell/MenuSh\u2026\n- Bash: {\"command\": \"cat /tmp/web9565.log | tail -30\", \"description\": \"Check web test log\"}\n- Bash: {\"command\": \"python3 -I - <<'EOF'\\ndef sub(p, old, new, count=1):\\n s=open(p).read()\\n assert s.count(old)==count, (p, old, s.count(old))\\n open(p,'w').write(s.replace(old,new))\\np='src/shell/MenuShe\u2026\n- Bash: {\"command\": \"sed -n 1,45p src/net/liveGame.test.tsx; sed -n 370,520p src/net/liveGame.test.tsx\", \"description\": \"Read liveGame test helpers\"}\n- Bash: {\"command\": \"python3 -I - <<'EOF'\\ndef sub(p, old, new, count=1):\\n s=open(p).read()\\n assert s.count(old)==count, (p, old, s.count(old))\\n open(p,'w').write(s.replace(old,new))\\np='src/net/liveGame.\u2026\n- said: While the Rust and WASM builds compile (the cards crate is large), I'll write the spec ruling and docs.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9565 && cat spec/rulings/R9487000.md spec/rulings/R0167.md spec/pending/*.md 2>/dev/null | head -60; ls spec/pending | head; cat spec/09-architecture\u2026\n- Bash: {\"command\": \"sed -n 202,252p docs/implicit-states.md; sed -n 505,510p /dev/null; grep -n \\\"^| Z1[0-9]\\\\|^| Z\\\" docs/implicit-states.md | head -30; sed -n '/^## 5\\\\./,/^## 6\\\\./p' docs/implicit-states\u2026\n- Bash: {\"command\": \"sed -n 891,975p apps/web/README.md; grep -n \\\"DELETE.*/api/queue\\\\|/api/queue\\\" crates/server/README.md | head; grep -n \\\"^| Z15\\\\|Z15\\\" docs/implicit-states.md\", \"description\": \"Read we\u2026\n- Bash: {\"command\": \"cat /tmp/web9565.log | tail -30; cat /tmp/claude-1001/-home-runner-work--temp-work-item-9565/dcf15491-26a7-4356-a07d-51bb483da273/tasks/b83kky3fh.output\", \"description\": \"Check builds pr\u2026\n- Bash: {\"command\": \"sed -n 218,252p docs/implicit-states.md | cut -c1-400; grep -rn \\\"implicit-states\\\" crates/scans/tests/*.rs | head\", \"description\": \"Read web live game rows\"}\n- Bash: {\"command\": \"python3 -I - <<'EOF'\\ndef sub(p, old, new, count=1):\\n s=open(p).read()\\n assert s.count(old)==count, (p, old, s.count(old))\\n open(p,'w').write(s.replace(old,new))\\np='docs/implicit-sta\u2026\n- said: All four server tests pass. The Postgres variant returned early because no `DATABASE_URL` is set, so I'll check whether Docker is available to run it for real.\n- Bash: {\"command\": \"docker info --format '{{.ServerVersion}}' 2>&1 | head -2; cat crates/server/tests/db/run.sh | sed -n 1,80p; cargo fmt --check && echo FMT OK\", \"description\": \"Check Docker and formatting\u2026\n- Bash: {\"command\": \"sleep 240; tail -20 /tmp/web9565.log\", \"description\": \"Wait for web test build\", \"timeout\": 300000}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9565/apps/web && python3 -I - <<'EOF'\\np='src/routes/play.test.tsx'\\ns=open(p).read()\\nold=''' await poll();\\n expect(screen.getByTestId(playTestid.s\u2026\n- said: The three web test files pass (167 tests). Next come typecheck and lint, then `spec check`, clippy and the Postgres suite.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9565 && (pnpm --dir apps/web typecheck 2>&1 | tail -15; echo TC ${PIPESTATUS[0]}); pnpm exec eslint apps/web/src/net apps/web/src/routes apps/web/src\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9565 && cargo run --release -p jackioh-tools -- spec check 2>&1 | tail -15; cargo run --release -p jackioh-tools -- comments check 2>&1 | tail -10\", \u2026\n- said: `spec check` and `comments check` pass. The web typecheck ran out of Node heap before reporting anything, so I'll rerun it with a larger heap.\n- Bash: {\"command\": \"free -g; (NODE_OPTIONS=--max-old-space-size=6144 pnpm --dir apps/web typecheck > /tmp/tc.log 2>&1; echo TC $?); tail -20 /tmp/tc.log\", \"description\": \"Typecheck with a larger heap\", \"tim\u2026\n- said: Typecheck passes. Now clippy on the server crate, then the Postgres store suite for real.\n- Bash: {\"command\": \"cargo clippy -p jackioh-server --all-targets -- -D warnings 2>&1 | tail -15; echo CLIPPY ${PIPESTATUS[0]}\", \"description\": \"Lint the server crate\", \"timeout\": 600000}\n- Bash: {\"command\": \"DB_KIND=supabase sh crates/server/tests/db/run.sh > /tmp/db.log 2>&1; echo DB $?; grep -a \\\"r9565000\\\\|test result\\\\|FAIL\\\\|panicked\\\" /tmp/db.log | head -40\", \"description\": \"Run store \u2026\n- Bash: {\"command\": \"git log --all --oneline | grep -m3 \\\"9496\\\\|Rush.*Leave\\\\|9487\\\"; git log origin/main --grep=\\\"9487\\\\|9496\\\" --format='%h %s' | head; h=$(git log origin/main --grep=\\\"#9496\\\\|#9487\\\" --f\u2026\n- Bash: {\"command\": \"git diff apps/web/src/routes/play.tsx apps/web/src/shell/QueueBanner.tsx apps/web/src/net/liveGame.ts crates/server/src\", \"description\": \"Review source diff\"}\n- said: The diff reads as intended. One last quick run of the patch check, then I'll update the notes.\n- Bash: {\"command\": \"cargo run --release -p jackioh-tools -- patches check 2>&1 | tail -3; cargo run --release -p jackioh-tools -- classify --base origin/main --claims 2>&1 | tail -8; python3 -I - <<'EOF'\\np\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: pressing Leave just after the 1v1 queue pairs you takes you to the game, instead of losing it for you unseen\"} --> Pressing Leave or Cancel just after the 1v1 queue paired you now keeps the wait going and takes you to the game. **Server** - `tickets_can\u2026"
       },
       "issue": 9565,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-27T23:49:15Z",
         "from_run": "52181745893",
         "gates": [
           {
@@ -42798,7 +42803,11 @@
         "source": "build",
         "until": "2026-12-28T00:17:49Z"
       },
+      "pending_request": false,
+      "provider": "claude-3",
       "queued_at": "2026-12-27T23:47:49Z",
+      "run_id": "pending:98be9161-1798415313",
+      "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
         "artifact": 18006829334,
@@ -42816,6 +42825,9 @@
         "provider": "claude-3",
         "run": "52181745893"
       },
+      "started_at": "2026-12-27T23:49:15Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -42829,9 +42841,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-27T23:36:27Z",
+    "at": "2026-12-27T23:49:15Z",
     "url": "",
-    "what": "review #9742 on claude-3"
+    "what": "review #9744 on claude-3"
   },
   "last_sweep": {
     "at": "2026-12-27T23:32:18Z",
