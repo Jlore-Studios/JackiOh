@@ -687,19 +687,26 @@ mod being_here {
         assert_eq!(table.clocks_p2_grace(), None);
     }
 
+    /// R9584000: the row does not say how long the server was away, so no stored deadline is read back,
+    /// whether it is still ahead or already past.
     #[test]
-    fn r744_a_grace_stored_before_a_restart_is_kept_up_to_a_fresh_window() {
-        let mut stored = initial_clocks(EPOCH);
-        stored.grace_deadline.p2 = Some(EPOCH + 10 * SECOND);
-        let mut rebuilt = setup(opening("here-5"));
-        rebuilt.clocks = stored;
-        let mut table = Table::armed(rebuilt);
-        assert_eq!(table.host.clocks().grace_deadline.p2, None);
-        table.connect(P1);
-        assert_eq!(table.clocks_p2_grace(), Some(EPOCH + 10 * SECOND));
-        table.sleep(10 * SECOND);
-        assert_eq!(table.records.len(), 1);
-        assert_eq!(table.records[0].outcome.winner, Winner::P1);
+    fn r9584000_a_grace_stored_before_a_restart_starts_afresh_at_the_first_attach() {
+        for left in [10 * SECOND, -10 * SECOND] {
+            let mut stored = initial_clocks(EPOCH);
+            stored.grace_deadline = PerPlayer::new(Some(EPOCH + left), Some(EPOCH + left));
+            let mut rebuilt = setup(opening("here-5"));
+            rebuilt.clocks = stored;
+            let mut table = Table::armed(rebuilt);
+            assert_eq!(table.host.clocks().grace_deadline, PerPlayer::new(None, None));
+            table.connect(P1);
+            assert_eq!(table.clocks_p2_grace(), Some(EPOCH + grace_ms()), "{left}");
+            table.sleep(grace_ms() - 1);
+            assert!(table.records.is_empty(), "{left}");
+            table.sleep(1);
+            assert_eq!(table.records.len(), 1, "{left}");
+            assert_eq!(table.records[0].outcome.winner, Winner::P1);
+            assert_eq!(table.records[0].outcome.reason, GameOverReason::Disconnect);
+        }
     }
 
     #[test]
@@ -1789,16 +1796,18 @@ mod reads_and_stops {
         assert_eq!(table.timer(TimerKey::Aim { player: me }), Some(relayed_at + AIM_RELAY_INTERVAL_MS));
     }
 
-    /// R744: until the first attach the stored grace is what the host writes back, never a clock without it.
+    /// R9584000: no countdown runs until a socket attaches, so a rebuilt host's first clock write clears the
+    /// stored deadline.
     #[test]
-    fn r744_the_stored_grace_is_written_back_until_the_first_attach() {
+    fn r9584000_a_rebuilt_host_stores_no_grace_until_the_first_attach() {
         let mut stored = initial_clocks(EPOCH);
         stored.grace_deadline.p2 = Some(EPOCH + 10 * SECOND);
         let mut rebuilt = setup(opening("here-6"));
         rebuilt.clocks = stored;
         let table = Table::armed(rebuilt);
+        assert!(!table.persisted.is_empty(), "the rebuilt host wrote its clocks");
         assert!(
-            table.persisted.iter().all(|clocks| clocks.grace_deadline.p2 == Some(EPOCH + 10 * SECOND)),
+            table.persisted.iter().all(|clocks| clocks.grace_deadline == PerPlayer::new(None, None)),
             "{:?}",
             table.persisted
         );
