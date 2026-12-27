@@ -381,16 +381,24 @@
   min-width: 0;
 }
 
+/* The border is as wide picked or not, so that picking moves nothing (#9524). */
 .dungeon-run-card {
   display: flex;
   flex-direction: column;
   gap: 4px;
   width: 100%;
   padding: 0;
-  border: 1px solid transparent;
+  border: 2px solid transparent;
   border-radius: var(--radius-md);
   background: none;
   color: inherit;
+}
+
+/* #9524: a card to choose is its face, with no room round it. `.app-shell` outranks index.css's button
+   padding and radius, here and on the packs below; tavern.css leaves all three out of its button size. */
+.app-shell button.dungeon-run-card {
+  padding: 0;
+  border-radius: var(--radius-md);
 }
 
 button.dungeon-run-card {
@@ -414,9 +422,7 @@ span.dungeon-run-card {
 }
 
 .dungeon-run-card[data-selected="true"] {
-  border-color: var(--line);
-  border-width: 2px;
-  box-shadow: var(--shadow-2);
+  border-color: var(--selected);
 }
 
 .dungeon-run-card__face {
@@ -456,7 +462,7 @@ span.dungeon-run-card {
   list-style: none;
 }
 
-.dungeon-run-pack-pick {
+.app-shell .dungeon-run-pack-pick {
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -466,6 +472,9 @@ span.dungeon-run-card {
   border-radius: var(--radius-md);
   background: var(--bg-raised);
   color: inherit;
+  font-family: var(--font-display);
+  font-size: var(--type-lg);
+  font-weight: var(--weight-bold);
   transition: transform var(--motion-fast) var(--ease-out);
 }
 
@@ -492,16 +501,21 @@ span.dungeon-run-card {
   color: var(--text-dim);
 }
 
-/* The sealed pack before its keep: a pack to press and tear. */
-.dungeon-run-pack-tear {
+/* The sealed pack before its keep: a pack to press and tear. Its padding gives the pack's glow room, which
+   the body's scroll box would otherwise cut at its left edge. */
+.app-shell .dungeon-run-pack-tear {
   display: inline-flex;
   flex-direction: column;
   align-items: center;
   gap: var(--space-2);
-  padding: 0;
+  padding: var(--space-4) var(--space-7);
   border: 0;
+  border-radius: var(--radius-md);
   background: none;
   color: inherit;
+  font-family: var(--font-display);
+  font-size: var(--type-lg);
+  font-weight: var(--weight-bold);
 }
 
 .dungeon-run-pack-tear__enemy,
