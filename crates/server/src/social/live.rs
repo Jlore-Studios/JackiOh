@@ -38,12 +38,18 @@
 //!
 //! A push is made after its handler's commit, on the success path only; a failed read is logged and
 //! dropped: the tab's next hello, or its polls once the socket is gone, read it again.
+//!
+//! R9530000: no change waits for a `social` frame's read. [`push_social`] notes which accounts are owed
+//! one and returns, and at most `SOCIAL_READS_AT_ONCE` tasks read and send them behind the caller. An
+//! account waiting is not noted twice, and one noted again while it is being read is read once more, its
+//! overtaken frame unsent. Every other frame is sent where it is, so before the `social` frame it precedes.
 
-use std::sync::{Arc, Mutex, Weak};
+use std::sync::{Arc, Mutex, OnceLock, Weak};
 use std::time::Duration;
 
 use indexmap::IndexMap;
 use serde_json::{Value, json};
+use tokio::sync::{oneshot, watch};
 
 use crate::actor::contracts::SocketHandlers;
 use crate::actor::guard::{CLOSE_POLICY_VIOLATED, SeatGuard};
@@ -51,7 +57,7 @@ use crate::actor::protocol::{SocketErrorCode, encode, error_message};
 use crate::actor::ws_server::{SOCIAL_PATH, Socket, UpgradeFailure, WS_CLOSE, authenticate_upgrade};
 use crate::api::http::{ApiError, SOCKET_METHOD, assert_active, lock};
 use crate::app::{App, now_ms};
-use crate::config::{SOCIAL_SESSION_CHECK_SECONDS, SOCIAL_SOCKETS_PER_ACCOUNT};
+use crate::config::{SOCIAL_READS_AT_ONCE, SOCIAL_SESSION_CHECK_SECONDS, SOCIAL_SOCKETS_PER_ACCOUNT};
 use crate::notifications::store::NotificationKind;
 use crate::social::reads::social_snapshot;
 
@@ -63,9 +69,79 @@ const ONLY_HELLO: &str = r#"a social socket takes only "hello""#;
 const HELLO_GENERATION: u64 = 0;
 
 /// The open social sockets of each account, one per `App` (`Social::live`). Never logged.
-#[derive(Default)]
 pub struct LiveSockets {
     by_account: Mutex<IndexMap<String, Vec<Socket>>>,
+    /// The `App` these are, for the tasks that read; [`serve`] sets it before its first socket is held.
+    app: OnceLock<Weak<App>>,
+    pushes: Mutex<Pushes>,
+    /// How many accounts are owed a frame.
+    owed: watch::Sender<usize>,
+}
+
+impl Default for LiveSockets {
+    fn default() -> LiveSockets {
+        LiveSockets {
+            by_account: Mutex::default(),
+            app: OnceLock::new(),
+            pushes: Mutex::default(),
+            owed: watch::Sender::new(0),
+        }
+    }
+}
+
+/// R9530000: the `social` frames still to be sent.
+#[derive(Default)]
+struct Pushes {
+    /// The accounts owed one, the longest waiting first.
+    owed: IndexMap<String, Owed>,
+    /// The tasks reading, at most `SOCIAL_READS_AT_ONCE`.
+    readers: usize,
+}
+
+#[derive(Default)]
+struct Owed {
+    /// A task is reading it, so no other does.
+    reading: bool,
+    /// Noted again since that read began, which may have missed the change.
+    again: bool,
+    /// Dropped with the entry, which wakes [`push_social_sent`].
+    waiting: Vec<oneshot::Sender<()>>,
+}
+
+impl Pushes {
+    /// Owes `id` a frame. `true` when one more reader is to be started for it.
+    fn owe(&mut self, id: &str, waiting: Option<oneshot::Sender<()>>) -> bool {
+        let new = !self.owed.contains_key(id);
+        let owed = self.owed.entry(id.to_string()).or_default();
+        owed.again = owed.reading;
+        owed.waiting.extend(waiting);
+        let start = new && self.readers < SOCIAL_READS_AT_ONCE;
+        self.readers += usize::from(start);
+        start
+    }
+
+    /// The longest-waiting account nobody is reading, now being read; `None` ends the reader that asks.
+    fn take(&mut self) -> Option<String> {
+        let Some((id, owed)) = self.owed.iter_mut().find(|(_, owed)| !owed.reading) else {
+            self.readers = self.readers.saturating_sub(1);
+            return None;
+        };
+        owed.reading = true;
+        Some(id.clone())
+    }
+
+    /// `id`'s read is over. Its entry, when nothing was noted since the read began, so the frame read is
+    /// the one to send; `None` when something was, and `id` waits, last, to be read again.
+    fn read(&mut self, id: &str) -> Option<Owed> {
+        let mut owed = self.owed.shift_remove(id)?;
+        if !owed.again {
+            return Some(owed);
+        }
+        owed.reading = false;
+        owed.again = false;
+        self.owed.insert(id.to_string(), owed);
+        None
+    }
 }
 
 impl LiveSockets {
@@ -103,6 +179,64 @@ impl LiveSockets {
 
     pub fn open_total(&self) -> usize {
         self.open_counts("").0
+    }
+
+    /// Resolves once no account is owed a `social` frame.
+    pub async fn idle(&self) {
+        let mut owed = self.owed.subscribe();
+        let _ = owed.wait_for(|owed| *owed == 0).await;
+    }
+
+    /// Owes each of `ids` holding a socket a frame, and starts its readers. One with none is owed nothing:
+    /// a tab that connects later reads after the change. With `wait`, what resolves as each is done.
+    fn owe(&self, ids: &[&str], wait: bool) -> Vec<oneshot::Receiver<()>> {
+        let mut sent = Vec::new();
+        // Unset, no socket was ever held.
+        let Some(app) = self.app.get() else { return sent };
+        let mut pushes = lock(&self.pushes);
+        for id in ids {
+            if self.of(id).is_empty() {
+                continue;
+            }
+            let waiting = wait.then(|| {
+                let (waiting, done) = oneshot::channel();
+                sent.push(done);
+                waiting
+            });
+            if pushes.owe(id, waiting) {
+                tokio::spawn(read_owed(app.clone()));
+            }
+        }
+        self.owed.send_replace(pushes.owed.len());
+        sent
+    }
+
+    /// The next account to read. One whose sockets all closed while it waited is owed nothing.
+    fn take(&self) -> Option<String> {
+        let mut pushes = lock(&self.pushes);
+        loop {
+            let id = pushes.take()?;
+            if !self.of(&id).is_empty() {
+                return Some(id);
+            }
+            pushes.owed.shift_remove(&id);
+            self.owed.send_replace(pushes.owed.len());
+        }
+    }
+
+    /// `id`'s read is over, with its frame unless it failed. Sent under the lock [`LiveSockets::owe`]
+    /// takes, so a change noted after it is read anew.
+    fn read(&self, id: &str, frame: Option<&str>) {
+        let mut pushes = lock(&self.pushes);
+        let done = pushes.read(id);
+        if let (Some(_), Some(frame)) = (&done, frame) {
+            for socket in self.of(id) {
+                socket.send(frame);
+            }
+        }
+        self.owed.send_replace(pushes.owed.len());
+        // Whoever waits wakes here, with the frame sent.
+        drop(done);
     }
 
     fn of(&self, id: &str) -> Vec<Socket> {
@@ -209,14 +343,46 @@ async fn send_social(app: &App, id: &str, sockets: &[Socket]) {
     }
 }
 
-/// R3214000: each of `ids` holding a social socket is sent its own `social` frame, read now. Called
-/// after the change's commit.
-pub async fn push_social(app: &App, ids: &[&str]) {
-    for id in ids {
-        let sockets = app.social.live.of(id);
-        if !sockets.is_empty() {
-            send_social(app, id, &sockets).await;
-        }
+/// R9530000: one reader. It reads and sends the frames owed, an account at a time, until none waits,
+/// and holds the app only for the read in hand.
+async fn read_owed(app: Weak<App>) {
+    while let Some(app) = app.upgrade() {
+        let Some(id) = app.social.live.take() else {
+            return;
+        };
+        let (reading, of) = (Arc::clone(&app), id.clone());
+        // Its own task: a panic ends this read alone.
+        let read = tokio::spawn(async move { social_frame(&reading, &of).await }).await;
+        let failed = |message: &str| {
+            tracing::warn!(event = "social.live.read_failed", profileId = %id, message = %message);
+        };
+        let frame = match read {
+            Ok(Ok(frame)) => Some(frame),
+            Ok(Err(error)) => {
+                failed(&error.message);
+                None
+            }
+            Err(error) => {
+                failed(&error.to_string());
+                None
+            }
+        };
+        app.social.live.read(&id, frame.as_deref());
+    }
+}
+
+/// R3214000, R9530000: each of `ids` holding a social socket is sent its own `social` frame, read behind
+/// the caller, who does not wait. Called after the change's commit.
+pub fn push_social(app: &App, ids: &[&str]) {
+    app.social.live.owe(ids, false);
+}
+
+/// [`push_social`], resolving once each of those frames is sent, or its read failed or its sockets closed:
+/// for what already runs behind its answer and says when it has told everything (`daily::told`).
+pub(crate) async fn push_social_sent(app: &App, ids: &[&str]) {
+    for done in app.social.live.owe(ids, true) {
+        // An error is the entry dropped: done.
+        let _ = done.await;
     }
 }
 
@@ -227,7 +393,7 @@ pub fn push_social_after(app: &Arc<App>, ids: Vec<String>, after_ms: i64) {
         tokio::time::sleep(wait).await;
         let Some(app) = app.upgrade() else { return };
         let ids: Vec<&str> = ids.iter().map(String::as_str).collect();
-        push_social(&app, &ids).await;
+        push_social(&app, &ids);
     });
 }
 
@@ -313,6 +479,7 @@ pub async fn serve(app: &Arc<App>, socket: &Socket, token: Option<String>) -> Op
             return None;
         }
     };
+    app.social.live.app.get_or_init(|| Arc::downgrade(app));
     if !app.social.live.try_add(&profile.id, socket) {
         tracing::info!(event = "ws.social.too_many", profileId = %profile.id, limit = SOCIAL_SOCKETS_PER_ACCOUNT);
         app.route_health.answered(SOCKET_METHOD, SOCIAL_PATH);
@@ -413,5 +580,53 @@ mod tests {
         assert_eq!(live.open_counts("nobody"), (2, 0));
         live.remove("dev", &mine);
         assert_eq!(live.open_counts("dev"), (1, 0));
+    }
+
+    #[test]
+    fn r9530000_an_account_marked_while_read_is_read_once_more() {
+        let mut pushes = Pushes::default();
+        let (waiting, mut done) = oneshot::channel();
+        assert!(pushes.owe("ana", None), "a reader is started");
+        assert!(!pushes.owe("ana", None), "waiting already");
+        assert_eq!(pushes.take().as_deref(), Some("ana"));
+        assert!(!pushes.owe("ana", Some(waiting)), "its reader reads it again");
+        assert!(!pushes.owe("ana", None), "noted already");
+        assert!(pushes.read("ana").is_none(), "the overtaken frame is not sent");
+        assert_eq!(
+            done.try_recv(),
+            Err(oneshot::error::TryRecvError::Empty),
+            "nor is the waiter woken"
+        );
+        assert_eq!(pushes.take().as_deref(), Some("ana"));
+        assert!(pushes.read("ana").is_some(), "the frame holding every change is");
+        assert_eq!(
+            done.try_recv(),
+            Err(oneshot::error::TryRecvError::Closed),
+            "and whoever waited wakes"
+        );
+        assert_eq!(pushes.take(), None);
+        assert_eq!((pushes.owed.len(), pushes.readers), (0, 0));
+    }
+
+    #[test]
+    fn r9530000_reads_at_once_stay_within_the_limit() {
+        let mut pushes = Pushes::default();
+        let accounts: Vec<String> = (0..SOCIAL_READS_AT_ONCE + 2)
+            .map(|n| format!("account-{n}"))
+            .collect();
+        let started = accounts.iter().filter(|id| pushes.owe(id, None)).count();
+        assert_eq!(started, SOCIAL_READS_AT_ONCE);
+        // The first account's read is slow: the other readers go on past it, to the accounts still waiting.
+        let taken: Vec<String> = (0..started).filter_map(|_| pushes.take()).collect();
+        assert_eq!(taken, accounts[..SOCIAL_READS_AT_ONCE]);
+        for (done, next) in [(1, SOCIAL_READS_AT_ONCE), (2, SOCIAL_READS_AT_ONCE + 1)] {
+            assert!(pushes.read(&accounts[done]).is_some());
+            assert_eq!(pushes.take().as_deref(), Some(accounts[next].as_str()));
+        }
+        assert_eq!(pushes.readers, SOCIAL_READS_AT_ONCE);
+        // With none left waiting a reader ends, and the next account noted starts another.
+        assert_eq!(pushes.take(), None);
+        assert!(pushes.owe("late", None));
+        assert!(!pushes.owe("later", None), "at the limit again");
     }
 }
