@@ -893,7 +893,7 @@
         false,
         false,
         false,
-        false
+        true
       ]
     },
     "catalog": {
