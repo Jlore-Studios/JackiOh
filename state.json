@@ -36925,8 +36925,13 @@
     "what": "suggestions (tests) on claude-6"
   },
   "last_sweep": {
-    "at": "2026-12-27T08:53:06Z",
-    "notes": [],
+    "at": "2026-12-27T09:00:20Z",
+    "notes": [
+      "delivered revise #9547 on claude-3 (run 52082630851): built",
+      "started review #9547 on claude-3 (run 52085341459)",
+      "started suggest on claude-6 (run 52085439474)",
+      "nothing more to start: no subscription can take the queue now: `claude-3` is busy; `claude-7` is busy; `claude-8` is busy; `claude-1` 5-hour usage is 100%, too close to its 100% cap to start a long run (it starts under 90%); it resets at 2026-12-27T10:00:00Z; it can start a build or a plan again in 54m; `claude-4` is busy; `claude-6` is busy; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` it refused a call; its limit resets at 2026-12-28T00:00:00Z; `muse-2` it refused a call; its limit resets at 2026-12-28T00:00:00Z; `muse-3` it refused a call; its limit resets at 2026-12-28T00:00:00Z; `muse-4` it refused a call; its limit resets at 2026-12-28T00:00:00Z; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); not built yet, as work ahead of them edits the same files: #9526 behind #9521 (being built now), #9547 and #9552 (`apps/web/README.md`, `e2e/scripts/spec-map.json`), until 05:01 at most; #9527 behind #9521 (being built now) (`e2e/README.md`), until 05:01 at most; #9532 behind #9484 and #9545 (`crates/server/src/social/chat.rs`, `crates/server/tests/store/round_trips.rs`, `crates/server/tests/store/contract.rs`), until 05:01 at most"
+    ],
     "since": "2026-09-30T11:21:05Z"
   },
   "loop_deliveries": {
@@ -37641,7 +37646,7 @@
     "52085341459": "2026-12-27T09:03:53Z",
     "52085439474": "2026-12-27T09:04:42Z"
   },
-  "loop_tick": "2026-12-27T08:53:06Z",
+  "loop_tick": "2026-12-27T09:00:20Z",
   "machine_disk": {
     "issue": null,
     "reading": {
