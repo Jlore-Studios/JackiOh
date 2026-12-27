@@ -29,8 +29,8 @@ import type { Puzzle } from "../wire/generated/Puzzle.ts";
 import { PUZZLE_EXECUTION_MS, PUZZLE_RESULT_DELAY_MS, PUZZLE_SUBMIT_BEAT_MS } from "./config.ts";
 import { bodyOf, carriesPuzzle, puzzleConfig, type PuzzlePlayed } from "./game.ts";
 import { PuzzleSetup, SettingUpPuzzle } from "./PuzzleSetup.tsx";
+import { GoalPlacard } from "./GoalPlacard.tsx";
 import { puzzlesTestid } from "./testids.ts";
-import { goalLine } from "./words.ts";
 import "./puzzles.css";
 
 export type PuzzleBoardProps = {
@@ -293,10 +293,8 @@ export function PuzzleBoard({
 
   const total = showing?.line.length ?? 0;
   const banner = (
-    <div className="puzzle-banner" data-testid={puzzlesTestid.goal}>
-      <p className="puzzle-banner__goal">
-        <strong>{t("Goal")}</strong> {goalLine(frame.puzzle.goal)}
-      </p>
+    <div className="puzzle-banner">
+      <GoalPlacard goal={frame.puzzle.goal} view={frame.snapshot.view} />
       {showing === null ? null : (
         <div className="puzzle-banner__solution" data-testid={puzzlesTestid.solution}>
           <span role="status">{t("The solution: move {played} of {total}", { played: formatNumber(showing.played), total: formatNumber(total) })}</span>

@@ -85,8 +85,97 @@
   border-color: var(--selected);
 }
 
-.puzzle-banner__goal {
+/* R9689005: the goal. A lit brass plate, opaque and bright-edged, so it stands off the wood and the cards around it. */
+.puzzle-banner {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-2);
+  max-width: 100%;
+}
+
+.goal-placard {
+  --goal-tint: var(--pal-gold-400);
+
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  box-sizing: border-box;
+  max-width: 100%;
+  padding: var(--space-2) var(--space-4) var(--space-2) var(--space-2);
+  border: 2px solid var(--goal-tint);
+  border-radius: var(--radius-lg);
+  background:
+    linear-gradient(180deg, color-mix(in srgb, var(--goal-tint) 22%, transparent), transparent 55%),
+    var(--pal-wood-950, var(--pal-brass-950));
+  box-shadow:
+    0 0 0 1px var(--pal-brass-950),
+    0 0 18px color-mix(in srgb, var(--goal-tint) 45%, transparent),
+    0 6px 16px rgb(0 0 0 / 0.55);
+  color: var(--pal-parchment);
+}
+
+.goal-placard__seal {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  background: var(--goal-tint);
+  color: var(--pal-brass-950);
+}
+
+.goal-placard__words {
+  min-width: 0;
+}
+
+.goal-placard__eyebrow {
+  color: var(--goal-tint);
+  font-size: var(--type-sm);
+  font-weight: var(--weight-bold);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.goal-placard p {
   margin: 0;
+}
+
+.goal-placard__title {
+  font-family: var(--font-display);
+  font-size: var(--type-2xl);
+  font-weight: var(--weight-bold);
+  line-height: 1.1;
+}
+
+.goal-placard__rule {
+  color: var(--text-dim);
+  font-size: var(--type-sm);
+  line-height: 1.3;
+}
+
+.goal-placard__tally {
+  display: grid;
+  flex: none;
+  justify-items: center;
+  max-width: 7em;
+  padding-inline-start: var(--space-4);
+  border-inline-start: 1px solid color-mix(in srgb, var(--goal-tint) 55%, transparent);
+  text-align: center;
+}
+
+.goal-placard__count {
+  color: var(--goal-tint);
+  font-size: var(--type-3xl);
+  font-variant-numeric: tabular-nums;
+  font-weight: var(--weight-bold);
+  line-height: 1;
+}
+
+.goal-placard__label {
+  font-size: var(--type-sm);
+  line-height: 1.15;
 }
 
 /* The board's name, read by a screen reader and never drawn, as board.css's `.game-heading` is. */

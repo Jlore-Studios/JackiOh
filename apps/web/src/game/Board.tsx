@@ -304,7 +304,7 @@ function orderOf(browse: PileBrowse): string | undefined {
 /** What a Deck lists: in a puzzle either side's cards in draw order (R9689003), else the viewer's own by name (R310, R313); the
  * opponent's is a count. */
 function deckBrowse(view: PlayerView, side: Side, back: string | undefined): { browse?: PileBrowse } {
-  const seat = side === "you" ? view.you : view.opponent;
+  const seat = sideView(view, side);
   const title = side === "you" ? t("Your deck") : t("Enemy deck");
   // The list draws a pile's last card first.
   if (seat.library !== undefined) return { browse: { kind: "pile", title, cards: [...seat.library].reverse(), view, order: t(DRAW_ORDER) } };

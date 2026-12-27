@@ -508,7 +508,7 @@ fn r8354000_the_pool_leaves_out_rule_made_craft_and_market_cards() {
 }
 
 #[test]
-fn r9689000_a_tier_deals_only_its_goals_and_an_unknown_version_is_refused() {
+fn r9269000_r9689000_a_tier_deals_only_its_goals_and_an_unknown_version_is_refused() {
     jackioh_cards::register_all();
     for tier in [Tier::Hard, Tier::HallOfFame] {
         for family in GoalFamily::ALL {
