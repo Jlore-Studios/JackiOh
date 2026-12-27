@@ -34,6 +34,7 @@ import { pressBack } from "../test/history.ts";
 import { settle } from "../test/settle.ts";
 import { readSheet, resetVisibility, setVisibility } from "../test/setup.ts";
 import { expectSkeleton } from "../test/skeleton.ts";
+import { restoreWakeLock, stubWakeLock, type WakeLockStub } from "../test/wakeLock.ts";
 import { at, must, refusal, stubServer, type Call, type Reply, type StubServer } from "../test/stubServer.ts";
 import type { DuosView } from "../wire/generated/DuosView.ts";
 import type { DuosAgainStatus } from "../net/duos.ts";
@@ -1294,5 +1295,97 @@ describe("R6428000 the co-op teammate strip counts down the teammate's disconnec
     graces({ a1: 30 * MS_PER_SECOND, b1: 20 * MS_PER_SECOND, b2: 10 * MS_PER_SECOND });
     expect(countdown()).toBeNull();
     expect(screen.getByTestId(duosTestid.teammateStrip)).toHaveTextContent(/Disconnected$/);
+  });
+});
+
+describe("R9562000 a live co-op game keeps the phone's screen on", () => {
+  let lock: WakeLockStub;
+
+  beforeEach(() => {
+    lock = stubWakeLock();
+  });
+
+  afterEach(() => {
+    restoreWakeLock();
+    resetVisibility();
+  });
+
+  function mount(): () => void {
+    return render(<DuosRoute matchId="dm-1" token="tok-duos" />).unmount;
+  }
+  async function board(): Promise<void> {
+    act(() => {
+      latest().readyState = 1;
+      latest().onopen?.({});
+    });
+    await push(duosView(1));
+  }
+  async function push(view: DuosView): Promise<void> {
+    act(() => {
+      latest().onmessage?.({ data: JSON.stringify({ type: "view", view, legal: [] }) });
+    });
+    await settle();
+  }
+  async function closedBy(code: number): Promise<void> {
+    act(() => {
+      latest().onclose?.({ code, reason: "", wasClean: true });
+    });
+    await settle();
+  }
+  async function hideAndShow(): Promise<void> {
+    act(() => {
+      setVisibility("hidden");
+    });
+    act(() => {
+      setVisibility("visible");
+    });
+    await settle();
+  }
+
+  it("R9562000 a live co-op match holds one lock until its result, a refusal or leaving", async () => {
+    mount();
+    await settle();
+    expect(lock.requests()).toBe(0);
+    await board();
+    await push(duosView(2));
+    expect(lock.requests()).toBe(1);
+    expect(lock.live()).toBe(1);
+    await hideAndShow();
+    expect(lock.requests()).toBe(2);
+    expect(lock.live()).toBe(1);
+    await push(duosView(3, { outcome: "win", winner: "b", reason: "concede" }));
+    expect(lock.live()).toBe(0);
+    await hideAndShow();
+    expect(lock.requests()).toBe(2);
+    cleanup();
+
+    mount();
+    await board();
+    expect(lock.live()).toBe(1);
+    // 4403: the server refuses the seat.
+    await closedBy(4403);
+    expect(lock.live()).toBe(0);
+    cleanup();
+
+    const leave = mount();
+    await board();
+    expect(lock.live()).toBe(1);
+    leave();
+    expect(lock.live()).toBe(0);
+    expect(lock.requests()).toBe(4);
+  });
+
+  it("R9562000 a co-op seat taken by another device releases the lock", async () => {
+    mount();
+    await board();
+    await closedBy(SEAT_TAKEN_CLOSE_CODE);
+    expect(lock.live()).toBe(0);
+    await hideAndShow();
+    expect(lock.requests()).toBe(1);
+
+    fireEvent.click(screen.getByTestId(duosTestid.playHere));
+    await settle();
+    expect(lock.requests()).toBe(2);
+    expect(lock.live()).toBe(1);
   });
 });

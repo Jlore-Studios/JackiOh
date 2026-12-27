@@ -689,7 +689,7 @@ pub(crate) async fn claim_and_start(
         );
         if accepted {
             // R3214000: the challenge is gone from both once the series exists.
-            push_social(app, &[&claimed.host_profile_id, &profile_id]).await;
+            push_social(app, &[&claimed.host_profile_id, &profile_id]);
         }
         return Ok(RoomStarted {
             match_id: None,
@@ -810,7 +810,7 @@ pub(crate) async fn claim_and_start(
     );
     if accepted {
         // R3214000: the challenge is gone from both once the game has started.
-        push_social(app, &[&claimed.host_profile_id, &profile_id]).await;
+        push_social(app, &[&claimed.host_profile_id, &profile_id]);
     }
     Ok(RoomStarted {
         match_id: Some(match_id),

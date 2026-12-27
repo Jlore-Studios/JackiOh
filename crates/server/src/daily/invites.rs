@@ -237,7 +237,7 @@ pub async fn challenge(app: &Arc<App>, req: Req) -> ApiResult {
         );
     }
     tx.commit().await?;
-    push_social(app, &[&me, &friend_id]).await;
+    push_social(app, &[&me, &friend_id]);
     tracing::info!(event = "daily.challenged", challengeId = %row.id, mode = ?mode, perMoveDays = days);
     notify(
         app,
@@ -351,7 +351,7 @@ pub async fn accept(app: &Arc<App>, req: Req) -> ApiResult {
     tx.commit().await?;
     game.started();
     let match_id = game.match_id().to_string();
-    push_social(app, &[&me, &invite.from_profile]).await;
+    push_social(app, &[&me, &invite.from_profile]);
     crate::daily::notify::after_move(app, &[&me, &invite.from_profile]);
     notify(
         app,
@@ -393,7 +393,7 @@ async fn close(
     }
     let mut told = vec![invite.from_profile.as_str()];
     told.extend(invite.to_profile.as_deref());
-    push_social(app, &told).await;
+    push_social(app, &told);
     // R4039000: a decline is told to the challenger, a cancel to nobody.
     if state == DailyInviteState::Declined {
         notify(
@@ -506,7 +506,7 @@ pub async fn seek(app: &Arc<App>, req: Req) -> ApiResult {
         keep_as(&mut tx, &me, request.as_ref(), CREATED, &answer).await?;
         tx.commit().await?;
         game.started();
-        push_social(app, &[&me, &other.from_profile]).await;
+        push_social(app, &[&me, &other.from_profile]);
         crate::daily::notify::after_move(app, &[&me, &other.from_profile]);
         // R4039000: the seeker who waited is told the game began.
         notify(
@@ -558,6 +558,6 @@ pub async fn seek(app: &Arc<App>, req: Req) -> ApiResult {
             "You're already looking for a daily game like that one.",
         );
     }
-    push_social(app, &[&me]).await;
+    push_social(app, &[&me]);
     Ok(created(answer))
 }

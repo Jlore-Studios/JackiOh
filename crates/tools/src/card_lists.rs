@@ -596,13 +596,14 @@ pub(crate) mod tests {
         assert_eq!(
             readers,
             [
-                "stinkyscape-109",
                 "stinkyscapeplus-095",
                 "stinkyscapeplus-096",
                 "stinkyscapeplus-097",
                 "stinkyscapeplus-164",
             ]
         );
+        // R9533001: xxFreshJack reads it in the games before its table alone.
+        assert!(!scripts.record_readers.contains("stinkyscape-109"));
         // M #50 CN Tech and M+ #2 NA Tech read each game's snapshot, never the record (R3049000).
         assert!(!scripts.record_readers.contains("meditative-050"));
         assert!(!scripts.record_readers.contains("meditativeplus-002"));

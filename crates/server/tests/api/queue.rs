@@ -1953,6 +1953,231 @@ mod r5418000_an_enqueue_sweep_outlives_its_request {
     }
 }
 
+// R9573000 — one shared sweep at a time, and a join's wait for it is bounded
+
+mod r9573000_joins_share_one_sweep {
+    use jackioh_server::app::all_started;
+    use jackioh_server::config::QUEUE_JOIN_WAIT_MS;
+    use std::pin::Pin;
+    use tokio::sync::OwnedMutexGuard;
+    use tokio::task::JoinHandle;
+
+    use super::*;
+    use crate::support::common::JsonLogs;
+    use crate::support::store::fake;
+
+    const CROWD: usize = 50;
+
+    type Joining = JoinHandle<(u16, Value)>;
+
+    /// A place in the queue for the fake store's lock.
+    type Turn = Pin<Box<dyn Future<Output = OwnedMutexGuard<FakeData>> + Send>>;
+
+    async fn tokens(app: &App, count: usize) -> Vec<String> {
+        let mut tokens = Vec::new();
+        for n in 0..count {
+            tokens.push(active_profile(app, &format!("crowd-{n}"), 1000.0).await);
+        }
+        tokens
+    }
+
+    /// An All Random join on its own task.
+    fn join(app: &Arc<App>, token: &str) -> Joining {
+        let (app, token) = (Arc::clone(app), token.to_string());
+        tokio::spawn(async move { enqueue_with(&app, &token, json!({ "mode": "random" })).await })
+    }
+
+    async fn answers(joining: Vec<Joining>) {
+        for joined in joining {
+            let (status, body) = joined.await.expect("a join");
+            assert_eq!(status, 200, "{body}");
+        }
+    }
+
+    fn count(calls: &StdMutex<Vec<String>>, method: &str) -> usize {
+        calls.lock().expect("calls").iter().filter(|call| *call == method).count()
+    }
+
+    fn waiting(id: &'static str, profile_id: &'static str) -> SeedTicket<'static> {
+        SeedTicket { id, profile_id, rating: 1000, waited_ms: 1_000, mode: "random" }
+    }
+
+    async fn assert_all_paired(app: &App, pairs: usize) {
+        assert_eq!(open_count(app).await, 0, "nobody is left waiting");
+        let matches = matches_table(app).await;
+        assert_eq!(matches.len(), pairs);
+        assert!(matches.iter().all(|row| row["status"] == "live"), "{matches:?}");
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn r9573000_fifty_joins_at_once_pair_everyone_with_one_claim_a_pair() {
+        let app = test_app().await;
+        let tokens = tokens(&app, CROWD).await;
+        let calls = record_calls(&mut *fake_lock(&app).await, |_, _| false);
+
+        // Every join waits for the store before any goes on, so they alternate a transaction at a time; an
+        // uncontended lock would let each run to its end alone.
+        let held = fake_lock(&app).await;
+        let joining: Vec<Joining> = tokens.iter().map(|token| join(&app, token)).collect();
+        for _ in 0..CROWD {
+            tokio::task::yield_now().await;
+        }
+        drop(held);
+        answers(joining).await;
+        all_started(&app).await;
+
+        let (claims, sweeps) = (count(&calls, "tickets.claimPair"), count(&calls, "tickets.listOpen"));
+        assert_all_paired(&app, CROWD / 2).await;
+        assert_eq!(claims, CROWD / 2, "no claim is lost to another sweep of this server");
+        // At most one while the joins insert and one for those it missed, whatever the crowd.
+        assert!(sweeps <= 3, "{sweeps} sweeps for {CROWD} joins");
+    }
+
+    /// The seeded pairs keep the first sweep at work for longer than the joins take to insert: the fake's lock
+    /// is fair, so the two alternate a transaction at a time.
+    #[tokio::test(start_paused = true)]
+    async fn r9573000_joins_that_arrive_during_a_sweep_share_the_next_one() {
+        let app = test_app().await;
+        let tokens = tokens(&app, 6).await;
+        let seeded = [
+            ("s-0", "seed-0"),
+            ("s-1", "seed-1"),
+            ("s-2", "seed-2"),
+            ("s-3", "seed-3"),
+            ("s-4", "seed-4"),
+            ("s-5", "seed-5"),
+            ("s-6", "seed-6"),
+            ("s-7", "seed-7"),
+        ];
+        for (id, profile) in seeded {
+            seed_ticket(&app, waiting(id, profile)).await;
+        }
+        let calls = record_calls(&mut *fake_lock(&app).await, |_, _| false);
+        let first = join(&app, &tokens[0]);
+        while count(&calls, "tickets.listOpen") == 0 {
+            tokio::task::yield_now().await;
+        }
+        let mut joining: Vec<Joining> = tokens[1..].iter().map(|token| join(&app, token)).collect();
+        joining.push(first);
+        answers(joining).await;
+        all_started(&app).await;
+
+        assert_eq!(count(&calls, "tickets.listOpen"), 2, "the five later joins share one sweep");
+        assert_eq!(count(&calls, "tickets.claimPair"), (seeded.len() + tokens.len()) / 2);
+        assert_all_paired(&app, (seeded.len() + tokens.len()) / 2).await;
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn r9573000_a_join_waits_no_longer_than_its_cap_and_its_sweep_goes_on() {
+        const { assert!(QUEUE_JOIN_WAIT_MS + SERIES_POLL_SECONDS * 1_000 < QUEUE_TICKET_STALE_MS) };
+        let app = test_app().await;
+        let tokens = tokens(&app, 1).await;
+        seed_ticket(&app, waiting("t-other", "other")).await;
+        // At the claim, the test joins the queue for the store's fair lock. So the pair is claimed and its game
+        // not live when the sweep's next transaction waits, as would a join that read its ticket to answer.
+        let store = Arc::downgrade(&fake(&app));
+        let queued: Arc<StdMutex<Option<Turn>>> = Arc::default();
+        let turn = Arc::clone(&queued);
+        fake_lock(&app).await.on_call = Some(Arc::new(move |method: &str| {
+            if method == "tickets.claimPair" {
+                let store = store.upgrade().expect("the store");
+                let mut next: Turn = Box::pin(store.lock_owned());
+                let mut cx = std::task::Context::from_waker(std::task::Waker::noop());
+                assert!(next.as_mut().poll(&mut cx).is_pending(), "the claim's transaction holds the lock");
+                *turn.lock().expect("the turn") = Some(next);
+            }
+            Ok(())
+        }));
+        let since = tokio::time::Instant::now();
+        let (status, body) = enqueue_with(&app, &tokens[0], json!({ "mode": "random" })).await;
+        assert!(since.elapsed() <= Duration::from_millis(QUEUE_JOIN_WAIT_MS as u64 + 1));
+        assert_eq!(status, 200, "{body}");
+        assert_eq!(body["status"], "open");
+        assert_eq!((&body["matchId"], &body["seriesId"]), (&Value::Null, &Value::Null));
+        let next = queued.lock().expect("the turn").take().expect("the claim was made");
+        let held = next.await;
+        assert_eq!(held.tables.reserved.len(), 1, "the pair is claimed");
+        assert!(held.tables.matches.is_empty(), "the game is not live yet");
+        drop(held);
+
+        all_started(&app).await;
+        assert_all_paired(&app, 1).await;
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn r9573000_a_deadlocked_or_lost_claim_answers_the_join_open() {
+        let (logs, _guard) = JsonLogs::record();
+        // Deadlocked: neither ticket was claimed.
+        let app = test_app().await;
+        let caller = tokens(&app, 1).await;
+        seed_ticket(&app, waiting("t-other", "other")).await;
+        let claims = AtomicU32::new(0);
+        fake_lock(&app).await.on_call = Some(Arc::new(move |method: &str| {
+            if method == "tickets.claimPair" && claims.fetch_add(1, Ordering::SeqCst) == 0 {
+                return Err(StoreError::Deadlock);
+            }
+            Ok(())
+        }));
+        let (status, body) = enqueue_with(&app, &caller[0], json!({ "mode": "random" })).await;
+        assert_eq!((status, &body["status"]), (200, &json!("open")), "{body}");
+        assert_eq!(open_count(&app).await, 2);
+        assert!(logs.has("queue.claim_deadlocked"));
+        assert_eq!(try_pair(&app).await.expect("a sweep").made, 1);
+        assert_all_paired(&app, 1).await;
+
+        // Lost: another server claimed the other ticket first.
+        let app = test_app().await;
+        let caller = tokens(&app, 1).await;
+        seed_ticket(&app, waiting("t-other", "other")).await;
+        fake_lock(&app).await.before_call = Some(Arc::new(|method: &str, tables: &mut FakeTables| {
+            if method == "tickets.claimPair" {
+                for ticket in tables.tickets.iter_mut().filter(|ticket| ticket.id == "t-other") {
+                    ticket.status = jackioh_server::db::store::TicketStatus::Matched;
+                }
+            }
+            CallOutcome::Proceed
+        }));
+        let (status, body) = enqueue_with(&app, &caller[0], json!({ "mode": "random" })).await;
+        assert_eq!((status, &body["status"]), (200, &json!("open")), "{body}");
+        assert_eq!(open_count(&app).await, 1);
+        assert!(!logs.has("queue.start_failed"), "neither is a failed start");
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn r9573000_a_failed_or_panicking_sweep_leaves_the_queue_working() {
+        for panics in [false, true] {
+            let app = test_app().await;
+            let tokens = tokens(&app, 2).await;
+            let reads = AtomicU32::new(0);
+            fake_lock(&app).await.on_call = Some(Arc::new(move |method: &str| {
+                if method == "tickets.listOpen" && reads.fetch_add(1, Ordering::SeqCst) == 0 {
+                    assert!(!panics, "the sweep panics, as the test asks");
+                    return Err(StoreError::Other("the queue cannot be read".to_string()));
+                }
+                Ok(())
+            }));
+            let (status, body) = enqueue_with(&app, &tokens[0], json!({ "mode": "random" })).await;
+            assert_eq!((status, &body["status"]), (200, &json!("open")), "panics {panics}: {body}");
+            let (status, body) = enqueue_with(&app, &tokens[1], json!({ "mode": "random" })).await;
+            assert_eq!((status, &body["status"]), (200, &json!("matched")), "panics {panics}: {body}");
+            assert_all_paired(&app, 1).await;
+        }
+    }
+
+    /// A pair whose start fails takes one claim: neither ticket is offered to the ones behind it.
+    #[tokio::test(start_paused = true)]
+    async fn r9573000_a_failed_start_costs_no_further_claim() {
+        let app = test_app().await;
+        for (id, profile) in [("t-a", "a"), ("t-b", "b"), ("t-c", "c")] {
+            seed_ticket(&app, waiting(id, profile)).await;
+        }
+        let calls = record_calls(&mut *fake_lock(&app).await, |_, method| method == "matches.create");
+        let report = try_pair(&app).await.expect("a sweep");
+        assert_eq!((report.made, report.failed.len()), (0, 1));
+        assert_eq!(count(&calls, "tickets.claimPair"), 1);
+    }
+}
+
 // One pair's failed start does not end the sweep or fail another player's enqueue
 
 mod a_failed_start_does_not_end_the_sweep {

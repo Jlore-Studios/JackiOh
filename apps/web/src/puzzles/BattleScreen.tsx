@@ -7,6 +7,7 @@ import { RUSH_BATTLE_POLL_MS } from "@jackioh/server-config";
 
 import { LoadFailed } from "../failed/LoadFailed.tsx";
 import { pollWhileVisible } from "../game/net.ts";
+import { useScreenAwake } from "../game/screenAwake.ts";
 import { useVisibleNow } from "../game/visibleNow.ts";
 import { formatNumber, t, useLocale } from "../i18n/i18n.ts";
 import { messageOf } from "../net/errors.ts";
@@ -54,6 +55,8 @@ function Queue({ onLeft }: { onLeft: () => void }): ReactElement {
   const [failure, setFailure] = useState<ReadFailure | null>(null);
   const [tries, setTries] = useState(0);
   const [leaving, setLeaving] = useState(false);
+  // R9562000: the phone stays lit while the queue is asked; a failed queue has stopped asking.
+  useScreenAwake(failure === null);
   useEffect(() => {
     let live = true;
     let matched = false;
@@ -267,7 +270,10 @@ function Playing({ battle, skew, onAnswered, hostFactory }: { battle: RushBattle
   const play = useRushRun(battle.you.runId, null, onAnswered);
   const { run } = play;
   // R9110000: until the player's own run is over; a run not read yet is one of a battle already on.
-  const [leaving, setLeaving] = useLeaveGuard(!battle.you.finished && (run === null || run.finishedAt === null));
+  const running = !battle.you.finished && (run === null || run.finishedAt === null);
+  const [leaving, setLeaving] = useLeaveGuard(running);
+  // R9562000: and the phone stays lit.
+  useScreenAwake(running);
   const screen =
     run !== null && run.finishedAt === null && run.puzzle !== null && !battle.you.finished ? (
       <RushPlay

@@ -1,0 +1,5 @@
+{
+  "set": {
+    "stinkyscape-109": {"id":"stinkyscape-109","index":"109","name":"xxFreshJack","set":"Stinkyscape","type":"Unit","tags":["Human","Acclaimed"],"rarity":"Mythic","token":false,"cost":5,"loc":40,"base":{"attack":6,"health":11,"keywords":[],"text":"Tribute 2\nCry: Cast one of the 10 cards with the highest win rates in the last two major versions."},"radiant":{"attack":12,"health":22,"keywords":[],"text":"Tribute 2\nCry: Discover a Radiant card from the 10 with the highest win rates in the last two major versions and cast it."}}
+  }
+}

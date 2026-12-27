@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"io/fs"
 	"path/filepath"
-	"sort"
 	"strconv"
 	"strings"
 
@@ -15,7 +14,6 @@ import (
 	"github.com/Jlore-Studios/JackiOh/bot/go/internal/prompts"
 	"github.com/Jlore-Studios/JackiOh/bot/go/internal/py"
 	"github.com/Jlore-Studios/JackiOh/bot/go/internal/pyjson"
-	"github.com/Jlore-Studios/JackiOh/bot/go/internal/queue"
 	"github.com/Jlore-Studios/JackiOh/bot/go/internal/redact"
 	"github.com/Jlore-Studios/JackiOh/bot/go/internal/verdicts"
 )
@@ -118,7 +116,7 @@ func (x *Worker) suggest() {
 	prompt := x.Render("suggest", pyjson.New("repo", x.Cfg.Repo, "count", n,
 		"existing", existing, "declined", declined, "salvage", salvage,
 		"rubric", prompts.Fragment(x.Templates["rubric"]),
-		"priorities", ClassPriorities(x.Cfg.SuggestionPriorities), "area", SurveyArea(x.Plan)))
+		"area", SurveyArea(x.Plan)))
 	result := x.Call("suggest", prompt, wt.Cwd, true,
 		"propose improvements while a lane has nothing to start", false)
 	found := verdicts.Suggestions(result.Text, n)
@@ -280,36 +278,6 @@ func SurveyArea(planned *pyjson.Object) string {
 		"of the repository as far as it needs, but suggest nothing whose work lies mostly outside it. "+
 		"Other surveys, each on an area of its own, cover the rest, so a suggestion there would only "+
 		"repeat theirs.", id, focus)
-}
-
-// ClassPriorities is every suggestion class and the priority it opens with, in pickup order
-// (`PRIORITY_TIERS`), for `suggest.md`.
-func ClassPriorities(priorities map[string]string) string {
-	tier := func(k string) int {
-		label := "priority:None" // f"priority:{priorities.get(k)}" of a class with none
-		if v, ok := priorities[k]; ok {
-			label = "priority:" + v
-		}
-		return priorityTier(label)
-	}
-	ordered := append([]string{}, config.SuggestionClasses...)
-	sort.SliceStable(ordered, func(i, j int) bool { return tier(ordered[i]) < tier(ordered[j]) })
-	lines := make([]string, len(ordered))
-	for i, k := range ordered {
-		if v, ok := priorities[k]; ok {
-			lines[i] = "- `" + k + "`: `priority:" + v + "`"
-		} else {
-			lines[i] = "- `" + k + "`: no priority (the owner's call)"
-		}
-	}
-	return strings.Join(lines, "\n")
-}
-
-func priorityTier(label string) int {
-	if n, ok := queue.PriorityTiers[label]; ok {
-		return n
-	}
-	return queue.NoPriority
 }
 
 func finding(raw any) *verdicts.Finding {

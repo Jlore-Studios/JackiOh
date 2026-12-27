@@ -123,6 +123,8 @@ fn acting_role() -> Option<&'static str> {
     kind::current().acting_role()
 }
 
+/// R9573000.
+const DEADLOCK_DETECTED: &str = "40P01";
 const UNIQUE_VIOLATION: &str = "23505";
 
 /// The primary key whose violation is the port's `StoreError::Duplicate`.
@@ -146,7 +148,12 @@ const SESSION_SQL: &str =
 const AMPLIFY_SESSION_SQL: &str = "select set_config('app.profile_id', $1, true)";
 
 fn db_error(error: sqlx::Error) -> StoreError {
-    StoreError::Db(error)
+    match &error {
+        sqlx::Error::Database(held) if held.code().as_deref() == Some(DEADLOCK_DETECTED) => {
+            StoreError::Deadlock
+        }
+        _ => StoreError::Db(error),
+    }
 }
 
 // Value conversions: the port's epoch ms and JSON, Postgres's timestamptz, jsonb, uuid and int8.
@@ -4344,7 +4351,8 @@ pub async fn queue_readout_counts(t: &mut PgTx<'_>, since: i64) -> Result<QueueR
 /// when it moved two still-queued rows. It gets a NULL match id (`tickets.match_id` is a foreign key into
 /// `public.matches`); the link to the `open` skeleton follows in this transaction. Before answering false
 /// the function flips whichever ticket is still queued, stranding a pair that lost one to another matcher
-/// or a bot (R1453); the savepoint takes that flip back.
+/// or a bot (R1453); the savepoint takes that flip back. R9573000: the statement locks both tickets in id
+/// order before it calls the function, so two servers claiming overlapping pairs cannot deadlock on them.
 pub async fn tickets_claim_pair(
     t: &mut PgTx<'_>,
     a_id: &str,
@@ -4360,12 +4368,18 @@ pub async fn tickets_claim_pair(
         .execute(&mut **t)
         .await
         .map_err(db_error)?;
-    let claimed = sqlx::query("select app.claim_ticket_pair($1::uuid, $2::uuid, null) as claimed")
-        .bind(a_id)
-        .bind(b_id)
-        .fetch_optional(&mut **t)
-        .await
-        .map_err(db_error)?;
+    // The count makes the outer select read every lock before the function runs.
+    let claimed = sqlx::query(
+        "with locked as materialized (
+           select id from public.tickets where id in ($1::uuid, $2::uuid) order by id for update)
+         select app.claim_ticket_pair($1::uuid, $2::uuid, null) as claimed
+           from (select count(*) from locked) held",
+    )
+    .bind(a_id)
+    .bind(b_id)
+    .fetch_optional(&mut **t)
+    .await
+    .map_err(db_error)?;
     let claimed: Option<bool> = match claimed {
         None => None,
         Some(row) => get(&row, "claimed")?,
