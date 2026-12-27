@@ -42110,6 +42110,8 @@
       }
     },
     "9729": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-27T20:51:41Z",
@@ -42123,8 +42125,11 @@
         "trail": "ied, probably because of the fixed `sleep`. I'll check the preview with `curl`'s own retry instead.\n- Bash: {\"command\": \"curl -s -o /dev/null -w \\\"%{http_code}\\\\n\\\" --retry 10 --retry-delay 1 --retry-connrefused http://localhost:5173/\"}\n- tool error: Permission to use Bash with command curl -s -o /dev/null -w \"%{http_code}\\n\" --retry 10 --retry-delay 1 --retry-connrefused http://localhost:5173/ has been denied.\n- said: `curl` is denied here too, so I'll leave it out and read the preview's own log.\n- Read: {\"file_path\": \"/tmp/preview.log\"}\n- said: The preview is serving on 5173. Running specs 59 and 60.\n- Bash: {\"command\": \"timeout 590 pnpm --dir e2e exec cypress run --browser chrome --spec \\\"cypress/e2e/59-assault.cy.ts,cypress/e2e/60-dungeon-run.cy.ts\\\" 2>&1 | grep \\\"\\u2713\\\\|[0-9]) \\\\|Passing\\\\|Failing\\\\\u2026\n- said: 59 and 60 pass unchanged, and 59's low-press scroll helper needed no edit. While the server builds, I'm writing the ruling (R9712000).\n- Bash: {\"command\": \"cargo jackioh spec next 9712 2>&1 | tail -2; cat spec/pending/9586.md\", \"timeout\": 600000}\n- Read: {\"file_path\": \"/tmp/claude-1001/-home-runner-work--temp-work-item-9712/3af8ece2-1bfc-426d-9d91-352ec97f923e/tasks/bw5zh1ydr.output\"}\n- Bash: {\"command\": \"grep -n \\\"jackioh-server\\\\|target/release\\\\|env \\\\|PORT\\\\|DATABASE\\\" e2e/README.md | head -20; echo $CARGO_TARGET_DIR\"}\n- Bash: {\"command\": \"sed -n 20,60p e2e/README.md\"}\n- Bash: {\"command\": \"E2E=1 /home/runner/work/JackiOh/JackiOh/target/release/jackioh-server > /tmp/server.log 2>&1\", \"timeout\": 1200000, \"run_in_background\": true}\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-9712/spec/rulings/R9712000.md\", \"content\": \"---\\nid: R9712000\\ntitle: \\\"The button that moves a player on stays in view on the Infinite Assault's scre\u2026\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-9712/spec/pending/9712.md\", \"content\": \"**[[R9712000]] The button that moves a player on stays in view (issue #9712, 2026-12-27)**: on the Infinite As\u2026\n- Bash: {\"command\": \"python3 - <<'EOF'\\np = \\\"spec/rulings/R1581000.md\\\"\\ns = open(p).read()\\nold = \\\"([[R7325000]]).\\\\n\\\\n**One screen.**\\\"\\nassert s.count(old) == 1\\ns = s.replace(old, \\\"([[R7325000]]). Th\u2026\n- said: `spec check` passes. Next are the README updates, then spec 46.\n- Bash: {\"command\": \"python3 - <<'EOF'\\np = \\\"apps/web/README.md\\\"\\ndef sub(old, new):\\n s = open(p).read()\\n assert s.count(old) == 1, old\\n open(p, \\\"w\\\").write(s.replace(old, new))\\nsub(\\\"\\\"\\\"with a `one-\u2026\n- Bash: {\"command\": \"timeout 590 pnpm --dir e2e exec cypress run --browser chrome --spec \\\"cypress/e2e/46-menus-fit-one-screen.cy.ts\\\" 2>&1 | grep \\\"\\u2713\\\\|[0-9]) \\\\|Passing\\\\|Failing\\\\|passing\\\\|failing\\\\\u2026\n- Bash: {\"command\": \"timeout 590 pnpm --dir e2e exec cypress run --browser chrome --spec \\\"cypress/e2e/46-menus-fit-one-screen.cy.ts\\\" > /tmp/spec46.log 2>&1; echo exit $?; grep \\\"[0-9]) R\\\\|Passing:\\\\|Faili\u2026\n- said: Spec 46 passes: 274 of 274. Last come lint, the typechecks and a final rerun of the web tests, after stopping the server and preview.\n- Bash: {\"command\": \"echo \\\"- specs 59/60 (2+2) and 46 (274) pass; ruling + README done; now lint/typecheck/final tests\\\" >> .bot-notes.md; pkill -f \\\"release/jackioh-server\\\" ; pkill -f \\\"vite preview\\\"; NO\u2026\n- said: Lint, both e2e typechecks and the comment check are clean. The two \"failed\" background notices are just my `pkill` stopping the server and preview. Last, the whole web unit suite:\n- Bash: {\"command\": \"NODE_OPTIONS=--max-old-space-size=6144 pnpm --dir apps/web test > /tmp/webtest.log 2>&1; echo exit $?; grep \\\"Test Files\\\\|Tests \\\\|FAIL\\\\|\\u2717\\\" /tmp/webtest.log | head -30; git statu\u2026\n- said: The full suite is running in the background. Meanwhile I'm rereading the source diff.\n- Bash: {\"command\": \"git diff apps/web/src/assault apps/web/src/dungeon/map/run.css apps/web/src/dungeon/map/RunDisplay.tsx apps/web/src/dungeon/map/TileScreens.tsx apps/web/src/dungeon/map/RewardScreens.tsx\u2026\n- said: The source diff reads as intended. Waiting on the full web suite's completion notice.\n- Bash: {\"command\": \"grep -c . /tmp/webtest.log; grep \\\"Test Files\\\\|Tests \\\\|FAIL\\\\|\\u2717\\\\|\\u00d7\\\" /tmp/webtest.log | head -30\"}\n- Read: {\"file_path\": \"/tmp/webtest.log\"}\n- Bash: {\"command\": \"pid=$(pgrep -f \\\"vitest run\\\" | head -1); echo \\\"pid=$pid\\\"; [ -n \\\"$pid\\\" ] && timeout 590 tail --pid=\\\"$pid\\\" -f /dev/null; grep \\\"Test Files\\\\|Tests \\\\|FAIL\\\\|\\u00d7\\\" /tmp/webtest.lo\u2026\n- said: The full web suite hit the background time limit without reporting anything, so it counts as not run. Before trying again, I'll check what the harness's web gate actually runs.\n- Bash: {\"command\": \"sed -n 1,80p bot/web-gate.mjs; pgrep -af vitest | head -5\"}\n- said: The harness runs its own web gate (the affected tests plus the tree-walking ones) rather than the whole suite, so I'll run exactly that, with a longer limit.\n- Bash: {\"command\": \"echo \\\"- full web suite killed at bg time limit (no result); running node bot/web-gate.mjs origin/main\\\" >> .bot-notes.md; NODE_OPTIONS=--max-old-space-size=6144 node bot/web-gate.mjs or\u2026\n- said: While the gate runs, I'm bringing the handoff notes up to date.\n- Bash: {\"command\": \"python3 - <<'EOF'\\np = \\\".bot-notes.md\\\"\\ns = open(p).read()\\ni = s.index(\\\"\\\\n## State\\\")\\nj = s.index(\\\"\\\\n## Log\\\")\\nstate = \\\"\\\"\\\"\\n## State\\nBuilder (sonnet): the change is complete\u2026\n- said: The web gate passes: 135 test files, 3,988 tests. Last, the repository's text scans, `patches check`, and a clean-tree check.\n- Bash: {\"command\": \"cargo test -p jackioh-scans 2>&1 | grep \\\"test result\\\\|FAILED\\\\|panicked\\\" | head; cargo jackioh patches check 2>&1 | tail -2; cargo fmt --check && echo fmt ok; git diff --check && echo\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: Start, Resume, Fight and Continue stay in view in the Infinite Assault and the Dungeon run, instead of scrolling away under the tower and the decks\"} --> The button that moves you on now stays at the foot of the screen, and the rest scrolls behind it. T\u2026"
       },
       "issue": 9712,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-27T22:02:19Z",
         "from_run": "52169747264",
         "gates": [
           {
@@ -42243,7 +42248,14 @@
         "source": "build",
         "until": "2026-12-27T22:30:31Z"
       },
+      "pending_request": false,
+      "provider": "claude-8",
       "queued_at": "2026-12-27T22:00:31Z",
+      "run_id": "pending:ae7589b7-1798408875",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2026-12-27T22:02:19Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -42257,9 +42269,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-27T21:53:20Z",
+    "at": "2026-12-27T22:02:19Z",
     "url": "",
-    "what": "build #9724 on claude-1"
+    "what": "review #9729 on claude-8"
   },
   "last_sweep": {
     "at": "2026-12-27T21:46:49Z",
