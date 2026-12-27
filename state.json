@@ -35322,6 +35322,9 @@
       "requested_by": "jgoetzmann-bot",
       "stop_requested": false,
       "suggestion": true
+    },
+    "9531": {
+      "suggestion": true
     }
   },
   "labels_synced": "b38e7fc47aa2afbe",
@@ -61789,13 +61792,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-09T04:50:42Z",
-        "number": 6157,
-        "title": "Patch: the mutation check of a branch's changed lines counts the new files it has not committed yet",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-12-09T02:10:07Z",
         "number": 6147,
         "title": "Patch: Share-as-GIF opens on the preset closest to the viewer's screen",
@@ -63185,6 +63181,13 @@
         "at": "2026-12-27T05:22:03Z",
         "number": 9530,
         "title": "Patch: a chat message, challenge or friend change is answered as soon as it is saved, without waiting for the other player's screen to be updated",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-27T05:22:10Z",
+        "number": 9531,
+        "title": "Patch: playing a card in a daily game no longer repeats the work of passing the turn",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
