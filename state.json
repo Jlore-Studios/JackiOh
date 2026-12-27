@@ -38022,6 +38022,7 @@
       "failures": 0,
       "file_wait": {
         "behind": [
+          9642,
           9641,
           9634,
           9484
@@ -38029,9 +38030,9 @@
         "building": [],
         "ends": "2026-12-27T14:26:09Z",
         "paths": [
+          "crates/shared/README.md",
           "docs/architecture.md",
-          "spec/09-architecture/9.5-matchmaking-lifecycle.md",
-          "crates/shared/README.md"
+          "spec/09-architecture/9.5-matchmaking-lifecycle.md"
         ],
         "since": "2026-12-27T12:26:09Z"
       },
