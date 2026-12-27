@@ -1887,6 +1887,7 @@ fn bare_option(key: String, label: String) -> PendingOption {
         code: None,
         at: None,
         face: None,
+        past: None,
     }
 }
 
@@ -1922,6 +1923,7 @@ fn option_view(state: &GameState, viewer: PlayerId, option: &PromptOption) -> Pe
             base.instance_id = Some(instance_id.clone());
             if let Some(card) = card {
                 base.def_id = Some(card.def_id.clone());
+                base.label = versioned_label(state, &card.def_id, base.label);
                 if card.radiant {
                     base.radiant = Some(true);
                 }
@@ -1959,8 +1961,11 @@ fn option_view(state: &GameState, viewer: PlayerId, option: &PromptOption) -> Pe
                 .unwrap_or(option);
             if let Some(def) = find_def_in(state, id) {
                 base.def_id = Some(def.id.clone());
+                base.label = versioned_label(state, id, base.label);
             } else if let Some(face) = past_face(state, id) {
                 // R8688000: a past version no card has minted yet draws as itself under its card's id.
+                base.label = versioned_label(state, id, base.label);
+                base.past = crate::catalog::past_version_of(id).map(str::to_string);
                 base.def_id = Some(face.id.clone());
                 base.face = Some(Box::new(face));
             }
@@ -2053,6 +2058,18 @@ fn shown_option_count(state: &GameState, viewer: PlayerId, pending: &PendingChoi
         return None;
     }
     i32::try_from(cards.len()).ok()
+}
+
+/// R9534000: `label`, with its version when it is a past version's bare name.
+fn versioned_label(state: &GameState, def_id: &str, label: String) -> String {
+    match crate::catalog::past_version_of(def_id) {
+        Some(version)
+            if crate::catalog::find_def(Some(state), def_id).is_some_and(|def| def.name == label) =>
+        {
+            crate::catalog::versioned_name(&label, version)
+        }
+        _ => label,
+    }
 }
 
 /// R8688000: a past id's definition (R3538002) under its card's own id; `None` for any other id.

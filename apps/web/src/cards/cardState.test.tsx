@@ -872,6 +872,32 @@ describe("MD-B6 R943 R2647000: a Created card says so in its hover preview, not 
     expect(createdLine(sheetOf(root))).toBe(words);
   });
 
+  it("R9534001 a past version says so under the Created line, and its name ends with its version", () => {
+    vi.useFakeTimers();
+    const past = "classicplus-019-5@v0.6.7b";
+    renderBoard(
+      baseView({
+        opponent: emptySide("p2", {
+          units: [unit("p2", { instanceId: "u1", defId: past, created: true, maker: "classicplus-012" }), unit("p2", { instanceId: "u2", defId: "classicplus-019-5", created: true }), null, null, null],
+        }),
+        defs: { [past]: { ...def("classicplus-019-5"), id: past } },
+      }),
+    );
+    const root = screen.getByTestId(testid.card("u1"));
+    const name = `${def("classicplus-019-5").name} [v0.6.7b]`;
+    expect(faceOf(root)).toHaveTextContent(name);
+    for (const overlay of [hover(root), sheetOf(root)]) {
+      expect(overlay).toHaveTextContent(name);
+      const lines = [...within(overlay).getByTestId(INSPECT_STATES).querySelectorAll('.inspect-state[data-state="created"], .inspect-state[data-state="past"]')];
+      expect(lines.map((line) => line.querySelector(".inspect-state-words")?.textContent)).toEqual([
+        `Created by ${def("classicplus-012").name}`,
+        "Past card: as it was in v0.6.7b",
+      ]);
+    }
+    expect(root.querySelector('.cf-state[data-state="past"]')).toBeNull();
+    expect(faceOf(screen.getByTestId(testid.card("u2")))).not.toHaveTextContent("[");
+  });
+
   it("R8748000 a Created card with no maker told keeps the generic line", () => {
     renderBoard(baseView({ you: emptySide("p1", { hand: [card({ instanceId: "h1", defId: "core-t-coin", cost: 0, created: true })] }) }));
     expect(createdLine(sheetOf(handRoot()))).toBe("Created: made during the game");

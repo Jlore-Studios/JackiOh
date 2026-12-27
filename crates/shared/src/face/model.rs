@@ -9,6 +9,7 @@
 //! (R1302). The English name and text ride along, never printed: art motif and glossary read them.
 
 use indexmap::IndexMap;
+use jackioh_engine::catalog::{past_version_of, versioned_name};
 use jackioh_engine::config::TRIBAL_TAGS;
 use jackioh_engine::resources;
 use jackioh_engine::wire::{
@@ -441,6 +442,9 @@ fn face_in(words: Words, source: &FaceSource, lookup: &Lookup<'_>, chinese: bool
     let maker = in_play
         .and_then(|play| play.maker.as_deref())
         .and_then(|id| lookup.raw(id).map(|def| shown_name(id, Some(def), chinese)));
+    let past = past_version_of(&source.def_id)
+        .map(str::to_string)
+        .or_else(|| in_play.and_then(|play| play.past.clone()));
     let evolved = in_play.is_some_and(|play| play.evolved == Some(true));
     let brittle = in_play.and_then(|play| play.brittle);
 
@@ -462,6 +466,7 @@ fn face_in(words: Words, source: &FaceSource, lookup: &Lookup<'_>, chinese: bool
         starship: starship.as_ref(),
         created,
         maker: maker.as_deref(),
+        past: past.as_deref(),
         evolved,
     });
     let mut english_chars: Vec<char> = english
@@ -567,7 +572,13 @@ fn face_in(words: Words, source: &FaceSource, lookup: &Lookup<'_>, chinese: bool
         .and_then(|play| play.starship.as_ref())
         .and_then(|ship| ship.name.clone())
         .or(hull)
-        .or_else(|| def.as_ref().map(|def| def.name.clone()))
+        .or_else(|| {
+            // R9534000: "Grog [v0.6.7b]".
+            def.as_ref().map(|def| match &past {
+                Some(version) => versioned_name(&def.name, version),
+                None => def.name.clone(),
+            })
+        })
         .or_else(|| source.name.clone())
         .unwrap_or_else(|| source.def_id.clone());
 
@@ -717,6 +728,7 @@ fn face_in(words: Words, source: &FaceSource, lookup: &Lookup<'_>, chinese: bool
         anomaly,
         created,
         created_by: in_play.and_then(|play| play.created_by.clone()),
+        past,
         loc: def.as_ref().and_then(|def| def.loc),
         complexity: def
             .as_ref()
@@ -731,7 +743,10 @@ fn face_in(words: Words, source: &FaceSource, lookup: &Lookup<'_>, chinese: bool
         marks: in_play.and_then(|play| play.marks.clone()).unwrap_or_default(),
         copying: copies.as_ref().map(|copies| super::types::Copying {
             def_id: copies.def.id.clone(),
-            name: copies.def.name.clone(),
+            name: match past_version_of(&copies.def.id) {
+                Some(version) => versioned_name(&copies.def.name, version),
+                None => copies.def.name.clone(),
+            },
             radiant: copies.radiant,
         }),
         quest,
@@ -1352,6 +1367,75 @@ mod tests {
             assert_eq!(line(locale, flagged, None), "创造：在对局中生成");
         }
         assert_eq!(line(Locale::En, false, None), "Created: made during the game");
+    }
+
+    /// Core #13 as `id`, or under its own id as the version `past` an option says.
+    fn core_13(words: Words, id: &str, past: Option<&str>) -> FaceModel {
+        jackioh_cards::register_all();
+        let source = FaceSource {
+            def_id: id.to_string(),
+            in_play: Some(InPlay {
+                created: Some(true),
+                past: past.map(str::to_string),
+                ..InPlay::default()
+            }),
+            ..FaceSource::default()
+        };
+        let defs = DefMap::default();
+        face_model(words, &source, &Lookup { defs: &defs })
+    }
+
+    fn past_of(card: &str) -> (String, String) {
+        jackioh_cards::register_all();
+        let id = jackioh_engine::catalog::past_ids_of(card)
+            .pop()
+            .expect("the card has a past");
+        let version = id.split_once('@').expect("a past id").1.to_string();
+        (id, version)
+    }
+
+    #[test]
+    fn r9534000_a_past_versions_name_ends_with_its_version_in_either_language() {
+        let (id, version) = past_of("core-013");
+        let card = catalog("core-013");
+        let now = core_13(Words::new(Locale::En), "core-013", None);
+        assert_eq!((now.name.as_str(), now.past), (card.name.as_str(), None));
+        let chinese = chinese_name(&card.id, &card.name, None);
+        for (locale, name) in [(Locale::En, &card.name), (Locale::ZhCn, &chinese)] {
+            let words = Words::new(locale);
+            for face in [
+                core_13(words, &id, None),
+                core_13(words, "core-013", Some(&version)),
+            ] {
+                assert_eq!(face.name, format!("{name} [{version}]"));
+                assert_eq!(face.past.as_deref(), Some(version.as_str()));
+            }
+            // What the log and "Created by" call it.
+            let def = jackioh_engine::catalog::find_def(None, &id);
+            assert_eq!(
+                shown_name(&id, def, locale == Locale::ZhCn),
+                format!("{name} [{version}]")
+            );
+        }
+    }
+
+    #[test]
+    fn r9534001_the_past_card_line_stands_under_the_created_one() {
+        let (id, version) = past_of("core-013");
+        let line = |locale, id: &str| -> Vec<String> {
+            let badges = core_13(Words::new(locale), id, None).badges;
+            badges.into_iter().map(|badge| badge.words).collect()
+        };
+        let created = "Created: made during the game".to_string();
+        assert_eq!(line(Locale::En, "core-013"), vec![created.clone()]);
+        assert_eq!(
+            line(Locale::En, &id),
+            vec![created, format!("Past card: as it was in {version}")]
+        );
+        assert_eq!(
+            line(Locale::ZhCn, &id)[1],
+            format!("过去的牌：它在{version}时的样子")
+        );
     }
 
     #[test]

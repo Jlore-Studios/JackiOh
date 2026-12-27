@@ -444,6 +444,22 @@ describe("R8688000 a place-keyed Discover (FvH #113 Ball Knower) draws its optio
     });
   });
 
+  it("R9534000 an option that says its version prints it after its name, and a place says none", () => {
+    const [current, old] = UNITS;
+    const view = placeView();
+    renderPrompt({
+      ...view,
+      pending: pendingFor(
+        "discover",
+        [current, old].map((defId) => ({ key: `mode:${defId}`, label: nameOf(defId), defId, face: CATALOG[defId], ...(defId === old ? { past: "v0.6.7b" } : {}) })),
+        { prompt: "Discover a card" },
+      ),
+    });
+    expect(screen.getByTestId(`prompt-option-mode:${old}`)).toHaveAccessibleName(expect.stringContaining(`${nameOf(old)} [v0.6.7b]`));
+    expect(screen.getByTestId(`prompt-option-mode:${old}`).querySelector(".card-name")).toHaveTextContent(`${nameOf(old)} [v0.6.7b]`);
+    expect(screen.getByTestId(`prompt-option-mode:${current}`)).toHaveAccessibleName(expect.not.stringContaining("["));
+  });
+
   it("R8688000 picking a card answers with its place in the offer", () => {
     const onAction = vi.fn();
     renderPrompt(placeView(), onAction);

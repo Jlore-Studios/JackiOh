@@ -1,9 +1,10 @@
 //! SPEC §8.11 TG #40 Goetzmann Game Design (R1420, R2194000; §2.4, §5.1, R74, R97, R215, R380, R386, R387,
-//! R640, R766, R767000, R4154210).
-//! Core #59 add_random_from_catalog from shipped sets (R380, R1420), excluding own def (§5.1, R387), hidden
+//! R640, R766, R767000, R4154210, R9534003).
+//! Core #59 add_random_from_catalog from shipped sets (R380, R1420), past versions with the current cards
+//! (R3538002, R9534003), excluding own def and its past (§5.1, R387), hidden
 //! from opponent (R97, §2.4). Radiant is Radiant (R74). Quickdraw flag (R640). The declared `discount` (R386)
 //! is the add's `costMod` rider (R766: a price it has in that hand, never below (0), which a full hand's
-//! burn takes with it, R215; R4154210); `script_v0_6_6h` is kept for replays through v0.6.6h, when the card
+//! burn takes with it, R215; R4154210); `script_before_9534` keeps the pool with no past, and `script_v0_6_6h` is kept for replays through v0.6.6h, when the card
 //! cost what it printed (R767000).
 
 use jackioh_engine::effects::add_random_from_catalog;
@@ -11,8 +12,9 @@ use jackioh_engine::prelude::*;
 
 pub const ID: &str = "traininggrounds-040";
 
-/// `discounted`: whether the card added costs the declared `discount` less.
-fn design(radiant: bool, discounted: bool) -> Script {
+/// `discounted`: whether the card added costs the declared `discount` less. `past`: whether the pool holds
+/// the cards' past versions.
+fn design(radiant: bool, discounted: bool, past: bool) -> Script {
     Script {
         // R640: Quickdraw, the tag's rule, is this flag.
         static_flags: Some(StaticFlags {
@@ -21,6 +23,9 @@ fn design(radiant: bool, discounted: bool) -> Script {
         }),
         cry: Some(hook(move |ctx| {
             let mut args = json!({ "query": { "excludeDefId": ID }, "count": 1 });
+            if past {
+                args["query"]["past"] = json!("also");
+            }
             if radiant {
                 args["radiant"] = json!(true);
             }
@@ -35,8 +40,16 @@ fn design(radiant: bool, discounted: bool) -> Script {
 
 pub fn script() -> CardScripts {
     CardScripts {
-        base: design(false, true),
-        radiant: design(true, true),
+        base: design(false, true, true),
+        radiant: design(true, true, true),
+    }
+}
+
+/// R767000, R9534003: before #9534, current cards alone.
+pub fn script_before_9534() -> CardScripts {
+    CardScripts {
+        base: design(false, true, false),
+        radiant: design(true, true, false),
     }
 }
 
@@ -44,8 +57,8 @@ pub fn script() -> CardScripts {
 /// under it.
 pub fn script_v0_6_6h() -> CardScripts {
     CardScripts {
-        base: design(false, false),
-        radiant: design(true, false),
+        base: design(false, false, false),
+        radiant: design(true, false, false),
     }
 }
 
@@ -80,7 +93,7 @@ mod tests {
             for seed in ["tg40-a", "tg40-b", "tg40-c", "tg40-d", "tg40-e"] {
                 let mut s = board(seed, false);
                 let card = added(&mut s);
-                let def = catalog::def_of(None, &card.def_id);
+                let def = catalog::def_of(None, past_card_of(&card.def_id));
                 assert!(!def.token, "{seed}: {}", def.id);
                 assert!(set_ships(def.set), "{seed}: {} of a held set", def.id);
                 assert!(!card.radiant);
@@ -134,6 +147,38 @@ mod tests {
                 assert_eq!(card.cost_mod, -1, "{seed}: {}", card.def_id);
             }
         }
+    }
+
+    /// Whether some seed's design, on this face, adds a past version, and some other a current card.
+    fn adds_past_and_present(radiant: bool) -> (bool, bool) {
+        let (mut past, mut present) = (false, false);
+        for n in 0..60 {
+            let mut s = board(&format!("tg40-past-{n}"), radiant);
+            let card = added(&mut s);
+            assert_ne!(past_card_of(&card.def_id), DESIGN, "never itself, in any version");
+            assert_eq!((card.radiant, card.cost_mod), (radiant, -1), "{}", card.def_id);
+            if split_past_id(&card.def_id).is_some() {
+                past = true;
+            } else {
+                present = true;
+            }
+        }
+        (past, present)
+    }
+
+    #[test]
+    fn r9534003_the_card_added_comes_from_the_past_or_the_present() {
+        for radiant in [false, true] {
+            assert_eq!(adds_past_and_present(radiant), (true, true), "radiant {radiant}");
+        }
+    }
+
+    /// R767000: before #9534 it drew current cards alone.
+    #[test]
+    fn r9534003_the_script_kept_from_before_adds_no_past_version() {
+        crate::under_kept(DESIGN, super::script_before_9534(), || {
+            assert_eq!(adds_past_and_present(false), (false, true));
+        });
     }
 
     /// R767000: through v0.6.6h the card cost what it printed.

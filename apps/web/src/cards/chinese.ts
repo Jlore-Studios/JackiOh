@@ -21,7 +21,7 @@ import type { CardDef, CardType, KeywordKind, Rarity, Tag } from "@jackioh/share
 import { getLocale, isZhCn, type Locale } from "../i18n/i18n.ts";
 import { loadersByStem, type Loader } from "../patches/loaders.ts";
 import { FUSED_NAME_PREFIX } from "../wire/engineConfig.ts";
-import { identityOf } from "./fused.ts";
+import { identityOf, pastVersionOf, versionedName } from "./fused.ts";
 import { isGlitch } from "./glitch.ts";
 
 /** One card's entry: its name and both faces' texts, and its preview labels' templates (R280). */
@@ -186,7 +186,7 @@ function ingredientEntries(def: CardDef): { entry: ChineseEntry; radiant: boolea
 }
 
 /**
- * A fused definition's name in Chinese: the card it still is (R9157000), or a Fused token's (R9157001), "融合"
+ * A past version's or a fused definition's name in Chinese: the card it still is (R9534000, R9157000), or a Fused token's (R9157001), "融合"
  * and its tag's or type's word; undefined for any other definition, and one whose card has no entry.
  */
 function fusedNameOf(def: CardDef): string | undefined {
@@ -223,13 +223,14 @@ export function chineseDef(def: CardDef): CardDef {
 
 /**
  * R1301: the Chinese name of the card `defId` names: its entry's, or, given the definition, a fused
- * card's (`fusedNameOf`); else `english`, as given.
+ * card's (`fusedNameOf`); else `english`, as given. R9534000: a past version's ends with its version, `past` where the
+ * view hands it over under its card's own id.
  */
-export function chineseName(defId: string, english: string, def?: CardDef): string {
+export function chineseName(defId: string, english: string, def?: CardDef, past: string | null = pastVersionOf(defId)): string {
   if (isGlitch(defId)) return english;
-  const own = entryOf(defId);
-  if (own !== undefined) return own.name;
-  return (def === undefined ? undefined : fusedNameOf(def)) ?? english;
+  const own = entryOf(defId)?.name ?? (def === undefined ? undefined : fusedNameOf(def));
+  if (own === undefined) return english;
+  return past === null ? own : versionedName(own, past);
 }
 
 /**

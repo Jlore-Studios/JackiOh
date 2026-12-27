@@ -9,7 +9,7 @@
 //! A card is drawn in Chinese where the view says it is (`CardView.chinese`, R1301), whatever the reader's
 //! language, and for a reader who reads Chinese (R711000) every card is drawn from these tables.
 
-use jackioh_engine::catalog::identity_of;
+use jackioh_engine::catalog::{identity_of, past_card_of, past_version_of, versioned_name};
 use jackioh_engine::config::{FUSED_NAME_PREFIX, GLITCH_DEF_ID};
 use jackioh_engine::wire::{CardDef, CardType, Keyword, KeywordKind, Tag};
 
@@ -86,14 +86,15 @@ fn ingredient_entries(def: &CardDef) -> Option<Vec<(&'static ChineseRow, bool)>>
         .collect()
 }
 
-/// The Chinese name of a fused definition: the card it still is (R9157000), else a Fused token's word
-/// (R9157001: "Fused Felinor" is 融合 and the tag's or type's own word). `None` for a card with no entry.
-fn fused_name_of(def: &CardDef) -> Option<String> {
+/// The Chinese name of a definition with no entry of its own: a past version's is its card's (R9534000), a
+/// fused one's the card it still is (R9157000), else a Fused token's word (R9157001: "Fused Felinor" is 融合
+/// and the tag's or type's own word). `None` for any other card.
+fn borrowed_name_of(def: &CardDef) -> Option<String> {
+    if let Some(kept) = entry_of(past_card_of(identity_of(&def.id))) {
+        return Some(kept.name.to_string());
+    }
     if !is_fused(&def.id) {
         return None;
-    }
-    if let Some(kept) = entry_of(identity_of(&def.id)) {
-        return Some(kept.name.to_string());
     }
     let of = def.name.strip_prefix(FUSED_NAME_PREFIX)?;
     let word = match (of.parse::<Tag>(), of.parse::<CardType>()) {
@@ -106,7 +107,7 @@ fn fused_name_of(def: &CardDef) -> Option<String> {
 
 /// R1301: `def` with its name and both faces' texts in Chinese. A fused one's (R468) are its ingredients'
 /// joined as the engine joins the English (R469: one fused on its Radiant face puts that face in the base
-/// text too), its name `fused_name_of`. Any other with no entry, and Glitch, comes back as given.
+/// text too), its name `borrowed_name_of`. Any other with no entry, and Glitch, comes back as given.
 pub fn chinese_def(def: &CardDef) -> CardDef {
     if is_glitch(&def.id) {
         return def.clone();
@@ -118,7 +119,7 @@ pub fn chinese_def(def: &CardDef) -> CardDef {
         out.radiant.text = own.radiant.to_string();
         return out;
     }
-    if let Some(name) = fused_name_of(def) {
+    if let Some(name) = borrowed_name_of(def) {
         out.name = name;
     }
     let Some(parts) = ingredient_entries(def) else {
@@ -199,8 +200,8 @@ pub fn list_separator(words: Words) -> &'static str {
     if words.is_zh_cn() { "；" } else { "; " }
 }
 
-/// R1301: the Chinese name of the card `def_id` names: its entry's, or a fused card's (`fused_name_of`); else
-/// `english`, as given.
+/// R1301: the Chinese name of the card `def_id` names: its entry's, or a past or fused card's
+/// (`borrowed_name_of`); else `english`, as given.
 pub fn chinese_name(def_id: &str, english: &str, def: Option<&CardDef>) -> String {
     if is_glitch(def_id) {
         return english.to_string();
@@ -208,7 +209,8 @@ pub fn chinese_name(def_id: &str, english: &str, def: Option<&CardDef>) -> Strin
     if let Some(own) = entry_of(def_id) {
         return own.name.to_string();
     }
-    def.and_then(fused_name_of).unwrap_or_else(|| english.to_string())
+    def.and_then(borrowed_name_of)
+        .unwrap_or_else(|| english.to_string())
 }
 
 /// A card's printed name, else its def id; Glitch's, corrupted (`glitch.rs`).
@@ -219,13 +221,17 @@ pub fn english_name(def_id: &str, def: Option<&CardDef>) -> String {
     def.map_or_else(|| def_id.to_string(), |def| def.name.clone())
 }
 
-/// `english_name`, in Chinese where `chinese` (R1301, R711000).
+/// `english_name`, in Chinese where `chinese` (R1301, R711000), a past version's with its version (R9534000).
 pub fn shown_name(def_id: &str, def: Option<&CardDef>, chinese: bool) -> String {
     let english = english_name(def_id, def);
-    if chinese {
+    let name = if chinese {
         chinese_name(def_id, &english, def)
     } else {
         english
+    };
+    match past_version_of(def_id).filter(|_| def.is_some()) {
+        Some(version) => versioned_name(&name, version),
+        None => name,
     }
 }
 

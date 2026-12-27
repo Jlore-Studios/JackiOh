@@ -4394,6 +4394,12 @@ pub static KEPT_SCRIPTS: &[KeptScript] = &[
         "fragment:trigor-summons-the-next-one-only-if-it-is-the-first-trigor",
         crate::scripts::training_grounds::c025_trigor::script_before_first_death,
     ),
+    // #9534 (R767000, R9534003): Goetzmann Game Design's pool, before it held the cards' past versions.
+    (
+        c040_goetzmann_game_design::ID,
+        "fragment:goetzmann-game-design-draws-from-the-past",
+        c040_goetzmann_game_design::script_before_9534,
+    ),
 ];
 
 /// R9456000, R767000: the fragment since which six cards read a permanent's cost, not the price paid.

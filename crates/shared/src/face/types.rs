@@ -356,6 +356,11 @@ pub struct InPlay {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub maker: Option<String>,
+    /// R9534000: `PendingOption.past`, the version of a past card drawn under its card's own id; any other
+    /// past card's is in its id.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub past: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub marks: Option<Vec<CardMark>>,
@@ -731,6 +736,7 @@ pub enum StateBadgeKind {
     Dormant,
     Starship,
     Created,
+    Past,
     Evolved,
 }
 
@@ -886,6 +892,10 @@ pub struct FaceModel {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub created_by: Option<String>,
+    /// R9534000: the version a past card is, which `name` ends with; absent on a card that is up to date.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub past: Option<String>,
     pub loc: Option<i32>,
     /// R5558000: the card's complexity level by R1846000's code lines, live from complexity_of; None where it is None.
     pub complexity: Option<Complexity>,

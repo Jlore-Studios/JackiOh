@@ -251,6 +251,8 @@ type PickerItem = {
    * a past version under its card's id), which wins over the catalog's.
    */
   face?: CardDef;
+  /** R9534000: the version `face` comes from (`PendingOption.past`), which its name ends with. */
+  past?: string;
   radiant?: boolean;
   /** R1301: the option says the card is shown in Chinese (`PendingOption.chinese`). */
   chinese?: boolean;
@@ -521,6 +523,7 @@ function pickerForPending(
     }
     if (option.defId !== undefined) base.defId = option.defId;
     if (option.face !== undefined) base.face = option.face;
+    if (option.past !== undefined) base.past = option.past;
     // B5 E17, E18: a card the view lists nowhere (the opponent's hand, C #11) is drawn from the
     // option itself, Radiant and at its cost where the option says so.
     if (option.radiant === true) base.radiant = true;
@@ -1034,8 +1037,8 @@ function isFlagged(item: PickerItem): boolean {
 }
 
 /** A card option's name: the catalog's, or the Chinese table's for a Chinese card (R1301). */
-function nameOf(defId: string, info: { name: string; def?: CardDef }, chinese: boolean): string {
-  return chinese ? chineseName(defId, info.name, info.def) : info.name;
+function nameOf(defId: string, info: { name: string; def?: CardDef }, chinese: boolean, past?: string): string {
+  return chinese ? chineseName(defId, info.name, info.def, past) : info.name;
 }
 
 // A number option is a card back (R247), a code option its code (R1183005), and any other option that
@@ -1057,17 +1060,17 @@ function CardOption(props: {
 }) {
   // A language change rebuilds the face, as CardFace's labels redraw (R711000).
   const locale = useLocale();
-  const info = useOptionCardInfo(props.item.defId ?? "", props.item.radiant === true, props.item.face);
+  const info = useOptionCardInfo(props.item.defId ?? "", props.item.radiant === true, props.item.face, props.item.past);
   const fieldPower = useFieldPower(props.item.card?.instanceId);
   const copied = useCopiedDef(props.item.card);
   // faceModel reads the reader's language itself (R711000), so the face gets the raw flag.
   const flagged = isFlagged(props.item);
-  const name = props.item.defId === undefined ? props.item.label : nameOf(props.item.defId, info, drawnInChinese(flagged));
+  const { defId, card, price, past } = props.item;
+  const name = props.item.defId === undefined ? props.item.label : nameOf(props.item.defId, info, drawnInChinese(flagged), past);
   const radiant = props.item.radiant === true;
   const cost = props.item.cost;
   // #4511: the face (with its embiggen price) memoized on exactly the inputs it takes, as
   // `useLiveFace` does: a board re-render that leaves the options unchanged builds no face.
-  const { defId, card, price } = props.item;
   // `info` is a fresh object per render; it keeps one identity while its `def`/`name` do not change,
   // so an unchanged option never crosses again.
   const kept = useKept(info, sameFaceInfo);
@@ -1093,12 +1096,12 @@ function CardOption(props: {
                 radiant,
                 chinese: flagged,
                 ...(cost === undefined ? {} : { liveCost: cost }),
-                inPlay: {},
+                inPlay: past === undefined ? {} : { past },
               },
               locale,
             );
     return drawn === null || price === undefined ? drawn : pricedFace(drawn, price, card, kept.def);
-  }, [kept, card, fieldPower, copied, radiant, cost, flagged, price, defId, locale]);
+  }, [kept, card, fieldPower, copied, radiant, cost, flagged, price, defId, past, locale]);
   const caption = face === null ? undefined : props.item.caption;
   const pays = face === null || props.item.price === undefined ? undefined : priceLine(face);
   // R247: a number names no card here, so it is drawn on a card back and nothing opens it.
@@ -1204,11 +1207,11 @@ function ChoiceOption(props: { item: PickerItem; seed: string; pressed: boolean;
 }
 
 function ListOption(props: { item: PickerItem; pressed: boolean; readOnly?: boolean; onPick: () => void }) {
-  const info = useOptionCardInfo(props.item.defId ?? "", props.item.radiant === true, props.item.face);
+  const info = useOptionCardInfo(props.item.defId ?? "", props.item.radiant === true, props.item.face, props.item.past);
   const name =
     props.item.defId === undefined
       ? props.item.label
-      : `${nameOf(props.item.defId, info, drawnInChinese(isFlagged(props.item)))} — ${props.item.where ?? props.item.label}`;
+      : `${nameOf(props.item.defId, info, drawnInChinese(isFlagged(props.item)), props.item.past)} — ${props.item.where ?? props.item.label}`;
   return (
     <li>
       <button

@@ -1589,6 +1589,11 @@ pub struct PendingOption {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub face: Option<Box<CardDef>>,
+    /// R9534000: the version `face` comes from, where the option's key names it (a place-keyed offer's never,
+    /// R5239008).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub past: Option<String>,
 }
 
 /// R265, R266: the concurrent mulligan as one seat may see it.

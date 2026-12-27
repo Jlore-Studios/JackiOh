@@ -467,6 +467,17 @@ pub fn past_card_of(def_id: &str) -> &str {
     }
 }
 
+/// R9534000: the version of its card a past id is, a fused one's the card it still is (R9157000); `None` for
+/// a card that is up to date.
+pub fn past_version_of(def_id: &str) -> Option<&str> {
+    split_past_id(identity_of(def_id)).map(|(_, version)| version)
+}
+
+/// R9534000: a past version's name as the game prints it, its version after it: "Grog [v0.6.7b]".
+pub fn versioned_name(name: &str, version: &str) -> String {
+    format!("{name} [{version}]")
+}
+
 /// R3538002: the past ids of `def_id`'s card, oldest first (a past id lists earlier ones only).
 pub fn past_ids_of(def_id: &str) -> Vec<String> {
     let (card, version, past) = match split_past_id(def_id) {

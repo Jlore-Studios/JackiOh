@@ -72,11 +72,43 @@ export function fusedParts(id: string, defOf: DefOf, inside: ReadonlySet<string>
   return parts;
 }
 
+/** R3538002: the mark a past version's id carries before its version (`<card>@<version>`, `catalog.rs` `PAST_ID_MARK`). */
+const PAST_MARK = "@";
+
 /**
- * R9157000: the card `id` is: the one the others were fused into, walked through a fusion of fusions; itself for
- * a catalog card and for cards fused together (R9157001), which are no other card. The engine's `identity_of`.
+ * R9157000, R9534002: the card `id` is: the one the others were fused into, walked through a fusion of fusions, and
+ * the card a past version is of; itself for a catalog card and for cards fused together (R9157001), which are no
+ * other card.
  */
 export function identityOf(id: string): string {
+  return cardOfPast(keptOf(id));
+}
+
+/** R9534002: the card a past version's id is of; any other id, a fused one's included, as it is. */
+export function cardOfPast(id: string): string {
+  const mark = pastMarkAt(id);
+  return mark < 0 ? id : id.slice(0, mark);
+}
+
+/** Where a past version's id ends its card's and starts its version, -1 in any other. */
+function pastMarkAt(id: string): number {
+  return FUSED_HEAD.test(id) ? -1 : id.indexOf(PAST_MARK);
+}
+
+/** R9534000: the version of its card a past version is, a fused one's the card it still is; null for a current card. */
+export function pastVersionOf(id: string): string | null {
+  const kept = keptOf(id);
+  const mark = pastMarkAt(kept);
+  return mark < 0 ? null : kept.slice(mark + PAST_MARK.length);
+}
+
+/** R9534000: a past version's name, its version after it ("Grog [v0.6.7b]"), as the engine's `versioned_name` writes it. */
+export function versionedName(name: string, version: string): string {
+  return `${name} [${version}]`;
+}
+
+/** The ingredient the others were fused into, a past version's id kept whole. The engine's `identity_of`. */
+function keptOf(id: string): string {
   if (!FUSED_HEAD.test(id)) return id;
   const spelled = spelledIngredients(id);
   if (spelled === null) {
@@ -84,5 +116,5 @@ export function identityOf(id: string): string {
     return mark < 0 ? id : id.slice(mark + KEPT_MARK.length);
   }
   const kept = spelled.find((ingredient) => ingredient.endsWith(KEPT_MARK));
-  return kept === undefined ? id : identityOf(bareId(kept));
+  return kept === undefined ? id : keptOf(bareId(kept));
 }
