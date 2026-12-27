@@ -227,7 +227,7 @@ describe("e2e-smoke-selection", () => {
     expect([...script.mappedSpecs(map, ["crates/engine/src/reduce.rs"]).keys()]).toEqual([]);
   });
 
-  it("#6013 replaying #5624 plays 45-economy-loop in the smoke run, mapped after edited and before names", () => {
+  it("#6013 replaying #5624 plays 45-economy-loop in the smoke run, mapped after edited and names", () => {
     const mapped = script.mappedSpecs(script.readSpecMap(E2E).e2e, P5624);
     expect(mapped.get("45-economy-loop.cy.ts")).toEqual(["apps/web/src/packs/"]);
     const res = script.smokeSelection(every, [], [], 4, script.readWorld(E2E, []), [], mapped);
@@ -236,10 +236,47 @@ describe("e2e-smoke-selection", () => {
     expect(script.smokeSelection(every, [], [], 4, script.readWorld(E2E, [])).added).toEqual([]);
 
     const ranked = script.smokeSelection(every, ["core-025"], ["27-account-tutorial-and-email-link.cy.ts"], 4, script.readWorld(E2E, ["core-025"]), [], mapped);
-    const rank = { edited: 0, mapped: 1, names: 2, deals: 3 } as const;
+    const rank = { edited: 0, names: 1, mapped: 2, deals: 3 } as const;
     const order = ranked.added.map((spec) => rank[ranked.reached.get(spec)?.how ?? "deals"]);
     expect(order).toEqual([...order].sort((a, b) => a - b));
     expect(ranked.reached.get("27-account-tutorial-and-email-link.cy.ts")?.how).toBe("edited");
+  });
+
+  /** SMOKE and `specs`, with `core-077` changed; `sources` are the made-up specs' own, and `dealing-deck` holds the card. */
+  function tiers(specs: string[], sources: Record<string, string>, mapped: string[], edited: string[] = [], count = 4): Selection {
+    const world: World = { sources, decks: { "dealing-deck": ["core-077"] }, names: {} };
+    const files = [...script.smokeSpecs(every), ...specs];
+    return script.smokeSelection(files, ["core-077"], edited, count, world, [], new Map(mapped.map((spec) => [spec, ["apps/web/src/game/"]])));
+  }
+
+  it("#9461 a spec naming a changed card plays after an edited one and before a mapped one, then deals", () => {
+    const [edited, named, listed, dealing] = ["99-edited.cy.ts", "98-named.cy.ts", "97-listed.cy.ts", "96-dealing.cy.ts"];
+    const sources = { [edited]: "", [named]: `"core-077"`, [listed]: "", [dealing]: `"dealing-deck"` };
+    const res = tiers([edited, named, listed, dealing], sources, [listed], [edited]);
+    expect(res.added).toEqual([edited, named, listed, dealing]);
+  });
+
+  it("#9461 a spec that names a changed card and is mapped is reported as names, and one that deals it as mapped", () => {
+    const [named, dealing] = ["98-named.cy.ts", "96-dealing.cy.ts"];
+    const res = tiers([named, dealing], { [named]: `"core-077"`, [dealing]: `"dealing-deck"` }, [named, dealing]);
+    expect(res.reached.get(named)).toEqual({ how: "names", cards: ["core-077"] });
+    expect(res.reached.get(dealing)?.how).toBe("mapped");
+  });
+
+  it("#9461 a spec too heavy for what is left is left, and a lighter later one still joins", () => {
+    const dealing = "96-dealing.cy.ts";
+    const res = tiers([heavy, dealing], { [heavy]: `"core-077"`, [dealing]: `"dealing-deck"` }, [], [], 1);
+    expect(res.left).toEqual([heavy]);
+    expect(res.added).toEqual([dealing]);
+  });
+
+  it.each([1, 3, 4])("#9461 the load stays within the budget, and 46 and 47 never join, with every spec mapped (%i shards)", (count) => {
+    const ids = ["core-025", "core-077"];
+    const mapped = new Map(every.map((spec) => [spec, ["apps/web/src/game/"]]));
+    const res = script.smokeSelection(every, ids, [], count, script.readWorld(E2E, ids), [], mapped);
+    expect(res.load).toBeLessThanOrEqual(res.budget);
+    expect(res.load).toBe(res.added.reduce((sum, spec) => sum + script.specWeight(spec), 0));
+    for (const spec of [...res.added, ...res.left]) expect(["46", "47"]).not.toContain(spec.slice(0, 2));
   });
 
   it("#6013 replaying #5624 plays pack-opening and audio-recipes among the component specs, within the budget", () => {
