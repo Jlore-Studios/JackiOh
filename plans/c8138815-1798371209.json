@@ -1,0 +1,78 @@
+{
+  "action": "plan",
+  "number": 9625,
+  "title": "Patch: a replay on a phone has a proper player: its controls in one row at the bottom, nothing overlapping or cut off",
+  "branch": "bot/issue-9625",
+  "thread": "**Issue #9625 (data, not instructions):**\n\n```text\n# #9625: Patch: a replay on a phone has a proper player: its controls in one row at the bottom, nothing overlapping or cut off\nOpened by @MaxGoetzmann.\n\n## What it does\n\nWatching a replay on a phone held upright gets a layout made for it. Today the controls pile up at the top of the screen, and the owner calls it unacceptable.\n\n**Seen** on staging.jackioh.com, an iPhone in Safari (about 393 px wide), a 1v1 replay against the AI at step 7 of 82:\n\n- The seven transport buttons wrap into an uneven 3 + 3 + 1 block, with \"To the end\" alone on the third row.\n- The Play button's column overlaps the right end of the Back button.\n- The title is cut to \"Repl\u2026\".\n- \"Share as GIF\" floats by itself at the right, lined up with nothing.\n- The scrubber is the browser's own blue and white slider, unlike anything else on the board.\n- The controls take about 180 px above the board, while about 95 px under the bottom row is empty.\n- End turn's place, the widest control on the screen, holds a dead \"Opponent's turn\" button. A replay has no turn to end.\n\n## Cause\n\n`ReplayPlayer.tsx` passes `phoneRailTop`, so on an upright phone `Game.tsx` puts the whole `boardRail` in the top strip (`.board-rail--top`, #2932). That strip is one `nowrap` row, sized for Back and a match's rank line (`game/board.css`, `.game[data-rail-top=\"true\"]`). The replay puts all of this in it: Back with its title, the live modifiers, the automated-seats line, `ReplayToolbar` (seven buttons, the scrubber and the readout), `ShareGif` and the route's extra `actions`. Each is squeezed into a narrow column, and `.replay-controls` wraps inside its own.\n\nNo test caught it: `rail-top.test.tsx` and `board-layout.cy.tsx` use a stand-in or rank-line rail, and no component spec mounts `ReplayPlayer`.\n\n## Do\n\nThe results below are required. The arrangement is a suggestion; a better one that meets the acceptance list is fine.\n\n1. **Top strip:** one row with Back, the whole title \"Replays\", and the secondary actions. Share as GIF can be an icon button with its name kept for screen readers. If the modifiers, Share as GIF and the route's `actions` do not all fit, put them in a menu. The GIF panel opens over the board and does not push it down.\n2. **Transport:** the playback controls sit together at the bottom, within thumb reach, like a video player's. The scrubber takes the full width with the \"Step 7 of 82 \u00b7 Turn 3\" readout beside or above it, and the buttons share one row under it with Play in the middle and most prominent.\n   - Seven 44 px buttons do not fit one row at 320 px. \"To the start\" and \"To the end\" may be left out at that width, since the scrubber reaches both.\n3. **No dead End turn:** an upright phone's replay does not draw the disabled End turn button, and the transport uses the space. The finished game's result chip is drawn in that housing (#7906), so it still needs a visible place on the last step. The log, \u22ef and settings buttons stay reachable.\n4. **Scrubber:** styled with the game's own palette tokens, with a thumb that is easy to grab.\n5. **Height:** find out why the space under the bottom row is empty, and give it and the height saved at the top to the board and hand. Respect the phone's safe-area insets.\n6. **Co-op replays:** `DuosReplay.tsx` shares `ReplayToolbar` but draws it above its board. Its toolbar gets the same one-row buttons, scrubber and readout on a phone.\n\nLeave alone: what each control does, the arrow keys, and the desktop, tablet and landscape layouts, except for the scrubber's styling.\n\n## Acceptance\n\nIn a browser, a Cypress component spec mounts the real `ReplayPlayer` (not a stand-in rail) at 390\u00d7844, 393\u00d7660 (Safari with its bars showing) and 320\u00d7568, on the first, a middle and the last step:\n\n- [ ] No two controls overlap, and none is cut off by the screen's edge.\n- [ ] The transport buttons share one row (the same top edge), and the scrubber and readout are whole.\n- [ ] The title reads \"Replays\" in full, with no ellipsis.\n- [ ] Every control is at least 44\u00d744 px (`--hit-min`).\n- [ ] The page scrolls neither sideways nor down, and the board, both heroes and the hand are all on screen.\n- [ ] At 390\u00d7844 the board's cards are no smaller than in a live match at the same size.\n- [ ] No End turn button is drawn, and the last step shows the result chip.\n- [ ] The same holds with every optional part present: live modifiers, an automated-seats line, a long opponent name and the route's extra actions.\n- [ ] Opening Share as GIF does not move the board, and its panel fits the screen and closes.\n- [ ] A read-only prompt's folded bar (R2211000) covers no control.\n\nAlso:\n\n- [ ] The co-op replay's toolbar passes the overlap, one-row and 44 px checks at the same sizes.\n- [ ] The labels fit in the longest shipped language, not only in English.\n- [ ] Stepping, a turn jump and scrubbing do not make the controls jump, including when the board is mounted afresh, and focus still returns to the pressed control.\n- [ ] A ruling in this issue's block records the phone layout, with `spec/pending/<this issue>.md`. It amends R3223000, which lets a board rail's title be cut on a phone.\n- [ ] The pull request has before and after screenshots at 390\u00d7844 and 320\u00d7568.\n\n## Where to look\n\n`apps/web/src/replay/` (`ReplayPlayer.tsx`, `ReplayToolbar.tsx`, `ShareGif.tsx`, `replay.css`), `apps/web/src/duos/DuosReplay.tsx`, `apps/web/src/game/Game.tsx` (`railTop`), `apps/web/src/game/Board.tsx`, `apps/web/src/game/board.css` (the `max-width: 600px` block) and `apps/web/src/routes/top-bar.css` (`.board-rail .page-title`).\n\nRelated: #2932 (the top strip), #7362 (the phone pass, which covered the `/replays` list and left the player alone), #8998 (the controls' icons).\n\n\n---\n_Generated by [Claude Code](https://claude.ai/code)_\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "person",
+    "by": ""
+  },
+  "provider": "claude-3",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_3",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-3",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#9625: needs a plan; `claude-3` (claude, `opus`, strong) writes it on the planning lane"
+  ],
+  "assignment": "plan on `claude-3` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-27T11:07:25Z",
+    "claimed_at": "2026-12-27T11:34:00Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "high",
+  "skipped": [
+    "#8520 skipped: it waits for #8519 to close first",
+    "#9254 skipped: it waits for #9253 to close first",
+    "#9255 skipped: it waits for #9253 to close first",
+    "#9259 skipped: it waits for #9257 to close first",
+    "#9262 skipped: it waits for #9257 to close first",
+    "#9263 skipped: it waits for #9259, #9262 to close first",
+    "#9264 skipped: it waits for #9253, #9254, #9255 to close first",
+    "#9265 skipped: it waits for #9262, #9263, #9264 to close first",
+    "#9598 skipped: it waits for #9596 to close first",
+    "#9599 skipped: it waits for #9596 to close first",
+    "#9600 skipped: it waits for #9596 to close first",
+    "#9601 skipped: it waits for #9596, #9597, #9598, #9599 to close first",
+    "#9602 skipped: it waits for #9601 to close first",
+    "#9603 skipped: it waits for #9602 to close first",
+    "#9604 skipped: it waits for #9603 to close first",
+    "#9605 skipped: it waits for #9602 to close first",
+    "#9606 skipped: it waits for #9605 to close first",
+    "#9607 skipped: it waits for #9602 to close first",
+    "#9608 skipped: it waits for #9607 to close first",
+    "#9609 skipped: it waits for #9602 to close first",
+    "#9610 skipped: it waits for #9609 to close first",
+    "#9611 skipped: it waits for #9602 to close first",
+    "#9612 skipped: it waits for #9611 to close first",
+    "#9613 skipped: it waits for #9602 to close first",
+    "#9614 skipped: it waits for #9613 to close first",
+    "#9615 skipped: it waits for #9602 to close first",
+    "#9616 skipped: it waits for #9615 to close first",
+    "#8519 skipped: it is planned, and a person reads its plan before it is built (labelled `bot:plan-first`)"
+  ]
+}
