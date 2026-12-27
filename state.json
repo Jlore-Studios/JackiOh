@@ -37468,6 +37468,13 @@
     "9572": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-27T12:59:48Z",
+        "difficulty": "hard",
+        "provider": "claude-3",
+        "tier": "strong",
+        "why": "Line 2 (the AI): the change alters the practice AI's beam search and evaluation in crates/ai/src/ (search.rs, simulate.rs, evaluate.rs, price_auras.rs)"
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
