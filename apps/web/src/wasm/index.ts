@@ -553,6 +553,11 @@ export function assaultDaySeed(date: string): string {
   return call("assaultDaySeed", () => parsed<string>(normal.assault_day_seed(json(date))));
 }
 
+/** R9498000: the Monday of the week `date` is in, the date the mode deals today; throws if invalid. */
+export function assaultWeekStart(date: string): string {
+  return call("assaultWeekStart", () => parsed<string>(normal.assault_week_start(json(date))));
+}
+
 /** The set's cards by tag + assault.json. */
 export function assaultCatalogContent(catalog: CardDefs): AssaultContent {
   return call("assaultCatalogContent", () =>

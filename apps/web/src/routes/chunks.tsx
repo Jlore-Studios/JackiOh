@@ -54,7 +54,7 @@ export const routeChunks = {
   // #2705: the Dungeon run and its stats, played offline on the engine in the browser.
   dungeon: routeChunk(() => import("../dungeon/DungeonPage.tsx")),
   dungeonStats: routeChunk(() => import("../dungeon/DungeonStatsPage.tsx")),
-  // #4581: the daily Infinite Assault, played offline on the engine in the browser.
+  // #4581: the weekly Infinite Assault, played offline on the engine in the browser.
   assault: routeChunk(() => import("../assault/AssaultPage.tsx")),
   // #8360: the Puzzles hub and its screens, played on the engine in the browser.
   puzzles: routeChunk(() => import("../puzzles/PuzzlesPage.tsx")),
