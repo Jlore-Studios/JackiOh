@@ -829,6 +829,9 @@ pub struct StaticFlags {
     /// R9652003 (S+ #80): reads `starship::launch_count`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub counts_launches: Option<bool>,
+    /// R9686002 (VG #195): reads `play_rules::units_summoned_this_turn`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub counts_summons: Option<bool>,
     /// R3550004: "The first N damage allies would take per turn is nullified", N the declared `pool`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub damage_pool: Option<i32>,

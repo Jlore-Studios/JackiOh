@@ -49,7 +49,7 @@ grades). A line is an outcome, not one number the card declares, and most lines 
 | stinkyscapeplus-142 | Call to Chaos (Mindustrial-Swarm Edition) | 0, 2, twice, two, 3, three |
 | felinorsvshumans-100 | Call to Chaos (Felinors vs. Humans Edition) | three |
 | stinkyscapeplusplus-042 | 5 Year Plan | five, 1, 2, 3 |
-| vainglorious-191 | Vain Crystal | 50, 40, 2, 5, 7, 4, 10, 6, 14, 8, 20, twice, 12, 28, 16 |
+| vainglorious-191 | Vain Crystal | 50, 4, 8, 6, 14, 20, twice, 16, 12, 28, 40 |
 | vainglorious-192 | Call to Chaos (Vain Edition) | 50, 14, 25, 2, 0, 3 |
 | vainglorious-193 | Call to Chaos (Glorious Edition) | 0, 2, 5, 10, 3 |
 
@@ -124,7 +124,7 @@ Nerf can say which way to move it (R902).
 | meditativeplus-021 | Harmony Spirit | 3 |
 | stinkyscape-004-5 | 1v1 Final Destination | 1 |
 | stinkyscape-046 | Circadian Halfcycler | 3 |
-| stinkyscape-116 | Megabase | 10, 15, 30, 10000 |
+| stinkyscape-116 | Megabase | 10, 20, 40, 10000 |
 | traininggrounds-034 | Dino-size | 10, 20 |
 | vainglorious-190 | Deal with the Devil | 1 |
 

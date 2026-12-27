@@ -110,7 +110,9 @@ mutable static. Two things hold it:
 
 Every random draw goes through `Rng` (`rng.rs`, seeded, its cursor in the state), in the same order
 on every run. Every player choice is a `PendingChoice` in the state. The only statics are the
-catalog and the script registry, each a `OnceLock` set once by `jackioh_cards::register_all()`
+catalog and the script registry, each a `OnceLock` set once by `jackioh_cards::register_all()`, and the
+registry holds one more for each card, filled with its script the first time anything reads it (R9647001):
+a card file's `script()` is a pure function that reads neither the registry nor the catalog, so when it runs changes nothing
 (with where the older shipped catalogs are found, `register_shipped`, R767000, where a card's past
 versions are found, `register_past_versions`, R3538002, with each version's kept card lists, R5558000, and the card metrics
 compiled beside the catalog, `register_card_metrics`, R1846000, the extra-turn cards the AI prices

@@ -1,8 +1,9 @@
-//! SPEC §8.16 VG #212 Boosting Session (R7771000, R7771001, R7771005, R9131004, R767000).
+//! SPEC §8.16 VG #212 Boosting Session (R7771000, R7771001, R7771005, R9131004, R9686003, R767000).
 //! A ranked Field Spell (#209's helpers) holding the played rank's memory: a card either player
-//! plays ranked lower than their own last played card (Radiant: lower or equal) is made Radiant (`ranks.rs`,
-//! R9131004), and its last line shows both last ranks (`preview`, as M #40 Feng Shui's elements).
-//! `script_before_9131` judges its controller's plays alone and shows none.
+//! plays whose unboosted rank is lower than their own last played card's BOOSTED one (Radiant: lower or
+//! equal; R9686003) is made Radiant (`ranks.rs`, R9131004), and its last line shows both last ranks
+//! (`preview`, as M #40 Feng Shui's elements). Since #9686 its base face BOOSTs 2 ranks; `script_before_9686`
+//! BOOSTs 1. `script_before_9131` judges its controller's plays alone and shows none.
 
 use jackioh_engine::prelude::*;
 
@@ -13,6 +14,8 @@ pub const ID: &str = "vainglorious-212";
 /// The two "last rank" preview labels, exact substrings of its last line (R280).
 const YOUR_LAST: &str = "Your last rank";
 const THEIR_LAST: &str = "your opponent's last rank";
+/// R9686003.
+const BASE_BOOST: i32 = 2;
 const NO_RANK_SHOWN: &str = "—";
 
 /// R9131004: both players' plays remembered.
@@ -50,17 +53,24 @@ fn preview() -> PreviewHook {
     })
 }
 
-fn face(radiant: bool) -> Script {
+fn face(text: RankText, radiant: bool) -> Script {
     Script {
         preview: Some(preview()),
-        ..ranked(remembers(boosted(radiant), radiant))
+        ..ranked(remembers(text, radiant))
     }
 }
 
 pub fn script() -> CardScripts {
     CardScripts {
-        base: face(false),
-        radiant: face(true),
+        base: face(RankText { boost: BASE_BOOST, ..boosted(false) }, false),
+        radiant: face(boosted(true), true),
+    }
+}
+
+pub fn script_before_9686() -> CardScripts {
+    CardScripts {
+        base: face(boosted(false), false),
+        radiant: face(boosted(true), true),
     }
 }
 
@@ -113,14 +123,14 @@ pub(crate) mod tests {
     #[test]
     fn r7771005_a_card_ranked_lower_than_the_last_played_is_made_radiant() {
         assert!(second_is_radiant(ID, false, 3));
-        assert!(!second_is_radiant(ID, false, 5), "equal: not on the base face");
-        assert!(!second_is_radiant(ID, false, 7));
+        assert!(!second_is_radiant(ID, false, 7), "equal to the BOOSTED 7: not on the base face");
+        assert!(!second_is_radiant(ID, false, 8));
     }
 
     #[test]
     fn r7771005_radiant_makes_lower_or_equal_radiant() {
-        assert!(second_is_radiant(ID, true, 5));
-        assert!(!second_is_radiant(ID, true, 7));
+        assert!(second_is_radiant(ID, true, 8));
+        assert!(!second_is_radiant(ID, true, 9));
     }
 
     #[test]
@@ -163,10 +173,36 @@ pub(crate) mod tests {
         });
     }
 
+    /// p1 plays `first` at rank 5, then a card of rank `second`: is that one Radiant?
+    fn after(first: &str, radiant: bool, second: i32) -> bool {
+        let mut s = scenario(json!({
+            "seed": "boosted-memory",
+            "p1": { "backrow": [{ "def": ID, "faceUp": true, "radiant": radiant }], "hand": [first, SECOND], "library": filler(4), "mana": 10 },
+            "p2": { "library": filler(4) },
+        }));
+        s.state_mut().players[P1].auto_end_turn = Some(false);
+        for (id, rank) in s.hand(P1).into_iter().map(|card| card.id).zip([5, second]) {
+            s.card_mut(&id).rank = Some(rank);
+        }
+        s.play(first, json!({}));
+        s.play(SECOND, json!({}));
+        s.card(SECOND).radiant
+    }
+
+    const SPELL: &str = "stand-in (0) Spell";
+
+    /// The issue's own numbers: a rank-5 Unit is remembered at 7 (Radiant 8), a rank-5 Spell at 5.
     #[test]
-    fn r7771001_its_controllers_units_are_boosted_one_rank_and_three_radiant() {
-        assert_eq!((RANK_BOOST.base, RANK_BOOST.radiant), (1, 3));
-        for (radiant, boost) in [(false, RANK_BOOST.base), (true, RANK_BOOST.radiant)] {
+    fn r9686003_a_unit_is_remembered_boosted_and_a_spell_as_it_is() {
+        assert_eq!([4, 6, 7].map(|rank| after(FIRST, false, rank)), [true, true, false]);
+        assert_eq!([4, 5].map(|rank| after(SPELL, false, rank)), [true, false]);
+        assert_eq!([7, 8, 9].map(|rank| after(FIRST, true, rank)), [true, true, false]);
+        assert_eq!([5, 6].map(|rank| after(SPELL, true, rank)), [true, false]);
+    }
+
+    #[test]
+    fn r7771001_r9686003_its_controllers_units_are_boosted_two_ranks_and_three_radiant() {
+        for (radiant, boost) in [(false, BASE_BOOST), (true, RANK_BOOST.radiant)] {
             let mut s = ranked_board(ID, radiant);
             let mine = s.unit_at(P1, 1).id;
             let theirs = s.unit_at(P2, 1).id;

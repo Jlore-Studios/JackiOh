@@ -1,9 +1,10 @@
-//! SPEC §8.14 FvH #29 Book of Legends (R60, R5382004, R8341006).
+//! SPEC §8.14 FvH #29 Book of Legends (R60, R5382004, R8341006, R9686000, R767000).
 //! S #124's add of `cards` (R386) from the Acclaimed tag: any type, tokens left out (§5.1, so M #49.1 is not
 //! in it), from the sets that ship (R380), one cast's draws different while `UNIQUE_RANDOM_DRAWS` holds
 //! (R3563000). Both faces add Radiant cards. A full hand burns the rest (§2.4).
-//! R8341006: since #8341 the base face's cards carry an `overload` enchantment, paid as each is played;
-//! R767000 keeps them without.
+//! Since #9686 each card added is Bound for `bind` turns (R9686000). `script_before_9686` keeps the `overload`
+//! enchantment the base face's cards carried, paid as each is played (R8341006), `script_before_balance_vi`
+//! neither.
 
 use jackioh_engine::prelude::*;
 use jackioh_engine::wire::Enchantment;
@@ -14,10 +15,21 @@ fn acclaimed() -> CatalogQueryArgs {
     json_as(json!({ "tags": ["Acclaimed"] }))
 }
 
-fn book(overload: bool) -> Script {
+#[derive(Clone, Copy)]
+enum Rider {
+    Nothing,
+    Overload,
+    Bind,
+}
+
+fn book(rider: Rider) -> Script {
     Script {
         cry: Some(hook(move |ctx| {
-            let enchantments = overload.then(|| vec![Enchantment::Overload { amount: param(&*ctx, "overload") }]);
+            let enchantments = match rider {
+                Rider::Nothing => None,
+                Rider::Overload => Some(vec![Enchantment::Overload { amount: param(&*ctx, "overload") }]),
+                Rider::Bind => Some(vec![Enchantment::Bind { turns: param(&*ctx, "bind") }]),
+            };
             vec![add_random_from_catalog(AddRandomFromCatalogArgs {
                 query: Some(acclaimed()),
                 count: Some(param(&*ctx, "cards")),
@@ -32,21 +44,29 @@ fn book(overload: bool) -> Script {
 
 pub fn script() -> CardScripts {
     CardScripts {
-        base: book(true),
-        radiant: book(false),
+        base: book(Rider::Bind),
+        radiant: book(Rider::Bind),
+    }
+}
+
+pub fn script_before_9686() -> CardScripts {
+    CardScripts {
+        base: book(Rider::Overload),
+        radiant: book(Rider::Nothing),
     }
 }
 
 pub fn script_before_balance_vi() -> CardScripts {
     CardScripts {
-        base: book(false),
-        radiant: book(false),
+        base: book(Rider::Nothing),
+        radiant: book(Rider::Nothing),
     }
 }
 
 #[cfg(test)]
 mod tests {
-    use super::{ID, script_before_balance_vi};
+    use super::{ID, script_before_9686, script_before_balance_vi};
+    use jackioh_engine::bind::bound_turns;
     use crate::testing::*;
     use jackioh_engine::play_choices::NO_OVERLOAD_KEY;
     use jackioh_engine::wire::Enchantment;
@@ -109,8 +129,43 @@ mod tests {
         def.tags.contains(&Tag::Acclaimed) && !def.is_token()
     }
 
+    const BIND: i32 = 2;
+
+    /// Every card it adds is Bound, and is playable on its controller's second turn after (R9686000, R9686001).
+    fn binds_what_it_adds(radiant: bool, cards: usize) {
+        let mut s = holding(radiant, "legends-bind", 1);
+        s.play(ID, json!({}));
+        let added = added_cards(&s);
+        assert_eq!(added.len(), cards);
+        for left in [Some(BIND), Some(BIND - 1), None] {
+            for card in &added {
+                assert_eq!(bound_turns(s.card(&card.id)), left, "{}", card.def_id);
+            }
+            crate::next_turn_of(&mut s, P1);
+        }
+    }
+
+    fn before_9686<T>(run: impl FnOnce() -> T) -> T {
+        crate::under_kept_as(
+            ID,
+            script_before_9686(),
+            |def| {
+                def.params = Some(json_as(json!([
+                    { "key": "cards", "base": 1, "radiant": 2, "better": "up", "step": 1, "min": 1 },
+                    { "key": "overload", "base": 1, "radiant": 1, "better": "down", "step": 1, "min": 1, "tunedOn": "base" },
+                ])));
+            },
+            run,
+        )
+    }
+
     mod base {
         use super::*;
+
+        #[test]
+        fn r9686000_the_card_it_adds_is_bound_for_2_turns() {
+            binds_what_it_adds(false, 1);
+        }
 
         #[test]
         fn r60_adds_one_random_radiant_acclaimed_card_never_a_token() {
@@ -131,12 +186,14 @@ mod tests {
         }
 
         #[test]
-        fn r8341006_the_card_it_adds_carries_overload_1() {
-            let mut s = holding(false, "legends-overload", 1);
-            s.play(ID, json!({}));
-            let added = added_cards(&s);
-            assert_eq!(added.len(), 1);
-            assert_eq!(added[0].enchantments, Some(vec![OVERLOAD_1]));
+        fn r8341006_r767000_the_card_it_added_before_9686_carries_overload_1() {
+            before_9686(|| {
+                let mut s = holding(false, "legends-overload", 1);
+                s.play(ID, json!({}));
+                let added = added_cards(&s);
+                assert_eq!(added.len(), 1);
+                assert_eq!(added[0].enchantments, Some(vec![OVERLOAD_1]));
+            });
         }
 
         #[test]
@@ -152,15 +209,15 @@ mod tests {
         }
 
         #[test]
-        fn r8341006_declares_overload_1_with_a_floor_of_1() {
+        fn r9686000_declares_bind_2_with_a_floor_of_1() {
             crate::register_all();
-            let overload = crate::card_def(ID)
+            let bind = crate::card_def(ID)
                 .params
                 .iter()
                 .flatten()
-                .find(|param| param.key == "overload")
-                .map(|param| (param.base, param.min));
-            assert_eq!(overload, Some((1, Some(1))));
+                .find(|param| param.key == "bind")
+                .map(|param| (param.base, param.radiant, param.min));
+            assert_eq!(bind, Some((BIND, BIND, Some(1))));
         }
 
         #[test]
@@ -187,7 +244,12 @@ mod tests {
         use super::*;
 
         #[test]
-        fn r3563000_r8341006_adds_two_different_radiant_acclaimed_cards_with_no_overload() {
+        fn r9686000_the_cards_it_adds_are_bound_for_2_turns() {
+            binds_what_it_adds(true, 2);
+        }
+
+        #[test]
+        fn r3563000_adds_two_different_radiant_acclaimed_cards() {
             for n in 0..6 {
                 let mut s = holding(true, &format!("legends-radiant-{n}"), 1);
                 s.play(ID, json!({}));
@@ -196,7 +258,6 @@ mod tests {
                 let different: IndexSet<&String> = added.iter().map(|(def_id, _)| def_id).collect();
                 assert_eq!(different.len(), 2, "{added:?}");
                 assert!(added.iter().all(|(def_id, radiant)| *radiant && acclaimed_card(def_id)), "{added:?}");
-                assert!(added_cards(&s).iter().all(|card| card.enchantments.is_none()));
             }
         }
 

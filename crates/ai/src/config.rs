@@ -283,10 +283,10 @@ pub struct AiSearch {
     /// Test-pinned: a When launched on each face; #6879: each such card is here or in `LAUNCH_DEATH_WAIVED`.
     pub launch_death_def_ids: &'static [&'static str],
     /// R5419001: how many children of a `discount_lines` line whose step answered the seat's own prompt of a
-    /// listed card (the prompt's `resume.def_id`) the beam keeps past its width at each depth, best first,
-    /// beside `discount_lines`' own, so each pick of Half-True Craft a Card's Discovers (3 × 3 on its base
-    /// face) reaches the play of the card it makes; the end-of-turn score still judges it. An unlisted
-    /// card's answer is a step like any other (#5651).
+    /// listed card (the identity of the prompt's `resume.def_id`, R9157000) the beam keeps past its width at
+    /// each depth, best first, beside `discount_lines`' own, so each pick of Half-True Craft a Card's Discovers
+    /// (3 × 3 on its base face) reaches the play of the card it makes; the end-of-turn score still judges it.
+    /// An unlisted card's answer is a step like any other (#5651).
     pub discount_answer_lines: i32,
     /// R5858000: how many lines that cast a `clear_def_ids` card the beam keeps past its width per depth,
     /// best first: a random board clear reads poorly one step in, and what it buys shows only later.
@@ -725,7 +725,6 @@ pub const ACTIVATION_LINE_WAIVED: &[(&str, &str)] = &[
         "Hard plays it: sweep-2026-12-08.md pass 2, 19 plays in 62 playable turns",
     ),
     ("classic-081", CLEARED_2026_10_07),
-    ("classic-084", CLEARED_2026_10_07),
     (
         "classicplus-007",
         "unjudged: its Activate came in #1724 (2026-10-23), after its last sweep (sweep-2026-10-07.md), so no sweep flag lists it yet",
@@ -2286,6 +2285,10 @@ const _: () = assert!(AI_AURA_PLAYS >= 1);
 /// R9125000: the share of an unseen hand a price rule limited by type, cost or origin is read to reach.
 pub const AI_LIMITED_PRICE_SHARE: f64 = 0.5;
 const _: () = assert!(AI_LIMITED_PRICE_SHARE >= 0.0 && AI_LIMITED_PRICE_SHARE <= 1.0);
+
+/// R9686000: the share of its worth an own hand card loses for each turn it is still Bound, never below 0.
+pub const AI_BOUND_TURN_DISCOUNT: f64 = 0.2;
+const _: () = assert!(AI_BOUND_TURN_DISCOUNT > 0.0 && AI_BOUND_TURN_DISCOUNT < 1.0);
 const _: () = assert!(AI_EVAL.price_aura >= 0.0 && AI_EVAL.waiting_discount >= 0.0);
 
 /// R5353000 (issue #5353): the most plays a coming turn is read to make, which Locks on its empty unit
@@ -2638,7 +2641,6 @@ pub const CLEAR_WAIVED: &[(&str, &str)] = &[
     ("felinorsvshumans-100", CLEAR_UNLISTED),
     ("felinorsvshumans-114", CLEAR_NO_REMOVAL),
     ("felinorsvshumans-123", CLEAR_NO_REMOVAL),
-    ("felinorsvshumans-154", CLEAR_NO_REMOVAL),
     ("felinorsvshumans-169", CLEAR_UNLISTED),
     ("felinorsvshumans-187", CLEAR_NO_REMOVAL),
     ("felinorsvshumans-188", LISTING_CANDIDATE),

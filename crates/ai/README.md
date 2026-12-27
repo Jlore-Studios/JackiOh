@@ -1203,6 +1203,9 @@ its text needs nothing; a card's own AI reading goes in one of these, each with 
   `AI_HELD_WHILE_DOOMED`, `AI_HELD_UNSUPPORTED`) for one it should keep back, or
   `AI_DETERMINIZE.exclude_def_ids` for one no hidden slot may sample. For example, a Vainglorious Activate
   card lands with `("vainglorious-019", "unjudged: #5865, no sweep yet")` in `ACTIVATION_LINE_WAIVED`.
+  A list names a card by what it is (`identity_of`, R9157000): a listed card with something fused into it is
+  still listed, and so is its prompt, while a Fused token made of one is not. A scan
+  (`crates/scans/tests/acceptance.rs`, R9455000) fails a list or a named constant asked a raw `def_id`.
 - A keyword's worth, in `KeywordWeights` (`AI_EVAL.keyword`, with `GREEDY_EVAL`'s 0 and its pin), and its
   reading in `evaluate.rs`'s `unit_worth`, `face_worth` or the combat reads, as Crit's (R5865500,
   `crits.rs`).

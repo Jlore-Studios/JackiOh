@@ -1772,7 +1772,8 @@ strings go in and out; the state is an opaque JSON object the client hands back 
   `wasm32-unknown-unknown` target and downloads the pinned `wasm-bindgen` CLI only when they are
   missing, and cargo rebuilds only what changed. The package's `pre` scripts run it, so `dev`,
   `build`, `build:e2e` and `test` always load a fresh module.
-- `src/wasm/index.ts` is the module's only caller. `main.tsx` starts `loadWasm()` at boot, and its
+- `src/wasm/index.ts` is the module's only caller. `main.tsx` starts `loadWasm()` at boot (on `/` a little later,
+  When `/` loads it, below), and its
   `EngineGate` holds every screen that calls the engine until it resolves (#778; a puzzle's board waits
   in `puzzles/LazyPuzzleBoard.tsx` instead, R9337000; the deck builder
   calls the validator synchronously), the practice worker awaits it before its first message, and
@@ -1790,7 +1791,7 @@ strings go in and out; the state is an opaque JSON object the client hands back 
   version's offered cards, `wire/generated/cosmeticOffers.ts`) load in the same step from a chunk of their
   own (#4714, `loadCosmeticOffers` in `cards/versions.ts`, whose offer queries throw before they are in): the
   shop's route chunk and the ownership read (`cards/ownedFullArt.ts`) await them too, and a unit test that
-  imports `cards/versions.ts` has them installed. `main.tsx` starts the module's download at boot on every route with a low Fetch Priority
+  imports `cards/versions.ts` has them installed. `main.tsx` starts the module's download at boot on every route but `/` with a low Fetch Priority
   (`startWasmLoad`), so the route's own chunks come first; a screen that awaits the engine shares that one
   download and never fetches it again. The download fails with no headers in `ENGINE_DOWNLOAD_TIMEOUT_MS`,
   or if body and compile are not done `ENGINE_LOAD_TIMEOUT_MS` after its start (R9520000): no idle wait here,
@@ -1802,6 +1803,18 @@ strings go in and out; the state is an opaque JSON object the client hands back 
   before they land is skipped silently, and a unit test that imports `sfxLoader.ts` has them installed. The
   flavour sidecar loads in a chunk beside the module too (#4435, `src/cards/flavour.ts`): no screen
   waits for it, and an inspect view opened before it arrives gains its line when it does.
+- When `/` loads it (R9647000, `src/wasm/engineStart.ts`; `/zh-cn` is the same screen). The boot turns on two holds
+  (`src/wasm/bootHold.ts`), which are off on every other route, in unit tests and in the practice worker:
+
+  | File | Starts on `/` at the first of |
+  |---|---|
+  | The engine's module and the scene tables | painted and idle (the `load` event, two frames, then `requestIdleCallback` within `ENGINE_IDLE_TIMEOUT_MS`, or `ENGINE_IDLE_FALLBACK_MS` where a browser has none); a press or key anywhere, or a pointer or focus on a link or button; leaving `/`; anything that calls `loadWasm()` |
+  | The sound tables | the first gesture (the audio engine's `unlock()`); intent toward a screen that plays (`prefetchRoute`); leaving `/` |
+  | The Chinese card tables | the reader's language being Chinese; leaving `/` |
+  | The flavour lines | a card opened; leaving `/` |
+
+  `loadWasm()` never waits on a hold: it starts the one download and releases it, so Play pressed early loads the
+  engine at once and the fan joins that download. Until its cards are in, the fan is its one card back.
 - `src/routes/chunks.tsx` is the one map `main.tsx` draws its screens from (#2116, R2116000):
   `watchRouteIntent` listens for pointer, focus and touch intent on links and `data-route`
   buttons and prefetches each route's code once per page load, and the Practice, Play and match
@@ -1847,7 +1860,7 @@ game in your browser`, which the owner allows for search engines only: it is in 
 
 ## Internationalisation
 
-The client supports multiple reader languages (`src/i18n/`). Adding another language means adding one dictionary file (`src/i18n/<tag>.json`), its card table pair beside the catalog (`crates/cards/`), and one line in `LOCALES` (`src/i18n/i18n.ts`). What a card face prints is `jackioh-shared`'s (#3106), in the reader's words: its face and glossary strings are a dictionary there (`crates/shared/data/<tag>.json`, read through `Locale` in `crates/shared/src/face/`), so a language adds that file and its `Locale` variant too, and `cards/model.ts` passes the reader's tag with every call. The client draws the spans the face model returns (`cards/RulesText.tsx`) and words none of them. The game log's lines are `jackioh-shared`'s too (#3108, `crates/shared/src/log/`, with its sentences in the same dictionary file): `game/logLines.ts` asks the module for a line for each event of a view, and `game/Log.tsx` draws them and keeps the history of the lines it was shown (R745). The English strings remain inline wrapped in `t()`, and missing translations fall back cleanly to English. That fallback is for the engine's and the server's sentences: every literal sentence the client wraps in `t()` (a string, a template with no substitutions, either branch of `t(cond ? "a" : "b")`, or either operand of `??`/`||`) has an entry in `src/i18n/zh-CN.json`, an identity entry when it reads as written, and `src/i18n/i18n.test.ts` (R711000) fails on one that has none, naming its file and line. Words that reach `t()` through a variable instead — the option labels and details in `game/modeText.ts` on both faces, the `ANOMALIES` names, the mark words, `DrawOffer`'s texts, the card settings' fields and the board-names options, `CardList`'s default order — are walked the same way by a second R711000 test that fails naming the table and the value; a new table feeding `t()` joins that walk in `i18n.test.ts`.
+The client supports multiple reader languages (`src/i18n/`). Adding another language means adding one dictionary file (`src/i18n/<tag>.json`), its card table pair beside the catalog (`crates/cards/`), and one line in `LOCALES` (`src/i18n/i18n.ts`). The words each language uses are in the [translation guide](../../docs/i18n.md). What a card face prints is `jackioh-shared`'s (#3106), in the reader's words: its face and glossary strings are a dictionary there (`crates/shared/data/<tag>.json`, read through `Locale` in `crates/shared/src/face/`), so a language adds that file and its `Locale` variant too, and `cards/model.ts` passes the reader's tag with every call. The client draws the spans the face model returns (`cards/RulesText.tsx`) and words none of them. The game log's lines are `jackioh-shared`'s too (#3108, `crates/shared/src/log/`, with its sentences in the same dictionary file): `game/logLines.ts` asks the module for a line for each event of a view, and `game/Log.tsx` draws them and keeps the history of the lines it was shown (R745). The English strings remain inline wrapped in `t()`, and missing translations fall back cleanly to English. That fallback is for the engine's and the server's sentences: every literal sentence the client wraps in `t()` (a string, a template with no substitutions, either branch of `t(cond ? "a" : "b")`, or either operand of `??`/`||`) has an entry in `src/i18n/zh-CN.json`, an identity entry when it reads as written, and `src/i18n/i18n.test.ts` (R711000) fails on one that has none, naming its file and line. Words that reach `t()` through a variable instead — the option labels and details in `game/modeText.ts` on both faces, the `ANOMALIES` names, the mark words, `DrawOffer`'s texts, the card settings' fields and the board-names options, `CardList`'s default order — are walked the same way by a second R711000 test that fails naming the table and the value; a new table feeding `t()` joins that walk in `i18n.test.ts`.
 
 The language button (`src/i18n/LanguageButton.tsx`) stays only until the device has settled on its language (R1916000): `localStorage["jackioh.locale.settledVisits"]` counts the boots, every language change and the settings' reset set it back to 0, and from the third unchanged boot the button leaves the top bar while settings' Language row stays. The board draws none at all (R7329000): its language is the settings' Language row.
 

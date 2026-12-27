@@ -666,12 +666,12 @@
     },
     "vainglorious-054": {
       "base": {
-        "en": "Heroic: Melodious Tune, Harmony, Discord or Power Ballad.\nMighty: Discard your deck.\nCry: Immune until your next turn. Add {notes} random Notes.",
-        "zh": "英勇：悠扬之曲、和谐、不和或力量民谣。\n强力：弃掉你的牌库。\n战吼：免疫直到你的下个回合。置入{notes}张随机音符。"
+        "en": "Heroic: Melodious Tune, Harmony, Discord or Power Ballad.\nMighty: Discard your deck.\nCry: Add {notes} random Notes.",
+        "zh": "英勇：悠扬之曲、和谐、不和或力量民谣。\n强力：弃掉你的牌库。\n战吼：置入{notes}张随机音符。"
       },
       "radiant": {
-        "en": "Heroic: Melodious Tune, Harmony, Discord or Power Ballad.\nMighty: Discard your deck.\nCry: Immune until your next turn. Add 4 ({setCost}) Cost Notes.",
-        "zh": "英勇：悠扬之曲、和谐、不和或力量民谣。\n强力：弃掉你的牌库。\n战吼：免疫直到你的下个回合。置入4张法力值消耗为({setCost})的音符。"
+        "en": "Heroic: Melodious Tune, Harmony, Discord or Power Ballad.\nMighty: Discard your deck.\nCry: Add 4 ({setCost}) Cost Notes.",
+        "zh": "英勇：悠扬之曲、和谐、不和或力量民谣。\n强力：弃掉你的牌库。\n战吼：置入4张法力值消耗为({setCost})的音符。"
       }
     },
     "vainglorious-061": {
@@ -867,10 +867,10 @@
     },
     "vainglorious-191": {
       "base": {
-        "en": "Can't attack\nCry: Infuse 0-100% Health, lost on Death: up to 8/20, Armor 7, Immune to Spells.\nActivate: Rupture Cascade, Halcyon Missiles or both."
+        "en": "Can't attack\nCry: Infuse 0-100% Health, lost on Death: up to 8/20, Immune to Spells.\nActivate: Rupture Cascade, Halcyon Missiles or both."
       },
       "radiant": {
-        "en": "Can't attack\nCry: Infuse 0-100% Health, lost on Death: up to 16/40, Armor 14, Immune to Spells.\nActivate: Radiant Rupture Cascade or Halcyon Missiles."
+        "en": "Can't attack\nCry: Infuse 0-100% Health, lost on Death: up to 16/40, Immune to Spells.\nActivate: Radiant Rupture Cascade or Halcyon Missiles."
       }
     },
     "vainglorious-192": {
@@ -945,10 +945,10 @@
     },
     "vainglorious-212": {
       "base": {
-        "en": "Vainglorious ranks apply. Your Units are BOOSTED {boost|rank|ranks}.\nAura: Any player's card ranked lower than their last becomes Radiant."
+        "en": "Ranks apply; your Units are BOOSTED {boost|rank|ranks}.\nAura: Cards whose unboosted rank is below their player's last BOOSTED rank become Radiant."
       },
       "radiant": {
-        "en": "Vainglorious ranks apply. Your Units are BOOSTED {boost|rank|ranks}.\nAura: Any player's card ranked no higher than their last becomes Radiant."
+        "en": "Ranks apply; your Units are BOOSTED {boost|rank|ranks}.\nAura: Cards whose unboosted rank isn't above their player's last BOOSTED rank become Radiant."
       }
     },
     "vainglorious-213": {
@@ -972,7 +972,7 @@
     },
     "vainglorious-215-7": {
       "base": {
-        "en": "Indestructible\nActivate: Summon a Frostburn and {giants|Hrimthurr|Hrimthurrs}.\nActivate: Turn {cards|card|cards} in their hand to Permafrost; cast Coldsnap for them."
+        "en": "Indestructible\nActivate: Summon a Frostburn and {giants|Hrimthurr|Hrimthurrs}.\nActivate: Permafrost {cards|card|cards} in their hand, or Coldsnap for them."
       },
       "radiant": {
         "en": "Indestructible\nActivate: Summon a Radiant Frostburn and {giants|Hrimthurr|Hrimthurrs}.\nActivate: Permafrost {cards|card|cards} in their hand; Radiant Coldsnap for them."
@@ -1002,12 +1002,12 @@
         }
       }
     },
-    "classic-020": {
+    "classic-084": {
       "base": {
-        "en": "Overload ({overload})\nActivate: Choose: {damage} Pierce damage; opponent discards {discards|random card|random cards}; or a Unit is destroyed at your next turn's start."
+        "en": "Tradable, Indestructible, Crater\nLock new permanents' zones.\nAura: Over {locks} Locks, your Units in Attack Position are Indestructible."
       },
       "radiant": {
-        "en": "Overload ({overload})\nActivate: Choose: {damage} Pierce damage; opponent discards {discards|random card|random cards}; or enemy Units are destroyed at your next turn's start."
+        "en": "Tradable, Indestructible, Crater\nLock their plays' zones.\nAura: Over {locks} Locks, your Units in Attack Position are Indestructible."
       }
     }
   },
@@ -1059,6 +1059,8 @@
     "vainglorious-193 radiant",
     "vainglorious-200 base",
     "vainglorious-200 radiant",
+    "vainglorious-212 base",
+    "vainglorious-212 radiant",
     "vainglorious-215 base",
     "vainglorious-215 radiant"
   ]

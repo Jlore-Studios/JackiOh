@@ -428,6 +428,10 @@ pub enum Enchantment {
     Overload {
         amount: i32,
     },
+    /// R9686000: Bound in the hand for `turns` more of its holder's turns.
+    Bind {
+        turns: i32,
+    },
 }
 
 /// R437: a mark on a card, and the color key the client draws it with ("purple").

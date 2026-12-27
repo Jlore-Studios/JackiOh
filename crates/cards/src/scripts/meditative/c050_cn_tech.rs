@@ -150,14 +150,22 @@ mod tests {
                 crate::CATALOG.clone(),
                 IndexMap::new(),
             )]);
+            let build_table = || table(vec![(LEADER, 30, 40), ("core-008", 10, 40)]);
+            // A game in which a Tech is cast while the build's table would answer it differently.
+            let seed = seed_where("r1266000-fold", |seed| {
+                register_win_rates(table(vec![]));
+                let (game, hash) = played_on_before(seed);
+                register_win_rates(build_table());
+                hash_state(&fold(&game).state) != hash
+            });
             register_win_rates(table(vec![]));
-            let (game, hash) = played_on_before("r1266000-fold");
+            let (game, hash) = played_on_before(&seed);
             assert_eq!(
                 hash_state(&fold(&game).state),
                 hash,
                 "the build folds it alike while its table is empty too"
             );
-            register_win_rates(table(vec![(LEADER, 30, 40), ("core-008", 10, 40)]));
+            register_win_rates(build_table());
             assert_ne!(
                 hash_state(&fold(&game).state),
                 hash,

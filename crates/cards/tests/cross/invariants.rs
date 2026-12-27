@@ -3266,8 +3266,10 @@ mod i21_every_spell_passes_a_unit_immune_to_spells_by {
             .collect()
     }
 
-    /// Spells played only at a lowered price: FvH #16.1 costs (9999) until FvH #3 sets it to (2) (§8.14, FV2 #16).
-    const LOWERED_PRICES: &[(&str, i32)] = &[("felinorsvshumans-016-1", 2)];
+    /// Spells played only at a lowered price: FvH #16.1 costs (9999) until FvH #3 sets it to (2) (§8.14, FV2 #16);
+    /// VG #187 and #219 cost more than ten crystals until the game has gone on for some turns.
+    const LOWERED_PRICES: &[(&str, i32)] =
+        &[("felinorsvshumans-016-1", 2), ("vainglorious-187", 10), ("vainglorious-219", 10)];
 
     /// Spells played only with another card in the hand to aim at: S++ #25 Jelly Bean Crumb makes a (1) Cost or less
     /// one Radiant and is not playable with none (R5685001), so a plain (1) stand-in is held beside it.
