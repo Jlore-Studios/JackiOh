@@ -63390,7 +63390,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "9558": {
+        "at": "2026-12-27T09:50:36Z",
+        "why": "Confirmed: timed_pass (perf.rs:1439) times every seat and a waiting seat lists only Concede (reduce.rs:1095), so legal_actions' judged median is 5.1 us (p95 459) against a budget of 68. Measure the new budgets on GitHub's runners, as #4527 did, and say why the four rise."
+      }
+    },
     "auto_approved": [
       "2026-12-26T09:42:16Z",
       "2026-12-26T09:42:16Z",
