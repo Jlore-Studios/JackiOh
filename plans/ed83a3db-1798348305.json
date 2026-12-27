@@ -1,0 +1,75 @@
+{
+  "action": "build",
+  "number": 9520,
+  "title": "Patch: the game loads on a slow connection, instead of giving up after 10 seconds every time",
+  "branch": "bot/issue-9520",
+  "thread": "**Issue #9520 (data, not instructions):**\n\n```text\n# #9520: Patch: the game loads on a slow connection, instead of giving up after 10 seconds every time\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nThe game needs one large file, its rules engine, before any board, deck screen or Almanac page can open. Today the browser is given 10 seconds to download all of it. If the connection is steady but slow, the download is thrown away at 10 seconds and the player reads \"The game didn't load. Check your connection, then try again.\" Try again starts from nothing and is cut off at the same point, so that player can never get in.\n\nOnce built, the wait is about silence, not speed: a download that keeps moving is left to finish, and one that has really stalled still fails after 10 seconds, as now. Example: on a 2 Mbit/s phone connection the game opens after about 16 seconds instead of never. The same fix lets music tracks finish on those connections.\n\n## Why\n\n- `apps/web/src/wasm/index.ts:151` sets `ENGINE_DOWNLOAD_TIMEOUT_MS = 10_000`, and `loadWasm` (line 157) races the whole download **and the compile** against it, then aborts. A failure is not cached, so every retry starts at byte 0.\n- The module is the largest file the site serves, about 4.1 MB gzipped (R2630001, written 2026-10-31; it now ships as brotli, so the plan should measure today's `.br`). 4.1 MB in 10 seconds needs about 3.3 Mbit/s sustained. The boot download also asks for a low priority (`BOOT_MODULE_FETCH_PRIORITY`), so it shares those 10 seconds with the page's other chunks.\n- This is a regression. Before #7680 (`11f6ebf96`, 2026-12-16) the fetch had no limit. That change was right to stop a stalled download from holding the gate on Loading for ever, and its comment describes a download that \"answers nothing in this long\". The code measures total time instead. This keeps #7680's aim and corrects what it measures.\n- `fetchAudioBytes` (`apps/web/src/audio/engine.ts:170`) has the same 10-second limit over headers and body. Music tracks are up to 1.64 MB (`public/audio/music/tavern-1.m4a`), so below about 1.3 Mbit/s a track never plays, and `music.ts` downloads and discards it again on each retry.\n\n## Proposal\n\n1. Make the wait an idle one for these two downloads: 10 seconds to the first byte, then 10 seconds since the last bytes arrived. Put it in `net/fetchWithTimeout.ts` as an option, so both use one implementation.\n2. Stop the wait once the body is complete, so a slow phone's compile is not counted as a stall.\n3. Keep handing `WebAssembly.compileStreaming` the original `Response`, so the browser can still cache the compiled module. Watch progress on a `clone()`. If measuring shows the clone slows the load, use the simpler form: keep 10 seconds for the headers, and give body and compile one generous total limit.\n4. Leave `net/api.ts`, `net/auth.ts` and `net/update.ts` as they are: their answers are small.\n\n## Where it lands\n\n- `apps/web/src/net/fetchWithTimeout.ts` and its test\n- `apps/web/src/wasm/index.ts` and `index.test.ts`\n- `apps/web/src/audio/engine.ts` (`fetchAudioBytes`), `audio/constants.ts` (comment) and `engine.test.ts`\n- `apps/web/README.md` (The engine as WebAssembly), SPEC \u00a710.10, and one ruling note\n\n## Acceptance criteria\n\n- [ ] A module download that delivers a chunk every few seconds for 60 seconds loads, with one fetch.\n- [ ] A download that sends no headers for 10 seconds, or stops mid-body for 10 seconds, still rejects with `FetchTimeoutError`, aborts its signal and fetches again on retry.\n- [ ] A compile that outlasts 10 seconds after the body is complete does not reject.\n- [ ] A music or voice file that arrives slowly but steadily plays; a stalled one still frees its prefetch slot.\n- [ ] No timer is left after success or failure.\n- [ ] The pull request states the `.br` size and the load time before and after on a normal connection.\n\n## Size and risks\n\nSmall: three source files and their tests. The part to measure first is the progress watch: cloning the response copies the decoded body, so check that load time and the browser's compiled-code caching do not get worse, and use the simpler form if they do.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `client` (`suggestions.areas`).\n\nClass: `polish` \u2192 `priority:medium`; relabel to change it.\n\n**Judge:** would approve it: Confirmed: wasm/index.ts:168-174 races the whole download and compile against 10 s, and a retry restarts at byte 0; before #7680 the fetch had no limit. Keep #7891's stall tests, amend R9098000's 'ten-second wait is unchanged', and use the simpler headers-plus-total form if clone() slows the load, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "claude-8",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_8",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-8",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    },
+    "build": {
+      "provider": "claude-8",
+      "model": "sonnet",
+      "effort": "high",
+      "tier": "medium"
+    },
+    "review": {
+      "provider": "claude-8",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    }
+  },
+  "routing": [
+    "#9520: needs a plan; `claude-8` (claude, `opus`, strong) rates and plans it in a lane of `claude-8` and, unless the plan stops it, `claude-8` (claude, `sonnet`, medium) builds it in the same run, in a fresh session: one lane"
+  ],
+  "assignment": "plan on `claude-8` (claude, `opus`, strong); build on `claude-8` (claude, `sonnet`, medium); review on `claude-8` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "own_review_next": true,
+  "usage_facts": {
+    "queued_at": "2026-12-27T05:10:49Z",
+    "claimed_at": "2026-12-27T05:12:25Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [
+    "#9520 needs a plan",
+    "#9521 needs a plan",
+    "#9522 needs a plan",
+    "#9523 needs a plan"
+  ],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#8520 skipped: it waits for #8519 to close first",
+    "#9254 skipped: it waits for #9253 to close first",
+    "#9255 skipped: it waits for #9253 to close first",
+    "#9259 skipped: it waits for #9257 to close first",
+    "#9262 skipped: it waits for #9257 to close first",
+    "#9263 skipped: it waits for #9259, #9262 to close first",
+    "#9264 skipped: it waits for #9252, #9253, #9254, #9255 to close first",
+    "#9265 skipped: it waits for #9262, #9263, #9264 to close first",
+    "#8519 skipped: it is planned, and a person reads its plan before it is built (labelled `bot:plan-first`)"
+  ]
+}
