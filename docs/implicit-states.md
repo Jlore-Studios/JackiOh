@@ -788,8 +788,10 @@ at once, two deletions are held at once, where R2119000 has "one is held at a ti
 
 **Files:** `crates/run/src/assault/mod.rs` (`AssaultState`, `AssaultPhase`, `AssaultFile`, `AssaultRecord`, `assault_constants`, `checkpoints`), `crates/run/src/assault/attempt.rs` (`assault_create`, `assault_reduce`, `assault_record`, `assault_fold`, `assault_fight_setup`, `assault_fight_report`), `crates/run/src/assault/day.rs` (`assault_day`, the deal a file's date names) and `apps/web/src/assault/store.ts` (`loadCore`, `foldAttempt`, `startAttempt`, `tryAgain`, `commitAction`, `persistAttempt`, `holdAttemptReport`, `dismissResult`, `reloadCore`, `onStorage`, `subscribe`'s `pageWasOpen` and `useAssault`'s `unkept`), read with `apps/web/src/assault/AssaultPage.tsx` (the screen each phase shows, and `away`, a fight its Menu left), `apps/web/src/assault/day/DayScreen.tsx` (U's notice, since #7086) and `apps/web/src/assault/fight/FightScreen.tsx` (the report, the hold and the send on unmount).
 
-**Fields:** the attempt key (`ASSAULT_ATTEMPT_KEY`: `{ v, file }`, the `AssaultFile` with the catalog version it
-folds under; none, one that folds, or one that does not read); the held key (`ASSAULT_HELD_KEY`: a finished
+**Fields:** the attempt key (`ASSAULT_ATTEMPT_KEY`: `{ v, file, looks }`, the `AssaultFile` with the catalog version it
+folds under; none, one that folds, or one that does not read; `looks`, optional, is a saved deck's portrait and
+board cosmetics, apart from the file the module folds, and one that is absent or does not read is none while the
+attempt stands, R9486000); the held key (`ASSAULT_HELD_KEY`: a finished
 fight's `fightOver` with its attempt and level, R4733000); the records key (`ASSAULT_RECORDS_KEY`: per UTC day its
 `best`, `attempts`, `checkpoints` and `repelledOn`, the last `historyDays` days); the attempt's phase in this tab's
 memory (`Core.state`: none, or an `AssaultPhase`, `briefing`, `fight`, `lost`, `repelled` or `abandoned`; the last

@@ -7,7 +7,7 @@
 // `data-speaking`, #2925), with no Offer draw (R188) and the lethal hint (R2102000). The worker holds
 // the game; the page holds snapshots (rule 7). An unfinished fight resumes after a reload (R3476000,
 // R4582001); Try again deals it fresh from its seed (R2972000). A finished fight is kept on the device
-// and offers Watch the replay (R5125000).
+// and offers Watch the replay (R5125000). A saved deck's portrait and looks are the player's (R9486000).
 
 import {
   useCallback,
@@ -34,7 +34,7 @@ import { formatNumber, t } from "../../i18n/i18n.ts";
 import { PRACTICE_PACING, PRACTICE_PACING_REDUCED, type PracticePacing } from "../../practice/config.ts";
 import { useControllerState, usePacedTable } from "../../practice/aiTable.ts";
 import { createPracticeController, type PracticeController } from "../../practice/controller.ts";
-import { usePracticeEmotes } from "../../practice/emotes.ts";
+import { practicePortraits, usePracticeEmotes } from "../../practice/emotes.ts";
 import { createPracticeHost, type PracticeHost } from "../../practice/host.ts";
 import type { PracticeStartConfig } from "../../practice/protocol.ts";
 import { ThinkIndicator } from "../../practice/ThinkIndicator.tsx";
@@ -46,6 +46,7 @@ import "../../practice/practice.css";
 import ReplayPlayer from "../../replay/ReplayPlayer.tsx";
 import { useSetting } from "../../settings/store.ts";
 import { assaultFightSetup } from "../../wasm/index.ts";
+import type { AssaultLooks } from "../store.ts";
 import { UpgradeTray } from "./UpgradeTray.tsx";
 import { ASSAULT_FIGHT_DIFFICULTY } from "./config.ts";
 import { assaultFightTestid } from "./testids.ts";
@@ -54,6 +55,8 @@ import "./fight.css";
 export type AssaultFightScreenProps = {
   state: AssaultState;
   day: AssaultDay;
+  /** R9486000: the looks of the saved deck the attempt carries; null or absent for any other deck. */
+  looks?: AssaultLooks | null;
   onAction: (action: AssaultAction) => void;
   /** R4733000: held the moment the report arrives. */
   onHold: (action: AssaultAction) => void;
@@ -72,11 +75,13 @@ function defaultHostFactory(): PracticeHost {
   return createPracticeHost();
 }
 
-export function AssaultFightScreen({ state, day, onAction, onHold, onLeave, hostFactory, pacing }: AssaultFightScreenProps): ReactElement {
+export function AssaultFightScreen({ state, day, looks = null, onAction, onHold, onLeave, hostFactory, pacing }: AssaultFightScreenProps): ReactElement {
   // R4582000: null outside a fight. Effects key on its seed, never on the object a render may rebuild.
   const setup = useMemo(() => assaultFightSetup(state, day), [state, day]);
   const seed = setup?.seed ?? null;
   const setupRef = useRef(setup);
+  // Read when a fight starts: another tab's write rebuilds the object, which must not tear the game down.
+  const looksRef = useRef(looks);
 
   // Read when a fight starts, so a prop change mid-game does not tear it down.
   const factory = useRef(hostFactory ?? defaultHostFactory);
@@ -86,6 +91,7 @@ export function AssaultFightScreen({ state, day, onAction, onHold, onLeave, host
   // Synced in a layout effect, before the passive effects below read them.
   useLayoutEffect(() => {
     setupRef.current = setup;
+    looksRef.current = looks;
     factory.current = hostFactory ?? defaultHostFactory;
     pace.current = pacing ?? (reducedMotionNow() ? PRACTICE_PACING_REDUCED : PRACTICE_PACING);
     onActionRef.current = onAction;
@@ -101,12 +107,18 @@ export function AssaultFightScreen({ state, day, onAction, onHold, onLeave, host
     const next = createPracticeController({ host: factory.current(), pacing: pace.current });
     setController(next);
     // R4582000: the AI plays the enemy at p2.
-    const config: PracticeStartConfig = {
+    const dealt: PracticeStartConfig = {
       seed: fight.seed,
       difficulty: ASSAULT_FIGHT_DIFFICULTY,
       humanSeat: "p1",
       deck: { kind: "random" },
       assault: fight,
+    };
+    // R9486000: dealt with the config, so the board, the kept game and its replay show the same two.
+    const saved = looksRef.current;
+    const config: PracticeStartConfig = {
+      ...dealt,
+      portraits: practicePortraits(dealt, saved === null ? undefined : saved.portrait),
     };
     if (restart === 0) {
       // R4582001: a kept fight resumes; one that does not fold is dealt fresh.
@@ -226,12 +238,14 @@ export function AssaultFightScreen({ state, day, onAction, onHold, onLeave, host
   const [watching, setWatching] = useState<PracticeController | null>(null);
   const keptGame = snapshot?.replay?.game;
   const keptSteps = snapshot?.replay?.steps;
+  // R3976000, R9486000: the board's two portraits; the config's own object, so stable.
+  const keptPortraits = controllerState.config?.portraits;
   const replaySource = useMemo(
     () =>
       controller === null || keptGame === undefined || keptSteps === undefined
         ? null
-        : controller.replaySource({ game: keptGame, steps: keptSteps, portraits: null }),
-    [controller, keptGame, keptSteps],
+        : controller.replaySource({ game: keptGame, steps: keptSteps, portraits: keptPortraits ?? null }),
+    [controller, keptGame, keptSteps, keptPortraits],
   );
   const onWatchReplay = useCallback(() => {
     setWatching(controller);
@@ -318,6 +332,8 @@ export function AssaultFightScreen({ state, day, onAction, onHold, onLeave, host
       // The attempt keeps its own record, not the device's (R639, R4582000).
       trackStats={false}
       wearCosmetics
+      // R1297000, R9486000: a saved deck brings its own playmat, backdrop and card back.
+      deckCosmetics={looks?.cosmetics ?? null}
       // §9.9, R188: the AI declines every draw offer.
       showOfferDraw={false}
       // R2102000

@@ -1420,7 +1420,8 @@ src/practice/
                       showcase holds), shared by the route, a dungeon fight's screen and an Infinite Assault fight's screen
   FightStages.tsx     the screens around a dungeon fight's and an Infinite Assault fight's board: the shell, the
                       no-setup, stopped and shuffling stages and the board's Menu, each screen passing its test ids
-  savedDecks.ts       `savedDecksFor`: the saved decks the route's and the Assault's deck pickers offer
+  savedDecks.ts       `useSavedDecks`: the one loader of the saved decks the route's and the Assault's deck pickers
+                      offer, each with its portrait and board cosmetics (R9486000)
                       (a puzzle config, R8355000, rides the same driver: built from its position, no save,
                       no AI, `undo`, `reset` and `puzzleReport`)
   config.ts testids.ts PracticeSetup.tsx ThinkIndicator.tsx PracticeLeave.tsx PracticeResult.tsx practice.css
