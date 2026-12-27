@@ -319,8 +319,9 @@ pub fn capture(args: CaptureArgs) -> Effect {
         if target_card.id == holder_live.id || target_card.controller == holder_live.controller {
             return;
         }
-        // R3546000: no GIGA captor or captive.
-        if crate::giga::is_giga(holder_live) || crate::giga::is_giga(&target_card) {
+        // R3546000, R9699000: no GIGA or wide captor or captive.
+        let whole = |card: &CardInstance| crate::giga::is_giga(card) || crate::giga::is_wide(card);
+        if whole(holder_live) || whole(&target_card) {
             return;
         }
 

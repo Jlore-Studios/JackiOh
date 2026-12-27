@@ -25,9 +25,15 @@ use crate::types::{AiOptions, Decision, DecisionReason, NodeCounter, SearchBudge
 
 struct AiMatch {
     max_actions: usize,
+    /// R9700000: the actions one turn takes before the match ends it, about twice the longest turn (49) in
+    /// 100 gather games.
+    turn_actions: usize,
 }
 
-const AI_MATCH: AiMatch = AiMatch { max_actions: 3000 };
+const AI_MATCH: AiMatch = AiMatch {
+    max_actions: 3000,
+    turn_actions: 100,
+};
 
 /// `play_ai_turn`'s ceiling on actions in one turn.
 const AI_TURN_MAX_ACTIONS: usize = 60;
@@ -360,11 +366,22 @@ struct Accepted {
 
 /// Plays a deterministic match, querying `seat_to_act` (R265); records rejected actions and thrown errors.
 pub fn play_match(config: &MatchConfig, hooks: &mut MatchHooks) -> MatchRecord {
-    play_match_capped(config, hooks, MATCH_MAX_DECISION_ROWS)
+    play_match_capped(config, hooks, MATCH_MAX_DECISION_ROWS, AI_MATCH.turn_actions)
 }
 
-/// `play_match` keeping `row_cap` rows before the cut (R7024000): the tests' seam onto a cut row.
-fn play_match_capped(config: &MatchConfig, hooks: &mut MatchHooks, row_cap: usize) -> MatchRecord {
+/// R9700000: may `seat` end its turn now? Not while a prompt is open, nor on the other seat's turn.
+fn can_end_turn(state: &GameState, seat: PlayerId) -> bool {
+    seat == state.active && legal_actions(state, seat).contains(&ActionBody::EndTurn)
+}
+
+/// `play_match` keeping `row_cap` rows before the cut (R7024000) and ending a turn after `turn_cap` actions
+/// (R9700000): the tests' seam onto a cut row and a cut turn.
+fn play_match_capped(
+    config: &MatchConfig,
+    hooks: &mut MatchHooks,
+    row_cap: usize,
+    turn_cap: usize,
+) -> MatchRecord {
     let max_actions = config.max_actions.unwrap_or(AI_MATCH.max_actions);
     let created = create_game(&CreateGameOptions {
         seed: config.seed.clone(),
@@ -398,6 +415,8 @@ fn play_match_capped(config: &MatchConfig, hooks: &mut MatchHooks, row_cap: usiz
     let mut first_sim_panic: Option<SimPanic> = None;
     let mut decision_rows: Vec<MatchDecisionRow> = Vec::new();
     let mut decision_rows_cut = 0usize;
+    // R9700000: the actions the seat whose turn it is has taken this turn.
+    let mut turn_taken = 0usize;
 
     while state.result.is_none() && log.len() < max_actions {
         let seat: PlayerId = seat_to_act(&state).unwrap_or(state.active);
@@ -410,6 +429,15 @@ fn play_match_capped(config: &MatchConfig, hooks: &mut MatchHooks, row_cap: usiz
             let time_decision = &mut hooks.time_decision;
             let override_choice = &mut hooks.override_choice;
             catch_unwind(AssertUnwindSafe(|| {
+                // R9700000: a turn at its ceiling ends with no decision asked for, so an endless combo ends too.
+                if turn_taken >= turn_cap && can_end_turn(current, seat) {
+                    choice = Some(ControllerChoice {
+                        action: Some(ActionBody::EndTurn),
+                        decision: None,
+                        probe_panics: None,
+                    });
+                    return;
+                }
                 // The controller's stream before the call, for a hook that decides again (R977000).
                 let before = time_decision.as_ref().map(|_| rng.clone());
                 let mut run = || {
@@ -584,6 +612,11 @@ fn play_match_capped(config: &MatchConfig, hooks: &mut MatchHooks, row_cap: usiz
         if let Some(after_action) = hooks.after_action.as_mut() {
             after_action(&state, &accepted.next, seat, &accepted.body);
         }
+        turn_taken = if accepted.next.turn != state.turn {
+            0
+        } else {
+            turn_taken + usize::from(seat == state.active)
+        };
         state = accepted.next;
     }
 
@@ -742,9 +775,68 @@ mod tests {
             if watch {
                 hooks.on_decision_row = Some(Box::new(|row: &MatchDecisionRow| seen.push(row.clone())));
             }
-            play_match_capped(config, &mut hooks, row_cap)
+            play_match_capped(config, &mut hooks, row_cap, AI_MATCH.turn_actions)
         };
         (record, seen)
+    }
+
+    /// Plays a random game under `turn_cap`: its record, and for each action the turn's owner took, how many it
+    /// had taken that turn before it, whether it could end the turn, and whether it did.
+    fn turns_under(seed: &str, turn_cap: usize) -> (MatchRecord, Vec<(usize, bool, bool)>) {
+        let mut config = crate::gate::game_config(crate::gate::Matchup::AiVsRandom, 1, AI_BUDGET, seed);
+        config.controllers = PerPlayer::new(SeatController::Random, SeatController::Random);
+        let mut steps: Vec<(usize, bool, bool)> = Vec::new();
+        let mut turn = (0, 0usize);
+        let record = {
+            let mut hooks = MatchHooks {
+                after_action: Some(Box::new(|before: &GameState, _after, seat, action| {
+                    if before.turn != turn.0 {
+                        turn = (before.turn, 0);
+                    }
+                    if seat == before.active {
+                        steps.push((turn.1, can_end_turn(before, seat), *action == ActionBody::EndTurn));
+                        turn.1 += 1;
+                    }
+                })),
+                ..MatchHooks::default()
+            };
+            play_match_capped(&config, &mut hooks, MATCH_MAX_DECISION_ROWS, turn_cap)
+        };
+        let folded = jackioh_engine::fold(&config.fold_args(record.log.clone()));
+        assert!(folded.errors.is_empty(), "{:?}", folded.errors);
+        assert_eq!(hash_state(&folded.state), record.hash);
+        (record, steps)
+    }
+
+    #[test]
+    fn r9700000_a_turn_ends_at_the_matchs_ceiling_and_the_game_goes_on_to_a_result() {
+        jackioh_cards::register_all();
+        let cap = 3;
+        let past = |steps: &[(usize, bool, bool)]| {
+            let spent = steps
+                .iter()
+                .filter(|(taken, can_end, _)| *taken >= cap && *can_end);
+            spent.map(|(_, _, ended)| *ended).collect::<Vec<_>>()
+        };
+
+        let (free, steps) = turns_under("r9700000", AI_MATCH.turn_actions);
+        assert!(steps.iter().all(|(taken, ..)| *taken < AI_MATCH.turn_actions));
+        assert!(
+            past(&steps).contains(&false),
+            "some turn must run past {cap} actions uncapped"
+        );
+
+        let (capped, steps) = turns_under("r9700000", cap);
+        let ended = past(&steps);
+        assert!(!ended.is_empty() && ended.iter().all(|ended| *ended), "{ended:?}");
+        assert!(capped.result.is_some(), "the game goes on after a turn is cut");
+        assert!(capped.rejected.is_empty() && capped.thrown.is_empty());
+        assert_eq!(
+            (capped.fallbacks, capped.decisions),
+            (0, 0),
+            "no decision, and none fell back"
+        );
+        assert_ne!(capped.log, free.log);
     }
 
     #[test]
