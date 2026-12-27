@@ -34193,6 +34193,13 @@
         "reason": "`claude-3` reached its usage limit",
         "trail": ""
       },
+      "hold": {
+        "ends": "2026-12-27T07:44:43Z",
+        "owner": "claude-3",
+        "since": "2026-12-27T05:44:43Z",
+        "until": "2026-12-27T06:30:00Z",
+        "why": "it refused a call"
+      },
       "interruptions": 0,
       "issue": 9491,
       "kind": "review",
