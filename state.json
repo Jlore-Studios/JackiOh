@@ -36763,6 +36763,13 @@
     "9485": {
       "action": "build",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-27T00:11:29Z",
+        "difficulty": "medium",
+        "provider": "claude-6",
+        "tier": "strong",
+        "why": "no hard line holds: one web client module, its four calling files and their tests, about 10 files, with no engine, AI, cross-crate design or migration"
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
