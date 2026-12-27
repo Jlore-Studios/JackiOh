@@ -61505,41 +61505,6 @@
         "approver": {
           "family": "muse",
           "model": "muse-spark-1.3-contributor",
-          "provider": "muse-2",
-          "tier": "medium"
-        },
-        "builder": {
-          "family": "muse",
-          "provider": "muse-2"
-        },
-        "difficulty": "medium",
-        "done_at": "2026-12-17T13:04:12Z",
-        "every": 5,
-        "findings": 0,
-        "head": "dceefa83d34e21b7fc3148eb2b878cc9fd5ab73c",
-        "issue": 8041,
-        "merged_at": "2026-12-17T12:57:30Z",
-        "n": 1145,
-        "pr": 8052,
-        "queued_at": "2026-12-17T12:57:30Z",
-        "reviewer": {
-          "family": "claude",
-          "model": "opus",
-          "provider": "claude-7",
-          "tier": "strong"
-        },
-        "run": "https://github.com/Jlore-Studios/JackiOh/actions/runs/50058634856",
-        "sha": "b79a6fb270bebee0bf24c36aeeadcf1dd3ef7779",
-        "started_at": "2026-12-17T13:00:06Z",
-        "status": "done",
-        "title": "Patch: the three match-found navigations share one delayed-navigation hook",
-        "tries": 0,
-        "verdict": "clean"
-      },
-      {
-        "approver": {
-          "family": "muse",
-          "model": "muse-spark-1.3-contributor",
           "provider": "muse-4",
           "tier": "medium"
         },
@@ -65022,7 +64987,9 @@
           "provider": "claude-7"
         },
         "difficulty": "medium",
+        "done_at": "2026-12-27T11:26:26Z",
         "every": 5,
+        "findings": 0,
         "head": "31c719afe488a4d59c833d61c146ff184cc0cb17",
         "issue": 9562,
         "merged_at": "2026-12-27T11:20:51Z",
@@ -65035,12 +65002,13 @@
           "provider": "claude-6",
           "tier": "strong"
         },
-        "run_id": "pending:67fb0356-1798370517",
+        "run": "https://github.com/Jlore-Studios/JackiOh/actions/runs/52101023730",
         "sha": "09adfc350044f02599c678a928c1afb7799acb1c",
         "started_at": "2026-12-27T11:22:27Z",
-        "status": "queued",
+        "status": "done",
         "title": "Patch: a phone's screen stays on during a live match, a queue wait and a Puzzle Rush, so it no longer locks and drops the player",
-        "tries": 0
+        "tries": 0,
+        "verdict": "clean"
       }
     ],
     "count": 1645
