@@ -37990,7 +37990,6 @@
       "file_wait": {
         "behind": [
           9642,
-          9641,
           9636,
           9634,
           9484
@@ -38000,7 +37999,6 @@
         "paths": [
           "crates/server/src/config.rs",
           "crates/server/README.md",
-          "crates/server/src/api/http.rs",
           "crates/server/src/api/auth.rs",
           "crates/server/src/app.rs",
           "docs/architecture.md"
