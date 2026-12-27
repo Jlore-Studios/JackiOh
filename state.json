@@ -41660,11 +41660,14 @@
         ],
         "building": [],
         "ends": "2026-12-27T23:53:01Z",
+        "lifted": true,
+        "lifted_at": "2026-12-27T22:26:45Z",
         "paths": [
           "apps/web/src/puzzles/PuzzlesPage.test.tsx",
           "spec/17-puzzles.md"
         ],
-        "since": "2026-12-27T21:53:01Z"
+        "since": "2026-12-27T21:53:01Z",
+        "why": "#9727, which it waited behind, no longer shares a file with it, so it may be built"
       },
       "forced": false,
       "handoff": {
