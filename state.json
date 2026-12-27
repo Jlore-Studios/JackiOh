@@ -34314,12 +34314,13 @@
       "merge_owner": "claude-1",
       "merged": true,
       "pending_request": false,
-      "provider": "claude-1",
+      "provider": "claude-7",
       "queued_at": "2026-12-27T02:38:26Z",
-      "run_id": "52045659211",
+      "run_id": "pending:186a9993-1798342664",
       "runs_on": "ubuntu-latest",
+      "spot_check": true,
       "spot_check_n": 1625,
-      "started_at": "2026-12-27T02:39:40Z",
+      "started_at": "2026-12-27T03:38:15Z",
       "stop_requested": false,
       "taken_asks": [],
       "votes": {
@@ -34942,9 +34943,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-27T03:28:32Z",
+    "at": "2026-12-27T03:38:15Z",
     "url": "",
-    "what": "review #9513 on claude-8"
+    "what": "spot-check #9504 on claude-7"
   },
   "last_sweep": {
     "at": "2026-12-27T03:27:44Z",
@@ -61344,7 +61345,15 @@
         "n": 1625,
         "pr": 9504,
         "queued_at": "2026-12-27T03:05:36Z",
+        "reviewer": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-7",
+          "tier": "strong"
+        },
+        "run_id": "pending:186a9993-1798342664",
         "sha": "df394bc9365c2a192e86ce30c306d8ec813d6afc",
+        "started_at": "2026-12-27T03:38:15Z",
         "status": "queued",
         "title": "Patch: a card change's browser check plays the specs that name the card before the ones only a folder maps",
         "tries": 0
