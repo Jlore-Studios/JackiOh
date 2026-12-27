@@ -63448,6 +63448,10 @@
       "9562": {
         "at": "2026-12-27T09:56:08Z",
         "why": "Confirmed: nothing in the client requests a wake lock, a turn lasts 75 s, and R8986000 leaves out a phone that freezes the page. The atStake and leave-guard conditions exist (match.tsx:391, DuosRoute.tsx:308). Keep it to one silent hook with no setting, released as soon as the wait or match ends."
+      },
+      "9563": {
+        "at": "2026-12-27T09:56:11Z",
+        "why": "Confirmed: fire() sets no further timer (net/gate.ts:375) and settleAccount returns the old account (gate.ts:337), so a failed renewal waits for a focus or visibility event, against R194's promise. /play ignores the 401 (play.tsx:405). Keep the 10 s floor, and stop on a refusal."
       }
     },
     "auto_approved": [
