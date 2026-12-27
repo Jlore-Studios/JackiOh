@@ -223,6 +223,9 @@ const TOP_READER: &str = "stinkyscape-109";
 /// The table's path, from the repository's root.
 const TOP_FILE: &str = "crates/cards/top_win_rates.json";
 
+/// A table's rates are kept to four decimals, so every build reads back the ones it wrote.
+const TOP_RATE_PARTS: f64 = 10_000.0;
+
 /// R9533000: the last two major lines' ten, when the newest major has no table of them.
 pub fn top(repo_root: &Path, rows: &[VersionRow]) -> Result<Top> {
     let paths = patch_paths(repo_root);
@@ -275,7 +278,7 @@ pub fn top(repo_root: &Path, rows: &[VersionRow]) -> Result<Top> {
             row.adjusted_win_rate.map(|rate| TopCard {
                 card: row.card.clone(),
                 at: row.last.clone(),
-                rate,
+                rate: (rate * TOP_RATE_PARTS).round() / TOP_RATE_PARTS,
             })
         })
         .collect();

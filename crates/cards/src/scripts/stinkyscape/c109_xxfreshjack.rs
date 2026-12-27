@@ -1,6 +1,6 @@
 //! Stinkyscape #109 xxFreshJack (SPEC §8.10 row 109; §6.3, §10.6, E12, R1, R70, R101, R366, R387, R452, R453,
 //! R767000, R1841003, R2657002, R3538001, R3538005, R5558000, R5559000, R1846000, R1846001, R5691002,
-//! R9533000, R9533001). Tribute is the play validator's, read off `staticFlags.tribute`; until #9280 it was
+//! R2777000, R4082000, R9533000, R9533001). Tribute is the play validator's, read off `staticFlags.tribute`; until #9280 it was
 //! lowered 1 per Float of its owner while it waited in hand, never in the deck, never below 0
 //! (`float_lowers_tribute`). Cry: the pool is the 10 cards, tokens included, with the highest adjusted win
 //! rates of the last two major lines, each as it stood then (`top_win_rate_ids`). Base casts one at random
@@ -248,7 +248,7 @@ mod tests {
         pool.sort();
         assert_eq!(pool, ten);
         assert!(!pool.iter().any(|id| past_card_of(id) == ID), "never itself");
-        assert!(pool.iter().any(|id| crate::card_def(id).token), "tokens included");
+        assert!(pool.iter().any(|id| crate::card_def(past_card_of(id)).token), "tokens included");
     }
 
     /// R9533000: a current card named does not bring its past versions along.
@@ -305,25 +305,33 @@ mod tests {
         assert_eq!(cast.first(), Some(&(options[0].clone(), true, 0)), "{cast:?}");
     }
 
+    /// Runs under the catalog of the last version before issue #9533 but one: its records, lists and scripts.
+    fn before_9533<T>(run: impl FnOnce() -> T) -> T {
+        crate::register_all();
+        let shipped = crate::shipped_catalog("v0.10.0k").expect("v0.10.0k is carried");
+        jackioh_engine::catalog::with_shipped(Some(shipped), run)
+    }
+
     /// R9533001: a game of a version before the table folds on the S tier and Busted pool.
     #[test]
     fn r9533001_a_fold_before_issue_9533_casts_from_the_old_pool() {
-        let query_of = |scripts: CardScripts| {
-            crate::under_kept(ID, scripts, || {
-                let mut s = board(false, "xxfreshjack-fold-9533");
-                let from = s.events().len();
-                s.play(ID, json!({ "zone": 1, "tributes": BODIES }));
-                past_card_of(&cast_since(&s, from)[0].0).to_string()
-            })
-        };
-        assert_eq!(query_of(script_before_9533()), YATES);
-        let kept = crate::history::past_scripts(&format!("{ID}@v0.10.0l"));
-        assert!(kept.is_some(), "the version before the table keeps its script");
+        before_9533(|| {
+            let mut s = board(false, "xxfreshjack-fold-9533");
+            let from = s.events().len();
+            s.play(ID, json!({ "zone": 1, "tributes": BODIES }));
+            let cast = cast_since(&s, from);
+            assert_eq!(cast.len(), 1, "{cast:?}");
+            assert_eq!(past_card_of(&cast[0].0), YATES, "{cast:?}");
+            let mut s = board(true, "xxfreshjack-fold-9533-radiant");
+            s.play(ID, json!({ "zone": 1, "tributes": BODIES }));
+            let prompt = s.state().pending.clone().expect("the Discover").prompt;
+            assert_eq!(prompt, PROMPT_BEFORE_9533);
+        });
     }
 
     #[test]
     fn r3538005_base_casts_an_s_tier_card_or_past_version_never_itself() {
-        crate::under_kept(ID, script_before_9533(), || {
+        before_9533(|| {
         crate::register_all();
         let run = || {
             let mut s = board(false, "xxfreshjack");
@@ -361,7 +369,7 @@ mod tests {
 
     #[test]
     fn r3538005_radiant_discovers_one_and_casts_the_past_version_picked() {
-        crate::under_kept(ID, script_before_9533(), || {
+        before_9533(|| {
         crate::register_all();
         // The first option is a past version under the found seed, proving a past version plays when
         // picked. Searched, so a pool rotation still finds one.
@@ -728,7 +736,7 @@ mod tests {
 
     #[test]
     fn r5559000_base_casts_a_past_yates_and_radiant_offers_all_three() {
-        crate::under_kept(ID, script_before_9533(), || {
+        before_9533(|| {
         crate::register_all();
         for seed in ["xxfreshjack-yates-1", "xxfreshjack-yates-2"] {
             let mut s = board(false, seed);

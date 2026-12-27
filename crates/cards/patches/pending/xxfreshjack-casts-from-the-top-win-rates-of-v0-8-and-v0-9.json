@@ -1,7 +1,7 @@
 {
   "title": "Patch: xxFreshJack casts from the top win rates of v0.8 and v0.9",
   "sources": "#9533, R9533000, R9533001",
-  "notes": "xxFreshJack casts one of the ten cards, tokens included, with the highest adjusted win rates of v0.8 and v0.9, each as it stood then (R9533000), in place of an S tier and Busted card. A game before this version keeps the old pool (R9533001).",
+  "notes": "xxFreshJack casts one of the ten cards, tokens included, with the highest adjusted win rates of v0.8 and v0.9, each as it stood then (R9533000), in place of an S tier and Busted card. A game before this version keeps the old pool (R9533001). Ball Knower and Jogg's Box draw differently in replayed games, since xxFreshJack has one more past version.",
   "player": {
     "title": "xxFreshJack's new ten",
     "new": [],
@@ -16,6 +16,8 @@
     "stinkyscape-109"
   ],
   "plays": [
+    "classicplus-047",
+    "felinorsvshumans-113",
     "stinkyscape-109"
   ]
 }
