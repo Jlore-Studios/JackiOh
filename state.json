@@ -35788,6 +35788,13 @@
     "9532": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-27T06:49:01Z",
+        "difficulty": "medium",
+        "provider": "claude-3",
+        "tier": "strong",
+        "why": "no line of the hard rule holds: two early returns in crates/server plus test edits, 4 files, with no engine, AI, cross-crate design or migration change"
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
