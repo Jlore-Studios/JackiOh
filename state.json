@@ -39576,17 +39576,26 @@
           "claude"
         ],
         "builder": "claude",
-        "built_by": "claude-7",
+        "built_by": "claude-8",
+        "carried": {
+          "by": "`claude` (strong)",
+          "conflicts": [
+            "crates/server/README.md",
+            "crates/server/src/db/pg.rs"
+          ],
+          "from": "9ffda377fd55d4932ec6dcaf2ce3770e07c1430d",
+          "main": "05914187f75d02473a2bf7b476df1aad198e2f1d"
+        },
         "rejections": [],
         "reviews": [
           {
             "family": "claude",
-            "provider": "claude-7",
-            "run": "52112537596",
+            "provider": "claude-8",
+            "run": "52121136106",
             "tier": "strong"
           }
         ],
-        "sha": "9ffda377fd55d4932ec6dcaf2ce3770e07c1430d",
+        "sha": "d62f4ed4b0d4d335d528a0bd7b5328099342ed41",
         "tiers": {
           "claude": "strong"
         }
