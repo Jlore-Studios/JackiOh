@@ -36537,6 +36537,13 @@
     "9555": {
       "action": "build",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-27T11:02:02Z",
+        "difficulty": "hard",
+        "provider": "claude-4",
+        "tier": "strong",
+        "why": "Rule line 1: it changes query_whole and the PastVersions provider in crates/engine/src/catalog.rs, a contract the engine and cards crates share, where a changed pool order or id breaks replays"
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
