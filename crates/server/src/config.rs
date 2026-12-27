@@ -346,7 +346,8 @@ pub const TERMS_VERSION: &str = "2026-12-24/2026-12-20";
 // §9.4 step 2: "reject if this profile made more than 5 attempts in the last hour": `attempts > 5`, never
 // `>= 5`. The count is taken before the attempt is logged, so the SEVENTH is the first refused.
 pub const CODE_ATTEMPTS_PER_PROFILE_PER_HOUR: i64 = 5;
-// §9.4 step 3: "reject if this IP hash made more than 20": `> 20`, not `>= 20`.
+// §9.4 step 3: "reject if this IP hash made more than 20 failed attempts": `> 20`, not `>= 20`, and a
+// redemption that worked never counts (R9578000).
 pub const CODE_ATTEMPTS_PER_IP_PER_HOUR: i64 = 20;
 /// §9.4: the rolling window both attempt limits above are counted over, in seconds.
 pub const CODE_ATTEMPT_WINDOW_SECONDS: i64 = 3600;

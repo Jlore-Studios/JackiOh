@@ -1206,7 +1206,8 @@ mod codes {
         );
         assert_eq!(q!(harness, codes_oldest_attempt_at_by_profile(&profile.id, now - 5)), Some(now));
         assert_eq!(q!(harness, codes_oldest_attempt_at_by_profile(&profile.id, now + 1)), None);
-        assert_eq!(q!(harness, codes_count_attempts_by_ip(&ip_hash, now - 60_000)), 2);
+        // R9578000: the address's count leaves the redemption that worked out.
+        assert_eq!(q!(harness, codes_count_failed_attempts_by_ip(&ip_hash, now - 60_000)), 1);
     }
 
     /// §9.8's watch: `accounts` counts distinct profiles; rows come back ordered by hash.
@@ -1455,6 +1456,31 @@ mod redeem {
         assert_eq!(status_of(harness, &profile.id).await, "pending");
     }
 
+    /// §9.4 step 3: a good redemption is not a guess, so it never counts against its address.
+    async fn r9578000_only_failed_attempts_count_against_an_ip_hash(harness: &StoreHarness) {
+        let code = mint(harness, json!({ "maxUses": 99 })).await;
+        let good = Some(code.code_hash.as_str());
+        let ip_hash = format!("ip-{}", id());
+        for n in 1..=25 {
+            let profile = pending_profile(harness, None).await;
+            assert_eq!(redeem_with(harness, &profile.id, good, &ip_hash).await, "ok", "redemption {n}");
+        }
+        for n in 1..=21 {
+            let profile = pending_profile(harness, None).await;
+            let missing = code_hash();
+            assert_eq!(
+                redeem_with(harness, &profile.id, Some(missing.as_str()), &ip_hash).await,
+                "invalid_code",
+                "failure {n}"
+            );
+        }
+
+        let next = pending_profile(harness, None).await;
+        assert_eq!(redeem_with(harness, &next.id, good, &ip_hash).await, "rate_limited_ip");
+        assert_eq!(status_of(harness, &next.id).await, "pending");
+        assert_eq!(uses_of(harness, &code.code_hash).await, 25);
+    }
+
     /// R4131000: the operator's pause; `api/codes.rs` mirrors it so no request reaches here.
     async fn refuses_every_redemption_while_the_database_s_redemption_switch_is_off(harness: &StoreHarness) {
         let profile = pending_profile(harness, None).await;
@@ -1538,6 +1564,7 @@ mod redeem {
         refuses_a_pending_account_whose_email_is_not_verified,
         rate_limits_a_profile_past_its_hourly_attempts_and_logs_nothing_more,
         rate_limits_an_ip_hash_past_its_hourly_attempts,
+        r9578000_only_failed_attempts_count_against_an_ip_hash,
         refuses_every_redemption_while_the_database_s_redemption_switch_is_off,
         bans_and_unbans_a_profile,
         answers_circuit_open_from_the_store_method_and_restores,
@@ -6839,7 +6866,7 @@ mod profiles_remove {
         assert!(q!(harness, tickets_open_for_profile(&gone.id)).is_none());
         assert!(q!(harness, rooms_get("QWERTZ")).is_none());
         assert_eq!(q!(harness, codes_count_attempts_by_profile(&gone.id, now - 60_000)), 0);
-        assert_eq!(q!(harness, codes_count_attempts_by_ip("ip-gone", now - 60_000)), 1);
+        assert_eq!(q!(harness, codes_count_failed_attempts_by_ip("ip-gone", now - 60_000)), 1);
 
         assert_eq!(q!(harness, matches_actions(&match_id)).len(), 1);
         assert!(q!(harness, results_get_by_match(&match_id)).is_some());
@@ -7389,8 +7416,8 @@ mod purge_expired {
             j(&purged),
             json!({ "codeAttempts": 1, "matchActions": 1, "playTelemetry": 0, "gameRecords": 0 })
         );
-        assert_eq!(q!(harness, codes_count_attempts_by_ip("ip-old", 0)), 0);
-        assert_eq!(q!(harness, codes_count_attempts_by_ip("ip-new", 0)), 1);
+        assert_eq!(q!(harness, codes_count_failed_attempts_by_ip("ip-old", 0)), 0);
+        assert_eq!(q!(harness, codes_count_failed_attempts_by_ip("ip-new", 0)), 1);
         assert!(q!(harness, matches_actions(&old_match)).is_empty());
         assert_eq!(q!(harness, matches_actions(&recent_match)).len(), 1);
         assert_eq!(q!(harness, matches_actions(&live_match)).len(), 1);

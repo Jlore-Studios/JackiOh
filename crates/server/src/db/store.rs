@@ -2072,8 +2072,9 @@ impl Tx<'_> {
         dispatch!(self, codes_oldest_attempt_at_by_profile(profile_id, since))
     }
 
-    pub async fn codes_count_attempts_by_ip(&mut self, ip_hash: &str, since: i64) -> StoreResult<i64> {
-        dispatch!(self, codes_count_attempts_by_ip(ip_hash, since))
+    /// §9.4 step 3 (R9578000): the attempts from this IP hash that did not redeem a code.
+    pub async fn codes_count_failed_attempts_by_ip(&mut self, ip_hash: &str, since: i64) -> StoreResult<i64> {
+        dispatch!(self, codes_count_failed_attempts_by_ip(ip_hash, since))
     }
 
     /// §9.8: per IP hash with an attempt since `since`, its distinct accounts and attempts; only the
