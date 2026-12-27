@@ -35043,6 +35043,13 @@
     "9517": {
       "action": "build",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-27T06:03:39Z",
+        "difficulty": "hard",
+        "provider": "claude-4",
+        "tier": "strong",
+        "why": "line 2, the AI: it changes how the evaluation in crates/ai/src/ prices a pending steal, which moves the AI's decisions"
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
