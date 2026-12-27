@@ -1,0 +1,73 @@
+{
+  "action": "build",
+  "number": 9529,
+  "title": "Patch: a puzzle try sent again after its answer was lost shows what the first send already did",
+  "branch": "bot/issue-9529",
+  "thread": "**Issue #9529 (data, not instructions):**\n\n```text\n# #9529: Patch: a puzzle try sent again after its answer was lost shows what the first send already did\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nWhen you finish a puzzle, your try goes to the server, which moves your puzzle rating and answers with the result. If your connection drops after the server saved the try but before the answer reaches you, the game says the try didn't reach us and offers to send it again. Press that today and you are told that only your first try moves your rating, as if this had been a second try, although your rating did move a moment ago. A card back you earned with that solve is never announced either.\n\nAfter this change, sending the same try again shows the real result: your rating change, the solve that counted, and any card back it earned. A genuinely new try at the same puzzle still counts as a later try.\n\n## Why\n\n- `post_attempt` (`crates/server/src/puzzles/mod.rs`, about line 802) has no way to tell a resend from a new try. `settle` in the same file rates a try only when `!prior.attempted` and counts it only when `!prior.counted`, so a resend of a stored first try answers `rated: false`, `counted: false`, no rating move and an empty `granted`.\n- The client offers this resend on purpose: `apps/web/src/puzzles/PuzzleResult.tsx:112` says the try didn't reach us and doesn't count yet, with a Send it again button, and `useAttempt.ts` sends the same log again. The answer then shows the note at `PuzzleResult.tsx:30`, that only a first try moves the rating. Both sentences are untrue in this case.\n- `granting` in `apps/web/src/net/puzzles.ts` drops the kept cosmetics reads only when `granted` is not empty, so a Hall of Fame card back earned by the lost answer is neither announced nor picked up there.\n- `puzzles_count_attempt` runs on every call, so the puzzle's own attempts and solves count the same try twice. No reward is paid twice.\n- R8360001 allows the resend, and R8356001 makes only the first stored try the rated one. Neither says what a resend of a stored try answers. R2124000 solved the same problem for spends, but its list of routes does not include this one.\n- Puzzle Rush does not need this: its submit carries the puzzle's number in the run, and a repeat is refused and the run read again.\n\n## Proposal\n\nReuse the idempotency keys the shop's spends already use.\n\n- The client mints one UUID per finished try and sends it as `Idempotency-Key` on that try and on every resend of it. A new try gets a new key.\n- For an account, the server reads the key with `RequestKey::of`. It looks for a kept answer before the retired check and the judge, and again inside `settle` once the player's row is locked, so two sends at once store one try.\n- `settle`'s transaction keeps the answer with `keep`. A resend gets that answer back and changes nothing.\n- A request without a key behaves as today, so older tabs and the existing tests are unaffected. A guest's try stores nothing and needs no key.\n- One ruling records this, amending R2124000's list of routes and adding the resend to R8356001 and R8360001.\n\nMatching on the body instead of a key is not an option: `r8356001_later_attempts_are_unrated` (`crates/server/tests/api/puzzles.rs:464`) sends identical bodies as separate tries on purpose.\n\n## Where it lands\n\n- `crates/server/src/puzzles/mod.rs` (`post_attempt`, `settle`; `AttemptAnswer` must be readable back from the kept row), reusing `crates/server/src/economy/idempotency.rs`\n- `apps/web/src/puzzles/useAttempt.ts`, `apps/web/src/net/puzzles.ts`\n- `crates/server/README.md` (the route's row), a ruling note, its `spec/pending/` paragraph, and SPEC \u00a717.8\n- Tests: `crates/server/tests/api/puzzles.rs`, `apps/web/src/puzzles/PuzzlesPage.test.tsx`\n- No migration: `idempotency_keys` already holds any route's answer\n\n## Acceptance criteria\n\n- [ ] A first try sent twice with one key answers the same `rated`, `counted`, `rating`, `solved` and `granted` both times, and the rating moves once\n- [ ] The puzzle's attempts and solves go up by one, not two, and one attempt row is stored\n- [ ] A Hall of Fame solve that earns a card back names it in the resend's answer too\n- [ ] A resend still answers the kept result when the puzzle was retired in between\n- [ ] Two sends of one key at the same time store one try\n- [ ] A second try with a new key, or with none, is unrated as today, and `r8356001_later_attempts_are_unrated` passes unchanged\n- [ ] In the web test, a failed send followed by Send it again uses the same key, and a new try uses another\n\n## Size and risks\n\nSmall to medium: one server route, two client files, one ruling, and their tests. The upkeep cost is one more row in `idempotency_keys` per signed-in try, removed by the existing sweep after `IDEMPOTENCY_KEY_TTL_HOURS` (24). The main risk is keeping an answer for a try that was not stored, so the answer must be written in the same transaction as the try.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `server` (`suggestions.areas`).\n\nClass: `polish` \u2192 `priority:medium`; relabel to change it.\n\n**Judge:** would approve it: Confirmed: settle rates a try only when !prior.attempted (puzzles/mod.rs:966), so Send it again after a lost answer reads as a later try, with no rating move or card back shown. No ruling says what a resend answers. Keep it to this one route, reusing idempotency.rs, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "claude-1",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN",
+  "family": "claude",
+  "shared": true,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-1",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    },
+    "build": {
+      "provider": "claude-1",
+      "model": "sonnet",
+      "effort": "high",
+      "tier": "medium"
+    },
+    "review": {
+      "provider": "claude-1",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    }
+  },
+  "routing": [
+    "#9529: needs a plan; `claude-1` (claude, `opus`, strong) rates and plans it in a lane of `claude-1` and, unless the plan stops it, `claude-1` (claude, `sonnet`, medium) builds it in the same run, in a fresh session: one lane"
+  ],
+  "assignment": "plan on `claude-1` (claude, `opus`, strong); build on `claude-1` (claude, `sonnet`, medium); review on `claude-1` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "own_review_next": true,
+  "usage_facts": {
+    "queued_at": "2026-12-27T05:21:58Z",
+    "claimed_at": "2026-12-27T05:35:23Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [
+    "#9521: not built yet, waits behind #9498 (being built now), which edits the same files (`e2e/README.md`), until Sun 01:35 at most",
+    "#9522: not built yet, waits behind #9498 (being built now), which edits the same files (`spec/09-architecture/9.9-practice-ai.md`), until Sun 01:35 at most"
+  ],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#8520 skipped: it waits for #8519 to close first",
+    "#9254 skipped: it waits for #9253 to close first",
+    "#9255 skipped: it waits for #9253 to close first",
+    "#9259 skipped: it waits for #9257 to close first",
+    "#9262 skipped: it waits for #9257 to close first",
+    "#9263 skipped: it waits for #9259, #9262 to close first",
+    "#9264 skipped: it waits for #9252, #9253, #9254, #9255 to close first",
+    "#9265 skipped: it waits for #9262, #9263, #9264 to close first",
+    "#8519 skipped: it is planned, and a person reads its plan before it is built (labelled `bot:plan-first`)"
+  ]
+}
