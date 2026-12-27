@@ -1,5 +1,5 @@
 //! SPEC §8.16 VG #63 Kestrel (R5865100, R5865208, R5865210, R5237001). Base Cry: Evasive until its controller
-//! starts one more turn; Radiant prints it. Activate Attack, in place of an attack: its Attack to each enemy
+//! starts one more turn; Radiant prints it. Alt-Attack, in place of an attack: its Attack to each enemy
 //! in its path, each its own hit: the Unit across its lane, the backrow Unit there, then the hero.
 
 use jackioh_engine::damage::DamageTarget;
@@ -31,7 +31,7 @@ fn sweep(ctx: &EffectContext<'_>) -> Vec<Effect> {
 fn path_shot() -> ActivationDecl {
     ActivationDecl {
         id: "path".to_string(),
-        label: "Activate Attack: Deal this one's Attack in damage to each enemy in its path".to_string(),
+        label: "Alt-Attack: Deal this one's Attack in damage to each enemy in its path".to_string(),
         uses: ActivationUses::Count(1),
         cost: Some(json_as(json!({ "attack": true }))),
         targets: vec![],
@@ -135,12 +135,12 @@ mod tests {
     }
 
     #[test]
-    fn base_activate_attack_hits_the_unit_across_then_the_hero() {
+    fn base_alt_attack_hits_the_unit_across_then_the_hero() {
         check(false, 5);
     }
 
     #[test]
-    fn radiant_activate_attack_hits_the_unit_across_then_the_hero() {
+    fn radiant_alt_attack_hits_the_unit_across_then_the_hero() {
         check(true, 10);
     }
 

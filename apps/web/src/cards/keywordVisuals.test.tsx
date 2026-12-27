@@ -840,3 +840,30 @@ describe("R8394000 the Death and Durability icons are marks apart from the keywo
     expect(full.container.querySelector(".board-marks")).toBeNull();
   });
 });
+
+describe("R9659001 the attacks left on a Unit with more than one a turn", () => {
+  const attacksMark = (cf: HTMLElement): HTMLElement | null => cf.querySelector<HTMLElement>('.board-marks > [data-mark="attacks"]');
+
+  it("R9659001 the mark counts the attacks left of those the view sends, down to none", () => {
+    for (const left of [6, 1, 0]) {
+      const mark = attacksMark(renderUnit({ attacks: { left, of: 6 } }));
+      expect(mark?.getAttribute("data-n")).toBe(String(left));
+      expect(mark?.textContent).toBe(String(left));
+      expect(mark?.getAttribute("aria-label")).toBe(`Attacks left: ${String(left)} of 6`);
+      expect(mark?.getAttribute("title")).toBe(`Attacks left: ${String(left)} of 6`);
+      cleanup();
+    }
+  });
+
+  it("R9659001 a Unit the view sends no count for wears no mark, Windfury or not", () => {
+    expect(renderUnit({}).querySelector(".board-marks")).toBeNull();
+    cleanup();
+    expect(attacksMark(renderUnit({ keywords: [{ kind: "Windfury" }] }))).toBeNull();
+  });
+
+  it("R9659001 it stands beside Durability, which keeps its corner, and never counts as a chip", () => {
+    const cf = renderUnit({ keywords: [{ kind: "Windfury" }, { kind: "Durability", n: 3 }], attacks: { left: 2, of: 2 } });
+    expect([...cf.querySelectorAll(".board-marks > [data-mark]")].map((mark) => mark.getAttribute("data-mark"))).toEqual(["durability", "attacks"]);
+    expect(cf.querySelector(".keywords [data-mark]")).toBeNull();
+  });
+});

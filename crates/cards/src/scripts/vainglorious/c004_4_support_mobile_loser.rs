@@ -1,5 +1,5 @@
 //! SPEC §8.16 VG #4.4 Support Mobile Loser (R5865100, R5865208, R80).
-//! Activate Attack (R5865208): a new Love Bomb of its face shuffled in.
+//! Alt-Attack (R5865208): a new Love Bomb of its face shuffled in.
 
 use jackioh_engine::prelude::*;
 
@@ -9,9 +9,9 @@ const LOVE_BOMB: &str = "meditative-030-1";
 
 fn face(radiant: bool) -> Script {
     let label = if radiant {
-        "Activate Attack: Shuffle a Radiant Love Bomb into your deck"
+        "Alt-Attack: Shuffle a Radiant Love Bomb into your deck"
     } else {
-        "Activate Attack: Shuffle a Love Bomb into your deck"
+        "Alt-Attack: Shuffle a Love Bomb into your deck"
     };
     Script {
         activations: vec![ActivationDecl {
