@@ -63703,6 +63703,10 @@
       "9570": {
         "at": "2026-12-27T10:10:42Z",
         "why": "Confirmed: unit_worth_in (evaluate.rs:1379) counts full Health for a Unit Frozen forever, and activation_price (:891) never reads Frozen, though R2246000 bars its Activate for good; no ruling chose this. Keep it to one weight; leave Taunt and ordinary Freezes as they are."
+      },
+      "9571": {
+        "at": "2026-12-27T10:10:44Z",
+        "why": "Confirmed: a Lock is priced only by the coming turn's lost plays (evaluate.rs:2028), so early Locks count 0. It names R5353000 and what changed: #8341 made Memory Leak's Lock an Activate. Measure the weight, start low, and do enemy unit zones first; own-side Locks can wait."
       }
     },
     "auto_approved": [
