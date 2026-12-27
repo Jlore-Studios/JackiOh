@@ -1,0 +1,75 @@
+{
+  "action": "plan",
+  "number": 9740,
+  "title": "Patch: the AI still values a card's abilities after it is fused or made Radiant during the turn",
+  "branch": "bot/issue-9740",
+  "thread": "**Issue #9740 (data, not instructions):**\n\n```text\n# #9740: Patch: the AI still values a card's abilities after it is fused or made Radiant during the turn\nOpened by @jgoetzmann-bot.\n\n## What it actually means\nAt the start of each decision the AI works out what every card's special ability is worth, such as what a Unit leaves behind when it dies. If the card then changes during the turn it is planning, because something is fused into it or it becomes Radiant, the AI loses that note and counts the ability as worth nothing. So improving its own Unit can look like a loss. This makes the changed card keep at least the value it had before.\n\n## Why\nThe prices are looked up by the card's exact id and face. A fuse changes the id and an upgrade changes the face, so the lookup finds nothing until the next decision. R7405001 fixed this for a fused card's Activate, turn, trigger and trap prices, and says it covers \"every price table\". Three tables never got it, and no table handles a card made Radiant:\n- Deaths (`evaluate.rs:382`, read at `399`), Evolves (`1086`) and quests (`1103`) still need the exact id and face.\n- `priced_entry` (`evaluate.rs:509`) needs the same face even on its fallback.\n\nMeasured with the AI's own numbers (`unit_worth`):\n\n| Unit | Before | After, as planned today | After, as its next decision sees it |\n| - | - | - | - |\n| Brother Lar, Ban Hammer Equipped | 7.85 | 6.40 | 12.05 |\n| Assault Carrier, Ban Hammer Equipped | 24.50 | 20.60 | 28.70 |\n| Brother Lar, made Radiant | 7.85 | 4.40 | 15.45 |\n| Radiant Saintess, made Radiant | 15.20 | 10.80 | 22.60 |\n\nIt changes play. With a prototype outside the repository:\n- The fuse part changed 22 of 80 test turns. With Growing Felinor on the field, today's AI plays Ban Hammer as a loose 1/1 on 4 of 4 seeds; the prototype Equips it on 4 of 4. With Assault Carrier and Mr. Vanilla, today's AI never casts Merge Conflict (0 of 4); the prototype does (4 of 4).\n- The Radiant part changed 4 of 96.\n\nIt reaches many cards: 100 Units have a Death, and Hard often plays the cards that fuse (457 plays of Sentient Cat Ears and 284 of Plagiarized: Merge Conflict in the recorded sweeps).\n\n**What I could not show:** more wins. Head to head, the fuse part won 2 mirrored pairs, lost 1 and split 25; both parts together split all 12. That is inconclusive, so under R4319000 the scenes would decide. The case is that the numbers are plainly wrong, not a measured gain in strength.\n\n## Proposal\n1. Give Death, Evolve and quest prices the lookup the other tables have: the exact entry first, then an ingredient's. A fused card runs every ingredient's Death (R77), so it reads the sum of its ingredients' Death prices.\n2. For all tables, when a Radiant card finds no entry, read the one for its base face. In all eight Units I measured, that landed between today's value and the next decision's, never above it.\n3. Keep every existing check that the ability is still live, so a Vanilla card or a face without the ability still counts nothing.\n4. Leave alone what was decided: no new probing inside the search (R7405001), a card that changes sides reads nothing (R2424000), and a turn ability granted mid-turn waits for the next decision (R5436000).\n\n## Where it lands\n- `crates/ai/src/evaluate.rs`: `priced_entry`, `death_price`, `evolve_price`, `quests_worth`\n- Tests in `crates/ai/tests/ai/fused_activations.rs` and `crates/ai/tests/ai/deaths.rs`\n- SPEC \u00a79.9; one ruling that amends R7405001\n\n## Acceptance criteria\n- [ ] A Unit with a Death that has a card Equipped into it mid-turn keeps its Death price.\n- [ ] Two Units with Deaths fused together count both.\n- [ ] A Unit whose Death or Activate helps its controller is worth more once made Radiant mid-turn, never less.\n- [ ] The same holds for an Evolve and for an open quest on a fused or upgraded card.\n- [ ] A Vanilla card, and one that changed sides, still read nothing.\n- [ ] Scene: with Growing Felinor and Mr. Vanilla on the field and one mana, Hard Equips Ban Hammer.\n- [ ] A turn where no card changes scores to the bit as before, and `cargo jackioh gate` passes.\n\n## Size and risks\nSmall to medium: one shared lookup and four readers. It adds no search node and no copy of the game. The extra lookup runs only when the exact one misses, on a fused or Radiant card. Risk: a Radiant face can remove a drawback its base face had, and the base price would then be too low until the next decision; the live-ability check covers a face that drops the ability altogether.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `ai` (`suggestions.areas`).\n\nClass: `ai`.\n\n**Judge:** would approve it: Confirmed: Brother Lar reads 7.85, then 6.40 once Equipped and 4.40 once Radiant, against 12.05 and 15.45 at the next decision; DeathPrice::is_for (evaluate.rs:382) needs the exact id and face. Plan: keep the grant, stat and controller checks, and build the fuse part first, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "claude-3",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_3",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-3",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#9740: needs a plan; `claude-3` (claude, `opus`, strong) rates and plans it on the planning lane"
+  ],
+  "assignment": "plan on `claude-3` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-27T23:13:51Z",
+    "claimed_at": "2026-12-27T23:25:10Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#8520 skipped: it waits for #8519 to close first",
+    "#9598 skipped: it waits for #9596 to close first",
+    "#9599 skipped: it waits for #9596 to close first",
+    "#9600 skipped: it waits for #9596 to close first",
+    "#9601 skipped: it waits for #9596, #9598, #9599 to close first",
+    "#9602 skipped: it waits for #9601 to close first",
+    "#9603 skipped: it waits for #9602 to close first",
+    "#9604 skipped: it waits for #9603 to close first",
+    "#9605 skipped: it waits for #9602 to close first",
+    "#9606 skipped: it waits for #9605 to close first",
+    "#9607 skipped: it waits for #9602 to close first",
+    "#9608 skipped: it waits for #9607 to close first",
+    "#9609 skipped: it waits for #9602 to close first",
+    "#9610 skipped: it waits for #9609 to close first",
+    "#9611 skipped: it waits for #9602 to close first",
+    "#9612 skipped: it waits for #9611 to close first",
+    "#9613 skipped: it waits for #9602 to close first",
+    "#9614 skipped: it waits for #9613 to close first",
+    "#9615 skipped: it waits for #9602 to close first",
+    "#9616 skipped: it waits for #9615 to close first",
+    "#9670 skipped: it waits for #9602 to close first",
+    "#9671 skipped: it waits for #9670 to close first",
+    "#9672 skipped: it waits for #9602 to close first",
+    "#9673 skipped: it waits for #9672 to close first",
+    "#8519 skipped: it is planned, and a person reads its plan before it is built (labelled `bot:plan-first`)"
+  ]
+}
