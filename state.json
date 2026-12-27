@@ -33228,6 +33228,13 @@
     "9486": {
       "action": "build",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-27T00:46:39Z",
+        "difficulty": "medium",
+        "provider": "claude-3",
+        "tier": "strong",
+        "why": "no hard line holds: client-only looks (about 23 files with tests and docs), no engine, AI, migration or cross-crate change, and the saved field is optional and additive"
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
