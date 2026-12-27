@@ -13,7 +13,8 @@ line only after that review. The owner approved `/terms` and `/privacy` as they 
   office box only with the Office's waiver) and a telephone number, as well as the email.
 - The site's contact email, for legal notices, data requests and questions, is `CONTACT_EMAIL` in
   `apps/web/src/routes/SiteFooter.tsx`. The footer, `/terms`, `/privacy`, `/copyright`
-  and `apps/web/public/.well-known/security.txt` name it. Register the agent with
+  and `apps/web/public/.well-known/security.txt` name it. It is `support@jackioh.com`, which Cloudflare Email
+  Routing forwards to an owner's inbox (`infra/cloudflare.json`, `email_routing`). Register the agent with
   the same email, or change all of them together. Changing it changes the Terms' and the Privacy
   Policy's text, so follow section 4.
 - The registration lapses after three years. Put a renewal reminder in the calendar for a month
