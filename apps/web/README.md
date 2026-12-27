@@ -98,6 +98,11 @@ size and fails when the page is taller or wider than its allowance; it runs dail
 `src/shell/oneScreen.test.ts` fails a pull request whose tavern menu's root is not `one-screen`
 with a `one-screen__body`, unless the file is listed there with its reason.
 
+The button that moves a player on is never scrolled away (R1581000, R9712000): `shell/FinishRow.tsx` is a row that
+stays at the foot of what scrolls while the rest scrolls behind it, on a Dungeon run's screens, its setup and the
+Infinite Assault's screens. It must be the last child of the region, since a sticky box cannot leave its parent's,
+and a refusal or a question it answers goes inside it. `e2e/cypress/component/finish-row.cy.tsx` measures it.
+
 Every menu screen renders inside one shell (#3728, R3728000–R3728002, `shell/MenuShell.tsx`,
 `https://github.com/Jlore-Studios/JackiOh/blob/420720e596f81407126e3df47373fcbf6bea4fa1/docs/polish/10-menus.md`): `main.tsx` wraps each route that `menuShellOn` says is a menu, every path but a
 board's (`isBoardPath`; practice's is inside, its setup a menu, R7326001), the series screen and the dev screens. The shell draws the screen's column, then its
@@ -911,6 +916,7 @@ routes/playModes.ts     R3729000: the hub's catalog of cards and groups: name, l
 routes/PlayHub.tsx      R3729000: the groups of cards; routes/QueuePanel.tsx the Online cards' one panel
 routes/playTestids.ts   /play's testids, with no imports, which e2e/support/testids.ts mirrors
 shell/useKeptScroll.ts  R768000: a list's scroll position kept while a replay or a puzzle stands in for it
+shell/FinishRow.tsx     R9712000: the row that finishes a screen, pinned to the foot of what scrolls (finish-row.css)
 shell/QueueBanner.tsx   R3729001: the queue search in the shell's status row, on every menu screen: the mode, a
                         ticking clock, the expected wait (net/queueReadout.ts) and Cancel
 toast/                  R7325000: every toast is a card (`Toast.tsx`: the kind's mark, a title, one line of
@@ -919,7 +925,7 @@ toast/                  R7325000: every toast is a card (`Toast.tsx`: the kind's
                         bottom end inside the safe-area insets on --z-toast, above a phone's tab bar, newest
                         on top, TOAST_STACK_MAX shown (TOAST_STACK_MAX_PHONE on a phone) and the rest counted,
                         clear of what a screen marks with `useToastClearance` (the lobby's and practice's
-                        sticky answers, a pack's, a Dungeon run's finishing row, the deck editor's column);
+                        sticky answers, a pack's, a finishing row (`shell/FinishRow.tsx`), the deck editor's column);
                         news goes after TOAST_INFO_MS,
                         the deck editor's echo after TOAST_ECHO_MS, a toast that asks waits; the stack waits
                         while a board is shown (`game/boardShown.ts`); `ToastScope` gives a dialog its own

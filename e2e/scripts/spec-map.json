@@ -1111,6 +1111,7 @@
       "apps/web/src/wire/",
       "e2e/support/config.ts",
       "e2e/support/hitAreas.ts",
+      "e2e/support/layout.ts",
       "e2e/support/testids.ts",
       "e2e/support/types.ts"
     ],
@@ -1144,6 +1145,24 @@
       "apps/web/src/test/",
       "apps/web/src/together/",
       "e2e/support/focusZoom.ts",
+      "e2e/support/testids.ts",
+      "e2e/support/types.ts"
+    ],
+    "finish-row.cy.tsx": [
+      "apps/web/src/",
+      "apps/web/src/assault/",
+      "apps/web/src/assault/assault.css",
+      "apps/web/src/assault/day/",
+      "apps/web/src/auth/",
+      "apps/web/src/auth/tavern.css",
+      "apps/web/src/dungeon/",
+      "apps/web/src/dungeon/map/",
+      "apps/web/src/dungeon/start/",
+      "apps/web/src/game/deckbuilder/",
+      "apps/web/src/shell/",
+      "apps/web/src/wasm/",
+      "e2e/support/hitAreas.ts",
+      "e2e/support/layout.ts",
       "e2e/support/testids.ts",
       "e2e/support/types.ts"
     ],
