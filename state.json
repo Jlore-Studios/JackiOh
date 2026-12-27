@@ -35009,6 +35009,9 @@
       "requested_by": "jgoetzmann-bot",
       "stop_requested": false,
       "suggestion": true
+    },
+    "9522": {
+      "suggestion": true
     }
   },
   "labels_synced": "b38e7fc47aa2afbe",
@@ -61465,13 +61468,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-09T18:07:11Z",
-        "number": 6239,
-        "title": "Patch: the ladder bots are calibrated again now that the AI deals itself Stinkyscape++",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-12-09T16:49:12Z",
         "number": 6237,
         "title": "Patch: Felinors vs Humans cards sound when they are hit and when their turn hooks and Activates fire, as every other set's cards do",
@@ -62861,6 +62857,13 @@
         "at": "2026-12-27T05:10:55Z",
         "number": 9521,
         "title": "Patch: the first game stops downloading all 4,164 voice lines, 26 MB, and fetches the ones it may need",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-27T05:11:04Z",
+        "number": 9522,
+        "title": "Patch: a practice, Dungeon or Tower fight keeps saving after the browser drops its storage connection",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
