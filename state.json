@@ -34984,7 +34984,7 @@
       "verdict_rounds": 1
     },
     "9521": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
       "difficulty_by": {
         "at": "2026-12-27T05:26:55Z",
@@ -35018,17 +35018,9 @@
         "reason": "planned on opus",
         "trail": " \\\"late\\\\b\\\\|\\\\\\\"late\\\u2026\n- Bash: {\"command\": \"sed -n 90,360p apps/web/src/audio/engine.test.ts\"}\n- Bash: {\"command\": \"sed -n 1245,1620p apps/web/src/audio/engine.test.ts; grep -n \\\"R4316000\\\\|R5284000\\\" apps/web/src/audio/engine.test.ts\"}\n- Bash: {\"command\": \"cat spec/10-engine-guide/10.11-audio.md; cat spec/pending/9023.md; cat spec/history/4316.md; grep -n -i \\\"prefetch\\\" spec/rulings/R{5289000,4363000,6058000,2630001,5188001,5663000,552600\u2026\n- Bash: {\"command\": \"sed -n 1240,1270p apps/web/src/audio/engine.ts; sed -n 480,500p apps/web/src/audio/engine.ts; sed -n 140,200p apps/web/src/audio/engine.ts; sed -n 1060,1150p apps/web/src/audio/engine.ts\u2026\n- Bash: {\"command\": \"sed -n 1661,2046p apps/web/src/audio/engine.test.ts\"}\n- Bash: {\"command\": \"sed -n 715,946p apps/web/src/audio/ui.test.tsx; sed -n 90,150p apps/web/src/audio/useGameAudio.test.tsx; sed -n 380,400p e2e/README.md; sed -n 35,130p e2e/cypress/e2e/50-busy-board-frame\u2026\n- Bash: {\"command\": \"ls packages apps apps/web/src/wire/generated | head -80; F=$(grep -rln \\\"export type PlayerView = \\\" apps/web/src packages 2>/dev/null | head -3); echo $F; cat $F; for t in SideView Pile\u2026\n- Bash: {\"command\": \"cat > /tmp/m.mjs <<'E'\\nimport fs from 'fs';\\nconst m=JSON.parse(fs.readFileSync('apps/web/src/audio/voice-manifest.json'));\\nconst k=Object.keys(m.files);const s={};let em=[0,0];const p\u2026\n- Bash: {\"command\": \"cd apps/web/src/wire/generated; for f in SideView PendingView HeroView BlackHoleView MarketplaceView PublicBackrowView FaceDownBackrowView PileCard CardView FieldSpellView PromptOption C\u2026\n- Bash: {\"command\": \"cd apps/web/src; grep -rnE \\\"function \\\\w*([dD]efIds?|[cC]ards|[nN]amed|[sS]hown|[sS]een)\\\\w*\\\\((view|v): PlayerView|\\\\(view: PlayerView\\\\): (Set|string\\\\[\\\\]|readonly string|Iterable)\\\"\u2026\n- tool error: Exit code 2 /bin/bash: line 1: cd: apps/web/src: No such file or directory --- --- cat: cards/lookOf.ts: No such file or directory grep: audio/constants.ts: No such file or directory sed: can't read \u2026\n- Bash: {\"command\": \"cd apps/web/src/audio; cat soundTablesLoader.ts | sed -n 1,129p; grep -n \\\"voiceKeysForView\\\" -A6 voiceData.test.ts | head -120; grep -n \\\"prefetch\\\\|VOICE_PRE\\\" -r ../../README.md ../..\u2026\n- Bash: {\"command\": \"ls e2e/cypress/e2e | head -100; ls scripts apps/web/scripts e2e/scripts 2>/dev/null; grep -rln \\\"__jackiohAudio\\\\|Network.emulateNetworkConditions\\\\|chrome-remote\\\" e2e apps/web/scripts \u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9521 && W=apps/web/src/wire/generated; cat $W/SideView.ts | sed -n '/ownLibrary/,$p' | head -20; grep -n -B8 \\\"ownLibrary?\\\\|^library?\\\\|revealedHand\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9521/apps/web/src; grep -rnE \\\"function \\\\w+\\\\([^)]*\\\\bview: PlayerView[^)]*\\\\): (ReadonlySet|Set|string\\\\[\\\\]|readonly string|Iterable|ReadonlyMap|M\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9521/apps/web/src/audio; cat soundTablesLoader.ts; grep -n \\\"describe(\\\\| it(\\\" voiceData.test.ts | sed -n 1,200p | grep -n -i \\\"view\\\\|preload\\\\|B4\\\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9521; ls e2e/cypress/e2e | head -100; ls scripts apps/web/scripts e2e/scripts 2>/dev/null | head -90; grep -rln \\\"__jackiohAudio\\\\|emulateNetworkCond\u2026\n- tool error: Exit code 2 01-hotseat-full-game.cy.ts 02-prompts.cy.ts 03-trap-opponent-turn.cy.ts 04-combat.cy.ts 05-reconnect.cy.ts 06-room-code.cy.ts 07-my-pawn-ai.cy.ts 08-turn-cap-draw.cy.ts 09-deckbuilder.cy.\u2026\n- Bash: {\"command\": \"sed -n 1,40p /tmp/claude-1001/-home-runner-work--temp-work-item-9521/15dc206b-3797-4d58-a936-622a177eeb6d/tasks/bbj38b170.output; tail -5 /tmp/claude-1001/-home-runner-work--temp-work-it\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9521; cat apps/web/src/stats/track.ts | sed -n 1,90p; cat scripts/browse.sh | head -60; ls ~/.cache | head; which cypress xvfb-run; node --version; g\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9521; grep -n -i \\\"fragment\\\\|technical\\\" docs/issues-and-patches.md | head -30; grep -n \\\"fetch\\\" crates/cards/patches/technical.json | head; ls cra\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9521; grep -rn \\\"preloadVoices:\\\\|AudioEngine = {\\\" apps/web/src --include=*.ts --include=*.tsx | grep -v \\\"audio/engine.ts\\\\|audio/types.ts\\\"; grep \u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9521; grep -rn \\\"searchParams\\\\|URLSearchParams\\\\|useSearchParams\\\" apps/web/src/routes/{practice,hotseat}*.tsx apps/web/src/dev 2>/dev/null | head; \u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9521; grep -n \\\"CORE_004_PLAY_URL\\\\|intercept\\\\|voice/\\\" -B2 -A6 e2e/cypress/e2e/15-audio.cy.ts | sed -n 1,80p; grep -n \\\"voice\\\" e2e/cypress/e2e/20-\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9521; cat spec/rulings/R9305000.md spec/pending/9305.md 2>/dev/null | head -30; tail -3 /tmp/claude-1001/-home-runner-work--temp-work-item-9521/15dc2\u2026\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-9521/.bot-plan.md\", \"content\": \"## Goal\\n\\nOne correction. The issue says the B58, R4316000 and R5284000 tests still pass; one of them cannot pass une\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9521; wc -w .bot-plan.md; git status --short; tail -n 2 /tmp/claude-1001/-home-runner-work--temp-work-item-9521/15dc206b-3797-4d58-a936-622a177eeb6d/\u2026\n- said: <!-- bot: {\"difficulty\": \"medium\", \"why\": \"no hard line holds: client-only voice loading in apps/web/src/audio with its tests and one ruling, about 17 files, no engine rules, AI, cross-crate design or migration\"} -->\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9521; grep -n \\\"R9521\\\" /tmp/claude-1001/-home-runner-work--temp-work-item-9521/15dc206b-3797-4d58-a936-622a177eeb6d/tasks/bbj38b170.output; git stat\u2026\n- said: <!-- bot: {\"difficulty\": \"medium\", \"why\": \"no hard line holds: client-only voice loading in apps/web/src/audio with its tests and one ruling, about 17 files, no engine rules, AI, cross-crate design or migration\"} -->"
       },
-      "hold": {
-        "ends": "2026-12-27T07:45:06Z",
-        "lifted": "2026-12-27T06:32:25Z",
-        "owner": "claude-3",
-        "since": "2026-12-27T05:45:06Z",
-        "until": "2026-12-27T06:30:00Z",
-        "why": "it refused a call"
-      },
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
+      "live": "building",
       "owner": "claude-3",
       "owner_since": "2026-12-27T05:13:21Z",
       "owner_why": "it plans it",
@@ -35041,9 +35033,9 @@
       "provider": "claude-3",
       "queued_at": "2026-12-27T05:10:58Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "52061339580",
+      "run_id": "pending:11143215-1798360078",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-27T05:13:21Z",
+      "started_at": "2026-12-27T08:28:25Z",
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": [],
@@ -36363,9 +36355,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-27T08:11:40Z",
+    "at": "2026-12-27T08:28:25Z",
     "url": "",
-    "what": "review #9549 on claude-3"
+    "what": "build #9521 on claude-3"
   },
   "last_sweep": {
     "at": "2026-12-27T08:21:06Z",
