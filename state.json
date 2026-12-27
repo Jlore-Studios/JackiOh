@@ -33475,6 +33475,7 @@
           }
         ],
         "head": "a88627887298697bdea300777cd346b5cfafa55a",
+        "interruptions": 0,
         "kind": "revise",
         "model": "opus",
         "provider": "claude-4",
