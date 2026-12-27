@@ -59303,41 +59303,6 @@
         "approver": {
           "family": "muse",
           "model": "muse-spark-1.3-contributor",
-          "provider": "muse-4",
-          "tier": "medium"
-        },
-        "builder": {
-          "family": "muse",
-          "provider": "muse-4"
-        },
-        "difficulty": "medium",
-        "done_at": "2026-12-17T08:27:24Z",
-        "every": 5,
-        "findings": 0,
-        "head": "17380d919128e6104328d6d95bc3d709a16f9237",
-        "issue": 7960,
-        "merged_at": "2026-12-17T08:11:59Z",
-        "n": 1135,
-        "pr": 7972,
-        "queued_at": "2026-12-17T08:11:59Z",
-        "reviewer": {
-          "family": "claude",
-          "model": "opus",
-          "provider": "claude-7",
-          "tier": "strong"
-        },
-        "run": "https://github.com/Jlore-Studios/JackiOh/actions/runs/50008592751",
-        "sha": "a89457bf2a71b48fa2e2bdf8a521932e98d2fff3",
-        "started_at": "2026-12-17T08:17:32Z",
-        "status": "done",
-        "title": "Patch: the two hand-rolled fetch timeouts read the shared fetchWithTimeout helper",
-        "tries": 0,
-        "verdict": "clean"
-      },
-      {
-        "approver": {
-          "family": "muse",
-          "model": "muse-spark-1.3-contributor",
           "provider": "muse-3",
           "tier": "medium"
         },
@@ -62820,7 +62785,9 @@
           "provider": "claude-8"
         },
         "difficulty": "medium",
+        "done_at": "2026-12-27T07:32:33Z",
         "every": 5,
+        "findings": 0,
         "head": "ba8c47982570ddc2aa9ce4219b481476405380f6",
         "issue": 9520,
         "merged_at": "2026-12-27T07:13:48Z",
@@ -62833,12 +62800,13 @@
           "provider": "claude-7",
           "tier": "strong"
         },
-        "run_id": "pending:843208fe-1798356424",
+        "run": "https://github.com/Jlore-Studios/JackiOh/actions/runs/52075085451",
         "sha": "eb1317970e3226df738d1ee341e2eb551e8c04dd",
         "started_at": "2026-12-27T07:27:38Z",
-        "status": "queued",
+        "status": "done",
         "title": "Patch: the game loads on a slow connection, instead of giving up after 10 seconds every time",
-        "tries": 0
+        "tries": 0,
+        "verdict": "clean"
       }
     ],
     "count": 1636
