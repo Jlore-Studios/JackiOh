@@ -1,7 +1,7 @@
 // R3024000: a mailed link opens `/login` and waits. Only the player's press goes on to the provider, since a
 // mail scanner opens links, and that alone must neither confirm an address nor spend the link.
 
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { clearConsumedAuthRedirect } from "../auth/redirect.ts";
@@ -26,6 +26,13 @@ function open(type: string): void {
 
 function button(): HTMLElement {
   return screen.getByTestId(loginTestid.pressLink);
+}
+
+/** The browser showing the page again: `persisted` when it comes back from memory, as Back does. */
+function pageShow(persisted: boolean): void {
+  act(() => {
+    window.dispatchEvent(Object.assign(new Event("pageshow"), { persisted }));
+  });
 }
 
 beforeEach(() => {
@@ -64,6 +71,22 @@ describe("R3024000 a mailed link waits for a press", () => {
     expect(followEmailLink).toHaveBeenCalledTimes(1);
     expect(followEmailLink).toHaveBeenCalledWith(TOKEN, "recovery");
     expect(button()).toBeDisabled();
+  });
+
+  it("R3024000 Back from the provider's page lets the link's button be pressed again", () => {
+    open("recovery");
+    fireEvent.click(button());
+    expect(button()).toBeDisabled();
+
+    // Every ordinary load fires one that is not a restore.
+    pageShow(false);
+    expect(button()).toBeDisabled();
+    pageShow(true);
+    expect(button()).toBeEnabled();
+
+    fireEvent.click(button());
+    expect(followEmailLink).toHaveBeenCalledTimes(2);
+    expect(followEmailLink).toHaveBeenLastCalledWith(TOKEN, "recovery");
   });
 
   it.each([

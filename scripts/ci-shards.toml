@@ -38,7 +38,7 @@
 # k and k + 2 of 4 (matrix.py's hash), at most 311 s, so 2 (#6284, the full build's job ceiling).
 "server api" = 2
 # `server practice` stays at 1: its tests share one won game, which each process plays for itself
-# (#9215), and run in the job that builds them, `rust (build tests server practice)` (#8349).
+# (#9215). They run in `rust (test server)`, after its own (#9544).
 "server practice" = 1
 "ai" = 1
 "ai slow" = 1

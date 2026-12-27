@@ -22,7 +22,7 @@ What the other crates call:
 | `view_for(&GameState, PlayerId) -> PlayerView` | the only thing a client may see (§10.8); `view_for_with_clock` adds the server's clock (R79) |
 | `seat_to_act(&GameState)` | the seat the game waits on first, for code that plays both seats (R265) |
 | `hash_state`, `fold`, `canonical`, `fnv1a32_utf16` (`replay.rs`) | the state hash, and an action log folded back into a state |
-| `replay_open`, `replay_page` (`replay.rs`, R768) | a finished game checked, then any seat's view at any step, a page at a time |
+| `replay_open`, `replay_page`, `replay_page_from_home` (`replay.rs`, R768) | a finished game checked, then any seat's view at any step, a page at a time; from a home seat, the page is the seat that account played and ends before a seat swap (R677) |
 | `summarize_game` (`game_summary.rs`) | a finished game's record for the card statistics (R376), its dealt cards apart from its Created ones (R2089000); `SummaryReader` reads it a step at a time, as a test reads a `scenario()` |
 | `last_board_for`, `seat_played_by`, `seats_swapped`, `mulligan_owed` | the facts the server and practice read at the edges of a game (R417, R677, R265) |
 | `registered_catalog()` | the catalog `jackioh_cards::register_all()` installed |
@@ -97,7 +97,7 @@ mutable static. Two things hold it:
 - `Cargo.toml` depends on `serde`, `serde_json`, `indexmap` and, behind the off-by-default `ts`
   feature, `ts-rs`, and nothing else. A crate it cannot name it cannot call.
 - `clippy.toml` (the same file sits in `crates/cards`, `crates/ai`, `crates/run` and
-  `crates/shared`, and `crates/tools/tests/acceptance.rs` holds the five byte for byte the same) bans `HashMap`, `HashSet`
+  `crates/shared`, and `crates/scans/tests/acceptance.rs` holds the five byte for byte the same) bans `HashMap`, `HashSet`
   and `RandomState`; the clock (`Instant`, `SystemTime`); the disk (`File`, `OpenOptions`, `DirBuilder`,
   the `std::fs` functions and `Path`'s disk reads such as `exists` and `read_dir`); the environment and
   the command line; stdin, stdout and stderr; the network; processes (`Command`, `exit`, `abort`, `id`);
@@ -105,7 +105,7 @@ mutable static. Two things hold it:
   `RefCell`. Its header names what stays free. CI runs `cargo clippy --workspace --all-targets
   -- -D warnings`, so a use anywhere in the crate, tests included, fails the build; an `allow` is for
   test or build code and says why. The same acceptance file runs clippy over
-  `crates/tools/tests/fixtures/purity.rs`, one use of each entry, so an entry that names nothing (which
+  `crates/scans/tests/fixtures/purity.rs`, one use of each entry, so an entry that names nothing (which
   clippy only warns about) fails there.
 
 Every random draw goes through `Rng` (`rng.rs`, seeded, its cursor in the state), in the same order

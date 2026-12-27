@@ -183,8 +183,9 @@ holds one back.
    first comment after closing, is kept (`declined.Reason`, `declined.ApprovalReason`) and read by
    every survey. The survey (`prompts/suggest.md`) and the judge (`prompts/judge.md`) share one
    rubric, `prompts/rubric.md`, taken as `$rubric`. Since #5846 it rejects only a few things (a
-   wrong claim, overlap, a decision undone, a design call, accessibility, and since #6906 a guard
-   with no bug behind it, a report nothing reads, and one more case of something already built);
+   wrong claim, overlap, a decision undone, speed already won given back for less than it is
+   worth, a design call, accessibility, and since #6906 a guard with no bug behind it, a report
+   nothing reads, and one more case of something already built);
    the rest it lists are approved, with what the plan should keep small or measure first.
 2. **A judge reads each new suggestion** (#5104, #5483), on the subscription's review
    seat or the survey's, and approves when in doubt (#5846): surveys run on compute nothing else
@@ -338,7 +339,7 @@ colours and descriptions. Squishy uses `squishy:*` for `bot:*`.
 | `bot:stuck` | beside `bot:blocked`: a hard build or revision used every round (`max_review_cycles`, 10) unapproved; its comment explains round by round (`go/internal/failures/`). Read it before a retry; an approval removes it |
 | `bot:pr-open` | the issue has an open bot pull request |
 | `bot:pr` | a pull request the bot opened |
-| `bot:suggestion` | a proposed improvement at its class's priority ([One night](#one-night-step-by-step), step 1). The judge decides it on opening: approved goes ahead at `priority:low` (`wait_hours` 0) without this label; rejected closes as not planned. With `suggestions.auto_approve.votes` on, people vote ([Suggestions that approve themselves](#suggestions-that-approve-themselves)) |
+| `bot:suggestion` | a proposed improvement, opened with no priority ([One night](#one-night-step-by-step), step 1). The judge decides it on opening: approved goes ahead at `priority:low` (`wait_hours` 0) without this label; rejected closes as not planned. With `suggestions.auto_approve.votes` on, people vote ([Suggestions that approve themselves](#suggestions-that-approve-themselves)) |
 | `origin: suggestion` | a suggestion the judge approved (#8575): it goes on as the judge approves it (as it opens, or when a later survey judges it again) and stays once `bot:suggestion` comes off, and the pull request built from it carries it from the issue (`deliver.Carried`). A rejected one never gets it |
 | `tracking` | a tracker or status issue: the bot comments, never queues, plans, builds or splits it ([above](#priority-and-human)) |
 | `difficulty:medium`, `difficulty:hard` | the weakest tier that may plan, build and approve it. Set by a person or the planner ([how hard it is](#how-hard-it-is)); three own failures escalate the item and leave it as it is ([below](#rating-strikes-and-escalation)). None, or a stale `easy`, is medium; the hardest of several counts |
@@ -927,7 +928,7 @@ alone counted 51.
   `gate` job after it carries it in its name, `runner gate (N jobs)` (`cigate.GateJob`,
   `cigate.Sizes`). The count takes the sharded jobs' matrices from the same files the `matrix` step
   reads, whatever lines it is handed. A run whose `gate` job was skipped has only bot selftest to do
-  (`SelftestJobs`, 1). A run with no such job yet counts by its kind: CI's `FullJobs` (47, a pull
+  (`SelftestJobs`, 1). A run with no such job yet counts by its kind: CI's `FullJobs` (45, a pull
   request's full run, which `bot/tests/test_ci_matrix.py` holds to the count), a merge-queue
   build's `QueueJobs` (17), a super run's `SuperJobs` (20), a deploy's `DeployJobs` (2).
 - **What a CI or CD run going holds** (`cigate.Holds`): its jobs on a hosted runner or queued for
@@ -1448,10 +1449,9 @@ loop is gone everything works as below (rule 13). Plans are pruned after a week
    ([Suggestions that approve themselves](#suggestions-that-approve-themselves)). The survey
    (`prompts/suggest.md`) and its judge (`prompts/judge.md`) share one rubric, `prompts/rubric.md`,
    which each takes as `$rubric`. Each suggestion has one class (`fuzz`, `checks`, `telemetry`,
-   `refactor`, `ai`, `fairness`, `security`, `data`, `polish`, `feature`), and
-   `suggestions.priorities` in `.harness/config.json` maps it to a `priority:*` label: `data` high,
-   `security` and `polish` medium, the internal classes low. A `feature`, an unknown class or none
-   opens with no priority; the footer names the class and label.
+   `refactor`, `ai`, `fairness`, `security`, `data`, `polish`, `feature`), which the footer names. A
+   class sets no priority (#9620): a suggestion opens with none, and the judge's approval puts it at
+   `priority:low`.
 
    Once a day it prunes the state file: an item's record goes 7 days after its thread closed, a
    closed thread's bulky parts at once (`plan.Prune`; the Contents API stops returning a file past 1
@@ -1993,7 +1993,7 @@ harness --help                                   # every command
 
 `bot selftest` (`ci.yml`) runs those in `bot/go`, starts the binary under both configs, runs the
 Python suites in `tests/` (the AWS machine's Lambdas and their tests are archived, untested, in
-`archive/aws-machine/`, #5848) on Python 3.12 and 3.13, and actionlint; it runs when a pull request touches what it reads, on every push to `main`, and when
+`archive/aws-machine/`, #5848), and actionlint; it runs when a pull request touches what it reads, on every push to `main`, and when
 the deciding job fails (#1455). The prompts in `bot/prompts/`: `system` (pointing at CLAUDE.md),
 `plan`, `build`, `fix`, `revise`, `review`, `spotcheck`, `suggest` and its `judge` (both take
 `rubric.md` as `$rubric`), and `split`. The bots cannot edit `bot/`,

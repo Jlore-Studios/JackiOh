@@ -2401,6 +2401,15 @@ mod r8716000_one_wording_for_each_clause {
         ("damage also applies", "\"Damage applies Toxic.\""),
         ("split randomly", "\"randomly split among\""),
         (", two times", "\", twice\""),
+        // R9511000: these reach Units alone.
+        ("freeze a permanent", "\"Freeze a Unit\""),
+        ("freeze every enemy permanent", "\"Freeze all enemy Units\""),
+        ("freeze all your permanents", "\"Freeze your Units\""),
+        ("frozen permanent", "\"Frozen Unit\""),
+        ("freeze a random permanent", "\"Freeze a random Unit\""),
+        ("freeze a random enemy permanent", "\"Freeze a random enemy Unit\""),
+        ("make a permanent dormant", "\"Make a Unit Dormant\""),
+        ("permanents adjacent to it dormant", "\"Units adjacent to it Dormant\""),
     ];
 
     /// Retired wordings read with their case, where the lower-case word is the one kept.
@@ -2616,6 +2625,134 @@ mod r8716000_one_wording_for_each_clause {
         }
         assert_eq!(wrong, Vec::<String>::new());
         assert!(seen.iter().all(|n| *n > 0), "PREMISE: a card runs each rider: {seen:?}");
+    }
+
+    /// The cards whose Freeze or Dormant reaches Units alone (R9511000).
+    const UNITS_ALONE: [&str; 7] = [
+        "felinorsvshumans-010",
+        "stinkyscapeplus-051",
+        "vainglorious-012",
+        "vainglorious-215-3",
+        "vainglorious-215-4",
+        "vainglorious-215-5",
+        "vainglorious-215-6",
+    ];
+
+    const COLDSNAP: &str = "vainglorious-215-4";
+
+    /// S++ #9: its Dormant reaches face-up backrow cards too (R5681000).
+    const CIRCLE_BACK: &str = "stinkyscapeplusplus-009";
+
+    /// The languages in which a sentence about a Freeze or a Dormant names a permanent. Chinese 永久 alone is
+    /// "forever"; the permanent is 永久物 or 永久牌.
+    fn freezes_or_sleeps_a_permanent(english: &str, chinese: &str) -> Vec<&'static str> {
+        let mut out = Vec::new();
+        if english.to_ascii_lowercase().split(['.', '\n']).any(|sentence| {
+            ["freeze", "frozen", "dormant"].iter().any(|word| sentence.contains(word))
+                && sentence.contains("permanent")
+        }) {
+            out.push("English");
+        }
+        if chinese.split(['。', '\n']).any(|sentence| {
+            ["冻结", "休眠"].iter().any(|word| sentence.contains(word))
+                && ["永久物", "永久牌"].iter().any(|word| sentence.contains(word))
+        }) {
+            out.push("Chinese");
+        }
+        out
+    }
+
+    fn faces_and_chinese(ids: &[&str]) -> Vec<(Face, String)> {
+        let table: Value = serde_json::from_str(chinese_json()).expect("crates/cards/chinese.json is JSON");
+        let cards: Vec<&'static CardDef> =
+            entries().into_iter().filter(|card| ids.contains(&card.id.as_str())).collect();
+        assert_eq!(cards.len(), ids.len(), "PREMISE: every card is in the catalog");
+        faces_of(&cards)
+            .into_iter()
+            .map(|face| {
+                let chinese = table[face.card.id.as_str()][face.face.as_str()].as_str();
+                let chinese = chinese.expect("a Chinese face").to_string();
+                (face, chinese)
+            })
+            .collect()
+    }
+
+    #[test]
+    fn r9511000_a_freeze_or_dormant_that_reaches_only_units_says_unit() {
+        for (face, chinese) in faces_and_chinese(&UNITS_ALONE) {
+            let id = face.card.id.as_str();
+            assert_eq!(
+                freezes_or_sleeps_a_permanent(&face.text, &chinese),
+                Vec::<&str>::new(),
+                "{id} {}\n{}\n{chinese}",
+                face.face,
+                face.text
+            );
+            // Coldsnap's Brittle reaches the backrow (R385).
+            if id == COLDSNAP {
+                assert!(face.text.contains("Give your permanents Brittle"), "{}", face.text);
+                assert!(chinese.contains("使你的所有永久物获得易碎"), "{chinese}");
+            }
+        }
+        for (face, chinese) in faces_and_chinese(&[CIRCLE_BACK]) {
+            assert!(face.text.contains("permanents Dormant"), "{}", face.text);
+            assert!(chinese.contains("永久物休眠"), "{chinese}");
+        }
+
+        // The words two of the seven printed before fail in both languages, and "forever" is no permanent.
+        assert_eq!(
+            freezes_or_sleeps_a_permanent("Freeze a permanent forever.", "永久冻结一个永久牌。"),
+            vec!["English", "Chinese"]
+        );
+        assert_eq!(
+            freezes_or_sleeps_a_permanent(
+                "Cry: Make a permanent Dormant for 2 turns.",
+                "战吼：使一个永久物休眠2个回合。"
+            ),
+            vec!["English", "Chinese"]
+        );
+        assert_eq!(
+            freezes_or_sleeps_a_permanent("Freeze a Unit forever.", "永久冻结一个单位。"),
+            Vec::<&str>::new()
+        );
+    }
+
+    #[test]
+    fn r9511000_the_sweep_catches_each_old_face() {
+        // Each old face, with how many retired wordings it holds.
+        for (old, wordings) in [
+            ("Cry: Make a permanent Dormant for 2 turns.", 1),
+            ("Cry: Make a permanent and the permanents adjacent to it Dormant for 2 turns.", 1),
+            (
+                "Make a permanent Dormant for 2 turns. When it awakens, Buff it 2 times if it's yours, or Nerf it 2 times if it's an enemy's.",
+                1,
+            ),
+            (
+                "Aura: Your hero and Units have +2 Armor.\nActivate 2: Freeze a permanent. Has an extra turn cooldown.",
+                1,
+            ),
+            (
+                "Freeze your hero: you can take no action until the end of your next turn. Freeze every enemy permanent.",
+                1,
+            ),
+            ("Freeze all your permanents and give them Brittle 2.", 1),
+            ("End of turn: This costs (1) less.\nFreeze a permanent forever.", 1),
+            (
+                "Can't be Frozen.\nHas Armor +2 for each Frozen permanent.\nEnd of turn: Freeze a random permanent.",
+                2,
+            ),
+            (
+                "Can't be Frozen.\nHas Armor +4 for each Frozen permanent.\nEnd of turn: Freeze a random enemy permanent.",
+                2,
+            ),
+        ] {
+            assert_eq!(retired("", old).len(), wordings, "{old}");
+        }
+        let kept: Vec<&str> = UNITS_ALONE.iter().copied().chain([CIRCLE_BACK]).collect();
+        for (face, _) in faces_and_chinese(&kept) {
+            let id = face.card.id.as_str();
+            assert_eq!(retired(id, &face.text), Vec::<String>::new(), "{id} {}", face.face);
+        }
     }
 }
 

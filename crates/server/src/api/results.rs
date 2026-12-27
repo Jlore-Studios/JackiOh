@@ -610,7 +610,7 @@ pub async fn record_result_with_economy(
     resume_series(app, written.series.as_ref()).await;
     // R376: after the commit too, never at the result's expense: it logs and swallows its own failures, a
     // second write files nothing, and a failed one is filed again by the retention loop (R1596000).
-    record_finished_game(app, &input.match_id, finished, &input.seats).await;
+    Box::pin(record_finished_game(app, &input.match_id, finished, &input.seats)).await;
     Ok(Recorded {
         row: written.row,
         economy: written.economy,

@@ -9,7 +9,7 @@ nothing it cannot. Two tests keep it so:
 - `crates/cards/tests/cross/stats_audit.rs` plays every card on both faces in simulated games and compares
   what its plays record with what it declares, both ways. Its two short lists excuse a card, each with a
   reason.
-- `crates/tools/tests/acceptance.rs` reads every card script and fails for one that draws from the match rng,
+- `crates/scans/tests/acceptance.rs` reads every card script and fails for one that draws from the match rng,
   reports no roll and has no row below.
 
 A new card that rolls a chance it prints reports it (`report_chance`, `report_then` or `report_hit`, `crates/engine/src/chance.rs`) and joins

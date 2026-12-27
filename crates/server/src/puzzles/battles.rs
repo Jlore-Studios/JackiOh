@@ -467,7 +467,7 @@ async fn open_battle(app: &Arc<App>, pairing: Pairing) -> Result<Opened, ApiErro
         json!({ "battle": id, "kind": kind.name(), "players": players }),
     );
     let told: Vec<&str> = players.iter().map(String::as_str).collect();
-    push_social(app, &told).await;
+    push_social(app, &told);
     // R8359002: told again once it lapses, one past the grace, so a player who left drops it.
     push_social_after(app, players, battle.deadline + RUSH_GRACE_MS + 1 - now_ms());
     Ok(Opened::Battle(id))
@@ -863,7 +863,7 @@ pub async fn post_challenge(app: &Arc<App>, req: Req) -> ApiResult {
         return refused(409, "already_challenged", "You've already challenged them.");
     }
     tx.commit().await?;
-    push_social(app, &[&me, &friend.id]).await;
+    push_social(app, &[&me, &friend.id]);
     push_social_after(app, vec![me, friend.id], challenge.expires_at - now_ms());
     Ok(created(json!({
         "challengeId": challenge.id,
@@ -938,7 +938,7 @@ async fn close(app: &App, req: &Req, mine: fn(&BattleChallenge) -> &String) -> A
     let closed = tx.battle_challenges_close(&challenge.id).await?;
     tx.commit().await?;
     if closed {
-        push_social(app, &[&challenge.from_profile, &challenge.to_profile]).await;
+        push_social(app, &[&challenge.from_profile, &challenge.to_profile]);
     }
     Ok(no_content())
 }

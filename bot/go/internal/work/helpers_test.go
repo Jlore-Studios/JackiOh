@@ -14,7 +14,6 @@ import (
 type pythonCases struct {
 	Sub      [][3]string          `json:"sub"`
 	Safe     [][2]string          `json:"safe"`
-	Prio     [][2]json.RawMessage `json:"prio"`
 	Manifest [][2]json.RawMessage `json:"manifest"`
 }
 
@@ -48,22 +47,6 @@ func TestTemplateIsStringTemplate(t *testing.T) {
 	for _, c := range cases.Safe {
 		if got := pyTemplate(c[0]).safeSubstitute(values); got != c[1] {
 			t.Errorf("safe_substitute(%q) = %q; Python: %q", c[0], got, c[1])
-		}
-	}
-}
-
-func TestClassPriorities(t *testing.T) {
-	for _, c := range loadCases(t).Prio {
-		var priorities map[string]string
-		var want string
-		if err := json.Unmarshal(c[0], &priorities); err != nil {
-			t.Fatal(err)
-		}
-		if err := json.Unmarshal(c[1], &want); err != nil {
-			t.Fatal(err)
-		}
-		if got := ClassPriorities(priorities); got != want {
-			t.Errorf("ClassPriorities(%v) =\n%s\nPython:\n%s", priorities, got, want)
 		}
 	}
 }

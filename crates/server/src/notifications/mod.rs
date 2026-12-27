@@ -73,7 +73,7 @@ impl Notice {
 /// a failure is logged and never the event's failure.
 pub async fn notify(app: &App, notices: Vec<Notice>) {
     let told = deliver(app, notices).await;
-    push_social(app, &told.iter().map(String::as_str).collect::<Vec<_>>()).await;
+    push_social(app, &told.iter().map(String::as_str).collect::<Vec<_>>());
 }
 
 /// [`notify`] without the social push: answers the accounts it wrote to.
@@ -121,7 +121,7 @@ pub async fn mark_subject(
     .await;
     match changed {
         Ok(0) => {}
-        Ok(_) => push_social(app, &[profile_id]).await,
+        Ok(_) => push_social(app, &[profile_id]),
         Err(error) => {
             tracing::warn!(event = "notifications.mark_failed", message = %error.message);
         }
@@ -246,7 +246,7 @@ pub async fn list(app: &Arc<App>, req: Req) -> ApiResult {
     let notifications = frames(&mut tx, &rows).await?;
     tx.commit().await?;
     if !closed.is_empty() {
-        push_social(app, &[&me]).await;
+        push_social(app, &[&me]);
     }
     Ok(ok(json!({
         "notifications": notifications,
@@ -273,6 +273,6 @@ pub async fn mark_read(app: &Arc<App>, req: Req) -> ApiResult {
     tx.notifications_mark_read(&me, up_to, now).await?;
     let unread = tx.notifications_unread(&me, now).await?;
     tx.commit().await?;
-    push_social(app, &[&me]).await;
+    push_social(app, &[&me]);
     Ok(ok(json!({ "unread": unread })))
 }

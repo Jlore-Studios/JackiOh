@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # The merge queue's slice of the daily fuzz (ci.yml's `rust (fuzz slice k/K)`, the owner's call of
 # 2026-11-25). Seeds 1-SEEDS of the plain and the handicapped wave, and 1-DUOS_SEEDS of the Duos wave,
-# split over the job's shards, on the build of the commit the queue would land. The daily super run
+# split over the job's shards, on the build of the commit the queue would land; on a pull request that changes
+# an invariant, a seam or a fuzz driver, twice as many on its own build (#9544). The daily super run
 # plays the seeds the pool needs (`jackioh fuzz --daily`, R6079000) a day after a change lands; this plays the first of
 # them before it lands, so a change that breaks a fuzz invariant leaves the queue instead of turning
 # the next daily run red. From 2026-11-19 every daily run on `_staging` was red, mostly on fuzz seeds

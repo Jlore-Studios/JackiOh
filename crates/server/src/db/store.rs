@@ -59,6 +59,9 @@ pub enum StoreError {
     /// 503.
     #[error("the seat ledger's epoch has moved on: a newer server holds the seats")]
     Fenced,
+    /// R9573000: Postgres ended this transaction to break a deadlock (40P01); it wrote nothing.
+    #[error("deadlock detected")]
+    Deadlock,
     #[error(transparent)]
     Db(#[from] sqlx::Error),
     /// A row not in the port's shape, or the fake refusing what a Postgres constraint would.
@@ -2968,7 +2971,8 @@ impl Tx<'_> {
     /// #6128: `series_active_for`, `consent_get`, `tickets_open_for_profile` (is there one) and
     /// `duos_matches_live_for` for one profile, with its in-match flag and the bot token playing for it
     /// (R8982000), in one statement on Postgres (`pg::me_reads`), so `GET /api/auth/me` waits on one round
-    /// trip for them all. The fake, and a profile id that is no uuid, read them one by one.
+    /// trip for them all, in its caller lookup's transaction (#9580). The fake, and a profile id that is no
+    /// uuid, read them one by one.
     pub async fn me_reads(&mut self, profile_id: &str) -> StoreResult<MeReads> {
         if let Tx::Pg(t) = self
             && crate::auth::is_uuid(profile_id)

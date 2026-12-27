@@ -133,7 +133,7 @@ pub async fn create_as(app: &Arc<App>, req: Req, token_id: Option<String>) -> Ap
         .await?;
     }
     tx.commit().await?;
-    push_social(app, &[&me, &friend.id]).await;
+    push_social(app, &[&me, &friend.id]);
     push_social_after(
         app,
         vec![me.clone(), friend.id.clone()],
@@ -265,7 +265,7 @@ async fn close(
     }
     tx.commit().await?;
     if closed.is_some() {
-        push_social(app, &[&challenge.from_profile, &challenge.to_profile]).await;
+        push_social(app, &[&challenge.from_profile, &challenge.to_profile]);
         log_info(
             "challenge.closed",
             json!({ "challengeId": challenge.id, "profileId": me, "state": state }),
@@ -355,10 +355,10 @@ pub async fn admit_join(app: &App, code: &str, joiner: &str) -> Result<(), ApiEr
     if closed.is_some() {
         release_room(&mut tx, &challenge.room_code).await?;
     }
-    // Committed before the refusal is answered, and before the push opens a transaction of its own.
+    // Committed before the refusal is answered, and before the push reads.
     tx.commit().await?;
     if closed.is_some() {
-        push_social(app, &[&challenge.from_profile, &challenge.to_profile]).await;
+        push_social(app, &[&challenge.from_profile, &challenge.to_profile]);
         log_info(
             "challenge.closed",
             json!({ "challengeId": challenge.id, "profileId": joiner, "state": ChallengeState::Canceled }),
