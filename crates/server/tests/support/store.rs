@@ -2,6 +2,7 @@
 //! `tests/support/shared_helpers.rs` refuses a new copy.
 
 use std::sync::Arc;
+use std::sync::atomic::{AtomicUsize, Ordering};
 use std::time::Duration;
 
 use serde::de::DeserializeOwned;
@@ -11,7 +12,7 @@ use tokio::sync::{Mutex, MutexGuard};
 
 use jackioh_server::app::App;
 use jackioh_server::config::NOTIFICATIONS_PAGE_MAX;
-use jackioh_server::db::fake::{CallOutcome, FakeData, FakeTables};
+use jackioh_server::db::fake::{CallOutcome, FakeData, FakeTables, HeldBegin};
 use jackioh_server::db::store::{Db, StoreError, TicketStatus};
 
 use crate::support::deps::{add_user, call};
@@ -68,6 +69,22 @@ pub async fn fail_on(app: &App, method: &'static str, message: &'static str) {
 
 pub async fn stop_failing(app: &App) {
     fake(app).lock().await.on_call = None;
+}
+
+/// R9575000: holds the first transaction to begin after `method`'s `times`th call, as a slow database round trip
+/// would, while every other caller reads on: `reached` tells the test it waits, `go` lets it through.
+pub async fn hold_after(app: &App, method: &'static str, times: usize) -> Arc<HeldBegin> {
+    let held = Arc::new(HeldBegin::default());
+    let (door, calls) = (Arc::clone(&held), AtomicUsize::new(0));
+    let mut data = fake_ref(app).lock().await;
+    data.held_begin = Some(Arc::clone(&held));
+    data.on_call = Some(Arc::new(move |called: &str| {
+        if called == method && calls.fetch_add(1, Ordering::SeqCst) + 1 == times {
+            door.armed.store(true, Ordering::SeqCst);
+        }
+        Ok(())
+    }));
+    held
 }
 
 pub async fn record_calls(app: &App) -> Arc<std::sync::Mutex<Vec<String>>> {

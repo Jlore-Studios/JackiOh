@@ -10,6 +10,7 @@ use indexmap::IndexMap;
 use serde_json::{Value, json};
 
 use jackioh_engine::{PlayerId, pick_portrait_from_seed};
+use jackioh_server::actor::ws_server::MatchCredential;
 use jackioh_server::api::queue::{fallback_due, fallback_seconds};
 use jackioh_server::api::queue::{kick_off_bot_match, seat_coin_p1_first, try_pair};
 use jackioh_server::api::ranked::rate_ranked_game;
@@ -34,12 +35,13 @@ use jackioh_shared::bots::fallback::{fallback_seconds_keyed, hour_of};
 use jackioh_shared::bots::pick::{pick_due_at, pick_slot};
 use jackioh_shared::bots::signals::{RematchPlan, rematch_plan};
 
+use crate::actor::match_starts::assert_waits_for_the_start;
 use crate::api::queue::restamp_older;
 use crate::support::common::api_expect;
 use crate::support::deps::{TestAppOptions, add_user, call, test_app_with};
 use crate::support::engine::playable;
 use crate::support::store::{
-    LoadSample, fake_lock, from, q, record_calls, sample_at_first_load, stop_sampling,
+    LoadSample, fake_lock, from, hold_after, q, record_calls, sample_at_first_load, stop_sampling,
 };
 
 async fn app_with_bots(on: bool) -> Arc<App> {
@@ -918,6 +920,19 @@ async fn r5351000_a_queued_player_paired_with_a_ladder_bot_is_not_flagged_while_
     assert_eq!(bots[0].in_match_id.as_deref(), Some(game.as_str()));
     assert!(app.matches.has(&game), "the match is running");
     assert_eq!(matches(&app).await.len(), 1);
+}
+
+#[tokio::test(start_paused = true)]
+async fn r9575000_a_player_paired_with_a_ladder_bot_joins_while_the_match_starts() {
+    let (app, person, token, _) = even_pair().await;
+    ticket(&app, &person, 1000.0, past_any_fallback(), "bo1").await;
+    let held = hold_after(&app, "profiles.setInMatch", 1).await;
+    let sweeper = Arc::clone(&app);
+    let sweep = tokio::spawn(async move { try_pair(&sweeper).await.map(|report| report.made) });
+    held.reached.notified().await;
+    let game = q!(app, profiles_get_by_id(&person)).and_then(|row| row.in_match_id).expect("the flag");
+    assert_waits_for_the_start(&app, &held, &game, MatchCredential::Bearer(Some(token))).await;
+    assert_eq!(sweep.await.expect("the sweep ends").expect("a sweep"), 1);
 }
 
 #[tokio::test(start_paused = true)]

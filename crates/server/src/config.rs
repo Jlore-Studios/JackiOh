@@ -519,6 +519,13 @@ pub const RATING_WINDOW_FULL_AFTER_SECONDS: i64 =
 // left past its next widening.
 pub const MATCHMAKER_SWEEP_INTERVAL_SECONDS: i64 = 3;
 
+/// R9575000: how long whoever asks for a 1v1 match that is still starting waits for it, in seconds, before it is
+/// refused as a missing match, which the client retries while the account names the match. A start is a few
+/// database round trips, so this is met only by a server in trouble; it stays well under the disconnect grace.
+pub const MATCH_START_WAIT_SECONDS: i64 = 20;
+/// R9575000: how often such a wait checks that its socket is still there.
+pub const MATCH_START_RECHECK_MS: i64 = 1_000;
+
 /// R897000: how long, in ms, a queued ticket may go unheard from before the pairing sweep cancels it. Six
 /// missed `SERIES_POLL_SECONDS` polls keep a flaky connection's player, and under `BOT_FALLBACK_MIN_SECONDS`
 /// expiry runs before the empty-queue fallback could seat an absent player.
