@@ -40554,6 +40554,7 @@
       "action": "revise",
       "asks": [],
       "audit_tier": "",
+      "audit_waits": "21542827e7bfb99a183f5584d21985d9182e391f",
       "cleared": {
         "approver": {
           "family": "claude",
@@ -40581,6 +40582,7 @@
       "provider": "claude-7",
       "question": "",
       "queued_at": "2026-12-27T17:09:10Z",
+      "review_floor": "strong",
       "round_tier": "strong",
       "run_id": "52143667118",
       "runs_on": "ubuntu-latest",
