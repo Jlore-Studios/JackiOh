@@ -352,6 +352,10 @@ The shop's rule counts and pays between combats. A Buff lasts one combat and nev
 | battlegrounds-036 | Mulch Muncher | 1, 2 |
 | battlegrounds-040 | Alpha's Understudy | 1, 2 |
 | battlegrounds-042 | Salvage Tug | 2 |
+| battlegrounds-056 | Plagiarized: Compute Cluster | 1, 2, 4 |
+| battlegrounds-062 | Insurance Fraud | 1, 2, 4, 8 |
+| battlegrounds-064 | Frequent Buyer Card | 2, 5 |
+| battlegrounds-065 | Rain Check | 1, 2 |
 
 ### The number KY's Constant is named for
 

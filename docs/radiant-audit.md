@@ -2158,3 +2158,7 @@ A card added after the sections above has one row here, keyed by its id. A perso
 | battlegrounds-040 | Alpha's Understudy | Meets | Stats double 2/3 → 4/6 and the Buff doubles +1/+1 → +2/+2. |
 | battlegrounds-042 | Salvage Tug | Meets | Stats double 2/3 → 4/6 and the find comes twice. |
 | battlegrounds-043 | Keel Layer | Meets | Stats double 4/6 → 8/12, and a piece keeps twice what it gained where the base keeps it once. |
+| battlegrounds-056 | Plagiarized: Compute Cluster | Meets | Each number doubles: 4 Units get +2/+2 where the base gives 2 of them +1/+1. |
+| battlegrounds-062 | Insurance Fraud | Meets | The gold for each fallen Unit doubles 1 → 2, and its cap 4 → 8. |
+| battlegrounds-064 | Frequent Buyer Card | Meets | Each fifth Unit bought adds 2 Units where the base adds 1. |
+| battlegrounds-065 | Rain Check | Meets | The Unit kept is 2 gold cheaper where the base takes 1 off. |

@@ -2764,6 +2764,10 @@ const ANSWER_IN_STEP: &str = "its answer resolves inside the attack's step and p
 /// The AI never reads it.
 /// Test-pinned: sorted, reasoned, unlisted, of that shape; and every such card is listed or here.
 pub const ATTACK_TRAP_WAIVED: &[(&str, &str)] = &[
+    ("battlegrounds-044", ANSWER_IN_STEP),
+    ("battlegrounds-048", ANSWER_IN_STEP),
+    ("battlegrounds-050", ANSWER_IN_STEP),
+    ("battlegrounds-063", ANSWER_IN_STEP),
     ("classicplus-001", ANSWER_IN_STEP),
     ("classicplus-002", ANSWER_IN_STEP),
     ("felinorsvshumans-124", ANSWER_IN_STEP),
