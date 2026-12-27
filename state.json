@@ -35015,6 +35015,7 @@
       "queued_at": "2026-12-27T04:20:32Z",
       "run_id": "52056152221",
       "runs_on": "ubuntu-latest",
+      "spot_check_n": 1630,
       "started_at": "2026-12-27T04:21:44Z",
       "stop_requested": false,
       "taken_asks": [],
@@ -62010,9 +62011,33 @@
         "title": "Patch: a card change's browser check plays the specs that name the card before the ones only a folder maps",
         "tries": 0,
         "verdict": "clean"
+      },
+      {
+        "approver": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-1",
+          "tier": "strong"
+        },
+        "builder": {
+          "family": "claude",
+          "provider": "claude-1"
+        },
+        "difficulty": "medium",
+        "every": 5,
+        "head": "c301abe6b8bd924281e777deea9749c78a7ea503",
+        "issue": 9509,
+        "merged_at": "2026-12-27T06:02:01Z",
+        "n": 1630,
+        "pr": 9516,
+        "queued_at": "2026-12-27T06:02:01Z",
+        "sha": "1526422ff1cbf6de561f6f33544e64c29a46ce75",
+        "status": "queued",
+        "title": "Patch: Unit name plates stop blurring the art behind them, so a full board costs a phone less to draw",
+        "tries": 0
       }
     ],
-    "count": 1629
+    "count": 1630
   },
   "statistics": {
     "at": "2026-12-27T06:01:25Z"
