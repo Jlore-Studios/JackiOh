@@ -37253,6 +37253,13 @@
     "9567": {
       "action": "build",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-27T11:17:29Z",
+        "difficulty": "hard",
+        "provider": "claude-7",
+        "tier": "strong",
+        "why": "line 1 (engine rules): the change adds a new page-walk entry point in crates/engine/src/replay.rs, and the server's replay and daily routes must agree with its seat-swap contract"
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
