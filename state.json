@@ -70884,15 +70884,6 @@
     "requested": false,
     "run_id": null,
     "running": {
-      "1": {
-        "area": "ui",
-        "count": 4,
-        "last_run": "2026-12-27T20:37:29Z",
-        "provider": "claude-8",
-        "rejudge": [],
-        "run_id": "52168059107",
-        "taken_asks": []
-      },
       "2": {
         "area": "tests",
         "count": 4,
