@@ -61026,6 +61026,10 @@
       "9508": {
         "at": "2026-12-27T03:04:00Z",
         "why": "Confirmed in headless Chrome: run.css:6-16's height:100% has no sized parent, so a 1,900px body makes the page 2,145px tall at 390x844 and never scrolls, against run.css:5's own comment. Make sure the reset to the top on a new phase does not undo the map's scroll to the current node."
+      },
+      "9509": {
+        "at": "2026-12-27T03:04:03Z",
+        "why": "Confirmed: cards.css:2201 blurs behind every static Unit name plate; R3339000 asks only for smaller and translucent, and index.css (R5128000) calls such blur the costliest thing drawn each frame. Keep it to the two CSS rules and the test value, and measure the busy board before and after."
       }
     },
     "auto_approved": [
