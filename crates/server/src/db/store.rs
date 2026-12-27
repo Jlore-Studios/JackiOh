@@ -1602,6 +1602,8 @@ pub struct MeReads {
     pub queued: bool,
     pub duos_match_id: Option<String>,
     pub battlegrounds_game_id: Option<String>,
+    /// R9257000: a ticket in Battlegrounds' own queue.
+    pub battlegrounds_queued: bool,
     /// R8982000: the name of the bot token that drives its seat in that match or series, if one does.
     pub bot: Option<String>,
 }
@@ -3049,6 +3051,7 @@ impl Tx<'_> {
             queued,
             duos_match_id: self.duos_matches_live_for(profile_id).await?,
             battlegrounds_game_id: self.battlegrounds_live_for(profile_id).await?,
+            battlegrounds_queued: self.battlegrounds_ticket_of(profile_id).await?.is_some(),
             bot,
         })
     }

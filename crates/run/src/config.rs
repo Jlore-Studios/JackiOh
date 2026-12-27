@@ -688,6 +688,8 @@ pub const BG_HERO_HEALTH: i32 = HERO_HEALTH;
 pub const BG_SEATS_MIN: usize = 2;
 /// BG0: most seats of a lobby.
 pub const BG_SEATS_MAX: usize = 8;
+/// BG0: the places that count as a win.
+pub const BG_TOP_PLACES: i32 = 4;
 /// BG0: Unit lanes, and backrow lanes behind them.
 pub const BG_LANES: usize = 5;
 /// BG2, a strawman: seconds to pick a hero.

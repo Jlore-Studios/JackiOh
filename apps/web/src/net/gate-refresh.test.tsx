@@ -1,10 +1,13 @@
 // Session renewal at the gate (https://github.com/Jlore-Studios/JackiOh/blob/9c9bcbd99ad3e395f5e98cd62309f5993e6f438a/docs/polish/5-sign-in.md, B32, B33, R194): a near-expiry or refused
 // token renews once; refusal ends the session, network failure keeps it, and fixtures never renew.
 
-import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { AUTH_SESSION_REFRESH_MARGIN_SECONDS } from "@jackioh/server-config";
+import {
+  AUTH_SESSION_REFRESH_MARGIN_SECONDS,
+  AUTH_SESSION_RENEWAL_FLOOR_SECONDS,
+} from "@jackioh/server-config";
 import { clearConsumedAuthRedirect } from "../auth/redirect.ts";
 import { loginTestid } from "../auth/testids.ts";
 import { at, jsonResponse, meBody } from "../test/stubServer.ts";
@@ -23,6 +26,7 @@ const OLD_REFRESH = "refresh-old";
 const NEW_REFRESH = "refresh-new";
 const NEW_EXPIRES_AT_S = 2_000_000_000;
 const MARGIN_MS = AUTH_SESSION_REFRESH_MARGIN_SECONDS * 1000;
+const FLOOR_MS = AUTH_SESSION_RENEWAL_FLOOR_SECONDS * 1000;
 
 /** A lazily loaded route plus several round trips can outrun the 1 s default under load. */
 const SLOW = { timeout: 5_000 } as const;
@@ -278,6 +282,143 @@ describe("R194 B32 renewal", () => {
     expect(readSession()?.accessToken).toBe(OLD);
     expect(readSession()?.refreshToken).toBe(OLD_REFRESH);
     expect(window.location.pathname).toBe(paths.decks);
+  });
+});
+
+// A renewal that fails on an open screen is tried again, with no event but the timer or the network's return.
+
+const INVALID_GRANT = { status: 400, body: { error: "invalid_grant", error_description: "Invalid Refresh Token" } };
+
+/** Each renewal its own pair, so a second renewal is told apart from the first. */
+function renewedPair(count: number): Reply {
+  return {
+    status: 200,
+    body: { ...RENEWED.body, access_token: `access-${String(count)}`, refresh_token: `refresh-${String(count)}` },
+  };
+}
+
+describe("R194 a renewal that fails on an open screen", () => {
+  /** How long after the screen opens the token falls due for renewal. */
+  const LEAD_MS = 1_000;
+
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "setInterval", "clearInterval", "Date"] });
+  });
+
+  afterEach(() => {
+    cleanup();
+    vi.useRealTimers();
+  });
+
+  /** A second at a time: React runs a re-read's effect when `act` ends, so one long `act` would hold it. */
+  async function advance(ms: number): Promise<void> {
+    let left = ms;
+    do {
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(Math.min(left, 1_000));
+      });
+      left -= 1_000;
+    } while (left > 0);
+  }
+
+  async function dispatchOnline(): Promise<void> {
+    await act(async () => {
+      window.dispatchEvent(new Event("online"));
+      await vi.advanceTimersByTimeAsync(0);
+    });
+  }
+
+  /**
+   * A gated screen whose token falls due `LEAD_MS` from now. `provider` answers the nth renewal (from 1);
+   * `calls` holds when each was asked, in ms after the first fell due.
+   */
+  async function openScreen(provider: (call: number) => Reply): Promise<{ calls: number[] }> {
+    const due = Date.now() + LEAD_MS;
+    store({ accessToken: OLD, refreshToken: OLD_REFRESH, expiresAt: due + MARGIN_MS });
+    const calls: number[] = [];
+    serve({
+      me: () => ({ status: 200, body: meBody() }),
+      refresh: () => {
+        calls.push(Date.now() - due);
+        return provider(calls.length);
+      },
+    });
+    renderGated();
+    await advance(0);
+    expect(screen.getByTestId("opened").textContent).toBe(OLD);
+    return { calls };
+  }
+
+  it("R194 a timed renewal that fails on the network is tried again at the floor, and the new token reaches the session and the screen", async () => {
+    const { calls } = await openScreen((call) => (call === 1 ? "reject" : RENEWED));
+    await advance(LEAD_MS);
+    expect(calls).toEqual([0]);
+
+    await advance(FLOOR_MS - 1);
+    expect(calls).toEqual([0]);
+    expect(screen.getByTestId("opened").textContent).toBe(OLD);
+    expect(screen.queryByTestId("gate-error")).toBeNull();
+
+    await advance(1);
+    expect(calls).toEqual([0, FLOOR_MS]);
+    expect(readSession()?.accessToken).toBe(NEW);
+    expect(screen.getByTestId("opened").textContent).toBe(NEW);
+  });
+
+  it("R194 the network coming back tries a failed renewal again at once, but never inside the floor", async () => {
+    const { calls } = await openScreen(() => "reject");
+    // Past the expiry, the try at `MARGIN_MS` waits two floors for the next.
+    await advance(LEAD_MS + MARGIN_MS);
+    expect(calls.at(-1)).toBe(MARGIN_MS);
+
+    await advance(FLOOR_MS + 1_000);
+    await dispatchOnline();
+    const back = MARGIN_MS + FLOOR_MS + 1_000;
+    expect(calls.at(-1)).toBe(back);
+
+    const count = calls.length;
+    await advance(1_000);
+    await dispatchOnline();
+    expect(calls).toHaveLength(count);
+    await advance(FLOOR_MS - 1_000 - 1);
+    expect(calls).toHaveLength(count);
+    await advance(1);
+    expect(calls.at(-1)).toBe(back + FLOOR_MS);
+  });
+
+  it("R194 a retry the provider refuses signs the player out once and stops", async () => {
+    const { calls } = await openScreen((call) => (call === 1 ? "reject" : INVALID_GRANT));
+    await advance(LEAD_MS + FLOOR_MS);
+    expect(calls).toEqual([0, FLOOR_MS]);
+    expect(readSession()).toBeNull();
+    expect(window.location.pathname).toBe(paths.login);
+    expect(window.location.search).toBe("?reason=expired");
+
+    await advance(5 * 60_000);
+    await dispatchOnline();
+    expect(calls).toEqual([0, FLOOR_MS]);
+  });
+
+  it("R194 a renewal that works after a failure leaves one timer, for the new expiry", async () => {
+    const { calls } = await openScreen((call) => (call === 1 ? "reject" : renewedPair(call)));
+    await advance(LEAD_MS + FLOOR_MS);
+    expect(screen.getByTestId("opened").textContent).toBe("access-2");
+    const nextDue = (readSession()?.expiresAt ?? 0) - MARGIN_MS;
+
+    await advance(nextDue - Date.now() - 1);
+    expect(calls).toHaveLength(2);
+    await advance(1);
+    expect(calls).toHaveLength(3);
+    expect(screen.getByTestId("opened").textContent).toBe("access-3");
+  });
+
+  it("R194 while the provider stays down the tries space out to a minute", async () => {
+    const { calls } = await openScreen(() => "reject");
+    await advance(LEAD_MS + 240_000);
+    const seconds = [0, 10, 20, 30, 40, 50, 60, 80, 120, 180, 240];
+    expect(calls).toEqual(seconds.map((second) => second * 1000));
+    expect(screen.getByTestId("opened").textContent).toBe(OLD);
+    expect(readSession()?.refreshToken).toBe(OLD_REFRESH);
   });
 });
 

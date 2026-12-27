@@ -9,11 +9,15 @@
 //! Most boards freeze a unit by writing its thaw, as `freeze::freeze_unit` would; one plays S+ #27
 //! Gargantuar's attack through the engine. Cards: Mr. Vanilla 4/4, Tempo Timmy 3/3 (Rush, First Strike),
 //! Gargantuar 12/12, Core #58 Rush Token Farm (Rush Token 3/3).
+//!
+//! R9570000: a Unit Frozen forever (R1848000) counts `frozen_forever_share` of its Health and Armor unless it
+//! has Taunt, and its Activate nothing. Those boards stamp `FROZEN_FOREVER` by hand on Mr. Vanillas of set
+//! stats; Core #16 Hit Job destroys one, Core #66 The Rock Tributes one.
 
 use jackioh_ai::*;
 use jackioh_engine::testkit::*;
 
-use super::support::{AI, HUMAN, act, close, register_cards, unit};
+use super::support::{AI, HUMAN, act, budget_counter, close, register_cards, unit};
 
 const LIBRARY: &[&str] = &["core-008", "core-011", "core-008", "core-011"];
 
@@ -280,4 +284,239 @@ fn r4170000_greedy_eval_reads_frozen_and_new_units_as_before() {
     let greedy = |state: &GameState| evaluate(state, AI, NextSwing::Seat, &GREEDY_EVAL);
     close(greedy(&frozen), greedy(&ready));
     close(greedy(&sick), greedy(&ready));
+}
+
+const HIT_JOB: &str = "core-016";
+const THE_ROCK: &str = "core-066";
+const MINER: &str = "stinkyscapeplusplus-016";
+const IMMIGRATION: &str = "core-059";
+const SEEDS: u32 = 3;
+
+type Change<'a> = &'a dyn Fn(&mut CardInstance);
+
+/// AI_EVAL with a Unit Frozen forever counted whole.
+const WHOLE: EvalWeights = EvalWeights {
+    frozen_forever_share: 1.0,
+    ..AI_EVAL
+};
+
+/// A Mr. Vanilla of `size`/`size` in `lane`.
+fn body(size: i32, lane: i32) -> Value {
+    json!({ "def": "core-008", "lane": lane, "statsOverride": { "attack": size, "health": size } })
+}
+
+/// The AI on 5 mana with `card` in hand; `side` holds a `size`/`size` Frozen forever, then a live 4/4.
+fn beside_a_frozen_one(card: &str, side: PlayerId, size: i32) -> (GameState, String, String) {
+    register_cards();
+    let pair = json!([body(size, 2), body(4, 4)]);
+    let (own, theirs) = if side == AI {
+        (pair, json!([]))
+    } else {
+        (json!([]), pair)
+    };
+    let mut state = scenario(json!({
+        "seed": "ai-frozen-forever", "active": AI, "turn": 9,
+        "p1": { "hand": [card], "mana": 5, "field": own, "library": LIBRARY },
+        "p2": { "hand": ["core-011"], "field": theirs, "library": LIBRARY },
+    }))
+    .state()
+    .clone();
+    let on_side = active_units_of(&state, side);
+    let (frozen, live) = (on_side[0].id.clone(), on_side[1].id.clone());
+    freeze(&mut state, side, FROZEN_FOREVER);
+    (state, frozen, live)
+}
+
+/// The turn the AI plays at `AI_GATE_BUDGET`, by its actions.
+fn turn_of(state: &GameState, cursor: u32) -> Vec<ActionBody> {
+    let mut options = AiOptions::with_budget(create_rng("r9570", cursor), AI_GATE_BUDGET);
+    play_ai_turn(state, AI, &mut options)
+        .decisions
+        .into_iter()
+        .map(|decision| decision.action)
+        .collect()
+}
+
+#[test]
+fn r9570000_hit_job_destroys_the_live_unit_beside_one_frozen_forever() {
+    for size in [12, 14, 25] {
+        let (state, _, live) = beside_a_frozen_one(HIT_JOB, HUMAN, size);
+        for cursor in 0..SEEDS {
+            let line = turn_of(&state, cursor);
+            let aimed: Vec<Value> = line
+                .iter()
+                .filter_map(|action| match action {
+                    ActionBody::Play { targets, .. } => Some(json!(targets)),
+                    _ => None,
+                })
+                .collect();
+            assert_eq!(aimed.len(), 1, "{size}/{size}, seed {cursor}: {line:?}");
+            assert!(
+                aimed[0].to_string().contains(&format!("\"{live}\"")),
+                "{size}/{size}, seed {cursor}: Hit Job at the live {live}: {line:?}"
+            );
+        }
+    }
+}
+
+#[test]
+fn r9570000_the_rock_tributes_the_unit_frozen_forever() {
+    let (state, frozen, _) = beside_a_frozen_one(THE_ROCK, AI, 14);
+    for cursor in 0..SEEDS {
+        let line = turn_of(&state, cursor);
+        let paid: Vec<&Vec<String>> = line
+            .iter()
+            .filter_map(|action| match action {
+                ActionBody::Play { tributes, .. } => tributes.as_ref(),
+                _ => None,
+            })
+            .collect();
+        assert_eq!(paid, [&vec![frozen.clone()]], "seed {cursor}: {line:?}");
+    }
+}
+
+/// The AI's one Unit, a 6/6 changed by `change`, with its freeze stamp.
+fn stamped(change: impl Fn(&mut CardInstance), frozen: Option<i32>) -> GameState {
+    let mut state = duel("ai-frozen-body", json!([body(6, 3)]), json!([]));
+    let unit = own_unit(&mut state);
+    change(unit);
+    unit.frozen = frozen;
+    state
+}
+
+fn own_worth(state: &GameState, w: &EvalWeights, prices: &Prices) -> f64 {
+    unit_worth(state, active_units_of(state, AI)[0], w, prices)
+}
+
+/// A stamp of a Freeze for several turns, which outlasts its controller's next turn too.
+fn long_thaw(state: &GameState) -> i32 {
+    state.turn + 3
+}
+
+fn in_defense(unit: &mut CardInstance) {
+    unit.position = Some(Position::Def);
+}
+
+fn indestructible_in_defense(unit: &mut CardInstance) {
+    in_defense(unit);
+    unit.granted_keywords.push(Keyword::Indestructible);
+}
+
+/// Printed or from Defense Position (§4.1), a Taunt still blocks: Frozen forever costs the Unit only the
+/// attack any freeze through its next turn does. An Indestructible Unit has no Taunt (R347).
+#[test]
+fn r9570000_a_taunt_unit_frozen_forever_keeps_its_health() {
+    let taunt = |unit: &mut CardInstance| unit.granted_keywords.push(Keyword::Taunt);
+    let changes: [Change<'_>; 2] = [&taunt, &in_defense];
+    for change in changes {
+        let forever = stamped(change, Some(FROZEN_FOREVER));
+        let thawing = stamped(change, Some(long_thaw(&forever)));
+        let kept = own_worth(&forever, &AI_EVAL, Prices::NONE);
+        assert_eq!(
+            kept.to_bits(),
+            own_worth(&thawing, &AI_EVAL, Prices::NONE).to_bits()
+        );
+        assert!(kept >= AI_EVAL.health * 6.0, "{kept}");
+    }
+    let plain = own_worth(&stamped(|_| {}, Some(FROZEN_FOREVER)), &AI_EVAL, Prices::NONE);
+    close(plain, AI_EVAL.frozen_forever_share * AI_EVAL.health * 6.0);
+    let hard = stamped(indestructible_in_defense, Some(FROZEN_FOREVER));
+    let whole = own_worth(&hard, &WHOLE, Prices::NONE);
+    close(
+        whole - own_worth(&hard, &AI_EVAL, Prices::NONE),
+        (1.0 - AI_EVAL.frozen_forever_share) * AI_EVAL.health * 6.0,
+    );
+}
+
+/// The terms that take Health or Armor back off (Fragile, Burn and Toxic, Defense's Armor) do so at the share.
+#[test]
+fn r9570000_a_unit_frozen_forever_is_never_worth_less_than_nothing() {
+    let fragile = |unit: &mut CardInstance| unit.granted_keywords.push(Keyword::Fragile);
+    let afflicted = |unit: &mut CardInstance| {
+        unit.counters.burn = Some(2);
+        unit.counters.toxic = Some(1);
+    };
+    let changes: [(&str, Change<'_>); 3] = [
+        ("Fragile", &fragile),
+        ("Burn and Toxic", &afflicted),
+        ("Indestructible in Defense", &indestructible_in_defense),
+    ];
+    for (what, change) in changes {
+        let worth = own_worth(&stamped(change, Some(FROZEN_FOREVER)), &AI_EVAL, Prices::NONE);
+        assert!(worth >= 0.0, "{what}: {worth}");
+    }
+}
+
+fn activates(state: &GameState) -> Prices {
+    Prices {
+        activations: activation_prices(state, AI, &budget_counter()),
+        ..Prices::default()
+    }
+}
+
+/// R2246000: the prices are the root's, taken before the freeze a line lands.
+#[test]
+fn r9570000_a_card_frozen_forever_has_no_activate_left() {
+    let ready = duel("ai-frozen-miner", json!([MINER]), json!([]));
+    let prices = activates(&ready);
+    let before = own_worth(&ready, &AI_EVAL, &prices);
+    assert!(before > own_worth(&ready, &AI_EVAL, Prices::NONE));
+    let mut frozen = ready.clone();
+    own_unit(&mut frozen).frozen = Some(FROZEN_FOREVER);
+    let after = own_worth(&frozen, &AI_EVAL, &prices);
+    assert!(after < before, "{after} vs {before}");
+    assert_eq!(
+        after.to_bits(),
+        own_worth(&frozen, &AI_EVAL, Prices::NONE).to_bits()
+    );
+
+    // R9131001: a Field Spell too.
+    let ready = duel("ai-frozen-field-spell", json!([]), json!([IMMIGRATION]));
+    let prices = activates(&ready);
+    let score =
+        |state: &GameState, prices: &Prices| evaluate_priced(state, AI, NextSwing::Enemy, &AI_EVAL, prices);
+    assert!(score(&ready, &prices) > score(&ready, Prices::NONE));
+    let mut frozen = ready.clone();
+    let id = frozen.players[AI]
+        .backrow
+        .iter()
+        .flatten()
+        .next()
+        .expect("the Field Spell")
+        .id
+        .clone();
+    find_instance_mut(&mut frozen, &id)
+        .expect("the Field Spell")
+        .frozen = Some(FROZEN_FOREVER);
+    assert_eq!(
+        score(&frozen, &prices).to_bits(),
+        score(&frozen, Prices::NONE).to_bits()
+    );
+}
+
+/// A Freeze for one turn or several thaws (R1174000, R4170000, R9243000): no share, and its Activate counts.
+#[test]
+fn r9570000_a_freeze_that_thaws_scores_to_the_bit_as_before() {
+    let ready = duel("ai-frozen-miner", json!([MINER]), json!([]));
+    let prices = activates(&ready);
+    for thaw in [ready.turn, ready.turn + 1, long_thaw(&ready)] {
+        let mut frozen = ready.clone();
+        own_unit(&mut frozen).frozen = Some(thaw);
+        let worth = own_worth(&frozen, &AI_EVAL, &prices);
+        assert_eq!(worth.to_bits(), own_worth(&frozen, &WHOLE, &prices).to_bits());
+        assert!(worth > own_worth(&frozen, &AI_EVAL, Prices::NONE), "thaw {thaw}");
+        let score = |w: &EvalWeights| evaluate_priced(&frozen, AI, NextSwing::Enemy, w, &prices);
+        assert_eq!(score(&AI_EVAL).to_bits(), score(&WHOLE).to_bits());
+    }
+}
+
+#[test]
+fn r9570000_greedy_eval_reads_a_unit_frozen_forever_as_before() {
+    let changes: [Change<'_>; 3] = [&|_| {}, &in_defense, &indestructible_in_defense];
+    for change in changes {
+        let forever = stamped(change, Some(FROZEN_FOREVER));
+        let thawing = stamped(change, Some(long_thaw(&forever)));
+        let greedy = |state: &GameState| evaluate(state, AI, NextSwing::Enemy, &GREEDY_EVAL).to_bits();
+        assert_eq!(greedy(&forever), greedy(&thawing));
+    }
 }

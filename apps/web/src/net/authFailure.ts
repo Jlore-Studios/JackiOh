@@ -77,7 +77,8 @@ export const AUTH_MESSAGES: Readonly<Record<AuthFailure, string>> = {
     "Too many sign-in attempts with that username or from this network. Wait a few minutes, then try again.",
   signUpRefused: SIGN_UP_FAILED_MESSAGE,
   rateLimited: "Too many attempts from this network. Wait a few minutes, then try again.",
-  emailRateLimited: "We couldn't send an email just now. Wait a few minutes, then try again.",
+  // The site's hourly limit and the per-address wait answer alike (R192), so "up to" an hour.
+  emailRateLimited: "We couldn't send an email just now. It may take up to an hour before we can, so try again later.",
   // Provider policy can change, so this client promises no minimum.
   weakPassword: "That password is too weak. Choose a longer one that is harder to guess.",
   weakPasswordLength: "That password is too short. Choose a longer one.",
@@ -131,6 +132,7 @@ const MAIL_INTERVAL_NOTE =
 
 export const AUTH_NOTICES: Readonly<{
   signUpSent: string;
+  signUpEmailLimitedGoogle: string;
   resendSent: string;
   resetSent: string;
   emailConfirmed: string;
@@ -157,6 +159,9 @@ export const AUTH_NOTICES: Readonly<{
 }> = {
   signUpSent:
     "Check your email for a confirmation link, then sign in. No email after a few minutes? You may already have an account: sign in, or reset your password.",
+  // A sign-up over the email limit where Google, which sends no email, is offered. Never a resend's or a reset's (R192).
+  signUpEmailLimitedGoogle:
+    "We couldn't send an email just now. Continue with Google to start right away, or try again later: email may take up to an hour.",
   resendSent: `If that address has an account waiting for confirmation, a new link is on its way. ${MAIL_INTERVAL_NOTE}`,
   resetSent: `If that address has an account, a reset link is on its way. ${MAIL_INTERVAL_NOTE}`,
   emailConfirmed: "Your email is confirmed. Sign in to continue.",
