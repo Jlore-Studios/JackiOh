@@ -63491,6 +63491,10 @@
       "9566": {
         "at": "2026-12-27T09:57:39Z",
         "why": "Confirmed: chat.rs mints a new id per send, a practice resend gets only already_claimed, daily seek has no key and accept 404s. It names R2124000 and adds no claim key. Build on #9545; keep the settle mark the only pay gate; the key helper replays 200 (STORED_STATUS), seek answers 201."
+      },
+      "9567": {
+        "at": "2026-12-27T09:57:42Z",
+        "why": "Confirmed: replays.rs:675-682 and daily/turn.rs:244-251 call seat_run, then replay_page, which reduces the same actions again from the same checkpoint. Measure before and after. Keep the fixed-seat replay_page for its wasm, practice and AI test callers."
       }
     },
     "auto_approved": [
