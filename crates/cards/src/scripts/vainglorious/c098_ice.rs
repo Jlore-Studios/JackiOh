@@ -21,7 +21,7 @@ fn preview() -> PreviewHook {
         if ctx.zone != ConditionZone::Hand {
             return vec![];
         }
-        let spent = once_per_game_spent(ctx.state, ctx.controller, &ctx.self_.def_id);
+        let spent = once_per_game_spent(ctx.state, ctx.controller, ID);
         let set = (!spent).then(|| pack_set(ctx.state, ctx.controller).as_str().to_string());
         vec![PreviewValue {
             label: "the set of the last card you played".to_string(),
@@ -269,6 +269,28 @@ mod tests {
         s.state_mut().players[P1].mana.current = 10;
         s.play(second.id.as_str(), json!({}));
         assert_eq!(s.state().players[P1].opened_packs.as_ref().map(Vec::len), Some(1));
+    }
+
+    /// R9455000: the preview asks the mark the Cry asks, whatever the hand copy's own id is.
+    #[test]
+    fn r9455000_once_spent_a_fused_and_a_past_ice_preview_the_dash() {
+        let past = jackioh_engine::catalog::past_ids_of(ID)
+            .pop()
+            .expect("a past ICE");
+        for (def, fused) in [(ID, false), (ID, true), (past.as_str(), false)] {
+            let mut s = seated(false, json!([]));
+            let first = an_ice(&s);
+            let mut second = new_instance(s.state_mut(), def, P1, Zone::Hand { player: P1 });
+            s.state_mut().players[P1].hand.push(second.clone());
+            if fused {
+                second = s.fuse_in(second.id.as_str(), MENACE);
+                assert_ne!(second.def_id, ID);
+            }
+            let shown = |set: &str| format!("the set of the last card you played {{{set}}}");
+            assert_eq!(braced(&s, P1, &second), shown("Core"), "{def}, fused: {fused}");
+            s.play(first.as_str(), json!({}));
+            assert_eq!(braced(&s, P1, &second), shown("—"), "{def}, fused: {fused}");
+        }
     }
 
     #[test]
