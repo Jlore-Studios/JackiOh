@@ -631,8 +631,8 @@ lobby:
 
 ### Ranked Battlegrounds (§18.13)
 
-`src/battlegrounds/` again, over `jackioh_shared::ranked::battlegrounds`'s rules, their rows `ranked_store.rs`'s. Everything
-here does nothing while the mode is closed.
+`src/battlegrounds/` again, over `jackioh_shared::ranked::battlegrounds`'s rules, their rows `ranked_store.rs`'s. While the
+mode is closed nothing here runs but the sweep, which empties the queue.
 
 - `queue::sweep` runs on each enqueue and each matchmaker beat (R9257000): it drops the tickets of people who may not play, starts
   each full lobby of people, then fills with ladder bots, while `LADDER_BOTS` is on, one for each ticket past its fallback time. A

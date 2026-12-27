@@ -1556,7 +1556,7 @@ pub async fn run_matchmaker(app: Arc<App>) {
         {
             tracing::warn!(event = "arena.sweep_failed", message = %error.message);
         }
-        // R9257000: Battlegrounds' queue, while the mode is open, and then its bots' own games (R9257002).
+        // R9257000: Battlegrounds' queue, emptied while the mode is closed, and then its bots' own games (R9257002).
         if let Err(error) = Box::pin(crate::battlegrounds::queue::sweep(&app)).await {
             tracing::warn!(event = "battlegrounds.queue_failed", message = %error.message);
         }

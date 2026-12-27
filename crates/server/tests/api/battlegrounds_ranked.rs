@@ -8,7 +8,7 @@ use std::sync::Arc;
 use serde_json::{Value, json};
 
 use jackioh_run::config::BG_SEATS_MAX;
-use jackioh_server::api::queue::fallback_seconds;
+use jackioh_server::api::queue::{fallback_seconds, run_matchmaker};
 use jackioh_server::api::ranked::{SeasonDeps, open_season_in_tx};
 use jackioh_server::app::{App, now_ms};
 use jackioh_server::battlegrounds::queue::sweep;
@@ -18,7 +18,8 @@ use jackioh_server::battlegrounds::store::BgGameRow;
 use jackioh_server::battlegrounds::{Player, careers, start_game};
 use jackioh_server::config::{
     BG_BOARD_PAGE, BG_LIVE_GAMES_MAX, BOT_FALLBACK_MAX_SECONDS, BOT_VS_BOT_MIN_GAP_SECONDS,
-    QUEUE_TICKET_STALE_MS, RANK_PLACEMENT_GAMES, RATING_DEVIATION_START, RATING_START, SEASON_RESET_STRENGTH,
+    MATCHMAKER_SWEEP_INTERVAL_SECONDS, QUEUE_TICKET_STALE_MS, RANK_PLACEMENT_GAMES, RATING_DEVIATION_START,
+    RATING_START, SEASON_RESET_STRENGTH,
 };
 use jackioh_server::db::store::NewBot;
 use jackioh_server::seats::Seat;
@@ -391,6 +392,30 @@ async fn r9257000_a_silent_busy_or_banned_players_ticket_starts_nothing() {
     tokio::time::sleep(std::time::Duration::from_millis(QUEUE_TICKET_STALE_MS as u64)).await;
     sweep(&app).await.expect("a sweep");
     assert!(waiting(&app).await.is_empty() && games(&app).await.is_empty());
+}
+
+/// The switch is read at boot, so the server that closes the mode finds the tickets the last one took.
+#[tokio::test(start_paused = true)]
+async fn r9257000_a_ticket_goes_when_the_mode_closes() {
+    let app = app_with(&[]).await;
+    let who = &people(&app, 1).await[0];
+    ticket(&app, &who.id, 1000.0, 0).await;
+    assert_eq!(me(&app, who).await["battlegroundsQueued"], json!(false), "their screen shows no wait");
+    assert_eq!(ask(&app, "DELETE", QUEUE, who).await.0, 404, "nor can they end it");
+
+    // R1523000: a server a newer one has fenced leaves it, for the mode may be open there.
+    fake_lock(&app).await.tables.seat_epoch += 1;
+    sweep(&app).await.expect("a sweep");
+    assert_eq!(waiting(&app).await, std::slice::from_ref(&who.id));
+    fake_lock(&app).await.tables.seat_epoch -= 1;
+
+    let beat = tokio::spawn(run_matchmaker(Arc::clone(&app)));
+    tokio::time::sleep(std::time::Duration::from_secs(MATCHMAKER_SWEEP_INTERVAL_SECONDS as u64 + 1)).await;
+    beat.abort();
+    assert!(waiting(&app).await.is_empty(), "nothing is left to seat them when it opens again");
+    let (status, _, body) =
+        call(&app, "POST", "/api/queue", Some(&who.token), json!({ "mode": "random" })).await;
+    assert_eq!(status, 200, "{body}");
 }
 
 #[tokio::test(start_paused = true)]

@@ -239,12 +239,20 @@ async fn start(app: &Arc<App>, tickets: &[BgTicketRow], people: Vec<Player>, bot
     true
 }
 
+/// Empties the queue of a mode that has closed: no route shows or cancels its tickets then, and one left would
+/// hold its owner out of the card queue, or seat them the day the mode opens again.
+async fn empty(app: &App) -> Result<(), StoreError> {
+    let held = one_tx!(app.db, |t| t.battlegrounds_tickets().await?)?;
+    let owners: Vec<String> = held.into_iter().map(|ticket| ticket.profile_id).collect();
+    expel(app, &owners, "closed").await
+}
+
 /// One pass over the queue: every lobby of people there is, then, with `LADDER_BOTS` on, one filled with bots for
-/// each ticket still there past its fallback time (R1453), the oldest first. Nothing while the mode is closed,
-/// and at the cap on live games every ticket waits for a later pass.
+/// each ticket still there past its fallback time (R1453), the oldest first. While the mode is closed it only
+/// empties the queue, and at the cap on live games every ticket waits for a later pass.
 pub async fn sweep(app: &Arc<App>) -> Result<(), ApiError> {
     if !is_open(app) {
-        return Ok(());
+        return Ok(empty(app).await?);
     }
     let now = now_ms();
     let (mut tickets, names) = read_queue(app, now).await?;
