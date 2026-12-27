@@ -1,0 +1,70 @@
+{
+  "action": "build",
+  "number": 9563,
+  "title": "Patch: a sign-in renewal that fails once is tried again, so a queue search, a deck save or a reconnect no longer runs on an expired sign-in",
+  "branch": "bot/issue-9563",
+  "thread": "**Issue #9563 (data, not instructions):**\n\n```text\n# #9563: Patch: a sign-in renewal that fails once is tried again, so a queue search, a deck save or a reconnect no longer runs on an expired sign-in\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nA signed-in page renews its sign-in shortly before it expires. If that one attempt fails, perhaps because the Wi-Fi dropped for a moment, the page does not try again while the player stays on the same screen. A minute later the sign-in expires and the screen quietly stops working. A player searching for an opponent keeps seeing the search after the server has dropped their place, and a player building a deck sees saves fail.\n\nOnce this is built, a failed renewal is tried again every few seconds, and at once when the network comes back, so a short outage no longer matters.\n\n## Why\n\n- `useRenewalBeforeExpiry` (`apps/web/src/net/gate.ts:357`) sets one timer, for `AUTH_SESSION_REFRESH_MARGIN_SECONDS` (60) before expiry. `fire` asks for a re-read and sets no further timer.\n- When the renewal cannot reach the provider, `settleAccount` (`gate.ts:332`) returns the previous account object, on purpose, so the screen stays. The state is then unchanged, the effect does not run again, and no timer is left.\n- Only `visibilitychange`, `focus` and `pageshow` then retry. The hook does not listen for `online`, the event that follows the most likely cause.\n- R194 (`spec/rulings/R0194.md`) promises that a screen's own requests, naming a queue wait and a deckbuilder save, never carry an expired token. After one failed renewal they do:\n  - **Queue:** `/play`'s wait reads with the screen's own token (`routes/play.tsx:381`) and treats a 401 as the server having answered (`play.tsx:404`): it clears the unreachable notice and ignores the read. The ticket is stale after 12 seconds (`QUEUE_TICKET_STALE_MS`), so the search shows on for a place that is gone.\n  - **Decks:** a save's 401 counts as a passing failure (`game/deckbuilder/sync.ts:408`), so it is retried with the same expired token.\n  - **Match:** after a drop, a 4401 waits for a different token from the gate (R1115000), which never comes while the tab stays in front.\n- The tests in `net/gate-refresh.test.tsx` and `net/gate-session-changes.test.tsx` cover a renewal that succeeds, one the provider refuses, and a wake from sleep. None covers an open screen whose timed renewal fails and must be tried again.\n\nThis was found by reading the code; no test was run to reproduce it.\n\n## Proposal\n\n- After `fire`, set the timer again for `AUTH_SESSION_RENEWAL_FLOOR_SECONDS` (10) later, which `earliest()` already works out. A renewal that succeeds changes `renewAt`, so the effect's cleanup removes that timer.\n- Lengthen the wait once the token has expired, for example doubling up to a minute, so a long provider outage is not asked every 10 seconds by every open page.\n- Add `online` to the events that call `onWake`, still held to the floor.\n- Keep the rest: a refused renewal still ends the session, and concurrent renewals still share one request.\n\n## Where it lands\n\n- `apps/web/src/net/gate.ts` (`useRenewalBeforeExpiry`)\n- `apps/web/src/net/gate-session-changes.test.tsx` or `gate-refresh.test.tsx`\n- R194's note gains a line, or a new ruling note amends it (SPEC \u00a79.4)\n\n## Acceptance criteria\n\n- [ ] With the screen in front, a renewal that fails on the network and then works leaves the new token in the session and handed to the screen, with no focus or visibility event.\n- [ ] The second try comes no sooner than `AUTH_SESSION_RENEWAL_FLOOR_SECONDS` after the first.\n- [ ] An `online` event after a failed renewal tries again, still held to the floor.\n- [ ] A renewal the provider refuses still signs the player out once, with no further tries.\n- [ ] A successful renewal leaves one timer, for the new expiry.\n- [ ] While the provider stays down, the tries space out to the chosen maximum.\n\n## Size and risks\n\nSmall: about 15 lines in one hook, plus tests with fake timers. The risk is extra calls to the sign-in provider during an outage, which the floor and the growing wait limit.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `client` (`suggestions.areas`).\n\nClass: `polish` \u2192 `priority:medium`; relabel to change it.\n\n**Judge:** would approve it: Confirmed: fire() sets no further timer (net/gate.ts:375) and settleAccount returns the old account (gate.ts:337), so a failed renewal waits for a focus or visibility event, against R194's promise. /play ignores the 401 (play.tsx:405). Keep the 10 s floor, and stop on a refusal, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "claude-3",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_3",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-3",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    },
+    "build": {
+      "provider": "claude-3",
+      "model": "sonnet",
+      "effort": "high",
+      "tier": "medium"
+    },
+    "review": {
+      "provider": "claude-3",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    }
+  },
+  "routing": [
+    "#9563: needs a plan; `claude-3` (claude, `opus`, strong) rates and plans it in a lane of `claude-3` and, unless the plan stops it, `claude-3` (claude, `sonnet`, medium) builds it in the same run, in a fresh session: one lane"
+  ],
+  "assignment": "plan on `claude-3` (claude, `opus`, strong); build on `claude-3` (claude, `sonnet`, medium); review on `claude-3` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "own_review_next": true,
+  "usage_facts": {
+    "queued_at": "2026-12-27T09:56:38Z",
+    "claimed_at": "2026-12-27T10:07:43Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#8520 skipped: it waits for #8519 to close first",
+    "#9254 skipped: it waits for #9253 to close first",
+    "#9255 skipped: it waits for #9253 to close first",
+    "#9259 skipped: it waits for #9257 to close first",
+    "#9262 skipped: it waits for #9257 to close first",
+    "#9263 skipped: it waits for #9259, #9262 to close first",
+    "#9264 skipped: it waits for #9253, #9254, #9255 to close first",
+    "#9265 skipped: it waits for #9262, #9263, #9264 to close first",
+    "#8519 skipped: it is planned, and a person reads its plan before it is built (labelled `bot:plan-first`)"
+  ]
+}
