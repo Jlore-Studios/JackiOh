@@ -63732,20 +63732,7 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {
-      "9570": {
-        "at": "2026-12-27T10:10:42Z",
-        "why": "Confirmed: unit_worth_in (evaluate.rs:1379) counts full Health for a Unit Frozen forever, and activation_price (:891) never reads Frozen, though R2246000 bars its Activate for good; no ruling chose this. Keep it to one weight; leave Taunt and ordinary Freezes as they are."
-      },
-      "9571": {
-        "at": "2026-12-27T10:10:44Z",
-        "why": "Confirmed: a Lock is priced only by the coming turn's lost plays (evaluate.rs:2028), so early Locks count 0. It names R5353000 and what changed: #8341 made Memory Leak's Lock an Activate. Measure the weight, start low, and do enemy unit zones first; own-side Locks can wait."
-      },
-      "9572": {
-        "at": "2026-12-27T10:10:47Z",
-        "why": "Confirmed: discount_played (search.rs:95, :99) and played_added_score (simulate.rs:869) compare raw ids while clear_played (:117) reads identity_of, against R9157000. Check a fused card's prompt id first, and the raw resume ids at evaluate.rs:2208 and :5600, so no list is left."
-      }
-    },
+    "auto": {},
     "auto_approved": [
       "2026-12-26T10:26:10Z",
       "2026-12-26T10:26:10Z",
@@ -63796,7 +63783,10 @@
       "2026-12-27T09:57:46Z",
       "2026-12-27T09:57:46Z",
       "2026-12-27T09:57:46Z",
-      "2026-12-27T09:57:46Z"
+      "2026-12-27T09:57:46Z",
+      "2026-12-27T10:10:49Z",
+      "2026-12-27T10:10:49Z",
+      "2026-12-27T10:10:49Z"
     ],
     "decided": [
       {
