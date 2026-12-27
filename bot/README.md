@@ -183,8 +183,9 @@ holds one back.
    first comment after closing, is kept (`declined.Reason`, `declined.ApprovalReason`) and read by
    every survey. The survey (`prompts/suggest.md`) and the judge (`prompts/judge.md`) share one
    rubric, `prompts/rubric.md`, taken as `$rubric`. Since #5846 it rejects only a few things (a
-   wrong claim, overlap, a decision undone, a design call, accessibility, and since #6906 a guard
-   with no bug behind it, a report nothing reads, and one more case of something already built);
+   wrong claim, overlap, a decision undone, speed already won given back for less than it is
+   worth, a design call, accessibility, and since #6906 a guard with no bug behind it, a report
+   nothing reads, and one more case of something already built);
    the rest it lists are approved, with what the plan should keep small or measure first.
 2. **A judge reads each new suggestion** (#5104, #5483), on the subscription's review
    seat or the survey's, and approves when in doubt (#5846): surveys run on compute nothing else
