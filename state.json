@@ -34687,6 +34687,8 @@
       }
     },
     "9505": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-27T01:12:05Z",
@@ -34700,8 +34702,11 @@
         "trail": "count, (p, old[:60], s.count(old))\\n open(p,'w').write(s.replace(old,new))\\np='e2e/cypress/com\u2026\n- Bash: {\"command\": \"python3 - <<'EOF'\\ndef sub(p, old, new, count=1):\\n s=open(p).read()\\n assert s.count(old)==count, (p, old[:60], s.count(old))\\n open(p,'w').write(s.replace(old,new))\\n\\nopen('spec/rulin\u2026\n- said: The spec check passes. R8394000's sentence \"a phone's field badges draw both too\" now contradicts the new ruling, so I'll correct that line, then update the spec map for the new imports.\n- Bash: {\"command\": \"python3 - <<'EOF'\\ndef sub(p, old, new, count=1):\\n s=open(p).read()\\n assert s.count(old)==count, (p, old[:60], s.count(old))\\n open(p,'w').write(s.replace(old,new))\\nsub('spec/rulings/\u2026\n- Bash: {\"command\": \"sed -n 1,80p e2e/scripts/shard-specs.mjs; grep -rn \\\"spec-map\\\\|shard-specs\\\" apps/web/src --include=*.test.ts crates/tools/tests/*.rs bot/tests 2>/dev/null | head\"}\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='e2e/scripts/spec-map.json'\\ns=open(p).read()\\nold=''' \\\"board-marks.cy.tsx\\\": [\\n \\\"apps/web/src/cards/\\\",\\n \\\"apps/web/src/settings/\\\",\\n \\\"apps/web/src/test/\\\",\\n\u2026\n- Bash: {\"command\": \"python3 - <<'EOF'\\ndef sub(p, old, new, count=1):\\n s=open(p).read()\\n assert s.count(old)==count, (p, old[:60], s.count(old))\\n open(p,'w').write(s.replace(old,new))\\np='e2e/cypress/com\u2026\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='apps/web/src/cards/keywordVisuals.test.tsx'\\ns=open(p).read()\\na=s.index(\\\" const opened = [...sheet.matchAll(\\\")\\nb=s.index(\\\" expect(opened).toEqual(\\\", a)\\ns=s[:\u2026\n- said: ESLint, the component typecheck (with a larger heap) and keywordVisuals are clean. Now the four related component specs.\n- Bash: {\"command\": \"echo \\\"- $(date -u +%H:%M) running related cypress specs\\\" >> .bot-notes.md && cd e2e && (timeout 590 pnpm exec cypress run --component --browser chrome --spec \\\"cypress/component/board-\u2026\n- said: The 179 tests in those four specs pass. Now the whole web suite, which holds the style budgets and the spec map.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-9491 && (timeout 595 pnpm --dir apps/web test > /tmp/crop/web.log 2>&1; echo exit $?); tail -40 /tmp/crop/web.log\", \"timeout\": 600000}\n- Bash: {\"command\": \"(pnpm --dir apps/web exec vitest run > /tmp/crop/web.log 2>&1; echo exit $? >> /tmp/crop/web.log)\", \"timeout\": 3600000, \"run_in_background\": true}\n- said: While the web suite runs, I'll review the full diff.\n- Bash: {\"command\": \"git status --short && git diff -- apps/web/src/cards/BoardMarks.tsx apps/web/src/cards/MinionFace.tsx apps/web/src/game apps/web/src/cards/cards.css\"}\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='apps/web/src/game/board.css'\\ns=open(p).read()\\na=s.index(\\\"/* R9491000: a Death unit's skull hangs past\\\")\\nb=s.index(\\\".card.radiant {\\\\n border-color: var(--pal-\u2026\n- Bash: {\"command\": \"grep -rn \\\"function EventTag\\\" -A8 apps/web/src/game/*.tsx | head -14; grep -rn \\\"data-event-tag\\\\|\\\\.event-tag\\\\|\\\\.anim-tag\\\\|\\\\.attack-preview\\\\|\\\\.target-preview\\\\|\\\\.combat-preview\\\u2026\n- said: Nothing else reaches past the card's top except the mark badge, which is already re-clipped. Checking the web suite:\n- Bash: {\"command\": \"sleep 120; tail -40 /tmp/crop/web.log\", \"timeout\": 600000}\n- Bash: {\"command\": \"timeout 598 tail --pid=$(pgrep -f \\\"vitest run\\\" | head -1) -f /dev/null; tail -60 /tmp/crop/web.log\", \"timeout\": 600000}\n- said: The web suite is slow on this runner (over ten minutes so far). I'll wait rather than run Cypress alongside it and risk timeouts.\n- Bash: {\"command\": \"P=$(pgrep -f \\\"vitest run\\\" | head -1); ps -o etime,pcpu,cmd -p $P; nproc; timeout 590 tail --pid=$P -f /dev/null; grep -E \\\"Test Files|Tests |\\u2717|FAIL|\\u00d7|exit\\\" /tmp/crop/web.log\u2026\n- Bash: {\"command\": \"git status --porcelain | sha1sum; git diff | sha1sum > /tmp/crop/diff.sha; cat /tmp/crop/diff.sha; rm -rf /tmp/crop/keep && mkdir -p /tmp/crop/keep && FILES=\\\"apps/web/src/cards/BoardMar\u2026\n- said: Diff hash is identical after the restore (`c68a1c63\u2026`), and the temporary specs are gone. Now the pictures:\n- Read: {\"file_path\": \"/tmp/shots-after/board-1280x720.png\"}\n- Read: {\"file_path\": \"/tmp/shots-after/board-390x844.png\"}\n- said: Both seats, ATK and DEF, at both real sizes: the skull reads at a glance and hangs off the edge. Now the harness's remaining repository checks.\n- Bash: {\"command\": \"timeout 590 sh -c 'cargo jackioh spec check 2>&1 | tail -2; cargo jackioh comments check 2>&1 | tail -5; cargo jackioh patches check 2>&1 | tail -3; cargo jackioh classify --base origin/\u2026\n- Bash: {\"command\": \"timeout 590 pnpm --dir apps/web typecheck 2>&1 | tail -4; echo \\\"web tsc $?\\\"; timeout 590 pnpm exec eslint apps/web apps/edge e2e 2>&1 | tail -5; echo \\\"eslint done\\\"; git status --porc\u2026\n- said: The web typecheck ran out of Node heap on this runner, so it has not actually passed yet. Re-running with a larger heap:\n- Bash: {\"command\": \"NODE_OPTIONS=--max-old-space-size=8192 timeout 590 pnpm --dir apps/web typecheck 2>&1 | tail -6; echo \\\"exit ${PIPESTATUS[0]}\\\"\", \"timeout\": 600000}\n- said: That found a real type error in my new test (`hasDeath` is typed `true`, not `boolean`). Fixing it:\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='apps/web/src/game/field-badges.test.tsx'\\ns=open(p).read()\\nold='activations: [PING], hasDeath }),'\\nassert s.count(old)==1\\ns=s.replace(old,'activations: [PING], h\u2026\n- said: All four typechecks, ESLint and the two touched test files now pass. One last check that no end-to-end spec looks for the Death mark where it used to be:\n- Bash: {\"command\": \"grep -rn \\\"board-marks\\\\|data-mark=\\\\|field-badges.*death\\\" e2e/cypress/e2e e2e/support | head; git diff --stat | tail -3; rm -rf /tmp/crop/keep; echo \\\"- pass1 complete; report written.\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the Death icon is a larger skull at the bottom of the card, bleeding slightly off its edge\"} --> The Death icon is now a solid bone skull centred on the card's bottom edge, about a third of it hanging below. It is 23% of the card's narrower side, so abo\u2026"
       },
       "issue": 9491,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-27T02:42:25Z",
         "from_run": "52036366928",
         "gates": [
           {
@@ -34823,7 +34828,14 @@
         "source": "build",
         "until": "2026-12-27T03:11:20Z"
       },
+      "pending_request": false,
+      "provider": "claude-3",
       "queued_at": "2026-12-27T02:41:20Z",
+      "run_id": "pending:46518060-1798339312",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2026-12-27T02:42:25Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -34837,9 +34849,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-27T02:39:40Z",
+    "at": "2026-12-27T02:42:25Z",
     "url": "",
-    "what": "review #9504 on claude-1"
+    "what": "review #9505 on claude-3"
   },
   "last_sweep": {
     "at": "2026-12-27T02:30:07Z",
