@@ -1,0 +1,76 @@
+{
+  "action": "build",
+  "number": 9506,
+  "title": "Patch: the site opens on the screen you asked for, and the home page's buttons stay put while it loads",
+  "branch": "bot/issue-9506",
+  "thread": "**Issue #9506 (data, not instructions):**\n\n```text\n# #9506: Patch: the site opens on the screen you asked for, and the home page's buttons stay put while it loads\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nWhen you open jackioh.com, the first thing you see is an old version of the home page: one big gold button reading \"Play against the AI\". A second or two later the real page replaces it. The button now says \"Play\", leads somewhere else and sits lower down, with Collection and Shop under it, so a tap meant for the first button can land on the second.\n\nThe same old home page also flashes up first when you reload a live match, your decks, the Shop or a lobby.\n\nOnce this is built, the home page looks from the first moment the way it will stay, and those other screens open on the plain dark page that the Play screen already opens on.\n\n## Why\n\n- **The static hero is out of date.** `apps/web/index.html:64-66` draws one button, \"Play against the AI\", to `/practice`, and a note. The client draws Play to `/play`, then Collection and Shop (`apps/web/src/routes/landing.tsx:566-600`), under a top bar at least 44 px tall (`landing.tsx:702`, `landing.css` `.landing-topbar`) and inside the menu shell. R1577000 and R1578000 moved the Play door; since then only the static button's wording has changed (#9054).\n- **Measured on production on 2026-12-27**, in headless Chrome at 1.6 Mbit/s and 150 ms latency:\n  - 390x844: first paint at 1.5 s. The gold button reads \"Play against the AI\" at y 302 until 3.0 s, then \"Play\" at y 346. The wordmark drops from y 28 to y 72.\n  - 1280x800: the button jumps from (95, 173) to (223, 209), because the static page leaves no room for the rail.\n- **Other screens get the same HTML.** `apps/web/public/_redirects` serves `/` for `/decks`, `/account`, `/shop`, `/collection`, `/leaderboard`, `/together`, `/daily`, `/lobby/:id`, `/match/:id`, `/series/:id`, `/watch/:id` and `/duos/:id`. In the same measurement, `/collection` and a `/match/...` address each painted the home hero first. R9229000 records that these screens get the home page's HTML, but only as a matter of search indexing.\n- `/play`, `/practice` and `/replays` do not flash it: their static text is hidden until the client starts (`.static-body`, `apps/web/static-pages.ts`).\n\n## Proposal\n\n1. Make the static hero in `index.html` the client's own first frame: the menu shell's frame (the empty rail or tab bar and the main column), an empty top bar of the same height, and the three doors with the client's words and addresses.\n2. Move \"No account needed. Pick a difficulty and play.\" and its link to `/practice` into the hidden static text, so a crawler still reads them. The `noscript` line stays.\n3. Have the build write one more page from the same template for the signed-in screens, with nothing visible in it, and point their `_redirects` rows at it. It keeps the title, link-preview tags and canonical handling those addresses have today. It is not the `noindex` page, whose list `search-index.test.ts` holds exactly. `robots.txt` does not change.\n4. Amend R9229000's sentence on what the home page's HTML answers.\n\n## Where it lands\n\n- `apps/web/index.html`, `apps/web/static-pages.ts` (`HERO_SENTENCES`, the page writer), `apps/web/public/_redirects`\n- Tests: `apps/web/src/static-pages.test.ts`, `apps/web/src/net/cloudflare-serve.test.ts`, `apps/web/src/net/search-index.test.ts`, `apps/web/src/net/deploy-routes.test.ts`\n- `spec/rulings/R9229000.md` and a new ruling in this issue's block\n\n## Acceptance criteria\n\n- [ ] A test compares the static hero's doors (words, addresses, order) with the ones the landing route renders for a visitor, and fails on today's `index.html`.\n- [ ] At 390x844 and 1280x800 the wordmark and the gold button are at the same place, within 2 px, in the static page and once the client has drawn.\n- [ ] The HTML served for `/match/:id`, `/decks`, `/shop`, `/collection` and `/lobby/:id` holds no visible hero, still loads the client, and keeps today's link-preview tags.\n- [ ] The Chinese home page's static hero has the same three doors in Chinese, with their `/zh-cn` addresses where those exist.\n- [ ] The static `/` still holds a link to `/practice` for a crawler.\n\n## Size and risks\n\nSmall to medium: one HTML file, the page writer, a list of rewrites and their tests. The main risk is a rewrite that sends an address to the wrong file, which `cloudflare-serve.test.ts` already simulates. The static page must not grow a second copy of the shell's icons: an empty frame is enough to hold the space.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `ui` (`suggestions.areas`).\n\nClass: `polish` \u2192 `priority:medium`; relabel to change it.\n\n**Judge:** would approve it: Confirmed: index.html:64 draws one button to /practice; landing.tsx:566-600 draws Play, Collection and Shop under a 44px top bar; _redirects serves / for /decks, /shop and /match/:id. No ruling keeps the old hero. Keep the frame empty, and leave robots.txt and the noindex page alone, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "claude-3",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_3",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-3",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    },
+    "build": {
+      "provider": "claude-3",
+      "model": "sonnet",
+      "effort": "high",
+      "tier": "medium"
+    },
+    "review": {
+      "provider": "claude-3",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    }
+  },
+  "routing": [
+    "#9506: needs a plan; `claude-3` (claude, `opus`, strong) rates and plans it in a lane of `claude-3` and, unless the plan stops it, `claude-3` (claude, `sonnet`, medium) builds it in the same run, in a fresh session: one lane"
+  ],
+  "assignment": "plan on `claude-3` (claude, `opus`, strong); build on `claude-3` (claude, `sonnet`, medium); review on `claude-3` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "own_review_next": true,
+  "usage_facts": {
+    "queued_at": "2026-12-27T03:04:10Z",
+    "claimed_at": "2026-12-27T03:05:40Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [
+    "#9506 needs a plan",
+    "#9507 needs a plan",
+    "#9508 needs a plan",
+    "#9509 needs a plan",
+    "#9498: now waits behind #9475, #9484 and #9490, which edit the same files (`crates/run/README.md`, `apps/web/src/i18n/zh-CN.json`, `crates/run/src/config.rs`), until 22:14 at most"
+  ],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#8520 skipped: it waits for #8519 to close first",
+    "#9254 skipped: it waits for #9253 to close first",
+    "#9255 skipped: it waits for #9253 to close first",
+    "#9259 skipped: it waits for #9257 to close first",
+    "#9262 skipped: it waits for #9257 to close first",
+    "#9263 skipped: it waits for #9259, #9262 to close first",
+    "#9264 skipped: it waits for #9252, #9253, #9254, #9255 to close first",
+    "#9265 skipped: it waits for #9262, #9263, #9264 to close first",
+    "#8519 skipped: it is planned, and a person reads its plan before it is built (labelled `bot:plan-first`)"
+  ]
+}
