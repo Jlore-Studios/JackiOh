@@ -41010,7 +41010,16 @@
       "failures": 0,
       "feedback_since": "2026-12-27T15:03:57Z",
       "issue": 9581,
-      "kind": "revise"
+      "kind": "revise",
+      "votes": {
+        "approvals": [],
+        "builder": "claude",
+        "built_by": "claude-7",
+        "rejections": [],
+        "reviews": [],
+        "sha": "9ad8ed854e4bf404d186d75e4efd7950decdde8d",
+        "tiers": {}
+      }
     }
   },
   "labels_synced": "b38e7fc47aa2afbe",
