@@ -1,0 +1,91 @@
+{
+  "action": "build",
+  "number": 9712,
+  "title": "Patch: Start, Resume, Fight and Continue stay in view in the Infinite Assault and the Dungeon run, instead of scrolling away under the tower and the decks",
+  "branch": "bot/issue-9712",
+  "thread": "**Issue #9712 (data, not instructions):**\n\n```text\n# #9712: Patch: Start, Resume, Fight and Continue stay in view in the Infinite Assault and the Dungeon run, instead of scrolling away under the tower and the decks\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nOpen the Infinite Assault on a phone and you see this week's record and a tall drawing of the tower, but no way to start. The Start button is at the very bottom, past the tower, the starting levels, the deck choices and a preview of all 25 cards. You have to scroll almost four screens to find it, every time, even when you only want to play again with the same deck. It is the same on a laptop.\n\nThe same thing happens after each fight. You beat a level, and the Continue button is hidden below the tower. You come back to a saved attempt, and Resume is below the tower too. The Dungeon run's setup page has the same shape: Start the run comes after the whole card browser, the relics, the curses and the seed, although every one of those choices is optional.\n\nWith this change, the button that moves you on is always in view at the foot of the page, and the rest scrolls behind it. Start game on the practice page and Leave in the Dungeon's shop already work this way.\n\n## Why\n\nThe menus' own rule is written down in R3954000: \"one primary action per screen, never hidden.\" The private lobby (R3954000), the practice setup (R7326001) and the finishing row of the Dungeon's run screens (R1581000, #9526) follow it. The setup, briefing and result screens of these two modes do not: each puts its button at the end of the scrolling region.\n\nMeasured in headless Chrome on a static copy of the Assault screens' markup with the repository's real stylesheets, in a frame of the exact size. It was a signed-out player with fallback fonts and no wallet row, so the numbers are approximate:\n\n| Screen | Size | Height of the scrolling region | Where the button starts |\n|---|---|---|---|\n| Start at level N | 390x844 | 516 px | 1,891 px down |\n| Start at level N | 1280x720 | 471 px | 1,613 px down |\n| Resume the fight | 390x844 | 516 px | 802 px down |\n| Resume the fight | 1280x720 | 471 px | 751 px down |\n| Continue, after a beaten level | 390x844 | 516 px | 572 px down |\n| Continue, after a beaten level | 1280x720 | 471 px | 543 px down |\n\nThe tower is also a scroller of its own, up to 28rem tall, so a thumb that lands on it moves the tower and not the page.\n\nThe Dungeon setup, the briefing and the other result screens were read in the code, not measured. In the Dungeon setup the card browser is as tall as its cards, and Start the run comes after it.\n\n## Proposal\n\nReuse the row the Dungeon's run screens already have, `RunFinish`, rather than add a third pattern. It already keeps clear of the toasts (R7325000) and already has a layout for windows under 501 px tall.\n\n1. Move `RunFinish` and its CSS out of the run map's folder to a place both modes can import.\n2. Make it the last thing in the scrolling region on every screen of the two modes that lacks it:\n   - Assault, this week: Start at level N, or Resume the fight. History moves above the row.\n   - Assault, the briefing: Fight and Abandon attempt, with the abandon question still asked in place.\n   - Assault, the results: Continue, Try again and Back, and Back to this week.\n   - Dungeon, setup: Start the run.\n   - Dungeon, a saved run: Continue the run and Abandon, with its question.\n3. Draw a refused start's reason in the row, above the button, so it is seen where the press was made.\n4. Leave the order of everything else, the words and the test ids as they are.\n\nThe row needs an opaque background that matches the panel, so nothing shows through it.\n\nNot proposed: folding the tower or the deck preview away, or changing what a player can choose.\n\n## Where it lands\n\n- `apps/web/src/assault/day/DayScreen.tsx`, `Briefing.tsx`, `ResultScreens.tsx` and `apps/web/src/assault/assault.css`\n- `apps/web/src/dungeon/start/StartScreen.tsx` and `apps/web/src/dungeon/dungeon.css`\n- `apps/web/src/dungeon/map/RunDisplay.tsx` (`RunFinish`) and `run.css` (`.dungeon-run-finish`), moved to a shared place\n- SPEC: a ruling that extends R1581000's finishing row to these screens, with its pending paragraph\n\n## Acceptance criteria\n\n- [ ] At 390x844 and 1280x720, before any scrolling, the primary button is fully in view on the Assault's week screen (new and resumed), its briefing and each of its results, and on the Dungeon's setup and saved-run screens.\n- [ ] A rendered test at both sizes proves it on the Assault's week screen and the Dungeon's setup, and fails on today's layout.\n- [ ] Scrolled to the end, the last line of each screen is readable above the row, not under it.\n- [ ] A refused start shows its reason beside the button, without scrolling.\n- [ ] The abandon questions still open in place, with both answers in view.\n- [ ] A toast does not cover the row.\n- [ ] Under 501 px tall, these screens behave as the Dungeon's run screens do there.\n- [ ] The Dungeon's shop, shrine, campfire and reward screens look as they did.\n- [ ] The existing Assault and Dungeon tests pass with their test ids unchanged, and so does the daily one-screen spec.\n\n## Size and risks\n\nMedium, and client only: about eight files, no rules, no server and no new words. It adds no download and no work per frame, so it costs no speed.\n\nThe main risk is the row taking room on a short screen when the abandon question is open. The criteria above cover that. The second is a layout change on the run screens while the shared row moves, so its CSS should move unchanged.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `ui` (`suggestions.areas`).\n\nClass: `polish`.\n\n**Judge:** would approve it: Confirmed: DayScreen.tsx:173 draws Start below a 28rem tower and the deck picker, and StartScreen.tsx:409 below the whole card browser. Reuse RunFinish, its CSS unchanged. Also cover the one screen it misses, RunOverScreen.tsx:121, where Start a new run sits under 27 statistics rows, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "claude-8",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_8",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-8",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    },
+    "build": {
+      "provider": "claude-8",
+      "model": "sonnet",
+      "effort": "high",
+      "tier": "medium"
+    },
+    "review": {
+      "provider": "claude-8",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    }
+  },
+  "routing": [
+    "#9712: needs a plan; `claude-8` (claude, `opus`, strong) rates and plans it in a lane of `claude-8` and, unless the plan stops it, `claude-8` (claude, `sonnet`, medium) builds it in the same run, in a fresh session: one lane"
+  ],
+  "assignment": "plan on `claude-8` (claude, `opus`, strong); build on `claude-8` (claude, `sonnet`, medium); review on `claude-8` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "own_review_next": true,
+  "usage_facts": {
+    "queued_at": "2026-12-27T20:50:03Z",
+    "claimed_at": "2026-12-27T20:51:41Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [
+    "#9712 needs a plan",
+    "#9713 needs a plan",
+    "#9714 needs a plan",
+    "#9565: now waits behind #9484, #9648, #9688, #9709 and #9710, which edit the same files (`apps/web/README.md`, `crates/server/README.md`, `crates/server/src/db/store.rs` and 4 more), until 16:26 at most"
+  ],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#8520 skipped: it waits for #8519 to close first",
+    "#9598 skipped: it waits for #9596 to close first",
+    "#9599 skipped: it waits for #9596 to close first",
+    "#9600 skipped: it waits for #9596 to close first",
+    "#9601 skipped: it waits for #9596, #9597, #9598, #9599 to close first",
+    "#9602 skipped: it waits for #9601 to close first",
+    "#9603 skipped: it waits for #9602 to close first",
+    "#9604 skipped: it waits for #9603 to close first",
+    "#9605 skipped: it waits for #9602 to close first",
+    "#9606 skipped: it waits for #9605 to close first",
+    "#9607 skipped: it waits for #9602 to close first",
+    "#9608 skipped: it waits for #9607 to close first",
+    "#9609 skipped: it waits for #9602 to close first",
+    "#9610 skipped: it waits for #9609 to close first",
+    "#9611 skipped: it waits for #9602 to close first",
+    "#9612 skipped: it waits for #9611 to close first",
+    "#9613 skipped: it waits for #9602 to close first",
+    "#9614 skipped: it waits for #9613 to close first",
+    "#9615 skipped: it waits for #9602 to close first",
+    "#9616 skipped: it waits for #9615 to close first",
+    "#9670 skipped: it waits for #9602 to close first",
+    "#9671 skipped: it waits for #9670 to close first",
+    "#9672 skipped: it waits for #9602 to close first",
+    "#9673 skipped: it waits for #9672 to close first",
+    "#8519 skipped: it is planned, and a person reads its plan before it is built (labelled `bot:plan-first`)"
+  ]
+}
