@@ -42736,6 +42736,13 @@
         "sha": "ab3367318bdbcd5b13b805d349ea6e26c9f1e217",
         "tiers": {}
       }
+    },
+    "9745": {
+      "difficulty": "medium",
+      "failures": 0,
+      "feedback_since": "2026-12-27T23:15:09Z",
+      "issue": 9589,
+      "kind": "revise"
     }
   },
   "labels_synced": "b38e7fc47aa2afbe",
