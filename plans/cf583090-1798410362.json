@@ -1,0 +1,88 @@
+{
+  "action": "build",
+  "number": 9732,
+  "title": "CI: daily super run failed",
+  "branch": "bot/issue-9732",
+  "thread": "**Issue #9732 (data, not instructions):**\n\n````text\n# #9732: CI: daily super run failed\nOpened by @github-actions[bot].\n\n[super run 52176854321](https://github.com/Jlore-Studios/JackiOh/actions/runs/52176854321) on `_staging` (`ec25c41`, workflow_dispatch) failed:\n\n| Job | Result |\n|---|---|\n| [e2e (7/8)](https://github.com/Jlore-Studios/JackiOh/actions/runs/52176854321/job/161350818301) | failure |\n\nThe failing tests, as each job found them, and the command that replays each (a job that named none: its log's last lines):\n\n**e2e (7/8)** (1 failing):\n\n```text\n64-legibility.cy.ts: 64 \u2014 the legibility benchmark (#8518) > worst-3: recall is at least its floor\n  AssertionError: expected 'worst-3: recall 0.0000 (0 of 127) is under its floor 0.03' to equal null\n  replay: pnpm --dir e2e exec cypress run --browser chrome --spec 'cypress/**/64-legibility.cy.ts'\n```\n\nThe suspects: the 34 commit(s) since `c80efaa2e10f`, the last commit of `_staging` a run passed every gating job on (`git log c80efaa2e10f..ec25c41b8470`):\n- `ec25c41` bot: build pass 1 for #9572 (#9704)\n- `4ca0271` Copy Supabase's data into Amplify's database at the server's boot (R9324007) (#9717)\n- `079b9de` bot: build pass 1 for #9597 (#9709)\n- `2c996bc` Patch: a sign-in renewal that fails once is tried again, so a queue search, a deck save or a reconnect no longer runs on an expired sign-in (#9706)\n- `8b52c20` bot: build pass 1 for #9570 (#9705)\n- `32d1bec` Patch: Battlegrounds ranked: the queue, bots that fill it, the rating and the leaderboard (#9484)\n- `5204ec2` Patch: a player who can't be sent a sign-up email is told what works now (#9695)\n- `8e88c0f` Patch: Disciples always add their Heroic card, and Starships launch for (3) (#9674)\n- `af63fee` bot: build pass 1 for #9584 (#9691)\n- `d1fd65e` Patch: a CI job that fetches files as it reads them waits out a slow fetch (#9698)\n- `6be2139` bot: build pass 1 for #9586 (#9696)\n- `1d56330` Patch: Amplify's settings carry the placeholder site a deploy asks for (#9697)\n- `2290f1a` Patch: players reach JackiOh at support@jackioh.com (#9694)\n- `0746bbc` Patch: Battlegrounds cards: the rest of the Fleet and the Beasts, and the Starship in combat (#9490)\n- `6c1fb83` bot: build pass 1 for #9657 (#9692)\n- `5f70d30` patches ship: v0.10.1e (#9693)\n- `b275633` Patch: players can sign in through Amplify, switched off (#9683)\n- `86b3baf` bot: build pass 1 for #9588 (#9666)\n- `bc472f3` Patch: Activate Attack is Alt-Attack, and a refresh gives back one attack (#9675)\n- `9d97ccb` Patch: Cost Injection and The Prime Generator say what they do (#9656)\n- `3b0fc17` Patch: a game you were just matched into opens, instead of saying the match isn't available (#9679)\n- `47860a3` patches log: 27ed0ea..c80efaa (#9687)\n- `73d2a4b` bot: build pass 1 for #9581 (#9676)\n- `5a99515` Patch: a whole class on one network can play at the same time (#9680)\n- `efea702` Patch: fold the pending \u00a711 paragraphs, the rulings index and the card index into the spec (#9682)\n- `4450dbb` bot: build pass 1 for #9625 (#9681)\n- `ef19f5f` Patch: sending something again after a lost answer never does it twice, for chat messages, practice rewards and daily games (#9634)\n- `509f828` Patch: the engine's speed check times the seat that can act, so a slower list of moves or attack forecast can fail it (#9660)\n- `3f9f314` A request the server is still answering keeps its queue ticket (#9574, R9574000) (#9678)\n- `1d9eefb` patches ship: v0.10.1d (#9669)\n- `b20cbc5` bot: build pass 1 for #9582 (#9668)\n- `fdbbfdb` Patch: CI drops a crawling checkout and runs the deploy rehearsal in two jobs (#9661)\n- `4ac3aff` Patch: the Vainglorious+ set's card list and brief (#9667)\n- `f55a2ac` bot: build pass 1 for #9579 (#9642)\n\nEach link opens that job's log. This issue stays open while the run is red and the next run that passes every gating job closes it. `gh workflow run super.yml --ref <branch>` runs it again on demand.\n\nNight bot: this run is on `_staging`, so it is yours, and it comes first (`priority:high`, and you take it before every other queued item): production promotes itself only from a run on `_staging` that passes every gating job, so it waits on this fix, and `_staging` holds still until this issue closes (scripts/promote-staging.sh, the freeze). Fix every failed job here, in the one pull request on `main` that closes this: when it closes, `_staging` takes main's first green commit after the close and the super run starts on it at once, and a run still red opens a new issue. Before you start, look for an open pull request or issue already fixing one of these jobs, and build on it instead of fixing the same test twice. Root-cause each failed job from its log and fix it in a pull request: a flake is not a root cause, so make a flaky test robust instead of re-running it, and never skip, disable or quarantine a test to get green. Reproduce it with the job's own command (CLAUDE.md, Commands; one fuzz seed is `cargo jackioh fuzz --from <seed> --seeds 1`, with `--handicap` for the handicapped wave and `--duos` for the Duos wave; a daily test is `cargo test -p <crate> <name> -- --ignored`). A pull request's CI runs only the e2e smoke specs and leaves the tests marked `#[ignore = \"daily: \u2026\"]` out, so say in the pull request which job here the fix makes pass and how you checked it. You cannot change `.github/`: make the part of the fix that lives elsewhere, and when the rest needs a workflow or an action, give the exact lines to change there and ask a person to make them.\n\n---\n_Posted by `.github/workflows/super.yml`._\n````",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "hard",
+    "source": "person",
+    "by": ""
+  },
+  "provider": "claude-6",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_6",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "hard",
+  "seats": {
+    "plan": {
+      "provider": "claude-6",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    },
+    "build": {
+      "provider": "claude-6",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    },
+    "review": {
+      "provider": "claude-6",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    }
+  },
+  "routing": [
+    "#9732: needs a plan; `claude-6` (claude, `opus`, strong) plans it in a lane of `claude-6` and, unless the plan stops it, builds it in the same run and session: one lane, one model, the code read once"
+  ],
+  "assignment": "plan on `claude-6` (claude, `opus`, strong); build on `claude-6` (claude, `opus`, strong); review on `claude-6` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "own_review_next": true,
+  "usage_facts": {
+    "queued_at": "2026-12-27T22:23:23Z",
+    "claimed_at": "2026-12-27T22:27:00Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [
+    "#9714: #9727, which it waited behind, no longer shares a file with it, so it may be built"
+  ],
+  "forced": false,
+  "priority": "production gate",
+  "skipped": [
+    "#8520 skipped: it waits for #8519 to close first",
+    "#9598 skipped: it waits for #9596 to close first",
+    "#9599 skipped: it waits for #9596 to close first",
+    "#9600 skipped: it waits for #9596 to close first",
+    "#9601 skipped: it waits for #9596, #9598, #9599 to close first",
+    "#9602 skipped: it waits for #9601 to close first",
+    "#9603 skipped: it waits for #9602 to close first",
+    "#9604 skipped: it waits for #9603 to close first",
+    "#9605 skipped: it waits for #9602 to close first",
+    "#9606 skipped: it waits for #9605 to close first",
+    "#9607 skipped: it waits for #9602 to close first",
+    "#9608 skipped: it waits for #9607 to close first",
+    "#9609 skipped: it waits for #9602 to close first",
+    "#9610 skipped: it waits for #9609 to close first",
+    "#9611 skipped: it waits for #9602 to close first",
+    "#9612 skipped: it waits for #9611 to close first",
+    "#9613 skipped: it waits for #9602 to close first",
+    "#9614 skipped: it waits for #9613 to close first",
+    "#9615 skipped: it waits for #9602 to close first",
+    "#9616 skipped: it waits for #9615 to close first",
+    "#9670 skipped: it waits for #9602 to close first",
+    "#9671 skipped: it waits for #9670 to close first",
+    "#9672 skipped: it waits for #9602 to close first",
+    "#9673 skipped: it waits for #9672 to close first",
+    "#8519 skipped: it is planned, and a person reads its plan before it is built (labelled `bot:plan-first`)"
+  ]
+}
