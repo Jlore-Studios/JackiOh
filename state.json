@@ -41312,12 +41312,13 @@
       "merge_owner": "claude-6",
       "merged": true,
       "pending_request": false,
-      "provider": "claude-6",
+      "provider": "claude-7",
       "queued_at": "2026-12-27T20:09:57Z",
-      "run_id": "52164932889",
+      "run_id": "pending:c19e976e-1798405718",
       "runs_on": "ubuntu-latest",
+      "spot_check": true,
       "spot_check_n": 1675,
-      "started_at": "2026-12-27T20:11:21Z",
+      "started_at": "2026-12-27T21:09:36Z",
       "stop_requested": false,
       "taken_asks": [],
       "votes": {
@@ -41756,9 +41757,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-27T20:53:37Z",
+    "at": "2026-12-27T21:09:36Z",
     "url": "",
-    "what": "plan #9714 on claude-3"
+    "what": "spot-check #9706 on claude-7"
   },
   "last_sweep": {
     "at": "2026-12-27T21:02:45Z",
@@ -68160,7 +68161,15 @@
         "n": 1675,
         "pr": 9706,
         "queued_at": "2026-12-27T21:04:37Z",
+        "reviewer": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-7",
+          "tier": "strong"
+        },
+        "run_id": "pending:c19e976e-1798405718",
         "sha": "2c996bc4cd0e084e8dd13d15920b0ad46858bbe9",
+        "started_at": "2026-12-27T21:09:36Z",
         "status": "queued",
         "title": "Patch: a sign-in renewal that fails once is tried again, so a queue search, a deck save or a reconnect no longer runs on an expired sign-in",
         "tries": 0
