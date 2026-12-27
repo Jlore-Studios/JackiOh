@@ -1,0 +1,71 @@
+// Holds infra/amplify/amplify.jsonc, Amplify's sign-in settings, to the server's and the pages' (#9324).
+
+import { readFileSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
+
+import JSON5 from "json5";
+import { describe, expect, it } from "vitest";
+
+import { AUTH_PASSWORD_MAX_LENGTH, AUTH_PASSWORD_MIN_LENGTH } from "../../web/src/wire/serverConfig.ts";
+
+const ROOT = join(dirname(fileURLToPath(import.meta.url)), "../../..");
+const read = (path: string): string => readFileSync(join(ROOT, path), "utf8");
+
+interface Auth {
+  trustedOrigins: string[];
+  emailAndPassword: Record<string, unknown>;
+  account: { accountLinking: Record<string, unknown> };
+  plugins: { emailOtp: Record<string, unknown>; twoFactor: Record<string, unknown> };
+  socialProviders: { google: { clientId: string } };
+}
+
+const source = read("infra/amplify/amplify.jsonc");
+const config = JSON5.parse(source) as {
+  backend?: { auth?: unknown };
+  env: Record<string, { backend: { auth: Auth } }>;
+};
+
+const PAGES: Record<string, string> = {
+  production: "https://jackioh.com",
+  staging: "https://staging.jackioh.com",
+};
+
+describe("infra/amplify/amplify.jsonc", () => {
+  it("#9324 has no settings an environment could inherit by accident", () => {
+    expect(config.backend?.auth).toBeUndefined();
+    expect(Object.keys(config.env)).toContain("staging");
+  });
+
+  it("#5726 names each secret and never holds one", () => {
+    const secrets = [...source.matchAll(/"(?:clientSecret|username|password)":\s*"([^"]*)"/gu)].map((match) => match[1]);
+    expect(secrets.length).toBeGreaterThan(0);
+    for (const secret of secrets) expect(secret).toMatch(/^\$\{env:[A-Z_]+\}$/u);
+  });
+
+  for (const [name, { backend }] of Object.entries(config.env)) {
+    const { auth } = backend;
+
+    it(`#9324 ${name} trusts its own page and no other`, () => {
+      expect(auth.trustedOrigins).toEqual([PAGES[name]]);
+    });
+
+    it(`#2629 ${name} keeps the password and address rules the server and the pages state`, () => {
+      expect(auth.emailAndPassword).toEqual({
+        enabled: true,
+        requireEmailVerification: true,
+        minPasswordLength: AUTH_PASSWORD_MIN_LENGTH,
+        maxPasswordLength: AUTH_PASSWORD_MAX_LENGTH,
+      });
+      // A provider trusted here could join an account by an address it never confirmed.
+      expect(auth.account.accountLinking).toEqual({ enabled: true });
+      expect(auth.plugins.emailOtp.disableSignUp).toBe(true);
+      expect(auth.plugins.twoFactor).toEqual({ enabled: true });
+    });
+
+    it(`#9324 ${name} uses the Google client its page draws the button with`, () => {
+      const page = /^VITE_GOOGLE_CLIENT_ID=(.+)$/mu.exec(read(`apps/web/.env.${name}`))?.[1];
+      expect(auth.socialProviders.google.clientId).toBe(page);
+    });
+  }
+});
