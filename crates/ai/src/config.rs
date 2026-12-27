@@ -595,6 +595,8 @@ pub const TURN_SCORER_WAIVED: &[(&str, &str)] = &[
     ("battlegrounds-018", NO_RANKING),
     ("battlegrounds-020", NO_RANKING),
     ("battlegrounds-024", NO_RANKING),
+    ("battlegrounds-035", NO_RANKING),
+    ("battlegrounds-037", NO_RANKING),
     ("classic-058", NO_RANKING),
     ("classic-088", NO_RANKING),
     ("classicplus-018", NO_RANKING),
@@ -1255,6 +1257,10 @@ pub const ACTIVATION_LINE_WAIVED: &[(&str, &str)] = &[
 /// (R5678001). A reason cites a dated report, a ruling or the card's shape; a new card is "unjudged".
 /// Test-pinned: sorted, reasoned, unlisted, a launch trigger on each face; every such card is listed or here.
 pub const LAUNCH_DEATH_WAIVED: &[(&str, &str)] = &[
+    (
+        "battlegrounds-029",
+        "a Battlegrounds card: the AI plays no game that holds one (R9249052)",
+    ),
     ("stinkyscape-090", CLEARED_2026_10_28),
     ("stinkyscape-106", CLEARED_2026_10_28),
     (

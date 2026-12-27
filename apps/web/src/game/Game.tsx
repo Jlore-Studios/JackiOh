@@ -1155,6 +1155,8 @@ export default function Game({
       className="game"
       ref={attach}
       data-testid="game"
+      // R9586000: a board refuses the browser's page translation, on any path (a replay opens on `/replays`).
+      translate="no"
       data-rail-top={railTop ? "true" : undefined}
       data-transport-below={transportBelow ? "true" : undefined}
       data-replay={replay ? "true" : undefined}

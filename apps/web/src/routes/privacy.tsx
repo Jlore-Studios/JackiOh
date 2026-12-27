@@ -24,7 +24,7 @@ export const privacyTestid = {
 } as const;
 
 /** The date the text below last changed, as the page shows it. */
-export const PRIVACY_LAST_UPDATED = "2026-12-20";
+export const PRIVACY_LAST_UPDATED = "2026-12-27";
 
 export default function PrivacyRoute(): ReactElement {
   const locale = useLocale();
