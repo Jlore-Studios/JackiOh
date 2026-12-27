@@ -26,6 +26,11 @@
     "text": [],
     "fixes": []
   },
+  "plays": [
+    "classicplus-019",
+    "classicplus-047",
+    "vainglorious-171"
+  ],
   "cards": [
     "meditative-021",
     "stinkyscape-154",
