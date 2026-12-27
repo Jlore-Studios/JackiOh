@@ -1440,10 +1440,14 @@
       "e2e/support/types.ts"
     ],
     "play-screen.cy.tsx": [
+      "apps/web/src/daily/",
+      "apps/web/src/game/",
       "apps/web/src/game/deckbuilder/",
       "apps/web/src/net/",
       "apps/web/src/routes/",
+      "apps/web/src/together/",
       "apps/web/src/wasm/",
+      "e2e/support/evidence.ts",
       "e2e/support/testids.ts",
       "e2e/support/types.ts"
     ],
