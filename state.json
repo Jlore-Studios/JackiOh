@@ -42022,6 +42022,7 @@
       "queued_at": "2026-12-27T21:23:36Z",
       "run_id": "52173984024",
       "runs_on": "ubuntu-latest",
+      "spot_check_n": 1680,
       "started_at": "2026-12-27T21:26:48Z",
       "stop_requested": false,
       "taken_asks": [],
@@ -68659,9 +68660,33 @@
         "title": "Patch: a sign-in renewal that fails once is tried again, so a queue search, a deck save or a reconnect no longer runs on an expired sign-in",
         "tries": 0,
         "verdict": "clean"
+      },
+      {
+        "approver": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-3",
+          "tier": "strong"
+        },
+        "builder": {
+          "family": "claude",
+          "provider": "claude-3"
+        },
+        "difficulty": "medium",
+        "every": 5,
+        "head": "0315ef446fc37840c191a5eaf4678c3ed125e7b6",
+        "issue": 9568,
+        "merged_at": "2026-12-27T22:08:50Z",
+        "n": 1680,
+        "pr": 9725,
+        "queued_at": "2026-12-27T22:08:50Z",
+        "sha": "715c6016dfc4c6dda1d2ec21d85a3db77e36b927",
+        "status": "queued",
+        "title": "Patch: a Rush battle asks the database for less on every score check and every answer",
+        "tries": 0
       }
     ],
-    "count": 1679
+    "count": 1680
   },
   "statistics": {
     "at": "2026-12-27T22:05:55Z"
