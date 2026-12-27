@@ -34368,6 +34368,8 @@
       "pending_request": false,
       "provider": "claude-3",
       "queued_at": "2026-12-27T04:16:07Z",
+      "review_floor": "",
+      "review_notes": "",
       "run_id": "52055705643",
       "runs_on": "ubuntu-latest",
       "session": {
