@@ -877,6 +877,37 @@ fn r9253000_a_side_launches_once_and_later_pieces_fuse_nothing() {
 }
 
 #[test]
+fn r9253000_a_starship_due_launches_between_the_attacks_of_a_windfury() {
+    let taunt = |lane| unit(lane, 0, 1, &[Keyword::StarshipPiece, Keyword::Taunt]);
+    let mut commander = printed(COMMANDER, 3);
+    commander.stats = Some(AttackHealth { attack: 0, health: 9 });
+    // The first attack makes the Commander's third piece, or takes a side's last Unit.
+    let early = (vec![taunt(1), taunt(2), commander], 2, (4, 7), 3);
+    let last = (vec![taunt(1)], 1, (2, 4), 1);
+    for (units, waiting, stats, standing) in [early, last] {
+        let mut fleet = side(units);
+        fleet.starship = vec![kept(TUG); waiting];
+        let foe = side(vec![unit(3, 99, 999, &[Keyword::Windfury])]);
+        let fought = watch(&input("between", fleet, foe));
+        let ships = fought.ships(PlayerId::P1);
+        let launched = ships.iter().position(|ships| !ships.is_empty());
+        let launched = launched.expect("it launched");
+        assert_eq!(ships[launched], [stats]);
+        let fighters = jackioh_engine::skirmish::fighters_of(&fought.boards[launched], PlayerId::P1);
+        assert_eq!(fighters.len(), standing);
+        let declared = |steps: &[Vec<GameEvent>]| {
+            let events = steps.iter().flatten();
+            events
+                .filter(|event| matches!(event, GameEvent::AttackDeclared { .. }))
+                .count()
+        };
+        assert_eq!(declared(&fought.steps[..=launched]), 1);
+        // The second attack follows, before the Starship's side has its turn.
+        assert_eq!(fought.attacks()[1].0.0, PlayerId::P2);
+    }
+}
+
+#[test]
 fn r9253000_no_piece_takes_a_lane_before_the_launch() {
     let fleet = side(vec![piece(1, 0, 1), piece(2, 0, 1), unit(3, 1, 60, &[])]);
     let fought = watch(&input("lanes", fleet, side(vec![unit(3, 1, 60, &[])])));

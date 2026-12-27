@@ -198,7 +198,7 @@ and rules.
   A Trap a hero power armed unseen is hidden from its own player too, until its fight.
 - **The pool.** Every copy of a Unit is in the pool or held by a seat, always (`testing::assert_whole`, after each
   step of every test).
-- **A Starship in a combat** (R9253000) waits in `GameState.skirmish.starships` and launches between two steps
+- **A Starship in a combat** (R9253000) waits in `GameState.skirmish.starships` and launches before the next attack
   (`engine::skirmish::launch_waiting`): when its side has no Unit left, when a card there has
   `StaticFlags.launches_starship_at` pieces, or when a script asks (`effects::launch_waiting_starship`). A side may
   start with pieces in it: `Warband.starship`. Burn ticks after its side's turn (R9253001).

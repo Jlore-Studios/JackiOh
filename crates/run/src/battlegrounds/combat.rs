@@ -315,6 +315,7 @@ fn order_after(state: &GameState, player: PlayerId, last: Option<Place>) -> Vec<
 
 struct Fight<'a> {
     state: GameState,
+    first: PlayerId,
     watch: &'a mut dyn FnMut(&mut GameState),
     attacks: usize,
     thaws: usize,
@@ -349,6 +350,7 @@ impl Fight<'_> {
                 thawed = true;
                 self.thaws += 1;
                 (self.watch)(&mut self.state);
+                self.launch_due();
                 continue;
             }
             refresh_attacks(&mut self.state, &id);
@@ -366,6 +368,7 @@ impl Fight<'_> {
                 attacked = true;
                 self.attacks += 1;
                 (self.watch)(&mut self.state);
+                self.launch_due();
             }
             if attacked {
                 return (Some(place), true);
@@ -374,7 +377,20 @@ impl Fight<'_> {
         (None, thawed)
     }
 
-    fn run(&mut self, first: PlayerId) -> CombatEnd {
+    /// Launches each Starship that is due (R9253000). Whether any was.
+    fn launch_due(&mut self) -> bool {
+        let mut launched = false;
+        for side in [self.first, opponent_of(self.first)] {
+            if launch_waiting(&mut self.state, side) {
+                launched = true;
+                (self.watch)(&mut self.state);
+            }
+        }
+        launched
+    }
+
+    fn run(&mut self) -> CombatEnd {
+        let first = self.first;
         for player in [first, opponent_of(first)] {
             if start_side(&mut self.state, player).is_ok() {
                 (self.watch)(&mut self.state);
@@ -386,11 +402,8 @@ impl Fight<'_> {
         // The side whose turn to attack has just passed, its Burn still to come (R9253001).
         let mut burning: Option<PlayerId> = None;
         loop {
-            for side in [first, opponent_of(first)] {
-                if launch_waiting(&mut self.state, side) {
-                    idle_sides = 0;
-                    (self.watch)(&mut self.state);
-                }
+            if self.launch_due() {
+                idle_sides = 0;
             }
             if let Some(end) = self.end() {
                 return end;
@@ -449,11 +462,12 @@ pub(super) fn fight_out(
     let first = first_side(&mut state);
     let mut fight = Fight {
         state,
+        first,
         watch,
         attacks: 0,
         thaws: 0,
     };
-    let end = fight.run(first);
+    let end = fight.run();
     let (state, attacks) = (fight.state, fight.attacks);
 
     let survivors = PLAYER_IDS.map(|player| survivors_of(&state, player, &ids));
