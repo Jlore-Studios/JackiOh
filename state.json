@@ -37472,6 +37472,13 @@
     "9568": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-27T12:41:50Z",
+        "difficulty": "medium",
+        "provider": "claude-3",
+        "tier": "strong",
+        "why": "no hard line holds: two functions in one server file and three tests, with no engine, AI, cross-crate or migration work, and far fewer than 40 files"
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
