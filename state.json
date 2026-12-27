@@ -26563,8 +26563,8 @@
       "last_findings": [],
       "live": "building",
       "owner": "claude-8",
-      "owner_since": "2026-12-26T17:57:46Z",
-      "owner_why": "it took it up; released by @squishy-squooby",
+      "owner_since": "2026-12-27T06:50:57Z",
+      "owner_why": "its turn came (it waited 120 minutes for #9490, the most a pull request waits its turn (`hold_minutes`), so it goes ahead anyway), and the lane that approved it resolves it",
       "pending_request": false,
       "planned_at": "2026-12-26T00:25:19Z",
       "planned_by": "`claude-3` (claude, `opus`, strong)",
@@ -32749,12 +32749,12 @@
       "forced": false,
       "interruptions": 0,
       "issue": 9252,
-      "kind": "review",
+      "kind": "revise",
       "live": "reviewing",
       "merge_owner": "claude-8",
       "pending_request": false,
       "provider": "claude-8",
-      "queued_at": "2026-12-26T21:26:05Z",
+      "queued_at": "2026-12-27T06:50:57Z",
       "run_id": "52047153329",
       "runs_on": "ubuntu-latest",
       "session": {
@@ -32774,9 +32774,17 @@
         "provider": "claude-8",
         "run": "52011122860"
       },
+      "source": "conflict",
       "started_at": "2026-12-27T02:54:20Z",
       "stop_requested": false,
       "taken_asks": [],
+      "turn": {
+        "model": "opus",
+        "provider": "claude-8",
+        "since": "2026-12-27T06:50:57Z",
+        "until": "2026-12-27T07:20:57Z",
+        "why": "it waited 120 minutes for #9490, the most a pull request waits its turn (`hold_minutes`), so it goes ahead anyway"
+      },
       "votes": {
         "approvals": [
           "claude"
@@ -32796,17 +32804,6 @@
         "tiers": {
           "claude": "strong"
         }
-      },
-      "waiting_turn": {
-        "behind": [
-          9490
-        ],
-        "ends": "2026-12-27T06:49:00Z",
-        "from_run": "52047153329",
-        "head": "4ddb9ebeb9491d616afded808dc061a88c700703",
-        "model": "opus",
-        "provider": "claude-8",
-        "since": "2026-12-27T04:49:00Z"
       }
     },
     "9479": {
