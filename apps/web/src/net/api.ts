@@ -21,6 +21,7 @@ import type { VariantKind } from "../wire/generated/VariantKind.ts";
 import { fetchWithTimeout } from "./fetchWithTimeout.ts";
 import { stripTrailingSlashes } from "./navigate.ts";
 import {
+  expireRead,
   forgetRead,
   freshRead,
   keepRead,
@@ -1542,9 +1543,16 @@ export type LeaderboardResponse = {
   you: VisibleRank;
 };
 
-/** R2778000: `ladder`'s board, kept under its own path (`ladderPath`), so each ladder keeps its own. */
-export function getLeaderboard(token: string, ladder: Ladder = "constructed"): Promise<LeaderboardResponse> {
-  return keptGet<LeaderboardResponse>(ladderPath(keptPaths.leaderboard, ladder), token);
+/**
+ * R2778000: `ladder`'s board, kept under its own path (`ladderPath`), so each ladder keeps its own.
+ * R9581000: kept to draw, never fresh. The server's page is already up to its own window old, so holding it
+ * for `READ_CACHE_FRESH_MS` as well would hide a player's own game far past that window.
+ */
+export async function getLeaderboard(token: string, ladder: Ladder = "constructed"): Promise<LeaderboardResponse> {
+  const path = ladderPath(keptPaths.leaderboard, ladder);
+  const board = await keptGet<LeaderboardResponse>(path, token);
+  expireRead(token, path);
+  return board;
 }
 
 /**
