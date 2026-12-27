@@ -3,6 +3,8 @@
 // at 390x844 under a finger, and measures the control under each action in both languages.
 // R1581000 (#9508): at a phone's and a desktop's size, the screens between fights are one screen, so the HUD and
 // the refusal stay in view while the body under them scrolls, and the map still opens where the player stands.
+// #9524: a card to choose fills its button, a picked one is ringed in --selected without moving anything, and
+// the packs still take a finger.
 
 import type { RunContent, RunNode, RunPhase, RunState } from "@jackioh/run";
 
@@ -211,15 +213,27 @@ const CARD_STOCK: RunPhase = {
 
 const RELICS: RunState["artifacts"] = Array.from({ length: MANY_RELICS }, () => ({ id: "test-relic", level: 1 }));
 
-/** Every screen between fights but the map; `long` ones hold more than a window and must really scroll. */
-const ONE_SCREENS: readonly { name: string; phase: RunPhase; testid: string; long: boolean }[] = [
-  { name: "shop", phase: CARD_STOCK, testid: dungeonMapTestid.shop, long: true },
-  { name: "campfire", phase: CAMPFIRE, testid: dungeonMapTestid.campfire, long: true },
-  { name: "opened pack", phase: { phase: "pack", cards: CARD_IDS, keep: 2 }, testid: dungeonMapTestid.packScreen, long: false },
-  { name: "card removal", phase: { phase: "extractCard" }, testid: dungeonMapTestid.extractCard, long: true },
+/** The most packs a reward offers. */
+const REWARD_PACKS = 4;
+
+/**
+ * Every screen between fights but the map; `long` ones hold more than a window and must really scroll, and
+ * `cards` ones hold cards to choose.
+ */
+const ONE_SCREENS: readonly { name: string; phase: RunPhase; testid: string; long: boolean; cards?: boolean }[] = [
+  { name: "shop", phase: CARD_STOCK, testid: dungeonMapTestid.shop, long: true, cards: true },
+  { name: "campfire", phase: CAMPFIRE, testid: dungeonMapTestid.campfire, long: true, cards: true },
+  {
+    name: "opened pack",
+    phase: { phase: "pack", cards: CARD_IDS, keep: 2 },
+    testid: dungeonMapTestid.packScreen,
+    long: false,
+    cards: true,
+  },
+  { name: "card removal", phase: { phase: "extractCard" }, testid: dungeonMapTestid.extractCard, long: true, cards: true },
   {
     name: "reward",
-    phase: { phase: "reward", artifact: null, packs: [{ type: "boss" }, { type: "random" }] },
+    phase: { phase: "reward", artifact: null, packs: Array.from({ length: REWARD_PACKS }, () => ({ type: "random" as const })) },
     testid: dungeonMapTestid.reward,
     long: false,
   },
@@ -240,6 +254,79 @@ function one(doc: Document, selector: string): HTMLElement {
   const element = doc.querySelector<HTMLElement>(selector);
   if (element === null) throw new Error(`no ${selector}`);
   return element;
+}
+
+/** The buttons that each hold a card to choose. */
+function cardButtons(doc: Document): HTMLElement[] {
+  return Array.from(doc.querySelectorAll<HTMLElement>("button.dungeon-run-card"));
+}
+
+function faceOf(card: HTMLElement): HTMLElement {
+  const face = card.querySelector<HTMLElement>(".dungeon-run-card__face");
+  if (face === null) throw new Error("a card with no face");
+  return face;
+}
+
+/** That each card's face is as wide as its button, less the button's border (#9524). */
+function expectFacesFill(doc: Document, name: string): void {
+  const cards = cardButtons(doc);
+  expect(cards.length, `${name}: cards to choose`).to.be.greaterThan(0);
+  for (const card of cards) {
+    const style = getComputedStyle(card);
+    const room = card.getBoundingClientRect().width - parseFloat(style.borderLeftWidth) - parseFloat(style.borderRightWidth);
+    const face = faceOf(card).getBoundingClientRect().width;
+    expect(face, `${name}: ${card.dataset["card"] ?? ""}'s face`).to.be.closeTo(room, EDGE_SLACK_PX);
+  }
+}
+
+/** The width and height of every card's button and face. */
+function cardSizes(doc: Document): number[] {
+  return cardButtons(doc).flatMap((card) =>
+    [card, faceOf(card)].flatMap((element) => {
+      const box = element.getBoundingClientRect();
+      return [box.width, box.height];
+    }),
+  );
+}
+
+/** What `--selected` resolves to on the run's screen. */
+function selectedColor(doc: Document): string {
+  const probe = doc.createElement("span");
+  probe.style.color = "var(--selected)";
+  one(doc, ts(dungeonMapTestid.body)).append(probe);
+  const { color } = getComputedStyle(probe);
+  probe.remove();
+  return color;
+}
+
+/** That the element `testid` names is at least a finger's size both ways. */
+function expectTappable(testid: string): void {
+  cy.get(ts(testid)).should((found) => {
+    const box = found[0]?.getBoundingClientRect();
+    expect(box?.width, `${testid}'s width`).to.be.at.least(HIT_MIN_PX - EDGE_SLACK_PX);
+    expect(box?.height, `${testid}'s height`).to.be.at.least(HIT_MIN_PX - EDGE_SLACK_PX);
+  });
+}
+
+/** Picks a card of the opened pack and drops it again: the pick is ringed in gold, and nothing changes size. */
+function expectPickRinged(id: string): void {
+  const card = ts(dungeonMapTestid.packCard(id));
+  let before: number[] = [];
+  cy.document().then((doc) => {
+    before = cardSizes(doc);
+  });
+  cy.get(card).click();
+  cy.document().should((doc) => {
+    const button = one(doc, card);
+    expect(button.dataset["selected"], "picked").to.eq("true");
+    expect(getComputedStyle(button).borderTopColor, "the pick's ring").to.eq(selectedColor(doc));
+    expect(cardSizes(doc), "the sizes, picked").to.deep.eq(before);
+  });
+  cy.get(card).click();
+  cy.document().should((doc) => {
+    expect(one(doc, card).dataset["selected"], "dropped").to.eq(undefined);
+    expect(cardSizes(doc), "the sizes, dropped").to.deep.eq(before);
+  });
 }
 
 /** That the whole of `element` lies inside `frame`'s box. */
@@ -269,6 +356,7 @@ for (const size of ONE_SCREEN_SIZES) {
       for (const screen of ONE_SCREENS) {
         mountRun(size, dungeonAt(screen.phase, { artifacts: RELICS }));
         if (screen.phase.phase === "pack") {
+          expectTappable(dungeonMapTestid.packTear);
           cy.get(ts(dungeonMapTestid.packTear)).click();
           cy.get(ts(dungeonMapTestid.packCounter)).should("exist");
         }
@@ -280,7 +368,13 @@ for (const size of ONE_SCREEN_SIZES) {
             body.scrollTop = body.scrollHeight;
             expect(body.scrollTop, `${screen.name}: the body scrolls`).to.be.greaterThan(0);
           }
+          expect(body.scrollWidth, `${screen.name}: the body's width`).to.be.at.most(body.clientWidth);
+          if (screen.cards === true) expectFacesFill(doc, screen.name);
         });
+        if (screen.phase.phase === "pack") expectPickRinged(CARD_IDS[0] ?? "");
+        if (screen.phase.phase === "reward") {
+          for (let index = 0; index < REWARD_PACKS; index += 1) expectTappable(dungeonMapTestid.pack(index));
+        }
       }
     });
 
