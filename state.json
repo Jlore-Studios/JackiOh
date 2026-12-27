@@ -63863,41 +63863,6 @@
         "approver": {
           "family": "claude",
           "model": "opus",
-          "provider": "claude-6",
-          "tier": "strong"
-        },
-        "builder": {
-          "family": "claude",
-          "provider": "claude-6"
-        },
-        "difficulty": "hard",
-        "done_at": "2026-12-17T19:41:17Z",
-        "every": 5,
-        "findings": 0,
-        "head": "114c38613a6f393f68365bfda0b468be48f99407",
-        "issue": 8035,
-        "merged_at": "2026-12-17T19:23:30Z",
-        "n": 1165,
-        "pr": 8092,
-        "queued_at": "2026-12-17T19:23:30Z",
-        "reviewer": {
-          "family": "claude",
-          "model": "opus",
-          "provider": "claude-1",
-          "tier": "strong"
-        },
-        "run": "https://github.com/Jlore-Studios/JackiOh/actions/runs/50138383498",
-        "sha": "163b8b7004b4dca57cd4b9ee27a58973863c2249",
-        "started_at": "2026-12-17T19:27:55Z",
-        "status": "done",
-        "title": "Patch: the six new miners share one pool-membership test helper",
-        "tries": 0,
-        "verdict": "clean"
-      },
-      {
-        "approver": {
-          "family": "claude",
-          "model": "opus",
           "provider": "claude-7",
           "tier": "strong"
         },
@@ -67380,7 +67345,10 @@
           "provider": "claude-7"
         },
         "difficulty": "medium",
+        "done_at": "2026-12-27T18:13:01Z",
         "every": 5,
+        "findings": 2,
+        "follow_up": 9690,
         "head": "e8b19006d7ba4d86979021f128b5d28100175573",
         "issue": 9581,
         "merged_at": "2026-12-27T17:48:21Z",
@@ -67393,12 +67361,13 @@
           "provider": "claude-8",
           "tier": "strong"
         },
-        "run_id": "pending:77cc8422-1798394858",
+        "run": "https://github.com/Jlore-Studios/JackiOh/actions/runs/52149987387",
         "sha": "73d2a4b84eaff4a5fc7d5c049e90c923ffb82a5c",
         "started_at": "2026-12-27T18:08:11Z",
-        "status": "queued",
+        "status": "done",
         "title": "Patch: the leaderboard opens quickly with thousands of ranked players",
-        "tries": 0
+        "tries": 0,
+        "verdict": "findings"
       }
     ],
     "count": 1665
