@@ -26893,8 +26893,10 @@
       "runs_on": "ubuntu-latest",
       "started_at": "2026-12-26T20:02:02Z",
       "stop_requested": false,
-      "strike_log": [],
-      "strikes": 0,
+      "strike_log": [
+        "`claude-8` (claude, opus) rejected it: `crates/server/tests/store/migrations_pinned.rs:148`: The pinned checksum for 0135_battlegrounds_ranked.sql is stale: the renumbering merge edited two comment li"
+      ],
+      "strikes": 1,
       "taken_asks": [],
       "verdict_rounds": 5
     },
