@@ -35371,10 +35371,13 @@
         ],
         "building": [],
         "ends": "2026-12-27T11:01:33Z",
+        "lifted": true,
+        "lifted_at": "2026-12-27T11:03:21Z",
         "paths": [
           "e2e/README.md"
         ],
-        "since": "2026-12-27T09:01:33Z"
+        "since": "2026-12-27T09:01:33Z",
+        "why": "it waited 120 minutes behind #9557, the most an item waits for files it shares (`hold_minutes`), so it is built anyway"
       },
       "forced": false,
       "handoff": {
