@@ -633,6 +633,18 @@ async fn r9257002_a_bots_only_lobby_rates_its_eight() {
 }
 
 #[tokio::test(start_paused = true)]
+async fn r9259001_the_bots_own_games_count_for_nothing_and_pay_nothing() {
+    let app = open_app().await;
+    bots(&app, 8).await;
+    let before = fake_lock(&app).await.tables.economy.clone();
+    assert!(careers::play(&app, now_ms()).await.expect("a game"));
+    let tables = fake_lock(&app).await.tables.clone();
+    let bg = &tables.battlegrounds;
+    assert!(bg.totals.is_empty() && bg.histories.is_empty() && bg.heroes.is_empty());
+    assert_eq!(tables.economy, before);
+}
+
+#[tokio::test(start_paused = true)]
 async fn r9257002_no_career_game_while_closed_or_a_person_waits() {
     for env in [&[("LADDER_BOTS", "on")][..], &[("BATTLEGROUNDS", "on")][..]] {
         let app = app_with(env).await;

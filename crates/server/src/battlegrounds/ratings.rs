@@ -50,8 +50,13 @@ pub async fn rate(t: &mut Tx<'_>, seats: &[Finished<'_>], at: i64) -> StoreResul
     Ok(moves)
 }
 
-/// R9257001: rates the ranked game `end` ended, in the transaction that wrote its end, so once.
-pub async fn rate_game(t: &mut Tx<'_>, seats: &[BgSeatRow], end: &BgSave) -> StoreResult<()> {
+/// R9257001: rates the ranked game `end` ended, in the transaction that wrote its end, so once. Answers what it
+/// did, as `battlegrounds_seats_rated` takes it.
+pub async fn rate_game(
+    t: &mut Tx<'_>,
+    seats: &[BgSeatRow],
+    end: &BgSave,
+) -> StoreResult<Vec<(usize, f64, f64)>> {
     let finished: Vec<(usize, Finished<'_>)> = seats
         .iter()
         .zip(&end.seats)
@@ -68,7 +73,8 @@ pub async fn rate_game(t: &mut Tx<'_>, seats: &[BgSeatRow], end: &BgSave) -> Sto
         .zip(moves)
         .filter_map(|(seat, moved)| moved.map(|(before, after)| (seat, before, after)))
         .collect();
-    t.battlegrounds_seats_rated(&end.id, &moved).await
+    t.battlegrounds_seats_rated(&end.id, &moved).await?;
+    Ok(moved)
 }
 
 /// R9257004: the season's soft reset, people and ladder bots alike, and its counts back at none. None when
