@@ -1713,6 +1713,35 @@ button.modifier-badge[data-open="true"] {
     0 0 14px color-mix(in srgb, var(--selected) 55%, transparent);
 }
 
+/* R9491000: a Death unit's skull hangs past its card's bottom edge (the screen's left in Defense Position, the card
+   being turned), so the card clips only its sides there. A destroyed card keeps its whole clip, which the burn front's
+   band needs. The mark badge that pokes past the card's
+   corner is clipped as the card clipped it. */
+.card[data-death-mark]:not([data-animating="destroyed"]) {
+  overflow-x: clip;
+  overflow-y: visible;
+}
+
+.card[data-death-mark] > .card-marks {
+  clip-path: inset(0 round var(--radius-sm));
+}
+
+/* R9491000: the zone of the next row down follows in the lane and would paint over the hang, so a Death unit's card
+   stands above that row's, and a row's Death units above the next row's: a Flying Unit stands in the backrow too
+   (R1081000), and your own backrow has no row below it. `:where` gives the raise no weight, so every animation's own
+   `z-index` still wins. A Locked zone's padlock stands above them all (lock.css). */
+:where(.zone[data-side="you"][data-row="units"] > .card[data-death-mark]) {
+  z-index: var(--z-content);
+}
+
+:where(.zone[data-side="opponent"][data-row="units"] > .card[data-death-mark]) {
+  z-index: var(--z-raised);
+}
+
+:where(.zone[data-side="opponent"][data-row="backrow"] > .card[data-death-mark]) {
+  z-index: var(--z-overlay);
+}
+
 /* Radiant is foil inside the frame: a pale gold border and an inner sheen, and no outer halo. An
    outer yellow glow on the board means only "condition met" (highlights.css), so a Radiant card
    must not wear one of its own. */
@@ -4127,6 +4156,12 @@ button.modifier-badge[data-open="true"] {
     pointer-events: none;
   }
 
+  /* R9491000: a Death unit with Armor stands its name plate higher (cards.css, `--mf-name-lift`), so the stack reads it
+     as a taller one and stops that much sooner. */
+  .board .zone:has(> .card .cf[data-death-mark="armor"]) > .field-badges {
+    --badges-plate: calc(max(var(--field-card-h) * 0.11, 10px) + var(--badges-stat) * 0.12 + var(--field-card-h) * 0.01);
+  }
+
   /* A DEF card is turned a quarter clockwise, so its attack gem, its name plate and its health stand
      in a strip down its left side, right under the corner where the stack is: the stack stops above
      the turned card instead, at the top of its box (the card's width, scaled by `--def-scale`, is the
@@ -4162,9 +4197,9 @@ button.modifier-badge[data-open="true"] {
     pointer-events: none;
   }
 
-  /* R8394000: the Death and Durability icons stand at the zone's right edge, half way down, outside the stack's flow:
-     the keyword marks' room and fold (FieldBadges.tsx) never count them, and they keep clear of the switch (top-right),
-     the stats (the foot) and the face's zzz (the card's upper third). */
+  /* R8394000: the Durability icon (the Death icon is on the card, R9491000) stands at the zone's right edge, half way
+     down, outside the stack's flow: the keyword marks' room and fold (FieldBadges.tsx) never count it, and it keeps
+     clear of the switch (top-right), the stats (the foot) and the face's zzz (the card's upper third). */
   .board .field-badges .board-marks {
     position: absolute;
     top: 48cqh;

@@ -113,9 +113,9 @@ export const VOICE_DECODED_MAX = 32;     // decoded lines kept in memory, least 
 export const VOICE_PREFETCH_DELAY_MS = 2000; // after the first running preload, fetch every line's bytes
 export const VOICE_PREFETCH_CONCURRENCY = 2;
 /**
- * #7680: a voice or music fetch that answers nothing in this long aborts, so a stalled download
- * cannot plug the prefetch queue. The engine module's own wait lives beside its fetch
- * (`wasm/index.ts`'s `ENGINE_DOWNLOAD_TIMEOUT_MS`).
+ * #7680, R9520000: a voice or music fetch silent for this long aborts, so a stalled download cannot
+ * plug the prefetch queue; one still arriving finishes. The engine module's own waits live beside its
+ * fetch (`wasm/index.ts`).
  */
 export const AUDIO_FETCH_TIMEOUT_MS = 10_000;
 export const VOICE_SPEECH_MAX_MS = 4000; // speech fallback holds the voice channel at most this long
@@ -328,7 +328,7 @@ export const MUSIC_DECODED_MAX = 3;
 export const MUSIC_BYTES_MAX = 8;
 /**
  * R9098000: the timed tries a failed download of the wanted track gets, each wait double the last from
- * the first, which is longer than AUDIO_FETCH_TIMEOUT_MS so a slow line gets a rest.
+ * the first, which is longer than AUDIO_FETCH_TIMEOUT_MS so a silent line gets a rest.
  */
 export const MUSIC_RETRY_MAX = 3;
 export const MUSIC_RETRY_FIRST_MS = 15_000;
