@@ -34423,6 +34423,7 @@
       "queued_at": "2026-12-27T02:38:26Z",
       "run_id": "52045659211",
       "runs_on": "ubuntu-latest",
+      "spot_check_n": 1625,
       "started_at": "2026-12-27T02:39:40Z",
       "stop_requested": false,
       "taken_asks": [],
@@ -61038,9 +61039,33 @@
         "title": "Patch: a saved deck you bring to the Tower keeps its own portrait and look, and a fight's heroes stay the same after a reload and in its replay",
         "tries": 0,
         "verdict": "clean"
+      },
+      {
+        "approver": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-1",
+          "tier": "strong"
+        },
+        "builder": {
+          "family": "claude",
+          "provider": "claude-1"
+        },
+        "difficulty": "medium",
+        "every": 5,
+        "head": "abdd3d50556b450fbc21e426a4b16d2efb357400",
+        "issue": 9461,
+        "merged_at": "2026-12-27T03:05:36Z",
+        "n": 1625,
+        "pr": 9504,
+        "queued_at": "2026-12-27T03:05:36Z",
+        "sha": "df394bc9365c2a192e86ce30c306d8ec813d6afc",
+        "status": "queued",
+        "title": "Patch: a card change's browser check plays the specs that name the card before the ones only a folder maps",
+        "tries": 0
       }
     ],
-    "count": 1624
+    "count": 1625
   },
   "statistics": {
     "at": "2026-12-27T02:55:28Z"
