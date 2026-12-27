@@ -382,6 +382,32 @@ async fn r897000_a_stale_ticket_seats_no_ladder_bot() {
     assert!(seated(&app, &[&bot]).await.is_empty());
 }
 
+#[tokio::test(start_paused = true)]
+async fn r9573000_no_recent_opponents_are_read_when_no_bot_is_free() {
+    let (app, person, _, bot) = even_pair().await;
+    unheard_ticket(&app, &person, 1000.0, past_any_fallback(), "bo1").await;
+    app.queue_presence.touch(&person, now_ms());
+    let hold = async |game: Option<&str>| {
+        let mut data = fake_lock(&app).await;
+        let row = data.tables.profiles.iter_mut().find(|row| row.id == bot).expect("the bot");
+        row.in_match_id = game.map(str::to_string);
+    };
+    let calls = record_calls(&app).await;
+    let reads = || {
+        let calls = calls.lock().expect("the call log");
+        calls.iter().filter(|call| *call == "results.recentOpponents").count()
+    };
+
+    hold(Some("another-game")).await;
+    assert_eq!(try_pair(&app).await.expect("a sweep").made, 0);
+    assert_eq!(reads(), 0);
+
+    hold(None).await;
+    assert_eq!(try_pair(&app).await.expect("a sweep").made, 1);
+    assert_eq!(reads(), 1);
+    assert_eq!(seated(&app, &[&bot]).await, vec![bot.clone()]);
+}
+
 async fn held_ticket(app: &App, id: &str) -> Value {
     serde_json::to_value(q!(app, tickets_get(id)).expect("the ticket")).expect("a ticket")
 }

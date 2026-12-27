@@ -518,6 +518,11 @@ pub const RATING_WINDOW_FULL_AFTER_SECONDS: i64 =
 // §9.5: "Pairing runs on enqueue plus a sweeper every few seconds"; R108 fixes 3 s, so a ticket is rarely
 // left past its next widening.
 pub const MATCHMAKER_SWEEP_INTERVAL_SECONDS: i64 = 3;
+/// R9573000: how long, in ms, a queue join waits for its pairing sweep before it answers `open` and leaves the
+/// sweep to go on. One matchmaker beat. A client polls only once its join is answered, so this and one
+/// `SERIES_POLL_SECONDS` poll stay well under `QUEUE_TICKET_STALE_MS`, or the join's own wait would end its
+/// ticket. Server-only.
+pub const QUEUE_JOIN_WAIT_MS: i64 = 3_000;
 
 /// R897000: how long, in ms, a queued ticket may go unheard from before the pairing sweep cancels it. Six
 /// missed `SERIES_POLL_SECONDS` polls keep a flaky connection's player, and under `BOT_FALLBACK_MIN_SECONDS`

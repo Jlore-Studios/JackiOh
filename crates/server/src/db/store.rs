@@ -59,6 +59,9 @@ pub enum StoreError {
     /// 503.
     #[error("the seat ledger's epoch has moved on: a newer server holds the seats")]
     Fenced,
+    /// R9573000: Postgres ended this transaction to break a deadlock (40P01); it wrote nothing.
+    #[error("deadlock detected")]
+    Deadlock,
     #[error(transparent)]
     Db(#[from] sqlx::Error),
     /// A row not in the port's shape, or the fake refusing what a Postgres constraint would.
