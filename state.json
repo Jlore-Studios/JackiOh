@@ -40098,6 +40098,13 @@
           "claude": "strong"
         }
       }
+    },
+    "9656": {
+      "difficulty": "medium",
+      "failures": 0,
+      "feedback_since": "2026-12-27T13:54:26Z",
+      "issue": 9556,
+      "kind": "revise"
     }
   },
   "labels_synced": "b38e7fc47aa2afbe",
