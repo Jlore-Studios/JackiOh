@@ -37740,6 +37740,13 @@
       "queued_at": "2026-12-27T10:18:21Z",
       "requested_by": "jgoetzmann",
       "stop_requested": false
+    },
+    "9594": {
+      "difficulty": "medium",
+      "failures": 0,
+      "feedback_since": "2026-12-27T10:07:03Z",
+      "issue": 9562,
+      "kind": "revise"
     }
   },
   "labels_synced": "b38e7fc47aa2afbe",
