@@ -170,20 +170,13 @@ fn judged_attack(s: &mut Scenario, id: &str, target: &str) {
 fn r9663030_its_attack_does_what_the_forecast_says_with_no_zone_open_and_as_it_wins() {
     let full: Vec<Value> = (1..=5).map(|lane| json!({ "def": UNIT, "lane": lane })).collect();
     for lethal in [false, true] {
-        let mut s = board(json!({ "field": full, "hand": [RETURN, BLANK] }));
+        let mut s = board(json!({ "field": full, "hand": [RETURN, UNIT, BLANK] }));
         let id = s.unit_at(P1, 1).id;
         s.play(RETURN, json!({}));
         if lethal {
             s.state_mut().players[P2].hero.health = 1;
         } else {
-            lock_zone(
-                s.state_mut(),
-                ZoneRef {
-                    player: P1,
-                    row: Row::Units,
-                    lane: 1,
-                },
-            );
+            s.play(UNIT, json!({ "zone": 1 }));
         }
         judged_attack(&mut s, &id, "hero-p2");
         assert_eq!(s.state().result.is_some(), lethal);

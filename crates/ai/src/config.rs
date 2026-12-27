@@ -685,7 +685,7 @@ pub const TURN_SCORER_WAIVED: &[(&str, &str)] = &[
 ];
 
 /// #9663: a Vainglorious+ card before its set's first sweep (#9664), which lifts `AI_DECK_GATED_SETS` too.
-const UNJUDGED_VGP: &str = "unjudged: its set came in #9663 (2026-12-27), and no sweep has dealt it yet";
+const UNJUDGED_VGP: &str = "unjudged: its set came in #9663 (2026-12-27), after the last sweep (sweep-2026-12-26.md), so no sweep has dealt it yet";
 
 /// #6770: the cards with an Activate on both faces that `AI_SEARCH.activation_line_def_ids` leaves out, each
 /// with the reason it is not listed. The AI never reads it. A card is listed (R5679001) when Hard never
