@@ -33633,7 +33633,9 @@
       },
       "source": "",
       "started_at": "2026-12-27T18:04:47Z",
-      "stop_requested": false,
+      "stop_requested": true,
+      "stopped_at": "2026-12-27T18:32:45Z",
+      "stopped_by": "squishy-squooby",
       "taken_asks": [],
       "verdict_rounds": 5,
       "votes": {
