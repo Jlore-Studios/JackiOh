@@ -37738,7 +37738,7 @@
     "what": "plan #9576 on claude-3"
   },
   "last_sweep": {
-    "at": "2026-12-27T10:29:51Z",
+    "at": "2026-12-27T10:37:56Z",
     "notes": [
       "#9574 is held for `claude-3` until 05:30 (it refused a call)",
       "#9575 is held for `claude-3` until 05:30 (it refused a call)",
@@ -37752,8 +37752,7 @@
       "#9559 is held for `claude-3` until 05:30 (it refused a call)",
       "#9563 is held for `claude-3` until 05:30 (it refused a call)",
       "#9564 is held for `claude-3` until 05:30 (it refused a call)",
-      "#9565 is held for `claude-3` until 05:30 (it refused a call)",
-      "runner gate: started 0 of 2 waiting run(s); 2 wait for room (56 of 57 runner(s) held or promised); run 47900712412 on claude/issue-2629-security-code-items is dead (queued with no job since 2026-12-07T19:28:41Z), not counted, and could not be cancelled (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.), nor by force (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/force-cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.)"
+      "#9565 is held for `claude-3` until 05:30 (it refused a call)"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -38471,7 +38470,7 @@
     "52093203498": "2026-12-27T10:13:04Z",
     "52093281939": "2026-12-27T10:13:45Z"
   },
-  "loop_tick": "2026-12-27T10:29:51Z",
+  "loop_tick": "2026-12-27T10:37:56Z",
   "machine_disk": {
     "issue": null,
     "reading": {
