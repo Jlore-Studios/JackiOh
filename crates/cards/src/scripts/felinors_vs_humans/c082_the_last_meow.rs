@@ -1,5 +1,5 @@
 //! SPEC §8.14 FvH #82 The Last Meow (R1, R63, R1136000, R1837000, R3539002, R5238009, R5260000, R5482000, R767000,
-//! R5888002, R5720001, R5382000, R6510008).
+//! R5888002, R5720001, R5382000, R6510008, R9455000).
 //! Terminus is a family tag (R1837000). In order: `exile_hand` and `exile_board` of its caster (R3539002);
 //! `fill_board` with FvH #82.1, every unit zone, a Locked one included (R1136000), Radiant on Radiant, no Cry
 //! (R1); then `watch_deaths` on Felinor (R5238009), run after each Felinor death's state check, so a dying
@@ -578,6 +578,25 @@ mod tests {
             crate::under_kept(ID, script_kept_5720(), || {
                 assert_eq!(meow_cost(&one_felinor_unseen(false)), 5 + 2 + 3);
             });
+        }
+    }
+
+    #[test]
+    fn r9455000_the_last_shrinking_felinor_dying_fused_loses_the_game() {
+        for fused in [false, true] {
+            let mut s = meowed(false, json!([SILENCE, HIT_JOB]));
+            clear(&mut s, 2..=5);
+            s.end_turn();
+            let last = s.unit_at(P1, 1);
+            if fused {
+                s.fuse_in(&last, MENACE);
+            }
+            // Silenced, so its Death leaves no smaller one.
+            s.play(SILENCE, json!({ "targets": pick::id(&last.id) }));
+            assert!(s.state().result.is_none());
+            s.play(HIT_JOB, json!({ "targets": pick::id(&last.id) }));
+            let result = must(s.state().result, "the game is over");
+            assert_eq!(result.winner, Winner::P2, "fused: {fused}");
         }
     }
 }
