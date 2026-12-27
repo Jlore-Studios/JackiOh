@@ -33444,24 +33444,13 @@
       ],
       "verdict_rounds": 0,
       "votes": {
-        "approvals": [
-          "claude"
-        ],
+        "approvals": [],
         "builder": "claude",
-        "built_by": "claude-7",
+        "built_by": "claude-4",
         "rejections": [],
-        "reviews": [
-          {
-            "family": "claude",
-            "provider": "claude-7",
-            "run": "52027804627",
-            "tier": "strong"
-          }
-        ],
-        "sha": "e6c5db44d56b7c0a5bf9e4db1a75047bc10feb1d",
-        "tiers": {
-          "claude": "strong"
-        }
+        "reviews": [],
+        "sha": "a88627887298697bdea300777cd346b5cfafa55a",
+        "tiers": {}
       }
     },
     "9491": {
