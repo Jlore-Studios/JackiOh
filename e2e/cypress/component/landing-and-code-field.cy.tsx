@@ -26,6 +26,7 @@ import { resetProficiencySyncForTests } from "../../../apps/web/src/cards/profic
 import { clearReadCache } from "../../../apps/web/src/net/readCache.ts";
 import { E2E_SESSION_STORAGE_KEY } from "../../../apps/web/src/net/session.ts";
 import { PLAYER_STATS_KEY, PLAYER_STATS_VERSION } from "../../../apps/web/src/stats/config.ts";
+import { MenuShell } from "../../../apps/web/src/shell/MenuShell.tsx";
 import { seeded } from "../../../apps/web/src/test/random.ts";
 import { dropPlayerStatsCache } from "../../../apps/web/src/stats/store.ts";
 import LoginRoute from "../../../apps/web/src/routes/login.tsx";
@@ -69,7 +70,7 @@ function grouped(characters: string): string {
 }
 const FULL_CODE = grouped(BARE_CODE);
 
-function where(viewport: Viewport): string {
+function where(viewport: { readonly label: string; readonly width: number; readonly height: number }): string {
   return `${viewport.label} ${String(viewport.width)}x${String(viewport.height)}`;
 }
 
@@ -235,6 +236,59 @@ function serveEquippedAccount(): void {
     });
   });
 }
+
+/** The sizes issue #9506 measured the home page at. */
+const FIRST_FRAME_VIEWPORTS = [VIEWPORTS[1], { label: "desktop", width: 1280, height: 800 }] as const;
+
+/** What a player reads and presses first, and how far it may move when the client draws over the static page. */
+const STAYS_PUT = [".landing .landing-wordmark", ".landing a.landing-cta--primary"] as const;
+const MOVES_AT_MOST_PX = 2;
+
+function placeOf(doc: Document, selector: string): { x: number; y: number } {
+  const element = doc.querySelector(selector);
+  expect(element, `${selector} is drawn`).to.not.eq(null);
+  const { x, y } = element!.getBoundingClientRect();
+  return { x, y };
+}
+
+// R9506000: index.html's `#root` is the client's own first frame. jsdom has no layout, so it is measured here: the
+// static markup under the same styles, then the route in its shell, drawn where that markup was.
+describe("R9506000 the static home page and the drawn one", () => {
+  for (const viewport of FIRST_FRAME_VIEWPORTS) {
+    it(`R9506000 the wordmark and Play stay put when the client draws, at ${where(viewport)}`, () => {
+      cy.viewport(viewport.width, viewport.height);
+      const before = new Map<string, { x: number; y: number }>();
+      cy.readFile("../apps/web/index.html").then((html: string) => {
+        const root = new DOMParser().parseFromString(html, "text/html").getElementById("root");
+        expect(root, "index.html has a #root").to.not.eq(null);
+        cy.document().then((doc) => {
+          doc.querySelector("[data-cy-root]")!.innerHTML = root!.innerHTML;
+          return doc.fonts.ready.then(() => {
+            for (const selector of STAYS_PUT) before.set(selector, placeOf(doc, selector));
+            doc.querySelector("[data-cy-root]")!.innerHTML = "";
+          });
+        });
+      });
+      cy.then(() => {
+        cy.mount(
+          <MenuShell path="/">
+            <LandingRoute />
+          </MenuShell>,
+        );
+      });
+      cy.get(byTestid(landingTestid.root)).should("have.attr", "data-account", "anonymous");
+      cy.get(byTestid(landingTestid.fan)).find(".cf").should("have.length.greaterThan", 0);
+      cy.document().should((doc) => {
+        for (const selector of STAYS_PUT) {
+          const was = before.get(selector)!;
+          const now = placeOf(doc, selector);
+          expect(now.x, `${selector} x at ${where(viewport)}`).to.be.closeTo(was.x, MOVES_AT_MOST_PX);
+          expect(now.y, `${selector} y at ${where(viewport)}`).to.be.closeTo(was.y, MOVES_AT_MOST_PX);
+        }
+      });
+    });
+  }
+});
 
 // Pictures of the fan for the pull request (issue #9366), taken only with `--expose shots=1`: the same hand,
 // signed out and signed in with cosmetics equipped.
