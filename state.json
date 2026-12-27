@@ -35344,6 +35344,13 @@
     "9525": {
       "action": "build",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-27T06:12:49Z",
+        "difficulty": "medium",
+        "provider": "claude-8",
+        "tier": "strong",
+        "why": "No line of the hard rule holds: eight files in the web client, one e2e spec and a ruling note, with no engine, AI, cross-crate or migration work"
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
