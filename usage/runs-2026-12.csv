@@ -6761,3 +6761,16 @@ ended_at,run_id,subscription,models,kind,item,difficulty,outcome,stop_reason,mod
 2026-12-27T20:47:04Z,52167509782,claude-1,sonnet+opus,review,9709,medium,approved,,12.6,12,9418,517965,1.0149,11,14,,,2.4,,none,,1,,,
 2026-12-27T20:48:00Z,52168059107,claude-8,opus,suggest,,,suggested,,8.7,94,51984,8915987,7.1987,12,27,,,,,none,,2,3,3,4
 2026-12-27T20:56:51Z,52169973785,claude-3,opus,plan,9714,medium,planned,,1.7,16,9451,462412,0.899,39,40,,,3.3,,fresh,,1,,,
+2026-12-27T21:04:15Z,52168729457,claude-7,opus,review,9710,hard,approved,,19,22,12046,1225345,1.4669,26,36,,,1.7,,none,,1,,,
+2026-12-27T21:04:39Z,52167610867,claude-4,opus,revise,9704,hard,approved,,18.3,22,8906,1416733,3.2534,2,12,,,1.4,claude-4,resumed,,2,,,
+2026-12-27T21:06:30Z,52168175299,claude-7,opus,suggest,,,suggested,,26.2,144,73447,14709869,7.6797,21,39,,,,,none,,2,2,2,4
+2026-12-27T21:08:12Z,52159802534,claude-3,sonnet+opus,build,9559,medium,built,,53.5,78,47422,4758384,1.5713,26,36,,,577.5,claude-3,fresh,,1,,,
+2026-12-27T21:18:04Z,52172713606,claude-7,sonnet+opus,revise,9688,medium,built,,0,0,0,0,,41,41,,,17.8,claude-8,none,other,0,,,
+2026-12-27T21:12:42Z,52171904977,claude-7,opus,review,9706,medium,reviewed,,1.5,16,7193,498670,0.7746,39,41,,,,,none,,1,,,
+2026-12-27T21:17:06Z,52168289809,claude-6,opus,suggest,,,suggested,,35.9,160,83681,13851353,17.179,30,9,,,,,none,,2,3,3,4
+2026-12-27T21:18:40Z,52166818138,claude-3,sonnet+opus,build,9568,medium,built,,33.4,30,15283,1371730,0.6921,36,40,,,628.8,claude-3,fresh,,1,,,
+2026-12-27T21:15:11Z,52166173468,claude-8,sonnet+opus,revise,9627,medium,approved,,37.4,18,5846,379883,0.7309,11,37,,,521.3,claude-1,fresh,other,2,,,
+2026-12-27T21:23:48Z,52172936890,claude-3,opus,plan,9720,medium,planned,,3.8,16,14175,583011,1.2046,44,47,,,5.7,,fresh,,1,,,
+2026-12-27T21:21:47Z,52172828116,claude-3,opus,plan,9719,medium,planned,,2.4,14,16720,634084,1.3755,42,47,,,4.9,,fresh,,1,,,
+2026-12-27T21:24:22Z,52172581904,claude-3,sonnet+opus,review,9721,medium,approved,,7.6,12,4494,499936,0.9107,41,48,,,1.7,,none,,1,,,
+2026-12-27T21:19:54Z,52169859361,claude-1,sonnet+opus,build,9713,medium,built,,21.8,34,33275,1490476,1.9658,15,23,,,2.4,,fresh,,2,,,
