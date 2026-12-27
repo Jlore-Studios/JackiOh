@@ -8,7 +8,7 @@
 
 ## VP1. The set in numbers, and its ids
 
-18 numbered cards (2 Common, 3 Rare, 6 Epic, 5 Legendary, 2 Mythic) and 4 tokens: 22 catalog entries. The list
+22 numbered cards (5 Common, 3 Rare, 6 Epic, 6 Legendary, 2 Mythic) and 8 tokens: 30 catalog entries. The list
 prints no numbers, so its order gives them.
 
 | # | Card | Cost | Type | Rarity |
@@ -32,15 +32,24 @@ prints no numbers, so its order gives them.
 | 15 | Jel Japo | 1 | Unit | Rare |
 | 16 | Wastes Titan | 2 | Unit | Legendary |
 | 17 | Itembin Oomen | 1 | Unit | Common |
-| 18 | Go Big or Go Home | 1 | Spell | Mythic |
+| 18 | Jufufu | 2 | Unit | Common |
+| 19 | F2Per | 1 | Unit | Common |
+| 20 | Counter Spell+ | 3 | Trap | Common |
+| 21 | Go Big or Go Home | 1 | Spell | Mythic |
+| 22 | The Otherworld's Champions | 5 | Spell | Legendary |
+| 22.1 | Worldspine Wurm | 6 | Unit, Token | Token (printed Legendary) |
+| 22.2 | Green Wurm | 3 | Unit, Token | Token |
+| 22.3 | Vigor | 6 | Unit, Token | Token (printed Legendary) |
+| 22.4 | It That Betrays | 8 | Unit, Token | Token (printed Legendary) |
 | shared | Smoke | 1 | Field Spell, Token | Token (printed Common) |
 | shared | False Vacuum | 5 | Spell, Terminus, Token | Token |
 
 The Field Spell that #14 crafts is made in the game and is no catalog entry of this count.
+It is named by its cost: The River at (1), Base Walls at (3), The Fountain at (5).
 
 ## VP2. The designer's calls of 2026-12-27
 
-They were made after the list and win over it.
+They answer the list's first version. The final one left those lines as they were, so the calls still win over it.
 
 1. **Swear Roll, not Swear Loyalities.** The list's "Swear Loyalties" is Vainglorious #171 Swear Roll, whose
    Roll Lock: Support option becomes Roll Lock: River 10% of the time. Stinkyscape #163 Swear Loyalities is untouched.
@@ -72,3 +81,13 @@ The list and the calls leave these open. The build takes them unless the designe
   Roll Queue Enabled still summons Top to Bot, for it has five lanes to fill.
 - API Key Fishing returns itself, so a Lucky or a cost change on it is kept, where today's adds a fresh copy.
 - Dice of Doom's hit replaces the hand. The Terminus cards past a full hand burn, as they do today.
+- Worldspine Wurm, Vigor and It That Betrays are tokens, as every Other-Origins card in the game is. They lose (1)
+  of cost at the end of each of your turns while they are in your hand.
+- F2Per draws from the (0) Cost cards that are not tokens, with random targets and choices. Swear Roll and Swear
+  Loyalities are among them, and either can exile much of your hand.
+
+## VP4. Still needed from the designer
+
+- **F2Per's stats.** The list prints none.
+- **How many permanents It That Betrays steals,** and who picks: "steal of your opponents permanents" leaves out
+  the number.

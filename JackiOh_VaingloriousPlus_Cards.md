@@ -1,9 +1,9 @@
-The designer's card list for the Vainglorious+ set, of 2026-12-27, verbatim (typos, numbering and formatting as the designer wrote them; `%` marks what the Radiant face changes, and `~~~` separates a base face from its Radiant face); `docs/vainglorious-plus-set.md` records the designer's later calls, which win over this list, and reads what it leaves open. SPEC and `crates/cards/catalog.json` are the implemented reading, not this file.
+The designer's card list for the Vainglorious+ set, of 2026-12-27 (its final iteration), verbatim (typos, numbering and formatting as the designer wrote them; `%` marks what the Radiant face changes, and `~~~` separates a base face from its Radiant face); `docs/vainglorious-plus-set.md` records the designer's later calls, which win over this list, and reads what it leaves open. SPEC and `crates/cards/catalog.json` are the implemented reading, not this file.
 
 ```text
-# Vainglorious+  (Abbreviated VG+)
+Vainglorious+
 
-## Vainglorious+ Supplementary Balance Changes
+Additional Balance:
 
 * Mid Mobile Loser -> Radiant version gains Lucky 1
 * Swear Loyalties, League of Losers, Mobile Losers each have a 10% chance to replace their option of Support Loser, Support Mobile Loser / Roll Lock: Support with Roll Lock: River
@@ -11,7 +11,6 @@ The designer's card list for the Vainglorious+ set, of 2026-12-27, verbatim (typ
 * API key fishing end of turn becomes like Dice of Doom or Reoccuring Dream
 * Dice of Doom -> Replaced your hand with every terminus card, they cost (0)
 
-### New Cards
 
 (5) Ozo, Unit, Vainglorious+, Legendary
 Flexible 
@@ -120,6 +119,7 @@ Cry: If you played 5 cards of different costs this game, craft a custom Field Sp
 * Cost (Discover this first)
    * (1), (3), or (5)
    * Higher cost = stronger effect
+   * Field Spell names: The River/Base Walls/The Fountain
 * Normal Choices (Discover from them twice)
    * Bursting Geyser
       * Deal 2/4/6 damage to all enemies.
@@ -173,6 +173,19 @@ Cry and on attack: Recruit a Backrow.
 1/2%2/4
 Cry: Summon a random %Radiant% (1) Cost Item.
 
+(2) Jufufu, Unit, Felinor, Common
+4/3%8/6
+First Strike, Deft
+When this switches to Attack Position, gain +4%8 attack.
+
+(1) F2Per, Unit, Human, Common
+Cry and Death: Cast a random %Radiant% (0) Cost card.
+
+(3) Counter Spell+, Trap, Common
+Reveals when your opponent plays a spell: Counter it then cast a copy of it on your behalf.
+~~~
+Reveals when your opponent plays a spell: Counter it then cast a copy of it on your behalf and add a Radiant copy of it to your hand that costs (0).
+
 (5) False Vacuum, Spell, Terminus, Token
 Cast %Radiant% Anomaly Found, then add two more copies to your hand
 
@@ -191,4 +204,31 @@ Flip heads to get rewards, landing a tails loses it all
 End of turn: Return this to your hand
 ~~~
 Radiant flip two coins and if one lands on heads you continue
+
+(5) The Otherworld’s Champions, Spell, Legendary, Otherworldly
+Add a Worldspine Wurm, Vigor, and It That Betrays to your hand
+~~~
+{add radiant versions}
+
+(6) Worldspine Wurm, Unit, Legendary, Other-Origins
+15/15%30/30
+Trample %Frenzy%
+Death: Summon 3 %Radiant% 5/5 Green Wurms
+End of turn: Reduce the cost of this by (1)
+
+(3) Green Wurm, Unit, Token
+5/5%10/10
+Trample %Frenzy%
+
+(6) Vigor, Legendary, Unit, Other-Origins
+6/6%12/12
+Trample %Lifesteal%
+Aura: When damage is deal to a different friend unit, negate it, and this gains stats equal to %twice% the damage negated {3 damage negated = +3/+3}
+End of turn: Reduce the cost of this by (1)
+
+(8) It that Betrays, Legendary, Unit, Other-Origins
+11/11%22/22
+%Rush%
+Whenever this attacks, steal of your opponents permanents 
+End of turn: Reduce the cost of this by (1)
 ```
