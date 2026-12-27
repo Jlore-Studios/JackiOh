@@ -1620,7 +1620,7 @@ jobs:
   # CI for the night bot itself (bot/): the harness (bot/go, #467) formatted, vetted and tested
   # (as the night bot, then as Squishy), the binary's start under both bots' configs, the Python
   # suite of what stays Python (.github/hygiene's branch rule; the AWS machine's Lambdas are archived,
-  # untested, in bot/archive/aws-machine, #5848) on the lowest and newest Python they support, and actionlint over
+  # untested, in bot/archive/aws-machine, #5848), and actionlint over
   # every workflow (the bot's, this one, the pull request title check, which runs the bot's title
   # rule `harness pr-title`, the daily super run and the deploys). One job, so
   # its name is the required check's. It runs when the `changes` job says `bot`, and also whenever

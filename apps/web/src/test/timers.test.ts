@@ -8,10 +8,11 @@ import { stopTimers } from "./setup.ts";
 describe("the timers a test file leaves running", () => {
   it("stops a timeout and an interval, so neither fires after the file", async () => {
     const late = vi.fn();
-    setTimeout(late, 5);
-    setInterval(late, 5);
+    setTimeout(late, 0);
+    setInterval(late, 0);
     stopTimers();
-    await new Promise((done) => setTimeout(done, 25));
+    // Node fires timers of one delay in the order they were set, so this one is past both.
+    await new Promise((done) => setTimeout(done, 0));
     expect(late).not.toHaveBeenCalled();
   });
 
