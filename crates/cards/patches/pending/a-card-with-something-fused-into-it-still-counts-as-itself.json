@@ -1,7 +1,7 @@
 {
   "title": "A card with something fused into it still counts as itself",
   "sources": "#9455",
-  "notes": "R9455000: every place that asks for a card by name asks the card a fusion is (R9157000). Only a game in which a card is fused into another plays differently, which classify's games never reach, so no card is claimed. Frozen Through Time and Hero's Journey keep their old scripts, keyed by this fragment (R4844000); any other recorded game this changes is refused as rules_changed (R767000).",
+  "notes": "R9455000: every place that asks for a card by name asks the card a fusion is (R9157000). Only a game in which a card is fused into another plays differently. Fusion Lab is claimed: classify's games reach one where it fuses a card into a Gellium, which keeps its prices now. They reach no fusion the other cards read. Frozen Through Time and Hero's Journey keep their old scripts, keyed by this fragment (R4844000); any other recorded game this changes is refused as rules_changed (R767000).",
   "player": {
     "title": "Fused cards still count as themselves",
     "new": [],
@@ -16,5 +16,8 @@
       "The Last Meow makes you lose when your last Shrinking Felinor dies, even with a card fused into it."
     ]
   },
-  "cards": []
+  "cards": [],
+  "plays": [
+    "classicplus-031"
+  ]
 }
