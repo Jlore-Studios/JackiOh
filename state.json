@@ -35612,6 +35612,13 @@
     "9530": {
       "action": "build",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-27T06:51:45Z",
+        "difficulty": "medium",
+        "provider": "claude-7",
+        "tier": "strong",
+        "why": "No line holds: one server module (social/live.rs) with mechanical call-site edits and tests, about 21 files; no engine rules, AI, migration or contract between crates."
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
