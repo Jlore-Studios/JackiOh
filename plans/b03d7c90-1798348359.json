@@ -1,0 +1,59 @@
+{
+  "action": "plan",
+  "number": 9521,
+  "title": "Patch: the first game stops downloading all 4,164 voice lines, 26 MB, and fetches the ones it may need",
+  "branch": "bot/issue-9521",
+  "thread": "**Issue #9521 (data, not instructions):**\n\n```text\n# #9521: Patch: the first game stops downloading all 4,164 voice lines, 26 MB, and fetches the ones it may need\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nTwo seconds into a player's first game with sound on, the client quietly starts downloading every voice line of every card in JackiOh: 4,164 files, 26 MB. It also keeps them all in memory until the tab closes. A game uses a few dozen cards. On a phone that is a large bite of a data plan and of memory, for lines the player will mostly never hear.\n\nOnce built, the client fetches every line of the cards the game has shown, then the entrance lines of cards that could still turn up, up to a fixed small limit. Any other line is fetched at the moment it is spoken, as already happens before the big download finishes. Games should sound the same; phones download and hold far less.\n\n## Why\n\n- `schedulePrefetch` (`apps/web/src/audio/engine.ts:911`) queues `Object.keys(loadedManifest.files)`, the whole library, and `pumpPrefetch` fetches it two at a time. `fetchCached` keeps each file's bytes \"for the page's lifetime\" (line 346).\n- Measured from `voice-manifest.json` and the files: 4,164 lines, 26.4 MB, 6.3 KB each on average, 13.7 KB at most. A card's lines average 17 KB, so all the lines of 60 cards are about 1 MB.\n- The decision was made for a much smaller library. When the sweep arrived (`95a1b9937`, 2026-09-24) it was 152 lines and 1.6 MB. R4316000 called it a 17.6 MB download on 2026-11-20. It grows with every set.\n- R4316000 skips the sweep when the browser asks to save data, but that signal is Chromium's alone (`net/saveData.ts`). Safari has none, so no iPhone player can opt out except by turning voices off.\n- Fetching on demand is quick enough for most connections: a line has `VOICE_LATE_MS` (600 ms) to be ready, and the largest file needs about 180 kbit/s plus the round trip to make it. `/audio/*` is cached for a year (`public/_headers`), so a line is downloaded once per device.\n\n## Proposal\n\n1. First, fetch every line of each card the view has named: hands, both boards, piles and prompts. `voiceKeysForView` covers only play, cast, death and your own attack lines, so hooks such as `hurt`, `activate` and `startOfTurn` lean on the sweep today and must be included.\n2. Then fetch only `play` and `cast` lines of cards not seen yet, since those are what an unseen card says first (2,151 lines, 15.2 MB in all). Take the sets already seen in this game first, and stop at a named limit, `VOICE_PREFETCH_MAX_BYTES`, starting at 4 MB. The manifest already carries each file's `bytes`.\n3. Do not keep the bytes of step 2 in memory: read the body so the browser caches it, then drop it. Preloaded and played lines stay kept as now.\n4. Everything that pauses the sweep today (busy board, muted, volume at 0, save-data) still does.\n\n## Where it lands\n\n- `apps/web/src/audio/engine.ts`, `voiceData.ts`, `constants.ts`, `useGameAudio.ts` and their tests\n- SPEC \u00a710.11, and one ruling note that amends R4316000\n\n## Acceptance criteria\n\n- [ ] With the shipped manifest, one page's background voice download never passes the limit plus the lines of the cards shown.\n- [ ] Every hook line of a card in view is fetched before any line of an unseen card.\n- [ ] A line fetched for an unseen card is not held in memory, and plays when its card arrives.\n- [ ] The B51 test that expects every manifest line to be fetched is rewritten to the new rule, and the B58, R4316000 and R5284000 tests still pass.\n- [ ] The pull request reports, for the same seeded practice game before and after, bytes downloaded, requests sent, and how many lines the audio log marks `late`, on a normal and on a throttled connection.\n\n## Size and risks\n\nMedium: one module's loading logic and its tests. The trade to measure is an opponent's surprise card from a set not seen yet on a connection with a long round trip: its first line could miss the 600 ms window and be skipped. If the throttled run shows more `late` lines than before, raise the limit rather than bring back the full sweep.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `client` (`suggestions.areas`).\n\nClass: `polish` \u2192 `priority:medium`; relabel to change it.\n\n**Judge:** would approve it: Confirmed: engine.ts:916 queues all 4,164 manifest lines (26.4 MB) and engine.ts:347 keeps the bytes for the page's life. Small first: every hook line of shown cards, then a capped sweep. Compare `late` lines before and after on a throttled link, and raise the cap if they grow, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "claude-3",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_3",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-3",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#9521: needs a plan; `claude-3` (claude, `opus`, strong) rates and plans it on the planning lane"
+  ],
+  "assignment": "plan on `claude-3` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-27T05:10:58Z",
+    "claimed_at": "2026-12-27T05:13:21Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#8520 skipped: it waits for #8519 to close first",
+    "#9254 skipped: it waits for #9253 to close first",
+    "#9255 skipped: it waits for #9253 to close first",
+    "#9259 skipped: it waits for #9257 to close first",
+    "#9262 skipped: it waits for #9257 to close first",
+    "#9263 skipped: it waits for #9259, #9262 to close first",
+    "#9264 skipped: it waits for #9252, #9253, #9254, #9255 to close first",
+    "#9265 skipped: it waits for #9262, #9263, #9264 to close first",
+    "#8519 skipped: it is planned, and a person reads its plan before it is built (labelled `bot:plan-first`)"
+  ]
+}
