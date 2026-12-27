@@ -2153,3 +2153,13 @@ A card added after the sections above has one row here, keyed by its id. A perso
 | battlegrounds-025 | Plagiarized: Group Project | Meets | Stats double 3/4 → 6/8 and each end of turn gives +2/+2 where the base gives +1/+1. |
 | battlegrounds-027 | Coupon Clipper | Meets | Stats double 2/3 → 4/6 and each tavern spell gives +2/+4 where the base gives +1/+2. |
 | battlegrounds-028 | Exchange Student | Meets | Stats double 4/4 → 8/8 and each tribe's Unit gains +4/+4 where the base gives +2/+2. |
+| battlegrounds-030 | RR-5000 | Meets | Stats double 2/4 → 4/8 and each shop's Attack doubles +2 → +4. |
+| battlegrounds-031 | Starfleet Commander | Meets | Stats double 5/6 → 10/12, and the Starship launches at 2 pieces where the base waits for 3. |
+| battlegrounds-035 | Twin Tyrant | Meets | Stats double 5/9 → 10/18 and the damage doubles 4 → 8, on the same two Units. |
+| battlegrounds-036 | Mulch Muncher | Meets | Stats double 4/4 → 8/8 and each spell counts double, +1/+1 → +2/+2. |
+| battlegrounds-037 | High Evolutionary | Meets | Stats double 7/7 → 14/14, and what a Beast has gained is tripled where the base doubles it: twice as much is added. |
+| battlegrounds-038 | Blackclaw | Meets | Stats double 6/16 → 12/32 and Armor 3 → 6; twice the damage Burns for twice as much. |
+| battlegrounds-039 | Litter Runt | Meets | Stats double 1/2 → 2/4 and its two Runts are Radiant, twice the base ones. |
+| battlegrounds-040 | Alpha's Understudy | Meets | Stats double 2/3 → 4/6 and the Buff doubles +1/+1 → +2/+2. |
+| battlegrounds-042 | Salvage Tug | Meets | Stats double 2/3 → 4/6 and the find comes twice. |
+| battlegrounds-043 | Keel Layer | Meets | Stats double 4/6 → 8/12, and a piece keeps twice what it gained where the base keeps it once. |
