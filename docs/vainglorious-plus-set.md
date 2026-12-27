@@ -66,8 +66,6 @@ The list and the calls leave these open. The build takes them unless the designe
 
 - Roll Lock: River is Rare and Midnight Tumulation is Epic, as the other Roll Locks and most Disciples are.
 - River Loser costs (2) and River Mobile Loser (1), as the Losers and the Mobile Losers do.
-- Call 9's "does not end the turn" reads the designer's "maybe also remove append the box" as removing the
-  Box's "End the turn".
 - Go Big or Go Home's Radiant face prints Lucky 1, which is what its two coins are ([[R1440]]). More Lucky adds to
   it. Its prizes replace each other, and 8 pays out at once, there being no ninth flip.
 - Swear Roll treats the six cards of Roll Lock: River as a Roll Lock of their own, and One Trick can add one.
