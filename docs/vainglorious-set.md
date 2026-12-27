@@ -973,7 +973,7 @@ count, `transform` on the turn count; #151 `summon` into a chosen enemy zone; #1
   event; "When Disenchanted" is a graveyard trigger on `GameEventType::Disenchanted` matching itself
   (`disenchanted_card`), "When you Disenchant" any trigger on it. `CardView.disenchantable` and
   `disenchantReason`; the AI's candidates after its Trades.
-- **Once Per Game** (R7760000): `once_per_game(ctx, effects)` and `once_per_game_spent(state, player, id)`
+- **Once Per Game** (R7760000): `once_per_game(ctx, ID, effects)` and `once_per_game_spent(state, player, id)`
   (`once_per_game.rs`), one mark per player per catalog id; `CardView.oncePerGameSpent`.
 - **Disciple** (R7760010, R7760011): `Tag::Disciple`; `heroic_mighty(state, player, id)` and
   `add_wherever(AddWhereverArgs { def_id, radiant })` (`disciple.rs`). A Disciple's script names its Heroic id.

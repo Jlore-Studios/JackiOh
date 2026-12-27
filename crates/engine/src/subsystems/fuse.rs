@@ -521,7 +521,8 @@ fn build_def(
         deals_damage: None,
         spell_damage: None,
         uses_plague: None,
-        resource: None,
+        // R9455000: a kept Resource is one still; a card a Resource was fused into is none.
+        resource: kept.and_then(|(_, def)| def.resource),
         loc,
         radiant_fallback: None,
         // R179, R468: to rebuild the scripts from a digest id.

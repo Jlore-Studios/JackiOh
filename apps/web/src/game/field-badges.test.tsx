@@ -334,11 +334,13 @@ describe("R8394000 a phone's field badges draw the Death and Durability icons ap
     ]);
     expect([...document.querySelectorAll(".field-badges .keyword-icon")].map((mark) => mark.getAttribute("data-keyword")).sort()).toEqual(["Lifesteal", "Rush", "Windfury"]);
     expect(document.querySelector(".field-badges .cf-kw-more")).toBeNull();
-    expect(marksOf()?.querySelector('[data-mark="death"]')?.getAttribute("aria-label")).toBe("Death");
+    // R9491000: the Death icon is on the card, on its bottom edge; the stack draws Durability alone.
+    expect(el("card-b1").querySelector('[data-mark="death"]')?.getAttribute("aria-label")).toBe("Death");
+    expect(marksOf()?.querySelector('[data-mark="death"]')).toBeNull();
     expect(marksOf()?.querySelector('[data-mark="durability"]')?.getAttribute("aria-label")).toBe("Durability 3");
     expect(marksOf()?.querySelector(".keyword")).toBeNull();
-    // The face draws neither: the phone draws both off it.
-    expect(el("card-b1").querySelector(".board-marks")).toBeNull();
+    // The face draws no Durability: the phone draws it off the face.
+    expect(el("card-b1").querySelector('[data-mark="durability"]')).toBeNull();
   });
 
   it("R8394000 the icons add nothing to the fold: a short stack folds the same marks with or without them", () => {
@@ -347,7 +349,7 @@ describe("R8394000 a phone's field badges draw the Death and Durability icons ap
     renderMarks([unit("p1", { instanceId: "b1", defId: "classicplus-076-1", keywords: [...THREE], hasDeath: true }), null, null, null, null]);
     const folded = document.querySelector(".field-badges .cf-kw-more")?.getAttribute("aria-label");
     const drawn = document.querySelectorAll(".field-badges .keyword-icon").length;
-    expect(marksOf()?.querySelector('[data-mark="death"]')).not.toBeNull();
+    expect(el("card-b1").querySelector('[data-mark="death"]')).not.toBeNull();
     cleanup();
     stubLayout("30.6px");
     renderMarks([unit("p1", { instanceId: "b1", defId: "classicplus-076-1", keywords: [...THREE] }), null, null, null, null]);
@@ -362,10 +364,54 @@ describe("R8394000 a phone's field badges draw the Death and Durability icons ap
       [unit("p1", { instanceId: "b1", defId: "classicplus-076-1", keywords: [], hasDeath: true }), null, null, null, null],
       [faceUpBackrow("p1", { instanceId: "fs1", defId: "classic-020", keywords: [{ kind: "Durability", n: 2 }] }), null, null, null, null],
     );
-    expect(el("card-b1").parentElement?.querySelector(':scope > .field-badges [data-mark="death"]')).not.toBeNull();
+    // R9491000: a Death ability alone needs no stack: its icon is on the card.
+    expect(el("card-b1").querySelector('[data-mark="death"]')).not.toBeNull();
+    expect(el("card-b1").parentElement?.querySelector(":scope > .field-badges")).toBeNull();
     const backrow = el("card-fs1").parentElement?.querySelector<HTMLElement>(':scope > .field-badges [data-mark="durability"]');
     expect(backrow?.getAttribute("data-n")).toBe("2");
     expect(el("card-fs1").querySelector(".board-marks")).toBeNull();
+  });
+});
+
+describe("R9491000 a phone's Death icon", () => {
+  const stackOf = (): string => el("card-b1").parentElement?.querySelector(":scope > .field-badges")?.outerHTML ?? "";
+
+  it("R9491000 a phone draws the Death icon on the card, and the stack, its fold and its Activate control are the same with and without it", () => {
+    restore = stubPhonePortrait(true);
+    stubLayout("30.6px");
+    const drawn = (hasDeath: boolean): { stack: string; death: Element | null } => {
+      render(
+        <CatalogContext.Provider value={lookup}>
+          <Game
+            view={baseView({
+              you: emptySide("p1", {
+                units: [
+                  unit("p1", { instanceId: "b1", defId: "classicplus-076-1", keywords: [{ kind: "Rush" }, { kind: "Lifesteal" }, { kind: "Durability", n: 2 }], activations: [PING], hasDeath: hasDeath ? true : undefined }),
+                  null,
+                  null,
+                  null,
+                  null,
+                ],
+              }),
+              opponent: emptySide("p2", { hand: { count: 0 } }),
+            })}
+            legal={[]}
+            onAction={() => undefined}
+          />
+        </CatalogContext.Provider>,
+      );
+      const found = { stack: stackOf(), death: el("card-b1").querySelector('[data-mark="death"]') };
+      expect(el("card-b1").getAttribute("data-death-mark")).toBe(hasDeath ? "true" : null);
+      cleanup();
+      return found;
+    };
+    const withDeath = drawn(true);
+    const without = drawn(false);
+    expect(withDeath.death?.getAttribute("title")).toBe("Death");
+    expect(without.death).toBeNull();
+    expect(withDeath.stack).toContain("activate-control");
+    expect(withDeath.stack).toContain("cf-kw-more");
+    expect(withDeath.stack).toBe(without.stack);
   });
 });
 
@@ -395,7 +441,7 @@ describe("R8749000 a phone's board shows no cost while a unit's Activate control
           of("keyword", { keywords: [{ kind: "Rush" }] }),
           of("many", { keywords: [...MANY] }),
           of("taunt", { keywords: [{ kind: "Taunt" }] }),
-          of("death", { hasDeath: true }),
+          of("death", { hasDeath: true, keywords: [{ kind: "Durability", n: 2 }] }),
         ];
       };
       render(
@@ -423,7 +469,7 @@ describe("R8749000 a phone's board shows no cost while a unit's Activate control
         expect(more, `${player} in ${position}: some marks fold`).not.toBeNull();
         expect(named + Number(more?.textContent?.slice(1)), `${player} in ${position}: the +n counts the keywords left`).toBe(MANY.length);
         expect(more?.getAttribute("title")?.split(", ")).toHaveLength(MANY.length - named);
-        // Nothing covers these two units' cost: Taunt is a frame and a Death icon alone keeps the gem.
+        // Nothing covers these two units' cost: Taunt is a frame, and a stack holding Durability alone keeps the gem.
         for (const name of ["taunt", "death"]) {
           const at = `${player} ${name} in ${position}`;
           expect(el(`card-${player}-${name}`).querySelector(".cost-gem"), `${at}: its face draws the gem`).not.toBeNull();

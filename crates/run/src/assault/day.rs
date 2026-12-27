@@ -21,6 +21,47 @@ pub(super) const MONTH_DAYS: [u32; 12] = [31, 28, 31, 30, 31, 30, 31, 31, 30, 31
 const FEBRUARY: u32 = 2;
 /// IA1: leap years divide by 4, except centuries not divisible by 400.
 const LEAP: (u32, u32, u32) = (4, 100, 400);
+/// IA1: the calendar's common year and week, and how far 0000-01-01, a Saturday, is past a Monday.
+const COMMON_YEAR_DAYS: u32 = 365;
+const WEEK_DAYS: u32 = 7;
+const FIRST_DAY_PAST_MONDAY: u32 = 5;
+
+/// IA1: the Monday, `YYYY-MM-DD`, of the week `date` is in, or why `date` is refused. A week turns on
+/// Monday, and the whole week deals its Monday's seed ([[R9498000]]). The deal itself takes any date and
+/// rounds none: an attempt kept from another day of a week finishes as it was dealt.
+pub fn assault_week_start(date: &str) -> Result<String, String> {
+    let (mut year, mut month, mut day) = parse_day(date)?;
+    for _ in 0..days_past_monday(year, month, day) {
+        day -= 1;
+        if day == 0 {
+            month -= 1;
+            if month == 0 {
+                month = 12;
+                // Year 0000 opens on a Saturday, and its week's Monday has no YYYY-MM-DD.
+                year = year
+                    .checked_sub(1)
+                    .ok_or_else(|| format!("{date:?} is in a week that starts before year 0000"))?;
+            }
+            day = days_in(year, month);
+        }
+    }
+    Ok(format!("{year:04}-{month:02}-{day:02}"))
+}
+
+/// The days of `month` (1 to 12) of `year`.
+fn days_in(year: u32, month: u32) -> u32 {
+    let leap = year.is_multiple_of(LEAP.0) && (!year.is_multiple_of(LEAP.1) || year.is_multiple_of(LEAP.2));
+    MONTH_DAYS[month as usize - 1] + u32::from(month == FEBRUARY && leap)
+}
+
+/// How many days a real date is past its week's Monday, 0 to 6.
+fn days_past_monday(year: u32, month: u32, day: u32) -> u32 {
+    // Days from 0000-01-01: whole years (year 0 a leap year), whole months, then the day of the month.
+    let leaps = year.div_ceil(LEAP.0) - year.div_ceil(LEAP.1) + year.div_ceil(LEAP.2);
+    let months: u32 = (1..month).map(|month| days_in(year, month)).sum();
+    let since = year * COMMON_YEAR_DAYS + leaps + months + day - 1;
+    (since + FIRST_DAY_PAST_MONDAY) % WEEK_DAYS
+}
 
 /// IA1: the day's seed `assault-YYYY-MM-DD`; any other date is refused, only a real Gregorian date deals
 /// ([[R4579002]]).
@@ -32,6 +73,11 @@ pub fn assault_day_seed(date: &str) -> Result<String, String> {
 /// IA1, R8354004: whether `date` is a real Gregorian day written `YYYY-MM-DD`, or why not; the Assault's
 /// and the puzzles' day seeds both read it.
 pub(crate) fn check_day(date: &str) -> Result<(), String> {
+    parse_day(date).map(|_| ())
+}
+
+/// The year, month and day of a date `check_day` accepts, or its refusal.
+fn parse_day(date: &str) -> Result<(u32, u32, u32), String> {
     let refused = format!("{date:?} is not a day: write it YYYY-MM-DD");
     if date.len() != DATE_SHAPE.len() {
         return Err(refused);
@@ -44,16 +90,10 @@ pub(crate) fn check_day(date: &str) -> Result<(), String> {
     }
     let number = |from: usize, to: usize| date[from..to].parse::<u32>().map_err(|_| refused.clone());
     let (year, month, day) = (number(0, 4)?, number(5, 7)?, number(8, 10)?);
-    let leap = year % LEAP.0 == 0 && (year % LEAP.1 != 0 || year % LEAP.2 == 0);
-    let days = month
-        .checked_sub(1)
-        .and_then(|at| MONTH_DAYS.get(at as usize).copied())
-        .unwrap_or(0)
-        + u32::from(month == FEBRUARY && leap);
-    if month == 0 || day == 0 || day > days {
+    if !(1..=MONTH_DAYS.len() as u32).contains(&month) || day == 0 || day > days_in(year, month) {
         return Err(refused);
     }
-    Ok(())
+    Ok((year, month, day))
 }
 
 fn upgrade_row(kind: AssaultUpgradeKind) -> (i32, i32, u8, i32) {

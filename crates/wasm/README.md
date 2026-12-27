@@ -46,6 +46,7 @@ hands back on every call; a run's `RunState` crosses the same way, as plain JSON
 | `run_level_cost(level)`, `run_constants()` | the Embers one level costs (or `null` at the top), and the run's numbers the screens show |
 | `run_seed(source)`, `run_daily_seed(date, n)` | a seed of capital letters, or the daily run's seed |
 | `assault_day_seed(date)` | `"2026-11-23"` -> `"assault-2026-11-23"`, or refused |
+| `assault_week_start(date)` | R9498000: `"2027-01-03"` -> `"2026-12-28"`, the Monday of the date's week, which the client deals, or refused |
 | `assault_catalog_content(catalog)`, `assault_placeholder_content(catalog)` | the set's cards by tag + assault.json, or shipped stand-ins until the release |
 | `assault_content()` | `AssaultContent`: `assault_catalog_content` over the compiled-in catalog since the release (R4597000); `assault_content_at` answers it for a carried version too |
 | `assault_content_at(version)` | R3496000: `AssaultContent` for a catalog version: the build's own, a carried version's, or `null` when this build carries it no longer |
@@ -54,7 +55,7 @@ hands back on every call; a run's `RunState` crosses the same way, as plain JSON
 | `assault_reduce(state, day, action)`, `assault_fold(file, day)` | the attempt after one action, or an attempt file folded from its start: `{ state }` |
 | `assault_fight_setup(state, day)` | the fight being played (`AssaultFightSetup`), or `null` outside one |
 | `assault_fight_report(game, human)` | the `FightOver` a finished fight sends: `{ action }` |
-| `assault_record(record, state)`, `assault_constants()` | the day's record folded with the attempt's progress, and the mode's numbers the screens show |
+| `assault_record(record, state)`, `assault_constants()` | the week's record folded with the attempt's progress, and the mode's numbers the screens show |
 | `assault_day_deck(date)` | `string[]`: practice's fresh random deck for a human (R258's draw, `banned: []`), seeded `{day seed}-deck`, no lean (IA5) |
 | `battlegrounds(call)` | #9260: one call of Battlegrounds (`crates/run/src/battlegrounds/call.rs`): a `BgCall` (`{ "step": { "state": …, "entry": … } }`, or `content`, `constants`, `create`, `bots`, `view`, `allReady`, `fight`, `replayCombat`) answered as a `BgAnswer` (`{ "answer": "state", "state": … }`, `{ "answer": "refused", "refusal": … }`, …). The module parses the content once and keeps it; `replayCombat` needs only the fight's input. |
 

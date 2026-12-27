@@ -64,7 +64,7 @@ it("#8350 a lost attempt shows the highest floor beaten and marks the checkpoint
   expect(screen.getByTestId(assaultTestid.level(6))).toHaveAttribute("data-restart", "true");
 });
 
-it("#8350 a repelled day puts the climber on the summit", () => {
+it("#8350 a repelled week puts the climber on the summit", () => {
   render(<RepelledScreen record={towerRecord(20)} turns={30} tower={towerOf(20)} onBack={() => undefined} />);
   expect(screen.getByTestId(assaultTestid.level(20))).toContainElement(screen.getByTestId(assaultTestid.climber));
 });

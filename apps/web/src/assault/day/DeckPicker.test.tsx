@@ -47,7 +47,7 @@ it("a refused saved deck is disabled with its reason, and the chosen deck shows 
   expect(option.closest("label")).toHaveTextContent("Needs work");
   expect(option.closest("label")).toHaveTextContent(savedDeckRefusal(refusedDeck) ?? "missing refusal");
   expect(screen.getByTestId(practiceTestid.deckCurve)).toBeInTheDocument();
-  expect(screen.getByRole("list", { name: /Today's Assault deck/ })).toHaveTextContent("Big D-fender");
+  expect(screen.getByRole("list", { name: /This week's Assault deck/ })).toHaveTextContent("Big D-fender");
 });
 
 it("the three named presets and the day's deck are offered", () => {
@@ -57,7 +57,7 @@ it("the three named presets and the day's deck are offered", () => {
 
   const presets = screen.getByTestId(assaultTestid.deckPreset);
   for (const preset of PRACTICE_PRESETS) expect(within(presets).getByText(preset.name)).toBeInTheDocument();
-  expect(screen.getByTestId(assaultTestid.deckDay)).toHaveTextContent("Today's Assault deck");
+  expect(screen.getByTestId(assaultTestid.deckDay)).toHaveTextContent("This week's Assault deck");
   expect(screen.getByTestId(assaultTestid.option("day", 0))).toBeChecked();
 
   fireEvent.click(screen.getByTestId(assaultTestid.option("preset", 0)));
@@ -109,7 +109,7 @@ it("R711000 the deck and curve counts print in the reader's digits", () => {
   try {
     const choice: AssaultDeckChoice = { key: "day:2026-11-23", cards: distinctIds(12), source: "dayDeck" };
     render(<DeckPicker date={DAY.date} saved={{ kind: "none" }} choice={choice} onChange={vi.fn()} />);
-    expect(screen.getByRole("list", { name: `Today's Assault deck: ${arabicDigits(12)} cards` })).toBeInTheDocument();
+    expect(screen.getByRole("list", { name: `This week's Assault deck: ${arabicDigits(12)} cards` })).toBeInTheDocument();
     const curve = screen.getByTestId(practiceTestid.deckCurve);
     const bars = [...curve.querySelectorAll(".deck-preview__bar")];
     expect(bars.length).toBeGreaterThan(0);
@@ -158,7 +158,7 @@ it("the list is in cost order, in the reader's digits, and an X-cost card has it
   const choice: AssaultDeckChoice = { key: "day:2026-11-23", cards: ids, source: "dayDeck" };
   render(<DeckPicker date={DAY.date} saved={{ kind: "none" }} choice={choice} onChange={vi.fn()} />);
 
-  const rows = within(screen.getByRole("list", { name: /Today's Assault deck/ })).getAllByRole("listitem");
+  const rows = within(screen.getByRole("list", { name: /This week's Assault deck/ })).getAllByRole("listitem");
   const costs = rows.map((row) => row.querySelector(".deck-preview__cost")?.textContent ?? "");
   expect(rows).toHaveLength(ids.length);
   expect(costs.at(-1)).toBe("X");
@@ -263,8 +263,8 @@ it("R711000 a language switch redraws the preview cards and the deck headings, k
   const onChange = vi.fn();
   const { rerender } = render(<DeckPicker date={DAY.date} saved={saved} choice={dayDeckChoice(DAY.date)} onChange={onChange} />);
 
-  expect(screen.getByTestId(assaultTestid.deckDay)).toHaveTextContent("Today's Assault deck");
-  expect(screen.getByRole("list", { name: /Today's Assault deck/ })).toHaveTextContent("Big D-fender");
+  expect(screen.getByTestId(assaultTestid.deckDay)).toHaveTextContent("This week's Assault deck");
+  expect(screen.getByRole("list", { name: /This week's Assault deck/ })).toHaveTextContent("Big D-fender");
 
   // No stored translated name.
   fireEvent.click(screen.getByTestId(assaultTestid.option("preset", 0)));
@@ -278,7 +278,7 @@ it("R711000 a language switch redraws the preview cards and the deck headings, k
   });
   expect(screen.getByTestId(assaultTestid.option("preset", 0))).toBeChecked();
   expect(screen.getByTestId(assaultTestid.deckPreset)).toHaveTextContent("人类先锋");
-  expect(screen.getByTestId(assaultTestid.deckDay)).toHaveTextContent("今日突袭牌组");
+  expect(screen.getByTestId(assaultTestid.deckDay)).toHaveTextContent("本周突袭牌组");
   expect(screen.getByRole("list", { name: /人类先锋/ })).toHaveTextContent(CHINESE["core-001"]?.name ?? "missing core-001 name");
   // A saved deck keeps its owner's own name, never translated.
   expect(screen.getByTestId(assaultTestid.option("saved", 0)).closest("label")).toHaveTextContent("My Deck");
@@ -288,6 +288,6 @@ it("R711000 a language switch redraws the preview cards and the deck headings, k
   });
   expect(screen.getByTestId(assaultTestid.option("preset", 0))).toBeChecked();
   expect(screen.getByTestId(assaultTestid.deckPreset)).toHaveTextContent("Human Vanguard");
-  expect(screen.getByTestId(assaultTestid.deckDay)).toHaveTextContent("Today's Assault deck");
+  expect(screen.getByTestId(assaultTestid.deckDay)).toHaveTextContent("This week's Assault deck");
   expect(screen.getByRole("list", { name: /Human Vanguard/ })).toHaveTextContent("Big D-fender");
 });
