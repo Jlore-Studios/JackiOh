@@ -9315,6 +9315,30 @@
       death: { voice: "sapi-cat" },
       hurt: { effect: "hiss" },
     },
+    "battlegrounds-025": { // Plagiarized: Group Project
+      play: { voice: "robot" },
+      attack: { voice: "robot" },
+      death: { voice: "robot" },
+      hurt: { effect: "metalClank" },
+    },
+    "battlegrounds-026": { // Plagiarized: Version History
+      play: { voice: "robot" },
+      attack: { voice: "robot" },
+      death: { voice: "robot" },
+      hurt: { effect: "metalClank" },
+    },
+    "battlegrounds-027": { // Coupon Clipper
+      play: { voice: "hustler" },
+      attack: { voice: "hustler" },
+      death: { voice: "hustler" },
+      hurt: { effect: "refusal" },
+    },
+    "battlegrounds-028": { // Exchange Student
+      play: { voice: "kid" },
+      attack: { voice: "kid" },
+      death: { voice: "kid" },
+      hurt: { effect: "refusal" },
+    },
   },
   emotes: {
     vanilla: { persona: "plain" },

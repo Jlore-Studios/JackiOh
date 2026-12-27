@@ -68,6 +68,8 @@ rule 4), and it hands them the clock as a callback where they need one.
 
 `tests/acceptance.rs` holds this table to the built `jackioh` (#1720), read off each command's `-h` page: each code span in a row's first cell is read as a command line, so every subcommand and `--flag` it names must be the CLI's and a value list after a flag clap lists values for (`--lane improve|unban`) may name only those; and every command, flag and listed value of the CLI must be in some row. Placeholders (`N`, `<path>`, `[ids…]`) are not checked, and `patches` parses its own arguments, so only its name is.
 
+`battlegrounds sim` also lists each fight that hit the attack cap or got stuck, with its Units; these are no faults.
+
 The tools' tests need `shellcheck`, as `comments.rs`'s go_* tests need `go`: `tests/acceptance.rs`'s
 `shell_scripts_pass_shellcheck` runs it at warning level over every tracked shell script outside `bot/`,
 `.github/`, `.harness/` and `.squishy/` except `scripts/mutants.sh` (#6298), and

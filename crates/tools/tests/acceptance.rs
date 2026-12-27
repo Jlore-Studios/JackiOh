@@ -1057,7 +1057,8 @@ fn code_words(code: &str) -> BTreeSet<&str> {
 }
 
 /// `(card, key)` of each declared number that neither the card's script, nor a card-crate module it uses, nor
-/// an engine module `by_engine` gives for the card, reads. `cards` holds the card crate's code by module name.
+/// an engine module `by_engine` gives for the card, reads. `cards` holds the card crate's code by its path
+/// without the extension: two sets may name a script alike.
 fn unread_params(
     catalog: &Value,
     cards: &BTreeMap<String, String>,
@@ -1066,6 +1067,11 @@ fn unread_params(
     // Built once: the modules that declare each `const ID`, and the modules each module names.
     let mut declares: BTreeMap<&str, Vec<&String>> = BTreeMap::new();
     let mut names: BTreeMap<&String, Vec<&String>> = BTreeMap::new();
+    let mut stems: BTreeMap<&str, Vec<&String>> = BTreeMap::new();
+    for path in cards.keys() {
+        let stem = path.rsplit('/').next().unwrap_or(path);
+        stems.entry(stem).or_default().push(path);
+    }
     for (name, code) in cards {
         for after in code.split("const ID: &str = \"").skip(1) {
             if let Some((id, _)) = after.split_once('"') {
@@ -1073,7 +1079,7 @@ fn unread_params(
             }
         }
         let words = code_words(code).into_iter();
-        let named = words.filter_map(|word| Some(cards.get_key_value(word)?.0));
+        let named = words.filter_map(|word| stems.get(word)).flatten().copied();
         names.insert(name, named.collect());
     }
     let mut unread = Vec::new();
@@ -1111,7 +1117,7 @@ fn r8854001_every_declared_number_is_read_by_its_script_or_the_engine() {
     let cards = files
         .iter()
         .filter_map(|path| {
-            let name = path.file_stem()?.to_string_lossy().to_string();
+            let name = path.with_extension("").to_string_lossy().to_string();
             Some((name, read_code(&fs::read_to_string(path).ok()?)))
         })
         .collect();
@@ -1147,7 +1153,11 @@ fn r8854001_the_read_scan_finds_a_number_nothing_reads() {
     let cards = |script: &str| {
         let shared = "param(ctx, \"heal\")".to_string();
         BTreeMap::from([
-            ("c001".to_string(), script.to_string()),
+            ("one/c001".to_string(), script.to_string()),
+            (
+                "two/c001".to_string(),
+                "const ID: &str = \"two-001\";".to_string(),
+            ),
             ("shared".to_string(), shared),
         ])
     };
