@@ -42240,7 +42240,9 @@
     "9732": {
       "action": "build",
       "asks": [],
+      "failures": 0,
       "kind": "build",
+      "last_findings": [],
       "live": "building",
       "owner": "claude-6",
       "owner_since": "2026-12-27T22:27:00Z",
@@ -42250,12 +42252,16 @@
       "planned_by": "`claude-6` (claude, `opus`, strong)",
       "planned_by_id": "claude-6",
       "planned_tier": "strong",
+      "pr": 9741,
       "provider": "claude-6",
+      "question": "",
+      "round_tier": "strong",
       "run_id": "52181103821",
       "runs_on": "ubuntu-latest",
       "started_at": "2026-12-27T22:27:00Z",
       "stop_requested": false,
-      "taken_asks": []
+      "taken_asks": [],
+      "verdict_rounds": 0
     },
     "9738": {
       "action": "plan",
