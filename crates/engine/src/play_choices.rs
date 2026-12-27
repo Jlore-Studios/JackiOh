@@ -1255,9 +1255,9 @@ fn card_allowed(
     {
         return false;
     }
-    // §10.6, B5: R65's cost where the card is (an X card on the field at its played X).
+    // §10.6, B5: R65's cost where the card is (R9456000: on the field at R396's, never the price paid).
     if let Some(range) = filter.and_then(|filter| filter.cost_range) {
-        let cost = crate::mana::effective_cost(state, held, Default::default());
+        let cost = crate::mana::cost_where_it_stands(state, held);
         if let Some(min) = range.min
             && cost < min
         {
