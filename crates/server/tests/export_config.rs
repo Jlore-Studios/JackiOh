@@ -33,6 +33,7 @@ fn constants() -> Vec<(&'static str, Value)> {
         ("API_REQUEST_TIMEOUT_SECONDS", json!(c::API_REQUEST_TIMEOUT_SECONDS)),
         ("AUTH_EMAIL_RESEND_COOLDOWN_SECONDS", json!(c::AUTH_EMAIL_RESEND_COOLDOWN_SECONDS)),
         ("AUTH_PASSWORD_MAX_LENGTH", json!(c::AUTH_PASSWORD_MAX_LENGTH)),
+        ("AUTH_PLACEHOLDER_EMAIL_DOMAIN", json!(c::AUTH_PLACEHOLDER_EMAIL_DOMAIN)),
         ("AUTH_PASSWORD_MIN_LENGTH", json!(c::AUTH_PASSWORD_MIN_LENGTH)),
         ("AUTH_PENDING_ADDRESS_TTL_SECONDS", json!(c::AUTH_PENDING_ADDRESS_TTL_SECONDS)),
         ("AUTH_PROVIDER_TIMEOUT_SECONDS", json!(c::AUTH_PROVIDER_TIMEOUT_SECONDS)),
@@ -288,7 +289,8 @@ fn every_name_is_listed_once() {
             + 4
             - 74
             + 4
-            + 2,
+            + 2
+            + 1,
         "the 50 names the client imported from apps/server/src/config.ts, ROOM_CODE_FORMAT (R767), the \
          four USERNAME_* hints (R1432, R1435), the three WS_* heartbeat numbers (R1441), the play \
          telemetry's retention for the privacy policy (R1442), the age screen's and terms' three \
@@ -320,7 +322,8 @@ fn every_name_is_listed_once() {
          WS_CLOSE_NOT_FOUND (R148) and MATCH_VOIDED_CLOSE_CODE (R679), which the client no longer restates, \
          and the Bot API's 40 (#7863's bots page and #7864's /developers), and #8356's two puzzle numbers \
          (R8356001, R8356002), and #8361's four Rush numbers (R8358001, R8359003), and #9577's \
-         WS_CLOSE_ACCOUNT_FULL and WS_CLOSE_ADDRESS_FULL (R9577001)"
+         WS_CLOSE_ACCOUNT_FULL and WS_CLOSE_ADDRESS_FULL (R9577001), and #9324's \
+         AUTH_PLACEHOLDER_EMAIL_DOMAIN (R9324004)"
     );
 }
 

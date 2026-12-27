@@ -722,11 +722,11 @@ under `/zh-cn` (`net/navigate.ts` `CHINESE_TWINS`, R9232000), written by the sam
 from `zh-CN.json` and the Chinese card tables; a twin needs a rule in `_redirects`, and every sentence
 its page prints needs a dictionary entry, or the build stops. `public/_headers` sends the security headers, and the build
 fills its CSP's `connect-src` with its
-own hosts (`static-pages.ts` `connectSources`): `'self'`, its `VITE_SUPABASE_URL` and `wss://` on
-its own host, since the server shares the site's origin. Beyond those the CSP lets in only Google
+own hosts (`static-pages.ts` `connectSources`): `'self'`, its sign-in service (`VITE_AMPLIFY_BACKEND_URL` when it names one, R9324005, else
+`VITE_SUPABASE_URL`) and `wss://` on its own host, since the server shares the site's origin. Beyond those the CSP lets in only Google
 Identity Services, Google's own sign-in button on `/login` (R2983000): its script
 (`https://accounts.google.com/gsi/client`) and, under `https://accounts.google.com/gsi/`, its frames,
-styles and requests (`connect-src` names it beside Supabase). `scripts/check-production-bundle.mjs`
+styles and requests (`connect-src` names it beside the sign-in service). `scripts/check-production-bundle.mjs`
 (`--staging` for staging's) refuses a bundle that would deploy without its settings or that CSP, or
 that holds what only a development build carries: a Cypress handle on `window` (`__jackioh…`) or an e2e
 storage key (`jackioh.e2e.…`, the fixtures' session among them, R632).
