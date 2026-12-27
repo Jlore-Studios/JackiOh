@@ -37461,6 +37461,13 @@
         "reason": "`claude-3` reached its usage limit",
         "trail": "- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-9576/crates/server/src/puzzles/pool.rs\"}\n- Grep: {\"pattern\": \"PUZZLE_(POOL|GENERATE)|puzzles::pool|pool::(keep|spawn|run|Pool)\", \"output_mode\": \"content\", \"glob\": \"!spec/history/**\"}\n- Bash: {\"command\": \"cat spec/rulings/R8356003.md spec/rulings/R9411000.md; ls spec/pending spec/rulings | grep -E '9576|8356|9411'; ls patches* docs/patches* 2>/dev/null | head -30; ls crates/server/src cra\u2026\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-9576/crates/server/tests/loops/puzzle_pool.rs\"}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-9576/crates/server/src/puzzles/daily.rs\"}\n- Bash: {\"command\": \"cd crates/server; sed -n 1590,1700p src/config.rs; grep -n \\\"off_runtime\\\" -r src | head -20; grep -nE \\\"registry|in_flight|inflight|AtomicU|AtomicI|last_request|Instant\\\" src/app.rs src\u2026\n- said: You've hit your 5-hour limit \u00b7 resets 11:30am (UTC)"
       },
+      "hold": {
+        "ends": "2026-12-27T12:30:22Z",
+        "owner": "claude-3",
+        "since": "2026-12-27T10:30:22Z",
+        "until": "2026-12-27T11:30:00Z",
+        "why": "it refused a call"
+      },
       "interruptions": 0,
       "kind": "build",
       "live": "planning",
