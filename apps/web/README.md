@@ -1729,7 +1729,9 @@ flavour text: `voice-lines.test.ts` enforces the word limits (four words for eve
 `census-baseline.json`, R5188001) and bans rules words, and no line added since then repeats another
 word for word (#5192). At runtime a file
 missing from the manifest falls back to the browser's `speechSynthesis`, with the voice's `web`
-pitch and rate. The sound tables load with the first sound, not with the page. Each voice line is
+pitch and rate. The sound tables load with the first sound, not with the page. The client fetches ahead
+every line of the cards a view has named, then unseen cards' `play` and `cast` lines up to
+`VOICE_PREFETCH_MAX_BYTES` (R9521000), and any other line as it is spoken. Each voice line is
 fetched under its manifest hash (`/audio/voice/<key>.m4a?v=<hash>`), so Cloudflare caches it for a
 year (`/audio/*`, #4393) and a returning player's browser keeps it without conditional requests.
 

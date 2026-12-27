@@ -110,8 +110,13 @@ export const VOICE_TRIM_TAIL_S = 0.08;   // kept after the last audible sample, 
 /** The voice volume slider's sample line: #8 Mr. Vanilla, "Hello. I am very normal." */
 export const VOICE_PREVIEW_DEF_ID = "core-008";
 export const VOICE_DECODED_MAX = 32;     // decoded lines kept in memory, least recently used evicted
-export const VOICE_PREFETCH_DELAY_MS = 2000; // after the first running preload, fetch every line's bytes
+export const VOICE_PREFETCH_DELAY_MS = 2000; // after the first running preload, the background sweep starts (R9521000)
 export const VOICE_PREFETCH_CONCURRENCY = 2;
+/**
+ * R9521000: the most the sweep downloads, a page, for cards no view has shown, by the manifest's `bytes`.
+ * A shown card's lines do not count against it.
+ */
+export const VOICE_PREFETCH_MAX_BYTES = 4_000_000;
 /**
  * #7680, R9520000: a voice or music fetch silent for this long aborts, so a stalled download cannot
  * plug the prefetch queue; one still arriving finishes. The engine module's own waits live beside its

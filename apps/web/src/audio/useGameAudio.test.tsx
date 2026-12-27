@@ -13,7 +13,7 @@ import { setSoundTablesForTests, type SoundTables } from "./soundTablesLoader.ts
 import { fakeAudioEngine, fakeContextFactory } from "./test/fakeAudio.ts";
 import type { AudioEngine, AudioState, CardAudioTable, VoiceManifest } from "./types.ts";
 import { useGameAudio } from "./useGameAudio.ts";
-import { voiceKeysForView } from "./voiceData.ts";
+import { shownCardsOfView, voiceKeysForView } from "./voiceData.ts";
 import { createAnimationQueue, type AnimationQueue } from "../game/animations.ts";
 import { CROWD_FEEL } from "../game/damageFeel.ts";
 import type { GameEvent, PlayerView } from "@jackioh/shared";
@@ -133,6 +133,29 @@ describe("useGameAudio voice preload across unlock", () => {
     expect(engine.preloadVoices).toHaveBeenCalledTimes(1);
     expect(engine.preloadVoices).toHaveBeenCalledWith(expected);
     unmount();
+  });
+});
+
+describe("useGameAudio what the views show reaches the sweep", () => {
+  it("R9521000 every view's cards reach the engine, a locked one's too, and a silent board's never", () => {
+    const first = baseView({ you: emptySide("p1", { hand: [card({ defId: "core-004" })] }) });
+    const second = baseView({ you: emptySide("p1", { hand: [card({ defId: "core-005" })] }) });
+    const engine = fakeAudioEngine({ state: vi.fn<AudioEngine["state"]>(() => "locked") });
+    setAudioEngineForTests(engine);
+
+    const { rerender, unmount } = renderHook(({ view }) => useGameAudio(stubRunner(), view), {
+      initialProps: { view: first },
+    });
+    rerender({ view: second });
+
+    expect(engine.preloadVoices, "locked: nothing is preloaded").not.toHaveBeenCalled();
+    expect(engine.showCards.mock.calls.map(([cards]) => cards)).toEqual([shownCardsOfView(first), shownCardsOfView(second)]);
+    expect(engine.showCards.mock.calls[0]?.[0].shown).toEqual(["core-004"]);
+    unmount();
+
+    engine.showCards.mockClear();
+    renderHook(() => useGameAudio(stubRunner(), first, true)).unmount();
+    expect(engine.showCards).not.toHaveBeenCalled();
   });
 });
 

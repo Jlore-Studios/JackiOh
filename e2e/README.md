@@ -386,7 +386,7 @@ the constant. The budgets live in `apps/web/src/perf/frameBudgets.ts` (CLAUDE.md
 headroom for CI's shared runners; judged are only the p95 and the long tasks, so the spec stays
 out of the PR smoke list and runs in the daily super run. The spec keeps the client's audio
 requests out of Cypress's Command Log (`cy.intercept(…, { log: false })`, #3712): the voice
-prefetch fetches every line's bytes, and each logged request re-renders Cypress's reporter on the
+prefetch fetches hundreds of lines' bytes (R9521000), and each logged request re-renders Cypress's reporter on the
 page's own main thread, which the idle window counted as the board's long tasks.
 R5390000: the spec's loop phase keeps its injected busy loop on after its window until the effects
 director has shed a stage, polling the page root's `data-fx-shed` (`waitForShedStage`, up to

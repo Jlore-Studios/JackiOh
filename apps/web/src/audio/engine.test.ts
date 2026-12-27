@@ -24,6 +24,7 @@ import {
   VOICE_LATE_MS,
   VOICE_PREFETCH_CONCURRENCY,
   VOICE_PREFETCH_DELAY_MS,
+  VOICE_PREFETCH_MAX_BYTES,
   VOICE_PRELOAD_MAX,
   VOICE_PRIORITY,
   VOICE_QUEUE_MAX,
@@ -71,7 +72,8 @@ import { deferSoundTablesForTests, setSoundTablesForTests, type SoundTables } fr
 import { deferSfxForTests, setSfxForTests } from "./sfxLoader.ts";
 import * as sfxRecipes from "./sfx.ts";
 import type { AudioEngine, PlayedCue, SfxId, SfxParams, VoiceKey, CardAudioTable, PlayableLineKind, VoiceManifest } from "./types.ts";
-import { voiceUrl } from "./voiceData.ts";
+import { cardVoiceKeys, voiceUrl } from "./voiceData.ts";
+import { SOUND_TABLES } from "./soundTables.ts";
 import { must } from "../test/stubServer.ts";
 
 /* Fixtures */
@@ -122,6 +124,11 @@ const MANY_MANIFEST: VoiceManifest = {
 };
 
 const url = (key: string, hash = FILE.hash): string => voiceUrl(key as VoiceKey, hash);
+/** R9521000: what the sweep fetches of a manifest whose cards no view has named: their play and cast lines. */
+const openers = (manifest: VoiceManifest): string[] =>
+  Object.keys(manifest.files)
+    .filter((key) => /-(?:play|cast)\d*$/.test(key))
+    .map((key) => url(key));
 
 /* The rig */
 
@@ -1706,7 +1713,7 @@ describe("B51 caches and prefetch", () => {
 
     r.engine.preloadVoices(["core-004-play"]);
     await elapse(r, VOICE_PREFETCH_DELAY_MS + 1_000);
-    const all = Object.keys(PRELOAD_MANIFEST.files).map((key) => url(key));
+    const all = openers(PRELOAD_MANIFEST);
     expect(r.fetch.urls(), "each line tried once in the pass, no retry loop").toHaveLength(all.length + 1);
     const before = r.fetch.urls().filter((u) => u === url("core-004-play")).length;
 
@@ -1741,7 +1748,7 @@ describe("B51 caches and prefetch", () => {
     expect(audio.decodeCalls, "a recent key is still decoded").toHaveLength(MANY_KEYS.length + 1);
   });
 
-  it("B51 VOICE_PREFETCH_DELAY_MS after the first preload on a running context, every line's bytes are fetched once, a few at a time", async () => {
+  it("B51 VOICE_PREFETCH_DELAY_MS after the first preload on a running context, every unseen card's play and cast line is fetched once, a few at a time", async () => {
     const r = rig({ engine: { manifest: PRELOAD_MANIFEST } });
     unlocked(r);
     r.fetch.mode = "hang";
@@ -1757,7 +1764,7 @@ describe("B51 caches and prefetch", () => {
       await settle();
     }
 
-    const all = Object.keys(PRELOAD_MANIFEST.files).map((key) => url(key));
+    const all = openers(PRELOAD_MANIFEST);
     expect(new Set(r.fetch.urls())).toEqual(new Set(all));
     expect(r.fetch.urls()).toHaveLength(all.length);
   });
@@ -1790,7 +1797,7 @@ describe("B51 caches and prefetch", () => {
     expect(audio.violations).toEqual([]);
   });
 
-  it("#4316 a preload asked for before the tables arrive fetches its lines, then the whole manifest", async () => {
+  it("#4316 a preload asked for before the tables arrive fetches its lines, then the sweep", async () => {
     const deferred = deferSoundTablesForTests();
     const r = rig({ engine: { lines: undefined, manifest: undefined } });
     unlocked(r);
@@ -1816,7 +1823,7 @@ describe("B51 caches and prefetch", () => {
       await settle();
     }
 
-    const all = Object.keys(PRELOAD_MANIFEST.files).map((key) => url(key));
+    const all = openers(PRELOAD_MANIFEST);
     expect(new Set(r.fetch.urls())).toEqual(new Set(all));
     expect(r.fetch.urls()).toHaveLength(all.length);
   });
@@ -1904,7 +1911,7 @@ describe("#7680 a stalled voice download times out instead of hanging the page",
     expect(fetch.mock.calls.length).toBeGreaterThan(1 + VOICE_PREFETCH_CONCURRENCY);
   });
 
-  it("two hung prefetches free their slots at the timeout, and every line is still tried once", async () => {
+  it("two hung prefetches free their slots at the timeout, and every swept line is still tried once", async () => {
     const r = rig({ engine: { manifest: PRELOAD_MANIFEST, fetchBytes: undefined } });
     unlocked(r);
     const { fetch } = hungDefaultFetch();
@@ -1919,7 +1926,7 @@ describe("#7680 a stalled voice download times out instead of hanging the page",
     for (let i = 0; i < 20; i += 1) {
       await elapse(r, AUDIO_FETCH_TIMEOUT_MS);
     }
-    const all = Object.keys(PRELOAD_MANIFEST.files).map((key) => url(key));
+    const all = openers(PRELOAD_MANIFEST);
     expect(fetch).toHaveBeenCalledTimes(all.length);
     expect(new Set(fetch.mock.calls.map((call) => call[0]))).toEqual(new Set(all));
 
@@ -1982,7 +1989,7 @@ describe("B58 background voice work waits while the engine is busy", () => {
     await settle();
     expect(r.fetch.urls()).toHaveLength(1 + 2 * VOICE_PREFETCH_CONCURRENCY);
     await drainFetches(r);
-    const all = Object.keys(PRELOAD_MANIFEST.files).map((key) => url(key));
+    const all = openers(PRELOAD_MANIFEST);
     expect(new Set(r.fetch.urls())).toEqual(new Set(all));
     expect(r.fetch.urls(), "each line once").toHaveLength(all.length);
   });
@@ -2083,6 +2090,223 @@ describe("B58 background voice work waits while the engine is busy", () => {
     });
     await settle();
     expect(r.fetch.urls()).toEqual([url("core-004-play")]);
+  });
+});
+
+// R9521000: the sweep fetches the shown cards' lines, then the openers of unseen ones up to a limit
+describe("R9521000 the background sweep fetches what the game may need, not the whole library", () => {
+  const SHIPPED = SOUND_TABLES.voiceManifest;
+  const SHIPPED_LINES = SOUND_TABLES.cardAudio;
+  const shipped = { lines: SHIPPED_LINES, manifest: SHIPPED };
+
+  const keyOf = (requested: string): string => must(/audio\/voice\/(.+)\.m4a/.exec(requested)?.[1], requested);
+  const bytesOf = (key: string): number => must(SHIPPED.files[key], key).bytes;
+  /** Every line a shown card may speak that has a recording. */
+  const linesOf = (defId: string): string[] => cardVoiceKeys(SHIPPED_LINES, defId).filter((key) => Object.hasOwn(SHIPPED.files, key));
+
+  /** Starts the sweep (a running preload of nothing schedules it) and lets its delay pass. */
+  async function sweep(r: Rig): Promise<void> {
+    r.engine.preloadVoices([]);
+    await elapse(r, VOICE_PREFETCH_DELAY_MS);
+  }
+
+  /** Lets every resolving fetch and the next one it starts run, until nothing new is asked for. */
+  async function drain(r: Rig): Promise<void> {
+    let last = -1;
+    while (r.fetch.urls().length !== last) {
+      last = r.fetch.urls().length;
+      await settle(200);
+    }
+  }
+
+  /** Releases the requests in flight, `rounds` times over: each frees slots for the next ones. */
+  async function release(r: Rig, rounds: number): Promise<void> {
+    for (let i = 0; i < rounds; i += 1) {
+      r.fetch.release();
+      await settle();
+    }
+  }
+
+  const requested = (r: Rig): string[] => r.fetch.urls().map(keyOf);
+
+  /** core-001 and classic-001 (two casts, a pool) and stinkyscapeplusplus-003 (activate, a pool, and hurt). */
+  const SHOWN = ["core-001", "classic-001", "stinkyscapeplusplus-003"];
+
+  it("R9521000 with the shipped manifest, the background download stays within VOICE_PREFETCH_MAX_BYTES plus the shown cards' lines", async () => {
+    const r = rig({ engine: shipped });
+    unlocked(r);
+    const later = ["core-002", "meditative-001"];
+    r.engine.showCards({ shown: SHOWN, next: ["classic-002"], sets: ["Core"] });
+    await sweep(r);
+    await drain(r);
+
+    const shownKeys = new Set(SHOWN.flatMap(linesOf));
+    const unseen = requested(r).filter((key) => !shownKeys.has(key));
+    const unseenBytes = unseen.reduce((sum, key) => sum + bytesOf(key), 0);
+    const largest = Math.max(...Object.values(SHIPPED.files).map((file) => file.bytes));
+    expect(unseenBytes).toBeLessThanOrEqual(VOICE_PREFETCH_MAX_BYTES);
+    expect(unseenBytes, "it fills the allowance").toBeGreaterThan(VOICE_PREFETCH_MAX_BYTES - largest);
+    for (const key of shownKeys) expect(requested(r)).toContain(key);
+
+    // A second game on the same page: its cards' lines come, and no new allowance does.
+    const before = r.fetch.urls().length;
+    r.engine.showCards({ shown: later, next: ["meditative-002"], sets: ["Meditative"] });
+    await sweep(r);
+    await drain(r);
+    const added = requested(r).slice(before);
+    expect(added.length).toBeGreaterThan(0);
+    expect(new Set(added).size).toBe(added.length);
+    for (const key of added) expect(later.flatMap(linesOf), "only the shown cards' lines").toContain(key);
+  });
+
+  it("R9521000 every hook line of a shown card is fetched before any unseen card's line, and a card shown mid-sweep goes next", async () => {
+    const r = rig({ engine: shipped });
+    unlocked(r);
+    r.fetch.mode = "hang";
+    r.engine.showCards({ shown: SHOWN, next: [], sets: [] });
+    await sweep(r);
+    const wanted = SHOWN.flatMap(linesOf);
+    expect(wanted).toContain("stinkyscapeplusplus-003-activate2");
+    expect(wanted).toContain("stinkyscapeplusplus-003-hurt");
+    await release(r, wanted.length);
+    expect(requested(r).slice(0, wanted.length)).toEqual(wanted);
+    expect(requested(r).length, "the unseen openers follow").toBeGreaterThan(wanted.length);
+    for (const key of requested(r).slice(wanted.length)) expect(key).toMatch(/-(?:play|cast)\d*$/);
+
+    const before = r.fetch.urls().length;
+    r.engine.showCards({ shown: ["core-002"], next: [], sets: [] });
+    await release(r, linesOf("core-002").length);
+    expect(requested(r).slice(before, before + linesOf("core-002").length)).toEqual(linesOf("core-002"));
+  });
+
+  /** A manifest of real ids, small enough that the limit never bites; its deaths and attacks are never swept. */
+  const UNSEEN_MANIFEST: VoiceManifest = {
+    ...MANIFEST,
+    files: Object.fromEntries(
+      [
+        "core-001-play",
+        "core-001-death",
+        "classic-001-cast",
+        "classic-001-cast2",
+        "classic-002-attack",
+        "classic-002-play",
+        "meditative-001-activate",
+        "meditative-001-cast",
+        "meditative-002-play",
+      ].map((key) => [key, FILE]),
+    ),
+  };
+
+  it("R9521000 unseen cards bring only play and cast lines: the library first, then the game's sets, then the rest", async () => {
+    const r = rig({ engine: { manifest: UNSEEN_MANIFEST } });
+    unlocked(r);
+    r.engine.showCards({ shown: [], next: ["classic-002"], sets: ["Meditative"] });
+    await sweep(r);
+    await drain(r);
+
+    expect(requested(r)).toEqual([
+      "classic-002-play",
+      "meditative-001-cast",
+      "meditative-002-play",
+      "core-001-play",
+      "classic-001-cast",
+      "classic-001-cast2",
+    ]);
+  });
+
+  it("R9521000 an unseen card's line is not held: playing it asks fetchBytes again and voices the file", async () => {
+    const r = rig({ engine: { manifest: PRELOAD_MANIFEST } });
+    unlocked(r);
+    await sweep(r);
+    await drain(r);
+    expect(r.fetch.urls().filter((u) => u === url("core-008-play"))).toHaveLength(1);
+
+    expect(r.engine.playVoice("core-008", "play", 0)).toBe(true);
+    await settle();
+
+    expect(r.fetch.urls().filter((u) => u === url("core-008-play"))).toHaveLength(2);
+    expect(lastVoice(r)?.outcome).toBe("file");
+  });
+
+  it("R9521000 a line played while its unseen fetch is in flight shares the request, and its bytes are kept", async () => {
+    const r = rig({ engine: { manifest: MANY_MANIFEST } });
+    unlocked(r);
+    r.fetch.mode = "hang";
+    await sweep(r);
+    expect(r.fetch.urls()).toContain(url("core-004-play"));
+
+    expect(r.engine.playVoice("core-004", "play", 0)).toBe(true);
+    await settle();
+    expect(r.fetch.urls().filter((u) => u === url("core-004-play")), "one request").toHaveLength(1);
+    r.fetch.release(url("core-004-play"));
+    await settle();
+    expect(lastVoice(r)?.outcome).toBe("file");
+
+    // Evict its decoded buffer: it decodes again from the bytes, with no second request.
+    r.fetch.mode = "resolve";
+    for (let i = 0; i < MANY_KEYS.length; i += VOICE_PRELOAD_MAX) r.engine.preloadVoices(MANY_KEYS.slice(i, i + VOICE_PRELOAD_MAX));
+    await elapse(r, 5_000);
+    expect(r.engine.playVoice("core-004", "play", 0)).toBe(true);
+    await settle();
+    expect(r.fetch.urls().filter((u) => u === url("core-004-play"))).toHaveLength(1);
+  });
+
+  it("R9521000 cards shown while locked, muted or busy are fetched once the sweep may run", async () => {
+    const deferred = deferSoundTablesForTests();
+    const r = rig({ engine: { lines: undefined, manifest: undefined } });
+    r.engine.showCards({ shown: ["core-001"], next: [], sets: [] });
+    unlocked(r);
+    writeAudioSettings({ muted: true });
+    r.engine.showCards({ shown: ["classic-001"], next: [], sets: [] });
+    writeAudioSettings({ muted: false });
+    r.engine.setBusy(true);
+    r.engine.showCards({ shown: ["core-002"], next: [], sets: [] });
+    r.engine.preloadVoices([]);
+    deferred.resolve({
+      cardAudio: SHIPPED_LINES,
+      voiceManifest: SHIPPED,
+      musicManifest: { version: 1, format: "", files: {} },
+      musicCards: {},
+    });
+    await elapse(r, VOICE_PREFETCH_DELAY_MS + 1_000);
+    expect(r.fetch.urls(), "nothing while busy").toEqual([]);
+
+    r.engine.setBusy(false);
+    await settle();
+    await elapse(r, VOICE_PREFETCH_DELAY_MS);
+    await drain(r);
+
+    const wanted = ["core-001", "classic-001", "core-002"].flatMap(linesOf);
+    expect(requested(r).slice(0, wanted.length)).toEqual(wanted);
+  });
+
+  it("R9521000 under save-data showCards fetches nothing", async () => {
+    const r = rig({ engine: { ...shipped, saveData: () => true } });
+    unlocked(r);
+    r.engine.showCards({ shown: SHOWN, next: ["classic-002"], sets: ["Core"] });
+    await sweep(r);
+    r.engine.showCards({ shown: ["core-002"], next: [], sets: [] });
+    await drain(r);
+
+    expect(r.fetch.fetchBytes).not.toHaveBeenCalled();
+  });
+
+  it("R9521000 a failed line is tried once, not again on every view", async () => {
+    const r = rig({ engine: shipped });
+    unlocked(r);
+    r.fetch.mode = "reject";
+    const view = { shown: ["core-001"], next: ["classic-002"], sets: ["Core" as const] };
+    r.engine.showCards(view);
+    await sweep(r);
+    await drain(r);
+    const asked = r.fetch.urls();
+    expect(new Set(asked).size).toBe(asked.length);
+
+    r.engine.showCards(view);
+    r.engine.showCards(view);
+    await drain(r);
+
+    expect(r.fetch.urls()).toEqual(asked);
   });
 });
 

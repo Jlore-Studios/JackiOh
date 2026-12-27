@@ -28,6 +28,7 @@ import {
   hookLines,
   lineFor,
   pickLine,
+  shownCardsOfView,
   voiceKey,
   voiceKeysForView,
   voiceUrl,
@@ -1094,6 +1095,56 @@ describe("B43 voiceKeysForView", () => {
     });
 
     expect(voiceKeysForView(view, table)).toEqual(["x-unit-death"]);
+  });
+});
+
+describe("R9521000 shownCardsOfView", () => {
+  it("R9521000 a view's shown cards are its hands, boards, piles and prompt, never a hidden card", () => {
+    const view = baseView({
+      you: emptySide("p1", {
+        hand: [card({ defId: "hand" })],
+        graveyard: [card({ defId: "grave" })],
+        exile: [card({ defId: "exile" })],
+        resolving: [card({ defId: "resolving" })],
+        units: [unit("p1", { defId: "unit" }), null, null, null, null],
+        carried: [unit("p1", { defId: "carried" }), null, null, null, null],
+        backrow: [faceUpBackrow("p1", { defId: "trap" }), faceDownBackrow, null, null, null],
+        ownLibrary: { cards: [{ defId: "library", radiant: false, count: 2 }], unknown: 0 },
+        deckSets: ["Core"],
+      }),
+      opponent: emptySide("p2", {
+        hand: { count: 3 },
+        revealedHand: [{ index: 0, card: card({ defId: "revealed" }) }],
+        units: [unit("p2", { defId: HIDDEN_DEF_ID }), unit("p2", { defId: "their-unit" }), null, null, null],
+        graveyard: [card({ defId: "grave" })],
+        library: [card({ defId: "puzzle-next" })],
+        deckSets: ["Meditative"],
+      }),
+      pending: {
+        forYou: true,
+        choiceId: "c1",
+        kind: "target",
+        options: [{ key: "a", label: "A", defId: "offered" }, { key: "b", label: "B" }],
+        min: 1,
+        max: 1,
+        prompt: "Choose",
+        sourceDefId: "source",
+      },
+    });
+    const sets = { offered: "Classic", grave: "Meditative" } as const;
+
+    const found = shownCardsOfView(view, (defId) => sets[defId as keyof typeof sets]);
+
+    expect([...found.shown].sort()).toEqual(
+      ["carried", "exile", "grave", "hand", "offered", "resolving", "revealed", "source", "their-unit", "trap", "unit"].sort(),
+    );
+    expect(found.next).toEqual(["library", "puzzle-next"]);
+    // The other seat's deck sets first, then the viewer's, then the shown cards'.
+    expect(found.sets).toEqual(["Meditative", "Core", "Classic"]);
+  });
+
+  it("R9521000 another seat's prompt and an empty board name nothing", () => {
+    expect(shownCardsOfView(baseView({ pending: { forYou: false, pendingFor: "p2" } }))).toEqual({ shown: [], next: [], sets: [] });
   });
 });
 

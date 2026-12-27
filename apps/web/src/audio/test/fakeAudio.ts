@@ -818,6 +818,7 @@ export function fakeAudioEngine(overrides: Partial<FakeAudioEngine> = {}): FakeA
     state: vi.fn<AudioEngine["state"]>(() => "running"),
     unlock: vi.fn<AudioEngine["unlock"]>(),
     preloadVoices: vi.fn<AudioEngine["preloadVoices"]>(),
+    showCards: vi.fn<AudioEngine["showCards"]>(),
     setBusy: vi.fn<AudioEngine["setBusy"]>(),
     log: vi.fn<AudioEngine["log"]>(() => []),
     clearLog: vi.fn<AudioEngine["clearLog"]>(),

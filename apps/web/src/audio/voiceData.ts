@@ -1,9 +1,16 @@
 // Card sound lookups (docs/polish/2-sound.md, "voiceData.ts"; R655, #4130); tables load lazily.
 // Reads only a `PlayerView` or a defId (rule 7, R203): `HIDDEN_DEF_ID` is never in the table.
 
-import { type PlayerView, type PortraitId, type VoiceEmoteId } from "@jackioh/shared";
+import {
+  type CardView,
+  type PlayerView,
+  type PortraitId,
+  type SetName,
+  type SideView,
+  type VoiceEmoteId,
+} from "@jackioh/shared";
 
-import { lookIdOf } from "../cards/lookOf.ts";
+import { lookDef, lookIdOf } from "../cards/lookOf.ts";
 import { CARD_HOOK_NAMES, HIDDEN_DEF_ID } from "./constants.ts";
 import type {
   CardAudioEntry,
@@ -13,8 +20,10 @@ import type {
   HookAssignment,
   Persona,
   PlayableLineKind,
+  ShownCards,
   VoiceKey,
   VoiceLineKind,
+  VoiceManifest,
 } from "./types.ts";
 
 /* Lookups */
@@ -173,4 +182,88 @@ export function voiceKeysForView(view: PlayerView, table: CardAudioTable): Voice
   }
 
   return keys;
+}
+
+/* R9521000: what the background sweep fetches */
+
+/** Every recording a readable card may speak: each hook's line, each of a pool's (R5188000). */
+export function cardVoiceKeys(table: CardAudioTable, defId: string): VoiceKey[] {
+  return CARD_HOOK_NAMES.flatMap((hook) => hookLines(table, defId, hook).map((line) => voiceKey(defId, line)));
+}
+
+/** The cards one side of the view names: hand (where readable), revealed hand, board, carried, piles and resolving. */
+function sideCards(side: SideView): CardView[] {
+  const cards: CardView[] = [];
+  if (Array.isArray(side.hand)) cards.push(...side.hand);
+  for (const revealed of side.revealedHand ?? []) cards.push(revealed.card);
+  cards.push(...side.graveyard, ...side.exile, ...side.resolving);
+  for (const unit of [...side.units, ...(side.carried ?? [])]) if (unit !== null) cards.push(unit);
+  for (const card of side.backrow) if (card !== null && !card.faceDown) cards.push(card);
+  return cards;
+}
+
+/**
+ * R9521000: what a view tells the sweep, reading only the view (rule 7, R203). `shown`: every card it
+ * names. `next`: the cards a library names (the viewer's own, a puzzle's). `sets`: each seat's deck sets,
+ * the opponent's first, then the sets of the shown cards.
+ */
+export function shownCardsOfView(
+  view: PlayerView,
+  setOf: (defId: string) => SetName | undefined = (defId) => lookDef(defId)?.set,
+): ShownCards {
+  const shown = new Set<string>();
+  const next = new Set<string>();
+  const sets = new Set<SetName>();
+  const name = (into: Set<string>, defId: string | undefined): void => {
+    if (defId !== undefined && defId !== HIDDEN_DEF_ID) into.add(defId);
+  };
+
+  for (const side of [view.you, view.opponent]) {
+    for (const card of sideCards(side)) name(shown, card.defId);
+    for (const card of side.ownLibrary?.cards ?? []) name(next, card.defId);
+    for (const card of side.library ?? []) name(next, card.defId);
+  }
+  if (view.pending?.forYou === true) {
+    for (const option of view.pending.options) name(shown, option.defId);
+    name(shown, view.pending.sourceDefId);
+  }
+
+  for (const side of [view.opponent, view.you]) for (const set of side.deckSets ?? []) sets.add(set);
+  for (const defId of shown) {
+    const set = setOf(defId);
+    if (set !== undefined) sets.add(set);
+  }
+
+  return { shown: [...shown], next: [...next], sets: [...sets] };
+}
+
+/** An unseen card's opening lines: its `play` or `cast`, a pool's numbered ones too. defIds contain "-", so anchored at the end. */
+const OPENING_LINE = /^(.+)-(?:play|cast)\d*$/;
+
+/** R9521000: the recordings an unseen card may be swept for, in manifest order, also by card and by set. */
+export type UnseenLines = {
+  all: VoiceKey[];
+  byCard: Map<string, VoiceKey[]>;
+  bySet: Map<SetName, VoiceKey[]>;
+};
+
+export function unseenLines(
+  manifest: VoiceManifest,
+  setOf: (defId: string) => SetName | undefined = (defId) => lookDef(defId)?.set,
+): UnseenLines {
+  const lines: UnseenLines = { all: [], byCard: new Map(), bySet: new Map() };
+  const file = <K>(into: Map<K, VoiceKey[]>, at: K, key: VoiceKey): void => {
+    const list = into.get(at);
+    if (list === undefined) into.set(at, [key]);
+    else list.push(key);
+  };
+  for (const key of Object.keys(manifest.files) as VoiceKey[]) {
+    const cardId = OPENING_LINE.exec(key)?.[1];
+    if (cardId === undefined) continue;
+    lines.all.push(key);
+    file(lines.byCard, cardId, key);
+    const set = setOf(cardId);
+    if (set !== undefined) file(lines.bySet, set, key);
+  }
+  return lines;
 }
