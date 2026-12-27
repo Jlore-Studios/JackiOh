@@ -187,6 +187,12 @@ function attrOf(root: Element, selector: string, attr: string, field: string): s
   return node.getAttribute(attr);
 }
 
+/** A Discover of one card from its own definition, with the version it says. */
+function pastOffer(version: { past?: string }): NonNullable<PlayerView["pending"]> {
+  const face = def("core-013");
+  return pendingFor("discover", [{ key: "mode:offer-0", label: face.name, defId: face.id, face, ...version }], { prompt: "Discover a card" });
+}
+
 const ROWS: Row[] = [
   {
     source: "FaceSource",
@@ -688,6 +694,22 @@ const ROWS: Row[] = [
       const line = sheetOf(handRoot("h-max")).querySelector('[data-state="created"]');
       if (line === null) throw new Error("maker: no Created line in the inspect sheet");
       expect(line.textContent, "maker").toContain("由");
+    },
+  },
+  {
+    // R9534000: a prompt's option alone carries it: any other past card's version is in its id.
+    source: "InPlay",
+    field: "past",
+    target: "prompt-option-mode:offer-0",
+    surface: "board",
+    strip: (view) => {
+      view.pending = pastOffer({});
+    },
+    expectPresent: () => {
+      expect(screen.getByTestId("prompt-option-mode:offer-0").querySelector(".card-name-version")?.textContent, "past").toBe("[v0.6.7b]");
+    },
+    render: (view) => {
+      render(withCatalog(<Prompt view={{ ...view, pending: view.pending ?? pastOffer({ past: "v0.6.7b" }) }} onAction={vi.fn()} />));
     },
   },
   {
