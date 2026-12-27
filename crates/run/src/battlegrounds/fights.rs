@@ -185,6 +185,7 @@ impl Table<'_> {
                 units: units.collect(),
                 backrow: backrow.collect(),
                 health: Some(own.health),
+                opening: own.opening,
                 ..Warband::default()
             },
             tier: own.tier,

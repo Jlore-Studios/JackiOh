@@ -6,7 +6,7 @@ use jackioh_engine::wire::Keyword;
 use serde::{Deserialize, Serialize};
 
 use super::combat::{CombatInput, CombatResult, WarbandUnit};
-use super::content::{BgContent, BgTrigger};
+use super::content::{BgContent, BgEffect, BgTrigger};
 use super::offers::augments_left;
 use super::rules::{Source, targets_of, tribes_of};
 use super::shop::{
@@ -49,7 +49,8 @@ pub struct BgCardView {
     pub dormant: i32,
     /// What it costs in the shop, or what selling it pays.
     pub gold: i32,
-    /// The Units it may be aimed at as it is played, absent when it is not aimed, and for a Unit in the shop.
+    /// The Units it may be aimed at as it is played, of the board or of the shop, absent when it is not aimed, and for
+    /// a Unit in the shop.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub targets: Option<Vec<u32>>,
@@ -80,6 +81,14 @@ pub struct BgCardView {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub eaten: Option<BgMeal>,
+    /// The entry id of the tavern spell it brings when it dies (R9254006).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub will: Option<String>,
+    /// A shop's Unit that is in the next shop too (R9254004).
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    #[cfg_attr(feature = "ts", ts(as = "Option<bool>", optional))]
+    pub kept: bool,
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
@@ -167,6 +176,10 @@ pub struct BgOwnView {
     /// Its accepted actions this shop, of `BG_ACTIONS_MAX`.
     pub actions: i32,
     pub ready: bool,
+    /// The tavern spells its warband opens the next combat with, by entry id, in order (R9254000).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    #[cfg_attr(feature = "ts", ts(as = "Option<Vec<String>>", optional))]
+    pub opening: Vec<String>,
 }
 
 /// A card of a final warband. Its name, art and text are its entry's, by `id`.
@@ -500,7 +513,17 @@ fn own_view(state: &BgState, content: &BgContent, own: &BgSeat) -> BgOwnView {
         letters: own.letters.clone(),
         actions: own.counts.actions,
         ready: own.ready,
+        opening: own.next_combat.iter().filter_map(|effect| opened(content, effect)).collect(),
     }
+}
+
+/// The entry of the tavern spell a warband opens its combat with, if `effect` is that.
+fn opened(content: &BgContent, effect: &BgEffect) -> Option<String> {
+    let BgEffect::Opening { card, .. } = effect else {
+        return None;
+    };
+    let mut spells = content.spells.values();
+    spells.find(|spell| spell.def == *card).map(|spell| spell.id.clone())
 }
 
 fn card_view(content: &BgContent, own: &BgSeat, card: &BgCard, gold: i32) -> BgCardView {
@@ -522,6 +545,8 @@ fn card_view(content: &BgContent, own: &BgSeat, card: &BgCard, gold: i32) -> BgC
         grown: card.memory.clone(),
         completes: false,
         eaten: card.eaten.clone(),
+        will: card.will.clone(),
+        kept: card.kept.is_some(),
     }
 }
 

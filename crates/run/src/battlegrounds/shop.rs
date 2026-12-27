@@ -4,8 +4,8 @@ use jackioh_engine::wire::{KeywordKind, has_keyword};
 
 use super::content::{BgBackrowKind, BgContent, BgFilter, BgKind, BgPassive, BgPick, BgTiers, BgTrigger};
 use super::rules::{
-    Source, Stream, Table, card_mut, card_of, fielded_of, gain_keyword, keywords_of, lane_of, shows,
-    targets_of, tribes_of,
+    Source, Stream, Table, backrow_radiant, card_mut, card_of, fielded_of, gain_keyword, keywords_of,
+    aims_at_the_shop, lane_of, shows, targets_of, tribes_of,
 };
 use super::{BgCard, BgSeat, BgShop, BgWorn};
 use crate::config::{
@@ -13,8 +13,19 @@ use crate::config::{
     BG_SELL_PRICE, BG_SHOP_UNITS, BG_TIER_COST, BG_TIER_MAX,
 };
 
-/// What `own`'s hero power and augments change, the hero's first.
+/// What everything `own` has changes: `lasting`, then its backrow's from the left.
 pub(super) fn passives(content: &BgContent, own: &BgSeat) -> Vec<BgPassive> {
+    let mut held = lasting(content, own);
+    for card in own.backrow.iter().flatten() {
+        if let Some(entry) = content.backrow.get(&card.id) {
+            held.extend(entry.passives_of(backrow_radiant(content, own, card)));
+        }
+    }
+    held
+}
+
+/// What `own`'s hero power and augments change, the hero's first.
+pub(super) fn lasting(content: &BgContent, own: &BgSeat) -> Vec<BgPassive> {
     let hero = own.hero.as_ref().and_then(|hero| content.heroes.get(hero));
     let augments = own
         .augments
@@ -64,7 +75,11 @@ pub(super) fn price_of(content: &BgContent, own: &BgSeat, card: &BgCard) -> i32 
         let less = unit.discount.map_or(0, |discount| {
             discount.less * fielded_of(content, own, discount.tribe) as i32
         });
-        return if free { 0 } else { (unit.price() - less).max(0) };
+        return if free {
+            0
+        } else {
+            (unit.price() - less - card.less).max(0)
+        };
     }
     if let Some(entry) = content.backrow.get(&card.id) {
         let free = entry.kind == BgBackrowKind::Trap
@@ -291,10 +306,16 @@ impl Table<'_> {
         let mut shop = if kept.frozen {
             kept
         } else {
-            for card in &kept.units {
+            // R9254004: what a player keeps stays through every refresh.
+            let (units, gone) = kept.units.into_iter().partition(|card| card.kept.is_some());
+            let gone: Vec<BgCard> = gone;
+            for card in &gone {
                 self.give_back(card);
             }
-            BgShop::default()
+            BgShop {
+                units,
+                ..BgShop::default()
+            }
         };
         shop.frozen = false;
         if self.seat(seat).is_closed(self.state.round) {
@@ -412,6 +433,7 @@ impl Table<'_> {
                 fused.attack += card.attack;
                 fused.health += card.health;
                 fused.eaten = fused.eaten.or_else(|| card.eaten.clone());
+                fused.will = fused.will.or_else(|| card.will.clone());
                 for keyword in &card.keywords {
                     gain_keyword(&mut fused.keywords, keyword);
                 }
@@ -485,6 +507,14 @@ impl Table<'_> {
         self.remove(seat, uid);
         self.give_back(&eaten);
         self.change(seat, into, attack, health, &keywords);
+        self.leave_will(seat, into, eaten.will);
+    }
+
+    /// The will of a card that joined `uid`, which keeps its own if it has one.
+    fn leave_will(&mut self, seat: usize, uid: u32, will: Option<String>) {
+        if let Some(heir) = card_mut(self.seat_mut(seat), uid) {
+            heir.will = heir.will.take().or(will);
+        }
     }
 
     pub(super) fn arm_trap(&mut self, seat: usize) -> Result<(), String> {
@@ -532,7 +562,11 @@ impl Table<'_> {
         if own.gold < price {
             return Err(poor(price));
         }
-        let mut card = card;
+        let mut card = BgCard {
+            kept: None,
+            less: 0,
+            ..card
+        };
         let is_unit = self.content.units.contains_key(&card.id);
         if is_unit {
             for (_, attack, health) in on_a_streak(self.content, own) {
@@ -572,6 +606,9 @@ impl Table<'_> {
             Some(uid) if targets.contains(&uid) => Ok(Some(uid)),
             Some(_) => Err("That Unit cannot be chosen for this.".into()),
             None if targets.is_empty() && on == BgTrigger::Cry => Ok(None),
+            None if targets.is_empty() && aims_at_the_shop(self.content, self.seat(seat), source, on) => {
+                Err("The shop has no Unit to use this on.".into())
+            }
             None if targets.is_empty() => Err("You have no Unit to use this on.".into()),
             None => Err("Choose a Unit first.".into()),
         }
@@ -671,6 +708,7 @@ impl Table<'_> {
             });
             host.worn.extend(card.worn.iter().cloned());
         }
+        self.leave_will(seat, host, card.will.clone());
         self.run_joined(seat, card, host);
     }
 

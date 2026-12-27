@@ -4,18 +4,19 @@
 
 use std::collections::BTreeMap;
 
+use jackioh_engine::catalog::registered_catalog;
 use jackioh_engine::position::{DefRef, FieldEntry, FieldSetup, GamePosition, SideSetup};
 use jackioh_engine::replay::hash_state;
 use jackioh_engine::rng::Rng;
 use jackioh_engine::skirmish::{
-    SkirmishNumbers, attack, build_skirmish, burn_side, fighters_of, launch_waiting, refresh_attacks,
+    SkirmishNumbers, attack, build_skirmish, burn_side, cast, fighters_of, launch_waiting, refresh_attacks,
     start_side, thaw, unit_targets,
 };
 use jackioh_engine::state::{GameState, StarshipPieceRecord, find_instance};
 use jackioh_engine::view_for::{view_for, viewed_of_newest};
 use jackioh_engine::wire::{
-    AttackHealth, Counters, GameEvent, Keyword, PLAYER_IDS, PerPlayer, PlayerId, ReplayStep, Row, Tag,
-    Winner, Zone, opponent_of,
+    AttackHealth, CardType, Counters, GameEvent, Keyword, PLAYER_IDS, PerPlayer, PlayerId, ReplayStep, Row,
+    Tag, Winner, Zone, opponent_of,
 };
 use jackioh_engine::zones::{ZoneSlot, card_at, slot_of};
 use serde::{Deserialize, Serialize};
@@ -84,6 +85,22 @@ pub struct WarbandCard {
     pub radiant: bool,
 }
 
+/// One Spell a side casts as the combat starts.
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(
+    feature = "ts",
+    derive(ts_rs::TS),
+    ts(export, export_to = "../../../apps/web/src/wire/generated/")
+)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct WarbandCast {
+    /// The catalog id.
+    pub card: String,
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    #[cfg_attr(feature = "ts", ts(as = "Option<bool>", optional))]
+    pub radiant: bool,
+}
+
 /// One side of a combat, which never writes it.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(
@@ -105,6 +122,10 @@ pub struct Warband {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub health: Option<i32>,
+    /// The Spells it casts as the combat starts, in order (R9254000).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    #[cfg_attr(feature = "ts", ts(as = "Option<Vec<WarbandCast>>", optional))]
+    pub opening: Vec<WarbandCast>,
 }
 
 /// Everything a combat is a function of, with the build and its catalog.
@@ -194,8 +215,8 @@ pub struct CombatResult {
     pub hash: String,
 }
 
-/// A combat from one seat: the board before it, after each side's start of combat, then after every attack,
-/// thaw, launch and Burn.
+/// A combat from one seat: the board before it, after each opening Spell and each side's start of combat, then after
+/// every attack, thaw, launch and Burn.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(
     feature = "ts",
@@ -327,6 +348,8 @@ fn order_after(state: &GameState, player: PlayerId, last: Option<Place>) -> Vec<
 struct Fight<'a> {
     state: GameState,
     first: PlayerId,
+    /// The Spells each side opens with, p1's first.
+    opening: [&'a [WarbandCast]; 2],
     watch: &'a mut dyn FnMut(&mut GameState),
     attacks: usize,
     thaws: usize,
@@ -403,6 +426,11 @@ impl Fight<'_> {
     fn run(&mut self) -> CombatEnd {
         let first = self.first;
         for player in [first, opponent_of(first)] {
+            for spell in self.opening[usize::from(player == PlayerId::P2)] {
+                if cast(&mut self.state, player, &spell.card, spell.radiant).is_ok() {
+                    (self.watch)(&mut self.state);
+                }
+            }
             if start_side(&mut self.state, player).is_ok() {
                 (self.watch)(&mut self.state);
             }
@@ -452,6 +480,12 @@ pub(super) fn fight_out(
     input: &CombatInput,
     watch: &mut dyn FnMut(&mut GameState),
 ) -> Result<CombatResult, String> {
+    for spell in input.p1.opening.iter().chain(&input.p2.opening) {
+        let known = registered_catalog().get(&spell.card);
+        if known.is_none_or(|card| card.type_ != CardType::Spell) {
+            return Err(format!("no Spell is {}", spell.card));
+        }
+    }
     let position = GamePosition {
         seed: input.seed.clone(),
         rng_cursor: None,
@@ -478,6 +512,7 @@ pub(super) fn fight_out(
     let mut fight = Fight {
         state,
         first,
+        opening: [&input.p1.opening, &input.p2.opening],
         watch: &mut watch,
         attacks: 0,
         thaws: 0,
