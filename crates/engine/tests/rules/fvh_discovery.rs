@@ -986,19 +986,19 @@ mod r8688000_place_keyed_faces {
         assert_eq!(past_faces, 1, "the past option draws with its own stats");
     }
 
-    /// R9534000: which place is the past one is the question, so no option says a version.
+    /// R9534000: which place is the past one is the question, so no option's key, label or face says a version.
     #[test]
     fn r9534000_a_place_keyed_offer_says_no_version() {
         let s = offered("r9534000-places");
         for option in options(&s.view(P1)) {
-            assert_eq!(option.past, None);
+            assert!(split_past_id(option.key.trim_start_matches("mode:")).is_none());
             let face = must(option.face.clone(), "a face");
             assert_eq!(option.label, face.name);
         }
     }
 
-    /// R9534000: an option keyed by a past id says its version, its face's name staying the plain one; the
-    /// state's own label is not touched.
+    /// R9534000: an option keyed by a past id says its version by that key, which the client reads; its label
+    /// and its face's name stay the plain one.
     #[test]
     fn r9534000_an_option_keyed_by_a_past_id_says_its_version() {
         const BROWSER: &str = "fvhf-browser";
@@ -1022,12 +1022,11 @@ mod r8688000_place_keyed_faces {
         s.play(BROWSER, json!({}));
         let shown = options(&s.view(P1));
         assert_eq!(shown.len(), DISCOVER_OPTIONS as usize);
-        let asked = must(s.state().pending.clone(), "an open Discover");
-        for (option, kept) in shown.iter().zip(&asked.options) {
+        for option in &shown {
             let face = must(option.face.clone(), "a face");
-            assert_eq!(option.past.as_deref(), Some(PAST_VERSION));
-            assert_eq!(option.label, format!("{} [{PAST_VERSION}]", face.name));
-            assert_eq!(kept.label, face.name);
+            let key = option.key.trim_start_matches("mode:");
+            assert_eq!(split_past_id(key).map(|(_, version)| version), Some(PAST_VERSION));
+            assert_eq!(option.label, face.name);
         }
     }
 

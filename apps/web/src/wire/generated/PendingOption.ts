@@ -44,9 +44,4 @@ at?: BoardPlace,
 /**
  * R8688000: a past or place-keyed option's definition whole, under its card's own id (`defId`).
  */
-face?: CardDef, 
-/**
- * R9534000: the version `face` comes from, where the option's key names it (a place-keyed offer's never,
- * R5239008).
- */
-past?: string, };
+face?: CardDef, };

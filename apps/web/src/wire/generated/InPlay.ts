@@ -56,8 +56,8 @@ createdBy?: string,
  */
 maker?: string, 
 /**
- * R9534000: `PendingOption.past`, the version of a past card drawn under its card's own id; any other
- * past card's is in its id.
+ * R9534000: the version of a past card drawn under its card's own id, a prompt option's, whose key names
+ * it; any other past card's is in its id.
  */
 past?: string, marks?: Array<CardMark>, quest?: QuestView, copies?: CopiesIn, grants?: Array<string>, 
 /**

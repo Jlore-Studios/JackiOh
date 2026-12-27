@@ -187,10 +187,10 @@ function attrOf(root: Element, selector: string, attr: string, field: string): s
   return node.getAttribute(attr);
 }
 
-/** A Discover of one card from its own definition, with the version it says. */
-function pastOffer(version: { past?: string }): NonNullable<PlayerView["pending"]> {
+/** A Discover of one card from its own definition, keyed by `option`: its place, or its past id. */
+function pastOffer(option: string): NonNullable<PlayerView["pending"]> {
   const face = def("core-013");
-  return pendingFor("discover", [{ key: "mode:offer-0", label: face.name, defId: face.id, face, ...version }], { prompt: "Discover a card" });
+  return pendingFor("discover", [{ key: `mode:${option}`, label: face.name, defId: face.id, face }], { prompt: "Discover a card" });
 }
 
 const ROWS: Row[] = [
@@ -703,13 +703,13 @@ const ROWS: Row[] = [
     target: "prompt-option-mode:offer-0",
     surface: "board",
     strip: (view) => {
-      view.pending = pastOffer({});
+      view.pending = pastOffer("offer-0");
     },
     expectPresent: () => {
-      expect(screen.getByTestId("prompt-option-mode:offer-0").querySelector(".card-name-version")?.textContent, "past").toBe("[v0.6.7b]");
+      expect(document.querySelector("[data-testid^='prompt-option-mode:'] .card-name-version")?.textContent, "past").toBe("[v0.6.7b]");
     },
     render: (view) => {
-      render(withCatalog(<Prompt view={{ ...view, pending: view.pending ?? pastOffer({ past: "v0.6.7b" }) }} onAction={vi.fn()} />));
+      render(withCatalog(<Prompt view={{ ...view, pending: view.pending ?? pastOffer("core-013@v0.6.7b") }} onAction={vi.fn()} />));
     },
   },
   {

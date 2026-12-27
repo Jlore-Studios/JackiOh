@@ -444,19 +444,20 @@ describe("R8688000 a place-keyed Discover (FvH #113 Ball Knower) draws its optio
     });
   });
 
-  it("R9534000 an option that says its version prints it after its name, and a place says none", () => {
+  it("R9534000 an option keyed by a past id prints its version after its name, and a place says none", () => {
     const [current, old] = UNITS;
+    const OLD_KEY = `mode:${old}@v0.6.7b`;
     const view = placeView();
     renderPrompt({
       ...view,
       pending: pendingFor(
         "discover",
-        [current, old].map((defId) => ({ key: `mode:${defId}`, label: nameOf(defId), defId, face: CATALOG[defId], ...(defId === old ? { past: "v0.6.7b" } : {}) })),
+        [current, old].map((defId) => ({ key: defId === old ? OLD_KEY : `mode:${defId}`, label: nameOf(defId), defId, face: CATALOG[defId] })),
         { prompt: "Discover a card" },
       ),
     });
-    expect(screen.getByTestId(`prompt-option-mode:${old}`)).toHaveAccessibleName(expect.stringContaining(`${nameOf(old)} [v0.6.7b]`));
-    expect(screen.getByTestId(`prompt-option-mode:${old}`).querySelector(".card-name")).toHaveTextContent(`${nameOf(old)} [v0.6.7b]`);
+    expect(screen.getByTestId(`prompt-option-${OLD_KEY}`)).toHaveAccessibleName(expect.stringContaining(`${nameOf(old)} [v0.6.7b]`));
+    expect(screen.getByTestId(`prompt-option-${OLD_KEY}`).querySelector(".card-name")).toHaveTextContent(`${nameOf(old)} [v0.6.7b]`);
     expect(screen.getByTestId(`prompt-option-mode:${current}`)).toHaveAccessibleName(expect.not.stringContaining("["));
   });
 

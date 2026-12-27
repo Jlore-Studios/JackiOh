@@ -71,6 +71,7 @@ import {
   selectionKey,
   targetBoardKeys,
   zoneKey,
+  withoutPickPrefix,
   zonesInBoardOrder,
   parseZoneKey,
   type FaceDownChoice,
@@ -82,6 +83,7 @@ import {
 import { CardBack, CardFace, useInspectTrigger, type FaceModel } from "../cards/index.ts";
 import { OwnCopy } from "../cards/fullArt.ts";
 import { chineseName, drawnInChinese } from "../cards/chinese.ts";
+import { pastVersionOf } from "../cards/fused.ts";
 import { setMarkOf } from "../cards/setMark.ts";
 import { formatNumber, formatSeconds, isZhCn, t, useLocale } from "../i18n/i18n.ts";
 import {
@@ -251,7 +253,7 @@ type PickerItem = {
    * a past version under its card's id), which wins over the catalog's.
    */
   face?: CardDef;
-  /** R9534000: the version `face` comes from (`PendingOption.past`), which its name ends with. */
+  /** R9534000: the version `face` comes from, which its name ends with: the option's key names it. */
   past?: string;
   radiant?: boolean;
   /** R1301: the option says the card is shown in Chinese (`PendingOption.chinese`). */
@@ -522,8 +524,12 @@ function pickerForPending(
       base.label = option.label;
     }
     if (option.defId !== undefined) base.defId = option.defId;
-    if (option.face !== undefined) base.face = option.face;
-    if (option.past !== undefined) base.past = option.past;
+    if (option.face !== undefined) {
+      base.face = option.face;
+      // R9534000, R5239008: a past id's key says its version; a place's (`offer-N`) says none.
+      const past = pastVersionOf(withoutPickPrefix(option.key));
+      if (past !== null) base.past = past;
+    }
     // B5 E17, E18: a card the view lists nowhere (the opponent's hand, C #11) is drawn from the
     // option itself, Radiant and at its cost where the option says so.
     if (option.radiant === true) base.radiant = true;

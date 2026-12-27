@@ -356,8 +356,8 @@ pub struct InPlay {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub maker: Option<String>,
-    /// R9534000: `PendingOption.past`, the version of a past card drawn under its card's own id; any other
-    /// past card's is in its id.
+    /// R9534000: the version of a past card drawn under its card's own id, a prompt option's, whose key names
+    /// it; any other past card's is in its id.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub past: Option<String>,
