@@ -38111,7 +38111,7 @@
       "waiting_comment": 8124487064
     },
     "9584": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
       "failures": 0,
       "file_wait": {
@@ -38143,32 +38143,24 @@
         "reason": "planned on opus",
         "trail": "- Bash: {\"command\": \"cat .bot-plan.md 2>/dev/null; grep -rn -i \\\"absent_grace\\\\|start_grace\\\\|disconnect_deadline\\\\|deadlines\\\" crates/shared/src crates/server/src --include=*.rs | head -80; cat spec/rulings\u2026\n- Bash: {\"command\": \"sed -n 640,860p crates/shared/src/host/duel.rs; echo ------; sed -n 1,560p crates/shared/src/host/clock.rs\"}\n- Bash: {\"command\": \"cat crates/server/tests/actor/recovery.rs | head -420; grep -n \\\"^async fn\\\\|^fn\\\\|^ fn\\\\|^ async fn\\\" crates/server/tests/actor/recovery.rs\"}\n- Bash: {\"command\": \"sed -n 690,800p crates/shared/src/host/duel.rs; echo; grep -n \\\"grace\\\" crates/shared/src/host/duel.rs\"}\n- Bash: {\"command\": \"sed -n 405,500p crates/shared/src/host/clock.rs; sed -n 575,640p crates/shared/src/host/clock.rs\"}\n- Bash: {\"command\": \"sed -n 735,965p crates/server/tests/actor/recovery.rs\"}\n- Bash: {\"command\": \"grep -rn \\\"R744\\\" spec docs crates apps/web/src e2e/cypress --include=* | grep -v \\\"^spec/INDEX\\\\|recovery.rs\\\" | cut -c1-420; ls spec/rulings/R9584* spec/pending | head -40; grep -n \\\"g\u2026\n- Bash: {\"command\": \"grep -rn \\\"stored_grace\\\\|storedGrace\\\\|\\\\.clocks\\\\b\\\\|clocks:\\\" crates apps/web/src e2e/cypress --include=*.rs --include=*.ts --include=*.tsx --include=*.js | grep -v \\\"^crates/engine\\\\\u2026\n- Bash: {\"command\": \"sed -n 60,110p crates/shared/src/host/duel.rs; sed -n 215,235p crates/shared/src/host/duel.rs; sed -n 335,385p crates/shared/src/host/duel.rs; sed -n 808,840p crates/shared/src/host/duel\u2026\n- Bash: {\"command\": \"sed -n 1770,1850p crates/shared/tests/duel.rs; grep -n \\\"grace\\\\|r744\\\\|r147\\\" crates/shared/tests/duel.rs crates/shared/tests/clock.rs crates/shared/tests/host_fuzz.rs | cut -c1-200\"}\n- Bash: {\"command\": \"sed -n 440,560p crates/server/src/actor/registry.rs; sed -n 690,790p crates/server/src/actor/registry.rs; grep -n \\\"disconnected_at\\\\|grace_deadline\\\" crates/server/src -r | head -40; gr\u2026\n- Bash: {\"command\": \"sed -n 570,730p crates/shared/tests/host_fuzz.rs; grep -n \\\"grace\\\" -i crates/shared/tests/host_fuzz.rs | head -40; sed -n 340,410p crates/server/tests/actor/bot_seat.rs; sed -n 672,702p\u2026\n- Bash: {\"command\": \"cat spec/pending/9562.md spec/pending/9533.md | cut -c1-900; git log --oneline -5 -- spec/pending; cat spec/rulings/R9413000.md; grep -n \\\"pending\\\\|Adding a ruling\\\" -A3 spec/README.md \u2026\n- Bash: {\"command\": \"sed -n 1,30p spec/09-architecture/9.5-matchmaking-lifecycle.md | grep -n \\\"grace\\\\|R744\\\" | cut -c1-3500; grep -n \\\"disconnect\\\" spec/02*/* spec/01-overview.md | cut -c1-500 | head; sed \u2026\n- Bash: {\"command\": \"grep -n \\\"fragment\\\\|pending\\\" docs/issues-and-patches.md | cut -c1-300 | head -30; grep -n \\\"proven_in\\\" -B2 -A8 crates/tools/src/*.rs crates/tools/src/**/*.rs | grep -v \\\"^--\\\" | grep \u2026\n- Bash: {\"command\": \"sed -n 1705,1750p crates/server/src/actor/match_actor.rs; sed -n 55p docs/implicit-states.md; grep -rn \\\"implicit-states\\\" crates/*/tests crates/tools/src bot/tests apps/web/src --includ\u2026\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-9584/.bot-plan.md\", \"content\": \"## Goal\\n\\nThe issue's \\\"What should happen\\\" (both players get a full window after a restart) is wider than its first\u2026\n- Bash: {\"command\": \"grep -n \\\"^\\\\[\\\\[test\\\\]\\\\]\\\\|^name\\\\|features\\\\|^ts\\\" crates/shared/Cargo.toml crates/server/Cargo.toml | head -20; ls crates/shared/tests crates/server/tests; git status --short; sed -\u2026\n- said: The shared crate builds all its tests into one binary, `shared`, so I'm correcting the plan's test commands.\n- Bash: {\"command\": \"sed -i 's/--test duel r9584000/--test shared r9584000/; s/--test clock`/--test shared clock::`/; s/-p jackioh-shared --test host_fuzz`/-p jackioh-shared --test shared host_fuzz::`/' .bot\u2026\n- Bash: {\"command\": \"grep -rn \\\"host_fuzz\\\" crates/shared/tests/shared.rs crates/shared/Cargo.toml crates/*/tests/*.rs crates/*/Cargo.toml .github/ci/rust-test.toml | head; grep -n -i \\\"grace\\\" crates/server\u2026\n- Bash: {\"command\": \"sed -n 52,60p crates/shared/tests/shared.rs\"}\n- Bash: {\"command\": \"sed -i 's/--test shared host_fuzz::`, which/--test shared host_soak::` (`host_fuzz.rs`), which/' .bot-plan.md; tail -1 .bot-plan.md; git status --short\"}\n- said: Planned."
       },
-      "hold": {
-        "ends": "2026-12-27T18:02:22Z",
-        "lifted": "2026-12-27T16:30:33Z",
-        "owner": "claude-3",
-        "since": "2026-12-27T16:02:22Z",
-        "until": "2026-12-27T16:30:00Z",
-        "why": "it refused a call"
-      },
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
-      "owner": "claude-3",
-      "owner_since": "2026-12-27T11:59:46Z",
-      "owner_why": "it plans it",
+      "live": "building",
+      "owner": "claude-6",
+      "owner_since": "2026-12-27T17:01:25Z",
+      "owner_why": "handed off from `claude-3`: `claude-3` is busy: its lanes are all taken",
       "pending_request": false,
       "planned_at": "2026-12-27T12:04:24Z",
       "planned_by": "`claude-3` (claude, `opus`, strong)",
       "planned_by_id": "claude-3",
       "planned_model": "opus",
       "planned_tier": "strong",
-      "provider": "claude-3",
+      "provider": "claude-6",
       "queued_at": "2026-12-27T10:17:46Z",
       "requested_by": "jgoetzmann",
-      "run_id": "52105194108",
+      "run_id": "pending:3285c181-1798390841",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-27T11:59:46Z",
+      "started_at": "2026-12-27T17:01:25Z",
       "stop_requested": false,
       "taken_asks": [],
       "waiting_comment": 8124489011
@@ -40969,9 +40961,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-27T16:54:39Z",
+    "at": "2026-12-27T17:01:25Z",
     "url": "",
-    "what": "build #9583 on claude-8"
+    "what": "build #9584 on claude-6"
   },
   "last_sweep": {
     "at": "2026-12-27T16:55:11Z",
