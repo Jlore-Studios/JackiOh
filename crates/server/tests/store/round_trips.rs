@@ -84,6 +84,8 @@ impl Proxy {
                     let Ok(server) = TcpStream::connect(&target).await else {
                         return;
                     };
+                    // The proxy writes a message in parts: with Nagle's delay each trip would cost 40 ms.
+                    let _ = (client.set_nodelay(true), server.set_nodelay(true));
                     let (mut client_read, mut client_write) = client.into_split();
                     let (mut server_read, mut server_write) = server.into_split();
                     let upstream = tokio::spawn(async move {
@@ -555,8 +557,8 @@ async fn pins_the_notifications_read() {
     admin.close().await;
 }
 
-/// #9414: `GET /api/social` with one open challenge to the caller, 19 before.
-const SOCIAL_ROUND_TRIPS: usize = 17;
+/// `GET /api/social` with one open challenge to the caller, 19 before #9414 and 17 before #9532.
+const SOCIAL_ROUND_TRIPS: usize = 16;
 
 #[tokio::test]
 async fn pins_the_social_read_with_an_open_challenge() {
@@ -593,6 +595,33 @@ async fn pins_the_social_read_with_an_open_challenge() {
     assert_eq!(body["incoming"].as_array().map(Vec::len), Some(1), "{body}");
     settle(&pool).await;
     assert_eq!(proxy.ready() - ready, SOCIAL_ROUND_TRIPS);
+    pool.close().await;
+    admin.close().await;
+}
+
+/// #9532: `GET /api/social` with no unread message and no open challenge, 16 before.
+const QUIET_SOCIAL_ROUND_TRIPS: usize = 14;
+
+#[tokio::test]
+async fn pins_the_social_read_of_a_quiet_account() {
+    let Some(url) = database_url() else { return };
+    let admin = admin(&url).await;
+    let proxy = Proxy::start(&url).await;
+    let pool = store_pool(&proxy, &url);
+    let app = app_over(&pool).await;
+    let (_, token) = active_user(&admin, &app).await;
+
+    // The first request opens the connection and prepares the statements.
+    assert_eq!(get(&app, "/api/social", &token).await.0, 200);
+    settle(&pool).await;
+    let ready = proxy.ready();
+    let (status, body) = get(&app, "/api/social", &token).await;
+    assert_eq!(status, 200, "{body}");
+    assert_eq!(body["incoming"], serde_json::json!([]), "{body}");
+    assert_eq!(body["outgoing"], serde_json::json!([]), "{body}");
+    assert_eq!(body["unread"], serde_json::json!({}), "{body}");
+    settle(&pool).await;
+    assert_eq!(proxy.ready() - ready, QUIET_SOCIAL_ROUND_TRIPS);
     pool.close().await;
     admin.close().await;
 }
@@ -925,8 +954,8 @@ async fn r8852000_pins_a_daily_read_and_a_daily_move() {
 /// transaction.
 const CHAT_SEND_ROUND_TRIPS: usize = 11;
 
-/// The same with the friend's tab open, the `social` read behind the answer included.
-const CHAT_SEND_TOLD_ROUND_TRIPS: usize = 23;
+/// The same with the friend's tab open, the `social` read behind the answer included. 23 before #9532.
+const CHAT_SEND_TOLD_ROUND_TRIPS: usize = 22;
 
 /// Those before the answer, the tab open or not: 10, and the ping a returned connection takes, on either
 /// side. 22 with the tab open before R9530000, which read the friend's `social` frame before answering.
@@ -1104,6 +1133,102 @@ async fn pins_a_pack_buy_whatever_its_count() {
         costs.push(proxy.ready() - ready);
     }
     assert_eq!(costs[2..], [PACK_BUY_ROUND_TRIPS; 3], "buys of 1, 2 and {PACKS_BUY_MAX} packs");
+    pool.close().await;
+    admin.close().await;
+}
+
+/// #9579: a ranked match's result, saved through `record_result`: the season, the two players' locks, the
+/// ladder's cut and its counts, both ratings and season rows, the result, both payouts and the match's end. 90
+/// before #9579, which read the whole ladder under one lock for the site; the counts are one of the two more.
+const RANKED_RESULT_ROUND_TRIPS: usize = 92;
+
+/// The placed rows a larger ladder has.
+const LARGER_LADDER_ROWS: usize = 40;
+
+#[tokio::test]
+async fn pins_a_ranked_result() {
+    use jackioh_engine::{GameOverReason, PlayerId, Winner};
+    use jackioh_server::actor::contracts::{RecordResultInput, TerminalOutcome};
+    use jackioh_server::api::ranked::{SeasonDeps, build_season_id, open_season};
+    use jackioh_server::api::results::record_result;
+    use jackioh_server::db::store::{MatchRow, MatchSeat};
+    use jackioh_server::ranked::ladder::fresh_rank;
+
+    let Some(url) = database_url() else { return };
+    let admin = admin(&url).await;
+    let proxy = Proxy::start(&url).await;
+    let pool = store_pool(&proxy, &url);
+    let app = app_over(&pool).await;
+    open_season(&app).await.expect("the season opens");
+
+    let decks = super::real_decks();
+    // The first result prepares the statements. Each pair is new, so every payout is a first game's.
+    let mut costs = Vec::new();
+    for ladder_rows in [0, 0, LARGER_LADDER_ROWS] {
+        for _ in 0..ladder_rows {
+            let (profile_id, _) = active_user(&admin, &app).await;
+            let mut rank = fresh_rank(&build_season_id(&SeasonDeps::current()), &profile_id, 0);
+            rank.games = 10;
+            rank.ladder = Some(10);
+            let mut tx = app.db.begin(None).await.expect("a transaction");
+            tx.ranked_put_rank(&rank).await.expect("a season row");
+            tx.commit().await.expect("commit");
+        }
+        // Seated in id order, the order of their locks: each change of subject is a round trip.
+        let (one, _) = active_user(&admin, &app).await;
+        let (two, _) = active_user(&admin, &app).await;
+        let (one, two) = if one < two { (one, two) } else { (two, one) };
+        let now = jackioh_server::app::now_ms();
+        let row: MatchRow = serde_json::from_value(serde_json::json!({
+            "id": uuid::Uuid::new_v4().to_string(),
+            "seed": "seed-1",
+            "players": [one, two],
+            "decks": [decks.0, decks.1],
+            "catalogVersion": app.catalog.version,
+            "ranked": true,
+            "status": "live",
+            "createdAt": now,
+            "finishedAt": null,
+            "clocks": {
+                "turnDeadline": null,
+                "promptDeadline": null,
+                "graceDeadline": {"p1": null, "p2": null},
+                "ceilingAt": now,
+            },
+        }))
+        .expect("a match row");
+        let mut tx = app.db.begin(None).await.expect("a transaction");
+        tx.matches_create(&row).await.expect("a match");
+        for profile_id in [&one, &two] {
+            // No quest arrives, so none adds a write.
+            tx.economy_quests_set_next_due(profile_id, Some(now + MS_PER_DAY)).await.expect("no quest");
+        }
+        tx.commit().await.expect("commit");
+        let seat = |profile_id: &str, player: PlayerId| MatchSeat {
+            profile_id: profile_id.to_string(),
+            player,
+            deck: Vec::new(),
+            portrait: None,
+            deck_slots: None,
+        };
+        let input = RecordResultInput {
+            match_id: row.id.clone(),
+            seats: (seat(&one, PlayerId::P1), seat(&two, PlayerId::P2)),
+            outcome: TerminalOutcome { winner: Winner::P1, reason: GameOverReason::Concede },
+            turns: 7,
+            at: now,
+            last_boards: None,
+            final_hash: None,
+            conduct: Vec::new(),
+        };
+        settle(&pool).await;
+        let ready = proxy.ready();
+        let saved = record_result(&app, input).await.expect("the result saves");
+        settle(&pool).await;
+        assert!(saved.rating_after.0 > saved.rating_before.0, "premise: the result is rated");
+        costs.push(proxy.ready() - ready);
+    }
+    assert_eq!(costs[1..], [RANKED_RESULT_ROUND_TRIPS; 2], "an empty ladder and one of {LARGER_LADDER_ROWS}");
     pool.close().await;
     admin.close().await;
 }

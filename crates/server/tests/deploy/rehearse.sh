@@ -36,27 +36,24 @@
 #      older deploy would be, must still serve .env.example's version, warn naming the stale value,
 #      and leave the database stamped with that version, never the stale one.
 #
-# CI splits the rehearsal so every job finishes under its five-minute budget (#1556): one job
-# per Dockerfile stage, then the image, then one boot shard per database shape.
+# CI splits the rehearsal in two, so each job finishes under eight minutes (#1556, #9544): the
+# Dockerfile up to its `crates` stage, then the image and its boots.
 # REHEARSAL_STAGE=deps stops after building the Dockerfile's `deps` stage (the image's
 # dependencies, `cargo chef cook`), REHEARSAL_STAGE=game after its `game` stage (the engine, the
 # cards, the AI and the shared logic, compiled on them) and REHEARSAL_STAGE=crates after its `crates` stage (the
 # server's library, compiled on those), with the cache flags below: no database, no image, no boot.
-# REHEARSAL_DEPS_ONLY=1 is REHEARSAL_STAGE=deps. CI builds each stage in a job of its own before the
-# rehearsal (#653, #1223, #2013: db-deploy-deps, db-deploy-game, then db-deploy-crates), so a change
-# to a manifest or Cargo.lock, which recompiles every dependency, is paid in the first, the engine,
-# the cards, the AI and the shared logic in the second, the server's library in the third, and the rehearsal's own
-# build compiles only the server's binary and its thin-LTO link.
+# REHEARSAL_DEPS_ONLY=1 is REHEARSAL_STAGE=deps. CI's db-deploy-crates builds the `crates` stage, so
+# db-deploy-boot's build compiles only the server's binary and its thin-LTO link.
 # REHEARSAL_STAGE=image builds the whole image exactly as the rehearsal below does (`-t` the image,
 # the same cache flags, `--load` under buildx) and, when REHEARSAL_SAVE_IMAGE is set, saves it with
-# `docker save` to that path, then stops: no database, no container, no boot (CI's db-deploy-image,
-# which uploads the tarball as an artifact). REHEARSAL_LOAD_IMAGE loads such a tarball with
+# `docker save` to that path, then stops: no database, no container, no boot (CI's db-deploy-boot
+# starts so, and uploads the tarball as an artifact once it has booted). REHEARSAL_LOAD_IMAGE loads such a tarball with
 # `docker load` instead of building, then runs the boots below unchanged; REHEARSAL_BOOT selects
 # which: `migrate` runs the first two boots on one database (the reseed, then the nothing-to-migrate
 # check, which only holds on the migrated database), `stale` runs only the stale-CATALOG_VERSION boot
 # on a fresh database, and an empty REHEARSAL_BOOT (or `all`) runs all three in order on one database,
 # which is what the daily full rehearsal and local runs keep doing (CI's db-deploy-boot runs
-# `migrate` and then `stale`, one REHEARSAL_BOOT value per step, on the downloaded tarball).
+# `migrate` and then `stale`, one REHEARSAL_BOOT value per step, on the saved tarball).
 # REHEARSAL_STAGE cannot be combined with REHEARSAL_BOOT, REHEARSAL_SAVE_IMAGE cannot be combined
 # with REHEARSAL_LOAD_IMAGE, and neither image flag applies to the deps, game or crates stages
 # (those builds tag no image).

@@ -190,6 +190,9 @@ download.
 - **An alert the run may not read** (403, 404) goes to people too; any other failure to read it sends the item
   back to the queue.
 
+An alert in test code files no issue: GitHub's own classification, or `rust_test_code` for Rust, whose tests
+sit beside the code. It stays under Security -> Code scanning until a person dismisses it.
+
 An issue that lists more than one alert (over `CAP` in a scan) is `human`. Squishy's `work` job has no such
 token, so do not queue one for it. An alert in a `forbidden_paths` file is people's, as any change there is.
 
@@ -949,7 +952,7 @@ alone counted 51.
   `gate` job after it carries it in its name, `runner gate (N jobs)` (`cigate.GateJob`,
   `cigate.Sizes`). The count takes the sharded jobs' matrices from the same files the `matrix` step
   reads, whatever lines it is handed. A run whose `gate` job was skipped has only bot selftest to do
-  (`SelftestJobs`, 1). A run with no such job yet counts by its kind: CI's `FullJobs` (45, a pull
+  (`SelftestJobs`, 1). A run with no such job yet counts by its kind: CI's `FullJobs` (43, a pull
   request's full run, which `bot/tests/test_ci_matrix.py` holds to the count), a merge-queue
   build's `QueueJobs` (17), a super run's `SuperJobs` (20), a deploy's `DeployJobs` (2).
 - **What a CI or CD run going holds** (`cigate.Holds`): its jobs on a hosted runner or queued for

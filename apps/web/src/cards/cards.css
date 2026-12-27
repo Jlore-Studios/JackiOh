@@ -2293,6 +2293,66 @@
   text-shadow: var(--cf-name-split, var(--cf-outline));
 }
 
+/* R9534000: a past version's name and its version ("Grog [v0.6.7b]", CardName.tsx), in whichever plate the face has. On
+   a full face they share the ribbon's one line; on a small one the version takes a line of its own under the name.
+   Both count toward the fit, so the plate's font shrinks for them together; past that (`data-clamped`) only the name
+   is cut, so the version always reads whole. */
+.cf .card-name-stack {
+  display: flex;
+  justify-content: safe center;
+  gap: 0.28em;
+  max-width: 100%;
+}
+
+.cf .card-name-own,
+.cf .card-name-version {
+  flex: none;
+}
+
+.cf .card-name-version {
+  white-space: nowrap;
+}
+
+.cf .card-name[data-clamped="true"] .card-name-own {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.cf[data-layout="minion"] .card-name-stack,
+.cf[data-layout="compact"] .card-name-hover .card-name-stack,
+.cf[data-layout="compact"][data-full-art="true"] .card-name-stack {
+  flex-direction: column;
+  gap: 0;
+  text-align: center;
+}
+
+/* A board Unit's plate is one line tall, so a past version's is two, growing up from the gems over the art. */
+.cf[data-layout="minion"][data-card-type] .card-name.card-name:has(> .card-name-stack) {
+  height: calc(var(--mf-plate) * 1.7);
+  line-height: calc(var(--mf-plate) * 0.85);
+}
+
+@container cardface (max-height: 149px) {
+  .cf:not([data-layout="minion"]) .card-name-stack {
+    flex-direction: column;
+    gap: 0;
+    text-align: center;
+  }
+
+  /* The fit's pixel of slack may stand past the plate, over the panel, rather than clip the version's foot. */
+  .cf:not([data-layout="minion"]) .card-name:not([data-clamped="true"]):has(> .card-name-stack) {
+    overflow: visible;
+  }
+
+  .cf:not([data-layout="minion"]) .card-name[data-clamped="true"] .card-name-own {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+  }
+}
+
 /* R243's Vanilla marker: a plain paper stamp at the portrait's top right, clear of the cost gem and
    the keyword column on the left, legible at the same floor as a keyword chip. */
 .cf .cf-vanilla {

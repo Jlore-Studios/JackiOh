@@ -1214,7 +1214,7 @@ export function onControl(legal: readonly ActionBody[], control: BoardControl): 
 /** The `<pick>:` prefixes the engine puts on an option key (`crates/engine/src/effects/choose.rs`). */
 const KEY_PREFIXES = ["instance:", "hero:", "zone:", "mode:", "craft:"] as const;
 
-function withoutPickPrefix(key: string): string {
+export function withoutPickPrefix(key: string): string {
   for (const prefix of KEY_PREFIXES) if (key.startsWith(prefix)) return key.slice(prefix.length);
   return key;
 }
