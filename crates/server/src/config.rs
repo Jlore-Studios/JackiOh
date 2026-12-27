@@ -657,7 +657,8 @@ pub const USERNAME_DEFAULT_BASE: &str = "Player";
 
 // ---- Username sign-in (SPEC §9.4, R1443); route `username_sign_in` in `src/api/auth.rs` ----
 
-/// R1443: how many username sign-ins one address may try in a window, and, counted apart, at one username.
+/// R1443: in a window, how many refused username sign-ins one address may make, and, counted apart, how
+/// many sign-ins, right or wrong, one username may be tried with.
 pub const USERNAME_SIGN_IN_ATTEMPTS_PER_WINDOW: usize = 10;
 /// R1443: the window `USERNAME_SIGN_IN_ATTEMPTS_PER_WINDOW` counts in (5 minutes).
 pub const USERNAME_SIGN_IN_WINDOW_SECONDS: i64 = 300;

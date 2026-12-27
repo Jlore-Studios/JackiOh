@@ -49,7 +49,7 @@ pub struct App {
     /// Each route's run of internal errors (`api.route.failing`).
     pub route_health: api::http::RouteHealth,
     /// R1443: username sign-ins, per address and per username.
-    pub sign_in_limiter: api::http::RateLimiter,
+    pub sign_in_limiter: api::sign_in_limits::SignInLimits,
     /// R4008000: wrong room, co-op and lobby codes, per account and address.
     pub code_guesses: api::guesses::CodeGuesses,
     /// The shipped catalog, version and deployed commit; `Arc` so test apps share one parsed copy (#8780).
@@ -1807,10 +1807,7 @@ pub async fn build(env: Env) -> anyhow::Result<Arc<App>> {
         ),
         known_profiles: api::http::KnownProfiles::default(),
         route_health: api::http::RouteHealth::default(),
-        sign_in_limiter: api::http::create_rate_limiter(
-            crate::config::USERNAME_SIGN_IN_ATTEMPTS_PER_WINDOW,
-            crate::config::USERNAME_SIGN_IN_WINDOW_MS,
-        ),
+        sign_in_limiter: api::sign_in_limits::SignInLimits::default(),
         code_guesses: api::guesses::CodeGuesses::default(),
         catalog,
         redemption_pause: Mutex::new(api::codes::create_pause_state()),
