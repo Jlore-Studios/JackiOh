@@ -338,7 +338,7 @@ colours and descriptions. Squishy uses `squishy:*` for `bot:*`.
 | `bot:stuck` | beside `bot:blocked`: a hard build or revision used every round (`max_review_cycles`, 10) unapproved; its comment explains round by round (`go/internal/failures/`). Read it before a retry; an approval removes it |
 | `bot:pr-open` | the issue has an open bot pull request |
 | `bot:pr` | a pull request the bot opened |
-| `bot:suggestion` | a proposed improvement at its class's priority ([One night](#one-night-step-by-step), step 1). The judge decides it on opening: approved goes ahead at `priority:low` (`wait_hours` 0) without this label; rejected closes as not planned. With `suggestions.auto_approve.votes` on, people vote ([Suggestions that approve themselves](#suggestions-that-approve-themselves)) |
+| `bot:suggestion` | a proposed improvement, opened with no priority ([One night](#one-night-step-by-step), step 1). The judge decides it on opening: approved goes ahead at `priority:low` (`wait_hours` 0) without this label; rejected closes as not planned. With `suggestions.auto_approve.votes` on, people vote ([Suggestions that approve themselves](#suggestions-that-approve-themselves)) |
 | `origin: suggestion` | a suggestion the judge approved (#8575): it goes on as the judge approves it (as it opens, or when a later survey judges it again) and stays once `bot:suggestion` comes off, and the pull request built from it carries it from the issue (`deliver.Carried`). A rejected one never gets it |
 | `tracking` | a tracker or status issue: the bot comments, never queues, plans, builds or splits it ([above](#priority-and-human)) |
 | `difficulty:medium`, `difficulty:hard` | the weakest tier that may plan, build and approve it. Set by a person or the planner ([how hard it is](#how-hard-it-is)); three own failures escalate the item and leave it as it is ([below](#rating-strikes-and-escalation)). None, or a stale `easy`, is medium; the hardest of several counts |
@@ -1448,10 +1448,9 @@ loop is gone everything works as below (rule 13). Plans are pruned after a week
    ([Suggestions that approve themselves](#suggestions-that-approve-themselves)). The survey
    (`prompts/suggest.md`) and its judge (`prompts/judge.md`) share one rubric, `prompts/rubric.md`,
    which each takes as `$rubric`. Each suggestion has one class (`fuzz`, `checks`, `telemetry`,
-   `refactor`, `ai`, `fairness`, `security`, `data`, `polish`, `feature`), and
-   `suggestions.priorities` in `.harness/config.json` maps it to a `priority:*` label: `data` high,
-   `security` and `polish` medium, the internal classes low. A `feature`, an unknown class or none
-   opens with no priority; the footer names the class and label.
+   `refactor`, `ai`, `fairness`, `security`, `data`, `polish`, `feature`), which the footer names. A
+   class sets no priority (#9620): a suggestion opens with none, and the judge's approval puts it at
+   `priority:low`.
 
    Once a day it prunes the state file: an item's record goes 7 days after its thread closed, a
    closed thread's bulky parts at once (`plan.Prune`; the Contents API stops returning a file past 1
