@@ -2624,9 +2624,8 @@
 /* R9659001: the attacks left, on the attack gem's gold so it is never taken for Durability, edged so it reads over any
    art; none left, it greys. */
 :is(.cf, .field-badges) .board-mark[data-mark="attacks"] {
-  border-radius: 0.2em;
+  outline: 1px solid var(--pal-slate-900);
   background: var(--pal-gold-400);
-  box-shadow: 0 0 0 1px var(--pal-slate-900);
   color: var(--pal-slate-900);
   font-size: 1.15em;
 }
