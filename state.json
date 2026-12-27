@@ -33992,26 +33992,22 @@
       "failures": 0,
       "file_wait": {
         "behind": [
+          9504,
           9503,
-          9497,
           9490,
           9484,
-          9475,
-          9461
+          9475
         ],
-        "building": [
-          9461
-        ],
+        "building": [],
         "ends": "2026-12-27T04:14:21Z",
         "paths": [
+          "e2e/README.md",
           "crates/wasm/core/src/lib.rs",
           "crates/wasm/README.md",
           "apps/web/src/wasm/index.ts",
-          "spec/09-architecture/9.9-practice-ai.md",
           "crates/run/README.md",
           "apps/web/src/i18n/zh-CN.json",
-          "crates/run/src/config.rs",
-          "e2e/README.md"
+          "crates/run/src/config.rs"
         ],
         "since": "2026-12-27T02:14:21Z"
       },
