@@ -35,14 +35,16 @@ func (b *lockedBuffer) bytes() []byte {
 }
 
 // run is subprocess.run(args, cwd=cwd, env=env, capture_output=True, timeout=timeout) on POSIX:
-// both pipes are read to their end within the timeout. When it strikes first, the process alone is
-// killed (SIGKILL) and reaped, and the output read until then is what is left. The child inherits
-// stdin. A process that cannot start raises the OSError.
+// both pipes are read to their end within the timeout. When it strikes first, the process is killed
+// (SIGKILL) with its whole group and reaped, and the output read until then is what is left: killed
+// alone, as subprocess.run does it, a gate's shell left its cargo and rustc running beside the next
+// gate. The child inherits stdin. A process that cannot start raises the OSError.
 func run(args []string, cwd string, env map[string]string, timeout time.Duration) completed {
 	cmd := exec.Command(args[0], args[1:]...)
 	cmd.Dir = cwd
 	cmd.Env = envList(env)
 	cmd.Stdin = os.Stdin
+	cmd.SysProcAttr = &syscall.SysProcAttr{Setpgid: true}
 	outR, outW, err := os.Pipe()
 	if err != nil {
 		panic(err)
@@ -97,7 +99,7 @@ func run(args []string, cwd string, env map[string]string, timeout time.Duration
 		timedOut = true
 	}
 	if timedOut {
-		cmd.Process.Kill()
+		syscall.Kill(-cmd.Process.Pid, syscall.SIGKILL)
 		<-exited
 		outR.Close()
 		errR.Close()

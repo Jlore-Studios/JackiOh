@@ -6,7 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { AssaultFile, AssaultRecord } from "@jackioh/run";
 
 import { ASSAULT_ATTEMPT_KEY, ASSAULT_HELD_KEY, ASSAULT_RECORDS_KEY } from "./config.ts";
-import { __resetAssaultForTests, useAssault, type Assault } from "./store.ts";
+import { __resetAssaultForTests, useAssault, type Assault, type AssaultLooks } from "./store.ts";
 import { CONSTANTS, DAY, RECORD, bindingFixtures, resetBindings, setupOf } from "./test/fixtures.ts";
 
 vi.mock("../wasm/index.ts", async (importOriginal) => ({
@@ -489,4 +489,94 @@ it("another tab's start, action or hold reloads this tab, and a held report is a
   const folds = bindingFixtures.assaultFold.mock.calls.length;
   act(() => { window.dispatchEvent(new StorageEvent("storage", { key: "jackioh.something-else" })); });
   expect(bindingFixtures.assaultFold.mock.calls.length).toBe(folds);
+});
+
+describe("R9486000 a saved deck's looks stay with its attempt", () => {
+  const LOOKS: AssaultLooks = {
+    portrait: "gary",
+    cosmetics: { table: "table-neon-grid", field: null, cardBack: "card-back-gold" },
+  };
+  const saved = { date: DAY.date, deck: ["core-001"], source: "saved" as const, startLevel: 1, looks: LOOKS };
+  const dayDeck = { date: DAY.date, deck: ["core-001"], source: "dayDeck" as const, startLevel: 1 };
+
+  const kept = (): { looks?: unknown } =>
+    JSON.parse(window.localStorage.getItem(ASSAULT_ATTEMPT_KEY) ?? "null") as { looks?: unknown };
+
+  it("R9486000 a saved deck's looks last through an action, a reload, a held report and Try again", () => {
+    const assault = mount();
+    expect(assault.current.looks).toBeNull();
+    expect(press(() => assault.current.start(saved))).toBeNull();
+    expect(assault.current.looks).toEqual(LOOKS);
+    expect(kept().looks).toEqual(LOOKS);
+
+    expect(press(() => assault.current.act({ kind: "fight" }))).toBeNull();
+    expect(kept().looks).toEqual(LOOKS);
+
+    const again = reload();
+    expect(again.current.looks).toEqual(LOOKS);
+
+    // R4733000: a held won report applies on load, and its write keeps them.
+    press(() => again.current.hold({ kind: "fightOver", won: true, turns: 7 }));
+    const applied = reload();
+    expect(applied.current.state?.level).toBe(2);
+    expect(applied.current.looks).toEqual(LOOKS);
+    expect(kept().looks).toEqual(LOOKS);
+
+    // A lost attempt keeps none on the device, and another tab's write does not take them from this one.
+    expect(press(() => applied.current.act({ kind: "fight" }))).toBeNull();
+    expect(press(() => applied.current.act({ kind: "fightOver", won: false, turns: 3 }))).toBeNull();
+    expect(applied.current.state?.phase).toBe("lost");
+    press(() => window.dispatchEvent(new StorageEvent("storage", { key: ASSAULT_RECORDS_KEY })));
+    expect(applied.current.looks).toEqual(LOOKS);
+    expect(press(() => applied.current.tryAgain())).toBeNull();
+    expect(applied.current.state?.phase).toBe("briefing");
+    expect(applied.current.looks).toEqual(LOOKS);
+    expect(kept().looks).toEqual(LOOKS);
+  });
+
+  it("R9486000 a day-deck attempt after a saved one has no looks", () => {
+    const assault = mount();
+    expect(press(() => assault.current.start(saved))).toBeNull();
+    expect(press(() => assault.current.act({ kind: "abandon" }))).toBeNull();
+    // Straight over the finished attempt, and again after leaving its result.
+    expect(press(() => assault.current.start(dayDeck))).toBeNull();
+    expect(assault.current.looks).toBeNull();
+    expect(kept()).not.toHaveProperty("looks");
+
+    expect(press(() => assault.current.act({ kind: "abandon" }))).toBeNull();
+    press(() => assault.current.dismiss());
+    expect(assault.current.looks).toBeNull();
+    expect(press(() => assault.current.start(saved))).toBeNull();
+    expect(press(() => assault.current.act({ kind: "abandon" }))).toBeNull();
+    press(() => assault.current.dismiss());
+    expect(assault.current.looks).toBeNull();
+  });
+
+  it("R9486000 an attempt kept with no looks, or damaged ones, still loads and plays on", () => {
+    const file: AssaultFile = { version: "test-catalog", setup: setupOf({ source: "saved" }), record: RECORD, actions: [] };
+    const damaged: unknown[] = [
+      undefined,
+      null,
+      "gary",
+      { portrait: 5, cosmetics: null },
+      { portrait: null },
+      { portrait: null, cosmetics: "table-neon-grid" },
+      { portrait: null, cosmetics: { table: 1, field: null, cardBack: null } },
+      { portrait: null, cosmetics: { table: null, field: null } },
+    ];
+    for (const looks of damaged) {
+      cleanup();
+      __resetAssaultForTests();
+      window.localStorage.clear();
+      window.localStorage.setItem(ASSAULT_ATTEMPT_KEY, JSON.stringify({ v: 1, file, looks }));
+
+      const assault = mount();
+
+      expect(assault.current.state?.phase, JSON.stringify(looks)).toBe("briefing");
+      expect(assault.current.looks, JSON.stringify(looks)).toBeNull();
+      expect(press(() => assault.current.act({ kind: "fight" }))).toBeNull();
+      expect(assault.current.state?.phase).toBe("fight");
+      expect(kept()).not.toHaveProperty("looks");
+    }
+  });
 });

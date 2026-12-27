@@ -123,6 +123,18 @@ pub fn cheap_field() -> CardDef {
     def(18506, "cheap-field", "Field Spell", 1, json!([]))
 }
 
+/// R9456000: (1), or (4) Embiggened.
+pub fn cheap_embiggen() -> CardDef {
+    unit_with(
+        18550,
+        "cheap-embiggen",
+        1,
+        (1, 1),
+        json!([]),
+        json!({ "cost": { "base": 1, "embiggen": 4 } }),
+    )
+}
+
 pub fn cheap_trap() -> CardDef {
     def(18507, "cheap-trap", "Trap", 1, json!([]))
 }
@@ -250,6 +262,7 @@ pub static COC_DEFS: LazyLock<Vec<CardDef>> = LazyLock::new(|| {
         cheap(),
         dear(),
         cheap_field(),
+        cheap_embiggen(),
         cheap_trap(),
         human(),
         crier(),
@@ -352,6 +365,7 @@ pub static COC_SCRIPTS: LazyLock<IndexMap<String, CardScripts>> = LazyLock::new(
         cheap(),
         dear(),
         cheap_field(),
+        cheap_embiggen(),
         cheap_trap(),
         human(),
         token(),

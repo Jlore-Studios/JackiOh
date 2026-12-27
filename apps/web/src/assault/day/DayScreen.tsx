@@ -169,6 +169,7 @@ export function DayScreen({ assault, saved, onResume, refusalLine }: DayScreenPr
                     deck: choice.cards,
                     source: choice.source,
                     startLevel,
+                    ...(choice.looks === undefined ? {} : { looks: choice.looks }),
                   });
                   setRefusal(refused === null ? null : { line: refused, given: null });
                 }}

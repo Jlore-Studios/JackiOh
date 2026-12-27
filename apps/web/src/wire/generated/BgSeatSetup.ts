@@ -7,4 +7,8 @@ export type BgSeatSetup = { name: string,
 /**
  * A bot's strength, 1 to `BG_BOT_NOISE`'s length; absent for a person.
  */
-bot?: number, };
+bot?: number, 
+/**
+ * R9258002: whether the table is told a bot was dealt this seat. A custom lobby's alone: never a ranked one's (BG1).
+ */
+saysBot?: boolean, };

@@ -12,7 +12,7 @@ use jackioh_engine::skirmish::{
     start_side, thaw, unit_targets,
 };
 use jackioh_engine::state::{GameState, StarshipPieceRecord, find_instance};
-use jackioh_engine::view_for::view_for;
+use jackioh_engine::view_for::{view_for, viewed_of_newest};
 use jackioh_engine::wire::{
     AttackHealth, Counters, Keyword, PLAYER_IDS, PerPlayer, PlayerId, ReplayStep, Row, Tag, Winner, Zone,
     opponent_of,
@@ -201,6 +201,9 @@ pub struct CombatResult {
 #[serde(rename_all = "camelCase")]
 pub struct CombatReplay {
     pub steps: Vec<ReplayStep>,
+    /// By step, how many of its view's events, the newest, are its own: the ones before them are the last step's,
+    /// and two steps' may read the same (R9261000).
+    pub fresh: Vec<usize>,
     pub result: CombatResult,
 }
 
@@ -212,14 +215,17 @@ pub fn run_combat(input: &CombatInput) -> Result<CombatResult, String> {
 /// `run_combat` with the board `seat` sees after each step.
 pub fn replay_combat(input: &CombatInput, seat: PlayerId) -> Result<CombatReplay, String> {
     let mut steps: Vec<ReplayStep> = Vec::new();
+    let mut fresh: Vec<usize> = Vec::new();
     let result = watch_combat(input, &mut |state| {
+        let own = state.applied.last().map_or(0, |step| step.events.len());
+        fresh.push(viewed_of_newest(state, seat, own));
         steps.push(ReplayStep {
             step: steps.len(),
             turn: state.turn,
             view: view_for(state, seat),
         });
     })?;
-    Ok(CombatReplay { steps, result })
+    Ok(CombatReplay { steps, fresh, result })
 }
 
 fn setup_of(warband: &Warband) -> SideSetup {

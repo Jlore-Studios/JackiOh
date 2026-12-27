@@ -1,5 +1,6 @@
 //! SPEC §8.17 PB #15 Copycat Construct (R8363000, R8364003).
 //! The turn's plays are read by id, newest first, so one that died is still found where it lies.
+//! R9023000: in hand, the Unit it would copy, on the face it would take.
 
 use jackioh_engine::prelude::*;
 
@@ -90,5 +91,29 @@ mod tests {
         s.play(ID, json!({}));
         let copy = s.unit_at(P1, 2);
         assert_eq!((copy.def_id.as_str(), copy.radiant), (LEVER, true));
+    }
+
+    #[test]
+    fn r9023000_in_hand_it_names_the_unit_it_then_becomes() {
+        let label = "the last Unit you played this turn";
+        for radiant in [false, true] {
+            for face in [false, true] {
+                let mut s = board(radiant, card_spec(LEVER, face));
+                assert_eq!(braced_in_hand(&s, P1, ID), format!("{label} {{—}}"));
+                s.play(LEVER, json!({}));
+                s.play(KEY, json!({}));
+                let printed = if radiant || face { "Radiant " } else { "" };
+                let named = format!("{label} {{{printed}{}}}", card_def(LEVER).name);
+                assert_eq!(braced_in_hand(&s, P1, ID), named);
+                let held = s.hand(P1).into_iter().find(|card| card.def_id == ID).expect("in hand");
+                assert_eq!(braced(&s, P2, &held.id), "", "the opponent reads nothing");
+                s.play(ID, json!({}));
+                let copy = s.unit_at(P1, 2);
+                assert_eq!((copy.def_id.as_str(), copy.radiant), (LEVER, radiant || face));
+            }
+            let mut s = board(radiant, card_spec(LEVER, false));
+            s.play(ID, json!({}));
+            assert_eq!(braced(&s, P1, ID), "", "its Cry has run");
+        }
     }
 }

@@ -62,8 +62,8 @@ pub use content::{
 pub use lobby::{bg_all_ready, bg_create, bg_fold, bg_step};
 pub use saved::{bg_content_version, bg_knows, bg_resumes};
 pub use view::{
-    BgCardView, BgConstants, BgFindView, BgOfferView, BgOwnView, BgRivalView, BgShopView, BgView,
-    bg_constants, bg_shop_seconds, bg_view,
+    BgCardView, BgConstants, BgFightView, BgFindView, BgFinish, BgFinishCard, BgOfferView, BgOwnView,
+    BgRivalView, BgShopView, BgView, bg_constants, bg_shop_seconds, bg_view,
 };
 
 /// One seat as the host deals it.
@@ -80,6 +80,31 @@ pub struct BgSeatSetup {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub bot: Option<usize>,
+    /// R9258002: whether the table is told a bot was dealt this seat. A custom lobby's alone: never a ranked one's (BG1).
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    #[cfg_attr(feature = "ts", ts(as = "Option<bool>", optional))]
+    pub says_bot: bool,
+}
+
+/// BG13: how long a lobby's shops last, against the usual time (R9258001).
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(
+    feature = "ts",
+    derive(ts_rs::TS),
+    ts(export, export_to = "../../../apps/web/src/wire/generated/")
+)]
+#[serde(rename_all = "camelCase")]
+pub enum BgPace {
+    Slow,
+    #[default]
+    Normal,
+    Fast,
+}
+
+impl BgPace {
+    fn is_normal(&self) -> bool {
+        *self == BgPace::Normal
+    }
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
@@ -92,6 +117,9 @@ pub struct BgSeatSetup {
 pub struct BgSetup {
     pub seed: String,
     pub seats: Vec<BgSeatSetup>,
+    #[serde(default, skip_serializing_if = "BgPace::is_normal")]
+    #[cfg_attr(feature = "ts", ts(as = "Option<BgPace>", optional))]
+    pub pace: BgPace,
 }
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -355,6 +383,8 @@ pub struct BgFielded {
 pub struct BgSeat {
     pub name: String,
     pub bot: Option<usize>,
+    /// R9258002: dealt to a bot that everyone is told is one.
+    pub says_bot: bool,
     pub hero_offer: Vec<String>,
     pub hero: Option<String>,
     pub health: i32,
@@ -420,6 +450,42 @@ pub struct BgPair {
     pub ghost: bool,
 }
 
+/// What a won fight's damage is made of (R9261001).
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(
+    feature = "ts",
+    derive(ts_rs::TS),
+    ts(export, export_to = "../../../apps/web/src/wire/generated/")
+)]
+#[serde(rename_all = "camelCase", default)]
+pub struct BgDamageParts {
+    /// The winner's tavern tier.
+    pub tier: i32,
+    /// The tier each of the winner's survivors counts as, in the result's order.
+    pub survivors: Vec<i32>,
+    /// The most the round lets through, where that is less than the tiers together.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub cap: Option<i32>,
+    /// What the loser is left with, absent for a ghost, which loses nothing.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub left: Option<BgHeroLeft>,
+}
+
+/// A hero's Armor and Health once a fight's damage has landed.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(
+    feature = "ts",
+    derive(ts_rs::TS),
+    ts(export, export_to = "../../../apps/web/src/wire/generated/")
+)]
+#[serde(rename_all = "camelCase", default)]
+pub struct BgHeroLeft {
+    pub armor: i32,
+    pub health: i32,
+}
+
 /// One fight of the round: `a` is the combat's p1, `b` its p2.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(
@@ -434,6 +500,10 @@ pub struct BgFight {
     pub result: CombatResult,
     /// What the loser takes.
     pub damage: i32,
+    /// What `damage` is made of; absent for a tie.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub parts: Option<BgDamageParts>,
     /// The lanes whose Unit died, by side; one that came back by Reborn died too.
     pub fell: [Vec<i32>; 2],
     /// Units that died, by side, the summoned ones too.
@@ -459,6 +529,7 @@ pub struct BgState {
     /// 0 while heroes are picked.
     pub round: i32,
     pub phase: BgPhase,
+    pub pace: BgPace,
     pub seats: Vec<BgSeat>,
     /// Copies left of each Unit, by entry id (BG3).
     pub pool: BTreeMap<String, i32>,
@@ -615,6 +686,15 @@ impl BgSeat {
     /// Whether `BgEffect::CloseShop` takes its shop on `round`.
     pub fn is_closed(&self, round: i32) -> bool {
         self.closed_from > 0 && (self.closed_from..=self.closed_until).contains(&round)
+    }
+
+    /// Its Armor and Health after `damage`, which Armor takes first.
+    fn after(&self, damage: i32) -> BgHeroLeft {
+        let blocked = self.armor.min(damage);
+        BgHeroLeft {
+            armor: self.armor - blocked,
+            health: self.health - (damage - blocked),
+        }
     }
 
     /// Every card it holds, wherever it is.

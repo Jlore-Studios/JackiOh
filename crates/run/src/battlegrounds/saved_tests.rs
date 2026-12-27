@@ -3,7 +3,7 @@
 use jackioh_engine::state::StarshipPieceRecord;
 
 use super::testing::{Lobby, botted};
-use super::{BgCard, BgHeld, BgLater, BgState, bg_content_version, bg_knows, bg_resumes};
+use super::{BgCard, BgHeld, BgLater, BgPace, BgState, bg_content_version, bg_knows, bg_resumes};
 
 /// A lobby some rounds in, its bots' boards, hands and augments in it.
 fn grown() -> Lobby {
@@ -42,6 +42,38 @@ fn a_state_missing_a_field_reads_it_as_its_default() {
         .remove("nextUid");
     let mut wanted = lobby.state.clone();
     wanted.seats[0].next_uid = 0;
+    assert_eq!(serde_json::from_value::<BgState>(older).expect("a state"), wanted);
+    // Saved before a lobby had a pace and a bot could say it is one (R9258001, R9258002).
+    let mut slow = whole;
+    slow["pace"] = "slow".into();
+    slow["seats"][0]["saysBot"] = true.into();
+    let read = serde_json::from_value::<BgState>(slow.clone()).expect("a state");
+    assert_eq!((read.pace, read.seats[0].says_bot), (BgPace::Slow, true));
+    slow.as_object_mut().expect("a state").remove("pace");
+    slow["seats"][0]
+        .as_object_mut()
+        .expect("a seat")
+        .remove("saysBot");
+    assert_eq!(
+        serde_json::from_value::<BgState>(slow).expect("a state"),
+        lobby.state
+    );
+}
+
+#[test]
+fn a_fight_saved_without_its_parts_still_loads() {
+    let mut lobby = grown();
+    while !lobby.state.fights.iter().any(|fight| fight.parts.is_some()) {
+        lobby.bot_step();
+    }
+    let mut older = serde_json::to_value(&lobby.state).expect("json");
+    let mut wanted = lobby.state.clone();
+    for fight in older["fights"].as_array_mut().expect("fights") {
+        fight.as_object_mut().expect("a fight").remove("parts");
+    }
+    for fight in &mut wanted.fights {
+        fight.parts = None;
+    }
     assert_eq!(serde_json::from_value::<BgState>(older).expect("a state"), wanted);
 }
 

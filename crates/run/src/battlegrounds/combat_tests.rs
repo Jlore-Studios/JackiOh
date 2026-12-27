@@ -638,6 +638,79 @@ fn a_replay_hides_the_other_sides_traps_and_its_views_share_a_window() {
     }
 }
 
+/// A Unit that makes one attack again and again fills view after view with the same events.
+#[test]
+fn r9261000_a_replay_counts_each_steps_own_events() {
+    let given = input(
+        "again",
+        side(vec![unit(1, 1, 9, &[])]),
+        behind(vec![unit(1, 0, 9, &[])], &[]),
+    );
+    let fought = watch(&given);
+    assert_eq!(fought.result.attacks, 9);
+    for seat in [PlayerId::P1, PlayerId::P2] {
+        let replay = replay_combat(&given, seat).expect("a fight");
+        let own: Vec<usize> = fought.steps.iter().map(Vec::len).collect();
+        assert_eq!(replay.fresh, own);
+        let mut attacks = 0;
+        let mut same = 0;
+        for (at, step) in replay.steps.iter().enumerate() {
+            let events = &step.view.events;
+            let newest = &events[events.len() - replay.fresh[at]..];
+            assert_eq!(newest, fought.steps[at].as_slice());
+            attacks += newest
+                .iter()
+                .filter(|event| matches!(event, GameEvent::AttackDeclared { .. }))
+                .count();
+            same += usize::from(at > 0 && *events == replay.steps[at - 1].view.events);
+        }
+        assert_eq!(attacks, fought.result.attacks);
+        assert!(same > 0, "some views read alike");
+    }
+}
+
+/// The client draws nothing but these views, though the fight's input names every Trap.
+#[test]
+fn r9261000_a_face_down_trap_is_named_in_no_view_before_it_springs() {
+    let given = input(
+        "sprung",
+        side(vec![unit(1, 1, 9, &[]), unit(2, 3, 9, &[])]),
+        behind(vec![unit(3, 0, 9, &[])], &[EXPLOSIVE_TRAP, FALSE_POSITIVE]),
+    );
+    let sprung = watch(&given)
+        .steps
+        .iter()
+        .position(|events| {
+            events
+                .iter()
+                .any(|event| matches!(event, GameEvent::TrapFired { .. }))
+        })
+        .expect("one springs");
+    assert!(sprung > 0);
+    let replay = replay_combat(&given, PlayerId::P1).expect("a fight");
+    assert!(replay.steps.len() > sprung + 1, "it goes on afterwards");
+    let names = |card: &str| [card.to_string(), registered_catalog()[card].name.clone()];
+    for (at, step) in replay.steps.iter().enumerate() {
+        let view = serde_json::to_string(&step.view).expect("JSON");
+        for name in names(EXPLOSIVE_TRAP) {
+            assert!(
+                !view.contains(&name),
+                "step {at} names {name}, which never springs"
+            );
+        }
+        for name in names(FALSE_POSITIVE) {
+            assert!(
+                at >= sprung || !view.contains(&name),
+                "step {at} names {name} early"
+            );
+        }
+        assert!(
+            at != sprung || view.contains(FALSE_POSITIVE),
+            "it is shown as it springs"
+        );
+    }
+}
+
 #[test]
 fn r9249020_a_combat_is_a_function_of_its_input_sent_as_json_too() {
     let (units, backrow) = pools();

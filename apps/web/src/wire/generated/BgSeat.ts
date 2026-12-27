@@ -12,7 +12,11 @@ import type { BgShopCounts } from "./BgShopCounts";
 import type { BgStanding } from "./BgStanding";
 import type { BgTribe } from "./BgTribe";
 
-export type BgSeat = { name: string, bot: number | null, heroOffer: Array<string>, hero: string | null, health: number, armor: number, gold: number, 
+export type BgSeat = { name: string, bot: number | null, 
+/**
+ * R9258002: dealt to a bot that everyone is told is one.
+ */
+saysBot: boolean, heroOffer: Array<string>, hero: string | null, health: number, armor: number, gold: number, 
 /**
  * What the next round's gold is changed by.
  */

@@ -6,4 +6,9 @@ import type { ReplayStep } from "./ReplayStep";
  * A combat from one seat: the board before it, after each side's start of combat, then after every attack,
  * thaw, launch and Burn.
  */
-export type CombatReplay = { steps: Array<ReplayStep>, result: CombatResult, };
+export type CombatReplay = { steps: Array<ReplayStep>, 
+/**
+ * By step, how many of its view's events, the newest, are its own: the ones before them are the last step's,
+ * and two steps' may read the same (R9261000).
+ */
+fresh: Array<number>, result: CombatResult, };

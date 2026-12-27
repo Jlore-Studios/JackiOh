@@ -103,10 +103,57 @@ func TestMemory_AMachineJobRecordsItsMemory(t *testing.T) {
 	assertEqual(t, dig(t, result, "memory", "low_available"), 2*memoryGib)
 }
 
-func TestMemory_AJobOnGithubsRunnersReadsNothing(t *testing.T) {
-	result := memoryRunOn(t, "ubuntu-latest", []*pyjson.Object{pyjson.New("total", 1, "available", 1,
-		"swap_used", 0, "at", clock.ISO(testsupport.Day))})
-	assertFalse(t, result.Has("memory"))
+// A run on GitHub's runners keeps its memory in its result as a machine's run does, for the next one that
+// runs short; the state and the status issue's line stay the machine's (`Deliverer.machineMemory`).
+func TestMemory_AJobOnGithubsRunnersRecordsItsMemory(t *testing.T) {
+	base := pyjson.New("total", 16*memoryGib, "swap_used", 0, "killed", 3, "at", clock.ISO(testsupport.Day))
+	result := memoryRunOn(t, "ubuntu-latest", []*pyjson.Object{base.Copy().Set("available", 15*memoryGib),
+		base.Copy().Set("available", 1*memoryGib).Set("killed", 5)})
+	assertEqual(t, []any{dig(t, result, "memory", "low_available"), dig(t, result, "memory", "killed")},
+		[]any{memoryGib, 2})
+	assertEqual(t, memory.Said(result.Obj("memory")),
+		"memory: least free 1.0 GB of 16.0 GB; killed for lack of it: 2 process(es)")
+}
+
+// The least free falls inside a call, where no reading between two calls sees it.
+func TestMemory_ARunReadsItsMemoryWhileItWorks(t *testing.T) {
+	free, reads := []int{9, 3, 3, 1, 8}, 0
+	x := &work.Worker{Memory: pyjson.New(), MemoryReader: func() *pyjson.Object {
+		reads++
+		found := pyjson.New("total", 16*memoryGib, "swap_used", 0, "available", free[min(reads, len(free))-1]*memoryGib,
+			"killed", 0)
+		if reads >= len(free) {
+			found.Set("killed", 1)
+		}
+		return found
+	}}
+	said := make(chan string, 10)
+	stop := x.WatchMemory(time.Millisecond, func(line string) { said <- line })
+	lines := []string{<-said, <-said, <-said}
+	stop()
+	assertEqual(t, len(said), 0) // a line for each new least, and for each process killed
+	assertEqual(t, lines, []string{
+		"memory: least free 3.0 GB of 16.0 GB; killed for lack of it: 0 process(es)",
+		"memory: least free 1.0 GB of 16.0 GB; killed for lack of it: 0 process(es)",
+		"memory: least free 1.0 GB of 16.0 GB; killed for lack of it: 1 process(es)"})
+	after := reads
+	time.Sleep(20 * time.Millisecond)
+	assertEqual(t, reads, after)
+}
+
+// How many processes the kernel killed is the run's own cgroup's count (bot/own-cgroup.sh).
+func TestMemory_ItCountsWhatTheKernelKilledInItsCgroup(t *testing.T) {
+	root := memoryProc(t, t.TempDir(), 4_000_000, 7_000_000, 12, 2_500_000, 1_000_000)
+	assertFalse(t, memory.Reading(testsupport.Day, root).Has("killed"))
+	saved := memory.Cgroups
+	memory.Cgroups = t.TempDir()
+	t.Cleanup(func() { memory.Cgroups = saved })
+	mkdir(t, filepath.Join(root, "self"))
+	mkdir(t, filepath.Join(memory.Cgroups, "night-bot"))
+	mustWriteText(filepath.Join(root, "self", "cgroup"), "0::/night-bot\n")
+	assertFalse(t, memory.Reading(testsupport.Day, root).Has("killed"))
+	mustWriteText(filepath.Join(memory.Cgroups, "night-bot", "memory.events"), "low 0\noom 4\noom_kill 2\n")
+	assertEqual(t, memory.Reading(testsupport.Day, root).Get("killed"), 2)
 }
 
 func memorySkipUnlessLinux(t *testing.T) {

@@ -41,12 +41,14 @@ pub fn bg_create(setup: &BgSetup, content: &BgContent) -> Result<BgState, String
         steps: 0,
         round: 0,
         phase: BgPhase::Hero,
+        pace: setup.pace,
         seats: setup
             .seats
             .iter()
             .map(|seat| BgSeat {
                 name: seat.name.clone(),
                 bot: seat.bot,
+                says_bot: seat.says_bot && seat.bot.is_some(),
                 health: BG_HERO_HEALTH,
                 tier: 1,
                 board: vec![None; BG_LANES],
@@ -305,9 +307,9 @@ impl Table<'_> {
                     BgOutcome::Tied => 0,
                 };
                 if outcome == BgOutcome::Lost {
-                    let blocked = own.armor.min(fight.damage);
-                    own.armor -= blocked;
-                    own.health -= fight.damage - blocked;
+                    let left = own.after(fight.damage);
+                    own.armor = left.armor;
+                    own.health = left.health;
                 }
                 for (at, card) in own.board.iter_mut().enumerate() {
                     if let Some(card) = card {
