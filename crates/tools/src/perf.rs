@@ -10,10 +10,12 @@
 //! last boards (R417), Glitch boards (R678) and one game in each `Format::ALL` format (R6369000), at the
 //! golden seeds PERF_SHAPE_SEED_FIRST onward, plus two endings-channel games (#1572). Each game is played from its record's decks under fixed
 //! streams, never dealt from the live pools, so a new card re-deals none of it; `--pin` writes a missing
-//! record, the only deal from the live pools. On each 1v1 state a pass times `legal_actions`, `view_for` and `combat_forecast` for each seat,
-//! `hash_state`, and `reduce` of PERF_ACTIONS_PER_SEAT evenly spread listed actions of each seat; on each
-//! Duos state it times `duos_legal_actions` and `duos_view_for` for all four seats, `combat_forecast` on
-//! each seat's underlying duel, and `duos_reduce` of PERF_ACTIONS_PER_SEAT evenly spread listed actions;
+//! record, the only deal from the live pools. On each 1v1 state a pass times `legal_actions`, `view_for` and
+//! `combat_forecast` for each seat, `hash_state`, and `reduce` of PERF_ACTIONS_PER_SEAT evenly spread listed
+//! actions of each seat; on each Duos state it times `duos_legal_actions` and `duos_view_for` for all four
+//! seats, `combat_forecast` on each seat's underlying duel, and `duos_reduce` of PERF_ACTIONS_PER_SEAT evenly
+//! spread listed actions. A listing or forecast sample counts only for a seat whose list holds more than
+//! `Concede` (#9558, `has_choice`): a waiting seat's takes about a microsecond. `view_for` counts every seat;
 //! then it folds the longest 1v1 game and the Duos game from their logs and hashes the results. After
 //! PERF_WARMUP_PASSES passes whose samples are dropped, PERF_PASSES passes are timed (one under
 //! `--smoke`). One work measure needs no clock and cannot flake: the bytes of each `view_for`. `--smoke`
@@ -41,9 +43,9 @@ use jackioh_engine::rng::Rng;
 use jackioh_engine::subsystems::{AI_SKIPPED_ACTIONS, choose_action, rebuildable_from_id};
 use jackioh_engine::testkit::golden::{HOTSEAT, HOTSEAT_HASH};
 use jackioh_engine::{
-    Action, CreateGameArgs, CreateGameOptions, DUOS_SEATS, DeckMark, DuosAction, DuosActionBody,
-    DuosCreateOptions, DuosDecks, DuosReplayInput, DuosState, Format, GameState, HUMAN_HANDICAP, Handicap,
-    LastBoardInput, PLAYER_IDS, PerPlayerOpt, PlayerId, begin_game, combat_forecast, create_game,
+    Action, ActionBody, CreateGameArgs, CreateGameOptions, DUOS_SEATS, DeckMark, DuosAction, DuosActionBody,
+    DuosCreateOptions, DuosDecks, DuosReplayInput, DuosSeat, DuosState, Format, GameState, HUMAN_HANDICAP,
+    Handicap, LastBoardInput, PLAYER_IDS, PerPlayerOpt, PlayerId, begin_game, combat_forecast, create_game,
     create_recorded_game, duos_begin, duos_create, duos_fold, duos_hash, duos_legal_actions, duos_reduce,
     duos_seats_to_act, duos_view_for, hash_state, legal_actions, reduce, view_for,
 };
@@ -1434,24 +1436,82 @@ impl Samples {
     }
 }
 
-/// One pass: every state in order (each seat's `legal_actions`, `view_for`, `combat_forecast`, then
-/// `hash_state`, then `reduce` of each of `kept`'s actions), then the fold and its hash.
+/// Whether a seat has something to do besides conceding (#9558). A waiting seat lists `Concede` alone,
+/// which takes about a microsecond, and more than half the sampled seats wait: counting them makes the
+/// median theirs, so no slowdown of a real list could fail. Not a length test: `duos_legal_actions` drops
+/// `Concede` once a seat has offered it, so a list of End turn alone is a choice.
+fn has_choice(listed: &[ActionBody]) -> bool {
+    listed.iter().any(|body| !matches!(body, ActionBody::Concede))
+}
+
+/// `has_choice`, for a Duos seat's list.
+fn has_duos_choice(listed: &[DuosActionBody]) -> bool {
+    listed.iter().any(|body| !matches!(body, DuosActionBody::Concede))
+}
+
+/// Files a seat's `took` seconds as microseconds, only when the seat has a choice.
+fn keep_choice(samples: &mut Vec<f64>, choice: bool, took: f64) {
+    if choice {
+        samples.push(took * US_PER_SECOND);
+    }
+}
+
+/// Times `seat`'s `legal_actions` and returns whether it has a choice, read off the list the timed call
+/// returned once the clock has stopped.
+fn timed_listing(samples: &mut Samples, state: &GameState, seat: PlayerId) -> bool {
+    let (took, listed) = seconds_with_result(|| legal_actions(state, seat));
+    let choice = has_choice(&listed);
+    keep_choice(&mut samples.legal_actions, choice, took);
+    choice
+}
+
+/// `timed_listing`, for a Duos seat.
+fn timed_duos_listing(samples: &mut Samples, state: &DuosState, seat: DuosSeat) -> bool {
+    let (took, listed) = seconds_with_result(|| duos_legal_actions(state, seat));
+    let choice = has_duos_choice(&listed);
+    keep_choice(&mut samples.duos_legal_actions, choice, took);
+    choice
+}
+
+/// Each seat's `legal_actions`, `view_for` and `combat_forecast` on one 1v1 state; the listing and the
+/// forecast count only for a seat with a choice, `view_for` for every seat, a waiting one's included.
+fn time_seats(samples: &mut Samples, state: &GameState) {
+    for seat in PLAYER_IDS {
+        let choice = timed_listing(samples, state, seat);
+        samples
+            .view_for
+            .push(seconds(|| view_for(state, seat)) * US_PER_SECOND);
+        let (took, forecast) = seconds_with_result(|| combat_forecast(state, seat));
+        keep_choice(&mut samples.combat_forecast, choice, took);
+        let attacks = forecast.attacks.len();
+        samples.forecast_attacks += attacks;
+        samples.max_forecast_attacks = samples.max_forecast_attacks.max(attacks);
+    }
+}
+
+/// `time_seats` for the four seats of one Duos state; the forecast is the seat's underlying duel's, kept
+/// by the Duos list, since the duel's own holds actions Duos refuses.
+fn time_duos_seats(samples: &mut Samples, state: &DuosState) {
+    for seat in DUOS_SEATS {
+        let choice = timed_duos_listing(samples, state, seat);
+        samples
+            .duos_view_for
+            .push(seconds(|| duos_view_for(state, seat)) * US_PER_SECOND);
+        let (took, forecast) =
+            seconds_with_result(|| combat_forecast(&state.duels[seat.duel()], seat.player()));
+        keep_choice(&mut samples.duos_combat_forecast, choice, took);
+        let attacks = forecast.attacks.len();
+        samples.duos_forecast_attacks += attacks;
+        samples.max_duos_forecast_attacks = samples.max_duos_forecast_attacks.max(attacks);
+    }
+}
+
+/// One pass: every state in order (`time_seats`, then `hash_state`, then `reduce` of each of `kept`'s
+/// actions), then the fold and its hash, then the same for the Duos states.
 fn timed_pass(corpus: &Corpus, kept: &[Vec<Action>], duos_kept: &[Vec<DuosAction>]) -> Result<Samples> {
     let mut samples = Samples::default();
     for (state, actions) in corpus.states.iter().zip(kept) {
-        for seat in PLAYER_IDS {
-            samples
-                .legal_actions
-                .push(seconds(|| legal_actions(state, seat)) * US_PER_SECOND);
-            samples
-                .view_for
-                .push(seconds(|| view_for(state, seat)) * US_PER_SECOND);
-            let (took, forecast) = seconds_with_result(|| combat_forecast(state, seat));
-            samples.combat_forecast.push(took * US_PER_SECOND);
-            let attacks = forecast.attacks.len();
-            samples.forecast_attacks += attacks;
-            samples.max_forecast_attacks = samples.max_forecast_attacks.max(attacks);
-        }
+        time_seats(&mut samples, state);
         samples
             .hash_state
             .push(seconds(|| hash_state(state)) * US_PER_SECOND);
@@ -1469,9 +1529,7 @@ fn timed_pass(corpus: &Corpus, kept: &[Vec<Action>], duos_kept: &[Vec<DuosAction
             .push(seconds(|| reduce(&step.before, &step.action)) * US_PER_SECOND);
         if step.after.result.is_none() {
             for seat in PLAYER_IDS {
-                samples
-                    .legal_actions
-                    .push(seconds(|| legal_actions(&step.after, seat)) * US_PER_SECOND);
+                timed_listing(&mut samples, &step.after, seat);
                 samples
                     .view_for
                     .push(seconds(|| view_for(&step.after, seat)) * US_PER_SECOND);
@@ -1504,20 +1562,7 @@ fn timed_pass(corpus: &Corpus, kept: &[Vec<Action>], duos_kept: &[Vec<DuosAction
     }
 
     for (state, actions) in corpus.coop_states.iter().zip(duos_kept) {
-        for seat in DUOS_SEATS {
-            samples
-                .duos_legal_actions
-                .push(seconds(|| duos_legal_actions(state, seat)) * US_PER_SECOND);
-            samples
-                .duos_view_for
-                .push(seconds(|| duos_view_for(state, seat)) * US_PER_SECOND);
-            let (took, forecast) =
-                seconds_with_result(|| combat_forecast(&state.duels[seat.duel()], seat.player()));
-            samples.duos_combat_forecast.push(took * US_PER_SECOND);
-            let attacks = forecast.attacks.len();
-            samples.duos_forecast_attacks += attacks;
-            samples.max_duos_forecast_attacks = samples.max_duos_forecast_attacks.max(attacks);
-        }
+        time_duos_seats(&mut samples, state);
         for action in actions {
             samples
                 .duos_reduce
@@ -1531,9 +1576,7 @@ fn timed_pass(corpus: &Corpus, kept: &[Vec<Action>], duos_kept: &[Vec<DuosAction
             .push(seconds(|| duos_reduce(&step.before, &step.action)) * US_PER_SECOND);
         if step.after.result.is_none() {
             for seat in DUOS_SEATS {
-                samples
-                    .duos_legal_actions
-                    .push(seconds(|| duos_legal_actions(&step.after, seat)) * US_PER_SECOND);
+                timed_duos_listing(&mut samples, &step.after, seat);
                 samples
                     .duos_view_for
                     .push(seconds(|| duos_view_for(&step.after, seat)) * US_PER_SECOND);
@@ -1860,7 +1903,7 @@ mod tests {
 
     use indexmap::IndexSet;
 
-    use jackioh_engine::{ActionBody, LastBoardEntry};
+    use jackioh_engine::{LastBoardEntry, Phase};
 
     use super::*;
 
@@ -2725,6 +2768,138 @@ mod tests {
             budget,
             budget_name,
             needs_clock: measure.needs_clock(),
+        }
+    }
+
+    /// What a waiting seat's call takes, in microseconds: its list is `Concede` alone (#9558).
+    const WAITING_SEAT_US: f64 = 1.0;
+
+    /// The smallest of the twelve medians each repaired budget was set from (#9558), in microseconds, at this
+    /// binary's profile.
+    const SMALLEST_LEGAL_ACTIONS_US: f64 = if cfg!(debug_assertions) { 1.0 } else { 1.0 };
+    const SMALLEST_COMBAT_FORECAST_US: f64 = if cfg!(debug_assertions) { 1.0 } else { 1.0 };
+    const SMALLEST_DUOS_LEGAL_ACTIONS_US: f64 = if cfg!(debug_assertions) { 1.0 } else { 1.0 };
+    const SMALLEST_DUOS_COMBAT_FORECAST_US: f64 = if cfg!(debug_assertions) { 1.0 } else { 1.0 };
+
+    /// A main-phase state of the hotseat fixture, and the seat that only waits in it.
+    fn a_state_with_a_waiting_seat() -> (GameState, PlayerId) {
+        hotseat_states()
+            .unwrap_or_else(|error| panic!("{error:#}"))
+            .into_iter()
+            .filter(|state| {
+                state.result.is_none()
+                    && state.pending.is_none()
+                    && state.mulligan.is_none()
+                    && state.phase == Phase::Main
+            })
+            .map(|state| {
+                let waiting = state.active.opponent();
+                (state, waiting)
+            })
+            .next()
+            .expect("the hotseat fixture holds a main-phase state")
+    }
+
+    /// A state of the pinned co-op game where at least half the seats only wait and some act.
+    fn a_duos_state_with_waiting_seats() -> (DuosState, Vec<DuosSeat>) {
+        let pinned = pinned_games(Path::new(PERF_CORPUS_DIR)).unwrap_or_else(|error| panic!("{error:#}"));
+        let game = play_coop_game(pinned.of(PerfKind::Coop)[0]).unwrap_or_else(|error| panic!("{error:#}"));
+        take_heaviest_duos(std::slice::from_ref(&game))
+            .into_iter()
+            .find_map(|state| {
+                let waiting: Vec<DuosSeat> = DUOS_SEATS
+                    .into_iter()
+                    .filter(|&seat| duos_legal_actions(&state, seat) == [DuosActionBody::Concede])
+                    .collect();
+                (waiting.len() * 2 >= DUOS_SEATS.len() && waiting.len() < DUOS_SEATS.len())
+                    .then_some((state, waiting))
+            })
+            .expect("the co-op game holds a state with waiting and acting seats")
+    }
+
+    #[test]
+    fn only_a_list_with_more_than_concede_is_a_choice() {
+        assert!(!has_choice(&[]));
+        assert!(!has_choice(&[ActionBody::Concede]));
+        assert!(has_choice(&[ActionBody::EndTurn]));
+        assert!(has_choice(&[ActionBody::EndTurn, ActionBody::Concede]));
+
+        let end_turn = DuosActionBody::Duel {
+            body: ActionBody::EndTurn,
+        };
+        assert!(!has_duos_choice(&[]));
+        assert!(!has_duos_choice(&[DuosActionBody::Concede]));
+        assert!(has_duos_choice(std::slice::from_ref(&end_turn)));
+        assert!(has_duos_choice(&[end_turn, DuosActionBody::Concede]));
+    }
+
+    #[test]
+    fn a_waiting_seat_gives_no_listing_or_forecast_sample() {
+        register_all();
+        let (state, waiting) = a_state_with_a_waiting_seat();
+        assert_eq!(legal_actions(&state, waiting), [ActionBody::Concede]);
+        let mut samples = Samples::default();
+        time_seats(&mut samples, &state);
+        assert_eq!(samples.legal_actions.len(), 1);
+        assert_eq!(samples.combat_forecast.len(), 1);
+        assert_eq!(samples.view_for.len(), PLAYER_IDS.len());
+    }
+
+    #[test]
+    fn a_waiting_duos_seat_gives_no_listing_or_forecast_sample() {
+        register_all();
+        let (state, waiting) = a_duos_state_with_waiting_seats();
+        let acting = DUOS_SEATS.len() - waiting.len();
+        assert_eq!(duos_seats_to_act(&state).len(), acting);
+        let mut samples = Samples::default();
+        time_duos_seats(&mut samples, &state);
+        assert_eq!(samples.duos_legal_actions.len(), acting);
+        assert_eq!(samples.duos_combat_forecast.len(), acting);
+        assert_eq!(samples.duos_view_for.len(), DUOS_SEATS.len());
+    }
+
+    /// Invented times stand in for the clock, sent through `keep_choice` as `time_seats` sends the real
+    /// ones: were waiting seats kept, the median would be one of theirs and ten times slower would pass.
+    #[test]
+    fn ten_times_slower_real_lists_cross_each_repaired_budget() {
+        register_all();
+        let (state, _) = a_state_with_a_waiting_seat();
+        let seats: Vec<bool> = PLAYER_IDS
+            .into_iter()
+            .map(|seat| has_choice(&legal_actions(&state, seat)))
+            .collect();
+        let (duos_state, _) = a_duos_state_with_waiting_seats();
+        let duos_seats: Vec<bool> = DUOS_SEATS
+            .into_iter()
+            .map(|seat| has_duos_choice(&duos_legal_actions(&duos_state, seat)))
+            .collect();
+
+        for (measure, choices, real_us) in [
+            (Measure::LegalActions, &seats, SMALLEST_LEGAL_ACTIONS_US),
+            (Measure::CombatForecast, &seats, SMALLEST_COMBAT_FORECAST_US),
+            (
+                Measure::DuosLegalActions,
+                &duos_seats,
+                SMALLEST_DUOS_LEGAL_ACTIONS_US,
+            ),
+            (
+                Measure::DuosCombatForecast,
+                &duos_seats,
+                SMALLEST_DUOS_COMBAT_FORECAST_US,
+            ),
+        ] {
+            let waiting = choices.iter().filter(|&&choice| !choice).count();
+            assert!(waiting * 2 >= choices.len(), "{choices:?}");
+            let judged = |slower: f64| {
+                let mut samples = Vec::new();
+                for &choice in choices {
+                    let took_us = if choice { real_us * slower } else { WAITING_SEAT_US };
+                    keep_choice(&mut samples, choice, took_us / US_PER_SECOND);
+                }
+                judge(&[row(measure, samples).expect("a sample")])
+            };
+            assert_eq!(judged(1.0), Vec::<String>::new());
+            assert_eq!(judged(10.0).len(), 1, "{}", measure.name());
         }
     }
 
