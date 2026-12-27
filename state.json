@@ -62790,41 +62790,6 @@
     "checks": [
       {
         "approver": {
-          "family": "muse",
-          "model": "muse-spark-1.3-contributor",
-          "provider": "muse-4",
-          "tier": "medium"
-        },
-        "builder": {
-          "family": "muse",
-          "provider": "muse-4"
-        },
-        "difficulty": "medium",
-        "done_at": "2026-12-17T16:16:57Z",
-        "every": 5,
-        "findings": 0,
-        "head": "a152df3902762c0b4b7222983bfc4d6965620303",
-        "issue": 8071,
-        "merged_at": "2026-12-17T16:07:23Z",
-        "n": 1155,
-        "pr": 8080,
-        "queued_at": "2026-12-17T16:07:23Z",
-        "reviewer": {
-          "family": "claude",
-          "model": "opus",
-          "provider": "claude-8",
-          "tier": "strong"
-        },
-        "run": "https://github.com/Jlore-Studios/JackiOh/actions/runs/50098112261",
-        "sha": "f39ff116ed4ca073cf11f5da2d86378f778a1f9a",
-        "started_at": "2026-12-17T16:13:56Z",
-        "status": "done",
-        "title": "Patch: the update check reads the shared fetch and storage helpers",
-        "tries": 0,
-        "verdict": "clean"
-      },
-      {
-        "approver": {
           "family": "claude",
           "model": "sonnet",
           "provider": "claude-3",
@@ -66309,7 +66274,9 @@
           "provider": "claude-3"
         },
         "difficulty": "medium",
+        "done_at": "2026-12-27T14:11:24Z",
         "every": 5,
+        "findings": 0,
         "head": "16bf50380a8822432d5908fa08eecdc14624680a",
         "issue": 9526,
         "merged_at": "2026-12-27T14:06:41Z",
@@ -66322,12 +66289,13 @@
           "provider": "claude-8",
           "tier": "strong"
         },
-        "run_id": "pending:56faf9e1-1798380447",
+        "run": "https://github.com/Jlore-Studios/JackiOh/actions/runs/52120376243",
         "sha": "5e20655474227d52ed3b16a60bcaa5e824418d24",
         "started_at": "2026-12-27T14:08:12Z",
-        "status": "queued",
+        "status": "done",
         "title": "Patch: in a Dungeon run, Leave and the other buttons under your deck stay in view",
-        "tries": 0
+        "tries": 0,
+        "verdict": "clean"
       }
     ],
     "count": 1655
