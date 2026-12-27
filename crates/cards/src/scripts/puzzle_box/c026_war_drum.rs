@@ -1,5 +1,5 @@
-//! SPEC §8.17 PB #26 War Drum (R9689002, R2657004, R1081000).
-//! Its Death gives each Unit its controller has then a fresh exertion (`may_attack_again`); one that entered this
+//! SPEC §8.17 PB #26 War Drum (R9689002, R9659000, R2657004, R1081000).
+//! Its Death gives each Unit its controller has then one attack back (`may_attack_again`); one that entered this
 //! turn stays summoning sick, so only the Radiant face's Rush lets it at an enemy Unit.
 
 use jackioh_engine::prelude::*;

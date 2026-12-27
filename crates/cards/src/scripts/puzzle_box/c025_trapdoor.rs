@@ -43,10 +43,13 @@ mod tests {
 
     /// The door in lane 2 falls to the wall in lane 5.
     fn sprung(radiant: bool) -> Scenario {
-        let wall = "stand-in (1) 9/9";
+        let wall = |lane: i32| json!({ "def": "stand-in (1) 9/9", "lane": lane });
         let mut s = scenario(json!({
-            "p1": { "field": [null, card_spec(ID, radiant)], "hand": [FILLER], "library": filler(2) },
-            "p2": { "field": [wall, wall, wall, null, wall], "library": filler(2) },
+            "p1": {
+                "field": [{ "def": ID, "radiant": radiant, "lane": 2 }],
+                "hand": [FILLER], "library": filler(2),
+            },
+            "p2": { "field": [wall(1), wall(2), wall(3), wall(5)], "library": filler(2) },
         }));
         let door = s.unit_at(P1, 2);
         s.attack(&door, s.unit_at(P2, 5));

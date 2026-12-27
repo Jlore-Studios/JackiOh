@@ -1896,6 +1896,10 @@ advisory lock on the one `Player#n` it takes, not on the key `player`, and steps
 transaction is taking, so sign-ups no longer wait for each other. `profiles_claim_username` locks the key, then the
 tag it expects.
 
+Migration 0137 (R9689006, #9689) retires every generated puzzle made before generator version 8, as `rules_changed`,
+so the pool fills again with the lab's. It rewrites `retired_at` and `retired_reason` alone, and touches no Daily puzzle
+and none of the Hall of Fame's.
+
 Migration 0097 adds `duos_match_checkpoints` (#4169), 0042's table for a co-op or 2v2 match: at most one
 row per live match, the `DuosState` its actor held after one log row, written by the restart drain and
 after every `MATCH_CHECKPOINT_MIN_ACTIONS`-th row while the match is played, and read by the next

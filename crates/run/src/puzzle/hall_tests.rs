@@ -24,7 +24,7 @@ const CLIMBING_RATINGS: (i32, i32) = (1700, 3000);
 const EACH_GOAL: usize = 1;
 const LEAN_ON_THE_BOX: usize = 5;
 const SET_OFF_A_DEATH: usize = 10;
-const FROM_THE_LAB: usize = 11;
+const FROM_THE_LAB: usize = 15;
 /// R9689000: the first version whose puzzles for the lab's goals are the lab's.
 const FIRST_LAB_VERSION: u32 = 8;
 

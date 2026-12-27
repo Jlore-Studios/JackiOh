@@ -317,30 +317,30 @@ Five boards rank the numbers `puzzle_profiles` keeps, which the attempts, Rushes
 
 ### 17.14 The Puzzle Hall of Fame
 
-Twenty fixed puzzles, `puzzle::hall_of_fame()` ([[R8365002]]), that climb from medium to very hard. Each has one answer, proven by a finished search, and is played on the catalog version it was solved on. Its rating is set by hand. None asks for Mirror or Reach health, which name the moves they want; eleven are chain boards ([[R9269000]]), put in the places of those that did, and of the others whose moves were forced, under the same ids, so an account's solved marks stay. The table gives each puzzle's idea and never its line.
+Twenty fixed puzzles, `puzzle::hall_of_fame()` ([[R8365002]]), that climb from medium to very hard, each played on the catalog version it was solved on and rated by hand. None asks for Mirror or Reach health, which name the moves they want. Fifteen are the lab's ([[R9689000]]): the shortest answer to each is proven by a finished walk, 7 to 14 moves long, and three of them ask for Clear all ([[R9689001]]). The other five have one answer, proven by a finished search. A puzzle that takes another's place takes its id, so an account's solved marks stay. The table gives each puzzle's idea and never its line.
 
 | # | Title | Goal | Rating | The idea |
 | --- | --- | --- | --- | --- |
 | 1 | Open the Box | Win | 1200 | The Puzzle Box stands on your side, so your own spells must break it. |
 | 2 | Wide Load | Clear the board | 1300 | One wounded giant and two small Units share five attackers and one kind of spell. |
-| 3 | Crossed Wires | Clear the board | 1400 | One spell, two Fuse Boxes, and the Unit to strengthen is not yours. |
-| 4 | Lit from Across | Lethal | 1480 | The wall has 10 Health, and no spell in your hand deals damage. |
-| 5 | Echo Chamber | Win | 1580 | A Fuse Box counts each spell that hits it, and Double Take makes one spell two. |
-| 6 | Falling Row | Clear the board | 1700 | The enemy's row falls only once Rotator has put its Units in the right lanes. |
+| 3 | Next Card Down | Clear the board | 1400 | Two mana against a wall with 12 Health, and what you need is still in your deck. |
+| 4 | Leave Nothing | Clear all | 1480 | Everything goes, on both sides, and one card in your hand is made for only one Field Spell. |
+| 5 | Encore | Lethal | 1580 | The enemy has 39 Health, and your three attackers reach 10 between them. |
+| 6 | Clean Sweep | Clear all | 1700 | Two Units against four, and whatever is left of yours counts against you. |
 | 7 | Pull Together | Lethal | 1780 | Four Levers and a Domino: the damage is in what one spell sets off. |
-| 8 | Stand Down | Clear the board | 1860 | Your hero is at 1, your Blood Idol is dying and the enemy's Fuse Box hits everyone. |
+| 8 | One Mana | Clear the board | 1860 | A 9/9, a 6/4 and a golem that will not budge, and you start with one mana. |
 | 9 | Full Recovery | Win | 1940 | Aestheticize the Game wins at 100 health, and one swing has to heal for the rest. |
-| 10 | Keep the Keg | Clear the board | 2020 | Two kegs, a wall behind a Divine Shield and one book for whoever needs it. |
+| 10 | Eye of the Storm | Lethal | 2020 | Whirlwind hurts your side as much as theirs, so choose who is standing when it blows. |
 | 11 | Last One Standing | Survive | 2100 | Four attackers wait, and only three of them can be stopped. |
-| 12 | Strength in Numbers | Win | 2200 | Aestheticize the Game counts the stats on your board, and yours fall short. |
-| 13 | Everything Must Go | Lethal | 2300 | An enemy at 20, a wall in the way, and one card that looks made for the job. |
-| 14 | Parting Shot | Lethal | 2400 | Your Pressure Vessel hurts both heroes, and yours is at 3. |
-| 15 | The Price of Blood | Lethal | 2500 | Your Blood Idol costs you 3 when it falls, and your hero has 6. |
-| 16 | Under Pressure | Lethal | 2600 | One blast hits both sides, so what it is worth depends on when it comes. |
-| 17 | Blast Radius | Clear the board | 2700 | The only blast that reaches everyone also reaches your hero, who is at 1. |
-| 18 | Someone Else's Powder | Lethal | 2800 | Two fuses, two kegs and a hero at 1: whose keg goes first? |
-| 19 | Tight Quarters | Lethal | 2900 | A Fuse Box, a Lever and two fuses: each has to go off while the others can still use it. |
-| 20 | The Long Fuse | Lethal | 3000 | Six moves and a hero at 1, with a blast, a wall and a keg to put in order. |
+| 12 | Top of the Deck | Clear all | 2200 | Two Units and a hand that looks short, but your deck is open and you can read ahead. |
+| 13 | Twelve and Twelve | Clear the board | 2300 | A 12/12 holds the middle, and your best Unit has 4 Attack. |
+| 14 | About Face | Lethal | 2400 | Six Health to take, behind a Taunt that dares you to attack it. |
+| 15 | No Survivors | Clear all | 2500 | Three Units a side and two Field Spells, all of them yours to be rid of. |
+| 16 | Thirty-Four to Two | Lethal | 2600 | The enemy has 34 Health, you have 2, and your own Blood Idol would finish you. |
+| 17 | Three Trapdoors | Clear the board | 2700 | Every enemy Trapdoor opens under a lane of yours, and the golem has 16 Health. |
+| 18 | Second Wind | Clear the board | 2800 | A golem with 16 Health, and three Units with 6 Attack between them. |
+| 19 | Thirteen Steps | Lethal | 2900 | One attack at a time does not reach 12, and hardly any move looks like progress. |
+| 20 | The Long Fuse | Lethal | 3000 | Fourteen moves, two War Drums and an enemy Fault Line under everyone's feet. |
 
 ### 17.15 The Hall of Fame's progress
 

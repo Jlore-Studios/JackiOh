@@ -67,7 +67,7 @@ mod tests {
 
     #[test]
     fn r9689002_nothing_on_its_right_and_nothing_happens() {
-        let mut s = cut(json!([ID, null, LEVER]));
+        let mut s = cut(json!([ID, { "def": LEVER, "lane": 3 }]));
         s.expect_health(P2, 20);
     }
 
