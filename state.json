@@ -34380,7 +34380,8 @@
         "reviews": [],
         "sha": "e1ad36b4be7c4c6623a988d5d6fdce8d4ca98806",
         "tiers": {}
-      }
+      },
+      "waiting_comment": 8113129911
     },
     "9506": {
       "action": "build",
