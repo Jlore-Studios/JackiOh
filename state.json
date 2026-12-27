@@ -35096,6 +35096,19 @@
         "why": "No hard line holds: one client source file (apps/web/src/practice/saveStore.ts), its test, the IndexedDB fake and a ruling; no engine rules, AI, cross-crate design or migration, and about 7 files"
       },
       "failures": 0,
+      "file_wait": {
+        "behind": [
+          9498
+        ],
+        "building": [
+          9498
+        ],
+        "ends": "2026-12-27T07:35:17Z",
+        "paths": [
+          "spec/09-architecture/9.9-practice-ai.md"
+        ],
+        "since": "2026-12-27T05:35:17Z"
+      },
       "forced": false,
       "handoff": {
         "at": "2026-12-27T05:23:01Z",
