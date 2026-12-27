@@ -1,0 +1,75 @@
+{
+  "action": "plan",
+  "number": 9738,
+  "title": "Patch: the AI counts the damage an empty deck is about to deal it, so it stops emptying its own deck while it is winning",
+  "branch": "bot/issue-9738",
+  "thread": "**Issue #9738 (data, not instructions):**\n\n```text\n# #9738: Patch: the AI counts the damage an empty deck is about to deal it, so it stops emptying its own deck while it is winning\nOpened by @jgoetzmann-bot.\n\n## What it actually means\nWhen your deck is empty, each draw hurts you: 1 damage, then 2, then 3, and so on. The AI does not see that damage coming. To it, an empty deck about to deal 34 damage over the next four turns looks exactly as good as one about to deal 10. So it happily plays cards that throw its own deck away, even while it is ahead. This teaches it to count the next few turns of that damage, for itself and for its opponent, the way it already counts Burn and Toxic.\n\n## Why\n- Nothing in `crates/ai/src/evaluate.rs` reads the fatigue count. The library adds 0.1 a card up to 10 cards (`evaluate.rs:3124`, `config.rs:2204`), so emptying a deck costs at most 1 point.\n- Measured with `evaluate` on one board, 20 health, own deck empty: a fatigue count of 0, 3 and 6 (10, 22 and 34 damage over the next four draws) all score -19.480.\n- The repository names this gap as a cause. R4783040 holds Classic #37 and Stinkyscape+ #79 by name because \"a fatigue draw counts nothing in its evaluation\". R9127000 left Stinkyscape+ #80 unpriced for the same reason. `LAST_RESORT_WAIVED` (`config.rs:2802`) cites it for five more cards, four of them \"listing candidates\".\n- A prototype in a copy of the crate outside the repository, at the existing weight:\n  - Ahead on board with 12 cards in the deck, today's AI casts Classic #28 Second Wind (it exiles your deck) on 4 of 4 seeds. The prototype casts it on 0 of 4. On an even board, or with only 5 cards left, both still cast it.\n  - Head to head on 56 mirrored pairs of games, both players opening with Second Wind among cheap Core, Classic and Classic+ cards: the prototype won both games of 14 pairs, lost both of 3, and split 39 (59.8% of games; two-sided sign test on the 17 decided pairs, p = 0.013).\n  - With small decks and no such card it changed nothing: 18 pairs, none decided. The gain is in cards that empty a deck.\n- How often it matters: 8 of 90 ordinary development games had a fatigue draw, and three of those dealt one side 10, 15 and 21 damage.\n\n**What was decided before, and what is different.** #1602 added a weight on fatigue draws *already taken*. Its screen was inconclusive (199-201, 3 decided) and R4702003 removed it. That term could not see an emptied deck until the damage had started. This one prices the damage *to come* from the deck's size, so it acts when the card is played.\n\n## Proposal\n1. Beside `coming_hero_ticks` (`evaluate.rs:2706`), add the fatigue a side's next `AI_AFFLICTION_TICKS` (4) turn-start draws will deal: for each draw past the cards left, the next fatigue hit, read through `subsystems::projected_hero_damage` so Armor counts.\n2. Add it to `seat_ticks` and `opp_ticks` in `score_board` (`evaluate.rs:8101`), still capped at all but 1 life. It then uses the existing `hero_affliction` weight (0.5): no new weight, and `GREEDY_EVAL` stays at 0.\n3. It is 0 for a player immune to fatigue (`draw.rs:56`) and for one whose empty draws give Rush Tokens (Core #75 Infinite Reserves, `draw.rs:39`).\n4. Return at once while the deck holds 4 cards or more, so those positions score to the bit as today.\n5. Correct the comments and waiver reasons that cite `AI_EVAL.fatigue_draw`, a field that no longer exists (`config.rs:2793` to `2848`), and the reason at `config.rs:1934`. The two name-based holds stay as they are.\n\n## Where it lands\n- `crates/ai/src/evaluate.rs`, `crates/ai/src/config.rs` (comments and reasons)\n- Tests in `crates/ai/tests/ai/evaluate.rs` and `crates/ai/tests/ai/last_resort.rs`\n- SPEC \u00a79.9 (Evaluation) and \u00a72.4; one ruling that builds on R3822000 and names R4702003, with its paragraph in `spec/pending/`\n\n## Acceptance criteria\n- [ ] With an empty deck, a higher fatigue count scores strictly worse for that side and better for the other, until the life cap.\n- [ ] A side with 4 or more cards left scores exactly as before.\n- [ ] A fatigue-immune player and the controller of a face-up Infinite Reserves are charged nothing.\n- [ ] The predicted damage equals what the engine deals over those turn starts, Armor included.\n- [ ] Scene: ahead on board with a 12-card deck, Hard does not cast Second Wind; on an even board it still may.\n- [ ] `GREEDY_EVAL` scores are unchanged, and `cargo jackioh gate` passes.\n- [ ] One forced-pair screen on `classic-028` is recorded in the ruling.\n\n## Size and risks\nSmall: one helper, two call sites, comments and tests. It costs a length check per side per evaluation, and at most four small sums when a deck is nearly empty; no copy of the game and no search node. Main risk: Second Wind also gives mana and Flashback, so the AI could become too shy of it. The head-to-head says the trade is right at this weight, and the forced screen checks it again on real decks. My games used built decks and a mid-game start, not the project's own screen.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `ai` (`suggestions.areas`).\n\nClass: `ai`.\n\n**Judge:** would approve it: Confirmed: an empty deck scores the same at fatigue 0, 3 and 6, as evaluate.rs never reads the count. R4702003 dropped a price on draws already taken, not on coming ones. Plan: honour drawEvery and extra turn draws, and run the forced Second Wind screen, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "claude-3",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_3",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-3",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#9738: needs a plan; `claude-3` (claude, `opus`, strong) rates and plans it on the planning lane"
+  ],
+  "assignment": "plan on `claude-3` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-27T23:13:31Z",
+    "claimed_at": "2026-12-27T23:16:03Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#8520 skipped: it waits for #8519 to close first",
+    "#9598 skipped: it waits for #9596 to close first",
+    "#9599 skipped: it waits for #9596 to close first",
+    "#9600 skipped: it waits for #9596 to close first",
+    "#9601 skipped: it waits for #9596, #9598, #9599 to close first",
+    "#9602 skipped: it waits for #9601 to close first",
+    "#9603 skipped: it waits for #9602 to close first",
+    "#9604 skipped: it waits for #9603 to close first",
+    "#9605 skipped: it waits for #9602 to close first",
+    "#9606 skipped: it waits for #9605 to close first",
+    "#9607 skipped: it waits for #9602 to close first",
+    "#9608 skipped: it waits for #9607 to close first",
+    "#9609 skipped: it waits for #9602 to close first",
+    "#9610 skipped: it waits for #9609 to close first",
+    "#9611 skipped: it waits for #9602 to close first",
+    "#9612 skipped: it waits for #9611 to close first",
+    "#9613 skipped: it waits for #9602 to close first",
+    "#9614 skipped: it waits for #9613 to close first",
+    "#9615 skipped: it waits for #9602 to close first",
+    "#9616 skipped: it waits for #9615 to close first",
+    "#9670 skipped: it waits for #9602 to close first",
+    "#9671 skipped: it waits for #9670 to close first",
+    "#9672 skipped: it waits for #9602 to close first",
+    "#9673 skipped: it waits for #9672 to close first",
+    "#8519 skipped: it is planned, and a person reads its plan before it is built (labelled `bot:plan-first`)"
+  ]
+}
