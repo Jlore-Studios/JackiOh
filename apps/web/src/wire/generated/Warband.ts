@@ -10,7 +10,7 @@ export type Warband = { units: Array<WarbandUnit>, backrow?: Array<WarbandCard>,
 /**
  * The Starship Pieces its Starship holds from the start (R9253000), oldest first.
  */
-starship?: Array<StarshipPieceRecord>, 
+opening?: Array<{card: string, radiant?: boolean}>, starship?: Array<StarshipPieceRecord>, 
 /**
  * The hero's health on the board, `BG_HERO_HEALTH` when absent; the result ignores it.
  */

@@ -10,7 +10,11 @@ pub const ID: &str = "battlegrounds-059";
 pub fn script() -> CardScripts {
     let base = Script {
         cry: Some(hook(|ctx| {
-            let highest = extreme_units_of(&*ctx.state, opponent_of(ctx.controller), UnitExtreme::HighestAttack);
+            let highest = extreme_units_of(
+                &*ctx.state,
+                opponent_of(ctx.controller),
+                UnitExtreme::HighestAttack,
+            );
             let Some(aim) = ctx.rng.pick(&highest).map(|unit| instance(&unit.id)) else {
                 return Vec::new();
             };
@@ -42,7 +46,10 @@ mod tests {
         s.play(&s.hand(P1)[0].clone(), json!({}));
         assert_no_prompt(&s);
         assert!(s.unit_at(P1, 1).frozen.is_none());
-        units_of(&s, P2).iter().map(|unit| unit.frozen.is_some()).collect()
+        units_of(&s, P2)
+            .iter()
+            .map(|unit| unit.frozen.is_some())
+            .collect()
     }
 
     const FOES: [&str; 4] = ["stand-in (1) 1/5", "stand-in (1) 6/5", WALL, "stand-in (1) 5/5"];

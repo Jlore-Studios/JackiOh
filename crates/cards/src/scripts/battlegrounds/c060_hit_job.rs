@@ -16,7 +16,9 @@ pub fn script() -> CardScripts {
                 .map(|unit| unit.id.clone())
                 .collect();
             let picked = ctx.rng.shuffle(&enemies).into_iter().take(units);
-            picked.map(|id| destroy(json_as(json!({ "target": instance(&id) })))).collect()
+            picked
+                .map(|id| destroy(json_as(json!({ "target": instance(&id) }))))
+                .collect()
         })),
         ..Script::default()
     };

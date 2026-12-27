@@ -54,7 +54,12 @@ mod tests {
     fn attacks(radiant: bool) -> (Vec<i32>, Vec<i32>, String) {
         let foes = ["stand-in (1) 7/9", "stand-in (1) 1/9"];
         let mut s = staged(ID, radiant, &["stand-in (1) 5/5"], &foes);
-        let of = |s: &Scenario| stats(s, P2).into_iter().map(|(attack, _)| attack).collect::<Vec<_>>();
+        let of = |s: &Scenario| {
+            stats(s, P2)
+                .into_iter()
+                .map(|(attack, _)| attack)
+                .collect::<Vec<_>>()
+        };
         let before = of(&s);
         s.end_turn();
         assert_eq!(stats(&s, P1), [(5, 5)]);
@@ -64,11 +69,17 @@ mod tests {
 
     #[test]
     fn base_takes_1_attack_for_each_enemy_once_revealed() {
-        assert_eq!(attacks(false), (vec![7, 1], vec![5, 0], "−X Attack {2}".to_string()));
+        assert_eq!(
+            attacks(false),
+            (vec![7, 1], vec![5, 0], "−X Attack {2}".to_string())
+        );
     }
 
     #[test]
     fn radiant_takes_2_for_each() {
-        assert_eq!(attacks(true), (vec![7, 1], vec![3, 0], "−X Attack {4}".to_string()));
+        assert_eq!(
+            attacks(true),
+            (vec![7, 1], vec![3, 0], "−X Attack {4}".to_string())
+        );
     }
 }

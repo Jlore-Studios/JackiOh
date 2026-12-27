@@ -4,8 +4,8 @@ use jackioh_engine::wire::{KeywordKind, has_keyword};
 
 use super::content::{BgBackrowKind, BgContent, BgFilter, BgKind, BgPassive, BgPick, BgTiers, BgTrigger};
 use super::rules::{
-    Source, Stream, Table, backrow_radiant, card_mut, card_of, fielded_of, gain_keyword, keywords_of,
-    aims_at_the_shop, lane_of, shows, targets_of, tribes_of,
+    Source, Stream, Table, aims_at_the_shop, backrow_radiant, card_mut, card_of, fielded_of, gain_keyword,
+    keywords_of, lane_of, shows, targets_of, tribes_of,
 };
 use super::{BgCard, BgSeat, BgShop, BgWorn};
 use crate::config::{

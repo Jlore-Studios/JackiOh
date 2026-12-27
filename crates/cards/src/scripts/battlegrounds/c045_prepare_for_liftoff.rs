@@ -14,15 +14,24 @@ fn piece_died(ctx: &mut EffectContext<'_>, event: &GameEvent) -> bool {
         return false;
     };
     let def = def_of(Some(&*ctx.state), def_id);
-    let face = if *radiant == Some(true) { &def.radiant } else { &def.base };
-    let piece = face.keywords.iter().any(|keyword| keyword.kind() == KeywordKind::StarshipPiece);
+    let face = if *radiant == Some(true) {
+        &def.radiant
+    } else {
+        &def.base
+    };
+    let piece = face
+        .keywords
+        .iter()
+        .any(|keyword| keyword.kind() == KeywordKind::StarshipPiece);
     piece && mine_died(ctx, event) && starship_waits(ctx.state, ctx.controller)
 }
 
 fn liftoff() -> TriggerDef {
-    TriggerDef::new("prepare-for-liftoff", &[GameEventType::Destroyed], |_ctx, _event| {
-        vec![launch_waiting_starship()]
-    })
+    TriggerDef::new(
+        "prepare-for-liftoff",
+        &[GameEventType::Destroyed],
+        |_ctx, _event| vec![launch_waiting_starship()],
+    )
     .with_when(piece_died)
 }
 

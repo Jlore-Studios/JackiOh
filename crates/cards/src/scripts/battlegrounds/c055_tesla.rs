@@ -9,21 +9,28 @@ use crate::battlegrounds_traps::{instance, once_a_combat, sprung};
 pub const ID: &str = "battlegrounds-055";
 
 fn arrived(ctx: &EffectContext<'_>, event: &GameEvent) -> Option<String> {
-    let GameEvent::Summoned { player, instance_id, .. } = event else {
+    let GameEvent::Summoned {
+        player, instance_id, ..
+    } = event
+    else {
         return None;
     };
     let unit = find_instance(&*ctx.state, instance_id).filter(|_| *player != ctx.controller)?;
-    let stands = active_units_of(&*ctx.state, *player).iter().any(|active| active.id == unit.id);
+    let stands = active_units_of(&*ctx.state, *player)
+        .iter()
+        .any(|active| active.id == unit.id);
     stands.then(|| unit.id.clone())
 }
 
 fn zap() -> TriggerDef {
-    TriggerDef::new("tesla", &[GameEventType::Summoned], |ctx, event| match arrived(ctx, event) {
-        Some(id) if !sprung(ctx) => {
-            let amount = param(&*ctx, "damage");
-            once_a_combat(damage(json_as(json!({ "to": instance(&id), "amount": amount }))))
+    TriggerDef::new("tesla", &[GameEventType::Summoned], |ctx, event| {
+        match arrived(ctx, event) {
+            Some(id) if !sprung(ctx) => {
+                let amount = param(&*ctx, "damage");
+                once_a_combat(damage(json_as(json!({ "to": instance(&id), "amount": amount }))))
+            }
+            _ => Vec::new(),
         }
-        _ => Vec::new(),
     })
     .with_when(|ctx, event| !sprung(ctx) && arrived(ctx, event).is_some())
 }
@@ -59,7 +66,11 @@ mod tests {
             s.play(&comer, json!({}));
         }
         assert_eq!(springs(&s), usize::from(player == P2));
-        units_of(&s, player).iter().skip(1).map(|unit| unit.damage).collect()
+        units_of(&s, player)
+            .iter()
+            .skip(1)
+            .map(|unit| unit.damage)
+            .collect()
     }
 
     #[test]

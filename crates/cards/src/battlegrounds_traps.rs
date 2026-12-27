@@ -30,7 +30,10 @@ pub(crate) fn mine_died(ctx: &EffectContext<'_>, event: &GameEvent) -> bool {
 
 /// `mine_died` for a card that is no Token: its instance id.
 pub(crate) fn my_card_died(ctx: &EffectContext<'_>, event: &GameEvent) -> Option<String> {
-    let GameEvent::Destroyed { instance_id, def_id, .. } = event else {
+    let GameEvent::Destroyed {
+        instance_id, def_id, ..
+    } = event
+    else {
         return None;
     };
     let is_card = mine_died(ctx, event) && !def_of(Some(&*ctx.state), def_id).is_token();

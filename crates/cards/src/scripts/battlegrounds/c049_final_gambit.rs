@@ -8,7 +8,11 @@ use crate::battlegrounds_traps::{instance, my_last_unit_died};
 pub const ID: &str = "battlegrounds-049";
 
 fn standing_killer(ctx: &EffectContext<'_>, event: &GameEvent) -> Option<String> {
-    let GameEvent::Destroyed { killer_id: Some(killer), .. } = event else {
+    let GameEvent::Destroyed {
+        killer_id: Some(killer),
+        ..
+    } = event
+    else {
         return None;
     };
     active_units_of(&*ctx.state, opponent_of(ctx.controller))
@@ -20,7 +24,9 @@ fn standing_killer(ctx: &EffectContext<'_>, event: &GameEvent) -> Option<String>
 fn final_gambit() -> TriggerDef {
     TriggerDef::new("final-gambit", &[GameEventType::Destroyed], |ctx, event| {
         let killer = standing_killer(ctx, event).into_iter();
-        killer.map(|id| destroy(json_as(json!({ "target": instance(&id) })))).collect()
+        killer
+            .map(|id| destroy(json_as(json!({ "target": instance(&id) }))))
+            .collect()
     })
     .with_when(|ctx, event| my_last_unit_died(ctx, event) && standing_killer(ctx, event).is_some())
 }

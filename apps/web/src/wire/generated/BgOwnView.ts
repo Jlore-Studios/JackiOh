@@ -28,4 +28,4 @@ powerTargets?: Array<number>, powerUses: number, letters: string,
 /**
  * Its accepted actions this shop, of `BG_ACTIONS_MAX`.
  */
-actions: number, ready: boolean, };
+actions: number, ready: boolean, opening?: Array<string>, };

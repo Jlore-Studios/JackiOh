@@ -1203,7 +1203,9 @@ fn r9254000_openings_are_cast_before_the_first_attack_first_side_first() {
         fought.steps.iter().position(has).expect("it happens")
     };
     let cast = |player: PlayerId, card: &str| {
-        place(&|event| matches!(event, GameEvent::CardPlayed { player: by, def_id, .. } if *by == player && def_id == card))
+        place(
+            &|event| matches!(event, GameEvent::CardPlayed { player: by, def_id, .. } if *by == player && def_id == card),
+        )
     };
     let summoned = place(&|event| matches!(event, GameEvent::Summoned { .. }));
     let attack = place(&|event| matches!(event, GameEvent::AttackDeclared { .. }));
@@ -1216,7 +1218,10 @@ fn r9254000_openings_are_cast_before_the_first_attack_first_side_first() {
         attack,
     ];
     assert!(order.is_sorted_by(|one, next| one < next), "{order:?}");
-    let refused = watch_combat(&input("openings", opens(ours(), &[VANILLA]), theirs()), &mut |_| {});
+    let refused = watch_combat(
+        &input("openings", opens(ours(), &[VANILLA]), theirs()),
+        &mut |_| {},
+    );
     assert_eq!(refused.map(|_| ()), Err(format!("no Spell is {VANILLA}")));
     // Either seat reads both sides' Spells, each as it is cast.
     for seat in [PlayerId::P1, PlayerId::P2] {
@@ -1252,6 +1257,9 @@ fn random_boards_of_the_modes_own_entries_always_end() {
         }));
     }
     let traps = backrow.iter().filter(|card| card.type_ == CardType::Trap);
-    let quiet: Vec<&str> = traps.map(|card| card.id.as_str()).filter(|id| !sprung.contains(*id)).collect();
+    let quiet: Vec<&str> = traps
+        .map(|card| card.id.as_str())
+        .filter(|id| !sprung.contains(*id))
+        .collect();
     assert!(quiet.is_empty(), "never sprang: {quiet:?}");
 }

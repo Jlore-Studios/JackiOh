@@ -16,20 +16,25 @@ fn takers(ctx: &EffectContext<'_>) -> Vec<String> {
 }
 
 fn fallen(ctx: &EffectContext<'_>, event: &GameEvent) -> Option<String> {
-    my_card_died(ctx, event).filter(|id| {
-        find_instance(&*ctx.state, id).is_some_and(|card| card.zone.z() == ZoneName::Graveyard)
-    })
+    my_card_died(ctx, event)
+        .filter(|id| find_instance(&*ctx.state, id).is_some_and(|card| card.zone.z() == ZoneName::Graveyard))
 }
 
 fn experimentation() -> TriggerDef {
-    TriggerDef::new("unlicensed-experimentation", &[GameEventType::Destroyed], |ctx, event| {
-        let onto = takers(ctx);
-        let dead = fallen(ctx, event).filter(|_| !onto.is_empty()).into_iter();
-        dead.map(|id| {
-            fuse_cards(json_as(json!({ "instanceIds": [id], "targetInstanceIds": onto, "pick": "random" })))
-        })
-        .collect()
-    })
+    TriggerDef::new(
+        "unlicensed-experimentation",
+        &[GameEventType::Destroyed],
+        |ctx, event| {
+            let onto = takers(ctx);
+            let dead = fallen(ctx, event).filter(|_| !onto.is_empty()).into_iter();
+            dead.map(|id| {
+                fuse_cards(json_as(
+                    json!({ "instanceIds": [id], "targetInstanceIds": onto, "pick": "random" }),
+                ))
+            })
+            .collect()
+        },
+    )
     .with_when(|ctx, event| fallen(ctx, event).is_some() && !takers(ctx).is_empty())
 }
 

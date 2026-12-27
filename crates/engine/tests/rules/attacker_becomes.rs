@@ -25,7 +25,11 @@ fn card(id: &str, type_: &str, face: Value) -> CardDef {
 
 fn trap(id: &'static str, run: fn() -> Vec<Effect>) -> CardScripts {
     let base = Script {
-        triggers: vec![TriggerDef::new(id, &[GameEventType::AttackDeclared], move |_ctx, _event| run())],
+        triggers: vec![TriggerDef::new(
+            id,
+            &[GameEventType::AttackDeclared],
+            move |_ctx, _event| run(),
+        )],
         ..Script::default()
     };
     CardScripts {
@@ -38,9 +42,7 @@ fn board(p1: Value, traps: Value) -> Scenario {
     register_e6_fixtures();
     let mut catalog: CardDefs = registered_catalog().clone();
     let text = |keywords: Value| json!({ "keywords": keywords, "text": "" });
-    let body = |attack: i32, health: i32, keywords: Value| {
-        json!({ "attack": attack, "health": health, "keywords": keywords, "text": "" })
-    };
+    let body = |attack: i32, health: i32, keywords: Value| json!({ "attack": attack, "health": health, "keywords": keywords, "text": "" });
     for def in [
         card(SHEEPER, "Trap", text(json!([]))),
         card(STOPPER, "Trap", text(json!([]))),
@@ -51,7 +53,10 @@ fn board(p1: Value, traps: Value) -> Scenario {
     }
     register_catalog(catalog);
     let mut scripts: IndexMap<String, CardScripts> = registered_scripts().clone();
-    scripts.insert(SHEEPER.into(), trap(SHEEPER, || vec![effects::attacker_becomes(THAWER)]));
+    scripts.insert(
+        SHEEPER.into(),
+        trap(SHEEPER, || vec![effects::attacker_becomes(THAWER)]),
+    );
     scripts.insert(
         STOPPER.into(),
         trap(STOPPER, || {
@@ -82,11 +87,31 @@ fn after(attacker: &str, lane: i32, traps: Value) -> (Option<String>, i32) {
 fn r9254007_the_attacker_becomes_the_card_once_its_attack_is_over() {
     let becomes = |def: &str, dealt: i32| (Some(def.to_string()), dealt);
     assert_eq!(after(PLAIN, 1, json!([])), becomes(PLAIN, 2));
-    assert_eq!(after(PLAIN, 1, json!([SHEEPER])), becomes(THAWER, 2), "it hit as what it was");
-    assert_eq!(after(PLAIN, 1, json!([STOPPER])), becomes(BIG, 0), "its attack ended without a hit");
-    assert_eq!(after(FIXED, 1, json!([SHEEPER])), becomes(FIXED, 2), "an Immutable Unit stays itself");
-    assert_eq!(after(PLAIN, 2, json!([SHEEPER])), (None, 2), "one that died stays dead");
-    assert_eq!(after(PLAIN, 1, json!([SHEEPER, STOPPER])), becomes(THAWER, 0), "the first has it");
+    assert_eq!(
+        after(PLAIN, 1, json!([SHEEPER])),
+        becomes(THAWER, 2),
+        "it hit as what it was"
+    );
+    assert_eq!(
+        after(PLAIN, 1, json!([STOPPER])),
+        becomes(BIG, 0),
+        "its attack ended without a hit"
+    );
+    assert_eq!(
+        after(FIXED, 1, json!([SHEEPER])),
+        becomes(FIXED, 2),
+        "an Immutable Unit stays itself"
+    );
+    assert_eq!(
+        after(PLAIN, 2, json!([SHEEPER])),
+        (None, 2),
+        "one that died stays dead"
+    );
+    assert_eq!(
+        after(PLAIN, 1, json!([SHEEPER, STOPPER])),
+        becomes(THAWER, 0),
+        "the first has it"
+    );
 }
 
 #[test]

@@ -80,7 +80,12 @@ fn fight(input: &CombatInput) -> Fought {
     let mut shown = Vec::new();
     let mut last = None;
     let result = watch_combat(input, &mut |state| {
-        steps.push(state.applied.last().map_or(Vec::new(), |step| step.events.clone()));
+        steps.push(
+            state
+                .applied
+                .last()
+                .map_or(Vec::new(), |step| step.events.clone()),
+        );
         let mut backrow = state.players[PlayerId::P1].backrow.iter().flatten();
         shown.push(backrow.any(|card| card.revealed == Some(true)));
         last = Some(state.clone());
@@ -149,7 +154,10 @@ fn stage(entry: &BgBackrow) -> Stage {
         | "bg-explosive-trap"
         | "bg-sheepish"
         | "bg-aerelret"
-        | "bg-motion-sensor" => staged(plain(&[(0, 60)], &[(1, 30), (1, 30)]), plain(&[(9, 9)], &[(0, 9)])),
+        | "bg-motion-sensor" => staged(
+            plain(&[(0, 60)], &[(1, 30), (1, 30)]),
+            plain(&[(9, 9)], &[(0, 9)]),
+        ),
         // The attacker has a neighbour; it stands alone.
         "bg-traitorous-blood" => staged(plain(&[(0, 9)], &[(1, 3), (1, 3)]), plain(&[(0, 9)], &[(1, 9)])),
         // A Unit of its own dies; none does.
@@ -157,18 +165,25 @@ fn stage(entry: &BgBackrow) -> Stage {
             staged(plain(&[(0, 1)], &[(1, 9)]), plain(&[(9, 9)], &[(1, 1)]))
         }
         // One dies beside another; the only one does.
-        "bg-unlicensed-experimentation" => staged(plain(&[(0, 1), (0, 1)], &[(1, 9)]), plain(&[(0, 1)], &[(1, 9)])),
+        "bg-unlicensed-experimentation" => {
+            staged(plain(&[(0, 1), (0, 1)], &[(1, 9)]), plain(&[(0, 1)], &[(1, 9)]))
+        }
         "bg-prepare-for-liftoff" => staged(
             (bodies(TUG, &[(1, 1), (1, 1)], &[]), units(&[(1, 9)])),
             plain(&[(0, 1), (0, 1)], &[(1, 9)]),
         ),
         // Three die; two do, and the third Unit wins.
-        "bg-plagiarized-overflow-error" => staged(plain(&[(0, 1), (0, 1), (0, 1)], &[(1, 9)]), two_of_three()),
+        "bg-plagiarized-overflow-error" => {
+            staged(plain(&[(0, 1), (0, 1), (0, 1)], &[(1, 9)]), two_of_three())
+        }
         // The last dies; one stands to the end.
         "bg-groom-shroom" | "bg-doom-shroom" | "bg-my-pawn" | "bg-insurance-fraud" | "bg-final-gambit" => {
             staged(plain(&[(0, 1)], &[(2, 9)]), two_of_three())
         }
-        "bg-surprise-audit" => staged(plain(&[(1, 9)], &[(5, 5), (2, 5)]), plain(&[(9, 9)], &[(1, 1), (0, 1)])),
+        "bg-surprise-audit" => staged(
+            plain(&[(1, 9)], &[(5, 5), (2, 5)]),
+            plain(&[(9, 9)], &[(1, 1), (0, 1)]),
+        ),
         // An enemy arrives; none does.
         "bg-tesla" => staged(
             (units(&[(5, 40)]), bodies(LAR, &[(1, 1)], &[])),
@@ -229,7 +244,11 @@ fn bg5_no_trap_springs_without_its_moment() {
 fn bg5_every_field_card_fights_on_its_radiant_face() {
     let content = bg_content();
     let mut fought = 0;
-    for card in content.backrow.values().filter(|card| card.kind != BgBackrowKind::Trap) {
+    for card in content
+        .backrow
+        .values()
+        .filter(|card| card.kind != BgBackrowKind::Trap)
+    {
         assert_ne!(card.text, card.radiant_text, "{}", card.id);
         if !card.rules.is_empty() || !card.passives.is_empty() {
             let (rules, passives) = (card.radiant_rules.as_ref(), card.radiant_passives.as_ref());
@@ -244,9 +263,13 @@ fn bg5_every_field_card_fights_on_its_radiant_face() {
         let (mine, theirs) = match card.kind {
             BgBackrowKind::FieldTrap => stage(card).springs,
             // Deaths, damage and attacks that destroy, for every one of them to answer.
-            _ => (units(&[(3, 9), (2, 1), (2, 1), (2, 1)]), units(&[(2, 3), (1, 30), (2, 9), (2, 9)])),
+            _ => (
+                units(&[(3, 9), (2, 1), (2, 1), (2, 1)]),
+                units(&[(2, 3), (1, 30), (2, 9), (2, 9)]),
+            ),
         };
-        let faces = [false, true].map(|radiant| fight(&behind(&card.def, radiant, mine.clone(), theirs.clone())));
+        let faces =
+            [false, true].map(|radiant| fight(&behind(&card.def, radiant, mine.clone(), theirs.clone())));
         assert_ne!(faces[0].result.hash, faces[1].result.hash, "{}", card.id);
         let [base, radiant] = faces.map(|face| face.steps);
         assert_ne!(base, radiant, "{}: one fight on both faces", card.id);
@@ -285,7 +308,14 @@ fn r9254001_a_field_trap_springs_once_a_combat_and_is_hidden_again_in_the_next()
     let sensor = &content.backrow["bg-motion-sensor"].def;
     let tesla = &content.backrow["bg-tesla"].def;
     let attacks = || behind(sensor, false, units(&[(0, 9)]), units(&[(1, 30), (1, 30)]));
-    let arrivals = || behind(tesla, false, units(&[(9, 90)]), bodies(LAR, &[(1, 1), (1, 1)], &[]));
+    let arrivals = || {
+        behind(
+            tesla,
+            false,
+            units(&[(9, 90)]),
+            bodies(LAR, &[(1, 1), (1, 1)], &[]),
+        )
+    };
     for (card, given) in [(sensor, attacks()), (tesla, arrivals())] {
         let fought = fight(&given);
         assert_eq!(fought.times(card), 1, "{card}");
@@ -338,12 +368,22 @@ fn r9254003_shadowstep_and_insurance_fraud_pay_after_the_fight() {
     let first = if first == 1 { grown } else { other };
     let first = lobby.card(0, first).id.clone();
     lobby.end();
-    assert_eq!(lobby.seat(0).results.last().map(|result| result.outcome), Some(BgOutcome::Lost));
+    assert_eq!(
+        lobby.seat(0).results.last().map(|result| result.outcome),
+        Some(BgOutcome::Lost)
+    );
     let hand = &lobby.seat(0).hand;
     assert_eq!(hand.iter().map(|card| &card.id).collect::<Vec<_>>(), [&first]);
     assert_eq!((hand[0].attack, hand[0].radiant), (0, false), "a plain copy");
-    assert_eq!(lobby.seat(0).gold, crate::config::BG_GOLD_START + 1 + 2, "one for each that died");
-    assert!(lobby.seat(0).backrow.iter().flatten().next().is_none(), "both are gone");
+    assert_eq!(
+        lobby.seat(0).gold,
+        crate::config::BG_GOLD_START + 1 + 2,
+        "one for each that died"
+    );
+    assert!(
+        lobby.seat(0).backrow.iter().flatten().next().is_none(),
+        "both are gone"
+    );
 }
 
 /// A won combat pays no insurance, though Units died.
@@ -379,13 +419,21 @@ fn r9254001_the_last_unit_is_read_as_its_moment_comes() {
     let mut given = behind(groom, false, bodies(LAR, &[(0, 1)], &[]), units(&[(2, 90)]));
     let fought = fight(&given);
     assert_eq!(fought.times(groom), 1);
-    assert_eq!(fought.arrived("core-t-felinor"), 5, "after its Brother Ping fell too");
+    assert_eq!(
+        fought.arrived("core-t-felinor"),
+        5,
+        "after its Brother Ping fell too"
+    );
     given.p1.units = units(&[(0, 1)]);
     let my_pawn = &content.backrow["bg-my-pawn"].def;
     let pawn = behind(my_pawn, false, units(&[(0, 1)]), units(&[(2, 9), (5, 9)]));
     let fought = fight(&pawn);
     assert_eq!(fought.times(my_pawn), 1);
-    assert_eq!(fought.result.winner, Winner::P1, "the stolen 5/9 beats the 2/9 left");
+    assert_eq!(
+        fought.result.winner,
+        Winner::P1,
+        "the stolen 5/9 beats the 2/9 left"
+    );
 }
 
 /// Siphon Squad counts who stands there now, and Corpse Recycler answers so many deaths.
@@ -415,5 +463,8 @@ fn a_trap_answers_what_a_start_of_combat_summons() {
         radiant: false,
     });
     let fought = fight(&given);
-    assert!(fought.sprung(tesla).expect("it springs") <= 2, "as the Rush Token arrives");
+    assert!(
+        fought.sprung(tesla).expect("it springs") <= 2,
+        "as the Rush Token arrives"
+    );
 }

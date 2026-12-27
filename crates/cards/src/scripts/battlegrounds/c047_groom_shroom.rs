@@ -17,13 +17,17 @@ fn groom_shroom() -> TriggerDef {
             for_each_card(ForEachCardArgs {
                 cards: Arc::new(|now: &mut EffectContext<'_>| summoned_so_far(now)),
                 each: Arc::new(|id: &str| {
-                    grant_keyword(json_as(json!({ "target": instance(id), "keyword": { "kind": "Taunt" } })))
+                    grant_keyword(json_as(
+                        json!({ "target": instance(id), "keyword": { "kind": "Taunt" } }),
+                    ))
                 }),
             }),
             for_each_card(ForEachCardArgs {
                 cards: Arc::new(|now: &mut EffectContext<'_>| summoned_so_far(now)),
                 each: Arc::new(move |id: &str| {
-                    buff(json_as(json!({ "target": instance(id), "attack": gain, "health": gain })))
+                    buff(json_as(
+                        json!({ "target": instance(id), "attack": gain, "health": gain }),
+                    ))
                 }),
             }),
         ]

@@ -11,7 +11,11 @@ const PARAGON_MK1: &str = "stinkyscape-072";
 
 /// The catalog's declared chance; the engine reads the card's own `chance` over it as it rolls (R386).
 fn declared_chance(radiant: bool) -> i32 {
-    let params = def_of(None, ID).params.iter().flatten().find(|entry| entry.key == "chance");
+    let params = def_of(None, ID)
+        .params
+        .iter()
+        .flatten()
+        .find(|entry| entry.key == "chance");
     match params {
         Some(param) if radiant => param.radiant,
         Some(param) => param.base,
@@ -65,7 +69,10 @@ mod tests {
             }));
             strike(&mut s, 1, 1);
             assert_eq!(s.unit_at(P1, 1).damage, 5, "the attack goes on");
-            let paragons = units_of(&s, P1).iter().filter(|unit| unit.def_id == PARAGON).count();
+            let paragons = units_of(&s, P1)
+                .iter()
+                .filter(|unit| unit.def_id == PARAGON)
+                .count();
             if springs(&s) == 1 {
                 hits += 1;
                 each = paragons;
@@ -87,6 +94,9 @@ mod tests {
     fn radiant_more_than_half_bring_4() {
         let (hits, each) = sprung(true);
         assert_eq!(each, 4);
-        assert!((SEEDS * 2 / 5..SEEDS * 4 / 5).contains(&hits), "{hits} of {SEEDS}");
+        assert!(
+            (SEEDS * 2 / 5..SEEDS * 4 / 5).contains(&hits),
+            "{hits} of {SEEDS}"
+        );
     }
 }

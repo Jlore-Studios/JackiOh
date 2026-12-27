@@ -8,9 +8,15 @@ use crate::battlegrounds_traps::enemy_attacks;
 pub const ID: &str = "battlegrounds-044";
 
 fn explosive_trap() -> TriggerDef {
-    TriggerDef::new("explosive-trap", &[GameEventType::AttackDeclared], |ctx, _event| {
-        vec![damage_all(json_as(json!({ "amount": param(&*ctx, "damage"), "side": "enemy", "heroes": false })))]
-    })
+    TriggerDef::new(
+        "explosive-trap",
+        &[GameEventType::AttackDeclared],
+        |ctx, _event| {
+            vec![damage_all(json_as(
+                json!({ "amount": param(&*ctx, "damage"), "side": "enemy", "heroes": false }),
+            ))]
+        },
+    )
     .with_when(enemy_attacks)
 }
 

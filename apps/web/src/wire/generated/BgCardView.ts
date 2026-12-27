@@ -50,4 +50,4 @@ completes?: boolean,
 /**
  * The Unit it ate and brings back (R9253004).
  */
-eaten?: BgMeal, };
+eaten?: BgMeal, will?: string, kept?: boolean, };

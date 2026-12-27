@@ -8,8 +8,10 @@ use crate::battlegrounds_traps::my_card_died;
 pub const ID: &str = "battlegrounds-051";
 
 fn shadowstep() -> TriggerDef {
-    TriggerDef::new("shadowstep", &[GameEventType::Destroyed], |_ctx, _event| Vec::new())
-        .with_when(|ctx, event| my_card_died(ctx, event).is_some())
+    TriggerDef::new("shadowstep", &[GameEventType::Destroyed], |_ctx, _event| {
+        Vec::new()
+    })
+    .with_when(|ctx, event| my_card_died(ctx, event).is_some())
 }
 
 pub fn script() -> CardScripts {

@@ -24,6 +24,8 @@ mod shop;
 mod view;
 
 #[cfg(test)]
+mod backrow_tests;
+#[cfg(test)]
 mod bot_tests;
 #[cfg(test)]
 mod call_tests;
@@ -47,8 +49,6 @@ mod testing;
 mod tribe_tests;
 #[cfg(test)]
 mod walk_tests;
-#[cfg(test)]
-mod backrow_tests;
 
 use std::collections::BTreeMap;
 

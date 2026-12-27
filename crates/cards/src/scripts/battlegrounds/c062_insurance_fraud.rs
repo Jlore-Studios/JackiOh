@@ -9,8 +9,10 @@ use crate::battlegrounds_traps::my_last_unit_died;
 pub const ID: &str = "battlegrounds-062";
 
 fn insurance_fraud() -> TriggerDef {
-    TriggerDef::new("insurance-fraud", &[GameEventType::Destroyed], |_ctx, _event| Vec::new())
-        .with_when(my_last_unit_died)
+    TriggerDef::new("insurance-fraud", &[GameEventType::Destroyed], |_ctx, _event| {
+        Vec::new()
+    })
+    .with_when(my_last_unit_died)
 }
 
 pub fn script() -> CardScripts {
@@ -26,7 +28,6 @@ pub fn script() -> CardScripts {
 mod tests {
     use super::ID;
     use crate::battlegrounds_traps::stage::*;
-    use crate::testing::*;
 
     fn springs_with(radiant: bool, mine: &[&str]) -> usize {
         let mut s = staged(ID, radiant, mine, &["stand-in (1) 9/9"]);

@@ -55,7 +55,10 @@ mod tests {
 
     #[test]
     fn it_stays_set_with_one_standing_and_with_nothing_to_steal() {
-        assert_eq!(boards(false, &[PREY, WALL], &FOES), (vec![(0, 40)], vec![(1, 9), (6, 3)]));
+        assert_eq!(
+            boards(false, &[PREY, WALL], &FOES),
+            (vec![(0, 40)], vec![(1, 9), (6, 3)])
+        );
         let mut s = staged(ID, false, &["stand-in (1) 9/1"], &["stand-in (1) 1/1"]);
         strike(&mut s, 1, 1);
         assert_eq!(springs(&s), 0);

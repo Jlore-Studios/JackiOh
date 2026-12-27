@@ -11,7 +11,9 @@ const NTH_DEATH: usize = 3;
 
 fn overflow() -> TriggerDef {
     TriggerDef::new("overflow-error", &[GameEventType::Destroyed], |ctx, _event| {
-        vec![damage_all(json_as(json!({ "amount": param(&*ctx, "damage"), "side": "enemy", "heroes": false })))]
+        vec![damage_all(json_as(
+            json!({ "amount": param(&*ctx, "damage"), "side": "enemy", "heroes": false }),
+        ))]
     })
     .with_when(|ctx, event| {
         mine_died(ctx, event) && deaths_this_turn(&*ctx.state, ctx.controller).len() >= NTH_DEATH

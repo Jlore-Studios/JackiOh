@@ -64,7 +64,12 @@ fn deal_the_unused(state: &BgState, content: &BgContent, unused: &[&String]) -> 
 fn walk(games: impl Iterator<Item = usize>) {
     jackioh_cards::register_all();
     let content = bg_content();
-    let mut unused: BTreeSet<String> = content.backrow.keys().chain(content.spells.keys()).cloned().collect();
+    let mut unused: BTreeSet<String> = content
+        .backrow
+        .keys()
+        .chain(content.spells.keys())
+        .cloned()
+        .collect();
     for game in games {
         let seats = BG_SEATS_MIN + game % (BG_SEATS_MAX - BG_SEATS_MIN + 1);
         let setup = BgSetup {

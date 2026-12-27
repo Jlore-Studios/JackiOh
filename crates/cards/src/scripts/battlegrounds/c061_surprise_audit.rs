@@ -11,7 +11,11 @@ pub const ID: &str = "battlegrounds-061";
 const HALF: i32 = 2;
 
 fn highest(ctx: &EffectContext<'_>) -> Vec<CardInstance> {
-    extreme_units_of(&*ctx.state, opponent_of(ctx.controller), UnitExtreme::HighestAttack)
+    extreme_units_of(
+        &*ctx.state,
+        opponent_of(ctx.controller),
+        UnitExtreme::HighestAttack,
+    )
 }
 
 fn attack_of(ctx: &EffectContext<'_>, unit: &CardInstance) -> i32 {
@@ -25,11 +29,15 @@ fn audit() -> TriggerDef {
             return Vec::new();
         };
         let lost = attack_of(ctx, unit) / HALF;
-        vec![buff(json_as(json!({ "target": instance(&unit.id), "attack": -lost })))]
+        vec![buff(json_as(
+            json!({ "target": instance(&unit.id), "attack": -lost }),
+        ))]
     })
     .with_when(|ctx, event| {
         matches!(event, GameEvent::TurnStarted { player, .. } if *player == ctx.controller)
-            && highest(ctx).first().is_some_and(|unit| attack_of(ctx, unit) >= HALF)
+            && highest(ctx)
+                .first()
+                .is_some_and(|unit| attack_of(ctx, unit) >= HALF)
     })
 }
 
@@ -52,7 +60,10 @@ mod tests {
     fn audited(radiant: bool, theirs: &[&str]) -> (usize, Vec<i32>) {
         let mut s = staged(ID, radiant, &[WALL], theirs);
         s.end_turn();
-        (springs(&s), stats(&s, P2).into_iter().map(|(attack, _)| attack).collect())
+        (
+            springs(&s),
+            stats(&s, P2).into_iter().map(|(attack, _)| attack).collect(),
+        )
     }
 
     const FOES: [&str; 2] = ["stand-in (1) 6/9", "stand-in (1) 7/9"];

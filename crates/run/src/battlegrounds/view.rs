@@ -513,7 +513,11 @@ fn own_view(state: &BgState, content: &BgContent, own: &BgSeat) -> BgOwnView {
         letters: own.letters.clone(),
         actions: own.counts.actions,
         ready: own.ready,
-        opening: own.next_combat.iter().filter_map(|effect| opened(content, effect)).collect(),
+        opening: own
+            .next_combat
+            .iter()
+            .filter_map(|effect| opened(content, effect))
+            .collect(),
     }
 }
 
@@ -523,7 +527,9 @@ fn opened(content: &BgContent, effect: &BgEffect) -> Option<String> {
         return None;
     };
     let mut spells = content.spells.values();
-    spells.find(|spell| spell.def == *card).map(|spell| spell.id.clone())
+    spells
+        .find(|spell| spell.def == *card)
+        .map(|spell| spell.id.clone())
 }
 
 fn card_view(content: &BgContent, own: &BgSeat, card: &BgCard, gold: i32) -> BgCardView {

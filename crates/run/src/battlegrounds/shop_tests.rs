@@ -601,8 +601,16 @@ fn r9254004_a_rain_checked_unit_is_in_the_next_shop_for_less() {
     assert_eq!(lobby.refused(0, twice), "That Unit cannot be chosen for this.");
     lobby.act(0, lobby.refresh());
     let units = &lobby.seat(0).shop.units;
-    assert_eq!(units.len() as i32, BG_SHOP_UNITS[0], "it takes a place of the shop");
-    assert!(units.iter().all(|card| card.uid == kept || !shown.contains(&card.uid)));
+    assert_eq!(
+        units.len() as i32,
+        BG_SHOP_UNITS[0],
+        "it takes a place of the shop"
+    );
+    assert!(
+        units
+            .iter()
+            .all(|card| card.uid == kept || !shown.contains(&card.uid))
+    );
     lobby.next_shop();
     assert_eq!(lobby.seat(0).shop.units.len() as i32, BG_SHOP_UNITS[0]);
     assert_eq!(price(&lobby), Some((2, false)));
@@ -610,7 +618,11 @@ fn r9254004_a_rain_checked_unit_is_in_the_next_shop_for_less() {
     lobby.act(0, BgAction::Buy { uid: kept });
     assert_eq!(gold - lobby.seat(0).gold, 2);
     let bought = lobby.card(0, kept);
-    assert_eq!((bought.less, bought.kept), (0, None), "a card like any other in hand");
+    assert_eq!(
+        (bought.less, bought.kept),
+        (0, None),
+        "a card like any other in hand"
+    );
     // One it is not bought in lets it go, its copy back in the pool (`Lobby::whole`).
     let mut lobby = rich("rain check");
     lobby.cast(0, "bg-rain-check", Some(kept));
@@ -623,7 +635,11 @@ fn r9254004_a_rain_checked_unit_is_in_the_next_shop_for_less() {
     lobby.act(0, BgAction::Freeze { on: true });
     lobby.next_shop();
     assert_eq!(price(&lobby), Some((2, false)));
-    assert!(shown.iter().all(|uid| lobby.seat(0).shop.units.iter().any(|card| card.uid == *uid)));
+    assert!(
+        shown
+            .iter()
+            .all(|uid| lobby.seat(0).shop.units.iter().any(|card| card.uid == *uid))
+    );
 }
 
 #[test]
@@ -658,7 +674,10 @@ fn r9254005_cries_and_ends_of_turn_trigger_again() {
         let one = once.stats(0, body);
         let gain = (one.0 - plain.0, one.1 - plain.1);
         assert_ne!(gain, (0, 0));
-        assert_eq!((more.0 - plain.0, more.1 - plain.1), (gain.0 * times, gain.1 * times));
+        assert_eq!(
+            (more.0 - plain.0, more.1 - plain.1),
+            (gain.0 * times, gain.1 * times)
+        );
     }
     // The end of a turn, a backrow card's too, and each time draws anew.
     for (radiant, times) in [(false, 2), (true, 3)] {
@@ -744,17 +763,28 @@ fn bg6_the_tutor_finds_the_targets_tribe() {
         lane: None,
         target: Some(target),
     };
-    let tribeless = lobby.content.units.values().find(|unit| unit.tribes.is_empty() && !unit.token);
+    let tribeless = lobby
+        .content
+        .units
+        .values()
+        .find(|unit| unit.tribes.is_empty() && !unit.token);
     let tribeless = tribeless.expect("one").id.clone();
     let plain = lobby.field(0, &tribeless, 1);
-    assert_eq!(lobby.refused(0, cast(plain)), "That Unit cannot be chosen for this.");
+    assert_eq!(
+        lobby.refused(0, cast(plain)),
+        "That Unit cannot be chosen for this."
+    );
     let cat = lobby.field(0, "bg-duplicating-felinors", 2);
     lobby.act(0, cast(cat));
     let options = &lobby.seat(0).finds[0].options;
     assert_eq!(options.len(), crate::config::BG_FIND_OPTIONS);
     for card in options {
         let unit = &lobby.content.units[&card.id];
-        assert!(unit.tribes.contains(&BgTribe::Felinor) && unit.tier <= 3, "{}", card.id);
+        assert!(
+            unit.tribes.contains(&BgTribe::Felinor) && unit.tier <= 3,
+            "{}",
+            card.id
+        );
     }
 }
 

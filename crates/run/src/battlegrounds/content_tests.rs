@@ -334,18 +334,29 @@ fn every_rule_names_cards_there_are_and_ids_are_one_cards() {
             }
         }
         assert!(rule.most.is_none_or(|most| most > 0), "{id}");
-        assert!(!rule.in_shop || rule.target.is_some(), "{id}: aims at no shop Unit");
+        assert!(
+            !rule.in_shop || rule.target.is_some(),
+            "{id}: aims at no shop Unit"
+        );
         if rule.on == BgTrigger::Combat {
             changes_only_warbands(id, &rule.effects);
         } else {
             let openings = effects_of(std::slice::from_ref(rule));
-            let openings = openings.iter().filter(|effect| matches!(effect, BgEffect::Opening { .. }));
+            let openings = openings
+                .iter()
+                .filter(|effect| matches!(effect, BgEffect::Opening { .. }));
             let built = rule.effects.iter().filter_map(|effect| match effect {
                 BgEffect::NextCombat { effects } => Some(effects.iter()),
                 _ => None,
             });
-            let built = built.flatten().filter(|effect| matches!(effect, BgEffect::Opening { .. }));
-            assert_eq!(openings.count(), built.count(), "{id}: no warband is there to open");
+            let built = built
+                .flatten()
+                .filter(|effect| matches!(effect, BgEffect::Opening { .. }));
+            assert_eq!(
+                openings.count(),
+                built.count(),
+                "{id}: no warband is there to open"
+            );
         }
     }
 }
@@ -375,7 +386,10 @@ fn what_happens_again_is_what_a_card_does() {
     for passive in cards.chain(heroes).chain(augments) {
         if let BgPassive::Again { on, times } = passive {
             assert!(
-                matches!(on, BgTrigger::Cry | BgTrigger::ShopEnd | BgTrigger::Combat | BgTrigger::Death),
+                matches!(
+                    on,
+                    BgTrigger::Cry | BgTrigger::ShopEnd | BgTrigger::Combat | BgTrigger::Death
+                ),
                 "{on:?} does not happen again"
             );
             assert!(*times > 0);
@@ -424,7 +438,10 @@ fn bg5_bg6_the_brief_is_shipped_or_named_as_dropped() {
         (part("## Tavern spells", "## Heroes"), spells),
     ] {
         let mut rows = 0;
-        for row in text.lines().filter(|line| line.starts_with("| ") && !line.contains("| Tier |")) {
+        for row in text
+            .lines()
+            .filter(|line| line.starts_with("| ") && !line.contains("| Tier |"))
+        {
             let name = row.split('|').nth(1).expect("a name").trim();
             let name = name.split(" (Field Trap)").next().expect("a name");
             rows += 1;

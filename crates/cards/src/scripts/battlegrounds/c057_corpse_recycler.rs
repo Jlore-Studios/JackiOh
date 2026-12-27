@@ -34,8 +34,17 @@ pub fn script() -> CardScripts {
     let base = Script {
         triggers: vec![recycler()],
         preview: Some(on_field(|ctx| {
-            let spent = ctx.self_.memory.get(RECYCLED).and_then(|n| n.as_i64()).unwrap_or(0);
-            [of_goal("a friendly non-Token Unit dies each combat", spent as i32, param(ctx, "times"))]
+            let spent = ctx
+                .self_
+                .memory
+                .get(RECYCLED)
+                .and_then(|n| n.as_i64())
+                .unwrap_or(0);
+            [of_goal(
+                "a friendly non-Token Unit dies each combat",
+                spent as i32,
+                param(ctx, "times"),
+            )]
         })),
         ..Script::default()
     };
@@ -56,7 +65,10 @@ mod tests {
         let after = (1..=n)
             .map(|lane| {
                 strike(&mut s, lane, lane);
-                units_of(&s, P1).iter().filter(|unit| unit.def_id == RUSH_TOKEN && !unit.radiant).count()
+                units_of(&s, P1)
+                    .iter()
+                    .filter(|unit| unit.def_id == RUSH_TOKEN && !unit.radiant)
+                    .count()
             })
             .collect();
         let shown = braced(&s, P1, s.backrow(P1, 1).expect("the Recycler"));
@@ -67,7 +79,10 @@ mod tests {
     fn base_the_first_2_of_them_are_replaced() {
         assert_eq!(
             tokens(false, 3),
-            (vec![1, 2, 2], "a friendly non-Token Unit dies each combat {2/2}".to_string())
+            (
+                vec![1, 2, 2],
+                "a friendly non-Token Unit dies each combat {2/2}".to_string()
+            )
         );
     }
 
@@ -78,7 +93,12 @@ mod tests {
 
     #[test]
     fn a_token_and_an_enemy_give_nothing() {
-        let mut s = staged(ID, false, &[RUSH_TOKEN, "stand-in (1) 9/90"], &["stand-in (1) 9/9", "stand-in (1) 0/1"]);
+        let mut s = staged(
+            ID,
+            false,
+            &[RUSH_TOKEN, "stand-in (1) 9/90"],
+            &["stand-in (1) 9/9", "stand-in (1) 0/1"],
+        );
         strike(&mut s, 1, 1);
         strike(&mut s, 2, 2);
         assert_eq!((units_of(&s, P1).len(), units_of(&s, P2).len()), (1, 1));

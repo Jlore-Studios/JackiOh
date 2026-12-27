@@ -8,13 +8,17 @@ use crate::battlegrounds_traps::{enemy_attacker, enemy_attacks, instance, once_a
 pub const ID: &str = "battlegrounds-063";
 
 fn sensor() -> TriggerDef {
-    TriggerDef::new("motion-sensor", &[GameEventType::AttackDeclared], |ctx, event| match enemy_attacker(ctx, event) {
-        Some(id) if !sprung(ctx) => {
-            let amount = param(&*ctx, "damage");
-            once_a_combat(damage(json_as(json!({ "to": instance(&id), "amount": amount }))))
-        }
-        _ => Vec::new(),
-    })
+    TriggerDef::new(
+        "motion-sensor",
+        &[GameEventType::AttackDeclared],
+        |ctx, event| match enemy_attacker(ctx, event) {
+            Some(id) if !sprung(ctx) => {
+                let amount = param(&*ctx, "damage");
+                once_a_combat(damage(json_as(json!({ "to": instance(&id), "amount": amount }))))
+            }
+            _ => Vec::new(),
+        },
+    )
     .with_when(|ctx, event| !sprung(ctx) && enemy_attacks(ctx, event))
 }
 
@@ -41,7 +45,11 @@ mod tests {
         let struck = s.unit_at(P1, 1).damage;
         strike(&mut s, 2, 1);
         let left: Vec<i32> = stats(&s, P2).into_iter().map(|(_, health)| health).collect();
-        assert_eq!(struck, if left.len() == 2 { 5 } else { 0 }, "a dead attacker does not strike");
+        assert_eq!(
+            struck,
+            if left.len() == 2 { 5 } else { 0 },
+            "a dead attacker does not strike"
+        );
         assert_eq!(springs(&s), 1);
         left
     }
