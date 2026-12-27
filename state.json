@@ -41747,6 +41747,9 @@
       "requested_by": "jgoetzmann-bot",
       "stop_requested": false,
       "suggestion": true
+    },
+    "9720": {
+      "suggestion": true
     }
   },
   "labels_synced": "b38e7fc47aa2afbe",
@@ -68233,13 +68236,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-09T14:51:54Z",
-        "number": 6226,
-        "title": "Patch: the empty held-packs shelf's Card packs button shows the packs for sale instead of doing nothing",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-12-09T10:36:36Z",
         "number": 6197,
         "title": "Patch: a forced-card comparison can deal the card on its Radiant face",
@@ -69629,6 +69625,13 @@
         "at": "2026-12-27T21:12:16Z",
         "number": 9719,
         "title": "Patch: CI stops playing simulated games for a change no simulated game can read",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-27T21:12:25Z",
+        "number": 9720,
+        "title": "Patch: the mutation check of a tools change skips the simulated games that cannot judge it",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
