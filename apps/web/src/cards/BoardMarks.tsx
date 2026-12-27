@@ -63,7 +63,7 @@ export function DeathMark(): ReactElement {
 /**
  * R9491000: a solid skull, not the icon set's line glyph (icons/Icon.tsx), which the other screens keep: at a board
  * card's size only a filled shape reads. The viewBox is the drawn shape's own, stroke included, so the mark's box is
- * the skull's; cards.css colours it.
+ * the skull's; cards.css colors it.
  */
 function DeathSkull(): ReactElement {
   return (

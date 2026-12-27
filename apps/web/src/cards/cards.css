@@ -2561,7 +2561,7 @@
   background: var(--pal-slate-700);
 }
 
-/* R9491000: the Death icon is a large skull centred on the card's bottom edge, between the attack and health gems, with
+/* R9491000: the Death icon is a large skull centered on the card's bottom edge, between the attack and health gems, with
    `--skull-hang` of its height below the card, as Hearthstone draws a Deathrattle's. Its wrapper covers the face and is
    a size container, so `cqmin` is the card's narrower side (its width, or a wide Unit's height) and the skull scales
    with the card. It sits above the stats, the Armor plate among them, and takes no pointer. The numbers come before its
