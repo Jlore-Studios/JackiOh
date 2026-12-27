@@ -35079,6 +35079,8 @@
       }
     },
     "9515": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-27T03:05:40Z",
@@ -35092,8 +35094,11 @@
         "trail": "pts/*.sh apps/web/vite.config.ts apps/web/patch-meta.ts 2>/dev/null | head -20; grep -rn '\\\"/\\\"\\\\|`\u2026\n- Bash: {\"command\": \"sed -n 15,70p e2e/cypress/e2e/62-keyboard-and-landmarks.cy.ts; sed -n 40,75p apps/web/scripts/check-production-bundle.mjs; sed -n 75,110p apps/web/scripts/check-production-bundle.mjs\"}\n- Bash: {\"command\": \"grep -n -B8 \\\"expectStructure(\\\" e2e/cypress/e2e/62-keyboard-and-landmarks.cy.ts | grep -v \\\"^--$\\\" | head -60\"}\n- said: Those specs wait for a client test id first, and the static frame has none. Now the README, the rulings and the pending paragraph.\n- Bash: {\"command\": \"python3 - <<'EOF'\\ndef edit(p, pairs):\\n s=open(p).read()\\n for old,new in pairs:\\n assert s.count(old)==1, (p, old, s.count(old))\\n s=s.replace(old,new)\\n open(p,'w').write(s)\\n\\nedit('\u2026\n- Bash: {\"command\": \"cargo jackioh spec next 9506 2>&1 | tail -2; echo $CARGO_TARGET_DIR; pnpm --dir apps/web typecheck 2>&1 | tail -15; pnpm --dir e2e typecheck:component 2>&1 | tail -8; pnpm --dir e2e type\u2026\n- said: Two typecheck problems. The component spec has a real type error (my 1280x800 viewport against `where`'s narrow type). The web typecheck ran out of Node heap here, so I'll rerun it with a larger one.\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='e2e/cypress/component/landing-and-code-field.cy.tsx'\\ns=open(p).read()\\nold='function where(viewport: Viewport): string {'\\nnew='function where(viewport: { readonly\u2026\n- said: Typechecks and eslint pass. The component test runs without the web fonts or Vite's production CSS, so I'm also measuring the real production build in headless Chrome, with and without script.\n- Bash: {\"command\": \"NODE_OPTIONS=--max-old-space-size=8192 pnpm --dir apps/web build 2>&1 | tail -15; ls apps/web/dist/signed-in apps/web/dist/noindex; ls node_modules/.bin | grep -i wrangler; grep -c . app\u2026\n- Bash: {\"command\": \"mkdir -p /tmp/jk-9506/scripts /tmp/jk-9506/shots\\ncat > /tmp/jk-9506/scripts/measure.mjs <<'EOF'\\n// Drives headless Chrome over CDP: places of the wordmark, doors with script off (stati\u2026\n- Bash: {\"command\": \"cd /tmp/jk-9506/scripts && python3 - <<'EOF'\\ns=open('measure.mjs').read()\\ns=s.replace('await send(\\\"Page.enable\\\");','await send(\\\"Page.enable\\\");\\\\nawait send(\\\"Network.enable\\\");')\\n\u2026\n- said: With the bundle blocked, the frame matches the client box for box, and `/signed-in/` has no visible text before the client runs. Checking the screenshots.\n- Read: {\"file_path\": \"/tmp/jk-9506/shots/home-390-static.png\"}\n- Read: {\"file_path\": \"/tmp/jk-9506/shots/home-390-client.png\"}\n- Read: {\"file_path\": \"/tmp/jk-9506/shots/home-1280-static.png\"}\n- Read: {\"file_path\": \"/tmp/jk-9506/shots/home-1280-client.png\"}\n- Bash: {\"command\": \"pkill -f \\\"vite preview --port 5199\\\"; find . -maxdepth 4 -name wrangler -path \\\"*node_modules/.bin*\\\" 2>/dev/null; grep -rn '\\\"wrangler\\\"' package.json apps/*/package.json; grep -rn \\\"w\u2026\n- Bash: {\"command\": \"ls apps/edge/node_modules/.bin/ | grep -i wrangler; mkdir -p /tmp/jk-9506/wrangler && printf '{ \\\"name\\\": \\\"jk-local\\\", \\\"compatibility_date\\\": \\\"2026-01-01\\\", \\\"assets\\\": { \\\"directory\\\u2026\n- tool error: Permission to use Bash with command ls apps/edge/node_modules/.bin/ | grep -i wrangler; mkdir -p /tmp/jk-9506/wrangler && printf '{ \"name\": \"jk-local\", \"compatibility_date\": \"2026-01-01\", \"assets\": {\u2026\n- Bash: {\"command\": \"cat >> .bot-notes.md <<'EOF'\\n## State\\n- Plan implemented in full (all files in its table). Verified: web subset, Cypress component spec (25/25; 2px test fails on main's index.html), sp\u2026\n- Bash: {\"command\": \"git diff apps/web/index.html apps/web/static-pages.ts apps/web/README.md e2e/scripts/spec-map.json; git status --short\"}\n- Bash: {\"command\": \"sed -i 's#^ - apps/web/src/net/search-index.test.ts\\\\n---#&#' spec/rulings/R9506000.md && python3 - <<'EOF'\\np='spec/rulings/R9506000.md'\\ns=open(p).read()\\nold=\\\" - apps/web/src/net/sea\u2026\n- Grep: {\"pattern\": \"_redirects|index\\\\.html|static-pages|spec-map|landingAbout\", \"path\": \"/home/runner/work/_temp/work/item-9506/crates\", \"glob\": \"*.rs\", \"output_mode\": \"content\", \"head_limit\": 20}\n- said: No Rust test reads any of the files I changed. Waiting on the full web and Worker run.\n- Bash: {\"command\": \"until ! pgrep -f \\\"vitest run --project web --project edge\\\" >/dev/null; do sleep 15; done; grep -E \\\"Test Files|Tests |FAIL|Duration\\\" /tmp/jk-9506/vitest.log | head -30\", \"timeout\": 60\u2026\n- Bash: {\"command\": \"wc -l /tmp/jk-9506/vitest.log; grep -E \\\"\\u2713|\\u276f|\\u00d7|FAIL\\\" /tmp/jk-9506/vitest.log | grep -c .; grep -E \\\"\\u00d7|FAIL|Test Files|Tests \\\" /tmp/jk-9506/vitest.log | head -20; ta\u2026\n- said: The whole web suite is large and only 4 cores are available, so it's still running. I'll wait for it.\n- Bash: {\"command\": \"for i in $(seq 1 57); do pgrep -f \\\"^node .*vitest run --project web --project edge\\\" >/dev/null || break; sleep 10; done; grep -E \\\"\\u00d7|FAIL|Test Files|Tests |Duration\\\" /tmp/jk-9506\u2026\n- Bash: {\"command\": \"for i in $(seq 1 57); do pgrep -f \\\"^node .*vitest run --project web --project edge\\\" >/dev/null || break; sleep 10; done; grep -E \\\"\\u00d7|FAIL|Test Files|Tests |Duration\\\" /tmp/jk-9506\u2026\n- Bash: {\"command\": \"grep -A12 \\\"FAIL \\\" /tmp/jk-9506/vitest.log | head -20; cat scripts/build-wasm.sh | head -30; grep -n '\\\"build\\\"\\\\|\\\"pretest\\\"\\\\|\\\"prebuild\\\"\\\\|\\\"test\\\"' apps/web/package.json; sh script\u2026\n- Grep: {\"pattern\": \"/decks|/match/|/lobby|landing|Play against\", \"path\": \"/home/runner/work/_temp/work/item-9506/.github\", \"output_mode\": \"content\", \"-C\": 4, \"head_limit\": 60}\n- Bash: {\"command\": \"cat >> .bot-notes.md <<'EOF'\\n- full web+edge vitest: 1013/1014 files; only preview.test.ts failed because my prod build replaced the dev wasm; rebuilt, passes 3/3.\\n- DONE; writing repo\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the site opens on the screen you asked for, and the home page's buttons stay put while it loads\"} --> **What changed** - **Home page before script:** `index.html` now draws the client's own first frame: the empty menu rail or tab bar, the top bar's spac\u2026"
       },
       "issue": 9506,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-27T04:14:24Z",
         "from_run": "52048316895",
         "gates": [
           {
@@ -35215,7 +35220,14 @@
         "source": "build",
         "until": "2026-12-27T04:43:03Z"
       },
+      "pending_request": false,
+      "provider": "claude-3",
       "queued_at": "2026-12-27T04:13:03Z",
+      "run_id": "pending:ad76b1a2-1798344820",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2026-12-27T04:14:24Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -35229,9 +35241,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-27T04:06:55Z",
+    "at": "2026-12-27T04:14:24Z",
     "url": "",
-    "what": "suggestions (ai) on claude-1"
+    "what": "review #9515 on claude-3"
   },
   "last_sweep": {
     "at": "2026-12-27T04:05:36Z",
