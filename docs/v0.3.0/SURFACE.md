@@ -252,7 +252,8 @@ enforce it, and nothing else is needed (the ESLint purity rules go):
    `Cell` and `thread::LocalKey`, `OnceLock` and `LazyLock`, `mpsc` and the tests' atomic nonces.
 
 - **The only statics** in the pure crates are the catalog and the script registry, each a
-  `std::sync::OnceLock` set once by `jackioh_cards::register_all()` and read-only after. Everything
+  `std::sync::OnceLock` set once by `jackioh_cards::register_all()` and read-only after; the registry keeps a
+  `OnceLock` for each card, filled on its first read (R9647001). Everything
   that varies per game (transient defs, fused scripts, digests) is read from `GameState`;
   everything that varies per call (re-entrancy flags such as TS's `let converting` in
   `replacements.ts:383` and `let dryRunning` in `subsystems/scorer.ts:225`) is a field of the
@@ -722,7 +723,7 @@ pub static REGISTRY: &[(&str, fn() -> jackioh_engine::CardScripts)] = &[ /* (ID,
 
 ```rust
 include!(concat!(env!("OUT_DIR"), "/registry.rs"));
-pub fn register_all();                       // idempotent; builds every CardScripts once and hands them and the catalog to the engine's OnceLocks
+pub fn register_all();                       // idempotent; hands the catalog and REGISTRY to the engine's OnceLocks; a card's CardScripts are built on their first read (R9647001)
 pub fn catalog_json() -> &'static str;       // include_str!("../catalog.json")
 pub fn flavour_json() -> &'static str;       // include_str!("../flavour.json")
 pub fn catalog_version() -> &'static str;    // the newest entry of patches/patches.json, parsed at compile time by build.rs
@@ -939,9 +940,13 @@ with the route it missed, a body that arrives still compressed),
 as the TS engine named it (`createGame`, `reduce`, `legalActions`, `viewFor`, `hashState`, `fold`,
 `lastBoardFor`, `seatPlayedBy`, `aiToAct`, `decide`, `buildAiDeck`, `registeredCatalog`,
 `dealEmoteHand`, `catalogAt` and `puzzleJudge` (R8355000, R8355002), `combatForecast` (R3100000: the normal module's own, as the Duos bindings are), `game_log` (#3108: the game log's lines, the normal module's own too), …).
-`apps/web/src/main.tsx` starts `loadWasm()` at boot, and its `EngineGate` holds every screen that
-calls the engine until it resolves (#778; the deck builder calls the validator synchronously);
-`practice.worker.ts` awaits it before handling a message.
+`apps/web/src/main.tsx` starts `loadWasm()` at boot (`src/wasm/engineStart.ts`), and its `EngineGate` holds every
+screen that calls the engine until it resolves (#778; the deck builder calls the validator synchronously);
+`practice.worker.ts` awaits it before handling a message. On `/` and `/zh-cn` (R9647000) the boot's start waits
+until the page has painted and gone idle, or for the first press, key, or pointer or focus on a link or button, or for a
+move to another screen, whichever comes first; the scene tables start with it. `loadWasm()` itself never waits, and there is one
+download however it starts. While the visitor stays on `/`, the sound tables wait for the first gesture, the
+flavour lines for a card opened, and an English reader is sent no Chinese card tables.
 
 ### 10.4 `apps/web/src/wire/` and the aliases
 
@@ -1436,7 +1441,7 @@ case.rust: snake_case
 state.mut: &mut GameState writes, &GameState reads, &mut EngineSink for TS sink mutators
 rng.source: Rng::new(&state.seed, state.rng_cursor) and write the cursor back
 hook.style: Arc<dyn Fn + Send + Sync> via hook(); no fn pointers, no Box
-registry.style: OnceLock set once by register_all; fused scripts built on lookup from state
+registry.style: OnceLock set once by register_all, each card's script built on its first read; fused scripts built on lookup from state
 async.style: tokio in crates/server only; none in pure crates
 log.style: tracing JSON to stdout, server only
 ```
