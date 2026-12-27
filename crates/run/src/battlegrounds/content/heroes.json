@@ -94,7 +94,7 @@
     "id": "bg-hero-jazakus",
     "name": "Jazakus",
     "def": "meditativeplus-016",
-    "armor": 4,
+    "armor": 6,
     "power": {"name": "Custom Potion", "text": "Discover 1 of 3 Potions for your next combat: your Units have +2 Attack, +3 Health or Pierce.", "price": 1, "rules": [{"on": "power", "effects": [{"type": "castOne", "cards": ["bg-volcanic-potion", "bg-greater-healing-potion", "bg-blastcrystal-potion"]}]}]}
   },
   {
@@ -108,7 +108,7 @@
     "id": "bg-hero-drake-breeder",
     "name": "Drake Breeder",
     "def": "vainglorious-049",
-    "armor": 7,
+    "armor": 8,
     "power": {"name": "Crossbreed", "text": "Choose a friendly Beast: the Beast to its right fuses into it. Usable every third round.", "price": 2, "every": 3, "rules": [{"on": "power", "target": {"tribe": "Beast", "right": "Beast"}, "effects": [{"type": "fuse", "to": {"who": "targetRight"}}]}]}
   }
 ]

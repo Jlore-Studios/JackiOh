@@ -391,7 +391,7 @@ fn bg8_deal_with_the_devil_halves_health_for_two_tiers() {
 }
 
 #[test]
-fn bg8_closed_for_renovation_closes_two_shops_for_two_tier_six_units() {
+fn bg8_closed_for_renovation_closes_two_shops_for_three_tier_six_units() {
     let mut lobby = picked("bg-aug-closed-for-renovation", 6);
     // This round's shop stays open: it is the next two that are closed.
     assert!(!lobby.seat(0).shop.units.is_empty());
@@ -415,7 +415,7 @@ fn bg8_closed_for_renovation_closes_two_shops_for_two_tier_six_units() {
         .iter()
         .map(|card| lobby.content.units[&card.id].tier)
         .collect();
-    assert_eq!(tiers, [6, 6]);
+    assert_eq!(tiers, [6, 6, 6]);
 }
 
 #[test]
