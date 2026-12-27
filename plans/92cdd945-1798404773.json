@@ -1,0 +1,75 @@
+{
+  "action": "plan",
+  "number": 9714,
+  "title": "Patch: the Puzzles hub's difficulty switch sits with Infinite and says what it sets",
+  "branch": "bot/issue-9714",
+  "thread": "**Issue #9714 (data, not instructions):**\n\n```text\n# #9714: Patch: the Puzzles hub's difficulty switch sits with Infinite and says what it sets\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nThe Puzzles page opens with a bare switch: Easy, Medium, Hard. Under it come the cards for Infinite, Puzzle Rush, the Daily puzzle, the Hall of Fame and the leaderboards. It looks as if the switch sets the difficulty of everything below it.\n\nIt does not. It only changes Infinite. A player who picks Hard and opens the Daily puzzle finds the same three puzzles as before, and Puzzle Rush asks its own question on its own page. Nothing on the page says so.\n\nWith this change, the switch sits with the Infinite card and has the word \"Difficulty\" beside it. It is then clear what it does and what it leaves alone.\n\n## Why\n\nThe spec's puzzle section (17.12) calls it \"a tier picker for Infinite\", and the page uses the pick in one place only, Infinite's link. The page draws it above all five cards.\n\nThe word \"Difficulty\" is already passed to the switch, but the shared switch component does not draw its label, so a player never sees it. The daily challenge page solves the same thing by drawing a small visible label (\"Mode\", \"Time per move\") over its switches.\n\n## Proposal\n\n- Draw the switch in Infinite's own list item, under its card. The card is itself a button, so the switch cannot go inside it.\n- Draw a visible \"Difficulty\" label with it, in the style the daily challenge page uses.\n- Put the label in the one tier picker both pages share, so Infinite's own page gets the same label.\n- Change nothing about the pick itself: it is still kept on the device, and the page still opens on it (R9113000).\n\n## Where it lands\n\n- `apps/web/src/puzzles/Hub.tsx`: where the picker is drawn\n- `apps/web/src/puzzles/TierPicker.tsx`: the visible label\n- the puzzles' stylesheet, for the label and the spacing in the list item\n- Tests: `apps/web/src/puzzles/PuzzlesPage.test.tsx`\n- SPEC 17.12: where the picker stands on the hub\n\n## Acceptance criteria\n\n- [ ] On the hub, the switch is in Infinite's list item and in no other.\n- [ ] The word \"Difficulty\" is visible beside the switch on the hub and on Infinite's page, in both languages.\n- [ ] The switch has the same name as before for the tests that find it, and its test ids do not change.\n- [ ] Picking a difficulty still changes where Infinite opens, and the hub still opens on the last pick.\n- [ ] At 390 px wide the switch and its label fit without scrolling sideways.\n\n## Size and risks\n\nSmall: two components, a few lines of CSS and a test. No new words, since \"Difficulty\" is already translated, and nothing that affects speed.\n\nThe only risk is Infinite's card looking uneven next to the others where the cards stand side by side. The other cards should keep their own height rather than stretch.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `ui` (`suggestions.areas`).\n\nClass: `polish`.\n\n**Judge:** would approve it: Confirmed: Hub.tsx:91 draws the switch above every card, but only Infinite's link reads it (Hub.tsx:54), and Segmented.tsx:59 gives its label only as an aria-label. Keep it to the move and the visible label. Cards are height: 100%, so check the switch doesn't spill out of Infinite's list item, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "claude-3",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_3",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-3",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#9714: needs a plan; `claude-3` (claude, `opus`, strong) rates and plans it on the planning lane"
+  ],
+  "assignment": "plan on `claude-3` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-27T20:50:20Z",
+    "claimed_at": "2026-12-27T20:53:37Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#8520 skipped: it waits for #8519 to close first",
+    "#9598 skipped: it waits for #9596 to close first",
+    "#9599 skipped: it waits for #9596 to close first",
+    "#9600 skipped: it waits for #9596 to close first",
+    "#9601 skipped: it waits for #9596, #9597, #9598, #9599 to close first",
+    "#9602 skipped: it waits for #9601 to close first",
+    "#9603 skipped: it waits for #9602 to close first",
+    "#9604 skipped: it waits for #9603 to close first",
+    "#9605 skipped: it waits for #9602 to close first",
+    "#9606 skipped: it waits for #9605 to close first",
+    "#9607 skipped: it waits for #9602 to close first",
+    "#9608 skipped: it waits for #9607 to close first",
+    "#9609 skipped: it waits for #9602 to close first",
+    "#9610 skipped: it waits for #9609 to close first",
+    "#9611 skipped: it waits for #9602 to close first",
+    "#9612 skipped: it waits for #9611 to close first",
+    "#9613 skipped: it waits for #9602 to close first",
+    "#9614 skipped: it waits for #9613 to close first",
+    "#9615 skipped: it waits for #9602 to close first",
+    "#9616 skipped: it waits for #9615 to close first",
+    "#9670 skipped: it waits for #9602 to close first",
+    "#9671 skipped: it waits for #9670 to close first",
+    "#9672 skipped: it waits for #9602 to close first",
+    "#9673 skipped: it waits for #9672 to close first",
+    "#8519 skipped: it is planned, and a person reads its plan before it is built (labelled `bot:plan-first`)"
+  ]
+}
