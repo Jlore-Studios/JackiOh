@@ -1,78 +1,59 @@
-//! SPEC §8.16 VG #123 Commander of the Guard (R5865100, R7758000, R7760010, R7760011, R7782003; §6.3, R53).
-//! Disciple of #44 Catherine. Cry: while its controller has a Mighty Catherine (`heroic_mighty`), it remembers
-//! the gained line (Radiant: first Vanillas every Unit card in the opponent's hand); else Catherine through
-//! `addWherever` (Radiant: Radiant) and two of Core's Sheep Tokens. The line is a watcher on combat damage a
-//! friendly Catherine deals to the enemy Unit attacking her: this makes a forced attack on it (R53).
+//! SPEC §8.16 VG #123 Commander of the Guard (R5865100, R7758000, R9652001, R9652006; §6.3, R53, R9652007, R767000).
+//! Disciple of #44 Catherine (`disciple_cry`). Cry: the declared `guards` of #123.1 Guard Protector (Radiant:
+//! Radiant). A watcher on `attackDeclared`: as a friendly Catherine attacks, forced or not, this makes a forced
+//! attack (R53) on her target, the enemy hero included.
 
+use jackioh_engine::combat::attack_target_of;
+use jackioh_engine::damage::DamageTarget;
 use jackioh_engine::prelude::*;
-use jackioh_engine::query::zone_cards;
-use jackioh_engine::zones::OffFieldZone;
+
+use crate::disciples::disciple_cry;
 
 pub const ID: &str = "vainglorious-123";
 
 const CATHERINE: &str = "vainglorious-044";
-const SHEEP: &str = "core-t-sheep";
-const SHEEP_COUNT: i32 = 2;
-/// Memory: the gained line.
-const GUARD_KEY: &str = "guardsCatherine";
+const PROTECTOR: &str = super::c123_1_guard_protector::ID;
 
-fn cry(ctx: &mut EffectContext<'_>, radiant: bool) -> Vec<Effect> {
-    if !heroic_mighty(ctx.state, ctx.controller, CATHERINE) {
-        let mut effects =
-            vec![add_wherever(AddWhereverArgs { def_id: CATHERINE.to_string(), radiant: radiant.then_some(true) })];
-        let sheep = param_or(&*ctx, "sheep", SHEEP_COUNT);
-        effects.extend((0..sheep).map(|_| summon(json_as(json!({ "defId": SHEEP })))));
-        return effects;
-    }
-    let mut effects: Vec<Effect> = Vec::new();
-    if radiant {
-        let opponent = opponent_of(ctx.controller);
-        effects.extend(
-            zone_cards(ctx.state, opponent, OffFieldZone::Hand)
-                .iter()
-                .filter(|card| jackioh_engine::faces::card_type_of(ctx.state, card) == CardType::Unit)
-                .map(|card| vanilla(json_as(json!({ "instanceId": card.id })))),
-        );
-    }
-    effects.push(remember(json_as(json!({ "key": GUARD_KEY, "value": true }))));
-    effects
-}
-
-/// R7782003: combat damage a friendly Catherine deals, on the opponent's turn, to the enemy Unit attacking her,
-/// while this has the line; the Unit it struck.
-fn attacker_struck(ctx: &EffectContext<'_>, event: &GameEvent) -> Option<String> {
-    let GameEvent::Damage { source_id: Some(source), target_id, combat: true, .. } = event else {
+/// R9652006: what a friendly Catherine, never this card itself, attacks.
+fn catherines_target(ctx: &EffectContext<'_>, event: &GameEvent) -> Option<TargetSpec> {
+    let GameEvent::AttackDeclared { attacker_id, target_id, .. } = event else {
         return None;
     };
-    let guards = ctx
-        .live_self()
-        .is_some_and(|card| card.memory.get(GUARD_KEY) == Some(&Value::Bool(true)) && card.zone.z() == ZoneName::Field);
-    let catherine = find_instance(ctx.state, source)
-        .is_some_and(|card| identity_of(&card.def_id) == CATHERINE && card.controller == ctx.controller);
-    let attacker = find_instance(ctx.state, target_id).is_some_and(|card| {
-        card.controller != ctx.controller && ctx.state.active == card.controller && card.zone.z() == ZoneName::Field
-    });
-    (guards && catherine && attacker).then(|| target_id.clone())
+    if ctx.self_.as_ref().is_some_and(|me| me.id == *attacker_id) {
+        return None;
+    }
+    let catherine = find_instance(ctx.state, attacker_id)?;
+    if identity_of(&catherine.def_id) != CATHERINE || catherine.controller != ctx.controller {
+        return None;
+    }
+    match attack_target_of(ctx.state, target_id)? {
+        DamageTarget::Hero { player } => (player != ctx.controller).then_some(TargetSpec::EnemyHero),
+        DamageTarget::Unit { instance } => Some(TargetSpec::Instance { instance_id: instance.id }),
+    }
 }
 
-fn guard() -> TriggerDef {
-    TriggerDef::new("commander-guards-catherine", &[GameEventType::Damage], |ctx, event| {
-        let Some(attacker) = attacker_struck(ctx, event) else {
+fn joins_catherine() -> TriggerDef {
+    TriggerDef::new("commander-joins-catherine", &[GameEventType::AttackDeclared], |ctx, event| {
+        let Some(target) = catherines_target(ctx, event) else {
             return vec![];
         };
-        vec![forced_attack(json_as(json!({
-            "attacker": { "of": "self" },
-            "target": { "of": "instance", "instanceId": attacker },
-        })))]
+        vec![forced_attack(ForcedAttackArgs {
+            attacker: TargetSpec::SelfCard,
+            target,
+            allies: None,
+        })]
     })
-    .with_when(|ctx, event| attacker_struck(ctx, event).is_some())
+    .with_when(|ctx, event| catherines_target(ctx, event).is_some())
 }
 
 fn face(radiant: bool) -> Script {
     Script {
-        cry: Some(hook(move |ctx| cry(ctx, radiant))),
-        triggers: vec![guard()],
-        preview: Some(crate::live_counts::gained("this attacks her attacker too", GUARD_KEY)),
+        cry: Some(disciple_cry(CATHERINE, radiant, |ctx, radiant| {
+            (0..param(&*ctx, "guards"))
+                .map(|_| summon(json_as(json!({ "defId": PROTECTOR, "radiant": radiant }))))
+                .collect()
+        })),
+        triggers: vec![joins_catherine()],
         ..Script::default()
     }
 }
@@ -86,63 +67,91 @@ pub fn script() -> CardScripts {
 
 #[cfg(test)]
 mod tests {
-    use crate::mark_mighty;
     use crate::testing::*;
 
-    use super::{CATHERINE, ID, SHEEP};
+    use super::{CATHERINE, ID, PROTECTOR};
 
-    const ATTACKER: &str = "stand-in (1) 3/9";
-    const HAND_UNIT: &str = "stand-in (2) 5/5 Taunt";
+    const TARGET: &str = "stand-in (1) 0/30";
+    const OTHER: &str = "stand-in (1) 1/3";
 
-    fn board(radiant: bool, p1_field: Value) -> Scenario {
-        scenario(json!({
-            "p1": { "hand": [{ "def": ID, "radiant": radiant }], "mana": 10, "library": filler(4), "field": p1_field },
-            "p2": { "hand": [HAND_UNIT], "field": [{ "def": ATTACKER, "lane": 3 }], "mana": 10, "library": filler(4) },
-        }))
-    }
-
-    fn adds_catherine_and_two_sheep(radiant: bool) {
-        let mut s = board(radiant, json!([]));
+    fn adds_catherine_and_summons(radiant: bool, guards: usize) {
+        let mut s = scenario(json!({
+            "p1": { "hand": [{ "def": ID, "radiant": radiant }], "mana": 10, "library": filler(4) },
+            "p2": { "library": filler(4) },
+        }));
         s.play(ID, json!({}));
         let hand = s.hand(P1);
         assert_eq!(def_ids(&hand), vec![CATHERINE.to_string()]);
         assert_eq!(hand[0].radiant, radiant);
-        let sheep = (1..=5).filter(|lane| s.unit(P1, *lane).is_some_and(|card| card.def_id == SHEEP)).count();
-        assert_eq!(sheep, 2);
+        let summoned: Vec<CardInstance> =
+            (1..=5).filter_map(|lane| s.unit(P1, lane)).filter(|card| card.def_id == PROTECTOR).collect();
+        assert_eq!(summoned.len(), guards);
+        assert!(summoned.iter().all(|card| card.radiant == radiant));
     }
 
-    fn guards_catherine(radiant: bool) -> Scenario {
-        let mut s = board(radiant, json!([{ "def": CATHERINE, "lane": 3 }]));
-        mark_mighty(&mut s, P1, CATHERINE);
-        s.play(ID, json!({}));
-        s.end_turn();
-        let attacker = s.unit_at(P2, 3).id.clone();
-        let catherine = s.unit_at(P1, 3).id.clone();
-        let before = s.count("damage");
-        s.attack(&attacker, &catherine);
-        let commander = s.unit_at(P1, 1).id.clone();
-        let hits = s
-            .events_of("damage")
-            .into_iter()
-            .skip(before)
-            .filter(|event| js(event)["sourceId"] == commander.as_str() && js(event)["targetId"] == attacker.as_str())
-            .count();
-        assert_eq!(hits, 1, "the Commander attacked her attacker");
-        s
+    fn beside_catherine(radiant: bool) -> Scenario {
+        scenario(json!({
+            "p1": {
+                "field": [{ "def": CATHERINE, "lane": 2 }, { "def": ID, "lane": 3, "radiant": radiant }, { "def": OTHER, "lane": 4 }],
+                "library": filler(4),
+            },
+            "p2": { "field": [{ "def": TARGET, "lane": 2 }], "library": filler(4) },
+        }))
+    }
+
+    /// The combat hits the Commander dealt, by target.
+    fn commander_hits(s: &Scenario) -> Vec<Value> {
+        let commander = s.card(ID).id.clone();
+        s.events_of("damage")
+            .iter()
+            .map(js)
+            .filter(|event| event["sourceId"] == commander.as_str() && event["combat"] == true)
+            .map(|event| event["targetId"].clone())
+            .collect()
+    }
+
+    fn joins_her_attack_on_a_unit(radiant: bool) {
+        let mut s = beside_catherine(radiant);
+        let target = s.unit_at(P2, 2).id.clone();
+        let catherine = s.unit_at(P1, 2).id.clone();
+        s.attack(&catherine, &target);
+        assert_eq!(commander_hits(&s), [json!(target)]);
     }
 
     mod base {
         use super::*;
 
         #[test]
-        fn r7782003_adds_catherine_and_summons_two_sheep() {
-            adds_catherine_and_two_sheep(false);
+        fn r9652006_adds_catherine_and_summons_two_guard_protectors() {
+            adds_catherine_and_summons(false, 2);
         }
 
         #[test]
-        fn r7782003_mighty_it_attacks_catherines_attacker() {
-            let s = guards_catherine(false);
-            assert!(s.hand(P2).iter().all(|card| !card.vanilla), "the base face Vanillas nothing");
+        fn r9652006_it_attacks_the_unit_catherine_attacks() {
+            joins_her_attack_on_a_unit(false);
+        }
+
+        #[test]
+        fn r9652006_it_attacks_the_enemy_hero_with_her() {
+            let mut s = scenario(json!({
+                "p1": { "field": [{ "def": CATHERINE, "lane": 2 }, { "def": ID, "lane": 3 }], "library": filler(4) },
+                "p2": { "library": filler(4) },
+            }));
+            let catherine = s.unit_at(P1, 2).id.clone();
+            let hero = format!("hero-{}", P2.as_str());
+            s.attack(&catherine, "hero");
+            assert_eq!(commander_hits(&s), [json!(hero)]);
+        }
+
+        #[test]
+        fn r9652006_another_allys_attack_or_its_own_brings_no_second() {
+            for lane in [3, 4] {
+                let mut s = beside_catherine(false);
+                let target = s.unit_at(P2, 2).id.clone();
+                let attacker = s.unit_at(P1, lane).id.clone();
+                s.attack(&attacker, &target);
+                assert_eq!(commander_hits(&s).len(), usize::from(lane == 3), "lane {lane}");
+            }
         }
     }
 
@@ -150,15 +159,13 @@ mod tests {
         use super::*;
 
         #[test]
-        fn r7782003_adds_a_radiant_catherine_and_two_sheep() {
-            adds_catherine_and_two_sheep(true);
+        fn r9652006_adds_a_radiant_catherine_and_three_radiant_guard_protectors() {
+            adds_catherine_and_summons(true, 3);
         }
 
         #[test]
-        fn r7782003_mighty_it_vanillas_the_opponents_hand_units_and_guards_her() {
-            let s = guards_catherine(true);
-            let unit = s.hand(P2).into_iter().find(|card| card.def_id == HAND_UNIT).expect("the hand Unit");
-            assert!(unit.vanilla);
+        fn r9652006_it_attacks_the_unit_catherine_attacks() {
+            joins_her_attack_on_a_unit(true);
         }
     }
 }

@@ -1,15 +1,19 @@
 //! Whom a skirmish's attacker may name (R9249022), and what its cards print (R9251000); `crates/run/src/battlegrounds/combat_tests.rs` has the rest.
 
 use jackioh_engine::combat::why_cannot_attack;
-use jackioh_engine::effects::{destroy, grant_keyword, set_stats, summon};
+use jackioh_engine::effects::{destroy, grant_keyword, launch_waiting_starship, set_stats, summon};
 use jackioh_engine::position::{GamePosition, build_position};
-use jackioh_engine::skirmish::{FaceNumbers, Skirmish, attack, build_skirmish, unit_targets};
+use jackioh_engine::skirmish::{
+    FaceNumbers, Skirmish, attack, build_skirmish, burn_side, launch_waiting, unit_targets,
+};
+use jackioh_engine::starship::{dormant_starship_of, launched_starship_of};
 use jackioh_engine::subsystems::fuse::{FuseArgs, fuse};
 use jackioh_engine::testkit::PlayerId::{P1, P2};
 use jackioh_engine::testkit::*;
 
 use super::fixtures::harness::{live, live_mut, new_game, put_at, run_as_p1, run_on_sink, unit_slot};
 use super::fixtures::keywords_783::{flyer, flying_taunter, grunt, ranged, register_keywords_783};
+use super::fixtures::starship::register_starship_fixtures;
 
 /// What a grunt, a printed 3/3, is in these skirmishes.
 const GRUNT: FaceNumbers = FaceNumbers {
@@ -96,8 +100,8 @@ fn r9251000_a_skirmish_keeps_a_cards_numbers_through_reborn_resummon_and_radiant
     let unit = put_at(&mut state, &id, unit_slot(P1, 1));
     assert_eq!(stats(&state, &unit.id), (3, 3), "a game reads the card");
     state.skirmish = Some(Skirmish {
-        steps: 0,
         numbers: [(id.clone(), GRUNT)].into(),
+        ..Skirmish::default()
     });
     assert_eq!(stats(&state, &unit.id), (2, 5));
     let bird = put_at(&mut state, &flyer().id, unit_slot(P2, 1));
@@ -138,8 +142,8 @@ fn r9251000_a_fusion_sums_a_skirmishs_numbers() {
     let mut state = board("r9251000-fuse");
     let id = grunt().id;
     state.skirmish = Some(Skirmish {
-        steps: 0,
         numbers: [(id.clone(), GRUNT)].into(),
+        ..Skirmish::default()
     });
     let [kept, other] = [1, 2].map(|lane| put_at(&mut state, &id, unit_slot(P1, lane)));
     let fused = run_on_sink(&mut state, |sink| {
@@ -174,4 +178,112 @@ fn r9251000_a_skirmish_settles_at_its_numbers() {
     let state = build_skirmish(&position, [(id, GRUNT)].into()).expect("a skirmish");
     let unit = active_units_of(&state, P1)[0].clone();
     assert_eq!((stats(&state, &unit.id), unit.damage), ((2, 5), 4));
+}
+
+/// `board`, with a Dormant Starship to summon.
+fn fleet_board(seed: &str) -> GameState {
+    let state = board(seed);
+    register_starship_fixtures();
+    register_keywords_783();
+    state
+}
+
+/// A grunt that is a Starship Piece dies on p1's lane 1.
+fn piece_dies(state: &mut GameState) -> String {
+    let unit = put_at(state, &grunt().id, unit_slot(P1, 1));
+    let target = json!({ "of": "instance", "instanceId": unit.id });
+    let piece = json_as(json!({ "target": target, "keyword": { "kind": "Starship Piece" } }));
+    run_as_p1(state, grant_keyword(piece));
+    run_as_p1(state, destroy(json_as(json!({ "target": target }))));
+    run_on_sink(state, state_check);
+    unit.id
+}
+
+fn moored(state: &GameState) -> Option<CardInstance> {
+    dormant_starship_of(state, P1).cloned()
+}
+
+#[test]
+fn r9253000_a_piece_outside_a_skirmish_still_builds_its_ship_on_the_board() {
+    let mut state = fleet_board("r9253000-game");
+    piece_dies(&mut state);
+    let ship = moored(&state).expect("a Dormant Starship");
+    assert_eq!(stats(&state, &ship.id), (3, 3));
+    assert!(state.skirmish.is_none());
+    // In a skirmish the same death takes no zone, and the ship is made as it launches.
+    let mut state = fleet_board("r9253000-skirmish");
+    state.skirmish = Some(Skirmish {
+        numbers: [(grunt().id, GRUNT)].into(),
+        ..Skirmish::default()
+    });
+    let other = put_at(&mut state, &grunt().id, unit_slot(P1, 2));
+    piece_dies(&mut state);
+    assert!(moored(&state).is_none());
+    assert_eq!(state.skirmish.as_ref().expect("one").starships.p1.pieces.len(), 1);
+    assert!(!launch_waiting(&mut state, P1), "a Unit still stands");
+
+    // Unless a card asks.
+    run_as_p1(&mut state, launch_waiting_starship());
+    assert!(launch_waiting(&mut state, P1));
+    let ship = launched_starship_of(&state, P1).expect("launched").id.clone();
+    assert_eq!(stats(&state, &ship), (2, 5));
+    assert_eq!(active_units_of(&state, P1).len(), 2);
+
+    // Once a skirmish.
+    piece_dies(&mut state);
+    run_as_p1(&mut state, launch_waiting_starship());
+    assert!(!launch_waiting(&mut state, P1) && !launch_waiting(&mut state, P2));
+    assert!(
+        state
+            .skirmish
+            .as_ref()
+            .expect("one")
+            .starships
+            .p1
+            .pieces
+            .is_empty()
+    );
+    assert!(find_instance(&state, &other.id).is_some());
+}
+
+#[test]
+fn r9253000_a_card_that_asks_with_no_piece_waiting_asks_for_nothing() {
+    let mut state = fleet_board("r9253000-early");
+    state.skirmish = Some(Skirmish::default());
+    put_at(&mut state, &grunt().id, unit_slot(P1, 2));
+    run_as_p1(&mut state, launch_waiting_starship());
+    piece_dies(&mut state);
+    assert!(!launch_waiting(&mut state, P1));
+}
+
+#[test]
+fn r9253002_a_reborn_unit_outside_a_skirmish_resets_as_ever() {
+    let mut state = board("r9253002");
+    let unit = put_at(&mut state, &grunt().id, unit_slot(P1, 1));
+    let target = json!({ "of": "instance", "instanceId": unit.id });
+    let set = json_as(json!({ "target": target, "attack": 7, "health": 8 }));
+    run_as_p1(&mut state, set_stats(set));
+    let reborn = json_as(json!({ "target": target, "keyword": { "kind": "Reborn" } }));
+    run_as_p1(&mut state, grant_keyword(reborn));
+    run_as_p1(&mut state, destroy(json_as(json!({ "target": target }))));
+    run_on_sink(&mut state, state_check);
+    let back = active_units_of(&state, P1)[0].clone();
+    assert_eq!(back.id, unit.id);
+    assert_eq!(unit_view(&state, &back).attack, 3, "what it prints");
+    assert_eq!(unit_view(&state, &back).health, 1);
+}
+
+#[test]
+fn r9253001_burn_ticks_for_the_side_named_and_no_other() {
+    let mut state = board("r9253001");
+    state.skirmish = Some(Skirmish::default());
+    let [ours, theirs] = [P1, P2].map(|player| put_at(&mut state, &grunt().id, unit_slot(player, 1)).id);
+    assert!(!burn_side(&mut state, P1), "nothing burns");
+    for id in [&ours, &theirs] {
+        live_mut(&mut state, id).counters.burn = Some(2);
+    }
+    assert!(burn_side(&mut state, P1));
+    let damage = |state: &GameState, id: &str| live(state, id).damage;
+    assert_eq!((damage(&state, &ours), damage(&state, &theirs)), (2, 0));
+    assert!(!burn_side(&mut state, P1), "it is gone");
 }

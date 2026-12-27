@@ -2242,6 +2242,7 @@ mod tests {
             once_a_game: LeftOut(PROBED),
             unlucky: LeftOut(PROBED),
             subdued: LeftOut(PROBED),
+            launches: LeftOut(PROBED),
         );
         for (field, mark) in card.iter().chain(&side) {
             if let LeftOut(reason) = mark {

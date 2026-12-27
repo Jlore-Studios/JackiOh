@@ -359,6 +359,7 @@ pub async fn get_me(app: &Arc<App>, req: Req) -> ApiResult {
         queued,
         duos_match_id: duos,
         battlegrounds_game_id,
+        battlegrounds_queued,
         bot,
     } = reads;
     let needs_invite_code = matches!(profile.status, crate::db::store::ProfileStatus::Pending);
@@ -401,6 +402,8 @@ pub async fn get_me(app: &Arc<App>, req: Req) -> ApiResult {
         // R9256005
         "currentBattlegroundsGameId":
             battlegrounds_game_id.filter(|_| crate::battlegrounds::is_open(app)),
+        // R9257000
+        "battlegroundsQueued": battlegrounds_queued && crate::battlegrounds::is_open(app),
     });
     if let Some(name) = bot {
         body["botGame"] = json!({ "name": name });

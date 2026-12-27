@@ -19,7 +19,7 @@ use serde::{Deserialize, Serialize};
 use crate::config::{
     COSMIC_JADE_DEF_ID, CRAFT_ID_PREFIX, DORMANT_STARSHIP_DEF_ID, GLITCH_DEF_ID, GLITCH_ODDS_DENOMINATOR,
     GLITCH_ODDS_PER_SYSTEM_PLAY, GRAPE_ODDS, MAX_MANA, MINION_ODDS, POOL_TOKEN_TAGS, RollOdds,
-    UNIQUE_RANDOM_DRAWS, WARHERO_TAG_DEF_ID,
+    STARSHIP_LAUNCH_COST, UNIQUE_RANDOM_DRAWS, WARHERO_TAG_DEF_ID,
 };
 use crate::id_table::{IdTable, Place};
 use crate::rng::Rng;
@@ -297,6 +297,8 @@ pub struct ShippedCatalog {
     copies_drop_numbers: bool,
     /// R9280000: its games' max mana cap.
     mana_cap: i32,
+    /// R9652000: its launch cost.
+    launch_cost: i32,
 }
 
 /// R2173000: a shipped version's BUSTED and complicated lists (R1846000), sorted. R5558000: and, where its
@@ -342,6 +344,7 @@ impl ShippedCatalog {
             card_lists: None,
             copies_drop_numbers: false,
             mana_cap: MAX_MANA,
+            launch_cost: STARSHIP_LAUNCH_COST,
         }
     }
 
@@ -390,6 +393,11 @@ impl ShippedCatalog {
     /// R9280000: as a version of cap `mana_cap`.
     pub fn with_mana_cap(self, mana_cap: i32) -> ShippedCatalog {
         ShippedCatalog { mana_cap, ..self }
+    }
+
+    /// R9652000: with its launch cost.
+    pub fn with_launch_cost(self, launch_cost: i32) -> ShippedCatalog {
+        ShippedCatalog { launch_cost, ..self }
     }
 
     fn find(&self, def_id: &str) -> Option<&CardDef> {
@@ -603,6 +611,11 @@ pub(crate) fn copies_keep_numbers() -> bool {
 /// R9280000: §2.3's cap: `MAX_MANA`, or the folding version's (R767000).
 pub fn standard_mana_cap() -> i32 {
     folding().map_or(MAX_MANA, |shipped| shipped.mana_cap)
+}
+
+/// R9652000: the launch's cost, or the folding version's (R767000).
+pub fn standard_launch_cost() -> i32 {
+    folding().map_or(STARSHIP_LAUNCH_COST, |shipped| shipped.launch_cost)
 }
 
 /// R767000: `run` under `shipped` (`None`: the build's) on this thread, the previous one restored after, even

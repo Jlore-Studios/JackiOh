@@ -308,6 +308,7 @@ export const MODE_TEXT: Readonly<Record<string, Readonly<Record<string, ModeText
     "Mimicked Shadowreaper": { label: "Mimicked Shadowreaper", detail: "Add a Radiant Mimicked Shadowreaper to your hand." },
     "Mimicked The Hollow": { label: "Mimicked The Hollow", detail: "Add a Radiant Mimicked The Hollow to your hand." },
     "Mimicked Bloodreaver": { label: "Mimicked Bloodreaver", detail: "Add a Radiant Mimicked Bloodreaver to your hand." },
+    "Mimicked Deathstalker": { label: "Mimicked Deathstalker", detail: "Add a Radiant Mimicked Deathstalker to your hand." },
   },
   // VG #127 Silvernail: the enemy row its tripwire crosses.
   "vainglorious-127": {

@@ -173,7 +173,7 @@ pub struct StarshipMemory {
 }
 
 /// R1852005: one piece a Starship holds: the definition it fused in on, and whether Radiant.
-#[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq, Hash)]
+#[derive(Serialize, Deserialize, Clone, Debug, Default, PartialEq, Eq, Hash)]
 #[cfg_attr(
     feature = "ts",
     derive(ts_rs::TS),
@@ -186,6 +186,10 @@ pub struct StarshipPieceRecord {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub radiant: Option<bool>,
+    /// R9253000: its Attack and Health where they are not its card's, in a skirmish alone.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub stats: Option<AttackHealth>,
 }
 
 /// R4591000 (IA #148): a set Attack (`effects::firewall::set_attack_this_turn`) that `layers` reads over
@@ -1973,6 +1977,10 @@ pub struct PlayerState {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub subdued: Option<i32>,
+    /// R9652003: Starships launched, in a game that counts them.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub launches: Option<i32>,
 }
 
 /// R1843000: votes to remove a player on turn `turn` (earlier turns count nothing): `ballots`, one card per
@@ -2802,6 +2810,7 @@ pub fn create_player_state() -> PlayerState {
         once_a_game: None,
         unlucky: None,
         subdued: None,
+        launches: None,
     }
 }
 

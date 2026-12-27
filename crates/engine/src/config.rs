@@ -2626,8 +2626,10 @@ pub const DORMANT_STARSHIP_DEF_ID: &str = "stinkyscape-t-dormant-starship";
 pub const STARSHIP_FULL_ROW_LANE: i32 = 3;
 /// R2249000: Dormant Starship summon lanes, middle first: backrow (standing, R1081000), then unit zones.
 pub const STARSHIP_LANE_ORDER: [i32; 5] = [3, 2, 4, 1, 5];
-/// R1852003: a Dormant Starship's launch Activate cost.
-pub const STARSHIP_LAUNCH_COST: i32 = 4;
+/// R1852003, R9652000: a Dormant Starship's launch Activate cost.
+pub const STARSHIP_LAUNCH_COST: i32 = 3;
+/// R9652000: before #9652.
+pub const EARLIER_STARSHIP_LAUNCH_COST: i32 = 4;
 /// R1852003: launch activations per turn (none left once launched).
 pub const STARSHIP_LAUNCH_USES: i32 = 1;
 /// R1852004: a launched Starship's random names, each with the tag it needs (`None`: any).

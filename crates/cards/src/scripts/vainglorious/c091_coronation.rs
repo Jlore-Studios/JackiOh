@@ -1,8 +1,9 @@
-//! SPEC §8.16 VG #91 Coronation (R5865100, R5865453, R7758000, R7760011, R7782000; §6.3, §10.7, R60, R380).
+//! SPEC §8.16 VG #91 Coronation (R5865100, R5865453, R7758000, R7782000, R9652002; §6.3, §10.7, R60, R380,
+//! R767000).
 //! Cry: one card drawn from the Heroic cards of the pool's sets (`heroic_cards`, R380) by the game's rng, then
-//! that card and its Disciple (`DISCIPLE_OF`) each added through `addWherever`: taken from the deck, else the
-//! graveyard, else made; the Radiant face's turned or made Radiant.
+//! a new one of it and of its Disciple (`DISCIPLE_OF`) to hand (`add_new`), Radiant on the Radiant face.
 
+use crate::disciples::add_new;
 use crate::query::{disciple_of, heroic_cards, query};
 use jackioh_engine::prelude::*;
 
@@ -15,11 +16,8 @@ fn face(radiant: bool) -> Script {
             let Some(heroic) = ctx.rng.pick(&pool).map(|def| def.id.clone()) else {
                 return vec![];
             };
-            let radiant = radiant.then_some(true);
-            let mut effects = vec![add_wherever(AddWhereverArgs { def_id: heroic.clone(), radiant })];
-            if let Some(disciple) = disciple_of(&heroic) {
-                effects.push(add_wherever(AddWhereverArgs { def_id: disciple.to_string(), radiant }));
-            }
+            let mut effects = vec![add_new(&heroic, radiant)];
+            effects.extend(disciple_of(&heroic).map(|disciple| add_new(disciple, radiant)));
             effects
         })),
         ..Script::default()
@@ -104,13 +102,15 @@ mod tests {
         }
 
         #[test]
-        fn r7782000_takes_the_heroic_card_from_the_deck() {
+        fn r9652002_both_are_new_and_the_deck_keeps_its_own() {
             let library: Vec<Value> = HEROES.iter().map(|def| json!({ "def": def })).collect();
-            let s = crowned(false, "coronation-deck", json!(library));
-            let hand = s.hand(P1);
-            assert_eq!(hand.len(), 2);
-            assert_eq!(s.pile(P1, "library").len(), HEROES.len() - 1, "one Heroic card left the deck");
-            assert!(s.pile(P1, "library").iter().all(|card| card.def_id != hand[0].def_id));
+            for radiant in [false, true] {
+                let s = crowned(radiant, "coronation-deck", json!(library));
+                assert_eq!(s.pile(P1, "library").len(), HEROES.len());
+                let hand = s.hand(P1);
+                assert_eq!(hand.len(), 2);
+                assert!(hand.iter().all(|card| card.radiant == radiant && card.created == Some(true)));
+            }
         }
     }
 
@@ -120,14 +120,6 @@ mod tests {
         #[test]
         fn r7782000_adds_both_radiant() {
             pairs(true);
-        }
-
-        #[test]
-        fn r7782000_a_heroic_card_taken_from_the_deck_turns_radiant() {
-            let library: Vec<Value> = HEROES.iter().map(|def| json!({ "def": def })).collect();
-            let s = crowned(true, "coronation-deck", json!(library));
-            assert_eq!(s.pile(P1, "library").len(), HEROES.len() - 1);
-            assert!(s.hand(P1).iter().all(|card| card.radiant));
         }
     }
 }

@@ -1,5 +1,5 @@
 //! SPEC §8.14 FvH #82 The Last Meow (R1, R63, R1136000, R1837000, R3539002, R5238009, R5260000, R5482000, R767000,
-//! R5888002, R5720001, R5382000, R6510008, R9455000).
+//! R5888002, R5720001, R5382000, R6510008, R9455000, R9652009).
 //! Terminus is a family tag (R1837000). In order: `exile_hand` and `exile_board` of its caster (R3539002);
 //! `fill_board` with FvH #82.1, every unit zone, a Locked one included (R1136000), Radiant on Radiant, no Cry
 //! (R1); then `watch_deaths` on Felinor (R5238009), run after each Felinor death's state check, so a dying
@@ -14,7 +14,8 @@
 //! owner knows it (`known_as`, R311, R312), so the cost shows nothing of the deck its owner cannot see;
 //! `script_kept_5720` read every deck card as it is (R767000). R6510008: it fills with FvH #82.1, and the
 //! last-one watch counts it and M #94 alike, by the definition the death names, as a dead token is nowhere;
-//! `script_before_9117` looked the dead card up (R767000). The loss's win names it on `gameOver` (R7053001).
+//! `script_before_9117` looked the dead card up (R767000). R9652009: a Created Meow (`is_created`) pays no
+//! `surcharge`; `script_before_9652` charged it. The loss's win names it on `gameOver` (R7053001).
 
 use jackioh_engine::prelude::*;
 
@@ -145,7 +146,26 @@ fn meow_cry(radiant: bool, weakened: bool, token: bool, named: bool) -> Script {
     }
 }
 
+/// R9652009: `meow` at its printed cost while it is Created.
+fn created_pays_no_surcharge(mut meow: Script) -> Script {
+    let surcharged = meow.cost.take();
+    meow.cost = Some(cost_hook(move |args: CostArgs<'_>| match &surcharged {
+        Some(cost) if !is_created(args.instance) => cost(args),
+        _ => query_cost(def_of(Some(args.state), ID)),
+    }));
+    meow
+}
+
 pub fn script() -> CardScripts {
+    let CardScripts { base, radiant } = script_before_9652();
+    CardScripts {
+        base: created_pays_no_surcharge(base),
+        radiant: created_pays_no_surcharge(radiant),
+    }
+}
+
+/// R767000, R9652009: before #9652 a Created Meow paid the surcharge too.
+pub fn script_before_9652() -> CardScripts {
     CardScripts {
         base: last_meow(false, true, true, true, true),
         radiant: last_meow(true, true, true, true, true),
@@ -194,7 +214,7 @@ pub fn script_before_5482() -> CardScripts {
 
 #[cfg(test)]
 mod tests {
-    use super::{ID, SHRINKING_FELINOR, WEAKENED, script_kept_5720};
+    use super::{ID, SHRINKING_FELINOR, WEAKENED, script_before_9652, script_kept_5720};
     use crate::testing::*;
 
     const PLAGUE_NUKE: &str = "classic-043";
@@ -527,6 +547,27 @@ mod tests {
                 }));
                 assert_eq!(meow_cost(&s), 5, "radiant {radiant}");
             }
+        }
+
+        fn created_among_felinors(radiant: bool) -> Scenario {
+            let mut s = among_felinors(radiant);
+            let id = s.card(ID).id.clone();
+            jackioh_engine::state::find_instance_mut(s.state_mut(), &id).expect("the Meow").created = Some(true);
+            s
+        }
+
+        #[test]
+        fn r9652009_a_created_meow_costs_its_printed_5_whatever_felinors_you_hold() {
+            for radiant in [false, true] {
+                assert_eq!(meow_cost(&created_among_felinors(radiant)), 5, "radiant {radiant}");
+            }
+        }
+
+        #[test]
+        fn r767000_r9652009_the_script_kept_before_9652_charges_a_created_meow() {
+            crate::under_kept(ID, script_before_9652(), || {
+                assert_eq!(meow_cost(&created_among_felinors(false)), 5 + 2 + 3);
+            });
         }
 
         #[test]

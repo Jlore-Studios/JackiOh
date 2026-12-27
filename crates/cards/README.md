@@ -209,7 +209,7 @@ the engine's read helpers, never a `GameState` field: no script names `state.pla
 | `param(ctx, key)` | the running card's current value of a declared number (`params`, R386) |
 | `traded_card_of(ctx)` | in a trigger on `traded`, the card that Trade put into a deck (R1864003) |
 | `disenchanted_card(event)` | in a trigger on `disenchanted`, the player and the card they Disenchanted (R7760020); its own match is "When Disenchanted" from a graveyard trigger |
-| `heroic_mighty(state, player, id)` | whether the player holds a Mighty copy of that Heroic card in hand or controls one on the field, a Disciple's "if X is already Mighty" (R7760010) |
+| `heroic_mighty(state, player, id)` | whether the player holds a Mighty copy of that Heroic card in hand or controls one on the field, what a Disciple read before R9652001 (R7760010); no live script does |
 | `once_per_game_spent(state, player, id)` | whether the player has made that card's Once Per Game effect happen; `once_per_game(ctx, ID, effects)` gates the effects (R7760000) |
 | `luck_of(state, player)` | the player's Luck for best-of rolls (R987, Meditative #40) |
 | `heal_multiplier_of(state, player)` | how many times as large a heal of the player's hero or Units is now (R1180003, Meditative+ #7) |
