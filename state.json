@@ -40736,6 +40736,8 @@
         ],
         "building": [],
         "ends": "2026-12-27T21:13:27Z",
+        "lifted": true,
+        "lifted_at": "2026-12-27T21:14:58Z",
         "paths": [
           "crates/cards/src/lib.rs",
           "apps/web/src/audio/engine.ts",
@@ -40744,7 +40746,8 @@
           "crates/wasm/core/src/lib.rs",
           "apps/web/src/cards/chinese.ts"
         ],
-        "since": "2026-12-27T19:13:27Z"
+        "since": "2026-12-27T19:13:27Z",
+        "why": "it waited 120 minutes behind #9648 and #9710, the most an item waits for files it shares (`hold_minutes`), so it is built anyway"
       },
       "handoff": {
         "at": "2026-12-27T17:26:06Z",
