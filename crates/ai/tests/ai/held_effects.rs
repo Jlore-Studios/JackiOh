@@ -17,6 +17,7 @@ const NARRATOR: &str = "infiniteassault-031";
 const VOYAGE: &str = "stinkyscapeplus-080";
 const DARIO: &str = "vainglorious-097";
 const YATES: &str = "vainglorious-069";
+const COIN: &str = "core-t-coin";
 const TWO: &str = "stand-in (2) 2/3";
 const THREE: &str = "stand-in (3) 3/4";
 const TAUNT: &str = "stand-in (3) 3/4 Taunt";
@@ -201,6 +202,11 @@ fn r9020000_endless_expedition_counts_the_turns_it_fires_on() {
 
 /// The state right after the AI's Dario gives the enemy his hunt.
 fn hunted() -> GameState {
+    hunted_with(None)
+}
+
+/// The same with `food` fused into Dario first.
+fn hunted_with(food: Option<&str>) -> GameState {
     register_cards();
     let mut s = scenario(json!({
         "seed": "ai-held-effects-hunt",
@@ -218,7 +224,11 @@ fn hunted() -> GameState {
         .heroic
         .get_or_insert_with(Default::default)
         .mighty = Some(true);
-    s.play(DARIO, json!({}));
+    let dario = match food {
+        Some(food) => s.fuse_in(DARIO, food).id,
+        None => s.card(DARIO).id.clone(),
+    };
+    s.play(dario.as_str(), json!({}));
     s.state().clone()
 }
 
@@ -549,5 +559,43 @@ fn r9127000_hard_plays_radiant_forever_war_over_a_rival_on_an_early_quiet_board(
                 "Radiant: {radiant}, beside {rival}"
             );
         }
+    }
+}
+
+/// `card` with a Coin fused in, cast by the AI.
+fn cast_fused(card: &str) -> Scenario {
+    let mut s = holding(card);
+    let fused = s.fuse_in(card, COIN);
+    assert_ne!(fused.def_id, card);
+    s.play(&fused, json!({}));
+    s
+}
+
+/// R9157000: fused into, it is still the card that fires at every other turn.
+#[test]
+fn r9157000_endless_expedition_with_a_card_fused_in_counts_the_turns_it_fires_on() {
+    let mut state = cast_fused(EXPEDITION).state().clone();
+    assert_eq!(held_by(&state, AI), 1);
+    close(worth(&state, 10), FIRING * firings([0, 2, 4, 6, 8]));
+    state.players[AI].turns_started += 1;
+    close(worth(&state, 10), FIRING * firings([1, 3, 5, 7, 9]));
+}
+
+#[test]
+fn r9157000_darios_hunt_with_a_card_fused_in_keeps_its_flat_value() {
+    let state = hunted_with(Some(COIN));
+    assert_eq!(held_by(&state, HUMAN), 1, "the enemy holds the hunt");
+    for turns in [1, 10] {
+        close(worth(&state, turns), -AI_EVAL.start_of_turn_effect);
+    }
+    assert_eq!(probed(&state), (Vec::new(), 0), "and takes no price");
+}
+
+#[test]
+fn r9157000_an_effect_both_players_hold_takes_no_price_with_a_card_fused_in() {
+    for card in [ENIGMATA, TEARS] {
+        let state = cast_fused(card).state().clone();
+        assert_eq!((held_by(&state, AI), held_by(&state, HUMAN)), (1, 1), "{card}");
+        assert_eq!(probed(&state), (Vec::new(), 0), "{card}");
     }
 }

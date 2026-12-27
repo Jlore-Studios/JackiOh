@@ -287,6 +287,31 @@ fn r9090000_the_enemys_library_is_never_read() {
     close(entry.price, 0.0);
 }
 
+/// R9157000: a listed card with a card fused into it is as harmful; Love Bomb with one is still worth a draw.
+#[test]
+fn r9157000_a_harmful_card_with_a_card_fused_in_adds_nothing() {
+    register_cards();
+    let with_food = |def_id: &str| {
+        let mut s = scenario(json!({
+            "seed": "r9157000",
+            "active": "p1",
+            "turn": 9,
+            "p1": { "hand": [def_id], "mana": 2, "library": vec![SPELL; LIBRARY] },
+            "p2": { "hand": [], "library": vec![SPELL; LIBRARY] },
+        }));
+        let fused = s.fuse_in(def_id, STRONG).def_id;
+        assert_ne!(fused, def_id);
+        let root = s.state();
+        let mut state = root.clone();
+        shuffle_in(&mut state, AI, &fused);
+        term(&state, &since(root, AI, 4.0))
+    };
+    for def_id in AI_HARMFUL_DRAWS {
+        assert_eq!(with_food(def_id), 0.0, "{def_id}");
+    }
+    assert!(with_food(LOVE_BOMB) > 0.0, "Love Bomb heals its drawer");
+}
+
 #[test]
 fn r9090000_a_harmful_card_adds_nothing() {
     let root = table(json!([]), 2, LIBRARY, json!([]), json!([]));

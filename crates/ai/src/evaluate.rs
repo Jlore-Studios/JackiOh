@@ -1748,7 +1748,7 @@ fn doomed_hand_card_value(
         temporary
     };
     // A card that owes an extra turn once cast (R846), as the build finds it.
-    let turn = if is_extra_turn_card(&card.def_id) {
+    let turn = if is_extra_turn_card(identity_of(&card.def_id)) {
         w.extra_turn_in_hand * w.extra_turn
     } else {
         0.0
@@ -1801,7 +1801,7 @@ fn traded_by_field_cards(state: &GameState, seat: PlayerId, card: &CardInstance)
                 )
         })
     };
-    AI_TRADED_BY_FIELD_CARDS.contains(&card.def_id.as_str()) && (holds(seat) || !holds(seat.opponent()))
+    AI_TRADED_BY_FIELD_CARDS.contains(&identity_of(&card.def_id)) && (holds(seat) || !holds(seat.opponent()))
 }
 
 /// R9124000: the most crystals `side` can count on, from public counts, never the handicap (R180): this turn's
@@ -2016,7 +2016,7 @@ fn coming_random_targets(state: &GameState, side: &PlayerState) -> i32 {
 pub fn deals_taken(side: &PlayerState) -> i32 {
     side.graveyard
         .iter()
-        .filter(|card| card.def_id == AI_DEAL_CARD)
+        .filter(|card| identity_of(&card.def_id) == AI_DEAL_CARD)
         .map(times_played_of)
         .sum()
 }
@@ -2205,7 +2205,7 @@ fn held_effects_worth(player: PlayerId, side: &PlayerState, w: &EvalWeights, pri
             _ => None,
         })
         .map(|(resume, ran)| match turns {
-            Some(turns) if !AI_FLAT_HELD_EFFECTS.contains(&resume.def_id.as_str()) => {
+            Some(turns) if !AI_FLAT_HELD_EFFECTS.contains(&identity_of(&resume.def_id)) => {
                 let priced = prices
                     .held_effects
                     .iter()
@@ -2235,7 +2235,7 @@ fn held_firings(side: &PlayerState, resume: &Resume, ran: bool, turns: i32, shar
 /// R9020000: the turns `side` has started since it cast S+ #82, for its effect; `None` for any other.
 fn alternate_turns(side: &PlayerState, resume: &Resume) -> Option<i64> {
     let started = Some(resume)
-        .filter(|resume| resume.def_id == AI_ALTERNATE_EFFECT)?
+        .filter(|resume| identity_of(&resume.def_id) == AI_ALTERNATE_EFFECT)?
         .data
         .get(AI_ALTERNATE_EFFECT_START)?
         .as_i64()?;
@@ -2848,7 +2848,7 @@ fn draw_worth(state: &GameState, seat: PlayerId, w: &EvalWeights) -> f64 {
 fn library_created_worth(state: &GameState, root: &CreatedSince, w: &EvalWeights) -> Option<f64> {
     let mut kinds: Vec<(CardInstance, usize)> = Vec::new();
     for card in root.cards(state) {
-        if AI_HARMFUL_DRAWS.contains(&card.def_id.as_str()) {
+        if AI_HARMFUL_DRAWS.contains(&identity_of(&card.def_id)) {
             continue;
         }
         let Some(known) = &card.known_as else {
@@ -5595,9 +5595,10 @@ fn held_effects_of(
     })
 }
 
-/// R9127000: whether a held effect of `def_id` is priced by a probe at all.
+/// R9127000: whether a held effect of `def_id` is priced by a probe at all, by the card it is (R9157000).
 fn prices_held_effect(def_id: &str) -> bool {
-    !AI_FLAT_HELD_EFFECTS.contains(&def_id) && !AI_UNPRICED_HELD_EFFECTS.contains(&def_id)
+    let card = identity_of(def_id);
+    !AI_FLAT_HELD_EFFECTS.contains(&card) && !AI_UNPRICED_HELD_EFFECTS.contains(&card)
 }
 
 /// R9127000: what one firing of `holder`'s effect `resume` gives it on sandbox `before`: the median of up to
