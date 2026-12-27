@@ -41696,6 +41696,8 @@
       }
     },
     "9706": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-27T19:40:39Z",
@@ -41709,8 +41711,11 @@
         "trail": "- Bash: {\"command\": \"cat .bot-notes.md; echo ----; git log --oneline -4; git status --short; echo ----; git diff 0746bbcd3bbf5c1c5ac30ea4eb1655b8b28b58be..HEAD\", \"description\": \"Read run notes and the branch\u2026\n- said: The hook, the tests and the R194 note are already on the branch. I'll tidy the over-long header line in `gate.ts`, then run the checks the last run didn't finish.\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='apps/web/src/net/gate.ts'\\ns=open(p).read()\\nold=\\\"\\\"\\\"// R194 renews near expiry or after a 401, trying a failed renewal again; R632 re-reads after storage or bfca\u2026\n- Bash: {\"command\": \"pnpm --dir apps/web typecheck 2>&1 | tail -8; echo \\\"exit ${PIPESTATUS[0]}\\\"; echo \\\"--- eslint\\\"; pnpm exec eslint apps/web/src/net 2>&1 | tail -15; echo \\\"exit ${PIPESTATUS[0]}\\\"\", \"de\u2026\n- Bash: {\"command\": \"cargo jackioh spec check 2>&1 | tail -8; echo \\\"exit ${PIPESTATUS[0]}\\\"; echo \\\"--- comments\\\"; cargo jackioh comments check 2>&1 | tail -15; echo \\\"exit ${PIPESTATUS[0]}\\\"; echo \\\"--- p\u2026\n- said: The typecheck crashed inside `node` with a core dump before it reported any type errors. I'll look at why and run it again.\n- Bash: {\"command\": \"pnpm --dir apps/web typecheck > /tmp/tc-9563.log 2>&1; echo \\\"exit $?\\\"; grep -m8 -i \\\"heap\\\\|memory\\\\|FATAL\\\\|error\\\\|\\\\$ \\\" /tmp/tc-9563.log; free -g; grep '\\\"typecheck\\\"' apps/web/pac\u2026\n- said: `tsc` ran out of Node's default heap, so this wasn't a type error. I'll run it again with a larger heap.\n- Bash: {\"command\": \"NODE_OPTIONS=--max-old-space-size=8192 pnpm --dir apps/web typecheck 2>&1 | tail -15; echo \\\"exit ${PIPESTATUS[0]}\\\"; git status --short\", \"description\": \"Typecheck the web with a larger\u2026\n- said: Tests, typecheck, lint and the spec, comments and patches checks all pass. I'll also re-confirm that the new tests fail against the old hook, so the report rests on output I saw myself.\n- Bash: {\"command\": \"d=$(mktemp -d); cp apps/web/src/net/gate.ts \\\"$d/gate.ts\\\"\\ngit show 0746bbcd3bbf5c1c5ac30ea4eb1655b8b28b58be:apps/web/src/net/gate.ts > apps/web/src/net/gate.ts\\n(cd apps/web && pnpm ex\u2026\n- Grep: {\"pattern\": \"renew\\\\(|refreshSession|/api/auth/me|expiring|function readAccount|async function read\", \"path\": \"apps/web/src/net/gate.ts\", \"output_mode\": \"content\", \"-A\": 6}\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: a sign-in renewal that fails once is tried again, so a queue search, a deck save or a reconnect no longer runs on an expired sign-in\"} --> A signed-in screen now retries a sign-in renewal that fails without being refused. Before, one network blip left n\u2026"
       },
       "issue": 9563,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-27T20:11:21Z",
         "from_run": "52161265849",
         "gates": [
           {
@@ -41829,7 +41834,11 @@
         "source": "build",
         "until": "2026-12-27T20:39:57Z"
       },
+      "pending_request": false,
+      "provider": "claude-6",
       "queued_at": "2026-12-27T20:09:57Z",
+      "run_id": "pending:71d76dba-1798402242",
+      "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
         "artifact": 17997459810,
@@ -41847,6 +41856,9 @@
         "provider": "claude-6",
         "run": "52161265849"
       },
+      "started_at": "2026-12-27T20:11:21Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -41860,9 +41872,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-27T20:03:50Z",
+    "at": "2026-12-27T20:11:21Z",
     "url": "",
-    "what": "build #9597 on claude-1"
+    "what": "review #9706 on claude-6"
   },
   "last_sweep": {
     "at": "2026-12-27T19:58:30Z",
