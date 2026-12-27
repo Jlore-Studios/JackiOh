@@ -68651,7 +68651,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "9738": {
+        "at": "2026-12-27T23:13:14Z",
+        "why": "Confirmed: an empty deck scores the same at fatigue 0, 3 and 6, as evaluate.rs never reads the count. R4702003 dropped a price on draws already taken, not on coming ones. Plan: honour drawEvery and extra turn draws, and run the forced Second Wind screen."
+      }
+    },
     "auto_approved": [
       "2026-12-26T23:39:32Z",
       "2026-12-26T23:43:53Z",
