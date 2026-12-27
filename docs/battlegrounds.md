@@ -181,7 +181,8 @@ The real engine plays it (`crates/engine`), so keywords, Death effects, auras an
 - **A Starship** waits off the board: the Starship Pieces a side loses are set aside, and launch free as one Unit when
   that side's last Unit dies, before the next attack, once a combat.
 - Burn ticks once after its side's turn to attack.
-- Combat ends when a side has no Units and no Starship waiting, when no one can attack, or at `BG_ATTACK_CAP`; the last
+- Combat ends when a side has no Units and no Starship waiting, when no one can attack, or at `BG_ATTACK_CAP`
+  attacks or `BG_OTHER_STEP_CAP` other steps; the last
   two are ties.
 - Nothing a fight does lasts: both warbands are as they were when the shop closed.
 - **The server decides, the client replays.** The server folds the fight from both warbands and a seed. It sends the

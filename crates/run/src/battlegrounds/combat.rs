@@ -22,7 +22,7 @@ use jackioh_engine::zones::{ZoneSlot, card_at, slot_of};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
-use crate::config::{BG_ATTACK_CAP, BG_HERO_HEALTH};
+use crate::config::{BG_ATTACK_CAP, BG_HERO_HEALTH, BG_OTHER_STEP_CAP};
 
 /// One Unit as it goes into a combat, its growth from earlier rounds included.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
@@ -168,7 +168,7 @@ pub enum CombatEnd {
     Wiped,
     /// Units stand on both sides and none can attack.
     Standoff,
-    /// `BG_ATTACK_CAP` attacks and thaws were made.
+    /// `BG_ATTACK_CAP` attacks and thaws were made, or `BG_OTHER_STEP_CAP` steps that are no attack.
     AttackCap,
     /// A card asked more than the engine answers in one step (`OFF_TURN_ANSWER_CAP`).
     Stuck,
@@ -353,6 +353,8 @@ struct Fight<'a> {
     watch: &'a mut dyn FnMut(&mut GameState),
     attacks: usize,
     thaws: usize,
+    /// Every step that is no attack, a thaw among them.
+    others: usize,
 }
 
 impl Fight<'_> {
@@ -365,11 +367,22 @@ impl Fight<'_> {
             Some(CombatEnd::Wiped)
         } else if self.state.pending.is_some() {
             Some(CombatEnd::Stuck)
-        } else if self.attacks + self.thaws >= BG_ATTACK_CAP {
+        } else if self.capped() {
             Some(CombatEnd::AttackCap)
         } else {
             None
         }
+    }
+
+    /// R9254008: whether the combat has gone on for as long as any may.
+    fn capped(&self) -> bool {
+        self.attacks + self.thaws >= BG_ATTACK_CAP || self.others >= BG_OTHER_STEP_CAP
+    }
+
+    /// Counts and shows a step that is no attack.
+    fn stepped(&mut self) {
+        self.others += 1;
+        (self.watch)(&mut self.state);
     }
 
     /// `player`'s turn to attack: its next Unit that can, every attack that Unit has. Returns the place that
@@ -383,7 +396,7 @@ impl Fight<'_> {
             if thaw(&mut self.state, &id) {
                 thawed = true;
                 self.thaws += 1;
-                (self.watch)(&mut self.state);
+                self.stepped();
                 self.launch_due();
                 continue;
             }
@@ -417,7 +430,7 @@ impl Fight<'_> {
         for side in [self.first, opponent_of(self.first)] {
             if launch_waiting(&mut self.state, side) {
                 launched = true;
-                (self.watch)(&mut self.state);
+                self.stepped();
             }
         }
         launched
@@ -427,12 +440,12 @@ impl Fight<'_> {
         let first = self.first;
         for player in [first, opponent_of(first)] {
             for spell in self.opening[usize::from(player == PlayerId::P2)] {
-                if cast(&mut self.state, player, &spell.card, spell.radiant).is_ok() {
-                    (self.watch)(&mut self.state);
+                if !self.capped() && cast(&mut self.state, player, &spell.card, spell.radiant).is_ok() {
+                    self.stepped();
                 }
             }
             if start_side(&mut self.state, player).is_ok() {
-                (self.watch)(&mut self.state);
+                self.stepped();
             }
         }
         let mut last: PerPlayer<Option<Place>> = PerPlayer::default();
@@ -452,7 +465,7 @@ impl Fight<'_> {
                 .is_some_and(|side| burn_side(&mut self.state, side))
             {
                 idle_sides = 0;
-                (self.watch)(&mut self.state);
+                self.stepped();
                 continue;
             }
             if idle_sides == PLAYER_IDS.len() {
@@ -516,6 +529,7 @@ pub(super) fn fight_out(
         watch: &mut watch,
         attacks: 0,
         thaws: 0,
+        others: 0,
     };
     let end = fight.run();
     let (state, attacks) = (fight.state, fight.attacks);

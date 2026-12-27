@@ -14,7 +14,7 @@ use jackioh_engine::wire::{
 };
 
 use super::combat::*;
-use crate::config::BG_ATTACK_CAP;
+use crate::config::{BG_ATTACK_CAP, BG_OTHER_STEP_CAP};
 
 /// Core #8, Mr. Vanilla: a 4/4 with no text, whose stats the tests set.
 const VANILLA: &str = "core-008";
@@ -536,6 +536,44 @@ fn r9249023_units_frozen_again_on_every_thaw_reach_the_cap_too() {
     );
     // The board and each side's start of combat, then the thaws.
     assert_eq!(steps, 3 + BG_ATTACK_CAP);
+}
+
+/// A Unit that cannot attack or die and burns again whenever it is burned: the watcher's doing, as no card says so.
+#[test]
+fn r9254008_a_fight_that_only_burns_ends_as_the_attack_cap_does() {
+    let still = || side(vec![unit(3, 0, 9, &[])]);
+    let mut steps = 0;
+    let result = fight_out(&input("alight", still(), still()), &mut |state| {
+        steps += 1;
+        assert!(steps <= 2 * BG_OTHER_STEP_CAP, "it never ends");
+        for card in ["c1", "c2"] {
+            let unit = find_instance_mut(state, card).expect("a Unit");
+            unit.damage = 0;
+            unit.counters.burn = Some(1);
+        }
+    })
+    .expect("a fight");
+    assert_eq!(
+        (result.winner, result.end, result.attacks),
+        (Winner::Draw, CombatEnd::AttackCap, 0)
+    );
+    // The board as it is made, then every step there may be, each side's start of combat among them.
+    assert_eq!(steps, 1 + BG_OTHER_STEP_CAP);
+}
+
+/// The Spells a side opens with count as well.
+#[test]
+fn r9254008_a_warband_casts_no_more_opening_spells_than_the_cap() {
+    let coins = WarbandCast {
+        card: "battlegrounds-059".into(),
+        radiant: false,
+    };
+    let mut ours = side(vec![unit(3, 0, 9, &[])]);
+    ours.opening = vec![coins; BG_OTHER_STEP_CAP + 5];
+    let fought = watch(&input("many", ours, side(vec![unit(3, 0, 9, &[])])));
+    assert_eq!(fought.result.end, CombatEnd::AttackCap);
+    // Both starts of combat are told, whatever came before them.
+    assert!(fought.steps.len() <= BG_OTHER_STEP_CAP + 3);
 }
 
 #[test]

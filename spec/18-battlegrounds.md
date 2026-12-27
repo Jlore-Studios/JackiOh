@@ -7,6 +7,7 @@ Every number is a constant of `crates/run/src/config.rs`. Those that set the gam
 | Constant | What it holds | Where |
 | --- | --- | --- |
 | `BG_ATTACK_CAP` | The attacks and thaws after which a combat is a tie, for boards that cannot hurt each other (Indestructible, high Armor, a healer). Of 12,000 random five-a-side fights, the longest one a side won took 84: 100 | [[§18.8]] |
+| `BG_OTHER_STEP_CAP` | The steps that are no attack (opening Spells, starts of combat, thaws, launches, Burn) after which a combat is a tie, whatever its cards do (R9254008). Units that attack reach `BG_ATTACK_CAP` first: a turn Burns once: 300 | [[§18.8]] |
 | `BG_HERO_HEALTH` | The hero health a combat's board shows when its warband names none: HERO_HEALTH | [[§18.6]] |
 | `BG_SEATS_MIN` | Fewest seats of a lobby: 2 | [[§18.1]] |
 | `BG_SEATS_MAX` | Most seats of a lobby: 8 | [[§18.1]] |
@@ -146,7 +147,7 @@ One combat is a function of its two warbands and a seed, played by the card game
 - **It is all one turn**: "this turn" lasts the combat, "once per turn" is once in it, and Toxic and Dormant never tick. Burn ticks once after its side's turn to attack ([[R9253001]]). A random Unit comes from the whole catalog, as in a game.
 - **Before the first attack** each side casts the "next combat" Spells its player cast in the shop, then runs its start-of-turn text once, the first side's first ([[R9254000]]).
 - **A Starship waits off the board** ([[R9253000]]): each side's Starship Pieces that die are set aside, and fuse into one Starship that launches free once that side has no Unit left, or sooner if a card says so. One that is due launches before the next attack, a Windfury's second included. Once a combat for each side.
-- **A combat ends** when a side has no Unit left and no Starship waiting, and the other wins; when no Unit can attack, or after `BG_ATTACK_CAP` attacks and thaws, it is a tie ([[R9249023]]).
+- **A combat ends** when a side has no Unit left and no Starship waiting, and the other wins; when no Unit can attack, or after `BG_ATTACK_CAP` attacks and thaws, or after `BG_OTHER_STEP_CAP` steps that are no attack, it is a tie ([[R9249023]], [[R9254008]]).
 - **Nothing in it lasts** ([[R9249005]]): both warbands are afterwards as they were when the shop closed. The shop is told only who won, the survivors, whose tiers make the damage, and which Units attacked and which died. A Unit that became another in it is still the one of its lane.
 - **A copy made in combat** has its entry's numbers on the face it wears and the gains of the Unit it copied, never its own ([[R9252002]]).
 - **What returns the dead** never returns another of its own name ([[R9251003]]), so a combat ends.
