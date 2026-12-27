@@ -40252,24 +40252,13 @@
       "taken_asks": [],
       "verdict_rounds": 0,
       "votes": {
-        "approvals": [
-          "claude"
-        ],
+        "approvals": [],
         "builder": "claude",
         "built_by": "claude-6",
         "rejections": [],
-        "reviews": [
-          {
-            "family": "claude",
-            "provider": "claude-6",
-            "run": "52124445928",
-            "tier": "strong"
-          }
-        ],
-        "sha": "5d5e5742d75c33349a52f11649f8c2cbf79187b3",
-        "tiers": {
-          "claude": "strong"
-        }
+        "reviews": [],
+        "sha": "cc728a11f3640710427f8d5cbf268ff6b9b4d6a0",
+        "tiers": {}
       }
     },
     "9656": {
