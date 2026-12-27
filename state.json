@@ -33142,6 +33142,7 @@
         "by": "`claude` (strong)",
         "sha": "1f23f04fe257a88c48f953d3ebcae27a041d2425"
       },
+      "closed_at": "2026-12-27T20:55:51Z",
       "cross_rounds": 2,
       "died": 0,
       "difficulty": "hard",
@@ -33161,6 +33162,7 @@
       ],
       "live": "reviewing",
       "merge_owner": "claude-7",
+      "merged": true,
       "pending_at": "2026-12-27T18:21:39Z",
       "pending_by": "squishy-squooby",
       "pending_request": false,
