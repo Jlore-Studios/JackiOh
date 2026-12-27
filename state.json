@@ -38839,6 +38839,8 @@
       }
     },
     "9636": {
+      "action": "review",
+      "asks": [],
       "difficulty": "hard",
       "failures": 0,
       "feedback_since": "2026-12-27T11:04:20Z",
@@ -38852,8 +38854,11 @@
         "trail": "- said: I'll make the edits with a script that checks each replacement matches exactly once.\n- Bash: {\"command\": \"mkdir -p /tmp/b9578 && cat > /tmp/b9578/edit.py <<'EOF'\\nimport re\\nS='crates/server/'\\ndef rd(p): return open(p).read()\\ndef wr(p,t): open(p,'w').write(t)\\ndef sub(p,*prs):\\n t=rd(p)\\n \u2026\n- said: The new migration differs from 0095 only where planned. Next I'll work out its checksum, while the Docker SQL suite and the spec checks run alongside.\n- Bash: {\"command\": \"( sh crates/server/tests/sql/run.sh > /tmp/b9578/sql.log 2>&1; echo \\\"sql exit $?\\\" ) &\\n( cargo jackioh spec check > /tmp/b9578/spec.log 2>&1; echo \\\"spec exit $?\\\"; tail -15 /tmp/b9578\u2026\n- Bash: {\"command\": \"sed -i 's|^ (\\\"0133_battlegrounds_lobbies.sql\\\", \\\"35eaed9e\\\"),|&\\\\n (\\\"0134_redeem_ip_counts_failures.sql\\\", \\\"01bee205\\\"),|' crates/server/tests/store/migrations_pinned.rs\\necho \\\"- SQ\u2026\n- said: The checks are running in the background. I'll pick up again when they finish.\n- Bash: {\"command\": \"cat /tmp/claude-1001/-home-runner-work--temp-work-item-9578/35d55e5c-3436-4cc7-a80d-8c1899164e59/tasks/bw3tshmhe.output | tail -60; git status --short\", \"description\": \"Read the check re\u2026\n- Bash: {\"command\": \"for l in api clippy; do tail -n 4 /tmp/b9578/$l.log; done\\ncargo test -p jackioh-server --lib db:: 2>&1 | grep \\\"test result\\\\|FAILED\\\" & cargo jackioh spec check 2>&1 | tail -n 1 & wait\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: a whole class or event can redeem invite codes in the same hour\"} --> ## What changed Step 3 of invite redemption now counts only the failed attempts from an address. Any number of good redemptions from one network go through, and 21 failures within the\u2026"
       },
       "issue": 9578,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-27T12:09:59Z",
         "from_run": "52098956471",
         "gates": [
           {
@@ -38975,7 +38980,11 @@
         "source": "build",
         "until": "2026-12-27T12:38:53Z"
       },
+      "pending_request": false,
+      "provider": "claude-8",
       "queued_at": "2026-12-27T12:08:53Z",
+      "run_id": "pending:353bb63e-1798373370",
+      "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
         "artifact": 17975101145,
@@ -38993,6 +39002,9 @@
         "provider": "claude-8",
         "run": "52098956471"
       },
+      "started_at": "2026-12-27T12:09:59Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -39006,9 +39018,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-27T12:05:28Z",
+    "at": "2026-12-27T12:09:59Z",
     "url": "",
-    "what": "plan #9585 on claude-3"
+    "what": "review #9636 on claude-8"
   },
   "last_sweep": {
     "at": "2026-12-27T12:04:47Z",
