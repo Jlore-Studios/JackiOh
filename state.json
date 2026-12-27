@@ -39639,7 +39639,7 @@
       }
     },
     "9642": {
-      "action": "revise",
+      "action": "review",
       "asks": [],
       "audit_tier": "",
       "cleared": {
@@ -39664,21 +39664,22 @@
       "forced": false,
       "interruptions": 0,
       "issue": 9579,
-      "kind": "revise",
+      "kind": "review",
       "last_findings": [],
-      "live": "resolving",
+      "live": "reviewing",
       "merge_owner": "claude-8",
       "merged": true,
       "pending_request": false,
-      "provider": "claude-8",
+      "provider": "claude-7",
       "question": "",
       "queued_at": "2026-12-27T13:50:43Z",
       "round_tier": "strong",
-      "run_id": "52121136106",
+      "run_id": "pending:2d5c48ba-1798388292",
       "runs_on": "ubuntu-latest",
       "source": "",
+      "spot_check": true,
       "spot_check_n": 1660,
-      "started_at": "2026-12-27T14:14:24Z",
+      "started_at": "2026-12-27T16:18:53Z",
       "stop_requested": false,
       "taken_asks": [],
       "verdict_rounds": 1,
@@ -41188,9 +41189,9 @@
   },
   "labels_synced": "b38e7fc47aa2afbe",
   "last_run": {
-    "at": "2026-12-27T16:16:17Z",
+    "at": "2026-12-27T16:18:53Z",
     "url": "",
-    "what": "review #9676 on claude-7"
+    "what": "spot-check #9642 on claude-7"
   },
   "last_sweep": {
     "at": "2026-12-27T16:11:18Z",
@@ -67610,7 +67611,15 @@
         "n": 1660,
         "pr": 9642,
         "queued_at": "2026-12-27T15:58:48Z",
+        "reviewer": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-7",
+          "tier": "strong"
+        },
+        "run_id": "pending:2d5c48ba-1798388292",
         "sha": "f55a2acb22710db203424e56ded454e1a6255790",
+        "started_at": "2026-12-27T16:18:53Z",
         "status": "queued",
         "title": "Patch: ranked games finish side by side, instead of one at a time across the whole site",
         "tries": 0
