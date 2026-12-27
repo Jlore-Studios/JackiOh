@@ -40611,17 +40611,17 @@
           "claude"
         ],
         "builder": "claude",
-        "built_by": "claude-6",
+        "built_by": "claude-7",
         "rejections": [],
         "reviews": [
           {
             "family": "claude",
-            "provider": "claude-6",
-            "run": "52133960890",
+            "provider": "claude-7",
+            "run": "52143667118",
             "tier": "strong"
           }
         ],
-        "sha": "33379a0d83d7819705226647af505907cfa71eba",
+        "sha": "21542827e7bfb99a183f5584d21985d9182e391f",
         "tiers": {
           "claude": "strong"
         }
