@@ -34163,6 +34163,13 @@
       "started_at": "2026-12-27T01:07:50Z",
       "stop_requested": false,
       "taken_asks": []
+    },
+    "9501": {
+      "difficulty": "hard",
+      "failures": 0,
+      "feedback_since": "2026-12-26T22:28:27Z",
+      "issue": 9455,
+      "kind": "revise"
     }
   },
   "labels_synced": "b38e7fc47aa2afbe",
