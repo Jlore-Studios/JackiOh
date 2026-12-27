@@ -4,7 +4,7 @@
 use jackioh_engine::market_auras::destroyer_of;
 use jackioh_engine::prelude::*;
 
-use crate::battlegrounds_beasts::{is_beast, beasts_of};
+use crate::battlegrounds_beasts::{beasts_of, is_beast};
 
 pub const ID: &str = "battlegrounds-041";
 
