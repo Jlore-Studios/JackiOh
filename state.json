@@ -36133,13 +36133,24 @@
       "stop_requested": false,
       "taken_asks": [],
       "votes": {
-        "approvals": [],
+        "approvals": [
+          "claude"
+        ],
         "builder": "claude",
         "built_by": "claude-1",
         "rejections": [],
-        "reviews": [],
+        "reviews": [
+          {
+            "family": "claude",
+            "provider": "claude-1",
+            "run": "52070278559",
+            "tier": "strong"
+          }
+        ],
         "sha": "2a3a3b9df7391caff7e6bb8525d5a0a0da1aebef",
-        "tiers": {}
+        "tiers": {
+          "claude": "strong"
+        }
       }
     },
     "9543": {
