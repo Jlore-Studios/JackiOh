@@ -97,6 +97,11 @@ export function DailyScreen({ who, search, hostFactory }: { who: Puzzler; search
       again();
       ownAgain();
     };
+    // R9713000: the first later tier ready and not tried, in what the read holds now; never an earlier one.
+    const slots = read.kind === "ready" ? read.value.puzzles : [];
+    const onward = PICKED_TIERS.slice(PICKED_TIERS.findIndex((tier) => tier === wanted) + 1).find((tier) =>
+      slots.some((each) => each.tier === tier && each.puzzle !== null && each.state === "unattempted"),
+    );
     return (
       <PuzzleScreen
         puzzle={playing}
@@ -105,7 +110,11 @@ export function DailyScreen({ who, search, hostFactory }: { who: Puzzler; search
         ratedMode={!past}
         heading={t("Daily puzzle: {tier}", { tier: tierName(playing.tier) })}
         ownRating={own.kind === "ready" ? own.value.rating : null}
-        next={{ label: t("Back to the day's puzzles"), onClick: leave }}
+        next={
+          onward === undefined
+            ? { label: t("Back to the day's puzzles"), onClick: leave }
+            : { label: t("Next puzzle"), onClick: () => navigate(dailyPath(day, onward), { replace: true }) }
+        }
         onLeave={leave}
         onAnswered={who === "account" ? onAnswered : undefined}
         hostFactory={hostFactory}
