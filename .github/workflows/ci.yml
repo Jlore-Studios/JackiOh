@@ -95,7 +95,7 @@
 # without the entries whose lines are `false`, and such an entry starts no job (#6084). A summary
 # accepts a skip only where the skipped piece's own line is exactly `false`, or the matrix it was
 # given is exactly empty, and the lines are held by apps/web/src/net/ci-scope.test.ts and
-# crates/tools/tests/acceptance.rs, the matrices by bot/tests/test_ci_matrix.py. A scoping mistake
+# crates/scans/tests/acceptance.rs, the matrices by bot/tests/test_ci_matrix.py. A scoping mistake
 # still meets the push to main, which runs every piece the merge-queue build of the same commit
 # skipped, and the next morning's super run.
 #

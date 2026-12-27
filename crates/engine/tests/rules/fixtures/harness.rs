@@ -2,7 +2,7 @@
 //! for the calling test's thread only (docs/v0.3.0/SURFACE.md §8); `put` returns an owned copy (change a card
 //! through `find_instance_mut`).
 //!
-//! The rules tests take these helpers from here: crates/tools/tests/acceptance.rs refuses a copy, a local
+//! The rules tests take these helpers from here: crates/scans/tests/acceptance.rs refuses a copy, a local
 //! `static NONCE`, a local struct of just `events` and `rng`, or a card lookup of their own (#3827, #5501). A
 //! file calling one `run` or `playing` imports it under that name.
 

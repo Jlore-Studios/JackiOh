@@ -985,7 +985,7 @@ describe("scripts/ci-scope.sh", () => {
     };
     expect(sims({ "crates/server/src/x.rs": "// a note\ntracing::info!(%password);\n" })).toBe(false);
     expect(sims({ "apps/web/src/x.ts": "// a note\n", "crates/tools/comment-density.json": "{}\n", "crates/tools/README.md": "x\n" })).toBe(false);
-    expect(sims({ "crates/tools/tests/acceptance.rs": "// a note\n" })).toBe(true);
+    expect(sims({ "crates/scans/tests/acceptance.rs": "// a note\n" })).toBe(true);
     expect(answerFor("crates/tools/README.md").rust_tools_wasm).toBe(true);
     expect(answerFor("crates/tools/comment-density.json").rust_tools_wasm).toBe(true);
     expect(answerFor("scripts/failures.py").rust_sims).toBe(true);

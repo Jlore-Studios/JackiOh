@@ -36,7 +36,7 @@ Contents:
 
 The rewrite's numbered behaviors (fullsend's B-numbers, called V so they do not collide with the
 milestone tasks' `M<n>-T<n>`), moved here from the run's plan (#6054). Code and workflows cite them
-as `SURFACE §0, V<n>`; `crates/tools/tests/acceptance.rs` holds the structural ones no crate's own
+as `SURFACE §0, V<n>`; `crates/scans/tests/acceptance.rs` holds the structural ones no crate's own
 tests hold. The "Checked by" column names the check as the run built it; a part number is a #306
 sub-issue.
 
@@ -243,7 +243,7 @@ enforce it, and nothing else is needed (the ESLint purity rules go):
    behind the engine's off-by-default `ts` feature.** No `rand`, no `getrandom`, no `tokio`, no
    `time`. A crate you cannot name, you cannot call.
 2. **Each has the same `clippy.toml`** (clippy reads the one in the crate's own directory;
-   `crates/tools/tests/acceptance.rs` holds the six byte for byte the same and runs clippy over a
+   `crates/scans/tests/acceptance.rs` holds the six byte for byte the same and runs clippy over a
    fixture with one use of each entry) and CI runs `cargo clippy --workspace --all-targets -- -D
    warnings`. `crates/engine/clippy.toml` is the list (#1600): the hash-ordered collections and
    `RandomState`, the clock, the disk (`File`, `OpenOptions`, `DirBuilder`, the `std::fs` functions,

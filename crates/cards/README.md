@@ -160,7 +160,7 @@ mod tests {
   same function its resolution reads it with; what only its owner may know stays in their hand.
   R9023000: so does a card that reads the game's record of earlier plays, deaths or turns
   (`plays_preview`, `met_preview`, `number_preview`), with `preview_private` where the value could
-  tell what a face-down card hides; `crates/tools/tests/acceptance.rs` fails on one that does not.
+  tell what a face-down card hides; `crates/scans/tests/acceptance.rs` fails on one that does not.
 
 **Purity (CLAUDE.md rules 4 and 5).** A hook reads its `EffectContext` and returns `Vec<Effect>`;
 it never assigns to the state, never calls an engine mutator and never reaches for a clock or the

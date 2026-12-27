@@ -6,7 +6,7 @@
 //! for the opponent's opening deck (R73); `create_game` mints p1's deck first, so a scenario seen from p2
 //! would read its own library cards as p1's. Scenario-based AI tests therefore put the AI in p1's seat and
 //! keep the scenario under 20 instances; p2's states come from real games. `det`, `ai_options`, `js`, `unit`
-//! and `ids` live here so no test file copies them (#1826, #2930; crates/tools/tests/acceptance.rs refuses a
+//! and `ids` live here so no test file copies them (#1826, #2930; crates/scans/tests/acceptance.rs refuses a
 //! copy).
 
 use std::borrow::Borrow;

@@ -236,7 +236,7 @@ advisory, with when the owners became aware, what they decided about notifying, 
 ## After the incident
 
 1. **The fix lands with its check** (CLAUDE.md rule 15): the test, lint or scan that fails on the mistake,
-   in the same pull request: a scan in `crates/tools/tests/acceptance.rs`, a ban in a `clippy.toml` or
+   in the same pull request: a scan in `crates/scans/tests/acceptance.rs`, a ban in a `clippy.toml` or
    `eslint.config.js`, a route's test in `crates/server/tests/api/`, an invariant in
    `crates/server/tests/sql/`. A sentence of Markdown alone is not a fix. A decision the spec did not make
    gets a ruling and its proving test (rule 3).

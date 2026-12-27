@@ -1889,7 +1889,7 @@ pub const AI_HELD_EFFECT_SAMPLES: usize = 5;
 pub const AI_HELD_EFFECT_PROBE_NODES: usize = 24;
 
 /// R9127000: the hand cards whose play starts a rest-of-game effect, cast at the root to price it.
-/// Test-pinned (`crates/tools/tests/acceptance.rs`): each card that starts one is here or in
+/// Test-pinned (`crates/scans/tests/acceptance.rs`): each card that starts one is here or in
 /// `HELD_EFFECT_WAIVED`.
 pub const AI_HELD_EFFECT_CARDS: &[&str] = &[
     "classicplus-052",

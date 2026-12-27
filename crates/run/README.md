@@ -11,7 +11,7 @@ It is pure (CLAUDE.md rule 4): it takes only `serde`, `serde_json`, the engine a
 feature (off by default), `ts-rs`; its `clippy.toml` is the other pure crates' byte for byte, and every
 random draw goes through the engine's `Rng`, rebuilt from the run's seed and cursor. Every number is a
 constant in `src/config.rs` (rule 9), named by the plan's section that set it (the spec's §15 and §16
-tables list each one, and `crates/tools/tests/acceptance.rs` holds the two in step).
+tables list each one, and `crates/scans/tests/acceptance.rs` holds the two in step).
 
 ## Entry points
 

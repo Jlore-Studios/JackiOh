@@ -37,7 +37,7 @@ ts-rs = { workspace = true, optional = true }
 ts = ["dep:ts-rs", "jackioh-engine/ts", "jackioh-run/ts"]
 
 # The one integration-test binary (SURFACE §1). Every other Rust file directly under `tests/` is a
-# module of `tests/shared.rs`; `crates/tools/tests/acceptance.rs` refuses an undeclared file (#4610).
+# module of `tests/shared.rs`; `crates/scans/tests/acceptance.rs` refuses an undeclared file (#4610).
 [[test]]
 name = "shared"
 path = "tests/shared.rs"

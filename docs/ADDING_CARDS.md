@@ -239,7 +239,7 @@ for a library), `ids` (the cards' ids), `def_ids` (the cards' def ids), `events_
 `stand_in_backrow`, `give_flying`, `give_lucky`, `built_starship` (p1's Dormant Starship built from the pieces
 given, #1859), `launch_starship`, and `upgrade_number`, `degrade_number`, `can_upgrade_number` and
 `can_degrade_number`. Take the engine testkit's `Scenario::unit_at`, `pick::…`, `must` and `nonempty` the same way;
-`crates/tools/tests/acceptance.rs` refuses a copy, and a `register_all();` on the line above a `scenario(` (#1826, #2023, #2930). Read events and offered actions through `Scenario::count`, `last_count`, `events_of`, `last_events_of` and `offered(seat)` rather than a copy (#3504). Read an open prompt's Mode options through `Scenario::prompt_modes` (or `prompt_modes_of(&pending)` for a prompt you hold) and answer one with `pick::mode`; the acceptance scan refuses a hand-written `Selection::Mode { option } => option.clone()` (#3796). Read one card's offered plays through `Scenario::plays_of`, `can_play` and `play_targets` (`plays_in` for a state you hold or another seat, `is_play_of` for one action, `pick::instance_ids` for the ids among targets); the scan refuses a copy of those names (#3913). Aim a play with `pick::targets(pick::id(..))`, `pick::targets(pick::instance(..))` or `pick::targets(pick::hero("p2"))`, and in the rules tests look a card up with the harness's `live` (an owned copy) or `live_mut`; the scan refuses a copy under another name (#3827). Keep a local helper only when its body differs. A loop over what a test expects to find (the cards drawn, the cards added) goes through `nonempty(items, what)` first, since a loop over nothing passes; and no test notes a value in a bare `let _ = name;`: compare it or never capture it (the acceptance scan refuses one, #3914).
+`crates/scans/tests/acceptance.rs` refuses a copy, and a `register_all();` on the line above a `scenario(` (#1826, #2023, #2930). Read events and offered actions through `Scenario::count`, `last_count`, `events_of`, `last_events_of` and `offered(seat)` rather than a copy (#3504). Read an open prompt's Mode options through `Scenario::prompt_modes` (or `prompt_modes_of(&pending)` for a prompt you hold) and answer one with `pick::mode`; the acceptance scan refuses a hand-written `Selection::Mode { option } => option.clone()` (#3796). Read one card's offered plays through `Scenario::plays_of`, `can_play` and `play_targets` (`plays_in` for a state you hold or another seat, `is_play_of` for one action, `pick::instance_ids` for the ids among targets); the scan refuses a copy of those names (#3913). Aim a play with `pick::targets(pick::id(..))`, `pick::targets(pick::instance(..))` or `pick::targets(pick::hero("p2"))`, and in the rules tests look a card up with the harness's `live` (an owned copy) or `live_mut`; the scan refuses a copy under another name (#3827). Keep a local helper only when its body differs. A loop over what a test expects to find (the cards drawn, the cards added) goes through `nonempty(items, what)` first, since a loop over nothing passes; and no test notes a value in a bare `let _ = name;`: compare it or never capture it (the acceptance scan refuses one, #3914).
 
 **Helper cards** (#3486). A test that needs only a card's numbers (some 3-cost 9/9, a textless Spell to fill a
 hand) names a stand-in, a card its id spells out, `const BIG: &str = "stand-in (3) 9/9";`, rather than a real
@@ -277,7 +277,7 @@ change, which `patches ship` adds to the patch's plays so they start over, which
 check refutes, and which `patches check` fails on a card any fragment claims a change of; its player note
 says so in one `balance` line naming each card in full (R8341012).
 A new script that calls `fuse_random_into` or `fuse_generated` names `simplest`, `true` to draw only its
-pool's simplest cards or `false` with a comment saying why, and `crates/tools/tests/acceptance.rs` fails
+pool's simplest cards or `false` with a comment saying why, and `crates/scans/tests/acceptance.rs` fails
 one that does not (R5560000). It never changes the shipped
 history, its snapshots or the catalog version. The player note, `player` (R724001), is what the Patch
 notes page shows of the patch: no flag sets it, so write it into the fragment by hand, a short title
@@ -395,7 +395,7 @@ One more card shifts every random draw from the pool (R380), so tests and games 
   its own, with a ruling and beam tests (R7036000, R5858000). A new card has no sweep yet, so waive one that could be listed as
   "unjudged" with its issue, and a card reworded out of a shape fails until its waiver goes.
 - **A card that starts a rest-of-game effect** (`for_rest_of_game`, R9127000), a token included, fails
-  `held_effect_starters_are_listed_or_waived` in `crates/tools/tests/acceptance.rs` until it is in `AI_HELD_EFFECT_CARDS`, which its
+  `held_effect_starters_are_listed_or_waived` in `crates/scans/tests/acceptance.rs` until it is in `AI_HELD_EFFECT_CARDS`, which its
   play belongs in, or in `HELD_EFFECT_WAIVED` with the reason its play is not cast to price it (`crates/ai/src/config.rs`).
 - **A card the AI might hold back** (#7209), a token included, fails its hold in `crates/ai/src/config.rs` until it is listed or
   waived with the reason the hold's premise fails for it: a sentence that draws, exiles, discards or destroys a whole deck, a list's

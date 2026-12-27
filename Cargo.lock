@@ -1120,6 +1120,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "jackioh-scans"
+version = "0.5.0"
+dependencies = [
+ "serde_json",
+]
+
+[[package]]
 name = "jackioh-server"
 version = "0.5.0"
 dependencies = [
@@ -1186,6 +1193,7 @@ dependencies = [
  "jackioh-cards",
  "jackioh-engine",
  "jackioh-run",
+ "jackioh-scans",
  "jackioh-shared",
  "jackioh-wasm-core",
  "mimalloc",

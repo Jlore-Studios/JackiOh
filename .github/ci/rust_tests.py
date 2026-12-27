@@ -34,7 +34,7 @@ build already compiled with other features (`compiled_again`), which cargo does 
 select packages differently (#6040).
 
 What still compiles, and where (#6040): the doc tests, in `build`, which has the toolchain, the
-registry and a warm target/; and the two tests of crates/tools/tests/acceptance.rs that run cargo
+registry and a warm target/; and the two tests of crates/scans/tests/acceptance.rs that run cargo
 themselves, in the `rust (test …)` job that runs them, which keeps the pinned toolchain for it and
 no Rust cache: `cargo clippy --offline` on a scratch crate with no dependency, into a target
 directory of its own, and `cargo metadata --no-deps --offline`, which compiles nothing. Neither reads

@@ -9,7 +9,7 @@ use serde_json::{Map, Value};
 #[path = "support.rs"]
 pub mod support;
 
-use support::{BIN, TempRepo, strings};
+use support::{BIN, strings};
 
 const SPEC: &str = "e2e/cypress/e2e/99-a-new-spec.cy.ts";
 

@@ -55,7 +55,7 @@ trap backrow. This file binds every agent, not only Claude.
    goes through the `Rng` rebuilt from the state's seed and cursor; every player choice is a `PendingChoice`
    in state. Each takes only `serde`, `serde_json`, `indexmap`, the others of the five (none takes
    `jackioh-shared`) and `ts-rs` behind a `ts` feature (the engine's, the run's or the shared logic's), and
-   its `clippy.toml` bans what would break purity, tests included (`crates/tools/tests/acceptance.rs` holds
+   its `clippy.toml` bans what would break purity, tests included (`crates/scans/tests/acceptance.rs` holds
    both). A static holds constant data, or is a `OnceLock` or `LazyLock` filled once (`crates/engine/README.md`,
    Purity, lists the ones `jackioh_cards::register_all()` fills). Outside the engine's testkit the only
    exceptions are `catalog.rs`'s two thread-locals, `FOLDING` (R767000) and `POOL_HOLD` (R2201001), each set
@@ -99,7 +99,7 @@ trap backrow. This file binds every agent, not only Claude.
     it starts and leaves its own, one comment edited in place, at the end of every turn that pushes or leaves
     the work unfinished, as `.claude/skills/handoff/SKILL.md` says. The bots' runs are exempt (#2748 section 10).
 15. Every correction becomes a check (#4978). When a review, an issue or a revert corrects an agent's mistake,
-    the fix lands with the lint, type or test that fails on it (a scan in `crates/tools/tests/acceptance.rs`, a
+    the fix lands with the lint, type or test that fails on it (a scan in `crates/scans/tests/acceptance.rs`, a
     ban in `clippy.toml` or `eslint.config.js`, a ruling's proving test), never as a line of Markdown alone. A
     suppression gives its reason: `#[expect(lint, reason = "…")]` in Rust, never `#[allow]`, and an ESLint
     directive names its rules with the reason after ` -- `. No React hooks rule is disabled inline, and

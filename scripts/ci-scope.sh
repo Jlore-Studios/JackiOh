@@ -300,7 +300,7 @@
 #    scripts/server-image.sh, scripts/deploy-rollback.sh, scripts/worktree.sh).
 #
 # apps/web/src/net/ci-scope.test.ts holds every line both ways, and holds `web` and `e2e` to every
-# repository path the web's and the Worker's sources name (apps/web, apps/edge), and to every skip-listed file under a directory a source names; crates/tools/tests/acceptance.rs holds the Rust groups to
+# repository path the web's and the Worker's sources name (apps/web, apps/edge), and to every skip-listed file under a directory a source names; crates/scans/tests/acceptance.rs holds the Rust groups to
 # `cargo metadata` and to every file a crate includes from outside itself, and `replay`'s source
 # (tools' replay.rs) to the modules the e2e case keeps on (#4219).
 #
@@ -317,7 +317,7 @@ head=$2
 # a glob.
 set -f
 
-LINES="full db db_sql db_store db_deploy clippy rust_engine_rules rust_engine rust_cards_lib rust_cards rust_server rust_ai rust_ai_slow rust_tools_wasm rust_sims jackioh_build jackioh_checks daily_tests daily_tests_ai daily_tests_tools daily_tests_others pool_probe fuzz_full web web_promote web_audio web_fx e2e e2e_new"
+LINES="full db db_sql db_store db_deploy clippy rust_engine_rules rust_engine rust_cards_lib rust_cards rust_server rust_ai rust_ai_slow rust_tools_wasm rust_sims scans jackioh_build jackioh_checks daily_tests daily_tests_ai daily_tests_tools daily_tests_others pool_probe fuzz_full web web_promote web_audio web_fx e2e e2e_new"
 RUST="rust_engine_rules rust_engine rust_cards_lib rust_cards rust_server rust_ai rust_ai_slow rust_tools_wasm rust_sims"
 
 # Every line, set to $1.
@@ -386,8 +386,9 @@ on() {
   done
 }
 
-# The `jackioh` release build and the checks on it run on every diff past the skip list (#6039).
-on jackioh_build jackioh_checks
+# The repository's text scans, the `jackioh` release build and the checks on it run on every diff past the
+# skip list (#6039, #9544).
+on scans jackioh_build jackioh_checks
 
 # Prints every line: full, and the rest by what was turned on.
 emit() {
@@ -488,25 +489,33 @@ for file in $files; do
 
   # What the pool probe's cards leg runs and reads (#6114).
   case "$file" in
-    crates/cards/README.md) ;;
+    crates/cards/README.md | crates/cards/patches/pending/* | crates/cards/patches/technical.json) ;;
     crates/cards/* | crates/engine/src/testkit/pool_probe.rs | crates/tools/tests/pool_probe.rs | scripts/pool-probe.sh | \
       scripts/ci-shards.toml) on pool_probe ;;
   esac
 
-  # The crate map, which acceptance.rs holds to `cargo metadata`.
+  # The crate map, which acceptance.rs holds to `cargo metadata`. A file only crates/scans reads needs no
+  # row: `scans` runs whatever changed.
   case "$file" in
     crates/server/.env.example) on rust_server rust_tools_wasm ;;
+    # What `rust (checks)` holds, and no build or Rust test reads: `patches check` the pending fragments and
+    # the technical notes, `comments check` the ceilings.
+    crates/cards/patches/pending/* | crates/cards/patches/technical.json | crates/tools/comment-density.json) ;;
     crates/engine/* | crates/cards/*) on $RUST ;;
     crates/ai/*) on rust_ai rust_ai_slow rust_server rust_tools_wasm rust_sims ;;
-    crates/server/migrations/*) on rust_server rust_tools_wasm ;;
+    # The two migrations the tools' retcon tests read (r2532000, r3631001).
+    crates/server/migrations/0068_v0_5_retcon.sql | crates/server/migrations/0087_v0_5_13_retcon.sql) on rust_server rust_tools_wasm ;;
     # `bot-api openapi`'s staleness test reads the v1 snapshot and the document it writes (R7864000).
     crates/server/tests/bot_api_v1.schema.json | apps/web/public/bot-api/*) on rust_server rust_tools_wasm ;;
     crates/server/*) on rust_server ;;
     # export_config.rs holds supabase.json's password_min_length to AUTH_PASSWORD_MIN_LENGTH (#2629).
     infra/supabase.json) on rust_server ;;
     crates/shared/* | crates/run/*) on rust_server rust_tools_wasm rust_sims ;;
-    # Read by acceptance.rs alone, so no simulation: a comment's density is in most changes.
-    crates/tools/README.md | crates/tools/comment-density.json) on rust_tools_wasm ;;
+    # The scans themselves; the tools' tests build on the crate's library alone.
+    crates/scans/tests/* | crates/scans/README.md) ;;
+    crates/scans/*) on rust_tools_wasm rust_sims ;;
+    # crates/tools/tests/tree.rs holds its command table to the built `jackioh`.
+    crates/tools/README.md) on rust_tools_wasm ;;
     crates/tools/* | crates/wasm/*) on rust_tools_wasm rust_sims ;;
     crates/*)
       echo "ci-scope: $file is in no crate the map knows, running every Rust group" >&2
@@ -523,55 +532,37 @@ for file in $files; do
     apps/web/src/net/runCounts.ts) on rust_server ;;
     # The CORS preflight's header hold reads what `send()` sets (#6858).
     apps/web/src/net/api.ts) on rust_server ;;
-    docs/radiant-audit.md | docs/tune-audit.md | spec/07-tokens.md | spec/01-overview.md) on rust_cards ;;
-    # The tools' acceptance test holds each script that draws to its row (#8856).
-    docs/stats-audit.md) on rust_tools_wasm ;;
-    # The tools' acceptance test reads each set brief's banner (#6054).
-    docs/*-set.md | docs/*-sets.md) on rust_tools_wasm ;;
-    # §8 is one note a subsection: radiant_stats.rs reads each, and the tools' acceptance test holds its
-    # list to the folder.
-    spec/08-catalog/*) on rust_cards rust_tools_wasm ;;
+    # The cards' tests read these, spec/08-catalog/ a note a subsection (radiant_stats.rs).
+    docs/radiant-audit.md | docs/tune-audit.md | spec/07-tokens.md | spec/01-overview.md | spec/08-catalog/*) on rust_cards ;;
     e2e/support/config.ts | e2e/support/tasks/index.ts | e2e/support/tasks/rateLimits.ts) on rust_server ;;
-    e2e/cypress/e2e/01-* | e2e/cypress/e2e/13-*) on rust_tools_wasm ;;
     # The tools' legibility tests read each recorded scenario (#8518).
     e2e/fixtures/legibility/*) on rust_tools_wasm ;;
-    # The tools' acceptance test holds e2e's list of specs to e2e/cypress/e2e (#7631).
-    e2e/README.md) on rust_tools_wasm ;;
-    apps/web/.env.production | packages/* | apps/server/* | ladder/* | training/history/sweep-*.md) on rust_tools_wasm ;;
+    # The catalog version's sites, which the tools' patches tests read, and shadow_ban.rs's reports of record.
+    apps/web/.env.production | training/history/sweep-*.md) on rust_tools_wasm ;;
     training/history/hand.jsonl) on rust_ai ;;
     analysis/fixtures/sweep-verdict.jsonl | analysis/fixtures/sweep-verdict.expected.json) on rust_ai_slow ;;
-    apps/web/src/audio/voice-text.json | apps/web/src/audio/voice-manifest.json | apps/web/src/audio/card-audio.json5) on rust_tools_wasm ;;
+    apps/web/src/audio/voice-text.json | apps/web/src/audio/card-audio.json5) on rust_tools_wasm ;;
     apps/web/src/game/cardModes.json) on rust_tools_wasm ;;
-    # The tools' acceptance test holds every card that can win to its win piece (R7053000).
-    apps/web/src/fx/wins/winCards.json) on rust_tools_wasm ;;
-    # The tools' acceptance test holds the Terms' AI section to PUZZLES_OPEN (R8359003).
-    apps/web/src/routes/terms.tsx) on rust_tools_wasm ;;
-    spec/15-dungeon-run.md | spec/16-infinite-assault.md | spec/17-puzzles.md | spec/18-battlegrounds.md | spec/README.md) on rust_tools_wasm ;;
     scripts/ci-shards.toml) on $RUST ;;
     # The tools' fuzz tests hold the daily fuzz to its shards and minutes there (R6079000).
     scripts/super-limits.toml) on rust_tools_wasm rust_sims ;;
-    scripts/fuzz-slice.sh) on rust_tools_wasm rust_sims ;;
+    # The fuzz slice's own logic (`rust (fuzz slice k/K)`), which runs on this line.
+    scripts/fuzz-slice.sh) on rust_sims ;;
     # crates/tools/tests/pool_probe.rs reads PROBE_START and PROBE_END from it and holds its report to them (#6874).
     # crates/tools/tests/triage.rs runs both (#9181).
     # The two fuzz modules hold their reports to failures.py's patterns.
     scripts/failures.py) on rust_tools_wasm rust_sims ;;
-    scripts/findings.py) on rust_tools_wasm ;;
+    scripts/findings.py | scripts/pool-probe.sh) on rust_tools_wasm ;;
     # crates/tools/src/comments.rs runs both halves of `comments diff`; its go_* tests run the Go one (#5723).
     scripts/comments-go.go | scripts/comments-ts.mjs) on rust_tools_wasm ;;
     analysis/fixtures/dev-40.jsonl | analysis/fixtures/live-40.jsonl | analysis/fixtures/games.report.json) on rust_tools_wasm ;;
-    analysis/fixtures/dev-40.report.json) on rust_tools_wasm ;;
     analysis/fixtures/counts.jsonl | analysis/fixtures/counts.report.json) on rust_tools_wasm ;;
   esac
 
+  # A manifest can add a dependency, or a feature cargo unifies over the workspace the tools' build compiles.
   case "$file" in
+    crates/scans/Cargo.toml) ;;
     crates/*/Cargo.toml) on rust_tools_wasm ;;
-  esac
-
-  # The tools' acceptance test runs shellcheck over every tracked shell script but the bots'
-  # and the workflows' (#6298). It lists them with git, which the runtime scan cannot see.
-  case "$file" in
-    bot/* | .github/* | .harness/* | .squishy/*) ;;
-    *.sh) on rust_tools_wasm ;;
   esac
 
   case "$file" in
@@ -583,7 +574,7 @@ for file in $files; do
     # i18n.test.ts reads the engine's Call to Chaos labels and modifier labels (R711000).
     crates/engine/src/view_for.rs | crates/engine/src/subsystems/*) on web ;;
     crates/server/tests/fixtures/practice-claim.json) on web ;;
-    crates/server/* | crates/tools/* | crates/*/README.md) ;;
+    crates/server/* | crates/tools/* | crates/scans/* | crates/*/README.md) ;;
     crates/engine/tests/* | crates/cards/tests/* | crates/ai/tests/* | crates/wasm/tests/* | crates/shared/tests/*) ;;
     training/file-day.sh | training/file-production.sh | training/file-staging.sh | training/gather-due.sh | training/gather-alert.sh) on web ;;
     infra/cloudflare.json) on web ;;
@@ -627,22 +618,6 @@ for file in $files; do
     *) on e2e ;;
   esac
 done
-
-# acceptance.rs's scans, which read every source under apps/, crates/ and e2e/.
-if git diff --no-renames -U0 "$base...$head" -- apps crates e2e 2>/dev/null |
-  grep -qE '^\+.*(readFileSync\(|include_str!\(|include_bytes!\(|read_to_string\(|CARGO_MANIFEST_DIR|#\[ignore|preview_sets\(|//|/\*)|^\+[[:space:]]*\*'; then
-  on rust_tools_wasm
-fi
-
-# acceptance.rs's invariant-range scan reads every tracked file past the skip list (#6524), so an
-# added line naming an `I1`-to-`I<n>` range in the tree's en dash or the ASCII hyphen runs the tools
-# group too (#7244). A dumb substring on purpose: a quoted fixture over-triggers once, which costs
-# minutes and is safe, while an under-trigger reopens the bug. Past the `full=false` early exit, so
-# skip-only diffs still print every line `false`.
-if git diff --no-renames -U0 "$base...$head" 2>/dev/null |
-  grep -qE '^\+.*I1(–|-)I[0-9]'; then
-  on rust_tools_wasm
-fi
 
 # The daily tests of the Rust sources the diff changes (#6013, #6014): one that holds an
 # `#[ignore = "daily: …"]` test at the head. Not the pool probe's, which has no row yet (#6013). Each
@@ -718,32 +693,6 @@ fi
 if [ -n "$(git diff --no-renames --name-only --diff-filter=A "$base...$head" -- \
   'e2e/cypress/e2e/*.cy.ts' 'e2e/cypress/component/*.cy.tsx' 2>/dev/null)" ]; then
   on e2e_new
-fi
-
-# R5715000's scan reads every source under crates/server/src for a password reaching a log, a message, a
-# bind or a debug print (#5863): an added line there that names a password (in any case) or derives a
-# trait runs it.
-if git diff --no-renames -U0 "$base...$head" -- crates/server/src 2>/dev/null | grep -qiE '^\+.*(password|derive\()'; then
-  on rust_tools_wasm
-fi
-
-# acceptance.rs holds every source under crates/server/src that runs SQL through sqlx to db_store's map
-# above (#8554): an added line there that runs SQL, or imports what does, runs it, so a store that starts
-# running SQL in a file the map does not name fails on its own pull request.
-if git diff --no-renames -U0 "$base...$head" -- crates/server/src 2>/dev/null |
-  grep -qE '^\+(.*sqlx::(query|raw_sql|Executor)|[[:space:]]*(pub(\([a-z]+\))? )?use sqlx::)'; then
-  on rust_tools_wasm
-fi
-
-# The comment-density ratchet (#5312) reads every Rust and TS/JS source under apps/ and crates/, and a
-# change that only removes or shortens code raises a unit's density without adding a `//`: a line
-# removed from such a source that is not itself a comment runs it. No other trigger runs it before main's
-# push, so the merge queue would not catch the rise.
-if git diff --no-renames -U0 "$base...$head" -- 'apps/*.rs' 'crates/*.rs' 'apps/*.ts' 'crates/*.ts' \
-  'apps/*.tsx' 'crates/*.tsx' 'apps/*.js' 'crates/*.js' 'apps/*.mjs' 'crates/*.mjs' 'apps/*.cjs' 'crates/*.cjs' \
-  'apps/*.jsx' 'crates/*.jsx' 'apps/*.mts' 'crates/*.mts' 'apps/*.cts' 'crates/*.cts' 2>/dev/null |
-  grep -vE '^--- ' | grep -qE '^-[[:space:]]*([^[:space:]/*]|/[^/*]|\*[^[:space:]/]|$)'; then
-  on rust_tools_wasm
 fi
 
 emit

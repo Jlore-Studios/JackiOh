@@ -67,7 +67,7 @@ static. Two things hold it, as in the other pure crates:
   registry judges an offer against the shipped catalog; the practice session names a kept game's catalog as they do),
   the run (a dungeon run's fight report, R2706000) and, behind the off-by-default `ts` feature, `ts-rs`. None of
   them takes it.
-- `clippy.toml` is the other four pure crates' byte for byte (`crates/tools/tests/acceptance.rs` holds
+- `clippy.toml` is the other four pure crates' byte for byte (`crates/scans/tests/acceptance.rs` holds
   the five the same and runs clippy over a fixture that uses each entry once). CI's `cargo clippy
   --workspace --all-targets -- -D warnings` fails a use anywhere in the crate, tests included.
 
@@ -926,7 +926,7 @@ with no seat acting (R4848000). `HOST_FUZZ_SEEDS` matches per machine run on eve
 `daily_host_fuzz_sweep` plays `HOST_FUZZ_DAILY_SEEDS`; to rerun one failing seed, set
 `REPRO = Some((Machine::Duel, <seed>))` (or `Duos`) in the file, as the failure's text says, and run `cargo test -p
 jackioh-shared --features jackioh-engine/testkit --test shared host_soak::repro`. The files under `tests/` are
-modules of the one binary `tests/shared.rs`; a new file is declared there, which `crates/tools/tests/acceptance.rs`
+modules of the one binary `tests/shared.rs`; a new file is declared there, which `crates/scans/tests/acceptance.rs`
 checks (#4610). The practice session's, `tests/practice.rs` (played on the real catalog with a `Session`
 standing in for a host). The ranked ladder's: `tests/glicko2.rs`, `tests/ladder.rs` and `tests/season.rs` (moved from the server's API tests
 with the maths), `tests/board.rs` (the sort key) and `tests/ranked_game.rs` (`decide` and its JSON calls). The `ts` feature writes the types that cross to
