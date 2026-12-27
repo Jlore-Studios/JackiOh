@@ -41420,6 +41420,17 @@
         "tiers": {
           "claude": "strong"
         }
+      },
+      "waiting_turn": {
+        "behind": [
+          9704
+        ],
+        "ends": "2026-12-27T23:41:57Z",
+        "from_run": "52166677971",
+        "head": "becbc9d03ca1fdeba175431ccaa601947420fd3c",
+        "model": "opus",
+        "provider": "claude-6",
+        "since": "2026-12-27T21:41:57Z"
       }
     },
     "9709": {
