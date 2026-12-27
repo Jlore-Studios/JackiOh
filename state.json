@@ -38544,11 +38544,14 @@
         ],
         "building": [],
         "ends": "2026-12-27T14:35:39Z",
+        "lifted": true,
+        "lifted_at": "2026-12-27T14:35:58Z",
         "paths": [
           "apps/web/README.md",
           "docs/ADDING_CARDS.md"
         ],
-        "since": "2026-12-27T12:35:39Z"
+        "since": "2026-12-27T12:35:39Z",
+        "why": "it waited 120 minutes behind #9634 and #9648, the most an item waits for files it shares (`hold_minutes`), so it is built anyway"
       },
       "forced": false,
       "handoff": {
