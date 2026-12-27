@@ -61014,7 +61014,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "9506": {
+        "at": "2026-12-27T03:03:55Z",
+        "why": "Confirmed: index.html:64 draws one button to /practice; landing.tsx:566-600 draws Play, Collection and Shop under a 44px top bar; _redirects serves / for /decks, /shop and /match/:id. No ruling keeps the old hero. Keep the frame empty, and leave robots.txt and the noindex page alone."
+      }
+    },
     "auto_approved": [
       "2026-12-26T04:41:50Z",
       "2026-12-26T04:41:50Z",
