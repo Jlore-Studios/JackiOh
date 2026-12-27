@@ -38525,6 +38525,22 @@
       "action": "plan",
       "asks": [],
       "failures": 0,
+      "file_wait": {
+        "behind": [
+          9709,
+          9648,
+          9647
+        ],
+        "building": [
+          9647
+        ],
+        "ends": "2026-12-27T22:34:46Z",
+        "paths": [
+          "apps/web/README.md",
+          "apps/web/src/main.tsx"
+        ],
+        "since": "2026-12-27T20:34:46Z"
+      },
       "forced": false,
       "handoff": {
         "at": "2026-12-27T13:10:00Z",
