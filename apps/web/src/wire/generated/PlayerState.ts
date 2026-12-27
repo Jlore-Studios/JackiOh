@@ -281,7 +281,6 @@ subdued?: number,
  */
 launches?: number, 
 /**
- * R9663050: the hits of 1 or more damage this player's cards have dealt this game, kept only in a game
- * that counts them.
+ * R9663050: `heroic::hits_dealt`.
  */
 hitsDealt?: number, };

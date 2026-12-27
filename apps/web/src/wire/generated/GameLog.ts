@@ -23,8 +23,8 @@ lastElement?: CardElement,
  */
 manaDiscounted?: number, 
 /**
- * R9663070 (VG+ #14): the different Costs this player has paid for the cards they played this game (R213's
- * `costsPaid`), as first paid, logged only once a `reads_played_costs` card is anywhere (hash kept, R767000).
+ * R9663070: the different Costs (R213's) this player has paid for plays, as first paid; kept only in a game
+ * with a `reads_played_costs` card (R767000).
  */
 playedCosts?: Array<number>, 
 /**
