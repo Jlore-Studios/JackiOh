@@ -61480,6 +61480,10 @@
       "9526": {
         "at": "2026-12-27T05:15:50Z",
         "why": "ShopScreen's Leave follows the stock, deck and relics (TileScreens.tsx), and packs and extractions end the same way; #9514 pinned only the top. R3954000's sticky bar is the precedent. Use one class, not .dungeon-run-actions itself, which the campfire's top Gain max Health row shares."
+      },
+      "9527": {
+        "at": "2026-12-27T05:15:53Z",
+        "why": "Reproduced at 932x430: Refresh (y 138-182) and Freeze (186-230) cover Ready (154-198). battlegrounds.css has no short-height or safe-area rule, and .bg-screen hides overflow. Keep to one CSS block and one extra size in spec 66, leave MENU_SIZES alone, and build on #9484 if it has landed."
       }
     },
     "auto_approved": [
